@@ -296,11 +296,6 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
   .weapon-slots { gap: 7px; }
   .weapon-slots button { min-height: 42px; min-width: 42px; padding: 4px 8px; font-size: 16px; }
   .weapon-slots kbd { display: none; }
-  .toast { width: 310px; padding: 14px 17px; gap: 11px; }
-  .toast small { font-size: 11px; }
-  .toast strong { font-size: 27px; }
-  .toast div > span { font-size: 12px; }
-  .toast-mark { font-size: 35px; }
   .overlay { padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
   .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 22px; }
   .dialog h2 { font-size: 41px; }
@@ -439,6 +434,15 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
   .arsenal-copy > small { font-size: 11px; }
   .arsenal-dialog > .primary { min-height: 44px; margin-top: 8px; font-size: 20px; }
 }
+@media (max-width: 600px), (pointer: coarse) {
+  .toast { width: 246px; padding: 8px 11px; gap: 8px; }
+  .toast > div { gap: 2px; }
+  .toast small { font-size: 10px; }
+  .toast strong { font-size: 21px; }
+  .toast div > span { font-size: 11px; }
+  .toast-mark { font-size: 24px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
@@ -2255,7 +2259,7 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
  * voice, and creates no context until unlock. Weapon may also be { id: string }.
  * All sixteen weapon IDs are firing events. A rifle event is ONE burst shot;
  * timing of the burst belongs to the game, not an independently scheduled sound.
- * Other events: reload, reloadDone, hit, gold, combo, unlock, click, start, end.
+ * Other events: reload, reloadDone, hit, gold, chickenFall, combo, unlock, click, start, end.
  */
 (function (root) {
   'use strict';
@@ -2267,7 +2271,7 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
     pistol: .035, dual_pistols: .03, double_shotgun: .05, shotgun: .05,
     smg: .025, rifle: .025, auto: .035, drum_shotgun: .03,
     lmg: .025, hmg: .03, gatling: .03, minigun: .025,
-    hit: .027, combo: .16
+    hit: .027, chickenFall: .38, combo: .16
   });
 
   class GameAudio {
@@ -2520,6 +2524,43 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
       this._register(oscillator, nodes, at + duration + 0.015);
     }
 
+    _chickenFall() {
+      const ctx = this.context;
+      const at = ctx.currentTime + .04;
+      const duration = .39;
+      const voice = ctx.createOscillator();
+      const lowerFormant = ctx.createBiquadFilter();
+      const upperFormant = ctx.createBiquadFilter();
+      const envelope = ctx.createGain();
+
+      // The nasal onset opens into a rounded vowel and trails down in pitch.
+      voice.type = 'sawtooth';
+      voice.frequency.setValueAtTime(255, at);
+      voice.frequency.linearRampToValueAtTime(290, at + .09);
+      voice.frequency.exponentialRampToValueAtTime(132, at + duration);
+      lowerFormant.type = upperFormant.type = 'bandpass';
+      lowerFormant.Q.value = 2.8;
+      upperFormant.Q.value = 4.5;
+      lowerFormant.frequency.setValueAtTime(270, at);
+      lowerFormant.frequency.linearRampToValueAtTime(510, at + .12);
+      lowerFormant.frequency.linearRampToValueAtTime(350, at + duration);
+      upperFormant.frequency.setValueAtTime(1370, at);
+      upperFormant.frequency.linearRampToValueAtTime(900, at + .12);
+      upperFormant.frequency.linearRampToValueAtTime(810, at + duration);
+      envelope.gain.setValueAtTime(.0001, at);
+      envelope.gain.linearRampToValueAtTime(.055, at + .026);
+      envelope.gain.linearRampToValueAtTime(.17, at + .115);
+      envelope.gain.exponentialRampToValueAtTime(.0001, at + duration);
+
+      voice.connect(lowerFormant);
+      voice.connect(upperFormant);
+      lowerFormant.connect(envelope);
+      upperFormant.connect(envelope);
+      envelope.connect(this.master);
+      voice.start(at);
+      this._register(voice, [lowerFormant, upperFormant, envelope], at + duration + .015);
+    }
+
     _noise(duration, level, frequency, delay = 0, filterType = 'lowpass', endFrequency, pan = 0) {
       const ctx = this.context;
       const at = ctx.currentTime + Math.max(0, delay);
@@ -2741,6 +2782,9 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
           case 'gold':
             this._chime([784, 1046.5, 1568], 0.075, 0.11 * intensity, 0.3);
             break;
+          case 'chickenFall':
+            this._chickenFall();
+            break;
           case 'combo': {
             const step = clamp(Math.floor(Number(options.combo) || 1), 1, 12);
             const frequency = 523.25 * Math.pow(2, Math.min(12, step - 1) / 12);
@@ -2961,6 +3005,7 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
     }
     if(type==='select'){sound.play('click');syncUI();return;}
     sound.play(type,details);
+    if(type==='hit'||type==='gold')sound.play('chickenFall');
     // Brief impulses on heavy shots complement the visual kick where supported.
     if(!reducedMotion&&['revolver','double_shotgun','shotgun','hmg'].includes(type)&&navigator.vibrate&&performance.now()-lastHaptic>140){
       lastHaptic=performance.now();try{navigator.vibrate(type==='hmg'?10:14);}catch(_){}
