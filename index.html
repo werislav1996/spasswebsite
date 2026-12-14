@@ -96,17 +96,6 @@
       a.project:is(:hover, :focus-visible) .project-title { text-decoration: underline; }
       .project-arrow { color: var(--accent); font-size: 1.25rem; }
       .project-description { grid-column: 1 / -1; color: var(--muted); }
-
-      .project-status {
-        align-self: start;
-        padding: 0.125rem 0.5rem;
-        border: 1px solid var(--border);
-        border-radius: 1rem;
-        color: var(--accent);
-        font-size: 0.75rem;
-        font-weight: 700;
-        white-space: nowrap;
-      }
     </style>
   </head>
   <body>
@@ -163,15 +152,16 @@
             </a>
           </li>
           <li>
-            <article class="project" aria-labelledby="mac-man-title">
+            <a class="project" href="mac-man/"
+              aria-labelledby="mac-man-title" aria-describedby="mac-man-description">
               <img class="project-image" src="assets/thumbnails/mac-man-vs-ted.webp"
                 width="1672" height="941" alt="" decoding="async">
-              <div class="project-copy">
+              <span class="project-copy">
                 <span class="project-title" id="mac-man-title">Mac Man vs Ted</span>
-                <span class="project-status">Demnächst</span>
-                <span class="project-description">Ein Duell im Neon-Labyrinth.</span>
-              </div>
-            </article>
+                <span class="project-arrow" aria-hidden="true">→</span>
+                <span class="project-description" id="mac-man-description">Sammle Burger und entkomm Ted im Neon-Labyrinth.</span>
+              </span>
+            </a>
           </li>
         </ul>
       </section>
