@@ -94,13 +94,46 @@ svg{display:block}
 .desktop-hint{color:var(--muted);font-size:12px;line-height:1.9}
 kbd{display:inline-flex;align-items:center;justify-content:center;font-family:inherit;border:1px solid #6b3c49;border-bottom-width:3px;border-radius:5px;min-width:24px;height:26px;padding:0 6px;color:var(--cream);background:#321a23;font-size:11px;font-weight:700}
 .shortcut{font-size:11px;color:var(--muted);text-align:right}
-.dpad{display:none;flex-shrink:0;grid-template-columns:repeat(3,60px);grid-template-rows:repeat(2,56px);gap:6px;touch-action:none}
-.dpad button{border:1px solid #8b4855;border-bottom:4px solid #63303b;background:#3c1d29;border-radius:11px;font-size:30px;line-height:1;display:grid;place-items:center;touch-action:none}
-.dpad button:active,.dpad button.pressed{background:var(--yellow);color:#35120f;border-color:#b57720;transform:translateY(2px)}
-.dpad button[data-dir="up"]{grid-column:2}
-.dpad button[data-dir="left"]{grid-column:1;grid-row:2}
-.dpad button[data-dir="down"]{grid-column:2;grid-row:2}
-.dpad button[data-dir="right"]{grid-column:3;grid-row:2}
+.joystick{
+  display:none;
+  flex-shrink:0;
+  width:min(168px,52vw);
+  aspect-ratio:1;
+  grid-template:repeat(3,1fr) / repeat(3,1fr);
+  border:2px solid #8b4855;
+  border-radius:50%;
+  background:radial-gradient(circle,#28141c 31%,#6b3c49 32% 33%,#351923 34% 67%,#492532 68%);
+  box-shadow:inset 0 3px 8px #180b10,inset 0 -4px 0 #25121a;
+  touch-action:none;
+}
+.joystick button{
+  display:grid;
+  place-items:center;
+  border:0;
+  border-radius:50%;
+  background:transparent;
+  color:var(--cream);
+  font-size:27px;
+  line-height:1;
+}
+.joystick button:active,.joystick button.pressed{background:var(--yellow);color:#35120f}
+.joystick button[data-dir="up"]{grid-area:1 / 2}
+.joystick button[data-dir="left"]{grid-area:2 / 1}
+.joystick button[data-dir="down"]{grid-area:3 / 2}
+.joystick button[data-dir="right"]{grid-area:2 / 3}
+.joystick-knob{
+  grid-area:2 / 2;
+  place-self:center;
+  width:92%;
+  aspect-ratio:1;
+  z-index:1;
+  border:2px solid #ffe19a;
+  border-radius:50%;
+  background:radial-gradient(circle at 42% 29%,#ffeb9d,#fbbb43 76%);
+  box-shadow:0 4px 0 #82501c,0 6px 13px #12090d9c;
+  transform:translate(var(--stick-x,0px),var(--stick-y,0px));
+  pointer-events:none;
+}
 .side-panel{padding:0 0 6px}
 .side-tag{font-size:11px;letter-spacing:2.3px;font-weight:800;color:var(--red);margin:0 0 12px}
 .tagline{font-size:42px;line-height:.97;font-weight:1000;letter-spacing:-1.9px;font-style:italic;margin:0 0 13px}
@@ -133,8 +166,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
 .mobile-info strong{display:block;color:var(--yellow);font-size:12px;margin-bottom:4px}
 @keyframes hitshake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 @media(min-width:821px) and (max-height:850px){.app{max-width:930px;padding-top:18px}.topbar{margin-bottom:18px}.layout{grid-template-columns:minmax(0,1fr) 256px;gap:32px}.board-wrap{max-width:calc(100svh - 244px);margin:auto}.cabinet{max-width:calc(100svh - 244px)}.layout{justify-content:center}.tagline{font-size:36px}.intro{margin-bottom:15px}.mega-row{margin-bottom:16px}.brand-name{font-size:30px}.brand-mark{width:43px;height:43px}.hud-value{font-size:23px}.hud-item{padding:8px 13px}.hud{margin-bottom:10px}.below-controls{margin-top:13px}.footer{margin-top:14px}.side-panel{padding-bottom:0}}
-@media(max-width:820px){.app{width:min(570px,calc(100% - 28px));padding:16px 0 16px}.topbar{margin-bottom:18px;gap:8px}.layout{display:block}.side-panel{display:none}.brand-name{font-size:29px}.brand-sub{font-size:8px;letter-spacing:2px}.brand-mark{width:42px;height:42px;border-radius:12px}.brand-mark svg{width:31px;height:31px}.brand{gap:10px}.run-pill{display:none}.tools{gap:6px}.icon-btn{width:44px;height:44px;border-radius:10px}.icon-btn svg{width:18px;height:18px}.hud-item{padding:8px 12px}.hud-value{font-size:24px}.hud-item label{font-size:9px;letter-spacing:1.5px}.hud{gap:7px;margin-bottom:11px}.board-wrap{border-radius:16px}.board-wrap:before{inset:5px;border-radius:10px}.overlay{padding:24px 22px}.screen{max-width:330px}.screen h1{font-size:49px}.screen h2{font-size:42px}.face-off{height:99px;margin:10px 0 13px}.face-off .hero-head{width:96px;height:96px}.face-off .cat-head{width:65px;height:65px}.screen p{font-size:14px;margin-bottom:15px}.start-facts{margin-bottom:17px}.primary{padding:13px 18px;min-height:49px}.key-hint{font-size:10px;margin-top:12px}.underboard{font-size:11px;min-height:34px;margin-top:6px}.underboard strong{font-size:11px}.dpad{display:grid}.desktop-hint,.shortcut{display:none}.below-controls{margin:15px 8px 0}.mobile-info{display:block}.footer{font-size:9px;letter-spacing:.7px;margin-top:17px}.life{font-size:23px}.lives{gap:5px}.result-score{font-size:52px}.result-title{font-size:32px!important}.result-stats{margin:13px 0 16px;padding:10px 0}.result-stats strong{font-size:20px}.record-badge{margin-top:8px}.toast{font-size:12px;padding:8px 12px}.power-bar .bar{width:48px}.result-label{font-size:10px}}
-@media(max-width:400px){.app{width:calc(100% - 22px);padding-top:12px}.brand-name{font-size:26px}.brand-mark{width:37px;height:37px}.brand-sub{font-size:7px}.tools{gap:5px}.icon-btn{width:42px;height:42px}.fullscreen-btn{display:none}.hud-item{padding:7px 10px}.hud-value{font-size:22px}.face-off{height:72px;margin:7px 0 11px}.face-off .hero-head{width:76px;height:76px}.face-off .cat-head{width:51px;height:51px}.screen h1{font-size:39px;margin-bottom:11px}.screen p{font-size:12px;margin-bottom:12px}.eyebrow{font-size:9px;letter-spacing:1.6px}.start-facts{gap:5px;margin-bottom:12px}.start-facts span{font-size:9px;padding:6px 7px}.primary{font-size:12px;min-height:45px;padding-top:12px;padding-bottom:12px}.key-hint{font-size:9px;margin-top:10px}.overlay{padding:20px 24px}.result-score{font-size:44px}.result-title{font-size:26px!important;margin-top:9px!important}.result-stats{margin:10px 0 14px}.result-stats span{font-size:8px}.underboard{font-size:10px}.underboard strong{font-size:10px}.power-bar{gap:6px}.power-bar .bar{width:34px}.mobile-info{max-width:125px}.dpad{grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px)}}
+@media(max-width:820px){.app{width:min(570px,calc(100% - 28px));padding:16px 0 16px}.topbar{margin-bottom:18px;gap:8px}.layout{display:block}.side-panel{display:none}.brand-name{font-size:29px}.brand-sub{font-size:8px;letter-spacing:2px}.brand-mark{width:42px;height:42px;border-radius:12px}.brand-mark svg{width:31px;height:31px}.brand{gap:10px}.run-pill{display:none}.tools{gap:6px}.icon-btn{width:44px;height:44px;border-radius:10px}.icon-btn svg{width:18px;height:18px}.hud-item{padding:8px 12px}.hud-value{font-size:24px}.hud-item label{font-size:9px;letter-spacing:1.5px}.hud{gap:7px;margin-bottom:11px}.board-wrap{border-radius:16px}.board-wrap:before{inset:5px;border-radius:10px}.overlay{padding:24px 22px}.screen{max-width:330px}.screen h1{font-size:49px}.screen h2{font-size:42px}.face-off{height:99px;margin:10px 0 13px}.face-off .hero-head{width:96px;height:96px}.face-off .cat-head{width:65px;height:65px}.screen p{font-size:14px;margin-bottom:15px}.start-facts{margin-bottom:17px}.primary{padding:13px 18px;min-height:49px}.key-hint{font-size:10px;margin-top:12px}.underboard{font-size:11px;min-height:34px;margin-top:6px}.underboard strong{font-size:11px}.joystick{display:grid}.desktop-hint,.shortcut{display:none}.below-controls{margin:15px 8px 0}.mobile-info{display:block}.footer{font-size:9px;letter-spacing:.7px;margin-top:17px}.life{font-size:23px}.lives{gap:5px}.result-score{font-size:52px}.result-title{font-size:32px!important}.result-stats{margin:13px 0 16px;padding:10px 0}.result-stats strong{font-size:20px}.record-badge{margin-top:8px}.toast{font-size:12px;padding:8px 12px}.power-bar .bar{width:48px}.result-label{font-size:10px}}
+@media(max-width:400px){.app{width:calc(100% - 22px);padding-top:12px}.brand-name{font-size:26px}.brand-mark{width:37px;height:37px}.brand-sub{font-size:7px}.tools{gap:5px}.icon-btn{width:42px;height:42px}.fullscreen-btn{display:none}.hud-item{padding:7px 10px}.hud-value{font-size:22px}.face-off{height:72px;margin:7px 0 11px}.face-off .hero-head{width:76px;height:76px}.face-off .cat-head{width:51px;height:51px}.screen h1{font-size:39px;margin-bottom:11px}.screen p{font-size:12px;margin-bottom:12px}.eyebrow{font-size:9px;letter-spacing:1.6px}.start-facts{gap:5px;margin-bottom:12px}.start-facts span{font-size:9px;padding:6px 7px}.primary{font-size:12px;min-height:45px;padding-top:12px;padding-bottom:12px}.key-hint{font-size:9px;margin-top:10px}.overlay{padding:20px 24px}.result-score{font-size:44px}.result-title{font-size:26px!important;margin-top:9px!important}.result-stats{margin:10px 0 14px}.result-stats span{font-size:8px}.underboard{font-size:10px}.underboard strong{font-size:10px}.power-bar{gap:6px}.power-bar .bar{width:34px}.mobile-info{max-width:125px}}
 @media(min-width:821px) and (max-height:600px){.board-wrap,.cabinet{max-width:max(340px,calc(100svh - 244px))}.intro{font-size:14px}.side-panel{padding-top:12px}}
 /* The menu adapts to the actual square, including short laptop windows. */
 @container (max-width:480px){
@@ -158,7 +191,19 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
  .start-facts{margin-bottom:10px;gap:4px}.start-facts span{font-size:8px;padding:5px 6px}
  .key-hint{display:none}.primary{min-height:44px}.result-title{font-size:25px!important}.result-score{font-size:40px}.result-stats span{font-size:8px}
 }
-@media(pointer:coarse) and (min-width:821px){.dpad{display:grid}.desktop-hint,.shortcut{display:none}.mobile-info{display:block}}
+@media(pointer:coarse) and (min-width:821px){.joystick{display:grid}.desktop-hint,.shortcut{display:none}.mobile-info{display:block}}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
+ .app{padding-top:8px}
+ .topbar{margin-bottom:8px}
+ .layout{display:block;padding-right:184px}
+ .side-panel{display:none}
+ .cabinet{position:relative;width:min(100%,max(250px,calc(100svh - 126px)));max-width:none;margin:auto}
+ .hud{margin-bottom:6px}
+ .hud-item{padding:5px 8px}
+ .board-wrap{max-width:none}
+ .below-controls{position:absolute;top:50%;left:calc(100% + 16px);width:168px;flex-direction:column;margin:0;transform:translateY(-50%)}
+ .mobile-info{order:1}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -200,7 +245,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
         <div class="hud-item hud-lives"><label>LEBEN</label><div class="lives" id="lives" aria-label="3 Leben"><span class="life" aria-hidden="true">♥</span><span class="life" aria-hidden="true">♥</span><span class="life" aria-hidden="true">♥</span></div></div>
       </div>
       <div class="board-wrap" id="boardWrap">
-        <canvas id="game" width="760" height="760" tabindex="0" role="img" aria-label="Burger-Labyrinth. Steuerung mit Pfeiltasten, WASD, Wischen oder den Richtungstasten darunter."></canvas>
+        <canvas id="game" width="760" height="760" tabindex="0" role="img" aria-label="Burger-Labyrinth. Steuerung mit Pfeiltasten, WASD, Wischen oder dem Joystick darunter."></canvas>
         <div class="toast" id="toast" aria-hidden="true"></div>
         <div class="overlay" id="overlay">
           <div class="screen" id="startScreen">
@@ -210,7 +255,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
             <p>Hol die Burger. Entkomm der Katze.<br>Mega-Burger? Jetzt jagst du zurück.</p>
             <div class="start-facts"><span>60 SEKUNDEN</span><span>3 LEBEN</span><span>4 MEGA-BURGER</span></div>
             <button class="primary" id="startButton" disabled>WIRD SERVIERT …</button>
-            <div class="key-hint">Pfeiltasten / WASD · am Handy wischen oder tippen</div>
+            <div class="key-hint">Pfeiltasten / WASD · am Handy Joystick ziehen oder wischen</div>
           </div>
           <div class="screen" id="pauseScreen" hidden>
             <div class="pause-symbol" aria-hidden="true">Ⅱ</div>
@@ -246,12 +291,13 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
       <div class="below-controls">
         <div class="desktop-hint"><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> &nbsp;oder&nbsp; <kbd>↑</kbd> <kbd>←</kbd> <kbd>↓</kbd> <kbd>→</kbd></div>
         <div class="shortcut"><kbd>P</kbd> Pause &nbsp; <kbd>M</kbd> Ton</div>
-        <div class="mobile-info"><strong>MEGA-BURGER = FRESSMODUS</strong>7 Sekunden Katzen jagen.<br>Wischen oder Tasten.<br>Rekord: <span id="mobileBest">0</span></div>
-        <div class="dpad" aria-label="Spielsteuerung">
-          <button data-dir="up" aria-label="Nach oben">↑</button>
-          <button data-dir="left" aria-label="Nach links">←</button>
-          <button data-dir="down" aria-label="Nach unten">↓</button>
-          <button data-dir="right" aria-label="Nach rechts">→</button>
+        <div class="mobile-info"><strong>MEGA-BURGER = FRESSMODUS</strong>7 Sekunden Katzen jagen.<br>Joystick ziehen oder wischen.<br>Rekord: <span id="mobileBest">0</span></div>
+        <div id="joystick" class="joystick" role="group" aria-label="Joystick">
+          <button type="button" data-dir="up" aria-label="Nach oben">↑</button>
+          <button type="button" data-dir="left" aria-label="Nach links">←</button>
+          <button type="button" data-dir="down" aria-label="Nach unten">↓</button>
+          <button type="button" data-dir="right" aria-label="Nach rechts">→</button>
+          <span class="joystick-knob" aria-hidden="true"></span>
         </div>
       </div>
     </section>
@@ -657,6 +703,9 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   'use strict';
   const $ = id => document.getElementById(id);
   const canvas = $('game');
+  const joystick = $('joystick');
+  const joystickKnob = joystick.querySelector('.joystick-knob');
+  let joystickGesture = null;
   const ctx = canvas.getContext('2d', {alpha: false});
   const TILE = 40, SIZE = 760, SCALE = 2;
   canvas.width = canvas.height = SIZE * SCALE;
@@ -841,6 +890,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   function clearEffects() { particles.length = rings.length = floats.length = 0; }
 
   function setOverlay(which) {
+    if (which) resetJoystick();
     $('overlay').hidden = !which;
     for (const name of ['start', 'pause', 'result']) $(name + 'Screen').hidden = name !== which;
   }
@@ -1214,17 +1264,59 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     if (key === 'm') toggleSound();
     if (key === 'f') toggleFullscreen();
   });
-  document.querySelectorAll('.dpad button').forEach(button => {
-    button.addEventListener('pointerdown', event => {
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      button.classList.add('pressed');
-      steer(button.dataset.dir);
-    });
-    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(type, () => button.classList.remove('pressed'));
-    button.addEventListener('click', event => { if (event.detail === 0) steer(button.dataset.dir); });
-    button.addEventListener('contextmenu', event => event.preventDefault());
+  function directionFromOffset(dx, dy) {
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'right' : 'left';
+    return dy > 0 ? 'down' : 'up';
+  }
+  function updateJoystick(event) {
+    if (event.pointerId !== joystickGesture?.id) return;
+    const area = joystick.getBoundingClientRect();
+    const dx = event.clientX - (area.left + area.width / 2);
+    const dy = event.clientY - (area.top + area.height / 2);
+    const distance = Math.hypot(dx, dy);
+    const direction = distance >= area.width * .11 ? directionFromOffset(dx, dy) : null;
+    const scale = direction ? Math.min(1, area.width * .19 / distance) : 0;
+    joystickKnob.style.setProperty('--stick-x', dx * scale + 'px');
+    joystickKnob.style.setProperty('--stick-y', dy * scale + 'px');
+    if (direction === joystickGesture.direction) return;
+
+    joystick.querySelector('.pressed')?.classList.remove('pressed');
+    joystickGesture.direction = direction;
+    if (direction) {
+      joystick.querySelector('[data-dir="' + direction + '"]').classList.add('pressed');
+      steer(direction);
+    }
+  }
+  function resetJoystick() {
+    if (!joystickGesture) return;
+    const id = joystickGesture.id;
+    joystickGesture = null;
+    joystickKnob.style.removeProperty('--stick-x');
+    joystickKnob.style.removeProperty('--stick-y');
+    joystick.querySelector('.pressed')?.classList.remove('pressed');
+    if (joystick.hasPointerCapture(id)) joystick.releasePointerCapture(id);
+  }
+  joystick.addEventListener('pointerdown', event => {
+    if (joystickGesture || event.button !== 0 || !loaded) return;
+    const mode = game.getState().mode;
+    if (mode !== 'ready' && mode !== 'playing') return;
+    event.preventDefault();
+    joystickGesture = {id: event.pointerId, direction: null};
+    joystick.setPointerCapture(event.pointerId);
+    updateJoystick(event);
   });
+  joystick.addEventListener('pointermove', updateJoystick);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    joystick.addEventListener(type, event => {
+      if (event.pointerId === joystickGesture?.id) resetJoystick();
+    });
+  }
+  joystick.addEventListener('click', event => {
+    const direction = event.target.closest('button[data-dir]')?.dataset.dir;
+    if (event.detail === 0 && direction) steer(direction);
+  });
+  joystick.addEventListener('contextmenu', event => event.preventDefault());
+  window.addEventListener('blur', resetJoystick);
   let swipe = null;
   canvas.addEventListener('pointerdown', event => {
     if (!event.isPrimary) return;
@@ -1236,7 +1328,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     if (!swipe || event.pointerId !== swipe.id) return;
     const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
     if (Math.max(Math.abs(dx), Math.abs(dy)) < 14) return;
-    steer(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
+    steer(directionFromOffset(dx, dy));
     swipe.x = event.clientX; swipe.y = event.clientY;
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, () => { swipe = null; });
