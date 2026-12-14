@@ -35,6 +35,11 @@ body{color:var(--paper)}
 @media(max-width:600px){.menu-links{gap:12px}.menu-links .text-button{font-size:9px}.menu-progression small{font-size:8px;letter-spacing:.3px}.menu-progression .step-line{margin:0 9px}.progress{width:calc(100% - 40px);max-width:330px}.progress-copy>span{font-size:10px}.progress-copy>strong{font-size:12px}.progress-meta{font-size:9px}.combo{top:138px}.weapon-symbol{width:33px}.weapon-copy>strong{font-size:14px}.weapon-copy>span{font-size:8px;letter-spacing:.1px}.weapon-main{gap:7px}.weapon-slots button{min-height:42px;font-size:11px;padding:4px 8px}.weapon-bottom{padding-bottom:3px}.weapon-slots kbd{display:none}.ammo{min-width:34px}.reload{font-size:9px;padding:8px}.arsenal-dialog{padding:19px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px)}.arsenal-header h2{font-size:35px}.arsenal-header .eyebrow{font-size:9px;letter-spacing:1.25px;margin-bottom:10px}.arsenal-header .icon-button{width:40px;height:40px}.arsenal-dialog .arsenal-intro{font-size:13px;line-height:1.45;margin-bottom:13px}.arsenal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arsenal-card{padding:11px;min-height:157px;gap:8px}.arsenal-copy>strong{font-size:14px}.arsenal-copy>span{font-size:12px}.arsenal-copy>small{font-size:10px}.arsenal-icon{width:61px}.arsenal-dialog>.primary{min-height:49px;margin-top:12px;font-size:11px}.toast{max-width:calc(100% - 36px);min-width:0;width:330px}.toast strong{font-size:21px}.toast small{font-size:9px}}
 @media(max-width:360px){.menu-links{gap:9px}.menu-links .text-button{font-size:8px}.weapon-symbol{display:none}.weapon-copy>strong{font-size:14px}.progress-copy>span{font-size:9px}.arsenal-dialog{padding:16px}.arsenal-card{padding:9px}.arsenal-copy>strong{font-size:13px}}
 @media(max-height:500px) and (min-width:601px){.arsenal-dialog{padding:18px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);max-width:790px}.arsenal-header h2{font-size:30px;margin-bottom:0}.arsenal-header .eyebrow{font-size:8px;margin-bottom:7px}.arsenal-header .icon-button{width:35px;height:35px}.arsenal-dialog .arsenal-intro{font-size:12px;margin:5px 0 9px}.arsenal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.arsenal-card{min-height:130px;padding:10px;gap:6px}.arsenal-copy>strong{font-size:13px}.arsenal-copy>span{font-size:11px}.arsenal-copy>small{font-size:10px}.arsenal-dialog>.primary{min-height:41px;margin-top:10px}.weapon-slots button{min-height:29px;font-size:10px;padding:2px 8px}.weapon-symbol{width:38px}.progress{width:284px}.progress-copy>span{font-size:9px}.progress-meta{font-size:8px;margin-top:4px}.combo{top:69px;right:25px}.menu-progression small{font-size:8px}.menu-links{gap:17px}}
+/* A small, live cue for the selected weapon's actual shooting mechanic. */
+.weapon-feedback{--feedback-color:var(--lime);padding:0 16px 5px;pointer-events:none}.feedback-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px;font-size:10px;line-height:1.3;letter-spacing:.45px;color:#bbceb4}.feedback-head>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.feedback-head>strong{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:.25px;color:var(--feedback-color)}.feedback-track{height:3px;background:#dfeacc21;overflow:hidden;border-radius:2px}.feedback-track>div{height:100%;width:0;background:var(--feedback-color);transition:width .06s linear}.feedback-hint{display:block;min-height:2.5em;margin-top:5px;font-size:11px;line-height:1.25;color:#c3d2b9}.weapon-feedback[data-kind=bloom],.weapon-feedback[data-kind=spread]{--feedback-color:#f5cd8d}.weapon-feedback[data-kind=stability],.weapon-feedback[data-kind=precision]{--feedback-color:#b8e3d3}
+@media(max-width:900px){.weapon-feedback{padding-right:12px;padding-left:12px}}
+@media(max-width:600px){.weapon-feedback{padding-bottom:6px}.feedback-head{font-size:9px;letter-spacing:.3px;gap:8px}.feedback-head>strong{font-size:9px}.feedback-hint{display:none}}
+@media(max-height:500px){.weapon-feedback{padding:0 11px 4px}.feedback-head{margin-bottom:4px;font-size:9px}.feedback-head>strong{font-size:9px}.feedback-hint{display:none}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -72,7 +77,7 @@ body{color:var(--paper)}
           <div><span class="step-number">16</span><strong>MINIGUN</strong><small id="menu-final-kills">390 ABSCHÜSSE</small></div>
         </div>
         <button id="start" class="primary" disabled><span id="start-label">FOTOS WERDEN GELADEN</span><span aria-hidden="true">▶</span></button>
-        <p class="control-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 2 10 9-6 1-2 5Z"/></svg><span>Tippen oder klicken. Halten für Dauerfeuer.</span></p>
+        <p class="control-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 2 10 9-6 1-2 5Z"/></svg><span>Bogen: halten, spannen, loslassen. Tippen geht auch.</span></p>
         <div class="menu-footer"><span>BESTMARKE <strong id="menu-best">0</strong></span><div class="menu-links"><button class="text-button" id="menu-arsenal">16 WAFFEN</button><button class="text-button" id="howto">SO SPIELST DU</button></div></div>
         <p id="load-error" class="load-error" hidden>Die Fotos konnten nicht geladen werden. Bitte die vollständige HTML-Datei erneut öffnen.</p>
       </div>
@@ -92,13 +97,18 @@ body{color:var(--paper)}
         <div class="ammo"><strong id="ammo-count">1</strong><span id="ammo-max">/ 1</span></div>
         <button id="reload" class="reload" aria-label="Nachladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9a7 7 0 1 0 .4 5M19 3v6h-6"/></svg><span id="reload-label">NACHLADEN</span><kbd>R</kbd></button>
       </div>
+      <div class="weapon-feedback" id="weapon-feedback" data-kind="charge">
+        <div class="feedback-head"><span id="feedback-label">BOGENSPANNUNG</span><strong id="feedback-status">HALTEN & LOSLASSEN</strong></div>
+        <div class="feedback-track" id="feedback-meter" role="progressbar" aria-label="Bogenspannung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="feedback-fill"></div></div>
+        <span id="feedback-hint" class="feedback-hint">Voll gespannt durchschlägt ein Pfeil zwei Ziele.</span>
+      </div>
       <div class="weapon-bottom">
         <div id="weapon-slots" class="weapon-slots" aria-label="Freigeschaltete Waffen auswählen">
           <button id="weapon-prev" aria-label="Vorherige freigeschaltete Waffe" title="Vorherige Waffe (Q)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg><kbd>Q</kbd></button>
           <button id="open-arsenal" aria-haspopup="dialog"><span class="arsenal-glyph" aria-hidden="true">▦</span> <span id="arsenal-count">WAFFEN 1 / 16</span></button>
           <button id="weapon-next" aria-label="Nächste freigeschaltete Waffe" title="Nächste Waffe (E)" disabled><kbd>E</kbd><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
         </div>
-        <span id="fire-hint" class="fire-hint">GEDRÜCKT HALTEN = FEUER</span>
+        <span id="fire-hint" class="fire-hint">JEDE WAFFE HAT IHREN RHYTHMUS</span>
       </div>
       <div class="reload-track" aria-hidden="true"><div id="reload-fill"></div></div>
     </section>
@@ -127,7 +137,7 @@ body{color:var(--paper)}
       <div class="dialog help-dialog">
         <p class="eyebrow">KURZ & BÜNDIG</p><h2 id="help-title">Ab ins Moor.</h2>
         <div class="help-row"><span>01</span><p><strong>Du bist das Huhn. Ted ist der Jäger.</strong>Triff die fliegenden Meister. Goldene Hühner bringen 100 Basispunkte.</p></div>
-        <div class="help-row"><span>02</span><p><strong>Zielen, tippen, halten.</strong>Maus oder Finger direkt aufs Ziel. Gedrückt halten feuert weiter. Leer? Ted lädt automatisch nach.</p></div>
+        <div class="help-row"><span>02</span><p><strong>Jede Waffe hat ihren Rhythmus.</strong>Beim Bogen halten und zum Schießen loslassen; ein kurzer Tipp feuert einen schnellen Pfeil. Die übrigen Waffen feuern auch beim Gedrückthalten. Die Anzeige unter der Waffe erklärt Spannung, Streuung oder Drehzahl. Leer? Ted lädt automatisch nach.</p></div>
         <div class="help-row"><span>03</span><p><strong>Abschüsse bringen Waffen.</strong>Jede Jagd beginnt mit Pfeil und Bogen. Die Anzeige zählt deine Abschüsse bis zur nächsten Stufe. 16 Waffen, Minigun ab <span id="help-final-kills">390</span> Abschüssen. Zieltempo: ungefähr 20 Sekunden je Stufe bei guten Treffern.</p></div>
         <div class="help-row"><span>04</span><p><strong>Mehr Treffer, mehr Punkte.</strong>Treffer innerhalb von 2,8 Sekunden halten die Serie. Je fünf Treffer steigt der Faktor, bis ×5. Fehlschüsse unterbrechen sie.</p></div>
         <p class="dialog-hint">Tastatur: Pfeiltasten zielen · Leertaste feuert<br>R nachladen · Q/E Waffen · W Arsenal · 1–9 direkt<br>Esc/P pausieren · M Ton</p>
@@ -150,6 +160,26 @@ body{color:var(--paper)}
 (function (root) {
   'use strict';
 
+  // Search anchor: WEAPON_FEEL. Every family changes the shot itself as well as its animation.
+  const WEAPON_FEEL = {
+    bow:{feelLabel:'SPANNEN & LÖSEN',mechanic:'charge',tip:'Halten spannt den Bogen. Voll gespannt durchdringt der Pfeil zwei Ziele.',chargeTime:.65,minDraw:.12,projectileSpeed:2300,maxHits:2,recoilRecovery:12,impact:80,description:'Kurzer Tap: schneller Pfeil. Halten und loslassen: kräftiger Durchschuss.'},
+    crossbow:{feelLabel:'GERADER DURCHSCHUSS',mechanic:'pierce',tip:'Zwei Meister hintereinander erwischen: Ein Bolzen durchdringt beide.',maxHits:2,pierce:2,recoilRecovery:14,impact:110,description:'Ein gerader, schneller Bolzen durchdringt zwei Ziele auf einer Linie.'},
+    dual_crossbow:{feelLabel:'ZWEI FLUGBAHNEN',mechanic:'split',tip:'Zwei leicht aufgefächerte Bolzen fangen nebeneinander fliegende Meister.',pierce:1,recoilRecovery:15,impact:100,description:'Zwei Bolzen fliegen leicht auseinander und treffen bis zu zwei Ziele.'},
+    revolver:{feelLabel:'SCHWERER EINZELSCHUSS',mechanic:'punch',tip:'Präzise zielen: Der kräftige Rückstoß setzt jeden Treffer in Szene.',recoilRecovery:9,impact:190,description:'Ein präziser, schwerer Schuss mit kräftigem Rückstoß und langsamem Zurückfedern.'},
+    pistol:{feelLabel:'SCHNELL WIEDER IM ZIEL',mechanic:'precision',tip:'Kurzer Rückstoß, schnelle Rückkehr: Ideal für einzelne, gezielte Treffer.',recoilRecovery:25,impact:95,description:'Präzise Einzelschüsse und ein Schlitten, der sofort wieder einrastet.'},
+    dual_pistols:{feelLabel:'LINKS–RECHTS-RHYTHMUS',mechanic:'alternating',tip:'Beide Pfoten wechseln sich mit eigenen Mündungspositionen ab.',recoilRecovery:22,impact:100,description:'Linke und rechte Pfote wechseln sich in einem schnellen Schussrhythmus ab.'},
+    double_shotgun:{feelLabel:'BREITER DOPPELSCHLAG',mechanic:'fan',tip:'Breiter Schrotfächer, zwei schnelle Ladungen, dann aufklappen.',pellets:11,fanAngle:.115,recoilRecovery:9,impact:220,description:'Zwei breite Schrotfächer mit kräftigem Rückstoß und kurzer Ladepause.'},
+    shotgun:{feelLabel:'ENGER FÄCHER · PUMPEN',mechanic:'fan',tip:'Der engere Schrotfächer bündelt die Kraft. Jeder Schuss hat eine Pump-Pause.',pellets:9,fanAngle:.065,recoilRecovery:10.5,impact:205,description:'Ein gebündelter Schrotfächer, kräftiger Schulterstoß und ein hörbarer Pump-Rhythmus.'},
+    smg:{feelLabel:'KURZE SALVEN SITZEN',mechanic:'bloom',tip:'Dauerfeuer streut zunehmend. Eine kurze Pause bündelt die Schüsse wieder.',recoilRecovery:28,impact:78,description:'Schnelles Dauerfeuer mit wachsender Streuung; kurze Salven bleiben präzise.'},
+    rifle:{feelLabel:'DREI KLARE IMPULSE',mechanic:'burst',tip:'Ein Tap gibt drei präzise Schüsse ab, danach folgt eine kurze Pause.',pierce:2,recoilRecovery:20,impact:125,description:'Drei klar getrennte, präzise Schüsse pro Auslösung mit kontrollierter Erholung.'},
+    auto:{feelLabel:'SCHROT IM TAKT',mechanic:'fan',tip:'Halten hält den Schrot-Takt: kurze Impulse statt langer Pump-Pausen.',pellets:7,fanAngle:.078,recoilRecovery:18,impact:155,description:'Gleichmäßige automatische Schrotfächer mit kurzen Rückstoßimpulsen.'},
+    drum_shotgun:{feelLabel:'BREITE SCHROTWELLE',mechanic:'fan',tip:'Breitere Schrotwellen und die große Trommel halten Gruppen unter Druck.',pellets:9,fanAngle:.10,recoilRecovery:20,impact:145,description:'Breite Schrotwellen, bis zu vier Ziele und eine lange Serie aus der Trommel.'},
+    lmg:{feelLabel:'DAUERFEUER STABILISIERT',mechanic:'stability',tip:'Halten beruhigt das leichte MG: Die Streuung zieht sich zusammen.',pierce:2,recoilRecovery:24,impact:110,description:'Das leichte MG wird beim Halten ruhiger und bündelt sein Dauerfeuer.'},
+    hmg:{feelLabel:'LANGSAM · SCHWER · DURCH',mechanic:'pierce',tip:'Drei Ziele auf einer Linie erwischen. Jeder schwere Schuss dringt durch.',interval:.17,pierce:3,recoilRecovery:8.5,impact:240,description:'Langsamer, schwerer Rückstoß und Durchschüsse durch drei Ziele auf einer Linie.'},
+    gatling:{feelLabel:'KURBELN BIS ZUM VOLLTEMPO',mechanic:'spin',tip:'Die Kurbel läuft an: Mit steigender Drehzahl werden die Schüsse schneller.',pierce:2,spinStart:.48,spinCoast:3.2,recoilRecovery:27,impact:105,description:'Die Kurbel beschleunigt die Läufe und den Schusstakt, nach dem Loslassen läuft sie aus.'},
+    minigun:{feelLabel:'MOTOR AN · FEUERSTROM',mechanic:'spin',tip:'Kurzes Anlaufen, dann ein präziser Feuerstrom ohne Munitionsende.',pierce:3,spinRate:10,spinStart:.4,spinCoast:5.5,recoil:.34,recoilRecovery:38,impact:100,description:'Ein schneller Motorstart geht in einen ruhigen, präzisen Feuerstrom über.'}
+  };
+
   // Search anchor: WEAPONS. unlockKills is a cumulative count, never seconds.
   const WEAPONS = Object.freeze([
     {id:'bow',name:'Pfeil und Bogen',shortName:'Bogen',kicker:'PFEIL & SEHNE',unlockKills:0,ammo:1,interval:.54,reload:.52,spread:7,maxHits:1,family:'bow',muzzle:74,chargeTime:.24,projectile:'arrow',projectileSpeed:1750,projectileCount:1,recoil:.28,description:'Sehne spannen, Pfeil lösen. Jeder Abschuss bringt Ted weiter.'},
@@ -168,9 +198,9 @@ body{color:var(--paper)}
     {id:'hmg',name:'Schweres Maschinengewehr',shortName:'Schweres MG',kicker:'SCHWERE TREFFER',unlockKills:312,ammo:60,interval:.115,reload:1.45,spread:29,maxHits:3,family:'machinegun',muzzle:166,recoil:.96,description:'Kräftige Ladungen treffen bis zu drei eng fliegende Meister.'},
     {id:'gatling',name:'Kurbel-Gatling',shortName:'Kurbel-Gatling',kicker:'TED DREHT AUF',unlockKills:350,ammo:90,interval:.072,reload:1.45,spread:23,maxHits:2,family:'rotary',muzzle:153,spinRate:4.2,recoil:.55,description:'Ted kurbelt die rotierenden Läufe auf Touren.'},
     {id:'minigun',name:'Minigun',shortName:'Minigun',kicker:'VOLLE FEUERKRAFT',unlockKills:390,ammo:Infinity,interval:.05,reload:0,spread:25,maxHits:3,family:'rotary',muzzle:152,spinRate:7.5,recoil:.48,description:'Motorisches Anlaufen, rotierende Läufe und unbegrenzte Munition.'}
-  ].map(Object.freeze));
+  ].map(w=>Object.freeze({...w,...WEAPON_FEEL[w.id]})));
 
-  const LIMITS = Object.freeze({particles:150,projectiles:32,targets:42});
+  const LIMITS = Object.freeze({particles:150,projectiles:32,targets:42,traces:96});
   const EPS = 1e-9;
   const clamp = (value, minimum, maximum) => Math.min(maximum, Math.max(minimum, value));
   const rand = (a, b) => a + Math.random() * (b - a);
@@ -225,11 +255,13 @@ body{color:var(--paper)}
       this.reloadLeft = 0; this.reloadDuration = 0; this.reloadWeapon = -1;
       this.nextShot = 0; this.lastHit = -100; this.lastHitShot = -1;
       this.firing = false; this.spin = 0; this.spinPending = false; this.heat = 0; this.recoil = 0;
+      this.bloom = 0; this.stability = 0;
       this.charge = 0; this.chargeLeft = 0; this.chargeDuration = 0; this.chargeWeapon = -1;
+      this.chargeElapsed = 0; this.chargeReleased = false;
       this.burstRemaining = 0; this.burstTimer = 0; this.burstWeapon = -1;
       this.equipAge = .32;
-      this.shot = {age:100,x:0,y:0,weapon:'bow',seed:0,index:0,side:0};
-      this.targets = []; this.particles = []; this.projectiles = [];
+      this.shot = {age:100,x:0,y:0,weapon:'bow',seed:0,index:0,side:0,power:0,charge:0,kick:0,spreadRadius:0};
+      this.targets = []; this.particles = []; this.projectiles = []; this.traces = [];
       this.projectileUid = 0; this.volleyUid = 0; this.volleys = new Map();
       this.spawnIn = .2;
       this.aim = {x:this.width*.5,y:this.height*.4,active:false};
@@ -239,6 +271,17 @@ body{color:var(--paper)}
     get weapon() { return WEAPONS[this.weaponIndex]; }
     get reloadProgress() { return this.reloadLeft > 0 ? 1-this.reloadLeft/this.reloadDuration : null; }
     get equipProgress() { return clamp(this.equipAge/.32,0,1); }
+    get spreadRadius() { return this.getSpreadRadius(this.weapon); }
+    get feedback() {
+      const w=this.weapon;
+      if(this.reloadLeft>0)return {kind:'reload',label:'NACHLADEN',value:this.reloadProgress,status:'Gleich bereit',hint:w.tip};
+      if(w.id==='bow')return {kind:'charge',label:w.feelLabel,value:this.charge,
+        status:this.charge>=.95?'Voll gespannt · 2 Ziele':this.chargeWeapon>=0?(this.chargeReleased?'Pfeil löst …':'Loslassen zum Schießen'):'Halten oder kurz tippen',hint:w.tip};
+      if(w.id==='smg')return {kind:'bloom',label:w.feelLabel,value:this.bloom,status:this.bloom>.6?'Breiter Fächer':this.bloom>.2?'Streuung wächst':'Präzise bereit',hint:w.tip};
+      if(w.id==='lmg')return {kind:'stability',label:w.feelLabel,value:this.stability,status:this.stability>.8?'Stabil im Dauerfeuer':this.firing?'Wird ruhiger …':'Halten stabilisiert',hint:w.tip};
+      if(w.family==='rotary')return {kind:'spin',label:w.feelLabel,value:this.spin,status:this.spin>.9?'Volle Drehzahl':this.firing||this.spinPending?'Läuft an …':this.spin>.04?'Läuft aus …':'Bereit zum Anlaufen',hint:w.tip};
+      return {kind:w.mechanic,label:w.feelLabel,value:clamp(1-this.nextShot/w.interval,0,1),status:this.nextShot>EPS?'Nächster Impuls …':'Schussbereit',hint:w.tip};
+    }
     get progression() {
       const current = WEAPONS[this.unlocked], next = WEAPONS[this.unlocked+1];
       return {stage:this.unlocked,completed:!next,earned:next?this.hits-current.unlockKills:0,
@@ -260,6 +303,7 @@ body{color:var(--paper)}
         p.angle=Math.atan2(p.vy,p.vx);
       }
       for (const p of this.particles) {p.x*=sx;p.y*=sy;}
+      for (const t of this.traces) {t.x1*=sx;t.x2*=sx;t.y1*=sy;t.y2*=sy;}
       this.aim.x=clamp(this.aim.x*sx,0,w); this.aim.y=clamp(this.aim.y*sy,0,h);
       this.width=w; this.height=h;
     }
@@ -291,13 +335,23 @@ body{color:var(--paper)}
       this.firing=true; return this.fire();
     }
     triggerUp() {
-      // A tap still finishes one committed bow draw, rotary spin-up or burst.
+      const wasHeld=this.firing;
       this.firing=false;
+      if(wasHeld&&this.mode==='playing'&&this.chargeWeapon===this.weaponIndex) {
+        this.chargeReleased=true;
+        if(this.chargeElapsed+EPS>=this.weapon.minDraw)this.releaseBow();
+      }
+      // A released rifle burst or rotary tap still finishes its committed cycle.
+    }
+    cancelInput() {
+      // Blur, pointer cancellation and overlays must never turn into a bow release.
+      this.cancelPending();
     }
     cancelPending(keepTrigger) {
       if(!keepTrigger)this.firing=false;
       this.spinPending=false;
       this.charge=0; this.chargeLeft=0; this.chargeWeapon=-1;
+      this.chargeElapsed=0; this.chargeReleased=false;
       this.burstRemaining=0; this.burstTimer=0; this.burstWeapon=-1;
     }
 
@@ -310,7 +364,7 @@ body{color:var(--paper)}
     equip(index, automatic) {
       this.cancelPending(automatic);
       this.weaponIndex=index; this.reloadLeft=0; this.reloadDuration=0; this.reloadWeapon=-1;
-      this.spin=0; this.heat=0; this.charge=0; this.nextShot=.20; this.equipAge=0;
+      this.spin=0; this.heat=0; this.bloom=0; this.stability=0; this.charge=0; this.nextShot=.20; this.equipAge=0;
       if(automatic)this.ammo[index]=WEAPONS[index].ammo;
       // Keep the old shot's identity. The renderer will not flash the new weapon.
     }
@@ -333,40 +387,66 @@ body{color:var(--paper)}
     }
 
     fire() {
-      if(this.mode!=='playing'||this.nextShot>EPS||this.reloadLeft>0||this.chargeLeft>0||this.burstRemaining>0)return false;
+      if(this.mode!=='playing'||this.nextShot>EPS||this.reloadLeft>0||this.chargeWeapon>=0||this.burstRemaining>0)return false;
       const w=this.weapon;
       if(this.ammo[this.weaponIndex]<=0){this.reload();return false;}
       if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return false;
       if(w.chargeTime){
         this.chargeDuration=w.chargeTime;this.chargeLeft=w.chargeTime;this.chargeWeapon=this.weaponIndex;this.charge=0;
+        this.chargeElapsed=0;this.chargeReleased=!this.firing;
         return true;
       }
-      if(w.family==='rotary'&&this.spin<.65){this.spinPending=true;return true;}
+      if(w.family==='rotary'&&this.spin<w.spinStart){this.spinPending=true;return true;}
       this.spinPending=false;
       const index=this.weaponIndex;
       if(w.burst){this.burstRemaining=w.burst-1;this.burstTimer=w.burstInterval;this.burstWeapon=index;}
       this.discharge(w,index,true); return true;
     }
 
-    discharge(w, index, startCycle) {
+    releaseBow() {
+      if(this.mode!=='playing'||this.chargeWeapon!==this.weaponIndex)return false;
+      const w=this.weapon,index=this.weaponIndex,charge=this.charge;
+      this.chargeWeapon=-1;this.chargeElapsed=0;this.chargeLeft=0;this.charge=0;this.chargeReleased=false;
+      return this.discharge(w,index,true,{charge,power:.45+.55*charge,pierce:charge>=.95?2:1});
+    }
+
+    shotInterval(w) {
+      if(w.id==='gatling')return w.interval/(.35+.65*this.spin*this.spin);
+      if(w.id==='minigun')return w.interval/(.8+.2*this.spin);
+      return w.interval;
+    }
+
+    getSpreadRadius(w) {
+      if(w.family==='shotgun') {
+        const muzzle=getMuzzlePosition(this.width,this.height,this.aim,w);
+        return Math.tan(w.fanAngle)*Math.hypot(this.aim.x-muzzle.x,this.aim.y-muzzle.y);
+      }
+      if(w.id==='smg')return this.bloom*(this.width<700?15:22);
+      if(w.id==='lmg')return (1-this.stability)*(this.width<700?15:20)+3;
+      return 0;
+    }
+
+    discharge(w, index, startCycle, details) {
       if(this.mode!=='playing'||index!==this.weaponIndex||this.ammo[index]<=0)return false;
       if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return false;
-      if(startCycle)this.nextShot=Math.max(-1/120,this.nextShot)+w.interval;
+      if(startCycle)this.nextShot=Math.max(-1/120,this.nextShot)+this.shotInterval(w);
       if(Number.isFinite(this.ammo[index]))this.ammo[index]--;
       this.shots++; this.weaponShots[index]++;
-      this.recoil=w.recoil;
+      const charge=details&&details.charge||0,power=details&&details.power||1;
+      const kick=w.recoil*(w.id==='bow'?.55+.45*charge:w.id==='lmg'?1-.25*this.stability:1);
+      this.recoil=kick;
       const side=w.id==='dual_pistols'?(this.weaponShots[index]-1)%2:0;
-      this.shot={age:0,x:this.aim.x,y:this.aim.y,weapon:w.id,seed:Math.random(),index:this.shots,side};
-      this.emit(w.id,{weapon:w.id,index:this.shots,side});
+      this.shot={age:0,x:this.aim.x,y:this.aim.y,weapon:w.id,seed:Math.random(),index:this.shots,side,
+        charge,power,kick,spin:this.spin,pierce:details&&details.pierce||w.pierce||1,spreadRadius:this.getSpreadRadius(w)};
+      const shot=this.shot;
+      this.emit(w.id,{weapon:w.id,index:this.shots,side,power,charge,spin:this.spin});
       if(w.projectile)this.launchProjectiles(w,this.shot);
       else {
-        const candidates=this.targets.filter(t=>this.validTarget(t)&&this.inAimEllipse(t,w))
-          .sort((a,b)=>Math.hypot(a.x-this.aim.x,a.y-this.aim.y)-Math.hypot(b.x-this.aim.x,b.y-this.aim.y)).slice(0,w.maxHits);
-        for(const t of candidates)this.hit(t,this.shot.index,w.id);
-        if(!candidates.length)this.combo=0;
+        this.fireRays(w,shot);
         const hunter=getHunterLayout(this.width,this.height);
         this.addParticle({x:hunter.shoulderX,y:hunter.shoulderY,vx:rand(-70,-25),vy:rand(-170,-100),life:.65,maxLife:.65,size:5,color:'#e8bb62',kind:'shell',rotation:Math.random()*6});
       }
+      if(w.id==='smg'&&this.weaponIndex===index)this.bloom=clamp(this.bloom+.14,0,1);
       // An impact may have unlocked a new gun. Never reload it for the old shot.
       if(this.weaponIndex===index&&this.ammo[index]<=0)this.reload();
       return true;
@@ -375,16 +455,52 @@ body{color:var(--paper)}
     validTarget(t) {
       return !t.hit&&(t.kind==='normal'||t.kind==='gold')&&t.x>-t.size*.35&&t.x<this.width+t.size*.35;
     }
-    inAimEllipse(t,w) {
-      const tolerance=this.width<700?12:4;
-      const rx=t.size*.40+w.spread+tolerance,ry=t.size*.35+w.spread*.7+tolerance;
-      return Math.pow((t.x-this.aim.x)/rx,2)+Math.pow((t.y-t.size*.03-this.aim.y)/ry,2)<=1;
+    fireRays(w,shot) {
+      const muzzle=getMuzzlePosition(this.width,this.height,{x:shot.x,y:shot.y},w);
+      const nx=-Math.sin(muzzle.angle),ny=Math.cos(muzzle.angle);
+      const sideOffset=w.id==='dual_pistols'?(shot.side?-9:9)*muzzle.scale:0;
+      const origin={x:muzzle.x+nx*sideOffset,y:muzzle.y+ny*sideOffset};
+      const distance=Math.max(120,Math.hypot(shot.x-origin.x,shot.y-origin.y));
+      const length=Math.hypot(this.width,this.height)*1.5;
+      const baseAngle=muzzle.angle+Math.atan2(-sideOffset,distance);
+      const count=w.pellets||1,hitIds=new Set();
+      // Start at the centre, then work outwards. Centred mobile taps always get a pellet.
+      const offsets=[0];
+      for(let i=1;i<=(count-1)/2;i++){offsets.push(-i/((count-1)/2),i/((count-1)/2));}
+      for(let i=0;i<count;i++) {
+        const jitter=w.family==='shotgun'?offsets[i]*w.fanAngle:
+          Math.atan2(Math.sin(shot.index*2.3999632297)*shot.spreadRadius,distance);
+        const angle=baseAngle+jitter,dx=Math.cos(angle),dy=Math.sin(angle);
+        const endpoint={x:origin.x+dx*length,y:origin.y+dy*length};
+        const ray={prevX:origin.x,prevY:origin.y,x:endpoint.x,y:endpoint.y};
+        const tolerance=this.width<700?12:5,candidates=[];
+        for(const t of this.targets) {
+          if(!this.validTarget(t)||hitIds.has(t.id))continue;
+          const at=sweptTargetHit(ray,{x:t.x,y:t.y,prevX:t.x,prevY:t.y,size:t.size},t.size*.40+tolerance+4,t.size*.35+tolerance+3);
+          if(at!==null)candidates.push({t,at});
+        }
+        candidates.sort((a,b)=>a.at-b.at);
+        let rayHits=0,lastAt=null;
+        const penetration=w.family==='shotgun'?1:shot.pierce;
+        for(const candidate of candidates) {
+          if(hitIds.size>=w.maxHits||rayHits>=penetration)break;
+          if(this.hit(candidate.t,shot.index,w.id,{angle,power:shot.power})) {
+            hitIds.add(candidate.t.id);rayHits++;lastAt=candidate.at;
+          }
+        }
+        // A stopped ray ends at impact; a penetrating ray continues visibly beyond it.
+        const rayLength=lastAt!==null&&rayHits>=penetration?Math.min(length,lastAt*length+12):length;
+        this.addTrace({x1:origin.x,y1:origin.y,x2:origin.x+dx*rayLength,y2:origin.y+dy*rayLength,
+          age:0,life:w.family==='shotgun'?.13:.105,maxLife:w.family==='shotgun'?.13:.105,
+          kind:w.family==='shotgun'?'pellet':penetration>1?'pierce':'bullet',power:shot.power,weapon:w.id});
+      }
+      if(!hitIds.size)this.combo=0;
     }
 
     launchProjectiles(w,shot) {
       const origin=getMuzzlePosition(this.width,this.height,this.aim,w);
       const volley=++this.volleyUid;
-      this.volleys.set(volley,{remaining:w.projectileCount,hits:0,shotIndex:shot.index});
+      this.volleys.set(volley,{remaining:w.projectileCount,hits:0,hitIds:new Set(),maxHits:w.id==='bow'?shot.pierce:w.maxHits,shotIndex:shot.index});
       for(let i=0;i<w.projectileCount;i++) {
         const offset=w.projectileCount===2?(i===0?-9:9):0;
         const nx=-Math.sin(origin.angle),ny=Math.cos(origin.angle);
@@ -392,18 +508,20 @@ body{color:var(--paper)}
         const tx=this.aim.x+nx*offset*1.8,ty=this.aim.y+ny*offset*1.8;
         // A pointer very close to Ted can sit behind the physical muzzle.
         // Always release forward; a pair of bolts gets a small outward fan.
-        const angle=origin.angle+Math.atan2(offset*.8,Math.max(90,Math.hypot(tx-x,ty-y))),speed=w.projectileSpeed;
+        const angle=origin.angle+Math.atan2(offset*1.8,Math.max(90,Math.hypot(tx-x,ty-y)));
+        const speed=w.projectileSpeed*(w.id==='bow'?.58+.42*shot.charge:1);
         const lifetime=clamp(Math.hypot(tx-x,ty-y)/speed+.35,.65,1.5);
         this.projectiles.push({id:++this.projectileUid,x,y,prevX:x,prevY:y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
           angle,kind:w.projectile,weapon:w.id,weaponIndex:this.weaponIndex,age:0,life:lifetime,maxLife:lifetime,
-          size:w.projectile==='arrow'?31:23,volley,shotIndex:shot.index});
+          size:w.projectile==='arrow'?31:23,volley,shotIndex:shot.index,power:shot.power,charge:shot.charge,
+          pierceLeft:shot.pierce,hitIds:new Set()});
       }
     }
 
-    retireProjectile(p,wasHit) {
+    retireProjectile(p) {
       const volley=this.volleys.get(p.volley);
       if(!volley)return;
-      volley.remaining--; if(wasHit)volley.hits++;
+      volley.remaining--;
       if(volley.remaining<=0) {
         if(!volley.hits&&volley.shotIndex>=this.lastHitShot)this.combo=0;
         this.volleys.delete(p.volley);
@@ -415,22 +533,35 @@ body{color:var(--paper)}
       for(const p of this.projectiles) {
         p.prevX=p.x;p.prevY=p.y;p.x+=p.vx*dt;p.y+=p.vy*dt;p.age+=dt;p.life-=dt;
         const w=WEAPONS[p.weaponIndex],tolerance=this.width<700?12:4;
-        let closest=null,earliest=Infinity;
+        const volley=this.volleys.get(p.volley),candidates=[];
+        if(!volley)continue;
         for(const t of this.targets) {
-          if(!this.validTarget(t))continue;
+          if(!this.validTarget(t)||p.hitIds.has(t.id)||volley.hitIds.has(t.id))continue;
           const at=sweptTargetHit(p,t,t.size*.40+w.spread+tolerance,t.size*.35+w.spread*.7+tolerance);
-          if(at!==null&&at<earliest){earliest=at;closest=t;}
+          if(at!==null)candidates.push({t,at});
         }
-        if(closest&&this.hit(closest,p.shotIndex,p.weapon))this.retireProjectile(p,true);
-        else if(p.life<=0||p.x< -90||p.x>this.width+90||p.y< -90||p.y>this.height+90)this.retireProjectile(p,false);
+        candidates.sort((a,b)=>a.at-b.at);
+        for(const candidate of candidates) {
+          if(p.pierceLeft<=0||volley.hits>=volley.maxHits)break;
+          if(this.hit(candidate.t,p.shotIndex,p.weapon,{angle:p.angle,power:p.power})) {
+            p.hitIds.add(candidate.t.id);volley.hitIds.add(candidate.t.id);volley.hits++;p.pierceLeft--;
+          }
+        }
+        if(p.pierceLeft<=0||volley.hits>=volley.maxHits||p.life<=0||p.x< -90||p.x>this.width+90||p.y< -90||p.y>this.height+90)this.retireProjectile(p);
         else keep.push(p);
       }
       this.projectiles=keep;
     }
 
-    hit(t,shotIndex,weaponId) {
+    hit(t,shotIndex,weaponId,impact) {
       if(this.mode!=='playing'||!t||t.hit||!this.targets.includes(t)||!['normal','gold'].includes(t.kind))return false;
-      t.hit=true;t.hitAge=0;t.fallV=-rand(50,100);t.hitWeapon=weaponId||this.weapon.id;
+      const w=WEAPONS.find(item=>item.id===weaponId)||this.weapon;
+      const power=impact&&Number.isFinite(impact.power)?impact.power:1;
+      const angle=impact&&Number.isFinite(impact.angle)?impact.angle:(t.vx>=0?0:Math.PI);
+      t.hit=true;t.hitAge=0;t.hitWeapon=w.id;t.hitPower=power;
+      t.hitVx=Math.cos(angle)*w.impact*power;
+      t.fallV=-rand(50,100)+Math.sin(angle)*w.impact*power*.35;
+      t.tumble=(Math.cos(angle)>=0?1:-1)*(2+w.impact*power*.014);
       this.combo=this.elapsed-this.lastHit<=2.8?this.combo+1:1;
       this.lastHit=this.elapsed;this.lastHitShot=Math.max(this.lastHitShot,Number.isFinite(shotIndex)?shotIndex:this.shots);
       this.bestCombo=Math.max(this.bestCombo,this.combo);this.hits++;
@@ -447,14 +578,19 @@ body{color:var(--paper)}
     }
 
     addParticle(p) { if(this.particles.length<LIMITS.particles)this.particles.push(p); }
+    addTrace(t) {
+      if(this.traces.length>=LIMITS.traces)this.traces.shift();
+      this.traces.push(t);
+    }
     liveTargetLimit() { return Math.min(18,6+Math.floor(this.unlocked*.85)); }
 
-    // Roughly 20 seconds per stage if about 72% of available targets are hit.
-    // Actual upgrades remain entirely kill-based; waiting can never buy a gun.
+    // Roughly 20 seconds per stage with good aim, or 18 for an ideal aiming bot.
+    // Fewer targets balance the more effective piercing/fan shots. Actual upgrades
+    // remain entirely kill-based; waiting can never buy a gun.
     spawnInterval() {
       const next=WEAPONS[this.unlocked+1];
       const goal=next?next.unlockKills-WEAPONS[this.unlocked].unlockKills:40;
-      return 20*.72/goal;
+      return 20*.9/goal;
     }
 
     spawn(preview) {
@@ -484,7 +620,7 @@ body{color:var(--paper)}
       this.time+=dt;
       if(this.mode==='playing')this.elapsed+=dt;
       this.equipAge=Math.min(.32,this.equipAge+dt);
-      this.shot.age+=dt;this.recoil*=Math.exp(-dt*16);
+      this.shot.age+=dt;this.recoil*=Math.exp(-dt*this.weapon.recoilRecovery);
 
       this.spawnIn-=dt;
       if(this.spawnIn<=0) {
@@ -494,12 +630,18 @@ body{color:var(--paper)}
       }
       for(const t of this.targets) {
         t.prevX=t.x;t.prevY=t.y;t.age+=dt;
-        if(t.hit){t.hitAge+=dt;t.fallV+=dt*620;t.y+=t.fallV*dt;t.x+=t.vx*dt*.28;t.angle+=dt*3*(t.vx>0?1:-1);}
+        if(t.hit){
+          t.hitAge+=dt;t.fallV+=dt*620;t.y+=t.fallV*dt;
+          t.x+=(t.vx*.28+(t.hitVx||0))*dt;t.hitVx=(t.hitVx||0)*Math.exp(-dt*3.5);
+          t.angle+=dt*(t.tumble||3*(t.vx>=0?1:-1));
+        }
         else{t.x+=t.vx*dt;t.y=t.baseY+Math.sin(t.age*2.25+t.phase)*t.wave;t.angle=Math.sin(t.age*2.25+t.phase)*.08;}
       }
       this.targets=this.targets.filter(t=>t.hit?t.hitAge<1.1&&t.y<this.height+100:t.x>-t.size*2&&t.x<this.width+t.size*2);
       for(const p of this.particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;if(p.kind!=='text')p.vy+=dt*(p.kind==='feather'?100:420);p.rotation=(p.rotation||0)+dt*3;}
       this.particles=this.particles.filter(p=>p.life>0);
+      for(const t of this.traces){t.age+=dt;t.life-=dt;}
+      this.traces=this.traces.filter(t=>t.life>0);
       if(this.mode!=='playing')return;
 
       this.nextShot=Math.max(-dt,this.nextShot-dt);
@@ -511,12 +653,11 @@ body{color:var(--paper)}
           if(index===this.weaponIndex){this.ammo[index]=WEAPONS[index].ammo;this.emit('reloadDone',{weapon:WEAPONS[index].id});}
         }
       }
-      if(this.chargeLeft>0) {
-        this.chargeLeft=Math.max(0,this.chargeLeft-dt);this.charge=1-this.chargeLeft/this.chargeDuration;
-        if(this.chargeLeft<EPS) {
-          const index=this.chargeWeapon;this.chargeLeft=0;this.charge=0;this.chargeWeapon=-1;
-          if(index===this.weaponIndex)this.discharge(WEAPONS[index],index,true);
-        }
+      if(this.chargeWeapon===this.weaponIndex) {
+        this.chargeElapsed=Math.min(this.chargeDuration,this.chargeElapsed+dt);
+        this.charge=clamp(this.chargeElapsed/this.chargeDuration,0,1);
+        this.chargeLeft=Math.max(0,this.chargeDuration-this.chargeElapsed);
+        if(this.chargeReleased&&this.chargeElapsed+EPS>=this.weapon.minDraw)this.releaseBow();
       }
       if(this.burstRemaining>0) {
         this.burstTimer-=dt;
@@ -526,20 +667,24 @@ body{color:var(--paper)}
           this.discharge(w,index,false);
         }
       }
+      this.bloom*=Math.exp(-dt*(this.firing&&this.weapon.id==='smg'&&this.reloadLeft===0?.35:5.5));
+      const stableTarget=this.weapon.id==='lmg'&&this.firing&&this.reloadLeft===0?1:0;
+      this.stability+=(stableTarget-this.stability)*(1-Math.exp(-dt*(stableTarget?3.1:4.8)));
       const rotary=this.weapon.family==='rotary';
       const spinTarget=rotary&&(this.firing||this.spinPending)&&this.reloadLeft===0?1:0;
-      const spinRate=spinTarget?this.weapon.spinRate:4;
+      const spinRate=spinTarget?this.weapon.spinRate:this.weapon.spinCoast||4;
       this.spin+=(spinTarget-this.spin)*(1-Math.exp(-dt*spinRate));
       this.heat=clamp(this.heat+dt*(rotary&&this.firing&&this.reloadLeft===0?.13:-.25),0,1);
-      if((this.firing||this.spinPending)&&this.chargeLeft===0&&this.burstRemaining===0&&this.reloadLeft===0)this.fire();
+      if((this.firing||this.spinPending)&&this.chargeWeapon<0&&this.burstRemaining===0&&this.reloadLeft===0)this.fire();
       this.updateProjectiles(dt);
       if(this.combo&&this.elapsed-this.lastHit>2.8)this.combo=0;
     }
 
     renderState() {
-      return {time:this.time,elapsed:this.elapsed,mode:this.mode,targets:this.targets,particles:this.particles,projectiles:this.projectiles,
+      return {time:this.time,elapsed:this.elapsed,mode:this.mode,targets:this.targets,particles:this.particles,projectiles:this.projectiles,traces:this.traces,
         aim:this.aim,shot:this.shot,weapon:this.weapon.id,weaponConfig:this.weapon,recoil:this.recoil,heat:this.heat,
         reloadProgress:this.reloadProgress,spin:this.spin,charge:this.charge,equipProgress:this.equipProgress,firing:this.firing,
+        triggerHeld:this.firing,bloom:this.bloom,stability:this.stability,spreadRadius:this.spreadRadius,feedback:this.feedback,
         score:this.score,combo:this.combo,kills:this.hits,stage:this.unlocked,reducedMotion:this.reducedMotion};
     }
   }
@@ -561,6 +706,46 @@ body{color:var(--paper)}
     cream: '#f8eac8', ochre: '#e7b456', orange: '#d77940', amber: '#f6ce75',
     feather: '#8e5237', featherDark: '#54392c', lime: '#d5ed87'
   };
+  // Independent physical poses: a hammer strike, a pump kick and a motor hum
+  // should remain recognisable even with the sound off. Values are Canvas units.
+  const FEEL = {
+    bow:             {kick:2.2, lift:.012, body:.6, decay:20, camera:0, flash:'none'},
+    crossbow:        {kick:4.4, lift:.025, body:1.1, decay:19, camera:.18, flash:'none'},
+    dual_crossbow:   {kick:5.4, lift:.031, body:1.4, decay:18, camera:.26, flash:'none'},
+    revolver:        {kick:9.5, lift:.137, body:3.1, decay:11, camera:.66, flash:'revolver'},
+    pistol:          {kick:5, lift:.055, body:1.2, decay:26, camera:.28, flash:'pistol'},
+    dual_pistols:    {kick:6.3, lift:.067, body:1, decay:25, camera:.24, flash:'pistol'},
+    double_shotgun:  {kick:16, lift:.095, body:6.4, decay:10, camera:1.9, flash:'shotgun'},
+    shotgun:         {kick:14, lift:.077, body:5.1, decay:12, camera:1.6, flash:'shotgun'},
+    smg:             {kick:3.5, lift:.024, body:1.2, decay:33, camera:.28, flash:'smg'},
+    rifle:           {kick:6.2, lift:.032, body:2.2, decay:24, camera:.6, flash:'rifle'},
+    auto:            {kick:9.8, lift:.054, body:3.6, decay:23, camera:.98, flash:'shotgun'},
+    drum_shotgun:    {kick:8.1, lift:.041, body:3, decay:27, camera:.8, flash:'shotgun'},
+    lmg:             {kick:4.2, lift:.017, body:2, decay:30, camera:.34, flash:'lmg'},
+    hmg:             {kick:12.5, lift:.032, body:6.2, decay:10.5, camera:2, flash:'hmg'},
+    gatling:         {kick:3.1, lift:.009, body:1.5, decay:32, camera:.22, flash:'gatling'},
+    minigun:         {kick:1.7, lift:.004, body:.7, decay:46, camera:.12, flash:'minigun'}
+  };
+
+  function weaponMotion(state, time) {
+    const id = state.weapon || 'bow', profile = FEEL[id] || FEEL.pistol;
+    const shot = state.shot && state.shot.weapon === id ? state.shot : null;
+    const age = shot && Number.isFinite(shot.age) ? shot.age : 99;
+    const power = shot && Number.isFinite(shot.power) ? clamp(shot.power, .35, 1.35) : 1;
+    const pulse = age >= 0 && age < .65 ? Math.exp(-age * profile.decay) * power : 0;
+    const quiet = state.reducedMotion ? .16 : 1;
+    const bloom = clamp(state.bloom || 0, 0, 1), stability = clamp(state.stability || 0, 0, 1);
+    const spin = clamp(state.spin || 0, 0, 1);
+    const smgSway = !state.reducedMotion && id === 'smg' && state.triggerHeld ? Math.sin(time * 47) * bloom : 0;
+    const motor = !state.reducedMotion && (id === 'gatling' || id === 'minigun') ? Math.sin(time * (id === 'gatling' ? 39 : 103)) * spin : 0;
+    const settle = id === 'lmg' ? 1 - stability * .45 : 1;
+    return { profile, pulse, kick:profile.kick * pulse * quiet * settle,
+      lift:(profile.lift * pulse * settle + smgSway * .007) * quiet,
+      bob:smgSway * .55 + motor * (id === 'gatling' ? .38 : .23),
+      body:profile.body * pulse * quiet,
+      brace:state.reducedMotion ? 0 : id === 'lmg' ? stability * 2 : id === 'hmg' && state.triggerHeld ? 2.6 : spin * 1.4,
+      camera:state.reducedMotion ? 0 : profile.camera * pulse };
+  }
 
   function rng(seed) {
     return function () {
@@ -874,7 +1059,9 @@ body{color:var(--paper)}
       if (!Number.isFinite(bird.x) || !Number.isFinite(bird.y)) return;
       const size = bird.size || 100, s = size / 110, gold = bird.kind === 'gold';
       const phase = bird.phase || 0, hit = !!bird.hit;
-      const flap = hit ? .85 : reduced ? Math.sin(time * 6 + phase) * .25 : Math.sin(time * 10.5 + phase);
+      const arrowHit = hit && /^(bow|crossbow|dual_crossbow)$/.test(bird.hitWeapon || '');
+      const hitAge = bird.hitAge || 0;
+      const flap = hit ? arrowHit ? .35 : .85 + (reduced ? 0 : Math.exp(-hitAge * 12) * .4) : reduced ? Math.sin(time * 6 + phase) * .25 : Math.sin(time * 10.5 + phase);
       const facing = bird.vx < 0 ? -1 : 1;
       const bank = hit ? (bird.angle || (bird.hitAge || 0) * 5.4) : (bird.angle || (reduced ? 0 : Math.sin(time * 2 + phase) * .09));
       ctx.save(); ctx.translate(bird.x, bird.y); ctx.rotate(reduced && hit ? .2 : bank); ctx.scale(s * facing, s);
@@ -925,6 +1112,22 @@ body{color:var(--paper)}
       ctx.restore();
       this.wing(ctx, -7, 6, -.14 + flap * 1.05, true, gold);
       ctx.restore();
+      if (hit && hitAge < .15) {
+        // A small mark sits on the feathered body, away from the photograph.
+        // The actual knockback / tumble is integrated once, by the game engine.
+        const fade = 1 - hitAge / .15, radius = Math.min(23, size * .17);
+        ctx.save(); ctx.translate(bird.x, bird.y + size * .07);
+        ctx.globalAlpha = fade * (reduced ? .22 : .68);
+        const color = gold ? '#ffe494' : arrowHit ? '#deedb0' : '#fff2cc';
+        const growth = reduced ? 0 : (1 - fade) * 5;
+        for (let i = 0; i < (arrowHit ? 2 : 4); i++) {
+          const a = Math.PI / 4 + i * (arrowHit ? Math.PI : Math.PI / 2);
+          const r = radius + growth;
+          line(ctx, Math.cos(a) * r * .5, Math.sin(a) * r * .5,
+            Math.cos(a) * r, Math.sin(a) * r, color, arrowHit ? 1.5 : 2.2);
+        }
+        ctx.restore();
+      }
     }
 
     paw(ctx, x, y, size, angle) {
@@ -954,16 +1157,63 @@ body{color:var(--paper)}
       ctx.restore();
     }
 
-    muzzleFlash(ctx, x, y, age, strength, reduced) {
-      const duration = .085;
-      if (!Number.isFinite(age) || age < 0 || age >= duration) return;
-      const k = (1 - age / duration) * (reduced ? .4 : 1), power = strength || 1;
-      ctx.save(); ctx.translate(x, y); ctx.globalCompositeOperation = 'screen';
-      const bloom = ctx.createRadialGradient(8, 0, 1, 8, 0, 8 + 31 * k * power);
-      bloom.addColorStop(0, 'rgba(255,236,163,.72)'); bloom.addColorStop(1, 'rgba(255,177,69,0)');
-      ctx.fillStyle = bloom; ctx.fillRect(-35, -55, 120, 110);
-      path(ctx, [[0,-3],[11,-11*k*power],[15,-3],[9+34*k*power,0],[16,4],[9,11*k*power],[0,3]], '#ffda79');
-      path(ctx, [[0,-1],[10,-4*k],[5+23*k*power,0],[10,4*k],[0,1]], '#fff9dd');
+    muzzleFlash(ctx, x, y, age, strength, reduced, kind, seed) {
+      kind = kind || 'rifle';
+      const wide = kind === 'shotgun', heavy = kind === 'hmg' || kind === 'revolver';
+      const rotary = kind === 'gatling' || kind === 'minigun';
+      const duration = wide ? .095 : heavy ? .077 : rotary ? .038 : kind === 'pistol' || kind === 'smg' ? .045 : .055;
+      const smokeLife = wide || heavy ? .21 : .12;
+      if (!Number.isFinite(age) || age < 0 || age >= (reduced ? duration : smokeLife) || kind === 'none') return;
+      ctx.save(); ctx.translate(x, y);
+      if (!reduced && age > duration * .5) {
+        const p = clamp(age / smokeLife, 0, 1);
+        ctx.globalAlpha = (1 - p) * (wide ? .15 : .09);
+        ellipse(ctx, 8 + p * 23, -p * 5, 3 + p * (wide ? 15 : 9), 2 + p * (wide ? 7 : 4), '#ddd7b8', -.2);
+      }
+      if (age >= duration) { ctx.restore(); return; }
+      const k = (1 - age / duration), power = (strength || 1) * (reduced ? .48 : 1);
+      const variation = ((seed || 0) % 3 - 1) * .12;
+      ctx.globalAlpha = reduced ? .42 : .9;
+      ctx.globalCompositeOperation = 'screen';
+      if (!reduced) {
+        const bloom = ctx.createRadialGradient(7, 0, 1, 7, 0, 8 + 24 * k * power);
+        bloom.addColorStop(0, 'rgba(255,236,163,.43)'); bloom.addColorStop(1, 'rgba(255,177,69,0)');
+        ctx.fillStyle = bloom; ctx.fillRect(-25, -38, 95, 76);
+      }
+      if (wide) {
+        // A broad, ragged gas fan reads as a shell even in a still frame.
+        const length = 15 + 26 * k * power, width = 7 + 12 * k * power;
+        path(ctx, [[0,-3],[length*.4,-width*.42],[length*.71,-width],[length*.76,-width*.25],
+          [length, -width*.43],[length*.84,0],[length,width*.45],[length*.69,width*.22],
+          [length*.62,width],[length*.36,width*.38],[0,3]], '#ffc665');
+        path(ctx, [[0,-2],[length*.5,-5*k],[length*.75,0],[length*.48,5*k],[0,2]], '#fff7d0');
+      } else if (kind === 'revolver') {
+        const reach = 14 + 31 * k * power;
+        path(ctx, [[0,-3],[12,-6],[18,-15*k],[22,-5],[reach,0],[22,5],[17,13*k],[11,5],[0,3]], '#ffd27b');
+        path(ctx, [[0,-2],[14,-3],[reach*.75,0],[14,3],[0,2]], '#fffbe4');
+      } else if (kind === 'hmg') {
+        const reach = 18 + 36 * k * power;
+        path(ctx, [[0,-5],[reach*.4,-11*k],[reach*.7,-4],[reach,0],[reach*.64,5],[reach*.37,10*k],[0,4]], '#ffcd6c');
+        path(ctx, [[0,-2],[reach*.45,-4],[reach*.87,0],[reach*.45,4],[0,2]], '#fff9da');
+        if (!reduced) {
+          line(ctx, 12, -10*k, 24, -15*k, '#ffd897', 1.4);
+          line(ctx, 17, 8*k, 32, 11*k, '#ffd897', 1.1);
+        }
+      } else if (rotary) {
+        const reach = 10 + 23 * k * power;
+        ctx.rotate(variation);
+        path(ctx, [[0,-2],[8,-5*k],[reach*.68,-3],[reach,0],[reach*.64,3],[9,5*k],[0,2]], '#ffdd83');
+        line(ctx, 0, 0, reach*.77, 0, '#fffce0', 2.1);
+      } else if (kind === 'pistol' || kind === 'smg') {
+        const reach = (kind === 'pistol' ? 11 : 9) + 17 * k * power;
+        ctx.rotate(variation * (kind === 'smg' ? 1 : .35));
+        path(ctx, [[0,-2],[9,-5*k],[reach,0],[9,5*k],[0,2]], '#ffd887');
+        path(ctx, [[0,-1],[8,-2],[reach*.68,0],[8,2],[0,1]], '#fffbe4');
+      } else {
+        const reach = 12 + 25 * k * power;
+        path(ctx, [[0,-2],[11,-6*k],[16,-2],[reach,0],[16,2],[10,5*k],[0,2]], '#ffda80');
+        line(ctx, 0, 0, reach*.73, 0, '#fffbe2', kind === 'lmg' ? 1.7 : 2);
+      }
       ctx.restore();
     }
 
@@ -973,7 +1223,7 @@ body{color:var(--paper)}
       const age = currentShot ? state.shot.age : 99;
       const index = currentShot ? (state.shot.index || 0) : 0;
       const side = currentShot ? (state.shot.side || 0) : 0;
-      const recoil = clamp(state.recoil || 0, 0, 1) * (state.reducedMotion ? .45 : 1);
+      const motion = weaponMotion(state, time);
       const r = state.reloadProgress;
       const reloading = r !== null && r !== undefined && r >= 0 && r < 1;
       const reload = reloading ? clamp(r, 0, 1) : 0;
@@ -983,19 +1233,23 @@ body{color:var(--paper)}
       const rotary = weapon === 'gatling' || weapon === 'minigun';
       const muzzles = {bow:74,crossbow:112,dual_crossbow:116,revolver:79,pistol:75,dual_pistols:82,double_shotgun:142,shotgun:143,smg:105,rifle:148,auto:133,drum_shotgun:135,lmg:155,hmg:166,gatling:153,minigun:152};
       let muzzle = def.muzzle || muzzles[weapon] || 140, muzzleY = 0;
-      const kick = weapon==='dual_pistols' ? 0 : recoil * (archery ? 1.5 : rotary ? 2.5 : weapon === 'hmg' ? 12 : 8);
-      const slide = age < .18 ? Math.sin(clamp(age/.18,0,1)*Math.PI)*13 : 0;
+      const kick = weapon === 'dual_pistols' ? 0 : motion.kick;
+      const lift = weapon === 'dual_pistols' ? 0 : motion.lift;
+      const slideTime = weapon === 'pistol' || weapon === 'dual_pistols' ? .115 : .105;
+      const slide = age < slideTime ? Math.sin(clamp(age / slideTime, 0, 1) * Math.PI) * 13 * (state.reducedMotion ? .55 : 1) : 0;
       const pump = weapon === 'shotgun' && age > .12 && age < .48 ? Math.sin((age-.12)/.36*Math.PI)*-16 : reloading && weapon === 'shotgun' ? -12*Math.sin(reload*Math.PI*2) : 0;
       const metal = '#657d6d', edge = '#203b31', light = '#b5c3a7', wood = '#9c6b41';
       const magTravel = reloading ? 38 * Math.sin(reload * Math.PI) : 0;
       let genericPaws = true, frontPaw = 57;
-      ctx.save(); ctx.translate(-kick, 0); ctx.lineJoin='round'; ctx.lineCap='round';
+      ctx.save(); ctx.translate(-kick, motion.bob); ctx.rotate(-lift); ctx.lineJoin='round'; ctx.lineCap='round';
 
       if (weapon === 'bow') {
         genericPaws = false;
         // Flexible limbs, a tensioned string, and a nocked arrow are separate parts.
-        const draw = charge, tipX = 44 - draw*12, tipY = 62 - draw*5;
-        const vibrating = age < .16 ? Math.sin(age*130)*(1-age/.16)*4 : 0;
+        const releasedCharge = currentShot ? clamp(state.shot.charge || 0, 0, 1) : 0;
+        const release = age < .065 && !state.reducedMotion ? releasedCharge * Math.pow(1 - age/.065, 3) : 0;
+        const draw = Math.max(charge, release), tipX = 44 - draw*12, tipY = 62 - draw*5;
+        const vibrating = !state.reducedMotion && age < .16 ? Math.sin(age*130)*(1-age/.16)*4 : 0;
         const nock = 38 - draw*36 + vibrating;
         ctx.beginPath(); ctx.moveTo(tipX,-tipY);
         ctx.bezierCurveTo(79,-55,87,-22,66,0);
@@ -1006,8 +1260,8 @@ body{color:var(--paper)}
         ctx.bezierCurveTo(74,-48,78,-22,64,-9); ctx.moveTo(64,9);
         ctx.bezierCurveTo(78,22,74,48,tipX+1,tipY-2);
         ctx.strokeStyle = '#e1b575'; ctx.lineWidth = 1.6; ctx.stroke();
-        line(ctx,tipX,-tipY,nock,0,'#e7dfbc',1.35);
-        line(ctx,nock,0,tipX,tipY,'#e7dfbc',1.35);
+        line(ctx,tipX,-tipY,nock,0,draw>=.95?'#eef3b9':'#e7dfbc',1.35);
+        line(ctx,nock,0,tipX,tipY,draw>=.95?'#eef3b9':'#e7dfbc',1.35);
         roundRect(ctx,60,-11,11,22,4,'#4e5c38','#293e2b',1);
         for(let i=0;i<5;i++)line(ctx,61,-8+i*4,69,-9+i*4,'#a29965',1);
         for(const sign of [-1,1]){
@@ -1044,8 +1298,8 @@ body{color:var(--paper)}
           ctx.bezierCurveTo(bx+18,y-26,bx+19,y-7,bx,y);
           ctx.bezierCurveTo(bx+19,y+7,bx+18,y+26,bx-11,y+32);
           ctx.strokeStyle=edge;ctx.lineWidth=7;ctx.stroke();ctx.strokeStyle=dual?'#c2b56c':'#b88b54';ctx.lineWidth=4.5;ctx.stroke();
-          const ready = reloading ? clamp(reload*1.4,0,1) : 1;
-          const snap = age < .13 ? Math.sin(age*100)*3*(1-age/.13) : 0;
+          const ready = age < .065 ? Math.pow(1-age/.065,2) : reloading ? clamp(reload*1.4,0,1) : 1;
+          const snap = !state.reducedMotion && age < .13 ? Math.sin(age*100)*3*(1-age/.13) : 0;
           const stringX = mix(bx-9,26,ready) + snap;
           line(ctx,bx-11,y-32,stringX,y,'#dddcbc',1.1);line(ctx,stringX,y,bx-11,y+32,'#dddcbc',1.1);
           if(age > .15 && (!reloading || reload > .45)){
@@ -1083,8 +1337,8 @@ body{color:var(--paper)}
         genericPaws = false;
         const dual=weapon==='dual_pistols';
         const drawPistol=(x,y,active,far)=>{
-          const s=active?slide:0,k=active?recoil*6:0;
-          ctx.save();ctx.translate(x-k,y);if(far)ctx.globalAlpha*=.83;
+          const s=active?slide:0,k=active&&dual?motion.kick:0;
+          ctx.save();ctx.translate(x-k,y);if(active&&dual)ctx.rotate(-motion.lift);if(far)ctx.globalAlpha*=.83;
           path(ctx,[[-5,-1],[28,-1],[29,10],[16,13],[12,38],[-2,35]],far?'#364e3b':'#4d6348',edge,1.7);
           roundRect(ctx,1,11,13,24,3,far?'#5a6650':'#71805b');
           for(let i=0;i<4;i++)line(ctx,4,16+i*4,11,16+i*4,'#273f30',1);
@@ -1101,7 +1355,7 @@ body{color:var(--paper)}
           }
           ctx.beginPath();ctx.ellipse(24,13,10,9,0,0,TAU);ctx.strokeStyle=edge;ctx.lineWidth=2;ctx.stroke();
           this.paw(ctx,6,16,10,-.3);
-          if(active)this.muzzleFlash(ctx,75, -6, age, .65, state.reducedMotion);
+          if(active)this.muzzleFlash(ctx,75, -6, age, .65, state.reducedMotion, 'pistol', index);
           ctx.restore();
         };
         if(dual){
@@ -1110,7 +1364,9 @@ body{color:var(--paper)}
           drawPistol(7,-16,side===0,true);
           ctx.beginPath();ctx.moveTo(-5,24);ctx.quadraticCurveTo(12,45,6,32);ctx.strokeStyle='#7c8758';ctx.lineWidth=14;ctx.stroke();
           drawPistol(-1,16,side===1,false);
-          muzzleY=side===0?-22:10;muzzle=(side===0?82:74)-recoil*6;
+          const px=side===0?7:-1,py=side===0?-16:16;
+          muzzle=px-motion.kick+Math.cos(motion.lift)*75-Math.sin(motion.lift)*6;
+          muzzleY=py-Math.sin(motion.lift)*75-Math.cos(motion.lift)*6;
         }else{drawPistol(0,0,true,false);this.paw(ctx,17,23,8,-.2);muzzleY=-6;}
       } else if (weapon === 'double_shotgun') {
         frontPaw = 58;
@@ -1291,10 +1547,11 @@ body{color:var(--paper)}
       }
       if(!archery&&weapon!=='pistol'&&weapon!=='dual_pistols'){
         const strength=weapon==='hmg'?1.35:weapon==='double_shotgun'||weapon==='shotgun'?1.15:rotary?.75:1;
-        this.muzzleFlash(ctx,muzzle,muzzleY,age,strength,state.reducedMotion);
+        this.muzzleFlash(ctx,muzzle,muzzleY,age,strength,state.reducedMotion,motion.profile.flash,index);
       }
       ctx.restore();
-      return {x:muzzle-kick,y:muzzleY,archery};
+      return {x:muzzle*Math.cos(lift)+muzzleY*Math.sin(lift)-kick,
+        y:-muzzle*Math.sin(lift)+muzzleY*Math.cos(lift)+motion.bob,archery};
     }
 
     projectiles(ctx, projectiles, reduced) {
@@ -1304,17 +1561,44 @@ body{color:var(--paper)}
         const angle=Math.atan2(p.vy||0,p.vx||1);
         const fade=p.life===undefined?1:clamp(p.life/.08,0,1);
         if(!reduced&&Number.isFinite(p.prevX)&&Number.isFinite(p.prevY)){
-          const dx=p.x-p.prevX,dy=p.y-p.prevY,dist=Math.hypot(dx,dy),length=Math.min(90,dist);
-          if(dist>1){ctx.save();ctx.globalAlpha=.18*fade;line(ctx,p.x-dx/dist*length,p.y-dy/dist*length,p.x,p.y,'#f5e0a6',2.5);ctx.restore();}
+          const dx=p.x-p.prevX,dy=p.y-p.prevY,dist=Math.hypot(dx,dy),length=Math.min((p.power||0)>.8?115:75,dist);
+          if(dist>1){ctx.save();ctx.globalAlpha=((p.power||0)>.8?.26:.15)*fade;line(ctx,p.x-dx/dist*length,p.y-dy/dist*length,p.x,p.y,p.kind==='bolt'?'#d9edb4':'#f5e0a6',2);ctx.restore();}
         }
         this.arrow(ctx,p.x,p.y,angle,p.kind==='bolt',fade);
+      }
+    }
+
+    traces(ctx, traces, reduced) {
+      if (!Array.isArray(traces)) return;
+      // These are the engine's actual collision rays, including every pellet and
+      // any penetration. No cosmetic random ray can suggest a hit that missed.
+      for (const trace of traces.slice(-96)) {
+        if (![trace.x1,trace.y1,trace.x2,trace.y2].every(Number.isFinite)) continue;
+        const fade = clamp((trace.life || 0) / (trace.maxLife || .09), 0, 1);
+        if (!fade) continue;
+        const pellet = trace.kind === 'pellet', pierce = trace.kind === 'pierce';
+        const heavy = trace.weapon === 'hmg';
+        const color = pierce ? '#fce8a8' : pellet ? '#fff3c8' : '#f9edc1';
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.globalAlpha = (reduced ? .12 : pellet ? .29 : pierce ? .52 : .34) * fade;
+        line(ctx,trace.x1,trace.y1,trace.x2,trace.y2,color,pellet?.85:heavy?2:pierce?1.5:1.1);
+        if (pierce && !reduced) {
+          const dx=trace.x2-trace.x1,dy=trace.y2-trace.y1,length=Math.hypot(dx,dy);
+          if (length > 1) {
+            const t=clamp(1-fade*.68,.25,1),headX=trace.x1+dx*t,headY=trace.y1+dy*t;
+            const tail=Math.min(30,length*.15);
+            ctx.globalAlpha=.66*fade;
+            line(ctx,headX-dx/length*tail,headY-dy/length*tail,headX,headY,'#fffbe4',heavy?2.4:1.8);
+          }
+        }
+        ctx.restore();
       }
     }
 
     hunter(ctx, state, time) {
       const p = this.getHunterLayout(), aim = state.aim || { x: this.w * .45, y: this.h * .4 };
       const idle = state.reducedMotion ? 0 : Math.sin(time * 2.2) * 1.3;
-      const recoil = clamp(state.recoil || 0, 0, 1);
+      const motion = weaponMotion(state, time);
       const angle = Math.atan2(aim.y - p.shoulderY, aim.x - p.shoulderX);
       const isRight = Math.cos(angle) >= 0;
       const weapon = state.weapon || 'bow';
@@ -1323,8 +1607,11 @@ body{color:var(--paper)}
       const equip = state.equipProgress === undefined ? 1 : clamp(state.equipProgress,0,1);
       const lowering = state.reducedMotion ? 0 : Math.pow(1-equip,3);
       const sign = isRight ? 1 : -1;
-      const reloadTilt = state.reloadProgress !== null && state.reloadProgress !== undefined && state.reloadProgress < 1 && !archery ? Math.sin(state.reloadProgress*Math.PI)*.13 : 0;
+      const reloadTilt = state.reloadProgress !== null && state.reloadProgress !== undefined && state.reloadProgress < 1 && !archery ? Math.sin(state.reloadProgress*Math.PI)*(state.reducedMotion?.035:.13) : 0;
       const heldAngle = angle + sign*(lowering*.52+reloadTilt);
+      const bodyX = -Math.cos(angle) * (motion.body - motion.brace);
+      const bodyY = idle - Math.sin(angle) * motion.body * .18;
+      const bodyTilt = -sign * motion.body * (heavy ? .003 : .0017);
       ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.scale, p.scale);
       // Soft ground contact, curved tail and boots.
       ellipse(ctx, 8, 5, 61, 10, 'rgba(10,31,24,.3)');
@@ -1349,8 +1636,7 @@ body{color:var(--paper)}
         }
         ctx.restore();
       }
-      ctx.save(); ctx.translate(recoil * (heavy ? 5.2 : 3), idle);
-      if(heavy)ctx.rotate(recoil*.018);
+      ctx.save(); ctx.translate(bodyX, bodyY); ctx.rotate(bodyTilt);
       // The coat has a warm collar, stitched panels and field pockets.
       ctx.beginPath(); ctx.moveTo(-24,-106);
       ctx.bezierCurveTo(-40,-97,-42,-60,-36,-31);
@@ -1390,8 +1676,8 @@ body{color:var(--paper)}
       ctx.restore();
       // Keep Ted recognisable when a raised bow or barrel passes beside his face.
       // His unchanged photographic head sits in front of the far equipment layer.
-      ctx.save();ctx.translate(recoil*(heavy?5.2:3),idle);if(heavy)ctx.rotate(recoil*.018);
-      ctx.translate(1,-134);ctx.rotate(-recoil*(heavy?.085:.06)+(state.reducedMotion?0:Math.sin(time*.8)*.014));
+      ctx.save();ctx.translate(bodyX,bodyY);ctx.rotate(bodyTilt);
+      ctx.translate(1,-134);ctx.rotate(-sign*motion.body*.009+(state.reducedMotion?0:Math.sin(time*.8)*.014));
       if(!this.photo(ctx,this.assets.ted,-47,-56,94,89)){
         ellipse(ctx,0,-13,35,29,'#8b8d73');
         path(ctx,[[-31,-27],[-28,-51],[-11,-37]],'#7a7f66');
@@ -1404,30 +1690,31 @@ body{color:var(--paper)}
         archery:muzzle.archery};
     }
 
-    particles(ctx, particles) {
+    particles(ctx, particles, reduced) {
       if (!particles) return;
       for (const p of particles) {
         if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) continue;
         const ratio = clamp((p.life === undefined ? 1 : p.life) / (p.maxLife || 1),0,1);
         ctx.save(); ctx.translate(p.x,p.y); ctx.globalAlpha = Math.min(1,ratio*2.3);
+        if (reduced && p.kind !== 'text') ctx.globalAlpha *= .4;
         if (p.kind==='text') {
           ctx.font='900 '+(p.size||20)+'px system-ui, sans-serif'; ctx.textAlign='center';
           ctx.lineJoin='round'; ctx.lineWidth=3; ctx.strokeStyle='rgba(23,45,31,.75)';
           ctx.strokeText(p.text||'',0,0); ctx.fillStyle=p.color||C.cream; ctx.fillText(p.text||'',0,0);
         } else if (p.kind==='smoke') {
-          ctx.globalAlpha = ratio * .17;
+          ctx.globalAlpha = ratio * (reduced ? .035 : .17);
           ellipse(ctx,0,0,p.size||8,(p.size||8)*.8,p.color||'#e9e0bb');
         } else if (p.kind==='shell') {
-          ctx.rotate(p.rotation || 0);
+          ctx.rotate(reduced ? 0 : p.rotation || 0);
           roundRect(ctx,-(p.size||4),-2,(p.size||4)*2,4,1,p.color||'#c17947');
           ctx.fillStyle='#f2cc78';ctx.fillRect(-(p.size||4),-2,2,4);
         } else if (p.kind==='feather') {
-          ctx.rotate(p.rotation || 0);
+          ctx.rotate(reduced ? 0 : p.rotation || 0);
           const s=p.size||7;
           leaf(ctx,-s*.5,0,s*1.8,s*.46,0,p.color||'#dfb984');
           line(ctx,-s*.5,0,s*1.2,0,'rgba(73,61,38,.32)',.65);
         } else {
-          ctx.rotate(p.rotation || 0);
+          ctx.rotate(reduced ? 0 : p.rotation || 0);
           const s=p.size||2;
           ellipse(ctx,0,0,s,s*.5,p.color||'#ffdf92');
         }
@@ -1437,49 +1724,121 @@ body{color:var(--paper)}
 
     crosshair(ctx, state) {
       if (!state.aim || !state.aim.active || state.mode !== 'playing') return;
-      const def=state.weaponConfig||{};
-      const x=state.aim.x,y=state.aim.y,radius=clamp(9+(def.spread||4)*.4,10,24);
+      const def=state.weaponConfig||{}, id=state.weapon||'bow';
+      const x=state.aim.x,y=state.aim.y;
       if (x<0 || y<0 || x>this.w || y>this.h) return;
+      const charge=clamp(state.charge||0,0,1), bloom=clamp(state.bloom||0,0,1);
+      const stability=clamp(state.stability||0,0,1), spin=clamp(state.spin||0,0,1);
+      const spread=Number.isFinite(state.spreadRadius)?Math.max(0,state.spreadRadius):0;
+      const p=this.getHunterLayout(), direction=Math.atan2(y-p.shoulderY,x-p.shoulderX);
+      const white='rgba(255,247,211,.9)', green='#deedaa', warm='#f7ca83';
       ctx.save();ctx.translate(x,y);
-      ctx.lineWidth=1.25;ctx.strokeStyle='rgba(255,247,211,.85)';ctx.shadowColor='rgba(17,40,31,.7)';ctx.shadowBlur=3;
-      ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.stroke();
-      for (let i=0;i<4;i++) {
-        const a=i*Math.PI/2;
-        line(ctx,Math.cos(a)*(radius-4),Math.sin(a)*(radius-4),Math.cos(a)*(radius+5),Math.sin(a)*(radius+5),'rgba(255,247,211,.92)',1.5);
+      ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='rgba(17,40,31,.7)';ctx.shadowBlur=3;
+      const arc=(r,start,end,color,width)=>{ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.strokeStyle=color||white;ctx.lineWidth=width||1.25;ctx.stroke();};
+      const ticks=(r,color,length)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2;line(ctx,Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*(r+(length||5)),Math.sin(a)*(r+(length||5)),color||white,1.4);}};
+      if (id === 'bow') {
+        const radius=17-charge*7;
+        arc(radius,0,TAU,charge>=.95?green:white,1.2);ticks(radius+4,white,3);
+        if (charge>0) arc(25,-Math.PI/2,-Math.PI/2+TAU*charge,green,2.3);
+        if (charge>=.95) {
+          // Paired notches signal the fully drawn arrow's second target.
+          line(ctx,-5,-radius-6,-2,-radius-9,green,1.4);line(ctx,2,-radius-9,5,-radius-6,green,1.4);
+        }
+      } else if (id === 'crossbow' || id === 'dual_crossbow') {
+        ctx.rotate(direction);
+        for (const sign of [-1,1]) {
+          line(ctx,-7,sign*11,0,sign*16,green,1.4);line(ctx,0,sign*16,7,sign*11,green,1.4);
+        }
+        line(ctx,-16,0,-8,0,white,1.3);line(ctx,8,0,16,0,white,1.3);
+        if (id==='dual_crossbow') {ellipse(ctx,0,-9,1.8,1.8,green);ellipse(ctx,0,9,1.8,1.8,green);}
+        else {line(ctx,20,-3,23,0,green,1.3);line(ctx,23,0,20,3,green,1.3);}
+      } else if (def.family === 'shotgun' || /^(double_shotgun|shotgun|auto|drum_shotgun)$/.test(id)) {
+        // The transverse opening follows the physical fan at the aim distance.
+        const radius=clamp(spread||def.spread||24,16,this.w<650?36:46);
+        ctx.rotate(direction);
+        for(const sign of [-1,1]) {
+          ctx.beginPath();ctx.ellipse(0,0,radius*.58,radius,0,sign>0?-.95:Math.PI-.95,sign>0?.95:Math.PI+.95);
+          ctx.strokeStyle=white;ctx.lineWidth=1.35;ctx.stroke();
+          line(ctx,-5,sign*radius,5,sign*radius,white,1.6);
+        }
+        for(let i=-1;i<=1;i++)ellipse(ctx,0,i*radius*.55,1.2,1.2,warm);
+      } else if (id==='smg' || id==='lmg') {
+        const radius=id==='smg'?11+clamp(spread||bloom*22,0,25):10+clamp(spread||(1-stability)*20,0,23);
+        const color=id==='smg'&&bloom>.45?warm:id==='lmg'&&stability>.65?green:white;
+        for(let i=0;i<4;i++) {
+          const a=i*Math.PI/2+Math.PI/4;
+          arc(radius,a-.22,a+.22,color,1.65);
+        }
+        ticks(Math.max(6,radius-6),color,3);
+        if(id==='lmg'&&stability>.1)arc(radius+5,Math.PI/2-Math.PI*stability*.7,Math.PI/2+Math.PI*stability*.7,green,1.5);
+      } else if (id==='gatling' || id==='minigun') {
+        const radius=id==='gatling'?17:15;
+        const phase=state.reducedMotion?0:this.barrelPhase*.1;
+        for(let i=0;i<6;i++) {
+          const a=i*TAU/6+phase;
+          arc(radius,a,a+.55,spin>.65?warm:white,id==='minigun'?1.45:1.9);
+        }
+        if(spin>.015)arc(radius+6,-Math.PI/2,-Math.PI/2+TAU*spin,warm,2);
+        ticks(6,white,3);
+      } else if (id==='hmg') {
+        ctx.rotate(direction);ticks(7,warm,8);
+        for(const sign of [-1,1]){line(ctx,sign*21,-3,sign*24,0,warm,1.6);line(ctx,sign*24,0,sign*21,3,warm,1.6);}
+      } else if (id==='revolver') {
+        arc(11,0,TAU,white,1.4);
+        for(let i=0;i<6;i++){const a=i*TAU/6;line(ctx,Math.cos(a)*14,Math.sin(a)*14,Math.cos(a)*17,Math.sin(a)*17,white,1.4);}
+      } else if (id==='dual_pistols') {
+        for(const sign of [-1,1]){line(ctx,sign*14,-8,sign*14,8,white,1.5);line(ctx,sign*14,-8,sign*9,-8,white,1.5);line(ctx,sign*14,8,sign*9,8,white,1.5);}
+      } else {
+        ticks(7,white,id==='pistol'?5:7);
+        if(id==='rifle')for(let i=-1;i<=1;i++)ellipse(ctx,i*5,21,1.45,1.45,white);
       }
-      ellipse(ctx,0,0,1.6,1.6,'#fff8d8');
-      if((state.charge||0)>0){
-        ctx.beginPath();ctx.arc(0,0,radius+6,-Math.PI/2,-Math.PI/2+TAU*state.charge);
-        ctx.strokeStyle='#d9ec9b';ctx.lineWidth=2.2;ctx.stroke();
-      }
-      if ((state.heat||0)>.55) {
-        ctx.beginPath();ctx.arc(0,0,radius+8,-Math.PI/2,-Math.PI/2+TAU*state.heat);
-        ctx.strokeStyle='#f2b15e';ctx.lineWidth=2;ctx.stroke();
-      }
+      ellipse(ctx,0,0,1.55,1.55,'#fff9df');
       ctx.restore();
+    }
+
+    sceneImpulse(state) {
+      if (state.reducedMotion || state.mode !== 'playing') return {x:0,y:0};
+      const motion=weaponMotion(state,state.time||0),p=this.getHunterLayout();
+      const aim=state.aim||{x:this.w*.45,y:this.h*.4};
+      const angle=Math.atan2(aim.y-p.shoulderY,aim.x-p.shoulderX);
+      const limit=this.w<650||this.h<500?1:2;
+      const amplitude=Math.min(limit,motion.camera),age=state.shot&&Number.isFinite(state.shot.age)?state.shot.age:0;
+      const side=Math.sin(age*76)*amplitude*.12;
+      let x=-Math.cos(angle)*amplitude-Math.sin(angle)*side;
+      let y=-Math.sin(angle)*amplitude*.72+Math.cos(angle)*side;
+      const length=Math.hypot(x,y);
+      if(length>limit){x*=limit/length;y*=limit/length;}
+      return {x,y};
     }
 
     render(state) {
       const ctx=this.ctx,w=this.w,h=this.h,time=Number.isFinite(state.time)?state.time:0;
       const frameStep=this.previousTime===null?0:clamp(time-this.previousTime,0,.06);
       this.previousTime=time;
-      this.barrelPhase=(this.barrelPhase+frameStep*(state.spin||0)*(state.weapon==='gatling'?21:45))%TAU;
+      if(!state.reducedMotion)this.barrelPhase=(this.barrelPhase+frameStep*(state.spin||0)*(state.weapon==='gatling'?21:45))%TAU;
       ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
       ctx.drawImage(this.scenery,0,0,w,h);
+      const impulse=this.sceneImpulse(state);
+      ctx.save();ctx.translate(impulse.x,impulse.y);
+      // The untouched base underneath supplies edge pixels during the <=2px kick.
+      if(impulse.x||impulse.y)ctx.drawImage(this.scenery,0,0,w,h);
       this.ambient(ctx,time,!!state.reducedMotion);
       const targets=state.targets||[];
       // Smaller targets are visually further away; never mutate gameplay ordering.
       for (const bird of targets.slice().sort((a,b)=>(a.size||0)-(b.size||0))) this.bird(ctx,bird,time,!!state.reducedMotion);
       const muzzle=this.hunter(ctx,state,time);
-      // One faint streak per shot communicates aim, without covering the photo targets.
-      if (!muzzle.archery && state.shot && state.shot.weapon===state.weapon && state.shot.age>=0 && state.shot.age<.055 && state.mode==='playing') {
+      this.traces(ctx,state.traces,!!state.reducedMotion);
+      // Legacy states still have one ray; new engine states own all trace geometry.
+      if (!Array.isArray(state.traces) && !muzzle.archery && state.shot && state.shot.weapon===state.weapon && state.shot.age>=0 && state.shot.age<.055 && state.mode==='playing') {
         ctx.save();ctx.globalAlpha=(1-state.shot.age/.055)*.25;
         line(ctx,muzzle.x,muzzle.y,state.shot.x,state.shot.y,'#fff1ba',state.weapon==='minigun'?1:1.5);ctx.restore();
       }
       this.projectiles(ctx,state.projectiles,!!state.reducedMotion);
-      this.particles(ctx,state.particles);
+      this.particles(ctx,state.particles,!!state.reducedMotion);
       ctx.drawImage(this.foreground,0,0,w,h);
+      ctx.restore();
+      // Aim and DOM HUD stay stable while the world absorbs a shot.
       this.crosshair(ctx,state);
     }
   }
@@ -1492,9 +1851,13 @@ body{color:var(--paper)}
  *   await audio.unlock();                // Call from a click / pointer gesture.
  *   audio.play('bow');                    // Silent before unlock, while paused/muted.
  *   audio.play('reload', { weapon: 'crossbow' });
+ *   audio.updateContinuous({ mode: 'playing', weapon: 'minigun', spin: .7,
+ *                            charge: 0, firing: true, reloadProgress: 0 });
  *   audio.setMuted(true); audio.setPaused(true); audio.destroy();
  * play(type, { weapon: id, side: 0|1, intensity: 0.1..1.4, pitch: 0.65..1.6,
- *              combo: number })
+ *              power: 0..1, charge: 0..1, spin: 0..1, combo: number })
+ * updateContinuous is safe to call every frame; it reuses a two-source rotary
+ * voice, and creates no context until unlock. Weapon may also be { id: string }.
  * All sixteen weapon IDs are firing events. A rifle event is ONE burst shot;
  * timing of the burst belongs to the game, not an independently scheduled sound.
  * Other events: reload, reloadDone, hit, gold, combo, unlock, click, start, end.
@@ -1503,6 +1866,7 @@ body{color:var(--paper)}
   'use strict';
 
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+  const unit = (value, fallback) => Number.isFinite(Number(value)) ? clamp(Number(value), 0, 1) : fallback;
   const RATE_GATES = Object.freeze({
     bow: .06, crossbow: .05, dual_crossbow: .05, revolver: .04,
     pistol: .035, dual_pistols: .03, double_shotgun: .05, shotgun: .05,
@@ -1525,6 +1889,7 @@ body{color:var(--paper)}
       this.voices = new Set();
       this.lastPlayed = Object.create(null);
       this.firingCounts = Object.create(null);
+      this.continuous = null;
       this.maxVoices = 32;
       this.volume = 0.48;
     }
@@ -1597,11 +1962,17 @@ body{color:var(--paper)}
     }
 
     _stopAll() {
+      this._stopContinuous();
       for (const voice of Array.from(this.voices)) this._endVoice(voice);
     }
 
     _endVoice(voice) {
       if (!voice || !this.voices.has(voice)) return;
+      // A rotary carrier and its amplitude modulator have one shared lifetime.
+      if (this.continuous && this.continuous.voices.includes(voice)) {
+        this._stopContinuous();
+        return;
+      }
       this.voices.delete(voice);
       try { voice.source.stop(); } catch (_) { /* Already stopped. */ }
       try { voice.source.disconnect(); } catch (_) { /* Already disconnected. */ }
@@ -1610,14 +1981,118 @@ body{color:var(--paper)}
       }
     }
 
-    _register(source, nodes, end) {
+    _register(source, nodes, end, continuous = false) {
       while (this.voices.size >= this.maxVoices) {
-        this._endVoice(this.voices.values().next().value);
+        let oldest = this.voices.values().next().value;
+        // Keep the quiet motor steady during dense fire. Both rotary sources
+        // still count toward the same global cap as every transient sound.
+        if (oldest.continuous) {
+          for (const candidate of this.voices) {
+            if (!candidate.continuous) { oldest = candidate; break; }
+          }
+        }
+        this._endVoice(oldest);
       }
-      const voice = { source, nodes };
+      const voice = { source, nodes, continuous };
       this.voices.add(voice);
       source.onended = () => this._endVoice(voice);
-      source.stop(end);
+      if (Number.isFinite(end)) source.stop(end);
+      return voice;
+    }
+
+    _stopContinuous() {
+      const loop = this.continuous;
+      this.continuous = null;
+      if (loop) for (const voice of loop.voices) this._endVoice(voice);
+    }
+
+    _createContinuous(weapon) {
+      const ctx = this.context;
+      const created = [];
+      try {
+        const carrier = ctx.createOscillator(); created.push(carrier);
+        const pulse = ctx.createOscillator(); created.push(pulse);
+        const filter = ctx.createBiquadFilter(); created.push(filter);
+        const envelope = ctx.createGain(); created.push(envelope);
+        const depth = ctx.createGain(); created.push(depth);
+        const crank = weapon === 'gatling';
+        carrier.type = crank ? 'triangle' : 'sawtooth';
+        pulse.type = crank ? 'square' : 'sine';
+        carrier.frequency.setValueAtTime(crank ? 105 : 90, ctx.currentTime);
+        pulse.frequency.setValueAtTime(crank ? 2 : 18, ctx.currentTime);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(crank ? 580 : 450, ctx.currentTime);
+        filter.Q.value = crank ? .85 : .45;
+        envelope.gain.setValueAtTime(0, ctx.currentTime);
+        depth.gain.setValueAtTime(0, ctx.currentTime);
+        carrier.connect(filter);
+        filter.connect(envelope);
+        envelope.connect(this.master);
+        pulse.connect(depth);
+        depth.connect(envelope.gain);
+        const loop = { weapon, carrier, pulse, filter, envelope, depth,
+          voices: [], targets: Object.create(null), nextUpdate: 0 };
+        this.continuous = loop;
+        carrier.start(ctx.currentTime);
+        loop.voices.push(this._register(carrier, [filter, envelope], undefined, true));
+        pulse.start(ctx.currentTime);
+        loop.voices.push(this._register(pulse, [depth], undefined, true));
+        return loop;
+      } catch (_) {
+        this._stopContinuous();
+        // Also clean up a partially built graph after an audio-device failure.
+        for (const node of created) {
+          try { if (node.stop) node.stop(); } catch (_) { /* Not started. */ }
+          try { node.disconnect(); } catch (_) { /* Already disconnected. */ }
+        }
+        return null;
+      }
+    }
+
+    _smoothParameter(loop, key, parameter, value, now, duration) {
+      if (loop.targets[key] !== undefined && Math.abs(loop.targets[key] - value) < .00001) return;
+      loop.targets[key] = value;
+      parameter.cancelScheduledValues(now);
+      parameter.setValueAtTime(parameter.value, now);
+      parameter.linearRampToValueAtTime(value, now + duration);
+    }
+
+    updateContinuous(state = {}) {
+      if (!state || typeof state !== 'object') state = {};
+      const weapon = typeof state.weapon === 'string' ? state.weapon : state.weapon && state.weapon.id;
+      const spin = unit(state.spin, 0);
+      if (!this.unlocked || this.muted || this.paused || this.destroyed || !this.context ||
+          this.context.state !== 'running' || state.mode !== 'playing' || spin <= .015 ||
+          (weapon !== 'gatling' && weapon !== 'minigun') || this.maxVoices < 2) {
+        this._stopContinuous();
+        return false;
+      }
+      try {
+        if (this.continuous && this.continuous.weapon !== weapon) this._stopContinuous();
+        const loop = this.continuous || this._createContinuous(weapon);
+        if (!loop) return false;
+        const now = this.context.currentTime;
+        // Control ramps run at most 30 Hz; the oscillators themselves stay
+        // continuous at the device sample rate, even while a barrel coasts.
+        if (now < loop.nextUpdate) return true;
+        loop.nextUpdate = now + 1 / 30;
+        const crank = weapon === 'gatling';
+        const reload = unit(state.reloadProgress, 0);
+        const firing = Boolean(state.firing) && !(reload > 0 && reload < 1);
+        const level = (crank ? .024 : .021) * Math.sqrt(spin) * (firing ? 1 : .62);
+        this._smoothParameter(loop, 'carrier', loop.carrier.frequency,
+          crank ? 105 + spin * 125 : 90 + spin * 285, now, .075);
+        this._smoothParameter(loop, 'pulse', loop.pulse.frequency,
+          crank ? 2 + spin * 12 : 18 + spin * 78, now, .075);
+        this._smoothParameter(loop, 'filter', loop.filter.frequency,
+          crank ? 580 + spin * 620 : 450 + spin * 1000, now, .09);
+        this._smoothParameter(loop, 'level', loop.envelope.gain, level, now, .055);
+        this._smoothParameter(loop, 'depth', loop.depth.gain, level * (crank ? .72 : .15), now, .055);
+        return true;
+      } catch (_) {
+        this._stopContinuous();
+        return false;
+      }
     }
 
     _route(envelope, pan) {
@@ -1688,8 +2163,8 @@ body{color:var(--paper)}
     }
 
     _pistol(pitch, intensity, pan = 0) {
-      this._tone(205 * pitch, 88 * pitch, .085, .22 * intensity, 0, 'sine', pan);
-      this._noise(.068, .23 * intensity, 3250 * pitch, 0, 'lowpass', 850, pan);
+      this._tone(235 * pitch, 100 * pitch, .065, .19 * intensity, 0, 'sine', pan);
+      this._noise(.047, .24 * intensity, 3800 * pitch, 0, 'lowpass', 1100, pan);
       // The returning slide follows the short report.
       this._noise(.022, .044 * intensity, 2400, .045, 'bandpass', 1300, pan);
       this._tone(920 * pitch, 490, .024, .025 * intensity, .045, 'triangle', pan);
@@ -1760,6 +2235,9 @@ body{color:var(--paper)}
       if (!options || typeof options !== 'object') options = {};
       const intensity = clamp(Number(options.intensity) || 1, 0.1, 1.4);
       const pitch = clamp(Number(options.pitch) || 1, 0.65, 1.6);
+      const power = unit(options.power, 1);
+      const charge = unit(options.charge, power);
+      const spin = unit(options.spin, 1);
       const now = this.context.currentTime;
       // Per-event gates prevent repeated collision callbacks from stacking noise.
       const gate = RATE_GATES[type] || .035;
@@ -1767,11 +2245,18 @@ body{color:var(--paper)}
       this.lastPlayed[type] = now;
       try {
         switch (type) {
-          case 'bow':
-            this._tone(205 * pitch, 87 * pitch, .20, .12 * intensity, 0, 'triangle');
-            this._tone(610 * pitch, 270 * pitch, .07, .035 * intensity, .006, 'sine');
-            this._noise(.16, .055 * intensity, 1500, .018, 'bandpass', 430);
+          case 'bow': {
+            // A quick loose arrow is soft and short; a full draw gives a higher,
+            // longer string twang plus a very light overtone and passing air.
+            const weight = (.38 + charge * .62) * intensity;
+            this._tone((155 + charge * 105) * pitch, (65 + charge * 37) * pitch,
+              .10 + charge * .17, .14 * weight, 0, 'triangle');
+            this._tone((430 + charge * 310) * pitch, (220 + charge * 95) * pitch,
+              .045 + charge * .055, .036 * weight, .006, 'sine');
+            this._noise(.08 + power * .11, .055 * weight, 1100 + power * 850, .018, 'bandpass', 430);
+            if (charge >= .8) this._tone(1280 * pitch, 610 * pitch, .11, .016 * intensity, .011, 'sine');
             break;
+          }
           case 'crossbow':
             this._bolt(pitch, intensity);
             break;
@@ -1780,8 +2265,9 @@ body{color:var(--paper)}
             this._bolt(pitch * 1.07, intensity * .74, .028, .22);
             break;
           case 'revolver':
-            this._tone(142 * pitch, 52 * pitch, .14, .30 * intensity);
-            this._noise(.10, .32 * intensity, 2950 * pitch, 0, 'lowpass', 630);
+            this._tone(136 * pitch, 43 * pitch, .19, .34 * intensity);
+            this._noise(.115, .33 * intensity, 2850 * pitch, 0, 'lowpass', 470);
+            this._noise(.019, .11 * intensity, 4700 * pitch, 0, 'bandpass', 2200);
             this._tone(1100 * pitch, 560, .03, .04 * intensity, .04, 'triangle');
             break;
           case 'pistol':
@@ -1795,20 +2281,20 @@ body{color:var(--paper)}
             break;
           }
           case 'double_shotgun':
-            this._tone(108 * pitch, 39 * pitch, .22, .40 * intensity);
+            this._tone(108 * pitch, 35 * pitch, .25, .43 * intensity);
             this._noise(.18, .43 * intensity, 2550 * pitch, 0, 'lowpass', 320);
             this._tone(240 * pitch, 90, .095, .085 * intensity, .015, 'triangle');
             break;
           case 'shotgun':
-            this._tone(128 * pitch, 49 * pitch, 0.19, 0.43 * intensity);
+            this._tone(128 * pitch, 43 * pitch, 0.22, 0.43 * intensity);
             this._noise(0.16, 0.49 * intensity, 2700 * pitch, 0, 'lowpass', 420);
             this._noise(0.055, 0.10 * intensity, 1600, 0.19, 'bandpass');
             this._tone(440, 220, 0.055, 0.035 * intensity, 0.28, 'triangle');
             break;
           case 'smg':
-            this._tone(245 * pitch, 114 * pitch, .055, .19 * intensity);
-            this._noise(.048, .20 * intensity, 3100 * pitch, 0, 'lowpass', 1150);
-            this._tone(1150, 700, .014, .022 * intensity, .026, 'triangle');
+            this._tone(275 * pitch, 135 * pitch, .041, .16 * intensity);
+            this._noise(.036, .20 * intensity, 4200 * pitch, 0, 'lowpass', 1650);
+            this._tone(1450, 850, .012, .025 * intensity, .024, 'triangle');
             break;
           case 'rifle':
             this._tone(169 * pitch, 67 * pitch, .095, .25 * intensity);
@@ -1831,21 +2317,20 @@ body{color:var(--paper)}
             this._tone(1270, 670, .025, .035 * intensity, .027, 'triangle');
             break;
           case 'hmg':
-            this._tone(92 * pitch, 35 * pitch, .16, .33 * intensity);
-            this._noise(.12, .30 * intensity, 1650 * pitch, 0, 'lowpass', 340);
+            this._tone(89 * pitch, 31 * pitch, .205, .36 * intensity);
+            this._noise(.135, .31 * intensity, 1650 * pitch, 0, 'lowpass', 290);
+            this._tone(280 * pitch, 118, .07, .075 * intensity, .009, 'triangle');
             this._noise(.028, .055 * intensity, 1400, .065, 'bandpass');
             break;
           case 'gatling':
-            this._tone(132 * pitch, 61 * pitch, .085, .22 * intensity);
+            this._tone((116 + spin * 24) * pitch, 61 * pitch, .095 - spin * .02, .22 * intensity);
             this._noise(.062, .22 * intensity, 1900 * pitch, 0, 'lowpass', 690);
             // A dry ratchet gives the hand-cranked weapon its mechanical identity.
-            this._tone(860 * pitch, 310, .032, .052 * intensity, .031, 'triangle');
+            this._tone((700 + spin * 200) * pitch, 310, .032, .052 * intensity, .035 - spin * .012, 'triangle');
             break;
           case 'minigun':
-            this._tone(175 * pitch, 86 * pitch, .06, .18 * intensity);
-            this._noise(.047, .20 * intensity, 1800 * pitch, 0, 'lowpass', 750);
-            this.firingCounts.minigun = (this.firingCounts.minigun || 0) + 1;
-            if (this.firingCounts.minigun % 4 === 1) this._tone(76, 81, .20, .023 * intensity, 0, 'triangle');
+            this._tone((155 + spin * 36) * pitch, 86 * pitch, .055, .17 * intensity);
+            this._noise(.041, .20 * intensity, (1700 + spin * 550) * pitch, 0, 'lowpass', 790);
             break;
           case 'reload':
             this._reload(options.weapon, false, intensity);
@@ -1931,7 +2416,7 @@ body{color:var(--paper)}
   let ready=false,renderer=null,lastFrame=0,lastUI=0,toastLeft=0,helpFrom='menu',heldPointer=null;
   let arsenalFrom='menu',arsenalReturnFocus=null,lastWeaponVisual=null;
   const arsenalButtons=[];
-  let keyboardFire=false;
+  let keyboardFire=false,lastHaptic=-1000;
   const keys=new Set();
   const sound=new GameAudio();
   sound.setMuted(muted);
@@ -1974,7 +2459,7 @@ body{color:var(--paper)}
       const icon=document.createElement('span');icon.className='arsenal-icon';icon.innerHTML=weaponIcon(weapon.id);
       const copy=document.createElement('span');copy.className='arsenal-copy';
       const title=document.createElement('strong');title.textContent=weapon.name;
-      const description=document.createElement('span');description.textContent=weapon.description||weapon.kicker;
+      const description=document.createElement('span');description.textContent=weapon.tip||weapon.description||weapon.kicker;
       const status=document.createElement('small');status.className='arsenal-status';
       copy.append(title,description,status);button.append(icon,copy);grid.append(button);
       button.addEventListener('click',()=>{if(engine.selectWeapon(index)){syncUI();closeArsenal();}});
@@ -1990,7 +2475,7 @@ body{color:var(--paper)}
       button.setAttribute('aria-pressed',String(selected));
       const status=locked?'Ab '+w.unlockKills+' Abschüssen':selected?'Ausgerüstet':'Verfügbar';
       button.querySelector('.arsenal-status').textContent=status;
-      button.setAttribute('aria-label',(i+1)+'. '+w.name+'. '+status+'. '+(w.description||''));
+      button.setAttribute('aria-label',(i+1)+'. '+w.name+'. '+status+'. '+(w.tip||w.description||''));
     }
     $('close-arsenal').firstChild.textContent=arsenalFrom==='menu'?'ZUM STARTBILDSCHIRM ':arsenalFrom==='paused'?'ZURÜCK ZUR PAUSE ':'WEITERJAGEN ';
   }
@@ -2070,12 +2555,16 @@ body{color:var(--paper)}
     }
     if(type==='select'){sound.play('click');syncUI();return;}
     sound.play(type,details);
+    // Brief impulses on heavy shots complement the visual kick where supported.
+    if(!reducedMotion&&['revolver','double_shotgun','shotgun','hmg'].includes(type)&&navigator.vibrate&&performance.now()-lastHaptic>140){
+      lastHaptic=performance.now();try{navigator.vibrate(type==='hmg'?10:14);}catch(_){}
+    }
   }
   function showToast(title,text){
     $('toast-title').textContent=title;$('toast-text').textContent=text;$('toast').hidden=false;toastLeft=2.2;
   }
   function clearInput(){
-    engine.triggerUp();heldPointer=null;keyboardFire=false;keys.clear();
+    engine.cancelInput();heldPointer=null;keyboardFire=false;keys.clear();
   }
   function showSummary(){
     const isNew=engine.score>best;
@@ -2134,7 +2623,9 @@ body{color:var(--paper)}
   });
   function release(e){
     if(e.pointerId!==heldPointer)return;
-    heldPointer=null;engine.triggerUp();try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch(_){}
+    heldPointer=null;
+    if(e.type==='pointerup'){point(e);engine.triggerUp();}else engine.cancelInput();
+    try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch(_){}
   }
   canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
   canvas.addEventListener('pointerleave',e=>{if(heldPointer===null)engine.aim.active=false;});
@@ -2163,7 +2654,7 @@ body{color:var(--paper)}
     if(key===' '){if(!keyboardFire){keyboardFire=true;engine.triggerDown();}return;}
     if(key.startsWith('arrow')){keys.add(key);engine.aim.active=true;}
   });
-  document.addEventListener('keyup',e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===' '){keyboardFire=false;engine.triggerUp();}});
+  document.addEventListener('keyup',e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===' '&&keyboardFire){keyboardFire=false;engine.triggerUp();}});
   window.addEventListener('blur',()=>{clearInput();if(engine.mode==='playing')engine.pause();});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){clearInput();if(engine.mode==='playing')engine.pause();sound.setPaused(true);}
@@ -2180,6 +2671,13 @@ body{color:var(--paper)}
     const projectile=['bow','crossbow','dual_crossbow'].includes(w.id);
     els.reloadLabel.textContent=!Number.isFinite(w.ammo)?'ENDLOS':engine.charge>0?'SPANNT':engine.reloadLeft>0?(projectile?'SPANNT':'LÄDT NACH'):(projectile?'SPANNEN':'NACHLADEN');
     els.reloadFill.style.width=engine.charge>0?(engine.charge*100)+'%':engine.reloadLeft>0?(engine.reloadProgress*100)+'%':'0%';
+    const feedback=engine.feedback||{kind:'ready',label:w.feelLabel||w.kicker,value:1,status:'BEREIT',hint:w.tip||w.description};
+    const feedbackValue=Math.round(Math.max(0,Math.min(1,Number(feedback.value)||0))*100);
+    $('weapon-feedback').dataset.kind=feedback.kind||'ready';
+    $('feedback-label').textContent=feedback.label||w.kicker;$('feedback-status').textContent=feedback.status||'';
+    $('feedback-hint').textContent=feedback.hint||w.tip||'';$('feedback-fill').style.width=feedbackValue+'%';
+    $('feedback-meter').setAttribute('aria-label',feedback.label||'Waffenwirkung');$('feedback-meter').setAttribute('aria-valuenow',String(feedbackValue));
+    $('feedback-meter').setAttribute('aria-valuetext',(feedback.status||'')+'. '+(feedback.hint||''));
     if(engine.unlocked<WEAPONS.length-1){
       const next=WEAPONS[engine.unlocked+1];
       const required=next.unlockKills-WEAPONS[engine.unlocked].unlockKills,earned=Math.max(0,engine.hits-WEAPONS[engine.unlocked].unlockKills);
@@ -2207,7 +2705,9 @@ body{color:var(--paper)}
       engine.aimAt(engine.aim.x,engine.aim.y);
     }
     engine.update(dt);
-    if(!document.hidden)renderer.render(engine.renderState(),dt);
+    const state=engine.renderState();
+    sound.updateContinuous({mode:state.mode,weapon:state.weapon,spin:state.spin,charge:state.charge,firing:state.firing,reloadProgress:state.reloadProgress});
+    if(!document.hidden)renderer.render(state,dt);
     if(now-lastUI>60){syncUI();lastUI=now;}
     if(toastLeft>0&&engine.mode==='playing'){toastLeft-=dt;if(toastLeft<=0)$('toast').hidden=true;}
     requestAnimationFrame(frame);
