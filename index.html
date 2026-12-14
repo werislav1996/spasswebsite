@@ -5,15 +5,110 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Spasswebsite</title>
     <style>
-      :root { color-scheme: light dark; }
-      body { font-family: system-ui, sans-serif; margin: 0; }
-      main { max-width: 42rem; margin: 12vh auto; padding: 0 1.5rem; }
+      :root {
+        color-scheme: light dark;
+        --background: #f6f3ee;
+        --surface: #fff;
+        --text: #221e29;
+        --muted: #5d5564;
+        --border: #ded7df;
+        --accent: #6b3ba6;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --background: #18151d;
+          --surface: #241f2c;
+          --text: #f5edf7;
+          --muted: #c5bacd;
+          --border: #4b4155;
+          --accent: #d1abff;
+        }
+      }
+
+      body {
+        margin: 0;
+        background: var(--background);
+        color: var(--text);
+        font: 1rem/1.5 system-ui, sans-serif;
+      }
+
+      main {
+        max-width: 64rem;
+        margin-inline: auto;
+        padding: clamp(3rem, 10vw, 7rem) clamp(1rem, 5vw, 3rem);
+      }
+
+      h1 {
+        margin: 0 0 2rem;
+        font-size: clamp(2.25rem, 7vw, 4.25rem);
+        letter-spacing: -0.045em;
+        line-height: 1.05;
+      }
+
+      .projects {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        gap: 1rem;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .project {
+        box-sizing: border-box;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        align-content: start;
+        gap: 0.5rem 1rem;
+        height: 100%;
+        padding: 1.25rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: var(--surface);
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .project:hover { border-color: var(--accent); }
+      .project:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+      .project-title { font-size: 1.25rem; font-weight: 700; }
+      .project:is(:hover, :focus-visible) .project-title { text-decoration: underline; }
+      .project-arrow { color: var(--accent); font-size: 1.25rem; }
+      .project-description { grid-column: 1 / -1; color: var(--muted); }
     </style>
   </head>
   <body>
     <main>
       <h1>Spasswebsite</h1>
-      <p>Hier ist Platz für deine HTML-Seiten.</p>
+      <nav aria-label="Projekte">
+        <ul class="projects" role="list">
+          <li>
+            <a class="project" href="ein-herz-fuer-martin.html"
+              aria-labelledby="martin-title" aria-describedby="martin-description">
+              <span class="project-title" id="martin-title">Ein Herz für Martin</span>
+              <span class="project-arrow" aria-hidden="true">→</span>
+              <span class="project-description" id="martin-description">Eine satirische Hilfsaktion für Martins Burgerabend.</span>
+            </a>
+          </li>
+          <li>
+            <a class="project" href="https://werislav1996.github.io/CATGPT/"
+              aria-labelledby="catgpt-title" aria-describedby="catgpt-description">
+              <span class="project-title" id="catgpt-title">CATGPT</span>
+              <span class="project-arrow" aria-hidden="true">→</span>
+              <span class="project-description" id="catgpt-description">Ein Story-Spiel mit Ted, dem Kater in der Chefetage.</span>
+            </a>
+          </li>
+          <li>
+            <a class="project" href="corporate-ladder/"
+              aria-labelledby="ladder-title" aria-describedby="ladder-description">
+              <span class="project-title" id="ladder-title">Corporate Ladder</span>
+              <span class="project-arrow" aria-hidden="true">→</span>
+              <span class="project-description" id="ladder-description">Arbeite dich vom ersten Bürojob bis in die Geschäftsleitung hoch.</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
     </main>
   </body>
 </html>

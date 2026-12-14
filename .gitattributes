@@ -1,0 +1,2 @@
+# Preserve the generated release HTML byte for byte.
+/corporate-ladder/index.html -text whitespace=cr-at-eol
