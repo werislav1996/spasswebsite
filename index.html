@@ -34,7 +34,7 @@
       }
 
       main {
-        max-width: 64rem;
+        max-width: 72rem;
         margin-inline: auto;
         padding: clamp(3rem, 10vw, 7rem) clamp(1rem, 5vw, 3rem);
       }
@@ -48,21 +48,26 @@
 
       .projects {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+        grid-template-columns: minmax(0, 1fr);
         gap: 1rem;
         margin: 0;
         padding: 0;
         list-style: none;
       }
 
+      @media (min-width: 36rem) {
+        .projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+
+      @media (min-width: 76rem) {
+        .projects { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      }
+
       .project {
         box-sizing: border-box;
-        display: grid;
-        grid-template-columns: 1fr auto;
-        align-content: start;
-        gap: 0.5rem 1rem;
+        display: block;
         height: 100%;
-        padding: 1.25rem;
+        overflow: hidden;
         border: 1px solid var(--border);
         border-radius: 1rem;
         background: var(--surface);
@@ -70,45 +75,94 @@
         text-decoration: none;
       }
 
-      .project:hover { border-color: var(--accent); }
+      .project-image {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+
+      .project-copy {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.5rem 1rem;
+        padding: 1.25rem;
+      }
+
+      a.project:hover { border-color: var(--accent); }
       .project:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
       .project-title { font-size: 1.25rem; font-weight: 700; }
-      .project:is(:hover, :focus-visible) .project-title { text-decoration: underline; }
+      a.project:is(:hover, :focus-visible) .project-title { text-decoration: underline; }
       .project-arrow { color: var(--accent); font-size: 1.25rem; }
       .project-description { grid-column: 1 / -1; color: var(--muted); }
+
+      .project-status {
+        align-self: start;
+        padding: 0.125rem 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        color: var(--accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>Spasswebsite</h1>
-      <nav aria-label="Projekte">
+      <section aria-label="Projekte">
         <ul class="projects" role="list">
           <li>
             <a class="project" href="ein-herz-fuer-martin.html"
               aria-labelledby="martin-title" aria-describedby="martin-description">
-              <span class="project-title" id="martin-title">Ein Herz für Martin</span>
-              <span class="project-arrow" aria-hidden="true">→</span>
-              <span class="project-description" id="martin-description">Eine satirische Hilfsaktion für Martins Burgerabend.</span>
+              <img class="project-image" src="assets/thumbnails/ein-herz-fuer-martin.webp"
+                width="1672" height="941" alt="" decoding="async">
+              <span class="project-copy">
+                <span class="project-title" id="martin-title">Ein Herz für Martin</span>
+                <span class="project-arrow" aria-hidden="true">→</span>
+                <span class="project-description" id="martin-description">Eine satirische Hilfsaktion für Martins Burgerabend.</span>
+              </span>
             </a>
           </li>
           <li>
             <a class="project" href="https://werislav1996.github.io/CATGPT/"
               aria-labelledby="catgpt-title" aria-describedby="catgpt-description">
-              <span class="project-title" id="catgpt-title">CATGPT</span>
-              <span class="project-arrow" aria-hidden="true">→</span>
-              <span class="project-description" id="catgpt-description">Ein Story-Spiel mit Ted, dem Kater in der Chefetage.</span>
+              <img class="project-image" src="assets/thumbnails/catgpt.webp"
+                width="1672" height="941" alt="" decoding="async">
+              <span class="project-copy">
+                <span class="project-title" id="catgpt-title">CATGPT</span>
+                <span class="project-arrow" aria-hidden="true">→</span>
+                <span class="project-description" id="catgpt-description">Ein Story-Spiel mit Ted, dem Kater in der Chefetage.</span>
+              </span>
             </a>
           </li>
           <li>
             <a class="project" href="corporate-ladder/"
               aria-labelledby="ladder-title" aria-describedby="ladder-description">
-              <span class="project-title" id="ladder-title">Corporate Ladder</span>
-              <span class="project-arrow" aria-hidden="true">→</span>
-              <span class="project-description" id="ladder-description">Arbeite dich vom ersten Bürojob bis in die Geschäftsleitung hoch.</span>
+              <img class="project-image" src="assets/thumbnails/corporate-ladder.webp"
+                width="1672" height="941" alt="" decoding="async">
+              <span class="project-copy">
+                <span class="project-title" id="ladder-title">Corporate Ladder</span>
+                <span class="project-arrow" aria-hidden="true">→</span>
+                <span class="project-description" id="ladder-description">Arbeite dich vom ersten Bürojob bis in die Geschäftsleitung hoch.</span>
+              </span>
             </a>
           </li>
+          <li>
+            <article class="project" aria-labelledby="mac-man-title">
+              <img class="project-image" src="assets/thumbnails/mac-man-vs-ted.webp"
+                width="1672" height="941" alt="" decoding="async">
+              <div class="project-copy">
+                <span class="project-title" id="mac-man-title">Mac Man vs Ted</span>
+                <span class="project-status">Demnächst</span>
+                <span class="project-description">Ein Duell im Neon-Labyrinth.</span>
+              </div>
+            </article>
+          </li>
         </ul>
-      </nav>
+      </section>
     </main>
   </body>
 </html>
