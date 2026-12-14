@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090d12">
-  <meta name="description" content="Mortal Tedbat: Martin, Diana, Lara und Ted im CATGPT-Kampfturnier. Vier Kämpfer, zwei Arenen, eigene Spezialattacken. Für Browser und Touch.">
-  <meta name="tedbat-version" content="1.1.2">
+  <meta name="description" content="Mortal Tedbat: Martin, Diana, Lara und Ted im CATGPT-Kampfturnier. Vier Originale, kurze Runden und direkte Spezialattacken. Für Browser und Touch.">
+  <meta name="tedbat-version" content="2.0">
   <title>Mortal Tedbat · CATGPT Fighting Championship</title>
-  <style>/* MORTAL TEDBAT 1.1 · cinema, brass, moonlight */
+  <style>/* MORTAL TEDBAT 2.0 · cinema, brass, quick fights */
 /* SEARCH ANCHOR: TEDBAT_INTERFACE_DESIGN */
 :root {
   color-scheme: dark;
@@ -111,7 +111,6 @@ input[type=range] {display:block;width:100%;height:42px;margin:4px 0 10px;accent
 .roster-portrait>img[data-portrait=martin] {object-fit:contain;padding-top:4px}
 .roster-portrait>img[data-portrait=lara] {object-position:35% 18%}
 .roster-portrait>img[data-portrait=ted] {object-position:50% 22%;transform:scale(1.18);transform-origin:50% 28%}
-.fighter-card.selected img,.fighter-card:hover img {filter:saturate(1)}
 .roster-name {position:relative;z-index:2;margin:0 10px;font-family:var(--display);font-size:24px;line-height:1.1;letter-spacing:.045em;font-weight:400}
 .roster-role {position:relative;z-index:2;margin:4px 10px 0;font-size:9px;font-weight:700;letter-spacing:.1em;color:#9eaeb9}
 .fighter-card.selected .roster-role {color:#e4c58c}
@@ -122,16 +121,28 @@ input[type=range] {display:block;width:100%;height:42px;margin:4px 0 10px;accent
 .portrait-missing .portrait-placeholder {display:block;position:absolute;inset:0;width:100%;height:100%;fill:#647484;stroke:#e0c79d;stroke-width:1.2;opacity:.6}
 .portrait-missing .portrait-initial {position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-size:32px;color:var(--gold)}
 
-/* Match setup uses one compact panel, with previews of the actual arenas. */
+/* SEARCH ANCHOR: TEDBAT_QUICK_START */
 .match-setup {position:relative;min-width:0;padding:23px 24px 20px;border:1px solid #a88f5f42;border-top:2px solid #c4a062;background:linear-gradient(135deg,#1c252cb8,#101820e8);box-shadow:0 18px 55px #0002}
 .setup-heading {display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:16px}
 .setup-heading h2 {font-family:var(--display);font-size:29px;font-weight:400;letter-spacing:.045em;line-height:1.15;margin-top:5px}
 .fighter-emblem {display:grid;place-items:center;flex:0 0 auto;width:40px;height:40px;border:1px solid #c2a26561;color:var(--gold);font-family:var(--display);font-size:25px;transform:rotate(3deg);background:#cfb27c08}
+.quick-match-summary {padding:13px 14px;border-left:2px solid #a8cbd788;background:#08121b91}
+.quick-match-summary>div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:5px 10px;margin-bottom:6px;font-size:10px;font-weight:800;letter-spacing:.07em;color:#bbcbd1}
+.quick-match-summary>div>span:last-child {color:#b2d8be}
+.quick-match-summary>strong {display:block;font-size:14px;font-weight:800;letter-spacing:.035em;color:#e6e8dd}
+.quick-match-summary>small {display:block;margin-top:4px;font-size:12px;line-height:1.45;color:#9fafba}
+.moves-kicker {display:flex;justify-content:space-between;gap:10px;margin:22px 0 3px;color:#b7c5c9;font-size:10px;font-weight:800;letter-spacing:.08em}
+.moves-kicker>span:last-child {color:#7f939f;font-size:9px;font-weight:600}
 .move-preview {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
 .move-item {display:grid;grid-template-columns:25px minmax(0,1fr);align-items:center;gap:9px;min-height:56px;padding:8px 0;border-bottom:1px solid #a1adb41f}
 .move-item>kbd {align-self:center;font-size:11px;min-width:25px;min-height:27px}
-.move-item strong {display:block;font-size:12px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;color:#e7e6dd}
-.move-item small {display:block;margin-top:4px;color:#929fa9;font-size:10px;letter-spacing:.04em}
+.move-item strong {display:block;font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere;color:#e7e6dd}
+.move-item small {display:block;margin-top:4px;color:#9dabb4;font-size:11px;letter-spacing:.04em}
+.setup-toggle {display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:48px;margin-top:10px;padding:10px 0;border:0;background:none;color:#d2bd95;font-size:14px;font-weight:700;text-align:left}
+.setup-toggle:hover {color:#f4dfb3}
+.setup-toggle>i {width:8px;height:8px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);transition:transform .18s}
+.setup-toggle[aria-expanded=true]>i {transform:rotate(225deg)}
+.setup-details {padding-top:17px;border-top:1px solid var(--line)}
 .setup-divider {height:1px;margin:19px 0 17px;background:linear-gradient(90deg,#c5a66c45,transparent)}
 .photo-notice {display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;font-size:12px;color:var(--gold-pale)}
 .photo-notice .text-button {font-size:12px}
@@ -169,7 +180,7 @@ input[type=range] {display:block;width:100%;height:42px;margin:4px 0 10px;accent
 .chain-right {right:18%;transform:rotate(-7deg)}
 .arena-title {font-family:var(--display);font-size:26px;letter-spacing:.04em;line-height:1;color:#f3e6cd;text-shadow:0 2px 9px #000}
 .arena-subtitle {font-size:11px;margin-top:5px;color:#c3cbca;text-shadow:0 2px 9px #000}
-.start-button {position:relative;min-height:66px;margin-top:20px;justify-content:space-between;padding-inline:20px}
+.start-button {position:relative;min-height:66px;margin-top:14px;justify-content:space-between;padding-inline:20px}
 #startLabel {font-family:var(--display);font-size:31px;font-weight:400;letter-spacing:.06em;line-height:1.1;text-align:left}
 .start-button:disabled #startLabel {font:800 12px var(--font)}
 .start-key {font-size:10px;font-weight:800;letter-spacing:.05em;padding:4px 6px;border:1px solid #65522f77;border-radius:2px}
@@ -197,7 +208,9 @@ input[type=range] {display:block;width:100%;height:42px;margin:4px 0 10px;accent
 .health-track {position:relative;width:100%;height:21px;overflow:hidden;border:1px solid #d8bd8ac4;box-shadow:0 2px 8px #0008,inset 0 0 7px #000;background:#1a1014;transform:skewX(-9deg)}
 .health-track>span {position:absolute;inset:3px;transform-origin:left center;background:linear-gradient(#e1ca8c 0,#c6a35f 48%,#8d692f 50%,#cda95e 100%);transition:transform .12s ease-out}
 .health-track>.health-trail {background:#bd4047;transition:transform .65s ease-out .18s}
-.fighter-round-line {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;font-variant-numeric:tabular-nums;color:#c8d0d1}
+.fighter-round-line {position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;font-size:11px;font-variant-numeric:tabular-nums;color:#c8d0d1}
+.guard-state {color:#d3f2ff;font-size:11px;font-weight:900;line-height:1.1;letter-spacing:.035em;white-space:nowrap;text-shadow:0 0 12px #86d9ff90}
+.is-blocking .health-track {border-color:#d3efff;box-shadow:0 0 16px #8acced60,inset 0 0 7px #000}
 .round-wins {display:flex;gap:8px;padding-left:3px}
 .round-wins>i {width:10px;height:10px;border:1px solid #a38f66;background:#101822c9;transform:rotate(45deg)}
 .round-wins>i.won {background:var(--gold-pale);box-shadow:0 0 9px #e1c17e9c;border-color:#ffe5b9}
@@ -294,6 +307,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 .touch-action.block>strong {font-size:11px;color:#d7e3e6}
 .touch-action:active,.touch-action.pressed {transform:scale(.97);background:#d4ad67bf;border-color:#ffe5b1}
 .touch-action.block:active,.touch-action.block.pressed {background:#88b3c8b3;border-color:#d4edee}
+.touch-action.block.is-guarding {background:linear-gradient(145deg,#78b8d5,#28516c);border-color:#e0f7ff;box-shadow:0 0 19px #98d9ed4d,inset 0 0 0 3px #c8edff22}
+.touch-action.block.is-guarding>strong,.touch-action.block.is-guarding svg {color:#fff}
 .special-actions {position:absolute;left:var(--middle-left);width:var(--middle-width);bottom:var(--touch-bottom);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;pointer-events:none}
 .special-button {position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:var(--special-height);min-width:48px;padding:6px 5px;border:1px solid #7d9eae80;border-bottom:3px solid #477086;border-radius:3px;background:linear-gradient(#263c4cde,#101e2be6);color:#d5e2e5;pointer-events:auto;touch-action:none;overflow:hidden}
 .special-number {position:absolute;top:3px;left:5px;font-size:9px;font-weight:700;color:#9cbdcb;opacity:.55}
@@ -338,19 +353,26 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 .modal-title-row {display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:24px}
 .modal-title-row h2 {font-size:34px;line-height:1.1;margin-top:8px}
 .close-button {flex-shrink:0}
-.result-card {text-align:center}
-.result-portrait {position:relative;width:124px;height:137px;margin:23px auto 20px;overflow:hidden;border:1px solid #c9ab70;background:radial-gradient(#435a67,#101c27);box-shadow:0 0 0 5px #bd9b6110,0 0 0 6px #bd9b6140,0 10px 30px #0004;transform:rotate(-2deg)}
+.result-card {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:30px;max-width:780px;text-align:center}
+.result-hero,.result-details {min-width:0}
+.result-portrait {position:relative;width:104px;height:116px;margin:19px auto 17px;overflow:hidden;border:1px solid #c9ab70;background:radial-gradient(#435a67,#101c27);box-shadow:0 0 0 5px #bd9b6110,0 0 0 6px #bd9b6140,0 10px 30px #0004;transform:rotate(-2deg)}
 .result-portrait>img {width:100%;height:100%;object-fit:cover;object-position:50% 20%}
 .result-portrait>img[data-portrait=martin] {object-fit:contain;padding:3px}
 .result-portrait>img[data-portrait=lara] {object-position:32% 20%}
 .result-portrait>img[data-portrait=ted] {object-position:50% 25%;transform:scale(1.18);transform-origin:50% 28%}
-.result-card h2 {font-size:55px;margin-top:0}
-.result-card>p {font-size:14px;margin-top:13px}
-.result-score {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:13px;margin:23px 0 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.result-card h2 {font-size:48px;margin-top:0}
+.result-hero>p {font-size:14px;line-height:1.45;margin-top:10px;color:#adbac2}
+.result-score {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:13px;margin:0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .result-score>span {font-size:12px;letter-spacing:.08em;color:#b8c0c3;overflow-wrap:anywhere}
 .result-score>strong {font-family:var(--display);font-size:38px;font-weight:400;line-height:1;letter-spacing:.1em;color:#ebd3a0}
-.result-card>.result-progress {margin:13px 0 23px;color:#9faeb7;font-size:11px;letter-spacing:.09em}
-.result-card>.text-button {margin-top:12px}
+.result-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:15px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.result-stats>span {grid-column:1/-1;color:#97aab5;font-size:9px;font-weight:800;letter-spacing:.12em}
+.result-stats>div+div {border-left:1px solid #98a9b32b}
+.result-stats strong {display:block;color:#e8dfc8;font-family:var(--display);font-size:29px;font-weight:400;line-height:1.1}
+.result-stats small {display:block;margin-top:3px;color:#a5b4bd;font-size:9px;font-weight:700;letter-spacing:.035em;white-space:nowrap}
+.result-details>.result-progress {margin:12px 0 15px;color:#a4b7c0;font-size:11px;letter-spacing:.05em;line-height:1.45}
+.result-details>.result-countdown {margin:-4px 0 13px;color:#f1d6a0;font-size:14px;font-weight:800;letter-spacing:.1em}
+.result-details>.text-button {margin-top:7px}
 .result-card.is-defeat {border-top-color:#ad5556}
 .result-card.is-defeat h2>span {color:#d0857b}
 .result-card.is-defeat .result-portrait {border-color:#bd8678}
@@ -439,6 +461,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .meter-panel {width:190px}
 }
 @media (max-width:900px) and (orientation:portrait) {
+  .result-card {display:block;max-width:490px}
+  .result-score {margin-top:20px}
   .menu-shell {max-width:720px;padding:18px max(20px,env(safe-area-inset-right)) 17px max(20px,env(safe-area-inset-left))}
   .menu-grid {display:flex;flex-direction:column;align-items:stretch;gap:24px;padding:24px 0}
   .showcase-window {height:390px}
@@ -494,40 +518,46 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .brand strong {font-size:12px;letter-spacing:.22em}
   .brand div>span {font-size:7px;letter-spacing:.04em}
   .menu-tools {gap:0}
-  .menu-tools .quiet-button {font-size:11px;padding:8px 7px}
-  .menu-tools .download-link {display:none}
+  .menu-tools .quiet-button {font-size:14px;padding:8px 7px}
+  .menu-tools .download-link span {display:none}
   .menu-tools .icon-button {width:48px;height:48px;padding:13px;margin-left:0;border:0;background:none}
-  .menu-grid {gap:21px;padding:16px 0}
-  .showcase-window {height:334px}
+  .menu-grid {gap:17px;padding:14px 0}
+  .showcase-window {height:238px}
   .showcase-window:after {inset:7px}
   .showcase-location {top:20px;left:19px;right:19px;font-size:8px;letter-spacing:.08em}
   .showcase-location>span:last-child {font-size:7px}
-  .title-lockup {left:19px;top:60px;max-width:55%}
+  .title-lockup {left:19px;top:50px;max-width:55%}
   .title-lockup .eyebrow {font-size:8px;letter-spacing:.1em}
-  .title-lockup h1 {font-size:clamp(51px,15.3vw,72px);line-height:.9;margin-top:10px}
-  .title-lockup>p {font-size:11px;line-height:1.5;margin-top:13px;max-width:170px}
-  .hero-portrait-wrap {right:6%;top:72px;width:37%;max-width:180px}
-  .fighter-signature {left:20px;bottom:52px;max-width:89%}
+  .title-lockup h1 {font-size:clamp(47px,13vw,62px);line-height:.9;margin-top:9px}
+  .title-lockup>p {display:none}
+  .hero-portrait-wrap {right:6%;top:54px;width:32%;max-width:145px}
+  .fighter-signature {left:20px;bottom:40px;max-width:89%}
   .fighter-signature>span {font-size:8px;letter-spacing:.13em}
-  .fighter-signature>strong {font-size:43px;margin-top:2px}
-  .fighter-signature>p {font-size:10px;margin-top:4px}
+  .fighter-signature>strong {font-size:32px;margin-top:2px}
+  .fighter-signature>p {display:none}
   .showcase-bottomline {left:20px;right:20px;bottom:19px;font-size:8px;letter-spacing:.08em}
   .showcase-bottomline i {margin-inline:4px}
-  .roster-heading {padding:16px 0 8px;font-size:10px}
+  .roster-heading {padding:12px 0 8px;font-size:10px}
   .roster-count {font-size:9px}
   .fighter-roster {gap:6px}
-  .fighter-card {min-height:118px;padding-bottom:9px}
-  .roster-portrait {height:78px}
+  .fighter-card {min-height:104px;padding-bottom:8px}
+  .roster-portrait {height:65px}
   .roster-name {font-size:21px;margin-inline:7px}
   .roster-role {font-size:8px;letter-spacing:.02em;margin-inline:7px;margin-top:3px}
   .selected-mark {width:4px;height:4px;right:6px;bottom:11px}
-  .match-setup {padding:20px 17px}
+  .match-setup {padding:18px 17px 10px}
   .setup-heading h2 {font-size:28px}
-  .setup-heading .eyebrow {font-size:10px}
+  .setup-heading .eyebrow {font-size:9px;letter-spacing:.12em}
+  .setup-heading {margin-bottom:12px}
+  .quick-match-summary {padding:10px 11px}
+  .quick-match-summary>strong {font-size:13px}
+  .quick-match-summary>small {font-size:11px}
+  .moves-kicker {margin-top:18px}
+  .moves-kicker>span:last-child {font-size:8px;letter-spacing:.03em}
   .move-preview {column-gap:13px}
   .move-item {grid-template-columns:24px minmax(0,1fr);gap:7px}
-  .move-item strong {font-size:12px}
-  .move-item small {font-size:10px}
+  .move-item strong {font-size:13px}
+  .move-item small {font-size:11px}
   .setup-fields {gap:10px}
   .select-shell>select {font-size:12px;padding-left:9px}
   .field>span:first-child {font-size:9px}
@@ -547,6 +577,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .health-track {height:15px}
   .health-track>span {inset:2px}
   .fighter-round-line {margin-top:8px;font-size:9px;gap:3px}
+  .guard-state {position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;letter-spacing:0}
+  .is-blocking .fighter-round-line>:not(.guard-state) {visibility:hidden}
   .round-wins {gap:5px;padding-left:2px}
   .round-wins>i {width:7px;height:7px}
   .round-clock>strong {font-size:42px}
@@ -583,8 +615,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .pause-links {grid-template-columns:1fr}
   .modal-bottom-links {gap:9px}
   .modal-bottom-links .text-button {font-size:12px}
-  .result-portrait {width:105px;height:116px}
-  .result-card h2 {font-size:48px}
+  .result-hero {display:grid;grid-template-columns:85px minmax(0,1fr);align-items:center;gap:13px 18px;text-align:left}
+  .result-hero>.eyebrow,.result-hero>p {grid-column:1/-1}
+  .result-hero>.eyebrow {text-align:center}
+  .result-hero>p {margin-top:0;text-align:center}
+  .result-portrait {width:85px;height:94px;margin:0}
+  .result-card h2 {font-size:43px}
   .result-score {gap:10px}
   .result-score>span {font-size:10px}
   .setting-row {gap:15px;padding-block:12px}
@@ -600,18 +636,18 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 }
 @media (max-width:360px) and (orientation:portrait) {
   .menu-shell {padding-inline:10px}
-  .brand div>span {display:none}
-  .brand strong {font-size:11px}
+  .brand div {display:none}
   .brand-mark {width:30px}
-  .menu-tools .quiet-button {padding-inline:6px;font-size:10px}
-  .title-lockup h1 {font-size:52px}
+  .menu-tools .quiet-button {padding-inline:8px;font-size:14px}
+  .title-lockup h1 {font-size:47px}
   .title-lockup>p {font-size:10px}
-  .hero-portrait-wrap {top:78px}
-  .showcase-window {height:316px}
-  .fighter-signature>strong {font-size:40px}
+  .hero-portrait-wrap {top:56px}
+  .showcase-window {height:225px}
+  .fighter-signature>strong {font-size:29px}
   .fighter-signature>p {font-size:9px}
   .roster-role {font-size:7px}
   .match-setup {padding:18px 14px}
+  .quick-match-summary>div {font-size:9px}
   .touch-controls {--dpad-button:max(48px,calc(44px * var(--touch-scale)));--attack-button:max(48px,calc(46px * var(--touch-scale)));--touch-left:max(9px,env(safe-area-inset-left));--touch-right:max(9px,env(safe-area-inset-right))}
   .hud-portrait {width:32px;height:46px}
   .fighter-name-line>strong {font-size:17px}
@@ -653,8 +689,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .setup-heading .eyebrow {font-size:9px}
   .fighter-emblem {width:34px;height:34px;font-size:22px}
   .move-item {min-height:46px;gap:7px;grid-template-columns:23px minmax(0,1fr)}
-  .move-item strong {font-size:11px}
-  .move-item small {font-size:9px;margin-top:3px}
+  .move-item strong {font-size:13px}
+  .move-item small {font-size:10px;margin-top:3px}
   .move-item>kbd {min-width:23px;min-height:24px;font-size:10px}
   .setup-divider {margin:13px 0 12px}
   .field>span:first-child {font-size:9px}
@@ -668,6 +704,10 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .start-button {min-height:57px;margin-top:13px;padding:10px 15px}
   #startLabel {font-size:26px}
   .start-hint {font-size:10px;margin-top:10px;gap:5px 9px}
+  .quick-match-summary {padding:10px 12px}
+  .quick-match-summary>strong {font-size:13px}
+  .quick-match-summary>small {font-size:11px}
+  .moves-kicker {margin-top:17px}
   .start-hint kbd {font-size:9px}
   .menu-footer {font-size:8px;padding-top:9px}
   .health-row {top:max(11px,env(safe-area-inset-top));left:max(20px,env(safe-area-inset-left));right:max(20px,env(safe-area-inset-right));grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr);gap:13px}
@@ -725,12 +765,18 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .modal-card h2 {font-size:37px}
   .modal-card>p {font-size:13px;margin-top:12px}
   .pause-card>.primary-button {margin-top:21px}
-  .result-portrait {width:80px;height:88px;margin:16px auto}
+  .result-card {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center;gap:26px;max-width:740px;padding:23px 26px}
+  .result-hero>.eyebrow {font-size:10px;letter-spacing:.12em}
+  .result-hero>p {font-size:12px;margin-top:9px}
+  .result-portrait {width:80px;height:88px;margin:15px auto}
   .result-card h2 {font-size:41px}
-  .result-score {margin-top:16px;padding-block:12px}
+  .result-score {margin-top:0;padding-block:10px}
   .result-score>strong {font-size:31px}
-  .result-card>.result-progress {margin:11px 0 18px;font-size:10px}
-  .result-card>.text-button {margin-top:7px}
+  .result-stats {margin-top:11px;padding-bottom:10px;gap:6px}
+  .result-stats strong {font-size:25px}
+  .result-details>.result-progress {margin:9px 0 12px;font-size:10px}
+  .result-details>.result-countdown {margin:0 0 10px;font-size:12px}
+  .result-details>.text-button {margin-top:3px}
   .help-card {max-width:790px}
   .settings-card {max-width:530px}
   .modal-title-row h2 {font-size:29px}
@@ -762,7 +808,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .match-setup {padding:15px}
   .setup-heading {margin-bottom:13px}
   .setup-heading h2 {font-size:23px}
-  .move-preview,.setup-divider {display:none}
+  .move-preview,.setup-divider,.moves-kicker {display:none}
   .setup-fields {gap:9px}
   .setup-fields.has-opponent {grid-template-columns:repeat(3,minmax(0,1fr))}
   .setup-fields.has-opponent #opponentField {grid-column:auto}
@@ -798,13 +844,17 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .combo-display {top:35%}
   .combo-display>strong {font-size:34px}
   .combo-display>span {font-size:9px}
+  .result-card {padding:16px 20px;gap:20px}
+  .result-portrait {width:68px;height:75px;margin:11px auto}
+  .result-card h2 {font-size:35px}
+  .result-score>span {font-size:10px}
+  .result-stats {margin-top:9px;padding-bottom:8px;gap:4px}
+  .result-stats strong {font-size:23px}
+  .result-stats small {font-size:8px}
+  .result-details>.primary-button {min-height:48px;padding-block:10px;font-size:13px}
 }
 @media (orientation:landscape) and (max-width:740px) {
   .touch-controls {--dpad-button:max(48px,calc(46px * var(--touch-scale)));--attack-button:max(48px,calc(52px * var(--touch-scale)));--special-height:max(58px,calc(58px * var(--touch-scale)));--touch-left:max(10px,env(safe-area-inset-left));--touch-right:max(10px,env(safe-area-inset-right))}
-  .special-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
-  .ultimate-button {bottom:calc(var(--touch-bottom) + 2 * var(--special-height) + 14px);min-width:150px}
-  .finisher-button {bottom:calc(var(--touch-bottom) + 2 * var(--special-height) + 14px);min-width:165px}
-  .touch-mode .toast {bottom:202px;max-width:min(400px,80vw)}
   .touch-mode .arena-hud-label {display:none}
   .health-row {gap:8px;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}
   .hud-portrait {width:38px;height:48px}
@@ -826,6 +876,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   .setup-fields.is-versus #opponentField {grid-column:auto}
   .arena-title {font-size:22px}
 }
+@media (orientation:landscape) and (max-width:567px) {
+  .special-actions {grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+  .ultimate-button {bottom:calc(var(--touch-bottom) + 2 * var(--special-height) + 14px);min-width:130px}
+  .finisher-button {bottom:calc(var(--touch-bottom) + 2 * var(--special-height) + 14px);min-width:145px}
+  .touch-mode .toast {bottom:202px;max-width:min(400px,80vw)}
+}
 @media (prefers-reduced-motion:reduce) {
   *,*:before,*:after {animation-duration:.001ms!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 }
@@ -841,14 +897,14 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     <div class="menu-shell">
       <header class="menu-topbar">
         <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="17"/><path d="m10 27 3-18 7 6 7-6 3 18-10 6-10-6Z"/><path d="m15 21 3 2m7-2-3 2m-4 4h4"/></svg></span><div><strong>CATGPT</strong><span>FIGHTING CHAMPIONSHIP</span></div></div>
-        <div class="menu-tools"><a class="quiet-button download-link" href="mortaltedbat.zip" download="mortaltedbat.zip" type="application/zip" aria-label="Vollständiges Spiel als ZIP herunterladen">ZIP<span> herunterladen</span></a><button id="menuHelpBtn" class="quiet-button" type="button">Steuerung</button><button id="menuSettingsBtn" class="quiet-button" type="button">Optionen</button><button id="menuSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-on" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg></button></div>
+        <div class="menu-tools"><a class="quiet-button download-link" href="mortaltedbat.zip" download="mortaltedbat.zip" type="application/zip" aria-label="Vollständiges Spiel als ZIP herunterladen">ZIP<span> herunterladen</span></a><button id="menuHelpBtn" class="quiet-button" type="button" aria-label="Steuerung und Spezialattacken">Moves</button><button id="menuSettingsBtn" class="quiet-button" type="button">Optionen</button><button id="menuSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-on" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg></button></div>
       </header>
 
       <div class="menu-grid">
         <section class="fighter-showcase" aria-labelledby="gameTitle">
           <div class="showcase-window">
           <div class="selection-backdrop" aria-hidden="true"></div>
-          <div class="showcase-location"><span class="location-dot" aria-hidden="true"></span><span id="selectedArenaName">THE PIT · MONDBRÜCKE</span><span>VOL. 02</span></div>
+          <div class="showcase-location"><span class="location-dot" aria-hidden="true"></span><span id="selectedArenaName">THE PIT · MONDBRÜCKE</span><span>ARCADE EDITION</span></div>
           <div class="title-lockup"><div class="eyebrow">DAS CATGPT-TURNIER</div><h1 id="gameTitle">MORTAL<br><span>TEDBAT</span></h1><p>Vier Originale.<br>Ein Napf. Keine Gnade.</p></div>
           <div id="menuStage" class="menu-stage" data-fighter="martin">
             <div id="heroPortraitWrap" class="hero-portrait-wrap"><img id="heroPortrait" data-portrait="martin" alt="Martin" draggable="false"><svg class="portrait-placeholder hero-placeholder" viewBox="0 0 200 260" aria-hidden="true"><path d="M32 250c0-64 24-101 68-101s68 37 68 101Z"/><ellipse cx="100" cy="88" rx="41" ry="55"/></svg></div>
@@ -866,36 +922,40 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         </section>
 
         <section class="match-setup" aria-label="Kampf vorbereiten">
-          <div class="setup-heading"><div><span class="eyebrow">DEIN KAMPF</span><h2 id="movesFighterName">MARTINS SPECIALS</h2></div><span id="fighterEmblem" class="fighter-emblem" aria-hidden="true">M</span></div>
-          <div id="movePreview" class="move-preview" aria-label="Spezialattacken"></div>
+          <div class="setup-heading"><div><span class="eyebrow">WÄHLEN. KÄMPFEN. NOCH MAL.</span><h2 id="movesFighterName">MARTIN IST BEREIT</h2></div><span id="fighterEmblem" class="fighter-emblem" aria-hidden="true">M</span></div>
+          <div class="quick-match-summary" aria-label="Gewählte Spieleinstellungen"><div><span id="selectedModeSummary">ARCADE · 4 KÄMPFE</span><span id="selectedDifficultySummary">ENTSPANNT</span></div><strong id="selectedArenaSummary">THE PIT · MONDBRÜCKE</strong><small id="selectedRulesSummary">45 Sekunden pro Runde · zwei Rundensiege</small></div>
+          <button id="startBtn" class="primary-button start-button" type="button" disabled aria-busy="true"><span id="startLabel">KÄMPFER WERDEN GELADEN</span><span class="start-key desktop-only">ENTER</span></button>
+          <div class="start-hint desktop-only"><span><kbd>A</kbd><kbd>D</kbd> Bewegen</span><span><kbd>J</kbd><kbd>K</kbd> Angriffe</span><span><kbd>SPACE</kbd> Blocken halten</span><span><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>L</kbd> Specials</span></div>
+          <p class="start-hint touch-only">Links bewegen · rechts angreifen · BLOCK halten.<br>Im Querformat hast du mehr Platz.</p>
+          <div class="moves-kicker"><span>DEINE VIER SPECIALS</span><span>DIREKT PER TASTE</span></div>
+          <div id="movePreview" class="move-preview" aria-label="Spezialattacken und Energiekosten"></div>
           <div id="laraPhotoNotice" class="photo-notice hidden"><span>Laras Originalfoto fehlt noch.</span><button id="laraPhotoBtn" class="text-button" type="button">Laras Foto laden</button></div>
           <input id="laraPortraitInput" class="visually-hidden" type="file" accept="image/*" aria-label="Originalfoto von Lara auswählen">
-          <div class="setup-divider"></div>
+          <button id="setupToggle" class="setup-toggle" type="button" aria-expanded="false" aria-controls="setupDetails"><span>Modus & Arena ändern</span><i aria-hidden="true"></i></button>
+          <div id="setupDetails" class="setup-details hidden">
           <div class="setup-fields">
             <label class="field"><span>MODUS</span><span class="select-shell"><select id="modeSelect"><option value="arcade">Arcade · 4 Kämpfe</option><option value="single">Einzelkampf</option><option value="training">Training</option><option value="versus">2 Spieler · Tastatur</option></select></span></label>
             <label id="difficultyField" class="field"><span>SCHWIERIGKEIT</span><span class="select-shell"><select id="difficultySelect"><option value="easy" selected>Entspannt</option><option value="normal">Normal</option><option value="hard">Hart</option></select></span></label>
             <label id="opponentField" class="field hidden"><span id="opponentFieldLabel">GEGNER</span><span class="select-shell"><select id="opponentSelect"><option value="diana">Diana</option><option value="martin">Martin</option><option value="lara">Lara</option><option value="ted">Ted</option></select></span></label>
           </div>
           <p id="modeDescription" class="mode-description">Besiege die anderen drei. Dann wartet dein Spiegelbild.</p>
-          <div class="arena-heading"><span>WÄHLE DEINE ARENA</span><span>01 / 02</span></div>
+          <div class="arena-heading"><span>WÄHLE DEINE ARENA</span><span>ZWEI SCHAUPLÄTZE</span></div>
           <div class="arena-picker" role="group" aria-label="Arena auswählen">
             <button class="arena-card selected" data-select-arena="pit" type="button" aria-pressed="true"><span class="arena-art pit-art" aria-hidden="true"><i class="pit-moon"></i><i class="pit-mountain"></i><i class="pit-bridge"></i></span><span class="arena-title">THE PIT</span><span class="arena-subtitle">Die Mondbrücke</span></button>
             <button class="arena-card" data-select-arena="pool" type="button" aria-pressed="false"><span class="arena-art pool-art" aria-hidden="true"><i class="pool-gate"></i><i class="pool-chain chain-left"></i><i class="pool-chain chain-right"></i><i class="pool-water"></i></span><span class="arena-title">DEAD POOL</span><span class="arena-subtitle">Die Seelengrube</span></button>
           </div>
-          <button id="startBtn" class="primary-button start-button" type="button" disabled aria-busy="true"><span id="startLabel">KÄMPFER WERDEN GELADEN</span><span class="start-key desktop-only">ENTER ↵</span></button>
-          <div class="start-hint desktop-only"><span><kbd>A</kbd><kbd>D</kbd> Bewegen</span><span><kbd>J</kbd><kbd>K</kbd> Angriffe</span><span><kbd>SPACE</kbd> Blocken halten</span><span><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>L</kbd> Specials</span></div>
-          <p class="start-hint touch-only">Links bewegen · rechts angreifen · BLOCK halten.<br>Im Querformat hast du mehr Platz.</p>
+          </div>
         </section>
       </div>
-      <footer class="menu-footer"><span>ORIGINAL CHARACTERS. MAXIMUM DISRESPECT.</span><span>V1.1.2 <i>·</i> EINE UNABHÄNGIGE PARODIE</span></footer>
+      <footer class="menu-footer"><span>ORIGINAL CHARACTERS. MAXIMUM DISRESPECT.</span><span>V2.0 <i>·</i> EINE UNABHÄNGIGE PARODIE</span></footer>
     </div>
   </main>
 
   <section id="hud" class="fight-hud hidden" aria-label="Kampf-Anzeigen">
     <div class="health-row">
-      <div id="fighterPanel1" class="fighter-panel player-one"><div class="hud-portrait"><img id="hudPortrait1" data-portrait="martin" alt="Martin" draggable="false"><span class="portrait-initial" aria-hidden="true">M</span></div><div class="fighter-health"><div class="fighter-name-line"><strong id="fighterName1">MARTIN</strong><span id="playerLabel1">DU</span></div><div class="health-track" role="progressbar" id="healthBar1" aria-label="Leben Spieler 1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="health-trail" id="healthTrail1"></span><span id="healthFill1"></span></div><div class="fighter-round-line"><div id="roundWins1" class="round-wins" aria-label="0 Rundensiege"><i></i><i></i></div><span id="healthValue1">100</span></div></div></div>
-      <div class="round-clock"><span id="roundLabel">RUNDE 1</span><strong id="timerValue">99</strong><span id="matchLabel">ARCADE</span></div>
-      <div id="fighterPanel2" class="fighter-panel player-two"><div class="hud-portrait"><img id="hudPortrait2" data-portrait="diana" alt="Diana" draggable="false"><span class="portrait-initial" aria-hidden="true">D</span></div><div class="fighter-health"><div class="fighter-name-line"><strong id="fighterName2">DIANA</strong><span id="playerLabel2">CPU</span></div><div class="health-track" role="progressbar" id="healthBar2" aria-label="Leben Spieler 2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="health-trail" id="healthTrail2"></span><span id="healthFill2"></span></div><div class="fighter-round-line"><div id="roundWins2" class="round-wins" aria-label="0 Rundensiege"><i></i><i></i></div><span id="healthValue2">100</span></div></div></div>
+      <div id="fighterPanel1" class="fighter-panel player-one"><div class="hud-portrait"><img id="hudPortrait1" data-portrait="martin" alt="Martin" draggable="false"><span class="portrait-initial" aria-hidden="true">M</span></div><div class="fighter-health"><div class="fighter-name-line"><strong id="fighterName1">MARTIN</strong><span id="playerLabel1">DU</span></div><div class="health-track" role="progressbar" id="healthBar1" aria-label="Leben Spieler 1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="health-trail" id="healthTrail1"></span><span id="healthFill1"></span></div><div class="fighter-round-line"><div id="roundWins1" class="round-wins" aria-label="0 Rundensiege"><i></i><i></i></div><span id="guardState1" class="guard-state hidden">BLOCK</span><span id="healthValue1">100</span></div></div></div>
+      <div class="round-clock"><span id="roundLabel">RUNDE 1</span><strong id="timerValue">45</strong><span id="matchLabel">ARCADE</span></div>
+      <div id="fighterPanel2" class="fighter-panel player-two"><div class="hud-portrait"><img id="hudPortrait2" data-portrait="diana" alt="Diana" draggable="false"><span class="portrait-initial" aria-hidden="true">D</span></div><div class="fighter-health"><div class="fighter-name-line"><strong id="fighterName2">DIANA</strong><span id="playerLabel2">CPU</span></div><div class="health-track" role="progressbar" id="healthBar2" aria-label="Leben Spieler 2" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="health-trail" id="healthTrail2"></span><span id="healthFill2"></span></div><div class="fighter-round-line"><div id="roundWins2" class="round-wins" aria-label="0 Rundensiege"><i></i><i></i></div><span id="guardState2" class="guard-state hidden">BLOCK</span><span id="healthValue2">100</span></div></div></div>
     </div>
     <div class="arena-hud-label"><span id="arenaLabel">THE PIT</span><span id="trainingLabel" class="hidden">TRAINING · OHNE ZEITDRUCK</span></div>
     <div class="hud-actions"><button id="hudSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-on" d="M15 8a6 6 0 0 1 0 8"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="fullscreenBtn" class="icon-button" type="button" aria-label="Vollbild umschalten"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button><button id="pauseBtn" class="icon-button" type="button" aria-label="Kampf pausieren"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button></div>
@@ -912,7 +972,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 
   <div id="touchControls" class="touch-controls" aria-label="Touch-Steuerung">
     <div class="dpad" role="group" aria-label="Bewegen, Springen und Ducken"><span class="dpad-ring" aria-hidden="true"></span><button id="touchUp" class="dpad-button up" type="button" data-action="up" aria-label="Springen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button><button id="touchLeft" class="dpad-button left" type="button" data-action="left" aria-label="Nach links bewegen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button id="touchDown" class="dpad-button down" type="button" data-action="down" aria-label="Ducken"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button id="touchRight" class="dpad-button right" type="button" data-action="right" aria-label="Nach rechts bewegen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
-    <div class="basic-actions" role="group" aria-label="Angriffe und Blocken"><button id="touchPunch" class="touch-action punch" data-action="punch" type="button"><strong>FAUST</strong><span>J</span></button><button id="touchKick" class="touch-action kick" data-action="kick" type="button"><strong>TRITT</strong><span>K</span></button><button id="touchBlock" class="touch-action block" data-action="block" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z"/></svg><strong>BLOCK</strong></button></div>
+    <div class="basic-actions" role="group" aria-label="Angriffe und Blocken"><button id="touchPunch" class="touch-action punch" data-action="punch" type="button"><strong>FAUST</strong><span>J</span></button><button id="touchKick" class="touch-action kick" data-action="kick" type="button"><strong>TRITT</strong><span>K</span></button><button id="touchBlock" class="touch-action block" data-action="block" type="button" aria-label="Blocken: gedrückt halten" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7l8-4Z"/></svg><strong>BLOCK</strong></button></div>
     <div class="special-actions" role="group" aria-label="Spezialattacken"><button id="touchSpecial1" class="special-button" data-action="special1" type="button"><span class="special-number">1</span><span class="special-name">Rammbock</span><span class="special-cost">20</span></button><button id="touchSpecial2" class="special-button" data-action="special2" type="button"><span class="special-number">2</span><span class="special-name">Kleisterfaust</span><span class="special-cost">25</span></button><button id="touchSpecial3" class="special-button" data-action="special3" type="button"><span class="special-number">3</span><span class="special-name">Wirbeltritt</span><span class="special-cost">30</span></button><button id="touchSpecial4" class="special-button" data-action="special4" type="button"><span class="special-number">4</span><span class="special-name">Kleisterbombe</span><span class="special-cost">25</span></button></div>
     <button id="touchUltimate" class="ultimate-button" data-action="ultimate" type="button"><span>ULTIMATE</span><strong id="touchUltimateValue">0 / 100</strong></button><button id="touchFinisher" class="finisher-button hidden" data-action="finisher" type="button">FINISHER</button>
   </div>
@@ -922,7 +982,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   </section>
 
   <section id="resultOverlay" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
-    <div class="modal-card result-card"><span id="resultEyebrow" class="eyebrow">KAMPF ENTSCHIEDEN</span><div id="resultPortraitWrap" class="result-portrait"><img id="resultPortrait" alt="Sieger" draggable="false"><span class="portrait-initial" aria-hidden="true">M</span></div><h2 id="resultTitle">MARTIN<br><span>WINS.</span></h2><p id="resultQuote">Ein Sieg näher an der Futterzeit.</p><div class="result-score"><span id="resultName1">MARTIN</span><strong id="resultScore">2 : 0</strong><span id="resultName2">DIANA</span></div><p id="resultProgress" class="result-progress">ARCADE · KAMPF 1 VON 4</p><button id="nextMatchBtn" class="primary-button hidden" type="button">NÄCHSTER KAMPF</button><button id="playAgainBtn" class="primary-button" type="button">REVANCHE</button><button id="resultMenuBtn" class="text-button" type="button">Zur Kämpferauswahl</button></div>
+    <div class="modal-card result-card"><div class="result-hero"><span id="resultEyebrow" class="eyebrow">KAMPF ENTSCHIEDEN</span><div id="resultPortraitWrap" class="result-portrait"><img id="resultPortrait" alt="Sieger" draggable="false"><span class="portrait-initial" aria-hidden="true">M</span></div><h2 id="resultTitle">MARTIN<br><span>WINS.</span></h2><p id="resultQuote">Ein Sieg näher an der Futterzeit.</p></div><div class="result-details"><div class="result-score"><span id="resultName1">MARTIN</span><strong id="resultScore">2 : 0</strong><span id="resultName2">DIANA</span></div><div id="resultStats" class="result-stats hidden" aria-label="Kampfstatistik"><span id="resultStatsLabel">DEIN KAMPF</span><div><strong id="resultHits">0</strong><small>TREFFER</small></div><div><strong id="resultDamage">0</strong><small>SCHADEN</small></div><div><strong id="resultCombo">0</strong><small>BESTE COMBO</small></div></div><p id="resultProgress" class="result-progress">ARCADE · KAMPF 1 VON 4</p><p id="resultCountdown" class="result-countdown hidden" aria-live="polite"></p><button id="nextMatchBtn" class="primary-button hidden" type="button">NÄCHSTER KAMPF</button><button id="playAgainBtn" class="primary-button" type="button">REVANCHE</button><button id="resultMenuBtn" class="text-button" type="button">Zur Kämpferauswahl</button></div></div>
   </section>
 
   <section id="settingsOverlay" class="dialog-overlay utility-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -940,9 +1000,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   <section id="helpOverlay" class="dialog-overlay utility-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="modal-card help-card"><div class="modal-title-row"><div><span class="eyebrow">KURZE EINWEISUNG</span><h2 id="helpTitle">KENNE DEINE MOVES.</h2></div><button id="closeHelpBtn" class="icon-button close-button" type="button" aria-label="Hilfe schließen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="help-tabs" role="tablist" aria-label="Steuerung"><button id="helpKeyboardTab" role="tab" type="button" aria-selected="true" aria-controls="keyboardHelp">TASTATUR</button><button id="helpTouchTab" role="tab" type="button" aria-selected="false" aria-controls="touchHelp">TOUCH</button></div>
-      <div id="keyboardHelp" role="tabpanel" aria-labelledby="helpKeyboardTab"><div class="control-columns"><section><h3>SPIELER 1</h3><dl class="control-list"><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Bewegen</dd></div><div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Springen / Ducken</dd></div><div><dt><kbd>J</kbd><kbd>K</kbd></dt><dd>Faust / Tritt</dd></div><div><dt><kbd>SPACE</kbd></dt><dd>Blocken halten</dd></div><div><dt><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>L</kbd></dt><dd>Special 1–4</dd></div><div><dt><kbd>H</kbd><kbd>F</kbd></dt><dd>Ultimate / Finisher</dd></div></dl></section><section><h3>SPIELER 2 · NUMPAD</h3><dl class="control-list"><div><dt>Pfeiltasten</dt><dd>Bewegen / Sprung / Ducken</dd></div><div><dt><kbd>1</kbd><kbd>2</kbd></dt><dd>Faust / Tritt</dd></div><div><dt><kbd>0</kbd></dt><dd>Blocken halten</dd></div><div><dt><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>3</kbd></dt><dd>Special 1–4</dd></div><div><dt><kbd>7</kbd><kbd>9</kbd></dt><dd>Ultimate / Finisher</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Pause</dd></div></dl></section></div></div>
-      <div id="touchHelp" class="hidden" role="tabpanel" aria-labelledby="helpTouchTab"><div class="touch-help-grid"><div><strong>BEWEGUNG LINKS</strong><p>Mit dem Steuerkreuz bewegen. Oben springt, unten duckt.</p></div><div><strong>ANGRIFFE RECHTS</strong><p>FAUST und TRITT antippen. BLOCK gedrückt halten, um Treffer abzufangen.</p></div><div><strong>VIER SPECIALS</strong><p>Die vier benannten Tasten lösen deine Spezialattacken aus. Die Zahl zeigt die Energiekosten.</p></div><div><strong>ULTIMATE & FINISHER</strong><p>Bei 100 Energie ist die Ultimate bereit. Nach dem letzten K. o. erscheint deine Finisher-Taste.</p></div></div><p class="help-tip">Querformat gibt dir mehr Sicht auf die Arena. Die Tastengröße lässt sich unter Optionen anpassen.</p></div>
-      <div class="fight-rules"><strong>SO GEWINNST DU</strong><p>Zwei Rundensiege entscheiden den Kampf. Blocke, halte Abstand und nutze die Erholung nach gegnerischen Specials. Erfolgreiche Angriffe füllen deine Spezialenergie. Im Arcade-Modus erwarten dich drei Originale und dein eigenes Spiegelbild.</p></div><div id="helpMoves" class="help-moves"></div><button id="helpDoneBtn" class="primary-button" type="button">FIGHT!</button>
+      <div id="keyboardHelp" role="tabpanel" aria-labelledby="helpKeyboardTab"><div class="control-columns"><section><h3>SPIELER 1</h3><dl class="control-list"><div><dt><kbd>A</kbd><kbd>D</kbd></dt><dd>Bewegen</dd></div><div><dt><kbd>W</kbd><kbd>S</kbd></dt><dd>Springen / Ducken</dd></div><div><dt><kbd>J</kbd><kbd>K</kbd></dt><dd>Faust / Tritt</dd></div><div><dt><kbd>SPACE</kbd></dt><dd>Blocken halten</dd></div><div><dt><kbd>S</kbd> + <kbd>SPACE</kbd></dt><dd>Tief blocken</dd></div><div><dt><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>L</kbd></dt><dd>Special 1–4</dd></div><div><dt><kbd>H</kbd><kbd>F</kbd></dt><dd>Ultimate / Finisher</dd></div></dl></section><section><h3>SPIELER 2 · NUMPAD</h3><dl class="control-list"><div><dt>Pfeiltasten</dt><dd>Bewegen / Sprung / Ducken</dd></div><div><dt><kbd>1</kbd><kbd>2</kbd></dt><dd>Faust / Tritt</dd></div><div><dt><kbd>0</kbd></dt><dd>Blocken halten</dd></div><div><dt><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>3</kbd></dt><dd>Special 1–4</dd></div><div><dt><kbd>7</kbd><kbd>9</kbd></dt><dd>Ultimate / Finisher</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Pause</dd></div></dl></section></div></div>
+      <div id="touchHelp" class="hidden" role="tabpanel" aria-labelledby="helpTouchTab"><div class="touch-help-grid"><div><strong>BEWEGUNG LINKS</strong><p>Mit dem Steuerkreuz bewegen. Oben springt, unten duckt.</p></div><div><strong>ANGRIFFE RECHTS</strong><p>FAUST und TRITT antippen. BLOCK halten. Für einen tiefen Block gleichzeitig unten halten; gegen Sprungangriffe stehend blocken.</p></div><div><strong>VIER SPECIALS</strong><p>Die vier benannten Tasten lösen deine Spezialattacken aus. Sie zeigen die Energiekosten oder wie viel Energie noch fehlt.</p></div><div><strong>ULTIMATE & FINISHER</strong><p>Bei 100 Energie ist die Ultimate bereit. Nach dem letzten K. o. erscheint deine Finisher-Taste.</p></div></div><p class="help-tip">Querformat gibt dir mehr Sicht auf die Arena. Die Tastengröße lässt sich unter Optionen anpassen.</p></div>
+      <div class="fight-rules"><strong>SO GEWINNST DU</strong><p>Zwei Rundensiege entscheiden den Kampf. Jede Runde dauert höchstens 45 Sekunden. Blocke zwischen deinen Angriffen und nutze die Pausen der Gegner. Faust und Tritt füllen deine Energie für die Specials. Im Arcade-Modus warten drei Originale und dein Spiegelbild; nach einem Sieg geht es automatisch weiter.</p></div><div id="helpMoves" class="help-moves"></div><button id="helpDoneBtn" class="primary-button" type="button">FIGHT!</button>
     </div>
   </section>
 
@@ -970,7 +1030,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   };
   const overlays = {menu:$('menuOverlay'),pause:$('pauseOverlay'),result:$('resultOverlay'),help:$('helpOverlay'),settings:$('settingsOverlay')};
   const preferences = {muted:false,musicEnabled:true,voiceEnabled:true,volume:.65,touchScale:1};
-  let fighter = 'martin', arena = 'pit', ready = false, latest = null;
+  let fighter = 'martin', arena = 'pit', ready = false, latest = null, setupOpen = false;
   let menuFocus = null, helpFocus = null, settingsFocus = null;
   let announcementTimer = 0, toastTimer = 0, controlsFighter = '', renderedPair = '';
   const call = (method,...args) => {
@@ -1050,7 +1110,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
     });
     setText('selectedName',character.name);setText('selectedRole',character.role.toUpperCase());
-    setText('selectedQuote',fallback[id].quote);setText('movesFighterName',character.name+'S SPECIALS');
+    setText('selectedQuote',fallback[id].quote);setText('movesFighterName',character.name+' IST BEREIT');
     setText('fighterEmblem',character.name.charAt(0));paintPortrait($('heroPortrait'),id);
     $('laraPhotoNotice').classList.toggle('hidden',id!=='lara'||!!assets.lara);
     buildMoveCards(id);
@@ -1060,6 +1120,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     overlays.menu.dataset.arena=arena;
     overlays.menu.style.setProperty('--selected-scene','var(--scene-'+arena+', none)');
     setText('selectedArenaName',arena==='pool'?'DEAD POOL · SEELENGRUBE':'THE PIT · MONDBRÜCKE');
+    setText('selectedArenaSummary',arena==='pool'?'DEAD POOL · SEELENGRUBE':'THE PIT · MONDBRÜCKE');
     document.querySelectorAll('[data-select-arena]').forEach(button=>{
       const selected=button.dataset.selectArena===arena;
       button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));
@@ -1072,8 +1133,22 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     const fields=$('modeSelect').closest('.setup-fields');
     fields?.classList.toggle('has-opponent',!arcade);fields?.classList.toggle('is-versus',local||mode==='training');
     setText('opponentFieldLabel',local?'SPIELER 2':'GEGNER');
-    setText('modeDescription',arcade?'Besiege die anderen drei. Dann wartet dein Spiegelbild.':mode==='training'?'Unbegrenzte Energie. Ruhiger Übungsgegner. R setzt das Training zurück.':local?'Zwei Personen, eine Tastatur. Spieler 2 nutzt Pfeile und Nummernblock.':'Ein Duell, zwei Rundensiege. Dein Gegner wartet.');
+    setText('modeDescription',arcade?'Drei Originale, dann dein Spiegelbild. Nach einem Sieg geht’s direkt weiter.':mode==='training'?'Unbegrenzte Energie. Ruhiger Übungsgegner. R setzt das Training zurück.':local?'Zwei Personen, eine Tastatur. Spieler 2 nutzt Pfeile und Nummernblock.':'Ein Duell, zwei Rundensiege. Dein Gegner wartet.');
     if(ready)setText('startLabel',mode==='training'?'TRAINING STARTEN':local?'VERSUS · FIGHT!':'FIGHT!');
+    syncSetupSummary();
+  }
+  function syncSetupSummary() {
+    const mode=$('modeSelect').value,local=mode==='versus'||mode==='local';
+    const names={easy:'ENTSPANNT',normal:'NORMAL',hard:'HART'};
+    const opponentName=info($('opponentSelect').value||'diana').name;
+    setText('selectedModeSummary',mode==='arcade'?'ARCADE · 4 KÄMPFE':mode==='training'?'TRAINING':local?'2 SPIELER':'EINZELKAMPF');
+    setText('selectedDifficultySummary',mode==='training'?'VOLLE ENERGIE':local?'LOKAL':names[$('difficultySelect').value]||'ENTSPANNT');
+    setText('selectedRulesSummary',mode==='training'?'Dummy: '+opponentName+' · ohne Zeitdruck':local?'Spieler 2: '+opponentName+' · 45 Sekunden pro Runde':mode==='single'?'Gegen '+opponentName+' · 45 Sekunden · zwei Rundensiege':'45 Sekunden pro Runde · zwei Rundensiege');
+  }
+  function setSetupOpen(value) {
+    setupOpen=!!value;$('setupToggle').setAttribute('aria-expanded',String(setupOpen));
+    $('setupDetails').classList.toggle('hidden',!setupOpen);
+    $('setupToggle').querySelector('span').textContent=setupOpen?'Einstellungen schließen':'Modus & Arena ändern';
   }
 
   function syncPreferences() {
@@ -1106,7 +1181,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     document.body.classList.remove('playing','paused');document.body.dataset.screen='menu';
     Object.values(overlays).forEach(hide);show(overlays.menu);hide($('hud'));
     clearAnnouncements();clearTimeout(toastTimer);$('toast').classList.remove('is-visible');
-    selectFighter(fighter);updateMode();renderedPair='';controlsFighter='';
+    selectFighter(fighter);updateMode();setSetupOpen(false);renderedPair='';controlsFighter='';
     if(menuFocus&&document.contains(menuFocus))menuFocus.focus({preventScroll:true});
   }
   function showRunning() {
@@ -1171,6 +1246,10 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       $('healthFill'+n).style.transform='scaleX('+hp/max+')';$('healthTrail'+n).style.transform='scaleX('+hp/max+')';
       $('healthBar'+n).setAttribute('aria-valuenow',String(Math.ceil(hp)));$('healthBar'+n).setAttribute('aria-valuemax',String(max));
       $('fighterPanel'+n).classList.toggle('low-health',hp<=25);
+      const guarding=state.phase==='fight'&&!!player.blocking;
+      $('fighterPanel'+n).classList.toggle('is-blocking',guarding);
+      $('guardState'+n).classList.toggle('hidden',!guarding);
+      setText('guardState'+n,player.crouching?'TIEF BLOCK':'BLOCK');
       $('roundWins'+n).querySelectorAll('i').forEach((mark,i)=>mark.classList.toggle('won',i<wins));
       $('roundWins'+n).setAttribute('aria-label',wins+' Rundensiege');
       setText('meterValue'+n,Math.floor(meter));$('meterFill'+n).style.transform='scaleX('+meter/100+')';
@@ -1190,17 +1269,21 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     const player=state.fighters[0],meter=clamp(Number(player.meter)||0,0,100),inFight=state.phase==='fight';
     refreshControls(player.id);
     moves(player.id).forEach((move,index)=>{
-      const button=$('touchSpecial'+(index+1)),used=player.id==='ted'&&index===3&&!!player.healUsed;
-      const available=inFight&&meter>=move.cost&&!used;
+      const button=$('touchSpecial'+(index+1)),healing=player.id==='ted'&&index===3,used=healing&&!!player.healUsed;
+      const fullHealth=healing&&!used&&player.hp>=player.maxHp;
+      const available=inFight&&meter>=move.cost&&!used&&!fullHealth;
       button.classList.toggle('available',available);button.setAttribute('aria-disabled',String(!available));
-      button.querySelector('.special-cost').textContent=used?'BENUTZT':String(move.cost);
       const missing=Math.max(0,Math.ceil(move.cost-meter));
-      const hint=used?'In dieser Runde schon benutzt.':missing?'Noch '+missing+' Energie. Faust und Tritt laden Energie auf.':move.cost+' Energie · bereit.';
+      button.querySelector('.special-cost').textContent=used?'BENUTZT':fullHealth?'LEBEN VOLL':missing?'FEHLEN '+missing:move.cost+' ENERGIE';
+      const busy=player.stun>0||player.guardStun>0?'Erholt sich. ':player.action?'Angriff läuft. ':'';
+      const hint=used?'In dieser Runde schon benutzt.':fullHealth?'Du hast bereits volle Gesundheit.':missing?'Noch '+missing+' Energie. Faust und Tritt laden Energie auf.':busy+move.cost+' Energie'+(inFight&&!busy?' · bereit.':'.');
       button.title=move.description+' '+hint;button.setAttribute('aria-label',move.name+'. '+hint);
       const label=$('desktopMoves').children[index];
       if(label){label.classList.toggle('is-ready',available);label.title=move.name+' · '+hint;}
     });
     setText('touchUltimateValue',Math.floor(meter)+' / 100');
+    $('touchBlock').classList.toggle('is-guarding',inFight&&!!player.blocking);
+    $('touchBlock').setAttribute('aria-pressed',String(inFight&&!!player.blocking));
     $('touchUltimate').classList.toggle('ready',inFight&&meter>=100);$('touchUltimate').setAttribute('aria-disabled',String(!inFight||meter<100));
     const winner=Number.isInteger(state.winner)?state.winner:state.roundWinner;
     const finishAvailable=state.phase==='finish'&&!state.finisher&&(winner===0||(local&&winner===1));
@@ -1208,6 +1291,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     setText('finishPromptKey',winner===1?'Spieler 2 · NUM 9 drücken':document.body.classList.contains('touch-mode')?'FINISHER antippen':'F drücken');
     $('touchFinisher').classList.toggle('hidden',!finishAvailable||winner!==0);
     $('touchUltimate').classList.toggle('hidden',state.phase==='finish');
+    if(state.screen==='result')updateResultProgress(state);
   }
   function syncTraining(state) {
     const training=state?.mode==='training',guard=!!state?.trainingGuard;
@@ -1240,10 +1324,27 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     setText('resultQuote',state.tournamentComplete?'Der Titel gehört dir. Die Futterdosen gehören Ted.':!won?'Neue Runde, neue Chance. Dein aktueller Gegner wartet.':champion.id==='ted'?'Der Napf hat gesprochen.':'Ein Sieg näher an der Futterzeit.');
     setText('resultName1',state.fighters[0].name || info(state.fighters[0].id).name);setText('resultName2',state.fighters[1].name || info(state.fighters[1].id).name);
     setText('resultScore',(state.fighters[0].wins||0)+' : '+(state.fighters[1].wins||0));
-    setText('resultProgress',state.mode==='arcade'?'ARCADE · KAMPF '+(state.matchNumber||1)+' VON '+(state.totalMatches||4):local?'ZWEI SPIELER · EIN DUELL':state.arenaName || (state.arena==='pool'?'DEAD POOL':'THE PIT'));
+    const stats=state.matchStats,statSlot=local?winner:0;
+    $('resultStats').classList.toggle('hidden',!stats);
+    if(stats){
+      setText('resultStatsLabel',local?'SIEGERSTATISTIK':'DEIN KAMPF');
+      setText('resultHits',Math.max(0,Math.round(stats.hits?.[statSlot]||0)));
+      setText('resultDamage',Math.max(0,Math.round(stats.damage?.[statSlot]||0)));
+      setText('resultCombo',Math.max(0,Math.round(stats.bestCombo?.[statSlot]||0)));
+    }
+    updateResultProgress(state);
     $('nextMatchBtn').classList.toggle('hidden',!state.canContinue);$('playAgainBtn').classList.toggle('hidden',!!state.canContinue);
     setText('playAgainBtn',state.tournamentComplete?'NOCH EIN TURNIER':!won?'NOCH EIN VERSUCH':'REVANCHE');
     (state.canContinue?$('nextMatchBtn'):$('playAgainBtn')).focus({preventScroll:true});
+  }
+  function updateResultProgress(state) {
+    const local=state.mode==='local'||state.mode==='versus';
+    const base=state.mode==='arcade'?'ARCADE · KAMPF '+(state.matchNumber||1)+' VON '+(state.totalMatches||4):local?'ZWEI SPIELER · EIN DUELL':state.arenaName || (state.arena==='pool'?'DEAD POOL':'THE PIT');
+    setText('resultProgress',base+(state.canContinue&&state.nextOpponentName?' · ALS NÄCHSTES: '+state.nextOpponentName:''));
+    const running=!!state.canContinue&&state.nextMatchIn!==null&&Number.isFinite(state.nextMatchIn);
+    $('resultCountdown').classList.toggle('hidden',!running);
+    if(running)setText('resultCountdown','WEITER IN '+Math.max(1,Math.ceil(state.nextMatchIn))+' …');
+    setText('nextMatchBtn',running?'JETZT WEITER':'NÄCHSTER KAMPF');
   }
   function setReady(value) {
     ready=!!value;$('startBtn').disabled=!ready;$('startBtn').setAttribute('aria-busy',String(!ready));
@@ -1254,6 +1355,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   document.querySelectorAll('[data-select-fighter]').forEach(button=>button.addEventListener('click',()=>selectFighter(button.dataset.selectFighter)));
   document.querySelectorAll('[data-select-arena]').forEach(button=>button.addEventListener('click',()=>selectArena(button.dataset.selectArena)));
   $('modeSelect').addEventListener('change',updateMode);
+  $('difficultySelect').addEventListener('change',syncSetupSummary);
+  $('opponentSelect').addEventListener('change',syncSetupSummary);
+  $('setupToggle').addEventListener('click',()=>setSetupOpen(!setupOpen));
   $('startBtn').addEventListener('click',()=>call('start',getOptions()));
   $('pauseBtn').addEventListener('click',()=>call('pause'));$('resumeBtn').addEventListener('click',()=>call('resume'));
   for(const id of ['trainingResetBtn','trainingQuickResetBtn'])$(id).addEventListener('click',()=>call('resetTraining'));
@@ -1363,7 +1467,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       ultimate:move('Operation Kleister','rush',100,'Ein langer Sturmangriff mit einem besonders starken Treffer.',
         {damage:34,startup:.32,active:.5,recovery:.55,range:180,speed:820,push:360,stun:.35}),
       finisher:move('Kleisterality','finisher',0,'Eine riesige Kleisterblase schließt den Gegner ein.',
-        {startup:.3,active:1.65,recovery:.65})},
+        {startup:.3,active:2.1,recovery:.65})},
     diana:{...normalMoves('diana'),
       special1:move('Stinkefinger','projectile',20,'Ein schneller Finger auf Kopfhöhe. Ducken oder springen hilft.',
         {damage:12,startup:.26,active:.1,recovery:.3,projectile:'finger',projectileSpeed:670,projectileY:187,
@@ -1378,8 +1482,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       ultimate:move('Full Disrespect','volley',100,'Sieben fliegende Finger mit Zeit zum Blocken und Ausweichen.',
         {damage:5,startup:.4,active:.76,recovery:.5,projectile:'finger',projectileSpeed:620,projectileY:150,
           radius:22,level:'mid',shots:7,shotInterval:.11,push:70,stun:.1}),
-      finisher:move('Fingerality','finisher',0,'Eine gigantische Hand schubst den Gegner aus der Arena.',
-        {startup:.35,active:1.45,recovery:.6})},
+      finisher:move('Fingerality','finisher',0,'Eine gigantische Hand schubst den Gegner um.',
+        {startup:.35,active:2.1,recovery:.6})},
     lara:{...normalMoves('lara'),
       special1:move('Blitztritt','dash',20,'Ein schneller Vorwärtstritt. Nach einem Block bleibt Lara kurz offen.',
         {damage:15,startup:.13,active:.22,recovery:.36,range:165,speed:790,push:220}),
@@ -1393,7 +1497,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       ultimate:move('Lightning Storm','storm',100,'Drei weithin sichtbare Blitzschläge in kurzer Reichweite.',
         {damage:11,startup:.42,active:.58,recovery:.5,range:330,hits:3,hitInterval:.23,stun:.14,push:95}),
       finisher:move('Lightningality','finisher',0,'Ein Blitzgewitter befördert den Gegner in eine Rauchwolke.',
-        {startup:.3,active:1.65,recovery:.6})},
+        {startup:.3,active:2.15,recovery:.6})},
     ted:{...normalMoves('ted'),
       special1:move('Pfotenhieb','paw',20,'Eine große magische Pfote mit guter Reichweite.',
         {damage:18,startup:.2,active:.13,recovery:.38,range:235,push:235}),
@@ -1408,7 +1512,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         {damage:4,startup:.4,active:.85,recovery:.6,projectile:'can',radius:23,shots:10,
           shotInterval:.075,push:55,stun:.09}),
       finisher:move('Dosenlawine','finisher',0,'Eine Lawine aus Katzenfutterdosen bedeckt die gegnerische Figur.',
-        {startup:.35,active:1.8,recovery:.65})}
+        {startup:.35,active:2.05,recovery:.65})}
   });
   const ACTION_KEYS=['punch','kick','special1','special2','special3','special4','ultimate','finisher'];
   const ALL_KEYS=['left','right','up','down','block',...ACTION_KEYS];
@@ -1432,11 +1536,11 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     let attackId=0,projectileId=0,effectId=0;
     let previousInputs=[emptyInput(),emptyInput()];
     let trainingGuard=!!options.trainingGuard;
-    const roundSeconds=clamp(Number(options.roundSeconds)||99,1,999);
+    const roundSeconds=clamp(Number(options.roundSeconds)||45,1,999);
     function makeFighter(id,slot) {
       const def=FIGHTERS[id];
       return {id,slot,name:def.name,color:def.color,x:slot?895:385,y:FLOOR_Y,vx:0,vy:0,
-        width:def.width,height:def.height,facing:slot?-1:1,hp:100,maxHp:100,meter:mode==='training'?100:35,wins:0,
+        width:def.width,height:def.height,facing:slot?-1:1,hp:100,maxHp:100,meter:mode==='training'?100:slot===1&&(mode==='single'||mode==='arcade')?35:55,wins:0,
         state:'idle',action:null,stun:0,guardStun:0,blocking:false,crouching:false,grounded:true,
         combo:0,comboTimer:0,comboFrom:-1,receivedCombo:0,receivedComboTimer:0,invulnerable:0,
         flash:0,slowRemaining:0,healUsed:false,walk:0,inputBuffer:null,jumpBuffer:0,
@@ -1495,7 +1599,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         s.winner=winner;
         if(reason==='ko'){
           s.phase='finish';s.fighters[1-winner].state='dazed';
-          emit('finishPrompt',{winner,loser:1-winner,duration:5});
+          emit('finishPrompt',{winner,loser:1-winner,duration:3.5});
         }else finishMatch(winner);
       }else s.phase='roundover';
     }
@@ -1554,12 +1658,17 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       if(pressed.up)f.jumpBuffer=.13;
       const order=['ultimate','special4','special3','special2','special1','kick','punch'];
       const key=order.find(k=>pressed[k]);
-      if(key)f.inputBuffer={key,ttl:.16};
+      if(key)f.inputBuffer={key,ttl:.22};
     }
     function processQueued(f,input,dt) {
       f.jumpBuffer=Math.max(0,f.jumpBuffer-dt);
       if(f.inputBuffer)f.inputBuffer.ttl-=dt;
       if(f.inputBuffer?.ttl<=0)f.inputBuffer=null;
+      // A held guard can take over the final recovery frames of a human move.
+      // Startup and active attacks still cannot be canceled into a free block.
+      if(input.block&&!isComputer(f)&&f.action?.phase==='recovery'&&f.action.t>=f.action.duration-.12){
+        f.action=null;f.inputBuffer=null;
+      }
       if(!busy(f)){
         f.crouching=!!input.down&&f.grounded;
         f.blocking=!!input.block&&f.grounded;
@@ -1768,8 +1877,17 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       target.vx=direction*(d.push||150);target.slowRemaining=Math.max(target.slowRemaining,d.slow||0);
       target.invulnerable=.04;
       if(d.launch){target.vy=-d.launch;target.grounded=false;}
-      if(combo>=5){target.stun=Math.min(.16,target.stun);target.invulnerable=.52;target.vx=direction*390;target.receivedComboTimer=0;}
-      attacker.meter=clamp(attacker.meter+(hit.key==='ultimate'?1:7),0,100);
+      const escapeAt=isComputer(attacker)?difficulty==='easy'?3:difficulty==='normal'?4:5:5;
+      if(combo>=escapeAt&&target.hp>0){
+        const protection=isComputer(attacker)&&difficulty==='easy'?.7:.52;
+        target.stun=Math.min(.07,target.stun);target.invulnerable=protection;target.vx=direction*390;
+        target.receivedComboTimer=0;target.receivedCombo=0;target.slowRemaining=0;
+        // Give space even when the defending fighter is backed into a corner.
+        attacker.x=clamp(attacker.x-direction*48,90,WIDTH-90);
+        effect('escape',target.x,target.y-110,'#b6e9ff',1.15,.45);
+        emit('escape',{slot:target.slot,source:attacker.slot,x:target.x,y:target.y-110,duration:protection});
+      }
+      attacker.meter=clamp(attacker.meter+(hit.key==='ultimate'?1:isComputer(attacker)?7:10),0,100);
       target.meter=clamp(target.meter+damage*.6,0,100);
       effect('hit',hit.x,hit.y,attacker.color,hit.key==='ultimate'?1.7:1,.36);
       s.shake=Math.max(s.shake,hit.key==='ultimate'?.8:damage>=15?.5:.28);
@@ -1856,12 +1974,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       s.time+=dt;s.phaseTime+=dt;s.shake=Math.max(0,s.shake-dt*3);
       for(let i=s.effects.length-1;i>=0;i--){const e=s.effects[i];e.t+=dt;if(e.t>=e.duration)s.effects.splice(i,1);}
       if(s.phase==='intro'){
-        if(s.phaseTime>=1.65)enterFight();
+        if(s.phaseTime>=1.1)enterFight();
         return;
       }
       if(s.phase==='roundover'){
         s.fighters.forEach(f=>settle(f,dt));
-        if(s.phaseTime>=1.8)nextRound();return;
+        if(s.phaseTime>=1.0)nextRound();return;
       }
       if(s.phase==='finish'){
         s.fighters.forEach(f=>settle(f,dt));
@@ -1869,8 +1987,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
           s.finisher.t+=dt;const f=s.fighters[s.winner];
           if(f.action){f.action.t=s.finisher.t;f.action.phase=s.finisher.t<.3?'startup':s.finisher.t<s.finisher.duration-.5?'active':'recovery';}
           if(s.finisher.t>=s.finisher.duration)finishMatch(s.winner);
-        }else if(pressed[s.winner].finisher||s.winner===1&&mode!=='local'&&s.phaseTime>=1.0)beginFinisher(s.winner);
-        else if(s.phaseTime>=5)finishMatch(s.winner);
+        }else if(pressed[s.winner].finisher||s.winner===1&&mode!=='local'&&s.phaseTime>=.65)beginFinisher(s.winner);
+        else if(s.phaseTime>=3.5)finishMatch(s.winner);
         return;
       }
       const activeInputs=[inputs[0],inputs[1]];
@@ -1895,7 +2013,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         f.invulnerable=Math.max(0,f.invulnerable-dt);f.slowRemaining=Math.max(0,f.slowRemaining-dt);
         f.comboTimer=Math.max(0,f.comboTimer-dt);if(!f.comboTimer)f.combo=0;
         f.receivedComboTimer=Math.max(0,f.receivedComboTimer-dt);if(!f.receivedComboTimer)f.receivedCombo=0;
-        f.meter=mode==='training'?100:clamp(f.meter+dt*1.3,0,100);
+        f.meter=mode==='training'?100:clamp(f.meter+dt*(isComputer(f)?1.3:2.2),0,100);
         if(!f.action&&f.stun<=0)f.facing=target.x>=f.x?1:-1;
         processQueued(f,activeInputs[i],dt);moveFighter(f,activeInputs[i],dt);
       }
@@ -1929,7 +2047,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 })(globalThis);
 
 
-/* MORTAL TEDBAT · Original arcade synthesis and browser-local music import. */
+/* MORTAL TEDBAT 2.0 · Original arcade synthesis and browser-local music import. */
 /* SEARCH ANCHOR: TEDBAT_AUDIO */
 (() => {
   'use strict';
@@ -1944,11 +2062,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       this.master = null;
       this.fxBus = null;
       this.musicBus = null;
+      this.musicDuckBus = null;
       this.compressor = null;
       this.noiseBuffer = null;
       this.voices = new Set();
       this.maxVoices = 48;
-      this.maxMusicVoices = 26;
+      this.maxMusicVoices = 22;
       this.muted = false;
       this.musicEnabled = true;
       this.voiceEnabled = true;
@@ -1958,6 +2077,10 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       this.musicTimer = 0;
       this.nextMusicAt = 0;
       this.musicStep = 0;
+      this.intensity = 0;
+      this.intensityMix = 0;
+      this.duck = null;
+      this.duckTimer = 0;
       this.imported = null;
       this.importSerial = 0;
       this.utterance = null;
@@ -1979,6 +2102,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
           this.master = this.ctx.createGain();
           this.fxBus = this.ctx.createGain();
           this.musicBus = this.ctx.createGain();
+          this.musicDuckBus = this.ctx.createGain();
           this.compressor = this.ctx.createDynamicsCompressor();
           this.compressor.threshold.value = -13;
           this.compressor.knee.value = 18;
@@ -1986,7 +2110,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
           this.compressor.attack.value = 0.004;
           this.compressor.release.value = 0.18;
           this.fxBus.connect(this.master);
-          this.musicBus.connect(this.master);
+          this.musicBus.connect(this.musicDuckBus);
+          this.musicDuckBus.connect(this.master);
           this.master.connect(this.compressor);
           this.compressor.connect(this.ctx.destination);
           this.noiseBuffer = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
@@ -1998,6 +2123,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
           }
           this.last.clear();
           this.nextMusicAt = 0;
+          this._resetDucking();
         }
         if (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted') await this.ctx.resume();
         this._applyLevels();
@@ -2019,8 +2145,58 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     _applyLevels() {
       this._setGain(this.master, this.volume);
       this._setGain(this.fxBus, this.muted ? 0 : 0.9);
-      this._setGain(this.musicBus, this.musicEnabled ? 0.5 : 0);
-      if (this.imported) this.imported.audio.volume = this.musicEnabled ? this.volume * 0.55 : 0;
+      this._setGain(this.musicBus, this.musicEnabled && !this.muted ? 0.5 : 0);
+      this._applyImportedLevel();
+    }
+
+    _applyImportedLevel() {
+      if (this.imported) this.imported.audio.volume = this.musicEnabled && !this.muted ? this.volume * 0.55 * this._duckLevel() : 0;
+    }
+
+    /* SEARCH ANCHOR: TEDBAT_MUSIC_DYNAMICS
+       A separate music fader cannot override mute or the music preference.
+       Imported tracks use the same envelope; they stay local to the browser. */
+    _duckLevel(now = this.ctx ? this.ctx.currentTime : 0) {
+      const d = this.duck;
+      if (!d || now >= d.end) return 1;
+      if (now < d.attackEnd) return d.from + (d.level - d.from) * clamp((now - d.start) / (d.attackEnd - d.start), 0, 1);
+      if (now < d.holdEnd) return d.level;
+      return d.level + (1 - d.level) * clamp((now - d.holdEnd) / (d.end - d.holdEnd), 0, 1);
+    }
+
+    _duckMusic(level = 0.4, hold = 0.25, release = 0.25) {
+      if (!this.ctx || !this.musicDuckBus || !this.musicWanted || !this.musicEnabled || this.muted) return;
+      const now = this.ctx.currentTime, previous = this.duck;
+      const current = this._duckLevel(now);
+      const floor = Math.min(clamp(level, 0.06, 1), current);
+      const holdEnd = Math.max(now + Math.max(0.025, hold), previous?.holdEnd || 0);
+      const end = Math.max(holdEnd + Math.max(0.04, release), previous?.end || 0);
+      this.duck = {start:now, attackEnd:now + 0.018, holdEnd, end, from:current, level:floor};
+      const gain = this.musicDuckBus.gain;
+      gain.cancelScheduledValues(now);
+      gain.setValueAtTime(current, now);
+      gain.linearRampToValueAtTime(floor, now + 0.018);
+      gain.setValueAtTime(floor, holdEnd);
+      gain.linearRampToValueAtTime(1, end);
+      if (!this.duckTimer) this.duckTimer = setInterval(() => {
+        this._applyImportedLevel();
+        if (!this.duck || this.ctx.currentTime >= this.duck.end) {
+          clearInterval(this.duckTimer); this.duckTimer = 0; this.duck = null;
+          this._applyImportedLevel();
+        }
+      }, 25);
+    }
+
+    _resetDucking() {
+      if (this.duckTimer) clearInterval(this.duckTimer);
+      this.duckTimer = 0; this.duck = null;
+      this._setGain(this.musicDuckBus, 1);
+      this._applyImportedLevel();
+    }
+
+    setIntensity(value) {
+      const level = Number(value);
+      this.intensity = clamp(Number.isFinite(level) ? level : 0, 0, 1);
     }
 
     setMuted(value) {
@@ -2028,8 +2204,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       this._applyLevels();
       if (this.muted) {
         this._stopVoices('sfx');
+        this._pauseMusic();
         this._stopVoice();
-      }
+      } else this._resumeMusic();
     }
 
     setMusicEnabled(value) {
@@ -2062,7 +2239,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     _ready(channel = 'sfx') {
       if (!this.ctx || this.ctx.state !== 'running' || !this.master || this.voices.size >= this.maxVoices) return false;
       if (channel === 'sfx') return !this.muted && this.volume > 0;
-      if (!this.musicEnabled || !this.musicWanted || this.imported || this.volume <= 0) return false;
+      if (this.muted || !this.musicEnabled || !this.musicWanted || this.imported || this.volume <= 0) return false;
       let musicCount = 0;
       for (const voice of this.voices) if (voice.channel === 'music') musicCount++;
       return musicCount < this.maxMusicVoices;
@@ -2149,16 +2326,16 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
        no Mortal Kombat melody or recording. Scheduling stays under 140 ms. */
     async startMusic() {
       this.musicWanted = true;
-      if (!this.musicEnabled) return false;
+      if (!this.musicEnabled || this.muted) return false;
       if (!this.ctx || this.ctx.state !== 'running') await this.unlock();
       this._resumeMusic();
       return true;
     }
 
     _resumeMusic() {
-      if (!this.musicWanted || !this.musicEnabled) return;
+      if (!this.musicWanted || !this.musicEnabled || this.muted) return;
       if (this.imported) {
-        this.imported.audio.volume = this.volume * 0.55;
+        this._applyImportedLevel();
         const play = this.imported.audio.play();
         if (play && typeof play.catch === 'function') play.catch(() => {});
         return;
@@ -2177,11 +2354,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     }
 
     _scheduleMusic() {
-      if (!this.ctx || this.ctx.state !== 'running' || !this.musicEnabled || !this.musicWanted || this.imported) return;
+      if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.musicEnabled || !this.musicWanted || this.imported) return;
       const now = this.ctx.currentTime;
       if (this.nextMusicAt < now - 0.1) this.nextMusicAt = now + 0.035;
       const pool = this.arena === 'pool';
-      const stepDuration = 60 / (pool ? 144 : 136) / 4;
+      this.intensityMix += (this.intensity - this.intensityMix) * 0.16;
+      const stepDuration = 60 / ((pool ? 144 : 136) + this.intensityMix * 8) / 4;
       let count = 0;
       while (this.nextMusicAt < now + 0.14 && count++ < 4) {
         this._musicBeat(this.musicStep++, this.nextMusicAt, pool);
@@ -2193,6 +2371,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       const step = index % 16;
       const bar = Math.floor(index / 16) % 8;
       const root = pool ? 38 : 40;
+      const pressure = this.intensityMix;
       const bass = pool ? [0, 0, 1, 0, 7, 0, 3, 1, 0, 0, 10, 7, 3, 0, 1, 7] : [0, 0, 7, 0, 0, 3, 0, 7, 0, 0, 10, 0, 7, 3, 0, 7];
       // Four-on-the-floor kick, backbeat snare, and short offbeat hats.
       if (step % 4 === 0) {
@@ -2207,11 +2386,14 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       if (step === 15 && bar % 2) this._noise(0.04, 0.035, 4500, 'bandpass', 0, 'music', at);
       const bassNote = note(root + bass[step]);
       this._tone(bassNote, bassNote * 0.992, pool ? 0.13 : 0.15, 0.115, 'sawtooth', 0, 'music', at, pool ? 1500 + (step % 4) * 650 : 950);
-      if (bar >= 2 && step % 2 === 1) {
+      if ((bar >= 2 || pressure > 0.35) && step % 2 === 1) {
         const riff = pool ? [12, 13, 19, 15, 22, 19, 13, 15] : [12, 19, 15, 22, 19, 24, 15, 19];
         const pitch = note(root + 12 + riff[(step - 1) / 2]);
-        this._tone(pitch, pitch, 0.1, 0.024, pool ? 'square' : 'triangle', 0, 'music', at, pool ? 2800 : 3800);
+        this._tone(pitch, pitch, 0.1, 0.024 + pressure * 0.012, pool ? 'square' : 'triangle', 0, 'music', at, pool ? 2800 : 3800);
       }
+      // Short extra hats and low tom fills lift the final seconds without a loudness jump.
+      if (pressure > 0.45 && (step === 3 || step === 11)) this._noise(0.025, 0.017 * pressure, 6800, 'highpass', 0, 'music', at);
+      if (pressure > 0.7 && bar % 2 === 1 && (step === 13 || step === 15)) this._tone(step === 13 ? 145 : 118, 60, 0.12, 0.075 * pressure, 'sine', 0, 'music', at);
       if (step === 0 && (bar === 0 || bar === 4)) {
         this._noise(0.55, 0.055, 4600, 'highpass', 0, 'music', at);
         this._tone(note(root + 12), note(root + 12), 0.65, 0.035, 'triangle', 0, 'music', at);
@@ -2288,29 +2470,63 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       const key = typeof move === 'object' ? move.key : move;
       if (/special|ultimate|finisher/.test(key || '')) return this.special(id, key);
       if (!this._rate('attack:' + id, 0.045)) return;
-      this._noise(key === 'kick' ? 0.16 : 0.095, 0.12, key === 'kick' ? 850 : 1450, 'bandpass');
-      this._tone(key === 'kick' ? 235 : 350, 75, 0.09, 0.04, 'triangle');
+      const kick = key === 'kick';
+      const color = id === 'lara' ? 1.55 : id === 'diana' ? 1.2 : id === 'ted' ? 0.72 : 1;
+      this._noise(kick ? 0.14 : 0.085, 0.095, (kick ? 950 : 1500) * color, 'bandpass');
+      this._tone((kick ? 235 : 350) * color, 75 * color, 0.085, 0.035, 'triangle');
+      if (id === 'ted') this._tone(670, 330, 0.075, 0.022, 'sine', 0.015);
     }
 
-    hit(strength = 1) {
+    hit(strength = 1, fighter = 'martin') {
       if (!this._rate('hit', 0.025)) return;
       const amount = clamp(Number(strength) || 1, 0.4, 2);
-      this._noise(0.13, 0.2 * amount, 1100, 'bandpass');
-      this._tone(130, 42, 0.16, 0.14 * amount, 'sine');
-      this._tone(380, 95, 0.065, 0.06, 'triangle');
+      const id = typeof fighter === 'object' ? fighter.id : fighter;
+      // All hits have a clear low impact; the upper transient identifies the fighter.
+      this._tone(id === 'martin' ? 135 : 115, 40, 0.14, 0.14 * amount, 'sine');
+      if (id === 'diana') {
+        this._noise(0.075, 0.16 * amount, 1900, 'bandpass');
+        this._tone(320, 105, 0.055, 0.055, 'triangle');
+        this._noise(0.024, 0.045, 3900, 'highpass', 0.013);
+      } else if (id === 'lara') {
+        this._noise(0.065, 0.13 * amount, 4200, 'highpass');
+        this._tone(1150, 370, 0.055, 0.04, 'square', 0, 'sfx', null, 3600);
+        this._tone(590, 230, 0.09, 0.035, 'triangle', 0.018);
+      } else if (id === 'ted') {
+        this._noise(0.095, 0.14 * amount, 850, 'bandpass');
+        this._tone(260, 80, 0.085, 0.055, 'triangle');
+        this._tone(740, 320, 0.1, 0.026, 'sine', 0.015);
+      } else {
+        this._noise(0.105, 0.19 * amount, 1050, 'bandpass');
+        this._tone(360, 85, 0.065, 0.065, 'triangle');
+      }
+      if (amount > 1.35) this._duckMusic(0.68, 0.07, 0.15);
     }
 
-    block() {
+    block(fighter = 'martin') {
       if (!this._rate('block', 0.04)) return;
-      this._noise(0.055, 0.095, 2600, 'highpass');
-      this._tone(980, 430, 0.11, 0.065, 'triangle');
-      this._tone(1480, 760, 0.08, 0.025, 'sine', 0.02);
+      const id = typeof fighter === 'object' ? fighter.id : fighter;
+      const pitch = id === 'lara' ? 1.4 : id === 'diana' ? 1.16 : id === 'ted' ? 0.8 : 1;
+      this._noise(0.045, 0.09, 2600 * pitch, 'highpass');
+      this._tone(980 * pitch, 430 * pitch, 0.1, 0.065, 'triangle');
+      this._tone(1480 * pitch, 760 * pitch, 0.075, 0.027, 'sine', 0.012);
+      this._tone(150, 80, 0.08, 0.045, 'sine');
+    }
+
+    escape() {
+      if (!this._rate('escape', 0.3)) return;
+      this._duckMusic(0.65, 0.08, 0.17);
+      this._noise(0.12, 0.075, 2800, 'highpass');
+      this._tone(180, 90, 0.13, 0.075, 'sine');
+      this._tone(330, 660, 0.13, 0.055, 'triangle');
+      this._tone(660, 880, 0.11, 0.032, 'sine', 0.08);
     }
 
     _meow(delay = 0, weight = 1) {
-      this._tone(410, 900, 0.13, 0.055 * weight, 'sawtooth', delay, 'sfx', null, 2200);
-      this._tone(900, 260, 0.32, 0.055 * weight, 'sawtooth', delay + 0.11, 'sfx', null, 1700);
-      this._tone(630, 330, 0.29, 0.025 * weight, 'triangle', delay + 0.14);
+      // A newly synthesized two-syllable cat call, not a recording or cloned voice.
+      this._tone(360, 620, 0.12, 0.045 * weight, 'sawtooth', delay, 'sfx', null, 1800);
+      this._tone(620, 410, 0.16, 0.052 * weight, 'sawtooth', delay + 0.1, 'sfx', null, 2400);
+      this._tone(410, 225, 0.2, 0.038 * weight, 'sawtooth', delay + 0.23, 'sfx', null, 1100);
+      this._tone(1020, 680, 0.26, 0.014 * weight, 'sine', delay + 0.11);
     }
 
     _can(delay = 0, weight = 1) {
@@ -2327,10 +2543,29 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       if (key === 'finisher') return this.finisher(id);
       if (!this._rate('special:' + id, 0.1)) return;
       if (key === 'ultimate') {
-        this._noise(0.6, 0.16, 700, 'lowpass');
-        [92.5, 138.59, 185, 277.18].forEach((n, i) => this._tone(n, n * 1.04, 0.5, 0.07, 'sawtooth', i * 0.11, 'sfx', null, 1500));
-        if (id === 'ted') { this._meow(0.05, 1.5); this._can(0.4, 1.4); }
-        else this._noise(0.2, 0.16, id === 'lara' ? 3500 : 1600, 'bandpass', 0.35);
+        this._duckMusic(0.2, 0.44, 0.32);
+        const root = id === 'lara' ? 47 : id === 'diana' ? 43 : id === 'ted' ? 38 : 40;
+        this._tone(70, 190, 0.28, 0.12, 'triangle');
+        this._noise(0.2, 0.075, 1600, 'bandpass');
+        // An original, deliberately brief three-stab rhythm leads into the impact.
+        [0, 7, 12].forEach((semitone, i) => {
+          const pitch = note(root + semitone), at = [0, 0.12, 0.3][i];
+          this._tone(pitch, pitch * 0.98, i === 2 ? 0.24 : 0.095, i === 2 ? 0.085 : 0.055, 'sawtooth', at, 'sfx', null, 1700);
+        });
+        this._tone(150, 35, 0.27, 0.2, 'sine', 0.32);
+        this._noise(0.11, 0.14, 1900, 'bandpass', 0.32);
+        if (id === 'ted') { this._meow(0.08, 1.25); this._can(0.4, 1.1); this._can(0.64, 0.7); }
+        else if (id === 'lara') {
+          for (let i = 0; i < 3; i++) {
+            this._noise(0.06, 0.09, 4500, 'highpass', 0.35 + i * 0.12);
+            this._tone(1050 + i * 240, 300, 0.1, 0.033, 'square', 0.35 + i * 0.12, 'sfx', null, 3300);
+          }
+        } else if (id === 'diana') {
+          for (let i = 0; i < 3; i++) this._tone(840 + i * 140, 150, 0.14, 0.06, 'triangle', 0.4 + i * 0.13);
+        } else {
+          this._noise(0.23, 0.13, 680, 'bandpass', 0.34);
+          this._tone(290, 75, 0.28, 0.085, 'triangle', 0.35);
+        }
         return;
       }
       if (id === 'diana') {
@@ -2366,6 +2601,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 
     round(number = 1) {
       if (!this._rate('round', 0.6)) return;
+      this.setIntensity(0);
+      this._duckMusic(0.54, 0.14, 0.18);
       this._tone(82.41, 61.74, 0.32, 0.16, 'sine');
       this._noise(0.16, 0.07, 1600, 'bandpass');
       this._tone(164.81, 164.81, 0.22, 0.05, 'triangle', 0.1);
@@ -2386,19 +2623,25 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     finisher(fighter = 'martin') {
       const id = typeof fighter === 'object' ? fighter.id : fighter;
       if (!this._rate('finisher', 0.8)) return;
-      this._tone(110, 35, 0.8, 0.2, 'sine');
-      this._noise(0.5, 0.14, 850, 'lowpass');
+      this._duckMusic(0.08, 1.45, 0.45);
+      this._tone(110, 35, 0.6, 0.18, 'sine');
+      this._noise(0.38, 0.12, 850, 'lowpass');
+      this._tone(220, 440, 0.24, 0.04, 'triangle', 0.02);
       if (id === 'ted') {
         this._meow(0.08, 1.4);
-        for (let i = 0; i < 5; i++) this._can(0.45 + i * 0.15, 0.8);
+        for (let i = 0; i < 3; i++) this._can(0.45 + i * 0.2, 0.85 + i * 0.08);
+        this._noise(0.22, 0.12, 2300, 'bandpass', 1.25);
       } else if (id === 'lara') {
-        for (let i = 0; i < 5; i++) { this._noise(0.11, 0.09, 3500, 'highpass', i * 0.12); this._tone(740 + i * 140, 230, 0.19, 0.045, 'square', i * 0.12); }
+        for (let i = 0; i < 4; i++) { this._noise(0.09, 0.09, 3500, 'highpass', 0.3 + i * 0.16); this._tone(740 + i * 140, 230, 0.16, 0.045, 'square', 0.3 + i * 0.16, 'sfx', null, 3300); }
       } else if (id === 'diana') {
-        this._tone(120, 820, 0.6, 0.095, 'triangle');
-        this._tone(900, 80, 0.4, 0.12, 'triangle', 0.6);
+        this._tone(120, 820, 0.45, 0.095, 'triangle');
+        this._tone(900, 80, 0.32, 0.12, 'triangle', 0.58);
+        this._noise(0.075, 0.15, 2100, 'bandpass', 0.72);
       } else {
-        [0.1, 0.28, 0.48].forEach(d => { this._tone(390, 90, 0.22, 0.1, 'sine', d); this._noise(0.15, 0.065, 800, 'bandpass', d); });
+        [0.16, 0.4, 0.68].forEach(d => { this._tone(390, 90, 0.2, 0.1, 'sine', d); this._noise(0.13, 0.065, 800, 'bandpass', d); });
       }
+      this._tone(170, 40, 0.32, 0.16, 'sine', 1.4);
+      this._noise(0.3, 0.1, 1800, 'bandpass', 1.4);
     }
 
     ui() {
@@ -2418,11 +2661,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         const utterance = new window.SpeechSynthesisUtterance(String(text || '').slice(0, 100));
         utterance.voice = voice;
         utterance.lang = voice.lang;
-        utterance.rate = 0.84;
-        utterance.pitch = 0.55;
+        utterance.rate = 0.94;
+        utterance.pitch = 0.6;
         utterance.volume = this.volume * 0.85;
         utterance.onend = utterance.onerror = () => { if (this.utterance === utterance) this.utterance = null; };
         this.utterance = utterance;
+        this._duckMusic(0.5, Math.min(0.65, 0.25 + utterance.text.length / 60), 0.2);
         window.speechSynthesis.speak(utterance);
         return true;
       } catch (_) { return false; }
@@ -2436,9 +2680,11 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     stop() {
       this.musicWanted = false;
       this._pauseMusic();
+      this._resetDucking();
       this._stopVoices();
       this._stopVoice();
       this.nextMusicAt = 0;
+      this.intensity = this.intensityMix = 0;
     }
 
     dispose() {
@@ -2464,9 +2710,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   const point = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)];
   const add = (a, x, y) => [a[0] + x, a[1] + y];
   const PALETTES = {
-    martin: { cloth: '#24282c', bright: '#596169', dark: '#101317', edge: '#11151a', trim: '#d6ac62', light: '#f8dd9a', panel: '#42433a', leather: '#332f2c', leatherLight: '#746757', skin: '#b58163', width: 39, leg: 19, head: 86 },
-    diana: { cloth: '#612032', bright: '#a94b58', dark: '#240f19', edge: '#100e17', trim: '#d9657f', light: '#ffd0cb', panel: '#8b2e40', leather: '#24212c', leatherLight: '#575265', skin: '#bb8c79', width: 33, leg: 16.5, head: 95 },
-    lara: { cloth: '#343253', bright: '#6d6a9a', dark: '#181927', edge: '#12131e', trim: '#ada1ef', light: '#ded7ff', panel: '#555382', leather: '#202633', leatherLight: '#56617b', skin: '#bd8b75', width: 33, leg: 16, head: 97 }
+    martin: { cloth: '#24282c', bright: '#596169', dark: '#101317', edge: '#11151a', trim: '#d6ac62', light: '#f8dd9a', panel: '#42433a', leather: '#332f2c', leatherLight: '#746757', skin: '#b58163', width: 39, leg: 19, head: 80 },
+    diana: { cloth: '#612032', bright: '#a94b58', dark: '#240f19', edge: '#100e17', trim: '#d9657f', light: '#ffd0cb', panel: '#8b2e40', leather: '#24212c', leatherLight: '#575265', skin: '#bb8c79', width: 33, leg: 16.5, head: 88 },
+    lara: { cloth: '#343253', bright: '#6d6a9a', dark: '#181927', edge: '#12131e', trim: '#ada1ef', light: '#ded7ff', panel: '#555382', leather: '#202633', leatherLight: '#56617b', skin: '#bd8b75', width: 33, leg: 16, head: 90 }
   };
 
   function shape(g, path, fill, stroke, width = 1.2) {
@@ -2496,6 +2742,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     shape(g, q => q.roundRect(x, y, w, h, r), fill, stroke);
   }
 
+  function tint(a, b, amount) {
+    const aa = parseInt(a.slice(1), 16), bb = parseInt(b.slice(1), 16);
+    const channel = shift => Math.round(mix((aa >> shift) & 255, (bb >> shift) & 255, amount));
+    return '#' + [16, 8, 0].map(shift => channel(shift).toString(16).padStart(2, '0')).join('');
+  }
+
   // Distinct anticipation, contact hold and recovery. Attacks do not oscillate.
   function actionEnvelope(a) {
     if (!a) return { hit: 0, wind: 0, recover: 0 };
@@ -2514,23 +2766,42 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   }
 
   function getPose(f, time, reduced) {
-    const p = { hip: [0, -94], chest: [2, -166], head: [2, -170], headAngle: 0,
-      rearKnee: [-29, -50], rearFoot: [-38, -10], frontKnee: [34, -52], frontFoot: [44, -10],
-      rearElbow: [-50, -132], rearWrist: [-49, -176], frontElbow: [57, -132], frontWrist: [66, -175],
-      frontBoot: 0, rearBoot: -.035, bodyAngle: 0, lift: 0, gesture: false };
+    const p = { hip: [-4, -99], chest: [5, -174], head: [5, -178], headAngle: -.01,
+      rearKnee: [-29, -55], rearFoot: [-39, -12], frontKnee: [32, -57], frontFoot: [42, -12],
+      rearElbow: [-35, -142], rearWrist: [-8, -180], frontElbow: [54, -143], frontWrist: [75, -178],
+      frontBoot: 0, rearBoot: -.035, bodyAngle: 0, lift: 0, gesture: f.id === 'diana' };
     const a = f.action, kind = a?.kind || '', e = actionEnvelope(a), attack = e.hit;
     const breath = reduced ? 0 : Math.sin(time * 2.6 + (f.slot || 0)) * .65;
     const crouch = f.crouching ? 1 : 0;
     const walking = f.state === 'walk' && !a;
+    if (f.id === 'diana') {
+      p.hip = [-7, -101]; p.chest = [3, -177]; p.head = [3, -181];
+      p.rearWrist = [-9, -160]; p.frontElbow = [55, -151]; p.frontWrist = [77, -185];
+      p.frontFoot[0] = 34; p.rearFoot[0] = -43;
+    } else if (f.id === 'lara') {
+      p.hip = [-8, -101]; p.chest = [2, -176]; p.head = [1, -180];
+      p.rearElbow = [-40, -135]; p.rearWrist = [-9, -161];
+      p.frontElbow = [55, -149]; p.frontWrist = [63, -195];
+      p.rearKnee[0] -= 4; p.frontFoot[0] += 5;
+    }
     if (walking) {
-      const walk = Number.isFinite(f.walk) ? f.walk : time * 8;
-      const stride = Math.sin(walk), step = Math.cos(walk);
-      p.rearFoot = [-20 - stride * 32, -10 - Math.max(0, step) * 15];
-      p.frontFoot = [20 + stride * 32, -10 - Math.max(0, -step) * 15];
-      p.rearKnee = [-18 - stride * 12, -53 - Math.max(0, step) * 9];
-      p.frontKnee = [21 + stride * 15, -53 - Math.max(0, -step) * 10];
-      p.hip[1] += Math.abs(stride) * 2;
-      p.chest[0] += (f.vx || 0) * (f.facing || 1) * .006;
+      const walk = (Number.isFinite(f.walk) ? f.walk : time * 8) * 2;
+      const travel = Math.sign((f.vx || 0) * (f.facing || 1)) || 1;
+      const step = phase => {
+        const q = ((phase % TAU) + TAU) % TAU;
+        // Support phase follows the model's travelled distance. Only the
+        // returning foot lifts; the other stays planted on the stone deck.
+        return q < Math.PI ? [travel * (42 - q / Math.PI * 84), -12] :
+          [travel * mix(-42, 42, smooth((q - Math.PI) / Math.PI)), -12 - Math.sin(q - Math.PI) * 21];
+      };
+      p.rearFoot = step(walk + Math.PI); p.frontFoot = step(walk);
+      p.rearKnee = [(p.hip[0] + p.rearFoot[0]) * .5 - 10, -56 + (p.rearFoot[1] + 12) * .25];
+      p.frontKnee = [(p.hip[0] + p.frontFoot[0]) * .5 + 19, -57 + (p.frontFoot[1] + 12) * .32];
+      const weight = Math.abs(Math.sin(walk)) * 1.8;
+      p.hip[1] += weight; p.chest[1] += weight; p.head[1] += weight;
+      p.frontBoot = p.frontFoot[1] < -15 ? -.12 * travel : 0;
+      p.rearBoot = p.rearFoot[1] < -15 ? -.12 * travel : 0;
+      p.chest[0] += travel * 3; p.head[0] += travel * 2;
     }
     if (crouch) {
       p.hip = [-10, -54]; p.chest = [-5, -126]; p.head = [-5, -130];
@@ -2552,8 +2823,10 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       p.chest[0] -= 5; p.head[0] -= 7;
       p.frontElbow = [41, -148 + rise]; p.frontWrist = [38, -206 + rise];
       p.rearElbow = [-7, -133 + rise]; p.rearWrist = [21, -194 + rise];
+      p.gesture = false;
     }
     if (a) {
+      p.gesture = false;
       const punch = ['punch', 'power', 'airPunch'].includes(kind);
       const kick = ['kick', 'dash', 'airKick', 'spin'].includes(kind);
       if (punch) {
@@ -2562,7 +2835,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         p.frontElbow = point(p.frontElbow, [98, -165], attack);
         p.frontWrist = point(p.frontWrist, [143 + (kind === 'power' ? 12 : 0), -171], attack);
         p.frontWrist[0] -= e.wind * 24; p.frontWrist[1] += e.wind * 9;
-        p.rearWrist = point(p.rearWrist, [-15, -151], attack);
+        p.rearWrist = point(p.rearWrist, [-3, -183], attack);
         p.frontKnee[0] += attack * 9;
       } else if (kind === 'uppercut') {
         p.hip = point(p.hip, [12, -93], attack); p.chest = point(p.chest, [18, -169], attack);
@@ -2690,6 +2963,11 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   function arm(g, shoulder, elbow, wrist, c, far, gesture) {
     const sleeve = far ? { ...c, bright: c.cloth, cloth: c.dark } : c;
     volume(g, shoulder, elbow, far ? 13 : 15, 11.5, sleeve, c.trim, false);
+    forearm(g, elbow, wrist, c, far, gesture);
+  }
+
+  function forearm(g, elbow, wrist, c, far, gesture) {
+    const sleeve = far ? { ...c, bright: c.cloth, cloth: c.dark } : c;
     volume(g, elbow, wrist, 12, 9.3, { ...sleeve, cloth: c.leather, bright: far ? c.leather : c.leatherLight }, c.trim, false);
     const dx = wrist[0] - elbow[0], dy = wrist[1] - elbow[1];
     g.save(); g.translate(elbow[0] + dx * .44, elbow[1] + dy * .44); g.rotate(Math.atan2(dy, dx));
@@ -2809,12 +3087,25 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 
   function drawHuman(g, f, time = 0, photo, options = {}) {
     const c = { ...(PALETTES[f.id] || PALETTES.martin), id: f.id };
+    const rim = options.arena === 'pool' ? '#8ad6b2' : '#a8cce5';
+    c.bright = tint(c.bright, rim, .13); c.panel = tint(c.panel, rim, .07);
+    c.light = tint(c.light, rim, .35);
     const dir = f.facing < 0 ? -1 : 1, p = getPose(f, time, options.reducedMotion);
-    const frontShoulder = add(p.chest, c.width - 5, 7), rearShoulder = add(p.chest, -c.width + 7, 7);
+    const frontShoulder = add(p.chest, c.width - 5, 6), rearShoulder = add(p.chest, -c.width + 9, 12);
     g.save(); g.translate(f.x, f.y);
     if (f.state === 'ko') { g.translate(dir * 21, -13); g.rotate(-dir * 1.37); }
     if (f.action?.kind === 'teleport') g.globalAlpha *= .5 + .5 * (1 - actionEnvelope(f.action).hit);
     g.save(); g.scale(dir, 1);
+    if (f.grounded && f.state !== 'ko') {
+      ellipse(g, p.rearFoot[0] + 6, 1, 23, 3, '#02050870');
+      ellipse(g, p.frontFoot[0] + 7, 1, 25, 3.2, '#020508a0');
+    }
+    const envelope = actionEnvelope(f.action);
+    if (!options.reducedMotion && f.action?.phase === 'active' && ['power','dash','spin','uppercut'].includes(f.action.kind)) {
+      const foot = ['dash','spin'].includes(f.action.kind), at = foot ? p.frontFoot : p.frontWrist;
+      g.save(); g.globalAlpha *= .22 * envelope.hit; g.strokeStyle = c.trim; g.lineWidth = foot ? 10 : 7; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(at[0] - 47, at[1] + (foot ? 36 : 18)); g.quadraticCurveTo(at[0] - 28, at[1] - 9, at[0] - 3, at[1]); g.stroke(); g.restore();
+    }
     // The rear limbs are drawn before the body; forearm and glove guard the face.
     sash(g, p, c, time, options.reducedMotion);
     leg(g, add(p.hip, -16, 7), p.rearKnee, p.rearFoot, p.rearBoot, c, true);
@@ -2822,8 +3113,18 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     leg(g, add(p.hip, 15, 8), p.frontKnee, p.frontFoot, p.frontBoot, c, false);
     torso(g, p, c);
     shoulder(g, rearShoulder, c, true);
+    // The far upper arm stays behind the jacket; its bent forearm returns in
+    // front of the chest. Otherwise the asymmetric guard looks like a missing arm.
+    forearm(g, p.rearElbow, p.rearWrist, c, true, p.gesture && f.action?.kind === 'volley');
     arm(g, frontShoulder, p.frontElbow, p.frontWrist, c, false, p.gesture);
     shoulder(g, frontShoulder, c, false);
+    // Moonlight / pool reflection only touches costume edges. Photos are drawn
+    // later, with no colour filter or lighting layer above them.
+    line(g, [[p.chest[0] - c.width + 7, p.chest[1] + 5], [p.chest[0] - c.width + 5, p.chest[1] + 22], [p.hip[0] - 27, p.hip[1] - 12]], rim, 1.7, .38);
+    line(g, [[p.frontKnee[0] + 10, p.frontKnee[1] - 7], [p.frontKnee[0] + 8, p.frontKnee[1] + 7]], rim, 1.25, .33);
+    if (f.blocking) {
+      line(g, [add(p.frontWrist, 15, -5), add(p.frontWrist, 20, 12), add(p.frontElbow, 17, 4)], '#d1e8f1', 2, .65);
+    }
     if (f.action && !['punch', 'kick', 'uppercut', 'sweep', 'airPunch', 'airKick', 'finisher'].includes(f.action.kind)) {
       const e = actionEnvelope(f.action);
       halo(g, p.frontWrist[0] + 7, p.frontWrist[1], 34 + e.hit * 12, c.trim, .06 + e.hit * .13);
@@ -2918,12 +3219,17 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   function makeCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
   function glow(g,x,y,r,color,alpha=.4){g.save();g.globalAlpha*=alpha;const a=g.createRadialGradient(x,y,1,x,y,r);a.addColorStop(0,color);a.addColorStop(1,color+'00');g.fillStyle=a;g.fillRect(x-r,y-r,r*2,r*2);g.restore();}
   function ellipse(g,x,y,rx,ry,fill){g.fillStyle=fill;g.beginPath();g.ellipse(x,y,rx,ry,0,0,TAU);g.fill();}
+  function fogTexture(color){
+    const c=makeCanvas(384,96),g=c.getContext('2d');
+    g.translate(192,48);g.scale(1,.25);glow(g,0,0,190,color,1);return c;
+  }
 
   class TedbatRenderer {
     constructor(canvas,assets={}){
       this.canvas=canvas;this.g=canvas.getContext('2d',{alpha:false});this.images={};this.photos={};this.scenes={};this.ambient={};
       this.width=1280;this.height=720;this.dpr=1;this.shake=0;this.flash=0;this.lastTime=0;
       this.cameraX=null;this.cameraScale=null;this.sparks=[];this.impacts=[];this.impactSerial=0;
+      this.activeArena='pit';this.fog={pit:fogTexture('#9bb4c8'),pool:fogTexture('#75cda5')};
       this.reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.backdrops={pit:this.pitBackdrop(),pool:this.poolBackdrop()};
       this.ready=Promise.all([
@@ -3054,13 +3360,31 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       return c;
     }
     drawArena(g,arena,time){
+      this.activeArena=arena;
+      if(this.reduced)time=0;
       const scene=this.scenes[arena];
       if(scene){
         // The photo deck ends at about y=610; fighters stand on its upper surface.
         const h=1280*scene.height/scene.width;
         g.drawImage(scene,0,20,1280,h);
         const glowColor=arena==='pool'?'#54e09b':'#eaa85c';
-        for(const x of arena==='pool'?[217,1065]:[188,1090])glow(g,x,arena==='pool'?290:458,82,glowColor,.055+Math.sin(time*4+x)*.018);
+        const ambientTime=this.reduced?0:time;
+        for(const x of arena==='pool'?[217,1065]:[188,1090])glow(g,x,arena==='pool'?290:458,82,glowColor,.065+Math.sin(ambientTime*4+x)*.018);
+        g.save();g.globalAlpha=arena==='pool'?.075:.055;
+        for(let i=0;i<4;i++){
+          const x=((i*421+ambientTime*(i%2?5:-7))%1800+1800)%1800-310;
+          g.drawImage(this.fog[arena]||this.fog.pit,x,arena==='pool'?455+i%2*45:420+i%2*67,620,76+i%2*24);
+        }
+        g.restore();
+        if(arena==='pool'){
+          g.save();g.lineWidth=1;
+          for(let i=0;i<9;i++){
+            const x=150+i*131+Math.sin(ambientTime*.7+i)*17,y=481+i%4*19;
+            g.strokeStyle=i%3===0?'#b9eec62e':'#84ddb71a';g.beginPath();
+            g.ellipse(x,y,28+Math.sin(ambientTime*.8+i)*13,1.5,0,0,TAU);g.stroke();
+          }
+          g.restore();
+        }
         if(!this.reduced){
           for(let i=0;i<18;i++){
             const x=arena==='pool'?(i*173+time*(2+i%3))%1280:(i%2?1090:188)+Math.sin(i*9+time*.65)*40;
@@ -3100,7 +3424,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       }
     }
     human(g,f,time){
-      window.TedbatFighterArt.drawHuman(g,f,time,this.photos[f.id],{reducedMotion:this.reduced});
+      window.TedbatFighterArt.drawHuman(g,f,time,this.photos[f.id],{reducedMotion:this.reduced,arena:this.activeArena});
     }
     cat(g,f,time){
       window.TedbatFighterArt.drawCat(g,f,time,this.photos.ted,{reducedMotion:this.reduced});
@@ -3142,14 +3466,26 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         glow(g,e.x,e.y,110,'#a7ffb7',.4);g.strokeStyle='#c8ffd0';g.lineWidth=6;for(let i=0;i<4;i++){const x=e.x+(i-1.5)*25,y=e.y-t*90+i%2*30;g.beginPath();g.moveTo(x-7,y);g.lineTo(x+7,y);g.moveTo(x,y-7);g.lineTo(x,y+7);g.stroke();}
       }else if(e.kind==='teleport'){
         for(let i=0;i<8;i++){g.strokeStyle=color;g.lineWidth=2;g.beginPath();g.ellipse(e.x,e.y+i*18-85,r*.6,10,0,0,TAU);g.stroke();}
+      }else if(e.kind==='escape'){
+        const shield=32+t*100;g.strokeStyle='#c4e7f0';g.lineWidth=3*(1-t)+1;
+        g.beginPath();g.ellipse(e.x,e.y,shield,shield*.73,0,.15,Math.PI-.15);g.stroke();
+        g.beginPath();g.ellipse(e.x,e.y,shield,shield*.73,0,Math.PI+.15,TAU-.15);g.stroke();
+        glow(g,e.x,e.y,shield*1.2,'#b5e8e0',.09);
+      }else if(e.kind==='dust'){
+        for(let i=0;i<5;i++)ellipse(g,e.x+(i-2)*(8+t*15),e.y-2-t*(5+i%2*8),7+t*9,2+t*3,'#b2b9af22');
+      }else if(e.kind==='hit'||e.kind==='block'){
+        // Sparks are supplied by the event system. Keep the model effect small
+        // instead of stacking two large radial bursts over a recognizable face.
+        glow(g,e.x,e.y,22+t*30,e.kind==='block'?'#b5daf3':color,.16*(1-t));
       }else{
         glow(g,e.x,e.y,r*1.5,color,.5);g.strokeStyle=color;g.lineWidth=e.kind==='block'?4:2;g.beginPath();g.arc(e.x,e.y,r,0,TAU);g.stroke();
         for(let i=0;i<9;i++){const a=i/9*TAU+time;g.beginPath();g.moveTo(e.x+Math.cos(a)*r*.7,e.y+Math.sin(a)*r*.7);g.lineTo(e.x+Math.cos(a)*r*1.6,e.y+Math.sin(a)*r*1.6);g.stroke();}
       }g.restore();
     }
     /* SEARCH ANCHOR: TEDBAT_SPECIAL_EFFECTS */
-    specialEffect(g,f,target,time){
+    specialEffect(g,f,target,time,layer='front'){
       const a=f.action;if(!a||a.key==='finisher')return;
+      if((a.kind==='storm')!==(layer==='back'))return;
       const d=a.definition||{},color=COLORS[f.id],dir=a.facing||f.facing;
       const p=clamp((a.t-(d.startup||.15))/((d.active||.2)+.22),0,1);
       if(a.t<(d.startup||.15))return;
@@ -3165,7 +3501,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         for(let i=0;i<3;i++){g.beginPath();g.ellipse(x-dir*i*28,f.y-130,23+i*8,75+i*14,0,-Math.PI/2,Math.PI/2);g.stroke();}
       }else if(a.kind==='storm'){
         const x=clamp(a.targetX||target.x,f.x-300,f.x+300);
-        for(let i=0;i<3;i++){g.strokeStyle=i===1?'#fff2ff':color;g.lineWidth=i===1?3:6;g.beginPath();g.moveTo(x-70+i*70,75);for(let y=115;y<590;y+=37)g.lineTo(x-70+i*70+Math.sin(y*3+time*32+i)*22,y);g.stroke();}
+        const flicker=this.reduced?0:time*13;
+        for(let i=0;i<3;i++){g.strokeStyle=i===1?'#fff2ff':color;g.lineWidth=i===1?2:4;g.beginPath();g.moveTo(x-70+i*70,75);for(let y=115;y<590;y+=37)g.lineTo(x-70+i*70+Math.sin(y*3+flicker+i)*22,y);g.stroke();}
         glow(g,x,f.y-160,150,color,.2);
       }else if(a.kind==='rush'||a.kind==='dash'){
         g.strokeStyle=color;g.lineWidth=3;
@@ -3173,15 +3510,83 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       }
       g.restore();
     }
-    finisher(g,s,time){
+    cinematic(g,actor,strength,time){
+      if(!actor||strength<=0)return;
+      const color=COLORS[actor.id];
+      // This layer is behind the fighters: the arena recedes while every
+      // original face stays in full colour and at its normal exposure.
+      g.save();g.globalAlpha=strength;
+      g.fillStyle='#020509';g.globalAlpha*=.19;g.fillRect(-200,-500,1680,1300);g.globalAlpha=strength;
+      glow(g,actor.x,actor.y-90,210,color,.12);
+      g.strokeStyle=color;g.lineWidth=1.5;g.globalAlpha*=.6;
+      g.beginPath();g.ellipse(actor.x,599,106,14,0,0,TAU);g.stroke();
+      if(!this.reduced){
+        const a=time*1.4;g.beginPath();g.ellipse(actor.x,599,118,18,0,a,a+2.2);g.stroke();
+        g.beginPath();g.ellipse(actor.x,599,118,18,0,a+Math.PI,a+Math.PI+2.2);g.stroke();
+      }
+      g.restore();
+    }
+    finisher(g,s,time,layer='front'){
       if(!s.fighters)return;const actor=s.fighters.find(f=>f.state==='finisher'||f.action?.key==='finisher');if(!actor)return;
-      const opponent=s.fighters[1-actor.slot],t=actor.action?.t||s.phaseTime||0,color=COLORS[actor.id];
+      const opponent=s.fighters[1-actor.slot],t=s.finisher?.t||actor.action?.t||s.phaseTime||0,color=COLORS[actor.id];
+      const rear=layer==='back',motion=this.reduced?0:time,charge=clamp(t/.42,0,1),impact=clamp((t-.65)/.3,0,1);
+      g.save();
       if(actor.id==='ted'){
-        for(let i=0;i<26;i++){const x=opponent.x-180+(i*79)%360,y=-70+((t*420+i*63)%690);this.can(g,x,y,1.2,(time+i)*2);}
-      }else if(actor.id==='diana'){this.hand(g,opponent.x,-180+Math.min(1,t)*630,3.7,actor.facing,color);}
+        if(rear){
+          for(let i=0;i<3;i++){
+            const a=i/3*TAU+motion*1.1;
+            this.can(g,actor.x+Math.cos(a)*82,actor.y-148+Math.sin(a)*47,.5*charge,a*.35);
+          }
+          if(t>.42)for(let i=0;i<16;i++){
+            const fall=(t-.42-i*.067)*650;if(fall<0||fall>800)continue;
+            const x=opponent.x-130+(i*79)%260,y=-70+fall;
+            this.can(g,x,Math.min(579,y),.74,i+motion*3);
+          }
+        }else if(t>.95){
+          const count=Math.min(12,Math.floor((t-.95)*10));
+          for(let i=0;i<count;i++){
+            const row=i<6?0:i<10?1:2,j=i-(row===0?0:row===1?6:10);
+            const width=row===0?6:row===1?4:2;
+            this.can(g,opponent.x+(j-(width-1)/2)*37,577-row*39,.76,(i%3-1)*.12);
+          }
+        }
+      }else if(actor.id==='diana'){
+        const punch=clamp((t-.48)/.36,0,1),handX=opponent.x-actor.facing*(170-punch*112);
+        if(rear){
+          this.hand(g,handX,opponent.y-160-(1-charge)*100,1.85*charge,actor.facing,color);
+          if(impact>0){glow(g,opponent.x,opponent.y-107,115,color,.18*(1-clamp((t-1.4)/1.3,0,1)));}
+        }else if(t>.72&&t<1.35){
+          g.strokeStyle='#ffd6df';g.globalAlpha=(1-(t-.72)/.63)*.65;g.lineWidth=2;
+          for(let i=0;i<6;i++){const a=i/6*TAU;g.beginPath();g.moveTo(opponent.x+Math.cos(a)*63,opponent.y-110+Math.sin(a)*75);g.lineTo(opponent.x+Math.cos(a)*109,opponent.y-110+Math.sin(a)*107);g.stroke();}
+        }
+      }
       else if(actor.id==='lara'){
-        for(let i=0;i<6;i++){g.strokeStyle=i%2?'#fff':'#c5a7ff';g.lineWidth=i%2?2:7;g.beginPath();g.moveTo(opponent.x-70+i*28,70);for(let y=100;y<600;y+=40)g.lineTo(opponent.x-70+i*28+Math.sin(y+time*35)*38,y);g.stroke();}
-      }else{glow(g,opponent.x,opponent.y-120,180,'#ffe6a6',.35);ellipse(g,opponent.x,opponent.y-120,102,151,'#ffe5a54f');g.strokeStyle='#fff4ba';g.lineWidth=6;g.beginPath();g.ellipse(opponent.x,opponent.y-120,102,151,0,0,TAU);g.stroke();}
+        if(rear){
+          glow(g,opponent.x,opponent.y-105,150,color,.22*charge);
+          if(t>.45)for(let i=0;i<4;i++){
+            const x=opponent.x-88+i*58;g.strokeStyle=i%2?'#ece8ff':'#a99bfa';g.lineWidth=i%2?1.6:3.5;g.globalAlpha=.72;
+            g.beginPath();g.moveTo(x,180);for(let y=215;y<600;y+=35)g.lineTo(x+Math.sin(y*.4+motion*13+i)*17,y);g.stroke();
+          }
+        }else if(t>.8){
+          const haze=clamp((t-.8)/.7,0,1)*.2;
+          g.globalAlpha=haze;g.drawImage(this.fog.pit,opponent.x-155,opponent.y-135,310,76);
+          g.globalAlpha=haze*.6;g.drawImage(this.fog.pit,opponent.x-110,opponent.y-69,260,70);
+        }
+      }else{
+        const lift=Math.sin(clamp((t-.55)/1.25,0,1)*Math.PI*.5)*23;
+        if(rear){
+          glow(g,opponent.x,opponent.y-120-lift,180,'#ffe6a6',.19*charge);
+          g.strokeStyle='#d5ad5c';g.lineWidth=2;g.globalAlpha=.5*charge;
+          g.beginPath();g.ellipse(opponent.x,opponent.y-120-lift,99*charge,147*charge,0,0,TAU);g.stroke();
+        }else{
+          // An open transparent shell, never a wash across the photo.
+          g.strokeStyle='#fff0b3';g.lineWidth=3;g.globalAlpha=.85*charge;
+          g.beginPath();g.ellipse(opponent.x,opponent.y-120-lift,102*charge,151*charge,0,-1.05,.85);g.stroke();
+          g.beginPath();g.ellipse(opponent.x,opponent.y-120-lift,102*charge,151*charge,0,2,3.9);g.stroke();
+          if(t>.7)for(let i=0;i<4;i++)ellipse(g,opponent.x-66+i*44,opponent.y-30-lift-(i%2)*19,4,6,'#f9e7aa');
+        }
+      }
+      g.restore();
     }
     draw(s,time=0,options={}){
       const g=this.g,W=this.width,H=this.height,dt=Math.max(0,Math.min(.05,time-this.lastTime));this.lastTime=time;
@@ -3196,21 +3601,28 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         g.save();g.globalAlpha=.45;g.drawImage(ambient,(W-ambient.width*cover)/2,(H-ambient.height*cover)/2,ambient.width*cover,ambient.height*cover);g.restore();
       }
       const fighters=s.fighters||[],portrait=H>W,span=fighters.length===2?Math.abs(fighters[0].x-fighters[1].x):600;
+      const focusActor=fighters.find(f=>f.action?.key==='finisher')||fighters.find(f=>f.action?.key==='ultimate');
+      const focusAction=focusActor?.action;
+      const focus=focusAction?clamp(focusAction.t/.2,0,1)*clamp((focusAction.duration-focusAction.t)/.25,0,1):0;
       const worldWidth=clamp(span+(portrait?330:430),portrait?640:1040,1280);
       const floor=portrait?H*.63:Math.min(H*.85,H-45),headroom=portrait?100:Math.min(110,H*.21);
       const top=fighters.length?Math.min(...fighters.map(f=>f.y-(f.id==='ted'?215:280))):320;
-      const targetScale=Math.min(W/worldWidth,H/(portrait?920:600),(floor-headroom)/Math.max(260,600-top));
+      const focusZoom=1+(this.reduced||portrait?0:focus*.025);
+      const targetScale=Math.min(W/worldWidth*focusZoom,W/(span+300),H/(portrait?920:600)*focusZoom,(floor-headroom)/Math.max(260,600-top));
       // Pull back immediately when required; ease into a closer view when safe.
       if(this.cameraScale===null||targetScale<this.cameraScale)this.cameraScale=targetScale;
       else this.cameraScale+=(targetScale-this.cameraScale)*(this.reduced?1:Math.min(1,dt*5));
       const scale=this.cameraScale,half=Math.min(640,W/scale/2);
-      const targetCamera=fighters.length===2?clamp((fighters[0].x+fighters[1].x)/2,half,1280-half):640;
+      const midpoint=fighters.length===2?(fighters[0].x+fighters[1].x)/2:640;
+      const targetCamera=clamp(midpoint+(focusActor&&!this.reduced?(focusActor.x-midpoint)*focus*.035:0),half,1280-half);
       if(this.cameraX===null||this.reduced)this.cameraX=targetCamera;
       else this.cameraX+=(targetCamera-this.cameraX)*Math.min(1,dt*9);
       const camera=clamp(this.cameraX,half,1280-half),offsetY=floor-600*scale;
       const shake=this.reduced?0:this.shake;
       g.save();g.translate(W/2-camera*scale+Math.sin(time*71)*shake,offsetY+Math.cos(time*63)*shake*.4);g.scale(scale,scale);
       this.drawArena(g,arena,time);
+      this.cinematic(g,focusActor,focus,time);this.finisher(g,s,time,'back');
+      for(const f of fighters)this.specialEffect(g,f,fighters[1-f.slot]||f,time,'back');
       for(const f of fighters){const altitude=Math.max(0,600-f.y);ellipse(g,f.x,601,Math.max(20,(f.id==='ted'?60:51)-altitude*.07),8,'#03040899');}
       for(const p of s.projectiles||[])if((p.y||0)>600)this.projectile(g,p,time);
       const ordered=[...fighters].sort((a,b)=>(a.action?1:0)-(b.action?1:0));
@@ -3218,8 +3630,19 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         const f={...source};g.save();
         if(s.finisher&&s.finisher.loser===f.slot){
           const performer=fighters[s.finisher.winner],p=clamp((s.finisher.t-.55)/1.25,0,1);
-          if(performer.id==='diana'){f.x+=performer.facing*p*1050;f.y-=Math.sin(p*Math.PI)*170;if(p>.1)f.state='ko';}
-          if(performer.id==='lara'){g.globalAlpha=1-p;f.y-=p*35;}
+          if(performer.id==='diana'){
+            const shove=clamp((s.finisher.t-.82)/1.35,0,1);
+            f.x+=performer.facing*shove*105;f.y-=Math.sin(shove*Math.PI)*50;if(shove>.87)f.state='ko';
+            // The KO photograph rotates sideways beyond the model's standing
+            // position. Reserve its full visible head span inside the actual
+            // camera frame; only this display clone moves, never game state.
+            const fold=f.state==='ko'?1:clamp((shove-.65)/.22,0,1);
+            const headOffset=(f.id==='ted'?f.facing*210:-f.facing*195)*fold;
+            const headMargin=f.id==='ted'?70:60,screenMargin=32/scale;
+            const left=camera-W/(2*scale)+screenMargin,right=camera+W/(2*scale)-screenMargin;
+            f.x=clamp(f.x,left+headMargin-Math.min(0,headOffset),right-headMargin-Math.max(0,headOffset));
+          }
+          if(performer.id==='lara'){f.y-=Math.sin(p*Math.PI*.5)*35;}
           if(performer.id==='martin'){f.y-=Math.sin(p*Math.PI*.5)*23;}
         }
         if(f.id==='ted')this.cat(g,f,time);else this.human(g,f,time);g.restore();
@@ -3255,6 +3678,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   document.documentElement.style.setProperty('--touch-scale',String(prefs.touchScale));
   let ready=false,screen='menu',match=null,options={fighter:'martin',opponent:'diana',mode:'arcade',arena:'pit',difficulty:'easy'};
   let ladder=[],ladderIndex=0,lastTime=0,accumulator=0,hudClock=0,previewKey='',lastPhase='',trainingGuard=false;
+  let nextMatchDelay=null,activeWindow=true,resultVisualTime=0;
+  let matchStats={hits:[0,0],damage:[0,0],bestCombo:[0,0]};
+  const INTRO_QUOTES={martin:'Jetzt wird gekleistert.',diana:'Ich habe zwei Antworten für dich.',lara:'Versuch, mich zu erwischen.',ted:'Erst das Turnier. Dann die Dose.'};
   let touchMode=matchMedia('(pointer: coarse)').matches;
   const held=new Set(),pointers=new Map(),pulse=[new Set(),new Set()];
   const customPortraits=new Map();
@@ -3286,6 +3712,9 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       matchNumber:ladderIndex+1,totalMatches:options.mode==='arcade'?ladder.length:1,
       canContinue:options.mode==='arcade'&&s.winner===0&&ladderIndex<ladder.length-1,
       tournamentComplete:options.mode==='arcade'&&s.winner===0&&ladderIndex===ladder.length-1,
+      nextMatchIn:nextMatchDelay===null||!activeWindow||document.hidden||UI.isHelpOpen()||UI.isSettingsOpen()?null:Math.ceil(nextMatchDelay),
+      nextOpponentName:Model.FIGHTERS[ladder[ladderIndex+1]]?.name||'',
+      matchStats:{hits:[...matchStats.hits],damage:[...matchStats.damage],bestCombo:[...matchStats.bestCombo]},
       arenaName:s.arena==='pool'?'DEAD POOL':'THE PIT',musicName:audio.getMusicLabel()};
   }
   function announce(text,sub='',duration=1500,spoken=''){
@@ -3295,10 +3724,11 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     const opponent=options.mode==='arcade'?ladder[ladderIndex]:options.opponent;
     const arena=options.mode==='arcade'?(ladderIndex%2===0?options.arena:options.arena==='pit'?'pool':'pit'):options.arena;
     match=Model.createMatch({p1:options.fighter,p2:opponent,mode:options.mode,difficulty:options.difficulty,arena,seed:7103+ladderIndex*397});
+    nextMatchDelay=null;resultVisualTime=0;matchStats={hits:[0,0],damage:[0,0],bestCombo:[0,0]};
     lastPhase=match.s.phase;audio.setArena(arena);UI.setMusicName(audio.getMusicLabel());
     clearInput();renderer.resetCamera();renderer.shake=0;renderer.flash=0;accumulator=0;trainingGuard=false;
     UI.showRunning();UI.update(state());
-    announce(options.mode==='training'?'TRAINING':'ROUND 1',options.mode==='training'?'Alle Specials frei · Gegner bleibt zum Üben stehen':options.mode==='arcade'?'KAMPF '+(ladderIndex+1)+' / '+ladder.length:'BEST OF THREE',1600,options.mode==='training'?'Training':'Round one');
+    announce(options.mode==='training'?'TRAINING':'ROUND 1',options.mode==='training'?'Alle Specials frei · BLOCK halten üben':(options.mode==='arcade'?'KAMPF '+(ladderIndex+1)+' / '+ladder.length+' · ':'')+INTRO_QUOTES[options.fighter],1050,options.mode==='training'?'Training':'Round one');
     audio.round(1);
     if(options.mode==='training'){match.skipIntro();lastPhase=match.s.phase;}
   }
@@ -3306,7 +3736,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     if(!ready){UI.toast('Fotos werden noch geladen.');return;}
     options=normalize({...options,...settings});
     ladder=Model.arcadeOpponents(options.fighter);ladderIndex=0;
-    audio.stop();audio.unlock();screen='playing';createCurrentMatch();audio.startMusic();
+    activeWindow=true;audio.stop();audio.unlock();screen='playing';createCurrentMatch();audio.startMusic();
   }
   function nextMatch(){
     if(screen!=='result'||options.mode!=='arcade'||match.s.winner!==0||ladderIndex>=ladder.length-1)return;
@@ -3322,13 +3752,15 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     if(screen!=='playing')return;screen='paused';clearInput();audio.stop();UI.showPause();
   }
   function resume(){
-    if(screen!=='paused')return;screen='playing';clearInput();accumulator=0;audio.unlock();audio.startMusic();UI.showRunning();UI.update(state());
+    if(screen!=='paused')return;activeWindow=true;screen='playing';clearInput();accumulator=0;audio.unlock();audio.startMusic();UI.showRunning();UI.update(state());
   }
   function menu(){
-    screen='menu';clearInput();audio.stop();UI.showMenu();previewKey='';
+    screen='menu';nextMatchDelay=null;clearInput();audio.stop();UI.showMenu();previewKey='';
   }
   function finish(){
     if(screen!=='playing')return;screen='result';clearInput();audio.stop();
+    resultVisualTime=0;
+    nextMatchDelay=options.mode==='arcade'&&match.s.winner===0&&ladderIndex<ladder.length-1?3:null;
     if(options.mode==='local'||match.s.winner===0){audio.win();audio.announce((Model.FIGHTERS[match.s.fighters[match.s.winner]?.id]?.name||'Player')+' wins');}
     else audio.lose();
     UI.update(state());UI.result(state());
@@ -3342,26 +3774,33 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       const slot=event.slot??event.source??event.winner??event.owner??0;
       const fighter=event.fighter||event.fighterId||event.ownerId||match.s.fighters[slot]?.id||options.fighter;
       if(event.type==='attack')audio.attack(fighter,event.key||event.move||'punch');
-      else if(event.type==='hit')audio.hit(clamp((event.damage||10)/12,.6,2));
-      else if(event.type==='block')audio.block();
+      else if(event.type==='hit'){
+        audio.hit(clamp((event.damage||10)/12,.6,2),fighter);
+        if(event.source===0||event.source===1){
+          matchStats.hits[event.source]++;matchStats.damage[event.source]+=event.damage||0;
+          matchStats.bestCombo[event.source]=Math.max(matchStats.bestCombo[event.source],event.combo||1);
+        }
+      }
+      else if(event.type==='block')audio.block(match.s.fighters[event.target]?.id);
       else if(event.type==='round'){
         if(event.stage==='end'&&event.winner!==undefined&&event.winner!==null){
           const name=Model.FIGHTERS[match.s.fighters[event.winner]?.id]?.name||'';
-          announce(name+' GEWINNT','RUNDE '+match.s.round,1600,name+' wins');
-        }else if(event.stage==='intro'&&event.round>1){audio.round(event.round);announce('ROUND '+event.round,'BEREIT MACHEN',1500,'Round '+event.round);}
-        else if(event.stage==='end'&&event.draw)announce('UNENTSCHIEDEN','NOCH EINE RUNDE',1500);
+          announce(name+' GEWINNT','RUNDE '+match.s.round,950,name+' wins');
+        }else if(event.stage==='intro'&&event.round>1){audio.round(event.round);announce('ROUND '+event.round,INTRO_QUOTES[match.s.fighters[1].id],1050,'Round '+event.round);}
+        else if(event.stage==='end'&&event.draw)announce('UNENTSCHIEDEN','NOCH EINE RUNDE',950);
       }
       else if(event.type==='finishPrompt'){
         const hint=event.winner===0?(touchMode?'TEDBALITY antippen':'F drücken für TEDBALITY'):options.mode==='local'?'Spieler 2: NUM 9 für TEDBALITY':'DER LETZTE AUFTRITT';
-        announce('FINISH!',hint,4500,'Finish them');
+        announce('FINISH!',hint,3300,'Finish them');
       }
       else if(event.type==='finisher'){audio.finisher(fighter);announce('TEDBALITY',event.name||Model.MOVES[fighter]?.finisher?.name||'',2200,'Tedbality');}
       else if(event.type==='heal')UI.toast('NEUN LEBEN · +'+Math.round(event.amount||0)+' HP');
       else if(event.type==='reflect')UI.toast('REFLEKTIERT');
+      else if(event.type==='escape'){audio.escape?.();if(event.slot===0)UI.toast('WIEDER FREI · Blocken oder Abstand gewinnen!');}
       else if(event.type==='denied'&&event.slot===0)UI.toast(event.reason==='meter'?'Zu wenig Energie – Faust und Tritt laden deine Specials auf.':event.reason==='healUsed'?'Neun Leben wurde in dieser Runde schon benutzt':event.reason==='fullHealth'?'Ted hat bereits volle Gesundheit':'Attacke gerade nicht verfügbar');
     }
     if(match.s.phase!==lastPhase){
-      if(match.s.phase==='fight'&&lastPhase==='intro')announce('FIGHT!','',850,'Fight');
+      if(match.s.phase==='fight'&&lastPhase==='intro')announce('FIGHT!','',650,'Fight');
       lastPhase=match.s.phase;
     }
     if(match.s.phase==='matchover')finish();
@@ -3401,7 +3840,8 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
     if(P1[event.code]||P2[event.code]){event.preventDefault();held.add(event.code);if(!event.repeat){if(P1[event.code])pulse[0].add(P1[event.code]);if(options.mode==='local'&&P2[event.code])pulse[1].add(P2[event.code]);}}
   });
   document.addEventListener('keyup',event=>held.delete(event.code));
-  window.addEventListener('blur',()=>{clearInput();pause();});
+  window.addEventListener('blur',()=>{activeWindow=false;clearInput();pause();});
+  window.addEventListener('focus',()=>{activeWindow=true;});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();pause();}});
 
   /* SEARCH ANCHOR: TEDBAT_TOUCH_INPUT — every finger has independent capture. */
@@ -3439,8 +3879,21 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         match.update(1/60,inputs());pulse.forEach(set=>set.clear());accumulator-=1/60;processEvents();if(screen!=='playing')break;
       }
     }else accumulator=0;
-    renderer.draw(match.s,screen==='menu'?ms/1000:match.s.time||ms/1000,{menu:screen==='menu'});
-    hudClock+=elapsed;if(screen!=='menu'&&hudClock>.045){UI.update(state());hudClock=0;}
+    if(screen==='result'){
+      resultVisualTime+=elapsed;
+      if(nextMatchDelay!==null&&activeWindow&&!document.hidden&&!UI.isHelpOpen()&&!UI.isSettingsOpen()){
+        nextMatchDelay=Math.max(0,nextMatchDelay-elapsed);
+        if(nextMatchDelay===0)nextMatch();
+      }
+    }
+    renderer.draw(match.s,screen==='menu'?ms/1000:(match.s.time||0)+(screen==='result'?resultVisualTime:0),{menu:screen==='menu'});
+    hudClock+=elapsed;if(screen!=='menu'&&hudClock>.045){
+      UI.update(state());
+      const urgent=screen==='playing'&&match.s.phase==='fight'&&options.mode!=='training';
+      const lowHp=Math.min(...match.s.fighters.map(f=>f.hp));
+      audio.setIntensity?.(urgent?(match.s.timer<=10||lowHp<=25?1:match.s.timer<=20||lowHp<=45?.5:0):0);
+      hudClock=0;
+    }
   }
   renderer.ready.then(()=>{
     ready=true;UI.setPreferences(prefs);UI.setReady(true);UI.setMusicName(audio.getMusicLabel());menu();preview();
