@@ -3,44 +3,450 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#153b38">
+  <meta name="theme-color" content="#49301c">
   <meta name="description" content="Ted jagt. Meister fliegt. 16 animierte Waffen vom Bogen bis zur Minigun, freigeschaltet durch Abschüsse. Endlos, mobil und offline spielbar.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; media-src data: blob:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
   <title>FEDERJAGD — Ted jagt. Meister fliegt.</title>
-  <style>:root{color-scheme:dark;--ink:#102f2c;--paper:#f2efd7;--muted:#c2cbbc;--lime:#dbef8a;--line:rgba(242,239,215,.19);font-family:Arial,Helvetica,sans-serif;font-synthesis:none}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--ink)}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}button,a,input{-webkit-tap-highlight-color:transparent}button{font:inherit;color:inherit;cursor:pointer;border:0}button:disabled{cursor:default}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:5px}button{touch-action:manipulation}svg{display:block}button svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}[hidden]{display:none!important}#game{position:relative;width:100%;height:100vh;height:100dvh;min-height:280px;isolation:isolate;overflow:hidden}#scene{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}body[data-mode=playing] #scene{cursor:none}#vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 150px rgba(8,25,24,.16)}
-.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:24px 34px;padding-top:max(24px,env(safe-area-inset-top));z-index:6;pointer-events:none}.topbar>*{pointer-events:auto}.brand{text-decoration:none;color:var(--paper);display:flex;align-items:center;gap:11px;font-size:17px;font-weight:900;letter-spacing:1.8px;text-shadow:0 1px 14px #0b292a66}.brand-mark{font-size:37px;color:var(--lime);line-height:1}.brand-sub{display:block;font-size:8px;letter-spacing:1.9px;font-weight:600;margin-top:5px;opacity:.65}.top-actions{display:flex;gap:9px}.icon-button{width:43px;height:43px;display:grid;place-items:center;border:1px solid rgba(245,240,210,.22);border-radius:50%;background:rgba(17,46,43,.5);backdrop-filter:blur(12px);transition:background .2s}.icon-button:hover{background:rgba(17,46,43,.85)}.icon-button svg{width:20px;height:20px}.sound-slash{display:none}#sound.muted .sound-slash{display:block}#sound.muted .sound-waves{display:none}
-.menu{position:absolute;inset:0;pointer-events:none;z-index:3}.menu-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(12,39,37,.92) 0%,rgba(15,43,40,.83) 27%,rgba(15,43,40,.12) 62%,transparent 100%)}.menu-content{position:absolute;left:7.2%;top:50%;transform:translateY(-44%);width:440px;pointer-events:auto}.eyebrow{font-size:10px;letter-spacing:2.2px;font-weight:700;margin:0 0 21px;display:flex;align-items:center;gap:9px;color:var(--paper)}.live-dot{width:6px;height:6px;background:var(--lime);border-radius:50%;box-shadow:0 0 12px #dbef8a55}.edition{margin-left:14px;opacity:.38;font-size:9px}h1{font-family:Impact,'Arial Narrow','Arial Black',sans-serif;font-stretch:condensed;letter-spacing:-2px;font-size:clamp(94px,9.4vw,150px);line-height:.83;margin:0 0 25px;font-weight:900;color:var(--paper)}h1 span{color:var(--lime)}.lead{font-size:20px;font-weight:700;letter-spacing:-.3px;margin:0 0 9px}.intro{font-size:13px;line-height:1.7;color:#c4cabc;margin:0}.menu-progression{display:flex;align-items:center;width:100%;max-width:361px;margin:28px 0 25px}.menu-progression>div{flex:0 0 auto;display:grid;gap:6px}.step-number{font-size:10px;letter-spacing:1px;color:var(--lime);font-family:monospace}.menu-progression strong{font-size:10px;letter-spacing:1.1px}.menu-progression small{font-size:8px;letter-spacing:.8px;opacity:.48}.step-line{height:1px;background:var(--line);flex:1;margin:0 19px;position:relative}.step-line:after{content:'';position:absolute;width:4px;height:4px;border-top:1px solid #abb9a5;border-right:1px solid #abb9a5;right:0;top:-2px;transform:rotate(45deg)}.primary{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:61px;background:var(--lime);color:#193b31;padding:17px 22px;font-size:13px;font-weight:900;letter-spacing:1.25px;border-radius:3px;box-shadow:0 5px 23px #0b211c22;transition:background .15s,transform .15s}.menu .primary{max-width:360px}.primary>span:last-child:not(:first-child){font-size:26px;font-weight:400;line-height:1}.primary:hover{background:#eaff9e;transform:translateY(-1px)}.primary:active{transform:translateY(1px)}.primary:disabled{opacity:.6;transform:none}.control-hint{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.15px;color:#a8b8a7;margin:13px 0 24px}.control-hint svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.5}.menu-footer{display:flex;align-items:center;justify-content:space-between;max-width:360px;border-top:1px solid var(--line);padding-top:14px;font-size:9px;letter-spacing:1px;color:#b4c0af}.menu-footer strong{margin-left:8px;color:var(--paper);font-family:monospace;font-size:12px}.text-button{padding:9px 0;background:none;letter-spacing:1px;font-size:9px;font-weight:700;color:#c7d2bd}.text-button:hover{color:var(--lime)}.text-button span{margin-left:6px;font-size:15px}.load-error{max-width:360px;font-size:12px;color:#ffcf9d;line-height:1.5}
-.stats{display:flex;align-items:center;gap:32px;margin-right:auto;margin-left:40px}.stat{display:flex;flex-direction:column;gap:4px;text-shadow:0 2px 8px #123a33}.stat>span{font-size:8px;font-weight:700;letter-spacing:1.6px;color:#d4dbc9}.stat strong{font-family:'Courier New',monospace;font-variant-numeric:tabular-nums;font-size:28px;letter-spacing:-1px;font-weight:700;line-height:1}.score-stat strong{color:var(--lime)}body[data-mode=playing] .topbar,body[data-mode=paused] .topbar{background:linear-gradient(#0f2e2ce6,#11332c66,transparent);padding-bottom:30px}.progress{position:absolute;top:100px;left:35px;width:250px;z-index:4;pointer-events:none}.progress-copy{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:12px;text-shadow:0 1px 5px #183831}.progress-copy span{font-size:8px;font-weight:800;letter-spacing:1px}.progress-copy strong{font-family:monospace;font-size:11px;color:var(--lime)}.progress-track{height:3px;background:#dce7c52e;position:relative;overflow:hidden}.progress-track>div{height:100%;width:0;background:var(--lime);transition:width .2s linear}.progress-tick{position:absolute;height:5px;width:1px;top:-1px;left:40%;background:#edf6d177}.combo{position:absolute;left:50%;top:27px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:5;pointer-events:none}.combo>strong{font-family:Impact,'Arial Black',sans-serif;font-size:43px;color:var(--lime);line-height:1}.combo>span{font-size:8px;letter-spacing:1px;line-height:1.6}.combo b{display:block;font-size:15px;color:var(--lime)}
-.dock{position:absolute;bottom:max(23px,env(safe-area-inset-bottom));left:max(30px,env(safe-area-inset-left));width:530px;max-width:calc(100% - 245px);z-index:5;border:1px solid #dbe4bd2b;border-radius:8px;background:#102d2be8;box-shadow:0 8px 40px #09292544;backdrop-filter:blur(15px);overflow:hidden}.weapon-main{padding:14px 16px 11px;display:flex;align-items:center;gap:14px}.weapon-symbol{width:73px;flex-shrink:0;color:var(--lime)}.weapon-symbol svg{width:100%;height:30px;fill:currentColor}.weapon-copy{display:flex;flex-direction:column;gap:5px;min-width:115px}.weapon-copy>span{font-size:8px;letter-spacing:1.5px;color:#a4bba9}.weapon-copy>strong{font-size:16px;letter-spacing:-.3px}.ammo{margin-left:auto;display:flex;align-items:baseline;gap:6px;min-width:45px}.ammo strong{font-family:monospace;font-size:28px;color:var(--lime);font-weight:500;line-height:1}.ammo span{font-family:monospace;font-size:10px;color:#8ba695}.reload{display:flex;align-items:center;gap:7px;background:#e0eac510;border:1px solid #e0eac525;padding:9px 10px;border-radius:4px;font-size:8px;font-weight:700;letter-spacing:.65px;min-height:39px}.reload svg{width:16px;height:16px}.reload:hover{background:#e0eac51f}.reload:disabled{opacity:.4}.reload kbd{font-family:inherit;border:1px solid #e0eac535;border-radius:3px;padding:2px 3px;font-size:7px;margin-left:4px}.weapon-bottom{padding:0 16px 8px;display:flex;align-items:center;gap:6px;justify-content:space-between}.weapon-slots{display:flex;gap:7px}.weapon-slots button{background:none;padding:6px 5px 6px 0;min-height:28px;font-size:7px;letter-spacing:.5px;color:#d2dfc67c;border:0;white-space:nowrap}.weapon-slots button>span{border:1px solid #d2dfc642;border-radius:2px;font-family:monospace;font-size:8px;display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;margin-right:3px}.weapon-slots button[aria-pressed=true]{color:var(--lime)}.weapon-slots button[aria-pressed=true]>span{background:var(--lime);color:#14382f;border-color:var(--lime)}.weapon-slots button:disabled{opacity:.45}.weapon-slots small{font-size:7px;font-family:monospace}.fire-hint{font-size:7px;letter-spacing:.8px;color:#a1b9a36b}.reload-track{height:2px;position:absolute;left:0;bottom:0;right:0}.reload-track>div{height:100%;background:var(--lime);width:0}.toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);min-width:315px;display:flex;align-items:center;gap:17px;z-index:12;padding:20px 24px;background:#143c35f2;border:1px solid #d6ed92;border-radius:6px;box-shadow:0 12px 50px #0b281b55;pointer-events:none;animation:toast-in .3s ease-out}.toast-mark{font-size:38px;color:var(--lime)}.toast>div{display:flex;flex-direction:column;gap:6px}.toast small{font-size:8px;font-weight:700;letter-spacing:2px;color:var(--lime)}.toast strong{font-size:24px;letter-spacing:-.8px}.toast div>span{font-size:11px;color:#bfcebb}@keyframes toast-in{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-.overlay{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(7,27,24,.72);backdrop-filter:blur(10px);overflow:auto}.dialog{width:100%;max-width:430px;background:#153b35;border:1px solid #cfe6b72e;padding:35px;border-radius:10px;box-shadow:0 18px 90px #071d1b55;color:var(--paper)}.dialog .eyebrow{font-size:8px;letter-spacing:1.8px;margin-bottom:15px}.dialog h2{font-family:Georgia,'Times New Roman',serif;font-size:46px;letter-spacing:-2px;font-weight:400;line-height:1.05;margin:0 0 15px}.dialog>p:not(.eyebrow){font-size:12px;line-height:1.65;color:#bdd0bc}.dialog .primary{margin-top:25px;font-size:11px}.secondary{width:100%;background:#ffffff08;border:1px solid #d5e2c32c;border-radius:3px;padding:16px;font-size:9px;font-weight:700;letter-spacing:1px;margin-top:10px}.secondary:hover{background:#ffffff13}.setting{display:flex;align-items:center;gap:9px;font-size:10px;margin:22px 0 16px;line-height:1.5;color:#c4d1bd}.setting input{accent-color:var(--lime);width:17px;height:17px;margin:0}.dialog .dialog-hint{font-size:9px!important;color:#8fa994!important;text-align:center;line-height:1.9!important;margin:18px 0 0}.summary-score{display:flex;flex-direction:column;gap:6px;padding:16px 0 24px}.summary-score>span{font-size:9px;letter-spacing:1.5px;color:#adc3aa}.summary-score>strong{font-family:monospace;font-size:65px;font-weight:500;letter-spacing:-3px;color:var(--lime)}.summary-grid{display:grid;grid-template-columns:repeat(3,1fr);padding-top:19px;border-top:1px solid var(--line);gap:15px}.summary-grid>div{display:flex;flex-direction:column;gap:8px}.summary-grid span{font-size:7px;letter-spacing:1px;color:#a5bda5}.summary-grid strong{font-size:20px;font-family:monospace;font-weight:500}.summary-weapon{text-transform:uppercase;letter-spacing:1px;font-size:8px!important;margin-top:19px!important}.centered{display:block;margin:17px auto 0}.help-dialog{max-width:480px}.help-row{display:flex;gap:14px;margin:20px 0}.help-row>span{font-size:12px;font-family:monospace;color:var(--lime);padding-top:2px}.help-row p{font-size:11px;line-height:1.65;margin:0;color:#b9cbb5}.help-row strong{display:block;color:var(--paper);margin-bottom:4px}.help-dialog .primary{margin-top:22px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.no-script{position:absolute;inset:0;background:var(--ink);color:var(--paper);display:grid;place-items:center;padding:30px}
-@media(min-width:1600px){.menu-content{left:10%;width:480px}.menu .primary,.menu-footer,.menu-progression{max-width:400px}}
-@media(max-width:900px){.topbar{padding:20px;gap:16px}.stats{margin-left:10px;gap:22px}.brand{font-size:13px;letter-spacing:1px}.brand-sub{font-size:6px;letter-spacing:1px}.brand-mark{font-size:30px}.progress{left:22px;top:94px;width:218px}.dock{left:20px;width:475px;max-width:calc(100% - 190px)}.weapon-main{gap:10px;padding:12px}.weapon-copy{min-width:105px}.weapon-symbol{width:48px}.weapon-copy strong{font-size:14px}.weapon-bottom{padding:0 12px 8px}.reload kbd,.fire-hint{display:none}.menu-content{left:6%;width:390px}h1{font-size:110px}.combo{top:85px;left:auto;right:25px;transform:none}.combo>strong{font-size:33px}}
-@media(max-width:600px){.topbar{padding:17px 18px;padding-top:max(17px,env(safe-area-inset-top));gap:10px}.brand{font-size:12px;gap:7px}.brand-sub{font-size:5.7px;letter-spacing:.9px}.brand-mark{font-size:27px}.icon-button{width:39px;height:39px}.top-actions{gap:7px}.menu-shade{background:linear-gradient(90deg,#0c2b28e6,#11352e66),linear-gradient(0deg,transparent 0%,#123a2e33 48%,#123a2d55 100%)}.menu-content{left:25px;top:47.5%;transform:translateY(-47%);width:calc(100% - 50px);max-width:360px}.eyebrow{font-size:8px;letter-spacing:1.7px;margin-bottom:20px}.edition{font-size:8px;margin-left:6px}h1{font-size:clamp(80px,23vw,112px);letter-spacing:-1px;margin-bottom:22px}.lead{font-size:17px;letter-spacing:-.4px}.intro{font-size:11px;line-height:1.7}.menu-progression{margin:24px 0 22px;max-width:320px}.menu-progression strong{font-size:9px}.menu-progression small{font-size:7px}.step-line{margin:0 14px}.menu .primary{min-height:57px;font-size:11px;max-width:330px;padding:16px 19px}.control-hint{font-size:8px;margin:12px 0 19px}.menu-footer{font-size:8px;max-width:330px;padding-top:9px}.text-button{font-size:8px}.stats{margin:0 auto;gap:20px}.stat>span{font-size:6px;letter-spacing:1px}.stat>strong{font-size:24px}.score-stat{min-width:48px}body[data-mode=playing] .brand,body[data-mode=paused] .brand{display:none}.progress{left:20px;top:max(78px,calc(env(safe-area-inset-top) + 62px));width:210px}.progress-copy span{font-size:7px;letter-spacing:.7px}.progress-copy strong{font-size:10px}.combo{top:81px;right:20px;gap:7px}.combo>strong{font-size:30px}.combo>span{font-size:6px;letter-spacing:.8px}.combo b{font-size:12px}.dock{left:12px;bottom:max(12px,env(safe-area-inset-bottom));width:calc(100% - 24px);max-width:none;border-radius:7px}.weapon-main{padding:12px 12px 6px;gap:10px}.weapon-symbol{width:49px}.weapon-copy{min-width:91px}.weapon-copy>span{font-size:6px;letter-spacing:1px}.weapon-copy>strong{font-size:13px}.ammo{gap:4px;min-width:38px}.ammo>strong{font-size:25px}.ammo>span{font-size:9px}.reload{padding:9px;min-height:39px;gap:5px;font-size:7px;letter-spacing:.1px}.reload svg{width:15px;height:15px}.weapon-bottom{padding:2px 12px 7px}.weapon-slots{justify-content:space-between;width:100%;gap:8px}.weapon-slots button{font-size:7px;min-height:35px;padding:5px 0}.weapon-slots button span{width:16px;height:16px;font-size:9px;margin-right:4px}.weapon-slots small{margin-left:3px;font-size:7px}.toast{top:28%;min-width:285px;max-width:calc(100% - 32px);padding:16px 19px;gap:14px}.toast strong{font-size:21px}.toast-mark{font-size:32px}.overlay{padding:18px}.dialog{padding:27px;max-width:390px}.dialog h2{font-size:42px}.dialog .primary{min-height:55px}.summary-score>strong{font-size:56px}.help-row{margin:16px 0}.help-row p{font-size:10px}}
-@media(max-height:700px) and (max-width:600px){.menu-content{top:51%;transform:translateY(-48%)}h1{font-size:76px}.eyebrow{margin-bottom:13px}.lead{font-size:15px}.intro{font-size:10px}.menu-progression{margin:17px 0 16px}.control-hint{margin-bottom:12px}.menu-footer{padding-top:6px}.menu .primary{min-height:51px}.menu-content{left:22px;width:calc(100% - 44px)}.dialog{padding:23px}.dialog h2{font-size:35px}.help-row{margin:12px 0}.help-dialog .primary{margin-top:16px}}
-@media(max-height:500px) and (min-width:601px){.topbar{padding:13px 20px}.brand-sub{display:none}.icon-button{width:35px;height:35px}.menu-content{top:54%;left:5%;width:350px;transform:translateY(-47%)}.eyebrow{font-size:7px;margin-bottom:12px}h1{font-size:75px;line-height:.85;margin-bottom:12px}h1 br{display:none}h1 span{margin-left:5px}.lead{font-size:16px;margin-bottom:5px}.intro{font-size:10px}.intro br{display:none}.menu-progression{margin:16px 0 14px;max-width:330px;gap:0}.menu-progression>div{gap:4px}.menu-progression strong{font-size:8px}.menu-progression small{font-size:6px}.menu .primary{min-height:46px;font-size:10px;padding:10px 17px;max-width:330px}.control-hint{margin:9px 0 5px;font-size:8px}.menu-footer{padding-top:0;border:0;max-width:330px}.stats{gap:25px;margin-left:30px}.stat strong{font-size:21px}.progress{top:65px;left:22px;width:210px}.progress-copy{margin-bottom:5px}.progress-copy span{font-size:6px}.combo{top:65px;right:22px}.combo>strong{font-size:26px}.dock{bottom:10px;left:17px;width:460px;max-width:calc(100% - 175px)}.weapon-main{padding:8px 11px 4px}.weapon-symbol{width:45px}.weapon-copy{min-width:93px;gap:3px}.weapon-copy>span{font-size:6px}.weapon-copy>strong{font-size:13px}.reload{min-height:33px;padding:6px 9px;font-size:7px}.ammo strong{font-size:23px}.weapon-bottom{padding:0 11px 4px}.weapon-slots button{min-height:24px;padding:2px}.toast{top:25%;padding:14px 18px}.overlay{align-items:flex-start;padding:20px}.dialog{padding:24px;max-width:430px;margin:auto}.dialog h2{font-size:34px}.dialog .primary{min-height:45px;margin-top:17px}.dialog .eyebrow{margin-bottom:10px}.dialog .setting{margin:13px 0 9px}.dialog .dialog-hint{margin:9px 0 0}.summary-score{padding:6px 0 12px}.summary-score>strong{font-size:42px}.summary-grid{padding-top:12px}.summary-grid strong{font-size:17px}.summary-weapon{margin:10px 0!important}.summary-dialog .centered{margin-top:8px}.help-dialog{max-width:600px}.help-row{margin:10px 0}.help-row p{font-size:10px}.help-row strong{display:inline;margin-right:4px}}
-/* Legible controls at arm's length, including compact phone layouts. */
-body{color:var(--paper)}
-.eyebrow{font-size:11px;letter-spacing:1.6px}.intro{font-size:16px;line-height:1.55}.control-hint{font-size:12px}.menu-progression strong{font-size:12px}.menu-progression small{font-size:10px}.step-number{font-size:11px}.menu-footer{font-size:10px}.text-button{font-size:11px}.brand-sub{font-size:8px}.stat>span{font-size:10px}.progress-copy span{font-size:10px;letter-spacing:.45px}.progress{width:282px}.weapon-copy>span{font-size:10px;letter-spacing:.6px}.weapon-slots button{font-size:10px;min-height:34px}.weapon-slots small{font-size:9px}.weapon-slots button>span{font-size:10px;width:16px;height:16px}.reload{font-size:10px;min-height:44px}.fire-hint{display:none}.dialog>p:not(.eyebrow){font-size:16px}.dialog .eyebrow{font-size:10px}.dialog .primary,.secondary{font-size:12px}.setting{font-size:12px}.dialog .dialog-hint{font-size:11px!important}.help-row p{font-size:14px}.summary-grid span{font-size:10px}.summary-weapon{font-size:10px!important}.toast small{font-size:10px}.toast div>span{font-size:13px}
-@media(max-width:600px){.menu-content{top:49%;transform:translateY(-47%)}.eyebrow{font-size:10px}.intro{font-size:14px}.lead{font-size:18px}.control-hint{font-size:11px}.menu-progression{margin-top:21px}.menu-progression strong{font-size:11px}.menu-progression small{font-size:9px}.step-line{margin:0 12px}.menu-footer{font-size:9px}.text-button{font-size:10px}.menu .primary{font-size:12px}.brand-sub{font-size:6px}.stat>span{font-size:9px}.progress{width:230px}.progress-copy span{font-size:9px}.weapon-main{gap:8px}.weapon-symbol{width:34px}.weapon-copy{min-width:94px}.weapon-copy>span{font-size:8px}.weapon-copy>strong{font-size:14px}.reload{font-size:9px;padding:8px;min-height:44px}.weapon-slots button{font-size:10px;min-height:40px}.weapon-slots small{font-size:9px;margin-left:2px}.weapon-bottom{padding-bottom:4px}.weapon-copy>span{letter-spacing:.5px}.combo>span{font-size:8px}.combo{top:110px}.toast div>span{font-size:12px}.help-row p{font-size:13px}.help-dialog .dialog-hint{font-size:10px!important}}
-@media(max-width:360px){.weapon-symbol{display:none}.menu-content{left:20px;width:calc(100% - 40px)}.weapon-slots{gap:4px}.weapon-slots button{font-size:9px}.step-line{margin:0 10px}.control-hint{font-size:10px}.menu-progression small{font-size:8px}.intro{font-size:13px}}
-@media(max-height:700px) and (max-width:600px){h1{font-size:71px}.menu-content{top:52%}.intro{font-size:13px}.control-hint{font-size:10px;margin:10px 0}.menu-progression{margin:16px 0}.menu-footer{padding-top:3px}.menu .primary{min-height:49px}.eyebrow{margin-bottom:14px}}
-@media(max-height:500px) and (min-width:601px){.intro{font-size:12px}.eyebrow{font-size:9px}.menu-progression strong{font-size:10px}.menu-progression small{font-size:9px}.control-hint{font-size:10px}.menu-footer,.text-button{font-size:9px}.progress-copy span{font-size:9px}.weapon-slots button{font-size:9px;min-height:28px}.reload{font-size:9px;min-height:34px}.weapon-copy>span{font-size:8px}.help-row p{font-size:12px}.dialog>p:not(.eyebrow){font-size:13px}.dialog .primary,.secondary{font-size:11px}.stat>span{font-size:9px}}
-/* The kill ladder and the complete, touch-friendly 16-weapon Arsenal. */
-.menu-links{display:flex;align-items:center;gap:18px}.menu-links .text-button{white-space:nowrap}
-.progress{width:330px}.progress-copy{gap:10px}.progress-copy>span{font-size:11px;line-height:1.3;min-width:0}.progress-copy>strong{flex-shrink:0;font-size:13px}.progress-meta{display:flex;justify-content:space-between;gap:10px;margin-top:7px;font-size:10px;font-weight:700;letter-spacing:.5px;color:#e0e6ca;text-shadow:0 1px 6px #12372c}.progress-track{height:4px}.progress-tick{display:none}
-.weapon-copy{min-width:0;flex:1}.weapon-copy>strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.weapon-copy>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9px}.weapon-symbol{width:64px}.weapon-symbol svg{width:100%;height:35px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.ammo{flex-shrink:0;margin-left:2px}.reload{flex-shrink:0}.weapon-bottom{padding:0 10px 5px}.weapon-slots{width:100%;display:flex;gap:8px;justify-content:space-between;align-items:center}.weapon-slots button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;min-width:44px;padding:5px 9px;font-size:11px;font-weight:700;letter-spacing:.7px;color:#d6e2c6;border-radius:3px;transition:background .15s}.weapon-slots button:hover:not(:disabled){background:#e0edc510;color:var(--lime)}.weapon-slots button>span{display:inline;min-width:0;width:auto;height:auto;margin:0;border:0;border-radius:0;font-family:inherit;font-size:inherit}.weapon-slots button .arsenal-glyph{font-size:20px;font-weight:400;line-height:1;color:var(--lime)}.weapon-slots button svg{width:18px;height:18px}.weapon-slots kbd{font:10px monospace;opacity:.5}.weapon-slots button:disabled{opacity:.25}#open-arsenal{flex:1;min-width:0}
-.arsenal-dialog{max-width:850px;max-height:calc(100vh - 44px);max-height:calc(100dvh - 44px);display:flex;flex-direction:column;overflow:hidden;padding:28px}.arsenal-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-shrink:0}.arsenal-header h2{margin-bottom:8px;font-size:43px}.arsenal-header .eyebrow{font-size:10px;margin-bottom:12px}.arsenal-header .icon-button{flex-shrink:0}.arsenal-dialog .arsenal-intro{font-size:14px;line-height:1.55;margin:5px 0 17px;flex-shrink:0}.arsenal-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;overflow:auto;overscroll-behavior:contain;min-height:0;padding:4px 3px 8px;scrollbar-width:thin;scrollbar-color:#aac37f #102e2b}.arsenal-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:10px;min-width:0;min-height:147px;padding:13px;background:#1d443a;border:1px solid #cbe3ac25;border-radius:5px;color:var(--paper);transition:background .15s,border-color .15s}.arsenal-card:hover:not(:disabled){background:#2c5142;border-color:#cbe3ac77}.arsenal-card.is-selected{border-color:var(--lime);background:#2c4c38}.arsenal-card.is-locked{background:#12342f;color:#b1c2ad;border-color:#cbe3ac13}.arsenal-card:disabled{cursor:default}.arsenal-icon{color:var(--lime);width:66px;flex-shrink:0}.arsenal-icon svg{width:100%;height:32px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.is-locked .arsenal-icon{color:#91a28b}.arsenal-copy{min-width:0;display:flex;flex:1;flex-direction:column;gap:6px;width:100%}.arsenal-copy>strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}.arsenal-copy>span{font-size:12px;line-height:1.4;color:#aabfa3;overflow-wrap:anywhere}.arsenal-copy>small{font-size:11px;line-height:1.35;letter-spacing:.15px;color:#e1efbb;margin-top:auto;padding-top:3px}.is-locked .arsenal-copy>small{color:#9caf98}.arsenal-dialog>.primary{flex-shrink:0;margin-top:17px;min-height:53px;font-size:12px}.toast{max-width:410px}.toast>div{min-width:0}.toast strong{font-size:23px;line-height:1.15;overflow-wrap:anywhere}.toast div>span{line-height:1.4}
-@media(max-width:900px){.weapon-symbol{width:45px}.weapon-main{gap:10px}.weapon-copy>strong{font-size:14px}.arsenal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.progress{width:300px}.arsenal-dialog{max-width:750px}.combo{top:99px}}
-@media(max-width:600px){.menu-links{gap:12px}.menu-links .text-button{font-size:9px}.menu-progression small{font-size:8px;letter-spacing:.3px}.menu-progression .step-line{margin:0 9px}.progress{width:calc(100% - 40px);max-width:330px}.progress-copy>span{font-size:10px}.progress-copy>strong{font-size:12px}.progress-meta{font-size:9px}.combo{top:138px}.weapon-symbol{width:33px}.weapon-copy>strong{font-size:14px}.weapon-copy>span{font-size:8px;letter-spacing:.1px}.weapon-main{gap:7px}.weapon-slots button{min-height:42px;font-size:11px;padding:4px 8px}.weapon-bottom{padding-bottom:3px}.weapon-slots kbd{display:none}.ammo{min-width:34px}.reload{font-size:9px;padding:8px}.arsenal-dialog{padding:19px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px)}.arsenal-header h2{font-size:35px}.arsenal-header .eyebrow{font-size:9px;letter-spacing:1.25px;margin-bottom:10px}.arsenal-header .icon-button{width:40px;height:40px}.arsenal-dialog .arsenal-intro{font-size:13px;line-height:1.45;margin-bottom:13px}.arsenal-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.arsenal-card{padding:11px;min-height:157px;gap:8px}.arsenal-copy>strong{font-size:14px}.arsenal-copy>span{font-size:12px}.arsenal-copy>small{font-size:10px}.arsenal-icon{width:61px}.arsenal-dialog>.primary{min-height:49px;margin-top:12px;font-size:11px}.toast{max-width:calc(100% - 36px);min-width:0;width:330px}.toast strong{font-size:21px}.toast small{font-size:9px}}
-@media(max-width:360px){.menu-links{gap:9px}.menu-links .text-button{font-size:8px}.weapon-symbol{display:none}.weapon-copy>strong{font-size:14px}.progress-copy>span{font-size:9px}.arsenal-dialog{padding:16px}.arsenal-card{padding:9px}.arsenal-copy>strong{font-size:13px}}
-@media(max-height:500px) and (min-width:601px){.arsenal-dialog{padding:18px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);max-width:790px}.arsenal-header h2{font-size:30px;margin-bottom:0}.arsenal-header .eyebrow{font-size:8px;margin-bottom:7px}.arsenal-header .icon-button{width:35px;height:35px}.arsenal-dialog .arsenal-intro{font-size:12px;margin:5px 0 9px}.arsenal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.arsenal-card{min-height:130px;padding:10px;gap:6px}.arsenal-copy>strong{font-size:13px}.arsenal-copy>span{font-size:11px}.arsenal-copy>small{font-size:10px}.arsenal-dialog>.primary{min-height:41px;margin-top:10px}.weapon-slots button{min-height:29px;font-size:10px;padding:2px 8px}.weapon-symbol{width:38px}.progress{width:284px}.progress-copy>span{font-size:9px}.progress-meta{font-size:8px;margin-top:4px}.combo{top:69px;right:25px}.menu-progression small{font-size:8px}.menu-links{gap:17px}}
-/* A small, live cue for the selected weapon's actual shooting mechanic. */
-.weapon-feedback{--feedback-color:var(--lime);padding:0 16px 5px;pointer-events:none}.feedback-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px;font-size:10px;line-height:1.3;letter-spacing:.45px;color:#bbceb4}.feedback-head>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.feedback-head>strong{flex-shrink:0;font-size:10px;font-weight:700;letter-spacing:.25px;color:var(--feedback-color)}.feedback-track{height:3px;background:#dfeacc21;overflow:hidden;border-radius:2px}.feedback-track>div{height:100%;width:0;background:var(--feedback-color);transition:width .06s linear}.feedback-hint{display:block;min-height:2.5em;margin-top:5px;font-size:11px;line-height:1.25;color:#c3d2b9}.weapon-feedback[data-kind=bloom],.weapon-feedback[data-kind=spread]{--feedback-color:#f5cd8d}.weapon-feedback[data-kind=stability],.weapon-feedback[data-kind=precision]{--feedback-color:#b8e3d3}
-@media(max-width:900px){.weapon-feedback{padding-right:12px;padding-left:12px}}
-@media(max-width:600px){.weapon-feedback{padding-bottom:6px}.feedback-head{font-size:9px;letter-spacing:.3px;gap:8px}.feedback-head>strong{font-size:9px}.feedback-hint{display:none}}
-@media(max-height:500px){.weapon-feedback{padding:0 11px 4px}.feedback-head{margin-bottom:4px;font-size:9px}.feedback-head>strong{font-size:9px}.feedback-hint{display:none}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+  <style>/* FEDERJAGD — timber, paper and big arcade lettering. */
+:root {
+  color-scheme: light;
+  --ink: #382716;
+  --cream: #fff1bd;
+  --paper: #eddaa6;
+  --gold: #ffd45b;
+  --edge: #3d2816;
+  --wood: repeating-linear-gradient(3deg, transparent 0 12px, #49290f20 13px 15px, transparent 16px 28px), linear-gradient(180deg, #bb8748 0%, #a66e34 45%, #8f5828 48%, #a97438 100%);
+  --display: Impact, 'Arial Black', 'Trebuchet MS', sans-serif;
+  font-family: 'Trebuchet MS', Arial, Helvetica, sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #243d2b; }
+body { color: var(--cream); overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+button, a, input { -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; touch-action: manipulation; }
+button:disabled { cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #fff5a4; outline-offset: 4px; }
+svg { display: block; }
+button svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+[hidden] { display: none !important; }
+#game { position: relative; width: 100%; height: 100vh; height: 100dvh; min-height: 280px; isolation: isolate; overflow: hidden; }
+#scene { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+body[data-mode=playing] #scene { cursor: none; }
+#vignette { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 100px #25351d20; }
+.sr-only { position: absolute !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; overflow: hidden !important; clip: rect(0, 0, 0, 0) !important; clip-path: inset(50%) !important; white-space: nowrap !important; border: 0 !important; }
+
+/* No chrome strip: the score belongs to the landscape. */
+.topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); pointer-events: none; }
+.brand { display: none; }
+.brand-mark svg { width: 25px; height: 32px; }
+.top-actions { display: flex; gap: 10px; margin-left: auto; pointer-events: auto; }
+.icon-button { position: relative; width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center; border: 3px solid var(--edge); border-radius: 5px 3px 5px 3px; background: var(--wood); color: var(--cream); box-shadow: inset 0 2px #efbf735c, 2px 4px 0 #372816; }
+.top-actions .icon-button:first-child { transform: rotate(-3deg); }
+.top-actions .icon-button:last-child { transform: rotate(3deg); }
+.icon-button:hover:not(:disabled) { filter: brightness(1.13); }
+.icon-button:active:not(:disabled) { box-shadow: inset 0 2px 4px #41240c77, 0 1px 0 #372816; translate: 1px 2px; }
+.icon-button svg { width: 24px; height: 24px; filter: drop-shadow(1px 2px 0 #553115); }
+.sound-slash { display: none; }
+#sound.muted .sound-slash { display: block; }
+#sound.muted .sound-waves { display: none; }
+.stats { display: flex; align-items: flex-start; gap: 34px; min-width: 0; pointer-events: none; }
+.stat { display: flex; flex-direction: column; gap: 1px; }
+.stat > span { font-size: 15px; font-weight: 900; letter-spacing: .4px; color: var(--cream); text-shadow: 1px 2px 0 var(--edge), -1px -1px 0 var(--edge); }
+.stat strong { font-family: var(--display); font-size: 37px; font-weight: 400; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: 1px; color: var(--cream); -webkit-text-stroke: 2px var(--edge); paint-order: stroke fill; text-shadow: 2px 3px 0 var(--edge); }
+.score-stat strong { font-size: 61px; color: var(--gold); -webkit-text-stroke-width: 3px; text-shadow: 3px 4px 0 #453018; }
+
+/* The title is a game logo, with just one large way into the hunt. */
+.menu { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.menu-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 25% 48%, #2b341729 0%, transparent 63%); }
+.menu-content { position: absolute; width: 470px; max-width: calc(100% - 44px); left: 7%; top: 49%; transform: translateY(-50%); text-align: center; pointer-events: auto; }
+.eyebrow { margin: 0 0 10px; font-size: 14px; font-weight: 900; line-height: 1.3; letter-spacing: .4px; }
+.menu-content > .eyebrow { display: inline-block; padding: 5px 21px; margin-bottom: 16px; border: 2px solid #614322; border-radius: 2px 5px 2px 3px; background: #eed89e; color: #563a1e; font: italic 700 21px Georgia, 'Times New Roman', serif; box-shadow: 2px 3px 0 #46321c66; transform: rotate(3deg); }
+h1 { font-family: var(--display); font-size: clamp(100px, 10.8vw, 158px); font-weight: 900; line-height: .86; letter-spacing: 1px; color: #fff0b5; margin: 0 0 29px; -webkit-text-stroke: 6px #463019; paint-order: stroke fill; text-shadow: 3px 5px 0 #56391b, 7px 10px 0 #362817; transform: rotate(-5deg); }
+h1 span { display: inline-block; color: #ffd04b; transform: rotate(2deg); }
+.lead { margin: 0 0 5px; font-size: 24px; font-weight: 900; line-height: 1.2; color: #fff4ce; text-shadow: 1px 2px 0 #46301c, -1px -1px 0 #46301c, 0 3px 7px #40301755; }
+.intro { margin: 0 0 23px; font-size: 17px; line-height: 1.4; font-weight: 700; color: #fff2c9; text-shadow: 1px 2px 0 #46301c, -1px -1px 0 #46301c; }
+.menu-progression { display: none; }
+.primary { position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; width: 100%; min-height: 60px; padding: 12px 28px; border: 3px solid var(--edge); border-radius: 5px 3px 6px 3px; background: var(--wood); color: #fff1b9; font-family: var(--display); font-size: 25px; font-weight: 400; letter-spacing: .7px; text-shadow: 1px 2px 0 #5b3417; box-shadow: inset 0 3px #f0c07970, inset 0 -3px #6e411f77, 3px 5px 0 #3b2a18; }
+.primary::before, .primary::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid #49331c; border-radius: 50%; background: #c8b987; box-shadow: inset 1px 1px #f9e6b9, 0 1px 0 #54381f; }
+.primary::before { left: 10px; top: 12px; }
+.primary::after { right: 10px; bottom: 12px; }
+.primary > span:last-child:not(:first-child) { font-size: 23px; line-height: 1; }
+.primary:hover:not(:disabled) { filter: brightness(1.12); translate: 0 -1px; }
+.primary:active:not(:disabled) { translate: 2px 3px; box-shadow: inset 0 2px 4px #5c351e55, 1px 2px 0 #3b2a18; }
+.primary:disabled { opacity: .78; font-size: 18px; }
+.menu .primary { max-width: 355px; min-height: 68px; margin: 0 auto; font-size: 31px; transform: rotate(-1deg); }
+.menu .primary:disabled { font-size: 19px; }
+.control-hint { display: flex; align-items: center; justify-content: center; gap: 7px; max-width: 355px; margin: 13px auto 18px; color: #fff0c9; font-size: 13px; font-weight: 700; line-height: 1.35; text-shadow: 1px 1px 0 #392f1d, -1px -1px 0 #392f1d, 0 2px 4px #24351e80; }
+.control-hint svg { width: 17px; height: 20px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.menu-footer { max-width: 366px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.menu-footer > span { display: flex; flex-direction: column; gap: 2px; color: #fff1bf; font-size: 12px; font-weight: 900; line-height: 1.1; text-shadow: 1px 2px 0 #403019; }
+.menu-footer strong { font-family: var(--display); font-size: 28px; font-weight: 400; color: var(--gold); }
+.menu-links { display: flex; gap: 8px; align-items: center; }
+.text-button { min-height: 42px; padding: 9px 11px; border: 2px solid #51371f; border-radius: 3px 5px 3px 4px; background: #d9bd7f; color: #46301c; font-size: 14px; font-weight: 900; line-height: 1.15; box-shadow: 2px 3px 0 #3d2b1866; }
+.text-button:hover { background: #efd39a; }
+.text-button:active { translate: 1px 2px; box-shadow: none; }
+.menu-links .text-button:nth-child(2) { transform: rotate(2deg); }
+.load-error { max-width: 360px; margin: 14px auto 0; padding: 10px; background: #5c271de8; color: #fff0cc; font-size: 14px; line-height: 1.4; }
+
+/* A nailed-up sign is enough to show the next earned weapon. */
+.progress { position: absolute; top: max(112px, calc(env(safe-area-inset-top) + 92px)); left: max(25px, env(safe-area-inset-left)); width: 315px; z-index: 4; padding: 8px 12px 9px; border: 3px solid #4c331c; border-radius: 3px 5px 2px 4px; background: var(--wood); box-shadow: 2px 4px 0 #3b2b1770, inset 0 2px #d6ab6455; transform: rotate(-1deg); pointer-events: none; }
+.progress-copy { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; color: #fff2c0; text-shadow: 1px 1px 0 #55351c; }
+.progress-copy > span { min-width: 0; font-size: 13px; font-weight: 900; line-height: 1.2; }
+.progress-copy > strong { flex-shrink: 0; font-family: var(--display); font-size: 19px; font-weight: 400; white-space: nowrap; }
+.progress-track { height: 7px; overflow: hidden; border: 1px solid #442815; border-radius: 2px; background: #53351f; box-shadow: inset 0 1px 2px #24180b99; }
+.progress-track > div { height: 100%; width: 0; background: #ecc85e; box-shadow: inset 0 1px #fff0a7; transition: width .15s linear; }
+.progress-tick, .progress-meta:not(.sr-only) { display: none; }
+.combo { position: absolute; top: 155px; right: max(28px, env(safe-area-inset-right)); z-index: 5; display: flex; align-items: center; gap: 8px; color: #ffdc69; transform: rotate(6deg); pointer-events: none; text-shadow: 2px 2px 0 #4c3018, -1px -1px 0 #4c3018; }
+.combo > strong { font-family: var(--display); font-size: 56px; font-weight: 400; line-height: 1; -webkit-text-stroke: 2px #4c3018; paint-order: stroke fill; }
+.combo > span { font-size: 12px; font-weight: 900; line-height: 1.2; }
+.combo b { display: block; font-family: var(--display); font-size: 28px; font-weight: 400; }
+
+/* Ammo sits in a small wooden tray, leaving Ted's face and barrel above it. */
+.dock { position: absolute; left: max(24px, env(safe-area-inset-left)); bottom: max(20px, env(safe-area-inset-bottom)); z-index: 5; width: 562px; max-width: calc(100% - 210px); padding: 9px 12px 6px; border: 3px solid var(--edge); border-radius: 4px 8px 3px 6px; background: var(--wood); box-shadow: inset 0 2px #e7b96b7a, inset 0 -3px #63391e66, 3px 5px 0 #2e27169c; }
+.weapon-main { display: flex; align-items: center; gap: 11px; min-height: 45px; }
+.weapon-symbol { display: block; width: 56px; flex-shrink: 0; color: #fff2c8; filter: drop-shadow(1px 2px 0 #53341b); }
+.weapon-symbol svg { width: 100%; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.weapon-copy { min-width: 0; flex: 1; }
+.weapon-copy > strong { display: block; font-family: var(--display); font-weight: 400; font-size: 23px; line-height: 1.1; letter-spacing: .3px; text-shadow: 1px 2px 0 #57371d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weapon-copy > span:not(.sr-only) { display: none; }
+.ammo { display: flex; align-items: center; gap: 9px; margin-left: auto; flex-shrink: 0; }
+.ammo-count-wrap { display: flex; align-items: baseline; gap: 3px; white-space: nowrap; }
+.ammo-count-wrap strong { font-family: var(--display); font-size: 33px; line-height: 1; font-weight: 400; color: var(--gold); text-shadow: 1px 2px 0 #51301a; }
+.ammo-count-wrap > span { font-size: 12px; font-weight: 900; color: #f6ddb2; }
+.ammo-rack { display: flex; align-items: flex-end; justify-content: flex-end; gap: 3px; min-height: 27px; }
+.ammo-token { position: relative; display: block; flex: 0 0 7px; width: 7px; height: 22px; border: 1px solid #4a2d15; border-radius: 4px 4px 1px 1px; background: linear-gradient(90deg, #bd8f37, #ffe28a 42%, #c7963f); box-shadow: 1px 2px 0 #583719; }
+.ammo-token::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: 2px; height: 3px; border-top: 1px solid #8f6129; background: #dfb35a; }
+.ammo-token.is-empty { opacity: .25; background: #382718; box-shadow: inset 1px 1px 1px #2b1d1055; }
+.ammo-token.is-empty::after { background: #755337; }
+.ammo-rack[data-kind=shell] .ammo-token { width: 9px; flex-basis: 9px; height: 23px; border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, #9b3e26, #db7750 45%, #a64d30); }
+.ammo-rack[data-kind=shell] .ammo-token::after { height: 6px; bottom: 0; background: linear-gradient(90deg, #b18234, #f6d478, #b98b3e); }
+.ammo-rack[data-kind=arrow] .ammo-token, .ammo-rack[data-kind=bolt] .ammo-token { width: 5px; flex-basis: 5px; height: 27px; margin: 0 2px; border-radius: 0; border-width: 0 1px; background: #dec793; box-shadow: 1px 1px 0 #4b321e; }
+.ammo-rack[data-kind=arrow] .ammo-token::before, .ammo-rack[data-kind=bolt] .ammo-token::before { content: ''; position: absolute; top: -5px; left: -3px; width: 9px; height: 11px; background: #e7e0ba; clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%); }
+.ammo-rack[data-kind=arrow] .ammo-token::after, .ammo-rack[data-kind=bolt] .ammo-token::after { height: 7px; bottom: 0; left: -3px; right: -3px; background: #c6bd8e; border: 0; clip-path: polygon(0 0, 50% 25%, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.ammo-rack[data-kind=bolt] .ammo-token { height: 22px; }
+.ammo-rack[data-kind=infinite] { gap: 2px; }
+.ammo-rack[data-kind=infinite] .ammo-token { height: 23px; border-radius: 4px 4px 1px 1px; }
+.ammo-rack.is-scaled { padding-bottom: 3px; border-bottom: 2px solid #d9af62; }
+.reload { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; flex-shrink: 0; padding: 7px 10px; border: 2px solid #452c18; border-radius: 4px 2px 4px 2px; background: #dfbf7d; color: #49301a; font-size: 12px; font-weight: 900; box-shadow: 1px 2px 0 #613b20; }
+.reload svg { width: 21px; height: 21px; }
+.reload:hover:not(:disabled) { background: #f0d495; }
+.reload:disabled { opacity: .54; }
+.reload kbd { display: none; }
+.weapon-feedback { display: grid; grid-template-columns: minmax(0, 1fr) 106px; gap: 12px; align-items: center; min-height: 23px; margin: 1px 2px 3px; pointer-events: none; }
+.feedback-head { min-width: 0; color: #fff0c3; text-shadow: 1px 1px 0 #54351d; }
+.feedback-head > span:not(.sr-only), .feedback-hint:not(.sr-only) { display: none; }
+.feedback-head > strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 1.2; font-weight: 700; }
+.feedback-track { height: 6px; overflow: hidden; border: 1px solid #54331b; border-radius: 2px; background: #553b23; box-shadow: inset 0 1px 2px #2d1c0f80; }
+.feedback-track > div { height: 100%; width: 0; background: #f5d266; box-shadow: inset 0 1px #ffedab; transition: width .06s linear; }
+.weapon-feedback[data-kind=bloom] .feedback-track > div { background: #efa16a; }
+.weapon-feedback[data-kind=stability] .feedback-track > div { background: #c6d27d; }
+.weapon-bottom { min-height: 42px; }
+.weapon-slots { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+.weapon-slots button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 42px; padding: 5px 9px; border: 2px solid #56341d; border-radius: 3px 2px 4px 3px; background: #72431f; color: #ffe6a7; font-family: var(--display); font-size: 17px; font-weight: 400; letter-spacing: .5px; text-shadow: 1px 1px 0 #482c15; box-shadow: inset 0 2px #d39e4e44; }
+.weapon-slots button:hover:not(:disabled) { background: #8b5629; }
+.weapon-slots button:disabled { opacity: .36; }
+.weapon-slots button svg { width: 20px; height: 20px; }
+.weapon-slots kbd { color: #dfc38b; font: 11px 'Trebuchet MS', sans-serif; }
+#open-arsenal { flex: 1; min-width: 0; }
+.arsenal-glyph, .fire-hint { display: none; }
+.reload-track { position: absolute; bottom: -1px; left: 5px; right: 5px; height: 3px; overflow: hidden; border-radius: 2px; pointer-events: none; }
+.reload-track > div { height: 100%; width: 0; background: #f7db78; }
+
+/* A little paper notice for an earned weapon, not a notification card. */
+.toast { position: absolute; left: 50%; top: 25%; z-index: 12; display: flex; align-items: center; gap: 15px; width: 370px; max-width: calc(100% - 30px); padding: 17px 21px; border: 3px solid #69461f; border-radius: 3px 7px 2px 4px; background: #eed79c; color: #53351b; box-shadow: 4px 6px 0 #3f2c1970; transform: translateX(-50%) rotate(-3deg); pointer-events: none; animation: notice-in .18s ease-out; }
+.toast-mark { color: #98502c; font-family: var(--display); font-size: 44px; line-height: 1; }
+.toast > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.toast small { font-size: 12px; font-weight: 900; }
+.toast strong { font-family: var(--display); font-size: 31px; font-weight: 400; line-height: 1.08; overflow-wrap: anywhere; }
+.toast div > span { font-size: 13px; line-height: 1.3; }
+@keyframes notice-in { from { opacity: 0; transform: translate(-50%, 9px) rotate(-6deg); } to { opacity: 1; transform: translateX(-50%) rotate(-3deg); } }
+
+/* Menus are paper sheets laid over the same playfield. */
+.overlay { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: max(18px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); background: #1c2416a6; overflow: auto; }
+.dialog { position: relative; width: 100%; max-width: 455px; max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); margin: auto; overflow: auto; padding: 29px; border: 4px solid #68461f; border-radius: 5px 10px 4px 8px; background: linear-gradient(115deg, #fff0c133, transparent 60%), #eedbaa; color: #49331d; box-shadow: 5px 7px 0 #191e1299, inset 0 0 0 3px #c2a46b77; scrollbar-color: #9e7744 #e8d09a; }
+.dialog .eyebrow { color: #805329; font-size: 13px; margin-bottom: 8px; }
+.dialog h2 { margin: 0 0 12px; font-family: var(--display); font-size: 47px; font-weight: 400; line-height: 1.05; letter-spacing: .3px; color: #54371d; }
+.dialog > p:not(.eyebrow) { margin: 0 0 16px; font-size: 16px; line-height: 1.45; }
+.dialog .primary { margin-top: 18px; font-size: 23px; min-height: 56px; }
+.secondary { width: 100%; min-height: 47px; margin-top: 11px; padding: 11px; border: 2px solid #8c6332; border-radius: 3px; background: #d7b87b; color: #51371e; font-size: 15px; font-weight: 900; box-shadow: inset 0 1px #f9e2b1; }
+.secondary:hover { background: #e6c88f; }
+.dialog button:focus-visible, .dialog input:focus-visible { outline-color: #883b1f; }
+.setting { display: flex; align-items: center; gap: 9px; margin: 19px 0 12px; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.setting input { width: 20px; height: 20px; margin: 0; accent-color: #6f4c24; flex-shrink: 0; }
+.dialog .dialog-hint { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: #7e5c34; text-align: center; }
+.summary-score { display: flex; flex-direction: column; gap: 4px; margin: 16px 0 20px; text-align: center; }
+.summary-score > span { font-size: 15px; font-weight: 900; }
+.summary-score > strong { font-family: var(--display); font-size: 76px; font-weight: 400; line-height: 1.1; color: #e7a834; -webkit-text-stroke: 2px #68431c; paint-order: stroke fill; text-shadow: 2px 3px #63401b; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; padding: 15px 0 0; border-top: 2px dashed #af8d55; }
+.summary-grid > div { display: flex; flex-direction: column; gap: 5px; text-align: center; }
+.summary-grid span { font-size: 11px; font-weight: 900; color: #8a622f; }
+.summary-grid strong { font-family: var(--display); font-size: 27px; font-weight: 400; }
+.dialog .summary-weapon { margin: 17px 0 0; font-size: 13px; line-height: 1.35; font-weight: 700; text-align: center; }
+.centered { display: block; margin: 16px auto 0; }
+.help-dialog { max-width: 550px; }
+.help-row { display: flex; align-items: flex-start; gap: 13px; margin: 18px 0; }
+.help-row > span { display: grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; margin-top: 1px; border: 2px solid #ad7b39; border-radius: 50%; background: #e1c489; color: #775026; font-family: var(--display); font-size: 17px; }
+.help-row p { margin: 0; font-size: 14px; line-height: 1.4; }
+.help-row strong { display: block; margin-bottom: 4px; font-size: 16px; color: #593a1c; }
+
+/* Teds collection hangs on a wall; paper tags carry the short instructions. */
+.arsenal-dialog { display: flex; flex-direction: column; width: 100%; max-width: 875px; max-height: calc(100vh - 38px); max-height: calc(100dvh - 38px); padding: 22px; overflow: hidden; border-color: #3e2a18; background: repeating-linear-gradient(0deg, transparent 0 62px, #5a361bc7 63px 66px, #d19d5c55 67px 69px), var(--wood); color: var(--cream); box-shadow: 5px 7px 0 #191e1299, inset 0 0 0 3px #d4a76644; }
+.arsenal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; flex-shrink: 0; }
+.arsenal-header h2 { color: #ffe5a3; font-size: 45px; text-shadow: 2px 3px 0 #59351b; margin: 0 0 8px; }
+.arsenal-header .eyebrow { color: #f5d7a2; font-size: 12px; margin-bottom: 5px; text-shadow: 1px 1px #57351c; }
+.arsenal-header .icon-button { width: 44px; height: 44px; }
+.arsenal-dialog > .arsenal-intro { font-size: 14px; line-height: 1.35; color: #fff1c6; margin: 0 0 12px; flex-shrink: 0; text-shadow: 1px 1px #54341c; }
+.arsenal-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 2px 4px 10px; scrollbar-width: thin; scrollbar-color: #dfb572 #633c20; }
+.arsenal-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 10px; min-width: 0; min-height: 205px; padding: 10px 6px 7px; border: 0; background: transparent; text-align: left; }
+.arsenal-card::before { content: ''; position: absolute; top: 3px; left: calc(50% - 3px); width: 6px; height: 6px; border: 1px solid #533418; border-radius: 50%; background: #c4b485; box-shadow: 1px 2px 0 #4c2b17; }
+.arsenal-icon { display: block; width: 86px; margin-top: 5px; color: #f8e4b0; filter: drop-shadow(2px 3px 0 #472b17); }
+.arsenal-icon svg { width: 100%; height: 38px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.arsenal-copy { position: relative; display: flex; flex-direction: column; gap: 7px; flex: 1; min-width: 0; width: 100%; padding: 10px 11px; border: 2px solid #755027; border-radius: 2px 5px 2px 4px; background: #ead29b; color: #49311a; box-shadow: 2px 3px 0 #54351b99; }
+.arsenal-copy > strong { font-family: var(--display); font-size: 20px; font-weight: 400; line-height: 1.1; overflow-wrap: anywhere; }
+.arsenal-copy > span { font-size: 14px; line-height: 1.4; color: #73522b; overflow-wrap: anywhere; }
+.arsenal-copy > small { margin-top: auto; padding-top: 4px; font-size: 12px; font-weight: 900; color: #97502b; line-height: 1.2; }
+.arsenal-card:hover:not(:disabled) .arsenal-copy { background: #ffebb3; transform: rotate(-1deg); }
+.arsenal-card.is-selected .arsenal-copy { border-color: #604422; background: #ffe6a2; box-shadow: 0 0 0 2px #f2d278, 2px 4px 0 #54351b99; }
+.arsenal-card.is-selected .arsenal-copy::after { content: '✓'; position: absolute; right: 5px; top: -17px; font: 900 31px 'Trebuchet MS', sans-serif; color: #476432; text-shadow: 1px 1px 0 #fae3a3; transform: rotate(-9deg); }
+.arsenal-card.is-locked .arsenal-icon { opacity: .37; }
+.arsenal-card.is-locked .arsenal-copy { background: #c4af7d; border-color: #795832; box-shadow: 1px 2px #55381d77; }
+.arsenal-card.is-locked .arsenal-copy > strong { color: #655032; }
+.arsenal-card.is-locked .arsenal-copy > small { color: #6f542f; }
+.arsenal-dialog > .primary { min-height: 52px; flex-shrink: 0; margin-top: 12px; font-size: 22px; }
+.arsenal-dialog button:focus-visible { outline-color: #fff5a4; }
+.no-script { position: absolute; inset: 0; display: grid; place-items: center; padding: 30px; background: #263c2c; color: #ffedb8; font-size: 20px; text-align: center; }
+
+@media (min-width: 1600px) {
+  .menu-content { left: 10%; width: 520px; }
+  h1 { font-size: 169px; }
+}
+@media (max-width: 1000px) and (min-width: 601px) {
+  .menu-content { left: 5%; width: 420px; }
+  h1 { font-size: 114px; }
+  .dock { width: 500px; max-width: calc(100% - 175px); }
+  .weapon-symbol { width: 43px; }
+  .weapon-main { gap: 8px; }
+  .weapon-copy > strong { font-size: 20px; }
+  .reload { padding: 7px; }
+  .reload > span { display: none; }
+  .arsenal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-height: 760px) and (min-width: 601px) {
+  .menu-content { top: 49%; width: 420px; }
+  .menu-content > .eyebrow { font-size: 18px; margin-bottom: 12px; }
+  h1 { font-size: clamp(80px, 14vh, 105px); margin-bottom: 21px; }
+  .lead { font-size: 21px; }
+  .intro { font-size: 15px; margin-bottom: 17px; }
+  .menu .primary { min-height: 58px; font-size: 27px; }
+  .control-hint { font-size: 12px; margin-top: 10px; margin-bottom: 13px; }
+}
+
+/* Phone: keep the hunter above a tray of at most 128px. */
+@media (max-width: 600px) {
+  .topbar { gap: 12px; padding: max(13px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+  .top-actions { gap: 7px; }
+  .icon-button { width: 43px; height: 43px; }
+  .icon-button svg { width: 22px; height: 22px; }
+  .stats { gap: 16px; }
+  .stat > span { font-size: 12px; }
+  .stat strong { font-size: 27px; letter-spacing: .3px; }
+  .score-stat strong { font-size: clamp(32px, 11.2vw, 44px); -webkit-text-stroke-width: 2px; text-shadow: 2px 3px 0 #453018; }
+  .menu-shade { background: radial-gradient(ellipse at 50% 38%, #40502618 0%, transparent 70%); }
+  .menu-content { width: 355px; max-width: calc(100% - 36px); left: 50%; top: 42%; transform: translate(-50%, -50%); }
+  .menu-content > .eyebrow { font-size: 18px; padding: 4px 18px; margin-bottom: 13px; }
+  h1 { font-size: clamp(80px, 24vw, 107px); line-height: .86; margin-bottom: 24px; -webkit-text-stroke-width: 5px; text-shadow: 3px 4px 0 #56391b, 5px 8px 0 #362817; }
+  .lead { font-size: 21px; margin-bottom: 6px; }
+  .intro { font-size: 14px; margin-bottom: 19px; }
+  .menu .primary { min-height: 61px; max-width: 315px; font-size: 29px; }
+  .menu .primary:disabled { font-size: 17px; }
+  .control-hint { max-width: 310px; font-size: 12px; margin: 11px auto 14px; }
+  .menu-footer { max-width: 325px; gap: 12px; }
+  .menu-footer > span { font-size: 11px; }
+  .menu-footer strong { font-size: 26px; }
+  .menu-links { gap: 7px; }
+  .menu-links .text-button { font-size: 14px; padding: 8px 10px; }
+  .progress { top: max(91px, calc(env(safe-area-inset-top) + 76px)); left: max(14px, env(safe-area-inset-left)); width: min(306px, calc(100% - 28px)); padding: 6px 10px 7px; }
+  .progress-copy { margin-bottom: 5px; gap: 8px; }
+  .progress-copy > span { font-size: 12px; }
+  .progress-copy > strong { font-size: 18px; }
+  .progress-track { height: 6px; }
+  .combo { top: 151px; right: 18px; gap: 6px; }
+  .combo > strong { font-size: 42px; }
+  .combo > span { font-size: 10px; }
+  .combo b { font-size: 23px; }
+  .dock { left: max(10px, env(safe-area-inset-left)); bottom: max(12px, env(safe-area-inset-bottom)); width: calc(100% - max(10px, env(safe-area-inset-left)) - max(10px, env(safe-area-inset-right))); max-width: none; padding: 5px 8px 4px; border-radius: 4px 6px 3px 4px; }
+  .weapon-main { min-height: 42px; gap: 7px; }
+  .weapon-symbol { width: 32px; }
+  .weapon-symbol svg { height: 27px; }
+  .weapon-copy > strong { font-size: 18px; letter-spacing: .1px; }
+  .ammo { gap: 7px; }
+  .ammo-count-wrap { gap: 2px; }
+  .ammo-count-wrap strong { font-size: 29px; }
+  .ammo-count-wrap > span { font-size: 10px; }
+  .ammo-rack { min-height: 24px; gap: 2px; }
+  .ammo-token { width: 6px; flex-basis: 6px; height: 20px; }
+  .ammo-rack[data-kind=shell] .ammo-token { width: 6px; flex-basis: 6px; height: 21px; }
+  .ammo-rack[data-kind=arrow] .ammo-token, .ammo-rack[data-kind=bolt] .ammo-token { height: 24px; width: 4px; flex-basis: 4px; }
+  .ammo-rack[data-kind=bolt] .ammo-token { height: 20px; }
+  .reload { width: 42px; min-width: 42px; height: 42px; min-height: 42px; padding: 8px; }
+  .reload > span, .reload kbd { display: none; }
+  .weapon-feedback { min-height: 21px; grid-template-columns: minmax(0, 1fr) 75px; margin: 0 2px 2px; gap: 9px; }
+  .feedback-head > strong { font-size: 11px; }
+  .feedback-track { height: 5px; }
+  .weapon-bottom { min-height: 42px; }
+  .weapon-slots { gap: 7px; }
+  .weapon-slots button { min-height: 42px; min-width: 42px; padding: 4px 8px; font-size: 16px; }
+  .weapon-slots kbd { display: none; }
+  .toast { width: 310px; padding: 14px 17px; gap: 11px; }
+  .toast small { font-size: 11px; }
+  .toast strong { font-size: 27px; }
+  .toast div > span { font-size: 12px; }
+  .toast-mark { font-size: 35px; }
+  .overlay { padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); }
+  .dialog { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); padding: 22px; }
+  .dialog h2 { font-size: 41px; }
+  .dialog > p:not(.eyebrow) { font-size: 15px; }
+  .dialog .primary { font-size: 21px; min-height: 53px; }
+  .secondary { font-size: 13px; }
+  .setting { font-size: 13px; }
+  .summary-score > strong { font-size: 65px; }
+  .summary-grid { gap: 8px; }
+  .summary-grid span { font-size: 10px; }
+  .help-row { gap: 10px; margin: 15px 0; }
+  .help-row p { font-size: 15px; }
+  .help-row strong { font-size: 15px; }
+  .help-row > span { width: 25px; height: 25px; font-size: 15px; }
+  .arsenal-dialog { padding: 16px 12px; max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); }
+  .arsenal-header h2 { font-size: 34px; margin-bottom: 7px; }
+  .arsenal-header .eyebrow { font-size: 11px; }
+  .arsenal-header .icon-button { width: 42px; height: 42px; }
+  .arsenal-dialog > .arsenal-intro { font-size: 12px; margin-bottom: 9px; }
+  .arsenal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 2px 8px; }
+  .arsenal-card { min-height: 190px; padding: 10px 2px 5px; gap: 7px; }
+  .arsenal-icon { width: 74px; }
+  .arsenal-icon svg { height: 33px; }
+  .arsenal-copy { padding: 9px 8px; }
+  .arsenal-copy > strong { font-size: 18px; }
+  .arsenal-copy > span { font-size: 14px; }
+  .arsenal-copy > small { font-size: 11px; }
+  .arsenal-dialog > .primary { margin-top: 10px; min-height: 49px; font-size: 20px; }
+}
+@media (max-width: 360px) {
+  .topbar { gap: 8px; }
+  .top-actions { gap: 6px; }
+  .stats { gap: 12px; }
+  .stat strong { font-size: 23px; }
+  .score-stat strong { font-size: 34px; }
+  .menu-content { max-width: calc(100% - 32px); }
+  h1 { font-size: 79px; }
+  .lead { font-size: 19px; }
+  .intro { font-size: 13px; }
+  .menu-links .text-button { font-size: 13px; padding: 8px; }
+  .menu-footer { gap: 10px; }
+  .control-hint { font-size: 11px; }
+  .weapon-symbol { display: none; }
+  .weapon-copy > strong { font-size: 16px; }
+  .arsenal-header h2 { font-size: 30px; }
+  .arsenal-copy > strong { font-size: 17px; }
+}
+@media (max-height: 710px) and (max-width: 600px) {
+  .menu-content { top: max(56px, calc(env(safe-area-inset-top) + 48px)); transform: translateX(-50%); }
+  .menu-content > .eyebrow { display: none; }
+  h1 { font-size: clamp(62px, 10.6vh, 76px); margin-bottom: 18px; }
+  .lead { font-size: 19px; }
+  .intro { display: none; }
+  .menu .primary { min-height: 55px; font-size: 26px; }
+  .control-hint { font-size: 11px; margin: 10px auto 12px; }
+  .menu-footer strong { font-size: 24px; }
+  .dialog { padding: 19px; }
+}
+@media (max-height: 600px) and (max-width: 600px) {
+  .menu { overflow-y: auto; }
+  .menu-content { padding-bottom: 150px; }
+  .control-hint { display: none; }
+}
+
+/* Short landscape stays a field, with compact signs tucked into its corners. */
+@media (max-height: 500px) and (min-width: 601px) {
+  .topbar { padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); gap: 18px; }
+  .icon-button { width: 43px; height: 43px; }
+  .stats { gap: 24px; }
+  .stat > span { font-size: 11px; }
+  .stat strong { font-size: 26px; }
+  .score-stat strong { font-size: 40px; -webkit-text-stroke-width: 2px; }
+  .menu-content { width: 385px; left: 5%; top: 50%; max-width: calc(100% - 220px); }
+  .menu-content > .eyebrow { font-size: 15px; padding: 3px 14px; margin-bottom: 12px; }
+  h1 { font-size: 67px; line-height: .9; margin-bottom: 14px; -webkit-text-stroke-width: 4px; text-shadow: 2px 3px #56391b, 4px 6px #362817; }
+  h1 br { display: none; }
+  h1 span { margin-left: 4px; }
+  .lead { font-size: 19px; }
+  .intro { font-size: 13px; margin-bottom: 12px; }
+  .menu .primary { min-height: 49px; max-width: 305px; font-size: 25px; }
+  .control-hint { max-width: 330px; font-size: 11px; margin: 8px auto; }
+  .menu-footer { max-width: 320px; }
+  .menu-footer strong { font-size: 23px; }
+  .menu-footer > span { font-size: 10px; }
+  .menu-links .text-button { min-height: 36px; font-size: 11px; padding: 7px 9px; }
+  .progress { top: max(72px, calc(env(safe-area-inset-top) + 62px)); left: max(16px, env(safe-area-inset-left)); width: 274px; padding: 5px 9px 6px; }
+  .progress-copy { margin-bottom: 4px; }
+  .progress-copy > span { font-size: 11px; }
+  .progress-copy > strong { font-size: 17px; }
+  .progress-track { height: 5px; }
+  .combo { top: 70px; right: 22px; }
+  .combo > strong { font-size: 36px; }
+  .combo > span { font-size: 9px; }
+  .combo b { font-size: 22px; }
+  .dock { left: max(14px, env(safe-area-inset-left)); bottom: max(10px, env(safe-area-inset-bottom)); width: 500px; max-width: calc(100% - 175px); padding: 4px 8px 3px; }
+  .weapon-main { min-height: 39px; gap: 8px; }
+  .weapon-symbol { width: 38px; }
+  .weapon-copy > strong { font-size: 20px; }
+  .ammo-count-wrap strong { font-size: 28px; }
+  .ammo-count-wrap > span { font-size: 11px; }
+  .reload { min-width: 42px; min-height: 40px; padding: 6px; }
+  .reload > span { display: none; }
+  .weapon-feedback { min-height: 20px; margin: 0 2px 1px; }
+  .feedback-head > strong { font-size: 11px; }
+  .weapon-bottom { min-height: 37px; }
+  .weapon-slots button { min-height: 37px; font-size: 16px; padding: 3px 8px; }
+  .toast { top: 22%; width: 330px; padding: 12px 17px; }
+  .toast strong { font-size: 27px; }
+  .toast div > span { font-size: 12px; }
+  .overlay { padding: 12px 16px; }
+  .dialog { max-height: calc(100vh - 26px); max-height: calc(100dvh - 26px); padding: 20px; }
+  .dialog h2 { font-size: 34px; }
+  .dialog > p:not(.eyebrow) { font-size: 15px; }
+  .dialog .primary { min-height: 46px; margin-top: 13px; font-size: 20px; }
+  .secondary { min-height: 40px; margin-top: 8px; font-size: 13px; }
+  .setting { margin: 14px 0 10px; font-size: 13px; }
+  .dialog .dialog-hint { font-size: 11px; margin-top: 10px; }
+  .summary-score { margin: 10px 0 13px; }
+  .summary-score > strong { font-size: 49px; }
+  .summary-grid { padding-top: 12px; }
+  .summary-grid strong { font-size: 23px; }
+  .dialog .summary-weapon { font-size: 12px; margin-top: 12px; }
+  .help-dialog { max-width: 620px; }
+  .help-row { margin: 13px 0; }
+  .help-row p { font-size: 15px; }
+  .help-row strong { font-size: 14px; }
+  .arsenal-dialog { max-width: 800px; padding: 12px 16px; max-height: calc(100vh - 26px); max-height: calc(100dvh - 26px); }
+  .arsenal-header h2 { font-size: 31px; margin-bottom: 3px; }
+  .arsenal-header .eyebrow { font-size: 10px; margin-bottom: 3px; }
+  .arsenal-header .icon-button { width: 42px; height: 42px; }
+  .arsenal-dialog > .arsenal-intro { font-size: 12px; margin-bottom: 7px; }
+  .arsenal-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding-bottom: 6px; }
+  .arsenal-card { min-height: 182px; gap: 6px; padding: 9px 3px 6px; }
+  .arsenal-icon { width: 72px; }
+  .arsenal-icon svg { height: 30px; }
+  .arsenal-copy { padding: 8px; gap: 6px; }
+  .arsenal-copy > strong { font-size: 18px; }
+  .arsenal-copy > span { font-size: 14px; }
+  .arsenal-copy > small { font-size: 11px; }
+  .arsenal-dialog > .primary { min-height: 44px; margin-top: 8px; font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 </style>
 </head>
 <body>
@@ -49,12 +455,12 @@ body{color:var(--paper)}
     <div id="vignette" aria-hidden="true"></div>
     <header class="topbar">
       <a class="brand" href="#" aria-label="Federjagd — Spiel pausieren" id="brand-link">
-        <span class="brand-mark" aria-hidden="true">✳</span>
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 40"><path d="M5 35C4 16 15 2 29 3c1 16-7 28-24 32Z"/><path d="m5 35 18-24M11 26l-1-9m8 0 9-2"/></svg></span>
         <span>FEDERJAGD<span class="brand-sub">TED JAGT. MEISTER FLIEGT.</span></span>
       </a>
       <div id="stats" class="stats" hidden>
         <div class="stat score-stat"><span>PUNKTE</span><strong id="score">0</strong></div>
-        <div class="stat"><span>JAGDZEIT</span><strong id="time">0:00</strong></div>
+        <div class="stat"><span>ZEIT</span><strong id="time">0:00</strong></div>
       </div>
       <div class="top-actions">
         <button class="icon-button" id="sound" aria-label="Ton ausschalten" title="Ton umschalten (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4 6 8H3v8h3l5 4V4Z"/><path class="sound-waves" d="M15 8c3 2 3 6 0 8m3-11c5 4 5 10 0 14"/><path class="sound-slash" d="m16 9 6 6m0-6-6 6"/></svg></button>
@@ -65,91 +471,85 @@ body{color:var(--paper)}
     <section id="menu" class="menu" aria-labelledby="title">
       <div class="menu-shade" aria-hidden="true"></div>
       <div class="menu-content">
-        <p class="eyebrow">ENDLOS IM MOOR</p>
-        <h1 id="title">FEDER<br><span>JAGD.</span></h1>
-        <p class="lead">Eine Katze. Viel zu viele Meister.</p>
-        <p class="intro">Vom Bogen bis zur Minigun.<br>Deine Abschüsse bringen neue Waffen.</p>
-        <div class="menu-progression" aria-label="Waffenfolge">
-          <div><span class="step-number">01</span><strong>BOGEN</strong><small>AB START</small></div>
-          <span class="step-line" aria-hidden="true"></span>
-          <div><span class="step-number">02–15</span><strong>ARSENAL</strong><small>MIT ABSCHÜSSEN</small></div>
-          <span class="step-line" aria-hidden="true"></span>
-          <div><span class="step-number">16</span><strong>MINIGUN</strong><small id="menu-final-kills">390 ABSCHÜSSE</small></div>
-        </div>
-        <button id="start" class="primary" disabled><span id="start-label">FOTOS WERDEN GELADEN</span><span aria-hidden="true">▶</span></button>
-        <p class="control-hint"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 2 10 9-6 1-2 5Z"/></svg><span>Bogen: halten, spannen, loslassen. Tippen geht auch.</span></p>
-        <div class="menu-footer"><span>BESTMARKE <strong id="menu-best">0</strong></span><div class="menu-links"><button class="text-button" id="menu-arsenal">16 WAFFEN</button><button class="text-button" id="howto">SO SPIELST DU</button></div></div>
+        <p class="eyebrow">TEDS REVIER</p>
+        <h1 id="title">FEDER<br><span>JAGD!</span></h1>
+        <p class="lead">Ted jagt. Du fliegst!</p>
+        <p class="intro">Treffen. Nachladen. Weiterjagen.</p>
+        <span id="menu-final-kills" class="sr-only">390 ABSCHÜSSE</span>
+        <button id="start" class="primary" disabled><span id="start-label">WIRD GELADEN …</span></button>
+        <p class="control-hint">Bogen: halten & loslassen. Oder kurz tippen!</p>
+        <div class="menu-footer"><span>REKORD <strong id="menu-best">0</strong></span><div class="menu-links"><button class="text-button" id="menu-arsenal">WAFFEN</button><button class="text-button" id="howto">SPIELREGELN</button></div></div>
         <p id="load-error" class="load-error" hidden>Die Fotos konnten nicht geladen werden. Bitte die vollständige HTML-Datei erneut öffnen.</p>
       </div>
     </section>
 
     <section id="progress" class="progress" hidden aria-label="Fortschritt bis zur nächsten Waffe">
-      <div class="progress-copy"><span id="progress-label">NÄCHSTE: ARMBRUST</span><strong id="progress-count">0 / 12</strong></div>
+      <div class="progress-copy"><span id="progress-label">NÄCHSTE: ARMBRUST</span><strong id="progress-count">NOCH 12</strong></div>
       <div class="progress-track" role="progressbar" id="kill-progress" aria-label="Abschüsse für die nächste Waffe" aria-valuemin="0" aria-valuemax="12" aria-valuenow="0"><div id="progress-fill"></div></div>
-      <div class="progress-meta"><span id="stage-label">WAFFE 1 / 16</span><span id="progress-total">0 ABSCHÜSSE GESAMT</span></div>
+      <div class="progress-meta sr-only"><span id="stage-label">WAFFE 1 / 16</span><span id="progress-total">0 ABSCHÜSSE GESAMT</span></div>
     </section>
     <div id="combo" class="combo" aria-live="off" hidden><strong id="combo-count">5</strong><span>TREFFERSERIE <b id="combo-multiplier">×2</b></span></div>
 
     <section id="dock" class="dock" hidden aria-label="Waffe und Munition">
       <div class="weapon-main">
         <span class="weapon-symbol" id="weapon-symbol" aria-hidden="true"><svg viewBox="0 0 80 36"><path d="M35 3Q65 18 35 33M35 3 45 18 35 33M10 18h58m-7-5 7 5-7 5"/></svg></span>
-        <div class="weapon-copy"><span id="weapon-kicker">BOGENSEHNE</span><strong id="weapon-name">Pfeil und Bogen</strong></div>
-        <div class="ammo"><strong id="ammo-count">1</strong><span id="ammo-max">/ 1</span></div>
+        <div class="weapon-copy"><span id="weapon-kicker" class="sr-only">BOGENSEHNE</span><strong id="weapon-name">Bogen</strong></div>
+        <div class="ammo"><div id="ammo-rack" class="ammo-rack" data-kind="arrow" aria-hidden="true"></div><div class="ammo-count-wrap"><strong id="ammo-count">1</strong><span id="ammo-max">/ 1</span></div></div>
         <button id="reload" class="reload" aria-label="Nachladen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 9a7 7 0 1 0 .4 5M19 3v6h-6"/></svg><span id="reload-label">NACHLADEN</span><kbd>R</kbd></button>
       </div>
       <div class="weapon-feedback" id="weapon-feedback" data-kind="charge">
-        <div class="feedback-head"><span id="feedback-label">BOGENSPANNUNG</span><strong id="feedback-status">HALTEN & LOSLASSEN</strong></div>
+        <div class="feedback-head"><span id="feedback-label" class="sr-only">BOGENSPANNUNG</span><strong id="feedback-status">HALTEN & LOSLASSEN</strong></div>
         <div class="feedback-track" id="feedback-meter" role="progressbar" aria-label="Bogenspannung" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="feedback-fill"></div></div>
-        <span id="feedback-hint" class="feedback-hint">Voll gespannt durchschlägt ein Pfeil zwei Ziele.</span>
+        <span id="feedback-hint" class="feedback-hint sr-only">Voll gespannt durchschlägt ein Pfeil zwei Ziele.</span>
       </div>
       <div class="weapon-bottom">
         <div id="weapon-slots" class="weapon-slots" aria-label="Freigeschaltete Waffen auswählen">
           <button id="weapon-prev" aria-label="Vorherige freigeschaltete Waffe" title="Vorherige Waffe (Q)" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg><kbd>Q</kbd></button>
-          <button id="open-arsenal" aria-haspopup="dialog"><span class="arsenal-glyph" aria-hidden="true">▦</span> <span id="arsenal-count">WAFFEN 1 / 16</span></button>
+          <button id="open-arsenal" aria-haspopup="dialog"><span id="arsenal-count">WAFFEN 1 / 16</span></button>
           <button id="weapon-next" aria-label="Nächste freigeschaltete Waffe" title="Nächste Waffe (E)" disabled><kbd>E</kbd><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
         </div>
         <span id="fire-hint" class="fire-hint">JEDE WAFFE HAT IHREN RHYTHMUS</span>
       </div>
       <div class="reload-track" aria-hidden="true"><div id="reload-fill"></div></div>
     </section>
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden><span class="toast-mark" aria-hidden="true">✳</span><div><small id="toast-kicker">FREIGESCHALTET</small><strong id="toast-title">Armbrust</strong><span id="toast-text">Nächste Stufe erreicht.</span></div></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden><span class="toast-mark" aria-hidden="true">★</span><div><small id="toast-kicker">NEUE WAFFE!</small><strong id="toast-title">Armbrust</strong><span id="toast-text">Weiter geht die Jagd!</span></div></div>
 
     <section id="pause-panel" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="dialog">
-        <p class="eyebrow">KURZE VERSCHNAUFPAUSE</p><h2 id="pause-title">Ted wartet.</h2><p>Deine Abschüsse und Waffen bleiben für diese Jagd erhalten.</p>
-        <button class="primary" id="resume">WEITERJAGEN <span aria-hidden="true">▶</span></button>
+        <p class="eyebrow">TED MACHT MAL PAUSE</p><h2 id="pause-title">Verschnaufen!</h2><p>Deine Waffen warten auf dich.</p>
+        <button class="primary" id="resume">WEITERJAGEN!</button>
         <button class="secondary" id="pause-arsenal">WAFFEN AUSWÄHLEN</button>
-        <button class="secondary" id="finish">JAGD BEENDEN & AUSWERTEN</button>
+        <button class="secondary" id="finish">JAGD BEENDEN</button>
         <label class="setting"><input id="motion" type="checkbox"><span>Weniger Effekte & Kamerabewegung</span></label>
         <p class="dialog-hint">Esc / P: Weiter · M: Ton · Q / E: Waffen</p>
       </div>
     </section>
     <section id="summary" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="summary-title">
       <div class="dialog summary-dialog">
-        <p class="eyebrow" id="summary-eyebrow">DIE FEDERN SIND GEZÄHLT</p><h2 id="summary-title">Gute Jagd.</h2>
+        <p class="eyebrow" id="summary-eyebrow">DIE FEDERN SIND GEZÄHLT</p><h2 id="summary-title">Gute Jagd!</h2>
         <div class="summary-score"><span>DEINE PUNKTE</span><strong id="final-score">0</strong></div>
         <div class="summary-grid"><div><span>JAGDZEIT</span><strong id="final-time">0:00</strong></div><div><span>ABSCHÜSSE</span><strong id="final-hits">0</strong></div><div><span>BESTE SERIE</span><strong id="final-combo">0</strong></div></div>
         <p id="final-weapon" class="summary-weapon">PFEIL UND BOGEN</p>
-        <button class="primary" id="restart">NOCH EINE JAGD <span aria-hidden="true">▶</span></button><button class="text-button centered" id="back-menu">ZUM STARTBILDSCHIRM</button>
+        <button class="primary" id="restart">NOCH MAL!</button><button class="text-button centered" id="back-menu">ZUM HAUPTMENÜ</button>
       </div>
     </section>
     <section id="help" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
       <div class="dialog help-dialog">
-        <p class="eyebrow">KURZ & BÜNDIG</p><h2 id="help-title">Ab ins Moor.</h2>
+        <p class="eyebrow">DIE SPIELREGELN</p><h2 id="help-title">So geht's!</h2>
         <div class="help-row"><span>01</span><p><strong>Du bist das Huhn. Ted ist der Jäger.</strong>Triff die fliegenden Meister. Goldene Hühner bringen 100 Basispunkte.</p></div>
         <div class="help-row"><span>02</span><p><strong>Jede Waffe hat ihren Rhythmus.</strong>Beim Bogen halten und zum Schießen loslassen; ein kurzer Tipp feuert einen schnellen Pfeil. Die übrigen Waffen feuern auch beim Gedrückthalten. Die Anzeige unter der Waffe erklärt Spannung, Streuung oder Drehzahl. Leer? Ted lädt automatisch nach.</p></div>
         <div class="help-row"><span>03</span><p><strong>Abschüsse bringen Waffen.</strong>Jede Jagd beginnt mit Pfeil und Bogen. Die Anzeige zählt deine Abschüsse bis zur nächsten Stufe. 16 Waffen, Minigun ab <span id="help-final-kills">390</span> Abschüssen. Zieltempo: ungefähr 20 Sekunden je Stufe bei guten Treffern.</p></div>
         <div class="help-row"><span>04</span><p><strong>Mehr Treffer, mehr Punkte.</strong>Treffer innerhalb von 2,8 Sekunden halten die Serie. Je fünf Treffer steigt der Faktor, bis ×5. Fehlschüsse unterbrechen sie.</p></div>
         <p class="dialog-hint">Tastatur: Pfeiltasten zielen · Leertaste feuert<br>R nachladen · Q/E Waffen · W Arsenal · 1–9 direkt<br>Esc/P pausieren · M Ton</p>
-        <button class="primary" id="close-help">VERSTANDEN <span aria-hidden="true">▶</span></button>
+        <button class="primary" id="close-help">ALLES KLAR!</button>
       </div>
     </section>
     <section id="arsenal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="arsenal-title">
       <div class="dialog arsenal-dialog">
-        <div class="arsenal-header"><div><p class="eyebrow">VOM BOGEN BIS ZUR MINIGUN</p><h2 id="arsenal-title">Teds Arsenal.</h2></div><button id="close-arsenal-x" class="icon-button" aria-label="Waffenauswahl schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 12"/></svg></button></div>
+        <div class="arsenal-header"><div><p class="eyebrow">VOM BOGEN BIS ZUR MINIGUN</p><h2 id="arsenal-title">Teds Waffen.</h2></div><button id="close-arsenal-x" class="icon-button" aria-label="Waffenauswahl schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 12"/></svg></button></div>
         <p class="arsenal-intro" id="arsenal-intro">Jede neue Waffe wird durch Abschüsse freigeschaltet.</p>
         <div id="arsenal-grid" class="arsenal-grid" aria-label="Alle 16 Waffen"></div>
-        <button class="primary" id="close-arsenal">ZURÜCK ZUR JAGD <span aria-hidden="true">▶</span></button>
+        <button class="primary" id="close-arsenal">ZURÜCK ZUR JAGD</button>
       </div>
     </section>
     <div id="announcer" class="sr-only" aria-live="polite"></div>
@@ -2414,7 +2814,7 @@ body{color:var(--paper)}
   let muted=storage.get('muted',false)===true;
   let reducedMotion=storage.get('motion',matchMedia('(prefers-reduced-motion: reduce)').matches)===true;
   let ready=false,renderer=null,lastFrame=0,lastUI=0,toastLeft=0,helpFrom='menu',heldPointer=null;
-  let arsenalFrom='menu',arsenalReturnFocus=null,lastWeaponVisual=null;
+  let arsenalFrom='menu',arsenalReturnFocus=null,lastWeaponVisual=null,lastAmmoVisual=null;
   const arsenalButtons=[];
   let keyboardFire=false,lastHaptic=-1000;
   const keys=new Set();
@@ -2424,6 +2824,7 @@ body{color:var(--paper)}
   engine.reducedMotion=reducedMotion;
   const canvas=$('scene'),assets={};
   const els={score:$('score'),time:$('time'),weaponName:$('weapon-name'),ammo:$('ammo-count'),ammoMax:$('ammo-max'),progressLabel:$('progress-label'),progressCount:$('progress-count'),progressFill:$('progress-fill'),reloadLabel:$('reload-label'),reloadFill:$('reload-fill'),reload:$('reload'),combo:$('combo'),comboCount:$('combo-count'),comboMult:$('combo-multiplier')};
+  const ammoTokens=Array.from({length:8},()=>{const token=document.createElement('span');token.className='ammo-token is-empty';$('ammo-rack').append(token);return token;});
   document.body.dataset.mode='menu';
   $('menu-best').textContent=number(best); $('motion').checked=reducedMotion;
   $('menu-final-kills').textContent=WEAPONS.at(-1).unlockKills+' ABSCHÜSSE';
@@ -2466,18 +2867,28 @@ body{color:var(--paper)}
       arsenalButtons.push(button);
     });
   }
+  function syncAmmoRack(w){
+    const current=engine.ammo[engine.weaponIndex],key=w.id+':'+current;
+    if(lastAmmoVisual===key)return;lastAmmoVisual=key;
+    const rack=$('ammo-rack'),finite=Number.isFinite(w.ammo),slots=finite?Math.min(8,w.ammo):0;
+    rack.dataset.kind=!finite?'infinite':w.projectile==='arrow'?'arrow':w.projectile==='bolt'?'bolt':w.family==='shotgun'?'shell':'round';
+    rack.classList.toggle('is-scaled',finite&&w.ammo>8);
+    rack.title=finite&&w.ammo>8?'Magazinfüllstand – genaue Schusszahl daneben':finite?'Verbleibende Munition':'Unbegrenzte Munition';
+    const filled=finite?Math.ceil(Math.max(0,current)/w.ammo*slots):0;
+    ammoTokens.forEach((token,i)=>{token.hidden=i>=slots;token.className='ammo-token '+(i<filled?'is-loaded':'is-empty');});
+  }
   function syncArsenal(){
     const inRun=engine.mode==='playing'||engine.mode==='paused';
-    $('arsenal-intro').textContent=inRun?number(engine.hits)+' Abschüsse · '+(engine.unlocked+1)+' von '+WEAPONS.length+' Waffen freigeschaltet.':'Jede Jagd startet mit dem Bogen. Abschüsse schalten die nächsten Waffen frei.';
+    $('arsenal-intro').textContent=inRun?(engine.unlocked+1)+' von '+WEAPONS.length+' Waffen freigespielt. Such dir eine aus!':'Jede Jagd startet mit dem Bogen. Hol dir alle 16 Waffen!';
     for(let i=0;i<arsenalButtons.length;i++){
       const button=arsenalButtons[i],w=WEAPONS[i],locked=i>engine.unlocked,selected=i===engine.weaponIndex;
       button.disabled=!inRun||locked;button.classList.toggle('is-locked',locked);button.classList.toggle('is-selected',selected);
       button.setAttribute('aria-pressed',String(selected));
-      const status=locked?'Ab '+w.unlockKills+' Abschüssen':selected?'Ausgerüstet':'Verfügbar';
+      const status=locked?w.unlockKills+' Abschüsse nötig':selected?'In Teds Pfoten':'Nehmen!';
       button.querySelector('.arsenal-status').textContent=status;
       button.setAttribute('aria-label',(i+1)+'. '+w.name+'. '+status+'. '+(w.tip||w.description||''));
     }
-    $('close-arsenal').firstChild.textContent=arsenalFrom==='menu'?'ZUM STARTBILDSCHIRM ':arsenalFrom==='paused'?'ZURÜCK ZUR PAUSE ':'WEITERJAGEN ';
+    $('close-arsenal').firstChild.textContent=arsenalFrom==='menu'?'ZUM HAUPTMENÜ':arsenalFrom==='paused'?'ZURÜCK ZUR PAUSE':'WEITERJAGEN!';
   }
   function openArsenal(){
     if(!['menu','playing','paused'].includes(engine.mode))return;
@@ -2501,7 +2912,7 @@ body{color:var(--paper)}
   function loadAsset(name,src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{assets[name]=im;resolve();};im.onerror=reject;im.src=src;});}
   Promise.all([loadAsset('meister',GAME_ASSETS.meister),loadAsset('ted',GAME_ASSETS.ted)]).then(()=>{
     renderer=new GameRenderer(canvas,assets); resize(); ready=true;
-    $('start').disabled=false;$('start-label').textContent='JAGD STARTEN';
+    $('start').disabled=false;$('start-label').textContent="LOS GEHT'S!";
     for(let i=0;i<4;i++){engine.spawn(true);engine.targets[i].x=engine.width*(.4+i*.16);}
     lastFrame=performance.now();requestAnimationFrame(frame);
   }).catch(error=>{
@@ -2548,7 +2959,7 @@ body{color:var(--paper)}
     }
     if(type==='unlock'){
       const w=WEAPONS[details.index];
-      sound.play('unlock');$('toast-kicker').textContent='WAFFE '+(details.index+1)+' / '+WEAPONS.length+' FREIGESCHALTET';showToast(details.name,w.description||w.kicker);
+      sound.play('unlock');$('toast-kicker').textContent='NEUE WAFFE!';showToast(details.name,w.id==='minigun'?"Jetzt fliegen die Federn!":'Weiter geht die Jagd!');
       $('announcer').textContent=details.name+' freigeschaltet und ausgerüstet.';
       if(!reducedMotion&&navigator.vibrate)try{navigator.vibrate([30,30,50]);}catch(_){}
       return;
@@ -2570,8 +2981,8 @@ body{color:var(--paper)}
     const isNew=engine.score>best;
     if(isNew){best=engine.score;storage.set('best',best);}
     $('menu-best').textContent=number(best);
-    $('summary-eyebrow').textContent=isNew?'NEUE BESTMARKE IM MOOR':'DIE FEDERN SIND GEZÄHLT';
-    $('summary-title').textContent=isNew?'Sauber, Ted.':'Gute Jagd.';
+    $('summary-eyebrow').textContent=isNew?'NEUER REKORD!':'DIE FEDERN SIND GEZÄHLT';
+    $('summary-title').textContent=isNew?'Sauber, Ted!':'Gute Jagd!';
     $('final-score').textContent=number(engine.score);$('final-time').textContent=fmt(engine.elapsed);
     $('final-hits').textContent=number(engine.hits);$('final-combo').textContent=number(engine.bestCombo);
     $('final-weapon').textContent='WAFFE '+(engine.unlocked+1)+' / '+WEAPONS.length+': '+WEAPONS[engine.unlocked].name+' · BESTMARKE '+number(best);
@@ -2663,9 +3074,14 @@ body{color:var(--paper)}
 
   function syncUI(){
     const w=engine.weapon;
-    els.score.textContent=number(engine.score);els.time.textContent=fmt(engine.elapsed);
+    const scoreText=number(engine.score);
+    els.score.textContent=scoreText;els.time.textContent=fmt(engine.elapsed);
+    // Keep a long endless-run score clear of the phone's pause and sound buttons.
+    const phoneScoreSize=engine.width<=360?34:Math.min(44,engine.width*.112);
+    els.score.style.fontSize=engine.width<=600&&scoreText.length>7?(phoneScoreSize*6.5/scoreText.length).toFixed(1)+'px':'';
     els.weaponName.textContent=w.shortName||w.name;els.weaponName.title=w.name;els.ammo.textContent=Number.isFinite(engine.ammo[engine.weaponIndex])?engine.ammo[engine.weaponIndex]:'∞';
     els.ammoMax.textContent=Number.isFinite(w.ammo)?'/ '+w.ammo:'';
+    syncAmmoRack(w);
     $('weapon-kicker').textContent=String(engine.weaponIndex+1).padStart(2,'0')+' / '+WEAPONS.length+' · '+w.kicker;
     els.reload.disabled=!Number.isFinite(w.ammo)||engine.reloadLeft>0||engine.ammo[engine.weaponIndex]===w.ammo;
     const projectile=['bow','crossbow','dual_crossbow'].includes(w.id);
@@ -2682,12 +3098,12 @@ body{color:var(--paper)}
       const next=WEAPONS[engine.unlocked+1];
       const required=next.unlockKills-WEAPONS[engine.unlocked].unlockKills,earned=Math.max(0,engine.hits-WEAPONS[engine.unlocked].unlockKills);
       els.progressLabel.textContent='NÄCHSTE: '+(next.shortName||next.name).toUpperCase();
-      els.progressCount.textContent=earned+' / '+required;
+      els.progressCount.textContent='NOCH '+Math.max(0,required-earned);
       els.progressFill.style.width=Math.min(100,earned/required*100)+'%';
       $('kill-progress').setAttribute('aria-valuemax',String(required));$('kill-progress').setAttribute('aria-valuenow',String(earned));
       $('kill-progress').setAttribute('aria-valuetext',earned+' von '+required+' Abschüssen zur '+next.name);
-    }else {els.progressLabel.textContent='ALLE 16 WAFFEN FREIGESCHALTET';els.progressCount.textContent='∞';els.progressFill.style.width='100%';$('kill-progress').setAttribute('aria-valuemax','1');$('kill-progress').setAttribute('aria-valuenow','1');$('kill-progress').setAttribute('aria-valuetext','Alle Waffen freigeschaltet');}
-    $('stage-label').textContent='STUFE '+(engine.unlocked+1)+' / '+WEAPONS.length;
+    }else {els.progressLabel.textContent='ALLE WAFFEN GEHÖREN DIR!';els.progressCount.textContent='∞';els.progressFill.style.width='100%';$('kill-progress').setAttribute('aria-valuemax','1');$('kill-progress').setAttribute('aria-valuenow','1');$('kill-progress').setAttribute('aria-valuetext','Alle Waffen freigeschaltet');}
+    $('stage-label').textContent='WAFFE '+(engine.unlocked+1)+' / '+WEAPONS.length;
     $('progress-total').textContent=number(engine.hits)+' ABSCHÜSSE GESAMT';
     $('arsenal-count').textContent='WAFFEN '+(engine.unlocked+1)+' / '+WEAPONS.length;
     $('weapon-prev').disabled=engine.unlocked<1;$('weapon-next').disabled=engine.unlocked<1;
