@@ -4,27 +4,232 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#191512">
-  <meta name="description" content="Stinkefinger Ninja. Diana schneidet, Martin wirft, Lara liefert Boni und Ted eskaliert. Ein kurzes Wischspiel für PC und Android mit euren echten Gesichtern.">
+  <meta name="description" content="Stinkefinger Ninja. Vier Figuren werfen aus den Ecken. Diana und Martin liefern Früchte, Lara Boni und Ted nur fiese Minuspunkte. Ein kurzes Wischspiel für PC und Android mit euren echten Gesichtern.">
   <title>Stinkefinger Ninja · Kurz. Saftig. Unverschämt.</title>
-  <style>/* @SN:UI — original bright arcade marks over a dark cutting board. */
-:root{color-scheme:dark;--ink:#171512;--paper:#fff0d7;--lime:#d4fa51;--orange:#ff9a47;--pink:#fc719f;--muted:#b7a591;--line:#514030;font-family:"Trebuchet MS",Arial,Helvetica,sans-serif;font-size:16px;background:var(--ink);color:var(--paper)}
-*{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{cursor:wait;opacity:.58}button:focus-visible,canvas:focus-visible{outline:3px solid var(--lime);outline-offset:4px}button,img,svg{user-select:none;-webkit-user-select:none}img{-webkit-user-drag:none}svg{display:block;width:24px;height:24px;flex-shrink:0}[hidden]{display:none!important}.svg-defs{position:absolute;width:0;height:0;overflow:hidden}.no-script{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);z-index:99;padding:30px}#app{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;height:100dvh;isolation:isolate;overflow:hidden}.hud{grid-row:1;grid-column:1;min-height:74px;display:flex;align-items:center;gap:24px;padding:7px max(18px,env(safe-area-inset-right)) 7px max(20px,env(safe-area-inset-left));border-bottom:1px solid #896c445c;background:#171512;z-index:5}.brand{display:flex;align-items:center;gap:9px;border:0;background:none;padding:0;text-align:left;flex-shrink:0;min-height:56px}.brand-mark{width:39px;height:43px;background:var(--lime);color:var(--ink);clip-path:polygon(13% 0,100% 0,87% 100%,0 100%);display:grid;place-items:center}.brand-mark svg{width:28px;height:28px}.brand>span:last-child{font-family:"Arial Black",Arial,sans-serif;font-size:12px;font-weight:900;line-height:1.05;letter-spacing:.4px}.brand strong{display:block;font-size:28px;letter-spacing:1.7px}.header-motto{font-size:12px;font-weight:900;letter-spacing:1.5px;color:var(--muted);margin:0}.utilities{margin-left:auto;display:flex;align-items:center;gap:1px}.icon-button{position:relative;width:56px;height:56px;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:8px;padding:0}.icon-button:hover:not(:disabled){background:#2b251d;border-color:#6c583b}.icon-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.icon-button:disabled{opacity:.25;cursor:default}.mute-slash{display:none;position:absolute;width:31px;height:3px;background:var(--pink);transform:rotate(-43deg);box-shadow:0 1px #171512}.icon-button[aria-pressed="true"] .mute-slash{display:block}.game-hud{display:flex;align-items:center;gap:32px;margin-left:30px}.score-block,.clock-block{display:flex;align-items:baseline;gap:10px}.score-block>span,.clock-block>span{font-size:12px;font-weight:900;letter-spacing:1px;color:var(--muted)}.score-block>strong{font-size:35px;line-height:1;font-weight:900;letter-spacing:-1px;color:var(--lime);font-variant-numeric:tabular-nums}.clock-block>strong{font-size:29px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums}.clock-block.is-urgent strong{color:var(--pink)}.lives{display:flex;gap:6px;color:var(--pink)}.lives svg{width:25px;height:24px}.lives svg.is-lost{color:#45392e}.lives.is-zen{color:var(--lime)}.lives.is-zen:after{content:'ZEN';font-size:16px;font-weight:900;letter-spacing:2px}.lives.is-zen svg{display:none}
-.arena{grid-row:2;grid-column:1;position:relative;overflow:hidden;min-height:0;min-width:0;touch-action:none;background:#3b251b}.arena>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}.ready-hint{position:absolute;left:50%;top:19%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 7px #000b;padding:12px 16px}.ready-hint>strong{font-size:17px;letter-spacing:.7px;max-width:340px}.ready-hint>span:last-child{font-size:14px;color:#ffe3b8}.ready-line{width:88px;height:4px;background:var(--lime);transform:rotate(-7deg);margin-bottom:4px;box-shadow:15px 7px 0 -1px var(--pink)}.active-bonuses{position:absolute;top:11px;left:14px;display:flex;gap:8px;pointer-events:none}.buff{font-size:14px;font-weight:900;background:var(--lime);color:var(--ink);padding:7px 10px;border:2px solid var(--ink);border-radius:5px;box-shadow:2px 3px 0 #0005}.buff b{margin-left:5px;white-space:nowrap}.slow-buff{background:#90e7fa}.stage-label{position:absolute;top:14px;right:17px;font-size:14px;font-weight:900;letter-spacing:1.1px;color:#ffe7c6aa;pointer-events:none;text-align:right}.toast{position:absolute;z-index:40;left:50%;top:20px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:7px;padding:10px 15px;max-width:min(520px,calc(100% - 32px));font-size:15px;line-height:1.4;font-weight:800;text-align:center;pointer-events:none}
-/* All four portraits stay visible while the board remains fully interactive. */
-.cast-footer{grid-row:3;grid-column:1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:25px;background:#1d1914;border-top:1px solid #9c79484a;padding:5px max(18px,env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));min-height:100px;z-index:4}.cast-strip{display:flex;align-items:end;gap:12px}.cast-person{position:relative;display:flex;flex-direction:column;align-items:center;width:70px;margin:0;isolation:isolate}.cast-person:before{content:"";position:absolute;z-index:-1;top:7px;width:55px;height:55px;border-radius:50%;background:#44352b}.cast-person img{display:block;width:65px;height:62px;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2px 3px #0005)}.cast-person figcaption{font-size:14px;font-weight:900;line-height:1.25;margin-top:3px;color:#cab49c}.cast-person.is-speaking:before{background:#647532;box-shadow:0 0 0 2px var(--lime)}.cast-person.is-speaking figcaption{color:var(--lime)}.cast-person.ted-person.is-speaking:before{background:#79412d;box-shadow:0 0 0 2px var(--orange)}.cast-comment{min-width:0}.cast-comment>span:first-child{font-size:12px;letter-spacing:1px;font-weight:900;color:var(--orange)}.cast-comment p{font-size:16px;font-weight:800;line-height:1.25;margin:4px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cast-comment>span:last-child{font-size:12px;letter-spacing:.3px;color:#9d8c79}.special-button{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;min-width:156px;height:73px;border:2px solid #685a38;border-radius:8px;background:#29241a;box-shadow:3px 3px 0 #080706; padding:5px 11px;opacity:.72;cursor:pointer}.charge-fill{position:absolute;inset:auto auto 0 0;height:100%;width:0;background:#66792c;z-index:-1}.special-hands{display:flex;align-items:end;justify-content:center;width:49px;height:58px}.special-hands img{width:30px;height:56px;object-fit:contain}.special-hands img:first-child{margin-right:-9px;transform:rotate(-12deg)}.special-hands img:last-child{transform:rotate(12deg)}.special-copy{display:flex;flex-direction:column;align-items:center;gap:4px}.special-copy strong{font-size:18px;letter-spacing:.4px;font-weight:900}.special-copy>span{font-size:14px;font-weight:900;color:#d1c9aa}.special-button.is-ready{border-color:var(--lime);opacity:1;box-shadow:3px 3px 0 #080706,0 0 18px #c9ef4730}.special-button.is-ready .charge-fill{background:var(--lime)}.special-button.is-ready .special-copy{color:var(--ink)}.special-button.is-ready .special-copy>span{color:#2e3d16}
-/* Poster menu and compact overlays. Faces themselves are never rotated or stretched. */
-.overlay{position:absolute;inset:74px 0 0;z-index:20;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}.menu-overlay{background:#1c1813;background-image:radial-gradient(ellipse at 80% 30%,#79532628,transparent 60%),repeating-linear-gradient(0deg,transparent 0,transparent 90px,#9a714511 91px,#9a714511 92px);padding:32px 34px calc(28px + env(safe-area-inset-bottom))}.menu-layout{width:min(1170px,100%);margin:auto;display:grid;grid-template-columns:1.04fr .96fr;gap:46px;min-height:100%;align-items:center}.menu-intro{min-width:0;position:relative;z-index:2}.eyebrow{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:900;letter-spacing:1.8px;line-height:1.4;color:var(--orange);margin:0 0 17px}.eyebrow>span{width:24px;height:4px;background:var(--pink);transform:rotate(-24deg)}h1{margin:0;font-family:"Arial Black",Arial,Helvetica,sans-serif;font-weight:900;line-height:.85;letter-spacing:-3px}h1>span{display:block;font-size:42px;letter-spacing:-1.6px;white-space:nowrap;color:var(--paper);margin-bottom:11px}h1>strong{position:relative;display:block;width:max-content;font-size:137px;letter-spacing:-8px;color:var(--lime);text-shadow:5px 5px 0 #070605;font-weight:900;isolation:isolate}h1>strong:after{content:"";position:absolute;z-index:-1;left:4%;right:-4%;height:13%;bottom:4%;background:var(--pink);transform:rotate(-8deg)}.title-dot{color:var(--pink)}.tagline{font-size:23px;line-height:1.3;margin:27px 0 24px;color:#d7c5ae}.tagline strong{color:var(--paper)}.mode-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 18px}.mode-option{display:flex;flex-direction:column;align-items:start;text-align:left;gap:8px;min-width:0;padding:12px 12px 11px;border:1.5px solid #66513a;background:#30251c;border-radius:6px;position:relative}.mode-option:hover{border-color:#a68b55}.mode-option.is-selected{border-color:var(--lime);background:#3b4222;box-shadow:inset 0 0 0 1px var(--lime)}.mode-name{font-size:14px;font-weight:900;line-height:1.1;letter-spacing:.5px}.mode-option>strong{font-size:30px;line-height:1;font-weight:900;color:var(--lime);letter-spacing:-1px}.mode-option>strong>span{font-size:12px;letter-spacing:.6px;margin-left:5px;color:var(--muted)}.mode-option>small{font-size:12px;line-height:1.3;color:#cbb69f;min-height:31px}.revenge-option>strong{color:var(--orange)}.button{min-height:58px;padding:14px 22px;border:2px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:900;font-size:16px;letter-spacing:1px;text-align:center;line-height:1.2;box-shadow:4px 4px 0 #080605;transition:transform .12s,box-shadow .12s}.button:hover:not(:disabled){transform:translateY(-1px);box-shadow:4px 5px 0 #080605}.button:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 #080605}.button-primary{color:var(--ink);background:var(--lime)}.button-primary:hover:not(:disabled){background:#e0ff7a}.button-secondary{background:#3a2c20;border-color:#72583d;color:var(--paper)}.start-button{width:100%;font-size:22px;min-height:66px;letter-spacing:1.4px}.start-button svg{width:29px;height:29px}.menu-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:10px}.menu-actions>span{font-size:12px;letter-spacing:1.1px;color:#a59078;font-weight:900}.text-button{border:0;background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:14px;line-height:1.3;min-height:44px;font-weight:800}.text-button:hover{color:var(--lime)}.menu-record{font-size:14px;line-height:1.4;color:#ad997e;margin:3px 0 0}.load-status{font-size:14px;color:var(--pink);line-height:1.4;margin:12px 0 0}.load-status:empty{display:none}.menu-art{min-width:0}.hero-scene{position:relative;height:365px;isolation:isolate}.hero-sun{position:absolute;width:280px;height:280px;left:50%;top:32px;transform:translateX(-50%);border-radius:50%;background:#ee9b4a;box-shadow:0 0 0 12px #ee9b4a12,0 0 0 30px #ee9b4a07;z-index:-2}.hero-face{position:absolute;left:50%;bottom:36px;width:220px;height:292px;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(3px 6px 0 #0005);z-index:2}.hero-hand{position:absolute;width:146px;height:196px;object-fit:contain;bottom:10px;z-index:3;filter:drop-shadow(3px 5px 0 #0006)}.hero-hand-left{left:calc(50% - 180px);transform:rotate(-16deg)}.hero-hand-right{right:calc(50% - 180px);transform:rotate(14deg)}.hero-slash{position:absolute;left:0;width:103%;height:12px;background:var(--pink);transform:rotate(-26deg);z-index:-1;top:58%}.slash-two{background:var(--lime);transform:rotate(21deg);top:68%;height:7px;left:5%;width:92%}.hero-stamp{position:absolute;right:0;top:21px;border:2px solid var(--lime);color:var(--lime);border-radius:50%;width:89px;height:89px;display:grid;place-content:center;text-align:center;font-size:13px;font-weight:900;line-height:1.2;transform:rotate(13deg);z-index:4;background:#1c1813}.hero-name{position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);z-index:5;background:var(--pink);color:#231620;padding:9px 16px;font-size:16px;font-weight:900;letter-spacing:.7px;white-space:nowrap;box-shadow:3px 4px 0 #080605}.hero-orange{position:absolute;left:-17px;top:29px;width:100px;height:100px;transform:rotate(-12deg);filter:drop-shadow(4px 6px 0 #0005)}.hero-melon{position:absolute;right:-9px;bottom:4px;width:120px;height:80px;transform:rotate(-32deg);z-index:4;filter:drop-shadow(3px 5px 0 #0005)}.crew-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:31px}.crew-cards figure{margin:0;display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;padding-top:12px;border-top:1px solid #77583c}.crew-cards img{width:79px;height:86px;object-fit:contain;object-position:center bottom}.crew-cards figcaption{display:flex;flex-direction:column;gap:5px;margin-top:8px}.crew-cards strong{font-size:14px;line-height:1.2;font-weight:900;color:var(--paper)}.crew-cards figcaption>span{font-size:12px;line-height:1.4;color:#b69f84}
-.modal-overlay{display:flex;align-items:flex-start;justify-content:center;background:#0d0b09d9;backdrop-filter:blur(5px);padding:28px 20px}.modal-card{position:relative;width:min(490px,100%);margin:auto;border:1px solid #8c6742;background:#241b14;padding:30px;border-radius:10px;box-shadow:10px 12px 0 #0005;text-align:center;flex-shrink:0}.modal-photo{width:93px;height:120px;object-fit:contain;margin:0 auto 16px;display:block}.modal-card .eyebrow{justify-content:center;font-size:12px;margin-bottom:13px}.modal-card h2{margin:0;font-family:"Arial Black",Arial,sans-serif;font-size:41px;letter-spacing:-1.8px;line-height:1.05;font-weight:900}.modal-card h2 em{color:var(--lime);font-style:normal}.modal-card>p:not(.eyebrow){font-size:16px;line-height:1.5;color:#d3bea3;margin:19px 0 22px}.modal-actions{display:flex;flex-direction:column;gap:12px}.modal-actions>.text-button{min-height:44px;padding:6px;font-size:14px}.result-card{width:min(700px,100%)}.result-card h2{font-size:47px}.result-hero{display:grid;grid-template-columns:92px minmax(0,1fr) 92px;align-items:end;gap:17px;margin-top:23px;padding-bottom:15px;border-bottom:1px solid #785438}.result-hero>img{width:92px;height:128px;object-fit:contain;object-position:center bottom}.result-hero>img:last-child{height:96px}.result-score{align-self:center;display:flex;flex-direction:column;gap:5px}.result-score>span:first-child{font-size:12px;letter-spacing:1.7px;font-weight:900;color:#b8a38a}.result-score>strong{font-family:"Arial Black",Arial,sans-serif;font-size:63px;letter-spacing:-2px;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums}.result-score>span:last-child{font-size:12px;font-weight:900;color:var(--orange);line-height:1.4}.result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;text-align:center}.result-stats>div{display:flex;flex-direction:column;gap:7px;padding:12px 3px;background:#36271a;border:1px solid #6e4f31;border-radius:5px}.result-stats span{font-size:12px;line-height:1.2;color:#c8b193;font-weight:900}.result-stats strong{font-size:27px;font-weight:900;color:var(--paper)}.modal-card>p.result-time{font-size:14px;margin:14px 0 23px}.result-card.is-busted h2 em{color:var(--pink)}.result-card.is-record{border-color:var(--lime)}.help-card{width:min(620px,100%);text-align:left}.help-card .eyebrow{justify-content:start;padding-right:35px}.help-card h2{font-size:43px;margin-bottom:24px}.close-button{position:absolute;top:12px;right:12px;width:56px;height:56px;background:transparent;border:0;font-size:34px;line-height:1}.close-button:hover{color:var(--lime)}.help-rule{display:flex;align-items:start;gap:14px;border-top:1px solid #705033;padding:17px 0}.help-rule p{margin:0;font-size:16px;line-height:1.5;color:#d8c2a5}.help-rule p>strong{color:var(--paper)}.rule-symbol,.rule-number,.help-fingers{width:44px;min-width:44px;display:grid;place-items:center;color:var(--lime);padding-top:4px}.rule-symbol svg{width:34px;height:34px}.bomb-symbol{color:var(--pink)}.rule-number{font-family:"Arial Black",Arial,sans-serif;font-size:26px;color:var(--orange)}.help-fingers{display:flex;height:52px;position:relative}.help-fingers img{width:28px;height:48px;object-fit:contain}.help-fingers img:first-child{margin-right:-8px}.help-card>p.help-small{font-size:14px;line-height:1.5;margin:12px 0 23px}kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a28a69;border-bottom-width:2px;border-radius:3px;padding:1px 5px;white-space:nowrap;color:var(--paper)}
-@media(min-width:1450px){.menu-layout{max-width:1320px;gap:80px}h1>span{font-size:49px}h1>strong{font-size:156px}.hero-scene{height:400px}.hero-face{height:330px;width:245px}.hero-sun{height:315px;width:315px}.crew-cards img{height:96px;width:92px}}
-@media(max-width:1050px){.hud{gap:16px}.header-motto{display:none}.game-hud{margin-left:12px;gap:21px}.score-block,.clock-block{gap:7px}.score-block>span,.clock-block>span{display:none}.cast-footer{gap:16px}.cast-strip{gap:7px}.cast-person{width:61px}.cast-comment p{font-size:14px}.cast-comment>span:last-child{display:none}.special-button{min-width:141px}.menu-layout{gap:30px;grid-template-columns:1fr .95fr}.menu-overlay{padding:28px 25px}h1>span{font-size:33px}h1>strong{font-size:111px}.tagline{font-size:20px}.mode-option{padding:11px 9px}.mode-option>small{min-height:46px}.mode-name{font-size:14px;letter-spacing:0}.hero-face{width:192px;height:270px}.hero-scene{height:344px}.hero-hand{height:165px;width:125px}.hero-hand-left{left:calc(50% - 151px)}.hero-hand-right{right:calc(50% - 151px)}.hero-sun{width:245px;height:245px;top:40px}.hero-stamp{width:74px;height:74px;font-size:12px}.hero-orange{width:77px;height:77px;left:0}.hero-melon{width:100px;height:66px}.crew-cards strong{font-size:14px}.crew-cards figcaption>span{font-size:12px}}
-@media(max-width:760px){.hud{gap:10px;padding-left:12px;padding-right:10px;min-height:66px}.brand>span:last-child{display:none}.brand-mark{width:35px;height:40px}.game-hud{margin-left:6px;gap:17px}.score-block>strong{font-size:29px}.clock-block>strong{font-size:25px}.lives{gap:3px}.lives svg{width:20px;height:20px}.fullscreen-button{display:none}.utilities{gap:0}.icon-button{width:56px;height:56px}.overlay{inset:66px 0 0}.cast-comment{display:none}.cast-footer{grid-template-columns:minmax(0,1fr) auto;padding:5px 12px calc(5px + env(safe-area-inset-bottom));gap:12px;min-height:91px}.cast-strip{justify-content:space-around;gap:4px}.cast-person{width:59px}.cast-person img{width:57px;height:58px}.cast-person figcaption{font-size:14px}.special-button{min-width:116px;height:72px;padding:5px 7px;gap:3px}.special-copy strong{font-size:16px}.special-hands{width:39px}.special-hands img{width:25px}.menu-layout{grid-template-columns:1fr;max-width:550px;gap:40px}.menu-overlay{padding:26px 25px}.menu-intro{max-width:550px;width:100%}h1>span{font-size:40px}h1>strong{font-size:135px}.tagline{font-size:22px}.mode-option>small{min-height:31px}.hero-scene{height:340px}.hero-face{width:220px;height:290px}.hero-hand{width:140px;height:193px}.hero-hand-left{left:calc(50% - 170px)}.hero-hand-right{right:calc(50% - 170px)}.hero-sun{width:270px;height:270px}.hero-orange{left:8%;width:89px;height:89px}.hero-melon{right:6%}.hero-stamp{right:10%}.crew-cards img{height:90px;width:82px}.ready-hint>strong{font-size:16px}.active-bonuses{left:10px;top:10px}.stage-label{font-size:12px;top:12px;right:10px}.result-card h2{font-size:40px}}
-@media(max-width:540px){.hud{min-height:64px;height:64px;gap:5px;padding:3px 8px}.overlay{inset:64px 0 0}.brand-mark{width:31px;height:36px}.brand-mark svg{width:23px;height:23px}.game-hud{gap:12px;margin-left:4px}.score-block>strong{font-size:26px}.clock-block>strong{font-size:24px}.lives{gap:2px}.lives svg{width:17px;height:18px}.icon-button{width:56px}.status-menu .brand>span:last-child{display:block}.status-menu .brand strong{font-size:24px}.cast-footer{min-height:89px;gap:8px;padding-left:8px;padding-right:8px}.cast-strip{gap:0;justify-content:space-between}.cast-person{width:52px}.cast-person img{width:52px;height:58px}.cast-person:before{width:45px;height:45px}.cast-person figcaption{font-size:12px;margin-top:2px}.special-button{min-width:84px;width:84px;height:71px;flex-direction:column;gap:1px;padding:3px 4px}.special-hands{position:absolute;inset:auto auto 0 1px;width:34px;height:50px;opacity:.17;z-index:-1}.special-hands img{width:28px;height:49px}.special-copy strong{font-size:16px;letter-spacing:0}.special-copy>span{font-size:14px}.menu-overlay{padding:23px 20px}.menu-layout{gap:35px}.eyebrow{font-size:12px;letter-spacing:1px;margin-bottom:14px}h1>span{font-size:clamp(25px,7.8vw,39px);letter-spacing:-1px;margin-bottom:8px}h1>strong{font-size:clamp(94px,26vw,132px);letter-spacing:-6px}.tagline{font-size:18px;margin:21px 0 19px}.mode-picker{gap:7px;margin-bottom:15px}.mode-option{padding:10px 8px;gap:7px}.mode-name{font-size:14px;min-height:30px;line-height:1.1}.mode-option>strong{font-size:26px}.mode-option>strong>span{font-size:12px;margin-left:3px}.mode-option>small{font-size:12px;min-height:46px}.start-button{min-height:61px;font-size:19px;letter-spacing:.6px}.menu-actions{margin-top:7px}.menu-actions>span{font-size:12px;letter-spacing:.5px}.menu-record{font-size:14px}.hero-scene{height:307px}.hero-face{height:257px;width:184px}.hero-sun{width:233px;height:233px;top:30px}.hero-hand{height:162px;width:121px}.hero-hand-left{left:calc(50% - 146px)}.hero-hand-right{right:calc(50% - 146px)}.hero-orange{width:67px;height:67px;left:0;top:12px}.hero-melon{width:90px;height:61px;right:0}.hero-stamp{right:0;width:73px;height:73px}.hero-name{font-size:14px}.crew-cards{gap:8px}.crew-cards img{height:78px;width:70px}.crew-cards strong{font-size:14px}.crew-cards figcaption>span{display:none}.ready-hint{top:14%;padding:9px 6px}.ready-hint>strong{font-size:14px;max-width:260px}.ready-hint>span:last-child{font-size:14px}.stage-label{display:none}.buff{font-size:12px;padding:6px 8px}.modal-overlay{padding:17px 12px}.modal-card{padding:26px 20px}.modal-card h2{font-size:33px}.modal-photo{width:78px;height:104px}.result-card h2{font-size:33px}.result-hero{grid-template-columns:64px minmax(0,1fr) 64px;gap:8px;margin-top:18px}.result-hero>img{width:64px;height:98px}.result-hero>img:last-child{height:70px}.result-score>strong{font-size:44px}.result-score>span:first-child{font-size:12px;letter-spacing:.7px}.result-score>span:last-child{font-size:12px}.result-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.result-stats>div{padding:11px 3px}.result-stats strong{font-size:25px}.result-stats span{font-size:12px}.result-card>p.result-description{font-size:15px;margin:17px 0}.help-card h2{font-size:32px}.help-rule{gap:10px}.help-rule p{font-size:16px}.rule-symbol,.rule-number,.help-fingers{width:34px;min-width:34px}.rule-symbol svg{width:28px;height:28px}.rule-number{font-size:22px}.help-card .eyebrow{padding-right:32px;font-size:12px;letter-spacing:.6px}.close-button{top:7px;right:7px}}
-@media(max-width:359px){.hud{padding-left:6px;padding-right:4px;gap:3px}.brand-mark{width:27px;height:34px}.game-hud{gap:8px;margin-left:2px}.score-block>strong{font-size:24px}.clock-block>strong{font-size:22px}.lives svg{width:15px;height:16px}.lives{gap:1px}.cast-footer{padding-left:5px;padding-right:5px;gap:6px}.cast-person{width:52px}.special-button{min-width:80px;width:80px}.menu-overlay{padding:19px 16px}.mode-picker{gap:5px}.mode-option{padding:9px 6px}.mode-name{font-size:14px;letter-spacing:-.5px}.mode-option>strong{font-size:24px}.mode-option>small{display:none}.mode-option{min-height:89px}.tagline{font-size:17px;margin:18px 0 17px}.eyebrow{letter-spacing:.6px}.hero-stamp{display:none}.hero-hand{height:145px;width:106px}.hero-hand-left{left:calc(50% - 132px)}.hero-hand-right{right:calc(50% - 132px)}.hero-orange{width:62px;height:62px}.hero-melon{width:80px;height:55px}.modal-card{padding:23px 15px}.modal-card h2{font-size:29px}.result-card h2{font-size:28px}.result-score>strong{font-size:39px}.result-hero{grid-template-columns:56px minmax(0,1fr) 56px;gap:5px}.result-hero>img{width:56px}.button{font-size:14px;padding-left:13px;padding-right:13px}.start-button{font-size:18px}.help-card h2{font-size:29px}}
-@media(orientation:landscape) and (max-height:520px){.hud{height:56px;min-height:56px;padding-top:0;padding-bottom:0}.brand{min-height:56px}.brand>span:last-child{display:none!important}.brand-mark{width:30px;height:35px}.game-hud{margin-left:6px;gap:28px}.score-block>strong{font-size:28px}.clock-block>strong{font-size:25px}.lives svg{width:23px;height:22px}.fullscreen-button{display:grid}.overlay{inset:56px 0 0}.cast-footer{min-height:76px;height:76px;padding-top:2px;padding-bottom:calc(2px + env(safe-area-inset-bottom));grid-template-columns:auto minmax(0,1fr) auto;gap:17px}.cast-strip{gap:8px}.cast-person{width:55px}.cast-person img{height:52px;width:52px}.cast-person figcaption{font-size:12px;line-height:1.1;margin-top:1px}.cast-person:before{width:43px;height:43px;top:6px}.cast-comment{display:block}.cast-comment p{font-size:14px;margin-top:3px}.cast-comment>span:last-child{display:none}.special-button{min-width:125px;width:125px;height:62px;flex-direction:row;gap:5px}.special-hands{position:static;opacity:1;width:38px;height:52px}.special-hands img{width:26px;height:51px}.special-copy strong{font-size:16px}.special-copy>span{font-size:14px}.ready-hint{top:8%;gap:4px;padding:4px 6px}.ready-hint>strong{font-size:14px;max-width:none}.ready-hint>span:last-child{font-size:14px}.ready-line{display:none}.stage-label{font-size:12px;display:block;top:10px}.buff{font-size:12px;padding:5px 8px}.menu-overlay{padding:22px 26px}.menu-layout{max-width:1050px;grid-template-columns:1.1fr .9fr;gap:35px;align-items:start}.eyebrow{font-size:12px;margin-bottom:12px;letter-spacing:.8px}h1>span{font-size:clamp(24px,3.7vw,34px);margin-bottom:8px}h1>strong{font-size:clamp(89px,12.3vw,116px);letter-spacing:-6px}.tagline{font-size:18px;margin:20px 0 17px}.mode-option{gap:7px;padding:9px 8px;min-height:94px}.mode-name{font-size:14px;min-height:30px}.mode-option>strong{font-size:26px}.mode-option>small{display:none}.start-button{min-height:58px;font-size:19px}.hero-scene{height:246px}.hero-face{height:215px;width:154px;bottom:25px}.hero-sun{height:191px;width:191px;top:20px}.hero-hand{width:93px;height:128px;bottom:8px}.hero-hand-left{left:calc(50% - 117px)}.hero-hand-right{right:calc(50% - 117px)}.hero-stamp{display:none}.hero-orange{width:65px;height:65px;left:0;top:3px}.hero-melon{width:85px;height:55px;right:-7px}.hero-name{font-size:14px;padding:7px 10px;bottom:-4px}.crew-cards{margin-top:22px;gap:7px}.crew-cards img{height:72px;width:66px}.crew-cards strong{font-size:14px}.crew-cards figcaption>span{display:none}.modal-overlay{padding:18px}.modal-card{padding:25px}.modal-photo{width:63px;height:83px;margin-bottom:12px}.modal-card h2{font-size:34px}.result-card{width:min(680px,100%)}.result-hero{grid-template-columns:75px minmax(0,1fr) 75px;margin-top:16px}.result-hero>img{width:75px;height:95px}.result-hero>img:last-child{height:75px}.result-score>strong{font-size:49px}.result-stats{grid-template-columns:repeat(4,minmax(0,1fr))}.result-card h2{font-size:36px}.modal-card>p:not(.eyebrow){font-size:16px}.help-card h2{font-size:34px}}
-@media(orientation:landscape) and (max-height:520px) and (max-width:650px){.fullscreen-button{display:none}.cast-comment{display:none}.cast-footer{grid-template-columns:minmax(0,1fr) auto}.cast-strip{gap:12px;justify-content:center}.special-button{width:116px;min-width:116px}.menu-layout{grid-template-columns:minmax(0,1fr) 220px;gap:22px}.menu-overlay{padding:20px}.mode-name{font-size:14px}.mode-picker{gap:5px}.mode-option{padding:8px 6px}.mode-option>strong{font-size:24px}.mode-option>strong>span{margin-left:2px}.hero-orange{width:48px;height:48px}.hero-melon{width:66px}.hero-hand-left{left:calc(50% - 111px)}.hero-hand-right{right:calc(50% - 111px)}.crew-cards strong{font-size:12px}.menu-actions>span{display:none}}
+  <style>/* @SN:UI — original arcade typography; the actual cast belongs on the canvas. */
+:root{color-scheme:dark;--ink:#171512;--paper:#fff0d7;--lime:#d4fa51;--orange:#ff9a47;--pink:#fc719f;--muted:#b7a591;--line:#514030;--header-height:74px;--rail-height:calc(64px + env(safe-area-inset-bottom));font-family:"Trebuchet MS",Arial,Helvetica,sans-serif;font-size:16px;background:var(--ink);color:var(--paper)}
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:wait;opacity:.58}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+button,img,svg{user-select:none;-webkit-user-select:none}
+img{-webkit-user-drag:none}
+svg{display:block;width:24px;height:24px;flex-shrink:0}
+[hidden]{display:none!important}
+.svg-defs{position:absolute;width:0;height:0;overflow:hidden}
+.no-script{position:fixed;inset:0;display:grid;place-items:center;background:var(--ink);z-index:99;padding:30px}
+#app{--cast-space-x:177px;--cast-space-y:170px;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;height:100dvh;isolation:isolate;overflow:hidden}
+
+/* Header: controls keep their 56px touch targets, even on a 320px phone. */
+.hud{grid-row:1;grid-column:1;height:var(--header-height);display:flex;align-items:center;gap:24px;padding:7px max(18px,env(safe-area-inset-right)) 7px max(20px,env(safe-area-inset-left));border-bottom:1px solid #896c445c;background:#171512;z-index:5}
+.brand{display:flex;align-items:center;gap:9px;border:0;background:none;padding:0;text-align:left;flex-shrink:0;min-height:56px}
+.brand-mark{width:39px;height:43px;background:var(--lime);color:var(--ink);clip-path:polygon(13% 0,100% 0,87% 100%,0 100%);display:grid;place-items:center}
+.brand-mark svg{width:28px;height:28px}
+.brand>span:last-child{font-family:"Arial Black",Arial,sans-serif;font-size:12px;font-weight:900;line-height:1.05;letter-spacing:.4px}
+.brand strong{display:block;font-size:28px;letter-spacing:1.7px}
+.header-motto{font-size:12px;font-weight:900;letter-spacing:1.5px;color:var(--muted);margin:0}
+.utilities{margin-left:auto;display:flex;align-items:center;gap:1px;flex-shrink:0}
+.icon-button{position:relative;width:56px;height:56px;display:grid;place-items:center;background:transparent;border:1px solid transparent;border-radius:8px;padding:0}
+.icon-button:hover:not(:disabled){background:#2b251d;border-color:#6c583b}
+.icon-button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon-button:disabled{opacity:.25;cursor:default}
+.mute-slash{display:none;position:absolute;width:31px;height:3px;background:var(--pink);transform:rotate(-43deg);box-shadow:0 1px #171512}
+.icon-button[aria-pressed="true"] .mute-slash{display:block}
+.game-hud{display:flex;align-items:center;gap:32px;margin-left:30px;min-width:0}
+.score-block,.clock-block{display:flex;align-items:baseline;gap:10px}
+.score-block>span,.clock-block>span{font-size:12px;font-weight:900;letter-spacing:1px;color:var(--muted)}
+.score-block>strong{font-size:35px;line-height:1;font-weight:900;letter-spacing:-1px;color:var(--lime);font-variant-numeric:tabular-nums;white-space:nowrap}
+.score-block>strong.is-negative,.result-score>strong.is-negative{color:var(--pink)}
+.clock-block>strong{font-size:29px;line-height:1;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock-block.is-urgent strong{color:var(--pink)}
+.lives{display:flex;gap:6px;color:var(--pink)}
+.lives svg{width:25px;height:24px}
+.lives svg.is-lost{color:#45392e}
+.lives.is-zen{color:var(--lime)}
+.lives.is-zen:after{content:'ZEN';font-size:16px;font-weight:900;letter-spacing:2px}
+.lives.is-zen svg{display:none}
+
+/* The field contains all four full figures. Nothing in the rail covers it. */
+.arena{grid-row:2;grid-column:1;position:relative;overflow:hidden;min-height:0;min-width:0;touch-action:none;background:#3b251b}
+.arena>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
+.ready-hint{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:calc(100% - 2 * var(--cast-space-x));width:max-content;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 7px #000b;padding:8px 5px}
+.ready-hint>strong{font-size:16px;letter-spacing:.4px;max-width:340px}
+.ready-hint>span:last-child{font-size:14px;color:#ffe3b8}
+.ready-line{width:64px;height:3px;background:var(--lime);transform:rotate(-7deg);margin-bottom:3px;box-shadow:12px 6px 0 -1px var(--pink)}
+.active-bonuses{position:absolute;top:38px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none;white-space:nowrap}
+.buff{font-size:14px;font-weight:900;background:var(--lime);color:var(--ink);padding:7px 10px;border:2px solid var(--ink);border-radius:5px;box-shadow:2px 3px 0 #0005}
+.buff b{margin-left:5px;white-space:nowrap}
+.slow-buff{background:#90e7fa}
+.stage-label{position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:12px;font-weight:900;letter-spacing:1.1px;color:#ffe7c6aa;pointer-events:none;text-align:center;white-space:nowrap}
+.status-ready .stage-label{display:none}
+.toast{position:absolute;z-index:40;left:50%;top:20px;transform:translateX(-50%);background:var(--paper);color:var(--ink);border:2px solid var(--ink);border-radius:7px;padding:10px 15px;max-width:min(520px,calc(100% - 32px));font-size:15px;line-height:1.4;font-weight:800;text-align:center;pointer-events:none}
+.cast-footer{grid-row:3;grid-column:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:20px;background:#1d1914;border-top:1px solid #9c79484a;padding:3px max(18px,env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));height:var(--rail-height);z-index:4}
+.cast-comment{min-width:0}
+.cast-comment>span:first-child{font-size:12px;letter-spacing:1px;font-weight:900;color:var(--orange)}
+.cast-comment p{font-size:16px;font-weight:800;line-height:1.25;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cast-comment>span:last-child{font-size:12px;letter-spacing:.3px;color:#b6a38d}
+.special-button{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:9px;min-width:150px;height:56px;border:2px solid #685a38;border-radius:7px;background:#29241a;box-shadow:2px 2px 0 #080706;padding:3px 10px;opacity:.78;cursor:pointer}
+.charge-fill{position:absolute;inset:auto auto 0 0;height:100%;width:0;background:#66792c;z-index:-1}
+.special-hands{display:flex;align-items:end;justify-content:center;width:40px;height:47px}
+.special-hands img{width:26px;height:46px;object-fit:contain}
+.special-hands img:first-child{margin-right:-8px;transform:rotate(-12deg)}
+.special-hands img:last-child{transform:rotate(12deg)}
+.special-copy{display:flex;flex-direction:column;align-items:center;gap:3px}
+.special-copy strong{font-size:17px;letter-spacing:.4px;font-weight:900}
+.special-copy>span{font-size:14px;font-weight:900;color:#e1d8ba}
+.special-button.is-ready{border-color:var(--lime);opacity:1;box-shadow:2px 2px 0 #080706,0 0 18px #c9ef4730}
+.special-button.is-ready .charge-fill{background:var(--lime)}
+.special-button.is-ready .special-copy{color:var(--ink)}
+.special-button.is-ready .special-copy>span{color:#2e3d16}
+
+/* Corner clearance comes from SN.castLayout, exactly as on the canvas.
+   A short viewport scrolls the central panel; the Start control comes early. */
+.overlay{position:absolute;inset:var(--header-height) 0 0;z-index:20;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.menu-overlay,.modal-overlay{display:flex;align-items:center;justify-content:center;padding:14px var(--cast-space-x);background:transparent}
+.menu-layout{width:min(440px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;padding:22px 24px;border:1px solid #c9a16d55;border-radius:12px;background:linear-gradient(125deg,#1b1814f0,#201a14e8);box-shadow:0 14px 36px #10080460;scrollbar-width:thin;scrollbar-color:#75603d transparent}
+.menu-intro{min-width:0}
+.eyebrow{display:flex;align-items:center;gap:9px;font-size:12px;font-weight:900;letter-spacing:1.3px;line-height:1.4;color:var(--orange);margin:0 0 13px}
+.eyebrow>span{width:24px;height:4px;background:var(--pink);transform:rotate(-24deg)}
+h1{margin:0;font-family:"Arial Black",Arial,Helvetica,sans-serif;font-weight:900;line-height:.85;letter-spacing:-3px}
+h1>span{display:block;font-size:31px;letter-spacing:-.7px;white-space:nowrap;color:var(--paper);margin-bottom:9px}
+h1>strong{position:relative;display:block;width:max-content;font-size:111px;letter-spacing:-6px;color:var(--lime);text-shadow:4px 4px 0 #070605;font-weight:900;isolation:isolate}
+h1>strong:after{content:"";position:absolute;z-index:-1;left:4%;right:-4%;height:13%;bottom:4%;background:var(--pink);transform:rotate(-8deg)}
+.title-dot{color:var(--pink)}
+.tagline{font-size:18px;line-height:1.35;margin:19px 0 16px;color:#d7c5ae}
+.tagline strong{color:var(--paper)}
+.button{min-height:56px;padding:13px 19px;border:2px solid var(--ink);border-radius:6px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:900;font-size:16px;letter-spacing:.7px;text-align:center;line-height:1.2;box-shadow:3px 3px 0 #080605;transition:transform .12s,box-shadow .12s}
+.button:hover:not(:disabled){transform:translateY(-1px);box-shadow:3px 4px 0 #080605}
+.button:active:not(:disabled){transform:translate(2px,2px);box-shadow:1px 1px 0 #080605}
+.button-primary{color:var(--ink);background:var(--lime)}
+.button-primary:hover:not(:disabled){background:#e0ff7a}
+.button-secondary{background:#3a2c20;border-color:#72583d;color:var(--paper)}
+.start-button{width:100%;font-size:21px;min-height:60px;letter-spacing:1px}
+.start-button svg{width:27px;height:27px}
+.mode-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:16px 0 0}
+.mode-option{display:flex;flex-direction:column;align-items:start;text-align:left;gap:7px;min-width:0;padding:11px 10px;border:1.5px solid #756044;background:#30251c;border-radius:6px;position:relative}
+.mode-option:hover{border-color:#c0a065}
+.mode-option.is-selected{border-color:var(--lime);background:#3b4222;box-shadow:inset 0 0 0 1px var(--lime)}
+.mode-name{font-size:14px;font-weight:900;line-height:1.1;letter-spacing:.2px;min-height:30px}
+.mode-option>strong{font-size:29px;line-height:1;font-weight:900;color:var(--lime);letter-spacing:-1px}
+.mode-option>strong>span{font-size:12px;letter-spacing:.4px;margin-left:4px;color:var(--muted)}
+.mode-option>small{font-size:12px;line-height:1.3;color:#d1bea8;min-height:31px}
+.revenge-option>strong{color:var(--orange)}
+.menu-actions{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-top:5px}
+.menu-actions>span{font-size:12px;letter-spacing:.7px;color:#c2ac90;font-weight:900}
+.text-button{border:0;background:transparent;text-decoration:underline;text-underline-offset:4px;padding:10px 0;font-size:14px;line-height:1.3;min-height:44px;font-weight:800}
+.text-button:hover{color:var(--lime)}
+.menu-record{font-size:14px;line-height:1.4;color:#c1aa8c;margin:2px 0 0}
+.load-status{font-size:14px;color:var(--pink);line-height:1.4;margin:12px 0 0}
+.load-status:empty{display:none}
+
+/* Full results use the same central space; no detached face decorations. */
+.modal-overlay{bottom:var(--rail-height);background:#0d0b092d}
+.modal-card{position:relative;width:min(530px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;border:1px solid #a17a4f;background:#241b14f2;padding:25px;border-radius:10px;box-shadow:8px 10px 0 #0004;text-align:center;flex-shrink:0;scrollbar-width:thin;scrollbar-color:#75603d transparent}
+.modal-card .eyebrow{justify-content:center;font-size:12px;margin-bottom:12px}
+.modal-card h2{margin:0;font-family:"Arial Black",Arial,sans-serif;font-size:37px;letter-spacing:-1.5px;line-height:1.05;font-weight:900}
+.modal-card h2 em{color:var(--lime);font-style:normal}
+.modal-card>p:not(.eyebrow){font-size:16px;line-height:1.5;color:#d3bea3;margin:17px 0 20px}
+.modal-actions{display:flex;flex-direction:column;gap:11px}
+.modal-actions>.text-button{min-height:44px;padding:6px;font-size:14px}
+.result-hero{display:flex;justify-content:center;margin-top:19px;padding-bottom:16px;border-bottom:1px solid #785438}
+.result-score{display:flex;flex-direction:column;gap:6px;min-width:0}
+.result-score>span:first-child{font-size:12px;letter-spacing:1.7px;font-weight:900;color:#c6b295}
+.result-score>strong{font-family:"Arial Black",Arial,sans-serif;font-size:64px;letter-spacing:-2px;line-height:1;color:var(--lime);font-variant-numeric:tabular-nums;white-space:nowrap}
+.result-score>span:last-child{font-size:12px;font-weight:900;color:var(--orange);line-height:1.4}
+.result-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.result-stats>div{display:flex;flex-direction:column;gap:7px;padding:11px 3px;background:#36271a;border:1px solid #6e4f31;border-radius:5px}
+.result-stats span{font-size:12px;line-height:1.2;color:#d1bea4;font-weight:900}
+.result-stats strong{font-size:27px;font-weight:900;color:var(--paper)}
+.result-stats small{font-size:12px;line-height:1.2;color:var(--pink)}
+.modal-card>p.result-time{font-size:14px;margin:13px 0 20px}
+.result-card.is-busted h2 em{color:var(--pink)}
+.result-card.is-record{border-color:var(--lime)}
+.help-overlay{bottom:0;background:#100c09b8;padding:24px 18px}
+.help-card{width:min(620px,100%);text-align:left}
+.help-card .eyebrow{justify-content:start;padding-right:35px}
+.help-card h2{font-size:39px;margin-bottom:22px}
+.close-button{position:absolute;top:9px;right:9px;width:56px;height:56px;background:transparent;border:0;font-size:34px;line-height:1}
+.close-button:hover{color:var(--lime)}
+.help-rule{display:flex;align-items:start;gap:14px;border-top:1px solid #705033;padding:17px 0}
+.help-rule p{margin:0;font-size:16px;line-height:1.5;color:#d8c2a5}
+.help-rule p>strong{color:var(--paper)}
+.rule-symbol,.rule-number,.help-fingers{width:44px;min-width:44px;display:grid;place-items:center;color:var(--lime);padding-top:4px}
+.rule-symbol svg{width:34px;height:34px}
+.bomb-symbol{color:var(--pink)}
+.rule-number{font-family:"Arial Black",Arial,sans-serif;font-size:26px;color:var(--orange)}
+.help-fingers{display:flex;height:52px;position:relative}
+.help-fingers img{width:28px;height:48px;object-fit:contain}
+.help-fingers img:first-child{margin-right:-8px}
+.help-card>p.help-small{font-size:14px;line-height:1.5;margin:12px 0 23px}
+kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a28a69;border-bottom-width:2px;border-radius:3px;padding:1px 5px;white-space:nowrap;color:var(--paper)}
+
+@media(max-width:1050px){
+ .hud{gap:16px}.header-motto{display:none}.game-hud{margin-left:12px;gap:21px}
+ .score-block,.clock-block{gap:7px}.score-block>span,.clock-block>span{display:none}
+ .cast-footer{gap:16px}.cast-comment p{font-size:14px}.cast-comment>span:last-child{display:none}
+}
+@media(max-width:760px){
+ :root{--header-height:66px}
+ .hud{gap:10px;padding:5px 10px 5px 12px}.brand>span:last-child{display:none}.brand-mark{width:35px;height:40px}
+ .game-hud{margin-left:6px;gap:17px}.score-block>strong{font-size:29px}.clock-block>strong{font-size:25px}
+ .lives{gap:3px}.lives svg{width:20px;height:20px}.fullscreen-button{display:none}.utilities{gap:0}
+ .cast-footer{padding-left:12px;padding-right:12px;gap:12px}.special-button{min-width:124px;padding:3px 7px;gap:5px}
+ .stage-label{display:none}.active-bonuses{top:10px}.ready-hint>strong{font-size:14px}
+}
+@media(orientation:portrait){
+ .menu-overlay,.modal-overlay:not(.help-overlay){padding:var(--cast-space-y) 16px}
+ .ready-hint{top:calc(var(--cast-space-y) - 11px);max-width:calc(100% - 32px)}
+ .ready-line{display:none}
+ .active-bonuses{max-width:calc(100% - 2 * var(--cast-head-edge));flex-direction:column;align-items:center;gap:5px;top:10px}
+ .stage-label{display:none}
+}
+@media(max-width:540px){
+ :root{--header-height:64px}
+ .hud{gap:5px;padding:3px 8px}.brand-mark{width:31px;height:36px}.brand-mark svg{width:23px;height:23px}
+ .game-hud{gap:12px;margin-left:4px}.score-block>strong{font-size:26px}.clock-block>strong{font-size:24px}
+ .lives{gap:2px}.lives svg{width:17px;height:18px}.status-menu .brand>span:last-child{display:block}.status-menu .brand strong{font-size:24px}
+ .cast-footer{gap:9px;padding-left:8px;padding-right:8px}.special-button{min-width:116px;width:116px}.special-hands{width:27px;height:44px}.special-hands img{width:21px;height:42px}.special-copy strong{font-size:16px;letter-spacing:0}
+ .menu-overlay,.modal-overlay:not(.help-overlay){padding-left:12px;padding-right:12px}
+ .menu-layout{padding:13px 14px;border-radius:9px}.menu-intro>.eyebrow,.tagline{display:none}
+ h1{margin-bottom:14px}h1>span{font-size:24px;letter-spacing:-.4px;margin-bottom:7px}h1>strong{font-size:77px;letter-spacing:-4px}
+ .start-button{min-height:56px;font-size:18px;letter-spacing:.6px}
+ .mode-picker{gap:6px;margin-top:13px}.mode-option{padding:8px 7px;gap:5px}.mode-name{font-size:14px;letter-spacing:0;min-height:30px}.mode-option>strong{font-size:26px}.mode-option>strong>span{margin-left:3px}.mode-option>small{display:none}
+ .menu-actions>span{font-size:12px;letter-spacing:.2px}.menu-record{font-size:14px}.buff{font-size:12px;padding:6px 8px}
+ .modal-card{padding:18px 15px;border-radius:8px}.modal-card h2{font-size:30px}.modal-card .eyebrow{letter-spacing:.6px}
+ .result-score>strong{font-size:46px}.result-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.result-stats strong{font-size:25px}
+ .help-overlay{padding:16px 12px}.help-card h2{font-size:31px}.help-rule{gap:10px}.help-rule p{font-size:16px}
+ .rule-symbol,.rule-number,.help-fingers{width:34px;min-width:34px}.rule-symbol svg{width:28px;height:28px}.rule-number{font-size:22px}
+ .help-card .eyebrow{padding-right:32px;letter-spacing:.5px}.close-button{top:5px;right:5px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ :root{--header-height:56px}
+ .hud{padding-top:0;padding-bottom:0}.brand-mark{height:34px}.brand strong{font-size:23px}.brand>span:last-child{font-size:12px}
+ .header-motto{display:none}.game-hud{gap:20px}.score-block>strong{font-size:28px}.clock-block>strong{font-size:24px}.score-block>span,.clock-block>span{display:none}.lives svg{width:20px;height:20px}
+ .menu-overlay,.modal-overlay:not(.help-overlay){padding-top:9px;padding-bottom:9px}
+ .menu-layout{padding:13px 15px}.menu-intro>.eyebrow,.tagline{display:none}
+ h1{display:flex;align-items:baseline;gap:8px;margin-bottom:13px;line-height:.9}h1>span{font-size:20px;letter-spacing:-.5px;margin-bottom:0}h1>strong{font-size:49px;letter-spacing:-2px}h1>strong:after{height:9%}
+ .start-button{font-size:18px;min-height:56px}.mode-picker{margin-top:11px;gap:7px}.mode-option{padding:8px;gap:5px}.mode-option>small{display:none}.mode-option>strong{font-size:25px}.mode-name{font-size:14px;min-height:30px}.menu-actions{margin-top:2px}.menu-record{margin-top:0}
+ .ready-hint{top:7%;padding-top:4px;gap:4px}.ready-line{display:none}.ready-hint>strong{font-size:14px}.ready-hint>span:last-child{font-size:14px}
+ .modal-card{padding:20px}.modal-card h2{font-size:32px}.result-score>strong{font-size:46px}.modal-card .eyebrow{margin-bottom:9px}.help-overlay{padding:12px}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:650px){
+ .brand>span:last-child{display:none}.fullscreen-button{display:none}.game-hud{gap:13px;margin-left:0}
+ .menu-layout{padding:11px 12px}h1{display:block}h1>span{font-size:17px;margin-bottom:5px}h1>strong{font-size:43px}.mode-picker{gap:5px}.mode-option{padding:7px 5px}.mode-option>strong{font-size:23px}.mode-option>strong>span{margin-left:2px}
+ .menu-actions>span{display:none}.modal-card{padding:16px}.modal-card h2{font-size:28px}.result-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* Signed six-digit scores share the first column; time and hearts stack beside it. */
+@media(max-width:540px){
+ .hud .brand{display:none}.status-menu .hud .brand{display:flex}
+ .game-hud{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:25px 18px;column-gap:9px;row-gap:1px;flex:1;min-width:0;margin:0}
+ .score-block{grid-column:1;grid-row:1 / 3;align-self:center;min-width:0}.score-block>strong{font-size:25px;letter-spacing:-1px}
+ .clock-block{grid-column:2;grid-row:1;justify-self:center}.clock-block>strong{font-size:22px}.lives{grid-column:2;grid-row:2;justify-self:center}
+ .utilities{margin-left:0}.status-menu .utilities{margin-left:auto}
+ .start-button{font-size:17px}.menu-layout{padding:12px}.mode-option{padding:8px 6px}.mode-option>strong{font-size:24px}.mode-option>strong>span{margin-left:2px}
+ .result-score>strong{font-size:40px}
+}
+@media(max-width:540px) and (orientation:portrait){h1>span{font-size:22px}h1>strong{font-size:68px}}
 @media(prefers-reduced-motion:reduce){.button{transition:none}*{scroll-behavior:auto!important}}
-/* Narrow gameplay keeps all HUD information by stacking the clock above hearts. */
-@media(max-width:359px){.hud .brand{display:none}.status-menu .hud .brand{display:flex}.game-hud{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:25px 18px;column-gap:10px;row-gap:1px;flex:1;min-width:0;margin:0}.score-block{grid-column:1;grid-row:1 / 3;align-self:center;min-width:0}.score-block>strong{font-size:26px;letter-spacing:-1px}.clock-block{grid-column:2;grid-row:1;justify-self:center}.clock-block>strong{font-size:22px}.lives{grid-column:2;grid-row:2;justify-self:center}.utilities{margin-left:0}.status-menu .utilities{margin-left:auto}}
 </style>
 </head>
 <body>
@@ -49,46 +254,42 @@
     </header>
 
     <section id="stage" class="arena" aria-label="Spielfeld zum Zerschneiden">
-      <canvas id="game" tabindex="0" aria-label="Mit gedrückter linker Maustaste ziehen oder direkt mit dem Finger wischen. Bomben meiden. Leertaste aktiviert den geladenen Doppelfinger."></canvas>
-      <div id="ready-hint" class="ready-hint" hidden><span class="ready-line"></span><strong>DEIN ERSTER SCHNITT STARTET DIE UHR.</strong><span id="swipe-instruction">Linke Maustaste halten und ziehen.</span></div>
+      <canvas id="game" tabindex="0" aria-label="Mit gedrückter linker Maustaste ziehen oder direkt mit dem Finger wischen. Teds Bomben, Socken und Stinkefische meiden. Leertaste aktiviert den geladenen Doppelfinger."></canvas>
+      <div id="ready-hint" class="ready-hint" hidden><span class="ready-line"></span><strong>DEIN SCHNITT STARTET DIE UHR.</strong><span id="swipe-instruction">Linke Maustaste halten und ziehen.</span></div>
       <div id="active-bonuses" class="active-bonuses" hidden><span id="double-badge" class="buff double-buff" hidden>2× PUNKTE <b></b></span><span id="slow-badge" class="buff slow-buff" hidden>ZEITLUPE <b></b></span></div>
       <div id="stage-label" class="stage-label" hidden></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
 
     <footer id="cast-footer" class="cast-footer" hidden>
-      <div class="cast-strip" aria-label="Deine Chaos-Crew">
-        <figure class="cast-person" data-cast="diana"><img data-photo="diana" alt="Diana"><figcaption>Diana</figcaption></figure>
-        <figure class="cast-person" data-cast="martin"><img data-photo="martin" alt="Martin"><figcaption>Martin</figcaption></figure>
-        <figure class="cast-person" data-cast="lara"><img data-photo="lara" alt="Lara"><figcaption>Lara</figcaption></figure>
-        <figure class="cast-person ted-person" data-cast="ted"><img data-photo="ted" alt="Ted"><figcaption>Ted</figcaption></figure>
-      </div>
       <div class="cast-comment"><span id="cast-speaker">DIANA</span><p id="cast-text">Ein guter Schnitt sagt mehr als tausend Worte.</p><span id="cast-key-hint">ZIEHEN ZUM SCHNEIDEN · LEERTASTE FÜR DOUBLE</span></div>
       <button id="special-button" class="special-button" type="button" aria-label="Doppelfinger aufladen" aria-disabled="true"><span class="charge-fill" id="charge-fill"></span><span class="special-hands" aria-hidden="true"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><span class="special-copy"><strong>DOUBLE</strong><span id="charge-label">0 / 18</span></span></button>
     </footer>
 
     <section id="menu" class="overlay menu-overlay" aria-labelledby="game-title">
       <div class="menu-layout">
-        <div class="menu-intro"><p class="eyebrow"><span></span> DIANAS KLEINE ESKALATION</p><h1 id="game-title"><span>STINKEFINGER</span><strong>NINJA<span class="title-dot">.</span></strong></h1><p class="tagline">Du wischt. Es spritzt.<br><strong>Ted hat andere Pläne.</strong></p>
+        <div class="menu-intro">
+          <p class="eyebrow"><span></span> VIER ECKEN. EIN RIESENCHAOS.</p>
+          <h1 id="game-title"><span>STINKEFINGER</span><strong>NINJA<span class="title-dot">.</span></strong></h1>
+          <p class="tagline">Alle werfen. <strong>Du schneidest.</strong><br>Ted? Wirft nur Minuspunkte.</p>
+          <button id="start-button" type="button" class="button button-primary start-button" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-slice"/></svg><span id="start-label">FINGER WERDEN GELADEN …</span></button>
+          <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
           <div class="mode-picker" role="group" aria-label="Spielmodus wählen">
             <button type="button" class="mode-option is-selected" data-mode="classic" aria-pressed="true"><span class="mode-name">CLASSIC</span><strong>120<span>SEK</span></strong><small>3 Herzen. Volles Chaos.</small></button>
-            <button type="button" class="mode-option" data-mode="zen" aria-pressed="false"><span class="mode-name">ZEN</span><strong>90<span>SEK</span></strong><small>Nur schneiden. Kein Stress.</small></button>
-            <button type="button" class="mode-option revenge-option" data-mode="revenge" aria-pressed="false"><span class="mode-name">TED'S REVENGE</span><strong>180<span>SEK</span></strong><small>Mehr Bomben. Mehr Ted.</small></button>
+            <button type="button" class="mode-option" data-mode="zen" aria-pressed="false"><span class="mode-name">ZEN</span><strong>90<span>SEK</span></strong><small>Ted wirft hier nichts.</small></button>
+            <button type="button" class="mode-option revenge-option" data-mode="revenge" aria-pressed="false"><span class="mode-name">TED'S REVENGE</span><strong>180<span>SEK</span></strong><small>Mehr Würfe. Mehr Ärger.</small></button>
           </div>
-          <button id="start-button" type="button" class="button button-primary start-button" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#i-slice"/></svg><span id="start-label">FINGER WERDEN GELADEN …</span></button><p id="load-status" class="load-status" role="status" aria-live="polite"></p><div class="menu-actions"><button id="help-button" type="button" class="text-button">So geht's</button><span>MAUS ODER TOUCH</span></div><p id="menu-record" class="menu-record">Dein erster Rekord wartet.</p>
-        </div>
-        <div class="menu-art">
-          <div class="hero-scene" aria-label="Diana mit ihren echten Stinkefingern"><div class="hero-sun"></div><span class="hero-slash slash-one"></span><span class="hero-slash slash-two"></span><span class="hero-stamp">100 %<br>HANDARBEIT.</span><img class="hero-face" data-photo="diana" alt="Dianas unverändertes Originalgesicht"><img class="hero-hand hero-hand-left" data-photo="fingerLeft" alt="Dianas linker Original-Stinkefinger"><img class="hero-hand hero-hand-right" data-photo="fingerRight" alt="Dianas rechter Original-Stinkefinger"><span class="hero-name">DIANA SCHNEIDET.</span><svg class="hero-orange" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="57" fill="#ff8f28" stroke="#23170c" stroke-width="4"/><circle cx="60" cy="60" r="46" fill="#ffe3a1"/><circle cx="60" cy="60" r="39" fill="#ffac32"/><path d="M60 21v78M21 60h78M32 32l56 56m0-56L32 88" stroke="#ffe9b9" stroke-width="5"/><circle cx="60" cy="60" r="6" fill="#fff0ce"/></svg><svg class="hero-melon" viewBox="0 0 170 110" aria-hidden="true"><path d="M8 8h154A77 77 0 0 1 8 8Z" fill="#80ba41" stroke="#1e3524" stroke-width="4"/><path d="M19 11h132A66 66 0 0 1 19 11Z" fill="#dfe995"/><path d="M27 14h116A58 58 0 0 1 27 14Z" fill="#f66c73"/><g fill="#4d2528"><ellipse cx="55" cy="29" rx="3" ry="6" transform="rotate(-30 55 29)"/><ellipse cx="84" cy="42" rx="3" ry="6"/><ellipse cx="111" cy="29" rx="3" ry="6" transform="rotate(30 111 29)"/><ellipse cx="63" cy="49" rx="3" ry="5"/><ellipse cx="105" cy="49" rx="3" ry="5"/></g></svg></div>
-          <div class="crew-cards"><figure><img data-photo="martin" alt="Martin"><figcaption><strong>MARTIN WIRFT.</strong><span>Obst. Burger. Alles.</span></figcaption></figure><figure><img data-photo="lara" alt="Lara"><figcaption><strong>LARA HILFT.</strong><span>Gold und Zeitlupe.</span></figcaption></figure><figure><img data-photo="ted" alt="Ted"><figcaption><strong>TED ESKALIERT.</strong><span>Natürlich mit Bomben.</span></figcaption></figure></div>
+          <div class="menu-actions"><button id="help-button" type="button" class="text-button">So geht's</button><span>MAUS ODER TOUCH</span></div>
+          <p id="menu-record" class="menu-record">Dein erster Rekord wartet.</p>
         </div>
       </div>
     </section>
 
-    <section id="pause-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden><div class="modal-card pause-card"><img class="modal-photo" data-photo="diana" alt="Diana wartet"><p class="eyebrow">DIE FRÜCHTE BLEIBEN IN DER LUFT.</p><h2 id="pause-title">KURZ MAL<br><em>FINGER WEG.</em></h2><p id="pause-copy">Die Uhr steht still. Gleich geht's weiter.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERSCHNEIDEN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG &amp; REGELN</button><button id="restart-button" class="text-button" type="button">Runde neu starten</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div></section>
+    <section id="pause-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden><div class="modal-card pause-card"><p class="eyebrow">DIE FRÜCHTE BLEIBEN IN DER LUFT.</p><h2 id="pause-title">KURZ MAL<br><em>FINGER WEG.</em></h2><p id="pause-copy">Die Uhr steht still. Gleich geht's weiter.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERSCHNEIDEN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG &amp; REGELN</button><button id="restart-button" class="text-button" type="button">Runde neu starten</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div></section>
 
-    <section id="result-screen" class="overlay modal-overlay result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden><div id="result-card" class="modal-card result-card"><p id="result-eyebrow" class="eyebrow">CLASSIC · RUNDE GESCHAFFT</p><h2 id="result-title">SAUBER<br><em>ABGESCHNITTEN.</em></h2><div class="result-hero"><img data-photo="diana" alt="Diana"><div class="result-score"><span>DEINE PUNKTE</span><strong id="result-score">0</strong><span id="result-record">DEIN ERSTER REKORD</span></div><img id="result-ted" data-photo="ted" alt="Ted begutachtet das Chaos"></div><p id="result-description" class="result-description"></p><div class="result-stats"><div><span>GESCHNITTEN</span><strong id="result-sliced">0</strong></div><div><span>BESTE KOMBO</span><strong id="result-combo">0×</strong></div><div><span>VERPASST</span><strong id="result-missed">0</strong></div><div><span>BOMBEN</span><strong id="result-bombs">0</strong></div></div><p id="result-time" class="result-time"></p><div class="modal-actions"><button id="again-button" class="button button-primary" type="button">NOCH EINE RUNDE</button><button id="result-menu" class="button button-secondary" type="button">MODUS WECHSELN</button></div></div></section>
+    <section id="result-screen" class="overlay modal-overlay result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden><div id="result-card" class="modal-card result-card"><p id="result-eyebrow" class="eyebrow">CLASSIC · RUNDE GESCHAFFT</p><h2 id="result-title">SAUBER<br><em>ABGESCHNITTEN.</em></h2><div class="result-hero"><div class="result-score"><span>DEINE PUNKTE</span><strong id="result-score">0</strong><span id="result-record">DEIN ERSTER REKORD</span></div></div><p id="result-description" class="result-description"></p><div class="result-stats"><div><span>GESCHNITTEN</span><strong id="result-sliced">0</strong></div><div><span>BESTE KOMBO</span><strong id="result-combo">0×</strong></div><div><span>VERPASST</span><strong id="result-missed">0</strong></div><div><span>TEDTREFFER</span><strong id="result-penalty-hits">0</strong><small id="result-penalty-points">0 Punkte</small></div></div><p id="result-time" class="result-time"></p><div class="modal-actions"><button id="again-button" class="button button-primary" type="button">NOCH EINE RUNDE</button><button id="result-menu" class="button button-secondary" type="button">MODUS WECHSELN</button></div></div></section>
 
-    <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">KLEINE ANLEITUNG. GROSSE KLAPPE.</p><h2 id="help-title">WISCHEN.<br><em>WEITERLACHEN.</em></h2><div class="help-rule"><span class="rule-symbol"><svg viewBox="0 0 32 32"><use href="#i-slice"/></svg></span><p><strong>Bewegung zählt.</strong> Am Handy direkt durch die Gegenstände wischen. Am PC die linke Maustaste halten und ziehen. Ein ruhender Finger schneidet nichts.</p></div><div class="help-rule"><span class="rule-symbol bomb-symbol"><svg viewBox="0 0 32 32"><use href="#i-bomb"/></svg></span><p><strong>Bomben meiden.</strong> In Classic und Ted's Revenge kostet eine Bombe oder ein verpasster normaler Gegenstand ein Herz. Zen hat keine Bomben und keinen Lebensverlust.</p></div><div class="help-rule"><span class="rule-number">3×</span><p><strong>In einem Zug.</strong> Triff mindestens drei Gegenstände mit einem schnellen Wischer für eine Kombo. Lange Pausen und verschiedene Finger bilden keine gemeinsame Kombo.</p></div><div class="help-rule"><span class="rule-number">2×</span><p><strong>Laras Geschenke.</strong> Gold bringt zehn Sekunden doppelte Punkte. Eis verlangsamt die Würfe für fünf Sekunden. Die Rundenzeit läuft dabei normal weiter.</p></div><div class="help-rule"><span class="help-fingers"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><p><strong>Double Fuck You.</strong> Nach 18 normalen Treffern ist dein Doppelfinger geladen. Drücke <kbd>Leertaste</kbd> oder <strong>DOUBLE</strong>: alle normalen Gegenstände werden geschnitten, Bomben bleiben unberührt.</p></div><p class="help-small">Die Uhr beginnt erst mit deinem ersten Wischer. <kbd>Esc</kbd> oder <kbd>P</kbd> pausiert. Bei Appwechsel und Gerätedrehung pausiert das Spiel automatisch.</p><button id="help-done" class="button button-primary" type="button">VERSTANDEN. LOS GEHT'S.</button></div></section>
+    <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">KLEINE ANLEITUNG. GROSSE KLAPPE.</p><h2 id="help-title">WISCHEN.<br><em>WEITERLACHEN.</em></h2><div class="help-rule"><span class="rule-symbol"><svg viewBox="0 0 32 32"><use href="#i-slice"/></svg></span><p><strong>Bewegung zählt.</strong> Am Handy direkt durch die Gegenstände wischen. Am PC die linke Maustaste halten und ziehen. Ein ruhender Finger schneidet nichts.</p></div><div class="help-rule"><span class="rule-symbol bomb-symbol"><svg viewBox="0 0 32 32"><use href="#i-bomb"/></svg></span><p><strong>Teds Würfe kosten Punkte.</strong> Bombe: −60. Socke: −25. Stinkefisch: −40. Lass sie vorbeifliegen! Ein Treffer kostet kein Herz, kann aber deinen Punktestand unter null drücken. Nur verpasste normale Gegenstände kosten in Classic und Revenge ein Herz. In Zen wirft Ted nichts, und du verlierst keine Herzen.</p></div><div class="help-rule"><span class="rule-number">3×</span><p><strong>In einem Zug.</strong> Triff mindestens drei normale Gegenstände mit einem schnellen Wischer für eine Kombo. Ein Tedtreffer bricht sie ab. Lange Pausen und verschiedene Finger bilden keine gemeinsame Kombo.</p></div><div class="help-rule"><span class="rule-number">2×</span><p><strong>Laras Geschenke.</strong> Gold bringt zehn Sekunden doppelte Punkte. Eis verlangsamt die Würfe für fünf Sekunden. Teds Abzüge bleiben immer gleich, und die Rundenzeit läuft normal weiter.</p></div><div class="help-rule"><span class="help-fingers"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><p><strong>Double Fuck You.</strong> Nach 18 normalen Treffern ist dein Doppelfinger geladen. Drücke <kbd>Leertaste</kbd> oder <strong>DOUBLE</strong>: alle normalen Gegenstände werden geschnitten. Alle drei Arten von Teds Minuspunkten bleiben unberührt.</p></div><p class="help-small">Die Uhr beginnt erst mit deinem ersten Wischer. <kbd>Esc</kbd> oder <kbd>P</kbd> pausiert. Bei Appwechsel und Gerätedrehung pausiert das Spiel automatisch.</p><button id="help-done" class="button button-primary" type="button">VERSTANDEN. LOS GEHT'S.</button></div></section>
   </main>
   <noscript><p class="no-script">Aktiviere JavaScript, um Stinkefinger Ninja zu spielen.</p></noscript>
   <script>/* @SN:PHOTO-ASSETS — unaltered original photographs and hands. */
@@ -98,7 +299,7 @@ SN.ASSETS={"martin": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAbgAAAG4CAYA
 SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([key,img]);img.onerror=()=>reject(new Error("Foto konnte nicht geladen werden: "+key));img.src=src;}))).then(entries=>Object.fromEntries(entries));
 })(globalThis);
 
-/* Stinkefinger Ninja — deterministic, DOM-free slicing simulation. */
+/* Stinkefinger Ninja — DOM-free slicing simulation; explicit seeds reproduce rounds. */
 (function (root) {
   'use strict';
   const SN = root.SN = root.SN || {};
@@ -122,12 +323,29 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     paper: { points: 15, color: '#faf0d7', juice: '#fff1dc', ordinary: true },
     gold: { points: 100, color: '#ffe071', juice: '#ffe071', bonus: true },
     ice: { points: 50, color: '#86def5', juice: '#a5ecff', bonus: true },
-    bomb: { points: 0, color: '#252734', juice: '#ff825c', bomb: true }
+    bomb: { points: -60, color: '#252734', juice: '#ff825c', ordinary: false, penalty: true, bomb: true },
+    sock: { points: -25, color: '#a789a2', juice: '#b3bd76', ordinary: false, penalty: true },
+    stinkfish: { points: -40, color: '#9cb56c', juice: '#b8cc7b', ordinary: false, penalty: true }
   });
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const length = (x, y) => Math.hypot(x, y);
   const TAU = Math.PI * 2;
   const EMPTY = Object.freeze({ segments: [], endedStrokes: [], specialPressed: false });
+
+  // @SN:CAST — renderer and physical release positions share this one geometry.
+  function castLayout(width, height) {
+    const h = clamp(Math.min(width * .34, height * .34), 84, 148), edge = 8;
+    const entries = [['lara', 'top-left', 1, true], ['ted', 'top-right', -1, true],
+      ['diana', 'bottom-left', 1, false], ['martin', 'bottom-right', -1, false]];
+    return Object.fromEntries(entries.map(([id, corner, facing, top]) => {
+      const x = facing > 0 ? edge + h * .36 : width - edge - h * .36;
+      const y = top ? edge + h : height - edge;
+      return [id, { id, corner, x, y, height: h, facing,
+        hand: { x: x + facing * h * .48, y: y - h * .54 },
+        bounds: { x: x - h * .36, y: y - h, w: h * .72, h } }];
+    }));
+  }
+  SN.castLayout = castLayout;
 
   // @SN:SLICE — exact segment/circle entry and relative continuous motion.
   function circleEntry(ax, ay, bx, by, radius) {
@@ -165,7 +383,9 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     constructor(options = {}) {
       this.width = clamp(Number(options.width) || 960, 160, 4096);
       this.height = clamp(Number(options.height) || 600, 120, 2160);
-      this.initialSeed = (Number(options.seed) || 972531) >>> 0;
+      this.explicitSeed = Number.isFinite(options.seed);
+      this.initialSeed = this.explicitSeed ? Number(options.seed) >>> 0 : 0;
+      this.roundSerial = 0;
       this.reset(options.mode || 'classic');
     }
 
@@ -173,9 +393,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     reset(mode = 'classic') {
       if (!MODES[mode]) mode = 'classic';
       const config = MODES[mode];
-      this.seed = this.initialSeed; this.nextId = 1; this.events = [];
+      this.roundSerial++;
+      this.seed = this.explicitSeed ? this.initialSeed :
+        ((Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff) ^ Math.imul(this.roundSerial, 0x9e3779b9)) >>> 0;
+      this.roundSeed = this.seed; this.nextId = 1; this.events = [];
       this._groups = new Map(); this._pending = []; this._waveTimer = .5;
       this._waveCount = 0; this._bonusCount = 0; this._lastBomb = -10;
+      this._activeThrows = {}; this._lastSources = [];
       this._nextBonus = 12; this._lastSpecial = false; this._pausedFrom = null;
       this._stageIndex = -1; this._fishRage = 0; this._hasStarted = false;
       this.state = {
@@ -183,12 +407,14 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         duration: config.duration, timeLeft: config.duration, elapsed: 0, time: 0,
         score: 0, lives: config.lives, maxLives: config.lives,
         objects: [], halves: [], particles: [], splats: [], popups: [], trails: [],
+        actors: Object.fromEntries(['lara', 'ted', 'diana', 'martin'].map(id => [id,
+          { id, phase: 'idle', progress: 0, kind: null, throws: 0, radius: 0 }])),
         specialFx: null, stage: { name: 'AUFWÄRMEN', subtitle: 'Ein Wisch. Viel Chaos.', index: 0 },
         rageLeft: 0, slowLeft: 0, doubleLeft: 0, charge: 0, chargeMax: CONFIG.chargeMax,
         damageGrace: 0, shake: 0, flash: 0,
         cast: { speaker: 'diana', text: 'Ein Wisch reicht. Dann fliegt hier alles.', time: 5 },
         message: '', messageTime: 0,
-        stats: { sliced: 0, missed: 0, bombs: 0, combos: 0, bestCombo: 0,
+        stats: { sliced: 0, missed: 0, bombs: 0, penaltyHits: 0, penaltyPoints: 0, combos: 0, bestCombo: 0,
           specials: 0, maxStreak: 0, streak: 0 }, result: null
       };
       this._updateStage(false);
@@ -199,7 +425,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       s.status = 'ready';
       const fruit = this.spawnObject('apple', {
         x: s.width * .5, y: s.height * .49, vx: 0, vy: 0, angle: -.14, spin: .3,
-        practice: true, entered: true
+        practice: true, entered: true, source: 'martin', exposure: .5
       });
       fruit.born = 0;
       this.say('diana', 'Wisch durch den Apfel. Dann läuft die Zeit.', 7);
@@ -235,10 +461,8 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if (Number.isFinite(item.vx)) item.vx *= sx;
         if (Number.isFinite(item.vy)) item.vy *= sy;
       }
-      for (const launch of this._pending) {
-        launch.x *= sx; launch.y *= sy; launch.vx *= sx; launch.vy *= sy;
-      }
       this.width = s.width = w; this.height = s.height = h;
+      for (const actor of Object.values(s.actors)) actor.radius = actor.kind ? this.radius(actor.kind) : 0;
       this._lastSpecial = false;
     }
     snapshot() { return JSON.parse(JSON.stringify(this.state)); }
@@ -248,10 +472,10 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     range(a, b) { return a + this.random() * (b - a); }
     say(speaker, text, time = 2.6) { this.state.cast = { speaker, text, time }; }
     message(text, time = 2) { this.state.message = text; this.state.messageTime = time; }
-    gravity() { return Math.max(260, this.state.height * 1.68); }
+    gravity() { return Math.max(130, this.state.height * .82); }
     radius(kind, width = this.state.width, height = this.state.height) {
       const base = clamp(Math.min(width * .085, height * .105), 28, 40);
-      return kind === 'melon' ? base * 1.14 : kind === 'bomb' ? Math.max(26, base * .92)
+      return kind === 'melon' ? base * 1.14 : ITEMS[kind] && ITEMS[kind].penalty ? Math.max(26, base * .92)
         : kind === 'gold' || kind === 'ice' ? base * .94 : base;
     }
     spawnObject(kind, options = {}) {
@@ -260,19 +484,21 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const item = { id: this.nextId++, kind, x: s.width * .5, y: s.height + radius + 14,
         prevX: 0, prevY: 0, vx: 0, vy: -s.height * 1.5, r: radius,
         angle: this.range(-.8, .8), spin: this.range(-1.6, 1.6), alive: true,
-        born: s.time, entered: false, practice: false, ...options };
+        born: s.time, entered: false, practice: false, age: 0, exposure: 0, source: 'martin', ...options };
+      item.source = ITEMS[kind].penalty ? 'ted' : ITEMS[kind].bonus ? 'lara' :
+        ['martin', 'diana', 'lara'].includes(item.source) ? item.source : 'martin';
       item.prevX = item.x; item.prevY = item.y;
       s.objects.push(item); return item;
     }
 
-    // @SN:WAVES — short escalating waves, separated bomb lanes and a launch warning.
+    // @SN:WAVES — varied corner throws with readable positive/negative separation.
     _updateStage(announce = true) {
       const s = this.state, index = Math.min(3, Math.floor(s.elapsed / (s.duration / 4)));
       const zen = s.mode === 'zen';
       const names = zen ? ['FLOW FINDEN', 'SAFTIGE KOMBOS', 'IM SCHNITT', 'LETZTER SCHWUNG']
         : ['AUFWÄRMEN', 'KOMBO-CHAOS', 'TED DREHT DURCH', 'FINGER-FINALE'];
-      const subtitles = zen ? ['Ganz ohne Bomben.', 'Mehr Früchte. Mehr Punkte.', 'Bleib in Bewegung.', 'Hol dir deinen Rekord.']
-        : ['Sauber schneiden. Bomben meiden.', 'Ein Wisch, mehrere Treffer.', 'Ted meint es persönlich.', 'Alles geben. Sauber bleiben.'];
+      const subtitles = zen ? ['Ganz ohne Minuspunkte.', 'Mehr Früchte. Mehr Punkte.', 'Bleib in Bewegung.', 'Hol dir deinen Rekord.']
+        : ['Sauber schneiden. Teds Würfe meiden.', 'Ein Wisch, mehrere Treffer.', 'Ted meint es persönlich.', 'Alles geben. Sauber bleiben.'];
       s.stage = { name: names[index], subtitle: subtitles[index], index };
       if (index === this._stageIndex) return;
       const previous = this._stageIndex; this._stageIndex = index;
@@ -290,92 +516,171 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       return p < .24 ? 'apple' : p < .44 ? 'melon' : p < .59 ? 'banana'
         : p < .74 ? 'burger' : p < .87 ? 'beer' : p < .95 ? 'paper' : 'fish';
     }
-    _launch(kind, center, spread = .06) {
-      const s = this.state, r = this.radius(kind), edge = r + 14;
-      const targetX = clamp(center + this.range(-spread, spread) * s.width, edge, s.width - edge);
-      const x = clamp(targetX + this.range(-.09, .09) * s.width, edge, s.width - edge);
-      const apex = this.range(Math.max(r + 16, s.height * .12), Math.max(r + 20, s.height * .32));
-      const y = s.height + r + 14, vy = -Math.sqrt(2 * this.gravity() * (y - apex));
-      const riseTime = -vy / this.gravity();
-      return { kind, x, y, vx: (targetX - x) / riseTime, vy, r,
-        spin: this.range(-1.7, 1.7), angle: this.range(-.9, .9) };
+    _centralRegion(radius = 0) {
+      const s = this.state;
+      return { left: Math.max(radius + 8, s.width * .19), right: Math.min(s.width - radius - 8, s.width * .81),
+        top: Math.max(radius + 8, s.height * .15), bottom: Math.min(s.height - radius - 10, s.height * .87) };
     }
-    _bombSafe(launch, additions = []) {
-      const s = this.state, others = s.objects.concat(additions).filter(o => o.alive !== false && o.kind !== 'bomb');
-      const g = this.gravity();
+    _positionAt(launch, t) {
+      return { x: launch.x + launch.vx * t, y: launch.y + launch.vy * t + this.gravity() * t * t * .5 };
+    }
+    _cornerLaunch(kind, source) {
+      const s = this.state, actor = castLayout(s.width, s.height)[source], hand = actor.hand;
+      const r = this.radius(kind), top = actor.corner.startsWith('top'), g = this.gravity();
+      const inwardMin = actor.facing > 0 ? Math.max(s.width * .36, hand.x + 25) : s.width * .28;
+      const inwardMax = actor.facing > 0 ? s.width * .72 : Math.min(s.width * .64, hand.x - 25);
+      const targetX = this.range(inwardMin, inwardMax);
+      let vx, vy;
+      if (top) {
+        // Top actors toss inward and gently downward; no hidden flight above the screen.
+        const reachTime = this.range(.68, 1.06);
+        vx = (targetX - hand.x) / reachTime;
+        vy = this.range(-s.height * .07, s.height * .13);
+      } else {
+        // Bottom actors throw upward, with a varied apex inside the central arena.
+        const apex = this.range(s.height * .19, s.height * .43);
+        vy = -Math.sqrt(2 * g * Math.max(30, hand.y - apex));
+        const apexTime = -vy / g;
+        vx = (targetX - hand.x) / apexTime;
+      }
+      return { kind, source, x: hand.x, y: hand.y, vx, vy, r,
+        angle: this.range(-1.05, 1.05), spin: this.range(-2.4, 2.4), entered: true,
+        releaseX: hand.x, releaseY: hand.y, thrown: true };
+    }
+    _hasReadableFlight(launch) {
+      const s = this.state, region = this._centralRegion(launch.r);
+      let exposure = 0, visible = 0;
+      for (let t = .04; t <= 3.6; t += .04) {
+        const p = this._positionAt(launch, t);
+        if (p.x + launch.r < 0 || p.x - launch.r > s.width || p.y + launch.r < 0 || p.y - launch.r > s.height) break;
+        visible += .04;
+        if (p.x >= region.left && p.x <= region.right && p.y >= region.top && p.y <= region.bottom) exposure += .04;
+      }
+      return visible >= .85 && exposure >= .32;
+    }
+    _trajectorySafe(launch) {
+      const s = this.state, penalty = !!ITEMS[launch.kind].penalty, g = this.gravity();
+      const others = s.objects.filter(o => o.alive && !!ITEMS[o.kind].penalty !== penalty);
+      const visibleTime = item => {
+        if (item.x + item.r < 0 || item.x - item.r > s.width || item.y + item.r < 0 || item.y - item.r > s.height) return 0;
+        const sideExit = item.vx > 0 ? (s.width + item.r - item.x) / item.vx :
+          item.vx < 0 ? (-item.r - item.x) / item.vx : Infinity;
+        const bottomExit = (-item.vy + Math.sqrt(item.vy * item.vy + 2 * g * (s.height + item.r - item.y))) / g;
+        const topDiscriminant = item.vy * item.vy - 2 * g * (item.y + item.r);
+        const topExit = item.vy < 0 && topDiscriminant > 1e-8 ? (-item.vy - Math.sqrt(topDiscriminant)) / g : Infinity;
+        return Math.max(0, Math.min(6, sideExit, bottomExit, topExit));
+      };
+      const launchTime = visibleTime(launch);
       for (const other of others) {
-        for (let t = .1; t <= 1.8; t += .2) {
-          const bx = launch.x + launch.vx * t, by = launch.y + launch.vy * t + g * t * t * .5;
-          const ox = other.x + other.vx * t, oy = other.y + other.vy * t + g * t * t * .5;
-          if (by < -launch.r || by > s.height + launch.r || oy < -other.r || oy > s.height + other.r) continue;
-          if (length(bx - ox, by - oy) < launch.r + other.r + 24) return false;
-        }
+        // Equal gravity cancels in relative motion. Minimize exact separation up
+        // to the first visible exit, so even very fast wide-screen throws cannot
+        // slip between sampled predictions or block a lane after leaving it.
+        const horizon = Math.min(launchTime, visibleTime(other));
+        if (horizon <= 0) continue;
+        const dx = launch.x - other.x, dy = launch.y - other.y;
+        const vx = launch.vx - other.vx, vy = launch.vy - other.vy, speed2 = vx * vx + vy * vy;
+        const t = speed2 > 1e-8 ? clamp(-(dx * vx + dy * vy) / speed2, 0, horizon) : 0;
+        if (length(dx + vx * t, dy + vy * t) < launch.r + other.r + 18) return false;
       }
       return true;
     }
-    _normalSafe(launch) {
-      const s = this.state, g = this.gravity();
-      const hazards = s.objects.filter(o => o.alive && o.kind === 'bomb').concat(this._pending.filter(o => o.kind === 'bomb'));
-      for (const bomb of hazards) {
-        const delay = Math.max(0, bomb.delay || 0);
-        for (let t = Math.max(.04, delay); t <= 2.6; t += .08) {
-          const bt = t - delay;
-          const bx = bomb.x + bomb.vx * bt, by = bomb.y + bomb.vy * bt + g * bt * bt * .5;
-          const x = launch.x + launch.vx * t, y = launch.y + launch.vy * t + g * t * t * .5;
-          if (y < -launch.r || y > s.height + launch.r || by < -bomb.r || by > s.height + bomb.r) continue;
-          if (length(x - bx, y - by) < launch.r + bomb.r + 25) return false;
+    _findCornerLaunch(kind, source) {
+      for (let attempt = 0; attempt < 22; attempt++) {
+        const candidate = this._cornerLaunch(kind, source);
+        if (this._hasReadableFlight(candidate) && this._trajectorySafe(candidate)) return candidate;
+      }
+      return null;
+    }
+    _sourceLoad(source) {
+      return this._pending.filter(p => p.source === source).length + (this._activeThrows[source] ? 1 : 0);
+    }
+    _queueThrow(source, kind, delay = 0) {
+      const s = this.state, def = ITEMS[kind];
+      if (!s.actors[source] || !def || (source === 'ted' && (s.mode === 'zen' || !def.penalty)) || (source !== 'ted' && def.penalty)) return false;
+      if (def.bonus && source !== 'lara') return false;
+      if (this._sourceLoad(source) >= 3) return false;
+      this._pending.push({ source, kind, delay });
+      return true;
+    }
+    _updateActors(dt) {
+      const s = this.state;
+      for (const queued of this._pending) queued.delay -= dt;
+      for (const id of ['lara', 'ted', 'diana', 'martin']) {
+        const actor = s.actors[id];
+        if (id === 'ted' && s.mode === 'zen') continue;
+        let active = this._activeThrows[id];
+        if (!active && actor.phase === 'idle') {
+          const index = this._pending.findIndex(p => p.source === id && p.delay <= 0);
+          if (index >= 0) {
+            const queued = this._pending.splice(index, 1)[0];
+            active = this._activeThrows[id] = { ...queued, age: 0, duration: this.range(.28, .46) };
+            actor.phase = 'windup'; actor.progress = 0; actor.kind = queued.kind; actor.radius = this.radius(queued.kind);
+            if (ITEMS[queued.kind].penalty) {
+              const hand = castLayout(s.width, s.height)[id].hand;
+              this.popup(hand.x, hand.y - 26, String(ITEMS[queued.kind].points), '#ffb181', .65, 21);
+              this.emit('warning', { source: id, kind: queued.kind, points: ITEMS[queued.kind].points, ...hand });
+            }
+          }
+        }
+        if (!active) continue;
+        active.age += dt; actor.progress = clamp(active.age / active.duration, 0, 1);
+        if (actor.phase === 'windup' && actor.progress >= 1) {
+          const launch = this._findCornerLaunch(active.kind, id);
+          if (!launch) {
+            // Hold the item while the busy crossing clears. Never fake an unrelated throw.
+            active.age = active.duration * .91; actor.progress = .91; continue;
+          }
+          const item = this.spawnObject(active.kind, launch);
+          actor.throws++; actor.phase = 'follow'; actor.progress = 0;
+          active.age = 0; active.duration = this.range(.18, .27);
+          this.emit('throw', { source: id, kind: item.kind, id: item.id, x: item.x, y: item.y,
+            vx: item.vx, vy: item.vy, number: actor.throws });
+        } else if (actor.phase === 'follow' && actor.progress >= 1) {
+          actor.phase = 'idle'; actor.progress = 0; actor.kind = null; actor.radius = 0;
+          delete this._activeThrows[id];
         }
       }
-      return true;
+    }
+    _pickNormalSource() {
+      const choices = ['martin', 'diana', 'lara'].filter(id => this._sourceLoad(id) < 3);
+      if (!choices.length) return null;
+      // Suppress long repeated runs while retaining a varied source sequence.
+      const last = this._lastSources[this._lastSources.length - 1];
+      const repeated = this._lastSources.length > 1 && last === this._lastSources[this._lastSources.length - 2];
+      const options = repeated && choices.some(id => id !== last) ? choices.filter(id => id !== last) : choices;
+      const source = options[Math.floor(this.random() * options.length)];
+      this._lastSources.push(source); if (this._lastSources.length > 3) this._lastSources.shift();
+      return source;
     }
     _spawnWave() {
       const s = this.state, cap = s.width < 500 ? 8 : 11;
-      if (s.objects.filter(o => o.alive).length >= cap) return;
+      const activeCount = () => s.objects.filter(o => o.alive).length + this._pending.length +
+        Object.values(s.actors).filter(a => a.phase === 'windup').length;
+      if (activeCount() >= cap) return;
       this._waveCount++;
       const warm = s.elapsed < 8, hard = s.mode === 'revenge', progress = s.elapsed / s.duration;
-      const rage = s.rageLeft > 0;
-      const desired = warm ? 1 : Math.min(4, 2 + (this.random() < progress * .7 ? 1 : 0) + (hard && this.random() < .32 ? 1 : 0));
-      const number = Math.min(desired, cap - s.objects.filter(o => o.alive).length);
-      const bombGap = hard ? 1.6 : rage ? 2.0 : 2.7;
-      const wantBomb = !warm && s.mode !== 'zen' && s.time - this._lastBomb >= bombGap &&
-        s.objects.filter(o => o.kind === 'bomb' && o.alive).length + this._pending.filter(o => o.kind === 'bomb').length < 2 &&
-        this.random() < (hard ? .62 : rage ? .52 : .22 + progress * .16);
-      const side = this.random() < .5 ? -1 : 1;
-      const normalMin = wantBomb && side < 0 ? s.width * .4 : s.width * .16;
-      const normalMax = wantBomb && side > 0 ? s.width * .6 : s.width * .84;
-      const launches = [];
-      for (let i = 0; i < number; i++) {
-        const ratio = number === 1 ? this.range(.2, .8) : (i + .5) / number;
-        const kind = this._normalKind();
-        let launch = null;
-        for (let attempt = 0; attempt < 9; attempt++) {
-          const center = attempt ? this.range(normalMin, normalMax) : normalMin + (normalMax - normalMin) * ratio;
-          const candidate = this._launch(kind, center, .025);
-          if (this._normalSafe(candidate)) { launch = candidate; break; }
-        }
-        if (launch) { launches.push(launch); this.spawnObject(launch.kind, launch); }
+      const desired = warm ? 1 : 1 + Math.floor(this.random() * (progress > .22 || hard ? 3 : 2));
+      let queued = 0, source = this._pickNormalSource();
+      for (let i = 0; i < desired && activeCount() < cap; i++) {
+        if (!source || this._sourceLoad(source) >= 3 || (i && this.random() < .42)) source = this._pickNormalSource();
+        if (source && this._queueThrow(source, this._normalKind(), i ? this.range(.08, .25) * i : 0)) queued++;
       }
-      if (wantBomb && s.objects.filter(o => o.alive).length < cap) {
-        const x = side < 0 ? this.radius('bomb') + 18 : s.width - this.radius('bomb') - 18;
-        const launch = this._launch('bomb', x, .005);
-        launch.x = x; launch.vx = side < 0 ? 14 : -14;
-        // The pending bomb will be rechecked against the live field before appearing.
-        if (this._bombSafe(launch)) {
-          this._pending.push({ ...launch, delay: .32 }); this._lastBomb = s.time;
-          this.popup(x, s.height - 28, '!', '#ffad74', .65, 28);
-          this.emit('warning', { x });
-          if (s.cast.time < 1.3) this.say('ted', 'Da kommt noch etwas.', 2.2);
-        }
+      const penaltyCount = s.objects.filter(o => ITEMS[o.kind].penalty).length +
+        this._pending.filter(o => ITEMS[o.kind].penalty).length + (s.actors.ted.phase === 'windup' ? 1 : 0);
+      const penaltyGap = hard ? 1.65 : s.rageLeft > 0 ? 2 : 2.8;
+      if (!warm && s.mode !== 'zen' && activeCount() < cap && penaltyCount < 2 &&
+        s.time - this._lastBomb >= penaltyGap && this.random() < (hard ? .72 : s.rageLeft > 0 ? .64 : .44)) {
+        const roll = this.random(), kind = roll < .38 ? 'bomb' : roll < .7 ? 'sock' : 'stinkfish';
+        if (this._queueThrow('ted', kind, this.range(.04, .28))) this._lastBomb = s.time;
       }
-      if (!warm && s.elapsed >= this._nextBonus && s.objects.filter(o => o.alive).length < cap) {
+      if (!warm && s.elapsed >= this._nextBonus && activeCount() < cap && this._sourceLoad('lara') < 3) {
         const kind = this._bonusCount++ % 2 === 0 ? 'gold' : 'ice';
-        this._nextBonus = s.elapsed + this.range(10, 15);
-        const launch = this._launch(kind, s.width * this.range(.32, .68), .04);
-        if (this._normalSafe(launch)) {
-          this.spawnObject(kind, launch); this.say('lara', kind === 'gold' ? 'Goldener Finger! Doppelte Punkte!' : 'Eiswürfel! Kurz durchatmen.', 2.7);
-        } else this._nextBonus = s.elapsed + 1;
+        if (this._queueThrow('lara', kind, this.range(.05, .2))) {
+          this._nextBonus = s.elapsed + this.range(9, 15);
+          this.say('lara', kind === 'gold' ? 'Goldener Finger! Doppelte Punkte!' : 'Eiswürfel! Kurz durchatmen.', 2.7);
+        }
       }
-      this.emit('wave', { count: number });
+      this.emit('wave', { count: queued });
     }
 
     popup(x, y, text, color = '#fff2c3', life = .95, size = 24) {
@@ -412,16 +717,11 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     _damage(kind, item) {
       const s = this.state;
       s.stats.streak = 0;
-      if (s.mode === 'zen' || s.damageGrace > 0 || s.lives <= 0) return false;
+      // Only an ordinary, reachable item leaving the arena costs a heart.
+      if (kind !== 'miss' || !ITEMS[item.kind].ordinary || s.mode === 'zen' || s.damageGrace > 0 || s.lives <= 0) return false;
       s.lives = Math.max(0, s.lives - 1); s.damageGrace = CONFIG.damageGrace;
-      if (kind === 'bomb') {
-        s.shake = .3; s.flash = .25;
-        this.popup(item.x, item.y - 22, 'AUTSCH! −1', '#ffad8c', 1, 25);
-        this.say('ted', 'Ups. Die war wohl nicht essbar.', 2.6);
-      } else {
-        this.popup(item.x, s.height - 35, 'VERPASST', '#ffb493', .85, 19);
-        if (s.lives === 1) this.say('lara', 'Noch ein Herz. Du schaffst das!', 2.5);
-      }
+      this.popup(item.x, clamp(item.y, 35, s.height - 35), 'VERPASST', '#ffb493', .85, 19);
+      if (s.lives === 1) this.say('lara', 'Noch ein Herz. Du schaffst das!', 2.5);
       return true;
     }
     _addCombo(strokeId, item, points) {
@@ -454,10 +754,18 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const s = this.state, def = ITEMS[item.kind];
       const angle = special ? -.35 : Math.atan2(segment.y2 - segment.y1, segment.x2 - segment.x1);
       item.alive = false;
-      if (def.bomb) {
-        s.stats.bombs++; this._groups.delete(segment.strokeId); s.stats.streak = 0;
-        this._juice(item, angle, true); const damaged = this._damage('bomb', item);
-        this.emit('bomb', { x: item.x, y: item.y, damaged }); return true;
+      if (def.penalty) {
+        // Penalties are fixed signed points, even during a double-points bonus.
+        s.score += def.points; s.stats.penaltyHits++; s.stats.penaltyPoints -= def.points;
+        if (item.kind === 'bomb') s.stats.bombs++;
+        this._groups.delete(segment.strokeId); s.stats.streak = 0;
+        this._juice(item, angle, !!def.bomb);
+        if (!def.bomb) this._makeHalves(item, angle);
+        s.shake = Math.max(s.shake, def.bomb ? .22 : .1); s.flash = Math.max(s.flash, .12);
+        this.popup(item.x, item.y - 22, '−' + Math.abs(def.points), '#ffad8c', .95, 29);
+        this.say('ted', 'Miau. Die Punkte gehören mir.', 2.1);
+        this.emit('penalty', { kind: item.kind, points: def.points, x: item.x, y: item.y });
+        return true;
       }
       const points = def.points * (s.doubleLeft > 0 ? 2 : 1);
       s.score += points; this._juice(item, angle); this._makeHalves(item, angle);
@@ -525,21 +833,27 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       for (const item of s.objects) if (item.alive) {
         item.prevX = item.x; item.prevY = item.y;
         item.x += item.vx * dt; item.y += item.vy * dt + .5 * g * dt * dt;
-        item.vy += g * dt; item.angle += item.spin * dt;
-        if (item.y - item.r <= s.height && item.y + item.r >= 0) item.entered = true;
+        item.vy += g * dt; item.angle += item.spin * dt; item.age += dt;
+        if (item.x + item.r >= 0 && item.x - item.r <= s.width && item.y + item.r >= 0 && item.y - item.r <= s.height) item.entered = true;
+        const region = this._centralRegion(item.r);
+        if (item.x >= region.left && item.x <= region.right && item.y >= region.top && item.y <= region.bottom) item.exposure += dt;
       }
     }
     _collectMisses() {
       const s = this.state;
-      for (const item of s.objects) if (item.alive && item.entered && item.vy > 0 && item.y - item.r > s.height + 12) {
+      for (const item of s.objects) if (item.alive) {
+        const outside = item.x + item.r < -12 || item.x - item.r > s.width + 12 ||
+          item.y + item.r < -12 || item.y - item.r > s.height + 12;
+        if (!(outside && item.entered) && item.age < 6) continue;
         item.alive = false;
-        if (ITEMS[item.kind].ordinary) {
+        // An unusual resize or an externally supplied off-screen object must not
+        // charge a miss before the player had a central opportunity to cut it.
+        if (outside && item.entered && item.exposure >= .24 && ITEMS[item.kind].ordinary) {
           s.stats.missed++; s.stats.streak = 0;
-          const damaged = this._damage('miss', item); this.emit('miss', { kind: item.kind, damaged });
+          const damaged = this._damage('miss', item);
+          this.emit('miss', { kind: item.kind, source: item.source, id: item.id, damaged });
         }
       }
-      // Escape guards do not charge a miss for objects never visible in the field.
-      for (const item of s.objects) if (item.alive && (item.y > s.height * 3 + 300 || item.x < -s.width || item.x > s.width * 2)) item.alive = false;
       s.objects = s.objects.filter(item => item.alive);
     }
     _effects(dt, physicsDt) {
@@ -570,6 +884,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if (reason === 'time') s.timeLeft = 0;
       s.result = { mode: s.mode, reason, score: s.score, elapsed: s.elapsed,
         sliced: s.stats.sliced, missed: s.stats.missed, bombs: s.stats.bombs,
+        penaltyHits: s.stats.penaltyHits, penaltyPoints: s.stats.penaltyPoints,
         bestCombo: s.stats.bestCombo, specials: s.stats.specials };
       this.say(reason === 'lives' ? 'ted' : 'diana', reason === 'lives' ? 'Miau. Die Runde gehört mir.' : 'Sauber geschnitten. Nicht sauber geblieben.', 100);
       this.emit('end', { ...s.result });
@@ -610,27 +925,23 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this._collectMisses(); this._effects(activeDt, physicsDt);
       if (s.mode !== 'zen' && s.lives <= 0) { this.finish('lives'); return; }
       if (s.timeLeft <= 1e-8) { s.elapsed = s.duration; this.finish('time'); return; }
-      for (const pending of this._pending) {
-        pending.delay -= physicsDt;
-        if (pending.delay <= 0) {
-          if (pending.kind !== 'bomb' || this._bombSafe(pending)) this.spawnObject(pending.kind, pending);
-          pending.done = true;
-        }
-      }
-      this._pending = this._pending.filter(p => !p.done);
+      this._updateActors(physicsDt);
       this._waveTimer -= physicsDt;
       if (this._waveTimer <= 0) {
         this._spawnWave();
         const progress = s.elapsed / s.duration;
         const cadence = s.elapsed < 8 ? 1.15 : s.mode === 'zen' ? 1.0 - .3 * progress :
           s.mode === 'revenge' ? 1.0 - .32 * progress : 1.18 - .42 * progress;
-        this._waveTimer += Math.max(.62, cadence + this.range(-.08, .08));
+        // A short pause or quick burst changes the rhythm without a fixed loop.
+        const variation = this.random() < .16 ? this.range(-.33, -.18) : this.range(-.17, .25);
+        this._waveTimer += Math.max(.48, cadence + variation);
       }
     }
     getHUD() {
       const s = this.state;
       return { mode: s.mode, status: s.status, timeLeft: s.timeLeft, score: s.score,
         lives: s.lives, maxLives: s.maxLives, charge: s.charge, chargeMax: s.chargeMax,
+        penaltyHits: s.stats.penaltyHits, penaltyPoints: s.stats.penaltyPoints,
         stage: s.stage, rageLeft: s.rageLeft, slowLeft: s.slowLeft, doubleLeft: s.doubleLeft,
         stats: s.stats, message: s.message, messageTime: s.messageTime, cast: s.cast };
     }
@@ -638,13 +949,14 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   SN.Game = Game;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
-/* @SN:RENDER — original hand-drawn arcade art; unchanged photographic finger assets. */
+/* @SN:RENDER — original arcade art, articulated throwers and unchanged photo assets. */
 (function (root) {
   'use strict';
   const SN = root.SN = root.SN || {};
   const TAU = Math.PI * 2;
   const INK = '#241a16', CREAM = '#fff1d0';
-  const COLORS = {apple:'#f4473e',melon:'#85ce49',banana:'#ffda43',burger:'#e58d39',beer:'#ffc747',fish:'#62cbd1',paper:'#f7e9cd',gold:'#ffdb59',ice:'#7de5f5',bomb:'#ff5b51'};
+  const COLORS = {apple:'#f4473e',melon:'#85ce49',banana:'#ffda43',burger:'#e58d39',beer:'#ffc747',fish:'#62cbd1',paper:'#f7e9cd',gold:'#ffdb59',ice:'#7de5f5',bomb:'#ff5b51',sock:'#c783d6',stinkfish:'#b6cd55'};
+  const PENALTIES={bomb:-60,sock:-25,stinkfish:-40};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const number = (v, fallback = 0) => Number.isFinite(v) ? v : fallback;
   function rounded(c,x,y,w,h,r) {
@@ -662,7 +974,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this.canvas=canvas;this.ctx=canvas.getContext('2d');this.images=images;
       this.width=960;this.height=600;this.dpr=1;this.clock=0;this.background=null;this.backgroundKey='';
       this.reducedMotion=!!(root.matchMedia&&root.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      this.fingerDraws=[];this.objectKindsDrawn=[];this.popupBounds=[];
+      this.fingerDraws=[];this.faceDraws=[];this.actorDraws=[];this.penaltyBadges=[];this.objectKindsDrawn=[];this.popupBounds=[];
       this.metrics={};
     }
     resize(width,height,dpr=1) {
@@ -679,17 +991,18 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       return canvas;
     }
     draw(state,dt=0) {
-      if(!state)return;this.clock+=clamp(number(dt),0,.1);
+      if(!state)return;if(state.status!=='paused')this.clock+=clamp(number(dt),0,.1);
       const c=this.ctx,w=this.width,h=this.height;
       c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';
       c.imageSmoothingEnabled=true;if('imageSmoothingQuality'in c)c.imageSmoothingQuality='high';
-      this.fingerDraws=[];this.objectKindsDrawn=[];this.popupBounds=[];
+      this.fingerDraws=[];this.faceDraws=[];this.actorDraws=[];this.penaltyBadges=[];this.objectKindsDrawn=[];this.popupBounds=[];
       this.drawBackground();
       this.drawAtmosphere(state);
       c.save();
       const shake=this.reducedMotion?0:Math.min(3,Math.max(0,number(state.shake))*4);
       if(shake){c.translate(Math.sin(this.clock*113)*shake,Math.cos(this.clock*127)*shake*.6);}
       this.drawSplats(state.splats||[]);
+      this.drawActors(state);
       for(const half of state.halves||[])this.drawHalf(half);
       for(const object of state.objects||[])if(object.alive!==false)this.drawObject(object,state);
       if(state.status==='menu'&&!(state.objects||[]).length)this.drawAttract();
@@ -702,7 +1015,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const flash=typeof state.flash==='number'?state.flash:state.flash&&number(state.flash.life);
       if(flash&&!this.reducedMotion){c.fillStyle='rgba(255,107,68,'+Math.min(.16,flash*.18)+')';c.fillRect(0,0,w,h);}
       this.metrics={objects:(state.objects||[]).filter(o=>o.alive!==false).length,halves:(state.halves||[]).length,
-        fingers:this.fingerDraws.map(f=>({...f})),kinds:[...new Set(this.objectKindsDrawn)],size:[w,h],dpr:this.dpr};
+        fingers:this.fingerDraws.map(f=>({...f})),faces:this.faceDraws.map(f=>({...f})),actors:this.actorDraws.map(a=>({...a})),penalties:this.penaltyBadges.map(p=>({...p})),kinds:[...new Set(this.objectKindsDrawn)],size:[w,h],dpr:this.dpr};
     }
     drawBackground() {
       const key=this.width+':'+this.height;
@@ -751,18 +1064,176 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     }
     drawAttract() {
       const w=this.width,h=this.height;
-      for(const [kind,x,y,r,a]of [['melon',.13,.48,36,-.3],['apple',.82,.32,30,.3],['banana',.7,.72,32,-.65],['burger',.28,.8,32,.22]]){
+      for(const [kind,x,y,r,a]of [['melon',.32,.38,32,-.3],['apple',.68,.35,28,.3],['banana',.61,.7,29,-.65],['burger',.37,.72,29,.22]]){
         this.drawObject({kind,x:x*w,y:y*h,r,angle:a,alive:true},{});
       }
+    }
+    // @SN:CAST — body, head and throwing hand share the engine's exact geometry.
+    drawActors(state) {
+      if(typeof SN.castLayout!=='function')return;
+      const layout=SN.castLayout(this.width,this.height);
+      for(const id of ['lara','ted','diana','martin']){
+        const frame=layout[id];if(!frame)continue;
+        const actor=state.actors&&state.actors[id]||{phase:'idle',progress:0,kind:null,throws:0};
+        this.drawActor(frame,actor,state);
+      }
+    }
+    actorHand(frame,actor) {
+      const {x,y,height:h,facing:f}=frame,p=clamp(number(actor.progress),0,1);
+      const idle={x:x+f*h*.27,y:y-h*.34},back={x:x+f*h*.35,y:y-h*.30};
+      const release={x:frame.hand.x,y:frame.hand.y};
+      const mix=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+      const ease=t=>t*t*(3-2*t);
+      if(actor.phase==='windup')return p>=1?release:p<.42?mix(idle,back,ease(p/.42)):mix(back,release,ease((p-.42)/.58));
+      if(actor.phase==='follow'){
+        const extended={x:release.x+f*h*.05,y:release.y-h*.07};
+        return p<=0?release:p<.22?mix(release,extended,ease(p/.22)):mix(extended,idle,ease((p-.22)/.78));
+      }
+      return idle;
+    }
+    drawActor(frame,actor,state) {
+      const c=this.ctx,{id,x,y,height:h,facing:f}=frame;
+      const hand=this.actorHand(frame,actor),phase=actor.phase||'idle',p=clamp(number(actor.progress),0,1);
+      const throwLean=phase==='windup'?Math.sin(p*Math.PI)*-.025:phase==='follow'?Math.sin(p*Math.PI)*.018:0;
+      const lean=f*h*throwLean;
+      const palette=id==='diana'?{shirt:'#b8e956',shade:'#6d973b',trim:'#f46c9c',pants:'#383546',shoe:'#c5ec72'}:
+        id==='lara'?{shirt:'#aa8ac4',shade:'#76588e',trim:'#658c4b',pants:'#50513c',shoe:'#694d35'}:
+        {shirt:'#ee984c',shade:'#b65c31',trim:'#f4c579',pants:'#343744',shoe:'#f0ddba'};
+      c.save();
+      ellipse(c,x,y-h*.015,h*.30,h*.045,'rgba(0,0,0,.3)');
+      if(id==='ted')this.drawCatBody(frame,actor,state,hand,lean);
+      else{
+        // A planted stance, separate legs, shoes, clothes and articulated arms make
+        // the original photograph the head of a complete figure, not a portrait tile.
+        const hipY=y-h*.23,ankleY=y-h*.045;
+        line(c,[[x-h*.09+lean,hipY],[x-h*.13,ankleY]],INK,h*.13);
+        line(c,[[x+h*.09+lean,hipY],[x+h*.14,ankleY]],INK,h*.13);
+        line(c,[[x-h*.09+lean,hipY],[x-h*.13,ankleY]],palette.pants,h*.095);
+        line(c,[[x+h*.09+lean,hipY],[x+h*.14,ankleY]],palette.pants,h*.095);
+        box(c,x-h*.22,y-h*.065,h*.19,h*.063,h*.024,palette.shoe,INK,1.4);
+        box(c,x+h*.07,y-h*.065,h*.19,h*.063,h*.024,palette.shoe,INK,1.4);
+        line(c,[[x-h*.205,y-h*.018],[x-h*.055,y-h*.018]],'#f0e5ce',Math.max(1,h*.012));
+        line(c,[[x+h*.085,y-h*.018],[x+h*.24,y-h*.018]],'#f0e5ce',Math.max(1,h*.012));
+        const otherShoulder={x:x-f*h*.12+lean,y:y-h*.47};
+        const otherHand={x:x-f*h*.25,y:y-h*.29};
+        this.drawSleevedArm(otherShoulder,{x:x-f*h*.25,y:y-h*.40},otherHand,h,palette);
+        if(id==='lara'){
+          // Her gardening trowel stays in the off hand while she throws with the other.
+          line(c,[[otherHand.x,otherHand.y],[otherHand.x-f*h*.025,otherHand.y+h*.09]],'#b7935b',h*.035);
+          polygon(c,[[otherHand.x-f*h*.025,otherHand.y+h*.08],[otherHand.x-f*h*.07,otherHand.y+h*.16],[otherHand.x+f*h*.025,otherHand.y+h*.19],[otherHand.x+f*h*.03,otherHand.y+h*.09]],'#a8b6aa','#404e47',1.2);
+        }
+        const torsoTop=y-h*.51,torsoBottom=y-h*.20;
+        polygon(c,[[x-h*.13+lean,torsoTop],[x+h*.13+lean,torsoTop],[x+h*.18,torsoBottom],[x-h*.18,torsoBottom]],palette.shirt,INK,1.8);
+        polygon(c,[[x+h*.08+lean,torsoTop],[x+h*.13+lean,torsoTop],[x+h*.18,torsoBottom],[x+h*.09,torsoBottom]],palette.shade);
+        // Collar sits under the photo chin; no garment ever covers a face.
+        box(c,x-h*.054+lean,y-h*.49,h*.108,h*.07,h*.025,'#cb9870');
+        if(id==='lara'){
+          polygon(c,[[x-h*.084+lean,y-h*.45],[x+h*.084+lean,y-h*.45],[x+h*.13,y-h*.20],[x-h*.13,y-h*.20]],palette.trim,'#39573b',1.2);
+          line(c,[[x-h*.075+lean,y-h*.48],[x-h*.055+lean,y-h*.40]],'#c3dba7',h*.025);
+          line(c,[[x+h*.075+lean,y-h*.48],[x+h*.055+lean,y-h*.40]],'#c3dba7',h*.025);
+          box(c,x-h*.065,y-h*.315,h*.13,h*.073,h*.012,'#90ac64','#416640',1);
+          line(c,[[x,y-h*.298],[x,y-h*.34]],'#d1e2a8',1.3);
+          ellipse(c,x-h*.02,y-h*.325,h*.023,h*.012,'#c0db90');ellipse(c,x+h*.021,y-h*.342,h*.023,h*.012,'#c0db90');
+        }else if(id==='diana'){
+          polygon(c,[[x-h*.11+lean,y-h*.46],[x+h*.10+lean,y-h*.40],[x+h*.03,y-h*.22],[x-h*.06,y-h*.24]],'#eff798');
+          box(c,x-h*.17,y-h*.255,h*.34,h*.055,h*.018,palette.trim,'#9f3c6b',1.2);
+          polygon(c,[[x-f*h*.08,y-h*.25],[x-f*h*.31,y-h*.29],[x-f*h*.28,y-h*.18],[x-f*h*.10,y-h*.21]],palette.trim,'#9f3c6b',1);
+          line(c,[[x-f*h*.08,y-h*.25],[x-f*h*.31,y-h*.29]],'#ffb1c9',1.2);
+          box(c,x-h*.12+lean,y-h*.474,h*.24,h*.054,h*.02,palette.trim,'#9f3c6b',1.1);
+        }else{
+          line(c,[[x+lean,y-h*.44],[x,y-h*.22]],'#ffd297',h*.017);
+          box(c,x-f*h*.11,y-h*.37,h*.065,h*.06,h*.008,'#c06d3b','#8b492c',1);
+          c.save();c.fillStyle='#fff1c7';c.font='900 '+Math.max(7,h*.075)+'px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('M',x+f*h*.075,y-h*.347);c.restore();
+        }
+        const shoulder={x:x+f*h*.12+lean,y:y-h*.47};
+        const elbow={x:(shoulder.x+hand.x)*.5-f*h*.015,y:(shoulder.y+hand.y)*.5+h*.075};
+        this.drawSleevedArm(shoulder,elbow,hand,h,palette);
+      }
+      // Kind is held only during a real engine-announced windup. A throw follows
+      // at exactly layout.hand, never a decorative unrelated fruit animation.
+      let held=null;
+      if(phase==='windup'&&actor.kind){
+        const radius=Math.max(13,number(actor.radius,Math.min(28,h*.19)));
+        c.save();c.translate(hand.x,hand.y);c.scale(radius/40,radius/40);
+        this.paintObject(actor.kind,number(state.time,this.clock));c.restore();
+        if(PENALTIES[actor.kind])this.drawPenaltyBadge(actor.kind,hand.x,hand.y+radius*.82,Math.max(12,Math.min(15,h*.13)));
+        held={kind:actor.kind,x:hand.x,y:hand.y,r:radius};
+      }
+      // The face stays visible while the hand swings behind the shoulder.
+      this.drawActorHead(frame,lean);
+      c.restore();
+      this.actorDraws.push({id,corner:frame.corner,phase,progress:p,throws:number(actor.throws),x,y,height:h,
+        hand:{...hand},release:{...frame.hand},held,bounds:{...frame.bounds},body:true});
+    }
+    drawSleevedArm(shoulder,elbow,hand,h,palette) {
+      const c=this.ctx;
+      line(c,[[shoulder.x,shoulder.y],[elbow.x,elbow.y],[hand.x,hand.y]],INK,h*.105);
+      line(c,[[shoulder.x,shoulder.y],[elbow.x,elbow.y]],palette.shirt,h*.080);
+      line(c,[[elbow.x,elbow.y],[hand.x,hand.y]],'#d5a37b',h*.065);
+      ellipse(c,hand.x,hand.y,h*.049,h*.043,'#e0b38e','#7b583e',1.1);
+      line(c,[[hand.x-h*.019,hand.y+h*.004],[hand.x+h*.015,hand.y+h*.012]],'#a87855',.85);
+    }
+    drawCatBody(frame,actor,state,hand,lean) {
+      const c=this.ctx,{x,y,height:h,facing:f}=frame;
+      const rage=state.rageLeft>0,time=number(state.time),swish=Math.sin(time*(rage?8:2.6))*(rage?.08:.025)*h;
+      const tailStart={x:x-f*h*.15,y:y-h*.16};
+      c.beginPath();c.moveTo(tailStart.x,tailStart.y);c.bezierCurveTo(x-f*h*.34,y-h*.14,x-f*h*.30+swish*.5,y-h*.46,x-f*h*.24+swish*.4,y-h*.42);
+      c.lineCap='round';c.strokeStyle=INK;c.lineWidth=h*.09;c.stroke();c.strokeStyle='#747775';c.lineWidth=h*.065;c.stroke();
+      line(c,[[x-f*h*.345+swish*.7,y-h*.28],[x-f*h*.37+swish*.7,y-h*.32]],'#454b49',h*.03);
+      ellipse(c,x+lean,y-h*.265,h*.215,h*.235,gradient(c,x-h*.15,y-h*.47,x+h*.13,y-h*.07,[[0,'#9c9b94'],[.5,'#777b76'],[1,'#515c56']]),'#2e3935',1.6);
+      ellipse(c,x+lean,y-h*.22,h*.13,h*.16,'#b4b5a6');
+      for(const yy of [.38,.33,.28]){
+        line(c,[[x-h*.19,y-h*yy],[x-h*.12,y-h*(yy-.022)]],'#535f57',h*.018);
+        line(c,[[x+h*.19,y-h*yy],[x+h*.12,y-h*(yy-.022)]],'#535f57',h*.018);
+      }
+      const backPaw={x:x-f*h*.12,y:y-h*.07};
+      ellipse(c,backPaw.x,backPaw.y,h*.095,h*.06,'#a7aa9d','#414f45',1.2);
+      ellipse(c,x+f*h*.12,y-h*.055,h*.10,h*.053,'#b9b9ab','#414f45',1.2);
+      for(const side of[-1,1])for(const toe of[-1,0,1])line(c,[[x+side*h*.12+toe*h*.023,y-h*.065],[x+side*h*.12+toe*h*.023,y-h*.035]],'#69766a',.85);
+      const shoulder={x:x+f*h*.135,y:y-h*.40},elbow={x:(shoulder.x+hand.x)/2,y:(shoulder.y+hand.y)/2+h*.055};
+      line(c,[[shoulder.x,shoulder.y],[elbow.x,elbow.y],[hand.x,hand.y]],'#334138',h*.105);
+      line(c,[[shoulder.x,shoulder.y],[elbow.x,elbow.y],[hand.x,hand.y]],'#9d9e91',h*.078);
+      ellipse(c,hand.x,hand.y,h*.063,h*.047,'#bfc0ae','#485747',1.1);
+      for(const offset of[-.021,0,.021])line(c,[[hand.x+h*offset,hand.y-h*.012],[hand.x+h*offset,hand.y+h*.016]],'#75806a',.8);
+      // Tiny collar anchors the real cat head to the illustrated neck.
+      box(c,x-h*.125+lean,y-h*.472,h*.25,h*.038,h*.014,rage?'#e46a59':'#bfa857','#4b4733',1);
+      ellipse(c,x+lean,y-h*.43,h*.027,h*.033,'#f0d773','#927641',1);
+      if(rage){
+        const cx=x-f*h*.30,cy=y-h*.75;
+        line(c,[[cx-h*.04,cy],[cx,cy],[cx,cy-h*.04]],'#ff8d6a',2);
+        line(c,[[cx+h*.02,cy+h*.02],[cx+h*.06,cy+h*.02],[cx+h*.06,cy-h*.02]],'#ff8d6a',2);
+      }
+    }
+    drawActorHead(frame,lean=0) {
+      const {id,x,y,height:h}=frame,img=this.images[id];if(!img)return;
+      const c=this.ctx,headH=h*(id==='ted'?.555:.555),ratio=(img.naturalWidth||img.width)/(img.naturalHeight||img.height),headW=headH*ratio;
+      const headX=x-headW/2+lean,headY=y-h;
+      c.save();
+      if(id==='ted'){
+        // Clip only Ted's original rectangular background. The ears, cheeks and
+        // face remain at their original scale/aspect, upright and unmirrored.
+        c.beginPath();c.moveTo(headX+headW*.015,headY+headH*.085);
+        c.bezierCurveTo(headX+headW*.015,headY+headH*.015,headX+headW*.115,headY+headH*.045,headX+headW*.22,headY+headH*.14);
+        c.quadraticCurveTo(headX+headW*.48,headY+headH*.06,headX+headW*.72,headY+headH*.12);
+        c.bezierCurveTo(headX+headW*.84,headY-headH*.015,headX+headW*.965,headY-headH*.005,headX+headW*.945,headY+headH*.155);
+        c.lineTo(headX+headW*.92,headY+headH*.33);
+        c.bezierCurveTo(headX+headW*1.02,headY+headH*.48,headX+headW*1.00,headY+headH*.69,headX+headW*.88,headY+headH*.86);
+        c.quadraticCurveTo(headX+headW*.72,headY+headH*.99,headX+headW*.50,headY+headH*.995);
+        c.quadraticCurveTo(headX+headW*.25,headY+headH*.99,headX+headW*.10,headY+headH*.83);
+        c.bezierCurveTo(headX-headW*.015,headY+headH*.67,headX+headW*.025,headY+headH*.46,headX+headW*.085,headY+headH*.34);
+        c.closePath();c.clip();
+      }
+      c.drawImage(img,headX,headY,headW,headH);c.restore();
+      this.faceDraws.push({id,x:headX,y:headY,w:headW,h:headH,rotation:0,mirrored:false,clipped:id==='ted',originalAspect:ratio});
     }
     drawObject(object,state={}) {
       const c=this.ctx,r=number(object.r,34),x=number(object.x),y=number(object.y),kind=object.kind||'apple';
       if(x<-r*2||x>this.width+r*2||y<-r*3||y>this.height+r*3)return;
       this.objectKindsDrawn.push(kind);
-      if(kind==='bomb'){
+      if(PENALTIES[kind]){
         const p=.5+.5*Math.sin(number(state.time,this.clock)*10);
-        ellipse(c,x,y,r+9+p*3,r+9+p*3,'rgba(255,64,44,.07)','rgba(255,105,77,'+(.24+p*.25)+')',1.8);
-        if(y>this.height-r*1.4){this.warningTriangle(clamp(x,20,this.width-20),this.height-15,10);}
+        const color=kind==='bomb'?'255,105,77':'235,113,177';
+        ellipse(c,x,y,r+7+p*2,r+7+p*2,'rgba('+color+',.06)','rgba('+color+','+(.24+p*.25)+')',1.8);
       }else if(kind==='gold'||kind==='ice'){
         const color=kind==='gold'?'255,218,66':'105,226,255';
         const halo=c.createRadialGradient(x,y,r*.4,x,y,r*1.8);halo.addColorStop(0,'rgba('+color+',.30)');halo.addColorStop(1,'rgba('+color+',0)');c.fillStyle=halo;c.fillRect(x-r*1.8,y-r*1.8,r*3.6,r*3.6);
@@ -771,6 +1242,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       c.save();c.translate(x,y);c.rotate(number(object.angle));
       c.shadowColor='rgba(0,0,0,.42)';c.shadowBlur=9;c.shadowOffsetX=2;c.shadowOffsetY=5;
       c.scale(r/40,r/40);this.paintObject(kind,number(state.time,this.clock));c.restore();
+      if(PENALTIES[kind])this.drawPenaltyBadge(kind,x,Math.min(this.height-15,y+r*.83+7),16);
       if(state.status==='ready'&&kind==='apple'){
         c.save();c.setLineDash([5,6]);c.strokeStyle='rgba(234,244,163,.65)';c.lineWidth=1.5;ellipse(c,x,y,r+15,r+15,null,c.strokeStyle,1.5);c.restore();
       }
@@ -783,6 +1255,8 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       else if(kind==='burger')this.burger();
       else if(kind==='beer')this.beer(inside);
       else if(kind==='fish')this.fish(inside);
+      else if(kind==='sock')this.sock(time);
+      else if(kind==='stinkfish')this.stinkfish(time);
       else if(kind==='paper')this.paper(inside);
       else if(kind==='ice')this.ice();
       else if(kind==='gold')this.gold();
@@ -860,6 +1334,50 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       c.beginPath();c.moveTo(11,-15);c.lineTo(32,-11);c.lineTo(39,37);c.lineTo(29,33);c.lineTo(20,39);c.lineTo(15,32);c.lineTo(7,36);c.closePath();c.fillStyle='#fff8e2';c.fill();c.strokeStyle='#c0b196';c.lineWidth=1.6;c.stroke();
       c.setLineDash([3,3]);line(c,[[13,13],[34,17]],'#bdaf94',1);c.setLineDash([]);
       if(inside){line(c,[[-22,2],[-14,8],[-3,1],[8,9],[18,3]],'#d7c6a4',2);}
+    }
+    sock(time) {
+      const c=this.ctx;
+      c.beginPath();c.moveTo(-14,-34);c.lineTo(15,-34);c.lineTo(16,8);c.quadraticCurveTo(20,11,34,12);c.bezierCurveTo(51,13,49,33,31,36);c.lineTo(-3,36);c.quadraticCurveTo(-19,34,-20,20);c.closePath();
+      c.fillStyle=gradient(c,-20,-30,33,35,[[0,'#d5a1d4'],[.4,'#9870b1'],[1,'#655178']]);c.fill();c.strokeStyle='#3b294b';c.lineWidth=2.5;c.stroke();c.shadowBlur=0;c.shadowOffsetY=0;
+      box(c,-15,-35,31,13,3,'#e578a8','#784368',1.6);
+      for(let x=-9;x<=10;x+=6)line(c,[[x,-32],[x,-25]],'#fbb5d2',1.3);
+      c.beginPath();c.moveTo(30,13);c.bezierCurveTo(48,11,49,32,31,36);c.lineTo(25,36);c.quadraticCurveTo(35,23,30,13);c.fillStyle='#e78b9b';c.fill();c.strokeStyle='#91556c';c.lineWidth=1.4;c.stroke();
+      polygon(c,[[-15,12],[-4,11],[0,24],[-11,30],[-17,23]],'#d987ae','#714260',1.5);
+      for(const [x,y]of [[-9,16],[-3,19],[-10,25]])line(c,[[x-2,y-2],[x+2,y+2]],'#f6c1d7',1.2);
+      ellipse(c,4,-7,6,9,'#524564');line(c,[[0,-14],[7,0]],'#4e3c5f',1.3);
+      this.stinkSteam(time,[-20,4,26],-39);
+    }
+    stinkfish(time) {
+      const c=this.ctx;
+      polygon(c,[[23,-1],[46,-24],[42,5],[46,27],[22,14]],'#9c8b78','#4f4934',2);
+      c.beginPath();c.moveTo(-40,4);c.bezierCurveTo(-22,-30,10,-27,31,4);c.bezierCurveTo(10,30,-22,34,-40,4);c.closePath();
+      c.fillStyle=gradient(c,-20,-25,13,29,[[0,'#ced17d'],[.42,'#8e9b52'],[1,'#5b6941']]);c.fill();c.strokeStyle='#414b2e';c.lineWidth=2.5;c.stroke();c.shadowBlur=0;c.shadowOffsetY=0;
+      polygon(c,[[-7,-20],[5,-34],[13,-18]],'#a5868b','#5c5154',1.7);
+      polygon(c,[[0,21],[13,32],[19,17]],'#97808a','#5c5154',1.7);
+      ellipse(c,-22,-3,9,10,'#ddd9b8','#656b43',1.5);
+      line(c,[[-27,-8],[-18,2]],'#4b3642',3);line(c,[[-18,-8],[-27,2]],'#4b3642',3);
+      line(c,[[-9,5],[26,5]],'#ddd3ad',3);
+      for(let i=0;i<5;i++)line(c,[[-4+i*6,-2],[-1+i*6,5],[-5+i*6,12]],'#ddd3ad',2);
+      for(const [x,y,r]of [[-10,-11,3],[19,-9,2.5],[-17,15,2.2],[13,19,2.5]])ellipse(c,x,y,r,r,'#77744b');
+      line(c,[[-38,8],[-30,8],[-28,12]],'#45452f',2);
+      this.stinkSteam(time,[-21,1,24],-30);
+    }
+    stinkSteam(time,xs,top) {
+      const c=this.ctx;
+      for(let i=0;i<xs.length;i++){
+        const x=xs[i],wave=Math.sin(time*3+i)*2;
+        c.beginPath();c.moveTo(x,top);c.bezierCurveTo(x-7+wave,top-7,x+8+wave,top-10,x+wave,top-18);
+        c.strokeStyle=i%2?'rgba(213,236,110,.75)':'rgba(176,212,110,.72)';c.lineWidth=2.4;c.lineCap='round';c.stroke();
+      }
+    }
+    drawPenaltyBadge(kind,x,y,size=16) {
+      const value=PENALTIES[kind];if(!value)return;
+      const c=this.ctx,text='−'+Math.abs(value),fontSize=Math.max(12,size);
+      c.save();c.font='900 '+fontSize+'px "Arial Black",Arial,sans-serif';
+      const w=Math.max(36,c.measureText(text).width+14),h=fontSize+8,xx=clamp(x-w/2,3,this.width-w-3),yy=clamp(y-h/2,3,this.height-h-3);
+      box(c,xx,yy,w,h,h*.35,'#4f223b','#ff9bb8',1.4);
+      c.fillStyle='#fff1df';c.textAlign='center';c.textBaseline='middle';c.fillText(text,xx+w/2,yy+h/2+.5);c.restore();
+      this.penaltyBadges.push({kind,points:value,text,x:xx,y:yy,w,h});
     }
     gold() {
       const c=this.ctx;
@@ -1144,6 +1662,11 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         const pitches={apple:740,melon:460,banana:860,burger:340,beer:1080,fish:540,paper:1250,gold:1320,ice:1020};
         const f=pitches[event.kind]||650;this.tone(f,.09,'triangle',now,.24,null,f*.38);this.noise(.08,event.kind==='melon'?.18:.09,event.kind==='paper'?2100:1100);
       }else if(type==='combo'){this.sequence([72,76,79,84],.06,.28);}
+      else if(type==='penalty'){
+        if(event.kind==='bomb'){this.tone(115,.29,'sawtooth',now,.22,null,33);this.noise(.26,.30,550);}
+        else if(event.kind==='sock'){this.tone(320,.18,'triangle',now,.22,null,76);this.noise(.10,.14,450);}
+        else{this.tone(225,.22,'sawtooth',now,.12,null,62);this.tone(170,.16,'triangle',now+.08,.18,null,50);}
+      }
       else if(type==='bomb'){this.tone(115,.35,'sawtooth',now,.24,null,33);this.noise(.32,.38,550);}
       else if(type==='miss'){this.sequence([57,50],.09,.16,'sine');}
       else if(type==='bonus'){this.sequence(event.kind==='ice'?[84,88,91,96]:[76,83,88,95],.08,.22,'sine');}
@@ -1181,16 +1704,17 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   const SN=root.SN=root.SN||{},win=root.window||root,doc=root.document,$=id=>doc.getElementById(id);
   const ui={app:$('app'),canvas:$('game'),stage:$('stage'),menu:$('menu'),pause:$('pause-screen'),result:$('result-screen'),help:$('help-screen'),
     footer:$('cast-footer'),hud:$('game-hud'),motto:$('header-motto'),start:$('start-button'),ready:$('ready-hint'),special:$('special-button'),
-    toast:$('toast'),bonuses:$('active-bonuses'),modes:Array.from(doc.querySelectorAll('[data-mode]')),cast:Array.from(doc.querySelectorAll('[data-cast]'))};
+    toast:$('toast'),bonuses:$('active-bonuses'),modes:Array.from(doc.querySelectorAll('[data-mode]'))};
   const MODE_NAMES={classic:'CLASSIC',zen:'ZEN',revenge:"TED'S REVENGE"},STEP=1/60;
-  const recordKey='stinkefinger-ninja:records:v1',muteKey='stinkefinger-ninja:mute:v1';
+  const recordKey='stinkefinger-ninja:records:v2',muteKey='stinkefinger-ninja:mute:v1';
   let game,renderer,input,audio,images,ready=false,loading=false,failed=false,loopStarted=false,selectedMode='classic';
   let records={},helpOpen=false,lastStatus='',lastFrame=0,lastHUD=0,accumulator=0,resultRecorded=false,toastUntil=0;
   let fieldWidth=0,fieldHeight=0,lastDpr=0,resizing=false,resizeObserver=null;
   let touch=!!(win.matchMedia&&win.matchMedia('(pointer:coarse)').matches)||!!(win.navigator&&win.navigator.maxTouchPoints>0);
   const integer=v=>Math.max(0,Math.floor(Number(v)||0));
+  const signedInteger=v=>Number.isFinite(Number(v))?Math.trunc(Number(v)):0;
   const clock=v=>Math.floor(integer(v)/60)+':'+String(integer(v)%60).padStart(2,'0');
-  const points=v=>integer(v).toLocaleString('de-CH');
+  const points=v=>signedInteger(v).toLocaleString('de-CH');
   const active=()=>!!game&&['ready','playing'].includes(game.state.status);
   const text=(id,value)=>{const element=$(id),next=String(value??'');if(element.textContent!==next)element.textContent=next;};
   const focus=el=>{if(el&&el.focus)el.focus({preventScroll:true});};
@@ -1203,11 +1727,11 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     records={};let parsed={};try{parsed=JSON.parse(read(recordKey))||{};}catch(_){}
     for(const mode of Object.keys(MODE_NAMES)){
       const row=parsed[mode];
-      records[mode]={score:row&&Number.isFinite(row.score)&&row.score>=0?Math.floor(row.score):0,
+      records[mode]={score:row&&Number.isFinite(row.score)?Math.trunc(row.score):null,
         bestCombo:row&&Number.isFinite(row.bestCombo)&&row.bestCombo>=0?Math.floor(row.bestCombo):0};
     }
   }
-  function updateMenuRecord(){const record=records[selectedMode]||{score:0};text('menu-record',record.score>0?MODE_NAMES[selectedMode]+' · Dein Rekord: '+points(record.score)+' Punkte':'Dein erster '+MODE_NAMES[selectedMode]+'-Rekord wartet.');}
+  function updateMenuRecord(){const record=records[selectedMode]||{score:null};text('menu-record',record.score!==null?MODE_NAMES[selectedMode]+' · Dein Rekord: '+points(record.score)+' Punkte':'Dein erster '+MODE_NAMES[selectedMode]+'-Rekord wartet.');}
   function selectMode(mode){
     if(!MODE_NAMES[mode]||(game&&game.state.status!=='menu'))return;
     selectedMode=mode;
@@ -1226,6 +1750,11 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const width=Math.max(1,Math.round(rect.width||ui.stage.clientWidth||win.innerWidth||960));
       const height=Math.max(1,Math.round(rect.height||ui.stage.clientHeight||480));
       const dpr=Math.min(2,win.devicePixelRatio||1),changed=width!==fieldWidth||height!==fieldHeight;
+      const cast=typeof SN.castLayout==='function'?SN.castLayout(width,height):null;
+      const actorHeight=cast&&cast.lara?cast.lara.height:Math.min(148,Math.max(84,Math.min(width*.34,height*.34)));
+      ui.app.style.setProperty('--cast-space-x',Math.ceil(actorHeight*.98+26)+'px');
+      ui.app.style.setProperty('--cast-space-y',Math.ceil(actorHeight+18)+'px');
+      ui.app.style.setProperty('--cast-head-edge',Math.ceil(actorHeight*.76+8)+'px');
       if(changed){
         const interrupt=options.interrupt!==false&&fieldWidth>0&&active();
         fieldWidth=width;fieldHeight=height;
@@ -1263,15 +1792,16 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   function presentResult(){
     if(resultRecorded)return;resultRecorded=true;
     const s=game.state,r=s.result||{mode:s.mode,reason:s.lives<=0?'lives':'time',score:s.score,elapsed:s.elapsed,...s.stats};
-    const mode=MODE_NAMES[r.mode]?r.mode:s.mode,score=integer(r.score),combo=integer(r.bestCombo),record=records[mode]||{score:0,bestCombo:0};
-    const isRecord=score>record.score,busted=r.reason==='lives';
-    if(isRecord||combo>record.bestCombo){records[mode]={score:Math.max(score,record.score),bestCombo:Math.max(combo,record.bestCombo)};write(recordKey,JSON.stringify(records));}
+    const mode=MODE_NAMES[r.mode]?r.mode:s.mode,score=signedInteger(r.score),combo=integer(r.bestCombo),record=records[mode]||{score:null,bestCombo:0};
+    const isRecord=record.score===null||score>record.score,busted=r.reason==='lives';
+    if(isRecord||combo>record.bestCombo){records[mode]={score:record.score===null?score:Math.max(score,record.score),bestCombo:Math.max(combo,record.bestCombo)};write(recordKey,JSON.stringify(records));}
     $('result-card').classList.toggle('is-busted',busted);$('result-card').classList.toggle('is-record',isRecord);
-    $('result-title').innerHTML=busted?'TED HAT<br><em>MITGEMISCHT.</em>':'SAUBER<br><em>ABGESCHNITTEN.</em>';
+    $('result-title').innerHTML=busted?'KNAPP<br><em>DANEBEN.</em>':'SAUBER<br><em>ABGESCHNITTEN.</em>';
     text('result-eyebrow',MODE_NAMES[mode]+' · '+(busted?'KEIN HERZ MEHR ÜBRIG':'ZEIT UM. GUTE ARBEIT.'));
-    text('result-score',points(score));text('result-record',isRecord?'NEUER PERSÖNLICHER REKORD!':'DEIN REKORD: '+points((records[mode]||record).score));
-    text('result-description',busted?'Das war kurz, saftig und etwas explosiv. Die nächste Runde wartet.':mode==='zen'?'Keine Bomben. Nur gute Schnitte. So entspannt kann Chaos sein.':'Diana hat geliefert. Martin räumt die Reste auf. Ted bestreitet alles.');
-    text('result-sliced',integer(r.sliced));text('result-combo',combo+'×');text('result-missed',integer(r.missed));text('result-bombs',integer(r.bombs));
+    text('result-score',points(score));$('result-score').classList.toggle('is-negative',score<0);text('result-record',isRecord?'NEUER PERSÖNLICHER REKORD!':'DEIN REKORD: '+points((records[mode]||record).score));
+    text('result-description',busted?'Zu viel Gutes vorbeigeflogen. Beim nächsten Mal erwischst du mehr. Teds Würfe darfst du weiter ignorieren.':mode==='zen'?'Ted hat nur zugeschaut. Diana, Martin und Lara haben geliefert.':'Vier Ecken. Viele gute Schnitte. Ted bestreitet jeden Punktabzug.');
+    text('result-sliced',integer(r.sliced));text('result-combo',combo+'×');text('result-missed',integer(r.missed));text('result-penalty-hits',integer(r.penaltyHits));
+    text('result-penalty-points',(integer(r.penaltyPoints)>0?'−':'')+points(integer(r.penaltyPoints))+' Punkte');
     text('result-time','Gespielt: '+clock(r.elapsed)+' · Doppelfinger eingesetzt: '+integer(r.specials));updateMenuRecord();
   }
   function syncStatus(force=false){
@@ -1290,7 +1820,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
   }
   function updateHUD(){
     if(!ready)return;const s=game.state,h=game.getHUD();
-    text('score',points(h.score));text('time',clock(Math.ceil(h.timeLeft)));text('mode-label',MODE_NAMES[h.mode]||MODE_NAMES[selectedMode]);
+    text('score',points(h.score));$('score').classList.toggle('is-negative',h.score<0);text('time',clock(Math.ceil(h.timeLeft)));text('mode-label',MODE_NAMES[h.mode]||MODE_NAMES[selectedMode]);
     $('time').parentElement.classList.toggle('is-urgent',h.timeLeft<=15);
     const zen=h.mode==='zen';$('lives').classList.toggle('is-zen',zen);$('lives').setAttribute('aria-label',zen?'Zen: kein Lebensverlust':integer(h.lives)+' von '+integer(h.maxLives)+' Herzen');
     Array.from($('lives').querySelectorAll('svg')).forEach((heart,index)=>heart.classList.toggle('is-lost',index>=h.lives));
@@ -1302,7 +1832,6 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     $('double-badge').querySelector('b').textContent=Math.ceil(h.doubleLeft||0)+'s';$('slow-badge').querySelector('b').textContent=Math.ceil(h.slowLeft||0)+'s';
     text('stage-label',h.stage&&h.stage.name||'');
     const cast=h.cast&&h.cast.time>0?h.cast:{speaker:'diana',text:h.status==='ready'?'Dein erster Schnitt. Dann geht’s rund.':'Ein guter Schnitt sagt mehr als tausend Worte.'};
-    for(const person of ui.cast)person.classList.toggle('is-speaking',person.dataset.cast===cast.speaker);
     text('cast-speaker',String(cast.speaker||'diana').toUpperCase());text('cast-text',cast.text||'');
   }
 
