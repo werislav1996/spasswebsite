@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id), T=window.THREE, canvas=$('scene');
 function unavailable(){
   document.exitPointerLock?.();
+  document.querySelector('.settings').hidden=true;
   for(const id of ['controls','touch','look','hud','go'])$(id).hidden=true;
   $('brief').hidden=false;$('intro').textContent='Diese Vorschau braucht WebGL 2. Über „Zurück zu Depot 17“ kommst du zum bisherigen Spiel.';
   $('help').textContent='';
@@ -20,7 +21,7 @@ scene.add(new T.HemisphereLight(0xfffbf4,0xd5d6dc,1.8));
 const sun=new T.DirectionalLight(0xffe0ac,2.05);
 sun.position.set(-10,14,-9);scene.add(sun);
 const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,24),ball=new T.SphereGeometry(.5,24,16);
-const batches=new Map(),blocks=[],solid=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial();
+const geometryLevels=[],batches=new Map(),blocks=[],solid=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial();
 const temp=new T.Object3D(),navy=0x142c44,steel=0x536877,cream=0xf7f1df,teal=0x006d79,gold=0xffb62b;
 function part(shape,x,y,z,w,h,d,col,rx=0,ry=0,rz=0,lit=true){
   const key=shape.id+'-'+lit;
@@ -38,6 +39,10 @@ function bake(){
     const mesh=new T.InstancedMesh(shape,mat,items.length);
     items.forEach(([matrix,color],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color);});
     scene.add(mesh);
+    if(shape===ball||shape===cylinder){
+      const scaled=(s)=>shape===ball?new T.SphereGeometry(.5,s,Math.max(6,s*.625|0)):new T.CylinderGeometry(.5,.5,1,s);
+      geometryLevels.push({mesh,versions:[scaled(8),scaled(14),shape]});
+    }
   }
   batches.clear();
 }
@@ -467,7 +472,7 @@ function restoreProgress(){
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
     clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0});
   foes.forEach((f,i)=>{
-    f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
+    f.nextSight=0;f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
   });
   stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+tasks[stage][0]);
@@ -479,7 +484,7 @@ function reset(){
   view.reset();aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
     f.hp=f.maxHp;f.mesh.visible=f.shade.visible=false;f.wait=1.4;f.flash=f.shot=f.fall=0;f.x=f.start;
-    f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
+    f.nextSight=0;f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
   }
   clearEffects();
   $('impact').style.opacity=0;$('notice').textContent='';$('boss').hidden=true;
@@ -508,7 +513,11 @@ function walkable(x,z){
     const cabin=Math.abs(z-jetZ)<.56&&x>=-11.5&&x<=10.41;
     if(!bridge&&!cabin)return false;
   }
-  return !blocks.some(b=>Math.abs(x-b.x)<b.w+.29&&Math.abs(z-b.z)<b.d+.29);
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(Math.abs(x-b.x)<b.w+.29&&Math.abs(z-b.z)<b.d+.29)return false;
+  }
+  return true;
 }
 function sight(x,z,u,v){
   const n=Math.ceil(Math.hypot(u-x,v-z)*5);
@@ -623,7 +632,11 @@ function enemies(dt){
     mesh.rotation.y=Math.atan2(p.x-f.x,p.z-f.z);
     f.flash=Math.max(0,f.flash-dt);f.shot=Math.max(0,f.shot-dt);
     const dist=Math.hypot(f.x-p.x,f.z-p.z);
-    if(dist>16||!sight(p.x,p.z,f.x,f.z)){
+    if(!f.nextSight||clock>=f.nextSight){
+      f.lineClear=dist<=16&&sight(p.x,p.z,f.x,f.z);
+      f.nextSight=clock+.07;
+    }
+    if(!f.lineClear){
       f.wait=Math.max(.72,f.wait);f.locked=f.alert=false;f.burst=0;continue;
     }
     f.wait-=dt;f.alert=f.wait<.51;
@@ -632,7 +645,7 @@ function enemies(dt){
       message('Diana · '+quips[f.role],1.8);f.spoken=true;
     }
     if(f.wait<=0){
-      emit(f,dist);
+      if(sight(p.x,p.z,f.x,f.z))emit(f,dist);
       if(!f.burst&&(f.role==='elite'||(f.captain&&f.hp<=4))){
         f.burst=1;f.wait=.19;
       }else{
@@ -673,7 +686,7 @@ function hud(){
   if(marker.firstElementChild.textContent!==arrow)marker.firstElementChild.textContent=arrow;
   const meters=Math.ceil(d)+' m';
   if(marker.lastElementChild.textContent!==meters)marker.lastElementChild.textContent=meters;
-  marker.hidden=stage===6&&Math.abs(delta)<.53;
+  marker.hidden=(stage===6&&Math.abs(delta)<.53)||(aimMix>.2&&Math.abs(u)<.36&&Math.abs(target.y)<.45);
   $('boss').hidden=stage!==6;$('boss').querySelector('progress').value=captain.hp;
   const bearing=(Math.round(p.yaw*180/pi)%360+360)%360;
   label('bearing',headings[Math.round(bearing/45)%8]+' '+String(bearing).padStart(3,'0')+'°');
@@ -769,7 +782,7 @@ function play(){
   if(first){chapterCue();message(calls[0],3.15);}
   for(const id of ['look','controls','hud'])$(id).hidden=false;
   $('touch').hidden=!mobile;pointCamera();hud();
-  if(!mobile)lock();
+  last=performance.now();if(!mobile)lock();
 }
 function lock(){
   try{$('look').requestPointerLock?.()?.catch(()=>{});}catch(e){/* drag also works */}
@@ -829,15 +842,54 @@ function release(e){
 }
 for(const name of ['pointerup','pointercancel'])window.addEventListener(name,release);
 let last=0,frame=0,live=true;
+const qualityMenu=$('quality');
+let preference='auto',sampleTime=0,samples=0,headroom=0;
+try{
+  const saved=localStorage.getItem('ted.terminal.quality');
+  if(['auto','0','1','2'].includes(saved))preference=saved;
+}catch{}
+qualityMenu.value=preference;
+function applyQuality(next){
+  quality=next;sampleTime=samples=headroom=0;
+  for(const {mesh,versions} of geometryLevels)mesh.geometry=versions[quality];
+  for(const patch of reflections)patch.visible=quality>0;
+  qualityMenu.options[0].textContent=preference==='auto'?'Auto · '+['Sparsam','Mittel','Hoch'][quality]:'Automatisch';
+  document.body.classList.toggle('economy',quality===0);
+  resize();frame=0;
+}
+qualityMenu.onchange=()=>{
+  preference=qualityMenu.value;
+  try{localStorage.setItem('ted.terminal.quality',preference);}catch{}
+  applyQuality(preference==='auto'?(mobile?1:2):Number(preference));
+};
+function measure(dt){
+  // Ignore startup, app switches and rotation. Lower detail quickly and restore it slowly.
+  if(preference!=='auto'||clock<1||dt<=0||dt>.25)return;
+  sampleTime+=dt;samples++;
+  if(sampleTime<2)return;
+  const fps=samples/sampleTime;
+  sampleTime=samples=0;
+  if(fps<42&&quality>0){applyQuality(quality-1);return;}
+  headroom=fps>56?headroom+1:0;
+  if(headroom>=5&&quality<2)applyQuality(quality+1);
+}
+applyQuality(preference==='auto'?(mobile?1:2):Number(preference));
 function resize(){
   const aspect=innerWidth/innerHeight;
   camera.aspect=aspect;camera.fov=(aspect<.8?85:67)*(1-.25*aimMix);camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt((mobile?740000:1800000)/(innerWidth*innerHeight))));
+  const budget=(mobile?[320000,740000,1300000]:[620000,1200000,2050000])[quality];
+  renderer.setPixelRatio(Math.min(devicePixelRatio,Math.sqrt(budget/(innerWidth*innerHeight))));
   renderer.setSize(innerWidth,innerHeight,false);
 }
 function draw(ms){
   if(!live)return;
-  const dt=Math.min(.065,Math.max(0,(ms-last)/1000));last=ms;
+  if((mode==='pause'||mode==='lost'||(mode==='won'&&ms-finishTime>=5100))&&frame>=2){requestAnimationFrame(draw);return;}
+  const elapsed=Math.max(0,(ms-last)*.001);
+  if((mode==='intro'||preference==='0')&&elapsed<.031&&frame>1){
+    requestAnimationFrame(draw);return;
+  }
+  if(mode==='play')measure(elapsed);
+  const dt=Math.min(.065,elapsed);last=ms;
   if(mode==='play'){
     $('ribbon').hidden=clock-chapterTime>2.2;
     ticket.visible=stage===0;bonusLabel.visible=!bonus;
@@ -847,6 +899,7 @@ function draw(ms){
     updateBoard(clock,stage);if(!calm)escalator(clock);
     lobby(clock,player,calm,quality===0);shops(clock,player,calm,quality===0);apron(clock,player,calm,quality===0);
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
+    if(mode!=='play'){requestAnimationFrame(draw);return;}
     animateActors(dt);
     const p=player,spec=loadout[p.weapon];
     const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix);
@@ -864,14 +917,14 @@ function draw(ms){
     camera.position.set(narrow?-4:1,4.3,narrow?-12:-11);
     camera.rotation.set(narrow?-.29:.01,(narrow?.28:.39)+(calm?0:Math.sin(ms*.00022)*.105),0,'YXZ');
   }
-  if(mode==='play'||mode==='won'&&ms-finishTime<5100||(mode==='intro'&&!calm)||frame<2){
+  if(mode==='play'||(mode==='won'&&ms-finishTime<5100)||(mode==='intro'&&!calm)||frame<2){
     light(mode==='intro'?ms*.001:clock,player,quality,stage);
     renderer.render(scene,camera);
   }
   frame++;
   requestAnimationFrame(draw);
 }
-window.addEventListener('resize',()=>{resize();renderer.render(scene,camera);});
+window.addEventListener('resize',()=>{sampleTime=samples=0;resize();renderer.render(scene,camera);});
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();live=false;mode='error';unavailable();});
 window.addEventListener('pageshow',e=>{if(e.persisted&&mode==='play')overlay('pause');});
 $('go').disabled=false;$('go').textContent='Mission starten   →';

@@ -121,6 +121,13 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] Gerade Ansicht beim Feuern, stabileres Rotpunktvisier und eigene ZIELEN-Taste mit Wischsteuerung für Mobilgeräte.
 - [x] Späherin und gepanzerte Diana, neue Waffenansichten für die Gegner sowie sichtbare Geschosse mit Leuchtspuren und Einschlägen.
 - [x] Depot 17 auf 30 × 24 Felder erweitert. Förderturm, Rohrhof, Südtrasse, neun Patrouillen, markierter Rückweg und schnellere Gegnerschüsse mit kurzem Schussgeräusch.
+- [x] Terminal 3.0 · TED-AR und MIAU-7 als eigene 3D-Modelle, beide mit sichtbarem Visier, Wechsel und Nachladeanimation.
+- [x] Sieben Diana-Rollen mit animierten Körpern, Lichtspuren und Trefferrückmeldung.
+- [x] Ladenpassage, Gepäckband, Gate, Vorfeld und Kabine mit animierten Details erweitern.
+- [x] Tageslicht, Bodenschatten, Glasflächen und Materialien an die Grafikstufe anpassen.
+- [x] Fünf Kapitel, vier Kontrollpunkte im laufenden Durchgang, optionaler Snack und Finale in zwei Phasen.
+- [x] Minikarte, Kompass, Gesundheitsregeneration, Einsatzbericht und optionaler Funk bei lokal verfügbarer deutscher Stimme.
+- [x] Grafikeinstellungen und automatische Anpassung im Browser prüfen. Die frühere Vorschau bleibt unter dem Git-Tag `terminal-vorschau-d47373e` erhalten.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2
