@@ -3,14 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101b26">
+  <meta name="theme-color" content="#1d1825">
   <meta name="description" content="Martin City: eine kurze GTA-Parodie mit echten Gesichtern. Martin fährt, Diana schiesst Stinkefinger, Ted verfolgt und Lara lackiert. Für PC und Android.">
-  <title>GTA: Martin City · Drei Aufträge. Eine schlechte Idee.</title>
+  <title>Grand Ted Auto: Martin City</title>
   <style>/* @MC:SCREEN — the city occupies the viewport; controls own their own space. */
 :root{
   color-scheme:dark;
-  --ink:#101c29;--panel:#182c3e;--line:#456071;--paper:#f3edda;
-  --yellow:#ffdb79;--coral:#f28e91;--teal:#90d5be;--muted:#a9bbc4;
+  --ink:#1d1825;--panel:#292031;--line:#604f59;--paper:#fff0d6;
+  --yellow:#ffc56c;--coral:#f5968a;--teal:#a9d8b6;--muted:#d1c3c2;
+  --display:Impact,"Arial Narrow","Roboto Condensed",Arial,sans-serif;
   font-family:Arial,Helvetica,system-ui,sans-serif;
   font-synthesis:none;
 }
@@ -27,15 +28,14 @@ img{max-width:100%;object-fit:contain}
 button{color:inherit}
 a{color:inherit;text-decoration:none}
 #app{height:100vh;height:100dvh;min-height:320px;width:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--ink)}
-.topbar{flex:0 0 78px;height:78px;position:relative;z-index:12;display:flex;align-items:center;gap:25px;padding:10px max(26px,env(safe-area-inset-right)) 10px max(26px,env(safe-area-inset-left));background:#111f2d;border-bottom:1px solid #425563;box-shadow:0 3px 12px #11213118}
+.topbar{flex:0 0 78px;height:78px;position:relative;z-index:12;display:flex;align-items:center;gap:25px;padding:10px max(26px,env(safe-area-inset-right)) 10px max(26px,env(safe-area-inset-left));background:linear-gradient(100deg,#201925,#2d2330 70%,#211b27);border-bottom:2px solid #69515b;box-shadow:0 3px 0 #17111c44}
 .brand{display:flex;align-items:center;gap:12px;font-weight:900;letter-spacing:1px;font-size:15px;line-height:.98;margin-right:auto;flex-shrink:0}
 .brand strong{color:var(--yellow);font-size:21px;letter-spacing:2px}
-.brand-symbol{display:grid;place-items:center;width:43px;height:43px;transform:rotate(-6deg);border-radius:6px;border:2px solid #ffe6ab;background:var(--yellow);color:#203041;font-size:16px;font-weight:900;letter-spacing:-1px;box-shadow:3px 4px 0 #07131f}
-.header-tag{color:#b9c9d0;font-size:12px;font-weight:800;letter-spacing:2px;margin-right:20px}
+.brand-symbol{display:grid;place-items:center;width:43px;height:43px;transform:skew(-8deg);border-radius:3px;border:2px solid #ffe6ab;background:#eaa45f;color:var(--ink);font-size:20px;font-weight:900;letter-spacing:-1px;box-shadow:4px 4px 0 #0c0a10;border-color:#f4d198;font-family:var(--display)}
 .utility{display:flex;align-items:center;gap:7px;flex:0 0 auto}
-.icon-button{height:42px;width:42px;border:1px solid #435b6b;border-radius:9px;display:grid;place-items:center;background:#ffffff06;color:#dce8e5;transition:background .15s,border-color .15s}
+.icon-button{height:42px;width:42px;border:1px solid #69505d;border-radius:5px;display:grid;place-items:center;background:#1c1524;color:#fff0d6;transition:background .15s,border-color .15s}
 .icon-button svg{width:21px;height:21px}
-.icon-button:hover{background:#ffffff0e;border-color:#8fa5ae}
+.icon-button:hover{background:#40323e;border-color:#c6a395}
 .icon-button[aria-pressed=true] .sound-waves{opacity:.22}
 .icon-button[aria-pressed=true]{color:#92a8b2}
 .pause-button svg{stroke-width:3}
@@ -45,97 +45,90 @@ a{color:inherit;text-decoration:none}
 
 /* @MC:HEADER-HUD */
 .player-status{display:flex;align-items:center;gap:11px;min-width:205px}
-.hud-portrait{width:45px;height:51px;background:#e4bd73;border:1px solid #ffe5a777;border-radius:9px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0}
+.hud-portrait{width:45px;height:51px;background:#d79762;border:1px solid #f6dbb09e;border-radius:4px;overflow:hidden;display:flex;align-items:flex-end;justify-content:center;flex-shrink:0}
 .hud-portrait img{width:44px;height:47px;object-fit:contain}
 .player-status-copy{min-width:150px}
 .player-status-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
-.player-status-title strong{font-size:13px;letter-spacing:1.2px}
-.player-status-title>span{font-size:11px;color:#aac8c5;font-weight:800;white-space:nowrap}
+.player-status-title strong{font-size:13px;letter-spacing:1px;color:#fff2dc}
+.player-status-title>span{font-size:11px;color:#f2cd9b;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .health-line{display:flex;align-items:center;gap:8px}
-.health-meter{width:116px;height:7px;background:#071622;border-radius:10px;overflow:hidden;border:1px solid #455e69}
-.health-meter i{display:block;height:100%;width:100%;background:#93d8b8;border-radius:inherit;transition:width .12s,background .2s}
+.health-meter{width:116px;height:7px;background:#100e14;border-radius:2px;overflow:hidden;border:1px solid #765c64}
+.health-meter i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#7abe8e,#c7efb3);border-radius:inherit;transition:width .12s,background .2s}
 .health-meter.health-low i{background:#f18f8d}
 #health-value{font-size:12px;font-weight:800;color:#d4e6df;min-width:33px;font-variant-numeric:tabular-nums}
-.city-status{display:flex;align-items:center;gap:24px;border-left:1px solid #3f5562;padding-left:24px}
-.wanted{display:flex;align-items:center;gap:5px;font-size:28px;line-height:1;color:#3a5160;text-shadow:0 1px 0 #091824}
+.city-status{display:flex;align-items:center;gap:24px;border-left:1px solid #70555d;padding-left:24px}
+.wanted{display:flex;align-items:center;gap:5px;font-size:28px;line-height:1;color:#645461;text-shadow:0 2px 1px #140f18}
 .wanted span{transition:color .15s,text-shadow .15s}
-.wanted span.active{color:var(--yellow);text-shadow:0 0 13px #ffda6e2b}
+.wanted span.active{color:#ffd37b;text-shadow:0 2px 0 #723523,0 0 10px #fcb76e44}
 .cash-time{display:flex;flex-direction:column;gap:5px;align-items:flex-end;min-width:74px;font-variant-numeric:tabular-nums}
-.cash-time strong{font-size:20px;letter-spacing:.5px;color:#a8e1ba}
-.cash-time>span{color:#b6c8d0;font-size:13px;font-weight:700}
+.cash-time strong{font-size:23px;letter-spacing:.7px;color:#b5e5ab;font-family:var(--display)}
+.cash-time>span{color:#e1c8bd;font-size:13px;font-weight:700}
 
 /* @MC:MISSION-HUD — real speaker portrait, compact objective, unobstructed center. */
 .game-hud{position:absolute;inset:18px 20px auto;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:20px;pointer-events:none}
-.mission-panel{width:410px;max-width:calc(100% - 202px);display:grid;grid-template-columns:72px minmax(0,1fr);gap:13px;padding:12px;background:#142b3df4;border:1px solid #a1b5b36b;border-radius:12px;box-shadow:0 5px 0 #10243921,0 12px 26px #122c3826}
-.mission-portrait{align-self:start;position:relative;width:72px;min-height:92px;background:#e4b67b;border-radius:7px;overflow:hidden;border:1px solid #e7d2aa99;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
+.mission-panel{width:410px;max-width:calc(100% - 202px);display:grid;grid-template-columns:72px minmax(0,1fr);gap:13px;padding:12px;background:linear-gradient(115deg,#28202fed,#211a28ee);border:1px solid #95746f;border-radius:5px;box-shadow:4px 5px 0 #120a14aa;border-left:3px solid #eea466}
+.mission-portrait{align-self:start;position:relative;width:72px;min-height:92px;background:#d9a16f;border-radius:3px;overflow:hidden;border:1px solid #e7d2aa99;display:flex;align-items:flex-start;justify-content:center;padding-top:4px}
 .mission-portrait>img{width:68px;height:72px;object-fit:contain;display:block}
-.mission-portrait>span{position:absolute;bottom:0;left:0;right:0;padding:4px 2px;background:#1a3147;color:#f8e5b9;font-size:10px;font-weight:900;letter-spacing:1px;text-align:center}
+.mission-portrait>span{position:absolute;bottom:0;left:0;right:0;padding:4px 2px;background:#3e2835;color:#ffefd3;font-size:10px;font-weight:900;letter-spacing:1px;text-align:center}
 .mission-panel[data-speaker=diana] .mission-portrait{background:#b79bbd}
 .mission-panel[data-speaker=lara] .mission-portrait{background:#8ac1ae}
 .mission-panel[data-speaker=ted] .mission-portrait{background:#8cbed0}
 .mission-copy{min-width:0}
-.mission-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:1px;font-weight:900;color:#a8dbc7;margin:1px 0 7px}
+.mission-eyebrow{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;letter-spacing:1px;font-weight:900;color:#e9b9a0;margin:1px 0 7px}
 .mission-distance{color:#ffe095;letter-spacing:0;white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums}
-.mission-copy h2{margin:0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.3px;color:#fff0cf}
-.mission-copy>p{font-size:14px;line-height:1.35;margin:7px 0 0;color:#d8e1dd}
-.mission-copy>p.dialogue{font-size:13px;color:#b9d0d1;border-top:1px solid #456171;padding-top:8px;margin-top:10px;line-height:1.35}
+.mission-copy h2{margin:0;font-size:19px;line-height:1.1;font-weight:900;letter-spacing:-.3px;color:#fff1d7}
+.mission-copy>p{font-size:14px;line-height:1.35;margin:7px 0 0;color:#eee0d8}
+.mission-copy>p.dialogue{font-size:13px;color:#d9c6c4;border-top:1px solid #69505a;padding-top:8px;margin-top:10px;line-height:1.35}
 .mission-progress{display:flex;align-items:center;gap:8px;margin-top:9px;font-size:11px;color:#f3d48e;font-weight:800}
 .mission-progress>span{white-space:nowrap}
-.mission-progress>div{height:5px;background:#071c2b;flex:1;border-radius:10px;overflow:hidden}
+.mission-progress>div{height:5px;background:#160f18;flex:1;border-radius:10px;overflow:hidden}
 .mission-progress i{display:block;height:100%;width:0;border-radius:inherit;background:var(--yellow);transition:width .2s}
-.map-panel{flex:0 0 174px;background:#132b3dea;border:1px solid #91afad6b;border-radius:11px;padding:8px;box-shadow:0 5px 0 #10243921}
-.map-heading{display:flex;align-items:center;justify-content:space-between;color:#deeadf;font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:6px;padding:0 2px}
-.map-north{color:#9bcbbb;font-size:10px}
-#minimap{display:block;width:156px;height:117px;max-width:100%;border-radius:7px}
-.map-legend{display:flex;align-items:center;gap:5px;font-size:8px;font-weight:800;letter-spacing:.5px;color:#b9c9cb;margin-top:6px;padding-left:2px}
-.map-legend i{display:block;width:6px;height:6px;background:var(--yellow);border-radius:50%}
-.game-message{position:absolute;z-index:4;bottom:22px;left:50%;transform:translateX(-50%);max-width:min(90%,620px);padding:12px 20px;border:1px solid #ffe8b8;background:#ffe1a0;color:#1d3648;border-radius:9px;box-shadow:0 4px 0 #1b344b33;text-align:center;font-size:15px;line-height:1.3;font-weight:800;pointer-events:none}
-.toast{position:absolute;z-index:40;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;padding:11px 18px;border:1px solid #94b3b6;border-radius:8px;background:#143345f2;font-size:14px;color:#f6edce;box-shadow:0 7px 25px #0003;text-align:center;pointer-events:none}
+.map-panel{flex:0 0 174px;background:#241d2aee;border:1px solid #8c6e70;border-radius:5px;padding:8px;box-shadow:3px 4px 0 #120d1699;pointer-events:auto;text-align:left}
+.map-heading{display:flex;align-items:center;justify-content:space-between;color:#fff0d9;font-size:10px;font-weight:900;letter-spacing:1px;margin-bottom:5px;padding:0 2px}
+.map-north{color:#eab78f;font-size:10px}
+#minimap{display:block;width:156px;height:117px;max-width:100%;border-radius:2px}
+.game-message{position:absolute;z-index:4;bottom:22px;left:50%;transform:translateX(-50%);max-width:min(90%,620px);padding:12px 20px;border:1px solid #ffe8b8;background:#ffe0a9;color:#462b2c;border-radius:4px;box-shadow:4px 4px 0 #24151b99;text-align:center;font-size:15px;line-height:1.3;font-weight:800;pointer-events:none}
+.toast{position:absolute;z-index:40;left:50%;bottom:24px;transform:translateX(-50%);max-width:90%;padding:11px 18px;border:1px solid #94b3b6;border-radius:4px;background:#372538f5;font-size:14px;color:#f6edce;box-shadow:0 7px 25px #0003;text-align:center;pointer-events:none;border-color:#9c777d}
 
 /* @MC:MENU — an original poster wall built around the unfiltered photo cast. */
 .overlay{position:absolute;inset:0;z-index:20;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.menu-overlay{display:flex;padding:clamp(22px,3.8vw,56px);background:radial-gradient(ellipse at 94% 95%,#31504dba 0,transparent 48%),radial-gradient(ellipse at 4% 0%,#53404199 0,transparent 42%),linear-gradient(115deg,#102030fa,#18283cf7 58%,#132b35f2)}
+.menu-overlay{display:flex;padding:clamp(22px,3.8vw,56px);background:radial-gradient(ellipse at 91% 18%,#d0835261 0,transparent 57%),linear-gradient(118deg,#1e1727f5 12%,#342137e8 56%,#3b2428c7 100%)}
 .menu-layout{width:min(1280px,100%);margin:auto;display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);align-items:center;gap:clamp(28px,6vw,86px)}
 .menu-intro{max-width:540px}
-.edition{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:2px;font-weight:900;color:#a9d8c6;margin-bottom:24px}
-.edition>span{width:28px;height:3px;background:var(--coral);flex-shrink:0}
-h1{font-family:Arial Black,Arial,Helvetica,sans-serif;font-size:clamp(76px,8.2vw,118px);font-weight:900;line-height:.82;letter-spacing:-6px;margin:0 0 26px;color:#f3edda;text-shadow:4px 5px 0 #0613214d}
-h1 em{font-style:normal;color:var(--yellow);letter-spacing:-4px}
+.edition{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:3px;font-weight:900;color:#ffd099;margin-bottom:24px}
+.edition>span{width:28px;height:3px;background:#f29b61;flex-shrink:0;transform:skew(-12deg)}
+h1{font-family:var(--display);font-size:clamp(83px,9.3vw,144px);font-weight:900;line-height:.82;letter-spacing:-.025em;margin:0 0 23px;color:#fff0d6;text-shadow:5px 7px 0 #140e1b;transform:skew(-5deg);transform-origin:left center;width:max-content;max-width:100%}
+h1 em{font-style:normal;color:#f7ad65;letter-spacing:-.025em}
 h1 em>span{color:var(--coral)}
-.tagline{font-size:clamp(25px,2.4vw,34px);line-height:1.12;font-weight:800;letter-spacing:-.7px;color:#f3e7d7;margin:0 0 19px}
-.menu-story{color:#b7c9cd;font-size:16px;line-height:1.55;margin:0 0 23px}
+.menu-story{color:#e7d6cd;font-size:17px;line-height:1.55;margin:0 0 23px;max-width:30ch}
 .game-facts{display:flex;align-items:center;gap:22px;margin:0 0 23px}
-.game-facts>span{display:flex;align-items:center;gap:8px;color:#b7d4d2;font-size:12px;letter-spacing:1px;font-weight:900;white-space:nowrap}
-.game-facts svg{width:21px;height:21px;color:#dfd6b1;stroke-width:1.6}
-.button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;border-radius:8px;padding:15px 23px;font-size:15px;font-weight:900;letter-spacing:.6px;text-align:center;border:1px solid transparent;transition:background .15s,transform .15s,box-shadow .15s}
+.game-facts>span{display:flex;align-items:center;gap:8px;color:#dacec0;font-size:12px;letter-spacing:1px;font-weight:900;white-space:nowrap}
+.game-facts svg{width:21px;height:21px;color:#ffbd89;stroke-width:1.6}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;border-radius:4px;padding:15px 23px;font-size:15px;font-weight:900;letter-spacing:.6px;text-align:center;border:1px solid transparent;transition:background .15s,transform .15s,box-shadow .15s}
 .button:hover:not(:disabled){transform:translateY(-1px)}
 .button:active:not(:disabled){transform:translateY(1px)}
-.button-primary{color:#203141;background:var(--yellow);border-color:#ffe9b5;box-shadow:0 5px 0 #aa7c2f,0 9px 24px #06142226}
-.button-primary:hover:not(:disabled){background:#ffe399}
-.button-secondary{color:#dce8e4;background:#284458;border-color:#647e87;box-shadow:0 4px 0 #0a1e2e}
-.button-secondary:hover{background:#35566b}
+.button-primary{color:#2c1924;background:#ffc56c;border-color:#ffdf9c;box-shadow:0 5px 0 #a55d3e,0 9px 18px #130a1655}
+.button-primary:hover:not(:disabled){background:#ffdb94}
+.button-secondary{color:#fff0d9;background:#473342;border-color:#8d6d75;box-shadow:0 4px 0 #18111a}
+.button-secondary:hover{background:#5a4053}
 .start-button{width:min(100%,359px);min-height:63px;font-size:16px;margin-bottom:12px}
 .start-button svg{width:29px;height:26px;stroke-width:2}
-.best-start{font-size:12px;line-height:1.5;color:#99b5ba;max-width:365px;margin:6px 0 22px}
+.best-start{font-size:12px;line-height:1.5;color:#d6c1b9;max-width:365px;margin:6px 0 22px}
 .load-status{max-width:370px;font-size:13px;line-height:1.4;color:#ffc8b2;margin:4px 0}
 .load-status:empty{display:none}
 .menu-links{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
-.text-button{background:none;border:0;padding:7px 0;font-size:14px;font-weight:800;color:#c5dfdc;text-decoration:underline;text-decoration-color:#86a6ad70;text-underline-offset:5px}
+.text-button{background:none;border:0;padding:7px 0;font-size:14px;font-weight:800;color:#f3d8b9;text-decoration:underline;text-decoration-color:#be947c9e;text-underline-offset:5px}
 .text-button:hover{color:#fff1c7;text-decoration-color:#ffe3a8}
-.menu-links>span{color:#738f9d;font-size:10px;font-weight:800;letter-spacing:.7px}
 .crew-board{width:100%;max-width:590px;justify-self:end;position:relative}
-.crew-heading{display:flex;flex-direction:column;gap:6px;margin:0 0 20px;padding-left:4px;border-left:3px solid var(--coral)}
-.crew-heading>span{font-size:12px;font-weight:800;letter-spacing:2px;color:#a7c3c6;padding-left:12px}
-.crew-heading>strong{font-size:19px;letter-spacing:.6px;font-weight:900;color:#f4e4c9;padding-left:12px}
-.crew-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.crew-card{margin:0;position:relative;border:1px solid #f5e6bd85;border-radius:12px;overflow:hidden;color:#24384c;box-shadow:4px 7px 0 #081c2f55;min-height:235px;padding:14px 16px 15px;isolation:isolate}
-.crew-card:before{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(0deg,transparent 0,transparent 22px,#172b3b0b 23px,transparent 24px);pointer-events:none}
-.crew-card:after{content:"";position:absolute;z-index:-1;top:45px;left:50%;transform:translateX(-50%);width:156px;height:156px;border-radius:50%;border:1px solid #f6edc677;background:#fff6d528;pointer-events:none}
-.crew-martin{background:#edbb77;transform:rotate(-1.4deg)}
-.crew-diana{background:#c393b4;transform:rotate(1.3deg)}
-.crew-ted{background:#88b2c8;transform:rotate(.8deg)}
-.crew-lara{background:#9abfac;transform:rotate(-1.1deg)}
-.crew-role{display:block;position:relative;z-index:2;font-size:11px;letter-spacing:1.3px;font-weight:900;margin-bottom:5px;padding-bottom:8px;border-bottom:1px solid #27445335;white-space:nowrap}
+.crew-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.crew-card{margin:0;position:relative;border:1px solid #f8dabcaa;border-radius:4px;overflow:hidden;color:#271b25;box-shadow:5px 6px 0 #1b131bbd;min-height:235px;padding:14px 16px 15px;isolation:isolate}
+.crew-card:before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(142deg,#fff0ca70,transparent 43%,#4f264330),repeating-linear-gradient(-24deg,transparent 0,transparent 7px,#34131e12 7px,#34131e12 8px);pointer-events:none}
+.crew-card:after{content:"";position:absolute;z-index:-1;top:45px;left:50%;transform:translateX(-50%);width:156px;height:156px;border-radius:50%;border:1px solid #fff3d19b;background:repeating-linear-gradient(0deg,#fff1c335 0,#fff1c335 4px,transparent 4px,transparent 10px);pointer-events:none}
+.crew-martin{background:#edae6a;transform:rotate(-1.2deg)}
+.crew-diana{background:#ce8ca9;transform:rotate(1.1deg)}
+.crew-ted{background:#90acb8;transform:rotate(.6deg)}
+.crew-lara{background:#aac1a4;transform:rotate(-.8deg)}
+.crew-role{display:block;position:relative;z-index:2;font-size:11px;letter-spacing:1.3px;font-weight:900;margin-bottom:5px;padding-bottom:8px;border-bottom:1px solid #39233344;white-space:nowrap}
 .crew-portrait{position:relative;height:clamp(118px,18vh,176px);display:flex;align-items:center;justify-content:center;margin:2px -6px 5px}
 .crew-portrait>img:not(.crew-hand){width:100%;height:100%;object-fit:contain;position:relative;z-index:1;max-width:182px}
 .crew-martin .crew-portrait>img{width:88%;height:91%}
@@ -143,23 +136,18 @@ h1 em>span{color:var(--coral)}
 .crew-portrait .crew-hand{position:absolute;width:43px;height:62px;object-fit:contain;top:59%;z-index:2}
 .crew-portrait .left-hand{left:3px;transform:rotate(-11deg)}
 .crew-portrait .right-hand{right:3px;transform:rotate(11deg)}
-.crew-card figcaption{position:relative;z-index:3;display:flex;flex-direction:column;gap:4px;border-top:1px solid #2a40552b;padding-top:9px}
-.crew-card figcaption strong{font-family:Arial Black,Arial,sans-serif;font-weight:900;font-size:23px;letter-spacing:-.7px;line-height:1}
-.crew-card figcaption>span{font-size:12px;font-weight:700;line-height:1.3;color:#314b5d}
-.crew-stamp{position:absolute;right:10px;top:41px;z-index:4;padding:3px 7px;transform:rotate(12deg);border:2px solid #a44945b5;color:#9d4445;font-size:9px;letter-spacing:1px;font-weight:900;border-radius:2px}
-.police-stars{position:absolute;right:10px;top:44px;color:#ebd293;font-size:15px;letter-spacing:2px;text-shadow:0 1px 0 #4c748e}
-.crew-footer{display:flex;align-items:center;gap:11px;margin-top:21px;color:#9ab6be;font-size:10px;font-weight:800;letter-spacing:1.4px}
-.tiny-car{display:grid;place-items:center;width:29px;height:19px;border:1px solid #99b1b599;border-radius:4px;color:#b3d2ce;font-size:10px;letter-spacing:-1px}
-.crew-footer-line{height:1px;background:#6a8a9055;flex:1}
+.crew-card figcaption{position:relative;z-index:3;display:flex;flex-direction:column;gap:4px;border-top:1px solid #39233355;padding-top:9px}
+.crew-card figcaption strong{font-family:var(--display);font-weight:900;font-size:23px;letter-spacing:.4px;line-height:1}
+.crew-card figcaption>span{font-size:12px;font-weight:700;line-height:1.3;color:#44323e}
 
 /* @MC:DIALOGS — auto margins center when there is space and scroll from the top. */
-.modal-overlay{display:flex;padding:28px;background:#071521bd;backdrop-filter:blur(4px)}
-.modal-card{position:relative;margin:auto;width:min(100%,480px);padding:36px;border:1px solid #80999d;background:linear-gradient(135deg,#1c3446,#112639);border-radius:16px;text-align:center;box-shadow:0 25px 90px #07111a88}
-.eyebrow{margin:0 0 13px;font-size:11px;line-height:1.4;font-weight:900;letter-spacing:1.5px;color:#a6d9c3}
-.modal-card h2{font-family:Arial Black,Arial,sans-serif;margin:0 0 20px;font-size:43px;line-height:.98;font-weight:900;letter-spacing:-1.9px;color:#f7ecd2}
+.modal-overlay{display:flex;padding:28px;background:#171017cc;backdrop-filter:blur(4px)}
+.modal-card{position:relative;margin:auto;width:min(100%,480px);padding:36px;border:1px solid #97736f;background:linear-gradient(145deg,#392a3d,#211926);border-radius:7px;text-align:center;box-shadow:6px 7px 0 #130d16cc,0 20px 80px #170d16a8}
+.eyebrow{margin:0 0 13px;font-size:11px;line-height:1.4;font-weight:900;letter-spacing:1.5px;color:#ecb48d}
+.modal-card h2{font-family:var(--display);margin:0 0 20px;font-size:43px;line-height:.98;font-weight:900;letter-spacing:-.025em;color:#f7ecd2}
 .modal-card h2 em{font-style:normal;color:var(--yellow)}
 .modal-card h2>span{color:var(--coral)}
-.modal-card>p:not(.eyebrow){font-size:16px;line-height:1.5;color:#c2d5d8;margin:0 0 23px}
+.modal-card>p:not(.eyebrow){font-size:16px;line-height:1.5;color:#e4d2c7;margin:0 0 23px}
 .modal-actions{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin-top:26px}
 .modal-actions>.text-button{font-size:14px;padding:7px}
 .modal-face{width:112px;height:116px;margin:0 auto 17px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#77a4b433;border:1px solid #abc8c755}
@@ -193,55 +181,50 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 .no-script{position:fixed;z-index:100;inset:0;display:grid;place-items:center;margin:0;padding:30px;text-align:center;background:#142b3d;color:var(--yellow);font-size:22px}
 
 /* @MC:CONTROLS — simultaneous stick/buttons, outside the playfield. */
-.desktop-controls{flex:0 0 49px;min-height:49px;padding:10px 26px;display:flex;align-items:center;gap:26px;background:#122333;border-top:1px solid #466170;color:#b9d0d2;font-size:12px;font-weight:700}
+.desktop-controls{flex:0 0 49px;min-height:49px;padding:10px 26px;display:flex;align-items:center;gap:26px;background:#211924;border-top:1px solid #7b5b64;color:#ead4c8;font-size:12px;font-weight:700}
 .desktop-controls>div{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .desktop-controls kbd{min-height:24px;font-size:10px}
-.footer-motto{margin-left:auto;font-size:10px;color:#718e9e;letter-spacing:1px;white-space:nowrap}
-.touch-controls{position:relative;z-index:10;flex:0 0 auto;min-height:142px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px max(28px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));background:linear-gradient(180deg,#1c3345,#112433);border-top:1px solid #77939177;box-shadow:0 -4px 18px #071b2922;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-controls{position:relative;z-index:10;flex:0 0 auto;min-height:142px;display:flex;align-items:center;justify-content:space-between;gap:24px;padding:12px max(28px,env(safe-area-inset-right)) max(13px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left));background:linear-gradient(180deg,#372837,#201824);border-top:1px solid #825f68;box-shadow:0 -3px 0 #18121d65;touch-action:none;user-select:none;-webkit-user-select:none}
 .stick-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0}
-.stick-wrap>span{font-size:10px;color:#8fafb4;font-weight:800;letter-spacing:1.2px}
-.joystick{width:102px;height:102px;position:relative;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 48%,#2f5065,#1c354b 58%,#152a3c 59%);border:2px solid #6e8c97;border-radius:50%;box-shadow:0 3px 0 #081c2c,inset 0 0 0 9px #12273955}
-.joystick.is-held{border-color:#dcd09b;cursor:grabbing;background:radial-gradient(circle at 50% 48%,#3b5f70,#1f3c51 58%,#162d3f 59%)}
+.stick-wrap>span{font-size:10px;color:#e1c4b2;font-weight:800;letter-spacing:1.2px}
+.joystick{width:102px;height:102px;position:relative;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 50%,#503d46,#372936 54%,#261c28 55%);border:2px solid #927177;border-radius:50%;box-shadow:inset 0 0 0 7px #b88a7828,0 4px 0 #150e18}
+.joystick.is-held{border-color:#eac89f;cursor:grabbing;background:radial-gradient(circle at 50% 50%,#634a4e,#3c2a37 54%,#2b202c 55%)}
 .stick-cross:before,.stick-cross:after{content:"";position:absolute;background:#819ba124;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:3px}
 .stick-cross:before{width:66%;height:3px}
 .stick-cross:after{width:3px;height:66%}
-.stick-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:linear-gradient(145deg,#b2c6c7,#7899a6);border:2px solid #d3e1d4;box-shadow:0 5px 0 #0d283ba6,0 7px 12px #06192680;transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));pointer-events:none}
+.stick-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;border-radius:50%;background:linear-gradient(140deg,#edd1ab,#a58176);border:2px solid #d3e1d4;box-shadow:0 4px 0 #372630,0 6px 10px #100a16b0;transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));pointer-events:none;border-color:#ffe4b9}
 .touch-actions{display:flex;align-items:center;gap:13px}
-.touch-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:84px;height:88px;min-width:56px;min-height:56px;padding:7px 3px 9px;border:2px solid #a2bcb8;border-bottom:6px solid #2c4b5b;border-radius:17px;background:#406575;color:#eef0d7;box-shadow:0 3px 0 #0c2131;touch-action:none;user-select:none;-webkit-user-select:none}
+.touch-button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:84px;height:88px;min-width:56px;min-height:56px;padding:7px 3px 9px;border:2px solid #a2bcb8;border-bottom:6px solid #2c4b5b;border-radius:7px;background:#406575;color:#fff0da;box-shadow:0 3px 0 #160e1b;touch-action:none;user-select:none;-webkit-user-select:none}
 .touch-button>b{font:900 30px/1 Arial,Helvetica,sans-serif;color:#fff0c7}
 .touch-button>span{font-size:10px;font-weight:900;letter-spacing:.3px;white-space:nowrap;max-width:100%}
-.touch-button.is-held{transform:translateY(3px);border-bottom-width:3px;box-shadow:none;background:#63858d}
-.interact-button{background:#557d7e;border-color:#b5d7be;border-bottom-color:#2f535c}
-.attack-button{background:#5c5576;border-color:#b0a5c5;border-bottom-color:#3b375b}
+.touch-button.is-held{transform:translateY(3px);border-bottom-width:3px;box-shadow:none;background:#7f5d69}
+.interact-button{background:#6f5044;border-color:#f7ca91;border-bottom-color:#45252a}
+.attack-button{background:#63445c;border-color:#c88bac;border-bottom-color:#422738}
 .attack-button img{height:43px;width:36px;object-fit:contain;opacity:.6}
-.attack-button.finger-ready{background:#b56683;border-color:#f1bfd0;border-bottom-color:#713a5b;color:#fff0d4}
+.attack-button.finger-ready{background:#a35971;border-color:#edb9c7;border-bottom-color:#6e3549;color:#fff0d4}
 .attack-button.finger-ready img{opacity:1}
 .attack-button.finger-ready.is-held{background:#cf88a0}
-.brake-button{width:69px;height:74px;background:#294859;border-color:#7796a1;border-bottom-color:#152d43;color:#c5dade}
+.brake-button{width:69px;height:74px;background:#394b48;border-color:#a0baac;border-bottom-color:#263535;color:#f2ead4}
 .brake-button svg{width:29px;height:29px;stroke-width:1.9}
 
 /* Medium layouts keep the four photos large without forcing a wide menu. */
 @media (max-width:1100px){
   .topbar{padding-left:18px;padding-right:18px;gap:18px}
   .city-status{gap:16px;padding-left:16px}
-  .header-tag{font-size:10px;letter-spacing:1.4px;margin-right:6px}
   .menu-layout{gap:35px;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
   .menu-overlay{padding:30px}
   h1{font-size:85px;letter-spacing:-5px}
   .edition{font-size:10px;letter-spacing:1.5px;margin-bottom:21px}
-  .tagline{font-size:26px}
   .menu-story{font-size:15px}
   .crew-card{padding:13px;min-height:219px}
   .crew-portrait{height:138px}
   .crew-card:after{width:137px;height:137px}
   .crew-card figcaption strong{font-size:22px}
   .crew-card figcaption>span{font-size:11px}
-  .crew-heading>strong{font-size:16px}
   .crew-role{font-size:10px;letter-spacing:1px}
   .crew-portrait .crew-hand{width:33px;height:50px}
   .crew-portrait .left-hand{left:0}.crew-portrait .right-hand{right:0}
   .menu-links{gap:12px}.menu-links>span{font-size:9px}
-  .footer-motto{display:none}
   .desktop-controls{justify-content:center;gap:24px}
 }
 
@@ -252,7 +235,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .brand strong{font-size:16px;letter-spacing:1px}
   .brand-symbol{width:34px;height:35px;font-size:13px;box-shadow:2px 3px 0 #07131f}
   #app:not(.mode-menu) .brand{display:none}
-  .header-tag{display:none}
   .utility{gap:4px;margin-left:auto}
   .icon-button{width:32px;height:35px;border-radius:7px}
   .icon-button svg{width:18px;height:18px}
@@ -286,8 +268,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .map-heading{font-size:8px;letter-spacing:.4px;margin-bottom:4px;padding:0}
   .map-north{font-size:8px}
   #minimap{width:92px;height:69px;border-radius:5px}
-  .map-legend{font-size:6px;letter-spacing:0;gap:3px;margin-top:4px;padding-left:0}
-  .map-legend i{width:4px;height:4px}
   .game-message{font-size:13px;bottom:13px;padding:9px 12px;max-width:91%}
   .toast{font-size:13px;bottom:15px}
   .menu-overlay{padding:27px 21px 30px}
@@ -297,7 +277,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .edition>span{width:22px}
   h1{font-size:clamp(66px,19.8vw,92px);line-height:.83;letter-spacing:-4.5px;margin-bottom:23px}
   h1 em{letter-spacing:-3px}
-  .tagline{font-size:24px;line-height:1.12;margin-bottom:14px}
   .menu-story{font-size:14px;line-height:1.5;margin-bottom:19px}
   .game-facts{gap:18px;margin-bottom:20px}
   .game-facts>span{font-size:10px;letter-spacing:.8px;gap:7px}
@@ -306,11 +285,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .best-start{font-size:11px;margin-bottom:13px;max-width:none}
   .menu-links{justify-content:space-between;gap:7px}
   .menu-links>.text-button{font-size:14px}
-  .menu-links>span{font-size:8px;letter-spacing:.2px}
   .crew-board{max-width:none;justify-self:stretch}
-  .crew-heading{margin-bottom:16px;gap:5px}
-  .crew-heading>span{font-size:10px;letter-spacing:1.3px}
-  .crew-heading>strong{font-size:16px}
   .crew-grid{gap:12px}
   .crew-card{min-height:209px;padding:10px 11px 12px;border-radius:10px}
   .crew-role{font-size:9px;letter-spacing:.7px;padding-bottom:6px}
@@ -319,10 +294,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .crew-card figcaption{padding-top:7px;gap:5px}
   .crew-card figcaption strong{font-size:20px;letter-spacing:-.6px}
   .crew-card figcaption>span{font-size:10px;line-height:1.25}
-  .crew-stamp{font-size:7px;top:34px;right:5px;padding:2px 4px;border-width:1.5px}
-  .police-stars{top:34px;right:7px;font-size:12px}
   .crew-portrait .crew-hand{width:26px;height:42px;top:61%}
-  .crew-footer{font-size:8px;letter-spacing:.8px;margin-top:18px}
   .modal-overlay{padding:20px 14px}
   .modal-card{padding:29px 22px;border-radius:13px}
   .modal-card h2{font-size:37px}
@@ -359,7 +331,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .brand{font-size:10px;gap:8px}
   .brand strong{font-size:15px}
   .brand-symbol{width:32px;height:32px;font-size:12px;border-radius:5px}
-  .header-tag{font-size:10px}
   .icon-button{height:34px;width:35px}
   .icon-button svg{height:19px;width:19px}
   .player-status{min-width:180px;gap:8px}
@@ -390,13 +361,11 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .map-panel{flex-basis:113px;padding:5px}
   .map-heading{font-size:8px;margin-bottom:4px}
   #minimap{width:101px;height:75px}
-  .map-legend{display:none}
   .game-message{font-size:12px;padding:8px 13px;bottom:11px;max-width:70%}
   .menu-overlay{padding:22px 28px}
   .menu-layout{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);gap:32px;align-items:center}
   .edition{font-size:9px;letter-spacing:1.2px;margin-bottom:16px}
   h1{font-size:clamp(58px,9vw,82px);line-height:.81;margin-bottom:16px;letter-spacing:-4px}
-  .tagline{font-size:21px;line-height:1.1;margin-bottom:15px}
   .menu-story{display:none}
   .game-facts{margin-bottom:15px;gap:15px}
   .game-facts>span{font-size:9px;letter-spacing:.5px;gap:5px}
@@ -404,11 +373,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .start-button{min-height:50px;font-size:13px;padding:12px 17px;margin-bottom:9px}
   .start-button svg{height:23px;width:25px}
   .best-start{font-size:10px;margin-top:3px;margin-bottom:11px}
-  .menu-links>span{display:none}
   .menu-links>.text-button{font-size:12px;padding-top:4px;padding-bottom:4px}
-  .crew-heading{margin-bottom:11px;gap:4px}
-  .crew-heading>span{font-size:9px;letter-spacing:1.1px}
-  .crew-heading>strong{font-size:13px;letter-spacing:.4px}
   .crew-grid{gap:11px}
   .crew-card{min-height:175px;padding:9px 11px 10px;border-radius:9px}
   .crew-role{font-size:8px;letter-spacing:.8px;margin-bottom:3px;padding-bottom:5px}
@@ -417,10 +382,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .crew-card figcaption{padding-top:6px;gap:3px}
   .crew-card figcaption strong{font-size:17px}
   .crew-card figcaption>span{font-size:9px}
-  .crew-stamp{top:30px;font-size:6px;padding:2px 4px;border-width:1.5px}
-  .police-stars{top:28px;font-size:11px}
   .crew-portrait .crew-hand{width:25px;height:36px;top:60%}
-  .crew-footer{margin-top:12px;font-size:8px;letter-spacing:.7px}
   .touch-controls{min-height:97px;padding:7px max(28px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))}
   .joystick{width:78px;height:78px}
   .stick-knob{width:37px;height:37px}
@@ -465,7 +427,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .map-panel{flex-basis:91px}#minimap{width:79px;height:60px}.map-heading{font-size:7px}.map-legend{display:none}
   .menu-overlay{padding-left:18px;padding-right:18px}
   h1{font-size:65px}.tagline{font-size:23px}
-  .menu-links>span{display:none}
   .crew-role{font-size:8px}.crew-card figcaption strong{font-size:18px}.crew-card figcaption>span{font-size:9px}
   .crew-portrait{height:110px}.crew-card{min-height:196px}
   .touch-controls{gap:8px;padding-left:8px;padding-right:8px;min-height:124px}
@@ -485,7 +446,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 
 /* @MC:READABILITY — readable objectives and distinct controls on small phones. */
 .mission-copy>p{font-size:15px}
-.map-legend{font-size:10px;letter-spacing:0}
 .desktop-controls{font-size:14px}
 .desktop-controls kbd{font-size:12px}
 .touch-button>span{font-size:11px;letter-spacing:0}
@@ -501,8 +461,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .menu-story{font-size:16px}
   .crew-role{font-size:11px;letter-spacing:.4px}
   .crew-card figcaption>span{font-size:12px}
-  .crew-heading>span{font-size:12px}
-  .crew-heading>strong{font-size:17px}
   .controls-list>div{font-size:14px}
   .controls-list>div>span:last-child{font-size:12px}
   .help-card>p:not(.eyebrow),.help-notes p{font-size:16px}
@@ -525,7 +483,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .map-panel{position:absolute;right:0;bottom:0;width:116px;padding:6px}
   .map-heading{font-size:9px;letter-spacing:.3px}
   #minimap{width:102px;height:77px}
-  .map-legend{display:none}
   .game-message{bottom:115px;font-size:14px}
 }
 @media (max-width:360px) and (orientation:portrait){
@@ -548,8 +505,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 .route-card h2{font-size:clamp(27px,5vw,42px);letter-spacing:-.045em;margin-bottom:12px}
 .route-card>p:not(.eyebrow){margin-bottom:17px}
 .route-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.route-option{min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 14px;text-align:left;border:1px solid #e3aafb8c;border-radius:10px;background:#2d3854;color:#fff0d9;font:inherit;cursor:pointer}
-.route-option[data-finale-route=harbor]{border-color:#80dbcd96;background:#25494c}
+.route-option{min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 14px;text-align:left;border:1px solid #e3aafb8c;border-radius:5px;background:#584056;color:#fff0d9;font:inherit;cursor:pointer;border-color:#e4a3c2aa}
+.route-option[data-finale-route=harbor]{border-color:#86bfa7a8;background:#354c47}
 .route-option:hover,.route-option:focus-visible{outline:2px solid #ffdb90;outline-offset:2px}
 .route-option strong{font-size:16px}
 .route-option span{color:#dcdfd9;font-size:13px;line-height:1.3}
@@ -557,11 +514,41 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 .ride-choice{padding:0;margin:0 0 13px;border:0;min-width:0}
 .ride-choice legend{margin-bottom:6px;font-size:12px;font-weight:900;color:#a8dbc7}
 .ride-options{display:flex;gap:7px;flex-wrap:wrap}
-.ride-options label{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 9px;border:1px solid #70939a;border-radius:8px;color:#f8ead0;background:#162f44;font-size:13px;font-weight:800;cursor:pointer}
+.ride-options label{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 9px;border:1px solid #70939a;border-radius:4px;color:#f8ead0;background:#3c2c3b;font-size:13px;font-weight:800;cursor:pointer;border-color:#8c6c73}
 .ride-options label:has(input:checked){border-color:#f3c874;color:#ffe293}
 .ride-options input{accent-color:#f3c874}
 .modal-card>p#result-unlock{margin:0 0 8px;color:#fadd91;font-size:14px;font-weight:900}
 @media(max-width:420px){.route-options{grid-template-columns:1fr}.route-option{min-height:62px}}
+.best-start:empty{display:none}
+.map-panel:hover,.map-panel:focus-visible{border-color:#ffc56c}
+.game-hud{inset:18px 20px;align-items:start}
+.mode-menu .menu-intro{padding-left:5px}
+.city-map-card{width:min(100%,710px);padding:14px 16px 12px}
+.city-map-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}
+.city-map-header h2{margin:0;font-size:clamp(25px,4vw,42px)}
+#map-close{font-size:26px;line-height:1;flex:none;min-width:40px;min-height:40px}
+#city-map{display:block;width:min(100%,78dvh);aspect-ratio:4/3;height:auto;margin:auto;background:#19131e;border:1px solid #836672}
+.city-map-legend{display:flex;justify-content:center;gap:10px 19px;flex-wrap:wrap;margin-top:9px;color:#eddacb;font-size:12px;font-weight:800}
+.city-map-legend span{display:flex;align-items:center;gap:5px}
+.city-map-legend span:before{content:"";width:8px;height:8px;background:var(--map-mark);border-radius:50%}
+.legend-player{--map-mark:#fff1d6}
+.legend-route{--map-mark:#ffc56c}
+.legend-police{--map-mark:#f3898d}
+@media (min-width:601px) and (min-height:561px){
+  .map-panel{position:absolute;left:0;bottom:0;width:174px}
+}
+@media (max-width:600px) and (orientation:portrait){
+  .game-hud{inset:10px}
+  .map-panel{right:0;bottom:0}
+}
+@media (max-height:560px) and (orientation:landscape){
+  .game-hud{inset:8px 11px auto;justify-content:flex-end}
+  .mission-panel{width:min(312px,calc(100% - 126px))}
+  .mission-portrait{min-height:56px}
+  .mission-portrait>img{height:42px}
+  .city-map-card{padding:10px 12px}
+  #city-map{width:min(100%,75dvh)}
+}
 </style>
 </head>
 <body>
@@ -576,7 +563,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
         <div class="wanted" id="wanted" aria-label="Keine Fahndung"><span data-star="1" aria-hidden="true">★</span><span data-star="2" aria-hidden="true">★</span><span data-star="3" aria-hidden="true">★</span></div>
         <div class="cash-time"><strong id="cash">$0</strong><span id="time">0:00</span></div>
       </div>
-      <div class="header-tag" id="header-tag">EINE KURZE GTA-PARODIE</div>
       <nav class="utility" aria-label="Spieloptionen">
         <button id="sound-button" class="icon-button" type="button" aria-label="Ton ausschalten" aria-pressed="false" title="Ton an/aus"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 4-5 4H3v8h3l5 4V4Z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg></button>
         <button id="fullscreen-button" class="icon-button" type="button" aria-label="Vollbild einschalten" title="Vollbild"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg></button>
@@ -592,7 +578,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
           <div class="mission-portrait"><img id="speaker-photo" alt="Diana"><span id="speaker-name">DIANA</span></div>
           <div class="mission-copy"><div class="mission-eyebrow"><span id="mission-number">AUFTRAG 1 / 3</span><span class="mission-distance" id="distance"></span></div><h2 id="mission-title">Der Fluchtwagen</h2><p id="objective">Finde das markierte Auto.</p><div class="mission-progress" id="mission-progress" hidden><span id="progress-text"></span><div><i id="progress-fill"></i></div></div><p id="dialogue" class="dialogue" hidden></p></div>
         </section>
-        <div class="map-panel"><div class="map-heading"><span>MARTIN CITY</span><span class="map-north">N</span></div><canvas id="minimap" width="168" height="124" aria-label="Minikarte mit Position und Missionsziel"></canvas><div class="map-legend"><i></i><span>DEIN NÄCHSTES ZIEL</span></div></div>
+        <button id="map-open" class="map-panel" type="button" aria-label="Stadtkarte öffnen" aria-haspopup="dialog" aria-controls="map-screen"><span class="map-heading"><span>STADTKARTE</span><span class="map-north" aria-hidden="true">↗</span></span><canvas id="minimap" width="168" height="124" aria-hidden="true"></canvas></button>
       </div>
 
       <div class="game-message" id="game-message" role="status" aria-live="polite" hidden></div>
@@ -601,11 +587,10 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       <section class="overlay menu-overlay" id="menu" aria-labelledby="game-title">
         <div class="menu-layout">
           <div class="menu-intro">
-            <div class="edition"><span></span> DIE STADT GEHÖRT EUCH. FAST.</div>
+            <div class="edition"><span aria-hidden="true"></span> GRAND TED AUTO</div>
             <h1 id="game-title">MARTIN<br><em>CITY<span>.</span></em></h1>
-            <p class="tagline">Drei Aufträge.<br>Eine sehr schlechte Idee.</p>
-            <p class="menu-story">Diana braucht einen Fahrer. Ted hat Dienst.<br class="desktop-break"> Lara hat den neuen Lack schon bereit.</p>
-            <div class="game-facts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg>2–5 MINUTEN</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="14" height="11" rx="1"/><path d="M7 18h4m-2-4v4"/><rect x="17" y="8" width="5" height="13" rx="1"/></svg>PC + ANDROID</span></div>
+            <p class="menu-story">Hol Diana am Club ab. Bring die Katzenminze zu Pier 9, bevor Chief Ted euch erwischt.</p>
+            <div class="game-facts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg>2–5 MINUTEN</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="14" height="11" rx="1"/><path d="M7 18h4m-2-4v4"/><rect x="17" y="8" width="5" height="13" rx="1"/></svg>TASTATUR &amp; TOUCH</span></div>
             <fieldset class="ride-choice" id="ride-choice" hidden>
               <legend>Fluchtwagen wählen</legend>
               <div class="ride-options">
@@ -615,19 +600,25 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
             </fieldset>
             <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 28 24" aria-hidden="true"><path d="m4 10 3-7h14l3 7M3 10h22v9H3zM7 19v3m14-3v3M7 13h3m8 0h3"/></svg><span id="start-label">STADT WIRD GELADEN …</span></button>
             <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
-            <p id="best-start" class="best-start">Freie Fahrt. Echte Gesichter. Fliegende Stinkefinger.</p>
-            <div class="menu-links"><button id="help-open" class="text-button" type="button">So spielst du</button><span>3 AUFTRÄGE · 1 STADT · 0 VERNUNFT</span></div>
+            <p id="best-start" class="best-start"></p>
+            <div class="menu-links"><button id="help-open" class="text-button" type="button">So spielst du</button></div>
           </div>
           <div class="crew-board" aria-label="Deine Crew und die Polizei">
-            <div class="crew-heading"><span>VIER GESICHTER.</span><strong>EIN PLAN MIT LÜCKEN.</strong></div>
             <div class="crew-grid">
-              <figure class="crew-card crew-martin"><span class="crew-role">DER FAHRER</span><div class="crew-portrait"><img data-photo="martin" alt="Martins echtes Gesicht"></div><figcaption><strong>MARTIN</strong><span>Du sitzt am Steuer.</span></figcaption><span class="crew-stamp" aria-hidden="true">GESUCHT</span></figure>
+              <figure class="crew-card crew-martin"><span class="crew-role">DER FAHRER</span><div class="crew-portrait"><img data-photo="martin" alt="Martins echtes Gesicht"></div><figcaption><strong>MARTIN</strong><span>Du sitzt am Steuer.</span></figcaption></figure>
               <figure class="crew-card crew-diana"><span class="crew-role">DIE GANGSTERIN</span><div class="crew-portrait"><img class="crew-hand left-hand" data-photo="fingerLeft" alt=""><img data-photo="diana" alt="Dianas echtes Gesicht"><img class="crew-hand right-hand" data-photo="fingerRight" alt=""></div><figcaption><strong>DIANA</strong><span>Kurzer Finger. Lange Liste.</span></figcaption></figure>
-              <figure class="crew-card crew-ted"><span class="crew-role">DIE POLIZEI</span><div class="crew-portrait"><img data-photo="ted" alt="Teds echtes Katzengesicht"></div><figcaption><strong>CHIEF TED</strong><span>Er nimmt das persönlich.</span></figcaption><span class="police-stars" aria-hidden="true">★★★</span></figure>
+              <figure class="crew-card crew-ted"><span class="crew-role">DIE POLIZEI</span><div class="crew-portrait"><img data-photo="ted" alt="Teds echtes Katzengesicht"></div><figcaption><strong>CHIEF TED</strong><span>Er nimmt das persönlich.</span></figcaption></figure>
               <figure class="crew-card crew-lara"><span class="crew-role">DIE MECHANIKERIN</span><div class="crew-portrait"><img data-photo="lara" alt="Laras echtes Gesicht"></div><figcaption><strong>LARA</strong><span>Neuer Lack. Neues Glück.</span></figcaption></figure>
             </div>
-            <div class="crew-footer"><span class="tiny-car" aria-hidden="true">MC</span><span>FAHREN. EINSAMMELN. ABHAUEN.</span><span class="crew-footer-line"></span></div>
           </div>
+        </div>
+      </section>
+
+      <section id="map-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="map-title" hidden>
+        <div class="modal-card city-map-card">
+          <div class="city-map-header"><h2 id="map-title">STADTKARTE</h2><button class="icon-button" id="map-close" type="button" aria-label="Stadtkarte schliessen"><span aria-hidden="true">×</span></button></div>
+          <canvas id="city-map" width="640" height="480" role="img" aria-label="Karte von Martin City mit Position, Ziel und Route"></canvas>
+          <div class="city-map-legend"><span class="legend-player">Du</span><span class="legend-route">Route und Ziel</span><span class="legend-police">Verfolger</span></div>
         </div>
       </section>
 
@@ -657,11 +648,11 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       </section>
 
       <section id="help-screen" class="overlay modal-overlay help-overlay" aria-labelledby="help-title" hidden>
-        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge dem gelben Ziel auf der Karte. Drei Aufträge bringen dich durch die Stadt.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Finale:</strong> Wähle nach Laras Reparatur die Mall-Passage oder die Hafenstrecke. Folge den gelben Wegpunkten. Am Pier schaltest du Laras Turbo frei.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
+        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge dem gelben Ziel auf der Karte. Drei Aufträge bringen dich durch die Stadt.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Stadtkarte</span><span><kbd>M</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Finale:</strong> Wähle nach Laras Reparatur die Mall-Passage oder die Hafenstrecke. Folge den gelben Wegpunkten. Am Pier schaltest du Laras Turbo frei.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
       </section>
     </section>
 
-    <footer id="desktop-controls" class="desktop-controls" hidden><div><kbd>WASD</kbd><span>Fahren / laufen</span></div><div><kbd>E</kbd><span id="desktop-action">Einsteigen</span></div><div><kbd>X</kbd><span id="desktop-attack">Hupe</span></div><div><kbd>SPACE</kbd><span>Handbremse</span></div><span class="footer-motto">SCHLECHTE IDEEN. GUTE FAHRT.</span></footer>
+    <footer id="desktop-controls" class="desktop-controls" hidden><div><kbd>WASD</kbd><span>Fahren / laufen</span></div><div><kbd>E</kbd><span id="desktop-action">Einsteigen</span></div><div><kbd>X</kbd><span id="desktop-attack">Hupe</span></div><div><kbd>SPACE</kbd><span>Handbremse</span></div><div><kbd>M</kbd><span>Stadtkarte</span></div></footer>
 
     <div id="touch-controls" class="touch-controls" aria-label="Touch-Steuerung" hidden>
       <div class="stick-wrap"><div id="joystick" class="joystick" data-stick="true" role="application" aria-label="Virtueller Joystick: in die gewünschte Richtung ziehen"><div class="stick-cross" aria-hidden="true"></div><div class="stick-knob" aria-hidden="true"></div></div><span>LENKEN</span></div>
@@ -1107,8 +1098,8 @@ MC.Game=Game;
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const palette = {
-    ink: '#172535', asphalt: '#394452', asphaltDeep: '#303b48',
-    curb: '#e2d6be', pavement: '#b8bdb1', yellow: '#ffdc70',
+    ink: '#231d2b', asphalt: '#43404c', asphaltDeep: '#35303d',
+    curb: '#e5cda9', pavement: '#c4b39a', yellow: '#ffc56c',
     pink: '#f07897', teal: '#77c9ba', blue: '#73c0e1', green: '#6d9979'
   };
   function rr(ctx, x, y, w, h, r) {
@@ -1228,7 +1219,7 @@ MC.Game=Game;
       const x0 = Math.max(0, Math.floor(this.view.left / cell) * cell), y0 = Math.max(0, Math.floor(this.view.top / cell) * cell);
       for (let x = x0; x < Math.min(w, this.view.right + cell); x += cell) {
         for (let y = y0; y < Math.min(h, this.view.bottom + cell); y += cell) {
-          const n = hash(x, y); ctx.fillStyle = n > .54 ? '#829f7c' : '#799575';
+          const n = hash(x, y); ctx.fillStyle = n > .54 ? '#8d9976' : '#828d6f';
           ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
           if (n > .5) { ctx.fillStyle = '#a3b08688'; ctx.fillRect(x + 31, y + 42, 3, 8); ctx.fillRect(x + 63, y + 69, 4, 3); }
         }
@@ -1782,9 +1773,8 @@ MC.Game=Game;
     }
     drawAtmosphere(state) {
       const ctx = this.ctx;
-      // A very light warm vignette is visual framing, not an obscuring filter.
       const g = ctx.createLinearGradient(0, 0, this.width, this.height);
-      g.addColorStop(0, '#ffd09e06'); g.addColorStop(.6, '#00000000'); g.addColorStop(1, '#17344f14');
+      g.addColorStop(0, '#ffb36436'); g.addColorStop(.52, '#f8a56d08'); g.addColorStop(1, '#49304d28');
       ctx.fillStyle = g; ctx.fillRect(0, 0, this.width, this.height);
       if (state.mode === 'busted') {
         ctx.fillStyle = '#261c3438'; ctx.fillRect(0, 0, this.width, this.height);
@@ -1792,52 +1782,68 @@ MC.Game=Game;
     }
 
     // @MC:MINIMAP — street plan, current route target and recognisable crew roles.
-    drawMinimap(canvas, state) {
+    drawMinimap(canvas, state, overview = false) {
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const cssW = canvas.clientWidth || 152, cssH = canvas.clientHeight || 112;
       const dpr = Math.min(this.dpr, 2), iw = Math.max(1, Math.round(cssW * dpr)), ih = Math.max(1, Math.round(cssH * dpr));
       if (canvas.width !== iw) canvas.width = iw; if (canvas.height !== ih) canvas.height = ih;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cssW, cssH);
-      const pad = 8, ww = state.worldWidth || 3200, wh = state.worldHeight || 2400;
+      const pad = overview ? 13 : 5, ww = state.worldWidth || 3200, wh = state.worldHeight || 2400;
       const scale = Math.min((cssW - pad * 2) / ww, (cssH - pad * 2) / wh);
       const ox = (cssW - ww * scale) / 2, oy = (cssH - wh * scale) / 2;
-      box(ctx, 0, 0, cssW, cssH, '#183447', 10);
-      box(ctx, ox, oy, ww * scale, wh * scale, '#416059', 3);
+      box(ctx, 0, 0, cssW, cssH, '#1b1521', 2);
+      box(ctx, ox, oy, ww * scale, wh * scale, '#3e353f', 2);
       const roads = state.roads || {}, rw = (roads.width || 160) * scale;
-      ctx.fillStyle = '#8da3a3';
+      ctx.fillStyle = '#9a8983';
       for (const x of roads.vertical || []) ctx.fillRect(ox + x * scale - rw / 2, oy, rw, wh * scale);
       for (const y of roads.horizontal || []) ctx.fillRect(ox, oy + y * scale - rw / 2, ww * scale, rw);
       for (const lane of roads.passages || []) ctx.fillRect(ox+lane.x*scale,oy+(lane.y-lane.width/2)*scale,lane.length*scale,lane.width*scale);
       for (const b of state.buildings || []) {
-        ctx.fillStyle = /police/.test(b.type || '') ? '#88bcd3' : /garage/.test(b.type || '') ? '#80cbb2' : '#587377';
+        ctx.fillStyle = b.type === 'police' ? '#b27788' : b.type === 'garage' ? '#85b69b' : '#695760';
         ctx.fillRect(ox + b.x * scale, oy + b.y * scale, b.w * scale, b.h * scale);
+      }
+      if (overview) {
+        const landmarks = {'LARAS GARAGE':'GARAGE','DIANAS CLUB':'CLUB','NEON MALL':'MALL','PIER 9':'PIER 9'};
+        const fontSize = cssW < 320 ? 10 : 12;
+        for (const b of state.buildings || []) {
+          const label = landmarks[b.name];
+          if (!label) continue;
+          const x = ox + (b.x + b.w/2)*scale, y = oy + (b.y + b.h/2)*scale;
+          const width = Math.max(38,label.length*fontSize*.66+10);
+          box(ctx,x-width/2,y-9,width,18,'#211924',3,'#a28279',1);
+          text(ctx,label,x,y,fontSize,'#fbdfbd','center',900);
+        }
       }
       const focus = state.mission.phase==='finale'?state.route[0]:this.getCar(state)||state.player;
       if (focus && (state.route || []).length && !state.freePlay) {
         ctx.save(); ctx.beginPath(); ctx.moveTo(ox + focus.x * scale, oy + focus.y * scale);
         for (const p of state.route) ctx.lineTo(ox + p.x * scale, oy + p.y * scale);
-        ctx.strokeStyle = '#ffe18fc7'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+        ctx.strokeStyle = '#ffc56c'; ctx.lineWidth = overview ? 3 : 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
       }
       const target = state.target;
       if (target) {
         const tx = ox + target.x * scale, ty = oy + target.y * scale;
-        ellipse(ctx, tx, ty, 6.5, 6.5, '#ffe79a3d'); ellipse(ctx, tx, ty, 3.2, 3.2, '#ffe296');
+        const radius = overview ? 6 : 3.2;
+        ellipse(ctx, tx, ty, radius+3, radius+3, '#ffd59644');
+        ellipse(ctx, tx, ty, radius, radius, '#ffc56c');
       }
       for (const cop of state.police || []) {
         if (cop.active === false || cop.health <= 0) continue;
         const x = ox + cop.x * scale, y = oy + cop.y * scale;
-        ellipse(ctx, x, y, cop.chief ? 3.2 : 2, cop.chief ? 3.2 : 2, cop.stun > 0 ? '#c6a9d5' : '#f2889c');
+        const radius = (cop.chief ? 3.2 : 2) * (overview ? 1.55 : 1);
+        ellipse(ctx, x, y, radius, radius, cop.stun > 0 ? '#d4add8' : '#f3898d');
       }
       const player = this.getCar(state) || state.player;
       if (player) {
         const x = ox + player.x * scale, y = oy + player.y * scale, a = player.angle || 0;
-        ellipse(ctx, x, y, 5.5, 5.5, '#142c40');
-        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.beginPath();
+        const size = overview ? 1.45 : 1;
+        ellipse(ctx, x, y, 5.5*size, 5.5*size, '#241c29');
+        ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.scale(size,size); ctx.beginPath();
         ctx.moveTo(5, 0); ctx.lineTo(-3.7, -3.8); ctx.lineTo(-1.4, 0); ctx.lineTo(-3.7, 3.8); ctx.closePath();
         ctx.fillStyle = '#f5f0d9'; ctx.fill(); ctx.restore();
       }
-      ctx.strokeStyle = '#cde2da3b'; ctx.lineWidth = 1; rr(ctx, .5, .5, cssW - 1, cssH - 1, 10); ctx.stroke();
+      ctx.strokeStyle = '#a98c745b'; ctx.lineWidth = 1; rr(ctx, .5, .5, cssW - 1, cssH - 1, 2); ctx.stroke();
     }
   }
   MC.Renderer = Renderer;
@@ -2136,6 +2142,7 @@ MC.Game=Game;
   const $ = id => doc.getElementById(id);
   const ui = {
     app: $('app'), stage: $('stage'), canvas: $('game'), map: $('minimap'),
+    mapButton: $('map-open'), mapDialog: $('map-screen'), cityMap: $('city-map'),
     menu: $('menu'), pause: $('pause-screen'), route: $('route-screen'), busted: $('busted-screen'), win: $('win-screen'), help: $('help-screen'),
     hud: $('game-hud'), touch: $('touch-controls'), desktop: $('desktop-controls'),
     start: $('start-button'), startLabel: $('start-label'), loadStatus: $('load-status'),
@@ -2145,11 +2152,10 @@ MC.Game=Game;
   const STEP = 1 / 60, bestKey = 'martin-city:best:v2', muteKey = 'martin-city:mute:v1', turboKey = 'martin-city:turbo:v1';
   let game, renderer, input, audio, assets;
   let ready = false, loading = false, loadFailed = false, loopStarted = false;
-  let helpOpen = false, helpReturn = 'menu', lastMode = '', lastFrame = 0;
+  let helpOpen = false, mapOpen = false, helpReturn = 'menu', lastMode = '', lastFrame = 0;
   let accumulator = 0, lastHUD = 0, lastMap = 0, toastUntil = 0, winRecorded = false;
   let lastSpeaker = '', best = null, turboUnlocked = false, resizeObserver = null;
-  let touchMode = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches) ||
-    !!(win.navigator && win.navigator.maxTouchPoints > 0);
+  let touchMode = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches);
   const number = value => Math.max(0, Math.floor(Number(value) || 0));
   const timeText = value => Math.floor(number(value) / 60) + ':' + String(number(value) % 60).padStart(2, '0');
   const cashText = value => '$' + number(value).toLocaleString('de-CH');
@@ -2180,7 +2186,7 @@ MC.Game=Game;
   function showBest() {
     $('best-start').textContent = best ?
       'DEINE BESTZEIT: ' + timeText(best.time) + ' · BESTE BEUTE: ' + cashText(best.cash) :
-      'Freie Fahrt. Echte Gesichter. Fliegende Stinkefinger.';
+      '';
   }
 
   function clearInput() { if (input) input.clear(); accumulator = 0; }
@@ -2192,13 +2198,16 @@ MC.Game=Game;
     const width = Math.max(1, rect.width || ui.stage.clientWidth || win.innerWidth || 960);
     const height = Math.max(1, rect.height || ui.stage.clientHeight || 540);
     renderer.resize(width, height, Math.min(2, win.devicePixelRatio || 1));
-    if (game) renderer.drawMinimap(ui.map, game.state);
+    if (game) {
+      renderer.drawMinimap(ui.map, game.state);
+      if (mapOpen) renderer.drawMinimap(ui.cityMap, game.state, true);
+    }
   }
 
   function begin() {
     if (!ready) return;
     audio.unlock(); clearInput(); helpOpen = false; ui.help.hidden = true;
-    winRecorded = false; lastSpeaker = '';
+    mapOpen = false; winRecorded = false; lastSpeaker = '';
     game.reset(turboUnlocked && $('turbo-ride').checked ? 'turbo' : 'classic'); game.start();
     lastFrame = 0; syncMode(true); focus(ui.canvas);
   }
@@ -2217,7 +2226,14 @@ MC.Game=Game;
   function resume() {
     if (!ready || game.state.mode !== 'paused') return;
     audio.unlock(); clearInput(); helpOpen = false; ui.help.hidden = true;
-    game.resume(); lastFrame = 0; syncMode(true); focus(ui.canvas);
+    mapOpen = false; game.resume(); lastFrame = 0; syncMode(true); focus(ui.canvas);
+  }
+
+  function openMap() {
+    if (!ready || helpOpen || game.state.mode !== 'playing') return;
+    mapOpen = true;
+    game.pause(); clearInput();
+    syncMode(true); focus($('map-close'));
   }
 
   function retry() {
@@ -2234,7 +2250,7 @@ MC.Game=Game;
 
   function showMenu() {
     if (!ready) return;
-    clearInput(); helpOpen = false; ui.help.hidden = true; winRecorded = false;
+    clearInput(); helpOpen = false; ui.help.hidden = true; mapOpen = false; winRecorded = false;
     game.reset(); lastSpeaker = ''; syncMode(true); showBest();
   }
 
@@ -2274,19 +2290,20 @@ MC.Game=Game;
     if (!force && mode === lastMode) return;
     lastMode = mode;
     ui.app.className = 'mode-' + mode + (touchMode ? ' touch-mode' : '');
-    ui.menu.hidden = mode !== 'menu'; ui.pause.hidden = mode !== 'paused';
+    ui.menu.hidden = mode !== 'menu'; ui.pause.hidden = mode !== 'paused' || mapOpen;
+    ui.mapDialog.hidden = !mapOpen; ui.mapButton.setAttribute('aria-expanded', String(mapOpen));
     ui.route.hidden = mode !== 'route'; $('ride-choice').hidden = !turboUnlocked;
     ui.busted.hidden = mode !== 'busted'; ui.win.hidden = mode !== 'won';
     ui.hud.hidden = mode === 'menu'; $('player-status').hidden = mode === 'menu';
-    $('city-status').hidden = mode === 'menu'; $('header-tag').hidden = mode !== 'menu';
+    $('city-status').hidden = mode === 'menu';
     ui.touch.hidden = mode !== 'playing' || !touchMode;
     ui.desktop.hidden = mode !== 'playing' || touchMode;
     ui.pauseButton.disabled = mode !== 'playing' && mode !== 'paused';
-    ui.pauseButton.setAttribute('aria-label', mode === 'paused' ? 'Weiterspielen' : 'Spiel pausieren');
+    ui.pauseButton.setAttribute('aria-label', mapOpen ? 'Stadtkarte schliessen' : mode === 'paused' ? 'Weiterspielen' : 'Spiel pausieren');
     ui.pauseButton.title = mode === 'paused' ? 'Weiterspielen (Esc)' : 'Pause (Esc)';
     if (input) input.enabled = mode === 'playing' && !helpOpen;
     if (mode !== 'playing') { clearInput(); ui.message.hidden = true; }
-    if (mode === 'paused' && !helpOpen) focus($('resume-button'));
+    if (mode === 'paused' && !helpOpen && !mapOpen) focus($('resume-button'));
     if (mode === 'route') focus(ui.route.querySelector('[data-finale-route]'));
     if (mode === 'busted') {
       const hud = game.getHUD();
@@ -2306,7 +2323,7 @@ MC.Game=Game;
     const state = game.state, hud = game.getHUD();
     const health = Math.min(100, Math.max(0, Number(hud.vehicleHealth) || 0));
     text('cash', cashText(hud.cash)); text('time', timeText(hud.time));
-    text('travel-mode', hud.inCar ? 'IM WAGEN' : 'ZU FUSS'); text('health-value', Math.round(health) + '%');
+    text('travel-mode', hud.inCar ? number(hud.speed) + ' KM/H' : 'ZU FUSS'); text('health-value', Math.round(health) + '%');
     $('health-fill').style.width = health + '%';
     $('health-meter').classList.toggle('health-low', health < 30);
     $('health-meter').setAttribute('aria-valuenow', String(Math.round(health)));
@@ -2402,6 +2419,8 @@ MC.Game=Game;
   // @MC:APP — menu buttons stay local; no account or network code is required.
   ui.start.addEventListener('click', () => { if (ready) begin(); else if (loadFailed) MC.ready = boot(); });
   $('resume-button').addEventListener('click', resume);
+  ui.mapButton.addEventListener('click', openMap);
+  $('map-close').addEventListener('click', resume);
   $('pause-button').addEventListener('click', () => { if (game && game.state.mode === 'paused') resume(); else pause(); });
   $('pause-restart').addEventListener('click', begin);
   $('again-button').addEventListener('click', () => {
@@ -2430,10 +2449,15 @@ MC.Game=Game;
   win.addEventListener('keydown', event => {
     if (event.repeat) return;
     if (event.code === 'Escape' && helpOpen) { event.preventDefault(); closeHelp(); return; }
+    if (event.code === 'KeyM' && ready && (mapOpen || game.state.mode === 'playing')) {
+      event.preventDefault();
+      if (mapOpen) resume(); else openMap();
+      return;
+    }
     if (ready && game.state.mode === 'paused' && !helpOpen && (event.code === 'Escape' || event.code === 'KeyP')) { event.preventDefault(); resume(); return; }
     if (ready && game.state.mode === 'menu' && !helpOpen && event.code === 'Enter' && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName || '')) { event.preventDefault(); begin(); }
     if (event.code !== 'Tab') return;
-    const active = helpOpen ? ui.help : lastMode === 'paused' ? ui.pause : lastMode === 'route' ? ui.route : lastMode === 'busted' ? ui.busted : lastMode === 'won' ? ui.win : null;
+    const active = helpOpen ? ui.help : mapOpen ? ui.mapDialog : lastMode === 'paused' ? ui.pause : lastMode === 'route' ? ui.route : lastMode === 'busted' ? ui.busted : lastMode === 'won' ? ui.win : null;
     if (!active) return;
     const controls = Array.from(active.querySelectorAll('button:not([disabled]), a[href]')).filter(el => !el.hidden);
     if (!controls.length) return;
