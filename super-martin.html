@@ -51,6 +51,87 @@
 /* @SM:FINGER-UI — the mounted action is visible without another overlay. */
 .touch-button.action-button.finger-active{background:#f4cb5c;border-color:#ffe7a0;border-bottom-color:#b87c2e;color:#3e4129;box-shadow:0 1px 0 #ffffff50 inset,0 0 18px #ffd36920}.touch-button.action-button.finger-active.is-held{background:#ffe08c;box-shadow:0 1px 0 #fff7 inset,0 0 22px #ffd36936}.finger-active small{font-weight:1000;letter-spacing:.2px}
 .theme-dark .hud-center{color:#fff0ce;text-shadow:0 1px 3px #131c37}.theme-dark .route-progress{background:#fff1;border-color:#ffffff35}.theme-dark .route-progress i{background:#ffd463}
+/* Cartridge UI */
+@font-face{font-family:Cartridge;src:url(assets/fonts/Jersey10-Regular.ttf);font-display:swap}
+#app{background:repeating-linear-gradient(0deg,#101931 0 3px,#121d37 3px 6px)}
+#app :is(h1,h1 *,h2,.eyebrow,.wordmark,.hud,.hud *,.button,.adventure-tag,.level-caption,.touch-button b,.game-message,.hint-ribbon){font-family:Cartridge,monospace;font-weight:400;letter-spacing:.025em}
+#app :is(.game-cabinet,.button,.dialog-card,.menu-bottom,.hud>div,.game-message,.hint-ribbon,.icon-button){border-radius:2px}
+#app .topbar,#app .bottom-bar{background:#151d3b}
+#menu{background:linear-gradient(#67caff 0%,#b8f1ff 63%,#81ce87 63%,#49a979)}
+#menu h1 strong{color:#ffcf39;line-height:.86;text-shadow:0 5px #ef6339,0 9px #192343;paint-order:stroke fill;-webkit-text-stroke:5px #192343}
+#menu h1>span{color:white;text-shadow:3px 3px #213353;-webkit-text-stroke:2px #213353;paint-order:stroke fill}
+#menu .adventure-tag{font-size:clamp(14px,2.4vh,22px)}
+#menu .menu-bottom{background:#fff0c5;border:3px solid #182844;box-shadow:0 5px #182844}
+#app .button-primary{background:#ffd544;border:3px solid #172443;box-shadow:inset 0 -5px #eb9036,0 3px #172443;font-size:22px;color:#142441}
+#game,#roster{image-rendering:pixelated}
+#hud{font-size:18px}
+#hud .hud-right,#hud .hud-left,#hud .hud-center{background:#101633eb;color:white;border:2px solid #fff3cd}
+#section-name{color:#ffdf69}
+#touch-controls{background:linear-gradient(#c1c8d3,#959fb5);border-top:5px solid #28304d}
+#touch-controls .direction,#touch-controls .down-button{background:#20253c;border-radius:5px;box-shadow:0 5px #101329}
+#touch-controls .action-button,#touch-controls .jump-button{border-radius:50%;border:3px solid #20243b;background:#ad3061;color:white;box-shadow:0 5px #501736,inset 0 4px #ffffff42}
+#touch-controls .jump-button{background:#703f9f;box-shadow:0 5px #381d56,inset 0 4px #ffffff42}
+#touch-controls button:active,#touch-controls button.is-pressed{transform:translateY(4px);box-shadow:none}
+#world-card{position:absolute;inset:0;display:grid;place-content:center;background:#080913;color:#fff6d4;text-align:center;pointer-events:none;z-index:8;font:clamp(26px,5vw,58px) Cartridge,monospace;white-space:pre-line}
+#world-card:empty{display:none}
+#tally{color:#ffe598;font:22px Cartridge,monospace}
+#pause-screen a{color:inherit}
+@media(max-width:600px) and (orientation:portrait){
+ #app:not(.mode-menu) .game-stage{aspect-ratio:auto;height:min(101vw,calc(100dvh - 205px));min-height:240px}
+ #app:not(.mode-menu) #game{object-fit:contain;background:#111b35}
+ #app #hud{top:5px;left:4px;right:4px;gap:3px}
+ #hud .hud-center{display:block;min-width:0;flex:1;text-align:center;padding:5px 1px}
+ #section-name{font-size:15px;line-height:1}
+ #hud .power-pill,#hud .hud-face{display:none}
+ #hud .hud-right,#hud .hud-left{padding:4px;gap:5px}
+ #menu h1 strong{font-size:clamp(64px,19vw,100px)}
+ #touch-controls{min-height:clamp(114px,18vh,166px)}
+ #app #portrait-note{display:none}
+}
+@media(max-height:500px){#app .button-primary{font-size:17px}#menu h1 strong{text-shadow:0 3px #ef6339,0 5px #192343}}
+#menu .menu-note a{color:#132d46;font-weight:bold}
+#app #section-name{font-size:clamp(16px,2.6vh,23px)}
+#app #time,#app #coins{font-size:clamp(18px,3vh,26px)}
+#app .game-message,#app .hint-ribbon{font-size:clamp(16px,2.6vh,24px);line-height:1.05}
+#app .hud-label{font-size:15px}
+#app #tally{color:#1e5148}
+#menu:before,#menu:after{content:"";position:absolute;top:auto;left:0;right:0;bottom:0;height:15%;background:#388b68;clip-path:polygon(0 70%,8% 70%,8% 43%,14% 43%,14% 20%,23% 20%,23% 43%,28% 43%,28% 70%,57% 70%,57% 40%,65% 40%,65% 20%,73% 20%,73% 40%,79% 40%,79% 60%,100% 60%,100% 100%,0 100%);pointer-events:none}
+#menu:after{background:#255d5b;height:8%;transform:scaleX(-1)}
+#menu .menu-content{z-index:1}
+@media(max-width:600px) and (orientation:portrait){
+ #app:not(.mode-menu) .game-cabinet{overflow:visible}
+ #app:not(.mode-playing) .topbar:has(+ .game-stage .dialog-overlay:not([hidden])){z-index:0}
+ #app .game-stage:has(.dialog-overlay:not([hidden])){z-index:21;overflow:visible}
+ #app .dialog-overlay{padding:12px}
+ #app .dialog-card{max-height:calc(100dvh - 32px);overflow-y:auto}
+ #app .menu-content{justify-content:center}
+ #app #section-name{font-size:15px}
+ #app #time,#app #coins{font-size:17px}
+ #app .hud-label{font-size:12px}
+ #app #hud .hearts{font:12px Arial;color:#ff8777}
+ #app #hud .timer{gap:2px}
+ #app #hud .hud-right{gap:6px}
+ #menu:before{height:18%}
+}
+@media(max-height:500px){#app .dialog-overlay{overflow:auto;align-items:safe center}#app .dialog-card{max-height:100%;overflow:auto}#app .game-message{font-size:15px}}
+#menu .menu-foot{color:#112742;background:#e3ffdaab;padding:2px 8px;border-radius:3px}
+#menu .menu-foot .text-button{color:#142f36}
+@media(max-height:430px) and (orientation:landscape){
+ #app:not(.mode-menu) .game-cabinet{width:100%}
+ #app:not(.mode-menu) .game-stage{height:calc(100dvh - 132px);aspect-ratio:auto}
+ #game{object-fit:contain;background:#0a1228}
+ #app .level-caption,#app .hud-face,#app .power-pill{display:none}
+ #app #hud{inset:4px 5px auto;gap:3px}
+ #app #hud>div{padding:2px 5px;height:auto;min-width:0}
+ #app #hud .hearts{font:11px Arial;color:#ff8989}
+ #app #hud .hud-label{font-size:11px}
+ #app .game-message{top:39px;max-width:75%;font-size:14px;padding:4px 8px}
+ #app .game-stage:has(.dialog-overlay:not([hidden])){overflow:visible;z-index:22}
+ #app .game-cabinet:has(.dialog-overlay:not([hidden])){overflow:visible}
+ #app .dialog-overlay{position:fixed;inset:0;z-index:22}
+ #app .dialog-card{max-height:calc(100dvh - 20px)}
+ #app .dialog-actions{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+}
 </style>
 </head>
 <body>
@@ -75,6 +156,7 @@
       <div class="game-stage" id="stage">
         <canvas id="game" width="960" height="540" aria-label="Spielfeld. Bewege Martin mit den Pfeiltasten, springe mit Leertaste und sprinte mit Shift." tabindex="0"></canvas>
 
+        <div id="world-card" aria-hidden="true"></div>
         <div class="hud" id="hud" aria-label="Spielstand" hidden>
           <div class="hud-left"><div class="hud-face" aria-hidden="true"><img id="hud-face-image" alt=""></div><div><span class="hud-label">MARTIN</span><span id="lives" class="hearts" aria-label="3 Leben">♥ ♥ ♥</span></div><span id="power-label" class="power-pill">Klein</span></div>
           <div class="hud-center"><span id="section-name">Sonnenwiese</span><div class="route-progress" aria-hidden="true"><i id="progress-fill"></i></div></div>
@@ -86,7 +168,7 @@
 
         <section class="overlay menu-overlay" id="menu" aria-labelledby="game-title">
           <div class="menu-content">
-            <div class="adventure-tag"><span class="tag-star" aria-hidden="true">★</span> EIN PERSÖNLICHES JUMP ’N’ RUN</div>
+            <div class="adventure-tag"><span class="tag-star" aria-hidden="true">★</span> WELT 1–1 · DIE FESTUNG VON KING TED</div>
             <h1 id="game-title"><span>SUPER</span><strong>MARTIN<span class="title-dot">!</span></strong></h1>
             <p class="menu-subtitle">Münzen. Panzer. Fliegende Stinkefinger.</p>
             <canvas id="roster" width="960" height="240" aria-label="Die Spielfiguren: Martin, Joshi, Prinzessin Lara und King Ted"></canvas>
@@ -94,12 +176,12 @@
               <div class="mission"><span class="eyebrow">DEINE MISSION</span><h2>Rette Lara vor King Ted.</h2><p>Ein Level · ca. 1–2 Minuten · PC &amp; Handy</p></div>
               <div class="start-actions"><button class="button button-primary" id="start-button" type="button" disabled><span id="start-label">Wird geladen …</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6 3 11 7-11 7Z"/></svg></button><span class="start-subline" id="best-start">Joshi satteln. Stinkefinger schießen. Lara retten.</span></div>
             </div>
-            <div class="menu-foot"><button class="text-button" id="help-open" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12a2 2 0 0 1 2 2v6a2 2 0 0 1-3 2l-3-2H8l-3 2a2 2 0 0 1-3-2V8a2 2 0 0 1 2-2Z"/><path d="M6 8v4M4 10h4m6-1v.1m2 2v.1"/></svg>So spielst du</button><span class="menu-note">Version 2 · Stinkefinger inklusive.</span></div>
+            <div class="menu-foot"><button class="text-button" id="help-open" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 6h12a2 2 0 0 1 2 2v6a2 2 0 0 1-3 2l-3-2H8l-3 2a2 2 0 0 1-3-2V8a2 2 0 0 1 2-2Z"/><path d="M6 8v4M4 10h4m6-1v.1m2 2v.1"/></svg>So spielst du</button><span class="menu-note"><a href="./">Zur Spielauswahl</a></span></div>
           </div>
         </section>
 
         <section class="overlay dialog-overlay" id="pause-screen" aria-labelledby="pause-title" hidden>
-          <div class="dialog-card"><span class="dialog-icon" aria-hidden="true">Ⅱ</span><p class="eyebrow">KURZ DURCHATMEN</p><h2 id="pause-title">Pause.</h2><p>Martin wartet auf dich.<br>Dein Fortschritt bleibt erhalten.</p><div class="dialog-actions"><button class="button button-primary" id="resume-button" type="button">Weiterspielen</button><button class="button button-secondary" id="pause-restart" type="button">Neu anfangen</button><button class="text-button" id="pause-help" type="button">Steuerung ansehen</button><button class="text-button" id="pause-menu" type="button">Zum Startbildschirm</button></div></div>
+          <div class="dialog-card"><span class="dialog-icon" aria-hidden="true">Ⅱ</span><p class="eyebrow">KURZ DURCHATMEN</p><h2 id="pause-title">Pause.</h2><p>Martin wartet auf dich.<br>Dein Fortschritt bleibt erhalten.</p><div class="dialog-actions"><button class="button button-primary" id="resume-button" type="button">Weiterspielen</button><button class="button button-secondary" id="pause-restart" type="button">Neu anfangen</button><button class="text-button" id="pause-help" type="button">Steuerung ansehen</button><button class="text-button" id="pause-menu" type="button">Zum Startbildschirm</button><a href="./">Zur Spielauswahl</a></div></div>
         </section>
 
         <section class="overlay dialog-overlay" id="dead-screen" aria-labelledby="dead-title" hidden>
@@ -107,7 +189,7 @@
         </section>
 
         <section class="overlay dialog-overlay win-overlay" id="win-screen" aria-labelledby="win-title" hidden>
-          <div class="dialog-card win-card"><span class="victory-crown" aria-hidden="true">♛</span><p class="eyebrow">KING TED IST BESIEGT</p><h2 id="win-title">Lara ist frei!</h2><p>Martin &amp; Joshi haben’s geschafft.<br>Zeit für eine königliche Ehrenrunde.</p><div class="results-grid"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>MÜNZEN</span><strong id="result-coins">0</strong></div><div><span>PUNKTE</span><strong id="result-score">0</strong></div></div><p class="record-line" id="record-line"></p><div class="dialog-actions"><button class="button button-primary" id="again-button" type="button">Noch eine Runde</button><button class="text-button" id="win-menu" type="button">Zum Startbildschirm</button></div></div>
+          <div class="dialog-card win-card"><span class="victory-crown" aria-hidden="true">♛</span><p class="eyebrow">KING TED IST BESIEGT</p><h2 id="win-title">Lara ist frei!</h2><p><span id="tally"></span></p><div class="results-grid"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>MÜNZEN</span><strong id="result-coins">0</strong></div><div><span>PUNKTE</span><strong id="result-score">0</strong></div></div><p class="record-line" id="record-line"></p><div class="dialog-actions"><button class="button button-primary" id="again-button" type="button">Noch eine Runde</button><button class="text-button" id="win-menu" type="button">Zum Startbildschirm</button></div></div>
         </section>
 
         <section class="overlay dialog-overlay help-overlay" id="help-screen" aria-labelledby="help-title" hidden>
@@ -284,6 +366,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     burst(x,y,color,n=12){for(let i=0;i<n;i++)this.state.particles.push({x,y,vx:(this.random()-.5)*210,vy:-50-this.random()*190,
       life:.4+this.random()*.5,maxLife:.9,color,size:3+this.random()*5});}
     coin(amount=1){const s=this.state;const before=Math.floor(s.coins/100);s.coins+=amount;s.totalCoins=s.coins;s.score+=amount*100;
+      this.popup(center(s.player),s.player.y-12,'+'+(amount*100),'#ffe36a');
       if(Math.floor(s.coins/100)>before){s.lives++;this.emit('life');this.say('100 Münzen! Ein Extraleben.',2.8);}else this.emit('coin');}
 
     popup(x,y,text,color='#fff4ac'){this.state.particles.push({x,y,vx:0,vy:-46,text:String(text),life:.85,maxLife:.85,color,size:0});}
@@ -577,7 +660,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     const a=[];for(let i=0;i<points*2;i++){const t=i*Math.PI/points-Math.PI/2;const z=i%2?r*.47:r;a.push([x+Math.cos(t)*z,y+Math.sin(t)*z]);}poly(c,a,fill,stroke,1.5);
   }
   function text(c,s,x,y,size=16,color='#fff',weight=800,align='center') {
-    c.font=`${weight} ${size}px system-ui, sans-serif`;c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y);
+    c.font=`${Math.round(size*1.25)}px Cartridge, monospace`;c.textAlign=align;c.textBaseline='middle';c.fillStyle=color;c.fillText(s,x,y);
   }
   function photo(c,key,x,y,w,h,assets=characterAssets) {
     const img=assets[key];if(!img||!img.width||img.complete===false)return false;
@@ -715,13 +798,36 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     drawRoster(canvas,now=0) {
       const c=canvas.getContext('2d'),W=canvas.width||960,H=canvas.height||240;
       c.clearRect(0,0,W,H);c.save();c.scale(W/960,H/240);
-      const names=['martin','joshi','lara','ted'],labels=['MARTIN','JOSHI','LARA','KING TED'],xs=[125,355,585,815],scales=[1.56,1.28,1.11,.92];
-      names.forEach((n,i)=>{shadow(c,xs[i],203,i===3?61:44,.18);SM.drawCharacter(c,n,xs[i],199,scales[i],{time:now/1000,assets:this.assets});rr(c,xs[i]-60,214,120,24,12,'#214e50');text(c,labels[i],xs[i],226,13,'#fff1d0',900);});
+      const t=now/1000, offset=Math.floor(t*90)%48;
+      for(let i=0;i<22;i++){
+        const x=i*48-offset;
+        c.fillStyle='#386444';c.fillRect(x,182,48,58);
+        c.fillStyle='#b66a42';c.fillRect(x+2,197,44,43);
+        c.fillStyle='#ffb467';c.fillRect(x+4,201,22,6);
+        c.fillStyle='#88dc4a';c.fillRect(x,182,48,12);
+      }
+      for(let i=0;i<5;i++)this.demoCoin(c,430+i*52,114-Math.sin(i*.78)*42,t);
+      const jump=Math.max(0,Math.sin(t*3))*65;
+      const names=['martin','joshi','lara','ted'],labels=['MARTIN','JOSHI','LARA','KING TED'],xs=[125,320,730,865],scales=[1.28,1.06,.93,.8];
+      names.forEach((n,i)=>{shadow(c,xs[i],182,i===3?61:44,.18);SM.drawCharacter(c,n,xs[i],182-(i===0?jump:0),scales[i],{time:t,moving:i<2,inAir:i===0&&jump>1,facing:i>1?-1:1,assets:this.assets});rr(c,xs[i]-60,214,120,24,12,'#214e50');text(c,labels[i],xs[i],226,13,'#fff1d0',900);});
       c.restore();
+    }
+    demoCoin(c,x,y,t){
+      const w=5+Math.round(9*Math.abs(Math.cos(t*4+x)));
+      c.fillStyle='#93481f';c.fillRect(x-w-3,y-19,2*w+6,38);
+      c.fillStyle='#ffc43b';c.fillRect(x-w,y-16,w*2,32);
+      c.fillStyle='#fff59b';c.fillRect(x-w,y-13,4,19);
     }
     draw(state,now=0) {
       if(!state)return;this.s=state;this.t=now/1000;this.camera=state.cameraX||0;
-      const c=this.ctx;c.save();c.setTransform(this.canvas.width/960,0,0,this.canvas.height/540,0,0);c.imageSmoothingEnabled=true;
+      const compact=matchMedia('(max-width:600px) and (orientation:portrait)').matches&&!state.boss?.active;
+      const viewWidth=compact?Math.max(550,Math.min(960,540*this.canvas.clientWidth/Math.max(1,this.canvas.clientHeight))):960;
+      const w=Math.round(viewWidth*2/3);
+      if(!state.goalFlag.raised)this.flagAt=null;
+      if(this.canvas.width!==w||this.canvas.height!==360){this.canvas.width=w;this.canvas.height=360;}
+      const c=this.ctx;c.save();c.setTransform(2/3,0,0,2/3,0,0);c.imageSmoothingEnabled=false;
+      const crop=Math.max(0,Math.min(960-viewWidth,state.player.x-this.camera-viewWidth*.29));
+      c.translate(-crop,0);
       const section=(state.sections||[])[state.section||0]||{}, theme=themes[section.theme]||themes.meadow;this.theme=theme;this.dark=section.theme==='castle'||section.theme==='boss';
       this.background(section.theme||'meadow');
       c.save();c.translate(-this.camera,0);
@@ -946,7 +1052,9 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     }
     finishFlag(flag) {
       const c=this.ctx,x=flag.x,y=flag.y||444,won=flag.raised||this.s.mode==='won';
-      const wave=Math.sin(this.t*5)*5,fy=y-(won?225:flag.active?202:220);
+      if(!won)this.flagAt=null;
+      else this.flagAt??=this.t;
+      const wave=Math.sin(this.t*5)*5,fy=y-(won?65+160*Math.min(1,(this.t-this.flagAt)*1.8):flag.active?65:220);
       rr(c,x,y-239,7,239,2,'#fff7c9','#53684b',2);
       ellipse(c,x+3.5,y-244,9,9,'#ffd34f','#8c652d',2);
       poly(c,[[x+8,fy],[x+91,fy+5+wave],[x+80,fy+31+wave],[x+9,fy+30]],flag.active?'#75dc57':'#f3534b',flag.active?'#307d3f':'#8d373b',2);
@@ -1324,13 +1432,28 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
 
   function releaseInput() { if (input) input.clear(); accumulator = 0; }
 
+  let introUntil=0, areaIndex=-1;
+  function worldCard(index,opening){
+    areaIndex=index;
+    const card=$('world-card');
+    card.textContent='WELT 1–1  ★  '+(index+1)+'/'+game.state.sections.length+'\n'+game.state.sections[index].name.toUpperCase();
+    const duration=opening?980:600;
+    if(opening)introUntil=performance.now()+duration;
+    card.getAnimations().forEach(a=>a.cancel());
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches&&!opening){card.textContent='';return;}
+    const anim=card.animate(opening?[{opacity:1},{opacity:1,offset:.72},{opacity:0}]:
+      [{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.7},{opacity:0}],duration);
+    if(!opening){card.style.background='transparent';card.style.alignContent='end';card.style.paddingBottom='12%';card.style.textShadow='3px 3px #10132f';}
+    else card.removeAttribute('style');
+    anim.onfinish=()=>card.textContent='';
+  }
   function begin() {
     if (!ready) return;
     audio.unlock();
     releaseInput();
     helpOpen = false; ui.help.hidden = true; winRecorded = false;
     lastMounted = false; mountHintUntil = 0;
-    game.reset(); game.start();
+    game.reset(); game.start(); worldCard(0,true);
     syncMode(true);
     ui.canvas.focus({ preventScroll: true });
   }
@@ -1373,7 +1496,16 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     const state = game.state;
     $('result-time').textContent = formatTime(state.time);
     $('result-coins').textContent = String(number(state.coins));
-    $('result-score').textContent = String(number(state.score));
+    const bonus=Math.max(0,Math.round(600-state.time))*10;
+    $('tally').textContent=(state.score-bonus)+' Punkte + '+bonus+' Zeitbonus';
+    const finish=performance.now();
+    function count(now){
+      if(game.state!==state||state.mode!=='won')return;
+      const t=Math.max(0,Math.min(1,(now-finish)/950));
+      $('result-score').textContent=String(state.score-bonus+Math.round(t*bonus));
+      if(t<1)requestAnimationFrame(count);
+    }
+    requestAnimationFrame(count);
     const isRecord = !best || state.time < best.time;
     $('record-line').textContent = isRecord ? '★ Neue persönliche Bestzeit!' : 'Deine Bestzeit: ' + formatTime(best.time);
     best = { time: Math.min(best ? best.time : Infinity, state.time), score: Math.max(best ? best.score : 0, number(state.score)) };
@@ -1391,6 +1523,11 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     ui.pause.hidden = mode !== 'paused';
     ui.dead.hidden = mode !== 'dead';
     ui.won.hidden = mode !== 'won';
+    if(mode!=='playing'){
+      introUntil=0;
+      $('world-card').getAnimations().forEach(animation=>animation.cancel());
+      $('world-card').textContent='';
+    }
     ui.hud.hidden = mode === 'menu';
     ui.touch.hidden = mode !== 'playing';
     ui.pauseButton.disabled = mode !== 'playing' && mode !== 'paused';
@@ -1420,7 +1557,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     ui.coins.textContent = String(number(state.coins)).padStart(2, '0');
     ui.time.textContent = formatTime(state.time);
     const section = state.sections && state.sections[typeof state.section === 'number' ? state.section : 0];
-    ui.section.textContent = section ? section.name : 'Welt 1–1';
+    ui.section.textContent = section ? '1–1 · '+section.name : 'Welt 1–1';
     ui.app.classList.toggle('theme-dark', !!section && (section.theme === 'castle' || section.theme === 'boss'));
     ui.progress.style.width = Math.min(100, Math.max(0, player.x / (state.worldWidth || 12800) * 100)) + '%';
     const power = player.star > 0 ? 'Stern ' + Math.ceil(player.star) : player.mounted ? 'Joshi' : state.currentPowerName || ['Klein', 'Super', 'Feuer'][player.power || 0];
@@ -1448,7 +1585,8 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     if (!ready) return;
     const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, 0.133333) : 0;
     lastFrame = now;
-    if (game.state.mode === 'playing' && !helpOpen) {
+    if (game.state.mode === 'playing' && !helpOpen && now>=introUntil) {
+      if(game.state.section!==areaIndex)worldCard(game.state.section,false);
       accumulator = Math.min(accumulator + elapsed, fixedStep * 8);
       let iterations = 0;
       while (accumulator >= fixedStep && iterations++ < 8 && game.state.mode === 'playing') {

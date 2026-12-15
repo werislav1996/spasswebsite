@@ -2,19 +2,19 @@
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
-**Nächster Schritt** – Stil und erstes Paket besprechen. Die Umsetzung ist offen. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
+**Stand nach Phase 1** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
 
 ## Entscheidungen vor dem Start
 
-- [ ] Stilrichtung wählen. A steht für durchgängigen Retro-Look, B für ein modernes Remaster, C für eine eigene Stilrichtung je Spiel. Empfehlung ist C. Die Vorschläge unten gehen davon aus.
-- [ ] Reihenfolge bestätigen und festlegen, mit welchem Spiel aus Paket 1 wir beginnen.
+- [x] Für Phase 1 eine eigene Stilrichtung je Spiel verwenden (Variante C).
+- [x] Phase 1 für Martin City, Super Martin und Teddlings umsetzen.
 - [ ] Pro Spiel klären, welche neuen Hintergründe, Porträts, Menüillustrationen und Symbole gebraucht werden. Eigene Figuren, Logos und Humor beibehalten.
 
 ## Übersicht
 
 | Reihenfolge | Umfang | Schwerpunkt | Stand |
 | --- | --- | --- | --- |
-| 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | Offen |
+| 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | 3 umgesetzt, Mortal Tedbat zurückgestellt |
 | 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | Offen |
 | 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | Offen |
 | 4 | 5 Spiele | Details und Atmosphäre | Offen |
@@ -40,11 +40,11 @@ Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prü
 ### Grand Ted Auto – Martin City · P1 · grosser Aufwand
 [Spiel öffnen](martin-city.html) · Gangster-Comic der frühen 2000er, inspiriert von San Andreas
 
-- [ ] Graffiti-Schrift mit kräftigen Konturen und illustrierte Ladebilder mit den eigenen Figuren gestalten.
-- [ ] Runden Stadtplan unten links mit Strassen und farbigen Symbolen zeigen. Geld, Leben und Fahndungssterne oben rechts bündeln.
-- [ ] Missionsnamen in Gold einblenden und beim Gebietswechsel den Stadtteil anzeigen.
-- [ ] Erfolg und Scheitern mit eigenen Einblendungen wie „Mission geschafft – Respekt +“ und „Erwischt von Chief Ted“ inszenieren.
-- [ ] Grün-schwarzes Pausenmenü mit Stadtkarte gestalten. Touch-Elemente dezenter und transparent darstellen, auch bei den neuen Nebenaufträgen.
+- [x] Graffiti-Schrift mit kräftigen Konturen und illustrierte Ladebilder mit den eigenen Figuren gestalten.
+- [x] Runden Stadtplan unten links mit Strassen und farbigen Symbolen zeigen. Geld, Leben und Fahndungssterne oben rechts bündeln.
+- [x] Missionsnamen in Gold einblenden und beim Gebietswechsel den Stadtteil anzeigen.
+- [x] Erfolg und Scheitern mit eigenen Einblendungen wie „Mission geschafft – Respekt +“ und „Erwischt von Chief Ted“ inszenieren.
+- [x] Grün-schwarzes Pausenmenü mit Stadtkarte gestalten. Touch-Elemente dezenter und transparent darstellen, auch bei den neuen Nebenaufträgen.
 
 ### Mortal Tedbat · P1 · grosser Aufwand
 [Spiel öffnen](mortaltedbat.html) · Düsteres Arcade-Turnier
@@ -59,22 +59,22 @@ Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prü
 ### Super Martin · P1 · grosser Aufwand
 [Spiel öffnen](super-martin.html) · 16-Bit-Jump-’n’-Run
 
-- [ ] Pixelgrafik und Pixelschrift durchziehen. Im Titelbild eine kleine Spielszene laufen lassen.
-- [ ] Martin, Münzen, Welt und Zeit kompakt anzeigen. Punkte beim Münzsammeln animieren.
-- [ ] Beim Levelstart die Weltbezeichnung auf schwarzem Hintergrund einblenden und Retro-Übergänge zwischen Bereichen gestalten.
-- [ ] Hochformat besser ausnutzen und ein virtuelles Retro-Gamepad gestalten.
-- [ ] Levelabschluss mit Flaggenanimation und Punkteabrechnung inszenieren.
+- [x] Pixelgrafik und Pixelschrift durchziehen. Im Titelbild eine kleine Spielszene laufen lassen.
+- [x] Martin, Münzen, Welt und Zeit kompakt anzeigen. Punkte beim Münzsammeln animieren.
+- [x] Beim Levelstart die Weltbezeichnung auf schwarzem Hintergrund einblenden und Retro-Übergänge zwischen Bereichen gestalten.
+- [x] Hochformat besser ausnutzen und ein virtuelles Retro-Gamepad gestalten.
+- [x] Levelabschluss mit Flaggenanimation und Punkteabrechnung inszenieren.
 - [ ] **Später, sobald es mehrere Level gibt** – Begehbare Weltkarte mit Levelpunkten ergänzen.
 
 ### Teddlings · P1 · mittlerer bis grosser Aufwand
 [Spiel öffnen](teddlings.html) · Pixel-Rätsel im Stil klassischer Lemmings-Spiele
 
-- [ ] Kleine Teds im Menü animieren. Timer, Raumwechsel und Werkzeuge des Finales hinter dem Startmenü ausblenden.
-- [ ] Wohnung als Levelauswahl mit Vorschau und Rettungsziel für Regal, Nachzügler, Karton und Finale gestalten.
-- [ ] Animierte Werkzeugsymbole und mechanische Schalter für Pause und Zeitraffer gestalten. In den Übungen nur relevante Werkzeuge zeigen.
-- [ ] Gewählten Ted mit einem Auswahlring markieren und Brücke, Stopp und Kratzen durch eigene Arbeitsanimationen verdeutlichen.
-- [ ] Gerettete und verbleibende Teds klar anzeigen. Im Ergebnis Anzahl, Prozent und Bewertung zeigen.
-- [ ] Drei Übungen mit je drei Teds, direkten Einstieg ins Finale, Rettungsziel 16 von 20 und gespeicherten Fortschritt erneut prüfen.
+- [x] Kleine Teds im Menü animieren. Timer, Raumwechsel und Werkzeuge des Finales hinter dem Startmenü ausblenden.
+- [x] Wohnung als Levelauswahl mit Vorschau und Rettungsziel für Regal, Nachzügler, Karton und Finale gestalten.
+- [x] Animierte Werkzeugsymbole und mechanische Schalter für Pause und Zeitraffer gestalten. In den Übungen nur relevante Werkzeuge zeigen.
+- [x] Gewählten Ted mit einem Auswahlring markieren und Brücke, Stopp und Kratzen durch eigene Arbeitsanimationen verdeutlichen.
+- [x] Gerettete und verbleibende Teds klar anzeigen. Im Ergebnis Anzahl, Prozent und Bewertung zeigen.
+- [x] Drei Übungen mit je drei Teds, direkten Einstieg ins Finale, Rettungsziel 16 von 20 und gespeicherten Fortschritt erneut prüfen.
 
 ## Paket 2 – Charakter und Inszenierung
 

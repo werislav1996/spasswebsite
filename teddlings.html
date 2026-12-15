@@ -476,6 +476,72 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
 @media(max-width:760px) and (orientation:portrait){
  body[data-lesson] .scene-navigation{gap:8px;padding-right:58px}
 }
+/* Wohnungsauswahl */
+@font-face{font-family:Pixel;src:url(assets/fonts/Jersey10-Regular.ttf);font-display:swap}
+body[data-mode=menu] :is(.mission-hud,.scene-navigation,.command-deck,#btn-pause,#btn-speed,.menu-caption,.menu-facts){display:none!important}
+body[data-mode=menu] #app{grid-template-rows:var(--head-h) minmax(0,1fr)}
+body[data-mode=menu] #arena{grid-row:2;grid-column:1}
+body[data-mode=menu] .utilities{margin-left:auto}
+#menu{background:linear-gradient(90deg,#061320d9,#06132027);padding:clamp(8px,2vh,24px) 5%}
+#menu .menu-card{width:min(470px,100%);max-width:100%;border-radius:3px;background:#102637f7;border:3px solid #5d8492;box-shadow:6px 6px #07131c;padding:clamp(12px,2.1vh,24px)}
+#menu .menu-card:before,#menu .eyebrow{display:none}
+#intro-title,#app .skill-copy strong,.room-tile,#app .start-button,#app .modal-card h2{font-family:Pixel,monospace;font-weight:400;letter-spacing:.02em}
+#intro-title{font-size:clamp(40px,7.2vh,72px);margin:0 0 8px;line-height:.85;text-shadow:3px 4px #040d18}
+#intro-title br{display:none}
+#intro-title em{display:block}
+#campaign-intro{font-size:15px;line-height:1.3;margin:8px 0 12px}
+#flat{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px;background:#06121d;border-top:5px solid #a17652;margin-bottom:12px}
+.room-tile{background:#234153;border:2px solid transparent;text-align:left;color:#fff6d5;padding:0 0 4px;font-size:21px;line-height:1;cursor:pointer;min-width:0}
+.room-tile canvas{display:block;width:100%;height:auto;image-rendering:pixelated;margin-bottom:4px}
+.room-tile span,.room-tile small{display:block;padding-left:6px}
+.room-tile small{font:600 12px/1.4 system-ui;color:#c6dfe7}
+.room-tile:disabled{opacity:.56;cursor:default}
+.room-tile[aria-current=true],.room-tile:enabled:hover{border-color:var(--lime);background:#305645}
+#menu .start-button{font-size:22px;border-radius:2px;min-height:44px}
+#menu .menu-bottom{margin-top:2px}
+#app :is(.skill-button,#btn-pause,#btn-speed){border-radius:2px;box-shadow:inset 0 3px #ffffff24,inset 0 -4px #0004,0 2px #061522}
+#app .utility[aria-pressed=true]{box-shadow:inset 0 4px #0006;background:#365533}
+@keyframes operate{to{transform:translateY(-3px) rotate(-9deg)}}
+@media(prefers-reduced-motion:no-preference){.is-selected .skill-icon{animation:operate .55s steps(3) infinite alternate}}
+#remaining{color:#cce3ee;font-size:12px;white-space:nowrap}
+#percent{display:block;color:var(--lime);font:26px Pixel,monospace}
+@media(max-height:550px) and (orientation:landscape){
+ #menu{padding:6px 3%;justify-content:center}
+ #menu .menu-card{width:min(100%,820px);display:grid;grid-template-columns:1fr 1.1fr;column-gap:14px;align-items:center;padding:10px}
+ #flat{grid-area:1/2/6/3;margin:0}
+ #intro-title{font-size:34px}#campaign-intro{font-size:13px;margin:4px 0}
+ .room-tile{font-size:17px}.room-tile canvas{height:clamp(29px,12vh,64px)}
+ #menu .start-button{font-size:18px;min-height:38px}
+}
+@media(max-width:600px){#remaining{font-size:10px}.room-tile{font-size:18px}#menu .menu-card{padding:12px}#menu{padding:10px}}
+body[data-mode=menu] .topbar{display:flex;align-items:center;justify-content:space-between}
+body[data-mode=menu] .brand{display:flex}
+body[data-mode=menu] .utilities{display:flex;align-items:center}
+body[data-mode=menu] #btn-help{position:static}
+#app .skill-icon{shape-rendering:crispEdges;fill:currentColor;stroke:none}
+#app .skill-copy strong{font-size:20px}
+#app .rescue-count{display:inline-flex}
+#remaining{display:inline-block;margin-left:4px}
+@media(max-width:600px){#app .skill-copy strong{font-size:16px}#app .rescue-count{font-size:18px}#app #remaining{font-size:10px;margin-left:1px}}
+@media(max-width:360px){#app .skill-copy strong{font-size:14px}}
+@media(max-height:360px) and (orientation:landscape){
+ #menu .menu-card{padding:7px;column-gap:7px}
+ #intro-title{font-size:27px}#intro-title em{display:inline;margin-left:6px}#campaign-intro{font-size:12px}
+ .room-tile small{font-size:10px}#flat{gap:3px;padding:3px}
+ #command{padding:6px 9px;overflow-y:auto}
+ #command .eyebrow,#command-pause-note{display:none}
+ #command h2{font-size:18px;margin:0}
+ #command>p{font-size:13px;line-height:1.2;margin:5px 0}
+ #btn-confirm{min-height:35px;padding:5px}
+ .pause-card{overflow:auto;max-height:100%;padding:10px 16px}
+ .pause-card .eyebrow,.pause-card>p,.pause-card h2 br{display:none}
+ .pause-card h2{font-size:24px;margin:5px auto}
+ .pause-card h2 em{margin-left:5px}
+ .pause-card .modal-actions{gap:6px;margin:5px 0}
+ .pause-card .button{min-height:38px;padding:6px}
+ .room-tile small{line-height:1.1}
+ .room-tile canvas{height:32px}
+}
 </style>
 </head>
 <body>
@@ -510,7 +576,7 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
         <div><strong>TEDDLINGS</strong><span>ALLE ZUM FUTTERNAPF</span></div>
       </div>
       <div class="mission-hud" aria-label="Rundenstand">
-        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span id="hud-goal" class="goal-label">ZIEL 16</span></span><span class="rescue-count"><strong id="hud-saved">0</strong><span>/ <span id="hud-total">20</span></span></span></div><progress id="hud-goal-progress" value="0" max="20" aria-label="Gerettete Teds">0 von 20</progress></div>
+        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span id="hud-goal" class="goal-label">ZIEL 16</span></span><span class="rescue-count"><strong id="hud-saved">0</strong><span>/ <span id="hud-total">20</span></span></span><span id="remaining"></span></div><progress id="hud-goal-progress" value="0" max="20" aria-label="Gerettete Teds">0 von 20</progress></div>
         <div class="clock-meter"><svg aria-hidden="true"><use href="#icon-clock"/></svg><div><span class="hud-label">NOCH ZEIT</span><strong id="hud-time">4:00</strong></div></div>
         <div class="bonus-meter" title="Goldfisch-Bonus" aria-label="Goldfisch-Bonus"><svg aria-hidden="true"><use href="#icon-fish"/></svg><div class="bonus-copy"><span class="hud-label">BONUS</span><strong id="hud-bonus">0/1</strong></div></div>
       </div>
@@ -553,10 +619,10 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
           <div class="eyebrow"><span class="little-paw"><svg aria-hidden="true"><use href="#icon-paw"/></svg></span>EIN KLEINES KATZENCHAOS</div>
           <h1 id="intro-title">20 TEDS.<br><em>EIN NAPF.</em></h1>
           <p id="campaign-intro" class="intro-copy">Übe Brücke, Stopp und Kratzen. Rette danach mindestens 16 Teds in der ganzen Wohnung.</p>
-          <div class="menu-facts"><span><b>2–5</b> MINUTEN</span><span><b>3</b> WERKZEUGE</span><span><b>1</b> KÜHLSCHRANK</span></div>
+          <div id="flat" role="group" aria-label="Wohnung – Level wählen"></div><div class="menu-facts"><span><b>2–5</b> MINUTEN</span><span><b>3</b> WERKZEUGE</span><span><b>1</b> KÜHLSCHRANK</span></div>
           <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="campaign-start-label">REGAL-RÄTSEL STARTEN</span></button>
           <button id="btn-stage-shortcut" class="text-button campaign-shortcut" type="button" disabled>Direkt zur Fütterung</button>
-          <div class="menu-bottom"><button id="btn-how" class="text-button" type="button">Wie geht’s?</button><a id="download-link" class="text-link" href="teddlings.html" download="teddlings.html">HTML herunterladen</a></div>
+          <div class="menu-bottom"><button id="btn-how" class="text-button" type="button">Wie geht’s?</button><a class="text-link" href="./">Zur Spielauswahl</a></div>
           <p class="menu-caption"><span class="menu-version">v1.3</span><span class="menu-control-hint">WERKZEUG WÄHLEN. TED ANTIPPEN.</span></p>
         </div>
       </section>
@@ -574,9 +640,9 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
     <footer class="command-deck">
       <div class="deck-label"><span class="eyebrow">DEINE WERKZEUGE</span><span>WÄHLEN · TED ANTIPPEN<br>HALTEN FÜR VORSCHAU</span></div>
       <div class="skill-rack" role="group" aria-label="Werkzeug auswählen">
-        <button type="button" class="skill-button" data-skill="bridge" aria-pressed="false"><span class="keycap" aria-hidden="true">1</span><svg class="skill-icon" aria-hidden="true"><use href="#icon-bridge"/></svg><span class="skill-copy"><strong>BRÜCKE</strong><span>Weg bauen</span></span><span class="skill-stock"><b id="skill-bridge-count">4</b><span>ÜBRIG</span></span></button>
-        <button type="button" class="skill-button" data-skill="stop" aria-pressed="false"><span class="keycap" aria-hidden="true">2</span><svg class="skill-icon" aria-hidden="true"><use href="#icon-stop"/></svg><span class="skill-copy"><strong>STOPP</strong><span>Herde umleiten</span></span><span class="skill-stock"><b id="skill-stop-count">2</b><span>FREI</span></span></button>
-        <button type="button" class="skill-button" data-skill="scratch" aria-pressed="false"><span class="keycap" aria-hidden="true">3</span><svg class="skill-icon" aria-hidden="true"><use href="#icon-scratch"/></svg><span class="skill-copy"><strong>KRATZEN</strong><span>Karton öffnen</span></span><span class="skill-stock"><b id="skill-scratch-count">2</b><span>ÜBRIG</span></span></button>
+        <button type="button" class="skill-button" data-skill="bridge" aria-pressed="false"><span class="keycap" aria-hidden="true">1</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M1 18h6v-4h5v-4h5V6h6v4h-4v4h-5v4H9v4H1z"/></svg><span class="skill-copy"><strong>BRÜCKE</strong><span>Weg bauen</span></span><span class="skill-stock"><b id="skill-bridge-count">4</b><span>ÜBRIG</span></span></button>
+        <button type="button" class="skill-button" data-skill="stop" aria-pressed="false"><span class="keycap" aria-hidden="true">2</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h3v4h1V5h3v7h1V2h3v10h1V4h3v9h1V7h3v10h-2v3h-3v3H9v-3H6v-3H3z"/></svg><span class="skill-copy"><strong>STOPP</strong><span>Herde umleiten</span></span><span class="skill-stock"><b id="skill-stop-count">2</b><span>FREI</span></span></button>
+        <button type="button" class="skill-button" data-skill="scratch" aria-pressed="false"><span class="keycap" aria-hidden="true">3</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16h2v-5h2V6h3V3h2v5h-2v5H8v5H5v3H3zM10 17h2v-6h2V7h2V4h2v6h-2v5h-2v5h-4zM17 18h2v-6h2V9h2v7h-2v5h-4z"/></svg><span class="skill-copy"><strong>KRATZEN</strong><span>Karton öffnen</span></span><span class="skill-stock"><b id="skill-scratch-count">2</b><span>ÜBRIG</span></span></button>
       </div>
       <div class="deck-status">
         <div class="assist-tools" role="group" aria-label="Rettungshelfer">
@@ -589,11 +655,11 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
     </footer>
 
     <section id="pause-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
-      <div class="modal-card pause-card"><span class="eyebrow">ALLES STEHT STILL</span><h2 id="pause-title">KURZE<br><em>FUTTERPAUSE.</em></h2><p>Die Teds warten auf dich.<br>Auch Martin lässt den Kühlschrank in Ruhe.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button><button id="btn-pause-menu" class="text-button restart-button" type="button">Zum Hauptmenü</button></div></div>
+      <div class="modal-card pause-card"><a class="text-link" href="./">Zur Spielauswahl</a><span class="eyebrow">ALLES STEHT STILL</span><h2 id="pause-title">KURZE<br><em>FUTTERPAUSE.</em></h2><p>Die Teds warten auf dich.<br>Auch Martin lässt den Kühlschrank in Ruhe.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button><button id="btn-pause-menu" class="text-button restart-button" type="button">Zum Hauptmenü</button></div></div>
     </section>
 
     <section id="help-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
-      <div class="modal-card help-card"><button id="btn-help-close" class="modal-close" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><span class="eyebrow">KLEINE PFOTEN. GROSSER PLAN.</span><h2 id="help-title">SO RETTEST<br>DU <em>TED.</em></h2><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag; Ziehen bricht ab und verschiebt die Ansicht.</p>
+      <div class="modal-card help-card"><button id="btn-help-close" class="modal-close" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><span class="eyebrow">KLEINE PFOTEN. GROSSER PLAN.</span><h2 id="help-title">SO RETTEST<br>DU <em>TED.</em></h2><a id="download-link" class="text-link" href="teddlings.html" download="teddlings.html">HTML herunterladen</a><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag; Ziehen bricht ab und verschiebt die Ansicht.</p>
         <p class="help-selection-note">Nur beim Einstieg und bei mehreren Teds auf derselben Stelle erscheint eine Auswahl. In der Planungspause kannst du in Ruhe Aufträge verteilen.</p>
         <div class="help-note camera-note"><strong><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg>Mehr Überblick auf dem Handy.</strong><span>Ziehe mit einem Finger und zoome mit zwei Fingern. Die Lupenknöpfe vergrößern oder verkleinern die Ansicht. <b>Alles</b> zeigt die ganze Wohnung; das entspricht 100%. In der Übersicht einen Bereich antippen, um näher heranzugehen. Am PC kannst du auch das Mausrad nutzen.</span></div>
         <div class="help-rule"><svg aria-hidden="true"><use href="#icon-bridge"/></svg><p><strong>BRÜCKE · 4 Einsätze</strong>Ein Ted baut in seiner Blickrichtung einen Übergang. Gedrückt halten zeigt den Brückenverlauf, bevor du loslässt.</p></div>
@@ -613,7 +679,7 @@ body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
     </section>
 
     <section id="results" class="modal-layer results-layer" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
-      <div class="modal-card result-card"><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><div id="result-stars" class="result-stars" aria-label="Sterne">★★★</div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zum Hauptmenü</button></div>
+      <div class="modal-card result-card"><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><span id="percent"></span><div id="result-stars" class="result-stars" aria-label="Sterne">★★★</div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zum Hauptmenü</button></div>
     </section>
   </main>
   <script>
@@ -1949,7 +2015,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       c.save();c.translate(cat.x,cat.y);c.scale(size,size);
       if(selected){
         c.save();c.globalAlpha=.16;ellipse(c,0,-25,36,39,P.lime);c.globalAlpha=1;
-        c.strokeStyle=P.lime;c.lineWidth=2;c.setLineDash([4,4]);c.beginPath();c.ellipse(0,2,31,8,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.restore();
+        c.strokeStyle=P.lime;c.lineWidth=3;c.lineDashOffset=quiet?0:-t*18;c.setLineDash([6,4]);c.beginPath();c.ellipse(0,2,31,8,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.restore();
       }else if(st!=='fall')ellipse(c,0,1,23,4,'#09162466');
       c.scale(dir,1);
       if(rushing){
@@ -2678,7 +2744,36 @@ async function init(){
     drainEvents();const cat=findCat(focusId)||leadCat();if(cat){setRoom(catRoom(cat),true);A.renderer.focusWorld?.(cat.x,cat.y,true);}
     text('status-text','5 Sekunden zurück. Du planst in Ruhe; WEITER setzt die Runde fort.');toast('ZURÜCKGESPULT · Plane jetzt in Ruhe.',4);updateHUD();return true;
   }
+  function paintRoom(canvas,i,t){
+    const c=canvas.getContext('2d');
+    const block=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+    block(0,0,112,40,['#355569','#465568','#654537','#375450'][i]);
+    for(let x=4;x<112;x+=12)block(x,0,1,39,'#ffffff0d');
+    block(6,4,19,14,'#96c7ca');block(14,4,2,14,'#42657d');block(6,10,19,2,'#42657d');
+    block(0,32,112,8,'#825337');block(0,32,112,2,'#ecb875');
+    if(i===0){block(47,32,24,8,'#0a1626');for(let x=47;x<71;x+=5)block(x,31,4,2,'#ffd075');}
+    if(i===1){block(59,17,2,15,'#e4d7ad');block(55,11,10,10,'#e86550');block(57,15,6,2,'#fffcd9');}
+    if(i===2){block(51,16,18,16,'#ca864c');block(51,16,18,3,'#ffce86');block(58,16,4,8,'#ffe9ae');}
+    if(i===3){block(43,6,17,26,'#cee2dc');block(43,15,17,2,'#345466');block(56,19,2,6,'#71989e');}
+    block(89,27,16,5,'#ee674b');block(87,26,20,2,'#ffcb82');
+    const x=9+Math.floor(t*12)%28;
+    block(x,23,15,8,'#8799ad');block(x+8,19,10,10,'#b5c3c7');
+    block(x+8,17,3,3,'#b5c3c7');block(x+15,17,3,3,'#b5c3c7');
+    block(x+14,22,2,2,'#081929');block(x-3,20,3,7,'#8799ad');
+    for(let n of [1,10])block(x+n+(Math.floor(t*6)%2)*2,30,3,2,'#dae6dc');
+  }
   function syncCampaignMenu(){
+    const flat=$('flat');
+    flat.replaceChildren();
+    [...LESSONS,{name:'Finale'}].forEach((level,i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.className='room-tile';b.disabled=i>unlocked&&i!==FINAL_STAGE;
+      b.setAttribute('aria-current',String(i===unlocked));
+      const goal=i===FINAL_STAGE?'16 / 20':('3 / 3 · '+['Brücke','Stopp','Kratzen'][i]);
+      b.innerHTML='<canvas width="112" height="40" aria-hidden="true"></canvas><span>'+(i+1)+' · '+level.name+'</span><small>'+(b.disabled?'Gesperrt · ':i<unlocked?'✓ ':'')+goal+'</small>';
+      b.addEventListener('click',()=>startGame(i));
+      flat.append(b);paintRoom(b.firstChild,i,0);
+    });
     const next=LESSONS[unlocked];
     text('campaign-start-label',next?next.name.toUpperCase()+'-RÄTSEL STARTEN':'FÜTTERUNG STARTEN');
     text('btn-stage-shortcut',next?'Direkt zur Fütterung':'Übungen wiederholen');
@@ -2843,6 +2938,7 @@ async function init(){
     const e=A.engine,win=e.saved>=e.target,item=lesson();
     show('result-bonus-line',!item);show('result-best',!item);show('btn-result-view',!item);
     text('result-heading',item?'DAS RÄTSEL IST BEENDET':'DIE FÜTTERUNG IST BEENDET');
+    text('percent',Math.round(e.saved*100/e.total)+' % gerettet');
     text('result-saved',e.saved+'/'+e.total);text('result-time',fmt(e.time));
     text('result-stars',e.stars?'★'.repeat(e.stars)+'☆'.repeat(3-e.stars):'☆☆☆');
     document.body.dataset.mode='result';show('results',false);A.resultAt=performance.now()+900;
@@ -2876,6 +2972,7 @@ async function init(){
     const e=A.engine,blocks=e.cats.filter(c=>c.state==='block').length,item=A.mode==='menu'?null:lesson();
     text('hud-saved',e.saved);text('hud-total',e.total||20);text('hud-time',fmt(e.duration-e.time));text('hud-out',e.lost);text('hud-active',e.cats.filter(alive).length);
     text('hud-goal','ZIEL '+e.target);
+    text('remaining',' · '+Math.max(0,e.total-e.saved-e.lost)+' übrig');
     text('skill-bridge-count',e.inventory.bridge);text('skill-scratch-count',e.inventory.scratch);text('skill-stop-count',Math.max(0,2-blocks)+'/2');
     text('hud-bonus',(e.bonusCollected||0)+'/1');text('rewind-count',A.rewinds);text('blocker-count',blocks);
     if($('btn-rewind'))$('btn-rewind').disabled=!rewindRecord();if($('btn-recover'))$('btn-recover').disabled=!rewindRecord();
@@ -2959,6 +3056,10 @@ async function init(){
     if(audioPaused!==A.lastAudioPause){A.audio.pauseMusic(audioPaused);A.lastAudioPause=audioPaused;}
     A.audio.update(dt);
     const cue=A.pending||A.aim||A.hover;
+    if(A.mode==='menu'&&!A.reducedMotion&&now-(A.lastRoomPaint||0)>90){
+      A.lastRoomPaint=now;
+      $('flat').querySelectorAll('canvas').forEach((c,i)=>paintRoom(c,i,now/1000+i*.6));
+    }
     A.renderer.draw(A.engine,{visualTime:A.visualTime,dt,paused:A.mode==='play'&&(A.paused||!!A.pending||!!A.overlay||!!A.aim||!!A.worldAim||A.gestureActive),selectedSkill:A.selectedSkill,candidateId:cue?.catId??null,preview:cue?.preview??null,worldAim:A.worldAim,worldHover:A.worldHover,mode:A.mode,reducedMotion:A.reducedMotion});
     if(A.mode==='result'&&A.resultAt&&now>=A.resultAt){A.resultAt=0;show('results',true);$('btn-again')?.focus();}
     if(now-(A.hudAt||0)>100){updateHUD();A.hudAt=now;}if(A.toastUntil&&now>A.toastUntil){show('toast',false);A.toastUntil=0;}

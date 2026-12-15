@@ -551,6 +551,77 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .city-map-card{padding:10px 12px}
   #city-map{width:min(100%,75dvh)}
 }
+/* Martin City · street lettering and radar */
+@font-face{font-family:Street;src:url(assets/fonts/SedgwickAveDisplay-Regular.ttf);font-display:swap}
+#game-title,#mission-splash,#district,#pause-title,#busted-title,#win-title{font-family:Street,Impact,sans-serif;font-weight:400;letter-spacing:.01em;paint-order:stroke fill;-webkit-text-stroke:.08em #111513;text-shadow:.055em .065em #101312}
+#game-title{transform:rotate(-4deg);line-height:.93;margin:18px 0 23px;color:#fff6d7}
+#game-title em{color:#98db86}
+#menu{background:linear-gradient(110deg,#071916f7 12%,#10201ceb 46%,#081914aa),url(assets/thumbnails/grand-ted-auto-martin-city.webp) center/cover}
+#menu .crew-grid{gap:6px;background:#0b1111;padding:6px;transform:rotate(2deg)}
+#menu .crew-card{transform:none;border:0;border-radius:0}
+#menu .crew-portrait{isolation:isolate;overflow:hidden}
+#menu .crew-portrait:after{content:"";position:absolute;inset:0;z-index:5;background:url(assets/thumbnails/grand-ted-auto-martin-city.webp) var(--portrait-x) var(--portrait-y)/440% auto no-repeat}
+.crew-martin{--portrait-x:58%;--portrait-y:15%}
+.crew-diana{--portrait-x:32%;--portrait-y:30%}
+.crew-ted{--portrait-x:8%;--portrait-y:12%}
+.crew-lara{--portrait-x:100%;--portrait-y:0%}
+@media(max-width:600px){#menu .crew-portrait:after{background-size:470% auto}}
+#menu .crew-portrait{aspect-ratio:1.45;height:auto}
+#menu .crew-grid{align-items:stretch}
+#menu .crew-card{overflow:hidden}
+#menu .crew-role{position:relative;z-index:6}
+#menu .crew-card figcaption{position:relative;z-index:6}
+#menu .crew-portrait:before{display:none}
+@media(max-height:560px) and (orientation:landscape){#menu .crew-portrait{height:14vh;aspect-ratio:auto}#game-title{font-size:clamp(40px,14vh,68px);margin:6px 0 12px}}
+#pause-plan{width:100%;border:none;background:transparent;display:block;padding:0;cursor:zoom-in;font:inherit;color:#a5e38c}
+#pause-plan canvas{margin:4px auto}
+#menu .menu-links a{color:#d4ebcd;font-size:13px;align-self:center}
+#menu .button-primary,#pause-screen .button-primary{background:#a5e38c;color:#0a2016;box-shadow:0 4px #467048}
+#app:not(.mode-menu) .topbar{background:#0c1815;gap:clamp(6px,1.6vw,23px)}
+#app:not(.mode-menu) .utility{order:-1;margin:0}
+#player-status{margin-left:auto;flex:0 1 auto}
+#city-status{border:0;padding:0}
+#cash{color:#a1df90}
+#health-fill{background:#fa6459}
+#mission-panel{background:#0a1513d9;border:0;border-left:4px solid #ffc164;border-radius:0}
+#map-open{position:absolute;left:0;right:auto;bottom:0;width:clamp(104px,18vmin,165px);aspect-ratio:1;height:auto;padding:0;overflow:hidden;border-radius:50%;border:4px solid #101412;box-shadow:0 0 0 2px #fff8dd,0 4px 10px #0009}
+#minimap{width:100%;height:100%;display:block}
+#map-open span,.map-legend{display:none}
+#map-open:after{content:'N';position:absolute;top:0;left:50%;transform:translateX(-50%);background:#101412;color:#fff;padding:2px 5px;font:bold 10px Arial}
+#district,#mission-splash{position:absolute;z-index:4;pointer-events:none;opacity:0;color:#fff6d9;right:4%;bottom:5%;font-size:clamp(24px,4.2vmin,46px);transform:rotate(-5deg)}
+#mission-splash{bottom:23%;color:#ffce64;font-size:clamp(25px,4.8vmin,56px);max-width:65%;text-align:right;line-height:1.05}
+#pause-screen .modal-card{background:#0c1b15;border:2px solid #8ac778;color:#ecf7e8}
+#pause-title,#win-title{color:#ffcd6b;font-size:clamp(32px,6vh,62px);line-height:1.1}
+#pause-map{display:block;width:100%;height:clamp(85px,23vh,230px);margin:10px 0;border:1px solid #699775}
+#busted-title{color:#fc6658}
+#touch-controls{background:#091b17df}
+#touch-controls button,#joystick{opacity:.84;box-shadow:none}
+#touch-controls button:active,#joystick:active{opacity:1}
+.city-exit{color:#b8e6a7;font-size:14px}
+@media(max-height:560px) and (orientation:landscape){
+ #game-hud{bottom:10px}#map-open{width:min(24vh,100px)}#mission-splash{bottom:24%;font-size:22px}
+ #pause-screen .modal-card{width:min(95%,700px);display:grid;grid-template-columns:1fr 1fr;gap:5px 16px;padding:12px}
+ #pause-screen .modal-actions{grid-column:2;grid-row:1/5;margin:0}#pause-map{height:34vh}
+}
+@media(max-width:600px){#player-status{min-width:0;flex:1}#app:not(.mode-menu) .brand{display:none}#app:not(.mode-menu) .utility{gap:3px}#district{max-width:59%;text-align:right}}
+@media(max-height:360px) and (orientation:landscape){
+ #menu{padding:8px 14px}#game-title{font-size:36px;margin:4px 0 9px}
+ #menu .game-facts,#menu .crew-card figcaption span{display:none}
+ #menu .crew-card{min-height:0;padding:5px}
+ #menu .crew-role{font-size:8px;letter-spacing:0}
+ #menu .crew-card figcaption strong{font-size:13px;letter-spacing:0}
+ #menu .crew-card{padding:4px}
+ #menu .crew-portrait{margin:2px 0}
+ #menu .start-button{white-space:nowrap}
+ #menu .start-button{font-size:16px;min-height:38px;padding:6px}
+ #menu .menu-links{margin-top:4px;gap:5px;flex-wrap:wrap}
+ #app:not(.mode-menu) .brand{display:none}
+ #player-status{min-width:0}
+ #city-status{gap:6px;flex-direction:row;align-items:center}
+ #city-status .cash-time{display:block}
+ #mission-panel{max-width:54%}
+ #district{font-size:19px}#mission-splash{font-size:18px;bottom:25%}
+}
 </style>
 </head>
 <body>
@@ -576,6 +647,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       <canvas id="game" tabindex="0" aria-label="Spielwelt. Mit WASD oder den Pfeiltasten bewegen. E: ein- und aussteigen. X: Stinkefinger oder Hupe. Leertaste: Handbremse."></canvas>
 
       <div class="game-hud" id="game-hud" hidden>
+        <div id="district"></div><div id="mission-splash"></div>
         <section class="mission-panel" id="mission-panel" aria-label="Aktueller Auftrag">
           <div class="mission-portrait"><img id="speaker-photo" alt="Diana"><span id="speaker-name">DIANA</span></div>
           <div class="mission-copy"><div class="mission-eyebrow"><span id="mission-number">AUFTRAG 1 / 3</span><span class="mission-distance" id="distance"></span></div><h2 id="mission-title">Der Fluchtwagen</h2><p id="objective">Finde das markierte Auto.</p><div class="mission-progress" id="mission-progress" hidden><span id="progress-text"></span><div><i id="progress-fill"></i></div></div><p id="dialogue" class="dialogue" hidden></p></div>
@@ -603,7 +675,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
             <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 28 24" aria-hidden="true"><path d="m4 10 3-7h14l3 7M3 10h22v9H3zM7 19v3m14-3v3M7 13h3m8 0h3"/></svg><span id="start-label">STADT WIRD GELADEN …</span></button>
             <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
             <p id="best-start" class="best-start"></p>
-            <div class="menu-links"><button id="explore-button" class="text-button" type="button" disabled>Stadt erkunden</button><button id="help-open" class="text-button" type="button">So spielst du</button></div>
+            <div class="menu-links"><button id="explore-button" class="text-button" type="button" disabled>Stadt erkunden</button><button id="help-open" class="text-button" type="button">So spielst du</button><a href="./">Spielauswahl</a></div>
           </div>
           <div class="crew-board" aria-label="Deine Crew und die Polizei">
             <div class="crew-grid">
@@ -625,7 +697,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       </section>
 
       <section id="pause-screen" class="overlay modal-overlay" aria-labelledby="pause-title" hidden>
-        <div class="modal-card"><p class="eyebrow">DIE STADT KANN WARTEN</p><h2 id="pause-title">KURZER<br><em>BOXENSTOPP.</em></h2><p>Dein Auftrag und dein Fluchtwagen bleiben hier.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERFAHREN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG ANSEHEN</button><button id="city-cancel-button" class="text-button" type="button" hidden>Kiezauftrag abbrechen</button><button id="pause-restart" class="text-button" type="button">Neue Runde beginnen</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
+        <div class="modal-card"><p class="eyebrow">DIE STADT KANN WARTEN</p><h2 id="pause-title">Martin City</h2><button id="pause-plan" aria-label="Stadtkarte vergrössern"><canvas id="pause-map" aria-label="Stadtkarte mit aktuellem Standort"></canvas></button><a class="city-exit" href="./">Zur Spielauswahl</a><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERFAHREN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG ANSEHEN</button><button id="city-cancel-button" class="text-button" type="button" hidden>Kiezauftrag abbrechen</button><button id="pause-restart" class="text-button" type="button">Neue Runde beginnen</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="route-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="route-title" hidden>
@@ -642,11 +714,11 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       </section>
 
       <section id="busted-screen" class="overlay modal-overlay busted-overlay" aria-labelledby="busted-title" hidden>
-        <div class="modal-card"><div class="modal-face ted-face"><img data-photo="ted" alt="Polizeichef Ted"></div><p class="eyebrow">CHIEF TED LÄSST GRÜSSEN</p><h2 id="busted-title">ERWISCHT<span>.</span></h2><p id="busted-description">Der nächste Versuch beginnt am letzten Auftrag.</p><div class="modal-actions"><button id="retry-button" class="button button-primary" type="button">NOCH EIN VERSUCH</button><button id="busted-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
+        <div class="modal-card"><div class="modal-face ted-face"><img data-photo="ted" alt="Polizeichef Ted"></div><p class="eyebrow">VON CHIEF TED GESTOPPT</p><h2 id="busted-title">ERWISCHT<span>.</span></h2><p id="busted-description">Der nächste Versuch beginnt am letzten Auftrag.</p><div class="modal-actions"><button id="retry-button" class="button button-primary" type="button">NOCH EIN VERSUCH</button><button id="busted-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="win-screen" class="overlay modal-overlay win-overlay" aria-labelledby="win-title" hidden>
-        <div class="modal-card win-card"><div class="finish-crew" aria-hidden="true"><img data-photo="martin" alt=""><img data-photo="diana" alt=""><img data-photo="lara" alt=""></div><p class="eyebrow">DREI AUFTRÄGE. ALLES ERLEDIGT.</p><h2 id="win-title">TED<br><em>ABGEHÄNGT.</em></h2><p>Lara schweigt. Diana grinst. Martin parkt.</p><div class="results"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>BEUTE</span><strong id="result-cash">$0</strong></div><div><span>FINGERTREFFER</span><strong id="result-hits">0</strong></div></div><p id="result-unlock" role="status"></p><p id="record-line" class="record-line"></p><div class="modal-actions"><button id="free-button" class="button button-primary" type="button">FREI WEITERFAHREN</button><button id="again-button" class="button button-secondary" type="button">MIT LARAS TURBO STARTEN</button><button id="win-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
+        <div class="modal-card win-card"><div class="finish-crew" aria-hidden="true"><img data-photo="martin" alt=""><img data-photo="diana" alt=""><img data-photo="lara" alt=""></div><p class="eyebrow">DREI AUFTRÄGE. ALLES ERLEDIGT.</p><h2 id="win-title">Mission geschafft<br><em>Respekt +</em></h2><p>Lara schweigt. Diana grinst. Martin parkt.</p><div class="results"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>BEUTE</span><strong id="result-cash">$0</strong></div><div><span>FINGERTREFFER</span><strong id="result-hits">0</strong></div></div><p id="result-unlock" role="status"></p><p id="record-line" class="record-line"></p><div class="modal-actions"><button id="free-button" class="button button-primary" type="button">FREI WEITERFAHREN</button><button id="again-button" class="button button-secondary" type="button">MIT LARAS TURBO STARTEN</button><button id="win-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="help-screen" class="overlay modal-overlay help-overlay" aria-labelledby="help-title" hidden>
@@ -1967,8 +2039,9 @@ MC.Game=Game;
       if (canvas.width !== iw) canvas.width = iw; if (canvas.height !== ih) canvas.height = ih;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, cssW, cssH);
       const pad = overview ? 13 : 5, ww = state.worldWidth || 3200, wh = state.worldHeight || 2400;
-      const scale = Math.min((cssW - pad * 2) / ww, (cssH - pad * 2) / wh);
-      const ox = (cssW - ww * scale) / 2, oy = (cssH - wh * scale) / 2;
+      const center = this.getCar(state) || state.player;
+      const scale = overview ? Math.min((cssW - pad * 2) / ww, (cssH - pad * 2) / wh) : cssW / 1580;
+      const ox = cssW/2 - (overview ? ww/2 : center.x)*scale, oy = cssH/2 - (overview ? wh/2 : center.y)*scale;
       box(ctx, 0, 0, cssW, cssH, '#1b1521', 2);
       box(ctx, ox, oy, ww * scale, wh * scale, '#3e353f', 2);
       const roads = state.roads || {}, rw = (roads.width || 160) * scale;
@@ -2011,7 +2084,11 @@ MC.Game=Game;
       }
       const target = state.target;
       if (target) {
-        const tx = ox + target.x * scale, ty = oy + target.y * scale;
+        let tx = ox + target.x * scale, ty = oy + target.y * scale;
+        if (!overview) {
+          const dx=tx-cssW/2, dy=ty-cssH/2, ratio=Math.min(1,(cssW/2-7)/Math.max(1,Math.hypot(dx,dy)));
+          tx=cssW/2+dx*ratio; ty=cssH/2+dy*ratio;
+        }
         const radius = overview ? 6 : 3.2;
         ellipse(ctx, tx, ty, radius+3, radius+3, '#ffd59644');
         ellipse(ctx, tx, ty, radius, radius, '#ffc56c');
@@ -2389,13 +2466,14 @@ MC.Game=Game;
     if (game) {
       renderer.drawMinimap(ui.map, game.state);
       if (mapOpen) renderer.drawMinimap(ui.cityMap, game.state, true);
+      else if (!ui.pause.hidden) renderer.drawMinimap($('pause-map'),game.state,true);
     }
   }
 
   function begin(explore = false) {
     if (!ready) return;
     audio.unlock(); clearInput(); helpOpen = false; ui.help.hidden = true;
-    mapOpen = false; winRecorded = false; lastSpeaker = '';
+    mapOpen = false; winRecorded = false; lastSpeaker = ''; lastDistrict = lastMission = ''; completedJobs=0;
     game.reset(turboUnlocked && $('turbo-ride').checked ? 'turbo' : 'classic');
     if (explore) game.freeRoam(); else game.start();
     lastFrame = 0; syncMode(true); focus(ui.canvas);
@@ -2510,6 +2588,13 @@ MC.Game=Game;
   }
 
   // @MC:HUD — short objective, visible photographic speaker and contextual action.
+  let lastDistrict='', lastMission='', completedJobs=0;
+  function streetCaption(id,title) {
+    const el=$(id);
+    el.textContent=title;
+    el.getAnimations().forEach(anim=>anim.cancel());
+    el.animate([{opacity:0},{opacity:1,offset:.1},{opacity:1,offset:.76},{opacity:0}],2400);
+  }
   function updateHUD() {
     if (!ready) return;
     const state = game.state, hud = game.getHUD();
@@ -2526,6 +2611,19 @@ MC.Game=Game;
     text('mission-number', hud.freePlay ?
       (state.city.job ? 'KIEZAUFTRAG' : 'FREIE FAHRT · ' + state.city.completed.length + '/2') :
       'AUFTRAG ' + number(hud.missionNumber || 1) + ' / 3');
+    if(state.mode==='playing'){
+      const {x,y}=renderer.getCar(state)||state.player;
+      const district=y<430?'Sunset Boulevard':y>1870?(x>1930?'Pier 9':'Clubviertel'):x<1190?'Palm Heights':x<1990?'Ocean Plaza':y<1110?'Neon Mall':'Vista Court';
+      if(district!==lastDistrict){lastDistrict=district;streetCaption('district',district);}
+      if(state.city.completed.length>completedJobs){
+        completedJobs=state.city.completed.length;
+        lastMission=hud.missionTitle;
+        streetCaption('mission-splash','Auftrag geschafft · Respekt +');
+      }else if(lastMission!==hud.missionTitle){
+        lastMission=hud.missionTitle;
+        streetCaption('mission-splash',lastMission);
+      }
+    }
     text('mission-title', hud.missionTitle); text('objective', hud.objective);
     text('distance', state.target ? number(hud.distance) + ' M' : '');
     const speaker = names[hud.speaker] ? hud.speaker : 'diana';
@@ -2614,6 +2712,9 @@ MC.Game=Game;
   ui.start.addEventListener('click', () => { if (ready) begin(); else if (loadFailed) MC.ready = boot(); });
   $('explore-button').addEventListener('click', () => begin(true));
   $('resume-button').addEventListener('click', resume);
+  $('pause-plan').addEventListener('click',()=>{
+    mapOpen=true;syncMode(true);focus($('map-close'));
+  });
   ui.mapButton.addEventListener('click', openMap);
   $('map-close').addEventListener('click', resume);
   $('pause-button').addEventListener('click', () => { if (game && game.state.mode === 'paused') resume(); else pause(); });
