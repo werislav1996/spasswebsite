@@ -1,0 +1,194 @@
+﻿# Spasswebsite – Aufgabenliste für die Spieloberflächen
+
+Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
+
+**Nächster Schritt** – Stil und erstes Paket besprechen. Die Umsetzung ist offen. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
+
+## Entscheidungen vor dem Start
+
+- [ ] Stilrichtung wählen. A steht für durchgängigen Retro-Look, B für ein modernes Remaster, C für eine eigene Stilrichtung je Spiel. Empfehlung ist C. Die Vorschläge unten gehen davon aus.
+- [ ] Reihenfolge bestätigen und festlegen, mit welchem Spiel aus Paket 1 wir beginnen.
+- [ ] Pro Spiel klären, welche neuen Hintergründe, Porträts, Menüillustrationen und Symbole gebraucht werden. Eigene Figuren, Logos und Humor beibehalten.
+
+## Übersicht
+
+| Reihenfolge | Umfang | Schwerpunkt | Stand |
+| --- | --- | --- | --- |
+| 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | Offen |
+| 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | Offen |
+| 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | Offen |
+| 4 | 5 Spiele | Details und Atmosphäre | Offen |
+| Zurückgestellt | 1 Spiel | Moorhuhn | Keine Änderung geplant |
+
+Die Pakete geben die vorgeschlagene Reihenfolge an. Die Priorität beim Spiel beschreibt den Umfang des UI-Bedarfs. P1 bedeutet grössere Überarbeitung, P2 gezielte Aufwertung, P3 Feinschliff.
+
+## Prüfliste für jedes Spiel
+
+Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prüfung abhaken. Bereits vorhandene Funktionen erhalten und nur dort anpassen, wo es dem Spiel hilft.
+
+- [ ] **Einstieg** – Die Spielwelt ist schon im Menü erkennbar. Start und Fortsetzen sind gut erreichbar. Versionsnummern und HTML-Downloads stehen bei Bedarf in den Einstellungen.
+- [ ] **Darstellung** – Desktop, Handy hoch und quer sowie Vollbild prüfen. Spielfläche ausnutzen, Überlagerungen und abgeschnittene Bedienelemente vermeiden.
+- [ ] **Bedienung** – Touch-Ziele bequem erreichbar, Eingaben sofort sichtbar, Maus und Tastatur weiterhin nutzbar.
+- [ ] **Einführung** – Kurze Hinweise direkt im Spiel zeigen und nach der ersten erfolgreichen Aktion ausblenden.
+- [ ] **Navigation** – Pause, Fortsetzen, Neustart, Einstellungen und Rückweg zur Spasswebsite prüfen.
+- [ ] **Übergänge** – Bei tatsächlichen Ladezeiten eine passende Illustration oder Animation verwenden. Keine künstlichen Wartezeiten.
+- [ ] **Spielende** – Erfolg, Niederlage und Wiederholen klar darstellen. Wo sinnvoll, persönliche Rekorde und Fortschritt zeigen.
+- [ ] **Abnahme** – Einstieg, Spielrunde, Pause, Ende und erneuten Start testen. Bestehende Spielstände, Freischaltungen und Audiofunktionen erhalten.
+
+## Paket 1 – Die Aushängeschilder
+
+### Grand Ted Auto – Martin City · P1 · grosser Aufwand
+[Spiel öffnen](martin-city.html) · Gangster-Comic der frühen 2000er, inspiriert von San Andreas
+
+- [ ] Graffiti-Schrift mit kräftigen Konturen und illustrierte Ladebilder mit den eigenen Figuren gestalten.
+- [ ] Runden Stadtplan unten links mit Strassen und farbigen Symbolen zeigen. Geld, Leben und Fahndungssterne oben rechts bündeln.
+- [ ] Missionsnamen in Gold einblenden und beim Gebietswechsel den Stadtteil anzeigen.
+- [ ] Erfolg und Scheitern mit eigenen Einblendungen wie „Mission geschafft – Respekt +“ und „Erwischt von Chief Ted“ inszenieren.
+- [ ] Grün-schwarzes Pausenmenü mit Stadtkarte gestalten. Touch-Elemente dezenter und transparent darstellen, auch bei den neuen Nebenaufträgen.
+
+### Mortal Tedbat · P1 · grosser Aufwand
+[Spiel öffnen](mortaltedbat.html) · Düsteres Arcade-Turnier
+
+- [ ] Animiertes Titellogo mit eigenem Ted-Emblem gestalten. Titel und Kämpfername auf kleinen Bildschirmen klar trennen.
+- [ ] Vier grosse animierte Porträts mit eigenen Farben und Hintergründen gestalten. Arena separat auswählen lassen.
+- [ ] Turnierbaum mit nächsten Gegnern und einen VS-Bildschirm vor jedem Kampf zeigen.
+- [ ] Lebensbalken mit Porträts, Rundeneinblendungen und animierten Kombozähler überarbeiten.
+- [ ] Touch-Aktionen mit verständlichen Symbolen darstellen und Beschriftungen in der Hilfe erhalten.
+- [ ] Finisher mit grosser Typografie inszenieren. Jeder Figur eine eigene Siegespose und einen Spruch geben.
+
+### Super Martin · P1 · grosser Aufwand
+[Spiel öffnen](super-martin.html) · 16-Bit-Jump-’n’-Run
+
+- [ ] Pixelgrafik und Pixelschrift durchziehen. Im Titelbild eine kleine Spielszene laufen lassen.
+- [ ] Martin, Münzen, Welt und Zeit kompakt anzeigen. Punkte beim Münzsammeln animieren.
+- [ ] Beim Levelstart die Weltbezeichnung auf schwarzem Hintergrund einblenden und Retro-Übergänge zwischen Bereichen gestalten.
+- [ ] Hochformat besser ausnutzen und ein virtuelles Retro-Gamepad gestalten.
+- [ ] Levelabschluss mit Flaggenanimation und Punkteabrechnung inszenieren.
+- [ ] **Später, sobald es mehrere Level gibt** – Begehbare Weltkarte mit Levelpunkten ergänzen.
+
+### Teddlings · P1 · mittlerer bis grosser Aufwand
+[Spiel öffnen](teddlings.html) · Pixel-Rätsel im Stil klassischer Lemmings-Spiele
+
+- [ ] Kleine Teds im Menü animieren. Timer, Raumwechsel und Werkzeuge des Finales hinter dem Startmenü ausblenden.
+- [ ] Wohnung als Levelauswahl mit Vorschau und Rettungsziel für Regal, Nachzügler, Karton und Finale gestalten.
+- [ ] Animierte Werkzeugsymbole und mechanische Schalter für Pause und Zeitraffer gestalten. In den Übungen nur relevante Werkzeuge zeigen.
+- [ ] Gewählten Ted mit einem Auswahlring markieren und Brücke, Stopp und Kratzen durch eigene Arbeitsanimationen verdeutlichen.
+- [ ] Gerettete und verbleibende Teds klar anzeigen. Im Ergebnis Anzahl, Prozent und Bewertung zeigen.
+- [ ] Drei Übungen mit je drei Teds, direkten Einstieg ins Finale, Rettungsziel 16 von 20 und gespeicherten Fortschritt erneut prüfen.
+
+## Paket 2 – Charakter und Inszenierung
+
+### Ted Wars · P1 · grosser Aufwand
+[Spiel öffnen](ted-wars.html) · Insel-Comedy im Stil von Worms
+
+- [ ] Inselmenü und Teamvorstellung animieren. Comic-Schrift, Sprechblasen und lebendige Namens- und Lebensanzeigen gestalten.
+- [ ] Wind als Fahne darstellen und die Auswahl als aufklappbaren Koffer mit illustrierten Symbolen gestalten.
+- [ ] Auf dem Handy nur gerade benötigte Bedienelemente zeigen. Inselübersicht und Zoom erhalten.
+- [ ] Kamera beim Zugwechsel führen, lustige Momente kurz verlangsamen und persönliche Auszeichnungen in der Abschlussstatistik vergeben.
+
+### Ted’s Pro Skater · P1 · mittlerer bis grosser Aufwand
+[Spiel öffnen](teds-pro-skater.html) · Skatevideos und Punk-Magazine der 2000er
+
+- [ ] Beklebtes Skateboard als Menü, schräge Schrift, Papierschnipsel, animierte Skater und Polaroids für die Spots gestalten.
+- [ ] Tricknamen gross einblenden, Kombo-Farben steigern sowie Balance und Special klar hervorheben.
+- [ ] Kurze Standbilder bei starken Tricks erproben, ohne den Spielfluss zu unterbrechen. Besten Trick und längste Kombo im Ergebnis zeigen.
+
+### Call of Teddy – Diana’s Revenge · P2
+[Spiel öffnen](callofteddy.html) · Filmischer Einsatz
+
+- [ ] Briefing mit Einsatzkarte und animierte Titel für Hauptquartier, Dianas Gegenangriff und Rückweg mit dem Futterkoffer gestalten.
+- [ ] Funksprüche als kurze Untertitel zeigen. Ziel, Radar und Hinweise auf dem Handy so anordnen, dass die Sicht frei bleibt.
+- [ ] Einsatzbericht mit den drei abgeschlossenen Abschnitten gestalten.
+
+### Martin Kart – Burger Cup · P2
+[Spiel öffnen](martin-kart.html) · Farbenfroher Fun-Racer
+
+- [ ] Fahrerwahl animieren, Fahrzeug drehbar präsentieren und Cup-Auswahl übersichtlich gestalten.
+- [ ] Platzierung vergrössern und das aktuelle Item dynamisch hervorheben.
+- [ ] Pokalsiegerehrung mit den eigenen Fahrern inszenieren.
+
+### Untitled Ted Game · P2
+[Spiel öffnen](untitled-ted-game.html) · Minimalistisches, humorvolles Bilderbuch
+
+- [ ] Aufgaben handschriftlich darstellen und bei Erfolg sichtbar durchstreichen. Bedienelemente dezent halten.
+- [ ] Bewohner auf fehlende Gegenstände mit Gedankenblasen und sichtbaren Reaktionen antworten lassen.
+- [ ] Am Sandwich-Streich testen, ob Diebstahl, erledigte Aufgabe und Martins Reaktion ohne Erklärung verständlich sind.
+- [ ] In Frühstück und Feierabend prüfen, ob das kurze Ablenkungsfenster nach dem Miau gut erkennbar bleibt.
+
+## Paket 3 – Arcade-Feeling
+
+### Mac Man vs Ted · P2
+[Spiel öffnen](mac-man/index.html) · Neon-Spielautomat der 80er
+
+- [ ] Pixeltypografie, blinkenden Start und eine animierte Highscore-Liste gestalten.
+- [ ] Punkte direkt im Labyrinth einblenden und kurze Zwischenszenen gestalten. Platz für den mobilen Joystick erhalten.
+
+### Angry Ted · P2
+[Spiel öffnen](angry-ted.html) · Gezeichnetes Schleuder-Spiel
+
+- [ ] Gezeichnete Levelkarte und ausdrucksstärkere Figuren gestalten.
+- [ ] Auf dem Handy die Festung und Figuren grösser zeigen. Sterne bei der Auswertung physisch hereinfallen lassen.
+
+### Bomber Ted · P2
+[Spiel öffnen](bomber-ted.html) · Pixel-Arena
+
+- [ ] Charakterauswahl animieren, Pixelstil vereinheitlichen und Statussymbole lebendiger gestalten.
+- [ ] Arena im Hochformat vergrössern und jede Runde mit einer kleinen Siegerehrung abschliessen.
+
+### Tedris · P2
+[Spiel öffnen](tedris.html) · Neon-Blockpuzzle
+
+- [ ] Blockkonturen schärfen und volle Reihen deutlich animieren.
+- [ ] Levelwechsel, Kombo und Spielende hervorheben, ohne das Spielfeld während des Spiels zu verdecken.
+
+### Stinkefinger Ninja · P2
+[Spiel öffnen](stinkefinger-ninja.html) · Wisch-Arcade
+
+- [ ] Moduswahl durch Wischen ermöglichen. Tippen und Klicken als Alternative erhalten.
+- [ ] Schnittspuren und Komboanzeigen ausdrucksstärker gestalten.
+
+### Ted Shooter – Feierabend gestrichen · P2
+[Spiel öffnen](ted-shooter.html) · Neon-Weltraumarcade
+
+- [ ] Neon-Schrift, animierte Gegnerankündigungen und gut erkennbare Boss-Lebensanzeigen gestalten.
+- [ ] Kombos visuell belohnen und eine Arcade-Rangliste zeigen.
+
+### Ted gegen die Staubsauger · P2
+[Spiel öffnen](ted-defense.html) · Humorvolle Haushaltsverteidigung
+
+- [ ] Illustrierte Auswahlkarten mit sichtbaren Abklingzeiten gestalten.
+- [ ] Fortschritt als Staubsaugerroute zeigen und einen humorvollen Haushaltskatalog entwerfen.
+
+## Paket 4 – Feinschliff
+
+### Cut the Burger · P3
+[Spiel öffnen](cut-the-burger.html)
+
+- [ ] Levelauswahl als Speisekarte gestalten, Bewertung animieren und Martins Gesichtsausdrücke erweitern.
+
+### Paws, Please · P3
+[Spiel öffnen](paws-please.html)
+
+- [ ] Dokumente mit Gebrauchsspuren versehen, Stempel kräftiger animieren und die Aktenablage greifbarer gestalten. Prüfdaten lesbar halten.
+
+### Ted rettet Weihnachten · P3
+[Spiel öffnen](ted-weihnachten.html)
+
+- [ ] Kapitel wie Fotoalbumseiten umblättern und Weihnachtskarten animieren. Persönliche Fotos im Mittelpunkt lassen.
+
+### Corporate Ladder · P3
+[Spiel öffnen](corporate-ladder/index.html)
+
+- [ ] Büro mit der Karriere sichtbar verändern, Beförderungsurkunden gestalten und Karriereübersicht animieren.
+
+### CATGPT · P3 · separates Repository
+[Spiel öffnen](https://werislav1996.github.io/CATGPT/) · [Quellprojekt](https://github.com/werislav1996/CATGPT)
+
+- [ ] Schreibanimationen, humorvolle Statusmeldungen und kleine Reaktionen auf Entscheidungen im CATGPT-Projekt ergänzen.
+
+## Bewusst zurückgestellt
+
+### Moorhuhn – Ted Redemption · P3
+[Spiel öffnen](federjagd/index.html)
+
+Landschaft, Einstieg und Spielfluss beibehalten. Eine stilisierte Rekordtafel ist eine Idee für später und aktuell kein Arbeitsauftrag.
