@@ -470,7 +470,7 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
     opened
       ? () => {
           $('sheet').innerHTML = old;
@@ -759,6 +759,7 @@ function updateRaceEnvironment(dt) {
   if (part !== g.weatherIndex) {
     g.weatherIndex = part;
     g.weather = district.weather[part];
+    if (g.weather !== 'clear') roadShow.say(g.weather);
     if (g.weather === 'storm') {
       tone(105, 0.5, 0.12, 'triangle', 0, 24);
       noise(0.81, 0.12);
@@ -766,15 +767,17 @@ function updateRaceEnvironment(dt) {
   }
   g.daylight = clamp(district.light + 0.12 * Math.sin(Math.PI * 2 * portion) - 0.26 * portion, 0.05, 1);
   if (g.z >= g.nextEvent && g.len - g.z > 200) {
+    const obstacleZ = g.nextEvent + 180;
     g.nextEvent += 820;
-    g.event = district.name;
+
     const side = g.eventIndex++ % 2 === 0 ? 1 : -1;
-    const distance = Math.max(140, g.speed * 2.8);
-    const speed = g.i === 4 ? 2 : 10;
-    // Stagger the obstruction, leaving at least two unobstructed lanes.
-    for (let j = 0; j < 2; j++) {
-      const x = side * (j ? 1.5 : 0.5),
-        z = g.z + distance + j * 22;
+    const prop = roadShow.stage(side, obstacleZ);
+    if (prop && prop !== 'cones') {
+      const distance = Math.max(140, g.speed * 2.8);
+      const speed = g.i === 4 ? 2 : 10;
+      // Only non-construction events have a companion vehicle.
+      const x = side * 1.5,
+        z = g.z + distance + 22;
       g.traffic = g.traffic.filter((a) => Math.abs(a.z - z) > 10 || Math.abs(a.x - x) > 0.75);
       g.traffic.push({
         x,
@@ -782,7 +785,7 @@ function updateRaceEnvironment(dt) {
         z,
         speed,
         base: speed,
-        kind: district.kinds[j],
+        kind: district.kinds[(g.eventIndex - 1) % 2],
         signal: 0,
         passed: false,
         personality: 0,
@@ -794,7 +797,6 @@ function updateRaceEnvironment(dt) {
         decided: true,
       });
     }
-    notice(g.event.toUpperCase() + (side > 0 ? ' · LINKS VORBEI' : ' · RECHTS VORBEI'), 1.5);
   }
   while (g.nextMarker < g.z + 270 && g.nextMarker < g.len - 48) {
     const n = g.markerIndex++;
@@ -809,12 +811,14 @@ function updateRaceEnvironment(dt) {
     if (m.kind === 'jump') {
       g.airtime = 1.15;
       g.jumps++;
+      roadShow.say('jump');
       if (g.mode !== 'duel') save.jumps++;
       anger(14);
       notice('ABHEBEN! +14', 0.86);
       tone(190, 0.41, 0.12, 'sine', 0, 800);
     } else if (m.kind === 'repair') {
       const damaged = g.damage > 0;
+      roadShow.say('repair');
       g.damage = 0;
       anger(18);
       notice(damaged ? 'WIEDER WIE NEU!' : 'VOLLGETANKT! +18', 1);
@@ -824,6 +828,7 @@ function updateRaceEnvironment(dt) {
       g.shortcut = 2.7;
       g.surge = 0.72;
       g.shortcuts++;
+      roadShow.say('shortcut');
       if (g.mode !== 'duel') save.shortcuts++;
       notice('ABKÜRZUNG!', 1);
       turboSound();
@@ -845,6 +850,7 @@ function recordFrame(force) {
     ghost: g.ghost,
     traffic: g.traffic.map((a) => ({ ...a })),
     npc: g.npc.map((a) => ({ ...a })),
+    features: g.features.map((a) => ({ ...a })),
     markers: g.markers.map((m) => ({ ...m })),
   };
   g.recording.push(frame);
@@ -952,7 +958,13 @@ function start(mode, i) {
     event: '',
     eventIndex: 0,
     nextEvent: 290,
+    quips: {},
+    snacks: 0,
+    stunts: 0,
+    talkUntil: -10,
+    scatterAt: -10,
     weatherIndex: 0,
+    features: [],
     markers: [],
     nextMarker: 180,
     markerIndex: 0,
@@ -1119,9 +1131,11 @@ function finish() {
       '<br><strong class="pink">+' +
       prize +
       ' CHF</strong></p></div>' +
-      (g.bestCombo || g.greetings || g.jumps || g.shortcuts
+      (g.bestCombo || g.greetings || g.jumps || g.shortcuts || g.snacks || g.stunts
         ? '<p>' +
           [
+            g.snacks ? 'Snacks ×' + g.snacks : '',
+            g.stunts ? 'Stunts ×' + g.stunts : '',
             g.bestCombo ? 'Combo ×' + g.bestCombo : '',
             g.greetings ? 'Pfotenklatscher ×' + g.greetings : '',
             g.jumps ? 'Sprünge ×' + g.jumps : '',
@@ -1173,6 +1187,7 @@ function reactToHand(both) {
       // No daze, panic braking, aggressive response or middle-finger animation.
       a.reaction = a.id === 'ted' ? 'MIAU ♥' : a.id === 'lara' ? 'BRAVO!' : 'MERCI!';
       if (a.id === 'ted') {
+        roadShow.say('ted', 'ted', 3);
         a.paw = 1.6;
         g.greetings++;
         save.greetings++;
@@ -1186,11 +1201,12 @@ function reactToHand(both) {
       continue;
     }
     if (a.id) {
+      roadShow.say(a.id, a.id, 3);
       a.daze = a.id === 'lara' ? 0.84 : 1.6;
       a.reaction = a.id === 'lara' ? 'PARDON?!' : 'MEIN BURGER!';
       castCue(audio, save.fx, a.id);
     } else {
-      a.reaction = ['HUP HUP!', 'UUPS!', 'HAHA!', '🖕', 'WART NUR!'][a.personality];
+      a.reaction = ['HÄ?!', 'SORRY GÄLL!', 'GSEH DI!', 'SELBER!', 'WART NUR!'][a.personality];
       switch (a.personality) {
         case 0:
           tone(256, 0.25, 0.13, 'square', 0.11);
@@ -1269,7 +1285,7 @@ function action(k) {
       if (!pickups.includes(a.kind) && a.z > g.z && a.z < g.z + 50) {
         a.target = clamp(a.x + (a.x >= g.x ? 1 : -1), -1.65, 1.65);
         a.signal = 1;
-        a.reaction = 'PARDON!';
+        a.reaction = a.kind === 9 ? 'MUUUH!' : roadShow.pick('horn');
         a.blink = 0;
       }
   }
@@ -1284,6 +1300,7 @@ function action(k) {
       g.boost = 5 + save.grades[3] * 0.5;
       g.rage = 0;
       save.fury++;
+      roadShow.say('boost');
       notice(g.friendly ? 'TED-TURBO!' : 'JETZT LANGTS!', 1.3);
       g.surge = 0.85;
       turboSound();
@@ -1306,6 +1323,7 @@ function hit(a) {
   g.hit = [2.9, 2.35, 1.95][g.difficulty];
   g.speed *= [0.6, 0.4, 0.25][g.difficulty];
   g.crash = 1.35;
+  roadShow.say('crash', g.driver || 'diana', 4);
   g.crashType = Math.floor(random() * 3);
   g.hand = 0;
   g.side = 0;
@@ -1363,10 +1381,17 @@ function spawnTraffic() {
 }
 function updateTraffic(a, dt) {
   a.signal = Math.max(0, a.signal - dt);
+
   if (pickups.includes(a.kind)) return;
   const dist = a.z - g.z;
   // Schedule one manoeuvre per driver at a safe sight distance. Indicators
   // appear before the lane change, even at the fastest bike's top speed.
+  const site = g.features.find((b) => b.prop === 'cones' && b.z - a.z > 0 && b.z - a.z < 75);
+  if (site && Math.sign(a.x) === Math.sign(site.x) && Math.abs(a.x) > 0.85) {
+    a.decided = true;
+    a.blink = 0;
+    a.target = Math.sign(site.x) * 0.5;
+  }
   if (!a.decided && dist < Math.max(70, g.speed * 2.5)) {
     a.decided = true;
     if (a.eventRoll < [0.12, 0.19, 0.24][g.difficulty] || a.kind === 9) {
@@ -1526,6 +1551,7 @@ function simulate(dt) {
   g.rpm = clamp(0.18 + 0.79 * (engineLoad * 5.8 - g.gear + 1), 0.18, 1);
   if (g.mode === 'time' && g.trail.length <= Math.floor(g.t * 5) && g.trail.length < 4500)
     g.trail.push([Math.round(g.z * 10) / 10, Math.round(g.x * 100) / 100]);
+  roadShow.step(dt);
   spawnTraffic();
   for (const a of g.traffic) updateTraffic(a, dt);
   for (const a of g.npc) updateRival(a, dt);
@@ -1533,16 +1559,14 @@ function simulate(dt) {
   for (const a of [...g.traffic, ...g.npc]) {
     const d = a.z - g.z,
       dx = Math.abs(a.x - g.x);
+
     if (d > 4 && d < 23 && dx < 0.42 && a.speed > 0) g.near = 1;
-    const small = pickups.includes(a.kind),
-      wide = [2, 3, 4, 10, 11, 12, 13].includes(a.kind);
-    if (
-      Math.abs(d) < (small ? 1.1 : wide ? 3.25 : 2.35) &&
-      dx < (small ? 0.33 : a.kind === 8 ? 0.36 : wide ? 0.54 : 0.48)
-    )
-      hit(a);
+    const wide = [2, 3, 4, 10, 11, 12, 13].includes(a.kind);
+    if (Math.abs(d) < (wide ? 3.25 : 2.35) && dx < (a.kind === 8 ? 0.36 : wide ? 0.54 : 0.48)) hit(a);
     if (d < 0 && !a.passed) {
       a.passed = true;
+      if (a.id) roadShow.say({ martin: 'passMart', ted: 'passTed', lara: 'passLara' }[a.id], a.id, 2);
+      if (a.kind === 9 && dx < 1.6) roadShow.say('cow');
       if (dx < 0.95 && dx > (wide ? 0.54 : 0.48) && !g.hit) {
         if (g.t > g.glanceUntil + 0.75 && !g.hand && !held('KeyV')) {
           g.glanceSide = a.x < g.x ? -1 : 1;
@@ -1551,6 +1575,7 @@ function simulate(dt) {
         flyBy(a.x - g.x, g.speed);
         anger(15);
         g.passes++;
+        roadShow.say('near');
         tone(880, 0.12, 0.1, 'sine', 0, 1330);
         notice('KNAPP! +15', 0.65);
       }
@@ -1630,8 +1655,15 @@ function hud() {
         ' ' +
         Math.floor(g.rage) +
         '%';
+  roadShow.show();
+  const hint = roadShow.hint(g);
+  $('note').classList.toggle('warning', !!hint);
   $('note').textContent =
-    state === 'replay' ? 'ZIELKAMERA · 0.5x' : g.t <= 0 ? Math.ceil(-g.t) : g.until > g.t ? g.note : cue();
+    state === 'replay'
+      ? 'ZIELKAMERA · 0.5x'
+      : g.t <= 0
+        ? Math.ceil(-g.t)
+        : hint || (g.until > g.t ? g.note : cue());
 }
 function press(k, on) {
   if (on === !!keys[k]) return;

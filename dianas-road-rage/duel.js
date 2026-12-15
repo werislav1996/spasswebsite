@@ -284,7 +284,10 @@
       box.querySelector('i').style.setProperty('--fill', (r.boost || r.friendTime ? 100 : r.rage) + '%');
       box.querySelector('small').textContent =
         r.boost || r.friendTime ? 'TURBO' : r.rage >= 100 ? 'TURBO BEREIT' : Math.round(r.rage) + '%';
-      box.querySelector('.splitCall').textContent = r.t < 0 ? Math.ceil(-r.t) : r.until > r.t ? r.note : '';
+      box.querySelector('.splitCall').textContent =
+        r.t < 0
+          ? Math.ceil(-r.t)
+          : roadShow.hint(r) || (r.until > r.t ? r.note : r.t < r.talkUntil ? r.lastLine : '');
     });
   }
   const baseHud = hud;

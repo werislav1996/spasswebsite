@@ -1,4 +1,4 @@
-﻿#wind {
+#wind {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -302,5 +302,86 @@
   .paceChoice select {
     min-width: 106px;
     padding: 4px 8px;
+  }
+}
+
+#quip:not([hidden]) {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  left: 2%;
+  bottom: 9%;
+  width: clamp(215px, 25vw, 330px);
+  padding: 7px 12px 8px 7px;
+  border: 2px solid #72f5ff;
+  box-shadow: 4px 4px #150e30;
+  background: #110d29ed;
+  color: #fff5dc;
+  pointer-events: none;
+  font: clamp(18px, 1.65vw, 25px)/1 Club;
+}
+#quip img {
+  width: 44px;
+  height: 52px;
+  object-fit: contain;
+  filter: drop-shadow(2px 1px #fa3387);
+}
+#quip b {
+  display: block;
+  color: var(--ice);
+  letter-spacing: 1px;
+  font-weight: normal;
+  text-transform: uppercase;
+}
+#quip[data-speaker='martin'] b {
+  color: #ffbc49;
+}
+#quip[data-speaker='lara'] b {
+  color: #d7a0ff;
+}
+#quip[data-speaker='diana'] b {
+  color: #ff78b9;
+}
+#race.split #quip {
+  display: none;
+}
+#note.warning {
+  color: #ffe269;
+  font-size: clamp(23px, 3.2vw, 42px);
+  top: 22%;
+  text-shadow:
+    2px 2px #130722,
+    -2px -2px #130722,
+    2px -2px #130722,
+    -2px 2px #130722;
+}
+@media (pointer: coarse), (max-width: 760px) {
+  #quip:not([hidden]) {
+    bottom: auto;
+    top: 28%;
+    font-size: 17px;
+    width: min(60vw, 235px);
+    gap: 5px;
+    padding: 4px;
+  }
+  #quip img {
+    width: 30px;
+    height: 36px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #quip:not([hidden]) {
+    top: 33%;
+    width: 28%;
+    font-size: 15px;
+  }
+  #quip img {
+    width: 25px;
+    height: 30px;
+  }
+  #note.warning {
+    top: 23%;
+    font-size: 20px;
   }
 }

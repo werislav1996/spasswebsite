@@ -177,6 +177,7 @@
     ['cow', 'KÄSE', yellow, ink3],
     ['burger', 'BURGER', '#ed1652', white],
     ['food', 'TED’S', ice, ink3],
+    ['service', 'PANNENHILFE', '#f15a1d', white],
     ['danger', '!  !  !', '#f15a1d', white],
     ['end', 'ZIEL', '#db0a66', white],
     ['start', 'START', '#1469a8', white],
@@ -504,6 +505,24 @@
     const k = a.kind;
     const x = center(d) + a.x * laneSize;
     setOrigin(x, 0, -d, yaw(d) + clamp((a.x - (a.target ?? a.x)) * 0.18, -0.22, 0.22));
+    if (a.prop) {
+      const lit = a.prop === 'cones' && Math.floor(hero.t * 3) % 2 === 0;
+      const key = 'prop-' + a.prop + lit;
+      if (!textures.has(key)) decal(key, new T.CanvasTexture(propArt(a.prop, lit)));
+      const flat = ['ice', 'water'].includes(a.prop);
+      plate(
+        key,
+        0,
+        flat ? 0.045 : 1,
+        0,
+        2.4,
+        flat ? 3.8 : 2.1,
+        flat ? -Math.PI / 2 : 0,
+        0,
+        a.speed ? hero.t * 3 : 0,
+      );
+      return;
+    }
     if (k === 6 || k === 7 || k === 14) {
       disc(0, 0.04, 0, 1.35, 1, ink3);
       if (k === 6) burger(0, 0.24, 0, 1.31);
@@ -588,7 +607,7 @@
         for (let s of [-1, 1])
           light(0.84 * s, 3.22, 0, 0.3, 0.31, 0.31, Math.sin(worldTime * 12) > 0 ? yellow : '#fc5928');
       plate(
-        { 2: 'bus', 3: 'ch', 10: 'cow', 11: 'danger', 12: 'burger', 13: 'food' }[k],
+        { 2: 'bus', 3: 'ch', 10: 'cow', 11: 'service', 12: 'burger', 13: 'food' }[k],
         0,
         2.21,
         length * 0.5 - 0.09,
@@ -1085,6 +1104,7 @@
       landscape();
       powerups();
       for (const a of hero.traffic) traffic(a);
+      for (const a of hero.features) traffic(a);
       for (const a of hero.npc) traffic(a);
       ghosts();
       rider(hero, true);
@@ -1105,6 +1125,7 @@
       c.save();
       drawLabels();
       weather();
+      scatterFX(hero);
       rearView();
       c.restore();
       return true;

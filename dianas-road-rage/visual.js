@@ -653,7 +653,13 @@ function truck(a) {
       poly(ink, -17, -46, -16, -73, -4, -66, 4, -66, 16, -73, 17, -46);
       for (let side of [-1, 1]) oval(side * 7, -57, 3, 4, '#fff183');
     }
-    label({ 10: 'KÄSEREI', 11: 'BAUSTELLE', 12: 'BURGER', 13: 'FUTTER' }[k], 0, -29, 15, ink);
+    label(
+      { 10: 'KÄSEREI', 11: 'PANNENHILFE', 12: 'BURGER', 13: 'FUTTER' }[k],
+      0,
+      -29,
+      k === 11 ? 12 : 15,
+      ink,
+    );
   }
   rect(-38, -14, 76, 5, ink);
   rect(-9, -14, 18, 5, '#ffebcb');
@@ -665,6 +671,21 @@ function vehicle(a, d) {
   c.save();
   c.translate(x, y);
   c.scale(u / 100, u / 100);
+  if (a.prop) {
+    const art = propArt(a.prop, a.prop === 'cones' && Math.floor(g.t * 3) % 2 === 0);
+    if (a.speed) {
+      c.translate(0, -38);
+      c.rotate(g.t * 3);
+      c.translate(0, 38);
+    }
+    c.drawImage(art, -48, -94, 96, 96);
+    c.restore();
+    return;
+  }
+  if (pickups.includes(a.kind)) {
+    c.translate(0, -7 + Math.sin(g.t * 5 + a.z) * 4);
+    oval(0, -13, 25, 22, '#fff49642');
+  }
   const k = a.kind,
     color = a.id
       ? { ted: '#37dfc5', martin: '#ff9f22', lara: '#9570ff' }[a.id]
@@ -1144,7 +1165,7 @@ function drawArcade(opponent) {
     }
   }
   if (g) {
-    for (let a of [...g.traffic, ...g.npc]) {
+    for (let a of [...g.traffic, ...g.npc, ...g.features]) {
       const d = a.z - z;
       if (d > -4 && d < 255) layers.push({ d, a });
     }
@@ -1188,6 +1209,7 @@ function drawArcade(opponent) {
   if (g) {
     const [x, y, u] = project(0, g.x);
     bike(x, y - (g.jump || 0) * u * 0.17, Math.min(u / 198, H / 1010));
+    scatterFX(g);
     if (!calmArcade.matches && (g.boost || g.crash)) {
       for (let j = 0; j < 20; j++) {
         const angle = j * 2.4,
