@@ -544,6 +544,24 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
   .touch-button>span{font-size:11px}
   .crew-card figcaption>span{font-size:11px}
 }
+.route-card{width:min(100%,580px)}
+.route-card h2{font-size:clamp(27px,5vw,42px);letter-spacing:-.045em;margin-bottom:12px}
+.route-card>p:not(.eyebrow){margin-bottom:17px}
+.route-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.route-option{min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:12px 14px;text-align:left;border:1px solid #e3aafb8c;border-radius:10px;background:#2d3854;color:#fff0d9;font:inherit;cursor:pointer}
+.route-option[data-finale-route=harbor]{border-color:#80dbcd96;background:#25494c}
+.route-option:hover,.route-option:focus-visible{outline:2px solid #ffdb90;outline-offset:2px}
+.route-option strong{font-size:16px}
+.route-option span{color:#dcdfd9;font-size:13px;line-height:1.3}
+.route-leave{margin-top:14px;padding:8px}
+.ride-choice{padding:0;margin:0 0 13px;border:0;min-width:0}
+.ride-choice legend{margin-bottom:6px;font-size:12px;font-weight:900;color:#a8dbc7}
+.ride-options{display:flex;gap:7px;flex-wrap:wrap}
+.ride-options label{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 9px;border:1px solid #70939a;border-radius:8px;color:#f8ead0;background:#162f44;font-size:13px;font-weight:800;cursor:pointer}
+.ride-options label:has(input:checked){border-color:#f3c874;color:#ffe293}
+.ride-options input{accent-color:#f3c874}
+.modal-card>p#result-unlock{margin:0 0 8px;color:#fadd91;font-size:14px;font-weight:900}
+@media(max-width:420px){.route-options{grid-template-columns:1fr}.route-option{min-height:62px}}
 </style>
 </head>
 <body>
@@ -588,6 +606,13 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
             <p class="tagline">Drei Aufträge.<br>Eine sehr schlechte Idee.</p>
             <p class="menu-story">Diana braucht einen Fahrer. Ted hat Dienst.<br class="desktop-break"> Lara hat den neuen Lack schon bereit.</p>
             <div class="game-facts"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 8v5l3 2M9 2h6"/></svg>2–5 MINUTEN</span><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="14" height="11" rx="1"/><path d="M7 18h4m-2-4v4"/><rect x="17" y="8" width="5" height="13" rx="1"/></svg>PC + ANDROID</span></div>
+            <fieldset class="ride-choice" id="ride-choice" hidden>
+              <legend>Fluchtwagen wählen</legend>
+              <div class="ride-options">
+                <label><input type="radio" name="ride" id="classic-ride" value="classic" checked> Fluchtcabrio</label>
+                <label><input type="radio" name="ride" id="turbo-ride" value="turbo"> Laras Turbo</label>
+              </div>
+            </fieldset>
             <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 28 24" aria-hidden="true"><path d="m4 10 3-7h14l3 7M3 10h22v9H3zM7 19v3m14-3v3M7 13h3m8 0h3"/></svg><span id="start-label">STADT WIRD GELADEN …</span></button>
             <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
             <p id="best-start" class="best-start">Freie Fahrt. Echte Gesichter. Fliegende Stinkefinger.</p>
@@ -610,16 +635,29 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
         <div class="modal-card"><p class="eyebrow">DIE STADT KANN WARTEN</p><h2 id="pause-title">KURZER<br><em>BOXENSTOPP.</em></h2><p>Dein Auftrag und dein Fluchtwagen bleiben hier.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERFAHREN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG ANSEHEN</button><button id="pause-restart" class="text-button" type="button">Neue Runde beginnen</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
+      <section id="route-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="route-title" hidden>
+        <div class="modal-card route-card">
+          <p class="eyebrow">LARAS GARAGE</p>
+          <h2 id="route-title">OPERATION <em>KATZENMINZE</em></h2>
+          <p>Wähle mit Diana den Weg zu Pier 9.</p>
+          <div class="route-options">
+            <button class="route-option" data-finale-route="mall" type="button"><strong>Neon Mall</strong><span>Kurzer Weg durch die enge Mall-Passage.</span></button>
+            <button class="route-option" data-finale-route="harbor" type="button"><strong>Hafenstrecke</strong><span>Längerer Weg mit breiten Kurven am Wasser.</span></button>
+          </div>
+          <button id="route-menu" class="text-button route-leave" type="button">Zum Startbildschirm</button>
+        </div>
+      </section>
+
       <section id="busted-screen" class="overlay modal-overlay busted-overlay" aria-labelledby="busted-title" hidden>
         <div class="modal-card"><div class="modal-face ted-face"><img data-photo="ted" alt="Polizeichef Ted"></div><p class="eyebrow">CHIEF TED LÄSST GRÜSSEN</p><h2 id="busted-title">ERWISCHT<span>.</span></h2><p id="busted-description">Der nächste Versuch beginnt am letzten Auftrag.</p><div class="modal-actions"><button id="retry-button" class="button button-primary" type="button">NOCH EIN VERSUCH</button><button id="busted-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="win-screen" class="overlay modal-overlay win-overlay" aria-labelledby="win-title" hidden>
-        <div class="modal-card win-card"><div class="finish-crew" aria-hidden="true"><img data-photo="martin" alt=""><img data-photo="diana" alt=""><img data-photo="lara" alt=""></div><p class="eyebrow">DREI AUFTRÄGE. ALLES ERLEDIGT.</p><h2 id="win-title">TED<br><em>ABGEHÄNGT.</em></h2><p>Lara schweigt. Diana grinst. Martin fährt.</p><div class="results"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>BEUTE</span><strong id="result-cash">$0</strong></div><div><span>FINGERTREFFER</span><strong id="result-hits">0</strong></div></div><p id="record-line" class="record-line"></p><div class="modal-actions"><button id="free-button" class="button button-primary" type="button">FREI WEITERFAHREN</button><button id="again-button" class="button button-secondary" type="button">NOCH EINE RUNDE</button><button id="win-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
+        <div class="modal-card win-card"><div class="finish-crew" aria-hidden="true"><img data-photo="martin" alt=""><img data-photo="diana" alt=""><img data-photo="lara" alt=""></div><p class="eyebrow">DREI AUFTRÄGE. ALLES ERLEDIGT.</p><h2 id="win-title">TED<br><em>ABGEHÄNGT.</em></h2><p>Lara schweigt. Diana grinst. Martin parkt.</p><div class="results"><div><span>DEINE ZEIT</span><strong id="result-time">0:00</strong></div><div><span>BEUTE</span><strong id="result-cash">$0</strong></div><div><span>FINGERTREFFER</span><strong id="result-hits">0</strong></div></div><p id="result-unlock" role="status"></p><p id="record-line" class="record-line"></p><div class="modal-actions"><button id="free-button" class="button button-primary" type="button">FREI WEITERFAHREN</button><button id="again-button" class="button button-secondary" type="button">MIT LARAS TURBO STARTEN</button><button id="win-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="help-screen" class="overlay modal-overlay help-overlay" aria-labelledby="help-title" hidden>
-        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge dem gelben Ziel auf der Karte. Drei Aufträge bringen dich durch die Stadt.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
+        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge dem gelben Ziel auf der Karte. Drei Aufträge bringen dich durch die Stadt.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Finale:</strong> Wähle nach Laras Reparatur die Mall-Passage oder die Hafenstrecke. Folge den gelben Wegpunkten. Am Pier schaltest du Laras Turbo frei.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
       </section>
     </section>
 
@@ -648,11 +686,43 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 const mix=(a,b,t)=>a+(b-a)*t;
 const noInput={moveX:0,moveY:0,interactPressed:false,attack:false,attackPressed:false,brake:false,sprint:false,pausePressed:false};
-const colors=['#ffd16b','#71c9c3','#8f9ae9','#f08e74','#c5d2df','#e8f1dc'];
+const escape={x:2800,y:2220,r:95,label:'PIER 9'};
+ const routes={
+  mall:{
+   name:'Neon Mall',intro:'Durch die Mall-Passage. In den Kurven lieber kurz vom Gas.',
+   warning:'TED WARTET AN DER MALL-AUSFAHRT!',
+   ted:'Miau! Ausfahrt geschlossen. F\u00fcr dich pers\u00f6nlich.',
+   encounterAt:1,chief:{x:2800,y:1120,angle:-Math.PI/2},
+   points:[
+    {x:2000,y:797,r:68,label:'MALL-EINFAHRT'},
+    {x:2800,y:797,r:68,label:'MALL-AUSFAHRT'},
+    {x:2800,y:1880,r:98,label:'K\u00dcSTENKREUZUNG'},
+    escape
+   ]
+  },
+  harbor:{
+   name:'Hafenstrecke',intro:'Die breite Uferstra\u00dfe! Am Wasser haben wir Platz zum Beschleunigen.',
+   warning:'TED KOMMT VON HINTEN AUF DIE PROMENADE!',
+   ted:'Miau! Die Uferstra\u00dfe ist kein Katzen-Hintert\u00fcrchen.',
+   encounterAt:2,chief:{x:1200,y:1880,angle:Math.PI/2},
+   points:[
+    {x:2000,y:1880,r:98,label:'LARA LANE'},
+    {x:1200,y:1880,r:98,label:'ZUM WASSER'},
+    {x:1200,y:2325,r:70,label:'PROMENADE WEST'},
+    {x:2800,y:2325,r:70,label:'PROMENADE OST'},
+    escape
+   ]
+  }
+ };
+ const colors=['#ffd16b','#71c9c3','#8f9ae9','#f08e74','#c5d2df','#e8f1dc'];
 
 // @MC:WORLD — streets and missions are deliberately authored, never random walls.
 function makeWorld(){
- const roads={vertical:[400,1200,2000,2800],horizontal:[360,1120,1880],width:160};
+ const roads={vertical:[400,1200,2000,2800],horizontal:[360,1120,1880],width:160,
+  passages:[
+   {x:2000,y:797,length:800,width:104,label:'MALL-PASSAGE',color:'#d4a3ef'},
+   {x:1200,y:2325,length:1600,width:100,label:'HAFENPROMENADE',color:'#8bd4c5'}
+  ]};
  const buildings=[];
  const building=(x,y,w,h,type,name,color)=>buildings.push({x,y,w,h,type,name,color});
  building(80,80,185,150,'shop','MINI MART','#e8ad78');
@@ -667,8 +737,8 @@ function makeWorld(){
  building(1370,540,280,400,'apartments','OCEAN PLAZA','#a4bec0');
  building(1690,545,150,190,'cafe','NOODLE BAR','#d7847e');
  building(2180,540,450,195,'mall','NEON MALL','#c796bc');
- building(2190,810,200,155,'shop','HOT DOGS','#e9b273');
- building(2430,805,200,160,'apartments','PARK RESIDENCE','#91b5b2');
+ building(2190,862,200,103,'shop','HOT DOGS','#e9b273');
+ building(2430,862,200,103,'apartments','PARK RESIDENCE','#91b5b2');
  building(2950,570,180,365,'apartments','BAY HOTEL','#c49b88');
  building(80,1310,180,390,'market','LAGER 7','#bfa788');
  building(570,1315,220,165,'cafe','CAFÉ CHAOS','#c68578');
@@ -681,11 +751,10 @@ function makeWorld(){
  building(2950,1300,180,420,'market','HAFENLAGER','#bea57f');
  building(60,2050,210,255,'market','FISCH & SO','#8cb9b5');
  building(565,2085,455,210,'club','AFTER HOURS','#a78dad');
- building(1370,2090,470,200,'club','DIANAS CLUB','#cf78a1');
- building(2180,2070,420,240,'market','HAFENWERK','#98a5b0');
+ building(1370,2090,470,173,'club','DIANAS CLUB','#cf78a1');
+ building(2180,2070,420,192,'market','HAFENWERK','#98a5b0');
  building(2970,2070,170,255,'market','PIER 9','#bd9b82');
  const garage={x:1920,y:1195,w:160,h:180,cx:2000,cy:1285,progress:0,active:false,repaired:false};
- const escape={x:2800,y:2220,r:115};
  const npcs=[{id:'diana',x:1200,y:1990,angle:-Math.PI/2,boarded:false},{id:'lara',x:2110,y:1325,angle:Math.PI,boarded:false}];
  const car=(id,x,y,angle,kind,color,traffic=false)=>({id,x,y,angle,kind,color,traffic,speed:0,health:100,stun:0,damageCooldown:0,active:true,route:[],routeIndex:0,path:[],pathTimer:0});
  const cars=[car('getaway',400,500,Math.PI/2,'sport','#f166a6'),car('parked-1',1100,850,Math.PI/2,'compact','#ffd16b'),car('parked-2',2895,1420,-Math.PI/2,'van','#7fbec4'),car('parked-3',1880,680,Math.PI/2,'sport','#e39a63')];
@@ -717,16 +786,19 @@ MC.makeWorld=makeWorld;
 
 class Game{
  constructor(){this.reset();}
- reset(){
-  const world=makeWorld();this.events=[];this.seed=8163;this._finger=0;this._shotCD=0;this._hornCD=0;this._interactCD=0;this._messageCD=0;this._checkpoint=null;
+ reset(ride='classic'){
+  const world=makeWorld();
+  const turbo=ride==='turbo';
+  if(turbo)Object.assign(world.cars[0],{turbo:true,color:'#f6b64f'});
+  this.events=[];this.seed=8163;this._finger=0;this._shotCD=0;this._hornCD=0;this._interactCD=0;this._messageCD=0;this._checkpoint=null;
   this.state=Object.assign({mode:'menu',freePlay:false,time:0,finishedTime:0,cash:0,wanted:0,health:100,worldWidth:C.worldWidth,worldHeight:C.worldHeight,
-   camera:{x:400,y:700},player:{x:240,y:500,angle:0,inCar:null,invulnerable:0,anim:0},particles:[],projectiles:[],skids:[],
+   finale:null,camera:{x:400,y:700},player:{x:240,y:500,angle:0,inCar:null,invulnerable:0,anim:0},particles:[],projectiles:[],skids:[],
    mission:{phase:'car',number:1,title:'Ein Auto für Diana',objective:'Steig in das pinke Fluchtauto.',portrait:'diana',progress:0,total:2},
    target:{x:400,y:500,r:80,label:'FLUCHTAUTO'},dialogue:null,message:'',messageTime:0,
    stats:{cases:0,fingers:0,stuns:0,collisions:0,busts:0,distance:0,cars:0},checkpointName:'Start',repairTimer:0},world);
   this.refreshMission();this.saveCheckpoint('Start');return this.state;
  }
- start(){if(this.state.mode==='menu'){this.state.mode='playing';this.say('diana','Martin! Das pinke Cabrio ist unsere Eintrittskarte. Steig ein!',5);this.emit('start');}else if(this.state.mode==='paused')this.resume();}
+ start(){if(this.state.mode==='menu'){this.state.mode='playing';this.say('diana',this.state.cars[0].turbo?'Laras Turbo ist schon warm. Steig ein!':'Martin! Das pinke Cabrio ist unsere Eintrittskarte. Steig ein!',5);this.emit('start');}else if(this.state.mode==='paused')this.resume();}
  pause(){if(this.state.mode==='playing')this.state.mode='paused';}
  resume(){if(this.state.mode==='paused')this.state.mode='playing';}
  freeRoam(){if(this.state.mode!=='won')return;this.state.mode='playing';this.state.freePlay=true;this.state.target=null;this.state.health=100;const car=this.currentCar();if(car)car.health=100;this.setWanted(1);this.say('diana','Freie Fahrt! Ted hat noch nicht genug. Mach die Stadt unsicher.',5);}
@@ -780,18 +852,43 @@ class Game{
   if(c)this.exitCar();else{const near=this.nearestCar();if(near)this.enterCar(near);else this.message('Geh näher an ein Auto heran.');}
  }
 
- // @MC:MISSIONS — three short jobs; every case is a useful retry checkpoint.
+ // @MC:MISSIONS — the final route is chosen after the garage service.
+ chooseFinale(id){
+  const s=this.state;
+  if(s.mode!=='route'||!Object.hasOwn(routes,id))return false;
+  const route=routes[id],car=this.currentCar();
+  if(!car)return false;
+  s.finale={id,gate:0,start:{x:car.x,y:car.y}};
+  s.mission.phase='finale';s.mode='playing';
+  const first=route.points[0];
+  car.angle=Math.atan2(first.y-car.y,first.x-car.x);
+  this.setWanted(1);
+  this.say('diana',route.intro,5);
+  this.message('ROUTE GEWÄHLT · '+route.name.toUpperCase());
+  this.saveCheckpoint('Start · '+route.name);
+  this.refreshMission();
+  this.emit('mission');
+  return true;
+ }
  refreshMission(){
-  const s=this.state,m=s.mission,p=s.player;
-  if(s.freePlay){s.target=null;return;}
-  if(m.phase==='car'){Object.assign(m,{number:1,title:'Ein Auto für Diana',objective:'Steig in das pinke Fluchtauto.',portrait:'diana',progress:0,total:2});const c=s.cars.find(v=>v.id==='getaway');s.target={x:c.x,y:c.y,r:80,label:'FLUCHTAUTO'};}
+  const s=this.state,m=s.mission;
+  if(s.freePlay){s.target=null;s.route=[];return;}
+  if(m.phase==='car'){Object.assign(m,{number:1,title:'Ein Auto für Diana',objective:s.cars[0].turbo?'Steig in Laras Turbo.':'Steig in das pinke Fluchtauto.',portrait:'diana',progress:0,total:2});const c=s.cars.find(v=>v.id==='getaway');s.target={x:c.x,y:c.y,r:80,label:'FLUCHTAUTO'};}
   else if(m.phase==='pickup'){Object.assign(m,{number:1,title:'Ein Auto für Diana',objective:'Hol Diana beim Club ab. Halte neben ihr.',portrait:'diana',progress:1,total:2});const d=this.diana();s.target={x:d.x,y:d.y,r:105,label:'DIANA ABHOLEN'};}
   else if(m.phase==='loot'){
    const remaining=s.pickups.filter(o=>!o.collected),target=remaining[0];
    Object.assign(m,{number:2,title:'Operation Stinkefinger',objective:'Sammle die drei Koffer. Diana hält Ted auf Abstand.',portrait:'diana',progress:3-remaining.length,total:3});
    s.target=target?{x:target.x,y:target.y,r:92,label:target.label}:null;
-  }else if(m.phase==='garage'){Object.assign(m,{number:3,title:'Ted dreht durch',objective:'Zu Laras Garage! Im gelben Feld anhalten und Aktion drücken.',portrait:'lara',progress:0,total:2});s.target={x:s.garage.cx,y:s.garage.cy,r:95,label:'LARAS GARAGE'};}
-  else if(m.phase==='escape'){Object.assign(m,{number:3,title:'Ted dreht durch',objective:'Die Tarnung sitzt. Fahr zum Hafen und verschwinde!',portrait:'lara',progress:1,total:2});s.target={...s.escape,label:'AB ZUM HAFEN'};}
+  }else if(m.phase==='garage'){Object.assign(m,{number:3,title:'Operation Katzenminze',objective:'Zu Laras Garage! Im gelben Feld anhalten und Aktion drücken.',portrait:'lara',progress:0,total:2});s.target={x:s.garage.cx,y:s.garage.cy,r:95,label:'LARAS GARAGE'};}
+  else if(m.phase==='route'){Object.assign(m,{number:3,title:'Operation Katzenminze',objective:'Wähle die Route zum Pier.',portrait:'lara',progress:0,total:2});s.target=null;}
+  else if(m.phase==='finale'){
+   const finale=s.finale,points=routes[finale.id].points,gate=finale.gate;
+   s.target=points[gate];
+   s.route=[gate===0?finale.start:points[gate-1],...points.slice(gate)];
+   Object.assign(m,{number:3,title:'Operation Katzenminze',objective:s.target===s.escape?'Fahr über die Ziellinie am Pier.':'Nächstes Ziel: '+s.target.label+'.',
+    portrait:'diana',progress:gate,total:points.length});
+   return;
+  }
   else{Object.assign(m,{number:3,title:'Sauber entkommen',objective:'Diana hat die Koffer. Ted braucht Urlaub.',portrait:'martin',progress:2,total:2});s.target=null;}
   if(s.target)s.route=this.roadPath(this.focus(),s.target);else s.route=[];
  }
@@ -808,18 +905,38 @@ class Game{
    }
   }else if(m.phase==='garage'&&s.garage.active&&c){
    s.garage.progress=Math.min(1,s.garage.progress+dt/2.8);s.repairTimer=s.garage.progress;
-   if(s.garage.progress>=1){s.garage.active=false;s.garage.repaired=true;c.health=100;c.color='#56d7c0';s.health=100;s.cash+=1000;this.setWanted(0);m.phase='escape';this.say('lara','Repariert, umlackiert, unschuldig. Ab zum Hafen!',5);this.burst(c.x,c.y,'#74edc5',28);this.emit('repaired');this.saveCheckpoint('Frisch lackiert');this.refreshMission();}
-  }else if(m.phase==='escape'&&c&&distance(c,s.escape)<s.escape.r){
-   s.cash+=1500;s.finishedTime=s.time;m.phase='complete';s.mode='won';c.speed=0;this.refreshMission();this.say('martin','Diana hat die Beute. Lara die Rechnung. Ted das Nachsehen.',8);this.emit('win');
+   if(s.garage.progress>=1){
+    s.garage.active=false;s.garage.repaired=true;c.health=100;c.color=c.turbo?'#f9cf78':'#56d7c0';
+    s.health=100;s.cash+=1000;this.setWanted(0);m.phase='route';s.mode='route';
+    this.say('lara','Repariert und umlackiert. Welche Route nehmt ihr?',5);
+    this.burst(c.x,c.y,c.color,28);this.emit('repaired');this.refreshMission();
+   }
+  }else if(m.phase==='finale'&&c){
+   const finale=s.finale,route=routes[finale.id],point=route.points[finale.gate];
+   if(distance(c,point)>=point.r)return;
+   if(finale.gate===route.encounterAt){
+    this.setWanted(3);
+    const chief=s.police.find(car=>car.chief);
+    Object.assign(chief,route.chief,{path:[],pathTimer:0,speed:0,stun:.25});
+    this.say('ted',route.ted,5);
+    this.message(route.warning,4);
+   }
+   finale.gate++;
+   this.burst(point.x,point.y,'#ffe095',13);
+   if(finale.gate===route.points.length){
+    s.cash+=1500;s.finishedTime=s.time;m.phase='complete';s.mode='won';c.speed=0;
+    this.say('martin','Katzenminze am Pier! Ted kriegt nur den Parkschein.',8);this.emit('win');
+   }else this.emit('case');
+   this.refreshMission();
   }
  }
  saveCheckpoint(name){
   const s=this.state,c=this.currentCar();s.checkpointName=name;
-  this._checkpoint={name,phase:s.mission.phase,x:s.player.x,y:s.player.y,carId:s.player.inCar,car:c?{x:c.x,y:c.y,angle:c.angle,color:c.color}:null,cash:s.cash,cases:s.pickups.map(o=>o.collected),boarded:this.diana().boarded,wanted:s.wanted,stats:{...s.stats},repaired:s.garage.repaired};
+  this._checkpoint={name,phase:s.mission.phase,x:s.player.x,y:s.player.y,carId:s.player.inCar,finale:s.finale?{...s.finale}:null,car:c?{x:c.x,y:c.y,angle:c.angle,color:c.color}:null,cash:s.cash,cases:s.pickups.map(o=>o.collected),boarded:this.diana().boarded,wanted:s.wanted,stats:{...s.stats},repaired:s.garage.repaired};
  }
  retry(){
   const s=this.state;if(s.mode!=='busted')return;const cp=this._checkpoint;if(!cp){this.reset();this.start();return;}
-  s.mode='playing';s.health=100;s.player.invulnerable=4;s.projectiles=[];s.particles=[];s.garage.active=false;s.garage.progress=0;s.garage.repaired=cp.repaired;s.mission.phase=cp.phase;s.cash=cp.cash;s.pickups.forEach((o,i)=>o.collected=cp.cases[i]);this.diana().boarded=cp.boarded;s.checkpointName=cp.name;s.stats.cases=cp.cases.filter(Boolean).length;
+  s.mode='playing';s.health=100;s.player.invulnerable=4;s.projectiles=[];s.particles=[];s.garage.active=false;s.garage.progress=0;s.garage.repaired=cp.repaired;s.mission.phase=cp.phase;s.finale=cp.finale?{...cp.finale}:null;s.cash=cp.cash;s.pickups.forEach((o,i)=>o.collected=cp.cases[i]);this.diana().boarded=cp.boarded;s.checkpointName=cp.name;s.stats.cases=cp.cases.filter(Boolean).length;
   s.player.inCar=cp.carId;s.player.x=cp.x;s.player.y=cp.y;
   if(cp.carId){const c=s.cars.find(v=>v.id===cp.carId);Object.assign(c,cp.car,{speed:0,health:100,stun:0,damageCooldown:4,traffic:false});s.player.x=c.x;s.player.y=c.y;}
   s.police.forEach((c,i)=>{const choices=this.roadNodes().filter(n=>distance(n,s.player)>650).sort((a,b)=>distance(a,s.player)-distance(b,s.player));const n=choices[i%choices.length];c.x=n.x;c.y=n.y;c.speed=0;c.stun=3;c.path=[];c.pathTimer=0;});
@@ -891,7 +1008,7 @@ class Game{
     c.speed=0;if(mag>.25){s.garage.active=false;s.garage.progress=0;this.message('Reparatur abgebrochen. Anhalten und Aktion drücken.');}
    }else{
     let desiredSpeed=0;
-    if(mag>.1){const desired=Math.atan2(my,mx),diff=angleDiff(desired,c.angle);c.angle+=clamp(diff,-5.2*dt,5.2*dt);desiredSpeed=(c.kind==='van'?240:c.kind==='compact'?270:C.carSpeed)*mag*(Math.abs(diff)>1.1?.3:Math.abs(diff)>.55?.7:1);}
+    if(mag>.1){const desired=Math.atan2(my,mx),diff=angleDiff(desired,c.angle),steering=(c.turbo?5.65:5.2)*dt;c.angle+=clamp(diff,-steering,steering);desiredSpeed=(c.turbo?355:c.kind==='van'?240:c.kind==='compact'?270:C.carSpeed)*mag*(Math.abs(diff)>1.1?.3:Math.abs(diff)>.55?.7:1);}
     if(input.brake)desiredSpeed=0;
     const response=input.brake?8:mag>.1?3.8:1.8;c.speed=mix(c.speed,desiredSpeed,Math.min(1,dt*response));
     if(Math.abs(c.speed)<1)c.speed=0;
@@ -975,9 +1092,9 @@ class Game{
   return{missionNumber:m.number,missionTitle:s.freePlay?'Freie Fahrt':m.title,objective:s.freePlay?'Erkunde die Stadt. Diana und Ted sind weiter dabei.':m.objective,
    speaker:s.dialogue?.speaker||m.portrait,dialogue:s.dialogue?.text||'',wanted:s.wanted,cash:s.cash,vehicleHealth:Math.round(c?c.health:s.health),inCar:!!c,
    actionLabel,fingerReady:!!(c&&this.diana().boarded),progress:m.progress,total:m.total,time:s.time,phase:m.phase,distance:s.target?Math.round(distance(this.focus(),s.target)/10):0,
-   crewDiana:this.diana().boarded,checkpointName:s.checkpointName,speed:c?Math.round(c.speed*.3):0,repairProgress:s.garage.progress,freePlay:s.freePlay};
+   crewDiana:this.diana().boarded,checkpointName:s.checkpointName,speed:c?Math.round(c.speed*.3):0,finaleName:s.finale?routes[s.finale.id].name:'',repairProgress:s.garage.progress,freePlay:s.freePlay};
  }
- snapshot(){const s=this.state,c=this.currentCar();return{mode:s.mode,time:s.time,x:s.player.x,y:s.player.y,inCar:s.player.inCar,vehicleHealth:c?c.health:null,health:s.health,wanted:s.wanted,phase:s.mission.phase,cases:s.pickups.filter(p=>p.collected).length,cash:s.cash,diana:this.diana().boarded,checkpoint:s.checkpointName,stats:{...s.stats},freePlay:s.freePlay};}
+ snapshot(){const s=this.state,c=this.currentCar();return{mode:s.mode,time:s.time,x:s.player.x,y:s.player.y,inCar:s.player.inCar,vehicleHealth:c?c.health:null,health:s.health,wanted:s.wanted,phase:s.mission.phase,finale:s.finale?{id:s.finale.id,gate:s.finale.gate}:null,cases:s.pickups.filter(p=>p.collected).length,cash:s.cash,diana:this.diana().boarded,checkpoint:s.checkpointName,stats:{...s.stats},freePlay:s.freePlay};}
 }
 MC.Game=Game;
 })(globalThis);
@@ -1142,6 +1259,14 @@ MC.Game=Game;
         ctx.fillStyle = palette.asphalt; ctx.fillRect(0, y - rw / 2, w, rw);
         ctx.fillStyle = '#69717a33'; ctx.fillRect(0, y - 4, w, 8);
       }
+      for (const {x,y,length,width,label,color} of roads.passages || []) {
+        if (!this.visible(x, y - width/2, length, width)) continue;
+        ctx.fillStyle = palette.curb; ctx.fillRect(x, y-width/2-5, length, width+10);
+        ctx.fillStyle = palette.asphalt; ctx.fillRect(x, y-width/2, length, width);
+        line(ctx, x, y-width/2+8, x+length, y-width/2+8, color+'aa', 3);
+        line(ctx, x, y+width/2-8, x+length, y+width/2-8, color+'aa', 3);
+        text(ctx, label, x+length/2, y+width/2-18, 14, color, 'center', 900);
+      }
       const crossY = y => hy.some(v => Math.abs(v - y) < rw / 2 + 54);
       const crossX = x => vx.some(v => Math.abs(v - x) < rw / 2 + 54);
       ctx.lineCap = 'butt';
@@ -1191,7 +1316,7 @@ MC.Game=Game;
     }
     drawRoute(state) {
       if (state.mode !== 'playing' || state.freePlay || !(state.route || []).length) return;
-      const ctx = this.ctx, focus = this.getCar(state) || state.player;
+      const ctx = this.ctx, focus = state.mission.phase==='finale'?state.route[0]:this.getCar(state)||state.player;
       if (!focus) return;
       ctx.save(); ctx.beginPath(); ctx.moveTo(focus.x, focus.y);
       for (const p of state.route) ctx.lineTo(p.x, p.y);
@@ -1350,7 +1475,7 @@ MC.Game=Game;
       }
       const exit = state.exit || state.escape;
       if (exit && this.visible(exit.x, exit.y, 0, 0, 180)) {
-        const active = state.mission?.phase === 'escape' || state.freePlay;
+        const active = state.target === exit || state.freePlay;
         for (let i = -2; i <= 2; i++) {
           const color = (i + 2) % 2 ? '#eee9d080' : '#29444f80';
           box(ctx, exit.x - 64 + (i + 2) * 25, exit.y - 10, 25, 20, color);
@@ -1635,7 +1760,7 @@ MC.Game=Game;
       const target = state.target; if (!target || state.mode !== 'playing') return;
       const player = this.getCar(state) || state.player;
       // Follow the next street turn rather than pointing through solid blocks.
-      const waypoint = player && (state.route || []).find(p => distance(player, p) > 110);
+      const waypoint = state.mission.phase!=='finale' && player && (state.route || []).find(p => distance(player, p) > 110);
       const point = waypoint || target;
       const p = this.screen(point.x, point.y), pad = 38;
       if (p.x > pad && p.x < this.width - pad && p.y > 95 && p.y < this.height - pad) return;
@@ -1683,11 +1808,12 @@ MC.Game=Game;
       ctx.fillStyle = '#8da3a3';
       for (const x of roads.vertical || []) ctx.fillRect(ox + x * scale - rw / 2, oy, rw, wh * scale);
       for (const y of roads.horizontal || []) ctx.fillRect(ox, oy + y * scale - rw / 2, ww * scale, rw);
+      for (const lane of roads.passages || []) ctx.fillRect(ox+lane.x*scale,oy+(lane.y-lane.width/2)*scale,lane.length*scale,lane.width*scale);
       for (const b of state.buildings || []) {
         ctx.fillStyle = /police/.test(b.type || '') ? '#88bcd3' : /garage/.test(b.type || '') ? '#80cbb2' : '#587377';
         ctx.fillRect(ox + b.x * scale, oy + b.y * scale, b.w * scale, b.h * scale);
       }
-      const focus = this.getCar(state) || state.player;
+      const focus = state.mission.phase==='finale'?state.route[0]:this.getCar(state)||state.player;
       if (focus && (state.route || []).length && !state.freePlay) {
         ctx.save(); ctx.beginPath(); ctx.moveTo(ox + focus.x * scale, oy + focus.y * scale);
         for (const p of state.route) ctx.lineTo(ox + p.x * scale, oy + p.y * scale);
@@ -2010,18 +2136,18 @@ MC.Game=Game;
   const $ = id => doc.getElementById(id);
   const ui = {
     app: $('app'), stage: $('stage'), canvas: $('game'), map: $('minimap'),
-    menu: $('menu'), pause: $('pause-screen'), busted: $('busted-screen'), win: $('win-screen'), help: $('help-screen'),
+    menu: $('menu'), pause: $('pause-screen'), route: $('route-screen'), busted: $('busted-screen'), win: $('win-screen'), help: $('help-screen'),
     hud: $('game-hud'), touch: $('touch-controls'), desktop: $('desktop-controls'),
     start: $('start-button'), startLabel: $('start-label'), loadStatus: $('load-status'),
     pauseButton: $('pause-button'), message: $('game-message'), toast: $('toast')
   };
   const names = { martin: 'MARTIN', diana: 'DIANA', lara: 'LARA', ted: 'CHIEF TED' };
-  const STEP = 1 / 60, bestKey = 'martin-city:best:v1', muteKey = 'martin-city:mute:v1';
+  const STEP = 1 / 60, bestKey = 'martin-city:best:v2', muteKey = 'martin-city:mute:v1', turboKey = 'martin-city:turbo:v1';
   let game, renderer, input, audio, assets;
   let ready = false, loading = false, loadFailed = false, loopStarted = false;
   let helpOpen = false, helpReturn = 'menu', lastMode = '', lastFrame = 0;
   let accumulator = 0, lastHUD = 0, lastMap = 0, toastUntil = 0, winRecorded = false;
-  let lastSpeaker = '', best = null, resizeObserver = null;
+  let lastSpeaker = '', best = null, turboUnlocked = false, resizeObserver = null;
   let touchMode = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches) ||
     !!(win.navigator && win.navigator.maxTouchPoints > 0);
   const number = value => Math.max(0, Math.floor(Number(value) || 0));
@@ -2072,8 +2198,15 @@ MC.Game=Game;
   function begin() {
     if (!ready) return;
     audio.unlock(); clearInput(); helpOpen = false; ui.help.hidden = true;
-    winRecorded = false; lastSpeaker = ''; game.reset(); game.start();
+    winRecorded = false; lastSpeaker = '';
+    game.reset(turboUnlocked && $('turbo-ride').checked ? 'turbo' : 'classic'); game.start();
     lastFrame = 0; syncMode(true); focus(ui.canvas);
+  }
+
+  function chooseRoute(id) {
+    if (!ready || !game.chooseFinale(id)) return;
+    clearInput(); lastFrame = 0;
+    syncMode(true); focus(ui.canvas);
   }
 
   function pause() {
@@ -2125,6 +2258,10 @@ MC.Game=Game;
     const state = game.state, duration = state.finishedTime || state.time;
     text('result-time', timeText(duration)); text('result-cash', cashText(state.cash));
     text('result-hits', number(state.stats && state.stats.stuns));
+    const route = game.getHUD().finaleName;
+    text('result-unlock', route + (turboUnlocked ? ' \u00b7 Laras Turbo steht bereit.' : ' \u00b7 Laras Turbo freigeschaltet!'));
+    turboUnlocked = true;
+    writeStorage(turboKey, 'true');
     const newRecord = !best || duration < best.time;
     text('record-line', newRecord ? 'NEUE PERSÖNLICHE BESTZEIT!' : 'Deine Bestzeit: ' + timeText(best.time));
     best = { time: Math.min(best ? best.time : Infinity, duration), cash: Math.max(best ? best.cash : 0, number(state.cash)) };
@@ -2138,6 +2275,7 @@ MC.Game=Game;
     lastMode = mode;
     ui.app.className = 'mode-' + mode + (touchMode ? ' touch-mode' : '');
     ui.menu.hidden = mode !== 'menu'; ui.pause.hidden = mode !== 'paused';
+    ui.route.hidden = mode !== 'route'; $('ride-choice').hidden = !turboUnlocked;
     ui.busted.hidden = mode !== 'busted'; ui.win.hidden = mode !== 'won';
     ui.hud.hidden = mode === 'menu'; $('player-status').hidden = mode === 'menu';
     $('city-status').hidden = mode === 'menu'; $('header-tag').hidden = mode !== 'menu';
@@ -2149,6 +2287,7 @@ MC.Game=Game;
     if (input) input.enabled = mode === 'playing' && !helpOpen;
     if (mode !== 'playing') { clearInput(); ui.message.hidden = true; }
     if (mode === 'paused' && !helpOpen) focus($('resume-button'));
+    if (mode === 'route') focus(ui.route.querySelector('[data-finale-route]'));
     if (mode === 'busted') {
       const hud = game.getHUD();
       text('busted-description', (game.state.deathReason ? game.state.deathReason + ' ' : '') +
@@ -2187,12 +2326,12 @@ MC.Game=Game;
     $('dialogue').hidden = !hasDialogue;
     if (hasDialogue) text('dialogue', '„' + hud.dialogue + '“');
     const repair = state.garage && state.garage.active;
-    const showProgress = repair || (hud.phase === 'loot' && hud.total > 0);
+    const showProgress = repair || ((hud.phase === 'loot' || hud.phase === 'finale') && hud.total > 0);
     $('mission-progress').hidden = !showProgress;
     if (showProgress) {
       const fraction = repair ? (hud.repairProgress || 0) : hud.progress / hud.total;
       $('progress-fill').style.width = Math.min(100, Math.max(0, fraction * 100)) + '%';
-      text('progress-text', repair ? 'LACK WIRD GETROCKNET …' : number(hud.progress) + ' / ' + number(hud.total) + ' KOFFER');
+      text('progress-text', repair ? 'LACK WIRD GETROCKNET …' : number(hud.progress) + ' / ' + number(hud.total) + (hud.phase === 'finale' ? ' WEGPUNKTE' : ' KOFFER'));
     }
     const action = hud.actionLabel || (hud.inCar ? 'Aussteigen' : 'Einsteigen');
     text('interact-label', action.toLocaleUpperCase('de-CH'));
@@ -2236,6 +2375,7 @@ MC.Game=Game;
     ui.startLabel.textContent = 'STADT WIRD GELADEN …'; ui.loadStatus.textContent = '';
     try {
       assignPhotos(); assets = await MC.loadAssets();
+      turboUnlocked = readStorage(turboKey) === 'true';
       game = new MC.Game(); renderer = new MC.Renderer(ui.canvas, assets);
       if (input) input.destroy(); input = new MC.Input(ui.app);
       audio = new MC.Audio(); audio.setMuted(readStorage(muteKey) === 'true');
@@ -2263,9 +2403,16 @@ MC.Game=Game;
   ui.start.addEventListener('click', () => { if (ready) begin(); else if (loadFailed) MC.ready = boot(); });
   $('resume-button').addEventListener('click', resume);
   $('pause-button').addEventListener('click', () => { if (game && game.state.mode === 'paused') resume(); else pause(); });
-  $('pause-restart').addEventListener('click', begin); $('again-button').addEventListener('click', begin);
+  $('pause-restart').addEventListener('click', begin);
+  $('again-button').addEventListener('click', () => {
+    $('turbo-ride').checked = true;
+    begin();
+  });
+  for (const button of ui.route.querySelectorAll('[data-finale-route]')) {
+    button.addEventListener('click', () => chooseRoute(button.dataset.finaleRoute));
+  }
   $('retry-button').addEventListener('click', retry); $('free-button').addEventListener('click', freeRoam);
-  for (const id of ['pause-menu', 'busted-menu', 'win-menu']) $(id).addEventListener('click', showMenu);
+  for (const id of ['pause-menu', 'busted-menu', 'win-menu', 'route-menu']) $(id).addEventListener('click', showMenu);
   for (const id of ['help-open', 'pause-help']) $(id).addEventListener('click', openHelp);
   $('help-close').addEventListener('click', closeHelp); $('help-done').addEventListener('click', closeHelp);
   $('home-button').addEventListener('click', event => { event.preventDefault(); if (!ready) return; if (game.state.mode === 'playing') pause(); else if (game.state.mode !== 'paused') showMenu(); });
@@ -2286,7 +2433,7 @@ MC.Game=Game;
     if (ready && game.state.mode === 'paused' && !helpOpen && (event.code === 'Escape' || event.code === 'KeyP')) { event.preventDefault(); resume(); return; }
     if (ready && game.state.mode === 'menu' && !helpOpen && event.code === 'Enter' && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName || '')) { event.preventDefault(); begin(); }
     if (event.code !== 'Tab') return;
-    const active = helpOpen ? ui.help : lastMode === 'paused' ? ui.pause : lastMode === 'busted' ? ui.busted : lastMode === 'won' ? ui.win : null;
+    const active = helpOpen ? ui.help : lastMode === 'paused' ? ui.pause : lastMode === 'route' ? ui.route : lastMode === 'busted' ? ui.busted : lastMode === 'won' ? ui.win : null;
     if (!active) return;
     const controls = Array.from(active.querySelectorAll('button:not([disabled]), a[href]')).filter(el => !el.hidden);
     if (!controls.length) return;
