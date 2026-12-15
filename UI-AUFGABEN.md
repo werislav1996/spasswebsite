@@ -128,6 +128,8 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] Fünf Kapitel, vier Kontrollpunkte im laufenden Durchgang, optionaler Snack und Finale in zwei Phasen.
 - [x] Minikarte, Kompass, Gesundheitsregeneration, Einsatzbericht und optionaler Funk bei lokal verfügbarer deutscher Stimme.
 - [x] Grafikeinstellungen und automatische Anpassung im Browser prüfen. Die frühere Vorschau bleibt unter dem Git-Tag `terminal-vorschau-d47373e` erhalten.
+- [x] Terminal 3.1 · General Ted begleitet Martin vom Check-in bis zur Kofferübergabe. Gepäckband, Gate-Scan und Rückweg durch die Kabine sind spielbar.
+- [x] Schritte, Kamerabewegung und Steuerung an das Lauftempo anpassen und die Bewegung im Mittelgang stabilisieren.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2

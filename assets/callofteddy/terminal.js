@@ -320,32 +320,54 @@ const captain=foes.find(f=>f.captain);
 const caseMesh=new T.Group();scene.add(caseMesh);
 function casePart(x,y,w,h,c){
   const m=new T.Mesh(new T.BoxGeometry(w,h,.5),new T.MeshLambertMaterial({color:c}));
-  m.position.set(x,y,0);caseMesh.add(m);
+  m.position.set(x,y,0);caseMesh.add(m);return m;
 }
 casePart(0,.45,1.2,.8,gold);casePart(0,.94,.41,.16,navy);
-for(const x of [-.4,.4])casePart(x,.46,.09,.83,navy);
+for(const x of [-.4,.4])casePart(x,.46,.09,.83,navy).scale.z=1.035;
+casePart(0,.58,.29,.23,navy).scale.z=1.05;
+casePart(0,.59,.19,.092,cream).scale.z=1.07;
 caseMesh.position.set(9.6,rise,jetZ);
+const bagView=caseMesh.clone();camera.add(bagView);bagView.visible=false;
+bagView.traverse(m=>{
+  if(!m.isMesh)return;
+  m.material=m.material.clone();m.material.depthTest=false;m.material.depthWrite=false;m.renderOrder=920;
+});
+function carryCase(){
+  bagView.visible=stage===8&&mode==='play';
+  if(!bagView.visible)return;
+  const t=Math.min(1,(clock-returnStart)*3.4),k=Math.tan(camera.fov*pi/360)*.51;
+  const swing=calm?0:Math.sin(player.stride)*player.moving;
+  bagView.scale.setScalar(k*.57*Math.min(1,camera.aspect*1.65));
+  bagView.position.set(k*(Math.min(.62,camera.aspect*.45)+swing*.022),k*(-1.18-(1-t)*.65+Math.abs(swing)*.035),-.51);
+  bagView.rotation.set(.18,-.41,.07+swing*.055);
+}
+const general=createGeneralTed({T,scene,shadow,paper,calm});
+let search=false,action=0,gateTime=0,tedTalking=0,returnStart=0,searchStart=0;
+const baggage=['Gelben Koffer an Band 01 prüfen',0,0,2.33];
+const currentTask=()=>search?baggage:tasks[stage];
 const tasks=[
   ['Gepäckschein an Schalter 03',-6.15,10.73,1.75],
   ['Flug TED 141 auf der Tafel suchen',7,5.7,1.95],
   ['Über die Rolltreppe zu Gate B7',1.1,4.3,1.24],
   ['Oben aussteigen',1.1,-5.65,1.44],
-  ['Gate B7 erreichen',-6,-17.8,1.55],
+  ['Bordpass bei Ted an Gate B7 scannen',-6,-17.8,1.64],
   ['Durch die Brücke ins Flugzeug',-6,jetZ,.54],
   ['Kapitänin Diana stoppen',8,jetZ,0],
-  ['Futterkoffer einsammeln',9.6,jetZ,1.3]
+  ['Futterkoffer einsammeln',9.6,jetZ,1.3],
+  ['Koffer zu General Ted bringen',-6.89,jetZ,1.97]
 ];
-const chapters=['Letzter Aufruf','Verspätung','Gate B7','Boarding','Captain Diana'];
-const chapterAt=[0,1,2,2,2,3,4,4];
+const chapters=['Teds Gepäck','Flug TED 141','Gate B7','Boarding','Captain Diana'];
+const chapterAt=[0,1,2,2,2,3,4,4,4];
 const calls=[
-  'General Ted · Schalter 03. Die gelbe Karte gehört mir.',
-  'General Ted · Der Flug steht auf der Tafel. Beeil dich!',
+  'General Ted · Martin! Hol meinen Gepäckschein an Schalter 03.',
+  'General Ted · Bordpass gefunden! Schau auf der Tafel nach dem Gate.',
   'Abflug · TED 141 nach Mallorca. Neues Gate B7.',
   'General Ted · Nimm die Rolltreppe nach oben.',
   'General Ted · Links zum Gate. Rechts gibt’s bei Martin Burger einen Bonus.',
-  'Bordfunk · Letzter Aufruf für Flug TED 141.',
+  'General Ted · Gate offen. Ich folge dir an Bord.',
   'General Ted · Nach rechts! Diana hat schon zwei Dosen geöffnet.',
-  'General Ted · Alles, was noch übrig ist, in den Koffer!'
+  'General Ted · Nimm den goldenen Futterkoffer vorne mit!',
+  'General Ted · Hier hinten, Martin! Bring mir den Koffer.'
 ];
 const quips={security:'Ausweis und Pfotenabdruck, bitte!',ground:'Dieser Koffer ist zu schwer!',police:'Die Lounge ist gesperrt.',crew:'Noch jemand Katzenmilch?',heavy:'Hier geht es nur mit Bordkarte weiter.',elite:'Das Boarding ist beendet.',captain:'Nächster Halt: Mallorca!'};
 let checkpoint=null,stats,regenDelay=0,chapterTime=0,bonus=false,secondAct=false,phaseStart=0,finishTime=0;
@@ -435,6 +457,8 @@ function sound(hz,end,length,volume=.04){
 function message(text,seconds=2.25){
   const [who,...parts]=text.split(' · ');
   const line=parts.join(' · ');
+  $('notice').classList.toggle('ted',who==='General Ted');
+  tedTalking=who==='General Ted'?clock+seconds:0;
   $('notice').replaceChildren();
   if(line){
     const speaker=document.createElement('b');speaker.textContent=who+'  /  ';
@@ -468,20 +492,22 @@ function saveProgress(){
 }
 function restoreProgress(){
   const c=checkpoint;
+  search=false;action=0;gateTime=clock-2;caseMesh.visible=true;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
-    clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0});
+    clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0});
   foes.forEach((f,i)=>{
     f.nextSight=0;f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
   });
-  stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+tasks[stage][0]);
+  stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+currentTask()[0]);
 }
 function reset(){
-  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,moving:0,sprint:0};
+  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0};
+  search=false;action=gateTime=tedTalking=returnStart=0;
   checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
-  stats={shots:0,hits:0,retries:0};caseMesh.visible=true;cabinDoor.visible=false;
-  view.reset();aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
+  stats={shots:0,hits:0,retries:0};caseMesh.position.set(9.6,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
+  view.reset();bagView.visible=false;aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
     f.hp=f.maxHp;f.mesh.visible=f.shade.visible=false;f.wait=1.4;f.flash=f.shot=f.fall=0;f.x=f.start;
     f.nextSight=0;f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
@@ -491,12 +517,29 @@ function reset(){
   updateObjective();
 }
 function updateObjective(){
-  $('objective').querySelector('b').textContent='TED 141   /   '+['CHECK-IN','ABFLUG','AUFGANG','AUFGANG','GATE B7','BOARDING','KABINE','KABINE'][stage];
-  $('objective').querySelector('span').textContent=tasks[stage][0];
+  const carrying=stage===8;
+  $('hud').classList.toggle('carry',carrying);$('touch').classList.toggle('carry',carrying);
+  $('action').hidden=true;
+  $('objective').querySelector('b').textContent='TED 141   /   '+(search?'GEPÄCKBAND':['CHECK-IN','ABFLUG','AUFGANG','AUFGANG','GATE B7','BOARDING','KABINE','KABINE','ÜBERGABE'][stage]);
+  $('objective').querySelector('span').textContent=currentTask()[0];
 }
 function advance(){
+  action=0;
+  if(stage===0&&!search){
+    search=true;searchStart=clock;updateObjective();chime();
+    message('General Ted · Mein Bordpass steckt im gelben Koffer auf Band 01.',4.1);return;
+  }
+  search=false;
+  if(stage===4){
+    gateTime=clock;
+    sound(560,1120,.2,.058);
+  }
+  if(stage===7){
+    sound(315,132,.18,.07);returnStart=clock;caseMesh.visible=false;clearEffects();focus(false);
+    player.reload=player.swap=player.cooldown=0;firing=queued=false;
+  }
   if(stage===tasks.length-1){
-    caseMesh.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
+    caseMesh.visible=false;bagView.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
   }
   stage++;updateObjective();
   const chapter=chapterAt[stage]!==chapterAt[stage-1];
@@ -507,6 +550,7 @@ function walkable(x,z){
   if(z>19.62||x< -15.6||x>27.6)return false;
   if(x>15.6&&(z< -18.64||z> -5.35))return false;
   if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
+  if(stage<5&&z< -18.57)return false;
   if(stage>=6&&z>-28.3&&z<-27.6)return false;
   if(z<-18.64){
     const bridge=Math.abs(x+6)<1.21&&z>=jetZ-.45;
@@ -526,8 +570,10 @@ function sight(x,z,u,v){
 }
 function pointCamera(){
   const p=player;
-  camera.position.set(p.x,1.57+floorAt(p.z),p.z);
-  camera.rotation.set(p.pitch,-p.yaw,0,'YXZ');camera.updateMatrixWorld();
+  const weight=calm?0:p.moving*(1-aimMix);
+  const bob=Math.sin(p.stride*2)*weight*(.014+.01*p.sprint);
+  camera.position.set(p.x,1.57+floorAt(p.z)+bob,p.z);
+  camera.rotation.set(p.pitch,-p.yaw,weight*(p.lean*.012+Math.sin(p.stride)*.003),'YXZ');camera.updateMatrixWorld();
 }
 function look(dx,dy){
   const k=(mobile?.0046:.00245)*(aim?.6:1);
@@ -542,32 +588,48 @@ function move(dt){
   const sprint=!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94)&&!firing&&!p.reload;
   p.moving+=(Math.min(1,amount)-p.moving)*Math.min(1,dt*12);
   p.sprint+=(Number(sprint)-p.sprint)*Math.min(1,dt*10);
-  const step=dt*(aim?2.9:sprint?6.9:4.65)/Math.max(1,amount);
+  const startX=p.x,startZ=p.z;
+  const speed=4.65-1.75*aimMix+2.25*p.sprint;
+  const step=dt*speed*(.6+.4*p.moving)/Math.max(1,amount);
+  p.lean+=(clamp(-side,-1,1)-p.lean)*Math.min(1,dt*10);
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
   let x=p.x+(s*forward+c*side)*step;
-  const z=p.z+(s*side-c*forward)*step;
+  let z=p.z+(s*side-c*forward)*step;
   if(Math.abs(x)<.31&&((p.z>=4.31&&z<4.31)||(p.z<=-5.32&&z>-5.32)))x=x<0?-.34:.34;
-  if(stage===6&&Math.abs(p.x+6)<1.21&&Math.abs(p.z-jetZ)<.56&&Math.abs(side*c+s*forward)>.65){
-    p.z+=(jetZ-p.z)*Math.min(1,dt*10);
+  // Let the thumb drift a little while following the narrow cabin aisle.
+  if(stage>=6&&Math.abs(p.z-jetZ)<=.56&&Math.abs(side*c+s*forward)>.55){
+    p.z+=(jetZ-p.z)*Math.min(1,dt*7);
+    z=p.z+(z-startZ)*.5;
   }
   if(walkable(x,p.z))p.x=x;
   if(walkable(p.x,z))p.z=z;
+  const distance=Math.hypot(p.x-startX,p.z-startZ);
+  if(distance<.001)p.moving*=Math.max(0,1-dt*16);
+  const cadence=1.55+p.sprint*.19;
+  p.stepDistance+=distance;p.stride+=distance*pi/cadence;
+  if(p.stepDistance>=cadence){
+    p.stepDistance-=cadence;
+    const soft=p.z<-28,metal=p.z<-19||p.z<4&&p.z>-5;
+    sound(soft?98:metal?220:149,soft?44:metal?87:59,.086,soft?.027:.04);
+    if(metal)sound(520,180,.042,.009);
+    if(stage===8)sound(610,320,.04,.009);
+  }
   if(p.z<4.31&&p.z>-5.35&&walkable(p.x,p.z-dt*1.7))p.z-=dt*1.7;
   pointCamera();
 }
 function switchWeapon(index=1-player.weapon){
   const p=player;
-  if(p.swap||p.weapon===index)return;
+  if(stage===8||p.swap||p.weapon===index)return;
   p.reload=0;p.next=index;p.swap=.46;p.clips[p.weapon]=p.ammo;
   p.cooldown=0;sound(240,94,.09);
 }
 function reload(){
   const p=player,spec=loadout[p.weapon];
-  if(!p.reload&&!p.swap&&p.ammo<spec.capacity){p.reload=spec.duration;sound(220,110,.1);}
+  if(stage!==8&&!p.reload&&!p.swap&&p.ammo<spec.capacity){p.reload=spec.duration;sound(220,110,.1);}
 }
 function fire(){
   const p=player;
-  if(p.cooldown>0||p.reload||p.swap)return;
+  if(stage===8||p.cooldown>0||p.reload||p.swap)return;
   if(!p.ammo){reload();return;}
   stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(p.weapon);
   ray.setFromCamera({x:0,y:0},camera);
@@ -585,7 +647,7 @@ function fire(){
     }
   }
   if(victim){
-    stats.hits++;hit=.13;victim.flash=.13;victim.hp--;
+    stats.hits++;sound(890,480,.046,.022);hit=.13;victim.flash=.13;victim.hp--;
     if(!victim.hp){victim.fall=.001;sound(600,200,.16);}
   }else{
     // Stop the visual trace at the first opaque piece of scenery.
@@ -641,7 +703,7 @@ function enemies(dt){
     }
     f.wait-=dt;f.alert=f.wait<.51;
     if(f.alert&&!f.locked){f.goal.copy(camera.position);f.locked=true;}
-    if(!f.spoken&&clock>noticeUntil&&dist<10){
+    if(!f.spoken&&clock>noticeUntil&&dist<10&&!action){
       message('Diana · '+quips[f.role],1.8);f.spoken=true;
     }
     if(f.wait<=0){
@@ -674,24 +736,33 @@ function animateActors(dt){
   updateSparks(dt);
 }
 function hud(){
-  const p=player,[,x,z]=tasks[stage],d=Math.hypot(x-p.x,z-p.z);
+  const p=player,[,x,z]=currentTask(),d=Math.hypot(x-p.x,z-p.z);
   const marker=$('marker'),a=Math.atan2(x-p.x,p.z-z)-p.yaw;
   const delta=Math.atan2(Math.sin(a),Math.cos(a));
   target.set(x,floorAt(z)+1.32,z).project(camera);
   const behind=Math.abs(delta)>pi/2;
   const u=behind?Math.sign(delta):target.x;
   marker.style.left=clamp((u+1)*innerWidth*.5,47,innerWidth-47)+'px';
-  marker.style.top=clamp(behind?innerHeight*.48:(1-target.y)*innerHeight*.5,innerHeight*.28,innerHeight*.68)+'px';
+  const lift=(stage===8||search) ? .12 : stage===0 ? .065 : 0;
+  const markerY=behind?.48:(1-target.y)*.5;
+  marker.style.top=clamp(markerY-lift,.29,.68)*innerHeight+'px';
   const arrow=u<-.88?'←':u>.88?'→':'◇';
   if(marker.firstElementChild.textContent!==arrow)marker.firstElementChild.textContent=arrow;
   const meters=Math.ceil(d)+' m';
   if(marker.lastElementChild.textContent!==meters)marker.lastElementChild.textContent=meters;
-  marker.hidden=(stage===6&&Math.abs(delta)<.53)||(aimMix>.2&&Math.abs(u)<.36&&Math.abs(target.y)<.45);
+  marker.hidden=action>0||(stage===6&&Math.abs(delta)<.53)||(aimMix>.2&&Math.abs(u)<.36&&Math.abs(target.y)<.45);
   $('boss').hidden=stage!==6;$('boss').querySelector('progress').value=captain.hp;
   const bearing=(Math.round(p.yaw*180/pi)%360+360)%360;
   label('bearing',headings[Math.round(bearing/45)%8]+' '+String(bearing).padStart(3,'0')+'°');
   $('ticks').style.backgroundPosition=(-bearing*1.11)+'px 0';
-  radar(p,foes,tasks[stage],clock,quality===0);
+  radar(p,foes,currentTask(),clock,quality===0,general);
+  const progress=$('action');
+  progress.hidden=action<=0;
+  if(action>0){
+    const caption=search?'BORDPASS SUCHEN':stage===4?'TED SCANNT DEN PASS':'KOFFER ÜBERGEBEN';
+    if(progress.firstElementChild.textContent!==caption)progress.firstElementChild.textContent=caption;
+    progress.lastElementChild.style.transform='scaleX('+action+')';
+  }
   label('hp',Math.ceil(p.hp)+' HP');
   $('health').style.transform='scaleX('+Math.min(1,p.hp/100)+')';
   $('status').classList.toggle('low',p.hp<35);$('status').classList.toggle('bonus',p.hp>100);
@@ -735,17 +806,29 @@ function step(dt){
     message('Kapitänin Diana · Anschnallen, Martin!',2);chime();
   }
   if(!player.hp){overlay('lost');return;}
-  if(firing||queued){fire();queued=false;}
-  const [,x,z,r]=tasks[stage];
+  if(firing||queued){
+    const buffered=queued&&player.cooldown>0&&player.cooldown<.095&&!player.reload&&!player.swap;
+    fire();queued=buffered;
+  }
+  if(search){
+    const bag=lobby.bagAt(calm?0:clock);
+    baggage[1]=bag.x;baggage[2]=bag.z;
+  }
+  const [,x,z,r]=currentTask();
   const near=Math.hypot(player.x-x,player.z-z)<r;
   const onLift=(stage===2&&player.z<4.25)||(stage===3&&player.z<=-5.26);
   const inAisle=stage===5&&Math.abs(player.z-jetZ)<.54&&Math.abs(player.x+6)<1.4;
-  const done=stage===6 ? !captain.hp : near||onLift||inAisle;
+  const scan=search||stage===4||stage===8;
+  if(scan){
+    const duration=search?.48:stage===4?.86:.55;
+    action=clamp(action+(near?dt/duration:-dt*1.7),0,1);
+  }
+  const done=stage===6 ? !captain.hp : scan?action>=1:near||onLift||inAisle;
   if(done)advance();
 
 }
 function focus(on){
-  aim=on;$('aim').setAttribute('aria-pressed',String(on));
+  aim=on&&stage!==8;$('aim').setAttribute('aria-pressed',String(aim));
 }
 function clear(){
   keys.clear();touches.clear();firing=queued=false;stick.x=stick.y=0;$('nub').style.transform='';focus(false);
@@ -767,8 +850,9 @@ function overlay(next){
     }
   }
   $('title').textContent=paused?'PAUSE':won?'KOFFER GESICHERT':'EINSATZ BEENDET';
-  $('intro').textContent=paused?tasks[stage][0]:won?'Ted hat sein Futter zurück. Flug TED 141 startet mit einer Dose weniger.':'Diana hat den Koffer noch. Versuch es noch einmal.';
+  $('intro').textContent=paused?currentTask()[0]:won?'General Ted: „Ausgezeichnet, Martin. Die erste Dose geht auf mich.“':'Diana hat den Koffer noch. Versuch es noch einmal.';
   $('go').textContent=paused?'Fortsetzen  →':next==='lost'&&checkpoint?'Ab Kontrollpunkt  →':'Erneut spielen  →';
+  $('brief').classList.toggle('victory',won);
   $('restart').hidden=!(paused||next==='lost'&&checkpoint);
   if(next==='lost'&&checkpoint)$('intro').textContent='Weiter ab Kapitel '+(chapterAt[checkpoint.stage]+1)+' · '+chapters[chapterAt[checkpoint.stage]]+'.';
 }
@@ -811,7 +895,9 @@ document.addEventListener('mousemove',e=>{if(mode==='play'&&document.pointerLock
 document.addEventListener('contextmenu',e=>e.preventDefault());
 function joystick(e){
   const r=$('pad').getBoundingClientRect(),x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2;
-  const d=Math.max(32,Math.hypot(x,y));stick.x=x/d;stick.y=y/d;
+  const dist=Math.hypot(x,y),range=r.width*.34;
+  const scale=clamp((dist-4)/(range-4),0,1)/Math.max(.01,dist);
+  stick.x=x*scale;stick.y=y*scale;
   $('nub').style.transform='translate('+stick.x*30+'px,'+stick.y*30+'px)';
 }
 for(const id of ['look','pad','fire','aim','load','switch']){
@@ -826,7 +912,7 @@ for(const id of ['look','pad','fire','aim','load','switch']){
     const shot=id==='fire'||(id==='look'&&e.pointerType==='mouse');
     touches.set(e.pointerId,{x:e.clientX,y:e.clientY,id,shot});
     if(id==='pad')joystick(e);
-    if(shot)firing=queued=true;
+    if(shot&&stage!==8)firing=queued=true;
   };
 }
 window.addEventListener('pointermove',e=>{
@@ -892,24 +978,32 @@ function draw(ms){
   const dt=Math.min(.065,elapsed);last=ms;
   if(mode==='play'){
     $('ribbon').hidden=clock-chapterTime>2.2;
-    ticket.visible=stage===0;bonusLabel.visible=!bonus;
+    ticket.visible=stage===0&&!search;bonusLabel.visible=!bonus;
     if(!calm)ticket.position.y=1.56+.065*Math.sin(clock*3);
     cabinDoor.visible=stage>=6;
     if(cabinDoor.visible)cabinDoor.position.x=-6+(calm?0:3.23*clamp(1-(clock-chapterTime)*1.5,0,1));
     updateBoard(clock,stage);if(!calm)escalator(clock);
-    lobby(clock,player,calm,quality===0);shops(clock,player,calm,quality===0);apron(clock,player,calm,quality===0);
+    lobby(clock,player,calm,quality===0,search,stage>=5);shops(clock,player,calm,quality===0);apron(clock,player,calm,quality===0);
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     if(mode!=='play'){requestAnimationFrame(draw);return;}
     animateActors(dt);
+    general.update({player,stage,search,searchStart,time:clock,gateTime,carrying:stage===8,talking:clock<tedTalking});
     const p=player,spec=loadout[p.weapon];
-    const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix);
-    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
-    view.update({dt,time:clock,weapon:p.weapon,aim:aimMix,kick:p.cooldown/spec.delay,
+    const fov=(camera.aspect<.8?85:67)*(1-.25*aimMix)+(calm?0:4*p.sprint*(1-aimMix));
+    if(Math.abs(camera.fov-fov)>.01){camera.fov=fov;camera.updateProjectionMatrix();}
+    carryCase();
+    if(stage===8)view.reset();else view.update({dt,time:clock,weapon:p.weapon,aim:aimMix,kick:p.cooldown/spec.delay,
       reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.moving,sprint:p.sprint,calm});
     hud();
   }else if(mode==='won'){
     const t=calm?1:clamp((ms-finishTime)/4800,0,1);
-    camera.position.set(19-t*7,6.3+t*2,-20.4-t*2);camera.lookAt(2,4,-30);
+    camera.fov=54;camera.updateProjectionMatrix();
+    const eye={x:(camera.aspect<.9?-2.72:-3.82)+t*.28,z:jetZ+.19};
+    general.update({player:eye,stage:8,search:false,time:clock+t*5,gateTime,carrying:true,talking:t<.74});
+    caseMesh.visible=true;caseMesh.position.set(-6.45,rise,jetZ-.71);caseMesh.rotation.y=1.22;
+    const portraitEnd=camera.aspect<.9;
+    camera.position.set(eye.x,rise+1.27,eye.z);
+    camera.lookAt(-6.89,rise+(portraitEnd?.35:.99),jetZ+(portraitEnd?0:Math.min(1.25,camera.aspect*.57)));
     apron(ms*.001,player,calm,quality===0);
   }else if(mode==='intro'){
     const narrow=innerWidth<innerHeight;

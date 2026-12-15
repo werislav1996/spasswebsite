@@ -30,15 +30,23 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
   bags.frustumCulled=false;scene.add(bags);
   const colors=[0xcb562c,0x19656f,0xe3b745,0x29557c,0x8e4233,0x733947,0x424955,0x22928c];
   for(let i=0;i<8;i++)[colors[i],navy,cream,steel,steel].forEach((c,j)=>bags.setColorAt(i*5+j,new T.Color(c)));
+  const claim=sign('TED  141',0,1.56,0,1.05,.36,'#17382c','#dbff87');
+  claim.visible=false;
+  const luggage={x:0,z:0};
+  function bagAt(i,time){
+    const a=(i*1.82+time*.67)%14.56,half=a<7.28?1:-1,t=a%7.28;
+    const u=Math.max(0,t-5.6)*Math.PI/1.68;
+    luggage.x=-9.5+half*(Math.min(5.6,t)-2.8+.55*Math.sin(u));
+    luggage.z=15.6+half*.61*Math.cos(u);
+    return luggage;
+  }
   function belt(time){
     let idx=0;
     function piece(x,y,z,w,h,d){
       dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.updateMatrix();bags.setMatrixAt(idx++,dummy.matrix);
     }
     for(let i=0;i<8;i++){
-      const a=(i*1.82+time*.67)%14.56,half=a<7.28?1:-1,t=a%7.28;
-      const u=Math.max(0,t-5.6)*Math.PI/1.68;
-      const x=-9.5+half*(Math.min(5.6,t)-2.8+.55*Math.sin(u)),z=15.6+half*.61*Math.cos(u);
+      const {x,z}=bagAt(i,time);
       const h=.49+i%3*.075;
       piece(x,.54+h/2,z,.82,h,.56);piece(x,h+.586,z,.26,.083,.09);
       piece(x+.2,h+.476,z+.287,.13,.1,.014);
@@ -75,13 +83,18 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
     m.position.set(x,rise+.268,z);scene.add(m);tags.push(m);
   }
   let last=-1;
-  return (time,p,calm,low)=>{
+  const update=(time,p,calm,low,search,gateOpen)=>{
+    claim.visible=search;
+    if(search){
+      const {x,z}=bagAt(2,calm?0:time);
+      claim.position.set(x,1.61,z);claim.rotation.y=Math.atan2(p.x-x,p.z-z);
+    }
     if(!calm&&p.z>0&&(!low||Math.floor(time*12)!==last)){
       belt(time);last=Math.floor(time*12);
     }
     const ad=calm?0:Math.floor(time/6)%ads.length;
     posters.forEach((m,i)=>m.visible=i===ad);
-    const gap=calm?1:Math.max(0,Math.min(1,4.6-Math.hypot(p.x+6,p.z+19)));
+    const gap=gateOpen?(calm?1:Math.max(0,Math.min(1,4.6-Math.hypot(p.x+6,p.z+19)))):0;
     doors.forEach((m,i)=>m.position.x=-6+(i?1:-1)*(.77+gap*1.56));
     for(const m of tags){
       if(time<.12)m.userData.down=undefined;
@@ -90,4 +103,6 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
       m.rotation.z=t*1.58;m.position.y=rise+.268-t*.105;
     }
   };
+  update.bagAt=time=>bagAt(2,time);
+  return update;
 };

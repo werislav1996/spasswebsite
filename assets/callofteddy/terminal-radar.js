@@ -56,7 +56,7 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
     g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#0b171c';g.lineWidth=stroke;g.stroke();
   }
   let last=-1,lastX,lastZ;
-  return function renderRadar(player,foes,task,clock,low){
+  return function renderRadar(player,foes,task,clock,low,ted){
     if(clock>=last&&clock-last<(low?.09:.043)&&task?.[1]===lastX&&task?.[2]===lastZ)return;
     last=clock;lastX=task?.[1];lastZ=task?.[2];
     const c=Math.cos(player.yaw),s=Math.sin(player.yaw);
@@ -68,6 +68,14 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
     g.drawImage(base,left,top,base.width/unit,base.height/unit);
     if(task&&task[1]>0&&task[2]<-28){g.fillStyle='#ef8e64';g.fillRect(-7.44,-28.23,2.88,.34);}
     g.restore();g.drawImage(overlay,-center,-center);
+    if(ted?.visible){
+      const dx=ted.position.x-player.x,dz=ted.position.z-player.z;
+      const x=pixels*(c*dx+s*dz),z=pixels*(c*dz-s*dx);
+      if(Math.hypot(x,z)<107){
+        circle(x,z,14,'#17392b');g.fillStyle='#deff93';g.font='bold 24px monospace';
+        g.textAlign='center';g.textBaseline='middle';g.fillText('T',x,z);
+      }
+    }
     for(const f of foes){
       if(!(f.hp>0&&f.mesh.visible))continue;
       const dx=f.x-player.x,dz=f.z-player.z;
