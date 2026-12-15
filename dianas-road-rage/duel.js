@@ -157,6 +157,7 @@
     ArrowRight: 'ArrowRight',
     ArrowUp: 'KeyW',
     ArrowDown: 'ArrowDown',
+    KeyM: 'KeyV',
     KeyJ: 'KeyQ',
     KeyL: 'KeyE',
     KeyK: 'KeyH',

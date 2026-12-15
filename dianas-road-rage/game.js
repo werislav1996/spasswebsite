@@ -470,7 +470,7 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
     opened
       ? () => {
           $('sheet').innerHTML = old;
@@ -927,6 +927,9 @@ function start(mode, i) {
     wheel: 0,
     hand: 0,
     side: 0,
+    glance: 1,
+    glanceSide: 1,
+    glanceUntil: -1.1,
     horn: 0,
     cool: 0,
     lives: 3,
@@ -1444,10 +1447,31 @@ function updateRival(a, dt) {
   if (g.mode === 'chase') destination = g.x;
   a.x = mix(a.x, destination, dt * (a.id === 'ted' ? 3.1 : 1.65));
 }
+// Turn the torso and head together. Keep the pose in race time for replay and pause.
+function turnHead(rider, target, dt) {
+  const old = rider.glance || 0;
+  rider.glance = old + clamp(target - old, -dt * 3.65, dt * 3.65);
+}
+function shoulderLook(dt) {
+  if (g.hand > 0.15) {
+    g.glanceSide = g.side === 2 ? g.glanceSide : g.side;
+    g.glanceUntil = g.t + 0.12;
+  }
+  const manual = held('KeyV');
+  if (manual && Math.abs(g.lean) > 0.45) g.glanceSide = Math.sign(g.lean);
+  const look = manual || g.t < g.glanceUntil || g.finished;
+  turnHead(g, look ? g.glanceSide : g.lean * 0.085, dt);
+  for (const a of g.npc) {
+    const distance = a.z - g.z;
+    if (!a.lookSide || Math.abs(a.glance || 0) < 0.1) a.lookSide = g.x < a.x ? -1 : 1;
+    turnHead(a, a.signal || (distance < 24 && distance > -3) ? a.lookSide : 0, dt);
+  }
+}
 function simulate(dt) {
   if (g.finished) return;
   const prev = g.t;
   g.t += dt;
+  shoulderLook(dt);
   if (g.t <= 0) {
     if (Math.ceil(prev) !== Math.ceil(g.t)) tone(360, 0.12, 0.25);
     return;
@@ -1520,6 +1544,10 @@ function simulate(dt) {
     if (d < 0 && !a.passed) {
       a.passed = true;
       if (dx < 0.95 && dx > (wide ? 0.54 : 0.48) && !g.hit) {
+        if (g.t > g.glanceUntil + 0.75 && !g.hand && !held('KeyV')) {
+          g.glanceSide = a.x < g.x ? -1 : 1;
+          g.glanceUntil = g.t + 0.72;
+        }
         flyBy(a.x - g.x, g.speed);
         anger(15);
         g.passes++;

@@ -751,7 +751,9 @@ function vehicle(a, d) {
     if (a.id) {
       c.translate(0, Math.sin(clock * 5 + a.turn) * 2);
       height = 77;
-      photo(a.id, 0, -54, 44, a.id === 'ted' ? 42 : 49);
+      const portrait = riderHeads.frame(a.id, a.glance || 0);
+      if (portrait) c.drawImage(portrait, -32 + 5 * (a.glance || 0), -86, 64, 64);
+      else photo(a.id, 0, -54, 44, 49);
       if (a.id === 'ted' && a.signal) label('♥', 26, -70, 23, '#ff6298');
       if (a.id === 'lara' && a.signal) label('★', 0, -78, 20, '#ffe390');
     }
@@ -918,7 +920,16 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   poly(ink, -45, -155, -25, -171, 25, -171, 45, -155, 30, -97, -30, -97);
   poly(accent, -39, -151, -22, -166, 22, -166, 39, -151, 26, -101, -26, -101);
   poly('#461551', -34, -143, 0, -127, 34, -143, 27, -114, 0, -102, -27, -114);
-  label('D', 0, -116, 34, '#fff9cf');
+  const rider = peer || g;
+  const driver = rider?.driver || 'diana';
+  const glance = hero ? 1 : rider?.glance || 0;
+  const twist = hero ? 0 : glance;
+  label(driver[0].toUpperCase(), -twist * 6, -116, 34, '#fff9cf');
+  if (!hero) {
+    line(ink, 26, -24, -148, twist * 10, -163, 24, -148);
+    line(accent, 18, -24, -148, twist * 10, -163, 24, -148);
+    line('#fff1e6', 4, -24, -149, twist * 10, -164, 24, -149);
+  }
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);
@@ -980,26 +991,13 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   rect(-24, -72, 48, 17, ink);
   rect(-22, -70, 44, 13, '#fff7e5');
   label(save.plate || 'ZH 1', 0, -59, (save.plate || '').length > 7 ? 10 : 12, ink);
-  c.translate(0, -195 - 4 * Math.sin(clock * 3));
-  c.rotate(hero ? 0.11 * Math.sin(clock * 2) : -lean * 0.36);
-  const face = hero ? 1.1 : 0.88;
-  c.scale(face, face);
-  if (hero || save.helmet) {
-    oval(0, -4, 54, 62, ink);
-    oval(0, -5, 51, 58, save.helmet === 2 ? '#ffe566' : accent);
-    oval(0, 0, 46, 54, ink);
-  }
-  if (hero || hand || ghost || g?.hit || !save.helmet) {
-    photo(peer?.driver || g?.driver || 'diana', 0, 2, 79, 112);
-    if (!hero && !ghost && g.hit > 0.8) label('★   ★', 0, -52, 30, '#ffda57');
-  } else {
-    oval(0, -4, 48, 57, ink);
-    oval(0, -6, 44, 52, save.helmet === 2 ? '#ffe675' : accent);
-    oval(0, -4, 38, 47, '#402253');
-    poly('#834788', -32, -27, -14, -46, 24, -40, 33, -24, 8, -27);
-    label('DIANA', 0, 8, 26, '#fff8db');
-    line(accent, 3, -22, 14, 22, 14);
-  }
+  c.translate(19 * twist, -199 - 3 * Math.sin(clock * 3) + 5 * Math.abs(twist));
+  c.rotate(hero ? 0.06 * Math.sin(clock * 2) : -lean * 0.36 + twist * 0.1);
+  const portrait = riderHeads.frame(driver, glance, hero ? save.helmet || 1 : save.helmet, accent);
+  const size = hero ? 154 : 142;
+  if (portrait) c.drawImage(portrait, -size / 2, -size / 2, size, size);
+  else photo(driver, 0, 2, 79, 112);
+  if (!hero && !ghost && g.hit > 0.8) label('★   ★', 0, -58, 30, '#ffda57');
   c.restore();
 }
 function finishGate(d) {

@@ -135,6 +135,19 @@
     };
     im.src = url;
   }
+  // Each actor reuses one texture. Only upload when the quantised pose changes.
+  function headKey(id, turn, helmet, tint, slot) {
+    const image = riderHeads.frame(id, turn, helmet, tint);
+    if (!image) return id;
+    const key = 'head-' + slot + '-' + id;
+    const tex = textures.get(key);
+    if (!tex) decal(key, new T.CanvasTexture(image));
+    else if (tex.image !== image) {
+      tex.image = image;
+      tex.needsUpdate = true;
+    }
+    return key;
+  }
   function signTexture(key, text, bg, fg, aspect = 3) {
     const canvas = document.createElement('canvas');
     canvas.width = 384;
@@ -594,7 +607,7 @@
       if (a.id) {
         const y = 2.32 + 0.08 * Math.sin(worldTime * 4 + a.z);
         part(sphere, 0, y, 0, 1.46, 1.36, 1.4, hue);
-        plate(a.id, 0, y, 0.76, a.id === 'ted' ? 1.83 : 1.27, 1.72);
+        plate(headKey(a.id, a.glance || 0, 0, hue, 'npc'), 0.14 * (a.glance || 0), y, 0.76, 2.08, 2.08);
         if (a.id === 'ted' && (a.paw || a.concern)) {
           const px = 1 + 0.21 * Math.sin(worldTime * 23);
           part(sphere, px, y + 0.4, 0.68, 0.59, 0.6, 0.48, '#9ca3bf');
@@ -885,27 +898,18 @@
     for (let s of [-1, 1]) light(s * 0.151, torso + 0.064, 0.438, 0.347, 0.068, 0.039, white, 0, 0, s * 0.41);
     box(0, 1.255, 0.39, 0.639, 0.14, 0.181, ink3);
     const head = 2.191 + bob + 0.026 * Math.sin(worldTime * 4);
-    if (!save.helmet && driver !== 'ted') {
-      part(sphere, 0, head, 0.139, 0.773, 0.948, 0.687, driver === 'diana' ? '#38213a' : '#47243b');
-    }
-    if (save.helmet && !fall) {
-      part(sphere, 0, head, -0.01, 1.071, 1.159, 1.02, save.helmet === 2 ? yellow : tint);
-      part(sphere, 0, head, 0.128, 0.982, 1.053, 0.875, ink3);
-      light(0, head + 0.46, 0.319, 0.43, 0.085, 0.24, white);
-    }
-    // Keep the projected face tangent to the helmet during the replay orbit.
-    const faceYaw = hero.replay ? view.rotation.y : a.lean * 0.185 || 0;
-    const faceRadius = save.helmet ? 0.533 : 0.407;
+    const turn = fall ? 1 : a.glance || 0;
+    const faceYaw = hero.replay ? view.rotation.y : 0;
     plate(
-      driver,
-      Math.sin(faceYaw) * faceRadius,
+      headKey(driver, turn, fall ? 0 : save.helmet, tint, isGhost ? 'ghost' : 'rider'),
+      0.17 * turn,
       head + 0.045,
-      0.128 + Math.cos(faceYaw) * faceRadius,
-      driver === 'ted' ? 1.17 : 0.83,
-      1.099,
+      0.22,
+      1.45,
+      1.45,
       -0.16,
       faceYaw,
-      -0.093 * (a.lean || 0),
+      -0.093 * (a.lean || 0) - 0.1 * turn,
     );
     if (fall) tag('★  ★  ★', 0, head + 0.824, 0.6, yellow);
     if (!main) tag(names[driver] || 'Diana', 0, head + 0.83, 0.31, ice);
