@@ -31,7 +31,7 @@ const alternate = {
 };
 const miss = [10,20,0];
 
-function play(number, route, shots, stars) {
+function play(number, route, shots, stars, verify) {
   const match = model.create(number - 1);
   const s = match.s;
   try {
@@ -50,6 +50,7 @@ function play(number, route, shots, stars) {
     }
     assert.equal(s.phase, stars >= 3 ? 'won' : 'lost');
     assert.equal(s.stars, stars);
+    if (verify) verify(s, match.events);
     if (stars >= 3) {
       assert.equal(s.targetsDown, s.targetsTotal);
       if (s.requiresRelease) assert.ok(s.released);
@@ -89,4 +90,32 @@ test('first missed shot is recoverable in the combination levels', () => {
 test('automatic opening of the first tin, and loss after three misses', () => {
   play(5, 0, [[35,78,0]], 5);
   play(24, 0, [miss, miss, miss], 1);
+});
+
+test('drawer: ordinary hits around the default aim drop the shelf, even without a boost', () => {
+  for (const angle of [32,35,38]) for (const power of [75,78,81]) {
+    play(7, 0, [[angle,power,0]], 5, (s, events) => {
+      assert.ok(events.some(e => e.type === 'latch' && e.kind === 'handle'));
+      assert.ok(s.released);
+      assert.ok(s.bodies.find(b => b.plugin.game.kind === 'tray').position.y > 520);
+    });
+  }
+  play(7, 0, [[35,100,705]], 5, (s, events) => {
+    assert.ok(events.some(e => e.type === 'latch' && e.kind === 'bell'));
+    assert.ok(s.bodies.some(b => b.plugin.game.kind === 'handle'));
+  });
+});
+
+test('a direct clear counts even with intact supports outside the feeder', () => {
+  for (const [level, shot] of [[6,[35,95,0]], [12,[35,100,810]], [16,[25,95,470]], [18,[35,78,0]], [23,[45,100,540]]]) {
+    play(level, 0, [shot], 5, s => assert.ok(!s.released));
+  }
+});
+
+test('the final attempt is still playable after two misses', () => {
+  for (const [level, shot] of [[6,[40,85,836]], [7,[35,78,0]], [9,[35,85,480]], [10,[35,95,791]]]) {
+    play(level, 0, [miss, miss, shot], 3);
+  }
+  play(24, 0, [miss, miss, normal[23][1]], 4, s => assert.ok(s.lastChance));
+  play(24, 1, [miss, miss, alternate[24][1]], 4, s => assert.ok(s.lastChance));
 });
