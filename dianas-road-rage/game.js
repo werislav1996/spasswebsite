@@ -1,0 +1,1925 @@
+'use strict';
+const $ = (id) => document.getElementById(id),
+  clamp = (n, min, max) => Math.min(max, Math.max(min, n)),
+  mix = (a, b, t) => a + (b - a) * t;
+// Name, briefing, rival, metres, sky stops, skyline and soundtrack tempo.
+const tracks = [
+  [
+    'Zürich · Feierabendhölle',
+    'Martin hat dich am Bellevue geschnitten. Zwischen Tramgeleisen und Grossmünster holst du ihn wieder ein!',
+    'martin',
+    1600,
+    '#532790',
+    '#ff797e',
+    '#ffdf8a',
+    '#803c78',
+    126,
+  ],
+  [
+    'Bern · Bundeshaus-Blitz',
+    'Martin hat eine Bundeshaus-Lieferung. Lass dich vor der Zytglogge nicht von seiner Burgerspur überraschen!',
+    'martin',
+    2100,
+    '#2952b8',
+    '#fa705e',
+    '#ffda8c',
+    '#96345b',
+    132,
+  ],
+  [
+    'Gotthard · Vollgas',
+    'Ted wartet vor dem Tunnel. Gib ihm einen Daumen hoch und folge seinen Zoomies über den Pass!',
+    'ted',
+    2600,
+    '#1655ad',
+    '#8be4fa',
+    '#fffbd4',
+    '#456ea2',
+    140,
+  ],
+  [
+    'Luzern · Seebrücke',
+    'Lara hat Vortritt gebucht. Überhole sie am Vierwaldstättersee, bevor sie an der Kapellbrücke abbiegt.',
+    'lara',
+    2900,
+    '#29367d',
+    '#bc73e7',
+    '#ffba97',
+    '#5f438c',
+    136,
+  ],
+  [
+    'Emmental · Kuh-Chaos',
+    'Ted hat die Kühe entdeckt. Pass auf die Traktoren auf und wink dem Kater mit dem Daumen zu!',
+    'ted',
+    3300,
+    '#305aa0',
+    '#68cbcd',
+    '#ffe685',
+    '#367073',
+    148,
+  ],
+  [
+    'Tessin · Turbo Ticino',
+    'Am Lago Maggiore jagt Martin der nächsten Gelateria nach. Nutze die Tunnel für deinen Endspurt!',
+    'martin',
+    3750,
+    '#41359d',
+    '#f9658e',
+    '#ffa868',
+    '#802876',
+    152,
+  ],
+  [
+    'Basel · Neon Nights',
+    'Bei Regen am Rhein zieht Lara ihr Chefprivileg. Halt dich in ihrem Windschatten und kontere mit Turbo!',
+    'lara',
+    4050,
+    '#08082b',
+    '#44208f',
+    '#fd4998',
+    '#24154f',
+    157,
+  ],
+  [
+    'Swiss Grand Finale',
+    'Alle drei wollen den letzten Parkplatz. Ein Hoch auf Ted und Vollgas durch die Schweiz!',
+    'lara',
+    4750,
+    '#260d58',
+    '#ec4976',
+    '#ffce6f',
+    '#60286d',
+    164,
+  ],
+];
+const finalStage = tracks.length - 1,
+  allMedals = (1 << tracks.length) - 1;
+const modesList = {
+  career: 'Karriere',
+  quick: 'Schnellrennen',
+  endless: 'Endlos-Wahnsinn',
+  time: 'Zeitrennen',
+  boss: 'Bossrennen',
+  chase: 'Burger-Verfolgung',
+};
+const bikes = [
+  ['Dianas Dienstmofa', 0, 150, 1.1],
+  ['Pink Panther', 350, 195, 1.22],
+  ['Radau 600', 780, 230, 1.12],
+  ['Mittelfinger 900 RR', 1250, 270, 1.04],
+  ['Diana Unleashed', 1900, 310, 1.16],
+];
+const paints = ['#ff2489', '#08decb', '#ff9028', '#b776fe', '#fbeb51', '#ecf7ff', '#84fa16', '#e53344'];
+const names = { martin: 'Martin', lara: 'Lara', ted: 'Ted' },
+  rivals = Object.keys(names);
+const defaults = {
+  level: 0,
+  medals: 0,
+  bike: 0,
+  bikes: [0],
+  paint: 0,
+  coins: 0,
+  music: 0.35,
+  fx: 0.65,
+  motor: 0.25,
+  high: true,
+  records: {},
+  ghost: {},
+  distance: 0,
+  played: 0,
+  wins: 0,
+  gestures: 0,
+  fury: 0,
+  longest: 0,
+  grades: [0, 0, 0, 0],
+  horn: 0,
+  helmet: 0,
+  help: true,
+  plate: 'ZH 1',
+  neon: 1,
+  rims: 0,
+  exhaust: 0,
+  bestCombo: 0,
+  likes: 0,
+  radio: 0,
+  greetings: 0,
+  jumps: 0,
+  shortcuts: 0,
+  chases: 0,
+  photoWins: 0,
+  difficulty: 1,
+};
+const saveKey = 'diana.rage.v2';
+let save = { ...defaults },
+  volatile = false;
+// V1's sixth bike becomes the fifth; its Executive is exchanged for a 900 RR.
+// Preserve legacy time-trial records as an archive since course lengths changed.
+function migrate(v1) {
+  const map = [0, 1, 2, 3, 3, 4];
+  const oldBikes = v1.bikes || [0];
+  const refund = oldBikes.includes(4) ? (oldBikes.includes(3) ? 1450 : 200) : 0;
+  const medals = v1.medals || 0;
+  return {
+    ...v1,
+    coins: (v1.coins || 0) + refund,
+    bikes: [...new Set(oldBikes.map((i) => map[i]))],
+    bike: map[v1.bike] || 0,
+    level: medals === 63 ? 6 : v1.level || 0,
+    legacyRecords: v1.records || {},
+    records: {},
+    ghost: {},
+    grades: [...(v1.grades || [0, 0, 0]).slice(0, 3), 0],
+  };
+}
+try {
+  const current = localStorage.getItem(saveKey);
+  const old = localStorage.getItem('diana.rage.v1');
+  if (current) Object.assign(save, JSON.parse(current));
+  else if (old) {
+    Object.assign(save, migrate(JSON.parse(old)));
+    persist();
+  }
+} catch {
+  volatile = true;
+}
+function persist() {
+  try {
+    localStorage.setItem(saveKey, JSON.stringify(save));
+    volatile = false;
+  } catch {
+    volatile = true;
+  }
+}
+const displayTime = (v) => {
+  const hundredths = Math.round(v * 100);
+  return (
+    Math.floor(hundredths / 6000) +
+    ':' +
+    String(Math.floor(hundredths / 100) % 60).padStart(2, '0') +
+    '.' +
+    String(hundredths % 100).padStart(2, '0')
+  );
+};
+let state = 'home',
+  g = null,
+  back = null,
+  keys = {},
+  pad = {},
+  enemy = 0;
+const button = (title, action, cls = '') =>
+  '<button class="' + cls + '" onclick="' + action + '">' + title + '</button>';
+function dialog(title, body, exit = home) {
+  back = exit;
+  $('sheet').dataset.view = '';
+  $('modal').hidden = false;
+  $('sheet').innerHTML = '<h1>' + title + '</h1>' + body + (exit ? button('← Zurück', 'back()') : '');
+  $('sheet').scrollTop = 0;
+}
+// Keep the background menu and riding controls out of the tab order during a dialog.
+const overlay = $('modal');
+const syncFocus = () => {
+  $('race').inert = $('home').inert = !overlay.hidden;
+  if (!overlay.hidden && !overlay.contains(document.activeElement)) {
+    $('sheet').tabIndex = -1;
+    $('sheet').focus({ preventScroll: true });
+  }
+};
+new MutationObserver(syncFocus).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
+function home() {
+  if (g?.mode === 'duel') window.endDuel?.();
+  state = 'home';
+  g = null;
+  keys = {};
+  back = null;
+  $('modal').hidden = $('race').hidden = true;
+  $('home').hidden = false;
+  $('career').innerText =
+    save.medals === allMedals
+      ? 'Karriere · alle Rennen'
+      : save.level
+        ? 'Weiter · Rennen ' + (save.level + 1)
+        : 'Karriere starten';
+}
+function modes() {
+  dialog(
+    'Rennen wählen',
+    Object.entries(modesList)
+      .slice(1)
+      .map(([k, label]) => button(label, "choose('" + k + "')"))
+      .join('') +
+      (typeof window.duelMenu === 'function' ? button('Splitscreen · 2 Spieler', 'window.duelMenu()') : '') +
+      button('Karriere · Etappen', "choose('career')"),
+  );
+}
+const places = [
+  [236, 55],
+  [142, 118],
+  [229, 154],
+  [215, 96],
+  [179, 111],
+  [245, 222],
+  [169, 39],
+  [327, 137],
+];
+function locked(mode, i) {
+  return mode === 'career' && i > save.level;
+}
+function mapGraphic(mode) {
+  const itinerary = places.map(([x, y]) => x + ',' + y).join(' ');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 275" role="group" aria-label="Streckenkarte der Schweiz" style="display:block;width:100%">
+ <defs><pattern id="mesh" patternUnits="userSpaceOnUse" width="19" height="19"><path d="M0 19V0H19" fill="none" stroke="#60fff7" stroke-opacity=".19"/></pattern></defs>
+ <path d="M16 204 33 179 34 157 58 131 68 133 59 116 85 91 109 77 120 55 137 52 134 37 155 39 168 29 189 42 198 37 210 48 226 26 221 17 248 15 245 29 280 27 302 46 314 45 324 67 314 93 329 99 337 111 349 109 365 123 393 108 400 129 389 141 395 156 375 167 373 185 389 195 381 206 361 193 350 177 335 185 327 177 319 188 305 176 306 158 285 165 278 182 267 177 265 205 256 215 262 237 251 252 235 235 228 210 213 209 199 186 188 190 178 176 171 190 158 196 158 216 140 218 130 234 116 224 98 228 80 206 85 181 73 169 46 179 31 203Z" fill="#13214b" stroke="#45fff8" stroke-width="2"/>
+ <rect width="420" height="275" fill="url(#mesh)"/>
+ <path d="M38 176Q63 157 84 175L68 181 59 175Z M224 90l20 6-4 11-13-6-18 3 7-9z M237 57l19 14-11 0z M275 34l37 16-10-13z" fill="#64b7fc"/>
+ <polyline points="${itinerary}" fill="none" stroke="#ff5eae" stroke-width="3" stroke-dasharray="6 5"/>
+ ${places
+   .map(([x, y], i) => {
+     const off = locked(mode, i),
+       won = save.medals & (1 << i);
+     return `<g transform="translate(${x},${y})" ${off ? 'aria-hidden="true"' : `role="button" tabindex="0" aria-label="${tracks[i][0]}" style="cursor:pointer" onclick="brief('${mode}',${i})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.dispatchEvent(new Event('click'))}"`}>
+ <circle r="15" stroke="#180d32" stroke-width="3" fill="${off ? '#7b7791' : won ? '#ffe249' : save.level === i ? '#ff69b8' : '#67fcec'}"/>
+ <text y="6" text-anchor="middle" fill="#101533" font-family="monospace" font-weight="bold" font-size="18">${i + 1}</text></g>`;
+   })
+   .join('')}
+ </svg>`;
+}
+// Time trials, endless records and local duels retain identical rules on every setting.
+const assistedModes = ['career', 'quick', 'boss', 'chase'];
+const levels = ['Locker', 'Normal', 'Profi'];
+if (![0, 1, 2].includes(save.difficulty)) save.difficulty = 1;
+function difficultyControl() {
+  return (
+    '<label class="paceChoice">Schwierigkeit<select aria-label="Schwierigkeit" onchange="save.difficulty=Number(this.value);persist()">' +
+    levels
+      .map(
+        (name, i) =>
+          '<option value="' + i + '" ' + (save.difficulty === i ? 'selected' : '') + '>' + name + '</option>',
+      )
+      .join('') +
+    '</select></label>'
+  );
+}
+function choose(mode) {
+  const head =
+    mode === 'boss' || mode === 'quick'
+      ? '<div class="row">Rivale' +
+        button('‹', 'cycleEnemy(-1)') +
+        '<b id="enemy">' +
+        names[rivals[enemy]] +
+        '</b>' +
+        button('›', 'cycleEnemy(1)') +
+        '</div>'
+      : '';
+  const routes = tracks
+    .map(([title], i) => {
+      const label = ((save.medals >> i) & 1 ? '★ ' : '') + '0' + (i + 1) + ' · ' + title;
+      return locked(mode, i)
+        ? '<button disabled>🔒 ' + label + '</button>'
+        : button(
+            label,
+            "brief('" + mode + "'," + i + ')',
+            mode === 'career' && save.level === i ? 'primary' : '',
+          );
+    })
+    .join('');
+  dialog(
+    modesList[mode],
+    (assistedModes.includes(mode) ? difficultyControl() : '') +
+      head +
+      '<div class="tourMap"><div class="mapPane">' +
+      mapGraphic(mode) +
+      '</div><div class="routeList">' +
+      routes +
+      '</div></div>',
+    modes,
+  );
+  $('sheet').dataset.view = 'map';
+}
+function raceRoster(mode, i) {
+  if (mode === 'endless' || mode === 'time' || mode === 'duel') return [];
+  if (mode === 'chase') return ['martin'];
+  return mode === 'career' ? (i === finalStage ? rivals : [tracks[i][2]]) : [rivals[enemy]];
+}
+function cycleEnemy(n) {
+  enemy = (enemy + n + 3) % 3;
+  $('enemy').innerText = names[rivals[enemy]];
+}
+function brief(mode, index) {
+  if (mode === 'career' && $('modal').hidden) return choose(mode);
+  if (locked(mode, index)) return choose(mode);
+  const friendly = raceRoster(mode, index).includes('ted');
+  const [title, story, face, len] = tracks[index];
+  const text = {
+    career: 'Gewinne die Etappe, um die nächste freizuschalten.',
+    quick: 'Schlag deinen Rivalen im Verkehr.',
+    time: 'Fahr gegen deine persönliche Bestzeit. Dein Geist fährt ab der zweiten Runde mit.',
+    endless: 'Drei Zusammenstösse und die Fahrt ist vorbei. Wie weit kommst du?',
+    boss: 'Ein Duell mit besonders hartnäckigem Gegner.',
+    chase:
+      'Martin hat den Burger eingepackt. Er startet 65 Meter hinter dir. Erreicht sein Burger GT dich, ist die Flucht vorbei.',
+  }[mode];
+  const who =
+    mode === 'chase' ? 'martin' : mode === 'career' ? (index === finalStage ? 'ted' : face) : rivals[enemy];
+  dialog(
+    title,
+    '<small>' +
+      modesList[mode].toUpperCase() +
+      '  /  ' +
+      (mode === 'endless' ? '∞' : len + ' m') +
+      ' · ' +
+      districts[index].name +
+      ' · ' +
+      weatherNames[districts[index].weather[0]] +
+      '</small>' +
+      (movieModes.includes(mode)
+        ? '<p>' + (mode === 'career' ? story : text) + '</p>' + conversation(who, index, 'intro', mode)
+        : '<div class="row"><img class="portrait" alt="" src="../assets/cast/' +
+          (mode === 'quick' ? who : 'diana') +
+          '.webp"><p>' +
+          text +
+          '</p></div>') +
+      '<p class="pink">' +
+      bikes[save.bike][0] +
+      ' · ' +
+      maxSpeed() +
+      ' km/h' +
+      (assistedModes.includes(mode) ? ' · ' + levels[save.difficulty] : '') +
+      '</p>' +
+      (friendly
+        ? '<p class="pink">👍 Ted fährt mit! Beide Hände zeigen nur Daumen hoch. Applaus füllt den Turbo.</p>'
+        : '') +
+      '<p>Automatisch Gas · ← → lenken · ↓ bremsen · Q/E ' +
+      (friendly ? 'loben' : 'gestikulieren') +
+      ' · Leertaste für Turbo</p>' +
+      button('Losfahren  ▶', "start('" + mode + "'," + index + ')', 'primary') +
+      button('Steuerung', 'how()'),
+    () => choose(mode),
+  );
+}
+const stations = ['Neonpass FM', 'Gotthard Rock', 'Radio Chuchichäschtli', 'Aus'];
+function nextStation() {
+  save.radio = (save.radio + 1) % stations.length;
+  persist();
+  beat = 0;
+  nextBeat = 0;
+  if (state === 'play') notice('RADIO · ' + stations[save.radio], 1.25);
+  else if (state === 'paused' && $('sheet').querySelector('h1')?.textContent === 'Boxenstopp') pauseMenu();
+  else options();
+}
+function radioButton() {
+  return button('Radio · ' + stations[save.radio], 'nextStation()');
+}
+function resumeDialog() {
+  if (state === 'paused') pauseMenu();
+  else home();
+}
+function options() {
+  dialog(
+    'Optionen',
+    ['music', 'motor', 'fx']
+      .map(
+        (k, i) =>
+          '<div class="row"><label for="' +
+          k +
+          '">' +
+          ['Musik', 'Motor', 'Effekte'][i] +
+          '</label><input id="' +
+          k +
+          '" type="range" min="0" max="100" value="' +
+          save[k] * 100 +
+          '" oninput="save.' +
+          k +
+          '=this.value/100;persist()"></div>',
+      )
+      .join('') +
+      radioButton() +
+      difficultyControl() +
+      '<small>Ab dem nächsten Rennen. Locker bietet mehr Platz und schnellere Erholung. Profi nutzt das ursprüngliche Tempo der Rivalen.</small>' +
+      button(
+        'Grafik · ' + (save.high ? '3D' : '2D (Sparmodus)'),
+        'save.high=!save.high;persist();resize();options()',
+      ) +
+      button('Tipps · ' + (save.help ? 'An' : 'Aus'), 'save.help=!save.help;persist();options()') +
+      (document.fullscreenEnabled ? button('Vollbild umschalten', 'screenToggle()') : '') +
+      button('Steuerung', 'how()') +
+      '<p><small>' +
+      (volatile ? 'Speicherung nicht verfügbar' : 'Spielstand lokal auf diesem Gerät') +
+      '</small></p>',
+    resumeDialog,
+  );
+}
+function screenToggle() {
+  (document.fullscreenElement
+    ? document.exitFullscreen()
+    : document.documentElement.requestFullscreen()
+  ).catch(() => {});
+}
+function how() {
+  const old = $('sheet').innerHTML,
+    oldback = back,
+    opened = !$('modal').hidden;
+  dialog(
+    'So spielst du',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
+    opened
+      ? () => {
+          $('sheet').innerHTML = old;
+          back = oldback;
+        }
+      : home,
+  );
+}
+let viewed = 0;
+const maxSpeed = () => bikes[save.bike][2] + save.grades[0] * 6;
+const cantons = 'AG AI AR BE BL BS FR GE GL GR JU LU NE NW OW SG SH SO SZ TG TI UR VD VS ZG ZH'.split(' ');
+const accessories = {
+  horn: ['Stadthupe', 'Posthorn', 'Piepser'],
+  helmet: ['Ohne Helm', 'Neonhelm', 'Goldhelm'],
+  neon: ['Licht aus', 'Pink', 'Eisblau', 'Gold'],
+  rims: ['Chrom', 'Sport', 'Gold'],
+  exhaust: ['Serie', 'Doppel', 'Racing'],
+};
+function styleBike(field, value) {
+  save[field] = value;
+  if (field === 'horn') honk();
+  persist();
+  const scroll = $('sheet').scrollTop;
+  garage(viewed);
+  $('sheet').scrollTop = scroll;
+}
+function setPlate() {
+  const nr = $('plateNumber').valueAsNumber;
+  if (!(Number.isInteger(nr) && nr > 0 && nr <= 999999)) {
+    $('plateNumber').reportValidity();
+    return;
+  }
+  save.plate = $('canton').value + ' ' + nr;
+  persist();
+  window.previewBike?.($('bikePreview'), viewed);
+}
+function garage(index = save.bike) {
+  const controlsScroll = $('sheet').querySelector('.garageControls')?.scrollTop || 0;
+  viewed = (index + bikes.length) % bikes.length;
+  const [model, price, top, turn] = bikes[viewed],
+    owned = save.bikes.includes(viewed);
+  const [code, number] = save.plate.split(' ');
+  const paintButtons = paints
+    .map((col, i) => {
+      const need = [0, 0, 0, 0, 0, 1, 3, 6][i];
+      const locked = save.wins < need;
+      return `<button ${locked ? 'disabled' : ''} aria-label="Lack ${i + 1}${locked ? ' ab ' + need + ' Siegen' : ''}" aria-pressed="${i === save.paint}" style="background:${col};color:#201135" onclick="styleBike('paint',${i})">${locked ? '🔒' : i === save.paint ? '✓' : ' '}</button>`;
+    })
+    .join('');
+  const options = Object.entries(accessories)
+    .map(([k, labels], i) =>
+      button(
+        ['Hupe', 'Helm', 'Neon', 'Felgen', 'Auspuff'][i] + ' · ' + labels[save[k]],
+        "styleBike('" + k + "'," + ((save[k] + 1) % labels.length) + ')',
+      ),
+    )
+    .join('');
+  const tuning = ['Motor', 'Reifen', 'Bremsen', 'Turbo']
+    .map(
+      (label, i) =>
+        '<div class="row"><span>' +
+        label +
+        ' ' +
+        save.grades[i] +
+        '/3</span>' +
+        (save.grades[i] === 3 ? '✓' : button(100 + 100 * save.grades[i] + ' CHF', 'upgrade(' + i + ')')) +
+        '</div>',
+    )
+    .join('');
+  const purchase =
+    save.bike === viewed
+      ? '<p class="pink">✓ In Gebrauch</p>'
+      : owned || price <= save.coins
+        ? button(owned ? 'Auswählen' : 'Kaufen · ' + price + ' CHF', 'equip()', 'primary')
+        : '<p>Noch ' + (price - save.coins) + ' CHF bis zum Kauf</p>';
+  dialog(
+    'Garage · ' + save.coins + ' CHF',
+    `
+ <div class="turntable"><canvas id="bikePreview" width="640" height="300" aria-label="${model}"></canvas><div class="row">${button('‹', 'garage(viewed-1)')}<b>${model}</b>${button('›', 'garage(viewed+1)')}</div></div>
+ <div class="garageControls">
+ <p>${top + save.grades[0] * 6} km/h · Handling ${Math.round(turn * 100)} %</p>${purchase}
+ <h2>Lackierung</h2><div class="swatches">${paintButtons}</div>
+ ${save.wins < 6 ? '<small>Extralacke nach 1, 3 und 6 Siegen</small>' : ''}
+ <div class="pair">${options}</div>
+ <h2>Nummernschild</h2><div class="platePanel">
+ <select aria-label="Kanton" id="canton" onchange="setPlate()">${cantons.map((c) => '<option ' + (c === code ? 'selected' : '') + '>' + c + '</option>').join('')}</select>
+ <input type="number" id="plateNumber" required aria-label="Kennnummer" min="1" max="999999" step="1" value="${Number(number) || 1}" onchange="setPlate()">
+ </div><h2>Tuning für alle Motorräder</h2>${tuning}</div>`,
+  );
+  $('sheet').dataset.view = 'garage';
+  $('sheet').querySelector('.garageControls').scrollTop = controlsScroll;
+  window.previewBike?.($('bikePreview'), viewed);
+}
+function upgrade(i) {
+  let cost = 100 + save.grades[i] * 100;
+  if (save.coins < cost) return announceShop();
+  if (save.grades[i] < 3) {
+    const scroll = $('sheet').scrollTop;
+    save.grades[i]++;
+    save.coins -= cost;
+    persist();
+    garage(viewed);
+    $('sheet').scrollTop = scroll;
+  }
+}
+function announceShop() {
+  $('sheet').querySelector('h1').textContent = 'Zu wenig Guthaben';
+}
+function equip() {
+  if (!save.bikes.includes(viewed)) {
+    if (save.coins < bikes[viewed][1]) return;
+    save.coins -= bikes[viewed][1];
+    save.bikes.push(viewed);
+  }
+  save.bike = viewed;
+  persist();
+  garage();
+}
+function stats() {
+  dialog(
+    'Rekorde',
+    '<p>' +
+      save.played +
+      ' Rennen · ' +
+      save.wins +
+      ' Siege · ' +
+      (save.distance / 1000).toFixed(1) +
+      ' km<br>Endlos-Rekord · ' +
+      save.longest +
+      ' m</p><h2>Zeitrennen</h2>' +
+      tracks
+        .map(
+          ([t], i) =>
+            '<div class="row">' +
+            t +
+            '<span>' +
+            (save.records[i] ? displayTime(save.records[i]) : '–') +
+            '</span></div>',
+        )
+        .join('') +
+      (save.legacyRecords && Object.keys(save.legacyRecords).length
+        ? '<h2>Archiv · Alte Strecken</h2>' +
+          Object.entries(save.legacyRecords)
+            .map(
+              ([i, v]) =>
+                '<div class="row">' +
+                [
+                  'Feierabendverkehr',
+                  'Burger Boulevard',
+                  'Gotthard-Wahnsinn',
+                  'Zürich bei Nacht',
+                  'Nassfutter Express',
+                  'Die letzte Ausfahrt',
+                ][i] +
+                '<span>' +
+                displayTime(v) +
+                '</span></div>',
+            )
+            .join('')
+        : '') +
+      '<p>Beste Combo ×' +
+      save.bestCombo +
+      ' · ' +
+      save.likes +
+      ' Daumen hoch</p><h2>Erfolge</h2>' +
+      [
+        [save.wins, 'Erster Sieg'],
+        [save.gestures >= 10, 'Zehn Ansagen'],
+        [save.likes >= 5, 'Teds Fanclub'],
+        [save.greetings >= 3, 'Beste Freunde · drei Pfotengrüsse'],
+        [save.jumps >= 5, 'Überflieger · fünf Sprünge'],
+        [save.shortcuts >= 5, 'Schleichweg · fünf Abkürzungen'],
+        [save.chases, 'Burger auf Abstand'],
+        [save.photoWins, 'Auf der Ziellinie'],
+        [save.bestCombo >= 3, 'Dreiercombo'],
+        [save.fury, 'Jetzt langts!'],
+        [save.longest >= 3000, '3 km ohne Feierabend'],
+        [save.medals === allMedals, 'Königin der Strasse'],
+      ]
+        .map(([ok, s]) => '<div>' + (ok ? '🏆' : '○') + ' ' + s + '</div>')
+        .join('') +
+      button('Abspann', 'credits()') +
+      button('Versprecher', 'showCredits()'),
+  );
+}
+function credits() {
+  dialog(
+    'Feierabend!',
+    '<div class="row">' +
+      ['diana', ...rivals]
+        .map(
+          (n, i) =>
+            '<img style="width:22%;animation-delay:-' +
+            i * 0.3 +
+            's" class="portrait" alt="' +
+            n +
+            '" src="../assets/cast/' +
+            n +
+            '.webp">',
+        )
+        .join('') +
+      '</div><p>Diana hat endlich ihren Parkplatz. Martin holt noch Burger. Lara hat für morgen früh einen Termin eingestellt. Und Ted? Der schläft auf dem Sattel.</p><h2>Spasswebsite</h2><p>Diana · Zwei Finger, keine Regeln<br>Martin · Burger GT XXL<br>Ted · Tuna Turbo<br>Lara · Executive RS</p>' +
+      button('Zur Startlinie', 'home()', 'primary'),
+    null,
+  );
+}
+home();
+
+// Race distances are metres. Four lanes run from -2 to +2, steering is lanes per second.
+const weatherNames = { clear: 'Klar', rain: 'Regen', snow: 'Schnee', fog: 'Nebel', storm: 'Gewitter' };
+const districts = [
+  { name: 'Baustelle am Bellevue', weather: ['clear', 'rain', 'clear'], light: 0.7, kinds: [3, 12] },
+  { name: 'Märit in der Altstadt', weather: ['clear', 'fog', 'clear'], light: 0.85, kinds: [10, 4] },
+  { name: 'Stau am Nordportal', weather: ['fog', 'snow', 'clear'], light: 0.85, kinds: [3, 2] },
+  { name: 'Seebrücke · Pendlerverkehr', weather: ['clear', 'rain', 'fog'], light: 0.63, kinds: [8, 11] },
+  { name: 'Alpabzug', weather: ['clear', 'fog', 'clear'], light: 1, kinds: [9, 4] },
+  { name: 'Gelati-Lieferung', weather: ['clear', 'storm', 'clear'], light: 0.82, kinds: [12, 1] },
+  { name: 'Basler Fasnacht', weather: ['rain', 'storm', 'rain'], light: 0.1, kinds: [8, 10] },
+  {
+    name: 'Gotthard-Rückstau',
+    weather: ['clear', 'rain', 'snow', 'storm', 'clear'],
+    light: 0.76,
+    kinds: [2, 3],
+  },
+];
+const movieModes = ['career', 'boss', 'chase'];
+const linesByDriver = {
+  martin: [
+    ['Diana, die Pommes sind noch warm!', 'Dann gib Gas, ich mag sie knusprig.'],
+    ['Ich hab nur kurz beim Drive-in gehalten!', 'Das sagst du an jeder Ausfahrt.'],
+    ['Mein Burger war schneller!', 'Warte, bis ich den Turbo finde.'],
+  ],
+  ted: [
+    ['Mrrrau? ♥', 'Hoi Ted! Du bekommst beide Daumen.'],
+    ['Miau! Die Pfote bleibt oben.', 'Dein Lieblingsplatz auf dem Sattel ist frei!'],
+    ['Miauuuu!', 'Du hast gewonnen, Pelzrakete. High Five!'],
+  ],
+  lara: [
+    ['Um Punkt fünf ist die Strasse für mich reserviert.', 'Dann bin ich um fünf vor fünf da.'],
+    ['Das war nicht auf der Traktandenliste.', 'Unter Verschiedenes findest du meinen Sieg.'],
+    ['Vortritt ist Chefsache.', 'Ich beantrage eine Revanche!'],
+  ],
+};
+const openingLines = [
+  ['Da vorne ist noch eine Lücke!', 'Das ist ein Tram, Martin.'],
+  ['Eine Runde um die Zytglogge?', 'Wer verliert, zahlt die Rösti!'],
+  ['Mrrrau? ♥', 'Die Pfote hoch und ab durch den Berg!'],
+  ['Die Seebrücke steht auf meiner Agenda.', 'Dann reserviere mir den ersten Platz.'],
+  ['Miau? Muuuuh?', 'Ted, du bist immer noch ein Kater.'],
+  ['Gelato? Schoggi oder Pistazie?', 'Beides. Wenn du mich einholst!'],
+  ['Das Meeting fängt am Rheinufer an.', 'Und endet auf der Ziellinie.'],
+  ['Mrrr! Miau!', 'Ein Daumen für dich und einer für den Sieg!'],
+];
+function conversation(driver, i, chapter, mode) {
+  const pair =
+    chapter === 'intro' && mode === 'career'
+      ? openingLines[i]
+      : linesByDriver[driver][{ intro: 0, won: 1, lost: 2 }[chapter]];
+  return (
+    '<div class="conversation">' +
+    pair
+      .map((text, n) => {
+        const speaker = n ? 'diana' : driver;
+        return (
+          '<div class="line"><img alt="" src="../assets/cast/' +
+          speaker +
+          '.webp"><p><b>' +
+          (n ? 'Diana' : names[driver]) +
+          '</b> · ' +
+          text +
+          '</p></div>'
+        );
+      })
+      .join('') +
+    '</div>'
+  );
+}
+
+// Fixed distances keep ghosts, two-player runs and keyboard/touch runs comparable.
+function updateRaceEnvironment(dt) {
+  for (const key of ['surge', 'airtime', 'friendTime', 'shortcut']) g[key] = Math.max(0, g[key] - dt);
+  g.jump = g.airtime > 0 ? 2.55 * Math.sin((Math.PI * g.airtime) / 1.15) : 0;
+  const district = districts[g.i];
+  const portion = (g.z % tracks[g.i][3]) / tracks[g.i][3];
+  const part = Math.min(district.weather.length - 1, Math.floor(portion * district.weather.length));
+  if (part !== g.weatherIndex) {
+    g.weatherIndex = part;
+    g.weather = district.weather[part];
+    if (g.weather === 'storm') {
+      tone(105, 0.5, 0.12, 'triangle', 0, 24);
+      noise(0.81, 0.12);
+    }
+  }
+  g.daylight = clamp(district.light + 0.12 * Math.sin(Math.PI * 2 * portion) - 0.26 * portion, 0.05, 1);
+  if (g.z >= g.nextEvent && g.len - g.z > 200) {
+    g.nextEvent += 820;
+    g.event = district.name;
+    const side = g.eventIndex++ % 2 === 0 ? 1 : -1;
+    const distance = Math.max(140, g.speed * 2.8);
+    const speed = g.i === 4 ? 2 : 10;
+    // Stagger the obstruction, leaving at least two unobstructed lanes.
+    for (let j = 0; j < 2; j++) {
+      const x = side * (j ? 1.5 : 0.5),
+        z = g.z + distance + j * 22;
+      g.traffic = g.traffic.filter((a) => Math.abs(a.z - z) > 10 || Math.abs(a.x - x) > 0.75);
+      g.traffic.push({
+        x,
+        target: x,
+        z,
+        speed,
+        base: speed,
+        kind: district.kinds[j],
+        signal: 0,
+        passed: false,
+        personality: 0,
+        eventRoll: 0.5,
+        brakeTime: 0,
+        blink: 0,
+        sprint: 0,
+        timer: 0,
+        decided: true,
+      });
+    }
+    notice(g.event.toUpperCase() + (side > 0 ? ' · LINKS VORBEI' : ' · RECHTS VORBEI'), 1.5);
+  }
+  while (g.nextMarker < g.z + 270 && g.nextMarker < g.len - 48) {
+    const n = g.markerIndex++;
+    const kind = ['jump', 'shortcut', 'repair', 'jump', 'repair', 'shortcut'][n % 6];
+    const x = lane((n * 3 + g.i + 1) % 4);
+    g.markers.push({ x, z: g.nextMarker, kind });
+    g.nextMarker += 254;
+  }
+  for (const m of g.markers) {
+    if (m.used || m.z < g.z - 4 || m.z > g.z + 3 || Math.abs(g.x - m.x) > 0.51 || g.crash) continue;
+    m.used = true;
+    if (m.kind === 'jump') {
+      g.airtime = 1.15;
+      g.jumps++;
+      if (g.mode !== 'duel') save.jumps++;
+      anger(14);
+      notice('ABHEBEN! +14', 0.86);
+      tone(190, 0.41, 0.12, 'sine', 0, 800);
+    } else if (m.kind === 'repair') {
+      const damaged = g.damage > 0;
+      g.damage = 0;
+      anger(18);
+      notice(damaged ? 'WIEDER WIE NEU!' : 'VOLLGETANKT! +18', 1);
+      tone(460, 0.16, 0.16);
+      tone(660, 0.18, 0.14, 'triangle', 0.12);
+    } else {
+      g.shortcut = 2.7;
+      g.surge = 0.72;
+      g.shortcuts++;
+      if (g.mode !== 'duel') save.shortcuts++;
+      notice('ABKÜRZUNG!', 1);
+      turboSound();
+    }
+  }
+  g.markers = g.markers.filter((m) => !m.used && m.z > g.z - 12);
+}
+
+// Save only three seconds, with shallow copies of the mutable vehicles.
+// Replays never advance simulation, mutate the save or pay the prize again.
+function recordFrame(force) {
+  if (!force && g.t < g.recordAt) return;
+  g.recordAt = g.t + 1 / 30 - 1e-7;
+  const frame = {
+    ...g,
+    replay: true,
+    recording: null,
+    trail: null,
+    ghost: g.ghost,
+    traffic: g.traffic.map((a) => ({ ...a })),
+    npc: g.npc.map((a) => ({ ...a })),
+    markers: g.markers.map((m) => ({ ...m })),
+  };
+  g.recording.push(frame);
+  if (g.recording.length > 91) g.recording.shift();
+}
+let replaySource = null,
+  replayCursor = 0;
+function watchReplay() {
+  if (state !== 'result' || !g?.recording?.length) return;
+  replaySource = g;
+  replayCursor = 0;
+  state = 'replay';
+  $('race').dataset.replay = 'true';
+  $('modal').hidden = true;
+  $('race').hidden = false;
+  $('touch').hidden = true;
+  $('race').querySelector('button').textContent = '▶▶';
+  $('race').querySelector('button').setAttribute('aria-label', 'Zur Wertung');
+  g = replaySource.recording[0];
+  hud();
+}
+function stopReplay() {
+  if (!replaySource) return;
+  state = 'result';
+  g = replaySource;
+  delete $('race').dataset.replay;
+  replaySource = null;
+  $('modal').hidden = false;
+  $('touch').hidden = false;
+  $('race').querySelector('button').textContent = 'Ⅱ';
+  $('race').querySelector('button').setAttribute('aria-label', 'Pause');
+  hud();
+}
+function replayStep(dt) {
+  if (!replaySource) return;
+  const frames = replaySource.recording;
+  replayCursor += dt * 15;
+  if (replayCursor >= frames.length) {
+    stopReplay();
+    return;
+  }
+  const n = Math.floor(replayCursor),
+    a = frames[n],
+    b = frames[n + 1];
+  g = a;
+  if (b) {
+    const u = replayCursor - n;
+    g = { ...a };
+    for (const field of ['x', 'z', 'speed', 'lean', 't', 'jump', 'crash', 'hand'])
+      g[field] = mix(a[field], b[field], u);
+    g.npc = a.npc.map((car, j) => ({ ...car, x: mix(car.x, b.npc[j].x, u), z: mix(car.z, b.npc[j].z, u) }));
+  }
+  hud();
+}
+
+const lane = (n) => n - 1.5,
+  bend = (z, i) => Math.sin(z / 105 + i * 2) * 0.7 + Math.sin(z / 54 + i) * 0.32;
+const tunnel = () => g && [2, 5, 7].includes(g.i) && g.z % 1000 > 650 && g.z % 1000 < 840;
+function start(mode, i) {
+  state = 'play';
+  keys = {};
+  pad = {};
+  back = null;
+  $('home').hidden = $('modal').hidden = true;
+  $('race').hidden = false;
+  g = {
+    mode,
+    difficulty: assistedModes.includes(mode) ? save.difficulty : 2,
+    i,
+    z: 0,
+    x: 0,
+    lean: 0,
+    speed: 0,
+    t: -2.5,
+    len: mode === 'endless' ? Infinity : tracks[i][3],
+    rage: 0,
+    boost: 0,
+    hit: 0,
+    near: 0,
+    wheel: 0,
+    hand: 0,
+    side: 0,
+    horn: 0,
+    cool: 0,
+    lives: 3,
+    traffic: [],
+    next: 64,
+    seed: (i + 1) * 4381,
+    npc: [],
+    note: '',
+    until: 0,
+    trail: [],
+    ghost: mode === 'time' ? save.ghost[i] : null,
+    help: 0,
+    tips: {},
+    passes: 0,
+    first: false,
+    crash: 0,
+    crashType: 0,
+    weather: districts[i].weather[0],
+    daylight: districts[i].light,
+    event: '',
+    eventIndex: 0,
+    nextEvent: 290,
+    weatherIndex: 0,
+    markers: [],
+    nextMarker: 180,
+    markerIndex: 0,
+    jump: 0,
+    airtime: 0,
+    damage: 0,
+    shortcut: 0,
+    friendTime: 0,
+    greetings: 0,
+    jumps: 0,
+    shortcuts: 0,
+    recording: [],
+    recordAt: 0,
+    caught: false,
+    acceleration: 0,
+    surge: 0,
+    gear: 1,
+    rpm: 0,
+    combo: 0,
+    bestCombo: 0,
+    comboEnd: 0,
+    friendly: raceRoster(mode, i).includes('ted'),
+  };
+  if (!['endless', 'time'].includes(mode)) {
+    const roster = raceRoster(mode, i);
+    g.npc = roster.map((id, j) => ({
+      id,
+      x: lane(j === 0 ? 2 : j === 1 ? 0 : 3),
+      z: mode === 'chase' ? -65 : 12 + j * 6,
+      paw: 0,
+      concern: 0,
+      speed: 0,
+      daze: 0,
+      signal: 0,
+      sequence: 4 + j * 2,
+      turn: j,
+    }));
+  }
+  $('race').dataset.mode = mode;
+  $('race').dataset.friendly = String(g.friendly);
+  for (const [key, side] of [
+    ['KeyQ', 'links'],
+    ['KeyE', 'rechts'],
+  ]) {
+    const btn = document.querySelector('[data-key="' + key + '"]');
+    if (!btn) continue;
+    const glyph = g.friendly ? '👍' : '🖕';
+    btn.textContent = key === 'KeyQ' ? glyph + ' L' : 'R ' + glyph;
+    btn.setAttribute('aria-label', (g.friendly ? 'Daumen hoch ' : 'Stinkefinger ') + side);
+  }
+  $('stage').textContent = tracks[i][0];
+  $('note').textContent = '';
+  hud();
+  tone(290, 0.12, 0.3);
+}
+function random() {
+  g.seed = (Math.imul(1664525, g.seed) + 1013904223) >>> 0;
+  return g.seed / 4294967296;
+}
+function pause() {
+  if (state === 'replay') {
+    stopReplay();
+    return;
+  }
+  if (state === 'play') {
+    state = 'paused';
+    keys = {};
+    pad = {};
+    pauseMenu();
+  }
+}
+function pauseMenu() {
+  dialog(
+    'Boxenstopp',
+    button('Weiterfahren', 'resume()', 'primary') +
+      button('Neu starten', g.mode === 'duel' ? 'window.restartDuel()' : 'start(g.mode,g.i)') +
+      radioButton() +
+      button('Optionen', 'options()') +
+      button('Hauptmenü', 'home()'),
+    null,
+  );
+}
+function resume() {
+  state = 'play';
+  back = null;
+  $('modal').hidden = true;
+}
+function notice(s, d = 1.45) {
+  g.note = s;
+  g.until = g.t + d;
+}
+function finish() {
+  if (state !== 'play') return;
+  const { mode, i, t, z } = g;
+  const order = [...g.npc, { id: 'diana', z, finish: t }].sort((a, b) => {
+    if (a.finish == null && b.finish == null) return b.z - a.z;
+    return (a.finish ?? Infinity) - (b.finish ?? Infinity);
+  });
+  if (mode === 'chase' && g.caught) order.sort((a, b) => Number(a.id === 'diana') - Number(b.id === 'diana'));
+  const won = g.npc.length > 0 && order[0].id === 'diana',
+    best = mode === 'time' && (!save.records[i] || save.records[i] > t);
+  state = 'result';
+  save.played++;
+  save.distance += z;
+  if (won) save.wins++;
+  const photo = mode !== 'chase' && g.npc.some((a) => Math.abs(a.z - g.z) < 12);
+  if (photo && won) save.photoWins++;
+  if (won && mode === 'chase') save.chases++;
+  if (mode !== 'endless') recordFrame(true);
+  const prize = Math.floor(z / 24) + g.passes * 5 + g.bestCombo * 8 + (won ? 300 : best ? 100 : 60);
+  save.coins += prize;
+  if (mode === 'endless') save.longest = Math.max(save.longest, Math.floor(z));
+  if (best) {
+    save.records[i] = t;
+    save.ghost[i] = g.trail;
+  }
+  if (won && mode === 'career') {
+    save.medals |= 1 << i;
+    save.level = Math.max(save.level, Math.min(finalStage, i + 1));
+  }
+  persist();
+  const end = won && mode === 'career' && i === finalStage;
+  const champ = order[0].id;
+  const speaker = g.friendly ? 'ted' : g.npc[0]?.id;
+  const standings = order
+    .map(
+      (a, j) =>
+        '<div class="rankRow"><b>0' +
+        (j + 1) +
+        ' · ' +
+        (a.id === 'diana' ? 'Diana' : names[a.id]) +
+        '</b><span>' +
+        (a.finish != null ? displayTime(a.finish) : Math.max(0, Math.round(g.len - a.z)) + ' m zurück') +
+        '</span></div>',
+    )
+    .join('');
+  dialog(
+    mode === 'chase'
+      ? g.caught
+        ? 'Martin hat dich!'
+        : 'Abgehängt!'
+      : end
+        ? 'Königin der Strasse'
+        : won
+          ? 'Sieg!'
+          : best
+            ? 'Neue Bestzeit!'
+            : mode === 'endless'
+              ? 'Feierabend!'
+              : mode === 'time'
+                ? 'Im Ziel!'
+                : names[champ] + ' gewinnt',
+    '<div class="row"><img class="portrait" src="../assets/cast/' +
+      champ +
+      '.webp" alt=""><p>' +
+      tracks[i][0] +
+      '<br>' +
+      displayTime(t) +
+      ' · ' +
+      Math.floor(z) +
+      ' m<br>' +
+      g.passes +
+      (g.passes === 1 ? ' knappes Manöver' : ' knappe Manöver') +
+      '<br><strong class="pink">+' +
+      prize +
+      ' CHF</strong></p></div>' +
+      (g.bestCombo || g.greetings || g.jumps || g.shortcuts
+        ? '<p>' +
+          [
+            g.bestCombo ? 'Combo ×' + g.bestCombo : '',
+            g.greetings ? 'Pfotenklatscher ×' + g.greetings : '',
+            g.jumps ? 'Sprünge ×' + g.jumps : '',
+            g.shortcuts ? 'Abkürzungen ×' + g.shortcuts : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') +
+          '</p>'
+        : '') +
+      (movieModes.includes(mode) && speaker ? conversation(speaker, g.i, won ? 'won' : 'lost') : '') +
+      (mode === 'chase'
+        ? '<p>Vorsprung · ' + Math.max(0, Math.round(g.z - g.npc[0].z)) + ' m</p>'
+        : g.npc.length
+          ? '<div class="standings">' + standings + '</div>'
+          : '') +
+      (g.recording.length > 4
+        ? button(photo ? 'Fotofinish · Zeitlupe' : 'Letzte Sekunden ansehen', 'watchReplay()')
+        : '') +
+      (end
+        ? button('Zum Finale', 'credits()', 'primary')
+        : won && mode === 'career'
+          ? button('Nächste Etappe', "brief('career',g.i+1)", 'primary')
+          : '') +
+      button('Noch einmal', 'start(g.mode,g.i)') +
+      button('Garage', 'home();garage()') +
+      button('Hauptmenü', 'home()'),
+    null,
+  );
+  $('sheet').dataset.view = 'results';
+  if (photo && g.recording.length > 4 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    watchReplay();
+  [0, 4, 7, 12].forEach((n, j) =>
+    tone((won || best ? 440 : 220) * 2 ** ((won || best ? n : -n) / 12), 0.24, 0.2, 'triangle', j * 0.14),
+  );
+}
+const held = (k) => !!(keys[k] || pad[k]);
+function reactToHand(both) {
+  let targets = 0;
+  for (const a of [...g.npc, ...g.traffic]) {
+    const d = a.z - g.z;
+    if (d < -7 || d > 38 || (!both && (a.x < g.x ? -1 : 1) !== g.side)) continue;
+    if (!a.id && [6, 7, 9, 14].includes(a.kind)) continue;
+    if (a.lastGesture && g.t - a.lastGesture < 2) continue;
+    a.lastGesture = g.t;
+    a.signal = 1.5;
+    targets++;
+    if (g.friendly) {
+      // This rule covers every vehicle in a race with Ted, including the finale.
+      // No daze, panic braking, aggressive response or middle-finger animation.
+      a.reaction = a.id === 'ted' ? 'MIAU ♥' : a.id === 'lara' ? 'BRAVO!' : 'MERCI!';
+      if (a.id === 'ted') {
+        a.paw = 1.6;
+        g.greetings++;
+        save.greetings++;
+        castCue(audio, save.fx, 'ted');
+        if (g.greetings % 2 === 0) {
+          g.friendTime = 2.4;
+          g.surge = 0.65;
+          turboSound();
+        }
+      }
+      continue;
+    }
+    if (a.id) {
+      a.daze = a.id === 'lara' ? 0.84 : 1.6;
+      a.reaction = a.id === 'lara' ? 'PARDON?!' : 'MEIN BURGER!';
+      castCue(audio, save.fx, a.id);
+    } else {
+      a.reaction = ['HUP HUP!', 'UUPS!', 'HAHA!', '🖕', 'WART NUR!'][a.personality];
+      switch (a.personality) {
+        case 0:
+          tone(256, 0.25, 0.13, 'square', 0.11);
+          tone(310, 0.17, 0.13, 'square', 0.42);
+          break;
+        case 1:
+          a.target = clamp(a.x + (a.x >= g.x ? 1 : -1), -1.5, 1.5);
+          a.brakeTime = 0.8;
+          break;
+        case 2:
+          for (let j = 0; j < 3; j++) tone(550 - j * 62, 0.105, 0.12, 'triangle', j * 0.13, 310);
+          break;
+        case 3:
+          tone(300, 0.18, 0.1, 'sawtooth', 0.1, 180);
+          break;
+        case 4:
+          a.sprint = 2;
+          break;
+      }
+    }
+  }
+  if (targets) {
+    g.combo = g.t < g.comboEnd ? g.combo + targets : targets;
+    g.comboEnd = g.t + 3.4;
+    g.bestCombo = Math.max(g.bestCombo, g.combo);
+    save.bestCombo = Math.max(save.bestCombo, g.combo);
+    anger(Math.min(34, targets * 12 + Math.min(10, g.combo * 2)));
+  }
+  return targets;
+}
+function triggerHand(k) {
+  const both = held('KeyQ') && held('KeyE');
+  if (g.crash > 0 || (g.cool && !(both && g.hand > 0.56 && g.side !== 2))) return;
+  const second = both && g.cool;
+  g.tips.hand = true;
+  g.side = both ? 2 : k === 'KeyQ' ? -1 : 1;
+  g.hand = 0.9;
+  g.cool = 1.3;
+  if (!second) {
+    save.gestures++;
+    if (g.friendly) save.likes++;
+  }
+  const count = reactToHand(both);
+  anger(g.friendly ? 5 : 3);
+  const praise = g.friendTime > 2 ? 'FREUNDSCHAFTSTURBO ♥' : both ? 'ZWEI DAUMEN FÜR TED!' : 'BRAVO TED!';
+  const call = both ? 'DOPPELTE ANSAGE!' : 'DU MICH AUCH!';
+  notice((g.friendly ? praise : call) + (count && g.combo > 1 ? ' ×' + g.combo : ''), 1.02);
+  if (g.friendly) {
+    tone(523, 0.19, 0.17, 'triangle');
+    tone(784, 0.22, 0.15, 'triangle', 0.11);
+  } else tone(400, 0.09, 0.18);
+}
+function action(k) {
+  if (state === 'replay') {
+    if (['Escape', 'Space', 'KeyP', 'Enter'].includes(k)) stopReplay();
+    return;
+  }
+  if (state === 'play' && k === 'KeyR' && g.mode !== 'duel') {
+    nextStation();
+    return;
+  }
+  if (k === 'Escape' || k === 'KeyP') {
+    if (back) back();
+    else if (state === 'play') pause();
+    else if (state === 'paused') resume();
+    else if (state === 'result') home();
+    return;
+  }
+  if (state !== 'play' || g.t < 0) return;
+  if (k === 'KeyQ' || k === 'KeyE') triggerHand(k);
+  if (k === 'KeyH' && !g.horn) {
+    g.horn = 1.6;
+    g.tips.horn = true;
+    honk();
+    for (const a of g.traffic)
+      if (!pickups.includes(a.kind) && a.z > g.z && a.z < g.z + 50) {
+        a.target = clamp(a.x + (a.x >= g.x ? 1 : -1), -1.65, 1.65);
+        a.signal = 1;
+        a.reaction = 'PARDON!';
+        a.blink = 0;
+      }
+  }
+  if ((k === 'KeyW' || k === 'ArrowUp') && !g.wheel && g.speed > 12) {
+    g.wheel = 2;
+    g.tips.wheel = true;
+    anger(8);
+    notice('WHEELIE!', 0.8);
+  }
+  if (k === 'Space') {
+    if (g.rage >= 100 && !g.boost) {
+      g.boost = 5 + save.grades[3] * 0.5;
+      g.rage = 0;
+      save.fury++;
+      notice(g.friendly ? 'TED-TURBO!' : 'JETZT LANGTS!', 1.3);
+      g.surge = 0.85;
+      turboSound();
+      g.speed = Math.max(g.speed, Math.min(g.speed + 7, (maxSpeed() / 3.6) * 1.14));
+    } else if (!g.boost) notice((g.friendly ? 'TURBO BEI ' : 'WUT BEI ') + Math.floor(g.rage) + ' %', 0.65);
+  }
+}
+function anger(n) {
+  if (!g.boost) g.rage = Math.min(100, g.rage + n);
+}
+function hit(a) {
+  if (g.hit || g.boost || g.friendTime || g.jump > 0.55) return;
+  g.damage = Math.min(3, g.damage + 1);
+  for (const other of g.npc)
+    if (other.id === 'ted') {
+      other.concern = 2.1;
+      other.signal = 2.1;
+      other.reaction = 'ALLES GUT? ♥';
+    }
+  g.hit = [2.9, 2.35, 1.95][g.difficulty];
+  g.speed *= [0.6, 0.4, 0.25][g.difficulty];
+  g.crash = 1.35;
+  g.crashType = Math.floor(random() * 3);
+  g.hand = 0;
+  g.side = 0;
+  g.wheel = 0;
+  g.comboEnd = 0;
+  if (g.mode === 'endless') g.lives--;
+  anger(6);
+  noise(0.25, 0.48);
+  tone(155, 0.22, 0.21, 'triangle', 0, 38);
+  notice(
+    a.id === 'martin' ? 'LEG DE BURGER WEG!' : a.id === 'ted' ? 'ALLES GUT, TED!' : 'HEI! SPINNSCH?!',
+    1,
+  );
+}
+const trafficPools = [
+  [0, 1, 2, 3, 5, 8, 11, 12],
+  [0, 1, 2, 3, 4, 8, 10, 12],
+  [0, 1, 2, 3, 5, 8, 11, 13],
+  [0, 1, 2, 3, 5, 8, 10, 11],
+  [0, 1, 3, 4, 4, 8, 9, 10, 13],
+  [0, 1, 2, 3, 5, 5, 8, 12],
+  [0, 1, 2, 5, 8, 10, 11, 12],
+  [0, 1, 2, 3, 4, 5, 8, 9, 10, 11, 12, 13],
+];
+const pickups = [6, 7, 14];
+function spawnTraffic() {
+  const density = g.mode === 'endless' ? Math.min(10, g.z / 660) : g.i;
+  const pool = trafficPools[g.i];
+  while (g.next < g.z + 350) {
+    const x = lane(Math.floor(random() * 4));
+    let kind = pool[Math.floor(random() * pool.length)];
+    if (kind === 13 && !g.friendly) kind = 10;
+    const pace = [18, 16, 14, 13, 10, 23, 0, 0, 21, 1, 13, 14, 15, 14];
+    const speed = pace[kind] + (kind === 9 ? 0 : random() * 8);
+    g.traffic.push({
+      x,
+      target: x,
+      z: g.next,
+      speed,
+      base: speed,
+      kind,
+      signal: 0,
+      passed: false,
+      personality: Math.floor(random() * 5),
+      eventRoll: random(),
+      brakeTime: 0,
+      blink: 0,
+      sprint: 0,
+      timer: 0,
+    });
+    const spacing = g.difficulty === 0 ? 1.38 : g.difficulty === 1 ? 1.15 : 1;
+    g.next += (43 + random() * 30 - density * 1.65) * spacing;
+  }
+  g.traffic = g.traffic.filter((a) => a.z > g.z - 30 && a.z < g.z + 550);
+}
+function updateTraffic(a, dt) {
+  a.signal = Math.max(0, a.signal - dt);
+  if (pickups.includes(a.kind)) return;
+  const dist = a.z - g.z;
+  // Schedule one manoeuvre per driver at a safe sight distance. Indicators
+  // appear before the lane change, even at the fastest bike's top speed.
+  if (!a.decided && dist < Math.max(70, g.speed * 2.5)) {
+    a.decided = true;
+    if (a.eventRoll < [0.12, 0.19, 0.24][g.difficulty] || a.kind === 9) {
+      a.blink = a.x <= -1 ? 1 : a.x >= 1 ? -1 : a.eventRoll < 0.12 ? 1 : -1;
+      a.timer = 0.85;
+    } else if (a.eventRoll > [0.95, 0.91, 0.87][g.difficulty]) a.brakeTime = 1.6;
+  }
+  if (a.blink && (a.timer -= dt) < 0) {
+    const target = clamp(a.x + a.blink, -1.5, 1.5);
+    if (
+      dist > 21 &&
+      !g.traffic.some((b) => b !== a && Math.abs(b.z - a.z) < 17 && Math.abs(b.x - target) < 0.8)
+    )
+      a.target = target;
+    a.blink = 0;
+  }
+  a.brakeTime = Math.max(0, a.brakeTime - dt);
+  a.sprint = Math.max(0, a.sprint - dt);
+  a.brake = a.brakeTime > 0;
+  const wanted = a.brake ? a.base * 0.54 : a.sprint ? Math.max(a.base * 1.4, g.speed * 1.06) : a.base;
+  a.speed = mix(a.speed, wanted, dt * (a.brake ? 3.4 : 2.1));
+  a.z += a.speed * dt;
+  a.x = mix(a.x, a.target, dt * (a.kind === 9 ? 1.2 : 2.4));
+}
+function updateRival(a, dt) {
+  a.daze = Math.max(0, a.daze - dt);
+  a.paw = Math.max(0, a.paw - dt);
+  a.concern = Math.max(0, a.concern - dt);
+  a.sequence -= dt;
+  a.signal = Math.max(0, a.signal - dt);
+  a.skill = Math.max(0, (a.skill || 0) - dt);
+  if (a.sequence < 0) {
+    a.sequence = 6 + random() * 5;
+    a.skill = a.id === 'lara' ? 2.3 : a.id === 'ted' ? 1.25 : 1.8;
+    a.signal = a.skill;
+    a.reaction = { martin: 'BURGERBOOST!', ted: 'ZOOMIES!', lara: 'VORTRITT!' }[a.id];
+    if (a.id !== 'lara' && a.z > g.z + 30 && a.z < g.z + 130) {
+      g.traffic.push({
+        x: a.x,
+        target: a.x,
+        z: a.z - 3,
+        speed: 0,
+        kind: a.id === 'ted' ? (random() < 0.5 ? 7 : 14) : 6,
+        signal: 0,
+        passed: false,
+      });
+    }
+    if (Math.abs(a.z - g.z) < 60) {
+      if (a.id === 'lara') tone(528, 0.22, 0.13, 'triangle', 0, 930);
+      else castCue(audio, save.fx, a.id);
+    }
+  }
+  // Allow for the rival's head start and bursts. An unmodified 150 km/h
+  // moped only reaches 41.67 m/s. Keep overtaking possible without turbo.
+  const pro = g.difficulty === 2,
+    relaxed = g.difficulty === 0;
+  const basePace = pro ? [34, 40, 45, 49, 53, 57, 61, 65] : [34, 36, 37, 39, 43, 47, 52, 57];
+  const ceiling = (maxSpeed() / 3.6) * [0.83, 0.87, 0.88, 0.89, 0.9, 0.91, 0.92, 0.93][g.i];
+  const pace =
+    (pro ? basePace[g.i] : Math.min(basePace[g.i], ceiling) * (relaxed ? 0.89 : 1)) +
+    (g.mode === 'boss' ? (pro ? 3 : 1.35) : 0) +
+    a.turn * 0.3;
+  const bonus = a.skill ? { martin: 7, ted: 11, lara: 8 }[a.id] : 0;
+  const burst = bonus * (pro ? 1 : relaxed ? 0.5 : 0.76);
+  const target =
+    g.mode === 'chase'
+      ? ([0.72, 0.8, 0.86][g.difficulty] * maxSpeed()) / 3.6 + burst + clamp((g.z - a.z - 45) * 0.064, -2, 12)
+      : pace + burst + clamp((g.z - a.z) * 0.018, -3, 5);
+  a.speed = mix(a.speed, a.daze ? target * 0.48 : target, dt * (a.daze ? 2 : 0.66));
+  a.z += a.speed * dt;
+  if (a.z >= g.len && a.finish == null) a.finish = g.t;
+  let destination = Math.sin(a.z / (a.id === 'ted' ? 49 : 115) + a.turn * 2) * 1.37;
+  if (a.id === 'lara') {
+    destination = -bend(a.z + 45, g.i) * 1.23;
+    if (a.skill) destination = g.x > 0 ? -1.35 : 1.35;
+  }
+  if (a.id === 'martin' && a.skill) destination = 1.5;
+  if (g.mode === 'chase') destination = g.x;
+  a.x = mix(a.x, destination, dt * (a.id === 'ted' ? 3.1 : 1.65));
+}
+function simulate(dt) {
+  if (g.finished) return;
+  const prev = g.t;
+  g.t += dt;
+  if (g.t <= 0) {
+    if (Math.ceil(prev) !== Math.ceil(g.t)) tone(360, 0.12, 0.25);
+    return;
+  }
+  if (prev <= 0) {
+    notice('LOS!', 0.75);
+    tone(820, 0.25, 0.25);
+  }
+  for (const p of ['hit', 'boost', 'hand', 'wheel', 'horn', 'cool', 'crash']) g[p] = Math.max(0, g[p] - dt);
+  updateRaceEnvironment(dt);
+  const steer = Number(held('ArrowRight') || held('KeyD')) - Number(held('ArrowLeft') || held('KeyA'));
+  if (steer) g.help = 1;
+  g.lean = mix(
+    g.lean,
+    steer,
+    Math.min(1, dt * (g.weather === 'snow' ? 10 : g.weather === 'rain' || g.weather === 'storm' ? 12 : 15)),
+  );
+  g.x = clamp(
+    g.x +
+      dt *
+        (g.lean * (4.1 + save.grades[1] * 0.23) * bikes[save.bike][3] * (g.wheel > 1 ? 0.64 : 1) -
+          bend(g.z, g.i) * g.speed * 0.014),
+    -2.08,
+    2.08,
+  );
+  const braking = held('ArrowDown') || held('KeyS'),
+    off = Math.abs(g.x) > 1.91;
+  const oldSpeed = g.speed;
+  // Until the player takes the handlebars, ease off in sharp bends. This
+  // keeps the automatic throttle from winning unattended races.
+  const assist = g.difficulty < 2 && !g.help && Math.abs(bend(g.z, g.i)) > 0.52;
+  const vmax =
+    (maxSpeed() / 3.6) *
+    (g.boost ? 1.42 : g.friendTime ? 1.31 : g.shortcut ? 1.24 : g.near ? 1.1 : 1) *
+    (assist ? 0.52 : off ? 0.65 : 1) *
+    (1 - g.damage * 0.012);
+  g.speed = clamp(
+    g.speed +
+      dt *
+        (braking
+          ? -(31 + save.grades[2] * 5)
+          : g.speed > vmax
+            ? -20
+            : 14.4 + save.bike * 1.36 + g.rage * 0.042 + (g.boost || g.friendTime || g.shortcut ? 38 : 0)),
+    0,
+    Math.max(vmax, g.speed),
+  );
+  g.acceleration = mix(g.acceleration, (g.speed - oldSpeed) / dt, Math.min(1, dt * 12));
+  g.z += g.speed * dt;
+  const engineLoad = (g.speed * 3.6) / maxSpeed();
+  g.gear = clamp(Math.floor(engineLoad * 5.8) + 1, 1, 6);
+  g.rpm = clamp(0.18 + 0.79 * (engineLoad * 5.8 - g.gear + 1), 0.18, 1);
+  if (g.mode === 'time' && g.trail.length <= Math.floor(g.t * 5) && g.trail.length < 4500)
+    g.trail.push([Math.round(g.z * 10) / 10, Math.round(g.x * 100) / 100]);
+  spawnTraffic();
+  for (const a of g.traffic) updateTraffic(a, dt);
+  for (const a of g.npc) updateRival(a, dt);
+  g.near = 0;
+  for (const a of [...g.traffic, ...g.npc]) {
+    const d = a.z - g.z,
+      dx = Math.abs(a.x - g.x);
+    if (d > 4 && d < 23 && dx < 0.42 && a.speed > 0) g.near = 1;
+    const small = pickups.includes(a.kind),
+      wide = [2, 3, 4, 10, 11, 12, 13].includes(a.kind);
+    if (
+      Math.abs(d) < (small ? 1.1 : wide ? 3.25 : 2.35) &&
+      dx < (small ? 0.33 : a.kind === 8 ? 0.36 : wide ? 0.54 : 0.48)
+    )
+      hit(a);
+    if (d < 0 && !a.passed) {
+      a.passed = true;
+      if (dx < 0.95 && dx > (wide ? 0.54 : 0.48) && !g.hit) {
+        flyBy(a.x - g.x, g.speed);
+        anger(15);
+        g.passes++;
+        tone(880, 0.12, 0.1, 'sine', 0, 1330);
+        notice('KNAPP! +15', 0.65);
+      }
+      if (dx < 1.4) {
+        noise(0.16, 0.09, a.x - g.x);
+        if (a.kind === 9) tone(154, 0.38, 0.12, 'triangle', 0, 85);
+        if (a.kind === 2) tone(210, 0.22, 0.07, 'sawtooth', 0.05, 160);
+      }
+    }
+  }
+  if (g.near) anger(dt * 6);
+  // When Martin is close the chase counter doubles as a warning horn.
+  if (g.mode === 'chase') {
+    const gap = g.z - g.npc[0].z;
+    if (gap < 25 && !g.warned) {
+      g.warned = true;
+      notice('MARTIN HOLT AUF!', 0.85);
+      tone(192, 0.22, 0.16, 'square');
+      tone(236, 0.16, 0.14, 'square', 0.28);
+    } else if (gap > 45) g.warned = false;
+  }
+  if (g.mode === 'duel') {
+    if (g.z >= g.len) g.finished = g.t;
+    return;
+  }
+  if (g.mode === 'chase' && g.npc[0].z >= g.z - 1.65) g.caught = true;
+  if (g.mode !== 'endless') recordFrame(false);
+  if (g.caught || g.z >= g.len || (g.mode === 'endless' && g.lives <= 0)) finish();
+}
+function cue() {
+  if (!g.help && g.difficulty < 2 && g.t > 3) return '◀  LENKEN  ▶';
+  if (g.rage >= 100 && !g.boost) return 'TURBO!';
+  if (!save.help || save.played >= 3) return '';
+  if (!g.help && g.t < 7) return '◀  LENKEN  ▶';
+  if (g.t > 6 && g.t < 10 && !g.tips.hand) return g.friendly ? '👍 DAUMEN HOCH!' : '🖕  LINKS ODER RECHTS';
+  if (g.t > 12 && g.t < 16 && !g.tips.horn) return 'HUPEN MACHT PLATZ!';
+  if (g.t > 19 && g.t < 23 && !g.tips.wheel) return g.friendly ? 'WHEELIE FÜR TURBO!' : 'WHEELIE FÜR WUT!';
+  return '';
+}
+function hud() {
+  if (!g) return;
+  const rank = 1 + g.npc.filter((a) => a.z > g.z).length;
+  $('position').textContent =
+    g.mode === 'endless'
+      ? '♥ '.repeat(Math.max(0, g.lives))
+      : g.mode === 'time'
+        ? 'ZEITRENNEN'
+        : 'Platz ' + rank + '/' + (1 + g.npc.length);
+  if (g.mode === 'chase') $('position').textContent = '+' + Math.max(0, Math.round(g.z - g.npc[0].z)) + ' m';
+  if ($('weather')) $('weather').textContent = weatherNames[g.weather];
+  if ($('damage'))
+    $('damage').textContent = g.damage
+      ? 'Schaden ' + '▰'.repeat(g.damage) + '▱'.repeat(3 - g.damage)
+      : 'Motorrad OK';
+  $('timer').textContent = displayTime(Math.max(0, g.t));
+  $('distance').textContent = Math.floor(g.z) + ' m' + (isFinite(g.len) ? ' / ' + g.len : '');
+  $('speed').textContent = Math.round(g.speed * 3.6);
+  if ($('rpm')) $('rpm').style.width = 100 * g.rpm + '%';
+  if ($('gear')) $('gear').textContent = g.gear;
+  if ($('combo')) $('combo').textContent = g.t < g.comboEnd && g.combo > 1 ? 'COMBO ×' + g.combo : '';
+  $('race').dataset.mood = g.boost ? 'turbo' : g.rage >= 75 ? 'rage' : g.rage >= 40 ? 'tense' : 'calm';
+  $('progress').style.width = (isFinite(g.len) ? (g.z / g.len) * 100 : (g.z % 1000) / 10) + '%';
+  $('rage').style.width = (g.boost ? (g.boost * 100) / (5 + 0.5 * save.grades[3]) : g.rage) + '%';
+  $('mood').textContent = g.boost
+    ? 'DIANA-MODUS'
+    : g.rage >= 100
+      ? 'TURBO BEREIT'
+      : (g.near
+          ? 'Windschatten'
+          : g.friendly
+            ? 'Fanpower'
+            : g.rage > 49
+              ? 'Stocksauer'
+              : g.rage > 24
+                ? 'Genervt'
+                : 'Entspannt') +
+        ' ' +
+        Math.floor(g.rage) +
+        '%';
+  $('note').textContent =
+    state === 'replay' ? 'ZIELKAMERA · 0.5x' : g.t <= 0 ? Math.ceil(-g.t) : g.until > g.t ? g.note : cue();
+}
+function press(k, on) {
+  if (on === !!keys[k]) return;
+  keys[k] = on;
+  if (on) {
+    if (g && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(k)) g.help = 1;
+    action(k);
+  }
+}
+addEventListener('keydown', (e) => {
+  if (state === 'play' && ['Space', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.code))
+    e.preventDefault();
+  if (!e.repeat) press(e.code, true);
+});
+addEventListener('keyup', (e) => press(e.code, false));
+addEventListener('blur', () => {
+  keys = {};
+  pause();
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pause();
+});
+for (const b of document.querySelectorAll('[data-key]')) {
+  b.onpointerdown = (e) => {
+    b.setPointerCapture(e.pointerId);
+    b.classList.add('active');
+    press(b.dataset.key, true);
+  };
+  b.onlostpointercapture = () => {
+    b.classList.remove('active');
+    press(b.dataset.key, false);
+  };
+}
+function poll() {
+  let p;
+  try {
+    p = navigator.getGamepads?.()[0];
+  } catch {
+    return;
+  }
+  if (!p) {
+    pad = {};
+    return;
+  }
+  const buttons = {
+    ArrowLeft: 14,
+    ArrowRight: 15,
+    ArrowDown: 1,
+    KeyH: 2,
+    KeyW: 3,
+    KeyQ: 4,
+    KeyE: 5,
+    Space: 0,
+    KeyP: 9,
+  };
+  for (const [k, b] of Object.entries(buttons)) {
+    const value =
+      p.buttons[b]?.pressed ||
+      (k === 'ArrowLeft' && p.axes[0] < -0.23) ||
+      (k === 'ArrowRight' && p.axes[0] > 0.23);
+    if (!pad[k] && value) {
+      pad[k] = true;
+      if (k === 'Space' && state !== 'play' && state !== 'replay') {
+        $('modal').hidden
+          ? $('career').click()
+          : (
+              $('sheet').querySelector('.primary:not(:disabled)') ||
+              $('sheet').querySelector('button:not(:disabled)')
+            )?.click();
+      } else action(k);
+    }
+    pad[k] = value;
+  }
+}
+
+// Original step sequencer, pitched engine, filtered wind and passing traffic.
+let echo,
+  echoGain,
+  audio,
+  engine,
+  harmonic,
+  muffler,
+  engineProfile = -1,
+  volume,
+  wind,
+  windVolume,
+  windBand,
+  windPan,
+  shiftCut = 0,
+  buffer,
+  beat = 0,
+  nextBeat = 0,
+  gear = 0;
+function initAudio() {
+  if (audio) {
+    if (audio.state === 'suspended') audio.resume();
+    return;
+  }
+  if (!window.AudioContext) return;
+  audio = new AudioContext();
+  buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  engine = audio.createOscillator();
+  engine.type = 'sawtooth';
+  volume = audio.createGain();
+  volume.gain.value = 0;
+  echo = audio.createDelay();
+  echo.delayTime.value = 0.16;
+  echoGain = audio.createGain();
+  echoGain.gain.value = 0;
+  echo.connect(echoGain).connect(audio.destination);
+  volume.connect(echo);
+  muffler = audio.createBiquadFilter();
+  muffler.frequency.value = 390;
+  engine.connect(muffler).connect(volume).connect(audio.destination);
+  // Two voices create an uneven exhaust pulse under the engine note.
+  harmonic = audio.createOscillator();
+  const harmonicLevel = audio.createGain();
+  harmonicLevel.gain.value = 0.38;
+  harmonic.connect(harmonicLevel).connect(muffler);
+  engine.start();
+  harmonic.start();
+  wind = audio.createBufferSource();
+  wind.buffer = buffer;
+  wind.loop = true;
+  windVolume = audio.createGain();
+  windVolume.gain.value = 0;
+  windBand = audio.createBiquadFilter();
+  windBand.type = 'bandpass';
+  windBand.Q.value = 0.68;
+  windBand.frequency.value = 890;
+  windPan = audio.createStereoPanner();
+  wind.connect(windBand).connect(windPan).connect(windVolume).connect(audio.destination);
+  wind.start();
+}
+addEventListener('pointerdown', initAudio, { capture: true });
+addEventListener('keydown', initAudio, { capture: true });
+function tone(hz, dur, amp, shape = 'sine', delay = 0, to = hz, music = false) {
+  if (!audio) return;
+  const o = audio.createOscillator(),
+    v = audio.createGain(),
+    t = audio.currentTime + delay;
+  o.type = shape;
+  o.frequency.setValueAtTime(hz, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  v.gain.setValueAtTime(0.00001, t);
+  v.gain.linearRampToValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx)), t + 0.008);
+  v.gain.exponentialRampToValueAtTime(0.00001, t + dur);
+  o.connect(v).connect(audio.destination);
+  if (!music) v.connect(echo);
+  o.start(t);
+  o.stop(t + dur + 0.01);
+}
+function noise(dur, amp, pan = 0, music = false) {
+  if (!audio) return;
+  const o = audio.createBufferSource(),
+    v = audio.createGain(),
+    t = audio.currentTime;
+  o.buffer = buffer;
+  v.gain.setValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx)), t);
+  v.gain.exponentialRampToValueAtTime(0.00001, t + dur);
+  const p = audio.createStereoPanner();
+  p.pan.value = clamp(pan, -1, 1);
+  o.connect(v).connect(p).connect(audio.destination);
+  o.start(t);
+  o.stop(t + dur);
+}
+function honk() {
+  let h = [385, 241, 575][save.horn];
+  tone(h, 0.34, 0.14, 'square');
+  tone(h * 1.24, 0.29, 0.11, 'sawtooth');
+}
+// A short, panned filtered sweep follows a car passing the rider.
+function flyBy(dx, speed) {
+  if (!audio || !save.fx) return;
+  const source = audio.createBufferSource(),
+    filter = audio.createBiquadFilter(),
+    gain = audio.createGain();
+  const pan = audio.createStereoPanner(),
+    t = audio.currentTime,
+    velocity = clamp(speed / 85, 0.1, 1.5);
+  source.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.Q.value = 0.95;
+  filter.frequency.setValueAtTime(680 + velocity * 1700, t);
+  filter.frequency.exponentialRampToValueAtTime(200, t + 0.36);
+  pan.pan.setValueAtTime(clamp(dx, -1, 1), t);
+  pan.pan.linearRampToValueAtTime(0.19 * Math.sign(dx), t + 0.37);
+  gain.gain.setValueAtTime(0.001, t);
+  gain.gain.linearRampToValueAtTime(save.fx * (0.19 + velocity * 0.4), t + 0.034);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + 0.37);
+  source.connect(filter).connect(gain).connect(pan).connect(audio.destination);
+  source.start(t);
+  source.stop(t + 0.39);
+}
+function turboSound() {
+  tone(98, 0.55, 0.23, 'sawtooth', 0, 620);
+  tone(330, 0.82, 0.105, 'triangle', 0.09, 1640);
+  noise(0.46, 0.16);
+  flyBy(0.7, 103);
+  flyBy(-0.7, 103);
+}
+function stationBeat(n, d, root) {
+  if (save.radio === 1) {
+    const f = root * 2 ** ([0, 0, 3, 5, 0, 7, 5, 3][Math.floor(n / 2) % 8] / 12);
+    if (n % 2 === 0) {
+      for (const factor of [1, 1.5, 2]) tone(f * factor, d * 1.8, 0.088, 'sawtooth', 0, f * factor, true);
+      tone(141, 0.16, 0.27, 'sine', 0, 31, true);
+    }
+    if (n % 4 === 2) noise(0.23, 0.17, 0, true);
+    else noise(0.043, 0.04, 0.3, true);
+    if (n % 8 === 5) tone(f * 4, d * 2, 0.078, 'square', 0, f * 4.45, true);
+  } else {
+    const melody = [0, 4, 7, 12, 7, 4, 2, 5, 9, 14, 9, 5, 7, 11, 14, 19, 12, 7];
+    const f = root * 4 * 2 ** (melody[n % melody.length] / 12);
+    if (n % 3 === 0) tone(root, 0.25, 0.25, 'triangle', 0, root, true);
+    else
+      for (const chord of [1, 1.25, 1.5])
+        tone(root * 2 * chord, d * 0.8, 0.052, 'square', 0, root * 2 * chord, true);
+    tone(f, d * 0.95, 0.12, 'triangle', 0, f * 1.008, true);
+    if (n % 6 === 0) {
+      tone(960, 0.19, 0.07, 'sine', 0, 960, true);
+      tone(1470, 0.13, 0.04, 'sine', 0.055, 1450, true);
+    }
+  }
+}
+
+function sound() {
+  if (!audio) return;
+  const t = audio.currentTime,
+    run = state === 'play' || state === 'replay',
+    s = run ? g.speed : 0,
+    stage = g?.i || 0,
+    boost = run && (g.boost || g.friendTime || g.shortcut);
+  echoGain.gain.setTargetAtTime(run && tunnel() ? 0.45 : 0, t, 0.12);
+  if (engineProfile !== save.bike) {
+    engineProfile = save.bike;
+    engine.type = ['square', 'triangle', 'sawtooth', 'sawtooth', 'sine'][save.bike];
+    harmonic.type = ['triangle', 'square', 'triangle', 'square', 'sawtooth'][save.bike];
+  }
+  const ratio = run ? g.gear : 1;
+  if (gear !== ratio && run) {
+    shiftCut = t + 0.075;
+    if (gear !== 0 && ratio > gear) {
+      tone(126, 0.075, 0.1, 'triangle', 0, 49);
+      noise(0.055, 0.047);
+    }
+    if (gear > ratio && save.bike >= 2) tone(120, 0.13, 0.19, 'sawtooth', 0.03, 36);
+    gear = ratio;
+  }
+  const rpm = run ? g.rpm : 0;
+  const pitch =
+    ([37, 42, 33, 43, 54][save.bike] + rpm * [53, 91, 104, 126, 173][save.bike]) * (boost ? 1.12 : 1);
+  engine.frequency.setTargetAtTime(
+    pitch * (1 + 0.028 * Math.sin(t * 15) * (g?.damage || 0)) * (g?.airtime > 0 ? 1.17 : 1),
+    t,
+    0.025,
+  );
+  harmonic.frequency.setTargetAtTime(pitch * [1.003, 2.01, 1.51, 2.04, 3.001][save.bike], t, 0.04);
+  muffler.frequency.setTargetAtTime(175 + save.exhaust * 130 + rpm * 740 + (boost ? 380 : 0), t, 0.035);
+  const velocity = clamp(s / 86, 0, 1.5);
+  volume.gain.setTargetAtTime(
+    run && !document.hidden
+      ? save.motor * (0.14 + velocity * 0.09 + (boost ? 0.045 : 0)) * (t < shiftCut ? 0.42 : 1)
+      : 0,
+    t,
+    0.022,
+  );
+  windBand.frequency.setTargetAtTime(310 + velocity * 1800 + (boost ? 620 : 0), t, 0.06);
+  windPan.pan.setTargetAtTime(run ? clamp(g.lean * 0.28 + Math.sin(t * 4) * 0.09, -1, 1) : 0, t, 0.12);
+  const spray = g?.weather === 'storm' ? 0.063 : g?.weather === 'rain' ? 0.033 : 0;
+  windVolume.gain.setTargetAtTime(
+    run && !document.hidden
+      ? save.fx * (velocity * velocity * 0.19 + (boost ? 0.044 : 0) + spray) * (tunnel() ? 0.45 : 1)
+      : 0,
+    t,
+    0.09,
+  );
+  if (t < nextBeat || state === 'paused' || document.hidden) return;
+  if (save.radio === 3) return;
+  const interval = 30 / (run ? tracks[stage][8] + (boost ? 24 : g.rage * 0.09) : 105);
+  nextBeat = t + interval;
+  const n = beat++ % 32,
+    root = [55, 65.41, 49, 58.27, 61.74, 51.91, 46.25, 55][stage];
+  if (save.radio === 1 || save.radio === 2) {
+    stationBeat(n, interval, root);
+    return;
+  }
+  // Shift the ninths and fifths with the region, boosted races add a fast echo.
+  const pattern = [
+    [0, 7, 12, 10, 3, 7, 15, 12],
+    [0, 2, 3, 7, 10, 7, 3, 2],
+    [12, 7, 3, 0, 7, 12, 14, 15],
+    [0, 5, 7, 12, 14, 12, 10, 5],
+    [7, 10, 12, 7, 0, 3, 5, 3],
+    [0, 4, 7, 9, 7, 11, 9, 4],
+    [0, 3, 7, 10, 12, 7, 3, 5],
+    [0, 12, 10, 7, 15, 12, 7, 3],
+  ][stage];
+  if (boost)
+    tone(
+      root * 6 * 2 ** (pattern[n % 8] / 12),
+      interval * 0.56,
+      0.038,
+      'triangle',
+      interval * 0.46,
+      root * 5,
+      true,
+    );
+  const bass = root * 2 ** ([0, -4, -2, 3, 0, 3, 5, -2][(Math.floor(n / 8) + stage) % 8] / 12);
+  if (n % 2 === 0) tone(132, 0.16, 0.37, 'sine', 0, 38, true);
+  if (n % 4 === 2) noise(0.19, 0.11, 0, true);
+  else noise(0.045, 0.04, 0, true);
+  tone(bass * (n % 4 === 3 ? 2 : 1), interval * 1.55, 0.21, 'triangle', 0, bass, true);
+  if (n % 8 === 0)
+    for (let r of [2, 3, 4]) tone(bass * r, interval * 7, 0.035, 'sawtooth', 0, bass * r, true);
+  if (n % 2 === 1 || boost)
+    tone(
+      bass * 4 * 2 ** (pattern[(Math.floor(n / 2) + stage) % 8] / 12),
+      interval * 1.25,
+      0.065,
+      boost ? 'square' : 'triangle',
+      0,
+      bass * 4,
+      true,
+    );
+}

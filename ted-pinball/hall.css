@@ -1,0 +1,488 @@
+﻿#openHall {
+  color: #ffed9b;
+  min-height: 34px;
+  border-color: #f5bc55;
+  font-size: 22px;
+  box-shadow:
+    0 0 14px #ffcc4026,
+    inset 0 -3px #170826;
+}
+.playing #openHall {
+  display: none;
+}
+#arcadeHall {
+  width: 100vw;
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background:
+    linear-gradient(#04042633, #06052533 60%, #040419cc),
+    url(arcade.webp) center/cover;
+  color: #fff;
+  overflow: auto;
+}
+#arcadeHall[open] {
+  display: grid;
+  grid-template-rows: auto minmax(250px, 1fr) auto;
+}
+.hallBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 3vw;
+  background: #080621d9;
+  border-bottom: 1px solid #59447e;
+}
+.hallBar strong {
+  font: italic 34px/1 pixel;
+  letter-spacing: 0.04em;
+}
+.hallBar button {
+  font-size: 21px;
+}
+.gallery {
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+.showroom {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  perspective: 1100px;
+  isolation: isolate;
+}
+button.miniCab,
+button.miniCab:hover:not(:disabled),
+button.miniCab:active {
+  position: absolute;
+  left: 50%;
+  bottom: 3%;
+  width: min(31vw, 53cqh);
+  height: 91%;
+  outline: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  display: grid;
+  grid-template-rows: 32fr 39fr 17fr 12fr;
+  transform-origin: bottom;
+  z-index: calc(4 - var(--depth));
+  transform: translateX(calc(-50% + var(--offset) * 116%)) rotateY(calc(-18deg * var(--offset)))
+    scale(calc(1 - var(--depth) * 0.14));
+  filter: brightness(calc(1 - var(--depth) * 0.33));
+  transition:
+    transform 0.35s cubic-bezier(0.25, 0.8, 0.2, 1),
+    filter 0.32s;
+  font-size: min(31vw, 53cqh);
+  translate: none;
+  min-height: 0;
+  container-type: normal;
+  cursor: pointer;
+  user-select: none;
+}
+.miniCab::after {
+  content: '';
+  position: absolute;
+  inset: auto -10% 0;
+  height: 9%;
+  background: var(--tone);
+  border-radius: 100%;
+  filter: blur(0.045em);
+  opacity: 0.38;
+  z-index: -1;
+}
+.miniCab .backBox,
+.miniCab .glass,
+.coinBox {
+  position: relative;
+  border: 0.022em solid var(--trim);
+  box-shadow:
+    inset 0 0 0 0.016em #0e061c,
+    0 0 0.05em color-mix(in srgb, var(--trim) 60%, transparent);
+}
+.backBox {
+  margin: 0 5%;
+  border-radius: 0.05em 0.05em 0 0;
+  overflow: hidden;
+  background:
+    repeating-conic-gradient(from 5deg at 50% 90%, #0000 0 12deg, #ffffff19 12deg 24deg),
+    radial-gradient(ellipse at 50% 100%, var(--ink), #070425);
+  display: grid;
+  place-items: center;
+}
+.backBox img {
+  position: absolute;
+  height: 86%;
+  max-width: 86%;
+  object-fit: contain;
+  top: 5%;
+  filter: drop-shadow(0 0 0.02em var(--tone));
+  animation: hostBob 2s steps(8) alternate infinite;
+}
+@keyframes hostBob {
+  to {
+    transform: rotate(-5deg) translateY(0.013em);
+  }
+}
+.backBox b {
+  position: absolute;
+  bottom: 6%;
+  font: italic 0.176em/.8 pixel;
+  color: var(--light);
+  text-shadow:
+    2px 4px #29123c,
+    -2px 0 #11052f;
+  transform: rotate(-5deg);
+}
+.bulbRow {
+  position: absolute;
+  top: 1%;
+  height: 9%;
+  width: 100%;
+  background: radial-gradient(circle, #fffea9 24%, #ff8d2e 34%, transparent 40%) 0 0/8.33% 100%;
+  animation: chase 1.25s steps(4) infinite;
+}
+.bulbRow:last-child {
+  top: 91%;
+}
+.miniCab .glass {
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0% 100%);
+  background: var(--trim);
+  border-top: none;
+  overflow: hidden;
+}
+.glass canvas {
+  width: 96%;
+  height: 100%;
+  margin: auto;
+  clip-path: polygon(6% 0, 94% 0, 100% 100%, 0% 100%);
+  box-shadow: inset 0 0 0.02em white;
+}
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 12%,
+    #fff2 12% 26%,
+    transparent 26% 60%,
+    #fff2 60% 65%,
+    transparent 65%
+  );
+}
+.coinBox {
+  background: linear-gradient(#393349 0 12%, #0f0e25 14%, var(--ink));
+  display: flex;
+  justify-content: space-evenly;
+  align-items: center;
+  border-radius: 0 0 0.035em 0.035em;
+}
+.coinBox i {
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    white 4%,
+    #ff6c72 12%,
+    #e1223e 53%,
+    #65091d 56% 64%,
+    #dde2ed 66%
+  );
+  box-shadow: 0 0 0.025em #ff4359;
+}
+.coinBox span {
+  width: 27%;
+  height: 72%;
+  background:
+    linear-gradient(90deg, #090715 15%, #ff7f28 15% 34%, transparent 34% 66%, #ff7f28 66% 85%, #100820 85%)
+      center/100% 66% no-repeat,
+    #050310;
+  border: 3px solid #645978;
+}
+.legs {
+  margin: 0 7%;
+  background: linear-gradient(
+    90deg,
+    #312a47,
+    #dccbff 4%,
+    #201630 7%,
+    transparent 7% 93%,
+    #312a47 93%,
+    #dccbff 97%,
+    #201630
+  );
+}
+.sealed .backBox img,
+.sealed .backBox b,
+.sealed .glass canvas {
+  visibility: hidden;
+}
+.sealed .backBox::after {
+  content: '?';
+  font: normal 0.42em/.9 pixel;
+  color: var(--tone);
+}
+.sealed .glass {
+  background: repeating-linear-gradient(45deg, #291935 0 12px, #150d26 12px 24px);
+}
+.hallArrow {
+  position: absolute;
+  top: 45%;
+  z-index: 5;
+  width: 52px;
+  height: 62px;
+  padding: 0;
+  font: 50px/0.8 pixel;
+  color: var(--b);
+  background: #09071be6;
+}
+.hallArrow[data-step='-1'] {
+  left: 5%;
+}
+.hallArrow[data-step='1'] {
+  right: 5%;
+}
+.hallInfo {
+  text-align: center;
+  padding: 12px 10px max(22px, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, #07041bea 22%);
+}
+.hallInfo h2 {
+  margin: 6px 0;
+  font-size: clamp(32px, 5.2vh, 52px);
+}
+.hallInfo p,
+.custom p {
+  font: 21px/1.04 pixel;
+  text-wrap: balance;
+  color: #c0c6ef;
+  max-width: 640px;
+  margin: 10px auto;
+}
+.bulbs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 16px;
+}
+.bulbs button {
+  min-height: 32px;
+  min-width: 32px;
+  padding: 3px 8px;
+  font: 19px pixel;
+}
+#arcadeHall [aria-pressed='true'] {
+  border-color: var(--a);
+  color: var(--a);
+  box-shadow: 0 0 8px var(--a);
+}
+#arcadeHall .primary {
+  width: min(93%, 330px);
+  min-height: 44px;
+}
+#arcadeHall.workshop[open] {
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto 1fr;
+}
+.workshop .hallBar {
+  grid-column: 1/-1;
+}
+.workshop .miniCab:not(.central) {
+  display: none;
+}
+.workshop .gallery {
+  max-height: 68vh;
+  align-self: center;
+  height: 100%;
+}
+.custom {
+  background: #120d2af7;
+  border: 3px solid #695083;
+  box-shadow: 0 5px #090120;
+  padding: 22px;
+  margin: 15px 4vw 15px 0;
+  align-self: center;
+  max-width: 460px;
+  text-align: center;
+}
+.custom fieldset {
+  border: 0;
+  padding: 0;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin: 10px 0 16px;
+  min-width: 0;
+}
+.custom legend {
+  margin-bottom: 6px;
+  font: 22px pixel;
+}
+.custom fieldset button {
+  width: 14%;
+  max-width: 48px;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  background: var(--swatch);
+  color: #140826;
+  text-shadow: none;
+  font: 26px pixel;
+}
+#arcadeHall fieldset button[aria-pressed='true'] {
+  color: #170729;
+  border: 3px solid white;
+}
+@media (max-width: 720px), (orientation: portrait) {
+  .hallBar {
+    padding: 9px;
+  }
+  .hallBar strong {
+    font-size: 21px;
+  }
+  .hallBar button {
+    font-size: 18px;
+    padding: 4px 10px;
+    min-height: 36px;
+  }
+  #arcadeHall.workshop[open] {
+    grid-template-columns: 100%;
+    grid-template-rows: auto minmax(210px, 1fr) auto;
+  }
+  .custom {
+    width: min(96vw, 420px);
+    margin: 0 auto 10px;
+    padding: 10px;
+  }
+  .custom h2 {
+    display: none;
+  }
+  .custom fieldset {
+    margin: 3px 0 8px;
+  }
+  .custom legend {
+    font-size: 18px;
+  }
+  .custom p {
+    font-size: 18px;
+  }
+  button.miniCab,
+  button.miniCab:hover:not(:disabled),
+  button.miniCab:active {
+    width: min(58vw, 53cqh);
+    font-size: min(58vw, 53cqh);
+  }
+  .hallArrow {
+    width: 38px;
+    height: 46px;
+    font-size: 34px;
+  }
+  .bulbs {
+    gap: 4px;
+  }
+  .bulbs button {
+    padding: 3px 5px;
+  }
+  .hallInfo p {
+    font-size: 19px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #arcadeHall[open],
+  #arcadeHall.workshop[open] {
+    grid-template-columns: 45% 55%;
+    grid-template-rows: auto minmax(260px, 1fr);
+  }
+  .hallBar {
+    grid-column: 1/-1;
+    padding: 5px 2%;
+  }
+  .hallBar strong {
+    font-size: 22px;
+  }
+  .hallBar button {
+    min-height: 30px;
+    font-size: 17px;
+  }
+  .hallInfo {
+    align-self: center;
+    padding: 7px;
+  }
+  .hallInfo h2 {
+    font-size: 28px;
+  }
+  .hallInfo p {
+    font-size: 18px;
+  }
+  .bulbs {
+    gap: 3px;
+  }
+  .bulbs button {
+    min-width: 26px;
+    padding: 3px;
+  }
+  .custom {
+    margin: auto 5px;
+    padding: 4px;
+  }
+  .custom h2 {
+    display: none;
+  }
+  .custom legend {
+    font-size: 16px;
+    margin: 0;
+  }
+  .custom fieldset button {
+    width: 32px;
+  }
+  .custom fieldset {
+    margin: 4px 0;
+  }
+  .custom p {
+    font-size: 16px;
+    margin: 5px 0;
+  }
+  .hallArrow {
+    width: 34px;
+    height: 44px;
+    font-size: 30px;
+  }
+}
+@media (max-width: 600px) {
+  #openHall {
+    font-size: 17px;
+    padding: 2px 5px;
+  }
+  header a {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+  header nav {
+    gap: 3px;
+  }
+  header nav button {
+    min-width: 33px;
+  }
+}
+@media (max-width: 375px) {
+  #openHall span {
+    display: none;
+  }
+  #openHall {
+    font-size: 15px;
+  }
+  header a {
+    font-size: 14px;
+  }
+}

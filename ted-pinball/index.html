@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Ted Pinball · Spasswebsite</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="hall.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="../index.html">‹ &nbsp; SPIELHALLE</a><strong>TED <em>PINBALL</em></strong>
+        <nav>
+          <button id="help" aria-label="Anleitung">?</button
+          ><button id="prefs" aria-label="Einstellungen">⚙</button
+          ><button id="fullscreen" aria-label="Vollbild">⛶</button
+          ><button id="pause" hidden aria-label="Pause">Ⅱ</button>
+        </nav>
+      </header>
+      <section id="scene">
+        <aside id="left">
+          <div id="branding">
+            <div class="marquee" aria-hidden="true"></div>
+            <h1>TED<br /><i>PINBALL</i></h1>
+            <p>★ THE GREAT NASSFUTTER ADVENTURE ★</p>
+          </div>
+          <div class="panel display">
+            <div class="spread"><span id="scoreTitle">TISCHREKORD</span><span id="mult"></span></div>
+            <output id="score">000000</output>
+            <div class="spread"><span id="balls"></span><span id="timer"></span></div>
+          </div>
+          <div class="rack" aria-label="Automat direkt auswählen"></div>
+          <div id="playInfo" hidden>
+            <h2 id="tableLabel"></h2>
+            <div id="missions"></div>
+            <p id="hint"></p>
+          </div>
+        </aside>
+        <div id="machine">
+          <canvas id="board" width="810" height="1350" aria-label="Flippertisch"></canvas>
+          <canvas id="matrix" hidden width="432" height="300" aria-label="LED-Bonusspiel"></canvas>
+          <div id="flash" role="status"></div>
+        </div>
+        <aside id="right">
+          <div id="menu">
+            <div class="spread"><small id="tableNum"></small><span id="stars"></span></div>
+            <h2 id="name"></h2>
+            <p id="description"></p>
+            <div class="spread picker">
+              <button id="prev" aria-label="Vorheriger Tisch">‹</button>
+              <div id="dots"></div>
+              <button id="next" aria-label="Nächster Tisch">›</button>
+            </div>
+            <label for="mode">SPIELMODUS</label>
+            <select id="mode">
+              <option>Klassisch</option>
+              <option>Kampagne</option>
+              <option>Zeitattacke</option>
+              <option>Party</option>
+              <option>Training</option>
+            </select>
+            <select id="players" hidden aria-label="Spieleranzahl">
+              <option value="2">2 Spieler</option>
+              <option value="3">3 Spieler</option>
+              <option value="4">4 Spieler</option>
+            </select>
+            <p id="modeText"></p>
+            <button id="start" class="primary">▶ &nbsp; SPIEL STARTEN</button
+            ><button id="stats">Rekorde &amp; Erfolge</button>
+          </div>
+          <div id="guide" hidden>
+            <div id="faceplate"><img id="face" alt="" /><strong id="quote"></strong></div>
+            <h3>STEUERUNG</h3>
+            <div id="keys">
+              <p><kbd>←</kbd> <kbd>→</kbd> Flipper</p>
+              <p><kbd>Leertaste</kbd> Aufziehen</p>
+              <p><kbd>↑</kbd> Anstossen</p>
+              <p><kbd>Esc</kbd> Pause</p>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <div id="controls">
+        <button id="l">◀</button><button id="n">↑</button><button id="fire">ZUG</button
+        ><button id="r">▶</button>
+      </div>
+    </main>
+    <dialog id="modal"><div id="content"></div></dialog>
+    <script src="../assets/cast/cinema.js" data-game="ted-pinball"></script>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="cabinet.js"></script>
+    <script src="../assets/cast/cues.js"></script>
+    <script src="showdown.js"></script>
+    <script src="game.js"></script>
+    <script src="lobby.js"></script>
+    <script src="hall.js"></script>
+  </body>
+</html>

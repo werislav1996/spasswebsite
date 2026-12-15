@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Diana's Road Rage · Spasswebsite</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="tour.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-label="Dianas Motorradrennen"></canvas>
+    <div id="home">
+      <header>
+        <a href="../index.html">← Spasswebsite</a><button onclick="options()">⚙ Optionen</button>
+      </header>
+      <main>
+        <div class="logo">
+          <em>Diana's</em><strong>ROAD<br /><b>RAGE</b></strong
+          ><small>SWISS ARCADE TOUR</small>
+        </div>
+        <nav>
+          <button class="primary" id="career" onclick="brief('career', save.level)">Karriere starten</button>
+          <button onclick="modes()">Weitere Rennen</button>
+          <div class="pair">
+            <button onclick="garage()">Garage</button><button onclick="stats()">Rekorde</button>
+          </div>
+          <button class="guide" onclick="how()">So spielst du</button>
+        </nav>
+      </main>
+    </div>
+    <section id="race" hidden>
+      <canvas id="wind" aria-hidden="true"></canvas>
+      <div class="hud">
+        <div><small id="stage"></small><b id="position"></b></div>
+        <div class="meter"><span id="progress"></span></div>
+        <div><small id="distance"></small><b id="timer"></b></div>
+        <button onclick="pause()" aria-label="Pause">Ⅱ</button>
+      </div>
+      <div id="conditions"><span id="weather"></span><span id="damage"></span></div>
+      <div id="note"></div>
+      <div class="dash">
+        <div class="rev">
+          <span id="gear">1</span>
+          <div class="meter"><span id="rpm"></span></div>
+        </div>
+        <div><b id="speed"></b> km/h</div>
+        <div class="meter"><span id="rage"></span></div>
+        <div class="feeling"><img alt="" src="../assets/cast/diana.webp" /><small id="mood"></small></div>
+        <small id="combo"></small>
+      </div>
+      <div id="touch">
+        <div>
+          <button data-key="ArrowLeft">◀</button><button data-key="ArrowRight">▶</button
+          ><button data-key="ArrowDown">Bremse</button>
+        </div>
+        <div>
+          <button data-key="KeyH">Hupe</button><button data-key="KeyW">Wheelie</button
+          ><button data-key="Space">Turbo</button><button data-key="KeyQ">L</button
+          ><button data-key="KeyE">R</button>
+        </div>
+      </div>
+    </section>
+    <div id="modal" hidden>
+      <article id="sheet" role="dialog" aria-modal="true" aria-label="Spielmenü"></article>
+    </div>
+    <script src="../assets/cast/cinema.js" data-game="dianas-road-rage"></script>
+    <script src="../assets/cast/cues.js"></script>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="workshop.js"></script>
+    <script src="game.js"></script>
+    <script src="duel.js"></script>
+    <script src="cast3d.js"></script>
+    <script src="world.js"></script>
+    <script src="visual.js"></script>
+  </body>
+</html>
