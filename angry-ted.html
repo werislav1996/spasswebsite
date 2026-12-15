@@ -757,7 +757,7 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
       <header class="menu-topbar">
         <div class="brand" aria-label="CATGPT Spielhalle"><span class="brand-paw"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg></span><span>CATGPT<span>SPIELHALLE</span></span></div>
         <nav class="menu-tools" aria-label="Spieloptionen">
-          <a id="downloadLink" class="tool-button" href="angry-ted.zip" download="angry-ted.zip" type="application/zip" aria-label="Vollständiges Spiel als ZIP herunterladen"><svg class="icon" aria-hidden="true"><use href="#i-zip"/></svg><span>ZIP</span></a>
+
           <button id="helpBtn" class="tool-button" type="button" aria-label="Spielanleitung öffnen"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="tool-label">HILFE</span></button>
           <button id="soundBtn" class="tool-button sound-button" type="button" aria-pressed="false" aria-label="Ton ausschalten"><svg class="icon sound-on" aria-hidden="true"><use href="#i-sound"/></svg><svg class="icon sound-off" aria-hidden="true"><use href="#i-muted"/></svg><span id="soundText" class="tool-label">TON AN</span></button>
         </nav>
@@ -2359,7 +2359,7 @@ STOSS</span></button>
   renderer.ready.then(()=>{
     ready=true;hide('loadingNotice');
     for(const id of ['ted','lara']){const photo=renderer.photos?.[id];photos[id]=photo?.toDataURL?photo.toDataURL('image/png'):root.ANGRY_TED_ASSETS[id];$('hero'+id[0].toUpperCase()+id.slice(1)).src=photos[id];}
-    if(root.location.protocol==='file:')hide('downloadLink');
+
     $('startBtn').disabled=false;makeQueue();renderLevels();soundState();resize();updateAim();show('menu');
   }).catch(error=>{console.error('Angry Ted konnte nicht starten.',error);setText('loadingNotice','Das Spiel konnte nicht geladen werden. Bitte lade die Seite neu.');$('startBtn').disabled=true;});
   root.AngryTedGame={startLevel,restart:()=>startLevel(level),pause,resume,shoot,boost,activateAbility,getState:()=>({screen,level,ready,angle,power,fineAimOpen,aimVisible,model:match.s,finishedRun,progress:progress.map(p=>({...p}))})};

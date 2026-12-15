@@ -631,7 +631,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="secondary-actions"><button id="freeButton" class="secondary-button">FREI FAHREN</button><button id="learnButton" class="secondary-button">TRICKS LERNEN</button></div>
   <div id="spots" aria-label="Drei Spots der Session"></div>
   <button id="openSetupButton" class="setup-button"><span>DEIN TRICKSET</span><small id="setupSummary">Kickflip · Melon · FS 180</small></button>
-  <div class="menu-bottom"><span>BESTWERT <b id="menuBest">—</b></span><a id="downloadButton" href="./teds-pro-skater.html" download="teds-pro-skater.html">HTML herunterladen</a></div>
+  <div class="menu-bottom"><span>BESTWERT <b id="menuBest">—</b></span></div>
  </div><div class="spot-stamp"><span>WILLKOMMEN IM</span><strong>BURGERHOF.</strong><p>Chefetage · Ted Airlines<br>Drei Spots. Eine durchgehende Linie.</p></div></section>
 
  <section id="loading" class="loading"><svg><use href="#i-board"/></svg><h2>DIE ROLLEN WERDEN WARM.</h2><p id="loadingText">Vier Originale. Ein frisches Deck.</p></section>
@@ -2427,7 +2427,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    renderer=new SkaterRenderer(canvas,images);audio=new SkaterAudio();audio.setEnabled(sound);audio.setMusic(music);game=new SkaterGame({onEvent});ready=true;
    for(const img of document.querySelectorAll('[data-face]'))img.src=renderer.portrait(img.dataset.face,140);
    const frag=document.createDocumentFragment();for(const id of validIds){const d=document.createElement('div'),img=document.createElement('img'),s=document.createElement('strong'),small=document.createElement('small');img.src=renderer.portrait(id,90);img.alt=cast(id).name;s.textContent=cast(id).name;small.textContent=specials[id];d.append(img,s,small);frag.append(d);}$('helpCast').replaceChildren(frag);
-   $('startButton').disabled=false;$('downloadButton').hidden=location.protocol==='file:';$('soundButton').classList.toggle('is-muted',!sound);$('soundButton').setAttribute('aria-pressed',String(sound));$('soundButton').setAttribute('aria-label',sound?'Ton ausschalten':'Ton einschalten');
+   $('startButton').disabled=false;$('soundButton').classList.toggle('is-muted',!sound);$('soundButton').setAttribute('aria-pressed',String(sound));$('soundButton').setAttribute('aria-label',sound?'Ton ausschalten':'Ton einschalten');
    const art=['M14 26Q18 5 50 5T86 26ZM12 30H88V36H12ZM16 40H84V48H16Z','M9 48V21H32V48H39V5H65V48H73V15H92V48ZM45 11H58V17H45ZM45 23H58V29H45Z','M4 29L39 25L24 4H36L56 24L89 20L96 26L59 32L37 50H26L40 34L8 37Z'];
    $('spots').innerHTML=game.world.zones.map((z,i)=>'<figure><svg viewBox="0 0 100 54" aria-hidden="true"><rect width="100" height="54" fill="'+z.color+'"/><path fill-rule="evenodd" fill="#27212e" d="'+art[i]+'"/><path d="M0 52L100 42" stroke="#fff4d1" stroke-width="3"/></svg>'+z.name+'</figure>').join('');
    buildTrickBook();choose(character);screen('menu');window.__SKATE_APP__={game,get state(){return state;},get layout(){return layout;},get mode(){return mode;},start,pause,resume,menu,axis};lastFrame=performance.now();requestAnimationFrame(frame);

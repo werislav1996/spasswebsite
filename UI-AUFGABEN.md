@@ -2,7 +2,7 @@
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
-**Stand nach Phase 4** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zum ursprünglichen Plan mit 22 Spielen. Metal Ted, Tedoom, Where Is My Nassfutter und Age of Ted kamen später hinzu.
+**Stand nach Phase 5** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zum ursprünglichen Plan mit 22 Spielen. Metal Ted, Tedoom, Where Is My Nassfutter und Age of Ted kamen später hinzu.
 
 ## Entscheidungen vor dem Start
 
@@ -18,6 +18,7 @@ Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 | 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | 5 umgesetzt |
 | 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | 7 umgesetzt |
 | 4 | 5 Spiele | Details und Atmosphäre | 5 umgesetzt |
+| 5 | 4 Spiele | Neuere Titel und mobile Bedienung | 4 umgesetzt |
 | Zurückgestellt | 1 Spiel | Moorhuhn | Keine Änderung geplant |
 
 Die Pakete geben die vorgeschlagene Reihenfolge an. Die Priorität beim Spiel beschreibt den Umfang des UI-Bedarfs. P1 bedeutet grössere Überarbeitung, P2 gezielte Aufwertung, P3 Feinschliff.
@@ -26,7 +27,7 @@ Die Pakete geben die vorgeschlagene Reihenfolge an. Die Priorität beim Spiel be
 
 Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prüfung abhaken. Bereits vorhandene Funktionen erhalten und nur dort anpassen, wo es dem Spiel hilft.
 
-- [ ] **Einstieg** – Die Spielwelt ist schon im Menü erkennbar. Start und Fortsetzen sind gut erreichbar. Versionsnummern und HTML-Downloads stehen bei Bedarf in den Einstellungen.
+- [ ] **Einstieg** – Die Spielwelt ist schon im Menü erkennbar. Start und Fortsetzen sind gut erreichbar. Keine Downloads der Spiele als HTML oder ZIP anbieten.
 - [ ] **Darstellung** – Desktop, Handy hoch und quer sowie Vollbild prüfen. Spielfläche ausnutzen, Überlagerungen und abgeschnittene Bedienelemente vermeiden.
 - [ ] **Bedienung** – Touch-Ziele bequem erreichbar, Eingaben sofort sichtbar, Maus und Tastatur weiterhin nutzbar.
 - [ ] **Einführung** – Kurze Hinweise direkt im Spiel zeigen und nach der ersten erfolgreichen Aktion ausblenden.
@@ -198,6 +199,16 @@ CATGPT wird separat veröffentlicht. Die Tests im CATGPT-Repository umfassen auc
 [Spiel öffnen](https://werislav1996.github.io/CATGPT/) · [Quellprojekt](https://github.com/werislav1996/CATGPT)
 
 - [x] Schreibanimationen, humorvolle Statusmeldungen und kleine Reaktionen auf Entscheidungen im CATGPT-Projekt ergänzen.
+
+## Paket 5 – Neuere Titel
+
+- [x] [Metal Ted](metal-ted.html) mit Arcade-Start, Missionsroute, Bossvorstellung, Funkporträts und animierter Auswertung.
+- [x] [Tedoom](tedoom.html) mit drei Episodenbildern, Bestzeitmarkierung, angepasstem Kartenausschnitt, deutlicheren Touch-Tasten und animierter Statistik.
+- [x] [Age of Ted](age-of-ted.html) mit wechselnder Epoche im Menü, sieben Gestaltungen für die Befehlsleiste, passenden Porträts und einer Feldchronik.
+- [x] [Where Is My Nassfutter](where-is-my-nassfutter.html) mit Kapitelregal, Fischwertung, Anprobe und Übergang zum nächsten Rätsel.
+- [x] Spiel-Downloads aus den HTML-Seiten entfernt. Die Menü-Patenschaftsurkunde nutzt die Druckansicht. Spielstand und Textbericht bleiben exportierbar.
+
+Geprüft in Chrome auf dem Desktop und mit emulierten Touch-Ansichten. Für Bossauftritt, Ergebnisse, Epochenwechsel und Freischaltung wurden Testzustände gesetzt. Die Druckansicht wurde mit einem simulierten Druckaufruf geprüft.
 
 ## Bewusst zurückgestellt
 

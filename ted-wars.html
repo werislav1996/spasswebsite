@@ -109,7 +109,7 @@
    <div id="difficultyChoice" class="difficulty"><span>GEGNER</span><button data-difficulty="easy">Locker</button><button data-difficulty="normal" class="selected">Klassisch</button><button data-difficulty="hard">Knifflig</button></div>
    <button id="startButton" class="start-button" disabled><svg><use href="#i-cross"/></svg><span>GEFECHT STARTEN</span></button>
    <p id="modeDescription" class="mode-description">Du steuerst Ted und Lara. Martin und Diana legen vor allem auf Chaos Wert.</p>
-   <div class="menu-bottom"><button id="menuHelp" class="text-button">So wird gespielt</button><a id="downloadButton" href="./ted-wars.html" download="ted-wars.html">HTML herunterladen</a></div>
+   <div class="menu-bottom"><button id="menuHelp" class="text-button">So wird gespielt</button></div>
   </div>
   <div class="crew-stamp"><span>ALLE VIER SIND DABEI</span><strong>TED · LARA · MARTIN · DIANA</strong></div>
  </section>
@@ -2354,7 +2354,7 @@ $('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
  });
  window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space')finishCharge();});
  window.addEventListener('blur',()=>{clearInput();if(state==='playing')pause('Das Spiel wurde pausiert, während du das Fenster gewechselt hast.');});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInput();if(state==='playing')pause();}});window.addEventListener('resize',requestReflow);window.visualViewport?.addEventListener('resize',requestReflow);
- if(location.protocol==='file:')$('downloadButton').hidden=true;
+
  syncSettings();reflow();
  Promise.all(Object.entries(WAR_ASSETS).map(([name,src])=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve([name,img]);img.onerror=()=>reject(new Error('Bild konnte nicht geladen werden: '+name));img.src=src;}))).then(entries=>{
   renderer=new WarRenderer(canvas,Object.fromEntries(entries));game=new WarGame({onEvent});booted=true;

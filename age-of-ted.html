@@ -692,6 +692,30 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+/* Seven ages share the controls but change their materials. */
+#app{--metal:#edc789;--stone:#4a3c2b;--grain:repeating-linear-gradient(128deg,#fff1 0 1px,transparent 1px 10px)}
+#app[data-century="1"]{--metal:#ffb76d;--stone:#682e22;--grain:repeating-linear-gradient(45deg,#ffd29314 0 3px,transparent 3px 12px)}
+#app[data-century="2"]{--metal:#f4cc67;--stone:#194a54;--grain:repeating-linear-gradient(90deg,#6ad6e216 0 5px,transparent 5px 12px)}
+#app[data-century="3"]{--metal:#d5c6af;--stone:#3f3342;--grain:radial-gradient(#cdb99555 1px,transparent 2px) 0 0/19px 19px}
+#app[data-century="4"]{--metal:#f7cc74;--stone:#53362e;--grain:repeating-linear-gradient(0deg,#ffa34112 0 2px,transparent 2px 7px)}
+#app[data-century="5"]{--metal:#c7dbb1;--stone:#2b4137;--grain:repeating-linear-gradient(-45deg,#c1dfae0d 0 7px,transparent 7px 14px)}
+#app[data-century="6"]{--metal:#67ffec;--stone:#132344;--grain:linear-gradient(90deg,#52fcec18 1px,transparent 1px) 0 0/14px 14px,linear-gradient(#52fcec18 1px,transparent 1px) 0 0/14px 14px}
+body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--grain),linear-gradient(#ffffff12,transparent 50%,#0003),var(--stone);border-color:var(--metal)}
+#app .command-tab[aria-pressed=true],#app .unit-card{background:linear-gradient(135deg,#fff1,transparent 64%),var(--stone);border-color:var(--metal)}
+#app .command-tab[aria-pressed=true],#app .unit-card .unit-person,#era-banner strong{color:var(--metal)}
+#timeBand{display:flex;align-items:center;justify-content:center;gap:5px;margin:6px auto 12px;color:#ffedb8;font:bold 14px/1.2 Georgia;text-shadow:0 1px 2px #151006}
+#timeBand i{width:8px;height:8px;border:1px solid #ffe9b6;rotate:45deg;background:#36291e}
+#timeBand i.current{background:#ffdc76;box-shadow:0 0 7px #ffcc65}
+#timeBand b{min-width:115px}
+#chronicle{margin:9px auto 15px;color:#f9e9bf}
+#chronicle summary{cursor:pointer;padding:9px;border-block:1px solid #cfb98c80;font-weight:bold}
+#chronicle ol{list-style:none;padding:10px 15px;margin:0;text-align:left;background:#eddfbb;color:#392c21;text-shadow:none;font:15px/1.6 Georgia}
+#chronicle li{border-bottom:1px dotted #ac8553}
+#app .portrait-frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#app .portrait-frame:has(canvas) img{visibility:hidden}
+@media(max-height:510px) and (orientation:landscape){#timeBand{display:none}#app .menu-card{background:#152014b8;padding:5px 14px;border-radius:5px}}
+@media(max-width:760px) and (orientation:portrait){#app{--command-height:111px}#app .command-deck{grid-template-rows:42px minmax(0,1fr)}#app .command-tab{font-size:13px;gap:3px}#app .queue-counter{font-size:11px}#app .unit-person{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){#era-banner:not([hidden]){animation:newAge .45s ease-out}#chronicle[open] ol{animation:newAge .3s ease-out}@keyframes newAge{from{clip-path:inset(0 49%)}to{clip-path:inset(0)}}}
 </style>
 </head>
 <body data-era="stone" data-mode="menu" data-paused="false" data-panel="" data-armory-tab="turrets" data-command-tab="units">
@@ -720,10 +744,10 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   <main id="app" class="game-app">
     <header class="command-deck" aria-label="Armee befehligen">
       <nav class="command-tabs" aria-label="Befehlsbereich">
-        <button id="command-tab-units" class="command-tab" type="button" aria-controls="command-units" aria-pressed="true"><span>Units</span><span class="queue-counter" aria-label="Ausbildungswarteschlange"><b id="queue-count">0/3</b></span></button>
-        <button id="command-tab-turrets" class="command-tab" type="button" aria-controls="command-turrets" aria-pressed="false">Turrets</button>
-        <button id="command-tab-specials" class="command-tab" type="button" aria-controls="command-specials" aria-pressed="false">Specials</button>
-        <button id="command-tab-upgrades" class="command-tab" type="button" aria-controls="command-upgrades" aria-pressed="false">Upgrades</button>
+        <button id="command-tab-units" class="command-tab" type="button" aria-controls="command-units" aria-pressed="true"><span>Trupps</span><span class="queue-counter" aria-label="Ausbildungswarteschlange"><b id="queue-count">0/3</b></span></button>
+        <button id="command-tab-turrets" class="command-tab" type="button" aria-controls="command-turrets" aria-pressed="false">Türme</button>
+        <button id="command-tab-specials" class="command-tab" type="button" aria-controls="command-specials" aria-pressed="false">Epoche</button>
+        <button id="command-tab-upgrades" class="command-tab" type="button" aria-controls="command-upgrades" aria-pressed="false">Training</button>
       </nav>
       <div class="command-main">
         <section id="command-units" class="command-group command-units" aria-labelledby="command-tab-units">
@@ -775,12 +799,12 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
             <h1 id="menu-title"><span>AGE <small>OF</small></span><em>TED</em></h1>
             <p class="menu-copy">Martin. Diana. Lara.<br><strong>Der Krieg um den letzten Snack.</strong></p>
             <p class="menu-story">Von der Keule zum Orbitalstrahl.<br>Rekrutiere deine Helden und erobere Teds Lager.</p>
-            <div class="menu-facts" aria-label="Drei Helden, sieben Epochen, drei bis fünf Minuten"><span><b>3</b> Helden</span><span><b>7</b> Epochen</span><span><b>3–5</b> Min.</span></div>
+            <div id="timeBand" aria-hidden="true"><b>Steinzeit</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="menu-facts" aria-label="Drei Helden, sieben Epochen, drei bis fünf Minuten"><span><b>3</b> Helden</span><span><b>7</b> Epochen</span><span><b>3–5</b> Min.</span></div>
             <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#i-sword"/></svg>Schlacht starten</button>
             <button id="btn-help" class="button menu-help" type="button">So wird gespielt</button>
             <div class="tactic-preview"><img data-asset="ted" alt="" draggable="false"><div><span class="tactic-eyebrow">DEIN GEGNER</span><strong id="tactic-name">Ted schmiedet einen Plan</strong><span id="tactic-hint"></span></div></div>
             <div class="menu-secondary"><span class="menu-best"><svg aria-hidden="true"><use href="#i-medal"/></svg><span id="best-time">Noch kein Sieg</span></span></div>
-            <div class="menu-downloads"><a href="age-of-ted.html" download="age-of-ted.html">HTML speichern</a><a href="download.html">Download-Paket</a><span>v1.3</span></div>
+
           </div>
         </section>
       </div>
@@ -2592,7 +2616,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       c.save(); c.translate(-impact * 4, bob - jump + (defeated ? 8 : 0)); c.rotate(lean);
       if (era > 0 || commander) {
         const wind = this.reduced ? 0 : Math.sin(this.clock * 3 + seed) * 4 + (walking ? 7 : 0);
-        poly(c, [[-20, -85], [12, -79], [-8, -26], [-43 - wind, -15], [-37 - wind * 0.4, -54]], commander ? '#8e4e61' : side ? '#a15154' : '#3b8987', INK, 2);
+        poly(c, [[-20, -85], [12, -79], [-8, -26], [-43 - wind, -15], [-37 - wind * 0.4, -54]], commander ? ['#88532d','#a02c23','#65366e','#406052','#175178','#165569','#82363b'][era] : side ? '#a15154' : '#3b8987', INK, 2);
         line(c, [[-27, -69], [-32 - wind, -28]], commander ? '#bf8490' : side ? '#d28b79' : '#83bbb0', 2);
       }
       if (era === 0) {
@@ -2708,7 +2732,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           for (let j = 0; j < 6; j++) { line(c, [[-40, top + 12 + j * 7], [-28, top + 12 + j * 7]], '#658e99', 4); line(c, [[28, top + 12 + j * 7], [40, top + 12 + j * 7]], '#658e99', 4); }
           oval(c, 0, top - 18, 9, 11, '#ebce7e', INK, 1.4);
         } else if (commander) {
-          poly(c, [[-33, top + 14], [-38, top - 10], [-20, top - 3], [-11, top - 23], [2, top - 7], [18, top - 24], [25, top - 2], [39, top - 12], [33, top + 15]], '#e2b968', INK, 2);
+          poly(c, [[-33, top + 14], [-38, top - 10], [-20, top - 3], [-11, top - 23], [2, top - 7], [18, top - 24], [25, top - 2], [39, top - 12], [33, top + 15]], ['#dcc59b','#d98e3c','#c3cddb','#82aca0','#6efcf4','#edc257','#ffd875'][era], INK, 2);
           for (const x of [-37, -11, 18, 39]) oval(c, x, top - (x === -11 || x === 18 ? 23 : 11), 3.5, 3.5, '#f6d998', INK, 1);
         } else if (era === 0 && kind === 0) {
           line(c, [[-25, top + 16], [-34, top + 3], [-27, top - 5]], '#eee0b6', 7); line(c, [[25, top + 13], [34, top], [28, top - 7]], '#eee0b6', 7);
@@ -2968,6 +2992,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _showcase(c) {
+      const previewEra=this.reduced?0:Math.floor(this.clock/3)%7;
+      const band=document.getElementById('timeBand');
+      if(band&&band.dataset.era!==String(previewEra)){
+        band.dataset.era=previewEra;band.firstElementChild.textContent=window.AT.ERAS[previewEra].name;
+        band.querySelectorAll('i').forEach((item,i)=>item.classList.toggle('current',i===previewEra));
+      }
       const portrait = this.width < 720, available = portrait ? this.width * 0.94 : this.width * 0.52;
       const scale = clamp(available / 440, 0.69, 1.56), left = portrait ? this.width * 0.03 : this.width * 0.47;
       const ground = this.height * (portrait ? 0.86 : 0.83), gap = available / 4;
@@ -2975,7 +3005,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const x = left + gap * (k + 0.48), s = k === 3 ? scale * 1.12 : scale;
         c.save(); c.translate(x, ground + (k % 2 ? 3 : -5)); c.scale(s, s);
         if (k === 3) c.scale(-1, 1);
-        this._figure(c, { id: 101 + k, side: k === 3 ? 1 : 0, kind: k === 3 ? 0 : k, era: [0, 2, 4, 6][k], hp: 1, maxHp: 1, anim: 'idle', attackAge: 10 }, { commander: k === 3, hideBar: true, showFinger: k === 1, time: 0 });
+        this._figure(c, { id: 101 + k, side: k === 3 ? 1 : 0, kind: k === 3 ? 0 : k, era: previewEra, hp: 1, maxHp: 1, anim: 'idle', attackAge: 10 }, { commander: k === 3, hideBar: true, showFinger: k === 1, time: 0 });
         c.restore();
         const labelY = ground + 21 * scale;
         round(c, x - Math.min(46, gap * 0.46), labelY - 9, Math.min(92, gap * 0.92), 21, 5, k === 3 ? '#674b54' : '#344f4c', '#efdbab', 1.2);
@@ -4220,6 +4250,24 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     const settings=read('ageOfTed.sound.v1',{})||{};
     const A={engine:new AT.Engine(freshSeed()),renderer:new AT.Renderer(canvas,images,minimap),audio:new AT.Audio(),mode:'menu',overlay:null,helpReturn:null,paused:false,turretKind:1,armoryTab:'turrets',armorySlot:0,commandTab:'units',feedback:[0,0,0],needsResize:false,lastTime:0,hudElapsed:0,bannerTime:0,toastTime:0,best:validBest(read('ageOfTed.best.v1',null)),volumes:{music:volume(settings.music,.34),sfx:volume(settings.sfx,.75)},result:null,resultSaved:false,finishLeft:0,musicImportBusy:false,musicCacheNote:'',musicIntent:0,pointers:new Map(),focusOrigin:null,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
     g.ageOfTed=A;
+    function eraSkin(index){
+      const shell=$('app');
+      if(shell.dataset.century===String(index)&&shell.querySelectorAll('.portrait-frame canvas').length===3)return;
+      shell.dataset.century=index;
+      const art=[0,1,5,2,6,3,4][index];
+      for(let k=0;k<3;k++){
+        const photo=$('unit-face-'+k);
+        if(!photo?.naturalWidth)continue;
+        const holder=photo.parentElement;
+        const pic=holder.querySelector('canvas')||document.createElement('canvas');
+        pic.width=120;pic.height=122;pic.setAttribute('aria-hidden','true');
+        const ctx=pic.getContext('2d');ctx.translate(60,38);
+        A.renderer._headwear(ctx,art,0,k,0,false,false);
+        const width=82*photo.naturalWidth/photo.naturalHeight;
+        ctx.drawImage(photo,-width/2,0,width,82);
+        A.renderer._headwear(ctx,art,0,k,0,false,true);holder.append(pic);
+      }
+    }
     Object.assign(A,{start,recruit,evolve,special,openArmory,selectArmoryTab,selectArmorySlot,selectTurretKind,buyTurret,buySlot,sellTurret,upgrade,openHelp,closeOverlay,pause:setPause,menu:goMenu,setView,zoom,previewSound,setMusicMode,importOriginalMusic,finish,selectCommandTab,openTurretKind,quickUpgrade});
     A.audio.setMuted(settings.muted===true);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);
     const embeddedHash=AT.ORIGINAL_MUSIC?.sha256||null;
@@ -4245,7 +4293,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function clearPointers(){for(const id of A.pointers.keys()){try{canvas.releasePointerCapture(id);}catch{}}A.pointers.clear();}
     function start(chosenSeed){
       const nextSeed=Number.isInteger(chosenSeed)?chosenSeed:A.mode==='menu'?A.engine.seed:freshSeed();
-      A.audio.unlock();A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.engine=new AT.Engine(nextSeed);A.mode='play';A.overlay=null;A.helpReturn=null;A.paused=false;A.turretKind=1;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback=[0,0,0];A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
+      A.audio.unlock();A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.engine=new AT.Engine(nextSeed);A.chronicle=['00:00 · Beide Lager beginnen in der Steinzeit.'];A.mode='play';A.overlay=null;A.helpReturn=null;A.paused=false;A.turretKind=1;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback=[0,0,0];A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
       A.renderer.reset();A.renderer.setView('front',A.engine);A.engine.start();A.audio.setPaused(false);A.audio.startMusic(0);drainEvents();syncHUD();syncPause();notify(A.engine.tactic?A.engine.tactic.name+': '+A.engine.tactic.hint:'Tippe auf die Figuren, um Truppen zu kaufen.',5);$('btn-unit-0')?.focus({preventScroll:true});
     }
     function reject(info){notify(info?.reason||'Dafür fehlt noch Nachschub.');sound({type:'error'});syncHUD();}
@@ -4320,6 +4368,13 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function finish(){
       if(A.engine.phase!=='ended'||A.resultSaved)return;show('btn-skip-finish',false);A.finishLeft=0;A.resultSaved=true;A.result=A.engine.result();A.mode='result';A.overlay=null;A.paused=false;A.audio.setBattleState?.({intensity:0,danger:0,camera:A.renderer.getCamera()});clearPointers();closePanels();show('results',true);show('era-banner',false);A.bannerTime=0;show('toast',false);A.toastTime=0;
       const r=A.result,isWin=r.winner===0;
+      $('chronicle')?.remove();
+      const log=document.createElement('details'),head=document.createElement('summary'),rows=document.createElement('ol');
+      log.id='chronicle';head.textContent='Feldchronik · '+AT.ERAS[r.playerEra].name;
+      for(const note of [...A.chronicle,clock(r.time)+' · '+(isWin?'Sieg':r.winner===1?'Niederlage':'Waffenstillstand')]){
+        const li=document.createElement('li');li.textContent=note;rows.append(li);
+      }
+      log.append(head,rows);$('result-tactic').after(log);
       if(isWin&&(!A.best||r.time<A.best.time)){A.best={time:r.time,seed:r.seed,kills:r.kills,era:r.playerEra};save('ageOfTed.best.v1',A.best);}
       text('result-title',isWin?'DER SNACK GEHÖRT DIR.':r.winner===1?'TED HAT ÜBERNOMMEN.':'WAFFENSTILLSTAND.');
       text('result-subtitle',isWin?'Teds Futterfestung ist gefallen. Martin sichert den letzten Burger.':r.winner===1?'Ted besetzt das Vorratslager und legt seine Pfote auf den letzten Snack.':'Beide Seiten sammeln ihre verstreute Ausrüstung ein.');
@@ -4332,7 +4387,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         A.renderer.onEvent(event);A.audio.event(event);
         if(event.type==='evolve'){
           const era=AT.ERAS[event.era];
-          if(event.side===0){A.audio.setEra(event.era);text('era-banner-title',era?.name||'Neue Epoche');text('era-banner-subtitle','Neue Einheiten und Türme verfügbar.');show('era-banner',true);A.bannerTime=2.4;}
+          A.chronicle.push(clock(A.engine.time)+' · '+(event.side===0?'Dein Lager':'Teds Lager')+' → '+era.name);
+          if(event.side===0){A.audio.setEra(event.era);text('era-banner-title',era?.name||'Neue Epoche');text('era-banner-subtitle',era.unitNames[0]+' · '+era.specialName);show('era-banner',true);A.bannerTime=2.4;}
           else notify('Ted erreicht die '+(era?.name||'nächste Epoche')+'.',3);
         }else if(event.type==='warning'&&event.side===0)notify(event.message||'Dein Vorratslager wird angegriffen!',3);
       }
@@ -4354,7 +4410,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const selected=A.armoryTab===tab;show('armory-'+tab,selected);disabled('btn-armory-'+tab,!armoryActive());
         $('btn-armory-'+tab)?.setAttribute('aria-selected',String(selected));$('btn-armory-'+tab)?.setAttribute('tabindex',selected?'0':'-1');
       }
-      text('gold',integer(p.gold));text('xp',integer(p.xp));text('battle-time',clock(e.time));text('player-era',AT.ERAS[p.era].name);text('enemy-era',AT.ERAS[enemy.era].name);
+      eraSkin(p.era);text('gold',integer(p.gold));text('xp',integer(p.xp));text('battle-time',clock(e.time));text('player-era',AT.ERAS[p.era].name);text('enemy-era',AT.ERAS[enemy.era].name);
       text('player-hp',Math.ceil(Math.max(0,p.hp))+'/'+Math.ceil(p.maxHp));text('enemy-hp',Math.ceil(Math.max(0,enemy.hp))+'/'+Math.ceil(enemy.maxHp));setMeter('player-health',p.hp/p.maxHp);setMeter('enemy-health',enemy.hp/enemy.maxHp);
       $('player-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,p.hp))+' von '+Math.ceil(p.maxHp)+' Lebenspunkten');$('enemy-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,enemy.hp))+' von '+Math.ceil(enemy.maxHp)+' Lebenspunkten');
       for(let k=0;k<3;k++){

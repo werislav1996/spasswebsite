@@ -217,12 +217,12 @@ THE SOFTWARE.
    <p id="trackDescription" class="track-description"></p>
    <button id="startButton" class="primary start" disabled><svg><use href="#ico-flag"/></svg><span>AB AUF DIE STRECKE!<small>DU GEGEN DIE ANDEREN DREI</small></span><kbd>ENTER</kbd></button>
    <div class="menu-actions"><button id="settingsButton" class="secondary"><svg><use href="#ico-settings"/></svg>FAHRHILFEN & TON</button><span class="best-time">DEINE BESTZEIT <b id="menuBest">—</b></span></div>
-   <div class="menu-footer"><span id="menuControlHint">W / A / S / D · SPACE · E</span><a id="downloadButton" href="./martin-kart.html" download="martin-kart.html">HTML herunterladen</a></div>
+   <div class="menu-footer"><span id="menuControlHint">W / A / S / D · SPACE · E</span></div>
   </div>
  </div><div class="hero-caption"><span id="heroTrackName">BURGERHOF-RING</span><strong>DER FEIERABEND<br>GIBT VOLLGAS.</strong></div></section>
 
  <section id="loading" class="loading"><svg><use href="#ico-wheel"/></svg><h2>DIE MOTOREN WERDEN WARM.</h2><p id="loadingCopy">Fahrer, Karts und Strecken werden vorbereitet.</p></section>
- <section id="errorPanel" class="error-panel" hidden><svg><use href="#ico-wheel"/></svg><h2>DER MOTOR BRAUCHT STARTHILFE.</h2><p id="errorCopy">Die 3D-Grafik konnte nicht gestartet werden.</p><button id="retryButton" class="primary">ERNEUT VERSUCHEN</button><a href="./martin-kart.html" download="martin-kart.html">HTML für einen anderen Browser speichern</a></section>
+ <section id="errorPanel" class="error-panel" hidden><svg><use href="#ico-wheel"/></svg><h2>DER MOTOR BRAUCHT STARTHILFE.</h2><p id="errorCopy">Die 3D-Grafik konnte nicht gestartet werden.</p><button id="retryButton" class="primary">ERNEUT VERSUCHEN</button></section>
 
  <!-- SUCHANKER: KART_RENN_HUD -->
  <section id="hud" hidden aria-label="Rennstand">
@@ -80206,7 +80206,7 @@ exports.createCanvasElement = createCanvasElement;
  $('soundButton').addEventListener('click',()=>{prefs.sound=!prefs.sound;unlockAudio();settingsToUI();persist();toast(prefs.sound?'Ton an. Motoren bereit.':'Ton aus.');});
  $('fullButton').addEventListener('click',async()=>{unlockAudio();try{if(document.fullscreenElement){await document.exitFullscreen();}else if(document.documentElement.requestFullscreen){await document.documentElement.requestFullscreen();}else{toast('Für mehr Platz: Handy ins Querformat drehen.');}}catch(_){toast('Vollbild ist in dieser Ansicht nicht verfügbar.');}});
  $('retryButton').addEventListener('click',()=>location.reload());
- $('downloadButton').addEventListener('click',e=>{if(location.protocol!=='file:')return;e.preventDefault();const copy=document.documentElement.cloneNode(true);for(const id of ['driverGrid','trackGrid','rivals','itemGuide','specialGuide','resultRankings'])copy.querySelector('#'+id).replaceChildren();copy.querySelector('#app').dataset.screen='loading';for(const id of ['menu','errorPanel','hud','touchControls','keyboardGuide','pauseModal','settingsModal','helpModal','resultModal','raceNotice'])copy.querySelector('#'+id).hidden=true;copy.querySelector('#loading').hidden=false;copy.querySelector('#toast').classList.remove('show');const blob=new Blob(['<!doctype html>\n'+copy.outerHTML],{type:'text/html'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='martin-kart.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+
  window.addEventListener('blur',()=>{clearInputs();pauseGame('Das Fenster war im Hintergrund. Dein Rennen ist pausiert.');});document.addEventListener('visibilitychange',()=>{if(document.hidden){clearInputs();pauseGame('Dein Rennen wartet, während du woanders bist.');if(audio)audio.setPlaying(false);}});
  window.addEventListener('resize',applyLayout);window.addEventListener('orientationchange',()=>{clearInputs();pauseGame('Neue Ansicht, gleiche Ideallinie. Weiter geht’s?');requestAnimationFrame(applyLayout);});window.addEventListener('pagehide',()=>{clearInputs();if(audio)audio.setPlaying(false);});
  $('raceCanvas').addEventListener('contextmenu',e=>e.preventDefault());$('touchControls').addEventListener('contextmenu',e=>e.preventDefault());$('raceCanvas').addEventListener('webglcontextlost',e=>{e.preventDefault();fatal('Die 3D-Grafik wurde vom Browser unterbrochen. Mit „Erneut versuchen“ startest du sie neu.');});

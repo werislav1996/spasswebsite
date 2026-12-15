@@ -337,6 +337,26 @@ body[data-extra=true] .status-line{color:#fff5d5;clip-path:none;position:static;
 @media(max-width:420px){.hud{gap:3px}.hud .icon-button{width:44px;min-width:44px;height:46px}.fish-trio svg{width:17px}.fish-trio{gap:0}#level-title{font-size:14px}.level-kicker{letter-spacing:0}#level-number{letter-spacing:0}}
 @media(orientation:landscape) and (max-height:480px){.hud{justify-content:safe center}#hint-card{max-width:96%}#hint-card p{font-size:14px}}
 
+/* Ten enamel tins on two wooden shelves. */
+#chapter-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 5px;padding:2px 5px 10px;background:linear-gradient(to top,#94522c 0 3px,#d79958 3px 8px,#ecbf82 8px 10px,transparent 10px) 0 0/100% 50%;border-radius:6px}
+#chapter-tabs .chapter-tab{display:flex;align-items:center;justify-content:center;min-width:0;min-height:49px;padding:1px 3px;gap:2px;border:2px solid #664d37;border-top:4px double #89694c;border-bottom:4px double #89694c;background:linear-gradient(90deg,#0001,#fff5 20%,transparent 60%,#0001),#fff2c8;border-radius:7px;color:#563d2a;box-shadow:1px 2px 2px #361b1738}
+#chapter-tabs .chapter-tab.is-active{background:var(--tin);color:white;text-shadow:0 1px 3px #000;outline:2px solid #214d43;outline-offset:1px;translate:0 -2px}
+#chapter-tabs svg{width:clamp(22px,5vw,35px);height:33px;flex:none;color:var(--tin)}
+#chapter-tabs .is-active svg{color:#fff5cf}
+#chapter-tabs .chapter-tab-number{background:none;color:inherit;min-width:0;width:auto;padding:0;font-size:14px}
+#chapter-tabs .chapter-tab-name{display:none}
+#level-grid .level-card{border-top:5px solid var(--chapter-color);background:linear-gradient(145deg,#fffcf2, color-mix(in srgb,var(--chapter-color) 13%,#fffbed))}
+#level-grid .level-card:disabled{border-top-color:#b1bba6;background:#e9eddf}
+#level-grid .level-card:not(:disabled):before{background:var(--chapter-color);opacity:.75}
+#map-title{color:color-mix(in srgb,var(--pantry,#245a4b) 66%,#152e28)}
+#newLook{position:static;display:block;width:126px;height:90px;margin:0 auto 4px;background:#e1efe1;border-radius:50%;box-shadow:0 2px #c7d9bd}
+@media(max-width:360px){#chapter-tabs svg{width:19px}#chapter-tabs .chapter-tab-number{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+#results:not([hidden]) #result-fish .is-collected{animation:fishCatch .46s both}
+#result-fish-1.is-collected{animation-delay:.14s!important}#result-fish-2.is-collected{animation-delay:.28s!important}
+#newLook{animation:fishCatch .5s both}
+@keyframes fishCatch{from{opacity:0;translate:0 -18px;rotate:-25deg}65%{translate:0 4px;rotate:10deg}to{translate:0 0;rotate:0deg}}
+}
 </style>
 </head>
 <body data-screen="menu" data-paused="false">
@@ -389,7 +409,7 @@ body[data-extra=true] .status-line{color:#fff5d5;clip-path:none;position:static;
         <button id="btn-play" class="button primary play-button" type="button"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><span id="play-label">Ted füttern</span></button>
         <div class="menu-actions"><button id="btn-level-select" class="button secondary" type="button"><svg aria-hidden="true"><use href="#icon-map"/></svg>Level wählen</button><button id="btn-help" class="button quiet" type="button">So geht’s</button></div>
         <div class="menu-record"><span><b id="menu-progress">0 / 50</b> geschafft</span><span><svg aria-hidden="true"><use href="#icon-fish"/></svg><b id="menu-fish">0 / 150</b></span></div>
-        <div class="menu-downloads"><a href="where-is-my-nassfutter.html" download="where-is-my-nassfutter.html">HTML speichern</a><a href="download.html">Download-Paket</a><span>v3.0</span></div>
+
       </div>
       <div class="menu-sticker" aria-hidden="true"><span>Martins</span><strong>vollautomatische</strong><span>Fütterungsanlage</span><i>Fast fertig.</i></div>
     </section>
@@ -1453,6 +1473,10 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
         c.beginPath();c.ellipse(mid,b.y,b.w/2+2,5,0,0,Math.PI);
         c.strokeStyle='#365e54';c.lineWidth=2;c.stroke();c.restore();
       }
+      if(reject||sad||(!win&&!lost&&!e.started&&!this.reduced&&t%6<1.6)){
+        c.save();c.translate(x+dir*34,feet-85);c.font='bold 18px system-ui';c.fillStyle='#fff3c4';c.strokeStyle='#38473b';c.lineWidth=3;c.lineJoin='round';
+        const mark=reject?'?!':sad?'…':'?';c.strokeText(mark,0,0);c.fillText(mark,0,0);c.restore();
+      }
       if(pet||lick||hop){
         const a=Math.max(pet,lick,hop);
         c.save();c.globalAlpha=a;c.translate(x-dir*31,feet-75-12*a);c.scale(.7+a*.3,.7+a*.3);
@@ -2027,11 +2051,26 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       tabs.replaceChildren();grid.replaceChildren();tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Kapitel wählen');
       grid.setAttribute('role','tabpanel');grid.setAttribute('aria-labelledby','chapter-tab-'+A.chapter);
       text('map-title',chosen.name);
+      $('map-title').style.setProperty('--pantry',chosen.color);
+      const signs=[
+        'M4 16Q8 6 18 16Q8 26 4 16L1 12V20ZM8 15h1',
+        'M4 4V14Q4 23 12 23T20 14V8M1 4H7M17 8H23',
+        'M12 3Q-3 24 12 25Q27 24 12 3ZM7 17Q7 21 11 21',
+        'M8 3H16M10 3V12L3 24H21L14 12V3M7 17H17',
+        'M2 20Q12 14 22 20L19 25H5ZM12 13V4M8 9L12 13L16 9',
+        'M4 25L16 6M8 5L12 2L22 9L19 13L9 6Z',
+        'M12 3V25M2 8L22 20M2 20L22 8M8 5L12 9L16 5M8 23L12 19L16 23',
+        'M5 24V15Q-2 13 3 7Q6 5 8 7Q12 0 16 7Q26 5 21 14L19 15V24ZM5 20H19',
+        'M12 3L22 10L18 23H6L2 10ZM12 9V15M12 18V19',
+        'M2 24V8H6V14L14 9V14L22 9V24ZM6 18V20M12 18V20M18 18V20'
+      ];
       for(const chapter of NF.CHAPTERS){
         const button=make('button','chapter-tab');button.type='button';button.id='chapter-tab-'+chapter.id;
         button.setAttribute('role','tab');button.setAttribute('aria-controls','level-grid');button.setAttribute('aria-selected',String(chapter.id===A.chapter));
         button.tabIndex=chapter.id===A.chapter?0:-1;button.dataset.chapter=String(chapter.id);button.classList.toggle('is-active',chapter.id===A.chapter);
         button.setAttribute('aria-label','Kapitel '+chapter.id+': '+chapter.name);
+        button.style.setProperty('--tin',chapter.color);button.title=chapter.name+' · '+chapter.subtitle;
+        button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 28"><path d="'+signs[chapter.id-1]+'" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>';
         button.append(make('span','chapter-tab-number',chapter.id),make('span','chapter-tab-name',chapter.name));
         button.addEventListener('click',()=>selectChapter(chapter.id));tabs.append(button);
       }
@@ -2103,6 +2142,18 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
       const earned=rewards.filter(([n])=>previous<n&&n<=fishTotal());
       const jokes={25:'Ted hat noch Platz für fünf weitere Kapitel.',30:'Martin schwört, die Küche war vorher schon so.',35:'Ted hätte das gern noch einmal auf Zimmertemperatur.',40:'Lara serviert drei Gänge. Ted gibt vier Pfoten.',45:'Diana bestreitet jede Beteiligung.'};
       if(won&&jokes[id])text('result-note',jokes[id]);
+      $('newLook')?.remove();
+      if(earned.length){
+        const preview=make('canvas');preview.id='newLook';preview.width=350;preview.height=250;
+        preview.setAttribute('aria-label','Ted probiert '+earned[0][1]+' an');
+        const c=preview.getContext('2d'),original=A.renderer.gear;
+        try{
+          A.renderer.gear={...A.gear,[slot(earned[0][0])]:earned[0][0]};
+          c.scale(2,2);A.renderer._cat(c,55,118,.91,{time:0,look:1,reduced:true});
+          A.renderer._bowl(c,{x:102,y:77,w:61,h:16,filled:0,goal:1},A.engine);
+        }finally{A.renderer.gear=original;}
+        $('result-note').before(preview);
+      }
       if(earned.length)text('result-note',$('result-note').textContent+' Neu in der Garderobe · '+earned.map(r=>r[1]).join(', '));
       text('result-progress',completedCount()+' / 50 Levels · '+fishTotal()+' / 150 Fische');
       show('btn-rescue',!won);text('btn-rescue',A.engine.tick<180?'Zurück zum Anfang':'3 Sekunden zurück');text('btn-next',id===50?'Zum Speiseplan':'Weiter  →  Level '+(id+1));show('btn-next',won);
@@ -2110,7 +2161,16 @@ globalThis.NF.routes=[[[{"path":[[180,490],[180,110]]},{"path":[[180.0,110],[180
     }
     function nextLevel(){
       if(A.screen!=='result'||!A.result?.won)return false;
-      if(A.result.id===50){openMap();return true;}return start(A.result.id+1);
+      if(A.result.id===50){openMap();return true;}const ok=start(A.result.id+1);
+      if(ok!==false&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const tray=$('game-stage');
+        for(let i=0;i<7;i++){
+          const drop=make('i');drop.setAttribute('aria-hidden','true');drop.style.cssText='position:absolute;pointer-events:none;z-index:4;background:#cf712b;border-radius:55% 45% 65% 35%;width:13px;height:19px;left:50%;top:64%';
+          tray.append(drop);
+          drop.animate([{transform:'scale(.25)'},{transform:'translate('+(i-3)*28+'px,'+(-64-13*(i%3))+'px) rotate(45deg)',offset:.55},{transform:'translate('+(i-3)*39+'px,-25px) scale(.2)',opacity:0}],450).onfinish=()=>drop.remove();
+        }
+      }
+      return ok;
     }
 
     // @NF:INPUT — one continuous carve or one deliberate device tap, never both.

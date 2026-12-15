@@ -354,6 +354,29 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
   .loading-word{font-size:52px}
 }
 
+#startScreen{background:radial-gradient(ellipse at 27% 16%,#7027116b,transparent 58%),repeating-linear-gradient(0deg,#150d0900 0 3px,#0002 3px 4px),#110d0ae8}
+#gameTitle{font-size:clamp(45px,8vw,108px);color:#ffdfa0;text-shadow:0 3px #ce6735,0 6px #8a311c,0 9px #391308,0 10px 20px #ff581765;position:relative}
+#gameTitle:after{content:'';pointer-events:none;position:absolute;inset:0;background:radial-gradient(circle,#ffc25d 1px,transparent 2px) 0 0/37px 49px,radial-gradient(circle,#ff8036 1px,transparent 2px) 0 0/53px 37px;opacity:.6}
+#posters{display:flex;gap:7px;margin:7px 0 12px;width:min(100%,455px)}
+#posters button{display:block;flex:1;min-width:0;position:relative;padding:0;border:2px ridge #89775e;background:#140d0b;cursor:pointer}
+#posters button[aria-pressed=true]{border:2px solid #ffc66f;box-shadow:0 0 12px #fc763048}
+#posters svg{display:block;width:100%;height:clamp(46px,9vh,84px)}
+#posters span{position:absolute;bottom:2px;left:3px;color:#ffe2a4;background:#130d08ce;padding:2px;font:bold 12px monospace}
+#posters button[aria-pressed=false]{filter:saturate(.58) brightness(.84)}
+#statusCanvas{filter:contrast(1.12) saturate(1.13);box-shadow:0 -3px #968363,0 -6px #251b18}
+body[data-health=critical] #statusCanvas{box-shadow:0 -4px #e14924,0 -11px 18px #e12f1544}
+body.touch #movePad,body.touch #weaponBtn,body.touch #fireBtn{border-color:#dabb88;box-shadow:inset 0 -4px #0007,0 2px 7px #0008}
+body.touch #fireBtn{background-color:#782916ed}
+body.touch #weaponBtn{min-width:58px;min-height:58px}
+@media(pointer:coarse) and (min-width:370px){body.touch #fireBtn{width:94px;height:94px}body.touch #movePad{width:116px;height:116px}}
+@media(pointer:coarse) and (orientation:landscape){body.touch #movePad{width:104px;height:104px}body.touch #fireBtn{width:88px;height:88px}}
+#mapScreen #mapCanvas{border-color:#a07c51}
+body.touch #mapScreen .panel-footnote{font-size:0}
+body.touch #mapScreen .panel-footnote:after{content:'Mit Zurück weiterspielen.';font-size:12px}
+body.touch #currentObjective{color:#ffe6af;text-shadow:1px 2px #000}
+@media(max-height:520px){#gameTitle{font-size:37px}#posters{margin:4px 0 7px}#posters svg{height:40px}#startScreen .title-copy{margin-bottom:7px}#startScreen .story{display:none}}
+@media(max-width:370px){#gameTitle{font-size:36px}}
+@media(prefers-reduced-motion:no-preference){body:not(.no-embers) #gameTitle:after{animation:embers 5s linear infinite}@keyframes embers{to{background-position:6px -98px,-3px -111px}}}
 </style>
 </head>
 <body>
@@ -411,7 +434,9 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
         <header class="title-copy"><p id="menuEpisode" class="episode">EPISODE I / III</p><div class="title-lockup"><img id="menuTed" class="ted-emblem" alt="Ted, der graue Kater und Held dieser Mission"><h1 id="gameTitle">TEDOOM</h1></div><p id="menuSubtitle" class="subtitle">HÖLLE AM FUTTERNAPF</p></header>
         <div class="menu-content">
           <div class="menu-main"><p class="story">Drei Missionen. Ein Futternapf.<br><strong>Ted hat Hunger.</strong></p>
-            <div class="launch-controls" role="group" aria-label="Hauptmenü">
+            <div id="posters" role="group" aria-label="Episoden">
+<button type="button" data-episode="0"><svg aria-hidden="true" viewBox="0 0 140 80" preserveAspectRatio="xMidYMid slice"><path fill="#43534d" d="M0 12H140V80H0Z"/><path fill="#1e2420" d="M0 0L37 23V63L0 80M140 0L103 23V63L140 80"/><path fill="#080e11" stroke="#a8ae8d" stroke-width="4" d="M45 64V32L53 24H87L95 32V64Z"/><path fill="#ffd28c" d="M58 13H82V17H58Z"/><path stroke="#ddb95a" stroke-width="3" d="M10 72L35 60M130 72L105 60"/></svg><span>01</span></button><button type="button" data-episode="1"><svg aria-hidden="true" viewBox="0 0 140 80" preserveAspectRatio="xMidYMid slice"><path fill="#633722" d="M0 0H140V80H0Z"/><path fill="#2a211c" stroke="#c87537" stroke-width="4" d="M19 0V66H125V0M37 0V24H104V0"/><path fill="#a78858" stroke="#1f1c19" stroke-width="3" d="M44 32H96V61H44Z"/><path fill="#91291a" d="M45 41H95V54H45Z"/><text x="70" y="52" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#ffdd94">TED</text></svg><span>02</span></button><button type="button" data-episode="2"><svg aria-hidden="true" viewBox="0 0 140 80" preserveAspectRatio="xMidYMid slice"><path fill="#bf4121" d="M0 0H140V80H0Z"/><circle cx="76" cy="31" r="24" fill="#ffb540"/><path fill="#200e16" d="M0 44H22L31 3L42 42L70 13L98 42L109 3L119 44H140V80H0Z"/><path fill="#ff7724" d="M60 62V43L70 32L80 43V62L117 80H25Z"/></svg><span>03</span></button>
+</div><div class="launch-controls" role="group" aria-label="Hauptmenü">
               <button id="startBtn" type="button" class="primary-button menu-choice"><span>NEUES SPIEL</span></button>
               <button id="continueBtn" type="button" class="secondary-button menu-choice" hidden>SPIEL FORTSETZEN</button>
               <button id="levelCycleBtn" type="button" class="menu-choice menu-cycle" aria-label="Episode wechseln"><span class="choice-label">EPISODE</span><span id="levelChoice" class="choice-value">1 · HANGAR 01</span></button>
@@ -424,7 +449,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
           </div>
         </div>
         <div class="menu-guide"><p class="short-controls desktop-hint"><span><kbd>WASD</kbd> Bewegen</span><span><kbd>MAUS</kbd> Drehen &amp; feuern</span><span><kbd>1–8</kbd> Waffen</span></p><p id="touchHelp" class="short-controls mobile-hint"><span>Links bewegen · rechts umsehen</span><span>Feuer halten &amp; ziehen = zielen + schießen</span></p></div>
-        <footer class="menu-footer"><div class="download-links"><a href="tedoom.html" download="tedoom.html" class="menu-choice">HTML herunterladen</a><span>·</span><a href="tedoom.zip" download="tedoom.zip" class="menu-choice">ZIP mit Anleitung</a></div><span id="bestTime">NOCH KEINE BESTZEIT</span></footer>
+        <footer class="menu-footer"><span id="bestTime">NOCH KEINE BESTZEIT</span></footer>
       </div>
     </section>
     <section id="pauseScreen" class="overlay" aria-labelledby="pauseTitle" hidden>
@@ -435,7 +460,7 @@ body.reduced-motion *,body.reduced-motion *::before,body.reduced-motion *::after
       </div>
     </section>
     <section id="deadScreen" class="overlay" aria-labelledby="deadTitle" hidden><div class="panel result-panel"><span class="eyebrow">HÖLLE: 1 · TED: 0</span><h2 id="deadTitle">NAPF VERPASST.</h2><p id="deathHint">In Bewegung bleiben. Geschossen ausweichen.<br>Nassfutterbeutel geben Gesundheit zurück.</p><div class="panel-actions"><button id="checkpointBtn" type="button" class="primary-button menu-choice">AB KONTROLLPUNKT</button><button id="deadRestartBtn" type="button" class="secondary-button menu-choice">NEUER VERSUCH</button><button id="deadMenuBtn" type="button" class="secondary-button menu-choice">HAUPTMENÜ</button></div><p class="panel-footnote">Grüne Säure und explodierende Fässer brauchen Abstand.</p></div></section>
-    <section id="winScreen" class="overlay" aria-labelledby="winTitle" hidden><div class="panel result-panel win-panel"><span id="winEyebrow" class="eyebrow">EPISODE ABGESCHLOSSEN</span><h2 id="winTitle">NAPF GESICHERT.</h2><p id="winSubtitle" class="result-line">REAKTOR GESICHERT.</p><div id="resultStats" class="result-stats"></div><p id="resultBestTime" class="result-best-time"></p><div class="panel-actions"><button id="nextLevelBtn" type="button" class="primary-button menu-choice" hidden>NÄCHSTE EPISODE</button><button id="againBtn" type="button" class="secondary-button menu-choice">EPISODE WIEDERHOLEN</button><button id="winMenuBtn" type="button" class="secondary-button menu-choice">HAUPTMENÜ</button></div><p class="panel-footnote">Jetzt wird geschnurrt.</p><div class="download-links"><a href="tedoom.html" download="tedoom.html" class="menu-choice">HTML herunterladen</a><span>·</span><a href="tedoom.zip" download="tedoom.zip" class="menu-choice">ZIP mit Anleitung</a></div></div></section>
+    <section id="winScreen" class="overlay" aria-labelledby="winTitle" hidden><div class="panel result-panel win-panel"><span id="winEyebrow" class="eyebrow">EPISODE ABGESCHLOSSEN</span><h2 id="winTitle">NAPF GESICHERT.</h2><p id="winSubtitle" class="result-line">REAKTOR GESICHERT.</p><div id="resultStats" class="result-stats"></div><p id="resultBestTime" class="result-best-time"></p><div class="panel-actions"><button id="nextLevelBtn" type="button" class="primary-button menu-choice" hidden>NÄCHSTE EPISODE</button><button id="againBtn" type="button" class="secondary-button menu-choice">EPISODE WIEDERHOLEN</button><button id="winMenuBtn" type="button" class="secondary-button menu-choice">HAUPTMENÜ</button></div><p class="panel-footnote">Jetzt wird geschnurrt.</p></div></section>
     <section id="mapScreen" class="overlay map-screen" aria-labelledby="mapTitle" hidden><div class="map-panel"><div class="panel-heading"><div><span id="mapEpisode" class="eyebrow">EPISODE I / III</span><h2 id="mapTitle">FUTTERSTATION</h2></div><button id="mapCloseBtn" class="secondary-button compact menu-choice" type="button">ZURÜCK</button></div><canvas id="mapCanvas" width="900" height="560" aria-label="Karte der bereits erkundeten Räume"></canvas><div class="map-legend"><span><i class="legend-player"></i>TED</span><span><i class="legend-key"></i>KARTE</span><span><i class="legend-switch"></i>SCHALTER</span><span><i class="legend-exit"></i>NAPF</span></div><p class="panel-footnote">Tab oder Esc schließt die Karte.</p></div></section>
     <section id="helpScreen" class="overlay" aria-labelledby="helpTitle" hidden>
       <div class="panel help-panel"><span class="eyebrow">DEIN AUFTRAG</span><h2 id="helpTitle">REIN. KÄMPFEN. FUTTERN.</h2><p>Erfülle die Mission, die oben im Spiel steht. Sichere die Ziele in beiden Seitenflügeln und öffne den Weg zum Endboss. Sein Finisher gibt den Ausgang zum Napf frei.</p>
@@ -2050,10 +2075,16 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
 
     /* SEARCH ANCHOR: TEDOOM_EXPLORED_AUTOMAP */
     renderMap(target,state){
-      const g=target.getContext('2d'),w=target.width,h=target.height,map=state.map,p=state.player,scale=Math.min((w-36)/map.width,(h-36)/map.height),ox=(w-map.width*scale)/2,oy=(h-map.height*scale)/2;
+      const g=target.getContext('2d'),w=target.width,h=target.height,map=state.map,p=state.player;
       this.setTheme(state.theme||'base');rect(g,0,0,w,h,this.activeTheme==='inferno'?'#1d0c09':'#101c17');this.prepareMap(map,state.doors);
       const seen=(x,y)=>!!map.explored?.[y]?.[x]||Math.hypot(x+.5-p.x,y+.5-p.y)<2.5;
-      for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)if(seen(x,y)){const tile=this.tile(map,x,y),index=y*map.width+x,mat=tile||this.themeGrid[index];rect(g,ox+x*scale,oy+y*scale,Math.ceil(scale),Math.ceil(scale),tile?PALETTES[mat]?.light||'#8c9a7a':this.hazardGrid[index]?(this.activeTheme==='inferno'?'#b44e13':'#3c6515'):PALETTES[mat]?.dark||'#303f31');if(!tile&&this.floorGrid[index]>.05){g.strokeStyle='#af8c48';g.lineWidth=1;if(this.floorGrid[index]!==this.floorGrid[index-1]){g.beginPath();g.moveTo(ox+x*scale,oy+y*scale);g.lineTo(ox+x*scale,oy+(y+1)*scale);g.stroke();}if(this.floorGrid[index]!==this.floorGrid[index-map.width]){g.beginPath();g.moveTo(ox+x*scale,oy+y*scale);g.lineTo(ox+(x+1)*scale,oy+y*scale);g.stroke();}}}
+      // Frame only revealed cells and leave room for labels at the edges.
+    let left=p.x,right=p.x,top=p.y,bottom=p.y;
+    for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)if(seen(x,y)){
+      left=Math.min(left,x);right=Math.max(right,x+1);top=Math.min(top,y);bottom=Math.max(bottom,y+1);
+    }
+    const scale=Math.min((w-46)/Math.max(10,right-left),(h-50)/Math.max(8,bottom-top)),ox=(w-(left+right)*scale)/2,oy=(h-(top+bottom)*scale)/2;
+    for(let y=0;y<map.height;y++)for(let x=0;x<map.width;x++)if(seen(x,y)){const tile=this.tile(map,x,y),index=y*map.width+x,mat=tile||this.themeGrid[index];rect(g,ox+x*scale,oy+y*scale,Math.ceil(scale),Math.ceil(scale),tile?PALETTES[mat]?.light||'#8c9a7a':this.hazardGrid[index]?(this.activeTheme==='inferno'?'#b44e13':'#3c6515'):PALETTES[mat]?.dark||'#303f31');if(!tile&&this.floorGrid[index]>.05){g.strokeStyle='#af8c48';g.lineWidth=1;if(this.floorGrid[index]!==this.floorGrid[index-1]){g.beginPath();g.moveTo(ox+x*scale,oy+y*scale);g.lineTo(ox+x*scale,oy+(y+1)*scale);g.stroke();}if(this.floorGrid[index]!==this.floorGrid[index-map.width]){g.beginPath();g.moveTo(ox+x*scale,oy+y*scale);g.lineTo(ox+(x+1)*scale,oy+y*scale);g.stroke();}}}
       for(const d of state.doors||[])if(seen(Math.floor(d.x),Math.floor(d.y)))rect(g,ox+Math.floor(d.x)*scale,oy+Math.floor(d.y)*scale,scale,scale,d.hidden&&!state.objectives?.secret?PALETTES[2].light:d.open>=.85?'#c2cb88':d.locked?'#d08060':'#d5b66d');
       for(const q of state.pickups||[])if(!q.taken&&seen(Math.floor(q.x),Math.floor(q.y))){g.fillStyle=q.type==='key'?'#f09374':'#b7c78f';g.fillRect(ox+q.x*scale-1.5,oy+q.y*scale-1.5,3,3);}
       for(const d of state.decor||[])if((d.type==='switch'||d.id==='final_bowl')&&seen(Math.floor(d.x),Math.floor(d.y))){const x=ox+d.x*scale,y=oy+d.y*scale;if(d.type==='switch'){rect(g,x-3,y-3,6,6,state.objectives?.switch?'#90c9b9':'#69c4bd','#12352c',1);text(g,'S',x,y-9,10,'#a9ddd0');}else{ellipse(g,x,y,4,2.7,'#e2bf72','#443b23');text(g,'NAPF',x,y-9,10,'#e4c784');}}
@@ -2177,7 +2208,8 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       let faceRect=null;
       if(faceCanvas&&faceCanvas.width>0&&faceCanvas.height>0){
         const scale=Math.min(FACE_WELL.width/faceCanvas.width,FACE_WELL.height/faceCanvas.height),w=Math.max(1,Math.floor(faceCanvas.width*scale)),h=Math.max(1,Math.floor(faceCanvas.height*scale));
-        const x=FACE_WELL.x+Math.floor((FACE_WELL.width-w)/2),y=FACE_WELL.y+Math.floor((FACE_WELL.height-h)/2);g.drawImage(faceCanvas,x,y,w,h);faceRect={x,y,width:w,height:h};
+        const x=FACE_WELL.x+Math.floor((FACE_WELL.width-w)/2),y=FACE_WELL.y+Math.floor((FACE_WELL.height-h)/2);g.drawImage(faceCanvas,x,y,w,h);
+      g.strokeStyle=values.health<=30?'#ff512a':values.health<=65?'#f5ad44':'#c2ac81';g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1);faceRect={x,y,width:w,height:h};
       }
       this.lastFrame={...values,owned:[...values.owned],faceRect};return this.lastFrame;
     }
@@ -2849,7 +2881,16 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
   function saveSettings() { safeStore.set(SAVES.settings,settings); }
   function bestKey(level=settings.level) { return level+':'+settings.difficulty; }
   function syncTheme() { audio.setTheme?.(game?.state.theme||levels[settings.level].theme); }
+  for(const poster of document.querySelectorAll('[data-episode]'))poster.addEventListener('click',()=>selectLevel(+poster.dataset.episode));
   function updateMenuSelection() {
+    document.body.classList.toggle('no-embers',!!settings.reduced);
+    const records=safeStore.get(SAVES.best)||{};
+    document.querySelectorAll('[data-episode]').forEach((poster,i)=>{
+      const clear=Number.isFinite(records[bestKey(i)]);
+      poster.setAttribute('aria-label',levels[i].name+(clear?' · geschafft':''));
+      poster.setAttribute('aria-pressed',String(i===settings.level));
+      poster.querySelector('span').textContent='0'+(i+1)+(clear?' ✓':'');
+    });
     const level=levels[settings.level];
     if($('levelSelect'))$('levelSelect').value=String(settings.level);
     setText('menuEpisode','EPISODE '+(settings.level+1)+' / '+levels.length);
@@ -2915,7 +2956,8 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
     active=true;showScreen('playing');lastTime=performance.now();lastHUD=-1;
     audio.pause(true);syncTheme();audio.setMode(game.state.bossActive?'boss':'play');audio.pause(false);
     enableAudio();lockMouse();resize();saveSettings();
-    toast(loadedCheckpoint?'Checkpoint geladen. Ted ist wieder da.':continueSaved&&cp?'Spielstand nicht kompatibel. '+game.state.levelName+' neu gestartet.':game.state.levelName+' · '+game.state.objectives.stage,4);
+    if(loadedCheckpoint||continueSaved&&cp)toast(loadedCheckpoint?'Checkpoint geladen. Ted ist wieder da.':'Spielstand nicht kompatibel. '+game.state.levelName+' neu gestartet.',4);
+    else {toastEnd=0;$('toast').hidden=true;}
     drawHUD(true);canvas.focus?.({preventScroll:true});
   }
   function pause(reason='') {
@@ -2999,7 +3041,16 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
       const percent=(n,total)=>Math.round(n/Math.max(1,total)*100)+'%';
       const items=[['GEGNER',percent(stats.kills,stats.totalEnemies),stats.kills+' / '+stats.totalEnemies],['GEGENSTÄNDE',percent(stats.items,stats.totalItems),stats.items+' / '+stats.totalItems],['GEHEIMNIS',state.objectives.secret?'100%':'0%',state.objectives.secret?'1 / 1':'0 / 1'],['ZEIT',formatTime(state.time)],['FINISHER',stats.finishers||0]];
       if(completed.length)items.push(['GESAMTZEIT',formatTime(completed.reduce((sum,level)=>sum+level.time,0)+state.time)]);
-      const root=$('resultStats');if(root){root.replaceChildren();for(const [label,value,detail] of items){const cell=document.createElement('div');cell.className='result-stat';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;cell.append(a,b);if(detail){const small=document.createElement('small');small.className='result-detail';small.textContent=detail;cell.append(small);}root.append(cell);}}
+      const root=$('resultStats');if(root){root.replaceChildren();for(const [label,value,detail] of items){const cell=document.createElement('div');cell.className='result-stat';const a=document.createElement('span'),b=document.createElement('strong');a.textContent=label;b.textContent=value;cell.append(a,b);if(detail){const small=document.createElement('small');small.className='result-detail';small.textContent=detail;cell.append(small);}root.append(cell);
+      if(!settings.reduced){
+        const delay=(root.children.length-1)*130;
+        cell.animate([{opacity:0,translate:'-10px 0'},{opacity:1,translate:'0 0'}],{duration:240,delay,fill:'backwards'});
+        if(/^\d+%$/.test(value)){const end=parseInt(value,10),begin=performance.now()+delay;
+          function step(now){if(!b.isConnected)return;const t=Math.min(1,Math.max(0,(now-begin)/600));b.textContent=Math.round(end*t)+'%';if(t<1)requestAnimationFrame(step);}
+          requestAnimationFrame(step);
+        }
+      }
+    }}
       updateMenuSelection();
       setText('resultBestTime',(isBest?'Neue Level-Bestzeit':'Deine Level-Bestzeit')+' ('+(settings.difficulty==='easy'?'Entspannt':'Normal')+'): '+formatTime(best[recordKey]));
       $(hasNext?'nextLevelBtn':'againBtn')?.focus?.();
@@ -3215,7 +3266,7 @@ window.TEDOOM_ASSETS={"martin":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoAA
   window.addEventListener('pagehide',()=>{clearInput();audio.pause(true);if(game?.state.phase==='playing')persistCheckpoint();});
 
   for(const id of ['menuTed','winTed','deadTed'])if($(id))$(id).src=assets.ted;
-  if(window.location?.protocol==='file:')for(const link of document.querySelectorAll('a[download="tedoom.zip"]')){link.href='https://tedoom-hoelle-am-futternapf.beneficialsquid64.chatgpt.site/tedoom.zip';link.removeAttribute('download');}
+
   updateMenuSelection();
   document.body.classList.toggle('reduced-motion',settings.reduced);
   document.body.classList.toggle('crosshair-on',settings.crosshair);

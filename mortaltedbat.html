@@ -1567,7 +1567,7 @@ body:has(#tour[open]) #touchControls{display:none!important}
         <p id="modeDescription" class="mode-description">Besiege die anderen drei. Dann wartet dein Spiegelbild.</p>
         <button id="startBtn" class="primary-button start-button" type="button" disabled aria-busy="true"><span id="startLabel">KÄMPFER WERDEN GELADEN</span></button>
       </section>
-      <div id="arcTools" class="menu-tools"><button id="arcBack" type="button">Zurück</button><a class="quiet-button download-link" href="mortaltedbat.zip" download="mortaltedbat.zip" type="application/zip" aria-label="Vollständiges Spiel als ZIP herunterladen">ZIP<span> herunterladen</span></a><button id="arcScores" type="button" class="quiet-button">Highscores</button><button id="menuHelpBtn" class="quiet-button" type="button" aria-label="Steuerung und Spezialattacken">Moves</button><button id="menuSettingsBtn" class="quiet-button" type="button">Optionen</button><button id="menuSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg viewbox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path class="sound-on" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"></path><path class="sound-off" d="m16 9 6 6m0-6-6 6"></path></svg></button></div>
+      <div id="arcTools" class="menu-tools"><button id="arcBack" type="button">Zurück</button><button id="arcScores" type="button" class="quiet-button">Highscores</button><button id="menuHelpBtn" class="quiet-button" type="button" aria-label="Steuerung und Spezialattacken">Moves</button><button id="menuSettingsBtn" class="quiet-button" type="button">Optionen</button><button id="menuSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg viewbox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"></path><path class="sound-on" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"></path><path class="sound-off" d="m16 9 6 6m0-6-6 6"></path></svg></button></div>
     </div>
     <div hidden class="hidden"><div class="setup-fields">
             <label class="field"><span>MODUS</span><span class="select-shell"><select id="modeSelect"><option value="arcade">Arcade · 4 Kämpfe</option><option value="single">Einzelkampf</option><option value="training">Training</option><option value="versus">2 Spieler · Tastatur</option></select></span></label>
@@ -1649,7 +1649,7 @@ body:has(#tour[open]) #touchControls{display:none!important}
   'use strict';
   const $ = id => document.getElementById(id);
   const assets = window.TEDBAT_ASSETS || {};
-  if(window.location?.protocol==='file:')document.querySelector('.download-link')?.classList.add('hidden');
+
   const ids = ['martin','diana','lara','ted'];
   const keys = ['U','I','O','L'];
   const fallback = {

@@ -269,7 +269,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     </div>
     <p id="loadStatus" class="load-status" role="status">Crew wird bereitgemacht …</p>
     <div class="mini-controls"><span><kbd>WASD</kbd> bewegen</span><span><kbd>Q</kbd> Waffe</span><span><kbd>SPACE</kbd> Nova</span></div>
-    <div class="menu-meta"><span>UPDATE 02 · MOBILE & MAYHEM</span><a id="downloadLink" href="./ted-shooter.html" download="ted-shooter.html">Offline-Version</a></div>
+    <div class="menu-meta"><span>UPDATE 02 · MOBILE & MAYHEM</span></div>
    </div>
    <div class="crew-caption"><span>DEIN PILOT</span><strong>TED<span>Angestellt. Bewaffnet. Unmotiviert.</span></strong></div>
   </section>
@@ -3601,7 +3601,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   }
   bindMovement(canvas,'drag');bindMovement($('movePad'),'stick');
   canvas.addEventListener('contextmenu',e => e.preventDefault());
-  if (location.protocol === 'file:') $('downloadLink').hidden = true;
+
   syncSettings();
   reflow();
   Promise.all(Object.entries(window.TED_ASSETS).map(([name,src]) => new Promise((resolve,reject) => {

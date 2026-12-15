@@ -197,7 +197,7 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
    <div id="difficultyChoice" class="difficulty"><span>GEGNER</span><button data-difficulty="easy">Locker</button><button data-difficulty="normal" class="selected">Klassisch</button><button data-difficulty="hard">Gemein</button></div>
    <button id="startButton" class="start-button" disabled><svg><use href="#i-bomb"/></svg><span>LUNTE ANZÜNDEN</span><kbd>ENTER</kbd></button>
    <p id="modeDescription" class="mode-description">Du gegen drei Gegner. Wer zuletzt steht, bekommt die Dose.</p>
-   <div class="menu-bottom"><button id="menuHelp" class="text-button">So wird gespielt</button><a id="downloadButton" href="./bomber-ted.html" download="bomber-ted.html">HTML herunterladen</a></div>
+   <div class="menu-bottom"><button id="menuHelp" class="text-button">So wird gespielt</button></div>
   </div>
   <div class="arena-stamp"><span>WILLKOMMEN IM</span><strong>BURGERHOF</strong><p>Kisten weg. Weg frei. Kopf einziehen.</p></div>
  </section>
@@ -1520,7 +1520,7 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
    renderer=new BomberRenderer(canvas,images);game=new BomberGame({onEvent});
    document.querySelectorAll('img[data-face]').forEach(img=>{img.src=renderer.portrait(img.dataset.face,128);});
    const abilities=$('helpAbilities');for(const c of BOMBER_CAST){const row=make('div','help-ability'),text=make('div');text.append(make('strong','',c.name+' · '+c.ability),make('p','',c.abilityDescription));row.append(face(c.id,80),text);abilities.append(row);}
-   if(location.protocol==='file:')$('downloadButton').hidden=true;
+
    booted=true;$('startButton').disabled=false;menu();requestAnimationFrame(frame);
   }catch(error){$('loadingText').textContent=error.message||'Das Spiel konnte nicht geladen werden. Bitte die vollständige HTML-Datei erneut öffnen.';}
  }

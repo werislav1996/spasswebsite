@@ -65,6 +65,31 @@ body.mouse-aim #gameCanvas{cursor:none}
 @media(max-width:360px){#weaponOffer{max-width:94%;font-size:12px!important;gap:5px!important;padding:5px 7px}#offerAction{font-size:11px}#bossCue{font-size:12px;top:18px}}
 /* SCHAUPLATZ_UND_DACHWEG — long route names keep the progress bar readable. */
 #routeLabel{max-width:49%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}#routeStatus .route-track{min-width:30px}.upper-route #routeLabel{color:#ffe184}.upper-route .route-track i{background:#a7e5c5}
+/* Arcade cabinet and campaign line */
+#titleScreen .game-logo{filter:drop-shadow(0 5px 0 #361b14) drop-shadow(0 0 13px #ffae283d)}
+#titleStart{color:#ffdc70;text-shadow:2px 2px #3f1f11}
+#titleStart:before{content:'▶ ';color:#ff8048}
+#flightPlan{display:block;margin:0 auto 5px;width:min(76vw,510px);height:40px;overflow:visible}
+#flightPlan circle{fill:#302e27;stroke:#b59759;stroke-width:2}
+#flightPlan text{fill:#fff2c3;font:900 14px monospace;text-anchor:middle}
+#flightPlan .here circle{fill:#b8471d;stroke:#fff597;stroke-width:3}
+#missionBanner.rival{background:repeating-linear-gradient(-20deg,#6a1815f5 0 7px,#8c271afa 7px 10px);border-block:4px solid #ffd766;padding:8px 18px 8px clamp(90px,17vw,175px);min-width:65%;max-width:96%}
+#rivalFace{position:absolute;left:0;bottom:0;width:clamp(85px,16vw,162px);height:115%;object-fit:contain;filter:drop-shadow(4px 3px #170f12)}
+#missionBanner:not(.rival) #rivalFace{display:none}
+#rank{display:grid;place-items:center;box-sizing:border-box;width:78px;height:78px;font-size:45px;line-height:1;background:radial-gradient(#69401b,#382510);border:4px double #ffdb6c;border-radius:50%;padding:3px}
+#cabinetStrip{display:none}
+body.touch.portrait[data-screen=play] #cabinetStrip{position:absolute;inset:0 0 auto;height:var(--stage-y);display:flex;justify-content:center;align-items:center;gap:14px;pointer-events:none;background:repeating-linear-gradient(130deg,#171b17 0 12px,#20241c 12px 24px);color:#ffce69;font:bold 16px monospace;text-shadow:2px 2px #000;overflow:hidden}
+body.touch.portrait[data-screen=play] #app{background:radial-gradient(ellipse at 50% 100%,#263529,#101712 55%)}
+@media(max-height:510px){#flightPlan{height:26px}}
+@media(prefers-reduced-motion:no-preference){
+body:not(.calm) #titleStart:before{animation:insertCoin .8s steps(2) infinite}
+body:not(.calm) .game-logo{animation:arcadeDrop .38s steps(9) both}
+body:not(.calm) .coinCount{color:#ffd35c;animation:creditGlow 1.5s steps(4) infinite alternate}
+@keyframes creditGlow{to{filter:brightness(1.38);text-shadow:0 0 6px #ffa51f}}
+body:not(.calm) #radio:not([hidden]) img{animation:comms .34s steps(3) alternate infinite}
+body:not(.calm) #rivalFace,body:not(.calm) #rank{animation:arcadeDrop .42s steps(8) both}
+@keyframes insertCoin{50%{opacity:.12}}@keyframes arcadeDrop{from{scale:1.16;opacity:.84;translate:0 -10px}70%{scale:.94}to{scale:1;opacity:1}}
+@keyframes comms{to{translate:0 -2px;filter:brightness(1.15)}}}
 </style>
 <!--
 Original Ted Arcade bitmap font, authored world geometry and Canvas artwork for this project.
@@ -181,7 +206,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button id="pauseButton" class="pause-button" aria-label="Spiel pausieren"><span aria-hidden="true">Ⅱ</span></button>
   </header>
   <div id="bossHud" hidden><span id="bossName">BOSS</span><div class="boss-track"><i id="bossHealth"></i></div><b id="bossPhase">01</b><span id="bossCue" hidden>SCHWACHSTELLE OFFEN!</span></div>
-  <div id="missionBanner" class="mission-banner" hidden aria-live="polite"><small id="bannerTop">MISSION 1</small><strong id="bannerMain">START!</strong><span id="bannerSub">MARTINS BURGERVIERTEL</span></div>
+  <div id="missionBanner" class="mission-banner" hidden aria-live="polite"><img id="rivalFace" alt=""><small id="bannerTop">MISSION 1</small><strong id="bannerMain">START!</strong><span id="bannerSub">MARTINS BURGERVIERTEL</span></div>
   <div id="pickupToast" class="pickup-toast" hidden aria-live="polite"></div>
   <div id="radio" class="radio" hidden><img id="radioPortrait" alt=""><div><b id="radioName"></b><span id="radioText"></span></div></div>
   <div id="routeStatus" hidden><span id="routeLabel">ZUR NASSFUTTERZENTRALE</span><div class="route-track"><i id="routeFill"></i></div><span id="rescueCount">0 GERETTET</span></div>
@@ -192,13 +217,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="grenadeHint" hidden>LOSLASSEN ZUM WERFEN</div>
  </div>
  <section id="titleScreen" class="screen title-screen" hidden aria-label="Hauptmenü">
-  <div class="arcade-top"><span>1P <b id="titleBest">000000</b></span><span class="arcade-high">HI-SCORE</span><span>V4</span></div>
+  <div class="arcade-top"><span>1P <b id="titleBest">000000</b></span><span class="arcade-high">HI-SCORE</span><span class="coinCount">◉ CREDIT 01</span></div>
   <div class="title-content">
    <div class="title-kicker">TED GEGEN MARTIN · DIANA · LARA</div>
    <h1 class="game-logo"><span>METAL</span><strong>TED</strong></h1>
    <div class="operation"><span>OPERATION NASSFUTTER</span></div>
    <p class="story">Trockenfutter? Vergiss es.<br>Ted will in die Nassfutterzentrale.</p>
-   <button id="titleStart" class="arcade-start">MISSION START</button>
+   <button id="titleStart" class="arcade-start">PRESS START</button>
    <div class="title-actions"><button id="missionSelectButton" class="text-button">MISSION SELECT</button><button id="titleOptions" class="text-button">OPTIONEN</button></div>
    <div id="selectedMissionLabel" class="title-selected">01 · MARTINS BURGERVIERTEL</div>
   </div>
@@ -206,7 +231,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </section>
  <section id="selectScreen" class="screen select-screen" hidden aria-label="Missionsauswahl">
   <header class="screen-heading"><small>OPERATION NASSFUTTER</small><h2>MISSION SELECT</h2><p>Wähle deinen Einsatz.</p></header>
-  <div id="missionRoster" class="mission-roster" role="group" aria-label="Mission wählen"></div>
+  <svg id="flightPlan" viewBox="0 0 360 44" role="img" aria-label="Route vom Burgerviertel über die Baustelle zur Zentrale"><path d="M55 24L105 24 120 12 155 12 180 24 226 24 241 34 275 34 305 24" fill="none" stroke="#ffd461" stroke-width="3" stroke-dasharray="6 4"/><g transform="translate(55 23)"><circle r="17"/><text y="5">01</text></g><g transform="translate(180 23)"><circle r="17"/><text y="5">02</text></g><g transform="translate(305 23)"><circle r="17"/><text y="5">03</text></g></svg><div id="missionRoster" class="mission-roster" role="group" aria-label="Mission wählen"></div>
   <div id="missionBriefing" class="mission-briefing"><b id="briefBoss"></b><p id="briefText"></p><span id="briefBest"></span></div>
   <button id="selectStart" class="arcade-start">MISSION START</button>
   <button id="selectBack" class="text-button">ZURÜCK</button>
@@ -2781,7 +2806,7 @@ root.MetalRenderer=MetalRenderer;
   updateControls();return next;
  }
  function setScreen(next){
-  clearInputs();screen=next;document.body.dataset.screen=next;
+  clearInputs();screen=next;document.body.dataset.screen=next;document.body.classList.toggle('calm',prefs.reducedMotion);
   for(const [name,id]of Object.entries({title:'titleScreen',select:'selectScreen',options:'optionsScreen',pause:'pauseScreen',result:'resultScreen',loading:'loadingScreen',error:'fatalError'}))show(id,name===next);
   const gameplay=next==='play'||next==='pause';show('hud',gameplay);show('routeStatus',gameplay);show('novaStatus',gameplay);show('desktopHint',next==='play'&&!touch);show('touchControls',next==='play'&&touch);
   if(next!=='play'){show('radio',false);show('missionBanner',false);show('pickupToast',false);show('bossHud',false);show('overdriveTag',false);show('vehicleStatus',false);show('weaponOffer',false);show('grenadeHint',false);}
@@ -2800,7 +2825,7 @@ root.MetalRenderer=MetalRenderer;
   priorContext=(inTank?'tank':offer||game?.nearVehicle?'available':'none')+':'+(offer?.id||'');
  }
  function applyPrefs(){
-  document.body.classList.toggle('reduced-motion',prefs.reducedMotion);
+  document.body.classList.toggle('reduced-motion',prefs.reducedMotion);document.body.classList.toggle('calm',prefs.reducedMotion);
   $('autoFireSetting').checked=prefs.autoFire;$('assistSetting').checked=prefs.assist;$('motionSetting').checked=prefs.reducedMotion;$('voicesSetting').checked=prefs.voices;
   $('musicSetting').value=Math.round(prefs.music*100);$('sfxSetting').value=Math.round(prefs.sfx*100);
   text('musicValue',Math.round(prefs.music*100)+'%');text('sfxValue',Math.round(prefs.sfx*100)+'%');
@@ -2810,13 +2835,14 @@ root.MetalRenderer=MetalRenderer;
  }
  function choose(index,reset=true){
   selected=(index+MISSIONS.length)%MISSIONS.length;const m=MISSIONS[selected];
+  document.querySelectorAll('#flightPlan g').forEach((node,i)=>node.classList.toggle('here',i===selected));
   for(const b of $('missionRoster').querySelectorAll('button')){const active=b.dataset.mission===m.id;b.classList.toggle('selected',active);b.setAttribute('aria-pressed',String(active));}
   text('selectedMissionLabel',String(selected+1).padStart(2,'0')+' · '+m.name.toUpperCase());text('briefBoss','BOSS: '+m.boss.toUpperCase()+' · '+m.bossName.toUpperCase());
   text('briefText',m.subtitle);const r=records[m.id];text('briefBest',r.score?'BEST: '+points(r.score)+' · '+nowTime(r.time)+' · RANG '+r.rank:'3–5 MINUTEN · ORIGINALFIGUREN · ARCADE ACTION');
   if(reset&&game){game.reset(m.id);game.setViewport(currentLayout?.viewWidth||960);audio?.setScene(m.id,'menu');}
   save();return m;
  }
- function banner(top,main,sub,life=1.7){text('bannerTop',top);text('bannerMain',main);text('bannerSub',sub);bannerLife=life;show('missionBanner',screen==='play');announce(top+' '+main+' '+sub);}
+ function banner(top,main,sub,life=1.7){$('missionBanner').classList.remove('rival');text('bannerTop',top);text('bannerMain',main);text('bannerSub',sub);bannerLife=life;show('missionBanner',screen==='play');announce(top+' '+main+' '+sub);}
  function radio(family,line,life=3.0){if(!renderer)return;$('radioPortrait').src=renderer.portrait(family,100);$('radioPortrait').alt=family;text('radioName',family.toUpperCase());text('radioText',line);radioLife=life;show('radio',screen==='play');}
  function toast(value,life=1.2){text('pickupToast',value);toastLife=life;show('pickupToast',screen==='play');}
  const lines={martin:'Nassfutter? Nur über meinen Burger!',diana:'Hier wird nur dein Plan abgerissen!',lara:'Ted! Die Dosen bleiben hier!'};
@@ -2824,8 +2850,11 @@ root.MetalRenderer=MetalRenderer;
   renderer?.event(e);audio?.event(e);
   if(e.type==='start'){
    pendingResult=0;resultSaved=false;priorSection='';priorVehicle=false;priorContext='';invalidUntil=0;radioLife=0;toastLife=0;
-   const m=MISSIONS.find(v=>v.id===e.missionId)||MISSIONS[selected];banner('MISSION '+String(m.index+1).padStart(2,'0'),'START!',m.name.toUpperCase(),1.7);
-  }else if(e.type==='bossIntro'){banner('WARNING!','BOSS!',e.name||game?.boss?.name||'',1.3);radio(e.family,lines[e.family]||'Die Zentrale bleibt bewacht!',3.7);audio?.setScene(game.mission.id,'boss');}
+   const m=MISSIONS.find(v=>v.id===e.missionId)||MISSIONS[selected];
+  let strip=$('cabinetStrip');if(!strip){strip=document.createElement('div');strip.id='cabinetStrip';$('app').append(strip);}
+  strip.textContent='★  0'+(m.index+1)+'  /  '+m.name.toUpperCase()+'  ★';
+  banner('MISSION '+String(m.index+1).padStart(2,'0'),'START!',m.name.toUpperCase(),1.7);
+  }else if(e.type==='bossIntro'){banner('WARNING!','BOSS!',e.name||game?.boss?.name||'',1.3);$('rivalFace').src=renderer.portrait(e.family,180);$('missionBanner').classList.add('rival');radio(e.family,lines[e.family]||'Die Zentrale bleibt bewacht!',3.7);audio?.setScene(game.mission.id,'boss');}
   else if(e.type==='bossPhase'){radio(e.family,e.family==='martin'?'Jetzt gibt’s Nachschlag!':e.family==='diana'?'Eine Hand reicht mir!':'Zentrale abriegeln!',2.4);}
   else if(e.type==='pickup'){
    const kind=typeof e.pickup==='string'?e.pickup:e.pickup?.type;
@@ -2863,7 +2892,13 @@ root.MetalRenderer=MetalRenderer;
   text('resultKicker',r.won?'MISSION COMPLETE':'MISSION FAILED');text('resultTitle',r.won?wins[selected]:'NOCH HUNGRIG!');text('rank',r.won?r.rank:'!');
   text('resultStory',r.won?(last?'Ted bekommt seinen vollen Napf. Endlich.':selected===0?'Martin ist erledigt. Weiter zu Dianas Baustelle.':'Diana ist geschlagen. Die Zentrale wartet.'):(game.checkpoint?'Kontrollpunkt erreicht. Versuch es direkt beim Boss erneut.':'Ted lässt sich vom Trockenfutter nicht unterkriegen.'));
   text('resultScore',points(r.score));text('resultTime',nowTime(r.time));text('resultKills',r.kills);text('resultRescue',r.rescued);text('resultAccuracy',Math.round(clamp(finite(r.accuracy),0,100))+'%');text('resultBest',points(records[game.mission.id].score));
-  show('nextMission',r.won&&!last);text('retryButton',!r.won&&game.checkpoint?'AM KONTROLLPUNKT':'NOCH EINMAL');setScreen('result');audio.setScene(game.mission.id,'result');announce(r.won?'Mission geschafft.':'Mission gescheitert.');
+  show('nextMission',r.won&&!last);text('retryButton',!r.won&&game.checkpoint?'AM KONTROLLPUNKT':'NOCH EINMAL');setScreen('result');audio.setScene(game.mission.id,'result');
+  if(!prefs.reducedMotion){
+    const start=performance.now();
+    function count(now){if(screen!=='result')return;const t=Math.min(1,(now-start)/740);text('resultScore',points(Math.round(r.score*(1-(1-t)**3))));if(t<1)requestAnimationFrame(count);}
+    requestAnimationFrame(count);
+    ['resultTime','resultKills','resultRescue','resultAccuracy'].forEach((id,i)=>$(id).animate([{opacity:0,translate:'12px 0'},{opacity:1,translate:'0 0'}],{duration:230,delay:i*105,fill:'backwards'}));
+  }announce(r.won?'Mission geschafft.':'Mission gescheitert.');
  }
  function hud(){
   if(!game||screen!=='play')return;const p=game.player,w=root.METAL_WEAPONS[p.weapon]||root.METAL_WEAPONS.pistol;
