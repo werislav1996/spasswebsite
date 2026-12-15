@@ -464,6 +464,18 @@ body:not([data-mode="play"]) .world-action{display:none}
 }
 @media(any-pointer:coarse){#game{cursor:default}}
 
+.lesson-instruction{color:#c4dbd0;font-size:13px;line-height:1.3}
+.campaign-shortcut{width:100%;justify-content:center;margin-top:7px}
+body[data-lesson]{--deck-h:calc(68px + env(safe-area-inset-bottom))}
+body[data-lesson] .scene-navigation{justify-content:flex-start;gap:12px;padding:0 12px}
+body[data-lesson] .level-label{display:flex;flex-shrink:0}
+body[data-lesson] :is(.room-picker,.minor-stats,.clock-meter,.bonus-meter,#btn-speed,#btn-plan,.camera-controls,.deck-status,.deck-label){display:none}
+body[data-lesson] .command-deck{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+body[data-lesson] .skill-rack{grid-column:1;grid-template-columns:minmax(0,260px);justify-content:center}
+body[data-lesson] .skill-button{width:100%;height:56px;min-height:54px}
+@media(max-width:760px) and (orientation:portrait){
+ body[data-lesson] .scene-navigation{gap:8px;padding-right:58px}
+}
 </style>
 </head>
 <body>
@@ -498,7 +510,7 @@ body:not([data-mode="play"]) .world-action{display:none}
         <div><strong>TEDDLINGS</strong><span>ALLE ZUM FUTTERNAPF</span></div>
       </div>
       <div class="mission-hud" aria-label="Rundenstand">
-        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span class="goal-label">ZIEL 16</span></span><span class="rescue-count"><strong id="hud-saved">0</strong><span>/ <span id="hud-total">20</span></span></span></div><progress id="hud-goal-progress" value="0" max="20" aria-label="Gerettete Teds">0 von 20</progress></div>
+        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span id="hud-goal" class="goal-label">ZIEL 16</span></span><span class="rescue-count"><strong id="hud-saved">0</strong><span>/ <span id="hud-total">20</span></span></span></div><progress id="hud-goal-progress" value="0" max="20" aria-label="Gerettete Teds">0 von 20</progress></div>
         <div class="clock-meter"><svg aria-hidden="true"><use href="#icon-clock"/></svg><div><span class="hud-label">NOCH ZEIT</span><strong id="hud-time">4:00</strong></div></div>
         <div class="bonus-meter" title="Goldfisch-Bonus" aria-label="Goldfisch-Bonus"><svg aria-hidden="true"><use href="#icon-fish"/></svg><div class="bonus-copy"><span class="hud-label">BONUS</span><strong id="hud-bonus">0/1</strong></div></div>
       </div>
@@ -511,7 +523,8 @@ body:not([data-mode="play"]) .world-action{display:none}
     </header>
 
     <nav class="scene-navigation" aria-label="Ansicht wählen">
-      <div class="level-label"><span class="level-tag">LEVEL 01</span><span>FÜTTERUNGSZEIT</span></div>
+      <div class="level-label"><span class="level-tag" id="stage-index">LEVEL 1 / 4</span><span id="stage-name">REGAL</span></div>
+      <p id="lesson-instruction" class="lesson-instruction" hidden></p>
       <div class="room-picker">
         <button type="button" data-room="all" class="room-button is-selected" aria-pressed="true" aria-label="Gesamte Wohnung"><svg aria-hidden="true"><use href="#icon-grid"/></svg><span>Übersicht</span></button>
         <button type="button" data-room="0" class="room-button" aria-pressed="false">Regal</button>
@@ -539,11 +552,12 @@ body:not([data-mode="play"]) .world-action{display:none}
         <div class="menu-card">
           <div class="eyebrow"><span class="little-paw"><svg aria-hidden="true"><use href="#icon-paw"/></svg></span>EIN KLEINES KATZENCHAOS</div>
           <h1 id="intro-title">20 TEDS.<br><em>EIN NAPF.</em></h1>
-          <p class="intro-copy">Alle haben Hunger. Keiner hat einen Plan.<br><strong>Bring mindestens 16 sicher ans Futter.</strong></p>
+          <p id="campaign-intro" class="intro-copy">Übe Brücke, Stopp und Kratzen. Rette danach mindestens 16 Teds in der ganzen Wohnung.</p>
           <div class="menu-facts"><span><b>2–5</b> MINUTEN</span><span><b>3</b> WERKZEUGE</span><span><b>1</b> KÜHLSCHRANK</span></div>
-          <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg>TEDS LOSLASSEN</button>
+          <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="campaign-start-label">REGAL-RÄTSEL STARTEN</span></button>
+          <button id="btn-stage-shortcut" class="text-button campaign-shortcut" type="button" disabled>Direkt zur Fütterung</button>
           <div class="menu-bottom"><button id="btn-how" class="text-button" type="button">Wie geht’s?</button><a id="download-link" class="text-link" href="teddlings.html" download="teddlings.html">HTML herunterladen</a></div>
-          <p class="menu-caption"><span class="menu-version">v1.2</span><span class="menu-control-hint">WERKZEUG WÄHLEN. TED ANTIPPEN.</span></p>
+          <p class="menu-caption"><span class="menu-version">v1.3</span><span class="menu-control-hint">WERKZEUG WÄHLEN. TED ANTIPPEN.</span></p>
         </div>
       </section>
 
@@ -552,7 +566,7 @@ body:not([data-mode="play"]) .world-action{display:none}
         <h2 id="command-title">Brücke bauen</h2>
         <p id="command-detail">Prüfe die Richtung und den Endpunkt.</p>
         <div class="command-actions"><button id="btn-confirm" class="button primary compact-button" type="button"><svg aria-hidden="true"><use href="#icon-check"/></svg><span data-label>AUFTRAG GEBEN</span></button><button id="btn-cycle" class="button secondary compact-button" type="button" hidden>ANDERER TED</button></div>
-        <span class="command-pause-note">DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.</span>
+        <span id="command-pause-note" class="command-pause-note">DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.</span>
       </section>
       <button id="btn-show-results" class="button secondary scene-result-button" type="button" hidden><svg aria-hidden="true"><use href="#icon-bowl"/></svg>ERGEBNIS ANZEIGEN</button>
     </section>
@@ -575,7 +589,7 @@ body:not([data-mode="play"]) .world-action{display:none}
     </footer>
 
     <section id="pause-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
-      <div class="modal-card pause-card"><span class="eyebrow">ALLES STEHT STILL</span><h2 id="pause-title">KURZE<br><em>FUTTERPAUSE.</em></h2><p>Die Teds warten auf dich.<br>Auch Martin lässt den Kühlschrank in Ruhe.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button></div></div>
+      <div class="modal-card pause-card"><span class="eyebrow">ALLES STEHT STILL</span><h2 id="pause-title">KURZE<br><em>FUTTERPAUSE.</em></h2><p>Die Teds warten auf dich.<br>Auch Martin lässt den Kühlschrank in Ruhe.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button><button id="btn-pause-menu" class="text-button restart-button" type="button">Zum Hauptmenü</button></div></div>
     </section>
 
     <section id="help-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
@@ -599,7 +613,7 @@ body:not([data-mode="play"]) .world-action{display:none}
     </section>
 
     <section id="results" class="modal-layer results-layer" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
-      <div class="modal-card result-card"><span class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><div id="result-stars" class="result-stars" aria-label="Sterne">★★★</div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg>NOCH EINE RUNDE</button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button></div>
+      <div class="modal-card result-card"><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><div id="result-stars" class="result-stars" aria-label="Sterne">★★★</div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zum Hauptmenü</button></div>
     </section>
   </main>
   <script>
@@ -897,7 +911,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if (this.released >= this.total) return;
       const cat = {
         id: ++this.released,
-        x: this.spawn.x, y: this.spawn.y, dir: 1,
+        x: this.spawn.x, y: this.spawn.y, dir: this.spawn.dir ?? 1,
         state: 'walk', anim: 0, stateTime: 0, jobProgress: 0,
         job: null, vy: 0, fallFrom: this.spawn.y,
         turnCooldown: 0, fridgeSeen: 0, fridgeSniffed: 0, sniffTimer: 0,
@@ -1473,13 +1487,15 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this.dpr = clamp(g.devicePixelRatio || 1, 1, 2);
       const nw = Math.round(this.width * this.dpr), nh = Math.round(this.height * this.dpr);
       if (this.canvas.width !== nw || this.canvas.height !== nh) { this.canvas.width = nw; this.canvas.height = nh; }
-      this._setScale(); this._clampCamera(this.targetCamera); this._clampCamera(this.camera); this._transform();
+      if(this.zoomMode==='lesson')this.setLessonView(this.lessonView);
+      else{this._setScale(); this._clampCamera(this.targetCamera); this._clampCamera(this.camera); this._transform();}
     }
 
     _setScale() {
       const { min, max } = this.getZoomInfo();
       if (this.zoomMode === 'fit') this.scale = min;
       else if (this.zoomMode === 'room') this.scale = clamp(Math.max(.5, Math.min(this.width / 700, this.height / 300, 1.5)), min, max);
+      else if (this.zoomMode === 'lesson') this.scale = Math.max(min, Math.min(this.width / this.lessonView.w, this.height / 285, 1.5));
       else this.scale = clamp(Number.isFinite(this.scale) ? this.scale : min, min, max);
     }
 
@@ -1512,6 +1528,13 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this.room = 'all'; this.zoomMode = 'fit'; this._setScale();
       this.camera = { x: W / 2, y: H / 2 }; this.targetCamera = { ...this.camera }; this._transform();
       return this.getZoomInfo();
+    }
+
+    setLessonView(view) {
+      this.lessonView = view;
+      this.room = 'lesson'; this.zoomMode = 'lesson'; this._setScale();
+      const besideCommand=g.matchMedia?.('(orientation:landscape) and (max-height:560px)').matches;
+      this.focusPoint(view.x+(besideCommand?this.width*.24/this.scale:0),view.y,true);
     }
 
     _clampCamera(p) {
@@ -2166,16 +2189,18 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       c.translate(this.offsetX,this.offsetY);c.scale(this.scale,this.scale);
       c.imageSmoothingEnabled=true;c.drawImage(this.background,0,0);
       this._drawAmbient(c,v,reduced);
-      this._drawDropRoutes(c,t);
-      this._drawFridge(c,engine,t,ui.paused);
-      this._drawMartin(c,engine,t);
+      if(this.zoomMode!=='lesson'){
+        this._drawDropRoutes(c,t);
+        this._drawFridge(c,engine,t,ui.paused);
+        this._drawMartin(c,engine,t);
+      }
       this._drawGoal(c,engine,t,false);
       this._drawSpawn(c,engine,t);
       for(const r of engine.terrain||[])this._drawPlatform(c,r);
       for(const h of engine.hazards||[])this._drawHazard(c,h,t);
       for(const b of engine.bridges||[])this._drawBridge(c,b);
       for(const b of engine.cardboards||[])this._drawCarton(c,b,t);
-      this._drawBonus(c,engine,t);
+      if(this.zoomMode!=='lesson')this._drawBonus(c,engine,t);
       this._drawPreview(c,engine,ui.preview,v);
       const cats=(engine.cats||[]).filter(k=>k.state!=='lost'&&k.state!=='saved');
       // Stable painter ordering keeps close-up heads and selected Ted readable.
@@ -2195,7 +2220,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this._drawInteractions(c,engine,t,ui);
       this._effects(c,dt,freeze);
       c.setTransform(this.dpr,0,0,this.dpr,0,0);
-      if(this.room!=='all'){
+      if(this.room!=='all'&&this.zoomMode!=='lesson'){
         // Edge pips hint at a horizontally wider room without taking over control.
         const leftWorld=(0-this.offsetX)/this.scale,rightWorld=(this.width-this.offsetX)/this.scale;
         if(leftWorld>20){c.globalAlpha=.6;round(c,6,this.height/2-18,17,36,5,'#142839');chevron(c,14,this.height/2,Math.PI,P.cyan,5);}
@@ -2557,6 +2582,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 'use strict';
 const TD=g.TD=g.TD||{}, $=id=>document.getElementById(id);
 const SKILLS={bridge:{name:'BRÜCKE',hint:'Ted baut in seiner Laufrichtung. Die Vorschau zeigt den Weg.'},stop:{name:'STOPP',hint:'Ein sitzender Ted lenkt andere um. Später mit WEITER freigeben.'},scratch:{name:'KRATZEN',hint:'Ein Ted kratzt markierten Karton direkt vor sich durch.'}};
+const LESSONS=[
+  {name:'Regal',skill:'bridge',hint:'Baue eine Brücke über die Lücke.',spawn:{x:431,y:240,interval:5},goalX:695,view:{x:550,y:260,w:430}},
+  {name:'Nachzügler',skill:'stop',hint:'Lass die Herde an einem Stopper umdrehen.',spawn:{x:528,y:240,interval:2,dir:-1},goalX:675,view:{x:550,y:260,w:405}},
+  {name:'Karton',skill:'scratch',hint:'Öffne den Durchgang zum Futternapf.',spawn:{x:538,y:480,interval:2.5},goalX:820,view:{x:680,y:500,w:435}}
+];
+const FINAL_STAGE=LESSONS.length;
 const safeGet=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch{return fallback;}};
 const safeSet=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
 const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==String(value))el.textContent=String(value);};
@@ -2571,12 +2602,17 @@ async function init(){
   let images;
   try{images=await TD.loadAssets();}catch(err){text('status-text',err.message+' Bitte die Seite neu laden.');text('toast',err.message);show('toast',true);if(start)start.setAttribute('aria-busy','false');return;}
   const canvas=$('game');
-  const A={engine:new TD.Engine(),renderer:new TD.Renderer(canvas,images),audio:new TD.Audio(),mode:'menu',paused:false,overlay:null,pending:null,candidates:[],candidateIndex:0,selectedSkill:'bridge',speed:1,room:'all',visualTime:0,toastUntil:0,autoVisited:new Set(),tutorialShown:false,firstHelp:!safeGet('teddlings.guide',false),best:safeGet('teddlings.best',null),pointer:null,pointers:new Map(),gesture:null,gestureActive:false,aim:null,hover:null,worldAim:null,worldHover:null,lastPointer:null,follow:false,followId:null,cameraLead:0,cameraHoldUntil:0,rewinds:2,history:[],historyNext:0,failureNotified:false,bonusHint:false,acc:0,lastTime:0,lastAudioPause:null,lastWarnRound:0,tipScratch:false,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+  const A={engine:new TD.Engine(),renderer:new TD.Renderer(canvas,images),audio:new TD.Audio(),mode:'menu',stage:0,lessonStep:0,paused:false,overlay:null,pending:null,candidates:[],candidateIndex:0,selectedSkill:'bridge',speed:1,room:'all',visualTime:0,toastUntil:0,autoVisited:new Set(),tutorialShown:false,firstHelp:!safeGet('teddlings.guide',false),best:safeGet('teddlings.best',null),pointer:null,pointers:new Map(),gesture:null,gestureActive:false,aim:null,hover:null,worldAim:null,worldHover:null,lastPointer:null,follow:false,followId:null,cameraLead:0,cameraHoldUntil:0,rewinds:2,history:[],historyNext:0,failureNotified:false,bonusHint:false,acc:0,lastTime:0,lastAudioPause:null,lastWarnRound:0,tipScratch:false,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+  const savedStage=safeGet('teddlings.campaign',0);
+  let unlocked=Number.isInteger(savedStage)&&savedStage>=0&&savedStage<=FINAL_STAGE?savedStage:0;
+  const lesson=()=>LESSONS[A.stage];
   g.teddlings=A;
   A.audio.setMuted(!!safeGet('teddlings.muted',false));
   A.start=startGame;A.selectSkill=selectSkill;A.selectCat=(id,skill)=>openCommand(id,skill||A.selectedSkill);A.confirm=confirmCommand;A.pause=setPause;A.setRoom=setRoom;A.rewind=rewind;A.focusFridge=focusFridge;A.findBlocker=findBlocker;A.setFollow=setFollow;A.zoom=adjustZoom;A.fit=fitWorld;A.interact=interactWorld;
   A.renderer.resize();
   if(start){start.disabled=false;start.removeAttribute('aria-busy');}
+  $('btn-stage-shortcut').disabled=false;
+  syncCampaignMenu();
   text('status-text','20 Teds. Ein Napf. Du hast den Plan.');
   if(A.best)text('menu-best','Bestleistung: '+A.best.saved+'/20 in '+fmt(A.best.time));
 
@@ -2591,7 +2627,7 @@ async function init(){
     document.querySelectorAll('[data-room]').forEach(b=>{const yes=b.dataset.room===String(A.room);b.classList.toggle('is-selected',yes);b.setAttribute('aria-pressed',String(yes));});canvas.dataset.room=String(A.room);
   }
   function freeCamera(){const next=A.renderer.room||'free',changed=A.room!==next;A.follow=false;A.followId=null;A.room=next;if(changed)syncRoomButtons();}
-  function canMoveCamera(){return (A.mode==='play'||A.mode==='result')&&!A.overlay&&$('pause-panel')?.hidden!==false&&$('results')?.hidden!==false;}
+  function canMoveCamera(){return !lesson()&&(A.mode==='play'||A.mode==='result')&&!A.overlay&&$('pause-panel')?.hidden!==false&&$('results')?.hidden!==false;}
   function adjustZoom(factor,clientX,clientY){
     if(!canMoveCamera()||!A.renderer.zoomBy)return;const r=canvas.getBoundingClientRect();resetInput();
     A.renderer.zoomBy(factor,clientX===undefined?r.width/2:clientX-r.left,clientY===undefined?r.height/2:clientY-r.top);freeCamera();updateHUD();
@@ -2601,7 +2637,7 @@ async function init(){
     const point=A.renderer.screenToWorld(clientX,clientY),info=A.renderer.getZoomInfo?.();if(!info)return;
     A.renderer.setZoom(Math.min(info.max,Math.max(.8,info.scale*2)));A.renderer.focusPoint?.(point.x,point.y,true);freeCamera();toast('Nahansicht. Ted antippen gibt den gewählten Auftrag.',2.8);updateHUD();
   }
-  function selectSkill(skill){if(!SKILLS[skill])return;A.selectedSkill=skill;cancelCommand();resetInput();if(A.paused)show('pause-panel',false);updateHUD();text('status-text',SKILLS[skill].hint);}
+  function selectSkill(skill){if(!SKILLS[skill]||(lesson()&&(skill!==lesson().skill||A.pending)))return;A.selectedSkill=skill;cancelCommand();resetInput();if(A.paused)show('pause-panel',false);updateHUD();text('status-text',SKILLS[skill].hint);}
   function setFollow(value){
     A.follow=!!value;A.followId=null;A.cameraLead=0;
     if(A.follow){const cat=leadCat();if(cat){A.followId=cat.id;setRoom(catRoom(cat),false);A.renderer.focusWorld?.(cat.x,cat.y,false);}}
@@ -2629,7 +2665,7 @@ async function init(){
   }
   function inTutorial(){return !!A.pending?.guide||['hold','wait','release'].includes(A.guideStage);}
   function captureHistory(force=false){
-    const e=A.engine;if(!e.snapshot||e.phase!=='running')return;
+    const e=A.engine;if(lesson()||!e.snapshot||e.phase!=='running')return;
     if(force||e.time+1e-6>=A.historyNext){const entry={time:e.time,snapshot:e.snapshot()};if(A.history.length&&Math.abs(A.history[A.history.length-1].time-e.time)<1e-6)A.history[A.history.length-1]=entry;else A.history.push(entry);A.historyNext=e.time+.2;A.history=A.history.filter(h=>h.time>=e.time-7);}
   }
   function rewindRecord(){if(A.mode!=='play'||A.rewinds<=0||inTutorial())return null;const target=A.engine.time-5;return A.history.filter(h=>h.time<=target+1e-6).at(-1)||null;}
@@ -2642,14 +2678,48 @@ async function init(){
     drainEvents();const cat=findCat(focusId)||leadCat();if(cat){setRoom(catRoom(cat),true);A.renderer.focusWorld?.(cat.x,cat.y,true);}
     text('status-text','5 Sekunden zurück. Du planst in Ruhe; WEITER setzt die Runde fort.');toast('ZURÜCKGESPULT · Plane jetzt in Ruhe.',4);updateHUD();return true;
   }
-  function startGame(){
-    resetInput();A.audio.unlock();A.engine=new TD.Engine();A.engine.start();A.mode='play';A.paused=false;A.overlay=null;A.pending=null;A.candidates=[];A.speed=1;A.acc=0;A.autoVisited=new Set([0]);A.tutorialShown=false;A.lastWarnRound=0;A.tipScratch=false;A.tipBridge=false;A.guideStage=null;A.guideStopperId=null;A.firstHelp=!safeGet('teddlings.guide',false);A.follow=isNarrow();A.followId=null;A.cameraLead=0;A.cameraHoldUntil=0;A.rewinds=2;A.history=[];A.historyNext=0;A.failureNotified=false;A.bonusHint=false;A.blockerIndex=-1;A.finishOffer=false;A.stopperHint=false;A.resultAt=0;A.bowlHint=false;A.renderer.fitWorld?.();
+  function syncCampaignMenu(){
+    const next=LESSONS[unlocked];
+    text('campaign-start-label',next?next.name.toUpperCase()+'-RÄTSEL STARTEN':'FÜTTERUNG STARTEN');
+    text('btn-stage-shortcut',next?'Direkt zur Fütterung':'Übungen wiederholen');
+  }
+  function configureLesson(e,item){
+    e.duration=90;e.total=3;e.target=3;
+    e.spawn={...item.spawn};e.goal={x:item.goalX,y:item.spawn.y,w:75,h:44};
+    e.inventory={bridge:item.skill==='bridge'?1:0,scratch:item.skill==='scratch'?1:0};
+    if(item.skill==='bridge'){
+      e.terrain=e.terrain.slice(0,2);e.hazards=e.hazards.slice(0,1);e.cardboards=[];
+    }else if(item.skill==='stop'){
+      e.terrain=[{x:415,y:240,w:380,h:28,kind:'shelf'},{x:415,y:183,w:15,h:57,kind:'wall'}];
+      e.hazards=[];e.cardboards=[];
+    }else{
+      e.terrain=[{x:445,y:480,w:500,h:28,kind:'counter'},{x:445,y:423,w:15,h:57,kind:'wall'}];e.hazards=[];
+    }
+    e.bonus.collected=true;
+  }
+  function startGame(stage=A.stage){
+    A.stage=stage;A.lessonStep=0;
+    const item=lesson();
+    resetInput();A.audio.unlock();A.engine=new TD.Engine();if(item)configureLesson(A.engine,item);A.engine.start();A.mode='play';A.paused=false;A.overlay=null;A.pending=null;A.candidates=[];A.speed=1;A.acc=0;A.autoVisited=new Set([0]);A.tutorialShown=false;A.lastWarnRound=0;A.tipScratch=false;A.tipBridge=false;A.guideStage=null;A.guideStopperId=null;A.firstHelp=!item&&!safeGet('teddlings.guide',false);A.follow=!item&&isNarrow();A.followId=null;A.cameraLead=0;A.cameraHoldUntil=0;A.rewinds=item?0:2;A.history=[];A.historyNext=0;A.failureNotified=false;A.bonusHint=false;A.blockerIndex=-1;A.finishOffer=false;A.stopperHint=false;A.resultAt=0;A.bowlHint=false;A.renderer.fitWorld?.();
     A.renderer.onEvent?.({type:'reset'});
     for(const id of ['menu','results','pause-panel','help-panel','command','failure-panel','btn-show-results'])show(id,false);
-    document.body.dataset.mode='play';selectSkill('bridge');setRoom(isNarrow()?0:'all',false);captureHistory(true);
+    document.body.dataset.mode='play';document.body.toggleAttribute('data-lesson',!!item);
+    text('stage-index','LEVEL '+(stage+1)+' / '+(FINAL_STAGE+1));text('stage-name',item?item.name.toUpperCase():'FÜTTERUNGSZEIT');
+    show('lesson-instruction',!!item);text('lesson-instruction',item?.hint||'');
+    selectSkill(item?.skill||'bridge');
+    if(item){A.room='all';A.renderer.setLessonView(item.view);}else{setRoom(isNarrow()?0:'all',false);captureHistory(true);}
     A.audio.pauseMusic(false);A.audio.startMusic();A.lastAudioPause=false;
-    toast(A.firstHelp?'Die Teds laufen selbst. Baue ihnen einen sicheren Weg.':'Mindestens 16 retten. Stopper am Schluss wieder freigeben!',5);
+    show('toast',false);A.toastUntil=0;
+    if(!item)toast(A.firstHelp?'Die Teds laufen selbst. Baue ihnen einen sicheren Weg.':'Mindestens 16 retten. Stopper am Schluss wieder freigeben!',5);
     canvas.focus({preventScroll:true});updateHUD();
+  }
+  function returnToCampaign(){
+    A.mode='menu';A.stage=unlocked;A.paused=false;A.overlay=null;A.pending=null;A.resultAt=0;
+    A.audio.stopMusic();resetInput();A.engine=new TD.Engine();A.renderer.onEvent?.({type:'reset'});
+    document.body.dataset.mode='menu';document.body.removeAttribute('data-lesson');
+    for(const id of ['results','command','pause-panel','failure-panel','btn-show-results','toast','lesson-instruction'])show(id,false);
+    text('stage-index','LEVEL '+(unlocked+1)+' / '+(FINAL_STAGE+1));text('stage-name',LESSONS[unlocked]?.name.toUpperCase()||'FÜTTERUNGSZEIT');
+    syncCampaignMenu();setRoom('all',false);show('menu',true);$('btn-start')?.focus();updateHUD();
   }
   function setPause(value){
     if(A.mode!=='play')return;cancelCommand();resetInput();A.paused=!!value;A.acc=0;show('pause-panel',A.paused);if(A.paused)$('btn-resume')?.focus();else canvas.focus({preventScroll:true});updateHUD();
@@ -2667,19 +2737,23 @@ async function init(){
     const release=cat.state==='block'&&skill==='stop';
     text('command-title',guide===true?'DIE ERSTE BRÜCKE':guide==='hold'?'HALTE DIE NACHZÜGLER':release?'TED WEITERLAUFEN LASSEN':SKILLS[skill].name+(skill==='bridge'?' BAUEN':''));
     const direction=cat.dir===1?'rechts':'links';
-    text('command-detail',preview.valid?(guide===true?'Hier überbrückt Ted die erste Lücke. Bestätige den Auftrag.':guide==='hold'?'Die Brücke braucht etwas Zeit. Dieser Ted hält die Nachzügler zurück.':guide==='release'?'Die Brücke steht. Gib diesen Stopper jetzt wieder frei!':release?'Ted läuft nach '+direction+' weiter. Sein Stopperplatz wird wieder frei.':skill==='stop'?'Dieser Ted hält an. Andere drehen an ihm um.':skill==='bridge'?'Ted baut nach '+direction+'. Prüfe den hellen Brückenverlauf.':'Ted kratzt den markierten Karton nach '+direction+' durch.'):(preview.reason||'Dieser Auftrag ist hier nicht möglich.'));
+    text('command-detail',preview.valid?(guide===true?'Hier überbrückt Ted die erste Lücke. Bestätige den Auftrag.':guide==='hold'?'Die Brücke braucht etwas Zeit. Dieser Ted hält die Nachzügler zurück.':guide==='release'?'Die Brücke steht. Gib diesen Stopper jetzt wieder frei!':guide==='lesson-release'?'Zwei Teds sind am Napf. Lass den Stopper nachkommen.':release?'Ted läuft nach '+direction+' weiter. Sein Stopperplatz wird wieder frei.':skill==='stop'?'Dieser Ted hält an. Andere drehen an ihm um.':skill==='bridge'?'Ted baut nach '+direction+'. Prüfe den hellen Brückenverlauf.':'Ted kratzt den markierten Karton nach '+direction+' durch.'):(preview.reason||'Dieser Auftrag ist hier nicht möglich.'));
     const confirm=$('btn-confirm');if(confirm){confirm.disabled=!preview.valid;const span=confirm.querySelector('[data-label]');if(span)span.textContent=release?'WEITER':'AUFTRAG GEBEN';else confirm.textContent=release?'WEITER':'AUFTRAG GEBEN';}
     show('btn-cycle',A.candidates.length>1);text('btn-cycle','Anderen Ted wählen ('+(A.candidateIndex+1)+'/'+A.candidates.length+')');
-    show('command',true);if(A.renderer.focusWorld&&A.room!=='all')A.renderer.focusWorld(cat.x,cat.y,false);updateHUD();
+    text('command-pause-note',lesson()?'DIE TEDS WARTEN AUF DEINEN AUFTRAG.':'DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.');
+    show('btn-cancel',!lesson());show('command',true);if(A.renderer.focusWorld&&A.room!=='all')A.renderer.focusWorld(cat.x,cat.y,false);updateHUD();
+    if(lesson())confirm?.focus({preventScroll:true});
   }
   function completeGuide(){A.guideStage='done';A.firstHelp=false;A.tutorialShown=true;safeSet('teddlings.guide',true);}
   function cancelCommand(keepGuide=false){
-    if(keepGuide!==true&&A.pending?.guide)completeGuide();
+    if(keepGuide!==true&&A.pending?.guide&&!lesson())completeGuide();
     A.pending=null;A.candidates=[];A.candidateIndex=0;show('command',false);A.acc=0;
   }
   function confirmCommand(){
     if(!A.pending)return;const p=A.pending;const result=A.engine.assign(p.catId,p.skill);
     if(!result.ok){toast(result.reason||'Hier funktioniert dieser Auftrag nicht.');openCommand(p.catId,p.requestedSkill||p.skill,p.guide);return;}
+    if(p.guide==='lesson')A.lessonStep=1;
+    if(p.guide==='lesson-release')A.lessonStep=2;
     if(p.guide===true){A.firstHelp=false;A.guideStage='hold';}
     if(p.guide==='hold'){A.guideStage='wait';A.guideStopperId=p.catId;}
     if(p.guide==='release'||(A.guideStage==='wait'&&p.catId===A.guideStopperId&&p.preview.release))completeGuide();
@@ -2722,7 +2796,7 @@ async function init(){
   }
   function updateWorldControls(){
     const e=A.engine,w=canvas.clientWidth,h=canvas.clientHeight;
-    const visible=A.mode==='play'&&!A.overlay&&!A.pending&&!A.gestureActive&&!A.aim&&!A.worldAim&&$('pause-panel')?.hidden!==false;
+    const visible=!lesson()&&A.mode==='play'&&!A.overlay&&!A.pending&&!A.gestureActive&&!A.aim&&!A.worldAim&&$('pause-panel')?.hidden!==false;
     const box=canvas.getBoundingClientRect(),reserved=['camera-controls','event-banner'].map($).filter(el=>el&&!el.hidden).map(el=>el.getBoundingClientRect()).filter(r=>r.width>0&&r.height>0).map(r=>({left:r.left-box.left,right:r.right-box.left,top:r.top-box.top,bottom:r.bottom-box.top}));
     const position=(id,kind,x,y)=>{
       const el=$(id);if(!el)return;const p=A.renderer.worldToScreen(x,y),available=visible&&e.canInteract?.(kind).ok;
@@ -2748,9 +2822,9 @@ async function init(){
         A.speed=1;const round=A.engine.fridge.round||1;
         toast(round>1?'Martin: „Okay. Einen noch.“':'Martin: „Ich hol nur kurz was.“',4);
       }
-      if(evt.type==='save'&&A.engine.saved===A.engine.target)toast('Rettungsziel erreicht! Jetzt die übrigen Teds holen.',4);
+      if(evt.type==='save'&&!lesson()&&A.engine.saved===A.engine.target)toast('Rettungsziel erreicht! Jetzt die übrigen Teds holen.',4);
       if(evt.type==='bridgeDone'){
-        toast('Brücke steht. Denk an deine Stopper!',3);
+        toast(lesson()?'Brücke steht. Alle Teds laufen zum Napf!':'Brücke steht. Denk an deine Stopper!',3);
         if(A.guideStage==='wait'){
           if(findCat(A.guideStopperId)?.state==='block'){
             A.guideStage='release';A.candidates=[A.guideStopperId];setRoom(isNarrow()?0:'all',false);openCommand(A.guideStopperId,'stop','release');
@@ -2766,32 +2840,49 @@ async function init(){
   }
   function finishRound(){
     if(A.mode!=='play')return;A.mode='result';A.pending=null;resetInput();A.paused=false;A.overlay=null;A.acc=0;show('command',false);show('pause-panel',false);show('help-panel',false);show('failure-panel',false);show('event-banner',false);A.audio.stopMusic();
-    const e=A.engine,win=e.saved>=e.target,stars=e.saved===20?3:e.saved>=18?2:win?1:0;
+    const e=A.engine,win=e.saved>=e.target,item=lesson();
+    show('result-bonus-line',!item);show('result-best',!item);show('btn-result-view',!item);
+    text('result-heading',item?'DAS RÄTSEL IST BEENDET':'DIE FÜTTERUNG IST BEENDET');
+    text('result-saved',e.saved+'/'+e.total);text('result-time',fmt(e.time));
+    text('result-stars',e.stars?'★'.repeat(e.stars)+'☆'.repeat(3-e.stars):'☆☆☆');
+    document.body.dataset.mode='result';show('results',false);A.resultAt=performance.now()+900;
+    if(item){
+      if(win&&A.stage===unlocked){
+        unlocked++;safeSet('teddlings.campaign',unlocked);
+        if(unlocked===FINAL_STAGE)safeSet('teddlings.guide',true);
+      }
+      const next=LESSONS[A.stage+1];
+      text('result-title',win?'ALLE DREI AM NAPF!':'NOCH EIN VERSUCH?');
+      text('result-copy',win?(next?'Als Nächstes wartet das Rätsel „'+next.name+'“.':'Jetzt wartet die ganze Wohnung. Rettest du mindestens 16 der 20 Teds?'):'Drei Teds sollen ankommen. Starte das Rätsel erneut.');
+      text('result-again-label',win?(next?'NÄCHSTES RÄTSEL':'ZUM FINALE'):'NOCH EIN VERSUCH');
+      return;
+    }
     const bonus=e.bonusCollected||0;
     if(!A.best||e.saved>A.best.saved||(e.saved===A.best.saved&&(bonus>(A.best.bonus||0)||(bonus===(A.best.bonus||0)&&e.time<A.best.time)))){A.best={saved:e.saved,time:e.time,bonus};safeSet('teddlings.best',A.best);}
     text('result-title',e.saved===20?'ALLE TEDS SATT!':win?'FÜTTERUNG GERETTET!':'DA FEHLEN NOCH TEDS.');
-    text('result-saved',e.saved+'/20');text('result-time',fmt(e.time));text('result-stars',stars?'★'.repeat(stars)+'☆'.repeat(3-stars):'☆☆☆');
+    text('result-again-label','NOCH EINE RUNDE');
     text('result-copy',e.saved===20?'Kein Ted zurückgelassen. Martin muss seinen Burger jetzt teilen.':win?'Der Napf ist gut besucht. Schaffst du beim nächsten Mal alle 20?':'Brücken sichern die Lücken. Stopper halten die Nachzügler zurück. Du kannst sofort neu starten.');
     text('result-bonus',bonus?'1/1':'0/1');
     text('result-best','Bestleistung: '+A.best.saved+'/20'+(A.best.bonus?' + Goldfisch':'')+' in '+fmt(A.best.time));
-    document.body.dataset.mode='result';show('results',false);A.resultAt=performance.now()+900;setRoom(isNarrow()?2:'all',false);A.renderer.focusWorld?.(e.goal.x,e.goal.y,false);
+    setRoom(isNarrow()?2:'all',false);A.renderer.focusWorld?.(e.goal.x,e.goal.y,false);
   }
   function checkFailure(){
-    const e=A.engine;if(A.mode!=='play'||A.failureNotified||e.total-e.lost>=e.target)return false;
+    const e=A.engine;if(lesson()||A.mode!=='play'||A.failureNotified||e.total-e.lost>=e.target)return false;
     A.failureNotified=true;A.overlay='failure';resetInput();cancelCommand();A.acc=0;
     text('failure-copy','Höchstens '+(e.total-e.lost)+' von 20 können noch ankommen. Für das Ziel brauchst du '+e.target+'.'+(rewindRecord()?' Mit dem Rücksprung kannst du den letzten Fehler korrigieren.':' Starte eine neue Runde oder rette die übrigen Teds.'));
     show('failure-panel',true);updateHUD();return true;
   }
   function updateHUD(){
-    const e=A.engine,blocks=e.cats.filter(c=>c.state==='block').length;
+    const e=A.engine,blocks=e.cats.filter(c=>c.state==='block').length,item=A.mode==='menu'?null:lesson();
     text('hud-saved',e.saved);text('hud-total',e.total||20);text('hud-time',fmt(e.duration-e.time));text('hud-out',e.lost);text('hud-active',e.cats.filter(alive).length);
+    text('hud-goal','ZIEL '+e.target);
     text('skill-bridge-count',e.inventory.bridge);text('skill-scratch-count',e.inventory.scratch);text('skill-stop-count',Math.max(0,2-blocks)+'/2');
     text('hud-bonus',(e.bonusCollected||0)+'/1');text('rewind-count',A.rewinds);text('blocker-count',blocks);
     if($('btn-rewind'))$('btn-rewind').disabled=!rewindRecord();if($('btn-recover'))$('btn-recover').disabled=!rewindRecord();
     if($('btn-follow')){$('btn-follow').disabled=A.mode!=='play';$('btn-follow').setAttribute('aria-pressed',String(A.follow));label('btn-follow',A.follow?'FOLGEN AN':'FOLGEN AUS');}
     if($('btn-blockers'))$('btn-blockers').disabled=A.mode!=='play'||blocks===0;
     const progress=$('hud-goal-progress');if(progress){progress.max=e.target||16;progress.value=Math.min(e.saved,e.target||16);progress.setAttribute('aria-valuetext',e.saved+' von '+e.target+' benötigten Teds gerettet');}
-    document.querySelectorAll('[data-skill]').forEach(b=>{const selected=b.dataset.skill===A.selectedSkill;b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=A.mode!=='play';});
+    document.querySelectorAll('[data-skill]').forEach(b=>{const selected=b.dataset.skill===A.selectedSkill;b.hidden=!!item&&b.dataset.skill!==item.skill;b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=A.mode!=='play';});
     for(const id of ['btn-pause','btn-speed'])if($(id))$(id).disabled=A.mode!=='play';
     label('btn-pause',A.paused?'WEITER':'PAUSE');label('btn-speed',A.speed===2?'TEMPO 2×':'TEMPO 1×');label('btn-sound',A.audio.muted?'TON AUS':'TON AN');
     $('btn-sound')?.setAttribute('aria-pressed',String(A.audio.muted));$('btn-sound')?.classList.toggle('is-muted',A.audio.muted);
@@ -2812,6 +2903,17 @@ async function init(){
   }
   function tutorialHints(){
     const e=A.engine;
+    const item=lesson();
+    if(item){
+      if(A.lessonStep===0){
+        const cat=e.cats.find(c=>c.state==='walk');
+        if(cat&&(item.skill!=='bridge'||cat.x>=446)&&e.canAssign(cat.id,item.skill).ok)openCommand(cat.id,item.skill,'lesson');
+      }else if(item.skill==='stop'&&A.lessonStep===1&&e.saved===e.total-1){
+        const stopper=e.cats.find(c=>c.state==='block');
+        if(stopper)openCommand(stopper.id,'stop','lesson-release');
+      }
+      return;
+    }
     if(A.firstHelp&&!A.tutorialShown){
       const c=e.cats.find(c=>c.state==='walk'&&c.y<350&&c.dir===1&&c.x>=446&&c.x<475);
       if(c&&e.bridges.length===0){A.tutorialShown=true;A.candidates=[c.id];openCommand(c.id,'bridge',true);return;}
@@ -2852,7 +2954,7 @@ async function init(){
     }
     if(A.mode==='play'&&!A.overlay&&['won','lost'].includes(A.engine.phase))finishRound();
     updateCamera(dt);
-    if(A.mode==='play'&&!A.pending&&!A.aim&&!A.overlay&&A.lastPointer&&!A.pointer&&!A.gestureActive){A.hover=pickTarget(A.lastPointer.x,A.lastPointer.y);A.worldHover=A.hover?null:pickWorldTarget(A.lastPointer.x,A.lastPointer.y);}
+    if(!lesson()&&A.mode==='play'&&!A.pending&&!A.aim&&!A.overlay&&A.lastPointer&&!A.pointer&&!A.gestureActive){A.hover=pickTarget(A.lastPointer.x,A.lastPointer.y);A.worldHover=A.hover?null:pickWorldTarget(A.lastPointer.x,A.lastPointer.y);}
     const audioPaused=A.mode==='menu'||(A.mode==='play'&&(A.paused||!!A.overlay));
     if(audioPaused!==A.lastAudioPause){A.audio.pauseMusic(audioPaused);A.lastAudioPause=audioPaused;}
     A.audio.update(dt);
@@ -2863,7 +2965,9 @@ async function init(){
     requestAnimationFrame(frame);
   }
   const bind=(id,fn)=>$(id)?.addEventListener('click',fn);
-  bind('btn-start',startGame);bind('btn-again',startGame);bind('btn-restart',startGame);
+  bind('btn-start',()=>startGame(unlocked));bind('btn-stage-shortcut',()=>startGame(unlocked===FINAL_STAGE?0:FINAL_STAGE));
+  bind('btn-again',()=>startGame(lesson()&&A.engine.phase==='won'?A.stage+1:A.stage));
+  bind('btn-restart',()=>startGame());bind('btn-campaign-menu',returnToCampaign);bind('btn-pause-menu',returnToCampaign);
   bind('btn-pause',()=>setPause(!A.paused));bind('btn-resume',()=>setPause(false));
   bind('btn-plan',()=>{show('pause-panel',false);toast('Planungspause. Du kannst jetzt Aufträge vergeben.',3);canvas.focus({preventScroll:true});});
   bind('btn-confirm',confirmCommand);bind('btn-cancel',()=>cancelCommand());bind('btn-cycle',cycleCandidate);
@@ -2874,7 +2978,7 @@ async function init(){
   bind('btn-fullscreen',async()=>{try{resetInput();if(document.fullscreenElement)await document.exitFullscreen?.();else await document.documentElement?.requestFullscreen?.();A.renderer.resize();updateHUD();}catch{toast('Vollbild ist in diesem Browser gerade nicht verfügbar.',3);}});
   show('btn-fullscreen',!!document.documentElement?.requestFullscreen&&document.fullscreenEnabled!==false);
   bind('btn-follow',()=>{if(A.mode!=='play')return;setFollow(!A.follow);toast(A.follow?'Kamera folgt einem Ted. Ziehen wechselt zur freien Ansicht.':'Freie Kamera. Deine Ansicht bleibt stehen.',2.5);});
-  bind('btn-failure-restart',startGame);bind('btn-failure-continue',()=>{A.overlay=null;show('failure-panel',false);A.acc=0;});
+  bind('btn-failure-restart',()=>startGame());bind('btn-failure-continue',()=>{A.overlay=null;show('failure-panel',false);A.acc=0;});
   bind('btn-result-view',()=>{A.resultAt=0;show('results',false);show('btn-show-results',true);setRoom(2,true);A.renderer.focusWorld?.(A.engine.goal.x,A.engine.goal.y,true);});
   bind('btn-show-results',()=>{if(A.mode==='result'){A.resultAt=0;show('results',true);show('btn-show-results',false);$('btn-again')?.focus();}});
   bind('btn-speed',()=>{A.speed=A.speed===1?2:1;toast(A.speed===2?'Doppeltes Tempo – auch die Uhr läuft schneller.':'Normales Tempo.',2);});
@@ -2930,7 +3034,7 @@ async function init(){
   document.addEventListener('keydown',ev=>{
     if(ev.ctrlKey||ev.altKey||ev.metaKey||/INPUT|TEXTAREA|SELECT/.test(ev.target.tagName))return;
     if((/^(BUTTON|A)$/.test(ev.target.tagName)||ev.target.getAttribute?.('role')==='button')&&(ev.key===' '||ev.key==='Enter'))return;
-    if(ev.key==='Escape'){if(A.overlay==='failure'){A.overlay=null;show('failure-panel',false);}else if(A.overlay)closeHelp();else if(A.pending)cancelCommand();else if(A.mode==='play')setPause(!A.paused);return;}
+    if(ev.key==='Escape'){if(A.overlay==='failure'){A.overlay=null;show('failure-panel',false);}else if(A.overlay)closeHelp();else if(A.pending&&!lesson())cancelCommand();else if(A.mode==='play')setPause(!A.paused);return;}
     if(A.overlay)return;
     if(ev.key==='Enter'&&A.pending){ev.preventDefault();confirmCommand();return;}
     if(ev.key===' '&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)setPause(!A.paused);return;}

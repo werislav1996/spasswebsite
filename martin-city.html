@@ -533,6 +533,8 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 .city-map-legend span:before{content:"";width:8px;height:8px;background:var(--map-mark);border-radius:50%}
 .legend-player{--map-mark:#fff1d6}
 .legend-route{--map-mark:#ffc56c}
+.legend-job{--map-mark:#8bdac8}
+.legend-encounter{--map-mark:#ecabd3}
 .legend-police{--map-mark:#f3898d}
 @media (min-width:601px) and (min-height:561px){
   .map-panel{position:absolute;left:0;bottom:0;width:174px}
@@ -601,7 +603,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
             <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 28 24" aria-hidden="true"><path d="m4 10 3-7h14l3 7M3 10h22v9H3zM7 19v3m14-3v3M7 13h3m8 0h3"/></svg><span id="start-label">STADT WIRD GELADEN …</span></button>
             <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
             <p id="best-start" class="best-start"></p>
-            <div class="menu-links"><button id="help-open" class="text-button" type="button">So spielst du</button></div>
+            <div class="menu-links"><button id="explore-button" class="text-button" type="button" disabled>Stadt erkunden</button><button id="help-open" class="text-button" type="button">So spielst du</button></div>
           </div>
           <div class="crew-board" aria-label="Deine Crew und die Polizei">
             <div class="crew-grid">
@@ -618,12 +620,12 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
         <div class="modal-card city-map-card">
           <div class="city-map-header"><h2 id="map-title">STADTKARTE</h2><button class="icon-button" id="map-close" type="button" aria-label="Stadtkarte schliessen"><span aria-hidden="true">×</span></button></div>
           <canvas id="city-map" width="640" height="480" role="img" aria-label="Karte von Martin City mit Position, Ziel und Route"></canvas>
-          <div class="city-map-legend"><span class="legend-player">Du</span><span class="legend-route">Route und Ziel</span><span class="legend-police">Verfolger</span></div>
+          <div class="city-map-legend"><span class="legend-player">Du</span><span class="legend-route">Route und Ziel</span><span class="legend-police">Verfolger</span><span id="map-job-legend" class="legend-job" hidden>Aufträge</span><span id="map-encounter-legend" class="legend-encounter" hidden>Begegnungen</span></div>
         </div>
       </section>
 
       <section id="pause-screen" class="overlay modal-overlay" aria-labelledby="pause-title" hidden>
-        <div class="modal-card"><p class="eyebrow">DIE STADT KANN WARTEN</p><h2 id="pause-title">KURZER<br><em>BOXENSTOPP.</em></h2><p>Dein Auftrag und dein Fluchtwagen bleiben hier.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERFAHREN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG ANSEHEN</button><button id="pause-restart" class="text-button" type="button">Neue Runde beginnen</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
+        <div class="modal-card"><p class="eyebrow">DIE STADT KANN WARTEN</p><h2 id="pause-title">KURZER<br><em>BOXENSTOPP.</em></h2><p>Dein Auftrag und dein Fluchtwagen bleiben hier.</p><div class="modal-actions"><button id="resume-button" class="button button-primary" type="button">WEITERFAHREN</button><button id="pause-help" class="button button-secondary" type="button">STEUERUNG ANSEHEN</button><button id="city-cancel-button" class="text-button" type="button" hidden>Kiezauftrag abbrechen</button><button id="pause-restart" class="text-button" type="button">Neue Runde beginnen</button><button id="pause-menu" class="text-button" type="button">Zum Startbildschirm</button></div></div>
       </section>
 
       <section id="route-screen" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="route-title" hidden>
@@ -648,7 +650,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
       </section>
 
       <section id="help-screen" class="overlay modal-overlay help-overlay" aria-labelledby="help-title" hidden>
-        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge dem gelben Ziel auf der Karte. Drei Aufträge bringen dich durch die Stadt.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Stadtkarte</span><span><kbd>M</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Finale:</strong> Wähle nach Laras Reparatur die Mall-Passage oder die Hafenstrecke. Folge den gelben Wegpunkten. Am Pier schaltest du Laras Turbo frei.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
+        <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Steuerung schliessen">×</button><p class="eyebrow">DER KLEINE FLUCHTPLAN</p><h2 id="help-title">SO LÄUFT’S.</h2><p>Folge in der Story dem gelben Ziel. In «Stadt erkunden» führen dich türkise Marker zu Kiezaufträgen und rosa Marker zu Begegnungen.</p><div class="controls-list"><div><span>Laufen &amp; Auto fahren</span><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><span>Einsteigen / aussteigen / Werkstatt</span><span><kbd>E</kbd></span></div><div><span>Stinkefinger / Hupe</span><span><kbd>X</kbd></span></div><div><span>Handbremse</span><span><kbd>Leertaste</kbd></span></div><div><span>Zu Fuss sprinten</span><span><kbd>Shift</kbd></span></div><div><span>Stadtkarte</span><span><kbd>M</kbd></span></div><div><span>Pause</span><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div><div class="help-notes"><p><strong>Am Handy:</strong> Links lenken, rechts Aktion, Finger und Bremse. Den Stick ganz auslenken, um zu Fuss zu sprinten. Mehrere Tasten funktionieren gleichzeitig.</p><p><strong>Diana:</strong> Im Wagen schiesst sie automatisch auf nahe Verfolger. Mit X oder FINGER hilfst du nach.</p><p><strong>Lara:</strong> Langsam in ihre Werkstatt fahren, Reparieren drücken und kurz stehen bleiben. Neuer Lack verwirrt Ted.</p><p><strong>Finale:</strong> Wähle nach Laras Reparatur die Mall-Passage oder die Hafenstrecke. Folge den gelben Wegpunkten. Am Pier schaltest du Laras Turbo frei.</p><p><strong>Erwischt?</strong> Du kannst am letzten Auftrag weitermachen.</p></div><button id="help-done" class="button button-primary" type="button">ALLES KLAR</button></div>
       </section>
     </section>
 
@@ -706,6 +708,26 @@ const escape={x:2800,y:2220,r:95,label:'PIER 9'};
   }
  };
  const colors=['#ffd16b','#71c9c3','#8f9ae9','#f08e74','#c5d2df','#e8f1dc'];
+ const courierTime=60,courierMinimum=70;
+ const cityJobs={
+  courier:{x:2110,y:1325,r:85,label:'LARA · LIEFERFAHRT',title:'Laras heikle Fracht',speaker:'lara',reward:850,
+   description:'Steig in Laras Lieferwagen. Fahr die Ersatzteile heil zum Hafenwerk.',
+   van:{x:2000,y:1440,angle:Math.PI/2,r:75,label:'LIEFERWAGEN'},
+   drop:{x:2800,y:2100,r:100,label:'HAFENWERK'}},
+  keys:{x:1100,y:1010,r:70,label:'DIANA · SUCHAUFTRAG',title:'Dianas verlorener Schlüssel',speaker:'diana',reward:500,
+   stages:[
+    {x:520,y:680,r:75,label:'ZEUGIN AM KIOSK',action:'Befragen',objective:'Geh zu Fuss zur Zeugin bei Kiosk 24.',
+     reply:'Die Zeugin hat ihn am Gehweg vor Palm House klimpern hören.'},
+    {x:310,y:830,r:65,label:'SCHLÜSSEL AM PALM HOUSE',action:'Aufheben',objective:'Such den Schlüssel am Gehweg vor Palm House.',
+     reply:'Schlüssel gefunden. Diana wartet wieder am Nachtmarkt.'},
+    {x:1100,y:1010,r:70,label:'ZURÜCK ZU DIANA',action:'Abgeben',objective:'Bring Diana den Schlüssel am Nachtmarkt vorbei.'}
+   ]}
+ };
+ const cityEncounters=[
+  {id:'noodles',x:1680,y:780,r:75,label:'NOODLE BAR',action:'Einkehren',text:'Eine Schüssel aufs Haus. Martin läuft 40 Sekunden schneller.'},
+  {id:'tools',x:1200,y:1660,r:90,label:'WERKZEUG AM PALM TOWER',action:'Reparieren',text:'Ein Werkzeugkasten am Strassenrand. Dein Wagen ist wieder heil.'},
+  {id:'wallet',x:970,y:270,r:70,label:'FUNDBÜRO SUNSET',action:'Abgeben',text:'Das Fundbüro freut sich über die gefundene Geldbörse. $200 Finderlohn.'}
+ ];
 
 // @MC:WORLD — streets and missions are deliberately authored, never random walls.
 function makeWorld(){
@@ -749,6 +771,8 @@ function makeWorld(){
  const npcs=[{id:'diana',x:1200,y:1990,angle:-Math.PI/2,boarded:false},{id:'lara',x:2110,y:1325,angle:Math.PI,boarded:false}];
  const car=(id,x,y,angle,kind,color,traffic=false)=>({id,x,y,angle,kind,color,traffic,speed:0,health:100,stun:0,damageCooldown:0,active:true,route:[],routeIndex:0,path:[],pathTimer:0});
  const cars=[car('getaway',400,500,Math.PI/2,'sport','#f166a6'),car('parked-1',1100,850,Math.PI/2,'compact','#ffd16b'),car('parked-2',2895,1420,-Math.PI/2,'van','#7fbec4'),car('parked-3',1880,680,Math.PI/2,'sport','#e39a63')];
+ const van=cityJobs.courier.van;
+ cars.push(Object.assign(car('courier-van',van.x,van.y,van.angle,'van','#ffcc83'),{active:false}));
  const loops=[
   [{x:432,y:392},{x:1232,y:392},{x:1232,y:1152},{x:432,y:1152}],
   [{x:1232,y:1088},{x:2032,y:1088},{x:2032,y:1848},{x:1232,y:1848}],
@@ -783,7 +807,7 @@ class Game{
   if(turbo)Object.assign(world.cars[0],{turbo:true,color:'#f6b64f'});
   this.events=[];this.seed=8163;this._finger=0;this._shotCD=0;this._hornCD=0;this._interactCD=0;this._messageCD=0;this._checkpoint=null;
   this.state=Object.assign({mode:'menu',freePlay:false,time:0,finishedTime:0,cash:0,wanted:0,health:100,worldWidth:C.worldWidth,worldHeight:C.worldHeight,
-   finale:null,camera:{x:400,y:700},player:{x:240,y:500,angle:0,inCar:null,invulnerable:0,anim:0},particles:[],projectiles:[],skids:[],
+   finale:null,city:{job:null,completed:[],used:[],markers:[],mealUntil:0},camera:{x:400,y:700},player:{x:240,y:500,angle:0,inCar:null,invulnerable:0,anim:0},particles:[],projectiles:[],skids:[],
    mission:{phase:'car',number:1,title:'Ein Auto für Diana',objective:'Steig in das pinke Fluchtauto.',portrait:'diana',progress:0,total:2},
    target:{x:400,y:500,r:80,label:'FLUCHTAUTO'},dialogue:null,message:'',messageTime:0,
    stats:{cases:0,fingers:0,stuns:0,collisions:0,busts:0,distance:0,cars:0},checkpointName:'Start',repairTimer:0},world);
@@ -792,7 +816,15 @@ class Game{
  start(){if(this.state.mode==='menu'){this.state.mode='playing';this.say('diana',this.state.cars[0].turbo?'Laras Turbo ist schon warm. Steig ein!':'Martin! Das pinke Cabrio ist unsere Eintrittskarte. Steig ein!',5);this.emit('start');}else if(this.state.mode==='paused')this.resume();}
  pause(){if(this.state.mode==='playing')this.state.mode='paused';}
  resume(){if(this.state.mode==='paused')this.state.mode='playing';}
- freeRoam(){if(this.state.mode!=='won')return;this.state.mode='playing';this.state.freePlay=true;this.state.target=null;this.state.health=100;const car=this.currentCar();if(car)car.health=100;this.setWanted(1);this.say('diana','Freie Fahrt! Ted hat noch nicht genug. Mach die Stadt unsicher.',5);}
+ freeRoam(){
+  const s=this.state;
+  if(s.mode!=='won'&&s.mode!=='menu')return;
+  s.mode='playing';s.freePlay=true;s.health=100;
+  const car=this.currentCar();if(car)car.health=100;
+  this.setWanted(0);
+  this.say('diana','Die Stadt gehört dir. Auf der Karte findest du Aufträge und Begegnungen.',5);
+  this.refreshCity();this.emit('start');
+ }
  emit(type,data={}){this.events.push({type,...data});}
  drainEvents(){const out=this.events;this.events=[];return out;}
  random(){this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;return this.seed/4294967296;}
@@ -815,11 +847,11 @@ class Game{
   if(this.isClear(body.x,body.y+dy,r))body.y+=dy;else hit=true;
   return hit;
  }
- nearestCar(){const p=this.state.player;return this.state.cars.filter(c=>c.kind!=='police'&&distance(c,p)<92).sort((a,b)=>distance(a,p)-distance(b,p))[0]||null;}
+ nearestCar(){const p=this.state.player;return this.state.cars.filter(c=>c.active!==false&&c.kind!=='police'&&distance(c,p)<92).sort((a,b)=>distance(a,p)-distance(b,p))[0]||null;}
  enterCar(car){
   const s=this.state,p=s.player;if(!car||Math.abs(car.speed)>145){this.message('Das Auto fährt zu schnell.');return false;}
   p.inCar=car.id;p.x=car.x;p.y=car.y;car.traffic=false;car.speed=0;car.damageCooldown=1.1;p.invulnerable=1.3;s.stats.cars++;this._interactCD=.3;this.emit('enter');
-  if(s.mission.phase==='car'&&car.id==='getaway'){s.mission.phase='pickup';this.setWanted(1);this.say('diana','Sehr diskret. Jetzt hol mich vor dem Club ab!',4.5);this.emit('mission');}
+  if(!s.freePlay&&s.mission.phase==='car'&&car.id==='getaway'){s.mission.phase='pickup';this.setWanted(1);this.say('diana','Sehr diskret. Jetzt hol mich vor dem Club ab!',4.5);this.emit('mission');}
   if(this.diana().boarded)this.diana().x=car.x;
   this.refreshMission();return true;
  }
@@ -835,6 +867,7 @@ class Game{
  }
  interact(){
   if(this._interactCD>0)return;const s=this.state,c=this.currentCar();
+  if(s.freePlay&&this.interactCity())return;
   if(c&&s.mission.phase==='garage'&&distance(c,{x:s.garage.cx,y:s.garage.cy})<95){
    if(Math.abs(c.speed)>65){this.message('Im markierten Feld anhalten.');return;}
    if(!s.garage.active){s.garage.active=true;s.garage.progress=0;c.speed=0;this.say('lara','Rein mit euch! Neue Farbe, neuer Ärger. Kurz stillhalten.',4);this.emit('garage');}
@@ -863,7 +896,7 @@ class Game{
  }
  refreshMission(){
   const s=this.state,m=s.mission;
-  if(s.freePlay){s.target=null;s.route=[];return;}
+  if(s.freePlay){this.refreshCity();return;}
   if(m.phase==='car'){Object.assign(m,{number:1,title:'Ein Auto für Diana',objective:s.cars[0].turbo?'Steig in Laras Turbo.':'Steig in das pinke Fluchtauto.',portrait:'diana',progress:0,total:2});const c=s.cars.find(v=>v.id==='getaway');s.target={x:c.x,y:c.y,r:80,label:'FLUCHTAUTO'};}
   else if(m.phase==='pickup'){Object.assign(m,{number:1,title:'Ein Auto für Diana',objective:'Hol Diana beim Club ab. Halte neben ihr.',portrait:'diana',progress:1,total:2});const d=this.diana();s.target={x:d.x,y:d.y,r:105,label:'DIANA ABHOLEN'};}
   else if(m.phase==='loot'){
@@ -884,7 +917,7 @@ class Game{
   if(s.target)s.route=this.roadPath(this.focus(),s.target);else s.route=[];
  }
  updateMission(dt){
-  const s=this.state,m=s.mission,c=this.currentCar();if(s.freePlay)return;
+  const s=this.state,m=s.mission,c=this.currentCar();if(s.freePlay){this.updateCityJob(dt);return;}
   if(m.phase==='pickup'&&c&&distance(c,this.diana())<110){
    if(Math.abs(c.speed)<130){this.diana().boarded=true;m.phase='loot';s.cash+=500;this.setWanted(2);this.say('diana','Drei Koffer, eine Stadt, keine Manieren. Ich übernehme die Finger!',6);this.emit('mission');this.saveCheckpoint('Diana an Bord');this.refreshMission();}
   }else if(m.phase==='loot'&&c){
@@ -921,12 +954,122 @@ class Game{
    this.refreshMission();
   }
  }
+
+ // @MC:CITY-JOBS — side jobs run in free roam and do not affect story records.
+ refreshCity(){
+  const s=this.state,{job,completed,used}=s.city,c=this.currentCar();
+  let target=null;
+  if(!job){
+   s.city.markers=[
+    ...Object.entries(cityJobs).filter(([id])=>!completed.includes(id)).map(([id,point])=>({id,...point,kind:'job',short:point.speaker.toUpperCase()})),
+    ...cityEncounters.filter(point=>!used.includes(point.id)).map(point=>({...point,kind:'encounter'}))
+   ];
+  }else{
+   if(job.id==='courier'){
+    const van=s.cars.find(v=>v.id==='courier-van');
+    target=c===van&&job.stage===1?cityJobs.courier.drop:{...cityJobs.courier.van,x:van.x,y:van.y};
+   }else target=cityJobs.keys.stages[job.stage];
+   s.city.markers=[];
+  }
+  s.target=target;
+  s.route=target?this.roadPath(this.focus(),target):[];
+ }
+ cityAction(){
+  const s=this.state,c=this.currentCar(),job=s.city.job,p=this.focus();
+  if(job?.id==='courier'){
+   if(job.stage===1&&c?.id==='courier-van'&&distance(p,cityJobs.courier.drop)<cityJobs.courier.drop.r)
+    return {kind:'delivery',action:'Abladen'};
+   return null;
+  }
+  if(job){
+   const stop=cityJobs.keys.stages[job.stage];
+   return !c&&distance(p,stop)<stop.r?{kind:'clue',action:stop.action}:null;
+  }
+  const point=s.city.markers.find(marker=>distance(p,marker)<marker.r&&((marker.id==='tools')===!!c));
+  if(!point)return null;
+  return point.kind==='job'?{...point,action:'Auftrag annehmen'}:point;
+ }
+ interactCity(){
+  const next=this.cityAction();
+  if(!next)return false;
+  const s=this.state,c=this.currentCar(),p=this.focus();
+  this._interactCD=.3;
+  switch(next.kind){
+   case 'job': {
+    s.city.job={id:next.id,stage:0,remaining:courierTime};
+    if(next.id==='courier'){
+     const {x,y,angle}=cityJobs.courier.van;
+     Object.assign(s.cars.find(v=>v.id==='courier-van'),{x,y,angle,speed:0,health:100,damageCooldown:0,active:true});
+    }
+    this.say(next.speaker,next.id==='courier'?next.description:'Die Zeugin bei Kiosk 24 weiss mehr. Frag sie nach dem Schlüssel.');
+    this.message('AUFTRAG ANGENOMMEN · '+next.title);
+    break;
+   }
+   case 'delivery':
+    if(c.speed>35){this.message('Halte im gelben Feld an und lade dann ab.');return true;}
+    this.completeCityJob('Alle Ersatzteile heil angekommen. Danke für die ruhige Fahrt!');
+    return true;
+   case 'clue': {
+    const job=s.city.job,stop=cityJobs.keys.stages[job.stage++];
+    if(!stop.reply){this.completeCityJob('Da ist er wieder! Für den Club muss ich also kein Fenster einschlagen.');return true;}
+    this.say('diana',stop.reply);this.message(stop.reply,4.2);
+    break;
+   }
+   case 'encounter':
+    if(next.id==='noodles'){
+     s.health=100;
+     s.city.mealUntil=s.time+40;
+    }else if(next.id==='tools'){
+     if(Math.abs(c.speed)>35){this.message('Halte an, um den Werkzeugkasten zu benutzen.');return true;}
+     if(c.health>=100){this.message('Hier kannst du einen beschädigten Wagen reparieren.');return true;}
+     c.health=100;
+    }else{s.cash+=200;this.popup(p.x,p.y-48,'+$200');}
+    s.city.used.push(next.id);this.message(next.text,4.2);
+    break;
+  }
+  this.refreshCity();
+  return true;
+ }
+ updateCityJob(dt){
+  const s=this.state,job=s.city.job;
+  if(job?.id!=='courier')return;
+  const van=s.cars.find(v=>v.id==='courier-van');
+  if(job.stage===0){
+   if(this.currentCar()===van){job.stage=1;this.message('LIEFERUNG LÄUFT · FRACHT HEIL ABLIEFERN');this.refreshCity();}
+   return;
+  }
+  job.remaining=Math.max(0,job.remaining-dt);
+  if(job.remaining===0)this.cancelCityJob('Zu spät am Hafen. Bei Lara kannst du neu laden.');
+  else if(van.health<courierMinimum)this.cancelCityJob('Die Fracht ist beschädigt. Bei Lara kannst du neu laden.');
+ }
+ completeCityJob(line){
+  const s=this.state,p=this.focus(),id=s.city.job.id,job=cityJobs[id];
+  s.city.completed.push(id);s.city.job=null;s.cash+=job.reward;
+  this.popup(p.x,p.y-48,'+$'+job.reward);
+  this.say(job.speaker,line,5);
+  this.message('AUFTRAG ERLEDIGT · +$'+job.reward+' · '+s.city.completed.length+'/2',4.5);
+  this.refreshCity();
+ }
+ cancelCityJob(message='Kiezauftrag abgebrochen. Du kannst ihn erneut annehmen.'){
+  const s=this.state;if(!s.city.job)return;
+  s.city.job=null;this.message(message,4.5);this.refreshCity();
+ }
+
  saveCheckpoint(name){
   const s=this.state,c=this.currentCar();s.checkpointName=name;
   this._checkpoint={name,phase:s.mission.phase,x:s.player.x,y:s.player.y,carId:s.player.inCar,finale:s.finale?{...s.finale}:null,car:c?{x:c.x,y:c.y,angle:c.angle,color:c.color}:null,cash:s.cash,cases:s.pickups.map(o=>o.collected),boarded:this.diana().boarded,wanted:s.wanted,stats:{...s.stats},repaired:s.garage.repaired};
  }
  retry(){
-  const s=this.state;if(s.mode!=='busted')return;const cp=this._checkpoint;if(!cp){this.reset();this.start();return;}
+  const s=this.state;if(s.mode!=='busted')return;
+  if(s.freePlay){
+   const car=this.currentCar();if(car)car.active=false;
+   s.mode='playing';s.health=100;s.city.job=null;s.projectiles=[];s.particles=[];
+   this.setWanted(0);
+   Object.assign(s.player,{x:240,y:500,inCar:null,invulnerable:3});Object.assign(s.camera,{x:240,y:500});
+   this.refreshCity();this.message('Zurück in der Stadt. Offene Kiezaufträge kannst du erneut annehmen.');this.emit('start');
+   return;
+  }
+  const cp=this._checkpoint;if(!cp){this.reset();this.start();return;}
   s.mode='playing';s.health=100;s.player.invulnerable=4;s.projectiles=[];s.particles=[];s.garage.active=false;s.garage.progress=0;s.garage.repaired=cp.repaired;s.mission.phase=cp.phase;s.finale=cp.finale?{...cp.finale}:null;s.cash=cp.cash;s.pickups.forEach((o,i)=>o.collected=cp.cases[i]);this.diana().boarded=cp.boarded;s.checkpointName=cp.name;s.stats.cases=cp.cases.filter(Boolean).length;
   s.player.inCar=cp.carId;s.player.x=cp.x;s.player.y=cp.y;
   if(cp.carId){const c=s.cars.find(v=>v.id===cp.carId);Object.assign(c,cp.car,{speed:0,health:100,stun:0,damageCooldown:4,traffic:false});s.player.x=c.x;s.player.y=c.y;}
@@ -1011,7 +1154,7 @@ class Game{
    }
    p.x=c.x;p.y=c.y;p.angle=c.angle;
   }else{
-   const speed=input.sprint?C.sprint:C.walk;
+   const speed=(input.sprint?C.sprint:C.walk)*(s.time<s.city.mealUntil?1.24:1);
    if(mag>.1){p.angle=Math.atan2(my,mx);this.moveBody(p,mx*speed*dt,my*speed*dt,16);p.anim+=dt*8;}
   }
   s.stats.distance+=distance(old,p);
@@ -1080,8 +1223,27 @@ class Game{
  getHUD(){
   const s=this.state,m=s.mission,c=this.currentCar(),near=this.nearestCar();let actionLabel=c?'Aussteigen':near?'Einsteigen':'Zum Auto';
   if(c&&m.phase==='garage'&&distance(c,{x:s.garage.cx,y:s.garage.cy})<110)actionLabel=s.garage.active?'Reparatur …':'Reparieren';
-  return{missionNumber:m.number,missionTitle:s.freePlay?'Freie Fahrt':m.title,objective:s.freePlay?'Erkunde die Stadt. Diana und Ted sind weiter dabei.':m.objective,
-   speaker:s.dialogue?.speaker||m.portrait,dialogue:s.dialogue?.text||'',wanted:s.wanted,cash:s.cash,vehicleHealth:Math.round(c?c.health:s.health),inCar:!!c,
+  const job=s.city.job,activeJob=job?cityJobs[job.id]:null;
+  let missionTitle=m.title,objective=m.objective,portrait=m.portrait,cityProgress=null;
+  if(s.freePlay){
+   actionLabel=this.cityAction()?.action||actionLabel;
+   missionTitle=activeJob?.title||'Freie Fahrt';portrait=activeJob?.speaker||'diana';
+   if(job?.id==='courier'){
+    if(job.stage===0)objective='Steig in den Lieferwagen. Liefere die Fracht in mindestens 70 % Zustand ab.';
+    else{
+     const van=s.cars.find(v=>v.id==='courier-van');
+     objective=c===van?'Fahr zum Hafenwerk. Halte an und lade ab.':'Steig wieder in den Lieferwagen.';
+     cityProgress={fraction:job.remaining/courierTime,text:Math.ceil(job.remaining)+' S · FRACHT '+Math.round(van.health)+' %'};
+    }
+   }else if(job){objective=cityJobs.keys.stages[job.stage].objective;cityProgress={fraction:job.stage/3,text:(job.stage+1)+' / 3 STATIONEN'};}
+   else objective=s.city.completed.length===2?'Beide Kiezaufträge erledigt. Schau bei den rosa Begegnungen vorbei.':'Finde Aufträge und Begegnungen auf der Stadtkarte.';
+   if(!cityProgress&&s.time<s.city.mealUntil){
+    const left=s.city.mealUntil-s.time;
+    cityProgress={fraction:left/40,text:'NUDELPOWER · '+Math.ceil(left)+' S'};
+   }
+  }
+  return{missionNumber:m.number,missionTitle,objective,cityProgress,
+   speaker:s.dialogue?.speaker||portrait,dialogue:s.dialogue?.text||'',wanted:s.wanted,cash:s.cash,vehicleHealth:Math.round(c?c.health:s.health),inCar:!!c,
    actionLabel,fingerReady:!!(c&&this.diana().boarded),progress:m.progress,total:m.total,time:s.time,phase:m.phase,distance:s.target?Math.round(distance(this.focus(),s.target)/10):0,
    crewDiana:this.diana().boarded,checkpointName:s.checkpointName,speed:c?Math.round(c.speed*.3):0,finaleName:s.finale?routes[s.finale.id].name:'',repairProgress:s.garage.progress,freePlay:s.freePlay};
  }
@@ -1207,7 +1369,7 @@ MC.Game=Game;
         else if (a.type === 'pedestrian') this.drawPedestrian(a.value);
         else this.drawPerson(a.value, a.type === 'player' ? 'martin' : a.value.id, state);
       }
-      this.drawProjectiles(state); this.drawParticles(state); this.drawTargetLabel(state);
+      this.drawProjectiles(state); this.drawParticles(state); this.drawCityMarkers(state); this.drawTargetLabel(state);
       ctx.restore(); this.drawDirection(state); this.drawAtmosphere(state);
     }
 
@@ -1306,7 +1468,7 @@ MC.Game=Game;
       }
     }
     drawRoute(state) {
-      if (state.mode !== 'playing' || state.freePlay || !(state.route || []).length) return;
+      if (state.mode !== 'playing' || !(state.route || []).length) return;
       const ctx = this.ctx, focus = state.mission.phase==='finale'?state.route[0]:this.getCar(state)||state.player;
       if (!focus) return;
       ctx.save(); ctx.beginPath(); ctx.moveTo(focus.x, focus.y);
@@ -1466,7 +1628,7 @@ MC.Game=Game;
       }
       const exit = state.exit || state.escape;
       if (exit && this.visible(exit.x, exit.y, 0, 0, 180)) {
-        const active = state.target === exit || state.freePlay;
+        const active = state.target === exit;
         for (let i = -2; i <= 2; i++) {
           const color = (i + 2) % 2 ? '#eee9d080' : '#29444f80';
           box(ctx, exit.x - 64 + (i + 2) * 25, exit.y - 10, 25, 20, color);
@@ -1482,6 +1644,7 @@ MC.Game=Game;
       }
     }
     drawCases(state) {
+      if (state.freePlay) return;
       const ctx = this.ctx;
       for (const p of state.pickups || []) {
         if (p.collected || !this.visible(p.x, p.y)) continue;
@@ -1725,6 +1888,20 @@ MC.Game=Game;
       }
       ctx.globalAlpha = 1;
     }
+    drawCityMarkers(state) {
+      if (!state.freePlay) return;
+      const ctx = this.ctx, player = this.getCar(state) || state.player;
+      for (const marker of state.city.markers) {
+        if (!this.visible(marker.x, marker.y)) continue;
+        const color = marker.kind === 'job' ? '#8bdac8' : '#ecabd3';
+        const nearby = distance(player, marker) < 190, hs = Math.max(1, 1 / this.zoom);
+        const y = marker.y - 36 * hs, name = nearby ? marker.label : marker.kind === 'job' ? '!' : '+';
+        const width = Math.max(30, name.length * 7 + 16) * hs;
+        ellipse(ctx, marker.x, marker.y + 2, 22, 12, color + '66');
+        box(ctx, marker.x - width / 2, y - 12 * hs, width, 24 * hs, color, 6 * hs, '#252132', 2 * hs);
+        text(ctx, name, marker.x, y, 11 * hs, '#252132', 'center', 900);
+      }
+    }
     drawTargetGround(state) {
       const t = state.target; if (!t || !this.visible(t.x, t.y, 0, 0, 140)) return;
       const ctx = this.ctx, r = clamp(t.r || 46, 32, 66), pulse = Math.sin(this.clock * 3) * 3;
@@ -1816,10 +1993,21 @@ MC.Game=Game;
         }
       }
       const focus = state.mission.phase==='finale'?state.route[0]:this.getCar(state)||state.player;
-      if (focus && (state.route || []).length && !state.freePlay) {
+      if (focus && (state.route || []).length) {
         ctx.save(); ctx.beginPath(); ctx.moveTo(ox + focus.x * scale, oy + focus.y * scale);
         for (const p of state.route) ctx.lineTo(ox + p.x * scale, oy + p.y * scale);
         ctx.strokeStyle = '#ffc56c'; ctx.lineWidth = overview ? 3 : 1.8; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); ctx.restore();
+      }
+      if (state.freePlay) for (const marker of state.city.markers) {
+        const x = ox + marker.x * scale, y = oy + marker.y * scale;
+        const color = marker.kind === 'job' ? '#8bdac8' : '#ecabd3';
+        ellipse(ctx, x, y, overview ? 7 : 4, overview ? 7 : 4, '#251e2d');
+        ellipse(ctx, x, y, overview ? 5.5 : 3, overview ? 5.5 : 3, color);
+        if (overview && marker.short) {
+          const width = marker.short.length * 7 + 12;
+          box(ctx, x - width / 2, y + 9, width, 17, '#251e2d', 4);
+          text(ctx, marker.short, x, y + 17.5, 10, color, 'center', 900);
+        }
       }
       const target = state.target;
       if (target) {
@@ -2204,11 +2392,12 @@ MC.Game=Game;
     }
   }
 
-  function begin() {
+  function begin(explore = false) {
     if (!ready) return;
     audio.unlock(); clearInput(); helpOpen = false; ui.help.hidden = true;
     mapOpen = false; winRecorded = false; lastSpeaker = '';
-    game.reset(turboUnlocked && $('turbo-ride').checked ? 'turbo' : 'classic'); game.start();
+    game.reset(turboUnlocked && $('turbo-ride').checked ? 'turbo' : 'classic');
+    if (explore) game.freeRoam(); else game.start();
     lastFrame = 0; syncMode(true); focus(ui.canvas);
   }
 
@@ -2292,6 +2481,9 @@ MC.Game=Game;
     ui.app.className = 'mode-' + mode + (touchMode ? ' touch-mode' : '');
     ui.menu.hidden = mode !== 'menu'; ui.pause.hidden = mode !== 'paused' || mapOpen;
     ui.mapDialog.hidden = !mapOpen; ui.mapButton.setAttribute('aria-expanded', String(mapOpen));
+    $('map-job-legend').hidden = !game.state.freePlay;
+    $('map-encounter-legend').hidden = !game.state.freePlay;
+    $('city-cancel-button').hidden = !game.state.city.job;
     ui.route.hidden = mode !== 'route'; $('ride-choice').hidden = !turboUnlocked;
     ui.busted.hidden = mode !== 'busted'; ui.win.hidden = mode !== 'won';
     ui.hud.hidden = mode === 'menu'; $('player-status').hidden = mode === 'menu';
@@ -2331,7 +2523,9 @@ MC.Game=Game;
     const stars = number(hud.wanted);
     $('wanted').setAttribute('aria-label', stars ? 'Fahndung: ' + stars + ' von 3 Sternen' : 'Keine Fahndung');
     for (const star of doc.querySelectorAll('[data-star]')) star.classList.toggle('active', Number(star.dataset.star) <= stars);
-    text('mission-number', hud.freePlay ? 'FREIE FAHRT' : 'AUFTRAG ' + number(hud.missionNumber || 1) + ' / 3');
+    text('mission-number', hud.freePlay ?
+      (state.city.job ? 'KIEZAUFTRAG' : 'FREIE FAHRT · ' + state.city.completed.length + '/2') :
+      'AUFTRAG ' + number(hud.missionNumber || 1) + ' / 3');
     text('mission-title', hud.missionTitle); text('objective', hud.objective);
     text('distance', state.target ? number(hud.distance) + ' M' : '');
     const speaker = names[hud.speaker] ? hud.speaker : 'diana';
@@ -2343,12 +2537,12 @@ MC.Game=Game;
     $('dialogue').hidden = !hasDialogue;
     if (hasDialogue) text('dialogue', '„' + hud.dialogue + '“');
     const repair = state.garage && state.garage.active;
-    const showProgress = repair || ((hud.phase === 'loot' || hud.phase === 'finale') && hud.total > 0);
+    const showProgress = repair || !!hud.cityProgress || (!hud.freePlay && (hud.phase === 'loot' || hud.phase === 'finale') && hud.total > 0);
     $('mission-progress').hidden = !showProgress;
     if (showProgress) {
-      const fraction = repair ? (hud.repairProgress || 0) : hud.progress / hud.total;
+      const fraction = repair ? (hud.repairProgress || 0) : hud.cityProgress?.fraction ?? hud.progress / hud.total;
       $('progress-fill').style.width = Math.min(100, Math.max(0, fraction * 100)) + '%';
-      text('progress-text', repair ? 'LACK WIRD GETROCKNET …' : number(hud.progress) + ' / ' + number(hud.total) + (hud.phase === 'finale' ? ' WEGPUNKTE' : ' KOFFER'));
+      text('progress-text', repair ? 'LACK WIRD GETROCKNET …' : hud.cityProgress?.text ?? number(hud.progress) + ' / ' + number(hud.total) + (hud.phase === 'finale' ? ' WEGPUNKTE' : ' KOFFER'));
     }
     const action = hud.actionLabel || (hud.inCar ? 'Aussteigen' : 'Einsteigen');
     text('interact-label', action.toLocaleUpperCase('de-CH'));
@@ -2400,7 +2594,7 @@ MC.Game=Game;
         best = JSON.parse(readStorage(bestKey));
         if (!best || !Number.isFinite(best.time) || best.time < 0 || !Number.isFinite(best.cash)) best = null;
       } catch (_) { best = null; }
-      ready = true; ui.start.disabled = false; ui.startLabel.textContent = 'AB IN DIE STADT';
+      ready = true; ui.start.disabled = false; $('explore-button').disabled = false; ui.startLabel.textContent = 'STORY STARTEN';
       soundButton(); showBest(); syncMode(true);
       if (win.ResizeObserver && !resizeObserver) {
         resizeObserver = new win.ResizeObserver(resize); resizeObserver.observe(ui.stage);
@@ -2418,11 +2612,13 @@ MC.Game=Game;
 
   // @MC:APP — menu buttons stay local; no account or network code is required.
   ui.start.addEventListener('click', () => { if (ready) begin(); else if (loadFailed) MC.ready = boot(); });
+  $('explore-button').addEventListener('click', () => begin(true));
   $('resume-button').addEventListener('click', resume);
   ui.mapButton.addEventListener('click', openMap);
   $('map-close').addEventListener('click', resume);
   $('pause-button').addEventListener('click', () => { if (game && game.state.mode === 'paused') resume(); else pause(); });
-  $('pause-restart').addEventListener('click', begin);
+  $('pause-restart').addEventListener('click', () => begin(game?.state.freePlay));
+  $('city-cancel-button').addEventListener('click', () => { game.cancelCityJob(); resume(); });
   $('again-button').addEventListener('click', () => {
     $('turbo-ride').checked = true;
     begin();

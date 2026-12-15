@@ -47,6 +47,17 @@
 .topbar{grid-row:1;grid-column:1}.taskbar{grid-row:2;grid-column:1}.game-stage{grid-row:3;grid-column:1}.desktop-controls,.touch-controls{grid-row:4;grid-column:1}.mode-menu .game-stage{grid-row:2 / 5}#carry-note-text{white-space:pre-line}
 @media(max-width:540px){.result-card.is-timeout .result-ted>img{left:-56px;bottom:0;width:83px;height:96px}}
 @media(max-width:380px) and (orientation:portrait){.menu-intro h1>strong{font-size:clamp(68px,23vw,88px);letter-spacing:-4px}.menu-intro h1>em{font-size:42px;letter-spacing:-2px}}
+.routine-picker{grid-column:1/-1;min-width:0;margin:0 0 14px;padding:0;border:0}
+.routine-picker legend{padding:0;margin:0 0 6px;font-size:12px;font-weight:900;letter-spacing:.6px}
+.routine-options{display:flex;gap:6px}
+.routine-options label{position:relative;flex:1;min-width:0}
+.routine-options input{position:absolute;opacity:0;width:1px;height:1px}
+.routine-options span{display:grid;place-items:center;min-height:44px;padding:6px;border:2px solid #718773;border-radius:9px;background:#fffaf0;font-size:14px;font-weight:900;text-align:center;cursor:pointer}
+.routine-options input:checked+span{border-color:var(--ink);background:var(--mint);box-shadow:0 2px 0 var(--ink)}
+.routine-options input:focus-visible+span{outline:3px solid #d54835;outline-offset:2px}
+.routine-copy{margin:8px 0 0;font-size:13px;font-weight:700;line-height:1.35;color:#3c5647}
+.distraction-hud{position:absolute;z-index:3;top:10px;right:10px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 20px);border:2px solid var(--ink);border-radius:11px;background:var(--mint);box-shadow:2px 2px 0 #243c3333;padding:6px 10px;color:var(--ink);font-size:13px;font-weight:900;line-height:1.3;pointer-events:none}
+#distraction-time{min-width:3ch;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -85,6 +96,7 @@
 
     <section id="stage" class="game-stage" aria-label="Teds Wohnung">
       <canvas id="game" tabindex="0" aria-label="Spielwelt. Bewegen mit WASD oder Pfeiltasten. E oder Leertaste: schnappen, ablegen oder verstauen. M oder X: miauen. Esc: Pause."></canvas>
+      <div id="distraction-hud" class="distraction-hud" aria-hidden="true" hidden><span id="distraction-names"></span><span id="distraction-time"></span></div>
       <div id="ready-hint" class="ready-hint" hidden><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span><strong>Alles ruhig. Noch.</strong> Beweg dich, dann läuft die Zeit.</span></div>
       <div id="game-message" class="game-message" role="status" aria-live="polite" hidden></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -110,7 +122,14 @@
           <h1 id="game-title"><span>UNTITLED</span><strong>TED</strong><em>GAME.</em></h1>
           <div class="hero-ted" aria-label="Ted, der unschuldige Hauptverdächtige"><span class="hero-halo" aria-hidden="true"></span><span class="innocent-stamp" aria-hidden="true">ICH WAR’S<br>NICHT.</span><img data-photo="ted" alt="Ted mit seinem echten Katzengesicht"><div class="hero-box" aria-hidden="true"><span>TEDS KARTON</span><svg viewBox="0 0 32 32"><use href="#icon-paw"/></svg></div></div>
           <p class="tagline">Drei Minuten. Drei Streiche.<br><strong>Ein unschuldiger Blick.</strong></p>
-          <div class="game-facts"><span>180 SEKUNDEN</span><i></i><span>PC + ANDROID</span></div>
+          <fieldset class="routine-picker" aria-describedby="routine-copy">
+            <legend>Wohnungsroutine</legend>
+            <div class="routine-options">
+              <label><input type="radio" name="routine" value="breakfast" checked><span>Frühstück</span></label>
+              <label><input type="radio" name="routine" value="evening"><span>Feierabend</span></label>
+            </div>
+            <p id="routine-copy" class="routine-copy">Martin frühstückt, Lara pflegt die Pflanzen und Diana telefoniert im Wohnzimmer.</p>
+          </fieldset>
           <button id="start-button" class="button button-primary start-button" type="button" disabled><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#icon-paw"/></svg><span id="start-label">TED WIRD GEWECKT …</span></button>
           <p id="load-status" class="load-status" role="status" aria-live="polite"></p>
           <div class="menu-links"><button id="help-open" class="text-button" type="button">So spielst du</button><span>WASD + E + M · oder Touch</span></div>
@@ -162,7 +181,7 @@
     <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
       <div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">DIE KLEINE ANLEITUNG ZUM UNFUG</p><h2 id="help-title">SO GEHT<br><em>KATZE.</em></h2><p>Du bist Ted. Erledige drei Streiche und setz dich innerhalb von drei Minuten in deinen Karton.</p>
         <div class="controls-list"><div><strong>Laufen</strong><span><kbd>WASD</kbd> / Pfeiltasten</span></div><div><strong>Schnappen, ablegen, verstauen</strong><span><kbd>E</kbd> / <kbd>Leertaste</kbd></span></div><div><strong>Miauen und ablenken</strong><span><kbd>M</kbd> / <kbd>X</kbd></span></div><div><strong>Pause</strong><span><kbd>Esc</kbd> / <kbd>P</kbd></span></div></div>
-        <div class="help-notes"><p><strong>Am Handy:</strong> links den Joystick ziehen, rechts schnappen oder miauen. Du kannst alles gleichzeitig bedienen.</p><p><strong>Die Beute:</strong> Sandwich und Handy kommen in den Karton. Laras Schlüssel gehören in den markierten Blumentopf. Du trägst immer nur einen Gegenstand und kannst ihn frei ablegen.</p><p><strong>Miau!</strong> Bewohner untersuchen die Stelle, an der du miaut hast. Nutze die Zeit und verschwinde. Nach sechs Sekunden kannst du erneut miauen.</p><p><strong>Erwischt?</strong> Du lässt die Beute fallen und kannst sie wieder aufnehmen. Erledigte Aufgaben bleiben erledigt. Der niedrige Durchlass ist nur für Katzen.</p><p><strong>Zum Schluss:</strong> Wenn alle drei Häkchen da sind, geh zum Karton und drück noch einmal die Aktionstaste. Bei Zeitablauf darfst du ohne Zeitdruck weiterspielen.</p></div>
+        <div class="help-notes"><p><strong>Am Handy:</strong> links den Joystick ziehen, rechts schnappen oder miauen. Du kannst alles gleichzeitig bedienen.</p><p><strong>Die Beute:</strong> Sandwich und Handy kommen in den Karton. Laras Schlüssel gehören in den markierten Blumentopf. Du trägst immer nur einen Gegenstand und kannst ihn frei ablegen.</p><p><strong>Miau!</strong> Bewohner in deiner Nähe untersuchen die Stelle vier Sekunden lang. Nutze die Anzeige zum Schnappen und Weglaufen. Wenn dich jemand gerade mit der eigenen Beute sieht, reagiert die Person erst wieder, wenn du entkommst. Nach sechs Sekunden ist das nächste Miau bereit.</p><p><strong>Erwischt?</strong> Du lässt die Beute fallen und kannst sie wieder aufnehmen. Erledigte Aufgaben bleiben erledigt. Der niedrige Durchlass ist nur für Katzen.</p><p><strong>Zum Schluss:</strong> Wenn alle drei Häkchen da sind, geh zum Karton und drück noch einmal die Aktionstaste. Bei Zeitablauf darfst du ohne Zeitdruck weiterspielen.</p></div>
         <button id="help-done" class="button button-primary" type="button">ALLES KLAR. MIAU.</button>
       </div>
     </section>
@@ -182,7 +201,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   const UT = root.UT = root.UT || {};
   const C = UT.CONFIG = Object.freeze({
     width: 1280, height: 900, duration: 180, step: 1 / 60,
-    walk: 190, carry: 165, reach: 58, meowRadius: 260, meowCooldown: 6,
+    walk: 190, carry: 165, reach: 58, meowRadius: 260, meowCooldown: 6, meowDistraction: 4, prankRadius: 245,
     sight: 260, sightAngle: 110 * Math.PI / 180, grid: 20,
     chase: 6, grace: 3, stumble: 0.6
   });
@@ -192,6 +211,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
   const EMPTY = Object.freeze({ moveX: 0, moveY: 0, actionPressed: false, meowPressed: false });
   const ITEM_NAMES = { sandwich: 'Sandwich', keys: 'Schlüssel', phone: 'Handy' };
+  const ROUTINES = UT.ROUTINES = Object.freeze({
+    breakfast: { name: 'Frühstück', description: 'Martin frühstückt, Lara pflegt die Pflanzen und Diana telefoniert im Wohnzimmer.' },
+    evening: { name: 'Feierabend', description: 'Martin räumt die Küche auf. Lara hat die Schlüssel im Wohnzimmer, Diana ihr Handy in der Küche.' }
+  });
+  const routineId = value => Object.hasOwn(ROUTINES, value) ? value : 'breakfast';
   const phrases = {
     martin: { notice: 'TED! MEIN SANDWICH!', search: 'Wo ist der kleine Dieb?', missing: 'Mein Frühstück?!', caught: 'Erwischt, Ted!', done: 'Na toll. Nur noch Krümel.' },
     lara: { notice: 'Ted, die Schlüssel!', search: 'Hier war doch etwas …', missing: 'Wo sind meine Schlüssel?', caught: 'Ich hab dich gesehen!', done: 'Der Topf klimpert verdächtig.' },
@@ -199,7 +223,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   };
 
   // @UT:WORLD — Hand-authored short routes, reachable edges and one cat-only hatch.
-  function makeWorld() {
+  function makeWorld(routine = 'breakfast') {
     const walls = [
       { id: 'north', x: 0, y: 0, w: 1280, h: 32 },
       { id: 'south', x: 0, y: 868, w: 1280, h: 32 },
@@ -232,24 +256,46 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     const box = { x: 1070, y: 730, r: 65, safeRadius: 100 };
     const pot = { x: 175, y: 745, r: 45 };
     const makeItem = (id, owner, x, y) => ({ id, name: ITEM_NAMES[id], owner, x, y, status: 'home', home: { x, y } });
-    const items = [makeItem('sandwich', 'martin', 305, 275), makeItem('keys', 'lara', 410, 690), makeItem('phone', 'diana', 940, 350)];
+    const evening = routine === 'evening';
+    const items = evening
+      ? [makeItem('sandwich', 'martin', 520, 150), makeItem('keys', 'lara', 726, 178), makeItem('phone', 'diana', 410, 220)]
+      : [makeItem('sandwich', 'martin', 305, 275), makeItem('keys', 'lara', 410, 690), makeItem('phone', 'diana', 940, 350)];
     const tasks = [
       { id: 'sandwich', name: 'Sandwich in den Karton', owner: 'martin', done: false },
       { id: 'keys', name: 'Schlüssel im Topf verstecken', owner: 'lara', done: false },
       { id: 'phone', name: 'Handy in den Karton', owner: 'diana', done: false }
     ];
-    const routes = {
+    const routes = evening ? {
+      martin: [
+        { x: 480, y: 162, face: -Math.PI / 2, wait: 3.2 },
+        { x: 386, y: 161, face: -Math.PI / 2, wait: 3.5 },
+        { x: 540, y: 301, face: -2.4, wait: 1.1 },
+        { x: 398, y: 356, face: Math.PI, wait: 1.7 }
+      ],
+      lara: [
+        { x: 724, y: 177, face: -Math.PI / 2, wait: 2.8 },
+        { x: 683, y: 416, face: Math.PI / 2, wait: 1.4 },
+        { x: 670, y: 707, face: Math.PI, wait: 1 },
+        { x: 325, y: 746, face: Math.PI, wait: 3.6 }
+      ],
+      diana: [
+        { x: 544, y: 209, face: Math.PI, wait: 3.3 },
+        { x: 580, y: 274, face: Math.PI, wait: 2.2 },
+        { x: 754, y: 283, face: Math.PI, wait: 1.5 },
+        { x: 737, y: 170, face: 0, wait: 3.1 }
+      ]
+    } : {
       martin: [
         { x: 410, y: 220, face: Math.PI, wait: 2.5 },
         { x: 425, y: 165, face: -Math.PI / 2, wait: 3.1 },
-        { x: 260, y: 152, face: -Math.PI / 2, wait: 2.4 },
+        { x: 390, y: 158, face: -Math.PI / 2, wait: 2.4 },
         { x: 160, y: 325, face: -0.5, wait: 2.2 }
       ],
       lara: [
         { x: 340, y: 750, face: -1, wait: 2.2 },
         { x: 410, y: 725, face: -Math.PI / 2, wait: 2.4 },
         { x: 230, y: 574, face: -2.4, wait: 3.2 },
-        { x: 190, y: 778, face: -Math.PI / 2, wait: 2.6 }
+        { x: 208, y: 767, face: -Math.PI / 2, wait: 2.6 }
       ],
       diana: [
         { x: 1040, y: 310, face: Math.PI, wait: 2.7 },
@@ -263,15 +309,15 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       const home = copyPoint(routes[id][0]);
       return { id, name: names[id], ...home, home, r: 20, angle: routes[id][0].face,
         state: 'routine', stateTime: 0, bubble: '', bubbleTime: 0, alert: 0,
-        target: null, route: routes[id], routeIndex: 0, wait: 1.3 + i * 0.35,
+        target: null, route: routes[id], routeIndex: 0, wait: evening ? routes[id][0].wait : 1.3 + i * 0.35,
         path: [], pathIndex: 0, pathTimer: 0, pathGoal: null, lastKnown: null,
         lostSight: 0, chaseTime: 0, calm: 0, inspectWait: 0, moving: false,
-        noticedMissing: false, seenSecured: false, anim: 0 };
+        noticedMissing: false, seenSecured: false, anim: 0, distractedUntil: 0 };
     });
     const pranks = [
-      { id: 'cup', kind: 'cup', x: 450, y: 350, done: false },
-      { id: 'paper', kind: 'paper', x: 1084, y: 532, done: false },
-      { id: 'soil', kind: 'soil', x: 290, y: 555, done: false }
+      { id: 'cup', kind: 'cup', x: 450, y: 350, resident: 'martin', reaction: 'Wer hat den Becher umgeworfen?', done: false, noticed: false },
+      { id: 'paper', kind: 'paper', x: evening ? 748 : 1084, y: evening ? 378 : 532, resident: 'diana', reaction: 'Meine Unterlagen! Wo ist das letzte Blatt?', done: false, noticed: false },
+      { id: 'soil', kind: 'soil', x: 290, y: 555, resident: 'lara', reaction: 'Pfotenspuren? Wer war an der Erde?', done: false, noticed: false }
     ];
     return { walls, furniture, box, pot, items, tasks, npcs, pranks };
   }
@@ -325,12 +371,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   }
 
   class Game {
-    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(); }
-    reset() {
+    constructor(options = {}) { this.initialSeed = options.seed || 73191; this.reset(options.routine); }
+    reset(routine = this.state?.routine) {
+      const selected = routineId(routine);
       this.events = []; this.seed = this.initialSeed; this._actionDown = false;
       this._meowDown = false; this._focusItem = null; this._phoneTimer = 4; this._pawTimer = 0;
       this.state = Object.assign({
-        mode: 'menu', pausedFrom: null, practice: false, elapsed: 0, timeLeft: C.duration,
+        mode: 'menu', pausedFrom: null, practice: false, elapsed: 0, timeLeft: C.duration, routine: selected,
         time: 0, worldWidth: C.width, worldHeight: C.height,
         player: { x: 980, y: 760, r: 18, angle: -Math.PI / 2, carrying: null,
           moving: false, stumble: 0, invulnerable: 0, meowCooldown: 0, inBox: false,
@@ -338,7 +385,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         camera: { x: 980, y: 760 }, particles: [], sounds: [], score: 0, catches: 0,
         message: 'Drei Streiche. Dann ab in deinen Karton!', messageTime: 5,
         action: { label: 'SCHNAPPEN', kind: 'none' }, target: null, result: null
-      }, makeWorld());
+      }, makeWorld(selected));
       this._rects = this.state.walls.concat(this.state.furniture.filter(f => f.solid !== false));
       this._nav = { cat: this.makeNav(true), human: this.makeNav(false) };
       this.refreshAction();
@@ -560,11 +607,18 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       return true;
     }
     meow() {
-      const p = this.state.player;
+      const s = this.state, p = s.player;
       if (p.meowCooldown > 0 || p.stumble > 0) return;
       p.meowCooldown = C.meowCooldown; this.emit('meow'); this.sound(p.x, p.y, 'meow', C.meowRadius);
       this.popup(p.x, p.y - 65, 'MIAU!', '#fff4bb');
-      for (const n of this.state.npcs) if (dist(n, p) <= C.meowRadius) this.hear(n, p, 'meow');
+      const distracted = [];
+      for (const n of s.npcs) {
+        if (dist(n, p) > C.meowRadius || !this.hear(n, p, 'meow')) continue;
+        n.distractedUntil = s.time + C.meowDistraction;
+        distracted.push(n.name);
+      }
+      if (distracted.length) this.message(distracted.join(', ') + ' abgelenkt. Du hast ' + C.meowDistraction + ' Sekunden für deinen Streich!', C.meowDistraction);
+      else this.message('Dieses Miau hat niemanden abgelenkt.', 2.2);
     }
     sound(x, y, kind, r) { this.state.sounds.push({ x, y, kind, r, life: 0.9, maxLife: 0.9 }); }
     burst(x, y, color, count = 8) {
@@ -593,10 +647,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (state === 'chase') { n.chaseTime = 0; n.lostSight = 0; }
     }
     hear(n, point, kind) {
-      if (['chase', 'discovered'].includes(n.state) && this.ownItemVisible(n)) return;
+      if (['chase', 'discovered'].includes(n.state) && this.ownItemVisible(n)) return false;
+      if (kind === 'phone' && n.distractedUntil > this.state.time) return false;
       this.setNPCState(n, 'attention', point);
       this.bubble(n, kind === 'phone' ? 'Mein Handy klingelt!' : 'Ted? Was ist denn?', 2);
       n.angle = Math.atan2(point.y - n.y, point.x - n.x); n.alert = 0.45;
+      return true;
     }
     navigate(n, target, speed, dt) {
       if (!target) { n.moving = false; return true; }
@@ -636,7 +692,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (!n.bubbleTime) n.bubble = '';
       n.alert = Math.max(0, n.alert - dt * 0.17);
       const sees = this.ownItemVisible(n);
-      if (sees && n.calm <= 0 && !['discovered', 'chase'].includes(n.state)) this.beginDiscovery(n);
+      if (sees && n.calm <= 0 && n.distractedUntil <= s.time && !['discovered', 'chase'].includes(n.state)) this.beginDiscovery(n);
       if (n.state === 'discovered') {
         n.moving = false;
         if (sees) { n.lastKnown = copyPoint(p); n.angle = Math.atan2(p.y - n.y, p.x - n.x); }
@@ -682,13 +738,22 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     }
     updatePranks(dt) {
       const s = this.state, p = s.player;
-      for (const prank of s.pranks) if (!prank.done && dist(prank, p) < 33) {
-        prank.done = true; s.score += 100;
-        this.popup(prank.x, prank.y - 30, '+100', '#ffe082'); this.burst(prank.x, prank.y, '#ead3a0', 10);
-        this.emit('prank', { kind: prank.kind });
-        const text = prank.kind === 'cup' ? 'Hoppla. Der Becher stand sowieso schief.' : prank.kind === 'paper' ? 'Papierkram erledigt.' : 'Frische Erde. Frische Pfotenspuren.';
-        if (s.messageTime < 1) this.message(text, 2.3);
-        if (prank.kind === 'soil') p.dirtyPaws = 7;
+      for (const prank of s.pranks) {
+        if (!prank.done && dist(prank, p) < 33) {
+          prank.done = true; s.score += 100;
+          this.popup(prank.x, prank.y - 30, '+100', '#ffe082'); this.burst(prank.x, prank.y, '#ead3a0', 10);
+          this.emit('prank', { kind: prank.kind });
+          const text = prank.kind === 'cup' ? 'Hoppla. Der Becher stand sowieso schief.' : prank.kind === 'paper' ? 'Papierkram erledigt.' : 'Frische Erde. Frische Pfotenspuren.';
+          if (s.messageTime < 1) this.message(text, 2.3);
+          if (prank.kind === 'soil') p.dirtyPaws = 7;
+        }
+        if (!prank.done || prank.noticed) continue;
+        const resident = s.npcs.find(n => n.id === prank.resident);
+        if (!resident || dist(resident, prank) > C.prankRadius || resident.distractedUntil > s.time
+          || ['discovered', 'chase'].includes(resident.state)) continue;
+        prank.noticed = true;
+        this.setNPCState(resident, 'investigate', prank);
+        this.bubble(resident, prank.reaction, 3);
       }
       p.dirtyPaws = Math.max(0, p.dirtyPaws - dt); this._pawTimer -= dt;
       if (p.dirtyPaws > 0 && p.moving && this._pawTimer <= 0) {
@@ -783,6 +848,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       return { mode: s.mode, timeLeft: s.timeLeft, elapsed: s.elapsed, practice: s.practice,
         score: s.score, catches: s.catches, carrying: s.player.carrying, actionLabel: s.action.label,
         meowCooldown: s.player.meowCooldown, tasks: s.tasks, allDone: this.allDone(),
+        distractions: s.npcs.filter(n => n.distractedUntil > s.time)
+          .map(n => ({ name: n.name, time: n.distractedUntil - s.time })),
         message: s.message, messageTime: s.messageTime, completed: s.tasks.filter(t => t.done).length,
         pranks: s.pranks.filter(p => p.done).length };
     }
@@ -1225,6 +1292,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         if (prank.kind === 'cup') {
           if (!prank.done) this.mug(x, y, '#e59c79', 13);
           else {
+            ellipse(ctx, x - 24, y + 5, 23, 12, '#ba835bbb');
             ctx.save(); ctx.translate(x, y); ctx.rotate(1.3); this.mug(0, 0, '#e59c79', 13); ctx.restore();
             line(ctx, [[x - 29, y - 5], [x - 21, y - 2]], '#c99565', 2); line(ctx, [[x - 24, y + 10], [x - 16, y + 7]], '#c99565', 2);
           }
@@ -1400,6 +1468,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       this.nameLabels.push({ text: npc.name || { martin: 'Martin', lara: 'Lara', diana: 'Diana' }[npc.id], x, y: y + 21 / z, fill: '#fff6e4', stroke: color });
       const top = bottom - headH;
       if (npc.state === 'discovered' || npc.state === 'chase') this.statusBadge('!', x, top - 19 / z, '#e78867', '#fff8e7', 15);
+      else if (npc.distractedUntil > state.time) this.statusBadge('?', x, top - 19 / z, '#a9d4a7', '#294e35', 15);
       else if (['attention', 'investigate', 'search'].includes(npc.state)) this.statusBadge('?', x, top - 19 / z, '#f4cd70', '#506448', 15);
       if (npc.bubble && npc.bubbleTime > 0) this.bubbles.push({ text: npc.bubble, x, y: top - 40 / z, color });
     }
@@ -1873,6 +1942,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     touch:$('touch-controls'),desktop:$('desktop-controls'),start:$('start-button'),
     startLabel:$('start-label'),loadStatus:$('load-status'),pauseButton:$('pause-button'),
     readyHint:$('ready-hint'),message:$('game-message'),toast:$('toast'),
+    distraction:$('distraction-hud'),
     taskItems:Array.from(doc.querySelectorAll('[data-task]'))
   };
   const STEP=1/60, bestKey='untitled-ted:best:v1', chaosKey='untitled-ted:chaos:v1', muteKey='untitled-ted:mute:v1';
@@ -1913,6 +1983,18 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     if(best!==null)bits.push('Deine Bestzeit: '+clockText(best));
     if(chaos>0)bits.push('Chaosrekord: '+points(chaos));
     text('best-start',bits.length?bits.join(' · '):'Noch keine Beweise gegen Ted.');
+  }
+  function recordKey(key){
+    return game.state.routine==='breakfast'?key:key+':'+game.state.routine;
+  }
+  function loadRecords(){
+    try{
+      const value=JSON.parse(readStorage(recordKey(bestKey)));
+      best=value&&Number.isFinite(value.elapsed)&&value.elapsed>=0?value.elapsed:null;
+    }catch(_){best=null;}
+    const storedChaos=Number(readStorage(recordKey(chaosKey)));
+    chaos=Number.isFinite(storedChaos)&&storedChaos>0?Math.floor(storedChaos):0;
+    showBest();
   }
   function clearInput(){if(input)input.clear();accumulator=0;}
 
@@ -1983,7 +2065,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     $('result-card').classList.toggle('is-timeout',!success);
     $('result-card').classList.toggle('has-sandwich',secured('sandwich'));
     $('result-title').innerHTML=success?'TED WAR<br><em>DAS NICHT.</em>':'ZEIT UM.<br><em>TED NOCH NICHT.</em>';
-    text('result-eyebrow',practice?'ÜBUNG GESCHAFFT. GANZ OHNE ZEITDRUCK.':success?'DREI STREICHE. KEIN SCHULDBEWUSSTSEIN.':'DREI MINUTEN SIND UM.');
+    const routine=UT.ROUTINES[s.routine].name;
+    const verdict=practice?'Übung geschafft':success?'Drei Streiche geschafft':'Zeit um';
+    text('result-eyebrow',routine.toUpperCase()+' · '+verdict.toUpperCase());
     text('result-description',success
       ? 'Sandwich und Handy im Karton, Schlüssel im Topf. '+extra+' von 3 extra Streichen erledigt.'
       : complete+' von 3 Aufgaben gesichert. '+extra+' extra Streiche. Du kannst genau hier ohne Zeitdruck weitermachen.');
@@ -1997,8 +2081,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     $('practice-button').hidden=success;
     let newBest=false,newChaos=false;
     if(!practice){
-      if(success&&(best===null||elapsed<best)){best=elapsed;newBest=true;writeStorage(bestKey,JSON.stringify({elapsed:best}));}
-      if(score>chaos){chaos=score;newChaos=true;writeStorage(chaosKey,String(chaos));}
+      if(success&&(best===null||elapsed<best)){best=elapsed;newBest=true;writeStorage(recordKey(bestKey),JSON.stringify({elapsed:best}));}
+      if(score>chaos){chaos=score;newChaos=true;writeStorage(recordKey(chaosKey),String(chaos));}
     }
     text('record-line',practice?'Übungsrunde – ohne Bestzeit oder Rekordwertung.'
       : newBest?'Neue persönliche Bestzeit!'+(newChaos?' Und ein neuer Chaosrekord.':'')
@@ -2069,6 +2153,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     const showMessage=s.mode==='playing'&&h.message&&h.messageTime>0&&!helpOpen;
     ui.message.hidden=!showMessage;
     if(showMessage&&ui.message.textContent!==h.message)ui.message.textContent=h.message;
+    ui.distraction.hidden=s.mode!=='playing'||helpOpen||!h.distractions.length;
+    if(!ui.distraction.hidden){
+      text('distraction-names',h.distractions.map(n=>n.name).join(', ')+' abgelenkt');
+      text('distraction-time',Math.ceil(Math.max(...h.distractions.map(n=>n.time)))+' s');
+    }
   }
 
   // @UT:LOOP — input.sample() is called only when a fixed physics step actually runs.
@@ -2100,18 +2189,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     ui.startLabel.textContent='TED WIRD GEWECKT …';ui.loadStatus.textContent='';
     try{
       assignPhotos();assets=await UT.loadAssets();
-      game=new UT.Game();renderer=new UT.Renderer(ui.canvas,assets);
+       game=new UT.Game({routine:doc.querySelector('[name="routine"]:checked').value});
+       renderer=new UT.Renderer(ui.canvas,assets);
       if(input)input.destroy();
       audio=new UT.Audio();audio.setMuted(readStorage(muteKey)==='true');
       input=new UT.Input(ui.app,{onGesture:()=>{if(!audio.context||audio.context.state!=='running')audio.unlock();}});
-      try{
-        const value=JSON.parse(readStorage(bestKey));
-        best=value&&Number.isFinite(value.elapsed)&&value.elapsed>=0?value.elapsed:null;
-      }catch(_){best=null;}
-      const storedChaos=Number(readStorage(chaosKey));
-      chaos=Number.isFinite(storedChaos)&&storedChaos>0?Math.floor(storedChaos):0;
       ready=true;ui.start.disabled=false;ui.startLabel.textContent='LOS, TED!';
-      soundButton();showBest();syncMode(true);
+       soundButton();loadRecords();syncMode(true);
       if(win.ResizeObserver&&!resizeObserver){resizeObserver=new win.ResizeObserver(resize);resizeObserver.observe(ui.stage);}
       if(!loopStarted){loopStarted=true;win.requestAnimationFrame(frame);}
       return true;
@@ -2125,6 +2209,12 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
   // @UT:APP — these are the same actions used by mouse, touch and the diagnostic tests.
   ui.start.addEventListener('click',()=>{if(ready)begin();else if(loadFailed)UT.ready=boot();});
+  for(const button of doc.querySelectorAll('[name="routine"]'))button.addEventListener('change',()=>{
+    if(!button.checked)return;
+    text('routine-copy',UT.ROUTINES[button.value].description);
+    if(!ready||game.state.mode!=='menu')return;
+    game.reset(button.value);loadRecords();
+  });
   $('resume-button').addEventListener('click',resume);
   $('pause-button').addEventListener('click',()=>{if(game&&game.state.mode==='paused')resume();else pause();});
   for(const id of ['again-button','pause-restart'])$(id).addEventListener('click',begin);
