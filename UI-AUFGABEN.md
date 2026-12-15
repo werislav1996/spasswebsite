@@ -113,6 +113,8 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] Raumgrafik um Fenster, Lichtstreifen, Technikschränke und detailliertere Oberflächen erweitern.
 - [x] 1.6 · TED-47 und MIAU-9 mit eigenen Bewegungen, Lichtimpulsen und animiertem Zellwechsel ausstatten. Aktuelles Modell, Reserve, Restladezeit und Wechselziel sichtbar machen.
 - [x] Dianas drei Rollen mit eigenen Impulswaffen, animierten Posen und farblich passenden Projektilen gestalten.
+- [x] 1.7 · General Ted als animierte Figur mit Originalgesicht ins HQ stellen. Patrouille, Salut, Empfang beim Rückweg und Position auf dem Radar synchronisieren.
+- [x] TED-47 und MIAU-9 mit schlankeren Formen, beweglichen Leuchtelementen und neuer Fokusansicht der TED-47 zeichnen.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2
