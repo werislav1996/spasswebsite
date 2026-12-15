@@ -111,6 +111,8 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] 1.5 · Neue Ich-Perspektive mit animierten Handschuhen, Modellwechsel, Fokus und Rückmeldung bei kurzen Eingaben gestalten.
 - [x] HUD mit Kompassskala, Munitionssegmenten und reduzierten Statusanzeigen überarbeiten. Einsatzzeit und Abschnitt in die Pause verschieben.
 - [x] Raumgrafik um Fenster, Lichtstreifen, Technikschränke und detailliertere Oberflächen erweitern.
+- [x] 1.6 · TED-47 und MIAU-9 mit eigenen Bewegungen, Lichtimpulsen und animiertem Zellwechsel ausstatten. Aktuelles Modell, Reserve, Restladezeit und Wechselziel sichtbar machen.
+- [x] Dianas drei Rollen mit eigenen Impulswaffen, animierten Posen und farblich passenden Projektilen gestalten.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2
