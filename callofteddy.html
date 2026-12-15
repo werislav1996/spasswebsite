@@ -133,6 +133,25 @@
   .result-team .result-photo{width:48px;height:48px}.result-team{margin:10px 0 7px}.result-card h2{font-size:30px;margin-top:10px}.result-quote{font-size:12px;line-height:1.4;margin-top:8px}.result-stats{margin:10px 0;padding:7px 0}.result-stats strong{font-size:20px;line-height:1.4}.result-member>span{font-size:8px}.result-menu{min-height:40px;padding:7px}
 }
 @media(prefers-reduced-motion:reduce){.combat-hint:not(.hidden){animation:none}.boss-health-track>span,.weapon-heat i{transition:none}}
+/* HQ field file */
+#menuOverlay .mission-lead,#menuOverlay .mission-description{display:none}
+#briefing{display:flex;align-items:center;gap:14px;background:repeating-linear-gradient(0deg,#a6ff7207 0 1px,transparent 1px 5px),#0e180fed;border:1px solid #7ab56e77;border-left:4px solid #baf66c;padding:9px;margin:13px 0;max-width:500px;text-align:left}
+#floorplan{display:block;flex:0 0 auto;width:clamp(94px,17vh,166px);height:auto;image-rendering:pixelated}
+#briefing b,#report b{font:bold 12px/1.4 monospace;letter-spacing:.09em;color:#d2ff8a}
+#briefing p{font:14px/1.35 system-ui;color:#f2f7dd;margin:6px 0}
+#briefing small{display:block;color:#c4ceb7;font:11px/1.3 monospace}
+#chapterCut{position:absolute;z-index:1;left:5%;bottom:28%;border-left:4px solid #c5fc72;color:white;font:900 clamp(18px,3vw,46px)/1.05 Impact,system-ui;text-transform:uppercase;letter-spacing:.025em;opacity:0;padding:7px 16px;max-width:80%;background:linear-gradient(90deg,#080d08ed,transparent);pointer-events:none}
+#chapterCut small{display:block;font:700 12px/1.6 monospace;color:#cfff83}
+#report{margin:10px auto;border-block:1px solid #95ba7655;padding:6px 0;display:grid;gap:5px;text-align:left}
+#report div{display:flex;justify-content:space-between;gap:8px;font:600 13px/1.3 system-ui;color:#ececd8}
+#report b{letter-spacing:0}
+#report .pending{color:#bcc2b6}
+#hud #radioBox{background:#090f0cce;border:0;border-left:3px solid #b6dd73;border-radius:0;padding:6px 10px;pointer-events:none}
+#radioBox .radio-portrait{display:none}
+#radioBox #radioText{font-size:clamp(12px,1.1vw,16px);line-height:1.3}
+@media(min-width:761px) and (min-height:651px){#hud #radioBox{left:50%;right:auto;top:auto;bottom:16%;width:min(42vw,540px);transform:translateX(-50%);text-align:center}}
+@media(max-width:600px) and (orientation:portrait){#menuOverlay .roster-line{display:none}#briefing{padding:6px;gap:9px}#briefing p{font-size:13px}#floorplan{width:108px}#chapterCut{bottom:32%}#hud #radioBox{max-width:calc(100vw - 136px)}}
+@media(max-height:500px) and (orientation:landscape){#briefing{margin:5px 0;padding:4px}#briefing p{font-size:12px;margin:2px}#briefing small,#menuOverlay .roster-line{display:none}#floorplan{width:77px}#chapterCut{bottom:39%;left:3%;max-width:46%;font-size:16px}#hud #radioText{font-size:11px}}
 </style>
 </head>
 <body>
@@ -153,6 +172,7 @@
           <div class="operation-label"><span></span> DIANA’S REVENGE</div>
           <p class="mission-lead">Fliegende Stinkefinger.<br><strong>Ein sehr ernster Auftrag.</strong></p>
           <p class="mission-description">Sichere das Hauptquartier, stell dich Kommandantin Diana und bring Teds Futterkoffer zurück zum Einsatzpunkt.</p>
+          <div id="briefing"><canvas id="floorplan" width="200" height="180" aria-label="Grundriss des Hauptquartiers. Start im Südwesten, Koffer im Südosten."></canvas><div><b>BRIEFING / TED HQ</b><p>Sichere das HQ, stell dich Diana und bring den Futterkoffer zurück zum Start.</p><small>01 START &amp; RÜCKKEHR<br>02 DIANA · 03 KOFFER</small></div></div>
           <div class="roster-line" aria-label="Missionsabschnitte"><span><b>01</b> HQ sichern</span><span><b>02</b> Dianas Gegenangriff</span><span><b>03</b> Rückzug mit Koffer</span></div>
 
           <div class="deployment-controls">
@@ -190,7 +210,7 @@
     <div id="bossBar" class="boss-bar hidden" aria-label="Kommandantin Diana"><div class="boss-heading"><strong>KOMMANDANTIN DIANA</strong><span id="bossPhaseLabel">PHASE 1</span></div><div id="bossHealthBar" class="boss-health-track" role="progressbar" aria-label="Leben der Kommandantin" aria-valuemin="0" aria-valuemax="240" aria-valuenow="240"><span id="bossHealthFill"></span></div><div class="boss-footer"><span id="bossPatternLabel">DOPPELSCHUSS</span><strong id="bossAttackHint">ABSTAND HALTEN</strong></div></div>
     <div id="combatHint" class="combat-hint hidden"><strong>LEUCHTENDE HAND?</strong><span>Angriff kommt. Stinkefingern seitlich ausweichen.</span></div>
     <div class="minimap-panel"><div class="map-label"><span>TAKTIK</span><span>N</span></div><canvas id="minimapCanvas" width="160" height="160" aria-label="Minimap"></canvas></div>
-    <div id="radioBox" class="radio-box"><div class="radio-portrait"><img data-portrait="ted" alt="General Ted" draggable="false"></div><div><span>GENERAL TED <i>LIVE</i></span><p id="radioText">„Martin, der Napf zählt auf dich.“</p></div><div class="radio-signal" aria-hidden="true">▂▅▃▇</div></div>
+    <div id="chapterCut" aria-hidden="true"></div><div id="radioBox" class="radio-box"><div class="radio-portrait"><img data-portrait="ted" alt="General Ted" draggable="false"></div><div><span>GENERAL TED <i>LIVE</i></span><p id="radioText">„Martin, der Napf zählt auf dich.“</p></div><div class="radio-signal" aria-hidden="true">▂▅▃▇</div></div>
     <div id="hitMarker" class="hit-marker" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="player-status"><div class="hud-portrait"><img data-portrait="martin" alt="Soldat Martin" draggable="false"></div><div class="health-info"><div class="health-top"><span>SOLDAT MARTIN</span><strong><b id="healthValue">100</b><small> HP</small></strong></div><div class="health-track"><span id="healthFill"></span></div><div id="healthCaption" class="health-caption">EINSATZBEREIT</div></div></div>
     <div class="weapon-status"><div class="weapon-top"><span id="weaponName">TED-47</span><span id="weaponMode">AUTO</span></div><div class="ammo-line"><strong id="ammoValue">30</strong><span class="ammo-separator">/</span><span id="reserveValue">120</span></div><div class="weapon-slots"><span id="weaponSlot1" class="active"><kbd>1</kbd> TED-47</span><span id="weaponSlot2"><kbd>2</kbd> MIAU-9</span></div><div id="weaponHeatStatus" class="weapon-heat hidden"><span>STREUUNG</span><div><i id="weaponHeatFill"></i></div></div></div>
@@ -364,7 +384,8 @@
     clearTimeout(radioTimer); clearTimeout(toastTimer);
     ui.menu.scrollTop = 0;
   }
-  function showRunning() {
+  function showRunning(newMission=false) {
+    if(newMission)chapter='';
     hide(ui.menu); hide(ui.pause); hide(ui.result); hide(ui.help); show(ui.hud);
     document.body.classList.add('playing');
     document.body.classList.remove('paused');
@@ -375,8 +396,20 @@
     hide(ui.combatHint);
     $('resumeBtn').focus({preventScroll:true});
   }
+  let chapter='';
   function update(state) {
     latest = state;
+    if(document.body.classList.contains('playing')&&state.phase&&chapter!==state.phase){
+      chapter=state.phase;
+      const idx=['entry','counterattack','escape'].indexOf(chapter);
+      if(idx>=0){
+        const cut=$('chapterCut');
+        cut.innerHTML='<small>ABSCHNITT 0'+(idx+1)+' / 03</small>'+['Ins Hauptquartier','Dianas Gegenangriff','Raus mit dem Koffer'][idx];
+        cut.getAnimations().forEach(a=>a.cancel());
+        const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+        cut.animate([{opacity:0,translate:motion?'-25px':'0'},{opacity:1,translate:'0',offset:.14},{opacity:1,offset:.74},{opacity:0}],2100);
+      }
+    }
     const hp = Math.max(0, Math.ceil(state.hp || 0));
     const ammo = Math.max(0, state.ammo || 0);
     setText('healthValue', hp);
@@ -465,7 +498,13 @@
     hide(ui.menu); hide(ui.pause); hide(ui.help); hide(ui.hud); show(ui.result);
     const card = ui.result.querySelector('.result-card');
     card.classList.toggle('is-defeat', !win);
-    setText('resultEyebrow', win ? 'MISSION ERFÜLLT' : 'EINSATZ ABGEBROCHEN');
+    chapter='';
+    const report=$('report')||document.createElement('div');report.id='report';
+    const progress=win?3:state.phase==='escape'?2:state.phase==='counterattack'?1:0;
+    report.innerHTML=['HQ sichern','Dianas Gegenangriff','Koffer zurückbringen'].map((label,i)=>
+      '<div><span>0'+(i+1)+' · '+label+'</span><b class="'+(i<progress?'':'pending')+'">'+(i<progress?'ERLEDIGT':i===progress?'ABBRUCH':'OFFEN')+'</b></div>').join('');
+    $('resultQuote').after(report);
+    setText('resultEyebrow', win ? 'EINSATZBERICHT · ERFÜLLT' : 'EINSATZBERICHT · ABBRUCH');
     setText('resultStamp', win ? 'MIT FUTTERKOFFER ENTKOMMEN' : 'TAKTISCHE SCHLAFPAUSE');
     $('resultTitle').innerHTML = win ? 'GUTE ARBEIT,<br><span>DOSENÖFFNER.</span>' : 'NOCH NICHT,<br><span>SOLDAT MARTIN.</span>';
     $('resultQuote').innerHTML = win ? '„Futterkoffer zurück. Jetzt die Dose.“<br><span>— GENERAL TED</span>' : '„Wir nennen das eine taktische Schlafpause.“<br><span>— GENERAL TED</span>';
@@ -1590,6 +1629,19 @@
   const radarCtx = radar.getContext('2d');
   const UI = window.TeddyUI;
   const Model = window.TeddyModel;
+  {
+    const c=document.getElementById('floorplan').getContext('2d');
+    Model.MAP.forEach((row,y)=>row.forEach((tile,x)=>{
+      c.fillStyle=tile===4?'#4c6742':tile?'#85a36b':'#15251c';
+      c.fillRect(x*10,y*10,9,9);
+    }));
+    c.strokeStyle='#f6ed9c';c.lineWidth=3;c.setLineDash([5,4]);c.beginPath();
+    c.moveTo(45,145);c.lineTo(45,125);c.lineTo(108,125);c.lineTo(108,146);c.lineTo(160,146);c.stroke();
+    c.font='bold 17px monospace';c.textAlign='center';
+    for(const [x,y,label,col] of [[45,145,'01','#bbfd67'],[160,145,'02/03','#ffe18a']]){
+      const w=label.length*10+6;c.fillStyle=col;c.fillRect(x-w/2,y-11,w,22);c.fillStyle='#141d12';c.fillText(label,x,y+6);
+    }
+  }
   const audio = new window.TeddyAudio();
   const clamp = (n,a,b) => Math.max(a,Math.min(b,n));
   const tau = Math.PI*2;
@@ -2149,7 +2201,7 @@
     touchScale=clamp(Number(options.touchScale)||1,.85,1.25);document.documentElement.style.setProperty('--touch-scale',touchScale);
     audio.stop();game=Model.createGame(options);screen='playing';running=true;clearInput();particles.length=0;impactRings.length=0;
     recoil=muzzle=hitFlash=killFlash=hurtFlash=switchAnim=walkTime=0;lastZone='';footstep=0;
-    UI.showRunning();UI.update(uiState());audio.unlock();processEvents();lockMouse();
+    UI.showRunning(true);UI.update(uiState());audio.unlock();processEvents();lockMouse();
     if(!touchDevice)UI.toast('Maus bewegen = zielen · Linksklick = feuern · WASD = bewegen');
   }
   function pause() {

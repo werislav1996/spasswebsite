@@ -41,6 +41,35 @@
 [data-layout=landscape] .turn-banner{left:max(12px,env(safe-area-inset-left));transform:none;padding:5px 9px}
 [data-layout=landscape] .turn-banner strong{font-size:16px}
 [data-layout=landscape] .turn-banner span{display:none}
+/* Inselheft */
+@font-face{font-family:Ink;src:url(assets/fonts/bangers.ttf);font-display:swap}
+#menu .menu-panel{background:radial-gradient(#b961361e 1px,transparent 1.6px) 0 0/6px 6px,#fff1bf;border:4px solid #252237;border-radius:5px;box-shadow:6px 7px #272339;overflow-y:auto}
+#menu #title,#app :is(#brand,#bannerTitle,#resultTitle,#arsenalTitle,#activeName,.team-heading,#startButton){font-family:Ink,Impact,sans-serif;font-weight:400;letter-spacing:.04em}
+#menu #title{transform:rotate(-4deg);color:#ffba34;paint-order:stroke fill;-webkit-text-stroke:.065em #252237;text-shadow:0 .07em #d75732,.045em .11em #252237}
+#menu #title span{color:#fc6840}
+#menu [data-team],#menu [data-mode],#menu #startButton{border:2px solid #31243c;border-radius:4px;box-shadow:2px 3px #31243c}
+#menu #startButton{background:#ffca36;color:#24223a;font-size:23px}
+#menu [data-team].selected{background:#cce880;transform:rotate(-2deg)}
+#menu [data-team="1"].selected{background:#ffa279;transform:rotate(2deg)}
+#menu .pair img{filter:drop-shadow(2px 2px #fff)}
+#app #turnBanner{background:#fff5d4;border:3px solid #201e32;border-radius:7px;box-shadow:4px 4px #201e32;transform-origin:center}
+#app .arsenal-modal{border:6px solid #563829;background:#f5d8a5;box-shadow:inset 0 0 0 4px #a57044,0 7px #271b24;border-radius:13px;transform-origin:bottom}
+#app .weapon-tile{border-radius:4px;box-shadow:inset 0 -3px #49211930}
+#app #arsenalTitle:before{content:'▣  ';color:#a54823}
+#windLabel:before{content:'';display:inline-block;width:17px;height:11px;background:#e55436;clip-path:polygon(0 0,100% 36%,0 80%);transform:scaleX(var(--dir,1));margin-right:4px}
+#windLabel[data-calm=true]:before{opacity:.35;transform:rotate(75deg)}
+#teamBar0,#teamBar1{transition:width .35s}
+#app[data-layout=portrait] #controls.waiting :is(.movement,.aiming,.power-panel,#fireButton,#arsenalButton){visibility:hidden}
+#app:has(#crewIntro:not([hidden])) #turnBanner{visibility:hidden}
+#app #crewIntro{pointer-events:auto;cursor:pointer;position:absolute;inset:0;z-index:40;background:#211f36aa;display:flex;align-items:center;justify-content:center;gap:2vw;color:#fff2bc;font:clamp(18px,4vw,58px)/1 Ink,Impact,sans-serif;letter-spacing:.04em;text-align:center}
+#crewIntro div{background:#cbe477;color:#222039;border:4px solid;box-shadow:5px 5px #19172e;transform:rotate(-5deg);padding:12px 6px;width:min(39vw,340px)}
+#crewIntro div:last-child{transform:rotate(5deg);background:#ff975e}
+#crewIntro img{width:46%;aspect-ratio:1;object-fit:contain}
+#crewIntro strong{font-size:1.5em;color:#ffda56;text-shadow:3px 3px #27162b}
+#islandAwards{font:21px/1.2 Ink,Impact,sans-serif;letter-spacing:.04em;color:#874525;margin:8px 0}
+@keyframes unpack{from{transform:perspective(650px) rotateX(60deg);opacity:0}}
+@keyframes breeze{to{clip-path:polygon(0 0,100% 65%,0 80%)}}
+@media(prefers-reduced-motion:no-preference){#app .arsenal-modal{animation:unpack .24s ease-out}#windLabel:before{animation:breeze .45s infinite alternate}}
 </style></head>
 <body>
 <svg class="svg-defs" aria-hidden="true"><defs>
@@ -109,6 +138,7 @@
  </section>
 
  <!-- SUCHANKER: ARSENAL_DIALOG -->
+ <div id="crewIntro" hidden aria-hidden="true"><div><img data-face="ted" alt=""><img data-face="lara" alt=""><br>Ted + Lara</div><strong>VS</strong><div><img data-face="martin" alt=""><img data-face="diana" alt=""><br>Martin + Diana</div></div>
  <section id="arsenalModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="arsenalTitle"><div class="modal arsenal-modal"><button id="closeArsenal" class="close-button" aria-label="Arsenal schließen">×</button><div class="modal-eyebrow">DIE ZEIT PAUSIERT IM ARSENAL</div><h2 id="arsenalTitle">TEDS WAFFENKISTE</h2><div id="weaponGrid" class="weapon-grid"></div><div id="weaponDetail" class="weapon-detail"><img id="detailIcon" alt=""><div><h3 id="detailName"></h3><p id="detailDescription"></p><div id="detailMeta"></div></div></div><button id="equipButton" class="main-button">AUSRÜSTEN</button></div></section>
 
  <section id="pauseModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pauseTitle"><div class="modal compact"><div class="modal-eyebrow">DIE INSEL KANN KURZ WARTEN.</div><h2 id="pauseTitle">KATZENPAUSE.</h2><p id="pauseReason">Dein Gefecht wartet genau hier auf dich.</p><button id="resumeButton" class="main-button">WEITERSPIELEN</button><button id="restartButton" class="secondary-button">NEUES GEFECHT</button><button id="pauseMenuButton" class="text-button">Hauptmenü</button></div></section>
@@ -1231,7 +1261,7 @@
       if(options.showTrajectory&&!options.menu)this._drawAim(c,game);
       if(!options.menu)for(const u of game.units||[])if(u.alive!==false&&u.hp>0)this._drawUnit(c,u,game.active?.id===u.id,game,options);
       this._drawProjectiles(c,game);this._drawEffects(c);this._drawWater(c,game.waterY??820);c.restore();
-      if(!options.menu){this._drawLabels(c,game,!options.touch||this.camera.scale>this._overviewScale*1.35);this._drawEdgeIndicators(c,game);}
+      if(!options.menu){this._drawLabels(c,game,!options.touch||this.height>290||this.camera.scale>this._overviewScale*1.35);this._drawEdgeIndicators(c,game);}
       if(options.menu)this._drawMenuCrew(c,game,options);
       if(this.flash>0&&!this.reducedMotion){c.fillStyle='#fff1c9';c.globalAlpha=this.flash*2;c.fillRect(0,0,this.width,this.height);c.globalAlpha=1;}
     }
@@ -1389,7 +1419,7 @@
     _drawLabels(c,game,showSpeeches){
       const s=this.camera.scale,labels=[],units=(game.units||[]).slice().sort((a,b)=>(b.id===game.active?.id?1:0)-(a.id===game.active?.id?1:0));
       for(const u of units){if(u.alive===false||u.hp<=0)continue;let x=this.ox+u.x*s,y=this.oy+(u.y-112)*s;const anchorX=x,anchorY=y;if(x<0||x>this.width||y-15<1||y+10>this.height-1)continue;
-        c.font='800 11px system-ui';const active=game.active?.id===u.id,name=(u.name||u.character).toUpperCase(),hp=String(Math.max(0,Math.ceil(u.hp))),w=Math.max(67,c.measureText(name).width+c.measureText(hp).width+29);x=clamp(x,w/2+2,this.width-w/2-2);
+        c.font='15px Ink,system-ui';const active=game.active?.id===u.id,name=(u.name||u.character).toUpperCase(),hp=String(Math.max(0,Math.ceil(u.hp))),w=Math.max(67,c.measureText(name).width+c.measureText(hp).width+29);x=clamp(x,w/2+2,this.width-w/2-2);
         for(let n=0;n<4&&labels.some(r=>Math.abs(r.x-x)<(r.w+w)/2+4&&Math.abs(r.y-y)<29);n++)y-=29;
         if(y-15<1)continue;labels.push({x,y,w});if(y!==anchorY)line(c,[[anchorX,anchorY+4],[x,y+10]],'#fff1c5',1.1);
         box(c,x-w/2,y-15,w,25,active?'#fff0c9ed':'#243f43d9',active?'#9a7f45':'#e6d7ab66',6,active?2:1);
@@ -1398,7 +1428,7 @@
         c.fillStyle='#27413b';c.fillRect(x-w/2+5,y+6,w-10,3);c.fillStyle=u.team===0?'#b6d167':'#e9a36c';c.fillRect(x-w/2+5,y+6,(w-10)*clamp(u.hp/(u.maxHp||100),0,1),3);
       }
       if(!showSpeeches)return;
-      for(const sp of this.speeches){const u=game.units?.find(u=>u.character===sp.character&&u.alive!==false);if(!u)continue;c.font='700 12px system-ui';const maxWidth=Math.min(250,this.width-32),lines=[];let current='';for(const word of sp.text.split(/\s+/)){const trial=current?current+' '+word:word;if(c.measureText(trial).width>maxWidth-20&&current){lines.push(current);current=word;}else current=trial;}if(current)lines.push(current);const width=Math.min(maxWidth,Math.max(...lines.map(t=>c.measureText(t).width))+20),height=lines.length*15+12,x=clamp(this.ox+u.x*s,width/2+8,this.width-width/2-8),top=clamp(this.oy+(u.y-175)*s,8,this.height-height-13);box(c,x-width/2,top,width,height,'#fff4d9ed','#75664e',7,1.5);shape(c,[[x-5,top+height],[x+4,top+height+7],[x+6,top+height-1]],'#fff4d9','#75664e',1);c.fillStyle=C.ink;c.textAlign='center';lines.forEach((text,i)=>c.fillText(text,x,top+18+i*15,width-16));}
+      for(const sp of this.speeches.slice(-1)){const u=game.units?.find(u=>u.character===sp.character&&u.alive!==false);if(!u)continue;c.font='16px Ink,system-ui';const maxWidth=Math.min(250,this.width-32),lines=[];let current='';for(const word of sp.text.split(/\s+/)){const trial=current?current+' '+word:word;if(c.measureText(trial).width>maxWidth-20&&current){lines.push(current);current=word;}else current=trial;}if(current)lines.push(current);const width=Math.min(maxWidth,Math.max(...lines.map(t=>c.measureText(t).width))+20),height=lines.length*15+12,x=clamp(this.ox+u.x*s,width/2+8,this.width-width/2-8),top=clamp(this.oy+(u.y-112)*s-height-32,8,this.height-height-13);box(c,x-width/2,top,width,height,'#fff4d9ed','#75664e',7,1.5);shape(c,[[x-5,top+height],[x+4,top+height+7],[x+6,top+height-1]],'#fff4d9','#75664e',1);c.fillStyle=C.ink;c.textAlign='center';lines.forEach((text,i)=>c.fillText(text,x,top+18+i*15,width-16));}
     }
     _drawEdgeIndicators(c,game){
       if(this.camera.scale<=this._overviewScale*1.2)return;
@@ -1414,9 +1444,10 @@
       const portrait=this.height>this.width*.95,rect=options.menuRect||{x:portrait?12:this.width*.5,y:portrait?this.height-205:this.height*.31,w:portrait?this.width-24:this.width*.47,h:portrait?170:this.height*.5};
       const scale=Math.min(rect.w/350,rect.h/145),centerX=rect.x+rect.w*.5,baseY=rect.y+rect.h*.84;
       const poses=[{character:'lara',team:0,x:-122,y:0,face:1,angle:35,weapon:'barrage'},{character:'ted',team:0,x:-41,y:7,face:1,angle:24,weapon:'tuna'},{character:'martin',team:1,x:42,y:0,face:-1,angle:140,weapon:'bazooka'},{character:'diana',team:1,x:123,y:7,face:-1,angle:145,weapon:'fingers'}];
-      c.save();c.translate(centerX,baseY);c.scale(scale,scale);
+      c.save();c.translate(centerX,baseY+(this.reducedMotion?0:Math.sin(this.time*1.8)*5));c.scale(scale,scale);
+      c.save();c.rotate(-.07);c.font='26px Ink, Impact';c.textAlign='center';c.lineWidth=5;c.strokeStyle='#282337';c.strokeText('VS',0,-96);c.fillStyle='#ffd456';c.fillText('VS',0,-96);c.restore();
       shape(c,[[-174,7],[-149,-2],[-107,4],[-61,1],[-17,9],[27,1],[70,-2],[114,3],[160,2],[177,12],[163,35],[119,45],[69,40],[21,49],[-32,42],[-83,46],[-141,32]],'#a6794e','#4b583e',2);line(c,[[-171,7],[-149,1],[-107,7],[-61,4],[-17,12],[27,4],[70,1],[114,6],[160,5],[174,12]],'#9fbd55',9);line(c,[[-170,5],[-149,-1],[-107,5],[-61,2],[-17,10],[27,2],[70,-1],[114,4],[160,3],[174,10]],'#d4df85',2);
-      for(let i=0;i<poses.length;i++){const u={...poses[i],id:'menu'+i,name:poses[i].character,hp:100,alive:true,grounded:true,x:poses[i].x,y:poses[i].y};this._drawUnit(c,u,false,game,{menu:true});}
+      for(let i=0;i<poses.length;i++){const u={...poses[i],id:'menu'+i,name:poses[i].character,hp:100,alive:true,grounded:true,x:poses[i].x,y:poses[i].y-(this.reducedMotion?0:Math.max(0,Math.sin(this.time*3+i*1.5))*9)};this._drawUnit(c,u,false,game,{menu:true});}
       c.restore();
     }
   }
@@ -2094,6 +2125,7 @@
  }
  function requestReflow(){if(reflowPending)return;reflowPending=true;requestAnimationFrame(()=>{reflowPending=false;const old=layout?.kind;clearInput();reflow();if(state==='playing'&&old&&old!==layout.kind){setCameraView(layout.touch?'overview':'follow');pause('Neues Format, gleiche Schlacht. Dein Spielstand bleibt erhalten.');}});}
  function setScreen(next){
+  if(next!=='playing'){introEnd=0;$('crewIntro').hidden=true;}
   state=next;app.dataset.screen=next;for(const id of overlays)$(id).hidden=true;
   const menu=next==='menu'||next==='loading'||(next==='help'&&helpOrigin==='menu');$('menu').hidden=next!=='menu'&&!(next==='help'&&helpOrigin==='menu');$('loading').hidden=next!=='loading';
   for(const id of ['gameHud','controls','cameraTools'])$(id).hidden=menu;
@@ -2111,7 +2143,13 @@
   $('startButton').querySelector('span').textContent=mode==='training'?'TRAINING STARTEN':mode==='hotseat'?'DUELL STARTEN':'GEFECHT STARTEN';
   $('modeDescription').textContent=mode==='hotseat'?'Zwei Teams, ein Gerät. Nach jedem Zug reicht ihr das Kommando weiter.':mode==='training'?'Ohne Uhr, mit allen Waffen. „Zug beenden“ wechselt die Figur.':playerTeam===0?'Du steuerst Ted und Lara. Martin und Diana legen vor allem auf Chaos Wert.':'Du steuerst Martin und Diana. Das Katzenkommando hält die Stellung.';
  }
- function start(){if(!booted)return;audio.unlock();started=true;lastUnit=null;setScreen('playing');setCameraView(layout.touch?'overview':'follow');game.start({mode,playerTeam,difficulty});audio.event({type:'start'});save();updateHUD();if(state==='playing')canvas.focus({preventScroll:true});}
+ let introEnd=0,splashEnd=0;
+$('crewIntro').addEventListener('click',()=>{if(introEnd)introEnd=1;});
+ function start(){if(!booted)return;audio.unlock();started=true;
+  splashEnd=0;
+  introEnd=mode==='ai'&&effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches?performance.now()+1450:0;
+  $('crewIntro').hidden=!introEnd;
+  if(introEnd)$('crewIntro').animate([{opacity:0,scale:'.84'},{opacity:1,scale:'1',offset:.16},{opacity:1,offset:.78},{opacity:0}],1450);lastUnit=null;setScreen('playing');setCameraView(layout.touch?'overview':'follow');game.start({mode,playerTeam,difficulty});audio.event({type:'start'});save();updateHUD();if(state==='playing')canvas.focus({preventScroll:true});}
  function pause(reason){if(state!=='playing')return;$('pauseReason').textContent=reason||'Dein Gefecht wartet genau hier auf dich.';setScreen('paused');$('resumeButton').focus({preventScroll:true});}
  function resume(){if(!game||game.phase==='over')return;audio.unlock();setScreen('playing');lastTime=performance.now();updateHUD();canvas.focus({preventScroll:true});}
  function menu(){started=false;setScreen('menu');$('turnBanner').hidden=true;$('toast').classList.remove('visible');setCameraView('follow');syncSettings();$('startButton').focus({preventScroll:true});}
@@ -2127,12 +2165,18 @@
   $('resultCopy').textContent=draw?'Gleichstand. Die Insel braucht eine Pause. Ihr vermutlich eine Revanche.':win===0?'Ted und Lara behalten das letzte Wort. Und die letzte Dose.':'Martin und Diana haben ganze Arbeit geleistet. Der Hausmeister kündigt.';
   $('resultTime').textContent=timeText(game.time);const stats=game.stats||{};
   $('resultDamage').textContent=Math.round(Array.isArray(stats.damage)?stats.damage[draw?playerTeam:win]||0:stats.damage||0);$('resultBest').textContent=Math.round(stats.bestHit||0)+' HP';
+  const champ=game.units.slice().sort((a,b)=>b.hp-a.hp)[0];
+  const award=$('islandAwards')||document.createElement('p');award.id='islandAwards';
+  award.textContent=champ?.hp>0?'Fels in der Brandung · '+names[champ.character]+' · '+Math.ceil(champ.hp)+' HP':'Alle über Bord!';
+  $('resultCopy').after(award);
   $('againButton').focus({preventScroll:true});
  }
  function onEvent(e){
   if(!booted)return;renderer?.event(e);audio.event(e);
+  if(e.type==='splash'&&e.unit&&effects)splashEnd=performance.now()+460;
   if(e.type==='turn'){
    clearInput();setCameraView(layout.touch?'overview':'follow');
+   if(effects&&game.turnNumber>1)renderer._snapCamera=false;
    const u=game?.active;if(!u)return;lastUnit=u.id;const label=names[u.character]||u.name;
    $('bannerTitle').textContent=label.toUpperCase()+' IST AM ZUG';$('bannerText').textContent=game.isHuman?(layout.touch?'Tippe aufs Ziel und dann auf Feuer.':'Zielen. Laden. Loslassen.'):teamNames[u.team]+' tüftelt am nächsten Treffer.';$('turnBanner').hidden=false;turnBannerUntil=performance.now()+2100;
    if(mode==='hotseat'&&started&&state==='playing'){$('handoffPortrait').src=renderer.portrait(u.character,160);$('handoffTitle').textContent=teamNames[u.team].toUpperCase();$('handoffText').textContent=label+' ist dran. Mit „Bereit“ beginnen die '+Math.ceil(game.turnTime)+' Sekunden.';setScreen('handoff');$('handoffButton').focus({preventScroll:true});}
@@ -2145,7 +2189,7 @@
   if(!game||!renderer)return;const u=game.active;if(!u)return;const w=currentWeapon(),inventory=game.inventory(),entry=inventory.find(i=>i.id===w.id)||w;
   for(let t=0;t<2;t++){const units=game.units.filter(x=>x.team===t),hp=units.reduce((n,x)=>n+(x.alive?Math.max(0,x.hp):0),0),maxHp=units.reduce((n,x)=>n+(x.maxHp||100),0);$('teamHp'+t).textContent=Math.ceil(hp);$('teamBar'+t).style.width=clamp(hp/Math.max(1,maxHp)*100,0,100)+'%';const imgs=document.querySelectorAll('.team-status.'+(t?'red':'green')+' .status-faces img');imgs.forEach(img=>{const person=units.find(x=>x.character===img.dataset.face);img.style.opacity=person&&!person.alive?'.25':'1';});}
   $('turnClock').textContent=game.phase==='resolve'?'…':mode==='training'?'∞':Math.max(0,Math.ceil(game.turnTime)).toString().padStart(2,'0');$('turnClock').classList.toggle('urgent',game.phase==='aim'&&game.turnTime<5&&mode!=='training');
-  $('matchClock').textContent=mode==='training'?'TRAINING':timeText(game.time)+' / 05:00';const wind=game.wind||0;$('windLabel').textContent=Math.abs(wind)<2?'WINDSTILL':(wind<0?'WIND LINKS ':'WIND RECHTS ')+Math.round(Math.abs(wind));
+  $('matchClock').textContent=mode==='training'?'TRAINING':timeText(game.time)+' / 05:00';const wind=game.wind||0;$('windLabel').style.setProperty('--dir',wind<0?-1:1);$('windLabel').dataset.calm=String(Math.abs(wind)<2);$('windLabel').textContent=Math.abs(wind)<2?'WINDSTILL':(wind<0?'WIND LINKS ':'WIND RECHTS ')+Math.round(Math.abs(wind));
   if($('activePortrait').dataset.person!==u.character){$('activePortrait').src=renderer.portrait(u.character,112);$('activePortrait').dataset.person=u.character;$('activePortrait').alt=names[u.character];}
   $('activeName').textContent=(names[u.character]||u.name).toUpperCase();$('activeTeam').textContent=game.phase==='resolve'?'EINSCHLAG ABWARTEN':game.isHuman?'DEIN ZUG':'GEGNER AM ZUG';$('activeWeapon').textContent=(w.name||u.weapon)+(game.remainingShots>0?' · 2. Schuss':'');
   const n=entry.remaining;$('ammoLabel').textContent=game.remainingShots>0?'1×':n===Infinity||n==null||n<0?'∞':String(n);
@@ -2317,12 +2361,13 @@
   document.querySelectorAll('[data-face]').forEach(img=>img.src=renderer.portrait(img.dataset.face,100));$('startButton').disabled=false;setScreen('menu');
   const frame=now=>{
    const dt=Math.min(.1,Math.max(0,(now-(lastTime||now))/1000));lastTime=now;
-   if(state==='playing'&&game.phase!=='over'){
+   if(introEnd&&now>=introEnd){$('crewIntro').hidden=true;introEnd=0;clearInput();turnBannerUntil=now+1650;}
+   if(state==='playing'&&game.phase!=='over'&&!introEnd){
     if(charging){charge=clamp(.1+(now-chargeStart)/1400,.1,1);game.active.power=charge;}
     const move=(keys.has('KeyD')||keys.has('ArrowRight')||held('right')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')||held('left')?1:0);
     const up=keys.has('ArrowUp')||held('aimUp')||keys.has('Enter')||held('up'),down=keys.has('ArrowDown')||held('aimDown');
     if(game.canAct&&!(game.active.rope||game.active.jetpack>0)){const a=(keys.has('ArrowUp')||held('aimUp')?1:0)-(keys.has('ArrowDown')||held('aimDown')?1:0);if(a)game.setAim(angle360(game.active.angle+a*(game.active.face===-1?-1:1)*dt*55));}
-    accumulator+=dt;let steps=0;while(accumulator>=1/60&&steps<6&&state==='playing'&&game.phase!=='over'){game.update(1/60,{move,up,down});accumulator-=1/60;steps++;}
+    accumulator+=dt*(now<splashEnd ? .38 : 1);let steps=0;while(accumulator>=1/60&&steps<6&&state==='playing'&&game.phase!=='over'){game.update(1/60,{move,up,down});accumulator-=1/60;steps++;}
     hudClock+=dt;if(hudClock>.08||charging){updateHUD();hudClock=0;}
     if(game.phase==='over'&&state==='playing')result();
    }

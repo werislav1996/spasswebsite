@@ -36,6 +36,29 @@
 .road-info[data-surface=grass]>span{background:#426e27dd;border-color:#bde77c;color:#efffd6}.road-info[data-surface=cobble]>span{background:#775630dd;border-color:#f1ca87;color:#fff0d6}.road-info[data-surface=smooth]>span{background:#0d657cdd;border-color:#95e8f3;color:#d7ffff}.road-info[data-surface=air]>span{background:#56529cdd;border-color:#d5caff;color:#f5efff}
 #app[data-layout=portrait] .road-info{max-width:160px;bottom:calc(100% + 5px)}#app[data-layout=landscape] .road-info{max-width:180px;bottom:calc(100% + 4px)}#app[data-layout=portrait] .road-info>strong,#app[data-layout=landscape] .road-info>strong{font-size:10px}#app[data-compact=true] .road-info{display:none}
 .audio-mix{border:0;border-top:1px solid #bfd8e8;padding:15px 0 0;margin:18px 0 0;min-width:0}.audio-mix legend{color:#176b9d;font:italic 700 17px 'Kart Display',Arial,sans-serif;padding:0 10px 0 0}.audio-mix>div{margin:8px 0 12px}.audio-mix label{display:flex;justify-content:space-between;align-items:center;gap:12px;color:#315d78;font:700 11px/1.3 Arial,sans-serif;letter-spacing:.4px}.audio-mix output{color:#1478b6;font-variant-numeric:tabular-nums}.audio-mix input{display:block;width:100%;height:30px;margin:3px 0 0;cursor:pointer;accent-color:#0878d4;touch-action:pan-y}.audio-mix input:disabled{opacity:.4;cursor:default}
+/* Burger Cup paddock */
+#app #menu .selection-sheet{border:3px solid #fff;box-shadow:0 7px #164384,0 13px 30px #072a5870}
+#driverGrid .driver-card{transition:transform .18s,box-shadow .18s}
+#driverGrid .driver-card[aria-pressed=true]{transform:translateY(-4px) rotate(-2deg);box-shadow:0 4px var(--card-color)}
+#driverGrid .driver-card[aria-pressed=true] img{animation:rev 1.1s ease-in-out infinite alternate}
+#cupModes{display:flex;gap:5px;margin:9px 0 6px}
+#cupModes button,#rotateKart{border:2px solid #17477a;background:#edf7ff;color:#113f70;border-radius:7px;flex:1;padding:7px 3px;font:bold 13px/1.2 system-ui;cursor:pointer}
+#cupModes button[aria-pressed=true]{background:#ffce2b;box-shadow:0 2px #ad601c;color:#132e58}
+#rotateKart{flex:none;min-width:48px}
+#app #positionValue{font-size:clamp(46px,9vmin,104px);line-height:.9;color:#ffdb4f;paint-order:stroke fill;-webkit-text-stroke:4px #143567;text-shadow:3px 4px #11316b}
+#cupPodium{display:flex;align-items:end;justify-content:center;gap:4px;margin:12px 0}
+#cupPodium div{display:grid;width:29%;justify-items:center;color:#133568;font:bold 12px/1.25 system-ui}
+#cupPodium img{height:clamp(40px,8vh,76px);max-width:100%;object-fit:contain;animation:rise .5s ease-out}
+#cupPodium b{width:100%;text-align:center;padding:6px 2px;background:#cddfea;border:2px solid #193b68;box-shadow:inset 0 -4px #0002}
+#cupPodium div:nth-child(2) b{background:#ffcf33;padding-bottom:23px}
+#cupPodium div:last-child b{background:#f2a16c}
+#cupPodium svg{width:27px;height:27px;fill:#ffb800;color:#ae580c}
+#cupTable{background:#143466;color:white;padding:7px 9px;font:bold 13px/1.4 system-ui;border-radius:6px;margin-bottom:9px}
+#app .result-modal{max-height:95dvh;overflow:auto}
+@keyframes rev{to{transform:translateY(-3px) rotate(4deg)}}
+@keyframes rise{from{transform:translateY(20px);opacity:0}}
+@media(max-height:520px){#cupModes{margin:4px 0}#cupModes button{font-size:12px;padding:5px 1px}#app #positionValue{font-size:39px}}
+@media(prefers-reduced-motion:reduce){#driverGrid .driver-card[aria-pressed=true] img,#cupPodium img{animation:none}}
 </style><!--
 
 FONT LICENSE
@@ -189,6 +212,7 @@ THE SOFTWARE.
   <div class="selection-sheet"><div class="section-heading"><h2>DEIN FAHRER</h2><span id="selectedName">MARTIN</span></div><div id="driverGrid" class="driver-grid" role="group" aria-label="Fahrer wählen"></div>
    <div class="driver-description"><div><strong id="kartName">Burger GT</strong><span id="driverTagline">Tief. Breit. Hungrig.</span></div><span class="special-tag"><svg><use href="#ico-star"/></svg><b id="driverSpecial">Burgerboost</b></span></div>
    <div class="driver-stats" aria-label="Fahrereigenschaften"><div><span>TEMPO</span><i><b id="statSpeed"></b></i></div><div><span>ANTRITT</span><i><b id="statAcceleration"></b></i></div><div><span>LENKUNG</span><i><b id="statHandling"></b></i></div></div>
+   <div id="cupModes" role="group" aria-label="Rennmodus"><button id="singleMode" aria-pressed="true">Einzelrennen</button><button id="cupMode" aria-pressed="false">Burger Cup</button><button id="rotateKart" aria-label="Kart um 45 Grad drehen">↻ 45°</button></div>
    <div class="section-heading track-heading"><h2>DEINE STRECKE</h2><span>3 RUNDEN</span></div><div id="trackGrid" class="track-grid" role="group" aria-label="Rennstrecke wählen"></div>
    <p id="trackDescription" class="track-description"></p>
    <button id="startButton" class="primary start" disabled><svg><use href="#ico-flag"/></svg><span>AB AUF DIE STRECKE!<small>DU GEGEN DIE ANDEREN DREI</small></span><kbd>ENTER</kbd></button>
@@ -229,7 +253,7 @@ THE SOFTWARE.
 <div><label for="effectsVolume">EFFEKTE & SIGNALE <output id="effectsVolumeValue" for="effectsVolume">85 %</output></label><input id="effectsVolume" type="range" min="0" max="100" step="1" value="85"></div>
 </fieldset><button id="settingsDone" class="primary">PASST. WEITER!</button></div></section>
  <section id="helpModal" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="modal help-modal"><button id="closeHelp" class="close" aria-label="Hilfe schließen"><svg><use href="#ico-close"/></svg></button><p class="eyebrow">DEINE IDEALLINIE BEGINNT HIER.</p><h2 id="helpTitle">SO HOLST DU DEN CUP.</h2><div class="help-steps"><article><svg><use href="#ico-wheel"/></svg><h3>GAS & LENKEN</h3><p><b>PC:</b> W oder Pfeil hoch gibt Gas. A/D oder links/rechts lenken. S oder Pfeil runter bremst. <b>Handy:</b> LINKS oder RECHTS halten; rechts liegen DRIFT, ITEM und die große BREMSE. In den Einstellungen kannst du alternativ die fein dosierbare Analoglenkung einschalten. AUTO-GAS ist auf Touchgeräten anfangs aktiv.</p></article><article><svg><use href="#ico-drift"/></svg><h3>DRIFT & MINI-TURBO</h3><p>Mit Tempo einlenken und <b>SPACE / SHIFT</b> oder <b>DRIFT</b> halten: Nach dem kleinen Hüpfer rutscht das Heck kontrolliert aus. Weiter einlenken macht den Bogen enger; Gegenlenken macht ihn weiter. Zunächst entsteht heller Reifenrauch. Sobald die Funken blau werden, ist dein Mini-Turbo bereit; Orange und Violett geben mehr Schub. Loslassen löst den geladenen Turbo aus. Kurz bremsen hilft, den Kurvenradius zu kontrollieren. Auf einer Rampe in der Luft erneut tippen: Der Trick bringt einen Schub bei der Landung.</p></article><article><svg><use href="#ico-box"/></svg><h3>ITEMS & MÜNZEN</h3><p>Durch eine Itemkiste fahren und das Roulette abwarten. <b>E / ENTER</b> oder <b>ITEM</b> setzt dein Item ein. Zehn Münzen erhöhen dein Höchsttempo etwas. Ein Treffer kostet Tempo und einige Münzen; ein Schild fängt ihn ab.</p></article></div><h3>DREI RUNDEN. VIER FAHRER.</h3><p>Du fährst gegen die drei anderen Figuren. Folge der Straße und den Streckenmarkierungen. Wiesen und Randflächen bremsen. Die Runde zählt nach einer vollständigen Umrundung in Fahrtrichtung. Mit <b>ESC / P</b> pausierst du; <b>R</b> setzt dich mit Zeitverlust sicher zurück auf die Strecke.</p><h3>DEINE LINIE. DEIN VORTEIL.</h3><p>Der Burgerhof belohnt lange Drifts und eine kurze Gras-Innenlinie mit aufgespartem Turbo. In der Chefetage wechseln Höhen, engere Kurven und ein glatter Dachabschnitt. Ted Airlines verbindet schnelle Geraden mit zwei unterschiedlichen Sprüngen. Pflaster hörst und spürst du am Kart; glatte Flächen verlangen frühere Lenkkorrekturen. Items und Münzen liegen bewusst auf verschiedenen Linien. Abschnitt und Belag stehen über dem Tacho.</p><h3>DEINE ITEMS</h3><div id="itemGuide" class="item-guide"></div><h3>DEIN PERSÖNLICHES SPECIAL</h3><div id="specialGuide" class="special-guide"></div><p class="fine-print">Ein Rennen endet bei deiner Zieldurchfahrt, spätestens nach vier Minuten. Bestzeiten werden für Fahrer und Streckenversion auf diesem Gerät gespeichert.</p><button id="helpDone" class="primary">VERSTANDEN. VOLLGAS!</button></div></section>
- <section id="resultModal" class="overlay result-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-modal"><p id="resultKicker" class="eyebrow">ZIEL ERREICHT.</p><h2 id="resultTitle">DEIN RENNEN.</h2><div class="result-headline"><img id="resultFace" alt="Dein Fahrer"><div><span id="resultPlace">1. PLATZ</span><strong id="resultTime">2:12.40</strong><small id="resultTrack">BURGERHOF-RING</small></div></div><div id="resultRankings" class="result-rankings"></div><div class="result-details"><div><span>BESTE RUNDE</span><strong id="resultBestLap">—</strong></div><div><span>MINI-TURBOS</span><strong id="resultDrifts">0</strong></div><div><span>ITEMS BENUTZT</span><strong id="resultItems">0</strong></div></div><button id="againButton" class="primary">REVANCHE!</button><button id="resultMenuButton" class="secondary full">FAHRER & STRECKE WÄHLEN</button></div></section>
+ <section id="resultModal" class="overlay result-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="modal result-modal"><p id="resultKicker" class="eyebrow">ZIEL ERREICHT.</p><h2 id="resultTitle">DEIN RENNEN.</h2><div class="result-headline"><img id="resultFace" alt="Dein Fahrer"><div><span id="resultPlace">1. PLATZ</span><strong id="resultTime">2:12.40</strong><small id="resultTrack">BURGERHOF-RING</small></div></div><div id="cupPodium"></div><div id="cupTable" hidden></div><div id="resultRankings" class="result-rankings"></div><div class="result-details"><div><span>BESTE RUNDE</span><strong id="resultBestLap">—</strong></div><div><span>MINI-TURBOS</span><strong id="resultDrifts">0</strong></div><div><span>ITEMS BENUTZT</span><strong id="resultItems">0</strong></div></div><button id="againButton" class="primary">REVANCHE!</button><button id="resultMenuButton" class="secondary full">FAHRER & STRECKE WÄHLEN</button></div></section>
  <noscript><div class="no-script">Bitte aktiviere JavaScript und öffne Martin Kart in einem Browser.</div></noscript>
 </main>
 <script>window.THREE={};(function(exports){
@@ -78974,7 +78998,7 @@ exports.createCanvasElement = createCanvasElement;
       let fov;
       if(mode==='menu'){
         const menuPortrait=this.width<=this.height&&(this.touch||this.width<1000);
-        const angle=yaw+.72+(this.reducedMotion?0:Math.sin(this.time*.18)*.12),distance=menuPortrait?this.height*.044:10.4;
+        const angle=yaw+.72+(this.showroomAngle||0)+(this.reducedMotion?0:Math.sin(this.time*.18)*.12),distance=menuPortrait?this.height*.044:10.4;
         this.cameraWant.set(pos.x+Math.sin(angle)*distance,pos.y+(menuPortrait?distance*.42:5.3),pos.z+Math.cos(angle)*distance);
         this.lookWant.set(pos.x,pos.y+(menuPortrait?2.1:1.45),pos.z);fov=menuPortrait?45:43;
         this.camera.setViewOffset(this.width,this.height,-this.width*(menuPortrait?.30:.23),menuPortrait?this.height*.5-(128+number(this.safeTop)):0,this.width,this.height);
@@ -80071,12 +80095,28 @@ exports.createCanvasElement = createCanvasElement;
   if(next==='menu'||next==='error'||next==='settings'||next==='help'){$('raceNotice').hidden=true;noticeTime=0;}
  }
  function bestKey(trackId=prefs.trackId,character=prefs.character){return trackId+':'+character+':route'+(KART_TRACK_BY_ID[trackId]?.recordVersion||3);}
+ let cupMode=false,cup=null;
+ function cupSelection(enabled){
+  cupMode=enabled;
+  $('cupMode').setAttribute('aria-pressed',String(enabled));
+  $('singleMode').setAttribute('aria-pressed',String(!enabled));
+  document.querySelector('.track-heading h2').textContent=enabled?'STARTSTRECKE':'DEINE STRECKE';
+  $('startButton').querySelector('span').innerHTML=enabled?'CUP STARTEN<small>3 RENNEN · 5 / 3 / 2 / 1 PUNKTE</small>':'AB AUF DIE STRECKE!<small>DU GEGEN DIE ANDEREN DREI</small>';
+  updateSelection();
+ }
+ $('cupMode').onclick=()=>cupSelection(true);
+ $('singleMode').onclick=()=>cupSelection(false);
+ $('rotateKart').onclick=()=>{if(renderer)renderer.showroomAngle=(renderer.showroomAngle||0)+Math.PI/4;};
+ function cupStandings(){
+  return cast.map(c=>({id:c.id,points:cup.results.reduce((total,order)=>total+([5,3,2,1][order.indexOf(c.id)]||0),0)}))
+   .sort((a,b)=>b.points-a.points||cup.results.at(-1).indexOf(a.id)-cup.results.at(-1).indexOf(b.id));
+ }
  function updateSelection(){const character=byId[prefs.character],track=tracks.find(t=>t.id===prefs.trackId);
   app.style.setProperty('--driver',character.color);$('selectedName').textContent=character.name.toUpperCase();$('kartName').textContent=character.kartName;$('driverTagline').textContent=character.tagline;$('driverSpecial').textContent=character.specialName;
   for(const [id,stat]of [['statSpeed','speed'],['statAcceleration','acceleration'],['statHandling','handling']]){$(id).style.width=character.stats[stat]*20+'%';$(id).parentElement.setAttribute('aria-label',character.stats[stat]+' von 5');}
   document.querySelectorAll('.driver-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===prefs.character)));
   document.querySelectorAll('.track-card').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.track===prefs.trackId)));
-  $('trackDescription').textContent=track.description;$('heroTrackName').textContent=track.name.toUpperCase();$('menuBest').textContent=timeString(prefs.bests[bestKey()]?.time);
+  $('trackDescription').textContent=cupMode?tracks.map((_,i)=>tracks[(tracks.indexOf(track)+i)%tracks.length].name).join(' → '):track.description;$('heroTrackName').textContent=track.name.toUpperCase();$('menuBest').textContent=timeString(prefs.bests[bestKey()]?.time);
   if(game){game.reset({trackId:prefs.trackId,character:prefs.character});game.assist=prefs.assist;game.pause(true);}
   if(audio){audio.setTrack(prefs.trackId);audio.update(0,game);}lastItemKey='';lastRankingKey='';lastRoadKey='';persist();
  }
@@ -80103,12 +80143,17 @@ exports.createCanvasElement = createCanvasElement;
  }
  function volumeControls(){for(const key of Object.keys(volumeDefaults)){const value=Math.round(prefs.volumes[key]*100),control=$(key+'Volume');control.value=String(value);control.disabled=!prefs.sound||(key==='music'&&!prefs.music);control.setAttribute('aria-valuetext',value+' Prozent');$(key+'VolumeValue').textContent=value+' %';}}
  function settingsToUI(){for(const [id,key]of [['autoGasSetting','autoGas'],['analogSetting','analogSteering'],['assistSetting','assist'],['soundSetting','sound'],['musicSetting','music'],['effectsSetting','effects']])$(id).checked=prefs[key];$('soundButton').setAttribute('aria-pressed',String(prefs.sound));$('soundButton').setAttribute('aria-label',prefs.sound?'Ton ausschalten':'Ton einschalten');app.dataset.effects=String(prefs.effects);volumeControls();if(audio){audio.setEnabled(prefs.sound);audio.setMusic(prefs.music);audio.setVolumes(prefs.volumes);}if(game)game.assist=prefs.assist;}
- function startRace(){if(!ready)return;unlockAudio();clearInputs();finishDelay=0;recordMessage=false;noticeTime=0;toastTime=0;$('toast').classList.remove('show');lastItemKey='';lastRankingKey='';
-  audio.setTrack(prefs.trackId);audio.setEnabled(prefs.sound);audio.setMusic(prefs.music);audio.update(0,game);setScreen('playing');game.start({trackId:prefs.trackId,character:prefs.character,assist:prefs.assist,seed:Math.floor(Math.random()*4294967296)});audio.update(0,game);$('raceModeLabel').textContent=game.track.name.toUpperCase();$('mapCaption').textContent='3 RUNDEN · 4 FAHRER';applyLayout();updateHUD();focusSoon('raceCanvas');
+ function startRace(){if(!ready)return;
+  if(screen==='menu'||(screen==='result'&&cup?.results.length===tracks.length)){
+   cup=cupMode?{first:tracks.findIndex(t=>t.id===prefs.trackId),results:[]}:null;
+  }
+  const raceId=cup?tracks[(cup.first+cup.results.length)%tracks.length].id:prefs.trackId;
+  unlockAudio();clearInputs();finishDelay=0;recordMessage=false;noticeTime=0;toastTime=0;$('toast').classList.remove('show');lastItemKey='';lastRankingKey='';
+  audio.setTrack(raceId);audio.setEnabled(prefs.sound);audio.setMusic(prefs.music);audio.update(0,game);setScreen('playing');game.start({trackId:raceId,character:prefs.character,assist:prefs.assist,seed:Math.floor(Math.random()*4294967296)});audio.update(0,game);$('raceModeLabel').textContent=game.track.name.toUpperCase();$('mapCaption').textContent=cup?'CUP · RENNEN '+(cup.results.length+1)+' / '+tracks.length:'3 RUNDEN · 4 FAHRER';applyLayout();updateHUD();focusSoon('raceCanvas');
  }
  function pauseGame(reason='Dein Rennen wartet auf dich.'){if(screen!=='playing')return;$('pauseReason').textContent=reason;if(audio)audio.event({type:'pause'});setScreen('paused');focusSoon('resumeButton');}
  function resumeRace(){uiSound('resume');setScreen('playing');focusSoon('raceCanvas');}
- function backToMenu(){finishDelay=0;noticeTime=0;setScreen('menu');updateSelection();applyLayout();focusSoon('startButton');}
+ function backToMenu(){cup=null;finishDelay=0;noticeTime=0;setScreen('menu');updateSelection();applyLayout();focusSoon('startButton');}
  function openModal(kind){if(!ready)return;unlockAudio();if(screen==='playing')pauseGame();modalOrigin=screen==='paused'?'paused':screen==='result'?'result':'menu';settingsToUI();setScreen(kind);focusSoon(kind==='settings'?'autoGasSetting':'helpDone');}
  function closeModal(){uiSound('click');setScreen(modalOrigin);if(modalOrigin==='paused')focusSoon('resumeButton');else if(modalOrigin==='result')focusSoon('againButton');else focusSoon('startButton');}
  function useItem(){if(screen!=='playing')return;unlockAudio();if(game.player.itemRoll>0){toast('Das Roulette läuft …',.7);return;}if(!game.player.item){toast('Fahr durch eine Action-Kiste!',1.2);return;}game.useItem();updateHUD();}
@@ -80176,7 +80221,7 @@ exports.createCanvasElement = createCanvasElement;
   const surface=r.airborne?'air':r.surface||'asphalt',roadKey=(r.sectionId||'')+':'+surface;
   if(roadKey!==lastRoadKey){lastRoadKey=roadKey;$('sectionLabel').textContent=r.sectionName||game.track.name;$('surfaceLabel').textContent=r.airborne?'IN DER LUFT':window.KART_SURFACES?.[surface]?.label||'ASPHALT';$('roadInfo').dataset.surface=surface;}
   let held=r.item,item=held?itemById[held]:null;if(r.itemRoll>0){const ix=Math.floor(game.time/.085)%items.length;item=items[ix];rouletteIcon=ix;}
-  const key=(r.itemRoll>0?'roll'+rouletteIcon:r.item||'empty')+':'+r.id;if(key!==lastItemKey){lastItemKey=key;$('itemIcon').innerHTML=icon(item?.icon||'box');$('itemName').textContent=r.itemRoll>0?'ROULETTE':item?.shortName||'ACTION-KISTE';$('itemSlot').style.setProperty('--item-color',item?.color||'#c6edff');$('itemSlot').className='item-slot'+(r.itemRoll>0?' rolling':item?' ready':' empty');$('itemSlot').setAttribute('aria-label',r.itemRoll>0?'Item-Roulette läuft':item?(held==='special'?byId[r.id].specialName:item.name)+' benutzen':'Noch kein Item. Fahre durch eine Action-Kiste.');$('itemButton').innerHTML=icon(item?.icon||'box')+'<strong>ITEM</strong>';$('itemButton').classList.toggle('ready',!!held&&!(r.itemRoll>0));}
+  const key=(r.itemRoll>0?'roll'+rouletteIcon:r.item||'empty')+':'+r.id;if(key!==lastItemKey){if(r.item&&!r.itemRoll&&prefs.effects)$('itemIcon').animate([{scale:'.65'},{scale:'1.25',offset:.6},{scale:'1'}],340);lastItemKey=key;$('itemIcon').innerHTML=icon(item?.icon||'box');$('itemName').textContent=r.itemRoll>0?'ROULETTE':item?.shortName||'ACTION-KISTE';$('itemSlot').style.setProperty('--item-color',item?.color||'#c6edff');$('itemSlot').className='item-slot'+(r.itemRoll>0?' rolling':item?' ready':' empty');$('itemSlot').setAttribute('aria-label',r.itemRoll>0?'Item-Roulette läuft':item?(held==='special'?byId[r.id].specialName:item.name)+' benutzen':'Noch kein Item. Fahre durch eine Action-Kiste.');$('itemButton').innerHTML=icon(item?.icon||'box')+'<strong>ITEM</strong>';$('itemButton').classList.toggle('ready',!!held&&!(r.itemRoll>0));}
   const drift=!!r.driftDir&&r.speed>5,hop=r.driftState==='hop'&&pressedDrift(),boost=r.boostTime>0,readyTier=r.driftBoostReady===false?0:r.driftTier||0;
   $('driftDisplay').hidden=(!drift&&!boost&&!hop)||screen==='result'||!!layout?.hideDrift;
   $('driftDisplay').dataset.tier=String(drift?readyTier:boost?Math.max(1,r.boostTier||1):0);
@@ -80196,13 +80241,26 @@ exports.createCanvasElement = createCanvasElement;
   recordMessage=finished&&Number.isFinite(result.time)&&(!Number.isFinite(previous)||result.time<previous);if(recordMessage){prefs.bests[key]={time:result.time,date:new Date().toISOString(),position:result.position};persist();}
   $('resultKicker').textContent=recordMessage?'NEUE PERSÖNLICHE BESTZEIT.':finished?'ZIEL ERREICHT.':'VIER MINUTEN. VOLLER EINSATZ.';$('resultTitle').textContent=result.position===1&&finished?'DER CUP IST DEIN!':result.position<=3&&finished?'AB AUFS PODIUM!':'NOCH EINE RUNDE?';$('resultFace').src=portraitURLs[result.character];$('resultFace').alt=character.name;$('resultPlace').textContent=result.position+'. PLATZ';$('resultTime').textContent=timeString(result.time);$('resultTrack').textContent=game.track.name.toUpperCase();
   $('resultRankings').innerHTML=result.rankings.map(r=>'<div class="result-row'+(r.id===result.character?' player':'')+'"><span>'+r.position+'.</span><img src="'+portraitURLs[r.id]+'" alt=""><span class="result-name">'+byId[r.id].name.toUpperCase()+(r.id===result.character?'<small>DU</small>':'')+'</span><strong>'+ (r.finished?timeString(r.time):'OFFEN')+'</strong></div>').join('');
+  if(cup)cup.results.push(result.rankings.map(r=>r.id));
+  const overall=cup?cupStandings():result.rankings,final=cup&&cup.results.length===tracks.length;
+  $('cupTable').hidden=!cup;
+  $('againButton').textContent=cup?(final?'CUP WIEDERHOLEN':'NÄCHSTES RENNEN →'):'REVANCHE!';
+  if(cup){
+    $('resultKicker').textContent='BURGER CUP · '+cup.results.length+' / '+tracks.length;
+    $('resultTitle').textContent=final?byId[overall[0].id].name.toUpperCase()+' HOLT DEN POKAL!':'CUP-ZWISCHENSTAND';
+    $('cupTable').textContent=overall.map((r,i)=>(i+1)+'. '+byId[r.id].name+' '+r.points+' P.').join(' · ')+' · Bei Gleichstand zählt das letzte Rennen.';
+  }else if(result.position===1&&finished)$('resultTitle').textContent='RENNEN GEWONNEN!';
+  $('cupPodium').innerHTML=[1,0,2].map(i=>{
+    const id=overall[i].id;
+    return '<div>'+(!i?icon('trophy'):'')+'<img alt="" src="'+portraitURLs[id]+'"><b>'+(i+1)+'. '+byId[id].name+'</b></div>';
+  }).join('');
   $('resultBestLap').textContent=timeString(result.bestLap);$('resultDrifts').textContent=result.drifts||0;$('resultItems').textContent=result.itemsUsed||0;setScreen('result');$('raceNotice').hidden=true;focusSoon('againButton');
  }
  function fatal(message,error){ready=false;if(error)console.error('Martin Kart:',error);$('errorCopy').textContent=message;setScreen('error');}
  function loop(stamp){const dt=lastStamp?clamp((stamp-lastStamp)/1000,0,.05):0;lastStamp=stamp;
   try{if(ready){if(screen==='playing')game.update(dt,input());if(screen==='finish'){finishDelay-=dt;if(finishDelay<=0)showResults();}
    if(noticeTime>0&&screen!=='paused'&&screen!=='settings'&&screen!=='help'){noticeTime-=dt;if(noticeTime<=0)$('raceNotice').hidden=true;}if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show');}
-   const raceView=['playing','paused','finish','result'].includes(screen)||(['settings','help'].includes(screen)&&modalOrigin==='paused');renderer.render(game,raceView&&screen!=='playing'&&screen!=='finish'&&screen!=='result'?0:dt,{mode:screen==='result'||screen==='finish'?'result':raceView?'race':'menu',character:prefs.character,trackId:prefs.trackId,safeTop:layout?.safe?.top||0,reducedMotion:!prefs.effects});audio.update(dt,game);
+   const raceView=['playing','paused','finish','result'].includes(screen)||(['settings','help'].includes(screen)&&modalOrigin==='paused');renderer.render(game,raceView&&screen!=='playing'&&screen!=='finish'&&screen!=='result'?0:dt,{mode:screen==='result'||screen==='finish'?'result':raceView?'race':'menu',character:prefs.character,trackId:raceView?game.track.id:prefs.trackId,safeTop:layout?.safe?.top||0,reducedMotion:!prefs.effects});audio.update(dt,game);
    hudTick+=dt;if(raceView&&(hudTick>=.065||frame<3)){hudTick=0;updateHUD();}frame++;
   }}catch(error){fatal('Beim Rennen ist ein Fehler aufgetreten. Starte es bitte neu.',error);}requestAnimationFrame(loop);
  }

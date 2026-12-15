@@ -2,7 +2,7 @@
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
-**Stand nach Phase 1** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
+**Stand nach Phase 2** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
 
 ## Entscheidungen vor dem Start
 
@@ -15,7 +15,7 @@ Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 | Reihenfolge | Umfang | Schwerpunkt | Stand |
 | --- | --- | --- | --- |
 | 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | 3 umgesetzt, Mortal Tedbat zurückgestellt |
-| 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | Offen |
+| 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | 5 umgesetzt |
 | 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | Offen |
 | 4 | 5 Spiele | Details und Atmosphäre | Offen |
 | Zurückgestellt | 1 Spiel | Moorhuhn | Keine Änderung geplant |
@@ -78,42 +78,47 @@ Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prü
 
 ## Paket 2 – Charakter und Inszenierung
 
+Im Browser geprüft wurden die Menüs und Spielstarts auf Desktop sowie im Hoch- und Querformat. Für die Ergebnisanzeigen wurden Spielstände im Test gezielt gesetzt. Die Verständlichkeit des Sandwich-Streichs ohne Erklärung bleibt für eine erste Spielrunde mit neuen Spielern offen.
+
+Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringen 5, 3, 2 und 1 Punkt. Bei Gleichstand entscheidet das letzte Rennen. Der Cup läuft in der aktuellen Sitzung.
+
 ### Ted Wars · P1 · grosser Aufwand
 [Spiel öffnen](ted-wars.html) · Insel-Comedy im Stil von Worms
 
-- [ ] Inselmenü und Teamvorstellung animieren. Comic-Schrift, Sprechblasen und lebendige Namens- und Lebensanzeigen gestalten.
-- [ ] Wind als Fahne darstellen und die Auswahl als aufklappbaren Koffer mit illustrierten Symbolen gestalten.
-- [ ] Auf dem Handy nur gerade benötigte Bedienelemente zeigen. Inselübersicht und Zoom erhalten.
-- [ ] Kamera beim Zugwechsel führen, lustige Momente kurz verlangsamen und persönliche Auszeichnungen in der Abschlussstatistik vergeben.
+- [x] Inselmenü und Teamvorstellung animieren. Comic-Schrift, Sprechblasen und lebendige Namens- und Lebensanzeigen gestalten.
+- [x] Wind als Fahne darstellen und die Auswahl als aufklappbaren Koffer mit illustrierten Symbolen gestalten.
+- [x] Auf dem Handy nur gerade benötigte Bedienelemente zeigen. Inselübersicht und Zoom erhalten.
+- [x] Kamera beim Zugwechsel führen, lustige Momente kurz verlangsamen und persönliche Auszeichnungen in der Abschlussstatistik vergeben.
 
 ### Ted’s Pro Skater · P1 · mittlerer bis grosser Aufwand
 [Spiel öffnen](teds-pro-skater.html) · Skatevideos und Punk-Magazine der 2000er
 
-- [ ] Beklebtes Skateboard als Menü, schräge Schrift, Papierschnipsel, animierte Skater und Polaroids für die Spots gestalten.
-- [ ] Tricknamen gross einblenden, Kombo-Farben steigern sowie Balance und Special klar hervorheben.
-- [ ] Kurze Standbilder bei starken Tricks erproben, ohne den Spielfluss zu unterbrechen. Besten Trick und längste Kombo im Ergebnis zeigen.
+- [x] Beklebtes Skateboard als Menü, schräge Schrift, Papierschnipsel, animierte Skater und Polaroids für die Spots gestalten.
+- [x] Tricknamen gross einblenden, Kombo-Farben steigern sowie Balance und Special klar hervorheben.
+- [x] Kurze Standbilder bei starken Tricks erproben, ohne den Spielfluss zu unterbrechen. Besten Trick und längste Kombo im Ergebnis zeigen.
 
 ### Call of Teddy – Diana’s Revenge · P2
 [Spiel öffnen](callofteddy.html) · Filmischer Einsatz
 
-- [ ] Briefing mit Einsatzkarte und animierte Titel für Hauptquartier, Dianas Gegenangriff und Rückweg mit dem Futterkoffer gestalten.
-- [ ] Funksprüche als kurze Untertitel zeigen. Ziel, Radar und Hinweise auf dem Handy so anordnen, dass die Sicht frei bleibt.
-- [ ] Einsatzbericht mit den drei abgeschlossenen Abschnitten gestalten.
+- [x] Briefing mit Einsatzkarte und animierte Titel für Hauptquartier, Dianas Gegenangriff und Rückweg mit dem Futterkoffer gestalten.
+- [x] Funksprüche als kurze Untertitel zeigen. Ziel, Radar und Hinweise auf dem Handy so anordnen, dass die Sicht frei bleibt.
+- [x] Einsatzbericht mit den drei abgeschlossenen Abschnitten gestalten.
 
 ### Martin Kart – Burger Cup · P2
 [Spiel öffnen](martin-kart.html) · Farbenfroher Fun-Racer
 
-- [ ] Fahrerwahl animieren, Fahrzeug drehbar präsentieren und Cup-Auswahl übersichtlich gestalten.
-- [ ] Platzierung vergrössern und das aktuelle Item dynamisch hervorheben.
-- [ ] Pokalsiegerehrung mit den eigenen Fahrern inszenieren.
+- [x] Fahrerwahl animieren, Fahrzeug drehbar präsentieren und Cup-Auswahl übersichtlich gestalten.
+- [x] Platzierung vergrössern und das aktuelle Item dynamisch hervorheben.
+- [x] Pokalsiegerehrung mit den eigenen Fahrern inszenieren.
 
 ### Untitled Ted Game · P2
 [Spiel öffnen](untitled-ted-game.html) · Minimalistisches, humorvolles Bilderbuch
 
-- [ ] Aufgaben handschriftlich darstellen und bei Erfolg sichtbar durchstreichen. Bedienelemente dezent halten.
-- [ ] Bewohner auf fehlende Gegenstände mit Gedankenblasen und sichtbaren Reaktionen antworten lassen.
-- [ ] Am Sandwich-Streich testen, ob Diebstahl, erledigte Aufgabe und Martins Reaktion ohne Erklärung verständlich sind.
-- [ ] In Frühstück und Feierabend prüfen, ob das kurze Ablenkungsfenster nach dem Miau gut erkennbar bleibt.
+- [x] Aufgaben handschriftlich darstellen und bei Erfolg sichtbar durchstreichen. Bedienelemente dezent halten.
+- [x] Bewohner auf fehlende Gegenstände mit Gedankenblasen und sichtbaren Reaktionen antworten lassen.
+- [x] Sandwich-Streich in beiden Tagesabläufen prüfen, einschliesslich Martins Reaktion und abgehakter Aufgabe.
+- [ ] Mit neuen Spielern prüfen, ob der Streich ohne Erklärung verständlich ist.
+- [x] In Frühstück und Feierabend prüfen, ob das kurze Ablenkungsfenster nach dem Miau gut erkennbar bleibt.
 
 ## Paket 3 – Arcade-Feeling
 

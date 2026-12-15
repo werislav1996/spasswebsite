@@ -58,6 +58,28 @@
 .routine-copy{margin:8px 0 0;font-size:13px;font-weight:700;line-height:1.35;color:#3c5647}
 .distraction-hud{position:absolute;z-index:3;top:10px;right:10px;display:flex;align-items:center;gap:9px;max-width:calc(100% - 20px);border:2px solid var(--ink);border-radius:11px;background:var(--mint);box-shadow:2px 2px 0 #243c3333;padding:6px 10px;color:var(--ink);font-size:13px;font-weight:900;line-height:1.3;pointer-events:none}
 #distraction-time{min-width:3ch;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+@font-face{font-family:Notiz;src:url(assets/fonts/caveat.ttf);font-weight:400 700;font-display:swap}
+#app .mission-note,#app #taskbar{background:repeating-linear-gradient(0deg,#fffae9 0 24px,#dfecdf 24px 25px);box-shadow:0 4px 0 #3b4f3722}
+#app .mission-note{transform:rotate(-2deg);border-radius:1px;border:0;position:relative}
+#app .mission-note:before{content:'';position:absolute;width:32%;height:20px;left:34%;top:-9px;background:#ebce92a1;transform:rotate(-4deg)}
+#app .mission-note :is(strong,small),#app .task-copy strong,#app .routine-options span,#app #mission-note-title,#app .board-heading strong,#app .speech-note{font:700 23px/1.04 Notiz,cursive;letter-spacing:0}
+#app .mission-note small{font-size:19px}
+#app #taskbar .task-copy{position:relative;overflow:visible}
+#app #taskbar .task-copy strong{text-decoration:none}
+#app .task-copy:after{content:'';position:absolute;top:36%;left:-3%;width:106%;height:3px;background:#be4938;border-radius:40%;transform-origin:left;transform:rotate(-6deg) scaleX(0);transition:transform .45s ease-out}
+#app .is-done .task-copy:after{transform:rotate(-6deg) scaleX(1)}
+#app .is-carrying .task-icon{animation:sneak .65s ease-in-out infinite alternate}
+#app .is-done .task-check{background:#78b094}
+#app #distraction-hud{border:0;border-radius:2px;background:#fff9e5;box-shadow:1px 3px 4px #292a2440;font:700 20px/1.1 Notiz,cursive;transform:rotate(-2deg);overflow:hidden;padding:7px 12px}
+#distraction-hud:after{content:'';position:absolute;bottom:0;left:0;width:var(--left);height:4px;background:#54a675}
+#app #touch-controls{background:#f8f5df}
+#app #touch-controls button{box-shadow:0 2px #392d2822}
+#app .cast-card:nth-child(odd){transform:rotate(-2deg)}
+#app .cast-card:nth-child(even){transform:rotate(2deg)}
+@keyframes sneak{to{transform:rotate(-12deg) translateY(-3px)}}
+@media(max-width:760px),(max-height:520px){#app #taskbar .task-copy strong{font-size:18px}#app #distraction-hud{font-size:17px}}
+@media(max-width:359px),(orientation:landscape) and (max-width:700px){#app #taskbar .task-copy strong{font-size:15px}}
+@media(prefers-reduced-motion:reduce){#app .is-carrying .task-icon{animation:none}}
 </style>
 </head>
 <body>
@@ -568,6 +590,11 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         const item = this.item(action.itemId);
         if (!item || p.carrying || !['home', 'ground'].includes(item.status)) return;
         item.status = 'carried'; p.carrying = item.id; this._focusItem = null;
+        const owner=s.npcs.find(n=>n.id===item.owner);
+        if(owner&&dist(owner,item)<180&&owner.distractedUntil<=s.time){
+          owner.thoughtUntil=s.time+2.5;
+          this.bubble(owner,phrases[owner.id].missing,2.5);
+        }
         this._phoneTimer = 4;
         this.message(item.id === 'keys' ? 'Schlüssel geschnappt! Zum markierten Blumentopf.' : item.name + ' geschnappt! Ab in deinen Karton.', 3.2);
         this.emit('pickup', { item: item.id }); this.burst(p.x, p.y - 24, '#ffe17a', 6);
@@ -583,7 +610,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this.message(this.allDone() ? 'Alle drei Streiche geschafft! Jetzt selbst in den Karton.' : item.name + ' gesichert! Dieser Streich bleibt erledigt.', 4);
         const n = s.npcs.find(npc => npc.id === item.owner);
         if (n) {
-          n.seenSecured = true; n.calm = 4;
+          n.seenSecured = true; n.calm = 4; n.thoughtUntil=s.time+4;
           const target = item.id === 'keys' ? { x: 175, y: 774 } : item.id === 'sandwich' ? { x: 410, y: 300 } : { x: 1050, y: 380 };
           this.setNPCState(n, 'investigate', target); this.bubble(n, phrases[n.id].done, 4);
         }
@@ -732,7 +759,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         if (n.wait > 0 && n.restAngle !== undefined) n.angle = n.restAngle;
         const own = s.items.find(i => i.owner === n.id);
         if (own && own.status !== 'home' && !n.noticedMissing && dist(n, own.home) < 145) {
-          n.noticedMissing = true; this.bubble(n, phrases[n.id].missing, 2.6);
+          n.noticedMissing = true; n.thoughtUntil=s.time+2.6; this.bubble(n, phrases[n.id].missing, 2.6);
         }
       }
     }
@@ -1449,7 +1476,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       ellipse(ctx, x - 11 + step * .4, y - 2 - step, 9, 4, '#384b40'); ellipse(ctx, x + 11 - step * .4, y - 2 + step, 9, 4, '#384b40');
       const bob = active ? Math.abs(Math.sin(phase)) * 1.7 : Math.sin(phase * .3) * .6;
       ctx.save(); ctx.translate(x, y - bob);
-      const handY = chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
+      const puzzled=npc.thoughtUntil>state.time;
+      const handY = puzzled ? -bodyH-12+Math.sin(phase)*4 : chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
       line(ctx, [[-13, -bodyH + 9], [-23, -bodyH * .56], [-27, handY]], color, 10);
       line(ctx, [[13, -bodyH + 9], [25, -bodyH * .55], [29, handY - step * 2]], color, 10);
       ellipse(ctx, -27, handY, 5, 5, '#d9ad8d', '#9e8c66', 1); ellipse(ctx, 29, handY - step * 2, 5, 5, '#d9ad8d', '#9e8c66', 1);
@@ -1470,7 +1498,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       if (npc.state === 'discovered' || npc.state === 'chase') this.statusBadge('!', x, top - 19 / z, '#e78867', '#fff8e7', 15);
       else if (npc.distractedUntil > state.time) this.statusBadge('?', x, top - 19 / z, '#a9d4a7', '#294e35', 15);
       else if (['attention', 'investigate', 'search'].includes(npc.state)) this.statusBadge('?', x, top - 19 / z, '#f4cd70', '#506448', 15);
-      if (npc.bubble && npc.bubbleTime > 0) this.bubbles.push({ text: npc.bubble, x, y: top - 40 / z, color });
+      if(puzzled||npc.bubble&&npc.bubbleTime>0)this.bubbles.push({
+        text:npc.bubble,x,y:top-40/z,color,thought:puzzled?state.items.find(it=>it.owner===npc.id)?.id:null
+      });
     }
 
     drawTed(p, state, inBox) {
@@ -1579,7 +1609,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         }
         if (current) lines.push(current);
         const shown = lines.slice(0, 2); if (lines.length > 2) shown[1] = shown[1].slice(0, -1) + '…';
-        const w = Math.max(...shown.map(l => ctx.measureText(l).width), 40) + 20, h = shown.length * 17 + 14;
+        const w = bubble.thought?70:Math.max(...shown.map(l => ctx.measureText(l).width), 40) + 20, h = bubble.thought?43:shown.length * 17 + 14;
         const baseX = clamp(point.x, w / 2 + 8, this.width - w / 2 - 8), baseY = clamp(point.y - h / 2, h / 2 + 8, this.height - h / 2 - 8);
         const candidates = [[baseX, baseY], [baseX - w * .75, baseY], [baseX + w * .75, baseY], [w / 2 + 8, h / 2 + 8], [this.width - w / 2 - 8, h / 2 + 8], [baseX, this.height - h / 2 - 12]];
         let choice = null;
@@ -1591,6 +1621,15 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         // A speech line may be omitted in a crowded frame; a face may never be obscured by it.
         if (!choice) continue;
         const x = choice.x, y = choice.y; placed.push(choice.bounds); this.speechBounds.push(choice.bounds);
+        if(bubble.thought){
+          ellipse(ctx,x,y,34,20,'#fffdf4',bubble.color,2);
+          const dx=clamp(point.x-x,-18,18);
+          ellipse(ctx,x+dx,y+21,5,4,'#fffdf4',bubble.color,1.5);
+          ellipse(ctx,x+dx+3,y+28,2.5,2.5,'#fffdf4',bubble.color,1);
+          itemIcon(ctx,bubble.thought,x-7,y,26,-.1);
+          text(ctx,'?',x+15,y,19,INK);
+          continue;
+        }
         rect(ctx, x - w / 2 + 2, y - h / 2 + 3, w, h, 'rgba(28,48,32,.13)', null, 11);
         rect(ctx, x - w / 2, y - h / 2, w, h, '#fffaf0', bubble.color, 11, 2);
         const tailX = clamp(point.x, x - w / 2 + 12, x + w / 2 - 12);
@@ -2156,7 +2195,9 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     ui.distraction.hidden=s.mode!=='playing'||helpOpen||!h.distractions.length;
     if(!ui.distraction.hidden){
       text('distraction-names',h.distractions.map(n=>n.name).join(', ')+' abgelenkt');
-      text('distraction-time',Math.ceil(Math.max(...h.distractions.map(n=>n.time)))+' s');
+      const remaining=Math.max(...h.distractions.map(n=>n.time));
+      ui.distraction.style.setProperty('--left',Math.min(100,remaining*25)+'%');
+      text('distraction-time',Math.ceil(remaining)+' s');
     }
   }
 

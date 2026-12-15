@@ -471,6 +471,35 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 #app[data-effects=false] *,#app[data-effects=false] *:before,#app[data-effects=false] *:after{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
+@font-face{font-family:Tag;src:url(assets/fonts/SedgwickAveDisplay-Regular.ttf);font-display:swap}
+@font-face{font-family:Press;src:url(assets/fonts/bangers.ttf);font-display:swap}
+#menu .menu-panel{background:radial-gradient(#fff1 1px,transparent 1.4px) 0 0/5px 5px,#17151b;color:#fff5d7;border-left:4px dashed #ece2c7;padding-left:18px;padding-right:14px;overflow-y:auto;scrollbar-width:thin}
+#menu #title{font:normal clamp(36px,5.7vw,80px)/.91 Tag,Impact;transform:rotate(-4deg);letter-spacing:0;text-shadow:4px 4px #000}
+#menu #title em{font-family:Tag,Impact;font-style:normal;color:#ceff40}
+#menu .title-sticker{transform:rotate(3deg);background:#ff4f57;color:#151416;border:2px solid #fff4d8}
+#menu .deck{border-radius:48% / 23%;border:2px solid #fff6dc;overflow:hidden;background:repeating-linear-gradient(95deg,#fff1 0 2px,transparent 2px 9px),#242127;transition:transform .2s}
+#menu .deck.selected{background:var(--cast);color:#141414;transform:rotate(-5deg) translateY(-4px)}
+#menu .deck strong{font:21px/.9 Press,Impact;letter-spacing:.05em}
+#menu .deck img{filter:drop-shadow(2px 2px white)}
+#menu .deck.selected strong{color:#17151b}
+[data-layout=landscape] #menu .title-sticker{margin-top:20px;transform:rotate(1deg)}
+#menu .deck.selected img{animation:ride 1.2s infinite alternate ease-in-out}
+#menu #startButton{transform:rotate(-1deg);background:#ceff40;color:#111;border:0;clip-path:polygon(1% 0,99% 3%,100% 92%,96% 100%,24% 95%,0 100%)}
+#spots{display:flex;gap:4%;padding:6px 3% 10px}
+#spots figure{position:relative;flex:1;min-width:0;background:#fff4d7;padding:4px;margin:0;transform:rotate(-5deg);box-shadow:1px 4px 4px #000a;color:#201829;font:18px/1 Press,Impact;text-align:center}
+#spots figure:nth-child(2){transform:rotate(4deg)}
+#spots figure:before{content:'';position:absolute;top:-5px;left:31%;width:38%;height:9px;background:#ead7a98a;transform:rotate(-6deg)}
+#spots svg{width:100%;display:block;margin-bottom:4px}
+#app #comboNames{font:clamp(19px,2.5vw,34px)/1.08 Press,Impact;color:var(--ink-color,#cbff42);letter-spacing:.04em;text-shadow:2px 2px #120f21}
+#app #comboValue{color:var(--ink-color,#cbff42)}
+#app #hudSpecial.ready{background:#583883;box-shadow:0 0 12px #abfc4d}
+#stance{position:absolute;left:50%;top:22%;width:min(130px,26%);height:10px;border:2px solid white;transform:translateX(-50%);background:linear-gradient(90deg,#ff4359,#dfff65,#ff4359);pointer-events:none;z-index:3}
+#stance:after{content:'';position:absolute;top:-5px;height:16px;width:4px;background:#fff;box-shadow:0 0 0 2px #150b22;left:var(--lean)}
+#snap{position:absolute;right:5%;top:24%;width:min(24%,210px);padding:6px 6px 20px;transform:rotate(8deg);background:#fff2ce;z-index:4;pointer-events:none}
+#runCuts{font:21px/1.15 Press,Impact;color:#caff56}
+@keyframes ride{to{transform:translateY(-3px) rotate(5deg)}}
+@media(max-width:700px),(max-height:550px){#menu #title{font-size:38px}#spots figure{font-size:15px}#spots svg{height:36px}#menu .deck strong{font-size:17px}#app #comboNames{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#menu .deck.selected img{animation:none}}
 </style><!-- Embedded font: Barlow Condensed Bold Italic, SIL Open Font License.
 Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
 
@@ -600,6 +629,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <p id="characterCopy" class="character-copy">Vier Pfoten. Ein Brett. Die volle Aufmerksamkeitsspanne einer Katze.</p>
   <button id="startButton" class="main-button start-button" disabled><svg><use href="#i-board"/></svg><span>SESSION STARTEN<small>3 MINUTEN · DEIN BESTER RUN</small></span><kbd>ENTER</kbd></button>
   <div class="secondary-actions"><button id="freeButton" class="secondary-button">FREI FAHREN</button><button id="learnButton" class="secondary-button">TRICKS LERNEN</button></div>
+  <div id="spots" aria-label="Drei Spots der Session"></div>
   <button id="openSetupButton" class="setup-button"><span>DEIN TRICKSET</span><small id="setupSummary">Kickflip · Melon · FS 180</small></button>
   <div class="menu-bottom"><span>BESTWERT <b id="menuBest">—</b></span><a id="downloadButton" href="./teds-pro-skater.html" download="teds-pro-skater.html">HTML herunterladen</a></div>
  </div><div class="spot-stamp"><span>WILLKOMMEN IM</span><strong>BURGERHOF.</strong><p>Chefetage · Ted Airlines<br>Drei Spots. Eine durchgehende Linie.</p></div></section>
@@ -616,6 +646,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </section>
  <div id="practiceTools" class="practice-tools" hidden role="group" aria-label="Dein Übungspunkt"><button id="saveCheckpointButton" aria-label="Übungspunkt setzen, Taste J"><span>PUNKT SETZEN</span><kbd>J</kbd></button><button id="restoreCheckpointButton" aria-label="Zum Übungspunkt zurückkehren, Taste R" disabled><span>ZURÜCK</span><kbd>R</kbd></button></div>
  <!-- SUCHANKER: CLASSIC_TRICKKETTE_UND_BAIL -->
+ <div id="stance" hidden aria-label="Balance"></div><canvas id="snap" width="300" height="180" hidden></canvas>
  <div id="combo" class="combo" hidden aria-live="off" data-state="idle"><div class="combo-body"><span id="comboStatus" class="combo-status"></span><span id="comboNames"></span><div class="combo-score"><strong id="comboValue">0 <i>× 1</i></strong><small id="comboTotal"></small></div><div id="comboLink" class="combo-link"><i id="linkFill"></i></div><small id="linkLabel"></small></div></div>
  <div id="announcement" class="announcement" hidden role="status"><strong id="announcementTitle">3</strong><span id="announcementCopy">DEIN HOF. DEINE LINIE.</span></div>
  <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -1055,6 +1086,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if(!this.combo.chainKinds.includes(kind))this.combo.chainKinds.push(kind);
       this.combo.count++;this.combo.multiplier=Math.max(1,Math.min(8,info.keys.size));this.combo.names.push(name);if(this.combo.names.length>8)this.combo.names.shift();this.combo.grace=0;
       info.charge+=({flip:18,grab:22,spin:20,grind:24,manual:20,revert:8,gap:12,special:0}[kind]||0)*factor;if(kind==='special')info.specials++;if(kind==='revert')info.reverts++;
+      if(kind!=='gap'&&points*factor>(info.top?.points||0))info.top={name,points:points*factor};
       this.stats.tricks++;this._addRaw(points*factor);this.combo.total=Math.round(this.combo.raw*this.combo.multiplier);return factor;
     }
     _awardGaps(flight){
@@ -1066,6 +1098,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     _bankCombo(){
       if(this.combo.raw<=0){this._resetCombo();return false;}
       const points=this.combo.total,multiplier=this.combo.multiplier,names=[...this.combo.names],kinds=[...this.combo.chainKinds],info=this._comboInfo;
+      this.stats.longest=Math.max(this.stats.longest||0,this.combo.count);
+      if(info.top&&info.top.points>(this.stats.top?.points||0))this.stats.top=info.top;
       this.score+=points;this.stats.bestCombo=Math.max(this.stats.bestCombo,points);this.stats.landed++;this.stats.specials+=info.specials;this.stats.reverts+=info.reverts;
       for(const [id,kind] of info.moves)if(kind!=='gap')this._uniqueLandedTricks.add(id);this.stats.uniqueTricks=this._uniqueLandedTricks.size;
       for(const id of info.gapIds)this._landedGaps.add(id);this.stats.gaps=this._landedGaps.size;this.stats.chainBest=Math.max(this.stats.chainBest,['flip','grind','manual'].filter(k=>kinds.includes(k)).length);
@@ -2197,6 +2231,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   $('resultEyebrow').textContent='FEIERABEND SESSION · '+cast(character).name.toUpperCase();
   $('resultTitle').textContent=newBest?'NEUER HIGHSCORE!':score>0?'RUN ABGESCHLOSSEN.':'NOCH EIN RUN?';
   $('resultCopy').textContent=newBest?'Dein neuer persönlicher Rekord. Diese Linie gehört '+cast(character).name+'.':score>0?'Deine Punkte sind gesichert. Die nächste Bestmarke wartet.':'Nimm Schwung, verbinde deine Tricks und lande deine erste Kombo.';
+  const cuts=$('runCuts')||document.createElement('p');cuts.id='runCuts';
+  cuts.textContent='Bester Trick · '+(stats.top?.name||'—')+' / Längste Kombo · '+(stats.longest||0)+' Tricks';
+  $('resultCopy').after(cuts);
   $('resultModal').dataset.newBest=String(newBest);
   const medal=result.medal||game.medal||'',labels={gold:'GOLD · DER HOF GEHÖRT DIR',silver:'SILBER · SAUBER DURCHGEZOGEN',bronze:'BRONZE · DIE ERSTE MARKE STEHT',none:'DIE NÄCHSTE SESSION WARTET'};
   $('resultBadge').textContent=labels[String(medal).toLowerCase()]||'DREI MINUTEN. DEINE SESSION.';
@@ -2207,6 +2244,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   renderer?.event(e);audio?.event(e);
   if(e.type==='reset'||e.type==='countdown'&&e.value===3)clearComboFeedback();
   if(e.type==='start')notice('ROLL!','DEIN HOF. DEINE LINIE.',.7);
+  if(e.type==='bank'&&e.multiplier>=3&&effects&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const photo=$('snap'),ctx=photo.getContext('2d'),w=canvas.width,h=canvas.height;
+   const sw=Math.min(w,h*5/3),sh=sw*.6;
+   ctx.drawImage(canvas,(w-sw)/2,(h-sh)/2,sw,sh,0,0,300,180);
+   photo.getAnimations().forEach(a=>a.cancel());photo.hidden=false;
+   photo.animate([{opacity:1,scale:'1.15'},{opacity:1,scale:'1',offset:.6},{opacity:0}],680).onfinish=()=>photo.hidden=true;
+  }
   if(e.type==='bank'){lastBank={points:e.points||0,multiplier:e.multiplier||1,names:[...(e.names||[])]};bankUntil=performance.now()+1400;bailUntil=0;lastBail=null;lastComboNames=[];pulseCombo();}
   if(e.type==='bail'){lastBail={points:e.lost||0,names:[...lastComboNames]};bailUntil=performance.now()+1200;bankUntil=perfectUntil=landUntil=0;lastBank=null;lastComboNames=[];pulseCombo();toast('BAIL · '+fmt(e.lost||0)+' offene Punkte verloren. Weiterrollen!',1.2);}
   if(['trickComplete','revertComplete','grindChange','manualChange'].includes(e.type))pulseCombo();
@@ -2268,6 +2312,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const active=(c.total||c.raw||0)>0,bailed=!active&&now<bailUntil&&!!lastBail,banked=!active&&!bailed&&now<bankUntil&&!!lastBank,linking=active&&p.state==='roll'&&(c.grace||0)>0;
   $('flowHint').textContent=p.jumpHeld?(queued?queued.name+' VORGEMERKT · OLLIE LOSLASSEN':'OLLIE LOSLASSEN · '+Math.round(jumpCharge*100)+' % POP'):queued?'VORGEMERKT · '+queued.name:now<perfectUntil?'PERFECT LANDING · +'+fmt(lastPerfectBonus):linking?'JETZT VERBINDEN · OLLIE / LINE':p.trick?p.trick.name:p.state==='grind'?'LINE wechselt den Grindstil.':p.state==='manual'?'OLLIE verbindet den nächsten Trick.':(game.currentZone?.name||'DEIN PARK').toUpperCase()+' · OLLIE + TRICK';
   const comboState=bailed?'bailed':banked?'banked':linking?'linking':active?'active':'idle';
+  $('stance').hidden=state!=='playing'||p.state!=='manual';
+  if(!$('stance').hidden)$('stance').style.setProperty('--lean',(48+Math.max(-46,Math.min(46,p.manualBalance*260)))+'%');
+  const streak=banked?lastBank.multiplier:c.multiplier;
+  $('combo').style.setProperty('--ink-color',bailed?'#ff7060':streak>=5?'#ff68cc':streak>=3?'#ffb132':'#ceff40');
   $('combo').dataset.state=comboState;$('combo').classList.toggle('perfect',active&&now<perfectUntil);
   $('combo').hidden=state!=='playing'||comboState==='idle';$('combo').classList.toggle('banked',banked);$('combo').classList.toggle('bailed',bailed);$('combo').classList.toggle('linking',linking);$('combo').classList.toggle('pop',state==='playing'&&effects&&now<comboPopUntil&&comboState!=='idle');
   if(layout.compactScene)$('combo').style.left=(p.facing<0?layout.safe.left+12:layout.combo.x)+'px';
@@ -2380,6 +2428,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    for(const img of document.querySelectorAll('[data-face]'))img.src=renderer.portrait(img.dataset.face,140);
    const frag=document.createDocumentFragment();for(const id of validIds){const d=document.createElement('div'),img=document.createElement('img'),s=document.createElement('strong'),small=document.createElement('small');img.src=renderer.portrait(id,90);img.alt=cast(id).name;s.textContent=cast(id).name;small.textContent=specials[id];d.append(img,s,small);frag.append(d);}$('helpCast').replaceChildren(frag);
    $('startButton').disabled=false;$('downloadButton').hidden=location.protocol==='file:';$('soundButton').classList.toggle('is-muted',!sound);$('soundButton').setAttribute('aria-pressed',String(sound));$('soundButton').setAttribute('aria-label',sound?'Ton ausschalten':'Ton einschalten');
+   const art=['M14 26Q18 5 50 5T86 26ZM12 30H88V36H12ZM16 40H84V48H16Z','M9 48V21H32V48H39V5H65V48H73V15H92V48ZM45 11H58V17H45ZM45 23H58V29H45Z','M4 29L39 25L24 4H36L56 24L89 20L96 26L59 32L37 50H26L40 34L8 37Z'];
+   $('spots').innerHTML=game.world.zones.map((z,i)=>'<figure><svg viewBox="0 0 100 54" aria-hidden="true"><rect width="100" height="54" fill="'+z.color+'"/><path fill-rule="evenodd" fill="#27212e" d="'+art[i]+'"/><path d="M0 52L100 42" stroke="#fff4d1" stroke-width="3"/></svg>'+z.name+'</figure>').join('');
    buildTrickBook();choose(character);screen('menu');window.__SKATE_APP__={game,get state(){return state;},get layout(){return layout;},get mode(){return mode;},start,pause,resume,menu,axis};lastFrame=performance.now();requestAnimationFrame(frame);
   }catch(err){$('loadingText').textContent='Der Park konnte nicht starten: '+(err?.message||err);$('loading').hidden=false;}
  }
