@@ -374,6 +374,13 @@
 .aim-button{right:calc(var(--touch-right) + var(--fire-diameter) + 12px);bottom:calc(var(--fire-bottom) + var(--fire-diameter) + 12px)}
 #aimBtn[aria-pressed="true"]{background:#223518ed;color:#dcff91;border-color:#d4fc81;box-shadow:inset 0 0 12px #caff6644}
 @media(max-width:360px){.aim-button{bottom:calc(var(--fire-bottom) + 8px)}}
+.mission-choices{display:grid;grid-template-columns:1.45fr 1fr;gap:8px;align-items:stretch}
+#menuOverlay .mission-choices #startBtn{min-width:0;padding:0 9px;gap:6px;letter-spacing:.045em;font-size:clamp(11px,1.15vw,15px);margin:0}
+.mission-choices .button-shortcut{display:none}
+#terminalLink{display:flex;flex-direction:column;justify-content:center;padding:3px 9px;text-decoration:none;font:bold clamp(11px,1vw,14px)/1.4 Arial;color:#fff6dc;background:#122025ef;border-left:3px solid #ffbd39;min-height:44px}
+#terminalLink small{color:#ffcf6b;font:bold 10px monospace;letter-spacing:.06em}
+#terminalLink:is(:hover,:focus-visible){background:#394346}
+@media(max-width:400px),(max-height:440px){#menuOverlay .mission-choices #startBtn:before{display:none}.mission-choices{grid-template-columns:1.2fr 1fr;gap:5px}#terminalLink{padding:3px 5px}#terminalLink small{font-size:9px}}
 </style>
 </head>
 <body>
@@ -402,7 +409,8 @@
               <label class="select-wrap"><span>SCHWIERIGKEIT</span><select id="difficultySelect" aria-label="Schwierigkeit"><option value="normal">Normal</option><option value="easy">Entspannt</option></select><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></label>
               <label class="check-label"><input id="aimAssistCheck" type="checkbox" checked><span class="check-box" aria-hidden="true"></span><span>Zielhilfe</span></label>
             </div>
-            <button id="startBtn" class="primary-button start-button" type="button" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="6"/></svg><span>MISSION STARTEN</span><span class="button-shortcut desktop-only">ENTER</span></button>
+            <div class="mission-choices"><button id="startBtn" class="primary-button start-button" type="button" disabled><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5"/><circle cx="12" cy="12" r="6"/></svg><span>MISSION STARTEN</span><span class="button-shortcut desktop-only">ENTER</span></button>
+            <a id="terminalLink" href="terminal-ted.html"><span>✈ TERMINAL T.E.D.</span><small>02 · 3D-VORSCHAU</small></a></div>
             <p class="start-hint desktop-only"><kbd>WASD</kbd> Bewegen <span>·</span> Maus bewegen = zielen <span>·</span> Linksklick = feuern · Rechtsklick / C = Zielen</p>
             <p class="start-hint touch-only">ZIELEN antippen, zum Umsehen ziehen.</p>
           </div>

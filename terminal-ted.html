@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Terminal T.E.D. · Call of Teddy</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b161d;color:white;font:600 15px/1.3 Arial,sans-serif;touch-action:none;overflow:hidden;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(13px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--lime:#dbff87}
+[hidden]{display:none!important}button,a{cursor:pointer;font:700 13px Arial;text-transform:uppercase;letter-spacing:.05em;background:#101f29dc;border:1px solid #ffffff50;color:white;text-decoration:none;padding:12px 15px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;touch-action:none}
+button:hover,a:hover,button[aria-pressed=true]{border-color:var(--lime);color:var(--lime)}
+canvas,#fx,#brief,#hud,#look{position:fixed;inset:0;width:100%;height:100%}
+#fx,#hud{pointer-events:none}#fx{background:radial-gradient(ellipse at center,transparent 54%,#00101865)}
+#exit{position:fixed;left:var(--l);top:var(--t);z-index:8;gap:8px}
+#brief{background:linear-gradient(90deg,#06131afd,#0b1c28d9 31%,#15253343 65%,transparent);display:flex;align-items:center;padding:65px 6vw 16px;overflow:auto}
+article{width:min(410px,85vw);margin:auto 0;text-shadow:0 1px 6px #0009}
+small,#status,#ammo,#objective b,#bearing{font:700 12px/1.3 Consolas,monospace;letter-spacing:.09em;color:var(--lime)}
+h1{font:1000 clamp(48px,min(7vw,11vh),95px)/.88 Arial;letter-spacing:-.065em;margin:18px 0}
+h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
+#help{font:13px/1.45 Arial;color:#e5ebee;margin:12px 0}
+#go{background:var(--lime);color:#172323;border:0;font-size:15px;padding:17px 28px;gap:30px}#go:disabled{opacity:.55}
+#objective{position:absolute;left:var(--l);top:calc(var(--t) + 53px);padding:7px 11px;border-left:3px solid #ffc34b;background:linear-gradient(90deg,#0a1727dc,#10192380);max-width:65vw;text-shadow:0 1px 4px black;font-size:16px}
+#objective b{display:block;color:#ffce66;font-size:11px}
+#controls{position:fixed;right:var(--r);top:var(--t);display:flex;gap:6px;z-index:6}
+#marker{position:absolute;transform:translate(-50%,-50%);text-align:center;font:bold 12px monospace;color:white;text-shadow:0 1px 4px #000}
+#marker strong{display:block;color:#ffe579;font:bold 29px/1 Arial;filter:drop-shadow(0 1px 3px black)}
+#marker span{display:block;background:#0b1923cc;padding:3px 6px;border-radius:2px;white-space:nowrap}
+#status,#ammo{position:absolute;bottom:var(--b);padding:7px 10px;font-size:16px;background:#0d1b24be;letter-spacing:0}
+#status{left:var(--l)}#ammo{right:var(--r);color:white}
+#notice{position:absolute;bottom:25%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 5px #000,0 0 3px #000;width:60%;font-size:17px}
+#view{position:absolute;bottom:0;left:50%;height:min(59vh,99vw);transform:translateX(-41%);max-width:none}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:1;font:24px monospace;text-shadow:0 1px 4px #111}
+.aim #view{display:none}.aim #reticle{display:grid;place-items:center;color:#ff3925;font-size:25px;border:9px solid #1c2326;box-shadow:0 0 0 3px #576067,inset 0 0 7px #0009;border-radius:25%;height:26vmin;width:32vmin}
+#impact{position:absolute;inset:0;box-shadow:inset 0 0 14vmin #ce2c0a;opacity:0;transition:opacity .18s}
+#pad,#touch button{border-radius:50%;background:#101b2477;border:1px solid #ffffffad;color:white;position:fixed;bottom:calc(var(--b) + 55px);text-shadow:0 1px 3px #000}
+#touch button{padding:0;font-size:11px}
+#pad{width:112px;height:112px;left:var(--l)}#nub{position:absolute;width:44px;height:44px;background:#fff7;border-radius:50%;left:33px;top:33px}
+#touch #fire{width:79px;height:79px;right:var(--r);font-size:14px}#touch #aim,#touch #load{width:55px;height:55px}
+#touch #aim{right:calc(var(--r) + 10px);bottom:calc(var(--b) + 145px)}#touch #load{right:calc(var(--r) + 90px)}
+#touch #aim[aria-pressed=true]{border-color:var(--lime);color:var(--lime);background:#315429ba}
+#boss{position:absolute;top:calc(var(--t) + 60px);right:var(--r);text-align:right;color:#ffcb87;font:bold 13px monospace;text-shadow:0 1px 4px #000}
+#boss progress{display:block;width:130px;height:9px;accent-color:#ff875a}
+@media(max-width:600px){#brief{background:linear-gradient(0deg,#0b1924fa 8%,#0c1d2bd9 44%,transparent 93%);align-items:end}article{margin:auto 0 5vh}h1{font-size:53px}#notice{bottom:36%;font-size:14px}#objective{font-size:13px;max-width:56vw}#boss{font-size:11px}#boss progress{width:100px}#pad{width:96px;height:96px}#nub{top:25px;left:25px}#touch #load{bottom:calc(var(--b) + 145px);right:calc(var(--r) + 75px)}}
+@media(max-height:520px){article{width:54vw}h1{font-size:42px;margin:7px 0}p{font-size:14px;margin:7px 0}#help{font-size:12px;margin:6px 0}#go{padding:10px 21px}#brief{padding:64px 5vw 10px}#notice{font-size:14px;width:43%}#objective{font-size:13px}#status,#ammo{font-size:13px}#touch #aim{bottom:calc(var(--b) + 131px)}#pad,#touch button{bottom:calc(var(--b) + 43px)}}
+</style>
+</head><body>
+<canvas id="scene"></canvas><div id="fx"></div>
+<div id="hud" hidden>
+<img id="view" alt="" src="assets/callofteddy/forward.webp">
+<div id="reticle">+</div><div id="marker"><strong>◇</strong><span></span></div>
+<div id="objective"><b></b><span></span></div><div id="boss" hidden>KAPITÄNIN DIANA<progress max="8" value="8"></progress></div>
+<div id="notice" role="status"></div><div id="status"></div><div id="ammo"></div><div id="impact"></div>
+</div>
+<div id="look" hidden></div>
+<div id="touch" hidden><div id="pad"><div id="nub"></div></div><button id="aim" aria-pressed="false">Zielen</button><button id="load">Laden</button><button id="fire">Feuer</button></div>
+<div id="controls" hidden><button id="pause">Ⅱ Pause</button></div>
+<section id="brief"><article>
+<small id="chapter">MISSION 02 &nbsp; / &nbsp; 3D-VORSCHAU</small>
+<h1 id="title">TERMINAL<br><span>T.E.D.</span></h1>
+<p id="intro">Diana fliegt mit Teds Futter nach Mallorca. Finde den Gepäckschein und hol den Koffer zurück, bevor Flug TED 141 abhebt.</p>
+<button id="go" disabled>Terminal lädt …</button><div id="help"></div>
+</article></section>
+<a id="exit" href="callofteddy.html">← Zurück zu Depot 17</a>
+<script src="assets/cast/three.min.js"></script>
+<script src="assets/callofteddy/terminal.js"></script>
+</body></html>
