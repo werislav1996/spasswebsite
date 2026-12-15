@@ -27,9 +27,9 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 #status,#ammo{position:absolute;bottom:var(--b);padding:7px 10px;font-size:16px;background:#0d1b24be;letter-spacing:0}
 #status{left:var(--l)}#ammo{right:var(--r);color:white}
 #notice{position:absolute;bottom:25%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 5px #000,0 0 3px #000;width:60%;font-size:17px}
-#view{position:absolute;bottom:0;left:50%;height:min(59vh,99vw);transform:translateX(-41%);max-width:none}
-#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);line-height:1;font:24px monospace;text-shadow:0 1px 4px #111}
-.aim #view{display:none}.aim #reticle{display:grid;place-items:center;color:#ff3925;font-size:25px;border:9px solid #1c2326;box-shadow:0 0 0 3px #576067,inset 0 0 7px #0009;border-radius:25%;height:26vmin;width:32vmin}
+#reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:22px/1 monospace;text-shadow:0 1px 3px #000}
+.aim #reticle{width:5px;height:5px;border-radius:50%;background:#ff3728;box-shadow:0 0 5px #ff503c,0 0 2px #400}
+#reticle.hit::after{position:absolute;content:'×';font:32px/1 Arial;color:#fff1ae;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px #24200b}
 #impact{position:absolute;inset:0;box-shadow:inset 0 0 14vmin #ce2c0a;opacity:0;transition:opacity .18s}
 #pad,#touch button{border-radius:50%;background:#101b2477;border:1px solid #ffffffad;color:white;position:fixed;bottom:calc(var(--b) + 55px);text-shadow:0 1px 3px #000}
 #touch button{padding:0;font-size:11px}
@@ -41,17 +41,20 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 #boss progress{display:block;width:130px;height:9px;accent-color:#ff875a}
 @media(max-width:600px){#brief{background:linear-gradient(0deg,#0b1924fa 8%,#0c1d2bd9 44%,transparent 93%);align-items:end}article{margin:auto 0 5vh}h1{font-size:53px}#notice{bottom:36%;font-size:14px}#objective{font-size:13px;max-width:56vw}#boss{font-size:11px}#boss progress{width:100px}#pad{width:96px;height:96px}#nub{top:25px;left:25px}#touch #load{bottom:calc(var(--b) + 145px);right:calc(var(--r) + 75px)}}
 @media(max-height:520px){article{width:54vw}h1{font-size:42px;margin:7px 0}p{font-size:14px;margin:7px 0}#help{font-size:12px;margin:6px 0}#go{padding:10px 21px}#brief{padding:64px 5vw 10px}#notice{font-size:14px;width:43%}#objective{font-size:13px}#status,#ammo{font-size:13px}#touch #aim{bottom:calc(var(--b) + 131px)}#pad,#touch button{bottom:calc(var(--b) + 43px)}}
+#touch #switch{width:57px;height:57px;right:calc(var(--r) + 84px);bottom:calc(var(--b) + 145px);font-size:10px}
+@media(max-height:520px){#touch #switch{bottom:calc(var(--b) + 131px)}}
+@media(max-width:600px){#touch #load{bottom:calc(var(--b) + 55px);right:calc(var(--r) + 87px)}}
 </style>
 </head><body>
 <canvas id="scene"></canvas><div id="fx"></div>
 <div id="hud" hidden>
-<img id="view" alt="" src="assets/callofteddy/forward.webp">
+
 <div id="reticle">+</div><div id="marker"><strong>◇</strong><span></span></div>
 <div id="objective"><b></b><span></span></div><div id="boss" hidden>KAPITÄNIN DIANA<progress max="8" value="8"></progress></div>
 <div id="notice" role="status"></div><div id="status"></div><div id="ammo"></div><div id="impact"></div>
 </div>
 <div id="look" hidden></div>
-<div id="touch" hidden><div id="pad"><div id="nub"></div></div><button id="aim" aria-pressed="false">Zielen</button><button id="load">Laden</button><button id="fire">Feuer</button></div>
+<div id="touch" hidden><div id="pad"><div id="nub"></div></div><button id="aim" aria-pressed="false">Zielen</button><button id="load">Laden</button><button id="switch" aria-label="Waffe wechseln">MIAU-7</button><button id="fire">Feuer</button></div>
 <div id="controls" hidden><button id="pause">Ⅱ Pause</button></div>
 <section id="brief"><article>
 <small id="chapter">MISSION 02 &nbsp; / &nbsp; 3D-VORSCHAU</small>
@@ -61,5 +64,7 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 </article></section>
 <a id="exit" href="callofteddy.html">← Zurück zu Depot 17</a>
 <script src="assets/cast/three.min.js"></script>
+<script src="assets/callofteddy/terminal-view.js"></script>
+<script src="assets/callofteddy/terminal-cast.js"></script>
 <script src="assets/callofteddy/terminal.js"></script>
 </body></html>
