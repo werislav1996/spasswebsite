@@ -117,6 +117,7 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] TED-47 und MIAU-9 mit schlankeren Formen, beweglichen Leuchtelementen und neuer Fokusansicht der TED-47 zeichnen.
 - [x] 1.8 · Depot 17 als offenen Industriehof mit Förderturm, Containern und neuer Wegführung gestalten. Patrouillen, Lageplan und Rückweg anpassen.
 - [x] TED-AR und MIAU-7 mit eigenem Profil und Rotpunkt im Fokus gestalten. Dianas Team mit Wüstenfarben, Schutzbrillen und neuen Uniformen ausstatten.
+- [x] 1.9 · Beide Modelle in der normalen Ich-Perspektive durch neue transparente WebP-Grafiken ersetzen. Darstellung im Hoch- und Querformat mit Joystick und HUD prüfen.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2

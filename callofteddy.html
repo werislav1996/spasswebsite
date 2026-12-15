@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101711">
   <meta name="description" content="Call of Teddy: Diana’s Revenge. Sichere Depot 17, stell dich Diana und bring General Teds Futterkoffer zum Rückzugspunkt.">
-  <meta name="teddy-version" content="1.8">
+  <meta name="teddy-version" content="1.9">
   <title>Call of Teddy: Diana’s Revenge</title>
   <style>:root{color-scheme:dark;--bg:#0b100d;--panel:#131d16;--ink:#f4f4e8;--dim:#a5ad9f;--accent:#d7ff65;--line:rgba(213,229,197,.19);--danger:#ff8263;--font:Arial,Helvetica,sans-serif;--display:Impact,"Arial Narrow","Franklin Gothic Condensed",sans-serif;--pad:clamp(16px,2.4vw,34px)}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:16px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}button,input,select{font:inherit}button{color:inherit;cursor:pointer;border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:4px}button:disabled{cursor:wait;opacity:.65}button,select,input[type=checkbox],input[type=range]{touch-action:manipulation}button svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}p,h1,h2,h3{margin:0}kbd{font-family:inherit;font-weight:600;font-size:.78em;display:inline-block;min-width:20px;line-height:1.5;text-align:center;padding:0 4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-bottom-width:2px;border-radius:3px}a{color:var(--accent)}.hidden{display:none!important}.muted{color:#62705f}.touch-only{display:none}.touch-mode .touch-only{display:block}.touch-mode .desktop-only{display:none!important}#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;background:#172018}.screen-vignette{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 160px rgba(0,0,0,.27)}
@@ -411,7 +411,7 @@
         </aside>
       </div>
 
-      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 1.8 · Eine unabhängige Parodie.</small></footer>
+      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 1.9 · Eine unabhängige Parodie.</small></footer>
     </div>
   </main>
 
@@ -1934,7 +1934,8 @@
   /* SEARCH ANCHOR: TEDDY_ORIGINAL_PHOTOS
      The original WebP bytes are embedded by build.py. Only display clipping and
      proportional scaling are used; faces are not generated or retouched. */
-  const assetPromise=Promise.all(Object.entries(window.TEDDY_ASSETS).map(([key,uri])=>new Promise((resolve,reject)=>{
+  const artwork={...window.TEDDY_ASSETS,desertView:'assets/callofteddy/ted-ar.webp',compactView:'assets/callofteddy/miau-7.webp'};
+  const assetPromise=Promise.all(Object.entries(artwork).map(([key,uri])=>new Promise((resolve,reject)=>{
     const img=new Image();img.onload=()=>{images[key]=img;resolve();};
     img.onerror=()=>reject(new Error('Bild konnte nicht geladen werden: '+key));img.src=uri;
   })));
@@ -2653,137 +2654,8 @@
       for(let a=0;a<6;a++){const angle=a/6*tau;ctx.beginPath();ctx.moveTo(point.x+Math.cos(angle)*radius*1.2,y+Math.sin(angle)*radius*1.2);ctx.lineTo(point.x+Math.cos(angle)*radius*1.6,y+Math.sin(angle)*radius*1.6);ctx.stroke();}ctx.restore();
     }
   }
-  // Original arcade artwork in local screen coordinates. Cache both views and the glove.
-  // Layered curved surfaces for the two original energy models. The cross
-  // sections are shaded and cached at startup; moving rings stay independent.
-  function arcShell(g,x,y,u,v,r,R,colors,flatten=.86){
-    const n=36,dx=u-x,dy=v-y;
-    const ring=(a,b,c,t)=>[a+Math.cos(t)*c*flatten,b+Math.sin(t)*c];
-    const normal=Math.hypot(dx,dy)||1;
-    const shade=g.createLinearGradient(x-dy/normal*R,y+dx/normal*R,x+dy/normal*R,y-dx/normal*R);
-    colors.forEach((col,i)=>shade.addColorStop(i/(colors.length-1),col));
-    g.beginPath();
-    const a=Math.atan2(dy*flatten,dx);
-    for(let i=0;i<=n;i++){
-      const point=ring(x,y,r,a+Math.PI*.5+Math.PI*i/n);
-      if(i)g.lineTo(...point);else g.moveTo(...point);
-    }
-    for(let i=0;i<=n;i++)g.lineTo(...ring(u,v,R,a-Math.PI*.5+Math.PI*i/n));
-    g.closePath();g.fillStyle=shade;g.fill();
-    g.beginPath();g.ellipse(u,v,R*flatten,R,0,0,tau);
-    g.fillStyle=colors[1];g.fill();
-  }
   const obsidian=['#0a1015','#1b232a','#49535a','#96a6a9','#28323c','#0c1217'];
   const sandTrim=['#34291d','#584632','#98805e','#cfb288','#877052','#4b392a'];
-  function fieldView(g,small){
-    const black='#121519',edge='#756e60';
-    const shape=(points,fill,stroke)=>poly(g,points,fill,stroke);
-    const ramp=(a,b,c,d,colors)=>{
-      const m=g.createLinearGradient(a,b,c,d);
-      colors.forEach((v,i)=>m.addColorStop(i/(colors.length-1),v));return m;
-    };
-    const coat=ramp(22,127,124,38,small?obsidian:sandTrim);
-    const metal=ramp(13,94,80,26,['#12151a','#333538','#181c1f','#555758','#242728']);
-    const skin=small?'#4e5150':'#b19a73';
-    const seam=small?'#a0a096':'#d9c7a1';
-    arcShell(g,64,99,small?145:196,292,28,66,['#1d201e','#34362e','#71684e','#64563f','#342f29']);
-    arcShell(g,56,85,88,137,34,45,obsidian);
-    for(let j=0;j<4;j++)arcShell(g,18+j*6,77+j*10,44+j*8,68+j*10,7,9,obsidian);
-    g.save();
-    if(small)g.transform(.81,0,0,.82,1,6);
-    if(!small){
-      arcShell(g,-11,-7,25,20,8,11,obsidian);
-      arcShell(g,-9,-6,-3,-2,9,10,obsidian);
-      shape([[8,12],[13,-2],[35,7],[90,45],[79,80],[26,50]],coat,'#403427');
-      shape([[13,-2],[35,0],[100,38],[79,54]],skin,seam);
-      shape([[8,9],[80,54],[87,85],[28,48]],'#69563d','#392f22');
-      for(let j=0;j<7;j++){
-        const x=17+j*8,y=18+j*5;
-        beam(g,x,y,x+4,y+9,4,'#211e1b');beam(g,x+2,y,x+6,y+9,1,'#baa579');
-      }
-    }else{
-      arcShell(g,-12,-5,15,10,11,14,obsidian);
-      shape([[0,6],[8,-5],[35,-1],[97,26],[100,66],[41,75],[7,36]],metal,black);
-      shape([[3,6],[11,-6],[34,-3],[94,28],[56,41]],'#525556','#908d81');
-      for(let i=0;i<4;i++)beam(g,12+i*8,17+i*5,15+i*8,27+i*5,3,'#111518');
-    }
-    const ox=small?-26:0,oy=small?-13:0;
-    g.translate(ox,oy);
-    shape([[54,51],[97,32],[153,57],[211,129],[269,259],[173,285],[73,118]],metal,black);
-    shape([[56,49],[95,32],[157,61],[112,88]],skin,seam);
-    shape([[56,49],[112,87],[146,166],[101,143],[63,97]],coat,'#242320');
-    shape([[112,87],[157,60],[194,100],[147,133]],'#2b2c2a','#121411');
-    shape([[144,130],[194,98],[265,188],[213,238]],coat,edge);
-    shape([[144,130],[213,238],[182,250],[111,152]],'#272a2b',black);
-    for(let i=0;i<8;i++){
-      const x=146+i*7.6,y=130+i*10.4;
-      shape([[x,y],[x+47,y-28],[x+53,y-23],[x+4,y+7]],'#191b1c','#555453');
-      beam(g,x+2,y-1,x+44,y-26,1,'#948e7e');
-    }
-    for(let i=0;i<12;i++){
-      const x=14+i*6.7,y=2+i*4.6;
-      shape([[x,y],[x+21+i*1.2,y-4-i*.6],[x+26+i*1.2,y-i*.6],[x+5,y+5]],'#1b1f21','#737371');
-    }
-    // Layered side plates, worn enamel and a small squad insignia.
-    shape([[66,63],[103,87],[115,117],[80,96]],small?'#333838':'#927752','#292922');
-    beam(g,71,70,100,90,1.5,seam);
-    for(const [x,y] of [[78,84],[104,103],[129,128],[152,155]]){
-      g.beginPath();g.arc(x,y,3,0,tau);g.fillStyle=black;g.fill();beam(g,x-1,y-1,x+1,y+1,1,edge);
-    }
-    g.save();g.translate(119,143);g.rotate(.94);
-    rounded(g,-16,-7,42,14,2,small?'#888d88':'#c5ae81');g.fillStyle='#191c19';g.font='bold 9px monospace';g.fillText(small?'CAT 07':'TED 17',-12,3);g.restore();
-    // Dark arched glass on the long silhouette, low rectangular glass on the compact one.
-    g.translate(100,39);g.rotate(-.17);
-    const w=small?27:31,h=small?23:30;
-    for(let j=14;j>=0;j-=2){
-      g.beginPath();g.roundRect(-w-j,-h-j*.62,w*2,h*2,[w*.56,w*.56,6,6]);
-      g.strokeStyle=j===0?'#595d59':j===14?'#777568':'#191d1e';g.lineWidth=j===0?3:6;g.stroke();
-    }
-    g.beginPath();g.roundRect(-w+3,-h+3,w*2-6,h*2-6,[w*.46,w*.46,4,4]);
-    g.fillStyle=ramp(-18,-25,15,22,['#b1d8e599','#31455170','#142322aa']);g.fill();
-    g.strokeStyle=black;g.lineWidth=4;g.stroke();
-    rounded(g,-w-4,h-3,w*2+8,12,3,'#15191a');rounded(g,-w-1,h+1,w*2+2,2,1,'#64635e');
-    for(const side of [-1,1])rounded(g,side*(w+3)-5,-5,10,19,3,'#272a2c');
-    g.restore();
-  }
-  function makeView(kind){
-    const c=makeCanvas(900,800),g=c.getContext('2d');
-    g.scale(2,2);g.translate(136,78);g.lineJoin='round';
-    const face=(a,f,s)=>poly(g,a,f,s);
-    const metal=(x,y,u,v,...cols)=>{
-      const m=g.createLinearGradient(x,y,u,v);
-      cols.forEach((col,i)=>m.addColorStop(i/(cols.length-1),col));return m;
-    };
-    const dark='#101516',amber='#e9bd60';
-    const plate=metal(32,0,138,0,'#202721','#677064','#343d36','#101513');
-
-    const fabric=metal(-80,90,14,183,'#202720','#828266','#4c5443','#202922');
-    if(kind==='hand'){
-      face([[-135,320],[-130,237],[-54,97],[3,68],[36,130],[-5,320]],fabric,dark);
-      for(let i=0;i<7;i++){
-        const x=-58-i*11,y=122+i*20;
-        face([[x,y],[x+53,y+23],[x+31,y+19],[x+8,y+12]],i%2?'#1e231f99':'#dbcd993a');
-      }
-      g.translate(-26,85);g.rotate(.38);
-      rounded(g,-22,-15,68,88,20,'#101515');rounded(g,-18,-8,59,55,16,plate);
-      for(let i=0;i<4;i++){
-        rounded(g,-16+i*13,-22+Math.abs(1-i)*4,14,45,6,dark);
-        rounded(g,-15+i*13,-20+Math.abs(1-i)*4,11,19,5,'#545849');
-      }
-      rounded(g,23,1,21,48,10,'#282e25');rounded(g,-23,52,70,16,4,'#101512');
-      g.fillStyle=amber;g.fillRect(-10,56,17,3);
-    }else{
-      fieldView(g,kind==='short');
-    }
-    g.resetTransform();g.globalCompositeOperation='source-atop';
-    let seed=71;
-    for(let i=0;i<12500;i++){
-      seed=(seed*16807)%2147483647;
-      g.fillStyle=i%2?'#ffffff16':'#00000029';g.fillRect(seed%900,(seed>>9)%800,2,1);
-    }
-    return c;
-  }
-  const views=[makeView('long'),makeView('short')],glove=makeView('hand');
   let focusOn=false,focusMix=0,lastTap=null;
   let sway=0,lift=0,lastYaw=0,lastPitch=0,oldView=0;
   // Camera-space feedback only. Model timers remain the source of truth.
@@ -2799,15 +2671,6 @@
     }
     settle=Math.max(0,settle-dt*5);
   }
-  function drawCell(x,y,angle,small,power){
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
-    const color=small?'#75e6ff':'#ffe18c';
-    rounded(ctx,-18,-41,36,71,6,'#10171c');rounded(ctx,-15,-37,30,63,5,'#465056');
-    rounded(ctx,-12,-34,24,56,2,'#172426');
-    for(let j=0;j<5;j++)rounded(ctx,-9,11-j*10,18,6,1,j<power*5?color:'#374544');
-    rounded(ctx,-19,-43,38,7,2,'#bac0ae');rounded(ctx,-18,22,36,9,3,'#222f32');
-    ctx.restore();
-  }
   function renderWeapon(time,dt) {
     const s=game.s,p=s.player,blend=1-Math.exp(-dt*12);
     const turn=Math.atan2(Math.sin(p.a-lastYaw),Math.cos(p.a-lastYaw));
@@ -2815,57 +2678,40 @@
     lift+=(clamp(((p.pitch||0)-lastPitch)/Math.max(dt,.008)*4,-10,10)-lift)*blend;
     lastYaw=p.a;lastPitch=p.pitch||0;
     const index=switchAnim>.5?oldView:s.weaponIndex,small=index===1;
-    const scale=Math.min(W/(H>W?458:710),H/425)*(small?1.16:1);
+    // Both transparent illustrations extend through the bottom and right edges.
+    // Anchor by the front of each silhouette so the effect stays on the artwork.
+    const art=small?images.compactView:images.desertView;
+    const portrait=H>W;
+    const size=portrait?W*(small?.86:.93):Math.max(W*(small?.535:.625),Math.min(H*.95,W*.78));
+    const scale=size/510;
     const phase=s.reloading?clamp(1-s.reloadRemaining/s.reloadTotal,0,1):0;
-    const reload=ease(0,.23,phase)*(1-ease(.76,1,phase));
+    const reload=ease(0,.24,phase)*(1-ease(.76,1,phase));
+    const exchange=ease(.23,.47,phase)-ease(.54,.77,phase);
     const swap=ease(0,.5,switchAnim)*(1-ease(.5,1,switchAnim));
     const motion=reducedMotion?0:1-.68*focusMix,cycle=walkTime*7;
-    const drift=motion*(sway+Math.sin(cycle)*7*stride+Math.sin(time*1.7)*1.3);
-    const bob=motion*(lift+Math.cos(cycle*2)*3*stride+Math.cos(time*2)*1.2);
+    const drift=motion*(sway*.51+Math.sin(cycle)*4*stride+Math.sin(time*1.7)*1.1);
+    const bob=motion*(lift*.45+Math.cos(cycle*2)*2.7*stride+Math.cos(time*2)*1.6);
     const kick=reducedMotion?0:punch,tilt=reducedMotion?0:roll;
     const snap=Math.sin(settle*Math.PI)*motion;
-    const baseY=Math.max(H*.593,H-scale*227);
-    const viewX=W*.535-focusMix*(W*.035+(small?34:88)*scale);
-    const viewY=baseY+focusMix*(Math.max(H*(small?.56:.63),H-scale*215)-baseY);
-    ctx.save();
-    const hide=swap*(H-viewY+100*scale);
-    ctx.translate(viewX+(drift+reload*(small?53:25)+tilt*7)*scale,
-      viewY+hide+(bob-reload*14-kick*(small?23:14)+snap*7+(small?25:0))*scale);
-    ctx.scale(scale,scale);
-    ctx.rotate(-reload*(small?.56:.34)+swap*(small?-.38:.3)+kick*(small?.19:.10)+tilt*.035+motion*stride*Math.sin(cycle)*.024);
-    ctx.imageSmoothingEnabled=true;
-    ctx.globalAlpha=1-focusMix;
-    if(!small&&(phase<.22||phase>.74)){
-      ctx.save();ctx.globalAlpha*=1-ease(.08,.22,phase)*(1-ease(.74,.86,phase));ctx.translate(34-reload*68,155*reload-21+kick*3);ctx.rotate(-reload*.31);
-      ctx.drawImage(glove,-136,-78,450,400);ctx.restore();
+    const spin=(portrait?.075:0)+motion*(reload*(small?.13:.11)-exchange*.07+swap*.16+stride*Math.sin(cycle)*.012)+kick*.047+tilt*.019;
+    const pivotX=small?.057:.034,pivotY=small?.166:.204;
+    const restX=portrait?(small?.428:.397):(small?.555:.488);
+    const restY=portrait?Math.max(H*.577,H-size*.478):H*(small?.647:.59);
+    const x0=restX*W,y0=restY;
+    const viewX=x0+scale*(drift+tilt*5+kick*7-reload*34+exchange*9)-focusMix*W*.1;
+    const viewY=y0+scale*(bob-kick*(small?15:10)+snap*7+reload*18+exchange*37)+swap*(H-y0+size*.25)+focusMix*H*.1;
+    // Fixed overscan keeps the sleeves continuous without scaling on every footstep.
+    const width=Math.max(size,(W-x0+size*.066)/(1-pivotX),(H-y0+size*.079)/((1-pivotY)*2/3))
+      *(1+reload*.13+swap*.04);
+    if(focusMix<.999){
+      ctx.save();ctx.translate(viewX,viewY);ctx.rotate(spin);
+      ctx.globalAlpha=1-ease(.05,.95,focusMix);ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(art,-pivotX*width,-pivotY*width*2/3,width,width*2/3);
+      ctx.restore();
     }
-    ctx.drawImage(views[index],-136,-78,450,400);
-    const ratio=s.weapons[index].ammo/Model.WEAPONS[index].capacity;
-    ctx.save();
-    ctx.translate(small?34:64,small?31:49);
-    ctx.rotate(small?.56:.67);
-    ctx.translate(reload*9+kick*5,0);
-    rounded(ctx,-12,-4,28,8,2,'#171819');
-    rounded(ctx,-10,-3,22,2,1,small?'#575d5c':'#bda887');
-    ctx.restore();
-    ctx.save();
-    ctx.translate((small?74:147)+kick*6,(small?89:123)+kick*7);
-    ctx.rotate(-.53);
-    rounded(ctx,-12,-6,small?34:47,12,2,'#191d1e');
-    for(let n=0;n<4;n++)rounded(ctx,-9+n*(small?7:10),-3,small?5:7,6,1,n<Math.ceil(ratio*4)?(ratio<.2?'#f27043':'#c7be98'):'#3e3d34');
-    ctx.restore();
-    if(phase>.1&&phase<.87){
-      const enter=ease(.1,.33,phase),exchange=ease(.33,.51,phase),seat=ease(.54,.71,phase),leave=ease(.72,.87,phase);
-      const x=(small?14:15)-44*(1-enter)-49*exchange+48*seat-72*leave;
-      const y=(small?84:93)+210*(1-enter)+127*exchange-134*seat+200*leave;
-      ctx.save();ctx.translate(x,y);ctx.rotate(.25-.55*(exchange-seat));
-      drawCell(0,-7,-.07,small,phase<.5?ratio:1);
-      ctx.translate(14,-49);ctx.scale(.86,.83);ctx.drawImage(glove,-136,-78,450,400);ctx.restore();
-    }
-    ctx.restore();
     if(muzzle>0){
       ctx.save();
-      const x=focusMix>.5?W*.5:viewX-8*scale,y=focusMix>.5?H*.5:viewY+(small?13:-15)*scale;
+      const x=focusMix>.5?W*.5:viewX,y=focusMix>.5?H*.5:viewY;
       const strength=clamp(muzzle/.088,0,1);
       ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate((s.shots%5)*.47);
       ctx.globalCompositeOperation='lighter';ctx.globalAlpha=strength*(reducedMotion?.24:.88);
