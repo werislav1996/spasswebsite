@@ -124,6 +124,7 @@ const defaults = {
   fx: 0.65,
   motor: 0.25,
   high: true,
+  use3D: false,
   records: {},
   ghost: {},
   distance: 0,
@@ -414,6 +415,14 @@ function resumeDialog() {
   if (state === 'paused') pauseMenu();
   else home();
 }
+function cycleGraphics() {
+  const next = !save.high ? 'retro' : save.use3D ? 'eco' : '3d';
+  save.high = next !== 'eco';
+  save.use3D = next === '3d';
+  persist();
+  resize();
+  options();
+}
 function options() {
   dialog(
     'Optionen',
@@ -437,8 +446,8 @@ function options() {
       difficultyControl() +
       '<small>Ab dem nächsten Rennen. Locker bietet mehr Platz und schnellere Erholung. Profi nutzt das ursprüngliche Tempo der Rivalen.</small>' +
       button(
-        'Grafik · ' + (save.high ? '3D' : '2D (Sparmodus)'),
-        'save.high=!save.high;persist();resize();options()',
+        'Grafik · ' + (!save.high ? 'Retro · Sparmodus' : save.use3D ? '3D' : 'Retro Arcade'),
+        'cycleGraphics()',
       ) +
       button('Tipps · ' + (save.help ? 'An' : 'Aus'), 'save.help=!save.help;persist();options()') +
       (document.fullscreenEnabled ? button('Vollbild umschalten', 'screenToggle()') : '') +

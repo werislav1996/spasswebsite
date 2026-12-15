@@ -467,6 +467,8 @@ function roadside(x, y, u, j, side, i) {
       let y = -0.15 - n * 0.29,
         w = 0.45 - n * 0.065;
       poly('#1c2342', -w, y, 0, y - 0.78, w, y);
+      if (g?.weather === 'snow')
+        poly('#dffbff', -w * 0.42, y - 0.46, 0, y - 0.8, w * 0.42, y - 0.46, 0, y - 0.55);
       poly(i === 2 ? '#238586' : '#6e3471', 0, y - 0.78, w, y, 0, y - 0.14);
     }
   } else {
@@ -475,6 +477,27 @@ function roadside(x, y, u, j, side, i) {
     rect(-0.1, -h, 0.25, h, '#4c2762');
     rect(-0.12, -h, 2, 0.054, j % 2 ? '#ff83bf' : '#43eded');
     for (let k = 0; k < 5; k++) rect(0.24, -h + 0.2 + k * 0.14, 0.77, 0.056, k % 2 ? '#ffb095' : '#ff7193');
+    if (save.high && u > 13) {
+      const trim = j % 2 ? '#ff83bf' : '#43eded';
+      rect(1.12, -h + 0.1, 0.59, h - 0.1, '#341d4c');
+      for (let r = 0; r < 9 && r * 0.18 < h - 0.28; r++) {
+        for (let col = 0; col < 3; col++) {
+          const lit = hash(j * 113 + r * 3 + col) > 0.49;
+          rect(
+            1.18 + col * 0.17,
+            -h + 0.18 + r * 0.18,
+            0.105,
+            0.09,
+            lit ? (col === 2 ? trim : '#ffd088') : '#1f1735',
+          );
+        }
+      }
+      rect(0.16, -0.33, 0.9, 0.33, '#0f1029');
+      for (let k = 0; k < 4; k++) rect(0.2 + k * 0.21, -0.28, 0.17, 0.23, k === 2 ? '#362555' : '#447697');
+      rect(0.1, -0.36, 1, 0.045, trim);
+      rect(0.29, -h - 0.18, 0.03, 0.18, ink);
+      rect(0.275, -h - 0.21, 0.065, 0.04, '#ff596f');
+    }
     c.translate(0.52, -0.62);
     c.scale(side * 0.01, 0.01);
     rect(-52, -26, 104, 52, '#fe2877');
@@ -803,7 +826,7 @@ function spill(x, y, u) {
   }
   c.restore();
 }
-function bike(x, y, u, hero = false, ghost = false) {
+function bike(x, y, u, hero = false, ghost = false, peer = null) {
   if (!hero && !ghost && g.crash > 0) {
     spill(x, y, u);
     return;
@@ -813,14 +836,14 @@ function bike(x, y, u, hero = false, ghost = false) {
     rim = ['#6d6f93', '#f8c359', '#5eedff'][save.rims];
 
   const lean = hero ? -0.14 + 0.02 * Math.sin(clock * 2) : ghost ? 0 : g.lean * 0.27;
-  const accent = ghost ? '#7dfff8' : g?.color || paints[save.paint],
+  const accent = peer?.color || (ghost ? '#7dfff8' : g?.color || paints[save.paint]),
     boost = !hero && !ghost && g.boost;
   const wheel = !hero && !ghost && g.wheel > 1 ? Math.sin((g.wheel - 1) * Math.PI) : 0;
   const hand = hero ? $('modal').hidden : !ghost && (g.hand || g.boost > 4.15);
   c.save();
   c.translate(x, y);
   c.scale(u, u);
-  if (ghost) c.globalAlpha = 0.42;
+  if (ghost && !peer) c.globalAlpha = 0.42;
   oval(0, -4, 88, 12, '#10092180');
   c.rotate(lean);
   if (neon && !ghost) {
@@ -967,7 +990,7 @@ function bike(x, y, u, hero = false, ghost = false) {
     oval(0, 0, 46, 54, ink);
   }
   if (hero || hand || ghost || g?.hit || !save.helmet) {
-    photo(g?.driver || 'diana', 0, 2, 79, 112);
+    photo(peer?.driver || g?.driver || 'diana', 0, 2, 79, 112);
     if (!hero && !ghost && g.hit > 0.8) label('★   ★', 0, -52, 30, '#ffda57');
   } else {
     oval(0, -4, 48, 57, ink);
@@ -1000,7 +1023,7 @@ function drawScene() {
   const first = g,
     second = window.duelPeer;
   if (!first || !second || first.mode !== 'duel') {
-    if (first && window.drawRace3D?.(first, null)) return;
+    if (first && save.use3D && window.drawRace3D?.(first, null)) return;
     horizon = H * (W < H ? 0.395 : 0.355);
     drawArcade();
     return;
@@ -1021,7 +1044,7 @@ function drawScene() {
         c.beginPath();
         c.rect(0, 0, W, H);
         c.clip();
-        if (!window.drawRace3D?.(g, opponent)) {
+        if (!save.use3D || !window.drawRace3D?.(g, opponent)) {
           horizon = H * (W < H ? 0.395 : 0.355);
           drawArcade(opponent);
         }
@@ -1039,6 +1062,46 @@ function drawScene() {
   if (wide) rect(W * 0.5 - 1, 0, 2, H, '#55feff');
   else rect(0, H * 0.5 - 1, W, 2, '#55feff');
 }
+// Painted chevrons stay readable even when the arcade font lacks arrows.
+function arcadePad(marker, d) {
+  const [x, y, u] = project(d, marker.x);
+  const color = { jump: '#ffd648', repair: '#35ed89', shortcut: '#20e8ff' }[marker.kind];
+  c.save();
+  c.translate(x, y);
+  c.scale(u, u);
+  poly(ink, -0.49, 0.18, -0.37, -0.19, 0.37, -0.19, 0.49, 0.18);
+  poly(color, -0.45, 0.145, -0.35, -0.16, 0.35, -0.16, 0.45, 0.145);
+  if (marker.kind === 'repair') {
+    rect(-0.05, -0.13, 0.1, 0.24, ink);
+    rect(-0.15, -0.055, 0.3, 0.09, ink);
+  } else {
+    const count = marker.kind === 'jump' ? 1 : 3;
+    for (let n = 0; n < count; n++) {
+      const dx = (n - (count - 1) / 2) * 0.23,
+        w = count === 1 ? 0.24 : 0.105;
+      poly(ink, dx - w, 0.1, dx, -0.13, dx + w, 0.1, dx, 0.005);
+    }
+  }
+  c.restore();
+}
+const calmArcade = matchMedia('(prefers-reduced-motion: reduce)');
+function arcadeWeather() {
+  if (!save.high || !g || tunnel() || g.weather === 'clear') return;
+  const snow = g.weather === 'snow',
+    fog = g.weather === 'fog';
+  const veil = fog ? '#d6dbffd0' : snow ? '#defaff77' : '#534b9266';
+  rect(0, 0, W, H * 0.72, grad(0, H * 0.72, '#33426428', veil, '#bacfff00'));
+  if (fog || calmArcade.matches) return;
+  const storm = g.weather === 'storm';
+  const count = Math.min(175, Math.round((W * H) / (storm ? 5100 : 8700)));
+  for (let j = 0; j < count; j++) {
+    const k = 0.45 + hash(j + 19) * 0.75;
+    const y = ((hash(j + 7) + clock * k * (snow ? 0.28 : 1.5)) % 1) * H;
+    const x = hash(j) * W + (snow ? Math.sin(clock * 2 + j) * 12 : 0);
+    if (snow) rect(x, y, 3 * k, 3 * k, '#f6ffffdc');
+    else line('#c8eeff75', k, x, y, x + 3 * k, y + 14 * k);
+  }
+}
 function drawArcade(opponent) {
   const i = g?.i || 0,
     z = g ? g.z : clock * 13;
@@ -1055,7 +1118,7 @@ function drawArcade(opponent) {
   }
   if (g && save.high) {
     c.translate(W * 0.5, H * 0.5);
-    c.rotate(g.lean * -0.025);
+    if (!calmArcade.matches) c.rotate(g.lean * -0.014);
     const zoom = 1.05 + Math.min(0.035, g.speed * 0.0003);
     c.scale(zoom, zoom);
     c.translate(-W * 0.5, -H * 0.5);
@@ -1106,13 +1169,10 @@ function drawArcade(opponent) {
     for (const marker of g.markers || []) {
       let d = marker.z - z;
       if (d <= -2 || d > 185 || marker.used) continue;
-      const [x, y, u] = project(d, marker.x);
-      const tint = { jump: '#ffd648', repair: '#35ed89', shortcut: '#20e8ff' }[marker.kind];
-      rect(x - u * 0.42, y - u * 0.135, u * 0.84, u * 0.26, tint);
-      label({ jump: '? ?', repair: '+', shortcut: '??' }[marker.kind], x, y + 0.05 * u, 0.24 * u, ink);
+      arcadePad(marker, d);
     }
   if (opponent && opponent.z >= z - 2 && opponent.z < z + 200)
-    layers.push({ d: opponent.z - z, ghost: opponent.x });
+    layers.push({ d: opponent.z - z, ghost: opponent.x, peer: opponent });
   layers.sort((a, b) => b.d - a.d);
   for (let item of layers) {
     let { a, d, j, side, finish, ghost } = item;
@@ -1120,17 +1180,18 @@ function drawArcade(opponent) {
     else if (finish) finishGate(d);
     else if (ghost !== undefined) {
       const [x, y, u] = project(d, ghost);
-      bike(x, y, u / 222, false, true);
+      bike(x, y, u / 222, false, true, item.peer);
     } else {
       let [x, y, u] = project(d, side * 2.48);
       if (x >= -2 * u && x <= W + 2 * u) roadside(x, y, u, j, side, i);
     }
   }
+  arcadeWeather();
   if (g) {
     const [x, y, u] = project(0, g.x);
     bike(x, y - (g.jump || 0) * u * 0.17, Math.min(u / 198, H / 1010));
-    if (g.boost || g.crash || (g.speed > 45 && save.high)) {
-      for (let j = 0; j < (g.boost || g.crash ? 48 : 13); j++) {
+    if (!calmArcade.matches && (g.boost || g.crash)) {
+      for (let j = 0; j < 20; j++) {
         const angle = j * 2.4,
           dist = ((hash(j) + clock * 1.6) % 1) * 0.55 + 0.25;
         const dx = Math.sin(angle) * W,
@@ -1145,12 +1206,6 @@ function drawArcade(opponent) {
         );
       }
     }
-    if (isNight(i) && !tunnel() && save.high)
-      for (let j = 0; j < 120; j++) {
-        let x = (hash(j) * W + clock * 100) % W,
-          y = (hash(j + 1) * H + clock * 840) % H;
-        line('#c8eeff65', 1, x, y, x + 4, y + 17);
-      }
     if (g.npc.length && save.high)
       for (let a of g.npc) {
         let d = a.z - z;
