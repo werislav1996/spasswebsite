@@ -120,6 +120,7 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] 1.9 · Beide Modelle in der normalen Ich-Perspektive durch neue transparente WebP-Grafiken ersetzen. Darstellung im Hoch- und Querformat mit Joystick und HUD prüfen.
 - [x] Gerade Ansicht beim Feuern, stabileres Rotpunktvisier und eigene ZIELEN-Taste mit Wischsteuerung für Mobilgeräte.
 - [x] Späherin und gepanzerte Diana, neue Waffenansichten für die Gegner sowie sichtbare Geschosse mit Leuchtspuren und Einschlägen.
+- [x] Depot 17 auf 30 × 24 Felder erweitert. Förderturm, Rohrhof, Südtrasse, neun Patrouillen, markierter Rückweg und schnellere Gegnerschüsse mit kurzem Schussgeräusch.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2

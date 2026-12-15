@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101711">
   <meta name="description" content="Call of Teddy: Diana’s Revenge. Sichere Depot 17, stell dich Diana und bring General Teds Futterkoffer zum Rückzugspunkt.">
-  <meta name="teddy-version" content="2.1.1">
+  <meta name="teddy-version" content="2.2">
   <title>Call of Teddy: Diana’s Revenge</title>
   <style>:root{color-scheme:dark;--bg:#0b100d;--panel:#131d16;--ink:#f4f4e8;--dim:#a5ad9f;--accent:#d7ff65;--line:rgba(213,229,197,.19);--danger:#ff8263;--font:Arial,Helvetica,sans-serif;--display:Impact,"Arial Narrow","Franklin Gothic Condensed",sans-serif;--pad:clamp(16px,2.4vw,34px)}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:16px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}button,input,select{font:inherit}button{color:inherit;cursor:pointer;border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:4px}button:disabled{cursor:wait;opacity:.65}button,select,input[type=checkbox],input[type=range]{touch-action:manipulation}button svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}p,h1,h2,h3{margin:0}kbd{font-family:inherit;font-weight:600;font-size:.78em;display:inline-block;min-width:20px;line-height:1.5;text-align:center;padding:0 4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-bottom-width:2px;border-radius:3px}a{color:var(--accent)}.hidden{display:none!important}.muted{color:#62705f}.touch-only{display:none}.touch-mode .touch-only{display:block}.touch-mode .desktop-only{display:none!important}#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;background:#172018}.screen-vignette{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 160px rgba(0,0,0,.27)}
@@ -394,7 +394,7 @@
           <div class="operation-label"><span></span> DIANA’S REVENGE</div>
           <p class="mission-lead">Diana hat den Futterkoffer.<br><strong>Ein sehr ernster Auftrag.</strong></p>
           <p class="mission-description">Sichere Depot 17, stell dich Kommandantin Diana und bring Teds Futterkoffer zurück zum Einsatzpunkt.</p>
-          <div id="briefing"><canvas id="floorplan" width="200" height="180" aria-label="Lageplan von Depot 17. Start im Südwesten, Koffer im Südosten."></canvas><div><b>BRIEFING / DEPOT 17</b><p>Sichere Depot 17, stell dich Diana und bring den Futterkoffer zurück zum Start.</p><small>01 START &amp; RÜCKKEHR<br>02 DIANA · 03 KOFFER</small></div></div>
+          <div id="briefing"><canvas id="floorplan" width="300" height="240" aria-label="Lageplan von Depot 17. Start im Südwesten, Koffer im Südosten."></canvas><div><b>BRIEFING / DEPOT 17</b><p>Sichere die Höfe rund um Turm 17. Hol den Koffer aus Dianas Zentrale und folge den grünen Pfeilen zurück zum HQ.</p><small>01 START &amp; RÜCKKEHR<br>02 DIANA · 03 KOFFER</small></div></div>
           <div class="roster-line" aria-label="Missionsabschnitte"><span><b>01</b> Depot sichern</span><span><b>02</b> Dianas Gegenangriff</span><span><b>03</b> Rückzug mit Koffer</span></div>
 
           <div class="deployment-controls">
@@ -414,13 +414,13 @@
         </aside>
       </div>
 
-      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 2.1.1 · Eine unabhängige Parodie.</small></footer>
+      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 2.2 · Eine unabhängige Parodie.</small></footer>
     </div>
   </main>
 
   <section id="hud" class="hud hidden" aria-label="Spielanzeigen">
     <div class="hud-top">
-      <div class="mission-info"><span class="hud-eyebrow">DIANA’S REVENGE</span><strong id="zoneLabel">TED HQ</strong><div class="objective-line"><span id="objectiveText">Depot sichern · 7 Wachen</span><span id="objectiveDistance" class="hidden"><span id="objectiveBearing" aria-hidden="true">↑</span><span id="objectiveMeters"></span></span></div></div>
+      <div class="mission-info"><span class="hud-eyebrow">DIANA’S REVENGE</span><strong id="zoneLabel">TED HQ</strong><div class="objective-line"><span id="objectiveText">Depot sichern · 9 Wachen</span><span id="objectiveDistance" class="hidden"><span id="objectiveBearing" aria-hidden="true">↑</span><span id="objectiveMeters"></span></span></div></div>
       <div class="mission-progress"><span>ABSCHNITT</span><strong id="missionStep">1/3</strong><div class="hud-timer" id="timerLabel">00:00</div><canvas id="course" width="540" height="48" aria-hidden="true"></canvas><span id="bearing" aria-label="Blickrichtung"></span></div>
       <div class="hud-actions"><button id="hudSoundBtn" class="icon-button sound-toggle" type="button" aria-label="Ton ausschalten" aria-pressed="false"><svg class="sound-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="sound-off" d="m16 9 6 6m0-6-6 6"/></svg></button><button id="fullscreenBtn" class="icon-button" type="button" aria-label="Vollbild umschalten"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button><button id="pauseBtn" class="icon-button" type="button" aria-label="Spiel pausieren"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button></div>
     </div>
@@ -780,7 +780,7 @@
 (function (root) {
   'use strict';
 
-  const WIDTH = 20, HEIGHT = 18, TAU = Math.PI * 2;
+  const WIDTH = 30, HEIGHT = 24, TAU = Math.PI * 2;
   const WEAPONS = Object.freeze([
     Object.freeze({name:'TED-AR',capacity:30,startReserve:120,rate:.14,reload:2.2,damage:34}),
     Object.freeze({name:'MIAU-7',capacity:12,startReserve:48,rate:.32,reload:1.3,damage:55})
@@ -789,23 +789,29 @@
   /* SEARCH ANCHOR: TEDDY_MAP — 0 floor, 1 concrete, 2 green, 3 tech, 4 crate. */
   const MAP = Array.from({length:HEIGHT}, (_, y) => Array.from({length:WIDTH}, (_, x) =>
     x===0 || y===0 || x===WIDTH-1 || y===HEIGHT-1 ? (y===0 || x===WIDTH-1 ? 3 : 1) : 0));
-  // Separate container banks, tower foundation and three crossings.
+  // Depot 17: north service lane, open derrick ring, staggered southern return lane.
   for(const [x,y,w,h,tile] of [
-    [1,8,3,1,2],[6,8,2,1,1],[9,7,2,3,3],[12,8,2,1,2],[17,8,2,1,3],
-    [9,1,1,3,2],[9,11,1,1,3],[9,14,1,3,2],[5,4,1,2,3],
-    [13,4,2,1,2],[7,10,1,2,2],[13,14,1,2,1],[3,2,1,1,4],
-    [6,6,2,1,4],[15,2,1,1,4],[17,6,1,2,4],[12,11,2,1,4],[17,15,1,1,4],
-    [2,11,1,2,4],[6,15,1,1,4]
+    [3,3,2,2,3],[8,1,1,4,2],[2,7,4,1,2],[7,8,1,3,3],[10,6,2,1,4],
+    [12,3,5,1,2],[14,6,2,1,1],[19,1,1,5,3],[22,4,4,1,2],[27,6,2,1,4],
+    [21,7,1,4,2],[24,8,2,1,4],[26,10,1,3,3],[17,8,2,1,2],
+    [1,12,4,1,1],[8,13,3,1,2],[10,9,1,2,4],[13,10,3,3,3],[17,14,2,1,4],
+    [2,16,2,1,4],[4,15,1,3,3],[13,15,1,1,3],[21,12,1,1,3],[11,16,3,1,1],[2,20,1,3,2],[9,22,4,1,2],
+    [14,18,1,2,2],[17,21,2,2,3],[19,16,1,2,2],[21,13,3,1,1],
+    [23,16,1,2,4],[27,15,2,1,2],[20,20,3,1,2],[26,21,1,2,4]
   ])for(let j=0;j<h;j++)for(let i=0;i<w;i++)MAP[y+j][x+i]=tile;
-  MAP.forEach(Object.freeze); Object.freeze(MAP);
-
+  MAP.forEach(Object.freeze);Object.freeze(MAP);
+  const route=[[25.5,19.5],[25.5,18.5],[16.5,18.5],[16.5,20.5],[6.5,20.5]];
+  const sector=(x,y)=>y<12?(x<15?1:2):(x<20?0:3);
   function zoneAt(x,y) {
-    return y<8.5 ? (x<9.5?'PUMPENFELD':'FUTTERLAGER') : (x<9.5?'TED HQ':'DIANA-ZENTRALE');
+    if(x>=11&&x<19&&y>=7&&y<16)return 'FÖRDERTURM';
+    if(x>=9&&x<20&&y>=16)return 'SÜDTRASSE';
+    if(x<11&&y>=12&&y<16)return 'ROHRHOF';
+    return ['TED HQ','PUMPENFELD','FUTTERLAGER','DIANA-ZENTRALE'][sector(x,y)];
   }
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const angleDiff=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
 
-  // Shared by the character animation and the projected start of each shot.
+  // Role settings for patrol movement, warnings, projectiles and the HUD.
   const enemyTypes={
     guard:   {name:'WACHE',hp:100,speed:1.03,range:3.8,wind:.58,flight:1,damage:8,pattern:'single'},
     scout:   {name:'SPÄHERIN',hp:75,speed:1.28,range:5,wind:.86,flight:1.22,damage:8,pattern:'single'},
@@ -826,29 +832,27 @@
     const difficulty=options.difficulty==='easy'?'easy':'normal';
     let aimAssist=options.aimAssist!==false;
     const events=[];
-    const placements=[[2.5,5.5],[6.5,3.5],[7.5,7.3],[11.5,3.5],[16.2,5.5],[11.5,10.5],[15.5,10.5],[16,14]];
-    /* SEARCH ANCHOR: TEDDY_ENEMY_PATROLS — room-local routes keep the starting HQ safe. */
-    const patrolRoutes=[
-      [[2.5,5.5],[1.6,5.5],[1.6,3.8],[2.5,3.8]],
-      [[6.5,3.5],[6.5,2.5],[8.2,2.5],[8.2,3.5]],
-      [[7.5,7.3],[8.5,7.3],[8.5,5.5],[8.5,7.3]],
-      [[11.5,3.5],[11.5,1.8],[13.3,1.8],[13.3,3.5]],
-      [[16.2,5.5],[15.5,5.5],[15.5,4.5],[16.2,4.5]],
-      [[11.5,10.5],[10.5,10.5],[10.5,11.5],[11.5,11.5]],
-      [[15.5,10.5],[17.5,10.5],[17.5,9.5],[15.5,9.5]],
-      [[16,14],[15,14],[15,16],[16,16]]
+    // Patrol rectangles stay inside the accessible lanes. First point is the spawn.
+    const patrols=[
+      ['guard',2.5,9.5,5.5,11.5],['scout',6.5,2.5,7.5,5.5],
+      ['flanker',11.5,8.5,12.5,11.5],['guard',16.5,5.5,18.5,6.5],
+      ['heavy',17.5,11.5,19.5,13.5],['scout',26.5,2.5,28.5,3.5],
+      ['flanker',24.5,10.5,25.5,12.5],['guard',17.5,16.5,18.5,17.5],
+      ['guard',26.5,16.5,28.5,18.5],['boss',22.5,15.5,20.5,17.5]
     ];
-    const extraction={x:4.5,y:14.5};
+    const patrolRoutes=patrols.map(([,x,y,u,v])=>[[x,y],[u,y],[u,v],[x,v]]);
+    const [ex,ey]=route[route.length-1],extraction={x:ex,y:ey};
     const s={
-      player:{...extraction,a:-Math.PI/2,pitch:0,hp:100},
-      enemies:placements.map(([x,y],id)=>createEnemy(id,x,y,['guard','scout','flanker','guard','heavy','scout','flanker','boss'][id])),
-      pickups:[{x:6.5,y:12.5,type:'ammo',active:true},{x:2.5,y:7.3,type:'health',active:true},
-        {x:12.5,y:6.5,type:'ammo',active:true},{x:17.5,y:10.5,type:'health',active:true},
-        {x:11.5,y:15.5,type:'ammo',active:true}],
+      player:{...extraction,a:-.91,pitch:.11,hp:100},
+      enemies:patrols.map(([role,x,y],id)=>createEnemy(id,x,y,role)),
+      pickups:[{x:4.5,y:14.5,type:'ammo',active:true},{x:2.5,y:5.5,type:'health',active:true},
+        {x:12.5,y:14.5,type:'health',active:true},{x:16.5,y:9.5,type:'ammo',active:true},
+        {x:23.5,y:6.5,type:'health',active:true},{x:27.5,y:13.5,type:'ammo',active:true},
+        {x:21.5,y:21.5,type:'health',active:true},{x:10.5,y:19.5,type:'ammo',active:true}],
       weaponIndex:0,weapons:WEAPONS.map(w=>({ammo:w.capacity,reserve:w.startReserve})),
-      reloading:false,reloadRemaining:0,reloadTotal:0,kills:0,total:placements.length,time:0,shots:0,hits:0,
+      reloading:false,reloadRemaining:0,reloadTotal:0,kills:0,total:patrols.length,time:0,shots:0,hits:0,
       status:'playing',difficulty,phase:'entry',bossActive:false,projectiles:[],
-      objective:{x:16,y:14,collected:false},extraction,weaponHeat:0,shotSpread:0
+      objective:{x:route[0][0],y:route[0][1],collected:false},extraction,weaponHeat:0,shotSpread:0
     };
     let shotCooldown=0, navClock=0, emptyTime=0, lowHealthSpoken=false;
     let distanceField=null,projectileId=0,rifleSequence=0;
@@ -858,7 +862,7 @@
       if(s.time-(lastRadio.get(key)??-Infinity)<interval) return;
       lastRadio.set(key,s.time); events.push({type:'radio',key,text});
     }
-    radio('start','Prüf Pumpenfeld, Lager und Zentrale.');
+    radio('start','Am Turm vorbei zum Futterlager!');
 
     function isWall(x,y) {
       if(!Number.isFinite(x)||!Number.isFinite(y)) return true;
@@ -980,8 +984,8 @@
         if(od>.001&&od<.6){vx+=ox/od*(.6-od)*dt;vy+=oy/od*(.6-od)*dt;}
       }
       if(enemy.boss){
-        vx=clamp(enemy.x+vx,10.3,18.7)-enemy.x;
-        vy=clamp(enemy.y+vy,9.3,16.7)-enemy.y;
+        vx=clamp(enemy.x+vx,20.3,WIDTH-1.3)-enemy.x;
+        vy=clamp(enemy.y+vy,12.3,HEIGHT-1.3)-enemy.y;
       }
       move(enemy,vx,vy,.24);
     }
@@ -996,7 +1000,7 @@
       }else if(s.phase==='counterattack'&&!boss){
         s.phase='escape';s.projectiles.length=0;
         events.push({type:'objective',stage:'available'});
-        radio('secure','Der Koffer ist in der Zentrale.',0);
+        radio('secure','Hol den Koffer in der Zentrale.',0);
       }
     }
 
@@ -1052,7 +1056,7 @@
         if(kind==='player'){
           s.player.hp=Math.max(0,s.player.hp-bullet.damage);
           events.push({type:'hurt',amount:bullet.damage,direction:Math.atan2(-bullet.vy,-bullet.vx)});
-          radio('fingerHit','Martin, nicht die Dinger fangen!',14);
+          radio('fingerHit','Martin! Alles okay?',14);
           if(s.player.hp<=30&&!lowHealthSpoken){lowHealthSpoken=true;radio('hurt','Deckung, mein Dosenöffner!',9999);}
           if(s.player.hp<=0){finish('lost');return;}
         }
@@ -1060,21 +1064,23 @@
     }
     function spawnProjectile(enemy,hand,offset=0) {
       if(s.projectiles.length>=72)return;
-      const toward=Math.atan2(s.player.y-enemy.y,s.player.x-enemy.x),side=hand==='left'?1:-1;
+      // Commit the on-screen warning to one point before firing, so movement still matters.
+      const tx=enemy.warnX??s.player.x,ty=enemy.warnY??s.player.y;
+      const toward=Math.atan2(ty-enemy.y,tx-enemy.x),side=hand==='left'?1:-1;
       const handOffset=enemy.boss?.36:.165;
       let x=enemy.x-Math.sin(toward)*handOffset*side,y=enemy.y+Math.cos(toward)*handOffset*side;
       if(!canWalk(x,y,.13)||!lineOfSight(enemy.x,enemy.y,x,y)){x=enemy.x;y=enemy.y;}
-      const angle=Math.atan2(s.player.y-y,s.player.x-x)+offset;
-      const speed=(difficulty==='easy'?2.65:3.2)*enemyTypes[enemy.role].flight;
-      const z=enemy.boss?(enemy.bossPhase===2?1.35:1.39):1.03,flightTime=Math.max(.001,Math.hypot(s.player.x-x,s.player.y-y))/speed;
+      const angle=Math.atan2(ty-y,tx-x)+offset;
+      const speed=(difficulty==='easy'?11:16)*enemyTypes[enemy.role].flight;
+      const z=enemy.boss?(enemy.bossPhase===2?1.35:1.39):1.03,flightTime=Math.max(.001,Math.hypot(tx-x,ty-y))/speed;
 
       const bullet={id:++projectileId,ownerId:enemy.id,x,y,z,
         vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,vz:(.85-z)/flightTime,
-        damage:difficulty==='easy'?5:enemyTypes[enemy.role].damage,radius:.115,life:7,hand,role:enemy.role};
-      s.projectiles.push(bullet);enemy.muzzleFlash=.16;
-      events.push({type:'enemyShoot',enemyId:enemy.id,x,y,targetX:s.player.x,targetY:s.player.y,
+        damage:difficulty==='easy'?5:enemyTypes[enemy.role].damage,radius:.048,life:2,hand,role:enemy.role};
+      s.projectiles.push(bullet);enemy.muzzleFlash=.09;
+      events.push({type:'enemyShoot',enemyId:enemy.id,x,y,targetX:tx,targetY:ty,
         role:enemy.role,hand,projectileId:bullet.id,damage:bullet.damage});
-      radio('finger','Leuchtspur! Ausweichen, Martin!',9999);
+      radio('finger','Martin, bleib in Bewegung!',9999);
     }
     function recovery(enemy) {
       enemy.attackPhase='recover';enemy.aimWarning=false;enemy.windupProgress=0;
@@ -1082,6 +1088,7 @@
     }
     function beginWindup(enemy) {
       enemy.attackPhase='windup';enemy.aimWarning=true;enemy.windupProgress=0;
+      enemy.warnX=enemy.warnY=null;
       enemy.bossPhase=enemy.boss&&enemy.hp<=enemy.maxHp/2?2:1;
       enemy.bossPattern=enemy.bossPhase===2?'fan':'double';
       enemy.activeHand=enemy.boss?'both':'left';
@@ -1108,6 +1115,9 @@
       if(enemy.attackPhase==='windup'){
         enemy.attackTimer-=dt;enemy.aimWarning=true;
         enemy.windupProgress=clamp(1-enemy.attackTimer/enemy.windupTotal,0,1);
+        if(enemy.warnX===null&&enemy.windupProgress>=.55){
+          enemy.warnX=s.player.x;enemy.warnY=s.player.y;
+        }
         if(enemy.attackTimer>0)return;
         enemy.aimWarning=false;
         if(enemy.boss){
@@ -1221,14 +1231,14 @@
         return;
       }
       s.objective.collected=true;
-      for(const [x,y,role] of [[14.5,10.1,'flanker'],[8.15,10.5,'guard']]){
+      for(const [x,y,role] of [[27.5,16.5,'flanker'],[16.5,15.5,'guard']]){
         const enemy=createEnemy(s.enemies.length,x,y,role);
         enemy.alert=true;enemy.attackTimer=1.45;
         s.enemies.push(enemy);
       }
       s.total=s.enemies.length;
       events.push({type:'objective',stage:'collected'});
-      radio('exit','Zwei folgen dir! Zum Treffpunkt!',0);
+      radio('exit','Zwei folgen dir! Grüne Pfeile zum HQ!',0);
     }
     function update(dt,input={}) {
       if(s.status!=='playing'||!Number.isFinite(dt)||dt<=0) return;
@@ -1286,7 +1296,7 @@
     }
     return {s,events,update,fire,reload,switchWeapon,nextWeapon,setAimAssist,isWall,canWalk,lineOfSight,missionTarget};
   }
-  root.TeddyModel={enemyTypes,createGame,MAP,WIDTH,HEIGHT,WEAPONS,zoneAt};
+  root.TeddyModel={route,sector,enemyTypes,createGame,MAP,WIDTH,HEIGHT,WEAPONS,zoneAt};
 })(globalThis);
 
 
@@ -1903,9 +1913,9 @@
       c.fillRect(x*10,y*10,9,9);
     }));
     c.strokeStyle='#f6ed9c';c.lineWidth=3;c.setLineDash([5,4]);c.beginPath();
-    c.moveTo(45,145);c.lineTo(45,125);c.lineTo(160,125);c.lineTo(160,146);c.stroke();
+    Model.route.forEach(([x,y])=>c.lineTo(x*10,y*10));c.stroke();
     c.font='bold 17px monospace';c.textAlign='center';
-    for(const [x,y,label,col] of [[45,145,'01','#bbfd67'],[160,145,'02/03','#ffe18a']]){
+    for(const [x,y,label,col] of [[65,205,'01','#bbfd67'],[255,195,'02/03','#ffe18a'],[145,115,'17','#f5ad68']]){
       const w=label.length*10+6;c.fillStyle=col;c.fillRect(x-w/2,y-11,w,22);c.fillStyle='#141d12';c.fillText(label,x,y+6);
     }
   }
@@ -1974,7 +1984,7 @@
     g.restore();
   }
   // Depot 17. Bake the skyline, distressed steel and sand once for mobile.
-  const roomAt=(x,y)=>y<8.5?(x<9.5?1:2):(x<9.5?0:3);
+  const roomAt=Model.sector;
   function seeded(seed){
     return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   }
@@ -2065,6 +2075,12 @@
           for(let y=30;y<240;y+=88){g.fillStyle='#4f4740';g.fillRect(x-11,y,22,10);}
         }
       }
+      if(type===3){
+        g.fillStyle='#281f18';g.fillRect(0,154,256,27);
+        for(let k=-1;k<9;k++)poly(g,[[32*k,178],[32*k+14,178],[32*k+27,157],[32*k+13,157]],'#c8974b');
+        g.fillStyle='#463128';g.fillRect(74,45,108,76);
+        g.fillStyle='#f7d3a0';g.font='900 61px monospace';g.fillText('17',91,105);
+      }
       for(const y of [0,234]){g.fillStyle='#34251f';g.fillRect(0,y,256,22);g.fillStyle='#a07754';g.fillRect(0,y+3,256,4);}
     }
     for(let i=0;i<5500;i++){
@@ -2079,7 +2095,7 @@
     return c;
   }
   const textures=Array.from({length:4},(_,r)=>[null,...[1,2,3,4,5].map(v=>yardPanel(r,v))]);
-  const surfaceScale=48,worldCols=Model.MAP[0].length,worldRows=Model.MAP.length;
+  const surfaceScale=36,worldCols=Model.MAP[0].length,worldRows=Model.MAP.length;
   const surfaceWidth=worldCols*surfaceScale,surfaceHeight=worldRows*surfaceScale;
   const surfaces=(()=>{
     const layer=makeCanvas(surfaceWidth,surfaceHeight),g=layer.getContext('2d',{willReadFrequently:true}),rand=seeded(48);
@@ -2089,25 +2105,34 @@
       g.fillStyle=j%3?'#472c1520':'#fff0c837';g.fillRect(rand()*surfaceWidth,rand()*surfaceHeight,1+rand()*5,1+rand()*2);
     }
     g.scale(surfaceScale,surfaceScale);
-    for(let j=0;j<6;j++)for(let i=0;i<260;i++){
+    for(let j=0;j<9;j++)for(let i=0;i<350;i++){
       g.fillStyle='#573b252f';g.fillRect(j*3.3+1+Math.sin(i*.02)*.65,i*.07,.18,.038);
     }
     Model.MAP.forEach((row,y)=>row.forEach((v,x)=>{
       if(!v)return;
       poly(g,[[x,y],[x+.92,y-.52],[x+1.92,y-.52],[x+1.92,y+.48],[x+1,y+1],[x,y+1]],'#30221b57');
     }));
-    for(let j=0;j<12;j++)beam(g,7+j*.44,8.4-j*.22,9+j*.44,10.4-j*.22,.044,'#48342970');
-    g.lineWidth=.075;g.strokeStyle='#c37499';g.strokeRect(10.2,9.2,8.5,7.5);
-    g.fillStyle='#23553799';g.fillRect(2.6,14.2,2.9,2.5);g.strokeStyle='#96d58e';g.strokeRect(2.6,14.2,2.9,2.5);
-    g.fillStyle='#d2b863';
-    for(const x of [4.5,15.5])g.fillRect(x,7,.09,4);
-    for(const y of [4.5,13.5])g.fillRect(8,y,3,.09);
+    // Derrick shadow and worn perimeter paint, baked once for both floor states.
+    for(let j=0;j<14;j++){
+      const x=13+j*.42,y=13-j*.32;
+      beam(g,x,y,x+2.2,y-2.7,.085,'#41251455');
+      beam(g,x,y-2.7,x+2.2,y,.06,'#41251455');
+    }
+    g.strokeStyle='#efd289';g.lineWidth=.09;g.setLineDash([.45,.25]);g.strokeRect(12.4,9.4,4.2,4.2);
+    g.strokeRect(20.2,12.2,8.6,10.6);g.setLineDash([]);
+    g.fillStyle='#23553799';g.fillRect(5,19,3,3);g.strokeStyle='#96d58e';g.strokeRect(5,19,3,3);
+    for(const x of [6,6.8,20.2,21])beam(g,x,5,x,15,.05,'#f6d27e');
+    for(const y of [18.1,18.9])beam(g,15,y,28,y,.07,'#f6d27e');
     const floor=snapshot();
     g.strokeStyle='#94ffca';g.lineWidth=.12;
-    for(let x=15.5;x>4.5;x--){
-      g.beginPath();g.moveTo(x+.24,12.16);g.lineTo(x-.1,12.5);g.lineTo(x+.24,12.84);g.stroke();
+    for(let i=1;i<Model.route.length;i++){
+      const [x,y]=Model.route[i-1],[u,v]=Model.route[i],length=Math.hypot(u-x,v-y);
+      g.save();g.translate(x,y);g.rotate(Math.atan2(v-y,u-x));
+      for(let k=.5;k<length;k++){
+        g.beginPath();g.moveTo(k-.2,-.32);g.lineTo(k+.14,0);g.lineTo(k-.2,.32);g.stroke();
+      }
+      g.restore();
     }
-    g.beginPath();g.moveTo(4.17,13.64);g.lineTo(4.5,13.97);g.lineTo(4.83,13.64);g.stroke();
     return {floor,exit:snapshot()};
   })();
   function roomAlarm(){
@@ -2129,9 +2154,7 @@
     light.addColorStop(0,'#fff');light.addColorStop(.34,accent);light.addColorStop(.58,accent+'8c');light.addColorStop(1,accent+'00');
     g.fillStyle=light;g.fillRect(0,0,96,96);
     g.translate(48,48);g.lineWidth=3;g.strokeStyle=accent;
-    g.fillStyle='#67321d';g.beginPath();g.arc(0,0,20,0,tau);g.fill();
-    g.fillStyle=accent;g.beginPath();g.arc(0,0,17,0,tau);g.fill();
-    g.fillStyle='#fffde5';g.beginPath();g.arc(-2,-2,11,0,tau);g.fill();
+    g.fillStyle='#fff9d3';g.fillRect(-10,-10,20,20);
     return canvas;
   }
   function dianaFrame(role,pose){
@@ -2415,18 +2438,18 @@
     g.bezierCurveTo(278,206,258,253,217,262);
     g.bezierCurveTo(190,283,148,269,142,218);g.lineTo(136,196);g.closePath();
     g.clip();g.drawImage(images.ted,0,0,480,640);
-    return {canvas,face,x:3.68,y:11.42,lastFrame:-1};
+    return {canvas,face,x:7.82,y:16.98,lastFrame:-1};
   }
   function generalFrame(p){
     const ted=sprites.ted,s=game.s,t=s.time,frame=Math.floor(t*(tier===0?12:24));
     const returning=s.objective.collected;
     // A short patrol along the left of the briefing area keeps the route open.
     const phase=t*.84,travel=reducedMotion?0:(1-Math.cos(phase))*.5;
-    ted.x=3.68-travel*.45;ted.y=11.42+travel*1.14;
+    ted.x=7.82-travel*.29;ted.y=16.98+travel*.66;
     if(returning){
       ted.greetAt??=t;
       const greet=reducedMotion?1:ease(0,1.2,t-ted.greetAt);
-      ted.x+=(3.31-ted.x)*greet;ted.y+=(14.76-ted.y)*greet;
+      ted.x+=(5.31-ted.x)*greet;ted.y+=(20.76-ted.y)*greet;
     }else ted.greetAt=null;
     const range=Math.hypot(ted.x-p.x,ted.y-p.y);
     if(range>9||project(ted.x,ted.y,p).depth<.12)return;
@@ -2543,7 +2566,24 @@
   resize();
 
   /* SEARCH ANCHOR: TEDDY_RAYCAST_RENDERER */
-  const rigSites=[[9.5,8.5,5.4],[5.55,-1.5,5.1],[21.5,12,5.8]];
+  // Overhead pipe racks cross the yard above eye level. Sample the rack along
+  // each visible column, reusing wall depth for occlusion without extra rays.
+  const rack=(()=>{
+    const c=makeCanvas(512,128),g=c.getContext('2d');
+    for(const [y,base,shine] of [[5,'#924123','#ffc280'],[58,'#575651','#cbc0a7']]){
+      const grad=g.createLinearGradient(0,y,0,y+45);
+      ['#38271e',shine,base,'#432a20','#231b17'].forEach((v,i)=>grad.addColorStop([0,.16,.41,.87,1][i],v));
+      g.fillStyle=grad;g.fillRect(0,y,512,45);
+      for(const x of [15,242,488]){
+        g.fillStyle='#362d25';g.fillRect(x,y-3,14,51);g.fillStyle='#a48b67';g.fillRect(x+2,y,3,40);
+      }
+      for(let i=0;i<6;i++)beam(g,99+i*11,y+39,111+i*11,y+5,7,i%2?'#2e2922':'#e4ab4e');
+    }
+    g.fillStyle='#322a23';g.fillRect(0,110,512,15);g.fillStyle='#ae6d40';g.fillRect(0,111,512,4);
+    return c;
+  })();
+  const racks=[[15.5,4.5,13.5],[8.5,7.5,21.5],[12.5,15.5,26.5]];
+  const rigSites=[[14.5,11.5,8.4],[4,-2,5.4],[32,7,6.2],[-3,14,6.1]];
   function renderFloor(p,dx,dy,px,py) {
     const fw=floorCanvas.width,fh=floorCanvas.height,data=floorPixels.data;
     const hy=horizon/H*fh,proj=projection/H*fh;
@@ -2598,7 +2638,7 @@
       const dist=Math.max(.04,side===0?sideX-ddx:sideY-ddy);
       zBuffer[x]=dist;if(step===2&&x+1<W)zBuffer[x+1]=dist;
       const boundary=mx===0||mx===Model.WIDTH-1||my===0||my===Model.HEIGHT-1;
-      const rise=tile===4?.55:boundary?.96:tile===1?.68:tile===3?1.34:1.05;
+      const rise=tile===4?.55:boundary?.96:tile===1?.68:tile===3?1.94:tile===2&&my===8?1.94:1.05;
       const top=horizon-rise*projection/dist,bottom=horizon+.85*projection/dist;
       let wallX=side===0?p.y+dist*ry:p.x+dist*rx;wallX-=Math.floor(wallX);
       let tx=Math.floor(wallX*256);if((side===0&&rx<0)||(side===1&&ry>0))tx=255-tx;
@@ -2609,6 +2649,17 @@
       const shade=clamp((side===1?.17:.04)+alarm*.12,0,.4);
       ctx.fillStyle=tint+shade+')';ctx.fillRect(x,Math.max(0,top),step+.25,Math.min(H,bottom)-Math.max(0,top));
       if(dist>2){ctx.fillStyle='rgba(230,187,135,'+Math.min(.72,(dist-2)*.045)+')';ctx.fillRect(x,Math.max(0,top),step+.25,Math.min(H,bottom)-Math.max(0,top));}
+      if(Math.abs(ry)>.001){
+        for(let i=0;i<racks.length;i++){
+          const [line,start,end]=racks[i];
+          const d=(line-p.y)/ry;
+          if(d<.35||d>=dist)continue;
+          const u=p.x+rx*d;
+          if(u<start||u>=end)continue;
+          const baseY=horizon-1.28*projection/d,h=.57*projection/d;
+          if(baseY>0)ctx.drawImage(rack,Math.floor((u-start)*128)%512,0,1,128,x,baseY-h,step+.25,h);
+        }
+      }
       if(top>0&&top<H){ctx.fillStyle='#f5c985a8';ctx.fillRect(x,top,step,1);}
     }
   }
@@ -2677,7 +2728,7 @@
   function renderSprites(p,time) {
     const list=[];
     const general=generalFrame(p);if(general)list.push(general);
-    const props=[['radio',1.45,14.6,1.05],['bowl',4.05,16.15,.45],['food',11.3,1.4,1.6],['food',18.35,3.3,1.6],['banner',18.5,13.7,1.9]];
+    const props=[['radio',4.4,18.5,1.05],['bowl',5.05,21.75,.45],['food',21.3,1.4,1.6],['food',28.35,8.3,1.6],['banner',28.5,19.7,1.9]];
     for(const [kind,x,y,height] of props)list.push({x,y,img:sprites[kind],height});
     for(const e of game.s.enemies){
       if(e.dead&&e.deathTimer<=0)continue;
@@ -2686,17 +2737,17 @@
     }
     for(const item of game.s.pickups)if(item.active)list.push({x:item.x,y:item.y,img:sprites[item.type],height:.48,bob:Math.sin(time*3+item.x)*2});
     for(const shot of game.s.projectiles||[]){
-      const height=shot.role==='boss'||shot.role==='heavy'?.32:.26;
+      const height=shot.role==='boss'||shot.role==='heavy'?.115:.085;
       const img=sprites['pulse_'+shot.role];
       // Project the trail in world space so it disappears behind scenery with the shot.
-      const steps=reducedMotion?0:tier===0?2:5;
-      const span=Math.min(.135,Math.max(0,7-shot.life));
+      const steps=reducedMotion?0:tier===0?3:7;
+      const span=Math.min(.045,Math.max(0,2-shot.life));
       for(let n=steps;n>0&&span>0;n--){
         const f=n/steps,t=span*f;
         list.push({x:shot.x-shot.vx*t,y:shot.y-shot.vy*t,img,height:height*(.94-.58*f),
-          centerZ:shot.z-shot.vz*t,alpha:.82-.65*f,pixelMax:H*.13});
+          centerZ:shot.z-shot.vz*t,alpha:.82-.65*f,pixelMax:H*.035});
       }
-      list.push({x:shot.x,y:shot.y,img,height,centerZ:shot.z,pixelMax:H*.21});
+      list.push({x:shot.x,y:shot.y,img,height,centerZ:shot.z,pixelMax:H*.05});
     }
     if(game.s.phase==='escape'){
       const target=game.missionTarget();
@@ -2725,7 +2776,7 @@
       const point=project(ring.x,ring.y,p);
       if(point.depth<=.2||point.x<0||point.x>=W||point.depth>zBuffer[Math.floor(point.x)]+.3)continue;
       const radius=clamp((1-ring.life/.35)*projection*.15/point.depth,3,45),y=horizon-((ring.z||1.2)-.85)*projection/point.depth;
-      ctx.save();ctx.globalAlpha=ring.life/.35;ctx.strokeStyle=ring.color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(point.x,y,radius,0,tau);ctx.stroke();
+      ctx.save();ctx.globalAlpha=ring.life/.35;ctx.strokeStyle=ring.color;ctx.lineWidth=1.5;ctx.fillStyle=ring.color;ctx.fillRect(point.x-1,y-1,3,3);
       for(let a=0;a<6;a++){const angle=a/6*tau;ctx.beginPath();ctx.moveTo(point.x+Math.cos(angle)*radius*1.2,y+Math.sin(angle)*radius*1.2);ctx.lineTo(point.x+Math.cos(angle)*radius*1.6,y+Math.sin(angle)*radius*1.6);ctx.stroke();}ctx.restore();
     }
   }
@@ -2950,6 +3001,11 @@
     c.drawImage(radarBase,0,0);
     for(const item of s.pickups)if(item.active){c.fillStyle=item.type==='health'?'#a9eed0':'#dbc77c';c.fillRect(offX+item.x*cell-1.5,offY+item.y*cell-1.5,3,3);}
     for(const e of s.enemies)if(!e.dead){c.fillStyle=e.boss?(s.bossActive?'#ff9268':'#a492a6'):dianaPalette[e.role][2];c.beginPath();c.arc(offX+e.x*cell,offY+e.y*cell,e.boss?3:2,0,tau);c.fill();}
+    if(s.objective.collected){
+      c.beginPath();c.strokeStyle='#94ffca';c.lineWidth=1.5;
+      for(const [x,y] of Model.route)c.lineTo(offX+x*cell,offY+y*cell);
+      c.stroke();
+    }
     const target=game.missionTarget();
     if(target){
       const x=offX+target.x*cell,y=offY+target.y*cell;
@@ -3026,7 +3082,7 @@
       }
       else if(e.type==='enemyWindup')audio.enemyWindup(e.role);
       else if(e.type==='enemyShoot'){
-        audio.fingerShot(e.role,Math.hypot(e.x-game.s.player.x,e.y-game.s.player.y));
+        audio.enemyShot(Math.hypot(e.x-game.s.player.x,e.y-game.s.player.y));
       }
       else if(e.type==='projectileImpact'){
         impactRings.push({x:e.x,y:e.y,z:e.z||1.2,life:.35,color:dianaPalette[e.role][2]});
@@ -3085,7 +3141,7 @@
   function menu() {
     running=false;screen='menu';clearInput();releaseMouse();audio.stop?.();UI.showMenu();
     particles.length=0;impactRings.length=0;
-    game=Model.createGame(options);game.s.player.x=4.5;game.s.player.y=14.5;game.s.player.a=-.65;game.s.player.pitch=.05;
+    game=Model.createGame(options);game.s.player.a=-.85;game.s.player.pitch=.05;
   }
   async function fullscreen() {
     try {
