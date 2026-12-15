@@ -1,0 +1,200 @@
+'use strict';
+// Terminal T.E.D. | Baked daylight and material variation for the static concourse.
+// Only the airport's original opaque instanced material is modified. The actors,
+// view models, displays and controls keep their own materials.
+window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper}){
+  let seed=63528;
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const hemi=scene.children.find(o=>o.isHemisphereLight);
+  if(hemi){
+    hemi.color.setHex(0xe8f3ff);hemi.groundColor.setHex(0xb5bac1);hemi.intensity=1.96;
+  }
+  sun.position.set(-14,12,-11);sun.color.setHex(0xffdfae);sun.intensity=2.19;
+  scene.fog.color.setHex(0xe4e5dc);scene.fog.density=.014;
+  scene.background.setHex(0xffe4be);
+
+  // A soft cloud layer replaces the original solid ovals on the skyline.
+  const matrix=new T.Matrix4();
+  for(const mesh of scene.children){
+    if(!mesh.isInstancedMesh||!mesh.instanceColor||mesh.geometry.type!=='SphereGeometry')continue;
+    for(let i=0;i<mesh.count;i++){
+      mesh.getMatrixAt(i,matrix);
+      if(matrix.elements[0]===24&&Math.abs(matrix.elements[5]-2.2)<.001&&matrix.elements[10]===13){
+        mesh.setMatrixAt(i,matrix.setPosition(0,-42,0));mesh.instanceMatrix.needsUpdate=true;
+      }
+    }
+  }
+  const clouds=paper(1024,128);
+  clouds.scale(1,.38);
+  for(let cluster=0;cluster<32;cluster++){
+    const cx=random()*1024,cy=52+random()*222;
+    for(let n=0;n<20;n++){
+      const x=cx+(random()-.5)*135,y=cy+(random()-.5)*32,r=13+random()*32;
+      for(const offset of [-1024,0,1024]){
+        if(x+offset+r<0||x+offset-r>1024)continue;
+        const g=clouds.createRadialGradient(x+offset,y,0,x+offset,y,r);
+        g.addColorStop(0,'#ffffff49');g.addColorStop(.48,'#ffffff25');g.addColorStop(1,'#ffffff00');
+        clouds.fillStyle=g;clouds.fillRect(x+offset-r,y-r,2*r,2*r);
+      }
+    }
+  }
+  const cloudMap=new T.CanvasTexture(clouds.canvas);cloudMap.wrapS=T.RepeatWrapping;
+  const quality={value:mobile?1:2};
+  const sky=new T.Mesh(new T.SphereGeometry(135,40,22),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    uniforms:{cloudMap:{value:cloudMap},quality:quality},
+    vertexShader:`
+      varying vec3 direction;
+      varying vec2 coord;
+      void main(){
+        direction=position;coord=uv;
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`
+      varying vec3 direction;
+      varying vec2 coord;
+      uniform sampler2D cloudMap;
+      uniform float quality;
+      void main(){
+        vec3 d=normalize(direction);
+        vec3 key=normalize(vec3(-.62,.30,-.74));
+        float glow=max(0.,dot(d,key));
+        vec3 sky=mix(vec3(1.,.81,.57),vec3(.165,.40,.665),smoothstep(.0,.67,d.y));
+        sky+=vec3(.42,.24,.09)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,190.);
+        if(quality>.5){
+          float mist=texture2D(cloudMap,vec2(coord.x,(coord.y-.53)*5.)).a;
+          sky=mix(sky,vec3(1.,.955,.875),mist*.71);
+        }
+        gl_FragColor=vec4(sky,1.);
+        #include <colorspace_fragment>
+      }`
+  }));
+  sky.renderOrder=20;sky.frustumCulled=false;scene.add(sky);
+
+  // A single greyscale atlas in world units for the tiled floors. Project the
+  // window grid, pillars and furniture away from the western sun. The coloured
+  // streaks are indirect light from the overhead fixtures, baked into G and B.
+  const size=mobile?512:1024,atlas=paper(size,size);
+  atlas.scale(size/44,size/39);atlas.translate(16,19);
+  atlas.fillStyle='rgb(62,0,0)';atlas.fillRect(-16,-19,44,39);
+  function polygon(points,style){
+    atlas.fillStyle=style;atlas.beginPath();
+    for(const [x,y] of points)atlas.lineTo(x,y);
+    atlas.closePath();atlas.fill();
+  }
+  function band(x,z,dx,dz,w,h,style){
+    polygon([[x,z],[x+w,z+h],[x+w+dx,z+h+dz],[x+dx,z+dz]],style);
+  }
+  atlas.save();atlas.beginPath();atlas.rect(-16,4,32,16);atlas.rect(-16,-19,44,14);atlas.clip();
+  // Sunlight through the side facade and the window facing the apron.
+  const west=atlas.createLinearGradient(-16,0,2,0);
+  west.addColorStop(0,'#c70000');west.addColorStop(.84,'#ee0000');west.addColorStop(1,'#6b0000');
+  for(let z=-19;z<20;z+=3)band(-16,z,18,10.5,0,2.75,west);
+  const north=atlas.createLinearGradient(0,-19,0,-6);
+  north.addColorStop(0,'#e70000');north.addColorStop(.76,'#d40000');north.addColorStop(1,'#730000');
+  for(let x=-16;x<28;x+=2)band(x,-19,13,13,1.84,0,north);
+  for(const x of [-13.12,13.12])for(const z of [14,5,-7,-16]){
+    band(x-.41,z+.17,8.5,6.45,.77,-.51,'#33000099');
+  }
+  for(const [x,z,w,d] of [[-12.1,9.6,9.37,1.17],[4.3,4.66,5.5,2.24],[6.5,10,5,.85],
+    [6.5,13,5,.85],[6.5,16,5,.85],[3.55,-9,5,.87],[3.55,-12,5,.87],
+    [3.55,-15,5,.87],[-12.71,-12,3.5,.86],[-12.9,15.59,7.35,.65]]){
+    band(x,z,d,d*.77,w,0,'#15000074');
+  }
+  for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]]){
+    band(x-.24,z,1.55,.95,.53,-.24,'#2000009b');
+  }
+  atlas.globalCompositeOperation='lighter';
+  for(let x=-12;x<27;x+=6){
+    for(let z=-18;z<21;z+=3){
+      const glint=atlas.createLinearGradient(x,z-.24,x,z+.24);
+      glint.addColorStop(0,'#00000000');glint.addColorStop(.5,'#00aaffad');glint.addColorStop(1,'#00000000');
+      atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
+    }
+  }
+  atlas.restore();
+  const shadows=new T.CanvasTexture(atlas.canvas);
+  shadows.flipY=false;shadows.anisotropy=2;
+  // Seamless, mip-mapped microtexture for concrete, brushed metal and tile.
+  const grain=paper(128,128),pixels=grain.createImageData(128,128);
+  for(let y=0;y<128;y++){
+    const streak=(random()-.5)*35;
+    for(let x=0;x<128;x++){
+      const i=(y*128+x)*4,v=113+streak+random()*29;
+      pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=v;pixels.data[i+3]=255;
+    }
+  }
+  grain.putImageData(pixels,0,0);
+  const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
+
+  const architecture=scene.children.find(o=>o.isInstancedMesh&&o.instanceColor&&o.material.isMeshLambertMaterial);
+  if(architecture){
+    const mat=architecture.material;
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v1';
+    mat.onBeforeCompile=shader=>{
+      shader.uniforms.tedFloor={value:shadows};
+      shader.uniforms.tedGrain={value:finish};
+      shader.uniforms.tedQuality=quality;
+      shader.uniforms.tedRise={value:rise};
+      shader.vertexShader='varying vec3 tedPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        #include <project_vertex>
+        tedPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+      `);
+      shader.fragmentShader=`
+        varying vec3 tedPosition;
+        uniform sampler2D tedFloor;
+        uniform sampler2D tedGrain;
+        uniform float tedQuality;
+        uniform float tedRise;
+      `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 w=tedPosition;
+        bool ground=abs(w.y)<.024 && abs(w.x)<16. && w.z>=4. && w.z<=20.;
+        bool level=abs(w.y-tedRise)<.024 && w.x>=-16. && w.x<=28. && w.z>=-19. && w.z<=-5.;
+        if(ground||level){
+          vec3 daylight=texture2D(tedFloor,(w.xz+vec2(16.,19.))/vec2(44.,39.)).rgb;
+          float sun=daylight.r;
+          outgoingLight*=mix(vec3(.46,.57,.71),vec3(1.31,1.19,1.03),sun);
+          if(tedQuality>.5){
+            vec3 v=normalize(cameraPosition-w);
+            float grazing=1.-clamp(v.y,0.,1.);
+            float spec=pow(max(0.,dot(v,normalize(vec3(1.,.43,.72)))),16.);
+            outgoingLight+=daylight.g*.38*grazing*vec3(.76,.94,1.);
+            outgoingLight+=vec3(.46,.32,.145)*spec*sun;
+          }
+        }
+        if(tedQuality>1.5){
+          vec2 finishUV=w.xz*.86+vec2(w.y*.23,w.y*.92);
+          outgoingLight*=.83+.34*texture2D(tedGrain,finishUV).r;
+        }
+        #include <opaque_fragment>
+      `);
+    };
+    mat.needsUpdate=true;
+  }
+  // Existing glass meshes keep their depth behaviour. The reflection mask fades
+  // towards the middle so gates, traffic and terminal signs stay legible.
+  const glass=paper(256,256),ramp=glass.createLinearGradient(0,0,0,256);
+  for(const [v,c] of [[0,'#e8fbffce'],[.23,'#95dbea51'],[.65,'#98ccdf42'],[1,'#e2d0bbab']])ramp.addColorStop(v,c);
+  glass.fillStyle=ramp;glass.fillRect(0,0,256,256);
+  for(const x of [55,72,239]){
+    glass.fillStyle='#e7f8ff5c';glass.beginPath();glass.moveTo(x,0);glass.lineTo(x+6,0);
+    glass.lineTo(x-48,256);glass.lineTo(x-54,256);glass.fill();
+  }
+  const reflection=new T.CanvasTexture(glass.canvas);reflection.colorSpace=T.SRGBColorSpace;
+  const glazing=[];
+  for(const mesh of scene.children){
+    const m=mesh.material;
+    if(!mesh.isMesh||!m?.transparent||m.map||mesh.geometry.type!=='PlaneGeometry'||m.opacity!==.12)continue;
+    m.color.setHex(0xffffff);m.map=reflection;m.opacity=.31;m.needsUpdate=true;
+    glazing.push(mesh);
+  }
+  let previous=-1;
+  return (time,player,level,stage)=>{
+    sky.position.copy(camera.position);
+    const tier=level??(mobile?1:2);
+    if(tier!==previous){
+      previous=tier;quality.value=tier;
+      for(const pane of glazing)pane.visible=tier>0;
+    }
+  };
+};

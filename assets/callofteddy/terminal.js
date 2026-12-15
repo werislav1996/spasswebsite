@@ -50,11 +50,20 @@ function picture(g,x,y,z,w,h,angle=0,alpha=false){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,h),material);
   mesh.position.set(x,y,z);mesh.rotation.y=angle;scene.add(mesh);return mesh;
 }
+const reflections=[];
 function sign(text,x,y,z,w,h,bg='#112d44',fg='#fff5d4',angle=0){
   const g=paper(Math.round(128*w/h),128),W=g.canvas.width;
   g.fillStyle=bg;g.fillRect(0,0,W,128);g.fillStyle=fg;g.fillRect(0,0,9,128);
   g.font='900 79px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(text,W/2+4,68,W-40);
-  return picture(g,x,y,z,w,h,angle);
+  const label=picture(g,x,y,z,w,h,angle);
+  // Blur a copy of larger signs once for the soft colour cast on polished tiles.
+  if(w>=3.5&&z>=-18&&z<19&&Math.abs(x)<15){
+    const soft=paper(192,48);
+    soft.filter='blur(5px)';soft.drawImage(g.canvas,8,7,176,34);
+    const reflection=picture(soft,x,floorAt(z)+.044,z+.9,w*1.14,h*2.2,0,true);
+    reflection.rotation.x=-pi/2;reflection.material.opacity=.135;reflections.push(reflection);
+  }
+  return label;
 }
 function lamp(x,y,z,w,d){box(x,y,z,w,.06,d,0xfff9da,0,0,0,false);}
 function plant(x,y,z){
@@ -279,6 +288,7 @@ const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,pla
 const lobby=buildLobby(facilities),apron=buildApron(facilities),shops=buildConcourse(facilities);
 bake();
 let quality=mobile?1:2;
+const light=lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper});
 
 // Mission events and characters stay local to this preview.
 const portrait=new Image();portrait.src='assets/cast/diana.webp';
@@ -709,7 +719,10 @@ function draw(ms){
     camera.position.set(narrow?-4:1,4.3,narrow?-12:-11);
     camera.rotation.set(narrow?-.29:.01,(narrow?.28:.39)+(calm?0:Math.sin(ms*.00022)*.105),0,'YXZ');
   }
-  if(mode==='play'||(mode==='intro'&&!calm)||frame<2)renderer.render(scene,camera);
+  if(mode==='play'||(mode==='intro'&&!calm)||frame<2){
+    light(mode==='intro'?ms*.001:clock,player,quality,stage);
+    renderer.render(scene,camera);
+  }
   frame++;
   requestAnimationFrame(draw);
 }
