@@ -130,9 +130,10 @@ function shadow(x,y,z,w,d){
 }
 shadow(-7.5,0,9.4,13,4);shadow(7,0,4.8,8,2.4);
 for(const x of [-16,16]){
-  windowWall(x,4.35,.5,39,8.7,pi/2);
-  for(let z=-19;z<=20;z+=3)box(x,4.4,z,.22,8.8,.18,steel);
-  for(const y of [1,4.5,7])box(x,y,.5,.17,.14,39,steel);
+  const length=x>0?25:39,mid=x>0?7.5:.5;
+  windowWall(x,4.35,mid,length,8.7,pi/2);
+  for(let z=x>0?-4:-19;z<=20;z+=3)box(x,4.4,z,.22,8.8,.18,steel);
+  for(const y of [1,4.5,7])box(x,y,mid,.17,.14,length,steel);
   for(const z of [14,5,-7,-16]){
     round(.82*x,4.3,z,.85,8.6,.85,cream);round(.82*x,4.5,z,.88,.4,.88,teal);
     blocks.push({x:.82*x,z,w:.42,d:.42});
@@ -185,20 +186,11 @@ sign('GEPÄCK   /   BAGGAGE',-9,.72,4.14,5,.62);
 block(7,4.34,5.7,.72,4.2,navy);const updateBoard=board();
 seats(9,0,10,6);seats(9,0,13,6);seats(9,0,16,6);
 for(const [x,z] of [[-13,11.8],[-3,7],[11,6],[5,15],[-10,-8],[3,-15],[11,-16]])plant(x,floorAt(z),z);
-for(const x of [-12,-7]){
-  block(x,15,2.6,1.4,.42,0x455462);
-  for(let i=0;i<3;i++){
-    box(x-.87+i*.88,.78,15,.69,.74,.7,[teal,0xad4936,0xc69237][i]);
-    box(x-.87+i*.88,1.19,15,.26,.1,.075,navy);
-  }
-}
-
 // Gate level and glazed boarding bridge.
 for(let z of [-9,-12,-15])seats(6,rise,z,6);
 seats(-11,rise,-12,4);
-block(13,-12,5,4,3.7,0xb95833,rise);
-sign('MARTIN BURGER',13,5.65,-9.94,5,.87,'#98291c','#ffdd83');
-sign('☕     CAFÉ',10.43,4.78,-12,3.9,1.05,'#552c27','#ffcc75',-pi/2);
+sign('SHOPPING   →',2.65,5.85,-8.8,3.7,.68,'#18354a','#ffc453');
+for(const x of [1.2,4])box(x,7.44,-8.85,.032,2.56,.032,steel);
 for(const [x,w] of [[-11.8,8.4],[5.8,20.4]]){
   windowWall(x,5.7,-19,w,6);
   for(let y of [2.7,4,7.65])box(x,y,-19,w,.12,.15,steel);
@@ -283,7 +275,10 @@ for(let i=0;i<25;i++){
   orb(Math.cos(a)*73,0,Math.sin(a)*73-8,39,12+(i*73)%23,38,0x788c9d);
   orb(60*Math.cos(a),18+(i%6)*3,60*Math.sin(a),24,2.2,13,0xf2f6fa);
 }
+const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
+const lobby=buildLobby(facilities),apron=buildApron(facilities),shops=buildConcourse(facilities);
 bake();
+let quality=mobile?1:2;
 
 // Mission events and characters stay local to this preview.
 const portrait=new Image();portrait.src='assets/cast/diana.webp';
@@ -402,7 +397,8 @@ function advance(){
   stage++;sound(440,880,.22);updateObjective();message(texts[stage]);
 }
 function walkable(x,z){
-  if(z>19.62||Math.abs(x)>15.6)return false;
+  if(z>19.62||x< -15.6||x>27.6)return false;
+  if(x>15.6&&(z< -18.64||z> -5.35))return false;
   if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
   if(z<-18.64){
     const bridge=Math.abs(x+6)<1.21&&z>=jetZ-.45;
@@ -698,6 +694,7 @@ function draw(ms){
   const dt=Math.min(.065,Math.max(0,(ms-last)/1000));last=ms;
   if(mode==='play'){
     updateBoard(clock);if(!calm)escalator(clock);
+    lobby(clock,player,calm,quality===0);shops(clock,player,calm,quality===0);apron(clock,player,calm,quality===0);
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     animateActors(dt);
     const p=player,spec=loadout[p.weapon];
@@ -708,6 +705,7 @@ function draw(ms){
     hud();
   }else if(mode==='intro'){
     const narrow=innerWidth<innerHeight;
+    apron(ms*.001,player,calm,quality===0);
     camera.position.set(narrow?-4:1,4.3,narrow?-12:-11);
     camera.rotation.set(narrow?-.29:.01,(narrow?.28:.39)+(calm?0:Math.sin(ms*.00022)*.105),0,'YXZ');
   }
