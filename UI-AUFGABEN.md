@@ -104,6 +104,11 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] Briefing mit Einsatzkarte und animierte Titel für Hauptquartier, Dianas Gegenangriff und Rückweg mit dem Futterkoffer gestalten.
 - [x] Funksprüche als kurze Untertitel zeigen. Ziel, Radar und Hinweise auf dem Handy so anordnen, dass die Sicht frei bleibt.
 - [x] Einsatzbericht mit den drei abgeschlossenen Abschnitten gestalten.
+- [x] 1.4 · Animiertes Titelbild, vier Raumstile, Alarmbeleuchtung und Rückwegmarkierungen umsetzen.
+- [x] Dianas drei Rollen mit unterschiedlichen Bewegungen, Pulshandschuhen und Trefferreaktionen ausstatten.
+- [x] Hinweise als kurze Texteinblendungen priorisieren, Kompass ergänzen und den Bericht mit General Ted abschließen.
+- [x] Automatische Auflösung und drei wählbare Grafikstufen in Hoch- und Querformat mit Chrome-Touchemulation prüfen.
+- [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2
 [Spiel öffnen](martin-kart.html) · Farbenfroher Fun-Racer
