@@ -108,6 +108,9 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 - [x] Dianas drei Rollen mit unterschiedlichen Bewegungen, Pulshandschuhen und Trefferreaktionen ausstatten.
 - [x] Hinweise als kurze Texteinblendungen priorisieren, Kompass ergänzen und den Bericht mit General Ted abschließen.
 - [x] Automatische Auflösung und drei wählbare Grafikstufen in Hoch- und Querformat mit Chrome-Touchemulation prüfen.
+- [x] 1.5 · Neue Ich-Perspektive mit animierten Handschuhen, Modellwechsel, Fokus und Rückmeldung bei kurzen Eingaben gestalten.
+- [x] HUD mit Kompassskala, Munitionssegmenten und reduzierten Statusanzeigen überarbeiten. Einsatzzeit und Abschnitt in die Pause verschieben.
+- [x] Raumgrafik um Fenster, Lichtstreifen, Technikschränke und detailliertere Oberflächen erweitern.
 - [ ] Bildrate und Bedienung über eine vollständige Mission auf einem älteren Android-Gerät und einem iPhone prüfen.
 
 ### Martin Kart – Burger Cup · P2
