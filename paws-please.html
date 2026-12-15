@@ -667,6 +667,25 @@ body[data-mode="menu"] .window-heading, body[data-mode="menu"] .visitor-caption 
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 
+/* Folded linen stock, carbon copy and numbered file tabs */
+#passport-panel .passport,#bag-contents,.case-file{background-color:#f3ead3;background-image:linear-gradient(92deg,transparent 48%,#76522c10 49.6%,#fff9e475 50%,transparent 51%),repeating-linear-gradient(0deg,#95693508 0 1px,transparent 1px 4px),radial-gradient(ellipse at 100% 0,#aa793138,transparent 36%);box-shadow:1px 2px #b6a989,3px 4px #e9dfc3,4px 6px 9px #49331c47}
+#passport-panel .passport{border-left:5px double #aa936b}
+.passport-header{background:repeating-radial-gradient(ellipse at 75% 110%,transparent 0 4px,#59837b18 5px 6px)}
+#passport-photo{filter:sepia(.09) contrast(1.04)}
+.inspection-tabs .inspection-tab{border-radius:8px 8px 0 0;box-shadow:inset 0 -4px #54422622}
+.inspection-tabs .inspection-tab[aria-selected=true]{box-shadow:inset 0 3px #8f422f;background:#f7ebcd;color:#443025}
+#stamp-imprint{border-style:double;border-width:6px;outline-offset:3px;box-shadow:0 0 0 2px #e0d3b1;animation:inkHit .85s both;white-space:nowrap}
+@keyframes inkHit{0%{opacity:0;scale:1.35;translate:0 -38px}18%{opacity:1;scale:.94;translate:0 3px}26%{scale:1.03;translate:0 -2px}39%,70%{opacity:.97;scale:1;translate:0 0}100%{opacity:0}}
+.case-file{margin:14px 2px 10px;padding:9px 12px;color:#4e402e;border:1px solid #ad9869;border-top:4px solid #b39255;border-radius:1px 8px 2px 2px;font:13px/1.45 var(--mono)}
+.case-file summary{cursor:pointer;font-weight:700;min-height:32px;line-height:32px}
+.case-file ol{list-style:none;padding:0;margin:0;max-height:225px;overflow:auto}
+.case-file li{padding:8px 0;border-top:1px dashed #a68f68;overflow-wrap:anywhere}
+.case-file b{display:block;color:#435b36}.case-file .denied b{color:#872f30}
+@media(prefers-reduced-motion:no-preference){
+#passport-panel:not([hidden]),#bag-panel:not([hidden]){animation:pullFile .24s ease-out}
+@keyframes pullFile{from{translate:0 12px;rotate:-1deg;opacity:.7}}
+.case-file[open] ol{animation:pullFile .2s ease-out}}
+@media(prefers-reduced-motion:reduce){#stamp-imprint{display:none}}
 </style>
 </head>
 <body data-mode="menu" data-phase="menu">
@@ -3505,11 +3524,29 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
       for(const tab of ['passport','bag'])$('tab-'+tab)?.setAttribute('aria-selected',String(A.tab===tab));
       document.body.dataset.tab=A.tab;document.body.dataset.bagOpen=String(open);if($('btn-search'))$('btn-search').disabled=!checking();syncBagContents(open);syncBagLift();syncInquiry();
     }
-    function syncPhase(){
+    function filingTray(host){
+        let tray=host.querySelector('.case-file');
+        if(!tray){tray=document.createElement('details');tray.className='case-file';host.append(tray);}
+        tray.open=false;
+        const title=document.createElement('summary'),list=document.createElement('ol');
+        title.textContent='Aktenablage · '+A.engine.history.length+' / '+A.engine.deck.length;
+        for(const h of [...A.engine.history].reverse()){
+          const entry=A.engine.deck.find(item=>item.id===h.caseId);if(!entry)continue;
+          const row=document.createElement('li'),seal=document.createElement('b');
+          row.classList.toggle('denied',!h.allowed);
+          seal.textContent=(h.allowed?'GENEHMIGT':'ABGEWIESEN')+' · '+(h.correct?'bestätigt':'beanstandet');
+          row.append(entry.passport.serial+' · '+name(entry.actor),seal,h.reasons.join(' '));list.append(row);
+        }
+        tray.replaceChildren(title,list);
+      }
+      function syncPhase(){
       const e=A.engine;document.body.dataset.mode=A.mode;document.body.dataset.phase=e.phase;
+      if(e.phase!=='review')show('stamp-imprint',false);
       if(A.mode==='play'){show('briefing',e.phase==='briefing');show('feedback',e.phase==='review');if(e.phase==='ended'){finishShift();return;}}
       if(e.phase==='review'&&A.mode==='play'){
-        const d=e.lastDecision,c=e.current;show('stamp-imprint',true);text('stamp-imprint',d.allowed?'GENEHMIGT':'ABGEWIESEN');$('stamp-imprint').dataset.allowed=String(d.allowed);$('stamp-imprint').classList.toggle('allowed',d.allowed);$('stamp-imprint').classList.toggle('denied',!d.allowed);
+        const d=e.lastDecision,c=e.current;
+        filingTray($('feedback').querySelector('.feedback-content')||$('feedback'));
+        show('stamp-imprint',true);text('stamp-imprint',d.allowed?'GENEHMIGT':'ABGEWIESEN');$('stamp-imprint').dataset.allowed=String(d.allowed);$('stamp-imprint').classList.toggle('allowed',d.allowed);$('stamp-imprint').classList.toggle('denied',!d.allowed);
         $('feedback').dataset.correct=String(d.correct);text('feedback-title',d.correct?'KORREKT.':'FALSCH ENTSCHIEDEN.');text('feedback-text',d.reasons.join(' '));text('feedback-points',(d.points>0?'+':'')+d.points+' Punkte');
         const reaction=d.reaction?.text||(d.allowed?c.responseAllowed:c.responseDenied);text('reaction-name',name(c.actor));text('reaction-text',reaction);syncCaption();syncFeedbackDetails();
         label('btn-next',e.processed===e.deck.length?'SCHICHT ABSCHLIESSEN':e.index%4===3?'NÄCHSTER ABSCHNITT':'NÄCHSTER!');
@@ -3525,6 +3562,7 @@ PP.loadAssets=()=>Promise.all(Object.entries(PP.ASSETS).map(([key,src])=>new Pro
       text('result-personal-title',r.badge||r.rank);text('result-admitted',r.admitted??A.engine.history.filter(h=>h.allowed).length);text('result-rejected',r.rejected??A.engine.history.filter(h=>!h.allowed).length);text('result-complaints',r.complaints??0);
       const ending=['Ted beendet den Dienst.'];if(r.epilogue.careful)ending.push('Nach der sauberen Schicht ist Zeit für den Futternapf.');if(r.epilogue.martinSnack)ending.push('Martin durfte mit seinem Snack durch.');if(r.epilogue.laraFiles)ending.push('Lara hat ihre abgefertigte Akte sortiert.');if(r.epilogue.dianaLetter)ending.push('Diana liefert ihre angekündigte Beschwerde ab.');if(r.epilogue.complaints)ending.push(r.epilogue.complaints+(r.epilogue.complaints===1?' Beschwerde wurde angekündigt.':' Beschwerden wurden angekündigt.'));text('ending-caption',ending.join(' '));
       text('result-best',(r.mode==='relaxed'?'Ohne Zeitdruck':'3-Minuten-Schicht')+' · Bestwert '+A.best[r.mode].score+' Punkte');
+      filingTray($('results').querySelector('.results-card'));
       const review=$('review-list');if(review){const mistakes=A.engine.history.filter(h=>!h.correct).slice(-3);review.innerHTML=mistakes.length?mistakes.map(h=>{const c=A.engine.deck.find(c=>c.id===h.caseId);return'<li><strong>'+safe(name(c?.actor||'Besucher'))+'</strong><span>'+safe(h.reasons.join(' '))+'</span></li>';}).join(''):'<li><strong>Keine falschen Entscheidungen.</strong><span>'+(r.processed===r.total?'Ted bestätigt: sauber gearbeitet.':'Die unbearbeiteten Vorgänge zählen weiterhin als offen.')+'</span></li>';}
       A.audio.stopMusic();A.audio.event({type:'final',perfect:r.perfect});updateHUD();focusPanel('results');
     }

@@ -425,6 +425,30 @@ kbd{display:inline-block;font-family:"Courier New",monospace;min-width:23px;padd
 }
 @media(prefers-reduced-motion:reduce){.course-button,.level-pick{transition:none}}
 
+@font-face{font-family:Diner;src:url(assets/fonts/bangers.ttf)}
+#level-panel .level-card{border:5px solid #633623;border-radius:17px;background:#fff4d7;box-shadow:0 8px #502b1d,0 22px 55px #3c170b59}
+#level-panel .level-selector-header{background:linear-gradient(#a83624,#91261b);color:#fff3c7;text-align:center;padding:18px 44px 20px;position:relative}
+.level-selector-header:after{content:'';position:absolute;inset:auto 0 0;height:12px;background:conic-gradient(#fff0ce 25%,transparent 0 50%,#fff0ce 0 75%,transparent 0) 0 0/24px 24px}
+#level-panel .level-selector-header p{color:#fff2d2;margin:3px 0;font-size:14px}
+#levels-title{color:#ffdc77;font:normal clamp(32px,5vw,50px)/1.05 Diner,Impact;letter-spacing:.04em;text-shadow:2px 3px #60210f;margin:3px}
+#level-panel .course-button{border-radius:5px;border:2px solid #683923;box-shadow:0 3px #693c2c;background:#ffdf89}
+#level-panel .course-button:nth-child(2){background:#dbe7ae}#level-panel .course-button:nth-child(3){background:#ffd1b4}
+#level-panel .course-copy strong,#level-panel .level-grid-heading h3{font:normal 24px/1 Diner,Impact;letter-spacing:.04em;color:#622d1a}
+#level-panel .level-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 26px}
+#level-panel .level-pick{display:grid;grid-template-columns:38px minmax(0,1fr) auto;grid-template-rows:auto auto;align-items:center;align-content:center;min-height:72px;border:none;border-radius:0;border-bottom:2px dotted #bb9369;box-shadow:none;background:transparent;padding:10px 2px;gap:4px 8px}
+#level-panel .level-pick:hover,#level-panel .level-pick:focus-visible{background:#ffe5a3}
+#level-panel .level-number{grid-area:1/1/3/2;border-radius:50%;background:#a93624;color:#fff6d9;font:22px/1 Diner,Impact;width:36px;height:36px;rotate:-6deg}
+#level-panel .level-pick[data-complete=true] .level-number{background:#46734c}
+#level-panel .level-name{grid-area:1/2/2/3;color:#562f20}
+#level-panel .mechanic-badge{grid-area:2/2/3/3;background:none;padding:0;color:#825637}
+#level-panel .level-best{grid-area:1/3/3/4;color:#76471d}
+#level-panel .level-pick:after{display:none}
+.success-line p:has(#fry-rating)>svg{display:none}
+#fry-rating{display:inline-flex;align-items:center;gap:2px;margin-inline:5px}
+#fry-rating svg{width:21px;height:27px;color:#db8921}
+#fry-rating .empty{opacity:.22;filter:grayscale(1)}
+@media(max-width:670px){#level-panel .level-grid{grid-template-columns:1fr}#level-panel .level-selector-header{padding:12px 40px 17px}#level-panel .level-selector-header p:last-child{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){#fry-rating .earned{animation:hotFries .48s calc(var(--n)*.16s) both}@keyframes hotFries{from{translate:0 -22px;rotate:-22deg;opacity:0}65%{translate:0 3px;rotate:7deg}to{translate:0 0}}}
 </style>
 </head>
 <body>
@@ -532,7 +556,7 @@ kbd{display:inline-block;font-family:"Courier New",monospace;min-width:23px;padd
       <div class="modal-card paper-card level-card">
         <div class="level-selector-header">
           <button id="btn-levels-close" class="modal-close" type="button" aria-label="Levelauswahl schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
-          <p class="eyebrow">DIE SPEISEKARTE</p><h2 id="levels-title">Was darf’s sein?</h2>
+          <p class="eyebrow">MARTINS BURGERBAR</p><h2 id="levels-title">Die Speisekarte</h2>
           <p>Drei kurze Menüs. Alle zwölf Rätsel sind frei wählbar.</p>
         </div>
         <div class="level-selector-scroll">
@@ -541,7 +565,7 @@ kbd{display:inline-block;font-family:"Courier New",monospace;min-width:23px;padd
             <button class="course-button" type="button" data-course="luftkueche"><svg class="course-icon" aria-hidden="true"><use href="#icon-air"/></svg><span class="course-copy"><strong>Luftküche</strong><span>4 Rätsel · Neue Helfer</span></span><span class="course-best"><svg aria-hidden="true"><use href="#icon-fries"/></svg><span data-course-best>0/12</span></span></button>
             <button class="course-button" type="button" data-course="chaoskueche"><svg class="course-icon" aria-hidden="true"><use href="#icon-paw"/></svg><span class="course-copy"><strong>Chaosküche</strong><span>3 Rätsel · Alles gemischt</span></span><span class="course-best"><svg aria-hidden="true"><use href="#icon-fries"/></svg><span data-course-best>0/9</span></span></button>
           </div>
-          <div class="level-grid-heading"><h3>Oder nur einen Burger?</h3><span>Deine besten Pommes</span></div>
+          <div class="level-grid-heading"><h3>À la carte</h3><span>Deine besten Pommes</span></div>
           <div class="level-grid" role="group" aria-label="Einzelnes Rätsel direkt spielen">
             <button class="level-pick" type="button" data-pick="0" data-kitchen="klassiker"><span class="level-number">01</span><span class="level-best"><svg aria-hidden="true"><use href="#icon-fries"/></svg><span data-best>0/3</span></span><span class="level-name" data-title>Essen ist fertig!</span><span class="mechanic-badge">Der erste Schnitt</span></button>
             <button class="level-pick" type="button" data-pick="1" data-kitchen="klassiker"><span class="level-number">02</span><span class="level-best"><svg aria-hidden="true"><use href="#icon-fries"/></svg><span data-best>0/3</span></span><span class="level-name" data-title>Ein kleiner Umweg</span><span class="mechanic-badge">Schwingen</span></button>
@@ -1296,6 +1320,19 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
         // Asset loading is handled by the app; keep an unobtrusive silhouette for QA fallback.
         ellipse(c,0,-55,75,90,'#e0ad83',P.ink,3);
       }
+      // Reactions stay anchored to the head. The mouth and catch point do not move.
+      if(face&&(happy>.15||e.phase==='lost'||anticipation>.52)){
+        const sad=e.phase==='lost',joy=happy>.15;
+        for(const side of [-1,1]){
+          c.save();c.scale(side,1);
+          if(joy){ellipse(c,49,-28,15,7,'#fa645c69');sparkle(c,83,-75,9,'#ffd458');}
+          else{
+            c.beginPath();c.moveTo(12,sad?-81:-76);c.quadraticCurveTo(30,sad?-74:-91,47,-76);c.strokeStyle='#45261f';c.lineCap='round';c.lineWidth=4;c.stroke();
+            if(sad&&side===1){const y=-47+(this.reduceMotion?0:12*(this.clock%1));ellipse(c,48,y,5,9,'#86d7ed','#245568',1.4);}
+          }
+          c.restore();
+        }
+      }
       if(age>=0&&age<.42){
         const q=ease(age/.42),ev=this.catchEvent,x=lerp(ev.x-goal.x,0,q),y=lerp(ev.y-goal.y,0,q),s=lerp(1,.06,q);
         const sourceAngle=ev.angle||0;
@@ -1308,7 +1345,7 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       c.restore();
       if(e.phase==='ready'||(e.phase==='playing'&&dist>240)){
         const pulse=this.reduceMotion?0:Math.sin(this.clock*2)*1.5;
-        c.save();c.globalAlpha=.67;text(c,'bereit.',0,-178+pulse,18,'#b57c49','center','Georgia,serif',700);c.restore();
+        c.save();c.globalAlpha=.67;text(c,e.collected===3?'Mit extra Pommes!':'Hunger!',0,-178+pulse,18,'#b57c49','center','Georgia,serif',700);c.restore();
       }
       c.restore();
     }
@@ -1750,7 +1787,9 @@ CB.loadAssets=()=>Promise.all(Object.entries(CB.ASSETS).map(([key,src])=>new Pro
       }
       if(events.length)updateHUD();
     }
-    function finishTransition(){if(A.transitionKind==='success'){text('success-title',A.engine.collected===3?'PERFEKT SERVIERT!':'SERVIERT!');text('success-fries',A.engine.collected+'/3');show('success-panel',true);A.successReady=true;A.audio.event({type:'levelWin',count:A.engine.collected});$('btn-next')?.focus();}else if(A.transitionKind==='failure'){show('fail-panel',true);$('btn-fail-retry')?.focus();}A.transitionKind=null;}
+    function finishTransition(){if(A.transitionKind==='success'){text('success-title',A.engine.collected===3?'PERFEKT SERVIERT!':'SERVIERT!');text('success-fries',A.engine.collected+'/3');const rating=document.createElement('span');rating.id='fry-rating';rating.setAttribute('aria-hidden','true');
+      for(let i=0;i<3;i++)rating.insertAdjacentHTML('beforeend','<svg class="'+(i<A.engine.collected?'earned':'empty')+'" style="--n:'+i+'"><use href="#icon-fries"/></svg>');
+      $('fry-rating')?.remove();$('success-fries').before(rating);show('success-panel',true);A.successReady=true;A.audio.event({type:'levelWin',count:A.engine.collected});$('btn-next')?.focus();}else if(A.transitionKind==='failure'){show('fail-panel',true);$('btn-fail-retry')?.focus();}A.transitionKind=null;}
     function updatePicker(){
       document.querySelectorAll('[data-pick]').forEach(b=>{const i=Number(b.dataset.pick),title=CB.LEVELS[i]?.title||'Burger '+(i+1);b.disabled=false;b.dataset.complete=String(A.progress.done[i]);b.setAttribute('aria-current',String(A.mode==='play'&&A.levelIndex===i));b.setAttribute('aria-label','Rätsel '+(i+1)+': '+title+'. '+A.progress.best[i]+' von 3 Pommes.');const v=b.querySelector('[data-best]');if(v)v.textContent=A.progress.best[i]+'/3';const n=b.querySelector('[data-title]');if(n)n.textContent=title;});
       document.querySelectorAll('[data-course]').forEach(b=>{const c=courseById(b.dataset.course);if(!c)return;const v=b.querySelector('[data-course-best]');if(v)v.textContent=total(c.levels.map(i=>A.progress.best[i]))+'/'+(c.levels.length*3);});

@@ -233,6 +233,23 @@
 .ted-panel>div{min-width:0;flex:1}.ted-panel p{margin:10px 0}.ted-panel input{display:block;width:100%;margin:16px 0;accent-color:#417667}
 .employer-card h3{margin:4px 0}.employer-card .button,.choice-card .button{margin-top:12px}.employer-card small{display:block}
 @media(max-width:540px){.ted-panel{flex-direction:column;align-items:stretch;padding:16px}.ted-cat{align-self:center;width:110px}.career-payout{overflow-wrap:anywhere}}
+#career-path{padding:16px;margin-bottom:16px;background:#152830;border:1px solid #41585b;border-radius:13px;color:#edf5ed}
+#career-path header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#career-path h3{margin:0;font-size:17px}
+#career-path ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:14px 0 0;gap:6px;padding:0}
+#career-path li{min-width:0;padding:10px 6px;background:#1b3039;border-top:3px solid #4b6365;font-size:12px;overflow-wrap:anywhere;color:#b2c1c6}
+#career-path li.held{background:#21433d;border-color:#7cc1a3;color:#d6f0e4}
+#career-path li.current{background:#453c27;color:#ffe8ab;border-color:#e3b55a}
+#career-path li small{display:block;font-size:11px;margin-bottom:5px;font-variant-numeric:tabular-nums}
+#career-path button{color:inherit;background:none;border:0;padding:0;text-align:left;text-decoration:underline;text-underline-offset:3px;min-height:28px}
+#career-path button:hover{color:white}
+.rank-paper{position:relative;text-align:center;background:radial-gradient(ellipse,#fff9dc,#ead7ae);color:#40311e;border:6px double #8b6735;padding:30px 14px;font:17px/1.5 Georgia,serif;box-shadow:inset 0 0 0 6px #fff3cc}
+.rank-paper strong{display:block;font:italic bold clamp(26px,4vw,44px)/1.3 Georgia,serif;color:#214638;margin:13px 0}
+.rank-paper small{display:block;font:700 11px/1.6 monospace;letter-spacing:.09em}
+.rank-paper i{display:inline-grid;place-items:center;border:4px double #ffefb1;background:#8b3627;border-radius:50%;box-shadow:0 0 0 3px #8b3627;margin:19px 0 0;width:62px;height:62px;color:#ffeaba;font:bold 22px Georgia}
+@media(max-width:590px){#career-path ol{grid-template-columns:repeat(2,minmax(0,1fr))}#career-path li{padding:6px 9px}}
+@media(prefers-reduced-motion:no-preference){body:not(.reduced-motion) #career-path li,body:not(.reduced-motion) .rank-paper{animation:rankArrive .35s calc(var(--step,0)*45ms) backwards}
+@keyframes rankArrive{from{translate:0 7px;opacity:0}}}
 </style>
 </head>
 <body>
@@ -312,8 +329,9 @@
             <!-- Wall board -->
             <g transform="matrix(1,-.445,0,1,123,158)"><rect width="111" height="70" rx="2" fill="#14262c" stroke="#607e7d" stroke-width="3"/><rect x="9" y="10" width="25" height="21" rx="1" fill="#f0c877"/><rect x="43" y="12" width="22" height="18" rx="1" fill="#9ed0c3"/><rect x="74" y="9" width="23" height="26" rx="1" fill="#87adc5"/><path d="M12 43H60M12 51H90M12 59H74" stroke="#617b7d" stroke-width="3"/></g>
             <g transform="matrix(1,-.445,0,1,290,94)"><circle r="17" fill="#1b2e35" stroke="#76938e" stroke-width="3"/><path d="M0-10V0L8 4" stroke="#d6e4d7" fill="none" stroke-width="2"/><circle r="2" fill="#c8dbc9"/></g>
+            <g id="rank-gallery" transform="matrix(1,-.445,0,1,246,150)"></g>
             <!-- Rug -->
-            <path d="M183 309L343 237L554 329L394 403Z" fill="#547975" opacity=".35"/>
+            <path id="rank-rug" d="M183 309L343 237L554 329L394 403Z" fill="#547975" opacity=".35"/>
             <path d="M200 309L343 246L535 329L393 394Z" fill="none" stroke="#72958b" stroke-width="2" opacity=".3"/>
             <!-- Desk legs -->
             <g stroke="#1b2b30" stroke-width="11" stroke-linecap="round"><path d="M232 290V350M359 235V296M489 291V351M371 345V402"/></g>
@@ -2875,7 +2893,7 @@
   function closeModal(){pendingCareerReset=null;$('modal').close();$('modal').classList.remove('ending-modal');}
   function setText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=text;}
   function setWidth(id,v){const el=$(id);if(el)el.style.width=E.clamp(v,0,100)+'%';}
-  function notifications(){const rank=E.rankIndex(state);if(rank>knownRank){toast(`Befördert: ${E.RANKS[rank].name}. +${rank-knownRank} SP für deinen Skilltree.`,'ok','award');knownRank=rank;}
+  function notifications(){const rank=E.rankIndex(state);if(rank>knownRank){toast(`Befördert: ${E.RANKS[rank].name}. +${rank-knownRank} SP für deinen Skilltree. Urkunde unter Karriere.`,'ok','award');knownRank=rank;}
     const learned=E.learningPoints(state);if(learned>knownLearning)toast(`Büro-Meilenstein erreicht: +${learned-knownLearning} SP. Neue Möglichkeiten im Skilltree.`,'ok','tree');knownLearning=learned;
     if(E.orderReady(state)&&!orderNotified&&!(state.assistant.enabled&&state.assistant.claim&&E.assistantAccess(state).claim)){orderNotified=true;toast('Büroauftrag fertig. Deine Auszahlung wartet am Auftragsbrett.','ok','file');}if(!E.orderReady(state))orderNotified=false;
     for(const id of state.challengeWins)if(!knownChallengeWins.includes(id)){const c=E.CHALLENGES.find(c=>c.id===id);toast(`Erfolg: ${c?.name||E.EMPLOYERS.find(e=>'employer-'+e.id===id)?.name||(id==='ted'?'Feierabend mit Ted':id)}.`,'ok','award');}knownChallengeWins=[...state.challengeWins];
@@ -2954,8 +2972,12 @@
     const taskNames=['E-Mail beantworten','Excel aktualisieren','Rechnung prüfen','Kundenanfrage klären','Bericht fertigstellen','Präsentation polieren'];const taskIndex=Math.floor(state.stats.tasks/24)%taskNames.length;if(taskIndex!==lastTaskDisplay){setText('task-name',taskNames[taskIndex]);lastTaskDisplay=taskIndex;}
     $('office-scene').classList.toggle('scene-working',state.sinceTask<1.5&&state.settings.motion);
     updateAffordability();renderBoardLive();renderOrganizationLive();}
-  function renderScene(){const sig=JSON.stringify([state.upgrades,[E.totalStaff(state)>=10,E.totalStaff(state)>=25],state.projects,state.projectBranches,state.customers,state.appearance,state.employer]);if(sig===lastSceneSignature)return;lastSceneSignature=sig;
-    $('office-scene').dataset.officeStyle=state.appearance.style;$('office-wings').hidden=!officeRooms().some(r=>r.active);$('office-wings').innerHTML=roomTiles(true);
+  function renderScene(){const rank=E.rankIndex(state),sig=JSON.stringify([rank,state.upgrades,[E.totalStaff(state)>=10,E.totalStaff(state)>=25],state.projects,state.projectBranches,state.customers,state.appearance,state.employer]);if(sig===lastSceneSignature)return;lastSceneSignature=sig;
+    $('office-scene').dataset.officeStyle=state.appearance.style;
+    const metal=rank>=7?'#ffc656':rank>=4?'#cddde4':'#c58e62';
+    $('rank-rug').setAttribute('fill',['#547975','#4b8783','#44819b','#407da9','#465298','#7060b1','#944d61','#b44942','#c2782c','#e5af49'][rank]);
+    $('rank-rug').setAttribute('opacity',rank>=5?'.68':'.35');
+    $('rank-gallery').innerHTML=E.RANKS.slice(1,rank+1).map((_,i)=>'<g transform="translate('+(i%3)*33+' '+Math.floor(i/3)*24+')"><rect width="29" height="21" fill="#382d26" stroke="'+metal+'" stroke-width="2"/><path d="M4 4H25V17H4Z" fill="#fff0cc"/><path d="M7 7H22M7 10H18" stroke="#735e46"/><circle cx="20" cy="14" r="3" fill="#992b18"/></g>').join('');$('office-wings').hidden=!officeRooms().some(r=>r.active);$('office-wings').innerHTML=roomTiles(true);
     document.querySelectorAll('[data-scene-upgrade]').forEach(el=>el.classList.toggle('visible',!!state.upgrades[el.dataset.sceneUpgrade]));
     document.querySelectorAll('[data-team-min]').forEach(el=>el.classList.toggle('visible',E.totalStaff(state)>=Number(el.dataset.teamMin)));
     const stages=[['floor','Die Chefetage',6],['private','Dein eigenes Büro',5],['chair','Ein Büro mit Ambitionen',4],['coffee','Jetzt wird hier gearbeitet',3],['monitor','Doppelt sieht besser',2]];
@@ -3258,6 +3280,18 @@
     if(!state.intermission)return;
     state.settings.careerTab='prepare';selectView('career');window.scrollTo({top:0,behavior:'auto'});
   }
+  function careerPath(){
+    const rank=E.rankIndex(state);
+    if(state.intermission)return '';
+    return '<section id="career-path"><header><h3>Deine Laufbahn · '+(rank+1)+' / '+E.RANKS.length+'</h3><span>'+(rank?'Urkunde über den Rang öffnen':'Erste Beförderung bei '+money(E.RANKS[1].at))+'</span></header><ol>'+
+      E.RANKS.map((step,i)=>'<li class="'+(i===rank?'current':i<rank?'held':'')+'" style="--step:'+i+'"><small>'+String(i+1).padStart(2,'0')+' · '+(i===rank?'Aktuell':i<rank?'Erreicht':money(step.at))+'</small>'+(i&&i<=rank?'<button type="button" data-action="rank-paper" data-id="'+i+'">'+step.name+' ↗</button>':step.name)+'</li>').join('')+'</ol></section>';
+  }
+  function openCertificate(i){
+    if(!Number.isInteger(i)||i<1||i>E.rankIndex(state)||state.intermission)return;
+    const rank=E.RANKS[i];
+    modal('Beförderungsurkunde','Personalakte · Run '+(state.prestiges+1),
+      '<article class="rank-paper"><small>CORPORATE LADDER · PERSONALABTEILUNG</small><br>Die Geschäftsleitung bestätigt die Beförderung zum Rang<strong>'+rank.name+'</strong>Verdient mit '+money(rank.at)+' Job-Einkommen.<br>Ein zusätzlicher Skillpunkt wurde vergeben.<br><i>№ '+(i+1)+'</i></article>');
+  }
   function renderCareer(){
     const p=E.careerPreview(state),cp=E.careerResetQuote(state,'career'),pp=E.careerResetQuote(state,'ending');
     const availableTabs=state.intermission?['prepare','perks','personal','employer']:['perks','personal','employer'];
@@ -3287,7 +3321,7 @@
     </div><p class="career-shared-note">Jobwechsel erhält Kundengeschichten und gesammelte PP. Feierabend zahlt die PP aus und startet die Geschichten neu. Geld, Team und Büroausbau werden bei beiden Wegen zurückgesetzt; permanente Fähigkeiten und Guthaben bleiben.</p>`;
     const sections=[...(state.intermission?[['prepare','Run vorbereiten']]:[]),['perks','Karriereplan · CP'],['personal','Persönliche Fähigkeiten · PP'],['employer','Arbeitgeber & Herausforderungen']];
     const tabs=`<div class="tree-view-tabs career-tabs" role="group" aria-label="Karrierebereiche">${sections.map(([id,label])=>`<button class="${tab===id?'selected':''}" data-action="career-tab" data-id="${id}" aria-pressed="${tab===id}" aria-controls="career-panel">${label}</button>`).join('')}</div>`;
-    return `<div id="career-hub">${intro}${state.intermission?renderRunSummary():''}${careerWallets(p)}${choices}${tabs}<section id="career-panel" aria-label="${sections.find(([id])=>id===tab)[1]}">${tab==='prepare'?renderRunPreparation():tab==='personal'?renderPersonal():tab==='employer'?renderEmployerSection()+renderChallengeSection():renderPerkCatalog()}</section></div>`;
+    return `<div id="career-hub">${intro}${careerPath()}${state.intermission?renderRunSummary():''}${careerWallets(p)}${choices}${tabs}<section id="career-panel" aria-label="${sections.find(([id])=>id===tab)[1]}">${tab==='prepare'?renderRunPreparation():tab==='personal'?renderPersonal():tab==='employer'?renderEmployerSection()+renderChallengeSection():renderPerkCatalog()}</section></div>`;
   }
 
   // SUCHANKER: CAREER_CONFIRMATION_P0 — a changed quote needs review, then a fresh confirmation.
@@ -3350,7 +3384,7 @@
     return `<div class="stat-grid">${metrics.map(([label,value])=>`<article class="stat-card"><span>${label}</span><strong>${value}</strong></article>`).join('')}</div><section class="stats-section"><h3>Wo dein stabiles Einkommen herkommt</h3><div class="income-bars">${sources.map(([name,value])=>`<div class="income-row"><span>${name}</span><div class="bar"><i style="width:${value/p.stable*100}%"></i></div><b>${rateMoney(value)}/s</b></div>`).join('')}</div><p class="stats-note">Stabil: ${rateMoney(p.stable)}/s · Momentan: ${rateMoney(p.passive)}/s. Fokus-Effekte, Events, Cash Reserve und Onboarding werden nicht als Basis für Offline-Geld oder Event-Belohnungen wiederverwendet.</p></section><section class="stats-section"><h3>Deine Karriereleiter in diesem Job</h3><div class="rank-list">${E.RANKS.map((r,i)=>`<div class="rank-item ${state.runEarned>=r.at?'done':''}"><strong>${r.name}</strong><span>${money(r.at,0)} Job-Einkommen</span><small>${i?'+1 SP':'Dein erster Arbeitstag'}</small></div>`).join('')}</div></section><section class="stats-section"><h3>Vergangene Jobs</h3>${state.history.length?`<table class="history-table"><thead><tr><th>RUN</th><th>DAUER</th><th>EINKOMMEN</th><th>CP</th><th>PP</th><th>BUILD</th></tr></thead><tbody>${state.history.map(h=>`<tr><td>#${h.number}</td><td>${duration(h.seconds)}</td><td>${money(h.earned)}</td><td>+${h.cp}</td><td>+${h.pp||0}</td><td>${h.build.length} Skills</td></tr>`).join('')}</tbody></table>`:'<p class="empty-copy">Noch kein Job abgeschlossen.</p>'}</section><section class="stats-section"><h3>Ereignisse</h3><p class="stats-note">Ereignisse erscheinen üblicherweise alle 45–75 Sekunden. Bei langen Wartezeiten bis zum nächsten Ausbau können sie häufiger auftreten. Kaufvorschläge berücksichtigen Kosten und erwartete Einnahmen.</p></section>`;
   }
   function renderDetails(force=false){if(['team','upgrades'].includes(view))return;
-    const sig=JSON.stringify([view,state.settings.careerTab,state.campaign,E.campaignStories(state),organizationSnapshot(),state.personal,state.settings.personalFilter,state.settings.numberMode,state.settings.skillBranch,state.settings.skillFilter,state.settings.perkFilter,state.settings.perkBranch,state.settings.boardTab,E.learningPoints(state),state.skills,state.perks,state.depts,state.upgrades,state.staff,state.projects,state.runOrders,state.order?.id,E.orderReady(state),!!state.order?.assistedTasks,state.orderCooldown>0,E.orderUnlocked(state),state.deptFocus,Math.ceil(state.deptCooldown),state.achievements,state.intermission,state.cp,E.skillPoints(state),E.prestigeGain(state),view==='stats'?Math.floor(state.runSeconds/2):null,state.respecs]);
+    const sig=JSON.stringify([view,E.rankIndex(state),state.settings.careerTab,state.campaign,E.campaignStories(state),organizationSnapshot(),state.personal,state.settings.personalFilter,state.settings.numberMode,state.settings.skillBranch,state.settings.skillFilter,state.settings.perkFilter,state.settings.perkBranch,state.settings.boardTab,E.learningPoints(state),state.skills,state.perks,state.depts,state.upgrades,state.staff,state.projects,state.runOrders,state.order?.id,E.orderReady(state),!!state.order?.assistedTasks,state.orderCooldown>0,E.orderUnlocked(state),state.deptFocus,Math.ceil(state.deptCooldown),state.achievements,state.intermission,state.cp,E.skillPoints(state),E.prestigeGain(state),view==='stats'?Math.floor(state.runSeconds/2):null,state.respecs]);
     if(!force&&sig===lastDetailSignature)return;lastDetailSignature=sig;
     const renderers={campaign:renderCampaign,organization:renderOrganization,board:renderBoard,skills:renderSkills,departments:renderDepartments,career:renderCareer,achievements:renderAchievements,stats:renderStats};const active=document.activeElement,focusData=active&&$('detail-view').contains(active)?{action:active.dataset.action,id:active.dataset.id,field:active.id}:null;
     $('detail-view').innerHTML=renderers[view]();updateAffordability();
@@ -3556,6 +3590,7 @@
       case 'personal-filter':if(['all','ready','owned'].includes(id)){state.settings.personalFilter=id;renderAll(true);save();}break;
       case 'buy-personal':{const a=E.PERSONAL_ABILITIES.find(a=>a.id===id);if(E.buyPersonal(state,id))afterAction(a.name+' dauerhaft freigeschaltet und eingeschaltet.');else toast(E.personalReason(state,id),'error');break;}
       case 'toggle-personal':{const a=E.PERSONAL_ABILITIES.find(a=>a.id===id);if(E.togglePersonal(state,id))afterAction(a.name+(E.personalActive(state,id)?' eingeschaltet.':' ausgeschaltet.'));break;}
+      case 'rank-paper':openCertificate(Number(id));break;
       case 'career-tab':if(['perks','personal','employer'].includes(id)||(id==='prepare'&&state.intermission)){state.settings.careerTab=id;if(id==='personal')state.settings.personalFilter='all';selectView('career');}break;
       case 'prepare-run':openRunPreparation();break;
       case 'ending-confirm':showCareerConfirmation('ending');break;

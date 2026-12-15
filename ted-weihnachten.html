@@ -141,6 +141,27 @@ dialog{color:#254334;font-family:var(--sans);border:1px solid #8e683170;backgrou
   .letter-heading .eyebrow{font-size:14px;line-height:1.2}
   .cover-actions{margin-top:10px}
 }
+/* Photo corners, linen hinge and handwritten captions. */
+@font-face{font-family:Album;src:url(assets/fonts/caveat.ttf)}
+#albumDialog,#menuDialog{border:5px double #906642;background-color:#f8eed7;background-image:linear-gradient(90deg,#8e4535 0 7px,#d2aa72 7px 10px,#593a2726 10px,transparent 25px),repeating-linear-gradient(0deg,transparent 0 4px,#9e7b4808 4px 5px)}
+#albumDialog,#menuDialog{background-size:100% 100%,100% 100%;background-repeat:no-repeat;background-attachment:local}
+#chapterList .chapter-link:disabled{color:#6c6051;opacity:1}
+#albumTitle,#menuTitle,#lightboxCaption{font-family:Album,cursive;font-weight:700}
+#albumTitle,#menuTitle{font-size:clamp(31px,5vw,46px)}
+#albumGrid{padding:10px 6px 20px}
+#albumGrid .album-tile{position:relative;padding:7px 7px 10px;box-shadow:1px 4px 7px #43270f38;rotate:-1.2deg}
+#albumGrid .album-tile:nth-child(even){rotate:1.3deg}
+#albumGrid .album-tile span{font:700 20px/1.1 Album,cursive;color:#5a372d}
+#albumGrid .album-tile:before,#albumGrid .album-tile:after{content:'';position:absolute;z-index:1;top:0;width:24px;height:24px;background:linear-gradient(135deg,#915532 48%,#c89955 50%,transparent 53%);left:0;pointer-events:none}
+#albumGrid .album-tile:after{left:auto;right:0;transform:scaleX(-1)}
+#chapterList .chapter-link{gap:10px;border-bottom:1px dashed #ac9268;padding:8px}
+.chapter-print{width:54px;height:45px;object-fit:cover;border:3px solid #fffdf4;box-shadow:0 2px 4px #5e371c55;rotate:-4deg}
+#chapterList .chapter-link:disabled .chapter-print{filter:grayscale(.9)}
+#lightboxImage{box-sizing:border-box;border:6px solid #fffaea;box-shadow:0 5px 22px #130b074f}
+@media(prefers-reduced-motion:no-preference){
+body:not(.reduce-motion) #albumDialog[open] .album-tile{animation:postIn .38s var(--arrival) both}
+body:not(.reduce-motion) #albumGrid .album-tile:hover{rotate:0deg;translate:0 -3px}
+@keyframes postIn{from{opacity:0;translate:0 12px;transform:perspective(700px) rotateX(-18deg)}to{opacity:1;translate:0 0}}}
 </style>
 </head>
 <body data-view="cover">
@@ -365,17 +386,21 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     const unlocked = furthestIndex();
     scenes.forEach((scene,index) => {
       const control = make('button', `chapter-link${isDone(scene) ? ' is-done' : ''}`); control.type = 'button'; control.disabled = index > unlocked;
-      control.dataset.sceneIndex = String(index); control.append(make('span','',String(index + 1).padStart(2,'0')), make('span','',scene.title));
+      const print=make('img','chapter-print');print.alt='';print.loading='lazy';
+    const id=firstPhoto(isDone(scene)?scene.successPhotoId:scene.photoId,scene.photoId,scene.originalPhotoId);
+    if(id){setPhoto(print,id);print.alt='';control.append(print);}
+    control.dataset.sceneIndex = String(index); control.append(make('span','',String(index + 1).padStart(2,'0')), make('span','',scene.title));
       if (view === 'scene' && index === state.index) control.setAttribute('aria-current','step');
       control.addEventListener('click', () => { closeDialog($('menuDialog')); renderScene(index); }); $('chapterList').appendChild(control);
     });
   }
   function renderScene(index, {focus = true} = {}) {
-    cleanScene(); state.index = clamp(integer(index), 0, furthestIndex()); state.started = true; view = 'scene';
+    const direction=index<state.index?-1:1;
+  cleanScene(); state.index = clamp(integer(index), 0, furthestIndex()); state.started = true; view = 'scene';
     $('coverView').hidden = true; $('sceneView').hidden = false; document.body.dataset.view = 'scene';
     const scene = currentScene(); $('sceneTitle').textContent = isDone(scene) && state.index === scenes.length - 1 ? STORY.ending?.title || scene.title : scene.title;
     $('sceneView').dataset.sceneId = scene.id; $('sceneView').dataset.gameType = typeOf(scene);
-    updatePhoto(); renderDecor(); renderHotspots(); updateControls(); updateHeader(); updateChapters();
+    updatePhoto(); renderDecor(); renderHotspots(); updateControls(); updateHeader(); updateChapters();turnPage($('scenePhoto'),direction);
     if (isDone(scene)) showMessage(`«${scene.tedComment || 'So. Jetzt ist Weihnachten.'}»`, 'pointe', scene.outro || '');
     else showMessage(progressOf().step ? scene.steps?.[progressOf().step]?.instruction || 'Mach direkt im Bild weiter.' : scene.intro || scene.steps?.[0]?.instruction || 'Tippe die markierte Stelle im Bild an.');
     saveState(); preloadNearby();
@@ -557,6 +582,7 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     $('albumGrid').replaceChildren();
     for (const id of originals ? originalIds : editedIds) {
       const photo = PHOTOS[id], control = make('button','album-tile'); control.type = 'button'; control.dataset.photoId = id;
+    control.style.setProperty('--arrival',Math.min(8,$('albumGrid').childElementCount)*45+'ms');
       const image = make('img'); image.loading = 'lazy'; image.decoding = 'async'; setPhoto(image,id);
       const title = photo.title || photo.caption || 'Ted.'; control.append(image,make('span','',title)); control.setAttribute('aria-label',`${title} vergrössern`);
       control.addEventListener('click',() => openLightbox(id,originals,originals ? 'original' : 'christmas')); $('albumGrid').appendChild(control);
@@ -578,7 +604,12 @@ window.TED_PHOTOS={"sun":{"id":"sun","src":"data:image/webp;base64,UklGRkLjAgBXR
     $('lightboxPrevious').hidden = ids.length < 2; $('lightboxNext').hidden = ids.length < 2;
   }
   function openLightbox(id,original = false,context = 'christmas') { lightboxContext = context; lightboxPair = id; lightboxIndex = Math.max(0,lightboxIds().indexOf(id)); lightboxOriginal = original; updateLightbox(); openDialog($('lightboxDialog')); }
-  function lightboxPage(direction) { lightboxIndex += direction; updateLightbox(); }
+  function turnPage(node,direction){
+  if(!motionOn()||!node.animate)return;
+  node.getAnimations().filter(a=>a.id==='albumTurn').forEach(a=>a.cancel());
+  node.animate([{transform:'perspective(900px) rotateY('+direction*46+'deg)',transformOrigin:direction>0?'left center':'right center',opacity:.25},{transform:'perspective(900px) rotateY(0)',opacity:1}],{duration:380,easing:'ease-out',id:'albumTurn'});
+}
+function lightboxPage(direction) { lightboxIndex += direction; updateLightbox();turnPage($('lightboxImage'),direction); }
   function applyMotion() {
     document.body.classList.toggle('reduce-motion',!motionOn());
     $('motionToggle').setAttribute('aria-pressed',String(motionOn())); $('motionToggle').textContent = motionOn() ? 'Bewegungen an' : 'Bewegungen aus'; $('motionToggle').disabled = motionQuery.matches;

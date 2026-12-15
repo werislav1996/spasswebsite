@@ -2,7 +2,7 @@
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
-**Stand nach Phase 3** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zum ursprünglichen Plan mit 22 Spielen. Metal Ted, Tedoom, Where Is My Nassfutter und Age of Ted kamen später hinzu.
+**Stand nach Phase 4** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zum ursprünglichen Plan mit 22 Spielen. Metal Ted, Tedoom, Where Is My Nassfutter und Age of Ted kamen später hinzu.
 
 ## Entscheidungen vor dem Start
 
@@ -17,7 +17,7 @@ Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 | 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | 3 umgesetzt, Mortal Tedbat zurückgestellt |
 | 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | 5 umgesetzt |
 | 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | 7 umgesetzt |
-| 4 | 5 Spiele | Details und Atmosphäre | Offen |
+| 4 | 5 Spiele | Details und Atmosphäre | 5 umgesetzt |
 | Zurückgestellt | 1 Spiel | Moorhuhn | Keine Änderung geplant |
 
 Die Pakete geben die vorgeschlagene Reihenfolge an. Die Priorität beim Spiel beschreibt den Umfang des UI-Bedarfs. P1 bedeutet grössere Überarbeitung, P2 gezielte Aufwertung, P3 Feinschliff.
@@ -170,30 +170,34 @@ Mac Man speichert die drei besten Runden lokal. Ted Shooter führt eigene lokale
 
 ## Paket 4 – Feinschliff
 
+Die vier Spiele in diesem Repository wurden im Browser bei 390 × 844, 720 × 390 und 1280 × 720 geprüft. Bei Cut the Burger wurde die erste Bestellung mit drei Pommes abgeschlossen, bei Paws, Please eine Schicht mit zwölf Akten. Im Weihnachtsalbum wurden Kapitelmenü, Album und Bildwechsel geprüft. Bei Corporate Ladder wurde der Rang Teamleiter über einen Testspielstand erreicht. Die Urkunden gelten für den laufenden Run.
+
+CATGPT wird separat veröffentlicht. Die Tests im CATGPT-Repository umfassen auch die vollständige Geschichte mit allen 33 Fotos. Ein Tippen auf Teds Text zeigt die ganze Antwort sofort.
+
 ### Cut the Burger · P3
 [Spiel öffnen](cut-the-burger.html)
 
-- [ ] Levelauswahl als Speisekarte gestalten, Bewertung animieren und Martins Gesichtsausdrücke erweitern.
+- [x] Levelauswahl als Speisekarte gestalten, Bewertung animieren und Martins Gesichtsausdrücke erweitern.
 
 ### Paws, Please · P3
 [Spiel öffnen](paws-please.html)
 
-- [ ] Dokumente mit Gebrauchsspuren versehen, Stempel kräftiger animieren und die Aktenablage greifbarer gestalten. Prüfdaten lesbar halten.
+- [x] Dokumente mit Gebrauchsspuren versehen, Stempel kräftiger animieren und die Aktenablage greifbarer gestalten. Prüfdaten lesbar halten.
 
 ### Ted rettet Weihnachten · P3
 [Spiel öffnen](ted-weihnachten.html)
 
-- [ ] Kapitel wie Fotoalbumseiten umblättern und Weihnachtskarten animieren. Persönliche Fotos im Mittelpunkt lassen.
+- [x] Kapitel wie Fotoalbumseiten umblättern und Weihnachtskarten animieren. Persönliche Fotos im Mittelpunkt lassen.
 
 ### Corporate Ladder · P3
 [Spiel öffnen](corporate-ladder/index.html)
 
-- [ ] Büro mit der Karriere sichtbar verändern, Beförderungsurkunden gestalten und Karriereübersicht animieren.
+- [x] Büro mit der Karriere sichtbar verändern, Beförderungsurkunden gestalten und Karriereübersicht animieren.
 
 ### CATGPT · P3 · separates Repository
 [Spiel öffnen](https://werislav1996.github.io/CATGPT/) · [Quellprojekt](https://github.com/werislav1996/CATGPT)
 
-- [ ] Schreibanimationen, humorvolle Statusmeldungen und kleine Reaktionen auf Entscheidungen im CATGPT-Projekt ergänzen.
+- [x] Schreibanimationen, humorvolle Statusmeldungen und kleine Reaktionen auf Entscheidungen im CATGPT-Projekt ergänzen.
 
 ## Bewusst zurückgestellt
 
