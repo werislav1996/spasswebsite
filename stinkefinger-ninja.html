@@ -230,6 +230,10 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
 }
 @media(max-width:540px) and (orientation:portrait){h1>span{font-size:22px}h1>strong{font-size:68px}}
 @media(prefers-reduced-motion:reduce){.button{transition:none}*{scroll-behavior:auto!important}}
+.mode-picker{touch-action:pan-y;user-select:none}
+.mode-picker .is-selected{box-shadow:inset 0 -4px #ceff49,0 0 16px #b6ff3926}
+.mode-picker:before{content:'‹';left:-10px}.mode-picker:after{content:'›';right:-10px}
+.mode-picker{position:relative}.mode-picker:before,.mode-picker:after{position:absolute;top:28%;font:bold 19px sans-serif;color:#d1ff68;pointer-events:none}
 </style>
 </head>
 <body>
@@ -745,7 +749,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const s = this.state, multiplier = Math.min(5, group.hits), points = group.sum * (multiplier - 1);
       s.score += points; s.stats.combos++; s.stats.bestCombo = Math.max(s.stats.bestCombo, group.hits);
       const x = group.x / group.hits, y = group.y / group.hits;
-      this.popup(x, y - 24, group.hits + 'ER KOMBO! ×' + multiplier, '#edff8c', 1.1, 30);
+      this.popup(x, y - 24, group.hits + 'ER KOMBO! ×' + multiplier, group.hits>=5?'#ff87c5':'#edff8c', 1.2, Math.min(40,25+group.hits*2));
       this.emit('combo', { count: group.hits, multiplier, points, x, y });
       if (s.cast.time < 1.1) this.say('diana', group.hits >= 5 ? 'Fünf auf einen Streich. Gern geschehen.' : 'So schneidet man richtig!', 2.3);
     }
@@ -1442,7 +1446,14 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         const pts=[[number(trail.x1),number(trail.y1)],[number(trail.x2),number(trail.y2)]];
         c.save();c.globalAlpha=alpha*.13;c.globalCompositeOperation='lighter';line(c,pts,tint,20*alpha+3);
         c.globalAlpha=alpha*.4;line(c,pts,tint,8*alpha+1);
-        c.globalAlpha=alpha;line(c,pts,'#fff5d9',3.2*alpha+.6);c.restore();
+        c.globalAlpha=alpha;line(c,pts,'#fff5d9',3.2*alpha+.6);
+      const [a,b]=pts,dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy);
+      if(len>7){
+        const k=alpha*9/len;
+        line(c,[[a[0]-dy*k,a[1]+dx*k],[b[0]-dy*k*.2,b[1]+dx*k*.2]],tint,1.7*alpha);
+        if(len>18)line(c,[[b[0]-4,b[1]+6],[b[0]+4,b[1]-6]],'#fff',2*alpha);
+      }
+      c.restore();
       }
     }
     drawHands(trails) {
@@ -1874,7 +1885,22 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
 
   // @SN:APP — shared actions for real controls and behavior checks.
   ui.start.addEventListener('click',()=>{if(ready)begin();else if(failed)SN.ready=boot();});
-  for(const button of ui.modes)button.addEventListener('click',()=>selectMode(button.dataset.mode));
+  const picker=doc.querySelector('.mode-picker');
+    let swipe=null,ignoreClickUntil=0;
+    picker.addEventListener('pointerdown',e=>{
+      if(e.isPrimary&&e.button===0)swipe={id:e.pointerId,x:e.clientX,y:e.clientY};
+    });
+    picker.addEventListener('pointercancel',()=>swipe=null);
+    win.addEventListener('pointerup',e=>{
+      if(!swipe||swipe.id!==e.pointerId)return;
+      const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+      if(Math.abs(dx)<35||Math.abs(dx)<1.4*Math.abs(dy))return;
+      const modes=Array.from(ui.modes),index=modes.findIndex(b=>b.dataset.mode===selectedMode);
+      const next=modes[(index-Math.sign(dx)+modes.length)%modes.length];
+      ignoreClickUntil=performance.now()+380;selectMode(next.dataset.mode);
+      if(!win.matchMedia('(prefers-reduced-motion: reduce)').matches)next.animate([{translate:(-Math.sign(dx)*14)+'px 0',opacity:.45},{translate:'0 0',opacity:1}],210);
+    },true);
+    for(const button of ui.modes)button.addEventListener('click',e=>{if(!e.detail||performance.now()>ignoreClickUntil)selectMode(button.dataset.mode)});
   $('pause-button').addEventListener('click',()=>{if(game&&game.state.status==='paused')resume();else pause();});
   $('resume-button').addEventListener('click',resume);
   for(const id of ['again-button','restart-button'])$(id).addEventListener('click',()=>begin());

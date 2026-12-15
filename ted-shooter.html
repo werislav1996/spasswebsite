@@ -222,6 +222,14 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
 @media(max-height:350px) and (orientation:landscape){[data-layout=landscape] .menu-copy{top:19%}[data-layout=landscape] h1{font-size:min(5.3cqw,9dvh)}[data-layout=landscape] .intro{font-size:10px;margin-top:7px}[data-layout=landscape] .mode-actions{margin-top:9px}[data-layout=landscape] .button{height:36px;min-height:36px;font-size:10px}[data-layout=landscape] .difficulty-switch{margin-top:5px}}
 @media(max-width:360px){[data-layout=portrait] .dash>svg,[data-layout=portrait] .nova>svg{display:none}}
 @media(max-width:820px){[data-layout=landscape] .dash>svg,[data-layout=landscape] .nova>svg{display:none}}
+@font-face{font-family:Neon;src:url(assets/fonts/Jersey10-Regular.ttf)}
+#gameTitle span,#resultTitle span{filter:drop-shadow(0 0 10px #bcff4244)}
+#bossBar{border:2px solid #ff718a;background:#110c22ef;box-shadow:0 0 15px #ff3a6755}
+#bossFill{background:repeating-linear-gradient(90deg,transparent 0 13px,#240e25 13px 15px),linear-gradient(0deg,#fe3562,#ffbc68);transition:width .12s}
+#bossBar.critical{border-color:#ff3546;box-shadow:0 0 18px #ff143288}
+#combo.hot{color:#ff9bdd;text-shadow:0 0 9px #ff39b5}
+#scores3{font:clamp(15px,2vw,23px)/1.1 Neon,monospace;display:flex;justify-content:space-evenly;gap:6px;color:#8bfcff;border-block:1px solid #55e7ff75;padding:6px 0;margin:8px 0;background:#071529}
+#scores3 span:first-child{color:#ceff4d}#scores3 span:last-child{color:#ff9fd9}
 </style>
 </head>
 <body>
@@ -3244,6 +3252,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     if (subtitle) { const sub = document.createElement('small'); sub.textContent = subtitle; $('announce').append(sub); }
     $('announce').classList.toggle('warning', warning);
     $('announce').classList.add('visible');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)$('announce').animate([{clipPath:'inset(0 50%)',filter:'brightness(3)'},{clipPath:'inset(0)',filter:'brightness(1)'}],360);
     announceUntil = performance.now() + duration;
   };
   const clearInput = () => {
@@ -3362,6 +3371,15 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     resultStored = true;
     audio.setPlaying(false);
     const newRecord = game.score > best;
+    const tableKey='ted.arcade.'+game.mode+'.'+difficulty;
+    let ranks=[];
+    try{ranks=JSON.parse(localStorage.getItem(tableKey)||'[]').filter(Number.isFinite)}catch(_){}
+    ranks=[...ranks,game.score].sort((a,b)=>b-a).slice(0,3);
+    try{localStorage.setItem(tableKey,JSON.stringify(ranks))}catch(_){}
+    const table=$('scores3')||document.createElement('div');table.id='scores3';
+    table.setAttribute('aria-label','Lokale Rangliste für diesen Modus und Schwierigkeitsgrad');
+    table.replaceChildren(...[0,1,2].map(i=>{const cell=document.createElement('span');cell.textContent='#'+(i+1)+' '+(ranks[i]==null?'------':padScore(ranks[i]));return cell;}));
+    $('resultSubtitle').after(table);
     best = Math.max(best, game.score);
     save();
     $('highScore').textContent = padScore(best);
@@ -3429,7 +3447,11 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('clock').textContent = timeText(game.time);
     $('missionProgress').style.width = Math.min(100,game.time / 150 * 100) + '%';
     $('score').textContent = padScore(game.score);
-    $('combo').textContent = 'KOMBO ×' + (game.combo || 1);
+    const combo=$('combo'),chain=game.combo||1;
+    if(combo.dataset.chain!==String(chain)){
+      combo.dataset.chain=chain;combo.textContent='KOMBO ×'+chain;combo.classList.toggle('hot',chain>=5);
+      if(chain>1&&!matchMedia('(prefers-reduced-motion: reduce)').matches)combo.animate([{scale:'1.32',color:'#fff'},{scale:'1'}],270);
+    }
     const energy = Math.min(100,Math.max(0,p.energy));
     $('novaCharge').style.width = energy + '%';
     $('novaState').textContent = energy >= 100 ? (layout?.touch?'BEREIT':'SPACE · BEREIT') : Math.floor(energy) + ' % GELADEN';
@@ -3441,6 +3463,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     if (boss) {
       $('bossName').textContent=boss.bossName||'MARTIANA X-999';
       const value = Math.max(0,boss.hp / boss.maxHp * 100);
+      $('bossBar').classList.toggle('critical',value<=25);
       $('bossFill').style.width = value + '%';
       $('bossPercent').textContent = Math.ceil(value) + ' %';
     }

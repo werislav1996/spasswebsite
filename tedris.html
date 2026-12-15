@@ -267,8 +267,8 @@ function texture(s){
  stroke(p,.228,'#190e3b90');stroke(p,.191,s.color);
  let gloss=g.createLinearGradient(0,0,0,h);
  gloss.addColorStop(0,'#ffffffbe');gloss.addColorStop(.46,'#ffffff23');gloss.addColorStop(1,'#39144377');
- stroke(p,.144,gloss);stroke(p,.046,'#180e32');
- stroke(ticks,.047,'#231637c2');
+ stroke(p,.16,gloss);stroke(p,.063,'#100927');
+ stroke(ticks,.054,'#22103cee');
  g.globalCompositeOperation='destination-in';g.fillStyle='#fff';g.fill(p);
  return cn
 }
@@ -400,6 +400,7 @@ const W=10,H=15,roundTime=180000,emptyRow=()=>Array(W).fill(null),blank=()=>Arra
 const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('tedris.'+key))??fallback}catch{return fallback}};
 function storePref(key,v){try{localStorage.setItem('tedris.'+key,JSON.stringify(v))}catch{}}
 let mode=read('mode',0)===1?1:0,state='menu',grid=blank(),active,queue=[],hold=null,swapOK=true;
+let levelAt=-5000,bestChain=0;
 let points=0,lines=0,level=1,caught=0,fish=null,fishAge=0,streak=0,elapsed=0,gravity=0,ground=0,resets=0,clear=null,bonus=0,high=0,finishText='',record=false;
 let snack=null,endAt=0,timedOut=false,nextSnore=0;
 function peril(){return grid.slice(0,4).some(r=>r.some(Boolean))}
@@ -433,7 +434,7 @@ function aimFish(){
 }
 function start(){
  resetInput();state='play';grid=blank();queue=shuffled();hold=null;swapOK=true;particles=[];
- snack=clear=pop=flash=fallTrail=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
+ levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
  spawn();aimFish();lastInput=performance.now();react(0,'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
 }
 function finish(reason){
@@ -499,7 +500,7 @@ function lock(){
  if(special){let extra=H-1;while(rows.includes(extra))extra--;if(extra>=0&&grid[extra].some(Boolean))rows.push(extra)}
  let center=p.x+shape(p).w/2;
  flash={p,t:gameTime};burst(center,p.y+shape(p).h,'#fff0c2',6);
- if(n){streak++;let amount=([0,110,300,560,900][n]||1100)*level+55*(streak-1);points+=amount;lines+=n}
+ if(n){streak++;bestChain=Math.max(streak,bestChain);let amount=([0,110,300,560,900][n]||1100)*level+55*(streak-1);points+=amount;lines+=n}
  else streak=0;
  if(rows.length){
  clear={rows,left:235};for(let y of rows)burst(W/2,y+.5,'#fff1b9',24);
@@ -540,7 +541,9 @@ function update(dt){
  if(dozing(now)&&now>=nextSnore){nextSnore=now+2850;sfx('snore')}
  updateTempo();
  if(!mode&&elapsed>=roundTime){elapsed=roundTime;finish('Zeit ist um!');return}
- level=Math.min(14,1+Math.floor(lines/6)+Math.floor(elapsed/(mode?85000:37500)));
+ const nextLevel=Math.min(14,1+Math.floor(lines/6)+Math.floor(elapsed/(mode?85000:37500)));
+ if(nextLevel>level)levelAt=gameTime;
+ level=nextLevel;
  if(clear){clear.left-=dt;if(clear.left<=0)removeRows();return}
  if(!active)return;
  repeatInputs(dt);if(!canAct())return;
@@ -653,7 +656,11 @@ function field(t){
   G.save();G.globalAlpha=.38+.54*Math.sin(q*Math.PI);
   rect(0,y*size,w,size,0,clear.rows.length>=4?gold:mint);
   rect(w/2-r,yc-size*.34,2*r,size*.68,4,cream);
-  for(let dir of [-1,1])star(G,w/2+r*dir,yc,size*.55,gold);
+  for(let j=0;j<W;j++){
+      const pulse=Math.max(0,1-Math.abs(q*1.5-Math.abs((j+.5)/W-.5)*1.7-.23)*3.4);
+      if(pulse>0)rect(j*size+1,y*size+1,size-2,size-2,3,'#ffffff',gold,2*pulse);
+    }
+    for(let dir of [-1,1])star(G,w/2+r*dir,yc,size*.55,gold);
   G.restore()
  }
  particles=particles.filter(a=>gameTime-a.at<a.duration);
@@ -662,17 +669,18 @@ function field(t){
  G.restore();
  if(pop&&state==='play'){
   let d=(gameTime-pop.t)/1000;
-  if(pop.n>=3||pop.extra)shower(d,pop.n===4);
+  if((pop.n>=3||pop.extra)&&clear)shower(d,pop.n===4);
   if(d<1.08){
-   let cy=by+h*.48-(reduced?0:d*size*.85),cx=bx+w/2;
+   // Keep the active grid unobstructed. Use the sidebar in both layouts.
+    let cy=portrait?572:810,cx=portrait?397:1098;
    let accent=pop.n===4?gold:pop.extra?rose:mint;
    G.save();G.globalAlpha=Math.min(1,(1.08-d)*4);
-   G.translate(cx,cy);G.scale(size,size);
+   G.translate(cx,cy);G.scale(portrait?12:42,portrait?23:42);
    let z=reduced?1:1+.14*Math.sin(19*d)*Math.exp(-6*d);G.scale(z,z);
    rect(-3.28,-.78,6.56,1.65,.31,'#170f33f5',accent,.055);
    G.scale(1/size,1/size);
-   text(pop.label,0,-size*.23,size*.58,accent,'center',size*6);
-   text('+'+pop.gain+' Punkte'+(pop.chain>1?'  ·  Serie '+pop.chain:''),0,size*.4,size*.38,cream,'center',size*6);
+   text(pop.label,0,-size*.28,portrait?size*.72:size*.58,accent,'center',size*6);
+   text('+'+pop.gain+(portrait?'':' Punkte'+(pop.chain>1?'  ·  Serie '+pop.chain:'')),0,size*.4,portrait?size*.68:size*.38,cream,'center',size*6);
    G.restore()
   }
  }
@@ -859,7 +867,7 @@ function hud(t){
  showSmall(queue[0],1098,229,205,107);rect(993,298,209,1.6,0,'#51417c');
  showSmall(queue[1],1037,330,81,44);showSmall(queue[2],1158,330,81,44);
  mascot(t,964,427,268);zone('pet',964,427,268,347);
- text('3 Fische räumen',1098,826,21,gold);text('die unterste Reihe ab.',1098,853,20,cream)
+ if(!pop||gameTime-pop.t>=1080||state!=='play'){text('3 Fische räumen',1098,826,21,gold);text('die unterste Reihe ab.',1098,853,20,cream)}
  }else{
  G.drawImage(logoCanvas,10,1,124,58);toolsRow(160,7,277,42);
  panel(11,66,426,44,11);
@@ -869,7 +877,7 @@ function hud(t){
  panel(356,240,82,88,12);zone('hold',356,240,82,88);text('TAUSCH',397,257,13,swapOK?lilac:'#837897');
  G.globalAlpha=swapOK?1:.45;showSmall(hold,397,294,72,48);G.globalAlpha=1;
  mascot(t,354,350,84);zone('pet',352,350,92,178);
- text('REIHEN',397,552,14,lilac);text(lines,397,579,25,gold);text(mode?'ENDLOS':'3 MIN.',397,609,14,mint);
+ if(!pop||gameTime-pop.t>=1080||state!=='play')text('REIHEN',397,552,14,lilac);if(!pop||gameTime-pop.t>=1080||state!=='play')text(lines,397,579,25,gold);text(mode?'ENDLOS':'3 MIN.',397,609,14,mint);
  let row=641;
  key('left',11,row,92,62,{sz:28});key('right',114,row,92,62,{sz:28});
  key('ccw',242,row,92,62,{on:true,sz:28});key('rot',345,row,92,62,{on:true,sz:28});
@@ -893,7 +901,7 @@ function menuCard(){
  }else{
   text(record?'Neuer Rekord!':finishText,203,record?34:46,record?32:35,record?gold:cream);
   if(record)text(finishText,203,65,17,lilac);
-  text(scoreText(points),203,104,48,gold);text(lines+' Reihen   ·   '+(3*bonus+caught)+' Fische   ·   Level '+level,203,147,20,lilac);
+  text(scoreText(points),203,104,48,gold);text(lines+' Reihen · '+(3*bonus+caught)+' Fische · Lv. '+level+' · Serie '+bestChain,203,147,18,lilac,'center',364);
   mk('again',24,178,358,64,{fancy:true,label:'Noch mal',sz:25});
   mk('menu',24,263,358,53,{label:'Hauptmenü',sz:21})
  }
@@ -925,6 +933,11 @@ function guide(){
 function render(t){
  G.clearRect(0,0,VW,VH);if(uiDirty)hitAreas={};
  field(t);hud(t);
+ if(state==='play'&&gameTime-levelAt<1500){
+   const x=portrait?255:260,y=portrait?89:405;
+   G.save();G.translate(x,y);const zoom=reduced?1:1+.12*Math.sin((gameTime-levelAt)*.015);
+   G.scale(zoom,zoom);rect(-37,-15,74,30,8,gold);text('LV ↑ '+level,0,1,18,'#2e174a');G.restore()
+ }
  if(state!=='play'){
  if(state!=='menu')rect(bx,by,W*size,H*size,0,'#0c0625a8');
  if(state==='end')finale(t);

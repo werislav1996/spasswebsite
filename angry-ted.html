@@ -718,6 +718,14 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;scroll-behavior:auto!important;transition:none!important}
 }
+.fortMap{display:block;grid-column:1/-1;width:100%;max-width:640px;justify-self:center;border:3px solid #614933;border-radius:17px;background:#a3e1de;box-shadow:0 4px #614933}
+.fortMap g{cursor:pointer}.fortMap g:is(:hover,:focus) circle:last-of-type{stroke:#b93817;stroke-width:4}
+@media(prefers-reduced-motion:no-preference){
+#resultStars .earned{animation:dropStar .72s calc(var(--star-index)*.13s) ease-in both}
+@keyframes dropStar{from{translate:0 -115px;rotate:-70deg;opacity:0}55%{translate:0 3px;scale:1.18 .78;opacity:1}75%{translate:0 -18px;scale:.96 1.06}90%{translate:0 1px}to{translate:0 0;rotate:0deg}}
+#heroTed{animation:pounce 2.6s ease-in-out infinite}#heroLara{animation:peek 3.2s ease-in-out infinite}
+@keyframes pounce{65%,85%{translate:0 0}75%{translate:0 -9px;rotate:4deg}}
+@keyframes peek{50%{rotate:-5deg;translate:3px 3px}}}
 </style>
 </head>
 <body>
@@ -1517,8 +1525,8 @@ STOSS</span></button>
       // This viewport is presentation only: screenPoint/worldPoint always map
       // the lower overview, so a gesture can never jump between two cameras.
       const detailBottom=this.screenPoint(0,finite(this.targetBounds?.top,150)).y-26;
-      const detailTop=this.topSafe+26,detailHeight=Math.min(330,detailBottom-detailTop);
-      this.detailFrame=portrait&&w<640&&detailHeight>=170?{x:14,y:detailTop,w:w-28,h:detailHeight}:null;
+      const detailTop=this.topSafe+58,detailHeight=Math.min(330,detailBottom-detailTop);
+      this.detailFrame=portrait&&w<640&&detailHeight>=145?{x:14,y:detailTop,w:w-28,h:detailHeight}:null;
       this.backgroundKey='';
     }
     worldPoint(x,y){return{x:(finite(x)-this.offsetX)/this.scale,y:(finite(y)-this.offsetY)/this.scale};}
@@ -1915,7 +1923,7 @@ STOSS</span></button>
       }
     }
     /* SEARCH ANCHOR: ANGRY_TED_PORTRAIT_CAMERA
-       Only structureHit opens this temporary camera. Its clock is simulation
+       Preview while ready, then reopen on structureHit. Its clock is simulation
        time, so pause freezes both the collapse and the remaining close-up time.
        The lower overview remains the sole, unchanged input coordinate system. */
     updateDetailState(state,view){
@@ -1944,9 +1952,10 @@ STOSS</span></button>
       this.detailClock=now;
     }
     targetDetail(g,state,time,view){
-      const f=this.detailFrame,b=this.detailBounds;
+      const preview=state.phase==='ready'&&!view.aim?.active;
+    const f=this.detailFrame,b=preview?this.targetBounds:this.detailBounds;
       this.detailVisible=false;
-      if(!f||!b||this.detailUntil===null||!['play','pause','help'].includes(view.screen))return;
+      if(!f||!b||(!preview&&this.detailUntil===null)||!['play','pause','help'].includes(view.screen))return;
       const scale=Math.min((f.w-24)/(b.right-b.left),(f.h-42)/(b.bottom-b.top),1.15);
       if(scale<this.scale*1.05)return;
       this.detailVisible=true;
@@ -1959,7 +1968,7 @@ STOSS</span></button>
       round(g,b.left-200,FLOOR-7,b.right-b.left+400,7,0,'#b0ce9a');round(g,b.left-200,FLOOR,b.right-b.left+400,100,0,'#c08b52');line(g,[[b.left-200,FLOOR],[b.right+200,FLOOR]],'#395b50',3);
       this.drawAbilityEffects(g,0);this.drawTrail(g,time);this.drawBodies(g,state.bodies||[],time,state);this.cosmetic(g,0,time);g.restore();
       g.restore();
-      round(g,f.x+11,f.y-12,128,27,10,'#f8df97','#755c35',1.5);this.star(g,f.x+25,f.y+1,6,'#9e6529');g.fillStyle='#58412b';g.font='900 14px system-ui,sans-serif';g.textAlign='left';g.fillText('TREFFER!',f.x+39,f.y+6);
+      round(g,f.x+11,f.y-12,128,27,10,'#f8df97','#755c35',1.5);this.star(g,f.x+25,f.y+1,6,'#9e6529');g.fillStyle='#58412b';g.font='900 14px system-ui,sans-serif';g.textAlign='left';g.fillText(preview?'FESTUNG':'TREFFER!',f.x+39,f.y+6);
       // Corner marks show the corresponding area in the lower overview.
       const p=this.screenPoint(b.left,b.top),q=this.screenPoint(b.right,FLOOR);
       const size=7,ink='#ffedb7a8';
@@ -2204,7 +2213,19 @@ STOSS</span></button>
     preview.dispose();previews[index]=svg;return svg.cloneNode(true);
   }
   function renderLevels(){
-    const grid=$('levelGrid');grid.replaceChildren();const current=progress.findIndex(p=>!p.cleared);
+    const grid=$('levelGrid');grid.replaceChildren();
+    const current=progress.findIndex(p=>!p.cleared);
+    const map=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    map.setAttribute('viewBox','0 0 360 112');map.setAttribute('class','fortMap');map.setAttribute('aria-label','Route durch zwölf Festungen');
+    const stops=Model.LEVELS.map((_,j)=>[25+62*(j<6?j:11-j),j<6?29+5*Math.sin(j*2):82+6*Math.sin(j*2)]);
+    map.innerHTML='<path fill="#add99a" d="M0 34Q28 9 70 26T165 20T272 18T360 19V112H0Z"/><path fill="#75bb82" d="M0 77L74 43 112 62 190 39 242 64 328 33 360 44V112H0Z"/><path d="M'+stops.join(' L')+'" fill="none" stroke="#fff4c8" stroke-width="6" stroke-dasharray="7 4" stroke-linecap="round"/>';
+    stops.forEach(([x,y],j)=>{
+      const stop=document.createElementNS(map.namespaceURI,'g');
+      stop.setAttribute('transform','translate('+x+' '+y+')');
+      stop.setAttribute('role','button');stop.setAttribute('tabindex','0');stop.setAttribute('aria-label',(j+1)+' · '+Model.LEVELS[j].name);
+      stop.innerHTML='<circle r="21" fill="transparent"/><circle r="16" stroke="#473e29" stroke-width="2" fill="'+(progress[j].cleared?'#aff370':j===current?'#ffc23f':'#fff4cf')+'"/><text text-anchor="middle" y="5" font-size="15" font-weight="900" fill="#432f23">'+(j+1)+'</text>';
+      stop.onclick=()=>startLevel(j);stop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startLevel(j);}};map.append(stop);
+    });grid.append(map);
     Model.LEVELS.forEach((data,i)=>{
       const b=document.createElement('button');b.type='button';b.className='level-card';b.dataset.level=String(i);
       b.classList.toggle('completed',progress[i].cleared);b.classList.toggle('attempted',progress[i].stars>0&&!progress[i].cleared);b.classList.toggle('current',i===(current<0?level:current));

@@ -2,7 +2,7 @@
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
-**Stand nach Phase 2** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zu den 22 Spielen.
+**Stand nach Phase 3** – Martin City, Super Martin und Teddlings sind überarbeitet. Mortal Tedbat wurde auf Wunsch ausgelassen. Die Weltkarte für Super Martin wartet auf weitere Level. Sound und Musik übernimmt der Nutzer. Moorhuhn bleibt unverändert. „Ein Herz für Martin“ ist ein Extra und gehört nicht zum ursprünglichen Plan mit 22 Spielen. Metal Ted, Tedoom, Where Is My Nassfutter und Age of Ted kamen später hinzu.
 
 ## Entscheidungen vor dem Start
 
@@ -16,7 +16,7 @@ Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 | --- | --- | --- | --- |
 | 1 | 4 Spiele | Menüs und Spielanzeigen umfassend überarbeiten | 3 umgesetzt, Mortal Tedbat zurückgestellt |
 | 2 | 5 Spiele | Figuren, Übergänge und Inszenierung | 5 umgesetzt |
-| 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | Offen |
+| 3 | 7 Spiele | Arcade-Bedienung, Effekte und Belohnungen | 7 umgesetzt |
 | 4 | 5 Spiele | Details und Atmosphäre | Offen |
 | Zurückgestellt | 1 Spiel | Moorhuhn | Keine Änderung geplant |
 
@@ -122,47 +122,51 @@ Der Burger Cup umfasst drei Rennen ab der gewählten Strecke. Die Plätze bringe
 
 ## Paket 3 – Arcade-Feeling
 
+Menü und Start wurden in Chrome auf Desktop und mit emulierten Touch-Ansichten (hoch und quer) geprüft. Für die Anzeigen nach Treffern, Reihen und Spielende wurden zusätzlich Testzustände gesetzt. Keine vollständigen Durchläufe auf physischen Geräten.
+
+Mac Man speichert die drei besten Runden lokal. Ted Shooter führt eigene lokale Ranglisten pro Modus und Schwierigkeit. Die bisherigen Rekorde bleiben erhalten. Bei Ted gegen die Staubsauger zeigt die Sekundenzahl den regulären Nachschub bis zum Kauf. Der Balken zeigt den Ladefortschritt des nächsten einsatzbereiten Exemplars je Typ.
+
 ### Mac Man vs Ted · P2
 [Spiel öffnen](mac-man/index.html) · Neon-Spielautomat der 80er
 
-- [ ] Pixeltypografie, blinkenden Start und eine animierte Highscore-Liste gestalten.
-- [ ] Punkte direkt im Labyrinth einblenden und kurze Zwischenszenen gestalten. Platz für den mobilen Joystick erhalten.
+- [x] Pixeltypografie, blinkenden Start und eine animierte Highscore-Liste gestalten.
+- [x] Punkte direkt im Labyrinth einblenden und kurze Zwischenszenen gestalten. Platz für den mobilen Joystick erhalten.
 
 ### Angry Ted · P2
 [Spiel öffnen](angry-ted.html) · Gezeichnetes Schleuder-Spiel
 
-- [ ] Gezeichnete Levelkarte und ausdrucksstärkere Figuren gestalten.
-- [ ] Auf dem Handy die Festung und Figuren grösser zeigen. Sterne bei der Auswertung physisch hereinfallen lassen.
+- [x] Gezeichnete Levelkarte und ausdrucksstärkere Figuren gestalten.
+- [x] Auf dem Handy die Festung und Figuren grösser zeigen. Sterne bei der Auswertung physisch hereinfallen lassen.
 
 ### Bomber Ted · P2
 [Spiel öffnen](bomber-ted.html) · Pixel-Arena
 
-- [ ] Charakterauswahl animieren, Pixelstil vereinheitlichen und Statussymbole lebendiger gestalten.
-- [ ] Arena im Hochformat vergrössern und jede Runde mit einer kleinen Siegerehrung abschliessen.
+- [x] Charakterauswahl animieren, Pixelstil vereinheitlichen und Statussymbole lebendiger gestalten.
+- [x] Arena im Hochformat vergrössern und jede Runde mit einer kleinen Siegerehrung abschliessen.
 
 ### Tedris · P2
 [Spiel öffnen](tedris.html) · Neon-Blockpuzzle
 
-- [ ] Blockkonturen schärfen und volle Reihen deutlich animieren.
-- [ ] Levelwechsel, Kombo und Spielende hervorheben, ohne das Spielfeld während des Spiels zu verdecken.
+- [x] Blockkonturen schärfen und volle Reihen deutlich animieren.
+- [x] Levelwechsel, Kombo und Spielende hervorheben, ohne das Spielfeld während des Spiels zu verdecken.
 
 ### Stinkefinger Ninja · P2
 [Spiel öffnen](stinkefinger-ninja.html) · Wisch-Arcade
 
-- [ ] Moduswahl durch Wischen ermöglichen. Tippen und Klicken als Alternative erhalten.
-- [ ] Schnittspuren und Komboanzeigen ausdrucksstärker gestalten.
+- [x] Moduswahl durch Wischen ermöglichen. Tippen und Klicken als Alternative erhalten.
+- [x] Schnittspuren und Komboanzeigen ausdrucksstärker gestalten.
 
 ### Ted Shooter – Feierabend gestrichen · P2
 [Spiel öffnen](ted-shooter.html) · Neon-Weltraumarcade
 
-- [ ] Neon-Schrift, animierte Gegnerankündigungen und gut erkennbare Boss-Lebensanzeigen gestalten.
-- [ ] Kombos visuell belohnen und eine Arcade-Rangliste zeigen.
+- [x] Neon-Schrift, animierte Gegnerankündigungen und gut erkennbare Boss-Lebensanzeigen gestalten.
+- [x] Kombos visuell belohnen und eine Arcade-Rangliste zeigen.
 
 ### Ted gegen die Staubsauger · P2
 [Spiel öffnen](ted-defense.html) · Humorvolle Haushaltsverteidigung
 
-- [ ] Illustrierte Auswahlkarten mit sichtbaren Abklingzeiten gestalten.
-- [ ] Fortschritt als Staubsaugerroute zeigen und einen humorvollen Haushaltskatalog entwerfen.
+- [x] Illustrierte Auswahlkarten mit sichtbaren Abklingzeiten gestalten.
+- [x] Fortschritt als Staubsaugerroute zeigen und einen humorvollen Haushaltskatalog entwerfen.
 
 ## Paket 4 – Feinschliff
 

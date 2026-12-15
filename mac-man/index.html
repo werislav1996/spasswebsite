@@ -205,6 +205,44 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
  .mobile-info{order:1}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@font-face{font-family:Pixel;src:url(../assets/fonts/Jersey10-Regular.ttf)}
+#overlay :is(h1,h2,.primary,.eyebrow),#score,#bestScore,#timer{font-family:Pixel,monospace;font-weight:400;letter-spacing:.035em}
+#overlay .primary{font-size:clamp(17px,2.2vw,25px);border-radius:3px;box-shadow:inset 0 -5px #e98a21,0 3px #511b22}
+#arcadeRanks{display:flex;gap:10px;justify-content:center;font:clamp(14px,2vw,20px)/1 Pixel,monospace;color:#ffda66;margin:0 0 8px}
+#arcadeRanks span:nth-child(2){color:#93fff8}#arcadeRanks span:nth-child(3){color:#ff8bad}
+#resultScreen .face-off{height:36px;margin:0}#resultScreen .face-off img{height:100%;width:auto}
+@media(prefers-reduced-motion:no-preference){
+#startButton:enabled{animation:coin 1.1s steps(2) infinite}
+#arcadeRanks span{animation:rankIn .45s steps(5) backwards}
+#resultScreen .face-off{animation:chase 1s steps(9) both}
+@keyframes coin{50%{color:#a5361b;filter:brightness(1.13)}}
+@keyframes rankIn{from{transform:translateY(9px);opacity:0}}
+@keyframes chase{from{transform:translateX(-42%) rotate(-8deg)}to{transform:translateX(0)}}}
+@media(max-height:500px),(max-width:380px){#startScreen .start-facts,#resultScreen .face-off{display:none}}
+#boardWrap{container-type:inline-size}
+#resultScreen .result-title{letter-spacing:.01em!important}
+#resultScreen .face-off{margin:0 auto 7px}
+@container(max-width:440px){
+ #overlay{padding:10px}
+ #resultScreen .key-hint{display:none}
+ #resultScreen .result-title{font-size:28px!important;margin:6px auto!important}
+ #resultScreen .result-stats{margin:10px 0;padding:8px 0}
+ #resultScreen .result-score{font-size:38px;margin:5px 0}
+ #recordBadge{margin-top:6px}
+ #overlay .primary{padding:8px 4px;min-height:44px}
+}
+@container(max-width:330px){
+ #startScreen .start-facts,#startScreen .eyebrow,#startScreen .key-hint,#resultScreen .face-off,#resultScreen .result-label,#resultEyebrow{display:none}
+ #startScreen .face-off{height:36px;margin:0 0 4px}
+ #startScreen .face-off img{height:36px;width:auto}
+ #startScreen h1,#resultScreen .result-title{font-size:23px!important;margin:0 auto 4px!important}
+ #startScreen p{font-size:11px;margin-bottom:6px}
+ #resultScreen .result-stats{margin:5px 0;padding:4px 0}
+ #resultScreen .result-stats strong{font-size:16px}
+ #resultScreen .result-stats span{font-size:8px;letter-spacing:0}
+ #resultScreen .result-score{font-size:28px}
+ #recordBadge{margin:0;padding:3px}
+}
 </style>
 </head>
 <body>
@@ -254,7 +292,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
             <h1>HUNGER?<br><span>DANN LOS.</span></h1>
             <p>Hol die Burger. Entkomm der Katze.<br>Mega-Burger? Jetzt jagst du zurück.</p>
             <div class="start-facts"><span>60 SEKUNDEN</span><span>3 LEBEN</span><span>4 MEGA-BURGER</span></div>
-            <button class="primary" id="startButton" disabled>WIRD SERVIERT …</button>
+            <div id="arcadeRanks" aria-label="Lokale Top 3"></div><button class="primary" id="startButton" disabled>WIRD SERVIERT …</button>
             <div class="key-hint">Pfeiltasten / WASD · am Handy Joystick ziehen oder wischen</div>
           </div>
           <div class="screen" id="pauseScreen" hidden>
@@ -740,6 +778,16 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   } catch (_) { storageAvailable = false; }
   if (!storageAvailable) $('recordNote').textContent = 'Rekord für diese Sitzung';
 
+  let podium=[];
+  try {podium=JSON.parse(localStorage.getItem('macman.top3')||'[]').filter(Number.isSafeInteger).slice(0,3);}catch(_){}
+  if(best && (!podium.length||best>podium[0]))podium=[best,...podium].slice(0,3);
+  function rankings(){
+    $('arcadeRanks').replaceChildren(...[0,1,2].map(i=>{
+      const slot=document.createElement('span');slot.style.animationDelay=i*.14+'s';
+      slot.textContent='#'+(i+1)+' '+(podium[i]==null?'-----':scoreText(podium[i]));return slot;
+    }));
+  }
+  rankings();
   function storePreference(key, value) {
     try { localStorage.setItem(key, value); }
     catch (_) { storageAvailable = false; $('recordNote').textContent = 'Rekord für diese Sitzung'; }
@@ -899,6 +947,11 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     endRecorded = true;
     const state = game.getState();
     const record = state.score > best;
+    podium=[...podium,state.score].sort((a,b)=>b-a).slice(0,3);storePreference('macman.top3',JSON.stringify(podium));rankings();
+    const chase=$('startScreen').querySelector('.face-off').cloneNode(true);
+    chase.querySelector('.versus').textContent='▶';
+    if(event.reason==='won')chase.style.flexDirection='row-reverse';
+    $('resultScreen').querySelector('.face-off')?.remove();$('resultScreen').prepend(chase);
     if (record) { best = state.score; storePreference('macman.best.v1', String(best)); updateBest(); }
     $('resultEyebrow').textContent = event.reason === 'won' ? 'DAS GANZE MENÜ VERPUTZT' : event.reason === 'lost' ? 'DIE KATZE HAT DICH' : '60 SEKUNDEN. VOLLER EINSATZ.';
     $('resultTitle').innerHTML = event.reason === 'won' ? 'BURGER<br><span>KÖNIG.</span>' : event.reason === 'lost' ? 'KATZE SATT.<br><span>DU NOCH NICHT?</span>' : 'ZEIT FÜR<br><span>NACHSCHLAG.</span>';
@@ -923,7 +976,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     if (event.type === 'burger') {
       sound('burger', event.eaten);
       particleBurst(x, y, 5, '#ffcd3c');
-      if (event.eaten % 3 === 0) floatText('+10', x, y - 15, '#ffe296', false);
+      floatText('+'+event.points, x, y - 15, '#ffe296', false);
     }
     if (event.type === 'power') {
       sound('power');

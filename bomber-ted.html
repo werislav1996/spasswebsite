@@ -143,6 +143,16 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
 [data-layout=landscape] .spectator>span{font-size:10px;line-height:1.5}
 [data-layout=landscape] .spectator>button{font-size:9px;line-height:1.4;padding:8px 5px;width:100%}
 [data-layout=landscape] .controls.spectating .action-panel{visibility:hidden}
+@font-face{font-family:Block;src:url(assets/fonts/Jersey10-Regular.ttf)}
+#roundTitle,#resultTitle,#selectedLabel,.character-card strong{font:normal 22px/1 Block,monospace;letter-spacing:.03em}
+#roundTitle,#resultTitle{font-size:clamp(27px,5vw,46px)}
+#roundFaces.medal,#winnerFaces{position:relative;isolation:isolate;background:repeating-conic-gradient(from 10deg,#ffd86835 0 9deg,transparent 9deg 18deg);border-bottom:5px solid #ffcb54}
+#roundFaces.medal:after{content:'★ 1 ★';position:absolute;bottom:-9px;left:50%;translate:-50% 0;background:#ffd85d;color:#432154;padding:0 10px;font:23px Block,monospace;border:3px solid #332342}
+@media(prefers-reduced-motion:no-preference){
+.character-card.selected img{animation:hop8 .72s steps(4) infinite alternate}
+#roundFaces.medal img,#winnerFaces img{animation:champ .66s steps(8) both}
+@keyframes hop8{to{translate:0 -4px;rotate:5deg}}
+@keyframes champ{from{scale:.25;rotate:-25deg}70%{scale:1.1}to{scale:1}}}
 </style>
 </head>
 <body>
@@ -768,7 +778,7 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
       const c=this.ctx;c.setTransform(this.dpr,0,0,this.dpr,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.imageSmoothingEnabled=true;
       const req=options.boardRect||{x:0,y:0,w:this.width,h:this.height},r={x:clamp(finite(req.x),0,this.width),y:clamp(finite(req.y),0,this.height),w:Math.max(1,finite(req.w,this.width)),h:Math.max(1,finite(req.h,this.height))};
       r.w=Math.min(r.w,this.width-r.x);r.h=Math.min(r.h,this.height-r.y);const cols=game.cols||root.BOMBER_RULES?.cols||13,rows=game.rows||root.BOMBER_RULES?.rows||11;
-      const tile=Math.max(.1,Math.min(90,(r.w-8)/(cols+.5),(r.h-8)/(rows+.5))),bw=tile*cols,bh=tile*rows;
+      const tile=Math.max(.1,Math.min(90,(r.w-(this.height>this.width?2:8))/(cols+(this.height>this.width ? .14 : .5)),(r.h-8)/(rows+.5))),bw=tile*cols,bh=tile*rows;
       this.board={x:r.x+(r.w-bw)/2,y:r.y+(r.h-bh)/2,tile,width:bw,height:bh,cols,rows};
       this._backdrop(c,options);this._decor(c,options);
       const b=this.board;c.save();c.translate(b.x,b.y);c.scale(tile/BASE,tile/BASE);this._frame(c,cols,rows);
@@ -1392,10 +1402,15 @@ kbd{background:#b7c4e2;border-color:#e9efff;border-bottom-color:#6d7baf;border-r
  function resume(){if(!game||game.phase==='matchOver')return;audio.unlock();setScreen('playing');lastFrame=performance.now();updateHUD();canvas.focus({preventScroll:true});}
  function showHelp(){if(state==='loading'||state==='help')return;helpOrigin=state;setScreen('help');$('closeHelp').focus({preventScroll:true});}
  function closeHelp(){if(state!=='help')return;if(helpOrigin==='playing')resume();else{setScreen(helpOrigin);if(helpOrigin==='menu')$('menuHelp').focus({preventScroll:true});}}
- function face(id,size=96){const img=make('img');img.src=renderer.portrait(id,size);img.alt=cast(id).name;return img;}
+ for(const key of ['bombCount','rangeCount','speedCount']){
+    const node=$(key);let prev=node.textContent;
+    new MutationObserver(()=>{if(node.textContent===prev)return;prev=node.textContent;if(effects)node.animate([{color:'#fff',scale:1},{color:'#ffdb56',scale:1.4},{scale:1}],320);}).observe(node,{childList:true,characterData:true,subtree:true});
+  }
+  function face(id,size=96){const img=make('img');img.src=renderer.portrait(id,size);img.alt=cast(id).name;return img;}
  function roundResult(){
   const result=game.lastRoundResult;if(!result)return;const id=result.winner;
-  $('roundFaces').replaceChildren(...(id?[face(id,140)]:BOMBER_CAST.map(c=>face(c.id,80))));
+  $('roundFaces').classList.toggle('medal',!!id);
+    $('roundFaces').replaceChildren(...(id?[face(id,140)]:BOMBER_CAST.map(c=>face(c.id,80))));
   $('roundTitle').textContent=id?cast(id).name.toUpperCase()+' GEWINNT!':'KEINER KRIEGT DIE DOSE.';
   const lines={ted:'Die Pfote war schneller. Das Futter bleibt hier.',martin:'Erst gewinnen. Dann essen. Ausnahmsweise.',diana:'Eine sehr deutliche Ansage.',lara:'Die Runde wurde ordnungsgemäß beendet.'};
   $('roundCopy').textContent=id?lines[id]:'Gleichstand. Die nächste Runde entscheidet mehr.';
