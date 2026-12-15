@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101711">
   <meta name="description" content="Call of Teddy: Diana’s Revenge. Sichere Depot 17, stell dich Diana und bring General Teds Futterkoffer zum Rückzugspunkt.">
-  <meta name="teddy-version" content="2.1">
+  <meta name="teddy-version" content="2.1.1">
   <title>Call of Teddy: Diana’s Revenge</title>
   <style>:root{color-scheme:dark;--bg:#0b100d;--panel:#131d16;--ink:#f4f4e8;--dim:#a5ad9f;--accent:#d7ff65;--line:rgba(213,229,197,.19);--danger:#ff8263;--font:Arial,Helvetica,sans-serif;--display:Impact,"Arial Narrow","Franklin Gothic Condensed",sans-serif;--pad:clamp(16px,2.4vw,34px)}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden}body{font-family:var(--font);background:var(--bg);color:var(--ink);font-size:16px;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}button,input,select{font:inherit}button{color:inherit;cursor:pointer;border:0}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:4px}button:disabled{cursor:wait;opacity:.65}button,select,input[type=checkbox],input[type=range]{touch-action:manipulation}button svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}img{display:block;max-width:100%;user-select:none;-webkit-user-drag:none}p,h1,h2,h3{margin:0}kbd{font-family:inherit;font-weight:600;font-size:.78em;display:inline-block;min-width:20px;line-height:1.5;text-align:center;padding:0 4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-bottom-width:2px;border-radius:3px}a{color:var(--accent)}.hidden{display:none!important}.muted{color:#62705f}.touch-only{display:none}.touch-mode .touch-only{display:block}.touch-mode .desktop-only{display:none!important}#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0;background:#172018}.screen-vignette{position:fixed;inset:0;pointer-events:none;z-index:1;box-shadow:inset 0 0 160px rgba(0,0,0,.27)}
@@ -414,7 +414,7 @@
         </aside>
       </div>
 
-      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 2.1 · Eine unabhängige Parodie.</small></footer>
+      <footer class="menu-footer"><span>KEIN FEIERABEND VOR DER FUTTERZEIT.</span><span><b>2</b> WAFFEN <i>/</i> <b>3</b> ABSCHNITTE <i>/</i> <b>100%</b> TED</span><small>Version 2.1.1 · Eine unabhängige Parodie.</small></footer>
     </div>
   </main>
 
@@ -2758,6 +2758,7 @@
     }
     return graphiteView;
   }
+  const sightVisible=()=>focusMix>.05;
   function renderWeapon(time,dt) {
     const s=game.s,p=s.player,blend=1-Math.exp(-dt*12);
     const turn=Math.atan2(Math.sin(p.a-lastYaw),Math.cos(p.a-lastYaw));
@@ -2809,11 +2810,10 @@
       ctx.drawImage(art,-pivotX*width,-pivotY*width*2/3,width,width*2/3);
       ctx.restore();
     }
-    if(muzzle>0){
+    if(muzzle>0&&!focusOn&&!sightVisible()){
       ctx.save();
-      const x=focusMix>.5?W*.5:frontX,y=focusMix>.5?H*.5:frontY;
       const strength=clamp(muzzle/.088,0,1);
-      ctx.translate(x,y);ctx.scale(scale,scale);ctx.rotate((s.shots%5)*.47);
+      ctx.translate(frontX,frontY);ctx.scale(scale,scale);ctx.rotate((s.shots%5)*.47);
       ctx.globalCompositeOperation='lighter';ctx.globalAlpha=strength*(reducedMotion?.24:.88);
       const glow=ctx.createRadialGradient(0,0,0,0,0,85);
       glow.addColorStop(0,'#fffcdc');glow.addColorStop(.25,small?'#5cdefaca':'#ffb541ca');glow.addColorStop(1,'#ff873000');
@@ -2827,7 +2827,7 @@
   }
   function renderCrosshair() {
     const s=game.s,x=W/2,y=H/2,gap=(s.weaponIndex===1?4:5)*(1-.48*focusMix)+recoil*(s.weaponIndex===1?10:6)+(s.weaponIndex===0?(s.shotSpread||0)*projection:0);
-    if(focusMix>.05){
+    if(sightVisible()){
       ctx.save();
       ctx.globalAlpha=focusMix;
       const radius=Math.min(W,H)*.126;
