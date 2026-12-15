@@ -44,6 +44,9 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 #touch #switch{width:57px;height:57px;right:calc(var(--r) + 84px);bottom:calc(var(--b) + 145px);font-size:10px}
 @media(max-height:520px){#touch #switch{bottom:calc(var(--b) + 131px)}}
 @media(max-width:600px){#touch #load{bottom:calc(var(--b) + 55px);right:calc(var(--r) + 87px)}}
+#ribbon{position:absolute;left:50%;top:20%;transform:translateX(-50%);text-align:center;letter-spacing:.13em;text-transform:uppercase;font:bold clamp(11px,1.3vw,17px) monospace;color:#fff2c2;text-shadow:0 2px 4px #111;background:#0a1827bf;border-bottom:2px solid #ffbd39;padding:6px 11px;white-space:nowrap}
+@media(max-width:600px){#ribbon{top:27%}}
+#restart{margin-top:6px}
 </style>
 </head><body>
 <canvas id="scene"></canvas><div id="fx"></div>
@@ -51,7 +54,7 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 
 <div id="reticle">+</div><div id="marker"><strong>◇</strong><span></span></div>
 <div id="objective"><b></b><span></span></div><div id="boss" hidden>KAPITÄNIN DIANA<progress max="8" value="8"></progress></div>
-<div id="notice" role="status"></div><div id="status"></div><div id="ammo"></div><div id="impact"></div>
+<div id="ribbon" hidden></div><div id="notice" role="status"></div><div id="status"></div><div id="ammo"></div><div id="impact"></div>
 </div>
 <div id="look" hidden></div>
 <div id="touch" hidden><div id="pad"><div id="nub"></div></div><button id="aim" aria-pressed="false">Zielen</button><button id="load">Laden</button><button id="switch" aria-label="Waffe wechseln">MIAU-7</button><button id="fire">Feuer</button></div>
@@ -60,7 +63,7 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 <small id="chapter">MISSION 02 &nbsp; / &nbsp; 3D-VORSCHAU</small>
 <h1 id="title">TERMINAL<br><span>T.E.D.</span></h1>
 <p id="intro">Diana fliegt mit Teds Futter nach Mallorca. Finde den Gepäckschein und hol den Koffer zurück, bevor Flug TED 141 abhebt.</p>
-<button id="go" disabled>Terminal lädt …</button><div id="help"></div>
+<button id="go" disabled>Terminal lädt …</button> <button id="restart" hidden>Neu starten</button><div id="help"></div>
 </article></section>
 <a id="exit" href="callofteddy.html">← Zurück zu Depot 17</a>
 <script src="assets/cast/three.min.js"></script>

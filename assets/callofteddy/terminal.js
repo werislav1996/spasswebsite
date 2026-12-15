@@ -102,10 +102,15 @@ function board(){
   const screen=picture(g,7,2.65,4.72,5.6,3);
   // The departures board only uploads a new texture when the gate blinks.
   let last=-1;
-  return seconds=>{
-    const n=Math.floor(seconds)%2;
-    if(n===last||calm)return;
-    last=n;g.fillStyle=n?'#ffe577':'#006e6a';g.fillRect(5,325,10,68);
+  return (seconds,index)=>{
+    const n=(calm?0:Math.floor(seconds)%2)+(index>=2?2:0)+(index>=5?2:0);
+    if(n!==last){
+      g.fillStyle='#006e6a';g.fillRect(0,325,1024,68);
+      g.fillStyle='#ffdf73';g.font='bold 45px monospace';
+      g.fillText('14:40   TED 141  MALLORCA       '+(index>=5?'ZU':index>=2?'B7':'--'),28,376,965);
+    }
+    if(n===last)return;
+    last=n;g.fillStyle=n%2?'#ffe577':'#006e6a';g.fillRect(5,325,10,68);
     screen.material.map.needsUpdate=true;
   };
 }
@@ -325,7 +330,24 @@ const tasks=[
   ['Kapitänin Diana stoppen',8,jetZ,0],
   ['Futterkoffer einsammeln',9.6,jetZ,1.3]
 ];
-const texts=['','Gepäckschein gefunden. Wo fliegt sie hin?','TED 141 · Mallorca · Gate B7','','Letzter Aufruf für Flug TED 141!','Willkommen bei Ted Airways.','Nach rechts in den Mittelgang!','Der Weg ist frei.'];
+const chapters=['Letzter Aufruf','Verspätung','Gate B7','Boarding','Captain Diana'];
+const chapterAt=[0,1,2,2,2,3,4,4];
+const calls=[
+  'General Ted · Schalter 03. Die gelbe Karte gehört mir.',
+  'General Ted · Der Flug steht auf der Tafel. Beeil dich!',
+  'Abflug · TED 141 nach Mallorca. Neues Gate B7.',
+  'General Ted · Nimm die Rolltreppe nach oben.',
+  'General Ted · Links zum Gate. Rechts gibt’s bei Martin Burger einen Bonus.',
+  'Bordfunk · Letzter Aufruf für Flug TED 141.',
+  'General Ted · Nach rechts! Diana hat schon zwei Dosen geöffnet.',
+  'General Ted · Alles, was noch übrig ist, in den Koffer!'
+];
+const quips={security:'Ausweis und Pfotenabdruck, bitte!',ground:'Dieser Koffer ist zu schwer!',police:'Die Lounge ist gesperrt.',crew:'Noch jemand Katzenmilch?',heavy:'Hier geht es nur mit Bordkarte weiter.',elite:'Das Boarding ist beendet.',captain:'Nächster Halt: Mallorca!'};
+let checkpoint=null,stats,regenDelay=0,chapterTime=0,bonus=false,secondAct=false,phaseStart=0,finishTime=0;
+const ticket=sign('TED 141    /    03',-6.14,1.53,9.91,.98,.37,'#ffc039','#122937');
+const bonusLabel=sign('+ 25   /   SNACK',24.76,4.5,-12,2.33,.5,'#135e48','#bff59c',-pi/2);
+const cabinDoor=new T.Mesh(new T.BoxGeometry(3.14,2.96,.11),new T.MeshLambertMaterial({color:0x205266}));
+cabinDoor.position.set(-6,4.18,-27.94);scene.add(cabinDoor);
 let player,stage,mode='intro',clock=0,aim=false,noticeUntil=0,hurt=0,hit=0,firing=false,queued=false;
 const keys=new Set(),stick={x:0,y:0},touches=new Map(),ray=new T.Raycaster();
 const target=new T.Vector3(),direction=new T.Vector3();
@@ -387,12 +409,43 @@ function sound(hz,end,length,volume=.04){
 function message(text,seconds=2.25){
   $('notice').textContent=text;noticeUntil=clock+seconds;
 }
+function chime(){
+  sound(630,630,.25,.045);
+  if(context?.state==='running'){
+    const o=context.createOscillator(),g=context.createGain(),t=context.currentTime+.16;
+    o.frequency.value=840;g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.0001,t+.51);
+    o.connect(g);g.connect(context.destination);o.start(t);o.stop(t+.51);
+  }
+}
+function chapterCue(){
+  chapterTime=clock;
+  const i=chapterAt[stage];
+  $('ribbon').textContent='0'+(i+1)+'   /   '+chapters[i];
+  $('ribbon').hidden=false;chime();
+}
+function saveProgress(){
+  checkpoint={stage,x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
+    health:foes.map(f=>f.hp)};
+}
+function restoreProgress(){
+  const c=checkpoint;
+  clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
+  Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
+    clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,moving:0,sprint:0});
+  foes.forEach((f,i)=>{
+    f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
+    f.mesh.visible=f.shade.visible=false;
+  });
+  stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+tasks[stage][0]);
+}
 function reset(){
   player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:30,clips:[30,12],weapon:0,swap:0,next:0,reload:0,cooldown:0,moving:0,sprint:0};
+  checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
+  stats={shots:0,hits:0,retries:0};caseMesh.visible=true;cabinDoor.visible=false;
   view.reset();aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
     f.hp=f.maxHp;f.mesh.visible=f.shade.visible=false;f.wait=1.4;f.flash=f.shot=f.fall=0;f.x=f.start;
-    f.locked=false;f.alert=false;f.burst=0;
+    f.spoken=false;f.locked=false;f.alert=false;f.burst=0;
   }
   clearEffects();
   $('impact').style.opacity=0;$('notice').textContent='';$('boss').hidden=true;
@@ -403,13 +456,19 @@ function updateObjective(){
   $('objective').querySelector('span').textContent=tasks[stage][0];
 }
 function advance(){
-  if(stage===tasks.length-1){overlay('won');return;}
-  stage++;sound(440,880,.22);updateObjective();message(texts[stage]);
+  if(stage===tasks.length-1){
+    caseMesh.visible=false;finishTime=performance.now();view.reset();chime();overlay('won');return;
+  }
+  stage++;updateObjective();
+  const chapter=chapterAt[stage]!==chapterAt[stage-1];
+  if(chapter){chapterCue();saveProgress();}else sound(440,880,.22);
+  message(calls[stage],stage===4?4:2.7);
 }
 function walkable(x,z){
   if(z>19.62||x< -15.6||x>27.6)return false;
   if(x>15.6&&(z< -18.64||z> -5.35))return false;
   if(z<4.31&&z>-5.32&&(Math.abs(x)>1.86||Math.abs(x)<.31))return false;
+  if(stage>=6&&z>-28.3&&z<-27.6)return false;
   if(z<-18.64){
     const bridge=Math.abs(x+6)<1.21&&z>=jetZ-.45;
     const cabin=Math.abs(z-jetZ)<.56&&x>=-11.5&&x<=10.41;
@@ -467,7 +526,7 @@ function fire(){
   const p=player;
   if(p.cooldown>0||p.reload||p.swap)return;
   if(!p.ammo){reload();return;}
-  p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(p.weapon);
+  stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(p.weapon);
   ray.setFromCamera({x:0,y:0},camera);
   let best=Infinity,victim=null;
   for(const f of foes){
@@ -483,7 +542,7 @@ function fire(){
     }
   }
   if(victim){
-    hit=.13;victim.flash=.13;victim.hp--;
+    stats.hits++;hit=.13;victim.flash=.13;victim.hp--;
     if(!victim.hp){victim.fall=.001;sound(600,200,.16);}
   }else{
     // Stop the visual trace at the first opaque piece of scenery.
@@ -519,7 +578,10 @@ function enemies(dt){
     }
     const active=stage>=f.stage&&stage<=f.end;
     f.mesh.visible=f.shade.visible=active;if(!active)continue;
-    if(f.captain)f.z=jetZ+Math.sin(clock*f.tempo)*f.range;
+    if(f.captain){
+      f.z=jetZ+Math.sin(clock*f.tempo)*f.range;
+      f.x=f.start-(secondAct?Math.min(2.8,Math.max(0,clock-phaseStart)*.9):0);
+    }
     else f.x=f.start+Math.sin(clock*f.tempo+f.stage)*f.range;
     f.shade.position.set(f.x,floorAt(f.z)+.034,f.z);
     const mesh=f.mesh;
@@ -532,6 +594,9 @@ function enemies(dt){
     }
     f.wait-=dt;f.alert=f.wait<.51;
     if(f.alert&&!f.locked){f.goal.copy(camera.position);f.locked=true;}
+    if(!f.spoken&&clock>noticeUntil&&dist<10){
+      message('Diana · '+quips[f.role],1.8);f.spoken=true;
+    }
     if(f.wait<=0){
       emit(f,dist);
       if(!f.burst&&(f.role==='elite'||(f.captain&&f.hp<=4))){
@@ -549,7 +614,7 @@ function enemies(dt){
     const contact=closest.distanceToSquared(camera.position)<.114;
     if(contact||a.age>1.25||!walkable(v.x,v.z)){
       a.mesh.visible=false;
-      if(contact){p.hp=Math.max(0,p.hp-9);hurt=.35;sound(83,46,.24);}
+      if(contact){p.hp=Math.max(0,p.hp-9);regenDelay=5;hurt=.35;sound(83,46,.24);}
       else if(a.age<=1.25)impact(a.prev);
     }
   }
@@ -600,6 +665,13 @@ function step(dt){
     if(player.reload===0){player.ammo=player.clips[player.weapon]=loadout[player.weapon].capacity;sound(190,330,.11);}
   }
   move(dt);enemies(dt);
+  if(!bonus&&player.x>22.5&&Math.abs(player.z+12)<1.85){
+    bonus=true;player.hp=Math.min(125,player.hp+25);chime();message('Martin Burger · +25 HP für den Flug');
+  }
+  if(stage===6&&captain.hp<=4&&captain.hp>0&&!secondAct){
+    secondAct=true;phaseStart=clock;captain.wait=Math.max(captain.wait,1.1);
+    message('Kapitänin Diana · Anschnallen, Martin!',2);chime();
+  }
   if(!player.hp){overlay('lost');return;}
   if(firing||queued){fire();queued=false;}
   const [,x,z,r]=tasks[stage];
@@ -624,14 +696,18 @@ function overlay(next){
   $('chapter').textContent='MISSION 02   /   TERMINAL T.E.D.';
   $('title').textContent=paused?'PAUSE':won?'KOFFER GESICHERT':'EINSATZ BEENDET';
   $('intro').textContent=paused?tasks[stage][0]:won?'Ted hat sein Futter zurück. Flug TED 141 startet mit einer Dose weniger. Zeit: '+Math.floor(clock/60)+':'+String(Math.floor(clock%60)).padStart(2,'0')+'.':'Diana hat den Koffer noch. Versuch es noch einmal.';
-  $('go').textContent=paused?'Fortsetzen  →':'Erneut spielen  →';
+  $('go').textContent=paused?'Fortsetzen  →':next==='lost'&&checkpoint?'Ab Kontrollpunkt  →':'Erneut spielen  →';
+  $('restart').hidden=!(paused||next==='lost'&&checkpoint);
+  if(next==='lost'&&checkpoint)$('intro').textContent='Weiter ab Kapitel '+(chapterAt[checkpoint.stage]+1)+' · '+chapters[chapterAt[checkpoint.stage]]+'.';
 }
 function play(){
   if(mode==='error')return;
-  if(mode!=='pause')reset();
+  const first=mode!=='pause'&&!(mode==='lost'&&checkpoint);
+  if(first)reset();else if(mode==='lost')restoreProgress();
   try{if(!context&&window.AudioContext)context=new AudioContext();}catch(e){/* audio is optional */}
   context?.resume().catch(()=>{});
   mode='play';$('brief').hidden=true;
+  if(first){chapterCue();message(calls[0],3.15);}
   for(const id of ['look','controls','hud'])$(id).hidden=false;
   $('touch').hidden=!mobile;pointCamera();hud();
   if(!mobile)lock();
@@ -639,6 +715,7 @@ function play(){
 function lock(){
   try{$('look').requestPointerLock?.()?.catch(()=>{});}catch(e){/* drag also works */}
 }
+$('restart').onclick=()=>{mode='intro';play();};
 $('go').onclick=play;$('pause').onclick=()=>overlay('pause');
 $('exit').onclick=()=>document.exitPointerLock?.();
 window.addEventListener('keydown',e=>{
@@ -703,7 +780,12 @@ function draw(ms){
   if(!live)return;
   const dt=Math.min(.065,Math.max(0,(ms-last)/1000));last=ms;
   if(mode==='play'){
-    updateBoard(clock);if(!calm)escalator(clock);
+    $('ribbon').hidden=clock-chapterTime>2.2;
+    ticket.visible=stage===0;bonusLabel.visible=!bonus;
+    if(!calm)ticket.position.y=1.56+.065*Math.sin(clock*3);
+    cabinDoor.visible=stage>=6;
+    if(cabinDoor.visible)cabinDoor.position.x=-6+(calm?0:3.23*clamp(1-(clock-chapterTime)*1.5,0,1));
+    updateBoard(clock,stage);if(!calm)escalator(clock);
     lobby(clock,player,calm,quality===0);shops(clock,player,calm,quality===0);apron(clock,player,calm,quality===0);
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     animateActors(dt);
@@ -713,13 +795,17 @@ function draw(ms){
     view.update({dt,time:clock,weapon:p.weapon,aim:aimMix,kick:p.cooldown/spec.delay,
       reload:p.reload?1-p.reload/spec.duration:0,swap:Math.sin(pi*p.swap/.46),moving:p.moving,sprint:p.sprint,calm});
     hud();
+  }else if(mode==='won'){
+    const t=calm?1:clamp((ms-finishTime)/4800,0,1);
+    camera.position.set(21-t*7,7.5+t*2,-15-t*3);camera.lookAt(1,4,-30);
+    apron(ms*.001,player,calm,quality===0);
   }else if(mode==='intro'){
     const narrow=innerWidth<innerHeight;
     apron(ms*.001,player,calm,quality===0);
     camera.position.set(narrow?-4:1,4.3,narrow?-12:-11);
     camera.rotation.set(narrow?-.29:.01,(narrow?.28:.39)+(calm?0:Math.sin(ms*.00022)*.105),0,'YXZ');
   }
-  if(mode==='play'||(mode==='intro'&&!calm)||frame<2){
+  if(mode==='play'||mode==='won'&&ms-finishTime<5100||(mode==='intro'&&!calm)||frame<2){
     light(mode==='intro'?ms*.001:clock,player,quality,stage);
     renderer.render(scene,camera);
   }

@@ -127,7 +127,9 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   grain.putImageData(pixels,0,0);
   const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
 
-  const architecture=scene.children.find(o=>o.isInstancedMesh&&o.instanceColor&&o.material.isMeshLambertMaterial);
+  // Pick the large static box batch, not the separately animated luggage.
+  const architecture=scene.children.filter(o=>o.isInstancedMesh&&o.instanceColor&&
+    o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
     mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v1';
