@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#255e61">
-  <meta name="description" content="Angry Ted – Lara hat das Futter! Zwölf Schleuderfestungen, vier Ted-Fähigkeiten und die unveränderten Originalfotos von Ted und Lara. Alle Laras umwerfen, Nassfutterbeutel zurückholen und bis zu fünf Sterne pro Level holen.">
+  <meta name="description" content="Angry Ted – Lara hat das Futter! 24 Level in sechs Zimmern und vier Teds mit eigenen Fähigkeiten. Alle Laras umwerfen, Nassfutterbeutel zurückholen und bis zu fünf Sterne pro Level holen.">
   <meta name="angry-ted-version" content="4.0">
   <title>Angry Ted – Lara hat das Futter!</title>
   <style>/* SEARCH ANCHOR: ANGRY_TED_ARCADE_THEME */
@@ -726,6 +726,78 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
 #heroTed{animation:pounce 2.6s ease-in-out infinite}#heroLara{animation:peek 3.2s ease-in-out infinite}
 @keyframes pounce{65%,85%{translate:0 0}75%{translate:0 -9px;rotate:4deg}}
 @keyframes peek{50%{rotate:-5deg;translate:3px 3px}}}
+
+#house{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;flex:none;margin:14px 3px 0}
+#house button{border:2px solid #354e47;box-shadow:0 3px #354e47;border-radius:10px;overflow:hidden;font:800 14px/1.3 system-ui;padding:0 0 6px;cursor:pointer;background:var(--room);color:#fff8dc;display:grid;place-items:center}
+#house svg{height:54px;width:100%;margin-bottom:3px}
+#house b{font:900 clamp(11px,1.32vw,15px)/1.4 system-ui}
+#house small{font:bold 12px system-ui}
+#house button[aria-pressed=true]{color:#263c3c;background:#ffce65;box-shadow:0 4px #754425;transform:translateY(-3px)}
+#house button:focus-visible,#house button:hover{outline:3px solid #256859;outline-offset:1px}
+.level-map-card .level-grid{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px}
+.level-grid:before{display:none}
+#levelGrid .level-title{line-height:1.05;min-height:2.1em;display:grid;place-items:center}
+#levelGrid .level-tactic{font-size:14px;line-height:1.15;text-wrap:balance;margin:5px 0}
+#switchTed{background:#ffdb79;border:2px solid #243e40;border-radius:13px;font:900 14px/1.1 system-ui;color:#253c3e;min-height:39px;cursor:pointer;padding:5px 11px;pointer-events:auto;box-shadow:0 3px #253e40;position:absolute;bottom:calc(100% + 9px);left:0;white-space:nowrap}
+#boostBtn.goodTime{background:#ffe697;color:#213d42;transform:translateY(-3px);box-shadow:0 6px #654325}
+#story{position:relative;overflow:hidden;padding:13px;background:#22494b;color:#fff1c3;border-radius:17px;margin:12px 0;font-weight:800;line-height:1.25}
+#story img{display:inline-block;width:51px;height:54px;object-fit:contain;vertical-align:middle;margin:0 7px}
+#story p{margin:3px 0 0;font-size:15px}
+#resultOverlay .result-card:has(#story:not(.hidden)) :is(.eyebrow,#resultGoals,#resultSubtitle){display:none}
+#resultOverlay .result-card:has(#story:not(.hidden)){padding:15px 18px}
+#resultOverlay .result-card:has(#story:not(.hidden)) .result-stars{min-height:58px;font-size:2.75rem;margin:0}
+#resultOverlay .result-card:has(#story:not(.hidden)) h2{font-size:2rem}
+#resultOverlay .result-card:has(#story:not(.hidden)) :is(.result-actions,.result-stats){margin-top:9px}
+@media(max-height:540px) and (orientation:landscape){
+  #resultOverlay .result-card:has(#story:not(.hidden)) h2{display:none}
+  #story:not(.hidden){margin:6px auto;padding:4px;display:flex;align-items:center;justify-content:center}
+  #story p{max-width:275px;margin:0;font-size:13px}
+  #story img{width:38px;height:41px}
+}
+#story span{display:inline-block;border:4px solid #fff2cb;background:#b84a33;padding:8px 5px;border-radius:7px;color:white;animation:tincan 1.1s ease-out both}
+@keyframes tincan{0%{transform:translate(80px,-60px) rotate(240deg)}70%{transform:translateY(12px) rotate(-15deg)}100%{transform:rotate(-7deg)}}
+@media(max-width:760px) and (orientation:portrait){
+#house{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+#house button{padding:3px 0}#house svg{height:32px}
+.level-map-card .level-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px}
+#levelOverlay .dialog-description{display:none}
+#switchTed{font-size:12px}
+}
+@media(max-width:490px){#house b{font-size:10px}#house small{font-size:10px}#house svg{height:25px}}
+@media(max-height:540px){#house{margin-top:5px}#house svg{display:none}#house b{font-size:10px}#house small{font-size:10px}#house button{padding:4px 0}#levelGrid .level-title{min-height:1em;font-size:14px}#levelGrid .level-targets{display:none}#levelGrid .level-tactic{display:none}#levelGrid .level-card{padding:6px 3px;min-height:143px}#switchTed{font-size:11px;min-height:31px}#levelOverlay .dialog-note{display:none}}
+@media(prefers-reduced-motion:reduce){#story span{animation:none}}
+
+#levelGrid{scrollbar-gutter:auto}
+#levelGrid .level-loadout{gap:3px;flex-wrap:nowrap}
+#levelGrid .loadout-type{font-size:clamp(10px,1.12vw,13px);padding-inline:3px}
+#levelGrid .level-stars{margin-top:auto}
+@media (max-height:720px) and (min-height:541px) and (orientation:landscape){
+  .level-map-card{padding:18px 22px}
+  .level-map-card .dialog-description{display:none}
+  #house svg{height:39px}
+  #levelGrid .level-preview{height:73px}
+  #levelGrid .level-title{min-height:1.25em}
+  #levelGrid .level-card{min-height:0;padding:9px}
+  #levelGrid .level-tactic{font-size:13px}
+}
+@media (max-height:610px) and (orientation:landscape){
+  #levelGrid .level-tactic,.level-map-card .dialog-note{display:none}
+}
+@media (max-width:760px) and (orientation:portrait){
+  #levelGrid .level-preview{height:clamp(45px,7.9vh,70px)}
+  #levelGrid .level-title{font-size:14px}
+  #levelGrid .level-meta{font-size:11px;flex-wrap:nowrap;gap:4px}
+  #levelGrid .level-meta>*{font-size:10px}
+  #levelGrid .level-stars{font-size:18px;padding-top:2px}
+  #levelGrid .level-card{padding:7px 4px}
+  #switchTed{bottom:calc(100% + 65px);min-height:36px}
+}
+@media (max-width:369px) and (orientation:portrait){
+  #levelGrid .loadout-type{font-size:9px;padding-inline:1px}
+  #levelGrid .level-meta .level-difficulty{display:none}
+  #house b{font-size:9px}
+}
+
 </style>
 </head>
 <body>
@@ -776,13 +848,13 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
         <svg class="hero-food" viewBox="0 0 126 170" aria-hidden="true"><path d="m18 10 90 0-6 20 17 124q-55 18-112 0L24 30Z" fill="#ffb661" stroke="#25343c" stroke-width="5"/><path d="m18 10 90 0-6 20H24Z" fill="#ffdb9b"/><path d="M16 72h94l7 72q-50 16-107 0Z" fill="#276e68"/><path d="M21 17h83M12 151l103-1" stroke="#25343c" stroke-width="2" opacity=".45"/><path d="m44 56 3-19 15 8 15-8 5 19-19 13Z" fill="#fff7da"/><text x="63" y="99" text-anchor="middle">NASS</text><text x="63" y="119" text-anchor="middle">FUTTER</text><path d="M35 132h54" stroke="#a4c58c" stroke-width="3" stroke-linecap="round"/></svg>
         <figure class="hero-ted"><div class="ted-shadow" aria-hidden="true"></div><img id="heroTed" alt="Ted mit seinem unveränderten Originalfoto" draggable="false"><figcaption><strong>TED</strong><span>HAT HUNGER.</span></figcaption></figure>
         <div class="menu-actions">
-          <p class="menu-mission">Alle Laras. Ein hungriger Ted.</p>
+          <p class="menu-mission">05.59 Uhr. Ted will Zmorge.</p>
           <div class="start-actions">
             <button id="startBtn" class="button primary-button start-button" type="button" disabled><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><span>SPIELEN</span></button>
             <button id="levelSelectBtn" class="button secondary-button level-select-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><span>LEVELS</span></button>
           </div>
           <p id="loadingNotice" class="loading-notice" role="status" aria-live="polite"><span class="loading-spinner" aria-hidden="true"></span>Ted macht sich bereit …</p>
-          <p class="menu-meta">12 FESTUNGEN <span aria-hidden="true">·</span> 3 SCHÜSSE</p>
+          <p class="menu-meta">24 LEVEL <span aria-hidden="true">·</span> 3 SCHÜSSE</p>
         </div>
       </section>
       <footer class="menu-footer">
@@ -800,7 +872,7 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
       <button id="helpPlayBtn" class="icon-button hud-help" type="button" aria-label="Spielanleitung öffnen" title="Hilfe"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg></button>
     </div>
     <div class="level-heading">
-      <div class="level-kicker"><span id="levelLabel">LEVEL 1 / 12</span><span id="levelProgress" class="level-progress" aria-label="Dein bisheriges Levelergebnis">★ 0/5</span></div>
+      <div class="level-kicker"><span id="levelLabel">LEVEL 1 / 24</span><span id="levelProgress" class="level-progress" aria-label="Dein bisheriges Levelergebnis">★ 0/5</span></div>
       <strong id="levelName">Die erste Festung</strong>
       <p id="levelHint" class="level-hint">Wirf alle Laras von der Festung.</p>
     </div>
@@ -815,7 +887,7 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
 
   <!-- SEARCH ANCHOR: ANGRY_TED_FOLDING_AIM -->
   <section id="controls" class="aim-controls hidden" aria-label="Zielen und schießen" data-phase="ready">
-    <div class="shot-status"><div class="shot-counter"><span>SCHÜSSE</span><strong id="shotsCount">3 / 3</strong></div><div id="shotQueue" class="shot-queue" aria-label="Teds verbleibende Schüsse"></div></div>
+    <div class="shot-status"><button id="switchTed" class="hidden" type="button"></button><div class="shot-counter"><span>SCHÜSSE</span><strong id="shotsCount">3 / 3</strong></div><div id="shotQueue" class="shot-queue" aria-label="Teds verbleibende Schüsse"></div></div>
     <p id="shotHint" class="shot-hint visually-hidden">Ted zurückziehen und loslassen.</p>
     <button id="fineAimBtn" class="button fine-aim-toggle" type="button" aria-expanded="false" aria-controls="fineAimPanel" title="Winkel und Stärke einstellen"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><span>FEINZIELEN</span></button>
     <button id="boostBtn" class="button boost-button hidden" type="button" data-type="classic" aria-label="Pfotenstoß im Flug auslösen" title="Pfotenstoß · Leertaste" disabled><svg class="paw-icon ability-icon" aria-hidden="true"><use id="abilityIcon" href="#i-paw"/></svg><span id="abilityLabel">PFOTEN
@@ -831,10 +903,11 @@ STOSS</span></button>
 
   <section id="levelOverlay" class="dialog-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="levelsTitle">
     <div class="dialog-card level-map-card">
-      <div class="dialog-heading"><div><span class="eyebrow">12 FESTUNGEN · 4 FÄHIGKEITEN</span><h2 id="levelsTitle">WÄHL DEINE FESTUNG.</h2></div><button id="closeLevelsBtn" class="icon-button close-button" type="button" aria-label="Levelauswahl schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <p class="dialog-description">Drei Teds pro Festung. Die Symbole zeigen ihre Fähigkeiten und die Reihenfolge.</p>
+      <div class="dialog-heading"><div><span class="eyebrow">24 LEVEL · 4 FÄHIGKEITEN</span><h2 id="levelsTitle">TEDS HAUS</h2></div><button id="closeLevelsBtn" class="icon-button close-button" type="button" aria-label="Levelauswahl schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+      <p class="dialog-description">Wähle ein Zimmer. In acht Leveln kannst du vor dem ersten Schuss den Start-Ted wechseln.</p>
+      <nav id="house" aria-label="Zimmer wählen"></nav>
       <div id="levelGrid" class="level-grid" aria-label="Level auswählen"></div>
-      <p class="dialog-note">Alle Levels offen · Bestwerte auf diesem Gerät.</p>
+      <p class="dialog-note" id="recordBook">Alle Levels offen · Bestwerte auf diesem Gerät.</p>
     </div>
   </section>
 
@@ -852,13 +925,13 @@ STOSS</span></button>
   <section id="helpOverlay" class="dialog-overlay help-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="dialog-card help-card">
       <div class="dialog-heading"><div><span class="eyebrow">SCHNELL DRIN. SCHNELL DRAUF.</span><h2 id="helpTitle">SO FLIEGT TED.</h2></div><button id="closeHelpBtn" class="icon-button close-button" type="button" aria-label="Anleitung schließen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
-      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Triff die Stützen der großen Bauwerke und lass sie zusammenfallen. Umgeworfene Nassfutterbeutel bringen Extrapunkte.</p></div>
+      <div class="help-mission"><svg class="icon" aria-hidden="true"><use href="#i-bag"/></svg><p><strong>Bring alle Laras von ihrer Festung.</strong> Löse auch die Halterungen der hängenden Regale. Gelbe Klammern trennen, Griffe mit Schub bewegen, Laschen mit Boom öffnen und Trittplatten von oben stampfen. Umgeworfene Nassfutterbeutel bringen Extrapunkte.</p></div>
       <div class="help-columns">
         <section><h3>MAUS & TOUCH</h3>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-sling"/></svg><p><strong>Zurückziehen. Loslassen.</strong>Ted in der Schleuder greifen, nach hinten ziehen und die Flugbahn prüfen. Mehr ziehen gibt mehr Kraft.</p></div>
-          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Die Fähigkeitstaste oder die freie Spielfläche antippen. Unten steht, was der aktuelle Ted kann.</p></div>
+          <div class="help-step"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg><p><strong>Die Fähigkeit im Flug.</strong>Tippe auf die Taste oder ins Spielfeld. Bei den neuen Rätseln wird der Flug kurz langsamer, wenn ein guter Moment naht.</p></div>
           <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-aim"/></svg><p><strong>Lieber mit Reglern?</strong>FEINZIELEN öffnen, Winkel und Stärke einstellen und SCHUSS drücken.</p></div>
-          <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><p><strong>Treffer groß sehen.</strong>Auf dem Handy im Hochformat erscheint die Detailansicht erst nach einem Treffer am Bauwerk kurz oben. Danach verschwindet sie wieder.</p></div>
+          <div class="help-step"><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg><p><strong>Treffer groß sehen.</strong>Im Hochformat siehst du das Ziel vor dem Schuss und beim Treffer vergrössert.</p></div>
         </section>
         <section><h3>TASTATUR</h3><dl class="key-list"><div><dt><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Winkel einstellen</dd></div><div><dt><kbd>←</kbd><kbd>→</kbd></dt><dd>Stärke einstellen</dd></div><div><dt><kbd>ENTER</kbd></dt><dd>Ted abschießen</dd></div><div><dt><kbd>LEERTASTE</kbd></dt><dd>Fähigkeit auslösen</dd></div><div><dt><kbd>F</kbd></dt><dd>Feinzielen öffnen / schließen</dd></div><div><dt><kbd>R</kbd></dt><dd>Level neu starten</dd></div><div><dt><kbd>ESC</kbd></dt><dd>Feinzielen schließen / Pause</dd></div></dl></section>
       </div>
@@ -872,7 +945,7 @@ STOSS</span></button>
           <article class="help-ability" data-type="heavy"><svg class="ability-icon" aria-hidden="true"><use href="#i-heavy"/></svg><div><h4>Stampf-Ted <span>STAMPFEN</span></h4><p>Über der Festung einmal im Flug aktivieren: Ted stürzt steil nach unten.</p></div></article>
         </div>
       </section>
-      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Alle Laras: 1 Schuss = 5 Sterne, 2 = 4, 3 = 3. Bleiben nach drei Schüssen Laras stehen, gibt es 2 Sterne für mindestens die Hälfte, sonst 1. Nur mit allen Laras geht’s weiter. Beutel bringen Extrapunkte.</p></div>
+      <div class="help-footer"><strong>BIS ZU FÜNF STERNE FÜR TED.</strong><p>Wirf alle Laras um und löse die Regale. Das Schussziel bringt 5 Sterne. Jeder weitere Schuss kostet einen Stern. Bleiben nach drei Schüssen Laras stehen, gibt es 2 Sterne für mindestens die Hälfte, sonst 1. Nur mit allen Laras geht’s weiter. Beutel bringen Extrapunkte.</p></div>
     </div>
   </section>
 
@@ -884,7 +957,8 @@ STOSS</span></button>
       <h2 id="resultTitle">FUTTER FREI!</h2>
       <p id="resultSubtitle" class="dialog-description">Alle Laras sind gefallen. Das Futter gehört Ted.</p>
       <div class="result-stats"><div><strong id="resultScore">0</strong><span>PUNKTE</span></div><div aria-label="Umgeworfene Laras"><strong id="resultLaras">0 / 0</strong><span>LARAS</span></div><div><strong id="resultPouches">0 / 0</strong><span>BEUTEL</span></div><div><strong id="resultShots">0 / 3</strong><span>SCHÜSSE</span></div></div>
-      <p id="resultGoals" class="result-goals">Fünf Sterne: Alle Laras mit nur einem Schuss umwerfen.</p>
+      <div id="story" class="hidden"><img id="lastLara" alt="Lara"><span>POULET</span><img id="lastTed" alt="Ted"><p>Lara · «Was isch jetzt scho wieder?!»<br>Ted schiebt die Dose zurück. Er wollte Fisch.</p></div>
+      <p id="resultGoals" class="result-goals">Das Schussziel bestimmt den fünften Stern.</p>
       <div class="result-actions"><button id="nextBtn" class="button primary-button hidden" type="button">NÄCHSTES LEVEL</button><button id="retryBtn" class="button secondary-button" type="button"><svg class="icon" aria-hidden="true"><use href="#i-retry"/></svg>NOCH MAL</button></div>
       <button id="resultMenuBtn" class="text-button" type="button">Hauptmenü</button>
     </div>
@@ -893,10 +967,10 @@ STOSS</span></button>
   <section id="finishOverlay" class="dialog-overlay finish-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finishTitle">
     <div class="dialog-card finish-card">
       <div class="finish-badge" aria-hidden="true"><svg class="paw-icon"><use href="#i-paw"/></svg></div>
-      <span class="eyebrow">ALLE ZWÖLF FESTUNGEN GESCHAFFT</span>
+      <span class="eyebrow">ALLE SECHS ZIMMER GESCHAFFT</span>
       <h2 id="finishTitle">NAPF VOLL.<br>TED GLÜCKLICH.</h2>
-      <p class="dialog-description">Alle Laras sind gefallen.<br>Das Wohnzimmer braucht jetzt etwas Liebe.</p>
-      <div class="finish-stats"><div><strong id="finishScore">0</strong><span>BESTE GESAMTPUNKTE</span></div><div><strong id="finishStars">0 / 60</strong><span>STERNE</span></div></div>
+      <p class="dialog-description">Alle Laras sind gefallen.<br>Sechs Zimmer brauchen jetzt etwas Liebe.</p>
+      <div class="finish-stats"><div><strong id="finishScore">0</strong><span>BESTE GESAMTPUNKTE</span></div><div><strong id="finishStars">0 / 120</strong><span>STERNE</span></div></div>
       <button id="finishRetryBtn" class="button primary-button" type="button">NOCH EINE RUNDE</button>
       <button id="finishMenuBtn" class="text-button" type="button">Hauptmenü</button>
     </div>
@@ -938,20 +1012,39 @@ STOSS</span></button>
   const defineLevel = data => Object.freeze({ ...data,
     shots: Object.freeze([...(data.shots || ['classic', 'classic', 'classic'])]),
     mechanic: data.mechanic || 'Ein Pfotenstoß pro Schuss.' });
+  const ROOMS = Object.freeze(['Wohnzimmer','Küche','Waschküche','Hobbykeller','Wintergarten','Futterzentrale']);
+  const TYPES = { P:'classic', B:'bomb', T:'split', S:'heavy' };
+  function stage(name, code, par, difficulty, subtitle, hint, focus, alternative) {
+    return defineLevel({name, shots:[...code].map(k=>TYPES[k]),par,difficulty,subtitle,hint,mechanic:subtitle,focus,
+      alternative:alternative && Object.freeze([...alternative].map(k=>TYPES[k]))});
+  }
   const LEVELS = Object.freeze([
-    defineLevel({ name: 'Das Doppel-Depot', subtitle: 'Zwei Laras. Zwei Etagen. Ein gemeinsames Fundament.', hint: 'Der breite untere Balken trägt beide Etagen.', difficulty: 1, par: 2 }),
-    defineLevel({ name: 'Die Glasresidenz', subtitle: 'Zwei Laras wohnen ziemlich zerbrechlich.', hint: 'Triff die blauen Stützen unter dem großen Haus.', difficulty: 1, par: 2 }),
-    defineLevel({ name: 'Die Zwillingsbrücke', subtitle: 'Drei Laras, zwei Seitenflügel und eine gemeinsame Brücke.', hint: 'Knacke zuerst die lange Brücke unter den drei Türmen.', difficulty: 2, par: 2 }),
-    defineLevel({ name: 'Laras Hochhaus', subtitle: 'Drei Stockwerke. Auf jedem wartet eine Lara.', hint: 'Ein tiefer Treffer kann alle drei Etagen mitnehmen.', difficulty: 2, par: 2 }),
-    defineLevel({ name: 'Die Minz-Fabrik', subtitle: 'Vier Laras bewachen den Vorrat. Die Minze hat etwas dagegen.', hint: 'Triff die grüne Minzkiste, dann die verbleibende Hausseite.', difficulty: 3, par: 3 }),
-    defineLevel({ name: 'Laras Megafestung', subtitle: 'Vier Laras zwischen Steinwall, Glasetage und Dachvorrat.', hint: 'Über den Steinwall: Brich die tragenden Etagen auf.', difficulty: 3, par: 3 }),
-    defineLevel({ name: 'Die Knallkammer', subtitle: 'Boom-Ted räumt auf. Drei Laras hören schon die Lunte.', hint: 'Zünde nahe am Haus. Nach Kontakt geht die Bombe auch von selbst hoch.', difficulty: 1, par: 2, shots: ['bomb', 'bomb', 'classic'], mechanic: 'BOOM-TED · Zünden oder die kurze Lunte abwarten.' }),
-    defineLevel({ name: 'Die Fächergalerie', subtitle: 'Drei Türme. Drei Teds. Das passt doch.', hint: 'Teile Ted vor den Türmen, damit sich der Fächer öffnen kann.', difficulty: 1, par: 2, shots: ['split', 'split', 'classic'], mechanic: 'DREIFACH-TED · Ein Schuss wird zu drei echten Flugbahnen.' }),
-    defineLevel({ name: 'Das Dachgeschoss', subtitle: 'Drei Laras haben das Dach doppelt gesichert.', hint: 'Flieg hoch über die linke Dachkante. Dann stampfen!', difficulty: 1, par: 2, shots: ['heavy', 'heavy', 'classic'], mechanic: 'STAMPF-TED · Im freien Flug den Sturzangriff auslösen.' }),
-    defineLevel({ name: 'Die Sprengbrücke', subtitle: 'Zwei Häuser teilen sich eine ziemlich schlechte Brücke.', hint: 'Boom links, Dreifach rechts: Räume die beiden Hausseiten ab.', difficulty: 2, par: 3, shots: ['bomb', 'split', 'heavy'], mechanic: 'BOOM · DREIFACH · STAMPF — drei Wege durch zwei Häuser.' }),
-    defineLevel({ name: 'Der Doppeldecker', subtitle: 'Oben stampfen, unten aufräumen. Vier Laras warten.', hint: 'Aufs vordere Dach — oder direkt auf die Minzkiste zwischen den Häusern.', difficulty: 2, par: 3, shots: ['heavy', 'bomb', 'split'], mechanic: 'STAMPF · BOOM · DREIFACH — die Minze verbindet beide Häuser.' }),
-    defineLevel({ name: 'Das volle Haus', subtitle: 'Fünf Laras. Alle Kräfte. Der ganze Vorrat.', hint: 'Fächere vor dem Haus. Zünde die Bombe zwischen den übrigen Stützen.', difficulty: 3, par: 3, shots: ['split', 'bomb', 'heavy'], mechanic: 'DREIFACH · BOOM · STAMPF — der große Futterraub.' })
+    stage('Doppel-Depot','PPP',1,1,'Zwei Etagen teilen sich ein Fundament.','Triff die breite untere Etage.',620),
+    stage('Glasresidenz','PPP',1,1,'Glas knistert vor dem Bruch.','Ziele auf die blauen Stützen.',600),
+    stage('Zwillingsbrücke','PPP',1,2,'Drei Laras auf einer Brücke.','Triff das linke Ende der langen Brücke.',630),
+    stage('Sofafalle','PPP',1,1,'Das Kissen federt Ted nach oben.','Flach aufs Kissen oder mit Schub gegen die Lehne.',500),
+    stage('Minz-Fabrik','BBP',1,1,'Die Minzdose steckt in der Schublade.','Lass Boom im Fach landen. Die Dose öffnet sich auch von allein.',740),
+    stage('Kühlschrankspalt','BBP',1,2,'Die Kühlschranktür schirmt den Druck ab.','Über die Tür und im Spalt ploppen lassen. Beide Laschen müssen auf.',800),
+    stage('Besteckschublade','PPB',1,2,'Der rote Griff hält die Schublade.','Gib kurz vor dem Griff Schub. Die Kelle wirft die Dose hoch.',625),
+    stage('Doppelter Boden','PBP',1,2,'Unter dem Abtropfbrett klemmt ein Keil.','Stoss den Keil weg oder öffne die Klammer mit Boom.',680,'BPB'),
+    stage('Drei Klammern','TTP',1,1,'Drei Klammern halten die Leine.','Früh teilen. Die Mini-Teds treffen oben, mittig und unten.',480),
+    stage('Sockentunnel','TTB',1,2,'Der Korb fängt breite Fächer ab.','Durch die Lücke fliegen, erst dahinter teilen.',840),
+    stage('Trockengang','PPB',1,2,'Das Bügelbrett lenkt Ted ab.','Flach unter das Tuch zielen. Ein Treffer ins Brett springt hoch.',560),
+    stage('Grosse Wäsche','TBB',2,3,'Der Korb versperrt das Fach.','Trio löst die Klammern. Dann Boom im offenen Fach zünden.',485),
+    stage('Deckel drauf','SSP',1,1,'Der Kistendeckel federt seitliche Treffer ab.','Hoch fliegen und direkt über dem breiten Deckel stampfen.',862),
+    stage('Katzenwippe','SSP',1,2,'Je weiter aussen, desto höher fliegt die Dose.','Aufs linke Ende stampfen, damit die Dose rechts hochspringt.',731),
+    stage('Das falsche Brett','PSB',1,2,'Keil und Trittbrett bewegen dieselbe Stütze.','Triff den Keil mit Schub oder den Hebel von oben.',660,'SPB'),
+    stage('Feierabend','TSS',2,3,'Unter der Werkbank steckt eine Werkzeugkiste.','Trio löst die Werkbank. Danach mit Stampf die Werkzeugkiste kippen.',470),
+    stage('Minze im Topf','PPB',1,1,'Ein kleiner Schubs genügt.','Stoss den Topf an und lass ihn die Dosen umwerfen.',585),
+    stage('Hängematte','TPT',1,2,'Ein Seil lässt den Korb pendeln. Zwei lassen ihn fallen.','Mit Trio eine Klammer zum Schaukeln lösen oder gleich beide zum Fallen.',510),
+    stage('Giesskannenpost','BPB',1,2,'Die Kanne schwingt am Haken.','Schub gegen den Griff oder Boom links neben der Kanne.',740,'PBP'),
+    stage('Glasdach','STB',2,3,'Durchs Glas oder an den Leinen vorbei?','Stampf durchs Dach. Oder mit Trio beide Klammern links lösen.',900,'TBS'),
+    stage('Nachtschalter','PTP',1,2,'Ein schwerer Riegel oder zwei leichte Laschen.','Schub am unteren Griff oder die oberen Laschen gleichzeitig lösen.',580,'TPB'),
+    stage('Dosensalat','BSB',1,2,'Die Dose steckt im Schacht.','Boom links neben der Dose oder Stampf von oben löst den Stopper.',774,'SBB'),
+    stage('Noch zehn Sekunden','TPB',1,2,'Das Brett kippt auch ohne Zeitdruck.','Trio an die Klammern oder Pfotenschub gegen den Riegel.',537,'PBT'),
+    stage('Punkt sechs','TSS',2,3,'Oben über die Klammern oder unten durch die Schublade.','Oben mit Trio und Stampf. Unten mit Pfote und Boom.',510,'PBB')
   ]);
+
 
   function shotVector(angle, power) {
     angle = clamp(finite(angle, Math.PI * 35 / 180), MIN_ANGLE, MAX_ANGLE);
@@ -1006,7 +1099,275 @@ STOSS</span></button>
     };
     put('floor', W / 2, FLOOR + 60, W + 1000, 120, { isStatic: true, friction: .8 });
 
-    /* SEARCH ANCHOR: ANGRY_TED_LEVELS — shared floors and 2–5 Laras; the original six stay unchanged. */
+    // Moving parts share the same collision world as Ted. Latches only change
+    // supports, never the score or a target's state.
+    const links=[], devices=[], pending=new Set();
+    s.links=links;
+    s.room=ROOMS[Math.floor(level/4)];
+    s.route=0;
+    s.open=false;
+    const fixture=(kind,x,y,w,h,angle=0)=>{
+      const b=put(kind,x,y,w,h,{angle}); Body.setStatic(b,true);return b;
+    };
+    const wall=(x,y,w,h,angle=0)=>fixture('stone',x,y,w,h,angle);
+    const pad=(x,y,w,a)=>put('pad',x,y,w,36,{isStatic:true,restitution:1.04,friction:.04,angle:a});
+    function ball(x,y,r=28,style='can',locked=false){
+      const b=Bodies.circle(x,y,r,{friction:.42,frictionAir:.002,restitution:.22,slop:.025});
+      Body.setMass(b,4); if(locked)Body.setStatic(b,true);
+      b.plugin.game={id:level+'-'+(++serial),kind:style,w:2*r,h:2*r,r};
+      Composite.add(engine.world,b);objects.push(b);return b;
+    }
+    function link(b,x,y,ox,oy,hinge=false){
+      const pin=Matter.Constraint.create({pointA:{x,y},bodyB:b,pointB:{x:ox,y:oy},
+        stiffness:hinge?1:.93,damping:.08,...(hinge?{length:0}:{})});
+      Composite.add(engine.world,pin);links.push(pin);return pin;
+    }
+    function unlink(pin){Composite.remove(engine.world,pin);const n=links.indexOf(pin);if(n>=0)links.splice(n,1);}
+    function wake(){
+      lastStructureChange=s.time;
+      for(const b of objects)if(!b.isStatic)Sleeping.set(b,false);
+    }
+    function removePart(b){
+      if(!objects.includes(b))return;
+      for(const pin of [...links])if(pin.bodyB===b)unlink(pin);
+      removeTed(b);wake();
+    }
+    function free(b,vx=0,vy=0,spin=0){
+      Body.setStatic(b,false);Sleeping.set(b,false);
+      Body.setVelocity(b,{x:vx,y:vy});Body.setAngularVelocity(b,spin);wake();
+    }
+    function device(kind,x,y,w,h,fn,enabled=()=>true){
+      const b=fixture(kind,x,y,w,h);
+      // Clips can be cut through. Buttons, lids and drawers are solid.
+      if(kind==='clip')b.isSensor=true;
+      const d={b,fn,enabled}; devices.push(d);meta(b).device=true;
+      meta(b).locked=!enabled();return b;
+    }
+    function press(b,by,velocity,blast=false){
+      const m=meta(b);
+      if(!m?.device||m.locked||m.done)return;
+      const source=meta(by), ted=source?.kind==='ted';
+      const accepted=m.kind==='clip' ? (ted && !source.clipped) || blast :
+        m.kind==='flap' ? blast :
+        m.kind==='key' ? ted&&source.boosted&&velocity>8 :
+        m.kind==='lid' ? (ted&&source.slammed&&by.velocity.y>6) :
+        m.kind==='bell' ? source?.kind==='can'||source?.kind==='pot'||source?.kind==='jug' :
+        velocity>3;
+      if(accepted){
+        if(m.kind==='clip'&&ted)source.clipped=true;
+        pending.add(b);
+      }
+    }
+    function updateDevices(){
+      for(const b of pending){
+        const d=devices.find(v=>v.b===b),m=meta(b);
+        if(m.done||!d.enabled())continue;
+        m.done=true;
+        emit('latch',{kind:m.kind,x:b.position.x,y:b.position.y,strength:1});
+        if(m.kind==='clip'||m.kind==='key'||m.kind==='flap')removePart(b);
+        d.fn(b);wake();
+      }
+      pending.clear();
+      for(const {b,enabled} of devices)meta(b).locked=!enabled();
+    }
+    function suspended(x,top,w,count=2,style='tray'){
+      const b=fixture(style,x,top+10,w,20);
+      for(let j=0;j<count;j++)lara(x+(j-(count-1)/2)*Math.min(113,(w-82)/Math.max(1,count-1)),top);
+      s.requiresRelease=true;meta(b).hanging=true;
+      return ()=>{if(b.isStatic){s.released=true;meta(b).hanging=false;free(b,1,2,.045);}};
+    }
+    function clips(x,ys,fn,kind='clip'){
+      let left=ys.length;
+      for(const y of ys)device(kind,x,y,kind==='clip'?30:44,kind==='clip'?53:55,()=>{if(!--left)fn();});
+    }
+    function rocker(x,y,length){
+      const plank=put('lever',x,y,length,22,{density:.0013});
+      link(plank,x,y,0,0,true);
+      return plank;
+    }
+    function domino(x,top=460){
+      glass(x-75,(top+630)/2,22,590-top);glass(x+75,(top+630)/2,22,590-top);
+      plank(x,top+10,186,20);lara(x,top);
+    }
+    function chute(x,y,w){
+      const ramp=wall(x,y,w,18,.28);meta(ramp).rail=true;return ramp;
+    }
+    function feeder(){
+      const drop=suspended(1090,400,292,2);
+      const lidX=904;
+      const shield=fixture('basket',lidX,220,206,34);
+      const drawer=fixture('drawer',790,494,126,62);
+      const unlock=()=>{
+        if(s.open)return;
+        s.open=true;s.openTime=s.time;drop();
+        emit('feed',{x:1090,y:390,strength:1});
+        free(tin,1,0,.18);
+      };
+      const tin=ball(1154,193,26,'can',true);
+      chute(1124,251,206);
+      function uncover(){
+        if(s.topOpen)return;
+        s.topOpen=true;removePart(shield);
+        emit('break',{x:lidX,y:220,kind:'wood',strength:1});
+      }
+      clips(680,[263,398],uncover);
+      device('lid',lidX,340,166,28,unlock,()=>!!s.topOpen);
+      device('key',686,492,58,47,()=>{s.sideOpen=true;removePart(drawer);});
+      device('flap',900,493,48,64,unlock,()=>!!s.sideOpen);
+      wall(1000,547,32,124); // right-hand leg, below the folding shelf
+      pouch(1136);pouch(1200);
+    }
+    function buildRoom(n){
+      switch(n){
+        case 4:
+          pad(693,565,226,-.22);fixture('sofa',820,537,78,146);
+          domino(982,461);domino(1177,387);pouch(566);break;
+        case 5:{
+          const drop=suspended(1052,412,306);
+          wall(830,534,325,23);wall(981,456,24,140);
+          put('catnip',808,481,75,82);
+          device('flap',889,474,40,68,drop);
+          pouch(1040);pouch(1140);break;
+        }
+        case 6:{
+          wall(670,478,40,264);wall(841,531,304,21);
+          const drop=suspended(1102,366,275);
+          for(const x of [744,939])device('flap',x,463,36,65,()=>{
+            if(devices.every(d=>meta(d.b).done))drop();
+          });
+          pouch(1060);pouch(1150);break;
+        }
+        case 7:{
+          const drop=suspended(1104,377,266);
+          const drawer=fixture('drawer',809,452,256,61);
+          const spoon=rocker(810,361,222);
+          const can=ball(889,321,27,'can',true);
+          device('key',655,450,54,43,()=>{
+            free(drawer,8,1,.025);free(can,6,-9,.22);
+            Body.setAngularVelocity(spoon,-.24);
+          });
+          device('bell',1014,229,54,96,drop);
+          pouch(784);pouch(895);break;
+        }
+        case 8:{
+          const drop=suspended(1009,392,374,3);
+          const wedge=fixture('drawer',800,491,125,54);
+          device('key',708,489,58,48,()=>{free(wedge,9);drop();});
+          device('flap',907,462,40,57,drop);wall(793,550,225,24);
+          pouch(1040);pouch(1120);break;
+        }
+        case 9:{
+          const drop=suspended(1016,389,374,3,'basket');
+          clips(808,[215,348,481],drop);wall(868,464,22,246);
+          pouch(991);pouch(1132);break;
+        }
+        case 10:{
+          fixture('basket',690,178,144,126);fixture('basket',690,490,144,240);
+          clips(961,[243,383],suspended(1102,386,231,2,'basket'));
+          pouch(1142);pouch(1033);break;
+        }
+        case 11:
+          pad(652,529,289,-.17);fixture('towel',730,201,62,246);
+          domino(946,412);domino(1152,498);pouch(1060);break;
+        case 12:{
+          const cover=fixture('basket',875,414,160,123);
+          clips(690,[263,402],()=>{free(cover,-5,2,.15);s.laundry=true;});
+          const drop=suspended(1111,336,265,2,'basket');
+          device('flap',957,484,45,62,drop,()=>s.laundry);
+          wall(1000,533,28,154);pouch(1152);pouch(882,329);break;
+        }
+        case 13:{
+          const drop=suspended(1107,405,246);
+          const crate=fixture('drawer',834,495,227,154);
+          device('lid',834,399,244,33,b=>{removePart(b);free(crate,4,1,.1);drop();});
+          pouch(1084);pouch(1178);break;
+        }
+        case 14:{
+          const beam=rocker(860,476,390);
+          const can=ball(1006,436,28,'can',true);
+          const drop=suspended(1156,343,198);
+          device('bell',1050,243,92,68,drop);
+          meta(beam).onTip=()=>free(can,2.2,-13,.2);
+          pouch(730);pouch(985);break;
+        }
+        case 15:{
+          const drop=suspended(1090,356,289);
+          const ramp=fixture('lever',829,395,302,23,-.23);
+          const release=()=>{if(ramp.isStatic)free(ramp,1,1,.12);drop();};
+          device('key',699,480,65,42,release);device('lid',887,335,132,30,release);
+          pouch(848);pouch(1122);break;
+        }
+        case 16:{
+          const bench=fixture('lever',815,282,314,24);
+          const toolbox=fixture('drawer',855,489,219,176);
+          const drop=suspended(1114,314,256);
+          clips(656,[260,393],()=>{
+            s.topOpen=true;free(bench,-9,1,.18);
+          });
+          device('lid',851,382,229,30,lid=>{
+            removePart(lid);free(toolbox,5,-3,.19);drop();
+          },()=>!!s.topOpen);
+          pouch(1053);pouch(1170);break;
+        }
+        case 17:{
+          chute(789,405,298);
+          const pot=ball(685,335,44,'pot',true);
+          meta(pot).pushable=true;
+          for(let j=0;j<4;j++)put('tin',943+j*44,536,32,148,{density:.00052});
+          domino(1180,470);lara(1020,462);pouch(728);break;
+        }
+        case 18:{
+          const hammock=put('basket',966,405,382,28);
+          s.requiresRelease=true;
+          for(const side of [-1,1]){
+            const x=966+side*158;
+            const pin=link(hammock,x,146,side*158,0);
+            device('clip',x,251,35,68,()=>{unlink(pin);s.released=true;});
+          }
+          lara(915,391);lara(1025,391);pouch(972,368);pouch(860);break;
+        }
+        case 19:{
+          const jug=put('jug',785,403,114,92,{density:.00042});
+          link(jug,785,136,0,-38);
+          device('bell',989,327,46,98,suspended(1126,408,237));
+          wall(1007,523,27,171);pouch(832);pouch(1154);break;
+        }
+        case 20:{
+          fixture('glass',944,220,315,24);wall(790,326,24,191);
+          const drop=suspended(1108,414,266);
+          device('lid',925,386,131,26,drop);
+          clips(685,[268,382],drop);
+          pouch(970);pouch(1060);break;
+        }
+        case 21:{
+          const drop=suspended(1064,384,329,3);
+          clips(822,[203,321],drop);device('key',708,481,72,53,drop);
+          fixture('drawer',826,483,143,56);pouch(933);pouch(1110);break;
+        }
+        case 22:{
+          const tin=ball(826,365,37,'can',true);
+          chute(892,453,268);
+          function unjam(){if(tin.isStatic)free(tin,7,0,.23);}
+          device('lid',825,308,144,22,b=>{removePart(b);unjam();});
+          device('flap',748,370,47,60,unjam);
+          device('bell',1050,499,52,93,suspended(1135,313,231));
+          pouch(1165);pouch(910);break;
+        }
+        case 23:{
+          const beam=fixture('lever',864,373,349,20);
+          const tin=ball(941,332,30,'can',true);
+          link(beam,864,373,0,0,true);
+          const tilt=()=>{if(beam.isStatic){free(beam,0,0,.125);free(tin,6,.5,.2);}};
+          clips(713,[263,428],tilt);
+          device('key',657,514,52,44,tilt);
+          device('bell',1072,459,54,116,suspended(1141,272,228));
+          pouch(1011);pouch(883);break;
+        }
+        case 24:feeder();break;
+      }
+    }
+
+
     if (level === 0) {
       box(770, 555, 78, 110); box(1060, 555, 78, 110);
       plank(915, 490, 400, 20); lara(805, 480);
@@ -1033,98 +1394,7 @@ STOSS</span></button>
       pouch(795, 282); pouch(1110, 282); pouch(960, 427);
       pouch(830); pouch(900); pouch(1060); pouch(1120);
       box(650, 570, 72, 80); pouch(650, 507);
-    } else if (level === 3) {
-      plank(800, 560, 32, 100); plank(970, 560, 32, 100); plank(1140, 560, 32, 100);
-      plank(970, 500, 414, 20); lara(970, 490);
-      box(850, 420, 38, 140); box(1090, 420, 38, 140);
-      plank(970, 340, 338, 20); lara(970, 330);
-      glass(900, 265, 26, 130); glass(1040, 265, 26, 130);
-      plank(970, 190, 220, 20); lara(970, 180);
-      box(640, 575, 60, 70); box(720, 575, 60, 70); plank(680, 530, 144, 20); pouch(680, 497);
-      pouch(850); pouch(910); pouch(1030); pouch(1090);
-      pouch(900, 467); pouch(1040, 467); pouch(850, 307); pouch(900, 157); pouch(1040, 157);
-    } else if (level === 4) {
-      put('stone', 630, 470, 38, 280, { isStatic: true });
-      box(715, 560, 84, 100); put('catnip', 715, 470, 84, 80);
-      glass(790, 550, 30, 120); glass(990, 550, 30, 120); glass(1170, 550, 30, 120);
-      plank(980, 480, 440, 20); lara(865, 470); lara(1085, 470);
-      glass(810, 395, 28, 150); glass(980, 395, 28, 150); glass(1150, 395, 28, 150);
-      plank(980, 310, 390, 20); lara(900, 300); lara(1080, 300);
-      box(1000, 270, 60, 60); box(1000, 210, 60, 60); pouch(1000, 157);
-      pouch(850); pouch(930); pouch(1050); pouch(1120);
-      pouch(945, 447); pouch(1020, 447); pouch(815, 277); pouch(1150, 277);
-    } else if (level === 5) {
-      put('stone', 655, 465, 40, 290, { isStatic: true });
-      box(710, 575, 66, 70); box(710, 505, 66, 70); pouch(710, 447);
-      plank(790, 555, 32, 110); plank(990, 555, 32, 110); plank(1155, 555, 32, 110);
-      plank(980, 490, 430, 20); lara(860, 480); lara(1110, 480);
-      glass(785, 410, 26, 140); glass(980, 410, 26, 140); glass(1175, 410, 26, 140);
-      plank(980, 330, 450, 20); lara(980, 320);
-      plank(900, 260, 28, 120); plank(1060, 260, 28, 120);
-      plank(980, 190, 244, 20); lara(980, 180);
-      box(1220, 565, 48, 90); glass(1220, 480, 24, 80); plank(1220, 430, 70, 20); pouch(1220, 397);
-      pouch(850); pouch(920); pouch(1040); pouch(1110);
-      pouch(940, 457); pouch(1020, 457); pouch(815, 297); pouch(1145, 297);
-      pouch(900, 157); pouch(1050, 157);
-    } else if (level === 6) {
-      box(790, 560, 70, 100); box(1110, 560, 70, 100);
-      plank(965, 500, 430, 20); lara(825, 490); lara(1045, 490);
-      glass(890, 417.5, 28, 145); glass(1130, 417.5, 28, 145);
-      plank(1010, 335, 290, 20); lara(1010, 325);
-      pouch(880); pouch(960); pouch(1040); pouch(970, 467);
-      pouch(880, 302); pouch(1120, 302);
-      box(650, 575, 70, 70); pouch(650, 517);
-    } else if (level === 7) {
-      box(770, 560, 90, 100); plank(770, 500, 150, 20); lara(770, 490);
-      box(960, 560, 90, 100); box(960, 455, 70, 110);
-      plank(960, 390, 172, 20); lara(960, 380);
-      glass(1110, 555, 26, 110); glass(1190, 555, 26, 110);
-      plank(1150, 490, 180, 20); lara(1150, 480);
-      box(650, 570, 70, 80); pouch(650, 507);
-      pouch(850); pouch(1050); pouch(830, 467); pouch(1020, 357); pouch(1210, 457);
-    } else if (level === 8) {
-      plank(790, 560, 32, 100); plank(1110, 560, 32, 100);
-      plank(950, 500, 420, 20); lara(950, 490);
-      plank(820, 420, 32, 140); plank(1080, 420, 32, 140);
-      plank(950, 340, 340, 20); lara(950, 330);
-      glass(890, 275, 24, 110); glass(1010, 275, 24, 110);
-      plank(950, 210, 225, 20); plank(950, 190, 225, 20); lara(950, 180);
-      plank(680, 555, 40, 110); plank(680, 490, 100, 20); pouch(680, 457);
-      pouch(850); pouch(1030); pouch(850, 467); pouch(1050, 467); pouch(820, 307); pouch(1080, 307);
-    } else if (level === 9) {
-      for (const x of [820, 1110]) {
-        box(x - 75, 560, 60, 100); box(x + 75, 560, 60, 100);
-        plank(x, 500, 220, 20); lara(x, 490);
-        glass(x - 65, 420, 24, 140); glass(x + 65, 420, 24, 140);
-        plank(x, 340, 220, 20); lara(x, 330);
-      }
-      plank(965, 484, 100, 12);
-      box(650, 560, 70, 100); pouch(650, 487);
-      pouch(820); pouch(1110); pouch(965); pouch(735, 307); pouch(1195, 307);
-    } else if (level === 10) {
-      box(750, 560, 60, 100); box(900, 560, 60, 100);
-      plank(825, 500, 220, 20); lara(825, 490);
-      glass(760, 405, 28, 170); glass(890, 405, 28, 170);
-      plank(825, 310, 220, 20); lara(825, 300);
-      box(1035, 560, 60, 100); box(1185, 560, 60, 100);
-      plank(1110, 500, 220, 20); lara(1110, 490);
-      glass(1045, 420, 24, 140); glass(1175, 420, 24, 140);
-      plank(1110, 340, 220, 20); lara(1110, 330);
-      put('stone', 970, 545, 36, 130, { isStatic: true });
-      put('catnip', 970, 440, 64, 80);
-      box(650, 575, 70, 70); pouch(650, 517);
-      pouch(815); pouch(1110); pouch(740, 277); pouch(905, 277); pouch(1030, 307); pouch(1195, 307);
-    } else {
-      plank(760, 550, 30, 120); plank(970, 550, 30, 120); plank(1180, 550, 30, 120);
-      plank(970, 480, 480, 20); lara(815, 470); lara(970, 470); lara(1125, 470);
-      for (const x of [740, 890, 1040, 1190]) glass(x, 395, 24, 150);
-      plank(815, 310, 210, 20); plank(1115, 310, 250, 20); lara(815, 300); lara(1115, 300);
-      put('stone', 650, 530, 42, 160, { isStatic: true });
-      box(710, 565, 50, 90); pouch(710, 497);
-      pouch(820); pouch(900); pouch(1040); pouch(1120);
-      pouch(735, 277); pouch(895, 277); pouch(1030, 277); pouch(1200, 277);
-      pouch(900, 447); pouch(1045, 447);
-    }
+    } else buildRoom(level+1);
 
     // Settle first, then record the exact resting positions. Setup impacts never
     // damage objects, award food, or create a win. No object is frozen in mid-air.
@@ -1133,6 +1403,16 @@ STOSS</span></button>
       const g = meta(b); g.startX = b.position.x; g.startY = b.position.y; g.startAngle = b.angle;
       if (!b.isStatic && b.speed < .15 && Math.abs(b.angularVelocity) < .01) Sleeping.set(b, true);
     }
+    function setRoute(index) {
+      if(s.shotsUsed || !LEVELS[level].alternative || ![0,1].includes(index))return false;
+      s.route=index;s.shotTypes=[...(index?LEVELS[level].alternative:LEVELS[level].shots)];
+      s.currentTedType=s.shotTypes[0];return true;
+    }
+    function hitGlass(a,b){
+      const pane=meta(a).kind==='glass'?a:b,cat=pane===a?b:a;
+      if(meta(pane).kind!=='glass'||!meta(cat).slammed)return false;
+      pendingBreaks.add(pane);return true;
+    }
     function onCollision(event) {
       if (!armed || disposed) return;
       for (const pair of event.pairs) {
@@ -1140,13 +1420,26 @@ STOSS</span></button>
         if (!ga || !gb) continue;
         const relative = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
         const moving = Math.max(a.speed || 0, b.speed || 0, relative);
+        for(const [part,striker] of [[a,b],[b,a]]){
+          const m=meta(part),h=meta(striker);
+          if(m.device)press(part,striker,moving);
+          if(m.pushable && part.isStatic && h.kind==='ted'&&moving>2)free(part,6,-2,.14);
+          if(m.onTip && h.slammed && striker.position.x<part.position.x-64){
+            m.onTip();m.onTip=null;
+          }
+          if(h.slammed&&!h.stamped&&!part.isSensor){
+            h.stamped=true;emit('land',{x:striker.position.x,y:striker.position.y+36,kind:'heavy',strength:1.6});
+          }
+        }
+        if(a.isSensor||b.isSensor)continue;
+        if(level===19 && hitGlass(a,b)){pair.isSensor=true;continue;}
         const point = pair.collision.supports.find(Boolean) || { x: (a.position.x + b.position.x) / 2, y: (a.position.y + b.position.y) / 2 };
         // The camera cue belongs to the projectile's first real building hit,
         // not to a floor bounce, food bag, or a collision between falling props.
         const aIsTed = s.projectiles.includes(a), bIsTed = s.projectiles.includes(b);
         const hitKind = aIsTed ? gb.kind : bIsTed ? ga.kind : null;
         if (!structureHitEmitted && shotAge > .035 && moving > 1 && ['flying', 'settling'].includes(s.phase)
-          && ['box', 'wood', 'glass', 'stone', 'catnip', 'lara'].includes(hitKind)) {
+          && hitKind && !['floor','pouch','ted'].includes(hitKind)) {
           structureHitEmitted = true;
           emit('structureHit', { x: point.x, y: point.y, strength: clamp(moving / 7, .18, 2), kind: hitKind, shot: s.shotsUsed });
         }
@@ -1229,6 +1522,10 @@ STOSS</span></button>
         if (g.kind === 'floor' || g.kind === 'ted') continue;
         const distance = distanceToBody(center, b);
         if (distance >= radius) continue;
+        if (objects.some(w=>meta(w).kind==='stone' && w!==b &&
+          (w.position.x-center.x)*(w.position.x-b.position.x)<0 &&
+          Math.abs(center.y+(b.position.y-center.y)*(w.position.x-center.x)/(b.position.x-center.x)-w.position.y)<meta(w).h/2))continue;
+        if(distance<150)press(b,p,20,true);
         const falloff = 1 - distance / radius;
         // A blast that only reaches empty ground or food cannot open the camera.
         if (!structureHitEmitted && ['box', 'wood', 'glass', 'stone', 'catnip', 'lara'].includes(g.kind)) {
@@ -1297,9 +1594,9 @@ STOSS</span></button>
     function finishWin() {
       if (s.phase === 'won' || s.phase === 'lost') return;
       s.phase = 'won'; setAbility(false); s.fuseRemaining = null;
-      // All Laras: five stars with one shot, four with two, three with three.
+      // Combination puzzles allow two shots for a perfect solution.
       // Food remains a point bonus and never changes the star rating.
-      s.stars = clamp(6 - s.shotsUsed, 3, 5);
+      s.stars = clamp(5 + s.par - s.shotsUsed, 3, 5);
       const bonus = 600 + s.shotsLeft * 180; s.score += bonus;
       emit('win', { x: s.target.position.x, y: s.target.position.y, score: s.score, stars: s.stars });
     }
@@ -1309,6 +1606,10 @@ STOSS</span></button>
         s.phase = 'lost'; s.stars = s.targetsDown >= Math.ceil(s.targetsTotal / 2) ? 2 : 1;
         emit('lose', { x: s.target.position.x, y: s.target.position.y, score: s.score, stars: s.stars });
       } else {
+        // Keep the setup Ted for a second attempt if the first part is still locked.
+        if (s.shotsUsed===1 && [11,15,23].includes(level) && !s.laundry && !s.topOpen && !s.sideOpen) {
+          s.shotTypes[1]=s.shotTypes[0];
+        }
         s.phase = 'ready'; s.currentTedType = s.shotTypes[s.shotsUsed]; emit('ready', { x: SLING.x, y: SLING.y });
       }
     }
@@ -1319,10 +1620,10 @@ STOSS</span></button>
         s.fuseRemaining = Math.max(0, s.fuseRemaining - PHYSICS_STEP);
         if (s.fuseRemaining <= 1e-9) explodeTed();
       }
-      flushBreaks(); scoreFood();
+      updateDevices();flushBreaks(); scoreFood();
       if (!armed || s.phase === 'won' || s.phase === 'lost') return;
       scoreTargets();
-      if (s.targetsDown === s.targetsTotal && winDelay < 0) winDelay = 1.1;
+      if (s.targetsDown === s.targetsTotal && (!s.requiresRelease||s.released) && winDelay < 0) winDelay = 1.1;
       if (winDelay >= 0) {
         winDelay -= PHYSICS_STEP;
         if (winDelay <= 0) finishWin();
@@ -1347,6 +1648,8 @@ STOSS</span></button>
       quietAge = activeMotion ? 0 : quietAge + PHYSICS_STEP;
       // Bigger shared floors need time to cascade. A fresh break or defeated
       // Lara always buys another second before a remaining shot or final loss.
+      if (s.phase === 'settling' && shotAge>5 && s.time-lastStructureChange>1.6 &&
+          objects.filter(b=>meta(b).kind==='lara').every(b=>meta(b).defeated||b.speed<.15))quietAge=1;
       if (s.phase === 'settling' && s.fuseRemaining === null && shotAge > 1.1 && contactAge > .85 && s.time - lastStructureChange > 1.2
         && (quietAge > .9 || shotAge > 14)) finishShot();
     }
@@ -1400,9 +1703,10 @@ STOSS</span></button>
       }
       if (s.currentTedType === 'heavy') {
         meta(p).slammed = true; Body.setMass(p, 14);
-        Body.setVelocity(p, { x: p.velocity.x * .22, y: 24 }); Body.setAngularVelocity(p, .09);
+        Body.setVelocity(p, { x: p.velocity.x * .055, y: 24 }); Body.setAngularVelocity(p, .09);
         emit('slam', { x: p.position.x, y: p.position.y, strength: 1.8, kind: 'heavy' }); return true;
       }
+      meta(p).boosted=true;
       Body.setVelocity(p, { x: clamp(Math.max(p.velocity.x, 7) + 7.5, 0, 25), y: clamp(p.velocity.y - 1.4, -19, 19) });
       Body.setAngularVelocity(p, .1);
       emit('boost', { x: p.position.x, y: p.position.y, strength: 1.4 }); return true;
@@ -1427,9 +1731,9 @@ STOSS</span></button>
       disposed = true; Events.off(engine, 'collisionStart', onCollision);
       Composite.clear(engine.world, false); Engine.clear(engine); pendingBreaks.clear(); targetAges.clear(); events.length = 0;
     }
-    return { s, events, step, launch, activateAbility, boost, trajectory, dispose };
+    return { s, events, step, setRoute, launch, activateAbility, boost, trajectory, dispose };
   }
-  return Object.freeze({ W, H, FLOOR, SLING, MAX_SHOTS, LEVELS, TED_TYPES, MIN_ANGLE, MAX_ANGLE, PHYSICS_STEP, PREDICTION_STEP, create });
+  return Object.freeze({ W, H, FLOOR, SLING, MAX_SHOTS, LEVELS, ROOMS, TED_TYPES, MIN_ANGLE, MAX_ANGLE, PHYSICS_STEP, PREDICTION_STEP, create });
 });
 </script>
   <script>/* ANGRY TED · original-photo characters in an illustrated living room. */
@@ -1456,12 +1760,6 @@ STOSS</span></button>
     {top:'#404d81',bottom:'#79768e',sky:'#f7bd93',sky2:'#d9aacb',sun:'#ffe4a1',wood:'#b57449',accent:'#e9b5cf',variant:3},
     {top:'#285967',bottom:'#508b79',sky:'#e0e6a5',sky2:'#95c9b8',sun:'#fff2ae',wood:'#bb7d45',accent:'#b6eb78',variant:4},
     {top:'#333b6e',bottom:'#65759a',sky:'#ffc591',sky2:'#a6a3ce',sun:'#ffe69e',wood:'#b87c4c',accent:'#cbbcf2',variant:5},
-    {top:'#514b77',bottom:'#9c7883',sky:'#ffcb9e',sky2:'#e9acb3',sun:'#fff0ae',wood:'#c58a53',accent:'#ffd69e',variant:3},
-    {top:'#205878',bottom:'#5599a8',sky:'#f2e0b7',sky2:'#88cedc',sun:'#fff2b9',wood:'#c58a4f',accent:'#b4ebeb',variant:1},
-    {top:'#514976',bottom:'#817aa2',sky:'#e5c6ba',sky2:'#b3addb',sun:'#fff0b7',wood:'#b78456',accent:'#d3b8ec',variant:5},
-    {top:'#325f62',bottom:'#7d9b7a',sky:'#f8dda3',sky2:'#b0d3ba',sun:'#fff3b4',wood:'#c68c4d',accent:'#d1e29a',variant:4},
-    {top:'#3d4976',bottom:'#737fa0',sky:'#efb9b1',sky2:'#a3abd5',sun:'#ffe3ac',wood:'#b47a4e',accent:'#b9d7ef',variant:2},
-    {top:'#303961',bottom:'#606f94',sky:'#e6b0a2',sky2:'#9c9cc4',sun:'#ffe3a1',wood:'#ba8151',accent:'#e5c1e1',variant:5}
   ];
 
   class AngryTedRenderer {
@@ -1543,7 +1841,7 @@ STOSS</span></button>
         const strength=clamp(finite(e.strength,1),.1,6),r=randomFrom(++this.serial*4127);
         if(e.type==='ready'){this.closeDetail();this.trail.length=0;this.lastProjectileId=null;continue;}
         if(e.type==='lose'){this.pulses.push({x:SLING.x,y:SLING.y,r:36,age:0,duration:.55,color:'#a2bbc3'});continue;}
-        const ability=['explosion','split','slam'].includes(e.type);
+        const ability=['explosion','split','land','latch','feed'].includes(e.type);
         let count=e.type==='win'?40:e.type==='explosion'?28:e.type==='burst'?28:e.type==='split'?15:e.type==='slam'?12:e.type==='break'?17:e.type==='laraDown'?10:e.type==='pouch'?12:e.type==='boost'?13:e.type==='launch'?6:Math.min(10,Math.ceil(3+strength*2));
         if(this.reduced)count=ability?0:Math.min(5,count);
         const color=ability?tedColor(e.kind):['pouch','win','laraDown'].includes(e.type)?'#bdf1b8':e.type==='boost'?'#ffe7a9':COLORS[e.kind]||'#eac991';
@@ -1553,20 +1851,20 @@ STOSS</span></button>
             size:(e.type==='win'?3:1.5)+r()*3,color:e.type==='win'?['#a6e2bd','#f2c976','#ccb8ee','#f3edce'][i%4]:color,angle:r()*TAU,spin:(r()-.5)*12,
             square:e.type==='break'||e.type==='pouch'||e.type==='win',leaf:e.type==='burst',glass:e.kind==='glass',star:e.type==='laraDown'||e.type==='explosion'});
         }
-        if(e.type==='boost'||e.type==='impact'||e.type==='pouch'||e.type==='burst')this.pulses.push({x,y,r:e.type==='boost'?33:e.type==='burst'?42:12,age:0,duration:e.type==='burst'?.55:.35,color});
+        if(e.type==='impact'||e.type==='pouch'||e.type==='burst')this.pulses.push({x,y,r:e.type==='burst'?42:12,age:0,duration:e.type==='burst'?.55:.35,color});
         if(e.type==='pouch'){
           const value=Math.max(1,Math.round(finite(e.score,120)));
           const nearby=this.floats.find(f=>f.kind==='pouch'&&f.age<.18&&Math.hypot(f.x-x,f.y-y)<90);
           if(nearby){nearby.value+=value;nearby.text='+'+nearby.value;nearby.x=(nearby.x+x)/2;nearby.y=Math.min(nearby.y,y);}
           else this.floats.push({x,y,age:0,duration:1,kind:'pouch',value,text:'+'+value,color:'#d0f4d8'});
         }
-        if(e.type==='boost')this.floats.push({x,y:y-40,age:0,duration:.7,text:'PFOTENSTOSS!',color:'#ffe6ab'});
+        if(e.type==='boost'&&!this.reduced)this.abilityFx.push({type:'paw',x,y,age:0,duration:.44,radius:98});
         if(e.type==='burst')this.floats.push({x,y:y-40,age:0,duration:.8,text:'MINZ-BOOM!',color:'#dcff9e'});
         if(ability){
-          const labels={explosion:'BOOOM!',split:'DREIFACH!',slam:'STAMPF!'};
+          const labels={explosion:'PLOPP!',split:'MIAU × 3',land:'PLUMPS!',latch:'KLICK!',feed:'ZUM NAPF!'};
           this.abilityFx.push({type:e.type,x,y,radius:clamp(finite(e.radius,e.type==='explosion'?225:95),35,280),age:0,duration:this.reduced?.4:e.type==='explosion'?.7:.48,color});
           this.floats.push({x,y:y-(e.type==='explosion'?75:44),age:0,duration:.7,text:labels[e.type],color});
-          if(e.type==='explosion'||e.type==='slam')this.shake=Math.max(this.shake,e.type==='explosion'?5:3.5);
+          if(!this.reduced&&(e.type==='explosion'||e.type==='land'))this.shake=Math.max(this.shake,e.type==='explosion'?5:3.5);
         }
         if(e.type==='impact'||e.type==='break')this.shake=Math.max(this.shake,Math.min(4.5,strength*1.2));
         if(e.type==='win'||e.type==='burst')this.shake=Math.max(this.shake,e.type==='burst'?5:3);
@@ -1622,27 +1920,19 @@ STOSS</span></button>
       // Soft sun rays are on the wall, behind every photographic face.
       const sunRay=g.createLinearGradient(600,windowY,410,FLOOR);sunRay.addColorStop(0,'#ffe5ac00');sunRay.addColorStop(.4,'#ffe5ac09');sunRay.addColorStop(1,'#ffe5ac0d');
       poly(g,[[windowX+windowW,windowY+20],[windowX+windowW,windowY+windowH],[windowX+windowW+220,FLOOR],[windowX-140,FLOOR]],sunRay);
+      if(theme.variant===0){
       const frameY=Math.min(windowY+windowH*.21,FLOOR-285);
       g.save();g.translate(1110,frameY+69);g.rotate(-.04);round(g,-56,-69,112,138,5,'#d5a265','#1a4550',4);round(g,-47,-60,94,120,2,'#eee3b6');round(g,-39,-52,78,85,2,'#3e8279');if(theme.variant===4)this.leaf(g,0,-10,53,'#c3e982');else this.catMark(g,0,-13,54,'#eee0ac');g.fillStyle='#45645a';g.textAlign='center';g.font='800 10px system-ui,sans-serif';g.fillText(theme.variant===4?'KATZENMINZE':'TEAM TED',0,49);g.restore();
       const shelfY=Math.min(frameY+230,FLOOR-150);
       round(g,951,shelfY,260,14,4,'#a07c58','#213d3d',2);round(g,969,shelfY+14,13,29,3,'#345b53');round(g,1181,shelfY+14,13,29,3,'#345b53');
       for(let i=0;i<5;i++){g.save();g.translate(976+i*19,shelfY);g.rotate(i===3?-.12:.02);round(g,-7,-38-i%2*8,15,38+i%2*8,2,['#bd9070','#69908a','#d2b77c','#9c8da3','#bd9070'][i],null);line(g,[[-3,-30],[-3,-8]],'#eee1bd66',1);g.restore();}
       g.save();g.globalAlpha=.64;this.plant(g,1155,shelfY-4,86,theme);g.restore();
-      if(theme.variant===1){
-        g.save();g.globalAlpha=.35;round(g,80,350,162,231,10,'#295661','#163c4b',3);for(let row=0;row<3;row++){round(g,84,417+row*70,154,9,2,'#c5a26d');for(let i=0;i<6;i++)round(g,97+i*21,369+row*70-(i%2)*7,15,48+(i%2)*7,2,['#e6bc78','#90b29b','#b6a1cc'][i%3]);}g.restore();
-      }
-      if(theme.variant===2||theme.variant===4){
-        g.save();g.globalAlpha=.7;const yy=windowY+105;line(g,[[848,visibleTop],[848,yy-17]],'#ccbd8f',2);line(g,[[848,yy-17],[818,yy+20],[878,yy+20],[848,yy-17]],'#d8c59c',2);this.plant(g,848,yy+48,96,theme);g.restore();
-      }
-      if(theme.variant===3||theme.variant===5){
-        const by=visibleTop+110;g.beginPath();g.moveTo(755,by);g.quadraticCurveTo(1000,by+82,1330,by+5);g.strokeStyle='#223957aa';g.lineWidth=2;g.stroke();
-        for(let i=0;i<10;i++){const x=766+i*58,y=by+Math.sin(i/9*Math.PI)*35;ellipse(g,x,y,3.5,5,['#ffe09c','#cbbafa','#bfe3bc'][i%3]);}
-      }
       // A sofa, stitched cushions and a folded blanket make the scene domestic.
       g.save();g.globalAlpha=.54;round(g,420,480,352,101,31,'#276e70','#20565d',3);round(g,441,494,150,73,23,'#53988c','#366d6b',2);round(g,596,494,151,73,23,'#4a8b85','#32676a',2);round(g,408,524,50,69,19,'#69a99a','#326d6a',3);round(g,737,524,47,69,19,'#5e9c91','#326d6a',3);round(g,448,568,295,31,10,'#4f8b7d','#326c68',2);round(g,444,597,17,13,3,'#735842');round(g,731,597,17,13,3,'#735842');
       g.save();g.translate(506,525);g.rotate(-.12);round(g,-34,-35,68,66,12,'#c18c73','#7c6960',2);round(g,-27,-28,54,52,8,null,'#f1c49a55',1);g.restore();
       g.save();g.translate(664,552);g.rotate(.08);round(g,-43,-47,86,85,6,'#baad83');for(let i=0;i<7;i++)line(g,[[-35+i*12,-42],[-32+i*12,41]],i%2?'#789789':'#d5c2a0',5);for(let i=0;i<9;i++)line(g,[[-35+i*9,37],[-35+i*9,49]],'#d3bf95',2);g.restore();g.restore();
       g.save();g.globalAlpha=.72;this.plant(g,62,FLOOR-9,245,theme);g.restore();
+      }else this.interior(g,theme,visibleTop);
       // Low skirting, a tangible floor edge and individual warm timber boards.
       round(g,-600,FLOOR-25,2480,25,0,'#327167');line(g,[[-600,FLOOR-26],[1880,FLOOR-26]],'#a6cf9f99',3);line(g,[[-600,FLOOR-3],[1880,FLOOR-3]],'#234d4d',5);
       const floor=g.createLinearGradient(0,FLOOR,0,visibleBottom);floor.addColorStop(0,'#e0ac68');floor.addColorStop(.16,theme.wood);floor.addColorStop(1,'#875b3c');g.fillStyle=floor;g.fillRect(-600,FLOOR,2480,Math.max(200,visibleBottom-FLOOR+50));
@@ -1662,7 +1952,7 @@ STOSS</span></button>
     prepareBackground(level=0){
       const key=[this.width,this.height,this.dpr,level].join(':');if(this.backgroundKey===key)return;
       const c=makeCanvas(this.canvas.width,this.canvas.height),g=c.getContext('2d');g.setTransform(this.dpr,0,0,this.dpr,0,0);
-      const top=this.worldPoint(0,0).y,bottom=this.worldPoint(0,this.height).y,theme=THEMES[Math.abs(level)%THEMES.length];
+      const top=this.worldPoint(0,0).y,bottom=this.worldPoint(0,this.height).y,theme=THEMES[Math.floor(level/4)];
       g.save();g.translate(this.offsetX,this.offsetY);g.scale(this.scale,this.scale);this.room(g,theme,top,bottom);g.restore();
       this.background=c;this.backgroundKey=key;
     }
@@ -1747,46 +2037,241 @@ STOSS</span></button>
       g.restore();
     }
     /* SEARCH ANCHOR: ANGRY_TED_TYPES — marks surround the unmodified photo. */
-    tedAura(g,r,time,type,fuseRemaining){
-      type=tedType(type);if(type==='classic')return;
-      const color=tedColor(type),cx=0,cy=-r*.48;
-      ellipse(g,cx,cy,r*1.16,r*1.68,null,color,2.2);
-      g.save();g.globalAlpha=.14;ellipse(g,cx,cy,r*1.22,r*1.75,color);g.restore();
-      const bx=r*1.28,by=r*.18,br=Math.max(6,r*.2);
-      ellipse(g,bx,by,br+1,br+1,'#173d48',color,1.8);
+    // The cat stays photographic. Accessories, fabric seams and hardware belong to the illustrated house.
+    ted(g,r,time,angle=0,ready=false,type='classic',fuse=null,m={}){
+      const ink='#233e42', brass='#f5ba52', red='#c54a32', cream='#fff1c8';
+      const wave=this.reduced?0:Math.sin(time*7);
+      g.save();g.scale(r/34,r/34);
+      if(m.slammed)g.rotate(-angle);
+      const stripe=m.splitChild?['#ee9651','#3bb9be','#a68acc'][m.pieceIndex]:red;
       if(type==='bomb'){
-        const lit=Number.isFinite(fuseRemaining),fraction=lit?clamp(fuseRemaining/.7,0,1):1;
-        if(lit){g.save();g.translate(cx,cy);g.scale(1,1.45);g.beginPath();g.arc(0,0,r*1.2,-Math.PI/2,-Math.PI/2+TAU*fraction);g.strokeStyle='#fff1bd';g.lineWidth=2.2;g.stroke();g.restore();}
-        line(g,[[r*1.08,-r*1.22],[r*1.28,-r*1.5],[r*1.64,-r*1.62]],'#744d36',3.6);
-        line(g,[[r*1.08,-r*1.22],[r*1.28,-r*1.5],[r*1.64,-r*1.62]],'#ffe4a0',1.4);
-        const spark=(this.reduced?1:.85+Math.sin(time*(lit?9:4))*.15)*Math.max(4,r*.19);
-        this.star(g,r*1.66,-r*1.63,spark,color);this.star(g,r*1.66,-r*1.63,spark*.45,'#fff7cd');
-        ellipse(g,bx,by+1,br*.48,br*.48,color);line(g,[[bx+1,by-br*.4],[bx+br*.5,by-br*.68]],color,1.3);
-      }else if(type==='split'){
-        for(let i=-1;i<=1;i++){line(g,[[-r*1.2,-r*.2+i*r*.34],[-r*1.8,-r*.2+i*r*.58]],color,2.3);ellipse(g,bx+i*br*.44,by+(i===0?-br*.25:br*.23),br*.23,br*.23,color);}
-      }else{
-        line(g,[[bx-br*.43,by-br*.38],[bx,by],[bx+br*.43,by-br*.38]],color,1.8);
-        line(g,[[bx-br*.43,by+br*.16],[bx,by+br*.54],[bx+br*.43,by+br*.16]],color,1.8);
-        line(g,[[-r*.84,r*.64],[0,r*.84],[r*.84,r*.64]],color,4);
+        g.save();g.translate(-22,1);g.rotate(-.23);
+        round(g,-23,-33,38,52,9,'#814631',ink,3);
+        round(g,-22,-38,34,46,6,'#d0d9bd',ink,3);
+        round(g,-22,-30,34,31,2,red,ink,1.7);
+        poly(g,[[-18,-14],[-9,-21],[-9,-7]],cream);ellipse(g,-5,-14,8,5,cream);
+        const lift=fuse===null?0:(1-fuse/.7);
+        g.translate(-22,-37);g.rotate(-lift*.65+wave*.035);
+        round(g,-2,-4,38,7,3,cream,ink,2);ellipse(g,20,-7,7,4,null,brass,4);
+        g.restore();
       }
-    }
-    tedMotion(g,body,meta){
-      if(this.reduced||meta.tedType!=='heavy'||!meta.slammed||finite(body.velocity?.y)<=3)return;
-      const r=finite(meta.r,40),color=tedColor('heavy');
-      for(let i=-1;i<=1;i++){const x=i*r*1.08,y=-r*(i===0?2.25:1.55);line(g,[[x,y-36],[x,y+15]],color,i===0?3.2:2);}
-    }
-    ted(g,r,time,angle=0,ready=false,type='classic',fuseRemaining=null){
-      g.save();
-      this.tedAura(g,r,time,type,fuseRemaining);
-      // Rotating the complete original cat creates a playful projectile without
-      // morphing its face. Tail/scarf accents stay underneath the photograph.
-      const ph=r*2.95,pw=ph*.6;
-      if(!ready){g.save();g.rotate(-angle*.15);line(g,[[-r*.6,r*.25],[-r*1.25,r*.2],[-r*1.45,-r*.2]],'#52636b',8);line(g,[[-r*.6,r*.25],[-r*1.25,r*.2],[-r*1.45,-r*.2]],'#8e9d9e',4);g.restore();}
-      poly(g,[[-r*.38,r*.12],[-r*1.1,r*.22],[-r*.76,r*.42],[-r*1.2,r*.6],[-r*.25,r*.43]],'#bd6f54','#6b4d40',1.4);
-      if(this.photos.ted)g.drawImage(this.photos.ted,-pw/2,-ph*.65,pw,ph);
-      if(ready&&!this.reduced){g.globalAlpha=.45;ellipse(g,0,r*.84,r*.65,3,'#5d413c');}
+      if(type==='split'&&!m.splitChild){
+        for(const dir of [-1,1]){
+          g.save();g.translate(dir*31,-9+wave*dir*2);g.rotate(dir*.27);
+          round(g,-17,-6,34,38,8,'#427c79',ink,3);
+          if(this.photos.ted)g.drawImage(this.photos.ted,-14,-32,28,46);
+          round(g,-17,0,34,22,5,'#53b5ac',ink,3);
+          line(g,[[-13,4],[0,11],[13,4]],cream,2);ellipse(g,0,11,3,3,brass);g.restore();
+        }
+      }
+      const length=m.boosted?58:42;
+      poly(g,[[-15,-15],[-length,-19+wave*5],[-length+8,-9],[-length-3,0],[-16,-3]],stripe,ink,2);
+      if(this.photos.ted)g.drawImage(this.photos.ted,-30,-65,60,100);
+      round(g,-18,-13,36,9,4,stripe,ink,1.8);
+      ellipse(g,3,-3,5,5,brass,ink,1.5);
+      if(type==='heavy'){
+        for(const dir of [-1,1]){
+          g.save();g.translate(dir*16,m.slammed?28:19+dir*wave*2);g.rotate(m.slammed?0:dir*.18);
+          round(g,-16,-10,32,20,7,'#714062',ink,3);round(g,-17,-13,34,9,4,'#efc286',ink,2);
+          round(g,-19,5,38,9,4,'#633d35',ink,2);
+          for(let j=-12;j<15;j+=8)line(g,[[j,7],[j,11]],'#bd8355',3);g.restore();
+        }
+      }else if(type==='classic'||m.splitChild){
+        for(const side of [-1,1]){
+          const px=m.boosted?39:side*15,py=m.boosted?side*10:10+wave*side*2;
+          if(m.boosted)line(g,[[6,6],[px,py]],'#96918b',12);
+          ellipse(g,px,py,9,8,'#e6ded1',ink,2);
+          for(let k=-1;k<=1;k++)ellipse(g,px+4,py+k*3,2,1.3,'#805d55');
+        }
+      }
       g.restore();
     }
+    tedMotion(g,b,m){
+      if(this.reduced||!m.slammed||m.stamped)return;
+      for(let i=-1;i<=1;i++)line(g,[[i*28,-101],[i*28,-67]],'#ffefd2',3);
+    }
+    prop(g,b,m,t){
+      const w=m.w,h=m.h,x=-w/2,y=-h/2,k=m.kind,ink='#203d41',pale='#ffefbf',red='#d85939',
+        accent=m.locked?'#74807e':m.done?'#86bf80':'#ffbd42',wood='#cb8650';
+      if(k==='tin'){
+        round(g,x,y,w,h,6,'#a7bdb8',ink,2.5);
+        for(let i=-1;i<=1;i++){
+          round(g,x+1,i*48-19,w-2,38,3,i?'#bf5842':'#478879',ink,1.7);
+          ellipse(g,2,i*48,8,5,pale);
+          poly(g,[[-10,i*48-6],[-3,i*48],[-10,i*48+6]],pale);
+        }
+      }else if(k==='can'||k==='pot'){
+        const r=m.r;
+        ellipse(g,0,0,r,r,k==='pot'?'#b35134':'#a5bdb5',ink,3);
+        ellipse(g,0,0,r-5,r-5,k==='pot'?'#704036':red,pale,2);
+        if(k==='can'){
+          poly(g,[[-16,0],[-6,-8],[-6,8]],pale);
+          ellipse(g,3,0,11,7,pale);ellipse(g,9,-2,1.8,1.8,ink);
+        }else for(let i=0;i<7;i++){g.rotate(.9);ellipse(g,0,-14,6,14,'#9fc661',ink,1.5);}
+      }else if(k==='jug'){
+        ellipse(g,-44,-3,28,32,null,ink,13);ellipse(g,-44,-3,28,32,null,'#80af97',8);
+        poly(g,[[20,15],[65,-49],[78,-40],[37,38]],'#84ab8c',ink,3);
+        round(g,-45,-39,87,83,17,'#60b2a6',ink,4);round(g,-49,-45,96,12,5,pale,ink,3);
+        for(let i=-1;i<=1;i++)line(g,[[i*18,-19],[i*18,26]],'#9de1cb',5);
+      }else if(k==='clip'){
+        g.rotate(.13*Math.sin(t*3+b.id)*(this.reduced?0:1));
+        for(const a of [-1,1]){
+          g.save();g.rotate(a*.15);round(g,a*6-6,y,12,h,4,accent,ink,2);g.restore();
+        }
+        ellipse(g,0,1,8,8,pale,ink,2.5);ellipse(g,0,1,3,3,ink);
+      }else if(m.device){
+        round(g,x,y,w,h,8,ink,ink,3);round(g,x+3,y+3,w-6,h-8,6,accent,'#673b27',2);
+        g.save();g.translate(0,-1);
+        if(m.locked){ellipse(g,0,-3,6,7,null,ink,3);round(g,-9,-2,18,12,2,ink);}
+        else if(k==='bell'){ellipse(g,0,0,18,18,red,ink,2);ellipse(g,0,0,9,9,pale);}
+        else if(k==='flap'){ellipse(g,0,0,12,17,red,ink,2);ellipse(g,0,-4,6,8,pale,ink,1.5);}
+        else{
+          if(k==='key')g.rotate(-Math.PI/2);
+          for(let i=-1;i<=1;i++)line(g,[[i*22-7,-4],[i*22,3],[i*22+7,-4]],ink,4);
+        }
+        g.restore();
+      }else if(k==='pad'||k==='sofa'||k==='towel'){
+        round(g,x,y,w,h,Math.min(16,h/2),'#bc605a',ink,4);
+        round(g,x+5,y+5,w-10,h-10,10,'#de8870','#ffc391',2);
+        for(let j=16;j<w;j+=26)ellipse(g,x+j,0,3,3,'#974538');
+        if(k==='towel')for(let i=-1;i<=1;i++)round(g,x+5,-y-28+i*8,w-10,4,1,pale);
+      }else if(k==='basket'){
+        round(g,x,y,w,h,9,'#398882',ink,4);
+        for(let j=16;j<w-9;j+=22)for(let i=12;i<h-3;i+=18)round(g,x+j-5,y+i,12,8,3,'#1c535d');
+        round(g,x-2,y-3,w+4,10,4,'#b6e5b0',ink,2.5);
+      }else{
+        round(g,x,y,w,h,6,wood,ink,3);round(g,x+4,y+3,w-8,5,2,'#ffd394');
+        if(k==='drawer'){
+          round(g,x+6,y+9,w-12,h-15,4,'#b16940','#794631',2);
+          round(g,-26,-7,52,14,6,pale,ink,3);
+        }else for(const dir of [-1,1])ellipse(g,dir*(w/2-13),0,4,4,pale,ink,2);
+      }
+    }
+    rig(g,s,time){
+      const ink='#213c41',cream='#fee0a0';
+      for(const b of s.bodies){
+        const m=b.plugin.game,p=b.position;
+        if(m.kind==='clip'||m.hanging){
+          for(const dx of m.hanging?[-m.w*.42,m.w*.42]:[0]){
+            line(g,[[p.x+dx,0],[p.x+dx,p.y]],'#294d4f',5);line(g,[[p.x+dx,0],[p.x+dx,p.y]],cream,2);
+          }
+        }
+      }
+      for(const q of s.links){
+        const a=q.pointA,b=q.bodyB,p=b.position;
+        if(q.length===0){
+          poly(g,[[a.x-45,610],[a.x-11,a.y],[a.x+11,a.y],[a.x+45,610]],'#986449',ink,4);
+          ellipse(g,a.x,a.y,19,19,cream,ink,4);
+        }else{
+          const e=[p.x+q.pointB.x,p.y+q.pointB.y];
+          line(g,[[a.x,a.y],e],ink,8);line(g,[[a.x,a.y],e],cream,4);
+          ellipse(g,a.x,a.y,9,9,'#cf9366',ink,3);
+        }
+      }
+      if(s.level===23){
+        round(g,656,129,586,475,34,'#1c3949b0',ink,6);
+        round(g,661,133,576,471,31,null,'#dfa769',5);
+        for(let i=0;i<6;i++)ellipse(g,706+i*37,164,10,10,s.open?'#ace27c':i<2?'#ffb853':'#804448',ink,3);
+        round(g,944,119,191,58,13,ink,cream,3);
+        g.font='bold 36px monospace';g.fillStyle='#fae8a4';g.textAlign='center';g.fillText(s.open?'06:00':'05:59',1039,160);
+        const fill=s.open?(this.reduced?1:Math.min(1,(s.time-s.openTime)*1.7)):0;
+        round(g,1058,515,144,41,18,'#78beb2',ink,5);
+        ellipse(g,1130,517,73,13,'#2a4849',cream,4);
+        for(let i=0;i<16*fill;i++){
+          const x=1080+(i*37)%104,y=514-Math.sin(i*2.3)*5;
+          ellipse(g,x,y,9,6,i%2?'#e59b56':'#ba623c','#6e4232',2);
+        }
+        if(fill>0&&fill<1)for(let i=0;i<8;i++)
+          ellipse(g,1128+Math.sin(i*3.8)*21,410+((fill*4+i*.125)%1)*96,6,5,'#edac5c',ink,1.5);
+      }
+      if(s.phase==='flying'&&s.abilityAvailable&&s.projectile){
+        const p=s.projectile.position,v=s.projectile.velocity;
+        if(s.currentTedType==='heavy'){
+          const x=p.x+v.x*.65;
+          const tops=s.bodies.filter(b=>['lid','lever','glass','stone'].includes(b.plugin.game.kind)&&x>b.bounds.min.x&&x<b.bounds.max.x&&b.bounds.min.y>p.y);
+          const y=Math.min(605,...tops.map(b=>b.bounds.min.y));
+          ellipse(g,x,y-4,32,6,'#311f32ab');
+          line(g,[[x-10,y-27],[x,y-17],[x+10,y-27]],'#fff5c1',4);
+        }
+        if(s.currentTedType==='split'){
+          const angle=Math.atan2(v.y,v.x);
+          for(let i=-1;i<=1;i++)for(let j=1;j<5;j++){
+            const a=angle+i*.22;
+            ellipse(g,p.x+j*30*Math.cos(a)-i*48*Math.sin(angle),p.y+j*30*Math.sin(a)+i*48*Math.cos(angle)+j*j*.45,3.6,3.6,cream,ink,1);
+          }
+        }
+      }
+    }
+    interior(g,t,top){
+      const n=t.variant,ink='#193d49',cream='#ffe4af';
+      g.save();g.globalAlpha=.58;
+      if(n===1){
+        for(let x=680;x<1550;x+=70)for(let y=top+15;y<605;y+=70)round(g,x,y,66,66,5,'#a9e4cc26','#c6eec219',3);
+        for(let i=0;i<4;i++){
+          const x=734+i*151;
+          round(g,x,top+10,146,216,7,'#356169',ink,4);
+          round(g,x+12,top+24,121,186,4,'#659399','#97c2ae',3);
+          round(g,x+(i%2?16:113),top+161,13,38,6,cream);
+        }
+        round(g,302,489,1000,98,9,'#295461',ink,4);
+        round(g,282,470,1050,22,7,'#ddab70',ink,4);
+        for(let i=0;i<4;i++){let x=349+i*63;round(g,x,410-i%2*19,54,60+i%2*19,11,i%2?'#d36b51':'#e4b95b',ink,3);round(g,x,405-i%2*19,54,10,4,cream);ellipse(g,x+27,441,15,13,'#fff5d4');}
+      }else if(n===2){
+        for(const x of [326,560,1000]){
+          round(g,x,310,224,282,20,'#c5e6dc',ink,5);
+          round(g,x+12,328,200,38,6,'#588a85');
+          ellipse(g,x+179,347,12,12,cream,ink,2);
+          ellipse(g,x+112,477,91,91,'#6d9a9d',ink,4);ellipse(g,x+112,477,73,73,'#124761','#d9f1da',8);
+          ellipse(g,x+134,448,32,14,'#bce9e763');
+        }
+        line(g,[[320,top+96],[775,top+195],[1320,top+117]],cream,4);
+        for(let i=0;i<7;i++){g.save();g.translate(456+i*110,top+124+Math.sin(i/6*Math.PI)*60);g.rotate(i%2?.17:-.18);
+          round(g,0,0,44,68,9,i%2?'#f9b879':'#afe4d9',ink,2);round(g,0,45,66,26,12,i%2?'#f9b879':'#afe4d9');round(g,15,-8,9,22,2,'#d19155');g.restore();}
+      }else if(n===3){
+        round(g,710,top+56,539,418,17,'#453440',ink,6);
+        for(let i=0;i<20;i++)for(let j=0;j<15;j++)ellipse(g,730+i*26,top+77+j*26,3,3,'#c5825477');
+        for(let i=0;i<5;i++){let x=744+i*109;round(g,x,top+106,22,120,9,'#ce8860',ink,3);round(g,x-18,top+98,62,23,4,'#93b5c1',ink,3);}
+        round(g,320,462,995,123,8,'#683f43',ink,3);
+        for(let i=0;i<6;i++){round(g,331+i*160,483,152,95,5,'#975955',ink,3);round(g,380+i*160,497,52,9,4,cream);}
+        round(g,300,449,1015,28,4,'#db9d6a',ink,5);
+      }else if(n===4){
+        for(let i=0;i<4;i++){const x=681+148*i;round(g,x,top+37,140,493,63,'#8bdac467','#265752',8);line(g,[[x+70,top+40],[x+70,533]],'#335c52',6);}
+        for(const x of [375,555,731,904,1166])this.plant(g,x,585,195+(x%179),t);
+        for(let i=0;i<3;i++){const x=745+195*i;line(g,[[x-33,top+160],[x,top],[x+33,top+160]],cream,3);this.plant(g,x,top+203,112,t);}
+      }else{
+        for(let i=0;i<6;i++){const x=282+i*172;line(g,[[x,top],[x,top+180],[x+93,top+180],[x+93,590]],ink,33);line(g,[[x,top],[x,top+180],[x+93,top+180],[x+93,590]],'#b98273',22);}
+        round(g,304,344,952,239,26,'#263554',ink,5);
+        for(let i=0;i<13;i++){
+          const x=341+i*70;round(g,x,478,56,77,10,'#d7b785',ink,3);round(g,x,495,56,37,2,'#cd5647');
+          ellipse(g,x+28,510,12,7,cream);ellipse(g,x+30,389,17,17,i%2?'#74ccab':'#ea9e54',ink,6);
+        }
+      }
+      g.restore();
+    }
+    roomMotion(g,s,t){
+      if(this.reduced)return;
+      const n=Math.floor(s.level/4);
+      g.save();g.globalAlpha=.56;
+      if(n===2){
+        for(const x of [438,672,1112]){
+          g.save();g.translate(x,477);g.rotate(t*1.55);
+          for(let i=0;i<3;i++){g.rotate(2.094);ellipse(g,0,47,22,10,['#a9e1cd','#ffdb8a','#e0aac0'][i]);}g.restore();
+        }
+      }else if(n===1){
+        for(let j=0;j<4;j++){const f=(t*.48+j/4)%1;ellipse(g,375+Math.sin(f*9)*9,400-85*f,5+f*8,10,'#fff9df55');}
+      }else if(n===4){
+        for(let i=0;i<8;i++)ellipse(g,390+i*100+Math.sin(t+i)*25,283+Math.cos(t*1.6+i)*106,3,3,'#fffbbb');
+      }else if(n===5){
+        for(let i=0;i<6;i++)ellipse(g,388+i*140,389,8,8,(i+Math.floor(t*2))%3?'#4e7a75':'#fdffae');
+      }else if(n===3){
+        for(let j=0;j<3;j++)ellipse(g,404+j*37,502,6,6,(Math.floor(t)+j)%3?'#704854':'#ffdaa8');
+      }else{
+        for(let j=0;j<14;j++)ellipse(g,340+j*21+Math.sin(t*.4+j)*23,250+Math.cos(t*.3+j*2)*112,2,2,'#fff6c8');
+      }
+      g.restore();
+    }
+
+
     sling(g,aim,state,front=false){
       const pull=aim?.active?{x:finite(aim.pullX),y:finite(aim.pullY)}:{x:0,y:0};
       const maxPull=110,length=Math.hypot(pull.x,pull.y),factor=length>maxPull?maxPull/length:1;
@@ -1815,20 +2300,38 @@ STOSS</span></button>
       const x=finite(body.position?.x),y=finite(body.position?.y),angle=finite(body.angle),w=finite(meta.w,68),h=finite(meta.h,68);
       if(x<-350||x>W+350||y>FLOOR+450||y<-1200)return;
       g.save();g.translate(x,y);if(kind==='ted')this.tedMotion(g,body,meta);g.rotate(angle);
-      if(kind==='wood')this.wood(g,w,h,meta,body.id);
+      if(!['wood','box','glass','catnip','pouch','lara','ted','stone'].includes(kind))this.prop(g,body,meta,this.reduced?0:time);
+      else if(kind==='wood')this.wood(g,w,h,meta,body.id);
       else if(kind==='box')this.cardboard(g,w,h,meta,body.id);
       else if(kind==='glass')this.glass(g,w,h,meta);
       else if(kind==='catnip')this.catnip(g,w,h,meta);
       else if(kind==='pouch')this.pouch(g,w,h,body.id||0,!!meta.scored);
       else if(kind==='lara')this.lara(g,w,h,time,state.phase,meta);
-      else if(kind==='ted')this.ted(g,finite(meta.r,34),time,angle,false,meta.tedType,state.fuseRemaining);
+      else if(kind==='ted')this.ted(g,finite(meta.r,34),time,angle,false,meta.tedType,state.fuseRemaining,meta);
       else if(kind==='stone'){
         const stone=g.createLinearGradient(0,-h/2,0,h/2);stone.addColorStop(0,'#b1c6c7');stone.addColorStop(1,'#799a9f');round(g,-w/2,-h/2,w,h,5,stone,'#345f69',3);line(g,[[-w/2+5,-h/2+4],[w/2-5,-h/2+4]],'#e3eddbbb',2);line(g,[[-w*.3,-h*.08],[-w*.15,h*.08],[w*.12,-h*.04],[w*.26,h*.1]],'#557a8588',1.2);
         for(let y=-h/2+39;y<h/2-6;y+=43)line(g,[[-w/2+3,y],[w/2-3,y+2]],'#53778277',2);
       }
       g.restore();
     }
-    trajectory(g,points,time,active){
+    trajectory(g,points,time,active,ted,focus){
+      // Preview where the fan opens or the boots drop at the timing cue.
+      const end=points.findIndex(p=>p.x>=focus);
+      if(end>0 && (ted==='split'||ted==='heavy')){
+        const a=points[end-1],b=points[end],t=(focus-a.x)/(b.x-a.x);
+        const y=a.y+(b.y-a.y)*t,angle=Math.atan2(b.y-a.y,b.x-a.x);
+        const cream='#fff2b1',ink='#284547';
+        if(ted==='split'){
+          for(const side of [-1,1])for(let i=0;i<8;i++){
+            const dir=angle+side*.22;
+            ellipse(g,focus-Math.sin(angle)*48*side+Math.cos(dir)*27*i,
+              y+Math.cos(angle)*48*side+Math.sin(dir)*27*i+.47*i*i,4,4,cream,ink,1.5);
+          }
+        }else{
+          for(let i=25;i<=140 && y+i<FLOOR;i+=28)
+            line(g,[[focus-8,y+i],[focus,y+i+7],[focus+8,y+i]],cream,3);
+        }
+      }
       if(!Array.isArray(points)||points.length<2)return;
       const limit=Math.min(42,points.length);
       for(let i=0;i<limit;i++){
@@ -1844,16 +2347,29 @@ STOSS</span></button>
         fx.age+=dt;const t=fx.age/fx.duration;if(t>=1)continue;
         const growth=this.reduced?.68:1-Math.pow(1-t,3),radius=fx.radius*(.2+growth*.8);
         g.save();g.translate(fx.x,fx.y);g.globalAlpha=(1-t)*.82;
-        if(fx.type==='explosion'){
-          const rays=[];for(let i=0;i<24;i++){const a=i*TAU/24,r=radius*(i%2?.62:.96);rays.push([Math.cos(a)*r,Math.sin(a)*r]);}
-          poly(g,rays,'#fff0b9',fx.color,2.5);
-          ellipse(g,0,0,radius,radius*.87,null,fx.color,3*(1-t)+1);
-          ellipse(g,0,0,radius*.45,radius*.4,'#ffc67d');
-        }else if(fx.type==='split'){
-          for(let i=-1;i<=1;i++){const spread=i*radius*.54;line(g,[[-radius*.22,0],[radius*.44,spread*.5],[radius,spread]],fx.color,4*(1-t)+1);ellipse(g,radius,spread,4,4,'#e7ffff');}
+        if(fx.type==='paw'){
+          for(let i=0;i<3;i++){
+            const x=i*42-radius*.6,y=i%2?18:-12;
+            ellipse(g,x,y,10,12,'#ffe6b7','#815235',1.5);
+            for(let j=-1;j<=1;j++)ellipse(g,x+14-Math.abs(j)*3,y+j*10,4,4,'#ffe6b7','#815235',1.5);
+          }
+        }else if(fx.type==='explosion'||fx.type==='feed'){
+          for(let i=0;i<15;i++){
+            const a=i*2.4,d=radius*(.38+.58*(i%4)/3);
+            g.save();g.translate(Math.sin(a)*d,Math.cos(a)*d*.67+80*t*t);g.rotate(a+t*6);
+            if(i===0){ellipse(g,0,0,22,10,'#c8d6c4','#223c39',3);ellipse(g,0,0,10,5,null,'#738a76',2);}
+            else if(i%3)ellipse(g,0,0,11,5,'#ace17f','#466e3c',2);
+            else round(g,-11,-6,22,12,3,'#c65431','#ffe9a9',2);
+            g.restore();
+          }
+        }else if(fx.type==='land'){
+          for(const dir of [-1,1]){
+            for(let i=0;i<4;i++)ellipse(g,dir*radius*(.3+.25*i),-i*6,18,11,'#ffdfaf');
+            ellipse(g,dir*17,0,12,7,'#644035');
+            for(let i=-1;i<=1;i++)ellipse(g,dir*17+i*9,-10,3,4,'#644035');
+          }
         }else{
-          for(let i=-1;i<=1;i++){const x=i*radius*.34;line(g,[[x,-radius*.85],[x,radius*.45]],fx.color,i===0?7:3);}
-          line(g,[[-radius*.32,radius*.25],[0,radius*.62],[radius*.32,radius*.25]],'#e5d4ff',5);
+          for(let i=0;i<8;i++){g.rotate(Math.PI/4);round(g,-3,radius*.6,6,18,3,'#ffe194');}
         }
         g.restore();
       }
@@ -1956,14 +2472,14 @@ STOSS</span></button>
       this.detailVisible=true;
       g.save();g.shadowColor='#123f5340';g.shadowBlur=20;g.shadowOffsetY=5;round(g,f.x,f.y,f.w,f.h,18,'#286e78','#b7decc88',1.5);g.restore();
       g.save();g.beginPath();g.roundRect(f.x+1,f.y+1,f.w-2,f.h-2,17);g.clip();
-      const theme=THEMES[Math.abs(state.level)%THEMES.length],bg=g.createLinearGradient(0,f.y,0,f.y+f.h);bg.addColorStop(0,theme.top);bg.addColorStop(1,theme.bottom);g.fillStyle=bg;g.fillRect(f.x,f.y,f.w,f.h);
+      const theme=THEMES[Math.floor(state.level/4)],bg=g.createLinearGradient(0,f.y,0,f.y+f.h);bg.addColorStop(0,theme.top);bg.addColorStop(1,theme.bottom);g.fillStyle=bg;g.fillRect(f.x,f.y,f.w,f.h);
       for(let x=f.x+24;x<f.x+f.w;x+=64)line(g,[[x,f.y+38],[x,f.y+f.h]],'#d9f7d70c',1);
       const ox=f.x+f.w/2-(b.left+b.right)/2*scale,oy=f.y+f.h-12-FLOOR*scale;
       g.save();g.translate(ox,oy);g.scale(scale,scale);
       round(g,b.left-200,FLOOR-7,b.right-b.left+400,7,0,'#b0ce9a');round(g,b.left-200,FLOOR,b.right-b.left+400,100,0,'#c08b52');line(g,[[b.left-200,FLOOR],[b.right+200,FLOOR]],'#395b50',3);
-      this.drawAbilityEffects(g,0);this.drawTrail(g,time);this.drawBodies(g,state.bodies||[],time,state);this.cosmetic(g,0,time);g.restore();
+      this.rig(g,state,time);this.drawAbilityEffects(g,0);this.drawTrail(g,time);this.drawBodies(g,state.bodies||[],time,state);this.cosmetic(g,0,time);g.restore();
       g.restore();
-      round(g,f.x+11,f.y-12,128,27,10,'#f8df97','#755c35',1.5);this.star(g,f.x+25,f.y+1,6,'#9e6529');g.fillStyle='#58412b';g.font='900 14px system-ui,sans-serif';g.textAlign='left';g.fillText(preview?'FESTUNG':'TREFFER!',f.x+39,f.y+6);
+      round(g,f.x+11,f.y-12,128,27,10,'#f8df97','#755c35',1.5);this.star(g,f.x+25,f.y+1,6,'#9e6529');g.fillStyle='#58412b';g.font='900 14px system-ui,sans-serif';g.textAlign='left';g.fillText(preview?'ZIEL':'TREFFER!',f.x+39,f.y+6);
       // Corner marks show the corresponding area in the lower overview.
       const p=this.screenPoint(b.left,b.top),q=this.screenPoint(b.right,FLOOR);
       const size=7,ink='#ffedb7a8';
@@ -1971,9 +2487,10 @@ STOSS</span></button>
       line(g,[[p.x,q.y-size],[p.x,q.y],[p.x+size,q.y]],ink,1.5);line(g,[[q.x-size,q.y],[q.x,q.y],[q.x,q.y-size]],ink,1.5);
     }
     readyCue(g,state,time,view){
-      if(state.phase!=='ready'||view.screen!=='play'||view.aim?.active||view.fineAimOpen)return;
-      const p=this.screenPoint(SLING.x,SLING.y),radius=this.portrait?25:Math.max(25,48*this.scale);
-      g.save();g.globalAlpha=this.reduced?.7:.62+Math.sin(time*3)*.12;g.strokeStyle=tedColor(state.currentTedType);g.lineWidth=2.2;g.setLineDash([4,7]);g.beginPath();g.arc(p.x,p.y-4,radius,0,TAU);g.stroke();g.setLineDash([]);g.restore();
+      if(state.phase!=='ready'||view.screen!=='play'||view.aim?.active||view.fineAimOpen||state.level!==0||state.shotsUsed)return;
+      const p=this.screenPoint(SLING.x,SLING.y);
+      const x=p.x-24-(this.reduced?0:5*Math.sin(time*4)),y=p.y+14;
+      line(g,[[x+12,y-9],[x-7,y+6],[x-6,y-3],[x-7,y+6],[x+3,y+7]],'#fff2c6',3);
     }
     draw(state,time=0,view={}){
       if(!state)return;time=finite(time);
@@ -1989,9 +2506,10 @@ STOSS</span></button>
       // Ambient motes never overlap the original faces with a colour wash.
       if(!this.reduced){for(let i=0;i<13;i++){const x=(i*197+time*(2+i%3))%W,y=170+(i*89)%300+Math.sin(time*.7+i)*12;ellipse(g,x,y,.8+i%2,.8+i%2,'#f9e1ae25');}}
       const aim=view.aim||{};
-      if(state.phase==='ready'&&view.screen==='play'&&(view.aimVisible||aim.active))this.trajectory(g,view.trajectory||[],time,!!aim.active);
+      if(state.phase==='ready'&&view.screen==='play'&&(view.aimVisible||aim.active))this.trajectory(g,view.trajectory||[],time,!!aim.active,state.currentTedType,view.focus);
       const bodies=Array.isArray(state.bodies)?state.bodies:[];
       for(const body of bodies)if(body.plugin?.game?.kind!=='floor')this.shadow(g,body);
+      this.roomMotion(g,state,time);this.rig(g,state,time);
       this.sling(g,aim,state,false);
       const projectiles=(Array.isArray(state.projectiles)?state.projectiles:state.projectile?[state.projectile]:[]).filter(p=>p&&!p.plugin?.game?.destroyed);
       if(projectiles.length&&['flying','settling'].includes(state.phase)){
@@ -2060,7 +2578,8 @@ STOSS</span></button>
     musicTick(){
       if(!this.ctx||this.muted||!this.playing)return;
       const n=this.step++%32,melody=[659,0,784,0,880,0,784,659,0,523,0,587,659,0,0,0,587,0,659,0,784,0,659,587,0,440,0,523,587,0,0,0];
-      if(melody[n]){this.tone(melody[n],.16,.027,'sine',melody[n]);this.tone(melody[n]*2,.08,.009,'sine',melody[n]*2);}
+      const pitch=[1,1.125,.89,.75,1.25,.84][this.room||0];
+      if(melody[n]){this.tone(pitch*melody[n],.16,.027,'sine',pitch*melody[n]);this.tone(pitch*melody[n]*2,.08,.009,'sine',pitch*melody[n]*2);}
       if(n%8===0)this.tone(n<16?130.81:110,.24,.045,'sine',n<16?130.81:110);
       if(n%4===2)this.noise(.035,.009,2600);
     }
@@ -2069,8 +2588,12 @@ STOSS</span></button>
       if(e.type==='launch'){this.meow();this.noise(.12,.08,700);}
       else if(e.type==='boost'){this.noise(.22,.2,1500);this.tone(180,.15,.14,'triangle',620);}
       else if(e.type==='explosion'){this.noise(.38,.23,220);this.tone(115,.35,.17,'sine',38);this.tone(390,.14,.045,'triangle',110,.03);}
-      else if(e.type==='split'){[440,660,880].forEach((f,i)=>this.tone(f,.14,.085,'sine',f*1.35,i*.04));this.noise(.1,.07,1800);}
-      else if(e.type==='slam'){this.noise(.24,.17,950);this.tone(530,.25,.12,'triangle',70);}
+      else if(e.type==='split'){[410,510,635].forEach((f,i)=>{this.tone(f,.115,.09,'triangle',f*1.55,i*.13);this.tone(f*1.55,.15,.07,'sine',f*.74,i*.13+.11);});this.noise(.1,.07,1800);}
+      else if(e.type==='slam')this.tone(575,.28,.07,'sine',142);
+      else if(e.type==='land'){this.noise(.24,.17,950);this.tone(123,.3,.18,'triangle',44);}
+      else if(e.type==='latch'){this.noise(.045,.13,2700);this.tone(e.kind==='bell'?1047:760,.17,.09,'sine',540);}
+      else if(e.type==='feed'){for(let i=0;i<4;i++)this.tone(430+i*115,.09,.105,'triangle',355,i*.13);}
+
       else if(e.type==='pouch'){this.noise(.14,.16,2400);this.tone(880,.08,.08,'sine',1175);}
       else if(e.type==='laraDown'){this.tone(587,.11,.075,'sine',784);this.tone(1175,.14,.055,'sine',1319,.06);}
       else if(e.type==='burst'){this.noise(.28,.2,460);this.tone(90,.22,.12,'sine',180);[523,784,1047].forEach((f,i)=>this.tone(f,.12,.055,'sine',f*1.2,i*.055));}
@@ -2102,15 +2625,13 @@ STOSS</span></button>
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   const read=(key,fallback)=>{try{const raw=localStorage.getItem('angryTed.'+key);return raw===null?fallback:JSON.parse(raw);}catch{return fallback;}};
   const save=(key,value)=>{try{localStorage.setItem('angryTed.'+key,JSON.stringify(value));}catch{}};
-  // The first six layouts and their five-star records stay valid. Additional
-  // levels extend this array without discarding the existing v3 achievements.
-  const PROGRESS_KEY='progress.v3';
+  const PROGRESS_KEY='progress.v4';
   /* SEARCH ANCHOR: ANGRY_TED_ABILITIES_UI — one action for each queued Ted. */
   const TED_UI={
     classic:{icon:'i-paw',badge:'P',ready:'Im Flug antippen: extra Schub.',active:'Antippen: Pfotenstoß!'},
-    bomb:{icon:'i-bomb',badge:'✹',ready:'Nahe am Bauwerk antippen und zünden.',active:'Antippen: zünden!'},
+    bomb:{icon:'i-bomb',badge:'✹',ready:'Bei der Lasche antippen oder Aufprall abwarten.',active:'Antippen: zünden!'},
     split:{icon:'i-split',badge:'3',ready:'Im Flug antippen: drei Teds im Fächer.',active:'Antippen: teilen!'},
-    heavy:{icon:'i-heavy',badge:'S',ready:'Über dem Dach antippen und stampfen.',active:'Antippen: stampfen!'}
+    heavy:{icon:'i-heavy',badge:'S',ready:'Direkt über dem Ziel stampfen.',active:'Antippen: stampfen!'}
   };
   const shotTypes=index=>Model.LEVELS[index].shots||['classic','classic','classic'];
   const currentType=()=>match.s.currentTedType||shotTypes(level)[Math.min(match.s.shotsUsed,Model.MAX_SHOTS-1)]||'classic';
@@ -2119,7 +2640,13 @@ STOSS</span></button>
     const entry=value?.[i]||{},stars=Math.floor(clamp(Number(entry.stars)||0,0,5)),cleared=entry.cleared===true&&stars>=3;
     return {stars:cleared?stars:Math.min(stars,2),score:Math.floor(clamp(Number(entry.score)||0,0,999999)),cleared};
   });
-  const progress=cleanProgress(read(PROGRESS_KEY,[]));
+  const prior=read('progress.v3',[]);
+  const progress=cleanProgress(read(PROGRESS_KEY,Array.isArray(prior)?prior.slice(0,3):[]));
+  const legacyNext=Array.isArray(prior)&&prior.length>=12&&prior.slice(0,12).every(e=>e?.cleared)?12:0;
+  function resumeIndex(){
+    const next=progress.findIndex((entry,i)=>!entry.cleared&&i>=legacyNext);
+    return next<0?progress.findIndex(entry=>!entry.cleared):next;
+  }
   const audio=new root.AngryTedAudio({muted:!!read('muted',false)});
   const canvas=$('gameCanvas'),renderer=new root.AngryTedRenderer(canvas,root.ANGRY_TED_ASSETS);
   const overlays=['menuOverlay','levelOverlay','pauseOverlay','helpOverlay','resultOverlay','finishOverlay'];
@@ -2159,12 +2686,12 @@ STOSS</span></button>
   }
   function resetAim(){angle=35*Math.PI/180;power=.78;aimVisible=false;updateAim();}
   function cancelDrag(){const active=drag;drag=null;if(active){try{canvas.releasePointerCapture(active.id);}catch{}}canvas.classList.remove('is-aiming');aimVisible=fineAimOpen;}
-  function startLevel(index){
+  function startLevel(index,route=0){
     if(!ready)return;
-    level=clamp(Math.floor(Number(index)||0),0,Model.LEVELS.length-1);cancelDrag();match.dispose();match=Model.create(level);
+    level=clamp(Math.floor(Number(index)||0),0,Model.LEVELS.length-1);cancelDrag();match.dispose();match=Model.create(level);match.setRoute(route);audio.room=Math.floor(level/4);
     resultWait=null;accumulator=0;finishedRun=false;setFineAim(false);resetAim();audio.unlock();show('play');canvas.focus({preventScroll:true});
     announce('Level '+(level+1)+': '+match.s.levelName+'. '+match.s.targetsTotal+' Laras, drei Schüsse. Zuerst '+tedData(currentType()).name+'. '+(Model.LEVELS[level].hint||''));
-    if(level>=6){toast(Model.LEVELS[level].mechanic||tedData(currentType()).description,3800);firstShotHint=false;}
+    if(level>=3){toast(Model.LEVELS[level].subtitle,3000);firstShotHint=false;}
     else if(firstShotHint){toast('Ted zurückziehen und loslassen. Im Flug antippen für den Pfotenstoß.',3500);firstShotHint=false;}
     else toast(Model.LEVELS[level].hint||Model.LEVELS[level].subtitle,2700);
   }
@@ -2176,7 +2703,7 @@ STOSS</span></button>
   function shoot(){
     if(screen!=='play'||match.s.phase!=='ready')return false;
     cancelDrag();setFineAim(false);audio.unlock();const launched=match.launch(angle,power);
-    if(launched){canvas.focus({preventScroll:true});announce(tedData(currentType()).name+' fliegt. '+TED_UI[currentType()].active);syncHUD();}
+    if(launched){$('toast').classList.remove('visible');canvas.focus({preventScroll:true});announce(tedData(currentType()).name+' fliegt. '+TED_UI[currentType()].active);syncHUD();}
     return launched;
   }
   function activateAbility(){if(screen!=='play')return false;audio.unlock();const ok=match.activateAbility?match.activateAbility():match.boost();if(ok){canvas.focus({preventScroll:true});syncHUD();}return ok;}
@@ -2192,7 +2719,7 @@ STOSS</span></button>
     const minY=Math.min(...bodies.map(b=>b.position.y-b.plugin.game.h/2))-30;
     const svg=svgNode('svg',{class:'level-preview',viewBox:[minX,minY,maxX-minX,Model.FLOOR-minY+14].join(' '),'aria-hidden':'true',focusable:'false'});
     svg.append(svgNode('path',{d:'M'+minX+' '+Model.FLOOR+'H'+maxX,stroke:'#26434a','stroke-width':9,'stroke-linecap':'round'}));
-    const colors={box:'#e6a65d',wood:'#a66b37',glass:'#a8e5e6',stone:'#667c85',pouch:'#f4c04f',catnip:'#99bf56'};
+    const colors={clip:'#f8b737',flap:'#dd6338',lid:'#ffb247',key:'#ef7833',pad:'#df9080',basket:'#68baaf',tray:'#e69b55',can:'#be5340',bell:'#ffc74d',box:'#e6a65d',wood:'#a66b37',glass:'#a8e5e6',stone:'#667c85',pouch:'#f4c04f',catnip:'#99bf56'};
     for(const b of [...bodies.filter(b=>b.plugin.game.kind!=='lara'),...bodies.filter(b=>b.plugin.game.kind==='lara')]){const m=b.plugin.game,x=b.position.x-m.w/2,y=b.position.y-m.h/2;
       if(m.kind==='lara'){
         svg.append(svgNode('rect',{x:x+7,y:y+46,width:m.w-14,height:m.h-46,rx:17,fill:'#aa6eaa',stroke:'#293c49','stroke-width':3}));
@@ -2207,21 +2734,40 @@ STOSS</span></button>
     }
     preview.dispose();previews[index]=svg;return svg.cloneNode(true);
   }
-  function renderLevels(){
+  let activeRoom=0;
+  const roomColors=['#42817b','#b45836','#377889','#775677','#508246','#354b70'];
+  // Little cutaway rooms double as keyboard-accessible navigation.
+  function roomDrawing(i){
+    const motif=[
+      '<path fill="#de7e58" d="M22 52V27Q22 17 34 17H86Q98 17 98 27V52Z"/><rect x="15" y="32" width="90" height="21" rx="7" fill="#f3a566"/><path d="M36 35H84M61 20V35"/>',
+      '<rect x="24" y="10" width="36" height="44" rx="4" fill="#9bcaba"/><path d="M24 29H60M51 19V22M51 34V38"/><rect x="62" y="29" width="36" height="25" fill="#dfa66b"/><path d="M67 37H92M75 32H82"/>',
+      '<rect x="20" y="8" width="45" height="47" rx="4" fill="#addbce"/><circle cx="42" cy="34" r="13" fill="#437a89"/><path d="M22 18H65M70 14L109 20"/><path d="M79 16L91 18L88 39H77Z" fill="#ffbc71"/>',
+      '<path d="M15 41H105V49H15ZM20 49V56M98 49V56" fill="#eca75b"/><path d="M44 12L49 36M70 16L69 32" stroke-width="6"/><path d="M32 14L56 9M62 15L78 16" stroke="#ffbf63" stroke-width="7"/>',
+      '<path d="M44 36H77L72 54H49Z" fill="#d4895c"/><path d="M60 35Q23 34 28 10Q58 13 60 35Q62 11 93 12Q89 36 60 35Z" fill="#b5db83"/>',
+      '<rect x="29" y="7" width="62" height="48" rx="7" fill="#cc7456"/><rect x="38" y="13" width="44" height="20" rx="5" fill="#ffde89"/><path d="M41 41H79L74 53H46Z" fill="#bddacb"/><circle cx="60" cy="23" r="6" fill="#d78932"/>'
+    ][i];
+    return '<svg aria-hidden="true" viewBox="0 0 120 62"><path fill="#fff9dc" opacity=".2" d="M0 0H120V62H0Z"/><path d="M0 56H120" stroke="#ffd390" stroke-width="6"/><g stroke="#213d42" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">'+motif+'</g></svg>';
+  }
+  function renderLevels(room=activeRoom){
+    activeRoom=room;
     const grid=$('levelGrid');grid.replaceChildren();
-    const current=progress.findIndex(p=>!p.cleared);
-    const map=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    map.setAttribute('viewBox','0 0 360 112');map.setAttribute('class','fortMap');map.setAttribute('aria-label','Route durch zwölf Festungen');
-    const stops=Model.LEVELS.map((_,j)=>[25+62*(j<6?j:11-j),j<6?29+5*Math.sin(j*2):82+6*Math.sin(j*2)]);
-    map.innerHTML='<path fill="#add99a" d="M0 34Q28 9 70 26T165 20T272 18T360 19V112H0Z"/><path fill="#75bb82" d="M0 77L74 43 112 62 190 39 242 64 328 33 360 44V112H0Z"/><path d="M'+stops.join(' L')+'" fill="none" stroke="#fff4c8" stroke-width="6" stroke-dasharray="7 4" stroke-linecap="round"/>';
-    stops.forEach(([x,y],j)=>{
-      const stop=document.createElementNS(map.namespaceURI,'g');
-      stop.setAttribute('transform','translate('+x+' '+y+')');
-      stop.setAttribute('role','button');stop.setAttribute('tabindex','0');stop.setAttribute('aria-label',(j+1)+' · '+Model.LEVELS[j].name);
-      stop.innerHTML='<circle r="21" fill="transparent"/><circle r="16" stroke="#473e29" stroke-width="2" fill="'+(progress[j].cleared?'#aff370':j===current?'#ffc23f':'#fff4cf')+'"/><text text-anchor="middle" y="5" font-size="15" font-weight="900" fill="#432f23">'+(j+1)+'</text>';
-      stop.onclick=()=>startLevel(j);stop.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startLevel(j);}};map.append(stop);
-    });grid.append(map);
+    const current=resumeIndex();
+    const map=$('house');map.replaceChildren();
+    Model.ROOMS.forEach((name,i)=>{
+      const btn=document.createElement('button');
+      btn.type='button';btn.style.setProperty('--room',roomColors[i]);btn.setAttribute('aria-pressed',String(i===room));
+      const cleared=progress.slice(i*4,i*4+4).filter(q=>q.cleared).length;
+      btn.innerHTML=roomDrawing(i)+'<b>'+name+'</b><small>'+(i*4+1)+'–'+(i*4+4)+' · '+cleared+'/4 '+(cleared===4?'✓':'')+'</small>';
+      btn.onclick=()=>{renderLevels(i);map.children[i].focus({preventScroll:true});grid.scrollTop=0;};
+      map.append(btn);
+    });
+    const old=cleanProgress(read('progress.v3',[])).slice(0,12);
+    const total=old.reduce((sum,x)=>sum+x.stars,0);
+    setText('recordBook',total?'Archiv der ersten 12 Festungen · '+total+' ★ · '+old.reduce((v,e)=>v+e.score,0).toLocaleString('de-CH')+' Punkte':'Alle Level offen · Bestwerte auf diesem Gerät');
     Model.LEVELS.forEach((data,i)=>{
+      if(Math.floor(i/4)!==room)return;
+
+
       const b=document.createElement('button');b.type='button';b.className='level-card';b.dataset.level=String(i);
       b.classList.toggle('completed',progress[i].cleared);b.classList.toggle('attempted',progress[i].stars>0&&!progress[i].cleared);b.classList.toggle('current',i===(current<0?level:current));
       const preview=levelPreview(i),count=targetCounts[i];
@@ -2229,7 +2775,7 @@ STOSS</span></button>
       const label=document.createElement('strong');label.className='level-number';label.textContent=String(i+1);
       const difficulty=document.createElement('small');difficulty.className='level-difficulty';difficulty.textContent=['LEICHT','MITTEL','KNIFFLIG'][(data.difficulty||1)-1]||'MITTEL';
       const name=document.createElement('span');name.className='level-title';name.textContent=data.name;
-      const targets=document.createElement('span');targets.className='level-targets';targets.textContent=count+' LARAS';
+      const targets=document.createElement('span');targets.className='level-targets';targets.textContent='5 ★ · '+data.par+' SCHUSS';
       const meta=document.createElement('span');meta.className='level-meta';meta.append(targets,difficulty);
       const loadout=document.createElement('span');loadout.className='level-loadout';loadout.setAttribute('aria-hidden','true');
       for(const type of shotTypes(i)){const chip=document.createElement('span');chip.className='loadout-type';chip.dataset.type=type;chip.textContent=tedData(type).short;loadout.append(chip);}
@@ -2244,28 +2790,64 @@ STOSS</span></button>
   function result(){
     const s=match.s,won=s.phase==='won';cancelDrag();recordResult();
     $('resultOverlay').dataset.outcome=won?'won':'lost';setText('resultTitle',won?'FUTTER FREI!':'NOCH MAL, TED!');
-    setText('resultSubtitle',won?(s.shotsUsed===1?'Alle '+s.targetsTotal+' Laras mit einem Schuss. Volltreffer!':'Alle '+s.targetsTotal+' Laras erwischt. Die Beutel gehören Ted!'):(s.targetsDown+' von '+s.targetsTotal+' Laras erwischt. '+(Model.LEVELS[level].hint||'Triff die tragenden Stützen.')));
+    setText('resultSubtitle',won?(s.shotsUsed===1?'Alle Laras mit einem Schuss. Volltreffer!':'Alle Laras erwischt. Ted kommt ans Futter!'):(s.targetsDown+' von '+s.targetsTotal+' Laras erwischt. '+(Model.LEVELS[level].hint||'Triff die tragenden Stützen.')));
     const stars=$('resultStars');stars.replaceChildren();for(let i=0;i<5;i++){const star=document.createElement('span');star.className=i<s.stars?'earned':'empty';star.textContent=i<s.stars?'★':'☆';star.style.setProperty('--star-index',String(i));star.setAttribute('aria-hidden','true');stars.append(star);}stars.setAttribute('aria-label',s.stars+' von 5 Sternen');
     setText('resultScore',s.score.toLocaleString('de-DE'));setText('resultPouches',s.pouchesCollected+' / '+s.pouchesTotal);setText('resultShots',s.shotsUsed+' / '+Model.MAX_SHOTS);
     setText('resultLaras',s.targetsDown+' / '+s.targetsTotal);
-    const half=Math.ceil(s.targetsTotal/2);
-    setText('resultGoals','Alle Laras: 5 ★ mit 1 Schuss · 4 ★ mit 2 · 3 ★ mit 3. Sonst 2 ★ ab '+half+' '+(half===1?'Lara':'Laras')+', darunter 1 ★.');
+    if(!won&&s.requiresRelease&&!s.released)setText('resultSubtitle',taskHint(s));
+    setText('resultGoals','5 ★ bis '+s.par+' Schuss · '+(s.par===1?'4 ★ mit 2 · 3 ★ mit 3':'4 ★ mit 3 Schüssen')+' · Beutel zählen als Bonus.');
+    hide('story',!won||level!==23);
+    if(won&&level===23){$('lastLara').src=photos.lara;$('lastTed').src=photos.ted;}
     hide('nextBtn',!won);setText('nextBtn',nextLevel()<0?'FINALE ANSEHEN':level===Model.LEVELS.length-1?'WEITER MIT LEVEL '+(nextLevel()+1):'NÄCHSTES LEVEL');
     show('result',won?'nextBtn':'retryBtn');announce(won?'Alle Laras erwischt. '+s.stars+' von 5 Sternen.':s.targetsDown+' von '+s.targetsTotal+' Laras erwischt. '+s.stars+' von 5 Sternen. Versuche es noch einmal.');
   }
   function finish(){finishedRun=true;setText('finishScore',progress.reduce((a,b)=>a+b.score,0).toLocaleString('de-DE'));setText('finishStars',progress.reduce((a,b)=>a+b.stars,0)+' / '+Model.LEVELS.length*5);show('finish','finishRetryBtn');audio.event({type:'win'});}
+  function focusPoint(s){
+    const type=s.currentTedType;
+    if(type==='heavy')return ({12:847,13:730,14:884,15:849,19:916,21:803,23:892})[s.level]||850;
+    if(type==='split')return s.level===19?495:Model.LEVELS[s.level].focus;
+    if(type==='bomb')return ({4:790,5:836,7:805,11:900,18:703,21:753,23:818})[s.level]||775;
+    return s.level===7?621:Math.min(565,Model.LEVELS[s.level].focus);
+  }
+  function timing(s){
+    return s.level>=3 && s.abilityAvailable && s.phase==='flying' && s.projectile &&
+      Math.abs(s.projectile.position.x-focusPoint(s))<(s.currentTedType==='heavy'?82:98);
+  }
+  $('switchTed').onclick=()=>{
+    const s=match.s;
+    if(screen==='play'&&match.setRoute(1-s.route)){
+      updateAim();syncHUD();toast(s.shotTypes.map(t=>TED_UI[t].badge+' '+tedData(t).short).join(' · '),1300);
+    }
+  };
+  function taskHint(s){
+    if(s.level===17 && !s.released)return Model.LEVELS[s.level].hint;
+    if(s.requiresRelease && !s.released && s.targetsDown===s.targetsTotal)
+      return 'Das Regal hängt noch! '+Model.LEVELS[s.level].hint;
+    if(s.released)return s.targetsDown===s.targetsTotal?'Geschafft!':'Regal gelöst! Wirf die übrigen Laras um.';
+    if(s.level===23){
+      if(s.sideOpen)return 'Die Schublade ist offen. Boom bei der roten Lasche zünden.';
+      if(s.topOpen)return 'Der Deckel ist frei. Direkt über den Pfeilen stampfen.';
+      return s.route?'Mit Pfotenschub den unteren Griff treffen. Dann Boom ins Fach.':'Trio an die zwei Klammern. Dann auf den Deckel stampfen.';
+    }
+    if(s.laundry)return 'Der Korb ist weg. Boom an der roten Lasche zünden.';
+    if(s.topOpen)return 'Die Werkbank ist weg. Auf den Deckel der Kiste stampfen.';
+    return Model.LEVELS[s.level].hint;
+  }
   function syncHUD(){
     const s=match.s,data=Model.LEVELS[level],type=currentType(),ted=tedData(type),ui=TED_UI[type]||TED_UI.classic;
     const canFire=screen==='play'&&s.phase==='ready',canBoost=screen==='play'&&['flying','settling'].includes(s.phase)&&(s.abilityAvailable??s.boostAvailable);
-    setText('levelLabel','LEVEL '+(level+1)+' / '+Model.LEVELS.length);setText('levelName',s.levelName);setText('shotsCount',s.shotsLeft+' / '+Model.MAX_SHOTS);
-    setText('scoreValue',Math.round(s.score).toLocaleString('de-DE'));setText('pouchCount',s.pouchesCollected+' / '+s.pouchesTotal);setText('levelHint',data.hint||data.subtitle);
+    hide('switchTed',!(canFire&&!s.shotsUsed&&data.alternative&&!fineAimOpen));
+    if(data.alternative)setText('switchTed','↔ '+tedData((s.route?data.shots:data.alternative)[0]).short+' zuerst');
+    $('boostBtn').classList.toggle('goodTime',!!timing(s));
+    setText('levelLabel',(level+1)+' / 24 · '+s.room);setText('levelName',s.levelName);setText('shotsCount',s.shotsLeft+' / '+Model.MAX_SHOTS);
+    setText('scoreValue',Math.round(s.score).toLocaleString('de-DE'));setText('pouchCount',s.pouchesCollected+' / '+s.pouchesTotal);setText('levelHint',taskHint(s));
     setText('laraCount',s.targetsDown+' / '+s.targetsTotal);$('laraCount')?.setAttribute('aria-label',s.targetsDown+' von '+s.targetsTotal+' Laras erwischt');
-    setText('levelProgress','★ '+progress[level].stars+'/5');$('levelProgress')?.setAttribute('aria-label','Bestergebnis: '+progress[level].stars+' von 5 Sternen');
+    setText('levelProgress','5 ★ · '+s.par+' Schuss');$('levelProgress')?.setAttribute('aria-label','Fünf Sterne bis '+s.par+' Schuss. Bestwert '+progress[level].stars+' von fünf Sternen.');
     $('controls').dataset.phase=s.phase;$('controls').dataset.ability=String(!!canBoost);$('fireBtn').disabled=!canFire;$('aimAngle').disabled=!canFire;$('aimPower').disabled=!canFire;$('boostBtn').disabled=!canBoost;
     hide('boostBtn',!canBoost);hide('fineAimBtn',!canFire);$('boostBtn').classList.toggle('available',canBoost);
     $('boostBtn').dataset.type=type;$('boostBtn').setAttribute('aria-label',ted.label+' – Fähigkeit von '+ted.name);$('boostBtn').title=ted.label+' · Leertaste';
     $('abilityIcon')?.setAttribute('href','#'+ui.icon);setText('abilityLabel',type==='classic'?'PFOTEN\nSTOSS':ted.label);setText('tedTypeName',ted.name);
-    const queue=$('shotQueue');if(queue){const types=shotTypes(level);queue.setAttribute('aria-label',s.shotsLeft+' Schüsse übrig. '+types.slice(s.shotsUsed).map(t=>tedData(t).name).join(', '));[...queue.children].forEach((token,i)=>{const t=types[i]||'classic';token.dataset.type=t;token.title=tedData(t).name;token.querySelector('.shot-type-badge').textContent=TED_UI[t].badge;token.classList.toggle('used',i<s.shotsUsed);token.classList.toggle('current',canFire&&i===s.shotsUsed);});}
+    const queue=$('shotQueue');if(queue){const types=s.shotTypes;queue.setAttribute('aria-label',s.shotsLeft+' Schüsse übrig. '+types.slice(s.shotsUsed).map(t=>tedData(t).name).join(', '));[...queue.children].forEach((token,i)=>{const t=types[i]||'classic';token.dataset.type=t;token.title=tedData(t).name;token.querySelector('.shot-type-badge').textContent=TED_UI[t].badge;token.classList.toggle('used',i<s.shotsUsed);token.classList.toggle('current',canFire&&i===s.shotsUsed);});}
     const hint=s.phase==='ready'?(fineAimOpen?'Winkel wählen. Kraft dosieren. Schuss!':ui.ready):canBoost?(type==='bomb'&&Number.isFinite(s.fuseRemaining)?'Antippen: jetzt zünden!':ui.active):s.phase==='won'?'ALLE LARAS ERWISCHT!':s.phase==='lost'?'Neuer Versuch, neues Glück.':'Die Kettenreaktion läuft …';
     setText('shotHint',hint);setText('tedTypeHint',hint);
   }
@@ -2273,8 +2855,9 @@ STOSS</span></button>
     const list=match.events.splice(0);if(!list.length)return;renderer.consume(list);
     let lastLara=null;
     for(const e of list){audio.event(e);
+      if(e.type==='latch'||e.type==='feed')syncHUD();
       if(e.type==='win'||e.type==='lose')resultWait=e.type==='win'?1.15:.65;
-      else if(e.type==='ready'){updateAim();aimVisible=false;announce('Nächster Schuss: '+tedData(currentType()).name+'. Noch '+match.s.shotsLeft+' Versuche.');syncHUD();}
+      else if(e.type==='ready'){toast(taskHint(match.s),3500);updateAim();aimVisible=false;announce('Nächster Schuss: '+tedData(currentType()).name+'. Noch '+match.s.shotsLeft+' Versuche.');syncHUD();}
       else if(e.type==='boost')toast('PFOTENSTOSS!',700);
       else if(e.type==='explosion'){toast('BOOM-TED!',900);syncHUD();}
       else if(e.type==='split'){toast('DREIFACH-TED!',900);syncHUD();}
@@ -2283,7 +2866,10 @@ STOSS</span></button>
       else if(e.type==='pouch')announce('Nassfutterbeutel eingesammelt.');
       else if(e.type==='laraDown')lastLara=e;
     }
-    if(lastLara){const remaining=lastLara.remaining;toast(remaining>0?'ERWISCHT! Noch '+remaining+' '+(remaining===1?'Lara':'Laras')+'.':'ALLE LARAS ERWISCHT!',1300);announce(match.s.targetsDown+' von '+match.s.targetsTotal+' Laras erwischt.');syncHUD();}
+    if(lastLara&&match.s.requiresRelease&&!match.s.released&&match.s.targetsDown===match.s.targetsTotal){
+      toast(level===17?'Jetzt noch eine Klammer lösen!':'Alle Laras erwischt! Jetzt noch das Regal lösen.',2200);
+    }
+    if(lastLara&&(!match.s.requiresRelease||match.s.released||match.s.targetsDown<match.s.targetsTotal)){const remaining=lastLara.remaining;toast(remaining>0?'ERWISCHT! Noch '+remaining+' '+(remaining===1?'Lara':'Laras')+'.':'ALLE LARAS ERWISCHT!',1300);announce(match.s.targetsDown+' von '+match.s.targetsTotal+' Laras erwischt.');syncHUD();}
   }
 
   /* SEARCH ANCHOR: ANGRY_TED_POINTER — forgiving touch pull, never charge cancelled gestures. */
@@ -2312,11 +2898,11 @@ STOSS</span></button>
   $('fineAimBtn')?.addEventListener('click',()=>{setFineAim(!fineAimOpen,true);syncHUD();});
   $('closeFineAimBtn')?.addEventListener('click',()=>{setFineAim(false,true);syncHUD();});
   $('fireBtn').addEventListener('click',shoot);$('boostBtn').addEventListener('click',boost);
-  $('startBtn').addEventListener('click',()=>{const next=progress.findIndex(p=>!p.cleared);startLevel(next<0?0:next);});
-  $('levelSelectBtn').addEventListener('click',()=>{renderLevels();show('levels','closeLevelsBtn');});$('closeLevelsBtn').addEventListener('click',menu);
+  $('startBtn').addEventListener('click',()=>{const next=resumeIndex();startLevel(next<0?0:next);});
+  $('levelSelectBtn').addEventListener('click',()=>{renderLevels(Math.floor(Math.max(0,resumeIndex())/4));show('levels','closeLevelsBtn');});$('closeLevelsBtn').addEventListener('click',menu);
   for(const id of ['helpBtn','helpPlayBtn','pauseHelpBtn'])$(id)?.addEventListener('click',openHelp);$('closeHelpBtn').addEventListener('click',closeHelp);
   $('pauseBtn').addEventListener('click',pause);$('resumeBtn').addEventListener('click',resume);
-  for(const id of ['restartBtn','pauseRestartBtn','retryBtn'])$(id).addEventListener('click',()=>startLevel(level));
+  for(const id of ['restartBtn','pauseRestartBtn','retryBtn'])$(id).addEventListener('click',()=>startLevel(level,match.s.route));
   for(const id of ['pauseMenuBtn','resultMenuBtn','finishMenuBtn'])$(id).addEventListener('click',menu);
   $('finishRetryBtn').addEventListener('click',()=>startLevel(0));$('nextBtn').addEventListener('click',()=>{if(match.s.phase!=='won')return;const next=nextLevel();if(next>=0)startLevel(next);else finish();});
   $('soundBtn').addEventListener('click',()=>{audio.unlock();audio.setMuted(!audio.muted);save('muted',audio.muted);soundState();});
@@ -2329,7 +2915,7 @@ STOSS</span></button>
     }
     if((tag==='BUTTON'||tag==='A')&&(event.code==='Enter'||event.code==='Space'))return;
     if(screen==='menu'&&event.code==='Enter'){event.preventDefault();$('startBtn').click();return;}if(screen!=='play')return;
-    if(event.code==='KeyR'){event.preventDefault();if(!event.repeat)startLevel(level);return;}
+    if(event.code==='KeyR'){event.preventDefault();if(!event.repeat)startLevel(level,match.s.route);return;}
     if(event.code==='Space'){event.preventDefault();if(!event.repeat)boost();return;}
     if(event.code==='Enter'){event.preventDefault();if(!event.repeat)shoot();return;}
     if(match.s.phase==='ready'){
@@ -2347,8 +2933,8 @@ STOSS</span></button>
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelDrag();pause();audio.suspend();}});root.addEventListener('pagehide',()=>{cancelDrag();pause();audio.suspend();});
   function frame(ms){
     root.requestAnimationFrame(frame);const elapsed=Math.min(.05,lastTime?(ms-lastTime)/1000:0);lastTime=ms;if(!ready)return;
-    if(screen==='play'){accumulator+=elapsed;while(accumulator>=1/60){match.step(1/60);events();accumulator-=1/60;}if(resultWait!==null){resultWait-=elapsed;if(resultWait<=0){resultWait=null;result();}}}else accumulator=0;
-    const pull=110*power;renderer.draw(match.s,ms/1000,{aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:reduced,fineAimOpen,aimVisible});
+    if(screen==='play'){accumulator+=elapsed*(timing(match.s) ? .32 : 1);while(accumulator>=1/60){match.step(1/60);events();accumulator-=1/60;}if(resultWait!==null){resultWait-=elapsed;if(resultWait<=0){resultWait=null;result();}}}else accumulator=0;
+    const pull=110*power;renderer.draw(match.s,ms/1000,{focus:focusPoint(match.s),aim:{angle,power,pullX:-Math.cos(angle)*pull,pullY:Math.sin(angle)*pull,active:!!drag},trajectory:match.s.phase==='ready'&&screen==='play'&&aimVisible?trajectory:[],screen,reducedMotion:reduced,fineAimOpen,aimVisible});
     hudTime+=elapsed;if(hudTime>.07){syncHUD();hudTime=0;}
   }
   renderer.ready.then(()=>{
@@ -2357,7 +2943,7 @@ STOSS</span></button>
 
     $('startBtn').disabled=false;makeQueue();renderLevels();soundState();resize();updateAim();show('menu');
   }).catch(error=>{console.error('Angry Ted konnte nicht starten.',error);setText('loadingNotice','Das Spiel konnte nicht geladen werden. Bitte lade die Seite neu.');$('startBtn').disabled=true;});
-  root.AngryTedGame={startLevel,restart:()=>startLevel(level),pause,resume,shoot,boost,activateAbility,getState:()=>({screen,level,ready,angle,power,fineAimOpen,aimVisible,model:match.s,finishedRun,progress:progress.map(p=>({...p}))})};
+  root.AngryTedGame={startLevel,restart:()=>startLevel(level,match.s.route),pause,resume,shoot,boost,activateAbility,getState:()=>({screen,level,ready,angle,power,fineAimOpen,aimVisible,model:match.s,finishedRun,progress:progress.map(p=>({...p}))})};
   resize();root.requestAnimationFrame(frame);
 })(window);
 </script>
