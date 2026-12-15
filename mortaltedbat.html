@@ -398,6 +398,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
 .import-buttons {display:flex;align-items:center;flex-wrap:wrap;gap:5px 16px;margin-top:12px}
 .import-buttons .secondary-button,.import-buttons .text-button {font-size:13px}
 .music-import .settings-note {font-size:12px;color:#8396a3;margin-top:9px}
+.music-credit a {color:#c5d4de;text-decoration:underline;text-underline-offset:2px}
 .touch-size-setting {display:none}
 .touch-mode .touch-size-setting {display:block}
 .settings-card>.primary-button {margin-top:22px}
@@ -992,10 +993,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   <section id="settingsOverlay" class="dialog-overlay utility-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card settings-card"><div class="modal-title-row"><div><span class="eyebrow">DEIN SETUP</span><h2 id="settingsTitle">AUDIO & OPTIONEN</h2></div><button id="closeSettingsBtn" class="icon-button close-button" type="button" aria-label="Optionen schließen"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="setting-row"><div><strong>Ton</strong><span>Effekte, Musik und Sprecher ein- oder ausschalten</span></div><button id="effectsToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Gesamten Ton ein- oder ausschalten"><i></i></button></div>
-      <div class="setting-row"><div><strong>Arcade-Musik</strong><span>Eigener 90er-Techno für die Arena</span></div><button id="musicToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Musik"><i></i></button></div>
+      <div class="setting-row"><div><strong>Arcade-Musik</strong><span>Hintergrundmusik für die Arena</span></div><button id="musicToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Musik"><i></i></button></div>
       <div class="setting-row"><div><strong>Sprecher</strong><span>Lokale Stimme, wenn dein Gerät sie anbietet</span></div><button id="voiceToggle" class="switch-button" type="button" role="switch" aria-checked="true" aria-label="Sprecheransagen"><i></i></button></div>
       <label class="range-label" for="volumeRange"><span>Lautstärke</span><output id="volumeValue" for="volumeRange">70 %</output></label><input id="volumeRange" type="range" min="0" max="1" step="0.05" value="0.7">
-      <div class="music-import"><div><strong>Dein Arena-Track</strong><p id="musicName">Eigener Arcade-Soundtrack</p></div><div class="import-buttons"><button id="musicImportBtn" class="secondary-button" type="button">Audiodatei wählen</button><button id="musicClearBtn" class="text-button hidden" type="button">Zurück zum Arcade-Beat</button></div><input id="musicFileInput" class="visually-hidden" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" aria-label="Eigene Musik auswählen"><p class="settings-note">Eine eigene Datei kannst du hier direkt abspielen. Sie bleibt auf deinem Gerät.</p></div>
+      <div class="music-import"><div><strong>Dein Arena-Track</strong><p id="musicName">Eigener Arcade-Soundtrack</p></div><div class="import-buttons"><button id="musicImportBtn" class="secondary-button" type="button">Audiodatei wählen</button><button id="musicClearBtn" class="text-button hidden" type="button">Zurück zum Arcade-Beat</button></div><input id="musicFileInput" class="visually-hidden" type="file" accept="audio/*,.mp3,.ogg,.wav,.m4a" aria-label="Eigene Musik auswählen"><p class="settings-note">Eine eigene Datei kannst du hier direkt abspielen. Sie bleibt auf deinem Gerät.</p>
+        <p class="settings-note music-credit hidden" id="soundtrackCredit">«Mortal Kombat» von <a href="https://soundcloud.com/cristianpinn/mortal-kombat" target="_blank" rel="noopener">MusiKris</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="license noopener">CC BY-SA</a></p>
+      </div>
       <div class="touch-size-setting"><label class="range-label" for="touchScaleRange"><span>Größe der Touch-Tasten</span><output id="touchScaleValue" for="touchScaleRange">100 %</output></label><input id="touchScaleRange" type="range" min="0.85" max="1.25" step="0.05" value="1"></div>
       <button id="settingsDoneBtn" class="primary-button" type="button">BEREIT</button>
     </div>
@@ -2432,8 +2435,11 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       if (!file || !Number.isFinite(file.size) || !file.size) throw new Error('Bitte eine Audiodatei auswählen.');
       if (file.size > 50 * 1024 * 1024) throw new Error('Die Musikdatei darf höchstens 50 MB groß sein.');
       if (!(String(file.type || '').startsWith('audio/') || /\.(mp3|m4a|aac|ogg|wav|webm|flac)$/i.test(file.name || ''))) throw new Error('Bitte MP3, M4A, WAV oder eine andere Audiodatei wählen.');
+      return this.loadMusic(URL.createObjectURL(file), String(file.name || 'Eigene Musik'));
+    }
+
+    async loadMusic(url, name) {
       const serial = ++this.importSerial;
-      const url = URL.createObjectURL(file);
       let player;
       try {
         player = new Audio();
@@ -2457,13 +2463,13 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
         if (serial !== this.importSerial) throw new Error('Musikauswahl wurde ersetzt.');
         this._pauseMusic();
         this._releaseImported();
-        this.imported = {audio: player, url, name: String(file.name || 'Eigene Musik')};
+        this.imported = {audio: player, url, name};
         this._applyLevels();
         this._resumeMusic();
         return {name: this.imported.name};
       } catch (error) {
         if (player) { player.pause(); player.removeAttribute('src'); player.load(); }
-        URL.revokeObjectURL(url);
+        if (url.startsWith('blob:')) URL.revokeObjectURL(url);
         throw error;
       }
     }
@@ -2474,7 +2480,7 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      URL.revokeObjectURL(url);
+      if (url.startsWith('blob:')) URL.revokeObjectURL(url);
       this.imported = null;
     }
 
@@ -4056,6 +4062,12 @@ body:not(.playing) .toast {bottom:max(28px,env(safe-area-inset-bottom))}
   renderer.ready.then(()=>{
     ready=true;UI.setPreferences(prefs);UI.setReady(true);UI.setMusicName(audio.getMusicLabel());menu();preview();
     document.dispatchEvent(new CustomEvent('tedbat:ready',{detail:prefs}));
+    if(window.location.protocol!=='file:'){
+      audio.loadMusic('assets/audio/mortaltedbat-musikris.mp3','Mortal Kombat · MusiKris').then(({name})=>{
+        document.getElementById('soundtrackCredit').classList.remove('hidden');
+        UI.setMusicName(name);
+      }).catch(()=>{ /* The built-in arcade score handles an unavailable track. */ });
+    }
   }).catch(error=>{UI.setReady(false);UI.toast(error.message);});
   requestAnimationFrame(loop);
 })();
