@@ -286,8 +286,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
   const pulse=new T.Mesh(new T.BoxGeometry(.052,.006,.005),stripe);
   pulse.renderOrder=902;structure.add(pulse);
   const charm=tag(structure,paint);
-  let current=-1,model=null,pendulum=0,velocity=0;
-  const cadence=[10.3,11.3,8.6,7.85,9.9,11.05,11.6,10.1];
+  let current=-1,model=null,pendulum=0,velocity=0,lowering=0,carry=0,tiltSide=0;
   function equip(id){
     if(current===id)return;
     current=id;model=design(id);body.geometry=model.geo;
@@ -299,14 +298,18 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     pendulum=velocity=0;
     flash.position.set(0,-.15,model.end-.041);
   }
-  function reset(){root.visible=false;}
+  function reset(){root.visible=false;lowering=carry=tiltSide=0;}
   reset();
-  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false}){
+  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0}){
     equip(weapon);
     root.visible=true;
     const {short,heavy,tower}=model;
-    const ads=clamp(aim),free=1-ads,cycle=time*cadence[weapon],walk=calm?0:moving*free;
-    const run=clamp(sprint)*free,bump=calm?0:clamp(kick),drop=clamp(swap);
+    const spring=1-Math.exp(-dt*12);
+    lowering+=(clamp(interaction*4)-lowering)*spring;
+    carry+=(sprint-carry)*spring;
+    tiltSide+=(lean-tiltSide)*spring;
+    const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon,walk=calm?0:moving*free;
+    const run=calm?0:carry*free,bump=calm?0:clamp(kick),drop=clamp(swap);
     const load=Math.sin(clamp(reload)*PI),tilt=load*(calm?.21:1);
     const scale=Math.tan(camera.fov*PI/360)/.666;
     const width=Math.min(1,Math.max(.67+.11*ads,camera.aspect*1.18));
@@ -327,6 +330,16 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     left.rotation.set(.21*travel,.19*travel,-.4*tilt);
     right.position.set(.029,-.259-.022*load,weapon===6?.09:.175);
     right.rotation.z=-.08*tilt;
+    if(!calm){
+      const weight=heavy?1.19:tower?1.12:short?.78:1;
+      const drag=free*weight;
+      structure.position.x+=drag*(tiltSide*.012+.012*run*Math.cos(cycle));
+      structure.position.y-=drag*(.17*lowering+.032*landing+.016*run*Math.cos(2*cycle));
+      structure.rotation.x-=drag*(lowering*.21+landing*.046);
+      structure.rotation.z+=drag*(.035*tiltSide+Math.cos(cycle)*run*.032);
+      left.rotation.z+=.045*walk*Math.sin(cycle+.21);
+      right.rotation.z+=.031*run*Math.cos(cycle+.44);
+    }
     const tick=clamp(dt*24)/24;
     const drive=swing*walk*.32+tilt*.55+push*6-drop*.42;
     velocity+=((drive-pendulum)*108-velocity*8)*tick;

@@ -1,0 +1,13 @@
+/* Field captions stay inside the original touch-safe area. */
+#hud #objective{border-left:2px solid #dbba72;background:linear-gradient(90deg,#0914169e,transparent);color:#f3f5ed}
+#hud #objective b{color:#e3c88e}
+#hud #notice:not(:empty){background:linear-gradient(90deg,transparent,#061014b5 12% 86%,transparent);text-align:center;text-shadow:0 2px 2px #02070b,0 0 4px #08131b;border:0}
+#hud #notice img{display:none}
+#hud #notice b{color:#a7d799}
+#hud #marker strong{color:#ffda70}
+#hud #stamp,#hud #timer,#hud #saved{letter-spacing:.025em}
+#hud #timer.urgent{color:#ffad91}
+#hud.in-field #map{visibility:hidden}
+#hud #ribbon{font-size:clamp(10px,1.35vmin,15px);letter-spacing:.13em}
+#hud #stamp{max-width:min(82vw,570px);white-space:normal;line-height:1.4}
+@media(max-height:440px){#hud #notice:not(:empty){max-width:53%;font-size:12px}#hud #timer{font-size:11px}}

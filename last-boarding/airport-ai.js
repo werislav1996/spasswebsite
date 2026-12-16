@@ -60,7 +60,7 @@ window.createAirportAI=function({foes,walkable,sight}){
   function reset(){
     nextCall=0;
     foes.forEach((f,id)=>{
-      const [speed,space,radius,period]=roles[f.role];
+      const [speed,space,radius,period]=roles[f.role]||roles[f.role==='commander'?'elite':'crew'];
       f.brain={id,speed,space,radius,period,mode:'patrol',side:id%2?1:-1,
         active:false,think:0,change:0,stop:0,route:[],vx:0,vz:0,
         destX:f.start,destZ:f.originZ,lastX:f.start,lastZ:f.originZ,
@@ -70,6 +70,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     });
   }
   function bounds(f){
+    if(f.sector)return boardingOperation.bounds(f.sector);
     if(f.captain||f.event==='cabin')return [-10.8,f.captain?10.54:2.1,-30.49,-29.71];
     if(f.stage===5)return [-6.91,-5.09,-27.45,-19.4];
     if(f.originZ>0)return [-15.5,15.5,4.5,19.5];
@@ -82,7 +83,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     b.destX=clamp(f.start+(px-f.start)*scale,l,r);
     b.destZ=clamp(f.originZ+(pz-f.originZ)*scale,t,d);
     b.route.length=0;b.blocked=0;
-    if(f.stage>=5)return;
+    if(f.stage>=5||f.sector)return;
     if(walkable(b.destX,b.destZ)&&sight(f.x,f.z,b.destX,b.destZ))return;
     b.grid=floor(f.originZ>0);
     b.grid.route(f,b.destX,b.destZ,b.route);

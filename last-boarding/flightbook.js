@@ -8,7 +8,8 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     return c&&Number.isInteger(c.stage)&&c.stage>=1&&c.stage<=6&&
       Number.isFinite(c.x)&&Number.isFinite(c.z)&&Number.isFinite(c.yaw)&&Number.isFinite(c.clock)&&
       c.story&&typeof c.story.route==='string'&&[0,1,2].includes(c.story.level)&&
-      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&c.health.length===foes.length&&
+      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&(c.health.length===foes.length||(foes.length===22&&c.health.length===15))&&
+      (!c.story.sector||window.boardingOperation?.valid(c.story))&&
       c.health.every(Number.isFinite);
   }
   const gearId=n=>Number.isInteger(n)&&n>=0&&n<window.boardingGear.length;
@@ -17,7 +18,8 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     if(!valid(c))return null;
     // Keep the v1 save untouched. Old runs inside B7 or on board must not go back through locked doors.
     const beyond=c.stage>=5||c.story.gate;
-    return {...c,gear:isPair(c.gear)?c.gear:[0,1],
+    const health=c.health.concat(foes.slice(c.health.length).map(f=>f.maxHp));
+    return {...c,health,gear:isPair(c.gear)?c.gear:[0,1],
       story:{legacySkip:!!beyond&&c.story.towerDone===undefined,towerDone:!!beyond,sorted:!!beyond,towerBonus:false,sortBonus:false,...c.story}};
   }
   try{
@@ -214,7 +216,8 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
       if(!stats.retries)award('Direktflug');
       if(bonus)award('Stammgast');
       if(level===2)award('Veteran');
-      if(story.route==='cafe')award('Crewmitglied');else award('Lounge-Gast');
+      if(story.route==='cafe')award('Crewmitglied');
+      if(story.route==='lounge'||(story.found&2))award('Lounge-Gast');
       persist();
       const stars=1+Number(!stats.retries)+Number(story.rescued||story.found===63);
       return '★'.repeat(stars)+'☆'.repeat(3-stars)+'   /   '+levels[level]+(record?'   /   Bestzeit':'');

@@ -1,12 +1,12 @@
 'use strict';
-window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
+window.boardingDispatch=function({$,book,chapters,calm,say,stopVoice,click,startRace}){
   const medalInfo=[
-    ['Letzter Aufruf','Den Koffer zu Ted bringen'],['Adlerauge','Den Tower-Bonus holen'],
-    ['Gepäckprofi','Höchstens zwei Sortierfehler'],['Katzenretter','Die Katze am Schalter finden'],
-    ['Goldpfote','Die ersten drei Pfoten in einer Mission'],['Spürnase','Alle sechs Pfoten in einem Lauf'],
+    ['Letzter Aufruf','Den Koffer zu Ted bringen'],['Adlerauge','Tower in einer Minute verlassen'],
+    ['Gepäckprofi','Frachthalle in einer Minute durchqueren'],['Katzenretter','Die Katze am Schalter finden'],
+    ['Goldpfote','Die ersten drei Akten in einer Mission'],['Spürnase','Alle sechs Akten in einem Lauf'],
     ['Direktflug','Ohne Neustart durchkommen'],['Stammgast','Den Snack im Shop finden'],
     ['Veteran','Auf Veteran gewinnen'],['Crewmitglied','Über Duty-free zum Ziel'],
-    ['Lounge-Gast','Über die Lounge zum Ziel'],['Erste Klasse','Beide Stationsboni in einem Lauf'],
+    ['Lounge-Gast','Die Geheimakte in der Lounge sichern'],['Erste Klasse','Beide Stationsboni in einem Lauf'],
     ['Expressflug','Kampagne in höchstens sechs Minuten'],['Gegen die Uhr','Zeitrennen in höchstens sechs Minuten']
   ];
   const stops=['Ankunft','Lounge','Flugzeugheck','Gepäckausgabe','Personaltrakt','Fluggastbrücke'];
@@ -51,22 +51,31 @@ window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
     ['General Ted','Regie, Stunts und Verpflegung','„Schnitt! Das war Trockenfutter. Noch einmal ab Gate B7.“'],
     ['TED 141','Martin City → Mallorca','Danke fürs Mitfliegen. Bitte lasst die Sitzpolster diesmal im Flugzeug.']
   ];
+  const takes=[0,1,2,3,0,2,1];
+  for(const key of ['land','tin','spy']){
+    const [speaker,line]=operationRadio[key];
+    scenes.push([speaker,'Nach der Landung','„'+line+'“']);
+  }
   let timer;
   const cards=scenes.map(([who,role,line])=>{
     const div=make('section','reel','');div.innerHTML='<strong>'+who+'</strong><small>'+role+'</small><p>'+line+'</p>';return div;
   });
+  $('reel').replaceChildren(...cards);
   $('creditsBtn').onclick=()=>{
-    let n=0;
-    const next=()=>{
-      const index=n%cards.length;
-      $('roll').dataset.take=String(index);
-      cards.forEach((c,k)=>c.hidden=!calm&&k!==index);
-      if(index<3&&!calm)say(scenes[index][2].slice(1,-1));
+    const show=index=>{
+      clearTimeout(timer);
+      $('roll').dataset.take=String(takes[index]);
+      $('afterRoll').hidden=calm||index>=4;
+      cards.forEach((card,i)=>card.hidden=!calm&&i!==index);
+      if(calm)return;
+      if(index!==3)say(scenes[index][2].slice(1,-1),scenes[index][0]);
+      if(index+1<cards.length)timer=setTimeout(()=>show(index+1),index<3?5300:3800);
     };
-    next();$('roll').showModal();
-    if(!calm)timer=setInterval(()=>{n++;next();},3800);
+    $('afterRoll').onclick=()=>show(4);
+    show(0);$('roll').showModal();$('roll').scrollTop=0;
   };
-  $('quitRoll').onclick=()=>$('roll').close();$('roll').onclose=()=>clearInterval(timer);
+  $('quitRoll').onclick=()=>$('roll').close();
+  $('roll').onclose=()=>{clearTimeout(timer);stopVoice();};
   const sync=()=>$('full').textContent=document.fullscreenElement?'Vollbild verlassen':'Vollbild';
   $('full').hidden=!document.fullscreenEnabled;
   $('full').onclick=async()=>{

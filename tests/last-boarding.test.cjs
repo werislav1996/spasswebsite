@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'../last-boarding/flightbook.js'),'utf8');
 const key='ted.boarding.profile.2';
-function open(profile){
+function open(profile,foes=[{}]){
   const storage=new Map(),elements=new Map();
   if(profile)storage.set(key,JSON.stringify(profile));
   const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
@@ -17,7 +17,7 @@ function open(profile){
   const window={boardingGear:Array(8),addEventListener(){}};
   const document={body:{classList:{toggle(){}}},documentElement:{style:{setProperty(){}}}};
   vm.runInNewContext(source,{window,localStorage,document,innerHeight:700});
-  const book=window.createFlightBook({$,chapters:Array(8).fill('Chapter'),chapterFor:s=>s,foes:[{}],onStart(){},onChange(){}});
+  const book=window.createFlightBook({$,chapters:Array(8).fill('Chapter'),chapterFor:s=>s,foes,onStart(){},onChange(){}});
   return {book,$,read:()=>JSON.parse(storage.get(key))};
 }
 const save=(race,clock)=>({
@@ -84,4 +84,17 @@ test('older profiles keep their checkpoint when display preferences are changed'
   assert.equal(b.$('keepTask').checked,true);
   assert.equal(b.$('music').value,'19');
   assert.equal(b.read().run.clock,38);
+});
+
+test('v7 saves keep prior encounters while the new airport areas start populated',()=>{
+  const legacy=save(false,55);
+  legacy.health=[0,0,...Array(13).fill(2)];
+  const foes=Array.from({length:22},(_,i)=>({maxHp:i+1}));
+  const b=open({revision:5,run:legacy,slots:[legacy]},foes);
+  b.book.clearRun(true);
+  const {run,slots}=b.read();
+  assert.deepEqual(run.health,legacy.health.concat([16,17,18,19,20,21,22]));
+  assert.deepEqual(run.health,slots.find(Boolean).health);
+  assert.equal(run.clock,55);
+  assert.equal(run.story.route,'lounge');
 });

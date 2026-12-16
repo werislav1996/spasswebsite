@@ -24,6 +24,7 @@ window.boardingLines={
 };
 window.cabinRadio=function(duck){
   const extra=new Map(Object.values(boardingLines).map(([,line,...times])=>[line,times]));
+  const ops=new Map(Object.values(window.operationRadio||{}).map(([,line,...times])=>[line,times]));
   const reels=new Map();
   const clips={
   "Geh zur Markierung, wenn du bereit bist.": [
@@ -335,9 +336,9 @@ window.cabinRadio=function(duck){
     if(source){source.stop();source=null;}
   }
   async function say(ctx,line,gain,who='',direction=0){
-    const times=extra.get(line)||clips[line];
+    const times=ops.get(line)||extra.get(line)||clips[line];
     if(!ctx||!times||!gain)return;
-    const url=extra.has(line)?'dispatch.mp3?v=6.0':'radio.mp3?v=4.0';
+    const url=ops.has(line)?'operation.mp3?v=9.0':extra.has(line)?'dispatch.mp3?v=6.0':'radio.mp3?v=4.0';
     if(source&&ctx.state==='running'&&ctx.currentTime>available)finish(ctx,gain);
     cancel();const id=token;
     try{

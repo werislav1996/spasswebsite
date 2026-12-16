@@ -10,6 +10,8 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     police:  [0x1c406e,0xdbe8ff,0x18284a,0x293d5c],
     heavy:   [0x535d69,0xee7945,0x30303b,0x444954],
     crew:    [0xb61a3f,0xffdb83,0x6b1a37,0xa9143e],
+    undercover:[0x875c3e,0xe2b085,0x293646,0x3c3430],
+    commander:[0x42222a,0xf6ae45,0x211f23,0x4a121e],
     captain: [0x1e2b49,0xffce65,0x132339,0x111e37]
   };
   const skin=0xc79170,boots=0x131c24,metal=0x536675,dark=0x1b242e,hair=0x38251e;
@@ -32,7 +34,8 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   return function character(role,gearId,cameo=false){
     const [jacket,trim,pants,cap]=uniforms[role]||uniforms.security;
     const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=role==='ground';
-    const crew=role==='crew',captain=role==='captain',formal=crew||captain;
+    const officer=role==='commander',spy=role==='undercover';
+    const crew=role==='crew',captain=role==='captain',formal=crew||captain||officer;
     const armored=heavy||elite||police;
     const group=new T.Group(),joints=[],centers=[];
     group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
@@ -149,6 +152,21 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const face=new T.Mesh(faceShape,faceMaterial);
     face.position.set(0,.745-.541,.205);
     joints[head].add(face);
+    if(spy){
+      for(const side of [-1,1]){
+        shape(head,sphere,side*.064,.764,.213,.137,.066,.035,0x202931);
+        shape(head,box,side*.066,.788,.226,.108,.009,.014,0xb3ccce);
+      }
+      shape(head,box,0,.77,.217,.047,.012,.016,dark);
+      shape(body,cylinder,0,.476,0,.38,.099,.29,0x773232);
+    }
+    if(officer){
+      for(const side of [-1,1]){
+        shape(body,box,side*.223,.406,.011,.186,.054,.245,trim,0,0,side*-.19);
+        for(let i=0;i<3;i++)shape(body,box,side*.166,.28+i*.037,.176,.103,.018,.024,trim);
+      }
+      shape(head,sphere,0,.648,-.192,.33,.43,.209,hair);
+    }
     let mouth;
     if(captain){
       mouth=new T.Mesh(sphere,new T.MeshLambertMaterial({color:0x743637}));

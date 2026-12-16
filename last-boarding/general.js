@@ -157,10 +157,31 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,sector,task,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
     if(rescued&&!hasKitten)rescueAt=reset?time-1:time;
     hasKitten=!!rescued&&stage<6;card=false;
     let x,z,y=0,walk=0,wave=0;
+    if(sector){
+      const offset=boardingOperation.base[sector];
+      const lead=sector==='tower'?2.25:3.6;
+      const dx=task[1]-player.x,dz=task[2]-player.z,d=Math.hypot(dx,dz);
+      const step=Math.min(lead,Math.max(.1,d-.66))/Math.max(.01,d);
+      const side=sector==='hall'?.62:sector==='tower'?.98:1.82;
+      let x=player.x+dx*step+side,z=player.z+dz*step;
+      if(!walkable(x,z))x-=side*2;
+      if(!walkable(x,z)){x=player.x+dx*step;z=player.z+dz*step;}
+      const at=root.position,dt=Math.max(0,Math.min(.08,time-last));
+      const far=reset||Math.abs(at.z-offset)>40||calm;
+      const k=far?1:1-Math.exp(-dt*6);
+      const u=far?x:at.x+(x-at.x)*k,v=far?z:at.z+(z-at.z)*k;
+      last=time;lastStage=-1;routePoints.length=0;
+      if(!walkable(u,v)||Math.hypot(u-player.x,v-player.z)<1.7){root.position.set(x,2.7,z);hide();return;}
+      const turnBack=talking||d<1.7;
+      badge.visible=d>3.2&&sector==='apron'&&Math.hypot(u-player.x,v-player.z)>3.1;hasKitten=false;
+      place(u,2.7,v,turnBack?Math.atan2(player.x-u,player.z-v):Math.atan2(dx,dz),
+        time,player.moving||0,d<1.7?.46:0,talking,false,0);
+      return;
+    }
     if(stage===0){
       const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
       x=-1.24-2.82*progress;z=13.43-1.96*progress;

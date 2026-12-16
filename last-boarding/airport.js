@@ -1,5 +1,9 @@
 'use strict';
 // Moving airport props share geometry, including the crowd and baggage train.
+window.boardingTravellers=[
+  {x:2.95,z:9.62,key:'helpedMia',name:'MIA'},
+  {x:-2.42,z:11.43,key:'helpedLeo',name:'LEO'}
+];
 window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
@@ -60,26 +64,41 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     n++;
   }
   let lastEscort=0,lastTime=-1,walking=0;
-  function crowdAt(time,alarm,escort){
+  const help=window.boardingTravellers.map(({x,z,name})=>{
+    const tag=sign(name+'   /   HILFE',x,2.27,z,1.97,.35,'#154757','#ffdb7f');
+    tag.visible=false;return tag;
+  });
+  function crowdAt(time,alarm,escort,p,story){
     const dt=Math.max(0,Math.min(.1,time-lastTime));
     walking+=((escort>lastEscort?1:0)-walking)*(1-Math.exp(-dt*11));
     lastTime=time;lastEscort=escort;
     n=0;
     let index=0;
     for(let i=0;i<13;i++){
-      const worker=i===12;
-      const line=alarm>=0&&i<6,base=i<6||worker?0:rise,dir=i%2?1:-1;
+      const worker=i===12,guest=window.boardingTravellers[i-6];
+      const line=alarm>=0&&i<6,base=i<6||worker||guest?0:rise,dir=i%2?1:-1;
       const phone=!worker&&alarm<0&&i%4===0,chat=alarm<0&&i%4===1;
       const speed=phone||chat?0:alarm<0?.83:1.43;
       const wave=Math.sin(time*.87+i);
       const join=calm?1:Math.min(1,Math.max(0,(alarm-.18-i*.14)/2.15));
       const blend=join*join*(3-2*join);
       const startZ=9+i%3*1.43+(i%4<2?0:.83*Math.sin((time-alarm)*.87+i));
-      const x=worker?Math.sin(time*.33)*4.2+5:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
-      const z=worker?14.94:line?startZ*(1-blend)+(7.18+dir*.52)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
-      const yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
+      let x=worker?Math.sin(time*.33)*4.2+5:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
+      let z=worker?14.94:line?startZ*(1-blend)+(7.18+dir*.52)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
+      let yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
+      const helped=guest&&story[guest.key];
+      if(guest){
+        const t=helped?Math.max(0,story.evacClock-helped):0;
+        const tag=help[i-6];
+        tag.visible=alarm>2.6&&!helped&&!story.evacuated;
+        const target=guest.z-6.43;
+        z=guest.z-Math.min(target,t*2.35);
+        x=Math.max(-12.6,guest.x-Math.max(0,t*2.35-target));
+        yaw=helped?(z>6.44?pi:-pi/2):Math.atan2(p.x-x,p.z-z);
+        tag.rotation.y=yaw;
+      }
       const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
-      const gait=line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
+      const gait=guest?Number(helped&&x> -12.6||0):line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
       const pace=calm?0:Math.sin(time*(alarm<0?5:8.2+i%3*.57)+i)*gait;
       const glance=calm?0:line?.38*dir*(1-gait):chat?.14*Math.sin(time*2+i):.12*wave;
       const bob=Math.abs(pace)*.038,build=.96+i%3*.06;
@@ -121,7 +140,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
         limb(side*.105,.283+raise,swing*.39-.026,.164,.482,.188,navy,-swing*.66);
         limb(side*.105,.076+raise,swing*.53+.04,.18,.147,.315,0x252d35);
         const call=phone&&side===1;
-        const gesture=line&&side===dir?.5*(1-gait):worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
+        const gesture=guest&&alarm>0&&!helped&&side===1?.91+.19*Math.sin(time*6):line&&side===dir?.5*(1-gait):worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
         limb(side*.233,1.154+bob,-swing*.13,.148,.395,.172,col,swing*.8,side*.13);
         limb(side*.263,(call?1.255:.892+gesture*.23)+bob,call?.129:.045-swing*.29+gesture*.25,.116,.34,.133,col,call?-.55:.26+swing*.55+gesture);
         limb(side*.26,(call?1.455:.747+gesture*.45)+bob,call?.159:.09-swing*.4+gesture*.43,.113,.147,.115,skin);
@@ -158,13 +177,14 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     tint=false;
   }
   let last=-1;
-  return ({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low})=>{
+  return ({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low,story})=>{
     const active=stage>=2,plane=stage>=6,a=calm?0:time;
     const flash=calm?1:.75+.25*Math.sin(time*4);
     const t=active?(calm?10:time-alarm):-1;
     people.visible=crowd.visible=!active||stage===2&&escort<16;
+    if(!crowd.visible)for(const tag of help)tag.visible=false;
     if(crowd.visible&&(!low||last!==Math.floor(time*15))){
-      crowdAt(a,t,escort);last=Math.floor(time*15);
+      crowdAt(a,t,escort,p,story);last=Math.floor(time*15);
     }
     shutters.forEach(m=>{
       const f=active?Math.min(1,t*.64):0;

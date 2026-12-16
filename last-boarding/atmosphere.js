@@ -38,12 +38,11 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
     for(const m of displays)m.material.map.needsUpdate=true;
   }
   const paw=paper(160,160);
-  paw.fillStyle='#ffbd2c';paw.beginPath();paw.arc(80,80,75,0,Math.PI*2);paw.fill();
-  paw.strokeStyle='#fff1ab';paw.lineWidth=6;paw.stroke();
-  paw.fillStyle='#3f2812';
-  for(const [x,y,r] of [[80,99,32],[35,72,13],[62,42,14],[98,42,14],[125,72,13]]){
-    paw.beginPath();paw.arc(x,y,r,0,Math.PI*2);paw.fill();
-  }
+  paw.fillStyle='#b39764';paw.fillRect(6,27,148,112);paw.fillRect(7,13,68,26);
+  paw.fillStyle='#f5e6b6';paw.fillRect(14,35,131,92);
+  paw.fillStyle='#334044';paw.font='bold 27px monospace';paw.fillText('TED 141',20,65);
+  for(let i=0;i<4;i++)paw.fillRect(22,75+10*i,91-8*i,4);
+  paw.fillStyle='#973731';paw.fillRect(89,87,49,28);
   const finds=[[4.2,14.5],[-2.8,-12.4],[-9.7,jetZ],[-12.05,12.48],[-18.43,-7.65],[-6,-24.23]].map(([x,z])=>{
     const m=picture(paw,x,1.16+(z<0?rise:0),z,.43,.43,0,true);
     m.visible=false;return {m,x,z,base:m.position.y};
