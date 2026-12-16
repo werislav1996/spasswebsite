@@ -145,6 +145,8 @@
           break;
         case 'meow':
           this.play('miaow');
+          this.bell(t + 0.065, 81, 0.055, 0.19, b);
+          this.bell(t + 0.14, 88, 0.04, 0.16, b);
           break;
         case 'shoo':
           hiss(1200, 0.26);

@@ -9,12 +9,12 @@
   font-display: swap;
 }
 :root {
-  --ink: #173947;
-  --jade: #11625f;
+  --ink: #172c46;
+  --jade: #126965;
   --pink: #ee725f;
   --dark: #a73844;
   --gold: #ffcf52;
-  --paper: #fffae9;
+  --paper: #fff9e8;
   --pad: clamp(13px, 3.1vw, 43px);
   font:
     16px/1.4 'Trebuchet MS',
@@ -108,9 +108,67 @@ svg {
   stroke-linejoin: round;
   fill: none;
 }
-#home {
-  background: #b3dedf url('../assets/thumbnails/tedoodle-jump.webp') 55% 50% / cover no-repeat;
+/* A warm sketchbook spread. The art stays separate from the controls. */
+#home,
+#playfield {
+  background-color: #fff5dd;
+  background-image:
+    radial-gradient(#47597522 0.8px, transparent 1.2px),
+    linear-gradient(100deg, #ffe9be40, #fff9e8 62%, #ffedcb45);
+  background-size:
+    17px 17px,
+    auto;
 }
+#home {
+  isolation: isolate;
+}
+#home::before,
+#playfield::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2.1%;
+  width: 3px;
+  border-inline: 1px solid #d961493b;
+}
+.illustration {
+  position: absolute;
+  width: min(65vw, 135dvh);
+  aspect-ratio: 3/2;
+  top: 54%;
+  left: 68%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  filter: brightness(1.065) contrast(1.07);
+}
+.illustration img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 7%, #000 95%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 3%, #000 95%, transparent 100%);
+  mask-composite: intersect;
+}
+#home header :is(a, button),
+.menu .row button {
+  background: #fffaec;
+  border-width: 2px;
+  box-shadow: 1px 2px 0 var(--ink);
+}
+#home header :is(a, button):hover,
+.menu .row button:hover {
+  background: #ffeab1;
+}
+#home header a,
+.menu .row button,
+.menu .daily {
+  border-radius: 13px 8px 15px 10px / 8px 12px 10px 15px;
+}
+
 header {
   position: absolute;
   display: flex;
@@ -139,68 +197,104 @@ nav button,
 .cover {
   position: absolute;
   top: 9%;
-  left: 4.5%;
-  width: 39%;
+  left: 3.7%;
+  width: 34%;
   height: 87%;
   display: flex;
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  gap: clamp(23px, 4.3vh, 47px);
+  gap: clamp(15px, 2.9vh, 41px);
 }
 .title {
-  transform: rotate(-5deg);
+  transform: rotate(-4deg);
   text-align: center;
-  filter: drop-shadow(0 5px 0 var(--ink));
   position: relative;
   z-index: 1;
-  animation: hop 0.56s cubic-bezier(0.2, 0.8, 0.2, 1.32);
+  animation: hop 0.46s cubic-bezier(0.22, 0.78, 0.27, 1.27);
 }
 @keyframes hop {
   from {
-    transform: translateY(40px) rotate(-11deg) scale(0.78);
+    transform: translateY(25px) rotate(-9deg) scale(0.86);
     opacity: 0;
   }
 }
 h1,
 .miniLogo {
   font:
-    400 min(8.55vw, 13.3vh)/0.86 Bangers,
+    400 min(8.7vw, 12.7dvh)/0.87 Bangers,
     Impact,
     sans-serif;
-  letter-spacing: 0.022em;
-  color: #ffefb4;
-  text-shadow: 0 0.045em #d49b4c;
-  -webkit-text-stroke: 0.07em var(--ink);
-  paint-order: stroke fill;
+  color: var(--ink);
+  letter-spacing: 0.032em;
+  text-shadow:
+    0.022em 0.03em #fff8e3,
+    0.043em 0.054em #459e99;
 }
 h1 em,
 .miniLogo em {
   display: block;
-  color: #ff8264;
-  text-shadow: 0 0.039em #aa3844;
-  font-size: 1.35em;
-  line-height: 0.9;
+  color: #e94b2e;
+  font-size: 1.3em;
+  line-height: 0.94;
   font-style: normal;
+  text-shadow:
+    0.023em 0.024em #fff3ca,
+    0.04em 0.043em var(--ink);
   letter-spacing: 0.039em;
 }
 .title p {
-  width: max-content;
-  margin: 0.12em auto 0;
-  padding: 0.18em 0.73em 0.24em;
-  background: var(--jade);
-  border: 2px solid var(--ink);
-  border-radius: 9px;
-  color: #fffbea;
   font:
-    700 min(2.25vw, 3.9vh)/1.1 Caveat,
+    700 min(2.26vw, 3.87dvh)/1.15 Caveat,
     cursive;
-  transform: rotate(3deg);
+  margin: 0.03em auto 0;
+  width: max-content;
+  transform: rotate(2deg);
+}
+@media (min-aspect-ratio: 1001/1000) and (min-height: 581px) {
+  .title::before,
+  .title::after {
+    content: '';
+    position: absolute;
+    width: 11%;
+    height: 21%;
+    top: 45%;
+    background: var(--ink);
+    clip-path: polygon(
+      0% 53%,
+      68% 58%,
+      0 43%,
+      2% 53%,
+      0 0,
+      93% 37%,
+      20% 0,
+      0 0,
+      0 100%,
+      20% 99%,
+      88% 75%,
+      0% 95%
+    );
+  }
+  .title::before {
+    left: 2%;
+    transform: rotate(6deg);
+  }
+  .title::after {
+    right: 1%;
+    transform: scaleX(-1) rotate(5deg);
+  }
+}
+.scribble {
+  display: block;
+  width: 102%;
+  height: min(2.3vw, 3.5vh);
+  margin: -0.1em auto -0.14em;
+  overflow: visible;
 }
 .menu {
   display: grid;
-  width: min(93%, 351px);
-  gap: 12px;
+  width: min(87%, 346px);
+  gap: 11px;
   animation: rise 0.4s ease-out;
 }
 .menu .row > * {
@@ -210,27 +304,43 @@ h1 em,
 }
 .funds {
   justify-self: center;
-  background: var(--ink);
-  color: white;
-  min-height: 37px;
-  padding: 0.3em 1em;
+  min-height: 34px;
+  border: 0;
   box-shadow: none;
-  font-size: 1.04rem;
-  border-radius: 22px;
+  background: transparent;
+  font-size: 1.13rem;
+  padding: 0.16em 0.84em;
+  transform: rotate(-1deg);
 }
-.funds svg,
+.funds svg {
+  color: #c77615;
+  fill: #ffcd42;
+  stroke: var(--ink);
+}
 .score svg {
   color: var(--gold);
 }
 .funds i {
-  height: 1.15em;
-  width: 1px;
-  background: #ffffff55;
-  margin: 0 0.5em;
+  height: 1.1em;
+  width: 2px;
+  background: #1e365e69;
+  margin: 0 0.62em;
+  transform: rotate(12deg);
 }
 .funds:enabled:hover {
-  background: var(--jade);
+  background: #ffe299;
 }
+.menu .start {
+  border-radius: 24px 13px 26px 14px / 13px 27px 16px 21px;
+  transform: rotate(-1deg);
+}
+.menu .start:hover {
+  transform: rotate(-1deg) translateY(-2px);
+}
+.menu .start:active {
+  transform: translateY(3px);
+}
+
 .start {
   position: relative;
   background: var(--gold);
@@ -279,18 +389,15 @@ h1 em,
   display: flex;
   justify-content: center;
   align-items: center;
-  background-color: #b5ded9;
-  background-image:
-    radial-gradient(#41787630 1.2px, transparent 1.4px), radial-gradient(ellipse, #f5ebce 2%, #93ceca 96%);
-  background-size:
-    16px 16px,
-    auto;
+  background-color: #f7e6c4;
 }
 #scene {
   aspect-ratio: 5/9;
   position: relative;
   width: min(100vw, 55.55556dvh);
-  box-shadow: 0 0 65px #15404c4a;
+  box-shadow:
+    0 0 0 1px #8764393b,
+    0 8px 42px #62411829;
   height: auto;
   max-height: 100%;
 }
@@ -495,7 +602,7 @@ canvas {
 .miniLogo {
   font-size: min(4.8vw, 8vh);
   transform: rotate(-6deg);
-  filter: drop-shadow(0 4px 0 var(--ink));
+
   margin-bottom: 36px;
 }
 .guide h2 {
@@ -724,21 +831,47 @@ dialog .start {
 }
 @media (max-aspect-ratio: 1/1) {
   #home {
-    background:
-      linear-gradient(0deg, #fff4d9 0 42%, #fff4d9c2 45%, transparent 59%),
-      url('../assets/thumbnails/tedoodle-jump.webp') 78% 0 / auto 58% no-repeat,
-      #ffefd7;
+    display: flex;
+    flex-direction: column;
+    padding: max(68px, calc(env(safe-area-inset-top) + 55px)) 0 max(3.5dvh, env(safe-area-inset-bottom));
+    align-items: center;
+  }
+  .illustration {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    width: 100%;
+    min-height: 0;
+    flex: 1;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .illustration img {
+    width: min(105cqw, 150cqh);
+    height: auto;
+    object-fit: contain;
+    flex: none;
   }
   .cover {
-    height: auto;
-    bottom: max(4.1%, env(safe-area-inset-bottom));
+    position: relative;
     top: auto;
-    left: 0;
+    left: auto;
+    flex-shrink: 0;
+    height: auto;
     width: 100%;
-    gap: clamp(16px, 2.8vh, 33px);
+    gap: clamp(6px, 1.35dvh, 18px);
+    margin-top: 0.9dvh;
   }
+  .scribble {
+    height: 1.9dvh;
+    margin: 0.1em 0 0;
+  }
+
   h1 {
-    font-size: min(13.4vw, 8.2vh);
+    font-size: min(14.2vw, 8.2dvh);
   }
   h1 em {
     display: inline;
@@ -789,8 +922,11 @@ dialog .start {
     gap: 8px;
   }
   .cover {
-    bottom: 3%;
-    gap: 16px;
+    gap: 6px;
+  }
+  #home {
+    padding-top: max(56px, env(safe-area-inset-top));
+    padding-bottom: max(14px, env(safe-area-inset-bottom));
   }
   .menu button {
     min-height: 39px;
@@ -811,18 +947,8 @@ dialog .start {
   .daily {
     font-size: 0.93rem;
   }
-  #home {
-    background-size:
-      auto,
-      auto 56%,
-      auto;
-    background-position:
-      center,
-      78% 0,
-      center;
-  }
 }
-@media (max-height: 580px) and (min-aspect-ratio: 1/1) {
+@media (max-height: 580px) and (min-aspect-ratio: 1001/1000) {
   header {
     top: max(8px, env(safe-area-inset-top));
     left: max(11px, env(safe-area-inset-left));
@@ -837,12 +963,20 @@ dialog .start {
   nav button {
     width: 36px;
   }
+  .illustration {
+    width: min(56vw, 120dvh);
+    left: 73%;
+    top: 56%;
+  }
+  .scribble {
+    height: 2.9vh;
+  }
   .cover {
-    width: 47%;
+    width: 45%;
     left: 1.5%;
     top: 14%;
     height: 83%;
-    gap: 3vh;
+    gap: 1.9vh;
   }
   .menu {
     gap: 7px;
@@ -955,29 +1089,12 @@ dialog .start {
     width: 100vw;
   }
   #playfield {
-    background: #e8c693;
-  }
-  #playfield:before,
-  #playfield:after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    height: 50%;
-    background: repeating-linear-gradient(90deg, #ffd99d 0 20px, #f6cc92 20px 44px);
-  }
-  #playfield:after {
-    inset: auto 0 0;
-    background: repeating-linear-gradient(90deg, #714332 0 2px, #cc905e 3px 36px, #c58554 37px 62px);
-    z-index: -1;
-  }
-  #playfield:before {
-    z-index: -1;
+    background-color: #fff3d4;
   }
   #scene {
     box-shadow:
-      0 -8px #af7154,
-      0 8px #985c42,
-      0 0 30px #39392d55;
+      0 0 0 2px #473b362e,
+      0 2px 19px #473b361c;
   }
 }
 @media (max-height: 580px) and (orientation: landscape) {
@@ -1014,5 +1131,42 @@ dialog .start {
   #pad button {
     width: 58px;
     min-height: 52px;
+  }
+}
+
+@media (min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 13/10) and (min-height: 581px) {
+  .illustration {
+    top: 51%;
+    left: 70%;
+    width: 62vw;
+  }
+  .cover {
+    width: 37%;
+    left: 2.5%;
+  }
+  .menu {
+    width: 95%;
+  }
+}
+@media (max-height: 760px) and (min-height: 581px) and (min-aspect-ratio: 1001/1000) {
+  .cover {
+    gap: 1.8vh;
+  }
+  h1 {
+    font-size: min(8.6vw, 11.7dvh);
+  }
+  .menu {
+    gap: 9px;
+  }
+  .menu .start {
+    min-height: 52px;
+  }
+}
+@media (max-aspect-ratio: 3/5) and (min-height: 680px) {
+  #home {
+    padding-bottom: max(5dvh, env(safe-area-inset-bottom));
+  }
+  .illustration img {
+    width: min(109cqw, 150cqh);
   }
 }

@@ -4,12 +4,12 @@
   'use strict';
   const { PI, sin, cos, min, max, abs } = Math,
     TAU = 2 * PI;
-  const { W, H, center, dx, wrap } = JumpGame;
+  const { W, H, stride, center, dx, wrap } = JumpGame;
   const clamp = (t) => max(0, min(1, t));
   const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
-  const teal = '#244552',
-    mint = '#69c7ac',
-    pink = '#f18389',
+  const teal = '#23344c',
+    mint = '#4ac4ae',
+    pink = '#ff7658',
     gold = '#ffc551',
     paper = '#fff4d8';
   const powers = [
@@ -238,7 +238,7 @@
   }
   function scenery(z, t, offset) {
     const palette = [
-      ['#f5bf8b', '#ffdfb2', '#efb987'],
+      ['#fcf0ce', '#fff4de', '#ffe4b9'],
       ['#8fd1d6', '#fff3d0', '#aad0a0'],
       ['#b2d3e9', '#f9ede3', '#afc6d8'],
       ['#83c8da', '#fee9bc', '#ffb47c'],
@@ -250,13 +250,13 @@
     c.fillStyle = g;
     c.fillRect(0, 0, W, H);
     if (z === 0) {
-      for (let k = 0; k < 9; k++) box(k * 50, 0, 23, H, 0, '#ffdba947');
+      // Faint room sketches stay behind the inked landing surfaces.
       for (let k = -1; k < 3; k++) {
         let y = k * 440 + ((offset * 0.12) % 440) + 104;
         if (y > H) continue;
         c.save();
         c.translate(0, y);
-        c.globalAlpha = 0.61;
+        c.globalAlpha = 0.35;
         box(45, 0, 310, 298, 72, '#eed8b0', '#bf8566', 7);
         box(53, 8, 294, 280, 64, '#a7dbe2', '#ffedbe', 6);
         cloud(122, 128, 1.14);
@@ -405,14 +405,22 @@
     if (z === 5) picnic(t);
     if (z === 4) milkClouds(t, offset);
     if (z !== 5) {
-      c.fillStyle = '#fff8e339';
+      c.fillStyle = z === 0 ? '#fffaeb42' : '#fff8e372';
       c.fillRect(0, 0, W, H);
     }
-    for (let x of [6, 394]) {
-      box(x - 8, 0, 16, H, 0, '#af7154', '#84594a', 2);
-      for (let j = -1; j < 74; j++)
-        line([x - 6, j * 10 + (offset % 10) + 4, x + 6, j * 10 + (offset % 10) - 2], '#ffe0a4', 5.7);
+    // A ruled climbing journal with pencil ticks, indexed to the world scroll.
+    c.save();
+    const rule = z === 5 ? '#fff7d528' : '#447dae28';
+    for (let j = -1; j <= 31; j++) {
+      const y = j * 24 + (offset % 24);
+      line([0, y, 400, y], rule, 0.9);
     }
+    for (const x of [17.5, 20.5]) line([x, 0, x, H], z === 5 ? '#ffd48766' : '#cd533c57', 1);
+    for (let k = -1; k < 33; k++) {
+      const y = k * 25 + (offset % 100);
+      line([400, y, k % 4 ? 394 : 387, y], z === 5 ? '#ffe59388' : '#34476563', k % 4 ? 1 : 1.6);
+    }
+    c.restore();
   }
   function platform(p, x, y, g, s) {
     const w = p.w,
@@ -430,10 +438,12 @@
       c.translate(0, drop * drop * 75);
       c.rotate(0.48 * drop);
     }
-    c.translate(0, 3.7 * sin(PI * bounce) * sin(PI * 1.4 * bounce));
+    const give = sin(PI * bounce) * sin(PI * 1.4 * bounce);
+    c.translate(0, 3.7 * give);
+    c.scale(1 + 0.055 * give, 1 - 0.19 * give);
     const kind = p.kind;
+    const dir = p.amp && cos(p.phase + g.time * p.rate) > 0 ? 1 : -1;
     if (p.amp) {
-      const dir = cos(p.phase + g.time * p.rate) > 0 ? 1 : -1;
       const shift = dx(p.x, x);
       line([shift - w / 2 - p.amp, 15, shift + w / 2 + p.amp, 15], '#694d45', 3);
       for (const i of [-1, 1]) blob(shift + i * (w / 2 + p.amp), 15, 4, 4, gold, teal, 1.5);
@@ -466,8 +476,12 @@
                 : p.id % 2
                   ? mint
                   : pink;
-      box(-w / 2 + 4, 7, w - 8, 14, 6, '#b0734d', teal, 1.9);
-      box(-w / 2 + 6, 10, w - 12, 6, 3, '#e5a766');
+      const l = -w / 2,
+        r = w / 2;
+      // Hand-drawn double contour, shadow and short pencil hatch marks.
+      curve(l + 6, 17, 0, 23 + sin(p.id), r - 8, 17, '#78432244', 4);
+      box(l + 3, 5, w - 6, 13, 6, '#dea05b', teal, 1.8);
+      for (let tx = l + 6; tx < r - 8; tx += 5) line([tx, 17, tx + 3, 14], '#62402699', 0.9);
       if (kind === 'basket') {
         box(-w / 2 + 5, 8, w - 10, 20, 7, '#c4dbe2', teal, 1.9);
         for (let i = -2; i <= 2; i++) box(i * 11 - 2, 16, 5, 7, 2, '#7994a8');
@@ -476,8 +490,21 @@
         box(w * 0.22, 9, 17, 15, 4, '#d57145', teal, 1.9);
         for (let i = -1; i <= 1; i++) blob(w * 0.22 + 8 + 6 * i, -3, 4, 10, '#388559', teal, 1, i * 0.52);
       }
-      box(-w / 2, 0, w, 15, soft ? 8 : 3, color, teal, 2.25);
-      line([-w / 2 + 9, 3, w / 2 - 9, 3], '#ffffff5e', 2);
+      const skew = sin(p.id * 2) * 1.2;
+      if (soft) {
+        c.beginPath();
+        c.moveTo(l + 6, 0);
+        c.quadraticCurveTo(0, -2.7 + skew, r - 6, 0);
+        c.bezierCurveTo(r + 2, -0.5, r + 4, 13, r - 6, 14.5);
+        c.quadraticCurveTo(0, 15.4 - skew, l + 6, 14.5);
+        c.bezierCurveTo(l - 3, 14, l - 2, 0, l + 6, 0);
+        c.closePath();
+        ink(color, teal, 2.2);
+        curve(l + 2, 4, l + 7, -1, l + 16, -0.7, teal, 0.9);
+        curve(r - 15, 15, r + 1, 16, r + 1, 7, teal, 0.9);
+      } else box(l, 0, w, 15, 3, color, teal, 2.25);
+      curve(l + 7, 3, 1, 1 + skew, r - 11, 3, '#fffbdaaa', 1.6);
+      for (let tx = l + 6; tx < r - 3; tx += 6) line([tx, 13, tx + 2, 10 + sin(tx)], '#56392342', 1.2);
       c.setLineDash([3, 4]);
       line([-w / 2 + 6, 10, w / 2 - 6, 10], paper, 1.4);
       c.setLineDash([]);
@@ -488,7 +515,7 @@
         if (s.wear[1] === 3) star(j * w * 0.29, 7, 5, paper);
       }
       if (!b) {
-        blob(0, 8, 11, 8, paper, teal, 1.4);
+        blob(0, 7.5, 11, 8.4, paper, teal, 1.4);
         heart(0, 8, 0.72, p.used ? '#c7ad96' : '#d7495a');
       } else star(0, 8, 7, paper);
     }
@@ -505,12 +532,23 @@
       );
     }
     if (p.power && !p.used) {
-      const art = icons[p.power].img;
-      const py = -23 + sin(g.time * 4) * 2.4;
-      blob(0, py, 18, 18, paper, teal, 2);
-      if (art.naturalWidth) c.drawImage(art, -15, py - 15, 30, 30);
-      star(17, py - 9, 5, '#fff9d7');
-      star(-19, py + 4, 3.5, gold);
+      if (p.power === 'spring') {
+        c.save();
+        c.translate(0, 0);
+        const h = 14 + sin(g.time * 4) * 3;
+        for (let j = 0; j < 3; j++) blob(0, (-h * (j + 0.5)) / 3, 12, 3, null, teal, 1.7, -0.09);
+        box(-18, -h - 6, 36, 7, 3, pink, teal, 1.9);
+        line([-12, -h - 4, 9, -h - 4], paper, 1.3);
+        c.restore();
+        star(22, -h - 4, 4.5, gold);
+      } else {
+        const art = icons[p.power].img;
+        const py = -23 + sin(g.time * 4) * 2.4;
+        blob(0, py, 18, 18, paper, teal, 2);
+        if (art.naturalWidth) c.drawImage(art, -15, py - 15, 30, 30);
+        star(17, py - 9, 5, '#fff9d7');
+        star(-19, py + 4, 3.5, gold);
+      }
     }
     c.restore();
   }
@@ -708,7 +746,7 @@
         fly = g.effects.can || g.effects.prop;
       const a = fly ? 0.49 : clamp(0.5 - (0.5 * g.vy) / g.force),
         stumble = clamp(g.knock * 6);
-      this.turn += (clamp((g.vx / 300 + 1) / 2) * 2 - 1 - this.turn) * (1 - Math.exp(-13 * dt));
+      this.turn += (clamp((g.vx / stride + 1) / 2) * 2 - 1 - this.turn) * (1 - Math.exp(-13 * dt));
       const fear = max(g.vy < -790 ? 0.56 : 0, g.effects.can ? 0.29 : 0, g.wave > 0.3 ? 0.38 : 0, stumble);
       this.hx = 0;
       this.hy = -1.05;
@@ -717,7 +755,7 @@
       cat.update(dt, {
         idle: true,
         jump: air ? a : -1,
-        duck: air ? -1 : 0.23 * sin(PI * clamp(g.freeze / 0.074)),
+        duck: air ? -1 : 0.23 * sin(PI * clamp(g.freeze / 0.036)),
         lean: -this.turn * 0.18,
         look: this.turn * 0.152,
         panic: fear,
@@ -732,17 +770,33 @@
       this.hy = -this.head.y - 0.24;
     }
     drawCat(x, y, g, s) {
-      const unit = 77,
+      const unit = 79,
         k = unit / 109;
       const hx = x + unit * this.hx,
         hy = y + unit * this.hy;
       c.save();
       c.translate(x, y);
+      if (s.motion && (g.vy > 530 || g.vy < -535) && !g.freeze) {
+        const dir = g.vy > 0 ? 1 : -1;
+        const fade = clamp((abs(g.vy) - 530) / 250);
+        c.globalAlpha = fade * 0.8;
+        for (const d of [-1, 1]) {
+          const x0 = d * 20;
+          curve(x0, dir * 2 - 21, x0 + d * 3, dir * 13 - 21, x0 + d * 4, dir * 22 - 21, '#425574', 1.4);
+          line([x0 + d * 6, dir * 6 - 21, x0 + d * 7, dir * 16 - 21], '#425574', 1.15);
+        }
+        c.globalAlpha = 1;
+      }
       c.scale(k, k);
       if (g.effects.umbrella && g.vy < 0) outfit(5, 0, 0, g.time, true);
       c.restore();
-      if (this.cat) c.drawImage(this.surface, x - unit, y - 1.48 * unit, unit * 2, unit * 2);
-      else {
+      if (this.cat) {
+        c.save();
+        c.shadowBlur = 3;
+        c.shadowColor = '#fff8df';
+        c.drawImage(this.surface, x - unit, y - 1.48 * unit, unit * 2, unit * 2);
+        c.restore();
+      } else {
         const phase = clamp(0.5 - (0.5 * g.vy) / g.force);
         curve(x - 11, y - 13, x - 41, y - 23, x - 28, y - 38 + 6 * sin(g.time * 5), '#505a65', 8);
         blob(x, y - 19, 16, 16, '#59616b', teal, 2);
@@ -856,6 +910,25 @@
       for (const o of g.foes)
         if (!o.gone && o.age > 0 && py(o.y) < 744)
           repeat(o.x, 30, (x) => foe(o, x, py(o.y) + 3 * sin(o.phase), t));
+      if (g.note) {
+        const n = g.note,
+          y = py(n.y),
+          theta = Math.atan2(n.vx, n.vy);
+        repeat(n.x, 29, (x) => {
+          c.save();
+          c.translate(x, y);
+          c.rotate(theta);
+          if (s.motion) {
+            for (let i = 1; i < 5; i++)
+              blob(2 * sin(i + t * 18), i * 7, 5 - i, 5 - i, i % 2 ? '#ed6a4a' : gold);
+          }
+          c.rotate(-0.18 + 0.1 * cos(t * 21));
+          blob(-2, 0, 8, 6, gold, teal, 2.3, -0.32);
+          line([5, -1, 5, -21, 16, -16, 16, -10, 5, -14], teal, 2.5, gold);
+          star(-10, -10, 5, '#ffbc1a');
+          c.restore();
+        });
+      }
       if (g.wave) {
         c.globalAlpha = g.wave * 1.8;
         repeat(g.waveX, 205, (x) =>

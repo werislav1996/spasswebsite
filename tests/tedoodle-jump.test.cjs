@@ -2,17 +2,29 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { Game, powers, center, dx, hash, reachable, zone } = require('../tedoodle-jump/model.js');
+const {
+  Game,
+  jump,
+  gravity,
+  stride,
+  powers,
+  center,
+  dx,
+  hash,
+  reachable,
+  zone,
+} = require('../tedoodle-jump/model.js');
 const { read, key, week, dateKey } = require('../tedoodle-jump/progress.js');
 
 test('Ted jumps through cushions on the way up and lands only on descent', () => {
   const g = new Game();
-  g.step(0.4);
-  assert.deepEqual([g.y, g.vy, g.landings], [144, 0, 0]);
-  g.step(0.31);
+  g.step(0.375);
+  assert.ok(Math.abs(g.y - 144) < 1e-6 && Math.abs(g.vy) < 1e-6);
+  assert.equal(g.landings, 0);
+  g.step(0.275);
   assert.equal(g.landings, 1);
   assert.equal(g.y, g.pads[1].y);
-  assert.equal(g.vy, 720);
+  assert.equal(g.vy, jump);
   assert.equal(g.hearts, 1);
   assert.ok(g.freeze > 0);
   g.step(0.1);
@@ -93,9 +105,9 @@ test('a spring fires once, breakable boxes disappear, and a vent adds lift', () 
   const p = g.pads[8];
   assert.equal(p.power, 'spring');
   g.bounce(p);
-  assert.ok(Math.abs(g.vy ** 2 / 3600 - 144 * 2.2) < 0.0001);
+  assert.ok(Math.abs(g.vy ** 2 / (2 * gravity) - 144 * 2.2) < 0.0001);
   g.bounce(p);
-  assert.equal(g.vy, 720);
+  assert.equal(g.vy, jump);
   assert.equal(g.picked, 1);
   for (const kind of ['box', 'foam']) {
     const b = g.pad(-50, 100, 500, 120, kind, 0);
@@ -103,7 +115,7 @@ test('a spring fires once, breakable boxes disappear, and a vent adds lift', () 
     assert.ok(b.vanish);
   }
   g.bounce(g.pad(-51, 100, 630, 110, 'vent', 0));
-  assert.ok(g.vy > 720);
+  assert.ok(g.vy > jump);
 });
 
 test('powered flight yields a safe descent, queues a second flight and keeps passive items', () => {
@@ -114,14 +126,14 @@ test('powered flight yields a safe descent, queues a second flight and keeps pas
   g.step(3);
   assert.equal(g.effects.prop, 0);
   assert.ok(g.transit > 0 && g.effects.bubble > 0);
-  assert.ok((2 * g.vy) / 1800 >= 0.47, 'time to line up a propeller landing');
+  assert.ok((2 * g.vy) / gravity >= 0.47, 'time to line up a propeller landing');
   assert.ok(g.effects.magnet > 0 && g.height >= 13);
   g.bounce(g.pads.filter((p) => p.y < g.y && !p.power).at(-1));
   assert.equal(g.flight, 'can');
   assert.equal(g.queue, '');
   g.step(1.6);
   assert.ok(g.transit > 0 && g.effects.can === 0);
-  assert.ok((2 * g.vy) / 1800 >= 0.47, 'time to line up a can landing');
+  assert.ok((2 * g.vy) / gravity >= 0.47, 'time to line up a can landing');
   g.activate('umbrella');
   for (let i = 0; i < 3; i++) {
     assert.equal(g.effects.umbrella, 3 - i);
@@ -173,7 +185,7 @@ test('bubbles absorb a side impact once and a diving cat can bounce off a plane'
   g.y = 22;
   g.vy = -260;
   g.updateFoes();
-  assert.equal(g.vy, 720);
+  assert.equal(g.vy, jump);
   assert.equal(o.stop, 1);
 });
 
@@ -224,10 +236,10 @@ function climb(seed, help, closest = false) {
     rooms = new Set([0]),
     hazards = new Set();
   for (let i = 0; i < 1800 * 30 && !g.gone; i++) {
-    const apex = g.y + Math.max(0, g.vy) ** 2 / 3600;
+    const apex = g.y + Math.max(0, g.vy) ** 2 / (2 * gravity);
     const candidates = g.pads.filter((p) => !p.bonus && !p.vanish && p.y <= apex + 0.001);
     const target =
-      candidates.find((p) => p.y > g.from + 0.01 && ((closest && g.force === 720) || p.y >= g.y - 6)) ||
+      candidates.find((p) => p.y > g.from + 0.01 && ((closest && g.force === jump) || p.y >= g.y - 6)) ||
       candidates.at(-1);
     let delta = target ? dx(center(target, g.time + 0.12), g.x) : 0;
     if (g.effects.prop || g.effects.can) delta = dx(center(candidates.at(-1), g.time), g.x);
@@ -328,4 +340,91 @@ test('malformed saves are backed up, inaccessible storage supports session play'
   });
   assert.equal(full.persist(), false);
   assert.equal(full.writable, false);
+});
+
+test('every platform and backdrop can be painted, including both kinds of moving platform', () => {
+  const fs = require('node:fs'),
+    vm = require('node:vm');
+  const context = new Proxy(
+    {
+      createLinearGradient() {
+        return { addColorStop() {} };
+      },
+    },
+    {
+      get(target, prop) {
+        return target[prop] ?? (() => {});
+      },
+    },
+  );
+  const canvas = { clientWidth: 400, getContext: () => context };
+  const sandbox = {
+    window: {},
+    document: { createElement: () => canvas },
+    Image: class {},
+    devicePixelRatio: 1,
+    JumpGame: require('../tedoodle-jump/model.js'),
+    JumpProgress: require('../tedoodle-jump/progress.js'),
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../tedoodle-jump/art.js'), 'utf8'), sandbox);
+  const paint = new sandbox.window.JumpArt.Painter(canvas);
+  const g = new Game(92);
+  const seen = new Set();
+  for (let n = 0; n < 915; n++) g.make();
+  const rows = g.pads.slice();
+  for (const pad of rows) {
+    const k = pad.zone + '-' + pad.kind + '-' + (pad.power || '');
+    if (seen.has(k)) continue;
+    seen.add(k);
+    g.y = g.top = pad.y;
+    g.camera = pad.y - 322;
+    g.stage = pad.zone;
+    g.time += 1.33;
+    paint.render(g, 1 / 60, { motion: true, wear: [0, 3, 1] });
+  }
+  assert.ok(seen.has('1-plant-') && seen.has('2-basket-'));
+  assert.equal(new Set(rows.map((p) => p.zone)).size, 6);
+});
+
+test('an aimed note reaches a distant fish and a bird beyond the local meow wave just once', () => {
+  const g = new Game(101);
+  const fish = { pad: { ...g.pads[0], x: 260 }, y: 205, offset: 0, value: 1 };
+  const bird = { kind: 'bird', x: 300, y: 325, pad: g.pads[0], age: 0, stop: 0, phase: 0, side: 1 };
+  g.fishes = [fish];
+  g.foes = [bird];
+  assert.ok(g.meow(300, 325));
+  assert.equal(g.stuns, 0);
+  assert.equal(g.meow(80, 400), false);
+  g.step(0.22);
+  assert.equal(g.fish, 1);
+  assert.ok(fish.taken);
+  g.step(0.13);
+  assert.equal(g.stuns, 1);
+  assert.ok(bird.gone);
+  assert.equal(g.note, null);
+  g.step(0.25);
+  assert.equal(g.fish, 1);
+});
+test('the note travels vertically by default and expires above the viewport', () => {
+  const g = new Game();
+  g.meow();
+  g.step(0.08, 1);
+  assert.equal(g.note.x, 200);
+  assert.ok(g.x > g.note.x);
+  g.step(0.8);
+  assert.equal(g.note, null);
+});
+test('Ted reverses in the air and releases the landing after exactly three simulation ticks', () => {
+  const g = new Game();
+  g.step(0.1, 1);
+  assert.equal(g.vx, stride);
+  g.step(0.1, -1);
+  assert.ok(g.vx < 0);
+  const p = g.pads[1];
+  g.bounce(p);
+  g.step(3 / 120);
+  assert.equal(g.freeze, 0);
+  assert.equal(g.y, p.y);
+  g.step(1 / 120);
+  assert.ok(g.y > p.y);
 });

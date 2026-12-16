@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { Game, hash, names, dx, center } = JumpGame;
+  const { Game, hash, names, dx, center, W, H } = JumpGame;
   const { Painter, icons } = JumpArt;
   const { read, dateKey, week, goods, palette, prices, badges } = JumpProgress;
   let storage;
@@ -71,7 +71,8 @@
     tiltPending = false,
     askedAt = 0,
     dayShown = '';
-  const fingers = new Map(),
+  const taps = new Map(),
+    fingers = new Map(),
     keys = new Set(),
     badgesUI = {};
   const today = () => dateKey(new Date());
@@ -119,7 +120,8 @@
           quote('martin', 'Ich habe den Kratzbaum falsch aufgebaut. Jetzt reicht er bis zum Mond!') +
           '<p>Ted hüpft von selbst. Halte links oder rechts im Bild gedrückt oder nutze ← → und A D. Am Rand kommst du auf der anderen Seite heraus.</p>' +
           '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die Ablagen mit Sternen bringen zusätzliche Fischlis.</p>' +
-          '<p>Mit der Pfote oder der Leertaste miaust du. Tauben fliegen weg, Spielzeugflieger bleiben zwei Sekunden stehen. Auf einem Flieger kannst du auch abfedern. Eine Berührung von der Seite bringt Ted ins Taumeln.</p>' +
+          '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Die Musiknote sammelt Fischlis und verscheucht Tauben. Mit der Pfote oder der Leertaste fliegt sie gerade nach oben. Das Miau wirkt auch rings um Ted.</p>' +
+          '<p>Spielzeugflieger halten beim Miau zwei Sekunden an. Spring von oben auf sie, um abzufedern. Ein seitlicher Treffer bringt Ted ins Taumeln.</p>' +
           '<p>Bewegliche Kissen haben Schienen. Kartons und Schaum halten einen Sprung. Schornsteine geben Schwung, Fähnchen zeigen Seitenwind an.</p>' +
           '<p>Esc oder P pausiert. Auf dem Handy kannst du unter Einstellungen die Neigung aktivieren.</p><h3>Power-ups</h3>' +
           Object.values(icons)
@@ -280,6 +282,7 @@
   function clear() {
     keys.clear();
     fingers.clear();
+    taps.clear();
     tilt = 0;
     document.querySelectorAll('[data-move]').forEach((b) => b.classList.remove('down'));
   }
@@ -464,7 +467,9 @@
               ? '← Links halten'
               : 'Rechts halten →';
       }
-    } else if (s.hints && run.foes.some((o) => !o.gone && o.age > 0 && o.age < 1))
+    } else if (s.hints && run.height >= 9 && run.height < 12 && !run.meowWait && !run.flight)
+      hint = 'Für ein Miau oben antippen';
+    else if (s.hints && run.foes.some((o) => !o.gone && o.age > 0 && o.age < 1))
       hint = 'Mit Miau verscheuchen';
     else if (run.wind) hint = run.wind < 0 ? '← Seitenwind' : 'Seitenwind →';
     cue.hidden = !hint || mode === 'fall';
@@ -482,7 +487,11 @@
     prev = now;
     if (mode === 'run') {
       let direction = 0;
-      for (const f of fingers.values()) direction = f;
+      for (const [id, f] of fingers) {
+        // Give a quick tap above Ted time to resolve before moving him sideways.
+        const tap = taps.get(id);
+        if (!tap || now - tap.time > 115) direction = f;
+      }
       const left = keys.has('ArrowLeft') || keys.has('KeyA'),
         right = keys.has('ArrowRight') || keys.has('KeyD');
       if (left || right) direction = Number(right) - Number(left);
@@ -638,14 +647,34 @@
       return;
     }
     e.preventDefault();
+    const rect = $('canvas').getBoundingClientRect();
+    if (
+      e.clientX >= rect.left &&
+      e.clientX <= rect.right &&
+      e.clientY >= rect.top &&
+      e.clientY < rect.top + (rect.height * (H + run.camera - run.y - 50)) / H &&
+      !e.target.closest('button')
+    ) {
+      taps.set(e.pointerId, { x: e.clientX, y: e.clientY, time: e.timeStamp });
+    }
     field.setPointerCapture(e.pointerId);
     point(e);
   });
   field.addEventListener('pointermove', (e) => {
+    const origin = taps.get(e.pointerId);
+    if (origin && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) > 12) taps.delete(e.pointerId);
     if (fingers.has(e.pointerId)) point(e);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     field.addEventListener(type, (e) => {
+      const origin = taps.get(e.pointerId);
+      taps.delete(e.pointerId);
+      if (origin && type === 'pointerup' && mode === 'run' && e.timeStamp - origin.time < 185) {
+        const rect = $('canvas').getBoundingClientRect();
+        const x = (W * (origin.x - rect.left)) / rect.width;
+        const y = run.camera + (H * (rect.bottom - origin.y)) / rect.height;
+        if (run.meow(x, y)) processEvents();
+      }
       fingers.delete(e.pointerId);
       showKeys();
     });

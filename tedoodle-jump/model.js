@@ -5,8 +5,10 @@
   const W = 400,
     H = 720,
     DT = 1 / 120,
-    gravity = 1800,
-    jump = 720;
+    // 45 fixed ticks to the apex. Preserve the 144-unit rise and all item clearances.
+    gravity = 2048,
+    jump = 768,
+    stride = 348;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const wrap = (x) => ((x % W) + W) % W;
   const dx = (a, b) => wrap(a - b + 200) - 200;
@@ -39,7 +41,7 @@
     const disc = jump * jump - 2 * gravity * (q.y - p.y);
     if (disc <= 0) return false;
     const seconds = (jump + Math.sqrt(disc)) / gravity;
-    return Math.abs(dx(q.x, p.x)) + p.amp + q.amp + 18 <= 300 * (seconds - 0.15);
+    return Math.abs(dx(q.x, p.x)) + p.amp + q.amp + 18 <= stride * (seconds - 0.15);
   }
   class Game {
     constructor(seed = 1, record = 0) {
@@ -75,6 +77,7 @@
       this.queue = '';
       this.freeze = 0;
       this.wave = 0;
+      this.note = null;
       this.hit = 0;
       this.meowWait = 0;
       this.net = null;
@@ -240,21 +243,60 @@
         this.foes = this.foes.filter((o) => !o.gone && o.y > keep);
       }
     }
-    meow() {
+    meow(aimX = this.x, aimY = this.y + 340) {
       if (this.gone || this.meowWait > 0) return false;
       this.meowWait = 1.2;
       this.wave = 0.49;
       this.waveX = this.x;
       this.waveY = this.y + 25;
+      // The nearby wave works in every direction. A sung note also travels
+      // towards the tapped point, in world coordinates even as the camera rises.
+      const angle = Math.atan2(aimX - this.x, Math.max(40, aimY - this.waveY));
+      this.note = {
+        x: this.x,
+        y: this.waveY,
+        vx: 1120 * Math.sin(angle),
+        vy: 1120 * Math.cos(angle),
+        left: 0.74,
+      };
       this.emit('meow');
       for (const o of this.foes)
-        if (!o.gone && Math.hypot(dx(o.x, this.x), o.y - this.y - 25) <= 205) {
-          if (o.kind === 'bird') o.gone = true;
-          else o.stop = 2;
-          this.stuns++;
-          this.emit('shoo', { x: o.x, y: o.y });
-        }
+        if (!o.gone && Math.hypot(dx(o.x, this.x), o.y - this.y - 25) <= 205) this.shoo(o);
       return true;
+    }
+    shoo(o) {
+      if (o.kind === 'bird') o.gone = true;
+      else o.stop = 2;
+      this.stuns++;
+      this.emit('shoo', { x: o.x, y: o.y });
+    }
+    sing() {
+      const n = this.note;
+      if (!n) return;
+      n.x = wrap(n.x + n.vx * DT);
+      n.y += n.vy * DT;
+      n.left -= DT;
+      if (n.left <= 0 || n.y > this.camera + H + 12) {
+        this.note = null;
+        return;
+      }
+      for (const o of this.foes) {
+        if (o.gone || o.stop > 0 || Math.hypot(dx(n.x, o.x), n.y - o.y) > 33) continue;
+        this.shoo(o);
+        this.note = null;
+        return;
+      }
+      for (const f of this.fishes) {
+        if (f.taken || Math.abs(n.y - (f.fy ?? f.y)) > 20) continue;
+        const x = f.fx ?? wrap(center(f.pad, this.time) + f.offset),
+          y = f.fy ?? f.y;
+        if (Math.hypot(dx(n.x, x), n.y - y) < 20) this.takeFish(f, x, y);
+      }
+    }
+    takeFish(f, x, y) {
+      f.taken = true;
+      this.fish += f.value;
+      this.emit('fish', { x, y, bite: this.effects.magnet > 0 && this.fish % 5 === 0 });
     }
     activate(k) {
       const e = this.effects;
@@ -280,7 +322,7 @@
       this.from = p.y;
       this.vy = this.force = jump;
       this.stand = p;
-      this.freeze = 0.067;
+      this.freeze = 3 * DT;
       p.landed = this.time;
       p.used = true;
       if (p.kind === 'box' || p.kind === 'foam') p.vanish = this.time + 0.12;
@@ -320,9 +362,8 @@
       // End each powered climb above two predictable cushions. Their locations
       // are fixed by the seed and never rewritten after becoming visible.
       this.transit = 0.86;
-      // Keep the propeller's momentum to allow half a second to line up the
-      // landing, even when the boost expires just above the next cushion.
-      this.vy = 448;
+      // Give half a second for steering even when flight ends just above a cushion.
+      this.vy = gravity / 4;
       this.from = this.y;
       this.force = jump;
     }
@@ -399,11 +440,7 @@
           f.fx = wrap(x + q * (a - b * bend));
           f.fy = y + q * (b + a * bend);
         }
-        if (d < 28) {
-          f.taken = true;
-          this.fish += f.value;
-          this.emit('fish', { x, y, bite: this.effects.magnet > 0 && this.fish % 5 === 0 });
-        }
+        if (d < 28) this.takeFish(f, x, y);
       }
     }
     step(dt, axis = 0) {
@@ -418,9 +455,10 @@
     tick(axis) {
       this.time = ++this.ticks * DT;
       this.timers();
+      this.sing();
       this.wind = 0;
       if (this.freeze > 0) {
-        this.freeze = Math.max(0, this.freeze - DT);
+        this.freeze = this.freeze <= DT + 1e-8 ? 0 : this.freeze - DT;
         if (this.stand)
           this.x = wrap(this.x + dx(center(this.stand, this.time), center(this.stand, this.time - DT)));
         if (!this.freeze) {
@@ -434,8 +472,8 @@
       for (const p of this.pads)
         if (p.wind && this.y > p.y - 60 && this.y < p.y + 40) this.wind = p.wind * 57;
       if (!this.knock) {
-        const target = axis * 300,
-          change = (axis ? 2900 : 3300) * DT;
+        const target = axis * stride,
+          change = (axis ? 4350 : 5200) * DT;
         this.vx += clamp(target - this.vx, -change, change);
       }
       this.x += (this.vx + this.wind) * DT;
@@ -463,7 +501,7 @@
       this.collect();
       this.updateFoes();
       this.top = Math.max(this.top, this.y);
-      this.camera = Math.max(this.camera, this.top - 289);
+      this.camera = Math.max(this.camera, this.top - 338);
       if (!this.recorded && this.record > 0 && this.height > this.record) {
         this.recorded = true;
         this.emit('record');
@@ -493,7 +531,7 @@
       this.extend();
     }
   }
-  const api = { Game, W, H, powers, names, hash, zone, wrap, dx, center, reachable };
+  const api = { Game, W, H, jump, gravity, stride, powers, names, hash, zone, wrap, dx, center, reachable };
   if (typeof module !== 'undefined') module.exports = api;
   if (host) host.JumpGame = api;
 })(typeof window === 'undefined' ? null : window);
