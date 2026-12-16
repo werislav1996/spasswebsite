@@ -7,7 +7,11 @@ window.boardingFoley=function(ctx,output){
     [108,.184,.75,.031,.94,1430],[153,.107,.88,.019,.67,2010],
     [88,.273,.96,.086,1.08,1120],[71,.34,.74,.109,1.22,895],
     [101,.211,.58,.046,.99,1240],[175,.092,.69,.016,.61,2370],
-    [134,.138,.99,.025,.74,1740],[119,.157,.84,.036,.88,2570]
+    [134,.138,.99,.025,.74,1740],[119,.157,.84,.036,.88,2570],
+    [162,.125,.8,.018,.69,1930],[73,.295,.9,.094,1.21,917],
+    [86,.249,1,.067,1.14,1120],[94,.166,.66,.042,.99,990],
+    [82,.222,.7,.058,1.08,1190],[149,.117,.82,.023,.74,1810],
+    [77,.36,1.08,.079,1.36,1570]
   ];
   const spaces={
     cabin:[.009,.018,.031,.134,.15],bridge:[.015,.028,.041,.225,.21],
@@ -20,10 +24,11 @@ window.boardingFoley=function(ctx,output){
   limiter.attack.value=.002;limiter.release.value=.084;limiter.connect(output);
   const bus=ctx.createGain();bus.connect(limiter);
   const rand=seed=>()=>{seed=Math.imul(seed,1664525)+1013904223|0;return seed/2147483648;};
-  function render(id,variant){
-    const key=id*3+variant;
+  function render(id,variant,quiet=false){
+    const key=id*6+variant+(quiet?3:0);
     if(cache.has(key))return cache.get(key);
-    const [base,decay,edge,click,weight,ring]=timbres[id],random=rand(45901+key*6971);
+    const [base,length,edge,click,weight,ring]=timbres[id],random=rand(45901+key*6971);
+    const decay=quiet?length*.59:length;
     const buffer=ctx.createBuffer(1,Math.ceil(rate*(decay*1.55+.053)),rate);
     const data=buffer.getChannelData(0);
     let pink=0,mid=0,low=0,slow=0,previous=0,phase=0,peak=0;
@@ -39,10 +44,14 @@ window.boardingFoley=function(ctx,output){
       const tick=u<0?0:Math.exp(-u*92)*(.23*(w-mid)+.13*Math.sin(tau*ring*u)+.068*Math.sin(tau*ring*1.77*u));
       const double=v<0?0:Math.exp(-v*132)*(.35*mid+.18*pink);
       const attack=Math.min(1,i/8),fade=Math.min(1,(data.length-1-i)/175);
-      data[i]=Math.tanh((snap+thud+air+tick+double)*1.28)*attack*fade;
+      // The gold edition has a second low-mid voice that survives small speakers.
+      const gold=id===14?.56*Math.sin(phase*4.08)*Math.exp(-t*22)+.54*(mid-low)*Math.exp(-t*8):0;
+      const voice=quiet?.07*snap+.73*thud+.18*air+.69*tick+.21*double:
+        snap+thud+air+tick+double+gold;
+      data[i]=Math.tanh(voice*1.28)*attack*fade;
       peak=Math.max(peak,Math.abs(data[i]));previous=w;
     }
-    const scale=.61*weight/peak;
+    const scale=(quiet?.29:.61)*weight/peak;
     for(let i=0;i<data.length;i++)data[i]*=scale;
     cache.set(key,buffer);return buffer;
   }
@@ -77,13 +86,35 @@ window.boardingFoley=function(ctx,output){
     tail.connect(gain);gain.connect(bus);alive.add(node);
     node.onended=()=>alive.delete(node);node.start();
   }
-  function play(id,place,distance=0,pan=0){
+  function play(id,place,distance=0,pan=0,quiet=false){
     if(ctx.state!=='running'||alive.size>=24)return;
     const variation=counts[id]++%3,away=distance>0;
     const strength=away?.62/(1+.105*distance):1;
     const speed=.982+Math.random()*.036;
-    source(render(id,variation),strength,speed,pan,distance);
-    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4],speed,0,0);
+    source(render(id,variation,quiet),strength,speed,pan,distance);
+    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4]*(quiet?.22:id===14?1.27:1),speed,0,0);
+  }
+  const accents={
+    cloth:[.16,380,.14,.82],out:[.094,940,.22,.42],in:[.107,660,.31,.47],
+    snap:[.136,1570,.32,.33],pop:[.39,163,.59,.16],star:[.45,905,.3,.015]
+  };
+  function cue(id,action){
+    if(ctx.state!=='running'||alive.size>=24||!accents[action])return;
+    const [len,hz,volume,hiss]=accents[action];
+    if(!cache.has(action)){
+      const b=ctx.createBuffer(1,Math.ceil(rate*len),rate),data=b.getChannelData(0),random=rand(hz);
+      let low=0;
+      for(let i=0;i<data.length;i++){
+        const t=i/rate,q=t/len,n=random();low+=.22*(n-low);
+        const wave=tau*hz*t*(action==='pop'?1-.42*q:1);
+        const ring=Math.sin(wave)+.42*Math.sin(wave*1.502);
+        const tap=Math.exp(-q*9)+.53*Math.exp(-Math.abs(q-.28)*38);
+        const envelope=action==='cloth'?Math.sin(q*Math.PI):action==='star'?Math.exp(-q*3):tap;
+        data[i]=Math.tanh((ring*(1-hiss)+hiss*(n+low*3))*envelope)*Math.min(1,i/32,(1-q)*48);
+      }
+      cache.set(action,b);
+    }
+    source(cache.get(action),volume,1.16-timbres[id][4]*.19,0,0);
   }
   function stop(){
     for(const node of alive)node.stop();
@@ -108,5 +139,5 @@ window.boardingFoley=function(ctx,output){
     }
     schedule();
   }
-  return {play,stop,duck,warm};
+  return {play,stop,duck,warm,cue};
 };

@@ -162,7 +162,7 @@ window.boardingLayout=function($){
 };
 
 // Use the browser's standard gamepad mapping, including menus and the two stations.
-window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause}){
+window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect}){
   const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
   let old=[],held=false,seen=false;
   function release(){
@@ -182,6 +182,9 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
       step(axis(pad.axes[0]),axis(pad.axes[1]),axis(pad.axes[2])*dt,axis(pad.axes[3])*dt);
       if(hit(0))jump();if(hit(1))duck();if(hit(2))load();if(hit(3))swap();
       if(hit(4))take();
+      if(hit(5))extra?.('pop');
+      if(hit(12))extra?.('star');
+      if(hit(13))inspect?.();
       if(!!press[6]!==!!old[6])aim(!!press[6]);
       if(!!press[7]!==held){held=!!press[7];trigger(held);}
       if(hit(9))pause();

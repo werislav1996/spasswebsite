@@ -6,109 +6,216 @@
 #brief #equipment #editGear:hover{border-color:#ffce43}
 #brief #equipment #editGear svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8}
 @container (max-width:89px){#equipment :is(#first,#second) svg{display:none}}
-#gearDialog{--line:#7595a344;--yellow:#ffcf42;width:min(868px,96vw);max-width:none;max-height:94dvh;margin:auto;padding:0 24px 14px;border:1px solid #486572;border-top:4px solid var(--yellow);background:linear-gradient(145deg,#112e3b,#07161d 73%);color:#f4f8ff;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;box-shadow:0 18px 100px #000c}
-#gearDialog::backdrop{background:#031015e8}
-#gearDialog button{padding:8px;min-height:40px;line-height:1.3;touch-action:pan-y;text-transform:none;border-color:var(--line);font-size:13px}
-#gearDialog header,#gearDialog footer,.gear-caption,.gear-hud{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#gearDialog header{padding:14px 0}
-#gearDialog small,#gearDialog footer span,.gear-hud span{font:700 11px/1.25 Consolas,monospace;letter-spacing:.08em;color:var(--yellow);text-transform:uppercase}
-#gearDialog h2{margin:3px 0 0;font:900 30px/.98 Arial;letter-spacing:-.035em}
-#gearDialog #gearClose{font-size:17px;min-width:40px}
-.gear-slots,.gear-layout,.gear-list{display:grid;gap:8px}
-.gear-slots{grid-template-columns:1fr 1fr;margin-bottom:12px}
-#gearDialog .gear-slots button{gap:12px;justify-content:flex-start;padding-inline:14px}
-#gearDialog .gear-slots small{color:#aac5ce}
-#gearDialog .gear-slots button[aria-pressed=true]{color:white;background:#193947;box-shadow:inset 3px 0 var(--yellow)}
-#gearDialog .gear-slots button[aria-pressed=true] small{color:var(--yellow)}
-.gear-layout{grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:18px}
-.gear-gallery{min-width:0}
-.gear-showcase{position:relative;isolation:isolate;border:1px solid var(--line);overflow:hidden;background:linear-gradient(0deg,#132e36a6,transparent),radial-gradient(ellipse at 50% 46%,#35616b,#0a1c24 80%)}
-.gear-showcase:before{content:'';position:absolute;inset:0;z-index:-1;background-image:linear-gradient(#b4edff0b 1px,transparent 1px),linear-gradient(90deg,#b4edff0b 1px,transparent 1px);background-size:31px 31px}
-.gear-showcase:after{content:'';position:absolute;z-index:-1;bottom:7%;left:18%;right:18%;height:15%;background:radial-gradient(ellipse,#0007,transparent 70%)}
-.gear-hud{position:absolute;top:0;left:0;width:100%;padding:7px 9px;pointer-events:none}
-#gearDialog .gear-hud span{color:var(--gear-accent);font-size:10px}
-#gearDialog .gear-hud button{min-height:28px;padding:4px 8px;font-size:11px;font-weight:400;background:#09191ec4;color:#eafcfe;pointer-events:auto}
-.gear-bay{height:clamp(211px,34vh,290px)}
-.gear-bay canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
-.gear-bay canvas:active{cursor:grabbing}
+#gearDialog{
+  --line:#c1ccc428;--gold:#e7c481;--sub:#abb8b8;--panel:#172123;--gap:14px;
+  --mono:700 11px/1.2 "Courier New",monospace;
+  width:min(1020px,96vw);max-width:none;max-height:96dvh;overscroll-behavior:contain;
+  margin:auto;padding:0 24px;color:#e7ebe7;background:linear-gradient(140deg,#1b2527,#101719 70%);
+  border:1px solid #657170;border-top:3px solid var(--gold);box-shadow:0 28px 90px #000b;
+  font:600 13px/1.2 Arial,sans-serif;overflow:auto;scrollbar-width:thin;touch-action:pan-y;
+}
+#gearDialog::backdrop{background:#040907da}
+#gearDialog :is(button,canvas):focus-visible{outline:2px solid white;outline-offset:-3px}
+#gearDialog button{
+  min-width:0;min-height:0;padding:0 8px;margin:0;
+  display:flex;justify-content:center;align-items:center;gap:7px;
+  border:1px solid var(--line);border-radius:0;cursor:pointer;touch-action:pan-y;
+  background:#ffffff04;color:#c1cbcb;font:700 13px/1.2 Arial,sans-serif;
+  text-transform:none;letter-spacing:0;text-shadow:none;white-space:nowrap;
+}
+#gearDialog button[hidden]{display:none}
+#gearDialog button[aria-pressed=true],#gearDialog .playing{
+  background:#e7c48112;color:var(--gold);border-color:#e7c4819c;
+}
+@media(hover:hover){#gearDialog button:enabled:hover{color:#fff;background-color:#fff1;border-color:#d9ddda99}}
+#gearDialog button:enabled:active{filter:brightness(1.4)}
+#gearDialog svg{display:block;width:18px;height:18px;flex:none}
+#gearDialog small,.gear-caption span,.gear-capacity,#gearDialog footer span{
+  font:var(--mono);color:var(--sub);text-transform:uppercase;letter-spacing:.09em;
+}
+.gear-top,.gear-slots,#gearDialog footer,.gear-tools,.gear-tools>div{display:flex;align-items:center}
+.gear-top{padding:18px 0;gap:var(--gap)}
+#gearDialog .gear-top>div:first-child small{color:var(--gold)}
+#gearTitle{color:#f2f2e9;margin:3px 0 0;text-transform:uppercase;font:normal 34px/1 Impact,"Arial Narrow",sans-serif;letter-spacing:.04em}
+.gear-slots{margin-left:auto;gap:6px}
+#gearDialog .gear-slots button{
+  width:clamp(139px,18vw,210px);height:52px;gap:3px;align-items:flex-start;
+  flex-direction:column;padding:0 12px;box-shadow:inset 3px 0 var(--line);
+}
+#gearDialog .gear-slots button[aria-pressed=true]{box-shadow:inset 3px 0 var(--gold)}
+#gearDialog #gearClose{width:42px;height:42px;font:300 27px Arial;border:none;background:transparent}
+.gear-classes,.gear-optics,.gear-demo,.gear-grid,.gear-options,.gear-mods,.gear-view,.gear-list{display:grid;min-width:0}
+.gear-classes{grid-template-columns:repeat(6,1fr);border-block:1px solid var(--line)}
+#gearDialog .gear-classes button{height:46px;border:none;font-size:12px;text-transform:uppercase;letter-spacing:.035em}
+#gearDialog .gear-classes button[aria-pressed=true]{box-shadow:inset 0 -2px var(--gold)}
+.gear-grid{grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:calc(1.5 * var(--gap));padding:var(--gap) 0}
+.gear-view{grid-template-rows:1fr 40px 78px;gap:8px}
+.gear-showcase{
+  position:relative;isolation:isolate;min-height:clamp(245px,34dvh,357px);
+  background:radial-gradient(ellipse at 58% 36%,#66706c 0%,#424e4d 32%,#1e292c 78%,#1b2426 100%);
+  border:1px solid var(--line);overflow:hidden;
+}
+.gear-showcase::before,.gear-showcase::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+.gear-showcase::before{
+  inset:0;opacity:.21;background-image:linear-gradient(#c3d3c422 1px,transparent 1px),linear-gradient(90deg,#c3d3c422 1px,transparent 1px);
+  background-size:32px 32px;background-position:center;
+}
+.gear-showcase::after{inset:78% 8% 7%;background:radial-gradient(closest-side,#060a0b88,transparent)}
+.gear-caption,.gear-capacity{position:absolute;top:var(--gap);pointer-events:none;text-shadow:0 1px 6px #0008}
+.gear-caption{left:var(--gap)}
+.gear-caption strong{font:normal 28px/1 Impact,"Arial Narrow",Arial;display:block;letter-spacing:.035em}
+.gear-caption span{display:block;margin-top:4px}
+.gear-capacity{right:var(--gap);text-align:right}
+.gear-capacity b{font:700 22px/1 Arial;color:var(--gold);display:block}
+.gear-bay{position:absolute;inset:5% 0 4%}
+#gearDialog canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+#gearDialog canvas:active{cursor:grabbing}
 .gear-fallback{display:none}
-.gear-fallback svg{fill:var(--gear-accent);width:77%}
-.no-gpu .gear-fallback{display:grid;place-items:center;height:100%}
-.no-gpu canvas,.no-gpu .gear-hud button{display:none}
-.gear-caption{margin-top:10px}
-.gear-caption strong{font:900 clamp(21px,3.1vw,31px)/1 Arial;letter-spacing:-.035em}
-.gear-caption span{font:700 12px monospace;color:var(--gear-accent)}
-#gearDialog .gear-note{color:#bbd2da;max-width:none;font-size:13px;min-height:2.5em;line-height:1.25;margin:7px 0 0}
-.gear-list{grid-template-columns:1fr 1fr;grid-template-rows:repeat(4,1fr)}
-#gearDialog .gear-list button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;position:relative;font:bold 12px/1.25 Arial;letter-spacing:.02em;padding:10px;background:#071a22;color:#e7f5f6}
-#gearDialog .gear-list svg{width:56%;max-width:78px;height:23px;fill:currentColor}
-#gearDialog .gear-list small{position:absolute;right:6px;top:6px;font-size:9px}
-#gearDialog .gear-list .locked{color:#8198a2;background:#0c202a}
-#gearDialog .gear-list .locked svg{opacity:.66;width:42%}
-#gearDialog .gear-list .locked small{color:#a8bfc7;font-size:8px}
-#gearDialog .gear-list button[aria-pressed=true]{background:#1d3941;border-color:var(--gear-accent);color:var(--gear-accent)}
-#gearDialog button:is(:focus-visible,:hover){border-color:var(--yellow)}
-#gearDialog footer{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-#gearDialog footer span{color:#b6cfd8;letter-spacing:.03em}
-#gearDialog #gearApply{padding-inline:20px;background:var(--yellow);color:#0c2129;min-width:180px;font-weight:900;text-transform:uppercase}
-#gearDialog #gearApply:disabled{background:#233942;color:#8eabb5;cursor:auto;border-color:transparent}
-@media(max-width:660px) and (orientation:portrait){
- #gearDialog{padding:0 12px 12px}
- .gear-layout{grid-template-columns:1fr;gap:8px}
- .gear-bay{height:clamp(116px,23vh,214px)}
- .gear-caption{margin-top:6px}
- #gearDialog .gear-note{font-size:12px;line-height:1.3;margin:5px 0 0}
- #gearDialog h2{font-size:23px}
- #gearDialog header{padding:9px 0}
- .gear-slots,.gear-list{gap:5px}
- .gear-slots{margin-bottom:8px}
- #gearDialog .gear-slots button{flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px;font-size:12px}
- #gearDialog .gear-slots small{font-size:10px}
- #gearDialog .gear-list button{padding:5px 9px;min-height:46px;font-size:11px}
- #gearDialog .gear-list svg{height:14px;width:53%}
- #gearDialog footer{padding-top:8px;margin-top:8px;gap:6px}
- #gearDialog footer span{font-size:10px}
- #gearDialog #gearApply{min-width:0;flex:0 0 54%;padding:7px;font-size:11px}
+#gearDialog .no-gpu :is(canvas,.gear-tools){display:none}
+.no-gpu .gear-fallback{display:grid;height:100%;place-items:center}
+#gearDialog .gear-fallback svg{width:75%;height:auto;fill:#d5d6ce}
+.gear-tools{pointer-events:none;position:absolute;bottom:8px;left:8px;right:8px;justify-content:space-between}
+#gearDialog .gear-tools button{width:34px;height:34px;pointer-events:auto;background:#101718ad;font-size:18px}
+#gearDialog .gear-tools button+button{border-left:0}
+#gearDialog #gearZoom{width:54px;font:var(--mono)}
+.gear-demo{grid-template-columns:1fr 1.2fr .85fr .73fr;gap:5px}
+#gearDialog .gear-demo button{font-size:12px;padding:0 4px}
+.gear-list{grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+#gearDialog .gear-list button{position:relative;flex-direction:column;gap:5px;font-size:12px}
+#gearDialog .gear-list svg{width:min(75%,114px);height:30px;fill:currentColor}
+#gearDialog .gear-list small{position:absolute;top:4px;right:5px;color:inherit}
+#gearDialog .gear-list small svg{width:14px;height:14px;fill:none}
+#gearDialog .gear-list .locked{color:#97a3a1}
+.gear-options{grid-template-rows:auto 1.05fr auto 3fr;gap:12px}
+.gear-options>small{padding-top:6px}
+.gear-optics{grid-template-columns:1.25fr 1fr .8fr;gap:4px}
+#gearDialog .gear-optics button{padding:0 3px;font-size:12px}
+.gear-mods{grid-template-rows:repeat(3,1fr);gap:6px}
+#gearDialog .gear-mods button{justify-content:flex-start;padding:0 var(--gap);gap:12px}
+#gearDialog .gear-mods svg{width:22px;height:22px}
+.gear-mods button::after{
+  content:"";margin-left:auto;border:1px solid #86919077;width:31px;height:15px;
+  background:linear-gradient(#879390 0 0) 3px 50%/10px 9px no-repeat;
 }
-@media(orientation:landscape) and (max-height:520px){
- #gearDialog{width:min(760px,98vw);max-height:98dvh;padding:0 12px 7px}
- #gearDialog header{padding:5px 0}
- #gearDialog header>div{display:flex;align-items:center;gap:12px}
- #gearDialog header small{order:1;font-size:10px}
- #gearDialog h2{font-size:21px;margin:0}
- #gearDialog #gearClose{min-height:32px;min-width:32px;padding:0}
- .gear-layout{grid-template-columns:minmax(0,1.25fr) minmax(240px,1fr);gap:11px}
- .gear-slots{margin-bottom:6px}
- #gearDialog .gear-slots button{min-height:32px;padding:4px 9px}
- .gear-bay{height:clamp(100px,39dvh,204px)}
- .gear-caption{margin-top:6px}
- .gear-caption strong{font-size:20px}
- #gearDialog .gear-note{font-size:11px;margin:4px 0 0}
- .gear-list{gap:4px}
- #gearDialog .gear-list button{padding:4px 7px;min-height:34px;gap:1px;font-size:11px}
- #gearDialog .gear-list svg{width:50%;height:16px}
- #gearDialog .gear-list small{font-size:8px;top:5px;right:4px;letter-spacing:0}
- #gearDialog footer{margin-top:6px;padding-top:6px}
- #gearDialog #gearApply{min-height:36px;font-size:12px}
+.gear-mods button[aria-pressed=true]::after{background:linear-gradient(var(--gold) 0 0) right 3px center/10px 9px no-repeat;border-color:var(--gold)}
+#gearDialog footer{gap:10px;padding:var(--gap) 0;border-top:1px solid var(--line)}
+#gearDialog footer button{height:44px;padding:0 18px}
+#gearDialog #gearReset{padding-left:0;border-color:transparent;background:none}
+#gearDialog #gearCancel{margin-left:auto}
+#gearDialog #gearApply{background:var(--gold);color:#191d1a;border-color:transparent;text-transform:uppercase;letter-spacing:.05em}
+#gearDialog #gearApply:disabled{background:#5a6361;color:#dce3df;cursor:default}
+#gearDialog #gearApply:enabled:hover{background:#f9db9f}
+@media(max-width:900px),(max-height:690px){
+  #gearDialog{--gap:10px;padding:0 14px}
+  .gear-top{padding:10px 0}
+  #gearTitle{font-size:26px}
+  #gearDialog .gear-classes button{font-size:11px;height:39px}
+  #gearDialog .gear-slots button{height:44px;font-size:12px}
+  .gear-grid{grid-template-columns:minmax(0,1.6fr) minmax(244px,1fr);gap:var(--gap)}
+  .gear-view{grid-template-rows:1fr 36px 65px;gap:6px}
+  .gear-showcase{min-height:clamp(150px,36dvh,295px)}
+  #gearDialog .gear-list button,#gearDialog .gear-optics button,#gearDialog .gear-demo button{font-size:11px;gap:4px}
+  #gearDialog .gear-list svg{height:24px}
+  #gearDialog footer button{height:38px;padding:0 12px}
+  .gear-options{gap:8px}
+  #gearDialog .gear-classes button{letter-spacing:0}
+}
+@media(max-width:680px),(max-height:520px){
+  #gearDialog{--gap:7px;--mono:700 10px/1.2 "Courier New",monospace;width:100%;max-height:100dvh;padding:0 max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));border-inline:none}
+  .gear-top{padding:5px 0}
+  #gearDialog .gear-top>div:first-child small{display:none}
+  #gearTitle{font-size:22px}
+  #gearDialog .gear-slots button{font-size:11px;min-width:0;height:36px;gap:1px}
+  #gearDialog #gearClose{height:34px;width:34px;flex:none}
+  #gearDialog .gear-classes button{height:32px;font-size:10px}
+  .gear-caption strong{font-size:20px}
+  .gear-caption span{margin-top:2px}
+  .gear-capacity b{font-size:17px}
+  .gear-view{grid-template-rows:1fr 33px 52px;gap:4px}
+  #gearDialog .gear-list button{font-size:10px;gap:2px}
+  #gearDialog .gear-list svg{height:20px}
+  #gearDialog .gear-list small{right:3px;top:1px;font-size:9px}
+  .gear-tools{bottom:4px;left:4px;right:4px}
+  #gearDialog .gear-tools button{width:30px;height:30px}
+  .gear-options,.gear-mods{gap:5px}
+  .gear-options>small{padding-top:1px}
+  #gearDialog footer{gap:6px;padding-bottom:max(var(--gap),env(safe-area-inset-bottom))}
+  #gearDialog footer button{height:36px;font-size:12px}
+}
+@media(max-height:520px) and (min-width:550px){
+  .gear-showcase{min-height:clamp(112px,100dvh - 244px - env(safe-area-inset-bottom),240px)}
+  .gear-grid{grid-template-columns:minmax(0,1.65fr) minmax(228px,1fr)}
+  #gearDialog .gear-list button{font-size:10px}
+  .gear-caption strong{font-size:18px}
+}
+@media(max-width:549px),(max-width:680px) and (min-height:521px){
+  #gearDialog{--gap:8px}
+  #gearTitle{font-size:clamp(16px,5vw,23px);letter-spacing:0}
+  .gear-slots{flex:auto;min-width:0;gap:4px}
+  #gearDialog .gear-slots button{width:50%;padding:0 5px 0 8px;height:42px}
+  #gearDialog .gear-slots button,#gearDialog .gear-list span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+  #gearDialog .gear-slots small{display:block;margin-bottom:2px}
+  .gear-classes{grid-template-columns:repeat(3,1fr)}
+  #gearDialog .gear-classes button{font-size:11px;height:34px}
+  .gear-grid{grid-template-columns:1fr}
+  .gear-view{grid-template-rows:1fr 37px 60px}
+  .gear-showcase{min-height:clamp(154px,29dvh,275px)}
+  .gear-options{grid-template-rows:auto 39px auto auto;gap:6px}
+  .gear-mods{grid-template-rows:repeat(3,40px);gap:4px}
+  #gearDialog .gear-mods button{padding:0 12px}
+  #gearDialog footer{position:sticky;bottom:0;background:#121a1c;justify-content:space-between}
+  #gearDialog footer button{padding:0 8px;height:40px;font-size:11px}
+  #gearDialog footer span{display:none}
+  #gearDialog #gearApply:disabled::after{content:" · Kampagne";font-size:9px}
+  #gearDialog #gearApply:disabled svg{display:none}
+}
+@media(max-width:730px){
+  #gearDialog .gear-demo button{font-size:10px;gap:3px}
+  #gearDialog .gear-demo svg{width:15px;height:15px}
+}
+@media(max-width:390px){
+  #gearDialog .gear-slots button,#gearDialog .gear-classes button{font-size:10px}
+  #gearDialog #gearClose{width:26px}
+  #gearDialog #gearApply,#gearDialog footer button{letter-spacing:0;padding:0 6px}
+  #gearDialog footer svg{display:none}
 }
 
-@media(orientation:portrait) and (max-height:660px){
- #gearDialog{max-height:98dvh;padding:0 9px 6px}
- #gearDialog header{padding:5px 0}
- #gearDialog header h2{font-size:21px}
- #gearDialog #gearClose{min-height:34px;min-width:34px;padding:4px}
- .gear-bay{height:clamp(94px,18vh,115px)}
- #gearDialog .gear-list button{min-height:41px;gap:1px;padding:4px 7px}
- #gearDialog footer{padding-top:6px;margin-top:6px}
-}
-@media(orientation:portrait) and (min-width:661px) and (max-width:860px){
- .gear-layout{grid-template-columns:minmax(0,1fr) 260px}
- #gearDialog .gear-list button{font-size:11px}
-}
+#gearDialog .gear-list button span{white-space:normal;text-align:center;line-height:1.06}
+#gearDialog .gear-slots button{white-space:normal}
+#gearDialog .gear-slots button>span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;max-width:100%;display:block}
+#gearDialog .gear-list button[data-type="14"] span{font-size:.91em}
+@media(max-width:390px){#gearDialog .gear-list button{padding:0 3px}}
 
-@media(orientation:landscape) and (max-height:340px){
- #gearDialog .gear-list button{min-height:32px;padding:3px 5px}
- #gearDialog .gear-list svg{height:13px}
- .gear-bay{height:32dvh}
- #gearDialog footer{margin-top:4px;padding-top:4px}
+/* Compact screens keep the live preview visible when choosing an accessory. */
+@media(max-width:680px) and (min-height:521px) and (max-height:750px){
+  .gear-mods{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:54px}
+  #gearDialog .gear-mods button{padding:0 2px;justify-content:center;flex-direction:column;gap:6px;font-size:11px}
+  #gearDialog .gear-mods svg{display:none}
+  .gear-mods button::after{margin:0}
+}
+@media(max-width:680px) and (min-height:521px) and (max-height:640px){
+  #gearDialog{--gap:6px}
+  .gear-showcase{min-height:clamp(123px,100dvh - 450px,160px)}
+  .gear-view{grid-template-rows:1fr 34px 52px}
+  #gearDialog .gear-classes button{height:30px}
+  #gearDialog .gear-slots button{height:36px}
+  #gearDialog footer button{height:36px}
+  #gearDialog .gear-mods button{font-size:10px}
+  .gear-caption strong{font-size:16px}
+}
+@media(min-width:550px) and (max-height:360px){
+  #gearDialog{--gap:4px}
+  #gearDialog .gear-top{padding:3px 0}
+  .gear-view{grid-template-rows:1fr 29px 43px;gap:3px}
+  .gear-showcase{min-height:clamp(102px,100dvh - 209px,150px)}
+  #gearDialog .gear-list svg{height:15px}
+  #gearDialog .gear-list button{font-size:9px;padding:0 2px}
+  #gearDialog footer button{height:32px}
+  #gearDialog .gear-demo svg{display:none}
+  .gear-caption strong{font-size:15px}
+  #gearDialog .gear-classes button{font-size:9px}
+}
+@media(max-width:360px),(max-height:360px){
+  #gearDialog .gear-tools button{width:26px;height:28px}
+  #gearDialog #gearZoom{width:34px;font-size:8px}
 }

@@ -264,7 +264,7 @@ window.createAirportAI=function({foes,walkable,sight}){
   function react(f,t){
     const b=f.brain;
     if(!f.hp||f.captain||t<b.rest)return;
-    b.stagger=t+(f.role==='heavy'?.11:.24);b.rest=t+1.65;
+    b.stagger=Math.max(b.stagger,t+(f.role==='heavy'?.11:.24));b.rest=t+1.65;
     if(f.role==='elite'||f.role==='ground')b.mode='recover';
     b.side*=-1;b.change=t+b.period;b.think=b.stagger;b.lastCycle=-1;
   }

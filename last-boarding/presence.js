@@ -15,7 +15,7 @@ window.boardingPresence=function(){
     trauma=Math.min(1,trauma+force);elapsed=0;sign*=-1;
   }
   function tick(dt,p,id,amount,focus,landing){
-    const size=weights[id]||1;
+    const size=window.boardingGear?.[id]?.weight||weights[id]||1;
     const dx=yaw===null?0:p.yaw-yaw,dy=pitch===null?0:p.pitch-pitch;
     yaw=p.yaw;pitch=p.pitch;
     // Scripted camera cuts are not player turns.

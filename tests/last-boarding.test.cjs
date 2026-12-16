@@ -14,7 +14,8 @@ function open(profile,foes=[{}]){
     if(!elements.has(id))elements.set(id,{type:id==="keepTask"?"checkbox":"range",hidden:false,style:{},nextElementSibling:{}});
     return elements.get(id);
   };
-  const window={boardingGear:Array(8),addEventListener(){}};
+  const window={addEventListener(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../last-boarding/gear.js'),'utf8'),{window});
   const document={body:{classList:{toggle(){}}},documentElement:{style:{setProperty(){}}}};
   const location={reload(){}};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../last-boarding/operation.js'),'utf8'),{window});
@@ -130,4 +131,27 @@ test('sector exports can be imported, rejecting out-of-bounds, unknown and block
     await b.$('saveFile').onchange({target:{files:[file]}});
     assert.equal(!!b.read().run,valid,sector+' '+z);
   }
+});
+
+test('v9.3 preserves old equipment IDs and campaigns, validates per-model modifications and keeps Gold Ted special',()=>{
+  const run={...save(false,110),gear:[5,3]};
+  const a=open({revision:5,unlocked:[0,1,3,5],kit:[3,5],preferred:1,run});
+  assert.equal(a.book.unlocked.length,14);
+  assert.equal(a.book.unlocked.includes(7),false);
+  assert.equal(a.book.getMods(3).optic,'acog');
+  assert.deepEqual(Array.from(a.book.kit),[3,5]);
+  a.book.saveMods(14,{optic:'iron',silenced:true,extended:true,laser:1});
+  a.book.saveMods(7,{extended:true});
+  a.book.setKit([14,9],0);
+  const b=open(a.read());
+  assert.deepEqual(Array.from(b.book.kit),[14,9]);
+  assert.deepEqual({...b.book.getMods(14)},{optic:'iron',laser:false,silenced:true,extended:true});
+  assert.equal(b.book.getMods(7).extended,false);
+  assert.equal(b.book.getMods(9).silenced,false);
+  b.book.setKit([1,1],1);
+  assert.deepEqual(Array.from(b.book.kit),[14,9]);
+  b.book.saveMods(9,{optic:'unknown'});
+  assert.deepEqual(b.read().run,run);
+  assert.equal(b.read().mods[9].optic,'dot');
+  assert.equal(open({...a.read(),won:true}).book.unlocked.length,15);
 });

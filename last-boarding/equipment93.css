@@ -1,0 +1,52 @@
+/* Keep utility actions in the free strip under the walking pad. */
+#controls #extras{position:fixed;left:var(--l);bottom:var(--b);display:flex;gap:5px}
+#extras button{
+  min-width:52px;min-height:44px;padding:0 8px;gap:6px;
+  background:#0c1317a6;color:#f1eee4;border:1px solid #f3f4d84a;
+  font:700 14px/1 Consolas,monospace;text-shadow:0 1px 3px #000
+}
+#extras kbd{font:700 11px/1 monospace;color:#d9d9d4}
+#extras svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+#pop svg{color:#ffd17f}#star svg{color:#a7eaff}
+#extras button:disabled{opacity:.36}
+#extras button:active,#extras button:focus-visible{background:#44402add;border-color:#ffe4a7}
+#hud.aim[data-optic="iron"] #reticle{background:none;box-shadow:none}
+#hud.aim[data-optic="acog"] #reticle{width:4px;height:4px;background:#e56a48;box-shadow:0 0 2px #220e01}
+#hud.aim[data-optic="acog"] #reticle:before{
+  content:"";position:absolute;inset:-16px;
+  background:linear-gradient(#201c19,#201c19) center 100%/1.5px 10px no-repeat,
+    linear-gradient(#201c19,#201c19) left center/10px 1.5px no-repeat,
+    linear-gradient(#201c19,#201c19) right center/10px 1.5px no-repeat
+}
+#hud.laser:not(.aim) #reticle{color:transparent;text-shadow:none}
+#hud.laser:not(.aim) #reticle:after{
+  content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:4px;height:4px;
+  border-radius:50%;background:#ff6548;box-shadow:0 0 2px #800,0 0 6px #fd3c23
+}
+#touch #switch{overflow-wrap:anywhere;text-wrap:balance;padding-inline:4px;letter-spacing:0}
+@media(pointer:coarse),(max-width:950px){
+  #controls #extras{gap:4px;opacity:var(--touch-alpha,.85)}
+  #extras button{min-width:44px;padding:0 5px;gap:3px;border-radius:12px}
+  #extras kbd{display:none}
+  #extras svg{width:18px;height:18px}
+  #hud #weapon,#hud #reserve{font-size:9px;letter-spacing:0}
+}
+@media(orientation:portrait) and (max-width:650px){
+  #controls #extras{bottom:calc(var(--b) + 52px)}
+  #hud #ammo{max-width:47vw}
+  #hud #ammo .weapon-line svg{max-width:44px}
+}
+@media(orientation:landscape) and (max-width:735px){
+  #hud #notice:not(:empty){max-width:calc(100vw - 330px);font-size:11px}
+}
+@media(orientation:portrait) and (max-width:360px){
+  #hud #ammo .weapon-line svg{display:none}
+  #hud #ammo{max-width:44vw}
+  #hud #reserve{font-size:8px}
+  #controls #extras{bottom:calc(var(--b) + 45px)}
+}
+
+#brief.landing #equipment :is(#first,#second) span{min-width:0;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
+@container (max-width:86px){
+  #brief.landing #equipment :is(#first,#second) span{font-size:clamp(8px,12cqw,10px)}
+}

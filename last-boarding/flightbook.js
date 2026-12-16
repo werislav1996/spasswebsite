@@ -2,7 +2,8 @@
 window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
   const defaults={touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
-  const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[0,1],kit:[0,1],preferred:0,legacyBest:[]};
+  const issued=window.boardingKit?.available||[0,1];
+  const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;
   function valid(c){
     return c&&Number.isInteger(c.stage)&&c.stage>=1&&c.stage<=6&&
@@ -37,7 +38,10 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
       if(data.run?.story.race){data.trial=data.run;data.run=null;}
       if(data.trial&&!data.trial.story.race)data.trial=null;
       if(data.run&&!(raw.revision>=4)&&data.run.stage>=4)data.run.story.legacySkip=true;
-      if(Array.isArray(raw.unlocked))data.unlocked=[...new Set([0,1,...raw.unlocked.filter(gearId)])];
+      if(Array.isArray(raw.unlocked))data.unlocked=[...new Set([...issued,...raw.unlocked.filter(gearId)])];
+      if(Array.isArray(raw.mods)&&window.boardingKit){
+        data.mods=raw.mods.slice(0,window.boardingGear.length).map((v,id)=>window.boardingKit.normalize(id,v));
+      }
       if(isPair(raw.kit)&&raw.kit.every(n=>data.unlocked.includes(n)))data.kit=raw.kit.slice();
       if(raw.preferred===1)data.preferred=1;
       if(Array.isArray(raw.slots)){
@@ -104,7 +108,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     const link=document.createElement('a');link.href=URL.createObjectURL(file);
     link.download='last-boarding-'+new Date().toISOString().slice(0,10)+'.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    $('copyStatus').textContent='Die Kopie enthält die letzten Kontrollpunkte, Rekorde und Freischaltungen.';
+    $('copyStatus').textContent='Die Kopie enthält Kontrollpunkte, Rekorde, Freischaltungen und Aufsätze.';
   };
   $('loadCopy').onclick=()=>$('saveFile').click();
   $('saveFile').onchange=async e=>{
@@ -175,6 +179,11 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     get kit(){return data.kit.slice();},
     get preferred(){return data.preferred;},
     get unlocked(){return data.unlocked.slice();},
+    getMods(id){return window.boardingKit.normalize(id,data.mods[id]);},
+    saveMods(id,record){
+      if(!data.unlocked.includes(id))return;
+      data.mods[id]=window.boardingKit.normalize(id,record);persist();
+    },
     setKit(pair,slot){
       if(!isPair(pair)||!pair.every(id=>data.unlocked.includes(id)))return;
       data.kit=pair.slice();data.preferred=slot;persist();

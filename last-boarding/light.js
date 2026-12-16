@@ -1,7 +1,7 @@
 'use strict';
 // Terminal T.E.D. | Baked daylight and material variation for the static concourse.
-// Only the airport's original opaque instanced material is modified. The actors,
-// view models, displays and controls keep their own materials.
+// Grade the existing scenery before the cast and first-person models are created.
+// No screen-sized render target or full-screen shader pass is needed.
 window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,paper}){
   let seed=63528;
   const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -9,7 +9,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   if(hemi){
     hemi.color.setHex(0xe8f3ff);hemi.groundColor.setHex(0xb5bac1);hemi.intensity=1.96;
   }
-  sun.position.set(-14,12,-11);sun.color.setHex(0xffce97);sun.intensity=2.19;
+  sun.position.set(-14,12,-11);sun.color.setHex(0xffdfbd);sun.intensity=2.19;
   scene.fog.color.setHex(0xd3c6bc);scene.fog.density=.014;
   scene.background.setHex(0xffe4be);
 
@@ -60,13 +60,13 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         vec3 d=normalize(direction);
         vec3 key=normalize(vec3(-.28,.15,-.84));
         float glow=max(0.,dot(d,key));
-        vec3 sky=mix(vec3(1.,.69,.46),vec3(.09,.22,.35),smoothstep(.0,.47,d.y));
-        sky+=vec3(.42,.24,.09)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,420.);
+        vec3 sky=mix(vec3(.84,.72,.60),vec3(.14,.235,.31),smoothstep(.0,.47,d.y));
+        sky+=vec3(.36,.26,.16)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,420.);
         if(quality>.5){
           float mist=texture2D(cloudMap,vec2(coord.x,(coord.y-.53)*5.)).a;
           sky=mix(sky,vec3(1.,.955,.875),mist*.71);
         }
-        sky=mix(sky,vec3(.055,.103,.173)+sky*.22,stormMix);
+        sky=mix(sky,vec3(.067,.099,.128)+sky*.23,stormMix);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`
@@ -114,6 +114,24 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       atlas.fillStyle=glint;atlas.fillRect(x-2.15,z-.24,4.3,.48);
     }
   }
+  // Bake the worn luggage paths into the light map. Broken pairs of wheel
+  // marks pick up the brightest patches of the glazed tiles.
+  atlas.globalCompositeOperation='source-over';
+  atlas.lineCap='round';
+  for(const [cx,cz,span] of [[0,14,11],[4,7,8],[-4,-11,10],[15,-11,12]]){
+    for(let i=0;i<52;i++){
+      const x=cx+(random()-.5)*span,z=cz+(random()-.5)*6;
+      const bend=(random()-.5)*.55,run=random()*1.35+.18;
+      atlas.strokeStyle='rgba(0,0,0,'+(.09+random()*.22)+')';
+      atlas.lineWidth=.028+.045*random();
+      for(const offset of [0,.28]){
+        atlas.beginPath();atlas.moveTo(x+offset,z);
+        atlas.quadraticCurveTo(x+offset+bend,z+run*.38,x+offset+bend,z+run);
+        atlas.stroke();
+        if(random()<.45)break;
+      }
+    }
+  }
   atlas.restore();
   const shadows=new T.CanvasTexture(atlas.canvas);
   shadows.flipY=false;shadows.anisotropy=2;
@@ -127,6 +145,9 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     }
   }
   grain.putImageData(pixels,0,0);
+  // Reuse a tiny, stationary monochrome tile. No animated CSS filters on the canvas.
+  const overlay=renderer.domElement.ownerDocument.getElementById('fx');
+  if(overlay&&!mobile&&!calm)overlay.style.setProperty('--b7-grain','url('+grain.canvas.toDataURL()+')');
   const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
 
   // Pick the large static box batch, not the separately animated luggage.
@@ -227,15 +248,108 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             outgoingLight*=.71+.45*texture2D(tedGrain,faceUV*2.6).r;
           }
         }
-        float value=dot(outgoingLight,vec3(.2126,.7152,.0722));
-        vec3 grade=mix(vec3(value),outgoingLight,.83);
-        grade*=mix(vec3(.86,.97,1.06),vec3(1.08,1.014,.893),smoothstep(.05,.82,value));
-        outgoingLight=max(vec3(0.),grade*1.045-.008);
+        outgoingLight=max(vec3(0.),outgoingLight*1.02-.004);
         #include <opaque_fragment>
       `);
     };
     mat.needsUpdate=true;
   }
+  // Grade in display space after fog. Keep the dark end open in the unlit
+  // tower and the highlights neutral enough for white departure boards.
+  const looks={
+    terminal:[.69,.89,.986,1.055,1.048,1.006,.94],
+    tower:   [.66,.88,.99,1.085,1.004,1.015,.996],
+    hall:    [.71,.89,1.024,1.024,1.052,1.014,.925],
+    apron:   [.68,.875,.984,1.083,1.025,1.003,.959],
+    cabin:   [.72,.936,.975,1.048,1.055,1.001,.929],
+    sunrise: [.75,.963,.984,1.03,1.045,.998,.897]
+  };
+  const shadowsRGB={value:new T.Vector3()},lightsRGB={value:new T.Vector3()},chroma={value:1};
+  let currentLook;
+  function applyLook(look){
+    if(look===currentLook)return;
+    currentLook=look;chroma.value=look[0];
+    shadowsRGB.value.fromArray(look,1);lightsRGB.value.fromArray(look,4);
+  }
+  applyLook(looks.terminal);
+  // The three remote sets use the same local floor coordinates. Bake the
+  // footprints of the actual walls, conveyors and crates once per set.
+  function contactMap(batch){
+    const map=paper(256,256);
+    map.fillStyle='#fff';map.fillRect(0,0,256,256);
+    map.scale(256/48,256/48);map.translate(24,24);
+    map.fillStyle='rgba(0,0,0,.105)';
+    for(let i=0;i<batch.count;i++){
+      batch.getMatrixAt(i,matrix);
+      const e=matrix.elements,x=e[12],y=e[13],z=e[14],w=Math.abs(e[0]),h=Math.abs(e[5]),d=Math.abs(e[10]);
+      if(y-h*.5>.19||y+h*.5<.14||Math.abs(x)>22||Math.abs(z)>22)continue;
+      for(let n=0;n<5;n++){
+        const r=.1+n*.18;
+        map.fillRect(x-w*.5-r,z-d*.5-r,w+2*r,d+2*r);
+      }
+    }
+    const texture=new T.CanvasTexture(map.canvas);
+    texture.flipY=false;
+    return texture;
+  }
+  const graded=new Set();
+  scene.traverse(mesh=>{
+    const m=mesh.material;
+    if(!mesh.isMesh||!m||graded.has(m)||m.transparent||
+      !(m.isMeshLambertMaterial||m.isMeshBasicMaterial||m.isMeshPhongMaterial))return;
+    graded.add(m);
+    const sector=mesh.isInstancedMesh&&mesh.parent.isGroup&&mesh.parent.position.z<=-250&&m.isMeshLambertMaterial;
+    const contact=sector?contactMap(mesh):null;
+    const before=m.onBeforeCompile,key=m.customProgramCacheKey();
+    m.customProgramCacheKey=()=>key+(sector?'-b7-sector':'-b7-grade');
+    m.onBeforeCompile=function(shader,engine){
+      before.call(this,shader,engine);
+      Object.assign(shader.uniforms,{shadowsRGB,lightsRGB,chroma});
+      if(sector){
+        Object.assign(shader.uniforms,{tedGrain:{value:finish},tedContact:{value:contact},tedQuality:quality});
+        shader.vertexShader='varying vec3 b7Local;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+          #include <project_vertex>
+          b7Local=(instanceMatrix*vec4(transformed,1.)).xyz;
+        `);
+        shader.fragmentShader=`
+          varying vec3 b7Local;
+          uniform sampler2D tedContact;
+          uniform sampler2D tedGrain;
+          uniform float tedQuality;
+        `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          if(tedQuality>.5 && abs(b7Local.y)<.04){
+            vec2 slab=b7Local.xz;
+            float wear=texture2D(tedGrain,slab*.44).r;
+            float rubber=texture2D(tedGrain,slab*vec2(.04,.55)).g;
+            vec2 seam=abs(fract(slab*.333+.5)-.5);
+            float joint=1.-smoothstep(.001,.006,min(seam.x,seam.y));
+            float nearField=1.-smoothstep(4.,25.,length(vViewPosition));
+            float contact=texture2D(tedContact,slab/48.+.5).r;
+            outgoingLight*=(.64+.43*wear+.30*rubber-.20*joint*nearField)*max(contact,.38);
+            float sheen=1.-abs(dot(normal,normalize(vViewPosition)));
+            outgoingLight+=vec3(.025,.030,.035)*sheen*sheen*smoothstep(.41,.70,rubber)*contact;
+          }else if(tedQuality>.5 && b7Local.y>0.){
+            float patina=texture2D(tedGrain,vec2(b7Local.x+b7Local.z,b7Local.y*.28)).r;
+            outgoingLight*=(.87+.26*patina)*mix(.61,1.,smoothstep(.0,.55,b7Local.y));
+          }
+          #include <opaque_fragment>
+        `);
+      }
+      shader.fragmentShader=`
+        uniform vec3 shadowsRGB;
+        uniform vec3 lightsRGB;
+        uniform float chroma;
+      `+shader.fragmentShader.replace('#include <fog_fragment>',`
+        #include <fog_fragment>
+        float b7Luma=dot(gl_FragColor.rgb,vec3(.2126,.7152,.0722));
+        vec3 b7Color=mix(vec3(b7Luma),gl_FragColor.rgb,chroma);
+        vec3 b7Tint=mix(shadowsRGB,lightsRGB,smoothstep(.18,.84,b7Luma));
+        gl_FragColor.rgb=b7Color*b7Tint+vec3(.005,.008,.012)*(1.-b7Luma);
+      `);
+    };
+    m.needsUpdate=true;
+  });
+
   // Existing glass meshes keep their depth behaviour. The reflection mask fades
   // towards the middle so gates, traffic and terminal signs stay legible.
   const glass=paper(256,256),ramp=glass.createLinearGradient(0,0,0,256);
@@ -303,14 +417,16 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   }
   scene.add(beams);
   let previous=-1;
-  const warm=new T.Color(0xffce97),storm=new T.Color(0xb2d9ff),dawn=new T.Color(0xffb67a);
+  const warm=new T.Color(0xffdfbd),storm=new T.Color(0xc0d4e9),dawn=new T.Color(0xffca96);
   return (time,player,level,stage,ultra,story)=>{
     sky.position.copy(camera.position);
     const tier=ultra?3:level??(mobile?1:2);
     const age=time-(story.alarm||0);
     stormMix.value=stage>=2&&stage<6?(calm?1:Math.max(0,Math.min(1,age/8))):0;
     rainTime.value=calm?0:time;
-    rain(rainTime.value,tier,stage);
+    const offsite=!!story.sector;
+    applyLook(looks[story.sector]||(story.lastCall||stage>=8?looks.sunrise:stage>=6?looks.cabin:looks.terminal));
+    rain(rainTime.value,offsite?0:tier,stage);
     // Snap the shadow projection to whole metres to keep it steady when the camera bobs.
     if(ultra){
       const x=Math.round(camera.position.x),z=Math.round(camera.position.z);
@@ -320,12 +436,13 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     sun.color.copy(stage>=6?dawn:warm).lerp(storm,.12+stormMix.value*.52+.34*weather);
     if(stage<6)sun.intensity+=weather*1.18-stormMix.value*.48;
     if(hemi)hemi.color.setHex(0xe8f3ff).lerp(storm,stormMix.value*.54);
-    beams.visible=tier>0&&stage<5;
+    beams.visible=!offsite&&tier>0&&stage<5;
     beamMat.opacity=.082+.026*Math.sin((calm?0:time)*.37)+.074*weather;
-    motes.visible=tier>0&&stage<5;
+    motes.visible=!offsite&&tier>0&&stage<5;
     if(!calm){motes.position.set(Math.sin(time*.39)*.47,.22*Math.sin(time*.58),Math.sin(time*.27)*.57);}
     if(tier!==previous){
       previous=tier;quality.value=tier;
+      if(overlay)overlay.classList.toggle('film',tier>=2&&!mobile&&!calm);
       for(const pane of glazing)pane.visible=tier>0;
     }
   };

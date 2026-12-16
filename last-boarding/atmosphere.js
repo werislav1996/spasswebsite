@@ -27,7 +27,7 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
     last=frame;
     const c=screen;
     c.fillStyle='#361824';c.fillRect(0,0,640,280);
-    c.fillStyle='#ad222e';c.fillRect(0,0,640,52);
+    c.fillStyle='#942f36';c.fillRect(0,0,640,52);
     c.fillStyle='#fff';c.font='bold 26px monospace';c.fillText('● LIVE     KAPITÄNIN DIANA',20,35);
     c.font='900 64px Arial';c.fillText('TED 141',20,132);
     c.font='bold 32px Arial';c.fillStyle='#ffdf86';c.fillText('LETZTER AUFRUF',22,181);
@@ -48,11 +48,11 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
     m.visible=false;return {m,x,z,base:m.position.y};
   });
   const crate=paper(256,180);
-  crate.fillStyle='#ff9a3b';crate.fillRect(0,0,256,180);
+  crate.fillStyle='#db9852';crate.fillRect(0,0,256,180);
   crate.fillStyle='#142739';crate.fillRect(9,9,238,122);
   crate.fillStyle='#ffeab5';crate.font='bold 28px monospace';crate.fillText('MIAU!',83,166);
   for(const x of [82,174]){
-    crate.fillStyle='#daef62';crate.beginPath();crate.ellipse(x,75,24,14,0,0,7);crate.fill();
+    crate.fillStyle='#d0db85';crate.beginPath();crate.ellipse(x,75,24,14,0,0,7);crate.fill();
     crate.fillStyle='#111';crate.fillRect(x-4,62,8,26);
   }
   const rescue=picture(crate,-5.35,.65,10.73,.88,.64);
@@ -78,19 +78,19 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
   const grounding=picture(shadows,-7.12,.001,-39.7,3.8,2.7,0,true);
   grounding.rotation.x=-Math.PI/2;
   const carrier=new T.Group();scene.add(carrier);
-  const amber=new T.MeshLambertMaterial({color:0xe48822});
+  const amber=new T.MeshLambertMaterial({color:0xc28943});
   for(const [y,w,h,depth] of [[.35,.78,.57,.52],[.67,.4,.08,.1]]){
     const m=new T.Mesh(new T.BoxGeometry(w,h,depth),amber);
     m.position.set(-6.05,y,-39.75);carrier.add(m);
   }
   const crateArt=picture(crate,-6.05,.36,-39.48,.79,.58);
   function update(time,stage,story,p,quality,end=false,free=false){
-    storm.visible=!calm&&quality>0;
+    storm.visible=!story.sector&&!calm&&quality>0;
     if(storm.visible){
       storm.material.uniforms.seconds.value=time;
       rainGeometry.setDrawRange(0,quality===1?1840:vertices.length/3);
     }
-    const live=!end&&stage>=2&&stage<5;
+    const live=!story.sector&&!end&&stage>=2&&stage<5;
     displays[0].visible=live&&stage<=3;displays[1].visible=live&&stage>=3;
     if(live)broadcast(time);
     grounding.visible=end;carrier.visible=crateArt.visible=end&&story.rescued;
