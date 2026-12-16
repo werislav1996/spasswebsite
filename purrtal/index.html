@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no"
+    />
+    <meta name="theme-color" content="#0b1d25" />
+    <title>Purrtal – Die Dose ist eine Lüge</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="../assets/cast/three.min.js"></script>
+    <script defer src="../tedple-run/ted.js"></script>
+    <script defer src="levels.js"></script>
+    <script defer src="model.js"></script>
+    <script defer src="ted.js"></script>
+    <script defer src="title.js"></script>
+    <script defer src="ending.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="dressing.js"></script>
+    <script defer src="world.js"></script>
+    <script defer src="voices.js"></script>
+    <script defer src="sound.js"></script>
+    <script defer src="game.js"></script>
+  </head>
+  <body>
+    <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="cat" viewBox="0 0 48 48">
+        <path d="M5 6 16 13Q24 10 32 13L43 6V30Q24 52 5 30Z" />
+        <path d="M12 22h7m10 0h7m-16 6h8l-4 4Z" />
+      </symbol>
+      <symbol id="sliders" viewBox="0 0 24 24">
+        <path d="M3 6h9m5 0h4M3 12h3m5 0h10M3 18h9m5 0h4" />
+        <circle cx="14.5" cy="6" r="2" />
+        <circle cx="8.5" cy="12" r="2" />
+        <circle cx="14.5" cy="18" r="2" />
+      </symbol>
+      <symbol id="volume" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM15.5 8.5q3.5 3.5 0 7M18.5 5q7 7 0 14" />
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="grid" viewBox="0 0 24 24">
+        <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" />
+      </symbol>
+      <symbol id="moon" viewBox="0 0 24 24">
+        <path d="M10 3a9.1 9.1 0 1 0 11 11A8.5 8.5 0 0 1 10 3Z" />
+      </symbol>
+      <symbol id="day" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></symbol>
+      <symbol id="paper" viewBox="0 0 24 24"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM9 8h6m-6 4h4" /></symbol>
+      <symbol id="pauseicon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14" /></symbol>
+    </svg>
+    <main id="app" class="menu">
+      <canvas id="view" aria-label="Versuchskammer aus Teds Perspektive"></canvas>
+      <section id="home" class="title">
+        <div class="brand">
+          <svg><use href="#cat" /></svg><span>Institut für<br />angewandten Hunger</span>
+        </div>
+        <div class="tools">
+          <button class="icon" id="audioButton" aria-label="Ton einschalten" title="Ton">
+            <svg><use href="#volume" /></svg>
+          </button>
+          <button class="icon" data-cmd="options" aria-label="Einstellungen" title="Einstellungen">
+            <svg><use href="#sliders" /></svg>
+          </button>
+        </div>
+        <div class="intro">
+          <div class="eyebrow"><i></i><span id="stageTag">Versuchsreihe 01</span></div>
+          <h1>PURRTAL</h1>
+          <p>Die Dose ist eine Lüge</p>
+          <div class="menuitems">
+            <button class="primary" data-cmd="start">
+              <span id="playLabel">Spiel starten</span><svg><use href="#arrow" /></svg>
+            </button>
+            <button class="link" data-cmd="rooms">
+              <svg><use href="#grid" /></svg>Kammerwahl <small id="count"></small>
+            </button>
+            <button class="link" data-cmd="modes">
+              <svg><use href="#moon" /></svg>Nachtschicht &amp; Tagesnapf
+            </button>
+          </div>
+        </div>
+        <div class="homefoot">
+          <a href="../index.html#spiele">← Alle Spiele</a><button data-cmd="help">Spielanleitung</button>
+        </div>
+      </section>
+      <section id="hud" hidden aria-label="Spiel">
+        <div class="objective">
+          <div class="id" id="levelNum">01</div>
+          <div>
+            <h2 id="roomName"></h2>
+            <div id="mission"></div>
+          </div>
+        </div>
+        <div class="tools">
+          <button class="icon" data-cmd="hint" title="Hinweis" aria-label="Hinweis">?</button>
+          <button class="icon" data-cmd="pause" title="Pause" aria-label="Pause">
+            <svg><use href="#pauseicon" /></svg>
+          </button>
+        </div>
+        <div id="goals"></div>
+        <div id="aim">
+          <svg viewBox="0 0 94 52">
+            <path class="aimL" d="M34 26 Q22 15 6 18M18 18l1-6" />
+            <path class="aimR" d="M60 26Q72 15 88 18M75 17l-1-6M81 17l-1-6" />
+            <circle cx="47" cy="26" r="2.2" fill="white" stroke="none" />
+          </svg>
+        </div>
+        <div id="mark" hidden>
+          <svg><use href="#arrow" /></svg><span>Ausgang</span>
+        </div>
+        <div id="alert" hidden></div>
+        <div id="tip" hidden></div>
+        <div id="keys"></div>
+        <div id="touch" hidden>
+          <div id="joy"><span></span></div>
+          <div class="buttons">
+            <button data-act="gate0" aria-label="Klappe eins">I</button>
+            <button data-act="gate1" aria-label="Klappe zwei">II</button>
+            <button data-act="jump">Sprung</button>
+            <button data-act="use">Greifen</button>
+            <button data-act="push">Stoss</button>
+            <button data-act="meow">Miau</button>
+          </div>
+        </div>
+        <div id="glint"></div>
+      </section>
+      <div id="veil" hidden>
+        <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="head" tabindex="-1">
+          <div class="dialogtop">
+            <div id="kicker" class="eyebrow"></div>
+            <button class="icon" id="close" aria-label="Schliessen">×</button>
+          </div>
+          <h2 id="head"></h2>
+          <div id="content"></div>
+        </section>
+      </div>
+      <section class="title" id="finale" hidden>
+        <div class="brand">
+          <svg><use href="#cat" /></svg><span>Institut für<br />angewandten Hunger</span>
+        </div>
+        <div class="intro">
+          <div class="eyebrow"><i></i>Versuch beendet</div>
+          <h2>Ein Karton.<br />Natürlich.</h2>
+          <p id="finish"></p>
+          <button class="primary" data-cmd="home">
+            Zum Hauptmenü <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </section>
+      <div id="subtitle" hidden role="status"><strong></strong><span></span></div>
+      <div id="saveNotice" hidden>Speichern gesperrt · Fortschritt gilt für diese Sitzung.</div>
+      <div id="loading">
+        <svg><use href="#cat" /></svg><span>Labor wird aufgeweckt …</span>
+      </div>
+    </main>
+  </body>
+</html>

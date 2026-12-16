@@ -1,0 +1,259 @@
+// A small input driver for the actual 120 Hz game model. No body positions,
+// gates, weights, latches, counters or completion flags are written here.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const sandbox = vm.createContext({ window: {}, AbortController });
+for (const path of ['../assets/cast/three.min.js', '../purrtal/model.js', '../purrtal/levels.js']) {
+  vm.runInContext(fs.readFileSync(require.resolve(path), 'utf8'), sandbox, { filename: path });
+}
+const { Run, V, STEP, angles, mirror } = sandbox.window.PurrGame;
+const rooms = sandbox.window.PurrLevels;
+
+const xyz = (p) =>
+  p
+    .toArray()
+    .map((v) => v.toFixed(2))
+    .join('/');
+function replay(level, flipped = false, route = level.walkthrough, assist = false) {
+  const sim = new Run(level, { assist }),
+    cat = sim.player;
+  const sign = flipped ? -1 : 1;
+  function aim(point) {
+    const [yaw, pitch] = angles(point.clone().sub(sim.eye).normalize());
+    sim.turn(yaw - sim.yaw, pitch - sim.pitch);
+  }
+  function tick(t, input = {}) {
+    for (let i = 0; i < Math.round(t / STEP); i++) sim.tick(STEP, input);
+  }
+  function walk(x, z, r = 0.11) {
+    const distance = () => Math.hypot(x - cat.p.x, z - cat.p.z);
+    const until = sim.time + distance() / 3 + 1.2;
+    while (!sim.won && distance() > r && sim.time < until) {
+      aim(V(x, sim.eye.y, z));
+      tick(STEP, { forward: 1, slow: distance() < 0.68 });
+    }
+    if (distance() > r && !sim.won) throw Error('blocked walking to ' + [x, z]);
+    tick(0.21);
+  }
+  function approach(slot, distance = 1.14) {
+    const gate = sim.gates[slot];
+    assert.ok(gate);
+    if (gate.n.y) {
+      if (Math.hypot(cat.p.x - gate.pos.x, cat.p.z - gate.pos.z) > 1.75)
+        walk(gate.pos.x, gate.pos.z + 1.42);
+    } else walk(gate.pos.x + distance * gate.n.x, gate.pos.z + distance * gate.n.z);
+    aim(gate.pos);
+  }
+  function pass(slot, running) {
+    const gate = sim.gates[slot],
+      before = cat.warps;
+    if (!running) approach(slot);
+    aim(V(gate.pos.x, sim.eye.y, gate.pos.z));
+    const until = sim.time + 2.7;
+    while (sim.time < until && cat.warps === before) tick(STEP, { forward: 1 });
+    if (cat.warps === before) throw Error('missed entry at ' + xyz(gate.pos));
+    tick(0.14, { forward: 1 });
+    tick(1.5);
+  }
+  function interactAt(point, reach) {
+    if (cat.p.distanceTo(point) > reach) {
+      const dir = cat.p.clone().sub(point);
+      dir.y = 0;
+      dir.normalize();
+      walk(point.x + reach * 0.78 * dir.x, point.z + reach * 0.78 * dir.z);
+    }
+    aim(point);
+  }
+  for (const line of route) {
+    const [cmd, a, b] = line;
+    try {
+      if (cmd === 'set') {
+        aim(sim.panels[b].pos);
+        if (sim.aim()?.index !== b) throw Error('cannot hit panel ' + b + ' at ' + xyz(sim.panels[b].pos));
+        if (!sim.action('gate' + a)) throw Error('failed to place ' + a);
+        tick(0.07);
+      }
+      if (cmd === 'walk') walk(a * sign, b);
+      if (cmd === 'through' || cmd === 'run') pass(a, cmd === 'run');
+      if (cmd === 'wait') tick(a);
+      if (cmd === 'jump') {
+        aim(V(a * sign, sim.eye.y, b));
+        sim.action('jump');
+        tick(0.38, { forward: 1 });
+        tick(0.5);
+      }
+      if (cmd === 'receipt') {
+        const p = level.paper;
+        if (!sim.paper) walk(p[0], p[2]);
+        assert.ok(sim.paperNew, 'receipt not collected');
+      }
+      if (cmd === 'grab') {
+        const can = sim.cans[a];
+        interactAt(can.p, 1.15);
+        sim.action('use');
+        tick(0.1);
+        if (sim.held !== can) throw Error('did not grab can ' + a);
+      }
+      if (cmd === 'drop') {
+        interactAt(V(...level.pads[a]).add(V(0, 0.2, 0)), 1.02);
+        sim.action('use');
+        tick(0.35);
+        if (!sim.pads[a] || sim.held) throw Error('did not release on pad ' + a);
+      }
+      if (cmd === 'push') {
+        aim(V(sim.cans[a].p.x, sim.eye.y, sim.cans[a].p.z));
+        sim.action('push');
+        tick(1.1);
+      }
+      if (cmd === 'stairs') {
+        for (let j = 0; j < b; j++) {
+          aim(V(cat.p.x + sign, sim.eye.y, cat.p.z));
+          const d = cat.p.x,
+            height = cat.p.y;
+          sim.action('jump');
+          tick(0.27, { forward: 1, slow: true });
+          tick(0.44);
+          if (!cat.grounded || cat.p.y - height < 0.5) throw Error('failed to ascend step ' + j);
+          walk(d + a * sign, cat.p.z);
+        }
+      }
+      if (cmd === 'release' || cmd === 'miss') {
+        assert.ok(sim.nearSwitch());
+        for (let j = 0; j < level.dropper.heights.length && sim.lift !== a; j++) sim.action('use');
+        sim.action('push');
+        tick(2.4);
+        if (sim.pads[0] !== (cmd === 'release')) throw Error('unexpected catch state for height ' + a);
+      }
+      if (cmd === 'meow' || cmd === 'wrongEar') {
+        const g = sim.gates[a],
+          before = sim.heard;
+        if (sim.eye.distanceTo(g.pos) > 2) approach(a);
+        else aim(g.pos);
+        sim.action('meow');
+        tick(0.88);
+        if (cmd === 'wrongEar') assert.equal(sim.heard, 0);
+        else if (sim.heard <= before) throw Error('unheard miau');
+      }
+      if (cmd === 'exit') {
+        if (!sim.open) throw Error('exit still locked');
+        walk(level.exit[0], level.exit[2]);
+        assert.ok(sim.won);
+      }
+      if (process.env.PURRTAL_STEPS)
+        console.log(
+          level.id,
+          line.join(' '),
+          xyz(cat.p),
+          sim.cans.map((c) => xyz(c.p)),
+        );
+    } catch (e) {
+      throw Error(
+        'Room ' +
+          level.id +
+          ' [' +
+          line +
+          '] at ' +
+          xyz(cat.p) +
+          ' cans ' +
+          sim.cans.map((c) => xyz(c.p)) +
+          ' ' +
+          e.message +
+          ' / ' +
+          sim
+            .drain()
+            .slice(-4)
+            .map((ev) => ev.name + ':' + ev.text)
+            .join('; '),
+      );
+    }
+  }
+  return sim;
+}
+
+test('Complete campaign with 18 independent solutions', () => {
+  assert.equal(rooms.length, 18);
+  assert.equal(new Set(rooms.map((r) => r.name)).size, 18);
+  for (const [i, l] of rooms.entries()) {
+    assert.equal(l.id, i + 1);
+    assert.ok(l.hint && l.solution && l.objective && l.paper);
+    assert.equal(new Run(l).open, false);
+  }
+});
+for (const room of rooms) {
+  test('Purrtal ' + room.id + ' · ' + room.name, () => {
+    const result = replay(room);
+    assert.ok(result.won);
+    assert.equal(result.failures, 0);
+    const mirrored = replay(mirror(room), true);
+    assert.ok(mirrored.won);
+    assert.equal(mirrored.failures, 0);
+  });
+}
+
+// An optional detour for each room. The normal solution above does not
+// depend on picking up a bonus. These routes collect all 18 in the real level.
+const move = (x, z) => ['walk', x, z];
+const take = ['receipt'];
+const enter = (i) => ['through', i];
+const detours = [
+  [2, take],
+  [3, move(-1.24, -0.64), take, move(-1.24, -0.64)],
+  [3, take, move(0.7, -6.9)],
+  [3, take, move(0, -6.8)],
+  [3, take],
+  [12, take],
+  [4, move(-3.69, 5.84), ['jump', -5.13, 5.84], take],
+  [7, take],
+  [3, take, move(-3.12, -5.61)],
+  [3, enter(0), move(0.26, -2.38), move(4.43, -2.33), take, move(4.43, -2.33), move(0.26, -2.38), enter(1)],
+  [9, enter(0), take, enter(1)],
+  [5, move(3.64, 5.62), ['jump', 5.11, 5.62], take],
+  [3, enter(0), take, enter(1)],
+  [3, take],
+  [8, enter(0), take, enter(1)],
+  [0, take, move(2.84, 4.11)],
+  [0, take, move(2.84, 4.09)],
+  [8, enter(1), take, enter(0)],
+];
+for (const level of rooms) {
+  test('Kassenbon ' + level.id + ' · ' + level.name, () => {
+    const route = [...level.walkthrough];
+    const [index, ...moves] = detours[level.id - 1];
+    route.splice(index, 0, ...moves);
+    for (const flipped of [false, true]) {
+      const result = replay(flipped ? mirror(level) : level, flipped, route, true);
+      assert.ok(result.paper && result.won);
+      assert.equal(result.failures, 0);
+    }
+  });
+}
+
+test('Flugfutter · both wrong heights miss, the middle notch still works on retry', () => {
+  const level = rooms[6];
+  const route = [...level.walkthrough];
+  route.splice(3, 0, ['miss', 1.2], ['miss', 4.4]);
+  assert.ok(replay(level, false, route).won);
+});
+
+test('Ruf mich an · a repeated first note clears the sequence and permits a retry', () => {
+  const level = rooms[10];
+  const route = [...level.walkthrough];
+  route.splice(3, 0, ['wrongEar', 0], ['meow', 0]);
+  assert.ok(replay(level, false, route).won);
+});
+
+test('Room mechanisms are held until the last required action', () => {
+  for (const level of rooms) {
+    const stopAt = level.walkthrough.findLastIndex(([cmd]) =>
+      ['drop', 'through', 'run', 'push', 'release', 'meow', 'wait'].includes(cmd),
+    );
+    // A few rooms unlock from a distance, before Ted makes his final crossing.
+    const lastRequired = { 6: 'drop', 14: 'drop' }[level.id];
+    const stop = lastRequired ? level.walkthrough.findLastIndex(([cmd]) => cmd === lastRequired) : stopAt;
+    const state = replay(level, false, level.walkthrough.slice(0, stop));
+    assert.equal(state.open, false, level.name);
+    assert.equal(state.won, false);
+  }
+});
