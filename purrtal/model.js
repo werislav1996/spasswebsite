@@ -51,7 +51,10 @@
       ext: V(r, h, r),
       cat,
       grounded: true,
+      sneak: 0,
+      sneaking: false,
       roll: 0,
+      rollAxis: V(1, 0, 0),
       spin: 0,
       warps: 0,
     };
@@ -117,7 +120,7 @@
       this.check(false);
     }
     get eye() {
-      return this.player.p.clone().add(V(0, 0.59 - H, 0));
+      return this.player.p.clone().add(V(0, 0.59 - H - this.player.sneak * 0.18, 0));
     }
     get dir() {
       return look(this.yaw, this.pitch);
@@ -194,12 +197,13 @@
                 p.pos.z >= b.min.z - 0.1 &&
                 p.pos.z <= b.max.z + 0.1,
             );
-          v =
-            aligned && (p.h <= 3.1 || v + p.h / 2 < 1.95)
-              ? 1.13 - p.h / 2
-              : p.h <= 2.81
-                ? 0
-                : clamp(v, -p.h / 2 + 1.13, p.h / 2 - 1.15);
+          if (aligned) {
+            // Blend out the step-free entry assist. Aiming a millimetre higher
+            // must not suddenly raise the whole opening by eighty centimetres.
+            const height = v + p.h / 2;
+            const free = p.h <= 2.81 ? 0 : clamp((height - 1.95) / 0.7, 0, 1);
+            v = 1.13 - p.h / 2 + free * (min(height, p.h - 1.15) - 1.13);
+          } else v = p.h <= 2.81 ? 0 : clamp(v, -p.h / 2 + 1.13, p.h / 2 - 1.15);
         } else v = p.h <= 2.81 ? 0 : clamp(v, -p.h / 2 + 1.18, p.h / 2 - 1.18);
         const q = p.pos.clone().addScaledVector(p.right, u).addScaledVector(p.up, v);
         best = basis([q.x, q.y, q.z, p.face, p.w, p.h], p.index);
@@ -286,6 +290,7 @@
         b.v.copy(this.dir).multiplyScalar(4.7);
         b.v.y = max(0.08, b.v.y + 0.28);
         b.spin = 2.8;
+        b.rollAxis.set(b.v.z, 0, -b.v.x).normalize();
       } else {
         // A gentle magnetic lip makes placing a can predictable at cat eye height.
         for (const [x, y, z] of this.level.pads || []) {
@@ -421,6 +426,11 @@
     transport(b, g) {
       const out = this.gates[1 - this.gates.indexOf(g)],
         matrix = transfer(g, out);
+      const gaze = b.cat
+        ? new T.Quaternion()
+            .setFromRotationMatrix(matrix)
+            .multiply(new T.Quaternion().setFromEuler(new T.Euler(this.pitch, this.yaw, 0, 'YXZ')))
+        : null;
       b.p.applyMatrix4(matrix);
       const rotation = new T.Matrix3().setFromMatrix4(matrix);
       b.v.applyMatrix3(rotation);
@@ -430,7 +440,8 @@
         const fallback = V(-sin(this.yaw), 0, -cos(this.yaw)).applyMatrix3(rotation);
         const face = abs(d.y) > 0.995 ? (abs(fallback.y) < 0.99 ? fallback : out.n) : d;
         this.yaw = angles(face)[0];
-        this.pitch = clamp(angles(d)[1], -0.91, 0.91);
+        const limit = g.n.y === -out.n.y ? 1.564 : 0.91;
+        this.pitch = clamp(angles(d)[1], -limit, limit);
         if (out.n.y === 0 && g.n.y !== 0) {
           this.yaw = angles(out.n)[0];
           this.pitch = -0.1;
@@ -443,12 +454,18 @@
         }
       } else {
         this.canWarps++;
+        b.rollAxis.applyMatrix3(rotation);
         b.spin = 3.2;
         b.roll = g.n.y !== 0 ? -PI / 2 : 0;
       }
       b.warps++;
       b.grounded = false;
       this.event('warp', '', out.pos, b.cat ? 1 : 0.62);
+      // Keep the optical exit orientation separate from the upright movement frame.
+      if (gaze) {
+        const upright = new T.Quaternion().setFromEuler(new T.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+        this.events.at(-1).viewOffset = upright.invert().multiply(gaze);
+      }
     }
     physics(b, dt) {
       const grounded = b.grounded,
@@ -477,8 +494,23 @@
               continue;
             if (this.mouth(b, s, a, sign)) continue;
             b.p[a] = face - sign * h;
-            if (a === 'y' && sign === -1) b.grounded = true;
-            b.v[a] = 0;
+            const floor = a === 'y' && sign === -1;
+            const impact = abs(b.v[a]);
+            // The magnetic dishes catch the first contact, even on a high-speed drop.
+            const caught =
+              !b.cat &&
+              floor &&
+              this.level.pads?.some(
+                ([x, y, z]) => abs(y - face) < 0.082 && hypot(x - b.p.x, z - b.p.z) < 0.71,
+              );
+            if (!b.cat && !caught && impact > (floor ? 3.1 : 1.4)) {
+              b.v[a] = -sign * min(floor ? 1.85 : 3.2, impact * (floor ? 0.21 : 0.38));
+              if (!floor) b.spin = -0.52 * b.spin;
+              this.event('bounce', '', b.p, clamp(impact / 7, 0.25, 1.2));
+            } else {
+              if (floor) b.grounded = true;
+              b.v[a] = 0;
+            }
           }
         }
         if (this.paired) {
@@ -494,13 +526,16 @@
         this.event(b.cat ? 'land' : 'can', '', b.p, clamp(fallSpeed / 6, 0.4, 1.2));
       }
       if (!b.cat) {
-        b.roll += b.spin * dt;
-        if (b.grounded) {
+        if (!b.grounded) b.roll += b.spin * dt;
+        else {
+          // Settle along the shortest arc, without unwinding a long drop in reverse.
+          b.roll = Math.atan2(sin(b.roll), cos(b.roll));
           const drag = Math.exp(-dt * 5.2);
           b.v.x *= drag;
           b.v.z *= drag;
-          b.spin *= drag;
-          b.roll *= Math.exp(-dt * 18);
+          b.spin -= (340 * b.roll + 28 * b.spin) * dt;
+          b.roll += b.spin * dt;
+          if (abs(b.roll) + abs(b.spin) < 0.002) b.roll = b.spin = 0;
           if (b.v.length() < 0.028) b.v.set(0, 0, 0);
         }
         for (const [x, y, z] of this.level.pads || []) {
@@ -529,6 +564,7 @@
         b.p.copy(b.spawn);
         b.v.set(0, 0, 0);
         b.grounded = true;
+        b.roll = b.spin = 0;
         if (b.fromDrop) this.cans = this.cans.filter((c) => c !== b);
         this.failures++;
         if (b.cat) {
@@ -595,7 +631,9 @@
         if (this.pending <= 0) this.drop();
         else if (beat !== Math.ceil(this.pending)) this.event('tick', '', V(...this.drops.at));
       }
-      const speed = (control.slow ? 2.2 : 4.5) / max(1, hypot(forward, side));
+      b.sneaking = !!control.sneak;
+      b.sneak += (Number(b.sneaking && b.grounded) - b.sneak) * (1 - Math.exp(-dt * 13));
+      const speed = (control.slow || b.sneaking ? 2.2 : 4.5) / max(1, hypot(forward, side));
       const targetX = (cos(this.yaw) * side - sin(this.yaw) * forward) * speed,
         targetZ = (-cos(this.yaw) * forward - sin(this.yaw) * side) * speed;
       b.control = max(0, (b.control || 0) - dt);
@@ -622,7 +660,7 @@
       this.physics(b, dt);
       if (b.grounded && hypot(b.v.x, b.v.z) > 0.48 && this.time > this.nextStep) {
         this.event('step', '', null, min(1, hypot(b.v.x, b.v.z) / 4.5));
-        this.nextStep = this.time + 0.235;
+        this.nextStep = this.time + (b.sneaking ? 0.335 : 0.235);
       }
       for (const c of this.cans) {
         if (c === this.held) {

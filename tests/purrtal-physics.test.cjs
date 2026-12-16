@@ -140,3 +140,98 @@ test('Local German voice bank is complete and every line resolves to an embedded
     }
   for (const id of ['bonus', 'final', 'night', 'daily']) assert.ok(PurrAudioBank.lines[id].length);
 });
+
+test('The floor assist blends continuously into aimed height and preserves precision slots', () => {
+  const sim = new Run(lab);
+  let prev = 1.13;
+  for (let n = 0; n <= 440; n++) {
+    const y = 0.1 + n / 100;
+    const gate = aim(sim, 0.65, y, -8);
+    assert.ok(gate);
+    assert.ok(gate.pos.y >= prev - 1e-7 && gate.pos.y - prev < 0.035);
+    if (y < 1.95) assert.ok(Math.abs(gate.pos.y - 1.13) < 1e-7);
+    prev = gate.pos.y;
+  }
+  assert.ok(Math.abs(prev - 3.81) < 1e-7);
+  const seventh = new Run(rooms[6]);
+  const socket = seventh.panels[0];
+  for (const side of [-1, 1]) {
+    const point = socket.pos.clone().addScaledVector(socket.right, side * 0.76);
+    const placement = seventh.aim(point.addScaledVector(socket.n, 0.18), socket.n.clone().negate());
+    assert.ok(placement.pos.distanceTo(socket.pos) < 1e-7);
+  }
+});
+
+test('Quiet movement lowers the viewpoint, slows the cadence and leaves the walking aperture usable', () => {
+  const sim = new Run(rooms[0]);
+  const walk = new Run(rooms[0]);
+  const height = sim.eye.y;
+  advance(sim, 0.8, 60, { forward: 1, sneak: true });
+  advance(walk, 0.8, 60, { forward: 1 });
+  assert.ok(sim.player.sneaking);
+  assert.ok(Math.abs(sim.eye.y - (height - 0.18)) < 0.001);
+  assert.ok(Math.abs(sim.player.v.length() - 2.2) < 0.01);
+  const count = (state) => state.drain().filter((e) => e.name === 'step').length;
+  assert.ok(count(sim) < count(walk));
+  assert.equal(sim.action('gate0'), true);
+  advance(sim, 1.49, 60, { forward: 1, sneak: true });
+  assert.equal(sim.player.warps, 1);
+  advance(sim, 0.6, 60);
+  assert.equal(sim.player.sneaking, false);
+  assert.ok(Math.abs(sim.eye.y - height) < 0.001);
+});
+
+test('Optical exit offsets reconstruct the true view and preserve pitch across upright pairs', () => {
+  const { Euler, Quaternion } = env.window.THREE;
+  const sim = new Run(lab);
+  for (const a of ['+x', '-x', '+y', '-y', '+z', '-z']) {
+    for (const b of ['+x', '-x', '+y', '-y', '+z', '-z']) {
+      sim.yaw = 0.31;
+      sim.pitch = -1.32;
+      sim.gates = [basis([0, 1, 2, a]), basis([3, 2, 1, b])];
+      const expected = sim.dir.transformDirection(transfer(...sim.gates));
+      sim.player.p.copy(sim.gates[0].pos);
+      sim.transport(sim.player, sim.gates[0]);
+      const offset = sim.drain().at(-1).viewOffset;
+      const upright = new Quaternion().setFromEuler(new Euler(sim.pitch, sim.yaw, 0, 'YXZ'));
+      const view = V(0, 0, -1).applyQuaternion(upright.multiply(offset));
+      assert.ok(view.distanceTo(expected) < 1e-7);
+      if (sim.gates[0].n.y === -sim.gates[1].n.y) assert.ok(Math.abs(sim.pitch + 1.32) < 1e-7);
+    }
+  }
+});
+
+test('Tin impacts rebound, lose speed and settle identically at 30, 60 and 120 Hz', () => {
+  let reference;
+  for (const fps of [30, 60, 120]) {
+    const sim = new Run({ ...lab, cans: [[5.45, 1.2, 2]] });
+    const can = sim.cans[0];
+    can.grounded = false;
+    can.v.x = 4.7;
+    can.spin = 3;
+    advance(sim, 0.2, fps);
+    assert.ok(can.v.x < 0 && Math.abs(can.v.x) < 2);
+    advance(sim, 2.8, fps);
+    assert.equal(can.grounded, true);
+    assert.equal(can.v.length(), 0);
+    assert.equal(can.roll, 0);
+    assert.equal(can.spin, 0);
+    const hits = sim.drain().filter((e) => e.name === 'bounce');
+    assert.equal(hits.length, 2);
+    assert.ok(hits.every((e) => e.strength > 0 && e.strength <= 1.2));
+    if (reference) assert.ok(reference.distanceTo(can.p) < 1e-8);
+    reference = can.p.clone();
+  }
+});
+
+test('The first contact with a scale catches a fast tin without playing a rebound', () => {
+  const sim = new Run({ ...lab, cans: [[1, 3.9, 2]], pads: [[1, 0, 2]] });
+  sim.cans[0].grounded = false;
+  advance(sim, 1.1, 60);
+  assert.ok(sim.pads[0]);
+  assert.equal(sim.cans[0].v.length(), 0);
+  assert.equal(
+    sim.drain().some((e) => e.name === 'bounce'),
+    false,
+  );
+});

@@ -21,6 +21,7 @@
     use: 'KeyE',
     push: 'KeyF',
     jump: 'Space',
+    sneak: 'ShiftLeft',
     meow: 'KeyQ',
     hint: 'KeyH',
     restart: 'KeyR',
@@ -35,6 +36,7 @@
     use: 'Greifen / ablegen',
     push: 'Schubsen',
     jump: 'Springen',
+    sneak: 'Schleichen halten',
     meow: 'Miauen',
     hint: 'Hinweis',
     restart: 'Neustart halten',
@@ -60,6 +62,11 @@
   }
   const options = { ...defaults, ...data.options },
     keys = { ...bindings, ...data.bindings };
+  // Keep bindings from older saves intact if Shift already belongs to another action.
+  if (!data.bindings?.sneak && Object.values(data.bindings || {}).includes(keys.sneak)) {
+    const choices = ['ShiftRight', ...Array.from('CXZVBNMLKJGFDSAQWERTYUIO', (letter) => 'Key' + letter)];
+    keys.sneak = choices.find((code) => !Object.values(keys).includes(code));
+  }
   const progress = {
     current: 1,
     unlocked: 1,
@@ -122,6 +129,7 @@
     dy = 0,
     drag = null,
     joy = null,
+    sneakToggle = false,
     stick = { side: 0, forward: 0 },
     frameCounter = 0,
     previous = 0,
@@ -129,6 +137,7 @@
   const audio = new PurrSound((speaker, text) => {
     caption.querySelector('strong').textContent = speaker;
     caption.querySelector('span').textContent = text;
+    if (text && speaker === 'Diana' && page === 'play' && !voice) world?.ted.act('listen');
     voice = text;
     caption.hidden = !text || !options.subtitles || (!!modal && modal !== 'win');
   });
@@ -183,6 +192,8 @@
   };
   function clearInput() {
     pressed.clear();
+    sneakToggle = false;
+    $('sneak').setAttribute('aria-pressed', 'false');
     hold = dx = dy = 0;
     drag = joy = null;
     stick.side = stick.forward = 0;
@@ -271,8 +282,15 @@
   }
   function keyName(code) {
     return (
-      { Space: 'Leertaste', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' }[code] ||
-      code.replace('Key', '').replace('Digit', '')
+      {
+        Space: 'Leertaste',
+        ShiftLeft: 'Shift',
+        ShiftRight: 'Shift rechts',
+        ArrowLeft: '←',
+        ArrowRight: '→',
+        ArrowUp: '↑',
+        ArrowDown: '↓',
+      }[code] || code.replace('Key', '').replace('Digit', '')
     );
   }
   function hints() {
@@ -381,6 +399,7 @@
       ],
       ['Dose greifen / ablegen', touch ? 'Greifen / Ablegen' : keyName(keys.use)],
       ['Anstupsen / springen', touch ? 'Stoss / Sprung' : keyName(keys.push) + ' / ' + keyName(keys.jump)],
+      ['Schleichen', touch ? 'Über dem Stick ein- und ausschalten' : keyName(keys.sneak) + ' halten'],
       ['Miauen', touch ? 'Miau' : keyName(keys.meow)],
       ['Hinweis / Pause', touch ? '? / Ⅱ' : keyName(keys.hint) + ' / Esc'],
       [
@@ -392,7 +411,7 @@
       'help',
       'Institut für angewandten Hunger',
       'Zwei Pfoten, zwei Klappen',
-      '<p>Setze die beiden Klappen auf weisse Keramik. Geh durch eine Öffnung, um aus der anderen zu kommen. Dein Schwung bleibt erhalten.</p>' +
+      '<p>Auf grossen weissen Platten kannst du die Klappen frei verschieben. Ziele tief, um direkt hindurchzugehen. Bei schmalen Platten hilft dir die Mitte. Dein Schwung bleibt beim Durchqueren erhalten.</p>' +
         rows
           .map(([k, v]) => '<div class="controlrow"><b>' + k + '</b><span>' + v + '</span></div>')
           .join('') +
@@ -822,7 +841,21 @@
         if (progress.paper.length === 18) message('Alle Kassenbons · Papierhut freigeschaltet!', 4);
       }
       if (e.name === 'gate0' || e.name === 'gate1') {
-        if (run.level.locked == null) next = e.name === 'gate0' ? 1 : 0;
+        const i = Number(e.name.at(-1)),
+          gate = run.gates[i];
+        const panel = run.panels[gate.index];
+        if (
+          run.level.id <= 3 &&
+          run.level.id > 0 &&
+          !run.player.warps &&
+          panel &&
+          !gate.n.y &&
+          panel.pos.y - panel.h / 2 < 0.1 &&
+          gate.pos.y > 1.18
+        ) {
+          message('Zum Durchlaufen die Klappe etwas tiefer setzen', 3);
+        }
+        if (run.level.locked == null) next = 1 - i;
       }
       if (e.name === 'warp' && e.strength === 1 && !options.reduced) {
         const f = $('glint');
@@ -931,6 +964,7 @@
         [keyName(keys.gate0), 'Klappe I'],
         [keyName(keys.gate1), 'Klappe II'],
         [keyName(keys.jump), 'Sprung'],
+        [keyName(keys.sneak), 'Schleichen'],
         [keyName(keys.use), 'Pfote'],
         [keyName(keys.meow), 'Miau'],
         ['Esc', 'Pause'],
@@ -938,7 +972,6 @@
       if (!$('keys').children.length)
         $('keys').innerHTML = guide.map(([k, s]) => '<span><kbd>' + k + '</kbd> ' + s + '</span>').join('');
     }
-    if (run.gates.some(Boolean)) audio.gatesPan(pan(run.gates[0]?.pos), pan(run.gates[1]?.pos));
   }
   function marker() {
     const el = $('mark');
@@ -963,7 +996,8 @@
       hold = 0.001;
       return;
     }
-    run.action(key);
+    if (key === 'gate0' || key === 'gate1') run.place(Number(key.at(-1)), world.aim());
+    else run.action(key);
     events();
   }
   $('audioButton').onclick = () => {
@@ -1058,7 +1092,7 @@
     if (!key && !e.code.startsWith('Arrow')) return;
     e.preventDefault();
     pressed.add(e.code);
-    if (!e.repeat && key && !['forward', 'left', 'right', 'back'].includes(key)) act(key);
+    if (!e.repeat && key && !['forward', 'left', 'right', 'back', 'sneak'].includes(key)) act(key);
   });
   document.addEventListener('keyup', (e) => {
     pressed.delete(e.code);
@@ -1121,6 +1155,10 @@
       e.preventDefault();
       act(b.dataset.act);
     });
+  $('sneak').addEventListener('click', () => {
+    sneakToggle = !sneakToggle;
+    $('sneak').setAttribute('aria-pressed', String(sneakToggle));
+  });
   const controller = $('joy');
   function moveStick(e) {
     if (joy !== e.pointerId) return;
@@ -1134,6 +1172,7 @@
       'translate(' + (x / n) * b.width * 0.28 + 'px,' + (y / n) * b.height * 0.28 + 'px)';
   }
   controller.onpointerdown = (e) => {
+    if (e.target === $('sneak')) return;
     joy = e.pointerId;
     controller.setPointerCapture(joy);
     moveStick(e);
@@ -1191,8 +1230,9 @@
       run.tick(dt, {
         forward: pressedKey('forward') - pressedKey('back') + stick.forward,
         side: pressedKey('right') - pressedKey('left') + stick.side,
-        slow: pressed.has('ShiftLeft') && !Object.values(keys).includes('ShiftLeft'),
+        sneak: !!(sneakToggle || pressedKey('sneak')),
       });
+      audio.spatial(run, dt);
       events();
       if (page !== 'play') return;
       if (options.quality === 'auto' && ++frameCounter >= 75) {
@@ -1204,9 +1244,14 @@
         previous = now;
       }
     }
-    const aim = run.aim();
+    const aim = world.draw(modal ? 0 : dt, aspect, {
+      ...options,
+      next,
+      hat: progress.paper.length === 18,
+      talking: !!voice,
+      nested: options.quality === 'high' || loadScale > 0.72,
+    });
     if (!modal) refreshHud(aim);
-    world.draw(modal ? 0 : dt, aspect, { ...options, next, hat: progress.paper.length === 18 }, aim);
     marker();
   }
   canvas.addEventListener('webglcontextlost', (e) => {

@@ -4,6 +4,7 @@
    audio.unlock() in the input gesture. room(1..18) or menu() sets the ambience.
    say('intro'|'hint'|'solved'|'reset'|'offer'|'bonus'|'shortcut'|'daily'|'night'|'final')
    fx(name, stereoPan = 0, strength = 1), pause(bool), settings({ music, effects, voice })
+   spatial(run, dt) goes after physics and before dispatching events.
    Levels are 0..1. Muting Diana keeps the timed subtitles. dispose() releases the context. */
 (() => {
   'use strict';
@@ -18,12 +19,32 @@
     land: 0.13,
     bad: 0.16,
     can: 0.115,
+    bounce: 0.065,
     meow: 0.42,
     ui: 0.045,
     warp: 0.1,
     ear: 0.1,
     pad: 0.12,
   };
+  // Fixed arrival times avoid Doppler artefacts when the room changes. Each row
+  // describes a different balance of early reflections and high-frequency damping.
+  const arrivals = [
+    [0.013, -0.71],
+    [0.022, 0.63],
+    [0.038, -0.45],
+    [0.056, 0.78],
+    [0.086, -0.74],
+    [0.137, 0.47],
+    [0.209, -0.21],
+  ];
+  const spaces = [
+    { hz: 4450, reflections: [0.064, 0.049, 0.038, 0.027, 0.017, 0.009, 0.005], motor: 92 },
+    { hz: 5800, reflections: [0.074, 0.098, 0.076, 0.055, 0.034, 0.026, 0.012], motor: 110 },
+    { hz: 3790, reflections: [0.044, 0.062, 0.08, 0.066, 0.052, 0.033, 0.023], motor: 82.41 },
+    { hz: 2650, reflections: [0.078, 0.058, 0.039, 0.023, 0.011, 0.005, 0], motor: 123.47 },
+  ];
+  const range = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const attenuation = (d) => 1 / (1 + 0.095 * d * d);
   const score = [
     // Pitches in semitones from A3, rests left for the clicks of the machinery.
     [0, null, 7, null, 14, 12, null, null, 3, null, null, 10, null, 7, 2, null],
@@ -55,6 +76,7 @@
       this.offset = 0;
       this.closed = false;
       this.timer = null;
+      this.motion = null;
     }
 
     // A silent clock still drives subtitles if WebAudio is unavailable.
@@ -121,9 +143,11 @@
       this.coda = null;
       this.progress = 0;
       if (!this.ctx) return;
-      for (const n of this.live) if (n.group === 'effects') this._cut(n);
+      for (const n of this.live) if (n.group === 'effects' || n.group === 'machine') this._cut(n);
       this._fade(this.pair.gain, 0, 0.06);
+      this._still();
       if (!same) this._atmosphere();
+      else this._space(this.stage);
       this._prefetch();
       this._tick();
     }
@@ -175,21 +199,16 @@
       };
       // The delay taps receive signals after volume controls. They have no feedback path.
       this.space = this._gain(limit, 0.85);
-      const wall = c.createBiquadFilter();
-      wall.frequency.value = 4750;
-      this.duck.connect(wall);
-      this.mix.voice.connect(wall);
-      for (const [seconds, amount, pan] of [
-        [0.021, 0.104, -0.62],
-        [0.036, 0.081, 0.74],
-        [0.079, 0.051, -0.36],
-        [0.139, 0.036, 0.46],
-        [0.227, 0.019, -0.75],
-      ]) {
+      this.wall = c.createBiquadFilter();
+      this.duck.connect(this.wall);
+      this.mix.voice.connect(this.wall);
+      this.taps = arrivals.map(([seconds, pan]) => {
         const d = c.createDelay(0.25);
         d.delayTime.value = seconds;
-        wall.connect(d).connect(this._gain(this._pan(this.space, pan), amount));
-      }
+        const g = this._gain(this._pan(this.space, pan), 0);
+        this.wall.connect(d).connect(g);
+        return g.gain;
+      });
       this.noise = c.createBuffer(1, Math.ceil(c.sampleRate * 2.35), c.sampleRate);
       const pixels = this.noise.getChannelData(0);
       for (let i = 0; i < pixels.length; i++) pixels[i] = Math.random() * 2 - 1;
@@ -223,12 +242,230 @@
         r.start();
         return p;
       });
+      this._motionGraph();
+    }
+    // These sources and filters belong to the context, never to a physics frame.
+    // A machine has three finite paths to the listener: direct and once via each flap.
+    _motionGraph() {
+      const c = this.ctx;
+      this.targets = new WeakMap();
+      const layer = (out, hz, q, amount = 0) => {
+        const src = c.createBufferSource(),
+          filter = c.createBiquadFilter();
+        src.buffer = this.noise;
+        src.loop = true;
+        filter.type = 'bandpass';
+        filter.frequency.value = hz;
+        filter.Q.value = q;
+        const p = this._pan(out, 0),
+          gain = this._gain(p, amount);
+        src.connect(filter).connect(gain);
+        src.start(0, Math.random());
+        return { pan: p.pan, gain: gain.gain, hz: filter.frequency, rate: src.playbackRate };
+      };
+      this.wind = layer(this.mix.effects, 620, 0.85);
+      this.roll = layer(this.mix.effects, 345, 1.92);
+      this.mix.machine = c.createGain();
+      layer(this.mix.machine, 435, 0.87, 0.061);
+      this.motor = c.createOscillator();
+      this.motor.connect(this._gain(this.mix.machine, 0.021));
+      this.motor.start();
+      this.paths = [0, 0.009, 0.009].map((delay) => {
+        const p = this._pan(this.mix.effects, 0),
+          g = this._gain(p, 0);
+        const lp = c.createBiquadFilter();
+        lp.frequency.value = 2700;
+        let src = this.mix.machine;
+        if (delay) {
+          const tap = c.createDelay(0.05);
+          tap.delayTime.value = delay;
+          src = src.connect(tap);
+        }
+        src.connect(lp).connect(g);
+        return { pan: p.pan, gain: g.gain, hz: lp.frequency };
+      });
+    }
+    // AudioParam.value lags behind a ramp. Compare desired values instead so a
+    // stationary camera produces no new automation events on the sound thread.
+    _move(param, value, seconds = 0.055, epsilon = 0.0005) {
+      if (!param || !Number.isFinite(value)) return;
+      if (Math.abs((this.targets.get(param) ?? Infinity) - value) < epsilon) return;
+      this.targets.set(param, value);
+      this._fade(param, value, seconds);
+    }
+    _still() {
+      this.motion = null;
+      this._move(this.wind.gain, 0, 0.028);
+      this._move(this.roll.gain, 0, 0.024);
+      for (const path of this.paths) this._move(path.gain, 0, 0.06);
+    }
+    _path(route, pan, gain, hz) {
+      const path = this.paths[route];
+      this._move(path.pan, pan, 0.05, 0.018);
+      this._move(path.gain, gain, 0.065, 0.003);
+      this._move(path.hz, hz, 0.082, 48);
+    }
+    spatial(run, dt) {
+      if (!this.ctx || this.paused || this.closed || !run?.player) return;
+      if (run.won) {
+        if (this.motion) {
+          this._still();
+          this._fade(this.pair.gain, 0, 0.07);
+        }
+        return;
+      }
+      const p = run.player,
+        v = p.v,
+        pair = !!run.paired;
+      if (!this.motion) {
+        // The dispenser, microphone or door motor acts as a local sound source.
+        const point = run.drops?.at || run.ears?.[0] || run.level.exit;
+        const origin = run.eye;
+        const motor = origin
+          .clone()
+          .set(point[0], point[1] + (run.drops?.at || run.ears?.[0] ? 0 : 2.36), point[2]);
+        this.motion = {
+          elapsed: 1,
+          obstruct: 0,
+          origin: motor,
+          clear: [true, true, true],
+          inlet: [true, true],
+          paired: false,
+          rollPhase: 0,
+          sandbox: !!run.level.sandbox,
+        };
+        if (run.level.sandbox) this._space(1);
+      }
+      const m = this.motion;
+      // Steps, landings and pitch glides use this very tick's state.
+      m.sneak = !!p.sneaking;
+      m.carry = !!run.held;
+      m.speed = Math.hypot(v.x, v.y, v.z);
+      m.jet = p.grounded ? 0 : clamp((m.speed - 4.65) / 12);
+      m.phase =
+        run.pending > 0
+          ? 'timer'
+          : run.open && !m.sandbox
+            ? 'solved'
+            : run.heard > 0 || run.pads.some(Boolean) || run.canWarps > 0
+              ? 'progress'
+              : pair
+                ? 'paired'
+                : 'idle';
+      m.elapsed += clamp(dt, 0, 0.1);
+      if (m.elapsed < 1 / 30 && m.paired === pair) return;
+      const delta = Math.min(0.1, m.elapsed);
+      m.elapsed = 0;
+      const eye = run.eye,
+        rightX = Math.cos(run.yaw),
+        rightZ = -Math.sin(run.yaw);
+      const pan = (point) =>
+        clamp(
+          ((point.x - eye.x) * rightX + (point.z - eye.z) * rightZ) / Math.max(0.58, range(eye, point)),
+          -0.95,
+          0.95,
+        );
+      const gates = run.gates;
+      const moved = m.left !== gates[0] || m.right !== gates[1];
+      m.left = gates[0];
+      m.right = gates[1];
+      this.gates[0] = !!gates[0];
+      this.gates[1] = !!gates[1];
+      m.obstruct -= delta;
+      if (m.obstruct <= 0 || moved) {
+        m.obstruct = 0.17;
+        m.clear[0] = run.sight(eye, m.origin, true);
+        if (pair)
+          for (let i = 0; i < 2; i++) {
+            const gate = gates[i];
+            m.clear[1 + i] = run.sight(eye, gate.pos, true);
+            m.inlet[i] = run.sight(gate.pos.clone().addScaledVector(gate.n, 0.08), m.origin, true);
+          }
+      }
+      const clear = m.clear[0];
+      this._path(
+        0,
+        pan(m.origin),
+        attenuation(range(eye, m.origin)) * (clear ? 0.83 : 0.25),
+        clear ? 4200 : 580,
+      );
+      let nearest = 30;
+      for (let i = 0; i < 2; i++) {
+        if (!pair) {
+          this._move(this.paths[1 + i].gain, 0);
+          continue;
+        }
+        const local = gates[i],
+          remote = gates[1 - i];
+        const d = range(eye, local.pos),
+          src = range(m.origin, remote.pos);
+        const front = local.n.dot(eye) >= local.n.dot(local.pos) - 0.1;
+        const facing = remote.n.dot(m.origin) >= remote.n.dot(remote.pos) - 0.1;
+        const audible = m.clear[1 + i] && front,
+          feed = m.inlet[1 - i] && facing;
+        nearest = Math.min(nearest, d);
+        const spill =
+          attenuation(d) * (0.16 + 0.79 * attenuation(src)) * (audible ? 1 : 0.14) * (feed ? 1 : 0.32);
+        const side = pan(local.pos);
+        this._move(this.portals[i]?.pan, side, 0.065, 0.018);
+        this._path(i + 1, side, spill, audible && feed ? 3350 : 890);
+      }
+      // Distinct but quiet edge resonance, with a ceiling even at contact.
+      const pairLevel = pair ? 0.16 + 0.59 * attenuation(nearest) : 0;
+      if (moved || pair !== m.paired) this.targets.delete(this.pair.gain);
+      this._move(this.pair.gain, pairLevel, 0.097, 0.006);
+      m.paired = pair;
+      this._move(this.wind.gain, m.jet * (0.119 + 0.063 * m.jet), m.jet > 0 ? 0.073 : 0.03);
+      this._move(this.wind.hz, 442 + 1430 * m.jet, 0.071, 24);
+      this._move(this.wind.rate, 0.78 + 0.66 * m.jet, 0.072, 0.009);
+      // Pick the most audible rolling tin. A held, airborne or stationary one
+      // never rubs against the floor. A light seam click follows actual travel.
+      let level = 0,
+        rate = 0,
+        where = 0;
+      for (const b of run.cans) {
+        if (b === run.held || !b.grounded) continue;
+        const speed = Math.hypot(b.v.x, b.v.z);
+        if (speed < 0.17) continue;
+        const gain = attenuation(range(b.p, eye)) * clamp(speed / 4.6);
+        if (gain > level) {
+          level = gain;
+          rate = speed;
+          where = pan(b.p);
+        }
+      }
+      this._move(this.roll.gain, 0.125 * Math.sqrt(level), 0.027);
+      if (level > 0) {
+        this._move(this.roll.hz, 226 + Math.min(12, rate) * 104, 0.037, 8);
+        this._move(this.roll.pan, where, 0.04, 0.018);
+        m.rollPhase += (Math.min(9, rate) * delta) / 1.18;
+        if (m.rollPhase >= 1) {
+          m.rollPhase %= 1;
+          this._clip(
+            'clink',
+            this.ctx.currentTime,
+            0.094 * Math.sqrt(level),
+            where,
+            1.34 * jitter(),
+            2290,
+            'effects',
+            0.093,
+          );
+        }
+      } else m.rollPhase = 0;
+    }
+    _space(stage) {
+      const { hz, reflections, motor } = spaces[stage];
+      this._fade(this.wall.frequency, hz, 0.13);
+      this.taps.forEach((param, i) => this._fade(param, reflections[i], 0.12));
+      this._fade(this.motor.frequency, motor, 0.16);
     }
     _atmosphere() {
       const now = this.ctx.currentTime;
       this.beat = 0;
       this.progress = 0;
       this.nextBeat = now + 0.24;
+      this._space(this.stage);
       this.nextMachine = now + 2.7 + Math.random() * 2;
       this._fade(this.bed.gain, [0.5, 0.74, 1, 0.66][this.stage], 0.42);
       this._fade(this.space.gain, [0.73, 1, 0.82, 0.51][this.stage], 0.35);
@@ -510,7 +747,8 @@
       if (this.volume.music <= 0) return;
       const root = [0, -5, -7, -2][bar];
       const step = index % 16;
-      const amp = stage === 0 ? 0.065 : 0.035;
+      const phase = this.motion?.phase;
+      const amp = stage === 0 ? 0.065 : phase === 'solved' ? 0.029 : 0.035;
       const side = Math.sin(index * 1.34) * 0.53;
       if (step === 0) {
         // Tension, pause, resolution. Give voice and footsteps the middle frequencies.
@@ -531,8 +769,20 @@
         if (stage === 3 && step % 4 === 0)
           this._clip('cup', t, 0.042, side, 0.83 + (step / 16) * 0.45, 3700, 'music');
       }
-      if ((this.progress > 0 || !stage) && [3, 11, 14].includes(step)) {
+      if (phase === 'timer') {
+        // A short muted pulse underneath the physical countdown clicks.
+        this._tone('music', t, tune(root - 5), tune(root - 12), 0.33, 0.028, -side, 0.026);
+        if (step % 2 === 0) this._bell(t, tune(root + 19), amp * 0.39, side, 'music', 0.72);
+      } else if (phase === 'solved') {
+        if (step === 1 || step === 9) this._bell(t, tune(root + 16), amp * 0.55, -side, 'music', 2.32);
+        if (step === 4 || step === 12) this._bell(t, tune(root + 19), amp * 0.48, side, 'music', 2.04);
+      } else if (
+        (phase === 'progress' || (!this.motion && (this.progress > 0 || !stage))) &&
+        [3, 11, 14].includes(step)
+      ) {
         this._bell(t, tune(root + (step === 11 ? 19 : 12)), amp * 0.37, -side, 'music', 1.41);
+      } else if (phase === 'paired' && step % 8 === 3) {
+        this._bell(t, tune(root + 7), amp * 0.29, -side, 'music', 1.68);
       }
       if (stage === 2 && step % 4 === 2) {
         this._air(t, 0.19, 0.014, side, 1350, 480, 0.13, 'music');
@@ -549,30 +799,31 @@
       }));
     }
     _machine(t) {
-      const side = choose([-0.74, 0.69]);
+      const group = this.motion ? 'machine' : 'effects';
+      const side = this.motion ? 0 : choose([-0.74, 0.69]);
       this.nextMachine = t + 6.4 + Math.random() * 6;
       if (this.dialog || this.coda || this.volume.effects <= 0) return;
-      switch (stages[this.stage]) {
+      switch (stages[this.motion?.sandbox ? 1 : this.stage]) {
         case 'menu':
           this._clip('purr', t, 0.075, side * 0.35, 0.96, 1500);
           break;
         case 'ceramic':
-          this._clip('slide', t, 0.064, side, 0.66, 1180);
-          this._clip('relay', t + 0.46, 0.045, side, 0.75, 1240);
+          this._clip('slide', t, this.motion ? 0.145 : 0.064, side, 0.66, 1180, group);
+          this._clip('relay', t + 0.46, this.motion ? 0.102 : 0.045, side, 0.75, 1240, group);
           break;
         case 'machine':
-          this._air(t, 1.57, 0.022, side, 290, 1310, 0.47);
-          this._clip('clunk', t + 1.21, 0.079, side, 0.73, 1650);
+          this._air(t, 1.57, this.motion ? 0.093 : 0.022, side, 290, 1310, 0.47, group);
+          this._clip('clunk', t + 1.21, this.motion ? 0.19 : 0.079, side, 0.73, 1650, group);
           break;
         case 'kitchen':
-          this._clip('drawer', t, 0.062, side, 0.76, 1480);
-          this._clip('cup', t + 0.57, 0.051, -side, 0.91, 2620);
+          this._clip('drawer', t, this.motion ? 0.14 : 0.062, side, 0.76, 1480, group);
+          this._clip('cup', t + 0.57, this.motion ? 0.126 : 0.051, -side, 0.91, 2620, group);
           break;
       }
     }
     // Optional continuously updated stereo positions for the two portal openings.
     gatesPan(left, right) {
-      if (!this.ctx) return;
+      if (!this.ctx || this.motion) return;
       [left, right].forEach((x, i) => {
         const p = this.portals[i]?.pan;
         if (p && Number.isFinite(x) && Math.abs(p.value - x) > 0.045)
@@ -611,8 +862,10 @@
           hit('clink', i ? 0.196 : 0.102, i ? 0.92 : 1.54, i ? 0.228 : 0.046, side);
           this.gates[i] = true;
           const port = this.portals[i];
-          if (port.pan) this._fade(port.pan, side, 0.063);
-          if (this.gates.every(Boolean)) this._fade(this.pair.gain, 0.84, 0.21);
+          if (!this.motion) {
+            if (port.pan) this._fade(port.pan, side, 0.063);
+            if (this.gates.every(Boolean)) this._fade(this.pair.gain, 0.84, 0.21);
+          }
           break;
         }
         case 'bad':
@@ -625,17 +878,38 @@
             exit = Math.abs(x) < 0.15 ? 0.48 : x;
           air(1350, 273, 0.185, 0.23, 0, prev, 0.63);
           note(111, 48, 0.45, 0.205, 0.033);
-          note(190, 782, 0.28, 0.078, 0.09, exit, 0.026);
-          air(360, 2620, 0.47, 0.155, 0.099, exit, 0.18);
+          const flight = v >= 0.9 ? this.motion?.jet || 0 : 0;
+          note(190 + 64 * flight, 782 + 460 * flight, 0.28, 0.078 + 0.021 * flight, 0.09, exit, 0.026);
+          air(360, 2620 + 1080 * flight, 0.47, 0.155 + 0.065 * flight, 0.099, exit, 0.18);
           bell(659, 0.044, 0.2, exit, 0.6);
           break;
         }
         case 'step': {
           const p = clamp(x + (this.paws % 2 ? 0.12 : -0.12), -0.94, 0.94);
           const k = footsteps[this.paws++ % 3];
-          hit(k, 0.135, 1.48 * jitter(), 0, p, this.stage === 3 ? 2680 : 3480, 0.178);
-          hit(footsteps[this.paws % 3], 0.067, 1.63 * jitter(), 0.059, -p * 0.56, 2370, 0.158);
-          if (this.paws % 9 === 4) hit('bell', 0.043, 1.7, 0.023, p, 5530, 0.174);
+          const soft = this.motion?.sneak;
+          const damp = soft ? 0.46 : 1;
+          hit(
+            k,
+            0.135 * damp,
+            (soft ? 1.26 : 1.48) * jitter(),
+            0,
+            p,
+            soft ? 1430 : this.stage === 3 ? 2680 : 3480,
+            0.178,
+          );
+          hit(
+            footsteps[this.paws % 3],
+            0.067 * damp,
+            1.63 * jitter(),
+            0.059,
+            -p * 0.56,
+            soft ? 1180 : 2370,
+            0.158,
+          );
+          if (this.motion?.carry && this.paws % 3 === 1)
+            hit('keys', 0.074 * damp, 0.88 * jitter(), 0.035, p * 0.7, 2910, 0.14);
+          else if (!soft && this.paws % 9 === 4) hit('bell', 0.043, 1.7, 0.023, p, 5530, 0.174);
           break;
         }
         case 'jump':
@@ -648,7 +922,8 @@
           note(127, 62, 0.215, 0.123);
           hit('step0', 0.27, 1.27, 0, x, 2480, 0.24);
           hit('step2', 0.18, 1.47, 0.062, x, 2130, 0.2);
-          hit('bell', 0.085, 1.31, 0.041, x, 7100, 0.23);
+          if (this.motion?.carry) hit('clink', 0.125, 0.94 * jitter(), 0.026, x, 3970, 0.19);
+          else if (!this.motion?.sneak) hit('bell', 0.085, 1.31, 0.041, x, 7100, 0.23);
           break;
         case 'bell':
           hit('bell', 0.143, 1.41 * jitter(), 0, x, 7750, 0.33);
@@ -690,6 +965,14 @@
           hit('wood2', 0.175, 1.23, 0, x, 2500);
           hit('clink', 0.21, 0.94 * jitter(), 0.035);
           break;
+        case 'bounce': {
+          const f = (352 + 70 * clamp(v)) * jitter(0.055);
+          hit('clink', 0.183, 1.22 * jitter(0.14), 0, x, 3110 + 1840 * v, 0.136);
+          note(f, f * 0.914, 0.17, 0.064);
+          note(f * 2.46, f * 2.31, 0.122, 0.037, 0.004);
+          if (v > 0.62) hit('clunk', 0.117, 1.62, 0.007, x, 2240, 0.128);
+          break;
+        }
         case 'can':
           hit('clunk', 0.249, 0.97 * jitter(0.13));
           hit('clink', 0.24, 1.2 * jitter(0.12), 0.03);

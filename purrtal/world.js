@@ -66,15 +66,102 @@
     });
     room.removeFromParent();
   }
+  function beamClear(run, z) {
+    return !run.panels.some((p) => p.face === '-y' && abs(z - p.pos.z) < p.h / 2 + 0.44);
+  }
+
+  // Bake the room's contact shadows and strip lights once, in floor coordinates.
+  // The gloss of the two moving openings is evaluated separately for each eye.
+  function glazedFloor(run, act) {
+    const floor = surface('floor', act).clone();
+    floor.map = A.paint(1024, 1024, (ctx, w, h) => {
+      ctx.drawImage(floor.map.image, 0, 0, w, h);
+      ctx.scale(w / 12, h / 16);
+      ctx.translate(6, 8);
+      ctx.fillStyle = ['#05223438', '#0b1e3a48', '#392c2538'][act];
+      ctx.fillRect(-6, -8, 12, 16);
+      for (let z = -6.6; z < 8; z += 2.6) {
+        if (!beamClear(run, z)) continue;
+        for (let x = -4; x <= 4; x += 4) {
+          ctx.save();
+          ctx.translate(x, z);
+          ctx.scale(3.2, 1.86);
+          const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+          pool.addColorStop(0, ['#bdedff56', '#99dfff51', '#ffebb959'][act]);
+          pool.addColorStop(1, '#b7e6f800');
+          ctx.fillStyle = pool;
+          ctx.fillRect(-1, -1, 2, 2);
+          ctx.restore();
+        }
+      }
+      // Draw all opaque supports in a single path so overlapping slabs don't darken twice.
+      ctx.beginPath();
+      ctx.rect(-7, -9, 14, 1);
+      ctx.rect(-7, 8, 14, 1);
+      ctx.rect(-7, -8, 1, 16);
+      ctx.rect(6, -8, 1, 16);
+      for (const box of run.boxes) {
+        if (box.min.y > 0.06 || ['grate', 'glass'].includes(box.kind)) continue;
+        ctx.rect(box.min.x, box.min.z, box.max.x - box.min.x, box.max.z - box.min.z);
+      }
+      ctx.fillStyle = ctx.shadowColor = '#03151dcc';
+      for (const radius of [76, 19]) {
+        ctx.shadowBlur = radius;
+        ctx.fill();
+      }
+    });
+    floor.shininess = 38;
+    floor.specular.setHex(0x1d2f39);
+    const openings = [new T.Vector4(), new T.Vector4()];
+    floor.onBeforeCompile = (shader) => {
+      shader.uniforms.flapCenters = { value: openings };
+      shader.fragmentShader =
+        `
+        uniform vec4 flapCenters[2];
+        float glaze(vec2 tile, vec4 gate) {
+          if (gate.w == 0.) return 0.;
+          vec2 n = abs(gate.w) > 1.5 ? vec2(sign(gate.w),0.) : vec2(0.,sign(gate.w));
+          vec2 ray = tile - cameraPosition.xz;
+          float rate = dot(ray,n);
+          if(rate > -.001) return 0.;
+          float t = dot(gate.xz-cameraPosition.xz,n) / rate;
+          if(t < 1.) return 0.;
+          vec2 offset = cameraPosition.xz + ray*t - gate.xz;
+          float x = dot(offset,vec2(-n.y,n.x));
+          float y = (t-1.) * cameraPosition.y - gate.y;
+          vec2 q = abs(vec2(x, y) / vec2(.74,1.1));
+          float r = length(max(q - .62,0.)) + min(max(q.x,q.y)-.62,0.) + .62;
+          float gloss = .18*exp(-5.*abs(r-1.)) + .09*exp(-r*r);
+          return gloss / (1. + .94*max(y+gate.y,0.));
+        }\n` +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+          vec2 tile = vec2(12.,-16.)*(vMapUv-.5);
+          outgoingLight += (vec3(.015,.75,1.) * glaze(tile,flapCenters[0]) +
+            vec3(1.,.35,.045) * glaze(tile,flapCenters[1])) * min(1.,diffuseColor.g*4.);
+          #include <opaque_fragment>
+        `,
+        );
+    };
+    floor.track = () => {
+      for (const [i, g] of run.gates.entries()) {
+        if (!g || g.n.y) openings[i].set(0, 0, 0, 0);
+        else openings[i].set(g.pos.x, g.pos.y, g.pos.z, 2 * g.n.x + g.n.z);
+      }
+    };
+    return floor;
+  }
+
   function shell(statics, run, act) {
     const L = run.level,
       accent = lite(tint[act]);
-    const floor = surface('floor', act),
+    const floor = glazedFloor(run, act),
       wall = surface('wall', act),
       rubber = surface('gum', act);
     plane(statics, floor, 0, 0, 0, 12, 16, true);
     plane(statics, surface('ceiling', act), 0, 7, 0, 12, 16).rotation.x = PI / 2;
-    const number = sign(L.id, L.name, act);
+    let speaker = null;
     for (const def of [
       [0, 3.5, -8, '+z', 12],
       [0, 3.5, 8, '-z', 12],
@@ -115,7 +202,7 @@
       }
     }
     for (let z = -6.6; z < 8; z += 2.6) {
-      if (L.sandbox && abs(z + 1.31) < 4.55) continue;
+      if (!beamClear(run, z)) continue;
       box(statics, mat.frame, 0, 6.82, z, 12, 0.22, 0.56);
       for (let x = -4; x <= 4; x += 4) {
         box(statics, mat.white, x, 6.694, z, 3.32, 0.072, 0.42);
@@ -158,7 +245,6 @@
           box(g, mat.lit, 0, h / 2 - 1.51, 0, w + 0.03, 0.031, d + 0.032);
         }
       }
-      if (y - h / 2 < 0.01) glow(statics, x, 0.008, z, w * 1.33 + 0.82, d * 1.33 + 0.82, 0, 0.62, true);
     }
     let signPlaced = false;
     for (const p of run.panels) {
@@ -172,26 +258,58 @@
         box(bar, mat.frame, 0, 0, 0.064, p.w + 0.17, 0.232, 0.123);
         box(bar, mat.lit, 0, -0.035, 0.136, p.w - 0.058, 0.072, 0.033);
         glow(bar, 0, -0.057, 0.178, p.w * 1.57, 0.84, 0xa5efff, 0.46);
-        if (!signPlaced) {
-          const behind = run.boxes.find((b) => b.containsPoint(p.pos.clone().addScaledVector(p.n, -0.07)));
-          const avail = behind
-            ? p.face[1] === 'z'
-              ? behind.max.x - behind.min.x
-              : behind.max.z - behind.min.z
-            : 12;
+        // Try either side independently. Keep both fixtures clear of neighbouring
+        // panels, microphones, the wall edge and the moving shutter.
+        const roomFor = (u, v, width, height) => {
+          const pos = p.pos.clone().addScaledVector(p.right, u).addScaledVector(p.up, v);
+          const sample = pos.clone().addScaledVector(p.n, -0.045);
+          if (pos.y + height > 5.23 || pos.y - height < 0.24) return false;
           if (
-            p.w < 4 &&
-            avail > 4.4 &&
-            abs(p.pos.x) < 3.5 &&
-            !L.ears?.length &&
-            !run.panels.some((q) => q !== p && q.face === p.face && p.pos.distanceTo(q.pos) < 3.35)
-          ) {
-            plane(g, number, -p.w / 2 - 0.72, 0.33, 0.024, 0.98, 1.47);
-            box(g, mat.frame, p.w / 2 + 0.69, 0.58, 0.053, 0.92, 0.312, 0.092);
-            for (let a = -7; a <= 7; a++)
-              box(g, mat.steel, p.w / 2 + 0.616 + a * 0.045, 0.58, 0.112, 0.022, 0.22, 0.027);
-            box(g, accent, p.w / 2 + 1.04, 0.58, 0.119, 0.057, 0.072, 0.031);
+            !run.solid.some(
+              (s) =>
+                s !== run.door &&
+                s !== run.barrier &&
+                [-1, 1].every((dir) => {
+                  const c = sample.clone().addScaledVector(p.right, dir * width);
+                  return (
+                    abs(c.x) <= 6.06 &&
+                    abs(c.z) <= 8.06 &&
+                    s.containsPoint(c) &&
+                    s.min.y <= c.y - height &&
+                    s.max.y >= c.y + height
+                  );
+                }),
+            )
+          )
+            return false;
+          const space = new T.Box3().setFromCenterAndSize(
+            pos.clone().addScaledVector(p.n, 0.15),
+            V(p.n.z ? width * 2 : 0.28, height * 2, p.n.x ? width * 2 : 0.28),
+          );
+          if (run.solid.some((s) => s.intersectsBox(space))) return false;
+          return (
+            !run.ears.some((e) => space.distanceToPoint(V(...e)) < 0.58) &&
+            !run.panels.some(
+              (q) =>
+                q !== p &&
+                p.face === q.face &&
+                abs(ahead(q, pos)) < 0.2 &&
+                abs(q.right.dot(pos.clone().sub(q.pos))) < width + q.w / 2 + 0.16 &&
+                abs(pos.y - q.pos.y) < height + q.h / 2 + 0.38,
+            )
+          );
+        };
+        for (const side of [-1, 1]) {
+          const u = side * (p.w / 2 + 0.72);
+          if (!signPlaced && roomFor(u, 0.33, 0.56, 0.79)) {
+            plane(g, sign(L.id, L.name, act), u, 0.33, 0.024, 0.98, 1.47);
             signPlaced = true;
+          } else if (!speaker && roomFor(u, 0.58, 0.51, 0.21)) {
+            box(g, mat.frame, u, 0.58, 0.053, 0.92, 0.312, 0.092);
+            for (let a = -7; a <= 7; a++)
+              box(g, mat.steel, u - 0.074 + a * 0.045, 0.58, 0.112, 0.022, 0.22, 0.027);
+            box(g, accent, u + 0.35, 0.58, 0.119, 0.057, 0.072, 0.031);
+            speaker = glow(g, u + 0.35, 0.58, 0.154, 0.62, 0.41, tint[act], 0);
           }
         }
       }
@@ -237,6 +355,7 @@
     }
     root.PurrDress?.(statics, run, act);
     bake(statics);
+    return { floor, speaker };
   }
   function door(parent, run) {
     const [x, y, z] = run.level.exit;
@@ -401,6 +520,93 @@
     return ticks;
   }
 
+  // Rebuild the projection from the real lens for each pass. Chaining already
+  // clipped projection matrices distorts the second window at grazing angles.
+  function windowCamera(viewer, lens, eye, src, dst) {
+    transfer(src, dst).multiply(viewer.matrixWorld).decompose(eye.position, eye.quaternion, eye.scale);
+    eye.layers.set(0);
+    eye.layers.enable(1);
+    eye.projectionMatrix.copy(lens);
+    eye.updateMatrixWorld();
+    const clip = new T.Plane()
+      .setFromNormalAndCoplanarPoint(dst.n, dst.pos.clone().addScaledVector(dst.n, 0.035))
+      .applyMatrix4(eye.matrixWorldInverse);
+    const P = eye.projectionMatrix.elements;
+    const v = new T.Vector4(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
+    const corner = new T.Vector4(Math.sign(v.x) / P[0], Math.sign(v.y) / P[5], -1, (1 + P[10]) / P[14]);
+    const reach = v.dot(corner);
+    if (reach < 0.0001) return false;
+    v.multiplyScalar(2 / reach);
+    P[2] = v.x;
+    P[6] = v.y;
+    P[10] = v.z + 1;
+    P[14] = v.w;
+    eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+    return true;
+  }
+
+  // A second pass shares its render target between the two views. Finish the
+  // deeper pass first, so no surface can sample the buffer it is drawing to.
+  class Windows {
+    constructor() {
+      this.frustum = new T.Frustum();
+      this.volume = new T.Sphere(V(), 1.55);
+      this.matrix = new T.Matrix4();
+      this.nested = new T.WebGLRenderTarget(1, 1);
+      this.eye = new T.PerspectiveCamera();
+      this.size = new T.Vector2();
+    }
+    visible(g, eye) {
+      if (ahead(g, eye.position) < -0.04) return false;
+      this.volume.center.copy(g.pos);
+      this.frustum.setFromProjectionMatrix(
+        this.matrix.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse),
+      );
+      return this.frustum.intersectsSphere(this.volume);
+    }
+    draw(world, options) {
+      const { renderer, camera, portals, scene, run } = world;
+      const size = renderer.getDrawingBufferSize(this.size);
+      const low = options.quality === 'low';
+      const limit = low ? 448 : options.quality === 'high' ? 1280 : 900;
+      const ratio = min(0.9, limit / max(size.x, size.y));
+      const w = max(1, Math.round(size.x * ratio)),
+        h = max(1, Math.round(size.y * ratio));
+      const drawn = [];
+      for (let i = 0; i < 2; i++) {
+        const src = run.gates[i],
+          dst = run.gates[1 - i];
+        const portal = portals[i],
+          out = portals[1 - i];
+        const { cam, screen, projected, target, closed } = portal;
+        if (!this.visible(src, camera) || !windowCamera(camera, camera.projectionMatrix, cam, src, dst))
+          continue;
+        out.obj.visible = false;
+        if (
+          !low &&
+          options.nested !== false &&
+          this.visible(src, cam) &&
+          windowCamera(cam, camera.projectionMatrix, this.eye, src, dst)
+        ) {
+          this.nested.setSize(max(1, Math.round(w * 0.48)), max(1, Math.round(h * 0.48)));
+          renderer.setRenderTarget(this.nested);
+          renderer.render(scene, this.eye);
+          projected.uniforms.image.value = this.nested.texture;
+          screen.material = projected;
+        }
+        target.setSize(w, h);
+        renderer.setRenderTarget(target);
+        renderer.render(scene, cam);
+        screen.material = closed;
+        projected.uniforms.image.value = target.texture;
+        out.obj.visible = true;
+        drawn.push(portal);
+      }
+      for (const p of drawn) p.screen.material = p.projected;
+      renderer.setRenderTarget(null);
+    }
+  }
+
   class World {
     constructor(renderer) {
       this.renderer = renderer;
@@ -413,7 +619,7 @@
       this.flash = [0, 0];
       this.bump = 0;
       this.roll = 0;
-      const hemisphere = new T.HemisphereLight(0xe8f6ff, 0x8b9ca5, 1.81);
+      const hemisphere = new T.HemisphereLight(0xe8f6ff, 0x8b9ca5, 1.46);
       this.scene.add(hemisphere);
       this.key = add(this.scene, new T.DirectionalLight(0xfff7ee, 1.88), 3, 8, 4);
       add(this.scene, new T.DirectionalLight(0xa7d5ff, 0.93), -4, 2, -5);
@@ -423,8 +629,9 @@
         A.rimGeo,
         lite(0xffffff, { transparent: true, depthWrite: false, opacity: 0.54 }),
       );
-      this.frustum = new T.Frustum();
-      this.volume = new T.Sphere(V(), 1.55);
+      this.windows = new Windows();
+      this.drift = new T.Quaternion();
+      this.neutral = new T.Quaternion();
       this.echo = ring(
         this.scene,
         lite(0xbafff7, { transparent: true, depthWrite: false }),
@@ -450,20 +657,30 @@
       this.echo.visible = false;
       this.timer = 0;
       this.flash = [0, 0];
-      this.bump = this.roll = 0;
+      this.bump = this.roll = this.landing = this.flight = this.stride = 0;
+      this.drift.identity();
+      this.correcting = false;
       this.tins = [];
       this.doubles = [];
       this.shadows = [];
-      shell(group(this.room), run, act);
+      const { floor, speaker } = shell(group(this.room), run, act);
+      this.floor = floor;
+      this.speaker = speaker;
+      this.speakerPos = speaker?.getWorldPosition(V());
       this.ticks = fixtures(this.room, run);
     }
     event(e) {
       if (e.name === 'gate0' || e.name === 'gate1') this.flash[Number(e.name.slice(-1))] = 1;
       if (e.name === 'warp') {
         this.flash[0] = this.flash[1] = 0.68;
-        if (e.strength === 1) this.roll = 0.059;
+        if (e.viewOffset) {
+          this.drift.copy(e.viewOffset);
+          const angle = this.neutral.angleTo(this.drift);
+          if (angle > 0.54) this.drift.slerp(this.neutral, 1 - 0.54 / angle);
+        }
       }
-      if (e.name === 'land') this.bump = 0.067 * e.strength;
+      if (e.name === 'land') this.landing = min(1.9, this.landing + 1.68 * e.strength);
+      if (e.name === 'fall') this.drift.identity();
       if (e.name === 'meow' && e.pos) {
         this.timer = 0.63;
         this.echo.position.copy(e.pos);
@@ -473,23 +690,65 @@
       }
       if (!(e.name === 'warp' && e.strength !== 1)) this.ted.act(e.name);
     }
-    draw(dt, aspect, options, aim) {
+    aim() {
+      if (!this.correcting) return this.run.aim();
+      return this.run.aim(this.camera.position, this.camera.getWorldDirection(V()));
+    }
+    draw(dt, aspect, options) {
       const { renderer: r, camera: c, scene: s, run, ted } = this,
         b = run.player;
       const reduced = options.reduced,
-        t = reduced ? 0 : run.time,
-        time = run.time;
-      this.bump *= Math.exp(-dt * 14);
-      this.roll *= Math.exp(-dt * 7);
-      c.position.copy(run.eye);
+        t = reduced ? 0 : run.time;
+      this.floor.track();
       const speed = Math.hypot(b.v.x, b.v.z);
-      if (!reduced)
-        c.position.y += -this.bump + (b.grounded ? 0.013 * min(1, speed / 4) * sin(t * 13.37) : 0);
+      const rush = !b.grounded ? min(1, max(0, (b.v.length() - 5) / 9)) : 0;
+      const strafe = cos(run.yaw) * b.v.x - sin(run.yaw) * b.v.z;
+      const pace = min(1, speed / 4.5) * (1 - b.sneak * 0.6);
+      // Closed-form critically damped landing response, stable even on a slow frame.
+      const decay = Math.exp(-dt * 15);
+      const push = (this.landing + 15 * this.bump) * dt;
+      this.bump = (this.bump + push) * decay;
+      this.landing = (this.landing - 15 * push) * decay;
+      this.flight += (rush - this.flight) * (1 - Math.exp(-dt * 6));
+      this.roll += (max(-0.032, min(0.032, -strafe * 0.006)) - this.roll) * (1 - Math.exp(-dt * 8));
+      if (b.grounded) this.stride += dt * speed * (3.02 + 1.23 * b.sneak);
+      c.position.copy(run.eye);
+      if (!reduced) c.position.y += -this.bump + (b.grounded ? 0.013 * pace * sin(this.stride) : 0);
       c.rotation.set(run.pitch, run.yaw, reduced ? 0 : this.roll, 'YXZ');
-      c.fov = aspect < 1 ? min(96, options.fov + 15) : options.fov;
+      if (reduced) this.drift.identity();
+      else {
+        c.quaternion.multiply(this.drift);
+        this.drift.slerp(this.neutral, 1 - Math.exp(-dt * 13));
+      }
+      c.fov = (aspect < 1 ? min(96, options.fov + 15) : options.fov) + (reduced ? 0 : 6 * this.flight);
       c.aspect = aspect;
       c.updateProjectionMatrix();
       c.updateMatrixWorld();
+      this.correcting = !reduced && abs(this.drift.w) < 0.999999;
+      const aim = this.aim();
+      let brightness = 0.38 + 0.085 * cos(b.p.z * 2.41);
+      let nearest = 12,
+        soundSide = 0;
+      for (const g of run.gates) {
+        if (!g) continue;
+        const d = g.pos.distanceTo(c.position);
+        brightness += 0.74 / (1 + d * d * 0.74);
+        if (d < nearest) {
+          nearest = d;
+          soundSide = ((g.pos.x - b.p.x) * cos(run.yaw) - (g.pos.z - b.p.z) * sin(run.yaw)) / max(1, d);
+        }
+      }
+      if (this.speaker) {
+        this.speaker.material.opacity = options.talking
+          ? reduced
+            ? 0.58
+            : 0.6 + 0.2 * sin(t * 13) + 0.12 * sin(t * 29)
+          : 0;
+        if (options.talking) {
+          const d = this.speakerPos.clone().sub(c.position).normalize();
+          soundSide = d.x * cos(run.yaw) - d.z * sin(run.yaw);
+        }
+      }
       ted.update(dt, {
         x: b.p.x,
         y: b.p.y - 0.395,
@@ -499,6 +758,9 @@
         speed,
         vy: b.v.y,
         grounded: b.grounded,
+        sneak: b.sneak,
+        soundSide,
+        light: min(1, brightness),
         carrying: !!run.held,
         hat: options.hat,
         reduced,
@@ -510,6 +772,7 @@
         this.echo.scale.setScalar(0.1 + (0.63 - this.timer) * 3.5);
         this.echo.material.opacity = this.timer / 0.63;
       }
+      this.keyFill.intensity = 2.8 + 1.4 * cos(2.41 * (b.p.z + 6.6));
       this.keyFill.position.x = b.p.x * 0.71;
       this.keyFill.position.z = b.p.z * 0.83;
       for (let i = 0; i < max(run.cans.length, this.tins.length); i++) {
@@ -538,10 +801,17 @@
         m.visible = !!a;
         if (!a) continue;
         m.position.copy(a.p);
-        m.rotation.set(a.roll, a === run.held ? run.yaw + PI / 3 : PI / 3, 0, 'YXZ');
+        m.rotation.set(0, a === run.held ? run.yaw + PI / 3 : PI / 3, 0);
+        if (a.roll) m.rotateOnWorldAxis(a.rollAxis, a.roll);
         if (a === run.held) {
-          const q = V(0, -0.245, -0.68).applyQuaternion(c.quaternion).add(c.position);
-          if (run.sight(c.position, q)) m.position.copy(q);
+          const q = V(0, -0.245 + ted.carryOffset.y, -0.68 + ted.carryOffset.z)
+            .applyQuaternion(c.quaternion)
+            .add(c.position);
+          if (run.sight(c.position, q)) {
+            m.position.copy(q);
+            m.quaternion.copy(c.quaternion);
+            m.rotateY(PI / 3);
+          }
         }
         if (run.paired && a !== run.held) {
           for (const [j, g] of run.gates.entries()) {
@@ -562,66 +832,17 @@
         portal.update(run.gates[i], t, reduced ? 0 : this.flash[i]);
         portal.screen.material = portal.closed;
       }
-      if (run.paired) {
-        this.frustum.setFromProjectionMatrix(
-          new T.Matrix4().multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse),
-        );
-        const size = r.getDrawingBufferSize(new T.Vector2());
-        const ratio = min(0.84, (options.quality === 'low' ? 448 : 900) / max(size.x, size.y));
-        const drawn = [];
-        for (let i = 0; i < 2; i++) {
-          const src = run.gates[i],
-            dst = run.gates[1 - i],
-            portal = this.portals[i],
-            out = this.portals[1 - i];
-          this.volume.center.copy(src.pos);
-          if (ahead(src, c.position) < -0.15 || !this.frustum.intersectsSphere(this.volume)) continue;
-          const eye = portal.cam;
-          const view = transfer(src, dst).multiply(c.matrixWorld);
-          view.decompose(eye.position, eye.quaternion, eye.scale);
-          eye.layers.set(0);
-          eye.layers.enable(1);
-          eye.projectionMatrix.copy(c.projectionMatrix);
-          eye.updateMatrixWorld();
-          // Tilt the near clipping plane to the destination surface. The wall behind the
-          // virtual eye must not obscure the room, even at grazing angles.
-          const clip = new T.Plane().setFromNormalAndCoplanarPoint(
-            dst.n,
-            dst.pos.clone().addScaledVector(dst.n, 0.035),
-          );
-          clip.applyMatrix4(eye.matrixWorldInverse);
-          const P = eye.projectionMatrix.elements;
-          const v = new T.Vector4(clip.normal.x, clip.normal.y, clip.normal.z, clip.constant);
-          const corner = new T.Vector4(
-            Math.sign(v.x) / P[0],
-            Math.sign(v.y) / P[5],
-            -1,
-            (1 + P[10]) / P[14],
-          );
-          v.multiplyScalar(2 / v.dot(corner));
-          P[2] = v.x;
-          P[6] = v.y;
-          P[10] = v.z + 1;
-          P[14] = v.w;
-          eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-          out.obj.visible = false;
-          portal.target.setSize(max(1, Math.round(size.x * ratio)), max(1, Math.round(size.y * ratio)));
-          r.setRenderTarget(portal.target);
-          r.render(s, eye);
-          out.obj.visible = true;
-          drawn.push(portal);
-        }
-        for (const portal of drawn) portal.screen.material = portal.projected;
-        r.setRenderTarget(null);
-      }
+      if (run.paired) this.windows.draw(this, options);
       if (aim && !run.gates.some((g) => g && g.pos.distanceTo(aim.pos) < 0.3)) {
         this.ghost.visible = true;
         this.ghost.position.copy(aim.pos).addScaledVector(aim.n, 0.05);
         this.ghost.quaternion.setFromRotationMatrix(aim.matrix);
-        this.ghost.material.color.setHex(options.next === 1 ? 0xff8547 : 0x00d9fc);
+        const invalid = run.valid(aim, options.next);
+        this.ghost.material.color.setHex(invalid ? 0xee5044 : options.next === 1 ? 0xff8547 : 0x00d9fc);
         this.ghost.material.opacity = 0.34 + 0.12 * sin(t * 4);
       }
       r.render(s, c);
+      return aim;
     }
   }
   root.PurrWorld = World;

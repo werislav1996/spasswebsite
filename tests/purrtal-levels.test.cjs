@@ -46,7 +46,7 @@ function replay(level, flipped = false, route = level.walkthrough, assist = fals
     } else walk(gate.pos.x + distance * gate.n.x, gate.pos.z + distance * gate.n.z);
     aim(gate.pos);
   }
-  function pass(slot, running) {
+  function pass(slot, running, brake = false) {
     const gate = sim.gates[slot],
       before = cat.warps;
     if (!running) approach(slot);
@@ -55,6 +55,7 @@ function replay(level, flipped = false, route = level.walkthrough, assist = fals
     while (sim.time < until && cat.warps === before) tick(STEP, { forward: 1 });
     if (cat.warps === before) throw Error('missed entry at ' + xyz(gate.pos));
     tick(0.14, { forward: 1 });
+    if (brake) tick(0.67, { forward: -1 });
     tick(1.5);
   }
   function interactAt(point, reach) {
@@ -70,13 +71,26 @@ function replay(level, flipped = false, route = level.walkthrough, assist = fals
     const [cmd, a, b] = line;
     try {
       if (cmd === 'set') {
-        aim(sim.panels[b].pos);
+        const panel = sim.panels[b];
+        // The two narrow supply alcoves in 06 gained porcelain towards the central divider.
+        // Keep aiming at the previous left/right anchors on the original solution route.
+        const oldX = level.id === 6 && (b === 1 || b === 2) ? (b === 1 ? -0.48 : 0.48) : 0;
+        const target = panel.pos
+          .clone()
+          .addScaledVector(panel.right, (line[3] ?? oldX) * sign)
+          .addScaledVector(panel.up, line[4] || 0);
+        aim(target);
         if (sim.aim()?.index !== b) throw Error('cannot hit panel ' + b + ' at ' + xyz(sim.panels[b].pos));
         if (!sim.action('gate' + a)) throw Error('failed to place ' + a);
+        if (line[3])
+          assert.ok(
+            Math.abs(sim.gates[a].pos.clone().sub(panel.pos).dot(panel.right)) > 0.2,
+            'aim returned to the centre',
+          );
         tick(0.07);
       }
       if (cmd === 'walk') walk(a * sign, b);
-      if (cmd === 'through' || cmd === 'run') pass(a, cmd === 'run');
+      if (cmd === 'through' || cmd === 'run') pass(a, cmd === 'run', b === 'brake');
       if (cmd === 'wait') tick(a);
       if (cmd === 'jump') {
         aim(V(a * sign, sim.eye.y, b));
@@ -255,5 +269,115 @@ test('Room mechanisms are held until the last required action', () => {
     const state = replay(level, false, level.walkthrough.slice(0, stop));
     assert.equal(state.open, false, level.name);
     assert.equal(state.won, false);
+  }
+});
+
+// Optional routes exercise non-central shots and a different entrance or exit.
+// Offsets follow the plate's local right and up axes, mirrored with the level.
+const shot = (slot, panel, across = 0, up = 0) => ['set', slot, panel, across, up];
+const alternative = {
+  1: [[0, 1, shot(0, 0, 0.79)]],
+  2: [
+    [0, 1, shot(0, 3, 0.66)],
+    [1, 1, shot(1, 1, -0.48)],
+  ],
+  3: [[0, 1, shot(0, 2, 0.8)]],
+  4: [[0, 1, shot(0, 2, -0.61)]],
+  5: [
+    [0, 1, shot(1, 2, 0.48, -0.57)],
+    [2, 1, ['through', 0, 'brake']],
+  ],
+  6: [[0, 1, shot(0, 3, 0.53)]],
+  7: [[1, 1, shot(1, 2, 0.29)]],
+  // The alternate catapult uses the ceiling loop instead of the stairs.
+  // Exchange the overhead gate for the far wall while falling back towards the floor.
+  8: [[0, 7, move(3.07, 0.5), shot(1, 2, 0.32), shot(0, 0), ['wait', 0.32], shot(1, 1), ['wait', 1.4]]],
+  9: [[4, 1, shot(1, 3, 0.45)]],
+  10: [[0, 1, shot(0, 2, -0.51)]],
+  11: [[0, 1, shot(0, 3, 0.82)]],
+  12: [[0, 1, shot(0, 3, -0.47)]],
+  13: [[0, 1, shot(0, 3, 0.4)]],
+  14: [
+    [1, 1, shot(1, 4, 0.4)],
+    [3, 0, shot(1, 1, -0.95)],
+  ],
+  15: [[1, 1, shot(1, 3, 0.33)]],
+  16: [[3, 1, shot(1, 3, 0.45)]],
+  17: [
+    [0, 1, shot(0, 4, 0.52)],
+    [2, 2, move(2, 6.72), ['meow', 0], move(2.84, 4.09)],
+  ],
+  18: [[3, 1, shot(0, 3, 0.4)]],
+};
+for (const [id, changes] of Object.entries(alternative)) {
+  const level = rooms[id - 1];
+  test('Freie Klappen · ' + level.name, () => {
+    const route = level.walkthrough.slice();
+    for (const tweak of changes.slice().reverse()) route.splice(...tweak);
+    for (const flipped of [false, true]) {
+      const result = replay(flipped ? mirror(level) : level, flipped, route, true);
+      assert.ok(result.won);
+      assert.equal(result.failures, 0);
+    }
+  });
+}
+
+// Check both sides of the full ceramic surface, not just a shot through its
+// centre. A moved opening must never lead into a pillar, pad, pit or sensor.
+test('Campaign plates have continuous support and an unobstructed exit volume', () => {
+  const { Box3 } = sandbox.window.THREE;
+  for (const level of rooms) {
+    const sim = new Run(level);
+    const obstacles = sim.solid.filter((s) => s !== sim.barrier);
+    for (const [x, y, z] of level.pads)
+      obstacles.push(new Box3(V(x - 0.73, y, z - 0.73), V(x + 0.73, y + 0.12, z + 0.73)));
+    for (const [x, z, w, d] of level.pit)
+      obstacles.push(new Box3(V(x - w / 2, 0, z - d / 2), V(x + w / 2, 0.03, z + d / 2)));
+    for (const [x, y, z] of level.ears)
+      obstacles.push(new Box3(V(x - 0.4, y - 0.4, z - 0.4), V(x + 0.4, y + 0.4, z + 0.4)));
+    for (const p of sim.panels) {
+      const id = 'Room ' + level.id + ', plate ' + p.index;
+      const clearance = new Box3(),
+        corners = [];
+      for (const a of [-1, 1])
+        for (const b of [-1, 1]) {
+          const corner = p.pos
+            .clone()
+            .addScaledVector(p.right, a * (p.w / 2 - 0.001))
+            .addScaledVector(p.up, b * (p.h / 2 - 0.001));
+          for (const reach of [0.002, 0.5])
+            clearance.expandByPoint(corner.clone().addScaledVector(p.n, reach));
+          corners.push(corner.addScaledVector(p.n, -0.003));
+        }
+      assert.ok(
+        sim.solid.some((s) => s !== sim.barrier && corners.every((c) => s.containsPoint(c))),
+        id + ' unsupported',
+      );
+      const overlap = obstacles.find((s) => s.intersectsBox(clearance));
+      assert.ok(!overlap, id + ' blocked by ' + overlap?.kind + ' ' + overlap?.i);
+    }
+  }
+});
+
+test('Each chamber accepts distinct gate positions within the same surface', () => {
+  for (const level of rooms) {
+    const sim = new Run(level, { assist: false });
+    const broad = sim.panels.filter((p) => p.w > 2.41 || p.h > 2.81);
+    assert.ok(broad.length, level.name);
+    for (const p of broad) {
+      const shots = [-1, 1].map((side) => {
+        const point = p.pos
+          .clone()
+          .addScaledVector(p.right, side * (p.w / 2 - 0.13))
+          .addScaledVector(p.up, side * (p.h / 2 - 0.13));
+        const gate = sim.aim(point.addScaledVector(p.n, 0.13), p.n.clone().negate());
+        assert.equal(gate?.index, p.index, level.name + ' ' + p.index);
+        const d = gate.pos.clone().sub(p.pos);
+        assert.ok(Math.abs(d.dot(p.right)) + 0.77 <= p.w / 2);
+        assert.ok(Math.abs(d.dot(p.up)) + 1.129 <= p.h / 2);
+        return gate;
+      });
+      assert.ok(shots[0].pos.distanceTo(shots[1].pos) > 0.38, level.name + ' ' + p.index);
+    }
   }
 });

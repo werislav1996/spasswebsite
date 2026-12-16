@@ -12,10 +12,21 @@
     ...data,
   });
   const slab = (x, z, w, d, h, kind = 'ledge') => [x, h / 2, z, w, h, d, kind];
-  const front = (x, z, base = 0) => [x, base + 1.3, z, '+z', 2.2, 2.6];
+  // Broad porcelain accepts continuous coordinates. Keep the narrow launch sockets
+  // at the exact height and run-up distance used in the ballistic puzzles.
+  const front = (x, z, width, height, base = 0) => [x, base + height / 2, z, '+z', width, height];
+  const rear = (x, width, height, base = 0) => [x, base + height / 2, 8, '-z', width, height];
+  const overhead = (x, z, width, depth) => [x, 7, z, '-y', width, depth];
   const high = (x, z, y) => [x, y, z, '+z', 2, 2.5];
-  const ground = (x, z, y = 0) => [x, y, z, '+y', 2.2, 2.8];
-  const side = (x, z, dir, base = 0) => [x, base + 1.3, z, dir, 2.2, 2.6];
+  const ground = (x, z, y = 0, width = 2.2, depth = 2.8) => [x, y, z, '+y', width, depth];
+  const side = (x, z, width, height, base = 0) => [
+    x,
+    base + height / 2,
+    z,
+    x < 0 ? '+x' : '-x',
+    width,
+    height,
+  ];
   const hit = (slot, panel) => ['set', slot, panel];
   const step = (x, z) => ['walk', x, z];
   const use = (slot) => ['through', slot];
@@ -44,7 +55,7 @@
         slab(-4.55, 0.69, 2.9, 1.38, 0.91),
         slab(4.55, 0.69, 2.9, 1.38, 0.91),
       ],
-      panels: [front(0, 0), [0, 1.3, 8, '-z', 2.2, 2.6]],
+      panels: [front(0, 0, 3.74, 2.74), rear(0, 2.2, 2.6)],
       gates: [null, [0, 1.13, 8, '-z']],
       locked: 1,
       warps: 1,
@@ -54,9 +65,9 @@
       id: 2,
       name: 'Bitte wenden',
       objective: 'Verbinde die drei Abteile. Ziele durch das Gitter.',
-      hint: 'Setze I auf den linken Pfeiler. II passt auf die weisse Platte hinter dem ersten Gitter.',
+      hint: 'Ziele unten auf den linken Pfeiler, damit du durch I laufen kannst. Setze II hinter das erste Gitter.',
       solution:
-        'Geh durch I in den Mittelgang. Blicke dort nach rechts durch das zweite Gitter und setze I an die Wand im letzten Abteil. Geh durch II zur Tür.',
+        'Setze I unten auf den linken Pfeiler und II auf die Rückwand hinter dem Gitter. Geh durch I. Ziele nach rechts durch das zweite Gitter und setze dort I. Geh durch II zur Tür.',
       spawn: [-1.62, 0, 6.55, 0],
       exit: [3.36, 0, -6.67],
       paper: [-5.05, 0, -0.28],
@@ -68,7 +79,12 @@
         slab(-4.8, -4.62, 2.4, 2, 0.56),
         slab(4.8, -4.45, 2.4, 0.61, 0.61),
       ],
-      panels: [front(-3.98, 2.24), [-1.13, 1.3, -8, '+z', 4.18, 2.6], side(6, -0.37, '-x')],
+      panels: [
+        front(-3.98, 2.24, 2.68, 3.5),
+        front(-1.13, -8, 4.22, 3.64),
+        side(6, -0.37, 4.02, 3.12),
+        side(-6, 5.1, 4.38, 3.6),
+      ],
       warps: 2,
       walkthrough: [hit(0, 0), hit(1, 1), use(0), hit(0, 2), use(1), step(2.54, -2.84), out],
     }),
@@ -78,7 +94,7 @@
       objective: 'Hol die Dose und lass sie auf der Waage stehen.',
       hint: 'Auch du kannst die Waage drücken. Wer bleibt dort, wenn du zur Tür läufst?',
       solution:
-        'Verbinde den weissen Pfeiler mit der Rückwand hinter dem Gitter. Geh hinein, nimm die Dose mit der Schnauze auf und komm durch dieselbe Klappe zurück. Setze die Dose mittig auf die Waage.',
+        'Verbinde den weissen Pfeiler mit der Rückwand hinter dem Gitter. Ziele auf beiden Seiten tief genug für die Rückkehr. Geh hinein, nimm die Dose mit der Schnauze auf und komm durch dieselbe Klappe zurück. Setze die Dose mittig auf die Waage.',
       spawn: [1.5, 0, 5.99, 0.15],
       exit: [4.45, 0, 1.04],
       paper: [-4.86, 0, -6.83],
@@ -89,7 +105,12 @@
         slab(-3.47, -4.03, 2.1, 2.1, 0.56),
         slab(4.44, -6.47, 3.12, 3.06, 0.61),
       ],
-      panels: [front(-4.15, -0.3), [1, 1.3, -8, '+z', 3.23, 2.6]],
+      panels: [
+        front(-4.15, -0.3, 2.98, 3.64),
+        front(1, -8, 3.44, 3.5),
+        side(-6, 3.86, 5.4, 3.04),
+        front(-3.64, -8, 3.57, 3.5),
+      ],
       cans: [[0.7, 0, -4.55]],
       pads: [[1.52, 0, 1.65]],
       walkthrough: [hit(0, 0), hit(1, 1), use(0), grab(0), use(1), place(0), out],
@@ -112,7 +133,7 @@
         slab(-4.5, -5.8, 3, 4.4, 1.36, 'gum'),
         slab(4.5, -5.8, 3, 4.4, 1.36, 'gum'),
       ],
-      panels: [front(-4.48, -0.6), front(0, -8, 2.1)],
+      panels: [front(-4.48, -0.6, 2.68, 3.68), front(0, -8, 5.28, 2.82, 2.1), side(6, 3.8, 5.4, 3.14)],
       cans: [[0, 2.1, -3.93]],
       pads: [[0, 0, -2.25]],
       warps: 1,
@@ -135,7 +156,11 @@
         slab(-5.54, -2.37, 0.92, 1.7, 0.68, 'gum'),
         slab(5.54, -2.37, 0.92, 1.7, 0.68, 'gum'),
       ],
-      panels: [ground(-0.8, 3.25), front(-0.8, -8, 2.36)],
+      panels: [
+        ground(-0.8, 3.25, 0, 3.45, 2.8),
+        front(-0.8, -8, 6.4, 2.6, 2.36),
+        overhead(-3.4, -5.8, 3.86, 3.78),
+      ],
       warps: 1,
       walkthrough: [hit(1, 1), hit(0, 0), use(0), out],
     }),
@@ -143,7 +168,7 @@
       id: 6,
       name: 'Zwei Portionen',
       objective: 'Stell in jedes Abteil eine Dose auf die Waage.',
-      hint: 'Lass eine Klappe im Vorraum. Versetze nur die andere zwischen den beiden Abteilen.',
+      hint: 'Lass eine Klappe im Vorraum. Ziele für die zweite auf die weisse Fläche hinter der jeweiligen Dose.',
       solution:
         'Setze I auf den Mittelpfeiler. Geh zur linken Dose, setze II an die Rückwand dahinter und trag die Dose durch I zur Waage. Komm durch II zurück. Wiederhole das Ganze auf der rechten Seite. Die Tür steht im Vorraum.',
       spawn: [0, 0, 6.23, 0],
@@ -157,7 +182,12 @@
         slab(-4.88, -6.02, 2.24, 3.96, 0.46),
         slab(4.88, -6.02, 2.24, 3.96, 0.46),
       ],
-      panels: [front(0, 0.39), front(-2.54, -8), front(2.54, -8)],
+      panels: [
+        front(0, 0.39, 2.25, 3.72),
+        front(-2.06, -8, 3.12, 3.58),
+        front(2.06, -8, 3.12, 3.58),
+        rear(0, 7.12, 3.4),
+      ],
       cans: [
         [-1.82, 0, 3.19],
         [1.82, 0, 3.19],
@@ -189,7 +219,7 @@
       objective: 'Wähle die Fallhöhe und triff die Waage mit der Dose.',
       hint: 'Die Bodenklappe gehört unter die Dose. Die mittlere Höhe ist genau richtig.',
       solution:
-        'Verbinde die weisse Bodenplatte und die linke Rückwand. Geh zum Pult vor dem Gitter. Wähle 3,20 m und löse den Abwurf aus. Du kannst die Dose am Pult beliebig oft neu bestellen.',
+        'Verbinde die Bodenplatte unter der Dose mit der schmalen Platte links an der Rückwand. Geh zum Pult vor dem Gitter. Wähle 3,20 m und löse den Abwurf aus. Du kannst die Dose am Pult beliebig oft neu bestellen.',
       spawn: [0, 0, 5.97, 0],
       exit: [4.72, 0, 2.98],
       paper: [-5.1, 0.59, 5.8],
@@ -199,7 +229,7 @@
         slab(0, -4.78, 0.22, 6.44, 2.9, 'glass'),
         slab(4.97, -6.4, 2.06, 3.2, 1.34, 'gum'),
       ],
-      panels: [ground(2.82, -2.64), high(-2.57, -8, 1.48)],
+      panels: [ground(2.82, -2.64), high(-2.57, -8, 1.48), side(-6, -4.15, 4.6, 3.3)],
       pads: [[-2.57, 0, -4.15]],
       canWarps: 1,
       pit: [[-2.57, -5.87, 3.8, 1.72]],
@@ -223,7 +253,7 @@
         slab(-0.31, 6.8, 0.78, 2.4, 0.6),
         slab(-3.68, 1.62, 4.64, 12.76, 1.35),
       ],
-      panels: [ground(3.07, 0.5), high(-3.41, -8, 2.73)],
+      panels: [ground(3.07, 0.5), high(-3.41, -8, 2.73), overhead(3.07, 0.5, 4.35, 4.48)],
       warps: 1,
       pit: [[-3.68, -6.38, 4.64, 3.24]],
       walkthrough: [
@@ -253,7 +283,12 @@
         [-3.14, 4.55, -5.95, 5.72, 4.9, 0.14, 'grate'],
         slab(0.1, -6.95, 0.76, 2.1, 6.97, 'glass'),
       ],
-      panels: [ground(3.12, 0.08), ground(-3.12, 0.08), ground(-3.12, -4.44, 2.1), front(-2.7, -8, 2.1)],
+      panels: [
+        ground(3.12, 0.08),
+        ground(-3.12, 0.08),
+        ground(-3.12, -4.44, 2.1, 4.46, 2.64),
+        front(-2.7, -8, 3.68, 2.83, 2.1),
+      ],
       pit: [
         [0, 4.79, 12, 6.42],
         [0, -4.71, 12, 6.58],
@@ -281,7 +316,11 @@
         slab(-4.5, -5.4, 3, 5.2, 1.44, 'gum'),
         slab(3.3, -5.73, 0.42, 4.54, 2.63, 'gum'),
       ],
-      panels: [front(-4.32, 0.44), front(0.18, -8)],
+      panels: [
+        front(-4.32, 0.44, 2.88, 3.72),
+        front(0.18, -8, 2.48, 3.62),
+        ground(-0.46, 2.71, 0, 4.4, 3.55),
+      ],
       ears: [[1.94, 1.24, -7.81]],
       throughSound: true,
       walkthrough: [hit(0, 0), hit(1, 1), miaow(0), out],
@@ -301,7 +340,12 @@
         slab(0, -4.02, 0.24, 7.96, 7, 'glass'),
         slab(2.61, 1.73, 3.36, 0.88, 0.54, 'gum'),
       ],
-      panels: [side(-6, 3.26, '+x'), front(-2.51, -8), front(2.51, -8)],
+      panels: [
+        side(-6, 3.26, 5.58, 3.6),
+        front(-2.51, -8, 2.46, 3.4),
+        front(2.51, -8, 2.46, 3.4),
+        rear(-0.66, 7.3, 3.4),
+      ],
       ears: [
         [-4.26, 1.24, -7.81],
         [4.26, 1.24, -7.81],
@@ -337,7 +381,12 @@
         slab(5.25, 5.62, 1.5, 1.65, 0.62),
         slab(0.58, -5.5, 0.24, 5, 3.3, 'gum'),
       ],
-      panels: [front(-4.78, 0.08), high(-1.82, -8, 1.48), ground(2.87, -2.73)],
+      panels: [
+        front(-4.78, 0.08, 2.15, 3.4),
+        high(-1.82, -8, 1.48),
+        ground(2.87, -2.73),
+        ground(-1.4, 2.4, 0, 3.5, 3.55),
+      ],
       ears: [[-3.64, 1.24, -7.81]],
       throughSound: true,
       pads: [[-1.82, 0, -4.15]],
@@ -362,7 +411,12 @@
         slab(4.96, -3.04, 2.08, 1.14, 0.65, 'gum'),
         slab(4.99, -2.66, 2.02, 0.38, 1.02, 'gum'),
       ],
-      panels: [side(-6, 4.35, '+x'), front(-2.49, -8), front(2.49, -8)],
+      panels: [
+        side(-6, 4.35, 6.1, 3.4),
+        front(-2.49, -8, 2.42, 3.5),
+        front(2.49, -8, 2.42, 3.5),
+        rear(-0.53, 7.8, 3.55),
+      ],
       ears: [
         [-0.79, 1.24, -7.84],
         [0.79, 1.24, -7.84],
@@ -405,7 +459,13 @@
         slab(-4.26, -6.42, 3.48, 3.16, 1.07, 'gum'),
       ],
       shutter: [1.87, 3.5, -0.95, 2.7, 7, 0.22],
-      panels: [front(4.6, -0.84), side(-6, 2.89, '+x'), side(6, -2.47, '-x'), front(2.18, -8)],
+      panels: [
+        front(4.6, -0.84, 2.43, 3.6),
+        side(-6, 2.89, 6.1, 3.27),
+        side(6, -2.47, 2.43, 3.77),
+        front(2.18, -8, 3.2, 3.65),
+        overhead(-3.92, 3.27, 3.35, 5.32),
+      ],
       cans: [[-3.69, 0, 3]],
       pads: [[1.76, 0, 1.25]],
       canWarps: 1,
@@ -444,7 +504,13 @@
       ],
       shutter: [3.27, 3.5, -0.68, 3.02, 7, 0.76],
       shutterMode: 'pads',
-      panels: [side(6, 4.38, '-x'), front(-1.74, -8), front(3.05, -8)],
+      panels: [
+        side(6, 4.38, 6.1, 3.7),
+        front(-1.74, -8, 2.48, 3.56),
+        front(3.05, -8, 2.54, 3.56),
+        side(-6, -2.24, 3.74, 3.17),
+        rear(0.47, 6.7, 3.4),
+      ],
       cans: [[-2.13, 0, -3.6]],
       pads: [[3.28, 0, 1.68]],
       ears: [[4.85, 1.35, -7.8]],
@@ -458,7 +524,7 @@
       objective: 'Schick die Dose auf die Waage und flieg zur Tür.',
       hint: 'Die Dose braucht den kürzesten Flug. Du brauchst die höhere der beiden Wandplatten.',
       solution:
-        'Verbinde den Boden beim Spender mit der linken Rückwand. Wähle am Pult die kürzeste Fallhöhe und löse aus. Die zweite Wandplatte wird frei. Versetze die Wandklappe dorthin. Nimm auf der Ablage Anlauf und lauf ohne Sprung geradewegs in die Bodenklappe.',
+        'Verbinde den Boden beim Spender mit der linken Rückwand. Wähle am Pult die kürzeste Fallhöhe und löse aus. Die hohe Rückwand wird frei. Versetze die Wandklappe dorthin. Nimm auf der Ablage Anlauf und lauf ohne Sprung geradewegs in die Bodenklappe.',
       spawn: [2.84, 2.6, 4.11, 0.32, -0.28],
       exit: [-0.58, 1.55, 2.22],
       paper: [-3.85, 2.6, 6.62],
@@ -468,7 +534,12 @@
         slab(-2.23, -5.12, 0.16, 5.76, 1.27, 'glass'),
       ],
       shutter: [-0.29, 3.54, -7.64, 3.46, 4.84, 0.24],
-      panels: [ground(2.84, 0.31), high(-3.92, -8, 1.48), high(-0.29, -8, 2.89)],
+      panels: [
+        ground(2.84, 0.31),
+        high(-3.92, -8, 1.48),
+        high(-0.29, -8, 2.89),
+        [6, 1.88, -0.55, '-x', 5.24, 2.92],
+      ],
       pads: [[-3.92, 0, -5.57]],
       warps: 1,
       canWarps: 1,
@@ -499,8 +570,9 @@
       panels: [
         ground(2.84, 0.31),
         [-6, 4.08, 6.34, '+x', 2, 2.5],
-        side(6, -5.21, '-x', 1.99),
-        side(6, 5.02, '-x', 2.6),
+        side(6, -5.21, 2.2, 2.6, 1.99),
+        side(6, 5.02, 2.42, 2.54, 2.6),
+        rear(1.48, 6.5, 2.5, 2.6),
       ],
       pads: [[-2.16, 2.6, 6.34]],
       warps: 1,
@@ -546,7 +618,12 @@
       ],
       shutter: [-1.79, 3.5, -2.06, 3.48, 7, 0.8],
       shutterMode: 'pads',
-      panels: [side(-6, 3.28, '+x'), front(-2.24, -8, 2.5), side(6, -5.35, '-x', 2.5)],
+      panels: [
+        side(-6, 3.28, 6.92, 3.78),
+        front(-2.24, -8, 4.2, 2.6, 2.5),
+        side(6, -5.35, 2.56, 2.53, 2.5),
+        ground(0.73, 2.16, 0, 3.5, 3.35),
+      ],
       cans: [[3.82, 0.5, 3.96]],
       pads: [[-1.82, 0, 0.39]],
       ears: [[5.83, 3.74, -7.19]],

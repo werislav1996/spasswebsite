@@ -9,20 +9,20 @@
     <meta name="theme-color" content="#0b1d25" />
     <title>Purrtal – Die Dose ist eine Lüge</title>
     <link rel="icon" href="../assets/cast/ted.webp" />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=2.0.1" />
     <script defer src="../assets/cast/three.min.js"></script>
     <script defer src="../tedple-run/ted.js"></script>
-    <script defer src="levels.js"></script>
-    <script defer src="model.js"></script>
-    <script defer src="ted.js"></script>
+    <script defer src="levels.js?v=2.0.1"></script>
+    <script defer src="model.js?v=2.0.1"></script>
+    <script defer src="ted.js?v=2.0.1"></script>
     <script defer src="title.js"></script>
     <script defer src="ending.js"></script>
     <script defer src="art.js"></script>
     <script defer src="dressing.js"></script>
-    <script defer src="world.js"></script>
+    <script defer src="world.js?v=2.0.1"></script>
     <script defer src="voices.js"></script>
-    <script defer src="sound.js"></script>
-    <script defer src="game.js"></script>
+    <script defer src="sound.js?v=2.0.1"></script>
+    <script defer src="game.js?v=2.0.1"></script>
   </head>
   <body>
     <svg class="library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -117,7 +117,10 @@
         <div id="tip" hidden></div>
         <div id="keys"></div>
         <div id="touch" hidden>
-          <div id="joy"><span></span></div>
+          <div id="joy">
+            <span></span>
+            <button type="button" id="sneak" aria-pressed="false">Schleichen</button>
+          </div>
           <div class="buttons">
             <button data-act="gate0" aria-label="Klappe eins">I</button>
             <button data-act="gate1" aria-label="Klappe zwei">II</button>
