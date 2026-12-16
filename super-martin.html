@@ -1263,7 +1263,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     destroy() { this.clear(); this.abort.abort(); }
   };
 
-  // @SM:AUDIO — original synthesized melodies, no downloads or autoplay.
+  // @SM:AUDIO — Mario Miau in the worlds, synth for stars, bosses and fallback.
   SM.Audio = class GameAudio {
     constructor() {
       this.context = null;
@@ -1275,6 +1275,31 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       this.note = 0;
       this.lastMode = '';
       this.lastFx = new Map();
+      this.theme = new Audio();
+      this.theme.preload = 'none';
+      this.theme.loop = true;
+      this.themeActive = false;
+      this.themeFailed = false;
+      this.theme.addEventListener('error', () => { this.themeFailed = true; });
+      this.theme.src = 'assets/audio/super-martin-miau.mp3';
+    }
+
+    syncTheme(state) {
+      const special = state.player?.star > 0 || (state.boss?.active && state.boss.hp > 0);
+      const wanted = state.mode === 'playing' && !this.mute && !special && !this.themeFailed;
+      if (wanted && !this.themeActive) {
+        this.themeActive = true;
+        this.theme.play().catch(error => {
+          // A quick pause or a star can interrupt a pending play request.
+          if (error.name !== 'AbortError') this.themeFailed = true;
+        });
+      } else if (!wanted && this.themeActive) {
+        this.themeActive = false;
+        this.theme.pause();
+      }
+      if ((state.mode === 'menu' || state.mode === 'won') && this.theme.currentTime) {
+        this.theme.currentTime = 0;
+      }
     }
 
     async unlock() {
@@ -1286,6 +1311,12 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
           this.master = this.context.createGain(); this.master.gain.value = this.mute ? 0 : 0.34;
           this.music = this.context.createGain(); this.music.gain.value = 0.14;
           this.effects = this.context.createGain(); this.effects.gain.value = 0.42;
+          // Direct file previews cannot route a local media element through Web Audio.
+          if (location.protocol !== 'file:' && this.context.createMediaElementSource) {
+            this.context.createMediaElementSource(this.theme).connect(this.master);
+          } else {
+            this.theme.volume = 0.34;
+          }
           this.music.connect(this.master); this.effects.connect(this.master); this.master.connect(this.context.destination);
         }
         if (this.context.state === 'suspended') await this.context.resume();
@@ -1358,6 +1389,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     }
 
     tick(state) {
+      this.syncTheme(state);
       if (!this.context || this.context.state !== 'running') return;
       const playing = state.mode === 'playing';
       const now = this.context.currentTime;
@@ -1366,7 +1398,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
         this.lastMode = state.mode;
         this.nextNote = now + 0.02;
       }
-      if (!playing || this.mute) { this.nextNote = now + 0.02; return; }
+      if (!playing || this.mute || this.themeActive) { this.nextNote = now + 0.02; return; }
       if (this.nextNote < now - 0.5) this.nextNote = now;
       const star = state.player && state.player.star > 0;
       const boss = state.boss && state.boss.active && state.boss.hp > 0;
@@ -1518,6 +1550,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
     const mode = state.mode;
     if (!force && lastMode === mode) return;
     lastMode = mode;
+    audio.syncTheme(state);
     ui.app.className = 'mode-' + mode;
     ui.menu.hidden = mode !== 'menu';
     ui.pause.hidden = mode !== 'paused';
@@ -1648,7 +1681,7 @@ SM.ASSET_URLS={"joshi":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATgAAAHgCA
       $('help-close').addEventListener('click', closeHelp);
       $('help-done').addEventListener('click', closeHelp);
       $('sound-button').addEventListener('click', () => {
-        audio.unlock(); audio.setMuted(!audio.mute); writeStorage('super-martin:mute:v1', String(audio.mute)); musicButton();
+        audio.unlock(); audio.setMuted(!audio.mute); audio.syncTheme(game.state); writeStorage('super-martin:mute:v1', String(audio.mute)); musicButton();
       });
       $('fullscreen-button').addEventListener('click', async () => {
         try {
