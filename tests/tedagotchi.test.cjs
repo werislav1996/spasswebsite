@@ -133,6 +133,8 @@ function play(s, mode, hit = true, step = 0.05) {
       if (mode === 0 && q.falling.length) r.input(q.falling[0].lane);
       if (mode === 1 && Math.abs(q.cursor - q.target) <= q.size) r.input(0);
       if (mode === 2) r.input(q.item);
+      if (mode === 3 && q.box.phase === 'guess') r.input(q.box.answer);
+      if (mode === 4) r.input(q.sun.spot);
     } else if (mode === 0) r.input(0);
     r.tick(step);
   }
@@ -141,7 +143,7 @@ function play(s, mode, hit = true, step = 0.05) {
   assert.equal(r.finish(s, now), null);
   return { result, q: r.state };
 }
-for (let mode = 0; mode < 3; mode++)
+for (let mode = 0; mode < M.games.length; mode++)
   test(M.games[mode].name + ' can be won and lost with public inputs', () => {
     const s = fresh();
     assert.equal(play(s, mode, false).result.fish, 0);
@@ -184,4 +186,194 @@ test('growth and repeatable medals survive a thousand rounds with a bounded jour
   }
   assert.equal(reload(s).bind, 1000);
   assert.equal(s.log.length, 30);
+});
+
+test('v1 save migration preserves progression, settings, inventory and the original three records', () => {
+  const old = fresh();
+  Object.assign(old, {
+    version: 1,
+    bind: 68,
+    fish: 75,
+    high: [31, 23, 19],
+    played: [0, 2],
+    owned: [0, 1, 3, 9],
+    wear: [1, 3, -1, 9],
+    music: false,
+    effects: false,
+    reduced: true,
+    feed: now,
+    log: [{ text: 'Lara · Servieren. +1 Fischmarke.', time: now }],
+  });
+  for (const k of ['week', 'collar', 'bluffs', 'bluff', 'seen', 'meals']) delete old[k];
+  const source = JSON.stringify(old),
+    migrated = M.restore(source);
+  assert.equal(M.legacyKey, 'tedagotchi.save.v1');
+  assert.equal(M.key, 'tedagotchi.save.v2');
+  assert.deepEqual(migrated.high, [31, 23, 19, 0, 0]);
+  assert.equal(migrated.version, 2);
+  assert.equal(M.age(migrated).medals, 4);
+  for (const k of [
+    'bind',
+    'fish',
+    'played',
+    'owned',
+    'wear',
+    'stats',
+    'music',
+    'effects',
+    'reduced',
+    'log',
+    'task',
+  ])
+    assert.deepEqual(migrated[k], old[k]);
+  assert.deepEqual(migrated.meals, [{ time: now, who: 'Lara' }]);
+  assert.deepEqual(M.unlocked(migrated), [0, 2, 5, 6, 7]);
+  assert.deepEqual(reload(migrated), migrated);
+  assert.equal(JSON.stringify(old), source);
+  assert.throws(() => reload({ ...old, high: [3, 2] }));
+  assert.throws(() => reload({ ...migrated, seen: [2, 2] }));
+  assert.throws(() => reload({ ...migrated, week: { index: 1, type: 0, count: 11 } }));
+  old.log = [];
+  assert.equal(reload(old).meals[0].who, 'Unbekannt (v1)');
+});
+test('meal journal records the actual feeder, checks a bluff once and expires it safely offline', () => {
+  const s = fresh();
+  M.act(s, 0, now);
+  assert.equal(s.meals[0].who, 'Du');
+  assert.equal(M.begs(s), false);
+  assert.equal(M.advance(s, 12, now + 12000).action, 'beg');
+  assert.equal(M.begs(s), true);
+  assert.equal(M.distract(s, now), undefined);
+  M.checkBook(s);
+  const a = reload(s),
+    before = a.fish;
+  assert.equal(M.distract(a, now).action, 'box');
+  assert.equal(a.bluffs, 1);
+  assert.equal(M.distract(a, now), undefined);
+  assert.equal(a.fish, before + 1);
+  assert.ok(M.unlocked(a).includes(1));
+  for (const [id, who] of [
+    [3, 'Martin'],
+    [7, 'Lara'],
+    [11, 'Diana'],
+  ]) {
+    a.guest = id;
+    M.invite(a, now + id);
+    assert.deepEqual(a.meals[0], { time: now + id, who });
+  }
+  assert.ok(M.askAgain(a));
+  const old = a.feed;
+  assert.equal(M.act(a, 0, now + 20000).action, 'refuse');
+  assert.equal(a.feed, old);
+  assert.equal(a.bluffs, 1);
+  assert.equal(M.begs(a), false);
+  a.guest = 7;
+  M.invite(a, now + 31000);
+  M.away(a, now + 60000);
+  assert.equal(a.bluff, null);
+  assert.equal(M.askAgain(a), false);
+  assert.equal(M.distract(a, now + 70000), undefined);
+});
+test('the WG daily challenge accepts any three distinct games including both new ones', () => {
+  const s = fresh();
+  s.task.type = 4;
+  play(s, 4);
+  play(s, 4);
+  play(s, 3);
+  assert.equal(s.task.count, 2);
+  assert.equal(play(s, 0).result.daily, true);
+  assert.equal(play(s, 1).result.daily, false);
+  assert.equal(s.task.count, 3);
+  assert.deepEqual(reload(s).high, s.high);
+});
+test('weekly challenges pay only once and change on local Monday, including over New Year', () => {
+  const s = fresh();
+  s.week.type = 0;
+  for (let i = 0; i < 6; i++) assert.equal(play(s, 0).result.weekly, false);
+  const a = reload(s),
+    balance = a.fish;
+  assert.equal(play(a, 0).result.weekly, true);
+  assert.equal(a.fish, balance + 8);
+  assert.equal(play(a, 0).result.weekly, false);
+  assert.equal(a.week.count, 7);
+  const sunday = new Date(2027, 0, 3, 23, 59, 59).getTime();
+  M.advance(a, 1, sunday);
+  const old = a.week;
+  M.advance(a, 1, sunday + 1000);
+  assert.equal(a.week.index, old.index + 1);
+  assert.notEqual(a.week.type, old.type);
+  assert.equal(a.week.count, 0);
+  M.away(a, now);
+  assert.equal(a.week.index, old.index + 1);
+});
+test('every album scene can be earned via gameplay, and weekly rounds continue after the last medal', () => {
+  const s = fresh();
+  assert.deepEqual(M.unlocked(s), []);
+  M.act(s, 0, now);
+  M.askAgain(s);
+  M.checkBook(s);
+  M.distract(s, now);
+  for (let mode = 0; mode < 5; mode++) play(s, mode);
+  for (const item of [0, 3, 6]) assert.ok(M.equip(s, item, now));
+  assert.deepEqual(M.unlocked(s), [0, 1, 2, 3, 4, 5]);
+  for (let i = 0; i < 24; i++) play(s, 2);
+  assert.equal(s.bind, 30);
+  assert.deepEqual(M.unlocked(reload(s)), [0, 1, 2, 3, 4, 5, 6, 7]);
+  play(s, 3);
+  assert.equal(s.bind, 31);
+});
+for (const fps of [30, 60, 120])
+  test('25 seconds, observable swaps and fair sun cues at ' + fps + ' Hz', () => {
+    let seed = 12345;
+    const rng = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+    for (const mode of [3, 4]) {
+      const r = M.createRound(mode, rng);
+      let seen = -1,
+        tracked = -1;
+      for (let i = 0; i < fps * 25; i++) {
+        const q = r.state;
+        if (mode === 3) {
+          if (q.box.phase === 'peek') {
+            tracked = q.box.initial;
+            seen = -1;
+            r.input(0);
+            assert.equal(q.box.choice, -1);
+          }
+          if (q.box.phase === 'swap' && q.box.step !== seen) {
+            seen = q.box.step;
+            const [a, b] = q.box.swaps[seen];
+            if (tracked === a) tracked = b;
+            else if (tracked === b) tracked = a;
+          }
+          if (q.box.phase === 'guess') {
+            r.input(tracked);
+            r.input((tracked + 1) % 3);
+            assert.equal(q.box.choice, tracked);
+          }
+        } else {
+          assert.notEqual(q.sun.plant, q.sun.spot);
+          if (q.sun.phase >= 0.31) r.input(q.sun.spot);
+        }
+        r.tick(1 / fps);
+      }
+      assert.equal(r.state.time, 25);
+      assert.equal(r.state.score, mode === 3 ? 5 : 16);
+      const s = fresh();
+      assert.equal(r.finish(s, now).fish, 3);
+      assert.equal(r.finish(s, now), null);
+    }
+  });
+test('the flowerpot blocks a wave, random guesses outside the window never count', () => {
+  const sun = M.createRound(4);
+  sun.input(sun.state.sun.plant);
+  sun.tick(0.8);
+  assert.ok(sun.state.sun.blocked);
+  sun.input(sun.state.sun.spot);
+  sun.tick(0.6);
+  assert.equal(sun.state.score, 0);
+  const box = M.createRound(3);
+  box.tick(1);
+  box.input(box.state.box.answer);
+  box.tick(4);
+  assert.equal(box.state.score, 0);
 });

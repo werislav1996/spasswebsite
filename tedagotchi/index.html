@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#ffebaf">
   <title>Tedagotchi · Spasswebsite</title>
   <link rel="icon" href="../assets/cast/ted.webp">
-  <link rel="stylesheet" href="style.css">
-  <script src="../assets/ted-audio.js" defer></script>
-  <script src="model.js" defer></script>
-  <script src="pixel.js" defer></script>
-  <script src="game.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="../assets/ted-audio.js?v=2" defer></script>
+  <script src="model.js?v=2" defer></script>
+  <script src="pixel.js?v=2" defer></script>
+  <script src="game.js?v=2" defer></script>
 </head>
 <body>
   <header class="toolbar">
@@ -41,7 +41,12 @@
     <section id="paper" aria-label="Teds Pflege und Spiele">
       <div id="careView">
         <div class="paperTitle">
-          <div class="stage"><span id="stage"></span><button id="bond" data-op="book" title="Bindung und Fortschritt"></button></div>
+          <button class="profile" data-op="profile" aria-label="Ted im WG-Buch ansehen">
+            <img src="../assets/cast/ted.webp" alt="" width="72" height="72">
+            <span><strong>Ted</strong><small id="stage"></small></span>
+          </button>
+          <button id="bond" data-op="book" title="Bindung und Fortschritt"></button>
+          <button id="album" data-op="album" title="WG-Album"></button>
           <button id="fish" data-op="shop" title="Fischmarken für Deko ausgeben"></button>
         </div>
         <div id="meters"></div>

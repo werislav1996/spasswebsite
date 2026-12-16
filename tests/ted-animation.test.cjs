@@ -17,7 +17,7 @@ function near(a, b, message) {
 test('all four feet plant independently, matching the speed of the floor', () => {
   const cat = new TedCat();
   assert.equal(new Set(cat.legs.map((leg) => leg.skin.geometry)).size, 4);
-  for (const speed of [4.5, 7, 9]) {
+  for (const speed of [4.5, 6.3, 8.2, 9, 10.1, 12, 15.6]) {
     for (const [i, phase] of [0, 0.11, 0.49, 0.6].entries()) {
       cat.stride = phase;
       cat.update(0, { speed });
@@ -78,7 +78,7 @@ test('the whole cat clears the shelf, including ears and tail, for each stage of
   for (let i = 0; i < 48; i++) {
     cat.stride = i / 48;
     cat.time = i * 0.17;
-    cat.update(0, { speed: 9, lean: Math.sin(i), duck: 0.5, look: Math.cos(i) });
+    cat.update(0, { speed: 15.6, lean: Math.sin(i), duck: 0.5, look: Math.cos(i) });
     bounds.expandByObject(cat.root, true);
   }
   assert.ok(bounds.min.y >= -0.002);
@@ -99,5 +99,102 @@ test('jumps, being caught and the idle pose never generate phantom footsteps', (
         assert.ok(part.geometry.attributes[attr].array.every(Number.isFinite), part.name);
       }
     });
+  }
+});
+
+test('the projected offline portrait is the approved original, on a rounded and articulated face', () => {
+  const script = readFileSync(join(__dirname, '..', 'tedple-run/ted.js'), 'utf8');
+  const match = script.match(/data:image\/webp;base64,([a-zA-Z0-9+\/=]+)/);
+  assert.ok(match);
+  assert.deepEqual(
+    Buffer.from(match[1], 'base64'),
+    readFileSync(join(__dirname, '..', 'assets/cast/ted.webp')),
+  );
+  const cat = new TedCat();
+  const shell = cat.cheeks.geometry;
+  const pos = shell.attributes.position;
+  assert.equal(shell.attributes.portrait.count, pos.count);
+  const bounds = new THREE.Box3().setFromBufferAttribute(pos);
+  assert.ok(bounds.max.z - bounds.min.z > 0.5, 'the skull has a sculpted profile');
+  cat.setCollarVisible(false);
+  assert.equal(cat.band.visible, false);
+  assert.equal(cat.head.visible, true);
+  cat.setCollarVisible(true);
+  assert.equal(cat.band.visible, true);
+});
+
+test('a full shoulder turn can hold the calm expression, then panic independently of head or eye size', () => {
+  const cat = new TedCat();
+  for (const look of [-1, 0, 1]) {
+    const pose = { look, idle: look === 0, speed: 12 };
+    cat.update(0.3, { ...pose, panic: 0 });
+    const rotation = cat.head.quaternion.clone();
+    const ear = cat.ears[0].quaternion.clone();
+    const aperture = () =>
+      new THREE.Box3().setFromBufferAttribute(cat.eyes[0].cornea.geometry.attributes.position);
+    const calm = aperture();
+    assert.equal(cat.jaw.visible, false);
+    cat.update(0, { ...pose, panic: 1 });
+    const startled = aperture();
+    assert.equal(cat.jaw.visible, true);
+    assert.ok(cat.cheeks.morphTargetInfluences[0] > 0.95);
+    assert.ok(ear.angleTo(cat.ears[0].quaternion) > 0.5);
+    assert.ok(rotation.angleTo(cat.head.quaternion) < 1e-5);
+    near(calm.min.x, startled.min.x);
+    near(calm.max.x, startled.max.x);
+    assert.ok(startled.max.y - startled.min.y > calm.max.y - calm.min.y);
+  }
+});
+
+test('the paw stays on its plank when boost starts or ends during contact', () => {
+  const cat = new TedCat();
+  for (const [from, to] of [
+    [12, 15.6],
+    [15.6, 12],
+  ]) {
+    cat.stride = 0.015;
+    cat.update(0, { speed: from, distance: 100 });
+    const foot = cat.legs[0].foot;
+    const point = foot.position.clone();
+    cat.update(0.01, { speed: to, distance: 100 + 0.01 * to, look: 0.5 });
+    near(foot.position.z - point.z, to * 0.01);
+    near(foot.position.x, point.x);
+    near(foot.position.y, point.y);
+  }
+});
+
+test('a sustained sprint speeds up the cycle without losing impacts across refresh rates', () => {
+  const cat = new TedCat();
+  const rates = [];
+  for (const speed of [6.3, 9, 12, 15.6]) {
+    const old = cat.stride;
+    cat.update(1, { speed });
+    rates.push(cat.stride - old);
+  }
+  assert.ok(rates.every((n, i) => !i || n > rates[i - 1]));
+  for (const hz of [30, 60, 120]) {
+    const run = new TedCat();
+    let count = 0;
+    for (let frame = 1; frame <= 4 * hz; frame++) {
+      run.update(1 / hz, { speed: 15.6, distance: (15.6 * frame) / hz });
+      count += run.contacts;
+    }
+    near(run.stride, 4 * 4.55);
+    assert.equal(count, 73);
+  }
+});
+
+test('the first stern shoulder look stays open even at the peak of a scheduled blink', () => {
+  const cat = new TedCat();
+  function aperture(time, look) {
+    cat.time = time;
+    cat.update(0, { look, panic: 0, speed: 6.3 });
+    const bounds = new THREE.Box3().setFromBufferAttribute(cat.eyes[0].cornea.geometry.attributes.position);
+    return bounds.max.y - bounds.min.y;
+  }
+  const open = aperture(1.1, 0);
+  for (const time of [3.05, 3.05 + 3.76, 3.05 + 3.76 * 20]) {
+    assert.ok(aperture(time, 0) < open * 0.7, 'Ted can still blink away from a shoulder look');
+    for (const turn of [-1, -0.5, 0.5, 1]) near(aperture(time, turn), open);
   }
 });

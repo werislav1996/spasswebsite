@@ -121,7 +121,7 @@ svg {
 #home {
   background:
     linear-gradient(90deg, #0819288c 0, #08192845 33%, transparent 61%),
-    url('../assets/thumbnails/tedple-run.webp') 60% 50% / cover no-repeat;
+    url('../assets/thumbnails/tedple-run.webp?v=2') 60% 50% / cover no-repeat;
 }
 header,
 .bar {
@@ -552,7 +552,7 @@ dialog .collar {
   #home {
     background:
       linear-gradient(0deg, #0d2031 0 34%, #102638c9 38%, #10263800 58%),
-      url('../assets/thumbnails/tedple-run.webp') 73% 0 / auto 66% no-repeat,
+      url('../assets/thumbnails/tedple-run.webp?v=2') 79% 0 / auto 66% no-repeat,
       #0d2031;
   }
   .intro {
@@ -658,5 +658,253 @@ dialog .collar {
   *:after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+.riches {
+  justify-self: center;
+  padding: 0.22rem 1.08rem 0.22rem 0.2rem;
+  border-radius: 40px 16px 16px 40px;
+  min-height: 42px;
+  gap: clamp(10px, 1.4vw, 20px);
+}
+.riches .photo {
+  width: 62px;
+  height: 63px;
+  object-fit: contain;
+  margin: -12px 0 -9px -5px;
+  transform: rotate(-5deg);
+}
+.riches span + span {
+  border-left: 1px solid #fff5;
+  padding-left: 1em;
+}
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 1rem;
+}
+.titleRow h2 {
+  margin: 0;
+  font-size: clamp(1.87rem, 4.6vh, 2.66rem);
+}
+.portrait {
+  object-fit: contain;
+  width: clamp(62px, 10vh, 85px);
+}
+.recordList p {
+  display: flex;
+  justify-content: space-between;
+  background: #f7e9c6;
+  border-radius: 10px;
+  padding: 0.7em 0.9em;
+}
+.recordList {
+  clear: both;
+}
+.budget {
+  font-size: 0.94rem;
+}
+.budget svg {
+  color: #a74716;
+  vertical-align: middle;
+  margin-right: 0.35em;
+}
+dialog:has(.power) {
+  width: min(94vw, 510px);
+  padding: clamp(15px, 3vw, 26px);
+}
+.power {
+  display: grid;
+  grid-template-columns: clamp(43px, 11vw, 68px) 1fr auto;
+  align-items: center;
+  gap: 9px;
+  border-top: 1.5px solid #b4905f61;
+  padding: 11px 0;
+}
+.power img {
+  width: 100%;
+  filter: drop-shadow(0 2px 2px #54270f55);
+}
+.power small {
+  display: block;
+  line-height: 1.24;
+  font-size: 0.81rem;
+  font-weight: 600;
+  margin: 0.22em 0;
+  color: #374855;
+}
+.power b {
+  line-height: 1.12;
+  display: block;
+  font-size: clamp(0.9rem, 3.8vw, 1.07rem);
+}
+.power strong {
+  font-size: 0.87rem;
+  color: #aa3216;
+}
+.power .max {
+  font-size: 1.62rem;
+  color: #0b705d;
+  padding: 0.4em;
+}
+.power button {
+  padding: 0.64em 0.67em;
+  gap: 0.28em;
+  background: var(--ink);
+  color: var(--gold);
+  font-size: 0.96rem;
+  border-radius: 13px;
+}
+.power button:disabled {
+  opacity: 0.8;
+  box-shadow: none;
+}
+.power button:focus-visible {
+  outline-color: var(--red);
+}
+#badges {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: calc(max(16px, env(safe-area-inset-top)) + 61px);
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+#badges div {
+  position: relative;
+  border-radius: 50%;
+  background: conic-gradient(var(--tint) var(--angle), #0b1d32a6 0);
+  box-shadow: 0 2px 7px #12223694;
+  border: 2px solid var(--ink);
+  width: clamp(48px, 8vh, 61px);
+  aspect-ratio: 1;
+}
+#badges img {
+  display: block;
+  width: 85%;
+  margin: 7.5%;
+}
+#badges b {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: var(--ink);
+  padding: 0.12em 0.5em;
+  font-size: 0.81rem;
+  white-space: nowrap;
+}
+#badges .ending b {
+  background: #bf3425;
+}
+#hud.zoomies {
+  box-shadow: inset 0 0 57px #ff96109e;
+}
+#hud.zoomies:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(
+    from 11deg,
+    transparent 0deg 6deg,
+    #fffbd699 6.2deg 6.44deg,
+    transparent 6.6deg 11.4deg
+  );
+  mask-image: radial-gradient(ellipse closest-side at center, transparent 68%, #0004 99%, #000a 160%);
+  animation: race 0.31s linear infinite alternate;
+}
+@keyframes race {
+  to {
+    opacity: 0.42;
+    transform: scale(1.09);
+  }
+}
+@media (max-height: 550px) and (min-aspect-ratio: 1/1) {
+  .riches {
+    min-height: 31px;
+    padding-block: 0;
+  }
+  .riches .photo {
+    width: 40px;
+    height: 40px;
+    margin: -5px 0 -5px -3px;
+  }
+  .links {
+    margin-top: 0;
+  }
+  .menu {
+    gap: 7px;
+  }
+  #badges {
+    top: max(18px, env(safe-area-inset-top));
+    right: calc(max(15px, env(safe-area-inset-right)) + 54px);
+    flex-direction: row;
+    gap: 4px;
+  }
+  #badges div {
+    width: 39px;
+  }
+  #note {
+    top: 18%;
+  }
+}
+@media (max-width: 400px) {
+  .tools {
+    gap: 6px;
+  }
+  header .square {
+    width: 42px;
+    min-height: 42px;
+    height: 42px;
+  }
+  header .button {
+    font-size: 0.87rem;
+    padding: 0.45em 0.6em;
+    min-height: 42px;
+  }
+  .power {
+    gap: 6px;
+  }
+  .power button {
+    padding: 0.53em 0.4em;
+    font-size: 0.85rem;
+  }
+  .power small {
+    font-size: 0.77rem;
+  }
+  .links button {
+    font-size: 0.85rem;
+  }
+}
+@media (max-width: 355px) {
+  .power {
+    grid-template-columns: 36px 1fr auto;
+  }
+  .power b {
+    font-size: 0.82rem;
+  }
+  .power button svg {
+    display: none;
+  }
+  .budget {
+    font-size: 0.86rem;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  #note {
+    top: max(18%, calc(87px + env(safe-area-inset-top)));
+    font-size: clamp(1.25rem, 6.6vw, 1.84rem);
+  }
+}
+@media (max-height: 630px) and (max-aspect-ratio: 1/1) {
+  #home {
+    background-position:
+      center,
+      77% 12px,
+      center;
   }
 }

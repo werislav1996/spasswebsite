@@ -29,6 +29,8 @@
     play: 'M8 6h8c4 0 5 5 6 11 0 4-4 3-6-1H8c-2 4-6 5-6 1C3 11 4 6 8 6ZM6 11h4M8 9v4M15 12h.01M18 10h.01',
     room: 'M3 10 12 3l9 7M5 9v11h14V9m-9 11v-6h4v6',
     book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+    album: 'M3 6h4l2-3h6l2 3h4v14H3ZM8 13a4 4 0 1 0 8 0 4 4 0 1 0-8 0M18 9h.1',
+    lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v3',
     trophy: 'M7 4h10v5q0 6-5 6T7 9ZM7 6H3q0 6 5 6M17 6h4q0 6-5 6M12 15v5M8 20h8',
   };
   const icon = (name, weight = 2) =>
@@ -52,8 +54,8 @@
     '<button data-op="' + op + '" class="btn ' + cls + '">' + text + '</button>';
   const actionButtons = ['food', 'paw', 'clean', 'sleep'];
   const keyButtons = Array.from(document.querySelectorAll('[data-key]'));
-  const careOps = ['care0', 'care1', 'care2', 'care3', 'games', 'shop', 'book'];
-  const menuNames = [...M.care, 'Spielen', 'Zimmer', 'WG-Buch'];
+  const careOps = ['care0', 'care1', 'care2', 'care3', 'games', 'shop', 'book', 'album'];
+  const menuNames = [...M.care, 'Spielen', 'Zimmer', 'WG-Buch', 'WG-Album'];
   $('meters').innerHTML = M.names
     .map(
       (label, i) =>
@@ -87,7 +89,10 @@
     sounds = [],
     message = '',
     messageTime = 0,
-    lastNote = '';
+    lastNote = '',
+    memoryPage = null,
+    memoryClock = 0,
+    lastMemory = 0;
   function warn(txt) {
     $('warning').hidden = false;
     $('warning').textContent = txt;
@@ -103,23 +108,30 @@
     }
   }
   function load() {
-    let raw;
-    try {
-      raw = localStorage.getItem(M.key);
-    } catch {
-      storage = false;
-      warn('Speicher gesperrt. Ted lebt nur in dieser Sitzung weiter.');
-    }
     const now = Date.now();
-    if (raw) {
+    // Read-only fallback. Never overwrite the original v1 save, even if a
+    // later v2 save is damaged, storage is unavailable or the user restarts.
+    for (const key of [M.key, M.legacyKey]) {
+      let raw;
       try {
-        s = M.restore(raw);
-        const elapsed = M.away(s, now);
-        if (elapsed > 8 * 3600000) say('Lara hat nach Ted gesehen. Gut, dass du zurück bist!', 6);
+        raw = localStorage.getItem(key);
+      } catch {
+        storage = false;
+        warn('Speicher gesperrt. Ted lebt nur in dieser Sitzung weiter.');
+        break;
+      }
+      if (raw === null) continue;
+      try {
+        const restored = M.restore(raw);
+        const elapsed = M.away(restored, now);
+        s = restored;
+        if (key === M.legacyKey) say('Willkommen zurück! Teds Spielstand ist übernommen.', 6);
+        else if (elapsed > 8 * 3600000) say('Lara hat nach Ted gesehen. Gut, dass du zurück bist!', 6);
+        break;
       } catch {
         try {
-          localStorage.setItem(M.key + '.backup.' + now, raw);
-          warn('Der alte Spielstand ist beschädigt. Eine Sicherung wurde abgelegt.');
+          localStorage.setItem(key + '.backup.' + now, raw);
+          warn('Ein Spielstand ist beschädigt. Eine Sicherung wurde abgelegt.');
         } catch {
           storage = false;
           warn('Spielstand beschädigt. Diese Sitzung überschreibt ihn nicht.');
@@ -163,7 +175,16 @@
           [1.27, 'eat'],
         ],
       ],
-      pet: ['Schnurrr. Genau hinter den Ohren!', 'purr', 1.8],
+      pet: ['Schnurrr. Genau hinter den Ohren!', 'purr', 2.3],
+      box: [
+        'Erwischt! Der Karton gefällt ihm. +1 Fischmarke',
+        'cardboard',
+        2.6,
+        [
+          [0.5, 'rustle'],
+          [0.95, 'purr'],
+        ],
+      ],
       clean: ['Alles sauber. Für den Moment.', 'wash', 1.8],
       sleep: ['Ted ist eingekuschelt.', 'sleep', 20],
       wake: [
@@ -183,6 +204,14 @@
         [[0.35, 'bowl']],
       ],
     };
+    if (action === 'beg') {
+      audio.play('bluff');
+      messageTime = 0;
+      animate('ask', 1.8, [[0.4, 'miaow']]);
+      persist();
+      hud();
+      return;
+    }
     if (action === 'visit') {
       audio.play('bell');
       persist();
@@ -237,20 +266,35 @@
         el.classList.toggle('low', v <= 36);
       }
     });
+    const unlocked = M.unlocked(s),
+      newPic = unlocked.some((i) => !s.seen.includes(i));
+    const count = unlocked.length + ' / ' + M.memories.length;
+    if ($('album').dataset.count !== count) {
+      $('album').innerHTML = icon('album') + '<span>Album</span>';
+      $('album').dataset.count = count;
+    }
+    $('album').classList.toggle('unread', newPic);
+    $('album').setAttribute('aria-label', 'WG-Album ' + count + (newPic ? ' · Neuer Eintrag' : ''));
     const v = s.guest >= 0 ? M.visits[s.guest] : null;
     const note = s.sleep
       ? 'Pssst … Ted schläft noch ' + Math.ceil(s.sleep) + ' s.'
-      : messageTime > 0
-        ? message
-        : v
-          ? '<button data-op="visit">' +
-            portrait(v[0]) +
-            '<span>' +
-            v[0] +
-            ' hat eine Nachricht für dich.</span>' +
-            icon('right') +
-            '</button>'
-          : suggested();
+      : M.begs(s)
+        ? '<button data-op="beg">' +
+          icon('fish') +
+          '<span>«Ich hatte noch nichts!»<br><small>Stimmt das, Ted?</small></span>' +
+          icon('right') +
+          '</button>'
+        : messageTime > 0
+          ? message
+          : v
+            ? '<button data-op="visit">' +
+              portrait(v[0]) +
+              '<span>' +
+              v[0] +
+              ' hat eine Nachricht für dich.</span>' +
+              icon('right') +
+              '</button>'
+            : suggested();
     if (note !== lastNote) {
       $('note').innerHTML = note;
       lastNote = note;
@@ -328,6 +372,7 @@
       if (round) countdown = Math.max(1.5, countdown);
     }
     popup = '';
+    memoryPage = null;
     dialog.close();
     last = performance.now();
     hud();
@@ -336,7 +381,7 @@
     show(
       'games',
       'Spielen',
-      '<p>Drei Mitbewohner, drei Spiele. Jede Runde dauert 25 Sekunden.</p><div class="stack">' +
+      '<p>Drei Mitbewohner, fünf Spiele. Jede Runde dauert 25 Sekunden.</p><div class="stack">' +
         M.games
           .map(
             (g, i) =>
@@ -371,7 +416,8 @@
         g.help +
         '</p><p class="muted">Für 3 Fischmarken brauchst du ' +
         g.target +
-        ' Treffer. Auch die Tasten ←, ↓ und → oder 1, 2 und 3 funktionieren.</p><div class="row">' +
+        (i === 4 ? ' Herzen.' : ' Treffer.') +
+        ' Auch die Tasten ←, ↓ und → oder 1, 2 und 3 funktionieren.</p><div class="row">' +
         btn('games', 'Zurück') +
         btn('start' + i, 'Los geht’s', 'primary') +
         '</div>',
@@ -381,6 +427,7 @@
     close();
     select(-1);
     round = M.createRound(i);
+    round.state.collar = s.collar;
     countdown = 2.6;
     $('miniView').hidden = false;
     $('careView').hidden = true;
@@ -430,10 +477,11 @@
     } else round.tick(dt);
     if (r.feedback) {
       audio.play(r.feedback === 'catch' && r.mode === 2 ? 'stamp' : r.feedback);
+      if (r.feedback === 'sun' && r.score % 4 === 0) audio.play('purr');
       r.feedback = null;
     }
     $('clock').textContent = Math.ceil(25 - r.time) + ' s';
-    $('score').textContent = r.score + ' Treffer';
+    $('score').textContent = r.score + (r.mode === 4 ? ' Herzen' : r.mode === 3 ? ' / 5' : ' Treffer');
     draw.game(r);
     if (r.time >= 25) {
       const result = round.finish(s, Date.now());
@@ -451,7 +499,7 @@
           M.games[r.mode].name +
           '</h3><p>' +
           score +
-          ' Treffer · Rekord ' +
+          (r.mode === 4 ? ' Herzen · Rekord ' : ' Treffer · Rekord ') +
           s.high[r.mode] +
           '</p></div></div>' +
           (score
@@ -459,7 +507,11 @@
               result.fish +
               ' Fischmarken · +1 Bindung<br>Laune +20 · Energie −8</p>' +
               (result.bonus ? '<p>' + result.bonus + '</p>' : '') +
-              (result.daily ? '<p>Tagesauftrag geschafft! +3 Fischmarken.</p>' : '')
+              (result.daily ? '<p>Tagesauftrag geschafft! +3 Fischmarken.</p>' : '') +
+              (result.weekly ? '<p>Wochenauftrag geschafft! +5 Fischmarken.</p>' : '') +
+              (M.unlocked(s).some((i) => !s.seen.includes(i))
+                ? btn('album', icon('album') + ' Neues im WG-Album', 'fill') + '<hr>'
+                : '')
             : '<p>Noch eine Runde? Ein Treffer genügt für die erste Fischmarke.</p>') +
           '<div class="row">' +
           btn('close', 'Zu Ted') +
@@ -512,25 +564,67 @@
         btn('close', 'Zimmer ansehen', 'primary fill'),
     );
   }
-  function book() {
-    const a = M.age(s);
+  function mealLine(m) {
+    return (
+      '<li><time>' +
+      new Date(m.time).toLocaleDateString('de-CH') +
+      ' · ' +
+      clock(m.time) +
+      '</time><strong>' +
+      esc(m.who) +
+      '</strong></li>'
+    );
+  }
+  function foodCheck() {
+    if (!M.begs(s)) return;
+    audio.play('miaow');
+    show(
+      'beg',
+      'Noch eine Portion?',
+      '<div class="intro">' +
+        portrait('Ted') +
+        '<p>«Mich hat heute überhaupt niemand gefüttert. Wirklich niemand.»</p></div>' +
+        '<div class="stack">' +
+        btn('book', icon('book') + 'Fütterungsbuch prüfen', 'primary') +
+        btn('extra', 'Noch einmal füttern') +
+        '</div>',
+    );
+  }
+  function book(full = false) {
+    const a = M.age(s),
+      w = s.week;
+    M.checkBook(s);
+    persist();
+    const pending = M.begs(s);
     show(
       'book',
       'WG-Buch',
-      '<div class="row"><h3>' +
+      (full ? '<img src="../assets/cast/ted.webp" class="original" alt="Teds Originalporträt">' : '') +
+        '<div class="row"><h3>Ted · ' +
         a.name +
         '</h3><span class="tag">' +
         s.bind +
         ' / ' +
         a.goal +
         ' Bindung</span></div>' +
-        '<p class="muted">Mit 6 Bindung wird Ted zum Halbstarken, mit 18 zum Chefkater. Danach gibt es alle 12 Punkte einen Napforden.</p>' +
-        '<div class="row"><strong>' +
+        '<h4>Fütterungsbuch</h4>' +
+        (s.meals.length
+          ? '<ul class="journal meals">' + s.meals.map(mealLine).join('') + '</ul>'
+          : '<p>Bisher hat niemand Ted gefüttert.</p>') +
+        (pending
+          ? '<p>Ted bettelt schon wieder. Glaubst du ihm?</p><div class="stack">' +
+            btn('distract', 'Mit Karton ablenken', 'primary') +
+            btn('extra', 'Noch einmal füttern') +
+            '</div>'
+          : '') +
+        '<hr><div class="row"><strong>' +
         a.medals +
         ' Napforden</strong><strong>' +
         s.playedRounds +
-        ' Spielrunden</strong></div><hr>' +
-        '<h3>Tagesauftrag · +3 Fischmarken</h3><p>' +
+        ' Spielrunden</strong></div>' +
+        '<p class="muted">Mit 6 Bindung wird Ted zum Halbstarken, mit 18 zum Chefkater. Danach gibt es alle 12 Punkte einen Napforden.</p>' +
+        btn('album', icon('album') + ' WG-Album · ' + M.unlocked(s).length + ' / 8', 'fill') +
+        '<hr><h3>Tagesauftrag · +3 Fischmarken</h3><p>' +
         M.goals[s.task.type] +
         ' · ' +
         s.task.count +
@@ -538,19 +632,87 @@
         M.targets[s.task.type] +
         (s.task.count === M.targets[s.task.type] ? ' ✓' : '') +
         '</p>' +
-        '<h3>Fütterungsbuch</h3><p>' +
-        (s.feed
-          ? 'Zuletzt gefüttert am ' +
-            new Date(s.feed).toLocaleDateString('de-CH') +
-            ' um ' +
-            clock(s.feed) +
-            ' Uhr.'
-          : 'Bisher hat niemand Ted gefüttert.') +
-        '</p>' +
+        '<h3>Wochenauftrag · +5 Fischmarken</h3><p>' +
+        M.weeks[w.type][0] +
+        ' ' +
+        w.count +
+        '/' +
+        M.weeks[w.type][1] +
+        (w.count === M.weeks[w.type][1] ? ' ✓' : '') +
+        '<br><small>Jeden Montag wartet ein neuer Auftrag.</small></p>' +
         '<h3>Neues aus der WG</h3><ul class="journal">' +
         s.log.map((x) => '<li><time>' + clock(x.time) + '</time>' + esc(x.text) + '</li>').join('') +
         '</ul>',
     );
+  }
+  function album() {
+    const got = M.unlocked(s);
+    memoryPage = null;
+    audio.play('album');
+    show(
+      'album',
+      'WG-Album',
+      '<div class="row"><span class="tag">' +
+        got.length +
+        ' / 8 Erinnerungen</span><small>Antippen zum Öffnen</small></div>' +
+        '<div class="prints">' +
+        M.memories
+          .map(
+            ([title, goal], i) =>
+              '<button data-op="picture' +
+              i +
+              '" class="print ' +
+              (got.includes(i) ? (s.seen.includes(i) ? '' : 'unread') : 'locked') +
+              '">' +
+              (got.includes(i)
+                ? '<canvas id="print' + i + '" aria-hidden="true"></canvas>'
+                : '<span class="blank">' + icon('lock') + '</span>') +
+              '<span>' +
+              title +
+              '</span></button>',
+          )
+          .join('') +
+        '</div>' +
+        btn('book', icon('book') + 'Aufträge & WG-Buch', 'fill'),
+    );
+    for (const i of got) new TedPixels($('print' + i)).memory(i, 1.6);
+  }
+  function viewMemory(i) {
+    const [title, hint, line] = M.memories[i],
+      canView = M.unlocked(s).includes(i);
+    if (!canView) {
+      show(
+        'hint',
+        title,
+        '<div class="tag">Noch gesperrt</div><p>' +
+          hint +
+          '</p>' +
+          btn('album', 'Zum Album', 'primary fill'),
+      );
+      return;
+    }
+    audio.play('album');
+    if (!s.seen.includes(i)) {
+      s.seen.push(i);
+      persist();
+      hud();
+    }
+    show(
+      'memory',
+      title,
+      '<div class="polaroid"><canvas id="scene" aria-label="' +
+        title +
+        '"></canvas><p>' +
+        line +
+        '</p></div>' +
+        '<div class="row">' +
+        btn('album', icon('album') + ' Album') +
+        btn('nextPhoto' + i, 'Weiter ' + icon('right'), 'primary') +
+        '</div>',
+    );
+    memoryPage = { index: i, art: new TedPixels($('scene')) };
+    memoryClock = 1.6;
+    memoryPage.art.memory(i, memoryClock);
   }
   function settings() {
     show(
@@ -561,6 +723,7 @@
           ['music', 'Musik'],
           ['effects', 'Geräusche'],
           ['reduced', 'Weniger Bewegung'],
+          ['collar', 'Halsband und Kopfschmuck'],
         ]
           .map(
             ([id, title]) =>
@@ -589,6 +752,8 @@
         '<p>Hilf einem roten Wert von höchstens 35 auf mindestens 45 oder erziele in einer Spielrunde einen Treffer. So wächst eure Bindung.</p>' +
         '<h3>Drei Knöpfe</h3><p>Links geht es zurück, rechts weiter. Mit der Mitte bestätigst du. Auch ←, → und Enter funktionieren. Ohne Auswahl nimmst du mit dem Haken das dringendste Bedürfnis.</p>' +
         '<p>Tippe direkt auf Ted zum Kraulen oder auf den Napf zum Füttern. Über das WG-Buch siehst du, wann Ted zuletzt gefressen hat. Er flunkert gern.</p>' +
+        '<h3>Der Futterbluff</h3><p>Nach dem Essen verlangt Ted manchmal Nachschlag. Tippe auf die Nachricht, prüfe, wer ihn gefüttert hat, und lenke ihn mit dem Karton ab. Mit dem Glöckchen lockst du ihn gleich nach dem Essen.</p>' +
+        '<p>Im WG-Album erfährst du, wie du acht Erinnerungen sammelst. Im WG-Buch stehen auch dein Tages- und dein Wochenauftrag.</p>' +
         '<h3>Endlos und entspannt</h3><p>Drück P für Pause. Bei Abwesenheit sinken die Werte langsamer. Nach acht Stunden übernimmt die WG. Du kannst Ted jederzeit wieder aufpäppeln.</p>' +
         btn('close', 'Zu Ted', 'primary fill'),
     );
@@ -639,7 +804,8 @@
       } else actResult(M.act(s, i, Date.now()));
     } else if (op === 'bell') {
       audio.play('bell');
-      if (!s.sleep) {
+      if (M.askAgain(s)) actResult({ action: 'beg' });
+      else if (!s.sleep) {
         animate('ask', 1.1, [[0.18, 'miaow']]);
         say('Du hast geklingelt. Wo bleibt das Essen?');
       }
@@ -659,16 +825,29 @@
         dialog.scrollTop = scroll;
         draw.home(s, tint, 'idle', 0);
       }
-    } else if (op === 'book') {
+    } else if (op === 'album') album();
+    else if (op.startsWith('picture')) viewMemory(i);
+    else if (op.startsWith('nextPhoto')) {
+      const got = M.unlocked(s);
+      if (got.length === 1) album();
+      else viewMemory(got[(got.indexOf(i) + 1) % got.length]);
+    } else if (op === 'beg') foodCheck();
+    else if (op === 'distract') {
+      close();
+      actResult(M.distract(s, Date.now()));
+    } else if (op === 'extra') {
+      close();
+      actResult(M.act(s, 0, Date.now()));
+    } else if (op === 'profile' || op === 'book') {
       audio.play('flip');
-      book();
+      book(op === 'profile');
     } else if (op === 'help') help();
     else if (op === 'settings') settings();
     else if (op === 'reset')
       show(
         'reset',
         'Neu anfangen?',
-        '<p>Alle Fischmarken, Rekorde und Erinnerungen an Ted werden auf diesem Gerät gelöscht.</p><div class="row">' +
+        '<p>Deine aktuellen Fischmarken, Rekorde und Erinnerungen an Ted werden zurückgesetzt. Eine vorhandene Sicherung aus Version 1 bleibt erhalten.</p><div class="row">' +
           btn('settings', 'Abbrechen', 'primary') +
           btn('erase', 'Jetzt löschen', 'warn') +
           '</div>',
@@ -833,6 +1012,13 @@
   function frame(ts) {
     const dt = Math.min(0.12, Math.max(0, (ts - last) / 1000));
     last = ts;
+    if (!hidden && popup === 'memory' && memoryPage && !s.reduced) {
+      memoryClock += dt;
+      if (ts >= lastMemory) {
+        memoryPage.art.memory(memoryPage.index, memoryClock);
+        lastMemory = ts + 80;
+      }
+    }
     if (!hidden && !popup) {
       if (round) updateRound(dt);
       else {

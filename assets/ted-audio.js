@@ -91,15 +91,20 @@
       air.connect(filter).connect(g);
       air.start();
     }
-    chase(active, pressure = 0) {
+    chase(active, pressure = 0, zoomies = false) {
+      this.turbo = active && zoomies;
       this.running = active;
       this.pressure = clamp(pressure);
       if (!this.motor) return;
       const t = this.ctx.currentTime,
-        p = this.pressure;
+        p = this.turbo ? 0.04 : this.pressure;
       this.rotor.frequency.setTargetAtTime(98 + 83 * p, t, 0.16);
       this.filter.frequency.setTargetAtTime(480 + 850 * p, t, 0.18);
-      this.motor.gain.setTargetAtTime(active ? 0.033 + 0.109 * p : 0, t, active ? 0.15 : 0.055);
+      this.motor.gain.setTargetAtTime(
+        active ? (this.turbo ? 0.009 : 0.033) + 0.109 * p : 0,
+        t,
+        active ? 0.15 : 0.055,
+      );
     }
     _tone(t, f, end, d, level, type = 'sine', bus = this.sfx, attack = 0.006) {
       const c = this.ctx,
@@ -137,8 +142,8 @@
     }
     _schedule() {
       const c = this.ctx;
-      if (!c || this.paused || c.state === 'closed') return;
-      const tick = 30 / (this.pet ? 96 : 144);
+      if (!c || this.paused || c.state === 'closed' || (!this.pet && !this.running)) return;
+      const tick = 30 / (this.pet ? 96 : this.turbo ? 174 : 144);
       if (this.next < c.currentTime) this.next = c.currentTime + 0.008;
       while (this.next < c.currentTime + 0.14) {
         const t = this.next,
@@ -171,6 +176,7 @@
             this._air(t, 0.055, i % 2 ? 0.058 : 0.026, 8000, this.song);
             if (i !== 2 && i !== 6) this._note(t, root + [0, 12, 0, 7, 0, 12, 0, 7][i], 0.245, 0.15);
             if (i % 2) this._note(t, root + 24, 0.18, 0.064);
+            if (this.turbo) this._note(t, root + [31, 36, 39, 36][i % 4], 0.105, 0.049, 'sine');
             if (bar % 2 || this.pressure > 0.65) {
               const n = [24, 19, 15, 0, 12, 0, 15, 19][i];
               if (n) this._note(t, root + 12 + n, 0.21, 0.062);
@@ -217,6 +223,47 @@
       const tune = (notes, gap = 0.089, v = 0.12, d = 0.32) =>
         notes.forEach((n, i) => this._note(t + i * gap, n, d, v, 'triangle', s));
       switch (event) {
+        case 'cardboard':
+          this._air(t, 0.128, 0.17, 580);
+          this._air(t + 0.087, 0.12, 0.116, 1160);
+          this._tone(t + 0.045, 172, 84, 0.148, 0.175, 'triangle');
+          break;
+        case 'rustle':
+          for (let i = 0; i < 3; i++) this._air(t + i * 0.043, 0.107, 0.086, 1190 + i * 560, s, 0.012);
+          break;
+        case 'sun':
+          for (let i = 0; i < 3; i++) this._note(t + 0.066 * i, [81, 88, 93][i], 0.45, 0.081, 'sine', s);
+          break;
+        case 'bluff':
+          tune([64, 68, 71, 78], 0.088, 0.091);
+          this._air(t + 0.26, 0.15, 0.05, 3000);
+          break;
+        case 'album':
+          this._air(t, 0.06, 0.14, 2730);
+          this._air(t + 0.063, 0.048, 0.14, 1350);
+          tune([76, 83, 88, 95], 0.066, 0.082, 0.54);
+          break;
+        case 'magnet':
+          this._tone(t, 280, 1180, 0.37, 0.098, 'sine', s, 0.097);
+          this._tone(t + 0.052, 297, 1250, 0.37, 0.09, 'sine', s, 0.11);
+          break;
+        case 'ghost':
+          for (let i = 0; i < 3; i++)
+            this._tone(t + i * 0.082, 570 + i * 156, 325 + i * 92, 0.7, 0.11, 'sine', s, 0.087);
+          this._air(t, 0.62, 0.086, 1710, s, 0.16);
+          break;
+        case 'boost':
+          this._air(t, 0.7, 0.21, 1940, s, 0.19);
+          this._tone(t, 113, 890, 0.57, 0.105, 'triangle', s, 0.12);
+          tune([69, 76, 81, 88], 0.067, 0.077);
+          break;
+        case 'warning':
+          tune([79, 74], 0.167, 0.112, 0.18);
+          break;
+        case 'cart':
+          for (let i = 0; i < 3; i++) this._tone(t + 0.13 * i, 810, 639, 0.105, 0.044, 'sine');
+          this._air(t, 0.45, 0.1, 480, s, 0.11);
+          break;
         case 'miaow':
           this._voice(t);
           break;

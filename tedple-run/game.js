@@ -10,9 +10,15 @@
     note = $('note'),
     warning = $('peril'),
     touchpad = $('touchpad');
-  const audio = new TedAudio('run'),
-    saveKey = 'tedple-run.save.v1';
-  const rooms = ['Wohnzimmer', 'Küche', 'Waschküche', 'Wintergarten'];
+  const audio = new TedAudio('run');
+  const rooms = ['Wohnzimmer', 'Küche', 'Waschküche', 'Wintergarten', 'Paketflur'];
+  const powers = {
+    magnet: ['Thunfischmagnet', 'Zieht Fischlis aus allen Spuren an. Folge dem goldenen Faden.'],
+    ghost: ['Geisterpfote', 'Lauf durch Hindernisse hindurch. Abbiegen musst du selbst.'],
+    boost: ['Zoomies', '30 % schneller, freie Bahn und automatische Kurven.'],
+    can: ['Goldene Dose', 'Sofort extra Fischlis für diese Runde.'],
+  };
+  const tedPortrait = '<img class="portrait" alt="Ted" src="../assets/cast/ted.webp">';
   const collars = [
     ['Sonnengelb', 0xffc531, 0],
     ['Kirschrot', 0xfa3038, 25],
@@ -27,7 +33,6 @@
     ['Diana', 'Und das war erst der Eco-Modus.'],
     ['Ted', 'Ich bin nicht geflüchtet. Ich habe die Wohnung inspiziert.'],
   ];
-  const total = (n) => (Number.isSafeInteger(n) && n >= 0 ? n : 0);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const icon = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
   const settings = {
@@ -37,39 +42,28 @@
     buttons: 'Pfeiltasten im Bild',
     motion: 'Kamerabewegung',
   };
-  const save = {
-    best: 0,
-    bank: 0,
-    runs: 0,
-    owned: [0],
-    collar: 0,
-    music: true,
-    effects: true,
-    hints: true,
-    buttons: false,
-    motion: !reduced,
-  };
-  let canSave = true;
+  let storage;
   try {
-    const v = JSON.parse(localStorage.getItem(saveKey));
-    if (v && typeof v === 'object') {
-      for (const k of ['best', 'bank', 'runs']) save[k] = total(v[k]);
-      if (Array.isArray(v.owned))
-        save.owned = collars.map((_, i) => i).filter((i) => i === 0 || v.owned.includes(i));
-      if (save.owned.includes(v.collar)) save.collar = v.collar;
-      for (const k of Object.keys(settings)) if (typeof v[k] === 'boolean') save[k] = v[k];
-    }
+    storage = window.localStorage;
   } catch {
-    canSave = false;
+    /* Browser blocks storage access. */
   }
+  const progress = TedProgress.read(storage, collars.length, reduced);
+  const save = progress.data;
+  let canSave = progress.persist();
   function store() {
-    if (canSave)
-      try {
-        localStorage.setItem(saveKey, JSON.stringify(save));
-      } catch {
-        canSave = false;
-      }
+    canSave = progress.persist();
     refresh();
+  }
+  const rings = {};
+  for (const kind of TedProgress.kinds) {
+    if (kind === 'can') continue;
+    const el = document.createElement('div');
+    el.style.setProperty('--tint', TedPowerArt[kind].color);
+    el.innerHTML = '<img alt="' + powers[kind][0] + '" src="' + TedPowerArt[kind].src + '"><b></b>';
+    el.hidden = true;
+    $('badges').append(el);
+    rings[kind] = el;
   }
   function refresh() {
     $('best').textContent = save.best + ' m';
@@ -97,7 +91,11 @@
     side = 1,
     glanceNo = 0;
   let noiseAt = 0,
-    slow = 0;
+    lastCart = -1,
+    slow = 0,
+    intro = 0,
+    introSeen = false;
+  const introDuration = 1.8;
   const touchScreen = matchMedia('(pointer: coarse)').matches;
   const smooth = (t) => {
     t = Math.max(0, Math.min(1, t));
@@ -115,16 +113,77 @@
     save.best +
     ' m</b><small>Rekord</small></div></div>';
   const headline = (s) => '<h2 id="headline">' + s + '</h2>';
+  function powerShop() {
+    let html =
+      headline('Power-ups') +
+      '<p class="budget">' +
+      icon('fish') +
+      save.bank +
+      ' Fischlis · Sammle die Abzeichen im Lauf. Verbesserungen bleiben dir erhalten.</p>';
+    for (const kind of TedProgress.kinds) {
+      const [name, description] = powers[kind],
+        level = save.levels[kind],
+        cost = TedProgress.prices[level],
+        amounts = TedRunModel.effects[kind];
+      const unit = kind === 'can' ? ' Fischlis' : ' s';
+      const label = amounts[level] + unit + (cost ? ' → ' + amounts[level + 1] + unit : ' · Max.');
+      html +=
+        '<div class="power"><img alt="" src="' +
+        TedPowerArt[kind].src +
+        '"><div><b>' +
+        name +
+        '</b><small>' +
+        description +
+        '</small><strong>' +
+        label +
+        '</strong></div>' +
+        (cost
+          ? '<button data-upgrade="' +
+            kind +
+            '" aria-label="' +
+            name +
+            ' für ' +
+            cost +
+            ' Fischlis verbessern" ' +
+            (save.bank < cost ? 'disabled' : '') +
+            '>' +
+            cost +
+            icon('fish') +
+            '</button>'
+          : '<b class="max">✓</b>') +
+        '</div>';
+    }
+    return html + buttons(action('back', 'Fertig', true));
+  }
   function dialog(page) {
     view = page;
     let html = '';
     $('close').hidden = ['end', 'pause'].includes(page);
-    if (page === 'help') {
+    if (page === 'powers') html = powerShop();
+    else if (page === 'records') {
+      html =
+        '<div class="titleRow">' +
+        tedPortrait +
+        headline('Teds Rekorde') +
+        '</div>' +
+        '<div class="recordList"><p>Endloslauf <b>' +
+        save.best +
+        ' m</b></p><p>Klassiker <b>' +
+        save.classic +
+        ' m</b></p><p>Läufe insgesamt <b>' +
+        save.runs +
+        '</b></p><p>Fischlis <b>' +
+        save.bank +
+        '</b></p></div>' +
+        '<p>Der Klassiker-Rekord stammt aus der ersten, gemütlicheren Version. Für das neue Tempo zählt dein Endloslauf.</p>' +
+        buttons(action('back', 'Fertig', true));
+    } else if (page === 'help') {
       html =
         headline('So geht’s') +
         '<p>Ted rennt von selbst. Wische im Bild oder nutze die Pfeiltasten und WASD.</p>' +
         '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über rote Hürden springen</span><b>↓</b><span>Unter blauen Regalen durchrutschen</span></div>' +
-        '<p>Folge den goldenen Fischlis. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
+        '<p>Folge der Fischlispur. Ab 300 m zählen silberne Fische doppelt, ab 800 m goldene dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
+        '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Im Paketflur rollt Dianas Wäschewagen quer über zwei Spuren.</p>' +
         '<p>Ein Fehler und der Sauger holt auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
         '<p>Mit Esc oder P pausierst du. Zusätzliche Pfeiltasten kannst du in den Einstellungen einblenden.</p>' +
         buttons(action('back', 'Alles klar', true));
@@ -186,7 +245,10 @@
     } else if (page === 'end') {
       const [name, line] = actors[(save.runs - 1) % actors.length];
       html =
+        '<div class="titleRow">' +
+        tedPortrait +
         headline(record ? 'Neuer Rekord!' : 'Erwischt!') +
+        '</div>' +
         stats() +
         '<div class="quote"><img alt="" src="../assets/cast/' +
         name.toLowerCase() +
@@ -224,7 +286,7 @@
     task?.catch(() => {});
   }
   function settle() {
-    if (!m || settled) return;
+    if (!m || settled || !m.time) return;
     settled = true;
     const metres = Math.floor(m.distance);
     record = metres > save.best;
@@ -258,7 +320,9 @@
       dialog('error');
       return;
     }
-    m = new TedRunModel(Math.floor(Math.random() * 4294967296));
+    m = new TedRunModel(Math.floor(Math.random() * 4294967296), save.levels);
+    intro = save.motion && !introSeen ? introDuration : 0;
+    introSeen = true;
     settled = record = false;
     mode = 'run';
     home.hidden = true;
@@ -269,12 +333,13 @@
     endTime = noteUntil = lean = look = glanceNo = slow = noiseAt = 0;
     side = 1;
     glanceAt = -10;
+    lastCart = -1;
     nextLook = 0.83;
     audio.pause(false);
     audio.unlock();
-    audio.chase(true, 0.7);
+    audio.chase(!intro, 0.7);
     audio.play('play');
-    announce('Los, Ted!', 0.78);
+    if (!intro) announce('Los, Ted!', 0.78);
     updateHUD();
     draw(0);
     previous = performance.now();
@@ -298,7 +363,17 @@
     frame = requestAnimationFrame(loop);
   }
   function move(action) {
-    if (mode === 'run') m.input(action);
+    if (mode !== 'run') return;
+    if (intro) {
+      finishIntro();
+      return;
+    }
+    m.input(action);
+  }
+  function finishIntro() {
+    intro = 0;
+    audio.chase(true, 0.7);
+    announce('Los, Ted!', 0.78);
   }
   function announce(text, seconds = 1.4) {
     note.textContent = text;
@@ -308,7 +383,7 @@
   function events() {
     for (const ev of m.drainEvents()) {
       if (['hit', 'fish', 'land', 'over'].includes(ev.type)) world.burst(m, ev.type);
-      if (ev.type === 'fish' && save.motion) {
+      if ((ev.type === 'fish' || (ev.type === 'power' && ev.kind === 'can')) && save.motion) {
         $('fishCount').animate?.(
           [
             { transform: 'scale(1)' },
@@ -318,7 +393,18 @@
           215,
         );
       }
-      if (ev.type === 'room') {
+      if (ev.type === 'power') {
+        audio.play(ev.kind);
+        announce(
+          ev.amount
+            ? 'Goldene Dose! +' + ev.amount + ' Fischlis'
+            : powers[ev.kind][0] + ' · ' + ev.duration + ' s',
+        );
+      } else if (ev.type === 'expire') {
+        if (ev.kind === 'boost') announce('Du steuerst wieder!', 1.2);
+      } else if (ev.type === 'warning') {
+        audio.play('warning');
+      } else if (ev.type === 'room') {
         announce(rooms[ev.room]);
         audio.play('confirm');
       } else if (ev.type === 'over') {
@@ -327,7 +413,8 @@
         audio.play('over');
         audio.chase(false);
         cue.hidden = warning.hidden = note.hidden = true;
-        hud.classList.remove('warn');
+        hud.classList.remove('warn', 'zoomies');
+        $('badges').hidden = true;
       } else {
         if (ev.type === 'hit') {
           nextLook = m.time + 0.21;
@@ -342,7 +429,27 @@
       fish = String(m.fish);
     if ($('meters').textContent !== metres) $('meters').textContent = metres;
     if ($('fishCount').textContent !== fish) $('fishCount').textContent = fish;
-    const prompt = m.prompt;
+    const prompt = intro ? null : m.prompt;
+    const cart = m.obstacles.find(
+      (o) => o.kind === 'cart' && !o.passed && o.z - m.distance < m.speed * 1.92,
+    );
+    if (cart && cart.id !== lastCart) {
+      lastCart = cart.id;
+      audio.play('cart');
+    }
+    $('badges').hidden = false;
+    for (const kind in rings) {
+      const seconds = m.effects[kind],
+        badge = rings[kind];
+      badge.hidden = !seconds;
+      if (!seconds) continue;
+      const remaining = seconds / TedRunModel.effects[kind][save.levels[kind]];
+      badge.style.setProperty('--angle', Math.ceil(360 * remaining) + 'deg');
+      badge.classList.toggle('ending', seconds <= 1);
+      const value = Math.ceil(seconds) + ' s';
+      if (badge.lastElementChild.textContent !== value) badge.lastElementChild.textContent = value;
+    }
+    hud.classList.toggle('zoomies', save.motion && m.effects.boost > 0);
     warning.hidden = !m.danger;
     hud.classList.toggle('warn', m.danger > 0);
     if (m.danger) warning.lastElementChild.style.transform = 'scaleX(' + m.danger / 6 + ')';
@@ -354,7 +461,13 @@
         ? { left: 'Links wischen', right: 'Rechts wischen', up: 'Hoch wischen', down: 'Runter wischen' }[
             prompt.action
           ]
-        : { turn: 'Abbiegen', box: 'Spur wechseln', jump: 'Springen', slide: 'Ducken' }[prompt.kind];
+        : {
+            turn: 'Abbiegen',
+            box: 'Spur wechseln',
+            cart: 'Wäschewagen!',
+            jump: 'Springen',
+            slide: 'Ducken',
+          }[prompt.kind];
       cue.classList.toggle('now', prompt.active);
     }
     note.hidden = m.time >= noteUntil || !!m.danger;
@@ -362,26 +475,35 @@
   function draw(dt) {
     // The head turns independently of locomotion. Interrupt the gesture for
     // jumps and low clearances, then return to alternating shoulder looks.
-    const avoid = m.jump > 0 || m.slide > 0 || m.over;
+    const avoid = intro > 0 || m.jump > 0 || m.slide > 0 || m.over;
     const closeGate = m.obstacles.some(
-      (o) => !o.passed && o.kind !== 'box' && Math.abs(o.z - m.distance) < m.speed * 0.74,
+      (o) => !o.passed && !['box', 'cart'].includes(o.kind) && Math.abs(o.z - m.distance) < m.speed * 0.74,
     );
     if (!avoid && !closeGate && m.time >= nextLook) {
       glanceAt = m.time;
-      side = m.lane || (glanceNo % 2 ? -1 : 1);
+      side = glanceNo % 2 ? -1 : 1;
       glanceNo++;
       nextLook = m.time + (m.danger ? 1.84 : 3.14) + (0.62 * (glanceNo % 3)) / 2;
-      noiseAt = glanceAt + 0.233;
+      noiseAt = glanceAt + 0.61;
     }
     const age = m.time - glanceAt;
     if (noiseAt && m.time >= noiseAt) {
       if (!avoid && (m.danger || glanceNo % 2 === 1)) audio.play('miaow');
       noiseAt = 0;
     }
-    const wish = avoid ? 0 : side * smooth(age / 0.245) * smooth((0.93 - age) / 0.288);
+    const wish = avoid ? 0 : side * smooth(age / 0.245) * smooth((1.19 - age) / 0.288);
     look += (wish - look) * (1 - Math.exp(-29 * dt));
     lean += ((m.lane * 1.65 - m.x) * 0.8 - lean) * (1 - Math.exp(-16 * dt));
+    const introAge = introDuration - intro;
     const pose = {
+      intro: intro > 0,
+      turn: smooth((introAge - 0.93) / 0.69),
+      pullback: smooth((introAge - 0.72) / 1.05),
+      panic: m.over
+        ? 1
+        : intro
+          ? smooth((introAge - 0.59) / 0.22)
+          : Math.abs(look) * smooth((age - 0.53) / 0.16),
       speed: m.speed,
       distance: m.distance,
       jump: m.jump ? 1 - m.jump / 0.68 : -1,
@@ -391,14 +513,15 @@
       stumble: m.invulnerable,
       motion: save.motion,
       shake: save.motion ? Math.max(0, 2 * m.invulnerable - 1) : 0,
-      idle: false,
+      idle: !!intro,
       caught: m.over,
       end: smooth(endTime / 0.46),
     };
     const contacts = world.render(m, dt, pose);
     if (!m.over) {
-      for (let i = 0; i < contacts; i++) audio.play(m.room === 1 || m.room === 2 ? 'tile' : 'step');
-      audio.chase(true, world.pressure);
+      for (let i = 0; i < contacts; i++)
+        audio.play(m.room === 1 || m.room === 2 || m.room === 4 ? 'tile' : 'step');
+      audio.chase(intro < 1.2, world.pressure, m.effects.boost > 0);
     }
   }
   function loop(now) {
@@ -407,8 +530,14 @@
       dt = Math.min(0.083, elapsed);
     previous = now;
     if (mode === 'run') {
-      m.step(dt);
-      events();
+      if (intro) {
+        if (intro >= 1.2 && intro - dt < 1.2) audio.play('miaow');
+        intro -= dt;
+        if (intro <= 0 || !save.motion) finishIntro();
+      } else {
+        m.step(dt);
+        events();
+      }
       if (!m.over) updateHUD();
       if (elapsed > 0.037) slow++;
       else slow = Math.max(0, slow - 0.5);
@@ -455,7 +584,23 @@
   contents.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
-    const { toggle, buy, act } = btn.dataset;
+    const { toggle, buy, act, upgrade } = btn.dataset;
+    if (upgrade) {
+      if (TedProgress.upgrade(save, upgrade)) {
+        const top = panel.scrollTop;
+        store();
+        if (save.effects) {
+          audio.pause(false);
+          audio.unlock();
+          audio.play('level');
+        }
+        dialog('powers');
+        panel.scrollTop = top;
+        const next = contents.querySelector('[data-upgrade="' + upgrade + '"]:enabled');
+        next?.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (toggle) {
       save[toggle] = !save[toggle];
       store();
@@ -518,7 +663,8 @@
   }
   canvas.addEventListener('pointermove', swipe);
   canvas.addEventListener('pointerup', (e) => {
-    swipe(e);
+    if (tap && intro && mode === 'run') finishIntro();
+    else swipe(e);
     tap = null;
   });
   canvas.addEventListener('lostpointercapture', () => (tap = null));

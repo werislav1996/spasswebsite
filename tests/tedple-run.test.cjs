@@ -121,7 +121,7 @@ test('turn consumes the directional gesture, preserves the lane and changes room
   assert.equal(g.room, 1);
   assert.equal(g.danger, 0);
   assert.deepEqual(
-    g.drainEvents().filter((e) => e.type !== 'fish'),
+    g.drainEvents().filter((e) => ['turn', 'room'].includes(e.type)),
     [
       { type: 'turn', dir: -1 },
       { type: 'room', room: 1 },
@@ -139,35 +139,162 @@ test('turn consumes the directional gesture, preserves the lane and changes room
   );
 });
 
-test('same timed inputs at 30, 60 and 120 Hz give the same events and travelled distance', () => {
-  function run(fps) {
-    const g = new Game(314);
+const maxLevels = { magnet: 2, ghost: 2, boost: 2, can: 2 };
+const seconds = (z) =>
+  z >= 823.5 ? 90 + (z - 823.5) / 12 : (2 * z) / (6.3 + Math.sqrt(6.3 ** 2 + 2 * (5.7 / 90) * z));
+
+function decline(game) {
+  // Same geometry as an upgraded game. Pass every offer without collecting it.
+  for (const item of game.powers) item.taken = true;
+}
+
+test('unboosted acceleration and the full turn warning at top speed', () => {
+  const g = new Game(0);
+  const speeds = [6.3, 8.2, 10.1, 12, 12, 12];
+  const turns = new Map();
+  let lateTurn;
+  for (let i = 0; i <= 150 * 120; i++) {
+    if (i % 3600 === 0) near(g.speed, speeds[i / 3600]);
+    const cue = g.prompt;
+    if (cue?.kind === 'turn' && !turns.has(cue.z)) {
+      turns.set(cue.z, cue.seconds);
+      assert.ok(cue.seconds > 1.2 - 1 / 120 - 1e-8);
+      if (g.speed === 12) lateTurn = cue.z - g.distance;
+    }
+    if (i === 150 * 120) break;
+    decline(g);
+    steer(g);
+    g.step(1 / 120);
+  }
+  assert.ok(lateTurn > 14.29);
+  assert.equal(g.time, g.trackTime);
+  near(g.distance, 1543.5);
+  assert.ok(!g.over);
+});
+
+test('all three upgrade tiers, refresh, overlap, pausing and final warning', () => {
+  for (let level = 0; level < 3; level++) {
+    const g = new Game(0, { magnet: level, boost: level, ghost: level, can: level });
+    for (const kind of ['magnet', 'ghost', 'boost', 'can']) g._activate(kind);
+    const start = g.drainEvents();
+    assert.deepEqual(
+      start.map((e) => e.type),
+      Array(4).fill('power'),
+    );
+    assert.equal(g.fish, [15, 25, 40][level]);
+    assert.equal(g.effects.magnet, 6 + 2 * level);
+    assert.equal(g.effects.ghost, 5 + level);
+    assert.equal(g.effects.boost, 3 + level);
+    assert.equal(start[3].amount, g.fish);
+    const paused = JSON.stringify(g);
+    g.step(0);
+    assert.equal(JSON.stringify(g), paused);
+    g.step(0.5);
+    near(g.trackTime, 0.65);
+    near(g.effects.ghost, 4.5 + level);
+    g._activate('magnet');
+    assert.equal(g.effects.magnet, 6 + 2 * level);
+    g.step(2.5 + level);
+    assert.equal(g.effects.boost, 0);
+    near(g.trackTime, (3 + level) * 1.3);
+    near(g.recovery, 1.5);
+    const events = g.drainEvents().filter((e) => e.kind === 'boost');
+    assert.deepEqual(
+      events.map((e) => e.type),
+      ['warning', 'expire'],
+    );
+  }
+});
+
+test('a magnet pulls distant lanes, leaves the guide, and credits each fish once', () => {
+  const g = new Game(0);
+  const events = drive(g, 12);
+  assert.equal(events.find((e) => e.type === 'power').kind, 'magnet');
+  assert.ok(g.effects.magnet > 5.9);
+  const extra = g.pickups.find((item) => item.bonus && item.z > g.distance);
+  assert.ok(extra);
+  assert.ok(g.pickups.some((item) => item.z === extra.z && !item.bonus));
+  while (extra.z - g.distance > 4) {
+    steer(g);
+    g.step(1 / 60);
+  }
+  assert.ok(extra.pull > 0 && extra.pull < 1);
+  const items = drive(g, 1);
+  assert.equal(items.filter((e) => e.type === 'fish' && e.id === extra.id && e.magnet).length, 1);
+  for (const z of [299.99, 300, 799.99, 800]) g._fish(z, 0);
+  assert.deepEqual(
+    g.pickups.slice(-4).map((item) => item.value),
+    [1, 2, 2, 3],
+  );
+});
+
+test('ghost clears an overlapping box, but never steers around corners', () => {
+  const g = new Game(0);
+  g.step(4.25);
+  g.effects.ghost = 0.21;
+  g.step(0.5);
+  assert.equal(g.effects.ghost, 0);
+  assert.equal(g.danger, 0);
+  drive(g, 10);
+  g._activate('ghost');
+  g.step(1);
+  assert.equal(g.prompt.kind, 'turn');
+  g.step(1);
+  assert.ok(g.effects.ghost && g.danger);
+  assert.ok(g.drainEvents().some((e) => e.type === 'hit' && e.kind === 'turn'));
+});
+
+test('a cart crosses two lanes, leaving exactly the marked outside lane open', () => {
+  for (const openLane of [-1, 1]) {
+    for (const lane of [-1, 0, 1]) {
+      const g = new Game();
+      const cart = { kind: 'cart', z: 12, x: -openLane * 2.55, openLane, lane: -openLane, passed: false };
+      g.obstacles = [cart];
+      if (lane) g.input(lane < 0 ? 'left' : 'right');
+      g.step(1);
+      assert.ok(Math.abs(cart.x) < 2.55 && Math.abs(cart.x) > 0.825);
+      g.step(1.1);
+      near(cart.x, -openLane * 0.825);
+      assert.equal(g.danger === 0, lane === openLane);
+    }
+  }
+});
+
+test('recorded inputs give identical events and distance at 30, 60 and 120 Hz', () => {
+  const tape = new Map();
+  function run(fps, record) {
+    const g = new Game(127, maxLevels);
     const events = [];
-    for (let i = 0; i < 200 * 30; i++) {
-      steer(g);
-      for (let j = 0; j < fps / 30; j++) g.step(1 / fps);
+    let peak = 0;
+    for (let i = 0; i < 200 * fps; i++) {
+      const tick = i * (120 / fps);
+      if (record && g.prompt?.active) tape.set(tick, g.prompt.action);
+      if (tape.has(tick)) assert.ok(g.input(tape.get(tick)));
+      g.step(1 / fps);
+      peak = Math.max(peak, g.speed);
       events.push(...g.drainEvents());
     }
     assert.equal(g.time, 200);
-    assert.equal(g.speed, 9);
-    assert.equal(g.distance, 1462.5);
+    assert.equal(peak, 15.6);
     assert.ok(!events.some((e) => e.type === 'hit' || e.type === 'over'));
+    assert.ok(events.some((e) => e.type === 'turn' && e.auto));
+    const boostSeconds =
+      events
+        .filter((e) => e.type === 'power' && e.kind === 'boost')
+        .reduce((sum, e) => sum + e.duration, 0) - g.effects.boost;
+    near(g.distance, 823.5 + (110 + boostSeconds * 0.3) * 12);
     return { events, distance: g.distance, fish: g.fish, x: g.x };
   }
-  const reference = run(30);
-  assert.deepEqual(run(60), reference);
-  assert.deepEqual(run(120), reference);
+  const reference = run(30, true);
+  assert.deepEqual(run(60, false), reference);
+  assert.deepEqual(run(120, false), reference);
 });
 
-test('1,000 seeds keep a path through rows, turns and room seams up to top speed', () => {
-  // Independent inverse of the speed integral. Judge the time available
-  // to a player, even for rows generated while the pace is still changing.
-  const seconds = (z) =>
-    z >= 1012.5 ? 150 + (z - 1012.5) / 9 : (Math.sqrt(4.5 ** 2 + 0.06 * z) - 4.5) / 0.03;
+test('1,000 seeds give safe rows, reachable offers and a straight exit at every boost tier', () => {
   for (let seed = 0; seed < 1000; seed++) {
     const g = new Game(seed);
-    g._extend(1450);
-    const fish = new Map(g.pickups.map((f) => [f.z, f]));
+    g._extend(1700);
+    const fish = new Map(g.pickups.filter((f) => !f.bonus).map((f) => [f.z, f]));
     const rows = new Map();
     for (const item of g.obstacles) {
       if (!rows.has(item.z)) rows.set(item.z, []);
@@ -175,13 +302,16 @@ test('1,000 seeds keep a path through rows, turns and room seams up to top speed
     }
     let previous = 0;
     for (const [z, row] of rows) {
-      assert.ok(seconds(z) - previous > 1.54);
+      assert.ok(seconds(z) - previous > 1.39999);
       previous = seconds(z);
       const guide = fish.get(z);
-      assert.ok(guide);
+      assert.equal(guide.lane, row[0].openLane);
       if (row[0].kind === 'box') {
         assert.ok(row.length <= 2);
         assert.ok(row.every((b) => b.kind === 'box' && b.lane !== guide.lane));
+      } else if (row[0].kind === 'cart') {
+        assert.equal(Math.abs(guide.lane), 1);
+        assert.equal(row[0].lane, -guide.lane);
       } else {
         assert.equal(row.length, 1);
         assert.ok(row[0].kind === 'jump' ? guide.y > 1.4 : guide.y < 0.45);
@@ -193,30 +323,106 @@ test('1,000 seeds keep a path through rows, turns and room seams up to top speed
       assert.equal(room.z, turn.z + 8);
       assert.notEqual(room.room, g.rooms[i].room);
       for (const row of rows.keys()) {
-        if (row < turn.z) assert.ok(seconds(turn.z) - seconds(row) > 2.3);
+        if (row < turn.z) assert.ok(seconds(turn.z) - seconds(row) > 2.24);
         else assert.ok(seconds(row) - seconds(room.z) > 2.6);
+      }
+    }
+    assert.equal(g.powers[0].kind, 'magnet');
+    near(seconds(g.powers[0].z), 12);
+    assert.equal(new Set(g.powers.map((o) => o.kind)).size, 4);
+    for (const [i, offer] of g.powers.entries()) {
+      const t = seconds(offer.z);
+      const previousPower = g.powers[i - 1];
+      if (previousPower) {
+        const dt = t - seconds(previousPower.z);
+        assert.ok(dt - (previousPower.kind === 'boost' ? 1.5 : 0) >= 14 && dt <= 22);
+      }
+      for (const turn of g.turns) assert.ok(offer.z < turn.z || offer.z > turn.z + 8);
+      for (const o of g.obstacles) {
+        const delta = t - seconds(o.z);
+        assert.ok(Math.abs(delta) >= 0.48);
+        if (delta > 0 && ['jump', 'slide'].includes(o.kind)) assert.ok(delta >= 0.9);
+      }
+      if (offer.kind !== 'boost') continue;
+      for (const duration of Game.effects.boost) {
+        const end = t + duration * 1.3;
+        for (const turn of g.turns) {
+          assert.ok(seconds(turn.z + 8) < end - 0.2 || seconds(turn.z) > end + 1.9);
+        }
+        for (const z of rows.keys()) assert.ok(seconds(z) < end - 0.2 || seconds(z) > end + 1.9);
       }
     }
   }
 });
 
-test('thirty minutes on the public controls recycle geometry and stay playable', () => {
-  const g = new Game(127);
-  const rooms = new Set([g.room]);
-  let collected = 0;
-  for (let elapsed = 0; elapsed < 1800; elapsed += 5) {
-    const events = drive(g, 5);
-    assert.ok(!events.some((e) => e.type === 'hit' || e.type === 'over'));
-    for (const event of events) {
-      if (event.type === 'room') rooms.add(event.room);
-      if (event.type === 'fish') collected++;
+test('1,000 actual runs through the parcel hall with alternating upgrades and skipped offers', () => {
+  let moving = 0;
+  for (let seed = 0; seed < 1000; seed++) {
+    const g = new Game(seed, { boost: seed % 3, ghost: seed % 3, magnet: seed % 3 });
+    let parcelHall = false;
+    for (let frame = 0; frame < 30 * 115; frame++) {
+      if (seed % 2 === 0) decline(g);
+      steer(g);
+      g.step(1 / 30);
+      if (g.danger || g.over) assert.fail(`seed ${seed} failed at ${g.time}`);
+      if (g.room === 4) {
+        parcelHall = true;
+        const cart = g.obstacles.find((o) => o.kind === 'cart' && !o.passed);
+        if (cart && Math.abs(cart.x) < 2.5 && Math.abs(cart.x) > 0.83) moving++;
+      }
     }
-    assert.ok(g.pickups.length < 150 && g.obstacles.length < 70 && g.turns.length < 6);
-    assert.ok(g.rooms[0].z <= g.distance && g.rooms.at(-1).z >= g.distance + 90);
-    assert.ok(g.pickups[0].z >= g.distance - 28);
+    assert.equal(g.time, 115);
+    assert.ok(parcelHall);
   }
-  assert.equal(g.distance, 15862.5);
-  assert.equal(rooms.size, 4);
-  assert.equal(collected, g.fish);
-  assert.ok(g.fish > 2500);
+  assert.ok(moving > 1000);
+});
+
+for (const collect of [false, true]) {
+  test(`thirty minutes ${collect ? 'with' : 'without'} effects keep a bounded course and correct score`, () => {
+    const g = new Game(127, maxLevels);
+    const rooms = new Set([g.room]);
+    let collected = 0,
+      boosts = 0;
+    for (let i = 0; i < 1800 * 30; i++) {
+      if (!collect) decline(g);
+      steer(g);
+      g.step(1 / 30);
+      for (const event of g.drainEvents()) {
+        assert.notEqual(event.type, 'hit');
+        assert.notEqual(event.type, 'over');
+        if (event.type === 'room') rooms.add(event.room);
+        if (event.type === 'fish') collected += event.value;
+        if (event.type === 'power') {
+          collected += event.amount;
+          if (event.kind === 'boost') boosts++;
+        }
+      }
+      assert.ok(
+        g.pickups.length < 200 && g.obstacles.length < 80 && g.turns.length < 7 && g.powers.length < 7,
+      );
+      assert.ok(g.rooms[0].z <= g.distance && g.rooms.at(-1).z >= g.distance + 90);
+      assert.ok(g.pickups[0].z >= g.distance - 28);
+    }
+    near(g.distance, 21343.5 + (boosts * 5 - g.effects.boost) * 3.6);
+    assert.equal(rooms.size, 5);
+    assert.equal(collected, g.fish);
+    assert.ok(collect ? boosts > 10 : boosts === 0);
+    assert.ok(g.fish > 6500);
+  });
+}
+
+test('missed magnets never award hidden side fish and a started pull finishes', () => {
+  const g = new Game(97);
+  g.pickups = [];
+  g._fish(0.25, 0, 0.61, true);
+  g.step(1 / 60);
+  assert.equal(g.fish, 0);
+  assert.equal(g.pickups[0].taken, false);
+  g._fish(1.5, 1, 0.61, true);
+  g.effects.magnet = 2 / 120;
+  g.step(0.25);
+  assert.equal(g.effects.magnet, 0);
+  const last = g.pickups.find((f) => f.z === 1.5);
+  assert.equal(last.taken, true);
+  assert.ok(last.pull > 0);
 });

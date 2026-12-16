@@ -16,7 +16,7 @@
   function floor(room) {
     return paint(512, 512, (c, w, h) => {
       const wood = room === 0 || room === 3;
-      c.fillStyle = ['#87482a', '#b39d82', '#84a3a5', '#774d37'][room];
+      c.fillStyle = ['#87482a', '#b39d82', '#84a3a5', '#774d37', '#737789'][room];
       c.fillRect(0, 0, w, h);
       const cols = wood ? 16 : 8;
       const dx = w / cols,
@@ -26,6 +26,7 @@
         ['#fff0cd', '#efd8b4'],
         ['#c9e1dd', '#accdce'],
         ['#b9784b', '#c28b59', '#ca8f5c', '#c9854f', '#ce9364'],
+        ['#9aa5ad', '#a9b6bd'],
       ][room];
       for (let x = 0; x < cols; x++) {
         for (let j = -1; j < h / dy; j++) {
@@ -44,6 +45,17 @@
                 27 + ((k * 39 + x) % 64),
               );
             }
+          }
+        }
+      }
+      if (room === 4) {
+        // Painted loading-bay boundaries on the two sides of the hallway.
+        for (const x of [78, 434]) {
+          c.fillStyle = '#f5c453';
+          c.fillRect(x - 3, 0, 6, h);
+          for (let j = 0; j < h; j += 32) {
+            c.fillStyle = '#283848';
+            c.fillRect(x - 3, j, 6, 12);
           }
         }
       }
@@ -109,8 +121,12 @@
   }
   function label(icon) {
     return paint(128, 128, (c, w, h) => {
-      if (icon === 'paw') {
-        c.fillStyle = '#5f3726';
+      if (icon !== 'turn') {
+        c.fillStyle = icon === 'trail' ? '#ecffff' : '#5f3726';
+        if (icon === 'trail') {
+          c.shadowColor = '#12efff';
+          c.shadowBlur = 8;
+        }
         for (const [x, y, s] of [
           [24, 53, 11],
           [48, 32, 13],
@@ -148,10 +164,23 @@
       c.fillRect(0, 0, 96, 96);
     });
   }
+  function tag(name, color) {
+    return paint(256, 80, (c, w, h) => {
+      c.fillStyle = color;
+      c.fillRect(0, 0, w, h);
+      c.fillStyle = '#fff8dc';
+      c.font = '900 51px system-ui, sans-serif';
+      c.textAlign = 'center';
+      c.fillText(name, w / 2, 59, w - 15);
+    });
+  }
   window.createTedScenery = () => ({
-    floors: [0, 1, 2, 3].map(floor),
+    floors: [0, 1, 2, 3, 4].map(floor),
     window: windowView(),
     paw: label('paw'),
+    trail: label('trail'),
+    parcels: tag('MARTIN', '#224058'),
+    laundry: tag('DIANA', '#ba3040'),
     turn: label('turn'),
     shade: shade(),
   });

@@ -6,10 +6,11 @@
   <meta name="theme-color" content="#112735">
   <title>Tedple Run – Flucht vor dem Staubsauger · Spasswebsite</title>
   <link rel="icon" href="../assets/cast/ted.webp">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2h7l-6 8h7L6 22l4-9H4z"/></symbol>
     <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
     <symbol id="gear" viewBox="0 0 24 24"><path d="M9 3V2h6l.5 3L18 6l2.5-1 2 5-2.5 2v2l2 2-3 4-2.5-1-2 1-.5 2H9l-.5-2-2-1L4 20l-3-4 2-2v-2L1 10l2-5 3 1 2.5-1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
     <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
@@ -27,6 +28,7 @@
       <header>
         <a class="button" href="../index.html#spiele"><svg><use href="#back"/></svg> Spasswebsite</a>
         <div class="tools">
+          <button class="square" data-open="help" aria-label="So geht’s" title="So geht’s"><svg><use href="#help"/></svg></button>
           <button class="square" id="fullscreen" aria-label="Vollbild umschalten" title="Vollbild"><svg><use href="#full"/></svg></button>
           <button class="square" data-open="options" aria-label="Einstellungen" title="Einstellungen"><svg><use href="#gear"/></svg></button>
         </div>
@@ -37,14 +39,16 @@
           <div class="strap">Flucht vor dem Staubsauger</div>
         </div>
         <div class="menu">
-          <div class="riches">
+          <button class="riches" data-open="records" aria-label="Teds Rekorde und Fischlis">
+            <img class="photo" src="../assets/cast/ted.webp" alt="Ted">
             <span title="Dein Rekord"><svg><use href="#crown"/></svg><b id="best">0 m</b></span>
             <span title="Deine Fischlis"><svg><use href="#fish"/></svg><b id="balance">0</b></span>
-          </div>
+          </button>
           <button class="primary" id="start"><svg><use href="#play"/></svg> Losrennen</button>
           <div class="links">
+            <button data-open="powers"><svg><use href="#bolt"/></svg>Power-ups</button>
             <button data-open="shop"><svg><use href="#bell"/></svg>Halsbänder</button>
-            <button data-open="help"><svg><use href="#help"/></svg>So geht’s</button>
+
           </div>
           <div id="storage" role="status" hidden>Spielstand nur in dieser Sitzung verfügbar.</div>
         </div>
@@ -55,9 +59,10 @@
         <div class="tally"><strong id="meters">0 m</strong><span><svg><use href="#fish"/></svg><b id="fishCount">0</b></span></div>
         <button id="stop" class="square" aria-label="Pausieren"><svg><use href="#pause"/></svg></button>
       </div>
+      <div id="badges" aria-label="Aktive Power-ups"></div>
       <div id="peril" hidden><span>Staubsauger direkt hinter dir!</span><i></i></div>
       <div id="cue" hidden><b></b><span></span></div>
-      <div id="note" hidden></div>
+      <div id="note" role="status" hidden></div>
       <div id="touchpad" hidden>
         <button data-move="left" aria-label="Links">←</button><button data-move="right" aria-label="Rechts">→</button>
         <button data-move="down" aria-label="Ducken">↓</button><button data-move="up" aria-label="Springen">↑</button>
@@ -69,11 +74,13 @@
     </dialog>
   </main>
   <script src="../assets/cast/three.min.js"></script>
-  <script src="../assets/ted-audio.js"></script>
-  <script src="model.js"></script>
-  <script src="ted.js"></script>
-  <script src="scenery.js"></script>
-  <script src="world.js"></script>
-  <script src="game.js"></script>
+  <script src="../assets/ted-audio.js?v=2"></script>
+  <script src="progress.js?v=2"></script>
+  <script src="power-art.js?v=2"></script>
+  <script src="model.js?v=2"></script>
+  <script src="ted.js?v=2"></script>
+  <script src="scenery.js?v=2"></script>
+  <script src="world.js?v=2"></script>
+  <script src="game.js?v=2"></script>
 </body>
 </html>

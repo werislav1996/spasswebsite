@@ -7,9 +7,9 @@
   const HALF = PI / 2,
     R = 8 / HALF,
     WIDTH = 3.74;
-  const walls = [0xf2c67f, 0x82c6ad, 0xb3cce1, 0x8cbfa2];
-  const dado = [0x466a70, 0xd28750, 0x5579a4, 0x3d8978];
-  const trim = [0x764126, 0x994823, 0x34557a, 0x24584b];
+  const walls = [0xf2c67f, 0x82c6ad, 0xb3cce1, 0x8cbfa2, 0xe6a584];
+  const dado = [0x466a70, 0xd28750, 0x5579a4, 0x3d8978, 0x51647b];
+  const trim = [0x764126, 0x994823, 0x34557a, 0x24584b, 0x293f5b];
   const cloth = [0xc04545, 0x288ba0, 0xe9972a, 0x6e93d1];
   const clamp = (x, a, b) => max(a, min(x, b));
 
@@ -116,7 +116,7 @@
       this.camera = new T.PerspectiveCamera(53, 1, 0.07, 62);
       this.scene = new T.Scene();
       const sc = this.scene;
-      sc.fog = new T.Fog(0xffe5bb, 10, 38);
+      sc.fog = new T.Fog(0xffe5bb, 13, 42);
       sc.add(new T.HemisphereLight(0xfff2df, 0xc3ada7, 1.78));
       const key = new T.DirectionalLight(0xfff1d6, 2.1);
       key.position.set(-4, 7, 3);
@@ -129,7 +129,7 @@
       const basic = (map, params) => new T.MeshBasicMaterial({ map, ...params });
       const square = new T.PlaneGeometry(1, 1);
       this.pools = {
-        box: new Pool(sc, new T.BoxGeometry(), solid, 1700),
+        box: new Pool(sc, new T.BoxGeometry(), solid, 2200),
         ball: new Pool(sc, new T.SphereGeometry(0.5, 12, 8), solid, 850),
         tube: new Pool(sc, new T.CylinderGeometry(0.5, 0.5, 1, 16), solid, 480),
         pot: new Pool(sc, new T.CylinderGeometry(0.5, 0.32, 1, 12), solid, 160),
@@ -149,6 +149,20 @@
           180,
         ),
       };
+      for (const [name, art] of Object.entries(TedPowerArt)) {
+        const map = new T.CanvasTexture(art.canvas);
+        map.colorSpace = T.SRGBColorSpace;
+        this.pools[name] = new Pool(sc, square, basic(map, { transparent: true, depthWrite: false }), 6);
+      }
+      for (const name of ['parcels', 'laundry', 'trail']) {
+        this.pools[name] = new Pool(
+          sc,
+          square,
+          basic(mats[name], { transparent: name === 'trail', depthWrite: name !== 'trail' }),
+          48,
+        );
+      }
+      this.pools.glow = new Pool(sc, new T.BoxGeometry(), new T.MeshBasicMaterial(), 160);
       this.batches = Object.values(this.pools);
       this.floors = mats.floors.map((map) => new Floor(sc, map));
       this.path = new Path();
@@ -178,6 +192,7 @@
     reset(collar) {
       this.camX = 0;
       this.pressure = 1;
+      this.zoom = 0;
       this.bursts = [];
       this.cat.setCollar(collar);
     }
@@ -253,6 +268,10 @@
         p.move(s);
         for (const side of [-1, 1]) {
           const code = (k + (side === 1 ? 2 : 0)) % 4;
+          if (room === 4 && code !== 0) {
+            this.parcelShelf(side, k);
+            continue;
+          }
           if (side === -1 || code === 0 || room === 3) this.window(side, room);
           else this.decorate(side, code, room);
           if (code === 2 || (room === 3 && code !== 1)) this.plant(side, code);
@@ -380,6 +399,91 @@
       }
       this.path.move(m.distance);
     }
+    parcelShelf(side, k) {
+      const x = side * 3.17;
+      for (const z of [-1.52, 1.52]) {
+        this.box(0x2a4159, x, 1.74, z, 0.83, 3.48, 0.08);
+        this.box(0xfbc447, x - side * 0.41, 1.05, z, 0.09, 0.51, 0.14);
+      }
+      for (let shelf = 0; shelf < 3; shelf++) {
+        const y = shelf * 1.03 + 0.24;
+        this.box(0x39546d, x, y, 0, 0.91, 0.11, 3.12);
+        this.box(0xfeac3d, x - side * 0.455, y, 0, 0.037, 0.071, 3.12);
+        for (let col = -1; col <= 1; col++) {
+          const code = (col + 1 + k + shelf) % 3,
+            h = 0.49 + code * 0.16;
+          this.box([0xc78545, 0xe5ac6a, 0xb77841][code], x, y + h * 0.5 + 0.06, col * 0.97, 0.71, h, 0.9);
+          this.box(0xf7d39a, x, y + h * 0.5 + 0.06, col * 0.97, 0.726, h + 0.016, 0.128);
+          this.box(0xffedc2, x - side * 0.366, y + h * 0.57, col * 0.97 + 0.21, 0.021, 0.23, 0.228);
+        }
+      }
+      this.box(0x2a4159, x, 3.38, 0, 0.92, 0.17, 3.12);
+      if (k % 2 === 0)
+        this.draw('parcels', 0xffffff, x - side * 0.472, 3.34, 0, 1.62, 0.5, 1, -side * HALF);
+    }
+    cart(o, dz) {
+      const x = o.x,
+        dir = o.openLane;
+      this.shadow(x, 0, 3.05, 1.41);
+      for (const side of [-1, 1]) {
+        const cx = x + side * 0.88;
+        for (const z of [-0.34, 0.34]) {
+          this.draw('tube', 0x192737, cx, 0.183, z, 0.36, 0.15, 0.36, 0, HALF);
+          this.draw('tube', 0xc6dddf, cx, 0.183, z + 0.081, 0.19, 0.033, 0.19, 0, HALF);
+        }
+        this.box(0xf7e7ba, x + side * 1.09, 0.88, 0, 0.085, 1.15, 0.87);
+      }
+      this.box(0x235878, x, 0.84, 0, 2.23, 1.04, 0.86);
+      for (const y of [0.38, 1.34]) this.box(0xb5dedb, x, y, 0, 2.35, 0.125, 0.95);
+      for (let i = -4; i <= 4; i++) this.box(0x78adaf, x + i * 0.23, 0.86, 0.44, 0.08, 0.83, 0.042);
+      for (let i = -1; i <= 1; i++)
+        this.ball(cloth[i + 1], x + i * 0.65, 1.37, 0.035, 0.83, 0.54 + 0.12 * sin(2 * i), 0.69);
+      this.draw('laundry', 0xffffff, x, 0.889, 0.48, 1.29, 0.4, 1);
+      if (dz > 1.25)
+        for (const side of [-1, 1])
+          this.draw(
+            'glow',
+            0xffed69,
+            1.65 * dir + side * 0.146,
+            0.026,
+            0.9,
+            0.41,
+            0.026,
+            0.103,
+            side * -0.63,
+          );
+    }
+    // The guide follows the original route even while the magnet pulls fish toward Ted.
+    thread(m) {
+      let prev;
+      for (const fish of m.pickups) {
+        if (fish.bonus || fish.z < m.distance - 3) continue;
+        if (fish.z > m.distance + 27) break;
+        if (prev) {
+          const dz = fish.z - prev.z,
+            dx = (fish.lane - prev.lane) * 1.65;
+          const count = Math.ceil(Math.hypot(dz, dx) / 0.38);
+          for (let i = 0; i < count; i++) {
+            const a = (i + 0.5) / count,
+              z = prev.z + a * dz;
+            if (z < m.distance + 0.25) continue;
+            this.path.move(z);
+            this.draw(
+              'glow',
+              0xffe457,
+              prev.lane * 1.65 + a * dx,
+              0.045,
+              0,
+              0.079,
+              0.033,
+              0.29,
+              -Math.atan2(dx, dz),
+            );
+          }
+        }
+        prev = fish;
+      }
+    }
     obstacles(m) {
       const p = this.path;
       for (const o of m.obstacles) {
@@ -387,7 +491,17 @@
         if (dz < -2.8 || dz > 36) continue;
         p.move(o.z);
         const x = 1.65 * o.lane;
-        if (o.kind === 'box') {
+        if (
+          (m.effects.ghost || m.effects.boost || m.recovery || o.protected) &&
+          dz < 0.82 &&
+          (o.kind !== 'box' || Math.abs(m.x - x) < 0.88)
+        ) {
+          if (dz > -0.25) this.draw('trail', 0xffffff, m.x, 0.044, 0.07, 0.74, 0.74, 1, 0, -HALF);
+          continue;
+        }
+        if (o.kind === 'cart') {
+          if (dz > -0.55 || Math.abs(o.x - m.x) > 1.4) this.cart(o, dz);
+        } else if (o.kind === 'box') {
           const hit = o.passed && Math.abs(x - m.x) < 0.83;
           const h = 1.42 * clamp(hit ? (dz + 0.53) / 1.19 : (dz + 2.8) / 2, 0.004, 1);
           this.shadow(x, 0, 1.98, 1.61);
@@ -437,18 +551,49 @@
           this.draw('sign', 0xffffff, x + t.dir * 0.065, 1.64, 0, 1.46, 1.42, 1, t.dir * HALF, 0, flip);
         }
       }
+      for (const power of m.powers) {
+        const dz = power.z - m.distance;
+        if (power.taken || dz < -0.21 || dz > 37) continue;
+        p.move(power.z);
+        const x = power.lane * 1.65,
+          a = m.time * 3.7 + power.z;
+        this.shadow(x, 0, 1.25, 0.72);
+        this.draw(
+          power.kind,
+          0xffffff,
+          x,
+          power.y + 0.12 * sin(a),
+          0,
+          1.27,
+          1.27,
+          1,
+          0.35 * sin(a * 0.9),
+          0,
+          0.084 * sin(a * 0.82),
+        );
+      }
+      if (m.effects.magnet) this.thread(m);
+      if (m.effects.ghost)
+        for (let i = 0; i < 9; i++) {
+          p.move(m.distance + (i - (m.distance % 0.96) / 0.96) * 0.96);
+          this.draw('trail', 0xffffff, m.x + (i % 2 ? 0.18 : -0.18), 0.04, 0, 0.46, 0.53, 1, 0, -HALF);
+        }
       for (const item of m.pickups) {
         if (item.taken || item.z - m.distance < -0.35 || item.z - m.distance > 32) continue;
-        p.move(item.z);
-        const x = item.lane * 1.65,
+        if (item.bonus && !m.effects.magnet && !item.pull) continue;
+        const t = item.pull || 0,
+          blend = t * t * (3 - 2 * t);
+        p.move(item.z - (item.z - m.distance) * blend * 0.67);
+        const x = item.lane * 1.65 * (1 - blend) + m.x * blend,
           a = sin(m.time * 3 + item.z * 0.4),
-          y = item.y + 0.055 * a;
+          y = (item.y + 0.055 * a) * (1 - blend) + (0.48 + m.y) * blend + 0.39 * sin(PI * t),
+          fishColor = item.value === 3 ? 0xffcf19 : item.value === 2 ? 0xc1deed : 0xf18536;
         this.shadow(x, 0, 0.55, 0.32);
-        this.draw('coin', 0xffb512, x, y, 0, 0.46, 0.293, 0.174, 0, 0, 0.16 * a);
-        this.draw('pot', 0xffae14, x - 0.221, y - 0.023 * a, 0, 0.28, 0.17, 0.169, 0, 0, 1.48 + 0.16 * a);
+        this.draw('coin', fishColor, x, y, 0, 0.46, 0.293, 0.174, 0, 0, 0.16 * a);
+        this.draw('pot', fishColor, x - 0.221, y - 0.023 * a, 0, 0.28, 0.17, 0.169, 0, 0, 1.48 + 0.16 * a);
         this.ball(0x602b14, x + 0.114, y + 0.034, 0.072, 0.048, 0.048, 0.039);
         this.ball(0xfff9cb, x + 0.018, y + 0.078, 0.068, 0.122, 0.032, 0.028, 0.078 * a);
-        this.draw('coin', 0xffb512, x, y + 0.117, 0, 0.149, 0.094, 0.06, 0, 0, -0.63);
+        this.draw('coin', fishColor, x, y + 0.117, 0, 0.149, 0.094, 0.06, 0, 0, -0.63);
       }
       p.move(m.distance);
     }
@@ -487,7 +632,8 @@
       for (const b of this.batches) b.mesh.count = 0;
       this.path.set(m);
       this.environment(m);
-      this.obstacles(m);
+      if (!pose.intro || pose.pullback > 0.55) this.obstacles(m);
+      else this.path.move(m.distance);
       const cam = this.camera,
         k = this.narrow;
       const follow = 1 - exp(-(11 + 6 * k) * dt);
@@ -498,19 +644,22 @@
           : max(0, min(1, (3.05 - m.time) * 0.55), 0.46 * abs(pose.look));
       this.pressure += ((pose.caught ? 1 : danger) - this.pressure) * (1 - exp(-6 * dt));
       const end = pose.end || 0;
-      this.vacuum(m, end);
+      if (!pose.intro || pose.pullback > 0.78) this.vacuum(m, end);
       if (pose.motion) this.effects(m, end * 0.52);
       this.shadow(m.x, 0.02, 1.37 - m.y * 0.23, 1.85 - m.y * 0.18);
       const root = this.cat.root;
       root.position.set(m.x, m.y * (1 - end) + end * 0.43, 0);
-      root.rotation.y = -pose.lean * 0.235;
+      root.rotation.y = pose.intro ? PI * (1 - pose.turn) : -pose.lean * 0.235;
+      if (pose.intro) root.position.y = 0.157 * sin(pose.turn * PI);
       this.cat.update(dt, pose);
       for (const b of this.batches) b.done();
       const shake = pose.shake || 0;
+      const targetZoom = pose.motion && !pose.intro ? clamp((m.speed - 6.3) * 0.061, 0, 0.66) : 0;
+      this.zoom += (targetZoom - this.zoom) * (1 - exp(-3.7 * dt));
       cam.position.set(
         this.camX + shake * 0.05 * sin(81 * m.time),
-        1.83 + 0.25 * k + shake * 0.044 * sin(40 * m.time) + 0.089 * m.y,
-        3.34 + 0.57 * k,
+        1.83 + this.zoom * 0.34 + 0.25 * k + shake * 0.044 * sin(40 * m.time) + 0.089 * m.y,
+        3.34 + 0.57 * k + this.zoom,
       );
       const turn = this.path.turn;
       let yaw = 0;
@@ -519,6 +668,12 @@
         yaw = -turn.dir * sin(f * PI) * 0.139;
       }
       cam.rotation.set(-0.202 + 0.019 * k + 0.025 * m.y, yaw, -pose.lean * 0.014, 'YXZ');
+      if (pose.intro) {
+        const t = 1 - pose.pullback;
+        cam.position.z += (1.71 + 0.49 * k - cam.position.z) * t;
+        cam.position.y += (0.918 - cam.position.y) * t;
+        cam.rotation.x += (-0.132 - cam.rotation.x) * t;
+      }
       this.renderer.render(this.scene, cam);
       return this.cat.contacts;
     }

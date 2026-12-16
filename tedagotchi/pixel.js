@@ -2,7 +2,11 @@
    limbs, props and particles are separate layers, including during actions. */
 window.TedPixels = function TedPixels(canvas) {
   'use strict';
-  const g = canvas.getContext('2d', { alpha: false });
+  let g = canvas.getContext('2d', { alpha: false });
+  const face = document.createElement('canvas');
+  face.width = 80;
+  face.height = 68;
+  const facePen = face.getContext('2d');
   const W = 164,
     H = 112;
   canvas.width = W;
@@ -32,6 +36,27 @@ window.TedPixels = function TedPixels(canvas) {
     '#d79f26',
     '#ffe77d',
   ];
+  // Cold grey fur in deep shade, slate midtones and a muted, warm iris.
+  const coat = [
+    '#101821',
+    '#1c2630',
+    '#2c3742',
+    '#394650',
+    '#4a5863',
+    '#5d6a75',
+    '#717e86',
+    '#86919a',
+    '#99a4a8',
+    '#aeb7b8',
+    '#ad8443',
+    '#e8c377',
+    '#f6efcc',
+  ];
+  day.push(...coat);
+  night.push(...coat);
+  const parcel = ['#74441d', '#aa672e', '#d49145', '#eeb46a', '#ffdb91', '#fff4b3'];
+  day.push(...parcel);
+  night.push(...parcel);
   let P = day,
     X = 0,
     Y = 0;
@@ -338,20 +363,25 @@ window.TedPixels = function TedPixels(canvas) {
         (59 + low + sin(t * 2.3) * 2) * p * p * p;
       points.push([x, y]);
     }
-    for (const [x, y] of points) oval(x, y, 5, 5, 0);
-    points.forEach(([x, y], i) => oval(x, y, 3, 3, i % 7 < 2 ? 2 : 3));
-    for (let i = 3; i < 20; i++) dot(points[i][0] - 3, points[i][1], 4);
-    const tip = points[22];
-    oval(tip[0], tip[1], 3, 3, 2);
-    box(tip[0] - 2, tip[1] - 2, 2, 2, 3);
+    for (const [x, y] of points) oval(x, y, 6, 6, 10);
+    for (const [x, y] of points) oval(x, y, 5, 5, 13);
+    for (const [x, y] of points) oval(x, y - 1, 4, 4, 14);
+    for (let i = 4; i < points.length; i++) {
+      const [x, y] = points[i];
+      oval(x - 1, y - 1, 2, 3, 15);
+      if (i % 3 === 0) dot(x - 3, y - 2, 16);
+    }
   }
   function paw(x, y) {
-    oval(x, y, 6, 3, 0);
-    oval(x, y - 1, 5, 2, 5);
-    line(x - 2, y, x - 2, y + 1, 1);
-    line(x + 1, y, x + 2, y + 1, 1);
+    oval(x, y - 1, 6, 4, 10);
+    oval(x, y - 1, 5, 3, 14);
+    oval(x - 1, y - 2, 4, 2, 15);
+    line(x - 2, y, x - 2, y + 1, 12);
+    line(x + 1, y, x + 2, y + 1, 12);
+    box(x - 3, y - 2, 2, 1, 16);
   }
   function collar(x, y, wear) {
+    if (wear === -2) return;
     path([x - 23, y - 8, x - 17, y - 4, x - 9, y - 2, x, y, x + 8, y - 4], 0, 4);
     path([x - 22, y - 8, x - 16, y - 5, x - 10, y - 3, x - 1, y, x + 8, y - 4], wear === 9 ? 8 : 2, 2);
     if (wear === 10) {
@@ -366,80 +396,191 @@ window.TedPixels = function TedPixels(canvas) {
     box(x - 1, y + 4, 2, 3, 0);
     box(x - 2, y + 4, 4, 1, 0);
   }
-  function head(x, y, t, pose, wear) {
+  // Ted's portrait is asymmetric: the left ear sits slightly lower, both lids
+  // slope in towards the nose. Keep the same cheek and jaw contour in every pose.
+  function head(x, y, t, pose, wear, p = 0, scale = 1) {
     const x0 = X,
-      y0 = Y;
-    X += round(x);
-    Y += round(y);
-    const happy = pose === 'pet' || pose === 'happy' || pose === 'wake',
-      shut = pose === 'sleep' || pose === 'eat' || pose === 'clean' || happy;
-    const blink = t % 4.9 < 0.14 || (t + 1.7) % 8.7 < 0.11;
-    const flick = t % 5.1 < 0.24 || pose === 'refuse';
-    // Ears, plush cheeks, small M of tabby markings and a white bib.
+      y0 = Y,
+      scene = g;
+    g = facePen;
+    g.clearRect(0, 0, 80, 68);
+    X = 40;
+    Y = 36;
+    const pet = pose === 'pet',
+      curious = pose === 'ask',
+      eating = pose === 'eat';
+    const tilt = pet ? Math.max(0, Math.min(1, (p - 0.14) / 0.24, (0.95 - p) / 0.27)) : 0;
+    const blink = pet
+      ? Math.max(0, 1 - Math.abs(0.68 - p) * 5.2)
+      : pose === 'sleep' || pose === 'clean' || pose === 'happy' || pose === 'wake'
+        ? 1
+        : eating
+          ? 0.44 + 0.23 * sin(t * 11)
+          : Math.max(0, 1 - Math.abs((t % 5.7) - 4.1) * 8);
+    const raised = curious || pose === 'box';
+    const earFlick = t % 5.1 < 0.24 || pose === 'refuse';
     for (const k of [-1, 1]) {
-      const a = flick && k === 1 ? 3 : 0;
-      poly([k * 21, -4, k * (20 + a), -20 + a, k * 17, -21 + a, k * 5, -14, k * 9, -6], 0);
-      poly([k * 19, -6, k * (18 + a), -18 + a, k * 7, -12, k * 13, -6], 3);
-      poly([k * 17, -7, k * (16 + a), -15 + a, k * 10, -11, k * 12, -7], 1);
-      line(k * 15, -11, k * 16, -9, 2);
+      const q = (k === 1 && earFlick ? 3 : 0) + (pose === 'sleep' ? 3 : 0);
+      const h = k === 1 ? -25 : -23;
+      poly(
+        [
+          k * 22,
+          -3,
+          k * (26 + q),
+          h + 8 + q,
+          k * (26 + q),
+          h + 3 + q,
+          k * (25 + q),
+          h + q,
+          k * (22 + q),
+          h - 1 + q,
+          k * 18,
+          h + q,
+          k * 6,
+          -16,
+          k * 12,
+          -7,
+        ],
+        10,
+      );
+      poly(
+        [
+          k * 21,
+          -5,
+          k * (24 + q),
+          h + 8 + q,
+          k * (24 + q),
+          h + 2 + q,
+          k * (22 + q),
+          h + 1 + q,
+          k * 19,
+          h + 2 + q,
+          k * 8,
+          -14,
+          k * 13,
+          -6,
+        ],
+        16,
+      );
+      poly(
+        [k * 20, -6, k * (23 + q), h + 7 + q, k * (22 + q), h + 3 + q, k * 16, h + 6 + q, k * 11, -13],
+        11,
+      );
+      path([k * (23 + q), h + 8 + q, k * 19, -10, k * 16, -9], 13);
+      line(k * (23 + q), h + 3 + q, k * (20 + q), h + 3 + q, 17);
     }
-    oval(0, 1, 23, 17, 0);
-    oval(0, 3, 24, 15, 0);
-    oval(0, 0, 21, 14, 3);
-    oval(-1, 4, 21, 12, 2);
-    oval(0, 1, 21, 14, 3);
-    oval(3, 7, 18, 9, 4);
-    for (const k of [-1, 1]) {
-      poly([k * 20, -7, k * 14, -5, k * 20, -3], 2);
-      poly([k * 22, -2, k * 15, 0, k * 22, 2], 1);
-      poly([k * 21, 2, k * 17, 4, k * 22, 6], 2);
-      poly([k * 12, -12, k * 10, -7, k * 7, -5, k * 8, -12], 2);
-      line(k * 6, -12, k * 5, -8, 2, 2);
+    // A broad forehead flows into full cheeks and a short, rounded chin.
+    poly(
+      [
+        -24, -6, -21, -11, -17, -14, -10, -17, 2, -19, 12, -18, 18, -15, 23, -10, 26, -4, 27, 4, 25, 11, 20,
+        17, 14, 21, 6, 23, -4, 23, -12, 21, -19, 17, -24, 11, -26, 4,
+      ],
+      10,
+    );
+    poly(
+      [
+        -23, -5, -20, -11, -14, -14, -7, -16, 4, -17, 12, -16, 19, -12, 23, -7, 25, -1, 25, 6, 22, 12, 17,
+        17, 8, 21, -5, 21, -14, 18, -21, 12, -24, 6,
+      ],
+      13,
+    );
+    oval(0, 1, 23, 17, 14);
+    oval(0, 8, 21, 12, 15);
+    oval(1, 15, 13, 6, 16);
+    oval(-2, -6, 18, 9, 14);
+    // Soft, broken highlights follow the direction of the coat.
+    for (let i = 0; i < 18; i++) {
+      const x = ((i * 7) % 21) - 11,
+        y = -13 + ((i * 5) % 8);
+      line(x, y, x + Math.sign(x), y - 1, i % 4 === 0 ? 13 : 15);
     }
-    path([-3, -13, -1, -8, 1, -12, 3, -7], 1, 2);
-    path([-11, -11, -7, -12, -4, -12], 4);
-    oval(-6, 7, 10, 6, 5);
-    oval(10, 7, 10, 6, 5);
-    oval(3, 10, 8, 4, 5);
     for (const k of [-1, 1]) {
-      line(3 + k * 6, 5, 3 + k * 12, 4, 1);
-      line(3 + k * 7, 7, 3 + k * 13, 8, 1);
-      line(3 + k * 7, 9, 3 + k * 11, 12, 1);
-      line(k * 18, 4, k * 26, 3, 0);
-      line(k * 19, 6, k * 27, 7, 0);
-      line(k * 18, 8, k * 25, 11, 0);
-      dot(3 + k * 5, 5, 3);
-      dot(3 + k * 6, 8, 3);
-      const ex = k < 0 ? -6 : 11;
-      if (shut || blink) {
-        const d = happy ? -2 : 1;
-        path([ex - 4, -1, ex - 1, -1 + d, ex + 1, -1 + d, ex + 4, -1], 0, 2);
+      // Sparse fur highlights on the brows, temples and the outside of the jaw.
+      const side = k < 0 ? 0 : -1;
+      poly(
+        [k * 7, -7, k * 19, -10, k * 23, -7, k * 24, 2, k * 21, 9, k * 15, 13, k * 11, 8, k * 17, 2],
+        15,
+      );
+      poly([k * 21, -4, k * 24, -2, k * 23, 5, k * 18, 10, k * 14, 11, k * 20, 4], 16);
+      path([k * 21, 7, k * 18, 11, k * 13, 14], 17);
+      path([k * 4, -2 + side, k * 8, -5 + side, k * 16, -6 + side, k * 19, -7 + side], 17);
+      for (let i = 0; i < 14; i++) {
+        const dx = (i * 7) % 10;
+        const dy = (i * 5) % 9;
+        line(k * (10 + dx), -9 + dy, k * (11 + dx), -10 + dy, i % 3 ? 15 : 16);
+      }
+      for (let i = 0; i < 7; i++) dot(k * (14 + ((i * 3) % 7)), 5 + i, 17);
+    }
+    // Nose bridge and two charcoal whisker pads, with individual follicle dots.
+    poly([-6, -1, -3, -3, 3, -3, 6, 1, 4, 8, -4, 8], 13);
+    poly([-3, 0, 0, -3, 3, 0, 2, 7, -3, 7], 14);
+    oval(0, 14, 8, 4, 13);
+    oval(0, 16, 7, 3, 16);
+    for (const k of [-1, 1]) {
+      oval(k * 6, 11, 7, 4, 16);
+      oval(k * 6, 10, 6, 3, 17);
+      line(k * 4, 8, k * 9, 7, 15);
+      dot(k * 5, 10, 12);
+      dot(k * 8, 9, 13);
+      dot(k * 10, 10, 14);
+      dot(k * 6, 12, 13);
+      dot(k * 9, 12, 13);
+      line(k * 11, 10, k * 18, 8, 14);
+      line(k * 11, 12, k * 19, 12, 14);
+      line(k * 8, 13, k * 17, 15, 14);
+      line(k * 12, 10, k * 28, 9, 18);
+      line(k * 12, 12, k * 29, 15, 18);
+      line(k * 10, 13, k * 23, 19, 17);
+      // Warm irises under dark, oblique eyelids. Narrow the upper lid for the
+      // first part of a stroke. The tilt and slow blink follow in sequence.
+      const cy = k === 1 ? -1 : 0;
+      const lid = raised ? -1 : (pet && p < 0.2) || pose === 'refuse' ? 2 : 1;
+      if (blink > 0.84) {
+        path([k * 5, cy + 1, k * 8, cy + 2, k * 11, cy + 2, k * 15, cy], 11);
+        line(k * 6, cy + 2, k * 10, cy + 3, 13);
       } else {
-        const yy = pose === 'ask' ? -6 : pose === 'refuse' ? -2 : -4;
-        oval(ex, -1, 5, 3, 0);
-        oval(ex, -1, 4, 2, 7);
-        box(ex, -3, 3, 5, 0);
-        dot(ex, -2, 7);
-        poly([ex - 6, -7, ex + 6, -7, ex + 6, yy + 1 - k, ex - 6, yy + 1 + k], 3);
-        line(ex - 5, yy + k, ex + 4, yy - k, 0, 2);
+        oval(k * 10, cy, 6, 4, 12);
+        oval(k * 10, cy, 5, 3, 10);
+        oval(k * 10, cy, 4, 3, 20);
+        oval(k * 10, cy, 3, 3, raised ? 21 : 20);
+        oval(k * 10, cy - 1, raised ? 3 : 2, 3, 10);
+        dot(k * 10 - 1, cy - 1, 22);
+        const inner = cy - 1 + lid + round(blink * 4),
+          outer = cy - 4 + lid + round(blink * 6);
+        poly([k * 3, cy - 5, k * 17, cy - 6, k * 17, outer, k * 10, outer + 1, k * 4, inner + 1], 14);
+        path([k * 4, inner + 1, k * 7, inner - 1, k * 12, outer, k * 16, outer], 10);
+        path([k * 4, inner, k * 7, inner - 2, k * 12, outer - 1, k * 16, outer - 1], 16);
+        path([k * 6, cy + 3, k * 9, cy + 4, k * 13, cy + 3, k * 15, cy + 1], 11);
       }
     }
-    poly([-1, 2, 7, 2, 3, 6], 0);
-    line(0, 2, 4, 2, 1);
-    line(3, 5, 3, 7, 0);
-    if (pose === 'ask' || pose === 'eat' || pose === 'wake') {
-      oval(3, 9, 3, 2 + round(sin(t * 12)), 0);
-      box(2, 10, 3, 1, 3);
-    } else if (happy) path([-2, 8, 0, 9, 3, 7, 5, 9, 8, 8], 0, 2);
-    else path([-3, 10, -1, 10, 3, 7, 6, 9, 7, 10], 0, 2);
-    if (wear === 11) {
-      poly([-10, -13, -13, -23, -5, -19, 0, -25, 5, -19, 12, -23, 9, -13], 0);
-      poly([-8, -14, -10, -20, -5, -17, 0, -22, 5, -17, 9, -20, 7, -14], 8);
-      box(-7, -16, 14, 1, 9);
-      box(-1, -20, 2, 2, 9);
+    // Compact, slightly triangular leather directly above the small mouth.
+    poly([-4, 7, -3, 6, 3, 6, 4, 7, 0, 11], 10);
+    line(-2, 6, 2, 6, 12);
+    box(-2, 7, 2, 1, 16);
+    line(0, 9, 0, 12, 11);
+    if (curious || eating || pose === 'wake') {
+      const h = curious ? 2 + round(sin(t * 8)) : 1 + round(0.55 + 0.55 * sin(t * 14));
+      oval(0, 13, 3, h, 10);
+      box(-1, 13 + h - 1, 3, 1, 16);
+    } else {
+      path([-5, 14, -3, 14, 0, 12, 3, 14, 5, 14], 11);
+      line(-2, 15, 2, 15, 14);
     }
+    if (wear === 11) {
+      poly([-10, -15, -13, -25, -5, -21, 0, -27, 5, -21, 12, -25, 9, -15], 0);
+      poly([-8, -16, -10, -22, -5, -19, 0, -24, 5, -19, 9, -22, 7, -16], 8);
+      box(-7, -18, 14, 1, 9);
+      box(-1, -22, 2, 2, 9);
+    }
+    g = scene;
     X = x0;
     Y = y0;
+    g.save();
+    g.translate(round(X + x), round(Y + y));
+    g.rotate(-0.27 * tilt);
+    g.scale(scale, scale);
+    g.drawImage(face, -40, -36);
+    g.restore();
   }
   function cat(t, pose, p, stage, wear) {
     const snooze = pose === 'sleep',
@@ -464,41 +605,40 @@ window.TedPixels = function TedPixels(canvas) {
     X += round(reach * 12 - (refuse ? pulse * 4 : 0));
     Y -= round(hop);
     const rise = round(crouch * 15 + reach * 6 + (2 - stage) * 1.4);
-    const hx =
-      76 + round(reach * 20 - crouch * 7 + (pet ? sin(t * 8) * 2 : 0) + (refuse ? sin(t * 14) * 3 : 0));
+    const hx = 74 + round(reach * 27 - crouch * 5 - (pet ? pulse * 2 : 0) + (refuse ? sin(t * 14) * 3 : 0));
     const hy =
-      54 + rise + round(crouch * 6 + reach * (10 + sin(t * 14) * 2) + (clean ? sin(t * 11) * 3 : 0) + tilt);
+      51 + rise + round(crouch * 6 + reach * (16 + sin(t * 14) * 2) + (clean ? sin(t * 11) * 3 : 0) + tilt);
     tail(t, crouch * 20);
-    oval(65, 85, 27, 18, 0);
-    oval(65, 84, 25, 16, 2);
-    oval(63, 83, 23, 15, 3);
-    oval(70, 79 + rise * 0.4, 22, 18 - rise * 0.35, 0);
-    oval(69, 79 + rise * 0.4, 21, 17 - rise * 0.35, 3);
-    oval(70, 85, 18, 14, 3);
-    oval(75, 85, 12, 11, 4);
-    for (let i = 0; i < 3; i++) line(50 + i * 4, 72 - i * 2, 51 + i * 5, 78 - i * 2, 2, 2);
-    oval(51, 91, 12, 11, 1);
-    oval(51, 90, 11, 10, 3);
-    oval(48, 90, 6, 7, 3);
-    line(60, 91, 58, 98, 2, 2);
-    paw(57, 100);
+    oval(65, 84, 28, 19, 10);
+    oval(65, 83, 26, 18, 13);
+    oval(61, 82, 22, 16, 14);
+    oval(72, 77 + rise * 0.4, 23, 19 - rise * 0.35, 11);
+    oval(72, 77 + rise * 0.4, 21, 18 - rise * 0.35, 14);
+    oval(72, 84, 18, 12, 13);
+    oval(74, 80, 16, 9, 15);
+    oval(51, 91, 13, 11, 11);
+    oval(51, 90, 12, 10, 14);
+    oval(49, 88, 9, 7, 15);
+    line(58, 90, 56, 98, 13, 2);
+    paw(55, 100);
     if (!snooze) {
-      for (const x of [81, 69]) {
-        const lift = clean && x === 69 ? round(pulse * 19) : 0;
-        box(x - 5, 84, 11, 16 - lift * 0.5, 1);
-        box(x - 4, 83, 8, 16 - lift * 0.5, 3);
-        if (!lift) paw(x + 1, 100);
+      for (const xx of [84, 67]) {
+        const lift = clean && xx === 67 ? round(pulse * 19) : 0;
+        box(xx - 6, 85, 13, 14 - lift * 0.5, 11);
+        box(xx - 5, 83, 11, 15 - lift * 0.5, 14);
+        box(xx - 4, 85, 3, 11 - lift * 0.4, 15);
+        if (!lift) paw(xx + 1, 100);
       }
     } else {
-      paw(82, 100);
-      paw(70, 100);
+      paw(84, 100);
+      paw(68, 100);
     }
-    collar(hx + 3, Math.min(96, hy + 20), wear);
-    head(hx, hy, t, pose, wear);
+    if (reach < 0.45 && crouch < 0.8) collar(hx, Math.min(93, hy + 22), wear);
+    head(hx, hy, t, pose, wear, p);
     if (clean) {
       const h = 98 - round(pulse * (32 + sin(t * 11) * 4));
-      line(67, 92, 70, h, 0, 7);
-      line(68, 92, 71, h, 3, 5);
+      line(67, 92, 70, h, 10, 7);
+      line(68, 92, 71, h, 14, 5);
       paw(73, h);
     }
     if (refuse) {
@@ -510,7 +650,7 @@ window.TedPixels = function TedPixels(canvas) {
     Y = py;
   }
   function thought(t, kind) {
-    const y = round(15 + sin(t * 2));
+    const y = round(13 + sin(t * 2));
     oval(79, y + 17, 1, 1, 0);
     oval(83, y + 12, 3, 3, 0);
     oval(83, y + 12, 1, 1, 7);
@@ -542,7 +682,7 @@ window.TedPixels = function TedPixels(canvas) {
     const min = Math.min(...s.stats);
     const ask = min <= 36 ? s.stats.indexOf(min) : 0;
     const wait = t % 17 > 14.8;
-    if (pose === 'idle') pose = min < 15 ? 'tired' : wait ? 'ask' : 'idle';
+    if (pose === 'idle') pose = PetModel.begs(s) ? 'ask' : min < 15 ? 'tired' : wait ? 'ask' : 'idle';
     const count = Math.max(0, Math.min(3, Math.round((s.stats.reduce((a, b) => a + b, 0) / 400) * 3)));
     for (let i = 0; i < 3; i++) heart(19 + i * 17, 7, i < count, i === 1 ? 1 : 0);
     shadow(67, 102, 30);
@@ -550,9 +690,23 @@ window.TedPixels = function TedPixels(canvas) {
       full = s.stats[0] > 79 || (eating && p < 0.85);
     const x = 118 + (pose === 'refuse' ? round(12 * sin(PI * p)) : 0);
     if (eating) bowl(x, full, t, false);
-    cat(t, pose, p, PetModel.age(s).step, s.wear[3]);
+    cat(t, pose, p, PetModel.age(s).step, s.collar === false ? -2 : s.wear[3]);
+    if (eating) {
+      // Front rim stays in front of the chin while Ted leans over the bowl.
+      box(x - 13, 94, 27, 2, 0);
+      box(x - 11, 94, 23, 1, 5);
+      box(x - 12, 96, 25, 4, 3);
+      box(x - 10, 96, 15, 5, 5);
+      box(x - 8, 96, 3, 4, 7);
+    }
     if (!eating) bowl(x, full, t, ask === 0 && min < 38 && !s.sleep);
-    if (['idle', 'ask', 'tired', 'refuse'].includes(pose)) thought(t, ask);
+    if (pose === 'box') {
+      const bounce = sin(Math.min(1, p * 2) * PI) * 7;
+      carton(73, 104 + round(Math.max(0, 1 - p * 6) * 30 - bounce), 2, true);
+      paw(57, 69 - bounce);
+      paw(84, 69 - bounce);
+    }
+    if (['idle', 'ask', 'tired', 'refuse'].includes(pose)) thought(t, PetModel.begs(s) ? 0 : ask);
     if (pose === 'sleep') {
       for (let i = 0; i < 3; i++) {
         const x = 87 + i * 7,
@@ -594,6 +748,231 @@ window.TedPixels = function TedPixels(canvas) {
     if (id === 0) fish(x, y);
     else if (id === 1) burger(x, y);
     else sock(x, y);
+  }
+  function carton(x, y, s = 1, open = false) {
+    x = round(x);
+    y = round(y);
+    const shape = (dx, dy, w, h, c) => box(x + dx * s, y + dy * s, w * s, h * s, c);
+    shape(-17, -20, 35, 21, 0);
+    shape(-16, -19, 33, 18, 24);
+    shape(-15, -19, 29, 17, 25);
+    shape(-15, -18, 28, 1, 26);
+    shape(-2, -19, 5, 8, 27);
+    if (open) {
+      poly([x - 17 * s, y - 20 * s, x - 21 * s, y - 14 * s, x - 5 * s, y - 14 * s, x, y - 20 * s], 23);
+      poly([x + 17 * s, y - 20 * s, x + 21 * s, y - 14 * s, x + 5 * s, y - 14 * s, x, y - 20 * s], 23);
+      shape(-16, -19, 32, 3, 26);
+    } else {
+      shape(-18, -23, 37, 6, 0);
+      shape(-17, -22, 35, 4, 26);
+      shape(-3, -22, 7, 4, 27);
+      shape(-16, -22, 30, 1, 27);
+    }
+    shape(5, -10, 7, 6, 27);
+    shape(6, -9, 5, 1, 23);
+    shape(6, -7, 3, 1, 24);
+    shape(-12, -6, 2, 3, 23);
+    shape(-13, -6, 4, 1, 23);
+    shape(-11, -7, 1, 1, 23);
+  }
+  function boxGame(r) {
+    const b = r.box,
+      t = r.time,
+      lanes = [32, 82, 132];
+    box(0, 77, 164, 35, 4);
+    for (let y = 77; y < 112; y += 12) {
+      box(0, y, 164, 1, 2);
+      box((y * 7) % 110, y, 1, 12, 2);
+    }
+    for (let i = 0; i < 3; i++) {
+      const x = lanes[i];
+      shadow(x, 87, 20);
+      box(x - 8, 94, 17, 14, 2);
+      box(x - 7, 95, 15, 12, 6);
+      if (i === 1) box(x - 3, 101, 7, 2, 0);
+      else path([x + (i - 1) * -3, 97, x + (i - 1) * 2, 100, x + (i - 1) * -3, 104], 0, 2);
+    }
+    const indices = [0, 1, 2];
+    const swap = b.phase === 'swap' && b.swaps[b.step];
+    if (swap) indices.sort((i, j) => Number(i === swap[0]) - Number(j === swap[0]));
+    for (const i of indices) {
+      let x = lanes[i],
+        y = 86;
+      if (swap && swap.includes(i)) {
+        const f = 0.5 - 0.5 * cos(b.progress * PI);
+        x += (lanes[swap[0] + swap[1] - i] - x) * f;
+        y += (swap[0] === i ? -36 : 7) * sin(PI * b.progress);
+      }
+      const peek = b.phase === 'peek' && i === b.initial,
+        show = b.phase === 'show' && i === b.answer;
+      if (peek || show) {
+        const offset = peek ? Math.max(0, b.progress - 0.65) * 60 : 0;
+        head(x, y - 30 + offset, t, show && i === b.choice ? 'happy' : 'box', -2, 0, 0.61);
+      } else if (b.phase === 'guess') {
+        if (b.ear && b.progress > 0.3 && b.progress < 0.75 && i === b.answer) {
+          poly([x + 4, y - 23, x + 14, y - 32, x + 15, y - 23], 10);
+          poly([x + 8, y - 23, x + 13, y - 29, x + 13, y - 23], 15);
+        }
+        const q = y - 42 + round(sin(7 * t + i));
+        path([x - 4, q + 3, x - 4, q + 1, x + 3, q + 1, x + 4, q + 4, x, q + 7, x, q + 9], 0, 2);
+        box(x, q + 12, 2, 2, 0);
+      }
+      carton(x, y, 1, show || peek);
+      if (peek || show) {
+        oval(x - 8, y - 20, 3, 2, 13);
+        oval(x + 8, y - 20, 3, 2, 13);
+      }
+      if (b.phase === 'show' && i === b.choice) {
+        if (show) path([x - 7, 29, x - 2, 34, x + 8, 23], 1, 3);
+        else {
+          line(x - 4, 27, x + 4, 35, 0, 2);
+          line(x - 4, 35, x + 4, 27, 0, 2);
+        }
+      }
+    }
+    for (let i = 0; i < 5; i++) box(66 + i * 7, 17, 4, 3, i <= b.number ? 1 : 4);
+  }
+  function sunshineGame(r) {
+    const a = r.sun,
+      t = r.time;
+    const toX = (lane) => 31 + lane * 51;
+    const travel = Math.min(1, a.phase / 0.41);
+    const sun = toX(a.from + (a.spot - a.from) * (0.5 - 0.5 * cos(travel * PI)));
+    box(0, 14, 164, 76, 3);
+    for (let i = 0; i < 3; i++) {
+      const x = toX(i);
+      box(x - 23, 16, 47, 72, 5);
+      oval(x - 8, 36 + sin(t + i) * 2, 12, 3, 6);
+      oval(x - 4, 33 + sin(t + i) * 2, 6, 3, 6);
+      poly([x - 23, 66, x - 4, 39, x + 23, 67, x + 23, 87, x - 23, 87], 4);
+      poly([x - 14, 53, x - 4, 39, x + 7, 54, x, 50, x - 3, 55, x - 7, 49], 7);
+      box(x - 23, 65, 47, 2, 3);
+    }
+    box(0, 85, 164, 27, 3);
+    box(0, 88, 164, 12, 6);
+    box(0, 102, 164, 10, 5);
+    const light = round(sun);
+    poly([light - 7, 27, light + 7, 27, light + 24, 95, light - 24, 95], 27);
+    oval(light, 94, 24, 5, 8);
+    oval(light, 92, 22, 4, 9);
+    for (let i = 0; i < 8; i++) {
+      const ang = (PI * i) / 4 + t * 0.35;
+      line(light + cos(ang) * 10, 29 + sin(ang) * 10, light + cos(ang) * 12, 29 + sin(ang) * 12, 8, 2);
+    }
+    oval(light, 29, 8, 8, 8);
+    oval(light, 29, 6, 6, 9);
+    const pot = toX(a.plant);
+    shadow(pot, 93, 13);
+    const down = Math.min(1, Math.max(0, (a.phase - 0.16) / 0.28));
+    plant(pot, round(54 + 38 * down), 6, t);
+    if (a.phase < 0.44) path([pot - 5, 72, pot, 77, pot + 5, 72], 0, 2);
+    const x = toX(r.runner);
+    const hop = abs(sin(r.runner * PI)) * 9;
+    oval(x, 83 - hop, 14, 9, 10);
+    oval(x, 82 - hop, 13, 8, 14);
+    oval(x - 8, 90 - hop, 5, 3, 13);
+    oval(x + 8, 90 - hop, 5, 3, 13);
+    head(x, 68 - hop, t, a.scored ? 'happy' : a.blocked ? 'refuse' : 'idle', -2, 0, 0.68);
+    for (let i = 0; i < 3; i++) {
+      const y = toX(i);
+      box(y - 11, 103, 22, 4, 4);
+      if (i === a.spot) box(y - 11, 103, Math.min(22, (22 * a.warm) / 0.43), 4, 0);
+    }
+    if (a.scored) heart(x, 31, true, 0);
+    if (a.blocked) {
+      line(pot - 4, 34, pot + 4, 42, 0, 2);
+      line(pot + 4, 34, pot - 4, 42, 0, 2);
+    }
+  }
+  // Eight separate, replayable pixel scenes. These use the live Ted renderer,
+  // never photos, CSS silhouettes or screenshots of game states.
+  function memory(index, t) {
+    P = day;
+    box(0, 0, W, H, 6);
+    if (index === 0) {
+      room(t, [-1, -1, -1, -1], false);
+      bowl(118, true, t, false);
+      cat(t, 'eat', 0.5, 0, -2);
+      for (let i = 0; i < 3; i++) heart(46 + 22 * i, 12 + sin(t * 3 + i) * 4);
+    } else if (index === 1) {
+      for (let i = 0; i < 10; i++) box(0, 8 + i * 10, W, 1, 5);
+      box(0, 88, W, 24, 4);
+      shadow(105, 101, 43);
+      head(101, 45, t, 'box', -2, 0.2, 1.2);
+      carton(103, 102, 2, true);
+      paw(86, 63);
+      paw(119, 63);
+      bowl(26, true, t, true);
+      thought(t, 0);
+    } else if (index === 2) {
+      box(0, 72, W, 40, 4);
+      for (let i = 0; i < 3; i++) {
+        const x = 29 + i * 53;
+        box(x - 21, 7, 42, 48, 1);
+        box(x - 19, 9, 38, 44, 5);
+        if (!i) burger(x, 32);
+        else if (i === 1) plant(x, 50, 6, t);
+        else fish(x, 32);
+      }
+      oval(82, 95, 31, 19, 13);
+      head(82, 72, t, 'happy', -2, 0, 1.05);
+      paw(67, 101);
+      paw(96, 101);
+      burger(23, 85);
+      burger(26, 99);
+      plant(138, 103, 6, t);
+    } else if (index === 3) {
+      for (let i = 0; i < 3; i++) {
+        carton(24 + i * 58, 108);
+        carton(24 + i * 58, 84);
+      }
+      carton(24, 60);
+      carton(140, 60);
+      head(82, 47, t, 'idle', 11, 0, 1.2);
+      carton(82, 105, 2, true);
+      paw(67, 66);
+      paw(99, 66);
+    } else if (index === 4) {
+      box(0, 0, 164, 112, 5);
+      for (let i = 0; i < 5; i++) oval(15 + i * 41 + sin(0.3 * t) * 6, 28 + (i % 2) * 10, 17, 4, 7);
+      oval(115, 20, 13, 13, 8);
+      oval(115, 20, 11, 11, 9);
+      poly([97, 23, 115, 23, 103, 100, 8, 100], 27);
+      box(0, 86, 164, 26, 3);
+      box(0, 89, 164, 14, 6);
+      oval(62, 93, 46, 7, 9);
+      plant(134, 94, 6, t);
+      cat(t, 'sleep', 1, 1, -2);
+    } else if (index === 5) {
+      room(t, [2, 4, 6, -1], false);
+      cat(t, 'pet', 0.38, 2, -2);
+      carton(72, 105, 2, true);
+      paw(55, 65);
+      paw(89, 65);
+    } else if (index === 6) {
+      room(t, [1, -1, 7, 11], true);
+      cat(t, 'idle', 0, 2, 11);
+      for (let i = 0; i < 3; i++) fish(33 + i * 41, 13 + round(sin(t * 2 + i) * 4));
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const a = (i * PI) / 6 + t * 0.05;
+        poly(
+          [82, 50, 82 + cos(a) * 116, 50 + sin(a) * 116, 82 + cos(a + 0.3) * 116, 50 + sin(a + 0.3) * 116],
+          27,
+        );
+      }
+      oval(82, 92, 39, 26, 11);
+      oval(82, 93, 37, 25, 14);
+      head(82, 43, t, 'idle', -2, 0, 1.35);
+      path([58, 71, 83, 96, 103, 71], 1, 4);
+      oval(83, 93, 15, 15, 23);
+      oval(83, 93, 13, 13, 8);
+      oval(83, 93, 11, 11, 9);
+      fish(83, 93, 8, 23);
+    }
+    if (index >= 3)
+      for (let i = 0; i < 7; i++)
+        sparkle([12, 139, 28, 126, 148, 37, 157][i], 8 + ((i * 37) % 70), 2 + round(sin(t * 2 + i)), 7);
   }
   function game(r) {
     P = day;
@@ -642,8 +1021,8 @@ window.TedPixels = function TedPixels(canvas) {
       oval(42, 61, 20, 10, 3);
       box(18, 70, 48, 4, 1);
       box(18, 74, 48, 3, 4);
-      collar(46, 62, -1);
-      head(43, 42, t, r.fx && r.good ? 'happy' : 'idle', -1);
+      if (r.collar !== false) collar(46, 62, -1);
+      head(43, 42, t, r.fx && r.good ? 'happy' : 'idle', -1, 0, 0.86);
       const x = 85 + sin(t * 4) * 9 - (r.fx && r.good ? 22 : 0);
       line(55, 64, x, 57, 0, 7);
       line(56, 65, x, 58, 3, 5);
@@ -656,7 +1035,9 @@ window.TedPixels = function TedPixels(canvas) {
       poly([u - 6, 79, u + 6, 79, u, 86], 0);
       box(u - 1, 85, 3, 18, 0);
       box(u, 87, 1, 12, 5);
-    } else {
+    } else if (r.mode === 3) boxGame(r);
+    else if (r.mode === 4) sunshineGame(r);
+    else {
       box(0, 65, W, 5, 1);
       box(0, 70, W, 6, 3);
       for (let x = -15; x < 175; x += 15) {
@@ -689,5 +1070,5 @@ window.TedPixels = function TedPixels(canvas) {
     }
     box(0, 0, 164, 14, 6);
   }
-  return { home, game };
+  return { home, game, memory };
 };
