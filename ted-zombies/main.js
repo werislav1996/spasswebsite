@@ -34,6 +34,12 @@ resize();addEventListener('resize',resize);
 function snow(t){
   wg.clearRect(0,0,innerWidth,innerHeight);
   if(opts.reduce)return;
+  // A splice passing the projector gate leaves a few brief emulsion scratches.
+  const frame=Math.floor(t*14);
+  if(frame%61<4){
+    wg.fillStyle='#fce8c226';
+    wg.fillRect(innerWidth*(.65+.29*Math.sin(Math.floor(frame/61)*2.2)),0,1,innerHeight);
+  }
   for(const [u,v,k] of flakes){
     const x=(u*innerWidth+t*(7+k*17)+Math.sin(t+v*12)*7)%innerWidth,y=(v*innerHeight+t*(9+k*20))%innerHeight;
     wg.fillStyle=k>.95?'#ff994099':'#dff4ff4d';wg.fillRect(x,y,.55+k*1.45,.7+k*1.4)
@@ -41,7 +47,7 @@ function snow(t){
 }
 function updateOptions(){
   document.body.classList.toggle('touch',opts.touchOpt);
-  $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);
+  $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);txt('stub',R.names[opts.hero]);
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
   $('trackMode').value=opts.trackMode;
   txt('fileName',snd.title+(snd.local?' · nur in dieser Sitzung':' · Originalaufnahme'));
@@ -78,7 +84,7 @@ function guide(){
     html='<div id="floor">'+R.rooms.map((name,i)=>{
       const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
       return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
-    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
+    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
     html=info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
@@ -266,6 +272,8 @@ function hud(force=false){
   if(previousWave!==m.round){roundMark(m.round);previousWave=m.round}
   if(prevZone!==m.room){txt('zone',R.rooms[m.room]);prevZone=m.room}
   txt('mission',!m.power?'STROM  /  KINOSAAL':m.reels.size<3?'FILMROLLEN  '+m.reels.size+' / 3':!m.song?'ZUR VORFÜHRUNG':'GONDEL AB RUNDE 15');
+  $('hud').classList.toggle('hunt',!!m.hounds&&!m.countdown);
+  txt('signal',m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':'');
   txt('pts',m.points.toLocaleString('de-CH')+' P');$('hp').style.width=p.hp/m.maxHP*100+'%';$('stam').style.width=p.stamina*100+'%';
   txt('wave',m.hounds?'TEDS JAGD':m.silent?'STUMMFILM':m.premiere?'PREMIERE':'RUNDE '+Math.max(m.round,1));
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');
@@ -281,17 +289,21 @@ function hud(force=false){
     $('press').style.color=R.tierColors[pack.next];
   }
   txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
-  const drinks=[...m.perks].map(i=>'<b title="'+R.perks[i][0]+'" style="background:'+['#9c521e','#246343','#214d78','#a22527','#6a3a8e'][i]+'">'+['K','M','S','P','F'][i]+'</b>').join('');
+  const drinks=[...m.perks].map(i=>'<b title="'+R.perks[i][0]+'" style="--soda:'+['#9c521e','#246343','#214d78','#a22527','#6a3a8e'][i]+'">'+['K','M','S','P','F'][i]+'</b>').join('');
   if($('drinks').dataset.content!==drinks){$('drinks').innerHTML=drinks;$('drinks').dataset.content=drinks}
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
   if(busy)txt('hint',m.slots[1-m.slot]?'⇄ Zweiter Platz verfügbar':'Das Modell kommt automatisch zurück');
+  else if(s?.kind==='phone'&&m.calls.has(s.id)&&m.lineBusy>0)txt('hint','');
   else if(m.inspection)txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family]));
   else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
   $('hit').style.opacity=t<hitAt?1:0;
+  const punch=opts.reduce?0:Math.max(0,hitAt-t)/.16;
+  $('hit').style.transform='translate(-50%,-50%) rotate(45deg) scale('+(1+punch*.36)+')';
+  $('cross').style.transform='translate(-50%,-50%) scale('+(m.focus?.68:1+punch*.18)+')';
   $('cross').style.visibility=m.inspection?'hidden':'';
   if(!opts.captions)captionAt=0;
   if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
@@ -303,7 +315,12 @@ function events(){
     world.event(e,m);snd.cue(e,m);
     switch(e.type){
       case 'say':message(e.text);break;
-      case 'shot':if(e.target)hitAt=m.time+.13;break;
+      case 'shot':
+        if(e.target){
+          hitAt=m.time+(e.crit?.19:.14);
+          $('hit').classList.toggle('critical',!!e.crit);
+        }
+        break;
       case 'down':popAt=timed('pointsPop','+'+e.score)+.58;break;
       case 'round':
         banner(m.hounds?'TEDS HÖLLENJAGD':m.premiere?'PREMIERE · '+e.n:m.silent?'STUMMFILM':'RUNDE '+e.n);
@@ -313,6 +330,7 @@ function events(){
         break;
       case 'buy':
         m.inspection=null;
+        if(e.kind==='phone')director.phone(m.time,e.id);
         if(e.kind==='power')request('power');
         if(e.kind==='music')request('secret',3);
         if(e.kind==='box')request(e.received?'takeBox':'openBox',1);
@@ -341,9 +359,10 @@ function events(){
   }
   const cue=director.next(m.time);
   if(cue){
-    const {clip,source}=cue;
+    const {clip,source,speaker}=cue;
+    const name=speaker?'☎ '+R.names[['martin','lara','diana'].indexOf(speaker)]:source?R.names[source.type]:'Kinodirektor';
     snd.speak(m,clip,source);
-    quote((source?R.names[source.type]:'Kinodirektor')+' · «'+clip[2]+'»',clip[1]+.26);
+    quote(name+' · «'+clip[2]+'»',clip[1]+.26);
   }
 }
 let err=false;

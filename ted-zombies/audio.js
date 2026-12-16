@@ -213,12 +213,24 @@ class Director{
     this.pending.sort((a,b)=>b.priority-a.priority);
     this.pending.length=Math.min(this.pending.length,3);
   }
+  phone(time,id){
+    // Paired lines use the same voice master as the wandering guests.
+    const calls=[
+      [['martin',5],['lara',20]],
+      [['martin',2],['diana',15]],
+      [['diana',19],['lara',22]]
+    ];
+    this.pending=this.pending.filter(p=>p.priority>=4);
+    for(const [key,i] of calls[id]){
+      this.pending.push({key,clip:dialogue[key][i],speaker:key,priority:3.5,expires:time+8});
+    }
+  }
   next(time){
     this.pending=this.pending.filter(p=>p.expires>=time);
     const p=this.pending[0];
     if(!p||time<this.until&&p.priority<=this.priority&&p.priority<4)return null;
     this.pending.shift();
-    const clip=this.draw(p.key);
+    const clip=p.clip||this.draw(p.key);
     this.priority=p.priority;this.until=time+clip[1]+.29;
     if(p.source)this.lastChatter=time;
     return {...p,clip};
@@ -432,8 +444,8 @@ class Sound{
     if(now<this.scanAt)return;
     this.scanAt=now+.055;this.space(m.room);
     const duck=this.opts.voices>0&&this.line&&this.playing.has(this.line);
-    const specialRound=(m.hounds||m.silent)&&!m.countdown;
-    this.bus.gain.setTargetAtTime(specialRound?.001:duck?.39:.8,now,.12);
+    const specialRound=m.interlude;
+    this.bus.gain.setTargetAtTime(specialRound||m.onAir?.001:duck?.32:.76,now,.12);
     if(m.player.hp<=35&&now>=this.heartAt){
       this.heartAt=now+.64;
       this.tone(92,42,.176,.34);this.tone(77,40,.15,.27,'sine',.185);
@@ -472,6 +484,10 @@ class Sound{
       if(beat===e.heard)continue;e.heard=beat;
       if(this.playing.size>13)continue;
       const clear=m.clear(m.player,e);
+      if(e.crawl){
+        this.playSample(m,e,this.buf,this.fx,clear?.21:.09,.49,.18,.46,1550);
+        continue;
+      }
       this.playSample(m,e,this.buf,this.fx,clear?.34:.17,e.type===3?1.43:.83,Math.random()*.48,.21,clear?1050:360);
     }
     if(now>this.airAt){
@@ -481,19 +497,70 @@ class Sound{
       if(m.power&&m.room===4)for(let i=0;i<13;i++)this.noise(1920,.063,.024,.1*i);
     }
   }
+  // Sixteen bars, one beat every 400 ms. Derive the playhead from the match
+  // clock so pausing or changing the sound options never queues an extra bar.
+  musicBox(m){
+    const i=Math.min(47,Math.floor((19.2-m.encoreLeft)*2.5+1e-5));
+    if(this.waltzBeat===i)return;
+    this.waltzBeat=i;
+    const melody=[12,15,19,22,20,19,17,12,15,14,10,7,8,12,15,19,17,15,14,11,7,12,0,7,
+      24,22,19,20,19,15,17,20,24,23,19,14,15,12,8,11,14,17,15,14,11,12,0,0];
+    const bass=[-12,-4,-7,-5,-4,-7,-5,-12,-12,-4,-7,-5,-4,-5,-5,-12][Math.floor(i/3)];
+    const hz=n=>220*2**(n/12);
+    if(i%3===0)this.tone(hz(bass),hz(bass)*.99,1.17,.158,'triangle',0,true);
+    else for(const n of [bass+12,bass+19])this.tone(hz(n),hz(n),.29,.051,'sine',0,true);
+    if(melody[i]){
+      const f=hz(melody[i]);
+      this.tone(f,f*.997,.88,.16,'sine',0,true);
+      this.tone(f*2.004,f*2,.32,.041,'triangle',.017,true);
+    }
+  }
   cue(e,m){
     this.transition(e,m);
     const chime=(ns)=>ns.forEach((v,i)=>this.tone(v,v*1.005,.48,.18,'triangle',i*.09));
     switch(e.type){
+      case 'ring':
+        for(const d of [0,.44])for(let i=0;i<5;i++){
+          this.tone(903,882,.114,.061,'triangle',d+.048*i);
+          this.tone(1244,1228,.095,.043,'sine',d+.048*i);
+        }break;
+      case 'encore':this.waltzBeat=-1;this.next=0;break;
+      case 'storm':
+        this.noise(5600,.36,.39);this.noise(286,2.2,.66,.12);
+        this.tone(93,26,1.83,.39,'triangle',.21);this.noise(196,1.61,.49,.55);break;
+      case 'outage':
+        this.noise(5400,.18,.17);this.tone(154,27,.62,.09,'sawtooth');
+        this.noise(2870,.09,.13,.78);this.tone(58,113,.36,.078,'triangle',.79);break;
+      case 'tedBox':
+        for(let i=0;i<3;i++){
+          this.tone(400+i*65,766,.19,.13,'triangle',i*.45);
+          this.tone(760,248,.34,.13,'triangle',.16+i*.45);
+        }
+        this.noise(960,.54,.42,1.54);break;
       case 'packReady':
         chime([523,659,784,1047]);this.noise(4110,.26,.2);break;
       case 'pulse':
         this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
       case 'arc':if(e.id===17)this.tone(726,277,.19,.082,'triangle');break;
-      case 'shot':this.blast(e);break;
+      case 'shot':
+        this.blast(e);
+        if(e.target){
+          this.noise(e.crit?5200:1700,.09,.19);
+          this.tone(e.crit?1460:570,e.crit?910:220,.095,.1,'sine',.036);
+        }
+        break;
       case 'hurt':this.noise(1000,.55,.5);this.tone(176,41,.55,.32);break;
       case 'buy':if(e.kind==='music'){this.syncTrack(m,true);break}
-        if(e.kind==='door'||e.kind==='power'){
+        if(e.kind==='phone'){
+          this.noise(4400,.13,.23);this.tone(426,426,.22,.055);
+          this.noise(3400,.78,.046,.18);
+        }else if(e.kind==='box'&&!e.received){
+          this.noise(660,.42,.33);this.tone(126,256,.39,.096,'triangle');
+          for(let j=0,time=.12;j<17;j++,time+=.075+.012*j){
+            this.tone(330*2**((j*7%14)/12),200,.096,.083,'triangle',time);
+            this.noise(3700,.047,.093,time);
+          }
+        }else if(e.kind==='door'||e.kind==='power'){
           this.noise(590,.81,.65);this.tone(75,33,.92,.32);
           this.tone(146,322,.63,.053,'sawtooth',.06);this.noise(3200,.12,.21,.67);
         }
@@ -507,8 +574,10 @@ class Sound{
         }
         else if(e.kind==='perk'){
           this.noise(6500,.54,.085);
+          this.tone(1230,1980,.11,.1,'sine',.23);this.noise(9300,.56,.096,.22);
+          this.tone(715,510,.095,.069,'triangle',.85);
           const tunes=[[3,7,10,7,15,10,12,15],[7,11,14,11,12,16,19,14],[2,6,9,14,9,14,18,21],[-2,3,7,3,-2,7,10,15],[12,16,19,24,21,19,16,12]];
-          this.motif(tunes[e.id],[.134,.179,.098,.185,.112][e.id]);
+          this.motif(tunes[e.id],[.134,.179,.098,.185,.112][e.id],['triangle','sine','square','triangle','sine'][e.id],e.id===2?.054:.114);
           for(let j=0;j<3;j++)this.tone(290+j*25,140,.14,.09,'sine',.31+j*.163);
         }
         else chime([311,466,622]);break;
@@ -541,6 +610,7 @@ class Sound{
   tick(m){
     if(!this.c)return;
     this.ambience(m);
+    if(m.onAir){this.musicBox(m);return}
     if(this.c.currentTime<this.next||m.silent&&m.countdown===0)return;
     if(m.hounds&&!m.countdown){
       const n=this.beat++%16;

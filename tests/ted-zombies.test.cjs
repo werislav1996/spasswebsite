@@ -267,3 +267,58 @@ test('Burgers burst on a timer and the independent ghost finds a guest before fa
     advance(m,delay);assert.ok(e.hp<hp);advance(m,5);assert.equal(m[key].length,0);
   }
 });
+test('All extensions work in any order, reject duplicate calls and play one independent encore',()=>{
+  for(const order of ['012','021','102','120','201','210']){
+    const m=all();m.countdown=120;m.power=false;
+    for(const id of order){
+      use(m,'phone',Number(id));m.use();
+      const n=m.calls.size;use(m,'phone',(Number(id)+1)%3);assert.equal(m.calls.size,n);
+      advance(m,7.1);
+    }
+    assert.equal(m.calls.size,3);assert.equal(m.onAir,true);assert.equal(m.points,50000);
+    assert.equal(m.reels.size,0);assert.equal(m.song,false);
+    advance(m,20);use(m,'phone',1);assert.equal(m.encore,'done');
+    assert.equal(m.events.filter(e=>e.type==='encore').length,1);
+    assert.equal(m.events.filter(e=>e.kind==='phone').length,3);
+  }
+});
+test('Phone conversations use two recorded speakers and yield to urgent boarding',()=>{
+  const {Director,dialogue}=loadAudio();
+  for(let i=0;i<3;i++){
+    const d=new Director();d.phone(1,i);
+    const a=d.next(1);assert.equal(d.next(1.1),null);
+    const b=d.next(1+a.clip[1]+.31);assert.notEqual(a.speaker,b.speaker);
+    for(const line of [a,b])assert.ok(dialogue[line.speaker].includes(line.clip));
+    d.phone(10,i);d.next(10);d.request(10.1,'gondola',4);
+    assert.equal(d.next(10.1).key,'gondola');assert.equal(d.pending.length,0);
+  }
+});
+test('Radio Rex waits for the end of a special wave and holds its place during the next one',()=>{
+  const m=all();m.round=4;m.skip();
+  assert.ok(m.hounds&&m.weather.storm);assert.equal(m.events.filter(e=>e.type==='storm').length,1);
+  m.encore='pending';m.lineBusy=.05;m.scenery(.1);
+  assert.equal(m.encore,'pending');m.countdown=12;m.scenery(.1);
+  assert.ok(m.onAir);m.scenery(2);const left=m.encoreLeft;
+  m.skip();assert.ok(m.silent);m.scenery(3);assert.equal(m.encoreLeft,left);assert.ok(!m.onAir);
+  m.countdown=12;m.scenery(1);assert.equal(m.encoreLeft,left-1);
+  assert.equal(fresh().encore,'idle');
+});
+test('Crawlers arrive after the opening waves, keep a low profile and never replace a hound',()=>{
+  for(const round of [1,2,3,5,10]){
+    const m=all();m.round=round-1;m.skip();m.id=6;m.spawn();
+    const e=m.enemies[0];assert.equal(e.crawl,round===3);
+    if(!e.crawl)continue;
+    Object.assign(e,{x:0,z:20.5,inside:true,stage:'walk',hp:500});
+    m.fire();assert.equal(e.hp,500);
+    m.player.pitch=-.22;m.cool=0;m.fire();assert.ok(e.hp<500);
+    assert.equal(e.flinch,2);
+  }
+});
+test('The previous box is a short visual farewell with no duplicate purchase',()=>{
+  const m=all();m.countdown=60;m.drawsLeft=1;use(m,'box');
+  advance(m,3.2);m.use();assert.equal(m.departure.room,3);assert.notEqual(m.boxRoom,3);
+  const paid=m.points;m.use();assert.equal(m.points,paid);
+  assert.equal(m.events.filter(e=>e.type==='tedBox').length,1);
+  advance(m,2.6);assert.equal(m.departure,null);assert.equal(m.offer,null);
+  assert.equal(fresh().departure,null);
+});

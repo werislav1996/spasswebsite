@@ -98,6 +98,11 @@ for(const [r,side,offset] of [[7,3,4.45],[7,1,4.45],[7,3,-4.45],[7,1,-4.45],[6,2
   const c=center(r),[dx,dz]=sides[side];
   windows.push({r,kind:'window',side,id:windows.length,x:c.x+dx*7.9+Math.abs(dz)*offset,z:c.z+dz*7.9+Math.abs(dx)*offset,dx,dz,face:Math.atan2(-dx,-dz)});
 }
+// The three extension phones form a side story independent of the film reels.
+site(7,'phone',-4,7.7,0,S);
+site(6,'phone',4.55,7.7,1,S);
+site(8,'phone',-4.55,7.7,2,S);
+const phones=sites.filter(s=>s.kind==='phone');
 const all=[...sites,...windows,...gates];
 const cabinets=sites.filter(s=>['perk','upgrade','power','cable','refill','box','music','snow'].includes(s.kind));
 const corridors=gates.filter((_,i)=>i%2===0);
@@ -112,6 +117,8 @@ class Match{
     this.open=new Set([7]);this.power=false;this.version=0;
     this.boards=windows.map(()=>3);this.reels=new Set();this.song=false;
     this.burgers=[];this.ghosts=[];this.echoes=[];this.pack=null;this.slots=[inventory(0),null];this.slot=0;this.perks=new Set();this.lives=0;
+    this.calls=new Set();this.encore='idle';this.encoreLeft=0;this.lineBusy=0;this.ringAt=4;
+    this.departure=null;this.weatherAt=13;this.weather=null;this.roundAt=0;
     this.boxRoom=3;this.drawsLeft=5+Math.floor(random()*4);this.pity=0;this.offer=null;
     this.enemies=[];this.pickups=[];this.effects={double:0,freeze:0,snow:0,gold:0};this.snowWait=0;
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
@@ -120,6 +127,8 @@ class Match{
     this.map=new Int16Array(gridSize**2);this.grid=new Uint8Array(gridSize**2);
     this.rebuild();
   }
+  get interlude(){return (this.hounds||this.silent)&&!this.countdown}
+  get onAir(){return this.encore==='playing'&&!this.interlude}
   get item(){return this.slots[this.slot]}
   get maxHP(){return this.perks.has(3)?150:100}
   get room(){return roomAt(this.player.x,this.player.z)}
@@ -242,6 +251,11 @@ class Match{
           if(this.offer.wait>0)locked='Die Filmrolle läuft …';
           else{take=this.offer.id;title=gear[take].name+' nehmen · '+Math.ceil(this.offer.ttl)+' s'}
         }else{cost=950;title='Waffenbox öffnen'}break;
+      case 'phone':
+        title='Hörer abnehmen · Apparat 0'+(id+1);
+        if(this.calls.has(id))locked=this.lineBusy>0?'Am Apparat …':'Leitung tot';
+        else if(this.lineBusy>0)locked='Leitung besetzt';
+        break;
       case 'reel':title='Filmrolle einsammeln';break;
       case 'music':title='Geheimvorstellung starten';
         if(this.song)locked='Vorstellung läuft bereits';
@@ -280,8 +294,10 @@ class Match{
     if(this.drawsLeft>0)return;
     const choices=[0,3,5].filter(n=>this.open.has(n)&&n!==this.boxRoom);
     if(choices.length){
+      this.departure={room:this.boxRoom,start:this.time};
+      this.event('tedBox',{room:this.boxRoom});
       this.boxRoom=choices[Math.floor(this.random()*choices.length)];
-      this.say('Die Box wandert ins nächste Zimmer · '+rooms[this.boxRoom]);this.version++;
+      this.version++;
     }
     this.drawsLeft=5+Math.floor(this.random()*4);
   }
@@ -307,10 +323,15 @@ class Match{
       case 'wall':this.restock(this.slots.find(w=>w?.id===id));break;
       case 'refill':this.restock(this.item);break;
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
-      case 'perk':this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
+      case 'perk':this.lastDrink={at:this.time,id};this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
       case 'upgrade':
         this.reload=0;this.inspection=null;
         this.pack={item:this.item,left:cycleTime,slot:this.slot,next:this.item.level+1};
+        break;
+      case 'phone':
+        this.calls.add(id);this.lineBusy=7;
+        this.say('Nebenstelle 0'+(id+1)+' · Verbunden');
+        if(this.calls.size===3)this.encore='pending';
         break;
       case 'reel':this.reels.add(id);this.version++;this.say(this.reels.size===3?'Alle Rollen · Zur Vorführung!':'Filmrolle gefunden · '+this.reels.size+' / 3');break;
       case 'music':this.song=true;this.say('Die geheime Vorstellung beginnt');break;
@@ -332,10 +353,14 @@ class Match{
     this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
-    this.round++;this.repairs=0;this.countdown=0;this.remaining=Math.min(72,3*this.round+3);
+    this.roundAt=this.time;this.round++;this.repairs=0;this.countdown=0;this.remaining=Math.min(72,3*this.round+3);
     this.nextSpawn=.2;this.premiere=this.round%10===0;this.hounds=!this.premiere&&this.round%5===0;
     this.silent=!this.premiere&&!this.hounds&&this.round%6===0;
-    if(this.hounds)this.remaining=Math.min(28,5+this.round);
+    if(this.hounds){
+      this.remaining=Math.min(28,5+this.round);
+      this.weather={start:this.time,storm:true};this.weatherAt=this.time+5;
+      this.event('storm');
+    }
     this.event('round',{n:this.round});
   }
   spawn(){
@@ -350,6 +375,10 @@ class Match{
     const e={id:++this.id,type,boss,hp,max:hp,x:gate.x-gate.dx*.54,z:gate.z-gate.dz*.54,entry:gate,
       angle:gate.face,inside:false,stage:'entry',timer:1.05,hit:0,slow:0,charge:0,rest:2+this.random()*2,
       speed:([1.03,1.42,1.62,2.45][type]+Math.min(1.33,this.round*.066))*(boss?.88:1),walk:0,stuck:0};
+    // Use the existing spawn sequence so the variant never changes draw odds.
+    e.crawl=!boss&&type<2&&this.round>=3&&e.id%7===0;
+    e.gait=e.id%3;
+    if(e.crawl)e.speed*=.72;
     this.enemies.push(e);
     if(this.remaining>0)this.remaining--;
     this.event('arrive',{typeId:type,boss,source:e});
@@ -374,7 +403,7 @@ class Match{
       if(e.timer<=0){
         if(this.boards[e.entry.id]){
           this.boards[e.entry.id]--;if(!this.boards[e.entry.id])this.event('breach',{source:e});this.event('knock',{source:e});e.timer=.86;
-        }else{e.inside=true;e.stage='walk';e.timer=0}
+        }else{e.inside=true;e.stage='walk';e.timer=0;e.crossedAt=this.time}
       }
       return;
     }
@@ -427,7 +456,8 @@ class Match{
       const gap=dist(other,e);
       if(gap>.01&&gap<.86){const push=(.86-gap)*1.4/gap;vx+=(e.x-other.x)*push;vz+=(e.z-other.z)*push}
     }
-    const step=dt*e.speed*(e.slow>0||this.effects.snow>0?.32:1);
+    const stride=e.crawl?1+.33*Math.sin(e.walk*1.7):e.type===3?1:1+[.045,.18,.105][e.gait]*Math.sin(e.walk+e.id);
+    const step=dt*e.speed*stride*(e.slow>0||this.effects.snow>0?.32:1);
     const x=e.x,z=e.z;this.move(e,vx*step,vz*step);e.walk+=Math.hypot(e.x-x,e.z-z)*3.8;
     e.stuck=Math.hypot(e.x-x,e.z-z)<step*.12?e.stuck+dt:0;
     if(e.stuck>1){this.move(e,(target.x-e.x)*.25,(target.z-e.z)*.25);e.stuck=0}
@@ -525,9 +555,9 @@ class Match{
       const off=Math.abs(x*dz-z*dx);
       if(off>.48+range*spread||!this.clear(p,e))continue;
       const y=height(p.z,p.x)+1.56+Math.tan(p.pitch)*range-height(e.z,e.x);
-      const high=(e.type===3?1.2:2.07)*(e.boss?1.29:1);
+      const high=(e.crawl?.94:e.type===3?1.2:2.07)*(e.boss?1.29:1);
       const slack=assist?.65:.22;
-      if(y<-.12-slack||y>high+slack+(e.type===3?.38:0))continue;
+      if(y<-.12-slack||y>high+slack+(e.crawl&&range<2.45?.5:e.type===3?.38:0))continue;
       targets.push({e,range,crit:y>high*.72&&y<=high+.13});
     }
     targets.sort((u,v)=>u.range-v.range);
@@ -558,7 +588,7 @@ class Match{
   }
   damage(e,n){
     if(e.hp<=0)return;
-    e.hit=.19;e.hp-=n;
+    e.hit=.19;e.flinch=((e.flinch??e.id)+1)%3;e.hp-=n;
     if(e.hp>0)return;
     this.enemies.splice(this.enemies.indexOf(e),1);
     this.kills++;const score=this.pointsFor(e.boss?450:100);
@@ -582,9 +612,33 @@ class Match{
   skip(){
     if(this.countdown>0&&this.status==='play')this.startRound();
   }
+  scenery(dt){
+    if(this.departure&&this.time-this.departure.start>=2.5){
+      this.departure=null;this.say('Ted hat die Box versteckt · '+rooms[this.boxRoom]);
+    }
+    this.lineBusy=Math.max(0,this.lineBusy-dt);
+    if(this.lineBusy===0&&this.encore==='pending'&&!this.interlude){
+      this.encore='playing';this.encoreLeft=19.2;
+      this.say('Radio Rex · Walzer um Mitternacht');this.event('encore');
+    }else if(this.encore==='playing'){
+      if(this.onAir&&(this.encoreLeft-=dt)<=0){this.encore='done';this.encoreLeft=0}
+    }else if(!this.lineBusy&&this.calls.size<3&&this.time>=this.ringAt){
+      const phone=phones.find(s=>s.r===this.room&&!this.calls.has(s.id));
+      this.ringAt=this.time+(phone?19:2);
+      if(phone)this.event('ring',{source:phone});
+    }
+    if(this.time>=this.weatherAt){
+      const storm=this.hounds&&!this.countdown;
+      this.weatherAt=this.time+(storm?5.8:17)+Math.abs(Math.sin(this.id+this.time))*6;
+      if(!this.countdown&&!this.silent){
+        this.weather={start:this.time,storm};
+        this.event(storm?'storm':'outage');
+      }
+    }
+  }
   tick(dt,input={}){
     if(this.status!=='play')return;
-    this.time+=dt;
+    this.time+=dt;this.scenery(dt);
     if(this.pack&&(this.pack.left-=dt)<=0){
       const {item,next,slot}=this.pack;this.pack=null;
       item.level=next;item.ammo=gear[item.id].cap;item.reserve=gear[item.id].stock;
