@@ -385,3 +385,71 @@
     font-size: 20px;
   }
 }
+
+/* Keep the steering thumb free while the other thumb selects a hand or the pair. */
+#touch {
+  padding-inline: max(2%, env(safe-area-inset-left)) max(2%, env(safe-area-inset-right));
+}
+#touch div:last-child {
+  width: clamp(158px, 45vw, 210px);
+  grid-template-columns: minmax(44px, 28%) 1fr 1fr minmax(44px, 28%);
+  gap: 4px;
+}
+#touch div:last-child button {
+  grid-column: span 2;
+  min-width: 0;
+  padding: 3px 1px;
+}
+#touch div:last-child button[data-key="Space"] {grid-column: span 4}
+#touch div:last-child button.handControl {grid-column: span 1}
+#touch div:last-child button.bothHands {grid-column: span 2}
+#touch button {min-height: 44px}
+#touch .handControl, .splitKeys .handControl {
+  position: relative;
+  white-space: nowrap;
+  font-size: clamp(15px, 4.3vw, 19px);
+  line-height: 1;
+  padding-bottom: 5px;
+}
+#race .bothHands {
+  background: #951251ed;
+  border: 2px solid #ff9cd4;
+  box-shadow: inset 0 0 10px #ff4ea455;
+}
+#race[data-friendly='true'] .bothHands {background: #12536b; border-color: #79fff5}
+#race .handControl::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  width: var(--hand-ready,100%);
+  height: 3px;
+  background: var(--ice,#66ffeb);
+}
+#race .resting .handControl {background: #211b3de0}
+#race .handControl.active {background: #e83a8d; border-color: white}
+#race .splitKeys {gap: 2px; padding: 0 4px}
+#race .splitKeys button {min-width: 0; min-height: 44px; padding-inline: 0}
+#race .splitKeys .handControl {font-size: 14px}
+#race .splitKeys .bothHands {flex: 1.18}
+@media (max-width: 359px) and (orientation: portrait), (max-width: 706px) and (orientation: landscape) {
+  #race .splitKeys {display: grid; grid-template-columns: repeat(6, minmax(0,1fr))}
+  #race .splitKeys button {grid-column: span 1}
+  #race .splitKeys .handControl {grid-row: 1; grid-column: span 2}
+  #race .splitKeys [data-split="Space"] {grid-column: span 3}
+}
+@media (max-width: 359px) {
+  #touch div:first-child button {min-width: 46px}
+}
+
+/* Give simultaneous rider feedback and reactions their own space above the road. */
+@media (orientation: portrait) and (pointer: coarse), (orientation: portrait) and (max-width: 760px) {
+  #race:not(.split) #note {
+    top: max(156px, 21%);
+    font-size: clamp(19px, 5.3vw, 26px);
+  }
+  #race:not(.split) #quip:not([hidden]) {
+    top: calc(max(156px, 21%) + 34px);
+    font-size: clamp(15px, 4vw, 17px);
+    width: min(70vw, 246px);
+  }
+}

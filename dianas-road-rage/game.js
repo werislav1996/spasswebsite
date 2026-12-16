@@ -122,6 +122,7 @@ const defaults = {
   coins: 0,
   music: 0.35,
   fx: 0.65,
+  haptics: false,
   motor: 0.25,
   high: true,
   use3D: false,
@@ -151,6 +152,7 @@ const defaults = {
   photoWins: 0,
   difficulty: 1,
 };
+const raceContacts = new Map();
 const saveKey = 'diana.rage.v2';
 let save = { ...defaults },
   volatile = false;
@@ -230,6 +232,7 @@ const syncFocus = () => {
 };
 new MutationObserver(syncFocus).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 function home() {
+  clearTouchControls();
   roadAudio?.stop();
   if (g?.mode === 'duel') window.endDuel?.();
   state = 'home';
@@ -470,6 +473,8 @@ function options() {
       ) +
       button('Tipps · ' + (save.help ? 'An' : 'Aus'), 'save.help=!save.help;persist();options()') +
       (document.fullscreenEnabled ? button('Vollbild umschalten', 'screenToggle()') : '') +
+      (navigator.vibrate ? button('Gesten-Vibration · ' + (save.haptics ? 'An' : 'Aus'),
+        'save.haptics=!save.haptics;persist();options()') : '') +
       button('Steuerung', 'how()') +
       '<p><small>' +
       (volatile ? 'Speicherung nicht verfügbar' : 'Spielstand lokal auf diesem Gerät') +
@@ -489,7 +494,7 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy nutzt du die Tasten im Bild. Im Querformat hast du mehr Platz.</p>',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
     opened
       ? () => {
           $('sheet').innerHTML = old;
@@ -929,6 +934,7 @@ const lane = (n) => n - 1.5,
   bend = (z, i) => Math.sin(z / 105 + i * 2) * 0.7 + Math.sin(z / 54 + i) * 0.32;
 const tunnel = () => g && [2, 5, 7].includes(g.i) && g.z % 1000 > 650 && g.z % 1000 < 840;
 function start(mode, i) {
+  clearTouchControls();
   roadAudio?.stop();
   state = 'play';
   keys = {};
@@ -1025,16 +1031,7 @@ function start(mode, i) {
   }
   $('race').dataset.mode = mode;
   $('race').dataset.friendly = String(g.friendly);
-  for (const [key, side] of [
-    ['KeyQ', 'links'],
-    ['KeyE', 'rechts'],
-  ]) {
-    const btn = document.querySelector('[data-key="' + key + '"]');
-    if (!btn) continue;
-    const glyph = g.friendly ? '👍' : '🖕';
-    btn.textContent = key === 'KeyQ' ? glyph + ' L' : 'R ' + glyph;
-    btn.setAttribute('aria-label', (g.friendly ? 'Daumen hoch ' : 'Stinkefinger ') + side);
-  }
+  labelHands($('touch'), g.friendly);
   $('stage').textContent = tracks[i][0];
   $('note').textContent = '';
   hud();
@@ -1050,6 +1047,7 @@ function pause() {
     return;
   }
   if (state === 'play') {
+    clearTouchControls();
     state = 'paused';
     roadAudio?.stop();
     keys = {};
@@ -1269,14 +1267,41 @@ function reactToHand(both) {
   }
   return targets;
 }
+const handRest = 1.3;
+const touchHands = matchMedia('(pointer: coarse)');
+const calmHands = matchMedia('(prefers-reduced-motion: reduce)');
+function handLift(rider) {
+  if (!rider.hand || calmHands.matches) return rider.hand ? 1 : 0;
+  const f = clamp(Math.min((.9 - rider.hand) / .13, rider.hand / .18), 0, 1);
+  return f * f * (3 - 2 * f);
+}
+function labelHands(panel, friendly) {
+  const glyph = friendly ? '👍' : '🖕';
+  for (const btn of panel.querySelectorAll('button')) {
+    const code = btn.dataset.key || btn.dataset.split;
+    if (!['KeyQ', 'KeyE', 'BothHands'].includes(code)) continue;
+    const both = code === 'BothHands', left = code === 'KeyQ';
+    btn.classList.add('handControl');
+    btn.textContent = both ? glyph + glyph : left ? glyph + ' L' : 'R ' + glyph;
+    btn.setAttribute('aria-label', (friendly ? 'Daumen hoch' : 'Stinkefinger') +
+      (both ? ' mit beiden Händen' : left ? ' links' : ' rechts'));
+  }
+}
+function handMeter(panel, rider) {
+  const fill = Math.round((1 - clamp(rider.cool / handRest, 0, 1)) * 100);
+  if (panel.handFill === fill) return;
+  panel.handFill = fill;
+  panel.style.setProperty('--hand-ready', fill + '%');
+  panel.classList.toggle('resting', fill < 100);
+}
 function triggerHand(k) {
-  const both = held('KeyQ') && held('KeyE');
+  const both = k === 'BothHands' || (held('KeyQ') && held('KeyE'));
   if (g.crash > 0 || (g.cool && !(both && g.hand > 0.56 && g.side !== 2))) return;
   const second = both && g.cool;
   g.tips.hand = true;
   g.side = both ? 2 : k === 'KeyQ' ? -1 : 1;
   g.hand = 0.9;
-  g.cool = 1.3;
+  g.cool = handRest;
   if (!second) {
     save.gestures++;
     if (g.friendly) save.likes++;
@@ -1290,6 +1315,10 @@ function triggerHand(k) {
     tone(523, 0.19, 0.17, 'triangle');
     tone(784, 0.22, 0.15, 'triangle', 0.11);
   } else tone(400, 0.09, 0.18);
+  if (both) {
+    tone(g.friendly ? 1046 : 660, .16, .13, 'triangle', .075, g.friendly ? 1318 : 900);
+    if (k === 'BothHands' && save.haptics) navigator.vibrate?.(24);
+  }
 }
 function action(k) {
   if (state === 'replay') {
@@ -1308,7 +1337,7 @@ function action(k) {
     return;
   }
   if (state !== 'play' || g.t < 0) return;
-  if (k === 'KeyQ' || k === 'KeyE') triggerHand(k);
+  if (k === 'BothHands' || k === 'KeyQ' || k === 'KeyE') triggerHand(k);
   if (k === 'KeyH' && !g.horn) {
     g.horn = 1.6;
     g.tips.horn = true;
@@ -1651,13 +1680,17 @@ function cue() {
   if (g.rage >= 100 && !g.boost) return 'TURBO!';
   if (!save.help || save.played >= 3) return '';
   if (!g.help && g.t < 7) return '◀  LENKEN  ▶';
-  if (g.t > 6 && g.t < 10 && !g.tips.hand) return g.friendly ? '👍 DAUMEN HOCH!' : '🖕  LINKS ODER RECHTS';
+  if (g.t > 6 && g.t < 10 && !g.tips.hand) {
+    if (touchHands.matches) return g.friendly ? '👍👍 BEIDE DAUMEN!' : '🖕🖕 DOPPELSYMBOL ANTIPPEN';
+    return g.friendly ? '👍 DAUMEN HOCH!' : '🖕  LINKS ODER RECHTS';
+  }
   if (g.t > 12 && g.t < 16 && !g.tips.horn) return 'HUPEN MACHT PLATZ!';
   if (g.t > 19 && g.t < 23 && !g.tips.wheel) return g.friendly ? 'WHEELIE FÜR TURBO!' : 'WHEELIE FÜR WUT!';
   return '';
 }
 function hud() {
   if (!g) return;
+  handMeter($('touch'), g);
   const rank = 1 + g.npc.filter((a) => a.z > g.z).length;
   $('position').textContent =
     g.mode === 'endless'
@@ -1730,17 +1763,34 @@ document.addEventListener('visibilitychange', () => {
     pause();
   }
 });
-for (const b of document.querySelectorAll('[data-key]')) {
-  b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
-    b.classList.add('active');
-    press(b.dataset.key, true);
+// Track each contact independently, including simultaneous gestures in the two viewports.
+function clearTouchControls() {
+  for (const button of raceContacts.values()) button.classList.remove('active');
+  raceContacts.clear();
+}
+function bindRaceButton(button, setPressed) {
+  button.onpointerdown = e => {
+    if (state !== 'play' || e.button !== 0) return;
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    raceContacts.set(e.pointerId, button);
+    button.classList.add('active');
+    setPressed(true);
   };
-  b.onlostpointercapture = () => {
-    b.classList.remove('active');
-    press(b.dataset.key, false);
+  function release(e) {
+    if (raceContacts.get(e.pointerId) !== button) return;
+    raceContacts.delete(e.pointerId);
+    for (const other of raceContacts.values()) if (other === button) return;
+    button.classList.remove('active');
+    setPressed(false);
+  }
+  button.onpointerup = button.onpointercancel = button.onlostpointercapture = release;
+  button.onclick = e => {
+    if (e.detail === 0 && state === 'play') { setPressed(true); setPressed(false); }
   };
 }
+for (const b of document.querySelectorAll('[data-key]'))
+  bindRaceButton(b, down => press(b.dataset.key, down));
 function poll() {
   let p;
   try {

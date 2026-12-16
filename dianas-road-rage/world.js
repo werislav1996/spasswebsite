@@ -903,20 +903,22 @@
       move = 0.07 * Math.sin(worldTime * 7);
     for (let s of [-1, 1]) {
       const raised = Boolean(a.hand > 0 && (a.side === s || a.side === 2));
-      const hx = s * (raised ? 1.004 : fall ? 0.94 : 0.56),
-        hy = raised ? 2.11 + move : fall ? 1.94 : 1.32;
-      const elbowX = s * (raised ? 0.78 : 0.645),
-        elbowY = raised ? 1.67 + move : 1.38;
+      const lift = raised ? handLift(a) : 0;
+      const hx = s * (fall ? 0.94 : .56 + .444 * lift),
+        hy = fall ? 1.94 : 1.32 + (.79 + move) * lift;
+      const elbowX = s * (.645 + .135 * lift),
+        elbowY = 1.38 + (.29 + move) * lift;
+      const handZ = -.283 + .443 * lift;
       rod(s * 0.272, torso + 0.21, 0.07, elbowX, elbowY, 0.182, 0.221, tint);
-      rod(elbowX, elbowY, 0.182, hx, hy, raised ? 0.16 : -0.283, 0.19, tint);
+      rod(elbowX, elbowY, 0.182, hx, hy, handZ, 0.19, tint);
       rod(s * 0.27, torso + 0.24, 0.178, elbowX, elbowY + 0.025, 0.273, 0.047, white);
       part(sphere, elbowX, elbowY, 0.164, 0.228, 0.23, 0.227, ink3);
-      if (raised)
+      if (lift > .32)
         hand(
           s,
           hx,
           hy + 0.1,
-          0.21,
+          handZ + .05,
           !!(
             hero.friendly ||
             a.friendly ||
@@ -925,7 +927,7 @@
             hero.npc?.some((n) => n.id === 'ted')
           ),
         );
-      else part(sphere, hx, hy, -0.25, 0.247, 0.229, 0.241, tire);
+      else part(sphere, hx, hy, handZ + .033, 0.247, 0.229, 0.241, tire);
       rod(0.18 * s, 1.28, 0.29, 0.585 * s, 0.91, -0.16, 0.276, '#332649');
       rod(0.585 * s, 0.91, -0.16, 0.563 * s, 0.59, 0.42, 0.221, '#251d3a');
       box(0.568 * s, 0.526, 0.36, 0.27, 0.204, 0.437, ink3);

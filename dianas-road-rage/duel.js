@@ -27,21 +27,15 @@
       ['ArrowDown', '▼'],
       ['ArrowRight', '▶'],
       ['KeyQ', 'L'],
-      ['Space', 'Turbo'],
+      ['BothHands', 'Beide'],
       ['KeyE', 'R'],
+      ['Space', 'Turbo'],
     ]) {
       const btn = document.createElement('button');
       btn.textContent = text;
       btn.dataset.split = code;
-      btn.onpointerdown = (e) => {
-        btn.setPointerCapture(e.pointerId);
-        btn.classList.add('active');
-        send(n, code, true);
-      };
-      btn.onlostpointercapture = () => {
-        btn.classList.remove('active');
-        send(n, code, false);
-      };
+      if (code === 'BothHands') btn.className = 'bothHands';
+      bindRaceButton(btn, down => send(n, code, down));
       keysNode.append(btn);
     }
     return box;
@@ -117,16 +111,7 @@
     });
     race.dataset.friendly = String(friend);
     race.classList.add('split');
-    for (const btn of race.querySelectorAll(
-      '[data-split="KeyQ"],[data-split="KeyE"],[data-key="KeyE"],[data-key="KeyQ"]',
-    )) {
-      const left = (btn.dataset.split || btn.dataset.key) === 'KeyQ';
-      btn.textContent = (friend ? '👍 ' : '🖕 ') + (left ? 'L' : 'R');
-      btn.setAttribute(
-        'aria-label',
-        (friend ? 'Daumen hoch ' : 'Stinkefinger ') + (left ? 'links' : 'rechts'),
-      );
-    }
+    for (const panel of meters) labelHands(panel, friend);
     refreshDuel();
   };
   function asPeer(fn) {
@@ -277,6 +262,7 @@
       const box = meters[i],
         other = i ? g : window.duelPeer,
         delta = Math.round(r.z - other.z);
+      handMeter(box, r);
       box.querySelector('b').textContent =
         (i ? names[r.driver] : 'Diana') + ' · ' + Math.round(r.speed * 3.6) + ' km/h';
       box.querySelector('span').textContent =

@@ -7,15 +7,26 @@
   const HALF = PI / 2,
     R = 8 / HALF,
     WIDTH = 3.74;
-  const walls = [0xf2c67f, 0x82c6ad, 0xb3cce1, 0x8cbfa2, 0xe6a584];
-  const dado = [0x466a70, 0xd28750, 0x5579a4, 0x3d8978, 0x51647b];
-  const trim = [0x764126, 0x994823, 0x34557a, 0x24584b, 0x293f5b];
+  const walls = [
+    0xf2c67f, 0x82c6ad, 0xb3cce1, 0x8cbfa2, 0xe6a584, 0x88ddec, 0xf1bd81, 0xdb7157, 0x364261, 0x73a866,
+    0xaedadd,
+  ];
+  const dado = [
+    0x466a70, 0xd28750, 0x5579a4, 0x3d8978, 0x51647b, 0xe0ad79, 0x85462b, 0xad4c36, 0x213040, 0x45844a,
+    0x217f83,
+  ];
+  const trim = [
+    0x764126, 0x994823, 0x34557a, 0x24584b, 0x293f5b, 0x73443b, 0x673b25, 0x552b26, 0x101e2e, 0x685226,
+    0x253f59,
+  ];
   const cloth = [0xc04545, 0x288ba0, 0xe9972a, 0x6e93d1];
   const clamp = (x, a, b) => max(a, min(x, b));
 
   class Path {
     set(m) {
       this.s = m.distance;
+      this.rooms = m.rooms;
+      this.base = this.height(this.s);
       this.turn = m.turns.find((t) => t.z + 8 > this.s - 10 && t.z < this.s + 52);
       this.angle = this.X = this.Z = 0;
       if (this.turn) {
@@ -34,7 +45,17 @@
       this.z = -R * sin(a) - min(0, d);
       this.yaw = -this.turn.dir * a;
     }
+    height(s) {
+      let section = this.rooms[0];
+      for (const next of this.rooms) {
+        if (next.z > s) break;
+        section = next;
+      }
+      const f = clamp((s - section.z) / 39, 0, 1);
+      return section.height + section.rise * f * f * (3 - 2 * f);
+    }
     move(s) {
+      this.y = this.height(s) - this.base;
       if (!this.turn) {
         this.x = 0;
         this.z = this.s - s;
@@ -81,15 +102,15 @@
       floor.frustumCulled = false;
       scene.add(floor);
     }
-    slice(x1, z1, x2, z2, x3, z3, x4, z4, v) {
+    slice(x1, z1, x2, z2, x3, z3, x4, z4, v, y1, y2) {
       const n = this.n,
         u = v + 0.0625;
-      this.pos.setXYZ(n, x1, 0, z1);
-      this.pos.setXYZ(n + 1, x2, 0, z2);
-      this.pos.setXYZ(n + 2, x3, 0, z3);
-      this.pos.setXYZ(n + 3, x2, 0, z2);
-      this.pos.setXYZ(n + 4, x4, 0, z4);
-      this.pos.setXYZ(n + 5, x3, 0, z3);
+      this.pos.setXYZ(n, x1, y1, z1);
+      this.pos.setXYZ(n + 1, x2, y1, z2);
+      this.pos.setXYZ(n + 2, x3, y2, z3);
+      this.pos.setXYZ(n + 3, x2, y1, z2);
+      this.pos.setXYZ(n + 4, x4, y2, z4);
+      this.pos.setXYZ(n + 5, x3, y2, z3);
       this.uv.setXY(n, 0, v);
       this.uv.setXY(n + 1, 1, v);
       this.uv.setXY(n + 2, 0, u);
@@ -130,7 +151,8 @@
       const square = new T.PlaneGeometry(1, 1);
       this.pools = {
         box: new Pool(sc, new T.BoxGeometry(), solid, 2200),
-        ball: new Pool(sc, new T.SphereGeometry(0.5, 12, 8), solid, 850),
+        ball: new Pool(sc, new T.SphereGeometry(0.5, 12, 8), solid, 650),
+        small: new Pool(sc, new T.SphereGeometry(0.5, 7, 5), solid, 580),
         tube: new Pool(sc, new T.CylinderGeometry(0.5, 0.5, 1, 16), solid, 480),
         pot: new Pool(sc, new T.CylinderGeometry(0.5, 0.32, 1, 12), solid, 160),
         coin: new Pool(
@@ -149,12 +171,17 @@
           180,
         ),
       };
+      if (location.protocol !== 'file:') {
+        const photo = new T.TextureLoader().load('../assets/cast/martin.webp');
+        photo.colorSpace = T.SRGBColorSpace;
+        this.pools.martin = new Pool(sc, square, basic(photo, { transparent: true, alphaTest: 0.2 }), 6);
+      }
       for (const [name, art] of Object.entries(TedPowerArt)) {
         const map = new T.CanvasTexture(art.canvas);
         map.colorSpace = T.SRGBColorSpace;
         this.pools[name] = new Pool(sc, square, basic(map, { transparent: true, depthWrite: false }), 6);
       }
-      for (const name of ['parcels', 'laundry', 'trail']) {
+      for (const name of ['parcels', 'laundry', 'trail', 'safe', 'fast']) {
         this.pools[name] = new Pool(
           sc,
           square,
@@ -199,7 +226,7 @@
     draw(type, color, x, y, z, w, h, d, ry = 0, rx = 0, rz = 0) {
       const o = this.obj,
         p = this.path;
-      o.position.set(p.x + x * p.right + z * p.side, y, p.z - x * p.side + z * p.right);
+      o.position.set(p.x + x * p.right + z * p.side, y + p.y, p.z - x * p.side + z * p.right);
       o.scale.set(w, h, d);
       o.rotation.set(rx, ry + p.yaw, rz, 'YXZ');
       o.updateMatrix();
@@ -209,7 +236,7 @@
       this.draw('box', c, x, y, z, w, h, d, ry, 0, rz);
     }
     ball(c, x, y, z, w, h, d, rz = 0) {
-      this.draw('ball', c, x, y, z, w, h, d, 0, 0, rz);
+      this.draw(max(w, h, d) < 0.54 ? 'small' : 'ball', c, x, y, z, w, h, d, 0, 0, rz);
     }
     shadow(x, z, w, d) {
       this.draw('shade', 0xffffff, x, 0.013, z, w, d, 1, 0, -HALF);
@@ -218,7 +245,7 @@
       let room = this.rooms[0].room;
       for (const r of this.rooms) {
         if (r.z > s) break;
-        room = r.room;
+        room = r.portal && s < r.portal ? 2 : r.room;
       }
       return room;
     }
@@ -228,7 +255,8 @@
         end = begin + 48;
       this.rooms = m.rooms;
       for (const f of this.floors) f.n = 0;
-      let x1, z1, x2, z2;
+      const gaps = m.obstacles.filter((o) => o.prop === 'gap' && o.z > begin - 1 && o.z < end + 1);
+      let x1, z1, x2, z2, y1;
       for (let s = begin; s <= end; s += 0.5) {
         p.move(s);
         const a = p.right * WIDTH,
@@ -237,8 +265,21 @@
           z3 = p.z + b,
           x4 = p.x + a,
           z4 = p.z - b;
-        if (s !== begin)
-          this.floors[this.roomAt(s - 0.25)].slice(x1, z1, x2, z2, x3, z3, x4, z4, ((s - 0.5) % 8) / 8);
+        if (s !== begin && !gaps.some((o) => abs(o.z - (s - 0.25)) < 0.62))
+          this.floors[this.roomAt(s - 0.25)].slice(
+            x1,
+            z1,
+            x2,
+            z2,
+            x3,
+            z3,
+            x4,
+            z4,
+            ((s - 0.5) % 8) / 8,
+            y1,
+            p.y,
+          );
+        y1 = p.y;
         x1 = x3;
         z1 = z3;
         x2 = x4;
@@ -247,11 +288,16 @@
       for (const f of this.floors) f.done();
       const turn = p.turn;
       for (let s = begin; s < end; s++) {
+        if (turn?.fork && !turn.accepted && !turn.passed && s > turn.z - 1 && s < turn.z + 9) continue;
         const rm = this.roomAt(s + 0.5);
         const curved = turn && s > turn.z - 1 && s < turn.z + 8;
         p.move(s + 0.5);
         const len = curved ? 1.81 : 1.035;
-        this.box(0xf1d8b2, 0, 5, 0, 7.85, 0.1, len);
+        if (rm === 5 || rm === 7 || rm === 9) {
+          this.outside(rm, s, len);
+          continue;
+        }
+        this.box(rm === 8 ? 0x283955 : 0xf1d8b2, 0, 5, 0, 7.85, 0.25, len);
         for (const side of [-1, 1]) {
           this.box(walls[rm], side * 3.8, 2.43, 0, 0.18, 5.05, len);
           this.box(dado[rm], side * 3.68, 0.51, 0, 0.09, 1.04, len);
@@ -266,8 +312,27 @@
         const room = this.roomAt(s),
           k = abs(i);
         p.move(s);
+        if (this.motion && m.section.scene === 'chase' && m.sceneTime < 5) {
+          p.x += 0.078 * sin(23 * m.time + i);
+          p.y += 0.044 * abs(cos(21 * m.time + i));
+        }
+        if (room >= 5) {
+          this.district(room, k, m);
+          continue;
+        }
         for (const side of [-1, 1]) {
           const code = (k + (side === 1 ? 2 : 0)) % 4;
+          if (
+            s >= m.section.z &&
+            s - m.section.z < 60 &&
+            ((m.section.scene === 'chase' && side === 1) ||
+              m.section.scene === 'parcels' ||
+              m.section.scene === 'flood')
+          ) {
+            if (code % 2) this.window(side, room);
+            else this.decorate(side, code, room);
+            continue;
+          }
           if (room === 4 && code !== 0) {
             this.parcelShelf(side, k);
             continue;
@@ -418,8 +483,7 @@
         }
       }
       this.box(0x2a4159, x, 3.38, 0, 0.92, 0.17, 3.12);
-      if (k % 2 === 0)
-        this.draw('parcels', 0xffffff, x - side * 0.472, 3.34, 0, 1.62, 0.5, 1, -side * HALF);
+      if (k % 2 === 0) this.draw('parcels', 0xffffff, x - side * 0.472, 3.34, 0, 1.62, 0.5, 1, -side * HALF);
     }
     cart(o, dz) {
       const x = o.x,
@@ -499,6 +563,7 @@
           if (dz > -0.25) this.draw('trail', 0xffffff, m.x, 0.044, 0.07, 0.74, 0.74, 1, 0, -HALF);
           continue;
         }
+        if (this.hazard(o, m, dz, x)) continue;
         if (o.kind === 'cart') {
           if (dz > -0.55 || Math.abs(o.x - m.x) > 1.4) this.cart(o, dz);
         } else if (o.kind === 'box') {
@@ -543,6 +608,16 @@
       for (const t of m.turns) {
         const dz = t.z - m.distance;
         if (dz < -9 || dz > 29) continue;
+        if (t.fork && !t.accepted && !t.passed) {
+          p.move(t.z);
+          this.box(0xbd8354, 0, -0.09, -4.6, 22, 0.14, 9.6);
+          this.box(0x315568, 0, 2.4, -9, 22, 5, 0.2);
+          for (const side of [-1, 1]) {
+            this.box(0x473222, side * 1.65, 2.32, -2.8, 3.28, 1.15, 0.1);
+            this.draw(side < 0 ? 'safe' : 'fast', 0xffffff, side * 1.65, 2.32, -2.72, 3.16, 1, 1);
+          }
+          continue;
+        }
         for (let j = 0; j < 4; j++) {
           p.move(t.z + 1.1 + j * 1.91);
           const x = -t.dir * 3.43,
@@ -630,8 +705,12 @@
     }
     render(m, dt, pose) {
       for (const b of this.batches) b.mesh.count = 0;
+      this.motion = pose.motion;
       this.path.set(m);
+      this.sky(m, dt);
       this.environment(m);
+      this.routeDetails(m);
+      this.setPiece(m);
       if (!pose.intro || pose.pullback > 0.55) this.obstacles(m);
       else this.path.move(m.distance);
       const cam = this.camera,
@@ -642,18 +721,26 @@
         m.danger > 0
           ? 0.72 + 0.28 * min(1, m.danger / 3)
           : max(0, min(1, (3.05 - m.time) * 0.55), 0.46 * abs(pose.look));
-      this.pressure += ((pose.caught ? 1 : danger) - this.pressure) * (1 - exp(-6 * dt));
+      const pursuit =
+        (m.section.scene === 'chase' && m.sceneTime < 5) ||
+        (m.section.scene === 'escape' && m.sceneTime > 2.8 && m.sceneTime < 5);
+      this.pressure +=
+        ((pose.caught ? 1 : pursuit ? max(0.85, danger) : danger) - this.pressure) * (1 - exp(-6 * dt));
       const end = pose.end || 0;
       if (!pose.intro || pose.pullback > 0.78) this.vacuum(m, end);
       if (pose.motion) this.effects(m, end * 0.52);
+      this.path.move(m.distance);
       this.shadow(m.x, 0.02, 1.37 - m.y * 0.23, 1.85 - m.y * 0.18);
       const root = this.cat.root;
-      root.position.set(m.x, m.y * (1 - end) + end * 0.43, 0);
-      root.rotation.y = pose.intro ? PI * (1 - pose.turn) : -pose.lean * 0.235;
+      root.position.set(m.x, m.y * (1 - end) + end * 0.43 + m.rail * 0.29, 0);
+      root.rotation.y = pose.intro
+        ? PI * (1 - pose.turn)
+        : -pose.lean * 0.235 + pose.slip * 0.33 * sin(m.time * 19);
+      root.rotation.z = -0.19 * pose.bank + pose.slip * 0.19 * sin(m.time * 22);
       if (pose.intro) root.position.y = 0.157 * sin(pose.turn * PI);
       this.cat.update(dt, pose);
       for (const b of this.batches) b.done();
-      const shake = pose.shake || 0;
+      const shake = (pose.shake || 0) + (pursuit && pose.motion ? 0.29 : 0);
       const targetZoom = pose.motion && !pose.intro ? clamp((m.speed - 6.3) * 0.061, 0, 0.66) : 0;
       this.zoom += (targetZoom - this.zoom) * (1 - exp(-3.7 * dt));
       cam.position.set(
@@ -667,7 +754,7 @@
         const f = clamp((m.distance - turn.z + 3) / 12, 0, 1);
         yaw = -turn.dir * sin(f * PI) * 0.139;
       }
-      cam.rotation.set(-0.202 + 0.019 * k + 0.025 * m.y, yaw, -pose.lean * 0.014, 'YXZ');
+      cam.rotation.set(-0.202 + 0.019 * k + 0.025 * m.y, yaw, -pose.lean * 0.014 - 0.026 * pose.bank, 'YXZ');
       if (pose.intro) {
         const t = 1 - pose.pullback;
         cam.position.z += (1.71 + 0.49 * k - cam.position.z) * t;

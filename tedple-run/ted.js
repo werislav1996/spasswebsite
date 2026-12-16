@@ -689,6 +689,8 @@
       }
       leg.planted = contact;
     } else leg.planted = null;
+    footX += pose.slip * s * .091 * (1 + sin(phase * TAU + offset * 6)) + pose.impact * s * .034;
+    footZ += pose.slip * .13 * cos(phase * TAU + offset * 6);
     foot.position.set(footX, footY, footZ);
     foot.rotation.set(ankle, s * (back ? -0.09 : -0.035), s * 0.04 + lean * 0.053);
 
@@ -772,6 +774,8 @@
     update(dt, state = {}) {
       const { speed = 6.3, jump = -1, duck = -1, idle = false, caught = false } = state;
       const stationary = idle || caught;
+      const { landing = 0, bank = 0, slip = 0, proud = 0, near = 0 } = state;
+      const impact = sin(PI * landing) * (1 - landing * .4);
       const stumble = clamp(state.stumble || 0);
       const lean = max(-1, min(1, state.lean || 0));
       const tuck = duck < 0 ? 0 : ease(0, 0.2, duck) * (1 - ease(0.76, 1, duck));
@@ -784,7 +788,7 @@
       const sprint = clamp((speed - 9) / 6.6);
       const frequency = 2.5 + 0.96 * pace + 1.09 * sprint;
       const span = max(1.52, speed / frequency);
-      const travel = 0.37 + 0.21 * sprint;
+      const travel = 0.37 + 0.25 * sprint + 0.035 * pace;
       this.distance = Number.isFinite(state.distance)
         ? state.distance
         : (this.distance || 0) + (stationary ? 0 : speed * dt);
@@ -806,12 +810,12 @@
       const flinch = stumble * sin(t * 50);
       const low = caught ? 0.73 : tuck;
       const leap = jump < 0 ? 0 : ease(0, 0.13, jump) * (1 - ease(0.83, 1, jump));
-      const pitch = leap * cos(jump * PI);
+      const pitch = leap * cos(jump * PI) * (1 + .24 * sprint) - impact * .34;
       const extend = step * (1 - leap) * cos(a - 2.42);
       const bob = -0.036 * cos(2 * a - 1.56) * step * (1 - 0.66 * low) * (1 - leap) + breath;
       const sway = 0.013 * sin(a) * step;
       const rocking = 0.024 * step * cos(a - 0.35) * (1 - leap);
-      const crouch = 0.175 * low + 0.053 * stumble;
+      const crouch = 0.175 * low + 0.053 * stumble + .066 * impact + .031 * abs(bank);
       // A slight three-quarter stance keeps the foreleg silhouette readable
       // from the chase camera even when the head is facing forwards.
       const twist = look + 0.64 * (1 - turn) * step;
@@ -826,7 +830,7 @@
         z: -0.245 - 0.048 * extend + 0.037 * turn,
       };
       const neckX = chest.x + 0.078 * look + 0.019 * lean;
-      const neckY = chest.y + 0.159 + 0.054 * turn - 0.103 * low;
+      const neckY = chest.y + 0.159 + 0.054 * turn - 0.103 * low + .042 * proud;
       const neckZ = chest.z - 0.106 + 0.048 * turn;
       const middleY = (chest.y + hip.y) * 0.5 - 0.018 * extend + 0.018;
       this.trunk.bend([
@@ -857,6 +861,7 @@
         look: twist,
         distance: this.distance,
         stride: this.stride,
+        slip, bank, impact,
         advancing: dt > 0,
       };
       for (const leg of this.legs) moveLeg(leg, pose);
@@ -871,7 +876,7 @@
       this.head.rotation.set(
         0.03 + 0.198 * turn - 0.122 * low + 0.086 * pitch + 0.025 * sin(a - 0.8) * step,
         yaw,
-        -0.127 * look - 0.09 * lean + 0.072 * flinch,
+        -0.127 * look - 0.09 * lean + 0.072 * flinch - .083 * bank + .14 * slip * sin(22 * t),
         'YXZ',
       );
       this.band.position.set(neckX + 0.01 * look, neckY - 0.025 + 0.037 * low, neckZ - 0.005);
@@ -893,7 +898,7 @@
       // Keep the eyes open through both parts of the shoulder look, even
       // when the idle blink countdown lands exactly on the first turn.
       const blinkAmount = blink * (1 - startle) * (1 - ease(0.1, 0.48, turn));
-      const frightened = max(startle, stumble);
+      const frightened = max(startle, stumble, state.alert || 0);
       for (let i = 0; i < 2; i++) {
         const side = i ? 1 : -1,
           eye = this.eyes[i];
@@ -918,7 +923,7 @@
       const tx = hip.x,
         ty = hip.y + 0.117,
         tz = hip.z + 0.147;
-      const rise = (stationary ? 0.78 : 0.9) - 0.865 * low;
+      const rise = (stationary ? 0.78 : 0.9) - 0.865 * low + .35 * near + .19 * proud;
       const wave = (0.052 * step * sin(a - 1.0) + 0.025 * sin(t * 2.2)) * (1 - 0.9 * low);
       this.tail.bend([
         [tx, ty, tz, 0.082, 0.078],

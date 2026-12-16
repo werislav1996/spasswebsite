@@ -982,16 +982,17 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     c.save();
     c.scale(s, 1);
     const up = hand && (hero || g.boost > 4.15 || g.side === s || g.side === 2);
-    const endX = up ? 96 : 68,
-      endY = up ? -183 + 7 * Math.sin(clock * 4 + s) : -116;
-    const elbow = up ? 76 : 51;
+    const lift = up ? (hero || g.boost > 4.15 ? 1 : handLift(g)) : 0;
+    const endX = 68 + lift * 28,
+      endY = -116 + lift * (-67 + 7 * Math.sin(clock * 4 + s));
+    const elbow = 51 + 25 * lift;
     c.lineCap = 'round';
     c.lineJoin = 'round';
     line(ink, 30, 29, -150, elbow, -130, endX, endY);
     line(accent, 21, 29, -150, elbow, -130, endX, endY);
     line('#fff0d9', 5, 31, -155, elbow, -136, endX, endY - 4);
     oval(endX, endY, 13, 13, ink);
-    if (up) {
+    if (lift > .32) {
       gesture(s, endX, endY - 24);
     }
     c.restore();

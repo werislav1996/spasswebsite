@@ -908,3 +908,22 @@ dialog:has(.power) {
       center;
   }
 }
+
+#cue.fork {
+  background: #124447;
+  border: 2px solid #fff0c7;
+  color: white;
+  padding: 0;
+  overflow: hidden;
+  gap: 0;
+  font: 800 clamp(13px, 4.2vw, 20px)/1.4 system-ui, sans-serif;
+  letter-spacing: 0;
+}
+#cue.fork b, #cue.fork span {
+  padding: .58em .7em;
+  font: inherit;
+}
+#cue.fork span {
+  color: #351910;
+  background: #ffbe4d;
+}

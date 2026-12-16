@@ -16,7 +16,19 @@
   function floor(room) {
     return paint(512, 512, (c, w, h) => {
       const wood = room === 0 || room === 3;
-      c.fillStyle = ['#87482a', '#b39d82', '#84a3a5', '#774d37', '#737789'][room];
+      c.fillStyle = [
+        '#87482a',
+        '#b39d82',
+        '#84a3a5',
+        '#774d37',
+        '#737789',
+        '#724838',
+        '#743520',
+        '#702e22',
+        '#203448',
+        '#436533',
+        '#74968c',
+      ][room];
       c.fillRect(0, 0, w, h);
       const cols = wood ? 16 : 8;
       const dx = w / cols,
@@ -27,6 +39,12 @@
         ['#c9e1dd', '#accdce'],
         ['#b9784b', '#c28b59', '#ca8f5c', '#c9854f', '#ce9364'],
         ['#9aa5ad', '#a9b6bd'],
+        ['#db9b68', '#eda975'],
+        ['#c3744a', '#da9656'],
+        ['#ab5031', '#bb6038'],
+        ['#57617b', '#505979'],
+        ['#87b957', '#8cbb5e'],
+        ['#bfdedc', '#e3f2ed'],
       ][room];
       for (let x = 0; x < cols; x++) {
         for (let j = -1; j < h / dy; j++) {
@@ -46,6 +64,20 @@
               );
             }
           }
+        }
+      }
+      if (room === 6 || room === 7) {
+        for (let y = 0; y < 512; y += 32) {
+          c.fillStyle = '#421f29a1';
+          c.fillRect(0, y, w, 6);
+          c.fillStyle = '#ffd598ac';
+          c.fillRect(0, y + 6, w, 2);
+        }
+      }
+      if (room === 9) {
+        for (let j = 0; j < 600; j++) {
+          c.fillStyle = j % 3 ? '#50883666' : '#fff98677';
+          c.fillRect((j * 177) % 512, (j * j * 29) % 509, 3, 7);
         }
       }
       if (room === 4) {
@@ -175,7 +207,9 @@
     });
   }
   window.createTedScenery = () => ({
-    floors: [0, 1, 2, 3, 4].map(floor),
+    floors: Array.from({ length: 11 }, (_, room) => floor(room)),
+    safe: tag('← Stube', '#176266'),
+    fast: tag('Balkon ×2 →', '#a23e17'),
     window: windowView(),
     paw: label('paw'),
     trail: label('trail'),

@@ -10,8 +10,20 @@
     note = $('note'),
     warning = $('peril'),
     touchpad = $('touchpad');
-  const audio = new TedAudio('run');
-  const rooms = ['Wohnzimmer', 'Küche', 'Waschküche', 'Wintergarten', 'Paketflur'];
+  const audio = new RunSound();
+  const rooms = [
+    'Wohnzimmer',
+    'Küche',
+    'Waschküche',
+    'Wintergarten',
+    'Paketflur',
+    'Balkon',
+    'Treppenhaus',
+    'Über den Dächern',
+    'Keller',
+    'Garten',
+    'Supermarkt',
+  ];
   const powers = {
     magnet: ['Thunfischmagnet', 'Zieht Fischlis aus allen Spuren an. Folge dem goldenen Faden.'],
     ghost: ['Geisterpfote', 'Lauf durch Hindernisse hindurch. Abbiegen musst du selbst.'],
@@ -181,9 +193,9 @@
       html =
         headline('So geht’s') +
         '<p>Ted rennt von selbst. Wische im Bild oder nutze die Pfeiltasten und WASD.</p>' +
-        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über rote Hürden springen</span><b>↓</b><span>Unter blauen Regalen durchrutschen</span></div>' +
+        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts gibt es auf dem Balkon doppelte Fischlis bei 10 % mehr Tempo.</p>' +
         '<p>Folge der Fischlispur. Ab 300 m zählen silberne Fische doppelt, ab 800 m goldene dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
-        '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Im Paketflur rollt Dianas Wäschewagen quer über zwei Spuren.</p>' +
+        '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Dem Saugroboter kannst du ausweichen oder über ihn springen. Im Paketflur rollt Dianas Wäschewagen über zwei Spuren.</p>' +
         '<p>Ein Fehler und der Sauger holt auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
         '<p>Mit Esc oder P pausierst du. Zusätzliche Pfeiltasten kannst du in den Einstellungen einblenden.</p>' +
         buttons(action('back', 'Alles klar', true));
@@ -227,9 +239,7 @@
           (save[k] ? 'An' : 'Aus') +
           '</span></button>';
       if (document.fullscreenEnabled)
-        html += buttons(
-          action('fullscreen', document.fullscreenElement ? 'Vollbild verlassen' : 'Vollbild'),
-        );
+        html += buttons(action('fullscreen', document.fullscreenElement ? 'Vollbild verlassen' : 'Vollbild'));
       html += buttons(action('back', 'Fertig', true));
     } else if (page === 'pause') {
       html =
@@ -337,6 +347,7 @@
     nextLook = 0.83;
     audio.pause(false);
     audio.unlock();
+    audio.resetRun();
     audio.chase(!intro, 0.7);
     audio.play('play');
     if (!intro) announce('Los, Ted!', 0.78);
@@ -382,6 +393,7 @@
   }
   function events() {
     for (const ev of m.drainEvents()) {
+      audio.react(ev, m);
       if (['hit', 'fish', 'land', 'over'].includes(ev.type)) world.burst(m, ev.type);
       if ((ev.type === 'fish' || (ev.type === 'power' && ev.kind === 'can')) && save.motion) {
         $('fishCount').animate?.(
@@ -405,8 +417,20 @@
       } else if (ev.type === 'warning') {
         audio.play('warning');
       } else if (ev.type === 'room') {
-        announce(rooms[ev.room]);
+        announce(m.risk ? 'Balkon · Tempo +10 % · Fischlis ×2' : rooms[ev.room]);
         audio.play('confirm');
+      } else if (ev.type === 'combo') {
+        announce(ev.count + ' in Folge!', 0.88);
+      } else if (ev.type === 'scene') {
+        announce(
+          {
+            chase: 'Martin holt auf!',
+            flood: 'Land unter!',
+            parcels: 'Paketlawine!',
+            escape: 'Raus durchs Fenster!',
+          }[ev.scene],
+          1.25,
+        );
       } else if (ev.type === 'over') {
         mode = 'caught';
         settle();
@@ -430,9 +454,7 @@
     if ($('meters').textContent !== metres) $('meters').textContent = metres;
     if ($('fishCount').textContent !== fish) $('fishCount').textContent = fish;
     const prompt = intro ? null : m.prompt;
-    const cart = m.obstacles.find(
-      (o) => o.kind === 'cart' && !o.passed && o.z - m.distance < m.speed * 1.92,
-    );
+    const cart = m.obstacles.find((o) => o.kind === 'cart' && !o.passed && o.z - m.distance < m.speed * 1.92);
     if (cart && cart.id !== lastCart) {
       lastCart = cart.id;
       audio.play('cart');
@@ -464,18 +486,25 @@
         : {
             turn: 'Abbiegen',
             box: 'Spur wechseln',
-            cart: 'Wäschewagen!',
+            cart:
+              { robot: 'Saugroboter!', chair: 'Bürostuhl!', trolley: 'Einkaufswagen!' }[prompt.prop] ||
+              'Wäschewagen!',
             jump: 'Springen',
             slide: 'Ducken',
           }[prompt.kind];
       cue.classList.toggle('now', prompt.active);
+      cue.classList.toggle('fork', !!prompt.fork);
+      if (prompt.fork) {
+        cue.firstElementChild.textContent = '← Wohnzimmer';
+        cue.lastElementChild.textContent = 'Balkon ×2 →';
+      }
     }
     note.hidden = m.time >= noteUntil || !!m.danger;
   }
   function draw(dt) {
     // The head turns independently of locomotion. Interrupt the gesture for
     // jumps and low clearances, then return to alternating shoulder looks.
-    const avoid = intro > 0 || m.jump > 0 || m.slide > 0 || m.over;
+    const avoid = intro > 0 || !save.motion || m.jump > 0 || m.slide > 0 || m.over;
     const closeGate = m.obstacles.some(
       (o) => !o.passed && !['box', 'cart'].includes(o.kind) && Math.abs(o.z - m.distance) < m.speed * 0.74,
     );
@@ -495,7 +524,16 @@
     look += (wish - look) * (1 - Math.exp(-29 * dt));
     lean += ((m.lane * 1.65 - m.x) * 0.8 - lean) * (1 - Math.exp(-16 * dt));
     const introAge = introDuration - intro;
+    const corner = m.turns.find((t) => t.accepted && t.z - m.distance < 2 && m.distance < t.z + 9);
+    const bank =
+      corner && save.motion ? corner.dir * Math.sin((Math.PI * (m.distance - corner.z + 2)) / 11) : 0;
     const pose = {
+      bank,
+      slip: save.motion ? m.slip / 0.8 : 0,
+      landing: save.motion ? m.landing / 0.22 : 0,
+      proud: save.motion ? Math.min(1, m.proud * 2) : 0,
+      near: save.motion ? m.closeCall / 0.62 : 0,
+      alert: m.danger ? 0.84 : closeGate ? 0.43 : 0,
       intro: intro > 0,
       turn: smooth((introAge - 0.93) / 0.69),
       pullback: smooth((introAge - 0.72) / 1.05),
@@ -507,8 +545,8 @@
       speed: m.speed,
       distance: m.distance,
       jump: m.jump ? 1 - m.jump / 0.68 : -1,
-      duck: m.slide ? 1 - m.slide / 0.65 : -1,
-      lean: save.motion ? lean : 0,
+      duck: m.slide ? 1 - m.slide / 0.65 : m.rail && !m.jump ? 0.5 * m.rail : -1,
+      lean: save.motion ? lean + bank * 0.85 : 0,
       look,
       stumble: m.invulnerable,
       motion: save.motion,
@@ -519,8 +557,7 @@
     };
     const contacts = world.render(m, dt, pose);
     if (!m.over) {
-      for (let i = 0; i < contacts; i++)
-        audio.play(m.room === 1 || m.room === 2 || m.room === 4 ? 'tile' : 'step');
+      if (!intro) audio.follow(m, contacts);
       audio.chase(intro < 1.2, world.pressure, m.effects.boost > 0);
     }
   }
@@ -529,13 +566,14 @@
     const elapsed = Math.max(0, (now - previous) / 1000),
       dt = Math.min(0.083, elapsed);
     previous = now;
+    const simulationDt = dt * (save.motion && m.throughWindow && m.jump && !m.over ? 0.5 : 1);
     if (mode === 'run') {
       if (intro) {
         if (intro >= 1.2 && intro - dt < 1.2) audio.play('miaow');
         intro -= dt;
         if (intro <= 0 || !save.motion) finishIntro();
       } else {
-        m.step(dt);
+        m.step(simulationDt);
         events();
       }
       if (!m.over) updateHUD();
@@ -555,7 +593,7 @@
         return;
       }
     }
-    draw(dt);
+    draw(simulationDt);
     frame = requestAnimationFrame(loop);
   }
   $('start').onclick = start;

@@ -73,7 +73,7 @@ test('smooth lane changes, queued double swipe, jump height and exclusive crouch
 });
 
 test('failed gate starts a single chase, clean escape resets it, idle run ends once', () => {
-  const g = new Game();
+  const g = new Game(0);
   g.step(3.2);
   assert.equal(g.prompt.action, 'left');
   g.step(1.5);
@@ -87,11 +87,11 @@ test('failed gate starts a single chase, clean escape resets it, idle run ends o
   assert.equal(escaped.filter((e) => e.type === 'safe').length, 1);
   assert.equal(g.over, false);
 
-  const inactive = new Game();
+  const inactive = new Game(0);
   inactive.step(10);
   assert.equal(inactive.over, true);
   const events = inactive.drainEvents();
-  assert.deepEqual(events.at(-1), { type: 'over', kind: 'jump' });
+  assert.deepEqual(events.at(-1), { type: 'over', kind: 'turn' });
   assert.equal(events.filter((e) => e.type === 'hit').length, 1);
   assert.equal(events.filter((e) => e.type === 'fish').length, inactive.fish);
   const distance = inactive.distance;
@@ -104,8 +104,8 @@ test('failed gate starts a single chase, clean escape resets it, idle run ends o
 
 test('turn consumes the directional gesture, preserves the lane and changes rooms on exit', () => {
   const g = new Game(0);
-  drive(g, 15);
-  g.step(0.6);
+  drive(g, 5.5);
+  g.step(0.5);
   assert.equal(g.prompt.kind, 'turn');
   assert.equal(g.prompt.action, 'left');
   assert.equal(g.input('right'), false);
@@ -116,7 +116,7 @@ test('turn consumes the directional gesture, preserves the lane and changes room
   assert.equal(g.turns[0].passed, true);
   assert.equal(g.input('left'), false);
   assert.equal(g.room, 0);
-  assert.equal(g.lane, 0);
+  assert.equal(g.lane, -1);
   g.step(1.6);
   assert.equal(g.room, 1);
   assert.equal(g.danger, 0);
@@ -129,7 +129,7 @@ test('turn consumes the directional gesture, preserves the lane and changes room
   );
 
   const missed = new Game(0);
-  drive(missed, 15.2);
+  drive(missed, 5.6);
   missed.step(3.3);
   assert.ok(missed.danger > 0);
   assert.equal(missed.room, 1);
@@ -235,7 +235,7 @@ test('ghost clears an overlapping box, but never steers around corners', () => {
   g.step(0.5);
   assert.equal(g.effects.ghost, 0);
   assert.equal(g.danger, 0);
-  drive(g, 10);
+  drive(g, 0.5);
   g._activate('ghost');
   g.step(1);
   assert.equal(g.prompt.kind, 'turn');
@@ -279,9 +279,8 @@ test('recorded inputs give identical events and distance at 30, 60 and 120 Hz', 
     assert.ok(!events.some((e) => e.type === 'hit' || e.type === 'over'));
     assert.ok(events.some((e) => e.type === 'turn' && e.auto));
     const boostSeconds =
-      events
-        .filter((e) => e.type === 'power' && e.kind === 'boost')
-        .reduce((sum, e) => sum + e.duration, 0) - g.effects.boost;
+      events.filter((e) => e.type === 'power' && e.kind === 'boost').reduce((sum, e) => sum + e.duration, 0) -
+      g.effects.boost;
     near(g.distance, 823.5 + (110 + boostSeconds * 0.3) * 12);
     return { events, distance: g.distance, fish: g.fish, x: g.x };
   }
@@ -404,7 +403,7 @@ for (const collect of [false, true]) {
       assert.ok(g.pickups[0].z >= g.distance - 28);
     }
     near(g.distance, 21343.5 + (boosts * 5 - g.effects.boost) * 3.6);
-    assert.equal(rooms.size, 5);
+    assert.equal(rooms.size, 11);
     assert.equal(collected, g.fish);
     assert.ok(collect ? boosts > 10 : boosts === 0);
     assert.ok(g.fish > 6500);
@@ -425,4 +424,151 @@ test('missed magnets never award hidden side fish and a started pull finishes', 
   const last = g.pickups.find((f) => f.z === 1.5);
   assert.equal(last.taken, true);
   assert.ok(last.pull > 0);
+});
+
+test('starts vary, the robot arrives early and each scene keeps its three rows', () => {
+  const starts = new Set();
+  const props = new Set();
+  for (let seed = 0; seed < 128; seed++) {
+    const g = new Game(seed);
+    const first = seconds(g.turns[0].z);
+    assert.ok(first >= 6 && first <= 9);
+    starts.add(
+      g.obstacles
+        .filter((o) => o.z < g.turns[0].z)
+        .map((o) => o.kind + o.lane)
+        .join('/'),
+    );
+    const firstCart = g.obstacles.find((o) => o.kind === 'cart');
+    assert.equal(firstCart.prop, 'robot');
+    assert.ok(firstCart.at >= 10 && firstCart.at <= 15);
+    g._extend(3300);
+    for (const o of g.obstacles) props.add(o.prop);
+    for (let minute = 0; minute < 4; minute++) {
+      const n = g.turns.filter((t) => Math.floor(seconds(t.z) / 60) === minute).length;
+      assert.ok(n >= 6 && n <= 9);
+    }
+    let previous = 0;
+    const scenes = [];
+    for (const [i, room] of g.rooms.entries()) {
+      if (!room.scene || !g.turns[i]) continue;
+      const rows = g.obstacles.filter((o) => o.z >= room.z && o.z < g.turns[i].z);
+      assert.equal(new Set(rows.map((o) => o.z)).size, 3);
+      if (room.scene === 'escape') assert.equal(rows[0].prop, 'window');
+      assert.ok(room.start - previous >= 25 && room.start - previous <= 40);
+      previous = room.start;
+      scenes.push(room.scene);
+    }
+    assert.deepEqual(scenes.slice(0, 4), ['chase', 'flood', 'parcels', 'escape']);
+  }
+  assert.equal(starts.size, 12);
+  for (const prop of [
+    'rack',
+    'fridge',
+    'martin',
+    'peel',
+    'parcel',
+    'collapse',
+    'water',
+    'shutter',
+    'chair',
+    'chimney',
+    'gap',
+    'trolley',
+    'line',
+    'belt',
+    'pipe',
+  ])
+    assert.ok(props.has(prop), prop);
+});
+
+test('a fork accepts either direction once and doubles only balcony fish', () => {
+  for (const right of [true, false]) {
+    const g = new Game(13);
+    while (!g.prompt?.fork && g.time < 20) drive(g, 1 / 30);
+    assert.ok(g.prompt?.fork && g.prompt.seconds > 1.8);
+    const dir = right ? 'right' : 'left';
+    assert.ok(g.input(dir));
+    assert.equal(g.input(dir), false);
+    let counted = 0;
+    while (g.time < 33 && !g.over) {
+      const risk = g.risk;
+      const items = new Map(g.pickups.map((item) => [item.id, item.value]));
+      const events = drive(g, 1 / 30);
+      if (g.section.fork) {
+        assert.equal(g.room, right ? 5 : 0);
+        assert.equal(g.risk, right);
+        near(g.speed, (6.3 + g.trackTime * (5.7 / 90)) * (right ? 1.1 : 1));
+      }
+      for (const e of events.filter((e) => e.type === 'fish')) {
+        assert.equal(e.value, items.get(e.id) * (risk ? 2 : 1));
+        if (risk) counted++;
+      }
+    }
+    assert.equal(g.risk, false);
+    assert.equal(counted > 0, right);
+    assert.equal(g.over, false);
+    assert.equal(g.danger, 0);
+  }
+});
+
+test('the risk route is playable with delayed input and skipped boosts restore the hidden room', () => {
+  for (let seed = 0; seed < 72; seed++) {
+    const g = new Game(seed, { boost: seed % 3, ghost: seed % 3 });
+    const fps = [20, 30, 60][seed % 3];
+    let next = 0,
+      restored = 0,
+      forks = 0;
+    for (let i = 0; i < 165 * fps; i++) {
+      const p = g.prompt;
+      if (p?.active) {
+        if (!next) next = i + Math.ceil(0.13 * fps);
+        if (i >= next) {
+          assert.ok(g.input(p.fork ? 'right' : p.action));
+          if (p.fork) forks++;
+          next = 0;
+        }
+      } else next = 0;
+      const power = g.powers.find((item) => item.reserve && item.z < g.distance + 1);
+      if (seed % 2 === 0) decline(g);
+      const hidden = power?.reserve?.cleared;
+      g.step(1 / fps);
+      if (hidden && !power.reserve && seed % 2 === 0) {
+        assert.ok(hidden.length && hidden.every((o) => g.obstacles.includes(o)));
+        restored++;
+      }
+      if (g.danger || g.over) assert.fail('risk route ' + seed + ' at ' + g.time);
+    }
+    assert.ok(forks >= 3);
+    if (seed % 2 === 0) assert.ok(restored >= 2);
+  }
+});
+
+test('jumping the robot works, close calls count once and peels reset the streak', () => {
+  const g = new Game(8);
+  const robot = g.obstacles.find((o) => o.prop === 'robot');
+  g.obstacles = [robot];
+  g.turns[0].accepted = true;
+  g.step(robot.at - 0.35);
+  g.input('up');
+  g.step(0.6);
+  assert.ok(robot.passed && !g.danger && g.combo === 1);
+  g.combo = 4;
+  const a = g.distance + 2;
+  g.obstacles = [
+    { z: a, kind: 'box', lane: -1 },
+    { z: a, kind: 'box', lane: 1 },
+    { z: a + 4, kind: 'box', lane: 0, prop: 'peel' },
+  ];
+  g.x = 0.77;
+  g.step(0.5);
+  const events = g.drainEvents();
+  assert.equal(events.filter((e) => e.type === 'near').length, 1);
+  assert.deepEqual(
+    events.filter((e) => e.type === 'combo'),
+    [{ type: 'combo', count: 5 }],
+  );
+  g.step(0.5);
+  assert.equal(g.combo, 0);
+  assert.ok(g.slip && g.danger);
 });
