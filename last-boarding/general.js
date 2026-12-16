@@ -91,7 +91,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,escort,gate,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,escort,towerDone,sorted,gate,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
     let x,z,y=0,walk=0,wave=0;
     if(stage===0){
       const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
@@ -112,6 +112,8 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     }else if(stage===4&&!pass){
       y=2.7;z=route==='cafe'?-16.21:route==='lounge'?-14.57:-7.88;
       x=route==='lounge'?-9.68:route?18.75:2.49;wave=1;
+    }else if(stage===4&&pass&&!sorted){
+      y=2.7;x=towerDone?-22.61:-27.23;z=towerDone?-15.6:-9.41;wave=1;
     }else if(stage===4||stage===5){
       y=2.7;x=-4.59;z=-17.49;
       wave=stage===4||time-gateTime<2?1:.1;
@@ -128,6 +130,13 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       const here=root.position;
       if(stage===4&&here.x>14&&x<0&&routePoints.length===0&&here.z< -12){
         routePoints.push([15,-16.68],[15,-10.47],[-4.6,-10.47]);
+      }
+      if(stage===4&&x<-16&&here.x>-16&&routePoints.length===0){
+        if(here.z< -12)routePoints.push([-6.1,here.z],[-6.1,-10.4]);
+        routePoints.push([-17.4,-10.4]);
+      }
+      if(stage===4&&sorted&&here.x< -16&&routePoints.length===0){
+        routePoints.push([-20.4,-10.4],[-14,-10.4],[-5.7,-10.4]);
       }
       if(stage===4&&x>14&&here.x<12&&routePoints.length===0){
         routePoints.push([2.5,-5.92],[15.1,-5.92],[15.1,-7.34],[19.65,-7.34]);

@@ -4,8 +4,8 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   'use strict';
   canvas.width=canvas.height=240;
   const g=canvas.getContext('2d'),tau=2*Math.PI,pixels=10,center=120;
-  const base=document.createElement('canvas'),unit=15,left=-17,top=-34;
-  base.width=46*unit;base.height=55*unit;
+  const base=document.createElement('canvas'),unit=15,left=-30,top=-34;
+  base.width=59*unit;base.height=55*unit;
   const b=base.getContext('2d');
   b.setTransform(unit,0,0,unit,-left*unit,-top*unit);
   const fill=(x,z,w,d,c)=>{b.fillStyle=c;b.fillRect(x,z,w,d);};
@@ -13,12 +13,13 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   // One continuous perimeter leaves the three connecting doors visibly open.
   const perimeter=[[-16,20],[16,20],[16,4],[2.14,4],[2.14,-5],[28,-5],[28,-19],
     [-4.55,-19],[-4.55,-28], [10.8,-28],[10.8,-32.2],[-11.85,-32.2],[-11.85,-28],
-    [-7.45,-28],[-7.45,-19],[-16,-19],[-16,-5],[-2.14,-5],[-2.14,4],[-16,4]];
+    [-7.45,-28],[-7.45,-19],[-16,-19],[-16,-12.3],[-16.3,-12.3],[-16.3,-18],[-29,-18],[-29,-6],[-16.3,-6],[-16.3,-8.55],[-16,-8.55],[-16,-5],[-2.14,-5],[-2.14,4],[-16,4]];
   b.beginPath();
   for(const [x,z] of perimeter)b.lineTo(x,z);
   b.closePath();b.fillStyle='#273e41';b.fill();b.stroke();
   b.save();b.clip();
   fill(-16,-19,32,14,'#304748');fill(16,-19,12,14,'#464135');
+  fill(-29,-18,13,12,'#514538');fill(-28.9,-11.98,.73,3.16,'#ffcd5c');
   fill(-7.45,-28,2.9,9,'#3c5552');
   for(let x=-16;x<=28;x+=2)fill(x,-33,.045,54,'#bde0dc1a');
   for(let z=-32;z<=20;z+=2)fill(-16,z,44,.045,'#bde0dc1a');

@@ -29,11 +29,11 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   const flareShape=new T.OctahedronGeometry(1);
   const matrix=new T.Matrix4(),normals=new T.Matrix3(),p=new T.Vector3(),n=new T.Vector3();
   const uvw=new T.Vector3(),rot=new T.Quaternion(),euler=new T.Euler(),col=new T.Color();
-  return function character(role){
+  return function character(role,gearId){
     const [jacket,trim,pants,cap]=uniforms[role]||uniforms.security;
     const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=role==='ground';
     const crew=role==='crew',captain=role==='captain',formal=crew||captain;
-    const armored=heavy||elite||police,short=crew||ground||captain;
+    const armored=heavy||elite||police;
     const group=new T.Group(),joints=[],centers=[];
     group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
     const coords=[],normal=[],colors=[],ids=[],weights=[],indices=[];
@@ -168,26 +168,18 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         shape(head,cylinder,0,.948,.203,.071,.019,.071,trim,pi/2);
       }
     }
-    // Fictional colour-coded props are part of the same costume draw call.
-    const prop=joint(body,-.08,.3,.31);
-    const length=short?.4:heavy?.81:.698;
-    const center=new T.Vector3(-.126,.305,.305),tip=new T.Vector3(.251,.34,.305+length);
-    const to=f=>center.clone().lerp(tip,f);
-    const trimMetal=elite?0x394c3a:heavy?0x494956:captain?0xb28138:0x4a5662;
-    bar(prop,to(-.46),to(.51),short?.094:.117,short?.119:.149,boots,box);
-    bar(prop,to(-.14),to(.608),.116,.098,trimMetal,box);
-    bar(prop,to(.56),tip,short?.059:.075,short?.059:.075,dark);
-    bar(prop,to(.874),tip,.097,.097,metal);
-    bar(prop,to(.99),to(1.013),.062,.062,boots);
-    if(!short){
-      bar(prop,to(.28),to(.74),.098,.129,trimMetal,box);
-      for(let j=0;j<3;j++)bar(prop,to(.56+j*.064),to(.59+j*.064),.105,.14,boots,box);
-      const badge=to(.22);shape(prop,box,badge.x,badge.y+.086,badge.z,.089,.067,.107,boots);
-    }
-    const mark=to(.047);
-    shape(prop,box,mark.x,mark.y+.059,mark.z,.083,.018,.06,trim);
+    // Share the same cached geometry with the locker and the item left on the floor.
+    const prop=joint(body,-.08,.3,.31),kit=window.createGearProp(T,gearId);
+    const span=kit.children[0].geometry.boundingBox.getSize(new T.Vector3()).z;
+    const length=[1.04,.89,1.24,1.25,1.17,.94,.76,1.13][gearId];
+    kit.scale.setScalar(length/span);
+    kit.rotation.order='YXZ';
+    kit.rotation.set(.042,Math.PI+Math.atan2(.377,length*.68),0);
+    kit.position.set(.018,.322,.305+length*.18).sub(centers[prop]);
+    joints[prop].add(kit);
     const flash=new T.Mesh(flareShape,flareMaterial);
-    flash.position.copy(to(1.06)).sub(centers[prop]);flash.visible=false;joints[prop].add(flash);
+    flash.position.set(0,0,-length*.52).applyQuaternion(kit.quaternion).add(kit.position);
+    flash.visible=false;joints[prop].add(flash);
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
@@ -223,6 +215,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       }
       joints[prop].rotation.set(.128-.194*ready-.073*shot+.035*stride,-.12*ready,.02*breath);
       joints[prop].position.y=centers[prop].y+.034*ready;
+      kit.visible=drop===0;
       flash.visible=shot>.42&&!calm&&drop===0;
       if(flash.visible){flash.scale.set(.105*shot,.14*shot,.218*shot);flash.rotation.z=time*71;}
       material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);

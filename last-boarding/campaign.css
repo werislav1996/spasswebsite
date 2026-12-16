@@ -1,0 +1,76 @@
+#pickup{position:fixed;z-index:5;left:50%;top:59%;transform:translateX(-50%);padding:6px 12px;gap:10px;background:#071b24e6;border:1px solid #fed253;color:white;font-size:13px;line-height:1.35;min-height:49px;box-shadow:0 3px 14px #0004}
+#pickup svg{fill:#ffcd4e;width:64px}
+#pickup span{text-align:left}
+#pickup small{display:block;font-size:10px;color:#ffdb77}
+#pickup kbd{border:1px solid currentColor;padding:0 3px}
+@media(pointer:coarse){#pickup kbd{display:none}}
+@media(max-height:500px){#pickup{top:56%;min-height:42px;font-size:11px;padding:5px 8px}#pickup svg{width:45px}}
+@media(orientation:portrait){#pickup{top:58%;max-width:45vw;padding:4px 8px;font-size:11px;gap:6px}#pickup svg{width:43px}}
+@media(orientation:portrait) and (max-height:670px){#pickup{top:42%;font-size:10px;min-height:39px}}
+
+#poster{display:none}
+.landing #poster{display:block;position:relative;width:100%;align-self:center;background:#061219;min-width:0}
+#flightStrip{position:absolute;display:flex;align-items:center;gap:16px;left:6%;right:6%;top:calc(100% + 34px);color:#ffe090;font:bold 12px monospace;letter-spacing:.15em}
+#flightStrip b{color:#91b6c1;font-weight:400}
+#flightStrip i{display:block;flex:1;position:relative;font-size:0;border-top:1px dashed #78a1ae80}
+#flightStrip i:before{content:'✈';position:absolute;left:0;top:-14px;font:21px Arial;color:#ffc344;animation:flyStrip 12s linear infinite}
+#flightLine{animation:dashFlight 1.5s linear infinite}
+@keyframes flyStrip{0%{opacity:0;left:0}10%,90%{opacity:1}100%{opacity:0;left:94%}}
+@keyframes dashFlight{to{stroke-dashoffset:-24}}
+#briefNav{display:flex;gap:6px;margin:8px 0 0;flex-wrap:wrap}
+#brief #briefNav button{flex:1;margin:0;white-space:nowrap;padding:6px;font:700 12px Arial;letter-spacing:.02em;text-transform:none;min-height:36px;background:#112c37;border:1px solid #688897;color:#dbecf0}
+#brief #briefNav button:hover{color:#ffd866;border-color:#ffd866}
+#brief.victory #briefNav{max-width:350px}
+#itinerary{background:#0c222d;color:white;border:1px solid #6a8689;border-top:4px solid #ffcd42;padding:0 20px 18px;width:min(920px,96vw);max-height:94dvh;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#itinerary::backdrop{background:#041019ec}
+#itinerary header{display:flex;justify-content:space-between;align-items:center;padding:14px 0;position:sticky;top:0;z-index:3;background:#0c222d}
+#itinerary h2{margin:4px 0 0;letter-spacing:-.04em;font-size:25px}
+.planGrid{display:grid;grid-template-columns:1fr 236px;gap:16px}
+#planView{position:relative;background:#071a24;border:1px solid #ffffff2b}
+#planView>svg{width:100%;display:block}
+#planView button{position:absolute;transform:translate(-50%,-50%);width:30px;height:30px;min-height:unset;background:#19292d;border:2px solid #ffd647;border-radius:50%;padding:0;font:bold 14px monospace}
+#planView button[aria-pressed=true],#destinations button[aria-pressed=true]{color:#112936;background:#ffce46}
+#destinations{display:grid;gap:5px;align-content:start}
+#destinations button{justify-content:flex-start;gap:10px;min-height:46px;font:700 13px Arial;letter-spacing:0;text-transform:none;padding:6px 9px;text-align:left}
+#destinations svg{fill:none;stroke:currentColor;stroke-width:2.3;flex:0 0 32px;width:32px}
+.briefNote{padding:12px 0 0}
+.briefNote strong{color:#ffcf4c;font:700 15px monospace}
+#placeNote{font-size:14px;color:#dcf1f6;margin:6px 0;max-width:100%}
+#practice{min-height:37px;padding:8px}
+@media(max-width:680px){
+ .planGrid{grid-template-columns:1fr;gap:9px}
+ #destinations{grid-template-columns:1fr 1fr}
+ #destinations button{font-size:11px;line-height:1.24;padding:5px;gap:6px}
+ #destinations svg{flex-basis:23px}
+ #planView button{width:21px;height:21px;font-size:11px}
+ #itinerary{padding:0 11px 10px}
+}
+@media(orientation:portrait),(max-width:700px) and (min-height:530px){
+ .landing #poster{flex:none}
+ #flightStrip{display:none}
+}
+@media(min-aspect-ratio:2/1),(max-height:600px){#flightStrip{display:none}}
+@media(max-height:500px){
+ #brief #briefNav button{font-size:11px;min-height:32px}
+ #briefNav{margin-top:5px}
+ #destinations{grid-template-columns:1fr 1fr}
+ .planGrid{grid-template-columns:minmax(180px,1fr) minmax(230px,42%)}
+ #destinations svg{display:none}
+ #destinations button{font-size:11px;min-height:40px;line-height:1.2}
+ #itinerary header{padding:7px 0}
+ #planView button{width:22px;height:22px;font-size:11px}
+ #placeNote{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#flightStrip i:before,#flightLine{animation:none}}
+
+@media(orientation:portrait){
+ body:has(#pickup:not([hidden])) #saved{bottom:46%;white-space:nowrap}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #planView{align-self:start;max-width:calc(139dvh - 205px);justify-self:center;width:100%}
+ #itinerary h2{font-size:20px;margin:0}
+ #itinerary header{padding:4px 0}
+ .briefNote{padding-top:6px}
+ #placeNote{margin:3px 0;line-height:1.3}
+ #destinations button{min-height:36px}
+}

@@ -123,7 +123,7 @@ window.buildApron=function({T,scene,box,round,picture,paper,lamp,steel,cream,nav
     for(const s of [-1,1])lamp(x,2.707,jetZ+s*.732,.12,.053);
   }
   // Flight deck instruments are a single small display with a gently moving trace.
-  const panel=paper(768,128),instruments=picture(panel,10.215,3.65,jetZ,3.72,.62,-half);
+  const panel=paper(768,128),instruments=picture(panel,12.215,3.65,jetZ,3.72,.62,-half);
   function display(t){
     const g=panel;
     g.fillStyle='#142839';g.fillRect(0,0,768,128);
