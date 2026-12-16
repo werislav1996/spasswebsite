@@ -4,9 +4,9 @@ const $=id=>document.getElementById(id);
 const game=new MC.Game(),sound=new MC.Sound(),view=new MC.View($('game'),game.s);
 const {distance,loc,models,gear,jobs}=MC;
 const key='mc.harbour.v1';
-function read(k){try{return JSON.parse(localStorage.getItem(key+k))}catch{return null}}
+function read(k){try{return JSON.parse(localStorage.getItem(key+k))}catch{return k===''||k==='.free'?{corrupt:true}:null}}
 function write(k,v){try{if(v===null)localStorage.removeItem(key+k);else localStorage.setItem(key+k,JSON.stringify(v));return true}catch{return false}}
-const radios=['Radio aus','Hafen FM','Nachtwelle'], weather=['Dämmerung','Regen','Tageslicht'];
+const radios=['Radio aus','Hafen FM','Nachtwelle','Alpenfunk','Gleis 7'], weather=['Tageslauf','Regen','Tag','Nebel','Gewitter','Nacht'];
 const keys=new Set(),pad={x:0,y:0,aim:null},buttons={};
 let modal='',edge={},pointer=null,last=0,bank=0,mapTime=0,active=0,items=[];
 const touch=()=>document.body.classList.add('touch');
@@ -32,7 +32,7 @@ function select(root){
  highlight(0)
 }
 function dialog(kind,tag,title,desc,choices){
- clearInput();modal=kind;sound.pause();
+ clearInput();modal=kind;sound.pause();$('panel').dataset.dialog=kind;
  $('menu').inert=true;$('hud').inert=true;$('veil').hidden=false;$('plan').hidden=kind!=='map';$('panel').classList.toggle('wide',kind==='map');
  put('title',title);put('tag',tag);put('bodyText',desc);
  if(kind==='guide'||kind==='won'){
@@ -49,7 +49,95 @@ function dialog(kind,tag,title,desc,choices){
  }
  $('panel').scrollTop=0;select($('choices'));items[0]?.focus({preventScroll:true});$('panel').scrollTop=0
 }
+let room=null,roomId='',outroTime=0;
+const X=MC.Extra;
+const roomLabels={shop:'Kleider',garage:'Werkstatt',loft:'Wohnung',club:'Club'};
+const number=n=>String(n).padStart(2,'0');
+function leaveRoom(){
+ room=null;roomId='';clearInput();$('hud').classList.remove('inside');$('quitRoom').hidden=true;
+ if(modal)resume();else{sound.unlock();hud()}
+}
+function enterRoom(id){
+ roomId=id;room=MC.Rooms.enter(id,game);clearInput();sound.pause();
+ $('hud').classList.add('inside');$('quitRoom').hidden=false;hud()
+}
+function roomMenu(note=''){
+ const s=game.s,offers=X.stock(game,roomId),choices=[];
+ const current=roomId==='garage'&&X.carAt(game);
+ const own=s.assets.homes.includes(roomId);
+ const intro=current?models[current.type].name+' · Zustand '+Math.round(current.health)+' %':
+   roomId==='garage'?'Parkiere deinen Wagen vor der Garage für Lackierung und Sportpaket.':
+   own?(roomId==='club'?'Dein Clubanteil gibt dir einen Bonus bei jeder Taxifahrt.':'Deine Wohnung mit Speicherpunkt und Garagenzugang.'):'';
+ for(const offer of offers){
+   choices.push([offer.label+'  ·  '+(offer.cost?offer.cost+' CHF':'Gratis'),()=>{
+     const left=s.cash-offer.cost;
+     dialog('confirm',X.rooms[roomId],offer.label,
+       left<0?'Dir fehlen '+(-left)+' CHF.':s.cash+' CHF  −  '+offer.cost+' CHF  =  '+left+' CHF',
+       [...(left<0?[]:[['Bestätigen',()=>{
+         const err=X.transaction(game,offer,data=>write(data.freePlay?'.free':'',data));
+         roomMenu(err||offer.label+' · Gespeichert')
+       }]]),['Zurück',()=>roomMenu()]]);
+     if(offer.swatch){
+       const preview=document.createElement('div');preview.className='paint';preview.style.background=offer.swatch;
+       $('bodyText').append(preview)
+     }
+   }])
+ }
+ if(roomId==='loft'&&own)choices.push(['Zu Laras Garage',()=>{
+   if(game.s.wanted||game.s.passenger||game.s.bag){roomMenu('Erst den laufenden Auftrag oder die Fahndung abschliessen.');return}
+   Object.assign(game.s.player,{x:1990,y:1285});Object.assign(game.s.camera,{x:1990,y:1285});roomId='garage';room=MC.Rooms.enter(roomId,game);resume()
+ }]);
+ if(roomId==='garage'&&s.freePlay&&!s.job&&!s.contract&&!game.currentCar())choices.push(['Kurierdienst starten',()=>{
+   s.job={id:'delivery',dest:'dock'};leaveRoom()
+ }]);
+ choices.push(['Im Raum bleiben',resume],['Nach draussen',leaveRoom]);
+ dialog('store',X.rooms[roomId]+'  /  '+s.cash+' CHF',roomLabels[roomId],note||intro,choices)
+}
+function contextAction(){
+ if(!live()||game.s.scene)return;
+ if(room){roomMenu();return}
+ const id=X.roomAt(game);
+ if(id){enterRoom(id);return}
+ if(X.takeJob(game))return;
+ if(game.s.freePlay&&(game.s.job||game.s.contract))pause()
+}
+function contextHUD(){
+ const s=game.s,id=roomId||X.roomAt(game),job=X.service(game);
+ const label=room?roomLabels[roomId]:id?X.rooms[id]:job?X.services[job].name:'';
+ $('context').hidden=!label||!!s.scene;
+ put('context','F · '+label);
+ if(room){
+   const near=MC.Rooms.near(room);
+   put('hint',near==='exit'?'E · Ausgang':near==='counter'?'E · '+roomLabels[roomId]:'Zum Tresen gehen');
+   put('chapter','Martin City  /  '+s.cash+' CHF');put('objective',X.rooms[roomId]);put('meters','');
+   return true
+ }
+ return false
+}
+function atlas(){
+ const s=game.s,a=s.assets;
+ const results=Object.entries(X.services).map(([id,j])=>j.name+' · '+(a.best[id]?a.best[id]+' s':'offen')).join('\n');
+ const groups=X.factions.map(([name,mark,,zone,line])=>mark+' '+name+' · '+zone+'\n'+line).join('\n');
+ dialog('journal','Martin City  /  '+s.cash+' CHF','Stadtführer',
+  'Goldpfoten '+a.secrets.length+' / 8   ·   Sprünge '+a.jumps.length+' / 4   ·   Weite '+(a.best.jump||0)+' m\n'+
+  'Eigene Wagen '+new Set([...a.cars,s.garageSlot?.id].filter(Boolean)).size+'   ·   Immobilien '+a.homes.length+' / 2\n\n'+
+  'Nebenjobs in freier Fahrt mit F im passenden Fahrzeug starten.\n'+results+'\n\n'+groups,[['Stadtplan',cityMap],['Zurück',pause]])
+}
+function cutscene(s){
+ const el=$('scene');el.hidden=!s.scene;$('hud').classList.toggle('cut',!!s.scene);
+ if(!s.scene)return;
+ const a=s.scene,f=X.factions[a.faction];
+ el.querySelector('strong').textContent=a.title;
+ el.querySelector('p').textContent=a.line;
+ el.querySelector('small').textContent=number(s.mission.number)+' / '+(f?f[1]+' '+f[0]:'Überfall');
+ el.dataset.who=a.who||'martin';el.style.setProperty('--gang',f?f[2]:'#d3a35d')
+}
+$('context').onclick=contextAction;$('quitRoom').onclick=leaveRoom;
 function menu(){
+ if(game.s.mode==='playing'&&game.s.freePlay&&!write('.free',game.snapshot())){
+   dialog('warn','Lokaler Speicher','Speichern fehlgeschlagen','Beim Verlassen gehen die letzten Änderungen verloren.',[['Weiterspielen',resume],['Ohne Speichern verlassen',()=>{game.s.mode='menu';menu()}]]);return
+ }
+ room=null;roomId='';$('hud').classList.remove('inside');$('quitRoom').hidden=true;
  clearInput();sound.pause();modal='';game.s.mode='menu';document.body.dataset.mode='menu';
  $('menu').inert=false;$('veil').hidden=$('hud').hidden=true;
  $('continue').hidden=!read('');put('record',read('.best')?'REKORD '+read('.best')+' CHF':'NACHTSCHICHT');
@@ -57,36 +145,46 @@ function menu(){
 }
 function events(){
  for(const e of game.drainEvents()){
-   if(e.type==='save'){
+   if(e.type==='freeSave'){if(!write('.free',game.snapshot()))game.msg('Speichern hier nicht möglich')}
+   else if(e.type==='save'){
      if(!write('',game.checkpoint))game.msg('Speichern hier nicht möglich');
    }else sound.event(e)
  }
 }
 function resume(){
- clearInput();modal='';$('veil').hidden=true;
+ clearInput();modal='';$('hud').classList.remove('ending');$('veil').hidden=true;
  $('hud').inert=false;document.body.dataset.mode='playing';$('hud').hidden=false;
- last=performance.now();bank=mapTime=0;sound.unlock();events();$('game').focus({preventScroll:true});hud();
+ last=performance.now();bank=mapTime=0;if(!room)sound.unlock();events();$('game').focus({preventScroll:true});hud();
  if(game.s.mode!=='playing')storyDialog()
 }
 function start(free){
  game.start(free);game.s.weather=read('.weather')||0;resume()
 }
 $('new').onclick=()=>read('')?dialog('new','Neue Story','Neu anfangen?','Dein bisheriger Kontrollpunkt wird ersetzt.',[['Zurück',menu],['Von vorne',()=>start(false)]]):start(false);
-$('free').onclick=()=>start(true);
+$('free').onclick=()=>{
+ const data=read('.free');
+ if(!data){start(true);return}
+ dialog('free','Freie Fahrt','Deine Stadt','Die Story bleibt separat gespeichert.',[
+   ['Freie Fahrt fortsetzen',()=>{
+     try{if(data.freePlay&&game.restore(data)){game.s.weather=read('.weather')??game.s.weather;resume();return}}catch{}
+     dialog('load','Freie Fahrt','Laden fehlgeschlagen','Dieser Spielstand konnte nicht gelesen werden.',[['Zurück',menu],['Neu beginnen',()=>start(true)]])
+   }],
+   ['Neue freie Fahrt',()=>dialog('reset','Freie Fahrt','Neu anfangen?','Deine bisherige freie Fahrt wird ersetzt.',[['Zurück',menu],['Neu beginnen',()=>start(true)]])],['Hauptmenü',menu]])
+};
 $('continue').onclick=()=>{
- try{if(game.restore(read(''))){game.s.weather=read('.weather')??game.s.weather;resume();return}}catch{}
+ try{const data=read('');if(data&&!data.freePlay&&game.restore(data)){game.s.weather=read('.weather')??game.s.weather;resume();return}}catch{}
  dialog('load','Kontrollpunkt','Laden fehlgeschlagen','Der Spielstand ist beschädigt.',[['Zurück',menu],['Neue Story',()=>start(false)]])
 };
 function guide(){
  dialog('guide','Martin City  /  Steuerung','Spielanleitung',
- 'WASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE zum Einsteigen, Aussteigen und für Nebenjobs. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder 0–4 zur Auswahl, Mausrad oder ⇄ zum Wechseln. X für automatische Zielwahl oder Hupe. Mit der Maus oder durch Ziehen auf X bestimmst du die Richtung.\n\nM öffnet den Stadtplan, R wechselt den Sender. Die Polizei hält an und steigt aus. Erst wenn ein Polizist dich zu Fuss erreicht oder an deiner Autotür steht, beginnt die Festnahme. An der Garage repariert E deinen Wagen.',
+ 'WASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE zum Einsteigen, Aussteigen und für Nebenjobs. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder 0–4 zur Auswahl, Mausrad oder ⇄ zum Wechseln. X für automatische Zielwahl oder Hupe. Mit der Maus oder durch Ziehen auf X bestimmst du die Richtung.\n\nF betritt ein Gebäude, öffnet im Raum das Angebot oder startet im passenden Fahrzeug einen Nebenjob. Im Raum führt E am Tresen zum Angebot und an der Tür nach draussen. M öffnet den Stadtplan, R wechselt den Sender. Die Polizei hält an und steigt aus. Erst wenn ein Polizist dich zu Fuss erreicht oder an deiner Autotür steht, beginnt die Festnahme. An der Garage repariert E deinen Wagen.',
  [['Zurück',game.s.mode==='menu'?menu:pause]])
 }
 $('guide').onclick=guide;
 function cityMap(){
  if(modal==='map'){resume();return}
- dialog('map','Martin City   /   CH','Stadtplan','Gold = Ziel   ·   Blau = Polizei   ·   + Gesundheit   ·   V Schutz   ·   III Munition'+(game.s.freePlay?'\nNebenjobs bei Garage, Telefonzelle und Nudelbar.':''),[['Schliessen',resume]]);
- view.map($('plan'),game,true)
+ dialog('map','Martin City   /   CH','Stadtplan','Gold = Ziel · Blau = Polizei · F Gebäude · » Sprung · + Gesundheit · V Schutz · III Munition'+(game.s.freePlay?'\nB Feuerwehr · S Sanität · T Taxi · L Lieferwagen. Weitere Jobs an Garage, Telefon und Nudelbar.':''),[['Schliessen',resume]]);
+ view.map($('plan'),game,true);X.map($('plan'),game.s)
 }
 function inventory(){
  if(modal==='gear'){resume();return}
@@ -99,41 +197,49 @@ function inventory(){
 }
 function pause(){
  const s=game.s;
- dialog('pause',s.freePlay?'Freie Fahrt':'Auftrag '+s.mission.number+'  /  06','Pause',
+ dialog('pause',s.freePlay?'Freie Fahrt':'Auftrag '+number(s.mission.number)+'  /  15','Pause',
  s.freePlay?'Nebenjobs und Erkundung verändern deinen Story-Spielstand nicht.':'Die Story speichert automatisch an Kontrollpunkten.',
- [['Weiter',resume],['Stadtplan',cityMap],['Spielanleitung',guide],
+ [['Weiter',resume],['Stadtplan',cityMap],['Stadtführer',atlas],['Spielanleitung',guide],
  [sound.muted?'Ton einschalten':'Ton ausschalten',()=>{toggleSound();pause()}],
- ['Licht · '+weather[s.weather],()=>{s.weather=(s.weather+1)%3;write('.weather',s.weather);pause()}],
- ...(s.job?[['Nebenjob abbrechen',()=>{s.job=null;resume()}]]:[]),
- ...(!s.freePlay?[['Zum Kontrollpunkt',()=>{game.restore();resume()}]]:[]),['Hauptmenü',menu]])
+ ['Licht · '+weather[s.weather],()=>{s.weather=(s.weather+1)%weather.length;write('.weather',s.weather);pause()}],
+ ...(s.job||s.contract?[['Nebenjob abbrechen',()=>{X.stopJob(game);resume()}]]:[]),
+ ...(!s.freePlay?[['Zum Kontrollpunkt',()=>{game.restore();if(room)leaveRoom();else resume()}]]:[]),['Hauptmenü',menu]])
 }
 function storyDialog(){
  const s=game.s,choose=k=>()=>{game.choose(k);resume()};
  if(s.mode==='choice')dialog('choice','02  /  Nachtmarkt','Wohin mit der Kasse?',
  'Diana will direkt an den Hafen. Lara bietet dir einen Stellplatz und hat schon den nächsten Job für dich.',
  [['Lara · Garage + 800 CHF',choose('garage')],['Diana · Pier + 1350 CHF',choose('pier')]]);
- if(s.mode==='ending')dialog('ending','06  /  Pier 9','Die letzte Übergabe',
+ if(s.mode==='ending')dialog('ending','15  /  Pier 9','Die letzte Übergabe',
  'Vor dem Schiff sitzt Ted auf einer Kiste. Hinter ihm zählt Diana schon die Scheine.',
  [['Ted die Kasse geben',choose('ted')],['Mit Diana teilen',choose('diana')]]);
  if(s.mode==='won'){
    write('.best',Math.max(s.cash,read('.best')||0));write('',null);
-   dialog('won','06  /  06    ·    Abspann',s.finish==='ted'?'Ehrliche Finder':'Letzte Fähre',
+   dialog('won','15  /  15    ·    Abspann',s.finish==='ted'?'Ehrliche Finder':'Letzte Fähre',
    (s.finish==='ted'?'Ted spendiert dem ganzen Revier Thunfisch. Für Martin gibt es Finderlohn und ein Jahr Gratisparkieren.':'Diana löst zwei Tickets. Ted findet am Pier nur einen Koffer voller Katzenstreu.')+
    '\n\n'+s.cash+' CHF   ·   '+s.stats.cars+' Einstiege   ·   '+Math.round(s.stats.distance/5)+' m\nMartin, Diana, Lara und Polizeichef Ted',
-   [['Freie Fahrt',()=>{game.roam();resume()}],['Hauptmenü',menu]])
+   [['Freie Fahrt',()=>{
+       const previous=read('.free'),transfer=()=>{game.roam();resume()};
+       if(!previous){transfer();return}
+       dialog('transfer','Freie Fahrt','Welche Stadt?','Mit dem Story-Fuhrpark ersetzt du deinen bisherigen freien Spielstand.',[
+         ['Bisherige Fahrt laden',()=>{if(previous.freePlay&&game.restore(previous))resume();else dialog('warn','Spielstand','Fehler beim Laden','Die bisherige Stadt konnte nicht geladen werden.',[['Zurück',storyDialog]])}],
+         ['Durch Story ersetzen',transfer],['Zurück',storyDialog]])
+     }],['Hauptmenü',menu]])
  }
  if(s.mode==='failed')dialog('failed','Martin City  /  '+s.cash+' CHF',s.failure,
- 'Du kannst für 100 CHF zurück in die Stadt. Dein Guthaben fällt dabei höchstens auf null.',
+ (s.failure==='Festgenommen'?'Entlassung an Teds Wache':'Behandlung im Spital')+' · '+Math.min(100,(s.freePlay?s:game.checkpoint).cash)+' CHF. Danach bleiben '+Math.max(0,(s.freePlay?s:game.checkpoint).cash-100)+' CHF.',
  [...(!s.freePlay?[['Kontrollpunkt laden',()=>{game.restore();resume()}]]:[]),
  ['Zurück in die Stadt',()=>{game.recover();resume()}],['Hauptmenü',menu]])
 }
 function hud(){
+ if(contextHUD())return;
  const s=game.s,p=s.player,c=game.currentCar(),m=s.mission,t=game.target(),v=!c&&game.nearestCar();
  const near=id=>distance(p,loc(id))<88;
- const side=s.freePlay&&!s.job&&Object.values(jobs).find(a=>near(a[1]));
+ const side=s.freePlay&&!s.job&&!s.contract&&Object.values(jobs).find(a=>near(a[1]));
  const job=s.job&&jobs[s.job.id];
- put('chapter',s.freePlay?'Freie Fahrt':('0'+m.number+' / 06   '+m.title));
- put('objective',job?job[0]+' · '+(t.label==='Kurier 9'?'Steig ein in den ':s.job.id==='delivery'?'Mit Kurier 9 zu ':'Zu ')+t.label:m.objective);
+ put('chapter',s.freePlay?'Freie Fahrt':(number(m.number)+' / 15   '+m.title));
+ const work=s.contract&&X.services[s.contract.id];
+ put('objective',work?work.name+' · '+(work.types.includes(c?.type)?work.task[s.contract.part]:'Hol den passenden Wagen.'):job?job[0]+' · '+(t.label==='Kurier 9'?'Steig ein in den ':s.job.id==='delivery'?'Mit Kurier 9 zu ':'Zu ')+t.label:m.objective);
  put('meters',t?t.label+'  ·  '+Math.round(distance(p,t)/5)+' m':'Stadtplan  ·  M');
  put('area',MC.district(p));put('cash',s.cash+' CHF');put('stars','★'.repeat(s.wanted)+'☆'.repeat(5-s.wanted));
  put('bars','♥ '+Math.round(s.health)+'   ◈ '+Math.round(s.armor)+(c?'   AUTO '+Math.round(c.health):''));
@@ -141,6 +247,8 @@ function hud(){
  put('brake',c?'STOP':'⇧');put('fire',c?'Hupe':'X');put('swap',c?'FM':'⇄');
  $('radio').hidden=!c;put('radio','R  ·  '+radios[s.radio]);put('toast',s.alert?.text||'');
  put('alarm',s.pressure>0?'Festnahme  '+Math.floor(s.pressure*100/3)+' %':s.wanted&&s.searching?'Suche · '+Math.ceil(s.heat)+' s':'');
+ $('news').hidden=!s.broadcast||!!s.talk||!!s.alert||!!s.pressure;
+ put('news',s.broadcast?.text||'');
  $('talk').hidden=!s.talk;
  if(s.talk){
    const {who,text}=s.talk;put('speaker',who);put('speech',text);
@@ -149,7 +257,7 @@ function hud(){
  let hint='';
  if(s.scene)hint='E · Überspringen';
  else if(c&&near('garage')&&c.health<100)hint='E · Reparieren';
- else if(c&&['case','rescue'].includes(m.phase))hint='Bremsen + E · Aussteigen';
+ else if(c&&(m.phase==='episode'&&X.currentStep(s)[2]==='foot'||['case','rescue'].includes(m.phase)))hint='Bremsen + E · Aussteigen';
  else if(c&&t&&distance(p,t)<118&&c.speed>=100)hint='Abbremsen';
  else if(c&&c.speed<72)hint='E · Aussteigen';
  else if(v)hint='E · '+(v.speed>49?'Anhalten':models[v.type].name);
@@ -157,10 +265,12 @@ function hud(){
  else if(!c&&near('garage')&&s.garageSlot)hint='E · Auto holen';
  else if(!c&&m.phase==='car')hint='Zum Auto gehen · E zum Einsteigen';
  else if(!c&&['pickup','market','deliver','home','contact','train','finale'].includes(m.phase))hint='E · Wagen suchen';
- put('hint',hint);$('scene').hidden=!s.scene;
- $('hud').classList.toggle('cut',!!s.scene);
+ put('hint',hint);cutscene(s);
 }
 function command(k){
+ if(k==='KeyF'){contextAction();return}
+ if(room&&k==='Escape'){leaveRoom();return}
+ if(room&&k!=='KeyE'&&k!=='KeyP')return;
  if(k==='KeyE')edge.interactPressed=true;
  if(k==='KeyR')edge.station=true;
  if(k==='KeyQ')edge.swap=1;
@@ -175,6 +285,7 @@ $('gear').onclick=inventory;$('radio').onclick=()=>command('KeyR');
 addEventListener('keydown',e=>{
  if(e.metaKey||e.altKey||e.ctrlKey)return;
  const k=e.code;
+ if(!modal&&game.s.mode==='failed'&&outroTime>0){e.preventDefault();outroTime=.001;return}
  if(modal||game.s.mode==='menu'){
    if(k==='Tab'){
      if(modal==='gear'){e.preventDefault();resume()}
@@ -188,7 +299,7 @@ addEventListener('keydown',e=>{
      do{highlight(active+dir)}while(items[active].disabled);items[active].focus()
    }else if(!e.repeat&&(k==='Escape'||modal==='map'&&k==='KeyM'||modal==='pause'&&k==='KeyP')){
      e.preventDefault();
-     if(game.s.mode==='menu')menu();else if(game.s.mode==='playing')resume()
+     if(game.s.mode==='menu')menu();else if(game.s.mode==='playing')resume();else if(modal==='transfer')storyDialog()
    }
    return
  }
@@ -198,11 +309,11 @@ addEventListener('keyup',e=>keys.delete(e.code));
 const live=()=>!modal&&game.s.mode==='playing';
 addEventListener('blur',()=>{clearInput();if(live())pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live())pause()});
-addEventListener('resize',()=>{view.resize();if(game.s.mode!=='menu')view.draw(game,0)});
+addEventListener('resize',()=>{view.resize();if(room)MC.Rooms.draw($('game'),room,game);else if(game.s.mode!=='menu')view.draw(game,0)});
 $('game').onwheel=e=>{if(live())edge.swap=Math.sign(e.deltaY)};
 $('game').oncontextmenu=e=>e.preventDefault();
 $('game').onpointerdown=e=>{
- if(!live()||e.button!==0||e.pointerType==='touch')return;
+ if(room||!live()||e.button!==0||e.pointerType==='touch')return;
  $('game').setPointerCapture(e.pointerId);pointer=e;edge.attack=true
 };
 $('game').onpointermove=e=>{if(pointer?.pointerId===e.pointerId)pointer=e};
@@ -237,23 +348,47 @@ for(const id of ['stick','fire','action','swap','brake']){
 function update(){
  const p=game.s.player,down=(a,b)=>Number(keys.has(a)||keys.has(b));
  const aim=pointer?Math.atan2(pointer.clientY-p.y*view.zoom-view.sy,pointer.clientX-p.x*view.zoom-view.sx):pad.aim;
- game.update(MC.CONFIG.step,{
+ const input={
    moveX:pad.x||down('KeyD','ArrowRight')-down('KeyA','ArrowLeft'),
    moveY:pad.y||down('KeyS','ArrowDown')-down('KeyW','ArrowUp'),
    sprint:down('ShiftLeft','ShiftRight')||'brake' in buttons,brake:keys.has('Space')||'brake' in buttons,
    attack:keys.has('KeyX')||!!pointer||'fire' in buttons,aim,...edge
- });edge={};events()
+ };edge={};
+ if(room){
+   MC.Rooms.move(room,MC.CONFIG.step,input);
+   if(input.interactPressed){
+     const near=MC.Rooms.near(room);
+     if(near==='counter')roomMenu();else if(near==='exit')leaveRoom()
+   }
+   return
+ }
+ game.update(MC.CONFIG.step,input);events()
 }
 function frame(now){
  requestAnimationFrame(frame);
  const dt=MC.clamp((now-last)/1000,0,.12);last=now;
+ if(outroTime>0&&!modal&&game.s.mode==='failed'){
+   outroTime=Math.max(0,outroTime-dt);game.s.outro=1-outroTime/1.5;
+   game.s.time+=dt;game.s.flash=Math.max(0,game.s.flash-dt);
+   if(game.s.failure==='Im Spital')game.s.player.stumble=.7*(1-game.s.outro);
+   view.draw(game,dt);
+   if(!outroTime)storyDialog();
+   return
+ }
  if(!live())return;
  bank+=dt;
  while(bank>=MC.CONFIG.step&&live()){update();bank-=MC.CONFIG.step}
+ if(modal)return;
+ if(room){MC.Rooms.draw($('game'),room,game);hud();return}
  sound.tick(game);view.draw(game,dt);
  if((mapTime-=dt)<=0){view.map($('mini'),game);mapTime=.09}
- hud();if(!live())storyDialog()
+ hud();
+ if(game.s.mode==='failed'){
+   $('hud').classList.add('ending');outroTime=1.5;put('alarm',game.s.failure+' · Tippen zum Überspringen')
+ }else if(!live())storyDialog()
 }
+addEventListener('pointerdown',()=>{if(!modal&&outroTime>0)outroTime=.001},true);
+addEventListener('pagehide',()=>{if(game.s.mode==='playing'&&game.s.freePlay)write('.free',game.snapshot())});
 window.martinCity={game,view};
 menu();requestAnimationFrame(frame)
 })();

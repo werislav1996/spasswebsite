@@ -102,3 +102,58 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
 .cast span{flex:1;display:grid;justify-items:center;gap:3px;color:var(--gold);text-transform:uppercase;font:700 12px var(--type)}
 .cast img{height:48px;width:50px;object-fit:contain}
 @media(prefers-reduced-motion:reduce){.rain,#scene strong,#hud.cut #scene{animation:none}}
+/* Street prompts and indoor controls share the same keyboard and touch actions. */
+#context,#quitRoom{left:var(--gap);top:calc(var(--gap) + 122px);background:#18252af5;border-left:4px solid var(--gold);color:var(--gold);padding:10px 14px;font:bold 15px var(--type);box-shadow:0 2px 7px #0007}
+#context:hover,#quitRoom:hover{background:var(--gold);color:#192023}
+#quitRoom{left:auto;right:var(--gap);top:var(--gap)}
+#hud.inside>:not(#info,#pad,#hint,#context,#quitRoom),#hud.inside #pad :is(#fire,#swap){display:none}
+#hud.inside #context{top:auto;bottom:var(--gap);left:50%;transform:translateX(-50%)}
+#hud.inside #info{top:var(--gap);width:max-content;max-width:60vw}
+#hud.inside #hint{bottom:calc(var(--gap) + 52px)}
+#news{background:#0b1419f5;color:#f2ebda;bottom:var(--gap);width:min(46vw,525px);left:50%;transform:translateX(-50%);font:600 15px/1.35 'Segoe UI',sans-serif;padding:10px 17px;border-left:4px solid var(--gold)}
+#scene{align-items:flex-start;text-align:left;padding:8vw}
+#scene strong{font-size:clamp(34px,6.6vw,96px);max-width:68%;margin-top:2vh}
+#scene p{max-width:min(58vw,530px);font-size:clamp(16px,1.5vw,24px);border-left:4px solid var(--gang)}
+#scene small{color:var(--gang);text-shadow:0 1px 2px #000}
+#scene small:last-child{color:#ede1be;font-size:12px}
+#choices button{max-width:100%}
+#panel[data-dialog=store] #choices button{font-size:clamp(18px,2.4vh,26px);min-width:92%}
+#panel[data-dialog=store] #choices{gap:7px}
+.paint{height:30px;border:1px solid #f8edce77;margin:15px 0;transform:skew(-6deg)}
+@media(max-height:545px) and (orientation:landscape){
+ #context,#quitRoom{font-size:12px;top:calc(var(--gap) + 81px);padding:6px 11px}
+ #quitRoom{top:var(--gap)}
+ #news{font-size:12px;padding:6px}
+ #scene{padding:4vw;box-shadow:inset 0 6vh #101010,inset 0 -6vh #101010}
+ #scene small{font-size:11px}
+}
+@media(orientation:portrait){
+ #context,#quitRoom{font-size:12px;padding:8px 10px}
+ #context{top:146px}
+ #news{width:94vw;font-size:13px;bottom:calc(6% + 195px)}
+ #scene{padding:6vw;background-position:66% 50%}
+ #scene strong,#scene p{max-width:100%;width:100%}
+ #scene small{font-size:14px}
+ #hud.inside #context{bottom:15px;max-width:51vw}
+ #hud.inside #hint{bottom:115px;width:min(88vw,350px)}
+}
+/* Chapter portraits share a single four-frame sheet. */
+#scene{isolation:isolate;overflow:hidden;background:#0c181e;box-shadow:none}
+#scene::before,#scene::after{content:"";position:absolute;z-index:-1;pointer-events:none}
+#scene::before{width:min(100vw,178vh);aspect-ratio:1672/941;right:0;top:50%;transform:translateY(-50%);background:url(chapters.png) 0 0/200% 200% no-repeat}
+#scene[data-who=diana]::before{background-position:100% 0}
+#scene[data-who=lara]::before{background-position:0 100%}
+#scene[data-who=ted]::before{background-position:100% 100%}
+#scene::after{inset:0;background:linear-gradient(90deg,#081416ed 0%,#061112c9 27%,transparent 65%)}
+#scene strong{max-width:46vw;text-wrap:balance;font-size:clamp(32px,5.4vw,96px)}
+#scene p{max-width:42vw}
+#hud.ending>:not(#alarm){visibility:hidden}
+#hud.ending #alarm{top:65%;font:clamp(18px,3vw,36px) var(--cond);white-space:nowrap;transform:translateX(-50%) skew(-6deg);background:#101418dd;border-left:5px solid #d18c54}
+@media(orientation:portrait){
+ #scene{justify-content:flex-end;padding:0 7vw 10vh}
+ #scene::before{width:min(153vw,96vh);right:-8%;top:3%;transform:none}
+ #scene::after{background:linear-gradient(transparent 26%,#0c181e 55%)}
+ #scene strong,#scene p{max-width:100%;width:100%}
+ #scene strong{font-size:min(10vw,6vh)}
+ #scene p{margin:1.5vh 0;font-size:clamp(14px,2vh,20px)}
+}

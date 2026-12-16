@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Grand Ted Auto · Martin City</title>
-<meta name="description" content="Martin City – eine regnerische Hafenstadt, sechs Coups und Polizeichef Ted auf deiner Spur.">
-<link rel="stylesheet" href="martin-city/style.css?v=crew2">
+<meta name="description" content="Martin City – eine regnerische Hafenstadt, 15 Aufträge und Polizeichef Ted auf deiner Spur.">
+<link rel="stylesheet" href="martin-city/style.css?v=city2">
 <link rel="icon" href="assets/cast/ted.webp">
 </head>
 <body data-mode="menu">
@@ -14,7 +14,7 @@
  <div class="rain"></div>
  <header><a href="index.html">‹ &nbsp; Spielauswahl</a><button id="sound">Ton an</button></header>
  <div id="cover">
-  <div class="issue">HAFENBEZIRK &nbsp; / &nbsp; 2002</div>
+  <div class="issue">HAFENBEZIRK &nbsp; / &nbsp; 2002 &nbsp; · &nbsp; V2.0</div>
   <h1>Grand Ted<br><em>Auto</em><span>Martin<br>City</span></h1>
   <nav><button id="continue" hidden>Fortsetzen</button><button id="new">Neue Story</button>
    <button id="free">Freie Fahrt</button><button id="guide">Spielanleitung</button></nav>
@@ -27,7 +27,7 @@
  <div id="tools"><button id="mapKey" aria-label="Stadtplan">M</button><button id="pauseKey" aria-label="Pause">Ⅱ</button></div>
  <button id="radar" aria-label="Stadtplan öffnen"><canvas width="298" height="242" id="mini"></canvas><b id="area"></b></button>
  <div id="talk" hidden><img id="face" alt=""><div><b id="speaker"></b><span id="speech"></span></div></div>
- <div id="toast"></div><div id="hint"></div><div id="alarm"></div>
+ <button id="context" hidden></button><button id="quitRoom" hidden>Ausgang</button><div id="news" hidden></div><div id="toast"></div><div id="hint"></div><div id="alarm"></div>
  <button id="gear"></button><button id="radio"></button>
  <div id="pad"><div id="stick"><span></span></div><button id="action">E</button><button id="fire">X</button><button id="brake">⇧</button><button id="swap">⇄</button></div>
  <div id="scene" hidden><small>02 / ÜBERFALL</small><strong>Nachtmarkt</strong><p>Das Rollgitter fällt. Im Hof heult der Alarm.</p><small>E oder tippen zum Überspringen</small></div>
@@ -36,7 +36,8 @@
  <div class="issue" id="tag"></div><h2 id="title"></h2><div id="bodyText"></div><canvas width="960" height="720" id="plan" hidden></canvas><div id="choices"></div>
 </section></div>
 <script src="assets/audio/clips.js"></script><script src="assets/audio/scene.js"></script>
-<script src="martin-city/game.js?v=streife1"></script><script src="martin-city/view.js?v=streife1"></script>
-<script src="martin-city/audio.js?v=streife1"></script><script src="martin-city/play.js?v=streife1"></script>
+<script src="martin-city/driving.js?v=city2"></script><script src="martin-city/city.js?v=city2"></script>
+<script src="martin-city/extra.js?v=city2"></script><script src="martin-city/game.js?v=city2"></script><script src="martin-city/view.js?v=city2"></script>
+<script src="martin-city/rooms.js?v=city2"></script><script src="martin-city/audio.js?v=city2"></script><script src="martin-city/play.js?v=city2"></script>
 </body>
 </html>

@@ -14,13 +14,13 @@ function take(g,id){
  Object.assign(g.s.player,{x:v.x-32,y:v.y});
  assert.ok(g.enterCar(v),id);g.update(1/60)
 }
-test('Eight civilian models, missions and pickups are accessible',()=>{
- const g=fresh(),types=new Set();
+test('Twenty playable models, missions and pickups are accessible',()=>{
+ const g=fresh(true),types=new Set();
  for(const v of g.s.cars.filter(c=>!c.traffic&&c.kind==='civil')){
    assert.ok(g.isClear(v.x,v.y,v.radius),v.id);take(g,v.id);types.add(v.type);
    assert.ok(g.exitCar())
  }
- assert.equal(types.size,8);
+ assert.equal(types.size,20);
  for(const item of Object.values(MC.book)){
    if(!item[2])continue;
    const q=MC.loc(item[2]);assert.ok(g.isClear(q.x,q.y,13),q.label)
@@ -82,10 +82,19 @@ for(const branch of ['garage','pier'])test('Campaign through '+branch+' with a r
  assert.equal(g.s.mission.phase,'rescue');g.update(1/60);assert.equal(g.s.mission.phase,'rescue');
  g.exitCar(true);arrive(g,'yard');assert.equal(g.s.passenger,'lara');
  take(g,'park-6');arrive(g,'garage');arrive(g,'phone');
+ for(let index=0;index<MC.Extra.episodes.length;index++){
+   assert.equal(g.s.episode.index,index);g.update(1/60,{interactPressed:true});
+   for(const [place,,kind] of MC.Extra.episodes[index][5]){
+     const target=g.s.goal;
+     if(kind==='foot'){if(g.currentCar())g.exitCar(true)}
+     else take(g,({taxi:'park-6',medic:'fleet-16',large:'park-7',van:'park-5'})[kind]||'park-0');
+     if(g.s.goal===target)arrive(g,target)
+   }
+ }
  assert.equal(g.s.wanted,5);arrive(g,'pier');assert.equal(g.s.mode,'ending');
  const end=branch==='garage'?'ted':'diana';g.choose(end);
  assert.equal(g.s.mode,'won');assert.equal(g.s.finish,end);
- assert.deepEqual(g.s.completed,[1,2,3,4,5,6]);g.roam();assert.equal(g.s.mission.phase,'free');assert.equal(g.s.wanted,0)
+ assert.deepEqual(g.s.completed,Array.from({length:15},(_,i)=>i+1));g.roam();assert.equal(g.s.mission.phase,'free');assert.equal(g.s.wanted,0)
 });
 test('Wanted levels escalate, cool down and allow arrest and recovery',()=>{
  const g=fresh(true);

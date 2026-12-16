@@ -2,6 +2,12 @@
 (function(root){
 'use strict';
 const MC=root.MC=root.MC||{};
+if(typeof window==='undefined'){
+ MC.Driving=require('./driving.js').MC.Driving;
+ MC.City=require('./city.js');
+ root.installMartinExtras=require('./extra.js').installMartinExtras
+}
+const {Driving,City}=MC;
 const C=MC.CONFIG=Object.freeze({worldWidth:3200,worldHeight:2400,walk:165,sprint:225,carSpeed:295,roadWidth:160,step:1/60});
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -18,6 +24,7 @@ const gear=[
  ['Dock 12','D',18,.64,3,245],['Signal 7','S',8,.85,4,390]
 ].map(([name,symbol,stock,period,power,reach],id)=>({id,name,symbol,stock,period,power,reach}));
 const places={
+ loft:[1100,680,'Martin Lofts'],
  club:[1590,2000,'Dianas Club'],market:[794,1028,'Nachtmarkt'],shop:[508,646,'Kiosk 24'],garage:[2000,1285,'Laras Garage'],
  pier:[2800,2210,'Pier 9'],station:[2480,796,'Hauptbahnhof'],impound:[2550,355,'Polizeihof'],
  ally:[500,1700,'Lager 7'],taxi:[2032,654,'Taxistand'],phone:[1200,1090,'Telefonzelle'],
@@ -45,7 +52,8 @@ const book={
  meet:[4,'Triff Lara im Industriehof.','yard','lara','Funk tot. Hinterm Depot steht jemand.'],
  rescue:[4,'Steig aus und lauf zu Lara.','yard','lara','Die Übergabe ist geplatzt. Martin, hier drüben!'],
  home:[4,'Bring Lara heil zur Garage.','garage','lara','Die Karre klappert verdächtig. Fahr vorsichtig.'],
- last:[5,'Nimm den letzten Anruf entgegen.','phone','diana','Ted hat jetzt persönlich das Kommando.'],
+ episode:[5,'Folge dem Auftrag.',null,'martin','Weiter geht’s.'],
+ last:[5,'Geh ans Telefon am Nachtmarkt.','phone','diana','Lara versucht seit einer Stunde, dich zu erreichen.'],
  finale:[5,'Erreiche mit der Vereinskasse Pier 9.','pier','ted','Hier spricht der Polizeichef. Die Kasse. Sofort.'],
  free:[6,'Erkunde die Stadt oder nimm einen Auftrag an.',null,'martin','Vier Quartiere, ein voller Tank und keine Termine.']
 };
@@ -96,7 +104,7 @@ function makeWorld(){
    Object.assign(v,{type,radius:type===7?32:26,occupied:traffic,brakeAt:0,owned:false});
    cars.push(v);return v;
  }
- const parking=[[400,500,4],[292,607,0],[510,815,2],[1110,920,1],[2140,795,6],[2000,1440,5],[2032,654,3],[2790,2000,7],[2460,1880,6],[1200,2090,3],[400,1530,5],[2800,670,2],[2000,260,0],[980,1860,1],[1550,1930,3],[3000,1110,0]];
+ const parking=[[400,500,4],[292,607,0],[510,815,2],[1110,920,1],[2140,795,6],[2000,1440,5],[2096,654,3],[2790,2000,7],[2460,1880,6],[1200,2090,3],[400,1530,5],[2800,670,2],[2000,260,0],[980,1860,1],[1550,1930,3],[3000,1110,0]];
  parking.forEach(([x,y,n],i)=>add('park-'+i,x,y,i%3?Math.PI/2:0,n));
  add('classic',2550,355,0,1).color='#9f4232';
  const police=Array.from({length:5},(_,i)=>{
@@ -130,7 +138,7 @@ class Game{
      criminals:[],shots:[],job:null,branch:null,friend:null,garageSlot:null,route:null,goal:null,scene:null,
      alert:null,talk:null,finish:null,completed:[],escort:false,bag:false,callWait:0};
    for(const p of [...world.pedestrians,...world.pickups])if(!this.isClear(p.x,p.y,13))Object.assign(p,this.safePlace(p,13));
-   this.phase(free?'free':'car');this.save();return this.state;
+   this.phase(free?'free':'car');MC.Extra.init(this);City.init(this);this.save();return this.state;
  }
  get s(){return this.state}
  currentCar(){const s=this.s;return s.cars.find(v=>v.id===s.player.inCar)||null}
@@ -140,35 +148,49 @@ class Game{
  say(who,text){this.s.talk={who,text,left:4.6};this.emit('voice',{who})}
  msg(text){this.s.alert={text,left:2.7}}
  // Save a plain snapshot. Police must share object identity with the corresponding cars after a restore.
+ snapshot(){
+   const {events,police,fx,skids,shots,wrecks,broadcast,...data}=this.s;
+   return copy(data)
+ }
  save(){
-   if(this.s.freePlay)return;
-   const {events,police,fx,skids,shots,...data}=this.s;
-   this.checkpoint=copy(data);this.emit('save')
+   if(this.s.freePlay){this.emit('freeSave');return}
+   this.checkpoint=this.snapshot();this.emit('save')
  }
  restore(data=this.checkpoint){
-   if(!data||!book[data.mission?.phase]||!Array.isArray(data.cars)||!data.player)return false;
+   if(!MC.Extra.valid(data)||!book[data.mission?.phase]||!Array.isArray(data.cars)||!data.player||
+      !Array.isArray(data.buildings)||!data.roads||!Array.isArray(data.pickups)||!data.stats||
+      !Array.isArray(data.pedestrians)||!Array.isArray(data.ammo)||!Array.isArray(data.completed)||
+      !Number.isFinite(data.cash)||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.y)||
+      !data.cars.every(c=>c&&models[c.type]&&Number.isFinite(c.x)&&Number.isFinite(c.y))||
+      data.player.inCar&&!data.cars.some(v=>v.id===data.player.inCar)||
+      data.mission.phase==='episode'&&!MC.Extra.episodes[data.episode?.index]?.[5][data.episode?.part]||
+      data.contract&&!MC.Extra.services[data.contract.id])return false;
    this.checkpoint=copy(data);
    const s=this.state={...copy(data),mode:'playing',events:[],fx:[],skids:[],shots:[]};
    s.police=s.cars.filter(v=>v.type===8);s.player.safe=3;s.health=Math.max(70,s.health);s.pressure=0;
-   s.camera={x:s.player.x,y:s.player.y};s.entry=null;this.msg('Kontrollpunkt geladen');return true
+   s.camera={x:s.player.x,y:s.player.y};s.entry=null;MC.Extra.init(this,!data.edition);City.init(this);this.msg('Kontrollpunkt geladen');return true
  }
  fail(reason){
    const s=this.s;if(s.mode!=='playing')return;
-   s.mode='failed';s.failure=reason;this.emit('fail')
+   if(reason==='Festgenommen'&&s.player.inCar)this.exitCar(true);
+   s.mode='failed';s.failure=reason;s.outro=0;this.emit('fail',{reason})
  }
  recover(){
    const s=this.s,reason=s.failure;
    if(!s.freePlay)this.restore();
+   const parked=this.currentCar();if(parked)Driving.reset(parked);
    const r=this.s,spot=loc(reason==='Festgenommen'?'police':'shelter');
    r.mode='playing';r.player.inCar=null;Object.assign(r.player,{x:spot.x,y:spot.y,safe:4});
    r.camera={x:spot.x,y:spot.y};r.health=100;r.armor=0;r.cash=Math.max(0,r.cash-100);
-   this.setWanted(0);r.criminals=[];r.job=null;r.shots=[];r.pressure=0;
+   this.setWanted(0);r.criminals=[];if(r.contract)r.passenger=null;r.job=null;r.contract=null;r.shots=[];r.pressure=0;r.outro=0;r.failure=null;r.entry=null;r.player.stumble=0;
    this.msg(spot.label+' · Wieder auf den Beinen')
  }
  phase(phase,custom){
    const s=this.s,[num,objective,where,who,line]=book[phase];
    s.mission={phase,number:num+1,title:titles[num]||'Freie Fahrt',objective};
    s.goal=where?loc(where):null;
+   if(phase==='last')s.mission.title='Kein Anschluss';
+   if(phase==='finale')Object.assign(s.mission,{number:15});
    if(phase==='deliver'){s.goal=loc(s.branch);s.mission.objective='Bring die Kasse zu '+s.goal.label+'.'}
    if(phase==='classic')s.goal=loc('impound');
    this.say(who,custom||line);this.emit('mission');s.callWait=0;
@@ -178,12 +200,12 @@ class Game{
    s.completed.push(id);s.cash+=sum;this.msg('Auftrag erledigt · +'+sum+' CHF');this.emit('payout')
  }
  finish(key){
-   const s=this.s;s.finish=key;this.pay(6,key==='ted'?1800:2400);s.mode='won';s.passenger=null;
+   const s=this.s;s.finish=key;this.pay(15,key==='ted'?1800:2400);s.mode='won';s.passenger=null;
    this.setWanted(0);this.emit('win')
  }
  roam(){
    const s=this.s;s.freePlay=true;s.mode='playing';s.bag=false;s.criminals=[];s.shots=[];s.passenger=null;
-   this.phase('free')
+   this.phase('free');this.save()
  }
  choose(key){
    const s=this.s;
@@ -203,38 +225,45 @@ class Game{
  // All objectives use a physical location, a vehicle condition or a deliberate choice.
  target(){
    const s=this.s,f=s.mission.phase;
+   if(s.contract)return MC.Extra.jobTarget(this);
+   if(f==='episode')return MC.Extra.episodeTarget(this);
    if(s.job?.id==='delivery'&&this.currentCar()?.type!==5){
      const van=s.cars.filter(c=>c.active&&!c.traffic&&c.type===5).sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0];
      if(van)return {x:van.x,y:van.y,label:'Kurier 9'}
    }
    if(s.job)return loc(s.job.dest);
-   if(f==='car'||f==='escape'||(f==='cab'&&this.currentCar()?.type!==3)){
-     const list=s.cars.filter(c=>c.type!==8&&c.active&&!c.traffic&&c.health>0&&(f!=='cab'||c.type===3));
+   if(f==='car'||f==='escape'||(f==='cab'&&![3,17].includes(this.currentCar()?.type))){
+     const list=s.cars.filter(c=>c.type!==8&&c.active&&!c.traffic&&c.health>0&&(!s.passenger||models[c.type].seats!==1)&&(f!=='cab'||[3,17].includes(c.type)));
      const v=list.sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0];
      if(v)return {x:v.x,y:v.y,label:f==='cab'?'Taxi':'Fahrzeug'}
    }
    if(f==='classic'||f==='returnCar'&&s.player.inCar!=='classic'){
      const v=s.cars.find(c=>c.id==='classic');return{x:v.x,y:v.y,label:'Oldtimer'}
    }
-   if(['fare','fareEnd'].includes(f)&&this.currentCar()?.type!==3){
-     const taxi=s.cars.find(v=>v.active&&!v.traffic&&v.type===3);
+   if(['fare','fareEnd'].includes(f)&&![3,17].includes(this.currentCar()?.type)){
+     const taxi=s.cars.find(v=>v.active&&!v.traffic&&[3,17].includes(v.type));
      return taxi?{x:taxi.x,y:taxi.y,label:'Taxi'}:loc('taxi')
    }
    return s.goal
  }
  updateStory(){
    const s=this.s,c=this.currentCar(),p=s.player,f=s.mission.phase;
+   if(s.contract){MC.Extra.jobStep(this);return}
+   if(f==='episode'){MC.Extra.episodeStep(this);return}
    if(s.job){
      const j=s.job,[name,,,pay]=jobs[j.id];
      if(distance(p,loc(j.dest))<86&&(!c||c.speed<88)){
        if(j.id==='keys'&&j.dest==='key'){j.dest='phone';this.msg('Schlüssel gefunden · zurück zum Markt');return}
        if(j.id==='delivery'&&c?.type!==5)return;
-       s.cash+=pay;s.stats.jobs++;s.job=null;this.emit('payout');this.msg(name+' · +'+pay+' CHF');
+       s.cash+=pay;s.stats.jobs++;s.job=null;this.emit('payout');this.msg(name+' · +'+pay+' CHF');this.save();
      }
      return
    }
    if(s.freePlay)return;
    const at=(k,d=104)=>distance(p,loc(k))<d&&(!c||c.speed<100);
+   if(c&&models[c.type].seats===1&&['pickup','contact','rescue'].includes(f)&&s.goal&&distance(p,s.goal)<100){
+     this.msg('Du brauchst einen freien Sitz.');return
+   }
    if(f==='pickup'&&c&&at('club')){
      s.passenger='diana';this.pay(1,200);this.phase('market',c.type===7?'Hesch du grad die ganz Linie klaut? Zum Nachtmarkt!':null);this.save()
    }else if(f==='market'&&c&&at('market')){
@@ -249,10 +278,10 @@ class Game{
      if(s.branch==='garage')s.garageSlot={id:c.id,type:c.type,color:c.color};
      this.pay(2,s.branch==='garage'?800:1350);this.phase('call');this.save()
    }else if((f==='call'||f==='last')&&at('phone',74)){
-     if(f==='last'){this.phase('finale');this.setWanted(5);s.bag=true}
+     if(f==='last'){MC.Extra.chapter(this);return}
      else if(s.branch==='garage'){
        const old=s.cars.find(v=>v.id==='classic');
-       if(c!==old)Object.assign(old,{x:2550,y:355,health:100,active:true,owned:false,speed:0});
+       if(c!==old){Driving.repair(old);Object.assign(old,{x:2550,y:355,active:true,owned:false,speed:0})}
        this.phase('classic')
      }else this.phase('contact');
      this.save()
@@ -260,9 +289,9 @@ class Game{
    else if(f==='contact'&&c&&at('pier')){s.passenger='gast';this.phase('train')}
    else if((f==='train'&&c&&at('station'))||(f==='returnCar'&&c?.id==='classic'&&at('garage'))){
      s.passenger=null;this.pay(3,900);this.phase('cab');this.save()
-   }else if(f==='cab'&&c?.type===3)this.phase('fare');
-   else if(f==='fare'&&c?.type===3&&at('station')){s.passenger='gast';this.phase('fareEnd')}
-   else if(f==='fareEnd'&&c?.type===3&&at('ally')){
+   }else if(f==='cab'&&[3,17].includes(c?.type))this.phase('fare');
+   else if(f==='fare'&&[3,17].includes(c?.type)&&at('station')){s.passenger='gast';this.phase('fareEnd')}
+   else if(f==='fareEnd'&&[3,17].includes(c?.type)&&at('ally')){
      s.passenger=null;this.pay(4,650);this.phase('meet');this.save()
    }else if(f==='meet'&&at('yard')){
      this.phase('rescue');this.gang(1750,1590);this.setWanted(Math.max(2,s.wanted));this.save()
@@ -408,25 +437,18 @@ class Game{
    }
  }
  updateTraffic(dt){
-  const s=this.state,focus=this.focus();
+  const s=this.state,focus=this.focus();City.tick(this,dt);
   for(const c of s.cars){
    c.damageCooldown=Math.max(0,c.damageCooldown-dt);c.stun=Math.max(0,c.stun-dt);
    if(!c.active&&c.repair>0&&(c.repair-=dt)<=0){
      const slot=[1510,1580,1650,1720,1210,1130].find(y=>!s.cars.some(v=>v.active&&Math.hypot(v.x-2000,v.y-y)<65));
-     if(slot)Object.assign(c,{x:2000,y:slot,active:true,health:100,speed:0,owned:false});
+     if(slot){Driving.repair(c);Object.assign(c,{x:2000,y:slot,active:true,speed:0,owned:!!c.purchased})}
      else c.repair=2
    }
    if(c.id===s.player.inCar||!c.active)continue;
    if(c.kind==='police'){
     this.patrol(c,focus,dt)
-   }else if(c.traffic){
-    const point=c.route[c.routeIndex];if(distance(c,point)<47)c.routeIndex=(c.routeIndex+1)%c.route.length;
-    if(c.brakeAt>0){c.brakeAt-=dt;c.speed*=Math.exp(-dt*6);continue}
-    if(c.stun>0){c.speed=0;continue}
-    if(distance(c,point)<49&&c.turnAt!==c.routeIndex){c.turnAt=c.routeIndex;c.brakeAt=.92}
-    const ahead=s.cars.some(o=>o!==c&&o.active!==false&&distance(o,c)<85&&Math.abs(angleDiff(Math.atan2(o.y-c.y,o.x-c.x),c.angle))<.55);
-    this.driveToward(c,c.route[c.routeIndex],dt,ahead?30:108+(Number(c.id.split('-').pop())%3)*11);
-   }
+   }else if(c.traffic)City.drive(this,c,dt);
   }
  }
 
@@ -446,6 +468,7 @@ class Game{
  enterCar(v){
    const s=this.s,p=s.player;
    if(!v||v.type===8||!v.active||p.inCar||v.health<=0||distance(v,p)>94||!this.segmentClear(p,v,5))return false;
+   if(s.passenger&&models[v.type].seats===1){this.msg('Kein Platz für eine zweite Person.');return false}
    if(v.speed>49){v.brakeAt=1.9;this.msg('Wagen hält an · nochmals einsteigen');return false}
    const side=Math.sign((p.y-v.y)*Math.cos(v.angle)-(p.x-v.x)*Math.sin(v.angle))||1;
    if(v.occupied){
@@ -455,7 +478,7 @@ class Game{
    }
    if(!v.owned)this.crime(1);
    if(s.passenger==='diana')this.say('diana',v.type===7?'Hesch du grad die ganz Linie klaut?':'Jetzt aber los, Martin!');
-   s.entry={id:v.id,side,at:s.time};Object.assign(v,{owned:true,traffic:false,occupied:false,speed:0,damageCooldown:1});
+   Driving.reset(v);s.entry={id:v.id,side,at:s.time,fromX:p.x,fromY:p.y};Object.assign(v,{owned:true,traffic:false,occupied:false,speed:0,damageCooldown:1});
    Object.assign(p,{inCar:v.id,x:v.x,y:v.y,angle:v.angle,safe:1.15});
    s.stats.cars++;this.emit('enter');this.msg(models[v.type].name);
    if(s.mission.phase==='car'){this.phase('pickup');this.save()}
@@ -468,7 +491,7 @@ class Game{
      const a=v.angle+d*Math.PI/2,len=Math.abs(d)===1?44:models[v.type].len/2+23;
      const x=v.x+Math.cos(a)*len,y=v.y+Math.sin(a)*len;
      if(!this.isClear(x,y,14)||s.cars.some(q=>q.active&&q!==v&&Math.hypot(q.x-x,q.y-y)<29))continue;
-     Object.assign(s.player,{x,y,inCar:null,safe:1});v.speed=0;s.entry={id:v.id,at:s.time,side:d||1};this.emit('door');return true
+     Object.assign(s.player,{x,y,inCar:null,safe:1});v.speed=0;Driving.reset(v);s.entry={id:v.id,at:s.time,side:d||1,exit:true,fromX:v.x,fromY:v.y};this.emit('door');return true
    }
    if(force){Object.assign(s.player,this.safePlace(v),{inCar:null,safe:2});v.speed=0;return true}
    this.msg('Zu wenig Platz');return false
@@ -477,13 +500,13 @@ class Game{
    const s=this.s,c=this.currentCar(),p=s.player;
    if(c){
      if(distance(p,loc('garage'))<86&&c.health<100&&c.speed<55){
-       c.health=100;this.say('lara','Wieder wie neu. Ich schreib’s an.');this.emit('repair');return
+       Driving.repair(c);this.say('lara','Wieder wie neu. Ich schreib’s an.');this.emit('repair');return
      }
      this.exitCar();return
    }
    const v=this.nearestCar();
    if(v){this.enterCar(v);return}
-   if(s.freePlay&&!s.job){
+   if(s.freePlay&&!s.job&&!s.contract){
      for(const [id,[name,start,dest]] of Object.entries(jobs))if(distance(p,loc(start))<88){
        s.job={id,dest};this.msg(id==='delivery'?'Kurier 9 steht südlich der Garage.':name);this.emit('mission');return
      }
@@ -493,7 +516,7 @@ class Game{
      if(base?.id==='classic'&&['classic','returnCar'].includes(s.mission.phase)){
        this.msg('Der Oldtimer ist noch im Auftrag.');return
      }
-     if(base){Object.assign(base,{active:true,owned:true,health:100,x:2000,y:1285,speed:0});this.msg('Lara hat deinen Wagen bereitgestellt.');return}
+     if(base){Driving.repair(base);Object.assign(base,{active:true,owned:true,health:100,x:2000,y:1285,speed:0});this.msg('Lara hat deinen Wagen bereitgestellt.');return}
    }
    this.msg('Näher an die Tür gehen')
  }
@@ -538,18 +561,14 @@ class Game{
      s.heat-=dt;if(s.heat<=0)this.setWanted(s.wanted-1)
    }
  }
- damage(amount){
+ damage(amount,side='front'){
    const s=this.s,p=s.player,c=this.currentCar();
    if(p.safe||s.mode!=='playing')return;
    p.safe=.64;this.emit('collision');s.flash=.33;
    if(c){
-     c.health=Math.max(0,c.health-amount);
-     if(!c.health){
-       this.exitCar(true);c.active=false;c.repair=14;
-       if(c.id==='classic'&&['classic','returnCar'].includes(s.mission.phase)){c.active=true;c.health=65;c.x=2550;c.y=355;c.repair=0;this.phase('classic')}
-       this.msg('Totalschaden · Ersatzwagen suchen')
-     }
+     Driving.damage(this,c,amount,side)
    }else{
+     p.stumble=.7;
      const shield=Math.min(s.armor,amount);s.armor-=shield;s.health-=amount-shield;
      if(s.health<=0)this.fail('Im Spital')
    }
@@ -558,26 +577,7 @@ class Game{
    const s=this.s,p=s.player,c=this.currentCar(),x=i.moveX||0,y=i.moveY||0,mag=Math.min(1,Math.hypot(x,y)),a=Math.atan2(y,x);
    const old={x:p.x,y:p.y};p.safe=Math.max(0,p.safe-dt);
    if(c){
-     const spec=models[c.type],turn=mag>.08?angleDiff(a,c.angle):0;
-     c.angle+=clamp(turn,-dt*spec.turn,dt*spec.turn);
-     const target=i.brake?0:spec.max*mag*(Math.abs(turn)>1?.29:Math.abs(turn)>.52?.69:1);
-     c.speed=mix(c.speed,target,Math.min(1,dt*(i.brake?9:mag?spec.acc:2.42)));
-     if(c.speed<1)c.speed=0;
-     if(c.speed>120&&(i.brake||Math.abs(turn)>.55)&&s.time>(s.skidAt||0)){
-       s.skidAt=s.time+.04;s.skids.push({x:c.x,y:c.y,a:c.angle,life:4})
-     }
-     if(this.moveBody(c,Math.cos(c.angle)*c.speed*dt,Math.sin(c.angle)*c.speed*dt,c.radius)){
-       if(c.speed>134)this.damage(9);c.speed*=.31
-     }
-     if(p.inCar)Object.assign(p,{x:c.x,y:c.y,angle:c.angle});
-     for(const b of s.barriers)if(distance(b,c)<43&&c.speed>80){c.speed*=.25;this.damage(12)}
-     for(const o of s.cars)if(c!==o&&o.active&&distance(o,c)<c.radius+o.radius-4){
-       if(o.stun>0)continue;
-       if(c.speed>145){this.damage(o.type===8?9:6);c.speed*=.65;o.stun=.9}
-       if(o.type===8&&c.speed>75)o.stun=.76;
-       const push=Math.atan2(o.y-c.y,o.x-c.x);
-       this.moveBody(o,Math.cos(push)*dt*84,Math.sin(push)*dt*84,o.radius)
-     }
+     Driving.step(this,c,models[c.type],dt,i,models)
    }else{
      if(mag>.08){
        const speed=mag*(i.sprint?C.sprint:C.walk);
@@ -624,6 +624,7 @@ class Game{
      const d=distance(p,v);
      if(d<140&&(c?.speed>90||s.siren>0))v.scared=2;
      if(c&&d<25&&c.speed>120){this.fall(v);continue}
+     if(City.walk(this,v,dt))continue;
      const phase=s.time*.5+v.id;
      v.scared=Math.max(0,v.scared-dt);
      const angle=v.scared?Math.atan2(v.y-p.y,v.x-p.x):Math.atan2(v.homeY+Math.sin(phase)*74-v.y,v.homeX+Math.cos(phase*.5)*21-v.x);
@@ -686,10 +687,11 @@ class Game{
    for(const k of ['siren','flash'])s[k]=Math.max(0,(s[k]||0)-dt);
    if(i.interactPressed)this.interact();
    if(i.swap)this.cycle(i.swap);
-   if(i.station)s.radio=(s.radio+1)%3;
+   if(i.station){s.radio=(s.radio+1)%5;s.broadcast=null}
    this.updatePlayer(dt,i);this.updateTraffic(dt);this.crowd(dt);this.collect(dt);
    this.arcade(dt,i);if(s.mode!=='playing')return;
    this.pressure(dt);if(s.mode!=='playing')return;
+   MC.Extra.tick(this,dt);
    this.updateStory();
    for(const k of ['skids','fx'])s[k]=s[k].filter(v=>(v.life-=dt)>0);
    const c=this.currentCar(),a=this.focus(),lead=c?Math.min(models[c.type].len,c.speed*.24):0;
@@ -698,4 +700,5 @@ class Game{
  }
 }
 Object.assign(MC,{Game,models,gear,district,loc,jobs,titles,book,distance,clamp});
+MC.Extra=root.installMartinExtras(MC);
 })(typeof window==='undefined'?module.exports:window);
