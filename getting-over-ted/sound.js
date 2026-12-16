@@ -95,6 +95,15 @@
       return { level: volume.gain, hz: filter.frequency };
     }
     textures(m, t) {
+      // One continuous bed of filtered friction, including while braking.
+      const glide = m.on?.smooth ? min(1, (m.glide || 0) / 8) : 0,
+        pressureOnIce = m.brake || 0;
+      this.runners.level.setTargetAtTime(
+        this.settings.effects ? glide * (0.21 + 0.32 * pressureOnIce) : 0,
+        t,
+        0.035,
+      );
+      this.runners.hz.setTargetAtTime(570 + 1640 * glide + 980 * pressureOnIce, t, 0.05);
       const exterior = m.zone >= 3;
       const drop = min(1, max(0, (-m.vy - 2) / 11)),
         altitude = min(1, m.height / m.map.top);
@@ -198,6 +207,7 @@
         stack: ['crack', 'paper', 'wood2', 'wood'],
         pot: ['cup', 'clink', 'cup', 'clink'],
         cloud: ['paper', 'water', 'step1', 'paper'],
+        floe: ['crack', 'clink', 'step2', 'clink'],
         snow: ['step2', 'step0', 'step2', 'step1'],
       }[e.kind] || ['wood2', 'wood', 'creak', 'step0'];
       const origin = max(-0.36, min(0.36, (e.x - m.x) * 0.13));
@@ -288,6 +298,7 @@
         this.scenery = new TedScene(this.ctx, this.ambientBus);
         this.wind = this.texture(520, 0.82, this.ambientBus);
         this.claws = this.texture(730, 1.74, this.tedBus);
+        this.runners = this.texture(980, 1.13);
         this.fx = new TedScene(this.ctx, this.foley);
         this.speech = new TedScene(this.ctx, this.speechBus);
         for (const name of ['paper', 'wood', 'creak']) this.fx.decode(name);
@@ -349,6 +360,7 @@
           this.lastStroke = null;
           this.wind.level.setTargetAtTime(0, t, 0.01);
           this.claws.level.setTargetAtTime(0, t, 0.01);
+          this.runners.level.setTargetAtTime(0, t, 0.01);
         }
       }
       // Speech remains independent when the effects switch is off.
@@ -378,6 +390,7 @@
       if (v) {
         this.speech?.stop();
         this.clearEffects();
+        this.runners?.level.setTargetAtTime(0, this.ctx.currentTime, 0.012);
         this.holdLine = null;
       }
       super.pause(v);
@@ -531,7 +544,10 @@
       this.nextHit = t + 0.074;
       const pressure = min(1, (e.speed || 3) / 9),
         level = 0.1 + 0.31 * pressure;
-      const x = min(0.58, max(-0.58, e.type === 'land' ? m.x * 0.06 : (m.px - m.x) * 0.26)),
+      const x = min(
+          0.58,
+          max(-0.58, e.type === 'land' ? (m.on ? m.on.x - m.x : 0) * 0.23 : (m.px - m.x) * 0.26),
+        ),
         room = rooms[m.zone];
       this.sample(e.type === 'land' ? b : a, level, { rate: 0.78 + pressure * 0.39, variant: 0.26, x, room });
       this._air(t, 0.068 + pressure * 0.075, level * 0.33, hz);
@@ -558,10 +574,7 @@
       if (e.type === 'break' && e.kind !== 'snow')
         this.comment(e.kind === 'stack' ? 'crumble' : e.kind, false, 0.45);
       if (e.type === 'crux') this.react('relief', t, 0.08);
-      if (
-        (e.type === 'crux' || (e.type === 'higher' && [11, 21, 36, 52, 70].includes(e.id))) &&
-        this.settings.music
-      ) {
+      if ((e.type === 'crux' || (e.type === 'higher' && e.challenge)) && this.settings.music) {
         const root = [58, 62, 64, 65, 62, 58, 60, 65][m.zone];
         for (const [i, n] of [0, 7, 12, 16].entries())
           this._note(t + i * 0.102, root + n, 0.82, 0.087, 'sine');
@@ -611,14 +624,39 @@
         this.sample('bell', 0.18, { wait: 0.065, rate: 1.48 });
       }
       if (e.type === 'travel') {
-        const x = e.motion === 'hoist' ? -0.35 : 0.38;
-        this.sample({ trolley: 'slide', hoist: 'creak', seesaw: 'crack' }[e.motion], 0.26, {
-          x,
-          rate: 0.82,
-          group: 'travel',
-          gap: 1.5,
-        });
+        const x = ['hoist', 'tram', 'ferry'].includes(e.motion) ? -0.35 : 0.38;
+        if (e.motion === 'tram') {
+          this.sample('bell', 0.34, { x: 0.53, rate: 1.12 });
+          this.sample('bell', 0.24, { x: -0.28, rate: 1.05, wait: 0.24 });
+        }
+        this.sample(
+          { trolley: 'slide', hoist: 'creak', seesaw: 'crack', tram: 'slide', ferry: 'creak', line: 'creak' }[
+            e.motion
+          ],
+          0.26,
+          {
+            x,
+            rate: 0.82,
+            group: 'travel',
+            gap: 1.5,
+          },
+        );
       }
+      if (e.type === 'crackle') {
+        this.sample('crack', 0.23, { rate: 1.34 });
+        this._tone(t, 410, 173, 0.19, 0.11, 'triangle');
+      }
+      if (e.type === 'takeoff') this._air(t, 0.45, 0.13, 1600);
+      if (e.type === 'arrive' && m.map.ledges[e.id]?.key === 'lip') {
+        this.react('relief', t, 0.13);
+        this.resolveUntil = t + 2.35;
+      }
+      if (e.type === 'arrive' && m.map.ledges[e.id]?.kind === 'powder') {
+        this._air(t, 0.37, 0.24, 675);
+        this.sample('paper', 0.24, { rate: 0.64 });
+      }
+      if (e.type === 'arrive' && m.map.ledges[e.id]?.smooth) this.react('fear', t);
+      if (e.type === 'break' && e.kind === 'floe') this._tone(t, 182, 46, 0.58, 0.16, 'triangle');
       if (e.type === 'break') this.debris(e, m, t);
       if (e.type === 'swing') this.sample('creak', 0.21, { rate: 0.78 });
       if (['land', 'grip', 'tap'].includes(e.type)) this.contact(e, m, t);
@@ -683,6 +721,7 @@
       }
       const danger = max(
         m.on?.stress || 0,
+        min(0.85, (m.glide || 0) / 10),
         m.grip ? (m.pivot ? 0.74 : m.strain * 0.68) : min(1, max(0, (-m.vy - 2) / 7)),
       );
       this.tension += (danger - this.tension) * (danger > this.tension ? 0.18 : 0.042);
@@ -701,7 +740,10 @@
         this.near = true;
         this.comment('near');
       }
-      this.deliver(t);
+      // A queued line can wait. Keep the contact and the warning crack
+      // audible until the landing, recovery or release is complete.
+      const busy = !m.finished && (m.pivot || m.glide > 0.45 || (!m.on && !m.grip) || m.on?.stress > 0.44);
+      if (!busy) this.deliver(t);
       if (!this.settings.effects) return;
       if ((m.perched > 17 || m.finished) && t >= this.nextPurr) {
         this.nextPurr = t + 1.75;

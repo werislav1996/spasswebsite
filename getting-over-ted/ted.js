@@ -422,11 +422,7 @@
         this.irritation = sat((repeat - 1) / 4);
         if (repeat > 1) this.thump = 1;
       }
-      if (
-        event.type === 'crux' ||
-        event.type === 'firstRide' ||
-        (event.type === 'higher' && [11, 21, 36, 52, 70].includes(event.id))
-      )
+      if (event.type === 'crux' || event.type === 'firstRide' || (event.type === 'higher' && event.challenge))
         this.salute = 1;
       if (event.type === 'ham') this.lick = 1;
       if (['area', 'fish', 'higher', 'switch'].includes(event.type)) this.cheer = 0.85;
@@ -448,11 +444,12 @@
       this.dip = max(0, this.dip - dt * 2.75);
       this.shock = max(0, this.shock - dt * 0.66);
       this.cheer = max(0, this.cheer - dt * 1.46);
-      const falling = !m.grip && !menu && !ending ? sat((-m.vy - 2) / 8) : 0,
+      const skating = !still && !menu && !ending ? sat((m.glide || 0) / 5) : 0;
+      const falling = !m.grip && !m.on?.smooth && !menu && !ending ? sat((-m.vy - 2) / 8) : 0,
         effort = m.grip ? sat(0.7 * m.strain + 0.32 * Math.hypot(m.px - m.x, m.py - m.y)) : 0;
       const relief = sat(m.catchTime * 0.86),
         glare = sat(m.glare * 2.4);
-      const expression = max(this.shock, falling, sat(m.scrabble * 2));
+      const expression = max(this.shock, falling, 0.79 * skating, sat(m.scrabble * 2));
       const active = !still && !menu && !ending;
       this.attention = max(0, this.attention - dt * 1.48);
       this.appraisal = max(0, this.appraisal - dt * 0.74);
@@ -624,7 +621,11 @@
       const thickness = 1 + 0.77 * puff;
       const phase = (1 - this.thump) * PI * 5;
       const lash = active ? sin(PI * this.thump) * (0.24 + annoyed * 0.23) : 0;
-      const sway = sin(t * 1.7) * 0.075 + pose.turn * 0.24 + 0.13 * pose.lag;
+      const sway =
+        skating * (0.22 - 0.11 * m.spin + 0.06 * sin(12 * t)) +
+        sin(t * 1.7) * 0.075 +
+        pose.turn * 0.24 +
+        0.13 * pose.lag;
       const tip = 1.36 * sway + lash * sin(phase - 0.7) + 0.67 * puff + 0.28 * proud + 0.19 * pose.tip;
       tail.bend([
         [0.19 - 0.53 * pose.x, 0.28, 0.12, 0.094, 0.092],
@@ -722,7 +723,8 @@
         tucked,
         seatSide,
       );
-      const restReach = 0.35 * bat + proud * (0.21 + 0.08 * sin(4 * PI * this.salute)) + 0.18 * falling;
+      const restReach =
+        0.28 * skating + 0.35 * bat + proud * (0.21 + 0.08 * sin(4 * PI * this.salute)) + 0.18 * falling;
       hand(
         r.legs[3],
         seatX -
@@ -731,6 +733,7 @@
           pawAtBone * (0.82 * Math.sign(boneX) - seatX),
         seatY +
           wash * (headY - 0.24 + 0.046 * sin(t * 9) - seatY) +
+          (0.38 + 0.058 * sin(9 * t)) * skating +
           0.46 * proud +
           0.61 * bat +
           pawAtBone * min(0.53, max(0.06, boneY - seatY)) -

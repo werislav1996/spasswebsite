@@ -314,3 +314,63 @@ test('Getting Over Ted · spoken lines and extra cat recordings ship with the of
   for (const name of [...lines.map((_, i) => 'climb' + i), 'softCall', 'purrBreath', 'question'])
     assert.ok(Buffer.from(clips[name], 'base64').length > 1000, name);
 });
+
+test('Ice uses one sliding voice, follows pressure and stops in the air or on mute', () => {
+  const { sound, model, sounds } = setup();
+  const param = () => ({
+    setTargetAtTime(v) {
+      this.value = v;
+    },
+  });
+  for (const name of ['wind', 'claws', 'runners']) sound[name] = { level: param(), hz: param() };
+  Object.assign(model, { on: { smooth: true }, glide: 2, zone: 6, map: { top: 100 }, wind: 0 });
+  const { level, hz } = sound.runners;
+  sound.textures(model, 0);
+  const slow = hz.value;
+  model.glide = 8;
+  sound.textures(model, 0.2);
+  assert.ok(hz.value > slow);
+  const fast = level.value;
+  model.brake = 0.8;
+  sound.textures(model, 0.4);
+  assert.ok(level.value > fast && fast > 0);
+  model.on = null;
+  sound.textures(model, 0.6);
+  assert.equal(level.value, 0);
+  model.on = { smooth: true };
+  sound.settings.effects = false;
+  sound.textures(model, 0.8);
+  assert.equal(level.value, 0);
+  assert.equal(sounds.length, 0);
+});
+
+test('The moving tram rings twice and stressed ice warns before breaking', () => {
+  const { sound, model, sounds, tones } = setup();
+  sound.act({ type: 'travel', motion: 'tram' }, model);
+  const bell = sounds.filter((s) => s.name === 'bell');
+  assert.equal(bell.length, 2);
+  assert.ok(bell[1].x < 0 && bell[0].x > 0);
+  sound.act({ type: 'crackle' }, model);
+  assert.equal(sounds.at(-1).name, 'crack');
+  assert.ok(tones.at(-1).start > tones.at(-1).end);
+});
+
+test('Pending narration waits for the landing and leaves the warning crack clear', () => {
+  const { sound, model } = setup();
+  model.map = { top: 100 };
+  sound.settings.effects = false;
+  let delivered = 0;
+  sound.deliver = () => delivered++;
+  model.on = { smooth: true };
+  model.glide = 6;
+  sound.update(model, 0);
+  model.on = null;
+  model.glide = 0;
+  sound.update(model, 0.1);
+  model.on = { stress: 0.8 };
+  sound.update(model, 0.2);
+  assert.equal(delivered, 0);
+  model.on = {};
+  sound.update(model, 0.3);
+  assert.equal(delivered, 1);
+});

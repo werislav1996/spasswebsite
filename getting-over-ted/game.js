@@ -4,7 +4,34 @@
     { min, max, abs } = Math;
   const canvas = $('world'),
     panel = $('sheet'),
-    key = 'getting-over-ted.v1';
+    key = 'getting-over-ted.v2';
+  const course = TedMountain.build(2);
+  const local =
+    ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
+  const probe = local && course.byKey.get(new URLSearchParams(location.search).get('probe'));
+  // Local course inspection never opens or overwrites a player's slots.
+  function demo(mode) {
+    const m = new TedClimb(mode, null, 2),
+      l = m.map.at(probe.key);
+    m.flags = (1 << l.stage) - 1;
+    if (l.oy >= m.map.at(m.map.rooms[l.zone].device).oy && (l.zone !== 6 || l.x > 5)) m.flags |= 1 << l.zone;
+    m.cleared = m.map.gates.reduce(
+      (mask, g) => mask | (m.map.ledges[g.exit].oy <= l.oy ? 1 << g.index : 0),
+      0,
+    );
+    m.open.fill(1);
+    m.ticks = 12000;
+    m.animate(true);
+    m.stand = m.support = m.floorHigh = l.id;
+    m.zone = m.zoneAt(l.oy);
+    m.highZone = m.stage;
+    m.lastSafe = l.rest ? l.id : m.map.rooms[m.stage].anchor;
+    m.x = l.x;
+    m.y = m.topAt(l, l.x) + TedClimb.half;
+    m.high = m.peak = m.height;
+    m.updatePaw();
+    return m.save();
+  }
   const modes = [
     ['Eine Pfote reicht', 'Freier Aufstieg. Wo du landest, geht es weiter.'],
     ['Kuschelkater', 'Mehr Halt, breitere Kanten und ein Sicherheitsnetz in jedem Gebiet.'],
@@ -91,7 +118,20 @@
   const count = (n) => ((n & 255).toString(2).match(/1/g) || []).length;
   function read() {
     try {
-      const o = JSON.parse(localStorage.getItem(key));
+      if (probe) {
+        data.saved = data.saved.map((_, i) => demo(i));
+        return;
+      }
+      function readProfile(k) {
+        try {
+          const p = JSON.parse(localStorage.getItem(k));
+          if (p && Array.isArray(p.saved) && p.saved.length === 3) return p;
+        } catch (e) {
+          if (e.name !== 'SyntaxError') throw e;
+        }
+      }
+      const current = readProfile(key);
+      const o = current || readProfile('getting-over-ted.v1');
       if (!o) return;
       for (const [k, v] of Object.entries(prefs)) if (typeof o.prefs?.[k] === typeof v) prefs[k] = o.prefs[k];
       prefs.sensitivity = min(2.3, max(0.5, prefs.sensitivity));
@@ -106,16 +146,37 @@
         if (Number.isFinite(o.best?.[i]) && o.best[i] > 0) data.best[i] = o.best[i];
         const past = o.history?.[i];
         if (Number.isSafeInteger(past?.runs)) data.history[i].runs = max(0, past.runs);
-        if (Number.isInteger(past?.stuck)) data.history[i].stuck = min(71, max(0, past.stuck));
-        const s = o.saved?.[i];
-        data.history[i].bestLedge = min(
-          72,
-          max(0, past?.bestLedge | 0, s?.floorHigh | 0, data.best[i] ? 72 : 0),
-        );
+        const saved = o.saved[i];
+        const resolve = (name, id) =>
+          name ? course.byKey.get(name)?.id || 0 : Number.isInteger(id) ? course.ledges[id]?.id || 0 : 0;
+        const h = data.history[i];
+        h.stuck = resolve(past?.stuckKey, past?.stuck);
+        h.bestLedge = data.best[i] ? course.summit : resolve(past?.bestKey, past?.bestLedge);
+        if (
+          saved &&
+          saved.mode === i &&
+          saved.v === (current ? 2 : 1) &&
+          Number.isFinite(saved.x + saved.y + saved.ticks)
+        ) {
+          if (
+            current &&
+            (!Array.isArray(saved.names) ||
+              !saved.names.length ||
+              saved.names.length > 2048 ||
+              new Set(saved.names).size !== saved.names.length ||
+              !Array.isArray(saved.rooms) ||
+              !Array.isArray(saved.gateNames))
+          )
+            continue;
+          const loaded = new TedClimb(i, saved, 2);
+          data.saved[i] = loaded.save();
+          if (loaded.returned || saved.returned) data.saved[i].returned = loaded.returned || saved.returned;
+          h.bestLedge = course.farthest(h.bestLedge, loaded.floorHigh);
+        }
         data.history[i].attempts = max(0, past?.attempts | 0);
         if (Number.isSafeInteger(past?.lastVisit)) data.history[i].lastVisit = past.lastVisit;
-        if (s?.v === 1 && s.mode === i && Number.isFinite(s.x + s.y + s.ticks)) data.saved[i] = s;
       }
+      if (!current) persist();
     } catch {
       $('storage').hidden = false;
     }
@@ -123,7 +184,14 @@
   read();
   function persist() {
     try {
-      localStorage.setItem(key, JSON.stringify(data));
+      if (probe) return;
+      for (const h of data.history) {
+        h.bestKey = course.ledges[h.bestLedge]?.key;
+        h.stuckKey = course.ledges[h.stuck]?.key;
+      }
+      const body = JSON.stringify(data);
+      localStorage.setItem(key, body);
+      if (localStorage.getItem(key) !== body) throw Error('Speichern fehlgeschlagen');
       $('storage').hidden = true;
     } catch {
       $('storage').hidden = false;
@@ -131,7 +199,7 @@
   }
   const time = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const meter = (h) => Math.floor(h * 10) / 10 + ' m';
-  let model = new TedClimb(),
+  let model = new TedClimb(0, null, 2),
     view,
     mode = 'menu',
     page = '',
@@ -185,7 +253,7 @@
     mode = 'menu';
     page = '';
     ending = 0;
-    model = new TedClimb(data.mode);
+    model = new TedClimb(data.mode, null, 2);
     view.reset(model);
     view.cat.skin(data.skin);
     document.body.className = '';
@@ -202,7 +270,8 @@
     clear();
     if (panel.open) panel.close();
     page = '';
-    model = new TedClimb(data.mode, fresh ? null : data.saved[data.mode]);
+    const slot = fresh ? null : data.saved[data.mode];
+    model = new TedClimb(data.mode, slot, 2);
     ending = 0;
     lastSave = model.time;
     activeTime = bannerUntil = subUntil = 0;
@@ -231,6 +300,8 @@
     $('stop').hidden = false;
     document.body.className = 'play';
     mode = 'run';
+    if (slot?.returned)
+      banner('Neuer Weg · sicherer Halt bei ' + meter(model.height) + ' · ' + model.room[0], 3.25);
     save();
     hud();
     prev = physicsTime = performance.now();
@@ -444,7 +515,8 @@
         '<p><b>2 · Hochziehen</b> Zieh langsam nach unten und zur Seite, aus der du kommst. Ted schiebt sich in die Gegenrichtung. Heb die Pfote ein wenig an, um loszulassen.</p>' +
         '<p><b>3 · Schwung holen</b> Drück die Pfote schnell gegen den Boden und wisch schräg weg. In der Luft kannst du dich an der nächsten Kante einhaken.</p>' +
         '<p><b>4 · Pendeln</b> Sobald Ted einen blauen Ring greift oder sich im Fallen seitlich an einer Kante fängt, schwingt er von selbst. Zieh die Pfote für mehr Schwung in die Gegenrichtung. Wisch am höchsten Punkt kurz nach oben, um loszulassen.</p>' +
-        '<p><b>5 · Mitfahren</b> Lass Ted auf dem Fernseher oder dem Wäschelift kurz ruhig sitzen, dann fährt er mit. Auf der Schoggi bestimmt sein Gewicht, welche Seite kippt.</p>' +
+        '<p><b>5 · Mitfahren</b> Bleib kurz auf dem Fernseher, der Wäscheleine, dem Tram oder der Kranladung sitzen. Teds Gewicht setzt sie in Bewegung. Auf der Schoggi bestimmt er, welche Seite kippt.</p>' +
+        '<p><b>6 · Eisbahn</b> Stütz dich links auf dem Fels ab und schieb den Karton nach rechts. Heb die Pfote für Tempo. Beim Schleifen bremst sie. Auf blankem Eis hält sie nicht. Dunkle Felskanten tragen dein Gewicht.</p>' +
         '<p>Finger anheben zum Neuansetzen. Umschalt verlangsamt die Maus für feine Bewegungen. Am PC lässt sich die Pfote mit der Maus führen. Halte die rechte Maustaste zum Neuansetzen. Mit den Pfeiltasten oder WASD geht es auch. P und Esc pausieren.</p>' +
         '<p>Ein Doppelpfeil markiert grosse Sprünge. Wische senkrecht nach unten, dann im Flug rasch zur nächsten Kante. Goldene Ringe sind versteckte Abkürzungen für die Pfote. Die gelben Schalter verändern den Weg. Sammle acht goldene Gräten für einen besonderen Karton. Im Kuschelkater-Modus fängt ein Netz tiefe Stürze ab.</p>';
     } else if (name === 'end') {
@@ -479,8 +551,9 @@
     const m = model;
     for (const e of m.drain()) {
       const history = data.history[m.mode];
-      if (e.type === 'higher' && e.id > history.bestLedge) {
-        e.recordHeight = (view.bestLedge > 0 && history.bestLedge === view.bestLedge) || e.id % 9 === 0;
+      if (e.type === 'higher' && m.map.higher(e.id, history.bestLedge)) {
+        e.recordHeight =
+          (view.bestLedge > 0 && history.bestLedge === view.bestLedge) || m.map.ledges[e.id].safe;
         history.bestLedge = e.id;
       }
       if (e.type === 'win') e.returning = data.wins > 0;
@@ -488,13 +561,12 @@
         const previous = history.stuck;
         const source = m.map.ledges[e.from];
         if (source?.pendulum) history.stuck = m.map.gates[source.index].start;
-        else if (source?.shortcut)
-          history.stuck = m.map.ledges.findLast((l) => l.id <= m.map.mainCount && l.oy < source.oy)?.id || 0;
+        else if (source?.shortcut) history.stuck = m.map.at(source.from).id;
         else history.stuck = e.from;
         history.attempts = previous === history.stuck ? history.attempts + 1 : 1;
         e.attempts = history.attempts;
       }
-      if (e.type === 'arrive' && history.stuck && e.id > history.stuck) {
+      if (e.type === 'arrive' && history.stuck && m.map.higher(e.id, history.stuck)) {
         e.mastered = true;
         e.attempts = history.attempts;
         history.attempts = 0;
@@ -507,6 +579,9 @@
           if (prefs.guide && activeTime > bannerUntil)
             banner(
               {
+                tram: 'Nächster Halt · Satellitenschüssel',
+                line: 'Die Wäscheleine trägt dich hinüber',
+                ferry: 'Der Kran schwenkt zum Gerüst',
                 trolley: 'Der Fernseher rollt nach rechts',
                 hoist: 'Mit der Wäsche nach oben',
                 seesaw: 'Die Schoggi kippt mit deinem Gewicht',
@@ -590,7 +665,15 @@
     const task = m.map.switches[m.zone];
     if (mode === 'run' && prefs.guide) {
       const gate = m.map.gates.find((g) => !(m.cleared & (1 << g.index)));
-      if (m.held?.pendulum) {
+      if (m.on?.key === 'soft-bank') hint = 'Greif oben ans rote Schild und zieh dich aus dem Schnee.';
+      else if (m.on?.key === 'chute' && m.x > -5 && m.glide < 1.55)
+        hint = 'Über dir sind raue Felskanten. Pfote darüberlegen und ziehen.';
+      else if (m.on?.smooth)
+        hint = m.brake > 0.1 ? 'Die Pfote bremst · heben zum Gleiten' : 'Pfote schleifen lassen zum Bremsen';
+      else if (m.on?.key === 'saddle') hint = 'Rechts aufs Eis schieben oder oben am Grat festhalten.';
+      else if (m.on?.kind === 'powder') hint = 'Rechts an den dunklen Felskanten hochziehen.';
+      else if (m.on?.travel && m.on.timer < m.on.journey + 0.42) hint = 'Kurz sitzen bleiben und mitfahren.';
+      else if (m.held?.pendulum) {
         const g = m.map.gates[m.held.index];
         if (m.canDisembark) hint = 'Jetzt nach oben wischen!';
         else if (m.cleared & (1 << g.index)) hint = 'Noch etwas Schwung holen · im Takt hin und her ziehen.';
@@ -611,7 +694,7 @@
         hint = 'Pfote nach unten ziehen zum Hochklettern.';
       else if (!m.floorHigh && m.height < 1.15) {
         hint =
-          m.grip?.id === 1
+          m.held?.key === 'parcel'
             ? 'Griff sitzt! Zieh langsam nach links unten.'
             : m.grip
               ? 'Drück nach unten für Schwung oder heb die Pfote kurz an.'
@@ -620,7 +703,7 @@
                 : 'Zieh die Pfote über den rechten Karton.';
       } else if (!(m.flags & (1 << m.zone)) && abs(task.y - m.y) < 2.08)
         hint = m.room[1] + (m.zone === 4 ? '' : ' · gelber Schalter');
-      else if (m.floorHigh === 1 && m.idle > 1.6)
+      else if (m.map.ledges[m.floorHigh].key === 'parcel' && m.idle > 1.6)
         hint = 'Pfote hoch zum Lösen. Zum Neuansetzen kurz loslassen.';
       else if (m.idle > 6 && m.idle < 11) hint = 'Für Schwung die Pfote schnell gegen den Boden drücken.';
       else if (m.height > m.map.top - 1.8 && !(m.flags & 128))

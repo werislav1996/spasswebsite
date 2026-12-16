@@ -9,7 +9,7 @@
     H = 0.415,
     P = 0.105,
     R = 2.08,
-    limit = 4.32;
+    gravity = 16;
   const finite = (v, lo, hi, fallback = 0) => (Number.isFinite(v) ? clamp(v, lo, hi) : fallback);
   const mask = (v) => (v | 0) & 255;
 
@@ -17,8 +17,12 @@
     static reach = R;
     static half = H;
     static pad = P;
-    constructor(mode = 0, save = null) {
-      this.map = mountain.build();
+    constructor(mode = 0, save = null, version = save?.v === 2 ? 2 : 1) {
+      this.map = mountain.build(version);
+      this.wide = version === 2;
+      this.brake = this.glide = 0;
+      this.lastSafe = 0;
+      if (this.wide && save) save = this.unpack(save);
       this.mode = clamp(mode | 0, 0, 2);
       this.events = [];
       this.rest = 0;
@@ -62,7 +66,11 @@
       // Earlier saves had no hatches. Do not put a closed hatch under Ted.
       if (save?.v === 1 && !Number.isInteger(save.cleared)) {
         for (const g of this.map.gates) {
-          if (this.floorHigh >= g.exit || this.stand >= g.exit || this.y > g.bottom - H)
+          if (
+            this.map.ledges[this.floorHigh].progress >= this.map.ledges[g.exit].progress ||
+            this.stand === g.exit ||
+            this.y > g.bottom - H
+          )
             this.cleared |= 1 << g.index;
         }
       }
@@ -129,8 +137,21 @@
     get held() {
       return this.map.ledges[this.grip?.id];
     }
+    get focus() {
+      const here = this.on || this.map.ledges[this.support];
+      if (!here) return null;
+      if (here.key === 'chute' && this.glide >= 1.5) return this.map.at('lip');
+      const gate = this.map.gates[here.gateStart];
+      if (gate && !(this.cleared & (1 << gate.index))) return this.map.ledges[gate.hook];
+      if (here.key === 'chute' && this.glide < 1.5)
+        return this.map.at(this.x < -2 ? 'ice-step' : 'ice-step-east');
+      const choices = here.next
+        .map((id) => this.map.ledges[id])
+        .filter((l) => l.active && !l.smooth && !l.shortcut);
+      return choices[0];
+    }
     get stage() {
-      return min(7, Math.floor(this.floorHigh / 9));
+      return this.map.ledges[this.floorHigh]?.stage ?? 0;
     }
     emit(type, data = {}) {
       this.events.push({ type, ...data });
@@ -198,7 +219,104 @@
         'idle',
       ])
         data[key] = this[key];
+      if (this.wide) {
+        data.v = 2;
+        data.lastSafe = this.lastSafe;
+        const ledges = this.map.ledges;
+        data.names = ledges.map((l) => l.key);
+        data.gateNames = this.map.gates.map((g) => g.key);
+        data.rooms = this.map.rooms.map((r) => r.key);
+      }
       return data;
+    }
+    // Runtime indices address the hot collision arrays. Disk snapshots carry
+    // the corresponding keys so a later insertion cannot move an anchor.
+    unpack(s) {
+      if (!s || ![1, 2].includes(s.v)) return null;
+      const map = this.map;
+      const old = s.v === 1 ? mountain.build(1) : null;
+      const names = old ? old.ledges.map((l) => l.key) : s.names;
+      if (
+        !Array.isArray(names) ||
+        !names.length ||
+        names.length > 2048 ||
+        new Set(names).size !== names.length
+      )
+        return null;
+      const ids = new Map(names.map((key, i) => [key, i]));
+      const id = (i, missing = -1) => map.byKey.get(names[i])?.id ?? missing;
+      const source = old?.ledges[s.floorHigh];
+      const highest = id(s.floorHigh, 0);
+      const safe = map.rooms[map.ledges[highest].stage].anchor;
+      const out = {
+        ...s,
+        v: 1,
+        stand: id(s.stand),
+        support: id(s.support, 0),
+        floorHigh: highest,
+        lastFail: id(s.lastFail),
+        lastSafe: id(s.lastSafe, safe),
+        loads: map.ledges.map((l) => s.loads?.[ids.get(l.key)]),
+        mechanisms: map.ledges.map((l) => s.mechanisms?.[ids.get(l.key)]),
+      };
+      if (s.grip)
+        out.grip =
+          id(s.grip.id) < 0 || map.ledges[id(s.grip.id)]?.smooth ? null : { ...s.grip, id: id(s.grip.id) };
+      if (!old) {
+        const reorder = (bits, keys, list) =>
+          list.reduce((mask, l, i) => {
+            const oldId = keys?.indexOf(l.key) ?? -1;
+            return oldId >= 0 && bits & (1 << oldId) ? mask | (1 << i) : mask;
+          }, 0);
+        if (!Array.isArray(s.rooms) || !Array.isArray(s.gateNames)) return null;
+        out.open = map.rooms.map((l) => s.open?.[s.rooms.indexOf(l.key)]);
+        out.gates = map.gates.map((l) => s.gates?.[s.gateNames.indexOf(l.key)]);
+        out.flags = reorder(s.flags, s.rooms, map.rooms);
+        out.fish = reorder(s.fish, s.rooms, map.rooms);
+        out.cleared = reorder(s.cleared, s.gateNames, map.gates);
+      }
+      const moved = old && (s.floorHigh > 0 || s.grip || s.stand !== 0);
+      const shelf = map.ledges[out.stand];
+      const movedShelf =
+        shelf &&
+        !shelf.motion &&
+        (abs(s.x - shelf.ox) > shelf.w * 0.55 + 0.33 || abs(s.y - H - this.topAt(shelf, s.x)) > 0.15);
+      if (moved || movedShelf || (s.stand >= 0 && out.stand < 0) || (s.grip && !out.grip)) {
+        const anchor =
+          source?.key === 'tree'
+            ? 'tree'
+            : source?.key === 'gondola' && s.flags & 64
+              ? 'snow'
+              : map.ledges[safe].key;
+        const l = map.at(anchor);
+        this.returned = l.key;
+        Object.assign(out, {
+          stand: l.id,
+          support: l.id,
+          lastSafe: l.id,
+          x: l.ox,
+          y: l.oy + H,
+          peak: l.oy,
+          grip: null,
+          pivot: null,
+          loads: [],
+          mechanisms: [],
+          vx: 0,
+          vy: 0,
+          spin: 0,
+          angle: 0,
+          perched: 0,
+          idle: 0,
+          tx: 0.79,
+          rx: 0.79,
+          ty: 0.18,
+          ry: 0.18,
+          cool: 0,
+          up: 0,
+          strain: 0,
+        });
+      }
+      return out;
     }
     restore(s) {
       this.mode = clamp(s.mode | 0, 0, 2);
@@ -207,16 +325,22 @@
       for (const k of ['wear', 'catchTime', 'glare', 'scrabble', 'tapDelay', 'strain'])
         this[k] = finite(s[k], 0, 3);
       this.ticks = Math.floor(finite(s.ticks, 0, 120 * 86400 * 365));
-      this.x = finite(s.x, -limit, limit);
+      this.x = finite(s.x, this.map.left, this.map.right);
       this.y = finite(s.y, H, this.map.top + 5, H);
-      this.vx = finite(s.vx, -9, 9);
+      this.vx = finite(s.vx, -16, 16);
       this.vy = finite(s.vy, -16, 9);
       for (const k of ['tx', 'ty', 'rx', 'ry']) this[k] = finite(s[k], -R, R);
       this.aim(this.tx, this.ty);
       this.high = finite(s.high, 0, this.map.top + 5);
       this.peak = finite(s.peak, 0, this.map.top + 5);
-      this.floorHigh = clamp(s.floorHigh | 0, 0, 72);
-      this.stand = clamp(s.stand | 0, -1, 72);
+      const valid = (i) =>
+        Number.isInteger(i) &&
+        this.map.ledges[i] &&
+        !this.map.ledges[i].pendulum &&
+        !this.map.ledges[i].shortcut;
+      this.floorHigh = valid(s.floorHigh) ? s.floorHigh : 0;
+      this.stand = valid(s.stand) ? s.stand : -1;
+      this.lastSafe = valid(s.lastSafe) ? s.lastSafe : this.map.rooms[this.stage].anchor;
       this.zone = this.zoneAt(this.height);
       this.highZone = this.stage;
       this.flags = mask(s.flags);
@@ -258,7 +382,7 @@
       if (this.grip && g.rescueSpeed) this.grip.rescueSpeed = finite(g.rescueSpeed, 0, 14.5);
     }
     zoneAt(h) {
-      let i = 7;
+      let i = this.map.rooms.length - 1;
       while (i > 0 && h < this.map.starts[i] - 0.03) i--;
       return i;
     }
@@ -291,8 +415,21 @@
       this.pivot = { radius, start: this.tx, travel: 0 };
       this.emit('swing');
     }
-    // Project a release in the same fixed steps as the free box. The three
-    // exit shelves are level and stationary. Allow a small margin for the lip.
+    // Sweep in the moving shelf's frame. A bevel may leave the side of a
+    // narrow ledge during the same tick in which it crosses the top.
+    contactHeight(l, oldX, x, prev, bottom, standing = false) {
+      const before = this.topAt(l, oldX + (standing ? 0 : l.dx)) - (standing ? 0 : l.dy);
+      const top = this.topAt(l, x);
+      if (!standing && before > prev + 0.012) return -Infinity;
+      if (bottom > top + (standing && this.vy <= 0 ? 0.11 : 0.00001)) return -Infinity;
+      const radius = l.width * 0.5 + (l.smooth || l.flush || l.key === 'saddle' ? 0 : 0.26);
+      if (abs(x - l.x) <= radius) return top;
+      if (!this.wide || standing || l.smooth || prev < before || bottom > top) return -Infinity;
+      const f = clamp((prev - before) / max(0.000001, prev - before + top - bottom), 0, 1);
+      const hitX = oldX + (x - oldX) * f + l.dx * (1 - f);
+      return abs(hitX - l.x) <= radius ? top : -Infinity;
+    }
+    // The release preview shares the fixed step, gravity and shelf test.
     get canDisembark() {
       if (!this.pivot || !this.held?.pendulum || !(this.cleared & (1 << this.held.index))) return false;
       const gate = this.map.gates[this.held.index],
@@ -303,12 +440,16 @@
         vx = this.vx,
         vy = this.vy;
       for (let i = 0; i < 144; i++) {
-        const before = h;
-        vy = clamp(vy - 16 * dt, -14.5, 8.25);
+        const before = h,
+          oldX = x;
+        vy = clamp(vy - this.gravityAt(h + H) * dt, -14.5, 8.25);
         vx = clamp((vx + this.wind * dt) * 0.997, -7, 7);
         h += vy * dt;
         x += vx * dt;
-        if (vy <= 0 && h <= exit.y) return before >= exit.y && abs(x - exit.x) < exit.width * 0.5 + 0.08;
+        if (vy <= 0 && h <= exit.y)
+          return this.wide
+            ? this.contactHeight(exit, oldX, x, before, h) !== -Infinity
+            : before >= exit.y && abs(x - exit.x) < exit.width * 0.5 + 0.08;
       }
       return false;
     }
@@ -365,6 +506,7 @@
     }
     // World-space contact for flat rims, angled boards and elliptical crowns.
     topAt(l, x) {
+      if (l.contour) return mountain.sample(l, x);
       const half = l.width * 0.5,
         u = clamp(x - l.x, -half, half);
       const dome = l.round ? l.round * (1 - Math.sqrt(max(0, 1 - (u / half) ** 2))) : 0;
@@ -402,7 +544,7 @@
       const breeze = sin(1.36 * t) + 0.47 * sin(3.7 * t);
       this.wind = this.zone === 3 ? 3.1 * breeze : this.zone === 6 ? 1.55 * breeze : 0;
       if (this.mode === 1) this.wind *= 0.48;
-      for (let i = 0; i < 8; i++)
+      for (let i = 0; i < this.map.rooms.length; i++)
         if (this.flags & (1 << i)) this.open[i] = min(1, this.open[i] + (initial ? 0 : dt * 1.85));
       for (const l of this.map.ledges) {
         const at = l.motion;
@@ -417,7 +559,7 @@
         if (l.load < 0.0001) l.load = 0;
         const f = this.open[l.zone],
           a = t * (this.mode === 1 ? 0.79 : 1) + l.id * 1.72;
-        l.width = l.w * (l.n !== 9 && l.id ? (this.mode === 2 ? 0.86 : this.mode === 1 ? 1.09 : 1) : 1);
+        l.width = l.w * (!l.safe && !l.fixed ? (this.mode === 2 ? 0.86 : this.mode === 1 ? 1.09 : 1) : 1);
         l.x = l.ox;
         l.y = l.oy;
         l.active = true;
@@ -444,6 +586,8 @@
             }
           }
           l.active = l.broken <= 0;
+          if (!initial && l.kind === 'floe' && l.stress < 0.46 && l.timer >= deadline * 0.46)
+            this.emit('crackle');
           l.stress = l.timer / deadline;
           l.x += 0.043 * sin(42 * t) * l.stress ** 3;
           l.y -= l.stress ** 2 * 0.185;
@@ -451,7 +595,7 @@
           if (at === 'pot') l.tilt = 0.49 * l.stress ** 3;
           if (at === 'vapour') {
             // The last cloud drifts above the open shaft before it bursts.
-            const gust = l.id === 70 ? clamp((l.stress - 0.53) / 0.47, 0, 1) : 0;
+            const gust = l.key === 'cloud' ? clamp((l.stress - 0.53) / 0.47, 0, 1) : 0;
             l.x += 0.23 * sin(a) + gust * gust * (this.mode === 1 ? 0.5 : 1.36);
             l.y += 0.095 * cos(a);
           }
@@ -481,7 +625,7 @@
           l.y += 1.31 * (1 - cos(theta));
           l.tilt = (at === 'pan' ? 0.37 : at === 'beam' ? 0.19 : 0.08) * l.turn + theta * 0.19;
         }
-        if (l.mat === 'card' || l.mat === 'bounce' || l.mat === 'bread') l.y -= l.load * 0.065;
+        l.y -= l.load * l.contact.compression;
         if (at === 'deploy' || at === 'crane' || at === 'ride') {
           l.active = f > 0.68;
           if (at === 'deploy') l.width *= max(0.04, f);
@@ -517,6 +661,23 @@
             l.y += 0.58 * s;
           }
           if (at === 'seesaw') l.tilt = 0.39 * l.turn * s;
+        }
+        if (at === 'line' || at === 'ferry') {
+          const delay = 0.46;
+          l.active = at !== 'ferry' || f > 0.68;
+          if (!initial) {
+            const before = l.timer;
+            l.timer = clamp(l.timer + dt * (bearing ? 1 : held ? 0 : -0.62), 0, delay + l.journey);
+            if (before < delay && l.timer >= delay)
+              this.emit('travel', { id: l.id, motion: l.kind === 'tram' ? 'tram' : at });
+          }
+          const k = clamp((l.timer - delay) / l.journey, 0, 1),
+            s = k * k * (3 - 2 * k);
+          l.x += l.travel * s;
+          if (at === 'ferry') {
+            l.arm = k * Math.PI;
+            l.y += 0.45 * sin(Math.PI * k) - 1.8 * (1 - f);
+          } else if (l.kind !== 'tram') l.y -= 0.54 * sin(Math.PI * s);
         }
         if (at === 'orbit') {
           l.x += 0.35 * cos(a * 1.48);
@@ -565,8 +726,8 @@
         }
         if (pull && !nearby) this.handle = false;
       }
-      const dinner = this.map.ledges[20],
-        herbs = this.map.ledges[31];
+      const dinner = this.map.at('toaster'),
+        herbs = this.map.at('basil');
       if (!this.ham && hypot(this.px - dinner.x + 0.43, this.py - dinner.y - 0.33) < 0.32) {
         this.ham = true;
         this.emit('ham');
@@ -590,7 +751,8 @@
       let best = Infinity,
         hit;
       for (const l of this.map.ledges) {
-        if (!l.active || abs(y - l.y) > 1.1) continue;
+        if (!l.active || (this.wide && l.mat === 'ice') || abs(y - l.y) > 1.1 + (l.depth || l.solid || 0))
+          continue;
         const from = y0 - P - this.topAt(l, x0 + (falling ? 0 : l.dx)) + (falling ? 0 : l.dy),
           to = y - P - this.topAt(l, x);
         if (l.solid && !falling) {
@@ -696,7 +858,8 @@
       const errX = ax - this.x - this.rx,
         errY = ay - this.y - this.ry;
       const grip = clamp(
-        mountain.materials[l.mat] + (this.mode === 1 ? 0.2 : this.mode === 2 ? -0.07 : 0),
+        (this.wide ? l.contact.grip : mountain.materials[l.mat]) +
+          (this.mode === 1 ? 0.2 : this.mode === 2 ? -0.07 : 0),
         0.1,
         1,
       );
@@ -749,16 +912,17 @@
         if (!this.missedRide) this.emit('firstRide');
       }
       this.emit('arrive', { id: l.id });
-      if (l.id > this.floorHigh) {
+      if (l.safe || l.rest) this.lastSafe = l.id;
+      if (this.map.higher(l.id, this.floorHigh)) {
         this.floorHigh = l.id;
-        this.emit('higher', { id: l.id });
+        this.emit('higher', { id: l.id, challenge: l.challenge });
         if (this.stage > this.highZone) {
           this.highZone = this.stage;
           this.emit('area', { zone: this.stage });
         }
       }
-      if (l.mat === 'bounce' && speed > 3.5 && !this.grip) {
-        this.vy = min(7.65, speed * (l.kind === 'sofa' ? 0.86 : 0.63));
+      if (l.contact.bounce && speed > 3.5 && !this.grip) {
+        this.vy = min(7.65, speed * (l.kind === 'sofa' ? 0.86 : l.contact.bounce));
         this.stand = -1;
         this.emit('spring');
         return;
@@ -773,7 +937,11 @@
     }
     rescue() {
       if (this.mode !== 1 || this.finished) return false;
-      const l = this.map.ledges[this.stage * 9];
+      const saved = this.map.ledges[this.lastSafe];
+      const l =
+        saved?.active && saved.stage === this.stage
+          ? saved
+          : this.map.ledges[this.map.rooms[this.stage].anchor];
       this.x = l.x;
       this.y = l.y + H;
       this.stand = this.support = l.id;
@@ -793,7 +961,7 @@
       const hw = 0.39 + 0.08 * abs(sin(this.angle)),
         hh = H + 0.09 * abs(sin(this.angle));
       for (const l of this.map.ledges) {
-        if (!l.solid || !l.active || l.id === this.stand || abs(l.y - this.y) > 1.7) continue;
+        if (!l.solid || !l.active || l.id === this.stand || abs(l.y - this.y) > 1.7 + l.solid) continue;
         const side = sign(oldX - l.x + l.dx),
           outer = l.width * 0.5 + hw;
         const roof = this.topAt(l, this.x),
@@ -818,7 +986,11 @@
     }
     rotate() {
       const contact = this.on;
-      const balance = contact ? -Math.atan(contact.tilt) : 0;
+      const balance = contact?.contour
+        ? Math.atan(mountain.sample(contact, this.x, true))
+        : contact
+          ? -Math.atan(contact.tilt)
+          : 0;
       const edge = contact ? clamp(this.x - contact.x, -0.5, 0.5) : 0;
       const torque =
         (balance - this.angle) * (contact ? 109 : 36) -
@@ -826,6 +998,50 @@
         (contact && abs(this.x - contact.x) > contact.width * 0.5 ? edge * 23 : 0);
       this.spin = clamp(this.spin + torque * dt, -6, 6);
       this.angle = clamp(this.angle + this.spin * dt, -0.95, 0.95);
+    }
+    gravityAt(y) {
+      return this.wide && this.zone === 7 && y < this.map.at('crown').oy - 0.2 ? 12.6 : gravity;
+    }
+    // Grip and base friction are separate. A paw on polished ice cannot
+    // anchor the arm. Sliding converts height to kinetic energy (and back)
+    // with a bounded loss per metre, independent of frame rate.
+    glideOn(l) {
+      const slope = mountain.sample(l, this.x, true),
+        metric = hypot(1, slope);
+      const speed = (this.vx + this.vy * slope) / metric;
+      const x = this.x + this.rx;
+      const below = mountain.sample(l, x) + P - (this.y + this.ry);
+      const touch = abs(x - l.x) <= l.width / 2 && below > 0 && below < 1.7;
+      if (touch) {
+        this.brake = clamp(below * 2.45 + max(0, -this.rx * sign(speed)) * 0.37, 0, 1);
+        this.ry += below;
+      }
+      const drag = l.contact.friction + this.brake * l.contact.braking;
+      const trial = speed - (gravity * slope * dt) / metric;
+      const direction = sign(trial);
+      // On flat ice the exact distance uses mean speed during this tick.
+      const flat = abs(slope) < 1e-10;
+      const step = (direction * max(0, abs(trial) - drag * dt * (flat ? 0.5 : 1)) * dt) / metric;
+      const end = clamp(this.x + step, l.x - l.width / 2, l.x + l.width / 2);
+      const h = mountain.sample(l, end);
+      const loss = drag * hypot(end - this.x, h - this.height);
+      const v =
+        step === 0
+          ? 0
+          : direction * Math.sqrt(max(0, speed * speed + 2 * gravity * (this.height - h) - 2 * loss));
+      if (v || abs(trial) > 0.1) {
+        this.x = end;
+        this.y = h + H;
+      }
+      const nextSlope = mountain.sample(l, this.x, true);
+      this.vx = v / hypot(1, nextSlope);
+      this.vy = this.vx * nextSlope;
+      this.glide = abs(v);
+      this.peak = this.height;
+      if ((this.x === l.x + l.width / 2 && v > 0) || (this.x === l.x - l.width / 2 && v < 0)) {
+        this.stand = -1;
+        this.emit('takeoff', { speed: v });
+      }
     }
     tick() {
       this.ticks++;
@@ -846,16 +1062,26 @@
       this.ry += (this.ty - this.ry) * 0.214;
       if (!this.grip && !this.cool) this.seek(x0, y0);
       if (this.grip) this.pull();
-      this.vy = clamp(this.vy - 16 * dt, -14.5, 8.25);
+      this.brake = this.glide = 0;
+      if (was?.smooth && !this.grip) {
+        this.glideOn(was);
+        this.afterMotion();
+        return;
+      }
+      this.vy = clamp(this.vy - this.gravityAt(this.y) * dt, -14.5, 8.25);
       if (!this.grip && !was) this.vx += this.wind * dt;
       if (was?.kind === 'butter' && !this.grip) this.vx += 0.53 * dt;
-      if (was && !this.grip) this.vx *= 1 - 0.113 * mountain.materials[was.mat];
+      if (was && !this.grip) {
+        if (this.wide && was.mat === 'ice')
+          this.vx = sign(this.vx) * max(0, abs(this.vx) - dt * was.contact.friction);
+        else this.vx *= 1 - (this.wide ? was.contact.friction : 0.113 * mountain.materials[was.mat]);
+      }
       const oldX = this.x,
         oldY = this.y;
       const prev = this.y - H,
         freeX = this.x + this.rx,
         freeY = this.y + this.ry;
-      this.vx = clamp(this.vx * 0.997, -7, 7);
+      this.vx = clamp(this.vx * (this.wide && was?.mat === 'ice' ? 1 : 0.997), -7, 7);
       this.x += this.vx * dt;
       this.y += this.vy * dt;
       this.block(oldX, oldY);
@@ -868,9 +1094,19 @@
         }
         break;
       }
-      if (abs(this.x) > limit) {
-        this.x = sign(this.x) * limit;
-        this.vx *= -0.15;
+      const bounds = this.map.rooms[this.zone];
+      if (this.x < bounds.left || this.x > bounds.right) {
+        // Retain horizontal position when dropping into a narrower room.
+        // Guide an outlying box back in without warping it to the new wall.
+        const edge = clamp(this.x, bounds.left, bounds.right);
+        const d = sign(edge - this.x);
+        if (oldX >= bounds.left && oldX <= bounds.right) {
+          this.x = edge;
+          this.vx *= -0.15;
+        } else {
+          this.vx += d * dt * 14;
+          this.x = clamp(this.x, this.map.left, this.map.right);
+        }
       }
       this.stand = -1;
       let surface,
@@ -881,14 +1117,11 @@
             l.shortcut ||
             l.pendulum ||
             !l.active ||
-            abs(l.y - prev) > 0.75 ||
-            abs(this.x - l.x) > l.width * 0.5 + 0.26
+            abs(l.y - prev) > 0.75 + (l.depth || 0) ||
+            abs(this.x - l.x) > l.width * 0.5 + 0.26 + abs(this.x - oldX) + abs(l.dx)
           )
             continue;
-          const top = this.topAt(l, this.x);
-          const before = this.topAt(l, oldX + (was === l ? 0 : l.dx)) - (was === l ? 0 : l.dy);
-          if (was !== l && before > prev + 0.012) continue;
-          if (this.y - H > top + (was === l && this.vy <= 0 ? 0.11 : 0.00001)) continue;
+          const top = this.contactHeight(l, oldX, this.x, prev, this.y - H, was === l);
           if (top > level) {
             surface = l;
             level = top;
@@ -897,15 +1130,27 @@
       }
       if (surface) {
         const speed = -this.vy;
+        if (surface.smooth) {
+          const slope = mountain.sample(surface, this.x, true);
+          this.vx = (this.vx + slope * this.vy) / (1 + slope * slope);
+        }
         this.stand = surface.id;
         this.y = level + H;
-        this.vy = 0;
+        this.vy = surface.smooth ? this.vx * mountain.sample(surface, this.x, true) : 0;
         if (!this.grip) {
-          const gradient = (this.topAt(surface, this.x - 0.04) - this.topAt(surface, this.x + 0.04)) / 0.08;
+          const gradient = surface.smooth
+            ? 0
+            : (this.topAt(surface, this.x - 0.04) - this.topAt(surface, this.x + 0.04)) / 0.08;
           this.vx +=
             dt *
             clamp(
-              sign(gradient) * max(0, abs(gradient) - 0.11 * mountain.materials[surface.mat]) * 12,
+              sign(gradient) *
+                max(
+                  0,
+                  abs(gradient) -
+                    (this.wide ? surface.contact.stick : 0.11 * mountain.materials[surface.mat]),
+                ) *
+                12,
               -8,
               8,
             );
@@ -918,11 +1163,21 @@
       // An extended paw can also catch a lip as the box falls past it.
       // The earlier sweep already accounted for the ledge's own motion.
       if (!surface && !this.grip && !this.cool && this.vy < 0) this.seek(freeX, freeY, true);
+      if (was?.travel && !surface && !this.grip) {
+        this.vx = clamp(this.vx + was.dx / dt, -7, 7);
+        this.vy = clamp(this.vy + was.dy / dt, -14.5, 8.25);
+      }
+      this.afterMotion();
+    }
+    afterMotion() {
       if (this.mode === 1 && this.y < this.map.starts[this.stage] - 1.35) this.rescue();
       this.updatePaw();
       this.touch();
       this.zone = this.zoneAt(this.height);
-      this.perched = this.on && !this.grip ? min(this.idle, this.perched + dt) : 0;
+      this.perched =
+        this.on && !this.on.smooth && (!this.wide || abs(this.vx) < 0.22) && !this.grip
+          ? min(this.idle, this.perched + dt)
+          : 0;
       if (this.perched > 28 && !this.slept && !this.finished) {
         this.slept = true;
         this.emit('sleep');

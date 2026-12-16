@@ -41,11 +41,11 @@ function climb(m, a, [beats = 0, variant = 0] = []) {
   const b = m.map.switches[a.zone];
 
   if (m.grip) move(m, m.tx, 0.43, 0.16, 0.27);
-  if (a.n === 5 && m.mode === 1) {
+  if (m.map.rooms[a.zone].bone === m.on?.key && m.mode === 1) {
     const t = m.map.bones[a.zone];
     move(m, t.x - m.x, t.y - m.y, 0.27, 0.13);
   }
-  if (a.n === 6 && !(m.flags & (1 << a.zone))) {
+  if (a.key === m.map.rooms[a.zone].device && !(m.flags & (1 << a.zone))) {
     move(m, b.x - m.x, b.y - m.y, 0.24, 0.15);
     if (b.zone === 2) move(m, m.tx - 0.41, m.ty, 0.2, 0.1);
     m.step(0.48);
@@ -53,7 +53,7 @@ function climb(m, a, [beats = 0, variant = 0] = []) {
   if (m.grip) move(m, m.tx, 0.5, 0.15, 0.24);
   m.step(beats * 0.22);
   const d = Math.sign(a.x - m.x),
-    jump = m.on?.boost || m.on?.kind === 'toaster';
+    jump = (m.on?.boost && a.challenge) || m.on?.kind === 'toaster';
   if (jump) {
     // Set the paw under the centre of mass, then reach up while airborne.
     if (a.kind === 'butter') {
@@ -648,4 +648,499 @@ test('Getting Over Ted · an unreachable golden bone gets a look but is never co
   m.step(3);
   assert.equal(m.temptation, null);
   assert.equal(m.fish, 0);
+});
+
+function pushAcross(m, d, force = 1.25) {
+  move(m, -d * 0.12, 0.29, 0.17, 0.09);
+  move(m, -d * 0.12, -0.35, 0.17, 0.08);
+  move(m, -d * force, -0.35, 0.27, 0.06);
+  move(m, -d * 0.12, 0.7, 0.13, 0.06);
+}
+const crossings = [
+  { tv: [2, 0], fridge: [0, 3], hammock: [9], dish: [15, 3], beam: [11], bed: [2] },
+  { hammock: [9], dish: [15], beam: [11, 3], steel: [15, 1] },
+  { tv: [2], fridge: [0, 3], hammock: [9], dish: [15, 3], pipe: [1], beam: [11], steel: [1, 2], bed: [2] },
+];
+
+for (const [mode, timings] of crossings.entries()) {
+  test('V2 continuous climb across the city and glacier, mode ' + mode, () => {
+    const m = new Climb(mode, null, 2);
+    for (const route of m.map.paths.slice(0, m.map.rooms.length)) {
+      assert.equal(m.on.key, route[0]);
+      for (const key of route.slice(1)) {
+        if (key === 'chute') {
+          pushAcross(m, 1, 1.14);
+          for (let j = 0; j < 500 && (!m.on || m.on.smooth || m.on.key === 'saddle'); j++) m.step(1 / 120);
+          assert.equal(m.on?.key, 'lip');
+        } else if (m.on?.key !== key) climb(m, m.map.at(key), timings[key]);
+      }
+    }
+    assert.equal(m.on.key, 'bed');
+    assert.equal(m.flags, 255);
+    assert.equal(m.cleared, 7);
+    assert.equal(m.falls, 0);
+    assert.ok(m.finished);
+    const trips = m
+      .drain()
+      .filter((e) => e.type === 'travel')
+      .map((e) => e.motion);
+    for (const expected of ['line', 'tram', 'ferry']) assert.ok(trips.includes(expected), expected);
+  });
+}
+
+function startOn(key, mode = 0, offset = 0) {
+  const m = new Climb(mode, null, 2);
+  const a = m.map.at(key);
+  m.stand = m.floorHigh = m.support = a.id;
+  m.flags = (1 << a.stage) - 1;
+  if (key === m.map.rooms[a.zone].device) m.flags |= 1 << a.zone;
+  m.open = m.map.rooms.map((_, i) => Number(!!(m.flags & (1 << i))));
+  m.cleared = m.map.gates.reduce((s, g) => s | (m.map.ledges[g.exit].oy <= a.oy ? 1 << g.index : 0), 0);
+  m.ticks = 12000;
+  m.zone = a.zone;
+  m.animate(true);
+  m.x = a.x + offset;
+  m.y = m.topAt(a, m.x) + Climb.half;
+  m.peak = m.high = m.height;
+  m.updatePaw();
+  m.highZone = m.stage;
+  return m;
+}
+function chimney(mode) {
+  const m = startOn('plank', mode);
+  for (const key of ['ice', 'sign', 'pine', 'bell', 'saddle']) climb(m, m.map.at(key));
+  return m;
+}
+function leaveAlps(m, timing) {
+  climb(m, m.map.at('gondola'), timing);
+  for (const key of ['chalet', 'chocolate', 'pass']) climb(m, m.map.at(key));
+  assert.equal(m.on.key, 'pass');
+  assert.equal(m.flags, 127);
+  assert.equal(m.gondola, true);
+}
+const ridgePushes = [
+  [1.36, 1.63, 1.5, 1.36],
+  [1.14, 1.36, 1.14, 1.36],
+  [1.14, 1.36, 1.14, 1.36],
+];
+for (let mode = 0; mode < 3; mode++) {
+  test('A braked jump lands in deep snow. Both rescue holds lead back to the landing, mode ' + mode, () => {
+    const m = chimney(mode);
+    pushAcross(m, 1, 1.14);
+    m.step(28 / 120);
+    m.aim(-0.45, -1.72);
+    m.step(130 / 120);
+    assert.ok(!m.grip);
+    m.aim(0.14, 0.3);
+    for (let i = 0; i < 300 && m.on?.key !== 'powder'; i++) m.step(1 / 120);
+    assert.equal(m.on?.key, 'powder');
+    for (const k of ['rescue-low', 'rescue-high', 'lip']) climb(m, m.map.at(k));
+    assert.equal(m.on?.key, 'lip');
+    assert.equal(m.floorHigh, m.map.at('saddle').id);
+    for (const k of ['spur', 'ledge', 'snow']) climb(m, m.map.at(k));
+    leaveAlps(m, [[4, 3], [], [5]][mode]);
+    assert.equal(m.falls, 1);
+  });
+  test('The high ridge, bone and descent to the bell use ordinary paw gestures, mode ' + mode, () => {
+    const m = chimney(mode);
+    for (const k of ['ridge-0', 'ridge-1', 'ridge-2', 'ridge-3']) climb(m, m.map.at(k));
+    const f = m.map.bones[6];
+    move(m, f.x - m.x, f.y - m.y, 0.27, 0.13);
+    assert.equal(m.fish, 64);
+    for (const [i, key] of ['ridge-4', 'ridge-5', 'ridge-6', 'snow'].entries()) {
+      pushAcross(m, 1, ridgePushes[mode][i]);
+      m.step(0.48);
+      assert.equal(m.on?.key, key);
+    }
+    leaveAlps(m, [[13], [], [2]][mode]);
+    assert.equal(m.falls, 0);
+  });
+  test('A stopped box has a way out of the ice bowl, mode ' + mode, () => {
+    const m = startOn('chute', mode, 1.8);
+    for (const k of ['ice-step', 'ice-step-east', 'crossing', 'arete', 'ridge-6', 'snow'])
+      climb(m, m.map.at(k));
+    assert.equal(m.on.key, 'snow');
+  });
+}
+
+test('The ice follows the drawn contour, loses energy and leaves along the tangent', () => {
+  const mountain = require('../getting-over-ted/mountain.js');
+  const m = startOn('chute', 0, -3.99);
+  const surface = m.on;
+  m.aim(0.25, 0.54);
+  let energy = 16 * m.height,
+    peak = 0;
+  for (let i = 0; i < 550 && m.on; i++) {
+    m.step(1 / 120);
+    assert.equal(m.grip, null);
+    assert.ok(Math.abs(m.height - mountain.sample(surface, m.x)) < 1e-8);
+    const next = 16 * m.height + 0.5 * (m.vx * m.vx + m.vy * m.vy);
+    assert.ok(next <= energy + 1e-8);
+    energy = next;
+    peak = Math.max(peak, m.glide);
+  }
+  assert.equal(m.on, undefined);
+  assert.ok(peak > 8 && m.vx > 5.6 && m.vx < 6);
+  assert.ok(Math.abs(m.vy / m.vx - 0.745) < 1e-8);
+  assert.equal(m.falls, 0);
+  assert.equal(m.perched, 0);
+});
+test('Ice has no positive grip, even at low speed. Flat material coast is symmetric', () => {
+  for (const d of [-1, 1]) {
+    const m = startOn('chute', 0, 1.8);
+    const l = m.on;
+    l.contour = [
+      [-8, m.height, 0],
+      [0, m.height, 0],
+    ];
+    m.vx = d * 2;
+    m.step(0.5);
+    assert.ok(Math.abs(m.vx - d * 1.79) < 1e-6);
+    m.aim(-d * 0.13, -0.85);
+    m.step(0.19);
+    assert.ok(m.brake > 0 && Math.abs(m.vx) < 1.65);
+    assert.equal(m.grip, null);
+    for (const key of ['powder', 'floor']) {
+      const ground = startOn(key);
+      ground.vx = d * 2;
+      ground.step(0.5);
+      assert.ok(Math.abs(ground.vx) < 0.2);
+    }
+  }
+});
+test('The training patch slides left into the snow clear of the main chute', () => {
+  const m = startOn('first-frost', 0, 0.55);
+  m.aim(0.12, 0.64);
+  m.step(1.5);
+  assert.equal(m.on?.key, 'soft-bank');
+  assert.equal(m.falls, 0);
+});
+test('A rock arch permits passage below but blocks a rising box. A vertical wall blocks the side.', () => {
+  const m = startOn('chute');
+  const b = m.map.at('bridge');
+  m.stand = -1;
+  m.x = b.x;
+  m.y = b.oy - 1.4;
+  m.block(m.x - 0.1, m.y);
+  assert.equal(m.y, b.oy - 1.4);
+  const underside = m.topAt(b, m.x) - b.solid;
+  m.y = underside - Climb.half + 0.03;
+  m.vy = 6;
+  m.block(m.x, m.y - 0.06);
+  assert.ok(m.vy < 0 && m.y <= underside - Climb.half);
+  const wall = m.map.at('west-wall');
+  m.y = wall.y - 4;
+  m.x = wall.x + wall.width / 2 + 0.35;
+  m.vx = -7;
+  m.block(m.x + 0.06, m.y);
+  assert.ok(m.vx > 0);
+});
+test('Cracking ice gives one warning before breaking and comes back unloaded', () => {
+  const m = startOn('ridge-2');
+  const tile = m.on;
+  m.step(1);
+  assert.ok(tile.active && tile.stress > 0);
+  assert.equal(
+    m.drain().some((e) => e.type === 'crackle'),
+    false,
+  );
+  m.step(0.5);
+  assert.equal(m.drain().filter((e) => e.type === 'crackle').length, 1);
+  assert.equal(tile.active, true);
+  m.step(1.22);
+  assert.equal(tile.active, false);
+  assert.ok(m.drain().some((e) => e.type === 'break' && e.kind === 'floe'));
+  m.step(3.2);
+  assert.ok(tile.active && !tile.stress);
+});
+test('V2 reload preserves slide, flight, fracture, rope, tram, crane and cable car', () => {
+  for (const [key, elapsed] of [
+    ['chute', 0.6],
+    ['chute', 2.02],
+    ['ridge-2', 1.75],
+    ['laundry', 1.6],
+    ['tram', 1.9],
+    ['cargo', 2.2],
+    ['gondola', 0.65],
+  ]) {
+    const m = startOn(key, 0, key === 'chute' ? -3.99 : 0);
+    m.aim(0.17, 0.39);
+    m.step(elapsed);
+    if (key === 'chute' && elapsed > 1) assert.ok(!m.on && m.vx > 0);
+    const copy = new Climb(0, JSON.parse(JSON.stringify(m.save())));
+    assert.equal(copy.returned, undefined, key);
+    m.step(0.91);
+    copy.step(0.91);
+    for (const field of ['stand', 'support', 'floorHigh', 'flags', 'ticks', 'x', 'y', 'vx', 'vy'])
+      assert.ok(Math.abs(m[field] - copy[field]) < 1e-7, key + ' ' + field);
+  }
+});
+test('Legacy progress lands safely once and preserves every mode’s history', () => {
+  for (const [mode, key] of ['tree', 'ice', 'gondola'].entries()) {
+    const m = startOn(key, mode);
+    const legacy = new Climb(mode);
+    legacy.stand = legacy.support = legacy.floorHigh = legacy.map.at(key).id;
+    legacy.flags = m.flags;
+    legacy.ticks = 12000;
+    legacy.high = 85;
+    legacy.falls = 7;
+    legacy.fish = 27;
+    legacy.longestFall = 12;
+    const original = legacy.save();
+    const v2 = new Climb(mode, original, 2);
+    assert.equal(v2.on.key, ['tree', 'plank', 'snow'][mode]);
+    assert.equal(v2.returned, v2.on.key);
+    assert.equal(v2.grip, null);
+    assert.equal(v2.vx, 0);
+    assert.deepEqual(legacy.save(), original);
+    const resumed = new Climb(mode, v2.save());
+    assert.equal(resumed.returned, undefined);
+    for (const field of ['mode', 'ticks', 'high', 'flags', 'falls', 'fish', 'longestFall'])
+      assert.equal(resumed[field], legacy[field]);
+  }
+});
+
+test('Crossing a boundary in a fall keeps the horizontal position, tasks and rewards', () => {
+  const reference = new Climb(0, null, 2);
+  for (const room of reference.map.rooms.slice(1)) {
+    for (const sign of [-1, 1]) {
+      const m = startOn(room.entry);
+      m.x = sign > 0 ? room.right - 0.1 : room.left + 0.1;
+      m.y = room.start + Climb.half + 0.015;
+      m.zone = m.zoneAt(m.height);
+      m.stand = -1;
+      m.vy = -12;
+      m.fish = 255;
+      m.flags = 255;
+      m.cool = 0.2;
+      const before = m.x;
+      m.step(1 / 120);
+      assert.ok(Math.abs(m.x - before) < 0.08, room.key);
+      assert.equal(m.flags, 255);
+      assert.equal(m.fish, 255);
+    }
+  }
+});
+
+test('Geometry and material braking remain stable at 30, 60 and 120 frames per second', () => {
+  const landings = [];
+  for (const fps of [30, 60, 120]) {
+    const m = startOn('chute', 0, -3.99);
+    m.aim(0.15, 0.55);
+    for (let i = 0; i < fps * 3; i++) m.step(1 / fps);
+    assert.equal(m.on.key, 'lip');
+    landings.push(m.x);
+  }
+  assert.ok(Math.max(...landings) - Math.min(...landings) < 0.01);
+});
+
+test('Unknown anchor or a saved grip on smooth ice returns safely without losing history', () => {
+  const m = startOn('saddle');
+  m.fish = 33;
+  for (const id of [999, m.map.at('chute').id]) {
+    const resumed = new Climb(0, {
+      ...m.save(),
+      grip: { id, u: 0, age: 1 },
+      pivot: { radius: 1, start: 0.7 },
+    });
+    assert.equal(resumed.on?.key, 'plank');
+    assert.equal(resumed.grip, null);
+    assert.equal(resumed.pivot, null);
+    assert.equal(resumed.fish, 33);
+    assert.equal(resumed.ticks, m.ticks);
+  }
+});
+
+test('Moving an ID in the save file still restores the named stop, motion and highest point', () => {
+  const m = startOn('tram');
+  m.step(1.46);
+  const save = m.save();
+  save.names.unshift('retired-prop');
+  save.mechanisms.unshift(null);
+  save.loads.unshift(null);
+  for (const k of ['stand', 'support', 'floorHigh', 'lastSafe']) save[k]++;
+  const n = new Climb(0, save);
+  assert.equal(n.on.key, 'tram');
+  assert.equal(n.on.timer, m.on.timer);
+  assert.equal(n.floorHigh, m.floorHigh);
+  assert.equal(n.x, m.x);
+});
+
+test('An occupied tram carries the box once per tick, with no accumulated sideways impulse', () => {
+  const m = startOn('tram'),
+    offset = m.x - m.on.x;
+  m.aim(0.15, 0.67);
+  m.step(2.4);
+  assert.ok(m.on.x < 2);
+  assert.ok(Math.abs(m.x - m.on.x - offset) < 0.001);
+  assert.ok(Math.abs(m.vx) < 0.001);
+  m.step(3);
+  assert.equal(m.drain().filter((e) => e.type === 'travel').length, 1);
+  assert.ok(Math.abs(m.on.x + 4.04) < 1e-8);
+});
+
+// Alternative routes start at their actual fork. Numbers are the distance
+// of a lateral push. Pairs select a wait and a reach, as on the main climb.
+const detours = {
+  crate: {},
+  ottoman: {},
+  spoon: { burger: [1.63, 1.5, 1.5] },
+  balustrade: { 'awning-east': [[0, 1], 1.36, [0, 1]], trough: [1.5, 1.14, 1.14] },
+  'pylon-0': {
+    'pylon-0': [[], [0, 1], []],
+    'pylon-4': [[0, 1], [], [0, 1]],
+    'pylon-5': [1.36, 1.14, 1.36],
+    'pylon-6': [1.36, 1.14, 1.36],
+  },
+  joist: { rungs: [[1], [], []] },
+  wool: { wool: [[], [3, 1], []], scratch: [1.14, 1.14, 1.14] },
+};
+for (let mode = 0; mode < 3; mode++) {
+  test('All seven other rooms offer a climbable detour, mode ' + mode, () => {
+    for (const [start, moves] of Object.entries(detours)) {
+      const path = new Climb(mode, null, 2).map.paths.find((p) => p[1] === start);
+      const m = startOn(path[0], mode);
+      if (start === 'joist') {
+        m.flags |= 32;
+        m.open[5] = 1;
+        m.animate(true);
+      }
+      for (const k of path.slice(1)) {
+        const a = m.map.at(k),
+          step = moves[k]?.[mode];
+        if (typeof step === 'number') {
+          pushAcross(m, Math.sign(a.ox - m.x), step);
+          m.step(k === 'burger' && mode === 2 ? 1.28 : 0.48);
+          assert.equal(m.on?.key, k, start + ' to ' + k);
+        } else climb(m, a, step);
+      }
+      assert.equal(m.falls, 0, start);
+    }
+  });
+}
+
+for (let mode = 0; mode < 3; mode++) {
+  test('Each of the eight bones is within reach, mode ' + mode, () => {
+    for (const [zone, room] of new Climb(mode, null, 2).map.rooms.entries()) {
+      const m = startOn(room.bone, mode),
+        f = m.map.bones[zone];
+      move(m, f.x - m.x, f.y - m.y, 0.27, 0.13);
+      assert.ok(m.fish & (1 << zone), room.key);
+    }
+  });
+  test('All three gold shortcuts reach their named exits without a reset, mode ' + mode, () => {
+    const launches = {
+      sofa: [
+        [0.24, 0],
+        [0.24, 0],
+        [0, 0.06],
+      ],
+      pot: [
+        [0, 0.24],
+        [0, 0],
+        [0, 0.24],
+      ],
+      ice: [
+        [0.41, 0],
+        [0.41, 0.06],
+        [0.41, 0],
+      ],
+    };
+    for (const [name, launch] of Object.entries(launches)) {
+      const m = startOn(name, mode),
+        hook = m.map.at(name + '-hook'),
+        goal = m.map.at(hook.to);
+      const [kick, wait] = launch[mode];
+      const x = hook.x - m.x,
+        y = hook.y + Climb.pad - m.y;
+      move(m, x, y + 0.23, 0.34, 0.07);
+      move(m, x, y - 0.24, 0.16, 0.06);
+      assert.equal(m.held?.key, hook.key);
+      move(m, m.grip.u, -0.49, 0.52, 0.19);
+      move(m, m.tx - Math.sign(goal.x - m.x) * kick, -1.68, 0.067, 0.185);
+      move(m, 0, 1.2, 0.16, wait);
+      const h = goal.y + Climb.pad - m.y,
+        dx = goal.x - m.x;
+      const q =
+        Math.sign(dx) * Math.min(Math.abs(dx) - 0.02, Math.sqrt(Math.max(0.1, 2.06 ** 2 - (h + 0.18) ** 2)));
+      move(m, q, h + 0.26, 0.115, 0.01);
+      move(m, q, goal.y - m.y - 0.44, 0.1, 0.08);
+      if (m.held === goal) {
+        move(m, m.grip.u, -0.49, 0.52, 0.19);
+        move(m, m.tx, 0.27, 0.17, 0.32);
+      }
+      assert.equal(m.on?.key, goal.key);
+    }
+  });
+  test('Releasing a pulley too early leaves its gate closed, mode ' + mode, () => {
+    for (const gate of new Climb(mode, null, 2).map.gates) {
+      const m = startOn(['tree', 'mast', 'crown'][gate.index], mode);
+      const pin = m.map.ledges[gate.hook],
+        x = pin.x - m.x,
+        y = pin.y + Climb.pad - m.y;
+      move(m, x, y + 0.17, 0.35, 0.07);
+      move(m, x, y - 0.14, 0.14, 0);
+      assert.equal(m.held?.key, pin.key);
+      assert.ok(m.pivot);
+      assert.equal(m.canDisembark, false);
+      m.nudge(0, 0.32);
+      assert.equal(m.grip, null);
+      m.step(0.23);
+      assert.equal(m.cleared & (1 << gate.index), 0);
+    }
+  });
+}
+
+test('A deep miss from the sky can reach the construction site with progress intact', () => {
+  const m = startOn('pass');
+  Object.assign(m, {
+    zone: 7,
+    flags: 255,
+    fish: 255,
+    stand: -1,
+    x: -7.2,
+    y: 87,
+    vx: -3.75,
+    vy: -5,
+    rx: 0,
+    ry: 0.18,
+  });
+  m.peak = m.height;
+  m.aim(0, 0.18);
+  m.updatePaw();
+  for (let tick = 0; tick < 300 && !m.on; tick++) m.step(1 / 120);
+  assert.equal(m.on?.key, 'girder');
+  assert.equal(m.zone, 5);
+  assert.equal(m.stage, 7);
+  assert.equal(m.flags, 255);
+  assert.equal(m.fish, 255);
+  assert.equal(m.bigFalls, 1);
+});
+test('A short flight can still catch the opposite rim and swing automatically', () => {
+  const m = startOn('chute', 0, -2.9);
+  m.aim(0.72, 0.7);
+  for (let tick = 0; tick < 520 && !m.grip; tick++) m.step(1 / 120);
+  assert.equal(m.held?.key, 'lip');
+  assert.ok(m.pivot);
+});
+
+test('The 120 Hz sweep catches a fast paw on ice rims and ropes, and a box leaving the edge mid-tick', () => {
+  const m = startOn('ridge-2');
+  const tile = m.on,
+    edge = tile.x + tile.width * 0.5 + 0.26;
+  assert.equal(m.contactHeight(tile, edge - 0.031, edge + 0.019, tile.y + 0.02, tile.y - 0.09), tile.y);
+  assert.equal(m.contactHeight(tile, edge + 0.002, edge + 0.052, tile.y + 0.02, tile.y - 0.09), -Infinity);
+  for (const key of ['ridge-2', 'laundry', 'sofa-hook', 'landing-ring']) {
+    const n = startOn('saddle'),
+      a = n.map.at(key);
+    n.cleared = 0;
+    n.animate(true);
+    n.stand = -1;
+    n.x = a.x - 0.2;
+    n.y = a.y - 0.8;
+    n.rx = 0.2;
+    n.ry = 0.65;
+    n.seek(a.x, a.y + 0.34);
+    assert.equal(n.held?.key, key);
+  }
 });

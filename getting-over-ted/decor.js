@@ -447,14 +447,17 @@
           }
         }
         if (z === 4 || z === 6) {
-          const rail = z === 4 ? 674 : 628;
+          const rail = z === 4 ? 674 : 703;
           this.box(-8, rail, 1220, 12, '#293955');
           for (let j = 0; j < 13; j++) {
             this.box(j * 106, rail + 10, 12, 175, '#2d3c53');
             this.line('#2d3c53', 7, j * 106 - 28, rail + 14, j * 106 + 6, rail + 47, j * 106 + 40, rail + 14);
           }
           const period = z === 4 ? 1720 : 2010;
+          this.c.save();
+          this.c.globalAlpha *= 0.66;
           this.train(((t * (z === 4 ? 134 : 99) + 605) % period) - 290, rail - 22, 0.72);
+          this.c.restore();
         }
         if (z === 5) {
           for (const x of [197, 1027]) {
@@ -653,6 +656,7 @@
         k = l.kind,
         z = l.zone;
       if (!l.id || z === 7 || l.kind === 'bed' || l.shortcut || l.broken) return;
+      if (window.TedTerrain?.support(this, l, t)) return;
       if (l.motion === 'trolley') {
         const x = 100 * (l.ox - l.x);
         this.box(x - w * 0.46, 98, w * 0.92 + 64, 9, '#384750', 3, ink);
@@ -852,6 +856,7 @@
         return;
       }
       if (!l.active && l.motion === 'deploy') return;
+      if (window.TedTerrain?.draw(this, l, t, m)) return;
       const edge = (h = 14, base = '#aa623d') => this.wood(x, 0, w, h, base);
       const metal = (h = 14) => {
         this.box(x, 0, w, h, this.grad(0, h, '#c1d9df', '#456579'), 3, night, 2);
@@ -876,6 +881,13 @@
         this.carton(x + 5, 48, w - 10, 39, 2);
         this.carton(x - 4, 22, w - 9, 28, 3);
         this.carton(x, 0, w, 24, 1);
+        if (l.stress) {
+          this.group(-x - 16, 6, 1, 0.08 + l.stress ** 1.6 * 1.52, () => {
+            this.box(0, 0, 39, 10, '#cf8543', 2, '#6f3d2d', 2);
+            this.line('#ffe0a1', 2, 5, 2, 35, 2);
+            this.line('#855638', 1.5, 12, 3, 12, 8);
+          });
+        }
         for (let i = 0; i < 4; i++) this.line('#794634', 1.6, -21 + i * 4, 8, -19 + i * 4, 17);
       } else if (k === 'toaster') {
         const hot = l.timer / 0.65;

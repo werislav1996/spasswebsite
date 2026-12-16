@@ -47,12 +47,14 @@
       const x = X(h.x),
         y = Y(g.bottom),
         pin = Y(h.y + 0.105);
-      const space = progress * 820;
+      const room = m.map.rooms[h.zone];
+      const span = max(8, room.right - h.x + 1, h.x - room.left + 1) * 100;
+      const space = progress * (span + 20);
       a.group(x, y, s, 0, () => {
         if (progress < 1) {
           for (const sign of [-1, 1]) {
-            const left = sign === -1 ? -800 - space : space;
-            cabinet(a, left, 800, g.index, t);
+            const left = sign === -1 ? -span - space : space;
+            cabinet(a, left, span, g.index, t);
             a.box(sign * space - 6, -47, 12, 44, brass, 3, ink, 2);
             a.dot(sign * space, -28, 2, 2, ink);
           }

@@ -71,7 +71,13 @@
       if (e.type === 'break') {
         for (let i = 0; i < 21; i++) {
           const phase = (2 * PI * i) / 21;
-          const color = { pot: '#cc6345', stack: '#cf8753', snow: '#fafafa', cloud: '#e5f4ff' }[e.kind];
+          const color = {
+            pot: '#cc6345',
+            stack: '#cf8753',
+            snow: '#fafafa',
+            floe: '#8adeff',
+            cloud: '#e5f4ff',
+          }[e.kind];
           this.particles.push({
             x: e.x + cos(phase) * 0.54,
             y: e.y,
@@ -182,7 +188,7 @@
         c.globalAlpha = alpha;
         if (!still) {
           c.translate(
-            -w * (0.033 + 0.004 * this.camX),
+            -w * (0.033 + clamp(0.004 * this.camX, -0.03, 0.03)),
             h * (-0.052 + 0.037 * clamp((m.height - starts[z]) / 13, 0, 1)),
           );
           c.scale(1.066, 1.066);
@@ -302,7 +308,21 @@
         fall = smooth((-m.vy - 2) / 9);
       const speed = max(ascent, fall, m.pivot ? 0.8 : smooth((abs(m.vx) - 2) / 5) * 0.64);
       const finish = still ? 0 : smooth(ending / 4.4);
-      const zoomTarget = still ? 1 : ending ? 1 + 0.31 * finish : 1 + 0.29 * opening - 0.185 * speed;
+      const atIce =
+        m.wide &&
+        (m.on?.key === 'saddle' ||
+          m.on?.key === 'chute' ||
+          (!m.on && m.map.ledges[m.support]?.key === 'chute'));
+      const panorama = atIce && w / h > 1.23 && !still;
+      const zoomTarget = panorama
+        ? min(0.91, w / (this.unit * 16.2), h / (this.unit * 8.4))
+        : atIce && !still
+          ? 0.8
+          : still
+            ? 1
+            : ending
+              ? 1 + 0.31 * finish
+              : 1 + 0.29 * opening - 0.185 * speed;
       this.shake = max(0, this.shake - dt * 0.51);
       // Keep a fixed base scale for control deltas. Only the drawing projection
       // zooms out on launch, then eases back more slowly than the zoom-out.
@@ -310,19 +330,25 @@
         ? 1
         : this.zoom + (zoomTarget - this.zoom) * (1 - exp(-dt * (zoomTarget < this.zoom ? 9 : 4.8)));
       const u = this.unit * this.zoom;
-      const focus = m.map.ledges.find(
-        (l) => !l.shortcut && !l.pendulum && l.active && l.oy > m.height + 0.41,
-      );
+      const focus = m.focus,
+        room = m.map.rooms[m.zone];
       const f = 1 - exp(-dt * (8.6 + speed * 3));
-      const aimX = m.x * 0.84 + (focus?.x ?? m.x) * 0.16 + (still ? 0 : m.vx * 0.105);
-      const limit = max(0, 4.9 - (w / u) * 0.41);
-      this.camX += ((ending ? m.x : clamp(aimX, -limit, limit)) - this.camX) * f;
-      const look = still ? 0 : clamp(m.vy * (0.125 + ascent * 0.043), -1.45, 1.24);
-      this.camY += (m.y + look - this.camY) * f;
+      // Once committed to a crossing, look along its direction. Anchor the
+      // wide establishing view to the valley, independent of hand motion.
+      const travel = m.on?.travel;
+      const lead = travel ? Math.sign(travel) * 0.94 : clamp(m.vx * 0.18, -1.7, 1.7);
+      const aim =
+        m.x + clamp(((focus?.x ?? m.x) - m.x) * 0.2, -0.54, 0.54) + clamp(m.rx * 0.095, -0.13, 0.13) + lead;
+      const margin = min((room.right - room.left) / 2, (w / u) * 0.34);
+      const targetX = panorama ? -2.31 : clamp(aim, room.left + margin, room.right - margin);
+      this.camX += ((ending ? m.x : targetX) - this.camX) * f;
+      const look = clamp(m.vy * (0.134 + ascent * 0.043), -1.45, 1.24);
+      const up = focus && m.on ? clamp((focus.y - m.height) * 0.19, -0.21, 0.37) : 0;
+      this.camY += ((panorama ? 78.72 : m.y + look + up) - this.camY) * f;
       // Guard the playable area during a reversal, also in phone portrait.
       const pw = (w / u) * 0.46;
       this.camX = clamp(this.camX, max(m.x + 1.05, m.px + 0.2) - pw, min(m.x - 1.05, m.px - 0.2) + pw);
-      this.camY = clamp(this.camY, m.y - 1.13, m.y + 1.12);
+      if (!panorama) this.camY = clamp(this.camY, m.y - 1.13, m.y + 1.12);
       const base =
         0.594 + clamp(1 - m.height / 2.4, 0, 1) * (this.portrait ? 0.156 : 0.105) - opening * 0.048;
       if (!ending) {
@@ -348,6 +374,13 @@
       const high = oy / u + 2.5,
         low = (oy - h) / u - 2.1;
       // Distant details scroll by more slowly than the climbing plane.
+      if (m.wide && m.zone === 7 && !ending) {
+        for (let i = 0; i < 15; i++) {
+          const x = ((i * 0.618) % 1) * w + 12 * sin(i + 0.9 * t),
+            y = h - ((t * 22 + i * 113) % (h + 60));
+          a.line(i % 2 ? '#ffdcab94' : '#ffe2f29a', 1.8, x, y, x - 6, y - 9, x + 2, y - 17, x + 5, y - 23);
+        }
+      }
       if (m.zone < 3) {
         for (let j = -1; j < 3; j++) {
           const i = Math.floor(m.y / 6) + j;
@@ -372,17 +405,37 @@
       }
       c.lineJoin = 'round';
       c.lineCap = 'round';
+      const visible = (l) =>
+        !(
+          (ending && l.kind !== 'bed') ||
+          l.pendulum ||
+          (l.gateExit && !l.active) ||
+          l.y < low ||
+          l.y - (l.depth || l.solid || 0) > high ||
+          abs(l.x - this.camX) > w / (2 * u) + l.width / 2 + (abs(l.travel || 0) || 2.8)
+        );
       for (const l of m.map.ledges) {
-        if (ending && l.kind !== 'bed') continue;
-        if (l.pendulum || (l.gateExit && !l.active) || l.y < low || l.y > high) continue;
+        if (!visible(l)) continue;
+        if (l.wireTo) {
+          const next = m.map.at(l.wireTo);
+          const x = X(l.x),
+            y = Y(l.y - 0.15),
+            x2 = X(next.x),
+            y2 = Y(next.y - 0.15);
+          c.beginPath();
+          c.moveTo(x, y);
+          c.quadraticCurveTo((x + x2) * 0.5, (y + y2) * 0.5 + 0.52 * u, x2, y2);
+          c.lineWidth = max(1.6, 0.032 * u);
+          c.strokeStyle = '#233645cf';
+          c.stroke();
+        }
         a.group(X(l.x), Y(l.y), u / 100, 0, () => a.support(l, Math.sign(l.x) || 1, t));
       }
       for (const l of m.map.ledges) {
-        if (ending && l.kind !== 'bed') continue;
-        if (l.pendulum || (l.gateExit && !l.active) || l.y < low || l.y > high) continue;
+        if (!visible(l)) continue;
         const x = X(l.x),
           y = Y(l.y);
-        if (l.n === 9 && l.kind !== 'bed') {
+        if (l.safe && l.id && l.kind !== 'bed') {
           a.group(x, y, u / 100, 0, () => {
             a.box(-48, 26, 96, 32, '#153443', 5, '#ffde95', 1.4);
             a.text(Math.round(l.y) + ' M', 0, 51, cream, 25);
@@ -393,7 +446,7 @@
         if (l.kind === 'cabin')
           a.line('#293643', 3, 0, y - 1.19 * u - x * 0.12, w, y - 1.19 * u + (w - x) * 0.12);
         a.group(x, y, u / 100, 0, () => {
-          if (l.active && l.id) a.dot(6, 16, l.width * 50 + 4, 13, '#0e192e42');
+          if (l.active && l.id && !l.contour) a.dot(6, 16, l.width * 50 + 4, 13, '#0e192e42');
           if (l.tilt) c.transform(1, l.tilt, 0, 1, 0, 0);
           a.ledge(l, t, m);
           if (l.boost && l.active) {
@@ -417,7 +470,7 @@
             a.text('TONNO', -88, -13, cream, 14);
             a.dot(-88, -32, 20, 5, '#fa9b74');
           }
-          if (l.id === 20 && !m.ham) {
+          if (l.key === 'toaster' && !m.ham) {
             a.dot(-43, -33, 16, 8, '#f59a91', -0.3);
             a.dot(-41, -32, 7, 4, '#faebca');
           }
@@ -486,9 +539,9 @@
       a.glow(X(m.x + 0.09), Y(m.y + 0.5), u * (1.41 + 0.07 * sin(t * 2.4)), warmth);
       if (m.on?.active && !m.on.pendulum) a.dot(X(m.x), Y(m.height) + 2, u * 0.48, u * 0.068, '#17202f99');
       if (!ending && prefs.guide && m.floorHigh === 0 && m.height < 1.4 && m.time < 32) {
-        const l = m.map.ledges[1],
+        const l = m.map.at('parcel'),
           f = (t * 0.43) % 1;
-        const gripped = m.grip?.id === 1;
+        const gripped = m.held === l;
         const gx = X(l.x - 0.24),
           gy = Y(l.y + 0.1);
         c.save();
@@ -501,12 +554,12 @@
           a.line(cream, 3, gx - 0.64 * u, gy + 0.62 * u, gx - 0.41 * u, gy + 0.62 * u);
         }
       }
-      const record = max(this.bestLedge || 0, m.floorHigh);
+      const record = m.map.farthest(this.bestLedge || 0, m.floorHigh);
       if (!ending && prefs.marker && record > 0 && m.stand !== record) {
         const ledge = m.map.ledges[record],
           y = Y(ledge.oy);
         // Put the pennant on the far edge, away from the box and its paw.
-        if (y > 68 && y < h - 56 && (m.floorHigh < record || m.height < ledge.oy - 0.68)) {
+        if (y > 68 && y < h - 56 && (m.map.higher(record, m.floorHigh) || m.height < ledge.oy - 0.68)) {
           const right = X(m.x) < w / 2;
           const x = right ? w - 6 : 6;
           a.group(x, y, 1, 0, () => {
@@ -518,7 +571,9 @@
         }
       }
       if (!ending) window.TedCrux?.draw(a, m, X, Y, u, t);
+      if (m.glide > 0.1 && !still) window.TedTerrain.spray(a, m, X, Y, u, t);
       cat.draw(c, X(m.x), Y(m.y), u, m, dt, 'run', still, ending);
+      if (atIce && !panorama && !ending) window.TedTerrain.overview(a, m, w, h);
       if (!ending && cat.tuck === 0) {
         const px = X(m.px),
           py = Y(m.py),
@@ -527,7 +582,15 @@
         c.beginPath();
         c.arc(px, py, radius, 0, PI * 2);
         c.lineWidth = m.grip ? 3 : 1.7;
-        c.strokeStyle = m.pivot ? '#7bb9ff' : m.grip ? (m.sliding > 0.58 ? '#ff896c' : '#8cfdd1') : '#ffde7c';
+        c.strokeStyle = m.brake
+          ? '#84ecff'
+          : m.pivot
+            ? '#7bb9ff'
+            : m.grip
+              ? m.sliding > 0.58
+                ? '#ff896c'
+                : '#8cfdd1'
+              : '#ffde7c';
         c.stroke();
         if (m.grip) {
           a.dot(px, py + radius, 4, 4, '#7dfac4');
