@@ -318,7 +318,11 @@ test('All three stages work for every model, refill it, and stop at the price ca
       a.ammo=0;a.reserve=0;use(m,'upgrade');m.use();
       assert.equal(a.level,stage-1);advance(m,R.cycleTime+.1);
       assert.equal(a.level,stage);assert.ok(R.displayName(a).startsWith(g.better));
-      assert.equal(a.ammo,g.cap);assert.equal(a.reserve,g.stock);
+      const [mag,stock]=g.source==='wall'?[[125,125],[150,150],[175,200]][stage-1]:[[110,115],[120,130],[130,150]][stage-1];
+      const group=g.burst||1;
+      assert.equal(a.ammo,Math.ceil(Math.max(g.cap+stage,Math.round(g.cap*mag/100))/group)*group,g.name);
+      assert.equal(a.reserve,Math.max(g.stock+stage,Math.round(g.stock*stock/100)),g.name);
+      assert.ok(a.full);
       m.fire();assert.equal(m.shots,stage);assert.ok(Number.isFinite(m.cool)&&m.cool>0);
     }
     use(m,'upgrade');assert.equal(m.pack,null);assert.equal(m.points,26500);
@@ -726,33 +730,219 @@ test('Four reference effects give at most one marker on walls, solo guests and g
     for(let j=0;j<90;j++)m.tick(1/60);
     assert.equal(m.hits,Number(count>0));assert.equal(m.shots,1);
     assert.equal(m.events.filter(q=>q.type==='impact').length,m.hits);
-    if(count===3)assert.equal(m.enemies.filter(e=>e.hp<1000).length,id===1||id===19?3:1);
+    if(count===3)assert.equal(m.enemies.filter(e=>e.hp<1000).length,id===1?3:id===19?(moving?3:2):1);
   }
+});
+test('Spread follows each model in motion, during recovery and in focus without stacking the two multipliers',()=>{
+  const m=fresh();
+  for(const g of R.gear){
+    m.give(g.id);
+    for(const aim of [0,.5,1])for(const [motion,bloom] of [[0,0],[.72,.02],[1.25,0],[1,1]]){
+      m.motion=motion;m.item.bloom=bloom;m.aim=aim;
+      const extra=Math.min(g.max-g.base,motion*g.move+bloom);
+      const expected=(g.pellets>1?.8*(g.base+extra):g.base+1.4*extra)*(1-aim*(1-g.focus));
+      assert.ok(Math.abs(m.spread-expected)<1e-10,g.name);
+    }
+  }
+  assert.equal(R.gear[19].base*.8,.132);
+  assert.equal(R.gear[27].base*.8,.084);
+});
+test('Press preview, wall refills, counter, Colt regeneration and drops respect each slot',()=>{
+  const m=all();m.safe=m.countdown=100;m.regen=100;
+  const colt=m.item;colt.level=3;colt.ammo=2;colt.reserve=7;
+  m.give(20);const loge=m.item;loge.level=1;loge.ammo=4;
+  assert.equal(R.pressPreview(loge),'Polarlicht · Automatik\n13 / 100 → 15 / 120');
+  use(m,'upgrade');m.change(0);
+  advance(m,2);m.fill();advance(m,.7);
+  assert.equal(m.item,colt);assert.ok(m.reload>0);
+  assert.deepEqual([colt.ammo,colt.reserve],[2,7]);
+  assert.deepEqual([loge.level,loge.ammo,loge.reserve],[2,15,120]);
+  assert.match(m.describe(site('wall',20)).locked,/voll/);
+  loge.ammo=0;loge.reserve=1;use(m,'wall',20);assert.ok(loge.full&&m.reload>0);
+  use(m,'refill');assert.equal(m.reload,0);
+  assert.deepEqual([colt.ammo,colt.reserve],[28,160]);assert.equal(m.describe(site('refill')).locked,'Vorrat voll');
+  colt.reserve=159;m.regen=0;advance(m,1);assert.equal(colt.reserve,160);
+  for(const a of m.slots){a.ammo=1;a.reserve=1}
+  m.fill();m.pickups.push({kind:1});m.collect(0);
+  assert.equal(m.reload,0);assert.ok(m.slots.every(a=>a.full));
+  m.change(1);loge.ammo=12;m.fill();advance(m,1.5);
+  assert.deepEqual([loge.ammo,loge.reserve],[15,117]);
+});
+test('Loge accepts one click or tap until Polarlicht. A held switch never fires the new model',()=>{
+  for(const hz of [30,60,120])for(const level of [0,1,2,3]){
+    const m=fresh();m.give(20);m.countdown=100;m.item.level=level;m.cool=0;
+    const tick=input=>m.tick(1/hz,input);
+    for(let i=0;i<hz;i++)tick({fire:true});
+    assert.equal(m.shots,level<2?1:4);
+    tick({fire:false});advance(m,.5);
+    const n=m.shots;tick({pressed:true,fire:false});tick({pressed:true,fire:false});
+    assert.equal(m.shots,n+1);
+    tick({fire:true});m.change(0);for(let i=0;i<hz;i++)tick({fire:true});
+    assert.equal(m.shots,n+1);
+    tick({fire:false});tick({fire:true});assert.equal(m.shots,n+2);
+  }
+});
+test('Only a completed Express reload calms exactly three shots. Tempo is applied once',()=>{
+  const {m}=shotScene(21),g=R.gear[21],a=m.item;
+  for(const n of [0,1,2,3]){
+    a.level=n;m.cool=0;m.fire();assert.ok(Math.abs(m.cool/g.interval-(n>=2?.8:1))<1e-9);
+  }
+  m.fill();m.change(0);m.change(1);advance(m,2);assert.ok(!a.steady);
+  m.fill();advance(m,2);assert.equal(a.steady,3);
+  for(let i=0;i<4;i++){
+    m.cool=a.bloom=0;m.fire();
+    assert.equal(a.bloom,g.bump*(i<3?.35:1));
+  }
+});
+test('Neonfalter counts pulses, Loge counts confirmed hits and other models do not gain generic arcs',()=>{
+  for(const level of [0,1,2,3]){
+    const {m,e}=shotScene(10);m.item.level=level;e.hp=10000;
+    m.spawn();Object.assign(m.enemies.at(-1),{x:1.65,z:e.z,inside:true,hp:10000});
+    const period=[6,6,5,4][level];
+    for(let i=0;i<period*2;i++){m.cool=0;m.fire()}
+    assert.deepEqual(m.events.filter(q=>q.type==='shot'&&q.swarm).map(q=>q.turn),[period,2*period]);
+    assert.equal(m.events.filter(q=>q.type==='arc').length,2);
+  }
+  const {m,e}=shotScene(20);m.item.level=3;e.hp=10000;
+  for(let i=0;i<5;i++){
+    m.player.yaw=i===2?Math.PI:0;m.cool=0;m.fire();
+    assert.equal(m.events.filter(q=>q.explosion).length,Number(i===4));
+  }
+  assert.equal(m.hits,4);assert.ok(!m.events.some(q=>q.type==='arc'));
+});
+test('One Kurzlauf fan gives one pulse, one marker and one score per defeated guest',()=>{
+  const run=(group,hp)=>{
+    const {m,e}=shotScene(19,2);m.item.level=3;e.hp=hp;
+    if(group)for(const x of [-1.35,1.35]){
+      m.spawn();Object.assign(m.enemies.at(-1),{x,z:e.z,inside:true,type:0,hp});
+    }
+    m.fire();
+    assert.equal(m.events.filter(q=>q.type==='impact').length,1);
+    assert.equal(m.events.filter(q=>q.explosion).length,1);
+    assert.equal(m.hits,1);
+    return {m,e};
+  };
+  const single=run(false,2000),group=run(true,2000);
+  assert.equal(single.e.hp,group.e.hp);
+  assert.ok(group.m.enemies.every(e=>e.hp<2000));
+  assert.equal(group.m.earned,10);
+  const {m}=run(true,1);assert.equal(m.kills,3);
+  assert.equal(new Set(m.events.filter(q=>q.type==='down').map(q=>q.enemy)).size,3);
+  const miss=shotScene(19).m;miss.enemies=[];miss.item.level=3;miss.fire();
+  assert.ok(!miss.events.some(q=>q.explosion||q.type==='impact'));
+});
+test('The bonus pulse respects a closed side gate and the gallery slab even within its radius',()=>{
+  for(const gallery of [false,true]){
+    const {m,e}=shotScene(19);m.item.level=3;
+    if(gallery){
+      Object.assign(m.player,{x:0,z:6.8,upper:true});
+      Object.assign(e,{x:0,z:5.5,upper:true});
+    }else{
+      m.open.delete(6);m.rebuild();
+      Object.assign(m.player,{x:-7.8,z:20,yaw:-Math.PI/2});
+      Object.assign(e,{x:-9.9,z:20,upper:false});
+    }
+    m.spawn();const behind=Object.assign(m.enemies.at(-1),{x:gallery?0:-12.1,z:e.z,upper:false,inside:true,hp:1000});
+    assert.ok(!m.clear(e,behind));m.fire();
+    const pulse=m.events.find(ev=>ev.explosion);
+    assert.ok(pulse&&R.dist(pulse,behind)<pulse.radius);
+    assert.equal(behind.hp,1000);
+  }
+});
+test('Every perk has a short benefit even when unpowered, equipped or blocked by the four slots',()=>{
+  const m=fresh();
+  for(const [id,[name,price,text]] of R.perks.entries()){
+    const info=m.describe(site('perk',id));
+    assert.equal(info.cost,price);assert.equal(info.title,name+' · '+text);
+    assert.equal(info.locked,id?'Kein Strom':'');
+  }
+  m.power=true;m.perks=new Set([0,1,2,3]);
+  assert.equal(m.describe(site('perk',1)).locked,'Schon aktiv');
+  assert.equal(m.describe(site('perk',4)).locked,'Vier Plätze belegt');
+});
+test('Model-specific Premiere effects extend existing powers and keep feedback grouped',()=>{
+  for(const [id,read,want] of [
+    [6,m=>m.lure.ttl,7],
+    [7,(_,e)=>e.slow,7],
+    [9,m=>m.echoes.length,2],
+    [13,(_,e)=>e.timer,2.3],
+    [14,(_,e)=>e.cat,8],
+    [15,(_,e)=>e.push.strength,1.5],
+    [17,m=>m.ghosts[0].ttl,11],
+    [28,m=>m.item.bloom,0]
+  ]){
+    const {m,e}=shotScene(id,3);
+    m.item.level=3;m.fire();
+    assert.equal(read(m,e),want,R.gear[id].name);
+    assert.ok(m.hits<=1);
+  }
+  const {m,e}=shotScene(29,3);m.item.level=3;m.item.reserve=m.item.stock-4;e.hp=1;
+  m.fire();assert.equal(m.item.reserve,m.item.stock);
+  const scene=shotScene(4,3);scene.m.item.level=3;scene.m.spawn();
+  const guest=Object.assign(scene.m.enemies.at(-1),{x:1.8,z:scene.e.z,inside:true,hp:1000});
+  scene.m.fire();assert.ok(guest.slow>=3);assert.equal(scene.m.hits,1);
+});
+test('Fast pairs and triples keep full groups, while the second Parkett fan narrows at Premiere',()=>{
+  for(const id of [22,25,27])for(let level=0;level<=3;level++){
+    const m=fresh(),g=R.gear[id];m.give(id);m.item.level=level;
+    m.restock(m.item);assert.equal(m.item.ammo%g.burst,0);
+    m.cool=0;m.fire();
+    for(let n=1;n<g.burst;n++){
+      if(id===27){
+        const plain=(g.base+g.bump)*.8;
+        assert.ok(Math.abs(m.spread-plain*(level===3?.65:1))<1e-9);
+      }
+      assert.equal(m.cool,R.profile(m.item).interval);
+      m.cool=0;m.fire();
+    }
+    const multiplier=id===27?2.8:level===3?1.65:2.5;
+    assert.equal(m.cool,R.profile(m.item).interval*multiplier);
+    assert.equal(m.burstLeft,0);
+  }
+});
+test('Each upgraded prop has a second voice. Burst accents use the effects volume independently of music',()=>{
+  const {Sound}=loadAudio();
+  const play=(id,level,swarm=false)=>{
+    const events=[];
+    const voice=Object.create(Sound.prototype);
+    voice.tone=(...args)=>events.push(['tone',...args]);
+    voice.noise=(...args)=>events.push(['noise',...args]);
+    voice.blast({id,level,plus:level>0,turn:1,swarm});
+    return events;
+  };
+  for(const g of R.gear){
+    const base=play(g.id,0),gold=play(g.id,1);
+    assert.ok(gold.length>base.length,g.name);
+    assert.deepEqual(gold.slice(0,5),base.slice(0,5));
+  }
+  const swarm=play(10,3,true);
+  assert.equal(swarm.length,play(10,3).length+3);
+  assert.ok(swarm.every(e=>e[0]!=='tone'||!e[7]));
 });
 test('All thirty models use the same cadence at 30, 60 and 120 updates per second',()=>{
   const m=fresh();m.countdown=999;m.safe=999;
-  for(const g of R.gear){
+  for(const g of R.gear)for(let level=0;level<=3;level++){
     const counts=[30,60,120].map(hz=>{
-      m.give(g.id);m.item.ammo=999;m.cool=m.shots=m.burstLeft=0;m.events=[];
+      m.tick(1/hz,{fire:false});m.give(g.id);m.item.level=level;m.item.ammo=999;m.cool=m.shots=m.burstLeft=0;m.events=[];
       for(let i=0;i<2*hz;i++)m.tick(1/hz,{fire:true});
       m.burgers=[];m.ghosts=[];m.projectiles=[];
       return m.shots;
     });
-    assert.ok(counts[0]>0&&new Set(counts).size===1,g.name+' '+counts);
+    assert.ok(counts[0]>0&&new Set(counts).size===1,g.name+' '+level+' '+counts);
   }
 });
 test('All reloads finish once, with partial or empty stock, Fizz and cancellation',()=>{
   const m=fresh();m.countdown=999;m.safe=999;m.regen=999;
-  for(const g of R.gear){
-    m.give(g.id);const a=m.item;
-    for(const fizz of [false,true])for(const start of [0,Math.floor(g.cap/2)]){
+  for(const g of R.gear)for(let level=0;level<=3;level++){
+    m.give(g.id);const a=m.item;a.level=level;
+    for(const fizz of [false,true])for(const start of [0,Math.floor(a.cap/2)]){
       m.perks=fizz?new Set([4]):new Set();
-      a.ammo=start;a.reserve=g.stock;m.events=[];m.fill();m.fill();
+      a.ammo=start;a.reserve=a.stock;m.events=[];m.fill();m.fill();
       assert.equal(m.reloadEmpty,start===0);
       assert.equal(m.reloadDuration,fizz?g.load*.65/1.15:g.load);
       advance(m,m.reloadDuration+.2);
       assert.deepEqual(m.events.filter(q=>q.type==='loadBeat').map(q=>q.step),[0,1,2,3,4]);
-      assert.equal(a.ammo,g.cap);assert.equal(a.reserve,g.stock-g.cap+start);
+      assert.equal(a.ammo,a.cap);assert.equal(a.reserve,a.stock-a.cap+start);
     }
     a.ammo=1;m.fill();m.tick(.12);m.change(0);m.events=[];advance(m,3);
     assert.equal(a.ammo,1);assert.ok(!m.events.some(q=>q.type==='loadBeat'));m.change(1);

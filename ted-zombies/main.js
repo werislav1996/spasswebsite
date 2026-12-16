@@ -55,7 +55,7 @@ function floatScore(value,label){
 
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
 const director=new R.Director(),snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
-let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false;
+let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false,fireTap=null;
 let messageAt=0,captionAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
 const txt=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
 const show=(id,b)=>{$(id).hidden=!b};
@@ -162,17 +162,17 @@ function guide(){
     info('Fallen','Nach dem Stromstart mit E aktivieren. Der Popcornsturm am Buffet kostet 600 Punkte und bremst die Gäste 7 Sekunden lang. Der Projektor im Kinosaal hält sie für 800 Punkte 9 Sekunden an.')+
     info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
-    info('Aktion','Linksklick oder Leertaste halten. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
+    info('Aktion','Linksklick oder Leertaste halten. Bei Loge einmal pro Schuss drücken, ab Stufe II halten. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
     info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf.')+
     info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
   }else if(tab==='store'){
-    html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Stufe I veredelt das Modell, II beschleunigt den Takt und III erhöht die Wirkung nochmals.</p>'+
+    html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Die Anzeige zeigt Magazin / Reserve. Beide wachsen mit jeder Stufe. Ab Goldkopie leuchten die Spuren rot und der Schuss klingt anders. Polarlicht und Premiere schalten die unten gezeigten Extras frei.</p>'+
       '<p><strong>Waffenbox · 950 Punkte</strong> · Nach drei Sekunden hast du zehn Sekunden zum Zugreifen. Nur die Box enthält Superwaffen. Nach fünf Ziehungen ohne Wunderwaffe ist die nächste garantiert. Ein Tausch braucht zwei Bestätigungen.</p>'+
       R.families.map((family,n)=>'<h3 class="family">'+family+'</h3>'+R.gear.filter(g=>g.family===n).map(g=>{
         const wall=R.sites.find(s=>s.kind==='wall'&&s.id===g.id);
-        return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description);
+        return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description+' · II '+g.levels[2].effect+' · III '+g.levels[3].effect);
       }).join('')).join('');
   }else{
     html='<p><strong>Perk-O-Cola</strong> · Vier Plätze. Katzenleben funktioniert auch ohne Strom und bringt dich nach drei Sekunden automatisch zurück. Die übrigen Flaschen benötigen den Hebel im Saal.</p>'+
@@ -190,7 +190,7 @@ document.querySelectorAll('[data-panel]').forEach(e=>e.onclick=()=>panel(e.datas
 document.querySelectorAll('.close').forEach(e=>e.onclick=()=>panel(state==='paused'?'pause':state==='end'?'ending':''));
 function setState(s){state=s;document.body.dataset.view=s==='menu'?'menu':s==='play'?'play':'paused';show('hud',s==='play');last=0}
 function release(){
-  keys.clear();fingers.clear();focusing=firing=using=false;$('aim').setAttribute('aria-pressed','false');stick.x=stick.y=0;$('stick').firstElementChild.style.transform='';
+  keys.clear();fingers.clear();fireTap=null;focusing=firing=using=false;$('aim').setAttribute('aria-pressed','false');stick.x=stick.y=0;$('stick').firstElementChild.style.transform='';
   if(document.pointerLockElement)document.exitPointerLock();
 }
 function lock(){
@@ -244,6 +244,19 @@ function inspect(){
 }
 $('inspect').onclick=inspect;
 const held=k=>keys.has(k)?1:0;
+// Keep short taps between animation frames. An edge belongs to one item and one tick.
+function triggerPress(){
+  if(!match.recovery&&!match.reload&&match.pack?.item!==match.item)fireTap=match.item;
+}
+function pointerFire(){
+  if(!firing)triggerPress();
+  firing=true;
+}
+$('drinks').onclick=e=>{
+  const button=e.target.closest('[data-perk]');
+  if(state!=='play'||!button)return;
+  message(button.title,2.5);
+};
 addEventListener('keydown',e=>{
   if(state==='closing'&&['Escape','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)closeShot();return}
   if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM'){
@@ -255,7 +268,8 @@ addEventListener('keydown',e=>{
   }
   if(state!=='play')return;
   if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab'].includes(e.code))e.preventDefault();
-  keys.add(e.code);if(e.repeat)return;
+  if(e.repeat)return;
+  keys.add(e.code);if(e.code==='Space')triggerPress();
   switch(e.code){
     case 'KeyE':match.use();break;
     case 'KeyQ':match.change();break;
@@ -289,9 +303,9 @@ for(const id of ['screen','stick','action','fire','aim','change','loadButton']){
     if(state!=='play')return;
     e.preventDefault();try{$(id).setPointerCapture(e.pointerId)}catch{}
     fingers.set(e.pointerId,{id,x:e.clientX,y:e.clientY});
-    if(id==='screen'&&e.pointerType==='mouse'){lock();if(e.button===2)focusing=true;else firing=true}
+    if(id==='screen'&&e.pointerType==='mouse'){lock();if(e.button===2)focusing=true;else if(e.button===0)pointerFire()}
     if(id==='stick')pad(e);
-    if(id==='fire')firing=true;
+    if(id==='fire')pointerFire();
     if(id==='aim')$('aim').setAttribute('aria-pressed',String($('aim').getAttribute('aria-pressed')!=='true'));
     if(id==='action'){using=true;match.use()}
     if(id==='change')match.change();
@@ -305,13 +319,14 @@ addEventListener('pointermove',e=>{
   f.x=e.clientX;f.y=e.clientY;
 });
 document.addEventListener('mousedown',e=>{
-  if(state==='play'&&e.target===canvas){if(e.button===2)focusing=true;if(e.button===0)firing=true}
+  if(state==='play'&&e.target===canvas){if(e.button===2)focusing=true;if(e.button===0)pointerFire()}
 });
 document.addEventListener('mouseup',e=>{if(e.button===2)focusing=false;if(e.button===0)firing=false});
 function up(e){
   const f=fingers.get(e.pointerId);if(!f)return;
   if(f.id==='stick'){stick={x:0,y:0};$('stick').firstElementChild.style.transform=''}
-  if(f.id==='fire')firing=false;
+  if(f.id==='fire'||f.id==='screen'&&e.pointerType==='mouse')firing=false;
+  if(e.type==='pointercancel'&&(f.id==='fire'||f.id==='screen'))fireTap=null;
   if(e.type==='pointercancel'&&f.id==='aim')$('aim').setAttribute('aria-pressed','false');
   if(f.id==='action')using=false;fingers.delete(e.pointerId)
 }
@@ -384,15 +399,33 @@ function hud(force=false){
     $('pressBar').style.width=100*(1-pack.left/R.cycleTime)+'%';
     $('press').style.color=R.tierColors[pack.next];
   }
-  txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
-  const drinks=[...m.perks].map(i=>'<b title="'+R.perks[i][0]+'" style="--soda:'+['#9c521e','#246343','#214d78','#a22527','#6a3a8e'][i]+'">'+['K','M','S','P','F'][i]+'</b>').join('');
-  if($('drinks').dataset.content!==drinks){$('drinks').innerHTML=drinks;$('drinks').dataset.content=drinks}
+  txt('slotinfo',(a.id===20?(R.profile(a).single?'Einzel · ':'Auto · '):'')+'0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
+  const drinks=[...m.perks].join(',');
+  if($('drinks').dataset.content!==drinks){
+    $('drinks').dataset.content=drinks;
+    $('drinks').replaceChildren(...[...m.perks].map(i=>{
+      const button=document.createElement('button'),[name,,effect]=R.perks[i];
+      button.dataset.perk=i;button.title=name+' · '+effect;
+      button.setAttribute('aria-label',button.title);
+      button.style.setProperty('--soda',['#9c521e','#246343','#214d78','#a22527','#6a3a8e'][i]);
+      button.textContent='KMSPF'[i];return button;
+    }));
+  }
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
   if(busy)txt('hint',m.slots[1-m.slot]?'⇄ Zweiter Platz verfügbar':'Das Modell kommt automatisch zurück');
   else if((s?.kind==='phone'&&m.calls.has(s.id)&&m.lineBusy>0)||(s?.kind==='trap'&&m.traps[s.id].left>0))txt('hint','');
-  else if(m.inspection)txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family]));
-  else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
+  else if(m.inspection){
+    const effect=a.plus||a.id===20||g.burst?R.profile(a).effect:g.description;
+    txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family])+' · '+R.capacityText(a)+'\n'+effect);
+  }else if(s?.kind==='perk'){
+    const [name,price,effect]=R.perks[s.id];
+    txt('hint',(d.locked?'':'E  /  ')+name+' · '+price.toLocaleString('de-CH')+' P'+(d.locked?' · '+d.locked:'')+'\n'+effect);
+  }else if(s?.kind==='upgrade'){
+    const price=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
+    const next=(m.power?'E  /  ':'Kein Strom · ')+d.title+price;
+    txt('hint',m.pack||!d.cost?d.locked+'\n'+R.profile(a).effect+' · '+R.capacityText(a):next);
+  }else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
@@ -407,6 +440,7 @@ function events(){
     switch(e.type){
       case 'say':message(e.text);break;
       case 'impact':
+        if(!e.crit&&m.time<hitAt&&$('hit').classList.contains('critical'))break;
         hitAt=m.time+(e.crit?.19:.14);
         $('hit').classList.toggle('critical',e.crit);
         break;
@@ -478,10 +512,13 @@ function frame(ms){
   if(state!=='play'||err)return;
   try{
     match.focus=!match.recovery&&(focusing||!!held('KeyC')||opts.touchOpt&&$('aim').getAttribute('aria-pressed')==='true');
-    const input={forward:held('KeyW')-held('KeyS')-stick.y,side:held('KeyD')-held('KeyA')+stick.x,fire:firing||held('Space'),use:using||held('KeyE'),run:held('ShiftLeft')||held('ShiftRight')||Math.hypot(stick.x,stick.y)>.94,touch:opts.touchOpt};
+    const input={forward:held('KeyW')-held('KeyS')-stick.y,side:held('KeyD')-held('KeyA')+stick.x,fire:firing||held('Space'),pressed:fireTap===match.item,use:using||held('KeyE'),run:held('ShiftLeft')||held('ShiftRight')||Math.hypot(stick.x,stick.y)>.94,touch:opts.touchOpt};
     if(!match.recovery)match.player.yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2.24;
     if(!match.recovery)match.player.pitch=R.clamp(match.player.pitch+(held('ArrowUp')-held('ArrowDown'))*dt*1.6,-1.18,1.1);
-    for(let remain=dt;remain>0;remain-=1/60)match.tick(Math.min(1/60,remain),input);
+    for(let remain=dt;remain>0;remain-=1/60){
+      match.tick(Math.min(1/60,remain),input);
+      input.pressed=false;fireTap=null;
+    }
     const inspect=match.inspection;
     if(inspect&&(match.time-inspect.start>2.55||inspect.item!==match.item||match.reload||match.focus||
       inspect.shots!==match.shots||input.fire||match.running||match.lastHurt>=inspect.start))match.inspection=null;

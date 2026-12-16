@@ -518,8 +518,21 @@ class Sound{
     if(e.id===15){this.noise(280,.53,.95);this.tone(89,28,.52,.33)}
     if(e.id===16)this.tone(103,560,.24,.17);
     if(e.id===17)this.motif([12,7,15],.076,'sine',.073);
-    if(e.plus)this.tone(740+e.level*240,1400+e.level*290,.18,.067,'sine',.02);
-    if(e.id===10)this.tone(1800,e.turn%6?880:2520,.072,.116,'sine');
+    if(e.plus){
+      // Keep the second voice short on rapid models to leave room for dialogue.
+      if(e.id===10)this.tone(540,1710,.098,.097,'sine',.012);
+      else if(e.id===19||e.id===27){
+        this.tone(154,41,.28,.22,'sine',.023);
+        this.noise(670,.125,.14,.064);
+      }else if([2,3,8,11,21,22,23,24,25,26,29].includes(e.id))this.tone(750,317,.055,.093,'triangle',.019);
+      else if(e.id>=14&&e.id<=17)this.tone(294,880,.215,.1,'sine',.069);
+      else this.tone(228,56,.24,.157,'triangle',.046);
+    }
+    if(e.id===10){
+      this.tone(1800,e.swarm?2520:880,.072,.116,'sine');
+      if(e.swarm)for(const [i,hz] of [659,880,1318].entries())
+        this.tone(hz,hz*1.12,.084,e.level===3?.102:.066,'sine',i*.035);
+    }
   }
   ambience(m){
     if(this.opts.mute)return;
@@ -631,6 +644,14 @@ class Sound{
       case 'packReady':
         chime([523,659,784,1047]);this.noise(4110,.26,.2);break;
       case 'pulse':
+        if(e.explosion){
+          this.tone(143,34,.36,.32,'sine',.028);this.noise(1140,.26,.33,.035);
+          this.tone(338,85,.154,.105,'triangle',.064);break;
+        }
+        if(e.id===4){
+          for(const [i,hz] of [1760,1318,988].entries())this.tone(hz,hz*.98,.16,.08,'sine',i*.043);
+          break;
+        }
         if(e.id===1){
           this.tone(112,28,.52,.54);this.noise(1640,.39,.51);
           for(let i=0;i<6;i++)this.noise(4300-i*350,.052,.22,i*.052);

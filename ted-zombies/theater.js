@@ -44,6 +44,21 @@ function plaque(text,color=cream,sub='',bg='#121e20'){
     if(sub)type(g,sub.toUpperCase(),256,107,446,31,'#f9eacb');dust(g,w,h,1400)
   }));mats.set(k,m);return m;
 }
+function perkSign(id,color){
+  const [name,cost,effect]=perks[id];
+  return basic(tex(768,264,(g,w,h)=>{
+    g.fillStyle='#0c151b';g.fillRect(0,0,w,h);
+    g.strokeStyle=color;g.lineWidth=5;g.strokeRect(9,9,w-18,h-18);
+    g.shadowColor=color;g.shadowBlur=10;
+    type(g,name.toUpperCase(),384,67,685,82,color);g.shadowBlur=0;
+    g.font='bold 43px Arial, sans-serif';g.fillStyle='#fffae9';
+    g.fillText(effect,384,143,696);
+    type(g,cost.toLocaleString('de-CH')+' P',384,209,270,44,color);
+    for(const x of [65,502])g.fillRect(x,209,201,3);
+  }));
+}
+// Render the back faces of a wider shell so its luminous core stays visible.
+const boosted='#ff1834',core='#fff3dd',rim=new T.MeshBasicMaterial({color:boosted,side:T.BackSide});
 const boxGeo=new T.BoxGeometry(),sphere=new T.SphereGeometry(1,12,9),cyl=new T.CylinderGeometry(1,1,1,16),plane=new T.PlaneGeometry();
 function group(parent,x=0,y=0,z=0,angle=0){
   const o=new T.Group();o.position.set(x,y,z);o.rotation.y=angle;parent.add(o);return o
@@ -1011,7 +1026,7 @@ function buildSite(world,parent,s,c){
     }));
     panel(g,0,1.53,.1,2.7,1.43,shape);
   }else if(k==='perk'){
-    text=perks[id][0];sub='PERK-O-COLA    /    '+perks[id][1]+' P';color=['#ffa452','#84f4bc','#83e4ff','#ff674c','#eaaeff'][id];
+    color=['#ffa452','#84f4bc','#83e4ff','#ff674c','#eaaeff'][id];
     box(g,0,1.25,0,1.45,2.5,1.05,tones[id]);
     for(const yy of [.14,1.05,2.38])box(g,0,yy,0,1.49,.1,1.08,brass);
     box(g,0,.63,.53,.88,.45,.1,metal);
@@ -1019,7 +1034,7 @@ function buildSite(world,parent,s,c){
     const bottle=group(g,0,1.69,.69);
     drum(bottle,0,-.06,0,.137,.42,tones[id]);drum(bottle,0,.19,0,.076,.19,tones[id]);
     drum(bottle,0,.31,0,.09,.056,metal);drum(bottle,0,-.065,0,.143,.14,cream);
-    y=3.11;w=2.64;
+    y=3.22;w=3.04;
     for(const side of [-1,1]){
       for(let i=0;i<4;i++)box(g,side*.607,.44+i*.12,.532,.133,.038,.04,metal);
       box(g,side*.673,1.26,.53,.026,2.28,.05,brass);
@@ -1068,7 +1083,7 @@ function buildSite(world,parent,s,c){
       }
     }
   }
-  const heading=panel(g,0,y,.15,w,w*.29,plaque(text,color,sub));
+  const heading=k==='perk'?panel(g,0,y,.15,w,w*.344,perkSign(id,color)):panel(g,0,y,.15,w,w*.29,plaque(text,color,sub));
   if(k==='box')world.boxes[world.boxes.length-1].heading=heading;
   glow(g,0,y,.43,w*1.6,1.8,color,.15);
 }
@@ -1952,6 +1967,7 @@ function propModel(camera){
     v.cell.position.set(support.position.x+.058,support.position.y-.014,support.position.z);
     v.cell.rotation.z=draw*.48;v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
     v.unit.rotation.z=follow*.045*twist;v.unit.rotation.x=follow*.05;
+    v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);v.flash.visible=!still&&kick>.12;v.spark.visible=kick>.13;
     if(v.flash.visible){v.flash.scale.set(.32+k*.19,.24+k*.22,1);v.spark.scale.set(.16,.2,1)}
     v.charm.rotation.y=-(.11+present*1.39);
@@ -1977,7 +1993,8 @@ function propModel(camera){
       const twinGrip=mirrored.children[1];twinGrip.position.copy(grip.position);twinGrip.scale.x=-1;
       twin.children[1].position.z=left?rawKick*.038:0;
       twin.children[2].position.copy(v.cell.position);twin.children[2].position.x*=-1;
-      twin.children[v.root.children.indexOf(v.flash)].visible=!still&&left&&rawKick>.35;
+      const twinFlash=twin.children[v.root.children.indexOf(v.flash)];
+      twinFlash.visible=!still&&left&&rawKick>.35;twinFlash.material=v.flash.material;
       twin.children[v.root.children.indexOf(v.spark)].visible=left&&rawKick>.13;
     }
     camera.fov=70-12*scope+3*run;camera.updateProjectionMatrix();
@@ -2009,6 +2026,29 @@ function propModel(camera){
 }
 
 // Reuse the small apparitions and thrown snacks across waves.
+// Reuse a small trail for each visible prop. Reset it when a pool slot changes owner.
+function tail(obj,projectile,origin,t){
+  let trail=obj.userData.trail;
+  if(!projectile?.level){
+    if(trail){trail.root.visible=false;trail.owner=null}
+    return;
+  }
+  if(!trail){
+    const root=group(obj.parent);
+    trail=obj.userData.trail={root,dots:Array.from({length:6},(_,i)=>{
+      const d=.88-i*.112;return glow(root,0,0,0,d,d,boosted,.93);
+    })};
+  }
+  trail.root.visible=true;
+  if(trail.owner!==projectile){
+    trail.owner=projectile;
+    for(const dot of trail.dots)dot.position.copy(origin||obj.position);
+    trail.time=t;
+  }
+  const step=1-Math.exp(-67*(t-trail.time));trail.time=t;
+  for(let i=trail.dots.length-1;i>=0;i--)
+    trail.dots[i].position.lerp(i?trail.dots[i-1].position:obj.position,step);
+}
 function spectralCast(scene,origins){
   const cats=[],snacks=[],doubles=[];
   const catFace=basic(portraits[3],{transparent:true,alphaTest:.25});
@@ -2055,12 +2095,13 @@ function spectralCast(scene,origins){
     for(let i=count;i<cats.length;i++)cats[i].root.visible=false;
     for(let i=0;i<Math.max(snacks.length,m.burgers.length);i++){
       const b=m.burgers[i],q=snacks[i]??=burger(scene);q.visible=!!b;
-      if(!b)continue;
+      if(!b){tail(q);continue}
       const u=Math.min(1,b.age/.32);
       const top=height(b.fromZ,b.fromX,b.fromUpper)+1.36,ground=altitude(b)+.42;
       q.position.set(b.fromX+(b.x-b.fromX)*u,top+(ground-top)*u+Math.sin(u*pi)*.78+.056*Math.sin(t*7),b.fromZ+(b.z-b.fromZ)*u);
       const origin=origins.get(b);
       if(origin)q.position.lerp(origin,Math.max(0,1-3*u)**2);
+      tail(q,u<1?b:null,origin,t);
       q.rotation.set(.18,u*tau+t,.078);q.scale.setScalar(1.28+.07*Math.cos(t*14));
     }
     for(let i=0;i<Math.max(doubles.length,m.ghosts.length);i++){
@@ -2087,7 +2128,8 @@ class PelletFan{
     const count=Math.max(...gear.map(g=>g.pellets));
     this.tips=new T.InstancedMesh(sphere,flat(cream),count);
     this.trails=new T.InstancedMesh(boxGeo,flat(gold),count);
-    for(const mesh of [this.tips,this.trails]){
+    this.rims=new T.InstancedMesh(boxGeo,rim,count);
+    for(const mesh of [this.tips,this.trails,this.rims]){
       mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
     }
     this.pose=new T.Object3D();
@@ -2095,11 +2137,12 @@ class PelletFan{
   }
   clear(){
     this.paths.length=0;
-    this.tips.visible=this.trails.visible=false;
+    this.tips.visible=this.trails.visible=this.rims.visible=false;
   }
   launch(shot,local,cam){
     this.clear();
-    this.trails.material=flat(shot.level?R.tierColors[shot.level]:'#f6a852');
+    this.boosted=shot.level>0;
+    this.trails.material=flat(this.boosted?core:'#f6a852');
     for(const hit of shot.ends){
       const end=new T.Vector3(hit.x,hit.y,hit.z);
       const start=traceStart(local,end,cam);
@@ -2124,12 +2167,17 @@ class PelletFan{
       pose.lookAt(end);
       pose.scale.set(size*.63,size*.63,(head-tail)*length);
       pose.updateMatrix();this.trails.setMatrixAt(count,pose.matrix);
+      if(this.boosted){
+        pose.scale.x=pose.scale.y=size*1.83;
+        pose.updateMatrix();this.rims.setMatrixAt(count,pose.matrix);
+      }
       pose.position.lerpVectors(start,end,head);
       pose.scale.setScalar(size);
       pose.updateMatrix();this.tips.setMatrixAt(count++,pose.matrix);
     }
-    for(const mesh of [this.tips,this.trails]){
-      mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;
+    for(const mesh of [this.tips,this.trails,this.rims]){
+      mesh.count=count;mesh.visible=count>0&&(mesh!==this.rims||this.boosted);
+      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
     }
     if(!count)this.paths.length=0;
   }
@@ -2267,17 +2315,18 @@ class Theater{
     }
     const laser=e.id===10,boxShot=gear[e.id].source==='box';
     const width=laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008;
-    const tint=laser?'#99ff60':e.level?R.tierColors[e.level]:boxShot?e.color:'#ffdfac';
+    const tint=e.level?boosted:laser?'#99ff60':boxShot?e.color:'#ffdfac';
     for(const hit of e.ends){
       const end=new T.Vector3(hit.x,hit.y,hit.z);
       const start=traceStart(local,end,this.camera);
       if(!start)continue;
-      const line=box(this.scene,0,0,0,width,e.id===3?.009:width,start.distanceTo(end),flat(tint));
+      const line=box(this.scene,0,0,0,width,e.id===3?.009:width,start.distanceTo(end),flat(e.level?core:tint));
+      if(e.level)box(line,0,0,0,3,3,1,rim);
       line.position.lerpVectors(start,end,.5);line.lookAt(end);
       this.fx.push({obj:line,t:laser?.052:e.id===12?.19:e.id===3?.146:.073});
       if(boxShot&&!this.reduced){
         if([0,2,3,7,8,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
-        const count=this.quality<.7?0:laser&&e.turn%6===0?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
+        const count=this.quality<.7?0:e.swarm?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
         for(let i=0;i<count;i++){
           const a=i*tau/count;
           const bit=box(this.scene,end.x,end.y,end.z,.042,e.id===4?.32:.092,.021,flat(tint));
@@ -2320,8 +2369,17 @@ class Theater{
       }
     }
     if(e.type==='pulse'){
+      const tint=e.level?boosted:gear[e.id].color;
+      if(e.explosion){
+        const y=altitude(e)+1;
+        this.fx.push({obj:glow(this.scene,e.x,y,e.z,4.6,4.6,boosted,.92),t:.33});
+        for(let i=0;i<(this.reduced?3:12);i++){
+          const a=i*2.4,bit=box(this.scene,e.x,y,e.z,.048,.12,.048,flat(i%3?boosted:core));
+          this.fx.push({obj:bit,t:.38,vel:new T.Vector3(4*Math.cos(a),3-i%6,4*Math.sin(a))});
+        }
+      }
       if(e.id===1){
-        const pop=glow(this.scene,e.x,e.y,e.z,2.5,2.5,'#ffbd43',.92);
+        const pop=glow(this.scene,e.x,e.y,e.z,2.5,2.5,e.level?boosted:'#ffbd43',.92);
         this.fx.push({obj:pop,t:.32});
         for(let i=0;i<(this.reduced?4:19);i++){
           const a=i*2.4;
@@ -2330,18 +2388,26 @@ class Theater{
         }
       }
       for(let i=0;i<2;i++){
-        const ring=mesh(this.scene,this.waveCircle,flat(gear[e.id].color),e.x,(e.y??altitude(e)+.27)+.34*i,e.z,1,1,1);
+        const ring=mesh(this.scene,this.waveCircle,flat(tint),e.x,(e.y??altitude(e)+.27)+.34*i,e.z,1,1,1);
         ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:e.radius*(1-.17*i)});
       }
     }else if(e.type==='arc'){
       const from=new T.Vector3(e.source.x,altitude(e.source)+1.22,e.source.z);
       const to=new T.Vector3(e.target.x,altitude(e.target)+1.28,e.target.z);
-      const line=box(this.scene,0,0,0,.031,.031,from.distanceTo(to),flat(gear[e.id].color));
+      const line=box(this.scene,0,0,0,.031,.031,from.distanceTo(to),flat(e.level?core:gear[e.id].color));
+      if(e.level)box(line,0,0,0,2.5,2.5,1,rim);
       line.position.lerpVectors(from,to,.5);line.lookAt(to);
       this.fx.push({obj:line,t:.157});
     }else if(e.type==='shot'){
       this.recoil=[.81,.49,.66,1.06,1.22,.86,.68][gear[e.id].family];
-      this.kickColor=e.level?R.tierColors[e.level]:e.color;
+      this.kickColor=e.level?boosted:e.color;
+      if(e.level&&(e.id===14||e.id===17)){
+        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):m.magicPoint(e.target,7);
+        if(at){
+          const ring=mesh(this.scene,this.waveCircle,flat(boosted),at.x,altitude(at)+.42,at.z,1,1,1);
+          ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:1.5});
+        }
+      }
       if(e.target&&!this.reduced){
         const q=e.target,y=altitude(q)+(q.crawl?.64:q.type===3?.8:e.crit?1.82:1.27);
         const spark=glow(this.scene,q.x,y,q.z,e.crit?1.03:.64,.63,this.kickColor,.84);
@@ -2531,7 +2597,8 @@ class Theater{
         const start=this.origins.get(q);
         if(start)obj.position.lerp(start,Math.max(0,1-q.d/1.62)**2);
         obj.rotation.set(0,Math.atan2(-q.dx,-q.dz),q.d*2);
-      }
+        tail(obj,q,start,t);
+      }else tail(obj);
     }
     this.moonMark.visible=!!m.lure;
     if(m.lure){

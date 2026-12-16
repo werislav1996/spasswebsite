@@ -67,7 +67,56 @@ const gear=[...boxModels.map(row=>({source:'box',row})),...wallModels.map((row,w
 });
 const starter=gear.find(g=>g.starter).id;
 const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
-const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1250,'Schnellere Erholung'],['Sprint-Soda',1750,'Mehr Ausdauer'],['Plüschweste',2500,'150 Lebenspunkte'],['Kino-Fizz',2250,'Schneller wechseln und nachfüllen']];
+// Compute the four variants once. The press, inventory and HUD use
+// the same numbers, including rounding for small magazines and burst groups.
+const upgradeEffects=[
+  'Duo · jeder 3. Treffer springt weiter','Grössere Popcornwolke','Jedes dritte Ticket zählt doppelt',
+  'Filmstreifen trifft vier Gäste','Frostwelle um den Treffer','Breitere Schallwelle',
+  'Längerer Lockruf','Längere Zeitlupe','Funke springt weiter',
+  'Zweites Schattenecho','Schwarm bei jedem 4. Impuls','Zwei zusätzliche Lichtbögen',
+  'Stern trifft sechs Gäste','Längere Betäubung','Längere Katzenverwandlung',
+  'Stärkere Druckwelle','Köder lockt aus grösserer Entfernung','Geister bleiben länger',
+  'Erster Schuss nach kurzer Ruhe präziser','Explosivmunition','Auto · jeder 4. Treffer explodiert',
+  'Drei ruhige Schüsse nach dem Laden','Kürzere Pause zwischen Zweierfolgen','Kreuz schliesst schneller',
+  'Schnellerer Dauertakt','Kürzere Pause zwischen Dreierfolgen','Weniger Streuung bei Dauerfeuer',
+  'Engerer zweiter Fächer','Treffer beruhigt das Kreuz','5 Reserve pro Abschuss'
+];
+const capacities={wall:[[100,100],[125,125],[150,150],[175,200]],box:[[100,100],[110,115],[120,130],[130,150]]};
+for(const g of gear){
+  g.levels=[];
+  for(const [level,[mag,reserve]] of capacities[g.source].entries()){
+    const prev=g.levels[level-1],group=g.burst||1;
+    const rounded=Math.max(Math.round(g.cap*mag/100),(prev?.cap||0)+1);
+    const cap=group*Math.ceil(rounded/group);
+    const stock=Math.max(Math.round(g.stock*reserve/100),(prev?.stock||0)+1);
+    const single=g.id===20&&level<2;
+    const swarm=g.id===10?[6,6,5,4][level]:0;
+    let tempo=level>=2?.85:1;
+    if(g.id===0&&level)tempo*=.75;
+    if(g.id===21&&level>=2)tempo=.8;
+    if(g.id===10)tempo=1;
+    if(g.id===24&&level===3)tempo=.74;
+    const second=g.id===20?'Automatik':g.id===21?'25 % schneller':g.id===10?'Schwarm bei jedem 5. Impuls':
+      g.id===19?'Schnellere Schrotfolge':'Schnellerer Takt';
+    const effect=[single?'Einzelschuss':g.burst?g.burst+'er-Folge':g.id===10?'Schwarm bei jedem 6. Impuls':'Serie',
+      g.id===0?'Duo · rote Spuren':g.id===20?'Einzelschuss · rote Spuren':g.id===10?'Roter Laser · neuer Klang':'Rote Spuren · neuer Klang',second,upgradeEffects[g.id]][level];
+    g.levels.push({cap,stock,single,swarm,interval:g.interval*tempo,effect});
+  }
+}
+const profile=a=>gear[a.id].levels[a.level];
+const capacityText=s=>s.cap+' / '+s.stock;
+function pressPreview(a){
+  const current=profile(a),next=gear[a.id].levels[a.level+1];
+  if(!next)return 'Maximalstufe · '+current.effect;
+  return stages[a.level+1]+' · '+next.effect+'\n'+capacityText(current)+' → '+capacityText(next);
+}
+const perks=[
+  ['Katzenleben',500,'Einmal nach 3 s wieder aufstehen'],
+  ['Minz-Cola',1250,'Heilung startet nach 1,8 statt 4 s'],
+  ['Sprint-Soda',1750,'Rund doppelt so lange sprinten'],
+  ['Plüschweste',2500,'150 statt 100 Lebenspunkte'],
+  ['Kino-Fizz',2250,'Schneller nachladen und wechseln']
+];
 const revivalTime=3;
 const traps=[
   {name:'Popcornsturm',room:6,price:600,duration:7,delay:32},
@@ -77,7 +126,13 @@ const drops=['Doppelte Punkte','Voller Vorrat','Neue Bretter','Standbild','Goldr
 const tau=Math.PI*2;
 const phones=sites.filter(s=>s.kind==='phone');
 const all=[...sites,...windows,...gates];
-const inventory=id=>({id,ammo:gear[id].cap,reserve:gear[id].stock,level:0,get plus(){return this.level>0}});
+const inventory=id=>({
+  id,ammo:gear[id].cap,reserve:gear[id].stock,level:0,
+  get plus(){return this.level>0},
+  get cap(){return profile(this).cap},
+  get stock(){return profile(this).stock},
+  get full(){return this.ammo>=this.cap&&this.reserve>=this.stock}
+});
 function falloff(g,d){
   if(d>=g.range)return 0;
   return d<=g.near?1:(g.range-d)/(g.range-g.near);
@@ -254,21 +309,21 @@ class Match{
       case 'power':title='Strom einschalten';if(this.power)locked='Strom ist an';break;
       case 'window':title='Bretter anbringen · halten';break;
       case 'perk':title=perks[id][0]+' · '+perks[id][2];cost=perks[id][1];
-        if(this.perks.has(id))locked=perks[id][0]+' aktiv';
+        if(this.perks.has(id))locked='Schon aktiv';
         else if(id===0&&this.lives>=3)locked='Katzenleben aufgebraucht';
-        else if(id&&!this.power)locked='Strom im Kinosaal einschalten';
-        else if(this.perks.size===4)locked='Vier Vorteile aktiv';break;
+        else if(id&&!this.power)locked='Kein Strom';
+        else if(this.perks.size===4)locked='Vier Plätze belegt';break;
       case 'wall':
         if(have){
           title=gear[id].name+' auffüllen';cost=gear[id].cost/2;
-          if(have.reserve>=gear[id].stock&&have.ammo===gear[id].cap)locked='Vorrat voll';
+          if(have.full)locked='Vorrat voll';
         }else{take=id;title=gear[id].name;cost=gear[id].cost}
         break;
       case 'refill':cost=this.item.id===starter?0:450;title='Vorrat · '+gear[this.item.id].name;
-        if(this.item.reserve===gear[this.item.id].stock&&this.item.ammo===gear[this.item.id].cap)locked='Vorrat voll';break;
+        if(this.item.full)locked='Vorrat voll';break;
       case 'upgrade':{
         const n=this.item.level;
-        title='Pack-a-Punch · '+gear[this.item.id].better+' · '+(stages[n+1]||stages[3]);
+        title=pressPreview(this.item);
         cost=upgradePrices[n]||0;
         if(!this.power)locked='Strom im Kinosaal einschalten';
         else if(this.pack)locked='Pack-a-Punch läuft · '+Math.ceil(this.pack.left)+' s';
@@ -314,9 +369,12 @@ class Match{
   give(id){
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
-    this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
+    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
   }
-  restock(g){g.ammo=gear[g.id].cap;g.reserve=gear[g.id].stock;this.reload=0}
+  restock(a){
+    a.ammo=a.cap;a.reserve=a.stock;
+    if(a===this.item)this.reload=0;
+  }
   boxPool(){return gear.filter(w=>w.source==='box'&&!this.slots.some(a=>a?.id===w.id))}
   draw(){
     const pool=this.boxPool();
@@ -364,7 +422,7 @@ class Match{
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
       case 'perk':this.lastDrink={at:this.time,id};this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
       case 'upgrade':
-        this.burstLeft=this.reload=0;this.inspection=null;
+        this.burstLeft=this.reload=0;this.inspection=null;this.blockTrigger=true;
         this.pack={item:this.item,left:cycleTime,slot:this.slot,next:this.item.level+1};
         break;
       case 'phone':
@@ -393,11 +451,11 @@ class Match{
   }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
-    this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
+    this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
   }
   fill(){
     const a=this.item;
-    if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
+    if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo>=a.cap)return;
     this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;
     this.reloadEmpty=!a.ammo;this.loadStep=0;
     this.event('reload',{duration:this.reload,id:a.id});
@@ -512,12 +570,12 @@ class Match{
     }
     if(e.push){
       const q=e.push,delta=Math.min(dt,q.ttl);q.ttl-=delta;
-      const speed=(e.boss?4:15)*q.ttl/.32;
+      const speed=(e.boss?4:15)*q.ttl/.32*(q.strength||1);
       this.move(e,q.dx*speed*delta,q.dz*speed*delta);
       if(q.ttl<=0)e.push=null;
       return;
     }
-    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<8&&this.clear(e,b,true));
+    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:8)&&this.clear(e,b,true));
     const visible=!snack&&d<7&&this.clear(e,p,true);
     if(!visible&&!snack&&this.tryVault(e))return;
     if(e.stage==='wind'){
@@ -601,19 +659,20 @@ class Match{
     let affected=false;
     if(id===14){
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
-        e.cat=e.boss?1.2:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
+        e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
         this.damage(e,damage*.45);affected=true;
       }
     }else if(id===15||id===13){
       const at=id===15?p:origin,radius=(id===15?6.7:3.8)+level*.55;
-      this.event('pulse',{x:at.x,z:at.z,upper:at.upper,id,radius});
+      this.event('pulse',{x:at.x,z:at.z,upper:at.upper,id,level,radius});
       for(const e of this.nearby(at,radius)){
-        e.stage='rest';e.timer=e.boss?.34:.94+level*.17;
+        e.stage='rest';e.timer=e.boss?.34:id===13&&level===3?2.3:.94+level*.17;
         if(id===15){
           const d=Math.max(.01,dist(e,p));
-          e.push={dx:(e.x-p.x)/d,dz:(e.z-p.z)/d,ttl:.32};
+          e.push={dx:(e.x-p.x)/d,dz:(e.z-p.z)/d,ttl:.32,strength:level===3?1.5:1};
         }
-        this.damage(e,damage*(id===15?1:.54));affected=true;
+        // The bell's direct target already receives its own scored hit below.
+        if(id!==13||e!==first){this.damage(e,damage*(id===15?1:.54));affected=true}
       }
     }else if(id===16){
       const b={...origin,fromX:p.x,fromZ:p.z,fromUpper:p.upper,age:0,ttl:3.35+level*.24,damage,level,shot};
@@ -623,7 +682,7 @@ class Match{
       const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
       const pos=this.walk(x,z,.32,true,undefined,p.upper)&&this.clear(p,{x,z,upper:p.upper},true)?{x,z,upper:p.upper}:this.magicPoint(null,1);
       if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
-      this.ghosts.push({...pos,ttl:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
+      this.ghosts.push({...pos,ttl:level===3?11:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
     }
     return affected;
   }
@@ -631,7 +690,7 @@ class Match{
     for(const b of this.burgers){
       b.age+=dt;
       if(b.age<b.ttl)continue;
-      this.event('pulse',{id:16,x:b.x,z:b.z,upper:b.upper,radius:4.4});
+      this.event('pulse',{id:16,level:b.level,x:b.x,z:b.z,upper:b.upper,radius:4.4});
       for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot)}
     }
     this.burgers=this.burgers.filter(b=>b.age<b.ttl);
@@ -641,21 +700,27 @@ class Match{
       const enemy=this.nearby(g,10+g.level)[0];g.next=g.age+(enemy?.71:.16);
       if(!enemy)continue;
       g.angle=Math.atan2(enemy.x-g.x,enemy.z-g.z);
-      this.event('arc',{id:17,source:g,target:enemy});
+      this.event('arc',{id:17,level:g.level,source:g,target:enemy});
       this.damage(enemy,g.damage*.63);this.confirmHit(g.shot);
     }
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
       if((mark.wait-=dt)<=0&&mark.enemy.hp>0&&this.enemies.includes(mark.enemy)){
-        this.event('arc',{id:9,source:mark.origin,target:mark.enemy});
+        this.event('arc',{id:9,level:mark.level,source:mark.origin,target:mark.enemy});
         this.damage(mark.enemy,mark.amount);
       }
     }
     this.echoes=this.echoes.filter(mark=>mark.wait>0);
   }
   get spread(){
-    const a=this.item,g=gear[a.id];
-    return Math.min(g.max,g.base+g.move*this.motion+(a.bloom||0))*(1-this.aim*(1-g.focus));
+    const a=this.item,g=gear[a.id],aim=1-this.aim*(1-g.focus);
+    const extra=Math.min(g.max-g.base,g.move*this.motion+(a.bloom||0));
+    if(g.reticle==='ring'){
+      const follow=a.id===27&&a.level===3&&this.burstLeft;
+      return (g.base+extra)*.8*aim*(follow?.65:1);
+    }
+    const steady=a.id===18&&a.level===3&&this.time-(a.firedAt??-1)>.52;
+    return (g.base+1.4*extra)*aim*(steady?.57:1);
   }
   // A shot owns the feedback, even when it arrives after switching slots.
   confirmHit(shot,crit=false){
@@ -724,8 +789,8 @@ class Match{
       }
       if(!burst)continue;
       q.done=true;
-      const radius=3+q.level*.3;
-      this.event('pulse',{id:1,x:q.x,z:q.z,y:q.y,radius});
+      const radius=q.level===3?4.8:3+q.level*.3;
+      this.event('pulse',{id:1,level:q.level,x:q.x,z:q.z,y:q.y,radius});
       for(const e of this.nearby(q,radius)){
         if(Math.hypot(dist(e,q),q.y-altitude(e)-(e.crawl?.48:1))>radius)continue;
         this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
@@ -744,13 +809,20 @@ class Match{
       return;
     }
     const id=g.id,n=a.level,spread=this.spread;
+    const rule=profile(a);
     if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
-    this.cool=g.interval*(n>=2?.85:1)*(id===0&&a.plus?.75:1)*(g.burst&&!this.burstLeft?(id===27?2.8:2.5):1);
-    a.ammo--;a.turn=(a.turn||0)+1;a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump);
-    const shot={id,serial:++this.shots},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
+    const pause=id===27?2.8:n===3?1.65:2.5;
+    this.cool=rule.interval*(g.burst&&!this.burstLeft?pause:1);
+    a.ammo--;a.turn=(a.turn||0)+1;a.firedAt=this.time;
+    const kick=id===21&&a.steady>0?.35:id===26&&n===3?.48:1;
+    if(a.steady>0)a.steady--;
+    a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump*kick);
+    const shot={id,level:n,serial:++this.shots},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
     const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*
-      (id===2&&a.plus&&a.turn%5===0?2:1)*(id===5&&a.plus?1.25:1);
+      (id===2&&a.plus&&a.turn%(n===3?3:5)===0?2:1)*(id===5&&a.plus?1.25:1);
     const ends=[],hits=new Map();
+    const limit=id===3?(n===3?4:2):id===12?(n===3?6:4):1;
+    let first,nearest=Infinity;
     // Sample the visible cone, keeping pellet coverage even at low frame rates.
     const phase=this.random()*tau;
     for(let j=0;j<g.pellets;j++){
@@ -760,47 +832,80 @@ class Match{
         this.projectiles.push({...origin,start:origin,d:0,dx:Math.sin(yaw),dz:-Math.cos(yaw),slope:Math.tan(pitch),range:g.range,damage,level:n,shot});
         break;
       }
-      const ray=this.trace(origin,yaw,pitch,g.range,id===3?2:id===12?4:1,assist);
+      const ray=this.trace(origin,yaw,pitch,g.range,limit,assist);
       if(id===5||id===7){
         for(const e of this.enemies){
           if(!e.inside||!this.clear(p,e))continue;
           const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
           const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
-          if(d>0&&d<g.range&&side<.42+d*(id===5?.28:.16)&&!ray.contacts.some(q=>q.e===e))
+          if(d>0&&d<g.range&&side<.42+d*(id===5?(n===3?.42:.28):.16)&&!ray.contacts.some(q=>q.e===e))
             ray.contacts.push({e,d,crit:false});
         }
-        ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(5,ray.contacts.length);
+        ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
       ends.push(ray.end);
       for(const {e,d,crit} of ray.contacts){
+        if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
         h.amount+=damage*falloff(g,dist(p,e))*(crit?1.6:1)/g.pellets;
         h.crit||=crit;hits.set(e,h);
       }
     }
-    const first=hits.keys().next().value;
     let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
     let critical=false;
     if(!g.wonder)for(const [e,h] of hits){
       if(e.hp<=0||!h.amount)continue;
-      if([4,6,7].includes(id))e.slow=2+n;
-      this.damage(e,h.amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
-      if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},amount:damage*.82,wait:.29});
-    }
-    const links=id===11?3+n:id===8?1+n:id===10&&a.turn%6===0?4:
-      [6,7].includes(id)||a.plus&&[0,3,4,5].includes(id)||n===3?(id===0?1+n:4):0;
-    if(first&&links&&g.source==='box'&&!g.wonder){
-      const others=this.nearby(first,id===6&&a.plus?6:3.8).filter(e=>e!==first);
-      for(const e of others.slice(0,links)){
-        if([4,6,7].includes(id))e.slow=2+n;
-        this.event('arc',{id,source:first,target:e});
-        this.damage(e,damage*.65);
+      if([4,6,7].includes(id))e.slow=id===7&&n===3?7:2+n;
+      const amount=id===13&&e===first?h.amount+damage*.54:h.amount;
+      this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
+      if(id===29&&n===3&&e.hp<=0)a.reserve=Math.min(a.stock,a.reserve+5);
+      if(id===9&&e.hp>0){
+        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.82,wait:.29};
+        this.echoes.push(mark);
+        if(n===3)this.echoes.push({...mark,wait:.58,amount:damage*.5});
       }
-      if(id===6)this.lure={x:first.x,z:first.z,upper:first.upper,ttl:a.plus?4:2.5};
     }
-    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,ends,target:affected?first:null,crit:critical});
+    if(affected)a.confirmed=(a.confirmed||0)+1;
+    if(id===28&&n===3&&affected)a.bloom=0;
+    const swarm=!!rule.swarm&&a.turn%rule.swarm===0;
+    if(first&&affected&&!g.wonder){
+      // Extra effects never call fire() or confirm another hit. The whole fan
+      // shares one contact and guests already struck are excluded from splash.
+      const explosion=n===3&&(id===19||id===20&&a.confirmed%4===0);
+      if(explosion||n===3&&id===4){
+        const radius=explosion?2.45:3.2;
+        this.event('pulse',{id,level:n,x:first.x,z:first.z,upper:first.upper,radius,explosion});
+        for(const e of this.nearby(first,radius)){
+          if(hits.has(e))continue;
+          if(explosion)this.damage(e,damage*.45*(1-.6*dist(e,first)/radius));
+          else e.slow=Math.max(e.slow,3);
+        }
+      }
+      if(g.source==='box')this.chainEffect(a,first,hits,damage,swarm);
+    }
+    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,swarm,ends,target:affected?first:null,crit:critical});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
+  }
+  chainEffect(a,first,hits,damage,swarm){
+    const {id,level:n}=a;
+    let links=0,radius=3.8;
+    if(id===0&&n)links=n===3&&a.confirmed%3===0?6:1+n;
+    if(id===8){links=1+n;if(n===3)radius=6}
+    if(id===11)links=3+n+(n===3?2:0);
+    if(swarm)links=4;
+    if([6,7].includes(id)||n&&[3,4,5].includes(id))links=4;
+    if(id===6){
+      if(n)radius=6;
+      this.lure={x:first.x,z:first.z,upper:first.upper,ttl:n===3?7:n?4:2.5};
+    }
+    if(!links)return;
+    const others=this.nearby(first,radius).filter(e=>!hits.has(e));
+    for(const e of others.slice(0,links)){
+      if([4,6,7].includes(id))e.slow=id===7&&n===3?7:2+n;
+      this.event('arc',{id,level:n,source:first,target:e});
+      this.damage(e,damage*.65);
+    }
   }
   projected(e){
     return this.traps[1].left>0&&e.inside&&roomAt(e.x,e.z)===traps[1].room;
@@ -888,6 +993,10 @@ class Match{
   }
   tick(dt,input={}){
     if(this.status!=='play')return;
+    // Capture the edge before recovery, loading or cooldown can consume it.
+    const held=!!input.fire,pressed=input.pressed??(held&&!this.heldFire);
+    this.heldFire=held;
+    if(!held||pressed)this.blockTrigger=false;
     // Keep the whole simulation clock still during the solo rescue, including
     // the cable car, pending offers and timed effects.
     if(this.recovery>0){
@@ -901,8 +1010,10 @@ class Match{
     this.time+=dt;this.scenery(dt);this.runTraps(dt);
     if(this.pack&&(this.pack.left-=dt)<=0){
       const {item,next,slot}=this.pack;this.pack=null;
-      item.level=next;item.ammo=gear[item.id].cap;item.reserve=gear[item.id].stock;
-      this.say(displayName(item)+' · '+stages[next]);
+      if(this.item===item&&held)this.blockTrigger=true;
+      item.level=next;this.restock(item);
+      item.bloom=0;item.turn=0;item.confirmed=0;
+      this.say(displayName(item)+' · '+profile(item).effect);
       this.event('packReady',{id:item.id,level:next,slot});
     }
     if(this.projectiles.length)this.tickCorn(dt);
@@ -927,13 +1038,14 @@ class Match{
         this.event('loadBeat',{id:this.item.id,step:this.loadStep++});
       }
       if(!this.reload){
-        const a=this.item,n=Math.min(a.reserve,gear[a.id].cap-a.ammo);a.ammo+=n;a.reserve-=n;
+        const a=this.item,n=Math.min(a.reserve,a.cap-a.ammo);a.ammo+=n;a.reserve-=n;
+        if(n&&a.id===21&&a.level===3)a.steady=3;
       }
     }
     this.regen-=dt;
     if(this.regen<=0){
       const w=this.slots.find(g=>g?.id===starter);
-      if(w&&w.reserve<gear[starter].stock)w.reserve++;
+      if(w&&w.reserve<w.stock)w.reserve++;
       this.regen=.6;
     }
     const p=this.player;
@@ -947,8 +1059,12 @@ class Match{
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
     this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*14));
-    for(const item of this.slots)if(item?.bloom)item.bloom*=Math.exp(-dt/gear[item.id].recover);
-    if((input.fire||this.burstLeft)&&residual>1e-7){
+    for(const item of this.slots)if(item?.bloom){
+      const speed=item.id===23&&item.level===3?2.3:1;
+      item.bloom*=Math.exp(-speed*dt/gear[item.id].recover);
+    }
+    const trigger=profile(this.item).single?pressed:held||pressed;
+    if(((trigger&&!this.blockTrigger)||this.burstLeft)&&residual>1e-7){
       const previous=this.shots;this.fire(input.touch);
       if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
     }
@@ -997,5 +1113,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={Match,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Match,profile,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);
