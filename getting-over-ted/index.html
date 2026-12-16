@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#112f36" />
+    <title>Getting Over Ted · Eine Pfote reicht</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7" /></symbol>
+      <symbol id="settings" viewBox="0 0 24 24">
+        <path d="M3 6h5m5 0h8M3 12h10m5 0h3M3 18h3m5 0h10" />
+        <circle cx="10" cy="6" r="2" />
+        <circle cx="16" cy="12" r="2" />
+        <circle cx="8" cy="18" r="2" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+      <symbol id="help" viewBox="0 0 24 24"><path d="M7 8a5 5 0 1 1 7 4.5q-2 .5-2 3M12 19h.1" /></symbol>
+      <symbol id="cup" viewBox="0 0 24 24">
+        <path d="M6 4h12v5a6 6 0 1 1-12 0zM6 6H2q0 6 5 6m11-6h4q0 6-5 6m-5 3v5m-5 0h10" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" /></symbol>
+      <symbol id="paw" viewBox="0 0 24 24">
+        <g fill="currentColor" stroke="none">
+          <ellipse cx="4" cy="10" rx="2.5" ry="3.4" />
+          <ellipse cx="9" cy="5" rx="2.4" ry="3.5" />
+          <ellipse cx="15" cy="5" rx="2.4" ry="3.5" />
+          <ellipse cx="20" cy="10" rx="2.5" ry="3.4" />
+          <path d="M5 17q7-13 14 0c4 9-7 3-7 3s-11 6-7-3" />
+        </g>
+      </symbol>
+    </svg>
+    <canvas
+      id="world"
+      aria-label="Ted im Karton. Mit einem Finger, der Maus oder den Pfeiltasten seine Pfote führen."
+    ></canvas>
+    <div id="menu">
+      <header>
+        <a href="../index.html#spiele"
+          ><svg><use href="#back" /></svg> Spielhalle</a
+        >
+        <nav>
+          <button data-do="help" aria-label="Anleitung">
+            <svg><use href="#help" /></svg></button
+          ><button data-do="options" aria-label="Einstellungen">
+            <svg><use href="#settings" /></svg>
+          </button>
+        </nav>
+      </header>
+      <div class="poster">
+        <h1>
+          <span>Getting Over</span> Ted<svg><use href="#paw" /></svg>
+        </h1>
+        <div class="tag">Eine Pfote reicht.</div>
+      </div>
+      <div class="controls">
+        <button id="start" class="main" data-do="start">
+          <svg><use href="#play" /></svg><span>Auf geht’s!</span>
+        </button>
+        <div class="below">
+          <button data-do="modes" id="mode">Spielmodus</button
+          ><button data-do="records">
+            <svg><use href="#cup" /></svg>Rekorde
+          </button>
+        </div>
+      </div>
+    </div>
+    <section id="hud" hidden>
+      <div class="readout"><b id="height"></b><span id="clock"></span></div>
+      <button id="stop" aria-label="Pause" data-do="pause">
+        <svg><use href="#pause" /></svg>
+      </button>
+      <div id="banner" role="status"></div>
+      <div id="hint"></div>
+      <div id="subtitle" aria-live="polite"></div>
+    </section>
+    <div id="storage" role="status" hidden>Spielstand nur für diese Sitzung</div>
+    <dialog id="sheet" aria-labelledby="heading"></dialog>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../tedple-run/ted.js"></script>
+    <script src="../assets/ted-audio.js"></script>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../assets/audio/scene.js"></script>
+    <script src="voices.js"></script>
+    <script src="mountain.js"></script>
+    <script src="model.js"></script>
+    <script src="pose.js"></script>
+    <script src="ted.js"></script>
+    <script src="scenery.js"></script>
+    <script src="decor.js"></script>
+    <script src="crux.js"></script>
+    <script src="world.js"></script>
+    <script src="sound.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>
