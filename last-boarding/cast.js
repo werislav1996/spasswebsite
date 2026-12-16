@@ -203,7 +203,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17;
     let walkMix=0,previous=-1;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false})=>{
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       previous=time;move=walkMix;
@@ -244,6 +244,17 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       }else if(captain){
         joints[head].rotation.z+=.073*breath;
         chest.rotation.z+=.055*stride;
+      }
+      if(brain&&!calm&&drop===0){
+        const sign=brain.gesture;
+        joints[head].rotation.y+=brain.gaze;
+        joints[head].rotation.x+=talking?.052*sin(time*10):-.09*Math.abs(sign);
+        chest.rotation.z-=brain.lean;
+        chest.rotation.x-=move*(ground?.16:elite?.12:heavy?.035:.075);
+        const arm=arms[0],shoulder=joints[arm.shoulder],elbow=joints[arm.elbow];
+        shoulder.rotation.z=arm.side*Math.abs(sign)*(sign>0?1.46:.68);
+        shoulder.rotation.x-=Math.abs(sign)*.59;
+        elbow.rotation.x-=Math.abs(sign)*(sign>0?.56:1.54);
       }
       face.scale.y=1-.043*flinch+.012*breath;
       face.rotation.z=.04*flinch;
