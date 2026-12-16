@@ -28,8 +28,10 @@ test('fixed simulation ticks give identical inputs the same outcome at 30, 60 an
       if (part === 6) g.activate('prop');
       for (let i = 0; i < fps / 5; i++) g.step(1 / fps, axis);
     }
-    assert.ok(g.gone && g.ticks > 480);
-    return [g.ticks, g.x, g.y, g.top, g.vx, g.vy, g.fish, g.camera, g.rng, g.drain()];
+    // Compare the complete replay, including an early fall if this route ends.
+    assert.ok(g.ticks >= 480);
+    assert.ok(g.gone || g.ticks === 32 * (120 / 5));
+    return [g.gone, g.ticks, g.x, g.y, g.top, g.vx, g.vy, g.fish, g.camera, g.rng, g.drain()];
   }
   assert.deepEqual(replay(30), replay(60));
   assert.deepEqual(replay(60), replay(120));
@@ -111,13 +113,15 @@ test('powered flight yields a safe descent, queues a second flight and keeps pas
   assert.equal(g.effects.can, 0);
   g.step(3);
   assert.equal(g.effects.prop, 0);
-  assert.ok(g.transit > 0 && g.vy > 0 && g.effects.bubble > 0);
+  assert.ok(g.transit > 0 && g.effects.bubble > 0);
+  assert.ok((2 * g.vy) / 1800 >= 0.47, 'time to line up a propeller landing');
   assert.ok(g.effects.magnet > 0 && g.height >= 13);
   g.bounce(g.pads.filter((p) => p.y < g.y && !p.power).at(-1));
   assert.equal(g.flight, 'can');
   assert.equal(g.queue, '');
   g.step(1.6);
   assert.ok(g.transit > 0 && g.effects.can === 0);
+  assert.ok((2 * g.vy) / 1800 >= 0.47, 'time to line up a can landing');
   g.activate('umbrella');
   for (let i = 0; i < 3; i++) {
     assert.equal(g.effects.umbrella, 3 - i);
@@ -194,6 +198,12 @@ test('1,000 courses have a reachable main route, distinct two-way branches and a
     for (const p of route.slice(1)) {
       const prev = route[p.id - 1];
       assert.ok(reachable(prev, p) && p.y - prev.y <= 110);
+      if (prev.power) {
+        assert.ok(
+          p.y - route[p.id - 2].y > 144,
+          `platform above ${prev.power} blocks pickup on seed ${seed}`,
+        );
+      }
     }
     assert.deepEqual(new Set(route.filter((p) => p.power).map((p) => p.power)), new Set(powers));
     for (const b of g.pads.filter((p) => p.bonus)) {
@@ -233,7 +243,7 @@ function climb(seed, help, closest = false) {
 }
 test('30-minute climbs with and without power-ups, no meowing required', () => {
   // Set TEDOODLE_STRESS=1 to repeat both runs for all 1,000 courses.
-  const seeds = process.env.TEDOODLE_STRESS ? Array.from({ length: 1000 }, (_, i) => i) : [0, 53];
+  const seeds = process.env.TEDOODLE_STRESS ? Array.from({ length: 1000 }, (_, i) => i) : [0, 53, 649];
   for (const seed of seeds)
     for (const help of [false, true]) {
       let result = climb(seed, help);

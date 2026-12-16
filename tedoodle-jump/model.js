@@ -143,10 +143,13 @@
       const last = this.last,
         id = last.id + 1,
         difficulty = Math.min(last.y / 100000, 1);
-      const up = id <= 8 ? 74 + this.int(5) : 52 + Math.round(difficulty * 31) + this.int(27);
+      const gift = id === this.nextItem;
+      // A normal jump reaches 144 units. Keep the row above an item beyond that
+      // apex so it cannot intercept a player on the way down to the item.
+      const spacing = id <= 8 ? 74 + this.int(5) : 52 + Math.round(difficulty * 31) + this.int(27);
+      const up = gift || last.power ? Math.max(74, spacing) : spacing;
       const y = last.y + up,
         z = zone(y, this.seed);
-      const gift = id === this.nextItem;
       const calm = id < 9 || gift || id % 13 === 0 || y < this.clearUntil || z !== last.zone;
       const horizontal =
         id < 7
@@ -317,7 +320,9 @@
       // End each powered climb above two predictable cushions. Their locations
       // are fixed by the seed and never rewritten after becoming visible.
       this.transit = 0.86;
-      this.vy = 130;
+      // Keep the propeller's momentum to allow half a second to line up the
+      // landing, even when the boost expires just above the next cushion.
+      this.vy = 448;
       this.from = this.y;
       this.force = jump;
     }
