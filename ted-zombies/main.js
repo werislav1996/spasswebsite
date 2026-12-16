@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),R=Rex,storeKey='rex-1957.v1',canvas=$('screen');
-const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44};
+const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80};
 try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts))}catch{}};
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
@@ -45,7 +45,7 @@ function updateOptions(){
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
   txt('fileName',snd.title);snd.update();save();
 }
-for(const key of ['sense','music','effects','reduce','captions','touchOpt','mute']){
+for(const key of ['sense','music','effects','voices','reduce','captions','touchOpt','mute']){
   const el=$(key),flag=el.type==='checkbox',prop=flag?'checked':'value';el[prop]=opts[key];
   el.oninput=()=>{opts[key]=flag?el.checked:+el.value;updateOptions()}
 }
@@ -71,7 +71,7 @@ function guide(){
     html='<div id="floor">'+R.rooms.map((name,i)=>{
       const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
       return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
-    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für den geheimen Song. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
+    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für den geheimen Song. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
     html=info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
@@ -112,7 +112,7 @@ function start(){
     match=new R.Match();previousWave=-1;prevZone=-1;lastQuote=-25;
     messageAt=captionAt=popAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);
-    setState('play');lock();hud(true);
+    setState('play');lock();hud(true);snd.speak(match,'start');
     quote(opts.touchOpt?'Links laufen · Rechts schauen · ◎ halten':'WASD laufen · Linksklick halten · E kaufen · M Karte',6);
     show('loading',false);
   }catch(e){
@@ -258,32 +258,44 @@ function hud(force=false){
   if($('drinks').dataset.content!==drinks){$('drinks').innerHTML=drinks;$('drinks').dataset.content=drinks}
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
-  txt('hint',d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
+  txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
   $('hit').style.opacity=t<hitAt?1:0;
   for(const [id,at] of [['notice',messageAt],['line',captionAt],['pointsPop',popAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
 }
-const lines=[['I ha doch nume Pause!','Isch dä Burger für mich?'],['Dä Platz isch reserviert!','Ich weiss, wo du bisch.'],['Mach Platz, ich ha Vortritt!','S isch grüen!'],['Mrrraaaau!']];
+function announce(key,source=null){
+  const line=R.dialogue[key];
+  snd.speak(match,key,source);
+  quote((source?R.names[source.type]:'Rex')+' · «'+line[2]+'»',line[1]+.75);
+  lastQuote=match.time;
+}
 function events(){
   for(const e of match.events.splice(0)){
-    world.event(e,match);snd.cue(e);
+    world.event(e,match);snd.cue(e,match);
     switch(e.type){
       case 'say':message(e.text);break;
       case 'shot':if(e.target)hitAt=match.time+.13;break;
       case 'down':popAt=timed('pointsPop','+'+e.score)+.58;break;
       case 'round':
         banner(match.hounds?'TEDS HÖLLENJAGD':match.premiere?'PREMIERE · '+e.n:match.silent?'STUMMFILM':'RUNDE '+e.n);
-        if(match.hounds)quote('Höllenhund Ted · Folge den glühenden Pfoten!');
+        if(match.hounds)announce('ted');
+        if(match.premiere)announce('boss');
         if(match.silent)quote('Stummfilm · Nachschub am Ende der Welle');
         break;
+      case 'buy':
+        if(e.kind==='power')announce('power');
+        if(e.kind==='music')announce('secret');
+        break;
+      case 'boarding':announce('gondola');break;
       case 'arrive':
-        if(match.time-lastQuote>25&&e.typeId!==3&&match.time>6){
-          lastQuote=match.time;const a=lines[e.typeId];quote(R.names[e.typeId]+' · «'+a[Math.floor(Math.random()*a.length)]+'»')
+        if(match.time-lastQuote>19&&e.typeId!==3&&match.time>8){
+          const key=['martin','lara','diana'][e.typeId]+Math.floor(Math.random()*2);
+          announce(key,e.source);
         }break;
       case 'sprint':quote(match.hounds?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);break;
-      case 'end':end();break;
+      case 'end':snd.speak(match,e.status==='escaped'?'escape':'lost');end();break;
     }
   }
 }
@@ -302,6 +314,6 @@ function frame(ms){
     events();if(state!=='play')return;snd.tick(match);world.update(match,dt,match.time,opts);hud();
   }catch(e){err=true;console.error(e);pause()}
 }
-window.rexGame={get match(){return match},get world(){return world},get state(){return state},start,pause,resume,menu};
+window.rexGame={get match(){return match},get world(){return world},get audio(){return snd},get state(){return state},start,pause,resume,menu};
 requestAnimationFrame(frame);
 })();

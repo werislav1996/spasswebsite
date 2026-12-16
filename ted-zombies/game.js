@@ -19,7 +19,12 @@ const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1500,'Sc
 const drops=['Doppelte Punkte','Voller Vorrat','Neue Bretter','Standbild','Goldrausch','Schutzschild'];
 const tau=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const center=r=>({x:(r%3-1)*20,z:(Math.floor(r/3)-1)*20});
-const height=z=>clamp((-z-8)*.6,0,2.4);
+// The stalls stay at ground level. Both rear boxes rise by eight shallow
+// steps, accessible along either the central aisle or the outer walls.
+function height(z,x=0){
+  if(z>=1.55&&z<=8&&Math.abs(x)<=8)return clamp(Math.min(Math.abs(x)-2.15,z-1.55)*.48,0,1.2);
+  return clamp((-z-8)*.6,0,2.4);
+}
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const roomAt=(x,z)=>clamp(Math.round(z/20)+1,0,2)*3+clamp(Math.round(x/20)+1,0,2);
 const sides=[[0,-1],[1,0],[0,1],[-1,0]];
@@ -39,14 +44,25 @@ edges.forEach(([a,b],i)=>{
 // Furnishings, collisions and the navigation field share one floor plan.
 for(const x of [-3.6,3.6]){
   prop(7,x,.3,2.7,2.4,'kiosk',2.65);
-  for(const z of [-3,-1,1,3])prop(4,x,z,3.65,1.05,'seats',1.05);
-  prop(3,x,0,2.35,4,'bench');
-  prop(5,x,0,2.4,4.3,'motor',2.3);
-  prop(8,x,0,1.25,5,'seats',1.05);
+  for(const z of [-3.7,-1.8,1])prop(4,x,z,3.65,1.05,'seats',1.05);
+  prop(3,x,x<0?1.8:-1.45,2.15,x<0?4.6:3.25,'bench');
+  prop(5,x,x>0?1.85:-1.72,x>0?2.4:2.75,3.65,'motor',2.3);
+  prop(8,x,x<0?-1.8:1.8,1.25,4.5,'seats',1.05);
   prop(1,x,0,2,2.6,'projector',2.25);
   prop(0,x,-.5,2.8,1.25,'seats',1.05);
   prop(2,x,1.8,2.55,1.5,'cargo',1.35);
 }
+// L-shaped aisles, fallen scenery and staggered partitions.
+prop(3,2.15,-2.51,2.9,1.12,'shelf',2.72);
+prop(3,-1.95,3.75,3.25,1.1,'shelf',2.72);
+prop(8,-1.88,3.8,3.5,1.12,'cargo',1.35);
+prop(8,1.98,-3.81,3.52,1.25,'shelf',2.72);
+prop(5,1.41,3.21,2.5,1,'pipe',2.32);
+prop(5,-1.51,-3.21,2.4,1,'pipe',2.32);
+prop(1,1.75,-3.12,3.55,.8,'shelf',2.72);
+prop(1,-1.75,3.21,3.5,.8,'shelf',2.72);
+prop(2,4.4,-2.6,3.5,1.45,'cargo',1.35);
+prop(0,1.55,3.24,3.25,1.15,'seats',1.05);
 prop(6,-2,0,2,7,'bar');prop(6,.05,3,2.2,1,'bar');prop(6,3,-2.6,2.2,1.1,'bar');
 const N=0,S=Math.PI,W=Math.PI/2,E=-W;
 site(7,'wall',-4.65,-7.74,0,N);site(7,'perk',4.55,-7.3,0,N);site(7,'refill',4,7.55,0,S);
@@ -273,7 +289,7 @@ class Match{
         if(this.boarding>0){this.finish('escaped');return}
         this.lastCall=this.round;this.exfil=45;this.countdown=0;this.nextSpawn=.5;this.say('Durchhalten! Noch 45 Sekunden');break;
     }
-    this.event('buy',{kind});
+    this.event('buy',{kind,id,source:s});
   }
   pointsFor(n){const score=n*(this.effects.double>0?2:1);this.points+=score;this.earned+=score;return score}
   change(i=1-this.slot){
@@ -306,7 +322,7 @@ class Match{
       speed:([1.03,1.42,1.62,2.45][type]+Math.min(1.33,this.round*.066))*(boss?.88:1),walk:0,stuck:0};
     this.enemies.push(e);
     if(this.remaining>0)this.remaining--;
-    this.event('arrive',{typeId:type,boss});
+    this.event('arrive',{typeId:type,boss,source:e});
     return true;
   }
   hurt(){
@@ -327,7 +343,7 @@ class Match{
     if(!e.inside){
       if(e.timer<=0){
         if(this.boards[e.entry.id]){
-          this.boards[e.entry.id]--;this.event('knock');e.timer=.86;
+          this.boards[e.entry.id]--;this.event('knock',{source:e});e.timer=.86;
         }else{e.inside=true;e.stage='walk';e.timer=0}
       }
       return;
@@ -348,7 +364,7 @@ class Match{
     }
     if(visible&&(d<1.38||e.type>=2&&e.rest<0&&this.enemies.filter(x=>x.type>=2&&['dash','wind'].includes(x.stage)).length<2)){
       e.angle=Math.atan2(p.x-e.x,p.z-e.z);e.stage='wind';e.timer=(e.type>=2?.85:.45)+(e.boss?.27:0);
-      if(e.type>=2)this.event('sprint');return;
+      if(e.type>=2)this.event('sprint',{source:e});return;
     }
     let target=this.goal(e);
     if(this.lure&&dist(this.lure,e)<6&&this.clear(e,this.lure,true))target=this.lure;
@@ -365,7 +381,7 @@ class Match{
       if(gap>.01&&gap<.86){const push=(.86-gap)*1.4/gap;vx+=(e.x-other.x)*push;vz+=(e.z-other.z)*push}
     }
     const step=dt*e.speed*(e.slow>0||this.effects.snow>0?.32:1);
-    const x=e.x,z=e.z;this.move(e,vx*step,vz*step);e.walk+=step*3.8;
+    const x=e.x,z=e.z;this.move(e,vx*step,vz*step);e.walk+=Math.hypot(e.x-x,e.z-z)*3.8;
     e.stuck=Math.hypot(e.x-x,e.z-z)<step*.12?e.stuck+dt:0;
     if(e.stuck>1){this.move(e,(target.x-e.x)*.25,(target.z-e.z)*.25);e.stuck=0}
   }
@@ -386,7 +402,7 @@ class Match{
       const spread=[1,5].includes(a.id)?.24:(assist?.09:.032);
       const off=Math.abs(x*dz-z*dx);
       if(off>.48+range*spread||!this.clear(p,e))continue;
-      const y=height(p.z)+1.56+Math.tan(p.pitch)*range-height(e.z);
+      const y=height(p.z,p.x)+1.56+Math.tan(p.pitch)*range-height(e.z,e.x);
       const high=(e.type===3?1.2:2.07)*(e.boss?1.29:1);
       const slack=assist?.65:.22;
       if(y<-.12-slack||y>high+slack+(e.type===3?.38:0))continue;
@@ -466,8 +482,9 @@ class Match{
     const f=input.forward||0,s=input.side||0,len=Math.hypot(f,s),run=this.running=input.run&&!this.focus&&p.stamina>.02&&len>.1;
     p.stamina=clamp(p.stamina+dt*(run?(this.perks.has(2)?-.1:-.21):.19),0,1);
     const v=(run?6.55:this.focus?2.95:4.15)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+    const previousX=p.x,previousZ=p.z;
     this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v);
-    this.stride=(this.stride||0)+Math.min(1,len)*v*2.25;
+    this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     if(input.fire)this.fire(input.touch);
     const obj=input.use&&this.closest();
     if(obj&&obj.kind==='window'){
@@ -486,7 +503,7 @@ class Match{
       else if((d.ttl-=dt)<=0)this.pickups.splice(i,1);
     }
     if(this.exfil>0){
-      if((this.exfil-=dt)<=0){this.exfil=0;this.boarding=15;this.say('Die Gondel ist da · Jetzt einsteigen!');this.event('ding')}
+      if((this.exfil-=dt)<=0){this.exfil=0;this.boarding=15;this.event('boarding');this.say('Die Gondel ist da · Jetzt einsteigen!');this.event('ding')}
     }else if(this.boarding>0){
       if((this.boarding-=dt)<=0){this.boarding=0;this.enemies.length=0;this.say('Abfahrt verpasst · Nächste Chance in fünf Runden');this.startRound()}
       return;

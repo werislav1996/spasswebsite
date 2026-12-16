@@ -116,3 +116,47 @@ test('Escape requires surviving the countdown and boarding, no song required',()
   assert.equal(m.status,'play');advance(m,46);m.use();assert.equal(m.status,'escaped');
   const t=m.time;advance(m,1);assert.equal(m.time,t);
 });
+test('Gallery height follows both staircases and leaves every doorway level',()=>{
+  const m=all();
+  for(const sign of [-1,1]){
+    let previous=0;
+    for(let step=0;step<=10;step++){
+      const x=sign*(2.15+.25*step),z=1.55+.25*step;
+      assert.ok(m.walk(x,5.6)&&m.walk(sign*6.2,z));
+      const rise=R.height(5.6,x);
+      assert.ok(Math.abs(rise-R.height(z,sign*6.2))<.001);
+      assert.ok(rise>=previous && rise-previous<.13);previous=rise;
+    }
+    assert.equal(previous,1.2);
+    assert.equal(R.height(0,sign*8),0);
+    assert.equal(R.height(sign*8,0),0);
+    Object.assign(m.player,{x:sign*6.1,z:5.36});m.navigate();
+    assert.equal(m.map.filter(n=>n>=0).length,m.grid.reduce((sum,n)=>sum+n,0));
+  }
+});
+test('Spatial cues keep the moving source and the footstep clock stops at walls',()=>{
+  const m=fresh();m.skip();m.spawn();
+  assert.equal(m.events.find(e=>e.type==='arrive').source,m.enemies[0]);
+  const e=m.enemies[0];e.timer=0;m.stepEnemy(e,1/30);
+  assert.equal(m.events.find(e=>e.type==='knock').source,e);
+  Object.assign(m.player,{x:0,z:12.32});
+  m.tick(1/30,{forward:1});assert.equal(m.stride,0);
+  m.tick(1/30,{forward:-1});assert.ok(m.stride>0);
+});
+test('The 14 spoken lines fit the bundled mono recording and pan with the camera',()=>{
+  const fs=require('node:fs'),vm=require('node:vm'),Rex={height:R.height};
+  vm.runInNewContext(fs.readFileSync(require.resolve('../ted-zombies/audio.js'),'utf8'),{Rex});
+  const wav=fs.readFileSync(require.resolve('../ted-zombies/voices.wav'));
+  const duration=wav.readUInt32LE(40)/wav.readUInt32LE(28);
+  assert.equal(wav.readUInt16LE(22),1);
+  assert.equal(Object.keys(Rex.dialogue).length,14);
+  let last=0;
+  for(const [start,len,text] of Object.values(Rex.dialogue)){
+    assert.ok(start>=last&&len>0&&text.length>5);last=start+len;
+  }
+  assert.ok(last<=duration);
+  const m=fresh(),source={x:3,z:m.player.z};let location;
+  const node={setPosition:(...v)=>location=v};
+  Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],3);
+  m.player.yaw=Math.PI;Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],-3);
+});
