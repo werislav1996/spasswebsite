@@ -32,3 +32,31 @@ window.boardingFeedback=function(T){
   }
   return {head,clip};
 };
+
+// Purely visual game HUD. The four bars show movement and recent shot pulses.
+// They do not change the camera ray, the hit marker or the sight alignment.
+window.boardingSpread=function(){
+  const spacing={pistol:5,smg:7,ar:8,shotgun:15,lmg:10,sniper:12};
+  let motion=0,pulse=0,previous=null;
+  function reset(){motion=pulse=0;previous=null;}
+  function select(spec){
+    if(previous!==spec){pulse=0;previous=spec;}
+  }
+  function shot(spec){
+    select(spec);
+    pulse=Math.min(17,pulse+5.4+Math.min(6,13*spec.delay)+spec.weight);
+  }
+  function tick(dt,spec,p,stride){
+    select(spec);
+    const target=p.moving*5.5+p.sprint*6+Number(stride.airborne)*8-stride.crouching*2.5;
+    motion+=(target-motion)*(1-Math.exp(-dt*(target>motion?17:10)));
+    pulse*=Math.exp(-dt*7.8);
+  }
+  function gap(spec,aim,calm){
+    select(spec);
+    const idle=(spacing[spec.kind]||8)+2.4*(spec.weight-1);
+    const opening=idle+(motion+pulse)*(calm?.46:1);
+    return Math.max(2,Math.round(Math.min(38,opening)*(1-aim*.83)));
+  }
+  return {reset,shot,tick,gap};
+};

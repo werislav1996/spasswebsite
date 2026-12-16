@@ -1157,7 +1157,7 @@ function label(id,value){
   const el=$(id);if(el.textContent!==value)el.textContent=value;
 }
 // A retriggerable, centre-open X stays legible over both scopes.
-const feedback=boardingFeedback(T);
+const feedback=boardingFeedback(T),spread=boardingSpread(),reticle=$('reticle');
 const hitX=$('hitX'),hitClips=[];
 let hitLength=0;
 function confirmHit(final,head=false){
@@ -1227,7 +1227,7 @@ function saveProgress(chapterStart=false){
   saveUntil=clock+1.7;
 }
 function restoreProgress(resume=false){
-  details94.reset();
+  details94.reset();spread.reset();
   stride.reset();gait.reset();presence.reset();
   const c=checkpoint;setLoadout(c.gear||[0,1]);drops.reset();tedReset=true;story={...c.story,deskDelay:0};
   for(const key of ['pop','star'])if(![0,1,2].includes(story[key]))story[key]=2;stampEnd=0;
@@ -1243,7 +1243,7 @@ function restoreProgress(resume=false){
   if(!resume)stats.retries++;updateObjective();chapterCue();message('Kontrollpunkt · '+currentTask()[0]);
 }
 function reset(){
-  details94.reset();
+  details94.reset();spread.reset();
   tubePower(0);moveBridge(0);stride.reset();gait.reset();presence.reset();airportAI.reset();production.finale(-1);general.hide();
   drops.reset();setLoadout(starting);
   canvas.style.opacity='1';saveUntil=0;$('saved').hidden=true;$('timer').hidden=$('stamp').hidden=true;
@@ -1466,6 +1466,7 @@ function fire(){
   const p=player;
   if(stage<2||stage===8||p.cooldown>0||p.reload||p.swap||arcade.pose(clock)>0)return;
   if(!p.ammo){reload();return;}
+  spread.shot(loadout[p.weapon]);
   p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(equipped[p.weapon]);
   ray.setFromCamera({x:0,y:0},camera);
   if(training){
@@ -1665,7 +1666,9 @@ function hud(){
   const mods=loadout[p.weapon].mods,h=$('hud');
   if(h.dataset.optic!==mods.optic)h.dataset.optic=mods.optic;
   h.classList.toggle('laser',mods.laser&&!p.reload&&!p.swap&&!p.inspect&&hit<=0);
-  label('reticle',aimMix>.92||hit>0||p.inspect?'':'+');
+  const gap=spread.gap(loadout[p.weapon],aimMix,calm)+'px';
+  if(reticle.style.getPropertyValue('--gap')!==gap)reticle.style.setProperty('--gap',gap);
+  reticle.hidden=!!(p.inspect||p.reload||p.swap||arcade.pose(clock));
   campaignHUD();
   drops.update(clock,p,mode==='play'&&stage>=2&&stage<8&&action===0,equipped);
   if(clock>noticeUntil&&$('notice').firstChild)$('notice').replaceChildren();
@@ -1700,7 +1703,7 @@ function step(dt){
   if(stage===2&&clock-story.alarm<2.7&&!calm&&!story.evacuated){
     queued=false;return;
   }
-  move(dt);
+  move(dt);spread.tick(dt,spec,player,stride);
   if(training){
     trainingRoom.tick(clock);arcade.tick(clock);
     if(firing||queued){fire();queued=false;}

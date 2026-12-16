@@ -1,3 +1,41 @@
+// Fixed check-in route through the open aisle west of the queue. The player
+// starts the walk once and cannot reverse it by turning or stepping backwards.
+window.boardingArrival=function(){
+  const route=[[-1.24,13.43],[-3.82,13.88],[-4.47,13.42],[-4.42,11.47],
+    [-4.47,13.42],[-3.82,13.88],[-1.92,13.46],[-1.43,12.5],[-1.43,11.15],[-1.62,9.95],[-1.62,7.15],
+    [-1.14,5.68],[4.95,5.68],[5.47,6.13]];
+  const desk=3,board=route.length-1;
+  const pose={x:0,z:0,walk:0,yaw:0,wave:0};
+  let index=0,goal=0,last=-1;
+  return function update(stage,player,time,reset){
+    const restart=reset||last<0||time<last;
+    const dt=restart?0:Math.min(.08,time-last);last=time;
+    if(restart){
+      index=goal=stage?board:0;
+      [pose.x,pose.z]=route[index];pose.walk=0;
+    }
+    if(stage)goal=board;
+    else if(Math.hypot(player.x+6.15,player.z-10.73)<7.55)goal=desk;
+    let budget=dt*(stage?4.35:2.45);
+    while(index<goal&&budget>0){
+      const [u,v]=route[index+1],dx=u-pose.x,dz=v-pose.z;
+      const distance=Math.hypot(dx,dz);
+      pose.yaw=Math.atan2(dx,dz);
+      if(distance<=budget){pose.x=u;pose.z=v;index++;budget-=distance;}
+      else{pose.x+=dx*budget/distance;pose.z+=dz*budget/distance;break;}
+    }
+    const moving=index<goal;
+    pose.walk+=(Number(moving)-pose.walk)*(1-Math.exp(-dt*14));
+    pose.wave=moving?0:index===0?1:.35;
+    if(!moving){
+      const facing=index===0?.28:index===desk?-1.7:-1.35;
+      const delta=Math.atan2(player.x-pose.x,player.z-pose.z)-facing;
+      pose.yaw=facing+Math.max(-.42,Math.min(.42,Math.atan2(Math.sin(delta),Math.cos(delta))));
+    }
+    pose.done=index===board;
+    return pose;
+  };
+};
 // General Ted • the original cast portrait on a small, articulated parade uniform.
 window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const root=new T.Group();scene.add(root);root.visible=false;
@@ -164,7 +202,8 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   function hide(){root.visible=foot.visible=false;}
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
-  const routePoints=[];
+  const routePoints=[],arrival=window.boardingArrival();
+  let approachingBoard=false;
   function update({player,stage,sector,task,salute=99,reaction,listening,waiting,partner,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
     const signal=salute>=0&&salute<1.75?(calm?.5:Math.sin(Math.PI*salute/1.75)):0;
     flinch=reaction?.flinch||0;recover=reaction?.recover||0;
@@ -196,19 +235,25 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
         !talking&&!waiting&&sector==='tower'&&d<2.6,0,listening?1:0);
       return;
     }
-    if(stage===0){
-      const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
-      x=-1.24-2.82*progress;z=13.43-1.96*progress;
-      walk=progress>0&&progress<1?player.moving:0;wave=progress<.12?1:0;
-      if(search){
-        const t=calm?1:Math.min(1,(time-searchStart)/.87);
-        x=-4.06-.78*t;z=11.47+1.96*t;walk=1-t*t;wave=t;
-      }
+    if(reset||stage!==2||evacuated)approachingBoard=false;
+    if(stage<2||approachingBoard){
+      const next=arrival(stage,player,time,reset);
+      approachingBoard=stage>0&&!next.done;
+      const delta=next.yaw-root.rotation.y;
+      const yaw=reset||last<0||time<last?next.yaw:root.rotation.y+
+        Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-Math.max(0,time-last)*9));
+      last=time;lastStage=stage;routePoints.length=0;
+      const dx=player.x-next.x,dz=player.z-next.z,d2=dx*dx+dz*dz;
+      if(d2<.48||d2>324){root.position.set(next.x,0,next.z);hide();return;}
+      badge.visible=d2>3;
+      const glance=Math.atan2(dx,dz)-yaw;
+      const look=calm?0:Math.max(-.46,Math.min(.46,Math.atan2(Math.sin(glance),Math.cos(glance))));
+      place(next.x,0,next.z,yaw,time,calm?0:next.walk,signal||next.wave,talking,false,look,listening?1:0);
+      return;
     }else if(stage===2&&!evacuated){
       x=4.05-escort*.925;z=7.18;walk=.68;wave=escort<2?.92:.05;
-    }else if(stage===1||stage===2){
-      x=stage===1?Math.min(5.47,player.x+1.6):2.94;z=stage===1?Math.max(6.13,player.z-1.57):5.21;
-      walk=stage===1?player.moving:0;wave=stage===2?1:.35;
+    }else if(stage===2){
+      x=2.94;z=5.21;wave=1;
     }else if(stage===3){
       x=player.x<0?1.08:-1.08;z=Math.max(-6.42,player.z-1.1);
       y=Math.min(2.7,Math.max(0,(4-z)*.3));walk=player.moving;
