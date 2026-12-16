@@ -1485,6 +1485,63 @@ function guest(){
   return {p,update};
 }
 // Animated, fictional ghost-projectors. Render the hands on their own depth layer.
+// Cut-out flashes in the style of the cinema's marquee. Coordinates are
+// centred on the flash, leaving room for the bright core and the hit marker.
+const cutouts=[
+  'M-9 -12 A25 25 0 1 0 -9 12 M9 -12 A25 25 0 1 1 9 12', // double exposure
+  'M-26 15 Q-59 4 -32 -18 Q-42 -45 -13 -39 Q6 -64 20 -32 Q57 -34 39 -4 Q59 25 24 25',
+  'M-55 -20 H-24 V-34 H32 V-20 H55 M-55 20 H-24 V34 H32 V20 H55',
+  'M-58 -27 H58 M-58 27 H58 M-45 -40 h13 m13 0 h13 m13 0 h13 m13 0 h13 M-45 40 h13 m13 0 h13 m13 0 h13 m13 0 h13',
+  'M0 -60 V-18 M-14 -46 L0 -32 L14 -46 M0 60 V18 M-14 46 L0 32 L14 46 M-50 -30 L-16 -10 M50 30 L16 10 M-50 30 L-16 10 M50 -30 L16 -10',
+  'M-25 -25 Q-46 0 -25 25 M-39 -38 Q-69 0 -39 38 M25 -25 Q46 0 25 25 M39 -38 Q69 0 39 38',
+  'M19 -49 A49 49 0 1 0 34 37 Q-21 17 19 -49',
+  'M-48 -14 V-39 H-19 M19 -39 H48 V-14 M-48 14 V39 H-19 M19 39 H48 V14',
+  'M-38 -2 q-18 -21 -3 -25 q14 0 12 19 M-20 -23 q-9 -29 5 -29 q13 1 4 26 M20 -23 q9 -29 -5 -29 q-13 1 -4 26 M38 -2 q18 -21 3 -25 q-14 0 -12 19 M-24 19 Q0 44 24 19',
+  'M-46 7 Q-35 -38 -11 -46 M-48 24 Q-26 -12 -8 -17 M46 -7 Q35 38 11 46 M48 -24 Q26 12 8 17',
+  'M-10 -5 Q-68 -74 -49 -12 Q-40 11 -12 6 Q-42 59 -18 38 L-7 21 M10 -5 Q68 -74 49 -12 Q40 11 12 6 Q42 59 18 38 L7 21',
+  'M-53 18 L-38 -15 L-30 -3 L-13 -27 M53 -18 L38 15 L30 3 L13 27',
+  'M0 -62 L8 -16 L48 -40 L18 -8 L65 0 L18 8 L47 37 M0 62 L-8 16 L-48 40 L-18 8 L-65 0 L-18 -8 L-47 -37',
+  'M-21 -41 Q-44 -25 -38 5 L-53 22 H-18 M21 -41 Q44 -25 38 5 L53 22 H18 M-12 36 Q0 53 12 36',
+  'M-37 7 L-39 -43 L-13 -20 M37 7 L39 -43 L13 -20 M-27 15 L-59 21 M27 15 L59 21 M-24 24 L-51 39 M24 24 L51 39',
+  'M-50 28 L-35 -15 L-22 1 M-8 -18 L0 -62 L8 -18 M22 1 L35 -15 L50 28',
+  'M-49 -10 Q-42 -45 0 -45 Q42 -45 49 -10 M-47 13 L-25 24 L-13 14 M47 13 L25 24 L13 14 M-39 32 Q0 46 39 32',
+  'M-34 21 Q-48 -49 0 -49 Q48 -49 34 21 L30 40 L14 25 L0 43 L-14 25 L-30 40 Z',
+  'M-55 0 L-16 -5 M55 0 L16 5 M0 -58 L-4 -14 M0 58 L4 14 M-29 -29 L-12 -12 M29 29 L12 12',
+  'M-60 -26 L-24 -6 M-38 -49 L-11 -14 M0 -59 V-22 M38 -49 L11 -14 M60 -26 L24 -6 M-48 22 L-21 12 M48 22 L21 12',
+  'M-26 -26 L0 -52 L26 -26 M-26 26 L0 52 L26 26 M-52 0 L-33 -18 M52 0 L33 18',
+  'M-56 19 L-17 -27 M-54 42 L-20 4 M56 -19 L17 27 M54 -42 L20 -4',
+  'M-56 0 L-40 -19 L-30 12 L-14 -8 M56 0 L40 19 L30 -12 L14 8',
+  'M-44 -14 H-25 V-34 M44 -14 H25 V-34 M-44 14 H-25 V34 M44 14 H25 V34',
+  'M-61 0 L-34 -26 M-61 0 L-34 26 M-40 0 L-17 -24 M40 0 L17 24 M61 0 L34 -26 M61 0 L34 26',
+  'M0 -61 V-17 M-53 31 L-15 8 M53 31 L15 8 M-29 -25 Q0 -42 29 -25',
+  'M-37 26 Q-55 7 -32 -35 L-23 -13 Q-7 -29 -8 -58 M8 -18 L29 -47 L30 -21 Q56 -4 37 26',
+  'M-51 -17 Q-28 -44 0 -29 Q28 -44 51 -17 M-51 17 Q-28 44 0 29 Q28 44 51 17',
+  'M-43 -8 A44 44 0 0 1 -8 -43 M8 -43 A44 44 0 0 1 43 -8 M43 8 A44 44 0 0 1 8 43 M-8 43 A44 44 0 0 1 -43 8',
+  'M-59 14 L-35 -25 L-23 -8 L0 -48 L23 -8 L35 -25 L59 14 M-37 26 L-20 11 M37 26 L20 11'
+];
+function flareArt(id,level){
+  const key='flare:'+id+':'+level;
+  if(mats.has(key))return mats.get(key);
+  const color=level?boosted:gear[id].color;
+  const map=tex(160,160,g=>{
+    g.translate(80,80);
+    const path=new Path2D(cutouts[id]);
+    g.lineJoin=g.lineCap='round';g.strokeStyle=color;
+    g.shadowBlur=11;g.shadowColor=color;g.lineWidth=7;g.stroke(path);
+    g.shadowBlur=0;g.strokeStyle=core;g.lineWidth=2;g.stroke(path);
+    if(level>=2){
+      g.strokeStyle=R.tierColors[level];g.lineWidth=3;
+      for(let i=0;i<level*4;i++){
+        g.rotate(tau/(level*4));g.beginPath();g.moveTo(62,0);g.lineTo(69+(i%2)*6,0);g.stroke();
+      }
+    }
+    const grad=g.createRadialGradient(0,0,0,0,0,33);
+    grad.addColorStop(0,core);grad.addColorStop(.35,color+'bd');grad.addColorStop(1,color+'00');
+    g.fillStyle=grad;g.fillRect(-34,-34,68,68);
+  });
+  const material=new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  mats.set(key,material);return material;
+}
 function propModel(camera){
   const rig=group(camera),pivot=group(rig),grip=group(rig),support=group(rig);
   // Grazing highlights, shallow pits and patchy edge wear on the foreground props.
@@ -1587,18 +1644,18 @@ function propModel(camera){
   const grasp=glove(grip,false),reachHand=glove(support,true);
   // Dimensions and motion cues for the twelve wall models, in catalogue order.
   const standards=[
-    [.27,.061,blue, .74,.86,.70,.015,.91,1.3],
-    [.57,.103,leather,1.18,1.51,-.27,-.013,1.16,.72],
-    [.345,.07,tin,.89,1.12,.81,.035,.95,1.06],
-    [.375,.076,graphite,.88,.39,.43,.024,.76,1.52],
-    [.41,.079,cloth,.94,.44,.55,.017,.89,1.33],
-    [.55,.085,graphite,1.1,.66,.82,.033,1.12,1.2],
-    [.342,.071,leather,.83,.36,-.27,.02,.89,1.63],
-    [.51,.088,blue,1.04,.54,.75,.011,1.06,1.31],
-    [.61,.101,cloth,1.35,1.13,.67,.057,1.27,.82],
-    [.636,.116,tin,1.27,1.39,.36,-.022,1.31,.81],
-    [.596,.082,edge,1.11,.82,.93,.012,1.05,1.11],
-    [.67,.108,leather,1.44,1.07,.54,.044,1.19,.87]
+    [.27,.061,blue, .74,.86,.70,.015,1.3],
+    [.57,.103,leather,1.18,1.51,-.27,-.013,.72],
+    [.345,.07,tin,.89,1.12,.81,.035,1.06],
+    [.375,.076,graphite,.88,.39,.43,.024,1.52],
+    [.41,.079,cloth,.94,.44,.55,.017,1.33],
+    [.55,.085,graphite,1.1,.66,.82,.033,1.2],
+    [.342,.071,leather,.83,.36,-.27,.02,1.63],
+    [.51,.088,blue,1.04,.54,.75,.011,1.31],
+    [.61,.101,cloth,1.35,1.13,.67,.057,.82],
+    [.636,.116,tin,1.27,1.39,.36,-.022,.81],
+    [.596,.082,edge,1.11,.82,.93,.012,1.11],
+    [.67,.108,leather,1.44,1.07,.54,.044,.87]
   ];
   const designs=[],lengths=[.29,.59,.42,.62,.51,.48,.39,.55,.254,.338,.411,.389,.602,.509,.483,.418,.532,.562];
   const enamelMap=tex(256,128,(g,w,h)=>{
@@ -1753,9 +1810,22 @@ function propModel(camera){
       }
       batch(layer);inlays.push(layer);
     }
+    // Heat shines through the Guss vents without recolouring the level trim.
+    let vents;
+    if(id===26){
+      const housing=group(root),metal=new T.MeshBasicMaterial({color:'#ff6b19'});
+      for(const side of [-1,1])for(let j=0;j<8;j++){
+        const z=-d*.67+j*.023;
+        box(housing,side*(w*.54+.013),.034,z,.005,.039,.008,metal).rotation.x=-.33;
+        box(housing,side*w*.54,.070,z,.017,.004,.009,metal);
+      }
+      batch(housing);
+      const haze=glow(housing,-w*.69,.072,-d*.49,.41,.21,'#ff481b',.76);
+      housing.visible=false;vents={housing,metal,haze};
+    }
     const flash=glow(root,0,.02,-d,.52,.52,'#ffae4a',.93);
     const spark=glow(root,0,.02,-d,.26,.26,'#fff4cb',1);
-    return {root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm};
+    return {root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
   }
   let lastShot=0,impulse=0,roll=0,current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
   const drink=group(camera),glassMat=new T.MeshPhongMaterial({color:0x176347,shininess:95});
@@ -1773,13 +1843,25 @@ function propModel(camera){
   const seen=new Set();
   const smokeMat=new T.SpriteMaterial({map:fade('#dedbd3').map,transparent:true,depthWrite:false,opacity:0});
   const plume=new T.Sprite(smokeMat);rig.add(plume);
-  // Signed arcs, lift, phase and speed determine the individual animation curves.
+  // Signed arcs, lift and speed determine the individual animation curves.
   const profiles=[
-    [.62,.014,.91,1.26],[-.24,-.007,1.03,.76],[.45,.021,.78,1.43],[.81,.035,1.21,1.22],
-    [-.34,.045,1.08,.93],[.23,-.032,.91,.73],[-.55,.049,1.18,.85],[.57,.06,1.28,.7],
-    [.85,.032,.76,1.38],[-.32,.042,1.14,.86],[.48,.016,.88,1.45],[.94,.026,1.07,1.33],
-    [.38,.024,1.25,.91],[.63,.035,1.26,.72],[-.21,.038,1.12,.84],[.7,.025,.91,.86],
-    [.36,.052,1.31,.64],[-.27,.051,1.08,.81]
+    [.62,.014,1.26],[-.24,-.007,.76],[.45,.021,1.43],[.81,.035,1.22],
+    [-.34,.045,.93],[.23,-.032,.73],[-.55,.049,.85],[.57,.06,.7],
+    [.85,.032,1.38],[-.32,.042,.86],[.48,.016,1.45],[.94,.026,1.33],
+    [.38,.024,.91],[.63,.035,.72],[-.21,.038,.84],[.7,.025,.86],
+    [.36,.052,.64],[-.27,.051,.81]
+  ];
+  // Signed yaw, upward snap, roll on return and oscillation speed.
+  // These only animate the prop. Camera aim and hit detection remain independent.
+  const response=[
+    [-.064,.06,.19,21],[.012,-.025,-.11,14],[.055,.024,-.13,38],[-.048,.011,.17,31],
+    [.016,.023,-.15,17],[-.01,-.033,.08,12],[.084,.021,.16,16],[-.09,.051,.1,13],
+    [.088,.028,-.18,39],[-.057,.046,.19,19],[.003,-.026,.09,42],[.067,.009,-.17,34],
+    [-.008,.041,-.04,24],[.014,.032,.17,10],[-.072,.04,-.11,28],[.063,-.04,.15,12],
+    [.047,.068,-.14,16],[-.07,-.022,-.19,15],[-.045,.084,.12,26],[.018,.027,-.08,13],
+    [.059,.052,-.086,18],[-.022,.009,.065,37],[.067,.025,-.079,33],[-.024,.039,.071,25],
+    [.036,-.012,-.062,41],[-.039,.027,.14,32],[.027,-.022,-.16,20],[-.041,.017,.12,15],
+    [.006,.059,-.067,23],[-.047,.008,.082,17]
   ];
   const view=(m,t,k,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
@@ -1800,10 +1882,17 @@ function propModel(camera){
     const job=m.pack?.item===a?m.pack:null,press=job?R.clamp((R.cycleTime-job.left)*3.7,0,1):0;
     rig.visible=press<1;if(!rig.visible)mirrored.visible=false;
     v.root.visible=true;v.accent.color.set(a.plus?R.tierColors[a.level]:gear[a.id].color);
+    if(v.vents){
+      const {housing,metal,haze}=v.vents,heat=a.heat||0;
+      housing.visible=heat>0;
+      metal.color.setRGB(.09+heat*.91,.01+heat*heat*.35,.006);
+      haze.visible=heat>.34&&!still;
+      haze.scale.set(.48*heat,.24*heat,1);
+    }
     const standard=standards[gear[current].wallIndex];
-    const [twist,lift,phase,tempo]=standard?standard.slice(5):profiles[current];
+    const [twist,lift,tempo]=standard?standard.slice(5):profiles[current];
     const raw=m.reload?R.clamp(1-m.reload/m.reloadDuration,0,1):0;
-    const f=raw**phase;
+    const f=raw**gear[current].reloadPhase;
     v.motif.visible=a.plus;
     if(a.plus){
       v.enamel.color.set(R.tierColors[a.level]).multiplyScalar(still?1:.95+.2*Math.sin(t*3));
@@ -1903,6 +1992,14 @@ function propModel(camera){
     const echo=still?0:Math.sin(age*19/weightFactor)*Math.exp(-age*7.3/weightFactor);
     rig.position.y+=echo*.012*weightFactor;
     rig.rotation.z+=echo*.037*twist;
+    const [yaw,snap,twirl,frequency]=response[current];
+    const side=(current===22||current===27)&&a.beat===2?-1:1;
+    const swing=still?0:Math.sin(age*frequency)*Math.exp(-age*9)*(1-.6*scope);
+    const force=kick*(1-.7*scope)*(a.special?1.27:1);
+    rig.rotation.y+=yaw*side*(force+.68*swing);
+    rig.rotation.x+=snap*force;
+    rig.rotation.z+=twirl*swing*side;
+    rig.position.x+=yaw*.22*swing;
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
     rig.position.y-=press*.38;
@@ -1910,6 +2007,7 @@ function propModel(camera){
     const z=gear[current].family===0?.018:-.153;
     grip.position.set(.019,-.119,.069);support.position.set(-.058-.151*draw-.036*arc,-.106-.106*draw+.036*settle+.04*reach,z+.097*draw-.05*reach);
     support.rotation.set(-.35+.88*draw-.36*reach,-.31-.35*draw,.43+.43*draw+.14*arc);
+    grip.rotation.z=0;
     // Different performances for the animated film, frost, mint and sound props.
     switch(current){
       case 0:support.position.x-=.036*wind;support.rotation.y+=.47*windBack;break;
@@ -1930,6 +2028,19 @@ function propModel(camera){
       case 15:rig.rotation.y-=.32*arc;support.position.y+=.112*reach;break;
       case 16:support.position.x-=.124*wind;support.position.y+=.17*reach;break;
       case 17:support.rotation.y-=1.04*arc;rig.rotation.z+=.37*windBack;break;
+      // The wall props have individual gestures on top of the family pose.
+      case 18:grip.rotation.z-=.34*wind;support.position.x+=.074*reach;rig.rotation.x+=.18*windBack;break;
+      case 19:support.position.y-=.073*arc;support.position.z-=.085*windBack;rig.rotation.z-=.27*draw;break;
+      case 20:rig.rotation.z+=.38*wind;support.position.y+=.091*reach;support.rotation.z-=.77*windBack;break;
+      case 21:rig.position.x-=.054*wind;support.rotation.x+=.63*arc;support.position.x+=.058*windBack;break;
+      case 22:support.position.z+=.056*flutter;support.rotation.y+=.83*reach;rig.rotation.y-=.23*windBack;break;
+      case 23:rig.rotation.z-=.35*wind;support.position.x-=.082*arc;support.rotation.x-=.63*reach;break;
+      case 24:rig.rotation.x-=.29*wind;support.position.y+=.092*arc;support.rotation.z-=.92*windBack;break;
+      case 25:support.position.y+=.038*flutter;support.rotation.y+=.77*arc;rig.rotation.z+=.15*flutter;break;
+      case 26:rig.position.y+=.042*wind;support.rotation.z-=1.18*tilt;support.position.z-=.136*windBack;break;
+      case 27:rig.rotation.y+=.27*arc;support.position.x+=.064*flutter;support.rotation.x-=.65*reach;break;
+      case 28:rig.rotation.x+=.24*wind;support.rotation.z-=.67*reach;support.position.z-=.104*settle;break;
+      case 29:support.position.y+=.113*windBack;support.position.x-=.073*wind;rig.rotation.y+=.34*reach;break;
     }
     if(standard){
       const family=gear[current].family;
@@ -1965,11 +2076,15 @@ function propModel(camera){
     v.emblem.visible=!standard;
     v.emblem.rotation.z=-(m.shots%18)*.37-tau*smooth(f)-kick*1.8+(current===3||current===7?t*.8:0);
     v.cell.position.set(support.position.x+.058,support.position.y-.014,support.position.z);
-    v.cell.rotation.z=draw*.48;v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
+    v.cell.rotation.set(.4*windBack*twist,reach*twist,draw*(.48+twist*.47));v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
     v.unit.rotation.z=follow*.045*twist;v.unit.rotation.x=follow*.05;
     v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
-    v.lens.rotation.z=.16*Math.sin(t*2+f*tau);v.flash.visible=!still&&kick>.12;v.spark.visible=kick>.13;
-    if(v.flash.visible){v.flash.scale.set(.32+k*.19,.24+k*.22,1);v.spark.scale.set(.16,.2,1)}
+    v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
+    v.spark.material=flareArt(current,a.level);
+    const size=(still?.084:scope>.5?.129:.172)*(1+.055*a.level)*(a.special?1.13:1)*(1+.2*rawKick);
+    v.spark.scale.set(size,size,1);
+    v.flash.visible=!still&&kick>.12;v.spark.visible=kick>.13;
+    if(v.flash.visible)v.flash.scale.set(.29+k*.16,.21+k*.18,1);
     v.charm.rotation.y=-(.11+present*1.39);
     if(current===10){
       v.charm.position.y=-.028*scope;
@@ -1992,10 +2107,12 @@ function propModel(camera){
       mirrored.scale.copy(rig.scale);
       const twinGrip=mirrored.children[1];twinGrip.position.copy(grip.position);twinGrip.scale.x=-1;
       twin.children[1].position.z=left?rawKick*.038:0;
+      twin.children[2].rotation.copy(v.cell.rotation);
       twin.children[2].position.copy(v.cell.position);twin.children[2].position.x*=-1;
       const twinFlash=twin.children[v.root.children.indexOf(v.flash)];
       twinFlash.visible=!still&&left&&rawKick>.35;twinFlash.material=v.flash.material;
-      twin.children[v.root.children.indexOf(v.spark)].visible=left&&rawKick>.13;
+      const twinSpark=twin.children[v.root.children.indexOf(v.spark)];
+      twinSpark.material=v.spark.material;twinSpark.scale.copy(v.spark.scale);twinSpark.visible=left&&rawKick>.13;
     }
     camera.fov=70-12*scope+3*run;camera.updateProjectionMatrix();
     return left?twin.children[v.root.children.indexOf(v.flash)]:v.flash;
@@ -2314,8 +2431,8 @@ class Theater{
       return;
     }
     const laser=e.id===10,boxShot=gear[e.id].source==='box';
-    const width=laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008;
-    const tint=e.level?boosted:laser?'#99ff60':boxShot?e.color:'#ffdfac';
+    const width=(laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008)*(e.special?1.42:1);
+    const tint=e.level?boosted:laser?'#99ff60':e.heat>.45?'#ff661c':boxShot||e.special?e.color:'#ffdfac';
     for(const hit of e.ends){
       const end=new T.Vector3(hit.x,hit.y,hit.z);
       const start=traceStart(local,end,this.camera);
@@ -2324,6 +2441,13 @@ class Theater{
       if(e.level)box(line,0,0,0,3,3,1,rim);
       line.position.lerpVectors(start,end,.5);line.lookAt(end);
       this.fx.push({obj:line,t:laser?.052:e.id===12?.19:e.id===3?.146:.073});
+      // Guests already have a hit marker. Keep the extra print on scenery only.
+      if(!this.reduced&&e.special&&!e.target&&this.quality>=.7){
+        const emblem=new T.Sprite(flareArt(e.id,e.level));
+        emblem.position.copy(end).lerp(start,.02);
+        emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*line.scale.z));
+        this.scene.add(emblem);this.fx.push({obj:emblem,t:.18});
+      }
       if(boxShot&&!this.reduced){
         if([0,2,3,7,8,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
         const count=this.quality<.7?0:e.swarm?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
@@ -2394,6 +2518,19 @@ class Theater{
     }else if(e.type==='arc'){
       const from=new T.Vector3(e.source.x,altitude(e.source)+1.22,e.source.z);
       const to=new T.Vector3(e.target.x,altitude(e.target)+1.28,e.target.z);
+      if(e.id===22){
+        // A broken line between the contacts distinguishes Transit from a fan of straight arcs.
+        let tip=from;
+        for(let j=1;j<=5;j++){
+          const q=from.clone().lerp(to,j/5);
+          if(j<5)q.y+=j%2?.16:-.12;
+          const spark=box(this.scene,0,0,0,.031,.031,tip.distanceTo(q),flat(e.level?core:ice));
+          if(e.level)box(spark,0,0,0,2.6,2.6,1,rim);
+          spark.position.lerpVectors(tip,q,.5);spark.lookAt(q);
+          this.fx.push({obj:spark,t:.19});tip=q;
+        }
+        return;
+      }
       const line=box(this.scene,0,0,0,.031,.031,from.distanceTo(to),flat(e.level?core:gear[e.id].color));
       if(e.level)box(line,0,0,0,2.5,2.5,1,rim);
       line.position.lerpVectors(from,to,.5);line.lookAt(to);

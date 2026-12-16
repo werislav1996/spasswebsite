@@ -168,11 +168,14 @@ function guide(){
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
   }else if(tab==='store'){
-    html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Die Anzeige zeigt Magazin / Reserve. Beide wachsen mit jeder Stufe. Ab Goldkopie leuchten die Spuren rot und der Schuss klingt anders. Polarlicht und Premiere schalten die unten gezeigten Extras frei.</p>'+
+    html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Die Anzeige zeigt Magazin / Reserve. Beide wachsen mit jeder Stufe. Ab Goldkopie leuchten die Spuren rot und der Schuss klingt anders. Jedes Modell hat eine eigene Fähigkeit. Die drei Zeilen darunter zeigen, was an der Presse dazukommt.</p>'+
       '<p><strong>Waffenbox · 950 Punkte</strong> · Nach drei Sekunden hast du zehn Sekunden zum Zugreifen. Nur die Box enthält Superwaffen. Nach fünf Ziehungen ohne Wunderwaffe ist die nächste garantiert. Ein Tausch braucht zwei Bestätigungen.</p>'+
       R.families.map((family,n)=>'<h3 class="family">'+family+'</h3>'+R.gear.filter(g=>g.family===n).map(g=>{
         const wall=R.sites.find(s=>s.kind==='wall'&&s.id===g.id);
-        return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description+' · II '+g.levels[2].effect+' · III '+g.levels[3].effect);
+        const origin=wall?R.rooms[wall.r]+' · '+(g.cost?g.cost+' P':'Gratis'):'Nur Box';
+        const levels=g.levels.slice(1).map((v,i)=>'<span style="--tier:'+R.tierColors[i+1]+'"><em>'+R.stages[i+1]+'</em>'+v.effect+'</span>').join('');
+        return '<article class="model"><header><b>'+g.name+'</b><small>→ '+g.better+'<br>'+origin+'</small></header>'+
+          '<div>'+g.description+'<div class="tiers">'+levels+'</div></div></article>';
       }).join('')).join('');
   }else{
     html='<p><strong>Perk-O-Cola</strong> · Vier Plätze. Katzenleben funktioniert auch ohne Strom und bringt dich nach drei Sekunden automatisch zurück. Die übrigen Flaschen benötigen den Hebel im Saal.</p>'+
@@ -392,6 +395,8 @@ function hud(force=false){
   show('skip',m.countdown>0&&m.round>0&&!m.canCall());txt('skip',opts.touchOpt?'Weiter ›':'N · Nächste Runde');
   const busy=m.pack?.item===a;
   txt('mag',busy?'⚙':m.reload?'…':a.ammo);txt('reserve',busy?'':' / '+a.reserve);
+  const bonus=busy||m.reload?'':R.meter(a,t);
+  txt('ability',bonus);$('ability').classList.toggle('hot',a.id===26&&a.heat>=1||a.id===18&&a.ammo===1);
   txt('device',R.displayName(a));$('device').style.color=a.plus?R.tierColors[a.level]:g.wonder?g.color:'';
   const pack=m.pack;show('press',!!pack);
   if(pack){
@@ -399,7 +404,7 @@ function hud(force=false){
     $('pressBar').style.width=100*(1-pack.left/R.cycleTime)+'%';
     $('press').style.color=R.tierColors[pack.next];
   }
-  txt('slotinfo',(a.id===20?(R.profile(a).single?'Einzel · ':'Auto · '):'')+'0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
+  txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
   const drinks=[...m.perks].join(',');
   if($('drinks').dataset.content!==drinks){
     $('drinks').dataset.content=drinks;
@@ -416,7 +421,7 @@ function hud(force=false){
   if(busy)txt('hint',m.slots[1-m.slot]?'⇄ Zweiter Platz verfügbar':'Das Modell kommt automatisch zurück');
   else if((s?.kind==='phone'&&m.calls.has(s.id)&&m.lineBusy>0)||(s?.kind==='trap'&&m.traps[s.id].left>0))txt('hint','');
   else if(m.inspection){
-    const effect=a.plus||a.id===20||g.burst?R.profile(a).effect:g.description;
+    const effect=R.profile(a).effect;
     txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family])+' · '+R.capacityText(a)+'\n'+effect);
   }else if(s?.kind==='perk'){
     const [name,price,effect]=R.perks[s.id];
@@ -425,6 +430,9 @@ function hud(force=false){
     const price=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
     const next=(m.power?'E  /  ':'Kein Strom · ')+d.title+price;
     txt('hint',m.pack||!d.cost?d.locked+'\n'+R.profile(a).effect+' · '+R.capacityText(a):next);
+  }else if(d&&d.take!==null&&!d.locked){
+    const cost=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
+    txt('hint','E  /  '+d.title+cost+'\n'+R.gear[d.take].description);
   }else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';

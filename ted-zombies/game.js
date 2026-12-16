@@ -11,9 +11,9 @@ const stages=['Serie','Goldkopie','Polarlicht','Premiere'];
 const upgradePrices=[4000,7500,12000],cycleTime=2.65;
 const tierColors=['#cbdce2','#ffd578','#73f7ee','#ef89ff'];
 const boxModels=[
-  ['REX 1917',0,16,80,.23,39,'Martin & Ted','#efce91',0,'Zwei abwechselnde Lichtblitze nach der ersten Aufwertung.'],
+  ['REX 1917',0,16,80,.23,39,'Martin & Ted','#efce91',0,'Jeder zweite Treffer schickt einen Funken zum nächsten Gast.'],
   ['Popcorn-Popper',0,9,72,1.10,180,'Karamellsturm','#ffbd4e',3,'Langsame Maiskugel. Platzt beim ersten Kontakt in einer Popcornwolke.'],
-  ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663',1,'Schneller Takt. Mit Goldabo leuchtet jedes fünfte Ticket doppelt.'],
+  ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663',1,'Jedes fünfte Ticket verursacht 50 % mehr Schaden.'],
   ['Filmspuler',1100,46,230,.093,38,'Rückspule','#d89cff',2,'Filmstreifen treffen zwei Gäste hintereinander.'],
   ['Frostlicht',1100,22,154,.17,68,'Gletscherstern','#8ddfff',2,'Bremst die Untoten mit eisigem Licht.'],
   ['Bassbox',1500,10,90,.48,140,'Echo','#ff9b42',3,'Ein tiefer Akkord erfasst mehrere Gäste gleichzeitig.'],
@@ -23,7 +23,7 @@ const boxModels=[
   ['Schattenkuss',900,8,64,.41,112,'Mitternacht','#f999cb',0,'Ein Schatten wiederholt jeden Treffer kurz darauf.'],
   ['Neonfalter',0,38,228,.08,24,'Lichtermeer','#99f42d',1,'Laser-MP · Jeder sechste Impuls weckt einen Lichtschwarm.'],
   ['Blitzbillett',1450,24,168,.126,37,'Freifahrt','#ffb641',1,'Blitze springen zwischen dicht stehenden Gästen.'],
-  ['Nordstern',1800,14,112,.32,108,'Sternbild','#769dff',2,'Ein Stern durchquert eine ganze Reihe.'],
+  ['Nordstern',1800,14,112,.32,108,'Sternbild','#769dff',2,'Ein Stern durchquert bis zu vier Gäste in einer Reihe.'],
   ['Donnerglocke',2200,7,56,.66,201,'Mitternachtschor','#fa954b',4,'Ein Glockenschlag betäubt die erste Reihe.'],
   ['Teds Katzenstrahl',0,10,60,.53,85,'Neun Leben','#7affd6',5,'Verwandelt die Untoten kurz in harmlose Katzen.',{rare:true}],
   ['Dianas Mittelfinger',0,8,48,.69,167,'Freie Fahrt','#f7609a',5,'Stösst nahe Gegner mit einer kreisförmigen Druckwelle zurück.',{rare:true}],
@@ -31,18 +31,23 @@ const boxModels=[
   ['Laras Geisterprojektor',0,6,36,.85,116,'Doppelbelichtung','#b58aff',5,'Ruft ein kämpfendes Geisterbild herbei.',{rare:true}],
 ];
 const wallModels=[
-  ['Colt',0,16,80,.23,39,'Silberstreif','#ead7ac',0,'Startpistole · An der Kasse gratis. Erholt ihren Vorrat langsam selbst.',{starter:true}],
-  ['Kurzlauf',450,6,48,.55,127,'Abendrot','#e7ac79',3,'Breiter Streukreis · Nah stark, ab 12 m ohne Wirkung.'],
-  ['Loge',650,10,80,.36,76,'Empore','#efe1cb',0,'Satter Einzelimpuls und ruhiger Rhythmus.'],
-  ['Express',450,32,192,.091,24,'Nachtzug','#b1d3d4',1,'Kompakte MP mit schnellem Takt.'],
-  ['Transit',900,30,180,.097,35,'Durchfahrt','#9bc5ba',1,'Kurze Zweiergruppen mit kleiner Pause.'],
-  ['Werk 1',1100,30,210,.123,49,'Meisterstück','#e5c390',2,'Gleichmässige Folge, schnelle Rückkehr zur Mitte.'],
-  ['Sprint',1250,24,192,.065,29,'Hundertstel','#e1ae8a',1,'Hoher Takt, knapp bemessener Vorrat.'],
-  ['Takt 3',1100,33,198,.084,51,'Dreiklang','#8fc3ca',2,'Drei Impulse, dann eine kurze Pause.'],
-  ['Guss',1450,70,280,.147,59,'Eisenwerk','#a9bba3',4,'Ruhiger Dauertakt, grosse Reserve, langer Wechsel.'],
-  ['Parkett',1500,8,64,.25,159,'Orchester','#dcc498',3,'Zwei schnelle Fächer · Engerer Kreis, bis 17 m.'],
-  ['Fokus',1800,24,168,.185,88,'Nahaufnahme','#b8cfda',2,'Präzise Einzelfolge für lange Sichtachsen.'],
-  ['Gipfel',2200,96,384,.115,56,'Viertausender','#dca583',4,'Tiefer Puls, grösster Vorrat und schwerer Wechsel.']
+  ['Colt',0,16,80,.23,39,'Silberstreif','#ead7ac',0,'Letzter Schuss im Magazin ×3. Die Gratispistole regeneriert Reserve.',{starter:true}],
+  ['Kurzlauf',450,6,48,.55,127,'Abendrot','#e7ac79',3,'Stoppt Gäste aus der Nähe. Bis 12 m, mit breitem Fächer.'],
+  ['Loge',650,10,80,.36,76,'Empore','#efe1cb',0,'Ein Schuss pro Tastendruck. Ab Polarlicht automatisch.'],
+  ['Express',450,32,192,.091,24,'Nachtzug','#b1d3d4',1,'Wird mit jedem Schuss in der Serie schneller.'],
+  ['Transit',900,30,180,.097,35,'Durchfahrt','#9bc5ba',1,'Zwei Treffer einer Folge zünden einen Lichtbogen.'],
+  ['Werk 1',1100,30,210,.123,49,'Meisterstück','#e5c390',2,'Bis zu drei Treffer in Folge verengen das Kreuz. Ein Fehlschuss beendet die Serie.'],
+  ['Sprint',1250,24,192,.065,29,'Hundertstel','#e1ae8a',1,'Beim Feuern bewegst du dich 12 % schneller.'],
+  ['Takt 3',1100,33,198,.084,51,'Dreiklang','#8fc3ca',2,'Dreierfolge. Jeder dritte Treffer löst einen Druckimpuls aus.'],
+  ['Guss',1450,70,280,.147,59,'Eisenwerk','#a9bba3',4,'Glüht bei Dauerfeuer. Volle Glut bringt 15 % mehr Schaden.'],
+  ['Parkett',1500,8,64,.25,159,'Orchester','#dcc498',3,'Der zweite Fächer schiebt nahe Gäste zurück. Bis 17 m.'],
+  ['Fokus',1800,24,168,.185,88,'Nahaufnahme','#b8cfda',2,'Kopftreffer geben einen Schuss ins Magazin zurück.'],
+  ['Gipfel',2200,96,384,.115,56,'Viertausender','#dca583',4,'Jeder Abschuss zieht bis zu drei Schüsse aus der Reserve ins Magazin.']
+];
+// The hand pose and the five reload cues use the same non-linear clock.
+const reloadPhase=[
+  .91,1.03,.78,1.21,1.08,.91,1.18,1.28,.76,1.14,.88,1.07,1.25,1.26,1.12,.91,1.31,1.08,
+  .91,1.16,.95,.76,.89,1.12,.89,1.06,1.27,1.31,1.05,1.19
 ];
 const gear=[...boxModels.map(row=>({source:'box',row})),...wallModels.map((row,wallIndex)=>({source:'wall',row,wallIndex}))].map(({row,source,wallIndex},id)=>{
   const [name,cost,cap,stock,interval,damage,better,color,family,description,{starter=false,rare=false}={}]=row;
@@ -62,24 +67,46 @@ const gear=[...boxModels.map(row=>({source:'box',row})),...wallModels.map((row,w
     [.005,.029,.014,.07,.145,.32,34,34,1,1.56],[.019,.061,.017,.143,.27,.55,34,34,1,2.46]
   ][id];
   return {name,cost:wall?cost:0,cap,stock,interval,damage,better,color,family:wall?family:wonder?5:6,
-    description,id,wonder,source,wallIndex,rare,starter,base,move,bump,max,recover,focus,range,near,pellets,load,burst,
+    description,id,wonder,source,wallIndex,reloadPhase:reloadPhase[id],rare,starter,base,move,bump,max,recover,focus,range,near,pellets,load,burst,
     reticle:pellets>1?'ring':id===15||id===17?'halo':'cross'};
 });
 const starter=gear.find(g=>g.starter).id;
 const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
 // Compute the four variants once. The press, inventory and HUD use
 // the same numbers, including rounding for small magazines and burst groups.
+// The three press cards name the change from the previous level.
+// The base behaviour is described by the model itself.
 const upgradeEffects=[
-  'Duo · jeder 3. Treffer springt weiter','Grössere Popcornwolke','Jedes dritte Ticket zählt doppelt',
-  'Filmstreifen trifft vier Gäste','Frostwelle um den Treffer','Breitere Schallwelle',
-  'Längerer Lockruf','Längere Zeitlupe','Funke springt weiter',
-  'Zweites Schattenecho','Schwarm bei jedem 4. Impuls','Zwei zusätzliche Lichtbögen',
-  'Stern trifft sechs Gäste','Längere Betäubung','Längere Katzenverwandlung',
-  'Stärkere Druckwelle','Köder lockt aus grösserer Entfernung','Geister bleiben länger',
-  'Erster Schuss nach kurzer Ruhe präziser','Explosivmunition','Auto · jeder 4. Treffer explodiert',
-  'Drei ruhige Schüsse nach dem Laden','Kürzere Pause zwischen Zweierfolgen','Kreuz schliesst schneller',
-  'Schnellerer Dauertakt','Kürzere Pause zwischen Dreierfolgen','Weniger Streuung bei Dauerfeuer',
-  'Engerer zweiter Fächer','Treffer beruhigt das Kreuz','5 Reserve pro Abschuss'
+  ['Duo · Funken bei jedem Treffer','Funke erreicht drei Gäste','Jeder 3. Treffer verbindet bis zu sechs'],
+  ['Grössere Popcornwolke','Grössere Wolke · schnellerer Takt','Riesige Popcornwolke'],
+  ['Jedes 5. Ticket zählt doppelt','Doppelwert bei jedem 4. Ticket','Doppelwert bei jedem 3. Ticket'],
+  ['Lichtbögen hinter der Reihe','Filmstreifen trifft drei Gäste','Filmstreifen trifft vier Gäste'],
+  ['Frost springt über','Vier Sekunden Kälte','Frostwelle um den Treffer'],
+  ['Verstärkter Bass','Breiterer Schallkegel','Schallwelle trifft bis zu acht'],
+  ['Grösserer Lockradius','Lockruf dauert 5,5 Sekunden','Lockruf dauert 7 Sekunden'],
+  ['Drei Sekunden Zeitlupe','Vier Sekunden Zeitlupe','Sieben Sekunden Zeitlupe'],
+  ['Funke trifft zwei Nachbarn','Funke trifft drei Nachbarn','Vier Funken mit mehr Reichweite'],
+  ['Schnelleres Schattenecho','Echo nach 0,19 Sekunden','Zweites Schattenecho'],
+  ['Roter Laser · stärkerer Schwarm','Schwarm bei jedem 5. Impuls','Schwarm bei jedem 4. Impuls'],
+  ['Vier zusätzliche Lichtbögen','Fünf zusätzliche Lichtbögen','Acht zusätzliche Lichtbögen'],
+  ['Stern trifft fünf Gäste','Schnellere Sternfolge','Stern trifft sechs Gäste'],
+  ['Grösserer Schallradius','Längere Betäubung','Betäubt für 2,3 Sekunden'],
+  ['Bis zu fünf Katzen','Bis zu sechs Katzen','Acht Sekunden Verwandlung'],
+  ['Grössere Druckwelle','Mehr Reichweite und Tempo','Stärkerer Rückstoss der Gäste'],
+  ['Köder bleibt länger','Lockradius wächst auf 10 m','Lockradius wächst auf 12 m'],
+  ['Geist bleibt sechs Sekunden','Zwei Geister gleichzeitig','Geister bleiben elf Sekunden'],
+  ['Letzter Schuss ×4','Schnellere Folge · letzter ×4','Ruhiger Auftakt · letzter ×5'],
+  ['Längerer Stopp im Nahbereich','Schnellere Schrotfolge','Explosivmunition'],
+  ['Jeder 2. Treffer verstärkt','Automatik','Auto · jeder 4. Treffer explodiert'],
+  ['Schneller auf Höchsttempo','25 % schneller','Drei ruhige Schüsse nach dem Laden'],
+  ['Längerer Lichtbogen','Zweiter Stromsprung','Kürzere Pause · drei Stromsprünge'],
+  ['Vier Präzisionsstufen','Fünf Präzisionsstufen','Kreuz schliesst schneller'],
+  ['16 % mehr Lauftempo','20 % mehr Lauftempo','24 % mehr Lauftempo · höherer Takt'],
+  ['Grösserer Druckimpuls','Stärkerer Druckimpuls','Schnellere Folgen · grosse Welle'],
+  ['Glut bringt 20 % mehr Schaden','Glut bringt 25 % mehr Schaden','30 % Glutbonus · ruhigere Serie'],
+  ['Breitere zweite Welle','Stärkerer Schub','Engerer zweiter Fächer · grosse Welle'],
+  ['Kopftreffer gibt auch Reserve','Mehr Reserve pro Kopftreffer','Treffer beruhigt das Kreuz'],
+  ['Vier aus der Reserve je Abschuss','Fünf aus der Reserve je Abschuss','Sechs nachfüllen · fünf Reserve dazu']
 ];
 const capacities={wall:[[100,100],[125,125],[150,150],[175,200]],box:[[100,100],[110,115],[120,130],[130,150]]};
 for(const g of gear){
@@ -96,14 +123,33 @@ for(const g of gear){
     if(g.id===21&&level>=2)tempo=.8;
     if(g.id===10)tempo=1;
     if(g.id===24&&level===3)tempo=.74;
-    const second=g.id===20?'Automatik':g.id===21?'25 % schneller':g.id===10?'Schwarm bei jedem 5. Impuls':
-      g.id===19?'Schnellere Schrotfolge':'Schnellerer Takt';
-    const effect=[single?'Einzelschuss':g.burst?g.burst+'er-Folge':g.id===10?'Schwarm bei jedem 6. Impuls':'Serie',
-      g.id===0?'Duo · rote Spuren':g.id===20?'Einzelschuss · rote Spuren':g.id===10?'Roter Laser · neuer Klang':'Rote Spuren · neuer Klang',second,upgradeEffects[g.id]][level];
+    const effect=level?upgradeEffects[g.id][level-1]:g.description;
     g.levels.push({cap,stock,single,swarm,interval:g.interval*tempo,effect});
   }
 }
 const profile=a=>gear[a.id].levels[a.level];
+// Short continuous bonuses belong to a slot. A reload or switch interrupts them.
+function breakRun(a){
+  if(!a)return;
+  a.run=0;a.streak=0;a.contact=null;a.firedAt=-Infinity;
+}
+function meter(a,time){
+  const n=a.level,t=time-(a.firedAt??-Infinity);
+  switch(a.id){
+    case 0:return !n?'Funke '+((a.confirmed||0)%2)+'/2':'';
+    case 2:return 'Ticket '+((a.turn||0)%[5,5,4,3][n]+1)+'/'+[5,5,4,3][n];
+    case 10:return 'Schwarm '+((a.turn||0)%profile(a).swarm)+'/'+profile(a).swarm;
+    case 18:return a.ammo===1?'Finale ×'+[3,4,4,5][n]:'';
+    case 20:return n===3?'Impuls '+((a.confirmed||0)%4)+'/4':n<2?'Einzelschuss':'Auto';
+    case 21:return t<.24&&a.run?'Tempo +'+4*a.run+' %':'';
+    case 23:return t<.85&&a.streak?'Präzision +'+a.streak*10+' %':'';
+    case 24:return t<.16?'Lauftempo +'+(12+4*n)+' %':'';
+    case 25:return 'Welle '+((a.confirmed||0)%3)+'/3';
+    case 26:return a.heat>.02?'Glut '+Math.round(a.heat*100)+' %':'';
+    case 28:case 29:return t<.54&&a.returned?'+'+a.returned+' Magazin':'';
+    default:return '';
+  }
+}
 const capacityText=s=>s.cap+' / '+s.stock;
 function pressPreview(a){
   const current=profile(a),next=gear[a.id].levels[a.level+1];
@@ -367,6 +413,7 @@ class Match{
   }
   canCall(){return this.round>=15&&this.round%5===0&&this.countdown>0&&this.lastCall!==this.round}
   give(id){
+    breakRun(this.item);
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
     this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
@@ -422,7 +469,7 @@ class Match{
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
       case 'perk':this.lastDrink={at:this.time,id};this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
       case 'upgrade':
-        this.burstLeft=this.reload=0;this.inspection=null;this.blockTrigger=true;
+        breakRun(this.item);this.burstLeft=this.reload=0;this.inspection=null;this.blockTrigger=true;
         this.pack={item:this.item,left:cycleTime,slot:this.slot,next:this.item.level+1};
         break;
       case 'phone':
@@ -451,12 +498,12 @@ class Match{
   }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
-    this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
+    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
   }
   fill(){
     const a=this.item;
     if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo>=a.cap)return;
-    this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;
+    breakRun(a);this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;
     this.reloadEmpty=!a.ammo;this.loadStep=0;
     this.event('reload',{duration:this.reload,id:a.id});
   }
@@ -498,7 +545,7 @@ class Match{
     this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
-        this.lives++;this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
+        this.lives++;breakRun(this.item);this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
         this.confirm=this.inspection=null;this.running=this.focus=false;
         this.event('fallen');
       }else this.finish('lost');
@@ -575,7 +622,7 @@ class Match{
       if(q.ttl<=0)e.push=null;
       return;
     }
-    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:8)&&this.clear(e,b,true));
+    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<(b.level===3?12:b.level===2?10:8)&&this.clear(e,b,true));
     const visible=!snack&&d<7&&this.clear(e,p,true);
     if(!visible&&!snack&&this.tryVault(e))return;
     if(e.stage==='wind'){
@@ -720,7 +767,8 @@ class Match{
       return (g.base+extra)*.8*aim*(follow?.65:1);
     }
     const steady=a.id===18&&a.level===3&&this.time-(a.firedAt??-1)>.52;
-    return (g.base+1.4*extra)*aim*(steady?.57:1);
+    const accuracy=a.id===23&&this.time-a.firedAt<.85?1-.1*(a.streak||0):1;
+    return (g.base+1.4*extra)*aim*(steady?.57:1)*accuracy;
   }
   // A shot owns the feedback, even when it arrives after switching slots.
   confirmHit(shot,crit=false){
@@ -809,19 +857,26 @@ class Match{
       return;
     }
     const id=g.id,n=a.level,spread=this.spread;
-    const rule=profile(a);
+    const rule=profile(a),since=this.time-(a.firedAt??-Infinity);
     if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
+    const beat=g.burst?g.burst-this.burstLeft:1;
     const pause=id===27?2.8:n===3?1.65:2.5;
-    this.cool=rule.interval*(g.burst&&!this.burstLeft?pause:1);
-    a.ammo--;a.turn=(a.turn||0)+1;a.firedAt=this.time;
+    if(id===21)a.run=since<.24?Math.min(5,(a.run||0)+(n?2:1)):0;
+    if(id===26)a.heat=Math.min(1,(a.heat||0)+.125);
+    const tempo=id===21?1+.04*a.run:1;
+    this.cool=rule.interval*(g.burst&&!this.burstLeft?pause:1)/tempo;
+    a.ammo--;a.turn=(a.turn||0)+1;a.firedAt=this.time;a.returned=0;
     const kick=id===21&&a.steady>0?.35:id===26&&n===3?.48:1;
     if(a.steady>0)a.steady--;
     a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump*kick);
     const shot={id,level:n,serial:++this.shots},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
-    const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*
-      (id===2&&a.plus&&a.turn%(n===3?3:5)===0?2:1)*(id===5&&a.plus?1.25:1);
+    const finale=id===18&&a.ammo===0, ticket=id===2&&a.turn%[5,5,4,3][n]===0;
+    const accent=id===20&&n>0&&a.confirmed%2===1;
+    const bonus=finale?[3,4,4,5][n]:ticket?(n?2:1.5):accent?1.35:
+      id===26?1+a.heat*(.15+.05*n):id===5&&n?1.25:1;
+    const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*bonus;
     const ends=[],hits=new Map();
-    const limit=id===3?(n===3?4:2):id===12?(n===3?6:4):1;
+    const limit=id===3?[2,2,3,4][n]:id===12?[4,5,5,6][n]:1;
     let first,nearest=Infinity;
     // Sample the visible cone, keeping pellet coverage even at low frame rates.
     const phase=this.random()*tau;
@@ -838,7 +893,7 @@ class Match{
           if(!e.inside||!this.clear(p,e))continue;
           const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
           const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
-          if(d>0&&d<g.range&&side<.42+d*(id===5?(n===3?.42:.28):.16)&&!ray.contacts.some(q=>q.e===e))
+          if(d>0&&d<g.range&&side<.42+d*(id===5?[.28,.28,.34,.42][n]:.16)&&!ray.contacts.some(q=>q.e===e))
             ray.contacts.push({e,d,crit:false});
         }
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
@@ -858,15 +913,34 @@ class Match{
       if([4,6,7].includes(id))e.slow=id===7&&n===3?7:2+n;
       const amount=id===13&&e===first?h.amount+damage*.54:h.amount;
       this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
-      if(id===29&&n===3&&e.hp<=0)a.reserve=Math.min(a.stock,a.reserve+5);
+      if(id===19&&dist(p,e)<g.near&&e.hp>0&&!e.boss){
+        e.stage='rest';e.timer=Math.max(e.timer,n?.42:.24);
+      }
+      if(id===28&&h.crit){
+        a.ammo++;a.returned=1;
+        a.reserve=Math.min(a.stock,a.reserve+Math.min(2,n));
+      }
+      if(id===29&&e.hp<=0){
+        a.returned=Math.min(3+n,a.cap-a.ammo,a.reserve);
+        a.ammo+=a.returned;a.reserve-=a.returned;
+        if(n===3)a.reserve=Math.min(a.stock,a.reserve+5);
+      }
       if(id===9&&e.hp>0){
-        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.82,wait:.29};
+        const mark={enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.82,wait:[.29,.24,.19,.15][n]};
         this.echoes.push(mark);
         if(n===3)this.echoes.push({...mark,wait:.58,amount:damage*.5});
       }
     }
     if(affected)a.confirmed=(a.confirmed||0)+1;
+    if(id===23)a.streak=affected?Math.min(3+Math.min(n,2),1+(since<.85?a.streak||0:0)):0;
     if(id===28&&n===3&&affected)a.bloom=0;
+    let linked=false;
+    if(id===22){
+      if(beat===1)a.contact=affected?first:null;
+      else linked=this.connectPair(a,affected?first:null,hits,damage);
+    }
+    const wave=affected&&(id===25&&a.confirmed%3===0||id===27&&beat===2);
+    if(wave)this.wave(a,first,hits,damage);
     const swarm=!!rule.swarm&&a.turn%rule.swarm===0;
     if(first&&affected&&!g.wonder){
       // Extra effects never call fire() or confirm another hit. The whole fan
@@ -883,21 +957,53 @@ class Match{
       }
       if(g.source==='box')this.chainEffect(a,first,hits,damage,swarm);
     }
-    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,swarm,ends,target:affected?first:null,crit:critical});
+    const special=finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
+      id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
+    a.beat=beat;a.special=special;
+    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,beat,swarm,special,
+      heat:a.heat||0,ends,target:affected?first:null,crit:critical});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
+  }
+  // The first Transit contact can connect only to the second shot of this pair.
+  connectPair(a,first,hits,damage){
+    const start=a.contact,n=a.level;
+    a.contact=null;
+    const radius=n?5:3.5;
+    if(!start||!first||dist(start,first)>radius||!this.clear(start,first))return false;
+    if(dist(start,first)>.05)this.event('arc',{id:a.id,level:n,source:start,target:first});
+    const guests=this.nearby(first,radius).filter(e=>e!==start&&!hits.has(e));
+    for(const guest of guests.slice(0,Math.max(1,n))){
+      this.event('arc',{id:a.id,level:n,source:first,target:guest});
+      this.damage(guest,damage*.58);
+    }
+    // A pair on the same isolated guest still leaves a visible charge.
+    if(first===start&&first.hp>0)first.slow=Math.max(first.slow,.5+.2*n);
+    return true;
+  }
+  wave(a,first,hits,damage){
+    const {id,level}=a,parkett=id===27;
+    const radius=(parkett?2.6:1.85)+level*.38;
+    this.event('pulse',{id,level,x:first.x,z:first.z,upper:first.upper,radius});
+    for(const e of this.nearby(first,radius)){
+      if(parkett){
+        const d=Math.max(.01,dist(this.player,e));
+        e.push={dx:(e.x-this.player.x)/d,dz:(e.z-this.player.z)/d,ttl:.26,strength:level>=2?.94:.58};
+      }else e.slow=Math.max(e.slow,.48+level*.19);
+      if(!hits.has(e))this.damage(e,damage*(parkett?.21:level>=2?.64:.42)*(1-.55*dist(first,e)/radius));
+    }
   }
   chainEffect(a,first,hits,damage,swarm){
     const {id,level:n}=a;
     let links=0,radius=3.8;
-    if(id===0&&n)links=n===3&&a.confirmed%3===0?6:1+n;
+    if(id===0)links=n?(n===3&&a.confirmed%3===0?6:1+n):Number(a.confirmed%2===0);
     if(id===8){links=1+n;if(n===3)radius=6}
     if(id===11)links=3+n+(n===3?2:0);
-    if(swarm)links=4;
+    if(swarm)links=n?5:4;
     if([6,7].includes(id)||n&&[3,4,5].includes(id))links=4;
     if(id===6){
       if(n)radius=6;
-      this.lure={x:first.x,z:first.z,upper:first.upper,ttl:n===3?7:n?4:2.5};
+      this.lure={x:first.x,z:first.z,upper:first.upper,ttl:[2.5,4,5.5,7][n]};
     }
     if(!links)return;
     const others=this.nearby(first,radius).filter(e=>!hits.has(e));
@@ -1012,7 +1118,7 @@ class Match{
       const {item,next,slot}=this.pack;this.pack=null;
       if(this.item===item&&held)this.blockTrigger=true;
       item.level=next;this.restock(item);
-      item.bloom=0;item.turn=0;item.confirmed=0;
+      item.bloom=item.heat=item.turn=item.confirmed=item.steady=0;
       this.say(displayName(item)+' · '+profile(item).effect);
       this.event('packReady',{id:item.id,level:next,slot});
     }
@@ -1033,9 +1139,9 @@ class Match{
     if(this.reload>0){
       this.reload=Math.max(0,this.reload-dt);
       // Drive sounds from the same clock as the pose. Pauses and interruptions stop both.
-      const beats=[.06,.22,.64,.75,.91],progress=1-this.reload/this.reloadDuration;
+      const beats=[.06,.22,.64,.75,.91],progress=(1-this.reload/this.reloadDuration)**gear[this.item.id].reloadPhase;
       while(this.loadStep<beats.length&&beats[this.loadStep]<=progress){
-        this.event('loadBeat',{id:this.item.id,step:this.loadStep++});
+        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++});
       }
       if(!this.reload){
         const a=this.item,n=Math.min(a.reserve,a.cap-a.ammo);a.ammo+=n;a.reserve-=n;
@@ -1052,14 +1158,17 @@ class Match{
     if(this.time-this.lastHurt>(this.perks.has(1)?1.8:4))p.hp=Math.min(this.maxHP,p.hp+dt*22);
     const f=input.forward||0,s=input.side||0,len=Math.hypot(f,s),run=this.running=input.run&&!this.focus&&p.stamina>.02&&len>.1;
     p.stamina=clamp(p.stamina+dt*(run?(this.perks.has(2)?-.1:-.21):.19),0,1);
-    const v=(run?6.55:this.focus?2.95:4.15)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+    const fast=this.item.id===24&&this.time-this.item.firedAt<.16;
+    const v=(run?6.55:this.focus?2.95:4.15)*(fast?1.12+.04*this.item.level:1)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
     const previousX=p.x,previousZ=p.z;
     this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v);
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
     this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*14));
-    for(const item of this.slots)if(item?.bloom){
+    for(const item of this.slots){
+      if(item?.heat&&this.time-item.firedAt>.24)item.heat=Math.max(0,item.heat-dt*.85);
+      if(!item?.bloom)continue;
       const speed=item.id===23&&item.level===3?2.3:1;
       item.bloom*=Math.exp(-speed*dt/gear[item.id].recover);
     }
@@ -1113,5 +1222,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={Match,profile,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

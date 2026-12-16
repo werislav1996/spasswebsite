@@ -256,6 +256,25 @@ class Director{
 }
 Rex.Director=Director;
 const pianoTitle='Abracadavre · Piano-Intro';
+// Pitch sweep, duration, oscillator and three intervals (semitones).
+// Each prop quotes its press melody on shots and as its reload closes.
+const voices=[
+  [392,196,.11,'triangle',7,12,16], [196,74,.24,'sine',4,7,19],
+  [1245,830,.048,'square',3,10,15], [688,435,.065,'triangle',-5,0,7],
+  [1490,1984,.19,'sine',7,14,19], [122,37,.32,'sine',-5,7,12],
+  [618,924,.21,'sine',3,7,14], [438,219,.18,'triangle',-2,-7,5],
+  [1150,345,.073,'triangle',4,11,16], [330,165,.21,'sine',-4,3,8],
+  [540,1710,.098,'sine',12,7,19], [978,1956,.076,'triangle',6,12,18],
+  [880,1320,.17,'triangle',7,9,16], [232,116,.34,'sine',7,12,19],
+  [690,1390,.15,'triangle',3,12,10], [164,43,.26,'triangle',-3,-7,0],
+  [276,589,.23,'sine',5,9,12], [294,880,.215,'sine',7,15,19],
+  [261,82,.16,'triangle',4,7,12], [154,41,.28,'sine',-5,2,7],
+  [415,104,.20,'triangle',3,10,12], [750,317,.055,'triangle',2,7,14],
+  [1140,488,.074,'sine',7,2,9], [625,208,.084,'triangle',5,12,17],
+  [980,570,.046,'triangle',4,9,16], [748,370,.063,'square',4,7,14],
+  [173,59,.128,'triangle',-3,4,9], [189,54,.183,'sine',5,7,12],
+  [932,466,.125,'sine',12,16,19], [206,82,.103,'triangle',7,12,24]
+];
 class Sound{
   constructor(settings){
     this.opts=settings;this.song=new Audio();this.song.preload='none';
@@ -489,6 +508,30 @@ class Sound{
       this.motif(e.status==='escaped'?[3,7,10,12,15,19,15,24]:[10,9,5,3,-2,-3,-9,-14],.32,'triangle',.195);
     }
   }
+  pressSound(id,level){
+    const [pitch,,len,wave,...notes]=voices[id];
+    const root=pitch*2**(Math.round(Math.log2(350/pitch))+level/12);
+    const beat=.076+len*.26;
+    // The motif grows from three to five notes across the three upgrades.
+    [0,...notes,24].slice(0,level+2).forEach((semitones,i)=>{
+      const hz=root*2**(semitones/12);
+      this.tone(hz,hz*1.004,beat*2.9,wave==='square'?.053:.12,wave,i*beat);
+    });
+    this.tone(root/2,root/4,.45,.13,'sine');
+    this.noise(2800,.13,.086);
+  }
+  overtone(e){
+    const [from,to,duration,wave,...steps]=voices[e.id];
+    const ratio=2**((e.level-1)*2/12);
+    const gain=wave==='square'?.047:from<220?.167:.096;
+    this.tone(from*ratio,to*ratio,duration,gain,wave,.012);
+    if(e.level>=2){
+      const interval=steps[(e.turn-1)%e.level];
+      const hz=from*2**(interval/12);
+      this.tone(hz,hz*(e.level===3?1.5:.75),duration*.76,.054,'sine',.018+duration*.19);
+    }
+    if(e.id===19||e.id===27)this.noise(670,.125,.14,.064);
+  }
   // A distinct pulse, timbre, room tail and mechanical accent per fictional prop.
   blast(e){
     const [pitch,tail,cut,voice,shine]=[
@@ -518,16 +561,12 @@ class Sound{
     if(e.id===15){this.noise(280,.53,.95);this.tone(89,28,.52,.33)}
     if(e.id===16)this.tone(103,560,.24,.17);
     if(e.id===17)this.motif([12,7,15],.076,'sine',.073);
-    if(e.plus){
-      // Keep the second voice short on rapid models to leave room for dialogue.
-      if(e.id===10)this.tone(540,1710,.098,.097,'sine',.012);
-      else if(e.id===19||e.id===27){
-        this.tone(154,41,.28,.22,'sine',.023);
-        this.noise(670,.125,.14,.064);
-      }else if([2,3,8,11,21,22,23,24,25,26,29].includes(e.id))this.tone(750,317,.055,.093,'triangle',.019);
-      else if(e.id>=14&&e.id<=17)this.tone(294,880,.215,.1,'sine',.069);
-      else this.tone(228,56,.24,.157,'triangle',.046);
+    if(e.plus)this.overtone(e);
+    if(e.special&&e.id!==10){
+      const [from,to,len]=voices[e.id];
+      this.tone(to*1.5,from,Math.min(.15,len*1.3),.089,'sine',.028);
     }
+    if(e.heat)this.tone(102+e.heat*240,75,.11,.107*e.heat,'triangle');
     if(e.id===10){
       this.tone(1800,e.swarm?2520:880,.072,.116,'sine');
       if(e.swarm)for(const [i,hz] of [659,880,1318].entries())
@@ -642,8 +681,12 @@ class Sound{
         }
         this.noise(960,.54,.42,1.54);break;
       case 'packReady':
-        chime([523,659,784,1047]);this.noise(4110,.26,.2);break;
+        this.pressSound(e.id,e.level);break;
       case 'pulse':
+        if(e.id===25||e.id===27){
+          this.tone(e.id===25?287:147,58,.24,.23,'sine');
+          this.noise(e.id===25?3200:790,.18,.18,.025);break;
+        }
         if(e.explosion){
           this.tone(143,34,.36,.32,'sine',.028);this.noise(1140,.26,.33,.035);
           this.tone(338,85,.154,.105,'triangle',.064);break;
@@ -658,7 +701,10 @@ class Sound{
           break;
         }
         this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
-      case 'arc':if(e.id===17)this.tone(726,277,.19,.082,'triangle');break;
+      case 'arc':
+        if(e.id===17)this.tone(726,277,.19,.082,'triangle');
+        if(e.id===22)this.tone(1160,252,.112,.07,'triangle');
+        break;
       case 'shot':{
         this.blast(e);
         if([15,16,17].includes(e.id))break;
@@ -720,6 +766,10 @@ class Sound{
           this.noise(e.step<2?3300:5900,.109,g);
           this.tone(tone*(1-e.step*.078),132,.066,g*.45,'triangle');
           this.noise(710,.17,g*.62,.014);
+          if(e.level&&e.step===4){
+            const [hz,,len,wave,...notes]=voices[e.id];
+            this.tone(hz,hz*2**(notes[e.level-1]/12),len+.05,.069,wave,.032);
+          }
         }break;
       case 'breach':
         this.noise(8100,.34,.32);

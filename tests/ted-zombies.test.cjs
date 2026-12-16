@@ -785,7 +785,7 @@ test('Loge accepts one click or tap until Polarlicht. A held switch never fires 
 test('Only a completed Express reload calms exactly three shots. Tempo is applied once',()=>{
   const {m}=shotScene(21),g=R.gear[21],a=m.item;
   for(const n of [0,1,2,3]){
-    a.level=n;m.cool=0;m.fire();assert.ok(Math.abs(m.cool/g.interval-(n>=2?.8:1))<1e-9);
+    m.time+=.3;a.level=n;m.cool=0;m.fire();assert.ok(Math.abs(m.cool/g.interval-(n>=2?.8:1))<1e-9);
   }
   m.fill();m.change(0);m.change(1);advance(m,2);assert.ok(!a.steady);
   m.fill();advance(m,2);assert.equal(a.steady,3);
@@ -876,7 +876,7 @@ test('Model-specific Premiere effects extend existing powers and keep feedback g
     assert.equal(read(m,e),want,R.gear[id].name);
     assert.ok(m.hits<=1);
   }
-  const {m,e}=shotScene(29,3);m.item.level=3;m.item.reserve=m.item.stock-4;e.hp=1;
+  const {m,e}=shotScene(29,3);m.item.level=3;m.restock(m.item);m.item.reserve=m.item.stock-4;e.hp=1;
   m.fire();assert.equal(m.item.reserve,m.item.stock);
   const scene=shotScene(4,3);scene.m.item.level=3;scene.m.spawn();
   const guest=Object.assign(scene.m.enemies.at(-1),{x:1.8,z:scene.e.z,inside:true,hp:1000});
@@ -918,6 +918,130 @@ test('Each upgraded prop has a second voice. Burst accents use the effects volum
   const swarm=play(10,3,true);
   assert.equal(swarm.length,play(10,3).length+3);
   assert.ok(swarm.every(e=>e[0]!=='tone'||!e[7]));
+});
+test('Every press melody and every level has its own effect pattern',()=>{
+  const {Sound}=loadAudio(),voice=Object.create(Sound.prototype);
+  const themes=new Set(),layers=new Set();
+  const calls=[];
+  voice.tone=(...args)=>calls.push(args);
+  voice.noise=()=>{};
+  for(const g of R.gear){
+    assert.equal(g.description,g.levels[0].effect);
+    assert.equal(new Set(g.levels.map(r=>r.effect)).size,4);
+    for(let level=1;level<=3;level++){
+      calls.length=0;voice.pressSound(g.id,level);
+      assert.equal(calls.length,3+level);
+      assert.ok(calls.every(([f,end,d,,wave,,music])=>f>0&&end>0&&d>0&&wave&&!music));
+      themes.add(JSON.stringify(calls));
+      calls.length=0;voice.overtone({id:g.id,level,turn:1});
+      layers.add(JSON.stringify(calls));
+    }
+  }
+  assert.equal(themes.size,90);assert.equal(layers.size,90);
+});
+test('Colt finale, Loge accents and ticket cadence depend on the correct counter',()=>{
+  for(const n of [0,1,2,3]){
+    const {m,e}=shotScene(18);m.player.pitch=-.07;m.item.level=n;m.item.ammo=2;e.hp=10000;
+    m.fire();const normal=10000-e.hp,left=e.hp;
+    assert.match(R.meter(m.item,m.time),/Finale/);m.cool=0;m.fire();
+    assert.ok(Math.abs((left-e.hp)/normal-[3,4,4,5][n])<1e-8);
+    assert.ok(m.events.filter(v=>v.type==='shot').at(-1).special);
+    const other=shotScene(2);other.m.item.level=n;
+    const period=[5,5,4,3][n];
+    for(let i=1;i<=period;i++){
+      other.m.cool=0;other.m.fire();
+      assert.equal(other.m.events.filter(v=>v.type==='shot').at(-1).special,i===period);
+    }
+  }
+  const {m,e}=shotScene(20);m.item.level=1;e.hp=5000;
+  m.fire();const value=5000-e.hp;
+  m.player.yaw=Math.PI;m.cool=0;m.fire();m.player.yaw=0;m.cool=0;m.fire();
+  assert.ok(Math.abs(5000-e.hp-value*2.35)<1e-5);
+});
+test('Express ramps within a run, Werk 1 rewards only hits and Sprint moves faster only while active',()=>{
+  for(const hz of [30,60,120]){
+    const {m}=shotScene(21);m.fire();const first=m.cool;
+    for(let i=0;i<hz*.55;i++)m.tick(1/hz,{fire:true});
+    assert.equal(m.item.run,5);assert.match(R.meter(m.item,m.time),/20 %/);
+    m.cool=0;m.fire();assert.equal(m.cool,first/1.2);
+    advance(m,.32);m.fire();assert.equal(m.cool,first);
+    const sprint=fresh();sprint.give(24);sprint.cool=0;
+    const start=sprint.player.z;
+    sprint.tick(1/hz,{forward:1});const walk=start-sprint.player.z;
+    sprint.fire();const z=sprint.player.z;sprint.tick(1/hz,{forward:1});
+    assert.ok(Math.abs((z-sprint.player.z)/walk-1.12)<1e-7);
+    advance(sprint,.21);const before=sprint.player.z;sprint.tick(1/hz,{forward:1});
+    assert.ok(Math.abs(before-sprint.player.z-walk)<1e-7);
+  }
+  const {m}=shotScene(23);const initial=m.spread;
+  for(let i=0;i<5;i++){m.cool=0;m.fire()}
+  m.item.bloom=0;assert.ok(Math.abs(m.spread-initial*.7)<1e-9);
+  m.player.yaw=Math.PI;m.cool=0;m.fire();assert.equal(m.item.streak,0);
+  m.player.yaw=0;m.cool=0;m.fire();m.change(0);m.change(1);assert.equal(m.item.streak,0);
+});
+test('Transit connects a complete pair once. Misses, interruption and a blocked layer break the circuit',()=>{
+  for(const mode of ['pair','miss','switch','layer']){
+    const {m,e}=shotScene(22);m.spawn();
+    const other=Object.assign(m.enemies.at(-1),{x:1.45,z:e.z,inside:true,hp:1000,upper:mode==='layer'});
+    m.fire();assert.equal(m.item.contact,e);
+    if(mode==='miss')m.player.yaw=Math.PI;
+    if(mode==='switch'){m.change(0);m.change(1);assert.equal(m.item.contact,null)}
+    m.cool=0;m.fire();
+    assert.equal(m.events.filter(v=>v.type==='arc').length,mode==='pair'?1:0);
+    assert.equal(other.hp<1000,mode==='pair');
+    assert.equal(m.hits,mode==='miss'?1:2);
+  }
+});
+test('Takt 3 counts contacts. Parkett pushes on the second fan and neither duplicates a marker',()=>{
+  for(const id of [25,27]){
+    const {m,e}=shotScene(id,3);e.hp=20000;m.spawn();
+    const neighbour=Object.assign(m.enemies.at(-1),{x:1.45,z:e.z,inside:true,hp:2000});
+    const count=id===25?4:2;
+    for(let i=1;i<=count;i++){
+      m.player.yaw=id===25&&i===2?Math.PI:0;m.cool=0;m.fire();
+      assert.equal(m.events.filter(v=>v.type==='pulse').length,Number(i===count));
+    }
+    assert.ok(neighbour.hp<2000);
+    assert.equal(m.events.filter(v=>v.type==='impact').length,id===25?3:2);
+    if(id===27)assert.ok(neighbour.push&&e.push);
+    else assert.ok(neighbour.slow>0);
+  }
+});
+test('Guss heats up to its cap, cools on a spare slot and never warms the other item',()=>{
+  const {m,e}=shotScene(26);e.hp=50000;
+  const hit=()=>{const hp=e.hp;m.cool=0;m.fire();return hp-e.hp};
+  const first=hit();for(let i=1;i<8;i++)hit();
+  const hot=hit();assert.ok(hot>first);assert.equal(m.item.heat,1);
+  assert.match(R.meter(m.item,m.time),/100 %/);
+  m.change(0);advance(m,1.5);assert.ok(!m.item.heat);m.change(1);assert.equal(m.item.heat,0);
+});
+test('Fokus refunds only headshots. Gipfel moves only available stock into free space',()=>{
+  for(let n=0;n<4;n++){
+    const {m}=shotScene(28);m.item.level=n;m.restock(m.item);m.item.reserve-=4;
+    m.player.pitch=.067;m.fire();
+    assert.equal(m.item.ammo,m.item.cap);assert.equal(m.item.reserve,m.item.stock-4+Math.min(n,2));
+    m.player.pitch=-.09;m.cool=0;m.fire();assert.equal(m.item.ammo,m.item.cap-1);
+    const {m:g,e}=shotScene(29);g.item.level=n;g.item.ammo=2;g.item.reserve=2;e.hp=1;g.fire();
+    assert.equal(g.item.ammo,3);assert.equal(g.item.reserve,n===3?5:0);
+    assert.equal(g.kills,1);
+  }
+});
+test('Each of the five reload sounds follows its own model clock including Kino-Fizz',()=>{
+  const m=fresh();m.countdown=999;m.regen=999;
+  for(const g of R.gear){
+    m.give(g.id);m.item.level=2;m.item.ammo=0;m.perks=g.id%2?new Set([4]):new Set();m.fill();
+    const duration=m.reloadDuration;
+    m.events=[];const sounds=[];
+    while(m.reload>0){
+      m.tick(1/60);
+      for(const ev of m.events.splice(0))if(ev.type==='loadBeat'){
+        assert.equal(ev.level,2);sounds.push(ev.step);
+        const at=duration*[.06,.22,.64,.75,.91][ev.step]**(1/g.reloadPhase);
+        assert.ok(Math.abs(duration-m.reload-at)<1/60+1e-8,g.name);
+      }
+    }
+    assert.deepEqual(sounds,[0,1,2,3,4]);
+  }
 });
 test('All thirty models use the same cadence at 30, 60 and 120 updates per second',()=>{
   const m=fresh();m.countdown=999;m.safe=999;
