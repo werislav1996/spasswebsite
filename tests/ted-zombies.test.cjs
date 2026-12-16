@@ -188,9 +188,9 @@ test('Spatial cues keep the moving source and the footstep clock stops at walls'
   m.tick(1/30,{forward:1});assert.equal(m.stride,0);
   m.tick(1/30,{forward:-1});assert.ok(m.stride>0);
 });
-function loadAudio(){
+function loadAudio(globals={}){
   const fs=require('node:fs'),vm=require('node:vm'),Rex={height:R.height};
-  vm.runInNewContext(fs.readFileSync(require.resolve('../ted-zombies/audio.js'),'utf8'),{Rex});
+  vm.runInNewContext(fs.readFileSync(require.resolve('../ted-zombies/audio.js'),'utf8'),{Rex,...globals});
   return Rex;
 }
 test('92 director cues and 30 lines per character map to complete audio segments',()=>{
@@ -209,9 +209,19 @@ test('92 director cues and 30 lines per character map to complete audio segments
   assert.ok(last<=duration&&last>duration-.6);
   for(const index of R.drops.keys())assert.ok(dialogue['drop'+index].length>=2);
   for(const index of R.perks.keys())assert.ok(dialogue['perk'+index].length);
-  const track=fs.readFileSync(require.resolve('../ted-zombies/abracadavre.aac'));
+});
+test('Only the lossless 64-beat piano phrase ships with the game',()=>{
+  const fs=require('node:fs'),path=require('node:path');
+  const file=require.resolve('../ted-zombies/abracadavre-piano.flac');
+  const track=fs.readFileSync(file);
+  assert.equal(track.toString('ascii',0,4),'fLaC');
+  // STREAMINFO records a 20-bit sample rate and the total in its low 36 bits.
+  const info=track.readBigUInt64BE(18);
+  assert.equal(Number(info>>44n),44100);
+  assert.equal(Number(info&0xfffffffffn),940864);
   assert.equal(require('node:crypto').createHash('sha256').update(track).digest('hex'),
-    '190aafd501266cc8a38cb0e22c4805657ccf94ee39d3b92adc0334d6013641bf');
+    'd6c7fb93b2aee61ccfd720c8ce71be884868c60b1aad451d72986553a4fc62d5');
+  assert.ok(!fs.existsSync(path.join(path.dirname(file),'abracadavre.aac')));
 });
 test('A shuffle bag never repeats a character line until the pool is exhausted',()=>{
   const {Director}=loadAudio(),director=new Director(()=>.3);
@@ -229,9 +239,38 @@ test('Boarding interrupts chatter, stale offers expire, and announcements do not
   d.request(10.5,'takeBox',1);assert.equal(d.next(20),null);
   d.reset();d.request(0,'start',2);assert.equal(d.next(0).key,'start');
 });
-test('The soundtrack starts, pauses and follows the film-reel and score settings',()=>{
+test('The piano loops across the seam and resumes at the exact position in both modes',async()=>{
+  class Audio{
+    pause(){this.paused=true}
+    play(){throw Error('Unexpected media element playback')}
+  }
+  const requests=[],nodes=[];
+  const {Sound}=loadAudio({Audio,window:{},fetch:async url=>{
+    requests.push(url);return {ok:true,arrayBuffer:async()=>new ArrayBuffer(2)};
+  }});
+  const s=new Sound({trackMode:'direct'}),m=fresh();
+  s.c={currentTime:0,decodeAudioData:async()=>({duration:940864/44100}),
+    createBufferSource(){
+      const node={connect(){},start(when,offset){this.offset=offset},stop(){this.stopped=true},disconnect(){}};
+      nodes.push(node);return node;
+    }};
+  const loading=s.syncTrack(m,true);s.stopTrack();await loading;
+  assert.equal(nodes.length,0,'an interrupted download must not start a stale loop');
+  await s.syncTrack(m);
+  assert.ok(s.pianoNode.loop);assert.equal(s.pianoNode.offset,0);
+  s.c.currentTime=s.pianoNode.buffer.duration+3;
+  s.stopTrack();assert.ok(nodes[0].stopped);assert.equal(s.pianoOffset,3);
+  await s.syncTrack(m);
+  assert.equal(s.pianoNode.offset,3);
+  s.opts.trackMode='reel';s.syncTrack(m);assert.ok(!s.external&&!s.pianoNode);
+  m.song=true;await s.syncTrack(m,true);
+  assert.ok(s.pianoNode.loop);assert.equal(s.pianoNode.offset,0);
+  s.opts.trackMode='score';s.syncTrack(m);assert.ok(!s.external&&nodes[2].stopped);
+  assert.deepEqual(requests,['abracadavre-piano.flac']);
+});
+test('A custom soundtrack still follows the film-reel and score settings',()=>{
   const {Sound}=loadAudio(),song={currentTime:13,paused:true,pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()}};
-  const sound=Object.assign(Object.create(Sound.prototype),{opts:{trackMode:'direct'},epoch:0,song});
+  const sound=Object.assign(Object.create(Sound.prototype),{opts:{trackMode:'direct'},epoch:0,local:'blob:custom',song:Object.assign(song,{src:'blob:custom'})});
   const m=fresh();sound.syncTrack(m,true);assert.ok(song.loop&&!song.paused);assert.equal(song.currentTime,0);
   sound.opts.trackMode='reel';sound.syncTrack(m);assert.ok(song.paused);
   m.song=true;sound.syncTrack(m,true);assert.ok(!song.paused&&!song.loop);

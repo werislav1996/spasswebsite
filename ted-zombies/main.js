@@ -33,7 +33,7 @@ function finishRun(){
   txt('place',volatileScores?'Ergebnis nur für diese Sitzung gespeichert':rank<0?'Ausserhalb der Top 10':'Lokale Bestenliste · Platz '+(rank+1));
 }
 function rollCredits(clip){
-  setState('closing');release();snd.song.pause();finishRun();
+  setState('closing');release();snd.stopTrack(true);finishRun();
   match.outro=0;match.lastLine=clip;$('curtain').style.setProperty('--fade',0);
   show('curtain',true);
   txt('finalCut',match.status==='escaped'?'Gondel 07 · Talfahrt':'Film gerissen');
@@ -106,7 +106,7 @@ function updateOptions(){
   $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);txt('stub',R.names[opts.hero]);
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
   $('trackMode').value=opts.trackMode;
-  txt('fileName',snd.title+(snd.local?' · nur in dieser Sitzung':' · Originalaufnahme'));
+  txt('fileName',snd.title+(snd.local?' · nur in dieser Sitzung':' · Endlosschleife'));
   show('defaultSong',!!snd.local);snd.update();save();
 }
 for(const key of ['sense','music','effects','voices','reduce','captions','touchOpt','mute']){
@@ -224,7 +224,7 @@ function menu(){
   setState('menu');panel();release();snd.pause(true);snd.unlock();updateOptions()
 }
 function end(spoken){
-  show('curtain',false);setState('end');release();snd.song.pause();
+  show('curtain',false);setState('end');release();snd.stopTrack(true);
   const won=match.status==='escaped';
   const extra=[['Beste Serie',match.bestChain],['Volltreffer',match.criticals],['Reparaturen',match.repairsTotal],['Ausgaben',match.spent],['Gerettet',match.lives],['Fallen-Kills',match.trapKills]];
   txt('endLabel',won?'GONDEL 07  /  TALFAHRT':'REX AM GRAT  /  FILMRISS');

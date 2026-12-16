@@ -255,16 +255,17 @@ class Director{
   }
 }
 Rex.Director=Director;
+const pianoTitle='Abracadavre · Piano-Intro';
 class Sound{
   constructor(settings){
     this.opts=settings;this.song=new Audio();this.song.preload='none';
-    this.builtin=window.REX_LOCAL_TRACK||'abracadavre.aac';
-    this.title='Abracadavre';this.song.src=this.builtin;this.epoch=0;
+    this.builtin=window.REX_LOCAL_TRACK||'abracadavre-piano.flac';
+    this.title=pianoTitle;this.epoch=0;this.pianoOffset=0;
     this.heartAt=0;this.whisperAt=10;this.howlAt=0;this.lastRoom=-1;
     this.playing=new Set();this.transients=new Set();this.serial=0;this.airAt=0;this.scanAt=0;this.step=0;
     this.beat=0;this.next=0;this.external=false;
-    this.song.onended=()=>{this.external=false};
-    this.song.onerror=()=>{this.external=false;this.failed=true};
+    this.song.onended=()=>{if(!this.pianoNode)this.external=false};
+    this.song.onerror=()=>{if(!this.pianoNode&&this.song.src){this.external=false;this.failed=true}};
     this.failed=false;
   }
   unlock(){
@@ -293,19 +294,59 @@ class Sound{
     if(this.c.state!=='closed')this.c.resume().catch(()=>{});
   }
   select(file){
-    this.epoch++;this.song.pause();this.external=false;this.failed=false;
+    this.stopTrack(true);this.failed=false;
     if(this.local)URL.revokeObjectURL(this.local);
     this.local=file?URL.createObjectURL(file):null;
-    this.song.src=this.local||this.builtin;this.title=file?.name||'Abracadavre';
+    if(this.local)this.song.src=this.local;
+    else{this.song.removeAttribute('src');this.song.load()}
+    this.title=file?.name||pianoTitle;
   }
   syncTrack(m,restart=false){
     const mode=this.opts.trackMode;
-    if(mode==='score'||mode==='reel'&&!m.song){
-      this.external=false;this.song.pause();return;
+    if(mode==='score'||mode==='reel'&&!m.song){this.stopTrack(true);return}
+    if(restart)this.stopTrack(true);
+    this.song.loop=!this.local||mode==='direct';
+    if(!this.local&&this.c&&!this.mediaFallback){
+      if(!this.pianoNode)return this.playPiano();
+      return;
     }
-    if(restart||this.song.ended)this.song.currentTime=0;
-    this.song.loop=mode==='direct';
+    if(!this.song.src)this.song.src=this.local||this.builtin;
+    if(this.song.ended)this.song.currentTime=0;
     this.playSong();
+  }
+  async playPiano(){
+    // Loop the exact decoded sample range, without a media-element seek at the seam.
+    const token=++this.epoch;
+    this.external=true;this.failed=false;
+    try{
+      this.pianoBuffer??=fetch(this.builtin).then(r=>{
+        if(!r.ok)throw Error('Piano '+r.status);
+        return r.arrayBuffer();
+      }).then(data=>this.c.decodeAudioData(data));
+      const buffer=await this.pianoBuffer;
+      if(token!==this.epoch)return;
+      const node=this.c.createBufferSource();
+      node.buffer=buffer;node.loop=true;node.connect(this.bus);
+      const now=this.c.currentTime;
+      node.start(now,this.pianoOffset);
+      this.pianoStart=now-this.pianoOffset;this.pianoNode=node;
+    }catch{
+      if(token!==this.epoch)return;
+      // Local file previews can play media even when fetch is unavailable.
+      this.mediaFallback=true;this.song.src=this.builtin;this.playSong();
+    }
+  }
+  stopTrack(reset=false){
+    this.epoch++;this.external=false;this.song.pause();
+    const node=this.pianoNode;
+    if(node){
+      this.pianoOffset=(this.c.currentTime-this.pianoStart)%node.buffer.duration;
+      node.stop();node.disconnect();this.pianoNode=null;
+    }
+    if(reset){
+      this.pianoOffset=0;
+      if(this.song.src)this.song.currentTime=0;
+    }
   }
   playSong(){
     const token=++this.epoch;
@@ -320,13 +361,13 @@ class Sound{
     for(const [bus,key] of [[this.fx,'effects'],[this.music,'music'],[this.voices,'voices']])bus.gain.setTargetAtTime(this.opts.mute?0:this.opts[key]/100,this.c.currentTime,.018)
   }
   pause(reset=false){
-    this.epoch++;this.song.pause();if(reset){
+    this.stopTrack(reset);if(reset){
       this.heartAt=0;this.whisperAt=10;this.lastRoom=-1;this.howlAt=0;
       this.serial++;
       for(const a of this.playing)a.node.stop();
       for(const source of this.transients)source.stop();
       this.transients.clear();this.playing.clear();this.next=this.scanAt=this.airAt=this.step=0;
-      this.external=false;if(this.song.src)this.song.currentTime=0;this.beat=0}
+      this.beat=0}
     if(this.c)this.c.suspend().catch(()=>{});
   }
   resume(m){this.unlock();this.syncTrack(m)}
@@ -614,7 +655,7 @@ class Sound{
         }
         break;
       case 'hurt':this.noise(1000,.55,.5);this.tone(176,41,.55,.32);break;
-      case 'buy':if(e.kind==='music'){this.syncTrack(m,true);break}
+      case 'buy':if(e.kind==='music'){if(this.opts.trackMode==='reel')this.syncTrack(m,true);break}
         if(e.kind==='trap'){
           this.noise(1630,.41,.24);
           this.motif(e.id?[14,12,7,5,2]:[3,7,10,15],.15);
