@@ -38,7 +38,15 @@ class Sound{
      case 'collision':play('clunk',.7);play('wood2',.51);break;
      case 'pulse':play('crack',.33,{rate:[1,1.2,1.52,.73,.56][e.id]});this.note([0,223,336,160,470][e.id],45,.17,.22,'triangle');break;
      case 'rival':play('wood',.44,{variant:.23});break;
-     case 'item':this.note(544,823,.24);play('clink');break;
+     case 'patrolDoor':play('door',.36);if(e.chief)play('mrr',.39,{wait:.35});break;
+     case 'item':
+       play('clink');
+       if(typeof e.kind==='number'){
+         const pitch=[0,440,494,587,659][e.kind];
+         this.note(pitch,pitch*1.12,.12,.13,'triangle');
+         this.note(pitch*1.5,pitch*2,.19,.09,'sine',.085)
+       }else this.note(544,823,.24);
+       break;
      case 'mission':this.note(329,659,.31,.12,'triangle');break;
      case 'wanted':if(e.n===3)play('mrr',.6);if(e.n===2)play('reports',.45,{speech:true,wait:.47});break;
      case 'fail':this.note(153,34,1,.24,'triangle');break;

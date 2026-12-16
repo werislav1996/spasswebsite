@@ -94,12 +94,74 @@ test('Wanted levels escalate, cool down and allow arrest and recovery',()=>{
    assert.equal(!!g.s.barriers.length,i>=4);assert.equal(g.s.police.some(v=>v.active&&v.chief),i>=3)
  }
  for(let i=0;i<1000;i++)g.pressure(.1);assert.equal(g.s.wanted,0);
- g.setWanted(1);Object.assign(g.s.police[0],{x:g.s.player.x+15,y:g.s.player.y});
- for(let i=0;i<190;i++)g.pressure(1/60);
+ approach(g);
+ for(let i=0;i<300;i++)g.update(1/60);
  assert.equal(g.s.failure,'Festgenommen');g.recover();assert.equal(g.s.wanted,0);
  assert.equal(g.s.player.x,MC.loc('police').x);
  g.s.player.safe=0;g.damage(101);assert.equal(g.s.failure,'Im Spital');g.recover();
  assert.equal(g.s.health,100);assert.equal(g.s.player.x,MC.loc('shelter').x)
+});
+test('A patrol car alone cannot start or finish an arrest',()=>{
+ const g=fresh(true),s=g.s;
+ g.setWanted(1);
+ Object.assign(s.police[0],{x:s.player.x+15,y:s.player.y});
+ for(let i=0;i<360;i++)g.pressure(1/60);
+ assert.equal(s.mode,'playing');assert.equal(s.pressure,0)
+});
+function approach(g){
+ const s=g.s,v=s.police[0];
+ g.setWanted(1);
+ Object.assign(v,{x:s.player.x+99,y:s.player.y,angle:Math.PI,speed:170});
+ for(let i=0;i<10;i++){
+   g.update(1/60);assert.equal(s.pressure,0);assert.ok(!v.officer)
+ }
+ for(let i=0;i<25;i++)g.update(1/60);
+ assert.equal(v.speed,0);assert.equal(v.officer.phase,'exit');assert.equal(s.pressure,0);
+ return v
+}
+test('Officers must finish the exit animation and reach Martin, even after restoring',()=>{
+ const g=fresh(),v=approach(g);
+ const stationary=v.x;g.save();g.restore();
+ const s=g.s,unit=s.police[0];assert.equal(unit.officer.phase,'exit');
+ for(let i=0;i<10;i++){g.update(1/60);assert.equal(s.pressure,0)}
+ for(let i=0;i<185;i++)g.update(1/60);
+ assert.ok(s.pressure>0);assert.equal(unit.officer.phase,'chase');
+ assert.equal(unit.x,stationary);assert.ok(MC.distance(unit.officer,s.player)<32);
+ g.setWanted(0);assert.equal(s.pressure,0);assert.equal(unit.officer,null)
+});
+test('Only an officer beside a stationary vehicle can arrest its driver',()=>{
+ const g=fresh(true);take(g,'park-0');const v=approach(g),s=g.s;
+ for(let i=0;i<110;i++)g.update(1/60);
+ assert.equal(v.officer.phase,'chase');assert.ok(s.pressure>0);
+ assert.ok(MC.distance(g.footTarget(v.officer),v.officer)<15);
+ for(let i=0;i<185;i++)g.update(1/60);
+ assert.equal(s.failure,'Festgenommen')
+});
+test('Moving away breaks contact and the officer must reboard before driving',()=>{
+ const g=fresh(true);take(g,'park-0');const v=approach(g),s=g.s;
+ for(let i=0;i<110;i++)g.update(1/60);
+ assert.ok(s.pressure>0);
+ const x=v.x,y=v.y;
+ let returning=false,boarding=false,resumed=false;
+ for(let i=0;i<210;i++){
+   g.update(1/60,{moveY:1});
+   if(i>6)assert.equal(s.pressure,0);
+   if(v.officer){
+     assert.equal(v.speed,0);assert.equal(x,v.x);assert.equal(y,v.y);
+     if(v.officer.phase==='return')returning=true;
+     if(v.officer.phase==='board')boarding=true
+   }else if(v.speed>0){resumed=true;break}
+ }
+ assert.ok(returning&&boarding&&resumed);assert.equal(s.mode,'playing')
+});
+test('Collection feedback reports only the actual gain, remains silent at capacity and refreshes on respawn',()=>{
+ const g=fresh(true),s=g.s,q=s.pickups.find(v=>v.kind===1);
+ s.ammo[1]=MC.gear[1].stock*2-3;arrive(g,q);
+ assert.equal(q.gain,3);assert.equal(q.collected,s.time);
+ assert.equal(g.drainEvents().filter(e=>e.type==='item'&&e.kind===1).length,1);
+ q.wait=0;g.collect(0);assert.equal(q.wait,0);
+ assert.ok(!g.drainEvents().some(e=>e.type==='item'));
+ s.ammo[1]-=5;g.update(1/60);assert.equal(q.gain,5);assert.equal(q.wait,42)
 });
 test('City pickups, inventory, bystanders and replenishment',()=>{
  const g=fresh(true),s=g.s;

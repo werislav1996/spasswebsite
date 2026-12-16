@@ -79,7 +79,7 @@ $('continue').onclick=()=>{
 };
 function guide(){
  dialog('guide','Martin City  /  Steuerung','Spielanleitung',
- 'WASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE zum Einsteigen, Aussteigen und für Nebenjobs. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder 0–4 zur Auswahl, Mausrad oder ⇄ zum Wechseln. X für automatische Zielwahl oder Hupe. Mit der Maus oder durch Ziehen auf X bestimmst du die Richtung.\n\nM öffnet den Stadtplan, R wechselt den Sender. Entkomme den Streifenwagen, bevor der Festnahmebalken voll ist. An der Garage repariert E deinen Wagen.',
+ 'WASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE zum Einsteigen, Aussteigen und für Nebenjobs. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder 0–4 zur Auswahl, Mausrad oder ⇄ zum Wechseln. X für automatische Zielwahl oder Hupe. Mit der Maus oder durch Ziehen auf X bestimmst du die Richtung.\n\nM öffnet den Stadtplan, R wechselt den Sender. Die Polizei hält an und steigt aus. Erst wenn ein Polizist dich zu Fuss erreicht oder an deiner Autotür steht, beginnt die Festnahme. An der Garage repariert E deinen Wagen.',
  [['Zurück',game.s.mode==='menu'?menu:pause]])
 }
 $('guide').onclick=guide;

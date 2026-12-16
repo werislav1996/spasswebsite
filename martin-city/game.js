@@ -311,6 +311,102 @@ class Game{
   if(hit){c.speed*=.4;c.pathTimer=0;}
   return distance(old,c);
  }
+ // Each patrol owns its officer, so checkpoints cannot duplicate a foot pursuit.
+ doorPoint(v,side){
+   const offset=side*(models[v.type].w/2+17);
+   return {x:v.x-Math.sin(v.angle)*offset,y:v.y+Math.cos(v.angle)*offset}
+ }
+ footTarget(o){
+   const car=this.currentCar();
+   if(!car)return this.s.player;
+   // A stopped vehicle is approached at an accessible side door.
+   return [-1,1].map(side=>this.doorPoint(car,side))
+     .filter(q=>this.isClear(q.x,q.y,10)&&this.segmentClear(q,car,6))
+     .sort((a,b)=>distance(a,o)-distance(b,o))[0]||null
+ }
+ dismount(v){
+   const sides=[-1,1].map(side=>({...this.doorPoint(v,side),side}))
+     .filter(q=>this.isClear(q.x,q.y,11)&&this.segmentClear(v,q,10)&&
+       !this.s.cars.some(c=>c!==v&&c.active&&distance(q,c)<c.radius+8))
+     .sort((a,b)=>distance(a,this.s.player)-distance(b,this.s.player));
+   if(!sides.length)return false;
+   const q=sides[0];
+   v.speed=0;v.path=[];v.pathTimer=0;
+   v.officer={...q,phase:'exit',clock:0,angle:v.angle+q.side*Math.PI/2,step:0,
+     color:'#335a82',uniform:true,chief:v.chief,trail:[]};
+   this.emit('patrolDoor',{chief:v.chief});return true
+ }
+ updateOfficer(v,dt){
+   const o=v.officer,p=this.s.player,car=this.currentCar();
+   v.speed=0;o.clock+=dt;
+   const door=this.doorPoint(v,o.side);
+   if(o.phase==='exit'||o.phase==='board'){
+     const progress=clamp(o.clock/.62,0,1);
+     const k=o.phase==='exit'?progress:1-progress;
+     o.x=mix(v.x,door.x,k);o.y=mix(v.y,door.y,k);
+     if(progress===1){
+       if(o.phase==='board'){v.officer=null;v.pathTimer=0;return}
+       o.phase='chase';o.clock=0
+     }
+     return
+   }
+   if(o.phase==='chase'){
+     const last=o.trail.at(-1)||door;
+     if(distance(o,last)>25&&o.trail.length<48)o.trail.push({x:o.x,y:o.y});
+     if(o.trail.length>=48||distance(o,p)>320||distance(o,v)>440||car&&car.speed>115&&distance(o,p)>115||
+        !this.segmentClear(o,p,9)&&distance(o,p)>70){
+       o.phase='return';o.clock=0
+     }
+   }
+   let dest;
+   if(o.phase==='return'){
+     while(o.trail.length&&distance(o,o.trail.at(-1))<9)o.trail.pop();
+     dest=o.trail.at(-1)||door;
+     if(!o.trail.length&&distance(o,door)<9){
+       o.phase='board';o.clock=0;this.emit('patrolDoor');return
+     }
+   }else dest=this.footTarget(o);
+   if(!dest){o.phase='return';o.clock=0;return}
+   const d=distance(o,dest);
+   o.angle=Math.atan2(dest.y-o.y,dest.x-o.x);
+   const stride=Math.min(dt*(o.chief?177:153),d-(o.phase==='return'?0:car?3:19));
+   if(stride<=0)return;
+   const start={x:o.x,y:o.y};
+   this.moveBody(o,Math.cos(o.angle)*stride,Math.sin(o.angle)*stride,10);
+   const moved=distance(start,o);
+   o.step+=moved*.14;
+   // A corner can catch the officer when a driver moves the parked patrol.
+   o.blocked=moved<.05?(o.blocked||0)+dt:0;
+   if(o.blocked>.45){
+     if(o.phase==='return'){
+       if(o.trail.length)o.trail.pop();
+       else if(distance(o,v)<64&&this.segmentClear(o,v,8)){
+         o.side=Math.sign((o.y-v.y)*Math.cos(v.angle)-(o.x-v.x)*Math.sin(v.angle))||1;
+         o.phase='board';o.clock=0
+       }
+     }else{o.phase='return';o.clock=0}
+     o.blocked=0
+   }
+ }
+ patrol(v,focus,dt){
+   if(v.officer){this.updateOfficer(v,dt);return}
+   if(v.stun>0){v.speed*=Math.pow(.02,dt);return}
+   const d=distance(v,focus);
+   if(d<122&&(!this.currentCar()||focus.speed<58)&&this.segmentClear(v,focus,10)){
+     v.speed=Math.max(0,v.speed-720*dt);
+     const roll=Math.min(v.speed*dt,Math.max(0,d-69));
+     this.moveBody(v,Math.cos(v.angle)*roll,Math.sin(v.angle)*roll,v.radius);
+     if(!v.speed&&!this.dismount(v))v.angle+=dt*2;
+     return
+   }
+   v.pathTimer-=dt;
+   if(d<340&&this.segmentClear(v,focus,v.radius))this.driveToward(v,focus,dt,v.chief?270:250);
+   else{
+     if(v.pathTimer<=0||!v.path.length){v.path=this.roadPath(v,focus);v.pathTimer=1.15}
+     while(v.path.length>1&&distance(v,v.path[0])<62)v.path.shift();
+     if(v.path[0])this.driveToward(v,v.path[0],dt,v.chief?280:258)
+   }
+ }
  updateTraffic(dt){
   const s=this.state,focus=this.focus();
   for(const c of s.cars){
@@ -322,16 +418,7 @@ class Game{
    }
    if(c.id===s.player.inCar||!c.active)continue;
    if(c.kind==='police'){
-    if(s.wanted===0){c.speed*=Math.pow(.06,dt);continue;}
-    if(c.stun>0){c.speed*=Math.pow(.02,dt);continue;}
-
-    c.pathTimer-=dt;const close=distance(c,focus)<340&&this.segmentClear(c,focus,c.radius||27);
-    if(close)this.driveToward(c,focus,dt,c.chief?270:250);
-    else{
-     if(c.pathTimer<=0||!c.path.length){c.path=this.roadPath(c,focus);c.pathTimer=1.15;}
-     while(c.path.length>1&&distance(c,c.path[0])<62)c.path.shift();
-     if(c.path[0])this.driveToward(c,c.path[0],dt,c.chief?280:258);
-    }
+    this.patrol(c,focus,dt)
    }else if(c.traffic){
     const point=c.route[c.routeIndex];if(distance(c,point)<47)c.routeIndex=(c.routeIndex+1)%c.route.length;
     if(c.brakeAt>0){c.brakeAt-=dt;c.speed*=Math.exp(-dt*6);continue}
@@ -423,19 +510,29 @@ class Game{
        const p=candidates[i%candidates.length];
        Object.assign(v,{x:p.x,y:p.y,path:[],pathTimer:0,stun:0,speed:0})
      }
-     v.active=i<n
+     v.active=i<n;
+     if(!v.active)v.officer=null
    });
+   if(!n)s.pressure=0;
    s.barriers=n>=4?[{x:1170,y:1500,angle:0},{x:2420,y:1910,angle:Math.PI/2}]:[];
    if(before!==n){this.emit('wanted',{n});if(n===3)this.say('ted','Alle Pfoten auf die Strasse!')}
  }
  pressure(dt){
    const s=this.s,p=s.player,c=this.currentCar();s.rest=Math.max(0,s.rest-dt);
-   if(!s.wanted)return;
-   const close=s.police.some(v=>v.active&&v.stun<=0&&distance(v,p)<(c?68:49)&&this.segmentClear(p,v,5));
-   const caught=close&&(!c||c.speed<65)&&!p.safe;
-   s.pressure=clamp(s.pressure+dt*(caught?1:-1.25),0,3);
+   if(!s.wanted){s.pressure=0;return}
+   const caught=!p.safe&&(!c||c.speed<22)&&s.police.some(v=>{
+     const o=v.officer;
+     if(!v.active||o?.phase!=='chase')return false;
+     const target=this.footTarget(o);
+     return target&&distance(o,target)<(c?15:32)&&this.segmentClear(o,target,8)
+   });
+   s.pressure=caught?Math.min(3,s.pressure+dt):0;
    if(s.pressure>=3){this.fail('Festgenommen');return}
-   s.searching=!close&&!s.police.some(v=>v.active&&distance(v,p)<210&&this.segmentClear(p,v,5));
+   s.searching=!s.police.some(v=>{
+     if(!v.active)return false;
+     const pursuer=v.officer||v;
+     return distance(pursuer,p)<210&&this.segmentClear(p,pursuer,5)
+   });
    if(s.criminals.some(e=>distance(e,p)<295))s.searching=false;
    if(s.searching){
      s.heat-=dt;if(s.heat<=0)this.setWanted(s.wanted-1)
@@ -498,8 +595,11 @@ class Game{
      const k=q.kind;let text;
      if(typeof k==='number'){
        if(s.ammo[k]>=gear[k].stock*2)continue;
+       const stock=Math.max(0,s.ammo[k]);
        if(s.ammo[k]===-1)s.selected=k;
-       s.ammo[k]=Math.min(gear[k].stock*2,Math.max(0,s.ammo[k])+gear[k].stock);text=gear[k].name
+       s.ammo[k]=Math.min(gear[k].stock*2,stock+gear[k].stock);
+       q.gain=s.ammo[k]-stock;q.collected=s.time;
+       text=gear[k].name+'  +'+q.gain
      }else if(k==='cash'){s.cash+=150;text='+150 CHF'}
      else if(k==='vest'){if(s.armor===100)continue;s.armor=100;text='Schutzweste'}
      else if(k==='aid'){if(s.health>=100)continue;s.health=100;text='Erste Hilfe'}
@@ -507,7 +607,7 @@ class Game{
        const n=s.ammo.findIndex((v,j)=>j&&v>=0&&v<gear[j].stock*2);if(n<1)continue;
        s.ammo[n]=Math.min(gear[n].stock*2,s.ammo[n]+gear[n].stock);text='Vorrat'
      }
-     q.wait=k==='cash'?105:42;this.emit('item');this.msg(text)
+     q.wait=k==='cash'?105:42;this.emit('item',{kind:k});this.msg(text)
    }
  }
  cycle(dir=1){
