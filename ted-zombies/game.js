@@ -31,7 +31,12 @@ const gear=[
 ].map(([name,cost,cap,stock,interval,damage,better,color,family,description],id)=>
   ({name,cost,cap,stock,interval,damage,better,color,family,description,id,wonder:family===5}));
 const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
-const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1500,'Schnellere Erholung'],['Sprint-Soda',2000,'Mehr Ausdauer'],['Plüschweste',2500,'150 Lebenspunkte'],['Kino-Fizz',2000,'Schneller wechseln und nachfüllen']];
+const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1250,'Schnellere Erholung'],['Sprint-Soda',1750,'Mehr Ausdauer'],['Plüschweste',2500,'150 Lebenspunkte'],['Kino-Fizz',2250,'Schneller wechseln und nachfüllen']];
+const revivalTime=3;
+const traps=[
+  {name:'Popcornsturm',room:6,price:600,duration:7,delay:32},
+  {name:'Filmstillstand',room:4,price:800,duration:9,delay:40}
+];
 const drops=['Doppelte Punkte','Voller Vorrat','Neue Bretter','Standbild','Goldrausch','Schutzschild'];
 const tau=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const center=r=>({x:(r%3-1)*20,z:(Math.floor(r/3)-1)*20});
@@ -102,9 +107,10 @@ for(const [r,side,offset] of [[7,3,4.45],[7,1,4.45],[7,3,-4.45],[7,1,-4.45],[6,2
 site(7,'phone',-4,7.7,0,S);
 site(6,'phone',4.55,7.7,1,S);
 site(8,'phone',-4.55,7.7,2,S);
+site(6,'trap',-4.55,7.49,0,S);site(4,'trap',4.55,7.49,1,S);
 const phones=sites.filter(s=>s.kind==='phone');
 const all=[...sites,...windows,...gates];
-const cabinets=sites.filter(s=>['perk','upgrade','power','cable','refill','box','music','snow'].includes(s.kind));
+const cabinets=sites.filter(s=>['perk','upgrade','power','cable','refill','box','music','snow','trap'].includes(s.kind));
 const corridors=gates.filter((_,i)=>i%2===0);
 const inventory=id=>({id,ammo:gear[id].cap,reserve:gear[id].stock,level:0,get plus(){return this.level>0}});
 const gridSize=61, cell=(x,z)=>(Math.round(z)+30)*gridSize+Math.round(x)+30;
@@ -113,6 +119,8 @@ class Match{
   constructor(random=Math.random){
     this.random=random;this.events=[];this.time=0;this.round=0;this.status='play';
     this.player={x:0,z:24.5,yaw:0,pitch:0,hp:100,stamina:1};
+    this.recovery=0;this.spent=0;this.bestChain=0;this.chain=0;this.lastKill=-10;
+    this.criticals=0;this.trapKills=0;this.repairsTotal=0;this.traps=traps.map(()=>({left:0,cool:0,pulse:0}));
     this.points=500;this.earned=0;this.kills=0;this.repairs=0;this.hits=0;this.shots=0;
     this.open=new Set([7]);this.power=false;this.version=0;
     this.boards=windows.map(()=>3);this.reels=new Set();this.song=false;
@@ -235,7 +243,7 @@ class Match{
           if(have.reserve>=gear[id].stock&&have.ammo===gear[id].cap)locked='Vorrat voll';
         }else{take=id;title=gear[id].name;cost=gear[id].cost}
         break;
-      case 'refill':cost=this.item.id===0?0:600;title='Vorrat · '+gear[this.item.id].name;
+      case 'refill':cost=this.item.id===0?0:450;title='Vorrat · '+gear[this.item.id].name;
         if(this.item.reserve===gear[this.item.id].stock&&this.item.ammo===gear[this.item.id].cap)locked='Vorrat voll';break;
       case 'upgrade':{
         const n=this.item.level;
@@ -260,6 +268,14 @@ class Match{
       case 'music':title='Geheimvorstellung starten';
         if(this.song)locked='Vorstellung läuft bereits';
         else if(this.reels.size<3)locked='Filmrollen · '+this.reels.size+' / 3';break;
+      case 'trap':{
+        const a=this.traps[id],spec=traps[id];
+        title=spec.name+' · '+spec.duration+' s';cost=spec.price;
+        if(!this.power)locked='Strom im Kinosaal einschalten';
+        else if(a.left>0)locked=spec.name+' aktiv · '+Math.ceil(a.left)+' s';
+        else if(a.cool>0)locked=spec.name+' lädt · '+Math.ceil(a.cool)+' s';
+        break;
+      }
       case 'snow':title='Schneemaschine';cost=500;if(this.snowWait>0)locked='Lädt · '+Math.ceil(this.snowWait)+' s';break;
       case 'cable':title='Letzte Gondel rufen';
         if(this.boarding>0)title='Einsteigen und entkommen';
@@ -302,7 +318,7 @@ class Match{
     this.drawsLeft=5+Math.floor(this.random()*4);
   }
   use(){
-    if(this.status!=='play')return;
+    if(this.recovery||this.status!=='play')return;
     const s=this.closest();if(!s){this.say('Näher herangehen und ansehen');return}
     const d=this.describe(s);
     if(d.locked){this.say(d.locked);return}
@@ -311,7 +327,8 @@ class Match{
     if(d.swap&&(this.confirm?.target!==s||this.confirm.until<this.time)){
       this.confirm={target:s,until:this.time+3};this.say('Noch einmal drücken zum Tauschen');return;
     }
-    this.confirm=null;this.points-=d.cost;
+    this.confirm=null;this.points-=d.cost;this.spent+=d.cost;
+    if(d.cost)this.event('score',{value:-d.cost,label:''});
     if(d.take!==null){
       const owned=this.slots.find(a=>a?.id===d.take);
       if(owned)this.restock(owned);else this.give(d.take);
@@ -335,6 +352,11 @@ class Match{
         break;
       case 'reel':this.reels.add(id);this.version++;this.say(this.reels.size===3?'Alle Rollen · Zur Vorführung!':'Filmrolle gefunden · '+this.reels.size+' / 3');break;
       case 'music':this.song=true;this.say('Die geheime Vorstellung beginnt');break;
+      case 'trap':{
+        const {duration,delay}=traps[id];
+        this.traps[id]={left:duration,cool:duration+delay,pulse:0};
+        break;
+      }
       case 'snow':this.effects.snow=8;this.snowWait=45;break;
       case 'cable':
         if(this.boarding>0){this.finish('escaped');return}
@@ -342,14 +364,18 @@ class Match{
     }
     this.event('buy',{kind,id,source:s,received:d.take!==null});
   }
-  pointsFor(n){const score=n*(this.effects.double>0?2:1);this.points+=score;this.earned+=score;return score}
+  pointsFor(n,label=''){
+    const score=n*(this.effects.double>0?2:1);
+    this.points+=score;this.earned+=score;
+    this.event('score',{value:score,label});return score;
+  }
   change(i=1-this.slot){
-    if(!this.slots[i]||i===this.slot)return;
+    if(this.recovery||!this.slots[i]||i===this.slot)return;
     this.slot=i;this.reload=0;this.cool=this.perks.has(4)?.1:.24;this.confirm=null;this.event('switch');
   }
   fill(){
     const a=this.item;
-    if(this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
+    if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
     this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
@@ -377,7 +403,8 @@ class Match{
       speed:([1.03,1.42,1.62,2.45][type]+Math.min(1.33,this.round*.066))*(boss?.88:1),walk:0,stuck:0};
     // Use the existing spawn sequence so the variant never changes draw odds.
     e.crawl=!boss&&type<2&&this.round>=3&&e.id%7===0;
-    e.gait=e.id%3;
+    e.gait=e.id%3;e.entryStyle=(gate.id+e.id)%3;
+    e.speed*=.93+((e.id*37)%15)*.01;
     if(e.crawl)e.speed*=.72;
     this.enemies.push(e);
     if(this.remaining>0)this.remaining--;
@@ -385,11 +412,13 @@ class Match{
     return true;
   }
   hurt(){
-    if(this.safe>0||this.status!=='play')return;
+    if(this.recovery||this.safe>0||this.status!=='play')return;
     this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
-        this.lives++;this.event('revive');this.player.hp=this.maxHP;this.safe=2;this.say('Katzenleben · Noch mal davongekommen!');
+        this.lives++;this.recovery=revivalTime;this.reload=this.repair=0;
+        this.confirm=this.inspection=null;this.running=this.focus=false;
+        this.event('fallen');
       }else this.finish('lost');
     }
   }
@@ -397,7 +426,7 @@ class Match{
   stepEnemy(e,dt){
     const p=this.player,d=dist(p,e);
     e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
-    if(this.effects.freeze>0)return;
+    if(this.effects.freeze>0||this.projected(e))return;
     e.timer-=dt;e.rest-=dt;
     if(!e.inside){
       if(e.timer<=0){
@@ -450,12 +479,23 @@ class Match{
       if(this.walk(side.x,side.z)&&this.clear(e,side,true))target=side;
     }
     const a=Math.atan2(target.x-e.x,target.z-e.z);
-    e.angle=a;let vx=Math.sin(a),vz=Math.cos(a);
+    let vx=Math.sin(a),vz=Math.cos(a);
+    // Blend headings a little in open space. Use the navigation field at
+    // doorways so a neighbour behind a wall never pulls a guest sideways.
+    const flock=visible&&d>2.3&&!snack;
+    let nx=0,nz=0,peers=0;
     for(const other of this.enemies){
       if(e===other)continue;
       const gap=dist(other,e);
-      if(gap>.01&&gap<.86){const push=(.86-gap)*1.4/gap;vx+=(e.x-other.x)*push;vz+=(e.z-other.z)*push}
+      if(gap>.01&&gap<.93){
+        const push=(.93-gap)*1.53/gap;vx+=(e.x-other.x)*push;vz+=(e.z-other.z)*push;
+      }else if(flock&&gap<2.1&&other.inside&&other.stage==='walk'&&this.clear(e,other,true)){
+        nx+=Math.sin(other.angle);nz+=Math.cos(other.angle);peers++;
+      }
     }
+    if(peers){vx+=nx*.12/peers;vz+=nz*.12/peers}
+    const heading=Math.atan2(vx,vz)-e.angle;
+    e.angle+=Math.atan2(Math.sin(heading),Math.cos(heading))*(1-Math.exp(-dt*10));
     const stride=e.crawl?1+.33*Math.sin(e.walk*1.7):e.type===3?1:1+[.045,.18,.105][e.gait]*Math.sin(e.walk+e.id);
     const step=dt*e.speed*stride*(e.slow>0||this.effects.snow>0?.32:1);
     const x=e.x,z=e.z;this.move(e,vx*step,vz*step);e.walk+=Math.hypot(e.x-x,e.z-z)*3.8;
@@ -537,7 +577,7 @@ class Match{
     this.echoes=this.echoes.filter(mark=>mark.wait>0);
   }
   fire(assist=false){
-    if(this.pack?.item===this.item||this.cool>0||this.reload||this.status!=='play')return;
+    if(this.recovery||this.pack?.item===this.item||this.cool>0||this.reload||this.status!=='play')return;
     const a=this.item,g=gear[a.id],p=this.player;
     if(!a.ammo){
       if(a.reserve)this.fill();
@@ -568,7 +608,7 @@ class Match{
     const special=g.wonder||id===13?this.cast(id,n,first,damage):false;
     if(id<14||id===17||id===16)for(const {e,crit} of targets.slice(0,count)){
       if(id===4||id===1&&a.plus||id===7||id===6)e.slow=2+n;
-      this.damage(e,damage*(crit?1.6:1)*(id===16?.34:1));
+      this.damage(e,damage*(crit?1.6:1)*(id===16?.34:1),crit?'critical':'direct');
       if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z},amount:damage*.82,wait:.29});
     }
     const links=id===11?3+n:id===8?1+n:id===10&&a.turn%6===0?4:
@@ -586,12 +626,46 @@ class Match{
     this.event('shot',{color:g.color,id,plus:a.plus,level:n,turn:a.turn,target:first,crit:targets[0]?.crit});
     if(!a.ammo&&a.reserve)this.fill();
   }
-  damage(e,n){
+  projected(e){
+    return this.traps[1].left>0&&e.inside&&roomAt(e.x,e.z)===traps[1].room;
+  }
+  runTraps(dt){
+    for(const [id,a] of this.traps.entries()){
+      if(a.cool<=0)continue;
+      a.cool=Math.max(0,a.cool-dt);
+      if(a.left<=0)continue;
+      a.left=Math.max(0,a.left-dt);
+      if(id===0&&(a.pulse-=dt)<=0){
+        a.pulse+=.8;
+        for(const e of [...this.enemies]){
+          if(!e.inside||roomAt(e.x,e.z)!==traps[0].room)continue;
+          e.slow=1;this.damage(e,32+this.round*2,'trap');
+        }
+        this.event('popcorn');
+      }
+    }
+  }
+  damage(e,n,cause='effect'){
     if(e.hp<=0)return;
     e.hit=.19;e.flinch=((e.flinch??e.id)+1)%3;e.hp-=n;
-    if(e.hp>0)return;
+    if(e.hp>0){
+      if((cause==='critical'||cause==='direct')&&(e.paidHits||0)<3){
+        e.paidHits=(e.paidHits||0)+1;this.pointsFor(10,'Treffer');
+      }
+      return;
+    }
     this.enemies.splice(this.enemies.indexOf(e),1);
-    this.kills++;const score=this.pointsFor(e.boss?450:100);
+    this.kills++;
+    const trap=cause==='trap',crit=cause==='critical';
+    if(crit)this.criticals++;
+    if(trap)this.trapKills++;
+    else{
+      this.chain=this.time-this.lastKill<=2.25?this.chain+1:1;this.lastKill=this.time;
+      this.bestChain=Math.max(this.bestChain,this.chain);
+    }
+    const bonus=Math.min(3,Math.max(0,this.chain-1))*10;
+    const value=trap?50:(e.boss?450:e.type===3?100:85)+(crit?25:0)+bonus;
+    const score=this.pointsFor(value,trap?'Popcorn':this.chain>1?this.chain+'er-Serie':crit?'Volltreffer':'');
     this.event('down',{enemy:e,score});
     const supply=(this.silent||this.hounds)&&this.count===0;
     if(supply||e.boss||this.kills%7===4){
@@ -610,7 +684,7 @@ class Match{
     this.event('drop',{kind});this.say(drops[kind]);
   }
   skip(){
-    if(this.countdown>0&&this.status==='play')this.startRound();
+    if(!this.recovery&&this.countdown>0&&this.status==='play')this.startRound();
   }
   scenery(dt){
     if(this.departure&&this.time-this.departure.start>=2.5){
@@ -638,7 +712,17 @@ class Match{
   }
   tick(dt,input={}){
     if(this.status!=='play')return;
-    this.time+=dt;this.scenery(dt);
+    // Keep the whole simulation clock still during the solo rescue, including
+    // the cable car, pending offers and timed effects.
+    if(this.recovery>0){
+      this.recovery=Math.max(0,this.recovery-dt);
+      if(!this.recovery){
+        this.player.hp=this.maxHP;this.safe=2.65;this.lastHurt=-10;
+        this.event('revive');this.say('Katzenleben · Wieder auf den Beinen');
+      }
+      return;
+    }
+    this.time+=dt;this.scenery(dt);this.runTraps(dt);
     if(this.pack&&(this.pack.left-=dt)<=0){
       const {item,next,slot}=this.pack;this.pack=null;
       item.level=next;item.ammo=gear[item.id].cap;item.reserve=gear[item.id].stock;
@@ -679,12 +763,14 @@ class Match{
       this.repair+=dt;
       if(this.repair>=1){
         this.boards[obj.id]++;this.repair=0;this.event('knock');
-        if(++this.repairs<=6){this.pointsFor(10);this.say('+10 · Brett angebracht')}
+        this.repairsTotal++;if(++this.repairs<=6)this.pointsFor(10,'Reparatur')
       }
     }else this.repair=0;
     if(this.time>=this.navAt){this.navigate();this.navAt=this.time+.24}
-    for(const e of this.enemies)this.stepEnemy(e,dt);
-    if(this.status!=='play')return;
+    for(const e of this.enemies){
+      this.stepEnemy(e,dt);
+      if(this.recovery||this.status!=='play')return;
+    }
     for(let i=this.pickups.length-1;i>=0;i--){
       const d=this.pickups[i];if(dist(p,d)<1.55)this.collect(i);
       else if((d.ttl-=dt)<=0)this.pickups.splice(i,1);
@@ -704,10 +790,17 @@ class Match{
       this.spawn();this.nextSpawn=Math.max(.6,1.55-this.round*.072);
     }
     if(!this.count&&!this.exfil&&!this.boarding){
-      this.pointsFor(100);this.countdown=this.round>=15&&this.round%5===0?40:12;
-      this.event('clear');this.say(this.canCall()?'Bergstation · Ruf die Gondel oder spiel weiter':'Runde geschafft · +100');
+      this.pointsFor(100+Math.min(200,(this.round-1)*10),'Rundenbonus');this.countdown=this.round>=15&&this.round%5===0?40:12;
+      this.event('clear');this.say(this.canCall()?'Bergstation · Ruf die Gondel oder spiel weiter':'Runde geschafft');
     }
   }
 }
-root.Rex={Match,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,sides,center,height,dist,clamp,roomAt,cell,tau};
+// Scores belong to this browser only. Keep the earliest run on exact ties.
+function rankRuns(list,run){
+  const rows=(Array.isArray(list)?list:[]).filter(r=>r&&[r.round,r.earned,r.kills,r.hero,r.date].every(Number.isSafeInteger)&&
+    r.hero>=0&&r.hero<3&&r.round>=0&&r.date>0&&r.date<8640000000000000);
+  if(run)rows.push(run);
+  return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
+}
+root.Rex={Match,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,sides,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

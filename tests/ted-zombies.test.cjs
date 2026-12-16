@@ -44,7 +44,8 @@ test('Perk limits, revival, duplicate prevention, cooldowns and damage',()=>{
   use(m,'perk',0);use(m,'perk',0);assert.equal(m.points,49500);
   m.power=true;for(let i=1;i<=4;i++)use(m,'perk',i);
   assert.equal(m.perks.size,4);assert.equal(m.maxHP,150);assert.ok(!m.perks.has(4));
-  m.player.hp=25;m.hurt();assert.equal(m.player.hp,150);assert.equal(m.lives,1);
+  m.player.hp=25;m.hurt();assert.equal(m.player.hp,0);assert.equal(m.recovery,R.revivalTime);
+  advance(m,R.revivalTime+.05);assert.equal(m.player.hp,150);assert.equal(m.lives,1);
   assert.ok(!m.perks.has(0));use(m,'perk',4);
   m.item.ammo=0;m.fill();assert.equal(m.reload,.65);advance(m,.8);assert.equal(m.item.ammo,16);
   m.safe=0;m.player.hp=25;m.hurt();assert.equal(m.status,'lost');
@@ -321,4 +322,67 @@ test('The previous box is a short visual farewell with no duplicate purchase',()
   assert.equal(m.events.filter(e=>e.type==='tedBox').length,1);
   advance(m,2.6);assert.equal(m.departure,null);assert.equal(m.offer,null);
   assert.equal(fresh().departure,null);
+});
+test('Solo recovery freezes all clocks and blocks actions until the camera rises',()=>{
+  const m=all();m.perks.add(0);m.player.hp=25;
+  m.countdown=34;m.offer={id:2,ttl:4,wait:0};m.boarding=4;
+  m.give(3);m.cool=0;m.hurt();assert.equal(m.player.hp,0);assert.equal(m.lives,1);
+  const z=m.player.z;
+  m.change();m.fire();m.skip();m.tick(1,{forward:1,fire:true});m.hurt();
+  assert.equal(m.shots,0);assert.equal(m.item.id,3);
+  assert.equal(m.player.z,z);assert.equal(m.boarding,4);assert.equal(m.countdown,34);
+  assert.equal(m.offer.ttl,4);assert.equal(m.time,0);assert.equal(m.recovery,R.revivalTime-1);
+  m.tick(R.revivalTime-1);assert.equal(m.recovery,0);assert.equal(m.safe,2.65);
+  assert.equal(m.events.filter(e=>e.type==='revive').length,1);
+  assert.equal(m.player.hp,m.maxHP);m.hurt();assert.equal(m.player.hp,m.maxHP);
+});
+test('Both powered traps have reachable switches, independent cooldowns and room boundaries',()=>{
+  const m=all();m.countdown=90;m.power=false;
+  for(let id=0;id<2;id++)use(m,'trap',id);
+  assert.equal(m.spent,0);m.power=true;
+  const targets=[6,4,7].map(r=>{
+    m.spawn();const e=m.enemies.at(-1);
+    Object.assign(e,R.center(r),{inside:true,stage:'walk',hp:100,speed:.05});
+    return e;
+  });
+  for(let id=0;id<2;id++){use(m,'trap',id);m.use()}
+  assert.equal(m.spent,1400);assert.equal(m.points,48600);
+  const [buffet,screen,lobby]=targets;
+  assert.ok(m.projected(screen)&&!m.projected(lobby));
+  const timer=screen.timer;advance(m,3);assert.equal(screen.timer,timer);
+  assert.equal(m.trapKills,1);assert.ok(!m.enemies.includes(buffet));
+  assert.equal(screen.hp,100);assert.equal(lobby.hp,100);
+  advance(m,7);assert.ok(!m.projected(screen));
+  use(m,'trap',0);assert.equal(m.spent,1400);
+  advance(m,31);use(m,'trap',0);assert.equal(m.spent,2000);
+});
+test('Regular paid hits are capped, direct streaks expire, and double points apply exactly once',()=>{
+  const m=all();m.countdown=50;
+  function guest(){m.spawn();return Object.assign(m.enemies.at(-1),{hp:100,type:1})}
+  const e=guest();for(let j=0;j<5;j++)m.damage(e,1,'direct');
+  assert.equal(m.earned,30);m.damage(e,150,'critical');assert.equal(m.earned,140);
+  m.damage(guest(),120,'direct');assert.equal(m.earned,235);assert.equal(m.bestChain,2);
+  m.time+=2.4;m.effects.double=10;m.damage(guest(),120,'direct');assert.equal(m.earned,405);
+  assert.equal(m.chain,1);assert.equal(m.criticals,1);
+  assert.equal(m.events.filter(e=>e.type==='score').reduce((sum,e)=>sum+e.value,0),m.earned);
+});
+test('Personal top ten prioritizes rounds, then earnings, then guests and keeps earlier ties',()=>{
+  const entries=Array.from({length:14},(_,i)=>({round:i,hero:i%3,kills:i,earned:900-i,date:2000+i}));
+  const top={...entries.at(-1),date:2021,kills:20};
+  const board=R.rankRuns([...entries,null,{}, {...top,date:2032}],top);
+  assert.equal(board.length,10);assert.equal(board[0],top);assert.equal(board[1].date,2032);
+  assert.equal(board[2].kills,13);assert.equal(board.at(-1).round,6);
+  assert.equal(R.rankRuns(board,{...top,earned:989})[0].earned,989);
+  assert.deepEqual(R.rankRuns('bad data'),[]);
+});
+test('Each playable guest has recorded reactions, with a cooldown and priority for the gondola',()=>{
+  const {dialogue,Director}=loadAudio();
+  for(const hero of [0,1,2]){
+    const d=new Director(()=>.1);
+    d.react(0,hero,'trap');const line=d.next(0);assert.equal(line.hero,hero);
+    assert.ok(dialogue[['martin','lara','diana'][hero]].includes(line.clip));
+    d.react(3,hero,'hurt');assert.equal(d.next(5),null);
+    d.react(14,hero,'ted');d.request(14,'gondola',4);
+    assert.equal(d.next(14).key,'gondola');assert.equal(d.pending.length,0);
+  }
 });

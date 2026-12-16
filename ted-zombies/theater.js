@@ -235,7 +235,7 @@ function screening(world,p){
       box(p,k*x,y+.005,(z+8)/2,.047,.02,8-z,brass);
       box(p,k*(x+.108),y+.006,z+.108,.095,.021,.095,flat('#ffc775'));
     }
-    panel(p,k*6.35,4.27,7.8,2.35,.78,plaque(k<0?'Loge I':'Loge II',cream)).rotation.y=pi;
+    panel(p,k*6.35,4.47,7.8,1.79,.58,plaque(k<0?'Loge I':'Loge II',cream)).rotation.y=pi;
     for(const j of [-1,1]){
       const post=group(p,k*6.6,0,j*5.9);
       drum(post,0,3.53,0,.214,7,metal);drum(post,0,4.9,0,.38,.15,brass);
@@ -260,7 +260,11 @@ function screening(world,p){
     if(frame===last)return;last=frame;beam.visible=lens.visible=m.power;
     const phase=(frame%240)/12;
     g.fillStyle=m.power?'#bed0d0':'#221c21';g.fillRect(0,0,896,308);
-    if(!m.power||phase<3||phase>17){
+    if(m.traps[1].left>0){
+      g.fillStyle='#112231';g.fillRect(0,0,896,308);
+      type(g,'STANDBILD',448,107,688,119,ice);
+      type(g,Math.ceil(m.traps[1].left)+' SEKUNDEN',448,225,426,57,cream);
+    }else if(!m.power||phase<3||phase>17){
       g.fillStyle=m.power?'#17222b':'#271c20';g.fillRect(0,0,896,308);
       g.strokeStyle='#b89360';g.lineWidth=3;g.strokeRect(20,18,856,272);g.strokeRect(29,26,838,256);
       type(g,!m.power?'R E X':phase<3?'DIE LETZTE GONDEL':'ENDE ?',448,134,732,83,m.power?'#efdabc':'#b69878');
@@ -389,7 +393,9 @@ function buildRoom(world,r){
       world.doors.push({door,bars,sign,lamp});
     }else if(!kind){
       const target=windows.some(b=>b.r===r&&b.side===i&&Math.abs(dx?(b.z-c.z):(b.x-c.x))<1.7);
-      if(!target){
+      if(!target&&(r+i)%3!==0){
+        moviePoster(side,(r+i)%4);
+      }else if(!target){
         box(side,0,2.29,.07,3.65,3.62,.1,brass);
         panel(side,0,2.48,.127,3.48,3.05,basic(keyArt,{color:0xb3c2c4}));
         panel(side,0,.85,.131,3.45,.46,plaque(r===7?'Letzte Vorstellung':'Rex am Grat',cream));
@@ -656,11 +662,84 @@ function fixtures(world,m,t,opts){
     cap.position.y=2.47+pulse*.119;
   }
 }
+function trapMachine(world,g,s){
+  const id=s.id,color=id?ice:gold,paint=id?'#305261':'#962c21',base=group(g);
+  box(base,0,.574,0,1.51,1.13,.95,paint);
+  for(const y of [.08,.95,1.12])box(base,0,y,0,1.59,.067,1.02,brass);
+  for(const k of [-1,1])box(base,.65*k,.56,.49,.043,.96,.055,brass);
+  panel(base,0,.67,.493,.94,.27,plaque(id?'PROJEKTION':'CINÉ • MAIS',cream,'',metal));
+  const title=R.traps[id];
+  panel(base,0,2.69,.407,2.24,.576,plaque(title.name,id?'#95ccc9':'#ffcf81',title.price+' P    /    '+title.duration+' SEK.'));
+  const rotor=group(g,0,1.66,.03),fx=group(g);
+  if(id){
+    box(base,0,1.49,0,1.16,.73,.79,metal);
+    for(const x of [-.34,.34]){
+      const wheel=group(rotor,x,.342,.364);
+      for(const [r,z,c] of [[.322,0,brass],[.276,.02,metal],[.075,.062,brass]]){
+        drum(wheel,0,0,z,r,.08,c).rotation.x=pi/2;
+      }
+      for(let j=0;j<6;j++){
+        const a=pi*j/3;
+        box(wheel,Math.cos(a)*.17,Math.sin(a)*.17,.068,.235,.033,.035,brass).rotation.z=a;
+      }
+    }
+    for(const [r,z,c] of [[.244,.46,brass],[.209,.54,metal],[.173,.601,flat(ice)]])
+      drum(base,0,1.432,z,r,.11,c).rotation.x=pi/2;
+    const ray=mesh(fx,new T.CylinderGeometry(.15,2.08,9.4,24,1,true),
+      basic(null,{color:0x82f8fc,transparent:true,opacity:.075,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}),
+      0,.98,5.25,1,1,1);
+    ray.rotation.x=-pi/2+.095;
+    glow(fx,0,1.42,.76,2.3,2.3,ice,.8);
+  }else{
+    box(base,0,1.66,-.39,1.43,1.03,.12,'#462521');
+    for(const x of [-.689,.689])for(const z of [-.397,.397])box(base,x,1.66,z,.066,1,.067,brass);
+    for(let i=0;i<11;i++)box(base,(i-5)*.146,2.181,0,.146,.22,1.11,i%2?paint:cream);
+    for(let j=0;j<72;j++)ball(base,Math.sin(j*1.97)*.56,1.2+(j%7)*.046,.26*Math.cos(j*2.44),.084,.085,.089,j%3?cream:gold);
+    drum(rotor,0,.113,0,.344,.244,brass);drum(rotor,0,.239,0,.37,.055,metal);
+    for(let i=0;i<45;i++)ball(fx,0,0,0,.059,.055,.058,flat(i%4?cream:gold));
+    glow(base,0,1.94,0,1.63,1.71,'#ffac32',.42);
+  }
+  batch(base);
+  const switchLight=ball(g,0,.322,.502,.104,.104,.078,flat(red));
+  world.trapViews[id]={rotor,fx,switchLight};
+}
+function updateMachines(world,m,t,opts){
+  for(const [id,view] of world.trapViews.entries()){
+    const {rotor,fx,switchLight}=view,state=m.traps[id],active=state.left>0;
+    switchLight.material=flat(!m.power?metal:active?cream:state.cool>0?red:'#40efad');
+    fx.visible=active;
+    if(!active)continue;
+    if(id){
+      for(const wheel of rotor.children)wheel.rotation.z=opts.reduce?0:t*4;
+    }else{
+      rotor.rotation.z=opts.reduce?0:Math.sin(t*9)*.21;
+      fx.children.forEach((piece,i)=>{
+        const a=i*2.4,u=(i*.239+(opts.reduce?0:t*.71))%1;
+        const side=Math.sin(a),reach=3+(i%7)*1.25;
+        piece.position.set((side*4.7-3.8)*u,1.73*(1-u)+10*u*(1-u),.5+u*reach);
+      });
+    }
+  }
+}
+function moviePoster(parent,index){
+  const titles=['DER BURGERMEISTER','DIE LETZTE LOGE','VORTRITT!','NEUN LEBEN'];
+  const tag=['Martin • 19.15','Lara • 21.00','Diana • 22.45','Ted • 00.01'][index];
+  const ink=['#cf6639','#7a9297','#b64029','#bc914f'][index];
+  box(parent,0,2.29,.071,3.51,3.55,.11,brass);
+  box(parent,0,2.29,.14,3.36,3.39,.056,'#201a1d');
+  for(let k=-3;k<=3;k++){
+    const a=k*.23;
+    box(parent,Math.sin(a)*1.14,2.025+Math.cos(a)*1.025,.175,.109,1.48,.016,flat(ink)).rotation.z=-a;
+  }
+  panel(parent,0,2.45,.196,2.13,2.18,basic(portraits[index],{color:0xe9c7a5,transparent:true,alphaTest:.16}));
+  panel(parent,0,1.199,.239,3.24,.96,plaque(titles[index],cream,tag,'#371c1a'));
+}
 function buildSite(world,parent,s,c){
   const g=group(parent,s.x-c.x,height(s.z,s.x)-height(c.z),s.z-c.z,s.face);
   const k=s.kind,id=s.id;
   let text,sub,color=gold,y=2.68,w=3;
   shadow(g,0,.03,.25,3,1.7);
+  if(k==='trap'){trapMachine(world,g,s);return}
   if(k==='phone'){extensionPhone(world,g,s);return}
   if(k==='upgrade'){filmPress(world,g);return}
   if(k==='wall'){
@@ -860,7 +939,8 @@ function actor(){
   function update(e,t,freeze,fall=0){
     const dog=e.type===3,m=e.type,wind=e.stage==='wind',run=e.stage==='dash';
     const crawl=e.crawl&&e.inside,entry=!e.inside&&e.stage==='entry';
-    const cross=e.crossedAt==null?1:R.clamp((t-e.crossedAt)/.62,0,1);
+    const style=e.entryStyle||0;
+    const cross=e.crossedAt==null?1:R.clamp((t-e.crossedAt)/[.62,.81,.49][style],0,1);
     const vault=freeze||fall?0:Math.sin(pi*cross);
     const a=e.walk+e.id*.27,bob=(dog?.063:m===0?.024:.044)*Math.sin(2*a);
     const lurch=Math.sin(a+.64*e.id),side=e.id%2===0?1:-1;
@@ -898,8 +978,9 @@ function actor(){
       if(e.flinch===2)body.rotation.z-=twitch*.36*side;
       if(entry){body.rotation.x+=.13*Math.cos(e.timer*7);body.position.z=-.24}
     }
-    body.position.y+=vault*(dog?.47:.24);
-    body.rotation.x+=vault*.28;
+    body.position.y+=vault*(dog?.47:[.24,.12,.38][style]);
+    body.rotation.x+=vault*[.28,.43,.18][style];
+    body.rotation.z+=vault*side*[.04,.28,.13][style];
     if(fall){
       body.rotation.x=-drop*(dog?.1:1.48);
       body.rotation.z=side*drop*(dog?1.38:.37);
@@ -944,7 +1025,11 @@ function actor(){
           if(e.gait===2)l.arm.rotation.z+=.18*k;
           l.arm.rotation.x-=twitch*(k===side?.54:.17);
           if(entry)l.arm.rotation.x=-1.77+.54*k*Math.cos(e.timer*7);
-          l.leg.rotation.x-=vault*(k===side?1.23:.62);l.knee.rotation.x+=vault*.94;
+          const lead=k===side;
+          l.leg.rotation.x-=vault*(lead?1.23:.62);
+          l.knee.rotation.x+=vault*(style===2?1.29:.94);
+          l.arm.rotation.x+=vault*(style===1&&lead?1.54:-.49);
+          l.arm.rotation.z+=vault*k*(style===2?.54:.23);
         }
       }
     }
@@ -1395,6 +1480,10 @@ function propModel(camera){
     else if(current===12||current===17)v.charm.rotation.z=t*.85+f*tau;
     else if(current===16)v.charm.rotation.y=t*1.65+f*tau;
     else if(current>=8)v.charm.rotation.x=.078*Math.sin(t*3)+.32*draw+.4*kick;
+    if(m.recovery||m.outro){
+      const lower=m.recovery?Math.min((R.revivalTime-m.recovery)*3.2,m.recovery*2.1):m.outro*6;
+      rig.position.y-=.5*smooth(lower);rig.rotation.z+=.31*smooth(lower);
+    }
     if(dual){
       rig.position.x+=scope*.147+present*.223;rig.rotation.y+=scope*.15;
       rig.position.z-=present*.15;
@@ -1507,7 +1596,7 @@ class Theater{
     this.sky=new T.HemisphereLight('#a2c3e4','#67676e',1.04);scene.add(this.sky);
     const moon=new T.DirectionalLight('#9fc3dc',1.08);moon.position.set(-6,11,4);scene.add(moon);
     this.lamp=new T.PointLight('#ffe0a6',11,12,1.53);scene.add(this.lamp);
-    this.phones=[];this.soda=[];this.bulbs=[];this.planks=[];this.doors=[];this.boxes=[];this.reels=[];this.fx=[];
+    this.trapViews=[];this.phones=[];this.soda=[];this.bulbs=[];this.planks=[];this.doors=[];this.boxes=[];this.reels=[];this.fx=[];
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
     atmosphere(this,scene);
     ren.shadowMap.enabled=this.keyLight.castShadow;ren.shadowMap.type=T.PCFShadowMap;
@@ -1641,7 +1730,7 @@ class Theater{
     }
     for(let i=0;i<9;i++)this.halls[i].visible=m.open.has(i)&&dist(p,center(i))<31;
     this.animatePress(m,t,dt,opts);
-    fixtures(this,m,t,opts);
+    fixtures(this,m,t,opts);updateMachines(this,m,t,opts);
     for(const box of this.boxes){
       const {s,g,lid,prize}=box;
       if(box.display&&(!m.offer||s.r!==m.boxRoom)){box.display.removeFromParent();box.display=null}
@@ -1702,13 +1791,26 @@ class Theater{
     const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032;
     cam.position.set(p.x,height(p.z,p.x)+1.56+bounce,p.z);
     cam.rotation.set(p.pitch+(opts.reduce?0:this.recoil*.016),-p.yaw,0,'YXZ');
+    // Rescue and closing shot move the camera without moving the player.
+    const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
+    const age=R.revivalTime-m.recovery;
+    const down=m.recovery?smooth(age/.53)*smooth(m.recovery/.81):0;
+    const curtain=smooth(m.outro||0),won=m.status==='escaped';
+    if(down||curtain){
+      cam.position.y-=down*(opts.reduce?.63:1.15)+curtain*(won?-.88:1.28);
+      cam.rotation.x=cam.rotation.x*(1-Math.max(down,curtain))+.19*down+curtain*(won?.24:.08);
+      if(!opts.reduce){
+        cam.rotation.z=down*(.159+.016*Math.sin(age*8))+curtain*(won?0:.59);
+        cam.rotation.y+=curtain*(won?-.72:.43);
+      }
+    }
     this.prop(m,t,this.recoil,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
     this.flare.intensity=opts.reduce?0:this.recoil*4.2;
     this.handCam.aspect=cam.aspect;this.handCam.fov=cam.fov;this.handCam.updateProjectionMatrix();
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
     this.actors.forEach((a,i)=>{
-      const e=m.enemies[i];if(e&&!(e.cat>0)&&dist(p,e)<28)a.update(e,t,m.effects.freeze>0||e.slow>0);else a.p.visible=false;
+      const e=m.enemies[i];if(e&&!(e.cat>0)&&dist(p,e)<28)a.update(e,t,m.effects.freeze>0||e.slow>0||m.projected(e));else a.p.visible=false;
     });
     this.spectral(m,t);
     for(const q of this.fallen){
@@ -1735,7 +1837,7 @@ class Theater{
     this.fx=this.fx.filter(a=>a.t>0);
     this.renderer.render(this.scene,cam);
     this.renderer.autoClear=false;this.renderer.clearDepth();
-    this.renderer.render(this.hands,this.handCam);
+    if(down<.9&&curtain<.25)this.renderer.render(this.hands,this.handCam);
     this.renderer.autoClear=true;
     if(++this.tick%110===0){
       const old=this.quality;

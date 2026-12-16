@@ -3,16 +3,72 @@
 const $=id=>document.getElementById(id),R=Rex,storeKey='rex-1957.v1',canvas=$('screen');
 const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
 try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
-const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts))}catch{}};
+const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts));volatileScores=false}catch{volatileScores=true}};
+let volatileScores=false,currentRun=null;
+opts.runs=R.rankRuns(opts.runs);
+function leaderboard(){
+  const rows=$('rows');rows.replaceChildren();
+  const row=(values,active=false)=>{
+    const line=document.createElement('div');
+    if(active)line.className='mine';
+    for(const value of values){
+      const col=document.createElement('span');col.textContent=value;line.append(col);
+    }
+    rows.append(line);
+  };
+  if(opts.runs.length){
+    row(['#','Figur','Datum','Runde','Punkte','Besiegt']);
+    opts.runs.forEach((r,i)=>row([String(i+1).padStart(2,'0'),R.names[r.hero]+(r.won?' ★':''),
+      new Date(r.date).toLocaleDateString('de-CH'),r.round,r.earned.toLocaleString('de-CH'),r.kills],r===currentRun));
+  }else row(['Noch keine abgeschlossene Vorstellung.']);
+  txt('rankNote',volatileScores?'Speichern nicht möglich. Die Liste gilt nur für diese Sitzung.':
+    'Nur in diesem Browser gespeichert. Bei gleicher Runde entscheiden die Punkte, dann die Anzahl besiegter Gegner. ★ Mit der Gondel entkommen.');
+}
+function finishRun(){
+  const m=match;
+  currentRun={hero:opts.hero,won:m.status==='escaped',date:Date.now(),round:m.round,earned:m.earned,kills:m.kills};
+  opts.runs=R.rankRuns(opts.runs,currentRun);
+  opts.record=Math.max(opts.record,m.round);opts.best=Math.max(opts.best,m.earned);updateOptions();
+  const rank=opts.runs.indexOf(currentRun);
+  txt('place',volatileScores?'Ergebnis nur für diese Sitzung gespeichert':rank<0?'Ausserhalb der Top 10':'Lokale Bestenliste · Platz '+(rank+1));
+}
+function rollCredits(clip){
+  setState('closing');release();snd.song.pause();finishRun();
+  match.outro=0;match.lastLine=clip;$('curtain').style.setProperty('--fade',0);
+  show('curtain',true);
+  txt('finalCut',match.status==='escaped'?'Gondel 07 · Talfahrt':'Film gerissen');
+  $('curtain').classList.toggle('won',match.status==='escaped');
+}
+function closeShot(){
+  if(state==='closing')end(match.lastLine);
+}
+$('cutSkip').onclick=closeShot;
+function floatScore(value,label){
+  const parent=$('pointsPop'),item=document.createElement('div');
+  item.textContent=(value>0?'+':'')+value.toLocaleString('de-CH')+(label?'  '+label:'');
+  if(value<0)item.className='debit';
+  if(parent.children.length>=3)parent.firstElementChild.remove();
+  parent.append(item);
+  const fade=item.animate([{opacity:1},{opacity:1,offset:.66},{opacity:0,transform:opts.reduce?'none':'translateY(-9px)'}],{duration:890});
+  fade.onfinish=()=>item.remove();
+}
+
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
 const director=new R.Director(),snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
 let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false;
-let messageAt=0,captionAt=0,popAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
+let messageAt=0,captionAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
 const txt=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
 const show=(id,b)=>{$(id).hidden=!b};
 const timed=(id,v)=>{txt(id,v);return match.time};
 function message(s,d=2){messageAt=timed('notice',s)+d}
-function banner(s){bannerAt=timed('banner',s)+2.1}
+function banner(s){
+  bannerAt=timed('banner',s)+2.1;
+  if(!opts.reduce)$('banner').animate([
+    {transform:'translateX(-50%) scale(1.33)',filter:'blur(6px)'},
+    {transform:'translateX(-50%) scale(.97)',offset:.4,filter:'none'},
+    {transform:'translateX(-50%) scale(1)',filter:'none'}
+  ],{duration:620,easing:'ease-out'});
+}
 function quote(s,d=3){if(opts.captions)captionAt=timed('line',s)+d}
 function logo(){
   const c=$('logo'),g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);
@@ -46,7 +102,7 @@ function snow(t){
   }
 }
 function updateOptions(){
-  document.body.classList.toggle('touch',opts.touchOpt);
+  document.body.classList.toggle('touch',opts.touchOpt);document.body.classList.toggle('reduced',opts.reduce);
   $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);txt('stub',R.names[opts.hero]);
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
   $('trackMode').value=opts.trackMode;
@@ -63,7 +119,7 @@ $('song').onchange=e=>{
   snd.select(e.target.files[0]);opts.trackMode='direct';trackError=false;updateOptions()
 };
 $('defaultSong').onclick=()=>{snd.select(null);$('song').value='';opts.trackMode='direct';trackError=false;updateOptions()};
-$('sound').onclick=()=>{opts.mute=!opts.mute;updateOptions()};
+$('sound').onclick=()=>{opts.mute=!opts.mute;if(!opts.mute)snd.unlock();updateOptions()};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 updateOptions();
 function roster(){
@@ -80,13 +136,15 @@ function guide(){
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',tab===e.dataset.tab));
   let html='';
   if(tab==='floor'){
-    const sub=['Filmrolle II','Pack-a-Punch','Gondel','Filmrolle I','Strom','Filmrolle III','Popcorn','Start','Ticketknipser'];
+    const sub=['Filmrolle II','Pack-a-Punch','Gondel','Filmrolle I','Strom + Projektor','Filmrolle III','Popcornsturm','Start','Ticketknipser'];
     html='<div id="floor">'+R.rooms.map((name,i)=>{
       const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
       return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
     }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
-    html=info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
+    html=info('Serien','Innerhalb von 2,25 Sekunden gibt es bis zu 30 Extrapunkte pro Gegner. Die ersten drei einfachen Treffer zählen je 10 Punkte. Volltreffer zum Abschluss geben 25 extra.')+
+    info('Fallen','Nach dem Stromstart mit E aktivieren. Der Popcornsturm am Buffet kostet 600 Punkte und bremst die Gäste 7 Sekunden lang. Der Projektor im Kinosaal hält sie für 800 Punkte 9 Sekunden an.')+
+    info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
     info('Aktion','Linksklick oder Leertaste halten. Rechte Maustaste oder C für den Fokus. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
     info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse die REX 1917 gratis holen.')+
@@ -100,7 +158,7 @@ function guide(){
         return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description);
       }).join('')).join('');
   }else{
-    html='<p><strong>Perk-O-Cola</strong> · Vier Plätze. Katzenleben funktioniert auch ohne Strom. Die übrigen Flaschen benötigen den Hebel im Saal.</p>'+
+    html='<p><strong>Perk-O-Cola</strong> · Vier Plätze. Katzenleben funktioniert auch ohne Strom und bringt dich nach drei Sekunden automatisch zurück. Die übrigen Flaschen benötigen den Hebel im Saal.</p>'+
     R.perks.map(([a,b,c],i)=>info(a,['Kasse','Buffet','Perron','Kinosaal','Dachkino'][i]+' · '+b+' P. · '+c)).join('')+
     '<p><strong>Power-ups</strong> · Grüne Funde aufsammeln. Doppelte Punkte (20 s), voller Vorrat, neue Bretter, Standbild (10 s), Goldrausch (15 s) oder Schutzschild (5 s). Nach Teds Jagd gibt es garantiert einen Vorrat.</p>';
   }
@@ -108,11 +166,11 @@ function guide(){
 }
 function panel(id=''){
   modal=id;show('veil',!!id);document.querySelectorAll('.dialog').forEach(x=>x.hidden=x.id!==id);
-  if(id){$(id).scrollTop=0;if(id==='plan'){tab='floor';guide()}if(id==='cast')roster();$(id).querySelector('button')?.focus({preventScroll:true})}
+  if(id){if(id==='ranking')leaderboard();$(id).scrollTop=0;if(id==='plan'){tab='floor';guide()}if(id==='cast')roster();$(id).querySelector('button')?.focus({preventScroll:true})}
 }
 document.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{tab=e.dataset.tab;guide()});
 document.querySelectorAll('[data-panel]').forEach(e=>e.onclick=()=>panel(e.dataset.panel));
-document.querySelectorAll('.close').forEach(e=>e.onclick=()=>panel(state==='paused'?'pause':''));
+document.querySelectorAll('.close').forEach(e=>e.onclick=()=>panel(state==='paused'?'pause':state==='end'?'ending':''));
 function setState(s){state=s;document.body.dataset.view=s==='menu'?'menu':s==='play'?'play':'paused';show('hud',s==='play');last=0}
 function release(){
   keys.clear();fingers.clear();focusing=firing=using=false;stick.x=stick.y=0;$('stick').firstElementChild.style.transform='';
@@ -126,8 +184,9 @@ function start(){
   panel();show('loading',true);snd.pause(true);snd.unlock();
   try{
     err=false;if(!world)world=new R.Theater(canvas);
+    $('pointsPop').replaceChildren();show('curtain',false);
     match=new R.Match();previousWave=-1;prevZone=-1;trackError=false;director.reset();
-    messageAt=captionAt=popAt=bannerAt=hitAt=0;uiAt=0;
+    messageAt=captionAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);
     setState('play');lock();hud(true);snd.syncTrack(match,true);
     director.request(0,'start',2);
@@ -145,35 +204,36 @@ function resume(){
   if(state!=='paused')return;panel();snd.resume(match);setState('play');lock();
 }
 function menu(){
-  setState('menu');panel();release();snd.pause(true);updateOptions()
+  setState('menu');panel();release();snd.pause(true);snd.unlock();updateOptions()
 }
 function end(spoken){
-  setState('end');release();snd.song.pause();
+  show('curtain',false);setState('end');release();snd.song.pause();
   const won=match.status==='escaped';
-  opts.record=Math.max(opts.record,match.round);opts.best=Math.max(opts.best,match.earned);updateOptions();
+  const extra=[['Beste Serie',match.bestChain],['Volltreffer',match.criticals],['Reparaturen',match.repairsTotal],['Ausgaben',match.spent],['Gerettet',match.lives],['Fallen-Kills',match.trapKills]];
   txt('endLabel',won?'GONDEL 07  /  TALFAHRT':'REX AM GRAT  /  FILMRISS');
   txt('endTitle',won?'Entkommen!':'Vorstellung vorbei');
   txt('endingLine',won?'Ein Billett für vier. Drei Hände klopfen ans Fenster. Draussen miaut es.':
     R.names[opts.hero]+' blieb im Kino. '+match.reels.size+' von 3 Filmrollen gefunden.');
   txt('finalVoice',opts.captions?'Kinodirektor · «'+spoken[2]+'»':'');
-  $('stats').innerHTML=[['Runde',match.round],['Punkte',match.earned],['Besiegt',match.kills],['Räume',match.open.size+'/9'],['Minuten',Math.floor(match.time/60)+':'+String(Math.floor(match.time%60)).padStart(2,'0')],['Treffer',Math.round(100*match.hits/Math.max(1,match.shots))+'%']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+  $('stats').innerHTML=[['Runde',match.round],['Punkte',match.earned],['Besiegt',match.kills],['Räume',match.open.size+'/9'],['Minuten',Math.floor(match.time/60)+':'+String(Math.floor(match.time%60)).padStart(2,'0')],['Treffer',Math.round(100*match.hits/Math.max(1,match.shots))+'%'],...extra].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
   panel('ending');
 }
 $('start').onclick=$('again').onclick=start;$('resume').onclick=resume;$('pauseButton').onclick=()=>pause();$('mapButton').onclick=()=>pause('plan');
 $('abort').onclick=$('backHome').onclick=menu;
 $('skip').onclick=()=>match.skip();
 function inspect(){
-  if(state!=='play'||match.reload||match.pack?.item===match.item)return;
+  if(state!=='play'||match.recovery||match.reload||match.pack?.item===match.item)return;
   match.inspection=match.inspection?null:{start:match.time,item:match.item,shots:match.shots};
 }
 $('inspect').onclick=inspect;
 const held=k=>keys.has(k)?1:0;
 addEventListener('keydown',e=>{
+  if(state==='closing'&&['Escape','Space','Enter'].includes(e.code)){e.preventDefault();if(!e.repeat)closeShot();return}
   if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM'){
     if(e.repeat)return;
     if(state==='play')pause(e.code==='KeyM'?'plan':'pause');
     else if(modal==='pause'||modal==='plan'&&state==='paused'&&e.code==='KeyM')resume();
-    else if(['settings','cast','plan'].includes(modal))panel(state==='paused'?'pause':'');
+    else if(['settings','cast','plan','ranking'].includes(modal))panel(state==='paused'?'pause':state==='end'?'ending':'');
     return
   }
   if(state!=='play')return;
@@ -190,6 +250,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>keys.delete(e.code));
 function look(dx,dy,touch=false){
+  if(match.recovery)return;
   const p=match.player,k=opts.sense*(focusing?.61:1)*(touch?.000067:.000034);
   p.yaw+=dx*k;p.pitch=R.clamp(p.pitch-dy*k,-1.18,1.11);
 }
@@ -268,7 +329,16 @@ function warnings(m){
 }
 function hud(force=false){
   const m=match,p=m.player,a=m.item,g=R.gear[a.id],t=m.time;
+  show('rescue',!!m.recovery);
+  $('hud').classList.toggle('downed',!!m.recovery);
+  if(m.recovery){
+    $('rescue').style.setProperty('--progress',100*(1-m.recovery/R.revivalTime)+'%');
+    $('hp').style.width='0%';uiAt=0;return;
+  }
   if(!force&&uiAt>t)return;uiAt=t+.047;warnings(m);
+  const device=R.traps.findIndex(spec=>spec.room===m.room);
+  const active=m.traps[device]?.left;
+  txt('localTrap',active>0?R.traps[device].name+' · '+Math.ceil(active)+' s':'');
   if(previousWave!==m.round){roundMark(m.round);previousWave=m.round}
   if(prevZone!==m.room){txt('zone',R.rooms[m.room]);prevZone=m.room}
   txt('mission',!m.power?'STROM  /  KINOSAAL':m.reels.size<3?'FILMROLLEN  '+m.reels.size+' / 3':!m.song?'ZUR VORFÜHRUNG':'GONDEL AB RUNDE 15');
@@ -294,7 +364,7 @@ function hud(force=false){
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
   if(busy)txt('hint',m.slots[1-m.slot]?'⇄ Zweiter Platz verfügbar':'Das Modell kommt automatisch zurück');
-  else if(s?.kind==='phone'&&m.calls.has(s.id)&&m.lineBusy>0)txt('hint','');
+  else if((s?.kind==='phone'&&m.calls.has(s.id)&&m.lineBusy>0)||(s?.kind==='trap'&&m.traps[s.id].left>0))txt('hint','');
   else if(m.inspection)txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family]));
   else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
@@ -307,7 +377,7 @@ function hud(force=false){
   $('cross').style.visibility=m.inspection?'hidden':'';
   if(!opts.captions)captionAt=0;
   if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
-  for(const [id,at] of [['notice',messageAt],['line',captionAt],['pointsPop',popAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
+  for(const [id,at] of [['notice',messageAt],['line',captionAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
 }
 function events(){
   const m=match,request=(key,priority,source)=>director.request(m.time,key,priority,source);
@@ -321,15 +391,20 @@ function events(){
           $('hit').classList.toggle('critical',!!e.crit);
         }
         break;
-      case 'down':popAt=timed('pointsPop','+'+e.score)+.58;break;
+      case 'score':floatScore(e.value,e.label);break;
+      case 'hurt':if(!m.recovery&&m.player.hp>0&&m.player.hp<=50)director.react(m.time,opts.hero,'hurt');break;
+      case 'fallen':messageAt=bannerAt=captionAt=0;director.reset();break;
       case 'round':
         banner(m.hounds?'TEDS HÖLLENJAGD':m.premiere?'PREMIERE · '+e.n:m.silent?'STUMMFILM':'RUNDE '+e.n);
+        if(m.hounds)director.react(m.time,opts.hero,'ted');
         if(e.n===30)request('thirty',3);
         else if(m.hounds||m.premiere||m.silent)request(m.hounds?'ted':m.premiere?'boss':'silent',3);
         else if(e.n>1)request('round',1);
         break;
       case 'buy':
         m.inspection=null;
+        if(['trap','power','door','reel'].includes(e.kind))director.react(m.time,opts.hero,e.kind==='reel'?'relic':e.kind);
+        if(e.kind==='trap')messageAt=0;
         if(e.kind==='phone')director.phone(m.time,e.id);
         if(e.kind==='power')request('power');
         if(e.kind==='music')request('secret',3);
@@ -341,8 +416,8 @@ function events(){
         break;
       case 'drop':request('drop'+e.kind,2);break;
       case 'packReady':banner('STUFE '+e.level+' · '+R.stages[e.level].toUpperCase());break;
-      case 'revive':request('revive',3);break;
-      case 'clear':if(m.round%2===0)request('clear',1);break;
+      case 'revive':request('revive',3);director.react(m.time,opts.hero,'revive');break;
+      case 'clear':if(m.round%2===0)request('clear',1);else director.react(m.time,opts.hero,'clear');break;
       case 'missed':request('missed',3);break;
       case 'boarding':request('gondola',4);break;
       case 'arrive':
@@ -353,29 +428,40 @@ function events(){
         break;
       case 'end':{
         const clip=director.draw(e.status==='escaped'?'escape':'lost');
-        snd.speak(m,clip);end(clip);return;
+        snd.speak(m,clip);rollCredits(clip);return;
       }
     }
   }
+  if(m.recovery)return;
   const cue=director.next(m.time);
   if(cue){
     const {clip,source,speaker}=cue;
-    const name=speaker?'☎ '+R.names[['martin','lara','diana'].indexOf(speaker)]:source?R.names[source.type]:'Kinodirektor';
+    const name=cue.hero!=null?R.names[cue.hero]+' (du)':speaker?'☎ '+R.names[['martin','lara','diana'].indexOf(speaker)]:source?R.names[source.type]:'Kinodirektor';
     snd.speak(m,clip,source);
     quote(name+' · «'+clip[2]+'»',clip[1]+.26);
   }
 }
+// Browsers start menu audio on the first intentional interaction.
+for(const event of ['pointerdown','keydown'])addEventListener(event,e=>{
+  if(state==='menu'&&!opts.mute&&e.target!==$('start'))snd.unlock();
+},{capture:true});
 let err=false;
 function frame(ms){
   requestAnimationFrame(frame);
   const dt=last?Math.min(.13,(ms-last)/1000):.016;last=ms;
-  if(state==='menu'){snow(ms/1000);return}
+  if(state==='menu'){snow(ms/1000);if(!document.hidden)snd.lobby();return}
+  if(state==='closing'){
+    match.outro=Math.min(1,match.outro+dt/(opts.reduce?.65:2.48));
+    $('curtain').style.setProperty('--fade',match.outro);
+    try{world.update(match,dt,match.time,opts)}catch(e){console.error(e);closeShot();return}
+    if(match.outro>=1)closeShot();return;
+  }
   if(state!=='play'||err)return;
   try{
-    match.focus=focusing||!!held('KeyC');
+    match.focus=!match.recovery&&(focusing||!!held('KeyC'));
     const input={forward:held('KeyW')-held('KeyS')-stick.y,side:held('KeyD')-held('KeyA')+stick.x,fire:firing||held('Space'),use:using||held('KeyE'),run:held('ShiftLeft')||held('ShiftRight')||Math.hypot(stick.x,stick.y)>.94,touch:opts.touchOpt};
-    match.player.yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2.24;
-    match.player.pitch=R.clamp(match.player.pitch+(held('ArrowUp')-held('ArrowDown'))*dt*1.6,-1.18,1.1);
+    if(!match.recovery)match.player.yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2.24;
+    if(!match.recovery)match.player.pitch=R.clamp(match.player.pitch+(held('ArrowUp')-held('ArrowDown'))*dt*1.6,-1.18,1.1);
     for(let remain=dt;remain>0;remain-=1/60)match.tick(Math.min(1/60,remain),input);
     const inspect=match.inspection;
     if(inspect&&(match.time-inspect.start>2.55||inspect.item!==match.item||match.reload||match.focus||
