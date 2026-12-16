@@ -55,7 +55,6 @@ svg{display:block;width:24px;height:24px;flex-shrink:0}
 .arena>canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;outline:none}
 .ready-hint{position:absolute;left:50%;top:12%;transform:translateX(-50%);max-width:calc(100% - 2 * var(--cast-space-x));width:max-content;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;pointer-events:none;color:var(--paper);text-shadow:0 2px 7px #000b;padding:8px 5px}
 .ready-hint>strong{font-size:16px;letter-spacing:.4px;max-width:340px}
-.ready-hint>span:last-child{font-size:14px;color:#ffe3b8}
 .ready-line{width:64px;height:3px;background:var(--lime);transform:rotate(-7deg);margin-bottom:3px;box-shadow:12px 6px 0 -1px var(--pink)}
 .active-bonuses{position:absolute;top:38px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:none;white-space:nowrap}
 .buff{font-size:14px;font-weight:900;background:var(--lime);color:var(--ink);padding:7px 10px;border:2px solid var(--ink);border-radius:5px;box-shadow:2px 3px 0 #0005}
@@ -167,7 +166,7 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
 @media(max-width:1050px){
  .hud{gap:16px}.header-motto{display:none}.game-hud{margin-left:12px;gap:21px}
  .score-block,.clock-block{gap:7px}.score-block>span,.clock-block>span{display:none}
- .cast-footer{gap:16px}.cast-comment p{font-size:14px}.cast-comment>span:last-child{display:none}
+ .cast-footer{gap:16px}.cast-comment p{font-size:14px;white-space:normal;line-height:1.14;margin:1px 0;text-wrap:balance}.cast-comment>span:last-child{display:none}
 }
 @media(max-width:760px){
  :root{--header-height:66px}
@@ -210,7 +209,7 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
  .menu-layout{padding:13px 15px}.menu-intro>.eyebrow,.tagline{display:none}
  h1{display:flex;align-items:baseline;gap:8px;margin-bottom:13px;line-height:.9}h1>span{font-size:20px;letter-spacing:-.5px;margin-bottom:0}h1>strong{font-size:49px;letter-spacing:-2px}h1>strong:after{height:9%}
  .start-button{font-size:18px;min-height:56px}.mode-picker{margin-top:11px;gap:7px}.mode-option{padding:8px;gap:5px}.mode-option>small{display:none}.mode-option>strong{font-size:25px}.mode-name{font-size:14px;min-height:30px}.menu-actions{margin-top:2px}.menu-record{margin-top:0}
- .ready-hint{top:7%;padding-top:4px;gap:4px}.ready-line{display:none}.ready-hint>strong{font-size:14px}.ready-hint>span:last-child{font-size:14px}
+ .ready-hint{top:7%;padding-top:4px;gap:4px}.ready-line{display:none}.ready-hint>strong{font-size:14px}
  .modal-card{padding:20px}.modal-card h2{font-size:32px}.result-score>strong{font-size:46px}.modal-card .eyebrow{margin-bottom:9px}.help-overlay{padding:12px}
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:650px){
@@ -259,14 +258,14 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
 
     <section id="stage" class="arena" aria-label="Spielfeld zum Zerschneiden">
       <canvas id="game" tabindex="0" aria-label="Mit gedrückter linker Maustaste ziehen oder direkt mit dem Finger wischen. Teds Bomben, Socken und Stinkefische meiden. Leertaste aktiviert den geladenen Doppelfinger."></canvas>
-      <div id="ready-hint" class="ready-hint" hidden><span class="ready-line"></span><strong>DEIN SCHNITT STARTET DIE UHR.</strong><span id="swipe-instruction">Linke Maustaste halten und ziehen.</span></div>
+      <div id="ready-hint" class="ready-hint" hidden><span class="ready-line"></span><strong>WISCH DURCH DEN APFEL</strong></div>
       <div id="active-bonuses" class="active-bonuses" hidden><span id="double-badge" class="buff double-buff" hidden>2× PUNKTE <b></b></span><span id="slow-badge" class="buff slow-buff" hidden>ZEITLUPE <b></b></span></div>
       <div id="stage-label" class="stage-label" hidden></div>
       <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     </section>
 
     <footer id="cast-footer" class="cast-footer" hidden>
-      <div class="cast-comment"><span id="cast-speaker">DIANA</span><p id="cast-text">Ein guter Schnitt sagt mehr als tausend Worte.</p><span id="cast-key-hint">ZIEHEN ZUM SCHNEIDEN · LEERTASTE FÜR DOUBLE</span></div>
+      <div class="cast-comment"><span id="cast-speaker">DIANA</span><p id="cast-text">Jeder Schnitt zählt!</p><span id="cast-key-hint">ZIEHEN ZUM SCHNEIDEN · LEERTASTE FÜR DOUBLE</span></div>
       <button id="special-button" class="special-button" type="button" aria-label="Doppelfinger aufladen" aria-disabled="true"><span class="charge-fill" id="charge-fill"></span><span class="special-hands" aria-hidden="true"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><span class="special-copy"><strong>DOUBLE</strong><span id="charge-label">0 / 18</span></span></button>
     </footer>
 
@@ -296,6 +295,8 @@ kbd{font-family:inherit;font-size:12px;display:inline-block;border:1px solid #a2
     <section id="help-screen" class="overlay modal-overlay help-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden><div class="modal-card help-card"><button id="help-close" class="close-button" type="button" aria-label="Anleitung schliessen">×</button><p class="eyebrow">KLEINE ANLEITUNG. GROSSE KLAPPE.</p><h2 id="help-title">WISCHEN.<br><em>WEITERLACHEN.</em></h2><div class="help-rule"><span class="rule-symbol"><svg viewBox="0 0 32 32"><use href="#i-slice"/></svg></span><p><strong>Bewegung zählt.</strong> Am Handy direkt durch die Gegenstände wischen. Am PC die linke Maustaste halten und ziehen. Ein ruhender Finger schneidet nichts.</p></div><div class="help-rule"><span class="rule-symbol bomb-symbol"><svg viewBox="0 0 32 32"><use href="#i-bomb"/></svg></span><p><strong>Teds Würfe kosten Punkte.</strong> Bombe: −60. Socke: −25. Stinkefisch: −40. Lass sie vorbeifliegen! Ein Treffer kostet kein Herz, kann aber deinen Punktestand unter null drücken. Nur verpasste normale Gegenstände kosten in Classic und Revenge ein Herz. In Zen wirft Ted nichts, und du verlierst keine Herzen.</p></div><div class="help-rule"><span class="rule-number">3×</span><p><strong>In einem Zug.</strong> Triff mindestens drei normale Gegenstände mit einem schnellen Wischer für eine Kombo. Ein Tedtreffer bricht sie ab. Lange Pausen und verschiedene Finger bilden keine gemeinsame Kombo.</p></div><div class="help-rule"><span class="rule-number">2×</span><p><strong>Laras Geschenke.</strong> Gold bringt zehn Sekunden doppelte Punkte. Eis verlangsamt die Würfe für fünf Sekunden. Teds Abzüge bleiben immer gleich, und die Rundenzeit läuft normal weiter.</p></div><div class="help-rule"><span class="help-fingers"><img data-photo="fingerLeft" alt=""><img data-photo="fingerRight" alt=""></span><p><strong>Double Fuck You.</strong> Nach 18 normalen Treffern ist dein Doppelfinger geladen. Drücke <kbd>Leertaste</kbd> oder <strong>DOUBLE</strong>: alle normalen Gegenstände werden geschnitten. Alle drei Arten von Teds Minuspunkten bleiben unberührt.</p></div><p class="help-small">Die Uhr beginnt erst mit deinem ersten Wischer. <kbd>Esc</kbd> oder <kbd>P</kbd> pausiert. Bei Appwechsel und Gerätedrehung pausiert das Spiel automatisch.</p><button id="help-done" class="button button-primary" type="button">VERSTANDEN. LOS GEHT'S.</button></div></section>
   </main>
   <noscript><p class="no-script">Aktiviere JavaScript, um Stinkefinger Ninja zu spielen.</p></noscript>
+  <script src="assets/audio/clips.js"></script>
+  <script src="assets/audio/scene.js"></script>
   <script>/* @SN:PHOTO-ASSETS — unaltered original photographs and hands. */
 (function(g){
 "use strict";const SN=g.SN=g.SN||{};
@@ -401,7 +402,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       this.seed = this.explicitSeed ? this.initialSeed :
         ((Date.now() >>> 0) ^ Math.floor(Math.random() * 0xffffffff) ^ Math.imul(this.roundSerial, 0x9e3779b9)) >>> 0;
       this.roundSeed = this.seed; this.nextId = 1; this.events = [];
-      this._groups = new Map(); this._pending = []; this._waveTimer = .5;
+      this._groups = new Map(); this._swipes = new Set(); this._pending = []; this._waveTimer = .5;
       this._waveCount = 0; this._bonusCount = 0; this._lastBomb = -10;
       this._activeThrows = {}; this._lastSources = [];
       this._nextBonus = 12; this._lastSpecial = false; this._pausedFrom = null;
@@ -431,8 +432,8 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         x: s.width * .5, y: s.height * .49, vx: 0, vy: 0, angle: -.14, spin: .3,
         practice: true, entered: true, source: 'martin', exposure: .5
       });
-      fruit.born = 0;
-      this.say('diana', 'Wisch durch den Apfel. Dann läuft die Zeit.', 7);
+      fruit.born = 0; fruit.firstApple = true;
+      this.say('diana', 'Bereit?', 7);
       return s;
     }
     pause() {
@@ -449,7 +450,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     clearStrokes() {
       // The hits are already earned. Settle once before discarding pointer identity.
       for (const id of Array.from(this._groups.keys())) this._finishCombo(id);
-      this.state.trails.length = 0;
+      this._swipes.clear(); this.state.trails.length = 0;
     }
     resize(width, height) {
       const w = clamp(Number(width) || this.width, 160, 4096), h = clamp(Number(height) || this.height, 120, 2160);
@@ -697,9 +698,9 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const s = this.state, def = ITEMS[item.kind], count = bomb ? 22 : 12;
       const impact = bomb ? '#ffb474' : def.juice;
       s.splats.push({ x: item.x, y: item.y, r: item.r * this.range(.8, 1.4),
-        color: impact, life: bomb ? 2 : 5.2, maxLife: bomb ? 2 : 5.2, seed: Math.floor(this.random() * 99999) });
+        color: impact, life: bomb ? 2 : 8.4, maxLife: bomb ? 2 : 8.4, seed: Math.floor(this.random() * 99999) });
       for (let i = 0; i < count; i++) {
-        const a = angle + this.range(-Math.PI, Math.PI), speed = this.range(45, bomb ? 260 : 180);
+        const a = angle + this.range(bomb?-Math.PI:-1.18,bomb?Math.PI:1.18), speed = this.range(45, bomb ? 260 : 180);
         const life = this.range(.28, .75);
         s.particles.push({ x: item.x, y: item.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed - 45,
           life, maxLife: life, size: this.range(2.5, bomb ? 7 : 5), color: impact });
@@ -739,7 +740,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         this._groups.set(strokeId, group);
       }
       group.hits++; group.sum += points; group.last = now;
-      group.x += item.x; group.y += item.y;
+      group.x = item.x; group.y = item.y;
     }
     _finishCombo(strokeId) {
       const group = this._groups.get(String(strokeId));
@@ -748,10 +749,12 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if (group.hits < 3) return;
       const s = this.state, multiplier = Math.min(5, group.hits), points = group.sum * (multiplier - 1);
       s.score += points; s.stats.combos++; s.stats.bestCombo = Math.max(s.stats.bestCombo, group.hits);
-      const x = group.x / group.hits, y = group.y / group.hits;
+      const x=group.x,y=group.y;
+      s.comboMark={x,y,count:group.hits,at:s.time};
+      for(const trail of s.trails)if(String(trail.strokeId)===String(strokeId))trail.combo=group.hits;
       this.popup(x, y - 24, group.hits + 'ER KOMBO! ×' + multiplier, group.hits>=5?'#ff87c5':'#edff8c', 1.2, Math.min(40,25+group.hits*2));
       this.emit('combo', { count: group.hits, multiplier, points, x, y });
-      if (s.cast.time < 1.1) this.say('diana', group.hits >= 5 ? 'Fünf auf einen Streich. Gern geschehen.' : 'So schneidet man richtig!', 2.3);
+      if (s.cast.time < 1.1) this.say('diana', group.hits >= 5 ? 'Fünf auf einen Streich!' : 'So schneidet man richtig!', 2.3);
     }
     _slice(item, segment, special = false) {
       if (!item.alive) return false;
@@ -772,6 +775,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         return true;
       }
       const points = def.points * (s.doubleLeft > 0 ? 2 : 1);
+      if(item.firstApple)this.say('diana','Los geht’s!',1.6);
       s.score += points; this._juice(item, angle); this._makeHalves(item, angle);
       if (def.ordinary) {
         s.stats.sliced++; s.stats.streak++; s.stats.maxStreak = Math.max(s.stats.maxStreak, s.stats.streak);
@@ -802,6 +806,9 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     }
     _processSegment(segment) {
       const s = this.state;
+      if(!this._swipes.has(segment.strokeId)){
+        this._swipes.add(segment.strokeId);this.emit('swipe');
+      }
       s.trails.push({ ...segment, life: .19, maxLife: .19 });
       if (s.trails.length > 80) s.trails.splice(0, s.trails.length - 80);
       const hits = [];
@@ -905,7 +912,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if (!segments.length) return;
         s.status = 'playing'; this._hasStarted = true; this.emit('start', { mode: s.mode });
         for (const item of s.objects) if (item.practice) { item.practice = false; item.vy = -s.height * .22; item.vx = 0; }
-        this.say('martin', 'Los geht’s. Ich werfe, du schneidest!', 2.7);
+        this.say('diana', 'Die Zeit läuft!', 1.6);
       }
       const remaining = Math.max(0, s.duration - s.elapsed), activeDt = Math.min(dt, remaining || dt);
       s.time += activeDt; s.elapsed = Math.min(s.duration, s.elapsed + activeDt);
@@ -923,7 +930,10 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         this._processSegment(segment);
       }
       if (special && (s.mode === 'zen' || s.lives > 0)) this.activateSpecial();
-      if (Array.isArray(input.endedStrokes)) for (const id of input.endedStrokes) this._finishCombo(id);
+      if (Array.isArray(input.endedStrokes)) for (const id of input.endedStrokes) {
+        this._finishCombo(id);
+        this._swipes.delete(String(id));
+      }
       for (const [id, group] of Array.from(this._groups.entries()))
         if (s.time - group.last > CONFIG.comboGap || s.time - group.start > CONFIG.comboWindow) this._finishCombo(id);
       this._collectMisses(); this._effects(activeDt, physicsDt);
@@ -1012,6 +1022,12 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if(state.status==='menu'&&!(state.objects||[]).length)this.drawAttract();
       this.drawParticles(state.particles||[]);
       this.drawTrails(state.trails||[]);
+      const mark=state.comboMark,age=mark?state.time-mark.at:1;
+      if(mark&&age<.34){
+        c.save();c.globalAlpha=1-age/.34;c.lineWidth=4;
+        c.strokeStyle=mark.count>=5?'#ff87c5':'#edff8c';
+        c.beginPath();c.arc(mark.x,mark.y,this.reducedMotion?25:18+age*97,0,Math.PI*2);c.stroke();c.restore();
+      }
       c.restore();
       this.drawPopups(state.popups||[]);
       this.drawHands(state.trails||[]);
@@ -1059,6 +1075,23 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     }
     drawAtmosphere(state) {
       const c=this.ctx,w=this.width,h=this.height;
+      // Warm reflections travel along the edge of the wood, clear of the fruit.
+      c.save();
+      for(const side of [-1,1]){
+        const t=this.reducedMotion?0:this.clock;
+        const reach=Math.min(w*.27,125),x=side<0?0:w;
+        const y=h*(.48+.08*Math.sin(t*.7+side));
+        const glow=c.createRadialGradient(x,y,0,x,y,reach);
+        glow.addColorStop(0,state.rageLeft>0?'#ff493571':'#ffa84b32');
+        glow.addColorStop(1,'#ffc56700');
+        c.fillStyle=glow;c.fillRect(x-reach,y-reach,2*reach,2*reach);
+        c.strokeStyle='#ffdf9660';c.lineWidth=1.4;
+        for(let i=0;i<3;i++){
+          const px=x-side*(6+Math.sin(t+i)*2),py=y+(i-1)*18;
+          c.beginPath();c.moveTo(px,py);c.lineTo(px-side*8,py+7);c.stroke();
+        }
+      }
+      c.restore();
       if(state.slowLeft>0){
         const g=c.createRadialGradient(w/2,h/2,Math.min(w,h)*.25,w/2,h/2,Math.max(w,h)*.65);g.addColorStop(0,'rgba(55,194,229,0)');g.addColorStop(1,'rgba(68,195,223,.23)');c.fillStyle=g;c.fillRect(0,0,w,h);
         c.save();c.globalAlpha=.3;for(let i=0;i<8;i++)this.snowflake(18+(i%4)*(w-36)/3,i<4?15:h-15,7,'#a9f4ff');c.restore();
@@ -1097,8 +1130,13 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     }
     drawActor(frame,actor,state) {
       const c=this.ctx,{id,x,y,height:h,facing:f}=frame;
-      const hand=this.actorHand(frame,actor),phase=actor.phase||'idle',p=clamp(number(actor.progress),0,1);
+      const hand={...this.actorHand(frame,actor)},phase=actor.phase||'idle',p=clamp(number(actor.progress),0,1);
       const throwLean=phase==='windup'?Math.sin(p*Math.PI)*-.025:phase==='follow'?Math.sin(p*Math.PI)*.018:0;
+      const age=state.comboMark?state.time-state.comboMark.at:1;
+      if(id==='diana'&&state.comboMark?.count>=5&&age<.42&&phase==='idle'&&!this.reducedMotion){
+        const flick=Math.sin(age/.42*Math.PI);
+        hand.x+=h*.21*f*flick;hand.y-=h*.26*flick;
+      }
       const lean=f*h*throwLean;
       const palette=id==='diana'?{shirt:'#b8e956',shade:'#6d973b',trim:'#f46c9c',pants:'#383546',shoe:'#c5ec72'}:
         id==='lara'?{shirt:'#aa8ac4',shade:'#76588e',trim:'#658c4b',pants:'#50513c',shoe:'#694d35'}:
@@ -1415,7 +1453,12 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if(!life)return;this.objectKindsDrawn.push(half.kind);
       c.save();c.globalAlpha=clamp(life/Math.min(.35,max),0,1);c.translate(number(half.x),number(half.y));c.rotate(number(half.angle));
       const angle=number(half.cutAngle),side=half.side<0?-1:1;
-      c.rotate(angle);c.beginPath();c.rect(-r*2,side<0?-r*2:0,r*4,r*2);c.clip();c.rotate(-angle);
+      c.rotate(angle);
+      if(!this.reducedMotion&&max-life<.095){
+        const squash=Math.sin(Math.PI*(max-life)/.095);
+        c.scale(1+.08*squash,1-.18*squash);
+      }
+      c.beginPath();c.rect(-r*2,side<0?-r*2:0,r*4,r*2);c.clip();c.rotate(-angle);
       c.scale(r/40,r/40);this.paintObject(half.kind,this.clock,true);
       c.restore();
     }
@@ -1425,6 +1468,15 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         if(!(s.life>0))continue;const random=seedRandom(number(s.seed,number(s.x)+number(s.y))),r=number(s.r,24);
         c.save();c.globalAlpha=.23*clamp(s.life/Math.min(number(s.maxLife,3),.7),0,1);c.translate(number(s.x),number(s.y));
         c.beginPath();for(let i=0;i<16;i++){const a=i*TAU/16,rr=r*(.48+random()*.52),x=Math.cos(a)*rr,y=Math.sin(a)*rr*.68;i?c.lineTo(x,y):c.moveTo(x,y);}c.closePath();c.fillStyle=s.color||'#ed6657';c.fill();
+        const slide=this.reducedMotion?0:Math.min(1,(s.maxLife-s.life)/3);
+        if(slide>0){
+          c.lineCap='round';c.lineWidth=3;c.strokeStyle=s.color;
+          for(const side of [-1,1]){
+            const y=r*(.33+slide*(side<0 ? .64 : .98));
+            c.beginPath();c.moveTo(side*r*.19,0);c.lineTo(side*r*.19,y);c.stroke();
+            ellipse(c,side*r*.19,y,2.6,3.9,s.color);
+          }
+        }
         for(let i=0;i<7;i++){const a=random()*TAU,rr=r*(.8+random()*.65);ellipse(c,Math.cos(a)*rr,Math.sin(a)*rr*.7,2+random()*3,2+random()*3,s.color||'#ed6657');}
         c.restore();
       }
@@ -1442,7 +1494,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       const c=this.ctx;
       for(const trail of trails){
         const alpha=clamp(number(trail.life)/Math.max(.01,number(trail.maxLife,.25)),0,1);
-        if(!alpha)continue;const id=String(trail.strokeId||'0'),tint=id.charCodeAt(id.length-1)%2?'#d7ff6d':'#ffb55a';
+        if(!alpha)continue;const id=String(trail.strokeId||'0'),tint=trail.combo>=5?'#ff87c5':trail.combo?'#edff8c':id.charCodeAt(id.length-1)%2?'#d7ff6d':'#ffb55a';
         const pts=[[number(trail.x1),number(trail.y1)],[number(trail.x2),number(trail.y2)]];
         c.save();c.globalAlpha=alpha*.13;c.globalCompositeOperation='lighter';line(c,pts,tint,20*alpha+3);
         c.globalAlpha=alpha*.4;line(c,pts,tint,8*alpha+1);
@@ -1623,7 +1675,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
 
   // @SN:AUDIO — lightweight own percussion, squishes and a very opinionated cat.
   SN.Audio=class NinjaAudio{
-    constructor(){this.context=null;this.master=null;this.music=null;this.effects=null;this.mute=false;this.nextBeat=0;this.beat=0;this.lastMode='';this.lastEffects=new Map();}
+    constructor(){this.context=null;this.master=null;this.music=null;this.effects=null;this.mute=false;this.nextBeat=0;this.beat=0;this.lastMode='';this.lastEffects=new Map();this.voices=new Set();this.quietTo=0;}
     async unlock(){
       try{
         if(!this.context){
@@ -1631,18 +1683,23 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
           const ctx=this.context=new Context();this.master=ctx.createGain();this.music=ctx.createGain();this.effects=ctx.createGain();
           this.master.gain.value=this.mute?0:.30;this.music.gain.value=0;this.effects.gain.value=.62;
           this.music.connect(this.master);this.effects.connect(this.master);this.master.connect(ctx.destination);this.nextBeat=ctx.currentTime+.06;
+          this.scene=win.TedScene && new win.TedScene(ctx,this.effects);
         }
         if(['suspended','interrupted'].includes(this.context.state))await this.context.resume();
         return this.context.state==='running';
       }catch(_){return false;}
     }
-    setMuted(value){this.mute=!!value;if(this.master)this.master.gain.setTargetAtTime(this.mute?0:.30,this.context.currentTime,.025);}
+    silence(){
+      for(const v of this.voices){try{v.stop()}catch(_){}}
+      this.voices.clear();this.quietTo=0;this.scene?.stop();
+    }
+    setMuted(value){this.mute=!!value;if(this.mute)this.silence();if(this.master)this.master.gain.setTargetAtTime(this.mute?0:.30,this.context.currentTime,.025);}
     tone(freq,duration=.1,type='triangle',when,volume=.25,bus,endFreq){
       const ctx=this.context;if(!ctx||ctx.state!=='running'||this.mute)return;
       const at=Math.max(when===undefined?ctx.currentTime:when,ctx.currentTime),osc=ctx.createOscillator(),gain=ctx.createGain();
       osc.type=type;osc.frequency.setValueAtTime(freq,at);if(endFreq)osc.frequency.exponentialRampToValueAtTime(Math.max(20,endFreq),at+duration);
       gain.gain.setValueAtTime(.001,at);gain.gain.linearRampToValueAtTime(volume,at+Math.min(.008,duration*.2));gain.gain.exponentialRampToValueAtTime(.001,at+duration);
-      osc.connect(gain);gain.connect(bus||this.effects);osc.start(at);osc.stop(at+duration+.03);osc.onended=()=>{osc.disconnect();gain.disconnect();};
+      osc.connect(gain);gain.connect(bus||this.effects);this.voices.add(osc);osc.start(at);osc.stop(at+duration+.03);osc.onended=()=>{this.voices.delete(osc);osc.disconnect();gain.disconnect();};
     }
     noise(duration=.12,volume=.2,frequency=900){
       const ctx=this.context;if(!ctx||ctx.state!=='running'||this.mute)return;
@@ -1651,7 +1708,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
         for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-i/data.length);
         const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();source.buffer=buffer;filter.type='lowpass';filter.frequency.value=frequency;
         gain.gain.setValueAtTime(volume,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+duration);
-        source.connect(filter);filter.connect(gain);gain.connect(this.effects);source.start();source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+        source.connect(filter);filter.connect(gain);gain.connect(this.effects);this.voices.add(source);source.start();source.onended=()=>{this.voices.delete(source);source.disconnect();filter.disconnect();gain.disconnect();};
       }catch(_){}
     }
     sequence(notes,spacing=.095,volume=.25,type='triangle'){
@@ -1669,10 +1726,38 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if(type==='slice'&&now-last<.022)return;
       if(['warning','charged','stage','rage'].includes(type)&&now-last<.15)return;
       this.lastEffects.set(type,now);
+      if(type==='warning'||type==='penalty')this.quietTo=now+.28;
+      if(type==='wave' && event.count>=3 && now>=this.quietTo && now-last>1.4){
+        for(let j=0;j<4;j++)this.tone(133+j*11,.093,'sine',now+j*.048,.14+j*.035,null,79);
+      }
+      if(type==='throw' && now>=this.quietTo){
+        const right=event.source==='ted'||event.source==='martin';
+        const clip=event.kind==='paper'?'paper':event.kind==='burger'?'wood2':right?'wood':'switch';
+        this.scene?.play(clip,.21,{rate:1.35,variant:.21,x:right ? .43 : -.43,group:'throw',gap:.09});
+        this.tone(event.source==='ted'?184:245,.089,'triangle',now,.075,null,490);
+      }
+      if(type==='swipe'){this.noise(.12,.085,3200);return}
       if(type==='slice'){
         const pitches={apple:740,melon:460,banana:860,burger:340,beer:1080,fish:540,paper:1250,gold:1320,ice:1020};
-        const f=pitches[event.kind]||650;this.tone(f,.09,'triangle',now,.24,null,f*.38);this.noise(.08,event.kind==='melon'?.18:.09,event.kind==='paper'?2100:1100);
-      }else if(type==='combo'){this.sequence([72,76,79,84],.06,.28);}
+        const f=pitches[event.kind]||650,level=now<this.quietTo ? .38 : 1;
+        if(event.kind==='paper'){
+          this.noise(.128,.27*level,6200);this.tone(f,.048,'triangle',now,.09*level,null,510);
+        }else if(event.kind==='burger'){
+          this.noise(.125,.33*level,670);this.tone(184,.14,'triangle',now,.38*level,null,69);
+        }else{
+          this.tone(f,.085,'triangle',now,.2*level,null,f*.38);
+          this.noise(.079,(event.kind==='melon' ? .23 : .135)*level,1420);
+          if(['apple','melon','banana'].includes(event.kind))
+            this.tone(325+Math.random()*90,.071,'sine',now+.042,.13*level,null,826);
+        }
+      }else if(type==='combo'){
+        const n=Math.min(5,Math.max(3,event.count||3)),v=now<this.quietTo ? .08 : .235;
+        this.sequence([69,74,78,81,86].slice(0,n),.066,v,'triangle');
+        if(n===5){
+          this.tone(186,.18,'triangle',now+.27,v*1.52,null,97);
+          if(now>=this.quietTo)this.scene?.play('ninja',.69,{speech:true,wait:.43,gap:15});
+        }
+      }
       else if(type==='penalty'){
         if(event.kind==='bomb'){this.tone(115,.29,'sawtooth',now,.22,null,33);this.noise(.26,.30,550);}
         else if(event.kind==='sock'){this.tone(320,.18,'triangle',now,.22,null,76);this.noise(.10,.14,450);}
@@ -1692,8 +1777,10 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     tick(state){
       const ctx=this.context;if(!ctx||ctx.state!=='running')return;
       const active=state.status==='playing',mode=active?'playing':'quiet';
-      if(mode!==this.lastMode){this.lastMode=mode;this.music.gain.setTargetAtTime(active?.22:0,ctx.currentTime,.10);this.nextBeat=ctx.currentTime+.035;}
+      if(mode!==this.lastMode){if(state.status==='paused'||state.status==='ready')this.silence();this.lastMode=mode;this.lower=false;this.music.gain.setTargetAtTime(active ? .22 : 0,ctx.currentTime,.10);this.nextBeat=ctx.currentTime+.035;}
       if(!active||this.mute)return;
+      const lower=ctx.currentTime<this.scene?.talkUntil||ctx.currentTime<this.quietTo;
+      if(lower!==this.lower){this.lower=lower;this.music.gain.setTargetAtTime(lower ? .085 : .22,ctx.currentTime,.06)}
       const rage=state.rageLeft>0||state.mode==='revenge',spacing=rage?.19:.235;
       if(this.nextBeat<ctx.currentTime-.2)this.nextBeat=ctx.currentTime+.02;
       const bass=[45,45,48,45,43,43,48,50],melody=[69,0,72,76,0,72,67,0,69,72,79,76,0,72,67,64];
@@ -1749,7 +1836,7 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     for(const button of ui.modes){const on=button.dataset.mode===mode;button.classList.toggle('is-selected',on);button.setAttribute('aria-pressed',String(on));}
     if(game)game.reset(mode);updateMenuRecord();
   }
-  function setTouch(){if(touch)return;touch=true;text('swipe-instruction','Mit dem Finger durch die Gegenstände wischen.');text('cast-key-hint','WISCHEN ZUM SCHNEIDEN · DOUBLE FÜR DEN DOPPELFINGER');}
+  function setTouch(){if(touch)return;touch=true;text('cast-key-hint','WISCHEN ZUM SCHNEIDEN · DOUBLE FÜR DEN DOPPELFINGER');}
   function showToast(message){ui.toast.textContent=message;ui.toast.hidden=false;toastUntil=(win.performance||root.performance).now()+3200;}
   function soundButton(){if(!audio)return;const label=audio.mute?'Ton einschalten':'Ton ausschalten';$('sound-button').setAttribute('aria-pressed',String(audio.mute));$('sound-button').setAttribute('aria-label',label);}
 
@@ -1842,8 +1929,9 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
     $('double-badge').hidden=!(h.doubleLeft>0);$('slow-badge').hidden=!(h.slowLeft>0);
     $('double-badge').querySelector('b').textContent=Math.ceil(h.doubleLeft||0)+'s';$('slow-badge').querySelector('b').textContent=Math.ceil(h.slowLeft||0)+'s';
     text('stage-label',h.stage&&h.stage.name||'');
-    const cast=h.cast&&h.cast.time>0?h.cast:{speaker:'diana',text:h.status==='ready'?'Dein erster Schnitt. Dann geht’s rund.':'Ein guter Schnitt sagt mehr als tausend Worte.'};
-    text('cast-speaker',String(cast.speaker||'diana').toUpperCase());text('cast-text',cast.text||'');
+    const cast=h.cast&&h.cast.time>0?h.cast:{speaker:'diana',text:h.status==='ready'?'Dein erster Schnitt. Dann geht’s rund.':'Jeder Schnitt zählt!'};
+    $('cast-text').parentElement.style.visibility=h.status==='ready'?'hidden':'';
+      text('cast-speaker',String(cast.speaker||'diana').toUpperCase());text('cast-text',cast.text||'');
   }
 
   // @SN:LOOP — queued paths are consumed once, only when simulation time advances.
@@ -1872,7 +1960,6 @@ SN.loadAssets=()=>Promise.all(Object.entries(SN.ASSETS).map(([key,src])=>new Pro
       if(input)input.destroy();audio=new SN.Audio();audio.setMuted(read(muteKey)==='true');
       input=new SN.Input(ui.canvas,{specialButton:ui.special,onGesture:()=>{if(!audio.context||audio.context.state!=='running')audio.unlock();},onTouch:setTouch});
       fieldWidth=0;fieldHeight=0;lastDpr=0;loadRecords();ready=true;ui.start.disabled=false;text('start-label','LOS, DIANA!');
-      text('swipe-instruction',touch?'Mit dem Finger durch die Gegenstände wischen.':'Linke Maustaste halten und ziehen.');
       if(touch)text('cast-key-hint','WISCHEN ZUM SCHNEIDEN · DOUBLE FÜR DEN DOPPELFINGER');
       soundButton();selectMode(selectedMode);syncStatus(true);
       if(win.ResizeObserver&&!resizeObserver){resizeObserver=new win.ResizeObserver(()=>resize());resizeObserver.observe(ui.stage);}

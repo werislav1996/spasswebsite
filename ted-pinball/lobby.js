@@ -121,11 +121,4 @@
   }
   new MutationObserver(sync).observe($('tableNum'), { childList: true });
   sync();
-  // A cabinet tick uses the player's saved sound level.
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#prev,#next,.rack button') || playing) return;
-    audioStart();
-    tone(840, 0.035, 'triangle', 0.24, 250);
-    noise(0.04, 0.13);
-  });
 })();

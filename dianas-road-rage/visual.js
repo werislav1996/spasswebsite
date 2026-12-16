@@ -419,13 +419,36 @@ function streetcar(region) {
   label(region === 0 ? '4 BELLEVUE' : '8 RHEIN', 0, -0.91, 0.13, '#ffeb7a');
   swiss(-0.07, -0.47, 0.14);
 }
+// Short groups of spectators, scaled and occluded by the same projection as signs.
+function spectators(region, j) {
+  const team = ['#64dbff','#ffda52','#fa544d','#94c2ff','#ef478a','#63e0a2','#b870ff'][region] || '#ffcd54';
+  const t = calmArcade.matches ? 0 : clock;
+  for (let n = 0; n < 3; n++) {
+    const x = n * .24, bounce = .019 * Math.sin(t * 10 + n * 2 + j);
+    const arm = .18 * Math.sin(t * 7 + j + n);
+    const jersey = n === 1 ? '#fff3de' : team;
+    line(ink,.055,x-.046,0,x-.04,-.18,x+.04,-.18,x+.046,0);
+    line(jersey,.125,x,-.17,x,-.32+bounce);
+    line(jersey,.043,x-.12,-.435+arm,x,-.29+bounce,x+.13,-.43-arm*.6);
+    oval(x,-.42+bounce,.083,.095,ink);
+    oval(x-.014,-.405+bounce,.065,.067,n===1?'#b86c52':'#f8ba85');
+    if (n === 2) {
+      line(ink,.017,x+.13,-.43-arm*.6,x+.16,-.81-arm*.6);
+      swiss(x+.16,-.81-arm*.6,.16);
+    }
+  }
+  rect(-.15,-.156,.89,.12,ink);
+  for(let k=0;k<6;k++)rect(-.133+k*.144,-.14,.116,.088,k%2?team:'#fff7de');
+}
 function roadside(x, y, u, j, side, i) {
   c.save();
   c.translate(x, y);
   c.scale(u * side, u);
   const night = isNight(i) || tunnel();
   const region = landscapeAt(i, g?.z || 0);
-  if ([0, 6].includes(region) && side === 1 && j % 13 === 8) {
+  if (g && (j + side) % 9 === 1) {
+    spectators(region, j);
+  } else if ([0, 6].includes(region) && side === 1 && j % 13 === 8) {
     streetcar(region);
   } else if (j % 11 === 4) {
     rect(-0.018, -1.62, 0.036, 1.62, ink);
@@ -879,6 +902,9 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     c.restore();
   }
   const b = Math.sin(clock * (hero ? 5 : 28)) * 1.5;
+  // Keep the tyre in contact with the road as the fork compresses.
+  const time = hero ? (performance.now() - careerBounceAt) / 440 : 1;
+  const compression = time >= 0 && time < 1 ? 19 * Math.sin(time * 2 * Math.PI) * (1 - time) ** 2 : 0;
   // Tyre and polished forks
   c.save();
   c.scale([0.72, 0.9, 1, 1.2, 1.35][model], 1);
@@ -890,8 +916,9 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     const yy = -8 - j * 10 - ((clock * (hero ? 15 : g.speed * 2)) % 10);
     line('#171327', 3, -16, yy - 5, 0, yy, 16, yy - 5);
   }
-  for (let s of [-1, 1]) line(rim, 3, s * 19, -18, s * 21, -47);
+  for (let s of [-1, 1]) line(rim, 3, s * 19, -18, s * 21, -47 + compression);
   c.restore();
+  c.translate(0, compression);
   for (const s of [-1, 1]) {
     c.save();
     c.scale(s, 1);

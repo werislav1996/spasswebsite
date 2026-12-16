@@ -192,17 +192,25 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
  .key-hint{display:none}.primary{min-height:44px}.result-title{font-size:25px!important}.result-score{font-size:40px}.result-stats span{font-size:8px}
 }
 @media(pointer:coarse) and (min-width:821px){.joystick{display:grid}.desktop-hint,.shortcut{display:none}.mobile-info{display:block}}
+/* Keep all 19 rows visible. The right column owns every status and the stick. */
 @media(pointer:coarse) and (orientation:landscape) and (max-height:560px){
- .app{padding-top:8px}
- .topbar{margin-bottom:8px}
- .layout{display:block;padding-right:184px}
- .side-panel{display:none}
- .cabinet{position:relative;width:min(100%,max(250px,calc(100svh - 126px)));max-width:none;margin:auto}
- .hud{margin-bottom:6px}
- .hud-item{padding:5px 8px}
- .board-wrap{max-width:none}
- .below-controls{position:absolute;top:50%;left:calc(100% + 16px);width:168px;flex-direction:column;margin:0;transform:translateY(-50%)}
- .mobile-info{order:1}
+ .app{width:100%;max-width:none;padding:4px max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+ .topbar{height:40px;max-width:740px;margin:0 auto 6px}
+ .brand-mark{width:33px;height:33px}.brand-name{font-size:24px}.brand-sub,.run-pill,.mobile-info,.side-panel{display:none}
+ .layout{display:block;padding:0}
+ .cabinet{--field:min(calc(100svh - 60px - env(safe-area-inset-bottom)),calc(100% - 228px));display:grid;
+   grid-template-columns:var(--field) 212px;grid-template-rows:auto auto 5px 1fr;gap:4px 16px;
+   justify-content:center;max-width:none;width:100%;margin:auto}
+ .board-wrap{grid-column:1;grid-row:1/5;max-width:none;align-self:start}
+ .hud,.underboard,.progress-track,.below-controls{grid-column:2;margin:0;width:100%;min-width:0}
+ .hud{grid-template-columns:1.15fr .8fr 1fr;gap:4px}
+ .hud-item{padding:4px 5px;min-width:0}.hud-item label{font-size:9px;letter-spacing:.5px}
+ .hud-value{font-size:21px;line-height:1}.hud-value small{display:none}.lives{font-size:16px;gap:1px}
+ .underboard{font-size:11px;min-height:37px;gap:4px;line-height:1.2}
+ .underboard strong{font-size:10px;white-space:nowrap}
+ .power-bar{flex-wrap:wrap;gap:4px;font-size:10px}.power-bar .bar{width:36px}
+ .below-controls{position:static;display:flex;justify-content:center;align-items:center}
+ .joystick{width:clamp(106px,calc(100svh - 175px - env(safe-area-inset-bottom)),168px);height:auto;aspect-ratio:1}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @font-face{font-family:Pixel;src:url(../assets/fonts/Jersey10-Regular.ttf)}
@@ -279,7 +287,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;font-family:in
     <section class="cabinet" aria-label="MAC MAN Spielfeld">
       <div class="hud">
         <div class="hud-item hud-score"><label>PUNKTE</label><div class="hud-value" id="score">00000</div></div>
-        <div class="hud-item hud-time" id="timerBox"><label>COUNTDOWN</label><div class="hud-value"><span id="timer">60</span><small>SEK.</small></div></div>
+        <div class="hud-item hud-time" id="timerBox"><label>ZEIT</label><div class="hud-value"><span id="timer">60</span><small>SEK.</small></div></div>
         <div class="hud-item hud-lives"><label>LEBEN</label><div class="lives" id="lives" aria-label="3 Leben"><span class="life" aria-hidden="true">♥</span><span class="life" aria-hidden="true">♥</span><span class="life" aria-hidden="true">♥</span></div></div>
       </div>
       <div class="board-wrap" id="boardWrap">
@@ -757,7 +765,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   let best = 0;
   let soundEnabled = true;
   let storageAvailable = true;
-  let visualTime = 0;
+  let visualTime = 0, lostBite = null, approachAt = 0, introAt = 0;
   let biteStarted = -Infinity;
   let biteIsPower = false;
   let mouthSprite = null;
@@ -819,6 +827,39 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
     } catch (_) {}
   }
+  const activeTones = new Set();
+  let lastPower = 0, bassStep = -1;
+  function quietArcade() {
+    for (const voice of activeTones) {
+      try { voice.stop(); } catch (_) {}
+    }
+    activeTones.clear();
+  }
+  // Use simulation time so collecting another burger, pausing and restarting
+  // cannot leave a delayed warning behind.
+  function chaseScore(state) {
+    if (state.mode !== 'playing') return;
+    const left = state.powerLeft;
+    if (left > 0) {
+      const step = Math.floor((MacManEngine.CONFIG.powerDuration - left) / .218);
+      if (step !== bassStep && left > 2 && step >= 2) {
+        const f = [82,123,165,196,82,165,123,147][step % 8];
+        tone(f,.17,'triangle',0,f*.97,.19);
+      }
+      bassStep = step;
+      for (const threshold of [2,1]) {
+        if (lastPower > threshold && left <= threshold) {
+          const f = threshold === 2 ? 659 : 440;
+          tone(f,.27,'triangle',0,f*.84,.46);
+          tone(f/2,.15,'square',0,f*.48,.13);
+        }
+      }
+    } else if (lastPower > 0) {
+      tone(320,.23,'triangle',0,94,.42);
+      bassStep = -1;
+    }
+    lastPower = left;
+  }
   function tone(frequency, length, shape, delay, endFrequency, volume) {
     if (!soundEnabled || !audioContext || audioContext.state !== 'running') return;
     try {
@@ -833,9 +874,10 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       gain.gain.exponentialRampToValueAtTime(0.001, at + length);
       oscillator.connect(gain);
       gain.connect(audioBus);
+      activeTones.add(oscillator);
       oscillator.start(at);
       oscillator.stop(at + length + 0.02);
-      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+      oscillator.onended = () => { activeTones.delete(oscillator); oscillator.disconnect(); gain.disconnect(); };
     } catch (_) {}
   }
   function sound(type, n) {
@@ -855,6 +897,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
   }
   function toggleSound() {
     soundEnabled = !soundEnabled;
+    if (!soundEnabled) quietArcade();
     if (audioBus) audioBus.gain.value = soundEnabled ? 0.16 : 0;
     storePreference('macman.sound.v1', soundEnabled ? 'on' : 'off');
     updateSoundButton();
@@ -979,6 +1022,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       floatText('+'+event.points, x, y - 15, '#ffe296', false);
     }
     if (event.type === 'power') {
+      quietArcade(); lastPower = MacManEngine.CONFIG.powerDuration; bassStep = -1;
       sound('power');
       particleBurst(x, y, 25, '#ffda50');
       ring(x, y, '#ffcd3c');
@@ -994,6 +1038,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       toast(event.points >= 600 ? 'KATZEN-KOMBO! +' + event.points : 'ERWISCHT! +' + event.points, 1000);
     }
     if (event.type === 'hurt') {
+      if (!reducedMotion) lostBite = { x, y, age: 0 };
       biteStarted = -Infinity;
       sound('hurt');
       particleBurst(x, y, 20, '#ff6380');
@@ -1004,8 +1049,15 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       if (game.getState().lives > 0) toast('AUTSCH! WEITER GEHT’S.', 1300);
       announce('Erwischt! Noch ' + game.getState().lives + ' Leben.');
     }
-    if (event.type === 'end') showResults(event);
+    if (event.type === 'end') {
+      quietArcade();
+      if (event.reason==='lost' && lostBite) {
+        lostBite.result=event;
+        sound('hurt');
+      } else showResults(event);
+    }
     if (event.type === 'pause') {
+      quietArcade();
       setOverlay('pause');
       $('pauseButton').querySelector('use').setAttribute('href', '#play-icon');
       $('pauseButton').setAttribute('aria-label', 'Spiel fortsetzen');
@@ -1026,6 +1078,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     if (!loaded) return;
     unlockAudio();
     clearEffects();
+    lostBite=null;introAt=visualTime;approachAt=visualTime+.56;
     biteStarted = -Infinity;
     biteIsPower = false;
     endRecorded = false;
@@ -1040,6 +1093,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     canvas.focus({preventScroll: true});
     previousFrame = performance.now();
     lastHudScore = lastLives = lastSeconds = -1;
+    quietArcade(); lastPower = 0; bassStep = -1;
     sound('start');
     toast('LOS GEHT’S, MAC MAN!', 1100);
     announce('Die Burgerjagd läuft. 60 Sekunden und drei Leben.');
@@ -1061,7 +1115,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     if (seconds !== lastSeconds) {
       $('timer').textContent = String(seconds).padStart(2, '0');
       $('timerBox').classList.toggle('urgent', seconds <= 10);
-      if (seconds <= 10 && seconds > 0 && state.mode === 'playing') sound('tick');
+      if (seconds <= 10 && seconds > 0 && state.mode === 'playing' && !(state.powerLeft > 0 && state.powerLeft < 2.3) && !(lastPower > 0 && !state.powerLeft)) sound('tick');
       lastSeconds = seconds;
     }
     if (state.lives !== lastLives) {
@@ -1073,7 +1127,7 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     $('boardWrap').classList.toggle('powered', powered);
     $('statusText').hidden = powered;
     $('powerBar').hidden = !powered;
-    $('powerFill').style.width = (state.powerLeft / 7 * 100) + '%';
+    $('powerFill').style.width = (state.powerLeft / MacManEngine.CONFIG.powerDuration * 100) + '%';
     $('powerTime').textContent = state.powerLeft.toFixed(1).replace('.', ',') + ' s';
     $('burgerCount').textContent = state.burgersEaten + ' / ' + state.burgersTotal + ' 🍔';
     $('progressFill').style.width = (state.burgersEaten / state.burgersTotal * 100) + '%';
@@ -1152,7 +1206,8 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     else if (phase >= 0.34 && phase < 0.6) chew = 1;
     else if (phase >= 0.6 && phase < 0.88) chew = ((0.88 - phase) / 0.28) ** 2;
     const base = state.powerLeft > 0 ? MOUTH.powerOpening : MOUTH.normalOpening;
-    return Math.min(MOUTH.maximumOpening, chew * (base + bite * (biteIsPower ? 0.15 : 0.12)));
+    const snap = freshBite && age < .08 ? Math.sin(Math.PI * age / .08) : 0;
+    return Math.min(MOUTH.maximumOpening, (1 - .68*snap) * chew * (base + bite * (biteIsPower ? 0.15 : 0.12)));
   }
   function drawMouth(c, size, opening) {
     if (!mouthSprite || opening < 0.045) return;
@@ -1194,11 +1249,14 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 37);
       glow.addColorStop(0, '#ffdb623d'); glow.addColorStop(1, '#ffdb6200');
       ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 37, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = state.powerLeft < 2 && Math.floor(visualTime * 6) % 2 === 0 ? '#fff8d7' : '#ffdc53';
-      ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 24 + Math.sin(visualTime * 7), 0, Math.PI * 2); ctx.stroke();
-      ctx.save(); ctx.rotate(visualTime * 3); ctx.lineWidth = 2; ctx.strokeStyle = '#fff4c3';
-      for (let i = 0; i < 3; i++) { ctx.rotate(Math.PI * 2 / 3); ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(32, 0); ctx.stroke(); }
-      ctx.restore();
+      ctx.strokeStyle = !reducedMotion && state.powerLeft < 2 && Math.floor(visualTime * 6) % 2 === 0 ? '#fff8d7' : '#ffdc53';
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 24 + (reducedMotion ? 0 : Math.sin(visualTime * 7)), 0, Math.PI * 2); ctx.stroke();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#fff4c3';
+      for (let i = 0; i < 2; i++) {
+        if (state.powerLeft <= i+1) continue;
+        const a = -1.9 + i*.65;
+        ctx.beginPath(); ctx.arc(0,0,29,a-.22,a+.22); ctx.stroke();
+      }
     } else {
       ctx.fillStyle = '#e7ad3150'; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#ffcd3c'; ctx.lineWidth = 2; ctx.stroke();
@@ -1230,12 +1288,27 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       ctx.fillStyle = scared ? '#145a6cb0' : cat.color + '30';
       ctx.beginPath(); ctx.arc(0, 1, 18, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = color; ctx.lineWidth = scared ? 2.5 : 2;
-      ctx.beginPath(); ctx.arc(0, 1, 19, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      if (scared) ctx.arc(0,1,22,0,Math.PI*2);
+      else for (let k=0; k<=24; k++) {
+        const a = k*Math.PI/12, r = k%2 ? 19 : 22;
+        ctx.lineTo(Math.cos(a)*r,1+Math.sin(a)*r);
+      }
+      ctx.stroke();
       const bounce = reducedMotion || state.mode !== 'playing' ? 0 : Math.sin(visualTime * 10 + cat.index * 2) * 1.4;
       const im = images['cat' + cat.index];
-      if (im) ctx.drawImage(im, -23, -24 + bounce, 46, 46);
+      if (im) {
+        ctx.save();
+        if (scared) {
+          const fold = reducedMotion ? 1 : Math.min(1, (MacManEngine.CONFIG.powerDuration - state.powerLeft) * 7);
+          ctx.translate(0, bounce);
+          ctx.beginPath(); ctx.ellipse(0,1,21,22-fold*5,0,0,Math.PI*2); ctx.clip();
+          ctx.drawImage(im,-23,-24+fold*4,46,46);
+        } else ctx.drawImage(im,-23,-24+bounce,46,46);
+        ctx.restore();
+      }
       if (scared) {
-        ctx.fillStyle = state.powerLeft < 2 && Math.floor(visualTime * 5) % 2 === 0 ? '#fff7db' : '#91edff';
+        ctx.fillStyle = !reducedMotion && state.powerLeft < 2 && Math.floor(visualTime * 5) % 2 === 0 ? '#fff7db' : '#91edff';
         ctx.font = '900 15px Arial'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -28);
       }
       if (cat.respawnLeft > 0) {
@@ -1267,11 +1340,47 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
     }
     ctx.globalAlpha = 1;
   }
+  function siren(state) {
+    if(state.mode!=='playing' || state.powerLeft>0 || state.player.invulnerable>0 || visualTime<approachAt)return;
+    let distance=6;
+    for(const cat of state.cats)if(cat.respawnLeft<=0){
+      distance=Math.min(distance,Math.hypot(cat.x-state.player.x,cat.y-state.player.y));
+    }
+    const pressure=1-distance/6;
+    approachAt=visualTime+.74-pressure*.44;
+    if(pressure<=0)return;
+    const pitch=171+pressure*115, volume=.033+pressure*.089;
+    tone(pitch,.15,'triangle',0,pitch*1.48,volume);
+    tone(pitch*1.48,.13,'triangle',.136,pitch,volume*.86);
+  }
+  function cabinetAnimation(state,dt){
+    if(state.mode==='paused'||reducedMotion)return;
+    const intro=(visualTime-introAt)/.65;
+    if(intro<1&&state.mode==='playing'){
+      ctx.save();ctx.globalAlpha=(1-intro)*.56;
+      ctx.strokeStyle='#ffee94';ctx.lineWidth=6;ctx.strokeRect(5,5,SIZE-10,SIZE-10);
+      ctx.fillStyle='#ffe59b55';ctx.fillRect(0,SIZE*intro,SIZE,9);ctx.restore();
+    }
+    if(!lostBite)return;
+    const q=Math.min(1,(lostBite.age+=dt)/.46);
+    ctx.save();ctx.translate(lostBite.x,lostBite.y);ctx.rotate(q*2.2);
+    ctx.globalAlpha=1-q*q;ctx.fillStyle='#ffcb3d';
+    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,21*(1-q*.5),q*Math.PI,(2-q)*Math.PI);ctx.fill();
+    for(let i=0;i<8;i++){
+      ctx.rotate(Math.PI/4);ctx.fillRect(21+q*33,-2,7,4);
+    }
+    ctx.restore();
+    if(q===1){
+      const result=lostBite.result;lostBite=null;
+      if(result)showResults(result);
+    }
+  }
   function render(state, dt) {
     ctx.drawImage(maze, 0, 0, SIZE, SIZE);
     drawFood(state);
     drawCats(state);
-    drawPlayer(state);
+    if(!lostBite?.result)drawPlayer(state);
+    cabinetAnimation(state,dt);
     drawEffects(dt, state.mode === 'playing');
   }
   function frame(now) {
@@ -1285,6 +1394,8 @@ const MACMAN_ASSETS = {"player":"data:image/webp;base64,UklGRm58AABXRUJQVlA4WAoA
       const state = game.getState();
       render(state, dt);
       updateHud(state);
+      chaseScore(state);
+      siren(state);
       requestAnimationFrame(frame);
     } catch (error) {
       frameFailure = true;

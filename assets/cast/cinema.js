@@ -47,6 +47,9 @@
     let index = 0,
       timer;
     const close = () => dialog.close();
+    const portrait = matchMedia('(orientation: portrait)');
+    const rotated = () => { if (portrait.matches && !credits) close(); };
+    portrait.addEventListener('change', rotated);
     function advance() {
       clearTimeout(timer);
       if (!credits || index === scenes.length) return close();
@@ -74,6 +77,7 @@
     };
     ['keydown', 'keyup'].forEach((k) => window.addEventListener(k, intercept, true));
     dialog.onclose = () => {
+      portrait.removeEventListener('change', rotated);
       clearTimeout(timer);
       ['keydown', 'keyup'].forEach((k) => window.removeEventListener(k, intercept, true));
       host.remove();
@@ -94,11 +98,10 @@
     if (
       !localStorage.getItem(pin ? 'tedpinball.v1' : 'diana.rage.v1') &&
       (pin || !localStorage.getItem('diana.rage.v2')) &&
-      !sessionStorage.getItem(key) &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
+      !sessionStorage.getItem(key)
     ) {
       sessionStorage.setItem(key, '1');
-      play(false);
+      if (!matchMedia('(orientation: portrait), (prefers-reduced-motion: reduce)').matches) play(false);
     }
   } catch {
     /* Storage may be blocked for local files. */

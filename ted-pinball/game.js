@@ -419,7 +419,13 @@ function select(i) {
       ],
       { duration: 240, easing: 'ease-out' },
     );
-    if (ac) tone(340 + 35 * index, 0.09, 'triangle', 0.2, 720);
+  }
+  if (!playing && previous !== index && navigator.userActivation?.hasBeenActive) {
+    audioStart();
+    tone(840, 0.035, 'triangle', 0.24, 250);
+    noise(0.04, 0.13);
+    tone(1180 + 28 * index, 0.26, 'sine', 0.082, 1150 + 28 * index);
+    tone(2570, 0.14, 'sine', 0.034, 2535);
   }
   showcase = 0;
   t = tables[index];
@@ -429,7 +435,19 @@ function select(i) {
   $('description').textContent = t.desc;
   $('tableNum').textContent = 'TISCH 0' + (index + 1) + ' / 0' + tables.length;
   $('stars').textContent = data.wins[index] ? '★ FINALE' : '';
-  $('dots').textContent = tables.map((_, x) => (x === index ? '●' : !isUnlocked(x) ? '×' : '○')).join('');
+  $('dots').replaceChildren(...tables.map((_, x) => {
+    const lamp = document.createElement('span');
+    lamp.textContent = x === index ? '●' : !isUnlocked(x) ? '×' : '○';
+    if (!playing && previous !== index && !reduceMotion.matches) {
+      const delay = ((x - previous) * direction + tables.length) % tables.length;
+      const distance = ((index - previous) * direction + tables.length) % tables.length;
+      if (delay <= distance) lamp.animate([
+        { color: '#fff', textShadow: '0 0 9px white, 0 0 13px var(--a)' },
+        { color: 'var(--a)', textShadow: '0 0 2px var(--a)' },
+      ], { duration: 260, delay: delay * 47 });
+    }
+    return lamp;
+  }));
   $('score').textContent = String((mode === 2 ? data.timed : data.records)[index]).padStart(6, '0');
   $('scoreTitle').textContent = mode === 2 ? 'ZEITREKORD' : 'TISCHREKORD';
   $('mult').textContent = $('balls').textContent = $('timer').textContent = '';
@@ -450,6 +468,7 @@ function dialog(html, actions, esc) {
   input = {};
   sources.clear();
   paused = true;
+  quietCabinet();
   rollSound();
   dialogAction = esc;
   $('content').innerHTML = html;
@@ -654,6 +673,7 @@ function pause() {
 }
 $('pause').onclick = pause;
 function shell(on) {
+  quietCabinet();
   playing = on;
   Showdown.reset();
   sources.clear();
@@ -788,6 +808,7 @@ function shoot() {
   saveBall = 8;
   charge = 0;
   data.shots++;
+  cabinetAudio?.play('slide', data.fx * .63, { x: .37, variant: .1 });
   tone(130, 0.18, 'sawtooth', 0.3, 610);
   noise(0.11, 0.45);
   announce('');
@@ -834,29 +855,51 @@ function end(won = false) {
     menu,
   );
 }
+let cabinetAudio, cabinetMix;
+const chimes = new Set();
+function quietCabinet() {
+  cabinetAudio?.stop();
+  for (const voice of chimes) { try { voice.stop(); } catch {} }
+  chimes.clear();
+}
 let ac,
   beat = 0,
   nextBeat = 0;
 function audioStart() {
   try {
-    if (!ac) ac = new AudioContext();
+    if (!ac) {
+      ac = new AudioContext();
+      // A bumper, two flippers and a fanfare can land on the same frame.
+      cabinetMix = ac.createDynamicsCompressor();
+      cabinetMix.threshold.value = -13;
+      cabinetMix.knee.value = 9;
+      cabinetMix.ratio.value = 6;
+      cabinetMix.attack.value = .002;
+      cabinetMix.release.value = .11;
+      const output = ac.createGain();
+      output.gain.value = .78;
+      cabinetMix.connect(output).connect(ac.destination);
+      cabinetAudio = window.TedScene && new window.TedScene(ac, cabinetMix);
+    }
     if (ac.state === 'suspended') ac.resume();
   } catch {}
 }
-function tone(f, d, w = 'sine', vol = 0.45, to = f, music = false) {
+function tone(f, d, w = 'sine', vol = 0.45, to = f, music = false, delay = 0) {
   if (!ac || !(music ? data.music : data.fx)) return;
   const o = ac.createOscillator(),
     g = ac.createGain(),
-    now = ac.currentTime;
+    now = ac.currentTime + delay;
   o.type = w;
   o.frequency.setValueAtTime(f, now);
   o.frequency.exponentialRampToValueAtTime(to, now + d);
   g.gain.setValueAtTime(0.0001, now);
   g.gain.linearRampToValueAtTime((music ? data.music : data.fx) * vol + 0.0001, now + 0.006);
   g.gain.exponentialRampToValueAtTime(0.0001, now + d);
-  o.connect(g).connect(ac.destination);
-  o.start();
+  o.connect(g).connect(cabinetMix);
+  o.start(now);
   o.stop(now + d + 0.01);
+  chimes.add(o);
+  o.onended = () => { chimes.delete(o); o.disconnect(); g.disconnect(); };
 }
 function noise(d, v) {
   if (!ac || !data.fx) return;
@@ -866,7 +909,7 @@ function noise(d, v) {
     arr[i] = (Math.random() - 0.5) * v * data.fx * (1 - i / arr.length) ** 3;
   let src = ac.createBufferSource();
   src.buffer = buf;
-  src.connect(ac.destination);
+  src.connect(cabinetMix);
   src.start();
 }
 function meow(pitch = 0.84 + Math.random() * 0.36) {
@@ -890,7 +933,7 @@ function meow(pitch = 0.84 + Math.random() * 0.36) {
     g.gain.linearRampToValueAtTime(v * data.fx, now + u);
     filter.frequency.linearRampToValueAtTime(1.8 * f, now + u);
   }
-  o.connect(filter).connect(g).connect(ac.destination);
+  o.connect(filter).connect(g).connect(cabinetMix);
   o.start();
   o.stop(now + 0.6);
 }
@@ -913,7 +956,17 @@ function confetti() {
     });
 }
 function jingle() {
-  [392, 494, 587, 784].forEach((n, i) => setTimeout(() => tone(n, 0.32, 'triangle'), i * 95));
+  const [key, wave] = tracks[index];
+  const motif = [
+    [0, 4, 7, 12], [0, 7, 10, 14], [12, 7, 15, 19], [0, 3, 7, 14],
+    [7, 0, 12, 16], [0, 5, 11, 12], [0, 12, 7, 19], [7, 10, 14, 19],
+  ][index];
+  const beat = 15 / t.bpm;
+  motif.forEach((note, i) => {
+    const f = 2 * key * 2 ** (note / 12);
+    tone(f, i === 3 ? .46 : .21, wave, wave === 'square' || wave === 'sawtooth' ? .14 : .34,
+      f, false, beat * i * (index === 1 && i === 1 ? .73 : 1));
+  });
 }
 
 // Each soundtrack has its own scale, bass progression and lead. Modulate
@@ -1099,12 +1152,15 @@ function hit(b, w, k = 0) {
   if (k === 1 && w.w < 0 && rel < -130) {
     b.aimed = true;
     reactiveHit(w.side);
+    cabinetAudio?.play('clunk', .4 * data.fx, { x: w.side ? .39 : -.39, variant: .13 });
+    if (!reduceMotion.matches) shake = Math.max(shake, Math.min(.072, -rel / 18000));
   }
   if (k === 2 && w.lit <= 0) {
     w.lit = 0.115;
     impulse += 500;
     score(500, w.x, w.y, t.a);
     task(0);
+    cabinetAudio?.play('clink', .37 * data.fx, { x: (w.x - 270) / 470, variant: .14 });
     tone(260 + w.x, 0.23, 'triangle', 0.6, 150);
     if (index === 0 || index === 1 || index === 6) {
       w.damage = (w.damage || 0) + 1;
@@ -1307,6 +1363,8 @@ function nextPlayer() {
     } while (players[turn].left <= 0);
     p = players[turn];
   }
+  if (p.left === 1 && mode !== 2 && mode !== 4)
+    cabinetAudio?.play('last', data.fx * .78, { speech: true, wait: .18 });
   chain = combo = bonus = 0;
   for (const w of [...walls, ...bumpers]) {
     w.down = false;
@@ -2660,7 +2718,11 @@ function control(key, down, source = key) {
   if (Showdown.input(key, after)) return;
   if (key === 'fire' && !after) shoot();
   if (key === 'n' && after) nudge();
-  if ((key === 'l' || key === 'r') && !after) relay(0.29);
+  if (key === 'l' || key === 'r') {
+    cabinetAudio?.play(after ? 'switch' : 'relay', data.fx * (after ? .63 : .38),
+      { x: key === 'l' ? -.35 : .35, group: key + (after ? 'on' : 'off'), variant: .1 });
+    if (!after) relay(0.29);
+  }
   if ((key === 'l' || key === 'r') && after) {
     for (const f of flippers) if (f.side === (key === 'r' ? 1 : 0)) f.pulse = 0.042;
     relay(0.92);
@@ -2799,20 +2861,25 @@ function rollSound() {
     filter.type = 'bandpass';
     filter.Q.value = 1.9;
     gain.gain.value = 0;
-    source.connect(filter).connect(gain).connect(ac.destination);
+    const pan = ac.createStereoPanner?.() || ac.createGain();
+    source.connect(filter).connect(gain).connect(pan).connect(cabinetMix);
     source.start();
-    rolling = { source, filter, gain };
+    rolling = { source, filter, gain, pan };
   }
-  let speed = 0,
+  let speed = 0, position = 0, weight = 0,
     ramp = false;
   if (playing && !paused && !document.hidden && !Showdown.busy())
     for (const ball of balls) {
       if (ball.held || ball.catchTime || ball.hidden) continue;
-      speed = Math.max(speed, Math.hypot(ball.vx, ball.vy) / 1300);
+      const motion = Math.hypot(ball.vx, ball.vy) / 1300;
+      speed = Math.max(speed, motion);
+      position += motion * (ball.x - 270) / 330;
+      weight += motion;
       if (ball.ramp) ramp = true;
     }
   speed = Math.min(1, speed);
   const now = ac.currentTime;
+  rolling.pan.pan?.setTargetAtTime(weight ? clamp(position / weight, -.85, .85) : 0, now, .045);
   rolling.source.playbackRate.setTargetAtTime(0.55 + speed, now, 0.04);
   rolling.filter.frequency.setTargetAtTime((ramp ? 680 : 115) + speed * 270, now, 0.04);
   rolling.gain.gain.setTargetAtTime(speed * data.fx * 0.25, now, 0.025);

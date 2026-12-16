@@ -315,6 +315,24 @@
       rod(0, 4.19, b * 1.4, 0, 5.12, 0, 0.095, silver);
     }
   }
+  const calmCrowd = matchMedia('(prefers-reduced-motion: reduce)');
+  function supporters(side, j) {
+    const shirt = [ice, yellow, '#ff5342', '#adb9ff', pink, '#67e692', '#cc91ff'][region] || ice;
+    for (let n = 0; n < 3; n++) {
+      const x = 8.93 * side, z = n * .85 - .85;
+      const cheer = calmCrowd.matches ? 0 : Math.sin(hero.t * 7 + j + n);
+      const top = 1.32 + .08 * cheer, color = n === 1 ? white : shirt;
+      box(x, .45, z, .36, .88, .39, '#302649');
+      box(x, top - .27, z, .44, .7, .52, color);
+      box(x, top + .33, z, .39, .44, .41, n === 1 ? '#b87453' : '#ffc492');
+      box(x, top + .55, z, .43, .14, .46, '#32192d');
+      for (const arm of [-1,1])
+        rod(x, top, z + arm*.22, x - side*.19, top + .34 + arm * cheer * .18, z + arm*.4, .135, color);
+    }
+    box(8.52 * side, .57, 0, .085, .54, 3.08, '#1d1937');
+    for (let i = -2; i <= 2; i++)
+      light(8.45 * side, .57, i * .58, .045, .38, .51, i % 2 ? white : shirt);
+  }
   function landscape() {
     // Road strips overlap by a few centimetres at the shoulder. Consecutive
     // sections share an exact endpoint so a lane marker never jumps sideways.
@@ -390,6 +408,7 @@
       if (inside) continue;
       for (let s of [-1, 1]) {
         const k = j * 8 + s;
+        if (d < 84 && (j + s*5) % 18 === 3 && !(lake && s === 1)) supporters(s, j);
         if (j % 4 === 0 && (urban || region === 3 || region === 5)) {
           box(8.87 * s, 2.82, 0, 0.12, 5.72, 0.12, '#342646');
           rod(8.87 * s, 5.6, 0, 7.5 * s, 6.15, 0, 0.13, silver);

@@ -202,6 +202,8 @@ const displayTime = (v) => {
     String(hundredths % 100).padStart(2, '0')
   );
 };
+let roadAudio, announcedRace;
+const stationCalls = ['zurich','bern','gotthard','lucerne','emmental','ticino','basel','race'];
 let state = 'home',
   g = null,
   back = null,
@@ -228,6 +230,7 @@ const syncFocus = () => {
 };
 new MutationObserver(syncFocus).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
 function home() {
+  roadAudio?.stop();
   if (g?.mode === 'duel') window.endDuel?.();
   state = 'home';
   g = null;
@@ -346,8 +349,23 @@ function cycleEnemy(n) {
   enemy = (enemy + n + 3) % 3;
   $('enemy').innerText = names[rivals[enemy]];
 }
+let careerBounceAt = -Infinity;
+function openCareer() {
+  choose('career');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    careerBounceAt = performance.now();
+    // The menu already owns focus. Let the suspension move before the map covers it.
+    $('modal').animate?.([{ opacity: 0 }, { opacity: 0.12, offset: 0.4 }, { opacity: 1 }], 280);
+  }
+  if (save.fx > 0) {
+    initAudio();
+    tone(73, 0.28, 0.15, 'triangle', 0, 173);
+    tone(151, 0.32, 0.052, 'sawtooth', 0.026, 326);
+    tone(166, 0.29, 0.105, 'triangle', 0.22, 65);
+  }
+}
 function brief(mode, index) {
-  if (mode === 'career' && $('modal').hidden) return choose(mode);
+  if (mode === 'career' && $('modal').hidden) return openCareer();
   if (locked(mode, index)) return choose(mode);
   const friendly = raceRoster(mode, index).includes('ted');
   const [title, story, face, len] = tracks[index];
@@ -401,6 +419,7 @@ function brief(mode, index) {
 const stations = ['Neonpass FM', 'Gotthard Rock', 'Radio Chuchichäschtli', 'Aus'];
 function nextStation() {
   save.radio = (save.radio + 1) % stations.length;
+  if (save.radio === 3) roadAudio?.stop();
   persist();
   beat = 0;
   nextBeat = 0;
@@ -910,6 +929,7 @@ const lane = (n) => n - 1.5,
   bend = (z, i) => Math.sin(z / 105 + i * 2) * 0.7 + Math.sin(z / 54 + i) * 0.32;
 const tunnel = () => g && [2, 5, 7].includes(g.i) && g.z % 1000 > 650 && g.z % 1000 < 840;
 function start(mode, i) {
+  roadAudio?.stop();
   state = 'play';
   keys = {};
   pad = {};
@@ -1031,6 +1051,7 @@ function pause() {
   }
   if (state === 'play') {
     state = 'paused';
+    roadAudio?.stop();
     keys = {};
     pad = {};
     pauseMenu();
@@ -1165,6 +1186,17 @@ function finish() {
     null,
   );
   $('sheet').dataset.view = 'results';
+  roadAudio?.stop();
+  if (won || best) {
+    if (won) roadAudio?.play('finish', save.fx * .7, { speech: true, wait: .46 });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      $('sheet').querySelector('h1').animate?.([
+        { transform: 'translateX(-20px) rotate(-3deg)', opacity: .42 },
+        { transform: 'translateX(6px) rotate(1deg)', opacity: 1, offset: .65 },
+        { transform: 'none' }
+      ], { duration: 390, easing: 'ease-out' });
+    }
+  }
   if (photo && g.recording.length > 4 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     watchReplay();
   [0, 4, 7, 12].forEach((n, j) =>
@@ -1580,8 +1612,17 @@ function simulate(dt) {
         notice('KNAPP! +15', 0.65);
       }
       if (dx < 1.4) {
+        if (a.kind !== 9 && g.mode !== 'duel') {
+          roadAudio?.play('pass', .37 * save.fx, {
+            x: clamp((a.x - g.x) * .52, -.68, .68), rate: .77 + Math.min(g.speed, 75) / 155,
+            room: tunnel() ? .89 : .09, variant: .14, gap: .22
+          });
+        }
         noise(0.16, 0.09, a.x - g.x);
-        if (a.kind === 9) tone(154, 0.38, 0.12, 'triangle', 0, 85);
+        if (a.kind === 9) {
+          roadAudio?.play('bell', .36 * save.fx, { x: clamp((a.x-g.x)*.5,-.65,.65), rate: .72, gap: .55 });
+          tone(154, 0.38, 0.12, 'triangle', 0, 85);
+        }
         if (a.kind === 2) tone(210, 0.22, 0.07, 'sawtooth', 0.05, 160);
       }
     }
@@ -1684,7 +1725,10 @@ addEventListener('blur', () => {
   pause();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) pause();
+  if (document.hidden) {
+    roadAudio?.stop();
+    pause();
+  }
 });
 for (const b of document.querySelectorAll('[data-key]')) {
   b.onpointerdown = (e) => {
@@ -1764,6 +1808,7 @@ function initAudio() {
   }
   if (!window.AudioContext) return;
   audio = new AudioContext();
+  roadAudio = window.TedScene && new window.TedScene(audio, audio.destination);
   buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
   const data = buffer.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -1811,7 +1856,7 @@ function tone(hz, dur, amp, shape = 'sine', delay = 0, to = hz, music = false) {
   o.frequency.setValueAtTime(hz, t);
   o.frequency.exponentialRampToValueAtTime(to, t + dur);
   v.gain.setValueAtTime(0.00001, t);
-  v.gain.linearRampToValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx)), t + 0.008);
+  v.gain.linearRampToValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx) * (music && t < roadAudio?.talkUntil ? .38 : 1)), t + 0.008);
   v.gain.exponentialRampToValueAtTime(0.00001, t + dur);
   o.connect(v).connect(audio.destination);
   if (!music) v.connect(echo);
@@ -1824,7 +1869,7 @@ function noise(dur, amp, pan = 0, music = false) {
     v = audio.createGain(),
     t = audio.currentTime;
   o.buffer = buffer;
-  v.gain.setValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx)), t);
+  v.gain.setValueAtTime(Math.max(0.00001, amp * (music ? save.music : save.fx) * (music && t < roadAudio?.talkUntil ? .38 : 1)), t);
   v.gain.exponentialRampToValueAtTime(0.00001, t + dur);
   const p = audio.createStereoPanner();
   p.pan.value = clamp(pan, -1, 1);
@@ -1899,6 +1944,11 @@ function sound() {
     s = run ? g.speed : 0,
     stage = g?.i || 0,
     boost = run && (g.boost || g.friendTime || g.shortcut);
+  if (state === 'play' && g !== announcedRace && audio.state === 'running' && !document.hidden) {
+    announcedRace = g;
+    if (g.t < 0 && save.radio !== 3 && save.music > 0)
+      roadAudio?.play(stationCalls[stage] || 'race', save.music * 1.26, { speech: true, low: 4200, wait: .14 });
+  }
   echoGain.gain.setTargetAtTime(run && tunnel() ? 0.45 : 0, t, 0.12);
   if (engineProfile !== save.bike) {
     engineProfile = save.bike;

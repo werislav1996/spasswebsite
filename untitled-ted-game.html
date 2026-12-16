@@ -68,6 +68,7 @@
 #app #taskbar .task-copy strong{text-decoration:none}
 #app .task-copy:after{content:'';position:absolute;top:36%;left:-3%;width:106%;height:3px;background:#be4938;border-radius:40%;transform-origin:left;transform:rotate(-6deg) scaleX(0);transition:transform .45s ease-out}
 #app .is-done .task-copy:after{transform:rotate(-6deg) scaleX(1)}
+#app #taskbar .task-item.is-carrying:not(.is-done) .task-copy strong{text-decoration:underline wavy #317458 1.5px;text-underline-offset:2px}
 #app .is-carrying .task-icon{animation:sneak .65s ease-in-out infinite alternate}
 #app .is-done .task-check{background:#78b094}
 #app #distraction-hud{border:0;border-radius:2px;background:#fff9e5;box-shadow:1px 3px 4px #292a2440;font:700 20px/1.1 Notiz,cursive;transform:rotate(-2deg);overflow:hidden;padding:7px 12px}
@@ -209,6 +210,8 @@
     </section>
   </main>
   <noscript><p class="no-script">Aktiviere JavaScript, um Untitled Ted Game zu spielen.</p></noscript>
+  <script src="assets/audio/clips.js"></script>
+  <script src="assets/audio/scene.js"></script>
   <script>/* @UT:PHOTO-ASSETS — unchanged approved original photo crops. */
 (function(g){
 "use strict";
@@ -610,7 +613,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         this.message(this.allDone() ? 'Alle drei Streiche geschafft! Jetzt selbst in den Karton.' : item.name + ' gesichert! Dieser Streich bleibt erledigt.', 4);
         const n = s.npcs.find(npc => npc.id === item.owner);
         if (n) {
-          n.seenSecured = true; n.calm = 4; n.thoughtUntil=s.time+4;
+          if (item.id !== 'keys') s.box.closedAt = s.time;
+          n.seenSecured = true; n.securedAt = s.time; n.calm = 4; n.thoughtUntil=s.time+4;
           const target = item.id === 'keys' ? { x: 175, y: 774 } : item.id === 'sandwich' ? { x: 410, y: 300 } : { x: 1050, y: 380 };
           this.setNPCState(n, 'investigate', target); this.bubble(n, phrases[n.id].done, 4);
         }
@@ -636,7 +640,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     meow() {
       const s = this.state, p = s.player;
       if (p.meowCooldown > 0 || p.stumble > 0) return;
-      p.meowCooldown = C.meowCooldown; this.emit('meow'); this.sound(p.x, p.y, 'meow', C.meowRadius);
+      p.meowCooldown = C.meowCooldown; this.sound(p.x, p.y, 'meow', C.meowRadius);
       this.popup(p.x, p.y - 65, 'MIAU!', '#fff4bb');
       const distracted = [];
       for (const n of s.npcs) {
@@ -644,6 +648,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         n.distractedUntil = s.time + C.meowDistraction;
         distracted.push(n.name);
       }
+      this.emit('meow', { heard: distracted.length, martin: s.npcs.some(n=>n.id==='martin' && distracted.includes(n.name)) });
       if (distracted.length) this.message(distracted.join(', ') + ' abgelenkt. Du hast ' + C.meowDistraction + ' Sekunden für deinen Streich!', C.meowDistraction);
       else this.message('Dieses Miau hat niemanden abgelenkt.', 2.2);
     }
@@ -891,6 +896,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
   const UT = global.UT = global.UT || {};
   const TAU = Math.PI * 2;
   const INK = '#20382f';
+  const motionPreference = global.matchMedia?.('(prefers-reduced-motion: reduce)');
   const PAPER = '#fff9e9';
   const COLORS = { martin: '#ef8763', lara: '#6ea886', diana: '#b195d2', ted: '#f3c453' };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -1043,9 +1049,18 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       this.drawBackdrop(ctx);
       ctx.save(); ctx.translate(this.width / 2, this.height / 2); ctx.scale(z, z); ctx.translate(-this.view.x, -this.view.y);
       this.drawStatic(state);
+      this.roomLight(state);
+      if (state.player.moving || state.player.carrying || this.lastApartment !== state) this.stillAt=state.time;
+      this.lastApartment=state;
       this.bubbles.length = 0; this.headBounds.length = 0; this.nameLabels.length = 0;
       this.updateFootprints(state, dt);
       this.drawFloorDetails(state);
+      const loaf = state.items.find(i => i.id==='sandwich');
+      if (loaf && loaf.status!=='home') {
+        const {x,y} = loaf.home;
+        for (const [dx,dy,r] of [[-9,0,2.8],[2,-4,2],[8,5,2.5],[14,9,1.8],[24,14,1.4]])
+          ellipse(this.ctx,x+dx,y+dy,r,r*.74,'#b77334','#7b4925',.7);
+      }
       this.drawGoalFloor(state);
       this.drawSoundRings(state);
       for (const npc of state.npcs || []) this.drawDirection(npc);
@@ -1311,6 +1326,32 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    roomLight(state) {
+      const ctx=this.ctx, evening=state.routine==='evening';
+      const t=this.lowMotion ? 0 : state.time;
+      ctx.save();
+      ctx.beginPath();ctx.rect(32,32,1216,836);ctx.clip();
+      if (evening) {
+        ctx.fillStyle='rgba(51,50,101,.29)';ctx.fillRect(32,32,1216,836);
+        for(const [x,y,r] of [[344,245,316],[963,475,392],[310,720,262]]){
+          const glow=ctx.createRadialGradient(x,y,14,x,y,r);
+          glow.addColorStop(0,'rgba(255,208,126,.57)');glow.addColorStop(1,'rgba(255,186,87,0)');
+          ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+        }
+      }
+      for(const x of [145,885]){
+        ctx.fillStyle=evening?'#625078':'#fff5c5';ctx.fillRect(x+9,32,67,27);ctx.fillRect(x+91,32,67,27);
+        if(evening)for(let i=0;i<12;i++){
+          ctx.fillStyle=i%3?'#ffce85':'#ffdfe9';
+          ctx.fillRect(x+13+i*12,36+(i*13)%17,3,3);
+        }
+        for(let i=0;i<22;i++){
+          const y=76+((i*127+t*8)%310),dx=i*63%145+Math.sin(t+i)*5;
+          ellipse(ctx,x+dx+y*.44,y,1.6,1.6,evening?'#ffda8275':'#ffffeccc');
+        }
+      }
+      ctx.restore();
+    }
     drawFloorDetails(state) {
       const ctx = this.ctx;
       for (const p of this.footprints) { ctx.save(); ctx.globalAlpha = Math.min(1, p.life); paw(ctx, p.x, p.y, 10, '#987250', p.angle); ctx.restore(); }
@@ -1377,10 +1418,13 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    get lowMotion() { return !!motionPreference?.matches; }
     drawBox(state) {
       const ctx = this.ctx, b = state.box, x = b.x, y = b.y;
       ellipse(ctx, x + 5, y + 25, 62, 23, 'rgba(76,51,31,.19)');
-      polygon(ctx, [[x - 54, y - 24], [x - 37, y - 58], [x + 42, y - 58], [x + 56, y - 22]], '#c2945f', '#6f6245', 2.5);
+      const elapsed = state.time - (b.closedAt ?? -1);
+      const flap = !this.lowMotion && elapsed>=0 && elapsed<.38 ? 30*Math.sin(Math.PI*elapsed/.38) : 0;
+      polygon(ctx, [[x - 54, y - 24], [x - 37, y - 58 + flap], [x + 42, y - 58 + flap], [x + 56, y - 22]], '#c2945f', '#6f6245', 2.5);
       polygon(ctx, [[x - 55, y - 26], [x + 55, y - 26], [x + 55, y + 23], [x - 55, y + 23]], '#926e48', '#67563d', 2.5);
       polygon(ctx, [[x - 55, y - 25], [x - 77, y - 42], [x - 71, y - 8], [x - 55, y + 3]], '#dcb27d', '#786344', 2);
       polygon(ctx, [[x + 55, y - 25], [x + 77, y - 42], [x + 70, y - 8], [x + 55, y + 4]], '#e2bc87', '#786344', 2);
@@ -1450,14 +1494,22 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       ctx.restore();
     }
 
-    photo(id, x, bottom, height) {
+    photo(id, x, bottom, height, flick = 0) {
       const img = this.images[id]; if (!img) return;
       const iw = img.naturalWidth || img.width || 1, ih = img.naturalHeight || img.height || 1;
       const width = height * iw / ih, ctx = this.ctx;
       ctx.save();
       if (id === 'ted') { rounded(ctx, x - width / 2, bottom - height, width, height, Math.min(8, width * .1)); ctx.clip(); }
       ctx.shadowColor = 'rgba(37,42,33,.24)'; ctx.shadowBlur = 3 / this.view.scale; ctx.shadowOffsetY = 2 / this.view.scale;
-      ctx.drawImage(img, x - width / 2, bottom - height, width, height);
+      if(flick && id==='ted'){
+        const cut=ih*.19, earHeight=height*.19;
+        ctx.drawImage(img,0,cut,iw,ih-cut,x-width/2,bottom-height+earHeight,width,height-earHeight);
+        ctx.shadowColor='transparent';
+        for(const side of [0,1]){
+          const shift=side?flick*earHeight*.23:0;
+          ctx.drawImage(img,side*iw/2,0,iw/2,cut,x-width/2+side*width/2,bottom-height+shift,width/2,earHeight-shift+.4);
+        }
+      }else ctx.drawImage(img, x - width / 2, bottom - height, width, height);
       ctx.restore();
       const pt = this.worldToScreen(x - width / 2, bottom - height);
       this.headBounds.push({ id, x: pt.x, y: pt.y, w: width * this.view.scale, h: height * this.view.scale });
@@ -1477,10 +1529,30 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       const bob = active ? Math.abs(Math.sin(phase)) * 1.7 : Math.sin(phase * .3) * .6;
       ctx.save(); ctx.translate(x, y - bob);
       const puzzled=npc.thoughtUntil>state.time;
-      const handY = puzzled ? -bodyH-12+Math.sin(phase)*4 : chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
+      const turn = !this.lowMotion && npc.state==='attention' ? Math.sin(Math.PI*Math.min(1,npc.stateTime/.35)) : 0;
+      const side = Math.cos(npc.angle);
+      if (turn) ctx.rotate(.13*turn*side*Math.min(1,Math.max(0,npc.stateTime-.08)*9));
+      const idle=!active&&!chasing&&!puzzled&&npc.state!=='attention';
+      const habit=idle&&!this.lowMotion?Math.max(0,Math.sin(state.time*1.28+npc.x*.013))**3:0;
+      const coffee=idle&&npc.id==='martin'&&state.routine==='breakfast';
+      const call=idle&&npc.id==='diana'&&state.items.some(i=>i.id==='phone'&&i.status==='home');
+      const handY = coffee ? -bodyH*.58-22*habit : call ? -bodyH-10 : puzzled ? -bodyH-12+Math.sin(phase)*4 : chasing ? -bodyH - 8 + step : -bodyH * .45 + step;
       line(ctx, [[-13, -bodyH + 9], [-23, -bodyH * .56], [-27, handY]], color, 10);
       line(ctx, [[13, -bodyH + 9], [25, -bodyH * .55], [29, handY - step * 2]], color, 10);
       ellipse(ctx, -27, handY, 5, 5, '#d9ad8d', '#9e8c66', 1); ellipse(ctx, 29, handY - step * 2, 5, 5, '#d9ad8d', '#9e8c66', 1);
+      if(coffee){
+        rect(ctx,-36,handY-10,15,14,'#fff2c5',INK,3,1.5);
+        ellipse(ctx,-29,handY-9,6,2,'#835134');
+        if(!this.lowMotion)for(let k=0;k<2;k++){
+          const air=(state.time*12+k*10)%20;
+          line(ctx,[[-30,handY-13-air],[-28+Math.sin(air)*2,handY-18-air]],'#fffcefbb',2);
+        }
+      }else if(call){
+        rect(ctx,-30,handY-9,8,14,'#38506b',INK,2,1.2);
+      }else if(idle&&npc.id==='lara'){
+        line(ctx,[[25,handY],[37,handY-8-habit*7]],'#547c4e',3);
+        ellipse(ctx,36,handY-8-habit*7,5,3,'#80a359');
+      }
       rect(ctx, -17, -bodyH, 34, bodyH - 11, color, '#61705a', 9, 2);
       if (npc.id === 'lara') {
         polygon(ctx, [[-10, -bodyH + 9], [10, -bodyH + 9], [16, -14], [-16, -14]], '#e9d7a5', '#8fa078', 1.5);
@@ -1492,7 +1564,15 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
       ctx.restore();
       const bottom = y - bodyH + 5 - bob;
-      this.photo(npc.id, x, bottom, headH);
+      const lookTime = state.time - (npc.securedAt ?? -10);
+      const glance = !this.lowMotion && npc.id==='martin' && lookTime<1.25 ?
+        Math.sin(lookTime*5)*Math.min(1,(1.25-lookTime)*5) : 0;
+      this.photo(npc.id, x+turn*side*9+glance*6, bottom+Math.abs(glance)*5, headH);
+      const left=npc.distractedUntil-state.time;
+      if(left>0){
+        ctx.save();ctx.lineCap='round';ctx.lineWidth=3.5/z;ctx.strokeStyle='#1b6545';
+        ctx.beginPath();ctx.arc(x,y+1,24/z,-Math.PI/2,-Math.PI/2+Math.PI*2*left/UT.CONFIG.meowDistraction);ctx.stroke();ctx.restore();
+      }
       this.nameLabels.push({ text: npc.name || { martin: 'Martin', lara: 'Lara', diana: 'Diana' }[npc.id], x, y: y + 21 / z, fill: '#fff6e4', stroke: color });
       const top = bottom - headH;
       if (npc.state === 'discovered' || npc.state === 'chase') this.statusBadge('!', x, top - 19 / z, '#e78867', '#fff8e7', 15);
@@ -1522,7 +1602,16 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         line(ctx, [[x + 12, y - bodyH + 10], [x + 15, y - 14]], '#455b4e', 3);
       }
       const bottom = y - bodyH + 1 - bob;
-      this.photo('ted', x, bottom, headH);
+      const idleFor=state.time-this.stillAt;
+      const wash= !this.lowMotion&&!inBox&&!moving&&!p.carrying&&idleFor>2.6 ?
+        Math.max(0,Math.sin((idleFor-2.6)*1.2))**4 : 0;
+      const paw=wash*(17+Math.sin(idleFor*17)*4);
+      const listen=!this.lowMotion&&!inBox&&!moving&&!wash?Math.max(0,Math.sin(state.time*1.52))**34:0;
+      this.photo('ted', x+wash*5, bottom+wash*6, headH, listen>.01?listen:0);
+      if(paw>0){
+        line(ctx,[[x+9,y-12],[x+22,y-23-paw]],'#606e66',10);
+        ellipse(ctx,x+22,y-23-paw,7,6,'#a6afa4',INK,1.4);
+      }
       // A collar and bell sit below the photo, never on Ted's face.
       line(ctx, [[x - 15, bottom + 2], [x + 16, bottom + 2]], '#efbc49', 5);
       ellipse(ctx, x + 2, bottom + 7, 4.5, 5.5, '#ffda72', '#a88439', 1.3);
@@ -1849,7 +1938,7 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
     constructor() {
       this.context = null; this.master = null; this.music = null; this.effects = null;
       this.mute = false; this.nextNote = 0; this.note = 0; this.lastMode = '';
-      this.lastFx = new Map();
+      this.lastFx = new Map(); this.voices=new Set();this.nextFoot=0;this.hushUntil=0;
     }
 
     async unlock() {
@@ -1862,6 +1951,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
           this.music = ctx.createGain(); this.music.gain.value = 0;
           this.effects = ctx.createGain(); this.effects.gain.value = .65;
           this.music.connect(this.master); this.effects.connect(this.master); this.master.connect(ctx.destination);
+          this.scene=win.TedScene && new win.TedScene(ctx,this.effects);
+          this.foot=0;this.mews=0;this.cueAt=0;this.beatAt=0;this.lastMove=0;
           this.nextNote = ctx.currentTime+.04;
         }
         if (this.context.state === 'suspended' || this.context.state === 'interrupted') await this.context.resume();
@@ -1871,9 +1962,29 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
 
     setMuted(value) {
       this.mute = !!value;
+      if(this.mute)this.silence();
       if (this.master) this.master.gain.setTargetAtTime(this.mute?0:.28,this.context.currentTime,.03);
     }
 
+    silence(){
+      for(const v of this.voices){try{v.stop()}catch(_){}}
+      this.voices.clear();this.hushUntil=0;this.nextFoot=0;
+      this.scene?.stop();this.beatAt=0;this.cueAt=0;this.lastMove=0;this.fridgeAt=0;
+    }
+    rustle(at,frequency,volume,duration=.1){
+      const c=this.context;
+      if(!this.paper){
+        this.paper=c.createBuffer(1,Math.ceil(c.sampleRate*.4),c.sampleRate);
+        const a=this.paper.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+      }
+      const src=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain();
+      src.buffer=this.paper;filter.type='bandpass';filter.frequency.value=frequency;
+      g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(volume,at+.009);
+      g.gain.exponentialRampToValueAtTime(.001,at+duration);
+      src.connect(filter).connect(g).connect(this.effects);this.voices.add(src);
+      src.onended=()=>{this.voices.delete(src);src.disconnect();filter.disconnect();g.disconnect()};
+      src.start(at,Math.random()*.1);src.stop(at+duration+.01);
+    }
     tone(frequency,duration,type='triangle',at,volume=.3,bus,endFrequency) {
       const ctx = this.context;
       if (!ctx || ctx.state !== 'running' || this.mute) return;
@@ -1885,8 +1996,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       envelope.gain.linearRampToValueAtTime(volume,start+Math.min(.012,duration/4));
       envelope.gain.exponentialRampToValueAtTime(.001,start+duration);
       osc.connect(envelope); envelope.connect(bus||this.effects);
-      osc.start(start); osc.stop(start+duration+.03);
-      osc.onended = () => { osc.disconnect(); envelope.disconnect(); };
+      this.voices.add(osc);osc.start(start); osc.stop(start+duration+.03);
+      osc.onended = () => { this.voices.delete(osc); osc.disconnect(); envelope.disconnect(); };
     }
 
     sequence(notes,spacing=.10,type='triangle',volume=.35) {
@@ -1911,8 +2022,8 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
         gain.gain.setValueAtTime(.001,now);gain.gain.linearRampToValueAtTime(.55,now+.05);
         gain.gain.exponentialRampToValueAtTime(.001,now+.49);
         osc.connect(filter);filter.connect(gain);gain.connect(this.effects);
-        osc.start(now);osc.stop(now+.52);
-        osc.onended=()=>{osc.disconnect();filter.disconnect();gain.disconnect();};
+        this.voices.add(osc);osc.start(now);osc.stop(now+.52);
+        osc.onended=()=>{this.voices.delete(osc);osc.disconnect();filter.disconnect();gain.disconnect();};
       } catch (_) { this.tone(620,.32,'triangle',now,.4,null,290); }
     }
 
@@ -1924,10 +2035,37 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       this.lastFx.set(type,now);
       switch(type) {
         case 'start': this.sequence([60,64,67,72],.085,'triangle',.32); break;
-        case 'pickup': this.tone(420,.11,'sine',now,.45,null,780); break;
+        case 'pickup':
+          const take={sandwich:'paper',keys:'keys',phone:'switch'}[event.item];
+          this.scene?.play(take,.41,{variant:.09,room:.27});
+          if(event.item==='sandwich') {
+            for(const d of [0,.052,.118,.23])this.rustle(now+d,2700+Math.random()*850,.44,.115);
+            this.tone(452,.09,'triangle',now+.21,.15,null,353);
+          } else if(event.item==='keys'){
+            [1460,2150,1830,2910].forEach((f,i)=>this.tone(f,.23,'sine',now+i*.044,.17));
+          } else {
+            this.rustle(now,900,.28,.048);this.tone(340,.067,'triangle',now,.43,null,116);
+          }
+          break;
         case 'drop': this.tone(170,.10,'triangle',now,.32,null,90); break;
-        case 'secure': this.sequence([72,76,79,84],.085,'triangle',.45); break;
-        case 'meow': this.meow(); break;
+        case 'secure':
+          this.hushUntil=now+.84;
+          const name={keys:'lara',phone:'diana',sandwich:'martin'}[event.item];
+          this.scene?.play(name,.75,{speech:true,wait:.55,room:.28});
+          if(event.item!=='keys')this.scene?.play('drawer',.31,{wait:.07,low:1500});
+          if(event.item!=='keys'){
+            this.rustle(now+.085,530,.62,.21);this.tone(168,.19,'triangle',now+.085,.65,null,70);
+            this.rustle(now+.186,1200,.28);
+          }else this.tone(782,.24,'sine',now,.32,null,730);
+          [370,440,587].forEach((f,i)=>this.tone(f,.47,'sine',now+.35+i*.09,.24));
+          break;
+        case 'meow':
+          if(!this.scene?.play(this.mews++%2?'mrr':'mew',.84,{rate:1.1,variant:.088}))this.meow();
+          if(event.heard>0){
+            this.tone(587,.32,'sine',now+.59,.29);this.tone(784,.29,'sine',now+.72,.25);
+            if(event.martin)this.scene?.play('martin2',.58,{wait:.9,speech:true,gap:12});
+          }
+          break;
         case 'phone':
           for(let i=0;i<2;i++){
             this.tone(880,.12,'sine',now+i*.22,.28);
@@ -1943,25 +2081,68 @@ UT.loadAssets=()=>Promise.all(Object.entries(UT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    apartment(state,now,walking){
+      const p=state.player, evening=state.routine==='evening';
+      if(!this.scene)return;
+      if(walking||p.carrying||!this.lastMove)this.lastMove=now;
+      if(now-this.lastMove>3.1&&now>=this.scene.talkUntil){
+        this.scene.play('purr',.32,{gap:10,low:2000});
+      }
+      if(now>=this.beatAt){
+        this.beatAt=now+1;
+        this.scene.play('relay',.14,{x:(702-p.x)/680,y:(324-p.y)/680,rate:this.odd?1.17:.9});
+        this.odd=!this.odd;
+      }
+      if(now>=(this.fridgeAt||0)){
+        this.fridgeAt=now+1.18;
+        const proximity=Math.max(0,1-Math.hypot(p.x-144,p.y-162)/480);
+        if(proximity>0)this.tone(102,1.25,'triangle',now,.054*proximity,null,100);
+      }
+      if(now>=this.cueAt){
+        this.cueAt=now+4.8;
+        const outside=this.outside=!this.outside;
+        const martin=state.npcs.find(n=>n.id==='martin');
+        if(outside&&!evening)this.scene.play('bird',.32,{x:((p.x<620?220:950)-p.x)/850,y:(70-p.y)/1050,variant:.12});
+        else if(martin&&!martin.moving)this.scene.play(evening&&outside?'water':'cup',.32,
+          {x:(martin.x-p.x)/770,y:(martin.y-p.y)/770,variant:.14,room:.6});
+      }
+    }
     tick(state) {
       const ctx=this.context;
       if(!ctx||ctx.state!=='running')return;
       const now=ctx.currentTime,playing=state.mode==='playing';
       if(this.lastMode!==state.mode){
+        if(['ready','paused','menu'].includes(state.mode))this.silence();
         this.music.gain.setTargetAtTime(playing?.11:0,now,.04);
         this.lastMode=state.mode;this.nextNote=now+.03;
       }
       if(!playing||this.mute){this.nextNote=now+.03;return;}
       if(this.nextNote<now-.5)this.nextNote=now;
+      const walking=state.player.moving&&!state.player.inBox;
+      if(now<this.hushUntil){
+        this.music.gain.setTargetAtTime(0,now,.017);this.nextNote=now+.045;return;
+      }
+      this.apartment(state,now,walking);
+      this.music.gain.setTargetAtTime(now<this.scene?.talkUntil ? .035 : walking ? .15 : .045,now,.09);
+      if(walking&&now>=this.nextFoot){
+        const p=state.player;
+        const rug=state.furniture.some(f=>f.type==='mat'&&p.x>=f.x&&p.x<=f.x+f.w&&p.y>=f.y&&p.y<=f.y+f.h);
+        const tile=p.x<608&&p.y<438;
+        this.scene?.play('step'+this.foot++%3,rug ? .09 : .29,{rate:tile?1.42:1.17,variant:.14,low:rug?580:tile?8300:2800,room:tile ? .64 : .12});
+        this.rustle(now,rug?380:680,.07,.07);
+        this.tone(154,.09,'sine',now,.099,null,91);this.nextFoot=now+(state.player.carrying ? .29 : .231);
+      }
       const urgent=!state.practice&&state.timeLeft<30;
-      const spacing=urgent?.19:.245;
+      const spacing=urgent ? .19 : walking ? .231 : .49;
       const melody=[60,0,67,0,64,0,67,71,62,0,69,0,65,0,64,62,60,0,67,0,64,0,72,71,69,0,65,0,64,62,60,0];
       let scheduled=0;
       while(this.nextNote<now+.10&&scheduled++<3){
         const beat=this.note++,note=melody[beat%melody.length];
         if(note){
-          this.tone(440*2**((note-69)/12),spacing*.65,'triangle',this.nextNote,.34,this.music);
-          if(beat%4===0)this.tone(440*2**((note-81)/12),spacing*.55,'sine',this.nextNote,.38,this.music);
+          const key=440*2**((note-69+(state.routine==='evening'?-5:0))/12);
+          this.tone(key,.51,'sine',this.nextNote,.64,this.music);
+          this.tone(key*2.004,.18,'triangle',this.nextNote,.19,this.music);
+          if(beat%4===0)this.tone(key/2,spacing*.55,'sine',this.nextNote,.38,this.music);
         }
         this.nextNote+=spacing;
       }

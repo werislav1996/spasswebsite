@@ -1,0 +1,40 @@
+Lokale Klänge für die Spaßwebsite
+
+Die folgenden Tondateien stehen unter CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Kerzoven · Cat Purr & Meow
+https://opengameart.org/content/cat-purr-meow
+mew, mrr, purr
+
+looneybits · Car_door_SFX und Car engine start 01
+https://opengameart.org/content/cardoorsfx
+https://opengameart.org/content/car-engine-start-01
+door, engine
+
+domasx2 · racing car engine sound loops
+https://opengameart.org/content/racing-car-engine-sound-loops
+pass
+
+mikeask · Steps in wood floor
+https://opengameart.org/content/steps-in-wood-floor
+step0, step1, step2
+
+syncopika · Bird chirping sounds
+https://opengameart.org/content/bird-chirping-sounds
+bird
+
+laleksic · Various Sound Effects
+https://opengameart.org/content/various-sound-effects
+cup, water, paper, switch, relay, keys, drawer, creak, bell
+
+rubberduck · 100 CC0 metal and wood SFX
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+wood, wood2, crack, clink, slide, clunk
+
+Die Ausschnitte wurden gekürzt, gefiltert, im Pegel angeglichen und als
+Mono-MP3 mit 24 kHz in clips.js eingebettet. Sie spielen ohne Netzverbindung.
+
+Die übrigen Clips sind eigene deutsche Dialoge, lokal synthetisiert mit
+den Windows-Stimmen Karsten (Radio und Passant), Katja (Diana), Hedda
+(Lara und Passantin) und Stefan (Martin). Die Stimmen sind keine Aufnahmen der abgebildeten Personen.

@@ -622,6 +622,17 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
  #mission-panel{max-width:54%}
  #district{font-size:19px}#mission-splash{font-size:18px;bottom:25%}
 }
+#mission-panel{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#mission-panel:focus-visible{outline:3px solid #ffd57a}
+#mission-panel.folded{display:block;width:fit-content;min-height:44px;padding:10px 12px}
+#mission-panel.folded :is(.mission-portrait,#mission-number,#mission-title,.mission-progress,#dialogue){display:none}
+#mission-panel.folded .mission-copy{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}
+#mission-panel.folded #objective{margin:0;line-height:1.22}
+#mission-panel.folded .mission-eyebrow{margin:0;flex:none;white-space:nowrap}
+#mission-panel.folded .mission-distance:after{content:'  ⌄';color:#ffd37d}
+#interact-button svg{width:27px;height:27px;color:#ffdfac}
+#interact-button.available{border-color:#ffda8c;background:#73502c}
+#interact-button #interact-label{font-size:clamp(8px,2.45vw,11px);white-space:normal;overflow-wrap:anywhere;line-height:1.1}
 </style>
 </head>
 <body>
@@ -648,7 +659,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 
       <div class="game-hud" id="game-hud" hidden>
         <div id="district"></div><div id="mission-splash"></div>
-        <section class="mission-panel" id="mission-panel" aria-label="Aktueller Auftrag">
+        <section class="mission-panel" id="mission-panel" role="button" tabindex="0" aria-expanded="true" aria-label="Aktuellen Auftrag ein- oder ausklappen">
           <div class="mission-portrait"><img id="speaker-photo" alt="Diana"><span id="speaker-name">DIANA</span></div>
           <div class="mission-copy"><div class="mission-eyebrow"><span id="mission-number">AUFTRAG 1 / 3</span><span class="mission-distance" id="distance"></span></div><h2 id="mission-title">Der Fluchtwagen</h2><p id="objective">Finde das markierte Auto.</p><div class="mission-progress" id="mission-progress" hidden><span id="progress-text"></span><div><i id="progress-fill"></i></div></div><p id="dialogue" class="dialogue" hidden></p></div>
         </section>
@@ -730,10 +741,12 @@ kbd{display:inline-flex;align-items:center;justify-content:center;min-height:25p
 
     <div id="touch-controls" class="touch-controls" aria-label="Touch-Steuerung" hidden>
       <div class="stick-wrap"><div id="joystick" class="joystick" data-stick="true" role="application" aria-label="Virtueller Joystick: in die gewünschte Richtung ziehen"><div class="stick-cross" aria-hidden="true"></div><div class="stick-knob" aria-hidden="true"></div></div><span>LENKEN</span></div>
-      <div class="touch-actions"><button data-control="interact" id="interact-button" class="touch-button interact-button" type="button" aria-label="Einsteigen"><b>E</b><span id="interact-label">EINSTEIGEN</span></button><button data-control="attack" id="attack-button" class="touch-button attack-button" type="button" aria-label="Hupen"><img data-photo="fingerRight" alt="" aria-hidden="true"><span id="attack-label">HUPE</span></button><button data-control="brake" class="touch-button brake-button" type="button" aria-label="Handbremse halten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M4 5a10 10 0 0 0 0 14M20 5a10 10 0 0 1 0 14M12 8v5m0 3h.01"/></svg><span>BREMSE</span></button></div>
+      <div class="touch-actions"><button data-control="interact" id="interact-button" class="touch-button interact-button" type="button" aria-label="Einsteigen"><svg viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M4 27V14L13 5H28V27Z M5 15H28 M19 19H24"/><path d="M14 6V14"/></svg><span id="interact-label">EINSTEIGEN</span></button><button data-control="attack" id="attack-button" class="touch-button attack-button" type="button" aria-label="Hupen"><img data-photo="fingerRight" alt="" aria-hidden="true"><span id="attack-label">HUPE</span></button><button data-control="brake" class="touch-button brake-button" type="button" aria-label="Handbremse halten"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M4 5a10 10 0 0 0 0 14M20 5a10 10 0 0 1 0 14M12 8v5m0 3h.01"/></svg><span>BREMSE</span></button></div>
     </div>
   </main>
   <noscript><p class="no-script">Aktiviere JavaScript, um Martin City zu spielen.</p></noscript>
+  <script src="assets/audio/clips.js"></script>
+  <script src="assets/audio/scene.js"></script>
   <script>/* @MC:PHOTO-ASSETS — unchanged original photographic crops. */
 (function(root){
   const MC=root.MC=root.MC||{};
@@ -862,7 +875,9 @@ function makeWorld(){
  const pedestrians=[];
  for(let i=0;i<24;i++){
   const x=roads.vertical[i%4]+(i%2?112:-112),y=510+(i%6)*225;
-  pedestrians.push({id:'ped-'+i,x,y,originX:x,originY:y,angle:Math.PI/2,color:colors[i%colors.length],phase:i*.74});
+  const lane=i>=12?24:0;
+  pedestrians.push({id:'ped-'+i,x:x+lane,y,originX:x+lane,originY:y,angle:Math.PI/2,
+   color:colors[i%colors.length],phase:(i%12)*.74,role:i>=12?'listener':i%3?'speaker':'phone'});
  }
  const pickups=[{id:'case-1',x:2800,y:1880,kind:'case',collected:false,label:'KATZENMINZE'},
  {id:'case-2',x:2800,y:360,kind:'case',collected:false,label:'PEINLICHE FOTOS'},
@@ -895,7 +910,7 @@ class Game{
   const car=this.currentCar();if(car)car.health=100;
   this.setWanted(0);
   this.say('diana','Die Stadt gehört dir. Auf der Karte findest du Aufträge und Begegnungen.',5);
-  this.refreshCity();this.emit('start');
+  this.refreshCity();this.emit('start',{freePlay:true});
  }
  emit(type,data={}){this.events.push({type,...data});}
  drainEvents(){const out=this.events;this.events=[];return out;}
@@ -922,7 +937,9 @@ class Game{
  nearestCar(){const p=this.state.player;return this.state.cars.filter(c=>c.active!==false&&c.kind!=='police'&&distance(c,p)<92).sort((a,b)=>distance(a,p)-distance(b,p))[0]||null;}
  enterCar(car){
   const s=this.state,p=s.player;if(!car||Math.abs(car.speed)>145){this.message('Das Auto fährt zu schnell.');return false;}
-  p.inCar=car.id;p.x=car.x;p.y=car.y;car.traffic=false;car.speed=0;car.damageCooldown=1.1;p.invulnerable=1.3;s.stats.cars++;this._interactCD=.3;this.emit('enter');
+  const side=Math.sign((p.y-car.y)*Math.cos(car.angle)-(p.x-car.x)*Math.sin(car.angle))||1;
+  s.entry={at:s.time,id:car.id,side};
+  p.inCar=car.id;p.x=car.x;p.y=car.y;car.traffic=false;car.speed=0;car.damageCooldown=1.1;p.invulnerable=1.3;s.stats.cars++;this._interactCD=.3;this.emit('enter',{firstGetaway:!s.freePlay&&s.mission.phase==='car'&&car.id==='getaway'});
   if(!s.freePlay&&s.mission.phase==='car'&&car.id==='getaway'){s.mission.phase='pickup';this.setWanted(1);this.say('diana','Sehr diskret. Jetzt hol mich vor dem Club ab!',4.5);this.emit('mission');}
   if(this.diana().boarded)this.diana().x=car.x;
   this.refreshMission();return true;
@@ -933,7 +950,7 @@ class Game{
   const angles=[c.angle+Math.PI/2,c.angle-Math.PI/2,c.angle+Math.PI,c.angle,c.angle+Math.PI/4,c.angle-Math.PI/4,c.angle+3*Math.PI/4,c.angle-3*Math.PI/4];
   const spot=angles.map(a=>({x:c.x+Math.cos(a)*62,y:c.y+Math.sin(a)*62})).find(t=>this.isClear(t.x,t.y,16)&&!s.cars.some(v=>v!==c&&distance(v,t)<43));
   if(!spot){this.message('Hier ist zu wenig Platz zum Aussteigen.');return false;}
-  p.inCar=null;p.x=spot.x;p.y=spot.y;p.angle=c.angle;p.invulnerable=1.2;c.speed=0;this._interactCD=.3;
+  s.entry=null;p.inCar=null;p.x=spot.x;p.y=spot.y;p.angle=c.angle;p.invulnerable=1.2;c.speed=0;this._interactCD=.3;
   if(this.diana().boarded){const d=this.diana();const ds=[{x:p.x-38,y:p.y+24},{x:p.x+38,y:p.y+24},{x:c.x,y:c.y}].find(t=>this.isClear(t.x,t.y,14));d.x=ds.x;d.y=ds.y;}
   this.emit('exit');return true;
  }
@@ -1138,12 +1155,12 @@ class Game{
    s.mode='playing';s.health=100;s.city.job=null;s.projectiles=[];s.particles=[];
    this.setWanted(0);
    Object.assign(s.player,{x:240,y:500,inCar:null,invulnerable:3});Object.assign(s.camera,{x:240,y:500});
-   this.refreshCity();this.message('Zurück in der Stadt. Offene Kiezaufträge kannst du erneut annehmen.');this.emit('start');
+   this.refreshCity();this.message('Zurück in der Stadt. Offene Kiezaufträge kannst du erneut annehmen.');this.emit('start',{freePlay:true});
    return;
   }
   const cp=this._checkpoint;if(!cp){this.reset();this.start();return;}
   s.mode='playing';s.health=100;s.player.invulnerable=4;s.projectiles=[];s.particles=[];s.garage.active=false;s.garage.progress=0;s.garage.repaired=cp.repaired;s.mission.phase=cp.phase;s.finale=cp.finale?{...cp.finale}:null;s.cash=cp.cash;s.pickups.forEach((o,i)=>o.collected=cp.cases[i]);this.diana().boarded=cp.boarded;s.checkpointName=cp.name;s.stats.cases=cp.cases.filter(Boolean).length;
-  s.player.inCar=cp.carId;s.player.x=cp.x;s.player.y=cp.y;
+  s.entry=null;s.player.inCar=cp.carId;s.player.x=cp.x;s.player.y=cp.y;
   if(cp.carId){const c=s.cars.find(v=>v.id===cp.carId);Object.assign(c,cp.car,{speed:0,health:100,stun:0,damageCooldown:4,traffic:false});s.player.x=c.x;s.player.y=c.y;}
   s.police.forEach((c,i)=>{const choices=this.roadNodes().filter(n=>distance(n,s.player)>650).sort((a,b)=>distance(a,s.player)-distance(b,s.player));const n=choices[i%choices.length];c.x=n.x;c.y=n.y;c.speed=0;c.stun=3;c.path=[];c.pathTimer=0;});
   this.setWanted(cp.wanted);s.camera.x=s.player.x;s.camera.y=s.player.y;this._shotCD=0;this._interactCD=.4;this.refreshMission();this.say('lara','Abgeschleppt und wieder flott. Weiter am letzten Checkpoint!',4.5);this.emit('start');
@@ -1285,10 +1302,18 @@ class Game{
   if(this.diana().boarded&&this.currentCar())this.shoot(!!(input.attack||input.attackPressed));
   else if(input.attackPressed&&this._hornCD<=0){this._hornCD=.5;this.emit('horn');this.message(this.currentCar()?'MÖÖÖP!':'Diana kann schiessen, sobald sie mitfährt.',1.4);}
   this.updateShots(dt);this.updateMission(dt);
-  for(const p of s.pedestrians){p.phase+=dt;const y=p.originY+Math.sin(p.phase*.55)*45;if(this.isClear(p.x,y,13))p.y=y;}
+  for(const p of s.pedestrians){
+   p.phase+=dt;
+   const near=distance(p,this.focus())<105;
+   p.alarm=near&&(s.wanted>=2||Math.abs(this.currentCar()?.speed||0)>95);
+   p.chat=!p.alarm&&Math.sin(p.phase*.55)>.48;
+   const y=p.originY+Math.min(.48,Math.sin(p.phase*.55))*47;
+   if(this.isClear(p.x,y,13))p.y=y;
+   p.angle=near?Math.atan2(this.focus().y-p.y,this.focus().x-p.x):p.role==='listener'?Math.PI:0;
+  }
   for(const p of s.particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}
   s.particles=s.particles.filter(p=>p.life>0);for(const k of s.skids)k.life-=dt;s.skids=s.skids.filter(k=>k.life>0);
-  const focus=this.focus(),lead=this.currentCar()?Math.min(95,focus.speed*.3):0;
+  const focus=this.focus(),lead=this.currentCar()?Math.max(-42,Math.min(95,focus.speed*.3)):0;
   s.camera.x=mix(s.camera.x,focus.x+Math.cos(focus.angle)*lead,Math.min(1,dt*5));s.camera.y=mix(s.camera.y,focus.y+Math.sin(focus.angle)*lead,Math.min(1,dt*5));
   if(Math.floor(s.time*2)!==Math.floor((s.time-dt)*2))this.refreshMission();
  }
@@ -1383,6 +1408,7 @@ MC.Game=Game;
       this.width = canvas.width || 960; this.height = canvas.height || 600;
       this.dpr = 1; this.zoom = 1; this.clock = 0; this.camera = { x: 480, y: 300 };
       this.peopleMotion = new Map(); this.drawCount = 0;
+      this.motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
       this.view = { left: 0, top: 0, right: 960, bottom: 600 };
     }
     resize(cssWidth, cssHeight, dpr = 1) {
@@ -1404,7 +1430,12 @@ MC.Game=Game;
       const anchorY = this.height * .57;
       const hw = this.width / this.zoom / 2, above = anchorY / this.zoom;
       const below = (this.height - anchorY) / this.zoom;
-      const c = state.camera || state.player || { x: 480, y: 300 };
+      const c = { ...(state.camera || state.player || { x: 480, y: 300 }) };
+      // A brief establishing pan yields immediately to walking or steering.
+      if (!this.motion?.matches && state.mode==='playing' && state.time<1.45 && !state.freePlay &&
+          !state.player.inCar && Math.hypot(state.player.x-240,state.player.y-500)<1) {
+        c.x += 85 * (1 - state.time/1.45) ** 2;
+      }
       const w = state.worldWidth || 3200, h = state.worldHeight || 2400;
       this.camera.x = hw * 2 >= w ? w / 2 : clamp(c.x, hw, w - hw);
       this.camera.y = above + below >= h ? h / 2 : clamp(c.y, above, h - below);
@@ -1418,6 +1449,9 @@ MC.Game=Game;
     }
     draw(state, dt = 1 / 60) {
       this.clock += clamp(Number.isFinite(dt) ? dt : 1 / 60, 0, .1); this.drawCount++;
+      const cycle = Math.max(0,state.time-8);
+      this.dusk = .5 - .5*Math.cos(cycle*.037);
+      this.rain = Math.max(0,Math.min(1,(Math.sin(cycle*.058-2)-.43)*3));
       this.updateCamera(state);
       const ctx = this.ctx;
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -1425,7 +1459,7 @@ MC.Game=Game;
       ctx.fillStyle = '#427f8e'; ctx.fillRect(0, 0, this.width, this.height);
       ctx.save(); ctx.translate(this.width / 2, this.screenCenterY);
       ctx.scale(this.zoom, this.zoom); ctx.translate(-this.camera.x, -this.camera.y);
-      this.drawGround(state); this.drawRoads(state); this.drawRoute(state); this.drawStreetFurniture(state);
+      this.drawGround(state); this.drawRoads(state); this.drawReflections(state); this.drawRoute(state); this.drawStreetFurniture(state);
       this.drawSkids(state, dt); this.drawPlaces(state); this.drawTargetGround(state);
       for (const b of state.buildings || []) if (this.visible(b.x, b.y, b.w, b.h)) this.drawBuilding(b);
       this.drawCases(state);
@@ -1619,7 +1653,9 @@ MC.Game=Game;
       line(ctx, doorX + doorW / 2, y + h - 6, doorX + doorW / 2, y + h + 12, '#8faab0', 2);
       for (let xx = x + 20; xx < x + w - 30; xx += 48) {
         if (Math.abs(xx + 13 - (x + w / 2)) < 40) continue;
-        box(ctx, xx, y + h - 4, 27, 12, seed > .5 ? '#e2c084' : '#8bcbc5', 1, '#2b4d59', 2);
+        const lit=this.dusk>.24+hash(xx,y)*.54;
+        box(ctx, xx, y + h - 4, 27, 12, lit?'#ffe6a0':seed > .5 ? '#e2c084' : '#8bcbc5', 1, '#2b4d59', 2);
+        if(lit)box(ctx,xx-3,y+h-6,33,16,'#ffce5e43',3);
         line(ctx, xx + 13, y + h - 3, xx + 13, y + h + 7, '#345565', 2);
       }
       // A coloured striped shop canopy is also a readable entrance landmark.
@@ -1647,7 +1683,11 @@ MC.Game=Game;
         text(ctx, '24H', x + 33, y + h + 25, 11, '#344957', 'center', 900);
       }
       if (nightclub) {
-        text(ctx, 'OPEN LATE', x + w / 2, signY + 29, 11, '#fde7c9', 'center', 700);
+        ctx.save();ctx.shadowBlur=9;ctx.shadowColor='#ff528d';
+        const glow=this.motion?.matches?1:.84+.15*Math.sin(this.clock*3);
+        ctx.globalAlpha=glow;
+        text(ctx, 'OPEN LATE', x + w / 2, signY + 29, 11, '#fff0c9', 'center', 700);
+        ctx.restore();
         for (const xx of [x + 17, x + w - 17]) { line(ctx, xx, y + 24, xx, y + h - 15, '#efadbc66', 3); }
       }
       if (seed > .25 && !special) {
@@ -1792,12 +1832,24 @@ MC.Game=Game;
     }
     drawPedestrian(p) {
       const ctx = this.ctx, a = p.angle || 0, color = p.color || ['#c98789', '#79a7a0', '#dec086', '#8e8db8'][Math.floor(hash(p.x || 0, p.y || 0) * 4)];
-      const stride = Math.sin(this.clock * 8 + (p.seed || p.x || 0)) * 2;
+      const stride = p.chat || this.motion?.matches ? 0 : Math.sin(this.clock * 8 + (p.seed || p.x || 0)) * 2;
       ctx.save(); ctx.translate(p.x, p.y); ellipse(ctx, 3, 5, 10, 5, '#173c482c');
       line(ctx, -4, -1, -5, 8 + stride, '#344b5a', 5); line(ctx, 4, -1, 5, 8 - stride, '#344b5a', 5);
       box(ctx, -9, -17, 18, 20, color, 5, '#29434f', 1.5);
       ellipse(ctx, 0, -22, 7, 8, p.skin || '#cba680'); ellipse(ctx, -1, -26, 7, 4, '#4c4445');
-      line(ctx, Math.cos(a) * 2, -18, Math.cos(a) * 8, -13 + Math.sin(a) * 3, '#e1b790', 3);
+      const dir=Math.cos(a)<0?-1:1;
+      ellipse(ctx,dir*4,-22,1.2,1.5,'#392c37');
+      if(p.alarm){
+        for(const sign of [-1,1]) line(ctx,sign*7,-11,sign*14,-26,'#e1b790',4);
+        text(ctx,'!',0,-36,15,'#fff29b','center',900);
+      }else if(p.role==='phone'){
+        line(ctx,-7,-10,-10,-22,'#e1b790',4);
+        box(ctx,-10,-25,5,10,'#253242',1,'#64ddea',1);
+      }else{
+        const gesture=p.chat&&!this.motion?.matches?Math.sin(this.clock*5+(dir<0?3:0))*5:0;
+        line(ctx,dir*6,-13,dir*12,p.chat?-15+gesture:-8+stride,'#e1b790',4);
+        if(p.chat && p.role==='speaker') for(let i=0;i<3;i++)ellipse(ctx,6+i*5,-36,1.6,1.6,'#fff5cf');
+      }
       ctx.restore();
     }
 
@@ -1823,6 +1875,17 @@ MC.Game=Game;
       const color = police ? '#e4e9df' : car.color || '#ed8799';
       ctx.save(); ctx.translate(car.x, car.y); ctx.rotate(angle);
       ellipse(ctx, 9, 11, len * .53, wid * .57, '#142b4038');
+      const entry = occupied && state.entry?.id===car.id ? state.entry : null;
+      const age = entry ? state.time-entry.at : 1;
+      const boarding = age>=0 && age<.22 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if(boarding) {
+        const arc=Math.sin(age/.22*Math.PI);
+        ctx.translate(0,entry.side*3*arc);
+        ctx.save();ctx.translate(13,entry.side*(wid/2-2));ctx.rotate(-entry.side*arc*1.18);
+        box(ctx,-33,-5,34,10,color,3,'#233241',2);
+        box(ctx,-28,-3,21,5,'#87bcc7',1);
+        ctx.restore();
+      }
       if (speed > 190 && occupied) {
         for (let i = -1; i <= 1; i++) line(ctx, -len / 2 - 13 - i * i * 8, i * wid * .27, -len / 2 - 35 - i * i * 8, i * wid * .27, '#f6edd75a', 2.5);
       }
@@ -1882,10 +1945,6 @@ MC.Game=Game;
       }
       if (occupied) this.drawCrew(car, state);
       if (chief) this.drawChief(car);
-      if (car.id === 'getaway' && !occupied && state.mission?.phase === 'car') {
-        const s = Math.max(1, 1 / this.zoom);
-        this.nameTag('FLUCHTWAGEN', car.x, car.y + 44 * s, '#ffe29a', s, true);
-      }
     }
     drawCrew(car, state) {
       const ctx = this.ctx, hs = Math.max(1, 1 / this.zoom);
@@ -1895,7 +1954,11 @@ MC.Game=Game;
       const headW = 49 * hs, headH = 65 * hs, y = car.y - 13 - headH + bob;
       // Screen-upright head positions preserve recognizability at every steering angle.
       const left = onboard ? car.x - 26 * hs : car.x;
-      imageFit(ctx, this.images.martin, left - headW / 2, y, headW, headH, true);
+      const phase = state.entry?.id===car.id ? (state.time-state.entry.at)/.22 : 1;
+      const moving = phase>=0 && phase<1 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const offset = moving ? (1-phase)**2*state.entry.side*46 : 0;
+      const dip = moving ? 10*hs*Math.sin(phase*Math.PI) : 0;
+      imageFit(ctx,this.images.martin,left-headW/2-offset*Math.sin(car.angle),y+offset*Math.cos(car.angle)+dip,headW,headH-dip*.65,true);
       if (onboard) {
         imageFit(ctx, this.images.diana, car.x + 26 * hs - headW / 2, y, headW, headH, true);
         imageFit(ctx, this.images.fingerRight, car.x + 48 * hs, car.y - 46 * hs, 20 * hs, 29 * hs);
@@ -2020,11 +2083,40 @@ MC.Game=Game;
         text(ctx, `${metres} m`, x, y + 31, 11, '#fff1c4', 'center', 900);
       }
     }
+    drawReflections(state) {
+      if (this.rain<=0) return;
+      const c=this.ctx;
+      c.save();
+      for (const b of state.buildings) {
+        const x=b.x+b.w*.5,y=b.y+b.h+21;
+        if (!this.visible(x,y,0,80)) continue;
+        for (let i=0;i<13;i++) {
+          const drift=this.motion?.matches?0:Math.sin(i*4+state.time*3)*2;
+          c.globalAlpha=this.rain*(.32-i*.021);
+          c.fillStyle=i%4===0?'#ff85ac':i%2?'#92f5ff':'#ffd487';
+          c.fillRect(x-25+drift+Math.sin(x+i*4)*13,y+i*5,31+Math.sin(i*8)*13,2.5);
+        }
+      }
+      c.restore();
+    }
     drawAtmosphere(state) {
       const ctx = this.ctx;
       const g = ctx.createLinearGradient(0, 0, this.width, this.height);
       g.addColorStop(0, '#ffb36436'); g.addColorStop(.52, '#f8a56d08'); g.addColorStop(1, '#49304d28');
       ctx.fillStyle = g; ctx.fillRect(0, 0, this.width, this.height);
+      ctx.save();
+      ctx.globalAlpha=this.dusk*.32;
+      ctx.fillStyle='#241452';ctx.fillRect(0,0,this.width,this.height);
+      if(this.rain>0&&!this.motion?.matches){
+        ctx.globalAlpha=.32*this.rain;ctx.lineWidth=1.1;ctx.strokeStyle='#d6fbff';ctx.beginPath();
+        for(let i=0;i<95;i++){
+          const x=(i*337+state.time*59)%(this.width+12)-6;
+          const y=(i*103+state.time*(347+i%6*25))%(this.height+20)-10;
+          ctx.moveTo(x,y);ctx.lineTo(x+2,y+11);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
       if (state.mode === 'busted') {
         ctx.fillStyle = '#261c3438'; ctx.fillRect(0, 0, this.width, this.height);
       }
@@ -2290,6 +2382,9 @@ MC.Game=Game;
       this.context = null; this.master = null; this.music = null; this.effects = null;
       this.engineGain = null; this.engineOsc = null; this.mute = false;
       this.nextNote = 0; this.note = 0; this.lastMode = ''; this.lastFx = new Map();
+      this.voices=new Set();this.stepAt=0;this.lastSpeed=0;this.duckUntil=0;this.pursuit=false;
+      this.district = ''; this.radioAt=0; this.reported=false;
+      this.stationIndex=0; this.sirenAt=0; this.streetAt=0; this.foot=0;
     }
 
     async unlock() {
@@ -2302,10 +2397,19 @@ MC.Game=Game;
           this.music = ctx.createGain(); this.music.gain.value = .13;
           this.effects = ctx.createGain(); this.effects.gain.value = .45;
           this.music.connect(this.master); this.effects.connect(this.master); this.master.connect(ctx.destination);
+          this.scene = win.TedScene && new win.TedScene(ctx,this.effects);
+          this.cabin = ctx.createBiquadFilter();
+          this.cabin.frequency.value=15000;
+          this.music.disconnect();this.music.connect(this.cabin).connect(this.master);
           this.engineGain = ctx.createGain(); this.engineGain.gain.value = 0;
           this.engineGain.connect(this.master);
           this.engineOsc = ctx.createOscillator(); this.engineOsc.type = 'triangle';
           this.engineOsc.frequency.value = 64; this.engineOsc.connect(this.engineGain); this.engineOsc.start();
+          this.overtones=ctx.createOscillator();this.load=ctx.createGain();this.load.gain.value=0;
+          this.overtones.type='triangle';this.overtones.connect(this.load).connect(this.engineGain);this.overtones.start();
+          this.air=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);
+          const data=this.air.getChannelData(0);
+          for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
         }
         if (this.context.state === 'suspended') await this.context.resume();
         this.nextNote = this.context.currentTime + .04;
@@ -2313,8 +2417,23 @@ MC.Game=Game;
       } catch (_) { return false; }
     }
 
+    silence(){
+      this.scene?.stop(); this.outsideUntil=0;
+      for(const node of this.voices){try{node.stop()}catch(_){}}
+      this.voices.clear();
+    }
+    noise(at,d,f,level,bus=this.effects){
+      const c=this.context,src=c.createBufferSource(),filter=c.createBiquadFilter(),g=c.createGain();
+      src.buffer=this.air;filter.type='bandpass';filter.frequency.value=f;filter.Q.value=.85;
+      g.gain.setValueAtTime(.001,at);g.gain.linearRampToValueAtTime(level,at+.008);
+      g.gain.exponentialRampToValueAtTime(.001,at+d);
+      src.connect(filter).connect(g).connect(bus);this.voices.add(src);
+      src.onended=()=>{this.voices.delete(src);src.disconnect();filter.disconnect();g.disconnect()};
+      src.start(at,Math.random()*.23);src.stop(at+d+.01);
+    }
     setMuted(value) {
       this.mute = !!value;
+      if(this.mute)this.silence();
       if (this.master) this.master.gain.setTargetAtTime(this.mute ? 0 : .38, this.context.currentTime, .03);
     }
 
@@ -2329,8 +2448,8 @@ MC.Game=Game;
       envelope.gain.linearRampToValueAtTime(volume === undefined ? .25 : volume, start + Math.min(.01, duration / 4));
       envelope.gain.exponentialRampToValueAtTime(.001, start + duration);
       osc.connect(envelope); envelope.connect(bus || this.effects);
-      osc.start(start); osc.stop(start + duration + .03);
-      osc.onended = () => { osc.disconnect(); envelope.disconnect(); };
+      this.voices.add(osc);osc.start(start); osc.stop(start + duration + .03);
+      osc.onended = () => { this.voices.delete(osc);osc.disconnect(); envelope.disconnect(); };
     }
 
     sequence(notes, spacing = .1, type = 'triangle', volume = .4) {
@@ -2347,11 +2466,33 @@ MC.Game=Game;
       const now = this.context.currentTime;
       if (now - (this.lastFx.get(type) ?? -10) < (type === 'collision' ? .16 : .04)) return;
       this.lastFx.set(type, now);
+      if(['mission','horn','case','wanted','repaired','enter'].includes(type))this.duckUntil=now+.48;
+      if(type==='start'){
+        this.silence();this.note=0;this.nextNote=now+.04;
+        this.reported=false;this.stationIndex=0;this.radioAt=0;this.streetAt=0;this.chatAt=0;this.sirenAt=0;
+        if(!event.freePlay)this.scene?.play('ready',.79,{speech:true,wait:.32});
+      }
       switch (type) {
         case 'start': this.sequence([43, 50, 55, 62], .085, 'square', .18); break;
         case 'mission': this.sequence([62, 65, 69, 74], .10, 'triangle', .44); break;
-        case 'enter': this.tone(180, .05, 'square', now, .16, null, 70); this.tone(70, .16, 'triangle', now + .05, .32, null, 110); break;
-        case 'exit': this.tone(130, .06, 'square', now, .15, null, 60); break;
+        case 'enter':
+          this.noise(now,.067,1370,.28);
+          this.scene?.stop();
+          this.scene?.play('door',.83,{wait:.12,variant:.09});
+          this.scene?.play('engine',.52,{wait:.23});
+          if(event.firstGetaway){
+            this.scene?.play('pickup',.89,{speech:true,wait:.73});
+          }
+          this.radioAt=now+(event.firstGetaway?3.6:1.4);this.outsideUntil=0;
+          this.noise(now+.176,.15,340,.29);
+          this.tone(135,.23,'triangle',now+.176,.58,null,44);
+          this.tone(55,.29,'triangle',now+.22,.38,null,135);
+          this.note=0;this.nextNote=now+.39;this.pursuit=false;break;
+        case 'exit':
+          this.scene?.stop();
+          this.outsideUntil=now+.92;
+          this.scene?.play('door',.7,{variant:.08});
+          this.tone(130, .06, 'square', now, .15, null, 60); break;
         case 'case': this.sequence([76, 79, 83], .065, 'triangle', .5); break;
         case 'fingerShoot': this.tone(145, .11, 'square', now, .14, null, 650); this.tone(470, .09, 'sine', now + .045, .26, null, 175); break;
         case 'fingerHit': this.tone(110, .10, 'triangle', now, .55, null, 40); this.tone(760, .08, 'sine', now + .02, .20, null, 290); break;
@@ -2359,41 +2500,128 @@ MC.Game=Game;
         case 'horn': this.tone(294, .22, 'square', now, .16); this.tone(370, .22, 'square', now, .13); break;
         case 'wanted': this.tone(550, .18, 'sine', now, .28, null, 860); this.tone(860, .18, 'sine', now + .18, .25, null, 550); break;
         case 'garage': this.sequence([55, 58, 62], .08, 'square', .12); break;
-        case 'repaired': this.sequence([62, 67, 71, 74, 79], .085, 'triangle', .44); break;
+        case 'repaired': this.scene?.play('garage',.7,{speech:true,wait:.38}); this.sequence([62, 67, 71, 74, 79], .085, 'triangle', .44); break;
         case 'busted': this.sequence([55, 53, 50, 46, 43], .15, 'sawtooth', .15); break;
         case 'win': this.sequence([55, 62, 67, 70, 0, 69, 74, 79, 81, 79], .13, 'triangle', .5); break;
         default: break;
       }
     }
 
+    street(state, car, now) {
+      if (!this.scene) return;
+      const listener=car||state.player;
+      if (now>=this.streetAt) {
+        this.streetAt=now+.17;
+        let nearest, range=300;
+        for(const vehicle of state.cars){
+          if(!vehicle.traffic || vehicle===car || vehicle.active===false)continue;
+          const d=Math.hypot(vehicle.x-listener.x,vehicle.y-listener.y);
+          if(d<range){nearest=vehicle;range=d}
+        }
+        if(nearest){
+          const dx=nearest.x-listener.x,dy=nearest.y-listener.y;
+          const coming=dx*Math.cos(nearest.angle)+dy*Math.sin(nearest.angle)<0;
+          this.scene.play('pass',car ? .12 : .29,{x:dx/345,y:dy/345,rate:coming?1.08:.78,gap:1.45,low:car?1100:3700});
+        }
+        if(!car && state.time>3 && !(state.dialogue?.time>0) && state.wanted===0 &&
+            now>=this.scene.talkUntil && now>=(this.chatAt||0)){
+          const pair=state.pedestrians.find(p=>p.chat&&p.role==='speaker'&&
+            Math.hypot(p.x-listener.x,p.y-listener.y)<165);
+          if(pair){
+            const x=(pair.x-listener.x)/340, y=(pair.y-listener.y)/340;
+            this.scene.play('chat1',.63,{x,y,speech:true});
+            this.scene.play('chat2',.58,{x:x+.07,y,wait:1.72});
+            this.chatAt=now+38;
+          }
+        }
+        if(!car && Math.hypot(2170-listener.x,1300-listener.y)<445 && now>=(this.hammerAt||0)){
+          const x=(2170-listener.x)/550, y=(1300-listener.y)/550;
+          this.scene.play('clink',.31,{x,y,room:.53,rate:.8});
+          this.scene.play('wood2',.26,{x,y,wait:.31,rate:.73});
+          this.hammerAt=now+4.4;
+        }
+        if(state.wanted>0&&now>=this.sirenAt){
+          const cop=state.police.find(v=>v.active && Math.hypot(v.x-listener.x,v.y-listener.y)<470);
+          if(cop){
+            const distance=Math.hypot(cop.x-listener.x,cop.y-listener.y);
+            const volume=(1-distance/480)*.155;
+            this.tone(535,.45,'sine',now,volume,null,840);
+            this.tone(840,.52,'sine',now+.43,volume,null,535);
+            this.sirenAt=now+2.75;
+          }
+        }
+      }
+      if (!car||now<this.radioAt||now<this.scene.talkUntil) return;
+      const bulletin=state.wanted>=2&&!this.reported;
+      const spot=bulletin?'reports':!this.stationIndex?'station':
+        this.district==='Pier 9'?'pier':this.district==='Clubviertel'?'club':this.stationIndex%2?'joke':'station';
+      if(this.scene.play(spot,.88,{speech:true,low:3900,room:.12})){
+        this.stationIndex++;this.radioAt=now+21;
+        if(bulletin)this.reported=true;
+      }
+    }
     tick(state) {
       const ctx = this.context;
       if (!ctx || ctx.state !== 'running') return;
       const playing = state.mode === 'playing';
       const now = ctx.currentTime;
-      if (this.lastMode !== state.mode) {
-        this.music.gain.setTargetAtTime(playing ? .13 : 0, now, .06);
-        this.lastMode = state.mode; this.nextNote = now + .03;
+      if(this.lastMode!==state.mode){
+        if(['menu','paused','pause'].includes(state.mode))this.silence();
+        else if(!playing)this.scene?.stop();
+        this.lastMode=state.mode;this.nextNote=Math.max(now+.03,this.nextNote);
       }
-      const car = playing && state.player && state.player.inCar && state.cars.find(c => c.id === state.player.inCar);
-      if (this.engineGain) this.engineGain.gain.setTargetAtTime(car && !this.mute ? .026 : 0, now, .12);
-      if (car && this.engineOsc) this.engineOsc.frequency.setTargetAtTime(52 + Math.min(380, Math.abs(car.speed || 0)) * .22, now, .10);
-      if (!playing || this.mute) { this.nextNote = now + .03; return; }
-      if (this.nextNote < now - .5) this.nextNote = now;
-      const urgent = (state.wanted || 0) >= 2;
-      const spacing = urgent ? .145 : .165;
-      const riff = [43, 0, 43, 46, 50, 0, 53, 50, 43, 0, 46, 43, 41, 0, 38, 41];
-      let scheduled = 0;
-      while (this.nextNote < now + .12 && scheduled++ < 4) {
-        const beat = this.note++, note = riff[beat % riff.length];
-        if (note) this.tone(440 * 2 ** ((note - 69) / 12), spacing * .77, 'triangle', this.nextNote, .62, this.music);
-        if (beat % 4 === 0) this.tone(90, .075, 'triangle', this.nextNote, .8, this.music, 35);
-        if (beat % 4 === 2) this.tone(190, .035, 'square', this.nextNote, .11, this.music, 75);
-        if (beat % 8 === 6) {
-          const note = urgent ? 74 : 70;
-          this.tone(440 * 2 ** ((note - 69) / 12), spacing * .60, 'sine', this.nextNote, .25, this.music);
+      const p=state.player,car=playing&&p?.inCar&&state.cars.find(c=>c.id===p.inCar);
+      const speed=Math.abs(car?.speed||0),pulling=speed>this.lastSpeed+.15;
+      this.lastSpeed=speed;
+      this.engineGain.gain.setTargetAtTime(car && !this.mute ? .076 : 0, now, car ? .09 : .036);
+      const outside = playing && !car && now<this.outsideUntil;
+      this.cabin.frequency.setTargetAtTime(outside?510:15000,now,.045);
+      const radioLevel = now < this.duckUntil || now < this.scene?.talkUntil ? .065 : .17;
+      this.music.gain.setTargetAtTime(!this.mute && (car||outside) ? (outside ? .07 : radioLevel) : 0,now,.06);
+      if(!playing||this.mute){this.nextNote=now+.04;this.stepAt=now;return}
+      this.street(state,car,now);
+      if(car){
+        const rpm=53+Math.min(380,speed)*.19;
+        this.engineOsc.frequency.setTargetAtTime(rpm,now,.08);
+        this.overtones.frequency.setTargetAtTime(rpm*2.01,now,.065);
+        this.load.gain.setTargetAtTime(pulling ? .72 : .17, now, .085);
+      }else if(this.prevPos&&Math.hypot(p.x-this.prevPos.x,p.y-this.prevPos.y)>.05&&now>=this.stepAt){
+        if(!this.scene?.play('step'+this.foot++%3,.39,{variant:.16,low:3600}))this.noise(now,.093,790,.16);
+        this.tone(157,.087,'sine',now,.16,null,95);this.stepAt=now+.262;
+      }
+      this.prevPos={x:p.x,y:p.y};
+      // Pier, club and street ambience all follow the same transport.
+      if(this.nextNote<now-.25)this.nextNote=now+.009;
+      while(this.nextNote<now+.09){
+        const i=this.note++,t=this.nextNote,beat=i%8,bar=(i>>3)%4;
+        if(beat===0)this.pursuit=state.wanted>=2;
+        if(this.district==='Pier 9'){
+          if(beat%4===0)this.noise(t,.72,570,.095);
+          if(i%16===7)this.tone(1180,.38,'sine',t,.055,null,1100);
+        }else if(this.district==='Clubviertel'){
+          if(beat%2===0)this.tone(102,.2,'sine',t,.18,null,46);
+        }else if(!car&&i%8===0)this.noise(t,.72,415,.063);
+        if(beat%4===0 && Math.sin(Math.max(0,state.time-8)*.058-2)>.43)this.noise(t,.95,2700,car ? .055 : .093);
+        if(car||outside){
+          const chords=this.district==='Pier 9'?[36,41,39,34]:this.district==='Clubviertel'?[34,34,37,41]:[38,34,41,36];
+          const root=chords[bar],hz=n=>440*2**((n-69)/12);
+          if([0,3,4,7].includes(beat)){
+            this.tone(hz(root+(beat===3?7:beat===7?-2:0)),.38,'triangle',t,.72,this.music);
+            this.tone(119,.2,'sine',t,.68,this.music,42);
+          }
+          if(beat===1||beat===5)for(const off of [15,22,26]){
+            const key=hz(root+off+(bar===1?1:0));
+            this.tone(key,.52,'sine',t,.28,this.music);
+            this.tone(key*2.004,.21,'triangle',t,.087,this.music);
+          }
+          if(beat%4===2)this.noise(t,.14,1800,.43,this.music);
+          if(beat%2)this.noise(t,.064,6350,.17,this.music);
+          if(this.pursuit){
+            this.noise(t+.151,.049,4100,.21,this.music);
+            if(beat===3||beat===6)this.tone(hz(root+26),.14,'triangle',t,.27,this.music);
+          }
         }
-        this.nextNote += spacing;
+        this.nextNote+=.302;
       }
     }
   };
@@ -2419,6 +2647,21 @@ MC.Game=Game;
   let ready = false, loading = false, loadFailed = false, loopStarted = false;
   let helpOpen = false, mapOpen = false, helpReturn = 'menu', lastMode = '', lastFrame = 0;
   let accumulator = 0, lastHUD = 0, lastMap = 0, toastUntil = 0, winRecorded = false;
+  const panel=$('mission-panel');
+  let briefKey='', briefUntil=0, briefState=null, briefDialogue=null, folded=false;
+  function foldBrief(value){
+    if(folded===value)return;
+    folded=value;panel.classList.toggle('folded',value);
+    panel.setAttribute('aria-expanded',String(!value));
+  }
+  function toggleBrief(){
+    if(!briefState)return;
+    foldBrief(!folded);briefUntil=folded?0:briefState.time+6;
+  }
+  panel.addEventListener('click',toggleBrief);
+  panel.addEventListener('keydown',e=>{
+    if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)toggleBrief()}
+  });
   let lastSpeaker = '', best = null, turboUnlocked = false, resizeObserver = null;
   let touchMode = !!(win.matchMedia && win.matchMedia('(pointer: coarse)').matches);
   const number = value => Math.max(0, Math.floor(Number(value) || 0));
@@ -2614,6 +2857,7 @@ MC.Game=Game;
     if(state.mode==='playing'){
       const {x,y}=renderer.getCar(state)||state.player;
       const district=y<430?'Sunset Boulevard':y>1870?(x>1930?'Pier 9':'Clubviertel'):x<1190?'Palm Heights':x<1990?'Ocean Plaza':y<1110?'Neon Mall':'Vista Court';
+      audio.district=district;
       if(district!==lastDistrict){lastDistrict=district;streetCaption('district',district);}
       if(state.city.completed.length>completedJobs){
         completedJobs=state.city.completed.length;
@@ -2632,6 +2876,12 @@ MC.Game=Game;
       $('mission-panel').dataset.speaker = speaker; text('speaker-name', names[speaker]); lastSpeaker = speaker;
     }
     const hasDialogue = !!hud.dialogue && !!(state.dialogue && state.dialogue.time > 0);
+    const key=hud.missionTitle+'|'+hud.objective;
+    if(briefState!==state || briefKey!==key || (hasDialogue && briefDialogue!==state.dialogue)){
+      briefState=state;briefKey=key;briefDialogue=state.dialogue;
+      briefUntil=state.time+5.5;
+      foldBrief(false);
+    }else if(state.mode==='playing'&&state.time>=briefUntil&&!hasDialogue&&!state.garage.active&&!hud.cityProgress)foldBrief(true);
     $('dialogue').hidden = !hasDialogue;
     if (hasDialogue) text('dialogue', '„' + hud.dialogue + '“');
     const repair = state.garage && state.garage.active;
@@ -2644,6 +2894,7 @@ MC.Game=Game;
     }
     const action = hud.actionLabel || (hud.inCar ? 'Aussteigen' : 'Einsteigen');
     text('interact-label', action.toLocaleUpperCase('de-CH'));
+    $('interact-button').classList.toggle('available',action==='Einsteigen');
     $('interact-button').setAttribute('aria-label', action); text('desktop-action', action);
     const finger = !!hud.fingerReady;
     text('attack-label', finger ? 'FINGER' : 'HUPE'); text('desktop-attack', finger ? 'Stinkefinger' : 'Hupe');

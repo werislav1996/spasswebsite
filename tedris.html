@@ -308,6 +308,17 @@ function unlock(){
  if(ac.state==='suspended')ac.resume().catch(()=>{})
  }catch{fx=music=false}
 }
+// Only one-shot effects go here. The music source stays on its own bus.
+const effectVoices=new Set();
+let meowUntil=0;
+function effectVoice(o,env){
+ effectVoices.add(o);
+ o.onended=()=>{effectVoices.delete(o);o.disconnect();env.disconnect()};
+}
+function stopEffects(){
+ for(const o of effectVoices){try{o.stop()}catch{}}
+ effectVoices.clear();meowUntil=0;lastWarn=-5;lastTick=-1
+}
 function tone(f,len,v,wave='sine',delay=0,tail=f){
  if(!ac||!fx)return;
  let t=ac.currentTime+delay,o=wave==='noise'?ac.createBufferSource():ac.createOscillator(),e=ac.createGain();
@@ -315,18 +326,35 @@ function tone(f,len,v,wave='sine',delay=0,tail=f){
  else{o.type=wave;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(tail,t+len*.85)}
  o.connect(e);e.connect(mix);
  e.gain.setValueAtTime(.0001,t);e.gain.exponentialRampToValueAtTime(v,t+.007);
- e.gain.exponentialRampToValueAtTime(.0001,t+len);o.start(t);o.stop(t+len+.025)
+ e.gain.exponentialRampToValueAtTime(.0001,t+len);effectVoice(o,e);o.start(t);o.stop(t+len+.025)
 }
 function meow(oct=1,delay=0){
  if(!fx||!ac)return;
  let t=ac.currentTime+delay;
+ if(t<meowUntil)return;
+ meowUntil=t+.46;
  for(let j=1;j<=4;j++){
- let o=ac.createOscillator(),env=ac.createGain();
+  let o=ac.createOscillator(),env=ac.createGain();
  let f=j*oct;
  o.frequency.setValueAtTime(430*f,t);
  for(let [s,p] of [[.065,720],[.134,745],[.22,570],[.335,410],[.45,335]])o.frequency.exponentialRampToValueAtTime(p*f,t+s);
  for(let [s,v] of [[0,.0001],[.038,.027],[.13,.073],[.235,.03],[.45,.0001]])env.gain.linearRampToValueAtTime(v/(j**1.6),t+s);
- o.connect(env);env.connect(mix);o.start(t);o.stop(t+.46)
+ o.connect(env);env.connect(mix);effectVoice(o,env);o.start(t);o.stop(t+.46)
+ }
+}
+function catchBell(count){
+ const f=[659,784,988][count-1]||659;
+ tone(f,.31,.092);tone(f*1.5,.22,.041,'sine',.068);tone(f*2.01,.115,.023)
+}
+function rowChord(n){
+ const notes=n===4?[262,392,494,659,784,988]:[523,659,784,988,1175].slice(0,n+2);
+ notes.forEach((f,i)=>tone(f,n===4 ? .41 : .23,.064,'triangle',i*(n===4 ? .033 : .047)))
+}
+function purr(delay){
+ for(let i=0;i<11;i++){
+  const d=delay+i*.041,v=.055*Math.sin(Math.PI*(i+1)/12);
+  tone(111,.082,v,'triangle',d,82);
+  tone(332,.058,v*.55,'sine',d,238)
  }
 }
 function sfx(event,n=0){
@@ -340,13 +368,15 @@ function sfx(event,n=0){
  case 'rotate':tone(460,.121,.048,'triangle',0,845);tone(840,.073,.021,'sine',.054,730);break;
  case 'hold':arp([670,423]);break;
  case 'land':tone(158,.218,.157,'sine',0,49);tone(85,.068,.024,'noise');tone(248,.106,.048,'triangle',.044,110);break;
- case 'fish':arp([740,988,1480]);break;
+ case 'fish':catchBell(n);break;
  case 'danger':if(now-lastWarn>3){lastWarn=now;meow(.63);tone(174,.55,.085)}else sfx('land');break;
  case 'start':arp([392,523,659,784]);break;
  case 'end':arp([440,370,294,220],.13);meow(.62,.52);break;
  case 'win':arp([523,659,784,1047,1318,1568],.1);meow(1.2,.64);break;
- case 'fish3':for(let j=0;j<25;j++)tone(58,.093,.082,'triangle',.043*j,39);
- case 'clear':arp([523,659,784,1047,1318,1568].slice(0,n+3));meow(n>1?1.13:.94,.18);if(n===4){meow(1.35,.53);meow(1.6,.85)}break;
+ case 'fish3':
+  if(n)rowChord(n);else catchBell(3);
+  purr(n ? .23 : .12);break;
+ case 'clear':rowChord(n);meow(n===4?1.31:n>1?1.13:.94,.2);break;
  case 'pet':meow(.82+Math.random()*.34);break
  }
 }
@@ -433,20 +463,20 @@ function aimFish(){
  fish=low.length?low[rand(low.length)]:options[rand(options.length)]||null;fishAge=0
 }
 function start(){
- resetInput();state='play';grid=blank();queue=shuffled();hold=null;swapOK=true;particles=[];
+ stopEffects();resetInput();state='play';grid=blank();queue=shuffled();hold=null;swapOK=true;particles=[];
  levelAt=-5000;bestChain=0;snack=clear=pop=flash=fallTrail=null;high=best();record=false;points=lines=caught=streak=elapsed=gameTime=bonus=0;level=1;
  spawn();aimFish();lastInput=performance.now();react(0,'Der Fisch gehört mir.','nod',2500);sfx('start');syncMusic(true);refreshUI()
 }
 function finish(reason){
  if(state!=='play')return;
- endAt=performance.now();timedOut=reason==='Zeit ist um!';state='end';finishText=reason;record=points>high;if(record){high=points;storePref('high'+mode,high)}
+ stopEffects();endAt=performance.now();timedOut=reason==='Zeit ist um!';state='end';finishText=reason;record=points>high;if(record){high=points;storePref('high'+mode,high)}
  react(record?0:timedOut?2:1,record?'Krone steht mir.':timedOut?'Zeit für Futter!':quip('Wer war das?','Pfote gerutscht!','Noch mal?'),record||timedOut?'love':'tilt',Infinity);
  if(!timedOut)sfx('smack');
  resetInput();sfx(record||timedOut?'win':'end');syncMusic();refreshUI()
 }
 function pause(){
  if(state!=='play')return;
- state='pause';resetInput();syncMusic();react(2,'Kurz die Augen zu …','sleep',Infinity);refreshUI()
+ state='pause';stopEffects();resetInput();syncMusic();react(2,'Kurz die Augen zu …','sleep',Infinity);refreshUI()
 }
 function resume(){
  if(state!=='pause')return;
@@ -488,11 +518,12 @@ function swap(){
  if(spawn(id)){react(1,'Ich warte hier.','tilt',1400);sfx('hold')}
 }
 // SUCHANKER FISCHFANG • die dritte Beute räumt eine zusätzliche Reihe ab
+function fourLineCheer(extra){return extra?'VIER! SCHNURRR!':'VIER! MIAAAU!'}
 function lock(){
  let before=points,p=active;storePiece(p);active=null;swapOK=true;
  let rows=[];for(let y=0;y<H;y++)if(grid[y].every(Boolean))rows.push(y);
  let got=fish&&grid[fish.y][fish.x],special=false;
- if(got){snack={...fish,t:gameTime};burst(fish.x+.5,fish.y+.5,'#ffdc64',14);caught++;points+=40;special=caught===3;
+ if(got){snack={...fish,t:gameTime,count:caught+1};burst(fish.x+.5,fish.y+.5,'#ffdc64',14);caught++;points+=40;special=caught===3;
   if(special){caught=0;bonus++;points+=250}
   fish=null;
  }else if(++fishAge>=5)fish=null;
@@ -503,13 +534,14 @@ function lock(){
  if(n){streak++;bestChain=Math.max(streak,bestChain);let amount=([0,110,300,560,900][n]||1100)*level+55*(streak-1);points+=amount;lines+=n}
  else streak=0;
  if(rows.length){
- clear={rows,left:235};for(let y of rows)burst(W/2,y+.5,'#fff1b9',24);
+ clear={rows,left:235,bonusRow:rows.length>n?rows[n]:-1};for(let y of rows)burst(W/2,y+.5,'#fff1b9',24);
  let label=special?'SCHNURRBONUS':n===4?'TEDRIS!':streak>1?'KOMBO ×'+streak:n===1?'MIAU!':n+' REIHEN!';
  pop={label,t:gameTime,n,extra:special,gain:points-before,chain:n?streak:0};
- let msg=n===4?'VIER! MIAAAU!':special?'Das war lecker!':streak>1?'Weiter so!':n>=2?quip('Alle für mich?','Samtpfoten!'):quip('Schnurrr!','Noch so eine!','Purrfekt!');
- react(n>=3?0:2,msg,'love',2100);sfx(special?'fish3':'clear',n);
+ let msg=n===4?fourLineCheer(special):special?'Das war lecker!':streak>1?'Weiter so!':n>=2?quip('Alle für mich?','Samtpfoten!'):quip('Schnurrr!','Noch so eine!','Purrfekt!');
+ react(n>=3?0:2,msg,'love',2100);if(got&&!special)sfx('fish',caught);
+ sfx(special?'fish3':'clear',n);
  }else{
- if(got){react(0,'Lecker! '+caught+' von 3.','love',1700);sfx('fish')}
+ if(got){react(0,special?'Schnurrbonus!':'Lecker! '+caught+' von 3.','love',1700);sfx(special?'fish3':'fish',caught)}
  else if(grid.slice(0,4).some(row=>row.some(Boolean))){react(0,quip('Oh. Oh. OH!','Nicht höher!','Mir wird flau!'),'danger',2100);sfx('danger')}
  else{if(gameTime>900&&rand(4)===0)react(3,['Sitzt.','Sehr bequem.','Absicht, oder?','Passt. Knapp.'][rand(4)],'nod',1400);
  else if(style!=='love'){moodStart=performance.now();style='nod'}sfx('land')}
@@ -602,18 +634,34 @@ function demo(){
  let p={id,r,x,y};if(legal(p))storePiece(p)}
  active={id:2,r:0,x:4,y:.68};fish={x:6,y:14};
 }
+// Read the current song position, including tempo changes and resumes.
+function cabinetPulse(){
+ if(reduced||state!=='play'||!music||!track||!ac||ac.state!=='running')return 0;
+ const beat=(offset+Math.max(0,ac.currentTime-startedAt)*speed)*138/60;
+ return (1-beat%1)**3*(Math.floor(beat)%4===0?1:.61)
+}
 function field(t){
  let w=size*W,h=size*H;
  G.save();G.translate(bx,by);
  let danger=grid.slice(0,4).some(r=>r.some(Boolean));
  let edge=danger?'#ff718a':'#91eafa',f=portrait?5:9;
+ const pulse=cabinetPulse(),upper=grid.findIndex(row=>row.some(Boolean));
+ const pressure=state==='play'&&upper>=0?Math.max(0,1-upper/6):0;
  rect(-f-3,-f-3,w+2*f+6,h+2*f+11,13,'#110b2b');
  rect(-f,-f,w+2*f,h+2*f,10,'#433479',danger?rose:'#8568ca',2);
  rect(-1,-1,w+2,h+2,4,gradient(0,h,'#100d2b','#1f1943'),'#0b0926',2);
  for(let i=0;i<4;i++){
  G.save();G.translate(i%2?w+f:-f,i>1?h+f:-f);G.scale(i%2?-1:1,i>1?-1:1);
- G.lineCap='round';G.lineWidth=portrait?3:4.4;G.strokeStyle=G.shadowColor=i>=2?rose:edge;G.shadowBlur=10;
+ G.lineCap='round';G.lineWidth=portrait?3:4.4;G.strokeStyle=G.shadowColor=i>=2?rose:edge;G.shadowBlur=10+10*pulse;G.lineWidth+=1.45*pulse;
  G.stroke(new Path2D('M0 61 V10Q0 0 10 0H61'));G.restore()
+ }
+ if(state==='play'){
+  G.save();G.fillStyle=pressure>.4?rose:edge;
+  for(const x of [-f*.72,w+f*.72])for(let j=0;j<12;j++){
+   G.globalAlpha=.22+(j<pressure*12 ? .57 : 0)+.19*pulse;
+   G.fillRect(x-1.3,74+j*(h-156)/11,2.6,7+4*pulse);
+  }
+  G.restore();
  }
  G.beginPath();G.rect(0,0,w,h);G.clip();
  G.fillStyle='#8072be32';
@@ -654,7 +702,13 @@ function field(t){
  if(clear)for(let y of clear.rows){
   let q=reduced?.55:1-clear.left/235,r=w*.5*Math.min(1,q*1.7),yc=(y+.5)*size;
   G.save();G.globalAlpha=.38+.54*Math.sin(q*Math.PI);
-  rect(0,y*size,w,size,0,clear.rows.length>=4?gold:mint);
+  if(y===clear.bonusRow){
+   rect(0,y*size,w,size,0,rose);
+   G.setLineDash([size*.32,size*.15]);G.lineWidth=Math.max(2,size*.09);
+   G.strokeStyle=cream;G.strokeRect(2,y*size+2,w-4,size-4);
+   G.restore();continue
+  }
+  rect(0,y*size,w,size,0,pop?.n===4?gold:mint);
   rect(w/2-r,yc-size*.34,2*r,size*.68,4,cream);
   for(let j=0;j<W;j++){
       const pulse=Math.max(0,1-Math.abs(q*1.5-Math.abs((j+.5)/W-.5)*1.7-.23)*3.4);
@@ -686,6 +740,12 @@ function field(t){
  }
 }
 // SUCHANKER TED_REAGIERT
+function fishMeter(i,x,y,w){
+ const age=snack?gameTime-snack.t:Infinity;
+ const active=snack&&age<280&&i===snack.count-1;
+ const popScale=active&&!reduced?1+.27*Math.sin(Math.PI*age/280):1;
+ fishIcon(x,y,w*popScale,i<caught||Boolean(snack&&snack.count===3&&age<280))
+}
 function mascot(t,x,y,width){
  let chase=snack&&(gameTime-snack.t)/740,catching=snack&&chase<1&&!reduced&&state==='play';
  if(catching){
@@ -703,18 +763,27 @@ function mascot(t,x,y,width){
  }
  let crowned=state==='end'&&record,party=state==='play'&&pop?.n===4&&gameTime-pop.t<1600;
  if(crowned){m=0;a='love'}
- if(party){m=0;a='love';phrase='VIER! MIAAAU!'}
+ if(party){m=0;a='love';phrase=fourLineCheer(pop.extra)}
  let looking=active?(active.x+shape(active).w/2-W/2)/5:0;
  glance+=(looking-glance)*.105;
  let wave=reduced?0:Math.sin(t*.0036),bounce=reduced?0:Math.exp(-d*5.8)*Math.sin(d*17),love=a==='love',worry=a==='danger';
  if(catching&&!party){a='love';m=0;love=true}
  let tilt=[-.04,.08,1.53,0][m]+(reduced?0:wave*.041+glance*.124+bounce*.3+(worry?.086*Math.sin(t*.025):0));
- let yy=130+wave*4-bounce*27+(love&&!reduced?Math.sin(t*.014)*7:0);
+ const restless=!reduced&&a==='danger'&&state==='play';
+ if(restless)tilt+=Math.sin(t*.012)*.052;
+ let yy=130+wave*4-bounce*27-(!worry?cabinetPulse()*5:0)+(love&&!reduced?Math.sin(t*.014)*7:0);
  if(party&&!reduced){yy-=Math.abs(Math.sin((gameTime-pop.t)*.012))*38;tilt+=.25*Math.sin(t*.018)}
  if(a==='sleep'&&!reduced)yy+=Math.sin(t*.0022)*7;
  if(crowned)yy+=12;
  G.save();G.translate(x,y);G.scale(width/280,width/280);
  for(let j=0;j<8;j++)star(G,140+Math.cos(j*.785)*124,131+Math.sin(j*.785)*104,6+Math.cos(j+wave)*2,j%2?gold:'#cbafff');
+ if(snack?.count===3&&chase>=1&&chase<1.94&&state==='play'&&!reduced){
+  const swing=Math.sin((chase-1)*Math.PI*3)*Math.sin((chase-1)*Math.PI);
+  G.save();G.lineCap='round';G.lineWidth=25;G.strokeStyle='#605370';
+  G.beginPath();G.moveTo(178,yy+70);G.bezierCurveTo(251,yy+90,269,yy+26,240+26*swing,yy-15);G.stroke();
+  G.lineWidth=18;G.strokeStyle='#b4a5bd';G.stroke();G.strokeStyle='#554562';
+  G.beginPath();G.moveTo(240+26*swing,yy-15);G.lineTo(245+23*swing,yy-2);G.stroke();G.restore()
+ }
  face(t,m,140+glance*9,yy,202+10*bounce+(worry?14:0),tilt,worry);
  if(crowned)crown(132+glance*9,yy-73-(reduced?0:65*Math.exp(-5*Math.max(0,(t-endAt)/1000))),reduced?0:t);
  if(catching||love&&d<1.22&&!reduced){
@@ -728,6 +797,13 @@ function mascot(t,x,y,width){
  else if(a==='tilt')text('?',234,29+wave*7,62,gold);
  else{heart(G,206,9+wave*5,5,rose);heart(G,250,1-wave*5,3,'#ffccdb');
  if(love)for(let j=0;j<4;j++){let v=reduced?.5:(t*.0012+j*.25)%1;G.globalAlpha=1-v;heart(G,10+j%2*218,196-172*v,4+j%3,rose)}G.globalAlpha=1}
+ if(restless){
+  G.save();G.fillStyle='#83e7ff';
+  const drop=t%980/980;
+  G.globalAlpha=1-drop;
+  G.beginPath();G.moveTo(37,yy-68+drop*75);G.bezierCurveTo(13,yy-28+drop*75,59,yy-28+drop*75,37,yy-68+drop*75);G.fill();
+  G.restore()
+ }
  G.restore();
  let small=width<150,top=y+width*.96,bw=width+(small?9:0),hh=small?87:85;
  rect(x+(width-bw)/2,top+5,bw,hh,small?12:18,'#ad799e',ink,3);rect(x+(width-bw)/2,top,bw,hh,small?12:18,cream,ink,3);
@@ -857,7 +933,7 @@ function hud(t){
  text('LEVEL '+level,289,405,17,mint,'right');
  for(let j=0;j<16;j++)rect(69+j*14,444,11,8,2,j/16<(mode?(lines%6)/6:1-elapsed/roundTime)?(flag?rose:mint):'#51417c');
  text('REIHEN',70,485,17,lilac,'left');text(lines,289,485,23,cream,'right');
- rect(68,509,222,2,0,'#433673');text('FISCHE',70,541,17,lilac,'left');for(let i=0;i<3;i++)fishIcon(183+i*44,541,37,i<caught);
+ rect(68,509,222,2,0,'#433673');text('FISCHE',70,541,17,lilac,'left');for(let i=0;i<3;i++)fishMeter(i,183+i*44,541,37);
  panel(45,607,268,125);zone('hold',45,607,268,125);text('TAUSCH',68,642,17,swapOK?lilac:'#7c719c','left');rect(69,666,37,34,7,'#392e68','#7b66ac');text('C',87,683,19);
  G.globalAlpha=swapOK?1:.46;showSmall(hold,220,669,137,90);G.globalAlpha=1;
  text('←  →    Schieben',50,781,19,cream,'left');text('↑  Y    Drehen',50,811,19,cream,'left');
@@ -872,7 +948,7 @@ function hud(t){
  G.drawImage(logoCanvas,10,1,124,58);toolsRow(160,7,277,42);
  panel(11,66,426,44,11);
  text(sc,24,89,21,gold,'left',100);text(clockText(),178,89,21,flag?rose:cream);text('Lv. '+level,255,89,16,mint);
- for(let i=0;i<3;i++)fishIcon(328+38*i,88,31,i<caught);
+ for(let i=0;i<3;i++)fishMeter(i,328+38*i,88,31);
  panel(356,126,82,97,12);text('DANACH',397,144,13,lilac);showSmall(queue[0],397,186,72,57);
  panel(356,240,82,88,12);zone('hold',356,240,82,88);text('TAUSCH',397,257,13,swapOK?lilac:'#837897');
  G.globalAlpha=swapOK?1:.45;showSmall(hold,397,294,72,48);G.globalAlpha=1;
@@ -951,7 +1027,7 @@ function render(t){
 let resumeHelp=false,lastFrame=0,drawAt=0;
 function resetInput(){held={};touchStart=null}
 function home(){
- state='menu';resetInput();high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
+ stopEffects();state='menu';resetInput();high=best();elapsed=lines=points=caught=ground=bonus=gameTime=0;level=1;swapOK=true;
  particles=[];snack=clear=flash=pop=fallTrail=null;react(0,'Fang mir einen Fisch!','idle',Infinity);demo();syncMusic();refreshUI()
 }
 function toggleHelp(){
@@ -962,7 +1038,7 @@ function toggleHelp(){
 function use(k,continuous=false){
  if(help){if(k==='back'||k==='help')toggleHelp();return}
  if(k==='help')toggleHelp();
- else if(k==='fx'){fx=!fx;storePref('fx',fx);sfx('fish')}
+ else if(k==='fx'){fx=!fx;if(!fx)stopEffects();storePref('fx',fx);sfx('fish')}
  else if(k==='music'){music=!music;storePref('music',music);syncMusic()}
  else if(k==='full'){
  try{let p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p)p.catch(()=>{})}catch{}
