@@ -322,6 +322,18 @@
             <!-- Windows and skyline -->
             <path d="M432 76L687 186L687 277L432 168Z" fill="#14242d" stroke="#182a32" stroke-width="10"/>
             <path d="M435 82L684 190L684 270L435 165Z" fill="url(#windowG)"/>
+            <defs><clipPath id="office-view"><path d="M435 82L684 190L684 270L435 165Z"/></clipPath></defs>
+            <g clip-path="url(#office-view)">
+              <path id="office-sunset" fill="#e69772" opacity="0" d="M433 78H688V272H433Z"/>
+              <circle id="office-sun" cx="578" cy="163" r="14" fill="#fff5c1"/>
+              <g id="office-horizon">
+                <g transform="matrix(1 .43 0 1 435 82)" fill="#719397">
+                  <path d="M0 90V41H30V9H48V61H72V32H97V69H113V45H139V7H161V28H174V61H206V17H221V37H247V90Z"/>
+                  <path d="M39 13V-5M150 10V-7" stroke="#719397" stroke-width="3"/>
+                  <path d="M33 20h12m-12 6h12m-12 6h12m97-17h14m-14 6h14m-14 6h14m51 0h9" stroke="#ffe998" stroke-width="3"/>
+                </g>
+              </g>
+            </g>
             <g fill="#5c9297" opacity=".55"><path d="M438 164V140L454 147V127L477 137V180Z"/><path d="M483 184V151L499 158V125L521 135V200Z"/><path d="M528 204V158L552 168V182L566 189V221Z"/><path d="M574 222V175L596 185V172L619 182V243Z"/><path d="M627 247V202L648 211V195L664 202V262Z"/></g>
             <path d="M520 119V202M606 156V240" stroke="#304950" stroke-width="5"/>
             <path d="M429 174L692 287L703 281L440 168Z" fill="#6c8987"/>
@@ -346,6 +358,13 @@
             <g class="scene-upgrade" data-scene-upgrade="keyboard"><path d="M303 285L335 271L366 283L333 298Z" fill="#102b34" stroke="#87bba6"/><path d="M311 286L336 275M318 290L344 279M326 292L351 282" stroke="#a6dfc3" stroke-width="2"/></g>
             <!-- Notepad, mouse -->
             <path d="M398 289L426 276L447 286L419 299Z" fill="#d9dfc3"/><path d="M408 288L427 280M414 292L432 284" stroke="#8d9f91" stroke-width="1.5"/><ellipse cx="365" cy="280" rx="7" ry="4" fill="#263d42" transform="rotate(-20 365 280)"/>
+            <g id="desk-phone" transform="translate(458 298)">
+              <path d="M-18 0L0-9L20 0V4L1 13L-18 5Z" fill="#192d33"/>
+              <path d="M-17 0L0-8L19 0L1 9Z" fill="#48656b"/>
+              <path d="M-14 1L-1-6L6-3" fill="none" stroke="#132935" stroke-width="5" stroke-linecap="round"/>
+              <path d="M-1 3L5 0M4 5L10 2" stroke="#9cc8ba" stroke-width="2"/>
+              <circle cx="14" cy="0" r="2" fill="#fbba77"/>
+            </g>
             <!-- Seat -->
             <g id="office-chair"><path d="M361 367V416M340 425L361 416L384 426M361 416L362 434" fill="none" stroke="#435d62" stroke-width="6"/><path d="M326 365L361 349L397 365L362 382Z" fill="#1c353e"/><path d="M327 340L362 356L397 340V369L363 385L327 369Z" fill="#243e48" stroke="#54736f" stroke-width="2"/><path class="chair-accent" d="M338 347L363 358L386 348" fill="none" stroke="#83b6a4" stroke-width="4"/></g>
             <!-- Employee -->
@@ -355,6 +374,19 @@
             <g class="scene-upgrade" data-scene-upgrade="plant" transform="translate(647,312)"><ellipse cy="22" rx="29" ry="12" fill="#0b1e22" opacity=".5"/><path d="M-17-8L-12 22Q0 30 12 22L17-8Z" fill="#c5b090"/><ellipse cy="-8" rx="17" ry="8" fill="#e0caac"/><path d="M0-7V-67M0-29L-21-44M0-42L20-60M0-16L20-32" stroke="#597f5e" stroke-width="4"/><ellipse cx="-15" cy="-49" rx="9" ry="19" transform="rotate(-40 -15 -49)" fill="#72a989"/><ellipse cx="15" cy="-61" rx="9" ry="18" transform="rotate(38 15 -61)" fill="#8bb79b"/><ellipse cy="-70" rx="8" ry="18" fill="#8ac6a0"/><ellipse cx="17" cy="-32" rx="8" ry="15" transform="rotate(55 17 -32)" fill="#619e7b"/></g>
             <!-- Coffee corner -->
             <g class="scene-upgrade" data-scene-upgrade="coffee"><path d="M122 276L178 251L211 265L155 291V328L122 313Z" fill="#53675f"/><path d="M155 291L211 265V303L155 328Z" fill="#374d4b"/><path d="M141 258V223L172 211L196 222V255L167 270Z" fill="#162c34"/><path d="M143 224L174 212L195 221L163 235Z" fill="#6d8985"/><path d="M170 236V251L182 246V232Z" fill="#8ec9b0"/><path d="M160 256L172 251V262L162 265Z" fill="#e5debf"/><path d="M166 246Q160 239 166 231" fill="none" stroke="#bfead3" opacity=".4" stroke-width="2" class="steam"/></g>
+            <g id="office-steam" fill="none" stroke="#f7fbda" stroke-width="2" opacity="0">
+              <path d="M162 245q-9-8 0-16t0-16M171 240q-6-7 0-14t0-12"/>
+            </g>
+            <g transform="translate(562 347)">
+              <path d="M-32-8L5-24L35-11V17L-2 34L-32 20Z" fill="#355157"/>
+              <path d="M-2 5L35-11V17L-2 34Z" fill="#253d44"/>
+              <path d="M-32-8L5-24L35-11L-2 5Z" fill="#69858a"/>
+              <path d="M-22-9L5-20L25-12V1L-1 13L-22 4Z" fill="#8da4a1"/>
+              <path d="M-1 1L25-12V1L-1 13Z" fill="#48616a"/>
+              <path d="M3 5L21-3" stroke="#172a34" stroke-width="4"/>
+              <path id="office-print" d="M3 5L21-3L41 6L23 14Z" fill="#fff2d7" opacity="0"/>
+              <circle cx="-7" cy="4" r="1.7" fill="#9afbb8"/>
+            </g>
             <!-- Team workstations -->
             <g class="scene-team" data-team-min="10" transform="translate(130,88) scale(.58)"><path d="M430 290L520 248L636 300L542 343V357L430 306Z" fill="#9d896c"/><path d="M443 313V363M624 310V360M541 359V400" stroke="#263d43" stroke-width="9"/><path d="M498 284V244L546 225V265Z" fill="#213c45" stroke="#749896" stroke-width="3"/><path d="M505 253L538 239M505 261L530 250" stroke="#8ed5bc" stroke-width="3"/><path d="M542 362Q552 316 585 343L597 374L569 388Z" fill="#8c9ac7"/><ellipse cx="568" cy="327" rx="14" ry="17" fill="#b8876f"/><path d="M554 323Q553 302 567 307Q584 302 583 324" fill="#27383c"/></g>
             <g class="scene-team" data-team-min="25" transform="translate(189,143) scale(.54)"><path d="M430 290L520 248L636 300L542 343V357L430 306Z" fill="#9d896c"/><path d="M443 313V363M624 310V360M541 359V400" stroke="#263d43" stroke-width="9"/><path d="M498 284V244L546 225V265Z" fill="#213c45" stroke="#749896" stroke-width="3"/><path d="M505 253L538 239M505 261L530 250" stroke="#8ed5bc" stroke-width="3"/><path d="M542 362Q552 316 585 343L597 374L569 388Z" fill="#d0ac73"/><ellipse cx="568" cy="327" rx="14" ry="17" fill="#d6ad8d"/><path d="M554 323Q553 302 567 307Q584 302 583 324" fill="#604d43"/></g>
@@ -2674,6 +2706,8 @@
     eventCash,eventCashMultiplier,checkAchievements,achievementBonus,offlineInfo,applyOffline,previewPurchase,candidates,updateOpportunity,validateSave};
 });
 </script>
+<script src="../assets/audio/office.js"></script>
+<script src="../assets/audio/scene.js"></script>
 <script id="audio-engine">/* Corporate Ladder · Original procedural soundtrack and interface sounds.
  * SUCHANKER: ORIGINAL_AUDIO_SCORES | AUDIO_ENGINE | AUDIO_ACCESSIBILITY
  * No recordings, samples, external fonts, trackers, streams or music downloads.
@@ -2699,6 +2733,10 @@
           this.master=c.createGain();this.musicGain=c.createGain();this.effectGain=c.createGain();this.workGain=c.createGain();
           this.limiter=c.createDynamicsCompressor();this.limiter.threshold.value=-12;this.limiter.knee.value=18;this.limiter.ratio.value=5;this.limiter.attack.value=.008;this.limiter.release.value=.2;
           this.master.connect(this.limiter);this.limiter.connect(c.destination);this.musicGain.connect(this.master);this.effectGain.connect(this.master);this.workGain.connect(this.master);
+          if(root.TedScene&&c.decodeAudioData){
+            this.desk=new root.TedScene(c,this.effectGain);
+            this.keys=new root.TedScene(c,this.workGain);
+          }
           this.graph={music:this.musicGain,effects:this.effectGain,work:this.workGain,master:this.master};
         }
         if(this.ctx.state==='suspended'&&!this.hidden)await this.ctx.resume();
@@ -2710,6 +2748,8 @@
     ramp(node,value,time=.15){if(!node||!this.ctx)return;const t=this.ctx.currentTime;node.gain.cancelScheduledValues(t);node.gain.setTargetAtTime(value,t,Math.max(.005,time/3));}
     update(){
       if(!this.ctx)return;const a=this.config(),muted=!a.enabled||a.muted||this.hidden;
+      if(muted||a.work<=0)this.keys?.stop();
+      if(muted||a.effects<=0)this.desk?.stop();
       this.ramp(this.master,muted?0:a.master);this.ramp(this.musicGain,a.music);this.ramp(this.effectGain,a.effects);this.ramp(this.workGain,a.work);
       const choice=a.track||'auto';if(choice!==this.lastChoice){this.lastChoice=choice;const i=SCORES.findIndex(s=>s.id===choice);this.switchTrack(i>=0?i:this.trackIndex);}
       if(!a.enabled||this.hidden){this.stopMusic();if(this.ctx.state==='running')this.ctx.suspend().catch(()=>{});}
@@ -2745,14 +2785,32 @@
         if(this.step>=s.bars*8){this.switchTrack(a.track==='auto'?this.trackIndex+1:this.trackIndex);break;}
       }
     }
+    device(kind){
+      const c=this.ctx,a=this.config();
+      if(!c||c.state!=='running'||!a.enabled||a.muted||a.effects<=0||this.hidden)return;
+      const t=c.currentTime;
+      if(kind==='call'){
+        // A short office telephone trill, distinct from the score and the reward motif.
+        if(t-(this.lastCall??-20)<9)return;
+        this.lastCall=t;
+        for(const delay of [0,.23])for(let i=0;i<4;i++)
+          this.voice(i%2?88:83,t+delay+i*.034,.054,.059,this.effectGain);
+      }else if(kind==='brew'){
+        if(this.desk?.play('brew',.135,{x:-.32,low:5200,gap:18,variant:.05}))
+          this.desk.play('cup',.28,{x:-.31,wait:2.78,rate:.88});
+      }else if(kind==='print')this.desk?.play('print',.26,{x:.27,room:.32,gap:5,variant:.06});
+    }
     effect(kind){
       const c=this.ctx,a=this.config();if(!c||c.state!=='running'||!a.enabled||a.muted||this.hidden)return false;
       const t=c.currentTime;
       if(kind==='work'){
         if(a.work<=0||t-this.lastWork<.16)return false;this.lastWork=t;
-        // Soft two-part key tap; never called by automatic tasks.
-        this.voice(76+(this.effectCount%3)*2,t,.036,.16,this.workGain);
-        this.voice(50,t+.012,.045,.11,this.workGain,'bass');
+        // Only manual work gets close-up keystrokes, through its separate volume control.
+        const key=(this.keyIndex=(this.keyIndex??-1)+1)%3;
+        if(!this.keys?.play('tap'+key,.49,{variant:.16,x:(key-1)*.065})){
+          this.voice(76+key*2,t,.036,.16,this.workGain);
+          this.voice(50,t+.012,.045,.11,this.workGain,'bass');
+        }
       }else{
         if(a.effects<=0)return false;const notes={buy:[69,76],order:[64,69,76],skill:[60,67,72,76],prestige:[53,60,65,69,72],finale:[48,55,60,64,67,72,76] }[kind]||[72];
         notes.forEach((n,i)=>this.voice(n,t+i*(kind==='finale'?.19:.075),kind==='finale'?1.8:.5,.12,this.effectGain));
@@ -2760,7 +2818,7 @@
       this.effectCount++;return true;
     }
     status(){return {supported:!!(root.AudioContext||root.webkitAudioContext),context:this.ctx?.state||'not-started',track:SCORES[this.trackIndex].name,activeNodes:this.nodes.size,error:this.error,blocked:this.blocked,effectsPlayed:this.effectCount,notesScheduled:this.notes};}
-    destroy(){if(this.timer)clearInterval(this.timer);this.timer=null;for(const n of this.nodes)try{n.stop();}catch{}this.nodes.clear();if(this.ctx)this.ctx.close().catch(()=>{});}
+    destroy(){this.keys?.stop();this.desk?.stop();if(this.timer)clearInterval(this.timer);this.timer=null;for(const n of this.nodes)try{n.stop();}catch{}this.nodes.clear();if(this.ctx)this.ctx.close().catch(()=>{});}
   }
   root.OfficeAudio={OfficeAudio,SCORES};
 })(typeof window==='undefined'?globalThis:window);
@@ -2893,9 +2951,21 @@
   function closeModal(){pendingCareerReset=null;$('modal').close();$('modal').classList.remove('ending-modal');}
   function setText(id,text){const el=$(id);if(el&&el.textContent!==String(text))el.textContent=text;}
   function setWidth(id,v){const el=$(id);if(el)el.style.width=E.clamp(v,0,100)+'%';}
-  function notifications(){const rank=E.rankIndex(state);if(rank>knownRank){toast(`Befördert: ${E.RANKS[rank].name}. +${rank-knownRank} SP für deinen Skilltree. Urkunde unter Karriere.`,'ok','award');knownRank=rank;}
+  function officeCue(kind){
+    if(otherTab||document.hidden||releasePaused())return;
+    audio.device(kind);
+    if(!state.settings.motion||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+    const [element,frames,duration]={
+      call:['desk-phone',[{translate:'0'},{translate:'2px -2px'},{translate:'-2px 1px'},{translate:'0'}],135],
+      brew:['office-steam',[{opacity:0,translate:'0 8px'},{opacity:.86,offset:.35},{opacity:0,translate:'3px -16px'}],1460],
+      print:['office-print',[{opacity:0,translate:'-11px -5px'},{opacity:1,offset:.28},{opacity:1,translate:'5px 2px',offset:.82},{opacity:0,translate:'13px 7px'}],2200],
+      rank:['rank-gallery',[{opacity:.28},{opacity:1,filter:'brightness(1.85)'},{opacity:1,filter:'brightness(1)'}],900]
+    }[kind];
+    $(element).animate?.(frames,{duration,iterations:kind==='call'?4:kind==='brew'?2:1,easing:'ease-in-out'});
+  }
+  function notifications(){const rank=E.rankIndex(state);if(rank>knownRank){officeCue('rank');audio.effect('skill');toast(`Befördert: ${E.RANKS[rank].name}. +${rank-knownRank} SP für deinen Skilltree. Urkunde unter Karriere.`,'ok','award');knownRank=rank;}
     const learned=E.learningPoints(state);if(learned>knownLearning)toast(`Büro-Meilenstein erreicht: +${learned-knownLearning} SP. Neue Möglichkeiten im Skilltree.`,'ok','tree');knownLearning=learned;
-    if(E.orderReady(state)&&!orderNotified&&!(state.assistant.enabled&&state.assistant.claim&&E.assistantAccess(state).claim)){orderNotified=true;toast('Büroauftrag fertig. Deine Auszahlung wartet am Auftragsbrett.','ok','file');}if(!E.orderReady(state))orderNotified=false;
+    if(E.orderReady(state)&&!orderNotified&&!(state.assistant.enabled&&state.assistant.claim&&E.assistantAccess(state).claim)){orderNotified=true;officeCue('call');toast('Büroauftrag fertig. Deine Auszahlung wartet am Auftragsbrett.','ok','file');}if(!E.orderReady(state))orderNotified=false;
     for(const id of state.challengeWins)if(!knownChallengeWins.includes(id)){const c=E.CHALLENGES.find(c=>c.id===id);toast(`Erfolg: ${c?.name||E.EMPLOYERS.find(e=>'employer-'+e.id===id)?.name||(id==='ted'?'Feierabend mit Ted':id)}.`,'ok','award');}knownChallengeWins=[...state.challengeWins];
     if(E.customerReady(state)&&!customerNotified)toast('Kundenkapitel fertig. Deine Auszahlung wartet unter Auftragsbrett → Geschichtenkunden.','ok','file');customerNotified=E.customerReady(state);
     for(const a of E.checkAchievements(state))toast(`Erfolg: ${a.name} · ${a.bonus}`,'ok','star');}
@@ -2974,6 +3044,11 @@
     updateAffordability();renderBoardLive();renderOrganizationLive();}
   function renderScene(){const rank=E.rankIndex(state),sig=JSON.stringify([rank,state.upgrades,[E.totalStaff(state)>=10,E.totalStaff(state)>=25],state.projects,state.projectBranches,state.customers,state.appearance,state.employer]);if(sig===lastSceneSignature)return;lastSceneSignature=sig;
     $('office-scene').dataset.officeStyle=state.appearance.style;
+    // Each promotion raises the view over the city. The last floors catch sunset.
+    $('office-horizon').setAttribute('transform','translate(0 '+(38-5*rank)+')');
+    $('office-sunset').setAttribute('opacity',String(rank*.064));
+    $('office-sun').setAttribute('cy',String(162+4*rank));
+    $('office-scene').setAttribute('aria-label','Büro · '+E.RANKS[rank].name+' · '+(rank+1)+'. Etage mit Blick über die Stadt.');
     const metal=rank>=7?'#ffc656':rank>=4?'#cddde4':'#c58e62';
     $('rank-rug').setAttribute('fill',['#547975','#4b8783','#44819b','#407da9','#465298','#7060b1','#944d61','#b44942','#c2782c','#e5af49'][rank]);
     $('rank-rug').setAttribute('opacity',rank>=5?'.68':'.35');
@@ -2981,8 +3056,8 @@
     document.querySelectorAll('[data-scene-upgrade]').forEach(el=>el.classList.toggle('visible',!!state.upgrades[el.dataset.sceneUpgrade]));
     document.querySelectorAll('[data-team-min]').forEach(el=>el.classList.toggle('visible',E.totalStaff(state)>=Number(el.dataset.teamMin)));
     const stages=[['floor','Die Chefetage',6],['private','Dein eigenes Büro',5],['chair','Ein Büro mit Ambitionen',4],['coffee','Jetzt wird hier gearbeitet',3],['monitor','Doppelt sieht besser',2]];
-    const stage=stages.find(([id])=>state.upgrades[id]);setText('office-name',stage?.[1]||'Der erste Schreibtisch');setText('office-level','BÜRO LV. '+String(stage?.[2]||1).padStart(2,'0'));
-    setText('scene-caption',E.totalStaff(state)>=25?'Kleine Fläche. Große Ambitionen.':E.totalStaff(state)>=10?'Das Team wächst. Der Kaffee auch.':'Hier fängt alles an.');
+    const stage=stages.find(([id])=>state.upgrades[id]);setText('office-name',rank===9?'Über den Dächern der Stadt':stage?.[1]||'Der erste Schreibtisch');setText('office-level','BÜRO LV. '+String(stage?.[2]||1).padStart(2,'0'));
+    setText('scene-caption',rank>0?('Etage '+(rank+1)+' · '+E.RANKS[rank].name):E.totalStaff(state)>=25?'Kleine Fläche. Große Ambitionen.':E.totalStaff(state)>=10?'Das Team wächst. Der Kaffee auch.':'Hier fängt alles an.');
     const upcoming=['monitor','coffee','chair','private','floor','server'].find(id=>!state.upgrades[id]);setText('office-next',upcoming?`Nächster sichtbarer Ausbau: ${E.UPGRADE_MAP[upcoming].name}.`:'Von diesem Büro aus geht es nur noch nach oben.');
     document.querySelector('.chair-accent').style.stroke=state.upgrades.chair?'#dbbd76':'#83b6a4';}
   // SUCHANKER: RENDER_OFFICE_UPGRADES
@@ -3553,7 +3628,7 @@
       case 'assistant-toggle':{const key=id==='process'?'process':'enabled';if(E.setAssistant(state,key,!state.assistant[key]))afterAction(key==='process'?(state.assistant.process?'Automatische Aufgabenarbeit eingeschaltet. Abgeschlossene Büroaufträge zählen für PP.':'Automatische Aufgabenarbeit ausgeschaltet.'):state.assistant.enabled?'Auftragsassistenz eingeschaltet. Keine automatischen Einkäufe.':'Assistenz pausiert.');break;}
       case 'assistant-claim':if(E.setAssistant(state,'claim',!state.assistant.claim))afterAction();break;
       case 'customer-accept':if(E.acceptCustomer(state,id,target.dataset.mode))afterAction('Kundenvertrag angenommen. Ziele und Auszahlung sind fest vereinbart.');else toast('Dieser Kundenvertrag ist derzeit nicht verfügbar.','error');break;
-      case 'customer-claim':{const contract=state.clientOrder&&{...state.clientOrder},oldBatch=E.customerBatch(state);const paid=E.claimCustomer(state);if(paid){audio.effect('order');afterAction();const c=E.CUSTOMERS.find(x=>x.id===contract.id);modal('Kapitel abgeschlossen',c.name+' · '+c.chapters[contract.stage],`<div class="modal-metric"><strong>+${money(paid)}</strong><small>Die Auszahlung wurde bereits gutgeschrieben. +1 persönlicher Abschluss.</small></div><p>${c.stories[contract.stage]}</p>${contract.stage===2?`<div class="notice">${E.customerBonusPower(state)===1?c.bonusText:effectText(Object.fromEntries(Object.entries(c.bonus).map(([key,value])=>[key,value*E.customerBonusPower(state)])))} Alle bisherigen Kundenboni bleiben aktiv.</div>${E.customerBatch(state)>oldBatch?`<div class="notice customer-group-unlock">${E.customerSummary(state).finished?'Alle 30 Kunden sind abgeschlossen. Dein gesamtes Kundennetzwerk unterstützt dich bis zum nächsten Karriereneustart.':`Gruppe ${E.customerBatch(state)+1} ist da: ${E.customerRoster(state).map(x=>escapeHTML(x.name)).join(', ')}.`}</div>`:''}`:'<p>Das nächste Kapitel ist jetzt in der Kundenakte verfügbar.</p>'}<div class="modal-actions"><button class="button primary" data-action="close-modal">Zurück ins Büro</button></div>`);}break;}
+      case 'customer-claim':{const contract=state.clientOrder&&{...state.clientOrder},oldBatch=E.customerBatch(state);const paid=E.claimCustomer(state);if(paid){officeCue('print');audio.effect('order');afterAction();const c=E.CUSTOMERS.find(x=>x.id===contract.id);modal('Kapitel abgeschlossen',c.name+' · '+c.chapters[contract.stage],`<div class="modal-metric"><strong>+${money(paid)}</strong><small>Die Auszahlung wurde bereits gutgeschrieben. +1 persönlicher Abschluss.</small></div><p>${c.stories[contract.stage]}</p>${contract.stage===2?`<div class="notice">${E.customerBonusPower(state)===1?c.bonusText:effectText(Object.fromEntries(Object.entries(c.bonus).map(([key,value])=>[key,value*E.customerBonusPower(state)])))} Alle bisherigen Kundenboni bleiben aktiv.</div>${E.customerBatch(state)>oldBatch?`<div class="notice customer-group-unlock">${E.customerSummary(state).finished?'Alle 30 Kunden sind abgeschlossen. Dein gesamtes Kundennetzwerk unterstützt dich bis zum nächsten Karriereneustart.':`Gruppe ${E.customerBatch(state)+1} ist da: ${E.customerRoster(state).map(x=>escapeHTML(x.name)).join(', ')}.`}</div>`:''}`:'<p>Das nächste Kapitel ist jetzt in der Kundenakte verfügbar.</p>'}<div class="modal-actions"><button class="button primary" data-action="close-modal">Zurück ins Büro</button></div>`);}break;}
       case 'customer-cancel':if(E.cancelCustomer(state))afterAction('Kundenvertrag ohne Kosten abgebrochen. Bisherige Kapitel bleiben erhalten.');break;
       case 'branch-confirm':{const group=E.PROJECT_BRANCHES.find(g=>g.id===id),o=group?.options.find(o=>o.id===target.dataset.choice);if(!o)break;const cost=E.branchCost(state,id,o.id);modal('Diesen Ausbau festlegen?',group.name+' → '+o.name,`<p>${o.desc}</p><p>Preis: <b>${money(cost,0)}</b>. Diese Entscheidung gilt für den gesamten Job. Die bisherigen Projektboni bleiben aktiv.</p><div class="modal-actions"><button class="button" data-action="close-modal">Zurück</button><button class="button primary" data-action="branch-buy" data-id="${id}" data-choice="${o.id}" data-cost="${cost}">Ausbau bestätigen</button></div>`);updateAffordability();break;}
       case 'branch-buy':if(E.chooseProjectBranch(state,id,target.dataset.choice)){closeModal();afterAction('Dein Projektausbau ist aktiv.');}break;
@@ -3567,12 +3642,12 @@
       case 'office-title':if(E.setAppearance(state,'title',id))afterAction('Karrieretitel geändert.');break;
 
       case 'buy-staff':{const n=Number(target.dataset.count);if(E.buyStaff(state,id,n)){audio.effect('buy');afterAction();const count=state.staff[id];if(E.MILESTONES.some(m=>m.n===count))toast(`${E.STAFF_MAP[id].name}: ${count} im Team. Meilenstein erreicht!`,'ok','trend');}break;}
-      case 'buy-upgrade':if(E.buyUpgrade(state,id)){audio.effect('buy');afterAction(E.UPGRADE_MAP[id].name+' · Level '+state.upgrades[id]+'. '+effectText(E.upgradeEffects(state,id)));}break;
+      case 'buy-upgrade':if(E.buyUpgrade(state,id)){audio.effect('buy');if(id==='coffee')officeCue('brew');afterAction(E.UPGRADE_MAP[id].name+' · Level '+state.upgrades[id]+'. '+effectText(E.upgradeEffects(state,id)));}break;
       case 'upgrade-filter':if(id==='all'||Object.hasOwn(E.UPGRADE_CATEGORIES,id)){state.settings.upgradeFilter=id;renderShop(true);save();}break;
       case 'spec-dialog':showSpecialization(target.dataset.kind,id);break;
       case 'choose-spec':if(E.chooseSpec(state,target.dataset.kind,id,target.dataset.choice)){closeModal();afterAction('Spezialisierung aktiv. Dein Büro arbeitet jetzt anders.');}else toast('Die Spezialisierung ist momentan nicht verfügbar.','error');break;
       case 'accept-order':if(E.acceptOrder(state,id))afterAction('Auftrag angenommen. Auszahlung und Ziele sind fest vereinbart.');break;
-      case 'claim-order':{const cash=E.claimOrder(state);if(cash){audio.effect('order');afterAction('Auftrag abgeschlossen: +'+money(cash)+' · +1 Abschluss für PP');}break;}
+      case 'claim-order':{const cash=E.claimOrder(state);if(cash){officeCue('print');audio.effect('order');afterAction('Auftrag abgeschlossen: +'+money(cash)+' · +1 Abschluss für PP');}break;}
       case 'cancel-order':if(E.cancelOrder(state))afterAction('Auftrag ohne Geldstrafe abgebrochen. Neue Angebote in 10 Sekunden.');break;
       case 'buy-project':if(E.buyProject(state,id)){audio.effect('buy');afterAction(E.PROJECTS.find(pr=>pr.id===id).name+' abgeschlossen. Der Bonus ist aktiv.');if(state.settings.projectFilter==='open'||state.settings.projectFilter==='ready')$('office-projects')?.querySelector('[data-action="project-filter"][aria-pressed="true"]')?.focus({preventScroll:true});}break;
       case 'project-filter':if(E.PROJECT_FILTERS.includes(id)){state.settings.projectFilter=id;renderProjectsLive();save();}break;
@@ -3625,7 +3700,10 @@
   // SUCHANKER: WORK_INPUT
   function showFloat(result,button){if(!state.settings.motion||!button||!result.ok)return;const rect=button.getBoundingClientRect();if(rect.top<0||rect.bottom>innerHeight+80)return;const el=document.createElement('span');el.className='float-text'+(result.critical?' critical':'');el.textContent=(result.critical?'PERFEKT! ':'')+'+'+money(result.amount);el.style.left=(rect.left+rect.width*.5+(Math.random()-.5)*50)+'px';el.style.top=(rect.top+6)+'px';$('float-layer').append(el);setTimeout(()=>el.remove(),1100);}
   let activeButton=null,keyboardWorking=false;
-  function doWork(){if(otherTab||state.intermission||document.hidden||releasePaused())return;const result=E.work(state);if(result.ok){audio.effect('work');showFloat(result,activeButton||$('work-button'));notifications();renderHeader();}}
+  function doWork(){if(otherTab||state.intermission||document.hidden||releasePaused())return;const result=E.work(state);if(result.ok){audio.effect('work');
+    if(state.stats.tasks%24===6)officeCue('print');
+    if(state.upgrades.coffee&&state.stats.tasks%48===18)officeCue('brew');
+    showFloat(result,activeButton||$('work-button'));notifications();renderHeader();}}
   function beginWork(button){if(otherTab||state.intermission||$('modal').open||document.hidden||releasePaused())return;if(state.settings.audio.enabled)audio.activate();activeButton=button;held=true;button?.classList.add('working');doWork();}
   function stopWork(){held=false;keyboardWorking=false;activeButton?.classList.remove('working');activeButton=null;}
   document.addEventListener('pointerdown',e=>{const btn=e.target.closest('[data-work]');if(!btn||btn.disabled||e.button!==0)return;e.preventDefault();btn.setPointerCapture?.(e.pointerId);beginWork(btn);});

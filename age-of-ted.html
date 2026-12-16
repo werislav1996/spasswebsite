@@ -2149,6 +2149,96 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    // Distant silhouettes use the chronological era index, independently on each side.
+    _landmark(c, era, x, side) {
+      if (x + 112 < this.scene.left || x - 112 > this.scene.left + this.camera.span) return;
+      const t = this.reduced ? 0 : this.clock + side * 1.4;
+      c.save(); c.translate(x, -22); c.scale(side ? -1 : 1, 1);
+      const dark = '#526064', stone = '#b9aa89', light = '#e5d3a5';
+      if (era === 0) {
+        // Reed shelter and a cooking fire.
+        poly(c, [[-78,0],[-38,-87],[21,-78],[59,0]], '#89745a', null);
+        poly(c, [[-78,0],[-38,-87],[-6,0]], '#c1a266', null);
+        poly(c, [[-57,0],[-39,-49],[-25,0]], '#514d40', null);
+        for(let i=0;i<5;i++)line(c,[[-31+i*11,-78],[2+i*12,-5]],'#a99565',3);
+        for(let i=0;i<4;i++){
+          const a=(t*.42+i/4)%1;
+          oval(c,62+Math.sin(6*a)*9,-29-72*a,4+8*a,6+7*a,'rgba(255,245,218,'+(.52*(1-a))+')');
+        }
+        poly(c,[[47,0],[55,-14],[60,-8],[66,-24+6*Math.sin(t*9)],[73,0]],'#ffb444',null);
+        line(c,[[46,1],[74,1]],'#685540',5);
+      } else if (era === 1) {
+        // An open colonnade with a painted pediment.
+        for(const x of [-56,-28,0,28,56]){
+          round(c,x-7,-88,14,87,1,stone,null);
+          line(c,[[x-4,-83],[x-4,-4]],light,3);
+          round(c,x-11,-87,22,7,1,light,null);
+        }
+        for(let i=0;i<3;i++)round(c,-69-i*5,-6+i*6,138+i*10,6,0,i===1?stone:light,null);
+        poly(c,[[-82,-88],[0,-128],[82,-88]],'#b56341',null);
+        line(c,[[-83,-88],[0,-128],[83,-88]],light,6);
+        line(c,[[-73,-88],[73,-88]],light,6);
+        oval(c,0,-102,8,8,'#e6b45a');
+        for(let i=0;i<3;i++){
+          const bx=-66+i*31+Math.sin(t*.44+i)*24,by=-141-i*5;
+          const flap=Math.sin(t*4+i*1.9)*3;
+          line(c,[[bx-6,by-flap],[bx,by+2],[bx+6,by-flap]],dark,1.6);
+        }
+      } else if (era === 2) {
+        for(const x of [-47,47]){
+          poly(c,[[x-29,1],[x-21,-84],[x+21,-84],[x+29,1]],'#c79558',null);
+          round(c,x-25,-89,50,8,1,'#f5d293',null);
+          for(let j=0;j<3;j++)round(c,x-15,-68+j*9,30,3,0,'#946b43',null);
+          line(c,[[x,-48],[x,-125]],'#7d694d',2);
+          poly(c,[[x,-124],[x+25,-119+Math.sin(t*3)*3],[x+19,-101],[x,-107]],'#538f91',null);
+        }
+        round(c,-32,-68,64,14,1,light,null);
+        oval(c,0,-63,7,7,'#d88536');
+      } else if (era === 3) {
+        poly(c,[[-41,1],[-24,-108],[24,-108],[41,1]],'#cdb586',null);
+        poly(c,[[-34,-101],[0,-144],[34,-101]],'#845852',null);
+        round(c,-10,-32,20,33,7,'#544f43',null);
+        c.save();c.translate(0,-83);c.rotate(t*.51);
+        for(let i=0;i<4;i++){
+          c.rotate(Math.PI/2);line(c,[[0,0],[0,-78]],'#6c5941',4);
+          poly(c,[[0,-19],[0,-77],[15,-69],[9,-25]],'#eee0ba',null);
+        }
+        oval(c,0,0,7,7,'#996f48');c.restore();
+      } else if (era === 4) {
+        round(c,-68,-72,136,76,3,'#b47760',null);
+        for(let i=-2;i<=2;i++)round(c,i*25-7,-58,14,48,7,'#6f5950',null);
+        round(c,-49,-92,98,21,1,light,null);
+        c.beginPath();c.arc(0,-93,43,Math.PI,2*Math.PI);c.fillStyle='#b96447';c.fill();
+        for(let i=-1;i<=1;i++)line(c,[[0,-136],[i*29,-94]],'#e2ac7b',3);
+        round(c,-6,-147,12,13,2,light,null);
+        oval(c,0,-149,4,4,'#efc766');
+        round(c,-74,-75,148,6,0,stone,null);
+        const phase=(t*.12)%1;
+        oval(c,-50+phase*100,-73,5,2,'#ffdf9d');
+      } else if (era === 5) {
+        // An elevated commuter line with a passing, lit carriage.
+        for(let x=-72;x<86;x+=48)round(c,x,-69,10,75,0,dark,null);
+        round(c,-100,-73,200,10,0,dark,null);
+        c.save(); c.beginPath();c.rect(-100,-110,200,40);c.clip();
+        c.translate((t*46+93)%340-205,-98);
+        for(let i=0;i<2;i++){
+          round(c,i*51,0,49,24,6,'#d6d9ce',null);
+          for(let j=0;j<3;j++)round(c,6+i*51+j*13,4,9,9,2,'#597681',null);
+          round(c,i*51,16,49,4,0,'#cf6350',null);
+        }
+        c.restore();
+      } else {
+        for(let i=-1;i<=1;i++){
+          const y=-125+Math.abs(i)*42;
+          poly(c,[[i*44-14,0],[i*44-5,y],[i*44+5,y],[i*44+14,0]],'#6b8198',null);
+          const h=y-8+4*Math.sin(t*1.65+i);
+          oval(c,i*44,h,26,7,'#445572','#7de0dd',2);
+          oval(c,i*44+19*Math.cos(t*2+i),h+4*Math.sin(t*2+i),4,2,'#ecffff');
+        }
+      }
+      c.restore();
+    }
+
     _landscape(c, state) {
       for (let side = 0; side < 2; side++) {
         const era = artOf(state.sides[side].era), p = PALETTES[eraOf(state.sides[side].era)];
@@ -2210,6 +2300,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           }
           c.restore();
         }
+        c.restore();
+        c.save(); c.globalAlpha=.82;
+        const chronological=eraOf(state.sides[side].era);
+        for(const offset of [336,688])this._landmark(c,chronological,side?1600-offset:offset,side);
         c.restore();
         // Light rolling banks connect the two independently evolving regions.
         c.beginPath(); c.moveTo(side * 800 - 30, 20); c.quadraticCurveTo(side * 800 + 210, -50, side * 800 + 430, -9); c.quadraticCurveTo(side * 800 + 630, -45, side * 800 + 835, 7); c.lineTo(side * 800 + 835, 60); c.lineTo(side * 800 - 30, 60); c.closePath(); c.fillStyle = p.grass; c.fill();
@@ -3213,6 +3307,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this._lastActionAt = -Infinity;
       this._nextStep = 0;
       this._eraReadyAt = 0;
+      this._soundscapeAt = 0;
+      this._soundscapeStep = 0;
       this._step = 0;
       this._phrase = 0;
       this._intensity = 0;
@@ -3532,11 +3628,24 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const next = eraIndex(era);
       if (this._era === next) return;
       this._era = next;
+      this._soundscapeAt = 0;
+      this._soundscapeStep = 0;
+      for(const voice of this._voices)if(voice.tag==='landscape')this._releaseVoice(voice,.09);
       // Let the current notes release, discard notes that have not started, then enter the new phrase.
       for (const voice of this._voices) if (voice.channel === 'music' && voice.tag !== 'original') this._releaseVoice(voice, 0.14);
       this._step = 0;
       this._phrase = 0;
-      if (this.ctx) { this._eraReadyAt = this.ctx.currentTime + 0.18; this._nextStep = this._eraReadyAt; }
+      if (this.ctx) {
+        const now=this.ctx.currentTime;
+        const bridge=this._wanted&&!this._ended&&this._canPlay('music')&&this.activeMusicMode==='own';
+        this._eraReadyAt=now+(bridge ? .78 : .18);
+        this._nextStep=this._eraReadyAt;
+        if(bridge){
+          // Resolve into the new key with its own lead instrument. External tracks run continuously.
+          const theme=THEMES[next];
+          [0,7,12].forEach((n,i)=>this._lead(midi(theme.root+n),now+.08+i*.21,.34,theme,.6));
+        }
+      }
     }
 
     setPaused(value) {
@@ -3568,6 +3677,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         this._intensity += (this._battle.intensity - this._intensity) * blend;
         this._danger += (this._battle.danger - this._danger) * blend;
       }
+      if(this._wanted&&!this._ended&&this._canPlay('game')&&now>=this._soundscapeAt)
+        this._landscapeSound(now);
       if (!this._wanted || this._ended || !this._canPlay('music')) return;
       if (this._musicMode === 'original' && this._originalStatus === 'idle') this._prepareOriginal();
       const mode = this.activeMusicMode;
@@ -3600,6 +3711,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         this._ended = false;
         this._lastEvents = Object.create(null);
         this._lastActionAt = -Infinity;
+        this._soundscapeAt=0;this._soundscapeStep=0;
         this._recentImpacts.length = 0;
         this._recentHits.length = 0;
         this._combatTokens = 4;
@@ -3710,8 +3822,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           [62, 67, 74].forEach((n, i) => this._bell(midi(n), now + i * 0.085, 0.055 * level, 'game', 'upgrade', pan));
           break;
         case 'evolve':
-          (side ? [57, 62] : [62, 69, 72, 74]).forEach((n, i, notes) => this._tone(midi(n + (era % 3)), i === notes.length - 1 ? 0.56 : 0.22, 0.078 * level, { at: now + [0, 0.12, 0.26, 0.43][i], type: 'triangle', attack: 0.017, cutoff: 2300, tag: 'evolve' }));
-          this._tone(midi(50 + (era % 3)), 0.62, 0.07 * level, { at: now + 0.04, attack: 0.025, tag: 'evolve' });
+          (side ? [-5,0] : [0,7,10,12]).forEach((n, i, notes) => this._tone(midi(THEMES[era].root+n), i === notes.length - 1 ? 0.56 : 0.22, 0.078 * level, { at: now + [0, 0.12, 0.26, 0.43][i], type: 'triangle', attack: 0.017, cutoff: 2300, tag: 'evolve' }));
+          this._tone(midi(THEMES[era].root-12), 0.62, 0.07 * level, { at: now + 0.04, attack: 0.025, tag: 'evolve' });
           if (!side) this._noise(0.29, 0.035, { at: now + 0.08, frequency: 780, endFrequency: 2800, attack: 0.07, tag: 'evolve' });
           break;
         case 'special': this._special(era, now, level, pan); break;
@@ -3822,6 +3934,43 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       else this._noise(0.24 + era * 0.012, 0.05 * level, { ...opts, at: at + 0.027, frequency: 780 + era * 135, endFrequency: 190, filter: 'lowpass', attack: 0.018, body: 0.06, sustain: 0.25 });
     }
 
+    _landscapeSound(now) {
+      // Use the existing game bus so pause, SFX volume and the combat mix also cover the scenery.
+      const era=this._era, step=this._soundscapeStep++, t=now+.025;
+      this._soundscapeAt=now+[3.6,5.3,4.2,4.9,6.7,5.8,4.5][era]+(step%3)*.41;
+      if(this._intensity>.72||this._danger>.7)return;
+      const level=1-this._intensity*.68;
+      const base={channel:'game',tag:'landscape',pan:step%2?.32:-.36,priority:0};
+      const tone=(delay,f,duration,volume,extra={})=>this._tone(f,duration,volume*level,
+        {...base,at:t+delay,attack:.022,...extra});
+      const air=(delay,hz,end,duration,volume)=>this._noise(duration,volume*level,
+        {...base,at:t+delay,frequency:hz,endFrequency:end,q:.94,attack:duration*.34});
+      if(era===0){
+        // Hearth snaps with a bird in the treetops.
+        air(0,480,810,.84,.037);air(.26,1840,620,.066,.073);
+        if(step%2===0){tone(.46,1830,.13,.019,{end:2640});tone(.62,2270,.12,.015,{end:1560});}
+      }else if(era===1){
+        air(0,715,320,.95,.047);
+        tone(.16,784,.44,.023,{end:782});tone(.31,1176,.39,.014,{pan:.24});
+      }else if(era===2){
+        air(0,440,1370,.96,.052);air(.54,1260,565,.79,.029);
+        tone(.31,294,.58,.018,{end:288,attack:.14});
+      }else if(era===3){
+        for(const delay of [0,.71]){
+          air(delay,420,205,.38,.051);
+          tone(delay+.08,205,.19,.033,{end:124,type:'triangle'});
+        }
+      }else if(era===4){
+        for(const partial of [1,2.02,3.07])tone(0,392*partial,1.72/Math.sqrt(partial),.039/partial,{attack:.006});
+        tone(.52,523.25,1.26,.024,{pan:.3});
+      }else if(era===5){
+        air(0,260,810,.83,.067);air(.59,890,220,.94,.045);
+        for(let i=0;i<4;i++)tone(.18+i*.24,169,.079,.039,{pan:-.48+i*.3,end:87,type:'triangle',attack:.003});
+      }else{
+        [293.66,440,659.25].forEach((f,i)=>tone(.22*i,f,.85,.026,{attack:.16,pan:-.42+i*.41,end:f*1.01}));
+        air(.24,1200,480,.79,.025);
+      }
+    }
     _musicStep(step, at) {
       const theme = THEMES[this._era];
       const eighth = 30 / (theme.tempo + this._intensity * 4);
@@ -4184,6 +4333,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this._phrase = 0;
       this._nextStep = 0;
       this._eraReadyAt = 0;
+      this._soundscapeAt = 0;
+      this._soundscapeStep = 0;
       this._intensity = 0;
       this._danger = 0;
       this._battle = { intensity: 0, danger: 0, camera: { center: 800, span: 1600 } };
