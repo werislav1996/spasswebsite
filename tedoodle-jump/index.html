@@ -6,15 +6,15 @@
     <meta name="theme-color" content="#fff3d6" />
     <title>Tedoodle Jump – Wer hat den Napf da hochgestellt? · Spasswebsite</title>
     <link rel="icon" href="../assets/cast/ted.webp" />
-    <link rel="stylesheet" href="style.css?v=3" />
+    <link rel="stylesheet" href="style.css?v=4" />
     <script defer src="../assets/cast/three.min.js"></script>
     <script defer src="../tedple-run/ted.js?v=2"></script>
     <script defer src="../assets/ted-audio.js?v=2"></script>
-    <script defer src="model.js?v=4"></script>
+    <script defer src="model.js?v=5"></script>
     <script defer src="progress.js?v=2"></script>
-    <script defer src="sound.js?v=3"></script>
-    <script defer src="art.js?v=3"></script>
-    <script defer src="game.js?v=4"></script>
+    <script defer src="sound.js?v=4"></script>
+    <script defer src="art.js?v=4"></script>
+    <script defer src="game.js?v=5"></script>
   </head>
   <body>
     <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -131,7 +131,10 @@
               <div class="score">
                 <b id="metres"></b><svg><use href="#fish" /></svg><span id="balance"></span>
               </div>
-              <span id="knots" role="img"></span>
+              <span id="knots" role="img">
+                <span id="lives"></span>
+                <span id="mesh"></span>
+              </span>
               <button data-do="pause" id="stop" aria-label="Pause">
                 <svg><use href="#pause" /></svg>
               </button>

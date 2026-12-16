@@ -750,10 +750,10 @@
   function pathWarning(o, py) {
     const spec = enemies[o.kind];
     const duration = {
-      sock: 0.6375,
-      plane: PI / 2.24,
-      bird: PI / 1.9,
-      cream: 0.7,
+      sock: PI / 6.4,
+      plane: PI / 3.25,
+      bird: PI / 2.6,
+      cream: 0.41,
       sardine: 1.5,
       vacuum: 2.55,
     }[o.kind];
@@ -763,8 +763,8 @@
       c.beginPath();
       for (let j = 0; j <= 22; j++) {
         const t = duration * (j / 22 + (o.kind === 'sock' ? 0.5 : 0));
-        const q = foePosition(o, t);
-        if (o.kind === 'sardine') c.lineTo(x, py(o.homeY) + j * 2.55);
+        const q = foePosition(o, t / o.speed);
+        if (o.kind === 'sardine') c.lineTo(x + spec.span * (j / 11 - 1), py(o.homeY));
         else c.lineTo(x + dx(q.x, o.homeX), py(q.y));
       }
       ink(null, '#fff5d6', 4.3);
@@ -784,7 +784,7 @@
     let facing = o.side;
     if (o.classicPhase !== undefined) facing = cos(o.classicPhase) * o.side > 0 ? -1 : 1;
     else if (o.kind === 'plane' || o.kind === 'bird')
-      facing *= sin(o.time * (o.kind === 'plane' ? 2.24 : 1.9)) >= 0 ? 1 : -1;
+      facing *= sin(o.time * o.speed * (o.kind === 'plane' ? 3.25 : 2.6)) >= 0 ? 1 : -1;
     c.save();
     c.translate(x, py(o.y));
     if (o.phase === 'waiting') c.globalAlpha = 0.67;
@@ -832,6 +832,15 @@
           const f = (j / 3 + t * 0.63) % 1;
           blob(f * side, 9 + f * (beam - 12), 1.8, 1.8, paper);
         }
+    }
+    if (o.kind === 'vacuum' && o.phase === 'active') {
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          const d = 1 - ((j / 3 + t * o.speed * 1.9) % 1);
+          const x = side * (30 + 80 * d);
+          line([x, d * 26, x - side * 13, d * 20], '#fef8d9', 2);
+        }
+      }
     }
     if (o.kind === 'vacuum' && warning) {
       for (let j = 0; j < 2; j++) {
@@ -1011,7 +1020,8 @@
       if (
         ![
           'fish',
-          'heart',
+          'heal',
+          'stitch',
           'land',
           'shoo',
           'pop',
@@ -1180,9 +1190,9 @@
         c.fillStyle = paper;
         c.fillText('Best · ' + g.record + ' m', 6, y - 5, 82);
       }
-      if (g.hearts) {
-        curve(5, 720, 20 + sin(t * 2) * 3, 513, 6, 720 - g.hearts * 144, shade, 4);
-        blob(7, 720 - g.hearts * 144, 7, 7, shade, teal, 1.5);
+      if (g.netCharge) {
+        curve(5, 720, 20 + sin(t * 2) * 3, 513, 6, 720 - g.netCharge * 144, shade, 4);
+        blob(7, 720 - g.netCharge * 144, 7, 7, shade, teal, 1.5);
       }
       let shadow = null;
       // Platforms appear behind Ted so his face stays visible on the way up.
@@ -1269,7 +1279,7 @@
             x = wrap(o.x + t * o.vx),
             y = py(o.y + t * o.vy - 145 * t * t);
           c.globalAlpha = clamp(1 - 2 * t);
-          if (o.kind === 'heart') heart(x, y, 0.91, pink);
+          if (o.kind === 'heal') heart(x, y, 0.91, pink);
           else if (o.kind === 'land') blob(x, y, 4, 3, '#fff7dd');
           else star(x, y, 4 + 5 * t, o.kind === 'fish' ? gold : paper);
         }

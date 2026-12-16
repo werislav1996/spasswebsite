@@ -448,6 +448,10 @@ canvas {
   margin-right: 3px;
 }
 #knots {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
   font-size: 1.15rem;
   letter-spacing: 0.045em;
   color: #fff3d1;
@@ -458,8 +462,29 @@ canvas {
   font-style: normal;
   color: #ff8c83;
 }
-#knots.full {
-  background: #a5354b;
+#lives {
+  background: linear-gradient(#ff8c83, #ff8c83) left bottom / var(--healing, 0%) 2px no-repeat;
+  padding-bottom: 2px;
+}
+#mesh {
+  font-size: 0.63em;
+  white-space: nowrap;
+  letter-spacing: normal;
+}
+#knots.full #mesh {
+  color: #87f3cb;
+}
+#knots .broken {
+  position: absolute;
+  top: 6px;
+  font-size: 1.5em;
+}
+#knots.last i {
+  display: inline-block;
+  animation: heartbeat 0.85s ease-in-out infinite alternate;
+}
+@keyframes heartbeat {
+  to { transform: scale(1.25); color: #fff; }
 }
 #stop {
   min-height: 43px;

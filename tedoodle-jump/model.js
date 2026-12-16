@@ -49,23 +49,23 @@
       name: 'Socki',
       from: 100,
       warn: 1.25,
-      span: 33,
+      span: 44,
       rise: 16,
       rx: 24,
       ry: 17,
       hint: 'Socki · Miau zieht die Socke hoch',
-      help: 'Dianas Socke pendelt zweimal. Die erste kitzelt nur. Miau rollt sie ein.',
+      help: 'Dianas Socke schwingt weit und schnell. Die erste kitzelt nur. Miau rollt sie ein.',
     },
     bird: {
       name: 'Trudi',
       from: 180,
       warn: 1,
       span: 38,
-      rise: 24,
+      rise: 52,
       rx: 28,
       ry: 21,
       hint: 'Trudi · Mit Miau verscheuchen',
-      help: 'Die Taube geht im Bogen in den Sturzflug. Hüpf hinter ihr hoch oder verscheuche sie.',
+      help: 'Trudi peilt dich beim Warnsignal an und stürzt sich dann in die Tiefe. Hüpf hinter ihr hoch oder verscheuche sie.',
     },
     plane: {
       name: 'Brummli',
@@ -87,18 +87,18 @@
       rx: 26,
       ry: 17,
       hint: 'Schäumli · Miau macht ein Kissen',
-      help: 'Drei Blasen kündigen den Schwall an. Miau macht den Schaum zwei Sekunden lang zum Kissen für einen Sprung.',
+      help: 'Nach drei Blasen schiesst der Schaum zweimal hoch. Miau macht den Schaum zwei Sekunden lang zum Kissen für einen Sprung.',
     },
     sardine: {
       name: 'Käpt’n Sardini',
       from: 450,
       warn: 1.25,
-      span: 8,
+      span: 36,
       rise: 6,
       rx: 30,
       ry: 17,
       hint: 'Sardini · Miau rettet das Fischli',
-      help: 'Die fliegende Dose schnappt sich ein Bonusfischli. Miau oder der Magnet holen es zu Ted. Dein Vorrat bleibt sicher.',
+      help: 'Die Dose verfolgt dich kurz und schnappt sich ein Bonusfischli. Miau oder der Magnet holen es zu Ted. Dein Vorrat bleibt sicher.',
     },
     vacuum: {
       name: 'Saugbert',
@@ -109,26 +109,36 @@
       rx: 30,
       ry: 21,
       hint: 'Saugbert · Ausweichen oder miauen',
-      help: 'Der Staubsauger aus Tedple Run fliegt einmal durch den Bogen. Miau legt seinen Rückwärtsgang ein.',
+      help: 'Saugbert zieht dich in kurzen Schüben zu sich. Miau legt seinen Rückwärtsgang ein.',
     },
   };
+  function pace(y) {
+    return y >= 120000 ? 1.55 : y >= 80000 ? 1.38 : y >= 30000 ? 1.18 : 1;
+  }
   function foePosition(o, t) {
     const { span, rise } = enemies[o.kind];
+    const u = t * o.speed;
     let a = 0,
       b = 0;
     if (o.kind === 'sock') {
-      a = Math.sin((t * Math.PI * 4) / 2.55);
+      a = Math.sin(6.4 * u);
       b = a * a;
-    } else if (o.kind === 'bird' || o.kind === 'plane') {
-      a = Math.cos(t * (o.kind === 'bird' ? 1.9 : 2.24));
+    } else if (o.kind === 'bird') {
+      // Lock the dive point during the warning, within the checked flight corridor.
+      const arc = Math.cos(u * 2.6);
+      b = arc * arc;
+      a = (o.aim ?? 0) * (1 - Math.abs(arc)) + arc;
+    } else if (o.kind === 'plane') {
+      a = Math.cos(u * 3.25);
       b = a * a;
     } else if (o.kind === 'cream') {
-      b = Math.sin(Math.PI * Math.min(1, t / 1.4)) ** 2;
+      const start = u < 0.8 ? 0.08 : 0.94;
+      b = Math.sin(Math.PI * clamp((u - start) / 0.66, 0, 1)) ** 2;
     } else if (o.kind === 'sardine') {
-      a = Math.sin(4 * t);
-      b = 0.5 - 0.5 * Math.cos(4 * t);
+      a = (o.chase ?? 0) / span;
+      b = 0.5 - 0.5 * Math.cos(5 * u);
     } else {
-      a = 1 - 2 * Math.min(1, t / 2.55);
+      a = 1 - 2 * Math.min(1, u / 2.55);
       b = 1 - a * a;
     }
     return { x: wrap(o.homeX + o.side * span * a), y: o.homeY + rise * b };
@@ -138,6 +148,7 @@
       kind,
       homeX,
       homeY,
+      speed: pace(homeY - 44),
       side,
       age: 0,
       time: 0,
@@ -172,6 +183,7 @@
       this.pending = [];
       this.lastSock = this.lastFoe = 0;
       this.metSock = false;
+      this.partner = null;
       this.vacuumBlock = -1;
       this.lastKitchen = '';
       this.seed = this.rng = seed >>> 0;
@@ -189,7 +201,10 @@
       this.picnic = 0;
       this.gone = false;
       this.transit = 0;
-      this.hearts =
+      this.lives = 3;
+      this.healing = 0;
+      this.defeatedBy = null;
+      this.netCharge =
         this.combo =
         this.bestCombo =
         this.rescues =
@@ -364,7 +379,7 @@
           !pad.wind &&
           !moving &&
           !this.branch &&
-          (oldSlot || z === 2 || (y >= 52000 && id % 7 === 2))
+          (oldSlot || z === 2 || y >= 50000)
         )
           this.pending.push({ pad, side, roll, oldSlot });
       }
@@ -372,7 +387,9 @@
     }
     placeFoe({ pad, side, roll, oldSlot }) {
       const { id, zone: z, y } = pad;
-      if (id - this.lastFoe < 7) return;
+      const gap = id - this.lastFoe;
+      const pair = y >= 50000 && this.partner && gap <= 2;
+      if (!pair && gap < (y >= 120000 ? 4 : y >= 80000 ? 5 : 7)) return;
       const block = Math.floor(y / 10000);
       const options = [];
       if (y >= 52000 && id % 7 === 2 && this.vacuumBlock !== block) options.push('vacuum');
@@ -382,14 +399,20 @@
         if (z === 4) options.push(y >= 36000 && this.lastKitchen === 'plane' ? 'cream' : 'plane');
         if (z === 5) options.push('sardine');
       }
+      if (y >= 50000 && (pair || id % (y >= 120000 ? 4 : 6) === 0)) {
+        const kinds = ['plane', 'bird', 'cream', 'sardine'].filter((kind) => !pair || kind !== this.partner);
+        options.push(kinds[Math.floor(roll * kinds.length)]);
+      }
       if (!options.length) return;
       const nearby = this.pads.slice(-16);
       for (const kind of options) {
+        if (pair && kind === this.partner) continue;
         const cy = y + 44;
-        // Search outwards from the far side of the landing; omit crowded encounters.
+        // Approach the edge of the safe lane in later rooms. Skip crowded encounters.
+        const offset = y < 30000 ? 174 : enemies[kind].span + (y < 80000 ? 90 : 70);
         for (let n = 0; n < 31; n++) {
           const x = wrap(
-            pad.x + side * (174 + Math.round(roll * 32) + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 8),
+            pad.x + side * (offset + Math.round(roll * 32) + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 8),
           );
           if (!clearLane(kind, x, cy, nearby)) continue;
           const o = makeFoe(kind, x, cy, side);
@@ -401,6 +424,8 @@
             o.loot = { pad, y: cy - 56, offset: dx(x, pad.x), value: 1 };
             this.fishes.push(o.loot);
           }
+          const pairChance = y >= 120000 ? 1 : y >= 80000 ? 0.65 : 0.35;
+          this.partner = !pair && y >= 50000 && roll < pairChance ? kind : null;
           this.lastFoe = id;
           this.foes.push(o);
           return;
@@ -533,9 +558,15 @@
         if (p.id > 0) this.highestPad = Math.max(p.id, this.highestPad);
         this.combo = mid ? this.combo + 1 : 0;
         this.bestCombo = Math.max(this.combo, this.bestCombo);
-        if (mid && !p.bonus && this.hearts < 3) {
-          this.hearts++;
-          this.emit('heart', { amount: this.hearts, x: this.x, y: this.y });
+        if (mid && !p.bonus && this.lives < 3) this.healing++;
+        if (this.healing === 5) {
+          this.healing = 0;
+          this.lives++;
+          this.emit('heal', { x: this.x, y: this.y });
+        }
+        if (mid && !p.bonus && this.netCharge < 3) {
+          this.netCharge++;
+          this.emit('stitch', { amount: this.netCharge, x: this.x, y: this.y });
         }
         if (p.id === 4) this.emit('martin');
       } else this.combo = 0;
@@ -595,10 +626,18 @@
             this.depart(o, 'miss');
             continue;
           }
+          const limit = o.homeY - 44 >= 50000 ? 2 : 1;
+          const busy = this.foes.filter((f) => !f.gone && f.phase !== 'waiting');
+          if (busy.length >= limit) {
+            const passed = busy.find((f) => f.y < this.y - 90);
+            if (!passed) continue;
+            this.depart(passed, 'miss');
+          }
           if (o.kind === 'sock') {
             o.practice = !this.metSock;
             this.metSock = true;
           }
+          if (o.kind === 'bird') o.aim = clamp(dx(this.x, o.homeX) * o.side / spec.span, -1, 1);
           o.phase = 'warn';
           this.emit('foe', { kind: o.kind, practice: o.practice });
         }
@@ -624,6 +663,10 @@
             o.classicPhase += DT * (o.kind === 'plane' ? 2.24 : 1.64);
             o.x = wrap(o.homeX + o.side * (157 + 32 * Math.sin(o.classicPhase)));
           } else {
+            if (o.kind === 'sardine' && o.time <= 1) {
+              const step = 65 * o.speed * DT;
+              o.chase = clamp((o.chase ?? 0) + o.side * clamp(dx(this.x, o.x), -step, step), -spec.span, spec.span);
+            }
             const position = foePosition(o, o.time);
             o.x = position.x;
             o.y = position.y;
@@ -636,16 +679,23 @@
               continue;
             }
           }
-          if ((o.kind === 'sock' || o.kind === 'vacuum') && o.time >= 2.55) {
+          if ((o.kind === 'sock' || o.kind === 'vacuum') && o.time * o.speed >= 2.55) {
             this.depart(o, 'away');
             continue;
           }
-          if (o.kind === 'cream' && o.time >= 1.4) {
+          if (o.kind === 'cream' && o.time * o.speed >= 1.6) {
             this.depart(o, 'pop');
             continue;
           }
         }
         if (this.transit || this.effects.can || this.effects.prop || this.freeze > 0 || this.hit) continue;
+        if (o.kind === 'vacuum' && !o.stop && !this.effects.bubble) {
+          const distance = dx(o.x, this.x);
+          if (Math.abs(distance) < 115 && Math.abs(this.y + 19 - o.y) < 82) {
+            const pulse = 0.55 + 0.45 * Math.cos(12 * o.time * o.speed);
+            this.x = wrap(this.x + Math.sign(distance) * 86 * pulse * o.speed * DT);
+          }
+        }
         if (Math.abs(dx(this.x, o.x)) >= spec.rx) continue;
         const surface = o.y + (o.kind === 'plane' ? 7 : 6);
         const board = o.kind === 'plane' || (o.kind === 'cream' && o.stop > 0);
@@ -666,15 +716,22 @@
           this.emit('tickle', { kind: o.kind, x: o.x, y: o.y });
           continue;
         }
-        this.hit = 0.9;
+        this.hit = 1.5;
         if (this.effects.bubble) {
           this.effects.bubble = 0;
           this.emit('pop', { x: this.x, y: this.y + 22 });
         } else {
+          this.lives--;
           this.knock = 0.18;
           this.vx = dx(this.x, o.x) < 0 ? -188 : 188;
           this.vy = Math.min(70, this.vy);
           this.emit('hit', { kind: o.kind, x: this.x, y: this.y + 24 });
+          if (!this.lives) {
+            this.defeatedBy = o.kind;
+            this.gone = true;
+            this.emit('over');
+            return;
+          }
         }
       }
     }
@@ -752,6 +809,7 @@
       }
       this.collect();
       this.updateFoes(prev);
+      if (this.gone) return;
       this.top = Math.max(this.top, this.y);
       this.camera = Math.max(this.camera, this.top - 338);
       if (!this.recorded && this.record > 0 && this.height > this.record) {
@@ -765,8 +823,8 @@
         this.picnic = round;
         this.emit('stage', { stage: current, round });
       }
-      if (this.y < this.camera + 48 && this.vy < 0 && this.hearts === 3) {
-        this.hearts = 0;
+      if (this.y < this.camera + 48 && this.vy < 0 && this.netCharge === 3) {
+        this.netCharge = 0;
         this.rescues++;
         this.combo = 0;
         this.net = { x: this.x, y: this.y, until: this.time + 0.65 };

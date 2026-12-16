@@ -157,6 +157,7 @@
           heading('So hüpft Ted') +
           quote('martin', 'Ich habe den Kratzbaum falsch aufgebaut. Jetzt reicht er bis zum Mond!') +
           '<p>Ted hüpft von selbst. Halte links oder rechts im Bild gedrückt oder nutze ← → und A D. Am Rand kommst du auf der anderen Seite heraus.</p>' +
+          '<p><strong>Drei Leben.</strong> Jeder Treffer kostet ein Herz. Danach bist du 1,5 Sekunden geschützt. Fünf mittige Landungen auf neuen Herzablagen geben dir ein Herz zurück. Ohne Herzen oder bei einem Sturz ohne Netz endet der Lauf.</p>' +
           '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die Ablagen mit Sternen bringen zusätzliche Fischlis.</p>' +
           '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Die Musiknote sammelt Fischlis und verscheucht Tauben. Mit der Pfote oder der Leertaste fliegt sie gerade nach oben. Das Miau wirkt auch rings um Ted.</p>' +
           '<h3>Wer ärgert Ted?</h3><p>Tippe auf eine Figur und probiere das Miau aus. Im Spiel warnt die gestrichelte Linie vor dem Angriff. Ted kann auch ausweichen.</p>' +
@@ -300,7 +301,8 @@
         break;
       case 'end':
         html =
-          heading(run.height > recordAtStart ? 'Neuer Rekord!' : 'Weich gelandet') +
+          heading(run.height > recordAtStart ? 'Neuer Rekord!' : run.defeatedBy ? 'Keine Herzen mehr' : 'Weich gelandet') +
+          (run.defeatedBy ? '<p>Letzter Treffer von <strong>' + enemies[run.defeatedBy].name + '</strong></p>' : '') +
           totals([run.height + ' m', 'Höhe'], [run.fish, 'Fischlis'], [run.bestCombo, 'Herzserie']) +
           '<p class="quiet">' +
           (variant === 'daily' ? 'Napf des Tages · ' + dateKey(day) : 'Endloslauf') +
@@ -458,7 +460,10 @@
         case 'queue':
           note(icons[ev.kind].title + ' wartet', 1.2);
           break;
-        case 'heart':
+        case 'heal':
+          note('+1 Leben!', 1.2);
+          break;
+        case 'stitch':
           if (ev.amount === 3) note('Wollnetz bereit!', 1.2);
           break;
         case 'net':
@@ -474,7 +479,20 @@
           note(ev.kind === 'cream' ? 'Schaumsprung!' : 'Hoch mit Brummli!', 0.66);
           break;
         case 'hit':
-          note('Hoppla!', 0.65);
+          note(enemies[ev.kind].name + ' · −1 Leben', 0.9);
+          $('hud').animate([{ boxShadow: 'inset 0 0 32px 7px #ef344b' }, { boxShadow: 'none' }], 420);
+          if (s.motion) {
+            $('canvas').animate(
+              [0, -4, 3, -2, 1, 0].map((x) => ({ transform: 'translateX(' + x + 'px)' })),
+              190,
+            );
+            const broken = document.createElement('span');
+            broken.className = 'broken';
+            broken.textContent = '💔';
+            $('knots').append(broken);
+            broken.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(42px) rotate(20deg)' }], 650)
+              .onfinish = () => broken.remove();
+          }
           break;
         case 'pop':
           note('Plopp! Blase verbraucht', 0.96);
@@ -493,20 +511,22 @@
     $('balance').textContent = run.fish;
     $('toast').hidden = run.time >= toastUntil || mode === 'fall';
     const knots = $('knots');
-    if (knots.dataset.n !== String(run.hearts)) {
-      knots.dataset.n = String(run.hearts);
-      knots.innerHTML = '<i>' + '♥'.repeat(run.hearts) + '</i>' + '♡'.repeat(3 - run.hearts);
-      knots.classList.toggle('full', run.hearts === 3);
-      knots.setAttribute(
-        'aria-label',
-        run.hearts === 3 ? 'Wollnetz bereit' : run.hearts + ' von 3 Maschen',
-      );
+    const status = [run.lives, run.healing, run.netCharge, s.motion].join('-');
+    if (knots.dataset.n !== status) {
+      knots.dataset.n = status;
+      $('lives').innerHTML = '<i>' + '♥'.repeat(run.lives) + '</i>' + '♡'.repeat(3 - run.lives);
+      knots.classList.toggle('last', run.lives === 1 && s.motion);
+      knots.classList.toggle('full', run.netCharge === 3);
+      $('mesh').textContent = run.netCharge === 3 ? 'Netz ✓' : 'Netz ' + run.netCharge + '/3';
+      const progress = run.lives < 3 ? run.healing + ' von 5 Landungen für ein Leben' : '';
+      knots.setAttribute('aria-label', run.lives + ' von 3 Leben, ' + run.netCharge + ' von 3 Maschen. ' + progress);
+      knots.style.setProperty('--healing', 20 * run.healing + '%');
       $('netText').textContent =
-        run.hearts === 3
+        run.netCharge === 3
           ? 'Einmal sicher landen.'
-          : 3 - run.hearts === 1
+          : 3 - run.netCharge === 1
             ? 'Noch eine Mitte.'
-            : 'Noch ' + (3 - run.hearts) + ' mittige Landungen.';
+            : 'Noch ' + (3 - run.netCharge) + ' mittige Landungen.';
     }
     if (section !== run.stage) {
       section = run.stage;

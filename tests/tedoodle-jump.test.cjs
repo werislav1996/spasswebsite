@@ -29,7 +29,7 @@ test('Ted jumps through cushions on the way up and lands only on descent', () =>
   assert.equal(g.landings, 1);
   assert.equal(g.y, g.pads[1].y);
   assert.equal(g.vy, jump);
-  assert.equal(g.hearts, 1);
+  assert.equal(g.netCharge, 1);
   assert.ok(g.freeze > 0);
   g.step(0.1);
   assert.ok(g.y > g.pads[1].y);
@@ -68,12 +68,12 @@ test('world edges join for movement, collisions and collecting a fish', () => {
   g.vx = 0;
   g.fishes = [{ pad: p, y: p.y + 22, offset: 0, value: 1 }];
   g.step(1 / 120);
-  assert.equal(g.hearts, 1);
+  assert.equal(g.netCharge, 1);
   assert.equal(g.fish, 1);
   assert.equal(g.y, p.y);
   g.bounce(p);
   g.collect();
-  assert.equal(g.hearts, 1);
+  assert.equal(g.netCharge, 1);
   assert.equal(g.fish, 1);
 });
 
@@ -83,7 +83,7 @@ test('three fresh centres make one safety net, and game over is terminal', () =>
     g.x = center(p, g.time);
     g.bounce(p);
   }
-  assert.equal(g.hearts, 3);
+  assert.equal(g.netCharge, 3);
   assert.equal(g.bestCombo, 3);
   function miss() {
     g.freeze = 0;
@@ -93,7 +93,7 @@ test('three fresh centres make one safety net, and game over is terminal', () =>
   }
   miss();
   assert.equal(g.rescues, 1);
-  assert.ok(g.net && g.vy > 0 && !g.hearts);
+  assert.ok(g.net && g.vy > 0 && !g.netCharge);
   miss();
   g.step(0.5);
   assert.ok(g.gone);
@@ -240,7 +240,7 @@ function climb(seed, help, closest = false) {
       candidates.at(-1);
     let delta = target ? dx(center(target, g.time + 0.12), g.x) : 0;
     if (g.effects.prop || g.effects.can) delta = dx(center(candidates.at(-1), g.time), g.x);
-    if (!help) g.hearts = 0;
+    if (!help) g.netCharge = 0;
     g.step(1 / 30, Math.max(-1, Math.min(1, delta / 32)));
     for (const e of g.drain()) {
       if (e.type === 'stage') rooms.add(e.stage);
@@ -466,7 +466,8 @@ test('each enemy warns once before moving, respects protection and leaves the ho
     g.updateFoes();
     assert.equal(o.phase, 'active');
     assert.equal(g.drain().filter((e) => e.type === 'foe').length, 1);
-    assert.equal(g.hit, 0.9, kind);
+    assert.equal(g.hit, 1.5, kind);
+    assert.equal(g.lives, 2, kind);
     assert.equal(g.knock, 0.18);
     for (const effect of ['can', 'prop', 'bubble', 'transit']) {
       const [guard, f] = encounter(kind);
@@ -477,9 +478,10 @@ test('each enemy warns once before moving, respects protection and leaves the ho
       else guard.activate(effect);
       guard.updateFoes();
       assert.equal(guard.knock, 0);
+      assert.equal(guard.lives, 3, kind);
       if (effect === 'bubble') {
         assert.equal(guard.effects.bubble, 0);
-        assert.equal(guard.hit, 0.9);
+        assert.equal(guard.hit, 1.5);
         guard.updateFoes();
         assert.equal(guard.knock, 0);
       }
@@ -521,7 +523,7 @@ test('stopped wings and milk foam only bounce falling paws crossing the top', ()
     g.y = top - 1;
     g.updateFoes(top + 1);
     assert.equal(g.vy, jump);
-    assert.equal(g.hearts, 0);
+    assert.equal(g.netCharge, 0);
     assert.equal(g.landings, 0);
     assert.equal(g.drain().filter((e) => e.type === 'stomp').length, 1);
     if (kind === 'cream') assert.ok(o.gone);
@@ -689,4 +691,117 @@ test('each warning and reaction has a distinct sound on the effects bus and hono
     }
     assert.equal(tracks.size, 6);
   }
+});
+
+test('overlapping hits take one life per 1.5 seconds and a full net cannot cancel defeat', () => {
+  const [g, o] = encounter('cream');
+  g.netCharge = 3;
+  g.foes.push({ ...o });
+  for (const f of g.foes) f.phase = 'active';
+  g.y = o.y - 19;
+  assert.equal(g.lives, 3);
+  g.updateFoes();
+  assert.equal(g.lives, 2);
+  for (let i = 0; i < 179; i++) g.timers();
+  g.updateFoes();
+  assert.equal(g.lives, 2);
+  g.timers();
+  g.updateFoes();
+  assert.equal(g.lives, 1);
+  for (let i = 0; i < 180; i++) g.timers();
+  g.vy = -100;
+  g.camera = g.y - 40;
+  g.step(1 / 120);
+  assert.equal(g.lives, 0);
+  assert.equal(g.defeatedBy, 'cream');
+  assert.ok(g.gone);
+  assert.equal(g.rescues, 0);
+  assert.equal(g.netCharge, 3);
+  assert.deepEqual(g.drain().map((e) => e.type), ['hit', 'hit', 'hit', 'over']);
+  g.step(2);
+  assert.deepEqual(g.drain(), []);
+});
+
+test('five fresh centres heal independently of the net without banking at full lives', () => {
+  const g = new Game();
+  const land = (p, offset = 0) => {
+    g.x = center(p, g.time) + offset;
+    g.bounce(p);
+  };
+  const pad = () => ({ ...g.pads[1], used: false, power: null });
+  land(pad());
+  assert.equal(g.healing, 0);
+  g.lives = 2;
+  const first = pad();
+  land(first);
+  land(first);
+  land({ ...pad(), bonus: true });
+  land(pad(), first.w / 3);
+  assert.equal(g.healing, 1);
+  for (let i = 0; i < 3; i++) land(pad());
+  assert.equal(g.lives, 2);
+  assert.equal(g.netCharge, 3);
+  land(pad());
+  assert.equal(g.lives, 3);
+  assert.equal(g.healing, 0);
+  assert.equal(g.netCharge, 3);
+  assert.equal(g.drain().filter((e) => e.type === 'heal').length, 1);
+});
+
+test('targeted attacks respect wrapped coordinates, warnings and the safe corridor', () => {
+  const [bird, b] = encounter('bird', 390);
+  bird.x = 10;
+  bird.updateFoes();
+  bird.x = 300;
+  const dive = foePosition(b, Math.PI / 5.2);
+  assert.ok(Math.abs(dx(dive.x, 10)) < 1e-6);
+  const [fish, f] = encounter('sardine', 390);
+  f.phase = 'active';
+  fish.x = 50;
+  advanceFoe(fish, 120);
+  assert.equal(dx(f.x, 390), enemies.sardine.span);
+  fish.x = 300;
+  advanceFoe(fish, 10);
+  assert.equal(dx(f.x, 390), enemies.sardine.span);
+  const [vacuum, v] = encounter('vacuum', 350);
+  vacuum.x = 70;
+  vacuum.y = v.y - 19;
+  vacuum.updateFoes();
+  assert.equal(vacuum.x, 70);
+  v.phase = 'active';
+  vacuum.updateFoes();
+  assert.ok(vacuum.x < 70);
+  const foam = makeFoe('cream', 100, 100);
+  assert.ok(foePosition(foam, 0.41).y > 160);
+  assert.equal(foePosition(foam, 0.83).y, 100);
+  assert.ok(foePosition(foam, 1.27).y > 160);
+});
+
+test('later encounters get faster and mixed pairs only appear from 500 m', () => {
+  const g = new Game(1);
+  while (g.last.y < 150000) g.make();
+  let pairs = 0;
+  for (const [i, o] of g.foes.entries()) {
+    const prev = g.foes[i - 1];
+    if (prev && o.row - prev.row <= 2) {
+      assert.ok(prev.homeY >= 50000);
+      assert.notEqual(o.kind, prev.kind);
+      pairs++;
+    }
+    if (prev) assert.ok(o.speed >= prev.speed);
+    assert.ok(clearLane(o.kind, o.homeX, o.homeY, g.pads));
+  }
+  assert.ok(pairs > 0);
+  assert.ok(g.foes.at(-1).speed > g.foes[0].speed);
+});
+
+test('a third warning waits until there is room in a high-altitude pair', () => {
+  const g = new Game();
+  g.top = g.y = 52000;
+  g.foes = ['bird', 'plane', 'cream'].map((kind, i) => makeFoe(kind, 20, g.y + 60 + 70 * i));
+  g.updateFoes();
+  assert.deepEqual(g.foes.map((o) => o.phase), ['warn', 'warn', 'waiting']);
+  g.shoo(g.foes[0]);
+  g.updateFoes();
+  assert.deepEqual(g.foes.map((o) => o.phase), ['exit', 'warn', 'warn']);
 });
