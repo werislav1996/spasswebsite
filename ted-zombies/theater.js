@@ -1622,7 +1622,9 @@ function propModel(camera){
         support.position.z+=.072*slide+.086*pulse;
         support.rotation.x-=.57*wind+.35*slide;
         v.charm.position.z=.072*pulse;
-        rig.rotation.x+=.068*pulse;
+        // Keep the fan in view above the sights during aimed fire.
+        rig.rotation.x+=.068*pulse*(1-.64*scope)-.069*kick*scope;
+        rig.position.y-=.022*scope*(kick+.62*pulse);
       }else if(family===4){
         support.position.x-=.085*arc;support.rotation.z+=.55*draw;
         rig.rotation.z-=.27*windBack;rig.position.y-=.035*wind;
@@ -1670,6 +1672,7 @@ function propModel(camera){
       twin.children[v.root.children.indexOf(v.spark)].visible=left&&rawKick>.13;
     }
     camera.fov=70-12*scope+3*run;camera.updateProjectionMatrix();
+    return v.flash;
   };
   view.drink=(id,t)=>{
     glassMat.color.set(tones[id]);badge.material=plaque(['K','M','S','P','F'][id],cream, '',tones[id]);sipAt=t;
@@ -1758,6 +1761,65 @@ function spectralCast(scene){
       q.root.scale.setScalar(Math.min(1,g.age*5,(g.ttl-g.age)*4));
     }
   };
+}
+// One reusable pair of draws for the moving pellets and their short trails.
+// The shot event owns the endpoints. This animation never applies damage.
+class PelletFan{
+  constructor(scene){
+    const count=Math.max(...gear.map(g=>g.pellets));
+    this.tips=new T.InstancedMesh(sphere,flat(cream),count);
+    this.trails=new T.InstancedMesh(boxGeo,flat(gold),count);
+    for(const mesh of [this.tips,this.trails]){
+      mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
+    }
+    this.pose=new T.Object3D();
+    this.paths=[];
+  }
+  clear(){
+    this.paths.length=0;
+    this.tips.visible=this.trails.visible=false;
+  }
+  launch(shot,flash,hands,cam){
+    // Both cameras share a field of view. Sample after this frame's pose and recoil.
+    const local=hands.worldToLocal(flash.getWorldPosition(new T.Vector3()));
+    cam.updateWorldMatrix(true,false);
+    this.clear();
+    this.trails.material=flat(shot.level?R.tierColors[shot.level]:'#f6a852');
+    for(const hit of shot.ends){
+      const end=new T.Vector3(hit.x,hit.y,hit.z);
+      const depth=-end.clone().applyMatrix4(cam.matrixWorldInverse).z;
+      if(depth<=cam.near)continue;
+      // At point blank range keep the same screen origin, in front of the contact.
+      const start=local.clone().multiplyScalar(Math.min(1,.65*depth/-local.z)).applyMatrix4(cam.matrixWorld);
+      const length=start.distanceTo(end);
+      this.paths.push({start,end,length,duration:Math.min(.12,.038+length*.005)});
+    }
+    this.age=0;
+  }
+  update(dt){
+    if(!this.paths.length)return;
+    this.age+=dt;
+    const pose=this.pose;
+    let count=0;
+    for(const {start,end,length,duration} of this.paths){
+      const u=this.age/duration;
+      if(u>=1)continue;
+      const initial=Math.min(.32,.58/length+.06);
+      const head=Math.min(1,initial+(1.08-initial)*u),tail=u*.94;
+      const size=Math.min(.019*length,.012*(1+head*length*.19));
+      pose.position.lerpVectors(start,end,(tail+head)/2);
+      pose.lookAt(end);
+      pose.scale.set(size*.63,size*.63,(head-tail)*length);
+      pose.updateMatrix();this.trails.setMatrixAt(count,pose.matrix);
+      pose.position.lerpVectors(start,end,head);
+      pose.scale.setScalar(size);
+      pose.updateMatrix();this.tips.setMatrixAt(count++,pose.matrix);
+    }
+    for(const mesh of [this.tips,this.trails]){
+      mesh.count=count;mesh.visible=count>0;mesh.instanceMatrix.needsUpdate=true;
+    }
+    if(!count)this.paths.length=0;
+  }
 }
 class Theater{
   constructor(canvas){
@@ -1918,6 +1980,10 @@ class Theater{
           this.fx.push({obj:chip,t:.21+i*.017,vel:new T.Vector3(Math.cos(angle)*1.67,.44+i*.45,Math.sin(angle)*1.67)});
         }
       }
+      if(gear[e.id].pellets>1){
+        this.pendingFan={match:m,shot:e};
+        return;
+      }
       if([1,15,16,17].includes(e.id))return;
       const laser=e.id===10,boxShot=gear[e.id].source==='box';
       const start=new T.Vector3(e.id===0&&e.plus?(e.turn%2?.134:-.134):m.focus?0:.123,-.085,-.8).applyMatrix4(this.camera.matrixWorld);
@@ -1960,6 +2026,7 @@ class Theater{
     const p=m.player,cam=this.camera;this.reduced=opts.reduce;
     if(this.match!==m){
       this.recoil=0;this.ver=-1;this.match=m;this.prop.reset();
+      this.fan?.clear();
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)q.obj.removeFromParent();this.fx=[];
       for(const g of this.loot.values())g.removeFromParent();this.loot.clear()
@@ -2064,11 +2131,17 @@ class Theater{
         cam.rotation.y+=curtain*(won?-.72:.43);
       }
     }
-    this.prop(m,t,this.recoil,cam.aspect,dt,opts);
+    const flash=this.prop(m,t,this.recoil,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
     this.flare.intensity=opts.reduce?0:this.recoil*4.2;
     this.handCam.aspect=cam.aspect;cam.fov=this.handCam.fov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
+    if(this.pendingFan?.match===m&&this.pendingFan.shot.id===m.item.id){
+      this.fan??=new PelletFan(this.scene);
+      this.fan.launch(this.pendingFan.shot,flash,this.handCam,cam);
+      this.fan.update(0);
+    }else if(!m.recovery)this.fan?.update(dt);
+    this.pendingFan=null;
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
     this.actors.forEach((a,i)=>{
       const e=m.enemies[i];if(e&&!(e.cat>0)&&dist(p,e)<36)a.update(e,t,m.effects.freeze>0||e.slow>0||m.projected(e));else a.p.visible=false;
