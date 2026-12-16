@@ -1,0 +1,130 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {MC}=require('../martin-city/game.js');
+const fresh=(free=false)=>{const g=new MC.Game();g.start(free);return g};
+function arrive(g,id){
+ const {x,y}=typeof id==='string'?MC.loc(id):id;
+ for(const v of [g.s.player,g.currentCar()].filter(Boolean))Object.assign(v,{x,y,speed:0});
+ g.update(1/60)
+}
+function take(g,id){
+ if(g.currentCar())g.exitCar(true);
+ const v=g.s.cars.find(v=>v.id===id);
+ Object.assign(g.s.player,{x:v.x-32,y:v.y});
+ assert.ok(g.enterCar(v),id);g.update(1/60)
+}
+test('Eight civilian models, missions and pickups are accessible',()=>{
+ const g=fresh(),types=new Set();
+ for(const v of g.s.cars.filter(c=>!c.traffic&&c.kind==='civil')){
+   assert.ok(g.isClear(v.x,v.y,v.radius),v.id);take(g,v.id);types.add(v.type);
+   assert.ok(g.exitCar())
+ }
+ assert.equal(types.size,8);
+ for(const item of Object.values(MC.book)){
+   if(!item[2])continue;
+   const q=MC.loc(item[2]);assert.ok(g.isClear(q.x,q.y,13),q.label)
+ }
+ for(const q of g.s.pickups)assert.ok(g.isClear(q.x,q.y,13))
+});
+test('A driver stops, leaves the vehicle once and the player keeps it',()=>{
+ const g=fresh(true),v=g.s.cars.find(c=>c.traffic);
+ Object.assign(g.s.player,{x:v.x,y:v.y-34});
+ assert.equal(g.enterCar(v),false);assert.ok(v.brakeAt>0);
+ for(let i=0;i<20;i++)g.update(1/60);
+ assert.ok(g.enterCar(v));assert.equal(v.traffic,false);assert.equal(g.s.wanted,1);
+ assert.equal(g.s.pedestrians.filter(v=>v.driver).length,1);
+ g.exitCar(true);assert.ok(g.enterCar(v));assert.equal(g.s.wanted,1);
+ assert.equal(g.s.pedestrians.filter(v=>v.driver).length,1)
+});
+test('The first heist works with continuous movement, braking and E alone',()=>{
+ const g=fresh(),p=g.s.player;
+ const step=input=>{g.update(1/60,input);g.drainEvents();assert.notEqual(g.s.mode,'failed')};
+ function move(x,y,r=15){
+   const goal={x,y};
+   for(let i=0;i<900;i++){
+     const d=MC.distance(p,goal);if(d<r)break;
+     const k=p.inCar?Math.min(1,d/114):1;
+     step({moveX:(x-p.x)/d*k,moveY:(y-p.y)/d*k,sprint:true})
+   }
+   for(let i=0;i<20&&g.currentCar()?.speed>42;i++)step({brake:true});
+   assert.ok(MC.distance(p,goal)<r+95,'unreachable waypoint '+x+','+y)
+ }
+ const press=()=>step({interactPressed:true});
+ move(350,500);press();move(400,1858,62);move(1580,1900,56);move(1590,1990,40);
+ assert.equal(g.s.passenger,'diana');
+ move(1200,1880,55);move(1200,1120,64);move(794,1060,46);
+ assert.ok(g.s.scene);press();press();assert.equal(p.inCar,null);
+ move(1110,1020);move(1110,790);move(945,787);assert.equal(g.s.bag,true);
+ move(1100,787);move(1100,998);move(815,1044,37);press();
+ assert.equal(g.s.mode,'choice')
+});
+for(const branch of ['garage','pier'])test('Campaign through '+branch+' with a replacement car and a saved game',()=>{
+ const g=fresh();take(g,'park-0');arrive(g,'club');arrive(g,'market');
+ g.update(1/60,{interactPressed:true});g.exitCar(true);arrive(g,'case');
+ assert.ok(g.s.bag);assert.equal(g.s.criminals.length,4);
+ take(g,'park-2');assert.equal(g.s.mode,'choice');g.choose(branch);
+ const disk=JSON.parse(JSON.stringify(g.checkpoint));
+ g.fail('Im Spital');assert.ok(g.restore(disk));
+ assert.equal(g.s.player.inCar,'park-2');assert.equal(g.s.passenger,'diana');
+ assert.ok(g.s.bag);assert.equal(g.s.police[0],g.s.cars.find(v=>v.id==='unit-0'));
+ arrive(g,branch);assert.equal(g.s.mission.phase,'call');
+ assert.equal(!!g.s.garageSlot,branch==='garage');
+ const cash=g.s.cash;g.pay(2,800);assert.equal(g.s.cash,cash);
+ arrive(g,'phone');
+ if(branch==='garage'){
+   assert.equal(g.s.mission.phase,'classic');take(g,'classic');arrive(g,'garage')
+ }else{
+   assert.equal(g.s.mission.phase,'contact');arrive(g,'pier');arrive(g,'station')
+ }
+ assert.equal(g.s.mission.phase,'cab');
+ take(g,'park-6');arrive(g,'station');arrive(g,'ally');arrive(g,'yard');
+ assert.equal(g.s.mission.phase,'rescue');g.update(1/60);assert.equal(g.s.mission.phase,'rescue');
+ g.exitCar(true);arrive(g,'yard');assert.equal(g.s.passenger,'lara');
+ take(g,'park-6');arrive(g,'garage');arrive(g,'phone');
+ assert.equal(g.s.wanted,5);arrive(g,'pier');assert.equal(g.s.mode,'ending');
+ const end=branch==='garage'?'ted':'diana';g.choose(end);
+ assert.equal(g.s.mode,'won');assert.equal(g.s.finish,end);
+ assert.deepEqual(g.s.completed,[1,2,3,4,5,6]);g.roam();assert.equal(g.s.mission.phase,'free');assert.equal(g.s.wanted,0)
+});
+test('Wanted levels escalate, cool down and allow arrest and recovery',()=>{
+ const g=fresh(true);
+ for(let i=1;i<=5;i++){
+   g.setWanted(i);assert.equal(g.s.police.filter(v=>v.active).length,i);
+   assert.equal(!!g.s.barriers.length,i>=4);assert.equal(g.s.police.some(v=>v.active&&v.chief),i>=3)
+ }
+ for(let i=0;i<1000;i++)g.pressure(.1);assert.equal(g.s.wanted,0);
+ g.setWanted(1);Object.assign(g.s.police[0],{x:g.s.player.x+15,y:g.s.player.y});
+ for(let i=0;i<190;i++)g.pressure(1/60);
+ assert.equal(g.s.failure,'Festgenommen');g.recover();assert.equal(g.s.wanted,0);
+ assert.equal(g.s.player.x,MC.loc('police').x);
+ g.s.player.safe=0;g.damage(101);assert.equal(g.s.failure,'Im Spital');g.recover();
+ assert.equal(g.s.health,100);assert.equal(g.s.player.x,MC.loc('shelter').x)
+});
+test('City pickups, inventory, bystanders and replenishment',()=>{
+ const g=fresh(true),s=g.s;
+ for(let i=1;i<=4;i++){
+   const q=s.pickups.find(v=>v.kind===i);arrive(g,q);
+   assert.equal(s.selected,i);assert.ok(q.wait>0);
+   q.wait=0;g.collect(0);q.wait=0;g.collect(0);
+   assert.equal(q.wait,0);assert.equal(s.ammo[i],MC.gear[i].stock*2)
+ }
+ g.cycle();assert.equal(s.selected,0);g.cycle(-1);assert.equal(s.selected,4);
+ const cash=s.cash;g.fall(s.pedestrians[0]);assert.equal(s.cash,cash);
+ assert.equal(s.wanted,2);assert.ok(s.rescue);assert.ok(s.pedestrians[0].down);
+ s.health=44;arrive(g,s.pickups.find(v=>v.kind==='aid'));assert.equal(s.health,100)
+});
+test('Free play jobs can be completed without touching the campaign',()=>{
+ for(const [id,[,start,end,pay]] of Object.entries(MC.jobs)){
+   const g=fresh(true);arrive(g,start);g.interact();assert.equal(g.s.job?.id,id);
+   if(id==='delivery'){arrive(g,end);assert.ok(g.s.job);take(g,'park-5')}
+   arrive(g,end);if(id==='keys')arrive(g,start);
+   assert.equal(g.s.job,null);assert.equal(g.s.cash,pay);assert.equal(g.s.stats.jobs,1);
+   assert.ok(!g.drainEvents().some(e=>e.type==='save'))
+ }
+});
+test('A wreck in free play cannot start the oldtimer mission',()=>{
+ const g=fresh(true);take(g,'classic');g.s.player.safe=0;g.damage(101);
+ assert.equal(g.s.player.inCar,null);assert.equal(g.s.mission.phase,'free');
+ assert.ok(g.isClear(g.s.player.x,g.s.player.y,13))
+});

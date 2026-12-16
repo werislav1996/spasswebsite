@@ -95,7 +95,7 @@ test('Untitled Ted Game reports only residents actually distracted by a meow', (
 });
 
 test('Martin City hands over control immediately and keeps the existing mission transition', () => {
-  const { MC } = load('martin-city', '/* @MC:ENGINE', '/* MARTIN CITY · hand-drawn');
+  const { MC } = require('../martin-city/game.js');
   const game = new MC.Game();
   game.start();
   const s = game.state, car = s.cars[0];
