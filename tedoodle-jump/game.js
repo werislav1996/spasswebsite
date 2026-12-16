@@ -383,8 +383,8 @@
     run = new Game(
       v === 'daily' ? hash('napf-' + d) : Math.floor(Math.random() * 4294967296),
       recordAtStart,
-      // Keep the already issued Napf des Tages on its original two-enemy course.
-      v === 'daily' && d < '2026-12-17',
+      // Daily runs use the six rivals from 16 December, based on their local start date.
+      v === 'daily' && d < '2026-12-16',
     );
     $('home').hidden = true;
     $('playfield').hidden = false;
