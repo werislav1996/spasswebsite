@@ -2,7 +2,9 @@
 // Moving airport props share geometry, including the crowd and baggage train.
 window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
-  const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),165);
+  const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
+  const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,390);
+  people.frustumCulled=false;scene.add(people);
   crowd.frustumCulled=false;scene.add(crowd);
   const lampMat=new T.MeshBasicMaterial({color:0xff4423});
   const strips=new T.InstancedMesh(cube,lampMat,60);
@@ -59,23 +61,68 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
   }
   function crowdAt(time,alarm,escort){
     n=0;
-    for(let i=0;i<12;i++){
-      const line=alarm>=0&&i<6;
-      const base=i<6?0:rise,dir=i%2?1:-1;
-      const x=line?4.92-escort*.925+Math.floor(i/2)*.88:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
-      const z=line?7.18+dir*.52:(i<6?9:-13)+i%3*1.43+(alarm<0?Math.sin(time*.87+i)*1.1:Math.min(14,alarm*2.8)*(base?-1:1));
-      const swing=Math.sin(time*(alarm<0?4:11)+i)*.38;
-      const col=colors[i%5],skin=i%3?0xd9ab80:0x925d42;
-      part(x,base+1,z,.45,.61,.31,col);
-      part(x,base+1.53,z,.33,.37,.31,skin);
-      part(x,base+1.71,z,.37,.14,.36,navy);
-      for(const j of [-1,1]){
-        part(x+.13*j,base+.37,z+.14*j*swing,.16,.7,.2,navy,j*swing);
-        part(x+.287*j,base+1,z-.19*j*swing,.12,.58,.19,col,-j*swing);
+    let index=0;
+    for(let i=0;i<13;i++){
+      const worker=i===12;
+      const line=alarm>=0&&i<6,base=i<6||worker?0:rise,dir=i%2?1:-1;
+      const phone=!worker&&alarm<0&&i%4===0,chat=alarm<0&&i%4===1;
+      const speed=phone||chat?0:alarm<0?.83:1.43;
+      const wave=Math.sin(time*.87+i);
+      const x=worker?Math.sin(time*.33)*4.2+5:line?4.92-escort*.925+Math.floor(i/2)*.88:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
+      const z=worker?14.94:line?7.18+dir*.52:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
+      const yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?-pi/2:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
+      const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
+      const pace=calm?0:Math.sin(time*(alarm<0?5:10)+i)*Math.min(1,speed);
+      const bob=Math.abs(pace)*.038,build=.96+i%3*.06;
+      const col=worker?0xf59728:colors[i%5],skin=[0xac6f4b,0xdca57d,0xf4cda2,0x8e5843][i%4];
+      const hair=[0x472b1f,0x261c1b,0xc19969,0x534944,0xede0c7][i%5];
+      function limb(u,v,w,width,height,depth,color,rot=0,lean=0){
+        unit.position.set(x+c*u+s*w,base+v*scale,z-s*u+c*w);
+        unit.rotation.set(rot,yaw,lean,'YXZ');unit.scale.set(width*build,height*scale,depth);unit.updateMatrix();
+        people.setMatrixAt(index,unit.matrix);if(tint)people.setColorAt(index,paint.setHex(color));index++;
       }
-      part(x+.45*dir,base+.31,z,.33,.54,.33,colors[(i+2)%5]);
-      part(x+.45*dir,base+.66,z,.045,.22,.04,steel);
+      limb(0,1.05+bob,0,.47,.72,.33,col);
+      limb(0,1.27+bob,0,.51,.28,.32,col);
+      limb(0,.8+bob,0,.39,.28,.32,navy);
+      limb(0,1.42+bob,0,.15,.22,.15,skin);
+      limb(0,1.59+bob,.024,.295,.365,.3,skin);
+      limb(0,1.69+bob,-.024,.32,.243,.33,hair);
+      limb(0,1.6+bob,-.086,.31,.29,.21,hair);
+      limb(0,1.57+bob,.167,.052,.067,.044,skin);
+      if(i%3===0)limb(0,1.58+bob,-.189,.21,.23,.16,hair);
+      limb(0,1.13+bob,-.18,.37,.5,.24,colors[(i+3)%5]);
+      for(const side of [-1,1]){
+        limb(side*.062,1.614+bob,.156,.027,.024,.025,0x342c26);
+        const swing=side*pace*.5,raise=Math.max(0,-swing)*.2;
+        limb(side*.101,.618+bob,swing*.18,.21,.52,.248,navy,-swing);
+        limb(side*.105,.283+raise,swing*.39-.026,.164,.482,.188,navy,-swing*.66);
+        limb(side*.105,.076+raise,swing*.53+.04,.18,.147,.315,0x252d35);
+        const call=phone&&side===1;
+        const gesture=worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
+        limb(side*.233,1.154+bob,-swing*.13,.148,.395,.172,col,swing*.8,side*.13);
+        limb(side*.263,(call?1.255:.892+gesture*.23)+bob,call?.129:.045-swing*.29+gesture*.25,.116,.34,.133,col,call?-.55:.26+swing*.55+gesture);
+        limb(side*.26,(call?1.455:.747+gesture*.45)+bob,call?.159:.09-swing*.4+gesture*.43,.113,.147,.115,skin);
+      }
+      if(i%4===0)limb(.205,phone?1.51+bob:-15,.133,.064,.21,.091,0x1d2424);
+      if(worker){
+        const cart=x+s*.86;
+        part(cart,.22,z,1.16,.08,.63,steel);
+        part(cart,.45,z,.63,.39,.48,teal);
+        part(cart,.74,z,.75,.24,.47,0xbd6446);
+        for(const side of [-1,1]){
+          part(x+s*.38,.61,z+side*.27,.043,.91,.042,steel);
+          for(const q of [-1,1])part(cart+q*.41,.13,z+side*.235,.139,.2,.1,navy);
+        }
+        part(x+s*.38,1.02,z,.08,.05,.62,navy);
+        continue;
+      }
+      const ux=x+c*.399-s*.21,uz=z-s*.399-c*.21;
+      part(ux,base+.316,uz,.32,.502,.32,colors[(i+2)%5]);
+      part(ux,base+.636,uz,.034,.22,.041,steel);
+      for(const q of [-1,1])part(ux+q*.11,base+.065,uz,.06,.1,.17,navy);
     }
+    people.count=index;people.instanceMatrix.needsUpdate=true;
+    if(tint)people.instanceColor.needsUpdate=true;
     const x=calm?12:14-(time*1.6)%28;
     for(let k=0;k<3;k++){
       const u=x+k*1.42;
@@ -92,7 +139,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     const active=stage>=2,plane=stage>=6,a=calm?0:time;
     const flash=calm?1:.75+.25*Math.sin(time*4);
     const t=active?(calm?10:time-alarm):-1;
-    crowd.visible=!active||stage===2&&escort<16;
+    people.visible=crowd.visible=!active||stage===2&&escort<16;
     if(crowd.visible&&(!low||last!==Math.floor(time*15))){
       crowdAt(a,t,escort);last=Math.floor(time*15);
     }

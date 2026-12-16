@@ -29,7 +29,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   const flareShape=new T.OctahedronGeometry(1);
   const matrix=new T.Matrix4(),normals=new T.Matrix3(),p=new T.Vector3(),n=new T.Vector3();
   const uvw=new T.Vector3(),rot=new T.Quaternion(),euler=new T.Euler(),col=new T.Color();
-  return function character(role,gearId){
+  return function character(role,gearId,cameo=false){
     const [jacket,trim,pants,cap]=uniforms[role]||uniforms.security;
     const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=role==='ground';
     const crew=role==='crew',captain=role==='captain',formal=crew||captain;
@@ -104,6 +104,10 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         shape(body,box,side*.157,.278,.144,.071,.43,.043,dark,0,0,-side*.143);
         shape(body,box,side*.138,.079,.164,.139,.138,.061,armored?0x30383e:0x122d41);
         shape(body,box,side*.138,.12,.199,.134,.024,.018,metal);
+      }
+      if(captain||crew){
+        for(let k=0;k<(captain?4:2);k++)
+          shape(body,box,side*.233,.518,-.062+k*.037,.081,.01,.016,trim);
       }
       if(!crew)shape(body,box,side*.234,.492,-.013,.151,.04,.142,trim,0,0,-side*.17);
       const sxArm=side*(width*.5+.024);
@@ -215,7 +219,19 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       }
       joints[prop].rotation.set(.128-.194*ready-.073*shot+.035*stride,-.12*ready,.02*breath);
       joints[prop].position.y=centers[prop].y+.034*ready;
-      kit.visible=drop===0;
+      kit.visible=!cameo&&drop===0;
+      if(cameo){
+        for(const arm of arms){
+          joints[arm.shoulder].rotation.x=.63+stride*arm.side*.45;
+          joints[arm.elbow].rotation.x=.31;
+        }
+        joints[head].rotation.y=.27+.16*breath;
+      }else if(captain){
+        joints[head].rotation.z+=.073*breath;
+        chest.rotation.z+=.055*stride;
+      }
+      face.scale.y=1-.043*flinch+.012*breath;
+      face.rotation.z=.04*flinch;
       flash.visible=shot>.42&&!calm&&drop===0;
       if(flash.visible){flash.scale.set(.105*shot,.14*shot,.218*shot);flash.rotation.z=time*71;}
       material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);

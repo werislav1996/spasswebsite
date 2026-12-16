@@ -1,5 +1,5 @@
 'use strict';
-// Original score. The three buses share one context and respond to the pause menu.
+// Stream the supplied theme. Keep the small synthesized score available for offline fallback.
 window.createBoardingSound=function(ctx){
   const fx=ctx.createGain(),music=ctx.createGain(),room=ctx.createGain();
   for(const node of [fx,music,room])node.connect(ctx.destination);
@@ -10,10 +10,44 @@ window.createBoardingSound=function(ctx){
   source.buffer=rain;source.loop=true;source.connect(filter);filter.connect(room);source.start();
   const engine=ctx.createOscillator(),hum=ctx.createGain();
   engine.type='triangle';engine.frequency.value=49;engine.connect(hum);hum.connect(room);engine.start();
-  let zone=-1,quiet=false;
+  const theme=new Audio('theme.mp3?v=3.0'),level=ctx.createGain();
+  theme.loop=true;theme.preload='auto';theme.playsInline=true;
+  const stream=ctx.createMediaElementSource(theme);stream.connect(level);level.connect(music);
+  let zone=-1,quiet=false,failed=false,active=false,ducked=false,volume=0;
+  function play(){
+    if(quiet||!volume||failed||!theme.paused||active)return;
+    active=true;
+    theme.play().catch(e=>{if(e.name!=='AbortError'&&!quiet)failed=true;}).finally(()=>active=false);
+  }
+  theme.onerror=()=>{failed=true;};
+  function duck(v){
+    ducked=v;
+    level.gain.setTargetAtTime(v?.16:.76,ctx.currentTime,v?.035:.27);
+  }
+  duck(false);
+  const delay=ctx.createDelay(.5),echo=ctx.createGain();
+  fx.connect(delay);delay.connect(echo);echo.connect(ctx.destination);
+  delay.delayTime.value=.092;echo.gain.value=.085;
+  function step(surface,side,pace){
+    if(quiet)return;
+    const floor=surface===0,at=ctx.currentTime;
+    const out=ctx.createGain(),noise=ctx.createBufferSource(),f=ctx.createBiquadFilter();
+    noise.buffer=rain;f.type='bandpass';f.frequency.value=[390,1630,850,240][surface];
+    f.Q.value=surface===1?1.38:.66;
+    out.gain.setValueAtTime(.0001,at);
+    out.gain.linearRampToValueAtTime((floor?.125:.088)*(1+pace*.3),at+.009);
+    out.gain.exponentialRampToValueAtTime(.0001,at+.155);
+    noise.connect(f);f.connect(out);
+    if(ctx.createStereoPanner){
+      const pan=ctx.createStereoPanner();pan.pan.value=side*.27;out.connect(pan);pan.connect(fx);
+    }else out.connect(fx);
+    noise.start(at,Math.random()*2,.17);
+  }
   function mix(prefs,muted,paused){
     const at=ctx.currentTime;
-    quiet=muted||paused;
+    quiet=muted||paused;volume=prefs.music;
+    if(quiet||!volume)theme.pause();else play();
+    echo.gain.setTargetAtTime(quiet?0:[.16,.11,.08,.043][Math.max(0,zone)],at,.035);
     fx.gain.setTargetAtTime(muted?0:prefs.fxLevel/100,at,.012);
     music.gain.setTargetAtTime(quiet?0:prefs.music/100,at,.04);
     room.gain.setTargetAtTime(quiet?0:prefs.fxLevel*.00062,at,.11);
@@ -30,6 +64,8 @@ window.createBoardingSound=function(ctx){
     const next=stage<2?0:stage<5?1:stage===5?2:3;
     if(next===zone)return;
     zone=next;
+    delay.delayTime.setTargetAtTime([.14,.105,.068,.034][zone],ctx.currentTime,.07);
+    echo.gain.setTargetAtTime(quiet?0:[.16,.11,.08,.043][zone],ctx.currentTime,.05);
     const now=ctx.currentTime;
     filter.frequency.setTargetAtTime([780,1260,2060,340][zone],now,.35);
     hum.gain.setTargetAtTime([.075,.13,.24,.42][zone],now,.38);
@@ -38,6 +74,7 @@ window.createBoardingSound=function(ctx){
   const themes=[[0,7,10,14,12,7,5,3],[12,10,7,5,3,7,10,12],[0,7,12,3,7,15,12,7],[0,12,7,10,15,7,12,19]];
   function bar(beat,level,stage){
     setRoom(stage);
+    if(!failed)return;
     const root=[73.42,58.27,65.41,55][beat>>3];
     if(beat%8===0){
       note(root,2.8,.084);note(root*1.5,2.5,.04,.066,'sine');
@@ -47,6 +84,6 @@ window.createBoardingSound=function(ctx){
     if(level===3&&beat%4===3)note(370,.08,.035,0,'triangle',.36);
     if(beat%8===4)note(root*4,1.17,.019,.08,'sine');
   }
-  function victory(){[220,329.63,440,554.37,659.25,880].forEach((hz,i)=>note(hz,1.58,.088,.19*i));}
-  return {mix,bar,fx,victory};
+  function victory(){if(!failed)return;[220,329.63,440,554.37,659.25,880].forEach((hz,i)=>note(hz,1.58,.088,.19*i));}
+  return {mix,bar,fx,victory,duck,step};
 };

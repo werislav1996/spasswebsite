@@ -1,0 +1,78 @@
+#towerControl,#sorting{background:transparent}
+#sorting .sort-lanes{inset:0}
+#sorting .sort-lanes button{min-width:0}
+#sorting .sort-lanes strong{position:absolute;top:var(--tagY);left:50%;transform:translate(-50%,-50%);background:#fff5d9;color:#14262a;font:900 clamp(14px,min(3.5vw,6vh),40px)/1.12 monospace;letter-spacing:-.055em;white-space:nowrap;padding:.17em .28em;box-shadow:0 2px 7px #10141066;pointer-events:none}
+#sorting .sort-lanes small{display:block;color:#445043;font:700 clamp(10px,min(1.45vw,3vh),18px) Arial;letter-spacing:0;text-transform:none}
+#sorting .sort-lanes button.is-right strong{opacity:0}
+#sorting .sort-lanes button.is-wrong strong{background:#ff8c67}
+#towerControl .tw-node{display:grid;place-items:center;width:clamp(48px,11vw,98px);height:clamp(44px,12vh,85px);border-radius:2px}
+#towerControl .tw-node b{background:#0a1c20ec;border-bottom:2px solid #ffce66;font:800 clamp(14px,2.35vw,23px) monospace;color:white;letter-spacing:.04em;padding:2px 6px}
+#towerControl .tw-node[aria-pressed=true] b{background:#98ffc6;color:#091b16}
+#towerControl .tw-node[hidden],#cab[hidden]{display:none}
+#cab{position:absolute;display:flex;justify-content:space-between;bottom:5%;left:4%;right:4%;align-items:end;gap:8px}
+#cab div{display:grid;grid-template-columns:repeat(3,46px);gap:4px}
+#cab button{font-size:18px;touch-action:none}
+#cab [data-dir=KeyW]{grid-area:1/2}
+#cab [data-dir=KeyA]{grid-area:2/1}
+#cab [data-dir=KeyD]{grid-area:2/3}
+#cab [data-dir=KeyS]{grid-area:2/2}
+#towerControl #console{font-size:13px;background:var(--amber);color:#15211b}
+@media(orientation:portrait){#sorting .sort-lanes strong{max-width:96%;padding:.26em}#sorting .sort-lanes small{font-size:9.5px}}
+
+/* Flight instruments */
+:root{--signal:#fdcb60;--night:#111b17;--field:#cbd6ae}
+#brief:not(.landing),#panel{background:linear-gradient(90deg,#08120ff7,#101e17bb 46%,#0d150f33)}
+#brief:not(.landing) article{border-left:2px solid #b9cfa666;padding-left:clamp(13px,2vw,36px)}
+#brief small,#logbook small,#itinerary small{color:var(--field);letter-spacing:.15em}
+#brief #go{background:#ffce62;color:#172219;letter-spacing:.08em}
+#brief #briefNav button,#brief .settings>*{background:#13211deb;border-color:#91a99569}
+#map{border-radius:50%;width:clamp(65px,12.5vmin,106px);box-shadow:0 0 0 3px #1f35294a;filter:sepia(.23) hue-rotate(14deg)}
+#objective,#status,#ammo,#notice,#timer,#place,#ribbon,#stamp,#saved{background:linear-gradient(90deg,#0f1713c9,#11201869 76%,transparent);text-shadow:0 1px 3px #000;border-color:#c2d681}
+#objective,#status,#ammo,#place,#map{transition:opacity .24s}
+#hud #objective b,#hud #place,#hud #notice b{color:#d8e6b2}
+#hud.minimal #objective{opacity:.65}
+#hud.minimal #place,#hud.healthy #status,#hud.aim #reserve{opacity:0}
+#hud.minimal #map{opacity:.77}
+#hud #ammo{background:linear-gradient(270deg,#09150fe0,transparent);border-right:2px solid #d0d9bb8a;padding-right:10px}
+#hud #ribbon{color:#f6f8df;letter-spacing:.13em;background:linear-gradient(90deg,transparent,#0c160edf 22% 78%,transparent);padding:7px 22px;border-bottom:1px solid #f0c75a}
+#controls #pause,body:has(#hud:not([hidden])) #exit{background:#0d1e1878;border:1px solid #d7dfbb4d;color:#ebefdc;font:700 11px monospace;letter-spacing:.08em}
+#hud #slate{position:absolute;left:6vw;bottom:26%;color:#f4f4de;font:700 clamp(11px,1.7vw,21px)/1.55 monospace;text-shadow:1px 2px 4px #000;letter-spacing:.07em;background:linear-gradient(90deg,#0b130fcb,transparent);padding:6px 16px;border-left:2px solid #e6c76a;visibility:visible}
+#slate b{color:#ffd178}#slate span{display:block;animation:transmit .36s both}
+#slate span:nth-child(2){animation-delay:.44s}#slate span:nth-child(3){animation-delay:.91s}#slate span:last-child{animation-delay:1.37s}
+@keyframes transmit{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#hud:has(#slate:not([hidden])) #ribbon{display:none}
+#placeKeys{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:51;display:flex;align-items:center;gap:6px;color:white;background:#101d17ed;padding:7px;font-size:12px;width:max-content;max-width:98vw}
+#placeKeys button{font-size:11px;padding:5px}
+body.adjusting #touch{position:fixed;inset:0;z-index:50;background:#0e1915e3}
+body.adjusting #touch button{display:flex;align-items:center;justify-content:center;touch-action:none}
+body.adjusting #pad{touch-action:none}
+#touch #duck,#touch #jump{left:calc(var(--l) + 122px);width:49px;height:49px;bottom:calc(var(--b) + 60px);font-size:10px}
+#touch #jump{bottom:calc(var(--b) + 118px)}
+#touch #duck[aria-pressed=true]{background:#3a5533;border-color:#d2ed99}
+#touch #switch{font-size:9px}
+@media(orientation:portrait){
+ #touch #duck,#touch #jump{left:var(--l);bottom:calc(var(--b) + 231px)}
+ #touch #jump{left:calc(var(--l) + 62px)}
+ #hud #slate{bottom:42%;left:4vw}
+ #brief:not(.landing){background:linear-gradient(0deg,#091410f5,#091410b0 60%,transparent)}
+}
+@media(max-height:390px) and (orientation:landscape){#touch #jump{bottom:calc(var(--b) + 120px)}}
+@media(prefers-reduced-motion:reduce){#slate span{animation:none}#objective,#status,#ammo,#place,#map{transition:none}}
+
+#brief .settings{display:flex;flex-wrap:nowrap;gap:5px}
+#brief .settings label{display:flex;min-width:0;flex:1;align-items:center;justify-content:space-between}
+#brief .settings select{min-width:0;max-width:100%;flex:1;width:8em}
+#brief .settings button{flex-shrink:0;white-space:nowrap}
+#brief #voice,#brief #audio{letter-spacing:0;padding:6px 9px}
+#touch #switch{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+body:not(.adjusting) #touch.carry button{visibility:hidden}
+body:not(.adjusting):has(#hud.cinematic) #touch{opacity:.08}
+body.adjusting #touch #switch{display:flex}
+#placeKeys button{white-space:nowrap}
+#musicName{padding:6px 0;color:var(--field)}
+@media(max-width:610px),(max-height:450px){
+ #brief .settings label{font-size:0;padding:0 4px}
+ #brief .settings select{font:700 11px Arial}
+ #brief #audio,#brief #voice{font-size:11px}
+ #brief .settings>*{min-height:34px}
+}

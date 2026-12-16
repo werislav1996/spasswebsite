@@ -67,7 +67,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     foot.position.set(x,y+.037,z);
     const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
     body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038;
-    head.rotation.z=.046*Math.sin(tick*1.85);
+    head.rotation.z=.046*Math.sin(tick*1.85)+(talk?.07*Math.sin(tick*7.1):0);
+    head.rotation.y=(talk?.09:.19)*Math.sin(tick*(talk?4.4:1.38));
+    body.rotation.z=.038*stride;
+    body.rotation.y=.078*stride;
     head.rotation.x=.036*Math.sin(tick*4)+(talk?.048*Math.sin(tick*15):0);
     tail.rotation.z=.27*Math.sin(tick*2.25)-.12;
     arms[0].rotation.z=-.14;arms[0].rotation.x=stride*.55;

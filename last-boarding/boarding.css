@@ -30,7 +30,8 @@ body{--lime:#ffd350}
 #notice.diana:before{content:'';position:absolute;left:7px;top:50%;transform:translateY(-50%);width:29px;height:35px;background:url('../assets/cast/diana.webp') center/contain no-repeat}
 #notice.diana b{color:#ffc3a7}
 #notice:empty{display:none}
-#hud.still #ammo,#hud.still #reticle,#touch.still button{display:none}
+#hud.still #ammo,#hud.still #reticle{display:none}
+body:not(.adjusting) #touch.still button:not(#jump):not(#duck){visibility:hidden}
 #fx.alert{background:radial-gradient(ellipse,transparent 52%,#71150966)}
 @media(orientation:portrait),(max-width:700px) and (min-height:530px){
  #brief.landing{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start}
@@ -86,7 +87,7 @@ body{--lime:#ffd350}
 @media(orientation:landscape) and (max-height:330px){#brief.landing #help{margin:4px 0}}
 @media(max-width:360px){.landing article{padding:13px 5vw}.landing #intro{font-size:14px}}
 
-#hud.cinematic>*:not(#notice):not(#stamp){visibility:hidden}
+#hud.cinematic>*:not(#notice):not(#stamp):not(#slate){visibility:hidden}
 #hud.cinematic{border-block:6vh solid #030a0e}
 #hud.cinematic #notice{bottom:5%}
 

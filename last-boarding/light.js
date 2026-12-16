@@ -132,7 +132,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
-    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v1';
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v3';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.tedFloor={value:shadows};
       shader.uniforms.tedGrain={value:finish};
@@ -164,9 +164,40 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             outgoingLight+=vec3(.46,.32,.145)*spec*sun;
           }
         }
-        if(tedQuality>1.5){
-          vec2 finishUV=w.xz*.86+vec2(w.y*.23,w.y*.92);
-          outgoingLight*=.83+.34*texture2D(tedGrain,finishUV).r;
+        if(tedQuality>.5){
+          vec3 ray=normalize(w-cameraPosition);
+          vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+          vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
+          vec2 uv=faceUV*.54;
+          float fine=texture2D(tedGrain,uv).r;
+          float haze=texture2D(tedGrain,uv*.14).g;
+          float wear=texture2D(tedGrain,vec2(uv.x*.18,uv.y*3.)).r;
+          outgoingLight*=.82+.20*fine+.16*haze;
+          float baseY=w.z< -5.?tedRise:0.;
+          float above=w.y-baseY;
+          if(N.y<.2){
+            // Brushed trim, wall joins and contact at the skirting.
+            float panel=abs(fract(faceUV.x*.66)-.5);
+            float line=smoothstep(.483,.498,panel)*(1.-smoothstep(6.,15.,length(w-cameraPosition)));
+            outgoingLight*=mix(.56,1.,smoothstep(-.04,.38,above))*(1.-.24*line);
+            outgoingLight+=vec3(.034,.047,.049)*pow(1.-abs(dot(normal,normalize(vViewPosition))),3.)*wear;
+          }else if(abs(above)<.04&&w.z> -27.){
+            // Project the ceiling lights onto polished slabs along the reflected view ray.
+            float depth=max(.085,-ray.y);
+            vec2 reflected=w.xz+ray.xz*(8.25-w.y)/depth;
+            vec2 tile=abs(fract((reflected-vec2(0.,.5))/vec2(6.,3.))-.5);
+            float shine=(1.-smoothstep(.24,.49,tile.x))*(1.-smoothstep(.018,.155,tile.y));
+            float fade=smoothstep(.1,.46,depth)*(.52+.48*fine);
+            outgoingLight+=vec3(.27,.25,.19)*shine*fade;
+            outgoingLight*=.92+.17*wear;
+            if(w.x< -16.){
+              float pool=pow(.5+.5*cos((w.x+16.55)*2.0944),3.);
+              outgoingLight*=.62+.38*pool;
+              outgoingLight+=vec3(.13,.17,.16)*pool*exp(-abs(w.z+10.44)*.76);
+            }
+          }else if(w.z< -28.&&abs(above)<.05){
+            outgoingLight*=.71+.45*texture2D(tedGrain,faceUV*2.6).r;
+          }
         }
         #include <opaque_fragment>
       `);
@@ -190,10 +221,30 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     m.color.setHex(0xffffff);m.map=reflection;m.opacity=.31;m.needsUpdate=true;
     glazing.push(mesh);
   }
+  const dust=new T.BufferGeometry(),positions=[];
+  for(let i=0;i<420;i++)positions.push(random()*30-15,random()*5+1,random()*36-17);
+  dust.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  const motes=new T.Points(dust,new T.PointsMaterial({size:.022,transparent:true,opacity:.46,color:0xffe4b0,depthWrite:false}));
+  scene.add(motes);
+  const beams=new T.Group(),paperBeam=paper(128,128);
+  const beamFade=paperBeam.createLinearGradient(0,0,128,0);
+  for(const [n,opacity] of [[0,0],[.1,.55],[.56,.89],[.88,.52],[1,0]])beamFade.addColorStop(n,'rgba(255,238,189,'+opacity+')');
+  paperBeam.fillStyle=beamFade;paperBeam.fillRect(0,0,128,128);
+  const beamMat=new T.MeshBasicMaterial({map:new T.CanvasTexture(paperBeam.canvas),opacity:.074,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
+  const plane=new T.PlaneGeometry(1,1);
+  for(const z of [-15,-12,-9,7,10,13,16]){
+    const m=new T.Mesh(plane,beamMat);
+    m.position.set(11.6,z<0?5.5:4.25,z);m.scale.set(1.55,11,1);m.rotation.set(-.32,.44,-.86);
+    beams.add(m);
+  }
+  scene.add(beams);
   let previous=-1;
   return (time,player,level,stage)=>{
     sky.position.copy(camera.position);
     const tier=level??(mobile?1:2);
+    beams.visible=tier>0&&stage<5;
+    motes.visible=tier>0&&stage<5;
+    if(!calm){motes.position.set(Math.sin(time*.39)*.47,.22*Math.sin(time*.58),Math.sin(time*.27)*.57);}
     if(tier!==previous){
       previous=tier;quality.value=tier;
       for(const pane of glazing)pane.visible=tier>0;
