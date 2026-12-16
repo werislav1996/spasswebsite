@@ -49,7 +49,7 @@ root.installMartinExtras=function(MC){
      if(!Number.isInteger(e?.index)||!Number.isInteger(e.part)||!episodes[e.index]?.[5][e.part]||
        data.goal?.id!==place(data,currentStep(data)[0]))return false
    }
-   if(!data.roads||!['vertical','horizontal','passages'].every(k=>Array.isArray(data.roads[k])&&data.roads[k].length)||
+   if(!data.roads||!['vertical','horizontal','passages'].every(k=>Array.isArray(data.roads[k])&&(data.roads[k].length||data.oldTown&&k==='passages'))||
       !['barriers','criminals','buildings','pickups','pedestrians','ammo','completed'].every(k=>Array.isArray(data[k])))return false;
    if(!data.assets)return !data.edition;
    const a=data.assets;
@@ -68,7 +68,7 @@ root.installMartinExtras=function(MC){
        color:m.color,radius,speed:0,health:100,stun:0,damageCooldown:0,active:true,traffic:false,occupied:false,
        owned:false,route:[],routeIndex:0,path:[],pathTimer:0,brakeAt:0})
    }
-   s.police.forEach((v,i)=>{v.unit=i;v.livery=v.chief?'chief':i===1||i===4?'van':'patrol';v.color=v.chief?'#bd9248':i===1||i===4?'#54728a':'#cbd1c6'});
+   s.police.forEach((v,i)=>{v.unit=i;v.livery=v.chief?'chief':i===3?'motor':i===1||i===4?'van':'patrol';v.color=v.chief?'#bd9248':i===1||i===4?'#54728a':'#cbd1c6'});
    if(legacy&&s.mission.phase==='finale')s.mission.number=15;
    if(legacy&&s.mission.phase==='last')s.mission.title='Kein Anschluss';
  }
@@ -84,6 +84,7 @@ root.installMartinExtras=function(MC){
      const a=Math.atan2(y-dog.y,x-dog.x),stride=Math.min(Math.hypot(dog.x-x,dog.y-y),dt*205);
      if(stride>1){game.moveBody(dog,Math.cos(a)*stride,Math.sin(a)*stride,8);dog.angle=a;dog.step+=stride*.17}
    }
+   if(s.oldTown)return;
    if(!c){
      const i=secrets.findIndex(([x,y],j)=>!s.assets.secrets.includes(j)&&Math.hypot(p.x-x,p.y-y)<34);
      if(i>=0){s.assets.secrets.push(i);s.cash+=120;game.msg('Goldpfote '+s.assets.secrets.length+'/8 · +120 CHF');game.emit('payout');persist(game)}
@@ -106,20 +107,14 @@ root.installMartinExtras=function(MC){
        }else game.msg('Harte Landung')
      }
    }
-   if(!s.talk&&s.time>(s.nextLine||0)&&!s.scene){
-     let line;
-     if(s.flash>.2)line=['martin','Den Kratzer hatte der schon, oder?'];
-     else if(c?.health<38)line=['lara','Das Klappern höre ich bis in die Werkstatt.'];
-     else if(s.passenger==='diana'&&c?.slip>.43)line=['diana','Die Kurve war auch ohne Zugabe schön!'];
-     else if(s.pressure>.35)line=['ted','Im Namen der Pfote. Schluss mit der Rundfahrt!'];
-     if(line){game.say(...line);s.nextLine=s.time+22}
-   }
+
  }
  function persist(game){
    if(game.s.freePlay)game.emit('freeSave');else game.save()
  }
  // Optional work has its own progress so it never replaces a story objective.
  function service(game){
+   if(game.s.oldTown)return;
    const s=game.s,c=game.currentCar();
    if(!s.freePlay||s.job||s.contract||!c)return;
    return Object.keys(services).find(k=>services[k].types.includes(c.type))
@@ -127,7 +122,7 @@ root.installMartinExtras=function(MC){
  function takeJob(game){
    const id=service(game);if(!id)return false;
    const s=game.s;
-   s.contract={id,part:0,started:s.time};game.emit('mission');game.msg(services[id].name);return true
+   s.travelGoal=null;s.contract={id,part:0,started:s.time};game.emit('mission');game.msg(services[id].name);return true
  }
  function stopJob(game){
    const s=game.s;if(s.contract)s.passenger=null;
@@ -179,7 +174,7 @@ root.installMartinExtras=function(MC){
  const needs={taxi:[3,17],large:[5,7,13,20],medic:[16],van:[5,13]};
  const place=(s,id)=>id==='branch'?s.branch:id==='other'?(s.branch==='garage'?'pier':'garage'):id;
  function chapter(game,index=0,part=0){
-   const s=game.s,[title,who,line,,faction,steps]=episodes[index],step=steps[part];
+   const s=game.s,[title,who,line,,faction,steps]=episodes[index],step=steps[part];s.travelGoal=null;
    s.episode={index,part};s.goal=loc(place(s,step[0]));
    s.mission={phase:'episode',number:index+6,title,objective:step[1]};
    if(!part){
@@ -210,11 +205,12 @@ root.installMartinExtras=function(MC){
    }
  }
  function roomAt(game){
+   if(game.s.oldTown)return;
    const p=game.s.player;
    return Object.keys(rooms).find(id=>distance(p,loc(id))<100&&(!p.inCar||id==='garage'&&game.currentCar().speed<38))
  }
  function carAt(game){
-   return game.currentCar()||game.s.cars.find(v=>v.active&&v.owned&&v.type!==8&&distance(v,loc('garage'))<116)
+   return game.currentCar()||game.s.cars.find(v=>v.active&&v.owned&&v.type!==8&&distance(v,loc('garage'))<125)
  }
  // Shop mutations are applied to a copy first. A failed browser write leaves the original untouched.
  function transaction(game,offer,write){
@@ -253,9 +249,9 @@ root.installMartinExtras=function(MC){
        const v=s.cars.find(c=>c.id===carID);
        if(!v||v.id===s.player.inCar||v.id==='classic'&&['classic','returnCar'].includes(s.mission.phase))continue;
        add(models[v.type].name+' abholen',0,d=>{
-         const car=d.cars.find(c=>c.id===carID),slot=[1300,1230,1370,1450].find(y=>!d.cars.some(c=>c.active&&c.id!==carID&&Math.hypot(c.x-2050,c.y-y)<64));
+         const car=d.cars.find(c=>c.id===carID),slot=MC.Layout.spare(d,car);
          if(!slot)return 'Alle Stellplätze sind besetzt.';
-         MC.Driving.repair(car);Object.assign(car,{x:2050,y:slot,angle:Math.PI/2,active:true,repair:0,speed:0,owned:true,traffic:false})
+         MC.Driving.repair(car);MC.Layout.park(car,slot);Object.assign(car,{active:true,owned:true,traffic:false})
        })
      }
      for(const type of [9,11,12,19]){
@@ -263,9 +259,10 @@ root.installMartinExtras=function(MC){
        if(s.cars.some(c=>c.id===key))continue;
        add(models[type].name+' kaufen',type===9?500:1500,d=>{
          const original=d.cars.find(c=>c.type===type);
-         const slot=[1300,1230,1370,1450].find(y=>!d.cars.some(c=>c.active&&Math.hypot(c.x-2050,c.y-y)<64));
+         const slot=MC.Layout.spare(d,{type});
          if(!slot)return 'Alle Stellplätze sind besetzt.';
-         const car={...original,id:key,x:2050,y:slot,speed:0,active:true,repair:0,owned:true,purchased:true,tuned:false,color:models[type].color,traffic:false};
+         const car={...original,id:key,active:true,owned:true,purchased:true,tuned:false,color:models[type].color,traffic:false};
+         MC.Layout.park(car,slot);
          MC.Driving.repair(car);d.cars.push(car);d.assets.cars.push(key)
        })
      }

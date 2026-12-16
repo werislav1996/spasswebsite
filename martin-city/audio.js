@@ -9,28 +9,49 @@ const programs=[
  {beat:.127,base:41.2,changes:[0,0,7,3],id:[330,247,392]},
  {beat:.121,base:49,changes:[0,1,-4,-3]}
 ];
-const news={
- Markt:'Markt · Die letzte Rösti ist weg. Der Kiosk bleibt trotzdem offen.',
- Bahnhof:'Bahnhof · Der Nachtzug wartet auf seinen Lokführer. Der steht am Kiosk.',
- Werkhof:'Werkhof · Lara sucht den Besitzer von vier herrenlosen Winterreifen.',
- Hafen:'Hafen · Die Fähre nach Pier 9 legt ab, sobald die Möwen Platz machen.'
-};
-const traffic={
- breakdown:'Verkehr · Panne beim Kiosk. Der Abschleppdienst ist unterwegs.',
- market:'Verkehr · Markttag am Nachtmarkt. Vor der Halle staut es sich.',
- late:'Hafenfunk · Die Lieferung am Hafenwerk hat Verspätung.'
-};
-const adverts=[
- 'Werbung · Kiosk 24. Wir haben alles ausser Öffnungszeiten.',
- 'Werbung · Dianas Club. Heute Eintritt gegen eine gute Ausrede.',
- 'Werbung · Alpenluft im Glas. Jetzt auch in der praktischen Familienpackung.',
- 'Werbung · Laras Garage. Ab drei Dellen gibt’s die vierte gratis.'
+// Idle pitch, loaded pitch rise, coast rise, overtone, filter cut-off and ratio count.
+// Comparisons at constant road speed: Bergfloh has a high, light idle, Lara GT a
+// prominent upper octave, Nachtbus a deep off-octave pulse, Passblitz a bright third.
+const engines=[
+ [64,87,32,2.12,370,4],  // Bergfloh
+ [48,81,28,2.01,298,4],  // Zürisee
+ [42,70,22,1.96,244,4],  // Säntis
+ [51,84,27,2.02,325,5],  // Taxi
+ [68,129,49,2.04,530,5], // Lara GT
+ [38,66,22,1.53,205,4],  // Kurier
+ [43,72,27,1.49,226,4],  // Pick-up
+ [30,45,15,1.51,164,3],  // Nachtbus
+ [53,96,32,2.06,340,5],  // Patrouille
+ [99,113,67,2.93,742,2], // Töffli
+ [87,201,76,3.02,865,6], // Passblitz
+ [74,136,60,2.51,606,5], // Rallye GT
+ [61,101,38,2.08,428,5], // Seebad
+ [35,53,21,1.61,196,4],  // Milchwagen
+ [32,42,16,1.44,148,3],  // Kranwagen
+ [34,57,19,1.47,180,3],  // Feuerwehr
+ [45,78,30,1.68,294,5],  // Ambulanz
+ [55,91,30,2.15,352,5],  // Nacht-Taxi
+ [73,99,45,2.61,604,4],  // Buggy
+ [49,71,24,1.89,243,3],  // Rigi
+ [31,53,17,1.58,173,4]   // Postauto
 ];
-const dispatch=[
- 'Katzenfunk · Ted an alle Streifen. Wer hat meinen Napf auf dem Dach gelassen?',
- 'Katzenfunk · Verdächtiger auf vier Rädern. Nein, das ist mein Dienstwagen.',
- 'Katzenfunk · Funkdisziplin, bitte. Ich höre nur Schnurren.'
+const tones=[
+ null,[223,63,.16,'triangle'],[336,77,.10,'triangle'],[160,48,.21,'sawtooth'],[470,86,.27,'sine'],
+ [880,292,.16,'sine'],[659,987,.24,'triangle'],[494,1047,.11,'square'],[523,196,.38,'triangle']
 ];
+function engineTone(car,spec){
+ const [idle,accel,coast,harmonic,cutoff,gears]=engines[car.type]||engines[1];
+ const rpm=clamp(car.speed/spec.max,0,1.1);
+ const load=clamp((car.motion?.load||0)*.5+.5,0,1);
+ const rev=rpm*gears-Math.min(gears-1,Math.floor(rpm*gears));
+ const hz=idle+(coast+(accel-coast)*load)*(.63*rpm+.37*rev);
+ return {hz,harmonic,cutoff:cutoff+rpm*load*260,level:.04+rpm*(.048+.056*load)}
+}
+function spatial(e,s){
+ const x=(e.x-(s?.player?.x??e.x))/670||0,y=(e.y-(s?.player?.y??e.y))/670||0;
+ const gain=Math.max(0,1-Math.hypot(x,y))**1.3;
+ return {x,y,gain:gain*(s?.talk ? .48 : 1),pan:clamp(x*1.4,-1,1)}
+}
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 class Sound{
  constructor(){
@@ -69,7 +90,7 @@ class Sound{
    if(!this.ctx)return;
    this.scene.stop();this.stopNotes();
    this.rev.gain.cancelScheduledValues(this.ctx.currentTime);this.rev.gain.value=0;
-   this.next=this.road=this.rainAt=this.siren=0;
+   this.next=this.road=this.rainAt=this.siren=this.rotorAt=this.rescueAt=0;
    if(this.state)this.state.broadcast=null
  }
  pause(){
@@ -101,12 +122,16 @@ class Sound{
    source.onended=()=>this.running.delete(voice);
    source.start(t);source.stop(t+len+.02)
  }
- note(f,end,len,amp=.12,type='sine',wait=0,radio=false){
+ note(f,end,len,amp=.12,type='sine',wait=0,radio=false,pan=0){
    const c=this.ctx;if(!c||this.muted)return;
    const t=c.currentTime+wait,o=c.createOscillator(),a=c.createGain();
    o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
    a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(amp,t+.013);a.gain.exponentialRampToValueAtTime(.0001,t+len);
-   o.connect(a).connect(radio?this.music:this.out);this.start(o,t,len,radio)
+   const bus=radio?this.music:this.out;
+   o.connect(a);
+   if(pan&&c.createStereoPanner){const node=c.createStereoPanner();node.pan.value=pan;a.connect(node).connect(bus)}
+   else a.connect(bus);
+   this.start(o,t,len,radio)
  }
  texture(hz,volume,len,attack=.025,q=.65,radio=false){
    const c=this.ctx,t=c.currentTime,source=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();
@@ -116,6 +141,20 @@ class Sound{
    gain.gain.linearRampToValueAtTime(.0001,t+len);
    source.connect(filter).connect(gain).connect(radio?this.music:this.out);
    this.start(source,t,len,radio)
+ }
+ arcadeSound(e){
+   const {x,y,gain,pan}=spatial(e,this.state);if(gain<.008)return;
+   if(e.type==='rival'){this.scene.play('wood',.40*(this.state?.talk ? .48 : 1),{x,y,variant:.23});return}
+   const [a,b,d,wave]=tones[e.id]||tones[1];
+   const ping=(from,to,dur,vol,after=0)=>this.note(from,to,dur,gain*vol,wave,after,false,pan);
+   if(e.type==='reload'){
+     ping(a*.65,a,.083,.078);ping(a,a*1.25,.135,.09,.13);return
+   }
+   ping(a,b,d,e.id===7?.065:.15);
+   if(e.id===5)ping(a*1.5,b*2,d,.074,.033);
+   if(e.id===6)ping(a*.75,b,.11,.092,.117);
+   if(e.id===7)for(let i=1;i<=3;i++)ping(a*(1+i/5),b*(1+i/7),.07,.032,.038*i);
+   if(e.id===8)for(let i=1;i<=2;i++)ping(a,b,d,.096/i,.165*i)
  }
  event(e){
    if(!this.ctx||this.muted)return;
@@ -141,13 +180,13 @@ class Sound{
        this.note(110,32,.71,.42,'sine');this.texture(164,.96,1.2,.036);
        play('clunk',.55,{wait:.23,rate:.74});break;
      case 'collision':play('clunk',.7);play('wood2',.51);break;
-     case 'pulse':play('crack',.33,{rate:[1,1.2,1.52,.73,.56][e.id]});this.note([0,223,336,160,470][e.id],45,.17,.22,'triangle');break;
-     case 'rival':play('wood',.44,{variant:.23});break;
+     case 'pulse':case 'rival':case 'reload':this.arcadeSound(e);break;
+     case 'charge':case 'recharge':this.arcadeSound({...e,type:'reload'});break;
      case 'patrolDoor':play('door',.36);if(e.chief)play('mrr',.39,{wait:.35});break;
      case 'item':
        play('clink');
        if(typeof e.kind==='number'){
-         const pitch=[0,440,494,587,659][e.kind];
+         const pitch=[0,440,494,587,659,740,784,880,988][e.kind]||494;
          this.note(pitch,pitch*1.12,.12,.13,'triangle');
          this.note(pitch*1.5,pitch*2,.19,.09,'sine',.085)
        }else this.note(544,823,.24);
@@ -161,19 +200,43 @@ class Sound{
    }
  }
  engine(car,now,duck){
-   const spec=car&&MC.models[car.type],family=spec&&(spec.family??spec.id);
-   const rpm=car?clamp(car.speed/spec.max,0,1.1):0;
-   const heavy=family===5||family===6||family===7,fast=family===4;
-   const base=spec?.bike?89:heavy?32:fast?58:47;
-   const gears=spec?.bike?5:heavy?3:4;
-   const hz=base*(1+rpm*1.05+(rpm*gears-Math.min(gears-1,Math.floor(rpm*gears)))*.63);
-   this.heavy=heavy;this.bike=spec?.bike;
-   this.low.frequency.setTargetAtTime((spec?.bike?810:heavy?175:fast?480:300)+rpm*110,now,.12);
+   if(!car){this.rev.gain.setTargetAtTime(0,now,.06);return}
+   const spec=MC.models[car.type],family=spec.family??spec.id;
+   const {hz,harmonic,cutoff,level}=engineTone(car,spec);
+   this.heavy=[5,6,7].includes(family);this.bike=spec.bike;
+   this.low.frequency.setTargetAtTime(cutoff,now,.12);
    this.motors[0].frequency.setTargetAtTime(hz,now,.052);
-   this.motors[1].frequency.setTargetAtTime(hz*(heavy?1.509:spec?.bike?3.012:2.014),now,.064);
-   this.rev.gain.setTargetAtTime(car?(.046+rpm*.086)*(duck?.56:1):0,now,.06)
+   this.motors[1].frequency.setTargetAtTime(hz*harmonic,now,.064);
+   this.rev.gain.setTargetAtTime(level*(duck?.49:1),now,.06)
+ }
+ responders(s,now,duck){
+   const level=duck?.33:1;
+   if(s.chopper&&s.chopper.active!==false&&now>=(this.rotorAt||0)){
+     const {pan,gain}=spatial(s.chopper,s);
+     if(gain>.01){
+       for(let i=0;i<3;i++)this.note(74+i,36,.126,.121*gain*level,'triangle',i*.085,false,pan);
+       this.note(139,122,.28,.045*gain*level,'sine',0,false,pan)
+     }
+     this.rotorAt=now+.254
+   }
+   if(!s.responses?.length||now<(this.rescueAt||0))return;
+   let nearest=null;
+   for(const q of s.responses){
+     if(q.phase!=='arrive'&&q.phase!=='leave')continue;
+     const car=typeof q.car==='string'?s.cars.find(v=>v.id===q.car):q.car;
+     if(!car||car.active===false)continue;
+     const pos=spatial(car,s);
+     if(!nearest||pos.gain>nearest.gain)nearest={...pos,fire:q.kind==='fire'||car.type===15}
+   }
+   if(nearest?.gain>.02){
+     const f=nearest.fire?365:624,amp=.089*nearest.gain*level;
+     this.note(f,f*1.01,.32,amp,'triangle',0,false,nearest.pan);
+     this.note(f*1.34,f*1.32,.3,amp,'triangle',.3,false,nearest.pan)
+   }
+   this.rescueAt=now+.69
  }
  environment(s,car,now,duck){
+   this.responders(s,now,duck);
    const gain=duck?.45:1;
    const wet=s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
    if(wet&&now>=this.rainAt){
@@ -202,7 +265,10 @@ class Sound{
    this.road=now+3.25;
    const near=s.cars.find(v=>v.active&&v.traffic&&v.speed>30&&MC.distance(s.player,v)<430);
    if(near)this.scene.play('pass',.26*gain,{x:(near.x-s.player.x)/480,y:(near.y-s.player.y)/480});
-   switch(MC.district(s.player)){
+   switch(s.oldTown?(s.player.y>870?'Hafen':'Altstadt'):MC.district(s.player)){
+     case 'Altstadt':
+       if(Math.abs(s.player.y-560)<185){this.note(940,940,.25,.045*gain,'sine');this.note(745,745,.37,.038*gain,'sine',.19)}
+       else this.scene.play('bird',.098*gain,{variant:.18});break;
      case 'Hafen':
        this.scene.play('water',.24*gain);this.note(136,134,.81,.046*gain,'triangle',.27);break;
      case 'Bahnhof':
@@ -214,27 +280,22 @@ class Sound{
    }
  }
  bulletin(s,channel,duck){
-   const now=s.time,area=MC.district(s.player),event=s.city?.event;
+   const now=s.time;
    if(!channel||duck||s.scene||s.alert||s.pressure>0){
+     if(s.broadcast)this.stopNotes(true);
      s.broadcast=null;return
    }
    if(s.broadcast){
      s.broadcast.left=Math.max(0,this.endsAt-now);
-     if(!s.broadcast.left)s.broadcast=null;
+     if(!s.broadcast.left||!MC.Voices.valid(s,s.broadcast.trigger))s.broadcast=null;
      return
    }
    if(now<this.newsAt)return;
-   let text;
-   if(s.wanted>=2&&this.newsIndex%2===0){
-     text=dispatch[this.newsIndex%dispatch.length]
-   }else if(event&&!event.paused&&traffic[event.kind]&&event!==this.lastTraffic){
-     text=traffic[event.kind];this.lastTraffic=event
-   }else if(this.newsIndex%2===1)text=adverts[(channel-1+Math.floor(this.newsIndex/2))%adverts.length];
-   else if(s.stunt||s.assets?.best?.jump>0&&this.newsIndex%4===2){
-     text='Sport · Neuer Sprungrekord in Martin City. War das wirklich ein Auto?'
-   }else text=news[area];
-   this.newsIndex++;this.newsAt=now+20;this.endsAt=now+5.4;
-   s.broadcast={text,left:5.4};
+   const line=MC.Voices.radio(s,channel,this.newsIndex++);
+   this.newsAt=now+20;
+   if(!line)return;
+   const left=MC.Voices.duration(line.text);this.endsAt=now+left;
+   s.broadcast={id:line.id,text:line.text,trigger:line.trigger,left};
    programs[channel].id.forEach((hz,i)=>this.note(hz,hz,.23,.115,'triangle',i*.105,true))
  }
  musicStep(program,now){
@@ -273,7 +334,7 @@ class Sound{
    const channel=car&&s.radio>=1&&s.radio<=4?s.radio:0;
    const program=s.wanted===5?5:channel;
    if(this.state!==s||this.channel!==channel||this.program!==program){
-     if(this.state!==s){this.lastTraffic=null;this.newsIndex=0}
+     if(this.state!==s)this.newsIndex=0
      this.channel=channel;this.state=s;this.program=program;this.beat=0;this.next=now;
      this.stopNotes(true);s.broadcast=null;this.newsAt=s.time+3.6
    }
@@ -285,5 +346,6 @@ class Sound{
    if(program&&now>=this.next)this.musicStep(program,now)
  }
 }
-MC.Sound=Sound
+MC.Sound=Sound;
+MC.AudioProfiles={engines,engineTone,spatial,tones}
 })();

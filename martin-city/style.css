@@ -157,3 +157,33 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
  #scene strong{font-size:min(10vw,6vh)}
  #scene p{margin:1.5vh 0;font-size:clamp(14px,2vh,20px)}
 }
+/* Streets of Martin City */
+#scene.lakeside::before{background-image:url(seeufer.png)}
+#talk.dispatch{border-left:4px solid #82b6d8;background:linear-gradient(90deg,#182c3bf7,#101d28ee)}
+#talk.dispatch #speaker::after{content:"  /  POLIZEIFUNK  ▂▅▇";color:#a3d4eb;animation:mcSignal .8s steps(3,end) infinite alternate}
+@keyframes mcSignal{to{opacity:.5}}
+#panel[data-dialog=failed]::before{content:"";display:block;aspect-ratio:3.8;background:linear-gradient(to top,#212727,transparent 42%),url(seeufer.png) 0 14%/200% auto;margin:-4px 0 13px}
+#panel[data-dialog=failed][data-outcome=custody]::before{background-image:linear-gradient(to top,#212727,transparent 42%),url(chapters.png);background-position:100% 83%}
+#panel[data-dialog=gear]{--wheel:min(91vw,76dvh,535px);padding:0;width:auto;max-width:99vw;border:0;overflow:visible;text-align:center;background:none;box-shadow:none}
+#panel[data-dialog=gear] #title,#panel[data-dialog=gear] #bodyText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
+#panel[data-dialog=gear] #choices{
+ position:relative;display:block;width:var(--wheel);height:var(--wheel);margin:10px auto 43px;border-radius:50%;
+ background:radial-gradient(circle,#19272b 0 24%,#d2a368 24.2% 24.6%,transparent 25%),
+ repeating-conic-gradient(from -22.5deg,#b89c7280 0 .55deg,#1b282bf7 .6deg 45deg);
+ box-shadow:0 0 0 2px #d8ad72,0 8px 50px #000b,inset 0 0 28px #0008
+}
+#panel[data-dialog=gear] #choices button{position:absolute;transform:translate(-50%,-50%);min-width:0;width:27%;height:22%;display:flex;gap:1px;align-items:center;justify-content:center;flex-direction:column;text-align:center;font:700 clamp(10px,calc(var(--wheel)*.031),16px)/1.07 Arial,sans-serif;letter-spacing:0;text-transform:none;padding:0;color:#fff2d5;border-radius:16px;outline:none}
+#panel[data-dialog=gear] #choices button::before,#panel[data-dialog=gear] #choices button::after{display:none}
+#panel[data-dialog=gear] #choices button.active{background:#eab76a;color:#101b20;box-shadow:0 0 0 2px #ffe8bd;text-shadow:none}
+#panel[data-dialog=gear] #choices button.equipped:not(.active){box-shadow:0 0 0 1px #fbd994}
+#panel[data-dialog=gear] #choices button:disabled{opacity:.55;filter:grayscale(1)}
+#panel[data-dialog=gear] #choices button:last-child{left:50%;top:calc(100% + 26px);height:34px;min-width:105px;background:#18282a;color:#fae1a7;border:1px solid #ceac78}
+#panel[data-dialog=gear] small{font:700 clamp(10px,calc(var(--wheel)*.028),14px) monospace}
+#panel[data-dialog=gear] canvas{width:49%;max-height:45%;object-fit:contain}
+@media(max-height:450px){
+ #panel[data-dialog=gear]{--wheel:min(84vw,86dvh);padding:0}
+ #panel[data-dialog=gear] #tag{display:none}
+ #panel[data-dialog=gear] #choices{margin:0}
+ #panel[data-dialog=gear] #choices button:last-child{left:119%;top:50%;min-width:66px}
+}
+@media(prefers-reduced-motion:reduce){#talk.dispatch #speaker::after,#hud.cut #scene{animation:none}}

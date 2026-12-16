@@ -5,12 +5,12 @@
 const PI=Math.PI,TAU=2*PI;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const lengths=[53,66,74,68,71,78,73,104,69];
+
 const corners=[];
 for(const x of [400,1200,2000,2800])for(const y of [360,1120,1880])corners.push({x,y});
 const works=[{x:702,y:456},{x:2225,y:1014},{x:1310,y:1470,vertical:true}];
 const scenes=[
- {kind:'breakdown',name:'Pannenhilfe',x:513,y:873},
+ {kind:'breakdown',name:'Pannenhilfe',x:509,y:714},
  {kind:'market',name:'Markttag',x:718,y:1008},
  {kind:'late',name:'Lieferung verspätet',x:2536,y:2001}
 ];
@@ -32,9 +32,9 @@ function campaign(){
  return typeof window==='undefined'?require('./game.js').MC.Extra:root.MC.Extra
 }
 const meetingPoints=[
- {x:2460,y:604,curbX:2558,curbY:839},
+ {x:2390,y:643,curbX:2558,curbY:839},
  {x:2424,y:2118,curbX:2355,curbY:2044},
- {x:1590,y:1387,curbX:1560,curbY:1514}
+ {x:1590,y:1347,curbX:1560,curbY:1514}
 ];
 const contacts={
  shop:[518,747],garage:[2100,1333],station:[2628,758],club:[1462,2042],
@@ -77,12 +77,51 @@ function meet(s){
  const v=s.city.contact;
  if(v.start===null&&dist(v,s.player)<355)v.start=s.time
 }
+const furniture=[
+ ['bin',461,646],['sign',338,751],['barrier',803,1004],
+ ['bin',1902,639],['barrier',2604,1022],['sign',2861,1439],
+ ['bin',1142,1300],['sign',609,1808],['barrier',2098,1650],
+ ['sign',1283,2162],['bin',1878,2062],['barrier',2280,1972]
+];
+function ensureLife(city){
+ if(city.life)return city.life;
+ return city.life={train:0,depot:0,trainPaused:false,depotPaused:false,shelter:0,day:0,
+   props:furniture.map(([kind,x,y])=>({kind,x,y,hit:null,angle:0}))}
+}
+function advanceLife(game,dt){
+ const s=game.s,life=ensureLife(s.city),t=s.time,car=game.currentCar();
+ const flood=s.weather===1||s.weather===4||s.weather===6||(!s.weather&&Math.cos(t/24)>.44);
+ life.day=s.weather===2?1:s.weather===5?0:.5-.5*Math.cos(t/52);
+ life.shelter=clamp(life.shelter+dt*(flood?.52:-.42),0,1);
+ const goal=game.target();
+ const near=(x,y,n)=>goal&&Math.abs(goal.x-x)<n&&Math.abs(goal.y-y)<n;
+ life.trainPaused=!!near(2420,488,110);
+ life.depotPaused=!!near(1820,1516,182);
+ if(!life.trainPaused)life.train=(life.train+dt)%43;
+ if(!life.depotPaused)life.depot=(life.depot+dt)%38;
+ if(s.city.event?.kind==='market'&&(life.day<.21||life.shelter>.6)){
+   // Close the stalls at night or in a storm. The event's original expiry still applies.
+   s.city.event.covered=true
+ }else if(s.city.event)s.city.event.covered=false;
+ for(const prop of life.props){
+   if(prop.hit!=null){
+     if(t-prop.hit>23&&dist(s.player,prop)>140&&!s.cars.some(v=>v.active&&dist(v,prop)<58)){
+       prop.hit=null;prop.angle=0
+     }
+   }else if(car&&car.speed>53&&dist(car,prop)<car.radius+9&&!near(prop.x,prop.y,61)){
+     prop.hit=t;prop.angle=car.angle;game.emit('prop',{kind:prop.kind})
+   }
+ }
+}
+function oldMap(){return typeof window==='undefined'?require('./altstadt.js'):root.MC.Altstadt}
 function init(game){
+ if(game.s.oldTown)return;
  locals(game);
  const s=game.s;
- if(s.city?.version===1)return;
+ if(s.city?.version===1){ensureLife(s.city);return}
  s.city={version:1,next:9,turn:0,event:null,
    bikes:[rider(400,360,0),rider(1200,1120,1),rider(2000,360,2),rider(2000,1120,3)]};
+ ensureLife(s.city);
  const cast=[
    ['kiosk',515,568],['kiosk',513,601],['taxi',2153,623],['taxi',2152,694],
    ...Array.from({length:5},(_,i)=>['club',1640+i*31,2050+(i%2)*6]),
@@ -96,13 +135,15 @@ function init(game){
    if(!v.down)Object.assign(v,{x,y,scared:0})
  }
  // Reuse two occupied vans so they remain ordinary, obtainable civilian vehicles.
- for(const c of s.cars)if(c.traffic){
+ for(const c of s.cars)if(c.active&&c.traffic){
    if(c.id==='traffic-5'){c.service='waste';c.color='#537564'}
    if(c.id==='traffic-13'){c.service='parcel';c.color='#bd8638'}
  }
 }
 function tick(game,dt){
+ if(game.s.oldTown)return oldMap().tick(game,dt);
  const s=game.s,city=s.city,t=s.time;
+ advanceLife(game,dt);
  meet(s);
  if(t>=city.next&&!city.event){
    const def=scenes[city.turn%scenes.length];
@@ -142,76 +183,18 @@ function cycle(game,b,dt){
 }
 // A reserved gap before the crossing lets turning traffic and pedestrians clear it.
 function drive(game,c,dt){
- const s=game.s;
- if(c.stun>0){c.speed=0;return}
- if(c.brakeAt>0){c.brakeAt-=dt;c.speed*=Math.exp(-dt*6);return}
- if(c.serviceWait>0){c.serviceWait-=dt;c.speed=0;return}
- const r=approach(c,35),{ux,uy,d}=r;
- if(d<30){
-   c.routeIndex=(c.routeIndex+1)%c.route.length;
-   c.passedStop=false;c.waited=0;
-   game.driveToward(c,c.route[c.routeIndex],dt,76);
-   return
- }
- const half=(lengths[c.type]||68)/2;
- const gate=119+half-35;
- const signalHead=signal(s.time,r.x,r.y),phase=ux?signalHead.horizontal:signalHead.vertical;
- let speed=c.service?91:c.type===7?98:108+(c.routeIndex%3)*11;
- const ev=s.city.event;
- if(ev&&!ev.paused&&dist(c,ev)<255)speed=Math.min(speed,ev.kind==='market'?40:61);
- // Once the front axle has committed to the junction, finish the turn on amber.
- let limit=d>=gate-1.5&&phase!=='go'?Math.max(0,d-gate):Infinity;
- if(c.service&&!c.passedStop&&d<=369&&d>235){
-   c.passedStop=true;
-   const target=game.target();
-   if(!target||dist(c,target)>180){
-     c.serviceWait=c.service==='waste'?4.6:3.2;c.speed=0;return
-   }
- }
- // Look down this lane, not across the intersection into the parallel carriageway.
- let lateral=0,blocked=false;
- const off=(r.b.x-c.x)*-uy+(r.b.y-c.y)*ux;
- for(const v of s.cars){
-   if(!v.active||c===v)continue;
-   const dx=v.x-c.x,dy=v.y-c.y,forward=dx*ux+dy*uy;
-   if(forward<1||forward>181||forward>d+36)continue;
-   const side=dy*ux-dx*uy;
-   if(Math.abs(side)>45)continue;
-   const gap=forward-half-(lengths[v.type]||68)/2-11;
-   if(v.traffic){
-     limit=Math.min(limit,Math.max(0,gap));blocked=true
-   }else{
-     // Steer around parked vehicles, allowing room to rejoin before turning.
-     const offset=side-off;
-     lateral=offset<0?Math.min(27,offset+48):Math.max(-61,offset-49);
-     speed=Math.min(speed,83)
-   }
- }
- c.waited=blocked&&limit<3?(c.waited||0)+dt:0;
- // Three seconds into a blocked green, check for a clear passing lane.
- if(c.waited>3&&phase==='go'&&d>gate+35){
-   const clear=!s.cars.some(v=>v!==c&&v.active&&
-     Math.hypot(v.x-(c.x+ux*65+uy*53),v.y-(c.y+uy*65-ux*53))<56);
-   if(clear){lateral=-53;speed=48;limit=Infinity}
- }
- if(limit<.15){c.speed=0;return}
- const look=Math.min(95,d);
- const target={x:c.x+ux*look-uy*(off+lateral),y:c.y+uy*look+ux*(off+lateral)};
- if(limit<80)speed=Math.min(speed,Math.sqrt(440*limit));
- if(d<80)speed=Math.min(speed,82);
- c.speed=Math.min(c.speed,limit/dt);
- const moved=game.driveToward(c,target,dt,speed);
- if(limit<=moved+.1)c.speed=0
+ if(!game.s.oldTown&&c.active&&c.traffic)game.driveLane(c,dt)
 }
 // Named actors use the same health, collision and reaction logic as the existing crowd.
 function walk(game,v,dt){
+ if(game.s.oldTown)return oldMap().walk(game,v,dt);
  const s=game.s,t=s.time,role=v.role;
  if(v.driver)return false;
  if(!v.scared&&role!=='cross'&&t>=(v.lookAt||0)){
    v.lookAt=t+.24;
-   const near=s.cars.find(c=>c.traffic&&c.speed>80&&Math.abs(c.x-v.x)<57&&Math.abs(c.y-v.y)<57);
+   const near=s.cars.find(c=>c.active&&c.traffic&&c.speed>80&&Math.abs(c.x-v.x)<57&&Math.abs(c.y-v.y)<57);
    if(near){v.scared=.77;v.recoil=Math.atan2(v.y-near.y,v.x-near.x)}
-   else if(s.city.event?.kind==='market'&&!s.city.event.paused&&role==='stall'&&s.city.event.left<13&&s.city.event.left>12){
+   else if(s.city.event?.kind==='market'&&!s.city.event.paused&&!s.city.event.covered&&role==='stall'&&s.city.event.left<13&&s.city.event.left>12){
      v.scared=.7;v.recoil=v.id%2?PI:0
    }
  }
@@ -259,7 +242,7 @@ function walk(game,v,dt){
    }
    case 'stall':
    case 'port':{
-     const open=event&&!event.paused&&event.kind===(role==='port'?'late':'market');
+     const open=event&&!event.paused&&!event.covered&&event.kind===(role==='port'?'late':'market');
      x+=open?(v.id%2?39:-39):Math.sin(.6*t+v.id)*24;
      face=v.id%2?0:PI;break
    }
@@ -278,6 +261,7 @@ function walk(game,v,dt){
 }
 // street is drawn below moving actors. Roof fittings and speech sit above them.
 function draw(g,view,game,layer){
+ if(game.s.oldTown)return;
  const s=game.s,city=s.city;
  if(!city)return;
  const visible=(x,y,r=120)=>view.visible(x,y,r);
@@ -289,6 +273,8 @@ function draw(g,view,game,layer){
  };
  const local=(x,y,a,fn)=>{g.save();g.translate(x,y);if(a)g.rotate(a);fn();g.restore()};
  const t=s.time,m=view.still?0:t;
+ const circle=dot;
+ const red='#b4452e',ivory='#f1e1bf';
  const amber=Math.sin(m*8)>0?'#ffc045':'#bd6826',ink='#162026';
  g.save();
  if(layer==='street'){
@@ -355,6 +341,99 @@ function draw(g,view,game,layer){
        rect(-10,-10,20,20,ink);label(0,0,group[1],15,group[2])
      })
    }
+   const life=city.life;
+   if(life){
+     const smooth=x=>{const k=clamp(x,0,1);return k*k*(3-2*k)};
+     const actor=(x,y,angle,color,step=0)=>view.person({x,y,angle,color,step:view.still?0:step});
+     // A short regional train stops on its own siding behind the station.
+     if(visible(2418,581,480)){
+       // Recess the siding into the train hall, clear of the new bus loop.
+       g.save();g.translate(2403,588);g.scale(.64,1);g.translate(-2442,-489);
+       rect(2130,469,636,44,'#5e584e');
+       for(let x=2130;x<2764;x+=12)rect(x,468,6,46,'#453e37');
+       for(const y of [476,505]){rect(2130,y,636,5,ink);rect(2130,y,636,2,'#cfccbb')}
+       for(const x of [2130,2680]){
+         rect(x,465,80,53,'#2f393c');rect(x+5,470,70,43,'#687472');
+         for(let j=0;j<5;j++)rect(x+8+j*13,474,7,32,'#899390')
+       }
+       if(!life.trainPaused){
+         const u=life.train;
+         const travel=u<6?smooth(u/6)-1:smooth((u-21)/6);
+         const open=smooth((u-6.3)*1.6)-smooth((u-19.9)*1.6);
+         g.save();g.beginPath();g.rect(2205,455,478,100);g.clip();
+         for(let j=-1;j<=1;j++){
+           const x=2442+travel*479+j*137;
+           local(x,489,0,()=>{
+             rect(-66,-23,135,49,'#152329');rect(-64,-21,129,42,'#dad9c9');rect(-64,-17,129,9,'#b6392b');
+             rect(-63,12,127,8,'#b6392b');rect(-18,-10,36,20,'#586162');
+             for(let l=-13;l<18;l+=6)rect(l,-8,3,16,'#959e95');
+             for(let l=-53;l<60;l+=20)rect(l,-15,14,5,'#2b3d43');
+             rect(-12,9,24,13,ink);rect(-11-10*open,9,11,13,red);rect(10*open,9,11,13,red);
+             if(j===1){rect(51,-18,11,35,'#22343c');rect(61,-12,4,24,'#e5be73')}
+           });
+           if(open>.08){
+             const leave=smooth((u-6.8-Math.abs(j)*.5)/2.5),board=smooth((u-13.5-j*.62)/3);
+             if(leave>0)actor(x+leave*43,500+leave*25,0,'#8d4940',leave<1?m*9:0);
+             if(board<1)actor(x-40+board*40,524-board*24,-.7,'#486f76',board?m*9:0)
+           }
+         }
+         g.restore()
+       }
+       g.restore()
+     }
+     // Forklift, driver and van share one service cycle. All remain cosmetic in the loading bay.
+     if(!life.depotPaused&&visible(1815,1510,277)){
+       const u=life.depot,atBay=smooth(u/5)-smooth((u-24)/5);
+       const van=1820-16*atBay,haul=smooth((u-7)/5)-smooth((u-15)/6);
+       if(u<29){
+         local(van,1512,0,()=>{
+           rect(-42,-20,87,44,ink);rect(-40,-18,82,39,'#d7cdb4');rect(22,-15,12,32,'#243743');
+           rect(-36,-15,52,33,'#8b7250');rect(-31,-9,42,21,'#f2e2bf');label(-10,1,'DEPOT',11,ink);
+           rect(-45,-15,5,6,amber);rect(-45,11,5,6,amber)
+         });
+       }
+       local(1694+haul*83,1512,0,()=>{
+         rect(-18,-14,39,31,ink);rect(-16,-12,30,27,'#de9e3d');
+         for(const k of [-1,1])rect(14,k*8,22,3,'#344043');
+         rect(11,-14,5,30,ink);circle(-6,-1,8,'#f4c367');rect(-10,-7,9,4,'#92753d');
+         if(u>=12&&u<21){rect(18,-11,23,25,'#8a6041');rect(20,-9,19,20,'#bb905e');rect(27,-9,5,20,'#e4c79e')}
+       });
+       if(u>21&&u<32)rect(1710,1500,26,25,'#b38b5c');
+       actor(1750+25*Math.sin(m*.75),1540,PI*1.5,'#ae7131',m*4)
+     }
+     // Awnings cover tables when it rains. The band packs away at closing time.
+     if(visible(701,1524,220)){
+       const rain=life.shelter;
+       rect(591,1477,198,22+22*rain,'#6e3936');
+       for(let x=593;x<784;x+=20)rect(x,1478,9,19+22*rain,'#f3d7b1');
+       for(let j=0;j<3;j++){
+         const x=625+j*63;
+         circle(x+3,1531,15,'#1c1f2177');circle(x,1528,14,'#ae8054');circle(x,1528,11,'#e2bf8b');
+         circle(x-4,1529,4,ivory);circle(x-4,1529,2,'#694631');circle(x+6,1526,3,ivory);
+         if(life.day>.15||j===1)actor(x-19+rain*18,1531-rain*31,rain?PI/2:0,['#ac5b3c','#517279','#ad844b'][j],0)
+       }
+       if(life.day>.2&&rain<.8){
+         actor(556+34*rain,1540-30*rain,0,'#9f6441',m*7);
+         circle(567+34*rain,1545-30*rain,7,'#d49950');line(567+34*rain,1545-30*rain,579+34*rain,1529-30*rain,ink,3);
+         label(553,1518+3*Math.sin(m*4),'♫',16,ivory)
+       }
+     }
+     for(const prop of life.props)if(visible(prop.x,prop.y,80)){
+       const k=prop.hit==null?0:view.still?1:smooth((t-prop.hit)*3.3);
+       local(prop.x+16*Math.cos(prop.angle)*k,prop.y+16*Math.sin(prop.angle)*k,k*(prop.angle+1.12),()=>{
+         rect(-7,-3,21,12,'#20262566');
+         if(prop.kind==='bin'){
+           rect(-10,-10,20,21,ink);rect(-8,-9,16,18,'#4c7169');rect(-11,-10,22,5,'#a3ad91');
+           if(k>.6)for(let i=0;i<4;i++)rect(-17+i*7,-16-i%2*5,5,4,i%2?'#e8dbbe':'#aa7847')
+         }else if(prop.kind==='sign'){
+           rect(-3,-16,6,19,ink);circle(0,-16,10,ivory);circle(0,-16,8,'#446b84');label(0,-16,'P',12)
+         }else{
+           rect(-18,-6,36,11,ink);for(let j=0;j<6;j++)rect(-18+j*6,-5,6,8,j%2?red:ivory)
+         }
+       })
+     }
+   }
+   oldMap()?.gatesArt(g,view,game,false);
    // Kiosk and evening queue.
    if(visible(591,609,150)){
      rect(541,552,32,123,'#1e292a');rect(544,556,28,115,'#c3b598');
@@ -394,16 +473,19 @@ function draw(g,view,game,layer){
      rect(2189,y+31,27,2,'#dfc084');rect(2179,y+8,3,16,ink);rect(2223,y+8,3,16,ink)
    }
    for(const x of [675,2230,2990])if(visible(x,2326,205)){
-     local(x,2326,.26*Math.sin(m*.37+x)+(x===2990?.8:-.85),()=>{
+     const boarding=oldMap()?.ferry(s.time).ramp||0;
+     const slew=x===2990?1.4-.5*boarding:.26*Math.sin(m*.37+x)-.85;
+     local(x,2326,slew,()=>{
        rect(-21,-24,43,54,'#302e2c');rect(-18,-21,36,48,'#696a60');
        for(const k of [-1,1])rect(k*8-2,-47,4,198,'#ce8947');
        for(let j=-42;j<140;j+=14)line(-8,j,8,j+14,'#82532b',3);
        rect(-14,-49,28,27,'#384246');rect(-20,-6,40,31,'#bf6e2e');rect(-16,-2,32,13,'#324047');
-       rect(-11,141,22,12,'#e4a246');dot(0,149,3.7,amber)
+       rect(-11,141,22,12,'#e4a246');dot(0,149,3.7,amber);
+       if(x===2990&&boarding>.01){rect(-13,150,26,25,'#9f6841');rect(-3,150,6,25,ivory)}
      })
    }
    const e=city.event;
-   if(e&&!e.paused&&visible(e.x,e.y,205))local(e.x,e.y,0,()=>{
+   if(e&&!e.paused&&!e.covered&&visible(e.x,e.y,205))local(e.x,e.y,0,()=>{
      if(e.kind==='breakdown'){
        rect(-19,-36,40,76,'#192326');rect(-16,-33,34,69,'#6b7e87');rect(-14,-17,30,42,ink);
        rect(-13,-7,28,23,'#617584');rect(-18,-42,38,17,'#424c52');
@@ -466,7 +548,7 @@ function draw(g,view,game,layer){
        }
        if(v.x>2110&&v.x<2142&&t%9<2.4){rect(v.x-15,v.y-29,30,14,'#e2b250');label(v.x,v.y-22,'TAXI',10,ink)}
      }
-     if(v.role==='stall'&&city.event?.kind==='market'&&!city.event.paused&&city.event.left>12&&city.event.left<16){
+     if(v.role==='stall'&&city.event?.kind==='market'&&!city.event.paused&&!city.event.covered&&city.event.left>12&&city.event.left<16){
        const text=v.id%2?'I bi zerscht gsi!':'Sicher nöd!';
        rect(v.x-55,v.y-31,110,16,'#ebc6a3');label(v.x,v.y-23,text,10,ink)
      }

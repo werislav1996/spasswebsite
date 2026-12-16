@@ -22,9 +22,12 @@ function profile(spec){
 }
 function reset(c){
  c.speed=0;c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[];
+ c.handbrake=false;c.motion=null
 }
 function repair(c){
  c.health=100;c.dents={};c.repair=0;c.stun=0;c.damageCooldown=0;
+ c.revision=(c.revision||0)+1;
+ if(c.motion)c.motion.hood=0
 }
 function dent(c,amount,side){
  const d=c.dents||(c.dents={});
@@ -36,8 +39,9 @@ function damage(game,c,amount,side='front'){
  const s=game.s;
  dent(c,amount,side);
  c.health=Math.max(0,c.health-amount);
+ fragments(s,c,side,amount);
  if(c.health>0)return;
- (s.wrecks||(s.wrecks=[])).push({x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time});
+ (s.wrecks||(s.wrecks=[])).push({id:c.id,revision:c.revision||0,x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time});
  game.emit('wreck');
  game.exitCar(true);
  c.active=false;c.repair=14;reset(c);
@@ -54,8 +58,9 @@ function damage(game,c,amount,side='front'){
  }
  p.safe=Math.max(2,p.safe);
  if(c.id==='classic'&&['classic','returnCar'].includes(s.mission.phase)){
-   repair(c);Object.assign(c,{active:true,x:2550,y:355,owned:false});
-   game.phase('classic');game.msg('Lara hat den Oldtimer zum Polizeihof gebracht.')
+   const ready=game.provide(c,'classic',false);
+   if(!ready)c.repair=2;
+   game.phase('classic');game.msg(ready?'Lara hat den Oldtimer bereitgestellt.':'Lara wartet auf einen freien Stellplatz.')
  }else game.msg('Totalschaden · Ersatzwagen suchen')
 }
 function sideAt(c,nx,ny){
@@ -88,16 +93,17 @@ function step(game,c,spec,dt,input,models=MC.models){
  const s=game.s,p=s.player,phys=profile(spec);
  const x=input.moveX||0,y=input.moveY||0,mag=Math.min(1,Math.hypot(x,y));
  const active=mag>.08,turn=active?angleDiff(Math.atan2(y,x),c.angle):0;
- if(!c.speed)reset(c);
+ if(!c.speed){c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[]}
  // Older checkpoints store speed and heading but have no tyre state.
  if(!Number.isFinite(c.course)){c.course=c.angle;c.slide=0;c.contacts=[]}
  const braking=!!input.brake;
+ c.handbrake=braking;
  const drift=braking&&Math.abs(turn)>.22&&c.speed>72;
  c.slide+=(Number(drift)-c.slide)*(1-Math.exp(-dt*(drift?17:5)));
  const steer=spec.turn*(1+.24*c.slide)*(1-.12*c.speed/spec.max);
  c.angle+=clamp(turn,-dt*steer,dt*steer);
  const target=active?spec.max*mag*(Math.abs(turn)>1?.29:Math.abs(turn)>.52?.69:1):0;
- const tune=c.tuned&&target>c.speed?1.10:1;
+ const tune=target>c.speed?(c.tuned?1.10:1)*(c.fueledUntil>s.time?1.08:1):1;
  if(braking)c.speed=Math.max(0,c.speed-phys.brake*(drift?.53:1)*dt);
  else c.speed+=(target-c.speed)*Math.min(1,dt*(active?spec.acc*tune:2.42));
  if(c.speed<1)c.speed=0;
@@ -155,5 +161,67 @@ function step(game,c,spec,dt,input,models=MC.models){
  }
  c.contacts=contacts
 }
-MC.Driving=Object.freeze({profile,step,damage,reset,repair});
+// Wheel phase follows distance travelled. The signal is armed before a turn
+// and held through it, independently of the player's controls.
+function wheelMotion(v,dt,wet,spec){
+ const m=v.motion??={angle:v.angle,speed:v.speed,roll:0,steer:0,brake:0,
+  indicator:0,signalLeft:0,wiper:0,lean:0,load:0,hood:0};
+ const moving=v.speed>1,rate=angleDiff(v.angle,m.angle)/dt;
+ const accel=(v.speed-m.speed)/dt;
+ const turn=moving?clamp(rate/4.2,-1,1):0;
+ m.angle=v.angle;m.speed=v.speed;
+ m.roll=(m.roll+v.speed*dt)%9;
+ m.load+=(clamp(accel/620,-1,1)-m.load)*Math.min(1,dt*10);
+ m.steer+=(turn*.46-m.steer)*Math.min(1,dt*13);
+ const bike=spec.bike||v.livery==='motor'||v.type===8&&v.unit===3;
+ m.lean=bike&&moving?m.lean+(turn*clamp(v.speed/172,0,1)-m.lean)*Math.min(1,dt*9):0;
+ m.brake=v.handbrake||accel < -55?.24:Math.max(0,m.brake-dt);
+ m.signalLeft=Math.max(0,m.signalLeft-dt);
+ if(v.traffic&&v.route?.length>1){
+   const n=v.routeIndex,p=v.route[n],next=v.route[(n+1)%v.route.length];
+   if(p&&next&&Math.hypot(v.x-p.x,v.y-p.y)<166){
+     const upcoming=angleDiff(Math.atan2(next.y-p.y,next.x-p.x),v.angle);
+     if(Math.abs(upcoming)>.55){m.indicator=Math.sign(upcoming);m.signalLeft=.8}
+   }
+   if(Math.abs(turn)>.35){m.indicator=Math.sign(turn);m.signalLeft=.48}
+ }
+ if(!m.signalLeft)m.indicator=0;
+ const covered=!bike&&v.type!==12&&v.type!==18;
+ if(covered&&wet>.08&&(moving||v.occupied||v.driverPresent)){
+   m.wiper=(m.wiper+dt*(.38+wet*1.17))%1
+ }else if(m.wiper)m.wiper=Math.min(1,m.wiper+dt*1.25)%1;
+ const raised=covered&&(v.dents?.front||0)>.58&&v.health<75;
+ m.hood+=((raised?1:0)-m.hood)*Math.min(1,dt*12);
+}
+function tick(game,dt,models){
+ if(dt<=0)return;
+ const s=game.s,wet=s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):
+   s.weather===6?.35:Number(s.weather===1||s.weather===4);
+ for(const v of s.cars){
+   if(!v.active||!models[v.type])continue;
+   v.driverPresent=s.player.inCar===v.id||v.kind==='police'&&!v.officer;
+   if(v.motion||v.driverPresent||v.traffic||v.speed>0||v.dents?.front)wheelMotion(v,dt,wet,models[v.type]);
+   if(s.player.inCar!==v.id)v.handbrake=false
+ }
+ const keep=(part,seconds)=>{
+   if(s.time-part.at>=seconds||Math.hypot(s.player.x-part.x,s.player.y-part.y)>850)return false;
+   if(!part.id)return true;
+   const v=s.cars.find(c=>c.id===part.id);
+   return !!v&&(v.revision||0)===part.revision
+ };
+ if(s.debris?.length)s.debris=s.debris.filter(part=>keep(part,1.55));
+ if(s.wrecks?.length)s.wrecks=s.wrecks.filter(w=>keep(w,2.3))
+}
+function fragments(s,c,side,amount){
+ if(amount<10&&c.health>0)return;
+ const face=c.angle+({front:0,rear:Math.PI,left:-Math.PI/2,right:Math.PI/2}[side]||0);
+ const pieces=s.debris??=[];
+ for(let i=0;i<(c.health?3:7);i++){
+   const a=face+Math.sin(31*i+s.time)*1.52;
+   pieces.push({id:c.id,revision:c.revision||0,x:c.x+Math.cos(face)*c.radius,y:c.y+Math.sin(face)*c.radius,
+     at:s.time,angle:a,spin:(i%2?-1:1)*(5+i),speed:28+(i*29)%78,color:i%3===0?c.color:i%3===1?'#a2b8b9':'#2a3031'})
+ }
+ if(pieces.length>64)pieces.splice(0,pieces.length-64)
+}
+MC.Driving=Object.freeze({profile,step,damage,reset,repair,tick});
 })(typeof window==='undefined'?module.exports:window);
