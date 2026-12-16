@@ -16,7 +16,9 @@ function open(profile,foes=[{}]){
   };
   const window={boardingGear:Array(8),addEventListener(){}};
   const document={body:{classList:{toggle(){}}},documentElement:{style:{setProperty(){}}}};
-  vm.runInNewContext(source,{window,localStorage,document,innerHeight:700});
+  const location={reload(){}};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../last-boarding/operation.js'),'utf8'),{window});
+  vm.runInNewContext(source,{window,localStorage,document,innerHeight:700,confirm:()=>true,location});
   const book=window.createFlightBook({$,chapters:Array(8).fill('Chapter'),chapterFor:s=>s,foes,onStart(){},onChange(){}});
   return {book,$,read:()=>JSON.parse(storage.get(key))};
 }
@@ -97,4 +99,35 @@ test('v7 saves keep prior encounters while the new airport areas start populated
   assert.deepEqual(run.health,slots.find(Boolean).health);
   assert.equal(run.clock,55);
   assert.equal(run.story.route,'lounge');
+});
+
+test('v9 campaign, race and chapter saves extend to 32 characters without replaying old encounters',()=>{
+  const legacy=save(false,69);
+  legacy.health=[0,0,...Array(20).fill(2)];
+  Object.assign(legacy.story,{sector:'hall',beat:2});
+  legacy.z=-594.7;
+  const trial={...legacy,story:{...legacy.story,race:true}};
+  const foes=Array.from({length:32},(_,i)=>({maxHp:i+1}));
+  const b=open({revision:5,run:legacy,trial,slots:[legacy]},foes);
+  b.book.paint(1);
+  const {run,trial:race,slots}=b.read();
+  for(const c of [run,race,slots.find(Boolean)]){
+    assert.deepEqual(c.health,legacy.health.concat([23,24,25,26,27,28,29,30,31,32]));
+    assert.equal(c.story.beat,2);
+  }
+});
+test('sector exports can be imported, rejecting out-of-bounds, unknown and blocked locations',async()=>{
+  const foes=Array.from({length:32},()=>({maxHp:3}));
+  for(const [sector,x,z,valid] of [['tower',0,-300,true],['hall',5,-610,true],['apron',-7.9,-886.7,true],
+    ['hall',0,-610,false],['tower',0,-600,false],['apron',-1,-891,false],['other',0,-600,false]]){
+    const a=open(null,foes),s=save(false,25);
+    Object.assign(s,{x,z,health:Array(32).fill(1)});
+    Object.assign(s.story,{sector,beat:0});
+    a.book.checkpoint(s,4);
+    const b=open(null,foes);
+    b.book.paint(0);
+    const file={text:async()=>JSON.stringify({game:'last-boarding',profile:a.read()})};
+    await b.$('saveFile').onchange({target:{files:[file]}});
+    assert.equal(!!b.read().run,valid,sector+' '+z);
+  }
 });

@@ -61,7 +61,7 @@ window.boardingAirside=function({T,scene,paper,rise,navy,gold,teal,cream},calm){
     bar(x,.07,-18.65,.12,.13,.6,cream);
     bar(20,4.5,10-i*8,8,9,8,iron);bar(15.89,4.2,10-i*8,.18,2.58,7.9,navy);
   }
-  for(const [x,z] of [[-17,5],[-22,-11],[25,-16]]){
+  for(const [x,z] of [[-17,3.25],[-22,-11],[25,-16]]){
     bar(x,1.36,z,6.2,2.23,2.95,cream);bar(x+4.6,1.44,z,2.9,2.43,2.76,gold);
     bar(x+4.7,1.86,z,2.68,.85,2.83,navy);
     for(const n of [-2,2,5])for(const s of [-1,1])bar(x+n,.5,z+1.43*s,.97,.99,.31,rubber);
@@ -94,10 +94,15 @@ window.boardingAirside=function({T,scene,paper,rise,navy,gold,teal,cream},calm){
   geo.setAttribute('position',new T.Float32BufferAttribute(lines,3));
   const shower=new T.LineSegments(geo,new T.LineBasicMaterial({color:0xc9e5ed,opacity:.31,transparent:true,depthWrite:false}));
   group.add(shower);
+  function rainBudget(quality,beat){
+    geo.setDrawRange(0,quality===0?470:beat>=1?1820:1260);
+    shower.material.opacity=beat>=1?.45:.29;
+  }
   return function(s,t,quality,departure=-1){
     group.visible=s.sector==='apron'||departure>=0;
     if(!group.visible)return;
-    shower.visible=!calm&&quality>0&&departure<0;
+    shower.visible=!calm&&departure<0;
+    rainBudget(quality,s.beat);
     shower.position.y=-(t*9%8);
     const f=departure<0?0:departure;
     plane.position.set(departure<0?calm?0:-12+Math.min(29,(t-s.entered)*1.4):-18+f*10+f*f*1.32,

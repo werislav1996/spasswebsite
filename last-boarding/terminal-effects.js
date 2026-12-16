@@ -109,7 +109,7 @@ window.boardingEffects=function({T,scene,box,sign,picture,paper,jetZ,navy,cream,
   function overhead(t){
     for(let i=0;i<18;i++){
       const side=i<9?-1:1,x=-3.52+1.32*(i%9);
-      const a=side*(i===4||i===15?1.12*clamp(t*2.5)+.1*Math.sin(t*7)*Math.exp(-t*.55):0);
+      const a=side*(i%3===1?1.12*clamp((t-(i%9)*.086)*3.4)+.1*Math.sin(t*7)*Math.exp(-t*.55):0);
       for(let j=0;j<2;j++){
         const len=j?.466:.27;
         put(bins,i*2+j,x,5.75-len*Math.cos(a),jetZ+side*(j?.824:.868)-len*Math.sin(a),j?.272:1.286,j?.041:.544,j?.046:.062,a);

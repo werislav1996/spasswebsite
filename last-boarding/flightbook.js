@@ -8,8 +8,8 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     return c&&Number.isInteger(c.stage)&&c.stage>=1&&c.stage<=6&&
       Number.isFinite(c.x)&&Number.isFinite(c.z)&&Number.isFinite(c.yaw)&&Number.isFinite(c.clock)&&
       c.story&&typeof c.story.route==='string'&&[0,1,2].includes(c.story.level)&&
-      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&(c.health.length===foes.length||(foes.length===22&&c.health.length===15))&&
-      (!c.story.sector||window.boardingOperation?.valid(c.story))&&
+      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&(c.health.length===foes.length||([22,32].includes(foes.length)&&[15,22].includes(c.health.length)))&&
+      (!c.story.sector||c.stage===4&&window.boardingOperation?.valid(c.story)&&window.boardingOperation.open(c.story.sector,c.x,c.z))&&
       c.health.every(Number.isFinite);
   }
   const gearId=n=>Number.isInteger(n)&&n>=0&&n<window.boardingGear.length;
@@ -119,7 +119,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
         v.run?.story?.race||v.trial&&!v.trial.story?.race)throw Error();
       for(const c of [v.run,v.trial,...v.slots]){
         if(c==null)continue;
-        if(!valid(c)||!isPair(c.gear)||Math.abs(c.x)>60||Math.abs(c.z)>80||c.clock<0||
+        if(!valid(c)||!isPair(c.gear)||Math.abs(c.x)>60||(!c.story.sector&&Math.abs(c.z)>80)||c.clock<0||
            !['','lounge','cafe','shop'].includes(c.story.route)||!['retries','shots','hits'].every(k=>Number.isFinite(c.stats[k])))throw Error();
       }
       if(!confirm('Beide lokalen Spielstände, Rekorde und Einstellungen durch diese Kopie ersetzen?'))return;

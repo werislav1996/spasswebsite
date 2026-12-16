@@ -4,6 +4,12 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   'use strict';
   const uniforms={
     // jacket, trim, trousers, headwear
+    customs:[0x155541,0xf5d375,0x112e2b,0x174936],
+    vip:[0x763460,0xf4cc8c,0x412342,0x933359],
+    mechanic:[0x1b7d89,0xf6983e,0x183b4a,0xf29e23],
+    rescue:[0xb72d22,0xe7ff64,0x302b31,0xeacf44],
+    attendant:[0x324093,0xff9370,0x222352,0x3547ad],
+    pilot:[0xeeeade,0xb98a24,0x233041,0x17273e],
     security:[0x235781,0x87dded,0x172b42,0x14273b],
     elite:   [0x344238,0xabcf7e,0x222d2d,0x1d302b],
     ground:  [0xf56a13,0xffed82,0x294157,0xffa933],
@@ -33,9 +39,10 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   const uvw=new T.Vector3(),rot=new T.Quaternion(),euler=new T.Euler(),col=new T.Color();
   return function character(role,gearId,cameo=false){
     const [jacket,trim,pants,cap]=uniforms[role]||uniforms.security;
-    const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=role==='ground';
-    const officer=role==='commander',spy=role==='undercover';
-    const crew=role==='crew',captain=role==='captain',formal=crew||captain||officer;
+    const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=['ground','mechanic','rescue'].includes(role);
+    const vip=role==='vip',pilot=role==='pilot',customs=role==='customs',rescue=role==='rescue';
+    const officer=role==='commander',spy=role==='undercover'||vip;
+    const crew=role==='crew'||role==='attendant',captain=role==='captain',formal=crew||captain||officer||pilot||customs||vip;
     const armored=heavy||elite||police;
     const group=new T.Group(),joints=[],centers=[];
     group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
@@ -108,7 +115,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         shape(body,box,side*.138,.079,.164,.139,.138,.061,armored?0x30383e:0x122d41);
         shape(body,box,side*.138,.12,.199,.134,.024,.018,metal);
       }
-      if(captain||crew){
+      if(captain||crew||pilot){
         for(let k=0;k<(captain?4:2);k++)
           shape(body,box,side*.233,.518,-.062+k*.037,.081,.01,.016,trim);
       }
@@ -167,6 +174,29 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       }
       shape(head,sphere,0,.648,-.192,.33,.43,.209,hair);
     }
+    if(vip){
+      shape(head,cylinder,0,.905,.018,.65,.034,.63,cap,0,0,.07);
+      for(let i=-3;i<=3;i++)shape(body,sphere,i*.037,.384+i*i*.009,.19,.043,.041,.035,0xffeab1);
+    }else if(customs){
+      shape(body,box,-.128,.34,.181,.115,.147,.028,0xdedfcf);
+      shape(body,box,-.13,.372,.199,.083,.042,.016,cap);
+      shape(head,cylinder,0,.956,0,.47,.113,.433,cap,0,0,.18);
+    }else if(rescue){
+      shape(head,cylinder,0,.891,-.022,.565,.042,.55,cap);
+      shape(head,box,0,1.034,0,.061,.121,.413,cap);
+      for(const y of [-.57,-.63])for(const leg of legs)
+        shape(leg.shin,cylinder,centers[leg.shin].x,y,0,.205,.03,.217,trim);
+    }else if(role==='mechanic'){
+      shape(body,box,.15,.279,.17,.107,.15,.038,0x143944);
+      shape(head,box,0,.946,.218,.248,.082,.049,0x263d41);
+      shape(head,box,0,.962,.245,.216,.024,.024,0x86e3eb);
+    }else if(pilot){
+      shape(body,box,0,.32,.19,.061,.31,.024,cap);
+      for(const side of [-1,1])shape(body,box,side*.133,.386,.179,.114,.031,.022,trim,0,0,side*.19);
+    }else if(role==='attendant'){
+      shape(body,box,-.181,.406,.19,.079,.249,.047,trim,0,0,-.47);
+      shape(head,sphere,.144,.914,.105,.073,.082,.11,trim);
+    }
     let mouth;
     if(captain){
       mouth=new T.Mesh(sphere,new T.MeshLambertMaterial({color:0x743637}));
@@ -221,7 +251,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17;
     let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null})=>{
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,entrance=10,reach=0})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       if(previous<0||time<previous||time-previous>.6){cycle=phase;attention=expression=0;}
@@ -261,6 +291,12 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
           joints[arm.shoulder].rotation.x=.63+stride*arm.side*.45;
           joints[arm.shoulder].rotation.z=arm.side>0&&talking?.81+.18*breath:0;
           joints[arm.elbow].rotation.x=.31;
+          if(arm.side>0&&reach){
+            joints[arm.shoulder].rotation.x-=reach*1.27;
+            joints[arm.shoulder].rotation.z=reach*.29;
+            joints[arm.elbow].rotation.x-=reach*.31;
+            chest.rotation.x=reach*.13;
+          }
         }
         joints[head].rotation.y=talking?.06*breath:.27+.16*breath;
         joints[head].rotation.z+=talking?-.15+.05*breath:0;
@@ -289,6 +325,15 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         joints[head].rotation.z+=expression*(captain?-.11:.057);
         chest.rotation.y+=.054*expression*Math.sin(time*5+phase);
         if(brain&&brain.gesture<0)joints[head].rotation.z+=.18*brain.gesture;
+      }
+      if(!calm&&entrance<1.12&&!drop){
+        const k=sin(pi*entrance/1.12),arm=joints[arms[0].shoulder];
+        if(vip){chest.rotation.z+=.23*k;joints[head].rotation.z-=.39*k;}
+        if(customs){arm.rotation.z-=1.17*k;arm.rotation.x-=.55*k;}
+        if(role==='mechanic'){h.position.y-=.31*k;chest.rotation.x+=.36*k;}
+        if(rescue){chest.rotation.z-=.26*k;h.rotation.y+=.44*k;}
+        if(role==='attendant'){arm.rotation.z-=1.43*k;joints[head].rotation.x+=.21*k;}
+        if(pilot){arm.rotation.x-=1.1*k;joints[head].rotation.y+=.55*k;}
       }
       face.scale.y=1-.043*flinch+.012*breath;
       face.rotation.z=.04*flinch;

@@ -54,10 +54,12 @@ window.boardingLife=function({T,scene,shadow,jetZ,paper},calm){
     part(solids,ink,x-.55*roll,.965,z,.24,.041,.042,roll);
   }
   function masks(t,low){
-    const k=Math.min(1,t/.56),drop=calm?1:k*k*(3-2*k);
     for(let i=0;i<9;i+=low?2:1)for(const side of [-1,1]){
+      const elapsed=t-.17-i*.086;
+      if(!calm&&elapsed<=0)continue;
+      const k=Math.min(1,elapsed/.46),drop=calm?1:k*k*(3-2*k);
       const x=-4.63+i*1.42,z=jetZ+side*.99;
-      const a=calm?0:Math.sin(t*4.4+i*.72+side)*(.078+.45*Math.exp(-t*.57));
+      const a=calm?0:Math.sin(elapsed*4.4+i*.72+side)*(.078+.45*Math.exp(-elapsed*.57));
       const length=(.54+.074*(i%3))*drop,dx=length*Math.sin(a),dy=length*Math.cos(a);
       part(solids,ink,x,5.08,z,.29,.04,.175);
       part(solids,white,x+dx*.5,5.07-dy*.5,z,.016,length,.018,a);

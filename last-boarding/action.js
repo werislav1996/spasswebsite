@@ -1,0 +1,40 @@
+'use strict';
+// Append-only order. The flight book stores the cast's health in encounter order.
+window.boardingAction=(()=>{
+  const extras=[
+    // role, x, z, roaming radius, first/last stage, health, animation rate, sector, offset, cue
+    ['customs',-11.7,6.35,1,2,2,2,1.07,'',0,'exit'],
+    ['vip',19.58,-13.4,1,4,4,2,1.04,'',0,'shelf'],
+    ['customs',-12.65,-10.46,1,4,4,2,1.1,'',0,'return'],
+    ['mechanic',-4.18,-300.52,.48,4,4,2,1.14,'tower',0,'black'],
+    ['mechanic',-2.7,-594.63,.67,4,4,2,1.08,'hall',0,'belt'],
+    ['rescue',5.12,-607.3,.56,4,4,3,.94,'hall',0,'jam'],
+    ['rescue',-12.38,-898.24,1,4,4,3,.97,'apron',0,'truck'],
+    ['pilot',7.42,-894.98,1.28,4,4,2,1.16,'apron',0,'taxi'],
+    ['mechanic',3.7,-913.68,1.4,4,4,2,1.04,'apron',0,'chief'],
+    ['attendant',-5.41,-27.27,.42,5,5,2,1.07,'',0,'bridge']
+  ];
+  function ready(cue,s,p,t){
+    switch(cue){
+      case 'exit':return s.escort>=11;
+      case 'shelf':return !!s.shelfAt&&t-s.shelfAt>.62&&!s.pass;
+      case 'return':return !!s.pass&&!s.sorted&&p.x<2;
+      case 'black':return s.beat>=2||s.beat===1&&t-s.opened>.62;
+      case 'belt':return s.beat>=1||p.z>-600;
+      case 'jam':return s.beat>=2;
+      case 'truck':return t-s.entered>2.2;
+      case 'taxi':return s.beat>=1;
+      case 'chief':return s.beat>=2;
+      case 'bridge':return p.z<-21.4;
+      default:return false;
+    }
+  }
+  // A cue can wait for a quiet moment, but never hide an actor already on screen.
+  function allow(f,s,p,t,count){
+    if(f.arrived)return true;
+    if(!ready(f.cue,s,p,t)||count>=[3,4,5][s.level])return false;
+    if(Math.hypot(f.x-p.x,f.z-p.z)<1.6)return false;
+    f.arrived=t;return true;
+  }
+  return {extras,ready,allow};
+})();

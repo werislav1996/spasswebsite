@@ -177,9 +177,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       last=time;lastStage=-1;routePoints.length=0;
       if(!walkable(u,v)||Math.hypot(u-player.x,v-player.z)<1.7){root.position.set(x,2.7,z);hide();return;}
       const turnBack=talking||d<1.7;
+      const guide=sector==='apron'&&task[1]===boardingOperation.beats.apron.at(-1)[1];
       badge.visible=d>3.2&&sector==='apron'&&Math.hypot(u-player.x,v-player.z)>3.1;hasKitten=false;
       place(u,2.7,v,turnBack?Math.atan2(player.x-u,player.z-v):Math.atan2(dx,dz),
-        time,player.moving||0,d<1.7?.46:0,talking,false,0);
+        time,player.moving||0,guide?.65:d<1.7?.46:0,talking,!talking&&sector==='tower'&&d<2.6,0);
       return;
     }
     if(stage===0){

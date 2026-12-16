@@ -11,3 +11,7 @@
 #hud #ribbon{font-size:clamp(10px,1.35vmin,15px);letter-spacing:.13em}
 #hud #stamp{max-width:min(82vw,570px);white-space:normal;line-height:1.4}
 @media(max-height:440px){#hud #notice:not(:empty){max-width:53%;font-size:12px}#hud #timer{font-size:11px}}
+
+#notice.lara{background:#102b32e8;border-left:3px solid #74dee3;padding:6px 10px 6px 43px;text-align:left}
+#notice.lara:before{content:'';position:absolute;left:7px;top:50%;transform:translateY(-50%);width:29px;height:35px;background:url('../assets/cast/lara.webp') center/contain no-repeat}
+#notice.lara b{color:#a6f9ef}
