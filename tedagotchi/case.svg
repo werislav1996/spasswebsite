@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="960" height="1140" viewBox="0 0 480 570">
+ <defs>
+  <linearGradient id="teal" x1=".18" x2=".68" y2="1">
+   <stop stop-color="#6d9f99"/><stop offset=".04" stop-color="#357171"/><stop offset=".14" stop-color="#1c5659"/><stop offset=".45" stop-color="#0a4348"/><stop offset=".75" stop-color="#164a4b"/><stop offset=".96" stop-color="#0a373e"/><stop offset="1" stop-color="#061f23"/>
+  </linearGradient>
+  <linearGradient id="velvet" x1=".65" x2=".23" y2="1">
+   <stop stop-color="#febf37"/><stop offset="1" stop-color="#d88a10"/>
+  </linearGradient>
+  <linearGradient id="rim" x1=".3" x2=".55" y2="1">
+   <stop stop-color="#82b4a7"/><stop offset=".07" stop-color="#225d5e"/><stop offset=".65" stop-color="#153c40"/><stop offset="1" stop-color="#638573"/>
+  </linearGradient>
+  <radialGradient id="face" cx=".42" cy=".49" r=".68">
+   <stop stop-color="#307271"/><stop offset=".72" stop-color="#164d50"/><stop offset=".9" stop-color="#0c3b40"/><stop offset="1" stop-color="#011d25"/>
+  </radialGradient>
+  <linearGradient id="gold" x1="0" x2=".7" y2="1">
+   <stop stop-color="#fff3ba"/><stop offset=".13" stop-color="#ffdb76"/><stop offset=".29" stop-color="#8f4f09"/><stop offset=".36" stop-color="#fff3ac"/><stop offset=".49" stop-color="#a66611"/><stop offset=".67" stop-color="#6c3901"/><stop offset=".8" stop-color="#edbe54"/><stop offset="1" stop-color="#56330a"/>
+  </linearGradient>
+  <radialGradient id="bell" cx=".36" cy=".23" r=".76">
+   <stop stop-color="white"/><stop offset=".13" stop-color="#ffebb1"/><stop offset=".33" stop-color="#ffc947"/><stop offset=".54" stop-color="#a15c08"/><stop offset=".66" stop-color="#f4b837"/><stop offset=".9" stop-color="#8e4d04"/><stop offset="1" stop-color="#512901"/>
+  </radialGradient>
+  <radialGradient id="bronze" cx=".35" cy=".2" r=".8">
+   <stop stop-color="#fff1ae"/><stop offset=".5" stop-color="#cf9234"/><stop offset=".82" stop-color="#96601a"/><stop offset="1" stop-color="#51300c"/>
+  </radialGradient>
+  <filter id="grain" x="-5%" y="-5%" width="110%" height="110%">
+   <feTurbulence type="fractalNoise" baseFrequency=".95" numOctaves="3" stitchTiles="stitch" result="noise"/>
+   <feColorMatrix in="noise" type="saturate" values="0" result="mono"/>
+   <feComposite in="mono" in2="SourceGraphic" operator="in" result="tex"/>
+   <feBlend in="SourceGraphic" in2="tex" mode="soft-light"/>
+  </filter>
+  <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3"/></filter>
+  <path id="body" d="M220 39C286 39 361 55 402 109C435 152 439 224 439 327C439 432 431 494 397 527C365 559 313 563 220 563C125 563 74 559 41 527C7 494 1 432 1 327C1 224 5 152 38 109C79 55 153 39 220 39Z"/>
+  <path id="grill" d="M175 73l9-5q5-3 9 0l5 3q5 4 10 0l7-4q5-3 10 0l7 4q5 4 10 0l5-3q5-3 10 0l9 5"/>
+  <g id="ear" stroke-linejoin="round">
+   <path d="M26 155Q18 86 34 31Q44 -7 72 7Q115 27 163 80Z" fill="url(#teal)" stroke="#123b3d" stroke-width="2"/>
+   <path d="M34 109Q34 60 44 30Q51 10 69 16Q94 25 140 67" fill="none" stroke="#64978a" stroke-width="3" opacity=".65" filter="url(#soft)"/>
+   <path d="M43 105Q42 64 53 33Q58 19 72 26Q96 37 125 65Q76 78 43 105Z" fill="url(#velvet)" stroke="#764606" stroke-width="2"/>
+   <path d="M48 87Q49 49 58 32Q63 22 78 32" fill="none" stroke="#ffd561" stroke-width="3" opacity=".5"/>
+  </g>
+  <g id="screw">
+   <circle cy="1" r="14" fill="#648888"/><circle r="14" fill="#05252a"/>
+   <circle r="11.5" fill="url(#bronze)" stroke="#201a08" stroke-width="1.5"/>
+   <path d="M-5 1h10M0-4V6" stroke="#eabf69" stroke-width="4.5" stroke-linecap="round"/>
+   <path d="M-5 0h10M0-5V5" stroke="#482802" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <use xlink:href="#ear"/><use xlink:href="#ear" transform="translate(440 0) scale(-1 1)"/>
+ <use xlink:href="#body" fill="url(#rim)"/>
+ <use xlink:href="#body" transform="translate(3 5) scale(.986 .984)" fill="url(#teal)"/>
+ <use xlink:href="#body" transform="translate(10 14) scale(.954 .949)" fill="url(#face)"/>
+ <g fill="none" stroke-linecap="round">
+  <path d="M17 239Q15 130 91 86Q214 22 340 82" stroke="#8fbdb0" stroke-width="5" filter="url(#soft)" opacity=".43"/>
+  <path d="M20 395Q22 530 125 545Q235 556 331 541Q407 531 420 446" stroke="#041d24" stroke-width="10" filter="url(#soft)" opacity=".63"/>
+  <g stroke-width="8.5">
+   <g transform="translate(0 2)" stroke="#577c75"><use xlink:href="#grill"/><use xlink:href="#grill" y="18"/></g>
+   <g stroke="#062227"><use xlink:href="#grill"/><use xlink:href="#grill" y="18"/></g>
+   <g transform="translate(0 -1)" stroke-width="4" stroke="#061519"><use xlink:href="#grill"/><use xlink:href="#grill" y="18"/></g>
+  </g>
+ </g>
+ <g opacity=".2" filter="url(#grain)"><use xlink:href="#body" fill="#477b76"/></g>
+ <use xlink:href="#screw" x="45" y="146"/><use xlink:href="#screw" x="395" y="146"/>
+ <use xlink:href="#screw" x="45" y="453"/><use xlink:href="#screw" x="395" y="453"/>
+ <g transform="translate(394 59) rotate(-16)">
+   <g fill="none" stroke-linecap="round">
+    <circle r="27" cx="3" cy="6" stroke="#392407" stroke-width="11" filter="url(#soft)" opacity=".66"/>
+    <circle r="26" stroke="#522e08" stroke-width="11"/>
+    <circle r="26" stroke="url(#gold)" stroke-width="9"/>
+    <path d="M-21-16A26 26 0 0 1 20-16" stroke="#fff1b6" stroke-width="2"/>
+    <ellipse cx="6" cy="32" rx="8" ry="11" stroke="#5c3002" stroke-width="7"/>
+    <ellipse cx="6" cy="32" rx="8" ry="11" stroke="url(#gold)" stroke-width="5"/>
+   </g>
+   <circle cx="12" cy="80" r="33" fill="#1b170c" opacity=".45" filter="url(#soft)"/>
+   <circle cx="12" cy="72" r="32" fill="url(#bell)" stroke="#6d3a02" stroke-width="1.8"/>
+   <path d="M-20 69Q12 59 44 69" fill="none" stroke="#593100" stroke-width="6" stroke-linecap="round"/>
+   <path d="M-20 68Q12 58 44 68" fill="none" stroke="url(#gold)" stroke-width="5.5" stroke-linecap="round"/>
+   <path d="M-10 64Q10 60 32 64" fill="none" stroke="#fff4bc" stroke-width="1.4"/>
+   <circle cx="12" cy="76" r="6" fill="#2f1800" stroke="#ffcf56" stroke-width="1.2"/>
+   <path d="M12 78v23" stroke="#341d02" stroke-width="4.5"/>
+   <ellipse cx="7" cy="50" rx="6" ry="4" fill="white" opacity=".78"/>
+ </g>
+</svg>

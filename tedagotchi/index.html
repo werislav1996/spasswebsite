@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffebaf">
+  <title>Tedagotchi · Spasswebsite</title>
+  <link rel="icon" href="../assets/cast/ted.webp">
+  <link rel="stylesheet" href="style.css">
+  <script src="../assets/ted-audio.js" defer></script>
+  <script src="model.js" defer></script>
+  <script src="pixel.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+  <header class="toolbar">
+    <a class="home" href="../index.html#spiele"><span data-icon="back"></span>Spielhalle</a>
+    <nav aria-label="Spieloptionen">
+      <button data-op="help" title="Anleitung" aria-label="Anleitung" data-icon="help"></button>
+      <button data-op="settings" title="Einstellungen" aria-label="Einstellungen" data-icon="settings"></button>
+      <button data-op="fullscreen" title="Vollbild" aria-label="Vollbild" data-icon="full"></button>
+      <button data-op="pause" title="Pause" aria-label="Pause" data-icon="pause"></button>
+    </nav>
+  </header>
+  <main>
+    <section id="device" aria-label="Tedagotchi-Konsole">
+      <h1>TEDAGOTCHI</h1>
+      <button class="bell" data-op="bell" title="Glöckchen läuten" aria-label="Glöckchen läuten"></button>
+      <div id="screen">
+        <canvas tabindex="0" id="lcd" aria-label="Teds Wohnzimmer. Ted antippen zum Kraulen, Napf zum Füttern."></canvas>
+        <div id="hud" hidden><strong id="clock"></strong><strong id="score"></strong></div>
+        <div id="countdown" hidden></div>
+        <div id="lcdChoice" hidden></div>
+      </div>
+      <div class="keys" aria-label="Konsolentasten">
+        <button data-key="0" data-icon="undo" aria-label="Zurück"></button>
+        <button data-key="1" data-icon="check" aria-label="Bestätigen"></button>
+        <button data-key="2" data-icon="next" aria-label="Weiter"></button>
+      </div>
+    </section>
+    <section id="paper" aria-label="Teds Pflege und Spiele">
+      <div id="careView">
+        <div class="paperTitle">
+          <div class="stage"><span id="stage"></span><button id="bond" data-op="book" title="Bindung und Fortschritt"></button></div>
+          <button id="fish" data-op="shop" title="Fischmarken für Deko ausgeben"></button>
+        </div>
+        <div id="meters"></div>
+        <div id="note" role="status" aria-live="polite"></div>
+        <div id="careButtons"></div>
+        <div class="menu">
+          <button class="primary" data-op="games"><span data-icon="play"></span>Spielen</button>
+          <button data-op="shop"><span data-icon="room"></span>Zimmer</button>
+          <button data-op="book"><span data-icon="book"></span>WG-Buch</button>
+        </div>
+      </div>
+      <div id="miniView" hidden></div>
+    </section>
+  </main>
+  <aside id="warning" hidden role="alert"></aside>
+  <dialog id="dialog" aria-labelledby="heading"></dialog>
+  <noscript>Um mit Ted zu spielen, aktiviere bitte JavaScript.</noscript>
+</body>
+</html>

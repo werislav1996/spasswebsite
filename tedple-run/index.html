@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#112735">
+  <title>Tedple Run – Flucht vor dem Staubsauger · Spasswebsite</title>
+  <link rel="icon" href="../assets/cast/ted.webp">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M9 3V2h6l.5 3L18 6l2.5-1 2 5-2.5 2v2l2 2-3 4-2.5-1-2 1-.5 2H9l-.5-2-2-1L4 20l-3-4 2-2v-2L1 10l2-5 3 1 2.5-1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 3v18l15-9z"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M4 17c4-4 0-12 8-12s4 8 8 12H4ZM12 3V2m-2 18q2 3 4 0"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8.5 9a3.5 3.5 0 1 1 5 3c-1 .5-1.5 1-1.5 2m0 3v.2"/></symbol>
+    <symbol id="fish" viewBox="0 0 28 24"><path fill="currentColor" stroke="none" d="M1 5l6 4Q14-1 27 12 14 25 7 15l-6 4 1.7-7Z"/><circle cx="20" cy="11" r="1.5" fill="#553019" stroke="none"/></symbol>
+    <symbol id="crown" viewBox="0 0 24 24"><path d="M3 6l5 4 4-7 4 7 5-4-2 11H5L3 6ZM6 21h12"/></symbol>
+    <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <main id="app">
+    <canvas id="scene" aria-label="Ted flieht auf drei Spuren durch die Wohnung"></canvas>
+    <section id="home" aria-label="Hauptmenü">
+      <header>
+        <a class="button" href="../index.html#spiele"><svg><use href="#back"/></svg> Spasswebsite</a>
+        <div class="tools">
+          <button class="square" id="fullscreen" aria-label="Vollbild umschalten" title="Vollbild"><svg><use href="#full"/></svg></button>
+          <button class="square" data-open="options" aria-label="Einstellungen" title="Einstellungen"><svg><use href="#gear"/></svg></button>
+        </div>
+      </header>
+      <div class="intro">
+        <div class="brand">
+          <h1>Tedple <span>Run</span></h1>
+          <div class="strap">Flucht vor dem Staubsauger</div>
+        </div>
+        <div class="menu">
+          <div class="riches">
+            <span title="Dein Rekord"><svg><use href="#crown"/></svg><b id="best">0 m</b></span>
+            <span title="Deine Fischlis"><svg><use href="#fish"/></svg><b id="balance">0</b></span>
+          </div>
+          <button class="primary" id="start"><svg><use href="#play"/></svg> Losrennen</button>
+          <div class="links">
+            <button data-open="shop"><svg><use href="#bell"/></svg>Halsbänder</button>
+            <button data-open="help"><svg><use href="#help"/></svg>So geht’s</button>
+          </div>
+          <div id="storage" role="status" hidden>Spielstand nur in dieser Sitzung verfügbar.</div>
+        </div>
+      </div>
+    </section>
+    <section id="hud" hidden aria-label="Spielstand">
+      <div class="bar">
+        <div class="tally"><strong id="meters">0 m</strong><span><svg><use href="#fish"/></svg><b id="fishCount">0</b></span></div>
+        <button id="stop" class="square" aria-label="Pausieren"><svg><use href="#pause"/></svg></button>
+      </div>
+      <div id="peril" hidden><span>Staubsauger direkt hinter dir!</span><i></i></div>
+      <div id="cue" hidden><b></b><span></span></div>
+      <div id="note" hidden></div>
+      <div id="touchpad" hidden>
+        <button data-move="left" aria-label="Links">←</button><button data-move="right" aria-label="Rechts">→</button>
+        <button data-move="down" aria-label="Ducken">↓</button><button data-move="up" aria-label="Springen">↑</button>
+      </div>
+    </section>
+    <dialog id="panel" aria-labelledby="headline">
+      <form method="dialog"><button id="close" class="square" aria-label="Zurück" value="back"><svg><use href="#x"/></svg></button></form>
+      <div id="contents"></div>
+    </dialog>
+  </main>
+  <script src="../assets/cast/three.min.js"></script>
+  <script src="../assets/ted-audio.js"></script>
+  <script src="model.js"></script>
+  <script src="ted.js"></script>
+  <script src="scenery.js"></script>
+  <script src="world.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
