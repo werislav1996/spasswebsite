@@ -162,7 +162,15 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
       else if(s.sector==='hall')hall(s,t,low);
       else if(s.sector==='apron')apron(s,t,low);
       else if(p.x>9)shop(s,t,low);
-      else if(s.gate)bridge(t-s.entered);
+      else if(s.gate){
+        bridge(t-s.entered);
+        // Lara holds the bridge release while Ted scans the pass on the other side.
+        const lever=clamp((s.hold-3.3)/1.4);
+        part(-7.69,.64,-18.21,.28,1.28,.32,navy);
+        part(-7.69,1.32,-18.21,.62,.54,.26,black);
+        part(-7.69,1.48,-18.068,.5,.1,.04,lever===1?0x81ffc2:yellow,0,0,0,true);
+        part(-7.69,1.24,-18.03,.31,.13,.15,cream,.71-1.32*lever);
+      }
     }
     if(stage===5)bridge(t-(s.bridgeAt||0));
     if(stage>=6&&s.turbulence){y0=0;cabin(t-s.turbulence,low);}

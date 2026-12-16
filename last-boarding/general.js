@@ -102,6 +102,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
   badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
   const inverse=new T.Matrix4();
+  let flinch=0,recover=0,attention=0;
   function place(x,y,z,yaw,t,walk,wave,talk,scan=false,look=0,listen=0){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
@@ -143,6 +144,13 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       arms[0].rotation.x=-.64-.41*reach;arms[0].rotation.z=-.41;
       head.rotation.x+=.47*reach;head.rotation.y-=.35*reach;
     }
+    body.position.y-=.17*flinch+.049*recover;
+    body.rotation.x+=.31*flinch+.13*recover;
+    head.rotation.y+=attention;
+    head.rotation.x+=flinch*.167;
+    arms[0].rotation.z-=flinch*.82;
+    arms[1].rotation.z+=flinch*.69;
+    tail.rotation.z+=flinch*.62;
     legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
     root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
     parts.forEach((items,i)=>{
@@ -157,7 +165,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,sector,task,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,sector,task,reaction,listening,waiting,partner,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+    flinch=reaction?.flinch||0;recover=reaction?.recover||0;
+    const partnerAngle=partner?Math.atan2(partner.x-root.position.x,partner.z-root.position.z)-root.rotation.y:0;
+    attention=listening&&partner?Math.max(-.73,Math.min(.73,Math.atan2(Math.sin(partnerAngle),Math.cos(partnerAngle)))):0;
     if(rescued&&!hasKitten)rescueAt=reset?time-1:time;
     hasKitten=!!rescued&&stage<6;card=false;
     let x,z,y=0,walk=0,wave=0;
@@ -176,11 +187,12 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       const u=far?x:at.x+(x-at.x)*k,v=far?z:at.z+(z-at.z)*k;
       last=time;lastStage=-1;routePoints.length=0;
       if(!walkable(u,v)||Math.hypot(u-player.x,v-player.z)<1.7){root.position.set(x,2.7,z);hide();return;}
-      const turnBack=talking||d<1.7;
+      const turnBack=talking||d<1.7||waiting||listening;
       const guide=sector==='apron'&&task[1]===boardingOperation.beats.apron.at(-1)[1];
       badge.visible=d>3.2&&sector==='apron'&&Math.hypot(u-player.x,v-player.z)>3.1;hasKitten=false;
       place(u,2.7,v,turnBack?Math.atan2(player.x-u,player.z-v):Math.atan2(dx,dz),
-        time,player.moving||0,guide?.65:d<1.7?.46:0,talking,!talking&&sector==='tower'&&d<2.6,0);
+        time,player.moving||0,waiting?.8:guide?.65:d<1.7?.46:0,talking,
+        !talking&&!waiting&&sector==='tower'&&d<2.6,0,listening?1:0);
       return;
     }
     if(stage===0){
@@ -249,7 +261,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       const [u,v]=routePoints[0]||[x,z];
       const distance=Math.hypot(u-here.x,v-here.z);
       const apart=Math.hypot(player.x-here.x,player.z-here.z);
-      const wait=stage===4&&!routePoints.length&&apart>6.5&&Math.hypot(player.x-u,player.z-v)>apart+.35;
+      const wait=stage===4&&!routePoints.length&&(
+        apart>6.5&&Math.hypot(player.x-u,player.z-v)>apart+.35||
+        waiting&&!gate&&apart>3.6&&apart<9&&distance>1.1);
+      if(wait&&listening)attention*=.65;
       const pace=wait?0:stage===2&&!evacuated?3.8:stage===4?5.75:5.15;
       const k=Math.min(1,dt*pace/Math.max(.001,distance));
       x=here.x+(u-here.x)*k;z=here.z+(v-here.z)*k;
@@ -259,7 +274,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       }
       y=Math.max(0,Math.min(2.7,(4-z)*.3));
       walk=wait?0:Math.min(1,distance*2.9);
-      if(wait)wave=.62+.29*Math.sin(time*4);
+      if(wait)wave=calm?.6:.56+.31*Math.sin(time*3.4);
       if(walk>.5){turn=Math.atan2(u-here.x,v-here.z);wave=0;}
     }
     lastStage=stage;
@@ -269,14 +284,15 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     const atDoor=stage===4&&pass&&!towerDone&&Math.abs(x+15)<.86&&Math.abs(z+10.42)<1.05;
     const scan=stage===4&&walk<.4&&(gate||atDoor||pass&&!sorted&&x< -16);
     card=scan&&atDoor;
+    if(waiting&&walk<.3&&!scan&&stage===4)wave=calm?.53:.57+.31*Math.sin(time*3.6);
     const face=scan?(atDoor?-Math.PI/2:2.82):walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
     place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan,
       scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(Math.atan2(dx,dz)-face),Math.cos(Math.atan2(dx,dz)-face))+Math.sin(delta)*.67)),
-      !talking&&!scan&&dx*dx+dz*dz<7?1:0);
+      !talking&&!scan&&(listening||dx*dx+dz*dz<7)?1:0);
   }
   function portrait(t){
-    hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
+    flinch=recover=attention=0;hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
   }
   return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

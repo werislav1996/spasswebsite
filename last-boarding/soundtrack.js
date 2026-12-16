@@ -2,7 +2,31 @@
 // Stream the supplied theme. Keep the small synthesized score available for offline fallback.
 window.createBoardingSound=function(ctx){
   const fx=ctx.createGain(),music=ctx.createGain(),room=ctx.createGain();
-  for(const node of [fx,music,room])node.connect(ctx.destination);
+  // The radio and confirmation sounds remain clear as the environment recedes.
+  const surroundings=ctx.createBiquadFilter(),pulse=ctx.createGain();
+  surroundings.type='lowpass';surroundings.frequency.value=Math.min(ctx.sampleRate*.49,21000);
+  surroundings.Q.value=-3;
+  for(const node of [fx,music,room])node.connect(surroundings);
+  surroundings.connect(ctx.destination);pulse.connect(ctx.destination);
+  let lastDepth=0,nextPulse=0;
+  function vitals(hp){
+    const t=ctx.currentTime,depth=quiet?0:Math.min(1,Math.max(0,(42-hp)/35));
+    if(Math.abs(lastDepth-depth)>.025||(!depth&&lastDepth)){
+      lastDepth=depth;
+      surroundings.frequency.setTargetAtTime(Math.min(ctx.sampleRate*.49,21000)*Math.pow(.048,depth),t,.14);
+    }
+    if(!depth||hp>=35||!pulse.gain.value){nextPulse=0;return;}
+    if(t<nextPulse||ctx.state!=='running')return;
+    nextPulse=t+1.02-.56*depth;
+    for(const second of [false,true]){
+      const at=t+(second?.146:0),tone=ctx.createOscillator(),envelope=ctx.createGain();
+      tone.frequency.setValueAtTime(second?99:81,at);tone.frequency.exponentialRampToValueAtTime(42,at+.113);
+      envelope.gain.setValueAtTime(.0001,at);
+      envelope.gain.exponentialRampToValueAtTime((second?.13:.21)*depth,at+.014);
+      envelope.gain.exponentialRampToValueAtTime(.0001,at+.168);
+      tone.connect(envelope);envelope.connect(pulse);tone.start(at);tone.stop(at+.17);
+    }
+  }
   const rain=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate);
   const samples=rain.getChannelData(0);
   for(let i=0;i<samples.length;i++)samples[i]=Math.random()*2-1;
@@ -35,8 +59,8 @@ window.createBoardingSound=function(ctx){
   const textures=ctx.createGain(),wash=ctx.createBiquadFilter(),bed=ctx.createBufferSource();
   textures.gain.value=0;wash.type='bandpass';wash.Q.value=.78;
   bed.buffer=rain;bed.loop=true;bed.connect(wash);wash.connect(textures);textures.connect(fx);bed.start();
-  const pulse=ctx.createOscillator(),belt=ctx.createGain();pulse.type='sine';
-  pulse.frequency.value=4.7;belt.gain.value=0;pulse.connect(belt);belt.connect(textures.gain);pulse.start();
+  const beltLfo=ctx.createOscillator(),belt=ctx.createGain();beltLfo.type='sine';
+  beltLfo.frequency.value=4.7;belt.gain.value=0;beltLfo.connect(belt);belt.connect(textures.gain);beltLfo.start();
   function scene(name){
     if(name===sceneName)return;
     sceneName=name;
@@ -76,7 +100,7 @@ window.createBoardingSound=function(ctx){
     murmurs.start();
   }
   const delay=ctx.createDelay(.5),echo=ctx.createGain();
-  fx.connect(delay);delay.connect(echo);echo.connect(ctx.destination);
+  fx.connect(delay);delay.connect(echo);echo.connect(surroundings);
   delay.delayTime.value=.092;echo.gain.value=.085;
   function step(surface,side,pace){
     if(quiet)return;
@@ -96,6 +120,8 @@ window.createBoardingSound=function(ctx){
   function mix(prefs,muted,paused){
     const at=ctx.currentTime;
     quiet=muted||paused;volume=prefs.music;
+    pulse.gain.setTargetAtTime(quiet?0:prefs.fxLevel/100,at,.008);
+    if(quiet)vitals(100);
     if(quiet||!volume)theme.pause();else play();
     echo.gain.setTargetAtTime(quiet?0:[.16,.11,.08,.043][Math.max(0,zone)],at,.035);
     fx.gain.setTargetAtTime(quiet?0:prefs.fxLevel/100,at,.012);
@@ -160,5 +186,5 @@ window.createBoardingSound=function(ctx){
     amp.gain.exponentialRampToValueAtTime(.001,t+2.6);
     source.connect(filter);filter.connect(amp);amp.connect(fx);source.start(t);source.stop(t+2.64);
   }
-  return {mix,bar,fx,victory,duck,step,thunder,scene};
+  return {mix,bar,fx,pulse,vitals,victory,duck,step,thunder,scene};
 };

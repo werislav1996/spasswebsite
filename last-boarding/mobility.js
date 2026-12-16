@@ -6,7 +6,7 @@ window.boardingStride=function(){
   function reset(){lastYaw=null;turn=drive=stretch=brake=0;}
   function steer(p,dt,x,z,running){
     const dot=x*p.vx+z*p.vz;
-    const rate=dot<0?25:x||z?(running?12:17):31;
+    const rate=dot<0?25:x||z?(running?11:16):27;
     p.vx=damp(p.vx,x,rate,dt);p.vz=damp(p.vz,z,rate,dt);
     if(Math.abs(p.vx)<.003)p.vx=0;
     if(Math.abs(p.vz)<.003)p.vz=0;
@@ -15,7 +15,7 @@ window.boardingStride=function(){
     const speed=distance/Math.max(.00001,dt);
     p.moving=damp(p.moving,Math.min(1,speed/3),17,dt);
     const goal=running?Math.min(1,speed/4.2):0;
-    p.sprint=damp(p.sprint,goal,goal>p.sprint?7:14,dt);
+    p.sprint=damp(p.sprint,goal,goal>p.sprint?6.6:12.8,dt);
     stretch=damp(stretch,p.sprint,9,dt);
     const spin=lastYaw===null?0:Math.max(-1,Math.min(1,(p.yaw-lastYaw)/Math.max(.001,dt*4)));
     lastYaw=p.yaw;turn=damp(turn,spin,11,dt);
@@ -99,7 +99,7 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   return {jump,toggle,reset,tick,footing,pose,grab:(type='press')=>{use=type;gesture=type==='ticket'?.89:.42;},
     get y(){return height+stepUp-.47*crouch;},
     get impact(){return calm?0:Math.sin((1-land)*Math.PI*2)*land*land;},
-    get airborne(){return height>0;},
+    get reaching(){return reach;},get airborne(){return height>0;},
     get crouching(){return crouch;},get low(){return duck;}};
 };
 

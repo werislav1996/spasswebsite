@@ -300,23 +300,24 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
   }
   function reset(){root.visible=false;lowering=carry=tiltSide=0;}
   reset();
-  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0}){
+  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1}){
     equip(weapon);
     root.visible=true;
     const {short,heavy,tower}=model;
-    const spring=1-Math.exp(-dt*12);
+    const spring=1-Math.exp(-dt*13/feel.weight);
     lowering+=(clamp(interaction*4)-lowering)*spring;
     carry+=(sprint-carry)*spring;
     tiltSide+=(lean-tiltSide)*spring;
     const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon,walk=calm?0:moving*free;
     const run=calm?0:carry*free,bump=calm?0:clamp(kick),drop=clamp(swap);
-    const load=Math.sin(clamp(reload)*PI),tilt=load*(calm?.21:1);
+    const phase=clamp(reload),smooth=t=>t*t*(3-2*t);
+    const load=smooth(clamp(phase/.29))*smooth(clamp((1-phase)/.38)),tilt=load*(calm?.21:1);
     const scale=Math.tan(camera.fov*PI/360)/.666;
     const width=Math.min(1,Math.max(.67+.11*ads,camera.aspect*1.18));
     root.scale.set(scale*width,scale,1);
     const bob=walk*(tower?.004:short?.006:.005),swing=Math.sin(cycle);
     const reach=weapon===6?.166:tower?.524:short?.308:.427;
-    const travel=calm?0:load*Math.sin(PI*reload*2);
+    const travel=calm?0:load*Math.sin(PI*phase*2);
     const push=bump*bump*(heavy?.032:tower?.026:short?.014:.02);
     const settle=(calm?0:Math.sin(time*2.1)*.0018)*free;
     const compact=weapon===6||weapon===5;
@@ -331,9 +332,21 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     right.position.set(.029,-.259-.022*load,weapon===6?.09:.175);
     right.rotation.z=-.08*tilt;
     if(!calm){
-      const weight=heavy?1.19:tower?1.12:short?.78:1;
+      const weight=feel.weight;
+      const lift=Math.sin(phase*PI*2)*tilt;
+      const swingIn=smooth(clamp((phase-.08)/.32))*smooth(clamp((.94-phase)/.33));
+      left.position.y-=swingIn*(.047+.016*weight)+.032*lift+.25*lowering;
+      left.position.x-=.028*lift+.019*drop;
+      left.rotation.x+=.16*lift-.09*drop;
+      left.rotation.y+=.24*swingIn;
+      right.rotation.z+=.048*lift;
+      structure.position.x+=feel.x;
+      structure.position.y+=feel.y+.015*feel.shock;
+      structure.rotation.y+=feel.x*.62;
+      structure.rotation.z+=feel.roll*2.1-.043*feel.shock;
+      structure.rotation.x+=feel.y*.81;
       const drag=free*weight;
-      structure.position.x+=drag*(tiltSide*.012+.012*run*Math.cos(cycle));
+      structure.position.x+=motion*weight*(tiltSide*.012+.012*run*Math.cos(cycle));
       structure.position.y-=drag*(.17*lowering+.032*landing+.016*run*Math.cos(2*cycle));
       structure.rotation.x-=drag*(lowering*.21+landing*.046);
       structure.rotation.z+=drag*(.035*tiltSide+Math.cos(cycle)*run*.032);

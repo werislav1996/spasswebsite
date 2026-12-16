@@ -56,8 +56,22 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
   function finish(c,stroke=3){
     g.closePath();g.fillStyle=c;g.fill();g.strokeStyle='#0b171c';g.lineWidth=stroke;g.stroke();
   }
+  const rooms=new Map();
+  function floorPlan(sector){
+    if(!rooms.has(sector)){
+      const [l,r,a,b]=boardingOperation.bounds(sector),plot=document.createElement('canvas');
+      plot.width=Math.ceil((r-l)*unit);plot.height=Math.ceil((b-a)*unit);
+      const ctx=plot.getContext('2d');
+      ctx.fillStyle='#61766b';
+      for(let y=0;y<plot.height;y+=3)for(let x=0;x<plot.width;x+=3){
+        if(boardingOperation.open(sector,l+x/unit,a+y/unit))ctx.fillRect(x,y,3,3);
+      }
+      rooms.set(sector,[plot,l,a,r-l,b-a]);
+    }
+    g.drawImage(...rooms.get(sector));
+  }
   let last=-1,lastX,lastZ;
-  return function renderRadar(player,foes,task,clock,low,ted){
+  return function renderRadar(player,foes,task,clock,low,ted,sector){
     if(clock>=last&&clock-last<(low?.09:.043)&&task?.[1]===lastX&&task?.[2]===lastZ)return;
     last=clock;lastX=task?.[1];lastZ=task?.[2];
     const c=Math.cos(player.yaw),s=Math.sin(player.yaw);
@@ -66,7 +80,8 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
     circle(0,0,119,'#07141ce8');
     g.save();g.beginPath();g.arc(0,0,114,0,tau);g.clip();
     g.save();g.rotate(-player.yaw);g.scale(pixels,pixels);g.translate(-player.x,-player.z);
-    g.drawImage(base,left,top,base.width/unit,base.height/unit);
+    if(sector)floorPlan(sector);
+    else g.drawImage(base,left,top,base.width/unit,base.height/unit);
     if(task&&task[1]>0&&task[2]<-28){g.fillStyle='#ef8e64';g.fillRect(-7.44,-28.23,2.88,.34);}
     g.restore();g.drawImage(overlay,-center,-center);
     if(ted?.visible){

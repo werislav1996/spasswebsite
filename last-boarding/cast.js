@@ -251,7 +251,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17;
     let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,entrance=10,reach=0})=>{
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       if(previous<0||time<previous||time-previous>.6){cycle=phase;attention=expression=0;}
@@ -301,6 +301,21 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         joints[head].rotation.y=talking?.06*breath:.27+.16*breath;
         joints[head].rotation.z+=talking?-.15+.05*breath:0;
         if(talking&&!calm)joints[head].rotation.x+=.073*sin(7.2*time);
+        if(!calm){
+          if(listen){
+            joints[head].rotation.z+=.14;
+            joints[head].rotation.x+=.081*sin(5*time);
+            joints[arms[0].shoulder].rotation.x-=.86;
+            joints[arms[0].elbow].rotation.x-=1.18;
+          }
+          h.position.y-=.21*flinchTeam+.065*recover;
+          chest.rotation.x+=.35*flinchTeam+.17*recover;
+          joints[head].rotation.z-=.22*flinchTeam;
+          for(const arm of arms){
+            joints[arm.shoulder].rotation.x-=flinchTeam*1.31;
+            joints[arm.elbow].rotation.x-=flinchTeam*.72;
+          }
+        }
       }else if(captain){
         joints[head].rotation.z+=.073*breath;
         chest.rotation.z+=.055*stride;
@@ -334,6 +349,15 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         if(rescue){chest.rotation.z-=.26*k;h.rotation.y+=.44*k;}
         if(role==='attendant'){arm.rotation.z-=1.43*k;joints[head].rotation.x+=.21*k;}
         if(pilot){arm.rotation.x-=1.1*k;joints[head].rotation.y+=.55*k;}
+      }
+      if(!calm&&drop===0&&!cameo){
+        const flinch= Math.sin(pi*Math.min(1,reaction/.39))*(captain||officer?1.25:1);
+        const tired=(captain||officer)?Math.max(0,.77-health):0;
+        chest.rotation.x+=.18*flinch+.19*tired;
+        chest.rotation.z+=reactSide*.21*flinch;
+        h.position.y-=.083*flinch+tired*(.048+.014*breath);
+        joints[head].rotation.x+=.16*tired-.23*flinch;
+        joints[head].rotation.z-=.16*flinch*reactSide;
       }
       face.scale.y=1-.043*flinch+.012*breath;
       face.rotation.z=.04*flinch;

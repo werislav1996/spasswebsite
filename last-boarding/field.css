@@ -1,0 +1,85 @@
+/* Gameplay chrome. Keep the pause menu and the touch layout editor independent. */
+body:has(#controls:not([hidden])) #exit,body:has(#brief.closing) #exit{display:none}
+#controls #pause,#controls #recall{
+  background:#07111566;border:1px solid #f3f4d840;color:#f4f5e9;
+  font:bold 12px/1 Consolas,monospace;text-shadow:0 1px 3px #000;
+  padding:0;display:flex;align-items:center;justify-content:center;min-height:42px;min-width:42px
+}
+#controls #pause{font-size:17px}
+#controls #recall{position:fixed;top:var(--t);left:var(--l);gap:7px;padding:0 12px;letter-spacing:.12em}
+#recall svg{width:17px;height:17px;fill:none;stroke:#ffcf60;stroke-width:2}
+#controls #recall:is(:hover,:focus-visible,:active),#controls #pause:is(:hover,:focus-visible,:active){background:#15292dde;border-color:#ffe095}
+#hud #status,#hud #place,#hud #map{display:none}
+#hud.recalled #map{display:block;visibility:visible;opacity:.92}
+#hud #objective{
+  left:var(--l);top:calc(var(--t) + 52px);max-width:min(36vw,400px);padding:3px 9px;
+  border-left:2px solid #ffce69;background:linear-gradient(90deg,#08161bc4,transparent);
+  text-shadow:0 1px 3px #000,0 0 7px #000;line-height:1.26;
+  font-size:clamp(13px,1.65vmin,18px);transition:opacity .32s
+}
+#hud.recalled #objective{left:calc(var(--l) + clamp(84px,14vmin,122px) + 8px)}
+#hud #objective b{font:700 10px/1.6 Consolas,monospace;letter-spacing:.15em;color:#ffda89}
+body #hud:not(.guided) #objective{opacity:0}
+body #hud.guided #objective{opacity:1}
+#hud #marker strong{font-size:22px;animation:none;text-shadow:0 0 3px #000}
+#hud #marker span{font-size:11px;background:transparent;padding:0;text-shadow:0 1px 3px #080d0e,0 0 5px #000}
+#hud #notice:not(:empty){
+  width:max-content;max-width:65vw;min-height:0;display:block;bottom:13%;
+  border:0;padding:5px 18px;color:#fffef0;
+  background:linear-gradient(90deg,transparent,#071013a8 10% 90%,transparent);
+  font:600 clamp(14px,1.8vmin,20px)/1.35 Arial,sans-serif;
+  text-shadow:0 1px 2px #000,0 0 5px #000;text-align:center
+}
+#hud #notice:before,#hud #notice:empty{display:none}
+#hud #notice b{color:#efce90;font:700 .96em/1.25 Arial,sans-serif}
+#hud #notice.ted b{color:#bcf59b}
+#hud #notice.lara b{color:#92e8f9}
+#hud #notice.diana b{color:#ffad8d}
+#hud.cinematic #notice:not(:empty){bottom:5%}
+#hud #ammo{background:linear-gradient(90deg,transparent,#08181970);text-shadow:0 1px 4px #000}
+#hud #reserve{opacity:.73;font-size:10px}
+#hud.aim #reserve{opacity:0}
+#hud #impact{box-shadow:none;background:radial-gradient(ellipse at center,transparent 43%,#711e1582 72%,#4c0c09 100%);transition:opacity .09s}
+#critical{display:none;position:absolute;left:50%;transform:translateX(-50%);top:64%;font:700 11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ffc1a6;text-shadow:0 1px 4px #350702}
+#hud.wounded:not(.cinematic) #critical{display:block}
+#hud #hitX{stroke-width:3.6}
+#hud #hitX.final{stroke:#ffe393;stroke-width:4.8}
+body:not(.adjusting) #touch button{backdrop-filter:none}
+body:not(.adjusting) #touch.full #load{visibility:hidden}
+body:not(.adjusting) #touch.carry button:not(#jump):not(#duck){visibility:hidden}
+body:not(.adjusting) #touch.moving button:not(:active):not([aria-pressed=true]):not(#fire):not(#aim),
+body:not(.adjusting) #touch.focused :is(#jump,#switch):not(:active){opacity:calc(var(--touch-alpha,.75)*.64)}
+@media(max-height:520px){
+  #hud #objective{max-width:32vw;font-size:12px}
+  #hud.recalled #objective{left:calc(var(--l) + 78px)}
+  #hud #notice:not(:empty){bottom:calc(var(--b) + 2px);max-width:57vw;padding:4px 9px;font-size:13px}
+  #hud #critical{top:62%}
+}
+@media(orientation:portrait) and (max-width:650px){
+  #hud #objective{max-width:76vw}
+  #hud.recalled #objective{left:calc(var(--l) + 96px);max-width:60vw}
+  #hud.recalled #map{width:85px}
+  #hud #notice:not(:empty){bottom:var(--b);max-width:97vw;font-size:14px;padding:3px 7px}
+  #hud #ammo{bottom:calc(var(--b) + 53px)}
+  #controls #recall{padding:0 9px}
+}
+@media(max-width:370px){
+  #recall span{display:none}
+  #hud #notice:not(:empty){font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #scene.turning{filter:blur(.74px)}
+  body:not(.adjusting) #touch button{transition:opacity .18s,background-color .15s}
+}
+@media(prefers-reduced-motion:reduce){#hud #objective,#hud #impact{transition:none}}
+#hud.speaking #saved{visibility:hidden}
+#hud.cinematic #map{visibility:hidden}
+
+@media(orientation:portrait) and (max-width:650px){
+  #hud #compass{top:var(--t);left:50%;right:auto;transform:translateX(-50%);width:36vw}
+}
+
+@media(orientation:portrait) and (max-height:680px){
+  #hud #critical{top:39%}
+  #hud #ammo{bottom:calc(var(--b) + 42px)}
+}
