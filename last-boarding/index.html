@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="teddy-version" content="3.0"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
+<meta name="teddy-version" content="4.0"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b161d;color:white;font:600 15px/1.3 Arial,sans-serif;touch-action:none;overflow:hidden;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(13px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--lime:#dbff87}
@@ -133,15 +133,17 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 #brief.victory #help,#brief.victory .settings{display:none}
 @media(orientation:portrait){#brief.victory{background:linear-gradient(0deg,#07151df5,#0b1c28e8 50%,transparent 77%)}#brief.victory h1{font-size:clamp(27px,4.5vh,45px);margin:8px 0}#brief.victory #intro{margin:6px 0;font-size:14px}#brief.victory #report{margin:7px 0}#brief.victory #go{min-height:40px;padding:10px 16px}}
 </style>
-<link rel="stylesheet" href="boarding.css?v=3.0">
-<link rel="stylesheet" href="campaign.css?v=3.0">
-<link rel="stylesheet" href="gear.css?v=3.0">
-<link rel="stylesheet" href="tower.css?v=3.0">
-<link rel="stylesheet" href="sorting.css?v=3.0">
-<link rel="stylesheet" href="flight.css?v=3.0">
+<link rel="stylesheet" href="boarding.css?v=4.0">
+<link rel="stylesheet" href="campaign.css?v=4.0">
+<link rel="stylesheet" href="gear.css?v=4.0">
+<link rel="stylesheet" href="tower.css?v=4.0">
+<link rel="stylesheet" href="sorting.css?v=4.0">
+<link rel="stylesheet" href="flight.css?v=4.0">
+<link rel="stylesheet" href="dispatch.css?v=4.0">
 </head><body>
+<div id="boot" role="status"><span>TED AIRWAYS &nbsp; / &nbsp; FLUG 141</span><strong>LAST BOARDING</strong><progress id="bootBar"></progress><output id="bootText">Terminal wird geladen …</output></div>
 <canvas id="scene"></canvas><div id="fx"></div>
-<div id="hud" hidden>
+<div id="hud" hidden><output id="raceTimer" hidden></output>
 
 <div id="slate" hidden><b>OPERATION LAST BOARDING</b><span>06:42:17 &nbsp; / &nbsp; ORTSZEIT</span><span>MARTIN CITY INTERNATIONAL</span><span>MARTIN &nbsp; · &nbsp; TED DIVISION</span></div>
 <canvas id="map" width="240" height="240" aria-label="Minikarte"></canvas>
@@ -159,10 +161,13 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <div id="look" hidden></div>
 <div id="touch" hidden><button id="jump">Sprung</button><button id="duck" aria-pressed="false">Ducken</button><div id="pad"><div id="nub"></div></div><button id="aim" aria-pressed="false">Zielen</button><button id="load">Laden</button><button id="switch" aria-label="Waffe wechseln">MIAU-7</button><button id="fire">Feuer</button></div>
 <div id="controls" hidden><button id="pause">Ⅱ Pause</button></div>
-<section id="brief" class="landing"><div id="poster"><img id="cover" alt="Operation Last Boarding" src="../assets/thumbnails/last-boarding.webp">
+<section id="brief" class="landing">
+<div id="channel" aria-hidden="true"><i></i> LIVE &nbsp; / &nbsp; GATE B7 &nbsp; &nbsp; <span>06:42</span></div>
+<div id="ident"><span>01 &nbsp; ─── &nbsp; EINSATZLEITUNG</span><strong>GENERAL TED</strong><small>TED DIVISION &nbsp; · &nbsp; MARTIN CITY</small></div><div id="poster"><img id="cover" alt="Operation Last Boarding" src="../assets/thumbnails/last-boarding.webp">
 <div id="flightStrip" aria-hidden="true"><span>MTC <b>06:42</b></span><i>✈</i><span>PMI <b>08:50</b></span></div></div><article>
 <small id="chapter">MARTIN CITY &nbsp; / &nbsp; 06:42 &nbsp; / &nbsp; TED 141</small>
-<h1 id="title">LAST<br><span>BOARDING</span></h1>
+<h1 id="title"><em>OPERATION</em>LAST <span>BOARDING</span></h1>
+<div id="campaignMeter"><span>Kampagne</span><i><b></b></i><output></output></div>
 <p id="intro">Diana will mit Teds Futter nach Mallorca. Verfolge den Koffer vom Check-in über den Tower bis ins Cockpit.</p>
 <fieldset id="equipment"><legend>Startwaffe ab Alarm</legend>
 <button type="button" id="first" aria-pressed="true"><svg viewBox="0 0 100 24" aria-hidden="true"><path/></svg>TED-AR</button>
@@ -170,21 +175,37 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 </fieldset>
 <div id="report" hidden></div>
 <button id="resumeRun" hidden>Fortsetzen</button><button id="go" disabled>Terminal lädt …</button> <button id="restart" hidden>Neu starten</button><div id="help"></div>
-<div class="settings"><label>Grafik <select id="quality" aria-label="Grafikqualität"><option value="auto">Automatisch</option><option value="0">Performance</option><option value="1">Ausgewogen</option><option value="2">Qualität</option></select></label>
-<button id="audio" aria-pressed="true">Ton an</button><button id="voice" aria-pressed="true">Funk an</button></div>
-<div id="briefNav"><button id="itineraryOpen">Einsatzkarte</button><button id="options">Flugbuch &amp; Ton</button></div>
+<div id="briefNav"><button id="itineraryOpen">Missionswahl</button><button id="medalsBtn">Auszeichnungen</button><button id="raceBtn">Zeitrennen</button><button id="options">Einstellungen</button><button id="creditsBtn">Abspann</button></div>
 </article></section>
+<dialog id="dossier">
+<header><div><small>TED DIVISION &nbsp; / &nbsp; PERSONALAKTE</small><h2>Auszeichnungen</h2></div><button id="dossierClose" aria-label="Schliessen">✕</button></header>
+<div id="career"></div><h3>Uniform von General Ted</h3><div id="uniforms"></div>
+<h3>Goldene Pfoten</h3><div id="findList"></div>
+<h3>Herausforderungen</h3><div id="awards"></div></dialog>
+<dialog id="roll"><small>TED AIRWAYS &nbsp; / &nbsp; NACH DER LANDUNG</small><h2>Abspann</h2><div id="reel"></div><button id="quitRoll">Zurück</button></dialog>
+<dialog id="timeTrial"><small>SONDEREINSATZ &nbsp; / &nbsp; 06:00</small><h2>Gegen die Uhr</h2><p>Bring den Koffer in sechs Minuten zu Ted. Die Uhr läuft auch im Tower und an den Bändern. Du kannst die Mission nach Ablauf zu Ende spielen.</p><p>Ein neuer Lauf ersetzt den aktuellen Kontrollpunkt. Freischaltungen bleiben erhalten.</p><button id="raceGo">Zeitrennen starten →</button><button id="raceBack">Zurück</button></dialog>
 <dialog id="itinerary" aria-labelledby="planTitle">
 <header><div><small>MARTIN CITY &nbsp; / &nbsp; TERMINAL B</small><h2 id="planTitle">Einsatzkarte</h2></div><button id="closeFlightPlan" aria-label="Karte schliessen">✕</button></header>
 <div class="planGrid">
 <div><div id="planView">
 <svg viewBox="0 0 620 370" aria-hidden="true">
 <defs><pattern id="squares" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M0 22V0H22" fill="none" stroke="#6fafb022"/></pattern></defs>
+<g fill="#142f38" stroke="#335059">
+  <path d="M0 19H153V128H108L62 144H0ZM172 0H284V79L231 132H161V95H172ZM526 133H620V370H526ZM0 244H185V370H0Z"/>
+  <path d="M12 74H44V105H12ZM122 30H144V115H122ZM182 12H217V82H182ZM225 12H260V65H225Z" fill="#26444c"/>
+  <path d="M11 357H156Q193 357 193 326V300M25 248V200Q25 156 66 156H109M544 323V213Q544 179 511 179H478" fill="none" stroke-width="9"/>
+  <path d="M11 357H156Q193 357 193 326V300M25 248V200Q25 156 66 156H109M544 323V213Q544 179 511 179H478" fill="none" stroke="#a98f63" stroke-dasharray="8 5"/>
+</g>
 <rect width="620" height="370" fill="url(#squares)"/>
 <g fill="#203e49" stroke="#517681" stroke-width="2">
 <path d="M194 249H502V348H194ZM256 146H517V235H256ZM288 235H343V249H288ZM283 146V111H331V146ZM299 111V76H431V98H316V111Z"/>
 <path d="M66 68H112V125H66ZM80 125V189H122V167H96V125ZM119 144H204V214H119ZM204 170H256V193H204Z"/>
 <path d="M404 70H458L428 21H456L500 69H553Q600 80 553 91H500L456 138H428L458 90H404L385 112H376L385 80L376 48H385Z"/>
+</g>
+<g fill="none" stroke="#527784" stroke-width="1.5">
+  <path d="M208 259H488V338H208ZM266 157H504V225H266ZM128 153H195V205H128Z"/>
+  <path d="M220 271H474M220 317H474M277 216H490M275 169H412M136 165H187M136 193H187" stroke-width="6" stroke-dasharray="10 6"/>
+  <path d="M409 75H542M409 85H542" stroke-dasharray="4 3"/>
 </g>
 <g stroke="#617985" fill="none" stroke-width="6"><path d="M6 260H169M6 326H169M562 146V366M600 146V366"/><path stroke-dasharray="14 10" stroke-width="3" d="M2 293H169M581 151V364"/></g>
 <g font-family="monospace" font-size="13" font-weight="bold" fill="#b0d3dc"><text x="48" y="44">TOWER</text><text x="119" y="232">BAND 02</text><text x="248" y="121">B7</text><text x="460" y="168">SHOPS</text><text x="384" y="333">CHECK-IN</text><text x="510" y="43">TED 141</text></g>
@@ -197,7 +218,14 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <header><div><small>TED AIRWAYS &nbsp; / &nbsp; FLUG 141</small><h2 id="logTitle">Flugbuch</h2></div><button id="done" aria-label="Schliessen">✕</button></header>
 <div id="records"></div>
 <nav id="chapters" aria-label="Kapitel wiederholen"></nav>
+<h3>Grafik &amp; Ton</h3><div class="settings"><label>Grafik <select id="quality" aria-label="Grafikqualität"><option value="auto">Automatisch</option><option value="0">Performance</option><option value="1">Ausgewogen</option><option value="2">Qualität</option></select></label>
+<button id="audio" aria-pressed="true">Ton an</button><button id="voice" aria-pressed="true">Funk an</button></div>
+
+<button id="full">Vollbild</button>
 <h3>Spiel &amp; Bedienung</h3>
+<label>Dynamischer Joystick <input type="checkbox" id="dynamicStick"></label>
+<p>Der dynamische Joystick folgt dem ersten Kontakt links. Am PC bewegst du dich mit WASD, sprintest mit Shift und springst mit der Leertaste.</p>
+<p>Gamepad im Spiel – linker Stick laufen, rechter Stick umsehen, A springen, B ducken, Start pausieren.</p>
 <label>Neue Mission <select id="difficulty"><option value="0">Entspannt</option><option value="1">Normal</option><option value="2">Veteran</option></select></label>
 <label>Empfindlichkeit <input id="sensitivity" type="range" min="50" max="180" step="5"><output></output></label>
 <label>Beim Zielen <input id="focusSpeed" type="range" min="25" max="110" step="5"><output></output></label>
@@ -212,28 +240,46 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <p id="saveHint"></p>
 </dialog>
 <a id="exit" href="../index.html#spiele">← Spiele</a>
+<script>
+(() => {
+ const bar=document.getElementById('bootBar'),out=document.getElementById('bootText');
+ bar.max=26;bar.value=0;
+ const count=e=>{
+   if(e.target.tagName!=='SCRIPT'||!e.target.src)return;
+   bar.value++;out.textContent='Module geladen · '+bar.value+' / '+bar.max;
+ };
+ document.addEventListener('load',count,true);
+ document.addEventListener('error',e=>{
+   if(e.target.tagName!=='SCRIPT')return;
+   out.textContent='Laden fehlgeschlagen. Bitte neu laden.';
+   document.removeEventListener('load',count,true);
+ },true);
+})();
+</script>
 <script src="../assets/cast/three.min.js"></script>
-<script src="view.js?v=3.0"></script>
-<script src="cast.js?v=3.0"></script>
-<script src="lobby.js?v=3.0"></script>
-<script src="apron.js?v=3.0"></script>
-<script src="concourse.js?v=3.0"></script>
-<script src="light.js?v=3.0"></script>
-<script src="radar.js?v=3.0"></script>
-<script src="general.js?v=3.0"></script>
-<script src="atmosphere.js?v=3.0"></script>
-<script src="airport.js?v=3.0"></script>
-<script src="flightbook.js?v=3.0"></script>
-<script src="radio.js?v=3.0"></script>
-<script src="soundtrack.js?v=3.0"></script>
-<script src="gear.js?v=3.0"></script>
-<script src="pickups.js?v=3.0"></script>
-<script src="annex.js?v=3.0"></script>
-<script src="rooms.js?v=3.0"></script>
-<script src="tower.js?v=3.0"></script>
-<script src="sorting.js?v=3.0"></script>
-<script src="itinerary.js?v=3.0"></script>
-<script src="mobility.js?v=3.0"></script>
-<script src="details.js?v=3.0"></script>
-<script src="mission.js?v=3.0"></script>
+<script src="view.js?v=4.0"></script>
+<script src="cast.js?v=4.0"></script>
+<script src="lobby.js?v=4.0"></script>
+<script src="apron.js?v=4.0"></script>
+<script src="concourse.js?v=4.0"></script>
+<script src="light.js?v=4.0"></script>
+<script src="radar.js?v=4.0"></script>
+<script src="general.js?v=4.0"></script>
+<script src="atmosphere.js?v=4.0"></script>
+<script src="airport.js?v=4.0"></script>
+<script src="flightbook.js?v=4.0"></script>
+<script src="radio.js?v=4.0"></script>
+<script src="soundtrack.js?v=4.0"></script>
+<script src="gear.js?v=4.0"></script>
+<script src="pickups.js?v=4.0"></script>
+<script src="annex.js?v=4.0"></script>
+<script src="rooms.js?v=4.0"></script>
+<script src="tower.js?v=4.0"></script>
+<script src="sorting.js?v=4.0"></script>
+<script src="itinerary.js?v=4.0"></script>
+<script src="mobility.js?v=4.0"></script>
+<script src="details.js?v=4.0"></script>
+<script src="dispatch.js?v=4.0"></script>
+<script src="production.js?v=4.0"></script>
+<script src="mission.js?v=4.0"></script>
 </body></html>

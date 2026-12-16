@@ -149,6 +149,11 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const face=new T.Mesh(faceShape,faceMaterial);
     face.position.set(0,.745-.541,.205);
     joints[head].add(face);
+    let mouth;
+    if(captain){
+      mouth=new T.Mesh(sphere,new T.MeshLambertMaterial({color:0x743637}));
+      mouth.position.set(0,.119,.208);mouth.visible=false;joints[head].add(mouth);
+    }
     if(crew){
       shape(head,sphere,0,.687,-.195,.234,.204,.192,hair);
       shape(head,cylinder,.022,.951,.016,.327,.106,.305,cap,0,0,-.18);
@@ -197,7 +202,14 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     model.boundingSphere=geo.boundingSphere.clone();model.boundingSphere.radius=2.6;
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17;
-    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false})=>{
+    let walkMix=0,previous=-1;
+    group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false})=>{
+      const delta=Math.min(.16,Math.max(0,time-previous));
+      walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
+      previous=time;move=walkMix;
+      if(mouth){
+        mouth.visible=talking&&!calm;mouth.scale.set(.059,.008+Math.abs(sin(time*16))*.018,.012);
+      }
       const stride=calm?0:sin(time*(heavy?6:9)+phase)*move;
       const breath=calm?0:sin(time*2.7+phase),ready=alert?1:0;
       const drop=fall*fall*(3-2*fall),flinch=calm?0:hit;
@@ -223,9 +235,10 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       if(cameo){
         for(const arm of arms){
           joints[arm.shoulder].rotation.x=.63+stride*arm.side*.45;
+          joints[arm.shoulder].rotation.z=arm.side>0&&talking?.81+.18*breath:0;
           joints[arm.elbow].rotation.x=.31;
         }
-        joints[head].rotation.y=.27+.16*breath;
+        joints[head].rotation.y=talking?.06*breath:.27+.16*breath;
       }else if(captain){
         joints[head].rotation.z+=.073*breath;
         chest.rotation.z+=.055*stride;

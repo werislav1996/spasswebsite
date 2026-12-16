@@ -49,11 +49,16 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     if(hand.visible){
       hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
       hand.rotation.set(.24,-.28,.43+.14*reach);
+      for(let i=0;i<4;i++){
+        const digit=hand.children[i+2],bend=(i?1.03:.28)*reach;
+        digit.rotation.x=.19-bend;digit.position.y=-.031*Math.sin(bend);
+        digit.position.z=-.06-.055*Math.cos(bend);
+      }
     }
   }
   return {jump,toggle,reset,tick,footing,pose,grab:()=>{gesture=.42;},
     get y(){return height+stepUp-.47*crouch-(calm?0:Math.sin(land*Math.PI)*.068);},
-    get low(){return duck;}};
+    get crouching(){return crouch;},get low(){return duck;}};
 };
 
 window.boardingLayout=function($){
@@ -112,4 +117,83 @@ window.boardingLayout=function($){
   $('buttons').addEventListener('input',()=>requestAnimationFrame(refresh));
   new MutationObserver(refresh).observe(touch,{attributes:true,attributeFilter:['hidden']});
   return refresh;
+};
+
+// Use the browser's standard gamepad mapping, including menus and the two stations.
+window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause}){
+  const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
+  let old=[],held=false,seen=false;
+  function release(){
+    if(held){trigger(false);held=false;}
+    if(old[6])aim(false);
+    old=[];step(0,0,0,0);
+  }
+  return dt=>{
+    if(!navigator.getGamepads||document.hidden)return;
+    let pad;
+    try{pad=Array.from(navigator.getGamepads()).find(p=>p?.mapping==='standard');}catch{return;}
+    if(!pad){if(seen){release();seen=false;}return;}
+    seen=true;
+    const press=pad.buttons.map(b=>b.pressed),hit=i=>press[i]&&!old[i];
+    const running=state()==='play'&&!document.querySelector('dialog[open]');
+    if(running){
+      step(axis(pad.axes[0]),axis(pad.axes[1]),axis(pad.axes[2])*dt,axis(pad.axes[3])*dt);
+      if(hit(0))jump();if(hit(1))duck();if(hit(2))load();if(hit(3))swap();
+      if(hit(4))take();
+      if(!!press[6]!==!!old[6])aim(!!press[6]);
+      if(!!press[7]!==held){held=!!press[7];trigger(held);}
+      if(hit(9))pause();
+    }else{
+      step(0,0,0,0);held=false;
+      const dialog=document.querySelector('dialog[open]');
+      const scope=dialog||document.querySelector('#towerControl,#sorting,#panel:not([hidden]),#brief:not([hidden])');
+      if(scope&&(hit(12)||hit(13)||hit(14)||hit(15)||hit(0)||hit(9)||hit(1))){
+        const items=[...scope.querySelectorAll('button:not(:disabled),select,input')].filter(b=>!b.closest('[inert]')&&b.getClientRects().length&&getComputedStyle(b).visibility!=='hidden');
+        const current=items.indexOf(document.activeElement);
+        if(hit(1)&&dialog)dialog.close();
+        else if(hit(9)&&state()==='pause')$('go').click();
+        else if(hit(9)&&!dialog)items.find(b=>['twResume','twPause','sortingNext'].includes(b.id)||b.matches('.sort-pause'))?.click();
+        else if(hit(0))(items[current]||items[0])?.click();
+        else if(items.length){
+          const dir=hit(12)||hit(14)?-1:1;
+          const selected=items[current<0?0:(current+dir+items.length)%items.length];
+          if(selected)selected.focus();
+        }
+      }
+    }
+    old=press;
+  };
+};
+
+// Keep the hips in world space, so pitching the camera down reveals boots instead of moving the body.
+window.boardingLegs=function(T,scene){
+  const rig=new T.Group(),joints=[],cloth=new T.MeshLambertMaterial({color:0x485447}),rubber=new T.MeshPhongMaterial({color:0x252925});
+  const round=new T.SphereGeometry(.5,12,8);
+  const add=(parent,x,y,z,w,h,d,material)=>{
+    const m=new T.Mesh(round,material);
+    m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);
+  };
+  for(const s of [-1,1]){
+    const hip=new T.Group(),knee=new T.Group();rig.add(hip);hip.add(knee);
+    hip.position.x=s*.139;knee.position.y=-.412;
+    add(hip,0,-.23,0,.238,.54,.257,cloth);add(knee,0,-.185,0,.187,.468,.196,cloth);
+    add(knee,0,0,-.094,.189,.18,.1,rubber);
+    add(knee,0,-.366,-.062,.208,.187,.342,rubber);
+    add(knee,0,-.293,.017,.189,.19,.206,rubber);
+    joints.push({s,hip,knee});
+  }
+  scene.add(rig);rig.visible=false;
+  return (p,eye,show,calm)=>{
+    rig.visible=show&&p.pitch<-.54;
+    if(!rig.visible)return;
+    const crouch=eye.crouching;
+    rig.position.set(p.x,eye.top-.705+crouch*.18,p.z);
+    rig.rotation.y=-p.yaw;
+    for(const {s,hip,knee} of joints){
+      const swing=calm?0:s*Math.sin(p.stride)*p.moving;
+      hip.rotation.x=.19+.54*swing+.79*crouch;
+      hip.rotation.z=s*.084;
+      knee.rotation.x=-.16-.56*Math.max(0,swing)-1.43*crouch;
+    }
+  };
 };

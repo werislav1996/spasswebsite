@@ -1,6 +1,6 @@
 'use strict';
 // The hall is a standalone chapter. Its clock only runs while the player sorts.
-window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onPause}){
+window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onPause,speak}){
   const room=boardingRoom({T,renderer,calm},false);
   const flights=['141','114','411','147','741','417'];
   const colors=[
@@ -8,12 +8,12 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
     ['Gelb','#ffd852','#ce7a10'],['Grün','#63d898','#12674d']
   ];
   const symbols=['Pfote','Stern','Herz','Fisch'];
-  const total=18;
+  const total=9;
   const random=n=>Math.floor(Math.random()*n);
   const other=(value,count)=>(value+1+random(count-1))%count;
   const clamp=n=>Math.max(0,Math.min(1,n));
   function challenge(i,previous){
-    const step=Math.floor(i/6);
+    const step=Math.floor(i/3);
     const bag={flight:random(flights.length),symbol:random(symbols.length),color:random(colors.length)};
     if(i===total-1)Object.assign(bag,{flight:0,symbol:0,color:2});
     const answer=previous===undefined?random(3):random(4)?other(previous,3):previous;
@@ -66,21 +66,19 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
       btn.classList.remove('is-wrong','is-right');
       btn.setAttribute('aria-label','Band '+(i+1)+', '+label(bags[i]));
     });
-    switch(round){
-      case 0:radio('Tippe auf den passenden Koffer oder drücke 1, 2 oder 3.');break;
-      case 1:radio('Höchstens zwei Fehler, dann hol ich dir den Crewbonus.');break;
-      case 3:radio('Gute Arbeit. Noch drei, dann ist die erste Maschine leer.');break;
-      case 5:radio('Ob du meine doppelten Etiketten auch so schnell erkennst?',true);break;
-      case 6:radio('Diana hat die Schilder vertauscht! Achte auch auf den Aufkleber.');break;
-      case 8:radio('Ich hätte meinen Koffer doch mit Leberwurst markieren sollen.');break;
-      case 10:radio('Noch zwei. Der Flug nach Mallorca wartet nicht ewig.');break;
-      case 11:radio('Viel Glück bei der Endkontrolle, Martin!',true);break;
-      case 12:radio('Jetzt zählt auch die Farbe. Sie steht unter dem Aufkleber.');break;
-      case 14:radio('Da fehlt doch noch was. Wo ist mein Futter?');break;
-      case 16:radio('Du bist mir auf den Fersen. Aber der letzte Koffer gehört mir!',true);break;
-      case 17:radio('Da ist er! Goldgelb, Pfote, Flug 141. Leit ihn um nach B7!');break;
-      default:radio(['Passt. Weiter zum nächsten Koffer!','Richtig sortiert. Das nächste Band läuft.','Sauber, Martin. Noch '+(total-round)+' Stück.'][round%3]);
-    }
+    const messages=[
+      'Such die Flugnummer. Tippe den Koffer an oder drücke 1, 2 oder 3.',
+      'Höchstens zwei Fehler für den Crewbonus!',
+      'Das Band ruckelt schon wieder …',
+      'Läuft! Jetzt zählen Flug und Aufkleber.',
+      'Die falschen Etiketten sind von mir, Martin!',
+      'Noch einer vor der Endkontrolle.',
+      'Jetzt auch die Farbe prüfen. Sie steht unter dem Aufkleber.',
+      'Fast geschafft. Wo ist meine Dose?',
+      'Mein Koffer! Gelb, Pfote, Flug 141. Ab nach B7!'
+    ];
+    radio(messages[round],round===4);
+    if([3,4,8].includes(round))speak(messages[round]);
   }
   function choose(i){
     if(!active||paused||finished||marked!==null||now()<wrongUntil)return;
@@ -98,12 +96,16 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
       lanes[i].classList.add('is-right');
       $('.sort-count').textContent=(round+1)+' / '+total;
       $('.sort-bars').children[round].className='checked';
-      if(round%6===5)sound(1060,1350,.35,.045);
+      if(round%3===2)sound(1060,1350,.35,.045);
     }
     draw();
   }
   function next(){
     marked=null;round++;
+    if(round===3){
+      const result={jam:true,errors,seconds:now()};
+      finished=true;stop();done(result);return;
+    }
     if(round===total){
       elapsed=now();finished=true;
       sound(410,950,.51,.068);
@@ -117,7 +119,7 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
     $('.sort-dialog b').textContent='TED 141   /   '+(complete?'GATE B7':'PAUSE');
     $('.sort-dialog h2').textContent=complete?'Koffer umgeleitet':'Gepäcksortierung';
     $('.sort-dialog p').textContent=complete?
-      'Alle 18 Koffer sind sortiert. Teds Futter ist unterwegs nach B7.\n'+(errors<=2?'★ Crewbonus verdient!':'Fehlgriffe: '+errors+' · Crewbonus verpasst.'):
+      'Alle neun Koffer sind sortiert. Teds Futter ist unterwegs nach B7.\n'+(errors<=2?'★ Crewbonus verdient!':'Fehlgriffe: '+errors+' · Crewbonus verpasst.'):
       'Wähle den Koffer, der zum gelben Suchauftrag passt. Tippe direkt auf das Gepäck oder drücke 1, 2 oder 3.\nFür den Crewbonus sind zwei Fehler erlaubt.';
     $('#sortingNext').textContent=complete?'Weiter zum Gate →':'Fortsetzen →';
     $('.sort-quit').hidden=complete;
@@ -153,7 +155,7 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
       lanes[focusIndex].focus({preventScroll:true});
     }else choose(Number(e.code.slice(-1))-1);
   }
-  function start(){
+  function start(progress={}){
     stop();
     root=document.createElement('section');root.id='sorting';
     root.setAttribute('aria-label','Gepäcksortierung');
@@ -181,7 +183,7 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
     cards=[];
     for(let i=0;i<total;i++)cards.push(challenge(i,cards[i-1]?.answer));
     paused=finished=false;active=true;started=performance.now();
-    round=errors=elapsed=transition=wrongUntil=0;marked=null;lastDraw=chosen=-1;focusIndex=1;
+    round=progress.beltReady?3:0;errors=progress.beltErrors||0;elapsed=transition=wrongUntil=0;marked=null;lastDraw=chosen=-1;focusIndex=1;
     present();resize();frame=requestAnimationFrame(loop);
   }
   function stop(){
@@ -194,9 +196,9 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
       lastDraw=time;
       if(chosen!==-1&&now()>=wrongUntil){lanes[chosen].classList.remove('is-wrong');chosen=-1;}
       if(marked!==null&&now()-transition>=(calm?.17:.47))next();
-      if(!finished)draw();
+      if(active&&!finished)draw();
     }
-    if(!finished)frame=requestAnimationFrame(loop);
+    if(active&&!finished)frame=requestAnimationFrame(loop);
   }
   function resize(){
     if(!active)return;

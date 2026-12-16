@@ -150,7 +150,7 @@ window.buildApron=function({T,scene,box,round,picture,paper,lamp,steel,cream,nav
   }
   display(0);
   let tick=-1;
-  return (seconds,player,calm,low)=>{
+  return (seconds,player,calm,low,approach=-1)=>{
     const t=calm?0:seconds;
     const step=Math.floor(t*(low?15:45));
     if(tick===step)return;
@@ -160,6 +160,10 @@ window.buildApron=function({T,scene,box,round,picture,paper,lamp,steel,cream,nav
     const climb=Math.max(0,phase-4);
     liner.position.set(phase*6-78,1.77+climb*climb*.092,-53);
     liner.rotation.z=Math.min(.18,climb*.038);
+    if(approach>=0){
+      liner.position.set(-21+approach*30,1.77+3.7*(1-approach)**2,-53);
+      liner.rotation.z=.095*(1-approach);
+    }
     beacon.scale.setScalar(.6+.8*Math.pow(.5+.5*Math.cos(4*t),5));
     if(!calm&&!low&&player?.z<-27&&player.x>2&&Math.floor(t*4)!==Math.floor(tick/45*4))display(t);
     tick=step;

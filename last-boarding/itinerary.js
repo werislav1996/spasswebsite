@@ -2,14 +2,23 @@
 // The same chapter IDs drive the flight plan, resume button and mission report.
 window.createItinerary=function({$,chapters,current,replay,available}){
   const map=$('itinerary'),section=$('destinations');
+  const viewer=$('planView'),image=document.createElement('img'),toggle=document.createElement('button');
+  image.alt='';image.id='fieldPhoto';viewer.append(image);
+  toggle.id='mapSwitch';toggle.type='button';
+  toggle.onclick=()=>{
+    const photo=viewer.classList.toggle('showPhoto');
+    toggle.textContent=photo?'Karte':'Vorschau';
+    toggle.setAttribute('aria-pressed',String(photo));
+  };
+  toggle.textContent='Vorschau';$('closeFlightPlan').before(toggle);
   const points=[[365,308],[248,292],[434,202],[89,91],[152,178],[310,131],[455,80],[544,80]];
   const notes=[
     'General Ted wartet in der Ankunftshalle. Am Check-in beginnt die Suche nach seinem Bordpass.',
     'Begleite die Reisenden zum Ausgang. Bei Schalter 03 wartet noch jemand auf Hilfe.',
     'Ein Ersatzpass aus der Lounge oder ein Umweg durch die Shops? Die Crew merkt sich, wer ihr hilft.',
-    'Fahr mit Ted auf den Tower. Finde die Gepäckdrohnen und verfolge Koffer 141 auf dem Vorfeld.',
-    'Am Band 02 laufen drei Spuren zusammen. Lies das Etikett und schicke das Gepäck zum richtigen Flug.',
-    'Zurück an Gate B7. Halte durch, während Ted die Fluggastbrücke andockt.',
+    'Fahr mit Ted auf den Tower. Orte die Drohnen, aktiviere den Notstrom und verfolge Koffer 141.',
+    'Am Band 02 laufen drei Spuren zusammen. Sortiere neun Koffer und starte das blockierte Band neu.',
+    'Zurück an Gate B7. Entriegle die Brücke und rufe die letzten Passagiere aus.',
     'Geh an Bord von TED 141. Hinter dem Vorhang beginnt die Business Class.',
     'Diana hat den Futterkoffer im Cockpit versteckt. Bring ihn zurück zu General Ted.'
   ];
@@ -28,19 +37,24 @@ window.createItinerary=function({$,chapters,current,replay,available}){
   const buttons=chapters.map((name,i)=>{
     const button=document.createElement('button');
     button.innerHTML='<svg viewBox="0 -1 48 28" aria-hidden="true"><path d="'+art[i]+'"/></svg><span>0'+(i+1)+' · '+name+'</span>';
-    button.onclick=()=>show(i);section.append(button);
+    button.onclick=()=>{show(i);if(!viewer.classList.contains('showPhoto'))toggle.click();};section.append(button);
     const dot=document.createElement('button');dot.className='flightDot';dot.textContent=String(i+1);
     dot.style.left=100*points[i][0]/620+'%';dot.style.top=100*points[i][1]/370+'%';
-    dot.setAttribute('aria-label',name);dot.onclick=()=>show(i);$('planView').append(dot);
+    dot.setAttribute('aria-label',name);dot.onclick=()=>{show(i);if(!viewer.classList.contains('showPhoto'))toggle.click();};$('planView').append(dot);
     return [button,dot];
   });
   function show(i){
     buttons.forEach((pair,k)=>pair.forEach(b=>b.setAttribute('aria-pressed',String(k===i))));
     $('placeName').textContent='0'+(i+1)+'   /   '+chapters[i];
     $('placeNote').textContent=notes[i];
+    image.src='previews/'+(i+1)+'.jpg?v=4.0';
+    image.alt='Vorschau · '+chapters[i];
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      image.animate([{opacity:.2,transform:'scale(1.045)'},{opacity:1,transform:'scale(1)'}],{duration:420});
+    }
     $('practice').hidden=!available(i);
     $('practice').onclick=()=>{map.close();replay(i);};
   }
-  $('itineraryOpen').onclick=()=>{show(current());map.showModal();};
+  $('itineraryOpen').onclick=()=>{if(viewer.classList.contains('showPhoto'))toggle.click();show(current());map.showModal();};
   $('closeFlightPlan').onclick=()=>map.close();
 };

@@ -44,7 +44,7 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
   for(const [x,y,r] of [[80,99,32],[35,72,13],[62,42,14],[98,42,14],[125,72,13]]){
     paw.beginPath();paw.arc(x,y,r,0,Math.PI*2);paw.fill();
   }
-  const finds=[[4.2,14.5],[-2.8,-12.4],[-9.7,jetZ]].map(([x,z])=>{
+  const finds=[[4.2,14.5],[-2.8,-12.4],[-9.7,jetZ],[-12.05,12.48],[-18.43,-7.65],[-6,-24.23]].map(([x,z])=>{
     const m=picture(paw,x,1.16+(z<0?rise:0),z,.43,.43,0,true);
     m.visible=false;return {m,x,z,base:m.position.y};
   });

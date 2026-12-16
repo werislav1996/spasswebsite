@@ -1,12 +1,19 @@
 'use strict';
 // Tower Control is a 3D observation deck. Flight tags are the only targets.
-window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause}){
+window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause,speak,checkpoint}){
   const root=document.createElement('section');
   root.id='towerControl';
   root.setAttribute('aria-label','Tower Control');
   root.innerHTML=`
     <div id="cab" hidden><div><button data-dir="KeyA">←</button><button data-dir="KeyW">↑</button><button data-dir="KeyS">↓</button><button data-dir="KeyD">→</button></div><button id="console">Zum Pult gehen ↑</button></div>
     <div class="tw-play"></div>
+    <section id="twBackup" hidden>
+      <small>09 &nbsp; / &nbsp; TOWER &nbsp; · &nbsp; NOTSTROM</small>
+      <h2>Netz ausgefallen</h2>
+      <p>Schalte zuerst die Batterie ein, dann das Radar und zuletzt den Funk.</p>
+      <div><button data-switch="1">2 · Radar</button><button data-switch="2">3 · Funk</button><button data-switch="0">1 · Batterie</button></div>
+      <output aria-live="polite">0 / 3 &nbsp; · &nbsp; Kein Strom</output>
+    </section>
     <div class="tw-bar">
       <div class="tw-flight"><small>04 / TOWER CONTROL</small><span id="twSector"></span></div>
       <div class="tw-count"><span id="twScore"></span><span id="twClock"></span></div>
@@ -46,7 +53,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     {key:'relay',name:'02 · Funkfeuer',order:'Aktiviere das Signal',codes:['S1','S2','S3','S4','S5','S6'],
       title:'Falsche Signale',speaker:'Kapitänin Diana',text:'Na, habt ihr eure Koffer verloren? Meine sechs Funkfeuer zeigen jetzt alle nach Mallorca. Mal sehen, ob ihr die richtige Reihenfolge hinbekommt.',button:'Funkfeuer ordnen'},
     {key:'case',name:'03 · Flug TED 141',order:'Verfolge den Koffer',codes:['141','147','114','411','144','741'],
-      title:'Die goldene Fracht',speaker:'General Ted',text:'Die Leuchtfeuer stimmen wieder. Verfolge jetzt den Koffer 141! Diana wechselt ständig die Drohne. Markiere ihn bei jeder Übergabe.',button:'Koffer verfolgen'},
+      title:'Die goldene Fracht',speaker:'General Ted',text:'Der Strom ist zurück. Verfolge jetzt den Koffer 141! Diana wechselt ständig die Drohne. Markiere ihn bei jeder Übergabe.',button:'Koffer verfolgen'},
     {key:'done',name:'Übertragung abgeschlossen',title:'Koffer geortet',speaker:'General Ted',button:'Zur Gepäckhalle →'}
   ];
   let w,h,top,bottom,size,elapsed,time,previous,stage,round,errors,score,paused,running;
@@ -85,15 +92,32 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
       walk=auto=false;cab.hidden=true;keySet.clear();begin();
     }
   }
-  const total=18;
+  const total=9,backup=find('#twBackup');
+  let power=0;
+  function restorePower(i){
+    if(paused||backup.hidden||!running||i<power)return;
+    const line=backup.querySelector('output');
+    if(i!==power){
+      errors++;line.textContent='Zuerst '+['die Batterie','das Radar','den Funk'][power]+' einschalten.';sound(240,92,.17);return;
+    }
+    backup.querySelector('[data-switch="'+i+'"]').disabled=true;
+    sound(420+i*180,720+i*230,.21);power++;score++;
+    line.textContent=power+' / 3   ·   '+['Batterie online','Radar online','Funk online'][i];
+    if(power===3){
+      backup.hidden=true;root.classList.remove('blackout');stage=3;
+      checkpoint({towerPart:3,twSeconds:elapsed,twErrors:errors,twTool:tool});
+      briefing();
+    }
+  }
+  for(const b of backup.querySelectorAll('button'))b.onclick=()=>restorePower(+b.dataset.switch);
   function feedback(msg,seconds=1.2){
     alert=msg;until=time+seconds;
   }
   function updateHud(){
-    const code=scenes[stage].name;
+    const code=stage===2?'02 · Notstrom':scenes[stage].name;
     const message=time<until?alert:selection>=0?'Erneut antippen oder markieren · Übersicht zum Verlassen':
       errors>4||elapsed>=120?'Passende Nummer antippen und markieren':
-      stage===1?'Nummer antippen, dann markieren · Bonus unter 2 Minuten':
+      stage===1?'Nummer antippen, dann markieren · Bonus unter 2 Minuten':stage===3?'Koffer 141 bei jeder Übergabe direkt antippen':
       'Expressbonus · Noch '+Math.ceil(120-elapsed)+' s · '+errors+' von 4 Fehlern';
     const label=(id,value)=>{const el=find(id);if(el.textContent!==value)el.textContent=value;};
     label('#twSector',code);
@@ -111,6 +135,14 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
   }
   function briefing(){
     clearTags();
+    if(stage===2){
+      controls.forEach(el=>el.hidden=true);card.hidden=true;power=0;backup.hidden=false;
+      backup.querySelectorAll('button').forEach(b=>b.disabled=false);
+      backup.querySelector('output').textContent='0 / 3   ·   Kein Strom';
+      root.classList.add('blackout');find('#twSector').textContent='02 · Notstrom';
+      sound(450,50,.55);speak('Der Tower ist dunkel! Martin, wir brauchen Notstrom.');
+      checkpoint({towerPart:2,twSeconds:elapsed,twErrors:errors,twTool:tool});return;
+    }
     const scene=scenes[stage];
     card.hidden=false;
     controls.forEach(el=>el.hidden=true);
@@ -155,18 +187,19 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
       const result={bonus,seconds:Math.round(elapsed),gear:tool};
       stop();done(result);return;
     }
+    if(!backup.hidden)return;
     if(stage===0){
       stage=1;walk=true;card.hidden=true;cab.hidden=false;
       find('#twSector').textContent='09 · Zum Pult am Fenster';
       return;
     }
     card.hidden=true;controls.forEach(el=>el.hidden=false);round=0;until=0;
-    routes=stage===1?[1,4,0,2,5,3]:stage===2?[2,0,4,5,3,1]:[0,0,0,0,0,0];
+    routes=stage===1?[1,4,0]:[0,0,0];
     sound(380,760,.22,.052);wave();
   }
   function select(index){
     if(paused||!running||!card.hidden||!nodes[index])return;
-    if(index===selection){mark();return;}
+    if(stage===3||index===selection){selection=index;mark();return;}
     cursor=index;selection=index;lockedAt=time;until=0;
     sound(640,900,.085,.046);updateHud();
   }
@@ -193,7 +226,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     wave();
   }
   function swap(){
-    if(!running||paused||!card.hidden||walk)return;
+    if(!running||paused||!card.hidden||walk||!backup.hidden)return;
     tool=tool===2?3:2;feedback(tool===2?'TED-VENTION · Detailansicht':'BARRETTED · Weitwinkel',1.4);
     sound(260,520,.14,.038);updateHud();
   }
@@ -215,6 +248,10 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     if((e.code==='Enter'||e.code==='Space')&&e.target.closest?.('button:focus-visible')&&root.contains(e.target)){
       e.preventDefault();
       e.target.click();return;
+    }
+    if(!backup.hidden){
+      if(/^Digit[1-3]$/.test(e.code))restorePower(Number(e.key)-1);
+      return;
     }
     if(walk){
       if(e.code==='Space'||e.code==='Enter')auto=true;
@@ -253,7 +290,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     display();if(!walk)updateHud();
     frame=requestAnimationFrame(draw);
   }
-  function start(){
+  function start(progress={}){
     if(running)stop();
     document.body.append(root);
     controller=new AbortController();
@@ -277,7 +314,12 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
       btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);auto=false;keySet.add(btn.dataset.dir);};
       btn.onlostpointercapture=()=>keySet.delete(btn.dataset.dir);
     }
-    briefing();next.focus({preventScroll:true});sound(155,360,.75,.03);
+    backup.hidden=true;root.classList.remove('blackout');
+    if(progress.towerPart===2||progress.towerPart===3){
+      stage=progress.towerPart;score=(stage-1)*3;
+      elapsed=progress.twSeconds||0;errors=progress.twErrors||0;tool=progress.twTool===3?3:2;
+    }
+    briefing();if(!card.hidden)next.focus({preventScroll:true});sound(155,360,.75,.03);
     previous=performance.now();frame=requestAnimationFrame(draw);
   }
   function stop(){

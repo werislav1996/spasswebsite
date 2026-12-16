@@ -83,3 +83,13 @@
  #towerControl .tw-tools button{padding:5px 6px;letter-spacing:0}
  #towerControl .tw-goal{font-size:11px}
 }
+
+#towerControl.blackout:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 18% 60%,#b048203b,#02080bec 70%);pointer-events:none}
+#twBackup{position:absolute;top:55%;left:50%;transform:translate(-50%,-50%);padding:clamp(12px,3vmin,30px);background:#0b151af7;border:1px solid #ffc46855;border-top:3px solid #ffc468;width:min(92%,510px);box-shadow:0 20px 70px #0007}
+#twBackup h2{font-size:clamp(20px,4vmin,32px);margin:5px 0}
+#twBackup p{font:500 14px/1.4 Arial;color:#d5ddd7;margin:8px 0 14px}
+#twBackup div{display:flex;gap:6px}
+#towerControl #twBackup button{padding:5px;flex:1;font-size:clamp(10px,2.9vw,13px);min-height:53px;border-bottom:4px solid #ff915a}
+#towerControl #twBackup button:disabled{border-color:#8ee6bc;color:#8ee6bc}
+#twBackup output{display:block;margin-top:12px;color:#f9ce85;font:bold 13px monospace}
+@media(max-height:375px){#twBackup{top:58%;padding:9px}#twBackup p{margin:4px 0 8px}#twBackup output{margin-top:7px}}

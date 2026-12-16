@@ -1,0 +1,132 @@
+/* Live apron and dispatch desk */
+#boot{position:fixed;inset:0;z-index:100;background:#0c161a;display:grid;place-content:center;gap:12px;color:#becabb;font:700 12px monospace;letter-spacing:.12em}
+#boot strong{font:900 clamp(26px,7vw,70px)/1 Impact,Arial;letter-spacing:.01em;color:#ffcd5c}
+#boot progress{accent-color:#ffcd5c;width:100%;height:7px}
+#channel,#ident,#campaignMeter,#brief:not(.landing) #raceBtn{display:none}
+#brief.landing{display:flex;align-items:center;isolation:isolate;overflow:auto;padding:72px 6vw 28px;touch-action:pan-y;background:linear-gradient(90deg,#071115fa,#071318df 23%,#08171967 54%,transparent 74%),linear-gradient(0deg,#050e14b8,transparent 33%,transparent 72%,#07121970)}
+#brief.landing:after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(#18222811 0 1px,transparent 1px 4px)}
+#brief.landing #poster,#brief.landing #help,#brief.landing #intro{display:none}
+#brief.landing article{width:min(480px,46vw);min-height:0;padding:0;border:0;background:none;margin:auto 0;display:flex;gap:9px;animation:deskIn .5s both}
+#brief.landing #chapter{color:#afc2b6;display:flex;align-items:center;gap:10px;letter-spacing:.14em;font:700 11px monospace;white-space:pre}
+#brief.landing #chapter:before{content:'';width:27px;height:8px;background:repeating-linear-gradient(110deg,#f3c460 0 4px,transparent 4px 7px)}
+#brief.landing #title{font:900 clamp(38px,min(6.1vw,10vh),96px)/.96 Impact,'Arial Narrow',sans-serif;letter-spacing:-.02em;color:#f5f3e9;margin:12px 0 3px;white-space:nowrap;text-shadow:0 5px 20px #02090e70}
+#brief.landing #title em{display:block;font:700 .255em Arial;letter-spacing:.57em;margin:0 0 .4em .14em;color:#edf2ea}
+#brief.landing #title span{color:#ffcb57}
+#brief.landing #campaignMeter{display:flex;gap:12px;align-items:center;letter-spacing:.13em;color:#c5d0c8;text-transform:uppercase;font:700 11px monospace;margin:5px 0 15px}
+#campaignMeter i{flex:1;height:4px;background:#b9cdca3d}
+#campaignMeter b{display:block;height:100%;background:#ffc959}
+#brief.landing #go,#brief.landing #resumeRun{order:2;display:flex;justify-content:space-between;margin:0;align-items:center;width:100%;padding:12px 18px;min-height:54px;font:900 15px Arial;letter-spacing:.065em;color:#141c1c;background:#ffcc5b;border:0}
+#brief.landing #go:after,#brief.landing #resumeRun:after{content:'⟶';font-size:21px}
+#brief.landing #resumeRun:not([hidden])~#go{color:#eef2e9;background:#101d20a8;border:1px solid #cce2cf57;min-height:43px;font-size:12px}
+#brief.landing #equipment{order:3;margin:0;display:flex;gap:6px;width:100%;background:none;padding:0}
+#brief.landing #equipment legend{display:none}
+#brief.landing #equipment #editGear{flex:0 0 39%;font:700 11px Arial;letter-spacing:.06em;gap:9px;color:#dce4dd;border-color:#b0c7c15c;background:#152323c7}
+#brief.landing #equipment #editGear svg{width:16px}
+#brief.landing #equipment :is(#first,#second){font:700 10px Arial;gap:7px;letter-spacing:0}
+#brief.landing #briefNav{order:4;display:grid;grid-template-columns:repeat(2,1fr);gap:0 18px;margin:4px 0 0}
+#brief.landing #briefNav button{position:relative;background:none;border:0;border-bottom:1px solid #d2e9e035;justify-content:start;padding:4px 0;min-height:42px;font:700 13px Arial;color:#e8eae2;transition:color .15s,padding .15s}
+#brief.landing #briefNav button:before{content:'›';font-size:18px;margin-right:9px;color:#ffcc5b}
+#brief.landing #briefNav button:is(:hover,:focus-visible){color:#ffcd5b;padding-left:6px}
+#brief.landing #creditsBtn{display:none}
+#brief.landing #channel,#brief.landing #ident{position:absolute;display:block;color:#f0f3e8;font:700 12px monospace;letter-spacing:.09em;text-shadow:0 1px 5px #071417}
+#brief.landing #channel{right:4vw;top:calc(var(--t) + 12px)}
+#channel i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#ff744b;box-shadow:0 0 9px #ff673a}
+#brief.landing #ident{right:5vw;bottom:7vh;text-align:right;border-right:3px solid #ffcb57;padding:3px 14px}
+#ident strong{display:block;font:normal 32px Impact,Arial;letter-spacing:.03em;margin:4px 0}
+#brief #ident small{font-size:10px;color:#f8d572}
+body:has(#brief.landing) #scene{filter:saturate(.76) contrast(1.08)}
+body:has(#brief.landing) #exit{background:#0c191c8a}
+#brief #briefNav{flex-wrap:wrap}
+#logbook .settings{display:flex;align-items:center;gap:6px;margin:10px 0}
+#logbook .settings label{min-width:0;flex:1;font-size:0;padding:0}
+#logbook #quality{width:100%;font-size:12px;border:none}
+#logbook .settings button{white-space:nowrap;font-size:11px}
+#full,#adjustTouch{min-height:40px;font-size:11px;margin-top:4px}
+#dossier,#roll,#timeTrial{max-height:92dvh;overflow-y:auto;touch-action:pan-y;width:min(700px,95vw);padding:22px;color:#edf3e7;background:#0e2026;border:1px solid #a7b9b746;border-top:3px solid #ffcc59}
+#dossier::backdrop,#roll::backdrop,#timeTrial::backdrop{background:#030c10eb}
+#dossier header{display:flex;justify-content:space-between;align-items:center}
+#dossier h2,#roll h2,#timeTrial h2{margin:5px 0;font-size:clamp(21px,4vw,34px)}
+#dossier h3,#dossier small,#roll small,#timeTrial small{font:700 12px monospace;letter-spacing:.09em;text-transform:uppercase;color:#ffce63}
+#dossier h3{margin:22px 0 9px}
+#awards,#findList,#career,#uniforms{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#findList,#uniforms{grid-template-columns:repeat(3,1fr)}
+#career{grid-template-columns:repeat(4,1fr);margin-top:14px}
+#dossier :is(#awards,#findList,#career)>div{background:#ffffff08;border-left:2px solid #7994985e;padding:10px;font-size:12px;color:#aabebe}
+#dossier .earned{border-left-color:#ffcc59!important;color:#fff0bf!important}
+#uniforms button{font-size:11px;padding:6px;letter-spacing:0}
+#uniforms button:disabled{opacity:.52}
+#career strong,#awards strong{display:block;font-size:15px;color:#edf1ee;margin-bottom:3px}
+#career strong{font-size:21px}
+#roll,#timeTrial{width:min(460px,94vw)}
+#roll section{margin:28px 0;animation:deskIn .5s both}
+#roll section strong{display:block;font-size:24px;margin-bottom:8px}
+#raceGo{color:#142124;background:#ffcc59}
+#raceTimer{position:absolute;left:50%;transform:translateX(-50%);bottom:12%;font:700 15px monospace;padding:4px 8px;background:#111e21c9;color:#ffdc82}
+#raceTimer.late{color:#ff9a87}
+@keyframes deskIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+@media(orientation:portrait){
+ #brief.landing{align-items:end;padding:0 6vw max(22px,4vh);background:linear-gradient(0deg,#061115 0%,#081317f0 28%,#061116ab 48%,transparent 68%,#07111566)}
+ #brief.landing article{width:100%;margin:46vh 0 0;gap:6px}
+ #brief.landing #ident{display:none}
+ #brief.landing #title{font-size:11.3vw;margin:7px 0 2px}
+ #brief.landing #chapter{display:none}
+ #brief.landing #channel{font-size:10px}
+ #brief.landing #campaignMeter{margin:5px 0 7px}
+ #brief.landing #briefNav button{font-size:12px;min-height:38px}
+ #brief.landing #equipment #editGear{font-size:10px;padding:4px;gap:4px}
+ #brief.landing #go,#brief.landing #resumeRun{font-size:13px;min-height:46px;padding:8px 14px}
+ #career,#findList{grid-template-columns:1fr 1fr}
+ #dossier{padding:14px}
+}
+@media(orientation:landscape) and (max-height:620px){
+ #brief.landing{padding:48px 5vw 12px}
+ #brief.landing article{width:min(49vw,410px);gap:5px}
+ #brief.landing #chapter{display:none}
+ #brief.landing #title{font-size:min(6.1vw,10.6vh);margin:0}
+ #brief.landing #campaignMeter{margin:3px 0 5px}
+ #brief.landing #go,#brief.landing #resumeRun{padding:6px 11px;min-height:39px;font-size:12px}
+ #brief.landing #equipment button,#brief.landing #briefNav button{min-height:35px;font-size:11px;padding-block:3px}
+ #brief.landing #ident{font-size:9px;bottom:5vh}
+ #ident strong{font-size:23px}
+ #brief.landing #equipment #editGear{font-size:9px;padding:4px;gap:5px}
+ #brief.landing #briefNav{gap:0 8px}
+ body:has(#brief.landing) #exit{min-height:32px;padding:5px 11px;font-size:10px}
+}
+@media(max-height:680px) and (orientation:portrait){#brief.landing article{margin-top:32vh}}
+@media(prefers-reduced-motion:reduce){#brief.landing article,#roll section{animation:none}}
+
+#brief.landing #title{display:block;font-weight:normal;word-spacing:.017em}
+#brief.landing article{flex:none}
+#brief.landing #equipment :is(#first,#second){min-height:39px;padding:5px 8px}
+#brief.landing #equipment #editGear{min-height:39px}
+@media(orientation:portrait){
+ #brief.landing{flex-direction:column;align-items:stretch;justify-content:safe end}
+ #brief.landing article{margin:32vh 0 0}
+ #brief.landing #title{font-size:min(13.6vw,8.8vh)}
+}
+@media(max-height:370px) and (orientation:landscape){
+ #brief.landing #title{font-size:29px}#brief.landing #title em{display:none}
+ #brief.landing #equipment :is(#first,#second,#editGear){min-height:32px}
+ #brief.landing #briefNav button{min-height:32px}
+ #brief.landing #ident{display:none}
+}
+#brief.landing #title{max-width:100%}
+#brief.landing #resumeRun{font-size:12px}
+@media(min-width:1500px){#brief.landing #title{font-size:78px}}
+
+#mapSwitch{margin-left:auto;margin-right:8px;color:#ffdf8e;font:700 12px monospace;min-height:39px;padding:7px 12px}
+#planView{overflow:hidden}
+#fieldPhoto{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#planView.showPhoto #fieldPhoto{display:block}
+#planView.showPhoto .flightDot{display:none}
+#planView:not(.showPhoto):before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(transparent 5%,#8fc3bb34 97%,#8fc3bb88);height:18%;animation:sat 4s linear infinite}
+@keyframes sat{from{transform:translateY(-100%)}to{transform:translateY(610%)}}
+#fx{transition:background-color .5s}
+#fx[data-zone=cabin]{background-color:#14153218}
+#fx[data-zone=sunrise]{background-color:#e9853517}
+#fx[data-zone=service]{background-color:#104a5618}
+#fx[data-zone=rain]{background-color:#0c355928}
+body:has(#towerControl,#sorting) #fx{display:none}
+#touch #pad{touch-action:none}
+@media(max-width:410px){#itinerary header small{font-size:9px;letter-spacing:0}#itinerary h2{font-size:20px}#mapSwitch{font-size:10px;padding-inline:6px}}
+@media(prefers-reduced-motion:reduce){#planView:not(.showPhoto):before{display:none}#fx{transition:none}}

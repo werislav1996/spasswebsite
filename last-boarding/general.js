@@ -44,6 +44,17 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   texture.colorSpace=T.SRGBColorSpace;
   const face=new T.Mesh(new T.PlaneGeometry(.897,.907),new T.MeshBasicMaterial({map:texture,alphaTest:.38}));
   head.add(face);face.position.set(0,0,.203);
+  const jaw=joint(head,0,-.193,.211);
+  part(jaw,1,0x322525,0,-.009,.004,.131,.025,.016);
+  part(jaw,1,fur,0,-.03,.007,.152,.04,.025);
+  const paws=[];
+  for(let i=0;i<2;i++){
+    const paw=joint(arms[i],0,-.415,.061);paws.push(paw);
+    for(let n=-1;n<=1;n++)part(paw,1,0x747778,n*.046,-.027,.024,.066,.092,.074);
+    part(arms[i],0,edge,0,-.22,.082,.14,.035,.04);
+    part(arms[i],0,braid,0,-.17,.095,.13,.027,.032);
+    part(legs[i],1,boots,0,-.345,.074,.278,.063,.36);
+  }
   part(head,1,edge,0,.287,.075,.83,.196,.55,.047);
   part(head,1,tunic,0,.356,.045,.91,.254,.59,.06);
   part(head,1,boots,0,.241,.252,.7,.065,.328);
@@ -51,6 +62,16 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   part(head,1,braid,0,.369,.35,.137,.147,.045);
   part(head,1,edge,0,.366,.378,.075,.074,.018);
   // Transform each solid in local space; moving the whole character costs two batches.
+  const palette=[tunic,0x283f70,0x772e3b];
+  let current=0;
+  function uniform(i){
+    if(current===i||!palette[i])return;
+    current=i;
+    parts.forEach((items,j)=>{
+      items.forEach((item,n)=>{if(item.color===tunic)groups[j].setColorAt(n,new T.Color(palette[i]));});
+      groups[j].instanceColor.needsUpdate=true;
+    });
+  }
   const groups=parts.map((items,i)=>{
     const mesh=new T.InstancedMesh(shape[i],paint,items.length);
     mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -69,6 +90,9 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038;
     head.rotation.z=.046*Math.sin(tick*1.85)+(talk?.07*Math.sin(tick*7.1):0);
     head.rotation.y=(talk?.09:.19)*Math.sin(tick*(talk?4.4:1.38));
+    jaw.position.y=-.193-(talk&&!calm?.024*Math.abs(Math.sin(tick*15)):.001);
+    jaw.scale.setScalar(talk?1:.001);
+    paws[1].rotation.z=wave*.45;
     body.rotation.z=.038*stride;
     body.rotation.y=.078*stride;
     head.rotation.x=.036*Math.sin(tick*4)+(talk?.048*Math.sin(tick*15):0);
@@ -169,10 +193,13 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     const dx=player.x-x,dz=player.z-z;
     if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){root.position.set(x,y,z);hide();return;}
     badge.visible=dx*dx+dz*dz>3;
-    const scan=stage===4&&gate&&walk<.4;
+    const scan=stage===4&&walk<.4&&(gate||pass&&!sorted&&x< -16);
     const face=scan?2.82:walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
     place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan);
   }
-  return {update,hide,position:root.position,get visible(){return root.visible;}};
+  function portrait(t){
+    badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,0,false);
+  }
+  return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

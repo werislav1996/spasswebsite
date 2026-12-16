@@ -173,6 +173,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           float haze=texture2D(tedGrain,uv*.14).g;
           float wear=texture2D(tedGrain,vec2(uv.x*.18,uv.y*3.)).r;
           outgoingLight*=.82+.20*fine+.16*haze;
+          if(tedQuality>1.5){
+            float closeUp=1.-smoothstep(1.,5.,distance(cameraPosition,w));
+            float fabric=step(.04,diffuseColor.g-diffuseColor.r)*step(.08,diffuseColor.b);
+            vec2 thread=cos(faceUV*vec2(392.,320.));
+            float weave=thread.x*thread.y;
+            float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
+            outgoingLight*=1.+closeUp*(fabric*.085*weave+(1.-fabric)*.09*(wear-.48));
+            outgoingLight+=closeUp*glint*vec3(.09,.11,.105);
+          }
           float baseY=w.z< -5.?tedRise:0.;
           float above=w.y-baseY;
           if(N.y<.2){

@@ -3,7 +3,7 @@
 window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
-  const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,390);
+  const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,470);
   people.frustumCulled=false;scene.add(people);
   crowd.frustumCulled=false;scene.add(crowd);
   const lampMat=new T.MeshBasicMaterial({color:0xff4423});
@@ -90,8 +90,19 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       limb(0,1.6+bob,-.086,.31,.29,.21,hair);
       limb(0,1.57+bob,.167,.052,.067,.044,skin);
       if(i%3===0)limb(0,1.58+bob,-.189,.21,.23,.16,hair);
-      limb(0,1.13+bob,-.18,.37,.5,.24,colors[(i+3)%5]);
+      if(worker||i%3!==1)limb(0,1.13+bob,-.18,.37,.5,.24,colors[(i+3)%5]);
+      if(i%3===1){
+        limb(0,1.4+bob,.012,.37,.105,.33,colors[(i+2)%5]);
+        limb(.102,1.25+bob,.156,.083,.34,.055,colors[(i+2)%5],0,.14);
+      }
+      if(i%4===2){
+        limb(0,1.727+bob,.024,.34,.174,.36,col);
+        limb(0,1.67+bob,.13,.34,.036,.31,col);
+      }
+      if(i%5===1)limb(0,1.46+bob,-.126,.31,.46,.147,hair);
+      limb(0,1.504+bob,.152,.07,.014,.012,0x673832);
       for(const side of [-1,1]){
+        if(i%4===3)limb(side*.063,1.613+bob,.162,.113,.068,.028,0x254248);
         limb(side*.062,1.614+bob,.156,.027,.024,.025,0x342c26);
         const swing=side*pace*.5,raise=Math.max(0,-swing)*.2;
         limb(side*.101,.618+bob,swing*.18,.21,.52,.248,navy,-swing);

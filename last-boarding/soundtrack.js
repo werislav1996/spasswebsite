@@ -25,6 +25,23 @@ window.createBoardingSound=function(ctx){
     level.gain.setTargetAtTime(v?.16:.76,ctx.currentTime,v?.035:.27);
   }
   duck(false);
+  // The same theme moves between the distant terminal PA and the full-band cabin mix.
+  const colour=ctx.createBiquadFilter();
+  colour.type='lowpass';colour.frequency.value=17000;
+  stream.disconnect();stream.connect(colour);colour.connect(level);
+  const crowdGain=ctx.createGain();crowdGain.gain.value=0;crowdGain.connect(room);
+  for(const side of [-1,1]){
+    const murmurs=ctx.createBufferSource(),f=ctx.createBiquadFilter(),gain=ctx.createGain();
+    murmurs.buffer=rain;murmurs.loop=true;murmurs.playbackRate.value=side<0?.78:1.27;
+    f.type='bandpass';f.frequency.value=side<0?520:770;f.Q.value=3.8;
+    gain.gain.value=.42;
+    const lfo=ctx.createOscillator(),depth=ctx.createGain();
+    lfo.frequency.value=side<0?2.6:3.7;depth.gain.value=.28;lfo.connect(depth);depth.connect(gain.gain);lfo.start();
+    murmurs.connect(f);f.connect(gain);
+    if(ctx.createStereoPanner){const pan=ctx.createStereoPanner();pan.pan.value=.73*side;gain.connect(pan);pan.connect(crowdGain);}
+    else gain.connect(crowdGain);
+    murmurs.start();
+  }
   const delay=ctx.createDelay(.5),echo=ctx.createGain();
   fx.connect(delay);delay.connect(echo);echo.connect(ctx.destination);
   delay.delayTime.value=.092;echo.gain.value=.085;
@@ -64,6 +81,8 @@ window.createBoardingSound=function(ctx){
     const next=stage<2?0:stage<5?1:stage===5?2:3;
     if(next===zone)return;
     zone=next;
+    colour.frequency.setTargetAtTime([5600,16200,9200,19600][zone],ctx.currentTime,.76);
+    crowdGain.gain.setTargetAtTime(zone===0?1.28:zone===1?.58:0,ctx.currentTime,.7);
     delay.delayTime.setTargetAtTime([.14,.105,.068,.034][zone],ctx.currentTime,.07);
     echo.gain.setTargetAtTime(quiet?0:[.16,.11,.08,.043][zone],ctx.currentTime,.05);
     const now=ctx.currentTime;
@@ -84,6 +103,8 @@ window.createBoardingSound=function(ctx){
     if(level===3&&beat%4===3)note(370,.08,.035,0,'triangle',.36);
     if(beat%8===4)note(root*4,1.17,.019,.08,'sine');
   }
-  function victory(){if(!failed)return;[220,329.63,440,554.37,659.25,880].forEach((hz,i)=>note(hz,1.58,.088,.19*i));}
+  function victory(){
+    colour.frequency.setTargetAtTime(18200,ctx.currentTime,.22);
+    if(!failed)return;[220,329.63,440,554.37,659.25,880].forEach((hz,i)=>note(hz,1.58,.088,.19*i));}
   return {mix,bar,fx,victory,duck,step};
 };
