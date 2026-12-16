@@ -1,0 +1,222 @@
+/* Original 96 BPM arrangement for the cat tree. The two mixer buses and
+   Ted's voice use the same local instruments as the other WG games. */
+(() => {
+  'use strict';
+  const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+  class JumpSound extends TedAudio {
+    constructor() {
+      super('pet');
+      this.zone = 0;
+      this.running = false;
+      this.lastBite = -1;
+      this.fly = '';
+    }
+    begin(settings) {
+      this.barStep = 0;
+      this.zone = 0;
+      this.fly = '';
+      this.running = false;
+      this.setEffects(settings.sfx);
+      this.setMusic(settings.music);
+      this.unlock();
+      this.pause(false);
+      this.running = true;
+      this._schedule();
+    }
+    // A plucked string has a much shorter upper partial and a slightly flat octave.
+    pluck(t, n, v, d, bus = this.song) {
+      const f = hz(n);
+      this._tone(t, f * 1.006, f, d, v, 'sine', bus, 0.003);
+      this._tone(t, f * 2.001, f * 1.997, d * 0.4, v * 0.38, 'triangle', bus, 0.002);
+      this._tone(t, f * 3.02, f * 3, d * 0.21, v * 0.095, 'sine', bus, 0.003);
+    }
+    bell(t, n, v, d, bus = this.sfx) {
+      this._note(t, n, d, v, 'sine', bus);
+      this._tone(t, hz(n) * 2.71, hz(n) * 2.708, d * 0.36, v * 0.16, 'sine', bus);
+    }
+    _schedule() {
+      const c = this.ctx;
+      if (!c || this.paused || !this.running || c.state === 'closed') return;
+      const beat = 60 / 96,
+        step = beat / 2;
+      if (this.next < c.currentTime) this.next = c.currentTime + 0.008;
+      while (this.next < c.currentTime + 0.14) {
+        const i = this.barStep % 8,
+          bar = Math.floor(this.barStep / 8) % 8,
+          z = this.zone;
+        const chord = [
+          [50, 57, 62, 66, 69, 73],
+          [47, 54, 62, 66, 69, 74],
+          [43, 50, 59, 62, 66, 69],
+          [45, 52, 61, 64, 69, 71],
+          [50, 57, 62, 66, 69, 73],
+          [42, 49, 57, 61, 64, 69],
+          [43, 50, 59, 62, 69, 71],
+          [45, 52, 61, 64, 67, 69],
+        ][bar];
+        const melody = [
+          [78, 0, 81, 0, 83, 81, 76, 0],
+          [74, 0, 0, 78, 0, 0, 73, 74],
+          [71, 0, 74, 78, 0, 81, 0, 78],
+          [76, 0, 73, 0, 0, 69, 71, 73],
+          [74, 81, 0, 0, 78, 0, 76, 74],
+          [73, 0, 69, 0, 73, 76, 0, 0],
+          [71, 74, 0, 78, 0, 0, 83, 81],
+          [76, 0, 73, 0, 71, 73, 0, 0],
+        ];
+        const t = this.next + (i % 2 ? 0.028 : 0);
+        if (this.music) {
+          const soft = z === 5 ? 0.67 : 1;
+          if (i === 0 || i === 4) this.pluck(t, chord[i === 0 ? 0 : 1] - 12, 0.139 * soft, 0.64);
+          const a = [2, 3, 4, 3, 5, 3, 4, 3][(i + (z === 2 ? 1 : 0)) % 8];
+          if (i !== 3 && i !== 6) this.pluck(t, chord[a], 0.059 * soft, 0.5);
+          if (i === 0 || i === 4) this._tone(t, 153, 54, 0.18, 0.116 * soft, 'sine', this.song);
+          if ((i === 2 || i === 6) && z !== 5) this._air(t, 0.086, 0.061, 1660, this.song);
+          if (i % 2 && z === 2) this._air(t, 0.076, 0.038, 5550, this.song);
+          const n = melody[bar][i];
+          if (n) {
+            if (z === 3 || z === 4)
+              this._tone(t, hz(n) * 0.985, hz(n), 0.285, 0.053, 'sine', this.song, 0.055);
+            else if (z === 5 || z === 1) this.bell(t, n, 0.048, z === 5 ? 1.12 : 0.59, this.song);
+            else this.pluck(t, n, 0.046, 0.39);
+          }
+          if (z === 4 && i % 4 === 0) this.bell(t, chord[4] + 19, 0.033, 0.99, this.song);
+        }
+        if (this.effects && this.fly) {
+          if (this.fly === 'prop')
+            for (let j = 0; j < 3; j++) this._air(t + 0.096 * j, 0.08, 0.065, 650 + 110 * j);
+          else this._air(t, 0.37, 0.105, 355, this.sfx, 0.09);
+        }
+        this.barStep = (this.barStep + 1) % 64;
+        this.next += step;
+      }
+    }
+    event(ev) {
+      if (ev.type === 'stage') this.zone = ev.stage;
+      if (ev.type === 'power' && ['prop', 'can'].includes(ev.kind)) this.fly = ev.kind;
+      if (ev.type === 'expire' && ev.kind === this.fly) this.fly = '';
+      if (ev.type === 'over') {
+        this.fly = '';
+        this.running = false;
+      }
+      if (!this.ctx || !this.effects || this.paused) return;
+      const t = this.ctx.currentTime,
+        b = this.sfx;
+      const tune = (notes, gap = 0.09, v = 0.1) =>
+        notes.forEach((n, i) => this.bell(t + i * gap, n, v, 0.36));
+      const hiss = (f, d = 0.14, v = 0.1) => this._air(t, d, v, f);
+      const swoop = (f, g, d, v = 0.12) => this._tone(t, f, g, d, v, 'sine', b, 0.009);
+      switch (ev.type === 'power' ? ev.kind : ev.type) {
+        case 'start':
+          this.play('can');
+          tune([62, 69, 74, 78]);
+          break;
+        case 'jump':
+          swoop(240, 500, 0.105, 0.048);
+          break;
+        case 'land':
+          if (ev.kind === 'box') this.play('cardboard');
+          else if (ev.kind === 'foam') {
+            swoop(760, 232, 0.085);
+            hiss(3800);
+          } else if (ev.kind === 'board') {
+            this.pluck(t, 53, 0.085, 0.118, b);
+            hiss(490, 0.08, 0.08);
+          } else {
+            hiss(288, 0.122, 0.11);
+            swoop(140, 58, 0.09, 0.095);
+          }
+          if (!ev.mid) this.bell(t + 0.049, 83, 0.025, 0.127);
+          break;
+        case 'heart':
+          this.pluck(t + 0.025, [0, 74, 78, 81][ev.amount], 0.135, 0.48, b);
+          if (ev.amount === 3) {
+            this.play('purr');
+            tune([86, 90], 0.115, 0.065);
+          }
+          break;
+        case 'fish':
+          if (t - this.lastBite > 0.046) {
+            this.lastBite = t;
+            this.bell(t, 85, 0.057, 0.18);
+            this.bell(t + 0.048, 90, 0.035, 0.17);
+          }
+          if (ev.bite) this.play('eat');
+          break;
+        case 'meow':
+          this.play('miaow');
+          break;
+        case 'shoo':
+          hiss(1200, 0.26);
+          swoop(814, 411, 0.189, 0.073);
+          break;
+        case 'foe':
+          swoop(ev.kind === 'bird' ? 430 : 650, ev.kind === 'bird' ? 302 : 802, 0.23, 0.063);
+          break;
+        case 'spring':
+          swoop(126, 877, 0.35);
+          this._tone(t + 0.115, 435, 230, 0.18, 0.06);
+          break;
+        case 'prop':
+          tune([69, 74, 78, 81, 86], 0.074, 0.075);
+          break;
+        case 'can':
+          this.play('can');
+          swoop(85, 760, 0.56, 0.137);
+          hiss(810, 0.58, 0.18);
+          break;
+        case 'magnet':
+          this.play('magnet');
+          break;
+        case 'bubble':
+          tune([79, 83, 90], 0.074, 0.09);
+          swoop(267, 876, 0.105);
+          break;
+        case 'umbrella':
+          hiss(1580, 0.27);
+          tune([81, 83, 86, 78], 0.112, 0.089);
+          break;
+        case 'pop':
+          swoop(945, 133, 0.114, 0.2);
+          hiss(2560, 0.086);
+          break;
+        case 'vent':
+        case 'stomp':
+          swoop(225, 725, 0.193);
+          hiss(901, 0.15);
+          break;
+        case 'warning':
+          tune([83, 79], 0.12, 0.067);
+          break;
+        case 'net':
+          this.pluck(t, 48, 0.2, 0.385, b);
+          swoop(146, 733, 0.36);
+          this.play('miaow');
+          break;
+        case 'hit':
+          hiss(476, 0.24, 0.19);
+          swoop(398, 116, 0.18);
+          break;
+        case 'wrap':
+          hiss(975, 0.088, 0.052);
+          break;
+        case 'stage':
+          tune([62, 69, 74, 78, 81], 0.095, 0.103);
+          if (ev.stage === 5) this.play('purr');
+          break;
+        case 'record':
+          tune([74, 78, 81, 86, 90], 0.091, 0.115);
+          this.pluck(t, 38, 0.14, 0.57, b);
+          for (let i = 0; i < 2; i++) this._air(t + 0.18 + i * 0.18, 0.061, 0.16, 970);
+          break;
+        case 'over':
+          hiss(448, 0.34, 0.21);
+          swoop(288, 102, 0.195);
+          tune([74, 71, 69, 62], 0.164, 0.107);
+          this.play('miaow');
+          break;
+      }
+    }
+  }
+  window.JumpSound = JumpSound;
+})();
