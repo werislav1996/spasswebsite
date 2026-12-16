@@ -222,6 +222,12 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     glass.fillStyle='#e7f8ff5c';glass.beginPath();glass.moveTo(x,0);glass.lineTo(x+6,0);
     glass.lineTo(x-48,256);glass.lineTo(x-54,256);glass.fill();
   }
+  for(let n=0;n<550;n++){
+    const x=random()*256,y=random()*256,r=.3+random()*1.3;
+    glass.fillStyle='#28485c87';glass.beginPath();glass.ellipse(x,y,r,r*1.55,0,0,Math.PI*2);glass.fill();
+    glass.fillStyle='#eefbffce';glass.fillRect(x-r*.4,y-r*.76,r,.7);
+    if(n%11===0){glass.fillStyle='#b8e0ff44';glass.fillRect(x,y,.88,random()*24);}
+  }
   const reflection=new T.CanvasTexture(glass.canvas);reflection.colorSpace=T.SRGBColorSpace;
   const glazing=[];
   for(const mesh of scene.children){
@@ -248,10 +254,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   }
   scene.add(beams);
   let previous=-1;
+  const warm=new T.Color(0xffce97),storm=new T.Color(0xb2d9ff),dawn=new T.Color(0xffb67a);
   return (time,player,level,stage)=>{
     sky.position.copy(camera.position);
     const tier=level??(mobile?1:2);
+    const weather=calm||stage>=6?0:Math.pow(Math.max(0,Math.cos(time*.31+2.27)),95);
+    sun.color.copy(stage>=6?dawn:warm).lerp(storm,.13+.87*weather);
+    if(stage<6)sun.intensity+=weather*.77;
     beams.visible=tier>0&&stage<5;
+    beamMat.opacity=.082+.026*Math.sin((calm?0:time)*.37)+.074*weather;
     motes.visible=tier>0&&stage<5;
     if(!calm){motes.position.set(Math.sin(time*.39)*.47,.22*Math.sin(time*.58),Math.sin(time*.27)*.57);}
     if(tier!==previous){

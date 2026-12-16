@@ -310,7 +310,7 @@ window.cabinRadio=function(duck){
     token++;duck(false);
     if(source){source.stop();source=null;}
   }
-  async function say(ctx,line,gain){
+  async function say(ctx,line,gain,who='',direction=0){
     if(!ctx||!clips[line]||!gain)return;
     if(source&&ctx.state==='running'&&ctx.currentTime>available)finish(ctx,gain);
     cancel();const id=token;
@@ -323,7 +323,19 @@ window.cabinRadio=function(duck){
       const data=await reel;
       if(token!==id||ctx.state!=='running')return;
       const [start,duration]=clips[line],vol=ctx.createGain(),speaker=ctx.createBufferSource();
-      speaker.buffer=data;speaker.connect(vol);vol.gain.value=.53*gain;vol.connect(ctx.destination);
+      speaker.buffer=data;
+      const pa=who==='Durchsage'||line.startsWith('Achtung.')||line.startsWith('Letzter Aufruf für');
+      const ted=who==='General Ted',diana=who.includes('Diana');
+      const eq=ctx.createBiquadFilter();
+      eq.type=pa?'bandpass':'peaking';eq.frequency.value=pa?1510:ted?420:diana?3100:1700;
+      eq.Q.value=pa?.54:.93;eq.gain.value=ted?3:diana?2.2:.4;
+      speaker.playbackRate.value=ted?.965:diana?1.028:1;
+      speaker.connect(eq);eq.connect(vol);vol.gain.value=(pa?.69:.53)*gain;
+      if(pa&&ctx.createStereoPanner){
+        const pan=ctx.createStereoPanner(),echo=ctx.createDelay(.3),tap=ctx.createGain();
+        pan.pan.value=.54*direction;echo.delayTime.value=.137;tap.gain.value=.23;
+        vol.connect(pan);pan.connect(ctx.destination);vol.connect(echo);echo.connect(tap);tap.connect(ctx.destination);
+      }else vol.connect(ctx.destination);
       duck(true);source=speaker;speaker.start(Math.max(ctx.currentTime,available),start,duration);
       speaker.onended=()=>{vol.disconnect();if(source===speaker){source=null;duck(false);}};
     }catch{reel=null;duck(false);}

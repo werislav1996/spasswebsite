@@ -7,7 +7,7 @@ window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
     ['Direktflug','Ohne Neustart durchkommen'],['Stammgast','Den Snack im Shop finden'],
     ['Veteran','Auf Veteran gewinnen'],['Crewmitglied','Über Duty-free zum Ziel'],
     ['Lounge-Gast','Über die Lounge zum Ziel'],['Erste Klasse','Beide Stationsboni in einem Lauf'],
-    ['Expressflug','Unter sechs Minuten bleiben'],['Gegen die Uhr','Das Zeitrennen schaffen']
+    ['Expressflug','Kampagne in höchstens sechs Minuten'],['Gegen die Uhr','Zeitrennen in höchstens sechs Minuten']
   ];
   const stops=['Ankunft','Lounge','Flugzeugheck','Gepäckausgabe','Personaltrakt','Fluggastbrücke'];
   const metric=$('campaignMeter'),record=book.profile();
@@ -24,7 +24,7 @@ window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
     for(const id of ['career','uniforms','findList','awards'])$(id).replaceChildren();
     const best=info.best.filter(Boolean),t=Math.floor(Math.min(...best));
     const stats=[[info.wins,'Siege ab 4.0'],[info.rescues,'Rettungen'],[info.medals.length+'/'+medalInfo.length,'Medaillen'],
-      [best.length?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'–','Beste Zeit']];
+      [best.length?Math.floor(t/60)+':'+String(t%60).padStart(2,'0'):'–','Kampagnenrekord']];
     for(const [v,k] of stats){
       const el=make('div','career','');const num=document.createElement('strong');num.textContent=v;el.append(num,k);
     }
@@ -42,7 +42,7 @@ window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
   }
   $('medalsBtn').onclick=()=>{dossier();$('dossier').showModal();};
   $('dossierClose').onclick=()=>$('dossier').close();
-  $('raceBtn').onclick=()=>$('timeTrial').showModal();
+  $('raceBtn').onclick=()=>{book.raceMenu();$('timeTrial').showModal();};
   $('raceBack').onclick=()=>$('timeTrial').close();
   $('raceGo').onclick=()=>{$('timeTrial').close();startRace();};
   const scenes=[
@@ -59,6 +59,7 @@ window.boardingDispatch=function({$,book,chapters,calm,say,click,startRace}){
     let n=0;
     const next=()=>{
       const index=n%cards.length;
+      $('roll').dataset.take=String(index);
       cards.forEach((c,k)=>c.hidden=!calm&&k!==index);
       if(index<3&&!calm)say(scenes[index][2].slice(1,-1));
     };

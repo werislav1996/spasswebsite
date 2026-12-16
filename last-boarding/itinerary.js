@@ -34,6 +34,13 @@ window.createItinerary=function({$,chapters,current,replay,available}){
   ];
   const route=points.map(p=>p.join(',')).join(' ');
   $('flightLine').setAttribute('points',route);
+  const plan=$('planView').querySelector('svg').cloneNode(true);
+  const track=plan.querySelector('polyline');
+  track.setAttribute('points','375,301 308,301 308,189 224,189 160,189 160,111 89,111 89,189 160,189 308,189 308,87 418,87 482,80 540,80');
+  track.setAttribute('stroke-linejoin','round');track.removeAttribute('id');track.setAttribute('pathLength','1');
+  plan.querySelector('pattern').id='intelGrid';
+  plan.querySelector('[fill="url(#squares)"]').setAttribute('fill','url(#intelGrid)');
+  $('intelMap').append(plan);
   const buttons=chapters.map((name,i)=>{
     const button=document.createElement('button');
     button.innerHTML='<svg viewBox="0 -1 48 28" aria-hidden="true"><path d="'+art[i]+'"/></svg><span>0'+(i+1)+' · '+name+'</span>';

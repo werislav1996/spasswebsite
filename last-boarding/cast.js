@@ -152,7 +152,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     let mouth;
     if(captain){
       mouth=new T.Mesh(sphere,new T.MeshLambertMaterial({color:0x743637}));
-      mouth.position.set(0,.119,.208);mouth.visible=false;joints[head].add(mouth);
+      mouth.position.set(.004,.061,.208);mouth.visible=false;joints[head].add(mouth);
     }
     if(crew){
       shape(head,sphere,0,.687,-.195,.234,.204,.192,hair);
@@ -208,7 +208,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
       previous=time;move=walkMix;
       if(mouth){
-        mouth.visible=talking&&!calm;mouth.scale.set(.059,.008+Math.abs(sin(time*16))*.018,.012);
+        mouth.visible=talking&&!calm;mouth.scale.set(.064,.003+Math.abs(sin(time*16))*.011,.008);
       }
       const stride=calm?0:sin(time*(heavy?6:9)+phase)*move;
       const breath=calm?0:sin(time*2.7+phase),ready=alert?1:0;
@@ -239,6 +239,8 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
           joints[arm.elbow].rotation.x=.31;
         }
         joints[head].rotation.y=talking?.06*breath:.27+.16*breath;
+        joints[head].rotation.z+=talking?-.15+.05*breath:0;
+        if(talking&&!calm)joints[head].rotation.x+=.073*sin(7.2*time);
       }else if(captain){
         joints[head].rotation.z+=.073*breath;
         chest.rotation.z+=.055*stride;

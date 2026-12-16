@@ -1,6 +1,6 @@
 'use strict';
 // The hall is a standalone chapter. Its clock only runs while the player sorts.
-window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onPause,speak}){
+window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onPause,speak,raceSide}){
   const room=boardingRoom({T,renderer,calm},false);
   const flights=['141','114','411','147','741','417'];
   const colors=[
@@ -52,6 +52,7 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
     $('.sort-radio img').src='../assets/cast/'+(diana?'diana':'ted')+'.webp';
     $('.sort-message').textContent=line;
   }
+  let lounge=false;
   function present(){
     const {step,bags,clue}=cards[round];
     $('.sort-clue').textContent=clue;
@@ -64,6 +65,9 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
       const b=bags[i];
       btn.querySelector('strong').innerHTML='TED '+flights[b.flight]+'<small>'+symbols[b.symbol]+' · '+colors[b.color][0]+'</small>';
       btn.classList.remove('is-wrong','is-right');
+      const scan=lounge&&round%3===2&&i===cards[round].answer;
+      btn.classList.toggle('scanned',scan);
+      if(scan)btn.querySelector('strong small').textContent='◆ Lounge · Band '+(i+1);
       btn.setAttribute('aria-label','Band '+(i+1)+', '+label(bags[i]));
     });
     const messages=[
@@ -156,6 +160,7 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
     }else choose(Number(e.code.slice(-1))-1);
   }
   function start(progress={}){
+    lounge=progress.route==='lounge';
     stop();
     root=document.createElement('section');root.id='sorting';
     root.setAttribute('aria-label','Gepäcksortierung');
@@ -208,8 +213,19 @@ window.createSorting=function createSorting({done,sound,calm,exit,T,renderer,onP
   }
   function draw(){
     if(!active||!h||round>=total)return;
+    raceSide(now());
     const time=now(),k=marked===null||calm?0:clamp((time-transition)/.47);
     room({t:calm?0:time,u:k*k*(3-2*k),cards,round,marked,chosen,colors,lanes,top:floorTop,height:h});
   }
-  return {start,stop,pause,resume};
+  function pad(hit){
+    if(hit(9)&&!finished){paused?resume():pause();return true;}
+    if(paused||finished)return false;
+    if(hit(14)||hit(15)){
+      focusIndex=(focusIndex+(hit(14)?2:1))%3;
+      lanes[focusIndex].focus({preventScroll:true});
+    }
+    if(hit(0))choose(focusIndex);
+    return true;
+  }
+  return {start,stop,pause,resume,pad};
 };

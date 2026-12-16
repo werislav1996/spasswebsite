@@ -130,3 +130,58 @@ body:has(#towerControl,#sorting) #fx{display:none}
 #touch #pad{touch-action:none}
 @media(max-width:410px){#itinerary header small{font-size:9px;letter-spacing:0}#itinerary h2{font-size:20px}#mapSwitch{font-size:10px;padding-inline:6px}}
 @media(prefers-reduced-motion:reduce){#planView:not(.showPhoto):before{display:none}#fx{transition:none}}
+
+#sideClock{font:800 13px/1.2 monospace;color:#ffda81;white-space:nowrap;letter-spacing:0}
+#sorting #sideClock.late,#towerControl #sideClock.late{color:#ff9278}
+.tw-count:has(#sideClock:not([hidden])) #twClock,
+.sort-stats:has(#sideClock:not([hidden])) .sort-title{display:none}
+#raceRecords{font:700 13px/1.5 monospace;color:#ffda81}
+#raceResume{background:#ffd05f;color:#141b1a}
+#transfer{margin:12px 0}#transfer button{font-size:12px;padding:10px;margin:2px}
+#transfer p{margin:6px 0;font-size:13px}
+#towerControl .tw-node:focus,#sorting [data-lane]:focus{outline:3px solid #ffd05f;outline-offset:2px}
+
+#sorting [data-lane].scanned:not(.is-right){box-shadow:inset 0 0 0 2px #ffd167;background:#443521}
+#sorting [data-lane].scanned strong small{color:#ffda75}
+#intel:not([hidden]){position:fixed;inset:0;z-index:14;pointer-events:none;display:grid;grid-template-columns:1.62fr 1fr;align-items:center;gap:4vw;padding:7vh 6vw;color:#f7f9e9;background:radial-gradient(ellipse at 26% 55%,#234449,#07181f 74%);animation:intelIn 3.25s both}
+#intelMap{background:#0b232a;position:relative;border:1px solid #78afae8a;overflow:hidden;box-shadow:0 0 0 5px #1e3b43}
+#intelMap svg{display:block;width:100%;animation:intelPan 3.3s ease-out both}
+#intelMap polyline{stroke-width:5;stroke-dasharray:1;animation:intelTrace 2.35s .1s both}
+#intelMap:after{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#a2f9ec66,transparent 14%);animation:intelScan 2.6s both}
+#intel small,#intel strong{display:block;font:700 clamp(11px,1.22vw,18px)/1.55 monospace;letter-spacing:.055em}
+#intel small{color:#ffcf68}#intel small:last-child{color:#94b3b5;margin-top:1.7em;font-size:clamp(10px,1vw,13px)}
+#intel strong{padding:.4em 0;border-bottom:1px solid #61808478}
+#intel h2{font:900 clamp(24px,4vw,70px)/1 Arial;letter-spacing:-.045em;margin:.25em 0}
+#intel p{color:#c2d6d7;font:500 clamp(14px,1.55vw,26px)/1.37 Arial;margin:.7em 0}
+@keyframes intelTrace{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes intelScan{from{transform:translateY(-100%)}to{transform:translateY(20%)}}
+@keyframes intelPan{from{transform:scale(1.43);transform-origin:48% 77%}to{transform:scale(1)}}
+@keyframes intelIn{0%,90%{opacity:1}100%{opacity:0}}
+@media(orientation:portrait){
+ #intel:not([hidden]){grid-template-columns:1fr;align-content:center;gap:4vh;padding:4vh 8vw}
+ #intel h2{font-size:clamp(26px,8vw,48px)}
+ #intel strong{font-size:13px}
+}
+@media(max-height:420px) and (orientation:landscape){
+ #intel:not([hidden]){padding:4vh 5vw;grid-template-columns:1.38fr 1fr}
+ #intel small:last-child{margin-top:6px}
+ #intel p{font-size:13px}
+ #intelMap{max-height:83vh}
+}
+
+#brief.victory.closing{background:linear-gradient(#03080da1,transparent 18%,transparent 76%,#03080dcf);padding:0;overflow:hidden;border-block:4vh solid #050a0e}
+#brief.victory.closing article{position:absolute;inset:0;width:100%;max-width:none;margin:0;padding:0}
+#brief.victory.closing article>:not(#skipEnding):not(#intro),#brief.victory.closing #poster{display:none}
+#brief.victory.closing #intro{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:#07131ed4;padding:8px 12px;width:max-content;max-width:92%;text-align:center;font:700 clamp(14px,2vh,21px)/1.3 Arial;color:white;margin:0}
+#skipEnding{position:absolute;top:10px;right:4vw;font:700 12px monospace;color:#ffdd92;background:#07131ec9;border:1px solid #ffffff43;min-height:40px}
+#brief.victory #report div{min-width:0;overflow-wrap:anywhere}
+#brief.victory #report b{font-size:clamp(13px,2.1vh,18px)}
+@media(prefers-reduced-motion:no-preference){
+ body:has(#brief.victory) #roll[open]{margin:auto auto auto 5vw;width:min(40vw,460px)}
+ body:has(#brief.victory) #roll::backdrop{background:linear-gradient(90deg,#06131bd9,transparent 66%)}
+ body:has(#roll[open]) #brief.victory{visibility:hidden}
+}
+@media(orientation:portrait) and (prefers-reduced-motion:no-preference){
+ body:has(#brief.victory) #roll[open]{margin:auto auto 4vh;width:92vw;max-height:50dvh}
+ body:has(#brief.victory) #roll::backdrop{background:linear-gradient(0deg,#06131bd9,transparent 70%)}
+}

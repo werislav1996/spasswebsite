@@ -21,7 +21,7 @@ window.createBoardingSound=function(ctx){
   }
   theme.onerror=()=>{failed=true;};
   function duck(v){
-    ducked=v;
+    ducked=v;level.gain.cancelScheduledValues(ctx.currentTime);
     level.gain.setTargetAtTime(v?.16:.76,ctx.currentTime,v?.035:.27);
   }
   duck(false);
@@ -80,6 +80,11 @@ window.createBoardingSound=function(ctx){
   function setRoom(stage){
     const next=stage<2?0:stage<5?1:stage===5?2:3;
     if(next===zone)return;
+    if(zone!==-1&&!quiet&&!ducked){
+      const now=ctx.currentTime;
+      level.gain.cancelScheduledValues(now);level.gain.setTargetAtTime(.37,now,.085);
+      level.gain.setTargetAtTime(.76,now+.42,.62);
+    }
     zone=next;
     colour.frequency.setTargetAtTime([5600,16200,9200,19600][zone],ctx.currentTime,.76);
     crowdGain.gain.setTargetAtTime(zone===0?1.28:zone===1?.58:0,ctx.currentTime,.7);
@@ -106,5 +111,15 @@ window.createBoardingSound=function(ctx){
   function victory(){
     colour.frequency.setTargetAtTime(18200,ctx.currentTime,.22);
     if(!failed)return;[220,329.63,440,554.37,659.25,880].forEach((hz,i)=>note(hz,1.58,.088,.19*i));}
-  return {mix,bar,fx,victory,duck,step};
+  function thunder(){
+    if(quiet)return;
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),amp=ctx.createGain();
+    const t=ctx.currentTime;
+    source.buffer=rain;filter.type='lowpass';filter.frequency.setValueAtTime(445,t);
+    filter.frequency.exponentialRampToValueAtTime(67,t+1.66);
+    amp.gain.setValueAtTime(.001,t);amp.gain.exponentialRampToValueAtTime(.54,t+.071);
+    amp.gain.exponentialRampToValueAtTime(.001,t+2.6);
+    source.connect(filter);filter.connect(amp);amp.connect(fx);source.start(t);source.stop(t+2.64);
+  }
+  return {mix,bar,fx,victory,duck,step,thunder};
 };

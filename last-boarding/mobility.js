@@ -120,7 +120,7 @@ window.boardingLayout=function($){
 };
 
 // Use the browser's standard gamepad mapping, including menus and the two stations.
-window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause}){
+window.boardingPad=function({$,sidePad,state,step,aim,duck,jump,swap,load,take,trigger,pause}){
   const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
   let old=[],held=false,seen=false;
   function release(){
@@ -145,6 +145,7 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
       if(hit(9))pause();
     }else{
       step(0,0,0,0);held=false;
+      if(sidePad(hit,[axis(pad.axes[0]),axis(pad.axes[1])])){old=press;return;}
       const dialog=document.querySelector('dialog[open]');
       const scope=dialog||document.querySelector('#towerControl,#sorting,#panel:not([hidden]),#brief:not([hidden])');
       if(scope&&(hit(12)||hit(13)||hit(14)||hit(15)||hit(0)||hit(9)||hit(1))){

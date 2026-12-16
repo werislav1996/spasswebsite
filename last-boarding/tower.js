@@ -1,6 +1,6 @@
 'use strict';
 // Tower Control is a 3D observation deck. Flight tags are the only targets.
-window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause,speak,checkpoint}){
+window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause,speak,raceSide,checkpoint}){
   const root=document.createElement('section');
   root.id='towerControl';
   root.setAttribute('aria-label','Tower Control');
@@ -41,6 +41,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     </div>`;
   const find=selector=>root.querySelector(selector);
   const room=boardingRoom({T,renderer,calm},true),cab=find('#cab'),keySet=new Set();
+  let padX=0,padY=0;
   let walk=false,auto=false,x=0,z=4.6,yaw=0;
   const floor=find('.tw-play'),tip=find('.tw-tip'),order=find('#twOrder');
   const controls=[find('.tw-goal'),tip,find('.tw-tools'),floor];
@@ -84,8 +85,8 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
   function roam(dt){
     if(!walk)return;
     const dir=k=>Number(keySet.has('Key'+k));
-    x=clamp(x+(dir('D')-dir('A'))*dt*3.4,z>2.45?-1.43:-4.1,z>2.45?1.43:4.1);
-    z=clamp(z+((auto?-1:dir('S')-dir('W'))*dt*3.5),-.87,4.7);
+    x=clamp(x+(dir('D')-dir('A')+padX)*dt*3.4,z>2.45?-1.43:-4.1,z>2.45?1.43:4.1);
+    z=clamp(z+((auto?-1:dir('S')-dir('W')+padY)*dt*3.5),-.87,4.7);
     if(auto)x*=Math.exp(-dt*5);
     yaw=calm?0:x*.11;
     if(z<-.55&&Math.abs(x)<3.6){
@@ -184,7 +185,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
   function begin(){
     if(paused||!running)return;
     if(stage===4){
-      const result={bonus,seconds:Math.round(elapsed),gear:tool};
+      const result={bonus,seconds:elapsed,gear:tool};
       stop();done(result);return;
     }
     if(!backup.hidden)return;
@@ -273,7 +274,7 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
   }
   function pause(){
     if(!running||paused)return;
-    keySet.clear();onPause(true);paused=true;cancelAnimationFrame(frame);
+    padX=padY=0;keySet.clear();onPause(true);paused=true;cancelAnimationFrame(frame);
     pauseScreen.hidden=false;find('#twResume').focus({preventScroll:true});
   }
   function resume(){
@@ -285,7 +286,9 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     if(!running||paused)return;
     if(stamp-previous<15){frame=requestAnimationFrame(draw);return;}
     const dt=clamp((stamp-previous)/1000,0,.15);previous=stamp;time+=dt;
-    if(walk)roam(dt);else if(card.hidden)elapsed+=dt;
+    if(walk)roam(dt);
+    if(card.hidden)elapsed+=dt;
+    raceSide(elapsed);
     zoom=selection<0?0:calm?1:Math.min(1,(time-lockedAt)*4);
     display();if(!walk)updateHud();
     frame=requestAnimationFrame(draw);
@@ -327,5 +330,26 @@ window.createTower=function createTower({done,sound,calm,exit,T,renderer,onPause
     cancelAnimationFrame(frame);clearTags();root.remove();
     keySet.clear();
   }
-  return {start,stop,pause,resume};
+  function pad(hit,axes){
+    if(hit(9)){paused?resume():pause();return true;}
+    if(paused||!backup.hidden)return false;
+    if(!card.hidden){if(hit(0))begin();return true;}
+    if(walk){
+      [padX,padY]=axes;
+      if(hit(0))auto=true;
+      return true;
+    }
+    padX=padY=0;
+    if(!nodes.length)return true;
+    const row=h>w?2:3;
+    const shift=hit(14)?-1:hit(15)?1:hit(12)?-row:hit(13)?row:0;
+    if(shift){
+      cursor=(cursor+shift+nodes.length)%nodes.length;
+      nodes[cursor].el.focus({preventScroll:true});unzoom();
+    }else if(hit(0))selection<0?select(cursor):mark();
+    else if(hit(1))unzoom();
+    else if(hit(3))swap();
+    return true;
+  }
+  return {start,stop,pause,resume,pad};
 };

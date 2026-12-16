@@ -83,13 +83,14 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
   badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
   const inverse=new T.Matrix4();
-  function place(x,y,z,yaw,t,walk,wave,talk,scan=false){
+  function place(x,y,z,yaw,t,walk,wave,talk,scan=false,look=0,listen=0){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
     const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
     body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038;
     head.rotation.z=.046*Math.sin(tick*1.85)+(talk?.07*Math.sin(tick*7.1):0);
-    head.rotation.y=(talk?.09:.19)*Math.sin(tick*(talk?4.4:1.38));
+    head.rotation.y=look+(talk?.067:.094)*Math.sin(tick*(talk?4.4:1.38));
+    head.rotation.z+=listen*.15;
     jaw.position.y=-.193-(talk&&!calm?.024*Math.abs(Math.sin(tick*15)):.001);
     jaw.scale.setScalar(talk?1:.001);
     paws[1].rotation.z=wave*.45;
@@ -100,6 +101,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     arms[0].rotation.z=-.14;arms[0].rotation.x=stride*.55;
     arms[1].rotation.x=-stride*.55-wave*.37;
     arms[1].rotation.z=.15+wave*(2.24+.23*Math.sin(tick*8));
+    if(talk&&!scan&&walk<.45){
+      arms[0].rotation.x=-.69-.24*Math.sin(tick*4.8);arms[0].rotation.z=-.48;
+      paws[0].rotation.x=-.43;
+    }else paws[0].rotation.x=0;
     if(scan){
       arms[1].rotation.x=-1.36+.17*Math.sin(tick*6);
       arms[1].rotation.z=.35;head.rotation.x=.14;
@@ -196,10 +201,12 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     const scan=stage===4&&walk<.4&&(gate||pass&&!sorted&&x< -16);
     const face=scan?2.82:walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
-    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan);
+    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan,
+      scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(dx,dz)-face+Math.sin(delta)*.67)),
+      !talking&&!scan&&dx*dx+dz*dz<7?1:0);
   }
   function portrait(t){
-    badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,0,false);
+    badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
   }
   return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

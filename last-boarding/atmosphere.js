@@ -85,7 +85,7 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
     m.position.set(-6.05,y,-39.75);carrier.add(m);
   }
   const crateArt=picture(crate,-6.05,.36,-39.48,.79,.58);
-  function update(time,stage,story,p,quality,end=false){
+  function update(time,stage,story,p,quality,end=false,free=false){
     storm.visible=!calm&&quality>0;
     if(storm.visible){
       storm.material.uniforms.seconds.value=time;
@@ -95,6 +95,9 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
     displays[0].visible=live&&stage<=3;displays[1].visible=live&&stage>=3;
     if(live)broadcast(time);
     grounding.visible=end;carrier.visible=crateArt.visible=end&&story.rescued;
+    crateArt.visible=carrier.visible&&!free;
+    carrier.rotation.y=0;
+    carrier.children[1].rotation.z=free?-.18:0;
     finds.forEach(({m,x,z,base},i)=>{
       m.visible=!end&&!(story.found&(1<<i))&&Math.hypot(p.x-x,p.z-z)<14;
       if(m.visible){

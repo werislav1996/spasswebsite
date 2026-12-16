@@ -1,0 +1,68 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const path=require('node:path');
+const source=fs.readFileSync(path.join(__dirname,'../last-boarding/flightbook.js'),'utf8');
+const key='ted.boarding.profile.2';
+function open(profile){
+  const storage=new Map(),elements=new Map();
+  if(profile)storage.set(key,JSON.stringify(profile));
+  const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
+  const $=id=>{
+    if(!elements.has(id))elements.set(id,{hidden:false,style:{},nextElementSibling:{}});
+    return elements.get(id);
+  };
+  const window={boardingGear:Array(8),addEventListener(){}};
+  const document={documentElement:{style:{setProperty(){}}}};
+  vm.runInNewContext(source,{window,localStorage,document,innerHeight:700});
+  const book=window.createFlightBook({$,chapters:Array(8).fill('Chapter'),chapterFor:s=>s,foes:[{}],onStart(){},onChange(){}});
+  return {book,$,read:()=>JSON.parse(storage.get(key))};
+}
+const save=(race,clock)=>({
+  story:{level:1,route:'lounge',race,towerDone:true,sorted:true,found:0,legacySkip:false,sortBonus:false,towerBonus:false},
+  stage:4,x:0,z:-8,yaw:0,stats:{shots:0,hits:0,retries:0},gear:[0,1],weapon:0,health:[2],clock
+});
+test('campaign and trial survive each other, reloading and finishing',()=>{
+  const a=open(),campaign=save(false,101),trial=save(true,92);
+  a.book.checkpoint(campaign,4);
+  a.book.clearRun(true);
+  a.book.checkpoint(trial,4);
+  assert.deepEqual(a.read().slots[4],campaign);
+  const b=open(a.read());
+  assert.equal(b.$('raceResume').hidden,false);
+  assert.equal(b.$('resumeRun').hidden,false);
+  b.book.finish(trial.story,332,trial.stats,false);
+  assert.deepEqual(b.read().run,campaign);
+  assert.equal(b.read().trial,null);
+  assert.equal(b.read().trialBest[1],332);
+  assert.equal(b.read().best[1],0);
+  b.book.checkpoint(trial,4);
+  b.book.finish(campaign.story,399,campaign.stats,false);
+  assert.deepEqual(b.read().trial,trial);
+  assert.equal(b.read().best[1],399);
+  assert.equal(b.read().trialBest[1],332);
+});
+test('v4 mixed records are archived and a race resumes in the correct slot',()=>{
+  const a=open({revision:4,best:[200,310,0],run:save(true,71)});
+  assert.equal(a.$('resumeRun').hidden,true);
+  assert.equal(a.$('raceResume').hidden,false);
+  a.book.flag(2);
+  const v=a.read();
+  assert.equal(v.trial.clock,71);
+  assert.deepEqual(v.combined,[200,310,0]);
+  assert.deepEqual(v.best,[0,0,0]);
+  assert.deepEqual(v.trialBest,[0,0,0]);
+  assert.equal(v.trial.story.legacySkip,false);
+});
+test('practice never replaces a checkpoint or awards a record',()=>{
+  const {book,read}=open();
+  const c=save(false,201),t=save(true,53);
+  book.checkpoint(c,4);book.checkpoint(t,4);
+  const before=read();
+  t.story.practice=true;
+  assert.equal(book.checkpoint(t,4),false);
+  book.finish(t.story,85,t.stats,true);
+  assert.deepEqual(read(),before);
+});
