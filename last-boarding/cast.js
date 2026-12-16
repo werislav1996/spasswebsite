@@ -278,17 +278,27 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       }
     }
     // Share the same cached geometry with the locker and the item left on the floor.
-    const prop=joint(body,-.08,.3,.31),kit=window.createGearProp(T,gearId);
-    const span=kit.children[0].geometry.boundingBox.getSize(new T.Vector3()).z;
+    const prop=joint(body,-.08,.3,.31),kit=new T.Group();
+    kit.add(window.createGearProp(T,gearId));
+    const span=kit.children[0].userData.size.z;
     const length=[1.04,.89,1.24,1.25,1.17,.94,.76,1.13][gearId];
     kit.scale.setScalar(length/span);
     kit.rotation.order='YXZ';
     kit.rotation.set(.042,Math.PI+Math.atan2(.377,length*.68),0);
     kit.position.set(.018,.322,.305+length*.18).sub(centers[prop]);
     joints[prop].add(kit);
+    let worn;
+    group.userData.outfit=mods=>{
+      if(worn&&window.boardingKit.same(worn,mods))return;
+      worn=mods;
+      const next=window.createGearProp(T,gearId,mods);
+      kit.remove(kit.children[0]);kit.add(next);
+      kit.scale.setScalar(length/next.userData.size.z);
+    };
     const flash=new T.Mesh(flareShape,flareMaterial);
     flash.position.set(0,0,-length*.52).applyQuaternion(kit.quaternion).add(kit.position);
     flash.visible=false;joints[prop].add(flash);
+    group.userData.plumeAt=out=>flash.getWorldPosition(out);
     const geo=new T.BufferGeometry();
     geo.setAttribute('position',new T.Float32BufferAttribute(coords,3));
     geo.setAttribute('normal',new T.Float32BufferAttribute(normal,3));
@@ -451,8 +461,9 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         h.rotation.z+=drop*(variant===1?-.7:variant===2?.24:ground?-.44:.04);
         chest.rotation.y+=drop*(variant-1)*.25;
       }
-      flash.visible=shot>.42&&!calm&&drop===0;
-      if(flash.visible){flash.scale.set(.105*shot,.14*shot,.218*shot);flash.rotation.z=time*71;}
+      flash.visible=!worn?.silenced&&shot>.42&&!calm&&drop===0;
+      if(flash.visible){const pulse=shot*(.98+.2*Math.sin(time*103));
+        flash.scale.set(.122*pulse,.17*pulse,.239*pulse);flash.rotation.z=time*71;}
       material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);
     };
     return group;

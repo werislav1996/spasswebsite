@@ -810,7 +810,7 @@ function campaignHUD(){
   label('popCount',String(story.pop));label('starCount',String(story.star));
   if($('pop').disabled!==!story.pop)$('pop').disabled=!story.pop;
   if($('star').disabled!==!story.star)$('star').disabled=!story.star;
-  label('reserve',(mobile?'⇄ ':'Q  ⇄ ')+loadout[1-player.weapon].name+' · '+player.clips[1-player.weapon]);
+  label('reserve',(mobile?'⇄ ':'Q  ⇄ ')+slotName(1-player.weapon)+' · '+player.clips[1-player.weapon]);
 
 }
 function line(key){
@@ -1009,17 +1009,21 @@ const shots=Array.from({length:14},()=>{
   return {mesh,v:new T.Vector3(),prev:new T.Vector3(),age:0};
 });
 const sparks=new T.InstancedMesh(cube,sparkMat,48);sparks.frustumCulled=false;sparks.count=0;scene.add(sparks);
-const splinters=[];
-function impact(point){
+const residue=boardingResidue(T,scene,calm),smokeOrigin=new T.Vector3();
+const splinters=[],spares=Array.from({length:48},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}));
+function impact(point,material){
   if(calm)return;
-  for(let i=0;i<6&&splinters.length<48;i++){
-    splinters.push({p:point.clone(),v:new T.Vector3(Math.random()*3-1.5,Math.random()*2.4,Math.random()*3-1.5),life:.2});
+  const tile=material==='tile',count=quality===0?2:tile?4:material==='metal'?8:6;
+  for(let i=0;i<count&&spares.length;i++){
+    const part=spares.pop();part.p.copy(point);part.life=tile?.12:.2;
+    part.v.set(Math.random()*3-1.5,Math.random()*(tile?1.3:2.4),Math.random()*3-1.5);
+    splinters.push(part);
   }
 }
 function updateSparks(dt){
   for(let i=splinters.length-1;i>=0;i--){
     const a=splinters[i];a.life-=dt;
-    if(a.life<=0){splinters.splice(i,1);continue;}
+    if(a.life<=0){spares.push(a);splinters.splice(i,1);continue;}
     a.v.y-=dt*9;a.p.addScaledVector(a.v,dt);
   }
   sparks.count=splinters.length;
@@ -1030,12 +1034,29 @@ function updateSparks(dt){
   if(sparks.count)sparks.instanceMatrix.needsUpdate=true;
 }
 const gear=window.boardingGear;
+let displayedItem;
+function slotName(i){
+  const current=loadout[i],m=current.mods,other=loadout[1-i].mods;
+  if(equipped[0]!==equipped[1])return current.name;
+  if(m.optic!==other.optic)return current.name+' · '+({iron:'OFFEN',dot:'DOT',acog:'ACOG'})[m.optic];
+  if(m.silenced!==other.silenced)return current.name+(m.silenced?' · LEISE':' · LAUT');
+  if(m.extended!==other.extended)return current.name+(m.extended?' · XL':' · STD');
+  if(m.laser!==other.laser)return current.name+(m.laser?' · LASER':' · BASIS');
+  return current.name+' · '+({night:'NACHT',sand:'SAND',aurora:'AURORA',stock:'BASIS'})[m.skin||'stock'];
+}
 const equipped=[0,1],loadout=[gear[0],gear[1]];
 function configured(id){return window.boardingKit.spec(id,book.getMods(id));}
-function setLoadout(ids){
-  for(let i=0;i<2;i++){equipped[i]=ids[i];loadout[i]=configured(ids[i]);}
+function assignFinds(){
+  if(!Number.isInteger(story.findSeed))story.findSeed=Math.floor(Math.random()*4294967296);
+  foes.forEach((f,i)=>{
+    f.mods=window.boardingKit.find(story.findSeed,i,f.role);
+    f.mesh.userData.outfit(f.mods);
+  });
 }
-const view=createTerminalView(T,scene,camera);
+function setLoadout(ids,variants){
+  for(let i=0;i<2;i++){equipped[i]=ids[i];loadout[i]=variants?.[i]?window.boardingKit.spec(ids[i],variants[i]):configured(ids[i]);}
+}
+const view=createTerminalView(T,scene,camera,!mobile&&!calm);
 const gait=boardingStride();
 const presence=boardingPresence(),feel=presence.v;
 const stride=boardingMovement({$,calm,T,camera,blocks,sound});
@@ -1140,18 +1161,18 @@ const selector=createGearSelector({book,onTrain:startTraining,slots:starting,pre
 $('gearDialog').addEventListener('close',stopDemo);
 $('gearDialog').addEventListener('click',e=>{if(e.target.closest('button:not([data-demo])'))stopDemo();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo();});
-const drops=makeBoardingDrops({T,scene,calm,gear,floorAt,canReach:sight,choose:id=>{
-  if(mode!=='play'||stage<2||stage>=8||player.swap||equipped.includes(id))return;
+const drops=makeBoardingDrops({T,scene,calm,gear,floorAt,canReach:sight,choose:(id,mods,ammo)=>{
+  if(mode!=='play'||stage<2||stage>=8||player.swap||equipped.some((n,j)=>n===id&&window.boardingKit.same(loadout[j].mods,mods)))return;
   stride.grab();
-  const slot=player.weapon,old=equipped[slot];
-  equipped[slot]=id;loadout[slot]=configured(id);
-  player.ammo=player.clips[slot]=loadout[slot].capacity;
+  const slot=player.weapon,old=equipped[slot],previous=loadout[slot].mods,left=player.ammo;
+  equipped[slot]=id;loadout[slot]=window.boardingKit.spec(id,mods);
+  player.ammo=player.clips[slot]=ammo??loadout[slot].capacity;
   player.next=slot;player.swap=.23;player.inspect=player.reload=player.cooldown=0;player.emptyReload=false;
   focus(false);queued=firing=false;
   const fresh=book.unlock(id);
   if(fresh)selector.refresh();
   chime();stamp(gear[id].name+(fresh?'   /   FREIGESCHALTET':'   /   AUSGERÜSTET'),1.5);
-  return {old,clock};
+  return {old,clock,mods:previous,ammo:left};
 }});
 function label(id,value){
   const el=$(id);if(el.textContent!==value)el.textContent=value;
@@ -1174,9 +1195,9 @@ function confirmHit(final,head=false){
 function acousticSpace(){
   return story.sector||(stage>=6?'cabin':stage===5?'bridge':'terminal');
 }
-function burst(id,distance=0,pan=0){
+function burst(id,distance=0,pan=0,quiet=loadout[player.weapon].mods.silenced){
   if(muted||!foley||!settings.fxLevel)return;
-  foley.play(id,acousticSpace(),distance,pan,!distance&&loadout[player.weapon].mods.silenced);
+  foley.play(id,acousticSpace(),distance,pan,quiet);
 }
 function sound(hz,end,length,volume=.04){
   if(muted||!context||context.state!=='running')return;
@@ -1217,7 +1238,7 @@ function chapterCue(){
   if(!calm)$('ribbon').animate([{opacity:0,letterSpacing:'.42em'},{opacity:1,letterSpacing:'.13em'}],{duration:460});
 }
 function saveProgress(chapterStart=false){
-  checkpoint={gear:equipped.slice(),clock,stats:{...stats},stage,story:{...story},x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
+  checkpoint={gear:equipped.slice(),fieldMods:loadout.map(item=>({...item.mods})),clock,stats:{...stats},stage,story:{...story},x:player.x,z:player.z,yaw:player.yaw,weapon:player.weapon,bonus,
     health:foes.map(f=>f.hp)};
   const startsStage=!story.sector&&!story.beltJam&&!(stage===4&&story.beltReady&&!story.sorted)&&!(stage===4&&story.towerPart&&!story.towerDone)&&[2,4,5,6].includes(stage)&&!(stage===2&&story.evacuated)&&
     !(stage===4&&story.route&&!story.pass)&&!(stage===4&&story.gate)&&!(stage===6&&story.boarding);
@@ -1229,7 +1250,7 @@ function saveProgress(chapterStart=false){
 function restoreProgress(resume=false){
   details94.reset();spread.reset();
   stride.reset();gait.reset();presence.reset();
-  const c=checkpoint;setLoadout(c.gear||[0,1]);drops.reset();tedReset=true;story={...c.story,deskDelay:0};
+  const c=checkpoint;setLoadout(c.gear||[0,1],c.fieldMods);drops.reset();tedReset=true;story={...c.story,deskDelay:0};assignFinds();
   for(const key of ['pop','star'])if(![0,1,2].includes(story[key]))story[key]=2;stampEnd=0;
   search=false;action=0;gateTime=clock-2;caseMesh.visible=true;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=false;bonus=c.bonus;stage=c.stage;
@@ -1249,7 +1270,7 @@ function reset(){
   canvas.style.opacity='1';saveUntil=0;$('saved').hidden=true;$('timer').hidden=$('stamp').hidden=true;
   player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
   search=false;action=gateTime=tedTalking=dianaTalk=returnStart=0;
-  tedReset=true;story=newStory();beat=-1;beatTime=stampEnd=0;checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
+  tedReset=true;story=newStory();assignFinds();beat=-1;beatTime=stampEnd=0;checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
   stats={shots:0,hits:0,retries:0};caseMesh.position.set(11.51,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
   view.reset();bagView.visible=false;aimMix=0;stage=0;clock=0;hurt=hit=noticeUntil=0;
   for(const f of foes){
@@ -1454,7 +1475,7 @@ function damage(victim,power,head=false){
   if(!victim.hp){
     if(victim===commander)updateObjective();
     victim.fall=.001;sound(600,200,.16);
-    if(!victim.captain)drops.put(roleGear[victim.role],victim.x,victim.z,clock);
+    if(!victim.captain)drops.put(roleGear[victim.role],victim.x,victim.z,clock,victim.mods);
   }
 }
 function countHit(head){
@@ -1466,7 +1487,7 @@ function fire(){
   const p=player;
   if(stage<2||stage===8||p.cooldown>0||p.reload||p.swap||arcade.pose(clock)>0)return;
   if(!p.ammo){reload();return;}
-  spread.shot(loadout[p.weapon]);
+  spread.shot(loadout[p.weapon]);view.shot();
   p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(equipped[p.weapon]);
   ray.setFromCamera({x:0,y:0},camera);
   if(training){
@@ -1496,28 +1517,33 @@ function fire(){
     for(let d=.4;d<22;d+=.12){
       ray.ray.at(d,target);
       if(target.y<floorAt(target.z)||!walkable(target.x,target.z)){
-        best=d;impact(ray.ray.at(d-.12,target));break;
+        best=d;break;
       }
     }
     const surface=details94.impact(ray.ray,best);
     if(surface)sound(surface==='glass'?1350:525,240,.19,.048);
+    else if(best<22){
+      const material=residue.mark(ray.ray,best,quality);
+      impact(ray.ray.at(best-.12,target),material);
+    }
   }
 }
 function clearEffects(){
-  arcade.reset();
+  view.clearFX();arcade.reset();
   for(const a of shots)a.mesh.visible=false;
-  splinters.length=sparks.count=0;
+  residue.reset();spares.push(...splinters);splinters.length=sparks.count=0;
 }
 function emit(f,dist){
   const a=shots.find(s=>!s.mesh.visible);
   if(!a)return;
   const m=a.mesh;m.visible=true;a.age=0;f.shot=.105;
+  if(!calm&&quality>0)residue.smoke(f.mesh.userData.plumeAt(smokeOrigin),quality);
   m.position.copy(f.mesh.position);m.position.y+=.32;
   a.v.subVectors(f.goal,m.position).normalize();
   m.lookAt(f.goal);m.scale.set(.014,.014,calm?.18:.91);
   a.v.multiplyScalar(20);
   const bearing=Math.atan2(f.x-player.x,player.z-f.z)-player.yaw;
-  burst(roleGear[f.role],dist,Math.sin(bearing)*.77);
+  burst(roleGear[f.role],dist,Math.sin(bearing)*.77,f.mods.silenced);
 }
 const segment=new T.Line3(),closest=new T.Vector3();
 function enemies(dt){
@@ -1593,7 +1619,7 @@ function animateActors(dt){
     f.mesh.pose({time:clock*f.tempo,move:f.motion||0,brain:f.brain,reaction:f.reaction>=0?clock-f.reaction:10,reactSide:f.reactSide,health:f.hp/f.maxHp,entrance:f.arrived?clock-f.arrived:10,
       alert:f.alert,hit:f.flash/.13,shot:f.shot/.105,fall:f.fall,calm,talking:clock<f.voiceUntil||f.captain&&clock<dianaTalk});
   }
-  updateSparks(dt);
+  residue.tick(dt,quality);updateSparks(dt);
 }
 function introClock(){return clock-(story.briefing&&!story.skip?3.25:0);}
 function hud(){
@@ -1634,11 +1660,13 @@ function hud(){
   label('hp',Math.ceil(p.hp)+' HP');
   $('health').style.transform='scaleX('+Math.min(1,p.hp/100)+')';
   $('status').classList.toggle('low',p.hp<35);$('status').classList.toggle('bonus',p.hp>100);
-  if($('weapon').textContent!==loadout[p.weapon].name){
-    label('weapon',loadout[p.weapon].name);$('silhouette').setAttribute('d',loadout[p.weapon].shape);
+  if(displayedItem!==loadout[p.weapon]){
+    displayedItem=loadout[p.weapon];
+    $('weapon').title=window.boardingKit.describe(equipped[p.weapon],displayedItem.mods);
+    label('weapon',slotName(p.weapon));$('silhouette').setAttribute('d',loadout[p.weapon].shape);
     const other=loadout[1-p.weapon].name;
     label('switch',({'DESERT EAGLE · GOLD':'EAGLE',DONNERPFOTE:'DONNER','TED-VENTION':'VENTION','GOLDEN TED':'GOLD'})[other]||other);
-    $('switch').setAttribute('aria-label','Wechsel zu '+other);
+    $('switch').setAttribute('aria-label','Wechsel zu '+slotName(1-p.weapon));
   }
   label('count',p.reload?'…':String(p.ammo));label('capacity',p.reload?' LADEN':' / '+loadout[p.weapon].capacity);
   $('ammo').classList.toggle('pulse',p.cooldown>.04);
@@ -1670,7 +1698,7 @@ function hud(){
   if(reticle.style.getPropertyValue('--gap')!==gap)reticle.style.setProperty('--gap',gap);
   reticle.hidden=!!(p.inspect||p.reload||p.swap||arcade.pose(clock));
   campaignHUD();
-  drops.update(clock,p,mode==='play'&&stage>=2&&stage<8&&action===0,equipped);
+  drops.update(clock,p,mode==='play'&&stage>=2&&stage<8&&action===0,equipped,loadout);
   if(clock>noticeUntil&&$('notice').firstChild)$('notice').replaceChildren();
 }
 
@@ -1865,7 +1893,7 @@ function play(){
     if(!loading&&mode!=='intro'){racing=!!story.race;practice=!!story.practice;}
     reset();
     if(loading){
-      checkpoint={...loading,...(practice?{gear:starting.slice(),weapon:preferred}:{}),story:{...loading.story,practice}};clock=loading.clock;stats={...loading.stats};restoreProgress(true);
+      checkpoint={...loading,...(practice?{gear:starting.slice(),fieldMods:null,weapon:preferred}:{}),story:{...loading.story,practice}};clock=loading.clock;stats={...loading.stats};restoreProgress(true);
       story.practice=practice;if(practice)story.race=false;story.skip=true;
     }else if(practice)story.practice=true;else {story.race=racing;book.clearRun(racing);}
     racing=false;
@@ -2050,7 +2078,7 @@ $('roll').addEventListener('close',()=>{passingDiana.visible=false;frame=0;});
 function poseView(dt,cinematic,motion){
   const p=player,spec=loadout[p.weapon];
   if(cinematic||stage<2||stage===8||p.pitch< -1.21&&!aim)view.reset();
-  else view.update({dt,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:p.cooldown/spec.delay,
+  else view.update({dt,quality,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:p.cooldown/spec.delay,
       toss:arcade.pose(clock),crouch:stride.crouching,airborne:Number(stride.airborne),
       lightLevel:training?.86:clamp((ambient.intensity+sun.intensity)*.27,0,1),
       reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*p.swap/.46),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});

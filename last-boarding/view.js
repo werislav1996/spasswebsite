@@ -10,6 +10,8 @@ function finishShader(shader){
     vec3 studio=reflect(-normalize(vViewPosition),normal);
     float reflection=abs(dot(studio,vec3(.49,.68,.53))-.25);
     vec3 gold=vec3(1.,.79,.39);
+    float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+    outgoingLight+=vec3(.68,.79,.9)*(.073*rim+.033*(1.-smoothstep(.01,.09,abs(studio.y-.48))))*smoothstep(.014,.14,diffuseColor.r);
     outgoingLight+=warmth*gold*(.29*(1.-smoothstep(.0,.16,reflection))+.062*(1.-abs(studio.y)));
     #include <opaque_fragment>`);
 }
@@ -89,24 +91,10 @@ function createParts(T){
       points.instanceMatrix.needsUpdate=true;
     };
   }
-  function gloveAndSleeve(parent,left,short,paint){
-    const {box,ell,add,seal}=batch(parent,paint);
+  function gloveAndSleeve(parent,left,paint){
+    const {box,ell,seal}=batch(parent,paint);
     const sign=left?-1:1;
     const cuff=new T.Vector3(sign*.072,-.052,.13);
-    const elbow=new T.Vector3(sign*(left?.59:.39),-.45,left?.81:.35);
-    const axis=elbow.clone().sub(cuff),q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),axis.clone().normalize());
-    const link=(a,b,r0,r1,c)=>{
-      const g=new T.CylinderGeometry(r1,r0,(b-a)*axis.length(),12).applyQuaternion(q);
-      const mid=cuff.clone().lerp(elbow,(a+b)/2);add(g,mid.x,mid.y,mid.z,c);
-    };
-    const cloth=short?0x4b555c:0x977c53;
-    link(-.05,.15,.076,.091,rubber);link(.07,1,.091,.125,cloth);
-    for(let i=0;i<6;i++){
-      const a=.083+i*.091,r=.094+i*.003;
-      link(a,a+.021,r,r+.005,i%2?cloth:short?0x384146:0x7b6446);
-      link(a+.021,a+.054,r+.005,r-.001,cloth);
-    }
-    link(.015,.061,.088,.089,glove);link(.023,.031,.09,.09,seam);
     ell(sign*.042,-.016,.039,.083,.083,.132,glove,-sign*.34);
     ell(sign*.082,.013,.075,.046,.055,.085,olive,-sign*.24);
     parent.userData.poseFingers=fingers(parent,sign,paint);
@@ -114,7 +102,7 @@ function createParts(T){
     box(sign*.102,-.01,.104,.016,.047,.066,rubber,.005);
     box(sign*.111,-.01,.104,.006,.024,.039,seam,.002);
     seal();
-    return elbow;
+    return cuff;
   }
   // Cache the shell independently of the kit. All combinations of an item
   // reuse its large mesh, plus two small animated meshes and add-on batches.
@@ -283,6 +271,17 @@ function createParts(T){
       for(let k=-1;k<=1;k++)ell(x,-.143+(1-Math.abs(k))*.005,z+k*.014,.005,.007,.006,accent);
       for(let j=0;j<8;j++)box(x,-.137,-.11+j*.011,.004,.011,j%3?.004:.006,j%4?edge:accent,0);
     }
+    // Enamel flight stripe and individual punched inventory codes.
+    for(const side of sides){
+      const x=side*(id===14?.103:panel+.014),z=pistol?-.186:-.242;
+      box(x,-.168,z,.006,.044,.112,ink,.002);
+      box(x+side*.004,-.181,z,.003,.004,.092,accent,0);
+      for(let n=0;n<4;n++)box(x+side*.004,-.161,z-.034+n*.021,.003,.016,.009,
+        (id+1)&(1<<n)?accent:steel,0,.24);
+      if(id===14){
+        for(let j=0;j<6;j++)box(x,-.142,-.276-j*.022,.005,.015,.015,0xffe6a1,.002,PI/4);
+      }
+    }
     const geo=seal();geo.computeBoundingBox();
     const anchor=pistol?.104:smg?-.181:id===12?-.145:-.119;
     const width=[.19,.166,.194,.211,.185,.17,.149,.194,.161,.182,.165,.196,.183,.16,.182][id];
@@ -334,7 +333,11 @@ function createParts(T){
           float mask=smoothstep(.025,.105,value)*inkStrength;
           diffuseColor.rgb=mix(diffuseColor.rgb,dye*(.63+value*.86),mask*.93);
           float fleck=fract(dot(floor(p*vec2(50.,1120.)),vec2(.197,.8327)));
-          diffuseColor.rgb+=vec3(.081,.077,.065)*step(.983,fleck)*smoothstep(.02,.13,value);
+          vec2 brushed=vec2(p.x,p.y+.048*p.x);
+          vec2 scratch=floor(brushed*vec2(17.,550.));
+          float wear=step(.983,fract(dot(scratch,vec2(.7307,.3581))+scratch.x*scratch.y*.0021));
+          float hairline=1.-smoothstep(.24,.5,abs(fract(brushed.y*550.)-.5));
+          diffuseColor.rgb+=vec3(.14,.138,.122)*(.54*step(.983,fleck)+wear*hairline)*smoothstep(.02,.13,value);
         `)
         .replace('#include <opaque_fragment>',`
           float streak=abs(shellLocal.z+.65*shellLocal.y-glintAt);
@@ -432,10 +435,21 @@ function createParts(T){
         const depth=crate?.253:pistol?.146:smg?.107:double?.174:.154;
         const height=(pistol?.049:crate?.216:smg?.267:id===9?.111:d.tower?.146:.207)+(extended?.079:0);
         const w=crate?.212:heavy?.129:.107;
+        // The upper inset stays inside the shell at rest. Its identifying
+        // band and contrasting cap become visible during the exchange.
+        const inset=pistol?.125:smg?.062:.075;
+        box(0,inset*.45,0,w*.78,inset,depth*.73,steel,.007);
+        box(0,inset*.84,0,w*.81,.019,depth*.76,trim,.004);
+        box(0,inset*.97,0,w*.63,.009,depth*.56,ink,.002);
         const angle=curve?.224:smg?-.141:pistol?-.221:.047;
         box(0,-height/2,0,w,height,depth,crate?shell:shade,.014,angle);
         const bottom=-height+.009,z=-Math.sin(angle)*height*.49;
         box(0,bottom,z,w+.009,.03,depth+.006,rubber,.004,angle);
+        for(const side of sides){
+          box(side*w*.404,inset*.41,0,.005,.025,depth*.52,ink,.002);
+          for(let j=-1;j<=1;j++)box(side*w*.43,inset*.4,j*depth*.14,.004,.013,.008,trim,0,.25);
+        }
+        box(0,bottom+.001,z+depth*.5,.062,.014,.012,trim,.002);
         if(extended)box(0,bottom+.019,z,w+.007,.014,depth+.006,trim,.002,angle);
         for(const side of sides){
           for(let i=-1;i<=1;i++)box(side*w/2,-height*.46,depth*i*.242,.008,height*.643,.013,i===0&&double?trim:steel,.002,angle);
@@ -464,27 +478,39 @@ function createParts(T){
     if(mods.silenced)place(module(d,'silenced'));
     const sy=d.pistol?-.374:-.236;
     const pack=place(module(d,mods.extended?'wide':'pack'),sy,d.anchor);
+    const spare=place(pack.geometry,sy,d.anchor);
+    pack.name='Magazin A';spare.name='Magazin B';
+    let activePack=pack;
     const latch=place(module(d,'latch'));
     const bounds=new T.Box3().setFromObject(group);
     if(centered)bounds.getCenter(origin).negate();
     const data=group.userData,axis=new T.Euler(),turnPose=new T.Quaternion();
     data.size=bounds.getSize(new T.Vector3());
     data.animate=({reload=0,empty=false,inspect=0,kick=0,time=0}={})=>{
-      const lift=smooth((reload-.17)/.24)*smooth((.682-reload)/.222);
+      const outgoing=reload<.436;
+      const lift=outgoing?smooth((reload-.183)/.175):smooth((.657-reload)/.157);
+      const handoff=outgoing?smooth((reload-.346)/.09):smooth((.519-reload)/.083);
       const check=smooth(inspect/.26)*smooth((1-inspect)/.235);
       const slide=empty?smooth((reload-.711)/.102)*smooth((.91-reload)/.097):0;
       const bounce=reload>.644&&reload<.731?Math.sin(PI*(reload-.644)/.087):0;
       const swirl=Math.sin(reload*PI*2)*lift;
-      const turn=lift*style.arc,offset=lift*style.lift;
+      const turn=lift*(style.arc+.047),offset=lift*style.lift;
+      activePack=outgoing?pack:spare;
+      pack.visible=outgoing;spare.visible=!outgoing;
       coating.glow.value=id===14&&check?.35-1.72*inspect:-2;
       for(const {mesh,y,z} of parts){
         mesh.position.set(0,y,z).add(origin);
         mesh.rotation.set(0,0,0);
       }
-      pack.position.x-=turn;
-      pack.position.y+=.012*bounce-offset;
-      pack.position.z+=lift*(d.smg?.032:-.055)+swirl*style.lean*.16;
-      pack.rotation.set(lift*style.pitch,turn*1.29+swirl*.18,-turn*1.5+swirl*style.roll*.42);
+      // The two meshes share geometry. In the studio, ease them out of
+      // view at the edge of the turntable. In first person, pass below frame.
+      const side=outgoing?1:-1;
+      activePack.scale.setScalar(centered?1-handoff:1);
+      activePack.position.x-=turn*(1+side*.17+(d.pistol?.33:0))+handoff*.086;
+      activePack.position.y+=.012*bounce-offset-(centered?.055:.89)*handoff;
+      activePack.position.z+=lift*((d.smg?.032:-.055)+side*.066)+swirl*style.lean*.16;
+      activePack.rotation.set(lift*(style.pitch+side*.16),turn*1.29+swirl*.18,
+        -turn*1.5+swirl*style.roll*.42+side*lift*.115);
       latch.position.z+=Math.max(clamp(kick)*.76,slide)*d.sweep;
       if(centered&&check){
         const sweep=Math.sin(inspect*PI*2),gold=id===14;
@@ -498,7 +524,7 @@ function createParts(T){
       }
     };
     data.animate();
-    return {group,pack,coating,bounds,model:{...d,style,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
+    return {group,get pack(){return activePack;},coating,bounds,model:{...d,style,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
   }
   function prop(id,mods){
     if(mods)return rig(id,mods).group;
@@ -508,6 +534,7 @@ function createParts(T){
       for(const name of ['position','normal','color']){
         const values=[];
         for(const child of group.children){
+          if(!child.visible)continue;
           const a=child.geometry.attributes[name],p=child.position;
           for(let i=0;i<a.count;i++){
             if(name==='position')values.push(a.getX(i)+p.x,a.getY(i)+p.y,a.getZ(i)+p.z);
@@ -545,7 +572,7 @@ function createParts(T){
 let pieces;
 function parts(T){return pieces||(pieces=createParts(T));}
 window.createGearProp=(T,id,mods)=>parts(T).prop(id,mods);
-window.createTerminalView=function createTerminalView(T,scene,camera){
+window.createTerminalView=function createTerminalView(T,scene,camera,localLight=false){
   const {rig,gloveAndSleeve,tag,batch}=parts(T);
   if(!camera.parent)scene.add(camera);
   const root=new T.Group();root.renderOrder=900;camera.add(root);
@@ -574,25 +601,41 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       diffuseColor.rgb*=1.+noise*.23;`);
   };
   const glass=foreground(new T.MeshBasicMaterial({color:0x80c9c7,opacity:.075,depthWrite:false}));
-  const gleam=foreground(new T.MeshBasicMaterial({color:0xffdf79,depthWrite:false,blending:T.AdditiveBlending}));
+
   // Only the active model is attached to the scene. Spare hands share geometry.
   const structure=new T.Group();root.add(structure);
   let visual;
   const lens=new T.Mesh(new T.PlaneGeometry(1,1),glass);
   lens.renderOrder=902;structure.add(lens);
-  const flash=new T.Mesh(new T.OctahedronGeometry(.056),gleam);flash.renderOrder=903;structure.add(flash);
+  const plume=window.boardingPlume(T,structure);
+  // Keep the light count stable across shots and quality changes. Touch
+  // devices get the material highlight without an extra scene lighting pass.
+  const bounce=localLight?new T.PointLight(0xffad55,0,3.8,2):null;
+  if(bounce){bounce.position.set(.13,-.21,-.54);camera.add(bounce);}
+  function clearFX(){plume.clear();if(bounce)bounce.intensity=0;}
   const left=new T.Group(),right=new T.Group();structure.add(left,right);
   // Extend each sleeve below the frame, including in the turning inspection pose.
   const upperAxis=new T.Vector3(0,1,0),delta=new T.Vector3();
   function arm(hand,isLeft){
-    const elbow=gloveAndSleeve(hand,isLeft,false,paint);
+    // Lock the cuff to the glove and the upper arm below the viewport.
+    // Wrist rotation no longer swings a rigid sleeve through the camera.
+    const cuff=gloveAndSleeve(hand,isLeft,paint);
     const sleeve=new T.Group(),cloth=batch(sleeve,paint);
-    cloth.add(new T.CylinderGeometry(.15,.124,1,10),0,.5,0,0x826c4a);
-    cloth.ell(0,0,0,.125,.126,.125,0x907651);cloth.seal();
+    function seam(a,b,r0,r1,colour){
+      cloth.add(new T.CylinderGeometry(r1,r0,b-a,12),0,(a+b)/2,0,colour);
+    }
+    seam(-.04,.12,.077,.094,0x252928);seam(.08,1,.091,.148,0x977c53);
+    seam(.014,.069,.093,.095,0x3f4436);seam(.021,.036,.095,.096,0x8b8764);
+    for(let i=0;i<6;i++){
+      const a=.09+i*.095,r=.096+i*.006;
+      seam(a,a+.019,r,r+.006,0x7b6446);
+      seam(a+.019,a+.055,r+.006,r+.002,0x977c53);
+    }
+    cloth.ell(0,0,0,.078,.055,.078,0x3f4436);cloth.seal();
     root.add(sleeve);
     const end=new T.Vector3(isLeft?-.447:.426,-.741,.004);
     return ()=>{
-      sleeve.position.copy(elbow).applyQuaternion(hand.quaternion).add(hand.position)
+      sleeve.position.copy(cuff).applyQuaternion(hand.quaternion).add(hand.position)
         .applyQuaternion(structure.quaternion).add(structure.position);
       delta.subVectors(end,sleeve.position);
       sleeve.scale.y=delta.length();
@@ -626,11 +669,11 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     stripe.color.setHex(model.trim);
     charm.position.set(-model.w*.5-.025,model.open?-.085:-.026,.03);
     pendulum=velocity=0;
-    flash.position.set(0,-.15,model.end-.041);
+
   }
-  function reset(){root.visible=false;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
+  function reset(){clearFX();root.visible=false;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64}){
+  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
     equip(weapon,mods||undefined);
     root.visible=true;
     const {short,heavy,tower,style}=model;
@@ -645,6 +688,9 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     // Reuse the existing light pass. A cool fill in shade eases into warm apron light.
     paint.color.setRGB(.69+.43*ambient,.775+.28*ambient,.888+.08*ambient);
     paint.emissive.setRGB(.005+.009*ambient,.006+.006*ambient,.01-.003*ambient);
+    const warm=plume.update(dt,model,mods||{},aim,camera.aspect,quality,calm||!!(swap||reload||inspect||toss));
+    if(bounce)bounce.intensity=quality===2?warm*1.65:0;
+    paint.emissive.r+=.29*warm;paint.emissive.g+=.096*warm;paint.emissive.b+=.018*warm;
     visual.coating.material.color.copy(paint.color);
     visual.coating.material.emissive.copy(paint.emissive);
     const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon;
@@ -666,11 +712,16 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     const push=bump*bump*(heavy?.032:tower?.026:short?.014:.02)+goldBeat*.029;
     const settle=Math.sin(time*2.1+weapon*.24)*.0018*active;
     structure.position.set(free*(tower?.166:short?.148:.144)+swing*bob+.021*tilt+.065*run+.065*drop+.118*throwPose,
-      free*(tower?-.19:short?-.176:-.167)-Math.cos(cycle*2)*bob-(calm?.34:.65)*drop+.244*tilt-.104*run+push*.43*free+settle-.082*throwPose-.036*fly+.021*low,
-      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+push-.05*drop+.024*run-.241*tilt-.027*low-.04*fly);
+      free*(tower?-.19:short?-.176:-.167)-Math.cos(cycle*2)*bob-(calm?.34:.65)*drop+(model.pistol?.364:.324)*tilt-.104*run+push*.43*free+settle-.082*throwPose-.036*fly+.021*low,
+      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+push-.05*drop+.024*run-.316*tilt-.027*low-.04*fly);
     structure.rotation.set(.105*free+goldBeat*.068*free+1.3*push*free-.28*drop+.094*tilt-.083*run+.047*fly-.02*low,
       (short?.207:tower?.129:.153)*free+(.26+.38*style.lean)*tilt+style.run*run+style.arc*drop+.057*fly,
-      -.012*free-(.17+.66*style.roll)*tilt-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-.23*drop-.044*low+.06*fly,'YXZ');
+      -.012*free-(.17+.66*style.roll)*tilt-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-(.12+style.roll*.28)*drop-.044*low+.06*fly,'YXZ');
+    // Keep the exchange above the thumb controls on narrow displays.
+    const fitExchange=tilt*ease((1.02-camera.aspect)/.58);
+    structure.position.z-=.46*fitExchange;
+    structure.position.x+=.064*fitExchange;
+    structure.position.y+=.061*fitExchange;
     left.position.set(-.014-.064*load-.027*travel,-.209-.18*load+.038*travel,-reach+load*(reach-.109));
     left.rotation.set(.21*travel,.19*travel,-.4*tilt);
     right.position.set(.029,-.259-.022*load,model.pistol?.09:.175);
@@ -681,8 +732,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       const swingIn=smooth(clamp((phase-.017)/.172))*smooth(clamp((.874-phase)/.2));
       // The glove follows the removable pack through the same eased path.
       const pack=visual.pack.position;
-      left.position.x+=(pack.x-(model.cargo?.071:.025)-left.position.x)*swingIn;
-      left.position.y+=(pack.y-(model.pistol?.014:.084)-left.position.y)*swingIn+.025*lift-.25*lowering;
+      left.position.x+=(pack.x-(model.cargo?.046:.005)-left.position.x)*swingIn;
+      left.position.y+=(pack.y-(model.pistol?.03:.139)-left.position.y)*swingIn+.012*lift-.25*lowering;
       left.position.z+=(pack.z-left.position.z)*swingIn;
       if(empty){
         const finalBeat=smooth(clamp((phase-.683)/.106))*smooth(clamp((.957-phase)/.123));
@@ -697,6 +748,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       left.rotation.y+=style.arc*low*.27;
       left.rotation.x+=.16*lift-.09*drop;
       left.rotation.y+=.24*swingIn;
+      left.rotation.z+=visual.pack.rotation.z*swingIn*.47;
+      left.rotation.x+=visual.pack.rotation.x*swingIn*.68;
       right.rotation.z+=.048*lift;
       structure.position.x+=feel.x;
       structure.position.y+=feel.y+.015*feel.shock;
@@ -717,7 +770,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       structure.position.x+=look*(model.pistol?.015:.022)+look*reveal*.023;
       structure.position.y+=look*(model.pistol?.199:.132);
       structure.position.z-=look*(model.pistol?.19:.395)+look*.074*reveal;
-      structure.rotation.y+=look*(style.turn+drift*.205+.22*reveal);
+      structure.rotation.y+=look*(style.turn+drift*(.136+style.lean*.26)+.29*reveal);
       structure.rotation.x+=look*(.087+drift*style.pitch*.51);
       structure.rotation.z+=look*(.192-style.roll*drift+(gold?.27*Math.cos(inspect*PI*2):0));
       left.rotation.z-=look*.23;
@@ -753,7 +806,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     }
     const relax=calm?0:clamp(.52*look+.28*drop+.65*tilt+.068*fly+.032*walk*(1+swing));
     const release=ease((toss-.31)/.15)*ease((.86-toss)/.26);
-    left.userData.poseFingers(relax+.89*release,.077*relax+.07*release,relax+.83*release);
+    const curl=ease((phase-.12)/.11)*ease((.785-phase)/.108);
+    const reachOut=calm?0:.33*ease((phase-.39)/.042)*ease((.498-phase)/.056);
+    left.userData.poseFingers(relax*(1-.82*curl)+reachOut+.89*release,.077*relax+.07*release+.09*travel,
+      relax*(1-.55*curl)+reachOut+.83*release);
     right.userData.poseFingers(.088*relax+.043*bump,.029*look,.24*relax);
     leftArm();rightArm();
     const tick=clamp(dt*24)/24;
@@ -762,12 +818,9 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     pendulum+=velocity*tick;
     charm.rotation.set(calm?0:.14*Math.sin(cycle*.33)*walk,.24,calm?0:pendulum);
     charm.visible=free>.18&&!model.pistol;
-    flash.visible=!mods?.silenced&&!calm&&bump>.7&&ads<.06&&!load&&!drop;
-    flash.scale.set(bump,bump*.73,bump*1.96);
-    gleam.opacity=.72*bump;
     pulse.scale.x=reload?Math.max(.04,reload):1;
     stripe.opacity=calm?1:.62+.25*Math.sin(time*3)+bump*.12;
   }
-  return {update,reset};
+  return {update,reset,shot:plume.shot,clearFX};
 };
 })();

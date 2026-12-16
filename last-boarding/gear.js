@@ -55,7 +55,29 @@
     return {...base,mods,capacity:mods.extended?Math.ceil(base.capacity*1.5):base.capacity,
       zoom:mods.optic==='iron'?.13:mods.optic==='acog'?.49:.24};
   }
-  window.boardingKit={defaults,normalize,spec,available:types.map((_,i)=>i).filter(i=>i!==7)};
+  // A replay of the same checkpoint must reproduce the same wardrobe.
+  function find(seed,index,role){
+    let state=(seed^Math.imul(index+1,0x9e3779b1))>>>0;
+    function roll(){
+      state=(state+0x6d2b79f5)>>>0;
+      let x=Math.imul(state^(state>>>15),1|state);
+      x^=x+Math.imul(x^(x>>>7),61|x);
+      return ((x^(x>>>14))>>>0)/4294967296;
+    }
+    const lens=roll(),rare=['elite','commander','captain','vip'].includes(role);
+    const mods={optic:lens<.35?'iron':lens<.75?'dot':'acog',
+      silenced:roll()<(role==='undercover'?.85:rare?.47:.23),
+      laser:roll()<(rare?.74:.33),extended:roll()<(role==='heavy'?.92:rare?.55:.26)};
+    const dye=roll();
+    if(dye<.52)mods.skin=dye<.21?'night':dye<.42?'sand':'aurora';
+    return mods;
+  }
+  const same=(a,b)=>a.optic===b.optic&&a.extended===b.extended&&a.silenced===b.silenced&&a.laser===b.laser&&a.skin===b.skin;
+  function describe(id,m){
+    return [{iron:'Offen',dot:'Rotpunkt',acog:'ACOG'}[m.optic],m.laser&&'Laser',m.silenced&&'Gedämpft',m.extended&&'XL',
+      ({night:'Nacht',sand:'Sand',aurora:'Aurora'})[m.skin]||types[id].finish].filter(Boolean).join(' · ');
+  }
+  window.boardingKit={defaults,normalize,spec,find,same,describe,available:types.map((_,i)=>i).filter(i=>i!==7)};
 })();
 
 (() => {

@@ -174,3 +174,23 @@ test('three loadout profiles preserve slot order and cosmetics without changing 
   assert.equal(open({...b.read(),won:true}).book.skins.length,4);
   assert.equal(open({...b.read(),career:{finds:1}}).book.skins.length,3);
 });
+
+test('a checkpoint can hold distinct field variants without changing workshop presets',()=>{
+  const a=open(),c=save(false,29);
+  c.story.findSeed=9845;c.gear=[4,4];
+  c.fieldMods=[{optic:'iron',skin:'sand'},{optic:'acog',extended:true}];
+  a.book.checkpoint(c,4);
+  const b=open(a.read());
+  b.book.clearRun(true);
+  const profile=b.read();
+  assert.deepEqual(profile.run.gear,[4,4]);
+  assert.deepEqual(profile.kit,[0,1]);
+  assert.equal(profile.run.story.findSeed,9845);
+  assert.equal(profile.run.fieldMods[0].skin,'sand');
+  assert.equal(profile.run.fieldMods[1].optic,'acog');
+  assert.equal(profile.run.fieldMods[1].extended,true);
+  assert.equal(b.book.getMods(4).optic,'dot');
+  c.fieldMods=[{optic:'iron'},{optic:'iron'}];a.book.checkpoint(c,4);
+  const invalid=open(a.read());invalid.book.clearRun(true);
+  assert.deepEqual(invalid.read().run.gear,[0,1]);
+});

@@ -15,6 +15,14 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   }
   const gearId=n=>Number.isInteger(n)&&n>=0&&n<window.boardingGear.length;
   const isPair=pair=>Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(gearId);
+  // Only field slots can contain two distinct versions of one model.
+  function fieldPair(c){
+    if(isPair(c.gear))return true;
+    const ids=c.gear,mods=c.fieldMods,kit=window.boardingKit;
+    return Array.isArray(ids)&&ids.length===2&&ids.every(gearId)&&Array.isArray(mods)&&mods.length===2&&
+      mods.every(m=>m&&['iron','dot','acog'].includes(m.optic))&&
+      !kit.same(kit.normalize(ids[0],mods[0]),kit.normalize(ids[1],mods[1]));
+  }
   function skins(){
     const result=['stock','night'];
     if(data.won||data.career.finds)result.push('sand');
@@ -40,7 +48,9 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     // Keep the v1 save untouched. Old runs inside B7 or on board must not go back through locked doors.
     const beyond=c.stage>=5||c.story.gate;
     const health=c.health.concat(foes.slice(c.health.length).map(f=>f.maxHp));
-    return {...c,health,gear:isPair(c.gear)?c.gear:[0,1],
+    return {...c,health,gear:fieldPair(c)?c.gear:[0,1],
+      fieldMods:fieldPair(c)&&Array.isArray(c.fieldMods)&&c.fieldMods.length===2?
+        c.gear.map((id,i)=>window.boardingKit.normalize(id,c.fieldMods[i])):undefined,
       story:{legacySkip:!!beyond&&c.story.towerDone===undefined,towerDone:!!beyond,sorted:!!beyond,towerBonus:false,sortBonus:false,...c.story}};
   }
   try{
@@ -144,7 +154,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
         v.run?.story?.race||v.trial&&!v.trial.story?.race)throw Error();
       for(const c of [v.run,v.trial,...v.slots]){
         if(c==null)continue;
-        if(!valid(c)||!isPair(c.gear)||Math.abs(c.x)>60||(!c.story.sector&&Math.abs(c.z)>80)||c.clock<0||
+        if(!valid(c)||!fieldPair(c)||Math.abs(c.x)>60||(!c.story.sector&&Math.abs(c.z)>80)||c.clock<0||
            !['','lounge','cafe','shop'].includes(c.story.route)||!['retries','shots','hits'].every(k=>Number.isFinite(c.stats[k])))throw Error();
       }
       if(!confirm('Beide lokalen Spielstände, Rekorde und Einstellungen durch diese Kopie ersetzen?'))return;
