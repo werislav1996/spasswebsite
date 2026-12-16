@@ -1,0 +1,121 @@
+'use strict';
+// Moving airport props share geometry, including the crowd and baggage train.
+window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
+  const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
+  const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),165);
+  crowd.frustumCulled=false;scene.add(crowd);
+  const lampMat=new T.MeshBasicMaterial({color:0xff4423});
+  const strips=new T.InstancedMesh(cube,lampMat,60);
+  strips.frustumCulled=false;scene.add(strips);
+  let n=0;
+  function put(group,i,x,y,z,w,h,d,tilt=0){
+    unit.position.set(x,y,z);unit.scale.set(w,h,d);
+    unit.rotation.set(tilt,0,0);unit.updateMatrix();group.setMatrixAt(i,unit.matrix);
+  }
+  for(const z of [4.14,-18.79])for(const x of [-12,-6,0,6,12])put(strips,n++,x,z>0?5.66:6.56,z,4.8,.19,.13);
+  for(const side of [-1,1])for(let i=0;i<12;i++)put(strips,n++,-11+i*1.84,2.754,-30.1+side*.67,1.18,.043,.05);
+  for(let i=0;i<8;i++)for(const side of [-1,1])put(strips,n++,-6+side*1.42,3.25,-19.6-i*1.07,.066,.13,.94);
+  strips.count=n;
+  const shutters=[];
+  for(let i=0;i<4;i++){
+    const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x506676}));
+    m.position.set(-11+i*2.43,2.65,9.28);scene.add(m);shutters.push(m);
+  }
+  sign('←   AUSGANG',-13.86,2.57,6.89,3.84,.68,'#006343','#edfff3',Math.PI/2);
+  const lounge=sign('B   /   CATGPT LOUNGE',-11,5.55,-16.84,6,.8,'#152d3c','#ffe598');
+  for(let i=-1;i<=1;i++){
+    box(-11+i*1.5,3.04,-16.81,1.44,.66,.92,teal);
+    box(-11+i*1.5,3.56,-17.19,1.44,.88,.25,navy);
+  }
+  const relay=sign('B7    /    SCAN',-4.25,4.43,-18.31,1.36,.45,'#38272e','#ffc071');
+  for(const [x,z] of [[-11,-16.16],[20.5,-7.44],[-4.25,-18.41]]){
+    round(x,rise+.6,z,.25,1.2,.25,steel);
+    box(x,rise+1.28,z,.72,.42,.16,navy);
+    box(x,rise+1.28,z+.09,.62,.32,.04,gold);
+    box(x,rise+1.28,z-.09,.62,.32,.04,gold);
+  }
+  const arch=new T.Group();scene.add(arch);
+  const ring=new T.MeshLambertMaterial({color:0x243b46});
+  for(let i=0;i<13;i++)for(const side of [-1,1]){
+    const edge=new T.Mesh(cube,ring);edge.position.set(1.45*side,4.21,-i*.65);edge.scale.set(.16,3,.16);arch.add(edge);
+  }
+  const cases=[];
+  for(let i=0;i<7;i++){
+    const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:[0xb74936,0x288694,0xf4ac39][i%3]}));
+    m.scale.set(.53,.32,.42);scene.add(m);cases.push(m);
+  }
+  const stop=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x503958}));
+  scene.add(stop);stop.scale.set(.21,2.39,3.45);
+  const section=sign('BUSINESS   /   01 – 06',2.6,4.83,-30.1,2.45,.36,'#291a32','#f5ce80',-pi/2);
+  const notes=sign('   B7    /    GESPERRT   ',-6,5.10,-18.62,4.45,.49,'#a32b24','#ffffff');
+  const glow=new T.PointLight(0xff4c28,0,11,1.55);scene.add(glow);
+  const paint=new T.Color();
+  const colors=[0xce6742,0x387e9a,0x946392,0x879556,0xecac34];
+  let tint=true;
+  function part(x,y,z,w,h,d,c,a){
+    put(crowd,n,x,y,z,w,h,d,a);
+    if(tint)crowd.setColorAt(n,paint.setHex(c));
+    n++;
+  }
+  function crowdAt(time,alarm,escort){
+    n=0;
+    for(let i=0;i<12;i++){
+      const line=alarm>=0&&i<6;
+      const base=i<6?0:rise,dir=i%2?1:-1;
+      const x=line?4.92-escort*.925+Math.floor(i/2)*.88:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
+      const z=line?7.18+dir*.52:(i<6?9:-13)+i%3*1.43+(alarm<0?Math.sin(time*.87+i)*1.1:Math.min(14,alarm*2.8)*(base?-1:1));
+      const swing=Math.sin(time*(alarm<0?4:11)+i)*.38;
+      const col=colors[i%5],skin=i%3?0xd9ab80:0x925d42;
+      part(x,base+1,z,.45,.61,.31,col);
+      part(x,base+1.53,z,.33,.37,.31,skin);
+      part(x,base+1.71,z,.37,.14,.36,navy);
+      for(const j of [-1,1]){
+        part(x+.13*j,base+.37,z+.14*j*swing,.16,.7,.2,navy,j*swing);
+        part(x+.287*j,base+1,z-.19*j*swing,.12,.58,.19,col,-j*swing);
+      }
+      part(x+.45*dir,base+.31,z,.33,.54,.33,colors[(i+2)%5]);
+      part(x+.45*dir,base+.66,z,.045,.22,.04,steel);
+    }
+    const x=calm?12:14-(time*1.6)%28;
+    for(let k=0;k<3;k++){
+      const u=x+k*1.42;
+      part(u,.26,18.58,1.34,.15,.85,steel);
+      part(u,.62,18.58,1.1,.6,.73,k?teal:gold);
+      for(let side of [-1,1])part(u+side*.46,.17,18.58,.28,.31,.91,navy);
+    }
+    crowd.count=n;crowd.instanceMatrix.needsUpdate=true;
+    if(tint)crowd.instanceColor.needsUpdate=true;
+    tint=false;
+  }
+  let last=-1;
+  return ({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low})=>{
+    const active=stage>=2,plane=stage>=6,a=calm?0:time;
+    const flash=calm?1:.75+.25*Math.sin(time*4);
+    const t=active?(calm?10:time-alarm):-1;
+    crowd.visible=!active||stage===2&&escort<16;
+    if(crowd.visible&&(!low||last!==Math.floor(time*15))){
+      crowdAt(a,t,escort);last=Math.floor(time*15);
+    }
+    shutters.forEach(m=>{
+      const f=active?Math.min(1,t*.64):0;
+      m.scale.set(2.36,1.46*f+.01,.13);m.position.y=2.63-.73*f;
+    });
+    strips.visible=active;notes.visible=active&&stage<5;
+    lampMat.color.setHex(stage===8?0x3effc4:stage===5?0xffb633:0xff3523).multiplyScalar(flash);
+    relay.visible=stage===4;lounge.visible=true;
+    glow.position.set(p.x,plane?4.97:5.15,p.z);
+    glow.intensity=low||!active||stage===8?0:(plane?4.5:2.1)*flash;
+    arch.visible=gate||stage>=5;arch.position.set(-6,0,-19.5);
+    arch.scale.z=stage>=5?1:Math.max(.05,opening);
+    stop.visible=stage===6&&boarding<2;
+    stop.position.set(2.76,3.94,-30.1);
+    section.visible=stop.visible;
+    cases.forEach((m,i)=>{
+      m.visible=plane;
+      if(!plane)return;
+      const t=calm?1:Math.min(1,Math.max(0,interlude*1.13-i*.1));
+      m.position.set(-3+i*1.53+Math.sin(i)*t,5.03-2*t*t,-30.1+(i%2?1:-1)*(1.18-.43*t));
+      m.rotation.set(t*1.37,i*.38,t*.41);
+    });
+  };
+};

@@ -1,0 +1,120 @@
+// General Ted • the original cast portrait on a small, articulated parade uniform.
+window.createGeneralTed=function({T,scene,shadow,paper,calm}){
+  const root=new T.Group();scene.add(root);root.visible=false;
+  const foot=shadow(0,0,0,1.13,.82);foot.visible=false;
+  const body=new T.Group(),head=new T.Group();
+  root.add(body);body.add(head);head.position.y=1.36;
+  const tunic=0x294f42,edge=0x122f29,braid=0xffc34a,fur=0x58565a,boots=0x20272a;
+  const shape=[new T.BoxGeometry(),new T.SphereGeometry(.5,14,10)];
+  const paint=new T.MeshLambertMaterial(),parts=[[],[]],dummy=new T.Object3D(),matrix=new T.Matrix4();
+  function part(parent,type,color,x,y,z,w,h,d,angle=0){
+    dummy.position.set(x,y,z);dummy.scale.set(w,h,d);dummy.rotation.set(0,0,angle);dummy.updateMatrix();
+    parts[type].push({parent,color,local:dummy.matrix.clone()});
+  }
+  function joint(parent,x,y,z){
+    const pivot=new T.Group();parent.add(pivot);pivot.position.set(x,y,z);return pivot;
+  }
+  const arms=[],legs=[];
+  part(body,1,tunic,0,.68,0,.77,.87,.55);
+  part(body,1,edge,0,.47,0,.74,.19,.55);
+  part(body,0,braid,0,.47,.276,.115,.087,.035);
+  for(const sign of [-1,1]){
+    const arm=joint(body,sign*.32,.88,0),leg=joint(body,sign*.167,.38,0);
+    arms.push(arm);legs.push(leg);
+    part(arm,1,tunic,0,-.16,0,.202,.46,.225);
+    part(arm,1,braid,0,-.303,0,.186,.049,.2);
+    part(arm,1,fur,0,-.403,.008,.18,.21,.21);
+    part(leg,1,edge,0,-.1,0,.246,.38,.256);
+    part(leg,1,boots,0,-.275,.049,.26,.21,.365);
+    part(body,0,braid,sign*.293,.938,.055,.214,.052,.194,-sign*.22);
+    part(body,0,edge,sign*.11,.84,.227,.084,.235,.06,-sign*.6);
+  }
+  for(let i=0;i<3;i++){
+    part(body,1,braid,0,.57+.083*i,.275,.035,.04,.027);
+    part(body,0,[0xef614f,0xf9c654,0x4ca2d4][i],.11+.049*i,.79,.247,.043,.087,.034);
+    part(body,1,braid,.11+.049*i,.736,.27,.055,.055,.018);
+  }
+  const tail=joint(body,.25,.43,-.18);
+  for(let i=0;i<12;i++){
+    const t=i/11;
+    part(tail,1,i%4<2?0x4e4c50:0x706a69,.54*Math.sin(t*2),.8*t*t-.22*t,-.13*t,.132,.163,.132);
+  }
+  part(head,1,fur,0,-.02,-.09,.75,.69,.55);
+  const texture=new T.TextureLoader().load('../assets/cast/ted.webp');
+  texture.colorSpace=T.SRGBColorSpace;
+  const face=new T.Mesh(new T.PlaneGeometry(.897,.907),new T.MeshBasicMaterial({map:texture,alphaTest:.38}));
+  head.add(face);face.position.set(0,0,.203);
+  part(head,1,edge,0,.287,.075,.83,.196,.55,.047);
+  part(head,1,tunic,0,.356,.045,.91,.254,.59,.06);
+  part(head,1,boots,0,.241,.252,.7,.065,.328);
+  part(head,0,braid,0,.278,.328,.61,.026,.024);
+  part(head,1,braid,0,.369,.35,.137,.147,.045);
+  part(head,1,edge,0,.366,.378,.075,.074,.018);
+  // Transform each solid in local space; moving the whole character costs two batches.
+  const groups=parts.map((items,i)=>{
+    const mesh=new T.InstancedMesh(shape[i],paint,items.length);
+    mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    items.forEach((p,n)=>mesh.setColorAt(n,new T.Color(p.color)));root.add(mesh);return mesh;
+  });
+  const g=paper(384,68);g.fillStyle='#10271fea';g.fillRect(0,0,384,68);
+  g.fillStyle='#d4ff99';g.fillRect(0,0,7,68);g.textAlign='center';g.font='bold 39px monospace';g.fillText('GENERAL TED',192,48);
+  const badgeTex=new T.CanvasTexture(g.canvas);badgeTex.colorSpace=T.SRGBColorSpace;
+  const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
+  badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
+  const inverse=new T.Matrix4();
+  function place(x,y,z,yaw,t,walk,wave,talk){
+    root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
+    foot.position.set(x,y+.037,z);
+    const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
+    body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038;
+    head.rotation.z=.046*Math.sin(tick*1.85);
+    head.rotation.x=.036*Math.sin(tick*4)+(talk?.048*Math.sin(tick*15):0);
+    tail.rotation.z=.27*Math.sin(tick*2.25)-.12;
+    arms[0].rotation.z=-.14;arms[0].rotation.x=stride*.55;
+    arms[1].rotation.x=-stride*.55-wave*.37;
+    arms[1].rotation.z=.15+wave*(2.24+.23*Math.sin(tick*8));
+    legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
+    root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
+    parts.forEach((items,i)=>{
+      for(let n=0;n<items.length;n++){
+        const p=items[n];matrix.multiplyMatrices(inverse,p.parent.matrixWorld).multiply(p.local);
+        groups[i].setMatrixAt(n,matrix);
+      }
+      groups[i].instanceMatrix.needsUpdate=true;
+    });
+  }
+  function hide(){root.visible=foot.visible=false;}
+  function update({player,stage,escort,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+    let x,z,y=0,walk=0,wave=0;
+    if(stage===0){
+      const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
+      x=-1.24-2.82*progress;z=13.43-1.96*progress;
+      walk=progress>0&&progress<1?player.moving:0;wave=progress<.12?1:0;
+      if(search){
+        const t=calm?1:Math.min(1,(time-searchStart)/.87);
+        x=-4.06-.78*t;z=11.47+1.96*t;walk=1-t*t;wave=t;
+      }
+    }else if(stage===2&&!evacuated){
+      x=4.05-escort*.925;z=7.18;walk=.68;wave=escort<2?.92:.05;
+    }else if(stage===1||stage===2){
+      x=stage===1?Math.min(5.47,player.x+1.6):2.94;z=stage===1?Math.max(6.13,player.z-1.57):5.21;
+      walk=stage===1?player.moving:0;wave=stage===2?1:.35;
+    }else if(stage===3){
+      x=player.x<0?1.08:-1.08;z=Math.max(-6.42,player.z-1.1);
+      y=Math.min(2.7,Math.max(0,(4-z)*.3));walk=player.moving;
+    }else if(stage===4&&!pass){
+      y=2.7;z=route==='cafe'?-16.21:route==='lounge'?-14.57:-7.88;
+      x=route==='lounge'?-9.68:route?18.75:2.49;wave=1;
+    }else if(stage===4||stage===5){
+      y=2.7;x=-4.59;z=-17.49;
+      wave=stage===4||time-gateTime<2?1:.1;
+    }else if(carrying){
+      x=-6.89;z=-30.1;y=2.7;wave=1;
+    }else{hide();return;}
+    const dx=player.x-x,dz=player.z-z;
+    if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){hide();return;}
+    badge.visible=dx*dx+dz*dz>3;
+    place(x,y,z,Math.atan2(dx,dz),time,walk,wave,talking);
+  }
+  return {update,hide,position:root.position,get visible(){return root.visible;}};
+};
