@@ -4,7 +4,7 @@
   'use strict';
   const { PI, sin, cos, min, max, abs } = Math,
     TAU = 2 * PI;
-  const { W, H, stride, center, dx, wrap } = JumpGame;
+  const { W, H, stride, center, dx, wrap, enemies, foePosition } = JumpGame;
   const clamp = (t) => max(0, min(1, t));
   const smooth = (t) => clamp(t) ** 2 * (3 - 2 * clamp(t));
   const teal = '#23344c',
@@ -557,30 +557,317 @@
     if (x < w) fn(x + W);
     if (x > W - w) fn(x - W);
   }
-  function foe(o, x, y, t) {
+  const at = (c, x, y, a, scale, draw) => {
     c.save();
     c.translate(x, y);
-    if (o.age < 1) {
-      c.globalAlpha = 0.52 + 0.22 * cos(o.age * 18);
-      blob(0, 0, 22, 22, '#ffebb6', '#aa483c', 2);
-      c.fillStyle = '#a73232';
-      c.font = 'bold 26px sans-serif';
-      c.fillText('!', -4, 9);
+    c.rotate(a);
+    c.scale(scale, scale);
+    draw();
+    c.restore();
+  };
+  function drawEnemy(c, kind, t, wind = 0, r = -1, travel = 0) {
+    const ink = teal,
+      ivory = '#fff9e8',
+      red = pink;
+    const ping = r >= 0,
+      bend = ping ? smooth(r / 0.35) : 0;
+    const flash = ping ? Math.sin(PI * clamp(r / 0.34)) : 0;
+    const flick = sin(t * 21) * wind;
+    const stroke = (fill, edge = ink, w = 2.4) => {
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill();
+      }
+      if (edge) {
+        c.lineWidth = w;
+        c.strokeStyle = edge;
+        c.stroke();
+      }
+    };
+    const oval = (x, y, a, b, color, edge = ink, angle = 0) => {
+      c.beginPath();
+      c.ellipse(x, y, a, b, angle, 0, PI * 2);
+      stroke(color, edge);
+    };
+    const box = (x, y, w, h, r, color, edge = ink) => {
+      c.beginPath();
+      c.roundRect(x, y, w, h, r);
+      stroke(color, edge);
+    };
+    const path = (d, fill = null, color = ink, w = 2.4) => {
+      const p = new Path2D(d);
+      if (fill) {
+        c.fillStyle = fill;
+        c.fill(p);
+      }
+      if (color) {
+        c.lineWidth = w;
+        c.strokeStyle = color;
+        c.stroke(p);
+      }
+    };
+    const face = (x, y, k = 1) =>
+      at(c, x, y, 0, k, () => {
+        const blink = t % 3.4 > 3.27;
+        for (const s of [-1, 1]) {
+          oval(s * 13, 5, 4, 2.5, '#ec7a6c', null);
+          if (blink) {
+            path('M' + (s * 8 - 2) + ' 0h4');
+            continue;
+          }
+          oval(s * 8, 0, 3 + flash, 4 + flash * 2, ink, null);
+          oval(s * 8 - 1, -1.5, 1, 1.4, ivory, null);
+        }
+        if (ping) oval(0, 6, 2.7, 3.5, ink, null);
+        else path('M-4 4Q0 9 4 4', null, ink, 1.9);
+      });
+    c.save();
+    c.lineCap = c.lineJoin = 'round';
+    if (kind === 'sock') {
+      at(c, 0, -30, 0.035 * flick, 1, () => {
+        c.scale(1 + 0.32 * bend, 1 - 0.78 * bend);
+        path('M-15 0H15L16 44Q17 65 -4 65L-25 65C-45 65 -43 39 -26 37L-15 35Z', red);
+        path('M-25 37Q-41 38 -39 53Q-38 65 -24 65L-20 65Q-12 48 -25 37Z', gold);
+        path('M15 39Q-5 40 -2 64Q19 63 15 39Z', mint);
+        path('M-14 16H14M-15 20H14', null, ivory, 2);
+        box(-19, 0, 38, 12, 5, ivory);
+        for (let x = -13; x < 15; x += 7) path('M' + x + ' 3v6', null, '#ceae89', 1.5);
+        face(0, 29, 0.88);
+        path('M-7 34L-5 40L-2 36M3 36L6 40L8 34', ivory, ink, 1.25);
+      });
+      at(c, 0, -33, flick * 0.14, 1, () => {
+        box(-5, -11, 10, 21, 2, gold);
+        oval(0, -1, 2.8, 2.8, ivory);
+      });
+    } else if (kind === 'bird') {
+      const wing = sin(t * (ping ? 27 : 14));
+      for (const x of [-6, 7])
+        at(c, x, 18, -0.2 + wind * 0.38, 1, () => path('M0 0V8M-5 9L0 7L4 10', null, '#c75c33', 3));
+      path('M17 1L40 -8L34 7L44 10L20 15Z', '#777eaf');
+      oval(2, 4, 28, 18 + wind * 3, '#a4a9d4');
+      oval(-14, -4, 16 + wind * 4, 15 + wind * 6, mint);
+      oval(-16, -15 - wind * 4, 16, 15, '#858bba');
+      oval(-21, -17 - wind * 4, 7, 7 + flash * 2, ivory);
+      oval(-23, -17 - wind * 4, 3, 4, ink, null);
+      path('M-30 -15L-42 -9L-29 -7Z', gold);
+      at(c, 1, 1, -0.42 + wing * 0.58 - wind * 0.4, 1, () => {
+        path('M-3 0Q6 -16 33 -7Q29 0 23 2Q25 9 18 8Q8 16 -3 0Z', '#747da4');
+        path('M8 -5Q12 1 12 5M16 -6Q20 -2 19 2', null, ivory, 2);
+      });
+    } else if (kind === 'plane') {
+      const spin = sin(t * (wind ? 13 : 35));
+      path('M16 -1L28 -22L35 -21L34 6L17 10Z', red);
+      oval(-4, -7, 17, 15, '#a1e6e4');
+      path('M-15 -11Q-11 -17 -5 -17', null, ivory, 3);
+      oval(-13, 17, 5, 5, ink);
+      oval(14, 16, 5, 5, ink);
+      path('M-23 -9Q-39 4 -24 13Q5 19 35 6L35 -3Z', red);
+      oval(10, 9, 18, 6, gold, ink, 0.36);
+      at(c, -38, 0, ping ? PI * 0.5 * (1 - smooth((r - 1.76) / 0.24)) : 0, 1, () =>
+        oval(0, 0, 3.2, ping ? 17 : 3 + 14 * Math.abs(spin), mint),
+      );
+      oval(-33, 0, 6, 6, gold);
+      face(-13, 0, 0.7);
+      if (ping) path('M-3 -31L1 -41M5 -32L11 -37', null, ink, 2.5);
+    } else if (kind === 'cream') {
+      oval(0, 25, 33, 6, '#f9b8b5');
+      oval(23, 4, 13, 11, mint);
+      oval(24, 4, 7, 5, ivory);
+      path('M-26 -7Q-25 25 -10 25H9Q25 27 25 -7Z', mint);
+      face(-2, 6);
+      // Steam bubbles trail the rising foam. Only the rounded cap can nudge Ted.
+      path(
+        'M-27 -4C-39 -12 -27 -24 -17 -20Q-12 -44 3 -31Q15 -37 20 -19C35 -24 38 -4 25 -4Q16 3 9 -6Q-5 -1 -10 -6Q-20 1 -27 -4Z',
+        ivory,
+      );
+      if (travel > 4) {
+        for (let j = 0; j < 5; j++) {
+          const phase = (j / 5 + t * 1.2) % 1,
+            size = 2.9 + 3.3 * phase;
+          oval(11 * sin(j * 4 + phase * 4), -17 - travel * phase, size, size, ivory, '#8ea7b0');
+        }
+        at(c, 0, -21 - travel, 0, 0.56 + 0.44 * smooth(travel / 46), () => {
+          path(
+            'M-18 8C-34 4 -24 -13 -12 -10C-8 -25 10 -23 13 -11C28 -14 32 6 17 9Q9 16 0 9Q-9 15 -18 8Z',
+            ivory,
+          );
+          oval(-10, -4, 4, 2, '#b8e8e2', null);
+          oval(12, 0, 2.5, 2.5, '#b8e8e2', null);
+        });
+      }
+      for (let j = 0; j < 3; j++)
+        if (wind > (j + 0.25) / 4) oval(14 * j - 15, -37 - 6 * j + sin(t * 6 + j) * 3, 3 + j, 3 + j, ivory);
+    } else if (kind === 'sardine') {
+      oval(0, -3, 25, 24, '#c5ebed');
+      path('M-16 -21Q-12 -26 -4 -26', null, ivory, 3);
+      at(c, 0, -8, 0.13 * sin(t * 8), 1, () => {
+        path('M8 -3L21 -10L20 7L8 2Z', gold);
+        oval(-3, -1, 15, 11, '#fa9a50');
+        oval(-10, -3, 3.5, 4, ink, null);
+        path('M-17 0L-22 1L-16 4Z', red);
+        path('M3 -8Q6 -3 3 3', null, ivory, 2);
+      });
+      if (ping) at(c, -22, 1, -1.35 * (1 - bend), 1, () => box(0, -6, 48, 8, 4, red));
+      oval(0, 10, 30, 13, '#589898');
+      oval(0, 5, 39, 10, mint);
+      for (let j = -2; j <= 2; j++) oval(j * 13, 6, 3.5, 3.5, (j + Math.floor(t * 6)) % 3 ? ivory : gold);
+      path('M9 -26L12 -36');
+      oval(12, -37, 4, 4, red);
     } else {
-      c.scale(cos(o.phase) * o.side < 0 ? 1 : -1, 1);
-      if (o.kind === 'bird') {
-        blob(-4, 4, 18, 11, '#747693', teal, 2);
-        blob(10, -5, 10, 10, '#83babb', teal, 2);
-        blob(14, -8, 2, 2, teal);
-        line([19, -6, 26, -3, 19, 0], teal, 1, gold);
-        blob(-8, 3, 14, 7, '#aaa4ba', teal, 1.6, sin(t * 15) * 0.75);
-      } else {
-        line([-20, 3, -23, -12, -10, 1], teal, 2, gold);
-        blob(3, -5, 10, 9, '#b3e5e1', teal, 2);
-        box(-22, -4, 43, 13, 7, '#e36c5b', teal, 2);
-        blob(-4, 5, 12, 4, gold, teal, 1.6, 0.48);
-        blob(21, 2, 2, o.stop ? 13 : 4 + abs(sin(t * 30)) * 11, teal);
-        if (o.stop) star(0, -22, 8, gold);
+      for (const s of [-1, 1])
+        at(c, s * 26, -8, s * (0.4 + 0.15 * sin(t * 10)), 1, () => {
+          path('M0 2Q-14 -23 0 -25Q18 -21 10 -2Z', ivory);
+          path('M-2 -17L3 -6', null, '#7792a2', 2);
+        });
+      for (const s of [-1, 1])
+        at(c, s * 24, 18, t * (ping ? -8 : 8), 1, () => {
+          for (let j = 0; j < 4; j++) {
+            c.rotate(PI / 2);
+            path('M0 0Q3 -9 11 -11', null, ink, 3);
+          }
+        });
+      box(-33, -12, 66, 33, 15, '#57828f');
+      oval(0, -9, 33, 15, red);
+      box(-13, -28, 26, 12, 6, '#fb9c7e');
+      box(-22, -11, 44, 22, 10, ink);
+      for (const s of [-1, 1]) {
+        oval(s * 10, -1, 3, 5, ping ? gold : mint, null);
+        if (!ping) at(c, s * 10, -6, 0.4 * s, 1, () => path('M-4 0H4', null, ivory, 2));
+      }
+      box(-14, 12, 28, 12, 4, '#98cec9');
+      path('M-8 18H8', null, ink, 4);
+    }
+    c.restore();
+  }
+  function enemyIcon(canvas, kind, t = 0) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 108, 108);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    const r = t - 0.22;
+    const tilt = kind === 'sock' ? sin(t * 6) * 0.38 : kind === 'bird' ? 0.15 * sin(t * 13) : -0.08;
+    at(ctx, 54, 55 + 3 * sin(t * 6), tilt, 1.12, () => drawEnemy(ctx, kind, t + 0.6, 0, r));
+  }
+  function pathWarning(o, py) {
+    const spec = enemies[o.kind];
+    const duration = {
+      sock: 0.6375,
+      plane: PI / 2.24,
+      bird: PI / 1.9,
+      cream: 0.7,
+      sardine: 1.5,
+      vacuum: 2.55,
+    }[o.kind];
+    repeat(o.homeX, spec.span + 33, (x) => {
+      c.save();
+      c.setLineDash([4, 5]);
+      c.beginPath();
+      for (let j = 0; j <= 22; j++) {
+        const t = duration * (j / 22 + (o.kind === 'sock' ? 0.5 : 0));
+        const q = foePosition(o, t);
+        if (o.kind === 'sardine') c.lineTo(x, py(o.homeY) + j * 2.55);
+        else c.lineTo(x + dx(q.x, o.homeX), py(q.y));
+      }
+      ink(null, '#fff5d6', 4.3);
+      ink(null, '#9c3d46', 2);
+      c.restore();
+    });
+  }
+  function foe(o, x, py, g, motion) {
+    const spec = enemies[o.kind],
+      warning = o.phase === 'warn';
+    const t = motion ? g.time : 0;
+    const wind = warning ? clamp(o.age / spec.warn) : 0;
+    const exiting = o.phase === 'exit';
+    const release = exiting ? clamp(1 - o.exit / 0.68) : 0;
+    const reply = o.stop > 0 ? 2 - o.stop : exiting ? release * 0.68 : -1;
+    let rotation = 0;
+    let facing = o.side;
+    if (o.classicPhase !== undefined) facing = cos(o.classicPhase) * o.side > 0 ? -1 : 1;
+    else if (o.kind === 'plane' || o.kind === 'bird')
+      facing *= sin(o.time * (o.kind === 'plane' ? 2.24 : 1.9)) >= 0 ? 1 : -1;
+    c.save();
+    c.translate(x, py(o.y));
+    if (o.phase === 'waiting') c.globalAlpha = 0.67;
+    if (exiting) {
+      c.globalAlpha = 1 - smooth((release - 0.45) / 0.55);
+      if (motion) {
+        if (o.kind === 'sock') c.translate(0, -51 * smooth(release));
+        if (o.kind === 'sardine') c.translate(0, -90 * release * release);
+        if (o.kind === 'vacuum' || o.kind === 'bird') {
+          const dir = o.reason === 'away' ? -o.side : facing;
+          c.translate(88 * dir * release * release, -54 * release);
+          rotation = dir * 0.44 * release;
+        }
+        if (o.reason !== 'away' && o.kind !== 'cream') {
+          for (let j = -1; j <= 1; j++) {
+            const fx = j * release * 56,
+              fy = 54 * release * release - (23 + 12 * j) * release;
+            blob(
+              fx,
+              fy,
+              o.kind === 'bird' ? 6 : 3,
+              2.3,
+              o.kind === 'vacuum' ? gold : paper,
+              teal,
+              1.1,
+              j + t * 5,
+            );
+          }
+        }
+      }
+    }
+    if (o.kind === 'sock') {
+      rotation = Math.atan2(dx(o.homeX, o.x), 61 + o.homeY - o.y);
+      line([dx(o.homeX, o.x), o.y - o.homeY - 67, 0, 0], teal, 2);
+      c.rotate(rotation);
+      c.translate(3, -9);
+      rotation = 0;
+    }
+    if (o.kind === 'sardine' && !exiting && o.loot && !o.loot.taken && o.loot.fx === undefined) {
+      const beam = o.y - o.loot.y,
+        side = dx(o.homeX, o.x);
+      line([-6, 6, side - 12, beam, side + 12, beam, 6, 6], null, 0, '#ffdb5b4d');
+      if (beam > 20)
+        for (let j = 0; j < 3; j++) {
+          const f = (j / 3 + t * 0.63) % 1;
+          blob(f * side, 9 + f * (beam - 12), 1.8, 1.8, paper);
+        }
+    }
+    if (o.kind === 'vacuum' && warning) {
+      for (let j = 0; j < 2; j++) {
+        const v = (j * 0.5 + wind * 1.45) % 1;
+        blob((j ? 1 : -1) * 28 * (1 - v), 25 - v * 15, 2.9, 2.2, gold, teal, 1);
+      }
+    }
+    c.save();
+    if (o.kind === 'cream') c.translate(0, o.y - o.homeY + 14);
+    if (o.kind === 'plane' && o.landed && motion)
+      c.translate(0, 4 * sin(PI * clamp((g.time - o.landed) / 0.16)));
+    c.rotate(rotation + (motion && warning ? 0.042 * sin(t * 22) : 0));
+    const size = o.kind === 'sock' ? 0.54 : 0.59;
+    c.scale(size * facing, size);
+    drawEnemy(c, o.kind, t, wind, reply, (o.y - o.homeY) / size);
+    c.restore();
+    if (o.stop > 0 && o.kind === 'cream') {
+      box(-23, -6, 46, 11, 6, paper, teal, 1.8);
+      for (const i of [-1, 0, 1]) blob(i * 7, -6, 5, 2.8, paper);
+    }
+    if (o.stop > 0) {
+      const arm = o.kind === 'cream' ? -20 : -24;
+      star(0, arm, 6, gold);
+      c.beginPath();
+      c.arc(0, arm, 8, -PI / 2, -PI / 2 + PI * o.stop);
+      ink(null, '#146b69', 2.5);
+    }
+    if (warning) {
+      const markX = o.kind === 'cream' ? 27 : -21 * facing;
+      const markY = o.kind === 'cream' ? -39 : -25;
+      const size = motion ? 10 + sin(wind * PI * 3) : 10;
+      blob(markX, markY, size, size, gold, teal, 1.7);
+      if (o.practice) heart(markX, markY, 0.63, '#c5364b');
+      else {
+        line([markX, markY - 5, markX, markY + 1], teal, 2.7);
+        blob(markX, markY + 5, 1.6, 1.6, teal);
       }
     }
     c.restore();
@@ -722,9 +1009,19 @@
     }
     burst(ev, g) {
       if (
-        !['fish', 'heart', 'land', 'shoo', 'pop', 'net', 'hit', 'record', 'power', 'stomp'].includes(
-          ev.type,
-        )
+        ![
+          'fish',
+          'heart',
+          'land',
+          'shoo',
+          'pop',
+          'net',
+          'hit',
+          'record',
+          'power',
+          'stomp',
+          'tickle',
+        ].includes(ev.type)
       )
         return;
       for (let i = 0; i < (ev.type === 'record' ? 28 : ev.type === 'land' ? 4 : 7); i++) {
@@ -907,9 +1204,12 @@
         const x = f.fx ?? wrap(center(f.pad, g.time) + f.offset);
         fish(x, y + 1.9 * sin(4 * t + f.y), 0.71, 0.14 * sin(5 * t + f.y));
       }
-      for (const o of g.foes)
-        if (!o.gone && o.age > 0 && py(o.y) < 744)
-          repeat(o.x, 30, (x) => foe(o, x, py(o.y) + 3 * sin(o.phase), t));
+      for (const o of g.foes) {
+        if ((o.gone && (!o.exit || !s.motion || o.reason === 'miss')) || py(o.y) > H + 90 || py(o.y) < -104)
+          continue;
+        if (o.phase === 'warn' && o.classicPhase === undefined) pathWarning(o, py);
+        repeat(o.x, 132, (x) => foe(o, x, py, g, s.motion));
+      }
       if (g.note) {
         const n = g.note,
           y = py(n.y),
@@ -980,5 +1280,5 @@
       c.globalAlpha = 1;
     }
   }
-  window.JumpArt = { Painter, icons };
+  window.JumpArt = { Painter, icons, enemyIcon };
 })();

@@ -756,6 +756,19 @@ dialog .start {
 .badge.done i {
   background: var(--gold);
 }
+.guest canvas {
+  width: 54px;
+  height: 54px;
+  flex: none;
+}
+.guest b {
+  display: block;
+  color: var(--jade);
+  line-height: 1.35;
+}
+.guest span {
+  min-width: 0;
+}
 .power svg {
   width: 44px;
   height: 44px;

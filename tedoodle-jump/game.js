@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const { Game, hash, names, dx, center, W, H } = JumpGame;
+  const { Game, hash, names, enemies, dx, center, W, H } = JumpGame;
   const { Painter, icons } = JumpArt;
   const { read, dateKey, week, goods, palette, prices, badges } = JumpProgress;
   let storage;
@@ -108,7 +108,45 @@
     audio.setMusic(s.music);
     audio.setEffects(s.sfx);
   }
+  // A short sample in Help must never wake the paused run's soundtrack.
+  let demoAudio, demoFrame, demoCanvas;
+  function stopSample() {
+    cancelAnimationFrame(demoFrame);
+    if (demoCanvas) JumpArt.enemyIcon(demoCanvas, demoCanvas.dataset.enemy);
+    demoCanvas = null;
+    if (demoAudio) {
+      demoAudio.dispose();
+      demoAudio = null;
+    }
+  }
+  function sample(kind) {
+    stopSample();
+    const canvas = (demoCanvas = content.querySelector('[data-enemy="' + kind + '"]'));
+    if (s.sfx) {
+      demoAudio = new JumpSound();
+      demoAudio.setMusic(false);
+      demoAudio.unlock();
+      demoAudio.event({ type: 'meow' });
+    }
+    const start = performance.now();
+    let answered = false;
+    function frame(now) {
+      const t = (now - start) / 1000;
+      if (t >= 0.22 && !answered) {
+        demoAudio?.event({ type: 'shoo', kind });
+        answered = true;
+      }
+      if (t >= 1.28) {
+        stopSample();
+        return;
+      }
+      JumpArt.enemyIcon(canvas, kind, s.motion ? t : 0.48);
+      demoFrame = requestAnimationFrame(frame);
+    }
+    demoFrame = requestAnimationFrame(frame);
+  }
   function popup(view, focus = '', offset = 0) {
+    stopSample();
     page = view;
     const close = button('back', 'Fertig', 'daily');
     $('closeBtn').hidden = ['pause', 'end'].includes(view);
@@ -121,7 +159,26 @@
           '<p>Ted hüpft von selbst. Halte links oder rechts im Bild gedrückt oder nutze ← → und A D. Am Rand kommst du auf der anderen Seite heraus.</p>' +
           '<p><strong>Wollnetz.</strong> Drei Landungen im mittleren Drittel neuer Herzablagen fangen dich bei einem Sturz einmal auf. Die Ablagen mit Sternen bringen zusätzliche Fischlis.</p>' +
           '<p><strong>Gezielt miauen.</strong> Tipp kurz über Ted auf einen Fisch oder ein Hindernis. Die Musiknote sammelt Fischlis und verscheucht Tauben. Mit der Pfote oder der Leertaste fliegt sie gerade nach oben. Das Miau wirkt auch rings um Ted.</p>' +
-          '<p>Spielzeugflieger halten beim Miau zwei Sekunden an. Spring von oben auf sie, um abzufedern. Ein seitlicher Treffer bringt Ted ins Taumeln.</p>' +
+          '<h3>Wer ärgert Ted?</h3><p>Tippe auf eine Figur und probiere das Miau aus. Im Spiel warnt die gestrichelte Linie vor dem Angriff. Ted kann auch ausweichen.</p>' +
+          Object.entries(enemies)
+            .map(
+              ([kind, e]) =>
+                '<button type="button" class="power guest" data-do="meet-' +
+                kind +
+                '">' +
+                '<canvas width="108" height="108" aria-hidden="true" data-enemy="' +
+                kind +
+                '"></canvas>' +
+                '<span><b>' +
+                e.name +
+                ' · ab ' +
+                e.from +
+                ' m</b><small>' +
+                e.help +
+                '</small></span></button>',
+            )
+            .join('') +
+          '<h3>Unterwegs</h3>' +
           '<p>Bewegliche Kissen haben Schienen. Kartons und Schaum halten einen Sprung. Schornsteine geben Schwung, Fähnchen zeigen Seitenwind an.</p>' +
           '<p>Esc oder P pausiert. Auf dem Handy kannst du unter Einstellungen die Neigung aktivieren.</p><h3>Power-ups</h3>' +
           Object.values(icons)
@@ -262,6 +319,8 @@
         break;
     }
     content.innerHTML = html;
+    for (const canvas of content.querySelectorAll('[data-enemy]'))
+      JumpArt.enemyIcon(canvas, canvas.dataset.enemy);
     if (!panel.open) panel.showModal();
     const target = focus ? content.querySelector('[data-do="' + focus + '"]:enabled') : null;
     (target || content.querySelector('.start,button:enabled') || $('closeBtn')).focus({
@@ -270,6 +329,7 @@
     panel.scrollTop = offset;
   }
   function closePanel() {
+    stopSample();
     if (panel.open) panel.close();
     page = '';
   }
@@ -323,6 +383,8 @@
     run = new Game(
       v === 'daily' ? hash('napf-' + d) : Math.floor(Math.random() * 4294967296),
       recordAtStart,
+      // Keep the already issued Napf des Tages on its original two-enemy course.
+      v === 'daily' && d < '2026-12-17',
     );
     $('home').hidden = true;
     $('playfield').hidden = false;
@@ -405,6 +467,12 @@
         case 'record':
           note('Neuer Rekord!', 1.05);
           break;
+        case 'tickle':
+          note('Hatschi! Socki kitzelt.', 0.9);
+          break;
+        case 'stomp':
+          note(ev.kind === 'cream' ? 'Schaumsprung!' : 'Hoch mit Brummli!', 0.66);
+          break;
         case 'hit':
           note('Hoppla!', 0.65);
           break;
@@ -455,6 +523,8 @@
       el.lastElementChild.textContent = Math.ceil(value) + (k === 'umbrella' ? '×' : ' s');
     }
     const cue = $('hint');
+    const warning = run.foes.find((o) => o.phase === 'warn');
+    const stopped = run.foes.find((o) => o.stop > 0 && !o.gone);
     let hint = '';
     if (s.hints && run.height < 8 && !run.flight && run.y - run.camera > 193) {
       const target = run.pads.find((p) => p.id > run.highestPad && !p.bonus);
@@ -469,8 +539,10 @@
       }
     } else if (s.hints && run.height >= 9 && run.height < 12 && !run.meowWait && !run.flight)
       hint = 'Für ein Miau oben antippen';
-    else if (s.hints && run.foes.some((o) => !o.gone && o.age > 0 && o.age < 1))
-      hint = 'Mit Miau verscheuchen';
+    else if (s.hints && warning)
+      hint = warning.practice ? 'Socki kitzelt nur · Probier Miau!' : enemies[warning.kind].hint;
+    else if (s.hints && stopped)
+      hint = stopped.kind === 'cream' ? 'Schäumli · Ein Sprung frei!' : 'Brummli steht · Oben drauf!';
     else if (run.wind) hint = run.wind < 0 ? '← Seitenwind' : 'Seitenwind →';
     cue.hidden = !hint || mode === 'fall';
     if (hint) cue.textContent = hint;
@@ -565,6 +637,7 @@
       if (mode === 'run' && run.meow()) processEvents();
       return;
     }
+    if (act.startsWith('meet-')) return sample(act.slice(5));
     if (act === 'pause') return pause();
     if (act === 'resume') return resume();
     if (act === 'again') return start(variant);
@@ -706,11 +779,13 @@
   });
   window.addEventListener('blur', pause);
   window.addEventListener('pagehide', () => {
+    stopSample();
     pause();
     audio.pause(true);
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
+      stopSample();
       pause();
       audio.pause(true);
     } else if (mode === 'home') refresh();

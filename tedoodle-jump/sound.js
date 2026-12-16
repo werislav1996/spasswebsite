@@ -91,6 +91,95 @@
         this.next += step;
       }
     }
+    enemy(event, kind, t) {
+      // Fade a previous warning, including any notes still waiting for their beat.
+      if (this.foeBus) this.foeBus.gain.setTargetAtTime(0, t, 0.012);
+      const voice = (this.foeBus = this.ctx.createGain());
+      voice.connect(this.sfx);
+      const tone = (a, b, len, delay = 0, v = 0.1, wave = 'sine') =>
+        this._tone(t + delay, a, b, len, v, wave, voice);
+      const air = (freq, len, delay = 0, level = 0.09) => this._air(t + delay, len, level, freq, voice);
+      const note = (key, delay = 0) => this.pluck(t + delay, key, 0.095, 0.28, voice);
+      if (event === 'foe') {
+        if (kind === 'sock') {
+          tone(630, 360, 0.055, 0, 0.14, 'triangle');
+          tone(760, 436, 0.065, 0.115, 0.11, 'triangle');
+        }
+        if (kind === 'bird') {
+          tone(374, 492, 0.17);
+          tone(430, 262, 0.36, 0.14, 0.11);
+          tone(820, 520, 0.28, 0.15, 0.023);
+        }
+        if (kind === 'plane')
+          for (const n of [0, 0.21]) {
+            tone(112, 235, 0.14, n, 0.094, 'triangle');
+            air(600, 0.12, n);
+          }
+        if (kind === 'cream')
+          for (let k = 0; k < 3; k++) tone(289 + 59 * k, 528 + 125 * k, 0.1, k * 0.3125);
+        if (kind === 'sardine')
+          [74, 78, 81].forEach((v, i) => this.bell(t + i * 0.15625, v, 0.08, 0.38, voice));
+        if (kind === 'vacuum') {
+          tone(63, 172, 0.65, 0, 0.14, 'triangle');
+          air(470, 0.5, 0.05, 0.15);
+          air(950, 0.22, 0.56);
+          air(1125, 0.22, 0.89);
+        }
+      } else if (event === 'approach') {
+        if (kind === 'sock') {
+          air(1540, 0.25);
+          air(1060, 0.21, 0.32);
+        }
+        if (kind === 'bird') {
+          air(640, 0.25);
+          air(820, 0.21, 0.32);
+        }
+        if (kind === 'plane') {
+          tone(249, 147, 0.6, 0, 0.053, 'triangle');
+          air(710, 0.42);
+        }
+        if (kind === 'cream') {
+          air(2700, 0.33, 0, 0.09);
+          tone(470, 864, 0.18, 0.13, 0.045);
+        }
+        if (kind === 'sardine') {
+          tone(375, 912, 0.62, 0, 0.076);
+          tone(568, 1370, 0.61, 0.02, 0.04);
+        }
+        if (kind === 'vacuum') {
+          air(630, 0.52, 0, 0.13);
+          tone(192, 89, 0.68, 0, 0.115, 'triangle');
+        }
+      } else {
+        if (kind === 'sock') {
+          tone(245, 1075, 0.194);
+          note(86, 0.136);
+        }
+        if (kind === 'bird') {
+          tone(498, 840, 0.17);
+          air(1450, 0.21, 0.12);
+          air(1860, 0.18, 0.3);
+        }
+        if (kind === 'plane') {
+          tone(459, 69, 0.39, 0, 0.11, 'triangle');
+          note(67, 0.29);
+        }
+        if (kind === 'cream') {
+          tone(788, 139, 0.14);
+          this.bell(t + 0.14, 82, 0.045, 0.19, voice);
+        }
+        if (kind === 'sardine') {
+          tone(2400, 670, 0.082, 0, 0.055, 'triangle');
+          air(3280, 0.07);
+          note(79, 0.09);
+        }
+        if (kind === 'vacuum') {
+          for (let j = 0; j < 6; j++) tone(246 - j * 25, 134 - j * 16, 0.075, j * 0.044, 0.091, 'triangle');
+          for (let j = 0; j < 3; j++) tone(811 + j * 272, 535, 0.037, 0.34 + j * 0.09, 0.065);
+        }
+      }
+    }
+
     event(ev) {
       if (ev.type === 'stage') this.zone = ev.stage;
       if (ev.type === 'power' && ['prop', 'can'].includes(ev.kind)) this.fly = ev.kind;
@@ -148,12 +237,13 @@
           this.bell(t + 0.065, 81, 0.055, 0.19, b);
           this.bell(t + 0.14, 88, 0.04, 0.16, b);
           break;
-        case 'shoo':
-          hiss(1200, 0.26);
-          swoop(814, 411, 0.189, 0.073);
-          break;
         case 'foe':
-          swoop(ev.kind === 'bird' ? 430 : 650, ev.kind === 'bird' ? 302 : 802, 0.23, 0.063);
+        case 'shoo':
+        case 'approach':
+          this.enemy(ev.type, ev.kind, t);
+          break;
+        case 'tickle':
+          tune([78, 86, 83], 0.055, 0.057);
           break;
         case 'spring':
           swoop(126, 877, 0.35);
@@ -184,6 +274,7 @@
           break;
         case 'vent':
         case 'stomp':
+          if (ev.kind === 'cream') this.bell(t + 0.085, 86, 0.067, 0.29);
           swoop(225, 725, 0.193);
           hiss(901, 0.15);
           break;

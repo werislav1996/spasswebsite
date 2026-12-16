@@ -43,8 +43,137 @@
     const seconds = (jump + Math.sqrt(disc)) / gravity;
     return Math.abs(dx(q.x, p.x)) + p.amp + q.amp + 18 <= stride * (seconds - 0.15);
   }
+  // Coordinates describe the centre of the dangerous part, never the decorative wings or line.
+  const enemies = {
+    sock: {
+      name: 'Socki',
+      from: 100,
+      warn: 1.25,
+      span: 33,
+      rise: 16,
+      rx: 24,
+      ry: 17,
+      hint: 'Socki · Miau zieht die Socke hoch',
+      help: 'Dianas Socke pendelt zweimal. Die erste kitzelt nur. Miau rollt sie ein.',
+    },
+    bird: {
+      name: 'Trudi',
+      from: 180,
+      warn: 1,
+      span: 38,
+      rise: 24,
+      rx: 28,
+      ry: 21,
+      hint: 'Trudi · Mit Miau verscheuchen',
+      help: 'Die Taube geht im Bogen in den Sturzflug. Hüpf hinter ihr hoch oder verscheuche sie.',
+    },
+    plane: {
+      name: 'Brummli',
+      from: 300,
+      warn: 1,
+      span: 39,
+      rise: 0,
+      rx: 31,
+      ry: 19,
+      hint: 'Brummli · Von oben drauf!',
+      help: 'Miau bremst Martins Flieger zwei Sekunden lang. Seine Flügel federn Ted auch während des Fluges hoch.',
+    },
+    cream: {
+      name: 'Schäumli',
+      from: 360,
+      warn: 1.25,
+      span: 0,
+      rise: 64,
+      rx: 26,
+      ry: 17,
+      hint: 'Schäumli · Miau macht ein Kissen',
+      help: 'Drei Blasen kündigen den Schwall an. Miau macht den Schaum zwei Sekunden lang zum Kissen für einen Sprung.',
+    },
+    sardine: {
+      name: 'Käpt’n Sardini',
+      from: 450,
+      warn: 1.25,
+      span: 8,
+      rise: 6,
+      rx: 30,
+      ry: 17,
+      hint: 'Sardini · Miau rettet das Fischli',
+      help: 'Die fliegende Dose schnappt sich ein Bonusfischli. Miau oder der Magnet holen es zu Ted. Dein Vorrat bleibt sicher.',
+    },
+    vacuum: {
+      name: 'Saugbert',
+      from: 520,
+      warn: 1.5,
+      span: 52,
+      rise: 46,
+      rx: 30,
+      ry: 21,
+      hint: 'Saugbert · Ausweichen oder miauen',
+      help: 'Der Staubsauger aus Tedple Run fliegt einmal durch den Bogen. Miau legt seinen Rückwärtsgang ein.',
+    },
+  };
+  function foePosition(o, t) {
+    const { span, rise } = enemies[o.kind];
+    let a = 0,
+      b = 0;
+    if (o.kind === 'sock') {
+      a = Math.sin((t * Math.PI * 4) / 2.55);
+      b = a * a;
+    } else if (o.kind === 'bird' || o.kind === 'plane') {
+      a = Math.cos(t * (o.kind === 'bird' ? 1.9 : 2.24));
+      b = a * a;
+    } else if (o.kind === 'cream') {
+      b = Math.sin(Math.PI * Math.min(1, t / 1.4)) ** 2;
+    } else if (o.kind === 'sardine') {
+      a = Math.sin(4 * t);
+      b = 0.5 - 0.5 * Math.cos(4 * t);
+    } else {
+      a = 1 - 2 * Math.min(1, t / 2.55);
+      b = 1 - a * a;
+    }
+    return { x: wrap(o.homeX + o.side * span * a), y: o.homeY + rise * b };
+  }
+  function makeFoe(kind, homeX, homeY, side = 1) {
+    const o = {
+      kind,
+      homeX,
+      homeY,
+      side,
+      age: 0,
+      time: 0,
+      stop: 0,
+      gone: false,
+      exit: 0,
+      phase: 'waiting',
+    };
+    return Object.assign(o, foePosition(o, 0));
+  }
+  // Keep the entire swept shape away from the main landing corridor. Test in wrapped
+  // coordinates, including the travel of a moving platform and the two following rows.
+  function clearLane(kind, x, y, nearby) {
+    const spec = enemies[kind];
+    for (const pad of nearby) {
+      const gap = pad.y - y;
+      if (gap < -202 || gap > spec.rise + 48) continue;
+      if (pad.wind && gap >= -76) return false;
+      const room = Math.abs(dx(pad.x, x)) - spec.span - pad.amp;
+      if (pad.bonus) {
+        if (gap >= -45 && room < pad.w / 2 + 17) return false;
+      } else {
+        const buffer = gap >= -64 ? Math.max(64, pad.w / 2 + 24) : 52;
+        if (room < buffer) return false;
+      }
+    }
+    return true;
+  }
   class Game {
-    constructor(seed = 1, record = 0) {
+    constructor(seed = 1, record = 0, classic = false) {
+      this.classic = classic;
+      this.pending = [];
+      this.lastSock = this.lastFoe = 0;
+      this.metSock = false;
+      this.vacuumBlock = -1;
+      this.lastKitchen = '';
       this.seed = this.rng = seed >>> 0;
       this.time = this.ticks = this.rem = this.top = this.y = this.vx = this.fish = 0;
       this.camera = -145;
@@ -217,30 +346,74 @@
         }
         this.branch = null;
       }
-      if (!calm && z >= 3 && id % 7 === 2 && !pad.wind && !moving && !this.branch) {
-        const side = horizontal > 0 ? -1 : 1;
-        this.foes.push({
-          pad,
-          y: y + 44,
-          kind: z === 3 ? 'bird' : 'plane',
-          side,
-          phase: this.random() * 6.28,
-          stop: 0,
-          gone: false,
-          age: 0,
-          warned: false,
-          x: wrap(pad.x + side * 168),
-        });
+      // Consume exactly the phase draw used by the original two enemies. Additional
+      // choices depend only on seed and row, preserving all course and power-up draws.
+      const oldSlot = !calm && z >= 3 && id % 7 === 2 && !pad.wind && !moving && !this.branch;
+      const roll = oldSlot ? this.random() : hash(this.seed + '@' + id) / 4294967296;
+      const side = horizontal > 0 ? -1 : 1;
+      if (this.classic && oldSlot) {
+        const legacy = makeFoe(z === 3 ? 'bird' : 'plane', pad.x, y + 44, side);
+        legacy.classicPhase = roll * 6.28;
+        legacy.x = wrap(pad.x + side * 168);
+        this.foes.push(legacy);
+      } else if (!this.classic) {
+        // The branch on row n+2 is only known after generating n+3.
+        while (this.pending.length && this.pending[0].pad.id <= id - 3) this.placeFoe(this.pending.shift());
+        if (
+          !calm &&
+          !pad.wind &&
+          !moving &&
+          !this.branch &&
+          (oldSlot || z === 2 || (y >= 52000 && id % 7 === 2))
+        )
+          this.pending.push({ pad, side, roll, oldSlot });
       }
       this.last = pad;
+    }
+    placeFoe({ pad, side, roll, oldSlot }) {
+      const { id, zone: z, y } = pad;
+      if (id - this.lastFoe < 7) return;
+      const block = Math.floor(y / 10000);
+      const options = [];
+      if (y >= 52000 && id % 7 === 2 && this.vacuumBlock !== block) options.push('vacuum');
+      if (z === 2 && id - this.lastSock >= 12) options.push('sock');
+      if (oldSlot) {
+        if (z === 3) options.push('bird');
+        if (z === 4) options.push(y >= 36000 && this.lastKitchen === 'plane' ? 'cream' : 'plane');
+        if (z === 5) options.push('sardine');
+      }
+      if (!options.length) return;
+      const nearby = this.pads.slice(-16);
+      for (const kind of options) {
+        const cy = y + 44;
+        // Search outwards from the far side of the landing; omit crowded encounters.
+        for (let n = 0; n < 31; n++) {
+          const x = wrap(
+            pad.x + side * (174 + Math.round(roll * 32) + (n % 2 ? -1 : 1) * Math.ceil(n / 2) * 8),
+          );
+          if (!clearLane(kind, x, cy, nearby)) continue;
+          const o = makeFoe(kind, x, cy, side);
+          o.row = id;
+          if (kind === 'vacuum') this.vacuumBlock = block;
+          if (kind === 'sock') this.lastSock = id;
+          if (kind === 'cream' || kind === 'plane') this.lastKitchen = kind;
+          if (kind === 'sardine') {
+            o.loot = { pad, y: cy - 56, offset: dx(x, pad.x), value: 1 };
+            this.fishes.push(o.loot);
+          }
+          this.lastFoe = id;
+          this.foes.push(o);
+          return;
+        }
+      }
     }
     extend() {
       while (this.last.y < this.top + 2000) this.make();
       if (this.pads[0].y < this.camera - 185) {
         const keep = this.camera - 90;
         this.pads = this.pads.filter((p) => p.y > keep);
-        this.fishes = this.fishes.filter((o) => !o.taken && o.y > keep);
-        this.foes = this.foes.filter((o) => !o.gone && o.y > keep);
+        this.fishes = this.fishes.filter((o) => !o.taken && (o.y > keep || o.fy > keep));
+        this.foes = this.foes.filter((o) => (!o.gone || o.exit > 0) && o.y > keep);
       }
     }
     meow(aimX = this.x, aimY = this.y + 340) {
@@ -264,11 +437,30 @@
         if (!o.gone && Math.hypot(dx(o.x, this.x), o.y - this.y - 25) <= 205) this.shoo(o);
       return true;
     }
+    depart(o, reason) {
+      o.gone = true;
+      o.phase = 'exit';
+      o.reason = reason;
+      o.exit = 0.68;
+      if (o.loot && !o.loot.taken && o.loot.fx === undefined) {
+        if (reason === 'shoo') {
+          o.loot.fx = o.homeX;
+          o.loot.fy = o.loot.y;
+        } else o.loot.taken = true;
+      }
+    }
     shoo(o) {
-      if (o.kind === 'bird') o.gone = true;
-      else o.stop = 2;
-      this.stuns++;
-      this.emit('shoo', { x: o.x, y: o.y });
+      if (o.gone || o.stop > 0) return;
+      if (o.kind === 'plane' || o.kind === 'cream') {
+        o.stop = 2;
+        o.phase = 'stopped';
+        if (o.kind === 'cream') o.y = o.homeY;
+      } else this.depart(o, 'shoo');
+      if (!o.counted) {
+        this.stuns++;
+        o.counted = true;
+      }
+      this.emit('shoo', { kind: o.kind, x: o.x, y: o.y });
     }
     sing() {
       const n = this.note;
@@ -389,29 +581,89 @@
       }
       if (this.net && this.net.until <= this.time) this.net = null;
     }
-    updateFoes() {
+    updateFoes(previousY = this.y) {
       for (const o of this.foes) {
-        if (o.gone || o.y > this.camera + H + 28) continue;
-        o.age += DT;
-        if (!o.warned) {
-          o.warned = true;
-          this.emit('foe', { kind: o.kind });
-        }
-        if (o.stop > 0) {
-          o.stop = Math.max(0, o.stop - DT);
+        if (o.gone) {
+          o.exit = Math.max(0, o.exit - DT);
           continue;
         }
-        if (o.age < 1) continue;
-        o.phase += DT * (o.kind === 'plane' ? 2.24 : 1.64);
-        o.x = wrap(o.pad.x + o.side * (157 + 32 * Math.sin(o.phase)));
-        if (this.hit || this.transit || this.effects.can || this.effects.prop || this.freeze > 0) continue;
-        if (Math.abs(dx(this.x, o.x)) >= 32 || Math.abs(this.y + 19 - o.y) > 27) continue;
-        if (o.kind === 'plane' && this.vy < 0 && this.y >= o.y + 1) {
-          this.y = o.y + 8;
-          this.from = this.y;
+        const spec = enemies[o.kind];
+        if (o.phase === 'waiting') {
+          // Approach from below. During a powered climb wait until steering is free.
+          if (o.homeY > this.top + 260 || this.effects.can || this.effects.prop || this.transit) continue;
+          if (o.homeY < this.y - 65) {
+            this.depart(o, 'miss');
+            continue;
+          }
+          if (o.kind === 'sock') {
+            o.practice = !this.metSock;
+            this.metSock = true;
+          }
+          o.phase = 'warn';
+          this.emit('foe', { kind: o.kind, practice: o.practice });
+        }
+        o.age += DT;
+        if (o.phase === 'warn') {
+          if (o.age + 1e-8 < spec.warn) continue;
+          o.phase = 'active';
+          this.emit('approach', { kind: o.kind });
+        }
+        if (o.stop > 0) {
+          o.stop = o.stop <= DT + 1e-8 ? 0 : o.stop - DT;
+          if (!o.stop) {
+            if (o.kind === 'cream') {
+              this.depart(o, 'pop');
+              continue;
+            }
+            o.phase = 'active';
+            this.emit('approach', { kind: o.kind });
+          }
+        } else {
+          o.time += DT;
+          if (o.classicPhase !== undefined) {
+            o.classicPhase += DT * (o.kind === 'plane' ? 2.24 : 1.64);
+            o.x = wrap(o.homeX + o.side * (157 + 32 * Math.sin(o.classicPhase)));
+          } else {
+            const position = foePosition(o, o.time);
+            o.x = position.x;
+            o.y = position.y;
+          }
+          if (o.kind === 'sardine') {
+            if (o.loot && !o.loot.taken && o.loot.fx === undefined)
+              o.loot.y = o.homeY - 56 + Math.min(1, o.time / 1.5) * 52;
+            if (o.time >= 1.5) {
+              this.depart(o, 'away');
+              continue;
+            }
+          }
+          if ((o.kind === 'sock' || o.kind === 'vacuum') && o.time >= 2.55) {
+            this.depart(o, 'away');
+            continue;
+          }
+          if (o.kind === 'cream' && o.time >= 1.4) {
+            this.depart(o, 'pop');
+            continue;
+          }
+        }
+        if (this.transit || this.effects.can || this.effects.prop || this.freeze > 0 || this.hit) continue;
+        if (Math.abs(dx(this.x, o.x)) >= spec.rx) continue;
+        const surface = o.y + (o.kind === 'plane' ? 7 : 6);
+        const board = o.kind === 'plane' || (o.kind === 'cream' && o.stop > 0);
+        if (board && this.vy < 0 && previousY >= surface && this.y <= surface) {
+          this.y = this.from = surface;
           this.vy = this.force = jump;
-          this.emit('stomp');
-          o.stop = 1;
+          if (o.kind === 'plane') {
+            o.stop = Math.max(o.stop, 1);
+            o.phase = 'stopped';
+            o.landed = this.time;
+          } else this.depart(o, 'pop');
+          this.emit('stomp', { kind: o.kind, x: this.x, y: this.y });
+          continue;
+        }
+        if (o.stop > 0 || Math.abs(this.y + 19 - o.y) > spec.ry) continue;
+        if (o.practice) {
+          this.depart(o, 'tickle');
+          this.emit('tickle', { kind: o.kind, x: o.x, y: o.y });
           continue;
         }
         this.hit = 0.9;
@@ -422,13 +674,13 @@
           this.knock = 0.18;
           this.vx = dx(this.x, o.x) < 0 ? -188 : 188;
           this.vy = Math.min(70, this.vy);
-          this.emit('hit', { x: this.x, y: this.y + 24 });
+          this.emit('hit', { kind: o.kind, x: this.x, y: this.y + 24 });
         }
       }
     }
     collect() {
       for (const f of this.fishes) {
-        if (f.taken || Math.abs(f.y - this.y) > 215) continue;
+        if (f.taken || (f.fx === undefined && Math.abs(f.y - this.y) > 215)) continue;
         const x = f.fx ?? wrap(center(f.pad, this.time) + f.offset),
           y = f.fy ?? f.y;
         const a = dx(this.x, x),
@@ -499,7 +751,7 @@
         if (best) this.bounce(best);
       }
       this.collect();
-      this.updateFoes();
+      this.updateFoes(prev);
       this.top = Math.max(this.top, this.y);
       this.camera = Math.max(this.camera, this.top - 338);
       if (!this.recorded && this.record > 0 && this.height > this.record) {
@@ -531,7 +783,26 @@
       this.extend();
     }
   }
-  const api = { Game, W, H, jump, gravity, stride, powers, names, hash, zone, wrap, dx, center, reachable };
+  const api = {
+    Game,
+    enemies,
+    makeFoe,
+    foePosition,
+    clearLane,
+    W,
+    H,
+    jump,
+    gravity,
+    stride,
+    powers,
+    names,
+    hash,
+    zone,
+    wrap,
+    dx,
+    center,
+    reachable,
+  };
   if (typeof module !== 'undefined') module.exports = api;
   if (host) host.JumpGame = api;
 })(typeof window === 'undefined' ? null : window);

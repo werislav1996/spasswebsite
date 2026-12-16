@@ -32,7 +32,7 @@
     ['Aufgefedert', 'Benutze die Sofafeder.', (r) => (r.used & 1) !== 0],
     ['Überflieger', 'Erreiche die Fensterbank bei 40 m.', (r) => r.height >= 40],
     ['Wäschetag', 'Spring bis 100 m.', (r) => r.height >= 100],
-    ['Lufthoheit', 'Vertreibe eine Taube oder bremse einen Flieger.', (r) => r.stuns > 0],
+    ['Lufthoheit', 'Halte einen Gegner mit einem Miau auf.', (r) => r.stuns > 0],
     ['Ausprobiert', 'Benutze alle sechs Power-ups über mehrere Läufe.', (_, s) => s.found === 63],
     ['Milchschaum', 'Erreiche die Wolkenküche bei 300 m.', (r) => r.height >= 300],
     ['Mondpicknick', 'Erreiche den Napf bei 450 m.', (r) => r.height >= 450],

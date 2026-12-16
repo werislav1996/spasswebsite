@@ -4,6 +4,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const {
   Game,
+  enemies,
+  makeFoe,
+  clearLane,
+  foePosition,
   jump,
   gravity,
   stride,
@@ -149,15 +153,7 @@ test('powered flight yields a safe descent, queues a second flight and keeps pas
 test('a meow crosses the seam, startles birds, stops planes and has a cooldown', () => {
   const g = new Game();
   g.x = 397;
-  g.foes = ['bird', 'plane'].map((kind) => ({
-    kind,
-    x: 3,
-    y: 25,
-    age: 0,
-    phase: 0,
-    pad: g.pads[0],
-    side: 1,
-  }));
+  g.foes = ['bird', 'plane'].map((kind) => makeFoe(kind, 3 - enemies[kind].span, 25));
   assert.ok(g.meow());
   assert.equal(g.meow(), false);
   assert.equal(g.stuns, 2);
@@ -172,7 +168,8 @@ test('a meow crosses the seam, startles birds, stops planes and has a cooldown',
 
 test('bubbles absorb a side impact once and a diving cat can bounce off a plane', () => {
   const g = new Game();
-  const o = { kind: 'plane', x: 200, y: 20, side: 1, phase: 0, age: 2, pad: { x: 43 }, stop: 0 };
+  const o = makeFoe('plane', 161, 20);
+  o.phase = 'active';
   g.foes = [o];
   g.activate('bubble');
   g.updateFoes();
@@ -182,9 +179,9 @@ test('bubbles absorb a side impact once and a diving cat can bounce off a plane'
   g.updateFoes();
   assert.ok(g.knock > 0);
   g.hit = 0;
-  g.y = 22;
+  g.y = 26;
   g.vy = -260;
-  g.updateFoes();
+  g.updateFoes(28);
   assert.equal(g.vy, jump);
   assert.equal(o.stop, 1);
 });
@@ -266,7 +263,7 @@ test('30-minute climbs with and without power-ups, no meowing required', () => {
       assert.equal(g.stuns, 0);
       assert.equal(rooms.size, 6);
       assert.equal(found.size, help ? 6 : 0);
-      assert.equal(hazards.size, 2);
+      assert.deepEqual([...hazards].sort(), Object.keys(enemies).sort());
       if (!help) assert.equal(g.rescues, 0);
     }
 });
@@ -362,6 +359,7 @@ test('every platform and backdrop can be painted, including both kinds of moving
     window: {},
     document: { createElement: () => canvas },
     Image: class {},
+    Path2D: class {},
     devicePixelRatio: 1,
     JumpGame: require('../tedoodle-jump/model.js'),
     JumpProgress: require('../tedoodle-jump/progress.js'),
@@ -382,6 +380,21 @@ test('every platform and backdrop can be painted, including both kinds of moving
     g.time += 1.33;
     paint.render(g, 1 / 60, { motion: true, wear: [0, 3, 1] });
   }
+  // Sample each actual pose. A passive foe outside the viewport doesn't exercise its warning or exit.
+  for (const kind of Object.keys(enemies)) {
+    const o = makeFoe(kind, 4, g.camera + 450);
+    g.foes = [o];
+    o.phase = 'warn';
+    o.age = 0.77;
+    for (const motion of [true, false]) paint.render(g, 1 / 60, { motion, wear: [0, 0, 0] });
+    o.phase = 'active';
+    o.time = 0.7;
+    Object.assign(o, foePosition(o, o.time));
+    paint.render(g, 1 / 60, { motion: true, wear: [0, 0, 0] });
+    g.shoo(o);
+    paint.render(g, 1 / 60, { motion: true, wear: [0, 0, 0] });
+    sandbox.window.JumpArt.enemyIcon(canvas, kind, 0.5);
+  }
   assert.ok(seen.has('1-plant-') && seen.has('2-basket-'));
   assert.equal(new Set(rows.map((p) => p.zone)).size, 6);
 });
@@ -389,7 +402,7 @@ test('every platform and backdrop can be painted, including both kinds of moving
 test('an aimed note reaches a distant fish and a bird beyond the local meow wave just once', () => {
   const g = new Game(101);
   const fish = { pad: { ...g.pads[0], x: 260 }, y: 205, offset: 0, value: 1 };
-  const bird = { kind: 'bird', x: 300, y: 325, pad: g.pads[0], age: 0, stop: 0, phase: 0, side: 1 };
+  const bird = makeFoe('bird', 262, 301);
   g.fishes = [fish];
   g.foes = [bird];
   assert.ok(g.meow(300, 325));
@@ -427,4 +440,253 @@ test('Ted reverses in the air and releases the landing after exactly three simul
   assert.equal(g.y, p.y);
   g.step(1 / 120);
   assert.ok(g.y > p.y);
+});
+
+function encounter(kind, x = 200, y = 190) {
+  const g = new Game(98);
+  g.foes = [makeFoe(kind, x, y)];
+  g.y = 56;
+  g.x = x;
+  g.drain();
+  return [g, g.foes[0]];
+}
+function advanceFoe(g, n) {
+  for (let i = 0; i < n; i++) g.updateFoes();
+}
+
+test('each enemy warns once before moving, respects protection and leaves the home route clear', () => {
+  for (const kind of Object.keys(enemies)) {
+    const [g, o] = encounter(kind);
+    g.x = o.x;
+    g.y = o.y - 19;
+    g.metSock = true;
+    advanceFoe(g, Math.round(enemies[kind].warn * 120) - 1);
+    assert.equal(g.hit, 0, kind);
+    assert.equal(o.phase, 'warn');
+    g.updateFoes();
+    assert.equal(o.phase, 'active');
+    assert.equal(g.drain().filter((e) => e.type === 'foe').length, 1);
+    assert.equal(g.hit, 0.9, kind);
+    assert.equal(g.knock, 0.18);
+    for (const effect of ['can', 'prop', 'bubble', 'transit']) {
+      const [guard, f] = encounter(kind);
+      guard.x = f.x;
+      guard.y = f.y - 19;
+      f.phase = 'active';
+      if (effect === 'transit') guard.transit = 0.72;
+      else guard.activate(effect);
+      guard.updateFoes();
+      assert.equal(guard.knock, 0);
+      if (effect === 'bubble') {
+        assert.equal(guard.effects.bubble, 0);
+        assert.equal(guard.hit, 0.9);
+        guard.updateFoes();
+        assert.equal(guard.knock, 0);
+      }
+    }
+  }
+});
+
+test('a single meow counters each guest once, including across the screen seam', () => {
+  for (const kind of Object.keys(enemies)) {
+    const [g, o] = encounter(kind, 2, 193);
+    g.x = 399;
+    g.y = 22;
+    assert.ok(g.meow(2, 193));
+    g.step(0.21);
+    assert.equal(g.stuns, 1);
+    assert.equal(g.drain().filter((e) => e.type === 'shoo').length, 1);
+    if (['plane', 'cream'].includes(kind)) {
+      assert.ok(o.stop > 1.7);
+      g.shoo(o);
+      assert.ok(o.stop < 1.99);
+    } else assert.ok(o.gone);
+  }
+});
+
+test('stopped wings and milk foam only bounce falling paws crossing the top', () => {
+  for (const kind of ['plane', 'cream']) {
+    const [g, o] = encounter(kind);
+    g.shoo(o);
+    const top = o.y + (kind === 'plane' ? 7 : 6);
+    g.x = o.x;
+    g.y = top + 2;
+    g.vy = 100;
+    g.updateFoes(top - 1);
+    assert.equal(g.vy, 100);
+    g.y = top - 7;
+    g.vy = -100;
+    g.updateFoes(top - 2);
+    assert.equal(g.vy, -100);
+    g.y = top - 1;
+    g.updateFoes(top + 1);
+    assert.equal(g.vy, jump);
+    assert.equal(g.hearts, 0);
+    assert.equal(g.landings, 0);
+    assert.equal(g.drain().filter((e) => e.type === 'stomp').length, 1);
+    if (kind === 'cream') assert.ok(o.gone);
+    else {
+      g.y = 0;
+      advanceFoe(g, 237);
+      assert.equal(o.phase, 'active');
+      assert.equal(o.stop, 0);
+    }
+    const [other, stopped] = encounter(kind);
+    other.shoo(stopped);
+    advanceFoe(other, 240);
+    assert.equal(stopped.stop, 0);
+    assert.equal(stopped.gone, kind === 'cream');
+  }
+});
+
+test('first sock tickles and Saugbert makes one pass', () => {
+  const [g, sock] = encounter('sock');
+  g.y = sock.y - 19;
+  advanceFoe(g, 150);
+  assert.ok(sock.practice);
+  assert.ok(sock.gone);
+  assert.equal(g.knock, 0);
+  assert.ok(g.drain().some((e) => e.type === 'tickle'));
+  const [vacuum, v] = encounter('vacuum');
+  advanceFoe(vacuum, 180 + 310);
+  assert.ok(v.gone);
+  assert.equal(v.reason, 'away');
+});
+
+test('Sardini competes only for the extra fish and can never pay twice', () => {
+  for (const mode of ['miss', 'magnet', 'meow']) {
+    const g = new Game(1);
+    while (g.last.y < 51000) g.make();
+    const o = g.foes.find((o) => o.kind === 'sardine');
+    assert.ok(o && o.loot);
+    g.foes = [o];
+    g.fishes = [o.loot];
+    g.fish = 11;
+    g.x = o.homeX;
+    g.y = o.homeY - 168;
+    g.top = g.y;
+    if (mode === 'meow') g.meow();
+    if (mode === 'magnet') g.activate('magnet');
+    for (let i = 0; i < 386; i++) {
+      g.collect();
+      g.updateFoes();
+    }
+    assert.equal(g.fish, mode === 'miss' ? 11 : 12);
+    assert.equal(g.drain().filter((e) => e.type === 'fish').length, mode === 'miss' ? 0 : 1);
+    assert.equal(o.loot.taken, true);
+    assert.ok(o.gone);
+  }
+});
+
+test('1,000 seeds preserve the previous platform and item sequences, including the first remix', () => {
+  const seen = new Set();
+  for (let seed = 0; seed < 1000; seed++) {
+    const g = new Game(seed),
+      classic = new Game(seed, 0, true);
+    while (g.last.y < 63500) {
+      g.make();
+      classic.make();
+    }
+    assert.equal(g.rng, classic.rng);
+    assert.equal(g.pads.length, classic.pads.length);
+    for (const [i, p] of g.pads.entries()) {
+      const before = classic.pads[i];
+      assert.equal(p.x, before.x);
+      assert.equal(p.y, before.y);
+      assert.equal(p.power, before.power);
+    }
+    const blocks = new Set();
+    for (const o of g.foes) {
+      seen.add(o.kind);
+      const p = o.homeY - 44;
+      assert.ok(p >= 100 * enemies[o.kind].from);
+      const nearby = g.pads.filter((q) => Math.abs(q.y - p) < 250);
+      assert.ok(clearLane(o.kind, o.homeX, o.homeY, nearby), 'seed ' + seed + ' ' + o.kind);
+      if (o.kind === 'vacuum') {
+        const block = Math.floor(p / 10000);
+        assert.ok(!blocks.has(block));
+        blocks.add(block);
+      }
+      for (let t = 0; t < 2.56; t += 0.16) {
+        const pos = foePosition(o, t),
+          spec = enemies[o.kind];
+        assert.ok(Math.abs(dx(pos.x, o.homeX)) <= spec.span + 1e-7);
+        assert.ok(pos.y >= o.homeY && pos.y <= o.homeY + spec.rise + 1e-7);
+      }
+    }
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(enemies).sort());
+});
+
+test('the six attack timelines and voice counters replay identically at three frame rates', () => {
+  function replay(fps) {
+    return Object.keys(enemies).map((kind) => {
+      const [g, o] = encounter(kind, 375, 174);
+      g.x = 200;
+      g.y = 0;
+      g.pads = [g.pads[0]];
+      g.fishes = [];
+      for (let i = 0; i < fps * 4; i++) {
+        if (i === 2 * fps) g.meow(370, 190);
+        g.step(1 / fps);
+      }
+      assert.equal(g.gone, false);
+      assert.ok(o.gone || o.phase === 'active' || o.phase === 'stopped');
+      return [o.phase, o.x, o.y, g.stuns, g.drain()];
+    });
+  }
+  assert.deepEqual(replay(30), replay(60));
+  assert.deepEqual(replay(60), replay(120));
+});
+
+test('each warning and reaction has a distinct sound on the effects bus and honours mute', () => {
+  const fs = require('node:fs'),
+    vm = require('node:vm');
+  const calls = [];
+  const sandbox = {
+    window: {},
+    TedAudio: class {
+      _tone(...args) {
+        calls.push(['tone', ...args.slice(0, 6)]);
+      }
+      _note(...args) {
+        calls.push(['note', ...args.slice(0, 4)]);
+      }
+      _air(...args) {
+        calls.push(['air', ...args.slice(0, 4)]);
+      }
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../tedoodle-jump/sound.js'), 'utf8'), sandbox);
+  const audio = new sandbox.window.JumpSound();
+  audio.sfx = {};
+  audio.ctx = {
+    currentTime: 1,
+    createGain() {
+      return {
+        connect(to) {
+          assert.equal(to, audio.sfx);
+        },
+        gain: { setTargetAtTime() {} },
+      };
+    },
+  };
+  for (const type of ['foe', 'approach', 'shoo']) {
+    const tracks = new Set();
+    for (const kind of Object.keys(enemies)) {
+      calls.length = 0;
+      audio.effects = false;
+      audio.event({ type, kind });
+      assert.equal(calls.length, 0);
+      audio.effects = true;
+      audio.paused = true;
+      audio.event({ type, kind });
+      assert.equal(calls.length, 0);
+      audio.paused = false;
+      audio.event({ type, kind });
+      assert.ok(calls.length);
+      tracks.add(JSON.stringify(calls));
+    }
+    assert.equal(tracks.size, 6);
+  }
 });
