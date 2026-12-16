@@ -404,14 +404,26 @@ class Sound{
       [215,.215,4520,'triangle',781],[139,.46,2610,'sawtooth',391],
       [328,.105,6200,'square',1120],[226,.145,3240,'triangle',615],
       [484,.337,6900,'sine',1670],[85,.51,1540,'triangle',177],
-      [612,.38,4820,'sine',1024],[378,.64,3420,'sawtooth',1530]
+      [612,.38,4820,'sine',1024],[378,.64,3420,'sawtooth',1530],
+      [671,.195,4120,'triangle',1220],[220,.43,1890,'sine',518],
+      [468,.13,5100,'sine',1720],[352,.175,4120,'square',980],
+      [180,.28,3620,'triangle',1210],[79,.72,1320,'sine',220],
+      [519,.31,2450,'triangle',780],[125,.47,3160,'sawtooth',297],
+      [276,.285,1820,'sine',465],[431,.58,2490,'triangle',1060]
     ][e.id];
     this.noise(cut,.055,.43);this.noise(cut*.46,tail,.34);
     this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
     this.tone(101,39,tail*.91,.3);
     this.tone(shine,shine*.67,.065,.075,'triangle',tail*.46);
     if(e.id===4||e.id===6||e.id===7)this.tone(shine*.57,shine,tail*.94,.057,'sine',.027);
-    if(e.plus)this.tone(980,1960,.18,.067,'sine',.02);
+    if(e.id===0&&e.plus)this.tone(e.turn%2?392:587,134,.131,.134,'triangle');
+    if(e.id===9)this.tone(329,128,.31,.092,'triangle',.28);
+    if(e.id===13)for(const n of [220,329,664])this.tone(n,n*.989,.98,.082);
+    if(e.id===14){this.tone(344,676,.18,.154,'triangle');this.tone(666,221,.34,.12,'triangle',.124)}
+    if(e.id===15){this.noise(280,.53,.95);this.tone(89,28,.52,.33)}
+    if(e.id===16)this.tone(103,560,.24,.17);
+    if(e.id===17)this.motif([12,7,15],.076,'sine',.073);
+    if(e.plus)this.tone(740+e.level*240,1400+e.level*290,.18,.067,'sine',.02);
     if(e.target)this.tone(1030,541,.077,.094);
   }
   ambience(m){
@@ -473,12 +485,25 @@ class Sound{
     this.transition(e,m);
     const chime=(ns)=>ns.forEach((v,i)=>this.tone(v,v*1.005,.48,.18,'triangle',i*.09));
     switch(e.type){
+      case 'packReady':
+        chime([523,659,784,1047]);this.noise(4110,.26,.2);break;
+      case 'pulse':
+        this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
+      case 'arc':if(e.id===17)this.tone(726,277,.19,.082,'triangle');break;
       case 'shot':this.blast(e);break;
       case 'hurt':this.noise(1000,.55,.5);this.tone(176,41,.55,.32);break;
       case 'buy':if(e.kind==='music'){this.syncTrack(m,true);break}
         if(e.kind==='door'||e.kind==='power'){
           this.noise(590,.81,.65);this.tone(75,33,.92,.32);
           this.tone(146,322,.63,.053,'sawtooth',.06);this.noise(3200,.12,.21,.67);
+        }
+        else if(e.kind==='upgrade'){
+          this.motif([3,7,10,15,14,10,7,12,15,19,22,24],.184,'triangle',.174);
+          for(let i=0;i<12;i++){
+            this.noise(920+i*105,.109,.16,.18*i);
+            this.tone(108+i*16,67,.155,.082,'square',.18*i);
+          }
+          this.tone(120,694,1.84,.063,'sine',.4);
         }
         else if(e.kind==='perk'){
           this.noise(6500,.54,.085);
@@ -492,7 +517,7 @@ class Sound{
       case 'switch':this.noise(2400,.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
       case 'reload':
         for(const [f,g] of [[.06,.08],[.22,.19],[.64,.27],[.75,.13],[.91,.16]]){
-          const tone=[540,286,920,678,1340,230,872,740][e.id];
+          const tone=[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141][e.id];
           const at=f*e.duration;
           this.noise(f<.4?3300:5900,.109,g,at);
           this.tone(tone*(1-f*.33),132,.066,g*.45,'triangle',at);

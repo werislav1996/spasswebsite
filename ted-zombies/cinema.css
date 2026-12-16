@@ -154,3 +154,11 @@ body[data-view="play"] #screen{filter:contrast(1.12) saturate(.81)}
   #settings label{padding-block:4px;font-size:14px}
   #settings input[type=range]{width:42%}
 }
+
+#press{margin-top:8px;text-transform:none;letter-spacing:0;background:#070f13e6;border:1px solid currentColor;padding:8px 16px;text-align:center;font:700 clamp(12px,1.35vw,18px) var(--mono);max-width:29vw;width:max-content}
+#press>div{height:4px;background:#fff2;margin-top:6px}
+#pressBar{display:block;height:100%;background:currentColor;box-shadow:0 0 8px currentColor}
+#guidebody h3.family{font:23px var(--cond);text-transform:uppercase;letter-spacing:1px;color:var(--amber);margin:20px 0 4px}
+#device{max-width:min(42vw,430px);text-wrap:balance}
+@media(orientation:portrait){#press{max-width:44vw;padding:4px 6px}#device{font-size:14px}}
+@media(max-height:500px){#press{padding:4px 9px}}

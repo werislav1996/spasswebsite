@@ -5,16 +5,32 @@ const rooms=['Dachkino','Vorführung','Bergstation','Werkstatt','Kinosaal','Masc
 const costs=[1000,1250,1000,1000,0,1000,750,0,750];
 const edges=[[7,6],[6,3],[3,4],[7,8],[8,5],[5,4],[7,4],[4,1],[1,0],[1,2],[0,3],[2,5]];
 const names=['Martin','Lara','Diana','Ted'];
+const families=['Pistolen','Maschinenpistolen','Gewehre','Schrotflinten','Schwere Modelle','Wunderwaffen'];
+const stages=['Serie','Goldkopie','Polarlicht','Premiere'];
+const upgradePrices=[4000,7500,12000],cycleTime=2.65;
+const tierColors=['#cbdce2','#ffd578','#73f7ee','#ef89ff'];
 const gear=[
-  ['Pfotenblitz',0,16,80,.23,39,'Sternenblitz','#9defff'],
-  ['Popcorn-Popper',450,9,72,.49,86,'Karamellsturm','#ffbd4e'],
-  ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663'],
-  ['Filmspuler',1100,46,230,.093,38,'Rückspule','#d89cff'],
-  ['Frostlicht',1100,22,154,.17,68,'Gletscherstern','#8ddfff'],
-  ['Bassbox',1500,10,90,.48,140,'Echo','#ff9b42'],
-  ['Minzmond',0,12,72,.38,126,'Doppelmond','#74ffb8'],
-  ['Projektor 13',0,10,70,.55,215,'Director’s Cut','#f1d8ff']
-].map(([name,cost,cap,stock,interval,damage,better,color],id)=>({id,name,cost,cap,stock,interval,damage,better,color}));
+  ['REX 1917',0,16,80,.23,39,'Martin & Ted','#efce91',0,'Zwei abwechselnde Lichtblitze nach der ersten Aufwertung.'],
+  ['Popcorn-Popper',450,9,72,.49,86,'Karamellsturm','#ffbd4e',3,'Breiter Popcornfächer. Karamell bremst ganze Gruppen.'],
+  ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663',1,'Schneller Takt. Mit Goldabo leuchtet jedes fünfte Ticket doppelt.'],
+  ['Filmspuler',1100,46,230,.093,38,'Rückspule','#d89cff',2,'Filmstreifen treffen zwei Gäste hintereinander.'],
+  ['Frostlicht',1100,22,154,.17,68,'Gletscherstern','#8ddfff',2,'Bremst die Untoten mit eisigem Licht.'],
+  ['Bassbox',1500,10,90,.48,140,'Echo','#ff9b42',3,'Ein tiefer Akkord erfasst mehrere Gäste gleichzeitig.'],
+  ['Minzmond',0,12,72,.38,126,'Doppelmond','#74ffb8',2,'Ein duftender Mond lockt die Untoten an.'],
+  ['Projektor 13',0,10,70,.55,215,'Director’s Cut','#f1d8ff',4,'Blendet eine Gruppe in Zeitlupe aus.'],
+  ['Pfotenblitz',650,18,108,.19,43,'Sternenblitz','#9defff',0,'Ein Funke springt zum nächsten Gast.'],
+  ['Schattenkuss',900,8,64,.41,112,'Mitternacht','#f999cb',0,'Ein Schatten wiederholt jeden Treffer kurz darauf.'],
+  ['Neonfalter',1250,38,228,.087,24,'Lichtermeer','#99f42d',1,'Jeder sechste Impuls weckt einen Lichtschwarm.'],
+  ['Blitzbillett',1450,24,168,.126,37,'Freifahrt','#ffb641',1,'Blitze springen zwischen dicht stehenden Gästen.'],
+  ['Nordstern',1800,14,112,.32,108,'Sternbild','#769dff',2,'Ein Stern durchquert eine ganze Reihe.'],
+  ['Donnerglocke',2200,7,56,.66,201,'Mitternachtschor','#fa954b',4,'Ein Glockenschlag betäubt die erste Reihe.'],
+  ['Teds Katzenstrahl',0,10,60,.53,85,'Neun Leben','#7affd6',5,'Verwandelt die Untoten kurz in harmlose Katzen.'],
+  ['Dianas Mittelfinger',0,8,48,.69,167,'Freie Fahrt','#f7609a',5,'Stösst nahe Gegner mit einer kreisförmigen Druckwelle zurück.'],
+  ['Martins Burgerkanone',0,9,54,.72,92,'Doppelburger','#ffc652',5,'Fliegende Burger locken die Horde an und platzen dann.'],
+  ['Laras Geisterprojektor',0,6,36,.85,116,'Doppelbelichtung','#b58aff',5,'Ruft ein kämpfendes Geisterbild herbei.']
+].map(([name,cost,cap,stock,interval,damage,better,color,family,description],id)=>
+  ({name,cost,cap,stock,interval,damage,better,color,family,description,id,wonder:family===5}));
+const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
 const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1500,'Schnellere Erholung'],['Sprint-Soda',2000,'Mehr Ausdauer'],['Plüschweste',2500,'150 Lebenspunkte'],['Kino-Fizz',2000,'Schneller wechseln und nachfüllen']];
 const drops=['Doppelte Punkte','Voller Vorrat','Neue Bretter','Standbild','Goldrausch','Schutzschild'];
 const tau=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -74,6 +90,9 @@ site(4,'power',-4.7,-7.4,0,N);site(4,'perk',4.7,-7.3,3,N);site(4,'wall',-4.5,7.7
 site(0,'reel',-7.42,-3.8,1,W);site(0,'perk',-4.45,7.27,4,S);site(0,'snow',4.3,7.5,0,S);
 site(1,'upgrade',-3.6,-7.37,0,N);site(1,'music',3.6,-7.37,0,N);
 site(2,'cable',0,-6.65,0,N);
+site(6,'wall',4.3,-7.74,8,N);site(8,'wall',-4.35,-7.74,9,N);
+site(3,'wall',4.45,7.74,10,S);site(5,'wall',4.45,7.74,11,S);
+site(1,'wall',7.74,4.37,12,E);site(2,'wall',-7.74,4.35,13,W);
 for(const r of [3,5,0])site(r,'box',r===5?4.4:-4.2,r===0?-7.1:7.1,0,r===0?N:S);
 for(const [r,side,offset] of [[7,3,4.45],[7,1,4.45],[7,3,-4.45],[7,1,-4.45],[6,2,0],[6,3,-3.7],[8,2,0],[8,1,-3.8],[3,3,0],[3,1,4.1],[5,1,0],[5,3,-4],[4,3,-4.6],[4,3,4.6],[4,1,-4.6],[4,1,4.6],[0,0,2],[0,3,3],[1,3,4],[1,1,-4],[2,1,0],[2,2,4.6]]){
   const c=center(r),[dx,dz]=sides[side];
@@ -82,7 +101,7 @@ for(const [r,side,offset] of [[7,3,4.45],[7,1,4.45],[7,3,-4.45],[7,1,-4.45],[6,2
 const all=[...sites,...windows,...gates];
 const cabinets=sites.filter(s=>['perk','upgrade','power','cable','refill','box','music','snow'].includes(s.kind));
 const corridors=gates.filter((_,i)=>i%2===0);
-const inventory=id=>({id,ammo:gear[id].cap,reserve:gear[id].stock,plus:false});
+const inventory=id=>({id,ammo:gear[id].cap,reserve:gear[id].stock,level:0,get plus(){return this.level>0}});
 const gridSize=61, cell=(x,z)=>(Math.round(z)+30)*gridSize+Math.round(x)+30;
 function gridPos(i){return{x:i%gridSize-30,z:Math.floor(i/gridSize)-30};}
 class Match{
@@ -92,7 +111,7 @@ class Match{
     this.points=500;this.earned=0;this.kills=0;this.repairs=0;this.hits=0;this.shots=0;
     this.open=new Set([7]);this.power=false;this.version=0;
     this.boards=windows.map(()=>3);this.reels=new Set();this.song=false;
-    this.slots=[inventory(0),null];this.slot=0;this.perks=new Set();this.lives=0;
+    this.burgers=[];this.ghosts=[];this.echoes=[];this.pack=null;this.slots=[inventory(0),null];this.slot=0;this.perks=new Set();this.lives=0;
     this.boxRoom=3;this.drawsLeft=5+Math.floor(random()*4);this.pity=0;this.offer=null;
     this.enemies=[];this.pickups=[];this.effects={double:0,freeze:0,snow:0,gold:0};this.snowWait=0;
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
@@ -128,7 +147,7 @@ class Match{
     }
     for(const s of cabinets){
       if(s.r!==n||s.kind==='box'&&s.r!==this.boxRoom)continue;
-      const width=s.kind==='box'||s.kind==='upgrade'?1.33:.84;
+      const width=s.kind==='upgrade'?1.84:s.kind==='box'?1.33:.84;
       if(Math.abs(x-s.x)<width+r&&Math.abs(z-s.z)<.61+r)return false;
     }
     for(const o of props)if(o.r===n&&(solid||o.h>1.28)&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)return false;
@@ -191,6 +210,7 @@ class Match{
     if(!s)return null;
     const {id,kind}=s,have=this.slots.find(g=>g?.id===id);
     let cost=0,title='',locked='',take=null,swap=false;
+    const busy=this.pack?.item===this.item;
     switch(kind){
       case 'door':title=rooms[s.to]+' öffnen';cost=costs[s.to];locked=this.access(s);break;
       case 'power':title='Strom einschalten';if(this.power)locked='Strom ist an';break;
@@ -208,8 +228,15 @@ class Match{
         break;
       case 'refill':cost=this.item.id===0?0:600;title='Vorrat · '+gear[this.item.id].name;
         if(this.item.reserve===gear[this.item.id].stock&&this.item.ammo===gear[this.item.id].cap)locked='Vorrat voll';break;
-      case 'upgrade':cost=4000;title=gear[this.item.id].better;
-        if(this.item.plus)locked='Bereits aufgewertet';break;
+      case 'upgrade':{
+        const n=this.item.level;
+        title='Pack-a-Punch · '+gear[this.item.id].better+' · '+(stages[n+1]||stages[3]);
+        cost=upgradePrices[n]||0;
+        if(!this.power)locked='Strom im Kinosaal einschalten';
+        else if(this.pack)locked='Pack-a-Punch läuft · '+Math.ceil(this.pack.left)+' s';
+        else if(n>=upgradePrices.length)locked='Maximalstufe · '+displayName(this.item);
+        break;
+      }
       case 'box':
         if(this.offer){
           if(this.offer.wait>0)locked='Die Filmrolle läuft …';
@@ -229,6 +256,7 @@ class Match{
     if(take!==null&&!this.slots.some(a=>a?.id===take)&&this.slots.every(Boolean)){
       swap=true;title=(this.confirm?.target===s&&this.confirm.until>this.time?'Bestätigen · ':'Tauschen · ')+gear[this.item.id].name+' → '+gear[take].name;
     }
+    if((busy&&(swap||kind==='refill'))||(kind==='wall'&&have&&this.pack?.item===have))locked='Platz im Automaten · bitte warten';
     return {title,cost,locked,take,swap};
   }
   canCall(){return this.round>=15&&this.round%5===0&&this.countdown>0&&this.lastCall!==this.round}
@@ -240,12 +268,11 @@ class Match{
   restock(g){g.ammo=gear[g.id].cap;g.reserve=gear[g.id].stock;this.reload=0}
   draw(){
     const pool=gear.slice(1).filter(w=>!this.slots.some(a=>a?.id===w.id));
-    const rare=pool.filter(w=>w.id>=6);
+    const rare=pool.filter(w=>w.wonder);
     const roll=this.random();
-    let options=roll<.05?rare.filter(w=>w.id===7):roll<.25||this.pity>=5?rare.filter(w=>w.id===6):pool.filter(w=>w.id<6);
-    if(!options.length)options=rare.length?rare:pool;
-    const id=options[Math.floor(this.random()*options.length)].id;
-    this.pity=id>=6?0:this.pity+1;this.drawsLeft--;
+    const options=roll<.16||this.pity>=5?rare:pool.filter(w=>!w.wonder);
+    const chosen=options[Math.floor(this.random()*options.length)],id=chosen.id;
+    this.pity=chosen.wonder?0:this.pity+1;this.drawsLeft--;
     this.offer={id,wait:3,ttl:10};
   }
   closeBox(){
@@ -281,7 +308,10 @@ class Match{
       case 'refill':this.restock(this.item);break;
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
       case 'perk':this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
-      case 'upgrade':this.item.plus=true;this.restock(this.item);this.say(gear[this.item.id].better);break;
+      case 'upgrade':
+        this.reload=0;this.inspection=null;
+        this.pack={item:this.item,left:cycleTime,slot:this.slot,next:this.item.level+1};
+        break;
       case 'reel':this.reels.add(id);this.version++;this.say(this.reels.size===3?'Alle Rollen · Zur Vorführung!':'Filmrolle gefunden · '+this.reels.size+' / 3');break;
       case 'music':this.song=true;this.say('Die geheime Vorstellung beginnt');break;
       case 'snow':this.effects.snow=8;this.snowWait=45;break;
@@ -298,7 +328,7 @@ class Match{
   }
   fill(){
     const a=this.item;
-    if(this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
+    if(this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
     this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
@@ -348,7 +378,20 @@ class Match{
       }
       return;
     }
-    const visible=d<7&&this.clear(e,p,true);
+    if(e.cat>0){
+      e.cat=Math.max(0,e.cat-dt);e.timer=0;e.rest=1;
+      const a=this.time*1.6+e.id*3.2;
+      this.move(e,Math.sin(a)*dt*.82,Math.cos(a)*dt*.82);e.angle=a;e.walk+=dt*4;return;
+    }
+    if(e.push){
+      const q=e.push,delta=Math.min(dt,q.ttl);q.ttl-=delta;
+      const speed=(e.boss?4:15)*q.ttl/.32;
+      this.move(e,q.dx*speed*delta,q.dz*speed*delta);
+      if(q.ttl<=0)e.push=null;
+      return;
+    }
+    const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<8&&this.clear(e,b,true));
+    const visible=!snack&&d<7&&this.clear(e,p,true);
     if(e.stage==='wind'){
       if(e.timer>0)return;
       if(e.type>=2){e.stage='dash';e.timer=.56}
@@ -368,6 +411,10 @@ class Match{
     }
     let target=this.goal(e);
     if(this.lure&&dist(this.lure,e)<6&&this.clear(e,this.lure,true))target=this.lure;
+    if(snack){
+      target=snack;
+      if(dist(e,snack)<.7){e.angle=Math.atan2(snack.x-e.x,snack.z-e.z);return}
+    }
     if(e.type===1&&visible&&d>2.6){
       const a=Math.atan2(p.z-e.z,p.x-e.x),sign=e.id%2?1:-1;
       const side={x:p.x+Math.sin(a)*sign*1.5,z:p.z-Math.cos(a)*sign*1.5};
@@ -385,15 +432,90 @@ class Match{
     e.stuck=Math.hypot(e.x-x,e.z-z)<step*.12?e.stuck+dt:0;
     if(e.stuck>1){this.move(e,(target.x-e.x)*.25,(target.z-e.z)*.25);e.stuck=0}
   }
+  magicPoint(target,range){
+    const p=this.player;
+    if(target)return {x:target.x,z:target.z};
+    const point={x:p.x,z:p.z};
+    for(let i=1;i<=range*4;i++){
+      const x=p.x+Math.sin(p.yaw)*i/4,z=p.z-Math.cos(p.yaw)*i/4;
+      if(!this.walk(x,z))break;
+      point.x=x;point.z=z;
+    }
+    return point;
+  }
+  nearby(origin,radius){
+    return this.enemies.filter(e=>e.inside&&dist(e,origin)<radius&&this.clear(origin,e))
+      .sort((a,b)=>dist(a,origin)-dist(b,origin));
+  }
+  // Wonder effects live in the simulation. Pausing also stops their timers.
+  cast(id,level,first,damage){
+    const origin=this.magicPoint(first,7),p=this.player;
+    let affected=false;
+    if(id===14){
+      for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
+        e.cat=e.boss?1.2:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
+        this.damage(e,damage*.45);affected=true;
+      }
+    }else if(id===15||id===13){
+      const at=id===15?p:origin,radius=(id===15?6.7:3.8)+level*.55;
+      this.event('pulse',{x:at.x,z:at.z,id,radius});
+      for(const e of this.nearby(at,radius)){
+        e.stage='rest';e.timer=e.boss?.34:.94+level*.17;
+        if(id===15){
+          const d=Math.max(.01,dist(e,p));
+          e.push={dx:(e.x-p.x)/d,dz:(e.z-p.z)/d,ttl:.32};
+        }
+        this.damage(e,damage*(id===15?1:.54));affected=true;
+      }
+    }else if(id===16){
+      const b={...origin,fromX:p.x,fromZ:p.z,age:0,ttl:3.35+level*.24,damage,level};
+      this.burgers.push(b);this.event('snack',{burger:b});affected=!!first;
+    }else if(id===17){
+      const d=Math.sin(p.yaw),c=Math.cos(p.yaw);
+      const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
+      const pos=this.walk(x,z)&&this.clear(p,{x,z},true)?{x,z}:this.magicPoint(null,1);
+      if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
+      this.ghosts.push({...pos,ttl:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage});
+      affected=!!first;
+    }
+    return affected;
+  }
+  tickMagic(dt){
+    for(const b of this.burgers){
+      b.age+=dt;
+      if(b.age<b.ttl)continue;
+      this.event('pulse',{id:16,x:b.x,z:b.z,radius:4.4});
+      for(const e of this.nearby(b,4.4))this.damage(e,b.damage*1.92);
+    }
+    this.burgers=this.burgers.filter(b=>b.age<b.ttl);
+    for(const g of this.ghosts){
+      g.age+=dt;
+      if(g.age>=g.ttl||g.age<g.next)continue;
+      const enemy=this.nearby(g,10+g.level)[0];g.next=g.age+(enemy?.71:.16);
+      if(!enemy)continue;
+      g.angle=Math.atan2(enemy.x-g.x,enemy.z-g.z);
+      this.event('arc',{id:17,source:g,target:enemy});
+      this.damage(enemy,g.damage*.63);
+    }
+    this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
+    for(const mark of this.echoes){
+      if((mark.wait-=dt)<=0&&mark.enemy.hp>0&&this.enemies.includes(mark.enemy)){
+        this.event('arc',{id:9,source:mark.origin,target:mark.enemy});
+        this.damage(mark.enemy,mark.amount);
+      }
+    }
+    this.echoes=this.echoes.filter(mark=>mark.wait>0);
+  }
   fire(assist=false){
-    if(this.cool>0||this.reload||this.status!=='play')return;
+    if(this.pack?.item===this.item||this.cool>0||this.reload||this.status!=='play')return;
     const a=this.item,g=gear[a.id],p=this.player;
     if(!a.ammo){
       if(a.reserve)this.fill();
       else if(this.hintWait<=0){this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
-    this.cool=g.interval;a.ammo--;this.shots++;
+    this.cool=g.interval*(a.level>=2?.85:1)*(a.id===0&&a.plus?.75:1);a.ammo--;this.shots++;
+    a.turn=(a.turn||0)+1;
     const targets=[];
     for(const e of this.enemies){
       if(!e.inside&&this.boards[e.entry.id])continue;
@@ -409,25 +531,29 @@ class Match{
       targets.push({e,range,crit:y>high*.72&&y<=high+.13});
     }
     targets.sort((u,v)=>u.range-v.range);
-    let damage=g.damage*(a.plus?2.25:1)*(this.effects.gold>0?8:1)*(a.id===2&&a.plus&&a.ammo%5===0?2:1);
-    let count=([1,5].includes(a.id)?5:a.id===3?2:1);
-    if(a.id===5&&a.plus)damage*=1.4;
-    for(const {e,crit} of targets.slice(0,count)){
-      if(a.id===4||a.id===1&&a.plus)e.slow=3;
-      if(a.id===7||a.id===6)e.slow=a.plus?4:2;
-      this.damage(e,damage*(crit?1.6:1));
+    const n=a.level,id=a.id,first=targets[0]?.e;
+    const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*
+      (id===2&&a.plus&&a.turn%5===0?2:1)*(id===5&&a.plus?1.25:1);
+    const count=g.family===3?5:id===3?2:id===12?4:1;
+    const special=g.wonder||id===13?this.cast(id,n,first,damage):false;
+    if(id<14||id===17||id===16)for(const {e,crit} of targets.slice(0,count)){
+      if(id===4||id===1&&a.plus||id===7||id===6)e.slow=2+n;
+      this.damage(e,damage*(crit?1.6:1)*(id===16?.34:1));
+      if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z},amount:damage*.82,wait:.29});
     }
-    const first=targets[0]?.e;
-    if(first&&([6,7].includes(a.id)||a.plus&&[0,3,4,5].includes(a.id))){
-      const others=this.enemies.filter(e=>e!==first&&e.inside&&dist(e,first)<(a.id===6&&a.plus?6:3.8)&&this.clear(first,e));
-      for(const e of others.slice(0,a.id===0?1:6)){
-        if(a.id===4||a.id===6||a.id===7)e.slow=a.plus?4:2;
+    const links=id===11?3+n:id===8?1+n:id===10&&a.turn%6===0?4:
+      [6,7].includes(id)||a.plus&&[0,3,4,5].includes(id)||n===3? (id===0?1+n:4):0;
+    if(first&&links&&!g.wonder){
+      const others=this.nearby(first,id===6&&a.plus?6:3.8).filter(e=>e!==first);
+      for(const e of others.slice(0,links)){
+        if([4,6,7].includes(id))e.slow=2+n;
+        this.event('arc',{id,source:first,target:e});
         this.damage(e,damage*.65);
       }
-      if(a.id===6)this.lure={x:first.x,z:first.z,ttl:a.plus?4:2.5};
+      if(id===6)this.lure={x:first.x,z:first.z,ttl:a.plus?4:2.5};
     }
-    if(first)this.hits++;
-    this.event('shot',{color:g.color,id:a.id,plus:a.plus,target:first,crit:targets[0]?.crit});
+    if(first||special)this.hits++;
+    this.event('shot',{color:g.color,id,plus:a.plus,level:n,turn:a.turn,target:first,crit:targets[0]?.crit});
     if(!a.ammo&&a.reserve)this.fill();
   }
   damage(e,n){
@@ -459,6 +585,13 @@ class Match{
   tick(dt,input={}){
     if(this.status!=='play')return;
     this.time+=dt;
+    if(this.pack&&(this.pack.left-=dt)<=0){
+      const {item,next,slot}=this.pack;this.pack=null;
+      item.level=next;item.ammo=gear[item.id].cap;item.reserve=gear[item.id].stock;
+      this.say(displayName(item)+' · '+stages[next]);
+      this.event('packReady',{id:item.id,level:next,slot});
+    }
+    if(this.burgers.length||this.ghosts.length||this.echoes.length)this.tickMagic(dt);
     for(const k of ['safe','cool','hintWait','snowWait'])this[k]=Math.max(0,this[k]-dt);
     for(const k in this.effects)this.effects[k]=Math.max(0,this.effects[k]-dt);
     if(this.lure&&(this.lure.ttl-=dt)<=0)this.lure=null;
@@ -522,5 +655,5 @@ class Match{
     }
   }
 }
-root.Rex={Match,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,sides,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Match,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,sides,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

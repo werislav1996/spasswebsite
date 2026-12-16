@@ -63,7 +63,8 @@ test('Wall buys, two slots, confirmation, upgrade, box timeout and relocation',(
   const m=all();use(m,'wall',1);assert.equal(m.item.id,1);
   const before=m.points;use(m,'wall',1);use(m,'wall',3);assert.equal(m.points,before);
   m.use();assert.equal(m.item.id,3);assert.equal(m.points,before-1100);
-  use(m,'upgrade');use(m,'upgrade');assert.ok(m.item.plus);assert.equal(m.points,before-5100);
+  use(m,'upgrade');use(m,'upgrade');assert.equal(m.item.level,0);
+  advance(m,R.cycleTime+.1);assert.ok(m.item.plus);assert.equal(m.points,before-5100);
   m.countdown=60;use(m,'box');m.use();assert.equal(m.points,before-6050);
   advance(m,14);assert.equal(m.offer,null);
   m.drawsLeft=1;use(m,'box');const id=m.offer.id;
@@ -198,4 +199,71 @@ test('Positional voice pans when the player turns',()=>{
   const node={setPosition:(...v)=>location=v};
   Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],3);
   m.player.yaw=Math.PI;Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],-3);
+});
+test('18 different models, six families and twelve accessible wall displays',()=>{
+  assert.equal(R.gear.length,18);
+  for(const name of ['name','better'])assert.equal(new Set(R.gear.map(g=>g[name])).size,18);
+  assert.deepEqual(R.families.map((_,i)=>R.gear.filter(g=>g.family===i).length),[3,3,4,2,2,4]);
+  const walls=R.sites.filter(s=>s.kind==='wall');
+  assert.equal(new Set(walls.map(w=>w.id)).size,12);
+  for(const s of walls){
+    const m=all();m.item.ammo=1;use(m,'wall',s.id);
+    assert.equal(m.item.id,s.id);assert.equal(m.item.ammo,R.gear[s.id].cap);
+    assert.equal(m.points,50000-R.gear[s.id].cost);
+  }
+});
+test('A powered press charges once, keeps its slot and returns the twin REX while the spare is in use',()=>{
+  const m=all(),a=m.item;m.countdown=60;m.give(1);m.change(0);
+  m.power=false;use(m,'upgrade');assert.equal(m.pack,null);
+  m.power=true;m.points=3999;m.use();assert.equal(m.pack,null);
+  m.points=4000;m.use();m.use();assert.equal(m.points,0);assert.equal(m.pack.item,a);
+  m.cool=0;m.fire();assert.equal(m.shots,0);
+  m.change(1);advance(m,.35);m.fire();assert.equal(m.shots,1);
+  advance(m,R.cycleTime);assert.equal(m.pack,null);
+  assert.equal(m.item.id,1);assert.equal(m.item.level,0);
+  assert.equal(m.slots[0],a);assert.equal(R.displayName(a),'Martin & Ted Ⅰ');
+  assert.equal(m.events.filter(e=>e.type==='packReady').length,1);
+});
+test('All three stages work for every model, refill it, and stop at the price cap',()=>{
+  for(const g of R.gear){
+    const m=all();m.countdown=60;if(g.id)m.give(g.id);
+    const a=m.item;
+    for(let stage=1;stage<=3;stage++){
+      a.ammo=0;a.reserve=0;use(m,'upgrade');m.use();
+      assert.equal(a.level,stage-1);advance(m,R.cycleTime+.1);
+      assert.equal(a.level,stage);assert.ok(R.displayName(a).startsWith(g.better));
+      assert.equal(a.ammo,g.cap);assert.equal(a.reserve,g.stock);
+      m.fire();assert.equal(m.shots,stage);assert.ok(Number.isFinite(m.cool)&&m.cool>0);
+    }
+    use(m,'upgrade');assert.equal(m.pack,null);assert.equal(m.points,26500);
+  }
+});
+test('The box can offer all 17 alternatives, excludes both slots and guarantees a special on draw six',()=>{
+  const ids=new Set(),m=all();
+  for(const roll of [.01,.75])for(let i=0;i<100;i++){
+    const seq=[roll,i/100];m.random=()=>seq.shift();m.pity=0;m.draw();ids.add(m.offer.id);
+  }
+  assert.deepEqual([...ids].sort((a,b)=>a-b),R.gear.slice(1).map(g=>g.id));
+  const n=all();n.give(14);
+  for(let i=1;i<=6;i++){
+    n.draw();assert.ok(![0,14].includes(n.offer.id));
+    assert.equal(R.gear[n.offer.id].wonder,i===6);n.closeBox();
+  }
+  assert.equal(n.pity,0);
+});
+function magicScene(id){
+  const m=all();m.countdown=100;m.give(id);m.cool=0;m.spawn();
+  const e=m.enemies[0];Object.assign(e,{x:0,z:20.5,angle:0,inside:true,stage:'walk',hp:3000,speed:.1,type:0});
+  m.fire();return {m,e};
+}
+test('Cat transformation wears off and the radial burst displaces nearby guests',()=>{
+  const cat=magicScene(14);assert.ok(cat.e.cat>0);advance(cat.m,4);assert.equal(cat.e.cat,0);
+  const shock=magicScene(15);assert.ok(shock.e.push);advance(shock.m,.4);
+  assert.ok(shock.e.z<19);assert.equal(shock.e.push,null);
+});
+test('Burgers burst on a timer and the independent ghost finds a guest before fading',()=>{
+  for(const [id,key,delay] of [[16,'burgers',3.6],[17,'ghosts',.4]]){
+    const {m,e}=magicScene(id),hp=e.hp;assert.equal(m[key].length,1);
+    advance(m,delay);assert.ok(e.hp<hp);advance(m,5);assert.equal(m[key].length,0);
+  }
 });

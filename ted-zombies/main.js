@@ -74,7 +74,7 @@ function guide(){
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',tab===e.dataset.tab));
   let html='';
   if(tab==='floor'){
-    const sub=['Filmrolle II','Upgrade','Gondel','Filmrolle I','Strom','Filmrolle III','Popcorn','Start','Ticketknipser'];
+    const sub=['Filmrolle II','Pack-a-Punch','Gondel','Filmrolle I','Strom','Filmrolle III','Popcorn','Start','Ticketknipser'];
     html='<div id="floor">'+R.rooms.map((name,i)=>{
       const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
       return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
@@ -83,12 +83,16 @@ function guide(){
     html=info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
     info('Aktion','Linksklick oder Leertaste halten. Rechte Maustaste oder C für den Fokus. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
-    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Pfotenblitz gratis holen.')+
+    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse die REX 1917 gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
   }else if(tab==='store'){
-    html='<p>Die <strong>Waffenbox</strong> kostet 950. Nach drei Sekunden erscheint ein Angebot für zehn Sekunden. Nimm es mit E. Ein voller Platz verlangt eine Bestätigung. Die Box zieht nur in offene Räume um. Das Verstärkerpult kostet 4’000.</p>'+
-    R.gear.map((a,i)=>info(a.name,['Kasse · Gratis','Buffet · 450','Perron · 450','Werkstatt · 1’100','Maschinenraum · 1’100','Kinosaal · 1’500','Nur Box · Ablenkung','Nur Box · Zeitlupe'][i]+' → '+a.better)).join('');
+    html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Stufe I veredelt das Modell, II beschleunigt den Takt und III erhöht die Wirkung nochmals.</p>'+
+      '<p><strong>Waffenbox · 950 Punkte</strong> · Nach drei Sekunden hast du zehn Sekunden zum Zugreifen. Nach fünf Ziehungen ohne Wunderwaffe ist die nächste garantiert. Ein Tausch braucht zwei Bestätigungen.</p>'+
+      R.families.map((family,n)=>'<h3 class="family">'+family+'</h3>'+R.gear.filter(g=>g.family===n).map(g=>{
+        const wall=R.sites.find(s=>s.kind==='wall'&&s.id===g.id);
+        return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description);
+      }).join('')).join('');
   }else{
     html='<p><strong>Perk-O-Cola</strong> · Vier Plätze. Katzenleben funktioniert auch ohne Strom. Die übrigen Flaschen benötigen den Hebel im Saal.</p>'+
     R.perks.map(([a,b,c],i)=>info(a,['Kasse','Buffet','Perron','Kinosaal','Dachkino'][i]+' · '+b+' P. · '+c)).join('')+
@@ -153,7 +157,7 @@ $('start').onclick=$('again').onclick=start;$('resume').onclick=resume;$('pauseB
 $('abort').onclick=$('backHome').onclick=menu;
 $('skip').onclick=()=>match.skip();
 function inspect(){
-  if(state!=='play'||match.reload)return;
+  if(state!=='play'||match.reload||match.pack?.item===match.item)return;
   match.inspection=match.inspection?null:{start:match.time,item:match.item,shots:match.shots};
 }
 $('inspect').onclick=inspect;
@@ -267,13 +271,22 @@ function hud(force=false){
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');
   txt('call',m.exfil?'GONDEL IN '+Math.ceil(m.exfil)+' s':m.boarding?'EINSTEIGEN · '+Math.ceil(m.boarding)+' s':m.canCall()?'BERGSTATION · ABFAHRT':'');
   show('skip',m.countdown>0&&m.round>0&&!m.canCall());txt('skip',opts.touchOpt?'Weiter ›':'N · Nächste Runde');
-  txt('mag',m.reload?'…':a.ammo);txt('reserve',' / '+a.reserve);txt('device',a.plus?g.better:g.name);
-  txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.gear[m.slots[1-m.slot].id].name:'Platz frei'));
+  const busy=m.pack?.item===a;
+  txt('mag',busy?'⚙':m.reload?'…':a.ammo);txt('reserve',busy?'':' / '+a.reserve);
+  txt('device',R.displayName(a));$('device').style.color=a.plus?R.tierColors[a.level]:g.wonder?g.color:'';
+  const pack=m.pack;show('press',!!pack);
+  if(pack){
+    txt('pressName',R.stages[pack.next]+' · '+pack.left.toFixed(1).replace('.',',')+' s');
+    $('pressBar').style.width=100*(1-pack.left/R.cycleTime)+'%';
+    $('press').style.color=R.tierColors[pack.next];
+  }
+  txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
   const drinks=[...m.perks].map(i=>'<b title="'+R.perks[i][0]+'" style="background:'+['#9c521e','#246343','#214d78','#a22527','#6a3a8e'][i]+'">'+['K','M','S','P','F'][i]+'</b>').join('');
   if($('drinks').dataset.content!==drinks){$('drinks').innerHTML=drinks;$('drinks').dataset.content=drinks}
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
-  if(m.inspection)txt('hint',g.name+'  /  '+(a.plus?g.better:'Rex 0'+(a.id+1)));
+  if(busy)txt('hint',m.slots[1-m.slot]?'⇄ Zweiter Platz verfügbar':'Das Modell kommt automatisch zurück');
+  else if(m.inspection)txt('hint',R.displayName(a)+' · '+(a.plus?R.stages[a.level]:R.families[g.family]));
   else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
@@ -309,6 +322,7 @@ function events(){
         if(e.kind==='cable')request('call',4);
         break;
       case 'drop':request('drop'+e.kind,2);break;
+      case 'packReady':banner('STUFE '+e.level+' · '+R.stages[e.level].toUpperCase());break;
       case 'revive':request('revive',3);break;
       case 'clear':if(m.round%2===0)request('clear',1);break;
       case 'missed':request('missed',3);break;
