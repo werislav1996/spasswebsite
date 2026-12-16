@@ -108,7 +108,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     arch.visible=gate||stage>=5;arch.position.set(-6,0,-19.5);
     arch.scale.z=stage>=5?1:Math.max(.05,opening);
     stop.visible=stage===6&&boarding<2;
-    stop.position.set(2.76,3.94,-30.1);
+    stop.position.set(2.76,3.94,-30.1-opening*3.7);
     section.visible=stop.visible;
     cases.forEach((m,i)=>{
       m.visible=plane;

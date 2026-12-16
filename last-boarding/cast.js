@@ -35,6 +35,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const crew=role==='crew',captain=role==='captain',formal=crew||captain;
     const armored=heavy||elite||police,short=crew||ground||captain;
     const group=new T.Group(),joints=[],centers=[];
+    group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
     const coords=[],normal=[],colors=[],ids=[],weights=[],indices=[];
     function joint(parent,x,y,z=0){
       const object=new T.Bone(),id=joints.length,at=new T.Vector3(x,y,z);
@@ -206,13 +207,15 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       const drop=fall*fall*(3-2*fall),flinch=calm?0:hit;
       const h=joints[hips],chest=joints[body];
       h.position.y=centers[hips].y+.027*Math.abs(stride)+breath*.006-.74*drop;
-      h.rotation.set(-drop*1.42,-stride*.058,drop*.21);
+      h.rotation.set(-drop*1.42,-stride*.088,drop*.21+stride*.042+flinch*.085);
       chest.rotation.set(-flinch*.15+.04*ready,.095*stride-.075*ready,.067*flinch);
       joints[head].rotation.set(-.025+breath*.022-.09*flinch,calm?0:.104*sin(time*1.84+phase)*(1-ready),.031*stride);
       for(const leg of legs){
         const step=stride*leg.side;
         joints[leg.thigh].rotation.x=step*.47-.3*drop;
-        joints[leg.shin].rotation.x=Math.max(0,-step)*.55+drop*.71;
+        joints[leg.shin].rotation.x=Math.max(0,-step)*.62+drop*.71;
+        joints[leg.thigh].rotation.z=leg.side*(.052+ready*.065+flinch*.08);
+        joints[leg.shin].position.y=centers[leg.shin].y-centers[leg.thigh].y+.042*Math.max(0,-step);
       }
       for(const arm of arms){
         joints[arm.shoulder].rotation.x=.057*stride*arm.side-.102*ready-.087*shot+drop*.62;

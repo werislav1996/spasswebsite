@@ -62,7 +62,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
   badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
   const inverse=new T.Matrix4();
-  function place(x,y,z,yaw,t,walk,wave,talk){
+  function place(x,y,z,yaw,t,walk,wave,talk,scan=false){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
     const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
@@ -73,6 +73,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     arms[0].rotation.z=-.14;arms[0].rotation.x=stride*.55;
     arms[1].rotation.x=-stride*.55-wave*.37;
     arms[1].rotation.z=.15+wave*(2.24+.23*Math.sin(tick*8));
+    if(scan){
+      arms[1].rotation.x=-1.36+.17*Math.sin(tick*6);
+      arms[1].rotation.z=.35;head.rotation.x=.14;
+    }
     legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
     root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
     parts.forEach((items,i)=>{
@@ -84,7 +88,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     });
   }
   function hide(){root.visible=foot.visible=false;}
-  function update({player,stage,escort,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  // Follow the walkable concourse via its open cross-aisles.
+  let last=-1,lastStage=-1,turn=0;
+  const routePoints=[];
+  function update({player,stage,escort,gate,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
     let x,z,y=0,walk=0,wave=0;
     if(stage===0){
       const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
@@ -108,13 +115,52 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     }else if(stage===4||stage===5){
       y=2.7;x=-4.59;z=-17.49;
       wave=stage===4||time-gateTime<2?1:.1;
+    }else if((stage===6||stage===7)&&!carrying){
+      x=-6.89;z=-30.1;y=2.7;wave=talking?1:.12;
     }else if(carrying){
-      x=-6.89;z=-30.1;y=2.7;wave=1;
+      x=-6.89;z=outside?-39.7:-30.1;y=outside?0:2.7;wave=1;
     }else{hide();return;}
+    const dt=Math.min(.08,time-last);
+    const snap=calm||reset||last<0||dt<0||stage===8||stage===6&&lastStage!==6||time-last>.6;
+    last=time;
+    if(snap||stage!==lastStage)routePoints.length=0;
+    if(!snap){
+      const here=root.position;
+      if(stage===4&&here.x>14&&x<0&&routePoints.length===0&&here.z< -12){
+        routePoints.push([15,-16.68],[15,-10.47],[-4.6,-10.47]);
+      }
+      if(stage===4&&x>14&&here.x<12&&routePoints.length===0){
+        routePoints.push([2.5,-5.92],[15.1,-5.92],[15.1,-7.34],[19.65,-7.34]);
+      }
+      if(stage===4&&here.x>15&&x>15&&z<-13&&here.z>-11&&routePoints.length===0){
+        routePoints.push([19.65,-7.34],[19.65,-16.72]);
+      }
+      if(stage===4&&route==='lounge'&&!pass&&here.z>-9&&!routePoints.length){
+        routePoints.push([-6,-6.48],[-6,-14.43]);
+      }
+      if(stage===3&&here.z>4.35&&Math.abs(here.x)>1.86&&!routePoints.length)routePoints.push([x,5.15]);
+      if(routePoints.length&&Math.hypot(here.x-routePoints[0][0],here.z-routePoints[0][1])<.22)routePoints.shift();
+      const [u,v]=routePoints[0]||[x,z];
+      const distance=Math.hypot(u-here.x,v-here.z);
+      const pace=stage===2&&!evacuated?3.8:stage===4?5.75:5.15;
+      const k=Math.min(1,dt*pace/Math.max(.001,distance));
+      x=here.x+(u-here.x)*k;z=here.z+(v-here.z)*k;
+      if(walkable&&stage===4&&!walkable(x,z)){
+        if(walkable(x,here.z))z=here.z;
+        else if(walkable(here.x,z))x=here.x;
+      }
+      y=Math.max(0,Math.min(2.7,(4-z)*.3));
+      walk=Math.min(1,distance*2.9);
+      if(walk>.5){turn=Math.atan2(u-here.x,v-here.z);wave=0;}
+    }
+    lastStage=stage;
     const dx=player.x-x,dz=player.z-z;
-    if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){hide();return;}
+    if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){root.position.set(x,y,z);hide();return;}
     badge.visible=dx*dx+dz*dz>3;
-    place(x,y,z,Math.atan2(dx,dz),time,walk,wave,talking);
+    const scan=stage===4&&gate&&walk<.4;
+    const face=scan?2.82:walk>.5&&!snap?turn:Math.atan2(dx,dz);
+    const delta=face-root.rotation.y;
+    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan);
   }
   return {update,hide,position:root.position,get visible(){return root.visible;}};
 };

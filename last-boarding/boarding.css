@@ -95,3 +95,63 @@ body{--lime:#ffd350}
  #touch #fire,#touch #load{bottom:calc(var(--b) + 119px)}
  #touch #aim,#touch #switch{bottom:calc(var(--b) + 192px)}
 }
+
+#hitX{position:absolute;pointer-events:none;left:50%;top:50%;width:48px;height:48px;margin:-24px;z-index:3;opacity:0;fill:none;stroke:white;stroke-width:3.4;stroke-linecap:square;filter:drop-shadow(0 0 2px #00101e) drop-shadow(0 1px 1px #000)}
+#hitX.final{stroke:#ffcc43;stroke-width:4.3}
+
+#logbook{color:#edf8fa;width:min(500px,96vw);max-height:92dvh;border:1px solid #476074;border-top:4px solid #ffc447;overflow:auto;padding:0 20px 18px;background:#0a202a;box-shadow:0 10px 60px #0009;touch-action:pan-y;overscroll-behavior:contain}
+#logbook::backdrop{background:#031017cd}
+#logbook header{position:sticky;top:0;background:#0a202a;display:flex;justify-content:space-between;align-items:center;padding:12px 0;z-index:1}
+#logbook h2{margin:3px 0;font-size:26px;letter-spacing:-.04em}
+#logbook h3{font:700 12px monospace;letter-spacing:.12em;text-transform:uppercase;color:#ffd653;border-bottom:1px solid #aac6cb52;padding-bottom:7px}
+#logbook label{min-height:41px;display:flex;align-items:center;font-size:14px;gap:9px}
+#logbook select,#logbook input{margin-left:auto;accent-color:#ffca44;width:36%;touch-action:pan-y}
+#logbook select{padding:7px;background:#112f3d;color:white;border:1px solid #527280}
+#logbook input[type=checkbox]{width:20px;height:20px}
+#logbook output{font:13px monospace;width:36px}
+#logbook p,#records{color:#c5d8de;max-width:none;font-size:13px;white-space:pre-line;line-height:1.6}
+#chapters{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+#chapters button{font-size:11px;padding:6px;min-height:38px}
+#options,#resumeRun{margin-top:8px;font-size:12px;background:#102a34;min-height:38px;padding:9px}
+#resumeRun{color:#ffe28f;margin:0 6px 6px 0}
+.landing #resumeRun{margin:0 0 5px}
+#options{color:#d4e9ef;letter-spacing:.03em;text-transform:none}
+#touch button,#pad{scale:var(--size,1);transform-origin:center}
+#pad{transform-origin:left bottom}
+#place,#saved{position:absolute;text-align:center;pointer-events:none;background:#09171fe0;padding:4px 6px;font:700 10px monospace;color:#fdd66b;text-transform:uppercase}
+#place{left:var(--l);top:calc(var(--t) + 136px);max-width:100px}
+#saved{left:50%;transform:translateX(-50%);bottom:13%;color:#d0f5bb}
+@media(orientation:portrait){#place{left:calc(var(--l) + 90px);top:calc(var(--t) + 102px)}#saved{bottom:40%;font-size:9px}}
+@media(max-height:520px) and (orientation:landscape){
+ #place{top:calc(var(--t) + 124px);font-size:9px}
+ #saved{bottom:6%;font-size:10px}
+ #options,#resumeRun{font-size:11px;min-height:32px;padding:6px}
+ #brief.landing article{justify-content:safe center}
+}
+@media(max-height:390px) and (orientation:landscape){#place{display:none}}
+#hud:has(#timer:not([hidden])) #saved,#hud:has(#action:not([hidden])) #saved{visibility:hidden}
+
+#brief.victory #options{margin-left:4px}
+#brief.victory #report b{color:#ffdc76}
+#brief.victory #intro{min-height:2.45em}
+#brief.victory #title{font-size:clamp(33px,5vw,62px)}
+@media(orientation:portrait){#brief.victory #title{font-size:clamp(24px,4vh,39px)}#brief.victory article{margin-bottom:0}}
+@media(max-height:480px){#brief.victory #title{font-size:30px;margin:6px 0}#brief.victory #intro{margin:6px 0;font-size:14px}#brief.victory #options{font-size:10px;margin:3px 0;padding:5px}}
+@media(max-width:380px){#brief.victory #options{margin:4px 0;padding:5px 8px;min-height:32px}}
+
+#brief,#brief button,#panel,#panel button{touch-action:pan-y}
+#brief:not(.landing) article{flex-shrink:0}
+@media(orientation:portrait) and (max-height:680px){
+ .landing #cover{max-height:26vh;margin-top:calc(var(--t) + 45px)}
+ .landing article{justify-content:safe center;padding:10px 5vw}
+ .landing #intro{font-size:13px;margin:6px 0 9px}
+ .landing #go{padding:10px}
+ .landing #equipment{margin-bottom:6px}
+ .landing #equipment legend{margin-bottom:2px}
+ .landing #help{font-size:10px;margin:5px 0}
+ .landing #options{margin-top:5px}
+}
+@media(orientation:landscape) and (max-height:380px){
+ .landing #help{display:none}
+ .landing #go{margin-bottom:6px}
+}

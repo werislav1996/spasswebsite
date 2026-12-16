@@ -9,8 +9,8 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   if(hemi){
     hemi.color.setHex(0xe8f3ff);hemi.groundColor.setHex(0xb5bac1);hemi.intensity=1.96;
   }
-  sun.position.set(-14,12,-11);sun.color.setHex(0xffdfae);sun.intensity=2.19;
-  scene.fog.color.setHex(0xe4e5dc);scene.fog.density=.014;
+  sun.position.set(-14,12,-11);sun.color.setHex(0xffce97);sun.intensity=2.19;
+  scene.fog.color.setHex(0xd3c6bc);scene.fog.density=.014;
   scene.background.setHex(0xffe4be);
 
   // A soft cloud layer replaces the original solid ovals on the skyline.
@@ -57,10 +57,10 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       uniform float quality;
       void main(){
         vec3 d=normalize(direction);
-        vec3 key=normalize(vec3(-.62,.30,-.74));
+        vec3 key=normalize(vec3(-.28,.15,-.84));
         float glow=max(0.,dot(d,key));
-        vec3 sky=mix(vec3(1.,.81,.57),vec3(.165,.40,.665),smoothstep(.0,.67,d.y));
-        sky+=vec3(.42,.24,.09)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,190.);
+        vec3 sky=mix(vec3(1.,.69,.46),vec3(.09,.22,.35),smoothstep(.0,.47,d.y));
+        sky+=vec3(.42,.24,.09)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,420.);
         if(quality>.5){
           float mist=texture2D(cloudMap,vec2(coord.x,(coord.y-.53)*5.)).a;
           sky=mix(sky,vec3(1.,.955,.875),mist*.71);

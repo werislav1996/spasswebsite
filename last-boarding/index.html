@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="teddy-version" content="1.0"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
+<meta name="teddy-version" content="1.1"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b161d;color:white;font:600 15px/1.3 Arial,sans-serif;touch-action:none;overflow:hidden;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(13px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--lime:#dbff87}
@@ -29,7 +29,6 @@ h1 span{color:#ffc44c}p{max-width:360px;font-size:17px;line-height:1.45}
 #notice{position:absolute;bottom:25%;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 2px 5px #000,0 0 3px #000;width:60%;font-size:17px}
 #reticle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:22px/1 monospace;text-shadow:0 1px 3px #000}
 .aim #reticle{width:5px;height:5px;border-radius:50%;background:#ff3728;box-shadow:0 0 5px #ff503c,0 0 2px #400}
-#reticle.hit::after{position:absolute;content:'×';font:32px/1 Arial;color:#fff1ae;left:50%;top:50%;transform:translate(-50%,-50%);text-shadow:0 0 3px #24200b}
 #impact{position:absolute;inset:0;box-shadow:inset 0 0 14vmin #ce2c0a;opacity:0;transition:opacity .18s}
 #pad,#touch button{border-radius:50%;background:#101b2477;border:1px solid #ffffffad;color:white;position:fixed;bottom:calc(var(--b) + 55px);text-shadow:0 1px 3px #000}
 #touch button{padding:0;font-size:11px}
@@ -134,16 +133,17 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 #brief.victory #help,#brief.victory .settings{display:none}
 @media(orientation:portrait){#brief.victory{background:linear-gradient(0deg,#07151df5,#0b1c28e8 50%,transparent 77%)}#brief.victory h1{font-size:clamp(27px,4.5vh,45px);margin:8px 0}#brief.victory #intro{margin:6px 0;font-size:14px}#brief.victory #report{margin:7px 0}#brief.victory #go{min-height:40px;padding:10px 16px}}
 </style>
-<link rel="stylesheet" href="boarding.css">
+<link rel="stylesheet" href="boarding.css?v=1.1">
 </head><body>
 <canvas id="scene"></canvas><div id="fx"></div>
 <div id="hud" hidden>
 
 <canvas id="map" width="240" height="240" aria-label="Minikarte"></canvas>
 <div id="compass"><div id="ticks"></div><b id="bearing"></b></div>
-<div id="reticle">+</div><div id="marker"><strong>◇</strong><span></span></div>
+<div id="reticle">+</div>
+<svg id="hitX" viewBox="-24 -24 48 48" aria-hidden="true"><path d="M-16-16 -6-6 M6 6 16 16 M-16 16 -6 6 M6-6 16-16"/></svg><div id="marker"><strong>◇</strong><span></span></div>
 <div id="objective"><b></b><span></span></div><div id="boss" hidden>KAPITÄNIN DIANA<progress max="8" value="8"></progress></div>
-<div id="stamp" hidden></div><div id="timer" hidden></div><div id="ribbon" hidden></div><div id="action" hidden><span></span><i></i></div>
+<div id="stamp" hidden></div><div id="timer" hidden></div><div id="place"></div><div id="saved" hidden></div><div id="ribbon" hidden></div><div id="action" hidden><span></span><i></i></div>
 <div id="notice" role="status"></div><div id="status"><span id="hp"></span><i><b id="health"></b></i></div>
 <div id="ammo"><div id="reserve"></div><div class="weapon-line"><svg viewBox="0 0 100 24" aria-hidden="true"><path id="silhouette"/></svg><span id="weapon"></span></div>
 <div><strong id="count"></strong><span id="capacity"></span></div><i><b id="rounds"></b></i></div><div id="impact"></div>
@@ -161,20 +161,39 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <button type="button" id="second" aria-pressed="false"><svg viewBox="0 0 100 24" aria-hidden="true"><path/></svg>MIAU-7</button>
 </fieldset>
 <div id="report" hidden></div>
-<button id="go" disabled>Terminal lädt …</button> <button id="restart" hidden>Neu starten</button><div id="help"></div>
+<button id="resumeRun" hidden>Fortsetzen</button><button id="go" disabled>Terminal lädt …</button> <button id="restart" hidden>Neu starten</button><div id="help"></div>
 <div class="settings"><label>Grafik <select id="quality" aria-label="Grafikqualität"><option value="auto">Automatisch</option><option value="0">Sparsam</option><option value="1">Mittel</option><option value="2">Hoch</option></select></label>
 <button id="audio" aria-pressed="true">Ton an</button><button id="voice" aria-pressed="false" hidden>Funk aus</button></div>
+<button id="options">Flugbuch &amp; Einstellungen</button>
 </article></section>
+<dialog id="logbook" aria-labelledby="logTitle">
+<header><div><small>TED AIRWAYS &nbsp; / &nbsp; FLUG 141</small><h2 id="logTitle">Flugbuch</h2></div><button id="done" aria-label="Schliessen">✕</button></header>
+<div id="records"></div>
+<nav id="chapters" aria-label="Kapitel wiederholen"></nav>
+<h3>Spiel &amp; Bedienung</h3>
+<label>Neue Mission <select id="difficulty"><option value="0">Entspannt</option><option value="1">Normal</option><option value="2">Veteran</option></select></label>
+<label>Empfindlichkeit <input id="sensitivity" type="range" min="50" max="180" step="5"><output></output></label>
+<label>Touch-Tasten <input id="buttons" type="range" min="80" max="115" step="5"><output></output></label>
+<label>Vibration bei Treffern <input id="vibrate" type="checkbox"></label>
+<h3>Lautstärke</h3>
+<label>Musik <input id="music" type="range"><output></output></label>
+<label>Effekte <input id="fxLevel" type="range"><output></output></label>
+<label>Dialoge <input id="dialogue" type="range"><output></output></label>
+<p id="saveHint"></p>
+</dialog>
 <a id="exit" href="../index.html#spiele">← Spiele</a>
 <script src="../assets/cast/three.min.js"></script>
-<script src="view.js"></script>
-<script src="cast.js"></script>
-<script src="lobby.js"></script>
-<script src="apron.js"></script>
-<script src="concourse.js"></script>
-<script src="light.js"></script>
-<script src="radar.js"></script>
-<script src="general.js"></script>
-<script src="airport.js"></script>
-<script src="mission.js"></script>
+<script src="view.js?v=1.1"></script>
+<script src="cast.js?v=1.1"></script>
+<script src="lobby.js?v=1.1"></script>
+<script src="apron.js?v=1.1"></script>
+<script src="concourse.js?v=1.1"></script>
+<script src="light.js?v=1.1"></script>
+<script src="radar.js?v=1.1"></script>
+<script src="general.js?v=1.1"></script>
+<script src="atmosphere.js?v=1.1"></script>
+<script src="airport.js?v=1.1"></script>
+<script src="flightbook.js?v=1.1"></script>
+<script src="soundtrack.js?v=1.1"></script>
+<script src="mission.js?v=1.1"></script>
 </body></html>
