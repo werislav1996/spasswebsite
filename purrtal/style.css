@@ -533,6 +533,9 @@ kbd {
 #dialog.wide {
   width: min(740px, 100%);
 }
+#dialog.wide:has(.roomgrid) {
+  width: min(904px, 100%);
+}
 #dialog .icon {
   width: 33px;
   height: 33px;
@@ -608,11 +611,12 @@ kbd {
 }
 .roomgrid {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 7px;
 }
 .tile {
   display: block;
+  align-content: start;
   padding: 13px 10px 12px;
   min-height: 80px;
   border: 1px solid #c5dbe724;
@@ -949,7 +953,7 @@ input[type='checkbox'] {
     padding: 18px;
   }
   .roomgrid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .tile {
     min-height: 67px;
@@ -1201,5 +1205,88 @@ input[type='checkbox'] {
   #hud:has(~ #subtitle:not([hidden])) #tip {
     top: 53%;
     font-size: 12px;
+  }
+}
+
+.labs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.labs .action {
+  justify-content: center;
+  text-align: center;
+}
+.labs [data-cmd='workshop'] {
+  background: #68fbd713;
+  border-color: #68fbd766;
+  color: #96ffdf;
+}
+@media (min-width: 661px) and (max-width: 755px) {
+  .roomgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.tile b {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+#content .archive:empty {
+  display: none;
+}
+.bill {
+  background: #f5eddb;
+  color: #222e38;
+  padding: 20px 24px;
+  transform: rotate(-0.45deg);
+  box-shadow: 3px 10px 18px #070c162a;
+  font: 600 13px/1.55 var(--mono);
+}
+.bill header,
+.bill footer,
+.bill li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bill header svg {
+  width: 32px;
+  height: 32px;
+}
+#content .bill p {
+  font: inherit;
+  color: #334853;
+}
+.bill ol {
+  border-block: 1.5px dashed #414f55;
+  padding: 13px 0;
+}
+.bill li span {
+  color: #756b5e;
+}
+.bill li small {
+  margin-left: auto;
+}
+.bill footer {
+  justify-content: space-between;
+}
+.bill .seal {
+  margin: 18px auto 0;
+  width: fit-content;
+  color: #a53029;
+  font-size: 18px;
+  letter-spacing: 0.09em;
+  border: 3px double;
+  padding: 2px 14px;
+  transform: rotate(-5deg);
+}
+@media (max-width: 660px) {
+  .labs .action {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .bill {
+    font-size: 12px;
+    padding: 16px;
   }
 }

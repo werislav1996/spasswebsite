@@ -9,6 +9,7 @@ for (const name of [
   'purrtal/model.js',
   'purrtal/levels.js',
   'purrtal/voices.js',
+  'purrtal/voices2.js',
 ]) {
   vm.runInContext(fs.readFileSync(require.resolve('../' + name), 'utf8'), env, { filename: name });
 }
@@ -122,8 +123,8 @@ test('Seeded night rotations are resumable and exclude the previous five rooms',
       assert.deepEqual(path[i], nightRoom(seed, i));
       assert.ok(!path.slice(Math.max(i - 5, 0), i).some((old) => old.id === path[i].id));
     }
-    for (let i = 0; i < path.length; i += 18)
-      assert.equal(new Set(path.slice(i, i + 18).map((e) => e.id)).size, 18);
+    for (let i = 0; i < path.length; i += 36)
+      assert.equal(new Set(path.slice(i, i + 36).map((e) => e.id)).size, 36);
   }
 });
 test('Mirror is an involution for authored geometry, hint directions and ear sequences', () => {

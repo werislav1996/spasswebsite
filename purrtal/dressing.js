@@ -5,7 +5,8 @@
   const T = root.THREE,
     { box, group, mesh, plane, lite, label, mat, paint, stamp } = root.PurrArt;
   const { abs, min, max, PI } = Math;
-  function artwork(c, id, kitchen) {
+  function artwork(c, id, act) {
+    const kitchen = act === 2;
     const rect = (x, y, w, h, color, r = 0) => {
       c.fillStyle = color;
       if (!r) {
@@ -44,6 +45,140 @@
     function shelves(y, w) {
       rect(0, y - 3, w, 29, vertical(y, 30, '#ffc87b', '#bb7d45', '#7c4729', '#4f3021'));
       rect(0, y + 26, w, 12, '#1b0e1866');
+    }
+    // Upper observation bay, two full-height service cabinets below. Keep the
+    // same atlas boundaries as the older sectors to batch each room in one pass.
+    if (act >= 3) {
+      const post = act === 3,
+        archive = act === 4,
+        night = act === 5;
+      const ink = post ? '#79ffe4' : archive ? '#ff92d9' : '#bfc1ff';
+      const zone = post ? 'LUFTPOST' : archive ? 'LICHTARCHIV' : 'NACHTSCHICHT';
+      const badge = String(id).padStart(2, '0');
+      const line = (x, y, u, v, w, color) => {
+        c.strokeStyle = color;
+        c.lineWidth = w;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(u, v);
+        c.stroke();
+      };
+      const parcel = (x, y, w, h) => {
+        rect(x, y + 6, w, h, '#081b20', 5);
+        rect(x, y, w, h, vertical(y, h, '#e9b66f', '#b17246'), 4);
+        rect(x, y, w, h * 0.14, '#f4d998');
+        rect(x + w * 0.43, y, w * 0.14, h, '#76523085');
+        rect(x + 12, y + h * 0.33, w * 0.29, h * 0.5, '#fffbec');
+        for (let l = 0; l < 5; l++) rect(x + 17 + l * 6, y + h * 0.58, 2 + (l % 2), h * 0.18, '#1f3540');
+        stamp(c, x + w * 0.79, y + h * 0.58, min(w * 0.115, h * 0.24), '#704728');
+      };
+      const spool = (x, y, r) => {
+        ellipse(x, y, r, r, '#0e1427');
+        ellipse(x, y, r * 0.9, r * 0.9, vertical(y - r, 2 * r, '#a6c1d9', '#475672', '#b5b3cf'));
+        for (let i = 0; i < 6; i++) {
+          const a = (i * PI) / 3 + id * 0.5;
+          ellipse(x + 0.55 * r * Math.cos(a), y + 0.55 * r * Math.sin(a), r * 0.23, r * 0.23, '#1c1b39');
+        }
+        ellipse(x, y, r * 0.19, r * 0.19, '#201937');
+        ellipse(x, y, r * 0.098, r * 0.098, ink);
+      };
+      rect(0, 0, 1024, 1024, '#182c3a');
+      rect(8, 8, 1008, 368, vertical(8, 368, '#0d1e2e', '#263f52', '#102132'), 12);
+      for (const a of [0, 512]) {
+        rect(a + 7, 390, 498, 625, vertical(390, 625, '#172335', '#10202a'), 9);
+        rect(a + 18, 413, 476, 76, '#26394a', 4);
+        rect(a + 27, 424, 10, 52, ink);
+        words(
+          a ? (post ? 'SORTIERUNG' : archive ? 'SPUREN' : 'FUNKRAUM') : zone + '  /  ' + badge,
+          a + 251,
+          467,
+          36,
+          ink,
+          402,
+        );
+      }
+      if (post) {
+        for (let i = 0; i < 3; i++) {
+          const x = 16 + i * 334;
+          rect(x, 20, 321, 340, '#193642', 10);
+          words(['EINGANG', 'TRANSIT', 'VERSAND'][i], x + 161, 83, 34, ink);
+          for (let j = 0; j <= 2; j++) {
+            const u = x + 102 + j * 61;
+            line(u - 28, 282, u + 5, 243, 16, '#6397a3');
+            line(u + 5, 243, u - 28, 204, 16, '#6397a3');
+          }
+          metallic(x + 12, 318, 298, 24);
+          if (i === id % 3) parcel(x + 66, 124, 193, 177);
+        }
+        for (let row = 0; row < 3; row++) {
+          const y = 510 + row * 163;
+          for (const [x, w] of [
+            [21, 220],
+            [254, 229],
+          ]) {
+            rect(x, y, w, 153, vertical(y, 153, '#325867', '#183439'), 5);
+            rect(x + 25, y + 27, 56, 26, '#d4ece8', 4);
+            line(x + 77, y + 98, x + 145, y + 98, 13, '#0d2428');
+            if ((row + (x === 21 ? 1 : 0)) % 3 === id % 3) parcel(x + 12, y + 22, w - 24, 120);
+          }
+          parcel(542, y + 13, 203, 127);
+          parcel(754, y + 53, 238, 88);
+          metallic(530, y + 141, 475, 19);
+        }
+      } else if (archive) {
+        for (let i = 0; i < 7; i++) {
+          const x = 34 + i * 140;
+          rect(x, 70, 119, 229, '#080f21', 7);
+          rect(x + 7, 80, 105, 206, vertical(80, 206, '#30284c', '#5e477c', '#221937'));
+          stamp(c, x + 61, 180 - 24 * Math.sin(i * 1.26), 50, ink);
+          for (let j = 0; j < 3; j++) rect(x + j * 42, 30, 26, 19, '#bad2e4', 4);
+          for (let j = 0; j < 3; j++) rect(x + j * 42, 323, 26, 19, '#bad2e4', 4);
+        }
+        for (let j = 0; j < 2; j++) {
+          const y = 619 + 235 * j;
+          spool(142, y, 104);
+          spool(363, y, 104);
+          line(144, y + 92, 361, y + 92, 5, ink);
+        }
+        for (let j = 0; j < 12; j++) {
+          const x = 546 + j * 37;
+          rect(x, 527, 33, 416, horizontal(x, 33, '#553657', '#965c87', '#2b2343'), 4);
+          rect(x + 8, 560, 17, 70, '#dedddb');
+          rect(x + 8, 859, 17, 22, j === id % 12 ? ink : '#241c41');
+        }
+        metallic(531, 954, 478, 17);
+      } else if (night) {
+        rect(8, 8, 1008, 365, vertical(8, 365, '#0a112c', '#273869', '#846695'));
+        for (let i = 0; i < 110; i++)
+          ellipse(16 + ((i * 127) % 989), 18 + ((i * i * 47) % 205), 1.9, 1.9, '#e6e4ff');
+        ellipse(711, 129, 76, 76, '#fff3d6');
+        ellipse(685, 108, 74, 74, '#1d2b51');
+        for (let i = 0; i < 26; i++) {
+          const x = 8 + i * 39,
+            y = 185 + Math.round(62 * (1 + Math.sin(id + i * 7.8)));
+          rect(x, y, 39, 374 - y, '#121e36');
+          for (let j = 0; j < 3; j++)
+            for (let k = 0; k < 4; k++)
+              if ((i + j * k + id) % 4 < 2) rect(x + 6 + j * 10, y + 12 + 13 * k, 4, 5, '#ffce82');
+        }
+        for (let i = 0; i < 3; i++) {
+          rect(24, 524 + 151 * i, 456, 130, '#030e20', 12);
+          line(42, 590 + 151 * i, 462, 590 + 151 * i, 2, '#354780');
+          for (let j = 0; j < 100; j++) {
+            const a = j * 0.24 + i + 0.02 * id;
+            const h = 5 + Math.abs(42 * Math.sin(a) * Math.cos(a * 0.3));
+            rect(52 + j * 4, 590 + 151 * i - h, 2, h * 2, i === 0 ? ink : '#57d7ff');
+          }
+        }
+        for (let i = 0; i < 16; i++) {
+          const x = 593 + (i % 4) * 120,
+            y = 570 + Math.floor(i / 4) * 119;
+          ellipse(x, y, 44, 44, '#090f25');
+          ellipse(x, y - 3, 33, 33, vertical(y - 30, 60, '#9caec5', '#394870'));
+          line(x, y, x + 25 * Math.cos(i + id), y + 25 * Math.sin(i + id), 7, ink);
+        }
+      }
+      return;
     }
     const herb = (x, y, s) => {
       c.save();
@@ -285,6 +420,7 @@
     const L = run.level,
       id = L.id;
     const obstacles = L.boxes.slice();
+    run.decorBounds = [];
     if (L.shutter) obstacles.push(L.shutter);
     const mark = ([x, y, z], w, h, d) => obstacles.push([x, y, z, w, h, d]);
     for (const p of run.panels) {
@@ -294,6 +430,11 @@
       mark([p.pos.x, p.pos.y + 0.18, p.pos.z], p.n.z ? u : 0.45, v, p.n.x ? u : 0.45);
     }
     for (const e of run.ears) mark(e, 1.34, 1.34, 1.34);
+    for (const b of L.beams || []) {
+      mark(b.from, 1.18, 1.18, 1.18);
+      mark(b.target, 1.44, 1.44, 1.44);
+    }
+    for (const jet of L.jets || []) mark(jet, 2.1, 2.5, 2.1);
     for (const p of L.pads || []) mark(p, 1.78, 1.25, 1.78);
     for (const p of L.cans || []) mark(p, 1.1, 1.44, 1.1);
     if (L.paper) mark(L.paper, 1.47, 2.32, 1.47);
@@ -311,12 +452,13 @@
         obj.geometry === root.PurrArt.unit && obj.scale.y > 0.26 && obj.scale.y < 0.34 && obj.scale.x < 1;
       if (!isSign && !isSpeaker) return;
       const b = new T.Box3().setFromObject(obj);
+      run.decorBounds.push(b);
       const center = b.getCenter(new T.Vector3()),
         size = b.getSize(new T.Vector3());
       mark(center.toArray(), size.x + 0.15, size.y + 0.15, size.z + 0.15);
     });
     const ink = act
-      ? lite(act === 2 ? 0xe9e2d9 : 0xeeeeee, { map: paint(1024, 1024, (c) => artwork(c, id, act === 2)) })
+      ? lite(act === 2 ? 0xe9e2d9 : 0xeeeeee, { map: paint(1024, 1024, (c) => artwork(c, id, act)) })
       : null;
     const wood = act === 2 ? lite(0xa67447) : mat.steel;
     let mascot,
@@ -414,6 +556,12 @@
         if (cx === undefined) return false;
         const cy = (y0 + y1) / 2,
           h = y1 - y0;
+        run.decorBounds.push(
+          new T.Box3().setFromCenterAndSize(
+            new T.Vector3(x + right * cx, cy, z - along * cx),
+            new T.Vector3(along ? 0.22 : w, h + 0.18, along ? w : 0.22),
+          ),
+        );
         if (!act) {
           mascot ||= catStencil();
           plane(g, mascot, cx, cy, 0.012, w, h);
@@ -444,7 +592,7 @@
           fridge = true;
           for (const k of [0.753, 0.58])
             box(g, mat.steel, cx - w * 0.28, y0 + h * k, 0.054, w * 0.23, 0.048, 0.073);
-        } else if (!isLeft) {
+        } else if (act < 3 && !isLeft) {
           // The thin front lips catch the true room light at grazing angles.
           for (const k of act === 2 ? [0.043, 0.36] : [0.038, 0.356, 0.675])
             box(g, trim, cx, y0 + h * k, 0.037, w, 0.023, 0.039);

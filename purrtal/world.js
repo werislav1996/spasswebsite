@@ -23,9 +23,9 @@
       bake,
     } = A;
   const { V, basis, transfer, ahead } = root.PurrGame;
-  const { sin, cos, max, min, abs, PI } = Math;
-  const sky = [0xb7d6e3, 0x82a0b7, 0xffdcc3];
-  const tint = [0x58f1fa, 0xffb652, 0x94ffb4];
+  const { sin, cos, max, min, abs, hypot, PI } = Math;
+  const sky = [0xb7d6e3, 0x82a0b7, 0xffdcc3, 0x9edfcc, 0xd5afdf, 0x4f6090];
+  const tint = [0x58f1fa, 0xffb652, 0x94ffb4, 0x6dffdb, 0xff92d2, 0xb69dff];
   const letters = (text, color = '#ddfbff', back = '#102836', s = 58) =>
     label(512, 128, (c, w, h) => {
       c.fillStyle = back;
@@ -57,6 +57,7 @@
     const seen = new Set();
     room.traverse((obj) => {
       if (!obj.isMesh) return;
+      if (obj.isInstancedMesh) obj.dispose();
       for (const res of [obj.geometry, obj.material]) {
         if (!res || keep.has(res) || seen.has(res)) continue;
         seen.add(res);
@@ -67,7 +68,10 @@
     room.removeFromParent();
   }
   function beamClear(run, z) {
-    return !run.panels.some((p) => p.face === '-y' && abs(z - p.pos.z) < p.h / 2 + 0.44);
+    const hardware = run.level.beams?.some((b) =>
+      [b.from, b.target].some((p) => p[1] > 6.3 && abs(z - p[2]) < 0.91),
+    );
+    return !hardware && !run.panels.some((p) => p.face === '-y' && abs(z - p.pos.z) < p.h / 2 + 0.44);
   }
 
   // Bake the room's contact shadows and strip lights once, in floor coordinates.
@@ -78,7 +82,7 @@
       ctx.drawImage(floor.map.image, 0, 0, w, h);
       ctx.scale(w / 12, h / 16);
       ctx.translate(6, 8);
-      ctx.fillStyle = ['#05223438', '#0b1e3a48', '#392c2538'][act];
+      ctx.fillStyle = ['#05223438', '#0b1e3a48', '#392c2538', '#04222b41', '#29123d4a', '#07143554'][act];
       ctx.fillRect(-6, -8, 12, 16);
       for (let z = -6.6; z < 8; z += 2.6) {
         if (!beamClear(run, z)) continue;
@@ -87,7 +91,10 @@
           ctx.translate(x, z);
           ctx.scale(3.2, 1.86);
           const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-          pool.addColorStop(0, ['#bdedff56', '#99dfff51', '#ffebb959'][act]);
+          pool.addColorStop(
+            0,
+            ['#bdedff56', '#99dfff51', '#ffebb959', '#a3f9eb5a', '#ffd1fc53', '#90abf64c'][act],
+          );
           pool.addColorStop(1, '#b7e6f800');
           ctx.fillStyle = pool;
           ctx.fillRect(-1, -1, 2, 2);
@@ -181,6 +188,12 @@
       box(g, accent, 0, -3.305, 0.008, w, 0.017, 0.004);
       if (def[3].includes('x')) {
         for (const x of [-4.91, 3.17]) {
+          const blocked = (point) =>
+            abs(point[0] - def[0]) < 0.65 &&
+            abs(point[1] - 4.2) < 1.52 &&
+            abs(Math.sign(def[0]) * point[2] - x) < 2.97;
+          if (run.ears.some(blocked) || L.beams?.some((beam) => blocked(beam.target) || blocked(beam.from)))
+            continue;
           if (
             run.panels.some(
               (p) =>
@@ -288,6 +301,9 @@
           );
           if (run.solid.some((s) => s.intersectsBox(space))) return false;
           return (
+            !run.level.beams?.some((beam) =>
+              [beam.from, beam.target].some((e) => space.distanceToPoint(V(...e)) < 0.65),
+            ) &&
             !run.ears.some((e) => space.distanceToPoint(V(...e)) < 0.58) &&
             !run.panels.some(
               (q) =>
@@ -373,13 +389,40 @@
       sides.push(side);
     }
     box(g, mat.frame, 0, 2.36, 0, 2.35, 0.43, 0.33);
-    const plate = letters('AUSGANG   ↑', '#e6fff7', '#132f38');
+    const delivery = run.level.id === 36;
+    const plate = letters(delivery ? 'FÜR TED   ↓' : 'AUSGANG   ↑', '#e6fff7', '#132f38');
     for (const s of [-1, 1]) {
       const lbl = plane(g, plate, 0, 2.38, s * 0.178, 1.41, 0.328);
       if (s < 0) lbl.rotation.y = PI;
     }
     box(g, color, 0, 0.012, 0, 1.85, 0.024, 0.39);
     const beacon = glow(g, 0, 0.035, 0, 3.21, 2.23, 0x6cfab1, 0.5, true);
+    const flaps = [];
+    if (delivery) {
+      const carton = group(g, 0, 0.03, -0.54),
+        kraft = lit(0xd29a62),
+        fold = lit(0xf2bd7c);
+      box(carton, lit(0x9c6336), 0, 0.02, 0, 1.44, 0.04, 0.97);
+      box(carton, kraft, 0, 0.24, -0.48, 1.48, 0.48, 0.035);
+      box(carton, kraft, 0, 0.21, 0.48, 1.48, 0.42, 0.035);
+      const waybill = label(512, 128, (c) => {
+        c.fillStyle = '#fff4e0';
+        c.fillRect(0, 0, 512, 128);
+        stamp(c, 74, 66, 54, '#293740');
+        c.fillStyle = '#263442';
+        c.font = 'bold 70px Arial';
+        c.fillText('TED', 150, 90);
+        for (let i = 0; i < 17; i++) c.fillRect(341 + i * 9, 18, (i % 3) + 3, 86);
+      });
+      plane(carton, waybill, 0, 0.22, 0.501, 0.83, 0.218);
+      for (const s of [-1, 1]) {
+        box(carton, kraft, s * 0.714, 0.24, 0, 0.036, 0.48, 0.94);
+        const flap = group(carton, s * 0.715, 0.48, 0);
+        box(flap, fold, -s * 0.35, 0, 0, 0.7, 0.027, 0.91);
+        flaps.push(flap);
+      }
+      glow(carton, 0, 0.084, 0, 1.45, 1.1, 0xffc57c, 0.74, true);
+    }
     let t = 0;
     return (dt) => {
       t += ((run.open ? 1 : 0) - t) * (1 - Math.exp(-dt * 10));
@@ -390,6 +433,8 @@
         a.visible = t < 0.98;
       });
       beacon.visible = run.open;
+      for (const [i, flap] of flaps.entries())
+        flap.rotation.z = (i ? -1 : 1) * (2.36 * t + 0.07 * sin(t * PI));
     };
   }
   function fixtures(parent, run) {
@@ -397,7 +442,12 @@
       ticks = [door(parent, run)];
     for (const [i, [x, y, z]] of (L.pads || []).entries()) {
       const g = group(parent, x, y, z),
-        m = lite(0xfca633);
+        violet = L.echoPads?.includes(i),
+        m = lite(violet ? 0xc991ff : 0xfca633);
+      if (violet) {
+        ring(g, lite(0xe7c1ff), 0, 0.085, 0, 0.49, 0.013);
+        glow(g, 0, 0.014, 0, 2.53, 2.53, 0xad62ff, 0.65, true);
+      }
       cyl(g, mat.frame, 0, 0.022, 0, 0.727, 0.054);
       cyl(g, mat.steel, 0, 0.057, 0, 0.66, 0.045);
       const face = cyl(g, mat.black, 0, 0.088, 0, 0.548, 0.035);
@@ -420,7 +470,7 @@
       ticks.push(() => {
         const ok = run.pads[i];
         lamp.visible = ok;
-        m.color.setHex(ok ? 0x6bffb5 : 0xff9640);
+        m.color.setHex(ok ? 0x6bffb5 : violet ? 0xc991ff : 0xff9640);
         face.position.y = ok ? 0.064 : 0.088;
       });
     }
@@ -619,10 +669,10 @@
       this.flash = [0, 0];
       this.bump = 0;
       this.roll = 0;
-      const hemisphere = new T.HemisphereLight(0xe8f6ff, 0x8b9ca5, 1.46);
+      const hemisphere = (this.hemisphere = new T.HemisphereLight(0xe8f6ff, 0x8b9ca5, 1.46));
       this.scene.add(hemisphere);
       this.key = add(this.scene, new T.DirectionalLight(0xfff7ee, 1.88), 3, 8, 4);
-      add(this.scene, new T.DirectionalLight(0xa7d5ff, 0.93), -4, 2, -5);
+      this.rim = add(this.scene, new T.DirectionalLight(0xa7d5ff, 0.93), -4, 2, -5);
       this.keyFill = add(this.scene, new T.PointLight(0xf2ffff, 5, 8, 1.6), 0, 3.4, 1.95);
       this.ghost = mesh(
         this.scene,
@@ -649,11 +699,11 @@
       if (this.room) dispose(this.room);
       this.room = group(this.scene);
       this.run = run;
-      const act = max(0, Math.floor((run.level.id - 1) / 6));
+      const act = run.level.workshop ? 3 : max(0, Math.floor((run.level.id - 1) / 6));
       this.scene.background = new T.Color(sky[act]);
       this.scene.fog = new T.Fog(sky[act], 12, 30);
-      this.key.color.setHex([0xfff9f1, 0xd3e5fb, 0xffdfb0][act]);
-      this.keyFill.color.setHex([0xe8fdff, 0x8edbff, 0xffdc96][act]);
+      this.key.color.setHex([0xfff9f1, 0xd3e5fb, 0xffdfb0, 0xc8fff1, 0xffe5f7, 0xcbdaff][act]);
+      this.keyFill.color.setHex([0xe8fdff, 0x8edbff, 0xffdc96, 0xafffe8, 0xfcbafa, 0x98c3ff][act]);
       this.echo.visible = false;
       this.timer = 0;
       this.flash = [0, 0];
@@ -668,6 +718,8 @@
       this.speaker = speaker;
       this.speakerPos = speaker?.getWorldPosition(V());
       this.ticks = fixtures(this.room, run);
+      this.updateMachines = root.PurrMachines?.(this.room, run, act);
+      if (this.doubleTed) this.doubleTed.root.visible = false;
     }
     event(e) {
       if (e.name === 'gate0' || e.name === 'gate1') this.flash[Number(e.name.slice(-1))] = 1;
@@ -679,6 +731,7 @@
           if (angle > 0.54) this.drift.slerp(this.neutral, 1 - 0.54 / angle);
         }
       }
+      if (e.name === 'jet' && e.strength === 1) this.ted.act('jump');
       if (e.name === 'land') this.landing = min(1.9, this.landing + 1.68 * e.strength);
       if (e.name === 'fall') this.drift.identity();
       if (e.name === 'meow' && e.pos) {
@@ -690,6 +743,62 @@
       }
       if (!(e.name === 'warp' && e.strength !== 1)) this.ted.act(e.name);
     }
+    // This second rig is a projection occupying one scale. Reuse it when the
+    // player switches pads or rooms, and leave the real cat's shaders untouched.
+    drawDouble(dt, reduced) {
+      const run = this.run;
+      if (run.echoPad < 0) return;
+      if (!this.doubleTed) {
+        const cat = (this.doubleTed = new root.TedCat());
+        this.scene.add(cat.root);
+        const uniforms = (this.scanTime = { value: 0 }),
+          materials = new Map();
+        cat.root.traverse((obj) => {
+          if (!obj.isMesh || obj.material.isShaderMaterial) return;
+          const source = obj.material;
+          if (!materials.has(source)) {
+            const m = source.clone();
+            const original = source.onBeforeCompile;
+            m.onBeforeCompile = (shader, renderer) => {
+              original.call(source, shader, renderer);
+              shader.uniforms.echoTime = uniforms;
+              shader.fragmentShader =
+                'uniform float echoTime;\n' +
+                shader.fragmentShader.replace(
+                  '#include <opaque_fragment>',
+                  `
+                float pulse=.5+.5*sin(gl_FragCoord.y*1.4-echoTime*5.);
+                float echoEdge=1.-max(0.,dot(normal,normalize(vViewPosition)));
+                float value=dot(outgoingLight,vec3(.25,.65,.1));
+                outgoingLight = vec3(.54,.24,1.)*(.18+1.37*value+.34*echoEdge*echoEdge)
+                  + vec3(.15,.19,.24)*pulse + .24*outgoingLight;
+                #include <opaque_fragment>
+              `,
+                );
+            };
+            m.customProgramCacheKey = () => source.customProgramCacheKey() + '-echo';
+            materials.set(source, m);
+          }
+          obj.material = materials.get(source);
+        });
+      }
+      const cat = this.doubleTed,
+        [x, y, z] = run.level.pads[run.echoPad];
+      const dx = run.player.p.x - x,
+        dz = run.player.p.z - z;
+      cat.root.visible = hypot(dx, dz) > 0.76 || abs(run.player.p.y - y) > 1.4;
+      if (!cat.root.visible) return;
+      const elapsed = run.time - run.echoSince;
+      this.scanTime.value = reduced ? 0 : run.time;
+      cat.root.position.set(x, y + 0.11, z);
+      cat.root.rotation.y = Math.atan2(-dx, -dz);
+      cat.root.scale.setScalar(0.69 * (reduced ? 1 : min(1, elapsed * 5)));
+      cat.update(reduced ? 0 : dt, {
+        idle: true,
+        proud: 0.55,
+        look: reduced ? 0 : 0.15 * sin(elapsed * 2.8),
+      });
+    }
     aim() {
       if (!this.correcting) return this.run.aim();
       return this.run.aim(this.camera.position, this.camera.getWorldDirection(V()));
@@ -700,6 +809,11 @@
       const reduced = options.reduced,
         t = reduced ? 0 : run.time;
       this.floor.track();
+      const outage = options.blackout && !reduced;
+      const light = outage ? 0.32 + 0.68 * min(1, max(0, (run.voiceUntil + 3.3 - run.time) * 1.45)) : 1;
+      this.key.intensity = 1.88 * light;
+      this.hemisphere.intensity = 1.46 * light;
+      this.rim.intensity = 0.93 * light;
       const speed = Math.hypot(b.v.x, b.v.z);
       const rush = !b.grounded ? min(1, max(0, (b.v.length() - 5) / 9)) : 0;
       const strafe = cos(run.yaw) * b.v.x - sin(run.yaw) * b.v.z;
@@ -760,19 +874,21 @@
         grounded: b.grounded,
         sneak: b.sneak,
         soundSide,
-        light: min(1, brightness),
+        light: min(1, brightness) * light,
         carrying: !!run.held,
         hat: options.hat,
         reduced,
       });
       for (const fn of this.ticks) fn(dt);
+      this.updateMachines?.(dt, reduced);
+      if (run.level.echo) this.drawDouble(dt, reduced);
       this.timer -= dt;
       this.echo.visible = this.timer > 0;
       if (this.echo.visible) {
         this.echo.scale.setScalar(0.1 + (0.63 - this.timer) * 3.5);
         this.echo.material.opacity = this.timer / 0.63;
       }
-      this.keyFill.intensity = 2.8 + 1.4 * cos(2.41 * (b.p.z + 6.6));
+      this.keyFill.intensity = 2.8 + 1.4 * cos(2.41 * (b.p.z + 6.6)) + (1 - light) * 3;
       this.keyFill.position.x = b.p.x * 0.71;
       this.keyFill.position.z = b.p.z * 0.83;
       for (let i = 0; i < max(run.cans.length, this.tins.length); i++) {

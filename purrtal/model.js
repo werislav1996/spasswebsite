@@ -51,6 +51,7 @@
       ext: V(r, h, r),
       cat,
       grounded: true,
+      launched: false,
       sneak: 0,
       sneaking: false,
       roll: 0,
@@ -98,6 +99,8 @@
       this.ears = level.ears || [];
       this.sequence = level.sequence?.length ? level.sequence : this.ears.map((_, i) => i);
       this.heard = 0;
+      this.echoPad = -1;
+      this.echoSince = -1;
       this.paper = paper;
       this.paperNew = false;
       this.drops = level.dropper;
@@ -116,6 +119,10 @@
       this.open = false;
       this.lifting = false;
       this.canWarps = 0;
+      this.flights = this.canFlights = 0;
+      this.jetTimes = (level.jets || []).map(() => -100);
+      this.lit = (level.beams || []).map(() => false);
+      this.rays = this.lit.map(() => []);
       this.failures = 0;
       this.check(false);
     }
@@ -333,6 +340,7 @@
           return;
         }
         this.held = b;
+        b.launched = false;
         b.v.set(0, 0, 0);
         b.roll = b.spin = 0;
         this.event('pickup', '', b.p);
@@ -343,6 +351,7 @@
       this.cans = this.cans.filter((b) => !b.fromDrop);
       for (const b of this.cans) {
         b.p.copy(b.spawn);
+        b.launched = false;
         b.v.set(0, 0, 0);
         b.roll = b.spin = 0;
       }
@@ -364,11 +373,28 @@
       this.pending = -1;
       this.event('launch', '', b.p);
     }
+    standingOn(i) {
+      const [x, y, z] = this.level.pads[i],
+        p = this.player.p;
+      return abs(p.y - H - y) < 0.09 && hypot(p.x - x, p.z - z) < 0.71;
+    }
+    echoHere() {
+      if (!this.level.echo || !this.player.grounded) return -1;
+      return this.level.echoPads.find((i) => this.standingOn(i)) ?? -1;
+    }
     meow() {
       if (this.time < this.voiceUntil) return;
       this.voiceUntil = this.time + 0.78;
       const origin = this.eye,
         dir = this.dir;
+      const pad = this.echoHere();
+      if (pad !== -1) {
+        this.echoPad = pad;
+        this.echoSince = this.time;
+        this.event('meow', '', origin);
+        this.event('echo', 'Echo-Ted hält die Waage', V(...this.level.pads[pad]));
+        return;
+      }
       let source = origin,
         via = false;
       if (this.paired) {
@@ -407,6 +433,7 @@
       if (heard[0].i !== this.sequence[this.heard]) {
         this.heard = 0;
         this.event('bad', 'Falsches Ohr · Folge wiederholen');
+        this.events.at(-1).wrongEar = true;
         return;
       }
       this.heard++;
@@ -467,6 +494,97 @@
         this.events.at(-1).viewOffset = upright.invert().multiply(gaze);
       }
     }
+    jetActive(index) {
+      const lock = this.level.jetLocks?.[index];
+      return lock == null || !!this.lit[lock];
+    }
+    launch(body) {
+      if (!body.grounded || !this.level.jets) return;
+      for (const [i, jet] of this.level.jets.entries()) {
+        const [x, y, z, vx, vy, vz] = jet;
+        if (
+          !this.jetActive(i) ||
+          abs(body.p.y - body.ext.y - y) > 0.075 ||
+          hypot(x - body.p.x, z - body.p.z) > 0.71
+        )
+          continue;
+        // The air cup centres its load before pushing. The launch follows the
+        // ordinary gravity, collision and portal integrator from this point.
+        body.p.set(x, y + body.ext.y, z);
+        body.v.set(vx, vy, vz);
+        body.grounded = false;
+        body.launched = true;
+        if (body.cat) {
+          this.flights++;
+          this.jumpBuffer = this.coyote = 0;
+        } else {
+          this.canFlights++;
+          body.spin = 3.1;
+          body.rollAxis.set(vz, 0, -vx);
+          if (body.rollAxis.lengthSq() < 1e-8) body.rollAxis.x = 1;
+          body.rollAxis.normalize();
+        }
+        this.jetTimes[i] = this.time;
+        this.event('jet', '', body.p, body.cat ? 1 : 0.6);
+        return;
+      }
+    }
+    // A light path only changes when a gate moves or a door/shutter flips.
+    // Trace to solid surfaces; a connected opening transports the actual
+    // intersection point and direction, including any off-centre offset.
+    illuminate(signals) {
+      if (!this.lit.length) return;
+      const [a, b] = this.gates;
+      const last = this.optics;
+      if (last && last.a === a && last.b === b && last.open === this.open && last.up === this.lifting)
+        return;
+      this.optics = { a, b, open: this.open, up: this.lifting };
+      for (const [index, beam] of this.level.beams.entries()) {
+        const target = V(...beam.target);
+        let start = V(...beam.from),
+          dir = basis([...beam.from, beam.dir]).n;
+        const segments = this.rays[index];
+        segments.length = 0;
+        // Bound the visible path even when parallel panels form an optical loop.
+        for (let pass = 0; pass < 4; pass++) {
+          const stop = this.ray(start, dir, true);
+          const range = min(32, stop.dist);
+          const projection = target.clone().sub(start).dot(dir);
+          const focus = start.clone().addScaledVector(dir, projection);
+          if (
+            projection >= 0 &&
+            projection <= range + 0.001 &&
+            focus.distanceToSquared(target) <= 0.53 * 0.53
+          ) {
+            segments.push([start, focus]);
+            if (!this.lit[index] && this.level.ordered && index !== this.lit.indexOf(false)) {
+              if (signals) {
+                this.event('tip', 'Zuerst Licht ' + (this.lit.indexOf(false) + 1) + ' verbinden');
+                this.events.at(-1).wrongOrder = true;
+              }
+            } else if (!this.lit[index]) {
+              this.lit[index] = true;
+              if (signals) {
+                this.event('light', '', target);
+                this.events.at(-1).index = index;
+              }
+            }
+            break;
+          }
+          const end = start.clone().addScaledVector(dir, range);
+          segments.push([start, end]);
+          if (!this.paired || pass === 3) break;
+          const mouth = this.gates.findIndex(
+            (g) => g.n.dot(dir) < -0.001 && abs(ahead(g, end)) < 0.035 && contains(g, end),
+          );
+          if (mouth < 0) break;
+          const exit = this.gates[1 - mouth],
+            tx = transfer(this.gates[mouth], exit);
+          start = end.clone().applyMatrix4(tx).addScaledVector(exit.n, 0.018);
+          dir.transformDirection(tx);
+        }
+      }
+    }
     physics(b, dt) {
       const grounded = b.grounded,
         fallSpeed = -b.v.y;
@@ -494,6 +612,7 @@
               continue;
             if (this.mouth(b, s, a, sign)) continue;
             b.p[a] = face - sign * h;
+            b.launched = false;
             const floor = a === 'y' && sign === -1;
             const impact = abs(b.v[a]);
             // The magnetic dishes catch the first contact, even on a high-speed drop.
@@ -566,19 +685,22 @@
         b.grounded = true;
         b.roll = b.spin = 0;
         if (b.fromDrop) this.cans = this.cans.filter((c) => c !== b);
+        b.launched = false;
         this.failures++;
         if (b.cat) {
           this.yaw = this.level.spawn[3] || 0;
           this.pitch = this.level.spawn[4] || 0;
         }
         this.event('fall', b.cat ? 'Noch einmal · zurück auf festem Boden' : 'Dose zurück an der Ausgabe');
-      }
+        this.events.at(-1).player = b.cat;
+      } else this.launch(b);
     }
     check(signals = true) {
       const level = this.level;
       for (let i = 0; i < this.pads.length; i++) {
         const [x, y, z] = level.pads[i];
         const yes =
+          this.echoPad === i ||
           (level.latch && this.pads[i]) ||
           [this.player, ...this.cans].some(
             (b) => b !== this.held && abs(b.p.y - b.ext.y - y) < 0.09 && hypot(b.p.x - x, b.p.z - z) < 0.71,
@@ -593,14 +715,25 @@
           this.event('paper', 'Kassenbon gefunden', p);
         }
       }
-      const allPads = ready(this.pads),
+      this.illuminate(signals);
+      const allLit = ready(this.lit),
+        allPads = ready(this.pads),
         allEars = this.heard === this.sequence.length;
       const open =
-        allPads &&
-        allEars &&
-        this.player.warps >= (level.warps || 0) &&
-        this.canWarps >= (level.canWarps || 0);
-      const lift = level.shutterMode === 'pads' ? allPads : allPads && allEars;
+        level.sandbox ||
+        (allPads &&
+          allEars &&
+          allLit &&
+          this.flights >= (level.flights || 0) &&
+          this.canFlights >= (level.canFlights || 0) &&
+          this.player.warps >= (level.warps || 0) &&
+          this.canWarps >= (level.canWarps || 0));
+      const lift =
+        level.shutterMode === 'light'
+          ? allLit
+          : level.shutterMode === 'pads'
+            ? allPads
+            : allPads && allEars && allLit;
       if (!lift && this.barrier && this.lifting) {
         this.lifting = [this.player, ...this.cans].some((b) => this.barrier.distanceToPoint(b.p) < 0.48);
       } else this.lifting = lift;
@@ -638,7 +771,7 @@
         targetZ = (-cos(this.yaw) * forward - sin(this.yaw) * side) * speed;
       b.control = max(0, (b.control || 0) - dt);
       this.coyote = b.grounded ? 0.099 : this.coyote - dt;
-      if (!b.control) {
+      if (!b.control && !b.launched) {
         if (b.grounded) {
           const smooth = 1 - Math.exp(-dt * (side || forward ? 19 : 26));
           b.v.x += (targetX - b.v.x) * smooth;
@@ -688,7 +821,7 @@
     for (const c of String(seed)) s = Math.imul(s ^ c.charCodeAt(0), 16777619) >>> 0;
     return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296;
   }
-  function series(seed, limit = 18) {
+  function series(seed, limit = 36) {
     const rng = random('napf-1/' + seed),
       ids = Array.from({ length: limit }, (_, i) => i + 1);
     for (let i = ids.length - 1; i > 0; i--) {
@@ -697,13 +830,13 @@
     }
     return ids;
   }
-  // Each block contains all chambers once. Shuffle within three bands of six,
+  // Each block contains all chambers once. Shuffle within six bands of six,
   // shuffling the order and reversing the layout on the next visit.
-  function nightRoom(seed, index) {
-    const cycle = Math.floor(index / 18),
-      slot = index % 18,
+  function nightRoom(seed, index, count = 36) {
+    const cycle = Math.floor(index / count),
+      slot = index % count,
       band = Math.floor(slot / 6);
-    const base = series(seed);
+    const base = series(seed, count);
     const group = base.slice(band * 6, band * 6 + 6);
     const order = series(seed + '-block-' + cycle + '-' + band, 6);
     const choice = order[slot % 6] - 1;
@@ -720,10 +853,21 @@
     x(l.paper);
     x(l.shutter);
     for (const k of ['boxes', 'cans', 'ears', 'pads', 'pit']) l[k]?.forEach(x);
+    for (const jet of l.jets || []) {
+      x(jet);
+      jet[3] *= -1;
+    }
+    const reverse = (face) => (face === '+x' ? '-x' : face === '-x' ? '+x' : face);
+    for (const beam of l.beams || []) {
+      x(beam.from);
+      x(beam.target);
+      beam.dir = reverse(beam.dir);
+      if (beam.normal) beam.normal = reverse(beam.normal);
+    }
     for (const p of [...(l.panels || []), ...(l.gates || [])]) {
       if (!p) continue;
       x(p);
-      if (p[3][1] === 'x') p[3] = p[3][0] === '+' ? '-x' : '+x';
+      p[3] = reverse(p[3]);
     }
     if (l.dropper) {
       x(l.dropper.at);

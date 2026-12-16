@@ -103,10 +103,10 @@
       const color = porcelain
         ? '#f6faf9'
         : floor
-          ? ['#96aaaf', '#6f8087', '#b3a895'][act]
+          ? ['#96aaaf', '#6f8087', '#b3a895', '#72959b', '#847f9b', '#596987'][act]
           : dark
             ? '#263740'
-            : ['#81959e', '#536370', '#97a099'][act];
+            : ['#81959e', '#536370', '#97a099', '#48777b', '#645978', '#3d4c6b'][act];
       c.fillStyle = color;
       c.fillRect(0, 0, w, h);
       let seed = 28;
@@ -217,7 +217,11 @@
       c.font = 'bold 37px Arial';
       c.fillText(name.toUpperCase(), 256, 556, 450);
       c.font = 'bold 24px Consolas';
-      c.fillText(['KERAMIKHALLE', 'WASCHKÜCHE', 'KÜCHENDIENST'][act], 256, 610);
+      c.fillText(
+        ['KERAMIKHALLE', 'WASCHKÜCHE', 'KÜCHENDIENST', 'LUFTPOST', 'LICHTARCHIV', 'NACHTSCHICHT'][act],
+        256,
+        610,
+      );
       for (let i = 0; i < 77; i++) c.fillRect(28 + 6 * i, 664, 1 + ((i * 43) % 5), 59);
     });
   }

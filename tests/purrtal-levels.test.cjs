@@ -89,6 +89,36 @@ function replay(level, flipped = false, route = level.walkthrough, assist = fals
           );
         tick(0.07);
       }
+      if (cmd === 'fly') {
+        const [x, , z] = level.jets[a],
+          off = sim.flights;
+        const until = sim.time + 6;
+        while (sim.flights === off && sim.time < until) {
+          aim(V(x, sim.eye.y, z));
+          tick(STEP, { forward: 1 });
+        }
+        assert.equal(sim.flights, off + 1, 'did not launch');
+        tick(2.1);
+        assert.ok(cat.grounded, 'still in flight');
+      }
+      if (cmd === 'parcel') {
+        const [x, y, z] = level.jets[a];
+        aim(V(x, y + 0.05, z));
+        sim.action('use');
+        tick(2);
+        assert.ok(sim.canFlights, 'parcel did not launch');
+      }
+      if (cmd === 'echo') {
+        const [x, , z] = level.pads[a];
+        walk(x, z);
+        sim.action('meow');
+        tick(0.85);
+        assert.equal(sim.echoPad, a, 'echo did not sit down');
+      }
+      if (cmd === 'light') {
+        tick(0.08);
+        assert.ok(sim.lit[a], 'receiver ' + a + ' is dark');
+      }
       if (cmd === 'walk') walk(a * sign, b);
       if (cmd === 'through' || cmd === 'run') pass(a, cmd === 'run', b === 'brake');
       if (cmd === 'wait') tick(a);
@@ -186,9 +216,9 @@ function replay(level, flipped = false, route = level.walkthrough, assist = fals
   return sim;
 }
 
-test('Complete campaign with 18 independent solutions', () => {
-  assert.equal(rooms.length, 18);
-  assert.equal(new Set(rooms.map((r) => r.name)).size, 18);
+test('Complete campaign with 36 independent solutions', () => {
+  assert.equal(rooms.length, 36);
+  assert.equal(new Set(rooms.map((r) => r.name)).size, 36);
   for (const [i, l] of rooms.entries()) {
     assert.equal(l.id, i + 1);
     assert.ok(l.hint && l.solution && l.objective && l.paper);
@@ -207,7 +237,7 @@ for (const room of rooms) {
 }
 
 // An optional detour for each room. The normal solution above does not
-// depend on picking up a bonus. These routes collect all 18 in the real level.
+// depend on picking up a bonus. These routes collect every receipt in the real level.
 const move = (x, z) => ['walk', x, z];
 const take = ['receipt'];
 const enter = (i) => ['through', i];
@@ -230,6 +260,24 @@ const detours = [
   [0, take, move(2.84, 4.11)],
   [0, take, move(2.84, 4.09)],
   [8, enter(1), take, enter(0)],
+  [1, take],
+  [0, take, move(2.49, 6.94)],
+  [4, take],
+  [0, ['set', 0, 0], ['set', 1, 1], enter(0), take, enter(1), move(-2.7, 5.41)],
+  [0, take, move(-2.69, 5.82)],
+  [0, take, move(-0.58, 6.51)],
+  [2, take],
+  [3, ['set', 0, 2], enter(0), take, enter(1)],
+  [3, move(0, -5.25), move(-2.55, -5.32), take],
+  [0, take, move(0, 5.71)],
+  [5, enter(0), take, enter(1)],
+  [8, take],
+  [0, move(-3.9, 3.79), move(-3.92, 1.12), take, move(-3.92, 1.12), move(-3.9, 3.79), move(-3.28, 6.46)],
+  [4, move(-2.63, -3.77), take],
+  [7, enter(1), take, enter(0)],
+  [5, enter(0), take, move(-1.82, -6.9), ['jump', -1.82, -8.4]],
+  [4, take],
+  [7, take],
 ];
 for (const level of rooms) {
   test('Kassenbon ' + level.id + ' · ' + level.name, () => {
@@ -261,7 +309,19 @@ test('Ruf mich an · a repeated first note clears the sequence and permits a ret
 test('Room mechanisms are held until the last required action', () => {
   for (const level of rooms) {
     const stopAt = level.walkthrough.findLastIndex(([cmd]) =>
-      ['drop', 'through', 'run', 'push', 'release', 'meow', 'wait'].includes(cmd),
+      [
+        'drop',
+        'through',
+        'run',
+        'push',
+        'release',
+        'meow',
+        'wait',
+        'fly',
+        'parcel',
+        'echo',
+        'set',
+      ].includes(cmd),
     );
     // A few rooms unlock from a distance, before Ted makes his final crossing.
     const lastRequired = { 6: 'drop', 14: 'drop' }[level.id];
@@ -308,6 +368,46 @@ const alternative = {
     [2, 2, move(2, 6.72), ['meow', 0], move(2.84, 4.09)],
   ],
   18: [[3, 1, shot(0, 3, 0.4)]],
+  19: [[1, 1, shot(0, 2, 0.46)]],
+  // Go back for a forgotten tin, then carry it through the recovery link.
+  20: [[0, 2, ['fly', 0], shot(1, 1), shot(0, 2, 0.53), enter(1), ['grab', 0], enter(0)]],
+  21: [[1, 1, shot(0, 2, 0.5)]],
+  // If Ted boards instead of the can, take the return gate, then try a diagonal delivery.
+  22: [[0, 2, ['fly', 0], shot(1, 1), shot(0, 2), enter(1), ['grab', 0], move(-1.08, 3.91)]],
+  // First turn the jet back into the starting lane. Then cross on foot.
+  23: [[1, 2, shot(1, 2, 0.55), ['fly', 0], shot(1, 1), shot(0, 2), enter(0)]],
+  24: [[0, 1, shot(0, 2, 0.68)]],
+  25: [[0, 1, shot(0, 0, 0.34)]],
+  26: [[0, 1, shot(0, 0, -0.29)]],
+  27: [[1, 1, shot(1, 1, 0.33)]],
+  // These two pairs may be developed in either order.
+  28: [[0, 6, shot(0, 2, 0.3), shot(1, 3), ['light', 1], shot(0, 0), shot(1, 1), ['light', 0]]],
+  29: [[0, 1, shot(0, 0, -0.32)]],
+  30: [[2, 6, shot(0, 2), shot(1, 3), ['light', 1], shot(0, 0), shot(1, 1, 0.28), ['light', 0]]],
+  31: [[1, 1, shot(1, 1, 0.32)]],
+  // Move Echo-Ted across the room and leave the parcel on the starting pad.
+  32: [
+    [
+      4,
+      2,
+      move(-2.51, -3.51),
+      ['echo', 1],
+      ['grab', 0],
+      move(-2.52, -1.19),
+      ['drop', 0],
+      move(-2.52, -2.9),
+    ],
+  ],
+  33: [[6, 1, shot(1, 4, 0.65), ['meow', 1]]],
+  // The rear aperture can double as the intercom, freeing the entire side of the room.
+  34: [[4, 3, shot(0, 2), ['meow', 1], shot(1, 3)]],
+  // Both turbines can be powered from the ground floor.
+  35: [[3, 5, shot(0, 2), shot(1, 3, -0.31), ['light', 1], ['fly', 0], ['fly', 1]]],
+  // Discover the missing echo upstairs. Return to the start via a wall gate.
+  36: [
+    [0, 1],
+    [7, 0, shot(0, 2), enter(0), ['echo', 0], ['fly', 0]],
+  ],
 };
 for (const [id, changes] of Object.entries(alternative)) {
   const level = rooms[id - 1];
@@ -335,6 +435,12 @@ test('Campaign plates have continuous support and an unobstructed exit volume', 
       obstacles.push(new Box3(V(x - w / 2, 0, z - d / 2), V(x + w / 2, 0.03, z + d / 2)));
     for (const [x, y, z] of level.ears)
       obstacles.push(new Box3(V(x - 0.4, y - 0.4, z - 0.4), V(x + 0.4, y + 0.4, z + 0.4)));
+    for (const { from, target } of level.beams || []) {
+      for (const [x, y, z] of [from, target])
+        obstacles.push(new Box3(V(x - 0.24, y - 0.24, z - 0.24), V(x + 0.24, y + 0.24, z + 0.24)));
+    }
+    for (const [x, y, z] of level.jets || [])
+      obstacles.push(new Box3(V(x - 0.71, y, z - 0.71), V(x + 0.71, y + 0.14, z + 0.71)));
     for (const p of sim.panels) {
       const id = 'Room ' + level.id + ', plate ' + p.index;
       const clearance = new Box3(),
@@ -355,6 +461,48 @@ test('Campaign plates have continuous support and an unobstructed exit volume', 
       );
       const overlap = obstacles.find((s) => s.intersectsBox(clearance));
       assert.ok(!overlap, id + ' blocked by ' + overlap?.kind + ' ' + overlap?.i);
+    }
+  }
+});
+
+test('Launch pads have a floor and all projector heads face away from their mounts', () => {
+  const { basis } = sandbox.window.PurrGame;
+  for (const level of rooms) {
+    const sim = new Run(level);
+    for (const [x, y, z] of level.jets || []) {
+      for (const dx of [-0.75, 0.75])
+        for (const dz of [-0.75, 0.75]) {
+          const floor = sim.ray(V(x + dx, y + 0.08, z + dz), V(0, -1, 0));
+          assert.ok(Math.abs(floor.dist - 0.08) < 0.001, level.name + ' launcher overhang');
+        }
+    }
+    for (const beam of level.beams || []) {
+      for (const [point, face] of [
+        [beam.from, beam.dir],
+        [beam.target, beam.normal],
+      ]) {
+        const ray = sim.ray(V(...point), basis([...point, face]).n.negate());
+        assert.ok(Math.abs(ray.dist - 0.12) < 0.001, level.name + ' floating optic at ' + point);
+      }
+    }
+  }
+});
+
+test('The night shift rejects light 2 before light 1 but still allows a clean retry', () => {
+  for (const room of rooms.filter((r) => r.ordered)) {
+    for (const flipped of [false, true]) {
+      const level = flipped ? mirror(room) : room;
+      const reversed = [shot(0, 2), shot(1, 3)];
+      const trial = replay(level, flipped, reversed);
+      assert.ok(
+        trial.drain().some((e) => e.wrongOrder),
+        room.name,
+      );
+      assert.ok(
+        trial.lit.every((x) => !x),
+        room.name,
+      );
+      assert.ok(replay(level, flipped, [...reversed, ...room.walkthrough]).won, room.name);
     }
   }
 });

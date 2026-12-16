@@ -67,21 +67,8 @@
     const choices = ['ShiftRight', ...Array.from('CXZVBNMLKJGFDSAQWERTYUIO', (letter) => 'Key' + letter)];
     keys.sneak = choices.find((code) => !Object.values(keys).includes(code));
   }
-  const progress = {
-    current: 1,
-    unlocked: 1,
-    won: [],
-    paper: [],
-    best: {},
-    night: 0,
-    streak: null,
-    daily: null,
-    ...data.progress,
-  };
-  if (!Array.isArray(progress.won)) progress.won = [];
-  if (!Array.isArray(progress.paper)) progress.paper = [];
-  progress.current = clamp(Math.floor(progress.current) || 1, 1, 18);
-  progress.unlocked = clamp(Math.floor(progress.unlocked) || 1, 1, 18);
+  const { chapters, total, receipts, workshop, restore } = PurrCampaign;
+  const progress = restore(data.progress);
   function persist() {
     try {
       localStorage.setItem(key, JSON.stringify({ options, bindings: keys, progress }));
@@ -114,7 +101,8 @@
     seed = '',
     order = [],
     stats,
-    nightRecord = false;
+    nightRecord = false,
+    expansionAt = 0;
   let next = 0,
     clock = 0,
     last = 0,
@@ -248,12 +236,14 @@
     audio.pause(false);
     audio.menu();
     mix();
-    title.hat.visible = progress.paper.length === 18;
-    $('count').textContent = progress.won.length + ' / 18';
+    title.hat.visible = progress.paper.length >= 18;
+    $('count').textContent = progress.won.length + ' / ' + total;
     $('stageTag').textContent =
-      progress.won.length === 18 ? 'Versuchsreihe abgeschlossen' : 'Versuchsreihe ' + num(progress.current);
+      progress.won.length === total
+        ? 'Versuchsreihe abgeschlossen'
+        : 'Versuchsreihe ' + num(progress.current);
     $('playLabel').textContent =
-      progress.won.length === 18 && progress.justFinished
+      progress.won.length === total && progress.justFinished
         ? 'Noch einmal'
         : progress.won.length || progress.started
           ? 'Fortsetzen'
@@ -337,15 +327,20 @@
         '</div>',
     );
   }
+  function tileName(name) {
+    return name.replace(
+      /(Tisch|Schleuder|Spül|Arbeits|Anschluss|Doppel|Flüster|Negativ|Gegen|sprech|Mitternachts|Heim)(?=[a-zäöü])/g,
+      '$1&shy;',
+    );
+  }
   function rooms() {
-    let html = '<div class="stack">' + button('lab', 'Freies Labor · Physik ausprobieren') + '</div>';
-    for (let act = 0; act < 3; act++) {
-      html +=
-        '<h3>0' +
-        (act + 1) +
-        ' · ' +
-        ['Keramikhalle', 'Waschküche', 'Küchendienst'][act] +
-        '</h3><div class="roomgrid">';
+    let html =
+      '<div class="labs">' +
+      button('lab', 'Freies Labor') +
+      button('workshop', 'Neue Maschinen testen') +
+      '</div>';
+    for (let act = 0; act < chapters.length; act++) {
+      html += '<h3>0' + (act + 1) + ' · ' + chapters[act] + '</h3><div class="roomgrid">';
       for (const l of levels.slice(act * 6, act * 6 + 6)) {
         const done = progress.won.includes(l.id);
         html +=
@@ -362,7 +357,7 @@
           '<span>' +
           num(l.id) +
           '</span><b>' +
-          l.name +
+          tileName(l.name) +
           '</b></button>';
       }
       html += '</div>';
@@ -370,14 +365,16 @@
     html +=
       '<p class="mini">◆ ' +
       progress.paper.length +
-      ' von 18 Kassenbons · Sammle alle für Teds Papierhut und Dianas Versprecher.</p>';
-    if (progress.won.includes(18))
-      html +=
-        '<div class="row">' +
-        button('ending', 'Finale ansehen') +
-        (progress.paper.length === 18 ? button('outtake', 'Versprecher anhören') : '') +
-        '</div>';
-    panel('rooms', 'Kampagne · ' + progress.won.length + ' / 18', 'Kammerwahl', html, true);
+      ' von ' +
+      total +
+      ' Kassenbons · Ab 18 gibt es den Papierhut und Dianas Versprecher. Alle 36 öffnen die Geheimakte.</p>';
+    html +=
+      '<div class="row archive">' +
+      (progress.won.includes(total) ? button('ending', 'Finale ansehen') : '') +
+      (progress.paper.length >= 18 ? button('outtake', 'Versprecher anhören') : '') +
+      (progress.paper.length === total ? button('archive', 'Geheimakte') : '') +
+      '</div>';
+    panel('rooms', 'Kampagne · ' + progress.won.length + ' / ' + total, 'Kammerwahl', html, true);
   }
   function help() {
     const rows = [
@@ -415,12 +412,35 @@
         rows
           .map(([k, v]) => '<div class="controlrow"><b>' + k + '</b><span>' + v + '</span></div>')
           .join('') +
+        '<p>Mintgrüne Düsen transportieren Ted oder eine Dose. Lenke Licht durch die Klappen auf den passenden Empfänger. Ein grüner Empfänger bleibt aktiv. Miaue auf einer violetten Waage, damit Echo-Ted sie für dich hält.</p>' +
         '<p>Durch Gitter kannst du zielen. Glas stoppt die Pfote. Wenn du dich verläufst, zeigt dir die grüne Markierung den offenen Ausgang. Im Pausenmenü kannst du verlorene Dosen zurückholen.</p>' +
         '<p class="mini">Audio mit synthetischer Stimme für Diana und lokalen Geräuschen. <a href="../assets/audio/CREDITS.txt" target="_blank" rel="noopener">Tonquellen ↗</a></p><div class="row">' +
         button('back', 'Verstanden', true) +
         '</div>',
       true,
     );
+  }
+  function archive() {
+    if (progress.paper.length !== total) return;
+    panel(
+      'archive',
+      'Personalakte 00 · Freigabe durch 36 Bons',
+      'Die Abrechnung',
+      '<p>„Streng vertraulich. Die Dose war von Anfang an offen. Ted wollte nur den Karton.“ – Diana</p><article class="bill"><header><svg><use href="#cat"/></svg><b>Institut für angewandten Hunger</b></header>' +
+        '<p>Interne Prüfung · Empfänger Ted</p><ol>' +
+        receipts
+          .map((item, i) => '<li><span>' + num(i + 1) + '</span>' + item + '<small>✓</small></li>')
+          .join('') +
+        '</ol><footer><b>Erstattet</b>Ein leerer Karton</footer><div class="seal">GENEHMIGT</div></article>' +
+        '<div class="row">' +
+        button('rooms', 'Kammerwahl') +
+        button('archiveVoice', 'Dianas Vermerk', true) +
+        '</div>',
+    );
+    audio.say('archive');
+  }
+  function blackout() {
+    return mode === 'night' && round % 3 === 2 && !options.reduced;
   }
   function modes() {
     const d = day(),
@@ -442,14 +462,18 @@
           progress.unlocked < 7,
         ) +
         '</div>' +
-        '<h3>Nachtschicht</h3><p>Eine endlose Reihe wechselnder, auch gespiegelter Kammern. Nach je sechs Räumen gibt es eine Verschnaufpause.</p>' +
+        '<h3>Nachtschicht</h3><p>Eine endlose Reihe wechselnder, auch gespiegelter Kammern. ' +
+        (options.reduced
+          ? 'Bei reduzierter Bewegung bleibt das Labor beleuchtet.'
+          : 'Jede dritte Kammer läuft bei Notlicht. Ein Miau schaltet kurz die Beleuchtung ein.') +
+        ' Nach sechs Räumen gibt es eine Pause.</p>' +
         '<p class="mini">Persönlicher Rekord · ' +
         progress.night +
         ' Kammern</p><div class="stack">' +
         (progress.streak
           ? button('continueNight', 'Schicht fortsetzen · ' + progress.streak.round + ' geschafft', true)
           : '') +
-        button('night', won ? 'Neue Schicht starten' : 'Nach der letzten Kammer', !progress.streak, !won) +
+        button('night', won ? 'Neue Schicht starten' : 'Nach Kammer 18', !progress.streak, !won) +
         '</div>',
     );
   }
@@ -549,16 +573,18 @@
     seed = day();
     stats = { time: 0, places: 0, practice: false };
     nightRecord = false;
+    expansionAt = 0;
     if (mode === 'story') {
       return loadRoom(i);
     }
-    if (mode === 'lab') return loadRoom(0);
+    if (mode === 'lab' || mode === 'workshop') return loadRoom(0);
     if (mode === 'daily') {
       stats.practice = !progress.won.includes(18);
-      order = series(seed, stats.practice ? 6 : 18).slice(0, 3);
+      stats.pool = stats.practice ? 6 : progress.daily?.day === seed ? progress.daily.pool || 18 : total;
+      order = series(seed, stats.pool).slice(0, 3);
     } else {
       if (mode === 'continueNight' && progress.streak) {
-        ({ seed, round, stats } = JSON.parse(JSON.stringify(progress.streak)));
+        ({ seed, round, stats, expansionAt } = JSON.parse(JSON.stringify(progress.streak)));
       } else seed = Math.random().toString(36).slice(2);
       mode = 'night';
     }
@@ -566,14 +592,18 @@
   }
   function challenge() {
     if (mode === 'night') {
-      const { id, flipped } = PurrGame.nightRoom(seed, round);
+      const { id, flipped } = PurrGame.nightRoom(
+        seed,
+        round < expansionAt ? round : round - expansionAt,
+        round < expansionAt ? 18 : total,
+      );
       loadRoom(id, flipped);
     } else loadRoom(order[round], round === 1);
   }
   function loadRoom(id, flip = false, reset = false) {
     hidePanel();
     screen('play');
-    const level = id === 0 ? PurrLab : levels[id - 1];
+    const level = mode === 'workshop' ? workshop : id === 0 ? PurrLab : levels[id - 1];
     frameCounter = previous = 0;
     run = new Run(flip ? mirror(level) : level, {
       paper: progress.paper.includes(id),
@@ -595,14 +625,21 @@
     $('levelNum').textContent = num(id);
     $('roomName').textContent = level.name;
     $('mission').textContent = run.level.objective;
+    if (blackout()) $('mission').textContent += ' · Notlicht';
     $('alert').hidden = $('tip').hidden = $('mark').hidden = true;
     $('goals').innerHTML = '';
     $('keys').innerHTML = '';
     openAudio();
     audio.room(id);
+    if (blackout()) message('Notlicht · Ein Miau macht den Raum vier Sekunden hell', 3);
     if (id === 0) {
       audio.fx('box');
-      message('Freies Experiment · keine Zeitbegrenzung', 3);
+      message(
+        mode === 'workshop'
+          ? 'Miau auf der violetten Waage ruft Echo-Ted'
+          : 'Freies Experiment · keine Zeitbegrenzung',
+        3,
+      );
     } else if (reset) audio.say('reset');
     else if (!flip || !run.level.hint.match(/\b(?:links?|rechts?)/i)) audio.say('intro');
     else audio.say(mode === 'night' ? 'night' : 'daily');
@@ -620,14 +657,15 @@
     releaseMouse();
     screen('final');
     openAudio();
-    audio.room(18);
+    audio.room(total);
     if (!ending) {
       ending = new PurrEnding(renderer);
       ending.onCue = (...a) => audio.fx(...a);
     }
-    ending.hat.visible = progress.paper.length === 18;
+    ending.hat.visible = progress.paper.length >= 18;
     $('finish').textContent =
-      '18 Kammern, ' +
+      total +
+      ' Kammern, ' +
       progress.paper.length +
       (progress.paper.length === 1 ? ' Kassenbon' : ' Kassenbons') +
       ' und ein sehr zufriedener Kater.';
@@ -643,18 +681,31 @@
       nextAction = 'next',
       label = 'Nächste Kammer',
       extra = '';
-    if (mode === 'lab') {
+    if (mode === 'lab' || mode === 'workshop') {
       home();
       return;
     }
     if (mode === 'story') {
       if (!progress.won.includes(id)) progress.won.push(id);
-      progress.unlocked = Math.max(progress.unlocked, Math.min(18, id + 1));
-      progress.current = Math.min(18, id + 1);
+      progress.unlocked = Math.max(progress.unlocked, Math.min(total, id + 1));
+      progress.current = Math.min(total, id + 1);
       progress.best[id] = Math.min(run.time, progress.best[id] ?? Infinity);
       if (id === 18) {
+        heading = 'Falsch sortiert';
+        label = 'Zur Luftpost';
+        extra = 'Der Karton fährt ohne Ted weiter. Die Luftpost nimmt noch Passagiere mit.';
+      }
+      if (id === 24) {
+        heading = 'Eingang bestätigt';
+        extra = 'Das Lichtarchiv hat Teds Sendung erfasst. Jetzt fehlen noch die Leselampen.';
+      }
+      if (id === 30) {
+        heading = 'Dienstschluss';
+        extra = 'Diana hat die Nachtschicht übernommen. Offenbar braucht sie zwei Katzen.';
+      }
+      if (id === total) {
         progress.justFinished = true;
-        heading = 'Die Dose ist leer.';
+        heading = 'Der Karton gehört Ted.';
         nextAction = 'ending';
         label = 'Zum Frühstück';
       }
@@ -665,7 +716,7 @@
       if (mode === 'night') {
         nightRecord = round > progress.night;
         progress.night = Math.max(round, progress.night);
-        progress.streak = { seed, round, stats: { ...stats } };
+        progress.streak = { seed, round, expansionAt, stats: { ...stats } };
         if (round % 6 === 0) heading = 'Kleine Kaffeepause';
         extra = round + ' Kammern geschafft' + (nightRecord ? ' · Neuer Rekord!' : '');
       } else if (round === 3) {
@@ -728,13 +779,20 @@
     }
     switch (cmd) {
       case 'start':
-        begin('story', progress.won.length === 18 && progress.justFinished ? 1 : progress.current);
+        begin('story', progress.won.length === total && progress.justFinished ? 1 : progress.current);
         break;
       case 'rooms':
         rooms();
         break;
+      case 'archiveVoice':
+        audio.say('archive');
+        break;
+      case 'archive':
+        archive();
+        break;
+      case 'workshop':
       case 'lab':
-        begin('lab');
+        begin(cmd);
         break;
       case 'help':
         help();
@@ -804,43 +862,35 @@
     for (const e of run.drain()) {
       if (e.name !== 'tip') audio.fx(e.name, pan(e.pos), e.strength, e.via);
       world.event(e);
+      if (e.wrongEar) audio.react?.('wrongEar');
+      if (e.wrongOrder) audio.react?.('order');
+      if (e.name === 'fall' && e.player) audio.react?.('fall');
       if (e.text) message(e.text);
+      if (e.name === 'light' && !run.open) {
+        if (run.level.jetLocks?.includes(e.index))
+          message('Licht ' + (e.index + 1) + ' versorgt die Düse', 2);
+        else if (run.lit.length > 1) message('Licht ' + (e.index + 1) + ' gespeichert', 1.8);
+      }
       if (e.name === 'paper' && !progress.paper.includes(run.level.id)) {
         progress.paper.push(run.level.id);
         persist();
-        const items = [
-          'Zweiter Frühstücksteller',
-          'Zwei linke Pfoten',
-          'Dosenpfand',
-          'Kosten für Tischkante',
-          'Wäsche ohne Garantie',
-          'Zuschlag für Nachschlag',
-          'Luftpost',
-          'Vier Flugsocken',
-          'Doppelte Buchung',
-          'Mikrofon mit Fell',
-          'Anrufbeantworter',
-          'Schonwaschgang',
-          'Schallschutz für Martin',
-          'Klarspüler',
-          'Nachtzuschlag',
-          'Miete für Arbeitsplatte',
-          'Dosenöffner',
-          'Verpackung gratis',
-        ];
         message(
           'Bon ' +
             num(run.level.id) +
             ' · ' +
-            items[run.level.id - 1] +
+            receipts[run.level.id - 1] +
             ' · ' +
             progress.paper.length +
-            '/18',
+            '/' +
+            total,
           3.8,
         );
-        if (progress.paper.length === 18) message('Alle Kassenbons · Papierhut freigeschaltet!', 4);
+        if (progress.paper.length === 18) message('18 Kassenbons · Papierhut freigeschaltet!', 4);
+        if (progress.paper.length === total)
+          message('Alle Bons · Geheimakte in der Kammerwahl geöffnet!', 4);
       }
       if (e.name === 'gate0' || e.name === 'gate1') {
+        if (run.paired && $('alert').textContent === 'Jetzt die zweite Klappe setzen') alertEnd = 0;
         const i = Number(e.name.at(-1)),
           gate = run.gates[i];
         const panel = run.panels[gate.index];
@@ -874,6 +924,8 @@
     let str = '';
     if (t) str = t;
     else if (run.pending > 0) str = 'Abwurf in ' + Math.ceil(run.pending) + ' …';
+    else if (run.echoHere() !== -1 && run.echoHere() !== run.echoPad)
+      str = touch ? 'Miau hinterlässt Echo-Ted' : keyName(keys.meow) + '  ·  Echo-Ted hier lassen';
     else if (run.held)
       str = touch
         ? 'Dose ablegen oder stossen'
@@ -904,6 +956,8 @@
       run.gates.some((g) => g.pos.distanceTo(run.eye) < 2)
     )
       str = touch ? 'In die Klappe miauen' : keyName(keys.meow) + '  ·  In die Klappe miauen';
+    if (!str && blackout() && run.time > run.voiceUntil + 3.3)
+      str = touch ? 'Miau schaltet das Licht ein' : keyName(keys.meow) + '  ·  Licht einschalten';
     if (!str && run.time > 40 && run.time % 38 < 4 && !run.open)
       str = touch ? 'Tipp gesucht? Tippe auf ?' : keyName(keys.hint) + '  ·  Diana um einen Tipp bitten';
     if ($('tip').textContent !== str) $('tip').textContent = str;
@@ -925,6 +979,7 @@
           ' ' +
           goal('Durchgänge ' + run.player.warps, true),
       );
+    else if (mode === 'workshop') parts.push(goal('Flug', run.flights > 0));
     else if (mode !== 'story')
       parts.push(goal(mode === 'daily' ? 'Napf ' + (round + 1) + ' / 3' : 'Nacht ' + (round + 1), false));
     if (run.pads.length)
@@ -940,6 +995,16 @@
           run.player.warps >= l.warps,
         ),
       );
+    if (l.flights)
+      parts.push(
+        goal('Flug ' + Math.min(l.flights, run.flights) + '/' + l.flights, run.flights >= l.flights),
+      );
+    if (l.canFlights) parts.push(goal('Luftpost', run.canFlights >= l.canFlights));
+    if (run.lit.length) {
+      const n = run.lit.filter(Boolean).length;
+      parts.push(goal('Licht ' + n + '/' + run.lit.length, n === run.lit.length));
+    }
+    if (l.echo) parts.push(goal('Echo', run.echoPad !== -1));
     if (l.canWarps) parts.push(goal('Dosentransport', run.canWarps >= l.canWarps));
     if (run.paper) parts.push(goal('Bon', true));
     const goals = parts.join('');
@@ -1247,11 +1312,16 @@
     const aim = world.draw(modal ? 0 : dt, aspect, {
       ...options,
       next,
-      hat: progress.paper.length === 18,
+      hat: progress.paper.length >= 18,
       talking: !!voice,
+      blackout: blackout(),
       nested: options.quality === 'high' || loadScale > 0.72,
     });
-    if (!modal) refreshHud(aim);
+    if (!modal) {
+      if (world.ted.groom > 0.55 && !world.wasGrooming) audio.react?.('groom');
+      world.wasGrooming = world.ted.groom > 0.55;
+      refreshHud(aim);
+    }
     marker();
   }
   canvas.addEventListener('webglcontextlost', (e) => {

@@ -95,6 +95,8 @@ for (const name of [
   'assets/cast/three.min.js',
   'purrtal/model.js',
   'purrtal/levels.js',
+  'purrtal/voices.js',
+  'purrtal/voices2.js',
   'purrtal/sound.js',
 ])
   vm.runInContext(fs.readFileSync(require.resolve('../' + name), 'utf8'), ctx, { filename: name });
@@ -244,4 +246,208 @@ test('No Web Audio or stereo panner is required to run a room', (t) => {
   } finally {
     ctx.window.AudioContext = native;
   }
+});
+
+test('All 36 intercom scripts, asides and both finales include a local clip for each timed caption', () => {
+  const { lines, samples } = ctx.window.PurrAudioBank;
+  for (let i = 1; i <= 36; i++) {
+    for (const type of ['intro', 'hint', 'solved']) assert.ok(lines[i + '.' + type]?.length);
+  }
+  for (const type of [
+    'jet',
+    'light',
+    'echo',
+    'fall',
+    'flight',
+    'groom',
+    'wait',
+    'paper',
+    'wrongEar',
+    'order',
+    'carry',
+    'rebound',
+    'warp',
+    'parcel',
+  ]) {
+    for (let i = 0; i < 2; i++) assert.ok(lines['react.' + type + i]?.length);
+  }
+  for (const parts of Object.values(lines)) {
+    for (const [clip, text, length] of parts) {
+      assert.ok(text.trim() && length >= 0.15 && length < 8, clip);
+      assert.ok(Buffer.from(samples[clip], 'base64').length > 700, clip);
+    }
+  }
+  assert.match(JSON.stringify(lines['18.solved']), /Luftpost/);
+  assert.match(JSON.stringify(lines.final), /Sechsunddreissig/);
+  assert.match(JSON.stringify(lines.archive), /Karton/);
+});
+
+test('One optional aside waits for the intro, respects pause, rotates takes and yields to hints or a win', (t) => {
+  const { a } = start(t, 19);
+  const captions = [];
+  a.caption = (...args) => captions.push(args);
+  const advance = (duration) => {
+    a.ctx.currentTime += duration;
+    a._tick();
+  };
+  const intro = a.say('intro');
+  a.fx('paper');
+  a.fx('jet');
+  a.fx('jet');
+  assert.equal(a.dialog.key, '19.intro');
+  assert.equal(a.pendingReply.kind, 'jet');
+  a.pause(true);
+  advance(30);
+  assert.equal(a.dialog.index, 0);
+  a.pause(false);
+  advance(0.21);
+  advance(intro + 0.14);
+  assert.equal(a.dialog.key, 'react.jet0');
+  advance(0.29);
+  assert.equal(captions.at(-1)[1], 'Die Ohren bitte anlegen.');
+  assert.equal(a.react('groom'), false);
+  advance(5);
+  assert.equal(a.react('paper'), false);
+  advance(55);
+  assert.equal(a.react('jet'), false);
+  a.room(20);
+  a.fx('jet');
+  advance(0.2);
+  assert.equal(a.dialog.key, 'react.jet1');
+  a.say('hint');
+  a.fx('echo');
+  assert.equal(a.dialog.key, '20.hint');
+  assert.equal(a.pendingReply, null);
+  advance(12);
+  a.fx('light');
+  a.say('solved');
+  advance(10);
+  assert.equal(a.pendingReply, null);
+  assert.equal(a.react('groom'), false);
+  a.room(36);
+  a.fx('echo');
+  assert.equal(a.pendingReply.kind, 'echo');
+  a.menu();
+  assert.equal(a.pendingReply, null);
+  assert.equal(a.react('wrongEar'), false);
+});
+
+test('Motion comments require sustained motion, a long hold or actual stillness', (t) => {
+  const { a, run } = start(t, 3);
+  const step = (n) => {
+    for (let i = 0; i < n; i++) a.spatial(run, 0.05);
+  };
+  run.player.grounded = false;
+  run.player.v.y = -7;
+  step(16);
+  assert.equal(a.pendingReply, null);
+  step(4);
+  assert.equal(a.pendingReply.kind, 'flight');
+  run.player.grounded = true;
+  run.player.v.y = 0;
+  step(1);
+  a.ctx.currentTime += 0.24;
+  a._tick();
+  assert.equal(a.dialog, null);
+  run.held = run.cans[0];
+  step(124);
+  assert.equal(a.pendingReply.kind, 'carry');
+  a.room(3);
+  run.held = null;
+  for (let j = 0; j < 31; j++) {
+    run.yaw += 0.5;
+    step(20);
+  }
+  assert.equal(a.pendingReply, null);
+  step(592);
+  assert.equal(a.pendingReply.kind, 'wait');
+});
+
+test('Airmail, archive and night shift have independent acoustic spaces and moving machine sources', (t) => {
+  const { a, run } = start(t, 19);
+  const modes = new Set();
+  for (const id of [1, 7, 13, 19, 25, 31, 36]) {
+    a.room(id);
+    modes.add(a.wall.frequency.value);
+    assert.equal(a.stage, Math.ceil(id / 6));
+    a._machine(0.5);
+    for (let n = 0; n < 64; n++) {
+      a._score(a.nextBeat);
+      assert.ok(Number.isFinite(a.nextBeat));
+    }
+  }
+  assert.equal(modes.size, 6);
+  a.room(19);
+  a.spatial(run, 0.05);
+  assert.equal(a.motion.mode, 'jet');
+  const hiss = a.machineNoise.gain.value;
+  a.room(25);
+  const optics = new Run(levels[24]);
+  a.spatial(optics, 0.05);
+  assert.equal(a.motion.mode, 'beam');
+  assert.ok(a.machineNoise.gain.value < hiss);
+  const motor = a.motor.frequency.value;
+  optics.lit[0] = true;
+  for (let n = 0; n < 6; n++) a.spatial(optics, 0.05);
+  assert.equal(a.motion.mode, 'lit');
+  assert.equal(a.motion.phase, 'progress');
+  assert.notEqual(a.motor.frequency.value, motor);
+  const notes = [];
+  a._tone = (...args) => notes.push(args);
+  for (const [name, strength] of [
+    ['jet', 1],
+    ['jet', 0.6],
+    ['light', 1],
+    ['echo', 1],
+  ]) {
+    notes.length = 0;
+    a.ctx.currentTime += 0.4;
+    a.fx(name, 0.55, strength);
+    assert.ok(notes.length >= 2 && notes.some((n) => n[6] === 0.55), name);
+    const count = notes.length;
+    a.fx(name, 0.55, strength);
+    assert.equal(notes.length, count);
+  }
+});
+
+test('Without a decoder, muted and fallback clients still receive captions for new reactions and the archive', (t) => {
+  const seen = [];
+  const a = new PurrSound((...args) => seen.push(args));
+  t.after(() => a.dispose());
+  a.settings({ music: 0, voice: 0, effects: 0 });
+  let time = 0;
+  a._time = () => time;
+  a.room(36);
+  a.fx('echo');
+  time = 0.2;
+  a._tick();
+  time = 0.5;
+  a._tick();
+  assert.equal(seen.at(-1)[1], 'Ah, die Zweitbesetzung.');
+  a.say('archive');
+  time += 0.55;
+  a._tick();
+  assert.equal(seen.at(-1)[1], 'Streng vertraulich.');
+  a.say('final');
+  time += 0.55;
+  a._tick();
+  assert.match(seen.at(-1)[1], /Sechsunddreissig/);
+});
+
+test('A slow first render does not swallow the first intercom sentence or its queued reply', (t) => {
+  const { a } = start(t, 19);
+  const seen = [];
+  a.caption = (speaker, text) => seen.push(text);
+  const duration = a.say('intro');
+  a.fx('jet');
+  a.ctx.currentTime += 9;
+  a._tick();
+  assert.equal(a.dialog.index, 0);
+  assert.equal(a.pendingReply.kind, 'jet');
+  a.ctx.currentTime += 0.52;
+  a._tick();
+  assert.equal(seen[0], 'Die Dose ist leer.');
+  a.ctx.currentTime += duration;
+  a._tick();
+  assert.equal(a.dialog.key, 'react.jet0');
 });
