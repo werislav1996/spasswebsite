@@ -34,11 +34,14 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
     const m=sign('❯',x,rise+.044,-10.4,.54,.62,'#596a70','#ffca56');
     m.rotation.set(-west,0,Math.PI);
   }
-  for(const z of [-9.61,-11.23]){
-    box(-28.61,4.33,z,.27,3.24,1.56,metal);
-    for(let i=0;i<9;i++)box(-28.464,4.33,z-.69+i*.17,.017,3.14,.012,0x91a7aa);
-  }
-  strip(-28.43,4.35,-10.42,.042,3.13,.075,0x93facc);
+  const panel=new T.BoxGeometry(.12,3.17,1.62);
+  const liftDoors=[-1,1].map(side=>{
+    const m=new T.Mesh(panel,new T.MeshPhongMaterial({color:0x73868b,shininess:38}));
+    scene.add(m);m.position.set(-28.47,4.32,-10.42+side*.814);
+    const bar=new T.Mesh(new T.BoxGeometry(.025,2.83,.04),new T.MeshBasicMaterial({color:0xb8ffcf}));
+    m.add(bar);bar.position.set(.066,0,-side*.71);return m;
+  });
+  box(-28.69,4.33,-10.42,.18,3.24,3.55,navy);
   sign('▲    09    /    TOWER',-28.36,6.04,-10.4,3.62,.58,'#0a1e29','#afffe5',west);
   sign('LEVEL  01',-28.4,4.45,-13.21,1.28,.39,'#293e49','#ffdc87',west);
   sign('↓    SORTIERUNG    /    141',-21.2,5.33,-17.8,5.94,.77,'#d3a43f','#151d27');
@@ -46,11 +49,15 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
   block(-21.23,-17.02,5.65,1.28,.69,navy,rise);
   box(-21.23,3.47,-17.02,5.58,.09,1.28,steel);
   for(let i=0;i<25;i++)box(-23.88+.22*i,3.54,-17.02,.193,.057,1.18,0x243744);
-  for(const [x,c] of [[-23,teal],[-21.32,gold],[-19.71,0x9e3836]]){
-    box(x,3.83,-17,.94,.54,.63,c);
-    box(x,4.14,-17,.28,.095,.105,navy);
-    box(x,3.91,-16.67,.29,.18,.04,cream);
-  }
+  const beltBags=[teal,gold,0x9e3836].map(c=>{
+    const bag=new T.Group();scene.add(bag);
+    for(const [y,z,w,h,d,color] of [[3.83,0,.94,.54,.63,c],[4.14,0,.28,.095,.105,navy],[3.91,.33,.29,.18,.04,cream]]){
+      const m=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}));
+      m.position.set(0,y,z);bag.add(m);
+    }
+    return bag;
+  });
+  let travel=0;
   for(const x of [-27.35,-26.24,-25.13,-24.02,-22.91,-21.8]){
     box(x,4.01,-6.55,1.04,2.6,.73,metal);
     box(x,4.06,-6.95,.94,2.37,.085,teal);
@@ -63,8 +70,23 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
   const gate=new T.Mesh(new T.BoxGeometry(.14,3.08,3.5),new T.MeshLambertMaterial({color:0x284551}));
   gate.position.set(-16,4.25,-10.42);scene.add(gate);
   const status=sign('NUR MIT BORDPASS',-15.85,4.3,-10.42,2.91,.53,'#812c2c','#fff1d5',west);
-  return (pass,p,calm,dt)=>{
-    const open=pass&&Math.hypot(p.x+16,p.z+10.42)<6.5;
+  return (pass,p,calm,dt,ted,story)=>{
+    const inRoom=pass&&p.x<-10;
+    const liftOpen=inRoom&&!story.towerDone&&Math.hypot(p.x+27.22,p.z+10.42)<3.7;
+    liftDoors.forEach((m,i)=>{
+      m.visible=inRoom;
+      const target=-10.42+(i?1:-1)*(liftOpen?2.38:.814);
+      m.position.z+=(target-m.position.z)*(calm?1:1-Math.exp(-dt*7));
+    });
+    if(inRoom&&!story.beltJam&&!calm)travel=(travel+dt*.68)%5.58;
+    beltBags.forEach((bag,i)=>{
+      bag.visible=inRoom;
+      const k=(travel+i*1.86+.88)%5.58;
+      bag.position.set(-24.02+k,0,-17);
+      bag.scale.x=Math.max(.001,Math.min(1,k*2,(5.58-k)*2));
+    });
+    const assisted=ted&&Math.hypot(ted.x+16,ted.z+10.42)<1.58;
+    const open=pass&&(assisted||Math.hypot(p.x+16,p.z+10.42)<4.1);
     gate.position.z+=((-10.42+(open?3.84:0))-gate.position.z)*(calm?1:Math.min(1,dt*12));
     status.position.z=gate.position.z;
     gate.visible=status.visible=gate.position.z< -6.8;

@@ -11,11 +11,11 @@ function open(profile){
   if(profile)storage.set(key,JSON.stringify(profile));
   const localStorage={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};
   const $=id=>{
-    if(!elements.has(id))elements.set(id,{hidden:false,style:{},nextElementSibling:{}});
+    if(!elements.has(id))elements.set(id,{type:id==="keepTask"?"checkbox":"range",hidden:false,style:{},nextElementSibling:{}});
     return elements.get(id);
   };
   const window={boardingGear:Array(8),addEventListener(){}};
-  const document={documentElement:{style:{setProperty(){}}}};
+  const document={body:{classList:{toggle(){}}},documentElement:{style:{setProperty(){}}}};
   vm.runInNewContext(source,{window,localStorage,document,innerHeight:700});
   const book=window.createFlightBook({$,chapters:Array(8).fill('Chapter'),chapterFor:s=>s,foes:[{}],onStart(){},onChange(){}});
   return {book,$,read:()=>JSON.parse(storage.get(key))};
@@ -65,4 +65,23 @@ test('practice never replaces a checkpoint or awards a record',()=>{
   assert.equal(book.checkpoint(t,4),false);
   book.finish(t.story,85,t.stats,true);
   assert.deepEqual(read(),before);
+});
+
+test('older profiles keep their checkpoint when display preferences are changed',()=>{
+  const run=save(false,38),a=open({revision:5,prefs:{music:19},run});
+  assert.equal(a.$('touchAlpha').value,'75');
+  assert.equal(a.$('cameraMotion').value,'70');
+  assert.equal(a.$('keepTask').checked,false);
+  a.$('keepTask').checked=true;
+  a.$('keepTask').onchange();
+  a.$('touchAlpha').value='55';
+  a.$('touchAlpha').onchange();
+  a.$('cameraMotion').value='0';
+  a.$('cameraMotion').onchange();
+  const b=open(a.read());
+  assert.equal(b.$('touchAlpha').value,'55');
+  assert.equal(b.$('cameraMotion').value,'0');
+  assert.equal(b.$('keepTask').checked,true);
+  assert.equal(b.$('music').value,'19');
+  assert.equal(b.read().run.clock,38);
 });

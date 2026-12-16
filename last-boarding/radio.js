@@ -1,6 +1,30 @@
 'use strict';
 // Locally synthesised German cast. One compressed radio reel, no remote speech service.
+window.boardingLines={
+  contact:["General Ted", "Martin, hörst du mich?", 0.0, 2.24606],
+  arrival:["Martin", "Laut und deutlich. Ich sehe die Maschine.", 2.36606, 3.14581],
+  greeting:["General Ted", "Da bist du ja! Folge mir zum Schalter.", 5.63187, 3.23025],
+  lunch:["Martin", "Ted, warum fliegt dein Mittagessen nach Mallorca?", 8.98212, 3.2225],
+  answer:["General Ted", "Genau das will ich auch wissen.", 12.32462, 1.89769],
+  welcome:["Kapitänin Diana", "Willkommen an Bord. Nur für Katzen mit gültigem Ticket!", 14.34231, 3.86844],
+  pass:["General Ted", "Bleib kurz hier. Ich öffne die Tür.", 18.33075, 3.02244],
+  lift:["General Ted", "Ich halte den Lift. Komm rein!", 21.47319, 2.69919],
+  quiet:["Martin", "Der ganze Flughafen steht still. Wegen sechs Dosen?", 24.29237, 3.89125],
+  doses:["General Ted", "Sechs Dosen Lachs, Martin. Ein wichtiger Unterschied.", 28.30363, 4.39069],
+  wait:["General Ted", "Ich warte hier auf dich. Folge meiner Stimme!", 32.81431, 3.37494],
+  find:["General Ted", "Eine goldene Pfote! Wo hast du die denn gefunden?", 36.30925, 3.68175],
+  kitten:["General Ted", "Die Kleine kommt mit. Ich kümmere mich um sie.", 40.111, 3.35756],
+  rolling:["Martin", "Der Flieger bewegt sich schon!", 43.58856, 1.82737],
+  evacuate:["Durchsage", "Terminal B wird geräumt. Folgen Sie den grünen Leuchten.", 45.53594, 4.16231],
+  bridge:["General Ted", "Die Brücke ist offen. Ich gehe vor!", 49.81825, 2.97713],
+  burger:["Martin", "Ein Burger vor dem Abflug musste sein.", 52.91537, 2.37812],
+  bite:["General Ted", "Ich hab dich gesehen, Martin. Keinen Bissen für mich?", 55.4135, 4.3015],
+  cabin:["General Ted", "Ich bleibe an der Tür. Hol den Koffer!", 59.835, 3.10381],
+  reply:["Kapitänin Diana", "Die nächste Maschine nehme ich ohne euch.", 63.05881, 2.30206]
+};
 window.cabinRadio=function(duck){
+  const extra=new Map(Object.values(boardingLines).map(([,line,...times])=>[line,times]));
+  const reels=new Map();
   const clips={
   "Geh zur Markierung, wenn du bereit bist.": [
     0.0,
@@ -291,7 +315,7 @@ window.cabinRadio=function(duck){
     3.7479
   ]
 };
-  let reel=null,source=null,token=0,available=0,tail=null;
+  let source=null,token=0,available=0,tail=null;
   function finish(ctx,gain){
     const t=ctx.currentTime;
     if(!tail){
@@ -311,18 +335,20 @@ window.cabinRadio=function(duck){
     if(source){source.stop();source=null;}
   }
   async function say(ctx,line,gain,who='',direction=0){
-    if(!ctx||!clips[line]||!gain)return;
+    const times=extra.get(line)||clips[line];
+    if(!ctx||!times||!gain)return;
+    const url=extra.has(line)?'dispatch.mp3?v=6.0':'radio.mp3?v=4.0';
     if(source&&ctx.state==='running'&&ctx.currentTime>available)finish(ctx,gain);
     cancel();const id=token;
     try{
       // Preserve the mono reel at its native rate on devices with a 48 kHz output.
-      reel??=fetch('radio.mp3?v=4.0').then(r=>r.arrayBuffer()).then(b=>{
+      if(!reels.has(url))reels.set(url,fetch(url).then(r=>r.arrayBuffer()).then(b=>{
         const decoder=window.OfflineAudioContext?new OfflineAudioContext(1,1,16000):ctx;
         return decoder.decodeAudioData(b);
-      });
-      const data=await reel;
+      }));
+      const data=await reels.get(url);
       if(token!==id||ctx.state!=='running')return;
-      const [start,duration]=clips[line],vol=ctx.createGain(),speaker=ctx.createBufferSource();
+      const [start,duration]=times,vol=ctx.createGain(),speaker=ctx.createBufferSource();
       speaker.buffer=data;
       const pa=who==='Durchsage'||line.startsWith('Achtung.')||line.startsWith('Letzter Aufruf für');
       const ted=who==='General Ted',diana=who.includes('Diana');
@@ -338,7 +364,7 @@ window.cabinRadio=function(duck){
       }else vol.connect(ctx.destination);
       duck(true);source=speaker;speaker.start(Math.max(ctx.currentTime,available),start,duration);
       speaker.onended=()=>{vol.disconnect();if(source===speaker){source=null;duck(false);}};
-    }catch{reel=null;duck(false);}
+    }catch{reels.delete(url);if(token===id)duck(false);}
   }
   return {say,cancel};
 };

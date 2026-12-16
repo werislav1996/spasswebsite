@@ -3,6 +3,7 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let height=0,lift=0,crouch=0,duck=false,stepUp=0,land=0,reach=0,gesture=0,breath=0;
   const hand=new T.Group();camera.add(hand);
+  let use='press';
   const cloth=new T.MeshLambertMaterial({color:0x5c6250}),leather=new T.MeshLambertMaterial({color:0x322e29});
   const shape=new T.SphereGeometry(.5,10,7);
   function palm(x,y,z,w,h,d,mat,tilt=0){
@@ -12,6 +13,15 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   palm(0,0,-.03,.113,.062,.15,leather);
   for(let i=0;i<4;i++)palm(.035-i*.024,0,-.115,.024,.034,.122-i*.009,leather,.19);
   palm(.056,.005,-.045,.042,.049,.09,leather,.4);
+  const card=document.createElement('canvas');card.width=256;card.height=144;
+  const ink=card.getContext('2d');
+  ink.fillStyle='#fff3cd';ink.fillRect(0,0,256,144);ink.fillStyle='#0d424a';ink.fillRect(0,0,256,42);
+  ink.fillStyle='#ffcf6b';ink.font='bold 26px Arial';ink.fillText('TED AIRWAYS',10,31);
+  ink.fillStyle='#132b34';ink.font='bold 39px monospace';ink.fillText('141   B7',10,86);
+  for(let i=0;i<45;i++)ink.fillRect(10+5*i,95,i%3+1,36);
+  const map=new T.CanvasTexture(card);map.colorSpace=T.SRGBColorSpace;
+  const pass=new T.Mesh(new T.PlaneGeometry(.168,.094),new T.MeshBasicMaterial({map,side:T.DoubleSide}));
+  pass.rotation.set(-.43,.16,-.32);pass.position.set(.055,.066,-.137);hand.add(pass);
   hand.visible=false;
   function toggle(value=!duck){duck=value;$('duck').setAttribute('aria-pressed',String(duck));}
   function jump(){
@@ -43,12 +53,15 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     if(!top&&stepUp<.002)stepUp=0;
   }
   function pose(dt,action,hide){
-    const want=hide?0:Math.max(gesture>0?Math.sin(gesture/.42*Math.PI):0,action?Math.min(1,action*5):0);
+    const want=hide?0:Math.max(gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
     reach=calm?0:reach+(want-reach)*Math.min(1,dt*15);
     hand.visible=reach>.035&&!hide;
     if(hand.visible){
       hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
+      pass.visible=use==='ticket'&&gesture>0;
       hand.rotation.set(.24,-.28,.43+.14*reach);
+      if(pass.visible)hand.rotation.z=.11;
+      if(gesture>0&&use==='lift')hand.rotation.x-=.45*reach;
       for(let i=0;i<4;i++){
         const digit=hand.children[i+2],bend=(i?1.03:.28)*reach;
         digit.rotation.x=.19-bend;digit.position.y=-.031*Math.sin(bend);
@@ -56,7 +69,7 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
       }
     }
   }
-  return {jump,toggle,reset,tick,footing,pose,grab:()=>{gesture=.42;},
+  return {jump,toggle,reset,tick,footing,pose,grab:(type='press')=>{use=type;gesture=type==='ticket'?.89:.42;},
     get y(){return height+stepUp-.47*crouch-(calm?0:Math.sin(land*Math.PI)*.068);},
     get crouching(){return crouch;},get low(){return duck;}};
 };

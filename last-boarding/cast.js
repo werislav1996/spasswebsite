@@ -210,20 +210,22 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       if(mouth){
         mouth.visible=talking&&!calm;mouth.scale.set(.064,.003+Math.abs(sin(time*16))*.011,.008);
       }
-      const stride=calm?0:sin(time*(heavy?6:9)+phase)*move;
+      const cycle=time*(heavy?6:cameo?10.2:8.7)+phase;
+      const stride=calm?0:sin(cycle)*move;
+      const lift=calm?0:Math.cos(cycle)*move;
       const breath=calm?0:sin(time*2.7+phase),ready=alert?1:0;
       const drop=fall*fall*(3-2*fall),flinch=calm?0:hit;
       const h=joints[hips],chest=joints[body];
-      h.position.y=centers[hips].y+.027*Math.abs(stride)+breath*.006-.74*drop;
+      h.position.y=centers[hips].y+.034*Math.abs(lift)+breath*.006-.74*drop;
       h.rotation.set(-drop*1.42,-stride*.088,drop*.21+stride*.042+flinch*.085);
       chest.rotation.set(-flinch*.15+.04*ready,.095*stride-.075*ready,.067*flinch);
       joints[head].rotation.set(-.025+breath*.022-.09*flinch,calm?0:.104*sin(time*1.84+phase)*(1-ready),.031*stride);
       for(const leg of legs){
-        const step=stride*leg.side;
+        const step=stride*leg.side,swing=Math.max(0,-lift*leg.side)*(1-drop);
         joints[leg.thigh].rotation.x=step*.47-.3*drop;
-        joints[leg.shin].rotation.x=Math.max(0,-step)*.62+drop*.71;
+        joints[leg.shin].rotation.x=Math.max(0,-step)*.32+swing*.44+drop*.71;
         joints[leg.thigh].rotation.z=leg.side*(.052+ready*.065+flinch*.08);
-        joints[leg.shin].position.y=centers[leg.shin].y-centers[leg.thigh].y+.042*Math.max(0,-step);
+        joints[leg.shin].position.y=centers[leg.shin].y-centers[leg.thigh].y+.047*swing;
       }
       for(const arm of arms){
         joints[arm.shoulder].rotation.x=.057*stride*arm.side-.102*ready-.087*shot+drop*.62;

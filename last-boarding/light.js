@@ -208,6 +208,10 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             outgoingLight*=.71+.45*texture2D(tedGrain,faceUV*2.6).r;
           }
         }
+        float value=dot(outgoingLight,vec3(.2126,.7152,.0722));
+        vec3 grade=mix(vec3(value),outgoingLight,.83);
+        grade*=mix(vec3(.86,.97,1.06),vec3(1.08,1.014,.893),smoothstep(.05,.82,value));
+        outgoingLight=max(vec3(0.),grade*1.045-.008);
         #include <opaque_fragment>
       `);
     };

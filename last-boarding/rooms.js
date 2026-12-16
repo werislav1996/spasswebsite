@@ -6,7 +6,7 @@ window.boardingRoom=function({T,renderer,calm},tower){
   scene.background=new T.Color(tower?0xffdfa3:0x29393b);
   scene.fog=new T.FogExp2(tower?0xffd2a2:0x526264,tower?.011:.025);
   const key=new T.DirectionalLight(0xffe0ad,2.3);key.position.set(7,14,5);
-  scene.add(key,new T.HemisphereLight(0xd1eeff,0x827468,1.82));
+  const fill=new T.HemisphereLight(0xd1eeff,0x827468,1.82);scene.add(key,fill);
   const amber=0xffbe46,iron=0x415257,light=0xf9f9da,ink=0x13252a,blue=0x377b84;
   const box=new T.BoxGeometry(),sphere=new T.SphereGeometry(.5,14,10);
   const batch=new T.InstancedMesh(box,new T.MeshLambertMaterial(),1200);
@@ -42,11 +42,16 @@ window.boardingRoom=function({T,renderer,calm},tower){
   if(tower){
     // Glass cab high above the apron. The view down the runway stays continuous during the lift ride.
     const sky=new T.Mesh(new T.SphereGeometry(164,30,16),new T.ShaderMaterial({
-      side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`varying vec3 dir;void main(){vec3 n=normalize(dir);
+      uniforms:{storm:{value:0},time:{value:0}},side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:`varying vec3 dir;uniform float storm;uniform float time;
+        void main(){vec3 n=normalize(dir);
         float d=distance(n,normalize(vec3(.39,.1,-1.)));
         vec3 col=mix(vec3(1.,.63,.32),vec3(.095,.33,.56),smoothstep(-.03,.44,n.y));
-        gl_FragColor=vec4(col+vec3(1.,.71,.4)*(.024/(d+.01)+1.-smoothstep(.04,.044,d)),1.);
+        vec2 q=n.xz*13.+vec2(time*.17,5.*n.y);
+        float band=sin(q.x+sin(q.y))*.5+.5*sin(q.x*.36-q.y*2.6);
+        vec3 cloud=mix(vec3(.42,.47,.54),vec3(.046,.088,.15),smoothstep(-.18,.55,n.y+.078*band));
+        vec3 sun=vec3(1.,.71,.4)*(.024/(d+.01)+1.-smoothstep(.04,.044,d));
+        gl_FragColor=vec4(mix(col+sun,cloud+sun*.055,storm),1.);
         #include <colorspace_fragment>
       }`}));
     scene.add(sky);
@@ -92,10 +97,25 @@ window.boardingRoom=function({T,renderer,calm},tower){
     const doors=[-1,1].map(s=>piece(s*1.8,1.78,3,3.62,3.9,.15,iron));
     for(const s of [-1,1])bar(s*2.85,1.8,3,2,4,.26,ink);
     const plane=piece(0,0,0,9,1.4,1.5,light,sphere);
+    const rainGeo=new T.BufferGeometry(),rain=[];
+    for(let i=0;i<340;i++){
+      const x=Math.random()*23-11.5,y=Math.random()*14,z=-6-Math.random()*4;
+      rain.push(x,y,z,x+.043,y+.22,z);
+    }
+    rainGeo.setAttribute('position',new T.Float32BufferAttribute(rain,3));
+    const shower=new T.LineSegments(rainGeo,new T.LineBasicMaterial({transparent:true,color:0xe3f4ff,opacity:.26,depthWrite:false}));
+    shower.frustumCulled=false;scene.add(shower);
     const pos=new T.Vector3();
     staticCount=batch.count;glowCount=glow.count;
     return function({t,stage,walk,x,z,yaw,nodes,zoom,selection,tool,top,bottom,point}){
       const a=aspect(),w=innerWidth,h=innerHeight;
+      const blackout=stage===2;
+      const storm=stage>=2?.98:Math.min(.91,.33+t*.046);
+      sky.material.uniforms.storm.value=storm;sky.material.uniforms.time.value=calm?0:t;
+      shower.visible=!calm;shower.position.y=-(t*6.7%7);
+      key.intensity=blackout?.32:1.85;fill.intensity=blackout?.36:1.47;
+      glow.material.color.setHex(blackout?0x392421:0xfff6e9);
+      scene.fog.color.setHex(stage>=2?0x718394:0xd4c2aa);
       const open=calm||stage?1:Math.min(1,Math.max(0,(t-.38)*1.28));
       floorIndicator.visible=open<1;
       floorIndicator.scale.x=.32+open*2.56;
@@ -105,7 +125,7 @@ window.boardingRoom=function({T,renderer,calm},tower){
       bar(px,py,-54,2,.19,13,light);bar(px-3.32,py+.69,-54,1.42,1.65,.28,blue,.48);
       bar(px+1,py,-53.25,5,.21,.15,blue);
       const scan=nodes.length>0;
-      const base=scan?-3.15:walk?z:4.6,side=scan?0:x;
+      const base=scan?-3.15:walk?z:stage>=2?-.64:4.6,side=scan?0:x;
       const travel=stage||calm?0:Math.max(0,1-t/.72);
       cam.position.set(side,scan?2.25:1.61-travel*.67+(calm?0:.016*Math.sin(z*6)),base);
       cam.rotation.set(scan?-.198:-.055,walk?yaw:0,0,'YXZ');
@@ -178,11 +198,20 @@ window.boardingRoom=function({T,renderer,calm},tower){
   staticCount=batch.count;glowCount=glow.count;
   return function({t,u,cards,round,marked,chosen,colors,lanes,top,height}){
     cam.aspect=aspect();cam.fov=2*Math.atan(4.2/6.5/cam.aspect)*180/Math.PI;
-    cam.position.set(0,2.93,6.45);cam.rotation.x=-.176;
+    const entering=calm?0:Math.max(0,1-t/.82)**2;
+    cam.position.set(0,2.93+.3*entering,6.45+entering*.94);cam.rotation.x=-.176-.034*entering;
+    const jam=round===2&&marked!==null;
+    key.color.setHex(jam?0xff6437:0xffe0ad);
+    key.intensity=jam?1.36:2.12;
+    for(let i=0;i<3;i++){
+      const bright=jam?0xff5645:marked===i?0xa2ffc1:0xf8c567;
+      bar((i-1)*2.8,3.28,-13.55,2.35,.069,.12,bright,0,true);
+      for(let j=0;j<7;j++)bar((i-1)*2.8-1.21,1.215,2.06-j*2.1,.06,.035,.25,bright,0,true);
+    }
     cam.updateProjectionMatrix();cam.updateMatrixWorld();
     for(let i=0;i<3;i++){
       const x=(i-1)*2.8;
-      for(let j=0;j<37;j++)bar(x,1.04,3-j*.43+(t*1.4)%.43,2.28,.03,.048,0x687878);
+      for(let j=0;j<37;j++)bar(x,1.04,3-j*.43+(jam?0:(t*1.4)%.43),2.28,.03,.048,0x687878);
       for(let b=0;b<2;b++){
         const obj=cases[i*2+b],bag=cards[round+b]?.bags[i];
         obj.visible=!!bag;if(!bag)continue;

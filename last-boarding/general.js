@@ -94,6 +94,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     jaw.position.y=-.193-(talk&&!calm?.024*Math.abs(Math.sin(tick*15)):.001);
     jaw.scale.setScalar(talk?1:.001);
     paws[1].rotation.z=wave*.45;
+    paws[0].rotation.x=0;
     body.rotation.z=.038*stride;
     body.rotation.y=.078*stride;
     head.rotation.x=.036*Math.sin(tick*4)+(talk?.048*Math.sin(tick*15):0);
@@ -108,6 +109,9 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     if(scan){
       arms[1].rotation.x=-1.36+.17*Math.sin(tick*6);
       arms[1].rotation.z=.35;head.rotation.x=.14;
+      paws[1].rotation.x=.41*Math.sin(tick*5);
+    }else{
+      paws[1].rotation.x=0;
     }
     legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
     root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
@@ -123,7 +127,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,escort,towerDone,sorted,gate,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
     let x,z,y=0,walk=0,wave=0;
     if(stage===0){
       const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
@@ -145,9 +149,15 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       y=2.7;z=route==='cafe'?-16.21:route==='lounge'?-14.57:-7.88;
       x=route==='lounge'?-9.68:route?18.75:2.49;wave=1;
     }else if(stage===4&&pass&&!sorted){
-      y=2.7;x=towerDone?-22.61:-27.23;z=towerDone?-15.6:-9.41;wave=1;
+      const atDoor=player.x>-13.45&&!towerDone;
+      y=2.7;
+      x=atDoor?-14.96:beltJam?-25.24:towerDone?-22.61:-27.23;
+      z=atDoor?-10.42:beltJam?-8.15:towerDone?-15.6:-9.41;
+      wave=1;
     }else if(stage===4||stage===5){
-      y=2.7;x=-4.59;z=-17.49;
+      y=2.7;
+      x=stage===5?-6.64:-4.59;
+      z=stage===5?Math.max(-29.71,Math.min(-19.4,player.z-3.3)):-17.49;
       wave=stage===4||time-gateTime<2?1:.1;
     }else if((stage===6||stage===7)&&!carrying){
       x=-6.89;z=-30.1;y=2.7;wave=talking?1:.12;
@@ -163,9 +173,9 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       if(stage===4&&here.x>14&&x<0&&routePoints.length===0&&here.z< -12){
         routePoints.push([15,-16.68],[15,-10.47],[-4.6,-10.47]);
       }
-      if(stage===4&&x<-16&&here.x>-16&&routePoints.length===0){
+      if(stage===4&&pass&&!sorted&&x<=-14.9&&here.x>-16&&routePoints.length===0){
         if(here.z< -12)routePoints.push([-6.1,here.z],[-6.1,-10.4]);
-        routePoints.push([-17.4,-10.4]);
+        if(x<-16)routePoints.push([-17.4,-10.4]);
       }
       if(stage===4&&sorted&&here.x< -16&&routePoints.length===0){
         routePoints.push([-20.4,-10.4],[-14,-10.4],[-5.7,-10.4]);
@@ -179,11 +189,14 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       if(stage===4&&route==='lounge'&&!pass&&here.z>-9&&!routePoints.length){
         routePoints.push([-6,-6.48],[-6,-14.43]);
       }
+      if(stage===5&&here.z> -18.7&&!routePoints.length)routePoints.push([-6.2,-18.94]);
       if(stage===3&&here.z>4.35&&Math.abs(here.x)>1.86&&!routePoints.length)routePoints.push([x,5.15]);
       if(routePoints.length&&Math.hypot(here.x-routePoints[0][0],here.z-routePoints[0][1])<.22)routePoints.shift();
       const [u,v]=routePoints[0]||[x,z];
       const distance=Math.hypot(u-here.x,v-here.z);
-      const pace=stage===2&&!evacuated?3.8:stage===4?5.75:5.15;
+      const apart=Math.hypot(player.x-here.x,player.z-here.z);
+      const wait=stage===4&&!routePoints.length&&apart>6.5&&Math.hypot(player.x-u,player.z-v)>apart+.35;
+      const pace=wait?0:stage===2&&!evacuated?3.8:stage===4?5.75:5.15;
       const k=Math.min(1,dt*pace/Math.max(.001,distance));
       x=here.x+(u-here.x)*k;z=here.z+(v-here.z)*k;
       if(walkable&&stage===4&&!walkable(x,z)){
@@ -191,15 +204,17 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
         else if(walkable(here.x,z))x=here.x;
       }
       y=Math.max(0,Math.min(2.7,(4-z)*.3));
-      walk=Math.min(1,distance*2.9);
+      walk=wait?0:Math.min(1,distance*2.9);
+      if(wait)wave=.62+.29*Math.sin(time*4);
       if(walk>.5){turn=Math.atan2(u-here.x,v-here.z);wave=0;}
     }
     lastStage=stage;
     const dx=player.x-x,dz=player.z-z;
     if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){root.position.set(x,y,z);hide();return;}
     badge.visible=dx*dx+dz*dz>3;
-    const scan=stage===4&&walk<.4&&(gate||pass&&!sorted&&x< -16);
-    const face=scan?2.82:walk>.5&&!snap?turn:Math.atan2(dx,dz);
+    const atDoor=stage===4&&pass&&!towerDone&&Math.abs(x+15)<.86&&Math.abs(z+10.42)<1.05;
+    const scan=stage===4&&walk<.4&&(gate||atDoor||pass&&!sorted&&x< -16);
+    const face=scan?(atDoor?-Math.PI/2:2.82):walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
     place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan,
       scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(dx,dz)-face+Math.sin(delta)*.67)),

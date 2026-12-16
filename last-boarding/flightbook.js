@@ -1,7 +1,7 @@
 'use strict';
 window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
-  const defaults={dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
+  const defaults={touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
   const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[0,1],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;
   function valid(c){
@@ -71,7 +71,12 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   };
   const levels=['Entspannt','Normal','Veteran'];
   const format=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-  const size=()=>document.documentElement.style.setProperty('--size',Math.min(prefs.buttons/100,innerHeight<=390?1.05:1.15));
+  const size=()=>{
+    const css=document.documentElement.style;
+    css.setProperty('--size',Math.min(prefs.buttons/100,innerHeight<=390?1.05:1.15));
+    css.setProperty('--touch-alpha',Math.max(.35,Math.min(1,prefs.touchAlpha/100)));
+    document.body.classList.toggle('keep-task',prefs.keepTask);
+  };
   for(const [key,value] of Object.entries(prefs)){
     const el=$(key);
     if(!el)continue;

@@ -28,7 +28,40 @@ window.createBoardingSound=function(ctx){
   // The same theme moves between the distant terminal PA and the full-band cabin mix.
   const colour=ctx.createBiquadFilter();
   colour.type='lowpass';colour.frequency.value=17000;
-  stream.disconnect();stream.connect(colour);colour.connect(level);
+  const scoreLevel=ctx.createGain();
+  stream.disconnect();stream.connect(colour);colour.connect(scoreLevel);scoreLevel.connect(level);
+  // Separate buses let the radio duck the whole score without cancelling scene fades.
+  let sceneName='',stopAt=0;
+  const textures=ctx.createGain(),wash=ctx.createBiquadFilter(),bed=ctx.createBufferSource();
+  textures.gain.value=0;wash.type='bandpass';wash.Q.value=.78;
+  bed.buffer=rain;bed.loop=true;bed.connect(wash);wash.connect(textures);textures.connect(fx);bed.start();
+  const pulse=ctx.createOscillator(),belt=ctx.createGain();pulse.type='sine';
+  pulse.frequency.value=4.7;belt.gain.value=0;pulse.connect(belt);belt.connect(textures.gain);pulse.start();
+  function scene(name){
+    if(name===sceneName)return;
+    sceneName=name;
+    const t=ctx.currentTime;
+    const profile={
+      menu:[.48,650,.006],checkin:[.27,1300,.005],alarm:[.94,1980,.012],
+      gate:[.78,610,.006],service:[.48,215,.032],tower:[.29,890,.031],
+      power:[.07,360,.011],sorting:[.39,240,.047],bridge:[.61,150,.059],
+      cabin:[.8,132,.051],runway:[1,95,.085],home:[.32,590,.013]
+    }[name];
+    const gain=scoreLevel.gain;
+    gain.cancelScheduledValues(t);
+    if(name==='alarm'){
+      gain.setTargetAtTime(.005,t,.052);stopAt=t+1.54;
+      gain.setTargetAtTime(profile[0],stopAt,.51);
+    }else gain.setTargetAtTime(profile[0],t,name==='power'?.08:.52);
+    wash.frequency.setTargetAtTime(profile[1],t,.17);
+    textures.gain.setTargetAtTime(profile[2],t,.18);
+    belt.gain.setTargetAtTime(name==='sorting'?.031:0,t,.12);
+    if(name==='tower'||name==='power'||name==='sorting'){
+      crowdGain.gain.setTargetAtTime(0,t,.23);zone=-1;
+    }
+    if(name==='bridge')note(110,.6,.035,.1,'sine',1.5);
+    if(name==='home'){note(294,1.4,.025,.2,'sine');note(440,1.6,.022,.44,'sine');}
+  }
   const crowdGain=ctx.createGain();crowdGain.gain.value=0;crowdGain.connect(room);
   for(const side of [-1,1]){
     const murmurs=ctx.createBufferSource(),f=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -65,7 +98,7 @@ window.createBoardingSound=function(ctx){
     quiet=muted||paused;volume=prefs.music;
     if(quiet||!volume)theme.pause();else play();
     echo.gain.setTargetAtTime(quiet?0:[.16,.11,.08,.043][Math.max(0,zone)],at,.035);
-    fx.gain.setTargetAtTime(muted?0:prefs.fxLevel/100,at,.012);
+    fx.gain.setTargetAtTime(quiet?0:prefs.fxLevel/100,at,.012);
     music.gain.setTargetAtTime(quiet?0:prefs.music/100,at,.04);
     room.gain.setTargetAtTime(quiet?0:prefs.fxLevel*.00062,at,.11);
   }
@@ -98,7 +131,13 @@ window.createBoardingSound=function(ctx){
   const themes=[[0,7,10,14,12,7,5,3],[12,10,7,5,3,7,10,12],[0,7,12,3,7,15,12,7],[0,12,7,10,15,7,12,19]];
   function bar(beat,level,stage){
     setRoom(stage);
-    if(!failed)return;
+    if(!failed){
+      if(ctx.currentTime>stopAt&&!ducked&&level>=2&&beat%4===0){
+        note(109,.31,level===3?.07:.042,0,'sine',.29);
+        if(level===3)note(85,.19,.036,.148,'sine',.38);
+      }
+      return;
+    }
     const root=[73.42,58.27,65.41,55][beat>>3];
     if(beat%8===0){
       note(root,2.8,.084);note(root*1.5,2.5,.04,.066,'sine');
@@ -121,5 +160,5 @@ window.createBoardingSound=function(ctx){
     amp.gain.exponentialRampToValueAtTime(.001,t+2.6);
     source.connect(filter);filter.connect(amp);amp.connect(fx);source.start(t);source.stop(t+2.64);
   }
-  return {mix,bar,fx,victory,duck,step,thunder};
+  return {mix,bar,fx,victory,duck,step,thunder,scene};
 };

@@ -1,0 +1,65 @@
+/* The HUD uses the existing touch hit areas and never intercepts gestures. */
+#transferShot{position:fixed;inset:0;z-index:125;pointer-events:none;display:grid;place-items:center;background:linear-gradient(90deg,#071015f5,#1620229e,#060e10f5);color:#f5f6e9;font:bold clamp(13px,2.3vmin,22px) monospace;letter-spacing:.14em}
+#transferShot[hidden]{display:none}
+#transferShot span{padding:12px 18px;border-block:1px solid #ffcd787a;color:#ffdc91}
+#fx:after{content:"";position:absolute;inset:0;background:#04090e;opacity:var(--blackout,0)}
+#fx,#fx.alert{background-image:radial-gradient(ellipse at 50% 45%,transparent 42%,#080e183a 76%,#060c195e);pointer-events:none}
+#fx[data-zone=terminal].alert{background-color:#0f232715}
+#fx[data-zone=service]{background-color:#0e454520}
+#fx[data-zone=cabin]{background-color:#130f2a24}
+#fx[data-zone=sunrise]{background-color:#ff962927}
+#fx[data-zone=rain]{background-color:#06375222}
+#hud #map{opacity:.82;border:1px solid #d0dbc26b;box-shadow:0 1px 8px #03080759}
+#hud.minimal #map{opacity:.64}
+#hud #objective{border-left:2px solid #ffd478;padding:5px 9px;background:linear-gradient(90deg,#091414ce,#0c131787 78%,transparent);font:600 clamp(12px,1.55vmin,16px)/1.28 Arial,sans-serif;color:#fcfffa;text-shadow:0 1px 3px #000;transition:opacity .35s}
+#hud #objective b{font:700 clamp(9px,1.2vmin,12px)/1.25 Consolas,monospace;letter-spacing:.075em;color:#cfdeb7;margin-bottom:2px}
+#hud.minimal #objective{opacity:.76}
+body:not(.keep-task) #hud.quiet #objective{opacity:0}
+#hud.minimal #place{opacity:0}
+#hud #slate{background:linear-gradient(90deg,#0a1518bb,transparent);font:700 clamp(11px,1.5vmin,16px)/1.55 Consolas,monospace;letter-spacing:.045em;border-color:#ebb956}
+#hud #marker{font-family:Consolas,monospace;text-shadow:0 2px 2px #040709}
+#marker span{font:700 clamp(10px,1.35vmin,13px) Consolas,monospace;padding:2px 4px;background:#0c15199c}
+#marker strong{color:#ffdc7a}
+#hud.near #marker strong{color:#bcffcd}
+#hud #saved{background:none;font:700 clamp(10px,1.25vmin,13px)/1.2 Consolas,monospace;letter-spacing:.068em;color:#baf1a8;text-shadow:0 1px 3px #0b1412,0 0 9px #071414;white-space:nowrap}
+#hud:has(#stamp:not([hidden])) #ribbon,#hud:has(#raceTimer:not([hidden])) #saved{visibility:hidden}
+#hud #ribbon{font:700 clamp(11px,1.6vmin,16px)/1.35 Consolas,monospace;background:linear-gradient(90deg,transparent,#101819a8 15% 85%,transparent);letter-spacing:.1em}
+#hud #notice:not(:empty){font:600 clamp(13px,1.75vmin,19px)/1.32 Arial,sans-serif;text-shadow:0 1px 2px #050808,0 0 5px #000;color:#fcfff1;background:linear-gradient(90deg,#0a1417da 0%,#0a1417a1 90%,transparent)}
+#hud #notice b{color:#c1e4b2;font:700 .91em/1.35 Consolas,monospace}
+#hud #notice.diana b{color:#ffb69a}
+#hud #notice:empty{display:none}
+#hud #stamp{background:linear-gradient(90deg,transparent,#091a1ddd 15% 85%,transparent);font:700 clamp(11px,1.55vmin,16px)/1.3 Consolas,monospace}
+body:not(.adjusting) #touch button,body:not(.adjusting) #pad{opacity:var(--touch-alpha,.75);border-color:#ecf7eb99;background-color:#0b171b66}
+body:not(.adjusting) #touch button:is(:active,[aria-pressed=true]),body:not(.adjusting) #pad:active{opacity:1;border-color:#fff1b1}
+body:not(.adjusting):has(#hud.cinematic) #touch{opacity:0}
+#hud #status,#hud #ammo{background:linear-gradient(90deg,#0a1718ad,#0b151573 82%,transparent);box-shadow:none}
+#hud #place{letter-spacing:.09em}
+#hud #timer{font-family:Consolas,monospace}
+#brief.victory:not(.closing) #report{background:#0b161bc7;gap:1px;border-top:2px solid #ffcd70}
+#brief.victory:not(.closing) #report div{border-bottom:1px solid #c8fae528;color:#cfdbd1}
+@media(max-height:440px) and (orientation:landscape){
+ #hud #objective{max-width:28vw;font-size:12px}
+ #hud #notice:not(:empty){max-width:52%;font-size:12px}
+ #hud #marker strong{font-size:22px}
+ #hud #slate{max-width:56vw;bottom:34%}
+ #hud #stamp{top:22%}
+}
+@media(orientation:portrait){
+ #hud #objective{max-width:54vw;font-size:13px}
+ #hud #notice:not(:empty){width:90%;max-width:92vw}
+ #hud #marker strong{font-size:24px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #hud #saved:not([hidden]){animation:checkpointIn .26s ease-out}
+ #hud #marker strong{display:block;animation:waypoint 2s ease-in-out infinite}
+ #brief.victory:not(.closing) #report div{animation:reportIn .32s both}
+ #report div:nth-child(n+4){animation-delay:.11s!important}
+ #report div:nth-child(n+7){animation-delay:.22s!important}
+}
+@keyframes checkpointIn{from{opacity:0;filter:blur(2px)}to{opacity:1;filter:none}}
+@keyframes waypoint{50%{translate:0 -2px}}
+@keyframes reportIn{from{translate:0 6px;opacity:0}to{translate:0 0;opacity:1}}
+
+#hud.speaking #saved{bottom:calc(var(--b) + 1px);font-size:10px}
+#hud.cinematic #stamp{visibility:hidden}
+@media(orientation:portrait){#hud.speaking #saved{bottom:39%}}
