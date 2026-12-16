@@ -98,3 +98,28 @@ test('Both invoices lead to different meeting points, including after restoring 
    assert.ok(g.restore());assert.equal(g.s.episode.part,1)
  }
 });
+test('Three patrols use the open door and hold contact when the opposite door is blocked',()=>{
+ const g=fresh(),s=g.s,c=take(g,4);
+ place(g,{x:700,y:509});c.angle=0;
+ const blocked=g.doorPoint(c,1);
+ assert.equal(g.isClear(blocked.x,blocked.y,10),false);
+ assert.ok(g.footTarget(blocked).y<c.y);
+ g.setWanted(3);
+ for(let i=0;i<3;i++)Object.assign(s.police[i],{x:590+100*i,y:395,angle:0,speed:0});
+ for(let i=0;i<360;i++)g.update(1/60);
+ assert.equal(s.failure,'Festgenommen');assert.equal(s.player.inCar,null)
+});
+test('Resetting pursuit clears officers, dogs and barriers after an alley checkpoint at every level',()=>{
+ for(let stars=1;stars<=5;stars++){
+   const g=fresh(),s=g.s;g.setWanted(stars);
+   place(g,{x:975,y:787});Object.assign(s.police[0],{x:881,y:787,speed:0,angle:0});
+   for(let j=0;j<240;j++)g.update(1/60);
+   assert.ok(s.pressure>0);assert.ok(g.restore(g.snapshot()));g.setWanted(0);
+   assert.ok(!g.s.police.some(v=>v.officer||v.active));
+   assert.equal(g.s.barriers.length,0);assert.equal(g.s.pressure,0)
+ }
+ const g=fresh();place(g,{x:480,y:520});g.setWanted(2);
+ Object.assign(g.s.police[1],{x:406,y:520,speed:0,angle:0});
+ for(let i=0;i<66;i++)g.update(1/60);
+ assert.ok(g.s.police[1].officer.dog);g.setWanted(1);assert.equal(g.s.police[1].officer,null)
+});

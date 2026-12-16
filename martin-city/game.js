@@ -399,7 +399,8 @@ class Game{
    const d=distance(o,dest);
    o.angle=Math.atan2(dest.y-o.y,dest.x-o.x);
    const stride=Math.min(dt*(o.chief?177:153),d-(o.phase==='return'?0:car?3:19));
-   if(stride<=0)return;
+   // At the intended stopping distance a tiny rounding residue is not a blocked route.
+   if(stride<.05){o.blocked=0;return}
    const start={x:o.x,y:o.y};
    this.moveBody(o,Math.cos(o.angle)*stride,Math.sin(o.angle)*stride,10);
    const moved=distance(start,o);
