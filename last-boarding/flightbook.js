@@ -1,9 +1,9 @@
 'use strict';
 window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
-  const defaults={touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
+  const defaults={leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
   const issued=window.boardingKit?.available||[0,1];
-  const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],kit:[0,1],preferred:0,legacyBest:[]};
+  const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],presets:[null,null,null],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;
   function valid(c){
     return c&&Number.isInteger(c.stage)&&c.stage>=1&&c.stage<=6&&
@@ -15,6 +15,26 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   }
   const gearId=n=>Number.isInteger(n)&&n>=0&&n<window.boardingGear.length;
   const isPair=pair=>Array.isArray(pair)&&pair.length===2&&pair[0]!==pair[1]&&pair.every(gearId);
+  function skins(){
+    const result=['stock','night'];
+    if(data.won||data.career.finds)result.push('sand');
+    if(data.won)result.push('aurora');
+    return result;
+  }
+  function options(id,record){
+    const clean=window.boardingKit.normalize(id,record);
+    if(clean.skin&&!skins().includes(clean.skin))delete clean.skin;
+    return clean;
+  }
+  // A preset is a snapshot of its two models, independent of later changes to the workshop.
+  function preset(record){
+    if(!record||typeof record.name!=='string'||!isPair(record.kit)||
+      !record.kit.every(id=>data.unlocked.includes(id))||!Array.isArray(record.mods)||
+      record.mods.length!==2||![0,1].includes(record.preferred))return null;
+    const name=record.name.trim().replace(/\s+/g,' ').slice(0,22);
+    return name?{name,kit:record.kit.slice(),preferred:record.preferred,
+      mods:record.kit.map((id,i)=>options(id,record.mods[i]))}:null;
+  }
   function migrate(c){
     if(!valid(c))return null;
     // Keep the v1 save untouched. Old runs inside B7 or on board must not go back through locked doors.
@@ -39,8 +59,11 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
       if(data.trial&&!data.trial.story.race)data.trial=null;
       if(data.run&&!(raw.revision>=4)&&data.run.stage>=4)data.run.story.legacySkip=true;
       if(Array.isArray(raw.unlocked))data.unlocked=[...new Set([...issued,...raw.unlocked.filter(gearId)])];
+      data.won=raw.won===true;
+      if(data.won&&!data.unlocked.includes(7))data.unlocked.push(7);
+      if(Array.isArray(raw.presets)&&window.boardingKit)data.presets=data.presets.map((_,i)=>preset(raw.presets[i]));
       if(Array.isArray(raw.mods)&&window.boardingKit){
-        data.mods=raw.mods.slice(0,window.boardingGear.length).map((v,id)=>window.boardingKit.normalize(id,v));
+        data.mods=raw.mods.slice(0,window.boardingGear.length).map((v,id)=>options(id,v));
       }
       if(isPair(raw.kit)&&raw.kit.every(n=>data.unlocked.includes(n)))data.kit=raw.kit.slice();
       if(raw.preferred===1)data.preferred=1;
@@ -62,8 +85,6 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
         if(Array.isArray(raw[key]))data[key]=[0,1,2].map(i=>Number.isFinite(raw[key][i])&&raw[key][i]>0?raw[key][i]:0);
       }
       if(Array.isArray(raw.legacyBest))data.legacyBest=raw.legacyBest.filter(Number.isFinite);
-      data.won=raw.won===true;
-      if(data.won&&!data.unlocked.includes(7))data.unlocked.push(7);
       for(const name in defaults){
         const value=raw.prefs?.[name];
         if(typeof defaults[name]===typeof value)data.prefs[name]=value;
@@ -108,7 +129,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     const link=document.createElement('a');link.href=URL.createObjectURL(file);
     link.download='last-boarding-'+new Date().toISOString().slice(0,10)+'.json';
     link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    $('copyStatus').textContent='Die Kopie enthält Kontrollpunkte, Rekorde, Freischaltungen und Aufsätze.';
+    $('copyStatus').textContent='Die Kopie enthält Kontrollpunkte, Rekorde, Freischaltungen und Ausrüstungsprofile.';
   };
   $('loadCopy').onclick=()=>$('saveFile').click();
   $('saveFile').onchange=async e=>{
@@ -179,10 +200,19 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     get kit(){return data.kit.slice();},
     get preferred(){return data.preferred;},
     get unlocked(){return data.unlocked.slice();},
-    getMods(id){return window.boardingKit.normalize(id,data.mods[id]);},
+    get skins(){return skins();},
+    get presets(){return data.presets.map(preset);},
+    savePreset(index,record){
+      if(![0,1,2].includes(index))return false;
+      const copy=preset(record);
+      if(!copy)return false;
+      data.presets[index]=copy;
+      return persist();
+    },
+    getMods(id){return options(id,data.mods[id]);},
     saveMods(id,record){
       if(!data.unlocked.includes(id))return;
-      data.mods[id]=window.boardingKit.normalize(id,record);persist();
+      data.mods[id]=options(id,record);persist();
     },
     setKit(pair,slot){
       if(!isPair(pair)||!pair.every(id=>data.unlocked.includes(id)))return;

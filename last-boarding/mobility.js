@@ -104,12 +104,13 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
 };
 
 window.boardingLayout=function($){
-  const ids=['pad','aim','fire','switch','load','jump','duck'];
+  const extras=$('extras'),lefty=$('leftHanded');
+  const ids=['pad','aim','fire','switch','load','jump','duck','pop','star','inspectGear'];
   const touch=$('touch'),book=$('logbook'),panel=document.createElement('div');
   panel.id='placeKeys';panel.hidden=true;
   panel.innerHTML='<span>Tasten verschieben</span><button>Standard</button><button>Fertig</button>';
   document.body.append(panel);
-  const key=()=> 'ted.boarding.touch.'+(innerWidth>innerHeight?'wide':'tall');
+  const key=()=> 'ted.boarding.touch.'+(innerWidth>innerHeight?'wide':'tall')+(lefty.checked?'.left':'');
   let editing=false,previous=false,drag=null;
   function position(el,x,y){
     const r=el.getBoundingClientRect();
@@ -122,24 +123,32 @@ window.boardingLayout=function($){
   function refresh(){
     let layout={};
     try{layout=JSON.parse(localStorage.getItem(key())||'{}')||{};}catch{}
-    for(const id of ids){
-      const el=$(id),p=layout[id];
-      for(const k of ['left','top','bottom','right'])el.style.removeProperty(k);
-      if(Array.isArray(p)&&p.every(Number.isFinite)&&!touch.hidden)position(el,p[0]*innerWidth,p[1]*innerHeight);
-    }
+    document.body.classList.toggle('lefty',lefty.checked);
+    for(const id of ids)for(const k of ['left','top','bottom','right'])$(id).style.removeProperty(k);
+    if(touch.hidden)return;
+    const rects=ids.map(id=>$(id).getBoundingClientRect());
+    ids.forEach((id,i)=>{
+      const el=$(id),p=layout[id],r=rects[i];
+      if(Array.isArray(p)&&p.length===2&&p.every(Number.isFinite))position(el,p[0]*innerWidth,p[1]*innerHeight);
+      else if(lefty.checked)position(el,innerWidth-r.x-r.width/2,r.y+r.height/2);
+    });
   }
   $('adjustTouch').onclick=()=>{
     book.close();editing=true;previous=touch.hidden;
+    extras.hidden=false;
+    for(const b of extras.children)b.disabled=false;
     touch.hidden=panel.hidden=false;document.body.classList.add('adjusting');refresh();
   };
-  touch.addEventListener('pointerdown',e=>{
+  for(const host of [touch,extras]){
+  host.addEventListener('pointerdown',e=>{
     if(!editing)return;
     e.preventDefault();e.stopImmediatePropagation();
     const target=e.target.closest('button,#pad');if(!target)return;
     drag=target;target.setPointerCapture(e.pointerId);
   },true);
-  touch.addEventListener('pointermove',e=>{if(drag)position(drag,e.clientX,e.clientY);});
-  touch.addEventListener('lostpointercapture',()=>{drag=null;});
+  host.addEventListener('pointermove',e=>{if(drag)position(drag,e.clientX,e.clientY);});
+  host.addEventListener('lostpointercapture',()=>{drag=null;});
+  }
   panel.querySelector('button').onclick=()=>{try{localStorage.removeItem(key());}catch{}refresh();};
   function finish(){
     const layout={};
@@ -148,7 +157,7 @@ window.boardingLayout=function($){
       layout[id]=[(r.x+r.width/2)/innerWidth,(r.y+r.height/2)/innerHeight];
     }
     try{localStorage.setItem(key(),JSON.stringify(layout));}catch{}
-    editing=false;drag=null;touch.hidden=previous;panel.hidden=true;
+    editing=false;drag=null;touch.hidden=previous;extras.hidden=true;panel.hidden=true;
     document.body.classList.remove('adjusting');book.showModal();
   }
   panel.lastElementChild.onclick=finish;
@@ -156,13 +165,14 @@ window.boardingLayout=function($){
     if(editing){e.stopImmediatePropagation();if(e.code==='Escape')finish();}
   },true);
   window.addEventListener('resize',refresh);
+  lefty.addEventListener('change',refresh);
   $('buttons').addEventListener('input',()=>requestAnimationFrame(refresh));
   new MutationObserver(refresh).observe(touch,{attributes:true,attributeFilter:['hidden']});
   return refresh;
 };
 
 // Use the browser's standard gamepad mapping, including menus and the two stations.
-window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect}){
+window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,pause,extra,inspect,talk}){
   const axis=v=>Math.abs(v||0)>.17?Math.sign(v)*(Math.abs(v)-.17)/.83:0;
   let old=[],held=false,seen=false;
   function release(){
@@ -185,6 +195,7 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
       if(hit(5))extra?.('pop');
       if(hit(12))extra?.('star');
       if(hit(13))inspect?.();
+      if(hit(14))talk?.();
       if(!!press[6]!==!!old[6])aim(!!press[6]);
       if(!!press[7]!==held){held=!!press[7];trigger(held);}
       if(hit(9))pause();

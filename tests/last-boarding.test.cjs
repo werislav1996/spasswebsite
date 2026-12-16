@@ -155,3 +155,22 @@ test('v9.3 preserves old equipment IDs and campaigns, validates per-model modifi
   assert.equal(b.read().mods[9].optic,'dot');
   assert.equal(open({...a.read(),won:true}).book.unlocked.length,15);
 });
+
+test('three loadout profiles preserve slot order and cosmetics without changing checkpoints',()=>{
+  const run=save(false,97),a=open({revision:5,run});
+  const sample={name:'  Nachtflug  ',kit:[14,6],preferred:1,mods:[{skin:'night',laser:true},{skin:'aurora'}]};
+  assert.equal(a.book.savePreset(0,sample),true);
+  assert.equal(a.book.savePreset(3,sample),false);
+  assert.equal(a.book.savePreset(2,{...sample,kit:[9,9]}),false);
+  sample.mods[0].laser=false;
+  const b=open(a.read()),profile=b.book.presets[0];
+  assert.equal(profile.mods[0].laser,true);
+  assert.equal(profile.mods[0].skin,'night');
+  assert.equal(profile.mods[1].skin,undefined);
+  assert.equal(profile.name,'Nachtflug');
+  assert.equal(profile.preferred,1);
+  assert.deepEqual(Array.from(profile.kit),[14,6]);
+  assert.deepEqual(b.read().run,run);
+  assert.equal(open({...b.read(),won:true}).book.skins.length,4);
+  assert.equal(open({...b.read(),career:{finds:1}}).book.skins.length,3);
+});

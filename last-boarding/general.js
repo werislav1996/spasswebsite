@@ -165,7 +165,8 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,sector,task,reaction,listening,waiting,partner,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,sector,task,salute=99,reaction,listening,waiting,partner,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+    const signal=salute>=0&&salute<1.75?(calm?.5:Math.sin(Math.PI*salute/1.75)):0;
     flinch=reaction?.flinch||0;recover=reaction?.recover||0;
     const partnerAngle=partner?Math.atan2(partner.x-root.position.x,partner.z-root.position.z)-root.rotation.y:0;
     attention=listening&&partner?Math.max(-.73,Math.min(.73,Math.atan2(Math.sin(partnerAngle),Math.cos(partnerAngle)))):0;
@@ -191,7 +192,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       const guide=sector==='apron'&&task[1]===boardingOperation.beats.apron.at(-1)[1];
       badge.visible=d>3.2&&sector==='apron'&&Math.hypot(u-player.x,v-player.z)>3.1;hasKitten=false;
       place(u,2.7,v,turnBack?Math.atan2(player.x-u,player.z-v):Math.atan2(dx,dz),
-        time,player.moving||0,waiting?.8:guide?.65:d<1.7?.46:0,talking,
+        time,player.moving||0,signal|| (waiting?.8:guide?.65:d<1.7?.46:0),talking,
         !talking&&!waiting&&sector==='tower'&&d<2.6,0,listening?1:0);
       return;
     }
@@ -287,7 +288,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     if(waiting&&walk<.3&&!scan&&stage===4)wave=calm?.53:.57+.31*Math.sin(time*3.6);
     const face=scan?(atDoor?-Math.PI/2:2.82):walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
-    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan,
+    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,signal||(scan?0:wave),talking,scan,
       scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(Math.atan2(dx,dz)-face),Math.cos(Math.atan2(dx,dz)-face))+Math.sin(delta)*.67)),
       !talking&&!scan&&(listening||dx*dx+dz*dz<7)?1:0);
   }

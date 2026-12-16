@@ -1,0 +1,64 @@
+#hud #hitX,#hud #hitX.final{stroke:#fff;stroke-width:3.8}
+#hud #hitX.head{stroke:#ff3039;stroke-width:4.7;filter:drop-shadow(0 0 2px #350914) drop-shadow(0 1px 2px #1c0e0d)}
+#fpsMeter{position:fixed;right:calc(var(--r) + 52px);top:var(--t);font:700 10px/1.3 Consolas,monospace;padding:4px 7px;color:#c2e3ce;background:#0b161bba}
+#trainStatus,#trainHint{position:absolute;left:50%;transform:translateX(-50%);font:700 13px/1.3 Consolas,monospace;text-align:center;
+  border-left:3px solid #edc771;background:#0b151be0;color:#f5efe3;padding:8px 13px}
+#trainStatus{top:var(--t);white-space:nowrap;letter-spacing:.09em}
+#trainScore{color:#f2d083;margin-left:12px}
+#trainHint{bottom:var(--b);width:max-content;max-width:calc(100vw - 340px);font:700 13px/1.25 Arial,sans-serif}
+.training :is(#marker,#objective,#recall,#compass,#place,#map,#saved,#critical,#pickup,#slate,#notice,#action,#sideClock){display:none!important}
+.training #pause{font-size:25px}
+.training #touch #pad{visibility:visible}
+body.lefty:has(#touch:not([hidden])) #hud #ammo{right:auto;left:var(--l);text-align:left;border-left:2px solid #d0d9bb8a;border-right:0;padding:0 0 0 7px}
+body.lefty:has(#touch:not([hidden])) #ammo .weapon-line{justify-content:flex-start}
+body.adjusting #controls,body.adjusting #controls #extras[hidden]{display:flex!important;z-index:51;opacity:1}
+body.adjusting #controls :is(#pause,#recall){display:none}
+body.adjusting #placeKeys{z-index:55}
+body:has(#touch:not([hidden])) #controls #extras[hidden]{display:flex!important;visibility:hidden}
+body.adjusting #controls #extras[hidden]{visibility:visible}
+body:has(#touch:not([hidden])) #extras button{
+ position:fixed;bottom:var(--b);left:var(--l);width:44px;min-width:44px;min-height:44px;
+ scale:var(--size,1);padding:0 4px;gap:3px;touch-action:none;transform-origin:center
+}
+body:has(#touch:not([hidden])) #extras #star{left:calc(var(--l) + 50px)}
+body:has(#touch:not([hidden])) #extras #inspectGear{left:calc(var(--l) + 100px)}
+body:has(#touch:not([hidden])) #extras kbd{display:none}
+#brief.victory:not(.closing) #report{grid-template-columns:repeat(3,minmax(0,1fr))}
+#brief.victory:not(.closing) #report div{padding-block:5px}
+@media(orientation:portrait) and (max-width:650px){
+ body:has(#touch:not([hidden])) #extras button{bottom:calc(var(--b) + 52px)}
+ #fpsMeter{top:calc(var(--t) + 45px);right:var(--r);font-size:9px}
+ #trainHint{bottom:var(--b);max-width:95vw;font-size:12px;padding:5px}
+ #trainStatus{font-size:11px}
+}
+@media(orientation:landscape) and (max-width:740px){
+ #trainHint{font-size:10px;padding:4px 6px}
+}
+@media(max-width:360px){
+ body:has(#touch:not([hidden])) #extras button{bottom:calc(var(--b) + 45px)}
+ #trainStatus{font-size:10px;padding:7px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #brief.landing #channel i{animation:beacon94 2.5s ease-in-out infinite}
+ @keyframes beacon94{50%{box-shadow:0 0 12px 3px #ff694bb5}}
+}
+
+#controls #tedLink{
+ position:fixed;top:var(--t);left:calc(var(--l) + 87px);
+ background:#142224e0;border-color:#e3b45a99;color:#fce5ae;gap:5px;
+ min-height:42px;padding:0 9px;font:700 12px/1 Consolas,monospace
+}
+#tedLink span{color:#ffc953;font-size:17px}
+#tedLink kbd{padding:3px;border:1px solid #fff5;font-size:10px}
+@media(pointer:coarse),(max-width:760px){#tedLink kbd{display:none}}
+@media(max-width:500px){
+ #controls #tedLink{left:auto;right:var(--r);top:calc(var(--t) + 72px);padding-inline:7px}
+ #hud #objective{max-width:calc(100vw - 105px)}
+}
+body.adjusting #controls #tedLink{display:none}
+body.training #fx{display:none}
+body.training #scene{opacity:1}
+@media(max-height:510px) and (orientation:landscape){
+ #brief.victory:not(.closing) #report{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #brief.victory:not(.closing) #report div{font-size:9px;letter-spacing:.015em;padding:4px 3px}
+}

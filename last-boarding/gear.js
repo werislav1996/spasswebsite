@@ -45,6 +45,7 @@
     const clean=defaults(id);
     if(record&&typeof record==='object'){
       if(['dot','iron','acog'].includes(record.optic))clean.optic=record.optic;
+      if(['night','sand','aurora'].includes(record.skin))clean.skin=record.skin;
       for(const key of ['laser','extended','silenced'])clean[key]=record[key]===true;
     }
     return clean;
@@ -207,7 +208,7 @@
       stop(){cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
     };
   }
-  window.createGearSelector=function({slots,unlocked,onSelect,preferred=0,getMods,saveMods,listen}){
+  window.createGearSelector=function({slots,unlocked,onSelect,preferred=0,getMods,saveMods,listen,book,onTrain}){
     const kit=window.boardingKit;
     const equipment=document.getElementById('equipment');
     const cards=[document.getElementById('first'),document.getElementById('second')];
@@ -247,14 +248,33 @@
           <div class="gear-list" role="group" aria-label="Modelle"></div>
         </div>
         <div class="gear-options">
-          <small>Visier</small>
-          <div class="gear-optics" role="group" aria-label="Visier"></div>
-          <small>Aufsätze</small>
-          <div class="gear-mods" role="group" aria-label="Aufsätze"></div>
+          <div class="gear-pages" role="group" aria-label="Werkstattbereich"></div>
+          <section class="gear-parts" data-panel="mods" aria-label="Anpassungen">
+            <small>Visier</small>
+            <div class="gear-optics" role="group" aria-label="Visier"></div>
+            <small>Aufsätze</small>
+            <div class="gear-mods" role="group" aria-label="Aufsätze"></div>
+          </section>
+          <section class="gear-skins" data-panel="skins" aria-label="Design wählen" hidden></section>
+          <section class="gear-compare" data-panel="stats" aria-label="Spielwerte im Vergleich" hidden>
+            <div class="gear-legend"><strong></strong><span></span></div>
+            <div class="gear-metrics"></div>
+          </section>
+          <section class="gear-profiles" data-panel="presets" aria-label="Ausrüstungsprofile" hidden>
+            <div class="gear-presets" role="group" aria-label="Profilplatz"></div>
+            <div class="gear-pair"></div>
+            <input id="gearProfileName" aria-label="Profilname" placeholder="Profilname" maxlength="22" autocomplete="off" spellcheck="false">
+            <div class="gear-profile-actions">
+              <button type="button" id="gearProfileLoad">Laden</button>
+              <button type="button" id="gearProfileSave">Speichern</button>
+            </div>
+            <output id="gearProfileStatus" role="status"></output>
+          </section>
         </div>
       </div>
       <footer>
         <button type="button" id="gearReset" title="Dieses Modell zurücksetzen"></button>
+        <button type="button" id="gearTrain" title="Auswahl übernehmen und Training starten">Training</button>
         <span role="status"></span>
         <button type="button" id="gearCancel">Abbrechen</button>
         <button type="button" id="gearApply"></button>
@@ -276,6 +296,94 @@
         b.onclick=()=>choose(value,b);find(parent).append(b);return b;
       });
     }
+    const designs={stock:'Original',night:'Nacht',sand:'Sand',aurora:'Aurora'};
+    const pages=choices('.gear-pages','page',{mods:'Aufsätze',skins:'Design',stats:'Werte',presets:'Profile'},showPage);
+    const panels=[...modal.querySelectorAll('[data-panel]')],train=find('#gearTrain');
+    const nameField=find('#gearProfileName'),save=find('#gearProfileSave'),load=find('#gearProfileLoad');
+    const status=find('#gearProfileStatus'),pair=find('.gear-pair');
+    let profileIndex=0,replace=false;
+    function showPage(page){
+      pages.forEach(b=>set(b,b.dataset.page===page));
+      panels.forEach(p=>p.hidden=p.dataset.panel!==page);
+      replace=false;
+      if(page==='presets')showPreset(profileIndex);
+      if(page==='stats')drawStats();
+    }
+    train.hidden=!onTrain;
+    pages[3].hidden=!book;
+    const skinButtons=choices('.gear-skins','skin',designs,value=>{
+      if(value==='stock')delete mods[selected].skin;
+      else mods[selected].skin=value;
+      edited.add(selected);render();
+    });
+    for(const b of skinButtons){
+      const sample=document.createElement('i'),hint=document.createElement('small');
+      b.prepend(sample);b.append(hint);
+    }
+    const metrics=[
+      ['Stärke',s=>s.power,3],
+      ['Tempo',s=>Math.round(10/s.delay)/10,11],
+      ['Mobilität',s=>Math.round(100/Math.sqrt(s.weight)),133],
+      ['Ladezeit',s=>s.duration,3,' s'],
+      ['Magazin',s=>s.capacity,108]
+    ];
+    const rows=metrics.map(([label])=>{
+      const row=document.createElement('div');
+      row.innerHTML='<span>'+label+'</span><b></b><div><i></i><i></i></div><em></em>';
+      find('.gear-metrics').append(row);return row;
+    });
+    function drawStats(){
+      const other=draft[1-slot],specs=[kit.spec(selected,mods[selected]),kit.spec(other,mods[other])];
+      find('.gear-legend strong').textContent=compact(selected);
+      find('.gear-legend span').textContent=compact(other);
+      rows.forEach((row,i)=>{
+        const [,value,max,suffix='']=metrics[i];
+        specs.forEach((spec,j)=>{
+          const n=value(spec);
+          row.querySelector(j?'em':'b').textContent=String(n).replace('.',',')+suffix;
+          row.querySelectorAll('i')[j].style.width=100*n/max+'%';
+        });
+      });
+    }
+    const profileButtons=choices('.gear-presets','preset',{0:'01',1:'02',2:'03'},index=>showPreset(Number(index)));
+    function showPreset(index){
+      profileIndex=index;replace=false;
+      const profiles=book.presets,current=profiles[index];
+      profileButtons.forEach((b,i)=>{
+        set(b,i===index);
+        b.querySelector('span').textContent=profiles[i]?.name||'Frei';
+        b.title='Profil 0'+(i+1)+' · '+b.textContent;
+      });
+      pair.textContent=current?current.kit.map((id,i)=>(i===current.preferred?'★ ':'')+compact(id)).join('  /  '):'Freier Profilplatz 0'+(index+1);
+      nameField.value=current?.name||'';
+      save.textContent=current?'Ersetzen':'Speichern';
+      save.disabled=!available(selected);load.disabled=!current;
+      status.textContent='Speichert beide Plätze mit Design und Aufsätzen.';
+    }
+    nameField.oninput=()=>{
+      replace=false;save.textContent=book.presets[profileIndex]?'Ersetzen':'Speichern';
+      status.textContent='';
+    };
+    save.onclick=()=>{
+      if(!available(selected))return;
+      if(book.presets[profileIndex]&&!replace){
+        replace=true;save.textContent='Bestätigen';
+        status.textContent='Gespeichertes Profil überschreiben?';return;
+      }
+      const name=nameField.value.trim()||'Profil 0'+(profileIndex+1);
+      const ok=book.savePreset(profileIndex,{name,kit:draft,preferred:slot,mods:draft.map(id=>mods[id])});
+      showPreset(profileIndex);
+      status.textContent=ok?'Profil gespeichert.':'Nur für diese Sitzung gespeichert.';
+    };
+    load.onclick=()=>{
+      const saved=book.presets[profileIndex];
+      if(!saved)return;
+      draft=saved.kit.slice();slot=saved.preferred;selected=draft[slot];
+      last=draft.map(id=>({[types[id].kind]:id}));
+      draft.forEach((id,i)=>{mods[id]=kit.normalize(id,saved.mods[i]);edited.add(id);});
+      render();
+      status.textContent='Profil geladen. Mit „Übernehmen“ aktivieren.';
+    };
     const tabs=choices('.gear-classes','kind',classes,kind=>{
       if(kind===types[selected].kind)return;
       const other=draft[1-slot];
@@ -326,11 +434,24 @@
       });
       optics.forEach(b=>set(b,b.dataset.optic===current.optic));
       toggles.forEach(b=>set(b,current[b.dataset.mod]));
+      const skins=book?.skins||['stock','night'];
+      for(const b of skinButtons){
+        const key=b.dataset.skin,locked=!skins.includes(key);
+        b.disabled=locked;set(b,(current.skin||'stock')===key);
+        b.querySelector('small').textContent=locked?(key==='sand'?'1 Akte finden':'Kampagne beenden'):'';
+        if(key==='stock')b.querySelector('i').style.backgroundColor='#'+info.shell.toString(16).padStart(6,'0');
+      }
+      if(!find('.gear-compare').hidden)drawStats();
+      if(!find('.gear-profiles').hidden){
+        save.disabled=!open;
+        if(replace){replace=false;save.textContent='Ersetzen';}
+        status.textContent=open?'Speichert beide Plätze mit Design und Aufsätzen.':'Modell noch gesperrt.';
+      }
       find('.gear-caption strong').textContent=info.name;
-      find('.gear-caption span').textContent=info.finish;
+      find('.gear-caption span').textContent=current.skin?designs[current.skin]:info.finish;
       find('.gear-capacity b').textContent=info.capacity;
       find('footer span').textContent=open?'Start mit Platz 0'+(slot+1):'Kampagne abschliessen';
-      apply.disabled=!open;
+      apply.disabled=train.disabled=!open;
       apply.innerHTML=open?symbol(icons.apply)+'Übernehmen':symbol(icons.lock)+'Gesperrt';
       previewer.show(selected,current);
     }
@@ -345,17 +466,20 @@
     cards.forEach((card,i)=>card.onclick=()=>{active=i;refresh();onSelect(active);});
     buttons.forEach((b,i)=>b.onclick=()=>{slot=i;selected=draft[slot];render();});
     find('#gearReset').onclick=()=>{mods[selected]=kit.defaults(selected);edited.add(selected);render();};
-    apply.onclick=()=>{
+    function accept(training){
       if(!available(selected))return;
       for(const id of edited)if(available(id))saveMods?.(id,{...mods[id]});
       slots[0]=draft[0];slots[1]=draft[1];active=slot;
       modal.close();refresh();onSelect(active);
-    };
+      if(training)onTrain?.();
+    }
+    apply.onclick=()=>accept(false);
+    train.onclick=()=>accept(true);
     launch.onclick=()=>{
       draft=slots.slice();slot=active;selected=draft[slot];
       last=draft.map(id=>({[types[id].kind]:id}));
       mods=types.map((_,id)=>kit.normalize(id,getMods?.(id)));edited.clear();
-      modal.showModal();modal.scrollTop=0;render();
+      showPage('mods');modal.showModal();modal.scrollTop=0;render();
     };
     find('#gearCancel').onclick=find('#gearClose').onclick=()=>modal.close();
     modal.addEventListener('close',()=>previewer.stop());

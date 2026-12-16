@@ -55,6 +55,40 @@ function createParts(T){
     }
     return {add,box,tube,ell,seal};
   }
+  // Two linked segments per finger, ten instances in a single draw for each glove.
+  function fingers(parent,sign,paint){
+    const joint=batch();
+    joint.ell(0,.023,0,.020,.033,.019,rubber);
+    joint.ell(0,.026,0,.0205,.030,.018,glove);
+    joint.box(sign*.013,.026,0,.019,.029,.029,olive,.005);
+    joint.box(sign*.019,.032,0,.008,.004,.023,seam,.001);
+    const points=new T.InstancedMesh(joint.seal(),paint,10);
+    points.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    points.frustumCulled=false;points.renderOrder=901;parent.add(points);
+    const at=new T.Vector3(),q=new T.Quaternion(),scale=new T.Vector3(),matrix=new T.Matrix4();
+    const euler=new T.Euler(),offset=new T.Vector3();
+    const length=[1.02,1.08,1,.81,1.09];
+    function segment(i,bend,turn,spread,size,width){
+      q.setFromEuler(euler.set(bend,turn,spread,'YXZ'));
+      matrix.compose(at,q,scale.set(width,size,width));
+      points.setMatrixAt(i,matrix);
+      at.add(offset.set(0,.045*size,0).applyQuaternion(q));
+    }
+    return (open,ripple,thumb)=>{
+      for(let i=0;i<4;i++){
+        const amount=clamp(open+(i-1.5)*ripple),curve=1-amount;
+        const fan=(i-1.8)*(.065+.19*amount);
+        at.set(sign*(.064+.005*Math.sin(i)),.002,-.069+i*.037);
+        segment(i*2,fan-.06,-sign*.07,sign*(.43*curve-.38*amount),length[i]+.23*amount,1);
+        segment(i*2+1,fan-.12*amount,0,sign*(1.35*curve-.20*amount),length[i]*.85+.17*amount,.97);
+      }
+      at.set(sign*.085,.026,.084);
+      const shift=clamp(thumb);
+      segment(8,-.85+.28*shift,sign*.08,sign*(.31-.75*shift),length[4],1.18);
+      segment(9,-1.29+.38*shift,sign*.15,sign*(.65-.55*shift),.92,1.16);
+      points.instanceMatrix.needsUpdate=true;
+    };
+  }
   function gloveAndSleeve(parent,left,short,paint){
     const {box,ell,add,seal}=batch(parent,paint);
     const sign=left?-1:1;
@@ -75,13 +109,8 @@ function createParts(T){
     link(.015,.061,.088,.089,glove);link(.023,.031,.09,.09,seam);
     ell(sign*.042,-.016,.039,.083,.083,.132,glove,-sign*.34);
     ell(sign*.082,.013,.075,.046,.055,.085,olive,-sign*.24);
-    for(let i=0;i<4;i++){
-      const z=-.068+i*.039;
-      ell(sign*.052,-.012,z,.044,.061,.023,rubber);
-      ell(sign*.054,-.008,z,.045,.052,.019,glove);
-      box(sign*.074,.018,z,.041,.045,.031,olive,.008,0,0,-sign*.21);
-    }
-    ell(sign*.066,.059,.054,.038,.036,.079,olive,sign*.22);
+    parent.userData.poseFingers=fingers(parent,sign,paint);
+    parent.userData.poseFingers(0,0,0);
     box(sign*.102,-.01,.104,.016,.047,.066,rubber,.005);
     box(sign*.111,-.01,.104,.006,.024,.039,seam,.002);
     seal();
@@ -260,8 +289,60 @@ function createParts(T){
     return cache[id]={id,kind,geo,tower,heavy,pistol,short,smg,double,cargo,panel,anchor,reach,width,
       sweep,end,front,shell,shade,trim:accent};
   }
+  // Different handling, search and presentation rhythms for each collection.
+  const styles={
+    ar:     {arc:.103,lean:.35,lift:.305,pitch:.12,roll:.53,turn:1.05,tempo:1.00,run:.23,bob:.0050},
+    smg:    {arc:.152,lean:.25,lift:.264,pitch:.22,roll:.42,turn:.94,tempo:1.24,run:.39,bob:.0066},
+    pistol: {arc:.078,lean:.14,lift:.222,pitch:-.21,roll:.28,turn:1.17,tempo:1.38,run:.47,bob:.0075},
+    shotgun:{arc:.208,lean:.41,lift:.255,pitch:.32,roll:.63,turn:.82,tempo:.91,run:.21,bob:.0057},
+    lmg:    {arc:.196,lean:.55,lift:.35,pitch:.08,roll:.58,turn:.89,tempo:.74,run:.18,bob:.0038},
+    sniper: {arc:.099,lean:.24,lift:.328,pitch:.28,roll:.39,turn:.76,tempo:.84,run:.14,bob:.0033}
+  };
   const enamel=new T.MeshPhongMaterial({vertexColors:true,specular:0x495355,shininess:32});
   enamel.onBeforeCompile=finishShader;
+  // Keep the painted shell separate from the gloves and glass. One material per
+  // finish is shared across models, as are the static geometry and the shader.
+  const colours={
+    night:[0x192838,0x516481,0x8495a1],sand:[0x73513c,0xba9361,0xdfc695],aurora:[0x243249,0x417b82,0x91e5ca]
+  };
+  const finishes=new WeakMap();
+  function finish(paint,skin){
+    let set=finishes.get(paint);
+    if(!set)finishes.set(paint,set=new Map());
+    if(!Object.hasOwn(colours,skin))skin='stock';
+    if(set.has(skin))return set.get(skin);
+    const palette=colours[skin]||[0,0,0],material=paint.clone();
+    const glow={value:-2};
+    material.customProgramCacheKey=()=>paint===enamel?'boarding-studio-shell':'boarding-player-shell';
+    material.onBeforeCompile=shader=>{
+      paint.onBeforeCompile(shader);
+      shader.uniforms.pigment={value:palette.map(c=>new T.Color(c))};
+      shader.uniforms.inkStrength={value:skin==='stock'?0:1};
+      shader.uniforms.glintAt=glow;
+      shader.vertexShader='varying vec3 shellLocal;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n shellLocal=position;');
+      shader.fragmentShader='varying vec3 shellLocal; uniform vec3 pigment[3]; uniform float inkStrength,glintAt;\n'+shader.fragmentShader
+        .replace('#include <color_fragment>',`
+          #include <color_fragment>
+          vec2 p=vec2(shellLocal.z+.48*shellLocal.y,shellLocal.y+.54*shellLocal.x);
+          vec2 tile=floor(p*73.);
+          vec2 grid=floor((tile+floor(tile.y*.4))/4.);
+          float hue=fract(.213*grid.x+.633*grid.y+.056*grid.y*grid.x);
+          float value=dot(diffuseColor.rgb,vec3(.30,.58,.12));
+          vec3 dye=mix(pigment[0],pigment[1],step(.40,hue));
+          dye=mix(dye,pigment[2],step(.90,hue));
+          float mask=smoothstep(.025,.105,value)*inkStrength;
+          diffuseColor.rgb=mix(diffuseColor.rgb,dye*(.63+value*.86),mask*.93);
+          float fleck=fract(dot(floor(p*vec2(50.,1120.)),vec2(.197,.8327)));
+          diffuseColor.rgb+=vec3(.081,.077,.065)*step(.983,fleck)*smoothstep(.02,.13,value);
+        `)
+        .replace('#include <opaque_fragment>',`
+          float streak=abs(shellLocal.z+.65*shellLocal.y-glintAt);
+          outgoingLight+=vec3(1.,.82,.49)*.44*smoothstep(.08,.34,value)*(1.-smoothstep(.0,.052,streak));
+          #include <opaque_fragment>`);
+    };
+    const result={material,glow};set.set(skin,result);return result;
+  }
   function glassFrame(d,optic){
     const {id,short,shell,shade,trim}=d,key=id+optic;
     if(optics.has(key))return optics.get(key);
@@ -377,7 +458,8 @@ function createParts(T){
       mesh.position.set(0,y,z);mesh.renderOrder=901;group.add(mesh);
       parts.push({mesh,y,z});return mesh;
     }
-    place(d.geo);place(frame.geo);
+    const style=styles[d.kind],coating=finish(paint,mods.skin);
+    place(d.geo).material=coating.material;place(frame.geo);
     if(mods.laser)place(module(d,'laser'));
     if(mods.silenced)place(module(d,'silenced'));
     const sy=d.pistol?-.374:-.236;
@@ -392,18 +474,22 @@ function createParts(T){
       const check=smooth(inspect/.26)*smooth((1-inspect)/.235);
       const slide=empty?smooth((reload-.711)/.102)*smooth((.91-reload)/.097):0;
       const bounce=reload>.644&&reload<.731?Math.sin(PI*(reload-.644)/.087):0;
-      const turn=lift*(d.pistol?.07:d.cargo?.176:.11),offset=lift*(d.cargo?.38:d.pistol?.24:.321);
+      const swirl=Math.sin(reload*PI*2)*lift;
+      const turn=lift*style.arc,offset=lift*style.lift;
+      coating.glow.value=id===14&&check?.35-1.72*inspect:-2;
       for(const {mesh,y,z} of parts){
         mesh.position.set(0,y,z).add(origin);
         mesh.rotation.set(0,0,0);
       }
       pack.position.x-=turn;
       pack.position.y+=.012*bounce-offset;
-      pack.position.z+=lift*(d.smg?.032:-.055);
-      pack.rotation.set(lift*(d.pistol?-.236:.19),turn*1.29,-turn*1.5);
+      pack.position.z+=lift*(d.smg?.032:-.055)+swirl*style.lean*.16;
+      pack.rotation.set(lift*style.pitch,turn*1.29+swirl*.18,-turn*1.5+swirl*style.roll*.42);
       latch.position.z+=Math.max(clamp(kick)*.76,slide)*d.sweep;
       if(centered&&check){
-        axis.set(.12*check,check*(.33*Math.cos(inspect*PI)-.05),check*(.58+.14*Math.sin(inspect*PI*2)));
+        const sweep=Math.sin(inspect*PI*2),gold=id===14;
+        axis.set((style.pitch+(gold?.24:0))*check,check*((gold?.59:.33)*Math.cos(inspect*PI)-.05),
+          check*(style.roll+(gold?.43:.15)*sweep));
         turnPose.setFromEuler(axis);
         for(const {mesh} of parts){
           mesh.position.applyQuaternion(turnPose);
@@ -412,7 +498,7 @@ function createParts(T){
       }
     };
     data.animate();
-    return {group,pack,model:{...d,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
+    return {group,pack,coating,bounds,model:{...d,style,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
   }
   function prop(id,mods){
     if(mods)return rig(id,mods).group;
@@ -511,7 +597,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       delta.subVectors(end,sleeve.position);
       sleeve.scale.y=delta.length();
       sleeve.quaternion.setFromUnitVectors(upperAxis,delta.normalize());
-      sleeve.visible=sleeve.position.z<-.025&&sleeve.position.y>-.77;
+      sleeve.visible=sleeve.position.z<-.025;
     };
   }
   const leftArm=arm(left,true),rightArm=arm(right,false);
@@ -520,10 +606,13 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
   pulse.renderOrder=902;structure.add(pulse);
   const charm=tag(structure,paint);
   let current=-1,model=null,pendulum=0,velocity=0,lowering=0,carry=0,tiltSide=0;
+  let floatPose=0,lowPose=0,rhythm=0,ambient=.64;
+  const wrist=new T.Vector3(),inverse=new T.Quaternion(),gesture=new T.Quaternion(),angles=new T.Euler();
+  const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
   const pane=lens.geometry,round=new T.CircleGeometry(.5,32);
   function equip(id,mods={}){
     const flags=(mods.laser?1:0)|(mods.extended?2:0)|(mods.silenced?4:0);
-    const key=id+'|'+mods.optic+':'+flags;
+    const key=id+'|'+mods.optic+':'+flags+'|'+(mods.skin||'stock');
     if(current===key)return;
     if(visual)structure.remove(visual.group);
     visual=rig(id,mods,paint,false);structure.add(visual.group);
@@ -539,38 +628,49 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
     pendulum=velocity=0;
     flash.position.set(0,-.15,model.end-.041);
   }
-  function reset(){root.visible=false;lowering=carry=tiltSide=0;}
+  function reset(){root.visible=false;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0}){
+  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64}){
     equip(weapon,mods||undefined);
     root.visible=true;
-    const {short,heavy,tower}=model;
+    const {short,heavy,tower,style}=model;
     const spring=1-Math.exp(-dt*13/feel.weight);
     lowering+=(clamp(interaction*4)-lowering)*spring;
-    carry+=(sprint-carry)*spring;
+    carry+=(sprint-carry)*(1-Math.exp(-dt*(sprint>carry?9:14)*style.tempo));
     tiltSide+=(lean-tiltSide)*spring;
-    const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon,walk=calm?0:moving*free;
-    const run=calm?0:carry*free,bump=calm?0:clamp(kick),drop=clamp(swap);
+    floatPose+=(clamp(+airborne)-floatPose)*(1-Math.exp(-dt*11));
+    lowPose+=(clamp(+crouch)-lowPose)*(1-Math.exp(-dt*14));
+    rhythm+=(moving-rhythm)*spring;
+    ambient+=(clamp(lightLevel)-ambient)*(1-Math.exp(-dt*5));
+    // Reuse the existing light pass. A cool fill in shade eases into warm apron light.
+    paint.color.setRGB(.69+.43*ambient,.775+.28*ambient,.888+.08*ambient);
+    paint.emissive.setRGB(.005+.009*ambient,.006+.006*ambient,.01-.003*ambient);
+    visual.coating.material.color.copy(paint.color);
+    visual.coating.material.emissive.copy(paint.emissive);
+    const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon;
+    const active=calm?0:free*motion,fly=floatPose*active,low=lowPose*active;
+    const walk=rhythm*active*(1-.64*floatPose)*(1-.3*lowPose);
+    const run=carry*active*(1-.35*floatPose),bump=calm?0:clamp(kick),drop=ease(swap);
+    const throwPose=ease(toss/.27)*ease((1-toss)/.43),arc=ease((toss-.22)/.24)*ease((.82-toss)/.30);
     const phase=clamp(reload),smooth=t=>t*t*(3-2*t);
     const load=smooth(clamp(phase/.29))*smooth(clamp((1-phase)/.38)),tilt=load*(calm?.21:1);
     const scale=Math.tan(camera.fov*PI/360)/.666;
     const width=Math.min(1,Math.max(.67+.11*ads,camera.aspect*1.18));
     root.scale.set(scale*width,scale,1);
-    const bob=walk*(tower?.004:short?.006:.005),swing=Math.sin(cycle);
+    const bob=walk*style.bob,swing=Math.sin(cycle);
     const reach=model.reach;
     const look=smooth(clamp(inspect/.24))*smooth(clamp((1-inspect)/.245))*free*(1-drop)*(1-load)*(calm?.42:1);
     visual.group.userData.animate({reload:phase,empty,inspect,kick:bump,time});
     const travel=calm?0:load*Math.sin(PI*phase*2);
     const goldBeat=weapon===14?bump**4:0;
     const push=bump*bump*(heavy?.032:tower?.026:short?.014:.02)+goldBeat*.029;
-    const settle=(calm?0:Math.sin(time*2.1)*.0018)*free;
-    const compact=model.pistol||weapon===5;
-    structure.position.set(free*(tower?.166:short?.148:.144)+swing*bob+.021*tilt+.065*run,
-      free*(tower?-.19:short?-.176:-.167)-Math.cos(cycle*2)*bob-.32*drop+.244*tilt-.104*run+push*.43*free+settle,
-      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+push-.05*drop+.024*run-.241*tilt);
-    structure.rotation.set(.105*free+goldBeat*.068*free+1.3*push*free-.24*drop+.094*tilt-.083*run,
-      (short?.207:tower?.129:.153)*free+.403*tilt+.29*run,
-      -.012*free+(compact?-.366:tower?-.518:-.536)*tilt-.16*run+swing*bob*.95+.053*travel,'YXZ');
+    const settle=Math.sin(time*2.1+weapon*.24)*.0018*active;
+    structure.position.set(free*(tower?.166:short?.148:.144)+swing*bob+.021*tilt+.065*run+.065*drop+.118*throwPose,
+      free*(tower?-.19:short?-.176:-.167)-Math.cos(cycle*2)*bob-(calm?.34:.65)*drop+.244*tilt-.104*run+push*.43*free+settle-.082*throwPose-.036*fly+.021*low,
+      -.618+.073*ads-.145*Math.max(0,1-camera.aspect)*ads+push-.05*drop+.024*run-.241*tilt-.027*low-.04*fly);
+    structure.rotation.set(.105*free+goldBeat*.068*free+1.3*push*free-.28*drop+.094*tilt-.083*run+.047*fly-.02*low,
+      (short?.207:tower?.129:.153)*free+(.26+.38*style.lean)*tilt+style.run*run+style.arc*drop+.057*fly,
+      -.012*free-(.17+.66*style.roll)*tilt-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-.23*drop-.044*low+.06*fly,'YXZ');
     left.position.set(-.014-.064*load-.027*travel,-.209-.18*load+.038*travel,-reach+load*(reach-.109));
     left.rotation.set(.21*travel,.19*travel,-.4*tilt);
     right.position.set(.029,-.259-.022*load,model.pistol?.09:.175);
@@ -591,7 +691,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
         left.position.z+=finalBeat*(reach*.67+model.sweep*.65);
         structure.rotation.z+=finalBeat*.069;
       }
-      left.position.x-=.028*lift+.019*drop;
+      left.position.x-=.028*lift+.019*drop+style.arc*.08*fly;
+      left.position.z+=.038*fly-.019*low;
+      left.rotation.x+=style.pitch*fly*.21;
+      left.rotation.y+=style.arc*low*.27;
       left.rotation.x+=.16*lift-.09*drop;
       left.rotation.y+=.24*swingIn;
       right.rotation.z+=.048*lift;
@@ -609,15 +712,49 @@ window.createTerminalView=function createTerminalView(T,scene,camera){
       right.rotation.z+=.031*run*Math.cos(cycle+.44);
     }
     if(look){
-      const drift=Math.sin(inspect*PI*2);
-      structure.position.x+=look*(model.pistol?-.073:.022);
-      structure.position.y+=look*(model.pistol?.148:.113);
-      structure.position.z-=look*(model.pistol?.21:.395);
-      structure.rotation.y+=look*(.924+drift*.205);
-      structure.rotation.x+=look*(.088+drift*.065);
-      structure.rotation.z+=look*(.252-.51*drift);
+      const drift=Math.sin(inspect*PI*2),gold=weapon===14;
+      const reveal=gold?ease((inspect-.18)/.34)*ease((.92-inspect)/.22):0;
+      structure.position.x+=look*(model.pistol?.015:.022)+look*reveal*.023;
+      structure.position.y+=look*(model.pistol?.199:.132);
+      structure.position.z-=look*(model.pistol?.19:.395)+look*.074*reveal;
+      structure.rotation.y+=look*(style.turn+drift*.205+.22*reveal);
+      structure.rotation.x+=look*(.087+drift*style.pitch*.51);
+      structure.rotation.z+=look*(.192-style.roll*drift+(gold?.27*Math.cos(inspect*PI*2):0));
       left.rotation.z-=look*.23;
+      if(model.pistol){
+        left.position.y-=look*.23;
+        left.position.z+=look*.071;
+      }
+      // Fit the turning silhouette into a narrow phone view, including add-ons.
+      const fit=look*ease((1.16-camera.aspect)/.49);
+      if(fit){
+        const k=.84*.666*camera.aspect/width,{min,max}=visual.bounds;
+        let lo=-Infinity,hi=Infinity;
+        for(let i=0;i<8;i++){
+          wrist.set(i&1?min.x:max.x,i&2?min.y:max.y,i&4?min.z:max.z);
+          wrist.applyQuaternion(structure.quaternion).add(structure.position);
+          lo=Math.max(lo,wrist.z*k-wrist.x);
+          hi=Math.min(hi,-wrist.z*k-wrist.x);
+        }
+        structure.position.x+=fit*(lo+hi)*.5;
+        structure.position.z-=fit*Math.max(0,(lo-hi)*.5/k);
+      }
     }
+    // Match the comic decal's release in camera space across portrait and landscape.
+    if(throwPose){
+      const depth=.71+.19*arc,wind=1-arc;
+      wrist.set(-depth*.36*.666*camera.aspect/width-.13*wind,-depth*.14*.666-.16*wind,-depth);
+      inverse.copy(structure.quaternion).invert();
+      wrist.sub(structure.position).applyQuaternion(inverse);
+      const blend=throwPose*(calm?.76:1);
+      left.position.lerp(wrist,blend);
+      gesture.setFromEuler(angles.set(.32+.41*arc,.05-.86*arc,-.16-.36*arc,'YXZ')).premultiply(inverse);
+      left.quaternion.slerp(gesture,blend);
+    }
+    const relax=calm?0:clamp(.52*look+.28*drop+.65*tilt+.068*fly+.032*walk*(1+swing));
+    const release=ease((toss-.31)/.15)*ease((.86-toss)/.26);
+    left.userData.poseFingers(relax+.89*release,.077*relax+.07*release,relax+.83*release);
+    right.userData.poseFingers(.088*relax+.043*bump,.029*look,.24*relax);
     leftArm();rightArm();
     const tick=clamp(dt*24)/24;
     const drive=swing*walk*.32+tilt*.55+push*6-drop*.42;

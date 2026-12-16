@@ -29,16 +29,39 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
   if(portrait.naturalWidth)texture.needsUpdate=true;
   else portrait.addEventListener('load',()=>{texture.needsUpdate=true;},{once:true});
   const faceMaterial=new T.MeshBasicMaterial({map:texture,alphaTest:.4});
-  const faceShape=new T.PlaneGeometry(.332,.462,8,2);
-  // A shallow arc allows the photograph to follow a turning head.
+  // Project the supplied portrait over sculpted cheek, brow and jaw volumes.
+  // Head and eyelid motion stays local to the skeleton, even for the two cameos.
+  const lara=/lara\.webp/i.test(portrait.src||'');
+  const faceShape=new T.PlaneGeometry(.332,.462,26,30);
   const positions=faceShape.attributes.position;
-  for(let i=0;i<positions.count;i++)positions.setZ(i,-2.04*positions.getX(i)**2);
+  const jaw=positions.clone(),brow=positions.clone();
+  const eyes=lara?[[-.059,-.021],[.032,-.004]]:[[-.07,-.018],[.067,-.013]];
+  const lipY=lara?-.129:-.148;
+  for(let i=0;i<positions.count;i++){
+    const x=positions.getX(i),y=positions.getY(i);
+    const bulge=(u,v,a,b)=>Math.exp(-(((x-u)/a)**2+((y-v)/b)**2));
+    const z=-2.18*x*x-.25*y*y+.013*bulge(0,-.066,.034,.06)+.008*bulge(x<0?-.079:.079,-.072,.058,.04);
+    positions.setZ(i,z);
+    const lower=Math.max(0,Math.min(1,(lipY+.02-y)*32));
+    jaw.setXYZ(i,x,y-.013*lower,z-.009*lower);
+    const lift=bulge(x<0?-.068:.068,.018,.058,.025);
+    brow.setXYZ(i,x,y+lift*.008,z+lift*.005);
+  }
+  faceShape.morphAttributes.position=[jaw,brow];
+  faceShape.computeVertexNormals();
+  const issued=Object.create(null);
+  const accents=[0xf2ca66,0x6dced2,0xe78264,0xc2cf9a];
   const flareMaterial=new T.MeshBasicMaterial({color:0xffdc82,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
   const flareShape=new T.OctahedronGeometry(1);
   const matrix=new T.Matrix4(),normals=new T.Matrix3(),p=new T.Vector3(),n=new T.Vector3();
   const uvw=new T.Vector3(),rot=new T.Quaternion(),euler=new T.Euler(),col=new T.Color();
   return function character(role,gearId,cameo=false){
-    const [jacket,trim,pants,cap]=uniforms[role]||uniforms.security;
+    const index=cameo?0:issued[role]||0;
+    if(!cameo)issued[role]=index+1;
+    const variant=index%4,style=uniforms[role]||uniforms.security;
+    const trim=variant?accents[variant]:style[1],pants=style[2];
+    const jacket=variant?col.setHex(style[0]).lerp(new T.Color([0,0x245361,0x733b43,0x444b31][variant]),.48).getHex():style[0];
+    const cap=variant===2?0x522e30:variant===1?0x22363d:style[3];
     const heavy=role==='heavy',elite=role==='elite',police=role==='police',ground=['ground','mechanic','rescue'].includes(role);
     const vip=role==='vip',pilot=role==='pilot',customs=role==='customs',rescue=role==='rescue';
     const officer=role==='commander',spy=role==='undercover'||vip;
@@ -197,11 +220,40 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       shape(body,box,-.181,.406,.19,.079,.249,.047,trim,0,0,-.47);
       shape(head,sphere,.144,.914,.105,.073,.082,.11,trim);
     }
-    let mouth;
-    if(captain){
-      mouth=new T.Mesh(sphere,new T.MeshLambertMaterial({color:0x743637}));
-      mouth.position.set(.004,.061,.208);mouth.visible=false;joints[head].add(mouth);
+    // Differently dressed shifts share the role silhouette, with all accessories
+    // baked into the same skinned draw. Colours and shape are stable on retry.
+    if(variant===1||officer){
+      shape(body,box,-.16,.303,.194,.105,.147,.023,0xe1ded1,0,0,.12);
+      shape(body,box,-.164,.333,.209,.089,.033,.013,trim,0,0,.12);
+      for(const s of [-1,1]){
+        shape(head,sphere,s*.112,.675,-.143,.14,.24,.133,hair);
+        shape(head,cylinder,s*.112,.628,-.143,.128,.033,.139,trim);
+      }
+    }else if(variant===2||role==='mechanic'){
+      for(const side of [-1,1]){
+        shape(body,box,.236*side,.334,-.082,.071,.296,.276,boots,0,0,side*.086);
+        shape(body,box,.226*side,.373,.067,.058,.072,.027,trim);
+      }
+      shape(body,box,0,.254,-.229,.441,.419,.216,jacket);
+      shape(body,box,0,.29,-.344,.395,.046,.028,trim);
+    }else if(variant===3||captain){
+      shape(body,cylinder,0,.503,0,.372,.085,.366,captain?0xb22d39:trim);
+      shape(body,box,-.131,.398,.182,.095,.271,.043,captain?0xb22d39:trim,0,0,-.29);
+      shape(head,sphere,.172,.729,-.016,.084,.139,.134,dark);
+      shape(head,box,.164,.688,.064,.012,.021,.186,metal,.39);
+      shape(head,box,.131,.649,.162,.085,.032,.027,boots);
     }
+    const lids=[];
+    if(!spy)for(const [x,y] of eyes){
+      const originY=.745+y+.014,z=.211-2.18*x*x;
+      const lid=joint(head,x,originY,z);
+      shape(lid,sphere,x,originY-.015,z,.072,.038,.012,lara?0xba816c:0xb17d65,0,4*x);
+      shape(lid,box,x,originY-.029,z+.003,.054,.003,.005,hair,0,4*x);
+      lids.push(joints[lid]);
+    }
+    const lip=joint(head,0,.745+lipY,.203);
+    shape(lip,sphere,0,.745+lipY,.203,.079,.019,.006,0x632f31);
+
     if(crew){
       shape(head,sphere,0,.687,-.195,.234,.204,.192,hair);
       shape(head,cylinder,.022,.951,.016,.327,.106,.305,cap,0,0,-.18);
@@ -249,7 +301,14 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     model.castShadow=true;model.add(joints[hips]);model.bind(new T.Skeleton(joints));
     model.boundingSphere=geo.boundingSphere.clone();model.boundingSphere.radius=2.6;
     group.add(model);group.visible=false;scene.add(group);
-    const phase=Object.keys(uniforms).indexOf(role)*1.17;
+    const phase=Object.keys(uniforms).indexOf(role)*1.17+index*1.481;
+    const headBone=joints[head],jawBone=joints[lip];
+    group.userData.headPoint=out=>{
+      headBone.updateWorldMatrix(true,false);
+      return out.set(0,.199,.03).applyMatrix4(headBone.matrixWorld);
+    };
+    jawBone.scale.setScalar(.001);
+    for(const lid of lids)lid.scale.setScalar(.001);
     let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
     group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null,entrance=10,reach=0,reaction=10,reactSide=1,health=1,listen=false,flinchTeam=0,recover=0})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
@@ -259,9 +318,17 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       const ease=1-Math.exp(-delta*11);
       expression+=((talking?1:0)-expression)*ease;
       attention+=((alert?1:0)-attention)*ease;
-      if(mouth){
-        mouth.visible=talking&&!calm;mouth.scale.set(.064,.003+Math.abs(sin(time*16))*.011,.008);
-      }
+      const speech=calm?0:expression*(.2+.8*Math.abs(sin(time*11.3+.6*sin(time*4.3))));
+      const blinkAge=(time+phase+40)%(3.35+variant*.23);
+      const blink=calm||fall>0?0:Math.max(0,1-Math.abs(blinkAge-.092)/.092);
+      const surprise=calm?0:Math.max(0,1-reaction*2.3);
+      const lidScale=Math.max(.001,blink*1.24,surprise*.89);
+      for(const lid of lids)lid.scale.set(lidScale>.01?1:.001,lidScale,lidScale>.01?1:.001);
+      face.morphTargetInfluences[0]=speech;
+      face.morphTargetInfluences[1]=Math.max(surprise,expression*.79,attention*.33);
+      jawBone.scale.set(speech>.04?1:.001,Math.max(.001,speech*.85),speech>.04?1:.001);
+      jawBone.position.y=.204+lipY-.007*speech;
+      for(const arm of arms)joints[arm.shoulder].rotation.z=0;
       if(!calm)cycle+=delta*(heavy?6:cameo?10.2:ground?9.8:crew?8.1:8.7)*(.62+.38*Math.min(1,move));
       const stride=calm?0:sin(cycle)*move;
       const lift=calm?0:Math.cos(cycle)*move;
@@ -359,8 +426,31 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         joints[head].rotation.x+=.16*tired-.23*flinch;
         joints[head].rotation.z-=.16*flinch*reactSide;
       }
-      face.scale.y=1-.043*flinch+.012*breath;
-      face.rotation.z=.04*flinch;
+      if(!calm&&!cameo){
+        const gait=move*(1-drop),brace=Math.max(0,1-reaction/.58);
+        const beat=sin(pi*brace),twist=reactSide*beat;
+        if(crew||vip){
+          chest.rotation.y+=.13*stride;
+          headBone.rotation.z+=.074*stride-.17*twist;
+          h.position.x=.04*stride;
+        }else if(heavy||armored){
+          h.position.y-=.028*gait+.046*beat;
+          chest.rotation.x+=.11*gait;
+          chest.rotation.y+=.24*twist;
+        }else if(ground){
+          chest.rotation.z+=.083*stride;
+          h.position.y-=.13*beat;
+          headBone.rotation.x+=.1*beat;
+        }
+        if(captain||officer){
+          const command=expression*(.5+.5*sin(4*time));
+          headBone.rotation.y+=.21*command-.19*twist;
+          joints[arms[0].shoulder].rotation.z-=.56*command;
+          chest.rotation.z+=.077*command;
+        }
+        h.rotation.z+=drop*(variant===1?-.7:variant===2?.24:ground?-.44:.04);
+        chest.rotation.y+=drop*(variant-1)*.25;
+      }
       flash.visible=shot>.42&&!calm&&drop===0;
       if(flash.visible){flash.scale.set(.105*shot,.14*shot,.218*shot);flash.rotation.z=time*71;}
       material.emissive.setRGB(hit*.52+shot*.065,hit*.058+shot*.03,hit*.018);

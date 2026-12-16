@@ -40,9 +40,10 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   }
   const cloudMap=new T.CanvasTexture(clouds.canvas);cloudMap.wrapS=T.RepeatWrapping;
   const quality={value:mobile?1:2},stormMix={value:0},rainTime={value:0};
+  const dawnMix={value:0};
   const sky=new T.Mesh(new T.SphereGeometry(135,40,22),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
-    uniforms:{cloudMap:{value:cloudMap},quality,stormMix},
+    uniforms:{cloudMap:{value:cloudMap},quality,stormMix,rainTime,dawnMix},
     vertexShader:`
       varying vec3 direction;
       varying vec2 coord;
@@ -56,6 +57,8 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       uniform sampler2D cloudMap;
       uniform float quality;
       uniform float stormMix;
+      uniform float rainTime;
+      uniform float dawnMix;
       void main(){
         vec3 d=normalize(direction);
         vec3 key=normalize(vec3(-.28,.15,-.84));
@@ -63,10 +66,16 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         vec3 sky=mix(vec3(.84,.72,.60),vec3(.14,.235,.31),smoothstep(.0,.47,d.y));
         sky+=vec3(.36,.26,.16)*pow(glow,9.)+vec3(1.4,1.15,.7)*pow(glow,420.);
         if(quality>.5){
-          float mist=texture2D(cloudMap,vec2(coord.x,(coord.y-.53)*5.)).a;
+          vec2 wind=vec2(coord.x+rainTime*.0016,(coord.y-.53)*5.);
+          float mist=texture2D(cloudMap,wind).a;
+          float bank=texture2D(cloudMap,vec2(wind.x*2.-rainTime*.004,wind.y*.82+.11)).a;
           sky=mix(sky,vec3(1.,.955,.875),mist*.71);
+          sky=mix(sky,vec3(.19,.247,.314),stormMix*.76*bank);
+          sky+=vec3(.16,.103,.057)*mist*glow*dawnMix;
         }
-        sky=mix(sky,vec3(.067,.099,.128)+sky*.23,stormMix);
+        sky=mix(sky,vec3(.067,.099,.128)+sky*.31,stormMix);
+        float horizon=1.-smoothstep(.025,.35,abs(d.y));
+        sky+=vec3(.55,.213,.068)*dawnMix*(horizon*.72+pow(glow,6.));
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`
@@ -148,6 +157,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   // Reuse a tiny, stationary monochrome tile. No animated CSS filters on the canvas.
   const overlay=renderer.domElement.ownerDocument.getElementById('fx');
   if(overlay&&!mobile&&!calm)overlay.style.setProperty('--b7-grain','url('+grain.canvas.toDataURL()+')');
+  // Encode fine, tapered scuffs in the spare blue channel of the grain tile.
+  // Overlay noise was captured above, so the marks only appear on physical surfaces.
+  grain.strokeStyle='rgb(130,130,255)';
+  for(let i=0;i<36;i++){
+    const x=random()*104+6,y=random()*104+6,length=1.2+random()*11;
+    grain.lineWidth=.36+random()*.54;
+    grain.beginPath();grain.moveTo(x,y);
+    grain.quadraticCurveTo(x+length*.45,y+.43,x+length,y-.47-random()*1.7);grain.stroke();
+  }
   const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
 
   // Pick the large static box batch, not the separately animated luggage.
@@ -155,7 +173,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
-    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v4';
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v5';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.tedFloor={value:shadows};
       shader.uniforms.tedGrain={value:finish};
@@ -194,7 +212,8 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
           vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
           vec2 uv=faceUV*.54;
-          float fine=texture2D(tedGrain,uv).r;
+          vec3 grainSample=texture2D(tedGrain,uv).rgb;
+          float fine=grainSample.r;
           float haze=texture2D(tedGrain,uv*.14).g;
           float wear=texture2D(tedGrain,vec2(uv.x*.18,uv.y*3.)).r;
           outgoingLight*=.82+.20*fine+.16*haze;
@@ -206,6 +225,12 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
             outgoingLight*=1.+closeUp*(fabric*.085*weave+(1.-fabric)*.09*(wear-.48));
             outgoingLight+=closeUp*glint*vec3(.09,.11,.105);
+            float scuff=clamp((grainSample.b-fine)*4.,0.,1.);
+            float cold=clamp((diffuseColor.b-diffuseColor.r+.07)*3.,0.,1.);
+            vec3 refl=reflect(ray,normalize(inverseTransformDirection(normal,viewMatrix)));
+            float strip=1.-smoothstep(.016,.105,abs(refl.y-.34));
+            outgoingLight+=closeUp*(1.-fabric*.68)*(.24+.76*cold)*
+              (vec3(.15,.147,.13)*scuff+vec3(.094,.10,.102)*strip*(.62+fine));
           }
           float baseY=w.z< -5.?tedRise:0.;
           float above=w.y-baseY;
@@ -422,7 +447,10 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     sky.position.copy(camera.position);
     const tier=ultra?3:level??(mobile?1:2);
     const age=time-(story.alarm||0);
-    stormMix.value=stage>=2&&stage<6?(calm?1:Math.max(0,Math.min(1,age/8))):0;
+    const stormAge=stage>=2&&stage<6?(calm?1:Math.max(0,Math.min(1,age/8))):0;
+    const breakThrough=story.sector==='apron'?(calm?.6:Math.max(0,Math.min(1,(time-(story.entered||0))/29))):0;
+    stormMix.value=stormAge*(1-breakThrough*.49);
+    dawnMix.value=stage>=6?(story.lastCall||stage>=8?1:.63):breakThrough*.65;
     rainTime.value=calm?0:time;
     const offsite=!!story.sector;
     applyLook(looks[story.sector]||(story.lastCall||stage>=8?looks.sunrise:stage>=6?looks.cabin:looks.terminal));
@@ -433,9 +461,9 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       sun.target.position.set(x,1,z);sun.position.set(x-14,13,z-11);
     }else if(previous===3){sun.target.position.set(0,0,0);sun.position.set(-14,12,-11);}
     const weather=calm||stage>=6||stage<2?0:Math.pow(Math.max(0,Math.cos(time*.31+2.27)),95);
-    sun.color.copy(stage>=6?dawn:warm).lerp(storm,.12+stormMix.value*.52+.34*weather);
+    sun.color.copy(warm).lerp(storm,.12+stormMix.value*.52+.34*weather).lerp(dawn,dawnMix.value);
     if(stage<6)sun.intensity+=weather*1.18-stormMix.value*.48;
-    if(hemi)hemi.color.setHex(0xe8f3ff).lerp(storm,stormMix.value*.54);
+    if(hemi)hemi.color.setHex(0xe8f3ff).lerp(storm,stormMix.value*.54).lerp(warm,dawnMix.value*.52);
     beams.visible=!offsite&&tier>0&&stage<5;
     beamMat.opacity=.082+.026*Math.sin((calm?0:time)*.37)+.074*weather;
     motes.visible=!offsite&&tier>0&&stage<5;
