@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#091013">
 <title>Ted Zombies · Letzte Vorstellung</title>
 <link rel="icon" href="../assets/cast/ted.webp">
-<link rel="stylesheet" href="cinema.css?v=final6">
+<link rel="stylesheet" href="cinema.css?v=rex20">
 </head>
 <body data-view="menu">
 <canvas id="screen" aria-label="Bergkino Rex in der Ego-Perspektive"></canvas>
@@ -30,14 +30,14 @@
   <div id="location"><span id="zone"></span><small id="mission"></small><small id="signal"></small><small id="localTrap"></small><div id="press" hidden><span id="pressName"></span><div><i id="pressBar"></i></div></div></div>
   <div id="health"><img id="avatar" alt=""><div><b id="who"></b><span id="pts"></span><div class="meter"><i id="hp"></i></div><div class="meter small"><i id="stam"></i></div></div></div>
   <div id="drinks"></div>
-  <canvas id="threats" width="300" height="300" aria-hidden="true"></canvas><div id="cross"></div><div id="hit"></div><div id="danger"></div>
+  <canvas id="threats" width="300" height="300" aria-hidden="true"></canvas><div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="hit" aria-hidden="true"></div><div id="danger"></div>
   <div id="round"><canvas id="slashes" width="250" height="104"></canvas><b id="wave"></b></div>
   <div id="counter"></div>
   <div id="load"><b id="mag"></b><span id="reserve"></span><div id="device"></div><small id="slotinfo"></small></div>
   <div id="fx"></div><div id="banner"></div><div id="notice" role="status"></div><div id="line"></div>
   <div id="hint"></div><div id="call"></div><div id="pointsPop"></div><div id="rescue" hidden><div><small>✦ &nbsp; KATZENLEBEN &nbsp; ✦</small><strong>Wiederbelebung</strong><span><i></i></span></div></div>
   <div id="controls"><button id="inspect" title="Modell ansehen (I)" aria-label="Modell ansehen"><svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 9Q12 -5 23 9Q12 23 1 9Z"/><circle cx="12" cy="9" r="3.5"/></svg></button><button id="mapButton" aria-label="Karte öffnen">M</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div>
-  <div id="touch"><div id="stick"><i></i></div><button id="fire" aria-label="Feuer">◎</button><button id="action">E</button><button id="change">⇄</button><button id="loadButton">R</button></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="fire" aria-label="Feuer">◎</button><button id="aim" aria-label="Zielen" aria-pressed="false">⊕</button><button id="action">E</button><button id="change">⇄</button><button id="loadButton">R</button></div>
   <button id="skip" hidden>Weiter ›</button>
 </aside>
 <div id="curtain" hidden><div id="finalCut"></div><button id="cutSkip">Weiter ›</button></div>
@@ -77,5 +77,5 @@
 </div>
 <div id="loading" hidden role="status">Projektor startet …</div>
 <script src="../assets/cast/three.min.js"></script>
-<script src="game.js?v=final6"></script><script src="theater.js?v=final6"></script><script src="audio.js?v=final6"></script><script src="main.js?v=final6"></script>
+<script src="grundriss.js?v=rex20"></script><script src="game.js?v=rex20"></script><script src="theater.js?v=rex20"></script><script src="audio.js?v=rex20"></script><script src="main.js?v=rex20"></script>
 </body></html>

@@ -27,8 +27,8 @@ test('Both routes cost 1750. The center shortcut stays locked until the power is
     assert.equal(m.open.size,9);assert.equal(m.points,0);
   }
 });
-test('Every entry window can reach every room',()=>{
-  const m=all();m.safe=999;
+for(const boxRoom of [3,5,0])test('All windows reach every room with the box in '+R.rooms[boxRoom],()=>{
+  const m=all();m.safe=999;m.boxRoom=boxRoom;m.rebuild();
   for(const i of R.rooms.keys()){
     Object.assign(m.player,R.center(i));m.navigate();
     for(const w of R.windows){
@@ -61,15 +61,15 @@ test('All six power-ups work and expire. One pickup is consumed exactly once',()
   assert.equal(m.safe+m.effects.gold+m.effects.freeze,0);
 });
 test('Wall buys, two slots, confirmation, upgrade, box timeout and relocation',()=>{
-  const m=all();use(m,'wall',1);assert.equal(m.item.id,1);
-  const before=m.points;use(m,'wall',1);use(m,'wall',3);assert.equal(m.points,before);
-  m.use();assert.equal(m.item.id,3);assert.equal(m.points,before-1100);
+  const m=all();use(m,'wall',19);assert.equal(m.item.id,19);
+  const before=m.points;use(m,'wall',19);use(m,'wall',23);assert.equal(m.points,before);
+  m.use();assert.equal(m.item.id,23);assert.equal(m.points,before-1100);
   use(m,'upgrade');use(m,'upgrade');assert.equal(m.item.level,0);
   advance(m,R.cycleTime+.1);assert.ok(m.item.plus);assert.equal(m.points,before-5100);
   m.countdown=60;use(m,'box');m.use();assert.equal(m.points,before-6050);
   advance(m,14);assert.equal(m.offer,null);
   m.drawsLeft=1;use(m,'box');const id=m.offer.id;
-  advance(m,3.3);m.use();assert.equal(m.item.id,3);m.use();assert.equal(m.item.id,id);
+  advance(m,3.3);m.use();assert.equal(m.item.id,23);m.use();assert.equal(m.item.id,id);
   assert.notEqual(m.boxRoom,3);assert.equal(m.points,before-7000);
 });
 test('All six film reel orders unlock one show',()=>{
@@ -89,16 +89,16 @@ test('First wave can be cleared with the starter and the normal hit test',()=>{
   }
   assert.equal(m.kills,6);assert.ok(m.hits>=6);assert.equal(m.status,'play');
 });
-test('21 waves, Ted, premieres, 30 minutes simulated and a missed departure',()=>{
-  const m=all();m.safe=5000;let bosses=0;
-  for(let wave=1;wave<=21;wave++){
+test('30 waves, Ted, all three premieres, 30 simulated minutes and a missed departure',()=>{
+  const m=all();m.safe=5000;const bosses=[];
+  for(let wave=1;wave<=30;wave++){
     if(m.countdown>0)m.skip();
     assert.equal(m.round,wave);
     for(let j=0;j<1800&&!m.countdown;j++){
       m.tick(.1);m.events.length=0;
       for(const e of [...m.enemies])if(e.inside){
-        assert.equal(e.type===3,[5,15].includes(wave));
-        if(e.boss)bosses++;
+        assert.equal(e.type===3,[5,15,25].includes(wave));
+        if(e.boss)bosses.push([wave,e.type]);
         m.damage(e,9999);
         if(!m.count&&m.hounds)assert.equal(m.pickups.at(-1).kind,1);
       }
@@ -109,9 +109,9 @@ test('21 waves, Ted, premieres, 30 minutes simulated and a missed departure',()=
       advance(m,46);assert.ok(m.boarding>0);advance(m,15);assert.equal(m.round,16);
     }
   }
-  assert.equal(bosses,2);
+  assert.deepEqual(bosses,[[10,0],[20,1],[30,2]]);
   while(m.time<1800){m.tick(.1);m.events.length=0;for(const e of [...m.enemies])if(e.inside)m.damage(e,9999)}
-  assert.ok(m.round>=21);assert.equal(m.status,'play');
+  assert.ok(m.round>=30);assert.equal(m.status,'play');
 });
 test('Escape requires surviving the countdown and boarding, no song required',()=>{
   const m=all();m.round=15;m.countdown=40;m.safe=90;use(m,'cable');m.use();
@@ -201,33 +201,36 @@ test('Positional voice pans when the player turns',()=>{
   Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],3);
   m.player.yaw=Math.PI;Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],-3);
 });
-test('18 different models, six families and twelve accessible wall displays',()=>{
-  assert.equal(R.gear.length,18);
-  for(const name of ['name','better'])assert.equal(new Set(R.gear.map(g=>g[name])).size,18);
-  assert.deepEqual(R.families.map((_,i)=>R.gear.filter(g=>g.family===i).length),[3,3,4,2,2,4]);
+test('30 different models, seven families and twelve accessible wall displays',()=>{
+  assert.equal(R.gear.length,30);
+  assert.equal(R.gear[R.starter].name,'Colt');
+  assert.equal(R.gear.filter(g=>g.starter).length,1);
+  for(const name of ['name','better'])assert.equal(new Set(R.gear.map(g=>g[name])).size,30);
+  assert.deepEqual(R.families.map((_,i)=>R.gear.filter(g=>g.family===i).length),[2,3,3,2,2,4,14]);
   const walls=R.sites.filter(s=>s.kind==='wall');
   assert.equal(new Set(walls.map(w=>w.id)).size,12);
   for(const s of walls){
+    assert.equal(R.gear[s.id].source,'wall');
     const m=all();m.item.ammo=1;use(m,'wall',s.id);
     assert.equal(m.item.id,s.id);assert.equal(m.item.ammo,R.gear[s.id].cap);
     assert.equal(m.points,50000-R.gear[s.id].cost);
   }
 });
 test('A powered press charges once, keeps its slot and returns the twin REX while the spare is in use',()=>{
-  const m=all(),a=m.item;m.countdown=60;m.give(1);m.change(0);
+  const m=all();m.give(0);const a=m.item;m.change(0);m.give(1);m.change(1);m.countdown=60;
   m.power=false;use(m,'upgrade');assert.equal(m.pack,null);
   m.power=true;m.points=3999;m.use();assert.equal(m.pack,null);
   m.points=4000;m.use();m.use();assert.equal(m.points,0);assert.equal(m.pack.item,a);
   m.cool=0;m.fire();assert.equal(m.shots,0);
-  m.change(1);advance(m,.35);m.fire();assert.equal(m.shots,1);
+  m.change(0);advance(m,.35);m.fire();assert.equal(m.shots,1);
   advance(m,R.cycleTime);assert.equal(m.pack,null);
   assert.equal(m.item.id,1);assert.equal(m.item.level,0);
-  assert.equal(m.slots[0],a);assert.equal(R.displayName(a),'Martin & Ted Ⅰ');
+  assert.equal(m.slots[1],a);assert.equal(R.displayName(a),'Martin & Ted Ⅰ');
   assert.equal(m.events.filter(e=>e.type==='packReady').length,1);
 });
 test('All three stages work for every model, refill it, and stop at the price cap',()=>{
   for(const g of R.gear){
-    const m=all();m.countdown=60;if(g.id)m.give(g.id);
+    const m=all();m.countdown=60;if(!g.starter)m.give(g.id);
     const a=m.item;
     for(let stage=1;stage<=3;stage++){
       a.ammo=0;a.reserve=0;use(m,'upgrade');m.use();
@@ -239,13 +242,13 @@ test('All three stages work for every model, refill it, and stop at the price ca
     use(m,'upgrade');assert.equal(m.pack,null);assert.equal(m.points,26500);
   }
 });
-test('The box can offer all 17 alternatives, excludes both slots and guarantees a special on draw six',()=>{
+test('The box can offer all 18 box models, excludes both slots and guarantees a special on draw six',()=>{
   const ids=new Set(),m=all();
   for(const roll of [.01,.75])for(let i=0;i<100;i++){
     const seq=[roll,i/100];m.random=()=>seq.shift();m.pity=0;m.draw();ids.add(m.offer.id);
   }
-  assert.deepEqual([...ids].sort((a,b)=>a-b),R.gear.slice(1).map(g=>g.id));
-  const n=all();n.give(14);
+  assert.deepEqual([...ids].sort((a,b)=>a-b),R.gear.filter(g=>g.source==='box').map(g=>g.id));
+  const n=all();n.give(14);n.change(0);n.give(0);
   for(let i=1;i<=6;i++){
     n.draw();assert.ok(![0,14].includes(n.offer.id));
     assert.equal(R.gear[n.offer.id].wonder,i===6);n.closeBox();
@@ -384,5 +387,182 @@ test('Each playable guest has recorded reactions, with a cooldown and priority f
     d.react(3,hero,'hurt');assert.equal(d.next(5),null);
     d.react(14,hero,'ted');d.request(14,'gondola',4);
     assert.equal(d.next(14).key,'gondola');assert.equal(d.pending.length,0);
+  }
+});
+
+test('Irregular outlines share their thresholds and all interaction anchors with collision',()=>{
+  const m=all(),f=R.floor;
+  assert.equal(R.roomAt(100,100),-1);
+  assert.equal(f.outlines.length,9);
+  assert.ok(f.outlines.every(poly=>poly.length>4));
+  assert.equal(R.windows.length,22);assert.equal(R.sites.length,34);
+  for(const g of R.gates){
+    for(let i=0;i<=10;i++){
+      const x=g.x+g.dx*g.length*i/10,z=g.z+g.dz*g.length*i/10;
+      assert.ok(m.walk(x,z),g.r+' to '+g.to);
+      assert.ok(Math.abs(R.height(z,x)-(f.floors[g.r]+(f.floors[g.to]-f.floors[g.r])*i/10))<1e-6);
+    }
+  }
+  for(const s of [...R.sites,...R.windows]){
+    if(s.kind==='window')m.boards[s.id]=2;
+    if(s.kind==='box'){m.boxRoom=s.r;m.rebuild()}
+    approach(m,s);
+  }
+  for(const r of [6,8]){
+    const n=fresh();n.open=new Set([7,r,r-3,4]);n.rebuild();
+    const power=site('power');
+    assert.ok(n.map[R.cell(power.x,power.z+1.83)]>0);
+    assert.ok(!n.walk(0,10)&&!n.walk(0,-10));
+    assert.ok(!n.walk(R.center(14-r).x,R.center(14-r).z));
+  }
+});
+test('Both power routes stay comparable with the central gate locked',()=>{
+  const power=site('power');
+  const steps=[6,8].map(r=>{
+    const m=fresh();m.open=new Set([7,r,r-3,4]);m.rebuild();
+    const distance=m.map[R.cell(power.x,power.z+1.83)];
+    assert.ok(distance>0&&distance<120);
+    return distance;
+  });
+  assert.ok(Math.max(...steps)<=1.2*Math.min(...steps));
+});
+test('Sloping perimeter slides and solid cover respects the contact height',()=>{
+  const m=all(),wall=R.floor.walls[7].find(w=>w.tx&&w.tz);
+  const x=wall.x+wall.tx*wall.len/2-wall.tz*.33,z=wall.z+wall.tz*wall.len/2+wall.tx*.33;
+  const p={x,z};
+  assert.ok(m.walk(x,z));m.move(p,Math.sign(wall.tz)*.07,0);
+  assert.ok(m.walk(p.x,p.z)&&Math.abs(p.x-x)>.001&&Math.abs(p.z-z)>.001);
+  const seat=R.props.find(o=>o.r===7&&o.kind==='seats');
+  assert.ok(!m.walk(seat.x,seat.z,.035,false,.62));
+  assert.ok(m.walk(seat.x,seat.z,.035,false,1.56));
+  assert.ok(!m.walk(0,10,.035,false,4));
+  assert.ok(m.walk(0,10,.035,false,1.56));
+});
+test('Walking, sprinting and focus keep their reference speeds on a level floor',()=>{
+  for(const [expected,run,focus] of [[4.15,false,false],[6.55,true,false],[2.95,false,true]]){
+    const m=fresh(),z=m.player.z;m.focus=focus;
+    for(let i=0;i<60;i++)m.tick(1/60,{forward:1,run});
+    assert.ok(Math.abs(z-m.player.z-expected)<1e-5);
+  }
+});
+test('Only the Colt regenerates reserve and has a free refill at the counter',()=>{
+  const m=all();m.give(0);
+  m.slots.forEach(a=>a.reserve=0);m.tick(.1);
+  assert.equal(m.slots[0].reserve,1);assert.equal(m.item.reserve,0);
+  assert.equal(m.describe(site('refill')).cost,450);
+  m.change();assert.equal(m.describe(site('refill')).cost,0);
+  const n=all();n.give(14);n.change(0);n.give(15);
+  n.draw();assert.equal(n.offer.pool.length,16);
+  for(const id of n.offer.pool)assert.ok(![14,15].includes(id)&&R.gear[id].source==='box');
+});
+function shotScene(id=R.starter,d=4){
+  const m=all();m.countdown=90;m.safe=90;
+  if(id!==R.starter)m.give(id);
+  m.cool=0;m.spawn();
+  const e=Object.assign(m.enemies[0],{x:0,z:m.player.z-d,inside:true,stage:'walk',hp:1000,speed:0,type:0});
+  m.random=()=>0;m.events=[];return {m,e};
+}
+test('Actual movement, aim and even missed shots drive spread. Empty clicks do not',()=>{
+  const m=fresh(),rest=m.spread;
+  for(let i=0;i<10;i++)m.tick(.016,{forward:1});
+  const walk=m.spread;assert.ok(walk>rest);
+  for(let i=0;i<10;i++)m.tick(.016,{forward:1,run:true});
+  assert.ok(m.spread>walk);
+  advance(m,.6);m.focus=true;advance(m,.45);
+  const focus=m.spread;assert.ok(focus<rest);
+  m.fire();assert.ok(m.spread>focus);assert.equal(m.hits,0);
+  assert.ok(!m.events.some(e=>e.type==='impact'));
+  advance(m,1);assert.ok(m.spread<=focus+.001);
+  m.item.ammo=m.item.reserve=0;const before=m.spread;
+  m.fire();assert.equal(m.spread,before);
+  assert.deepEqual(R.gear.filter(g=>g.reticle==='ring').map(g=>g.name),['Kurzlauf','Parkett']);
+  const aimed=R.gear.filter(g=>g.reticle!=='halo');
+  assert.equal(new Set(aimed.map(g=>[g.base,g.move,g.bump,g.max,g.recover,g.focus].join(','))).size,aimed.length);
+});
+test('White and red impact events represent actual damage, including nonlethal hits',()=>{
+  for(const crit of [false,true]){
+    const {m,e}=shotScene();m.player.pitch=crit?.067:-.09;m.fire();
+    assert.ok(Math.abs(1000-e.hp-39*(crit?1.6:1))<.001);
+    assert.deepEqual(m.events.filter(ev=>ev.type==='impact').map(ev=>ev.crit),[crit]);
+    assert.equal(m.hits,1);assert.equal(m.criticals,0);
+  }
+  for(const [variant,y] of [[{type:3},.9],[{crawl:true},.72],[{boss:true},2.31]]){
+    assert.equal(R.hitZone(variant,0,y,false,3),'head');
+    assert.equal(R.hitZone(variant,0,.4,false,3),'body');
+    assert.equal(R.hitZone(variant,2,y,false,3),null);
+  }
+});
+test('Ted keeps his warning direction, airborne head height and one landing event',()=>{
+  const {m,e}=shotScene(18,4);
+  Object.assign(e,{type:3,rest:-1});
+  m.stepEnemy(e,.01);
+  assert.equal(e.stage,'wind');assert.equal(e.timer,.85);
+  const angle=e.angle;m.player.x=2;
+  m.effects.freeze=.4;m.stepEnemy(e,.3);assert.equal(e.timer,.85);
+  m.effects.freeze=0;m.stepEnemy(e,.86);assert.equal(e.stage,'dash');
+  m.stepEnemy(e,.28);assert.equal(e.angle,angle);
+  assert.equal(R.hitZone(e,0,1.42,false,2),'head');
+  assert.equal(R.hitZone(e,0,.86,false,2),'body');
+  m.stepEnemy(e,.29);m.stepEnemy(e,.1);
+  assert.equal(e.stage,'rest');assert.equal(R.houndLift(e),0);
+  assert.deepEqual(m.events.filter(q=>['sprint','land'].includes(q.type)).map(q=>q.type),['sprint','land']);
+});
+test('Both shotguns lose damage with range, aggregate each fan and cannot hit beyond its end',()=>{
+  for(const g of R.gear.filter(g=>g.reticle==='ring')){
+    const samples=[1,g.near,(g.near+g.range)/2,g.range,g.range+1].map(d=>{
+      const {m,e}=shotScene(g.id,d);m.player.pitch=-.03;m.fire();
+      assert.equal(m.events.find(ev=>ev.type==='shot').ends.length,g.pellets);
+      assert.equal(m.hits,d<g.range?1:0);
+      assert.equal(m.events.filter(ev=>ev.type==='impact').length,m.hits);
+      assert.equal(m.earned,10*m.hits);
+      return 1000-e.hp;
+    });
+    assert.ok(samples[0]>=samples[1]&&samples[1]>samples[2]&&samples[2]>0);
+    assert.deepEqual(samples.slice(-2),[0,0]);
+    assert.equal(R.falloff(g,g.near),1);
+    assert.equal(R.falloff(g,(g.near+g.range)/2),.5);
+  }
+  const {m}=shotScene(19,2);m.fire();
+  assert.ok(m.events.find(ev=>ev.type==='impact').crit,'A head contribution wins over a body contribution');
+});
+test('Popcorn travels on the simulation clock, bursts once and remembers its source',()=>{
+  const {m,e}=shotScene(1,6);m.fire();
+  assert.equal(m.hits,0);assert.equal(e.hp,1000);assert.equal(m.projectiles.length,1);
+  m.change(0);advance(m,.3);assert.equal(e.hp,1000);
+  const d=m.projectiles[0].d;m.recovery=1;advance(m,.5);assert.equal(m.projectiles[0].d,d);
+  m.recovery=0;advance(m,.5);assert.ok(e.hp<1000);
+  assert.equal(m.projectiles.length,0);assert.equal(m.hits,1);
+  assert.deepEqual(m.events.filter(ev=>ev.type==='impact').map(ev=>[ev.id,ev.crit]),[[1,false]]);
+  assert.equal(m.events.filter(ev=>ev.type==='pulse'&&ev.id===1).length,1);
+  assert.equal(fresh().projectiles.length,0);
+});
+test('An obstructed shot ends at the gate. Neither laser nor splash crosses it',()=>{
+  for(const id of [1,10,19]){
+    const {m,e}=shotScene(id,5);m.power=false;m.rebuild();
+    m.player.z=14;e.z=8.6;m.fire();advance(m,.9);
+    assert.equal(e.hp,1000);assert.equal(m.hits,0);
+    const shot=m.events.find(ev=>ev.type==='shot');
+    assert.ok(shot.ends.every(p=>p.z>=12));
+    assert.ok(!m.events.some(ev=>ev.type==='impact'));
+  }
+});
+test('The laser is immediate and its sixth pulse jumps once to a nearby guest',()=>{
+  const {m,e}=shotScene(10,4);m.spawn();
+  const other=Object.assign(m.enemies.at(-1),{x:1.7,z:e.z,inside:true,stage:'walk',hp:1000,speed:0});
+  m.fire();assert.ok(e.hp<1000);
+  for(let i=1;i<5;i++){m.cool=0;m.fire()}
+  assert.equal(other.hp,1000);m.cool=0;m.fire();assert.ok(other.hp<1000);
+  assert.equal(m.events.filter(ev=>ev.type==='arc').length,1);assert.equal(m.hits,6);
+});
+test('Reload interruption never transfers ammunition. Rate and burst count are frame independent',()=>{
+  const {m}=shotScene(26);const a=m.item;a.ammo=1;const before=a.reserve;
+  m.fill();advance(m,.6);m.change(0);advance(m,3);
+  assert.equal(a.ammo,1);assert.equal(a.reserve,before);
+  for(const hz of [30,60,120]){
+    const n=fresh();n.give(10);n.cool=0;
+    for(let j=0;j<hz;j++)n.tick(1/hz,{fire:true});
+    assert.equal(n.shots,13);
+    const burst=fresh();burst.give(25);burst.cool=0;burst.fire();advance(burst,.5);
+    assert.equal(burst.shots,3);
   }
 });

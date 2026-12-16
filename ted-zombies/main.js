@@ -131,28 +131,43 @@ function roster(){
   }
 }
 const info=(k,v)=>'<article><b>'+k+'</b><span>'+v+'</span></article>';
+function floorMap(m){
+  const f=R.floor,open=m?.open||new Set([7]),p=m?.player||{x:0,z:24.5,yaw:0};
+  const key=[];
+  const links=f.corridors.map(g=>{
+    const x=g.x+g.dx*g.length,z=g.z+g.dz*g.length;
+    return '<line class="'+(m?.pass(g)?'':'locked')+'" x1="'+10*g.x+'" y1="'+10*g.z+'" x2="'+10*x+'" y2="'+10*z+'"/>';
+  });
+  const areas=f.outlines.map((poly,i)=>{
+    const c=R.center(i),here=(m?.room??7)===i;
+    const label=(i===(m?.boxRoom??3)?'Box · ':'')+(open.has(i)?(i===4?(m?.power?'Strom an':'Stromhebel'):i===2?'Gondel':i===1?'Presse':'Offen'):(R.costs[i]||'Gratis'));
+    const state=here?'here':open.has(i)?'open':'';
+    key.push('<li class="'+state+'"><b>'+(i+1)+'</b><span>'+R.rooms[i]+'</span><strong>'+label+'</strong></li>');
+    return '<polygon class="'+state+'" points="'+poly.map(([x,z])=>[x*10,z*10].join(',')).join(' ')+'"/>'+
+      '<text x="'+10*c.x+'" y="'+(10*c.z+10)+'">'+(i+1)+'</text>';
+  });
+  const dot='<path d="M0 -13L9 9L0 5L-9 9Z" fill="#fff4b9" stroke="#101e28" stroke-width="2" transform="translate('+10*p.x+' '+10*p.z+') rotate('+p.yaw*180/Math.PI+')"/>';
+  return '<div class="floorplan"><svg id="floor" role="img" aria-label="Bergkino Rex · Standort '+R.rooms[m?.room??7]+'" viewBox="-360 -338 740 655">'+links.join('')+areas.join('')+dot+'</svg><ol>'+key.join('')+'</ol></div>';
+}
 function guide(){
   const m=state==='paused'?match:null;
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',tab===e.dataset.tab));
   let html='';
   if(tab==='floor'){
-    const sub=['Filmrolle II','Pack-a-Punch','Gondel','Filmrolle I','Strom + Projektor','Filmrolle III','Popcornsturm','Start','Ticketknipser'];
-    html='<div id="floor">'+R.rooms.map((name,i)=>{
-      const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
-      return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
-    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
+    html=floorMap(m)+'<p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
     html=info('Serien','Innerhalb von 2,25 Sekunden gibt es bis zu 30 Extrapunkte pro Gegner. Die ersten drei einfachen Treffer zählen je 10 Punkte. Volltreffer zum Abschluss geben 25 extra.')+
     info('Fallen','Nach dem Stromstart mit E aktivieren. Der Popcornsturm am Buffet kostet 600 Punkte und bremst die Gäste 7 Sekunden lang. Der Projektor im Kinosaal hält sie für 800 Punkte 9 Sekunden an.')+
     info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
-    info('Aktion','Linksklick oder Leertaste halten. Rechte Maustaste oder C für den Fokus. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
-    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse die REX 1917 gratis holen.')+
+    info('Aktion','Linksklick oder Leertaste halten. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
+    info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf.')+
+    info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
   }else if(tab==='store'){
     html='<p><strong>Pack-a-Punch · Vorführung</strong> · Nach dem Stromstart kostet die Goldkopie 4’000, Polarlicht 7’500 und Premiere 12’000 Punkte. Nach 2,65 Sekunden kommt das Modell automatisch zurück. Währenddessen ist der zweite Platz verfügbar. Stufe I veredelt das Modell, II beschleunigt den Takt und III erhöht die Wirkung nochmals.</p>'+
-      '<p><strong>Waffenbox · 950 Punkte</strong> · Nach drei Sekunden hast du zehn Sekunden zum Zugreifen. Nach fünf Ziehungen ohne Wunderwaffe ist die nächste garantiert. Ein Tausch braucht zwei Bestätigungen.</p>'+
+      '<p><strong>Waffenbox · 950 Punkte</strong> · Nach drei Sekunden hast du zehn Sekunden zum Zugreifen. Nur die Box enthält Superwaffen. Nach fünf Ziehungen ohne Wunderwaffe ist die nächste garantiert. Ein Tausch braucht zwei Bestätigungen.</p>'+
       R.families.map((family,n)=>'<h3 class="family">'+family+'</h3>'+R.gear.filter(g=>g.family===n).map(g=>{
         const wall=R.sites.find(s=>s.kind==='wall'&&s.id===g.id);
         return info(g.name+' → '+g.better,(wall?R.rooms[wall.r]+' · '+(g.cost||'Gratis'):'Nur Box')+' · '+g.description);
@@ -173,7 +188,7 @@ document.querySelectorAll('[data-panel]').forEach(e=>e.onclick=()=>panel(e.datas
 document.querySelectorAll('.close').forEach(e=>e.onclick=()=>panel(state==='paused'?'pause':state==='end'?'ending':''));
 function setState(s){state=s;document.body.dataset.view=s==='menu'?'menu':s==='play'?'play':'paused';show('hud',s==='play');last=0}
 function release(){
-  keys.clear();fingers.clear();focusing=firing=using=false;stick.x=stick.y=0;$('stick').firstElementChild.style.transform='';
+  keys.clear();fingers.clear();focusing=firing=using=false;$('aim').setAttribute('aria-pressed','false');stick.x=stick.y=0;$('stick').firstElementChild.style.transform='';
   if(document.pointerLockElement)document.exitPointerLock();
 }
 function lock(){
@@ -251,7 +266,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 function look(dx,dy,touch=false){
   if(match.recovery)return;
-  const p=match.player,k=opts.sense*(focusing?.61:1)*(touch?.000067:.000034);
+  const p=match.player,k=opts.sense*(match.focus?.61:1)*(touch?.000067:.000034);
   p.yaw+=dx*k;p.pitch=R.clamp(p.pitch-dy*k,-1.18,1.11);
 }
 document.addEventListener('mousemove',e=>{
@@ -267,7 +282,7 @@ function pad(e){
   const n=Math.max(Math.hypot(x,y),b.width*.36);
   stick={x:x/n,y:y/n};$('stick').firstElementChild.style.transform='translate('+stick.x*b.width*.32+'px,'+stick.y*b.width*.32+'px)';
 }
-for(const id of ['screen','stick','action','fire','change','loadButton']){
+for(const id of ['screen','stick','action','fire','aim','change','loadButton']){
   $(id).onpointerdown=e=>{
     if(state!=='play')return;
     e.preventDefault();try{$(id).setPointerCapture(e.pointerId)}catch{}
@@ -275,6 +290,7 @@ for(const id of ['screen','stick','action','fire','change','loadButton']){
     if(id==='screen'&&e.pointerType==='mouse'){lock();if(e.button===2)focusing=true;else firing=true}
     if(id==='stick')pad(e);
     if(id==='fire')firing=true;
+    if(id==='aim')$('aim').setAttribute('aria-pressed',String($('aim').getAttribute('aria-pressed')!=='true'));
     if(id==='action'){using=true;match.use()}
     if(id==='change')match.change();
     if(id==='loadButton')match.fill();
@@ -294,6 +310,7 @@ function up(e){
   const f=fingers.get(e.pointerId);if(!f)return;
   if(f.id==='stick'){stick={x:0,y:0};$('stick').firstElementChild.style.transform=''}
   if(f.id==='fire')firing=false;
+  if(e.type==='pointercancel'&&f.id==='aim')$('aim').setAttribute('aria-pressed','false');
   if(f.id==='action')using=false;fingers.delete(e.pointerId)
 }
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
@@ -335,6 +352,12 @@ function hud(force=false){
     $('rescue').style.setProperty('--progress',100*(1-m.recovery/R.revivalTime)+'%');
     $('hp').style.width='0%';uiAt=0;return;
   }
+  const reticle=$('cross'),scale=innerHeight/(2*Math.tan((world?.camera.fov||70)*Math.PI/360));
+  const gap=g.reticle==='halo'?16:(g.reticle==='ring'?0:3)+scale*m.spread;
+  reticle.className=g.reticle;
+  reticle.style.setProperty('--gap',gap.toFixed(2)+'px');
+  reticle.style.visibility=m.inspection?'hidden':'';
+  $('hit').style.opacity=t<hitAt&&!m.inspection?1:0;
   if(!force&&uiAt>t)return;uiAt=t+.047;warnings(m);
   const device=R.traps.findIndex(spec=>spec.room===m.room);
   const active=m.traps[device]?.left;
@@ -370,11 +393,6 @@ function hud(force=false){
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
-  $('hit').style.opacity=t<hitAt?1:0;
-  const punch=opts.reduce?0:Math.max(0,hitAt-t)/.16;
-  $('hit').style.transform='translate(-50%,-50%) rotate(45deg) scale('+(1+punch*.36)+')';
-  $('cross').style.transform='translate(-50%,-50%) scale('+(m.focus?.68:1+punch*.18)+')';
-  $('cross').style.visibility=m.inspection?'hidden':'';
   if(!opts.captions)captionAt=0;
   if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
   for(const [id,at] of [['notice',messageAt],['line',captionAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
@@ -385,11 +403,9 @@ function events(){
     world.event(e,m);snd.cue(e,m);
     switch(e.type){
       case 'say':message(e.text);break;
-      case 'shot':
-        if(e.target){
-          hitAt=m.time+(e.crit?.19:.14);
-          $('hit').classList.toggle('critical',!!e.crit);
-        }
+      case 'impact':
+        hitAt=m.time+(e.crit?.19:.14);
+        $('hit').classList.toggle('critical',e.crit);
         break;
       case 'score':floatScore(e.value,e.label);break;
       case 'hurt':if(!m.recovery&&m.player.hp>0&&m.player.hp<=50)director.react(m.time,opts.hero,'hurt');break;
@@ -424,7 +440,7 @@ function events(){
         if(!m.silent&&e.typeId<3&&m.time>8)request(['martin','lara','diana'][e.typeId],0,e.source);
         break;
       case 'sprint':
-        if(m.time>=captionAt)quote(m.hounds?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);
+        if(m.time>=captionAt)quote(e.source.type===3?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);
         break;
       case 'end':{
         const clip=director.draw(e.status==='escaped'?'escape':'lost');
@@ -458,7 +474,7 @@ function frame(ms){
   }
   if(state!=='play'||err)return;
   try{
-    match.focus=!match.recovery&&(focusing||!!held('KeyC'));
+    match.focus=!match.recovery&&(focusing||!!held('KeyC')||opts.touchOpt&&$('aim').getAttribute('aria-pressed')==='true');
     const input={forward:held('KeyW')-held('KeyS')-stick.y,side:held('KeyD')-held('KeyA')+stick.x,fire:firing||held('Space'),use:using||held('KeyE'),run:held('ShiftLeft')||held('ShiftRight')||Math.hypot(stick.x,stick.y)>.94,touch:opts.touchOpt};
     if(!match.recovery)match.player.yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2.24;
     if(!match.recovery)match.player.pitch=R.clamp(match.player.pitch+(held('ArrowUp')-held('ArrowDown'))*dt*1.6,-1.18,1.1);

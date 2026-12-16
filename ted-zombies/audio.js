@@ -397,7 +397,7 @@ class Sound{
   space(room){
     if(this.lastRoom===room)return;
     this.lastRoom=room;
-    const c=this.c,open=room===0||room===2,big=room===4;
+    const c=this.c,open=room===0||room===2||room===8,big=room===4;
     this.roomWet.gain.setTargetAtTime(open?.021:big?.33:room===5?.24:.14,c.currentTime,.085);
     this.roomDelay.delayTime.setTargetAtTime(open?.15:big?.114:room===5?.068:.047,c.currentTime,.075);
     this.feedback.gain.setTargetAtTime(open?.12:big?.46:.29,c.currentTime,.04);
@@ -459,7 +459,11 @@ class Sound{
       [468,.13,5100,'sine',1720],[352,.175,4120,'square',980],
       [180,.28,3620,'triangle',1210],[79,.72,1320,'sine',220],
       [519,.31,2450,'triangle',780],[125,.47,3160,'sawtooth',297],
-      [276,.285,1820,'sine',465],[431,.58,2490,'triangle',1060]
+      [276,.285,1820,'sine',465],[431,.58,2490,'triangle',1060],
+      [282,.14,4300,'triangle',855],[91,.48,2050,'sawtooth',401],[172,.23,3170,'triangle',623],
+      [373,.081,5710,'square',990],[327,.104,4870,'triangle',1020],[215,.158,3450,'triangle',653],
+      [408,.068,6400,'square',1180],[251,.11,3690,'triangle',714],[114,.28,2180,'sawtooth',355],
+      [103,.34,2420,'triangle',333],[178,.2,4010,'triangle',704],[88,.25,1860,'triangle',243]
     ][e.id];
     this.noise(cut,.055,.43);this.noise(cut*.46,tail,.34);
     this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
@@ -474,7 +478,7 @@ class Sound{
     if(e.id===16)this.tone(103,560,.24,.17);
     if(e.id===17)this.motif([12,7,15],.076,'sine',.073);
     if(e.plus)this.tone(740+e.level*240,1400+e.level*290,.18,.067,'sine',.02);
-    if(e.target)this.tone(1030,541,.077,.094);
+    if(e.id===10)this.tone(1800,e.turn%6?880:2520,.072,.116,'sine');
   }
   ambience(m){
     if(this.opts.mute)return;
@@ -514,7 +518,7 @@ class Sound{
     const step=Math.floor((m.stride||0)/Math.PI);
     if(step!==this.step){
       this.step=step;
-      const snow=m.room===0||m.room===2;
+      const snow=m.room===0||m.room===2||m.room===8;
       this.noise(snow?3200:780,.19,snow?.13:.21);this.tone(snow?89:109,42,.11,.08);
     }
     if(!m.effects.freeze)for(const e of m.enemies){
@@ -531,7 +535,7 @@ class Sound{
     }
     if(now>this.airAt){
       this.airAt=now+1.32;
-      const outside=m.room===0||m.room===2;
+      const outside=m.room===0||m.room===2||m.room===8;
       this.noise(outside?490:170,1.25,outside?.075:.033);
       if(m.power&&m.room===4)for(let i=0;i<13;i++)this.noise(1920,.063,.024,.1*i);
     }
@@ -586,11 +590,15 @@ class Sound{
       case 'packReady':
         chime([523,659,784,1047]);this.noise(4110,.26,.2);break;
       case 'pulse':
+        if(e.id===1){
+          this.tone(112,28,.52,.54);this.noise(1640,.39,.51);
+          for(let i=0;i<6;i++)this.noise(4300-i*350,.052,.22,i*.052);
+          break;
+        }
         this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
       case 'arc':if(e.id===17)this.tone(726,277,.19,.082,'triangle');break;
-      case 'shot':
-        this.blast(e);
-        if(e.target){
+      case 'shot':this.blast(e);break;
+      case 'impact':{
           this.noise(e.crit?5200:1700,.09,.19);
           this.tone(e.crit?1460:570,e.crit?910:220,.095,.1,'sine',.036);
         }
@@ -636,7 +644,7 @@ class Sound{
       case 'switch':this.noise(2400,.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
       case 'reload':
         for(const [f,g] of [[.06,.08],[.22,.19],[.64,.27],[.75,.13],[.91,.16]]){
-          const tone=[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141][e.id];
+          const tone=[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
           const at=f*e.duration;
           this.noise(f<.4?3300:5900,.109,g,at);
           this.tone(tone*(1-f*.33),132,.066,g*.45,'triangle',at);
@@ -647,9 +655,16 @@ class Sound{
         for(let i=0;i<6;i++)this.tone(1470+i*411,1120+i*310,.19,.046,'sine',i*.043);
         break;
       case 'knock':if(e.source&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.5,.73,.08,.33,1150);else this.noise(1150,.18,.26);this.tone(118,52,.26,.16);break;
-      case 'sprint':
-        if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.23,.5,0,.51,2100);
-        this.tone(76,250,.62,.12,'sawtooth');break;
+      case 'land':
+        if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.55,.65,.1,.27,680);
+        break;
+      case 'sprint':{
+        const ted=e.source.type===3;
+        if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,ted?.44:.23,ted?.33:.5,0,.51,ted?1170:2100);
+        if(ted){this.tone(164,64,.42,.16,'triangle');this.tone(123,49,.32,.18,'sawtooth',.27)}
+        else this.tone(76,250,.62,.12,'sawtooth');
+        break;
+      }
       case 'arrive':if(e.typeId===3){
         this.tone(127,332,.29,.21,'triangle');this.tone(332,86,.67,.24,'triangle',.26);this.noise(520,.94,.24);
       }else{this.tone([108,178,152][e.typeId],52,.94,.12,'triangle');this.noise(390,1,.21)}

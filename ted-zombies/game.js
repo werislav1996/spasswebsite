@@ -3,15 +3,16 @@
 'use strict';
 const rooms=['Dachkino','Vorführung','Bergstation','Werkstatt','Kinosaal','Maschinenraum','Buffet','Kasse','Perron'];
 const costs=[1000,1250,1000,1000,0,1000,750,0,750];
-const edges=[[7,6],[6,3],[3,4],[7,8],[8,5],[5,4],[7,4],[4,1],[1,0],[1,2],[0,3],[2,5]];
+const floor=typeof window==='undefined'?require('./grundriss.js').RexFloor:root.RexFloor;
+const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,gridPos,stride,rows}=floor;
 const names=['Martin','Lara','Diana','Ted'];
-const families=['Pistolen','Maschinenpistolen','Gewehre','Schrotflinten','Schwere Modelle','Wunderwaffen'];
+const families=['Pistolen','Maschinenpistolen','Sturmgewehre','Schrotflinten','LMGs','Wunderwaffen','Superwaffen'];
 const stages=['Serie','Goldkopie','Polarlicht','Premiere'];
 const upgradePrices=[4000,7500,12000],cycleTime=2.65;
 const tierColors=['#cbdce2','#ffd578','#73f7ee','#ef89ff'];
-const gear=[
+const boxModels=[
   ['REX 1917',0,16,80,.23,39,'Martin & Ted','#efce91',0,'Zwei abwechselnde Lichtblitze nach der ersten Aufwertung.'],
-  ['Popcorn-Popper',450,9,72,.49,86,'Karamellsturm','#ffbd4e',3,'Breiter Popcornfächer. Karamell bremst ganze Gruppen.'],
+  ['Popcorn-Popper',0,9,72,1.10,180,'Karamellsturm','#ffbd4e',3,'Langsame Maiskugel. Platzt beim ersten Kontakt in einer Popcornwolke.'],
   ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663',1,'Schneller Takt. Mit Goldabo leuchtet jedes fünfte Ticket doppelt.'],
   ['Filmspuler',1100,46,230,.093,38,'Rückspule','#d89cff',2,'Filmstreifen treffen zwei Gäste hintereinander.'],
   ['Frostlicht',1100,22,154,.17,68,'Gletscherstern','#8ddfff',2,'Bremst die Untoten mit eisigem Licht.'],
@@ -20,16 +21,51 @@ const gear=[
   ['Projektor 13',0,10,70,.55,215,'Director’s Cut','#f1d8ff',4,'Blendet eine Gruppe in Zeitlupe aus.'],
   ['Pfotenblitz',650,18,108,.19,43,'Sternenblitz','#9defff',0,'Ein Funke springt zum nächsten Gast.'],
   ['Schattenkuss',900,8,64,.41,112,'Mitternacht','#f999cb',0,'Ein Schatten wiederholt jeden Treffer kurz darauf.'],
-  ['Neonfalter',1250,38,228,.087,24,'Lichtermeer','#99f42d',1,'Jeder sechste Impuls weckt einen Lichtschwarm.'],
+  ['Neonfalter',0,38,228,.08,24,'Lichtermeer','#99f42d',1,'Laser-MP · Jeder sechste Impuls weckt einen Lichtschwarm.'],
   ['Blitzbillett',1450,24,168,.126,37,'Freifahrt','#ffb641',1,'Blitze springen zwischen dicht stehenden Gästen.'],
   ['Nordstern',1800,14,112,.32,108,'Sternbild','#769dff',2,'Ein Stern durchquert eine ganze Reihe.'],
   ['Donnerglocke',2200,7,56,.66,201,'Mitternachtschor','#fa954b',4,'Ein Glockenschlag betäubt die erste Reihe.'],
-  ['Teds Katzenstrahl',0,10,60,.53,85,'Neun Leben','#7affd6',5,'Verwandelt die Untoten kurz in harmlose Katzen.'],
-  ['Dianas Mittelfinger',0,8,48,.69,167,'Freie Fahrt','#f7609a',5,'Stösst nahe Gegner mit einer kreisförmigen Druckwelle zurück.'],
-  ['Martins Burgerkanone',0,9,54,.72,92,'Doppelburger','#ffc652',5,'Fliegende Burger locken die Horde an und platzen dann.'],
-  ['Laras Geisterprojektor',0,6,36,.85,116,'Doppelbelichtung','#b58aff',5,'Ruft ein kämpfendes Geisterbild herbei.']
-].map(([name,cost,cap,stock,interval,damage,better,color,family,description],id)=>
-  ({name,cost,cap,stock,interval,damage,better,color,family,description,id,wonder:family===5}));
+  ['Teds Katzenstrahl',0,10,60,.53,85,'Neun Leben','#7affd6',5,'Verwandelt die Untoten kurz in harmlose Katzen.',{rare:true}],
+  ['Dianas Mittelfinger',0,8,48,.69,167,'Freie Fahrt','#f7609a',5,'Stösst nahe Gegner mit einer kreisförmigen Druckwelle zurück.',{rare:true}],
+  ['Martins Burgerkanone',0,9,54,.72,92,'Doppelburger','#ffc652',5,'Fliegende Burger locken die Horde an und platzen dann.',{rare:true}],
+  ['Laras Geisterprojektor',0,6,36,.85,116,'Doppelbelichtung','#b58aff',5,'Ruft ein kämpfendes Geisterbild herbei.',{rare:true}],
+];
+const wallModels=[
+  ['Colt',0,16,80,.23,39,'Silberstreif','#ead7ac',0,'Startpistole · An der Kasse gratis. Erholt ihren Vorrat langsam selbst.',{starter:true}],
+  ['Kurzlauf',450,6,48,.55,127,'Abendrot','#e7ac79',3,'Breiter Streukreis · Nah stark, ab 12 m ohne Wirkung.'],
+  ['Loge',650,10,80,.36,76,'Empore','#efe1cb',0,'Satter Einzelimpuls und ruhiger Rhythmus.'],
+  ['Express',450,32,192,.091,24,'Nachtzug','#b1d3d4',1,'Kompakte MP mit schnellem Takt.'],
+  ['Transit',900,30,180,.097,35,'Durchfahrt','#9bc5ba',1,'Kurze Zweiergruppen mit kleiner Pause.'],
+  ['Werk 1',1100,30,210,.123,49,'Meisterstück','#e5c390',2,'Gleichmässige Folge, schnelle Rückkehr zur Mitte.'],
+  ['Sprint',1250,24,192,.065,29,'Hundertstel','#e1ae8a',1,'Hoher Takt, knapp bemessener Vorrat.'],
+  ['Takt 3',1100,33,198,.084,51,'Dreiklang','#8fc3ca',2,'Drei Impulse, dann eine kurze Pause.'],
+  ['Guss',1450,70,280,.147,59,'Eisenwerk','#a9bba3',4,'Ruhiger Dauertakt, grosse Reserve, langer Wechsel.'],
+  ['Parkett',1500,8,64,.25,159,'Orchester','#dcc498',3,'Zwei schnelle Fächer · Engerer Kreis, bis 17 m.'],
+  ['Fokus',1800,24,168,.185,88,'Nahaufnahme','#b8cfda',2,'Präzise Einzelfolge für lange Sichtachsen.'],
+  ['Gipfel',2200,96,384,.115,56,'Viertausender','#dca583',4,'Tiefer Puls, grösster Vorrat und schwerer Wechsel.']
+];
+const gear=[...boxModels.map(row=>({source:'box',row})),...wallModels.map((row,wallIndex)=>({source:'wall',row,wallIndex}))].map(({row,source,wallIndex},id)=>{
+  const [name,cost,cap,stock,interval,damage,better,color,family,description,{starter=false,rare=false}={}]=row;
+  const wall=source==='wall',wonder=family===5;
+  const [base,move,bump,max,recover,focus,range=34,near=34,pellets=1,load=1.15,burst=0]=[
+    [.014,.032,.021,.108,.17,.51],[.018,.04,.033,.13,.32,.55],[.029,.04,.013,.115,.16,.58],
+    [.016,.032,.012,.083,.14,.46],[.009,.033,.015,.07,.22,.45],[.15,.052,.05,.25,.29,.8,16],
+    [.022,.03,.018,.09,.2,.56],[.025,.042,.025,.14,.22,.61],[.013,.04,.02,.09,.21,.52],
+    [.01,.028,.024,.1,.24,.43],[.008,.024,.006,.06,.12,.42],[.017,.038,.013,.1,.18,.47],
+    [.004,.02,.02,.055,.26,.34],[.029,.046,.05,.132,.37,.7],[.021,.032,.034,.12,.27,.64],
+    [0,0,0,0,.1,1],[.024,.044,.03,.127,.33,.56],[0,0,0,0,.1,1],
+    [.011,.035,.019,.105,.17,.45],[.165,.063,.078,.29,.36,.77,12,4,12,1.58],
+    [.009,.04,.036,.125,.24,.44,34,34,1,1.29],[.03,.05,.016,.15,.15,.53,29,29,1,1.34],
+    [.021,.042,.018,.118,.18,.5,31,31,1,1.42,2],[.012,.038,.012,.096,.14,.42,34,34,1,1.52],
+    [.033,.044,.013,.16,.15,.59,26,26,1,1.21],[.014,.033,.01,.09,.16,.46,34,34,1,1.63,3],
+    [.023,.059,.014,.137,.24,.57,34,34,1,2.18],[.105,.051,.067,.217,.33,.72,17,6,14,1.86,2],
+    [.005,.029,.014,.07,.145,.32,34,34,1,1.56],[.019,.061,.017,.143,.27,.55,34,34,1,2.46]
+  ][id];
+  return {name,cost:wall?cost:0,cap,stock,interval,damage,better,color,family:wall?family:wonder?5:6,
+    description,id,wonder,source,wallIndex,rare,starter,base,move,bump,max,recover,focus,range,near,pellets,load,burst,
+    reticle:pellets>1?'ring':id===15||id===17?'halo':'cross'};
+});
+const starter=gear.find(g=>g.starter).id;
 const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
 const perks=[['Katzenleben',500,'Einmal wieder aufstehen'],['Minz-Cola',1250,'Schnellere Erholung'],['Sprint-Soda',1750,'Mehr Ausdauer'],['Plüschweste',2500,'150 Lebenspunkte'],['Kino-Fizz',2250,'Schneller wechseln und nachfüllen']];
 const revivalTime=3;
@@ -38,83 +74,25 @@ const traps=[
   {name:'Filmstillstand',room:4,price:800,duration:9,delay:40}
 ];
 const drops=['Doppelte Punkte','Voller Vorrat','Neue Bretter','Standbild','Goldrausch','Schutzschild'];
-const tau=Math.PI*2, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const center=r=>({x:(r%3-1)*20,z:(Math.floor(r/3)-1)*20});
-// The stalls stay at ground level. Both rear boxes rise by eight shallow
-// steps, accessible along either the central aisle or the outer walls.
-function height(z,x=0){
-  if(z>=1.55&&z<=8&&Math.abs(x)<=8)return clamp(Math.min(Math.abs(x)-2.15,z-1.55)*.48,0,1.2);
-  return clamp((-z-8)*.6,0,2.4);
-}
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-const roomAt=(x,z)=>clamp(Math.round(z/20)+1,0,2)*3+clamp(Math.round(x/20)+1,0,2);
-const sides=[[0,-1],[1,0],[0,1],[-1,0]];
-const props=[],sites=[],gates=[],windows=[];
-function prop(r,x,z,w,d,kind,h=1){
-  const c=center(r);props.push({r,x:c.x+x,z:c.z+z,w,d,kind,h});
-}
-function site(r,kind,x,z,id=0,face=0){
-  const c=center(r);sites.push({r,kind,x:c.x+x,z:c.z+z,id,face});
-}
-edges.forEach(([a,b],i)=>{
-  for(const [r,to] of [[a,b],[b,a]]){
-    const c=center(r),t=center(to),dx=(t.x-c.x)/20,dz=(t.z-c.z)/20;
-    gates.push({r,to,i,kind:'door',x:c.x+dx*8,z:c.z+dz*8,dx,dz,face:Math.atan2(-dx,-dz)});
-  }
-});
-// Furnishings, collisions and the navigation field share one floor plan.
-for(const x of [-3.6,3.6]){
-  prop(7,x,.3,2.7,2.4,'kiosk',2.65);
-  for(const z of [-3.7,-1.8,1])prop(4,x,z,3.65,1.05,'seats',1.05);
-  prop(3,x,x<0?1.8:-1.45,2.15,x<0?4.6:3.25,'bench');
-  prop(5,x,x>0?1.85:-1.72,x>0?2.4:2.75,3.65,'motor',2.3);
-  prop(8,x,x<0?-1.8:1.8,1.25,4.5,'seats',1.05);
-  prop(1,x,0,2,2.6,'projector',2.25);
-  prop(0,x,-.5,2.8,1.25,'seats',1.05);
-  prop(2,x,1.8,2.55,1.5,'cargo',1.35);
-}
-// L-shaped aisles, fallen scenery and staggered partitions.
-prop(3,2.15,-2.51,2.9,1.12,'shelf',2.72);
-prop(3,-1.95,3.75,3.25,1.1,'shelf',2.72);
-prop(8,-1.88,3.8,3.5,1.12,'cargo',1.35);
-prop(8,1.98,-3.81,3.52,1.25,'shelf',2.72);
-prop(5,1.41,3.21,2.5,1,'pipe',2.32);
-prop(5,-1.51,-3.21,2.4,1,'pipe',2.32);
-prop(1,1.75,-3.12,3.55,.8,'shelf',2.72);
-prop(1,-1.75,3.21,3.5,.8,'shelf',2.72);
-prop(2,4.4,-2.6,3.5,1.45,'cargo',1.35);
-prop(0,1.55,3.24,3.25,1.15,'seats',1.05);
-prop(6,-2,0,2,7,'bar');prop(6,.05,3,2.2,1,'bar');prop(6,3,-2.6,2.2,1.1,'bar');
-const N=0,S=Math.PI,W=Math.PI/2,E=-W;
-site(7,'wall',-4.65,-7.74,0,N);site(7,'perk',4.55,-7.3,0,N);site(7,'refill',4,7.55,0,S);
-site(6,'wall',-7.72,3.9,1,W);site(6,'perk',-4.4,-7.3,1,N);
-site(8,'wall',7.72,3.9,2,E);site(8,'perk',4.35,-7.3,2,N);
-site(3,'wall',-7.72,-4,3,W);site(3,'reel',4.3,-7.45,0,N);
-site(5,'wall',7.72,-4.3,4,E);site(5,'reel',-4.35,7.5,2,S);
-site(4,'power',-4.7,-7.4,0,N);site(4,'perk',4.7,-7.3,3,N);site(4,'wall',-4.5,7.72,5,S);
-site(0,'reel',-7.42,-3.8,1,W);site(0,'perk',-4.45,7.27,4,S);site(0,'snow',4.3,7.5,0,S);
-site(1,'upgrade',-3.6,-7.37,0,N);site(1,'music',3.6,-7.37,0,N);
-site(2,'cable',0,-6.65,0,N);
-site(6,'wall',4.3,-7.74,8,N);site(8,'wall',-4.35,-7.74,9,N);
-site(3,'wall',4.45,7.74,10,S);site(5,'wall',4.45,7.74,11,S);
-site(1,'wall',7.74,4.37,12,E);site(2,'wall',-7.74,4.35,13,W);
-for(const r of [3,5,0])site(r,'box',r===5?4.4:-4.2,r===0?-7.1:7.1,0,r===0?N:S);
-for(const [r,side,offset] of [[7,3,4.45],[7,1,4.45],[7,3,-4.45],[7,1,-4.45],[6,2,0],[6,3,-3.7],[8,2,0],[8,1,-3.8],[3,3,0],[3,1,4.1],[5,1,0],[5,3,-4],[4,3,-4.6],[4,3,4.6],[4,1,-4.6],[4,1,4.6],[0,0,2],[0,3,3],[1,3,4],[1,1,-4],[2,1,0],[2,2,4.6]]){
-  const c=center(r),[dx,dz]=sides[side];
-  windows.push({r,kind:'window',side,id:windows.length,x:c.x+dx*7.9+Math.abs(dz)*offset,z:c.z+dz*7.9+Math.abs(dx)*offset,dx,dz,face:Math.atan2(-dx,-dz)});
-}
-// The three extension phones form a side story independent of the film reels.
-site(7,'phone',-4,7.7,0,S);
-site(6,'phone',4.55,7.7,1,S);
-site(8,'phone',-4.55,7.7,2,S);
-site(6,'trap',-4.55,7.49,0,S);site(4,'trap',4.55,7.49,1,S);
+const tau=Math.PI*2;
 const phones=sites.filter(s=>s.kind==='phone');
 const all=[...sites,...windows,...gates];
-const cabinets=sites.filter(s=>['perk','upgrade','power','cable','refill','box','music','snow','trap'].includes(s.kind));
-const corridors=gates.filter((_,i)=>i%2===0);
 const inventory=id=>({id,ammo:gear[id].cap,reserve:gear[id].stock,level:0,get plus(){return this.level>0}});
-const gridSize=61, cell=(x,z)=>(Math.round(z)+30)*gridSize+Math.round(x)+30;
-function gridPos(i){return{x:i%gridSize-30,z:Math.floor(i/gridSize)-30};}
+function falloff(g,d){
+  if(d>=g.range)return 0;
+  return d<=g.near?1:(g.range-d)/(g.range-g.near);
+}
+const houndLift=e=>e.stage==='dash'?.47*Math.sin(Math.PI*clamp(e.timer/.56,0,1)):0;
+function hitZone(e,side,y,assist,d){
+  if(e.type===3)y-=houndLift(e)-(e.stage==='wind'?.15:0);
+  const scale=e.boss?1.29:1,low=e.crawl||e.type===3;
+  const high=(e.crawl?.94:e.type===3?1.2:2.07)*scale;
+  const head=(e.crawl?.49:e.type===3?.63:1.61)*scale;
+  const slack=assist?.17:0;
+  if(side>(low?.44:.395)*scale+slack||y<-.04-slack||y>high+slack+(e.crawl&&d<2.45?.48:e.type===3?.4:0))return null;
+  if(y>head&&y<=high&&side<(low?.33:.25)*scale)return 'head';
+  return y<=head+.1*scale||assist||low?'body':null;
+}
 class Match{
   constructor(random=Math.random){
     this.random=random;this.events=[];this.time=0;this.round=0;this.status='play';
@@ -124,15 +102,16 @@ class Match{
     this.points=500;this.earned=0;this.kills=0;this.repairs=0;this.hits=0;this.shots=0;
     this.open=new Set([7]);this.power=false;this.version=0;
     this.boards=windows.map(()=>3);this.reels=new Set();this.song=false;
-    this.burgers=[];this.ghosts=[];this.echoes=[];this.pack=null;this.slots=[inventory(0),null];this.slot=0;this.perks=new Set();this.lives=0;
+    this.burgers=[];this.ghosts=[];this.echoes=[];this.pack=null;this.slots=[inventory(starter),null];this.slot=0;this.perks=new Set();this.lives=0;
     this.calls=new Set();this.encore='idle';this.encoreLeft=0;this.lineBusy=0;this.ringAt=4;
     this.departure=null;this.weatherAt=13;this.weather=null;this.roundAt=0;
     this.boxRoom=3;this.drawsLeft=5+Math.floor(random()*4);this.pity=0;this.offer=null;
     this.enemies=[];this.pickups=[];this.effects={double:0,freeze:0,snow:0,gold:0};this.snowWait=0;
+    this.projectiles=[];this.motion=0;this.aim=0;this.burstLeft=0;this.stride=0;
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
     this.countdown=3.5;this.remaining=0;this.exfil=0;this.lastCall=0;this.boarding=0;
     this.repair=0;this.regen=0;this.confirm=null;this.hintWait=0;this.navAt=0;
-    this.map=new Int16Array(gridSize**2);this.grid=new Uint8Array(gridSize**2);
+    this.map=new Int16Array(stride*rows);this.grid=new Uint8Array(stride*rows);
     this.rebuild();
   }
   get interlude(){return (this.hounds||this.silent)&&!this.countdown}
@@ -144,33 +123,34 @@ class Match{
   event(type,data={}){if(this.events.length<200)this.events.push({type,...data})}
   say(text){this.event('say',{text})}
   access(g){
-    if(g.i>=6&&!this.power)return 'Strom im Kinosaal einschalten';
-    if(g.i>=10&&(!this.open.has(g.to)||!this.open.has(g.r)))return 'Rückweg · Beide Räume öffnen';
+    if(g.lock&&!this.power)return 'Strom im Kinosaal einschalten';
+    if(g.lock==='return'&&(!this.open.has(g.to)||!this.open.has(g.r)))return 'Rückweg · Beide Räume öffnen';
     return '';
   }
   pass(g){return this.open.has(g.r)&&this.open.has(g.to)&&(!this.access(g))}
-  walk(x,z,r=.32,solid=true){
-    const n=roomAt(x,z),c=center(n),a=Math.abs(x-c.x),b=Math.abs(z-c.z);
-    if(!this.open.has(n))return false;
-    if(a>8-r||b>8-r){
-      let found=false;
-      for(const g of corridors){
-        if(g.dx?Math.abs(z-g.z)<=2-r&&Math.abs(x-g.x-g.dx*2)<=2+r+.001:
-          Math.abs(x-g.x)<=2-r&&Math.abs(z-g.z-g.dz*2)<=2+r+.001){
-          if(this.pass(g)){found=true;break}
-        }
-      }
-      if(!found)return false;
-    }
-    for(const s of cabinets){
-      if(s.r!==n||s.kind==='box'&&s.r!==this.boxRoom)continue;
-      const width=s.kind==='upgrade'?1.84:s.kind==='box'?1.33:.84;
-      if(Math.abs(x-s.x)<width+r&&Math.abs(z-s.z)<.61+r)return false;
-    }
-    for(const o of props)if(o.r===n&&(solid||o.h>1.28)&&Math.abs(x-o.x)<o.w/2+r&&Math.abs(z-o.z)<o.d/2+r)return false;
-    return true;
+  walk(x,z,r=.32,solid=true,y){
+    const n=roomAt(x,z);
+    if(n<0||!this.open.has(n))return false;
+    const g=floor.passage(x,z,r);
+    if(g&&(!this.pass(g)||Math.abs((x-g.x)*g.dz-(z-g.z)*g.dx)>g.width/2-r))return false;
+    if(!g&&!floor.contains(n,x,z,r))return false;
+    if(y===undefined)return floor.free(n,x,z,r,solid,this.boxRoom);
+    const h=height(z,x);
+    if(y<=h||g&&y-h>=3.5||!floor.outdoor(n)&&y>=floor.floors[n]+(n===4?7:5))return false;
+    return floor.free(n,x,z,r,solid,this.boxRoom,y-h);
   }
   move(p,x,z){
+    if(!x&&!z)return;
+    if(this.walk(p.x+x,p.z+z)){p.x+=x;p.z+=z;return}
+    // Slide along the tangent of a sloped perimeter, even for axis-aligned input.
+    const walls=floor.walls[roomAt(p.x,p.z)]||[];
+    for(const w of walls){
+      if(!w.tx||!w.tz)continue;
+      const dx=p.x+x-w.x,dz=p.z+z-w.z,t=dx*w.tx+dz*w.tz;
+      if(t<0||t>w.len||Math.abs(dx*w.tz-dz*w.tx)>.32)continue;
+      const along=x*w.tx+z*w.tz;
+      if(this.walk(p.x+along*w.tx,p.z+along*w.tz)){p.x+=along*w.tx;p.z+=along*w.tz;return}
+    }
     if(this.walk(p.x+x,p.z))p.x+=x;
     if(this.walk(p.x,p.z+z))p.z+=z;
   }
@@ -188,12 +168,12 @@ class Match{
     const p=this.player,q=[];this.map.fill(-1);
     let start=cell(p.x,p.z);
     if(!this.grid[start]){
-      for(const d of [1,-1,61,-61,60,-60,62,-62])if(this.grid[start+d]){start+=d;break}
+      for(const d of [1,-1,stride,-stride,stride-1,1-stride,stride+1,-stride-1])if(this.grid[start+d]){start+=d;break}
     }
     this.map[start]=0;q.push(start);
     for(let k=0;k<q.length;k++){
       const i=q[k];
-      for(const j of [i+1,i-1,i+61,i-61])if(this.grid[j]&&this.map[j]<0){
+      for(const j of [i+1,i-1,i+stride,i-stride])if(this.grid[j]&&this.map[j]<0){
         this.map[j]=this.map[i]+1;q.push(j);
       }
     }
@@ -202,7 +182,7 @@ class Match{
     const p=this.player;
     if(dist(e,p)<7&&this.clear(e,p,true))return p;
     const i=cell(e.x,e.z);let best=1e6,goal=p;
-    for(const j of [i,i-1,i+1,i+61,i-61,i-62,i+62,i+60,i-60]){
+    for(const j of [i,i-1,i+1,i+stride,i-stride,i-stride-1,i+stride+1,i+stride-1,i-stride+1]){
       if(this.map[j]<0||!this.grid[j])continue;
       const g=gridPos(j),v=this.map[j]+dist(e,g)*.39;
       if(v<best&&this.clear(e,g,true)){best=v;goal=g}
@@ -215,7 +195,9 @@ class Match{
       if(!this.open.has(s.r)||s.kind==='door'&&this.pass(s)||s.kind==='box'&&s.r!==this.boxRoom||
         s.kind==='reel'&&this.reels.has(s.id)||s.kind==='window'&&this.boards[s.id]===3)continue;
       const d=dist(p,s);
-      if(d>3.05)continue;
+      if(d>3.05||s.r!==this.room&&!this.clear(p,s))continue;
+      const reach=s.kind==='cable'?1.35:.86;
+      if(d>1.3&&!this.clear(p,{x:s.x+Math.sin(s.face)*reach,z:s.z+Math.cos(s.face)*reach}))continue;
       const dot=((s.x-p.x)*Math.sin(p.yaw)-(s.z-p.z)*Math.cos(p.yaw))/Math.max(.01,d);
       if(dot<.35&&d>1.25)continue;
       const score=d-dot*.85;
@@ -243,7 +225,7 @@ class Match{
           if(have.reserve>=gear[id].stock&&have.ammo===gear[id].cap)locked='Vorrat voll';
         }else{take=id;title=gear[id].name;cost=gear[id].cost}
         break;
-      case 'refill':cost=this.item.id===0?0:450;title='Vorrat · '+gear[this.item.id].name;
+      case 'refill':cost=this.item.id===starter?0:450;title='Vorrat · '+gear[this.item.id].name;
         if(this.item.reserve===gear[this.item.id].stock&&this.item.ammo===gear[this.item.id].cap)locked='Vorrat voll';break;
       case 'upgrade':{
         const n=this.item.level;
@@ -293,17 +275,18 @@ class Match{
   give(id){
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
-    this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
+    this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
   }
   restock(g){g.ammo=gear[g.id].cap;g.reserve=gear[g.id].stock;this.reload=0}
+  boxPool(){return gear.filter(w=>w.source==='box'&&!this.slots.some(a=>a?.id===w.id))}
   draw(){
-    const pool=gear.slice(1).filter(w=>!this.slots.some(a=>a?.id===w.id));
-    const rare=pool.filter(w=>w.wonder);
+    const pool=this.boxPool();
+    const rare=pool.filter(w=>w.rare);
     const roll=this.random();
-    const options=roll<.16||this.pity>=5?rare:pool.filter(w=>!w.wonder);
+    const options=roll<.16||this.pity>=5?rare:pool.filter(w=>!w.rare);
     const chosen=options[Math.floor(this.random()*options.length)],id=chosen.id;
-    this.pity=chosen.wonder?0:this.pity+1;this.drawsLeft--;
-    this.offer={id,wait:3,ttl:10};
+    this.pity=chosen.rare?0:this.pity+1;this.drawsLeft--;
+    this.offer={id,wait:3,ttl:10,pool:pool.map(g=>g.id)};
   }
   closeBox(){
     this.offer=null;this.confirm=null;
@@ -313,7 +296,7 @@ class Match{
       this.departure={room:this.boxRoom,start:this.time};
       this.event('tedBox',{room:this.boxRoom});
       this.boxRoom=choices[Math.floor(this.random()*choices.length)];
-      this.version++;
+      this.rebuild();
     }
     this.drawsLeft=5+Math.floor(this.random()*4);
   }
@@ -342,7 +325,7 @@ class Match{
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
       case 'perk':this.lastDrink={at:this.time,id};this.perks.add(id);if(id===3)this.player.hp=this.maxHP;this.say(perks[id][0]+' aktiv');break;
       case 'upgrade':
-        this.reload=0;this.inspection=null;
+        this.burstLeft=this.reload=0;this.inspection=null;
         this.pack={item:this.item,left:cycleTime,slot:this.slot,next:this.item.level+1};
         break;
       case 'phone':
@@ -371,12 +354,12 @@ class Match{
   }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
-    this.slot=i;this.reload=0;this.cool=this.perks.has(4)?.1:.24;this.confirm=null;this.event('switch');
+    this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
   }
   fill(){
     const a=this.item;
     if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
-    this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload,id:a.id});
+    this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
     this.roundAt=this.time;this.round++;this.repairs=0;this.countdown=0;this.remaining=Math.min(72,3*this.round+3);
@@ -416,7 +399,7 @@ class Match{
     this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
-        this.lives++;this.recovery=revivalTime;this.reload=this.repair=0;
+        this.lives++;this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
         this.confirm=this.inspection=null;this.running=this.focus=false;
         this.event('fallen');
       }else this.finish('lost');
@@ -460,7 +443,10 @@ class Match{
     if(e.stage==='dash'){
       this.move(e,Math.sin(e.angle)*dt*7,Math.cos(e.angle)*dt*7);
       if(d<1.35&&visible){this.hurt();e.timer=0}
-      if(e.timer<=0){e.stage='rest';e.timer=1.25;e.rest=4}
+      if(e.timer<=0){
+        e.stage='rest';e.timer=1.25;e.rest=4;
+        if(e.type===3)this.event('land',{source:e});
+      }
       return;
     }
     if(visible&&(d<1.38||e.type>=2&&e.rest<0&&this.enemies.filter(x=>x.type>=2&&['dash','wind'].includes(x.stage)).length<2)){
@@ -518,7 +504,7 @@ class Match{
       .sort((a,b)=>dist(a,origin)-dist(b,origin));
   }
   // Wonder effects live in the simulation. Pausing also stops their timers.
-  cast(id,level,first,damage){
+  cast(id,level,first,damage,shot){
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
     if(id===14){
@@ -538,15 +524,14 @@ class Match{
         this.damage(e,damage*(id===15?1:.54));affected=true;
       }
     }else if(id===16){
-      const b={...origin,fromX:p.x,fromZ:p.z,age:0,ttl:3.35+level*.24,damage,level};
-      this.burgers.push(b);this.event('snack',{burger:b});affected=!!first;
+      const b={...origin,fromX:p.x,fromZ:p.z,age:0,ttl:3.35+level*.24,damage,level,shot};
+      this.burgers.push(b);this.event('snack',{burger:b});
     }else if(id===17){
       const d=Math.sin(p.yaw),c=Math.cos(p.yaw);
       const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
       const pos=this.walk(x,z)&&this.clear(p,{x,z},true)?{x,z}:this.magicPoint(null,1);
       if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
-      this.ghosts.push({...pos,ttl:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage});
-      affected=!!first;
+      this.ghosts.push({...pos,ttl:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
     }
     return affected;
   }
@@ -555,7 +540,7 @@ class Match{
       b.age+=dt;
       if(b.age<b.ttl)continue;
       this.event('pulse',{id:16,x:b.x,z:b.z,radius:4.4});
-      for(const e of this.nearby(b,4.4))this.damage(e,b.damage*1.92);
+      for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot)}
     }
     this.burgers=this.burgers.filter(b=>b.age<b.ttl);
     for(const g of this.ghosts){
@@ -565,7 +550,7 @@ class Match{
       if(!enemy)continue;
       g.angle=Math.atan2(enemy.x-g.x,enemy.z-g.z);
       this.event('arc',{id:17,source:g,target:enemy});
-      this.damage(enemy,g.damage*.63);
+      this.damage(enemy,g.damage*.63);this.confirmHit(g.shot);
     }
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
@@ -576,44 +561,117 @@ class Match{
     }
     this.echoes=this.echoes.filter(mark=>mark.wait>0);
   }
+  get spread(){
+    const a=this.item,g=gear[a.id];
+    return Math.min(g.max,g.base+g.move*this.motion+(a.bloom||0))*(1-this.aim*(1-g.focus));
+  }
+  // A shot owns the feedback, even when it arrives after switching slots.
+  confirmHit(shot,crit=false){
+    if(shot.confirmed)return;
+    shot.confirmed=true;this.hits++;
+    this.event('impact',{id:shot.id,serial:shot.serial,crit});
+  }
+  trace(origin,yaw,pitch,range,limit,assist){
+    const dx=Math.sin(yaw),dz=-Math.cos(yaw),slope=Math.tan(pitch);
+    const contacts=[];
+    for(const e of this.enemies){
+      if(!e.inside&&this.boards[e.entry.id])continue;
+      const x=e.x-origin.x,z=e.z-origin.z,d=x*dx+z*dz;
+      if(d<.01||x*x+z*z>=range*range)continue;
+      const y=origin.y+slope*d-height(e.z,e.x),side=Math.abs(x*dz-z*dx);
+      const zone=hitZone(e,side,y,assist,d);
+      if(zone)contacts.push({e,d,crit:zone==='head'});
+    }
+    contacts.sort((a,b)=>a.d-b.d);
+    const end=contacts[limit-1]?.d??range;
+    let travelled=0;
+    for(let i=1;i<=Math.ceil(end/.18);i++){
+      const d=Math.min(end,i*.18),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
+      if(!this.walk(x,z,.035,false,y))break;
+      travelled=d;
+    }
+    return {contacts:contacts.slice(0,limit).filter(hit=>hit.d<=travelled),
+      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled}};
+  }
+  tickCorn(dt){
+    for(const q of this.projectiles){
+      let burst=false;
+      const delta=Math.min(dt,(q.range-q.d)/10);
+      for(let i=0,n=Math.max(1,Math.ceil(delta*10/.1));i<n;i++){
+        q.d+=delta*10/n;
+        const x=q.start.x+q.dx*q.d,z=q.start.z+q.dz*q.d,y=q.start.y+q.slope*q.d-.007*q.d*q.d;
+        if(!this.walk(x,z,.06,false,y)||y<=height(z,x)+.09){burst=true;break}
+        Object.assign(q,{x,z,y});
+        if(q.d>=q.range-.0001||this.enemies.some(e=>e.inside&&dist(e,q)<.46&&hitZone(e,0,y-height(e.z,e.x),false,4))){burst=true;break}
+      }
+      if(!burst)continue;
+      q.done=true;
+      const radius=3+q.level*.3;
+      this.event('pulse',{id:1,x:q.x,z:q.z,y:q.y,radius});
+      for(const e of this.nearby(q,radius)){
+        if(Math.hypot(dist(e,q),q.y-height(e.z,e.x)-(e.crawl?.48:1))>radius)continue;
+        this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
+        this.confirmHit(q.shot);
+      }
+    }
+    this.projectiles=this.projectiles.filter(q=>!q.done);
+  }
   fire(assist=false){
-    if(this.recovery||this.pack?.item===this.item||this.cool>0||this.reload||this.status!=='play')return;
+    if(this.recovery||this.pack?.item===this.item||this.cool>1e-7||this.reload||this.status!=='play')return;
     const a=this.item,g=gear[a.id],p=this.player;
     if(!a.ammo){
+      this.burstLeft=0;
       if(a.reserve)this.fill();
       else if(this.hintWait<=0){this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
-    this.cool=g.interval*(a.level>=2?.85:1)*(a.id===0&&a.plus?.75:1);a.ammo--;this.shots++;
-    a.turn=(a.turn||0)+1;
-    const targets=[];
-    for(const e of this.enemies){
-      if(!e.inside&&this.boards[e.entry.id])continue;
-      const x=e.x-p.x,z=e.z-p.z,dx=Math.sin(p.yaw),dz=-Math.cos(p.yaw),range=x*dx+z*dz;
-      if(range<.04||range>34)continue;
-      const spread=[1,5].includes(a.id)?.24:(assist?.09:.032);
-      const off=Math.abs(x*dz-z*dx);
-      if(off>.48+range*spread||!this.clear(p,e))continue;
-      const y=height(p.z,p.x)+1.56+Math.tan(p.pitch)*range-height(e.z,e.x);
-      const high=(e.crawl?.94:e.type===3?1.2:2.07)*(e.boss?1.29:1);
-      const slack=assist?.65:.22;
-      if(y<-.12-slack||y>high+slack+(e.crawl&&range<2.45?.5:e.type===3?.38:0))continue;
-      targets.push({e,range,crit:y>high*.72&&y<=high+.13});
-    }
-    targets.sort((u,v)=>u.range-v.range);
-    const n=a.level,id=a.id,first=targets[0]?.e;
+    const id=g.id,n=a.level,spread=this.spread;
+    if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
+    this.cool=g.interval*(n>=2?.85:1)*(id===0&&a.plus?.75:1)*(g.burst&&!this.burstLeft?(id===27?2.8:2.5):1);
+    a.ammo--;a.turn=(a.turn||0)+1;a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump);
+    const shot={id,serial:++this.shots},origin={x:p.x,y:height(p.z,p.x)+1.56,z:p.z};
     const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*
       (id===2&&a.plus&&a.turn%5===0?2:1)*(id===5&&a.plus?1.25:1);
-    const count=g.family===3?5:id===3?2:id===12?4:1;
-    const special=g.wonder||id===13?this.cast(id,n,first,damage):false;
-    if(id<14||id===17||id===16)for(const {e,crit} of targets.slice(0,count)){
-      if(id===4||id===1&&a.plus||id===7||id===6)e.slow=2+n;
-      this.damage(e,damage*(crit?1.6:1)*(id===16?.34:1),crit?'critical':'direct');
+    const ends=[],hits=new Map();
+    // Sample the visible cone, keeping pellet coverage even at low frame rates.
+    const phase=this.random()*tau;
+    for(let j=0;j<g.pellets;j++){
+      const angle=phase+j*2.39996323,r=spread*Math.sqrt(g.pellets===1?this.random():j/g.pellets);
+      const yaw=p.yaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(p.pitch)),pitch=p.pitch+Math.atan(r*Math.sin(angle));
+      if(id===1){
+        this.projectiles.push({...origin,start:origin,d:0,dx:Math.sin(yaw),dz:-Math.cos(yaw),slope:Math.tan(pitch),range:g.range,damage,level:n,shot});
+        break;
+      }
+      const ray=this.trace(origin,yaw,pitch,g.range,id===3?2:id===12?4:1,assist);
+      if(id===5||id===7){
+        for(const e of this.enemies){
+          if(!e.inside||!this.clear(p,e))continue;
+          const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
+          const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
+          if(d>0&&d<g.range&&side<.42+d*(id===5?.28:.16)&&!ray.contacts.some(q=>q.e===e))
+            ray.contacts.push({e,d,crit:false});
+        }
+        ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(5,ray.contacts.length);
+      }
+      ends.push(ray.end);
+      for(const {e,d,crit} of ray.contacts){
+        const h=hits.get(e)||{amount:0,crit:false};
+        h.amount+=damage*falloff(g,dist(p,e))*(crit?1.6:1)/g.pellets;
+        h.crit||=crit;hits.set(e,h);
+      }
+    }
+    const first=hits.keys().next().value;
+    let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    let critical=false;
+    if(!g.wonder)for(const [e,h] of hits){
+      if(e.hp<=0||!h.amount)continue;
+      if([4,6,7].includes(id))e.slow=2+n;
+      this.damage(e,h.amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
       if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z},amount:damage*.82,wait:.29});
     }
     const links=id===11?3+n:id===8?1+n:id===10&&a.turn%6===0?4:
-      [6,7].includes(id)||a.plus&&[0,3,4,5].includes(id)||n===3? (id===0?1+n:4):0;
-    if(first&&links&&!g.wonder){
+      [6,7].includes(id)||a.plus&&[0,3,4,5].includes(id)||n===3?(id===0?1+n:4):0;
+    if(first&&links&&g.source==='box'&&!g.wonder){
       const others=this.nearby(first,id===6&&a.plus?6:3.8).filter(e=>e!==first);
       for(const e of others.slice(0,links)){
         if([4,6,7].includes(id))e.slow=2+n;
@@ -622,8 +680,8 @@ class Match{
       }
       if(id===6)this.lure={x:first.x,z:first.z,ttl:a.plus?4:2.5};
     }
-    if(first||special)this.hits++;
-    this.event('shot',{color:g.color,id,plus:a.plus,level:n,turn:a.turn,target:first,crit:targets[0]?.crit});
+    this.event('shot',{color:g.color,id,plus:a.plus,level:n,turn:a.turn,ends,target:affected?first:null,crit:critical});
+    if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
   }
   projected(e){
@@ -729,7 +787,9 @@ class Match{
       this.say(displayName(item)+' · '+stages[next]);
       this.event('packReady',{id:item.id,level:next,slot});
     }
+    if(this.projectiles.length)this.tickCorn(dt);
     if(this.burgers.length||this.ghosts.length||this.echoes.length)this.tickMagic(dt);
+    const residual=this.cool>0?Math.max(0,dt-this.cool):0;
     for(const k of ['safe','cool','hintWait','snowWait'])this[k]=Math.max(0,this[k]-dt);
     for(const k in this.effects)this.effects[k]=Math.max(0,this.effects[k]-dt);
     if(this.lure&&(this.lure.ttl-=dt)<=0)this.lure=null;
@@ -744,8 +804,8 @@ class Match{
     }
     this.regen-=dt;
     if(this.regen<=0){
-      const w=this.slots.find(g=>g?.id===0);
-      if(w&&w.reserve<gear[0].stock)w.reserve++;
+      const w=this.slots.find(g=>g?.id===starter);
+      if(w&&w.reserve<gear[starter].stock)w.reserve++;
       this.regen=.6;
     }
     const p=this.player;
@@ -756,7 +816,14 @@ class Match{
     const previousX=p.x,previousZ=p.z;
     this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v);
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
-    if(input.fire)this.fire(input.touch);
+    const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
+    this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
+    this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*14));
+    for(const item of this.slots)if(item?.bloom)item.bloom*=Math.exp(-dt/gear[item.id].recover);
+    if(input.fire||this.burstLeft){
+      const previous=this.shots;this.fire(input.touch);
+      if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
+    }
     const obj=input.use&&this.closest();
     if(obj&&obj.kind==='window'){
       if(this.repairId!==obj.id){this.repair=0;this.repairId=obj.id}
@@ -802,5 +869,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={Match,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,sides,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Match,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);
