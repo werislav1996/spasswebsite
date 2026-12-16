@@ -1,4 +1,31 @@
 'use strict';
+// Movement in world units. Derive head movement from the distance actually travelled.
+window.boardingStride=function(){
+  const damp=(from,to,rate,dt)=>from+(to-from)*-Math.expm1(-rate*dt);
+  let lastYaw=null,turn=0,drive=0,stretch=0,brake=0;
+  function reset(){lastYaw=null;turn=drive=stretch=brake=0;}
+  function steer(p,dt,x,z,running){
+    const dot=x*p.vx+z*p.vz;
+    const rate=dot<0?25:x||z?(running?12:17):31;
+    p.vx=damp(p.vx,x,rate,dt);p.vz=damp(p.vz,z,rate,dt);
+    if(Math.abs(p.vx)<.003)p.vx=0;
+    if(Math.abs(p.vz)<.003)p.vz=0;
+  }
+  function track(p,dt,distance,running){
+    const speed=distance/Math.max(.00001,dt);
+    p.moving=damp(p.moving,Math.min(1,speed/3),17,dt);
+    const goal=running?Math.min(1,speed/4.2):0;
+    p.sprint=damp(p.sprint,goal,goal>p.sprint?7:14,dt);
+    stretch=damp(stretch,p.sprint,9,dt);
+    const spin=lastYaw===null?0:Math.max(-1,Math.min(1,(p.yaw-lastYaw)/Math.max(.001,dt*4)));
+    lastYaw=p.yaw;turn=damp(turn,spin,11,dt);
+    const forward=(p.vx*Math.sin(p.yaw)-p.vz*Math.cos(p.yaw))/7;
+    drive=damp(drive,forward,7,dt);
+    brake=damp(brake,drive-forward,15,dt);
+  }
+  return {reset,steer,track,get roll(){return -.013*turn;},get pitch(){return -.031*brake;},get stretch(){return stretch;}};
+};
+
 window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let height=0,lift=0,crouch=0,duck=false,stepUp=0,land=0,reach=0,gesture=0,breath=0;
@@ -39,7 +66,7 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
       lift-=12*dt;height+=lift*dt;
       if(height<=0){height=lift=0;land=1;sound(126,42,.125,.059);}
     }
-    land=Math.max(0,land-dt*5);gesture=Math.max(0,gesture-dt);
+    land=Math.max(0,land-dt*3.75);gesture=Math.max(0,gesture-dt);
     if(p.sprint>.6){
       breath-=dt;
       if(breath<=0){breath=.84;sound(89,65,.28,.012);}
@@ -70,7 +97,9 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     }
   }
   return {jump,toggle,reset,tick,footing,pose,grab:(type='press')=>{use=type;gesture=type==='ticket'?.89:.42;},
-    get y(){return height+stepUp-.47*crouch-(calm?0:Math.sin(land*Math.PI)*.068);},
+    get y(){return height+stepUp-.47*crouch;},
+    get impact(){return calm?0:Math.sin((1-land)*Math.PI*2)*land*land;},
+    get airborne(){return height>0;},
     get crouching(){return crouch;},get low(){return duck;}};
 };
 

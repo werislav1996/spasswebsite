@@ -39,10 +39,10 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     }
   }
   const cloudMap=new T.CanvasTexture(clouds.canvas);cloudMap.wrapS=T.RepeatWrapping;
-  const quality={value:mobile?1:2};
+  const quality={value:mobile?1:2},stormMix={value:0},rainTime={value:0};
   const sky=new T.Mesh(new T.SphereGeometry(135,40,22),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
-    uniforms:{cloudMap:{value:cloudMap},quality:quality},
+    uniforms:{cloudMap:{value:cloudMap},quality,stormMix},
     vertexShader:`
       varying vec3 direction;
       varying vec2 coord;
@@ -55,6 +55,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       varying vec2 coord;
       uniform sampler2D cloudMap;
       uniform float quality;
+      uniform float stormMix;
       void main(){
         vec3 d=normalize(direction);
         vec3 key=normalize(vec3(-.28,.15,-.84));
@@ -65,6 +66,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           float mist=texture2D(cloudMap,vec2(coord.x,(coord.y-.53)*5.)).a;
           sky=mix(sky,vec3(1.,.955,.875),mist*.71);
         }
+        sky=mix(sky,vec3(.055,.103,.173)+sky*.22,stormMix);
         gl_FragColor=vec4(sky,1.);
         #include <colorspace_fragment>
       }`
@@ -132,11 +134,11 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
-    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v3';
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v4';
     mat.onBeforeCompile=shader=>{
       shader.uniforms.tedFloor={value:shadows};
       shader.uniforms.tedGrain={value:finish};
-      shader.uniforms.tedQuality=quality;
+      shader.uniforms.tedQuality=quality;shader.uniforms.rainTime=rainTime;shader.uniforms.stormMix=stormMix;
       shader.uniforms.tedRise={value:rise};
       shader.vertexShader='varying vec3 tedPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
@@ -147,6 +149,8 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         uniform sampler2D tedFloor;
         uniform sampler2D tedGrain;
         uniform float tedQuality;
+        uniform float stormMix;
+        uniform float rainTime;
         uniform float tedRise;
       `+shader.fragmentShader.replace('#include <opaque_fragment>',`
         vec3 w=tedPosition;
@@ -184,7 +188,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           }
           float baseY=w.z< -5.?tedRise:0.;
           float above=w.y-baseY;
-          if(N.y<.2){
+          if(abs(w.y+.04)<.006 && N.y>.8){
+            // The apron sits four centimetres below the terminal. Reflect runway strips in wet patches.
+            float wet=smoothstep(.23,.74,haze+.25*fine)*stormMix;
+            float wave=.036*sin(w.x*26.+rainTime*2.)+.07*(fine-.5);
+            float gloss=pow(1.-clamp(-ray.y,0.,1.),3.);
+            float runway=1.-smoothstep(.03,.17,abs(fract((w.x+wave)/5.+.5)-.5));
+            float streak=runway*exp(-abs(w.z+46.)*.1);
+            outgoingLight=mix(outgoingLight,vec3(.052,.103,.149)+gloss*vec3(.29,.36,.41)+streak*vec3(.7,.54,.21),wet);
+          }else if(N.y<.2){
             // Brushed trim, wall joins and contact at the skirting.
             float panel=abs(fract(faceUV.x*.66)-.5);
             float line=smoothstep(.483,.498,panel)*(1.-smoothstep(6.,15.,length(w-cameraPosition)));
@@ -199,6 +211,13 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
             float fade=smoothstep(.1,.46,depth)*(.52+.48*fine);
             outgoingLight+=vec3(.27,.25,.19)*shine*fade;
             outgoingLight*=.92+.17*wear;
+            if(tedQuality>1.5){
+              vec2 marks=fract(w.xz*vec2(.38,.29))-.5;
+              float scrape=abs(length(marks+vec2(.012*(fine-.5),0.))-.272);
+              float arc=(1.-smoothstep(.001,.012,scrape))*smoothstep(.13,.28,marks.y)*smoothstep(.28,.79,wear);
+              outgoingLight*=1.-arc*.32;
+              outgoingLight+=vec3(.035,.088,.101)*smoothstep(.28,.75,haze)*pow(1.-min(depth,1.),2.);
+            }
             if(w.x< -16.){
               float pool=pow(.5+.5*cos((w.x+16.55)*2.0944),3.);
               outgoingLight*=.62+.38*pool;
@@ -240,6 +259,32 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     m.color.setHex(0xffffff);m.map=reflection;m.opacity=.31;m.needsUpdate=true;
     glazing.push(mesh);
   }
+  // Vertical droplets on the glazed bridge and curtain walls share a single dynamic draw call.
+  const drops=new T.InstancedMesh(new T.PlaneGeometry(),new T.MeshBasicMaterial({
+    color:0xd3edff,opacity:.46,transparent:true,depthWrite:false,side:T.DoubleSide
+  }),400);
+  drops.frustumCulled=false;drops.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(drops);
+  const lanes=Array.from({length:400},(_,i)=>[random(),random(),random(),random()]);
+  const trace=new T.Object3D();
+  function rain(t,level,stage){
+    drops.visible=level>0&&stage>=2&&stage<=5&&stormMix.value>.01;
+    if(!drops.visible)return;
+    drops.material.opacity=stormMix.value*.55;
+    drops.count=level===3?400:level===2?240:96;
+    const onBridge=stage===5;
+    for(let i=0;i<drops.count;i++){
+      const [u,v,s,k]=lanes[i],left=i%2===0;
+      const y=1-((v+t*(.034+s*.16))%1);
+      const trail=.019+k*k*.159;
+      const side=onBridge||stage<=3||i%3===0;
+      trace.rotation.set(0,side?Math.PI/2:0,.02*Math.sin(i+6*y));
+      if(onBridge)trace.position.set(left?-7.586:-4.414,2.84+2.74*y,-19.05-u*9.09);
+      else if(side)trace.position.set(left?-15.98:15.98,stage<=3?.25+7.94*y:3.05+5.28*y,stage<=3?4.4+u*15.5:-18.83+u*6.37);
+      else trace.position.set(left?-15.86+8.16*u:-4.25+20.02*u,2.86+5.6*y,-18.975);
+      trace.scale.set(.005+.014*s,trail,1);trace.updateMatrix();drops.setMatrixAt(i,trace.matrix);
+    }
+    drops.instanceMatrix.needsUpdate=true;
+  }
   const dust=new T.BufferGeometry(),positions=[];
   for(let i=0;i<420;i++)positions.push(random()*30-15,random()*5+1,random()*36-17);
   dust.setAttribute('position',new T.Float32BufferAttribute(positions,3));
@@ -259,12 +304,22 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
   scene.add(beams);
   let previous=-1;
   const warm=new T.Color(0xffce97),storm=new T.Color(0xb2d9ff),dawn=new T.Color(0xffb67a);
-  return (time,player,level,stage)=>{
+  return (time,player,level,stage,ultra,story)=>{
     sky.position.copy(camera.position);
-    const tier=level??(mobile?1:2);
-    const weather=calm||stage>=6?0:Math.pow(Math.max(0,Math.cos(time*.31+2.27)),95);
-    sun.color.copy(stage>=6?dawn:warm).lerp(storm,.13+.87*weather);
-    if(stage<6)sun.intensity+=weather*.77;
+    const tier=ultra?3:level??(mobile?1:2);
+    const age=time-(story.alarm||0);
+    stormMix.value=stage>=2&&stage<6?(calm?1:Math.max(0,Math.min(1,age/8))):0;
+    rainTime.value=calm?0:time;
+    rain(rainTime.value,tier,stage);
+    // Snap the shadow projection to whole metres to keep it steady when the camera bobs.
+    if(ultra){
+      const x=Math.round(camera.position.x),z=Math.round(camera.position.z);
+      sun.target.position.set(x,1,z);sun.position.set(x-14,13,z-11);
+    }else if(previous===3){sun.target.position.set(0,0,0);sun.position.set(-14,12,-11);}
+    const weather=calm||stage>=6||stage<2?0:Math.pow(Math.max(0,Math.cos(time*.31+2.27)),95);
+    sun.color.copy(stage>=6?dawn:warm).lerp(storm,.12+stormMix.value*.52+.34*weather);
+    if(stage<6)sun.intensity+=weather*1.18-stormMix.value*.48;
+    if(hemi)hemi.color.setHex(0xe8f3ff).lerp(storm,stormMix.value*.54);
     beams.visible=tier>0&&stage<5;
     beamMat.opacity=.082+.026*Math.sin((calm?0:time)*.37)+.074*weather;
     motes.visible=tier>0&&stage<5;

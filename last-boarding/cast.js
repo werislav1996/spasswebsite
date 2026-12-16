@@ -198,22 +198,26 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     geo.setIndex(indices);geo.computeBoundingSphere();
     const material=new T.MeshLambertMaterial({vertexColors:true});
     const model=new T.SkinnedMesh(geo,material);
-    model.add(joints[hips]);model.bind(new T.Skeleton(joints));
+    model.castShadow=true;model.add(joints[hips]);model.bind(new T.Skeleton(joints));
     model.boundingSphere=geo.boundingSphere.clone();model.boundingSphere.radius=2.6;
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17;
-    let walkMix=0,previous=-1;
+    let walkMix=0,previous=-1,cycle=phase,expression=0,attention=0;
     group.pose=({time=0,move=0,alert=false,hit=0,shot=0,fall=0,calm=false,talking=false,brain=null})=>{
       const delta=Math.min(.16,Math.max(0,time-previous));
       walkMix=previous<0||time<previous?move:walkMix+(move-walkMix)*(1-Math.exp(-delta*12));
+      if(previous<0||time<previous||time-previous>.6){cycle=phase;attention=expression=0;}
       previous=time;move=walkMix;
+      const ease=1-Math.exp(-delta*11);
+      expression+=((talking?1:0)-expression)*ease;
+      attention+=((alert?1:0)-attention)*ease;
       if(mouth){
         mouth.visible=talking&&!calm;mouth.scale.set(.064,.003+Math.abs(sin(time*16))*.011,.008);
       }
-      const cycle=time*(heavy?6:cameo?10.2:8.7)+phase;
+      if(!calm)cycle+=delta*(heavy?6:cameo?10.2:ground?9.8:crew?8.1:8.7)*(.62+.38*Math.min(1,move));
       const stride=calm?0:sin(cycle)*move;
       const lift=calm?0:Math.cos(cycle)*move;
-      const breath=calm?0:sin(time*2.7+phase),ready=alert?1:0;
+      const breath=calm?0:sin(time*2.7+phase),ready=calm?Number(alert):attention;
       const drop=fall*fall*(3-2*fall),flinch=calm?0:hit;
       const h=joints[hips],chest=joints[body];
       h.position.y=centers[hips].y+.034*Math.abs(lift)+breath*.006-.74*drop;
@@ -254,9 +258,19 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
         chest.rotation.z-=brain.lean;
         chest.rotation.x-=move*(ground?.16:elite?.12:heavy?.035:.075);
         const arm=arms[0],shoulder=joints[arm.shoulder],elbow=joints[arm.elbow];
-        shoulder.rotation.z=arm.side*Math.abs(sign)*(sign>0?1.46:.68);
+        const emphasis=crew?1.12:heavy?.61:ground?.84:1;
+        shoulder.rotation.z=arm.side*Math.abs(sign)*(sign>0?1.46:.68)*emphasis;
+        if(sign<0)joints[head].rotation.x+=.16*sign*Math.sin(time*12);
+        chest.rotation.y+=.17*brain.gaze*Math.abs(sign);
         shoulder.rotation.x-=Math.abs(sign)*.59;
         elbow.rotation.x-=Math.abs(sign)*(sign>0?.56:1.54);
+      }
+      if(!calm){
+        const nod=expression*(.052+.036*sin(8*time+phase));
+        joints[head].rotation.x+=nod+(heavy?.084:ground?-.051:0)*ready;
+        joints[head].rotation.z+=expression*(captain?-.11:.057);
+        chest.rotation.y+=.054*expression*Math.sin(time*5+phase);
+        if(brain&&brain.gesture<0)joints[head].rotation.z+=.18*brain.gesture;
       }
       face.scale.y=1-.043*flinch+.012*breath;
       face.rotation.z=.04*flinch;

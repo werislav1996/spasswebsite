@@ -61,6 +61,25 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   part(head,0,braid,0,.278,.328,.61,.026,.024);
   part(head,1,braid,0,.369,.35,.137,.147,.045);
   part(head,1,edge,0,.366,.378,.075,.074,.018);
+  // The rescued kitten travels in a sling. All parts stay in Ted’s two existing batches.
+  const sling=joint(body,-.475,.598,.177),kitten=joint(sling,0,.11,0);
+  part(sling,0,0xc57332,0,-.02,0,.358,.266,.337);
+  part(sling,0,braid,0,.083,0,.373,.04,.351);
+  for(const s of [-1,1]){
+    part(sling,0,boots,.051,.189,s*.139,.037,.32,.031,-.37);
+    part(kitten,1,0xe9b687,s*.087,.16,0,.076,.153,.061,s*-.28);
+    part(kitten,1,boots,s*.05,.088,.108,.031,.044,.027);
+    part(kitten,1,0xffe2bc,s*.063,-.016,.157,.08,.071,.078);
+  }
+  part(kitten,1,0xeeba86,0,.077,0,.273,.219,.227);
+  part(kitten,1,0xffe2bc,0,.04,.104,.124,.072,.067);
+  part(kitten,1,0x633933,0,.059,.139,.044,.03,.019);
+  const passCard=joint(paws[1],0,-.023,.088);
+  part(passCard,0,0xffedbc,0,0,0,.215,.036,.143);
+  part(passCard,0,0x006c70,0,.021,.042,.208,.007,.034);
+  part(passCard,0,braid,0,-.02,0,.18,.006,.04);
+  passCard.scale.setScalar(.0001);sling.scale.setScalar(.0001);
+  let rescueAt=-10,hasKitten=false,card=false;
   // Transform each solid in local space; moving the whole character costs two batches.
   const palette=[tunic,0x283f70,0x772e3b];
   let current=0;
@@ -74,7 +93,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   }
   const groups=parts.map((items,i)=>{
     const mesh=new T.InstancedMesh(shape[i],paint,items.length);
-    mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.castShadow=true;mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
     items.forEach((p,n)=>mesh.setColorAt(n,new T.Color(p.color)));root.add(mesh);return mesh;
   });
   const g=paper(384,68);g.fillStyle='#10271fea';g.fillRect(0,0,384,68);
@@ -87,7 +106,14 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
     const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
-    body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038;
+    const lift=calm?1:Math.min(1,Math.max(0,(t-rescueAt)/.68));
+    const reach=hasKitten?Math.sin(lift*Math.PI):0;
+    sling.scale.setScalar(hasKitten?.001+.999*Math.min(1,2*lift):.0001);
+    sling.position.y=.598-.42*(1-lift)+.044*stride;
+    sling.rotation.z=.07*stride;kitten.rotation.y=.42*Math.sin(tick*2.38);kitten.rotation.x=.06*Math.sin(tick*3);
+    passCard.scale.setScalar(card?1:.0001);
+    body.position.y=.012*Math.sin(tick*3)+Math.abs(stride)*.038-.113*reach;
+    body.rotation.x=.22*reach;
     head.rotation.z=.046*Math.sin(tick*1.85)+(talk?.07*Math.sin(tick*7.1):0);
     head.rotation.y=look+(talk?.067:.094)*Math.sin(tick*(talk?4.4:1.38));
     head.rotation.z+=listen*.15;
@@ -113,6 +139,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     }else{
       paws[1].rotation.x=0;
     }
+    if(hasKitten){
+      arms[0].rotation.x=-.64-.41*reach;arms[0].rotation.z=-.41;
+      head.rotation.x+=.47*reach;head.rotation.y-=.35*reach;
+    }
     legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
     root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
     parts.forEach((items,i)=>{
@@ -127,7 +157,9 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   // Follow the walkable concourse via its open cross-aisles.
   let last=-1,lastStage=-1,turn=0;
   const routePoints=[];
-  function update({player,stage,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+  function update({player,stage,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
+    if(rescued&&!hasKitten)rescueAt=reset?time-1:time;
+    hasKitten=!!rescued&&stage<6;card=false;
     let x,z,y=0,walk=0,wave=0;
     if(stage===0){
       const progress=Math.min(1,Math.max(0,(16.42-player.z)/4.8));
@@ -214,14 +246,15 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     badge.visible=dx*dx+dz*dz>3;
     const atDoor=stage===4&&pass&&!towerDone&&Math.abs(x+15)<.86&&Math.abs(z+10.42)<1.05;
     const scan=stage===4&&walk<.4&&(gate||atDoor||pass&&!sorted&&x< -16);
+    card=scan&&atDoor;
     const face=scan?(atDoor?-Math.PI/2:2.82):walk>.5&&!snap?turn:Math.atan2(dx,dz);
     const delta=face-root.rotation.y;
     place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,scan?0:wave,talking,scan,
-      scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(dx,dz)-face+Math.sin(delta)*.67)),
+      scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(Math.atan2(dx,dz)-face),Math.cos(Math.atan2(dx,dz)-face))+Math.sin(delta)*.67)),
       !talking&&!scan&&dx*dx+dz*dz<7?1:0);
   }
   function portrait(t){
-    badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
+    hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
   }
   return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

@@ -4,7 +4,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
   const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,470);
-  people.frustumCulled=false;scene.add(people);
+  people.castShadow=crowd.castShadow=true;people.frustumCulled=false;scene.add(people);
   crowd.frustumCulled=false;scene.add(crowd);
   const lampMat=new T.MeshBasicMaterial({color:0xff4423});
   const strips=new T.InstancedMesh(cube,lampMat,60);
@@ -59,7 +59,11 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     if(tint)crowd.setColorAt(n,paint.setHex(c));
     n++;
   }
+  let lastEscort=0,lastTime=-1,walking=0;
   function crowdAt(time,alarm,escort){
+    const dt=Math.max(0,Math.min(.1,time-lastTime));
+    walking+=((escort>lastEscort?1:0)-walking)*(1-Math.exp(-dt*11));
+    lastTime=time;lastEscort=escort;
     n=0;
     let index=0;
     for(let i=0;i<13;i++){
@@ -68,15 +72,23 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       const phone=!worker&&alarm<0&&i%4===0,chat=alarm<0&&i%4===1;
       const speed=phone||chat?0:alarm<0?.83:1.43;
       const wave=Math.sin(time*.87+i);
-      const x=worker?Math.sin(time*.33)*4.2+5:line?4.92-escort*.925+Math.floor(i/2)*.88:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
-      const z=worker?14.94:line?7.18+dir*.52:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
-      const yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?-pi/2:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
+      const join=calm?1:Math.min(1,Math.max(0,(alarm-.18-i*.14)/2.15));
+      const blend=join*join*(3-2*join);
+      const startZ=9+i%3*1.43+(i%4<2?0:.83*Math.sin((time-alarm)*.87+i));
+      const x=worker?Math.sin(time*.33)*4.2+5:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
+      const z=worker?14.94:line?startZ*(1-blend)+(7.18+dir*.52)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
+      const yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
       const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
-      const pace=calm?0:Math.sin(time*(alarm<0?5:10)+i)*Math.min(1,speed);
+      const gait=line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
+      const pace=calm?0:Math.sin(time*(alarm<0?5:8.2+i%3*.57)+i)*gait;
+      const glance=calm?0:line?.38*dir*(1-gait):chat?.14*Math.sin(time*2+i):.12*wave;
       const bob=Math.abs(pace)*.038,build=.96+i%3*.06;
       const col=worker?0xf59728:colors[i%5],skin=[0xac6f4b,0xdca57d,0xf4cda2,0x8e5843][i%4];
       const hair=[0x472b1f,0x261c1b,0xc19969,0x534944,0xede0c7][i%5];
       function limb(u,v,w,width,height,depth,color,rot=0,lean=0){
+        if(v>1.48&&Math.abs(u)<.185){
+          const a=Math.cos(glance),b=Math.sin(glance),side=u*a+w*b;w=w*a-u*b;u=side;
+        }
         unit.position.set(x+c*u+s*w,base+v*scale,z-s*u+c*w);
         unit.rotation.set(rot,yaw,lean,'YXZ');unit.scale.set(width*build,height*scale,depth);unit.updateMatrix();
         people.setMatrixAt(index,unit.matrix);if(tint)people.setColorAt(index,paint.setHex(color));index++;
@@ -109,7 +121,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
         limb(side*.105,.283+raise,swing*.39-.026,.164,.482,.188,navy,-swing*.66);
         limb(side*.105,.076+raise,swing*.53+.04,.18,.147,.315,0x252d35);
         const call=phone&&side===1;
-        const gesture=worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
+        const gesture=line&&side===dir?.5*(1-gait):worker?.73:chat&&side===-1?.42+.18*Math.sin(time*3):0;
         limb(side*.233,1.154+bob,-swing*.13,.148,.395,.172,col,swing*.8,side*.13);
         limb(side*.263,(call?1.255:.892+gesture*.23)+bob,call?.129:.045-swing*.29+gesture*.25,.116,.34,.133,col,call?-.55:.26+swing*.55+gesture);
         limb(side*.26,(call?1.455:.747+gesture*.45)+bob,call?.159:.09-swing*.4+gesture*.43,.113,.147,.115,skin);

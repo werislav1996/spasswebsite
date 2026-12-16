@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="teddy-version" content="6.0"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
+<meta name="teddy-version" content="7.0"><link rel="icon" href="../assets/cast/ted.webp"><title>Operation Last Boarding</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#0b161d;color:white;font:600 15px/1.3 Arial,sans-serif;touch-action:none;overflow:hidden;--l:max(16px,env(safe-area-inset-left));--r:max(16px,env(safe-area-inset-right));--t:max(13px,env(safe-area-inset-top));--b:max(16px,env(safe-area-inset-bottom));--lime:#dbff87}
@@ -133,14 +133,14 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 #brief.victory #help,#brief.victory .settings{display:none}
 @media(orientation:portrait){#brief.victory{background:linear-gradient(0deg,#07151df5,#0b1c28e8 50%,transparent 77%)}#brief.victory h1{font-size:clamp(27px,4.5vh,45px);margin:8px 0}#brief.victory #intro{margin:6px 0;font-size:14px}#brief.victory #report{margin:7px 0}#brief.victory #go{min-height:40px;padding:10px 16px}}
 </style>
-<link rel="stylesheet" href="boarding.css?v=6.0">
-<link rel="stylesheet" href="campaign.css?v=6.0">
-<link rel="stylesheet" href="gear.css?v=6.0">
-<link rel="stylesheet" href="tower.css?v=6.0">
-<link rel="stylesheet" href="sorting.css?v=6.0">
-<link rel="stylesheet" href="flight.css?v=6.0">
-<link rel="stylesheet" href="dispatch.css?v=6.0">
-<link rel="stylesheet" href="cinema.css?v=6.0">
+<link rel="stylesheet" href="boarding.css?v=7.0">
+<link rel="stylesheet" href="campaign.css?v=7.0">
+<link rel="stylesheet" href="gear.css?v=7.0">
+<link rel="stylesheet" href="tower.css?v=7.0">
+<link rel="stylesheet" href="sorting.css?v=7.0">
+<link rel="stylesheet" href="flight.css?v=7.0">
+<link rel="stylesheet" href="dispatch.css?v=7.0">
+<link rel="stylesheet" href="cinema.css?v=7.0">
 </head><body>
 <div id="transferShot" hidden aria-hidden="true"><span></span></div>
 <div id="boot" role="status"><span>TED AIRWAYS &nbsp; / &nbsp; FLUG 141</span><strong>LAST BOARDING</strong><progress id="bootBar"></progress><output id="bootText">Terminal wird geladen …</output></div>
@@ -228,7 +228,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <div id="records"></div>
 <div id="transfer"><button id="saveCopy">Spielstand sichern</button><button id="loadCopy">Spielstand laden</button><input type="file" id="saveFile" accept=".json,application/json" hidden><p id="copyStatus" role="status">Für den Gerätewechsel kannst du hier eine Kopie beider Spielstände sichern.</p></div>
 <nav id="chapters" aria-label="Kapitel wiederholen"></nav>
-<h3>Grafik &amp; Ton</h3><div class="settings"><label>Grafik <select id="quality" aria-label="Grafikqualität"><option value="auto">Automatisch</option><option value="0">Performance</option><option value="1">Ausgewogen</option><option value="2">Qualität</option></select></label>
+<h3>Grafik &amp; Ton</h3><div class="settings"><label>Grafik <select id="quality" aria-label="Grafikqualität"><option value="auto">Automatisch</option><option value="0">Performance</option><option value="1">Ausgewogen</option><option value="2">Qualität</option><option value="3">Ultra</option></select></label>
 <button id="audio" aria-pressed="true">Ton an</button><button id="voice" aria-pressed="true">Funk an</button></div>
 
 <button id="full">Vollbild</button>
@@ -270,32 +270,33 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 })();
 </script>
 <script src="../assets/cast/three.min.js"></script>
-<script src="view.js?v=6.0"></script>
-<script src="cast.js?v=6.0"></script>
-<script src="lobby.js?v=6.0"></script>
-<script src="apron.js?v=6.0"></script>
-<script src="concourse.js?v=6.0"></script>
-<script src="light.js?v=6.0"></script>
-<script src="radar.js?v=6.0"></script>
-<script src="general.js?v=6.0"></script>
-<script src="atmosphere.js?v=6.0"></script>
-<script src="airport.js?v=6.0"></script>
-<script src="flightbook.js?v=6.0"></script>
-<script src="radio.js?v=6.0"></script>
-<script src="soundtrack.js?v=6.0"></script>
-<script src="gear.js?v=6.0"></script>
-<script src="pickups.js?v=6.0"></script>
-<script src="annex.js?v=6.0"></script>
-<script src="rooms.js?v=6.0"></script>
-<script src="tower.js?v=6.0"></script>
-<script src="sorting.js?v=6.0"></script>
-<script src="itinerary.js?v=6.0"></script>
-<script src="mobility.js?v=6.0"></script>
-<script src="details.js?v=6.0"></script>
-<script src="dispatch.js?v=6.0"></script>
-<script src="production.js?v=6.0"></script>
-<script src="life.js?v=6.0"></script>
-<script src="airport-ai.js?v=6.0"></script>
-<script src="sequence.js?v=6.0"></script>
-<script src="mission.js?v=6.0"></script>
+<script src="view.js?v=7.0"></script>
+<script src="cast.js?v=7.0"></script>
+<script src="lobby.js?v=7.0"></script>
+<script src="apron.js?v=7.0"></script>
+<script src="concourse.js?v=7.0"></script>
+<script src="light.js?v=7.0"></script>
+<script src="radar.js?v=7.0"></script>
+<script src="general.js?v=7.0"></script>
+<script src="atmosphere.js?v=7.0"></script>
+<script src="airport.js?v=7.0"></script>
+<script src="flightbook.js?v=7.0"></script>
+<script src="radio.js?v=7.0"></script>
+<script src="soundtrack.js?v=7.0"></script>
+<script src="gear.js?v=7.0"></script>
+<script src="pickups.js?v=7.0"></script>
+<script src="annex.js?v=7.0"></script>
+<script src="rooms.js?v=7.0"></script>
+<script src="tower.js?v=7.0"></script>
+<script src="sorting.js?v=7.0"></script>
+<script src="itinerary.js?v=7.0"></script>
+<script src="mobility.js?v=7.0"></script>
+<script src="details.js?v=7.0"></script>
+<script src="dispatch.js?v=7.0"></script>
+<script src="production.js?v=7.0"></script>
+<script src="life.js?v=7.0"></script>
+<script src="airport-ai.js?v=7.0"></script>
+<script src="sequence.js?v=7.0"></script>
+<script src="terminal-effects.js?v=7.0"></script>
+<script src="mission.js?v=7.0"></script>
 </body></html>

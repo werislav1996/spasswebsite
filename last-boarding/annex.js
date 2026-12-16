@@ -70,7 +70,12 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
   const gate=new T.Mesh(new T.BoxGeometry(.14,3.08,3.5),new T.MeshLambertMaterial({color:0x284551}));
   gate.position.set(-16,4.25,-10.42);scene.add(gate);
   const status=sign('NUR MIT BORDPASS',-15.85,4.3,-10.42,2.91,.53,'#812c2c','#fff1d5',west);
-  return (pass,p,calm,dt,ted,story)=>{
+  const reader=new T.Mesh(new T.BoxGeometry(.08,.12,.38),new T.MeshBasicMaterial({color:0xff8657}));
+  reader.position.set(-15.53,3.85,-10.75);scene.add(reader);
+  box(-15.62,3.32,-10.75,.15,1.25,.43,navy);
+  box(-15.62,3.95,-10.75,.18,.06,.46,steel);
+  let scan=0,wasOpen=false;
+  return (pass,p,calm,dt,ted,story,sound)=>{
     const inRoom=pass&&p.x<-10;
     const liftOpen=inRoom&&!story.towerDone&&Math.hypot(p.x+27.22,p.z+10.42)<3.7;
     liftDoors.forEach((m,i)=>{
@@ -85,8 +90,15 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
       bag.position.set(-24.02+k,0,-17);
       bag.scale.x=Math.max(.001,Math.min(1,k*2,(5.58-k)*2));
     });
-    const assisted=ted&&Math.hypot(ted.x+16,ted.z+10.42)<1.58;
-    const open=pass&&(assisted||Math.hypot(p.x+16,p.z+10.42)<4.1);
+    const assisted=ted&&Math.hypot(ted.x+14.96,ted.z+10.42)<.27;
+    scan=pass&&assisted?Math.min(.48,scan+dt):0;
+    // Walking straight to the reader always works, even if Ted is still catching up.
+    const open=pass&&(scan>=.48||Math.hypot(p.x+16,p.z+10.42)<2.7);
+    reader.material.color.setHex(open?0x6cfec1:pass?0xffcb54:0xe65e42);
+    if(open&&!wasOpen&&Math.abs(p.x+16)<9){
+      sound(715,1050,.088,.031);sound(124,48,.41,.047);
+    }
+    wasOpen=open;
     gate.position.z+=((-10.42+(open?3.84:0))-gate.position.z)*(calm?1:Math.min(1,dt*12));
     status.position.z=gate.position.z;
     gate.visible=status.visible=gate.position.z< -6.8;

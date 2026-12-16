@@ -104,6 +104,9 @@ window.createAirportAI=function({foes,walkable,sight}){
     if(!friend)return;
     const m=friend.brain;
     nextCall=t+[4.5,3,2.25][level];
+    // Turn toward the colleague for the hand signal, then return to the current gaze.
+    b.colleague=Math.atan2(friend.x-f.x,friend.z-f.z);
+    m.colleague=Math.atan2(f.x-friend.x,f.z-friend.z);
     b.signal=t+.66;m.listen=t+.49;m.assist=t+1.75;m.remember=t+[2.1,3.1,4.3][level];
     m.lastX=f.x;m.lastZ=f.z;m.think=t+.21;
   }
@@ -248,7 +251,11 @@ window.createAirportAI=function({foes,walkable,sight}){
       const delta=angle-f.mesh.rotation.y;
       f.mesh.rotation.y+=Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*8);
       const smooth=Math.min(1,dt*8);
-      b.gaze+=((looking?.49*Math.sin(4*t+b.id):f.lineClear?0:.19*Math.sin(t*2+b.id))-b.gaze)*smooth;
+      const exchange=(b.listen>t||b.signal>t)&&Number.isFinite(b.colleague);
+      const bearing=exchange?b.colleague-angle:0;
+      const glance=exchange?clamp(Math.atan2(Math.sin(bearing),Math.cos(bearing)),-.67,.67):
+        looking?.49*Math.sin(4*t+b.id):f.lineClear?0:.19*Math.sin(t*2+b.id);
+      b.gaze+=(glance-b.gaze)*smooth;
       b.lean+=(clamp((b.vx*Math.cos(angle)-b.vz*Math.sin(angle))*.11,-.2,.2)-b.lean)*smooth;
       b.gesture+=((b.signal>t?1:b.listen>t?-.85:0)-b.gesture)*smooth;
     }
