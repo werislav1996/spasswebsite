@@ -54,19 +54,21 @@ input{accent-color:#e85238;width:42%}input[type=checkbox]{width:20px;height:20px
 #tabs button{font:bold 15px var(--mono);padding-bottom:5px;border-bottom:2px solid transparent}
 #tabs .active{border-color:var(--red);color:var(--amber)}
 #guidebody{line-height:1.4}#guidebody strong{color:#f9c178}
-.floorplan{display:grid;grid-template-columns:minmax(0,1fr) minmax(243px,38%);gap:18px;align-items:center}
+.floorplan{display:grid;grid-template-columns:minmax(0,1fr) minmax(243px,38%);gap:18px;align-items:start}
 .floorplan ol{list-style:none;margin:0;padding:0;font-size:clamp(13px,1.6vw,16px)}
-.floorplan li{display:flex;align-items:center;gap:.6em;padding:.36em .2em;border-bottom:1px solid #718e9138}
+.floorplan li{display:flex;align-items:center;gap:.6em;padding:.21em .2em;border-bottom:1px solid #718e9138}
 .floorplan li b{width:1.55em;text-align:center;line-height:1.55;background:#253136;color:#fff6dc}
 .floorplan .here b{background:#a65325}.floorplan .open b{background:#24574f}
 .floorplan .here span{color:var(--amber);font-weight:bold}
 .floorplan strong{margin-left:auto;font-size:.86em}
 @media(max-width:700px){.floorplan{grid-template-columns:1fr;gap:6px}.floorplan ol{font-size:14px}}
 #floor{width:100%;display:block;max-height:60dvh;background:radial-gradient(ellipse,#23383d,#08151b);border:1px solid #4b6061}
+#floor .balcony{fill:none;stroke:#fcce81;stroke-width:10;stroke-dasharray:13 7;stroke-linejoin:round}
+#floor .balcony.here{stroke:#99fff0;stroke-width:15}
 #floor polygon{fill:#253136;stroke:#708183;stroke-width:1.5}
 #floor polygon.open{fill:#24574f;stroke:#78c5b1}
 #floor polygon.here{fill:#78391f;stroke:var(--amber);stroke-width:2.4}
-#floor text{font:700 32px "Segoe UI",sans-serif;fill:#fff6dc;text-anchor:middle;paint-order:stroke;stroke:#0b1b23;stroke-width:3px;stroke-linejoin:round}
+#floor text{font:700 35px "Segoe UI",sans-serif;fill:#fff6dc;text-anchor:middle;paint-order:stroke;stroke:#0b1b23;stroke-width:3px;stroke-linejoin:round}
 #floor line{stroke-width:19;stroke:#7c9790}
 #floor .locked{stroke:#7b615a;stroke-dasharray:4 4}
 #guidebody article{display:flex;align-items:center;gap:15px;padding:8px 0;border-bottom:1px solid #fff2}

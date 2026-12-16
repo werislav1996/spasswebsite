@@ -397,7 +397,7 @@ class Sound{
   space(room){
     if(this.lastRoom===room)return;
     this.lastRoom=room;
-    const c=this.c,open=room===0||room===2||room===8,big=room===4;
+    const c=this.c,open=Rex.floor.outdoor(room),big=room===4;
     this.roomWet.gain.setTargetAtTime(open?.021:big?.33:room===5?.24:.14,c.currentTime,.085);
     this.roomDelay.delayTime.setTargetAtTime(open?.15:big?.114:room===5?.068:.047,c.currentTime,.075);
     this.feedback.gain.setTargetAtTime(open?.12:big?.46:.29,c.currentTime,.04);
@@ -518,7 +518,7 @@ class Sound{
     const step=Math.floor((m.stride||0)/Math.PI);
     if(step!==this.step){
       this.step=step;
-      const snow=m.room===0||m.room===2||m.room===8;
+      const snow=Rex.floor.outdoor(m.room);
       this.noise(snow?3200:780,.19,snow?.13:.21);this.tone(snow?89:109,42,.11,.08);
     }
     if(!m.effects.freeze)for(const e of m.enemies){
@@ -535,7 +535,7 @@ class Sound{
     }
     if(now>this.airAt){
       this.airAt=now+1.32;
-      const outside=m.room===0||m.room===2||m.room===8;
+      const outside=Rex.floor.outdoor(m.room);
       this.noise(outside?490:170,1.25,outside?.075:.033);
       if(m.power&&m.room===4)for(let i=0;i<13;i++)this.noise(1920,.063,.024,.1*i);
     }
@@ -597,7 +597,17 @@ class Sound{
         }
         this.noise(e.id===16?2730:800,.4,.38);this.tone(210,39,.33,.19);break;
       case 'arc':if(e.id===17)this.tone(726,277,.19,.082,'triangle');break;
-      case 'shot':this.blast(e);break;
+      case 'shot':{
+        this.blast(e);
+        if([15,16,17].includes(e.id))break;
+        // One surface response per fan, even when several pellets meet the same wall.
+        const material=e.ends?.find(q=>q.surface)?.surface;
+        if(material==='metal')this.tone(1980,860,.19,.062,'triangle',.029);
+        if(material==='wood')this.noise(610,.103,.139,.031);
+        if(material==='plaster')this.noise(3120,.115,.08,.028);
+        if(material==='glass')for(const i of [0,1,2])this.tone(2530+i*941,1710+i*723,.117,.035,'sine',.024+i*.026);
+        break;
+      }
       case 'impact':{
           this.noise(e.crit?5200:1700,.09,.19);
           this.tone(e.crit?1460:570,e.crit?910:220,.095,.1,'sine',.036);
@@ -642,13 +652,12 @@ class Sound{
       case 'round':this.tone(138,38,2,.39,'triangle');this.tone(173,40,2.5,.17,'triangle',.21);break;
       case 'drop':case 'ding':case 'clear':chime([440,659,880]);break;
       case 'switch':this.noise(2400,.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
-      case 'reload':
-        for(const [f,g] of [[.06,.08],[.22,.19],[.64,.27],[.75,.13],[.91,.16]]){
+      case 'loadBeat':{
+          const g=[.08,.19,.27,.13,.16][e.step];
           const tone=[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
-          const at=f*e.duration;
-          this.noise(f<.4?3300:5900,.109,g,at);
-          this.tone(tone*(1-f*.33),132,.066,g*.45,'triangle',at);
-          this.noise(710,.17,g*.62,at+.014);
+          this.noise(e.step<2?3300:5900,.109,g);
+          this.tone(tone*(1-e.step*.078),132,.066,g*.45,'triangle');
+          this.noise(710,.17,g*.62,.014);
         }break;
       case 'breach':
         this.noise(8100,.34,.32);

@@ -146,15 +146,17 @@ function floorMap(m){
     return '<polygon class="'+state+'" points="'+poly.map(([x,z])=>[x*10,z*10].join(',')).join(' ')+'"/>'+
       '<text x="'+10*c.x+'" y="'+(10*c.z+10)+'">'+(i+1)+'</text>';
   });
+  const {inner,outer,foot,front,back}=f.gallery,stair=(inner+outer)*5;
+  const deck='<path class="balcony'+(p.upper?' here':'')+'" d="M-'+stair+' '+foot*10+'V'+(front+back)*5+'H'+stair+'V'+foot*10+'"/>';
   const dot='<path d="M0 -13L9 9L0 5L-9 9Z" fill="#fff4b9" stroke="#101e28" stroke-width="2" transform="translate('+10*p.x+' '+10*p.z+') rotate('+p.yaw*180/Math.PI+')"/>';
-  return '<div class="floorplan"><svg id="floor" role="img" aria-label="Bergkino Rex · Standort '+R.rooms[m?.room??7]+'" viewBox="-360 -338 740 655">'+links.join('')+areas.join('')+dot+'</svg><ol>'+key.join('')+'</ol></div>';
+  return '<div class="floorplan"><svg id="floor" role="img" aria-label="Bergkino Rex · Standort '+(p.upper?'Galerie im Kinosaal':R.rooms[m?.room??7])+'" viewBox="-560 -368 1090 716">'+links.join('')+areas.join('')+deck+dot+'</svg><ol>'+key.join('')+'</ol></div><p><strong>Gestrichelt im Saal · Galerie oben</strong> · Beide Aufgänge beginnen neben den vorderen Sitzreihen. Gestrichelte Durchgänge sind gesperrt. Rückwege öffnen sich mit Strom, sobald beide Räume zugänglich sind.</p>';
 }
 function guide(){
   const m=state==='paused'?match:null;
   document.querySelectorAll('[data-tab]').forEach(e=>e.classList.toggle('active',tab===e.dataset.tab));
   let html='';
   if(tab==='floor'){
-    html=floorMap(m)+'<p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
+    html=floorMap(m)+'<p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Vom Buffet kommst du gratis über den Innenhof in Saal II. Vom Perron führen die Toiletten zum Personalbereich. Die Logen liegen unter der Galerie. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Hörst du ein Telefon? Heb mit E ab. Drei Nebenstellen spielen ein geheimes Stück auf Radio Rex. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
     html=info('Serien','Innerhalb von 2,25 Sekunden gibt es bis zu 30 Extrapunkte pro Gegner. Die ersten drei einfachen Treffer zählen je 10 Punkte. Volltreffer zum Abschluss geben 25 extra.')+
     info('Fallen','Nach dem Stromstart mit E aktivieren. Der Popcornsturm am Buffet kostet 600 Punkte und bremst die Gäste 7 Sekunden lang. Der Projektor im Kinosaal hält sie für 800 Punkte 9 Sekunden an.')+
@@ -230,7 +232,7 @@ function end(spoken){
   txt('endingLine',won?'Ein Billett für vier. Drei Hände klopfen ans Fenster. Draussen miaut es.':
     R.names[opts.hero]+' blieb im Kino. '+match.reels.size+' von 3 Filmrollen gefunden.');
   txt('finalVoice',opts.captions?'Kinodirektor · «'+spoken[2]+'»':'');
-  $('stats').innerHTML=[['Runde',match.round],['Punkte',match.earned],['Besiegt',match.kills],['Räume',match.open.size+'/9'],['Minuten',Math.floor(match.time/60)+':'+String(Math.floor(match.time%60)).padStart(2,'0')],['Treffer',Math.round(100*match.hits/Math.max(1,match.shots))+'%'],...extra].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
+  $('stats').innerHTML=[['Runde',match.round],['Punkte',match.earned],['Besiegt',match.kills],['Räume',match.open.size+'/'+R.rooms.length],['Minuten',Math.floor(match.time/60)+':'+String(Math.floor(match.time%60)).padStart(2,'0')],['Treffer',Math.round(100*match.hits/Math.max(1,match.shots))+'%'],...extra].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
   panel('ending');
 }
 $('start').onclick=$('again').onclick=start;$('resume').onclick=resume;$('pauseButton').onclick=()=>pause();$('mapButton').onclick=()=>pause('plan');
@@ -363,14 +365,15 @@ function hud(force=false){
   const active=m.traps[device]?.left;
   txt('localTrap',active>0?R.traps[device].name+' · '+Math.ceil(active)+' s':'');
   if(previousWave!==m.round){roundMark(m.round);previousWave=m.round}
-  if(prevZone!==m.room){txt('zone',R.rooms[m.room]);prevZone=m.room}
-  txt('mission',!m.power?'STROM  /  KINOSAAL':m.reels.size<3?'FILMROLLEN  '+m.reels.size+' / 3':!m.song?'ZUR VORFÜHRUNG':'GONDEL AB RUNDE 15');
+  const zone=m.player.upper?'Galerie · Kinosaal':R.rooms[m.room];
+  if(prevZone!==zone){txt('zone',zone);prevZone=zone}
+  txt('mission',m.mission.toUpperCase());
   $('hud').classList.toggle('hunt',!!m.hounds&&!m.countdown);
   txt('signal',m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':'');
   txt('pts',m.points.toLocaleString('de-CH')+' P');$('hp').style.width=p.hp/m.maxHP*100+'%';$('stam').style.width=p.stamina*100+'%';
   txt('wave',m.hounds?'TEDS JAGD':m.silent?'STUMMFILM':m.premiere?'PREMIERE':'RUNDE '+Math.max(m.round,1));
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');
-  txt('call',m.exfil?'GONDEL IN '+Math.ceil(m.exfil)+' s':m.boarding?'EINSTEIGEN · '+Math.ceil(m.boarding)+' s':m.canCall()?'BERGSTATION · ABFAHRT':'');
+  txt('call',m.boarding?'ZUR KABINE · E':m.exfil?'GONDEL UNTERWEGS':m.canCall()?'ABFAHRT MÖGLICH':'');
   show('skip',m.countdown>0&&m.round>0&&!m.canCall());txt('skip',opts.touchOpt?'Weiter ›':'N · Nächste Runde');
   const busy=m.pack?.item===a;
   txt('mag',busy?'⚙':m.reload?'…':a.ammo);txt('reserve',busy?'':' / '+a.reserve);

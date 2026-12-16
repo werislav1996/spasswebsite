@@ -1,10 +1,10 @@
 /* Rex am Grat · Shared geometry and simulation. All distances are game metres. */
 (function (root) {
 'use strict';
-const rooms=['Dachkino','Vorführung','Bergstation','Werkstatt','Kinosaal','Maschinenraum','Buffet','Kasse','Perron'];
-const costs=[1000,1250,1000,1000,0,1000,750,0,750];
+const rooms=['Dachkino','Vorführung','Bergstation','Werkstatt','Kinosaal','Maschinenraum','Buffet','Kasse','Perron','Innenhof','Saal II','Toiletten','Personal'];
+const costs=[1000,1250,1000,1000,0,1000,750,0,750,0,0,0,0];
 const floor=typeof window==='undefined'?require('./grundriss.js').RexFloor:root.RexFloor;
-const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,gridPos,stride,rows}=floor;
+const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,gridPos,stride,layerSize,altitude}=floor;
 const names=['Martin','Lara','Diana','Ted'];
 const families=['Pistolen','Maschinenpistolen','Sturmgewehre','Schrotflinten','LMGs','Wunderwaffen','Superwaffen'];
 const stages=['Serie','Goldkopie','Polarlicht','Premiere'];
@@ -111,7 +111,7 @@ class Match{
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
     this.countdown=3.5;this.remaining=0;this.exfil=0;this.lastCall=0;this.boarding=0;
     this.repair=0;this.regen=0;this.confirm=null;this.hintWait=0;this.navAt=0;
-    this.map=new Int16Array(stride*rows);this.grid=new Uint8Array(stride*rows);
+    this.map=new Int16Array(2*layerSize);this.grid=new Uint8Array(2*layerSize);
     this.rebuild();
   }
   get interlude(){return (this.hounds||this.silent)&&!this.countdown}
@@ -119,6 +119,14 @@ class Match{
   get item(){return this.slots[this.slot]}
   get maxHP(){return this.perks.has(3)?150:100}
   get room(){return roomAt(this.player.x,this.player.z)}
+  get mission(){
+    if(this.boarding>0)return 'Einsteigen · '+Math.ceil(this.boarding-1e-8)+' s';
+    if(this.exfil>0)return 'Durchhalten · '+Math.ceil(this.exfil-1e-8)+' s';
+    if(this.canCall())return 'Gondel an der Bergstation rufen';
+    if(!this.power)return 'Strom  /  Kinosaal';
+    if(this.reels.size<3)return 'Filmrollen  '+this.reels.size+' / 3';
+    return !this.song?'Zur Vorführung':'Gondel ab Runde '+Math.max(15,5*(Math.floor(this.round/5)+1));
+  }
   get count(){return this.remaining+this.enemies.length}
   event(type,data={}){if(this.events.length<200)this.events.push({type,...data})}
   say(text){this.event('say',{text})}
@@ -128,20 +136,40 @@ class Match{
     return '';
   }
   pass(g){return this.open.has(g.r)&&this.open.has(g.to)&&(!this.access(g))}
-  walk(x,z,r=.32,solid=true,y){
+  walk(x,z,r=.32,solid=true,y,upper=false){
+    if(upper)return this.open.has(4)&&floor.balcony(x,z,r);
     const n=roomAt(x,z);
     if(n<0||!this.open.has(n))return false;
     const g=floor.passage(x,z,r);
     if(g&&(!this.pass(g)||Math.abs((x-g.x)*g.dz-(z-g.z)*g.dx)>g.width/2-r))return false;
     if(!g&&!floor.contains(n,x,z,r))return false;
+    if(n===4){
+      if(floor.stair(x,z,r)&&(y===undefined||y<=height(z,x,true)))return false;
+      if(y!==undefined&&floor.balcony(x,z,0)&&z>=floor.gallery.front&&
+         y>=floor.gallery.rise-.23&&y<=floor.gallery.rise)return false;
+      if(y!==undefined){
+        const {front,back,outer,inner,rise}=floor.gallery,a=Math.abs(x);
+        const guard=Math.abs(z-front)<.1&&a<inner||Math.abs(z-back)<.1&&a<outer||
+          Math.abs(a-outer)<.09&&z>=front&&z<=back;
+        if(guard&&y>rise&&y<=rise+.91)return false;
+        if(z>=floor.gallery.foot&&z<front&&Math.min(Math.abs(a-inner),Math.abs(a-outer))<.073&&
+           Math.abs(y-height(z,x,true)-.95)<.09)return false;
+      }
+    }
     if(y===undefined)return floor.free(n,x,z,r,solid,this.boxRoom);
     const h=height(z,x);
+    if(n===11&&Math.abs(x-45)<1.56&&z<16.27&&y-h>1.48&&y-h<2.76)return false;
     if(y<=h||g&&y-h>=3.5||!floor.outdoor(n)&&y>=floor.floors[n]+(n===4?7:5))return false;
     return floor.free(n,x,z,r,solid,this.boxRoom,y-h);
   }
   move(p,x,z){
     if(!x&&!z)return;
-    if(this.walk(p.x+x,p.z+z)){p.x+=x;p.z+=z;return}
+    const advance=(dx,dz)=>{
+      const X=p.x+dx,Z=p.z+dz,upper=floor.nextLayer(p,X,Z);
+      if(!this.walk(X,Z,.32,true,undefined,upper))return false;
+      p.x=X;p.z=Z;p.upper=upper;return true;
+    };
+    if(advance(x,z))return;
     // Slide along the tangent of a sloped perimeter, even for axis-aligned input.
     const walls=floor.walls[roomAt(p.x,p.z)]||[];
     for(const w of walls){
@@ -149,31 +177,39 @@ class Match{
       const dx=p.x+x-w.x,dz=p.z+z-w.z,t=dx*w.tx+dz*w.tz;
       if(t<0||t>w.len||Math.abs(dx*w.tz-dz*w.tx)>.32)continue;
       const along=x*w.tx+z*w.tz;
-      if(this.walk(p.x+along*w.tx,p.z+along*w.tz)){p.x+=along*w.tx;p.z+=along*w.tz;return}
+      if(advance(along*w.tx,along*w.tz))return;
     }
-    if(this.walk(p.x+x,p.z))p.x+=x;
-    if(this.walk(p.x,p.z+z))p.z+=z;
+    if(x)advance(x,0);
+    if(z)advance(0,z);
   }
   clear(a,b,solid=false){
-    const steps=Math.ceil(dist(a,b)/.32);
-    for(let i=1;i<steps;i++)if(!this.walk(a.x+(b.x-a.x)*i/steps,a.z+(b.z-a.z)*i/steps,solid?.27:.035,solid))return false;
-    return true;
+    const steps=Math.max(1,Math.ceil(dist(a,b)/.25));
+    const sample={z:a.z,upper:!!a.upper};
+    for(let i=1;i<=steps;i++){
+      const x=a.x+(b.x-a.x)*i/steps,z=a.z+(b.z-a.z)*i/steps;
+      sample.upper=floor.nextLayer(sample,x,z);sample.z=z;
+      if(i<steps&&!this.walk(x,z,solid?.27:.035,solid,undefined,sample.upper))return false;
+    }
+    return sample.upper===!!b.upper;
   }
   rebuild(){
     this.version++;this.navAt=0;
-    for(let i=0;i<this.grid.length;i++){const p=gridPos(i);this.grid[i]=+this.walk(p.x,p.z,.36)}
+    for(let i=0;i<this.grid.length;i++){const p=gridPos(i);this.grid[i]=+this.walk(p.x,p.z,.36,true,undefined,p.upper)}
     this.navigate();
   }
   navigate(){
     const p=this.player,q=[];this.map.fill(-1);
-    let start=cell(p.x,p.z);
+    let start=cell(p.x,p.z,p.upper);
     if(!this.grid[start]){
       for(const d of [1,-1,stride,-stride,stride-1,1-stride,stride+1,-stride-1])if(this.grid[start+d]){start+=d;break}
     }
     this.map[start]=0;q.push(start);
     for(let k=0;k<q.length;k++){
       const i=q[k];
-      for(const j of [i+1,i-1,i+stride,i-stride])if(this.grid[j]&&this.map[j]<0){
+      const node=gridPos(i),adjacent=[i+1,i-1,i+stride,i-stride];
+      if(node.z===Math.floor(floor.gallery.foot)&&!node.upper)adjacent.push(i+stride+layerSize);
+      if(node.z===Math.ceil(floor.gallery.foot)&&node.upper)adjacent.push(i-stride-layerSize);
+      for(const j of adjacent)if(this.grid[j]&&this.map[j]<0){
         this.map[j]=this.map[i]+1;q.push(j);
       }
     }
@@ -181,8 +217,10 @@ class Match{
   goal(e){
     const p=this.player;
     if(dist(e,p)<7&&this.clear(e,p,true))return p;
-    const i=cell(e.x,e.z);let best=1e6,goal=p;
-    for(const j of [i,i-1,i+1,i+stride,i-stride,i-stride-1,i+stride+1,i+stride-1,i-stride+1]){
+    const i=cell(e.x,e.z,e.upper);let best=1e6,goal=p;
+    const neighbours=[i,i-1,i+1,i+stride,i-stride,i-stride-1,i+stride+1,i+stride-1,i-stride+1];
+    if(Math.abs(e.z-floor.gallery.foot)<1.1)neighbours.push(e.upper?i-stride-layerSize:i+stride+layerSize);
+    for(const j of neighbours){
       if(this.map[j]<0||!this.grid[j])continue;
       const g=gridPos(j),v=this.map[j]+dist(e,g)*.39;
       if(v<best&&this.clear(e,g,true)){best=v;goal=g}
@@ -190,6 +228,7 @@ class Match{
     return goal;
   }
   closest(){
+    if(this.player.upper)return null;
     const p=this.player;let best=3.15,obj=null;
     for(const s of all){
       if(!this.open.has(s.r)||s.kind==='door'&&this.pass(s)||s.kind==='box'&&s.r!==this.boxRoom||
@@ -261,7 +300,7 @@ class Match{
       case 'snow':title='Schneemaschine';cost=500;if(this.snowWait>0)locked='Lädt · '+Math.ceil(this.snowWait)+' s';break;
       case 'cable':title='Letzte Gondel rufen';
         if(this.boarding>0)title='Einsteigen und entkommen';
-        else if(this.exfil>0)locked='Gondel kommt in '+Math.ceil(this.exfil)+' s';
+        else if(this.exfil>0)locked='Gondel kommt in '+Math.ceil(this.exfil-1e-8)+' s';
         else if(!this.canCall())locked='Abfahrt nach Runde '+Math.max(15,(Math.floor(this.round/5)+1)*5);
         break;
     }
@@ -319,7 +358,7 @@ class Match{
     const {id,kind}=s;
     switch(kind){
       case 'door':this.open.add(s.to);this.rebuild();this.say(rooms[s.to]+' geöffnet');break;
-      case 'power':this.power=true;this.rebuild();this.say('Strom an · Mittelportal geöffnet');break;
+      case 'power':this.powerAt=this.time;this.power=true;this.rebuild();this.say('Strom an · Mittelportal geöffnet');break;
       case 'wall':this.restock(this.slots.find(w=>w?.id===id));break;
       case 'refill':this.restock(this.item);break;
       case 'box':if(this.offer)this.closeBox();else this.draw();break;
@@ -359,7 +398,9 @@ class Match{
   fill(){
     const a=this.item;
     if(this.recovery||this.pack?.item===a||this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
-    this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;this.event('reload',{duration:this.reload,id:a.id});
+    this.burstLeft=0;this.reload=this.reloadDuration=this.perks.has(4)?gear[a.id].load*.65/1.15:gear[a.id].load;
+    this.reloadEmpty=!a.ammo;this.loadStep=0;
+    this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
     this.roundAt=this.time;this.round++;this.repairs=0;this.countdown=0;this.remaining=Math.min(72,3*this.round+3);
@@ -386,7 +427,7 @@ class Match{
       speed:([1.03,1.42,1.62,2.45][type]+Math.min(1.33,this.round*.066))*(boss?.88:1),walk:0,stuck:0};
     // Use the existing spawn sequence so the variant never changes draw odds.
     e.crawl=!boss&&type<2&&this.round>=3&&e.id%7===0;
-    e.gait=e.id%3;e.entryStyle=(gate.id+e.id)%3;
+    e.variant=(e.id+this.round)%3;e.gait=e.id%3;e.entryStyle=(gate.id+e.id)%3;
     e.speed*=.93+((e.id*37)%15)*.01;
     if(e.crawl)e.speed*=.72;
     this.enemies.push(e);
@@ -406,6 +447,31 @@ class Match{
     }
   }
   finish(status){if(this.status==='play'){this.status=status;this.event('end',{status})}}
+  // Only a tagged low seat can be crossed. Sample the entire landing lane
+  // inside this room, so a door, railing or occupied fixture still blocks it.
+  tryVault(e){
+    const p=this.player,r=roomAt(e.x,e.z),d=dist(e,p);
+    if(e.upper||p.upper||e.crawl||e.boss||e.type===3||d<1.7||d>5.5||
+       this.room!==r||e.rest>0||e.stage!=='walk')return false;
+    const dx=(p.x-e.x)/d,dz=(p.z-e.z)/d;
+    let seat;
+    for(let i=1;i<=Math.min(30,Math.floor(d*10));i++){
+      const x=e.x+dx*i*.1,z=e.z+dz*i*.1;
+      if(!floor.contains(r,x,z,.32)||r===4&&floor.stair(x,z,.32))return false;
+      const hit=floor.blocker(r,x,z,.32,true,this.boxRoom);
+      if(hit){
+        if(hit.kind!=='seats'||(seat&&hit!==seat)||(!seat&&i>6))return false;
+        seat=hit;
+      }else if(seat){
+        if(!this.walk(x,z,.38)||this.enemies.some(q=>q!==e&&dist(q,{x,z})<.67))continue;
+        e.angle=Math.atan2(dx,dz);
+        e.vault={x:e.x,z:e.z,toX:x,toZ:z,duration:.74,lift:1.22};
+        e.stage='vault';e.timer=.74;
+        return true;
+      }
+    }
+    return false;
+  }
   stepEnemy(e,dt){
     const p=this.player,d=dist(p,e);
     e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
@@ -415,7 +481,27 @@ class Match{
       if(e.timer<=0){
         if(this.boards[e.entry.id]){
           this.boards[e.entry.id]--;if(!this.boards[e.entry.id])this.event('breach',{source:e});this.event('knock',{source:e});e.timer=.86;
-        }else{e.inside=true;e.stage='walk';e.timer=0;e.crossedAt=this.time}
+        }else{
+          e.inside=true;e.stage='walk';e.timer=0;
+          const w=e.entry,x=w.x-w.dx*1.48,z=w.z-w.dz*1.48;
+          if(!e.crawl&&this.walk(x,z)&&this.clear(e,{x,z},true)){
+            e.stage='vault';e.timer=e.type===3?.44:.59;
+            e.vault={x:e.x,z:e.z,toX:x,toZ:z,duration:e.timer,lift:e.type===3?.44:.36};
+          }
+        }
+      }
+      return;
+    }
+    if(e.vault){
+      const v=e.vault,u=e.stage==='vault'?1-clamp(e.timer/v.duration,0,1):v.progress||0,travel=u*u*(3-2*u);
+      v.progress=u;
+      e.x=v.x+(v.toX-v.x)*travel;e.z=v.z+(v.toZ-v.z)*travel;
+      e.lift=Math.sin(Math.PI*u)*v.lift;
+      if(e.timer<=0||e.stage!=='vault'){
+        const land=e.stage==='vault'||travel>.5;
+        e.x=land?v.toX:v.x;e.z=land?v.toZ:v.z;
+        e.vault=null;e.lift=0;e.rest=1.1;
+        if(e.stage==='vault'){e.stage='walk';e.timer=0}
       }
       return;
     }
@@ -433,6 +519,7 @@ class Match{
     }
     const snack=this.burgers.find(b=>b.age>.32&&dist(b,e)<8&&this.clear(e,b,true));
     const visible=!snack&&d<7&&this.clear(e,p,true);
+    if(!visible&&!snack&&this.tryVault(e))return;
     if(e.stage==='wind'){
       if(e.timer>0)return;
       if(e.type>=2){e.stage='dash';e.timer=.56}
@@ -461,8 +548,8 @@ class Match{
     }
     if(e.type===1&&visible&&d>2.6){
       const a=Math.atan2(p.z-e.z,p.x-e.x),sign=e.id%2?1:-1;
-      const side={x:p.x+Math.sin(a)*sign*1.5,z:p.z-Math.cos(a)*sign*1.5};
-      if(this.walk(side.x,side.z)&&this.clear(e,side,true))target=side;
+      const side={x:p.x+Math.sin(a)*sign*1.5,z:p.z-Math.cos(a)*sign*1.5,upper:p.upper};
+      if(this.walk(side.x,side.z,.32,true,undefined,side.upper)&&this.clear(e,side,true))target=side;
     }
     const a=Math.atan2(target.x-e.x,target.z-e.z);
     let vx=Math.sin(a),vz=Math.cos(a);
@@ -473,6 +560,7 @@ class Match{
     for(const other of this.enemies){
       if(e===other)continue;
       const gap=dist(other,e);
+      if(!!e.upper!==!!other.upper)continue;
       if(gap>.01&&gap<.93){
         const push=(.93-gap)*1.53/gap;vx+=(e.x-other.x)*push;vz+=(e.z-other.z)*push;
       }else if(flock&&gap<2.1&&other.inside&&other.stage==='walk'&&this.clear(e,other,true)){
@@ -486,16 +574,20 @@ class Match{
     const step=dt*e.speed*stride*(e.slow>0||this.effects.snow>0?.32:1);
     const x=e.x,z=e.z;this.move(e,vx*step,vz*step);e.walk+=Math.hypot(e.x-x,e.z-z)*3.8;
     e.stuck=Math.hypot(e.x-x,e.z-z)<step*.12?e.stuck+dt:0;
-    if(e.stuck>1){this.move(e,(target.x-e.x)*.25,(target.z-e.z)*.25);e.stuck=0}
+    if(e.stuck>1){
+      const nudge=Math.min(.25,.29/Math.max(.01,dist(e,target)));
+      this.move(e,(target.x-e.x)*nudge,(target.z-e.z)*nudge);e.stuck=0;
+    }
   }
   magicPoint(target,range){
     const p=this.player;
-    if(target)return {x:target.x,z:target.z};
-    const point={x:p.x,z:p.z};
+    if(target)return {x:target.x,z:target.z,upper:target.upper};
+    const point={x:p.x,z:p.z,upper:p.upper};
     for(let i=1;i<=range*4;i++){
       const x=p.x+Math.sin(p.yaw)*i/4,z=p.z-Math.cos(p.yaw)*i/4;
-      if(!this.walk(x,z))break;
-      point.x=x;point.z=z;
+      const upper=floor.nextLayer(point,x,z);
+      if(!this.walk(x,z,.32,true,undefined,upper))break;
+      point.x=x;point.z=z;point.upper=upper;
     }
     return point;
   }
@@ -514,7 +606,7 @@ class Match{
       }
     }else if(id===15||id===13){
       const at=id===15?p:origin,radius=(id===15?6.7:3.8)+level*.55;
-      this.event('pulse',{x:at.x,z:at.z,id,radius});
+      this.event('pulse',{x:at.x,z:at.z,upper:at.upper,id,radius});
       for(const e of this.nearby(at,radius)){
         e.stage='rest';e.timer=e.boss?.34:.94+level*.17;
         if(id===15){
@@ -524,12 +616,12 @@ class Match{
         this.damage(e,damage*(id===15?1:.54));affected=true;
       }
     }else if(id===16){
-      const b={...origin,fromX:p.x,fromZ:p.z,age:0,ttl:3.35+level*.24,damage,level,shot};
+      const b={...origin,fromX:p.x,fromZ:p.z,fromUpper:p.upper,age:0,ttl:3.35+level*.24,damage,level,shot};
       this.burgers.push(b);this.event('snack',{burger:b});
     }else if(id===17){
       const d=Math.sin(p.yaw),c=Math.cos(p.yaw);
       const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
-      const pos=this.walk(x,z)&&this.clear(p,{x,z},true)?{x,z}:this.magicPoint(null,1);
+      const pos=this.walk(x,z,.32,true,undefined,p.upper)&&this.clear(p,{x,z,upper:p.upper},true)?{x,z,upper:p.upper}:this.magicPoint(null,1);
       if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
       this.ghosts.push({...pos,ttl:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
     }
@@ -539,7 +631,7 @@ class Match{
     for(const b of this.burgers){
       b.age+=dt;
       if(b.age<b.ttl)continue;
-      this.event('pulse',{id:16,x:b.x,z:b.z,radius:4.4});
+      this.event('pulse',{id:16,x:b.x,z:b.z,upper:b.upper,radius:4.4});
       for(const e of this.nearby(b,4.4)){this.damage(e,b.damage*1.92);this.confirmHit(b.shot)}
     }
     this.burgers=this.burgers.filter(b=>b.age<b.ttl);
@@ -571,6 +663,21 @@ class Match{
     shot.confirmed=true;this.hits++;
     this.event('impact',{id:shot.id,serial:shot.serial,crit});
   }
+  surface(x,y,z){
+    const r=roomAt(x,z),h=y-height(z,x);
+    if(r<0)return null;
+    if(floor.passage(x,z,.065))return 'metal';
+    if(r===11&&Math.abs(x-45)<1.56&&z<16.31&&h>1.48&&h<2.76)return 'glass';
+    const o=floor.blocker(r,x,z,.04,false,this.boxRoom,h);
+    if(o){
+      if(o.kind==='cabin'&&h>1.15&&h<2.57||o.kind==='kiosk'&&h>1.26&&h<2.1)return 'glass';
+      return ['seats','bar','bench','cargo','shelf','box','kiosk'].includes(o.kind)?'wood':'metal';
+    }
+    if(r===4&&floor.balcony(x,z,.001)&&h>2.2)return y>floor.gallery.rise?'metal':'wood';
+    if(windows.some(w=>w.r===r&&Math.hypot(x-w.x,z-w.z)<1.21&&h>.77&&h<2.58))return 'wood';
+    if(floor.outdoor(r)&&h>1.28)return null;
+    return h<=1.09&&!floor.outdoor(r)?'wood':'plaster';
+  }
   trace(origin,yaw,pitch,range,limit,assist){
     const dx=Math.sin(yaw),dz=-Math.cos(yaw),slope=Math.tan(pitch);
     const contacts=[];
@@ -578,20 +685,31 @@ class Match{
       if(!e.inside&&this.boards[e.entry.id])continue;
       const x=e.x-origin.x,z=e.z-origin.z,d=x*dx+z*dz;
       if(d<.01||x*x+z*z>=range*range)continue;
-      const y=origin.y+slope*d-height(e.z,e.x),side=Math.abs(x*dz-z*dx);
+      const y=origin.y+slope*d-altitude(e),side=Math.abs(x*dz-z*dx);
       const zone=hitZone(e,side,y,assist,d);
       if(zone)contacts.push({e,d,crit:zone==='head'});
     }
     contacts.sort((a,b)=>a.d-b.d);
     const end=contacts[limit-1]?.d??range;
-    let travelled=0;
-    for(let i=1;i<=Math.ceil(end/.18);i++){
-      const d=Math.min(end,i*.18),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
-      if(!this.walk(x,z,.035,false,y))break;
+    let travelled=0,surface=null;
+    const step=.16/Math.max(1,Math.abs(slope));
+    for(let i=1;i<=Math.ceil(end/step);i++){
+      const d=Math.min(end,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
+      if(!this.walk(x,z,.035,false,y)){
+        // Refine only the final step, so marks stay on the surface from either side.
+        let hi=d;
+        for(let j=0;j<6;j++){
+          const mid=(travelled+hi)/2;
+          if(this.walk(origin.x+dx*mid,origin.z+dz*mid,.035,false,origin.y+slope*mid))travelled=mid;
+          else hi=mid;
+        }
+        surface=this.surface(origin.x+dx*travelled,origin.y+slope*travelled,origin.z+dz*travelled);
+        break;
+      }
       travelled=d;
     }
     return {contacts:contacts.slice(0,limit).filter(hit=>hit.d<=travelled),
-      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled}};
+      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
   }
   tickCorn(dt){
     for(const q of this.projectiles){
@@ -601,15 +719,15 @@ class Match{
         q.d+=delta*10/n;
         const x=q.start.x+q.dx*q.d,z=q.start.z+q.dz*q.d,y=q.start.y+q.slope*q.d-.007*q.d*q.d;
         if(!this.walk(x,z,.06,false,y)||y<=height(z,x)+.09){burst=true;break}
-        Object.assign(q,{x,z,y});
-        if(q.d>=q.range-.0001||this.enemies.some(e=>e.inside&&dist(e,q)<.46&&hitZone(e,0,y-height(e.z,e.x),false,4))){burst=true;break}
+        Object.assign(q,{x,z,y,upper:floor.balcony(x,z,0)&&y>height(z,x,true)});
+        if(q.d>=q.range-.0001||this.enemies.some(e=>e.inside&&dist(e,q)<.46&&hitZone(e,0,y-altitude(e),false,4))){burst=true;break}
       }
       if(!burst)continue;
       q.done=true;
       const radius=3+q.level*.3;
       this.event('pulse',{id:1,x:q.x,z:q.z,y:q.y,radius});
       for(const e of this.nearby(q,radius)){
-        if(Math.hypot(dist(e,q),q.y-height(e.z,e.x)-(e.crawl?.48:1))>radius)continue;
+        if(Math.hypot(dist(e,q),q.y-altitude(e)-(e.crawl?.48:1))>radius)continue;
         this.damage(e,q.damage*(1-.52*dist(q,e)/radius));
         this.confirmHit(q.shot);
       }
@@ -629,7 +747,7 @@ class Match{
     if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
     this.cool=g.interval*(n>=2?.85:1)*(id===0&&a.plus?.75:1)*(g.burst&&!this.burstLeft?(id===27?2.8:2.5):1);
     a.ammo--;a.turn=(a.turn||0)+1;a.bloom=Math.min(g.max-g.base,(a.bloom||0)+g.bump);
-    const shot={id,serial:++this.shots},origin={x:p.x,y:height(p.z,p.x)+1.56,z:p.z};
+    const shot={id,serial:++this.shots},origin={x:p.x,y:altitude(p)+1.56,z:p.z};
     const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*
       (id===2&&a.plus&&a.turn%5===0?2:1)*(id===5&&a.plus?1.25:1);
     const ends=[],hits=new Map();
@@ -667,7 +785,7 @@ class Match{
       if(e.hp<=0||!h.amount)continue;
       if([4,6,7].includes(id))e.slow=2+n;
       this.damage(e,h.amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
-      if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z},amount:damage*.82,wait:.29});
+      if(id===9&&e.hp>0)this.echoes.push({enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},amount:damage*.82,wait:.29});
     }
     const links=id===11?3+n:id===8?1+n:id===10&&a.turn%6===0?4:
       [6,7].includes(id)||a.plus&&[0,3,4,5].includes(id)||n===3?(id===0?1+n:4):0;
@@ -678,9 +796,9 @@ class Match{
         this.event('arc',{id,source:first,target:e});
         this.damage(e,damage*.65);
       }
-      if(id===6)this.lure={x:first.x,z:first.z,ttl:a.plus?4:2.5};
+      if(id===6)this.lure={x:first.x,z:first.z,upper:first.upper,ttl:a.plus?4:2.5};
     }
-    this.event('shot',{color:g.color,id,plus:a.plus,level:n,turn:a.turn,ends,target:affected?first:null,crit:critical});
+    this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,ends,target:affected?first:null,crit:critical});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
   }
@@ -705,7 +823,7 @@ class Match{
   }
   damage(e,n,cause='effect'){
     if(e.hp<=0)return;
-    e.hit=.19;e.flinch=((e.flinch??e.id)+1)%3;e.hp-=n;
+    e.hit=.19;e.headHit=cause==='critical';e.flinch=((e.flinch??e.id)+1)%3;e.hp-=n;
     if(e.hp>0){
       if((cause==='critical'||cause==='direct')&&(e.paidHits||0)<3){
         e.paidHits=(e.paidHits||0)+1;this.pointsFor(10,'Treffer');
@@ -728,7 +846,7 @@ class Match{
     const supply=(this.silent||this.hounds)&&this.count===0;
     if(supply||e.boss||this.kills%7===4){
       const kind=supply?1:Math.floor(this.random()*drops.length);
-      this.pickups.push({id:++this.id,x:e.x,z:e.z,ttl:22,kind});
+      this.pickups.push({id:++this.id,x:e.x,z:e.z,upper:e.upper,ttl:22,kind});
     }
   }
   collect(i){
@@ -789,7 +907,9 @@ class Match{
     }
     if(this.projectiles.length)this.tickCorn(dt);
     if(this.burgers.length||this.ghosts.length||this.echoes.length)this.tickMagic(dt);
-    const residual=this.cool>0?Math.max(0,dt-this.cool):0;
+    // Count the first input at the start of a step. A beat exactly on its
+    // right boundary belongs to the next step at all update frequencies.
+    const residual=Math.max(0,dt-this.cool);
     for(const k of ['safe','cool','hintWait','snowWait'])this[k]=Math.max(0,this[k]-dt);
     for(const k in this.effects)this.effects[k]=Math.max(0,this.effects[k]-dt);
     if(this.lure&&(this.lure.ttl-=dt)<=0)this.lure=null;
@@ -799,8 +919,16 @@ class Match{
         if(this.offer.wait<=0){this.say('Box · '+gear[this.offer.id].name);this.event('ding')}
       }else if((this.offer.ttl-=dt)<=0)this.closeBox();
     }
-    if(this.reload>0&&(this.reload=Math.max(0,this.reload-dt))===0){
-      const a=this.item,n=Math.min(a.reserve,gear[a.id].cap-a.ammo);a.ammo+=n;a.reserve-=n;
+    if(this.reload>0){
+      this.reload=Math.max(0,this.reload-dt);
+      // Drive sounds from the same clock as the pose. Pauses and interruptions stop both.
+      const beats=[.06,.22,.64,.75,.91],progress=1-this.reload/this.reloadDuration;
+      while(this.loadStep<beats.length&&beats[this.loadStep]<=progress){
+        this.event('loadBeat',{id:this.item.id,step:this.loadStep++});
+      }
+      if(!this.reload){
+        const a=this.item,n=Math.min(a.reserve,gear[a.id].cap-a.ammo);a.ammo+=n;a.reserve-=n;
+      }
     }
     this.regen-=dt;
     if(this.regen<=0){
@@ -820,7 +948,7 @@ class Match{
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
     this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*14));
     for(const item of this.slots)if(item?.bloom)item.bloom*=Math.exp(-dt/gear[item.id].recover);
-    if(input.fire||this.burstLeft){
+    if((input.fire||this.burstLeft)&&residual>1e-7){
       const previous=this.shots;this.fire(input.touch);
       if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
     }
@@ -839,13 +967,13 @@ class Match{
       if(this.recovery||this.status!=='play')return;
     }
     for(let i=this.pickups.length-1;i>=0;i--){
-      const d=this.pickups[i];if(dist(p,d)<1.55)this.collect(i);
+      const d=this.pickups[i];if(dist(p,d)<1.55&&!!p.upper===!!d.upper)this.collect(i);
       else if((d.ttl-=dt)<=0)this.pickups.splice(i,1);
     }
     if(this.exfil>0){
-      if((this.exfil-=dt)<=0){this.exfil=0;this.boarding=15;this.event('boarding');this.say('Die Gondel ist da · Jetzt einsteigen!');this.event('ding')}
+      if((this.exfil-=dt)<=1e-8){this.exfil=0;this.boarding=15;this.event('boarding');this.say('Die Gondel ist da · Jetzt einsteigen!');this.event('ding')}
     }else if(this.boarding>0){
-      if((this.boarding-=dt)<=0){this.boarding=0;this.enemies.length=0;this.event('missed');this.say('Abfahrt verpasst · Nächste Chance in fünf Runden');this.startRound()}
+      if((this.boarding-=dt)<=1e-8){this.boarding=0;this.enemies.length=0;this.event('missed');this.say('Abfahrt verpasst · Nächste Chance in fünf Runden');this.startRound()}
       return;
     }
     if(this.countdown>0){
@@ -869,5 +997,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={Match,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={Match,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);
