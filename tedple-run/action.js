@@ -9,25 +9,117 @@
     steel = 0x95b9cd,
     yellow = 0xffd047;
   Object.assign(TedWorld.prototype, {
-    sky(m, dt) {
+    sky(room, dt) {
       const fog = this.scene.fog;
       if (!this.tint) this.tint = new THREE.Color();
-      const sky = { 5: 0x94d9ff, 7: 0xfdb69a, 8: 0x394962, 9: 0x95dded, 10: 0xbbe8f1 }[m.room];
-      fog.color.lerp(this.tint.setHex(sky || 0xffe5bb), dt ? min(1, 4 * dt) : 1);
-      fog.near = m.room === 8 ? 7 : 13;
+      const sky = { 5: 0xedba99, 7: 0xd79a88, 8: 0x394962, 9: 0x829d9b, 10: 0xbbe8f1 }[room];
+      // Indoors the clear colour must match the distance fog, even at open forks.
+      this.scene.background = this.isOutside(room) && this.panorama ? this.panorama : null;
+      fog.color.lerp(this.tint.setHex(sky || 0xd5ac84), dt ? min(1, 4 * dt) : 1);
+      fog.near = room === 8 ? 7 : 13;
       this.renderer.setClearColor(fog.color);
     },
-    outside(room, s, len) {
+    cracks(o) {
+      const centre = o.lane * 1.65;
+      for (let i = 0; i < 8; i++) {
+        this.path.move(o.z - o.half + 0.14 + i * 0.18);
+        this.wood(0x44261b, centre + sin(i * 1.7) * 0.13, 0.014, 0, 0.042, 0.022, 0.36, cos(i * 1.7));
+      }
+    },
+    fracture(o, m) {
+      const room = this.roomAt(o.z);
+      const roof = o.prop === 'gap';
+      const left = roof || o.lane === -1 ? -3.74 : o.lane * 1.65 - 0.825;
+      const right = roof || o.lane === 1 ? 3.74 : o.lane * 1.65 + 0.825;
+      const w = right - left, x = (right + left) / 2;
+      const stone = room === 7;
+      const cut = stone ? 0x8a443a : 0x754427;
+      const raw = stone ? 0xe88352 : 0xe2a263;
+      const p = this.path;
+      for (const side of [-1, 1]) {
+        p.move(o.z + side * o.half);
+        this.box(cut, x, -0.16, -side * 0.08, w, 0.32, 0.16);
+        this.box(raw, x, -0.03, -side * 0.025, w, 0.06, 0.06);
+        const count = Math.ceil(w * 4);
+        for (let j = 0; j < count; j++) {
+          const xx = left + w * (j + 0.5) / count;
+          const length = 0.14 + 0.29 * abs(sin(o.id + j * 19 + side));
+          this.draw('box', j % 3 ? cut : raw, xx, -0.09, 0, w / count * 0.9, 0.09,
+            length, 0.18 * sin(j), side * 0.49, 0.13 * cos(j));
+        }
+        if (roof && side < 0)
+          for (const lane of [-1, 0, 1])
+            for (const d of [-1, 1])
+              this.box(yellow, lane * 1.65 + d * 0.14, 0.09, 0.17, 0.38, 0.068, 0.08, 0, -d * 0.52);
+      }
+      p.move(o.z);
+      if (room === 0 || room === 3) {
+        // A lower storey under the broken parquet, with lighting and exposed joists.
+        this.box(0x34232c, x, -3.7, 0, w, 0.2, o.half * 2);
+        this.box(0x503538, x, -1.89, -o.half, w, 3.5, 0.1);
+        this.draw('glow', 0xffbc68, x, -1.23, -o.half + 0.08, w * 0.56, 1.35, 0.06);
+        this.box(0x362429, x, -1.23, -o.half + 0.13, 0.09, 1.4, 0.1);
+        this.box(0x362429, x, -1.23, -o.half + 0.13, w * 0.6, 0.09, 0.1);
+        for (const d of [-1, 1]) {
+          this.box(0x4e2e23, x + d * w * 0.47, -0.45, 0, 0.15, 0.42, 2 * o.half);
+          this.box(0x493338, x + d * w * 0.5, -1.95, 0, 0.07, 3.6, 2 * o.half);
+        }
+      } else if (room === 9) {
+        p.move(o.z);
+        this.box(0x31252a, o.lane * 0.75, -0.17, 0, 0.13, 0.27, 2 * o.half);
+      } else {
+        this.box(0x273044, x, -7, 0, w, 0.1, o.half * 2);
+        this.box(0x50333a, x, -3.55, -o.half, w, 6.8, 0.12);
+        for (let j = 0; j < Math.floor(w); j++)
+          this.draw('glow', 0xffc57d, left + 0.58 + j, -1.22, -o.half + 0.1, 0.47, 0.95, 0.07);
+      }
+      if (!this.motion) return;
+      const age = m.breakAge(o);
+      for (let j = 0; j < 8; j++) {
+        const t = age - j * 0.036;
+        if (t < 0 || t > 1.2) continue;
+        const xx = x + w * 0.36 * sin(j * 31 + o.id);
+        this.draw(stone ? 'clay' : 'wood', j % 2 ? cut : raw, xx, 0.04 + t * (1.6 - 6 * t),
+          o.half * 0.72 * cos(j * 12.4) - t, stone ? 0.22 : w * 0.14, 0.055, 0.1, j + t, 4 * t, j + 2 * t);
+      }
+    },
+    arch(s) {
+      this.path.move(s);
+      for (const side of [-1, 1]) {
+        this.draw('facade', 0xe5ded1, side * 7.66, -0.5, 0, 8.15, 14, 1);
+        this.box(0x61544a, side * 3.62, 1.08, 0, 0.58, 2.25, 0.87);
+        for (let j = 0; j < 6; j++) {
+          const a = (j + 0.5) * PI / 12;
+          this.box(j % 2 ? 0x928676 : 0x786e61, side * 3.62 * cos(a), 2.18 + 3.62 * sin(a),
+            0, 0.64, 0.96, 0.89, 0, side * a);
+          this.ball(0x375136, side * (3.55 + 0.26 * j), 4 + sin(j * 2), 0.33, 1.12, 1.51, 0.92);
+        }
+        this.draw('glow', 0xffcd75, side * 3.45, 2.1, 0.57, 0.23, 0.4, 0.2);
+        this.draw('halo', 0xffbc53, side * 3.45, 2.1, 0.69, 1.8, 1.8, 1);
+      }
+    },
+    outside(room, s, len, gap) {
       for (const side of [-1, 1]) {
         const x = side * 3.48;
         if (room === 7) {
-          this.box(0x813d38, x, 0.12, 0, 0.48, 0.34, len);
+          if (gap && (gap.prop === 'gap' || gap.lane === side)) continue;
+          this.draw('clay', 0x703a31, x, 0.05, 0, 0.48, 0.19, len);
+          this.draw('clay', 0xc27545, x, 0.15, 0, 0.37, 0.08, len * 0.98);
           continue;
         }
         if (room === 9) {
-          this.ball(s % 2 ? 0x3d813f : 0x3e934b, x, 0.47, 0, 1.19, 1.21, len + 0.65);
+          if (gap) continue;
+          const phase = (s + 0.5) * PI / 2;
+          this.box(0x513527, x, -0.13, 0, 0.32, 0.29, len);
+          if (s % 4 === 0) {
+            this.wood(0x573b2e, x, 0.58, 0, 0.23, 1.63, 0.23);
+            for (const y of [0.84, 1.13, 1.24]) this.draw('tube', 0xb28c59, x, y, 0, 0.35, 0.08, 0.35);
+          }
+          this.draw('box', 0xb99059, x, 0.98 + 0.17 * cos(phase), 0, 0.085, 0.09, len * 1.04,
+            0, -0.24 * sin(phase));
           continue;
         }
+        if (gap && gap.lane === side) continue;
         this.box(navy, x, 0.62, 0, 0.071, 1.26, 0.071);
         this.box(0xaa4733, x, 1.22, 0, 0.14, 0.11, len);
         this.box(steel, x, 0.13, 0, 0.09, 0.19, len);
@@ -38,17 +130,27 @@
       for (const side of [-1, 1]) {
         const x = 3.12 * side;
         if (room === 5 || room === 7) {
-          const h = 2.16 + sin(k * 34 + side) * 1.77;
-          const bx = side * (8 + (k % 4));
-          this.box([0xe3916a, 0xcb7561, 0xe9bb89][k % 3], bx, h - 5, 0, 3.83, 9, 3.74);
-          this.box(0x72455a, bx, h - 0.47, 0, 4.09, 0.3, 4.03);
-          for (const z of [-1, 1]) this.box(0xffe1a4, bx - 1.93 * side, h - 1.46, z, 0.09, 1, 0.85);
-          if (room === 5) {
+          const h = -0.62 + sin(k * 34 + side) * 1.45;
+          const bx = side * (7 + (k % 3));
+          this.box([0x935f4a, 0x724847, 0xbc8960][k % 3], bx, h - 4.6, 0, 3.83, 9, 3.92);
+          // Stepped gable under the sloping roofs, with attic and shuttered windows.
+          for (let j = 0; j < 6; j++)
+            this.box(0x804f41, bx, h + j * 0.15, 0, 3.82 - j * 0.62, 0.16, 3.91);
+          this.box(0x493334, bx, h + 0.23, 1.97, 0.64, 0.67, 0.08);
+          this.draw('glow', 0xffbd68, bx, h + 0.23, 2.02, 0.46, 0.5, 0.04);
+          for (const d of [-1, 1]) {
+            this.box(0x573a31, bx + d * 0.89, h - 1.15, 1.98, 0.88, 1.39, 0.08);
+            this.draw('glow', 0xffcf81, bx + d * 0.89, h - 1.15, 2.03, 0.67, 1.18, 0.04);
+            this.box(0x563334, bx + d * 0.89, h - 1.15, 2.06, 0.055, 1.18, 0.04);
+            this.box(0x563334, bx + d * 0.89, h - 1.04, 2.06, 0.67, 0.055, 0.04);
+            this.box(k % 2 ? 0x563c40 : 0x68362c, bx + d, h + 0.35, 0, 2.42, 0.18, 4, 0, -d * 0.47);
+            this.draw('glow', 0xffce83, bx - 1.93 * side, h - 1.35, d, 0.09, 1, 0.65);
+          }
+          this.box(0x6d4841, bx + 0.7, h + 1.1, 0.7, 0.45, 1.36, 0.5);
+          this.box(0x442d33, bx + 0.7, h + 1.77, 0.7, 0.56, 0.15, 0.61);
+          if (room === 5 && !m.obstacles.some((o) => o.half && abs(o.z - (k * 4 + 1)) < o.half + 1)) {
             this.plant(side, k % 4);
             this.box(cloth[k % 4], x, 1.03, 0, 0.52, 0.59, 1.09, 0, 0.09 * sin(t * 4));
-          } else if ((k + side) % 3) {
-            this.draw('box', navy, x, 0.36, 0, 0.92, 0.25, 1.46, 0, 0.24);
-            this.draw('box', 0x86cbe8, x, 0.49, 0, 0.76, 0.08, 1.31, 0, 0.24);
           }
         } else if (room === 6) {
           this.box(navy, x, 0.62, 0, 0.13, 1.26, 0.13);
@@ -63,23 +165,26 @@
           this.draw('glow', k % 4 || sin(t * 3) > -0.7 ? 0xffdf8c : 0x866440, x, 2.04, 0, 0.42, 0.58, 0.53);
           this.box(yellow, x, 0.91, 0.68, 0.39, 0.37, 0.02, 0, PI / 4);
         } else if (room === 9) {
-          this.draw('tube', 0x744527, x * 1.65, 1.54, 0, 0.48, 3.8, 0.48);
-          this.ball(0x5faa48, x * 1.63, 3.86, 0, 3.71, 3.68, 3.75);
-          for (let j = 0; j < 5; j++) this.ball(cloth[(k + j) % 4], x, 0.94, j * 0.29, 0.29, 0.26, 0.27);
           if (k % 3 === 1) {
-            this.draw('tube', navy, x * 0.91, 0.26, 0, 0.19, 0.52, 0.19);
-            for (let i = 0; i < 14; i++) {
-              const f = (i / 14 + t * 1.45) % 1;
-              this.ball(
-                0x8deaff,
-                x * (0.91 - 0.32 * f),
-                0.52 + 1.8 * sin(PI * f),
-                f * sin(t * 4),
-                0.08,
-                0.15,
-                0.08,
-              );
-            }
+            this.draw('facade', 0xffffff, side * 8, -0.5, 0, 12.05, 14, 1, -side * PI / 2);
+            this.box(0x33332f, side * 8, 6.5, 0, 0.88, 0.39, 12.1);
+          }
+          this.box(0x414339, side * 7.88, -1, 0, 0.28, 12.2, 0.29);
+          this.box(0x443529, side * 7.42, 1.4, 0, 1, 0.15, 3.88);
+          for (let n = 0; n < 7; n++) {
+            this.ball(n % 2 ? 0x42542a : 0x657441, side * 7.06, 1.45 - 0.53 * abs(sin(k * 3 + n)),
+              n * 0.34 - 1, 0.45, 0.82, 0.46);
+          }
+          this.box(0x213d3c, side * 4.5, -7.2, 0, 9, 0.2, 4.2);
+          if (k % 2 && !m.obstacles.some((o) => o.half && abs(o.z - (k * 4 + 1)) < o.half + 0.5)) {
+            this.box(0x45312b, x, 0.56, 0, 0.16, 1.21, 0.16);
+            this.draw('glow', 0xffcc75, x, 1.3, 0, 0.24, 0.32, 0.24);
+            this.box(0x3b2825, x, 1.49, 0, 0.36, 0.08, 0.36);
+            this.draw('halo', 0xff963d, x, 1.33, 0.15, 1.42, 1.42, 1);
+          }
+          for (let j = 0; j < 5; j++) {
+            this.ball(j % 2 ? 0x234e3e : 0x456449, side * (7.6 + 0.35 * cos(j)),
+              -3.6 + 1.3 * sin(k * 13 + j), j - 2, 2.6, 3, 2.1);
           }
         } else {
           this.box(0x244758, x, 1.46, 0, 0.72, 2.92, 3.64);
@@ -129,10 +234,14 @@
           this.dogSection = m.section;
           this.dogSide = m.lane === 1 ? -1 : 1;
         }
-        this.path.move(m.distance);
+        // Let the dog drop behind the camera before the path narrows.
+        const bridge = m.obstacles.find((o) =>
+          o.prop === 'breach' && o.z >= m.section.z && this.roomAt(o.z) === 9);
+        const clearance = bridge ? abs(bridge.z - m.distance) - bridge.half : Infinity;
+        const retreat = ease((11 - clearance) / 6);
+        this.path.move(m.distance - 5 * retreat);
         const t = this.motion ? m.time : 0;
-        // Stay over Ted's shoulder in portrait as well as landscape.
-        const x = m.x * 0.83 + this.dogSide * (1.38 - 0.65 * this.narrow) + 0.06 * sin(3 * t);
+        const x = m.x * 0.83 + this.dogSide * (1.38 - 0.31 * this.narrow) + 0.06 * sin(3 * t);
         const y = 0.54 + 0.07 * sin(13 * t);
         this.shadow(x, 0.18, 1, 1.5);
         this.ball(0xb96d39, x, y, 0.18, 0.69, 0.59, 1.12);
@@ -272,10 +381,61 @@
       this.box(0xffe8c8, x + 0.24, y + 0.68, z + 0.51, 0.5, 0.34, 0.02, 0, tilt);
       this.draw('label', 0xffffff, x + 0.24, y + 0.68, z + 0.53, 0.43, 0.31, 1, 0, 0, tilt);
     },
+    breakWall(turn, m) {
+      // The balcony is sealed until the right-hand route is chosen.
+      const age = turn.brokenAt === undefined ? 0 : m.time - turn.brokenAt;
+      if (age >= 1.2 || (turn.brokenAt !== undefined && !this.motion)) return;
+      this.path.move(turn.z);
+      for (let j = 0; j < 7; j++) {
+        for (let i = 0; i < 10; i++) {
+          const z = -8.55 + 0.79 * i + (j % 2) * 0.33;
+          const t = max(0, age - 0.025 * (abs(i - 5) + abs(j - 2)));
+          const dir = i < 5 ? -1 : 1;
+          const y = 0.35 + j * 0.7 + 1.6 * t - 13 * t * t;
+          if (y < -1) continue;
+          this.draw('clay', [0x9a6550, 0xc18968, 0x93563b][(i + j) % 3],
+            3.84 + t * (1.1 + 0.22 * j), y, z + dir * t * (4 + i % 3),
+            0.28, 0.69, 0.78, dir * t * 4, t * j, -t * i);
+        }
+      }
+    },
+    wardrobe(side, left) {
+      // Hinge around the bottom inner edge. The fallen cabinet spans just
+      // the blocked outside lane and leaves the centre lane untouched.
+      const f = this.motion ? clamp((1.53 - left) / 1.05) : 1;
+      const angle = side * (PI / 2) * f * f;
+      const part = (material, colour, u, h, z, w, height, depth) => {
+        this.draw(material, colour, side * 2.67 + side * u * cos(angle) - h * sin(angle),
+          h * cos(angle) + side * u * sin(angle), z, w, height, depth, 0, 0, angle);
+      };
+      part('wood', 0x734325, 0.42, 0.87, 0, 0.81, 1.74, 1.32);
+      for (const d of [-1, 1]) {
+        part('wood', 0xb87b49, 0.06, 0.88, d * 0.32, 0.09, 1.57, 0.6);
+        part('wood', 0x865531, 0.015, 0.89, d * 0.33, 0.04, 1.34, 0.44);
+        part('metal', 0xe3b25e, 0.01, 0.92, d * 0.09, 0.1, 0.18, 0.07);
+      }
+      for (const h of [0.08, 1.68]) part('wood', 0x502c20, 0.43, h, 0, 0.87, 0.13, 1.41);
+      part('wood', 0xb07948, 0.84, 0.87, 0, 0.05, 1.52, 1.23);
+      if (this.motion && left < 0.48 && left > 0.14) {
+        const t = 0.48 - left;
+        for (let i = 0; i < 7; i++)
+          this.ball(0xd9b18b, side * (1.05 + i * 0.17), 0.1 + t * (2.5 - 6 * t), sin(i) * (0.6 + t), 0.1, 0.1, 0.1);
+      }
+    },
+    smashed(o, m, x) {
+      const t = m.time - o.smashedAt;
+      if (!this.motion || t > 0.48) return;
+      for (let j = 0; j < 12; j++) {
+        const side = j % 2 ? 1 : -1;
+        this.draw('wood', j % 3 ? 0xb57540 : 0xffdb95, x + side * (0.28 + t * (2 + j % 4)),
+          0.24 + (2 + j % 5) * t - 10 * t * t, 0.12 - m.speed * t * 0.78 + sin(j) * 0.4,
+          0.33, 0.09, 0.15, j + t, j * t, t * 7);
+      }
+    },
     hazard(o, m, dz, laneX) {
       const prop = o.prop;
       if (!prop || ['cart', 'box', 'shelf', 'bar'].includes(prop)) return false;
-      if (dz < -0.6) return true;
+      if (dz < -0.6 && !o.crushed) return true;
       const left = o.at - m.trackTime;
       const t = this.motion ? m.time : 0;
       // End the warning motion before the leading edge of the collider.
@@ -340,10 +500,12 @@
         }
       } else if (prop === 'martin') {
         this.martin(x + (1 - approach) * s * 1.13, 0.56 * sin(PI * approach), t * 10);
+      } else if (prop === 'wardrobe') {
+        this.wardrobe(s, left);
       } else if (prop === 'fridge') {
         const a = (1 - approach) * 1.5 * s;
         const cx = x + s * 0.72 * (1 - cos(a));
-        this.box(0xe3eeee, cx, 1.22, 0, 1.48, 2.44, 0.19, a);
+        this.draw('metal', 0xe3eeee, cx, 1.22, 0, 1.48, 2.44, 0.19, a);
         this.box(0x436079, cx, 1.64, 0.11, 1.46, 0.05, 0.06, a);
         this.box(navy, cx - 0.5 * s * cos(a), 1.19, 0.15 + 0.5 * s * sin(a), 0.085, 0.57, 0.11);
         this.box(0xe55738, cx, 1.93, 0.13, 0.39, 0.26, 0.06, a, 0.21);
@@ -370,7 +532,7 @@
         this.ball(0xf35d53, x, 1.48, 0, 0.52, 0.47, 0.51);
       } else if (prop === 'chimney') {
         for (let j = 0; j < 5; j++)
-          this.box(j % 2 ? 0x883d36 : 0xb55438, x, 0.16 + 0.3 * j, 0, 1.1, 0.29, 0.9);
+          this.draw('clay', j % 2 ? 0x883d36 : 0xb55438, x, 0.16 + 0.3 * j, 0, 1.1, 0.29, 0.9);
         this.box(navy, x, 1.48, 0, 1.35, 0.16, 1.14);
       } else if (prop === 'water') {
         this.ball(0x239dce, 0, 0.038, 0, 6, 0.13, 1.18);
@@ -384,9 +546,8 @@
             0.09,
             0.23,
           );
-      } else if (prop === 'belt' || prop === 'ledge' || prop === 'window' || prop === 'gap') {
-        if (prop === 'gap') this.box(0x192c47, 0, -0.65, 0, 7.4, 0.06, 1.8);
-        else this.box(navy, 0, 0.16, 0, 5.5, 0.32, 0.72);
+      } else if (prop === 'belt' || prop === 'ledge' || prop === 'window') {
+        this.box(navy, 0, 0.16, 0, 5.5, 0.32, 0.72);
         if (prop === 'belt')
           for (let j = -5; j <= 5; j++)
             this.box(steel, j * 0.47 + ((t * 2) % 0.47), 0.34, 0, 0.19, 0.04, 0.71);

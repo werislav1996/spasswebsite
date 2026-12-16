@@ -36,13 +36,13 @@
     ['BCR', 'LCB', 'BJC', 'RBS', 'BCL', 'JBR'], // Hall
     ['JCB', 'LJR', 'CBJ', 'SCL', 'BJS', 'RCJ'], // Kitchen
     ['BSR', 'LSC', 'SBS', 'BCS', 'RSJ', 'CSB'], // Laundry
-    ['LCR', 'JBS', 'RJL', 'BSC', 'LBJ', 'SCR'], // Conservatory
+    ['LCR', 'RCL'], // Conservatory: staggered single-lane crossings
     ['WBC', 'CWR', 'LJW', 'WSC', 'BWL', 'RBW'], // Parcel hall
     ['SJW', 'BJS', 'LSJ', 'SJR'], // Balcony
-    ['WBL', 'JRW', 'LWC', 'BJW'], // Stairs
-    ['JCL', 'BJR', 'LJB', 'RCJ'], // Roofs
+    ['JSL', 'RSJ', 'LJS', 'JSW'], // Downhill combinations
+    ['JCL', 'BJR', 'LJB', 'RCJ', 'JSL'], // Roofs
     ['BSW', 'SCJ', 'RSB', 'WSJ'], // Cellar
-    ['JBL', 'BJW', 'LJC', 'WJR'], // Garden
+    ['LCJ', 'JCR', 'BCL', 'RCW'], // Courtyard bridge
     ['WJS', 'BJW', 'SWJ', 'JWR'], // Market
   ];
 
@@ -88,9 +88,10 @@
       this._id = this._route = this._section = this._zone = 0;
       this._lastDirection = this._consecutiveTurns = 0;
 
+      this.fell = false;
       this.risk = false;
       this.combo = this.proud = this.closeCall = this.slip = this.landing = 0;
-      this._lastRow = this._failedRow = -1;
+      this._lastRow = this._failedRow = this._lastCrack = -1;
       this._destinations = [];
       this.section = this.rooms[0];
       this._fish(2.3, 0);
@@ -156,7 +157,7 @@
           !this.powers.some((p) => p.kind === 'magnet' && fish.z > p.z + 3 && fish.z < p.z + 43)
         )
           continue;
-        if (this.obstacles.some((o) => Math.abs(o.z - fish.z) < 1.5)) continue;
+        if (this.obstacles.some((o) => Math.abs(o.z - fish.z) < (o.half || 1.5))) continue;
         extras.push(fish);
       }
       for (const item of extras) {
@@ -174,8 +175,23 @@
           : section.scene === 'escape' && t < section.start + 3
             ? 'window'
             : propFor(this._zone, code, (this.seed + this._id) >>> 0);
+      // Missing ground uses the same route and time axis as the fish trail.
+      // The first row stays forgiving. Keep staged scenes and fork choices intact.
+      const broken = !section.scene && !section.fork && (
+        (this._zone === 0 && t > 2 && prop !== 'collapse') ||
+        (this._zone === 9 && code === 'C') ||
+        (this._zone === 7 && code === 'B') ||
+        this._zone === 3
+      );
       const obstacle = (kind, lane) => {
         const gate = { id: ++this._id, z, lane, kind, prop, at: t, passed: false, openLane: this._route };
+        if (broken && kind === 'box') {
+          gate.prop = 'breach';
+          gate.half = speedAt(t) * (this._zone === 9 ? 0.59 : this._zone === 3 ? 0.43 : 0.24);
+        } else if (prop === 'gap') gate.half = speedAt(t) * 0.14;
+        if (kind === 'box' && !gate.half && !section.scene && lane &&
+            (this._zone === 0 || this._zone === 1) && prop !== 'peel' && prop !== 'martin' &&
+            (gate.id + this.seed) % 3 === 0) gate.prop = 'wardrobe';
         if (kind === 'cart') gate.x = lane * 2.55;
         this.obstacles.push(gate);
       };
@@ -220,7 +236,7 @@
       this._zone = fixed ?? this._destinations.splice(this._random(this._destinations.length), 1)[0];
       this._through = z + TURN;
       const previous = this.rooms.at(-1);
-      const rise = { 6: -4.8, 7: 3.3, 8: -1.8, 9: 1.6 }[this._zone] || 0;
+      const rise = { 6: -8.4, 7: 5.4, 8: -2.8, 9: 1.6 }[this._zone] || 0;
       this.rooms.push({
         id: ++this._id,
         z: this._through,
@@ -228,6 +244,8 @@
         fork,
         height: previous.height + previous.rise,
         rise,
+        // Finish each grade before the corner, even on slower early runs.
+        gradeLength: this._zone === 6 ? 32 : 39,
         start: timeAt(this._through),
         portal: slot === 14 ? metresAt(timeAt(this._through) + 2.65) : 0,
         scene: { 2: 'chase', 6: 'flood', 10: 'parcels', 14: 'escape' }[slot],
@@ -273,6 +291,8 @@
         o.prop = propFor(5, o.kind === 'jump' ? 'J' : o.kind === 'slide' ? 'S' : 'B', 0);
         if (o.kind !== 'box') continue;
         const lane = LANES.find((v) => v !== o.lane && v !== o.openLane);
+        o.prop = 'breach';
+        o.half = speedAt(o.at) * 0.39;
         extra.push({ ...o, id: ++this._id, lane });
       }
       this.obstacles.push(...extra);
@@ -325,7 +345,8 @@
         const { kind, z } = gate;
         const seconds = timeAt(z) - this.trackTime;
         if (seconds > 1.45) break;
-        if (this.effects.ghost > 0 && timeAt(z - depth(kind)) < this.trackTime + this.effects.ghost) continue;
+        const entry = timeAt(z - (gate.half || depth(kind)));
+        if (this.effects.ghost > 0 && entry < this.trackTime + this.effects.ghost) continue;
         if (kind === 'box' || kind === 'cart') {
           if (kind === 'box' ? gate.lane !== target : target === gate.openLane) continue;
           if (gate.prop === 'robot' && this.jump > 0) return null;
@@ -337,6 +358,7 @@
         if (seconds > 0.64 || this[kind] > 0) return null;
         return {
           kind,
+          prop: gate.prop,
           z,
           action: kind === 'jump' ? 'up' : 'down',
           seconds,
@@ -361,7 +383,9 @@
         const turn = this._nextTurn();
         if (turn && turn.z <= metresAt(this.trackTime + (turn.fork ? 1.9 : 1.25))) {
           if (turn.accepted || (!turn.fork && dir !== turn.dir)) return false;
+          if (turn.fork) turn.chosenAt = this.time;
           if (turn.fork && dir > 0) {
+            turn.brokenAt = this.time;
             turn.dir = dir;
             this._balcony(turn);
           }
@@ -448,6 +472,12 @@
       }
     }
 
+    // Use the leading edge, not the row centre. A speed change cannot rewind
+    // the fracture, and the entire opening is visible before Ted gets there.
+    breakAge(gate) {
+      return this.trackTime - timeAt(gate.z - gate.half) + 1.55;
+    }
+
     _contacts(lastGhostTick) {
       const z = this.distance;
       for (const power of this.powers) {
@@ -466,13 +496,29 @@
         this._activate(power.kind);
       }
       for (const gate of this.obstacles) {
-        if (gate.z > z + 26) break;
+        if (gate.z > z + 32) break;
+        if (gate.half && !gate.cracked && this.breakAge(gate) >= 0) {
+          gate.cracked = true;
+          if (this._lastCrack !== gate.z) {
+            this._lastCrack = gate.z;
+            this._events.push({ type: 'crack', kind: gate.prop });
+          }
+        }
+        if (gate.prop === 'wardrobe' && !gate.landed && this.trackTime >= gate.at - 0.48) {
+          gate.landed = true;
+          this._events.push({ type: 'slam' });
+        }
+        // After impact the pursuing nozzle catches the obstruction behind Ted.
+        if (gate.crushed && gate.smashedAt === undefined && z >= gate.z + 0.86) {
+          gate.smashedAt = this.time;
+          this._events.push({ type: 'smash', kind: gate.prop });
+        }
         if (gate.passed) continue;
         if (gate.kind === 'cart') {
           const f = Math.max(0, Math.min(1, (this.trackTime - timeAt(gate.z) + 2) / 1.6));
           gate.x = gate.lane * (2.55 - (2.55 - WIDTH / 2) * f * f * (3 - 2 * f));
         }
-        const half = depth(gate.kind);
+        const half = gate.half || depth(gate.kind);
         if (gate.z < z - half) {
           gate.passed = true;
           if (this._lastRow !== gate.z && this._failedRow !== gate.z) {
@@ -499,7 +545,18 @@
         // Use the same clearance for collisions and close calls. A late
         // contact cancels the reward for the whole row, even with two props.
         let margin;
-        if (gate.kind === 'cart') {
+        if (gate.half) {
+          // Keep checking until the far edge, including landings and late lane changes.
+          const lateral = gate.prop === 'gap'
+            ? -Infinity
+            : Math.abs(gate.lane * WIDTH - this.x) - WIDTH / 2;
+          margin = Math.max(lateral, this.y - 0.015);
+          if (margin < 0) {
+            this.fell = this.over = true;
+            this._events.push({ type: 'over', kind: 'fall' });
+            return;
+          }
+        } else if (gate.kind === 'cart') {
           margin = Math.abs(gate.x - this.x) - 1.4;
           if (gate.prop === 'robot') margin = Math.max(margin, this.y - 0.4);
         } else if (gate.kind === 'box') margin = Math.abs(gate.lane * WIDTH - this.x) - 0.79;
@@ -514,6 +571,8 @@
             this._events.push({ type: 'slip' });
           }
           this._hit(gate.kind);
+          if (!this.over && ['parcel', 'box', 'collapse', 'wardrobe'].includes(gate.prop))
+            gate.crushed = true;
           if (this.over) return;
         }
       }

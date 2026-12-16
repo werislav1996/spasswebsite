@@ -21,7 +21,7 @@
     'Treppenhaus',
     'Über den Dächern',
     'Keller',
-    'Garten',
+    'Hängebrücke',
     'Supermarkt',
   ];
   const powers = {
@@ -193,10 +193,11 @@
       html =
         headline('So geht’s') +
         '<p>Ted rennt von selbst. Wische im Bild oder nutze die Pfeiltasten und WASD.</p>' +
-        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts gibt es auf dem Balkon doppelte Fischlis bei 10 % mehr Tempo.</p>' +
-        '<p>Folge der Fischlispur. Ab 300 m zählen silberne Fische doppelt, ab 800 m goldene dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
+        '<div class="guide"><b>← →</b><span>Spur wechseln oder der Kurve folgen</span><b>↑</b><span>Über niedrige Hindernisse springen</span><b>↓</b><span>Unter blauen Markierungen durchrutschen</span></div><p>Am Abzweig geht es links gemütlich durchs Wohnzimmer. Rechts bricht die Wand auf. Auf dem Balkon gibt es doppelte Fischlis bei 10 % mehr Tempo.</p>' +
+        '<p>Ab 300 m zählen Fischlis doppelt, ab 800 m dreifach. Bei einer gelben Richtungshilfe ist der richtige Moment zum Ausweichen gekommen.</p>' +
         '<p>Leuchtende Abzeichen geben dir Power-ups. Im Hauptmenü kannst du sie dauerhaft verbessern. Dem Saugroboter kannst du ausweichen oder über ihn springen. Im Paketflur rollt Dianas Wäschewagen über zwei Spuren.</p>' +
-        '<p>Ein Fehler und der Sauger holt auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
+        '<p>Folge den goldenen Fischlis über brüchige Böden. Wechsle auf schmalen Stegen früh die Spur. Springe über kurze Dachlücken und weiche kippenden Schränken seitlich aus. Ein Absturz beendet den Lauf sofort. Geist und Zoomies tragen dich über den Abgrund.</p>' +
+        '<p>Bei einem Zusammenstoss holt der Sauger auf. Halte sechs Sekunden durch, sonst erwischt er dich beim nächsten Fehler.</p>' +
         '<p>Mit Esc oder P pausierst du. Zusätzliche Pfeiltasten kannst du in den Einstellungen einblenden.</p>' +
         buttons(action('back', 'Alles klar', true));
     } else if (page === 'shop') {
@@ -257,9 +258,10 @@
       html =
         '<div class="titleRow">' +
         tedPortrait +
-        headline(record ? 'Neuer Rekord!' : 'Erwischt!') +
+        headline(record ? 'Neuer Rekord!' : m.fell ? 'Abgestürzt!' : 'Erwischt!') +
         '</div>' +
         stats() +
+        (m.fell ? '<p>Ted ist abgestürzt. Die goldenen Fischlis zeigen den sicheren Weg.</p>' : '') +
         '<div class="quote"><img alt="" src="../assets/cast/' +
         name.toLowerCase() +
         '.webp"><p><strong>' +
@@ -431,6 +433,9 @@
           }[ev.scene],
           1.25,
         );
+      } else if (['smash', 'crack', 'slam'].includes(ev.type)) {
+        // These cues use the positional scene audio in react().
+        continue;
       } else if (ev.type === 'over') {
         mode = 'caught';
         settle();
@@ -485,11 +490,11 @@
           ]
         : {
             turn: 'Abbiegen',
-            box: 'Spur wechseln',
+            box: prompt.prop === 'breach' ? 'Abgrund!' : 'Spur wechseln',
             cart:
               { robot: 'Saugroboter!', chair: 'Bürostuhl!', trolley: 'Einkaufswagen!' }[prompt.prop] ||
               'Wäschewagen!',
-            jump: 'Springen',
+            jump: prompt.prop === 'gap' ? 'Dachlücke!' : 'Springen',
             slide: 'Ducken',
           }[prompt.kind];
       cue.classList.toggle('now', prompt.active);
@@ -526,7 +531,10 @@
     const introAge = introDuration - intro;
     const corner = m.turns.find((t) => t.accepted && t.z - m.distance < 2 && m.distance < t.z + 9);
     const bank =
-      corner && save.motion ? corner.dir * Math.sin((Math.PI * (m.distance - corner.z + 2)) / 11) : 0;
+      corner && save.motion
+        ? corner.dir * Math.sin((Math.PI * (m.distance - corner.z + 2)) / 11) *
+          (corner.chosenAt === undefined ? 1 : smooth((m.time - corner.chosenAt) / 0.18))
+        : 0;
     const pose = {
       bank,
       slip: save.motion ? m.slip / 0.8 : 0,
@@ -552,7 +560,7 @@
       motion: save.motion,
       shake: save.motion ? Math.max(0, 2 * m.invulnerable - 1) : 0,
       idle: !!intro,
-      caught: m.over,
+      caught: m.over && !m.fell,
       end: smooth(endTime / 0.46),
     };
     const contacts = world.render(m, dt, pose);

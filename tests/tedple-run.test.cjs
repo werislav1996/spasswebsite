@@ -572,3 +572,207 @@ test('jumping the robot works, close calls count once and peels reset the streak
   assert.equal(g.combo, 0);
   assert.ok(g.slip && g.danger);
 });
+
+
+function brokenRow(prop, lane = 0) {
+  const g = new Game(5);
+  g.pickups = [];
+  g.powers = [];
+  g.obstacles = [{
+    prop, lane, z: 10, half: prop === 'gap' ? 0.9 : 2,
+    kind: prop === 'gap' ? 'jump' : 'box', openLane: -1, passed: false,
+  }];
+  return g;
+}
+
+test('missing lanes are fatal only where the floor is gone, including after a late switch', () => {
+  for (const lane of [-1, 0, 1]) {
+    const g = brokenRow('breach', lane);
+    g.x = g.lane = 0;
+    if (lane) g.input(lane < 0 ? 'left' : 'right');
+    g.step(seconds(8) - 0.02);
+    assert.equal(g.over, false);
+    g.step(0.06);
+    assert.ok(g.fell && g.over);
+    g.step(2);
+    assert.deepEqual(g.drainEvents().filter(e => e.type === 'over'), [{ type: 'over', kind: 'fall' }]);
+  }
+  const safe = brokenRow('breach', 1);
+  safe.step(seconds(12) + 0.1);
+  assert.ok(!safe.over && !safe.danger);
+  const late = brokenRow('breach', 1);
+  late.step(seconds(10));
+  late.input('right');
+  late.step(0.2);
+  assert.ok(late.fell);
+});
+
+test('a roof jump must clear both lips and a landing in the opening ends the run', () => {
+  for (const fps of [20, 30, 60, 120]) {
+    const g = brokenRow('gap');
+    drive(g, 2.4, fps);
+    assert.ok(!g.over && !g.danger && g.combo === 1);
+  }
+  const early = brokenRow('gap');
+  early.step(seconds(10) - 0.61);
+  early.input('up');
+  early.step(0.62);
+  assert.ok(!early.over);
+  early.step(0.1);
+  assert.ok(early.fell);
+});
+
+test('ghost and boost protect the full gap even if they expire over it', () => {
+  for (const effect of ['ghost', 'boost']) {
+    const g = brokenRow('gap');
+    g.step(seconds(9) - 0.03);
+    g.effects[effect] = 0.09;
+    g.step(0.55);
+    assert.equal(g.effects[effect], 0);
+    assert.ok(g.obstacles[0].protected && !g.over && !g.danger);
+  }
+});
+
+test('each courtyard bridge has one continuous central lane and the fish guide stays on it', () => {
+  let bridges = 0;
+  for (let seed = 0; seed < 64; seed++) {
+    const g = new Game(seed);
+    g._extend(3500);
+    for (const room of g.rooms.filter(r => r.room === 9)) {
+      const turn = g.turns.find(t => t.z > room.z);
+      if (!turn) continue;
+      const gaps = g.obstacles.filter(o => o.half && o.z > room.z && o.z < turn.z);
+      if (!gaps.length) {
+        assert.ok(g.powers.some(p => p.reserve?.cleared.some(o => o.half && o.z > room.z && o.z < turn.z)));
+        continue;
+      }
+      assert.deepEqual(gaps.map(o => o.lane), [-1, 1]);
+      const [o, other] = gaps;
+      assert.equal(o.z, other.z);
+      const fish = g.pickups.filter(f => !f.bonus && Math.abs(f.z - o.z) < o.half);
+      assert.ok(fish.length && fish.every(f => f.lane === 0));
+      bridges++;
+    }
+  }
+  assert.ok(bridges > 40);
+});
+
+
+test('the visible floor stays closed until fracture, falls in strips and leaves only the safe lane', () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../tedple-run/world.js'), 'utf8'), context);
+  const world = Object.create(context.window.TedWorld.prototype);
+  const g = brokenRow('breach', 1);
+  const rows = [];
+  world.floors = [{ slice: (a, b, from, to, age = 0) => rows.push({ from, to, age }) }];
+  world.rooms = g.rooms;
+  world.motion = true;
+  const row = g.obstacles[0];
+  function sample(t) {
+    g.trackTime = seconds(row.z - row.half) - 1.55 + t;
+    rows.length = 0;
+    world.deckSlice({ s: 9.5 }, { s: 10 }, [row], g);
+    return rows.filter(r => r.from < 1.65 && r.to > 1.65);
+  }
+  assert.equal(sample(-0.1)[0].age, 0);
+  assert.ok(sample(0.4)[0].age > 0);
+  assert.equal(sample(1.4).length, 0);
+  assert.ok(rows.some(r => r.from < 0 && r.to > 0 && r.age === 0));
+  world.motion = false;
+  assert.equal(sample(-0.1).length, 0);
+  world.motion = true;
+  world.rooms = [{ z: 0, room: 9 }];
+  world.floors[9] = world.floors[0];
+  g.distance = 11.1;
+  rows.length = 0;
+  world.deckSlice({ s: 9.5 }, { s: 10 }, [], g);
+  assert.ok(rows.length && rows.every(r => r.age > 0));
+  rows.length = 0;
+  world.deckSlice({ s: 11 }, { s: 11.5 }, [], g);
+  assert.ok(rows.every(r => r.age === 0));
+});
+
+test('only the balcony choice breaks the wall and commits the harder route', () => {
+  for (const dir of ['left', 'right']) {
+    const g = new Game(2);
+    while (!g.prompt?.fork && g.time < 20) drive(g, 1 / 30);
+    const turn = g._nextTurn();
+    assert.equal(turn.brokenAt, undefined);
+    assert.ok(g.input(dir));
+    assert.equal(turn.brokenAt, dir === 'right' ? g.time : undefined);
+    assert.equal(g.rooms.find(r => r.z === turn.z + 8).room, dir === 'right' ? 5 : 0);
+  }
+});
+
+test('a fallen wardrobe is smashed once behind Ted, never when he dodges it', () => {
+  for (const dodge of [true, false]) {
+    const g = new Game(1);
+    const o = { z: 12, at: seconds(12), lane: 1, openLane: 0, kind: 'box', prop: 'wardrobe' };
+    g.obstacles = [o];
+    if (!dodge) g.input('right');
+    g.step(o.at);
+    assert.ok(o.landed);
+    assert.equal(o.smashedAt, undefined);
+    assert.equal(!!g.danger, !dodge);
+    g.step(0.7);
+    const events = g.drainEvents();
+    assert.equal(events.filter(e => e.type === 'slam').length, 1);
+    assert.equal(events.filter(e => e.type === 'smash').length, dodge ? 0 : 1);
+    if (!dodge) assert.ok(o.smashedAt > o.at);
+  }
+});
+
+test('the conservatory has three alternating narrow spans with reachable changeovers', () => {
+  const g = new Game(0);
+  g._extend(1600);
+  const room = g.rooms.find(r => r.room === 3);
+  const rows = g.obstacles.filter(o => o.z > room.z && o.z < room.z + 90);
+  assert.equal(rows.length, 6);
+  for (let i = 0; i < 6; i += 2) {
+    const gate = rows[i];
+    assert.equal(gate.prop, 'breach');
+    assert.equal(gate.z, rows[i + 1].z);
+    assert.ok(gate.half > 5);
+    if (!i) continue;
+    const prior = rows[i - 2];
+    assert.equal(Math.abs(prior.openLane - gate.openLane), 1);
+    assert.ok(seconds(gate.z - gate.half) - seconds(prior.z + prior.half) >= 0.5);
+  }
+  assert.equal(rows[0].openLane, -rows[4].openLane);
+});
+
+
+test('both fork signs and the landing stay in place through early and last-instant choices', () => {
+  const context = { window: {} };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../tedple-run/world.js'), 'utf8'), context);
+  const world = Object.create(context.window.TedWorld.prototype);
+  const geometry = [];
+  world.path = { move: (s) => geometry.push(['anchor', s]) };
+  world.draw = (...args) => geometry.push(args);
+  world.breakWall = () => {};
+  for (const dir of ['left', 'right']) {
+    for (const lead of [1.8, 0.05]) {
+      const g = new Game(2);
+      while (!g.prompt?.fork && g.time < 20) drive(g, 1 / 60);
+      const turn = g._nextTurn();
+      g.step(g.prompt.seconds - lead);
+      function junction() {
+        geometry.length = 0;
+        world.junction(turn, g);
+        return geometry.filter(([kind], i) => i < 2 || kind === 'safe' || kind === 'fast');
+      }
+      const before = junction();
+      assert.equal(before.length, 4);
+      const lane = g.lane;
+      assert.ok(g.input(dir));
+      assert.equal(turn.chosenAt, g.time);
+      assert.deepEqual(junction(), before);
+      g.step(lead + 0.25);
+      assert.ok(turn.passed && !g.over);
+      assert.equal(g.lane, lane);
+      assert.deepEqual(junction(), before);
+      drive(g, 1.2, 60);
+      assert.equal(g.room, dir === 'right' ? 5 : 0);
+    }
+  }
+});

@@ -82,6 +82,12 @@
           scene.play('door', 0.36, { wait: 0.69 });
           this._air(t + 1.04, 1.4, 0.078, 1290, this.sfx, 0.34);
         }
+      } else if (ev.type === 'crack') {
+        scene.play(ev.kind === 'gap' ? 'clink' : 'creak', 0.34, { rate: 0.83 });
+        scene.play('wood', 0.29, { wait: 0.15, rate: 0.68 });
+      } else if (ev.type === 'slam' || ev.type === 'smash') {
+        scene.play('clunk', 0.39, { rate: 0.7 });
+        scene.play('paper', 0.26, { wait: 0.06 });
       } else if (ev.type === 'near') {
         this._air(t, 0.22, 0.2, 1460, this.sfx, 0.049);
         this._tone(t, 490, 198, 0.22, 0.038);
@@ -92,7 +98,10 @@
       else if (ev.type === 'land' && m.room === 1 && m.section.scene === 'flood')
         scene.play('water', 0.2, { rate: 1.52 });
       else if (ev.type === 'hit') scene.play('mew', 0.3, { rate: 1.19 });
-      else if (ev.type === 'turn') this._air(t, 0.26, 0.064, 861, this.sfx, 0.08);
+      else if (ev.type === 'turn') {
+        this._air(t, 0.26, 0.064, 861, this.sfx, 0.08);
+        if (m.turns.some((turn) => turn.brokenAt === m.time)) scene.play('clunk', 0.42);
+      }
     }
     follow(m, contacts) {
       const room = m.room;

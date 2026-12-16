@@ -13,6 +13,31 @@
     map.wrapS = map.wrapT = T.RepeatWrapping;
     return map;
   }
+  // Neutral material maps are tinted by the individual instance. The same
+  // grain drives relief and colour, with no per-frame canvas updates.
+  function surface(kind) {
+    return paint(256, 256, (c, w, h) => {
+      let seed = 37;
+      const random = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+      const pixels = c.createImageData(w, h);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = 4 * (y * w + x);
+        const fibre = y + 2 * Math.sin(x * tau / w + y * 0.038) +
+          7 * Math.exp(-(((x - 91) / 34) ** 2 + ((y - 108) / 14) ** 2));
+        let shade = 232 + 16 * random();
+        if (kind === 'wood') {
+          shade -= 14 * Math.sin(fibre * 0.61) + 28 * Math.abs(Math.sin(fibre * 1.08)) ** 12;
+          shade -= 27 * Math.exp(-(((x - 91) / 20) ** 2 + ((y - 108) / 5) ** 2));
+        } else if (kind === 'cloth') {
+          shade -= 31 * ((x + y) % 2) + 18 * (y % 4 === 0) + 14 * random();
+        } else if (kind === 'metal') shade -= 12 * Math.sin(y * 9) + 7 * random();
+        else shade -= 38 * random() + 11 * Math.cos(x * 0.12 + Math.sin(y * 0.3));
+        pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = shade;
+        pixels.data[i + 3] = 255;
+      }
+      c.putImageData(pixels, 0, 0);
+    });
+  }
   function floor(room) {
     return paint(512, 512, (c, w, h) => {
       const wood = room === 0 || room === 3;
@@ -34,16 +59,16 @@
       const dx = w / cols,
         dy = wood ? 128 : 64;
       const colors = [
-        ['#dd9c59', '#de9854', '#df9e58', '#e5a462', '#d79552'],
+        ['#945634', '#94502e', '#ae6942', '#ac7046', '#814832'],
         ['#fff0cd', '#efd8b4'],
         ['#c9e1dd', '#accdce'],
         ['#b9784b', '#c28b59', '#ca8f5c', '#c9854f', '#ce9364'],
         ['#9aa5ad', '#a9b6bd'],
         ['#db9b68', '#eda975'],
         ['#c3744a', '#da9656'],
-        ['#ab5031', '#bb6038'],
+        ['#983d29', '#ae5032'],
         ['#57617b', '#505979'],
-        ['#87b957', '#8cbb5e'],
+        ['#694629', '#866044'],
         ['#bfdedc', '#e3f2ed'],
       ][room];
       for (let x = 0; x < cols; x++) {
@@ -74,10 +99,39 @@
           c.fillRect(0, y + 6, w, 2);
         }
       }
-      if (room === 9) {
-        for (let j = 0; j < 600; j++) {
-          c.fillStyle = j % 3 ? '#50883666' : '#fff98677';
-          c.fillRect((j * 177) % 512, (j * j * 29) % 509, 3, 7);
+      if (room === 9 || room === 7) {
+        const bridge = room === 9;
+        const step = bridge ? 512 : 32;
+        c.fillStyle = '#291e21';
+        c.fillRect(0, 0, w, h);
+        for (let j = 0; j < 16; j++) {
+          const y = j * 32;
+          for (let i = bridge ? 0 : -(j % 2) * 16; i < w; i += step) {
+            const tone = (j * 7 + (i + 16) / 16) % 5;
+            const plank = c.createLinearGradient(0, y, 0, y + 32);
+            plank.addColorStop(0, bridge ? '#d0a16d' : '#ffa46b');
+            plank.addColorStop(0.14, bridge ? '#99704d' : '#cd6842');
+            plank.addColorStop(1, bridge ? '#50362a' : '#79332d');
+            c.globalAlpha = 0.79 + tone * 0.05;
+            c.fillStyle = plank;
+            c.fillRect(i + 1, y, step - 1, bridge ? 29 : 31);
+            c.globalAlpha = 1;
+            if (bridge) {
+              for (const x of [40, 204, 308, 472]) {
+                c.fillStyle = '#362a27';
+                c.beginPath();
+                c.arc(x, y + 14, 2.3, 0, tau);
+                c.fill();
+              }
+            }
+          }
+        }
+      }
+      if (wood || room === 7 || room === 9) {
+        for (let i = 0; i < 6300; i++) {
+          c.fillStyle = i % 3 ? '#2d181218' : '#ffe3a122';
+          const x = (i * 179.73) % 512, y = (i * 79.21 + i * i * 0.119) % 512;
+          c.fillRect(x, y, room === 9 ? 23 : 1, wood ? 11 : 1);
         }
       }
       if (room === 4) {
@@ -99,10 +153,14 @@
       c.fillStyle = edge;
       c.fillRect(0, 0, w, h);
       c.save();
+      if (room === 0 || room === 3) {
+        c.fillStyle = '#271e3050';
+        c.fillRect(0, 0, w, h);
+      }
       c.transform(1, -0.34, 0, 1, 0, 0);
       const beam = c.createLinearGradient(0, 0, 425, 0);
       beam.addColorStop(0, '#fffddd13');
-      beam.addColorStop(0.3, '#fff8b955');
+      beam.addColorStop(0.3, '#ffce7991');
       beam.addColorStop(1, '#fff5b300');
       c.fillStyle = beam;
       for (let j = 0; j < 2; j++) for (let k = 0; k < 4; k++) c.fillRect(0, j * 512 + 70 + k * 42, 428, 35);
@@ -207,6 +265,18 @@
     });
   }
   window.createTedScenery = () => ({
+    wood: surface('wood'),
+    cloth: surface('cloth'),
+    metal: surface('metal'),
+    clay: surface('clay'),
+    halo: paint(96, 96, (c) => {
+      const g = c.createRadialGradient(48, 48, 0, 48, 48, 48);
+      g.addColorStop(0, '#ffffffcf');
+      g.addColorStop(0.43, '#ffffff55');
+      g.addColorStop(1, '#ffffff00');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 96, 96);
+    }),
     floors: Array.from({ length: 11 }, (_, room) => floor(room)),
     safe: tag('← Stube', '#176266'),
     fast: tag('Balkon ×2 →', '#a23e17'),
