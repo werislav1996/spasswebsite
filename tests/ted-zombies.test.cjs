@@ -143,18 +143,57 @@ test('Spatial cues keep the moving source and the footstep clock stops at walls'
   m.tick(1/30,{forward:1});assert.equal(m.stride,0);
   m.tick(1/30,{forward:-1});assert.ok(m.stride>0);
 });
-test('The 14 spoken lines fit the bundled mono recording and pan with the camera',()=>{
+function loadAudio(){
   const fs=require('node:fs'),vm=require('node:vm'),Rex={height:R.height};
   vm.runInNewContext(fs.readFileSync(require.resolve('../ted-zombies/audio.js'),'utf8'),{Rex});
-  const wav=fs.readFileSync(require.resolve('../ted-zombies/voices.wav'));
-  const duration=wav.readUInt32LE(40)/wav.readUInt32LE(28);
-  assert.equal(wav.readUInt16LE(22),1);
-  assert.equal(Object.keys(Rex.dialogue).length,14);
+  return Rex;
+}
+test('92 director cues and 30 lines per character map to complete audio segments',()=>{
+  const fs=require('node:fs'),{dialogue}=loadAudio();
+  const mp3=fs.readFileSync(require.resolve('../ted-zombies/voices.mp3'));
+  // The speech master is a constant 64 kbit/s mono stream.
+  const duration=mp3.length*8/64000;
+  const all=Object.values(dialogue).flat();
+  for(const actor of ['martin','lara','diana'])assert.equal(dialogue[actor].length,30);
+  assert.equal(all.length,182);
+  assert.equal(new Set(all.map(row=>row[2])).size,182);
   let last=0;
-  for(const [start,len,text] of Object.values(Rex.dialogue)){
+  for(const [start,len,text] of all){
     assert.ok(start>=last&&len>0&&text.length>5);last=start+len;
   }
-  assert.ok(last<=duration);
+  assert.ok(last<=duration&&last>duration-.6);
+  for(const index of R.drops.keys())assert.ok(dialogue['drop'+index].length>=2);
+  for(const index of R.perks.keys())assert.ok(dialogue['perk'+index].length);
+  const track=fs.readFileSync(require.resolve('../ted-zombies/abracadavre.aac'));
+  assert.equal(require('node:crypto').createHash('sha256').update(track).digest('hex'),
+    '190aafd501266cc8a38cb0e22c4805657ccf94ee39d3b92adc0334d6013641bf');
+});
+test('A shuffle bag never repeats a character line until the pool is exhausted',()=>{
+  const {Director}=loadAudio(),director=new Director(()=>.3);
+  const lines=Array.from({length:30},()=>director.draw('lara')[2]);
+  assert.equal(new Set(lines).size,30);
+  assert.notEqual(lines.at(-1),director.draw('lara')[2]);
+});
+test('Boarding interrupts chatter, stale offers expire, and announcements do not overlap',()=>{
+  const {Director}=loadAudio(),d=new Director(()=>0);
+  d.request(10,'diana',0,{type:2});assert.equal(d.next(10).key,'diana');
+  d.request(10.1,'boardingFake',1);assert.equal(d.next(10.1),null);
+  d.request(10.2,'drop1',2);assert.equal(d.next(10.2).key,'drop1');
+  d.request(10.3,'drop3',2);assert.equal(d.next(10.3),null);
+  d.request(10.4,'gondola',4);assert.equal(d.next(10.4).key,'gondola');
+  d.request(10.5,'takeBox',1);assert.equal(d.next(20),null);
+  d.reset();d.request(0,'start',2);assert.equal(d.next(0).key,'start');
+});
+test('The soundtrack starts, pauses and follows the film-reel and score settings',()=>{
+  const {Sound}=loadAudio(),song={currentTime:13,paused:true,pause(){this.paused=true},play(){this.paused=false;return Promise.resolve()}};
+  const sound=Object.assign(Object.create(Sound.prototype),{opts:{trackMode:'direct'},epoch:0,song});
+  const m=fresh();sound.syncTrack(m,true);assert.ok(song.loop&&!song.paused);assert.equal(song.currentTime,0);
+  sound.opts.trackMode='reel';sound.syncTrack(m);assert.ok(song.paused);
+  m.song=true;sound.syncTrack(m,true);assert.ok(!song.paused&&!song.loop);
+  sound.opts.trackMode='score';sound.syncTrack(m);assert.ok(song.paused&&!sound.external);
+});
+test('Positional voice pans when the player turns',()=>{
+  const Rex=loadAudio();
   const m=fresh(),source={x:3,z:m.player.z};let location;
   const node={setPosition:(...v)=>location=v};
   Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],3);

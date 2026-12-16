@@ -1,82 +1,322 @@
 (function(){
 'use strict';
-const dialogue={"start": [0.0, 5.3365, "Willkommen im Rex. Die Türen bleiben bis zum Ende der Vorstellung geschlossen."],
-"power": [5.4365, 4.48694, "Stromversorgung wiederhergestellt. Die Vorführung beginnt."],
-"ted": [10.02344, 3.26644, "Achtung. Ted ist aus dem Keller entwischt."],
-"boss": [13.38987, 4.50038, "Premiere im grossen Saal. Bitte bleiben Sie auf Ihren Plätzen."],
-"gondola": [17.99025, 3.50369, "Letzte Bergbahn. Bitte jetzt einsteigen."],
-"escape": [21.59394, 3.6885, "Die Vorstellung ist zu Ende. Gute Heimfahrt."],
-"martin0": [25.38244, 1.75406, "Ist der Burger noch für mich?"],
-"martin1": [27.2365, 2.03094, "Ich habe doch nur Pause gemacht!"],
-"lara0": [29.36744, 1.84894, "Dein Platz ist noch frei."],
-"lara1": [31.31638, 2.86825, "Ich weiss, wo du dich versteckst."],
-"diana0": [34.28462, 2.69975, "Mach Platz! Ich habe Vortritt!"],
-"diana1": [37.08438, 1.78662, "Jetzt gibt es kein Zurück mehr."],
-"secret": [38.971, 4.51819, "Drei Rollen. Ein Film. Und niemand hat überlebt."],
-"lost": [43.58919, 2.48119, "Wir sehen uns bei der nächsten Vorstellung."]};
+const dialogue={"start": [[0.037, 4.2094, "Willkommen im Rex. Die Türen schliessen jetzt."],
+  [4.34938, 4.96305, "Ein Billett. Eine Vorstellung. Kein Ausgang."],
+  [9.41541, 2.80732, "Die letzte Gondel wartet nicht auf dich."],
+  [12.32571, 2.68346, "Dein Platz war schon lange reserviert."]],
+"power": [[15.11215, 3.76351, "Der Projektor läuft. Sieh genau hin."],
+  [18.97863, 3.4436, "Licht im Saal. Schatten in den Gängen."],
+  [22.52521, 4.19158, "Endlich Strom. Wer hat die Leinwand bewegt?"]],
+"ted": [[26.81977, 1.82759, "Lasst die Bestie frei!"],
+  [28.75033, 1.89743, "Das Kätzchen hat Hunger."],
+  [30.75074, 2.34487, "Ted ist aus dem Keller entwischt."],
+  [33.19859, 2.12546, "Wer hat den Kater geweckt?"],
+  [35.42702, 2.33285, "Hörst du die Pfoten hinter dir?"],
+  [37.86285, 2.68015, "Es riecht nach Rauch und Katzenfutter."]],
+"boss": [[40.64598, 4.48877, "Premiere im grossen Saal. Bleib auf deinem Platz."],
+  [45.23773, 2.41385, "Applaus für unseren Ehrengast!"],
+  [47.75455, 2.83875, "Der Hauptdarsteller kommt persönlich."],
+  [50.69627, 3.33698, "Für diesen Gast haben wir die Loge freigehalten."]],
+"gondola": [[54.13623, 3.78115, "Letzte Bergbahn. Jetzt einsteigen!"],
+  [58.02036, 3.49394, "Die Türen sind offen. Beeil dich!"],
+  [61.61727, 3.66315, "Die Gondel ist da. Letzter Aufruf!"]],
+"escape": [[65.38339, 4.28215, "Die Vorstellung ist zu Ende. Gute Heimfahrt."],
+  [69.76852, 4.25462, "Du hast es geschafft. Zähl die Schatten in der Kabine."],
+  [74.12612, 3.94786, "Ein Fahrgast im Tal. Vier auf der Liste."]],
+"lost": [[78.17695, 2.01888, "Und wieder fällt der Vorhang."],
+  [80.29881, 2.95829, "Wir sehen uns bei der nächsten Vorstellung."],
+  [83.36008, 2.02673, "Dein Platz ist wieder frei."],
+  [85.48979, 2.18528, "Hier endet deine Geschichte."],
+  [87.77804, 2.40954, "Der Letzte macht das Licht aus."]],
+"secret": [[90.29056, 5.16178, "Drei Rollen. Ein Film. Und niemand hat überlebt."],
+  [95.55532, 2.55974, "Dieses Stück stand nie im Programm."],
+  [98.21804, 2.81675, "Vorhang auf für die geheime Vorstellung."]],
+"round": [[101.13777, 1.95734, "Der nächste Akt beginnt."],
+  [103.19809, 2.24151, "Sie haben deine Spur gefunden."],
+  [105.54258, 2.10138, "Bitte die Gänge freihalten."],
+  [107.74693, 1.78228, "Noch eine Vorstellung."],
+  [109.63219, 1.39661, "Vorhang auf!"],
+  [111.13178, 1.83752, "Im Parkett wird es eng."],
+  [113.07228, 3.47072, "Ein neuer Film. Dieselben Gesichter."],
+  [116.64598, 2.34269, "Hörst du, wie sie näher kommen?"]],
+"thirty": [[119.09165, 4.10428, "Runde dreissig. Warum lebst du immer noch?"],
+  [123.2989, 4.86632, "Dreissig Runden. Jetzt will ich wissen, wie das endet."]],
+"silent": [[128.2682, 2.94169, "Stummfilm. Keinen Laut."],
+  [131.31287, 3.94079, "Ruhe im Saal. Der Ton ist ausgefallen."],
+  [135.35664, 1.85067, "Schweigen wir eine Runde."]],
+"clear": [[137.31029, 3.48038, "Kurze Pause. Noch ist es ruhig."],
+  [140.89364, 3.76088, "Der Saal ist leer. Für einen Augenblick."],
+  [144.7575, 2.53675, "Zeit für einen Besuch am Buffet."],
+  [147.39723, 4.10015, "Der Film ist gerissen. Gleich geht es weiter."]],
+"openBox": [[151.60036, 2.63562, "Versuch dein Glück, Sterblicher!"],
+  [154.33895, 2.75045, "Was hat der Vorführer hier versteckt?"],
+  [157.19237, 1.86097, "Die Kiste entscheidet."],
+  [159.15632, 2.08505, "Heute noch eine Überraschung?"]],
+"takeBox": [[161.34435, 2.13167, "Eine ausgezeichnete Wahl."],
+  [163.579, 1.9694, "Behalte das gut im Auge."]],
+"upgrade": [[165.65138, 3.30219, "Eine neue Fassung. Ungeschnitten."],
+  [169.05655, 2.4114, "Jetzt wird die Leinwand brennen."],
+  [171.57092, 2.17847, "Die Werkstatt lässt grüssen."]],
+"reel": [[173.85237, 2.10963, "Eine Rolle aus dem Archiv."],
+  [176.06498, 4.16428, "Vorsicht. Dieser Film ist leicht entflammbar."],
+  [180.33224, 2.41113, "Das hätte niemand finden dürfen."]],
+"allReels": [[182.84634, 3.68246, "Drei Rollen. Bring sie in die Vorführung!"],
+  [186.63178, 4.43947, "Das Archiv ist vollständig. Zum Projektor!"]],
+"call": [[191.17423, 4.75358, "Fünfundvierzig Sekunden. Halte die Bergstation!"],
+  [196.03079, 4.52206, "Die Bergbahn fährt los. Überlebe die Wartezeit."]],
+"missed": [[200.65582, 4.2699, "Abfahrt verpasst. Bis zur nächsten Vorstellung."],
+  [205.0287, 3.80614, "Die Gondel ist weg. Du bleibst bei uns."]],
+"revive": [[208.93782, 3.1124, "Katzenleben. Diesmal noch."],
+  [212.15319, 1.67203, "Zurück auf die Beine!"],
+  [213.9282, 2.01444, "Der Abspann muss warten."]],
+"drop0": [[216.04562, 1.50673, "Doppelte Punkte!"],
+  [217.65532, 3.53943, "Doppelte Punkte. Die Kasse klingelt!"],
+  [221.29773, 2.09625, "Heute zählt alles doppelt!"]],
+"drop1": [[223.49695, 1.54532, "Volle Vorräte!"],
+  [225.14525, 2.30786, "Nachschub für den ganzen Saal!"],
+  [227.55609, 1.90174, "Alles wieder aufgefüllt!"]],
+"drop2": [[229.56081, 1.30051, "Neue Bretter!"],
+  [230.9643, 2.13725, "Die Fenster sind wieder dicht!"],
+  [233.20453, 1.82954, "Alle Fenster verriegelt!"]],
+"drop3": [[235.13705, 1.2802, "Standbild!"],
+  [236.52022, 1.79081, "Die Zeit steht still."],
+  [238.41401, 1.71766, "Niemand bewegt sich!"]],
+"drop4": [[240.23464, 1.17621, "Goldrausch!"],
+  [241.51383, 1.66514, "Goldrausch im Rex!"],
+  [243.28194, 2.28949, "Die goldenen Sekunden beginnen."]],
+"drop5": [[245.67441, 1.15226, "Schutzschild!"],
+  [246.92965, 1.82169, "Fünf Sekunden Schutz!"],
+  [248.85432, 1.8924, "Der Schild ist aktiv!"]],
+"perk0": [[250.8497, 4.6377, "Katzenleben. Ein Schluck, und du stehst wieder auf."]],
+"perk1": [[255.59038, 5.01562, "Minz-Cola. Der frische Atem nach dem letzten Atemzug."]],
+"perk2": [[260.70897, 3.96147, "Sprint-Soda. Schneller als die letzte Bahn."]],
+"perk3": [[264.77342, 3.7036, "Plüschweste. Innen weich, aussen zäh."]],
+"perk4": [[268.57999, 4.34328, "Kino-Fizz. Einmal schütteln, schneller wechseln."]],
+"martin": [[273.02625, 1.95398, "Ist der Burger noch für mich?"],
+  [275.08321, 2.25371, "Ich habe doch nur Pause gemacht!"],
+  [277.4399, 1.77775, "Wer het min Burger gnoh?"],
+  [279.32063, 2.86918, "Ich hab dich auf der Getränkekarte gesehen."],
+  [282.29278, 3.3163, "Einmal mit allem. Ohne Zwiebeln."],
+  [285.71206, 2.99589, "Lara, die Kasse klemmt schon wieder."],
+  [288.81092, 2.54623, "Hast du mein Namensschild gesehen?"],
+  [291.46013, 1.7626, "Die Sauce ist noch warm."],
+  [293.32571, 3.40782, "Der Chef hat gesagt, ich darf früher gehen."],
+  [296.8365, 1.907, "Wo ist das Personalessen?"],
+  [298.84648, 2.63494, "Für den Preis esse ich dich gleich mit."],
+  [301.58439, 2.15462, "Das war mein letzter Gutschein!"],
+  [303.84199, 1.2128, "Ich rieche Pommes."],
+  [305.15777, 2.55117, "Ich stehe schon seit gestern hier an."],
+  [307.81192, 3.39439, "Zu spät. Das Buffet gehört mir."],
+  [311.30929, 1.9509, "Ein Billett, bitte!"],
+  [313.36317, 2.6119, "Komm zurück, das Wechselgeld!"],
+  [316.07804, 2.67476, "Ich mach hier nur die Ferienvertretung."],
+  [318.85578, 2.26083, "Ted hat die Küche leer gefressen."],
+  [321.21959, 2.7119, "Wer hat das Licht im Kühlraum gelöscht?"],
+  [324.03446, 1.79389, "Dä Burger isch für mich!"],
+  [325.93133, 2.25299, "Du bist nicht auf der Gästeliste."],
+  [328.28729, 2.51199, "Für dich haben wir noch eine Portion."],
+  [330.90226, 2.58396, "Die Pause zählt als Arbeitszeit!"],
+  [333.5892, 1.51203, "Wo ist mein Tablett?"],
+  [335.20421, 2.51199, "Setz dich, ich bring dir was."],
+  [337.81918, 2.18305, "Der letzte Bus ist längst weg."],
+  [340.10521, 2.68714, "Na endlich, meine Ablösung!"],
+  [342.89532, 1.98437, "Hast du noch einen Franken?"],
+  [344.98267, 2.02959, "Ich wollte doch nur ins Kino."]],
+"lara": [[347.11523, 1.81557, "Dein Platz ist noch frei."],
+  [349.03378, 2.78487, "Ich weiss, wo du dich versteckst."],
+  [351.92163, 1.96138, "Du chasch dich nöd verstecke."],
+  [353.98598, 1.7343, "Jetzt bisch du dra."],
+  [355.82326, 2.05036, "Ich hab dich im Spiegel gesehen."],
+  [357.97659, 1.86197, "Die Loge ist nur für uns."],
+  [359.94154, 1.19897, "Nicht umdrehen."],
+  [361.24349, 2.51017, "Du kommst jedes Mal bis hierher."],
+  [363.85664, 2.84151, "Hör auf, so laut zu atmen."],
+  [366.80113, 2.33417, "Ich habe die Türen abgeschlossen."],
+  [369.23827, 1.92178, "Der Film kennt dein Ende."],
+  [371.26303, 2.0129, "Hinter dir ist ein Platz frei."],
+  [373.3789, 2.02437, "Ich kann deine Schritte zählen."],
+  [375.50625, 1.88895, "Gleich geht das Licht aus."],
+  [377.49818, 1.52405, "Nimm doch meine Hand."],
+  [379.12521, 1.77444, "Bist du auch alleine hier?"],
+  [381.00262, 2.65711, "Hat der Vorhang gerade geblinzelt?"],
+  [383.76271, 3.26791, "Noch eine Reihe. Dann bin ich da."],
+  [387.1336, 1.02664, "Sieh mich an."],
+  [388.26321, 3.54319, "Ich hab gewartet. Die ganze Nacht."],
+  [391.90938, 1.99172, "Das steht nicht im Drehbuch."],
+  [394.00407, 2.14006, "Wo hast du die Rollen versteckt?"],
+  [396.24711, 2.09172, "Ich kenne einen kürzeren Weg."],
+  [398.44181, 1.73784, "Hörst du das Flüstern?"],
+  [400.28262, 2.28369, "Du hast deinen Mantel vergessen."],
+  [402.66929, 2.39476, "Diese Szene mag ich am liebsten."],
+  [405.16702, 2.07965, "Bleib doch bis zum Abspann."],
+  [407.34965, 2.46949, "Die Leinwand wirft keinen Schatten."],
+  [409.92212, 1.90437, "Das war nicht meine Stimme."],
+  [411.92947, 2.30841, "Wir sitzen hier schon seit Jahren."]],
+"diana": [[414.34085, 2.60528, "Mach Platz! Ich habe Vortritt!"],
+  [417.04911, 1.75453, "Jetzt gibt es kein Zurück mehr."],
+  [418.90661, 2.01684, "Mach Platz, du Vollpfoste!"],
+  [421.02643, 1.146, "Ich ha Vortritt!"],
+  [422.27541, 2.02147, "Rechts stehen, links rennen!"],
+  [424.39986, 1.79575, "Hast du deine Brille vergessen?"],
+  [426.29859, 1.75403, "Die nächste Kurve gehört mir."],
+  [428.15559, 1.92215, "Das ist hier keine Spielstrasse!"],
+  [430.18072, 1.69045, "Du stehst schon wieder im Weg."],
+  [431.97414, 1.78768, "Steig aus, ich fahre!"],
+  [433.8648, 1.41965, "Bei Grün geht es los."],
+  [435.38743, 0.81049, "Bisch blind?"],
+  [436.3009, 1.71444, "Ich war zuerst an der Kasse."],
+  [438.11832, 1.17439, "Falsch abgebogen!"],
+  [439.39568, 1.61426, "Ted, aus dem Weg!"],
+  [441.11292, 2.2685, "Martin, lass den Burger liegen!"],
+  [443.48439, 1.23661, "Das gibt eine Busse!"],
+  [444.82398, 1.27879, "Kannst du auch schneller?"],
+  [446.20575, 1.60033, "Keine Zeit für Smalltalk."],
+  [447.90906, 1.58015, "Der Rückweg ist gesperrt."],
+  [449.59219, 1.38723, "Wer hat hier parkiert?"],
+  [451.0824, 2.09993, "Wir sehen uns an der Bergstation."],
+  [453.2853, 1.51816, "Das war die letzte Warnung."],
+  [454.90643, 1.82233, "Nicht schon wieder eine Baustelle!"],
+  [456.83174, 1.71149, "Vorsicht, ich komme!"],
+  [458.64621, 1.38863, "Jetzt wird überholt!"],
+  [460.13782, 2.4982, "Keine Bremse. Keine Pause."],
+  [462.739, 1.47049, "Das hier ist meine Spur!"],
+  [464.31246, 2.087, "Du bist ja langsamer als die Gondel."],
+  [466.50244, 1.72224, "Schluss mit der Stadtrundfahrt!"]]};
 Rex.dialogue=dialogue;
+// Draw without replacement. Critical announcements preempt chatter, while
+// short-lived bonuses get a brief queue instead of interrupting one another.
+class Director{
+  constructor(random=Math.random){
+    this.random=random;this.bags=new Map();this.last=new Map();this.reset();
+  }
+  reset(){this.pending=[];this.until=0;this.priority=0;this.lastChatter=-25}
+  draw(key){
+    const clips=dialogue[key];
+    let bag=this.bags.get(key);
+    if(!bag?.length){
+      bag=clips.map((_,i)=>i);
+      for(let i=bag.length-1;i>0;i--){
+        const j=Math.floor(this.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];
+      }
+      const i=bag.length-1;
+      if(i>0&&bag[i]===this.last.get(key))[bag[0],bag[i]]=[bag[i],bag[0]];
+      this.bags.set(key,bag);
+    }
+    const index=bag.pop();this.last.set(key,index);return clips[index];
+  }
+  request(time,key,priority=2,source=null){
+    if(!dialogue[key])return;
+    if(priority===0&&(time<this.until+2||time-this.lastChatter<13))return;
+    if(priority>=4)this.pending=[];
+    if(this.pending.some(p=>p.key===key))return;
+    this.pending.push({key,priority,source,expires:time+(priority>=2?3.2:.7)});
+    this.pending.sort((a,b)=>b.priority-a.priority);
+    this.pending.length=Math.min(this.pending.length,3);
+  }
+  next(time){
+    this.pending=this.pending.filter(p=>p.expires>=time);
+    const p=this.pending[0];
+    if(!p||time<this.until&&p.priority<=this.priority&&p.priority<4)return null;
+    this.pending.shift();
+    const clip=this.draw(p.key);
+    this.priority=p.priority;this.until=time+clip[1]+.29;
+    if(p.source)this.lastChatter=time;
+    return {...p,clip};
+  }
+}
+Rex.Director=Director;
 class Sound{
   constructor(settings){
-    this.opts=settings;this.song=new Audio();this.song.preload='none';this.title='Eigener Instrumentaltrack';
-    this.playing=new Set();this.serial=0;this.airAt=0;this.scanAt=0;this.step=0;
+    this.opts=settings;this.song=new Audio();this.song.preload='none';
+    this.builtin=window.REX_LOCAL_TRACK||'abracadavre.aac';
+    this.title='Abracadavre';this.song.src=this.builtin;this.epoch=0;
+    this.heartAt=0;this.whisperAt=10;this.howlAt=0;this.lastRoom=-1;
+    this.playing=new Set();this.transients=new Set();this.serial=0;this.airAt=0;this.scanAt=0;this.step=0;
     this.beat=0;this.next=0;this.external=false;
     this.song.onended=()=>{this.external=false};
-    this.song.onerror=()=>{this.external=false};
-    if(window.REX_LOCAL_TRACK){this.song.src=window.REX_LOCAL_TRACK;this.title='Abracadavre · lokal'}
+    this.song.onerror=()=>{this.external=false;this.failed=true};
+    this.failed=false;
   }
   unlock(){
     if(!this.c){
       const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
       const c=this.c=new AC();
       this.voices=c.createGain();
-      this.voiceBank=fetch('voices.wav').then(r=>r.arrayBuffer()).then(b=>c.decodeAudioData(b)).catch(()=>null);
+      // Keep the mono master at its native rate instead of allocating a full
+      // 48 kHz buffer for almost eight minutes of dialogue on mobile.
+      const decoder=window.OfflineAudioContext?new OfflineAudioContext(1,1,22050):c;
+      this.voiceBank=fetch('voices.mp3').then(r=>r.arrayBuffer()).then(b=>decoder.decodeAudioData(b)).catch(()=>null);
       this.fx=c.createGain();this.music=c.createGain();
       const comp=c.createDynamicsCompressor();this.fx.connect(comp);this.voices.connect(comp);this.music.connect(comp);comp.connect(c.destination);
+      this.roomDelay=c.createDelay(.25);this.roomWet=c.createGain();this.feedback=c.createGain();
+      this.feedback.gain.value=.26;this.roomDelay.delayTime.value=.085;
+      const damp=c.createBiquadFilter();damp.frequency.value=2800;
+      this.fx.connect(this.roomDelay);this.roomDelay.connect(damp);
+      damp.connect(this.feedback);this.feedback.connect(this.roomDelay);
+      damp.connect(this.roomWet);this.roomWet.connect(comp);
       this.buf=c.createBuffer(1,c.sampleRate*1.3,c.sampleRate);
       const data=this.buf.getChannelData(0);
       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-      this.bus=c.createGain();this.bus.gain.value=.29;this.bus.connect(this.music);
+      this.bus=c.createGain();this.bus.gain.value=.39;this.bus.connect(this.music);
       c.createMediaElementSource(this.song).connect(this.bus);this.update();
     }
     if(this.c.state!=='closed')this.c.resume().catch(()=>{});
   }
   select(file){
-    if(!file)return;
+    this.epoch++;this.song.pause();this.external=false;this.failed=false;
     if(this.local)URL.revokeObjectURL(this.local);
-    this.local=URL.createObjectURL(file);this.song.src=this.local;this.title=file.name;
-    if(this.external)this.playSong();
+    this.local=file?URL.createObjectURL(file):null;
+    this.song.src=this.local||this.builtin;this.title=file?.name||'Abracadavre';
+  }
+  syncTrack(m,restart=false){
+    const mode=this.opts.trackMode;
+    if(mode==='score'||mode==='reel'&&!m.song){
+      this.external=false;this.song.pause();return;
+    }
+    if(restart||this.song.ended)this.song.currentTime=0;
+    this.song.loop=mode==='direct';
+    this.playSong();
   }
   playSong(){
-    if(!this.song.src)return;
-    this.external=true;this.song.play().catch(e=>{if(e.name!=='AbortError')this.external=false});
+    const token=++this.epoch;
+    this.external=true;this.failed=false;
+    this.song.play().catch(e=>{
+      if(this.epoch!==token||e.name==='AbortError')return;
+      this.external=false;this.failed=true;
+    });
   }
   update(){
     if(!this.c)return;
     for(const [bus,key] of [[this.fx,'effects'],[this.music,'music'],[this.voices,'voices']])bus.gain.setTargetAtTime(this.opts.mute?0:this.opts[key]/100,this.c.currentTime,.018)
   }
   pause(reset=false){
-    this.song.pause();if(reset){
+    this.epoch++;this.song.pause();if(reset){
+      this.heartAt=0;this.whisperAt=10;this.lastRoom=-1;this.howlAt=0;
       this.serial++;
       for(const a of this.playing)a.node.stop();
-      this.playing.clear();this.next=this.scanAt=this.airAt=this.step=0;
+      for(const source of this.transients)source.stop();
+      this.transients.clear();this.playing.clear();this.next=this.scanAt=this.airAt=this.step=0;
       this.external=false;if(this.song.src)this.song.currentTime=0;this.beat=0}
     if(this.c)this.c.suspend().catch(()=>{});
   }
-  resume(){this.unlock();if(this.external)this.playSong()}
+  resume(m){this.unlock();this.syncTrack(m)}
+  transient(source){
+    this.transients.add(source);source.onended=()=>this.transients.delete(source);
+  }
   tone(start,end,len,amp,type='sine',delay=0,music=false){
     if(!this.c||this.opts.mute)return;
     const c=this.c,t=c.currentTime+delay,o=c.createOscillator(),a=c.createGain();
     o.type=type;o.frequency.setValueAtTime(start,t);o.frequency.exponentialRampToValueAtTime(end,t+len);
     a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(amp,t+Math.min(.02,len*.18));
     a.gain.exponentialRampToValueAtTime(.0001,t+len);
-    o.connect(a);a.connect(music?this.music:this.fx);o.start(t);o.stop(t+len+.01);
+    this.transient(o);o.connect(a);a.connect(music?this.music:this.fx);o.start(t);o.stop(t+len+.01);
   }
   noise(freq,len,amp,delay=0){
     if(!this.c||this.opts.mute)return;
     const c=this.c,t=c.currentTime+delay,b=c.createBufferSource(),filter=c.createBiquadFilter(),a=c.createGain();
     b.buffer=this.buf;filter.type='lowpass';filter.frequency.value=freq;
     a.gain.setValueAtTime(amp,t);a.gain.exponentialRampToValueAtTime(.0001,t+len);
-    b.connect(filter);filter.connect(a);a.connect(this.fx);b.start(t);b.stop(t+len);
+    this.transient(b);b.connect(filter);filter.connect(a);a.connect(this.fx);b.start(t);b.stop(t+len);
   }
   // Coordinates are listener-relative. The active sources follow turns and movement.
   position(node,m,source){
@@ -115,19 +355,98 @@ class Sound{
     return item;
   }
   speak(m,key,source=null){
-    const clip=dialogue[key];if(!clip||!this.c||!this.opts.voices||this.opts.mute)return;
+    const clip=Array.isArray(key)?key:dialogue[key]?.[0];if(!clip||!this.c||!this.opts.voices||this.opts.mute)return;
     const stamp=++this.serial;
     this.voiceBank.then(buffer=>{
       if(!buffer||stamp!==this.serial||this.opts.mute)return;
       if(this.line&&this.playing.has(this.line))this.line.node.stop();
-      this.line=this.playSample(m,source,buffer,this.voices,source?1.3:.85,source?.86:.975,clip[0],clip[1],source?2450:3650,!source);
+      this.line=this.playSample(m,source,buffer,this.voices,source?.96:.61,1,clip[0],clip[1],source?2450:3650,!source);
     });
+  }
+  // The dry effects and the short room return have separate gain paths.
+  space(room){
+    if(this.lastRoom===room)return;
+    this.lastRoom=room;
+    const c=this.c,open=room===0||room===2,big=room===4;
+    this.roomWet.gain.setTargetAtTime(open?.021:big?.33:room===5?.24:.14,c.currentTime,.085);
+    this.roomDelay.delayTime.setTargetAtTime(open?.15:big?.114:room===5?.068:.047,c.currentTime,.075);
+    this.feedback.gain.setTargetAtTime(open?.12:big?.46:.29,c.currentTime,.04);
+  }
+  motif(notes,step,timbre='triangle',volume=.115){
+    for(const [i,n] of notes.entries())if(n){
+      const f=220*2**(n/12);
+      this.tone(f,f*.997,step*2.4,volume,timbre,i*step,true);
+      this.tone(f/2,f/2,step*2,.045,'sine',i*step,true);
+    }
+  }
+  howl(id){
+    const d=[.74,.95,1.2][id];
+    this.tone(166,344,d*.41,.23,'triangle');
+    this.tone(347,85,d,.19,'triangle',d*.29);
+    this.tone(112,44,d,.26,'sawtooth',d*.25);
+    for(let j=0;j<8;j++)this.noise(317+j*40,.21,.24,j*.058);
+  }
+  transition(e,m){
+    if(e.type==='clear'){
+      this.motif([12,10,7,3,-2],.16,'triangle',.15);
+    }else if(e.type==='round'){
+      this.beat=0;this.next=0;
+      if(m.hounds){this.howl(2);this.howlAt=m.time+5}
+      else if(m.premiere)this.motif([-5,2,7,8,7,2],.19,'sawtooth',.061);
+      else this.motif([-9,-2,3,2],.145,'triangle',.13);
+    }else if(e.type==='end'){
+      this.motif(e.status==='escaped'?[3,7,10,12,15,19,15,24]:[10,9,5,3,-2,-3,-9,-14],.32,'triangle',.195);
+    }
+  }
+  // A distinct pulse, timbre, room tail and mechanical accent per fictional prop.
+  blast(e){
+    const [pitch,tail,cut,voice,shine]=[
+      [215,.215,4520,'triangle',781],[139,.46,2610,'sawtooth',391],
+      [328,.105,6200,'square',1120],[226,.145,3240,'triangle',615],
+      [484,.337,6900,'sine',1670],[85,.51,1540,'triangle',177],
+      [612,.38,4820,'sine',1024],[378,.64,3420,'sawtooth',1530]
+    ][e.id];
+    this.noise(cut,.055,.43);this.noise(cut*.46,tail,.34);
+    this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
+    this.tone(101,39,tail*.91,.3);
+    this.tone(shine,shine*.67,.065,.075,'triangle',tail*.46);
+    if(e.id===4||e.id===6||e.id===7)this.tone(shine*.57,shine,tail*.94,.057,'sine',.027);
+    if(e.plus)this.tone(980,1960,.18,.067,'sine',.02);
+    if(e.target)this.tone(1030,541,.077,.094);
   }
   ambience(m){
     if(this.opts.mute)return;
     const c=this.c,now=c.currentTime;
     if(now<this.scanAt)return;
-    this.scanAt=now+.055;
+    this.scanAt=now+.055;this.space(m.room);
+    const duck=this.opts.voices>0&&this.line&&this.playing.has(this.line);
+    const specialRound=(m.hounds||m.silent)&&!m.countdown;
+    this.bus.gain.setTargetAtTime(specialRound?.001:duck?.39:.8,now,.12);
+    if(m.player.hp<=35&&now>=this.heartAt){
+      this.heartAt=now+.64;
+      this.tone(92,42,.176,.34);this.tone(77,40,.15,.27,'sine',.185);
+    }
+    if(m.time>=this.whisperAt&&m.enemies.length&&!m.silent&&!duck&&!m.hounds){
+      this.whisperAt=m.time+11+Math.random()*9;
+      const source=m.enemies[Math.floor(Math.random()*m.enemies.length)];
+      this.playSample(m,source,this.buf,this.fx,.23,.64,.03,.97,2300);
+      if(Math.random()>.5){
+        // A distant cry, with a drifting second voice.
+        for(const detune of [1,1.032]){
+          this.tone(290,617*detune,.47,.026,'sawtooth');
+          this.tone(618*detune,139,1.46,.032,'triangle',.28);
+        }
+      }else{
+        // Breath through the ventilation grilles follows the off-screen source.
+        for(let i=0;i<4;i++){
+          this.noise(1800+i*720,.38,.031,.18*i);
+          this.tone(440-i*37,260,.24,.012,'triangle',i*.21);
+        }
+      }
+    }
+    if(m.hounds&&!m.countdown&&m.time>this.howlAt){
+      this.howlAt=m.time+4+Math.random()*2;this.howl(Math.floor(Math.random()*3));
+    }
     for(const sound of this.playing)if(sound.pan)this.position(sound.pan,m,sound.source);
     const step=Math.floor((m.stride||0)/Math.PI);
     if(step!==this.step){
@@ -151,24 +470,21 @@ class Sound{
     }
   }
   cue(e,m){
+    this.transition(e,m);
     const chime=(ns)=>ns.forEach((v,i)=>this.tone(v,v*1.005,.48,.18,'triangle',i*.09));
     switch(e.type){
-      case 'shot':{
-        const size=[.68,1.15,.48,.57,.76,1.28,.84,1.1][e.id];
-        this.noise(6200,.072,.36);this.noise(1320,.38*size,.46);
-        this.tone(136/size,38,.23*size,.39,'triangle');
-        this.tone(83,39,.18,.32);
-        this.noise(980,.44,.102,.088);this.noise(590,.58,.064,.19);
-        this.tone(e.id>=6?840:480,111,.102,.079,'square',.03);
-        if(e.id>=4)this.tone(340+e.id*56,92,.26,.12,'triangle');
-        if(e.target)this.tone(1020,520,.095,.082);break;
-      }
+      case 'shot':this.blast(e);break;
       case 'hurt':this.noise(1000,.55,.5);this.tone(176,41,.55,.32);break;
-      case 'buy':if(e.kind==='music'){this.playSong();break}
-        if(e.kind==='door'||e.kind==='power'){this.noise(590,.81,.65);this.tone(75,33,.92,.32)}
+      case 'buy':if(e.kind==='music'){this.syncTrack(m,true);break}
+        if(e.kind==='door'||e.kind==='power'){
+          this.noise(590,.81,.65);this.tone(75,33,.92,.32);
+          this.tone(146,322,.63,.053,'sawtooth',.06);this.noise(3200,.12,.21,.67);
+        }
         else if(e.kind==='perk'){
           this.noise(6500,.54,.085);
-          chime([[262,330,392,523,659],[392,493,587,493],[294,370,440,587],[196,262,330,392],[440,554,659,880]][e.id]);
+          const tunes=[[3,7,10,7,15,10,12,15],[7,11,14,11,12,16,19,14],[2,6,9,14,9,14,18,21],[-2,3,7,3,-2,7,10,15],[12,16,19,24,21,19,16,12]];
+          this.motif(tunes[e.id],[.134,.179,.098,.185,.112][e.id]);
+          for(let j=0;j<3;j++)this.tone(290+j*25,140,.14,.09,'sine',.31+j*.163);
         }
         else chime([311,466,622]);break;
       case 'round':this.tone(138,38,2,.39,'triangle');this.tone(173,40,2.5,.17,'triangle',.21);break;
@@ -176,11 +492,16 @@ class Sound{
       case 'switch':this.noise(2400,.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
       case 'reload':
         for(const [f,g] of [[.06,.08],[.22,.19],[.64,.27],[.75,.13],[.91,.16]]){
+          const tone=[540,286,920,678,1340,230,872,740][e.id];
           const at=f*e.duration;
           this.noise(f<.4?3300:5900,.109,g,at);
-          this.tone(510-f*150,132,.066,g*.45,'triangle',at);
+          this.tone(tone*(1-f*.33),132,.066,g*.45,'triangle',at);
           this.noise(710,.17,g*.62,at+.014);
         }break;
+      case 'breach':
+        this.noise(8100,.34,.32);
+        for(let i=0;i<6;i++)this.tone(1470+i*411,1120+i*310,.19,.046,'sine',i*.043);
+        break;
       case 'knock':if(e.source&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.5,.73,.08,.33,1150);else this.noise(1150,.18,.26);this.tone(118,52,.26,.16);break;
       case 'sprint':
         if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.23,.5,0,.51,2100);
@@ -195,7 +516,17 @@ class Sound{
   tick(m){
     if(!this.c)return;
     this.ambience(m);
-    if(this.external||this.c.currentTime<this.next||m.silent&&m.countdown===0)return;
+    if(this.c.currentTime<this.next||m.silent&&m.countdown===0)return;
+    if(m.hounds&&!m.countdown){
+      const n=this.beat++%16;
+      this.next=this.c.currentTime+.153;
+      if(!(n%2))this.tone(93,36,.22,.33,'sine',0,true);
+      const melody=[55,55,82,55,58,55,73,65];
+      const f=melody[n%8];this.tone(f,f*.98,.21,.09,'sawtooth',0,true);
+      if(n%4===3)this.tone(f*4,f*2,.24,.11,'triangle',0,true);
+      return;
+    }
+    if(this.external)return;
     const i=this.beat++%32,b=m.song?.171:.35;
     this.next=this.c.currentTime+b;
     if(i%4===0)this.tone(69,59,2,.12,'sine',0,true);

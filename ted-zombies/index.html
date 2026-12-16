@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#091013">
 <title>Ted Zombies · Letzte Vorstellung</title>
 <link rel="icon" href="../assets/cast/ted.webp">
-<link rel="stylesheet" href="cinema.css">
+<link rel="stylesheet" href="cinema.css?v=rex3">
 </head>
 <body data-view="menu">
 <canvas id="screen" aria-label="Bergkino Rex in der Ego-Perspektive"></canvas>
@@ -36,14 +36,14 @@
   <div id="load"><b id="mag"></b><span id="reserve"></span><div id="device"></div><small id="slotinfo"></small></div>
   <div id="fx"></div><div id="banner"></div><div id="notice" role="status"></div><div id="line"></div>
   <div id="hint"></div><div id="call"></div><div id="pointsPop"></div>
-  <div id="controls"><button id="mapButton" aria-label="Karte öffnen">M</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div>
+  <div id="controls"><button id="inspect" title="Modell ansehen (I)" aria-label="Modell ansehen"><svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 9Q12 -5 23 9Q12 23 1 9Z"/><circle cx="12" cy="9" r="3.5"/></svg></button><button id="mapButton" aria-label="Karte öffnen">M</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div>
   <div id="touch"><div id="stick"><i></i></div><button id="fire" aria-label="Feuer">◎</button><button id="action">E</button><button id="change">⇄</button><button id="loadButton">R</button></div>
   <button id="skip" hidden>Weiter ›</button>
 </aside>
 <div id="veil" hidden>
   <section id="pause" class="dialog" hidden><span class="eyebrow">REX AM GRAT</span><h2>Pause</h2>
     <button class="hot" id="resume">Weiterspielen</button><button data-panel="plan">Karte &amp; Regeln</button><button data-panel="settings">Optionen</button><button id="abort">Partie beenden</button></section>
-  <section id="ending" class="dialog" hidden><span class="eyebrow" id="endLabel"></span><h2 id="endTitle"></h2><p id="endingLine"></p><div id="stats"></div><button class="hot" id="again">Noch einmal</button><button id="backHome">Hauptmenü</button></section>
+  <section id="ending" class="dialog" hidden><span class="eyebrow" id="endLabel"></span><h2 id="endTitle"></h2><p id="endingLine"></p><p id="finalVoice"></p><div id="stats"></div><button class="hot" id="again">Noch einmal</button><button id="backHome">Hauptmenü</button></section>
   <section id="cast" class="dialog wide" hidden><span class="eyebrow">DIE LETZTEN GÄSTE</span><h2>Deine Figur</h2><div id="roster"></div>
   <p>Die Leinwand spuckt eure untoten Doppelgänger aus. Jede fünfte Runde ohne Premiere jagt euch Höllenhund Ted.</p><button class="close">‹ Zurück</button></section>
   <section id="plan" class="dialog wide" hidden>
@@ -53,6 +53,10 @@
   </section>
   <section id="settings" class="dialog" hidden><span class="eyebrow">PROJEKTIONSRAUM</span><h2>Optionen</h2>
    <label>Stumm<input type="checkbox" id="mute"></label>
+   <label>Soundtrack<select id="trackMode">
+    <option value="direct">Ab Spielstart</option><option value="reel">Nach 3 Filmrollen</option><option value="score">Nur Instrumentalmusik</option>
+   </select></label>
+   <small id="fileName"></small>
    <label>Musik<input type="range" min="0" max="100" id="music"></label>
    <label>Stimmen<input type="range" min="0" max="100" id="voices"></label>
    <label>Effekte<input type="range" min="0" max="100" id="effects"></label>
@@ -60,10 +64,10 @@
    <label>Ruhige Kamera<input type="checkbox" id="reduce"></label>
    <label>Untertitel<input type="checkbox" id="captions"></label>
    <label>Touch-Steuerung<input type="checkbox" id="touchOpt"></label>
-   <label class="file">Filmrollen-Song wählen<input type="file" accept="audio/*,.aac" id="song"></label><small id="fileName"></small>
+   <label class="file">Eigene Musik auswählen<input type="file" accept="audio/*,.aac" id="song"></label><button id="defaultSong" hidden>Abracadavre wiederherstellen</button>
    <button class="close">‹ Zurück</button></section>
 </div>
 <div id="loading" hidden role="status">Projektor startet …</div>
 <script src="../assets/cast/three.min.js"></script>
-<script src="game.js?v=loge2"></script><script src="theater.js?v=loge2"></script><script src="audio.js?v=loge2"></script><script src="main.js?v=loge2"></script>
+<script src="game.js?v=rex3"></script><script src="theater.js?v=rex3"></script><script src="audio.js?v=rex3"></script><script src="main.js?v=rex3"></script>
 </body></html>

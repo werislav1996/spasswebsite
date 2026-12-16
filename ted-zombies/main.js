@@ -1,13 +1,13 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),R=Rex,storeKey='rex-1957.v1',canvas=$('screen');
-const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80};
+const opts={hero:0,record:0,best:0,mute:false,touchOpt:matchMedia('(pointer:coarse)').matches,reduce:matchMedia('(prefers-reduced-motion)').matches,captions:true,sense:70,effects:78,music:44,voices:80,trackMode:'direct'};
 try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts))}catch{}};
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
-const snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
+const director=new R.Director(),snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
 let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false;
-let messageAt=0,captionAt=0,popAt=0,bannerAt=0,hitAt=0,lastQuote=-25,previousWave=-1,prevZone=-1,uiAt=0;
+let messageAt=0,captionAt=0,popAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
 const txt=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
 const show=(id,b)=>{$(id).hidden=!b};
 const timed=(id,v)=>{txt(id,v);return match.time};
@@ -43,13 +43,20 @@ function updateOptions(){
   document.body.classList.toggle('touch',opts.touchOpt);
   $('mute').checked=opts.mute;txt('sound',opts.mute?'TON AUS':'TON AN');txt('selected','/ '+R.names[opts.hero]);
   $('record').innerHTML='BESTE RUNDE &nbsp; <strong>'+(opts.record||'—')+'</strong> &nbsp; / &nbsp; '+opts.best.toLocaleString('de-CH')+' P.';
-  txt('fileName',snd.title);snd.update();save();
+  $('trackMode').value=opts.trackMode;
+  txt('fileName',snd.title+(snd.local?' · nur in dieser Sitzung':' · Originalaufnahme'));
+  show('defaultSong',!!snd.local);snd.update();save();
 }
 for(const key of ['sense','music','effects','voices','reduce','captions','touchOpt','mute']){
   const el=$(key),flag=el.type==='checkbox',prop=flag?'checked':'value';el[prop]=opts[key];
   el.oninput=()=>{opts[key]=flag?el.checked:+el.value;updateOptions()}
 }
-$('song').onchange=e=>{snd.select(e.target.files[0]);updateOptions()};
+$('trackMode').onchange=e=>{opts.trackMode=e.target.value;trackError=false;updateOptions()};
+$('song').onchange=e=>{
+  if(!e.target.files[0])return;
+  snd.select(e.target.files[0]);opts.trackMode='direct';trackError=false;updateOptions()
+};
+$('defaultSong').onclick=()=>{snd.select(null);$('song').value='';opts.trackMode='direct';trackError=false;updateOptions()};
 $('sound').onclick=()=>{opts.mute=!opts.mute;updateOptions()};
 $('full').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})};
 updateOptions();
@@ -71,11 +78,11 @@ function guide(){
     html='<div id="floor">'+R.rooms.map((name,i)=>{
       const open=m?m.open.has(i):i===7,here=i===(m?.room??7);
       return '<div class="'+(open?'open ':'')+(here?'here':'')+'">'+(here?'◆ ':'')+name+'<small>'+(open?'Offen':R.costs[i]||'Gratis')+' · '+sub[i]+(i===(m?.boxRoom??3)?' · BOX':'')+'</small></div>'
-    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für den geheimen Song. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
+    }).join('')+'</div><p><strong>Strom im Kinosaal</strong> · Nimm ab der Kasse den Weg über Buffet und Werkstatt oder Perron und Maschinenraum. Beide Wege kosten 1’750 Punkte. Der Strom öffnet das Mittelportal und gibt den Aufgang zur Vorführung frei.</p><p>Im Kinosaal führen die seitlichen Treppen zu den Logen. Oben öffnen die beiden Aussenräume Rückwege in gekaufte Flügel. Sammle drei Rollen für die Geheimvorstellung. Unter Optionen kannst du den Soundtrack bis dahin aufsparen. Nach Runde 15 und danach alle fünf Runden kannst du an der Bergstation die Gondel rufen.</p>';
   }else if(tab==='guide'){
     html=info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
-    info('Aktion','Linksklick oder Leertaste halten. Rechte Maustaste oder C für den Fokus. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz.')+
+    info('Aktion','Linksklick oder Leertaste halten. Rechte Maustaste oder C für den Fokus. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
     info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Pfotenblitz gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
     info('Gondel','Nach dem Ruf 45 Sekunden durchhalten. Dann bleiben 15 Sekunden zum Einsteigen mit E. Wer bleibt, spielt weiter.');
@@ -109,11 +116,12 @@ function start(){
   panel();show('loading',true);snd.pause(true);snd.unlock();
   try{
     err=false;if(!world)world=new R.Theater(canvas);
-    match=new R.Match();previousWave=-1;prevZone=-1;lastQuote=-25;
+    match=new R.Match();previousWave=-1;prevZone=-1;trackError=false;director.reset();
     messageAt=captionAt=popAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);
-    setState('play');lock();hud(true);snd.speak(match,'start');
-    quote(opts.touchOpt?'Links laufen · Rechts schauen · ◎ halten':'WASD laufen · Linksklick halten · E kaufen · M Karte',6);
+    setState('play');lock();hud(true);snd.syncTrack(match,true);
+    director.request(0,'start',2);
+    message(opts.touchOpt?'Links laufen · Rechts schauen · ◎ halten':'WASD laufen · Linksklick halten · E kaufen · M Karte',6);
     show('loading',false);
   }catch(e){
     console.error(e);$('loading').textContent='3D konnte nicht starten. Bitte WebGL 2 aktivieren und neu laden.';release();
@@ -124,12 +132,12 @@ function pause(which='pause'){
   setState('paused');release();snd.pause();panel(which);
 }
 function resume(){
-  if(state!=='paused')return;panel();snd.resume();setState('play');lock();
+  if(state!=='paused')return;panel();snd.resume(match);setState('play');lock();
 }
 function menu(){
   setState('menu');panel();release();snd.pause(true);updateOptions()
 }
-function end(){
+function end(spoken){
   setState('end');release();snd.song.pause();
   const won=match.status==='escaped';
   opts.record=Math.max(opts.record,match.round);opts.best=Math.max(opts.best,match.earned);updateOptions();
@@ -137,12 +145,18 @@ function end(){
   txt('endTitle',won?'Entkommen!':'Vorstellung vorbei');
   txt('endingLine',won?'Ein Billett für vier. Drei Hände klopfen ans Fenster. Draussen miaut es.':
     R.names[opts.hero]+' blieb im Kino. '+match.reels.size+' von 3 Filmrollen gefunden.');
+  txt('finalVoice',opts.captions?'Kinodirektor · «'+spoken[2]+'»':'');
   $('stats').innerHTML=[['Runde',match.round],['Punkte',match.earned],['Besiegt',match.kills],['Räume',match.open.size+'/9'],['Minuten',Math.floor(match.time/60)+':'+String(Math.floor(match.time%60)).padStart(2,'0')],['Treffer',Math.round(100*match.hits/Math.max(1,match.shots))+'%']].map(([k,v])=>'<div>'+k+'<b>'+v+'</b></div>').join('');
   panel('ending');
 }
 $('start').onclick=$('again').onclick=start;$('resume').onclick=resume;$('pauseButton').onclick=()=>pause();$('mapButton').onclick=()=>pause('plan');
 $('abort').onclick=$('backHome').onclick=menu;
 $('skip').onclick=()=>match.skip();
+function inspect(){
+  if(state!=='play'||match.reload)return;
+  match.inspection=match.inspection?null:{start:match.time,item:match.item,shots:match.shots};
+}
+$('inspect').onclick=inspect;
 const held=k=>keys.has(k)?1:0;
 addEventListener('keydown',e=>{
   if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM'){
@@ -160,6 +174,7 @@ addEventListener('keydown',e=>{
     case 'KeyQ':match.change();break;
     case 'Digit1':case 'Digit2':match.change(Number(e.code.at(-1))-1);break;
     case 'KeyR':match.fill();break;
+    case 'KeyI':inspect();break;
     case 'KeyN':match.skip();break;
   }
 });
@@ -258,45 +273,63 @@ function hud(force=false){
   if($('drinks').dataset.content!==drinks){$('drinks').innerHTML=drinks;$('drinks').dataset.content=drinks}
   txt('fx',Object.entries(m.effects).filter(([,v])=>v>0).map(([k,v])=>({double:'2× Punkte',freeze:'Standbild',snow:'Schnee',gold:'Goldrausch'}[k])+' '+Math.ceil(v)+'s').join(' · ')+(m.safe>1?'  ◆ '+Math.ceil(m.safe)+'s':''));
   const s=m.closest(),d=m.describe(s);
-  txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
+  if(m.inspection)txt('hint',g.name+'  /  '+(a.plus?g.better:'Rex 0'+(a.id+1)));
+  else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
   $('hit').style.opacity=t<hitAt?1:0;
+  $('cross').style.visibility=m.inspection?'hidden':'';
+  if(!opts.captions)captionAt=0;
+  if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
   for(const [id,at] of [['notice',messageAt],['line',captionAt],['pointsPop',popAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
 }
-function announce(key,source=null){
-  const line=R.dialogue[key];
-  snd.speak(match,key,source);
-  quote((source?R.names[source.type]:'Rex')+' · «'+line[2]+'»',line[1]+.75);
-  lastQuote=match.time;
-}
 function events(){
-  for(const e of match.events.splice(0)){
-    world.event(e,match);snd.cue(e,match);
+  const m=match,request=(key,priority,source)=>director.request(m.time,key,priority,source);
+  for(const e of m.events.splice(0)){
+    world.event(e,m);snd.cue(e,m);
     switch(e.type){
       case 'say':message(e.text);break;
-      case 'shot':if(e.target)hitAt=match.time+.13;break;
+      case 'shot':if(e.target)hitAt=m.time+.13;break;
       case 'down':popAt=timed('pointsPop','+'+e.score)+.58;break;
       case 'round':
-        banner(match.hounds?'TEDS HÖLLENJAGD':match.premiere?'PREMIERE · '+e.n:match.silent?'STUMMFILM':'RUNDE '+e.n);
-        if(match.hounds)announce('ted');
-        if(match.premiere)announce('boss');
-        if(match.silent)quote('Stummfilm · Nachschub am Ende der Welle');
+        banner(m.hounds?'TEDS HÖLLENJAGD':m.premiere?'PREMIERE · '+e.n:m.silent?'STUMMFILM':'RUNDE '+e.n);
+        if(e.n===30)request('thirty',3);
+        else if(m.hounds||m.premiere||m.silent)request(m.hounds?'ted':m.premiere?'boss':'silent',3);
+        else if(e.n>1)request('round',1);
         break;
       case 'buy':
-        if(e.kind==='power')announce('power');
-        if(e.kind==='music')announce('secret');
+        m.inspection=null;
+        if(e.kind==='power')request('power');
+        if(e.kind==='music')request('secret',3);
+        if(e.kind==='box')request(e.received?'takeBox':'openBox',1);
+        if(e.kind==='perk')request('perk'+e.id);
+        if(e.kind==='upgrade')request('upgrade');
+        if(e.kind==='reel')request(m.reels.size===3?'allReels':'reel');
+        if(e.kind==='cable')request('call',4);
         break;
-      case 'boarding':announce('gondola');break;
+      case 'drop':request('drop'+e.kind,2);break;
+      case 'revive':request('revive',3);break;
+      case 'clear':if(m.round%2===0)request('clear',1);break;
+      case 'missed':request('missed',3);break;
+      case 'boarding':request('gondola',4);break;
       case 'arrive':
-        if(match.time-lastQuote>19&&e.typeId!==3&&match.time>8){
-          const key=['martin','lara','diana'][e.typeId]+Math.floor(Math.random()*2);
-          announce(key,e.source);
-        }break;
-      case 'sprint':quote(match.hounds?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);break;
-      case 'end':snd.speak(match,e.status==='escaped'?'escape':'lost');end();break;
+        if(!m.silent&&e.typeId<3&&m.time>8)request(['martin','lara','diana'][e.typeId],0,e.source);
+        break;
+      case 'sprint':
+        if(m.time>=captionAt)quote(m.hounds?'Ted setzt zum Sprung an!':'Diana dreht auf!',1.05);
+        break;
+      case 'end':{
+        const clip=director.draw(e.status==='escaped'?'escape':'lost');
+        snd.speak(m,clip);end(clip);return;
+      }
     }
+  }
+  const cue=director.next(m.time);
+  if(cue){
+    const {clip,source}=cue;
+    snd.speak(m,clip,source);
+    quote((source?R.names[source.type]:'Kinodirektor')+' · «'+clip[2]+'»',clip[1]+.26);
   }
 }
 let err=false;
@@ -311,6 +344,9 @@ function frame(ms){
     match.player.yaw+=(held('ArrowRight')-held('ArrowLeft'))*dt*2.24;
     match.player.pitch=R.clamp(match.player.pitch+(held('ArrowUp')-held('ArrowDown'))*dt*1.6,-1.18,1.1);
     for(let remain=dt;remain>0;remain-=1/60)match.tick(Math.min(1/60,remain),input);
+    const inspect=match.inspection;
+    if(inspect&&(match.time-inspect.start>2.55||inspect.item!==match.item||match.reload||match.focus||
+      inspect.shots!==match.shots||input.fire||match.running||match.lastHurt>=inspect.start))match.inspection=null;
     events();if(state!=='play')return;snd.tick(match);world.update(match,dt,match.time,opts);hud();
   }catch(e){err=true;console.error(e);pause()}
 }

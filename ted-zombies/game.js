@@ -289,7 +289,7 @@ class Match{
         if(this.boarding>0){this.finish('escaped');return}
         this.lastCall=this.round;this.exfil=45;this.countdown=0;this.nextSpawn=.5;this.say('Durchhalten! Noch 45 Sekunden');break;
     }
-    this.event('buy',{kind,id,source:s});
+    this.event('buy',{kind,id,source:s,received:d.take!==null});
   }
   pointsFor(n){const score=n*(this.effects.double>0?2:1);this.points+=score;this.earned+=score;return score}
   change(i=1-this.slot){
@@ -299,7 +299,7 @@ class Match{
   fill(){
     const a=this.item;
     if(this.reload||!a.reserve||a.ammo===gear[a.id].cap)return;
-    this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload});
+    this.reload=this.reloadDuration=this.perks.has(4)?.65:1.15;this.event('reload',{duration:this.reload,id:a.id});
   }
   startRound(){
     this.round++;this.repairs=0;this.countdown=0;this.remaining=Math.min(72,3*this.round+3);
@@ -330,7 +330,7 @@ class Match{
     this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
-        this.lives++;this.player.hp=this.maxHP;this.safe=2;this.say('Katzenleben · Noch mal davongekommen!');
+        this.lives++;this.event('revive');this.player.hp=this.maxHP;this.safe=2;this.say('Katzenleben · Noch mal davongekommen!');
       }else this.finish('lost');
     }
   }
@@ -343,7 +343,7 @@ class Match{
     if(!e.inside){
       if(e.timer<=0){
         if(this.boards[e.entry.id]){
-          this.boards[e.entry.id]--;this.event('knock',{source:e});e.timer=.86;
+          this.boards[e.entry.id]--;if(!this.boards[e.entry.id])this.event('breach',{source:e});this.event('knock',{source:e});e.timer=.86;
         }else{e.inside=true;e.stage='walk';e.timer=0}
       }
       return;
@@ -427,7 +427,7 @@ class Match{
       if(a.id===6)this.lure={x:first.x,z:first.z,ttl:a.plus?4:2.5};
     }
     if(first)this.hits++;
-    this.event('shot',{color:g.color,id:a.id,target:first,crit:targets[0]?.crit});
+    this.event('shot',{color:g.color,id:a.id,plus:a.plus,target:first,crit:targets[0]?.crit});
     if(!a.ammo&&a.reserve)this.fill();
   }
   damage(e,n){
@@ -505,7 +505,7 @@ class Match{
     if(this.exfil>0){
       if((this.exfil-=dt)<=0){this.exfil=0;this.boarding=15;this.event('boarding');this.say('Die Gondel ist da · Jetzt einsteigen!');this.event('ding')}
     }else if(this.boarding>0){
-      if((this.boarding-=dt)<=0){this.boarding=0;this.enemies.length=0;this.say('Abfahrt verpasst · Nächste Chance in fünf Runden');this.startRound()}
+      if((this.boarding-=dt)<=0){this.boarding=0;this.enemies.length=0;this.event('missed');this.say('Abfahrt verpasst · Nächste Chance in fünf Runden');this.startRound()}
       return;
     }
     if(this.countdown>0){

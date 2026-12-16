@@ -774,8 +774,10 @@ function propModel(camera){
     body(fore,-.02,.052,-.023,.061,.012,.042,rubber);
     ball(root,0,0,0,.064,.079,.092,skin);
     ball(root,s*.032,.014,.013,.041,.06,.078,leather);
+    const digits=[];
     for(let i=0;i<4;i++){
       const digit=group(root,-s*.029,.032-i*.026,-.058+i*.005,.24*s);
+      digits.push(digit);
       ball(digit,0,0,0,.046,.017,.022,skin);
       ball(digit,s*.025,0,.014,.02,.016,.022,graphite);
     }
@@ -789,9 +791,20 @@ function propModel(camera){
       ball(root,s*.057,.048-j*.027,-.013,.016,.014,.038,rubber).rotation.y=s*.22;
       box(fore,0,.048,.026+j*.011,.072,.004,.003,leather);
     }
+    // Keep the fingers separate from the static sleeve and palm.
+    for(const digit of digits)digit.removeFromParent();
     batch(root);
+    for(const digit of digits)root.add(digit);
+    return (open,pulse)=>{
+      for(let j=0;j<4;j++){
+        const finger=digits[j];
+        finger.rotation.y=s*(.24+open*(.74-j*.089)-(j===0?.49:.13)*pulse);
+        finger.position.z=-.058+j*.005-.021*open;
+        finger.rotation.x=open*(j-1.5)*.143;
+      }
+    };
   }
-  glove(grip,false);glove(support,true);
+  const grasp=glove(grip,false),reachHand=glove(support,true);
   const designs=[],lengths=[.29,.59,.42,.62,.51,.48,.39,.55];
   function design(id){
     const root=group(pivot),shell=group(root),unit=group(root),cell=group(root),lens=group(root);
@@ -896,9 +909,31 @@ function propModel(camera){
     body(cell,0,0,0,w*.8,.115,.072,graphite);
     for(let j=0;j<4;j++)body(cell,0,.03-j*.021,0,w*.82,.008,.075,j===0?accent:rubber);
     batch(shell);batch(unit);batch(cell);
+    // Kinetic cinema emblems are distinct for each of the eight props.
+    const emblem=group(root,-half-.009,.012,-d*.37, -pi/2);
+    const radius=[.024,.046,.028,.045,.038,.059,.051,.063][id];
+    const disk=drum(emblem,0,0,0,radius,.008,blue);disk.rotation.x=pi/2;
+    mesh(emblem,new T.TorusGeometry(radius,.003,5,26),tin,0,0,.004,1,1,1);
+    for(let j=0;j<id+3;j++){
+      const a=j*tau/(id+3);
+      const dot=box(emblem,Math.cos(a)*radius*.64,Math.sin(a)*radius*.64,.006,radius*.31,.004,.003,accent);
+      dot.rotation.z=a;
+    }
+    batch(emblem);
+    const motif=group(root);
+    const enamel=new T.MeshBasicMaterial({color:0xffb34d});
+    for(let side of [-1,1]){
+      for(let n=0;n<3;n++){
+        const q=box(motif,side*(half+.009),.005,-.006+n*.019,.008,.055,.007,enamel);
+        q.rotation.x=-.4;
+      }
+      body(motif,side*half,.033,-d*.39,.012,.018,d*.32,tin,.22);
+      for(let j=0;j<4;j++)box(motif,side*(half-.014),.053,-.12-j*.023,.014,.005,.009,enamel);
+    }
+    batch(motif);motif.visible=false;
     const flash=glow(root,0,.02,-d,.52,.52,'#ffae4a',.93);
     const spark=glow(root,0,.02,-d,.26,.26,'#fff4cb',1);
-    return {root,unit,cell,lens,flash,spark,accent,d,w};
+    return {root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,enamel};
   }
   let lastShot=0,impulse=0,roll=0,current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
   const drink=group(camera),glassMat=new T.MeshPhongMaterial({color:0x176347,shininess:95});
@@ -907,22 +942,53 @@ function propModel(camera){
   drum(drink,0,0,0,.043,.079,cream);
   const badge=panel(drink,0,.002,.044,.072,.046,plaque('REX',cream));
   const spareHand=group(drink,-.036,-.047,.007);glove(spareHand,true);
-  let sipAt=-10,blend=0,spring=0;
+  let sipAt=-10,blend=0,spring=0,revealAt=-10,boostAt=-10,inspecting=0,shotAt=-10;
+  const seen=new Set();
+  const smokeMat=new T.SpriteMaterial({map:fade('#dedbd3').map,transparent:true,depthWrite:false,opacity:0});
+  const plume=new T.Sprite(smokeMat);rig.add(plume);
+  // Signed arcs, lift, phase and speed determine the individual animation curves.
+  const profiles=[
+    [.62,.014,.91,1.26],[-.24,-.007,1.03,.76],[.45,.021,.78,1.43],[.81,.035,1.21,1.22],
+    [-.34,.045,1.08,.93],[.23,-.032,.91,.73],[-.55,.049,1.18,.85],[.57,.06,1.28,.7]
+  ];
   const view=(m,t,k,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
     if(t<dt*1.1){impulse=roll=scope=run=blend=spring=0;lastShot=0}
     if(current!==a.id||t<dt*1.1){
       if(current>=0)designs[current].root.visible=false;
-      current=a.id;swap=1;lastYaw=p.yaw;lastPitch=p.pitch;
+      current=a.id;swap=1;lastYaw=p.yaw;lastPitch=p.pitch;shotAt=-10;
+      revealAt=seen.has(current)||t<.7?-10:t;seen.add(current);
+      impulse=roll=0;
     }
     const v=designs[current]??=design(current);
     v.root.visible=true;v.accent.color.set(a.plus?'#ffa028':gear[a.id].color);
-    const f=m.reload?R.clamp(1-m.reload/m.reloadDuration,0,1):0;
+    const [twist,lift,phase,tempo]=profiles[current];
+    const raw=m.reload?R.clamp(1-m.reload/m.reloadDuration,0,1):0;
+    const f=raw**phase;
+    v.motif.visible=a.plus;
+    if(a.plus)v.enamel.color.setHSL(.084+Math.sin(t*2.3)*.016,.91,.54);
+    if(m.shots!==lastShot||m.focus||m.reload||m.inspection){revealAt=boostAt=-10;sipAt=-10}
+    if(m.shots!==lastShot)shotAt=t;
+    const age=(t-shotAt)*tempo;
+    const follow=still?0:Math.sin(age*27)*Math.exp(-age*12);
+    const puff=R.clamp(age/.48,0,1);
+    plume.visible=!still&&puff<1;
+    if(plume.visible){
+      plume.position.set(.028*Math.sin(3*puff),.025+.154*puff,-v.d-.08*puff);
+      plume.scale.setScalar(.043+.122*puff);smokeMat.opacity=(1-puff)*.24;
+    }
     const smooth=x=>{x=R.clamp(x,0,1);return x*x*(3-2*x)};
     const path=(inAt,peak,hold,outAt)=>smooth((f-inAt)/(peak-inAt))*(1-smooth((f-hold)/(outAt-hold)));
     const tilt=path(0,.26,.69,1),draw=path(.14,.41,.48,.76);
     const arc=path(.19,.38,.48,.61),reach=path(.52,.63,.68,.81);
+    const wind=path(.06,.29,.31,.52),windBack=path(.53,.67,.72,.96);
+    const flutter=Math.sin(f*pi*6)*draw;
+    const reveal=still?0:Math.sin(pi*R.clamp((t-revealAt)/.84,0,1));
+    const upgrade=still?0:Math.sin(pi*R.clamp((t-boostAt)/1.15,0,1));
+    const focusTime=m.inspection?t-m.inspection.start:0;
+    const lookAt=m.inspection?smooth(focusTime/.43)*(1-smooth((focusTime-2.02)/.5)):0;
+    inspecting=m.inspection?lookAt:0;
     const sip=R.clamp((t-sipAt)/1.24,0,1);
     const raise=smooth(sip/.35)*(1-smooth((sip-.62)/.38));
     drink.visible=sip>0&&sip<1;
@@ -946,7 +1012,7 @@ function propModel(camera){
       impulse=m.shots?weight:0;roll=(Math.random()-.5)*weight;lastShot=m.shots;
     }
     const kick=impulse*(still?.22:1)*(scope>.5?.65:1),scale=aspect<1?.76:1;
-    impulse*=Math.exp(-dt*16);roll*=Math.exp(-dt*12);
+    impulse*=Math.exp(-dt*16*tempo);roll*=Math.exp(-dt*12*tempo);
     const focusY=([2,3,4,7].includes(current)?.098:.076)*scale;
     const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
@@ -957,21 +1023,52 @@ function propModel(camera){
     rig.position.y-=.29*raise+spring;
     rig.position.x+=.055*raise+drift+.018*arc;
     rig.rotation.z+=.16*raise-.115*settle+.051*arc+drift*2;
+    rig.rotation.z+=tilt*(twist-.56)*.79+.04*flutter+follow*.06;
+    rig.rotation.y+=twist*(wind*.21-windBack*.17);
+    rig.position.y+=lift*tilt+follow*.013;
+    rig.position.z-=.04*wind;
+    const present=Math.max(reveal*.42,upgrade*.65,inspecting);
+    if(present>0){
+      const turn=1.41+.18*Math.sin(focusTime*2.83);
+      const zoom=scale*Math.min(1.18,aspect*1.06);
+      rig.scale.setScalar(scale+(zoom-scale)*present);
+      rig.position.lerp(new T.Vector3((v.d*.39-.035)*zoom,-.042,-.6-.1*v.d),present);
+      rig.rotation.y+=(turn-rig.rotation.y)*present;
+      rig.rotation.z+=(-.038+.136*Math.sin(focusTime*2.53)-rig.rotation.z)*present;
+      rig.rotation.x+=(.24+.19*Math.sin(focusTime*2.24)-rig.rotation.x)*present;
+    }
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
     const z=current?-.153:.018;
     grip.position.set(.019,-.119,.069);support.position.set(-.058-.151*draw-.036*arc,-.106-.106*draw+.036*settle+.04*reach,z+.097*draw-.05*reach);
     support.rotation.set(-.35+.88*draw-.36*reach,-.31-.35*draw,.43+.43*draw+.14*arc);
+    // Different performances for the animated film, frost, mint and sound props.
+    switch(current){
+      case 0:support.position.x-=.036*wind;support.rotation.y+=.47*windBack;break;
+      case 1:support.position.z+=.088*flutter;support.rotation.x-=.67*wind;break;
+      case 2:support.position.y+=.054*windBack;support.rotation.z-=.77*reach;break;
+      case 3:support.position.x+=Math.sin(f*tau)*.065*tilt;support.rotation.z+=tau*draw*.43;break;
+      case 4:support.position.z-=.115*draw;support.rotation.y-=.88*reach;break;
+      case 5:support.position.y+=.042*flutter;support.rotation.x+=.6*windBack;break;
+      case 6:support.position.x-=.095*windBack;support.position.y+=.125*arc;break;
+      case 7:support.position.x-=.068*wind;support.position.z+=.13*reach;support.rotation.z+=1.15*tilt;break;
+    }
+    support.position.y-=.1*inspecting;
+    support.position.z-=v.d*.12*inspecting;
+    grasp(.16*reveal+.19*tilt,kick);reachHand(.62*arc+.43*reach+.29*inspecting,kick*.32);
+    v.emblem.rotation.z=-(m.shots%18)*.37-tau*smooth(f)-kick*1.8+(current===3||current===7?t*.8:0);
     v.cell.position.set(support.position.x+.058,support.position.y-.014,support.position.z);
     v.cell.rotation.z=draw*.48;v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
-    v.lens.rotation.y=t*2;v.flash.visible=!still&&kick>.35;v.spark.visible=kick>.13;
+    v.unit.rotation.z=follow*.045*twist;v.unit.rotation.x=follow*.05;
+    v.lens.rotation.z=.16*Math.sin(t*2+f*tau);v.flash.visible=!still&&kick>.35;v.spark.visible=kick>.13;
     if(v.flash.visible){v.flash.scale.set(.32+k*.19,.24+k*.22,1);v.spark.scale.set(.16,.2,1)}
     camera.fov=70-12*scope+3*run;camera.updateProjectionMatrix();
   };
   view.drink=(id,t)=>{
     glassMat.color.set(tones[id]);badge.material=plaque(['K','M','S','P','F'][id],cream, '',tones[id]);sipAt=t;
   };
-  view.reset=()=>{sipAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
+  view.upgrade=t=>{boostAt=t};
+  view.reset=()=>{seen.clear();sipAt=shotAt=boostAt=revealAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
   const miniatures=new Map();
   view.preview=id=>{
     if(miniatures.has(id))return miniatures.get(id);
@@ -979,6 +1076,7 @@ function propModel(camera){
     source.root.visible=id===current;
     const copy=source.root.clone(true);copy.visible=true;
     copy.traverse(o=>{if(o.isSprite)o.visible=false});
+    copy.children[source.root.children.indexOf(source.motif)].visible=false;
     copy.children[1].position.z=0;copy.children[2].position.set(0,-.118,id?-.153:.018);
     copy.children[2].rotation.z=0;
     const turntable=new T.Group();turntable.add(copy);
@@ -1046,6 +1144,7 @@ class Theater{
     this.renderer.setSize(innerWidth*factor,innerHeight*factor,false);
   }
   event(e,m){
+    if(e.type==='buy'&&e.kind==='upgrade')this.prop.upgrade(m.time);
     if(e.type==='buy'&&e.kind==='perk')this.prop.drink(e.id,m.time);
     if(e.type==='shot'){
       this.recoil=1;
@@ -1127,6 +1226,7 @@ class Theater{
     cam.position.set(p.x,height(p.z,p.x)+1.56+bounce,p.z);
     cam.rotation.set(p.pitch+(opts.reduce?0:this.recoil*.016),-p.yaw,0,'YXZ');
     this.prop(m,t,this.recoil,cam.aspect,dt,opts);
+    this.flare.color.set(m.item.plus?'#ffa431':m.item.id>=4?gear[m.item.id].color:'#ffba76');
     this.flare.intensity=opts.reduce?0:this.recoil*4.2;
     this.handCam.aspect=cam.aspect;this.handCam.fov=cam.fov;this.handCam.updateProjectionMatrix();
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
