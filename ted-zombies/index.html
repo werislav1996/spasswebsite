@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#091013">
+<title>Ted Zombies · Letzte Vorstellung</title>
+<link rel="icon" href="../assets/cast/ted.webp">
+<link rel="stylesheet" href="cinema.css">
+</head>
+<body data-view="menu">
+<canvas id="screen" aria-label="Bergkino Rex in der Ego-Perspektive"></canvas>
+<div id="scene"></div><div id="shade"></div><canvas id="weather"></canvas>
+<div id="grain"></div>
+<header id="top"><a href="../index.html?kategorie=action" aria-label="Zurück zur Spielauswahl">‹ &nbsp; SPIELE</a><span>CH &nbsp;/&nbsp; REX &nbsp; +1 946 M</span><button id="sound" aria-label="Ton umschalten">TON AN</button><button id="full" aria-label="Vollbild">⛶</button></header>
+<main id="menu" class="layer">
+  <div class="eyebrow"><i></i> BERGKINO REX &nbsp; • &nbsp; 23.47 UHR</div>
+  <h1><canvas id="logo" width="1040" height="276" aria-label="Ted Zombies">TED ZOMBIES</canvas></h1>
+  <div id="subtitle">LETZTE VORSTELLUNG</div>
+  <nav id="options">
+    <button id="start" class="hot">Solo starten</button>
+    <button data-panel="cast">Figur wählen <small id="selected"></small></button>
+    <button data-panel="plan">Karte &amp; Regeln</button>
+    <button data-panel="settings">Optionen</button>
+  </nav>
+  <div id="record">BESTE RUNDE &nbsp; —</div>
+</main>
+<div id="ticket"><span>REX AM GRAT</span><b>01</b><small>ÜBERLEBEN</small></div>
+<aside id="hud" hidden>
+  <div id="location"><span id="zone"></span><small id="mission"></small></div>
+  <div id="health"><img id="avatar" alt=""><div><b id="who"></b><span id="pts"></span><div class="meter"><i id="hp"></i></div><div class="meter small"><i id="stam"></i></div></div></div>
+  <div id="drinks"></div>
+  <canvas id="threats" width="300" height="300" aria-hidden="true"></canvas><div id="cross"></div><div id="hit"></div><div id="danger"></div>
+  <div id="round"><canvas id="slashes" width="250" height="104"></canvas><b id="wave"></b></div>
+  <div id="counter"></div>
+  <div id="load"><b id="mag"></b><span id="reserve"></span><div id="device"></div><small id="slotinfo"></small></div>
+  <div id="fx"></div><div id="banner"></div><div id="notice" role="status"></div><div id="line"></div>
+  <div id="hint"></div><div id="call"></div><div id="pointsPop"></div>
+  <div id="controls"><button id="mapButton" aria-label="Karte öffnen">M</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div>
+  <div id="touch"><div id="stick"><i></i></div><button id="fire" aria-label="Feuer">◎</button><button id="action">E</button><button id="change">⇄</button><button id="loadButton">R</button></div>
+  <button id="skip" hidden>Weiter ›</button>
+</aside>
+<div id="veil" hidden>
+  <section id="pause" class="dialog" hidden><span class="eyebrow">REX AM GRAT</span><h2>Pause</h2>
+    <button class="hot" id="resume">Weiterspielen</button><button data-panel="plan">Karte &amp; Regeln</button><button data-panel="settings">Optionen</button><button id="abort">Partie beenden</button></section>
+  <section id="ending" class="dialog" hidden><span class="eyebrow" id="endLabel"></span><h2 id="endTitle"></h2><p id="endingLine"></p><div id="stats"></div><button class="hot" id="again">Noch einmal</button><button id="backHome">Hauptmenü</button></section>
+  <section id="cast" class="dialog wide" hidden><span class="eyebrow">DIE LETZTEN GÄSTE</span><h2>Deine Figur</h2><div id="roster"></div>
+  <p>Die Leinwand spuckt eure untoten Doppelgänger aus. Jede fünfte Runde ohne Premiere jagt euch Höllenhund Ted.</p><button class="close">‹ Zurück</button></section>
+  <section id="plan" class="dialog wide" hidden>
+   <span class="eyebrow">BERGKINO REX</span><h2>Karte &amp; Regeln</h2>
+   <div id="tabs"><button data-tab="floor">Karte</button><button data-tab="guide">Steuerung</button><button data-tab="store">Ausrüstung</button><button data-tab="perks">Perk-O-Cola</button></div>
+   <div id="guidebody"></div><button class="close">‹ Zurück</button>
+  </section>
+  <section id="settings" class="dialog" hidden><span class="eyebrow">PROJEKTIONSRAUM</span><h2>Optionen</h2>
+   <label>Stumm<input type="checkbox" id="mute"></label>
+   <label>Musik<input type="range" min="0" max="100" id="music"></label>
+   <label>Effekte<input type="range" min="0" max="100" id="effects"></label>
+   <label>Empfindlichkeit<input type="range" min="15" max="150" id="sense"></label>
+   <label>Ruhige Kamera<input type="checkbox" id="reduce"></label>
+   <label>Untertitel<input type="checkbox" id="captions"></label>
+   <label>Touch-Steuerung<input type="checkbox" id="touchOpt"></label>
+   <label class="file">Filmrollen-Song wählen<input type="file" accept="audio/*,.aac" id="song"></label><small id="fileName"></small>
+   <button class="close">‹ Zurück</button></section>
+</div>
+<div id="loading" hidden role="status">Projektor startet …</div>
+<script src="../assets/cast/three.min.js"></script>
+<script src="game.js"></script><script src="theater.js"></script><script src="audio.js"></script><script src="main.js"></script>
+</body></html>
