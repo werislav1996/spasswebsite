@@ -164,26 +164,69 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
 @keyframes mcSignal{to{opacity:.5}}
 #panel[data-dialog=failed]::before{content:"";display:block;aspect-ratio:3.8;background:linear-gradient(to top,#212727,transparent 42%),url(seeufer.png) 0 14%/200% auto;margin:-4px 0 13px}
 #panel[data-dialog=failed][data-outcome=custody]::before{background-image:linear-gradient(to top,#212727,transparent 42%),url(chapters.png);background-position:100% 83%}
-#panel[data-dialog=gear]{--wheel:min(91vw,76dvh,535px);padding:0;width:auto;max-width:99vw;border:0;overflow:visible;text-align:center;background:none;box-shadow:none}
-#panel[data-dialog=gear] #title,#panel[data-dialog=gear] #bodyText{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(100%)}
-#panel[data-dialog=gear] #choices{
- position:relative;display:block;width:var(--wheel);height:var(--wheel);margin:10px auto 43px;border-radius:50%;
- background:radial-gradient(circle,#19272b 0 24%,#d2a368 24.2% 24.6%,transparent 25%),
- repeating-conic-gradient(from -22.5deg,#b89c7280 0 .55deg,#1b282bf7 .6deg 45deg);
- box-shadow:0 0 0 2px #d8ad72,0 8px 50px #000b,inset 0 0 28px #0008
+/* Eight segments, an independent details pane, and a 44px confirmation row. */
+#panel[data-dialog=gear]{
+ --wheel:min(46vw,68dvh,460px);padding:clamp(10px,2.6vw,30px);width:min(930px,97vw);max-height:96dvh;
+ background:linear-gradient(117deg,#222f30fa,#101a20fa 64%);border-top:4px solid #dc9b52;box-shadow:0 18px 80px #000a;
 }
-#panel[data-dialog=gear] #choices button{position:absolute;transform:translate(-50%,-50%);min-width:0;width:27%;height:22%;display:flex;gap:1px;align-items:center;justify-content:center;flex-direction:column;text-align:center;font:700 clamp(10px,calc(var(--wheel)*.031),16px)/1.07 Arial,sans-serif;letter-spacing:0;text-transform:none;padding:0;color:#fff2d5;border-radius:16px;outline:none}
+#panel[data-dialog=gear] #tag{margin:0 0 12px;color:#ebc085;letter-spacing:.13em;font:700 12px var(--type)}
+#panel[data-dialog=gear] :is(#bodyText,#title){position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+#panel[data-dialog=gear] #choices{display:grid;grid-template-columns:var(--wheel) minmax(0,1fr);align-items:center;gap:clamp(14px,3vw,42px);margin:0}
+#panel[data-dialog=gear] #choices button{font:700 14px/1.1 'Segoe UI',sans-serif;text-transform:none;letter-spacing:0;min-width:0;text-shadow:none;padding:0;isolation:auto}
 #panel[data-dialog=gear] #choices button::before,#panel[data-dialog=gear] #choices button::after{display:none}
-#panel[data-dialog=gear] #choices button.active{background:#eab76a;color:#101b20;box-shadow:0 0 0 2px #ffe8bd;text-shadow:none}
-#panel[data-dialog=gear] #choices button.equipped:not(.active){box-shadow:0 0 0 1px #fbd994}
-#panel[data-dialog=gear] #choices button:disabled{opacity:.55;filter:grayscale(1)}
-#panel[data-dialog=gear] #choices button:last-child{left:50%;top:calc(100% + 26px);height:34px;min-width:105px;background:#18282a;color:#fae1a7;border:1px solid #ceac78}
-#panel[data-dialog=gear] small{font:700 clamp(10px,calc(var(--wheel)*.028),14px) monospace}
-#panel[data-dialog=gear] canvas{width:49%;max-height:45%;object-fit:contain}
-@media(max-height:450px){
- #panel[data-dialog=gear]{--wheel:min(84vw,86dvh);padding:0}
+#panel[data-dialog=gear] #choices button:focus-visible{outline:2px solid #fff0bc;outline-offset:-3px}
+.dial{position:relative;width:var(--wheel);height:var(--wheel);border-radius:100%;touch-action:none;
+ background:radial-gradient(circle,transparent 63%,#f4c4811a 63.2% 67%,transparent 67.5%),repeating-conic-gradient(from -22.5deg,#c7af7752 0 .5deg,#142125 .7deg 45deg);
+ box-shadow:0 0 0 1px #8b826b,0 0 0 6px #101a1d,0 0 0 7px #b39e7566,inset 0 2px 36px #0009}
+#choices .dial button{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;width:23%;height:21%;gap:3px;color:#e6d7bd;border-radius:12px;touch-action:none}
+#choices .dial button>*{pointer-events:none}
+#choices .dial .wedge.locked canvas{filter:grayscale(.85);opacity:.65}
+#choices .dial .wedge.current{background:linear-gradient(160deg,#f7d28e,#d59642);color:#111d21;box-shadow:0 2px 14px #080d1199}
+@media (hover:hover){#choices .dial .wedge:hover{outline:2px solid var(--gold)}}
+#choices .dial .wedge.current canvas{opacity:1;filter:none}
+.dial canvas{width:70%;height:55%;object-fit:contain}
+.dial .wedge span{font:700 clamp(10px,calc(var(--wheel)*.032),14px) var(--type)}
+#choices .dial button.hub{left:50%;top:50%;width:43%;height:43%;background:radial-gradient(circle at 50% 0,#344343,#172126);border-radius:50%;border:2px solid #ddac68;box-shadow:0 0 0 5px #121b20}
+.hubIndex{font:700 clamp(12px,calc(var(--wheel)*.043),21px) var(--type);color:var(--gold)}
+.hubLabel{font:400 clamp(16px,calc(var(--wheel)*.056),27px)/1.07 var(--cond);max-width:85%;text-wrap:balance;text-align:center;text-transform:uppercase}
+.kitCount{font:700 12px var(--type);color:var(--gold);letter-spacing:.12em;margin:0 0 6px}
+.kitHeading{font:400 clamp(24px,3vw,40px)/1 var(--cond);margin:0 0 14px;text-transform:uppercase}
+.kitList{display:grid;gap:5px}
+.kitRow{display:flex;align-items:stretch;background:#29363b87;border-left:3px solid #8c93864a}
+.kitRow.chosenRow{background:linear-gradient(90deg,#805a2e85,#57483263);border-color:var(--gold)}
+#choices .kitRow .kitPick{display:flex;flex:1;gap:10px;min-height:49px;text-align:left;align-items:center;padding:3px 8px}
+.kitPick canvas{width:54px;max-height:39px}
+.kitName{display:block;color:#f6e6cb;font-size:15px;overflow-wrap:anywhere}
+.kitName small{display:block;color:#b7c8c6;font:12px var(--type);margin-top:3px}
+#choices .kitRow .kitStar{color:#ffcf7e;width:44px;font-size:23px}
+.kitFoot{display:flex;gap:10px}
+#choices .kitFoot button{flex:1;min-height:45px;border:1px solid #82775d;text-align:center;background:#233037;color:#f7e8cb}
+#choices .kitFoot .accept{color:#1a2125;background:#ebb968}
+.kitHint{font:13px/1.35 'Segoe UI',sans-serif;color:#c9c9bf;margin:12px 0}
+@media(max-width:700px) and (orientation:portrait){
+ #panel[data-dialog=gear]{--wheel:min(77vw,37dvh,340px);width:min(95vw,485px);padding:15px}
+ #panel[data-dialog=gear] #choices{grid-template-columns:1fr;justify-items:center;gap:17px}
  #panel[data-dialog=gear] #tag{display:none}
- #panel[data-dialog=gear] #choices{margin:0}
- #panel[data-dialog=gear] #choices button:last-child{left:119%;top:50%;min-width:66px}
+ .kitInfo{width:100%}.kitCount{font-size:10px;margin-bottom:3px}
+ .kitHeading{font-size:23px;margin:0 0 7px}.kitHint{margin:7px 0}
+ .kitList{gap:3px}#choices .kitRow .kitPick{min-height:44px}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #panel[data-dialog=gear]{--wheel:min(43vw,79dvh);padding:12px 18px}
+ #panel[data-dialog=gear] #tag,.kitCount{display:none}
+ .kitHeading{font-size:22px;margin:0 0 4px}.kitHint{margin:5px 0;font-size:12px}
+ .kitList{gap:2px;max-height:58dvh;overflow:auto}
+ #choices .kitRow .kitPick{min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){#talk.dispatch #speaker::after,#hud.cut #scene{animation:none}}
+
+#panel[data-dialog=map] #choices {flex-flow:row wrap;justify-content:center}
+#panel[data-dialog=map] #choices button {font-size:clamp(15px,2vh,23px);min-width:0;padding:.4em .9em}
+#panel[data-dialog=map] #plan {width:min(100%,69vh);cursor:crosshair}
+#panel[data-dialog=destinations] #choices {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#panel[data-dialog=destinations] #choices button {font-size:clamp(15px,2.5vh,24px);min-width:0}
+
+#panel[data-dialog="map"] #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,158px),1fr));gap:5px}
+#panel[data-dialog="map"] #choices button{font-size:19px;min-width:0;width:100%;padding:.47em .7em}
+#panel[data-dialog="map"] #plan{width:min(100%,78vh);touch-action:pan-y}
+#panel:is([data-dialog="destinations"],[data-dialog="tasks"]) #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr))}

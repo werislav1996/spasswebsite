@@ -24,7 +24,7 @@ root.installFlow=function(MC){
  }
  function gapAtExit(s,c,r){
    const R=radius(c);
-   for(const other of s.cars){
+   for(const other of MC.Transit.nearby(s,c)){
      if(!other.active||other===c||abs(other.x-r.x)>260||abs(other.y-r.y)>260)continue;
      const x=other.x-r.b.x,y=other.y-r.b.y;
      const along=-x*r.v+y*r.u,side=x*r.u+y*r.v;
@@ -109,10 +109,18 @@ root.installFlow=function(MC){
    const center=at(r,d);
    const lateral=(c.y-center.y)*u-(c.x-center.x)*v;
    if(c.pass)shift=c.pass.shift;
-   for(const other of s.cars){
+   for(const other of MC.Transit.nearby(s,c)){
      if(other===c||!other.active||abs(c.x-other.x)>210||abs(c.y-other.y)>210)continue;
      const dx=other.x-c.x,dy=other.y-c.y,ahead=dx*u+dy*v;
+     if(other.trip!=null&&d<gate&&Math.cos(other.angle)*u+Math.sin(other.angle)*v<.3&&
+          (ahead>R+3||other.speed<4))continue;
      if(ahead<=0||ahead>d+8||ahead>184)continue;
+     // On a bend the two centres have different offsets. Compare each car
+     // to the centre of its own lane at that longitudinal position.
+     if(other.traffic&&!c.pass&&Math.cos(other.angle)*u+Math.sin(other.angle)*v<-.72){
+       const lane=at(r,d-ahead);
+       if(Math.abs((other.y-lane.y)*u-(other.x-lane.x)*v)>(models[c.type].w+models[other.type].w)/2+3)continue
+     }
      const model=models[other.type],aligned=abs(Math.cos(other.angle)*u+Math.sin(other.angle)*v);
      const cross=Math.sqrt(Math.max(0,1-aligned*aligned));
      const delta=(dy*u-dx*v)+lateral;

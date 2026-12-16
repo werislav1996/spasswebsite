@@ -12,13 +12,13 @@ function take(g,type){
  const car=g.s.cars.find(v=>v.type===type&&!v.traffic);
  if(g.currentCar())g.exitCar(true);place(g,car);assert.ok(g.enterCar(car));return car
 }
-test('A legacy campaign migrates once, keeps its passenger and all 20 models',()=>{
+test('A legacy campaign migrates once, keeps its passenger and all 32 models',()=>{
  const g=fresh(false);take(g,4);place(g,'club');g.update(1/60);
  const data=g.snapshot();delete data.edition;delete data.assets;delete data.city;
  data.cars=data.cars.filter(c=>c.type<=8);
  for(let i=0;i<2;i++){
    assert.ok(g.restore(i?g.snapshot():data));assert.equal(g.s.passenger,'diana');
-   assert.equal(new Set(g.s.cars.filter(c=>c.type!==8).map(c=>c.type)).size,20);
+   assert.equal(new Set(g.s.cars.filter(c=>c.type!==8).map(c=>c.type)).size,32);
    assert.equal(g.s.cars.filter(c=>c.type===10).length,1);
    assert.equal(g.s.mission.phase,'market')
  }

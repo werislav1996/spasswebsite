@@ -189,6 +189,20 @@ function paintDistrict(g,s){
        rect(j,y+18,24,17,'#251f1c');rect(j+2,y+20,20,12,'#82928f');rect(j+12,y+20,2,12,'#322a26')
      }
    }
+   if(name==='UHR'||name==='KINO'||name==='BANK'){
+     const cx=x+w/2,cy=y+(h-30)/2,r=Math.min(38,w*.39,(h-33)*.43);
+     for(let j=0;j<8;j++){
+       const a=j*PI/4,b=a+PI/4;
+       poly([[cx,cy],[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[cx+Math.cos(b)*r,cy+Math.sin(b)*r]],j%2?'#588576':'#365d50')
+     }
+     circle(cx,cy,6,gold)
+   }else if(name==='CAFÉ LIDO'||name==='WIRTSHAUS'){
+     rect(x+3,y+4,w-6,52,'#695e45');
+     for(let j=x+22;j<x+w-8;j+=40){circle(j+4,y+32,18,ink);circle(j,y+28,18,ivory);circle(j,y+28,12,red);circle(j,y+28,4,ivory)}
+   }else if(name==='POST'){
+     rect(x+26,y+19,w-52,52,gold);
+     line(x+26,y+19,x+w/2,y+56,ink,4);line(x+w-26,y+19,x+w/2,y+56,ink,4)
+   }
    const awning=type==='arcades'?'#836c4f':color;
    for(let j=x+4;j<x+w-17;j+=21){
      rect(j,low+6,17,20,'#4d382c');rect(j+2,low+8,12,14,'#f3ce84');

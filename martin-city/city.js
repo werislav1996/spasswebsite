@@ -91,7 +91,7 @@ function ensureLife(city){
 function advanceLife(game,dt){
  const s=game.s,life=ensureLife(s.city),t=s.time,car=game.currentCar();
  const flood=s.weather===1||s.weather===4||s.weather===6||(!s.weather&&Math.cos(t/24)>.44);
- life.day=s.weather===2?1:s.weather===5?0:.5-.5*Math.cos(t/52);
+ life.day=s.weather===2?1:s.weather===5?0:.5-.5*Math.cos((t+(s.clockOffset??360))*Math.PI/720);
  life.shelter=clamp(life.shelter+dt*(flood?.52:-.42),0,1);
  const goal=game.target();
  const near=(x,y,n)=>goal&&Math.abs(goal.x-x)<n&&Math.abs(goal.y-y)<n;

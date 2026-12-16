@@ -107,9 +107,9 @@ test('A glancing impact costs less than hitting the same wall head-on, and dents
  assert.equal(graze.dents.right,undefined)
 });
 
-test('All twenty playable models and a tuned car accept legacy checkpoints without tyre state',()=>{
+test('All 32 playable models and a tuned car accept legacy checkpoints without tyre state',()=>{
  const fleet=MC.models.filter(spec=>spec.id!==8);
- assert.equal(fleet.length,20);
+ assert.equal(fleet.length,32);
  for(const {id:type} of fleet){
    const {v,step}=rig(type);
    v.speed=136;

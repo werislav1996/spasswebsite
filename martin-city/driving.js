@@ -43,8 +43,10 @@ function damage(game,c,amount,side='front'){
  if(c.health>0)return;
  (s.wrecks||(s.wrecks=[])).push({id:c.id,revision:c.revision||0,x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time});
  game.emit('wreck');
- game.exitCar(true);
+ const occupied=s.player.inCar===c.id;
+ if(occupied)game.exitCar(true);
  c.active=false;c.repair=14;reset(c);
+ if(!occupied)return;
  // The normal forced exit falls back to the car centre in a blocked alley.
  // Find a free place outside the wreck before the short fire animation starts.
  const p=s.player;
@@ -96,7 +98,8 @@ function step(game,c,spec,dt,input,models=MC.models){
  if(!c.speed){c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[]}
  // Older checkpoints store speed and heading but have no tyre state.
  if(!Number.isFinite(c.course)){c.course=c.angle;c.slide=0;c.contacts=[]}
- const braking=!!input.brake;
+ const oldAngle=c.angle,oldTail=c.tailAngle??c.angle;
+ const braking=!!input.brake||game.closed(c);
  c.handbrake=braking;
  const drift=braking&&Math.abs(turn)>.22&&c.speed>72;
  c.slide+=(Number(drift)-c.slide)*(1-Math.exp(-dt*(drift?17:5)));
@@ -110,7 +113,7 @@ function step(game,c,spec,dt,input,models=MC.models){
  // The chassis can turn ahead of its velocity. Releasing the brake progressively
  // restores traction instead of snapping the trajectory to the nose of the car.
  const wet=s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
- const grip=phys.grip*(1-.14*wet)*(1-.88*c.slide);
+ const grip=phys.grip*(spec.id!==32&&(s.weather===6||s.work?.snow)?.77:1)*(1-.14*wet)*(1-.88*c.slide);
  const lag=angleDiff(c.angle,c.course);
  c.course=c.angle-clamp(lag*Math.exp(-dt*grip),-1.35,1.35)*Math.min(1,c.speed/90);
  const vx=Math.cos(c.course)*c.speed,vy=Math.sin(c.course)*c.speed;
@@ -127,6 +130,14 @@ function step(game,c,spec,dt,input,models=MC.models){
      if(!c.contacts.includes(id))impact(game,c,phys.mass,ix/speed,iy/speed,speed,12);
      if(!p.inCar)return;
      c.speed=Math.hypot(vx-ix,vy-iy)*.89;
+   }
+ }
+ if(spec.tail){
+   const offset=angleDiff(c.angle,oldTail);
+   c.tailAngle=c.angle-clamp(offset*Math.exp(-dt*c.speed/(spec.tail*.82)),-1.19,1.19);
+   const back=game.layout.trailer(c);
+   if(!game.layout.clear(s,back,false)||s.cars.some(v=>v!==c&&v.active&&game.layout.overlaps(back,v))){
+     c.x=sx;c.y=sy;c.angle=oldAngle;c.tailAngle=oldTail;c.speed=0;c.course=c.angle
    }
  }
  Object.assign(p,{x:c.x,y:c.y,angle:c.angle});

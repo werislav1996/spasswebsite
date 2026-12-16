@@ -9,8 +9,8 @@ root.installStreets=function(MC){
    const s=game.s;
    for(const p of s.pedestrians)delete p.awaiting;
    Object.assign(s,{responses:[],rescue:null,chopper:null,pose:null,vault:null,serviceStop:null,debris:[]});
-   const beats=s.oldTown?[[800,335,795],[1360,349,805]]:[[1990,448,952],[2850,1060,1700],[1160,1250,1690]];
-   s.walkCops=beats.map(([x,y,end])=>({x,y,home:x,start:y,end,dir:1,angle:pi/2,uniform:true,color:'#385d7d',step:0}))
+   const beats=s.oldTown?[[800,335,795],[1360,349,805]]:[[1990,448,952],[2850,1060,1700],[1160,1250,1690],[3512,-1320,-765],[5244,-1287,-750],[4305,1330,1820],[1972,-1200,-710]];
+   s.walkCops=beats.map(([x,y,end])=>({x,y,home:x,start:y,end,dir:1,angle:pi/2,uniform:true,color:'#385d7d',step:0}));MC.Pursuit.init(game)
  }
  function obstacle(s){return !s.oldTown&&!s.player.inCar&&!s.vault&&obstacles.find(o=>distance(o,s.player)<54)}
  function jump(game){
@@ -80,7 +80,7 @@ root.installStreets=function(MC){
    }else if(phase==='out'){
      if(distance(crew,subject)<(fire?85:14)||walk(game,crew,subject,105,dt)||q.clock>3)next('help')
    }else if(phase==='help'){
-     if(q.clock>1.65){if(!fire){subject.down=0;delete subject.awaiting}next('back')}
+     if(q.clock>1.65){if(fire&&subject.kind==='fire')subject.end=game.s.time;if(!fire){subject.down=0;delete subject.awaiting}next('back')}
    }else if(phase==='back'){
      const done=walk(game,crew,door,83,dt);
      if(!fire)walk(game,subject,crew,103,dt);
@@ -96,24 +96,17 @@ root.installStreets=function(MC){
      s.serviceStop=null
    }
    if(c&&!s.serviceStop)c.dirt=Math.min(1,(c.dirt||0)+Math.abs(c.speed)*dt*(s.weather===1?.00014:.00005));
-   for(const w of s.wrecks)if(!w.called){w.called=true;dispatch(game,'fire',w)}
+   for(const w of s.wrecks)if(!w.called){w.called=true;const fire=MC.Spectacle.ignite(game,w);if(fire){fire.type=w.type;fire.angle=w.angle;dispatch(game,'fire',fire)}}
    if(s.responses.length)s.responses=s.responses.filter(q=>respond(game,q,dt));
    for(const o of s.walkCops){
-     const focus=s.wanted&&game.footTarget(o),chase=focus&&distance(o,p)<215&&game.segmentClear(o,focus,9);
+     if(o.out>s.time){o.phase='down';continue}
+     if(o.out){o.out=0;o.down=0;o.hp=2}
+     const focus=s.wanted&&game.footTarget(o),chase=focus&&MC.Pursuit.sees(game,o,215)&&game.segmentClear(o,focus,9);
      o.phase=chase?'chase':'walk';
      if(chase)walk(game,o,focus,119,dt);
      else if(walk(game,o,{x:o.home,y:o.dir===1?o.end:o.start},37,dt))o.dir*=-1
    }
-   if(s.wanted===5&&!s.chopper)s.chopper={x:p.x+840,y:p.y-330};
-   const h=s.chopper;
-   if(h){
-     const target=s.wanted===5?{x:p.x+180*Math.cos(s.time*.74),y:p.y+130*Math.sin(s.time*.74)-87}:{x:h.x+650,y:h.y-300};
-     h.angle=Math.atan2(target.y-h.y,target.x-h.x);
-     const step=Math.min(distance(h,target),dt*515);
-     h.x+=step*Math.cos(h.angle);h.y+=step*Math.sin(h.angle);
-     if(s.wanted!==5&&(h.exit=(h.exit||0)+dt)>2.1)s.chopper=null;
-     if(s.wanted===5)h.exit=0
-   }
+   MC.Pursuit.tick(game,dt)
  }
  function paint(g){
    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
@@ -186,7 +179,7 @@ root.installStreets=function(MC){
          }
          g.restore()
        }
-       for(let i=0;i<8;i++){
+       if(!subject.kind)for(let i=0;i<8;i++){
          const u=(t*.75+i/8)%1;
          oval(subject.x+Math.sin(i*5+u)*13,subject.y-55*u,9+u*12,9+u*11,u>.35?'#48434299':'#f89144')
        }
@@ -207,20 +200,20 @@ root.installStreets=function(MC){
  function effects(g,view,game){
    const s=game.s,{oval,line,rect}=paint(g),t=view.still?0:s.time;
    for(const q of s.shots){
+     const item=MC.gear[q.type];if(item?.toss||item?.secret||item?.close||item?.cue==='flame')continue;
      g.save();g.translate(q.x,q.y);g.rotate(q.a);
      const k=q.type,color=MC.tokens[k]?.trim||'#fb785c';
-     if(k===5){
-       line(-25,0,0,0,'#ffdf7966',6);oval(-3,0,4,5,color);
-       for(let j=-1;j<=1;j++)oval(3,j*5,2,2,color)
-     }else if(k===6)for(let j=0;j<5;j++)rect(-j*7,(j%2)*5-3,4,4,'#99d9ff');
-     else if(k===7)for(let j=0;j<9;j++)rect(-j*3,Math.sin(j*4+t*19)*11,5,3,['#ffcd62','#79dabb','#ec7960'][j%3]);
-     else if(k===8)for(let j=0;j<3;j++){g.beginPath();g.arc(-17-j*9,0,13+j*3,-1,1);g.strokeStyle='#c9edff';g.lineWidth=2;g.stroke()}
+     if(item?.cue==='spark')for(let j=0;j<5;j++)rect(-j*7,(j%2)*5-3,4,4,'#99d9ff');
+     else if(item?.cue==='wide')for(let j=0;j<3;j++){g.beginPath();g.arc(-17-j*9,0,13+j*3,-1,1);g.strokeStyle='#c9edff';g.lineWidth=2;g.stroke()}
      else{line(-14,0,1,0,color,3);if(!view.still)oval(0,0,6,5,'#ffde9277')}
      g.restore()
    }
    const h=s.chopper;if(!h)return;
    g.save();g.translate(h.x,h.y);oval(27,75,55,23,'#101a254d');
-   if(!view.still)oval(0,71,75,61,'#f4f7e329');
+   if(h.fall){
+     const z=Math.max(.12,1-h.fall*.53);g.scale(z,z);
+     for(let i=0;i<7;i++)oval(-i*13,-i*14,18+i*3,16+i*2,i%2?'#302d2d9c':'#656260a0')
+   }else if(!view.still&&t%5<3.5)oval(0,71,106,102,h.lit?'#fff1a354':'#f4f7e329');
    g.rotate(h.angle);
    rect(-70,-5,72,10,'#293947');rect(-66,-16,8,32,'#c69554');
    oval(0,0,37,20,'#142638');oval(4,0,32,17,'#b7c4bd');oval(18,0,14,15,'#405c72');rect(-11,-19,13,38,'#416586');

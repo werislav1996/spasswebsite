@@ -14,13 +14,13 @@ function take(g,id){
  Object.assign(g.s.player,{x:v.x-32,y:v.y});
  assert.ok(g.enterCar(v),id);g.update(1/60)
 }
-test('Twenty playable models, missions and pickups are accessible',()=>{
+test('32 playable models, missions and pickups are accessible',()=>{
  const g=fresh(true),types=new Set();
  for(const v of g.s.cars.filter(c=>!c.traffic&&c.kind==='civil')){
    assert.ok(g.isClear(v.x,v.y,v.radius),v.id);take(g,v.id);types.add(v.type);
    assert.ok(g.exitCar())
  }
- assert.equal(types.size,20);
+ assert.equal(types.size,32);
  for(const item of Object.values(MC.book)){
    if(!item[2])continue;
    const q=MC.loc(item[2]);assert.ok(g.isClear(q.x,q.y,13),q.label)

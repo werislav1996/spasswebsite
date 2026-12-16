@@ -23,8 +23,9 @@ test('2.0 imports preserve slots and add each new collectible only once',()=>{
  const g=fresh(),save=g.snapshot();
  save.ammo=[0,12,8,-1,0];save.selected=2;save.pickups=save.pickups.filter(q=>!(q.kind>4));
  delete save.assets.tours;delete save.oldTown;
+ for(const field of ['kitVersion','recent','favorites','comments','marks'])delete save[field];
  assert.ok(g.restore(save));const s=reload(g);
- assert.deepEqual(s.ammo,[0,12,8,-1,0,-1,-1,-1,-1]);assert.equal(s.selected,2);
+ assert.deepEqual(s.ammo,[0,12,8,-1,0,...Array(MC.gear.length-5).fill(-1)]);assert.equal(s.selected,2);
  for(let k=5;k<=8;k++){
    const drops=s.pickups.filter(q=>q.kind===k);assert.equal(drops.length,1);
    assert.ok(!g.select(k));move(g,drops[0]);g.collect(.01);assert.equal(s.selected,k);

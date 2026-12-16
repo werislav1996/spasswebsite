@@ -23,10 +23,10 @@ root.installMartinExtras=function(MC){
  });
  const rooms={garage:'Laras Garage',shop:'Kiosk 24',loft:'Martin Lofts',club:'Dianas Club'};
  const services={
-   taxi:{name:'Taxizentrale',types:[3,17],route:['station','club'],pay:580,task:['Hol den Fahrgast ab','Bring den Gast zum Club']},
+   taxi:{name:'Taxizentrale',types:[3,17,25,32],route:['station','club'],pay:580,task:['Hol den Fahrgast ab','Bring den Gast zum Club']},
    fire:{name:'Feuerwehr',types:[15],route:['market','ally','dock'],pay:960,task:['Wasser am Markt fassen','Brandstelle sichern','Am Hafenwerk abmelden']},
    medic:{name:'Sanität',types:[16],route:['noodle','shelter'],pay:720,task:['Hol den Patienten ab','Fahr zum Spital']},
-   freight:{name:'Spätlieferung',types:[5,13,14],route:['garage','shop','pier'],pay:810,task:['Pakete einladen','Kiosk beliefern','Letztes Paket zum Pier']}
+   freight:{name:'Spätlieferung',types:[5,13,14,22,23,24,28,29],route:['garage','shop','pier'],pay:810,task:['Pakete einladen','Kiosk beliefern','Letztes Paket zum Pier']}
  };
  const secrets=[[534,479],[300,1540],[1170,252],[2670,782],[1714,1515],[1920,1660],[1050,2010],[2910,2280]];
  const ramps=[[838,360],[2800,1260],[1200,1550],[1610,1880]];
@@ -67,6 +67,9 @@ root.installMartinExtras=function(MC){
      s.cars.push({id:'fleet-'+m.id,type:m.id,kind:'civil',...game.safePlace(m,radius),angle:m.id%2?0:Math.PI/2,
        color:m.color,radius,speed:0,health:100,stun:0,damageCooldown:0,active:true,traffic:false,occupied:false,
        owned:false,route:[],routeIndex:0,path:[],pathTimer:0,brakeAt:0})
+     if(m.id>20){
+       const v=s.cars.at(-1);MC.Layout.park(v,MC.Layout.byID.get(v.id));v.away=!!s.oldTown;v.active=!s.oldTown
+     }
    }
    s.police.forEach((v,i)=>{v.unit=i;v.livery=v.chief?'chief':i===3?'motor':i===1||i===4?'van':'patrol';v.color=v.chief?'#bd9248':i===1||i===4?'#54728a':'#cbd1c6'});
    if(legacy&&s.mission.phase==='finale')s.mission.number=15;
@@ -116,7 +119,7 @@ root.installMartinExtras=function(MC){
  function service(game){
    if(game.s.oldTown)return;
    const s=game.s,c=game.currentCar();
-   if(!s.freePlay||s.job||s.contract||!c)return;
+   if(s.work||s.outing||!s.freePlay||s.job||s.contract||!c)return;
    return Object.keys(services).find(k=>services[k].types.includes(c.type))
  }
  function takeJob(game){
@@ -249,8 +252,8 @@ root.installMartinExtras=function(MC){
        const v=s.cars.find(c=>c.id===carID);
        if(!v||v.id===s.player.inCar||v.id==='classic'&&['classic','returnCar'].includes(s.mission.phase))continue;
        add(models[v.type].name+' abholen',0,d=>{
-         const car=d.cars.find(c=>c.id===carID),slot=MC.Layout.spare(d,car);
-         if(!slot)return 'Alle Stellplätze sind besetzt.';
+         const car=d.cars.find(c=>c.id===carID),slot=MC.Layout.spare(d,car,models[car.type].tail?car.id:null);
+         if(!slot)return models[car.type].tail?'Gespann zu lang · räume zuerst den markierten Heimatplatz.':'Alle Stellplätze sind besetzt.';
          MC.Driving.repair(car);MC.Layout.park(car,slot);Object.assign(car,{active:true,owned:true,traffic:false})
        })
      }
@@ -313,8 +316,9 @@ root.installMartinExtras=function(MC){
  }
  function map(canvas,s){
    const g=canvas.getContext('2d');
-   g.save();g.scale(canvas.width/3200,canvas.height/2400);g.textAlign='center';g.font='bold 64px Arial';
+   g.save();const {ox,oy,z}=canvas.mapFrame;g.translate(ox,oy);g.scale(z,z);g.textAlign='center';g.font='bold 64px Arial';
    const stamp=(x,y,col,icon)=>{g.fillStyle='#101d22';g.fillRect(x-34,y-42,68,70);g.fillStyle=col;g.fillText(icon,x,y+14)};
+   for(const p of MC.Region.places)stamp(p.door.x,p.door.y,'#f9d77e','F');
    for(const id of Object.keys(rooms)){const q=loc(id);stamp(q.x-35,q.y-15,'#f3c778','F')}
    ramps.forEach(([x,y],i)=>stamp(x,y,s.assets.jumps.includes(i)?'#97c5aa':'#ffd67e','»'));
    for(const v of s.cars)if(v.active&&!v.traffic&&[15,16,17,13].includes(v.type))stamp(v.x,v.y,'#b8e5f3',{15:'B',16:'S',17:'T',13:'L'}[v.type]);

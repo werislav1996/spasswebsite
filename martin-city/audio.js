@@ -33,12 +33,26 @@ const engines=[
  [55,91,30,2.15,352,5],  // Nacht-Taxi
  [73,99,45,2.61,604,4],  // Buggy
  [49,71,24,1.89,243,3],  // Rigi
- [31,53,17,1.58,173,4]   // Postauto
+ [31,53,17,1.58,173,4],  // Postauto
+ [29,45,14,1.58,155,5],[41,67,32,1.62,202,5],[33,53,19,1.43,182,5],
+ [97,130,63,2.55,640,2],[46,78,22,2.08,276,6],[76,146,57,2.34,610,6],
+ [39,67,23,1.83,232,4],[28,36,11,1.34,127,3],[34,48,17,1.55,165,4],
+ [53,61,21,1.41,313,2],[45,69,31,1.71,253,4],[56,92,36,2.14,385,5]
 ];
 const tones=[
  null,[223,63,.16,'triangle'],[336,77,.10,'triangle'],[160,48,.21,'sawtooth'],[470,86,.27,'sine'],
  [880,292,.16,'sine'],[659,987,.24,'triangle'],[494,1047,.11,'square'],[523,196,.38,'triangle']
 ];
+// Small original Web Audio motifs. Indexed by the same stable slots as saved inventory.
+tones.push(
+ [155,43,.22,'triangle'],[389,98,.08,'square'],[111,39,.25,'sawtooth'],
+ [201,38,.32,'sine'],[163,88,.18,'triangle'],[104,45,.105,'sawtooth'],
+ [121,69,.13,'sine'],[186,76,.17,'triangle'],[729,475,.16,'triangle'],
+ [119,152,.19,'sawtooth'],[297,182,.11,'triangle'],[420,206,.19,'sine'],
+ [702,843,.12,'sine'],[620,214,.21,'triangle'],[247,494,.18,'square'],
+ [330,660,.24,'triangle'],[258,81,.145,'triangle'],[162,41,.28,'triangle']
+);
+const fxVolume=()=>MC.Kit?.prefs.volume??1;
 function engineTone(car,spec){
  const [idle,accel,coast,harmonic,cutoff,gears]=engines[car.type]||engines[1];
  const rpm=clamp(car.speed/spec.max,0,1.1);
@@ -88,7 +102,7 @@ class Sound{
  }
  silence(){
    if(!this.ctx)return;
-   this.scene.stop();this.stopNotes();
+   this.scene.stop();this.stopNotes();this.kitAt=0;
    this.rev.gain.cancelScheduledValues(this.ctx.currentTime);this.rev.gain.value=0;
    this.next=this.road=this.rainAt=this.siren=this.rotorAt=this.rescueAt=0;
    if(this.state)this.state.broadcast=null
@@ -146,11 +160,23 @@ class Sound{
    const {x,y,gain,pan}=spatial(e,this.state);if(gain<.008)return;
    if(e.type==='rival'){this.scene.play('wood',.40*(this.state?.talk ? .48 : 1),{x,y,variant:.23});return}
    const [a,b,d,wave]=tones[e.id]||tones[1];
-   const ping=(from,to,dur,vol,after=0)=>this.note(from,to,dur,gain*vol,wave,after,false,pan);
+   const level=fxVolume();if(!level)return;
+   const variation=1+Math.sin((this.ctx?.currentTime??0)*17)*.043;
+   const ping=(from,to,dur,vol,after=0)=>this.note(from*variation,to,dur,gain*level*vol,wave,after,false,pan);
    if(e.type==='reload'){
      ping(a*.65,a,.083,.078);ping(a,a*1.25,.135,.09,.13);return
    }
-   ping(a,b,d,e.id===7?.065:.15);
+   ping(a,b,d,e.id===7?.065:.13);
+   const item=MC.gear[e.id];
+   if(item&&item.group!==7&&!item.close&&!item.toss){
+     if(this.ctx)this.texture(560+item.group*173,.085*gain*level,.065,.005,1.2);
+     ping(a*.73,b*.86,d*.82,.033,.08)
+   }
+   if(item?.cue==='swing'&&this.ctx)this.texture(535,.12*gain*level,.16,.02);
+   if(item?.n===25)ping(1475,1080,.22,.018,.06);
+   if(item?.cue==='buzz')ping(a*2,b*2,.21,.055,.04);
+   if(item?.cue==='cat')this.scene?.play('mew',.24*gain*level,{variant:.23});
+   if(item?.cue==='burger'||item?.cue==='cheese')ping(b,b*1.5,.17,.07,.1);
    if(e.id===5)ping(a*1.5,b*2,d,.074,.033);
    if(e.id===6)ping(a*.75,b,.11,.092,.117);
    if(e.id===7)for(let i=1;i<=3;i++)ping(a*(1+i/5),b*(1+i/7),.07,.032,.038*i);
@@ -183,20 +209,39 @@ class Sound{
      case 'pulse':case 'rival':case 'reload':this.arcadeSound(e);break;
      case 'charge':case 'recharge':this.arcadeSound({...e,type:'reload'});break;
      case 'patrolDoor':play('door',.36);if(e.chief)play('mrr',.39,{wait:.35});break;
+     case 'empty':if(fxVolume())this.note(176,92,.09,.06*fxVolume(),'triangle');break;
+     case 'found':if(fxVolume())this.note(740,1108,.24,.065*fxVolume(),'sine',.17);break;
+     case 'prop':
+       if(fxVolume()){
+         const glass=e.kind==='glass';
+         play(glass?'clink':'wood',.32*fxVolume(),{variant:.35});
+         if(glass)for(let j=0;j<4;j++)this.note(1430+j*357,890+j*185,.11,.025*fxVolume(),'sine',j*.04)
+       }
+       break;
+     case 'party':
+       if(fxVolume())for(let j=0;j<3;j++)this.note(295+j*65,710+j*80,.28,.029*fxVolume(),'triangle',j*.04);
+       break;
+     case 'rumble':if(fxVolume()){this.texture(220,.31*fxVolume(),.55,.025);this.note(88,34,.45,.18*fxVolume())}break;
+     case 'fizz':if(fxVolume())this.texture(e.id===20?990:2650,.1*fxVolume(),.73,.12);break;
      case 'item':
-       play('clink');
+       if(typeof e.kind==='number'&&!fxVolume())break;
+       play('clink',typeof e.kind==='number'?.38*fxVolume():.38);
        if(typeof e.kind==='number'){
-         const pitch=[0,440,494,587,659,740,784,880,988][e.kind]||494;
-         this.note(pitch,pitch*1.12,.12,.13,'triangle');
-         this.note(pitch*1.5,pitch*2,.19,.09,'sine',.085)
+         const pitch=392*2**((MC.gear[e.kind]?.n%12||0)/12);
+         this.note(pitch,pitch*1.12,.12,.13*fxVolume(),'triangle');
+         this.note(pitch*1.5,pitch*2,.19,.09*fxVolume(),'sine',.085)
        }else this.note(544,823,.24);
        break;
+     case 'arcHit':this.note(470,120,.09,.07,'triangle');break;
+     case 'arcOut':this.note(155,32,.58,.13,'sawtooth');break;
+     case 'clear':this.note(395,790,.35,.1,'sine');break;
      case 'mission':this.note(329,659,.31,.12,'triangle');break;
      case 'wanted':if(e.n===3)play('mrr',.6);if(e.n===2)play('reports',.45,{speech:true,wait:.47});break;
      case 'fail':this.result=e.reason||'Im Spital';break;
      case 'repair':play('garage',.43,{speech:true});break;
      case 'driver':play('oops',.35);break;
-     case 'door':case 'switch':play(e.type);break;
+     case 'door':play(e.type);break;
+     case 'switch':if(fxVolume())play('switch',.38*fxVolume(),{rate:.87+(e.id%6)*.05});break;
    }
  }
  engine(car,now,duck){
@@ -211,7 +256,7 @@ class Sound{
  }
  responders(s,now,duck){
    const level=duck?.33:1;
-   if(s.chopper&&s.chopper.active!==false&&now>=(this.rotorAt||0)){
+   if(s.chopper&&!s.chopper.fall&&s.chopper.active!==false&&now>=(this.rotorAt||0)){
      const {pan,gain}=spatial(s.chopper,s);
      if(gain>.01){
        for(let i=0;i<3;i++)this.note(74+i,36,.126,.121*gain*level,'triangle',i*.085,false,pan);
@@ -237,6 +282,15 @@ class Sound{
  }
  environment(s,car,now,duck){
    this.responders(s,now,duck);
+   if(now>=(this.localAt||0)&&!duck){
+     const district=s.oldTown?'Altstadt':MC.Metro.district(s.player);
+     this.localAt=now+5+Math.random()*4;
+     const tune=car?.type===31&&car.speed<10?[659,523,784,659,880]:({
+       Bahnhof:[440,659],Hafen:[142,118],Altstadt:[587,880,587],Seedorf:[185,138],
+       'Seebad Ost':[1047,1175],Markt:[660,587,554],Flugplatz:[493,622,739],Güterbahnhof:[217,172]
+     })[district];
+     if(tune)tune.forEach((f,i)=>this.note(f,f*.995,.32,car?.type===31?.034:car?.012:.024,'sine',i*.24))
+   }
    const gain=duck?.45:1;
    const wet=s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
    if(wet&&now>=this.rainAt){
@@ -254,7 +308,7 @@ class Sound{
    }
    if(s.wanted&&now>=this.siren){
      let d=850;
-     for(const v of s.police)if(v.active&&!v.officer)d=Math.min(d,MC.distance(v,s.player));
+     for(const v of s.police)if(v.active&&!v.officer&&!v.out)d=Math.min(d,MC.distance(v,s.player));
      const level=.077*gain*clamp(1-d/850,0,1);
      if(level>.003){
        this.note(493,821,.48,level);this.note(825,503,.53,level,'sine',.49)
@@ -273,6 +327,11 @@ class Sound{
        this.scene.play('water',.24*gain);this.note(136,134,.81,.046*gain,'triangle',.27);break;
      case 'Bahnhof':
        this.note(622,622,.39,.043*gain);this.note(466,466,.46,.043*gain,'sine',.21);break;
+     case 'Seebad Ost':this.scene.play('water',.19*gain);this.scene.play('bird',.094*gain,{wait:.55});break;
+     case 'Sihlauen':this.scene.play('water',.135*gain);this.scene.play('bird',.16*gain,{variant:.42});break;
+     case 'Rosenhang':this.note(524,523,.57,.044*gain);this.note(658,655,.6,.03*gain,'sine',.38);break;
+     case 'Messepark':this.note(178,129,.35,.032*gain,'triangle');this.note(265,226,.25,.045*gain,'triangle',.46);break;
+     case 'Markt':this.scene.play('clink',.09*gain,{variant:.32});this.scene.play('bird',.072*gain);break;
      case 'Werkhof':
        this.scene.play('clink',.14*gain,{room:.55,variant:.18});
        this.scene.play('clunk',.13*gain,{wait:.39});break;
@@ -342,6 +401,11 @@ class Sound{
    this.bulletin(s,channel,dialogue);
    const duck=dialogue||!!s.broadcast;
    this.engine(car,now,duck);this.environment(s,car,now,duck);
+   // Use short overlapping notes instead of a persistent motor node.
+   if(s.spin>0&&!car&&fxVolume()&&now>=(this.kitAt||0)){
+     this.kitAt=now+.065;
+     const hz=45+101*s.spin;this.note(hz,hz*.92,.115,fxVolume()*s.spin*(duck?.026:.06),'sawtooth')
+   }
    this.music.gain.setTargetAtTime(program?(dialogue?.21:duck?.42:.76):0,now,.065);
    if(program&&now>=this.next)this.musicStep(program,now)
  }

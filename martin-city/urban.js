@@ -74,7 +74,15 @@ function streets(g,s,map=false){
  if(map){g.restore();return}
  for(const road of roads){
    if(road.kind==='tram')continue;
-   const v=road.vertical,cross=v?r.horizontal:r.vertical;
+   const v=road.vertical,cross=roads.filter(q=>q.vertical!==v&&road.axis>=q.start&&road.axis<=q.end).map(q=>q.axis);
+   if(road.oneway){
+     for(let x=road.start+136;x<road.end-80;x+=184){
+       const y=road.axis,dir=road.oneway;
+       line(g,x-15*dir,y,x+14*dir,y,'#e7d7a1',4);
+       for(const sign of [-1,1])line(g,x+1*dir,y+sign*10,x+14*dir,y,'#e7d7a1',4)
+     }
+     continue
+   }
    for(let a=road.start+9;a<road.end-10;a+=36){
      if(cross.some(t=>Math.abs(t-a-10)<grid+35))continue;
      const p=L.point(road,a),q=L.point(road,Math.min(a+20,road.end));

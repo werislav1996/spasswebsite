@@ -18,6 +18,7 @@ root.installLayout=function(MC){
    v1360:[[389,766,-15],[920,1080,15]],h300:[[300,695,-29],[926,1270,27]],
    h850:[[310,693,24],[921,1260,-6]]
  };
+ for(const [key,extra] of Object.entries(MC.Metro.bends))bends[key]=[...(bends[key]||[]),...extra];
  function offset(vertical,axis,t){
    const lobes=bends[(vertical?'v':'h')+axis];
    if(lobes)for(const [start,end,amt] of lobes)if(t>start&&t<end)return amt*.5*(1-Math.cos(2*pi*(t-start)/(end-start)));
@@ -33,13 +34,14 @@ root.installLayout=function(MC){
    const old=r.width===138;
    const all=[];
    function add(vertical,axis,start,end,width,kind='road'){
-     const line={vertical,axis,start,end,width,kind,points:[]};
+     const line={vertical,axis,start,end,width,kind,oneway:vertical?0:axis===-1760?1:axis===734?-1:0,points:[]};
      for(let t=start;t<end;t+=12)line.points.push(point(line,t));
      line.points.push(point(line,end));all.push(line)
    }
    for(const x of r.vertical)add(true,x,0,old?1090:2360,r.width);
    for(const y of r.horizontal)add(false,y,0,old?1600:3200,old&&y===560?55:r.width,old&&y===560?'tram':'road');
    for(const q of r.passages)add(false,q.y===2325?2319:q.y,q.y===797?1690:q.x-q.length/2,2800,q.y===797?90:62,'passage');
+   if(!old)for(const [v,a,x,y,w] of MC.Metro.routes)add(!!v,a,x,y,w);
    cache.set(r,all);return all
  }
  function projection(line,p){
@@ -77,6 +79,8 @@ root.installLayout=function(MC){
    const yard=['LARAS GARAGE','HAFENWERK','STADTDEPOT','WESTHOF','AFTER HOURS'].includes(name);
    if(name==='Brunnen'){
      for(let i=0;i<16;i++)put(w/2+w/2*Math.cos(i*pi/8),h/2+h/2*Math.sin(i*pi/8))
+   }else if(b.style==='arena'||b.style==='reservoir'){
+     for(let j=0;j<36;j++)put(w/2+w/2*Math.cos(j*pi/18),h/2+h/2*Math.sin(j*pi/18))
    }else if(name==='NACHTMARKT'){
      put(70,0);put(w-34,0);put(w,35);put(w-23,h);put(0,h-8);put(0,86)
    }else if(name==='HAUPTBAHNHOF'){
@@ -97,8 +101,25 @@ root.installLayout=function(MC){
    }
    shapes.set(b,points);return points
  }
+ const blocks=new WeakMap();
+ function blocked(buildings,x,y,r){
+   let grid=blocks.get(buildings);
+   if(!grid||grid.length!==buildings.length){
+     grid=new Map();grid.length=buildings.length;
+     for(const b of buildings){
+       for(let i=Math.floor((b.x-70)/400);i<=Math.floor((b.x+b.w+70)/400);i++)
+         for(let j=Math.floor((b.y-70)/400);j<=Math.floor((b.y+b.h+70)/400);j++){
+           const k=i*128+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b)
+         }
+     }
+     blocks.set(buildings,grid)
+   }
+   const list=r>70?buildings:grid.get(Math.floor(x/400)*128+Math.floor(y/400));
+   return !!list&&list.some(b=>solid(b,x,y,r))
+ }
  function solid(b,x,y,r){
    if(x<=b.x-r||y<=b.y-r||x>=b.x+b.w+r||y>=b.y+b.h+r)return false;
+   if(b.stepY!==undefined&&Math.abs(y-b.stepY)+r<19)return false;
    const ring=outline(b);let inside=false;
    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
      const a=ring[j],v=ring[i],dx=v.x-a.x,dy=v.y-a.y;
@@ -138,12 +159,26 @@ root.installLayout=function(MC){
  for(const y of [1305,1441,1698])bay('garage-'+y,2111,y,270,126,52,1,'LARA');
  for(const y of [1328,1473,1620])bay('depot-'+y,1858,y,90,125,53,1,'P');
  bay('town-spare',1000,995,0,142,54);
+ for(const [route,,x,y,angle,name] of MC.Metro.bays){
+   bay('halt-'+x+'-'+y+'-'+angle,x,y,angle,146,56,1,name);bays.at(-1).legacy='line-'+route
+ }
+ MC.Region.bays(bay);
  const byID=new Map(bays.map(b=>[b.id,b]));
+ for(const b of bays)if(b.legacy)byID.set(b.legacy,b);
  function hull(c,pad=0){
    const m=MC.models[c.type]||c,dx=Math.cos(c.angle),dy=Math.sin(c.angle),l=m.len/2+pad,w=m.w/2+pad;
    return [[-l,-w],[l,-w],[l,w],[-l,w]].map(([a,b])=>({x:c.x+a*dx-b*dy,y:c.y+a*dy+b*dx}))
  }
+ function trailer(c){
+   const m=MC.models[c.type];if(!m?.tail)return;
+   const angle=c.tailAngle??c.angle,hitch=m.len/2+4,d=m.tail/2+4;
+   return {x:c.x-hitch*Math.cos(c.angle)-d*Math.cos(angle),y:c.y-hitch*Math.sin(c.angle)-d*Math.sin(angle),angle,len:m.tail,w:m.w-2}
+ }
  function overlaps(a,b,gap=0){
+   const ta=trailer(a),tb=trailer(b);
+   return intersects(a,b,gap)||!!(ta&&intersects(ta,b,gap)||tb&&intersects(a,tb,gap)||ta&&tb&&intersects(ta,tb,gap))
+ }
+ function intersects(a,b,gap=0){
    if(abs(a.x-b.x)>133+gap||abs(a.y-b.y)>133+gap)return false;
    const u=MC.models[a.type]||a,v=MC.models[b.type]||b;
    const cs=abs(Math.cos(a.angle-b.angle)),sn=abs(Math.sin(a.angle-b.angle));
@@ -154,13 +189,14 @@ root.installLayout=function(MC){
    return true
  }
  function clear(map,c,avoidRoad=true){
+   const back=trailer(c);if(back&&!clear(map,back,avoidRoad))return false;
    const ring=hull(c,3);
    for(let i=0;i<4;i++){
      const a=ring[i],v=ring[(i+1)%4];
      for(let j=0;j<=12;j++){
        const x=a.x+(v.x-a.x)*j/12,y=a.y+(v.y-a.y)*j/12;
-       if(x<29||y<29||x>(map.roads.width===138?1571:3171)||y>(map.roads.width===138?1087:2357)||
-        avoidRoad&&asphalt(map,x,y,2)||map.buildings.some(b=>solid(b,x,y,1)))return false
+       if(x<29||y<(map.roads.width===138?29:MC.Metro.minY+29)||x>(map.roads.width===138?1571:MC.Metro.width-29)||y>(map.roads.width===138?1087:2357)||
+        map.roads.width!==138&&MC.Metro.water(x,y,1)||avoidRoad&&asphalt(map,x,y,2)||blocked(map.buildings,x,y,1))return false
      }
    }
    return true
@@ -168,7 +204,7 @@ root.installLayout=function(MC){
  function available(s,b,type,skip,avoidRoad=true){
    const town=!!b.old,map=town===!!s.oldTown?s:s.offmap;
    const m=MC.models[type],c={x:b.x,y:b.y,angle:b.angle,type};
-   if(!map||m.len>b.maxLength||m.w>b.maxWidth||!clear(map,c,avoidRoad))return false;
+   if(!map||m.len+(m.tail?m.tail+8:0)>b.maxLength||m.w>b.maxWidth||!clear(map,c,avoidRoad))return false;
    const nearby=s.cars.filter(v=>v!==skip&&!!v.town===town&&(map===s?v.active:v.away)&&MC.distance(c,v)<150);
    if(nearby.some(v=>overlaps(c,v,7)))return false;
    return [1,-1].some(d=>{
@@ -186,13 +222,13 @@ root.installLayout=function(MC){
      const junctions=v?s.roads.horizontal:s.roads.vertical;
      for(const distance of [0,58,-58,103,-103,155,-155,210,-210,266,-266,325,-325]){
        const t=origin+distance;
-       if(t<85||t>line.end-85||junctions.some(i=>abs(t-i)<line.width/2+29+truck.len/2))continue;
+       if(t<line.start+85||t>line.end-85||junctions.some(i=>abs(t-i)<line.width/2+29+truck.len/2))continue;
        for(const side of [1,-1])for(const gap of [23,0,-18,-35]){
          const park=point(line,t,side*(line.width/2+gap));
          const merit=MC.distance(park,subject)+Math.max(0,20-gap)*1.7;
          if(merit>=score)continue;
          const dir=v?-side:side;
-         const from=clamp(t-dir*375,55,line.end-55);
+         const from=clamp(t-dir*375,line.start+55,line.end-55);
          const start=point(line,from,side*33);
          if(abs(t-from)<95||!game.segmentClear(park,start,21)||!game.segmentClear(park,subject,7))continue;
          const angle=Math.atan2(park.y-start.y,park.x-start.x),body={...park,type,angle};
@@ -213,7 +249,7 @@ root.installLayout=function(MC){
    }
  }
  function park(c,b){
-   delete c.course;Object.assign(c,{x:b.x,y:b.y,angle:b.angle,town:b.old,speed:0,bay:b.id})
+   delete c.course;delete c.tailAngle;Object.assign(c,{x:b.x,y:b.y,angle:b.angle,town:b.old,speed:0,bay:b.id})
  }
  function spare(s,c,preferred){
    const options=bays.filter(b=>b.old===!!s.oldTown&&(b.id===preferred||/^(garage-|depot-|town-spare)/.test(b.id)));
@@ -261,21 +297,21 @@ root.installLayout=function(MC){
      const v={...p,index:nodes.length,links:[]};
      ids.set(key,v);nodes.push(v);return v
    }
-   function link(a,b){
+   function link(a,b,dir=0){
      if(a===b||!game.segmentClear(a,b,9))return;
-     const d=MC.distance(a,b);a.links.push([b.index,d]);b.links.push([a.index,d])
+     const d=MC.distance(a,b);if(dir>=0)a.links.push([b.index,d]);if(dir<=0)b.links.push([a.index,d])
    }
    for(const l of roads(s)){
      if(l.kind==='tram')continue;
-     const cuts=l.vertical?r.horizontal:r.vertical;
-     const low=Math.max(l.start,58),high=l.end-42;
-     const samples=[low,...cuts.filter(t=>t>low&&t<high),high];
+     const cuts=roads(s).filter(c=>c.vertical!==l.vertical&&l.axis>=c.start&&l.axis<=c.end).map(c=>c.axis).sort((a,b)=>a-b);
+     const low=Math.max(l.start,l.vertical&&!s.oldTown?MC.Metro.minY+58:58),high=Math.min(l.end,l.vertical?(s.oldTown?1048:2325):(s.oldTown?1558:MC.Metro.width-58));
+     const samples=[low,...new Set(cuts.filter(t=>t>low&&t<high)),high];
      let prev;
      for(let i=1;i<samples.length;i++){
-       const a=samples[i-1],b=samples[i],n=Math.ceil((b-a)/60);
+       const a=samples[i-1],b=samples[i],n=Math.max(1,Math.ceil((b-a)/60));
        for(let j=0;j<=n;j++){
          const p=vertex(point(l,a+(b-a)*j/n));
-         if(prev)link(prev,p);prev=p
+         if(prev)link(prev,p,l.oneway);prev=p
        }
      }
    }
@@ -312,7 +348,14 @@ root.installLayout=function(MC){
  }
  function route(game,a,b){
    if(MC.distance(a,b)<175&&game.segmentClear(a,b,9))return [{x:b.x,y:b.y}];
-   const nodes=network(game);
+   const nodes=network(game),s=game.s;
+   const long=!!MC.models[game.currentCar()?.type]?.tail,snow=!s.oldTown&&(s.weather===6||s.work?.snow);
+   const barrier=!s.oldTown&&s.time%42<7;
+   function blockedEdge(a,b){
+     if(snow&&a.x>1840&&a.x<2350&&(a.y+2480)*(b.y+2480)<=0)return true;
+     if(barrier&&a.x>8950&&(a.y-68)*(b.y-68)<=0)return true;
+     return long&&a.x>410&&a.x<2790&&a.y>600&&a.y<1820&&!asphalt(s,a.x,a.y,-35)
+   }
    const closest=p=>{
      const sorted=nodes.map(n=>[n,MC.distance(p,n)]).sort((a,b)=>a[1]-b[1]);
      const choices=[];
@@ -330,7 +373,7 @@ root.installLayout=function(MC){
      let i=-1;
      for(const k of open)if(i<0||cost[k]<cost[i])i=k;
      open.delete(i);
-     for(const [j,d] of nodes[i].links)if(cost[j]>cost[i]+d){
+     for(const [j,d] of nodes[i].links)if(cost[j]>cost[i]+d&&(!(snow||long||barrier)||!blockedEdge(nodes[i],nodes[j]))){
        cost[j]=cost[i]+d;parent[j]=i;open.add(j)
      }
    }
@@ -341,6 +384,6 @@ root.installLayout=function(MC){
    for(let k=best;k>=0;k=parent[k])steps.push({x:nodes[k].x,y:nodes[k].y});
    return steps.reverse()
  }
- return {incident,route,arrival,roads,point,offset,nearest,projection,asphalt,outline,solid,bays,byID,hull,overlaps,clear,available,park,spare,init}
+ return {trailer,blocked,incident,route,arrival,roads,point,offset,nearest,projection,asphalt,outline,solid,bays,byID,hull,overlaps,clear,available,park,spare,init}
 };
 })(typeof window==='undefined'?module.exports:window);

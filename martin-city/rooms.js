@@ -8,6 +8,12 @@ const rooms={
  loft:{name:'MARTIN LOFTS',desk:'SCHREIBTISCH',wall:'#57463e',floor:'#8a6044',accent:'#efbc78',boxes:[[56,75,138,139],[447,86,119,60],[443,189,139,58],[465,290,92,47],[68,301,113,62],[552,349,41,43]]},
  club:{name:'DIANAS CLUB',desk:'BAR',wall:'#40263b',floor:'#393843',accent:'#ff9873',boxes:[[48,68,151,60],[442,68,151,60],[67,178,120,67],[452,178,120,67],[70,299,103,58],[472,283,95,89],[210,94,27,55],[403,94,27,55]]}
 };
+for(const [i,p] of (MC.Region?.places||[]).entries()){
+ rooms[p.id]={name:p.name.toUpperCase(),desk:p.desk.toUpperCase(),
+   wall:['#70432f','#375061','#485836','#474842','#386061'][i],
+   floor:['#a47b51','#9daba7','#aa895c','#78796d','#7c908a'][i],accent:['#f7d7a6','#aaf4f3','#fed76a','#ffc171','#c1ebd0'][i],
+   boxes:[[68,80,138,56],[447,80,133,56],[78,217,122,111],[452,217,122,111]]}
+}
 const counter=[237,105,166,45];
 function enter(id,game){
  const config=rooms[id];
@@ -338,9 +344,26 @@ function draw(canvas,r,game){
  const cy=Math.min(h*.5,usable-225*z);
  g.translate(w/2-320*z,cy-225*z);g.scale(z,z);
  roomShell(r,c);
- ({garage,shop,loft,club})[r.id](t,r,game);
+ if(r.id.startsWith('visit')){
+   const n=Number(r.id.slice(5));
+   rug(242,229,157,87,c.wall,c.accent);
+   for(const [x,y,w,h] of c.boxes){
+     block(x,y,w,h,'#553d2b');
+     if(n===0){box(x+6,y+5,w-12,h-10,'#342d29');for(let i=12;i<w-10;i+=15)dot(x+i,y+h*.62,7+Math.sin(i+t*7)*3,'#f29b48')}
+     if((n===1||n===3)&&y>160){
+       if(x<200){
+         for(let j=0;j<4;j++){box(x+7,y+8+24*j,w-14,18,'#282f32');box(x+10,y+9+24*j,w-21,11,'#70777a')}
+       }else{
+         box(x+6,y+6,w-12,h-12,'#343d41');for(let j=0;j<6;j++){const a=x+26+j%3*31,b=y+26+46*(j>>1);box(a-11,b-9,22,26,j%2?'#b76240':'#d7a451');box(a-6,b-15,12,5,'#1b2428')}
+       }
+     }else if(n===1||n===3){box(x+4,y+5,w-8,h-11,'#1f302e');for(let k=0;k<3;k++)text((n===1?'MC ':'S ')+(31+k)+'   '+String((Math.floor(MC.Transit.clock(game.s)/60)+k+(x<200?0:3))%24).padStart(2,'0')+':25',x+w/2,y+12+k*14,c.accent,10)}
+     if(n===2)for(let a=10;a<w-9;a+=16)for(let b=11;b<h-6;b+=15)dot(x+a,y+b,7,a%3?'#b74632':'#a4be53');
+     if(n===4){box(x+5,y+5,w-10,h-10,'#315c63');for(let i=12;i<w-6;i+=26){dot(x+i,y+h/2,10,'#e2764e');dot(x+i,y+h/2,6,'#315c63')}}
+   }
+   plant(85,370);plant(552,363)
+ }else ({garage,shop,loft,club})[r.id](t,r,game);
  if(r.id!=='loft')person(320+Math.sin(t*.8)*5,86,Math.PI/2+Math.sin(t*.7)*.13,0,
-   {garage:'#508674',shop:'#435971',club:'#c24232'}[r.id],r.id==='garage'?'#653e2e':'#342420',r.id);
+   {garage:'#508674',shop:'#435971',club:'#c24232'}[r.id]||c.accent,r.id==='garage'?'#653e2e':'#342420',r.id);
  block(...counter,r.id==='garage'?'#365563':'#734d38');
  box(240,109,160,25,r.id==='garage'?'#718284':'#b1835b');
  box(244,127,152,4,'#151a1d66');box(267,129,106,18,'#20232a');

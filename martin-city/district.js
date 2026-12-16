@@ -19,7 +19,7 @@ root.installDistrict=function(MC){
  const open=s=>s.freePlay||s.completed.includes(2);
  const townKeys=['roads','buildings','pedestrians','pickups'];
  function valid(s){
-   if(!s||s.oldTown!=null&&typeof s.oldTown!=='boolean'||!Array.isArray(s.ammo)||![5,9].includes(s.ammo.length)||!s.ammo.every(n=>Number.isInteger(n)&&n>=-1)||
+   if(!s||s.oldTown!=null&&typeof s.oldTown!=='boolean'||!Array.isArray(s.ammo)||![5,9,MC.gear.length].includes(s.ammo.length)||!s.ammo.every(n=>Number.isInteger(n)&&n>=-1)||
       !Number.isInteger(s.selected)||!(s.ammo[s.selected]>=0))return false;
    if(s.assets?.tours!==undefined&&(!Array.isArray(s.assets.tours)||s.assets.tours.some((id,i)=>tours[i]?.id!==id)))return false;
    if(s.travelGoal&&!A.gates.some(g=>g.id===s.travelGoal))return false;
@@ -38,7 +38,7 @@ root.installDistrict=function(MC){
  function init(game){
    const s=game.s;s.oldTown=!!s.oldTown;s.assets.tours??=[];
    if(s.oldTown)A.initTransit(s);
-   while(s.ammo.length<MC.gear.length)s.ammo.push(-1);
+   MC.Kit.init(s);
    const pickups=s.oldTown?s.offmap.pickups:s.pickups;
    for(const [x,y,kind] of [[482,555,5],[2307,523,6],[1774,1600,7],[1450,1980,8]]){
      if(!pickups.some(v=>v.kind===kind))pickups.push({x,y,kind,wait:0})
@@ -55,11 +55,11 @@ root.installDistrict=function(MC){
  const gate=s=>A.gates.find(g=>distance(s.player,s.oldTown?g.old:g.main)<88);
  function locked(s){
    if(!open(s))return 'Nach der Übergabe am Nachtmarkt verfügbar.';
-   if(s.wanted)return 'Erst die Fahndung abwarten.';
+   if(s.wanted&&gate(s)?.id==='ferry')return 'Die Fähre wartet bis nach der Fahndung.';
    if(s.serviceStop||s.vault)return 'Einen Moment bitte.';
    if(['classic','returnCar'].includes(s.mission.phase))return 'Bring zuerst den Oldtimer zurück.';
    if(s.tour)return 'Schliess den Ausflug ab oder beende ihn im Pausenmenü.';
-   if(s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
+   if(s.work||s.outing||s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
    return ''
  }
  function label(s){
@@ -76,6 +76,7 @@ root.installDistrict=function(MC){
  }
  function cross(game){
    const s=game.s,g=gate(s),car=game.currentCar(),reason=locked(s);
+   if(car&&MC.models[car.type].tail){game.msg("Gespann zu lang · steige aus und nimm die Fähre zu Fuss.");return false}
    if(!g||reason||car?.speed>45||g.id==='ferry'&&!A.ferryOpen(s)){
      game.msg(reason|| (car?.speed>45?'Bitte anhalten':'Warte, bis die Rampe offen ist.'));return false
    }
@@ -94,8 +95,8 @@ root.installDistrict=function(MC){
    }
    if(car){Object.assign(car,point,{angle});Driving.reset(car)}
    Object.assign(s.player,point,{angle,safe:2});s.camera={...point};
-   s.shots=[];s.skids=[];s.fx=[];s.wrecks=[];s.entry=null;s.talk=null;s.travelGoal=null;
-   MC.Streets.reset(game);
+   s.shots=[];s.skids=[];s.fx=[];s.wrecks=[];s.entry=null;s.talk=null;s.pin=null;s.travelGoal=null;
+   MC.Streets.reset(game);MC.Spectacle.init(s);MC.Pursuit.transfer(game);
    if(s.oldTown&&!s.assets.visited){
      s.assets.visited=true;s.scene={town:true,who:'martin',title:'Altstadt',left:3.5,line:'Zum Markt geht’s unter den Arkaden durch. Diana wartet dort schon.'}
    }
