@@ -1,0 +1,393 @@
+/* Campaign board and debriefing share the cabinet's original type and palette. */
+#selectScreen {
+  --board: min(1060px, 95vw, 128vh);
+  background:
+    linear-gradient(180deg, #071617e8, #112521ee), repeating-linear-gradient(45deg, #49533c 0 2px, #324a39 2px 12px);
+  padding: 18px 2.5vw;
+  justify-content: safe center;
+  gap: 10px;
+  touch-action: pan-y;
+}
+#selectScreen > * {
+  flex-shrink: 0;
+}
+#selectScreen .screen-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--board);
+  margin: 0;
+  border-bottom: 2px solid #ffdb7244;
+  padding-bottom: 12px;
+}
+#selectScreen h2 {
+  font: clamp(20px, 2.4vw, 32px) var(--ui);
+  margin: 0;
+  color: var(--gold);
+}
+#selectScreen .screen-heading small {
+  font: 18px var(--body);
+  letter-spacing: 1px;
+  color: #dbe6c8;
+}
+#missionRoster {
+  width: var(--board);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+#missionRoster .mission-card {
+  border: 2px solid #627565;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px #0d1816;
+  background: #1c2f27;
+  min-height: 0;
+  align-items: stretch;
+  transform: none;
+}
+#missionRoster .mission-card.selected {
+  border-color: #ffda56;
+  box-shadow:
+    0 0 0 2px #e3882c,
+    0 5px #953712;
+}
+#missionRoster .mission-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2.1;
+  filter: saturate(0.94);
+  object-fit: cover;
+}
+#missionRoster .mission-card-copy {
+  position: relative;
+  inset: auto;
+  display: flex;
+  gap: 3px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 7px 10px;
+  background: #172c28;
+  min-height: 0;
+}
+#missionRoster .selected .mission-card-copy {
+  background: #574020;
+}
+#missionRoster .mission-card-copy strong {
+  font: 900 clamp(15px, 1.6vw, 21px)/1.08 var(--body);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+#missionRoster .mission-card-copy small {
+  font: 16px/1.1 var(--body);
+  color: #bfd1b2;
+  letter-spacing: 0.4px;
+}
+#missionRoster .mission-index {
+  top: 7px;
+  left: 7px;
+  font-size: 13px;
+  background: #172522db;
+  padding: 5px;
+  z-index: 1;
+}
+#missionRoster .mission-pilot {
+  display: none;
+}
+#missionRoster .cleared .mission-index {
+  color: #abed84;
+}
+#missionRoster .rush {
+  background: repeating-linear-gradient(-45deg, #1c302c 0 10px, #1f3631 10px 20px);
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  padding: 7px;
+}
+#missionRoster .rush strong {
+  font: clamp(13px, 1.5vw, 19px) var(--ui);
+  color: var(--gold);
+}
+#missionRoster .rush small {
+  font: 16px var(--body);
+  color: #e0d8ac;
+}
+#missionRoster .rush:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+#missionRoster .rush b {
+  font: clamp(24px, 4vw, 50px) var(--ui);
+  color: #f98949;
+}
+#missionBriefing {
+  width: var(--board);
+  max-width: none;
+  margin: 5px 0 0;
+  min-height: 0;
+  padding: 12px 4px 5px;
+  border-top: 1px solid #718260;
+  text-align: left;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 4px 20px;
+}
+#missionBriefing b {
+  font: 22px/1.1 var(--body);
+  color: #ffdd73;
+}
+#missionBriefing p {
+  grid-row: 2;
+  font: 18px/1.2 var(--body);
+  margin: 0;
+  color: #d7e3ce;
+}
+#missionBriefing span {
+  font: 17px/1.2 var(--body);
+  text-align: right;
+}
+#briefBest {
+  color: #ffcf65;
+}
+#briefChallenge {
+  color: #bbe3be;
+}
+.campaign-actions {
+  width: var(--board);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+}
+.campaign-actions button {
+  margin: 0;
+}
+#selectStart {
+  font-size: 17px;
+  padding: 12px 21px;
+  min-height: 48px;
+}
+#skin {
+  color: #b8eeda;
+}
+#combo {
+  position: absolute;
+  top: 17%;
+  left: 4%;
+  z-index: 6;
+  font: 20px var(--ui);
+  color: #ffdc4c;
+  text-shadow: 2px 3px #37261b;
+  pointer-events: none;
+}
+#objective {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 10%;
+  font: 18px var(--body);
+  color: #fff5c3;
+  background: #122928de;
+  border-left: 4px solid #ffcc4a;
+  padding: 4px 10px;
+  max-width: 63%;
+  text-align: center;
+  z-index: 5;
+  pointer-events: none;
+}
+#resultScreen {
+  justify-content: safe center;
+  touch-action: pan-y;
+}
+#resultScreen .result-panel {
+  flex-shrink: 0;
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+}
+#resultScreen h2 {
+  font-size: clamp(18px, 2vw, 28px);
+}
+#resultScreen .result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 14px;
+  margin: 12px auto;
+}
+#resultScreen .result-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: center;
+  padding: 3px;
+  justify-content: center;
+  align-items: center;
+}
+#resultScreen .result-stats dd {
+  font: 15px var(--ui);
+  margin: 0;
+}
+#resultScreen .result-stats dt {
+  font: 15px var(--body);
+  color: #c0d4b3;
+}
+#credits {
+  padding: 9px 0;
+  border-block: 1px solid #73826a;
+  color: #ffdf87;
+  font-size: 18px;
+  line-height: 1.35;
+  margin-bottom: 9px;
+}
+#credits img {
+  width: 33px;
+  height: 33px;
+  object-fit: contain;
+  vertical-align: middle;
+  margin-right: 9px;
+}
+#credits div {
+  margin: 4px auto;
+  text-align: left;
+  max-width: 390px;
+}
+#resultScreen .record {
+  color: #ffdb47;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #selectScreen {
+    --board: 94vw;
+    gap: 8px;
+    padding: 14px 3vw;
+  }
+  #selectScreen .screen-heading small {
+    font-size: 13px;
+  }
+  #missionRoster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #missionRoster .mission-art {
+    aspect-ratio: 2.7;
+  }
+  #missionRoster .mission-card-copy {
+    padding: 4px 7px;
+  }
+  #missionRoster .mission-card-copy strong {
+    font-size: 17px;
+  }
+  #missionRoster .mission-card-copy small {
+    font-size: 13px;
+  }
+  #missionRoster .mission-index {
+    top: 3px;
+    left: 3px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  #missionBriefing {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding-top: 7px;
+  }
+  #missionBriefing p,
+  #missionBriefing span {
+    font-size: 15px;
+    text-align: left;
+  }
+  #missionBriefing b {
+    font-size: 18px;
+  }
+  #selectStart {
+    font-size: 13px;
+    padding: 10px 8px;
+    min-height: 42px;
+  }
+  .campaign-actions .text-button {
+    font: 15px var(--body);
+    padding: 8px 2px;
+  }
+  #objective {
+    bottom: auto;
+    top: calc(var(--stage-y) + var(--stage-h) - 27px);
+    font-size: 13px;
+  }
+  #combo {
+    font-size: 13px;
+    top: calc(var(--stage-y) + 12px);
+  }
+  #resultScreen .result-stats dd {
+    font-size: 12px;
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  #selectScreen {
+    --board: min(95vw, 900px);
+    gap: 6px;
+    padding: 7px 2vw;
+  }
+  #selectScreen .screen-heading {
+    padding-bottom: 4px;
+  }
+  #selectScreen h2 {
+    font-size: 17px;
+  }
+  #missionRoster {
+    gap: 7px;
+  }
+  #missionRoster .mission-art {
+    height: clamp(36px, 13vh, 77px);
+    aspect-ratio: auto;
+    object-position: center 57%;
+  }
+  #missionRoster .mission-card-copy {
+    padding: 4px 6px;
+    gap: 1px;
+  }
+  #missionRoster .mission-card-copy strong {
+    font-size: 15px;
+  }
+  #missionRoster .mission-card-copy small {
+    font-size: 12px;
+  }
+  #missionRoster .mission-index {
+    top: 3px;
+    left: 3px;
+    font-size: 10px;
+    padding: 3px;
+  }
+  #missionRoster .rush {
+    gap: 4px;
+  }
+  #missionRoster .rush b {
+    display: none;
+  }
+  #missionBriefing {
+    margin: 0;
+    padding: 4px 0 0;
+    gap: 2px 10px;
+  }
+  #missionBriefing b {
+    font-size: 16px;
+  }
+  #missionBriefing p,
+  #missionBriefing span {
+    font-size: 14px;
+  }
+  #selectStart,
+  .campaign-actions .text-button {
+    font-size: 12px;
+    min-height: 32px;
+    padding: 6px 9px;
+  }
+  #objective {
+    bottom: 15%;
+    font-size: 14px;
+  }
+  #combo {
+    font-size: 13px;
+    top: 23%;
+  }
+}
