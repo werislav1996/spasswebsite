@@ -1,0 +1,212 @@
+/* The night skyline and the Jersey lettering are shared with the original menu. */
+#menu {padding:20px 28px; align-items:safe center; font-family:Pixel,monospace; color:#fff0c5}
+#menu .menu-card {
+  --gap:clamp(12px,2vh,23px);
+  width:min(1010px,92vw,141vh); display:grid; grid-template-columns:minmax(0,43fr) minmax(0,57fr);
+  grid-template-rows:auto auto auto auto; column-gap:24px;row-gap:var(--gap);text-align:left;
+  align-items:start;isolation:isolate
+}
+#menu #town {position:fixed}
+#menu .night-sign,#worlds,#menu .menu-bottom {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+#menu .night-sign {align-self:auto;gap:15px;padding:0 5px}
+#app #intro-title {font-size:clamp(48px,8.8vh,92px);display:flex;align-items:center;gap:14px}
+#menu #intro-title .mascot {width:1.48em; display:block; margin:0}
+#menu #campaign-intro {margin:0 0 4px; font:normal clamp(19px,2.8vh,28px)/1.1 Pixel,monospace; letter-spacing:.015em; color:#ffe5aa}
+#journey {display:block;border:2px solid #150f2a;background:#342645;accent-color:#ffbc69;width:100%;height:12px}
+#journey::-webkit-progress-bar{background:#382641}
+#journey::-webkit-progress-value {background:#ffbd63;box-shadow:inset 0 2px #fff4aa}
+#worlds {gap:7px}
+#worlds button {display:flex;align-items:center;gap:9px;justify-content:center;flex:1;min-width:0;padding:7px;color:#ebdbda;
+  background:#302344;border:2px solid #70506a;box-shadow:0 4px #1c122d;min-height:49px}
+#worlds span {color:var(--tab);font-size:25px}
+#worlds small {font-size:clamp(16px,1.45vw,21px);line-height:1}
+#worlds [aria-pressed=true],#worlds button:hover {border-color:var(--tab);background:#58334a;color:white}
+#worlds [aria-pressed=true]{box-shadow:inset 0 -4px var(--tab),0 4px #1c122d}
+#menu .atlas,#menu .postcard {width:100%;min-width:0;align-self:stretch;background:#261a36f7;border:3px solid #190f26;box-shadow:0 5px #110d20,inset 0 0 0 2px #926076}
+#menu .atlas {padding:clamp(12px,2.1vh,23px);display:flex;flex-direction:column}
+#menu .postcard {padding:7px;display:flex;flex-direction:column}
+#menu h2 {font:normal clamp(25px,3.65vh,39px)/1 Pixel,monospace;letter-spacing:0;margin:0;color:var(--accent)}
+#menu #flat {display:flex;flex-direction:column;gap:7px;background:none;margin:15px 0;padding:0;box-shadow:none;border:0;width:auto;flex:1}
+#flat::before,#flat::after {display:none}
+#flat .route {flex:1 1 0;display:flex;align-items:center;gap:12px;text-align:left;min-height:49px;
+  border:2px solid #69455d;background:#3b2946;color:#f9e5cc;box-shadow:0 3px #190e26;
+  padding:6px 12px;line-height:.95;font-size:clamp(20px,2.85vh,29px)}
+#flat .route b {font-size:.88em;font-weight:400;opacity:.68}
+#flat .route[aria-current=true],#flat .route:hover {background:#654150;border-color:var(--accent);color:white}
+#flat .route[aria-current=true]{box-shadow:inset 4px 0 var(--accent),0 3px #190e26}
+.padlock {color:#cab4cb;width:21px;height:21px;flex:none;margin-left:auto}
+.paws {display:inline-flex;gap:3px;margin-left:auto;flex:none;vertical-align:middle}
+.paws svg{width:19px;height:19px;color:#8b7184;opacity:.63}
+.paws .lit {color:#ffcf72;opacity:1}
+#result-stars .paws svg{width:37px;height:37px;color:#98655c}
+#result-stars .paws .lit{color:#a84f33}
+#menu #btn-stage-shortcut {font-size:22px;margin:0;min-height:44px;text-align:center}
+#menu #btn-stage-shortcut::before {content:'› ';color:#ffe7a1}
+#postcard {width:100%;aspect-ratio:16/9;height:auto;display:block;background:#171329;outline:2px solid #190f26}
+#menu .preview-text{padding:12px 14px 10px;display:flex;flex-direction:column;flex:1}
+#menu #synopsis {font:normal 21px/1.04 Pixel,monospace;margin:5px 0 9px;color:#fff0d6}
+#menu #level-meta,#menu #menu-best {font:normal 18px/1.1 Pixel,monospace;white-space:pre-wrap;color:#d8b9cb;margin:0 0 6px}
+#menu #menu-best {color:#ffd583;margin-bottom:12px}
+#menu #btn-start {margin:auto 0 0;width:100%;min-height:49px;padding:9px;font-size:25px}
+#menu #btn-start:disabled{filter:saturate(.5);opacity:.68}
+#menu .menu-bottom {margin:0 auto;padding:0 7px;width:100%;border:none}
+#menu .menu-bottom :is(button,a){font-size:21px;padding:0 4px;min-height:40px;display:flex;align-items:center}
+#app #btn-repeat {margin:10px auto 0;min-height:40px;display:block;text-decoration:underline}
+#guide-level {padding:9px 12px;background:#f3c786;font-weight:bold}
+#minimap {position:absolute;z-index:17;left:9px;top:9px;width:clamp(100px,15vw,182px);aspect-ratio:16/9;
+  border:2px solid #e2a568;touch-action:manipulation;cursor:crosshair;box-shadow:0 3px #120e26;opacity:.94}
+#app .skill-rack {display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;gap:7px;
+  scrollbar-width:thin;scrollbar-color:#ffc074 #351e39;justify-content:safe center;touch-action:pan-x}
+#app .skill-rack .skill-button {scroll-snap-align:start;display:grid;flex:1 0 102px;min-width:102px;max-width:215px;
+  grid-template-columns:1fr 1fr;grid-template-rows:28px 20px;column-gap:7px;row-gap:0;padding:4px 6px;
+  justify-content:center;align-content:center;align-items:center;min-height:54px}
+#app .skill-rack .skill-icon {grid-row:1;grid-column:1;width:26px;height:26px;margin:0;justify-self:end}
+#app .skill-rack .skill-copy {grid-row:2;grid-column:1/-1;text-align:center;align-items:center}
+#app .skill-rack .skill-copy strong {font-size:19px;white-space:nowrap;line-height:1}
+#app .skill-rack .skill-copy span,#app .skill-rack .skill-stock span{display:none}
+#app .skill-rack .skill-stock {grid-row:1;grid-column:2;margin:0;justify-self:start;border:none;padding:0;min-width:0}
+#app .skill-rack .skill-stock b {font:normal 26px/1 Pixel,monospace}
+#app .skill-rack .skill-button:disabled{opacity:.54}
+#app .skill-button .keycap {top:2px;left:2px;color:#e7ae83;border:0}
+#app .level-label {min-width:0}
+#stage-name {max-width:26vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+#app .toast {pointer-events:none;white-space:normal;line-height:1.15;max-width:min(600px,90%);text-align:center}
+@media(max-width:1100px) {
+  #worlds button{flex-direction:column;gap:0;padding:3px}
+  #flat .route{font-size:21px;gap:8px;padding:5px 9px}
+  #menu .menu-card{width:min(970px,94vw);column-gap:14px}
+}
+@media(max-width:720px) and (orientation:portrait) {
+  #menu {padding:12px 12px 22px}
+  #menu .menu-card {display:flex;flex-direction:column;width:min(100%,490px);gap:12px}
+  #menu .night-sign {width:100%;padding-right:55px;flex-wrap:wrap;gap:8px;justify-content:flex-start}
+  #app #intro-title {font-size:47px;gap:7px}
+  #menu #campaign-intro {font-size:19px;margin:0}
+  #menu .night-sign>div {width:100%;display:flex;align-items:center;gap:10px;white-space:nowrap}
+  #journey{height:10px}
+  #worlds{gap:4px;width:100%}
+  #worlds button{padding:4px 0;min-height:45px}
+  #worlds small{display:none}
+  #worlds span{font-size:23px}
+  #menu h2{font-size:26px}
+  #menu .atlas{padding:12px}
+  #menu #flat{margin:9px 0 4px;gap:5px}
+  #flat .route{min-height:44px;font-size:21px}
+  #menu #btn-stage-shortcut{min-height:40px;font-size:20px}
+  #menu .postcard{padding:6px}
+  #menu .preview-text{padding:10px 8px 7px}
+  #menu #synopsis{font-size:19px}
+  #menu #level-meta,#menu #menu-best{font-size:17px}
+  #menu .menu-bottom{margin:0}
+  #app .skill-rack .skill-button{flex-basis:96px;min-width:96px}
+  #app .skill-rack .skill-copy strong{font-size:17px}
+  #app .skill-rack{scrollbar-width:none}
+}
+@media(max-height:560px) and (orientation:landscape) {
+  #menu {padding:10px 24px 12px}
+  #menu .menu-card {width:min(95vw,890px);gap:9px 12px}
+  #app #intro-title{font-size:41px}
+  #menu .night-sign{padding-right:60px}
+  #worlds button{flex-direction:row;padding:3px 0;min-height:41px;gap:4px}
+  #worlds small{font-size:16px}
+  #worlds span{font-size:19px}
+  #menu .atlas{padding:10px}
+  #menu #flat {margin:8px 0 4px;gap:4px}
+  #flat .route{min-height:42px;font-size:19px;padding:4px 6px}
+  #menu h2{font-size:24px}
+  #menu #btn-stage-shortcut{font-size:19px}
+  #menu #postcard {max-height:36vh;aspect-ratio:auto}
+  #menu .preview-text{padding:7px}
+  #menu #synopsis{font-size:17px;margin:3px 0}
+  #menu #level-meta,#menu #menu-best{font-size:16px;margin-bottom:4px}
+  #menu #btn-start{min-height:44px;padding:6px}
+  #app .skill-rack{scrollbar-width:none}
+  #app .skill-rack .skill-button{flex-basis:95px;min-width:95px}
+  #app .skill-rack .skill-copy strong{font-size:17px}
+  #minimap {width:89px}
+}
+@media(max-width:730px) and (orientation:landscape){#worlds small{display:none}}
+@media(max-width:380px){#app #intro-title{font-size:39px}}
+
+#app .deck-label {max-width:180px;gap:5px}
+#app .deck-label>span:last-child{font:normal 17px/1.05 Pixel,monospace;max-width:175px;color:#efc8a7}
+#app .deck-label .eyebrow{font:normal 18px/1 Pixel,monospace;color:#ffda86}
+#app #btn-cycle-follow{grid-column:1/-1;width:auto;min-height:44px;height:44px;padding:0 6px;font:18px/1 Pixel,monospace}
+#app #btn-cycle-follow:disabled{display:none}
+#app .route:focus-visible{outline:2px solid #fff2c1;outline-offset:1px}
+#app .level-label {flex-shrink:1}
+#app #minimap{image-rendering:auto}
+#app .skill-button[data-skill=stop] .skill-copy strong {white-space:nowrap}
+@media(max-width:900px){
+  #app .rescue-meter .hud-label {font-size:0;line-height:1.1}
+  #app #hud-goal {display:inline-block;font-size:12px;margin:0;color:#ffce7d}
+  #app #remaining {display:none}
+  #app .rescue-meter{min-width:59px}
+  #app #btn-help{display:grid}
+}
+@media(max-width:720px) and (orientation:portrait){
+  #menu #flat {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0 2px}
+  #menu #flat:has(.route:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+  #flat .route{flex-direction:column;justify-content:center;gap:2px;min-height:54px;font-size:25px;position:relative}
+  #flat .route b{opacity:1}
+  #flat .route>span:not(.paws){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #flat .paws,#flat .padlock{margin:0;gap:1px}
+  #flat .paws svg,#flat .padlock{width:14px;height:14px}
+  #menu .atlas {padding-bottom:4px}
+  #menu #btn-stage-shortcut{min-height:44px}
+  #app .skill-rack .skill-button{touch-action:pan-x}
+  #app .mission-hud{gap:12px}
+  #app .level-label{max-width:none}
+  body[data-lesson] #app .level-label #stage-name{display:none}
+}
+@media(orientation:landscape) and (max-height:560px){
+  #app #btn-cycle-follow{grid-column:auto;min-width:59px;max-width:85px;height:48px}
+  #app .camera-controls:has(#btn-cycle-follow:enabled){grid-template-columns:repeat(4,48px) 62px}
+  #app .brand{display:none}
+  #app .mission-hud{margin:0 auto 0 0}
+  #app .skill-rack .skill-button{touch-action:pan-x}
+  #app .scene-navigation{padding-right:12px}
+  #app .room-picker{flex:1}
+  #app .toast {max-width:min(500px,65%);font-size:13px;line-height:1.15}
+}
+@media(max-width:360px){
+  #app .mission-hud{gap:7px}
+  #app .skill-rack .skill-button{min-width:86px;flex-basis:86px}
+  #app .skill-rack .skill-copy strong{font-size:16px}
+  #flat .paws svg{width:11px}
+  #menu .night-sign {padding-right:45px}
+}
+
+
+#app .skill-button.releasing::after{content:"";grid-area:1/1;justify-self:end;border:9px solid transparent;border-left:15px solid #c6f6a9;border-right:0;margin-right:5px}
+#app #result-bonus-line{background:#f3ce8d;border-color:#c9835b;color:#753a3c}
+#app #result-bonus-line strong{color:#753a3c}
+#app #result-bonus-line svg{color:#913f36}
+#menu .menu-bottom :is(button,a){text-shadow:1px 2px #160e26,0 0 5px #160e26;background:#17132dc9;padding:1px 10px}
+#menu #campaign-intro{text-shadow:1px 2px #160e26,0 0 6px #160e26}
+#app .route,#app .skill-rack{position:relative}
+@media(orientation:landscape) and (max-height:560px){
+  #menu .menu-card{gap:6px 12px}
+  #menu #flat{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;flex:none}
+  #flat .route{flex-direction:column;min-height:54px;align-items:center;justify-content:center;font-size:25px;gap:3px}
+  #flat .route>span:not(.paws){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  #flat .paws,#flat .padlock{margin:0;gap:1px}
+  #flat .paws svg,#flat .padlock{width:12px;height:12px}
+  #menu .atlas{align-self:start}
+  #menu .postcard{grid-column:2;grid-row:3/5}
+  #menu .menu-bottom{grid-column:1;grid-row:4;align-self:end;flex-wrap:wrap}
+  #menu #postcard{max-height:26vh}
+  #menu #level-meta{font-size:15px}
+  #menu #menu-best{font-size:15px;margin:1px 0 6px}
+  #menu #synopsis{font-size:16px}
+  #menu #btn-start{font-size:19px}
+  #menu .menu-bottom :is(button,a){font-size:17px}
+}
+@media(max-width:380px) and (orientation:portrait){
+  #menu #campaign-intro{font-size:16px}
+  #menu .menu-card{gap:7px}
+  #menu #level-meta,#menu #menu-best,#menu #synopsis{font-size:16px}
+  #menu h2{font-size:22px}
+  #menu #postcard{max-height:20vh}
+  #menu #btn-start{font-size:20px}
+}

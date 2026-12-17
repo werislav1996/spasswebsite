@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0c1d29">
-  <meta name="description" content="Teddlings: 20 kleine Teds, drei Werkzeuge und ein sehr verlockender Kühlschrank. Baue deiner Katzenherde einen Weg zum Futternapf. Ein kurzes Rätselspiel für PC und Android.">
+  <meta name="description" content="Teddlings – Rette die Katzen in 30 handgebauten Rätseln durch sechs Welten. Mit Pfötchenschule, Rücksprung und neun Befehlen.">
   <title>Teddlings · Alle zum Futternapf</title>
   <style>
 /* @TD:UI — an original command deck for a very hungry cat colony. */
@@ -493,17 +493,6 @@ body[data-mode=menu] #app #btn-sound{background:#222046;border:2px solid #a695c5
 #intro-title{margin:0;color:#fff4bc;line-height:.82;font-size:min(9.2vw,110px);paint-order:stroke fill;-webkit-text-stroke:.065em #22122c;text-shadow:0 .055em #ed9356,0 .11em #9b4549,0 .15em #170f27;white-space:nowrap}
 #intro-title canvas,.sleeping-cat{display:block;width:46%;margin:auto auto -1%;image-rendering:pixelated}
 #campaign-intro{font:normal clamp(20px,2.5vw,32px)/1 Pixel,monospace;letter-spacing:.045em;color:#ffe39f;margin:7% 0;text-shadow:2px 2px #19132d}
-#flat{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:8px;background:#462838;border:4px solid #1c112a;box-shadow:inset 0 0 0 3px #a86243,0 6px #28152d,0 11px #130e25;margin-top:14%}
-#flat:before{content:"";position:absolute;inset:-22% -4% 100%;background:repeating-linear-gradient(0deg,#592039 0 5%,#af4143 5% 18%,#e56d4f 18% 23%);clip-path:polygon(0 100%,0 83%,4% 83%,4% 64%,8% 64%,8% 45%,12% 45%,12% 26%,16% 26%,16% 7%,84% 7%,84% 26%,88% 26%,88% 45%,92% 45%,92% 64%,96% 64%,96% 83%,100% 83%,100% 100%);box-shadow:inset 0 -6px #461d34}
-#flat:after{content:"";position:absolute;bottom:112%;right:12%;width:6%;height:12%;background:linear-gradient(#f8a568 0 13%,#5d293a 13% 24%,#a74c40 24%);border:3px solid #431f33;z-index:-1}
-.room-tile{position:relative;min-width:0;cursor:pointer;padding:0 0 6px;border:0;box-shadow:0 0 0 2px #23132a;background:#412636;color:#ffedbd;font-size:clamp(21px,2.4vw,32px);text-align:center;line-height:1}
-.room-tile canvas{display:block;width:100%;height:auto;image-rendering:pixelated;margin:0 0 4px}
-.room-tile small{display:block;font:normal clamp(16px,1.45vw,21px)/1.1 Pixel,monospace;color:#f6b880;letter-spacing:.02em}
-.room-tile:disabled{opacity:1;cursor:default;background:#302338;color:#c8b4ce}
-.room-tile:disabled canvas{filter:brightness(.64) saturate(.58)}
-.room-tile:disabled small{color:#c3aec6}
-.room-tile[aria-current=true],.room-tile:enabled:hover,.room-tile:focus-visible{outline:3px solid #ffe67c;z-index:1;background:#653740}
-.room-tile:enabled:hover canvas{filter:brightness(1.15)}
 #menu .start-button,#app :is(.modal-card,#command) .button{border:3px solid #321b30;border-radius:0;box-shadow:inset 0 4px #fff6ae,inset 0 -5px #c7653e,0 4px #25142b;background:#ffca5a;color:#381d2e;font:normal clamp(21px,2.25vw,30px)/1 Pixel,monospace;letter-spacing:.02em;min-height:51px;padding:11px 7px}
 #menu .start-button:hover,#app .modal-card .button:hover{filter:brightness(1.1);transform:translateY(-2px)}
 #menu .text-button,#menu .text-link{font:normal clamp(19px,1.8vw,25px)/1 Pixel,monospace;text-decoration:none;color:#fff3d0;text-shadow:2px 2px #180e29;padding:5px;min-height:35px}
@@ -627,6 +616,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
 #app .scene-navigation [aria-pressed=true]{color:#ffda88;border-color:#ffca68}
 #app #hud-saved,#app #stage-index{color:#ffda88}
 </style>
+  <link rel="stylesheet" href="teddlings/campaign.css">
 </head>
 <body>
   <svg class="svg-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
@@ -673,10 +663,10 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
     </header>
 
     <nav class="scene-navigation" aria-label="Ansicht wählen">
-      <div class="level-label"><span class="level-tag" id="stage-index">LEVEL 1 / 4</span><span id="stage-name">REGAL</span></div>
+      <div class="level-label"><span class="level-tag" id="stage-index">TUTORIAL 1 / 3</span><span id="stage-name">REGAL</span></div>
       <p id="lesson-instruction" class="lesson-instruction" hidden></p>
       <div class="room-picker">
-        <button type="button" data-room="all" class="room-button is-selected" aria-pressed="true" aria-label="Gesamte Wohnung"><svg aria-hidden="true"><use href="#icon-grid"/></svg><span>Übersicht</span></button>
+        <button type="button" data-room="all" class="room-button is-selected" aria-pressed="true" aria-label="Gesamte Karte"><svg aria-hidden="true"><use href="#icon-grid"/></svg><span>Übersicht</span></button>
         <button type="button" data-room="0" class="room-button" aria-pressed="false">Regal</button>
         <button type="button" data-room="1" class="room-button" aria-pressed="false">Küche</button>
         <button type="button" data-room="2" class="room-button" aria-pressed="false">Napf</button>
@@ -687,11 +677,13 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
     <section id="arena" class="arena" aria-label="Spielwelt">
       <canvas id="game" tabindex="0" aria-label="Teddlings-Spielwelt. Werkzeug wählen und Ted antippen. Gedrückt halten zeigt die Vorschau; Ziehen verschiebt die Ansicht. Zwei Finger zoomen. In der Übersicht einen Bereich antippen, um näher heranzugehen.">Dein Browser unterstützt die Spielansicht nicht.</canvas>
       <div class="arena-grain" aria-hidden="true"></div>
+      <canvas id="minimap" aria-label="Übersicht. Zum Verschieben antippen." width="288" height="162" hidden></canvas>
       <div id="camera-controls" class="camera-controls" role="group" aria-label="Spielansicht vergrößern oder verkleinern">
         <button id="btn-zoom-out" class="camera-button" type="button" aria-label="Weiter herauszoomen" title="Herauszoomen"><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg></button>
         <button id="btn-zoom-in" class="camera-button" type="button" aria-label="Näher heranzoomen" title="Heranzoomen"><svg aria-hidden="true"><use href="#icon-zoom-in"/></svg></button>
-        <button id="btn-fit" class="camera-button camera-fit" type="button" aria-label="Die ganze Wohnung zeigen" aria-describedby="zoom-label" title="Ganze Wohnung · 100%"><span>Alles</span><output id="zoom-label" class="zoom-value" aria-label="Aktuelle Vergrößerung">100%</output></button>
+        <button id="btn-fit" class="camera-button camera-fit" type="button" aria-label="Die ganze Karte zeigen" aria-describedby="zoom-label" title="Ganze Karte · 100%"><span>Alles</span><output id="zoom-label" class="zoom-value" aria-label="Aktuelle Vergrößerung">100%</output></button>
         <button id="btn-fullscreen" class="camera-button fullscreen-button" type="button" aria-label="Vollbild einschalten" aria-pressed="false" title="Vollbild" hidden><svg aria-hidden="true"><use href="#icon-fullscreen"/></svg></button>
+        <button id="btn-cycle-follow" class="camera-button" type="button" aria-label="Nächsten Ted verfolgen" title="Nächsten Ted verfolgen · N" disabled>Nächster</button>
       </div>
       <button id="btn-fridge-action" class="world-action fridge-action" type="button" aria-label="Kühlschrank für diese Öffnung schließen" title="Kühlschrank zutippen" hidden><svg aria-hidden="true"><use href="#icon-fridge"/></svg><span data-label>ZUTIPPEN</span></button>
       <button id="btn-bowl-action" class="world-action bowl-action" type="button" aria-label="Nahe Teds zum Futternapf rufen" aria-describedby="bowl-call-count" title="Futterruf · nahe Teds laufen kurz schneller" hidden><svg aria-hidden="true"><use href="#icon-bowl"/></svg><span data-label>FUTTERRUF</span><b id="bowl-call-count" class="world-action-count">2</b></button>
@@ -703,14 +695,24 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
         <div class="menu-card">
           <div class="night-sign">
             <h1 id="intro-title"><canvas class="mascot" width="56" height="30" aria-hidden="true"></canvas>TEDDLINGS</h1>
-            <p id="campaign-intro">20 TEDS · EIN NAPF</p>
+            <div><p id="campaign-intro"></p><progress id="journey" max="30" value="0"></progress></div>
           </div>
-          <div id="flat" role="group" aria-label="Wohnung – Level wählen"></div>
-          <div class="night-actions">
-          <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="campaign-start-label">REGAL-RÄTSEL STARTEN</span></button>
-          <button id="btn-stage-shortcut" class="text-button campaign-shortcut" type="button" disabled>Direkt zur Fütterung</button>
+          <nav id="worlds" aria-label="Welten"></nav>
+          <section class="atlas">
+            <h2 id="world-name"></h2>
+            <div id="flat" role="group" aria-label="Level wählen"></div>
+            <button id="btn-stage-shortcut" class="text-button" type="button" disabled>Fortsetzen</button>
+          </section>
+          <section class="postcard">
+            <canvas id="postcard" aria-label="Levelvorschau"></canvas>
+            <div class="preview-text">
+              <h2 id="level-name"></h2><p id="synopsis"></p>
+              <div id="level-meta"></div>
+              <p id="menu-best"></p>
+              <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="campaign-start-label">STARTEN</span></button>
+            </div>
+          </section>
           <div class="menu-bottom"><button id="btn-how" class="text-button" type="button">Pfotenbuch</button><a class="text-link" href="./">Spielauswahl</a></div>
-          </div>
         </div>
       </section>
 
@@ -742,35 +744,37 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
     </footer>
 
     <section id="pause-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="pause-title" hidden>
-      <div class="modal-card pause-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span class="eyebrow">PSSST …</span><h2 id="pause-title">FUTTERPAUSE</h2><p>Die Bande hält ein Nickerchen.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button><button id="btn-pause-menu" class="text-button restart-button" type="button">Zur Wohnung</button><a class="text-link" href="./">Zur Spielauswahl</a></div></div>
+      <div class="modal-card pause-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span class="eyebrow">PSSST …</span><h2 id="pause-title">FUTTERPAUSE</h2><p>Die Bande hält ein Nickerchen.</p><div class="modal-actions"><button id="btn-resume" class="button primary" type="button">WEITERSPIELEN</button><button id="btn-plan" class="button secondary" type="button">IN RUHE PLANEN</button><button id="btn-restart" class="text-button restart-button" type="button">Neue Runde starten</button><button id="btn-pause-menu" class="text-button restart-button" type="button">Zur Kampagne</button><a class="text-link" href="./">Zur Spielauswahl</a></div></div>
     </section>
 
     <section id="help-panel" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" hidden>
       <div class="modal-card help-card"><button id="btn-help-close" class="modal-close" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#icon-close"/></svg></button><h2 id="help-title">PFOTENBUCH</h2>
         <div id="guide-tabs" role="group" aria-label="Kapitel"><button type="button">Start</button><button type="button">Werkzeug</button><button type="button">Küche</button><button type="button">Tricks</button></div>
-        <div class="guide-page"><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag. Ziehen bricht ab und verschiebt die Ansicht.</p>
+        <div class="guide-page"><p id="guide-level"></p><p class="help-intro">Die Teds laufen von selbst. <strong>Werkzeug wählen, Ted antippen – der Auftrag startet sofort.</strong> Halte den Finger oder die Maustaste für eine Vorschau gedrückt. Loslassen erteilt den Auftrag. Ziehen bricht ab und verschiebt die Ansicht.</p>
         <p class="help-selection-note">Nur beim Einstieg und bei mehreren Teds auf derselben Stelle erscheint eine Auswahl. In der Planungspause kannst du in Ruhe Aufträge verteilen.</p>
-        <div class="help-note camera-note"><strong><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg>Mehr Überblick auf dem Handy.</strong><span>Ziehe mit einem Finger und zoome mit zwei Fingern. Die Lupenknöpfe vergrößern oder verkleinern die Ansicht. <b>Alles</b> zeigt die ganze Wohnung; das entspricht 100%. In der Übersicht einen Bereich antippen, um näher heranzugehen. Am PC kannst du auch das Mausrad nutzen.</span></div>
-        </div><div class="guide-page" hidden><div class="help-rule"><svg aria-hidden="true"><use href="#icon-bridge"/></svg><p><strong>BRÜCKE · 4 Einsätze</strong>Ein Ted baut in seiner Blickrichtung einen Übergang. Gedrückt halten zeigt den Brückenverlauf, bevor du loslässt.</p></div>
-        <div class="help-rule"><svg aria-hidden="true"><use href="#icon-stop"/></svg><p><strong>STOPP · 2 Plätze</strong>Ein sitzender Ted lenkt andere um. Wähle STOPP und tippe ihn erneut an, um ihn freizugeben. Auch Stopper sollen zum Napf!</p></div>
-        <div class="help-rule"><svg aria-hidden="true"><use href="#icon-scratch"/></svg><p><strong>KRATZEN · 2 Einsätze</strong>Öffnet den markierten Karton direkt vor Ted. Möbel und Böden bleiben stehen.</p></div>
+        <div class="help-note camera-note"><strong><svg aria-hidden="true"><use href="#icon-zoom-out"/></svg>Mehr Überblick auf dem Handy.</strong><span>Ziehe mit einem Finger und zoome mit zwei Fingern. Die Lupenknöpfe vergrößern oder verkleinern die Ansicht. <b>Alles</b> zeigt die ganze Karte bei 100 %. In der Übersicht einen Bereich antippen, um näher heranzugehen. Am PC kannst du auch das Mausrad nutzen.</span></div>
+        </div><div class="guide-page" id="skill-guide" hidden>
         </div><div class="guide-page" hidden><div class="help-rule world-help-rule"><svg aria-hidden="true"><use href="#icon-fridge"/></svg><p><strong>KÜHLSCHRANK ZUTIPPEN</strong>Martin kündigt seine zwei Kühlschrankbesuche an. Tippe auf den Kühlschrank oder auf ZUTIPPEN, um die jeweilige Öffnung zu verhindern oder zu beenden. Naschende Teds laufen wieder mit.</p></div>
         <div class="help-rule world-help-rule"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><p><strong>FUTTERRUF · 2 Einsätze</strong>Tippe auf den Napf oder auf FUTTERRUF, sobald Teds die letzte Lücke geschafft haben. Nahe laufende Teds drehen zum Napf und laufen fünf Sekunden schneller. Zwischen zwei Rufen liegen sieben Spielsekunden. Stopper und arbeitende Teds behalten ihre Aufgabe.</p></div>
-        </div><div class="guide-page" hidden><div class="help-rule helper-rule"><svg aria-hidden="true"><use href="#icon-rewind"/></svg><p><strong>5s ZURÜCK · 2 Rücksprünge</strong>Ein Fehler lässt sich zweimal pro Runde um rund fünf Spielsekunden zurückdrehen. Mit FOLGEN schaltest du die automatische Kamera um. STOPPER FINDEN zeigt dir wartende Katzen.</p></div>
-        <div class="help-note bonus-note"><strong><svg aria-hidden="true"><use href="#icon-fish"/></svg>Ein Goldfisch extra.</strong><span>Über dem Regal schwebt ein goldener Bonusfisch. Eine zusätzliche Brücke bringt einen Ted hinauf. Der Fisch ist freiwillig – für den Sieg zählt weiterhin, mindestens 16 Teds zu retten.</span></div>
-        <p class="help-goal"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><span><strong>16 von 20 retten.</strong> Alle 20 bringen drei Sterne. Pausieren ist jederzeit erlaubt.</span></p>
-        <p class="help-keys"><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Werkzeuge <span>·</span> <kbd>LEER</kbd> Pause<br><kbd>Z</kbd> Zurück <span>·</span> <kbd>F</kbd> Folgen <span>·</span> <kbd>B</kbd> Stopper finden</p></div>
+        </div><div class="guide-page" hidden><div class="help-rule helper-rule"><svg aria-hidden="true"><use href="#icon-rewind"/></svg><p><strong>5s ZURÜCK · 2 Rücksprünge</strong>Ein Fehler lässt sich zweimal pro Runde um rund fünf Spielsekunden zurückdrehen. Mit FOLGEN schaltest du die automatische Kamera um. NÄCHSTER oder N wechselt den verfolgten Ted. STOPPER FINDEN zeigt dir wartende Katzen.</p></div>
+        <div class="help-note bonus-note"><strong>Ein Goldfisch extra</strong><span>Der schwebende Fisch ist freiwillig. Ein Ted muss ihn berühren. Bei gleicher Rettungszahl zählt erst der Fisch und dann die Zeit.</span></div>
+        <p class="help-goal"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span>Eine Pfote fürs Mindestziel, zwei ab der Hälfte der übrigen Teds, drei für alle.</span></p>
+        <p>Gleiche Buchstaben gehören zusammen. Lauf über die Schalter, um Türen zu öffnen. Gelb warnt vor Herd und Presse, Rot ist gefährlich. Am Steg warten Teds automatisch auf ihre Fahrt.</p>
+        <p class="help-keys"><kbd>1–8</kbd> Werkzeuge · <kbd>R</kbd> Neustart <span>·</span> <kbd>LEER</kbd> Pause<br><kbd>Z</kbd> Zurück <span>·</span> <kbd>F</kbd> Folgen <span>·</span> <kbd>B</kbd> Stopper finden</p></div>
       </div>
     </section>
 
     <section id="failure-panel" class="modal-layer failure-layer" role="dialog" aria-modal="true" aria-labelledby="failure-title" hidden>
-      <div class="modal-card failure-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span class="eyebrow">DIE ZEIT STEHT STILL</span><h2 id="failure-title">ZU VIELE<br><em>ABGETAUCHT.</em></h2><p id="failure-copy">Mit den übrigen Teds sind 16 Gerettete nicht mehr erreichbar. Springe zurück oder rette die restliche Bande.</p><div class="modal-actions"><button id="btn-recover" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-rewind"/></svg><span data-label>5s zurück</span></button><button id="btn-failure-restart" class="button secondary" type="button">Neue Runde</button><button id="btn-failure-continue" class="text-button failure-continue" type="button">Restliche Teds retten</button></div></div>
+      <div class="modal-card failure-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span class="eyebrow">DIE ZEIT STEHT STILL</span><h2 id="failure-title">ZU VIELE<br><em>ABGETAUCHT.</em></h2><p id="failure-copy">Das Rettungsziel ist mit den übrigen Teds nicht mehr erreichbar. Springe zurück oder rette die restliche Bande.</p><div class="modal-actions"><button id="btn-recover" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-rewind"/></svg><span data-label>5s zurück</span></button><button id="btn-failure-restart" class="button secondary" type="button">Neue Runde</button><button id="btn-failure-continue" class="text-button failure-continue" type="button">Restliche Teds retten</button></div></div>
     </section>
 
     <section id="results" class="modal-layer results-layer" role="dialog" aria-modal="true" aria-labelledby="result-title" hidden>
-      <div class="modal-card result-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><span id="percent"></span><div id="result-stars" class="result-stars" aria-label="Sterne">★★★</div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zum Hauptmenü</button></div>
+      <div class="modal-card result-card"><canvas class="mascot sleeping-cat" width="56" height="30" aria-hidden="true"></canvas><span id="result-heading" class="eyebrow">DIE FÜTTERUNG IST BEENDET</span><span id="percent"></span><div id="result-stars" class="result-stars" aria-label="Pfoten"></div><h2 id="result-title">ALLE AM<br><em>NAPF!</em></h2><p id="result-copy">Kein Ted zurückgelassen. Martin zählt seine Burger nach.</p><div class="result-stats"><div><span>GERETTET</span><strong id="result-saved">20 / 20</strong></div><div><span>SPIELZEIT</span><strong id="result-time">2:34</strong></div></div><p id="result-bonus-line" class="result-bonus-line"><svg aria-hidden="true"><use href="#icon-fish"/></svg><span>GOLDFISCH-BONUS</span><strong id="result-bonus">0/1</strong></p><p id="result-best" class="result-best">DEINE BESTE RUNDE</p><button id="btn-again" class="button primary" type="button"><svg aria-hidden="true"><use href="#icon-paw"/></svg><span id="result-again-label">NOCH EINE RUNDE</span></button><button id="btn-repeat" type="button" class="text-button">Level wiederholen</button><button id="btn-result-view" class="button secondary result-view-button" type="button">ABSCHLUSSBILD ANSEHEN</button><button id="btn-campaign-menu" class="text-button campaign-shortcut" type="button">Zur Kampagne</button></div>
     </section>
   </main>
+  <script src="teddlings/levels.js"></script>
+  <script src="teddlings/campaign.js"></script>
+  <script src="teddlings/scenery.js"></script>
   <script src="assets/audio/clips.js"></script>
   <script src="assets/audio/scene.js"></script>
   <script>
@@ -802,8 +806,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
   const BOWL_COOLDOWN = 7;
   const RUSH_MULTIPLIER = 1.5;
   const FINAL_STATES = new Set(['saved', 'lost']);
-  const CAT_STATES = new Set(['walk', 'fall', 'build', 'block', 'scratch', 'sniff', 'saved', 'lost']);
-  const SNAPSHOT_KEYS = ['phase', 'time', 'duration', 'total', 'target', 'released', 'saved', 'lost', 'reason', 'stars', 'inventory', 'cats', 'bridges', 'events', 'spawn', 'goal', 'terrain', 'cardboards', 'hazards', 'fridge', 'bonus', 'bonusCollected', 'interactions', 'nextRelease', '_pending', '_ticks', '_bridgeSerial'];
+  const CAT_STATES = new Set(['walk', 'fall', 'build', 'block', 'scratch', 'sniff', 'climb', 'dig', 'ride', 'saved', 'lost']);
+  const SNAPSHOT_KEYS = ['phase', 'time', 'duration', 'total', 'target', 'released', 'saved', 'lost', 'reason', 'stars', 'inventory', 'cats', 'bridges', 'events', 'spawn', 'goal', 'terrain', 'cardboards', 'hazards', 'fridge', 'bonus', 'bonusCollected', 'interactions', 'nextRelease', '_pending', '_ticks', '_bridgeSerial', 'levelId', 'devices', 'treats', 'lureSerial'];
 
   // Snapshots accept data only. Reject cycles, accessors, nonfinite numbers and
   // unexpected prototypes before assigning anything to the live simulation.
@@ -835,23 +839,46 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
   const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
   const rectangle = rect => object(rect) && number(rect.x, -100, TD.W + 100) && number(rect.y, -100, TD.H + 100) && number(rect.w, EPS, TD.W + 100) && number(rect.h, EPS, TD.H + 100);
 
-  function validSnapshot(state) {
+  function validSnapshot(state, level) {
     if (!object(state) || Object.keys(state).length !== SNAPSHOT_KEYS.length || !SNAPSHOT_KEYS.every(key => Object.prototype.hasOwnProperty.call(state, key))) return false;
-    if (!['ready', 'running', 'won', 'lost'].includes(state.phase) || state.duration !== 240 || state.total !== 20 || state.target !== 16) return false;
-    if (!integer(state._ticks, 0, 240 / TICK) || !number(state.time, 0, 240) || Math.abs(state.time - state._ticks * TICK) > EPS || !number(state._pending, 0, TICK + EPS)) return false;
-    if (![state.released, state.saved, state.lost].every(n => integer(n, 0, 20)) || state.saved + state.lost > state.released || typeof state.reason !== 'string' || !integer(state.stars, 0, 3)) return false;
-    if (!object(state.inventory) || !integer(state.inventory.bridge, 0, 4) || !integer(state.inventory.scratch, 0, 2) || !integer(state._bridgeSerial, 0, 4) || state._bridgeSerial !== 4 - state.inventory.bridge) return false;
-    if (!object(state.spawn) || !number(state.spawn.x, 0, TD.W) || !number(state.spawn.y, 0, TD.H) || state.spawn.interval !== 2 || state.nextRelease !== state.released * state.spawn.interval) return false;
-    if (!rectangle(state.goal) || !Array.isArray(state.events) || state.events.length !== 0) return false;
+    if (state.levelId !== level.id || !['ready','running','won','lost'].includes(state.phase) ||
+        state.duration !== level.duration || state.total !== level.total || state.target !== level.target) return false;
+    if (!integer(state._ticks, 0, state.duration / TICK) || !number(state.time, 0, state.duration) ||
+        Math.abs(state.time - state._ticks * TICK) > EPS || !number(state._pending, 0, TICK + EPS)) return false;
+    if (![state.released, state.saved, state.lost].every(n => integer(n, 0, state.total)) ||
+        state.saved + state.lost > state.released || typeof state.reason !== 'string' || !integer(state.stars, 0, 3)) return false;
+    if (!object(state.inventory) || !Object.entries(level.skills).every(([skill,n])=>integer(state.inventory[skill],0,n)) ||
+        state._bridgeSerial !== level.skills.bridge-state.inventory.bridge || state.lureSerial !== level.skills.lure-state.inventory.lure) return false;
+    if (JSON.stringify(state.spawn)!==JSON.stringify(level.groups[0]) || state.nextRelease !== (level.queue[state.released]?.at ?? level.duration) ||
+        JSON.stringify(state.goal)!==JSON.stringify(level.goal) || !Array.isArray(state.events) || state.events.length) return false;
     for (const key of ['terrain', 'bridges', 'hazards', 'cardboards']) if (!Array.isArray(state[key]) || !state[key].every(rectangle)) return false;
-    if (!state.terrain.length || !state.hazards.length || state.cardboards.length !== 1 || state.bridges.length > state._bridgeSerial * BRIDGE_STEPS || state.bridges.length < state._bridgeSerial) return false;
-    if (!Array.isArray(state.cats) || state.cats.length !== state.released) return false;
+    if (!state.terrain.length || state.bridges.length > state._bridgeSerial * BRIDGE_STEPS || state.bridges.length < state._bridgeSerial) return false;
+    if (!Array.isArray(state.cats) || state.cats.length !== state.released || !Array.isArray(state.treats) ||
+        !state.treats.every(t=>number(t.until,state.time,state.time+4+EPS) && integer(t.id,1,state.lureSerial) && number(t.x,0,TD.W) && number(t.y,0,TD.H))) return false;
+    const fixed=(def,actual)=>actual&&Object.keys(def).every(k=>def[k]===actual[k]);
+    const cartons=level.obstacles.filter(o=>o.kind==='box');
+    if(cartons.length!==state.cardboards.length || !cartons.every((b,i)=>fixed(b,state.cardboards[i])&&state.cardboards[i].id==='box-'+i))return false;
+    if(JSON.stringify(state.hazards)!==JSON.stringify(level.obstacles.filter(o=>['plants','laundry'].includes(o.kind))))return false;
+    const devices = level.obstacles.filter(isDevice);
+    if (!Array.isArray(state.devices) || devices.length !== state.devices.length ||
+        !devices.every((d,i)=>fixed(d,state.devices[i]) && state.devices[i].id===i &&
+          typeof state.devices[i].active==='boolean' && typeof state.devices[i].open==='boolean')) return false;
+    for(const d of state.devices) {
+      if (d.kind==='gate' && d.open!==gateReady(d,state.devices))return false;
+      if (d.kind==='ferry' && (!number(d.px,0,TD.W)||!number(d.py,0,TD.H)||!number(d.phase,0,1)))return false;
+      if (d.kind==='water' && !number(d.surface,d.y-d.rise-EPS,d.y+EPS))return false;
+      if (['hob','press'].includes(d.kind) && !number(d.remaining,0,d.period))return false;
+    }
+    if (state.terrain.length!==level.platforms.length || !level.platforms.every((p,i)=>
+        Object.keys(p).every(k=>p[k]===state.terrain[i][k]) && (!state.terrain[i].removed || p.kind==='soft'))) return false;
     const ids = new Set(), boxes = state.cardboards;
     for (const cat of state.cats) {
       if (!object(cat) || !integer(cat.id, 1, state.released) || ids.has(cat.id) || !CAT_STATES.has(cat.state) || ![-1, 1].includes(cat.dir) || ![-1, 1].includes(cat.blockDir)) return false;
+      if(cat.groupId!==level.queue[cat.id-1].groupId || !integer(cat.treatId,0,state.lureSerial) ||
+          !Array.isArray(cat.snacks) || !cat.snacks.every(i=>devices[i]?.kind==='snack'))return false;
       ids.add(cat.id);
-      if (!number(cat.x, -100, TD.W + 100) || !number(cat.y, -100, TD.H + 500) || !number(cat.vy, 0, 2000) || !number(cat.fallFrom, -100, TD.H + 100)) return false;
-      for (const key of ['anim', 'stateTime', 'turnCooldown', 'sniffTimer', 'lured']) if (!number(cat[key], 0, 240 + EPS)) return false;
+      if (!number(cat.x, -100, TD.W + 100) || !number(cat.y, -100, TD.H + 500) || !number(cat.vy, -500, 2000) || !number(cat.vx,0,250) || typeof cat.glider!=='boolean' || !number(cat.fallFrom, -100, TD.H + 100)) return false;
+      for (const key of ['anim', 'stateTime', 'turnCooldown', 'sniffTimer', 'lured']) if (!number(cat[key], 0, state.duration + EPS)) return false;
       if (!number(cat.rushTimer, 0, RUSH_TIME + EPS)) return false;
       if (!number(cat.jobProgress, 0, 1 + EPS) || !integer(cat.fridgeSeen, 0, 3) || !integer(cat.fridgeSniffed, 0, 3) || typeof cat.landedKitchen !== 'boolean' || typeof cat.landedRoom !== 'boolean') return false;
       if (cat.finishedAt !== null && !number(cat.finishedAt, 0, state.time + EPS)) return false;
@@ -864,9 +891,17 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         const job = cat.job, box = boxes.find(item => item.id === job?.targetId);
         if (!object(job) || job.kind !== 'scratch' || job.duration !== SCRATCH_TIME || !number(job.walkIn, 0, 2) || !number(job.elapsed, 0, job.walkIn + job.duration + EPS) || !box || box.removed || box.workerId !== cat.id) return false;
         for (const key of ['startX', 'startY', 'workX']) if (!number(job[key], 0, TD.W)) return false;
+      } else if (cat.state === 'dig' || cat.state === 'climb') {
+        const part = state.terrain[cat.job?.index];
+        if (!part || !number(cat.job.duration,EPS,state.duration) || !number(cat.job.x,0,TD.W) || !number(cat.job.y,0,TD.H) ||
+            (cat.state==='dig'&&part.workerId!==cat.id) || part.kind !== (cat.state==='dig'?'soft':'sisal') || part.removed ||
+            cat.job.kind!==cat.state || !number(cat.job.elapsed,0,cat.job.duration)) return false;
+      } else if (cat.state==='ride') {
+        const d=state.devices[cat.job?.index];
+        if (d?.kind!=='ferry' || cat.job.kind!=='ride' || !number(cat.job.offset,0,d.w)) return false;
       } else if (cat.job !== null) return false;
     }
-    if (state.cats.filter(cat => cat.state === 'saved').length !== state.saved || state.cats.filter(cat => cat.state === 'lost').length !== state.lost || state.cats.filter(cat => cat.state === 'block').length > 2) return false;
+    if (state.cats.filter(cat => cat.state === 'saved').length !== state.saved || state.cats.filter(cat => cat.state === 'lost').length !== state.lost || state.cats.filter(cat => cat.state === 'block').length > level.skills.stop) return false;
     for (const box of boxes) {
       if (typeof box.id !== 'string' || typeof box.removed !== 'boolean' || !number(box.progress, 0, 1)) return false;
       if (box.workerId !== null && !state.cats.some(cat => cat.id === box.workerId && cat.state === 'scratch' && cat.job.targetId === box.id)) return false;
@@ -885,67 +920,70 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     if (fridge.suppressedMask >= (1 << fridge.round) || (fridge.phase !== 'closed' && (fridge.suppressedMask & (1 << (fridge.round - 1))))) return false;
     if (!object(interactions) || !integer(interactions.fridgeCloses, 0, 2) || !integer(interactions.bowlCalls, 0, 2) || !number(interactions.bowlCooldown, 0, BOWL_COOLDOWN + EPS)) return false;
     if (interactions.fridgeCloses !== (fridge.suppressedMask & 1) + ((fridge.suppressedMask >> 1) & 1) || (interactions.bowlCalls === 0 && interactions.bowlCooldown !== 0)) return false;
-    if (!object(bonus) || bonus.x !== 950 || bonus.y !== 168 || bonus.r !== 22 || typeof bonus.collected !== 'boolean' || !integer(state.bonusCollected, 0, 1) || bonus.collected !== !!state.bonusCollected) return false;
+    if (!object(bonus) || bonus.x !== (level.bonus?.x??0) || bonus.y !== (level.bonus?.y??0) ||
+        bonus.r !== (level.bonus?.r??0) || !integer(state.bonusCollected,0,level.bonus?1:0) ||
+        bonus.collected !== (!level.bonus || !!state.bonusCollected)) return false;
     if (state.phase === 'ready' && (state.time !== 0 || state.released !== 0 || state.saved !== 0 || state.lost !== 0)) return false;
     if (['won', 'lost'].includes(state.phase)) {
-      const stars = state.saved === 20 ? 3 : state.saved >= 18 ? 2 : state.saved >= 16 ? 1 : 0;
-      if (state.saved + state.lost !== 20 || (state.phase === 'won') !== (state.saved >= 16) || state.stars !== stars) return false;
-    } else if (state.stars !== 0 || (state.phase === 'running' && (state.time >= 240 || state.saved + state.lost === 20))) return false;
+      const stars = rating(level,state.saved);
+      if (state.saved + state.lost !== state.total || (state.phase === 'won') !== (state.saved >= state.target) || state.stars !== stars) return false;
+    } else if (state.stars !== 0 || (state.phase === 'running' && (state.time >= state.duration || state.saved + state.lost === state.total))) return false;
     return true;
   }
 
   const rectsOverlap = (a, b) => a.x < b.x + b.w - EPS && a.x + a.w > b.x + EPS && a.y < b.y + b.h - EPS && a.y + a.h > b.y + EPS;
 
+  const isDevice = d => !['box','plants','laundry'].includes(d.kind);
+  const gateReady=(door,devices)=>[...door.code].every(code=>devices.some(k=>k.kind==='key' && k.code===code && k.active));
+  const rating = (level,n) => n===level.total ? 3 : n<level.target ? 0 :
+    n>=Math.ceil((level.total+level.target)/2) ? 2 : 1;
+  TD.rating = rating;
+  const JUMP_SPEED=168, JUMP_UP=320, GLIDE_SPEED=50, TREAT_RADIUS=188;
+
   class Engine {
-    constructor() {
-      this.reset();
+    constructor(level=TD.LEVELS.find(l=>l.apartment)) {
+      this.reset(level);
     }
 
-    reset() {
+    reset(level=this.level) {
+      this.level=level;
+      this.levelId=level.id;
       this.phase = 'ready';
       this.time = 0;
-      this.duration = 240;
-      this.total = 20;
-      this.target = 16;
+      this.duration = level.duration;
+      this.total = level.total;
+      this.target = level.target;
       this.released = 0;
       this.saved = 0;
       this.lost = 0;
       this.reason = '';
       this.stars = 0;
-      this.inventory = { bridge: 4, scratch: 2 };
+      this.inventory = {...level.skills};
       this.cats = [];
       this.bridges = [];
       this.events = [];
-      this.spawn = { x: 130, y: 240, interval: 2 };
-      this.goal = { x: 1254, y: 720, w: 90, h: 50 };
-      this.terrain = [
-        { x: 80, y: 240, w: 400, h: 28, kind: 'shelf' },
-        { x: 610, y: 240, w: 620, h: 28, kind: 'shelf' },
-        { x: 210, y: 480, w: 1170, h: 28, kind: 'counter' },
-        { x: 80, y: 720, w: 750, h: 28, kind: 'floor' },
-        { x: 970, y: 720, w: 410, h: 28, kind: 'floor' },
-        { x: 64, y: 140, w: 16, h: 128, kind: 'wall' },
-        { x: 1380, y: 370, w: 16, h: 138, kind: 'wall' },
-        { x: 64, y: 610, w: 16, h: 138, kind: 'wall' },
-        { x: 1380, y: 610, w: 16, h: 138, kind: 'wall' }
-      ];
-      this.cardboards = [
-        { id: 'kitchen-box', x: 620, y: 416, w: 60, h: 64, removed: false, progress: 0, workerId: null }
-      ];
-      this.hazards = [
-        { x: 478, y: 302, w: 184, h: 68, kind: 'plants' },
-        { x: 818, y: 770, w: 164, h: 40, kind: 'laundry' }
-      ];
+      this.spawn = {...level.groups[0]};
+      this.goal = {...level.goal};
+      this.terrain = level.platforms.map(p=>({...p,removed:false,workerId:null}));
+      this.cardboards = level.obstacles.filter(o=>o.kind==='box').map((o,i)=>({
+        ...o,id:'box-'+i,removed:false,progress:0,workerId:null
+      }));
+      this.hazards = level.obstacles.filter(o=>['plants','laundry'].includes(o.kind)).map(o=>({...o}));
+      this.devices = level.obstacles.filter(isDevice).map((o,i)=>({...o,id:i,active:false,open:false}));
+      this.treats=[];
+      this.lureSerial=0;
+      this._updateDevices();
+      this._refreshSolids();
       this.fridge = {
         x: 1348, y: 480,
         zone: { x: 1080, y: 422, w: 290, h: 68 },
         phase: 'idle', remaining: 0, round: 0,
         triggered: false, firstAt: null, suppressedMask: 0
       };
-      this.bonus = { x: 950, y: 168, r: 22, collected: false };
+      this.bonus = level.bonus ? {...level.bonus,collected:false} : {x:0,y:0,r:0,collected:true};
       this.bonusCollected = 0;
       this.interactions = { fridgeCloses: 0, bowlCalls: 0, bowlCooldown: 0 };
-      this.nextRelease = 0;
+      this.nextRelease = level.queue[0].at;
       this._pending = 0;
       this._ticks = 0;
       this._bridgeSerial = 0;
@@ -955,8 +993,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     start() {
       if (this.phase !== 'ready') this.reset();
       this.phase = 'running';
-      this._spawnCat();
-      this.nextRelease = this.spawn.interval;
+      this._releaseDue();
       return this;
     }
 
@@ -974,8 +1011,9 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     /* @TD:WORLD-INTERACTIONS — optional, local interventions with exact history. */
     _bowlTargets() {
-      return this.cats.filter(cat => cat.state === 'walk' && cat.x >= 990 && cat.x < this.goal.x - 20 &&
-        Math.abs(cat.y - this.goal.y) <= STEP_DOWN && this._groundAt(cat.x, cat.y, STEP_UP, STEP_DOWN)?.kind === 'floor');
+      return this.cats.filter(cat => cat.state==='walk' && Math.abs(cat.x-this.goal.x)<=264 &&
+        Math.abs(cat.y-this.goal.y)<=STEP_DOWN && (!this.level.apartment || cat.x>=990) &&
+        this._groundAt(cat.x,cat.y,STEP_UP,STEP_DOWN)===this._groundAt(this.goal.x,this.goal.y,STEP_UP,STEP_DOWN));
     }
 
     canInteract(kind) {
@@ -1017,7 +1055,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         this._emit('fridgeTap', { x: fridge.x, y: fridge.y, round: fridge.round, affected: catIds.length, catIds });
       } else {
         for (const cat of this._bowlTargets()) {
-          cat.dir = 1;
+          cat.dir = Math.sign(this.goal.x-cat.x)||1;
           cat.turnCooldown = 0;
           cat.rushTimer = RUSH_TIME;
           catIds.push(cat.id);
@@ -1033,19 +1071,20 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     snapshot() {
       const state = {};
       for (const key of SNAPSHOT_KEYS) state[key] = key === 'events' ? [] : this[key];
-      return { version: 1, state: cloneData(state) };
+      return { version: 2, state: cloneData(state) };
     }
 
     restore(snapshot) {
       let saved;
       try {
         saved = cloneData(snapshot);
-        if (!object(saved) || saved.version !== 1 || !validSnapshot(saved.state)) return false;
+        if (!object(saved) || saved.version !== 2 || !validSnapshot(saved.state,this.level)) return false;
       } catch (_) { return false; }
       const fromTime = this.time;
       // Validation above is atomic: neither fields nor queued events change on failure.
       for (const key of SNAPSHOT_KEYS) this[key] = saved.state[key];
       this.events = [];
+      this._refreshSolids();
       this._emit('rewind', { fromTime, toTime: this.time });
       return true;
     }
@@ -1064,13 +1103,21 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       this._emit(type, Object.assign({ catId: cat.id, x: cat.x, y: cat.y, dir: cat.dir }, extra || {}));
     }
 
-    _spawnCat() {
+    _releaseDue() {
+      while (this.released<this.total && this.time+EPS>=this.nextRelease) {
+        this._spawnCat(this.level.queue[this.released].groupId);
+        this.nextRelease=this.level.queue[this.released]?.at ?? this.duration;
+      }
+    }
+
+    _spawnCat(groupId) {
+      const spawn=this.level.groups[groupId];
       if (this.released >= this.total) return;
       const cat = {
         id: ++this.released,
-        x: this.spawn.x, y: this.spawn.y, dir: this.spawn.dir ?? 1,
+        x:spawn.x, y:spawn.y, dir:spawn.dir, groupId, glider:false, vx:0, treatId:0, snacks:[],
         state: 'walk', anim: 0, stateTime: 0, jobProgress: 0,
-        job: null, vy: 0, fallFrom: this.spawn.y,
+        job: null, vy: 0, fallFrom: spawn.y,
         turnCooldown: 0, fridgeSeen: 0, fridgeSniffed: 0, sniffTimer: 0,
         lured: 0, rushTimer: 0, blockDir: 1, finishedAt: null,
         landedKitchen: false, landedRoom: false
@@ -1097,10 +1144,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     _tick(dt) {
       this.time = Math.min(this.duration, ++this._ticks * TICK);
-      while (this.released < this.total && this.time + EPS >= this.nextRelease) {
-        this._spawnCat();
-        this.nextRelease += this.spawn.interval;
-      }
+      this._releaseDue();
+      this._updateDevices();
       this._updateFridge();
       this.interactions.bowlCooldown = Math.max(0, this.interactions.bowlCooldown - dt);
 
@@ -1112,7 +1157,10 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         cat.rushTimer = Math.max(0, cat.rushTimer - dt);
         if (FINAL_STATES.has(cat.state)) continue;
 
+        if (cat.state==='walk') this._triggers(cat);
         if (cat.state === 'walk') this._walk(cat, dt);
+        else if (cat.state === 'ride') this._ride(cat);
+        else if (cat.state === 'climb' || cat.state === 'dig') this._work(cat,dt);
         else if (cat.state === 'fall') this._fall(cat, dt);
         else if (cat.state === 'build') this._build(cat, dt);
         else if (cat.state === 'scratch') this._scratch(cat, dt);
@@ -1134,9 +1182,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
     }
 
-    _solids() {
-      return this.terrain.concat(this.bridges, this.cardboards.filter(box => !box.removed));
+    _refreshSolids() {
+      this.solids = [...this.terrain,...this.cardboards,...this.bridges,
+        ...this.devices.filter(d=>d.kind==='dog' || d.kind==='gate' && !d.open)].filter(s=>!s.removed);
     }
+
+    _solids() { return this.solids; }
 
     _groundAt(x, y, up, down) {
       let found = null;
@@ -1150,25 +1201,135 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     _horizontalLimit(cat, nextX) {
       let limit = nextX;
-      let hit = false;
+      let hit = null;
       for (const solid of this._solids()) {
         if (cat.y <= solid.y + STEP_UP + EPS || cat.y - BODY_HEIGHT >= solid.y + solid.h - EPS) continue;
-        if (cat.dir > 0) {
+        if (nextX>cat.x) {
           const face = solid.x - RADIUS;
-          if (cat.x <= face + 1 && nextX > face && face < limit) { limit = face; hit = true; }
+          if (cat.x <= face + 1 && nextX > face && face < limit) { limit = face; hit = solid; }
         } else {
           const face = solid.x + solid.w + RADIUS;
-          if (cat.x >= face - 1 && nextX < face && face > limit) { limit = face; hit = true; }
+          if (cat.x >= face - 1 && nextX < face && face > limit) { limit = face; hit = solid; }
         }
       }
       return { x: limit, hit };
+    }
+
+    // Device phases are functions of the fixed simulation clock. Only latches,
+    // workers, riders and treats carry history between ticks.
+    _updateDevices() {
+      for (const d of this.devices) {
+        if (d.kind==='water') d.surface=d.y-d.rise*(.5-.5*Math.cos(this.time*Math.PI*2/d.period));
+        if (d.kind==='hob'||d.kind==='press') {
+          const phase=(this.time+d.offset)%d.period;
+          d.active=phase<d.on;
+          d.remaining=(d.active?d.on:d.period)-phase;
+        }
+        if (d.kind==='ferry') {
+          const u=(this.time%d.period)/d.period;
+          d.phase=u;
+          const f=Math.min(1,Math.max(0,Math.min((u-.18)/.32,(1-u)/.32)));
+          d.px=d.x+(d.end-d.w-d.x)*f;
+          d.previousY=d.py??d.y;
+          d.py=d.y+(d.toY-d.y)*f;
+        }
+      }
+      if(this.treats.length)this.treats=this.treats.filter(t=>t.until>this.time);
+    }
+
+    _triggers(cat) {
+      for (const d of this.devices) {
+        if (Math.abs(cat.y-d.y)>6 || cat.x<d.x-EPS || cat.x>d.x+d.w) continue;
+        if (d.kind==='key' && !d.active) {
+          d.active=true;
+          this._catEvent('switch',cat,{code:d.code});
+          for (const door of this.devices) if(door.kind==='gate')
+            door.open=gateReady(door,this.devices);
+          this._refreshSolids();
+        }
+        if (d.kind==='snack' && !cat.snacks.includes(d.id)) {
+          cat.snacks.push(d.id);
+          cat.dir*=-1;
+          cat.lured=.8;
+          this._catEvent('sniff',cat);
+        }
+        if (d.kind==='spring' && cat.dir===1) {
+          this._launch(cat,195,440);
+          this._catEvent('spring',cat);
+          return;
+        }
+      }
+      for (const t of this.treats) {
+        if (cat.treatId>=t.id || Math.abs(cat.y-t.y)>20 || Math.abs(cat.x-t.x)>TREAT_RADIUS) continue;
+        cat.dir=Math.sign(t.x-cat.x)||cat.dir;
+        cat.treatId=t.id;
+        cat.lured=1;
+      }
+    }
+
+    _launch(cat,vx,up) {
+      cat.vx=vx; cat.vy=-up; cat.fallFrom=cat.y;
+      this._setState(cat,'fall');
+    }
+
+    _board(cat,d) {
+      cat.job={kind:'ride',index:d.id,offset:Math.min(d.w,Math.max(0,cat.x-d.px))};
+      this._setState(cat,'ride');
+    }
+
+    _ride(cat) {
+      const d=this.devices[cat.job.index];
+      // Board from the dock or land from above. A late arrival can finish
+      // walking to the edge during the stop, without snapping to the exit.
+      if(d.phase>=.18 && d.phase<=.68)
+        cat.job.offset=Math.min(d.w,cat.job.offset+d.w*TICK/(.32*d.period));
+      cat.x=d.px+cat.job.offset;
+      cat.y=d.py;
+      if (d.phase>=.5 && d.phase<=.68 && cat.job.offset>=d.w-EPS) {
+        cat.dir=1;
+        cat.job=null;
+        this._setState(cat,'walk');
+        this._catEvent('land',cat,{distance:0});
+      }
+    }
+
+    _work(cat,dt) {
+      const j=cat.job, part=this.terrain[j.index];
+      j.elapsed=Math.min(j.duration,j.elapsed+dt);
+      const f=cat.jobProgress=j.elapsed/j.duration;
+      if (cat.state==='climb') {
+        const face=cat.dir>0?part.x:part.x+part.w;
+        const approach=Math.min(1,f/.25),up=Math.max(0,Math.min(1,(f-.25)/.65));
+        cat.x=j.x+(face-cat.dir*RADIUS-j.x)*approach+cat.dir*16*Math.max(0,(f-.9)*10);
+        cat.y=j.y+(part.y-j.y)*up;
+      }
+      if (f<1) return;
+      if (cat.state==='dig') {
+        part.removed=true; part.workerId=null;
+        this._refreshSolids();
+        this._catEvent('dug',cat);
+        for (const other of this.cats) if(other.state==='block' && !this._groundAt(other.x,other.y,STEP_UP,STEP_DOWN))
+          this._launch(other,0,0);
+      }
+      cat.job=null;
+      this._setState(cat,'walk');
     }
 
     _walk(cat, dt) {
       this._fridgeInfluence(cat);
       if (cat.state !== 'walk') return;
 
-      const speed = SPEED * (cat.rushTimer > EPS ? RUSH_MULTIPLIER : 1);
+      let speed = SPEED * (cat.rushTimer > EPS ? RUSH_MULTIPLIER : 1);
+      for (const d of this.devices) {
+        if (Math.abs(cat.y-d.y)>6) continue;
+        if (d.kind==='ferry' && cat.dir===1 && cat.x<=d.x+EPS && cat.x+speed*dt>=d.x-EPS) {
+          cat.x=d.x;
+          if (d.phase<.18) this._board(cat,d);
+          return;
+        }
+        if (cat.x>=d.x && cat.x<=d.x+d.w && ['ice','belt','current'].includes(d.kind))
+          speed=Math.max(12,speed+(d.kind==='ice'?d.push:d.push*cat.dir));
+      }
       let nextX = cat.x + cat.dir * speed * dt;
       if (cat.turnCooldown <= EPS) {
         for (const other of this.cats) {
@@ -1188,24 +1349,29 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const ground = this._groundAt(nextX, cat.y, STEP_UP, STEP_DOWN);
       cat.x = nextX;
       if (wall.hit) {
+        if (wall.hit.kind==='gate') return;
+        if (wall.hit.kind==='dog') this._catEvent('woof',cat);
         cat.dir *= -1;
         cat.turnCooldown = 0.12;
       }
       if (ground) {
         cat.y = ground.y;
       } else {
-        cat.fallFrom = cat.y;
-        cat.vy = 0;
-        this._setState(cat, 'fall');
+        this._launch(cat,0,0);
       }
     }
 
     _fall(cat, dt) {
       const oldY = cat.y;
-      const wall = this._horizontalLimit(cat, cat.x + cat.dir * SPEED * dt);
+      const sailing=cat.glider && cat.vy>=0;
+      let dx=cat.dir*(sailing?GLIDE_SPEED:cat.vx||SPEED);
+      for (const d of this.devices) if (d.kind==='wind' && cat.x>=d.x && cat.x<=d.x+d.w && cat.y>=d.y-100)
+        dx+=d.push*(.85+.35*Math.sin(this.time*2));
+      const wall = this._horizontalLimit(cat,cat.x+dx*dt);
       cat.x = wall.x;
       if (wall.hit) cat.dir *= -1;
       cat.vy += GRAVITY * dt;
+      if (sailing) cat.vy=Math.min(76,cat.vy);
       const nextY = oldY + cat.vy * dt;
       let landing = null;
       for (const solid of this._solids()) {
@@ -1213,16 +1379,24 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         if (solid.y < oldY - EPS || solid.y > nextY + EPS) continue;
         if (!landing || solid.y < landing.y) landing = solid;
       }
+      for(const d of this.devices){
+        if(d.kind==='ferry' && cat.x>=d.px && cat.x<=d.px+d.w && oldY<=d.previousY+EPS &&
+           nextY>=d.py-EPS && (!landing||d.py<landing.y))landing={y:d.py,deck:d};
+      }
       if (landing) {
         cat.y = landing.y;
         cat.vy = 0;
-        if (cat.y - cat.fallFrom > 270) {
+        cat.vx=0;
+        const safe=cat.glider;
+        cat.glider=false;
+        if (!safe && cat.y - cat.fallFrom > 270) {
           this._lose(cat, 'fall');
           return;
         }
-        this._setState(cat, 'walk');
+        if(landing.deck)this._board(cat,landing.deck);
+        else this._setState(cat, 'walk');
         this._catEvent('land', cat, { distance: cat.y - cat.fallFrom });
-        if (Math.abs(cat.y - 480) < 2 && !cat.landedKitchen) {
+        if (this.level.apartment && Math.abs(cat.y - 480) < 2 && !cat.landedKitchen) {
           cat.landedKitchen = true;
           this._enterKitchen();
         }
@@ -1297,7 +1471,13 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     }
 
     _checkHazards(cat) {
-      if (cat.state === 'block' || cat.state === 'build' || cat.state === 'scratch' || cat.state === 'sniff') return;
+      for (const d of this.devices) {
+        if(cat.x<d.x || cat.x>d.x+d.w) continue;
+        if ((d.kind==='water' && cat.y>=d.surface) ||
+            ((d.kind==='hob'||d.kind==='press') && d.active && cat.y>=d.y-6 && cat.y<=d.y+14)) {
+          this._lose(cat,d.kind);return;
+        }
+      }
       for (const hazard of this.hazards) {
         if (cat.x >= hazard.x && cat.x <= hazard.x + hazard.w && cat.y >= hazard.y && cat.y <= hazard.y + hazard.h) {
           this._lose(cat, hazard.kind);
@@ -1309,7 +1489,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     _checkGoal(cat) {
       if (cat.state !== 'walk') return;
-      if (Math.abs(cat.y - this.goal.y) <= 8 && cat.x >= this.goal.x - 20) {
+      if (Math.abs(cat.y - this.goal.y) <= 8 && Math.abs(cat.x-this.goal.x) <= 20) {
         this._setState(cat, 'saved');
         cat.finishedAt = this.time;
         cat.rescueIndex = this.saved++;
@@ -1330,6 +1510,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 
     _lose(cat, reason) {
       if (FINAL_STATES.has(cat.state)) return;
+      if (cat.state==='dig') this.terrain[cat.job.index].workerId=null;
       if (cat.job && cat.job.kind === 'scratch') {
         const box = this.cardboards.find(item => item.id === cat.job.targetId);
         if (box && box.workerId === cat.id) box.workerId = null;
@@ -1345,7 +1526,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     _finish(reason) {
       if (this.phase !== 'running') return;
       this.reason = reason;
-      this.stars = this.saved === this.total ? 3 : this.saved >= 18 ? 2 : this.saved >= this.target ? 1 : 0;
+      this.stars = rating(this.level,this.saved);
       this.phase = this.saved >= this.target ? 'won' : 'lost';
       this._emit('finish', { saved: this.saved, lost: this.lost, total: this.total, won: this.phase === 'won', stars: this.stars, bonusCollected: this.bonusCollected, reason });
       this._pending = 0;
@@ -1364,18 +1545,62 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       return segments;
     }
 
+    // Project a single walker against the current terrain and switch state.
+    // Share read-only geometry, isolate mutable devices and never emit live events.
+    _flightPath(cat,skill,plan) {
+      const sim={...cat,snacks:[...cat.snacks]};
+      const scene=Object.create(this);
+      scene.events=[];
+      scene.devices=this.devices.map(d=>({...d}));
+      scene.terrain=this.terrain.slice();
+      scene.cats=[sim,...this.cats.filter(c=>c.state==='block')];
+      if(skill==='dig'){
+        scene.terrain[plan.index]={...scene.terrain[plan.index],removed:true};
+        scene.time+=1.4;
+      }
+      scene._refreshSolids();
+      if(skill==='jump')scene._launch(sim,JUMP_SPEED,JUMP_UP);
+      if(skill==='glide')sim.glider=true;
+      const path=[{x:sim.x,y:sim.y}];
+      for(let i=1;i<=2400;i++) {
+        scene.time+=TICK;
+        scene._updateDevices();
+        sim.turnCooldown=Math.max(0,sim.turnCooldown-TICK);
+        sim.rushTimer=Math.max(0,sim.rushTimer-TICK);
+        if(sim.state==='walk')scene._triggers(sim);
+        const flying=sim.state==='fall';
+        if(flying)scene._fall(sim,TICK);
+        else if(sim.state==='walk')scene._walk(sim,TICK);
+        scene._checkHazards(sim);
+        scene._checkGoal(sim);
+        const end=(flying&&sim.state==='walk') || !['walk','fall'].includes(sim.state);
+        if(i%10===0 || end)path.push({x:sim.x,y:sim.y});
+        if(end)break;
+      }
+      plan.unsafe=sim.state==='lost';
+      plan.path=path;
+    }
+
     _inspect(id, skill) {
       const cat = this._findCat(id);
       const result = { valid: false, reason: '', catId: cat ? cat.id : id, skill, dir: cat ? cat.dir : 1, release: false };
       const fail = reason => Object.assign(result, { reason });
       if (this.phase !== 'running') return fail('Starte zuerst die Runde.');
-      if (!['bridge', 'stop', 'scratch'].includes(skill)) return fail('Wähle zuerst ein Werkzeug.');
+      if (!Object.hasOwn(this.inventory,skill)) return fail('Wähle zuerst ein Werkzeug.');
       if (!cat || FINAL_STATES.has(cat.state)) return fail('Wähle einen Ted auf dem Weg zum Napf.');
       if (skill === 'stop' && cat.state === 'block') {
         result.valid = true;
         result.release = true;
         result.dir = cat.blockDir;
         result.reason = 'Diesen Ted wieder weiterlaufen lassen.';
+        return result;
+      }
+      if (!this.level.skills[skill]) return fail('Dieses Werkzeug ist hier nicht verfügbar.');
+      if (skill!=='stop' && !this.inventory[skill]) return fail('Alle Einsätze sind verbraucht.');
+      if (skill==='glide' && ['walk','fall'].includes(cat.state)) {
+        if(cat.glider) return fail('Dieser Ted hat schon einen Schirm.');
+        result.valid=true;
+        result.reason='Schirm bis zur nächsten Landung öffnen.';
         return result;
       }
       if (cat.state !== 'walk') {
@@ -1387,14 +1612,41 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if (!this._groundAt(cat.x, cat.y, STEP_UP, STEP_DOWN)) return fail('Hier fehlt fester Boden.');
 
       if (skill === 'stop') {
-        if (this.blockers >= 2) return fail('Zwei Stopper sind schon im Einsatz. Gib zuerst einen frei.');
+        if (this.blockers >= this.level.skills.stop) return fail('Alle Stopperplätze sind belegt. Gib einen frei.');
         if (this.cats.some(other => other.state === 'block' && Math.abs(other.y - cat.y) < 16 && Math.abs(other.x - cat.x) < 58)) return fail('Die Stopper brauchen etwas Abstand.');
         result.valid = true;
         result.reason = 'Ted bleibt sitzen. Andere Teds drehen an ihm um.';
         return result;
       }
 
-      if (this.inventory[skill] <= 0) return fail(skill === 'bridge' ? 'Alle Brücken sind verbaut.' : 'Keine Kratz-Aufträge mehr übrig.');
+      if (skill==='jump') {
+        result.valid=true;
+        result.reason='In Blickrichtung abspringen. Die Punkte zeigen die Flugbahn.';
+        return result;
+      }
+      if (skill==='lure') {
+        const x=cat.x-cat.dir*70;
+        result.treat={x,y:cat.y};
+        if (x<0||x>TD.W||!this._groundAt(x,cat.y,6,8)) return fail('Hinter Ted fehlt Platz für das Leckerli.');
+        result.valid=true;
+        result.reason='Leckerli hinter Ted ablegen. Nahe Läufer drehen für diesen Duft einmal um.';
+        return result;
+      }
+      if (skill==='dig'||skill==='climb') {
+        const dig=skill==='dig';
+        const target=this.terrain.find(r=>{
+          if (dig) return r.kind==='soft' && !r.removed && Math.abs(r.y-cat.y)<2 && cat.x>=r.x+6 && cat.x<=r.x+r.w-6;
+          const distance=cat.dir===1?r.x-cat.x:cat.x-r.x-r.w;
+          return r.kind==='sisal' && distance>=RADIUS-1 && distance<=90 && cat.y>r.y+6 && cat.y<=r.y+r.h+1;
+        });
+        if (!target) return fail(dig?'Stelle Ted auf die rissige Fläche.':'Ted muss dicht vor einer Sisalwand stehen.');
+        result.index=this.terrain.indexOf(target);
+        result.target={...target};
+        if (target.workerId) return fail('Hier wird bereits gebuddelt.');
+        result.valid=true;
+        result.reason=dig?'Dieses Bodenstück für alle öffnen.':'An der gestreiften Seite nach oben klettern.';
+        return result;
+      }
 
       if (skill === 'bridge') {
         result.segments = this._bridgePlan(cat);
@@ -1433,7 +1685,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     }
 
     preview(id, skill) {
-      return this._inspect(id, skill);
+      const plan=this._inspect(id,skill);
+      if(plan.valid && ['jump','glide','dig'].includes(skill)){
+        this._flightPath(this._findCat(id),skill,plan);
+        if(plan.unsafe)plan.reason='Achtung, dieser Weg ist momentan gefährlich.';
+      }
+      return plan;
     }
 
     assign(id, skill) {
@@ -1455,6 +1712,18 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         }
         cat.job = null;
         cat.jobProgress = 0;
+      } else if (['climb','dig','jump','glide','lure'].includes(skill)) {
+        this.inventory[skill]--;
+        if (skill==='jump') this._launch(cat,JUMP_SPEED,JUMP_UP);
+        if (skill==='glide') cat.glider=true;
+        if (skill==='lure') this.treats.push({...plan.treat,id:++this.lureSerial,until:this.time+4});
+        if (skill==='dig'||skill==='climb') {
+          const r=this.terrain[plan.index];
+          if (skill==='dig') r.workerId=cat.id;
+          cat.job={kind:skill,index:plan.index,x:cat.x,y:cat.y,elapsed:0,duration:skill==='dig'?1.4:1+(cat.y-r.y)/75};
+          cat.jobProgress=0;
+          this._setState(cat,skill);
+        }
       } else if (skill === 'bridge') {
         this.inventory.bridge--;
         const groupId = ++this._bridgeSerial;
@@ -1480,6 +1749,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       if (!job || index >= job.count) return;
       const segment = Object.assign({}, job.segments[index], { groupId: job.groupId, index, builderId: cat.id, builtAt: this.time });
       this.bridges.push(segment);
+      this.solids.push(segment);
       job.step = index;
       this._catEvent('buildstep', cat, { segment, index, count: job.count });
     }
@@ -1529,6 +1799,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       box.progress = cat.jobProgress;
       if (cat.jobProgress >= 1 - EPS) {
         box.removed = true;
+        this._refreshSolids();
         box.progress = 1;
         box.workerId = null;
         cat.job = null;
@@ -1539,7 +1810,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
   }
 
   TD.Engine = Engine;
-  TD.RULES = Object.freeze({ speed: SPEED, total: 20, target: 16, duration: 240, bridgeSteps: BRIDGE_STEPS, bridgeRun: BRIDGE_RUN, bridgeRise: BRIDGE_RISE, buildBeat: BUILD_BEAT, scratchTime: SCRATCH_TIME, rushTime: RUSH_TIME, rushMultiplier: RUSH_MULTIPLIER, bowlCooldown: BOWL_COOLDOWN });
+  TD.RULES = Object.freeze({ tick:TICK, speed:SPEED, jumpSpeed:JUMP_SPEED, jumpUp:JUMP_UP, glideSpeed:GLIDE_SPEED, treatRadius:TREAT_RADIUS, bridgeSteps: BRIDGE_STEPS, bridgeRun: BRIDGE_RUN, bridgeRise: BRIDGE_RISE, buildBeat: BUILD_BEAT, scratchTime: SCRATCH_TIME, rushTime: RUSH_TIME, rushMultiplier: RUSH_MULTIPLIER, bowlCooldown: BOWL_COOLDOWN });
 })(globalThis);
 
 /* @TD:RENDER — an animated apartment, original photographic heads, no external assets. */
@@ -1555,7 +1826,10 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     {scarf:'#e68bac',tempo:1.18,stride:4.9,lift:4.5,bob:2.8,tail:8,voice:'mew',pitch:1.33},
     {scarf:'#afaaff',tempo:.97,stride:6.5,lift:2.9,bob:1.8,tail:-5,voice:'mrr',pitch:1.12}
   ];
-  TD.kittenStyle=id=>kittens[((Number(id)||1)-1)%kittens.length];
+  const coats=['#8498aa','#d79761','#938099','#d6c6ad','#758791','#b08b77'];
+  const profiles=Array.from({length:24},(_,i)=>({...kittens[i%4],fur:coats[i%6],mark:i%3,
+    accessory:Math.floor(i/2)%4,tailRate:.2+(i%5)*.043,blink:3.7+(i%6)*.27}));
+  TD.kittenStyle=id=>profiles[Math.max(0,(Number(id)||1)-1)%profiles.length];
   const P = {
     ink: '#101a29', outline: '#091323', navy: '#142638', wall: '#20374a',
     mint: '#b9ed97', lime: '#d9fa87', cream: '#fff0ce', cyan: '#8ed9cf',
@@ -1632,6 +1906,8 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     poly(c, [[-14,2],[15,2],[6,7]], '#f4d57d'); round(c, -15, 8, 30, 6, 3, '#d49c57', P.outline, 1.5); c.restore();
   }
 
+  const scene=TD.scenery({rect,round,ellipse,line,poly,text,paw,fish,plant,chevron,hash,burger,P});
+  TD.drawMap=scene.map;
   class Renderer {
     constructor(canvas, images) {
       this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false });
@@ -1937,8 +2213,9 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       }
     }
 
-    _drawSpawn(c,e,t){
-      const x=e.spawn?.x??130,y=e.spawn?.y??240,remaining=(e.total||20)-(e.released||0);
+    _drawSpawn(c,e,t,index){
+      const {x,y,count,dir}=e.level.groups[index],remaining=count-e.cats.filter(cat=>cat.groupId===index).length;
+      chevron(c,x+dir*64,y-39,dir===1?0:Math.PI,P.cream,9);
       const bob=Math.sin(t*2)*1.5+this.spawnPulse*3;
       rect(c,x-51,y-83,102,83,'#9e7654');rect(c,x-46,y-78,92,78,'#b68b5d');
       rect(c,x-32,y-49,64,50,'#0d1f2d');round(c,x-27,y-47,54,47,17,'#0c1927');
@@ -2025,6 +2302,18 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     _drawGoal(c,e,t,front){
       const x=e.goal?.x??1254,y=e.goal?.y??720;
       if(!front){
+        if(e.level.finale){
+          c.save();c.translate(x,y);
+          for(const side of [-1,1]){
+            const wave=Math.sin(t*1.7+side);
+            line(c,side*57,-27,side*91+wave*5,-137+wave*6,'#ffce96',1.8);
+            ellipse(c,side*91+wave*5,-148+wave*6,17,23,side===1?'#ed7e7d':'#68c2b9',P.ink,2);
+            paw(c,side*91+wave*5,-147+wave*6,1.35,'#ffe5b4');
+          }
+          poly(c,[[-26,-155],[-28,-178],[-12,-167],[0,-186],[12,-167],[28,-178],[26,-155]],'#ffcd55',P.ink,3);
+          round(c,-26,-157,52,9,3,'#f69948',P.ink,2);ellipse(c,0,-164,4,6,'#ff8a9a');
+          c.restore();
+        }
         // A little feeding-house exit nods to the classic rescue portal.
         c.save();c.translate(x,y);
         c.globalAlpha=.08+this.goalPulse*.10;ellipse(c,0,-49,86,78,P.lime);c.globalAlpha=1;
@@ -2088,9 +2377,13 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       round(c,-26,-40,52,16,4,'#283c3a','#9b8753',1);text(c,'BONUS',0,-28,11,'#ffe2a0','center');c.restore();
     }
 
-    _tedHead(c,x,y,w,h,rotation=0){
+    _tedHead(c,x,y,w,h,rotation=0,profile=null,phase=0,expression=''){
+      if(profile){
+        const flick=this.reducedMotion?0:Math.max(0,Math.sin(phase*.38))**8*5;
+        for(const side of [-1,1])poly(c,[[x+side*16,y-8],[x+side*(15+flick),y-21-flick],[x+side*4,y-12]],profile.fur,'#192a35',1.5);
+      }
       c.save();c.translate(x,y);c.rotate(rotation);
-      // Display-only silhouette mask. Every visible facial pixel comes from ted.png.
+      // Keep the original photo within its silhouette. Expressions are drawn above it.
       const pts=[[.025,.27],[.035,.12],[.075,.035],[.18,.055],[.32,.17],[.50,.15],[.65,.16],[.78,.06],[.91,.005],[.95,.055],[.945,.25],[.985,.39],[.985,.63],[.91,.82],[.74,.96],[.40,.985],[.17,.85],[.025,.64],[.005,.42]];
       c.beginPath();c.moveTo((pts[0][0]-.5)*w,(pts[0][1]-.5)*h);
       for(let i=1;i<pts.length;i++)c.lineTo((pts[i][0]-.5)*w,(pts[i][1]-.5)*h);c.closePath();
@@ -2099,6 +2392,12 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const im=this.images.ted;
       if(im&&im.complete!==false){c.imageSmoothingEnabled=true;c.drawImage(im,-w/2,-h/2,w,h);}
       else{rect(c,-w/2,-h/2,w,h,'#8d969a');text(c,'?',0,h*.12,h*.45,P.cream,'center');}
+      if(expression==='fall'){
+        for(const side of [-1,1]){ellipse(c,side*7,-1,4,4,'#fff2c7');ellipse(c,side*7,-1,2.3,3,P.ink);}
+        ellipse(c,0,9,2.5,3.4,P.ink);
+      }else if(profile&&(expression==='saved'||(!this.reducedMotion&&(phase/8)%profile.blink<.14))){
+        for(const side of [-1,1]){line(c,side*10,0,side*7,1,'#2c202d',2.6);line(c,side*7,1,side*4,0,'#2c202d',2.6);}
+      }
       c.restore();
     }
 
@@ -2107,7 +2406,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const rushing=st==='walk'&&cat.rushTimer>0;
       const profile=TD.kittenStyle(cat.id),cheer=opts.cheer||0;
       const phase=(Number.isFinite(cat.anim)?cat.anim:t)*(rushing?11:8)*profile.tempo+(Number(cat.id)||0)*.51;
-      const walking=st==='walk',working=st==='build'||st==='scratch';
+      const walking=st==='walk'||st==='ride',working=st==='build'||st==='scratch'||st==='dig'||st==='climb';
       const quiet=this.reducedMotion,pose=this.poses.get(cat.id),poseProgress=pose?clamp(pose.age/pose.duration,0,1):1;
       const release=pose?.kind==='release'&&walking&&!quiet?1-ease(poseProgress):0;
       const landing=pose?.kind==='land'&&!quiet?Math.sin(poseProgress*Math.PI)*(pose.strength||1):0;
@@ -2119,6 +2418,20 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         c.strokeStyle=P.lime;c.lineWidth=3;c.lineDashOffset=quiet?0:-t*18;c.setLineDash([6,4]);c.beginPath();c.ellipse(0,2,31,8,0,0,Math.PI*2);c.stroke();c.setLineDash([]);c.restore();
       }else if(st!=='fall')ellipse(c,0,1,23,4,'#09162466');
       c.scale(dir,1);
+      if(cat.glider){
+        const open=st==='fall' && cat.vy>=0;
+        if(open){
+          c.save();c.rotate(quiet?0:Math.sin(phase*.35)*.07);
+          for(const a of [-40,0,40])line(c,-4,-20,a,-79,P.cream,1.7);
+          c.beginPath();c.moveTo(-45,-80);c.quadraticCurveTo(0,-155,45,-80);c.closePath();
+          c.fillStyle=profile.scarf;c.fill();c.strokeStyle=P.ink;c.lineWidth=2;c.stroke();
+          poly(c,[[-14,-80],[0,-116],[14,-80]],P.cream);
+          for(let i=-1;i<=1;i++)ellipse(c,i*28,-80,14,6,i?profile.scarf:P.cream);
+          c.restore();
+        }else round(c,-22,-37,16,22,5,profile.scarf,P.ink,2);
+      }
+      if(st==='fall'&&cat.vx>0)c.rotate(Math.max(-.32,Math.min(.28,cat.vy/1000)));
+      if(st==='climb')c.rotate(-.73+(quiet?0:Math.sin(phase)*.12));
       if(rushing){
         c.save();c.globalAlpha=.38;
         const move=quiet?0:Math.sin(phase*.6)*3;
@@ -2126,11 +2439,11 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         c.restore();
       }
       // Tail and legs are separate so every state has a legible silhouette.
-      const tail=quiet?0:Math.sin(phase*.29);
+      const tail=quiet?0:Math.sin(phase*profile.tailRate);
       const curve=profile.tail+tail*5+cheer*7;
       c.strokeStyle='#273443';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(-14,-17-bob+landing*2);
       c.bezierCurveTo(-32,-20,-39+tail*4,-39-curve,-26+tail*4,-41-curve);c.stroke();
-      c.strokeStyle='#75828b';c.lineWidth=4;c.stroke();
+      c.strokeStyle=profile.fur;c.lineWidth=4;c.stroke();
       if(st==='block'){
         const sit=quiet?1:ease((Number(cat.stateTime??1)||0)/.18);
         ellipse(c,-sit,mix(-18,-16,sit),mix(20,14,sit),mix(12,20,sit),'#566d7c','#172a38',2.5);
@@ -2138,7 +2451,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         round(c,-16,-7,14,7,4,'#8d989a','#253642',1.5);round(c,5,-7,15,7,4,'#8d989a','#253642',1.5);
         const pawX=mix(16,23,sit),pawY=mix(-10,-42,sit);
         line(c,9,mix(-17,-27,sit),pawX-2,pawY+4,'#97a1a1',7);ellipse(c,pawX,pawY,6,8,'#a9aeaa','#30414a',1.5);
-        this._tedHead(c,mix(15,-1,sit),mix(-37,-43,sit),35,40,quiet?0:Math.sin(phase*.1)*.018);
+        this._tedHead(c,mix(15,-1,sit),mix(-37,-43,sit),35,40,quiet?0:Math.sin(phase*.1)*.018,profile,phase,st);
         c.scale(dir,1);this._badge(c,0,-80,'stop');
       }else{
         const crouch=st==='scratch'||st==='sniff'||st==='saved';
@@ -2151,7 +2464,9 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           ellipse(c,endX+1,endY,5.5,3.1,front?'#a5aeac':'#7e9296','#1b2e3e',1);
         };
         leg(-11,-swing,false,step);leg(9,swing,false,-step);
-        ellipse(c,-release,-18+low-bob+release*2,mix(20,14,release)+landing*1.5,mix(12,20,release)-landing*1.5,'#536b7b','#192c3b',2.5);
+        ellipse(c,-release,-18+low-bob+release*2,mix(20,14,release)+landing*1.5,mix(12,20,release)-landing*1.5,profile.fur,'#192c3b',2.5);
+        if(profile.mark===0)for(let i=0;i<3;i++)line(c,-15+i*5,-24+low-bob,-12+i*5,-18+low-bob,'#433540',2.5);
+        else ellipse(c,-11,-18+low-bob,profile.mark===1?6:4,5,profile.mark===1?'#faf1ce':'#584444');
         ellipse(c,5-release*2,-17+low-bob+release*4,mix(12,8,release),mix(8,12,release),'#7a8b91');
         // A small blue work harness reads like the classic rescue-game uniform.
         poly(c,[[-6,-29+low-bob],[7,-27+low-bob],[10,-12+low-bob],[-7,-9+low-bob]],st==='build'?'#b38e53':st==='scratch'?'#568e90':'#507f9b');
@@ -2160,7 +2475,18 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         const neckY=-24+low-bob,flap=quiet?0:Math.sin(phase*.7)*2;
         poly(c,[[-4,neckY],[-20,neckY-3+flap],[-15,neckY+3],[-19,neckY+8+flap],[-2,neckY+6]],profile.scarf,'#20374a',1.4);
         round(c,-5,neckY-2,22,6,3,profile.scarf,'#20374a',1.2);
+        if(profile.accessory===0)ellipse(c,5,neckY+7,3.3,3.3,P.amber,P.ink,1);
+        if(profile.accessory===1)poly(c,[[-9,neckY-7],[-1,neckY],[-10,neckY+5],[-15,neckY]],P.cream);
+        if(profile.accessory===2)paw(c,-4,neckY+7,.46,P.cream);
         leg(-9,swing,true,-step);
+        if(st==='climb'||st==='dig'){
+          for(let i=0;i<2;i++){
+            const s=quiet?0:Math.sin(phase*1.6+Math.PI*i);
+            const xx=st==='dig'?12+s*7:21+s*7,yy=st==='dig'?-3+s*5:-23+s*9;
+            line(c,6,-18,xx,yy,profile.fur,6);ellipse(c,xx,yy,5,4,P.cream);
+            if(st==='dig')rect(c,-10-i*9,-4-Math.abs(s)*11,6,4,P.amber);
+          }
+        }
         if(!working)leg(12+cheer*10,-swing,true,step);
         if(st==='build'){
           const beat=TD.RULES?.buildBeat||.65,cycle=((Number(cat.job?.elapsed)||0)%beat)/beat;
@@ -2181,7 +2507,17 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         const eating=st==='saved'&&!quiet?Math.sin(phase*.65)*(1-cheer):0;
         const headX=(crouch?18:15)-release*16,headY=(crouch?-27:-37)-bob+landing*2-release*6+eating*1.1-cheer*9;
         const tilt=st==='fall'?-.10:st==='scratch'?.10+(quiet?0:Math.sin(phase*2)*.025):st==='sniff'||st==='saved'?.18+eating*.035:walking&&!quiet?Math.sin(phase)*.024*profile.bob:0;
-        this._tedHead(c,headX,headY,35,40,tilt-cheer*.29);
+        const sniff=quiet?0:cat.lured>0||walking&&phase%59<4?Math.sin(phase*3)*2:0;
+        this._tedHead(c,headX+sniff,headY+sniff,35,40,tilt-cheer*.29,profile,phase,st==='fall'&&(cat.glider||cat.vx)?'air':st);
+        if(cat.lured>0)fish(c,headX+10,headY-32+sniff,.85,P.pink);
+        if(cheer>.12||landing>.7){
+          const y=headY-30-cheer*10;
+          poly(c,[[0,y+6],[-8,y-1],[-7,y-6],[-3,y-7],[0,y-4],[4,y-7],[8,y-5],[8,y-1]],'#ff96ab',P.ink,1);
+        }
+        if(st==='saved'&&this.engine?.level.finale){
+          poly(c,[[headX-9,headY-15],[headX-6,headY-42],[headX+10,headY-15]],profile.scarf,P.ink,1.4);
+          ellipse(c,headX-6,headY-42,4,4,P.amber);
+        }
         if(cheer>.25){
           c.save();c.globalAlpha=cheer;
           line(c,29,headY-23,33,headY-31,profile.scarf,3);
@@ -2190,7 +2526,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         if(st==='sniff'){
           const q=(phase*.08)%1;c.globalAlpha=Math.sin(q*Math.PI)*.8;fish(c,23,-70-q*10,.45,P.pink);c.globalAlpha=1;
         }
-        if(working){c.scale(dir,1);this._badge(c,0,-76,st==='build'?'bridge':'scratch',cat.jobProgress);}
+        if(st==='scratch'||st==='build'){c.scale(dir,1);this._badge(c,0,-76,st==='build'?'bridge':'scratch',cat.jobProgress);}
       }
       c.restore();
       if(selected){
@@ -2217,6 +2553,22 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
     _drawPreview(c,e,p,t){
       if(!p)return;
       const valid=p.valid!==false&&p.ok!==false,color=valid?P.lime:P.pink;
+      const cat=e._findCat(p.catId);
+      if(cat){
+        c.save();c.lineWidth=3;c.strokeStyle=color;c.beginPath();c.ellipse(cat.x,cat.y-29,37,41,0,0,Math.PI*2);c.stroke();
+        if(!valid){line(c,cat.x-8,cat.y-86,cat.x+8,cat.y-70,color,4);line(c,cat.x+8,cat.y-86,cat.x-8,cat.y-70,color,4);}
+        if(p.skill==='stop'&&valid)chevron(c,cat.x+(p.release?1:-1)*cat.dir*52,cat.y-25,cat.dir*(p.release?1:-1)>0?0:Math.PI,color,9);
+        if(p.path){
+          c.setLineDash([6,6]);c.strokeStyle=p.unsafe?P.pink:color;
+          c.beginPath();for(const pt of p.path)c.lineTo(pt.x,pt.y-3);c.stroke();
+          const end=p.path.at(-1);ellipse(c,end.x,end.y-3,8,5,c.strokeStyle);
+        }
+        if(p.treat){
+          const {x,y}=p.treat;fish(c,x,y-23,1.7,color);
+          c.setLineDash([8,5]);line(c,x-TD.RULES.treatRadius,y-11,x+TD.RULES.treatRadius,y-11,color,2);
+        }
+        c.restore();
+      }
       if(p.segments?.length){
         c.save();c.globalAlpha=.46+Math.sin(t*4)*.09;
         for(const b of p.segments)this._drawBridge(c,b,true,valid);c.globalAlpha=1;
@@ -2287,6 +2639,10 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const id=evt.catId??evt.id,cat=evt.cat&&typeof evt.cat==='object'?evt.cat:this.engine?.cats?.find(v=>v.id===id);
       const x=Number.isFinite(evt.x)?evt.x:cat?.x??720,y=Number.isFinite(evt.y)?evt.y:cat?.y??480;
       switch(evt.type){
+        case 'switch':this._label(evt.code+' AN',x,y-78,P.lime);this._particle(x,y-18,P.lime,9);break;
+        case 'dug':this._particle(x,y-6,P.amber,14);break;
+        case 'woof':this._label('Wuff?',x,y-79,P.cream);break;
+        case 'spring':this._particle(x,y-6,P.mint,8);break;
         case 'spawn': this.spawnPulse=1;this._particle(x,y-5,P.cream,3,{speed:25});break;
         case 'buildstep':this._particle(x+18*(cat?.dir||1),y-4,P.amber,3,{speed:25});break;
         case 'scratch':this._particle(x+23*(cat?.dir||1),y-22,'#d8ae73',4,{speed:35});break;
@@ -2359,7 +2715,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       const menu=ui.mode==='menu'||engine.phase==='ready',result=ui.mode==='result'||engine.phase==='won'||engine.phase==='lost';
       const reduced=!!ui.reducedMotion;this.reducedMotion=reduced;
       if(result)this.resultAge+=dt;else this.resultAge=0;
-      const t=menu?v:(Number(engine.time)||0)+(result?this.resultAge:0),freeze=!!ui.paused&&!menu&&!result;
+      const t=menu||ui.mode==='preview'?v:(Number(engine.time)||0)+(result?this.resultAge:0),freeze=!!ui.paused&&!menu&&!result;
       this.lastMode=result?'result':menu?'menu':'play';
       if(this.room==='all'){this.camera.x=W/2;this.camera.y=H/2;this.targetCamera={...this.camera};}
       else{
@@ -2378,16 +2734,25 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
       for(let y=0;y<this.height;y+=24)line(c,0,y,this.width,y,'#294657',1);
       c.restore();
       c.translate(this.offsetX,this.offsetY);c.scale(this.scale,this.scale);
-      c.imageSmoothingEnabled=true;c.drawImage(this.background,0,0);
+      const world=engine.level.apartment?0:engine.level.world;
+      if(world && this.setWorld!==world){
+        this.setWorld=world;
+        this.scenery??=g.document.createElement('canvas');
+        this.scenery.width=W;this.scenery.height=H;
+        scene.set(this.scenery.getContext('2d'),world);
+      }
+      c.imageSmoothingEnabled=true;c.drawImage(world?this.scenery:this.background,0,0);
+      if(world)scene.animate(c,engine,reduced?0:t);
       this._drawAmbient(c,v,reduced);
-      if(this.zoomMode!=='lesson'){
+      if(engine.level.apartment){
         this._drawDropRoutes(c,t);
         this._drawFridge(c,engine,t,ui.paused);
         this._drawMartin(c,engine,t);
       }
       this._drawGoal(c,engine,t,false);
-      this._drawSpawn(c,engine,t);
-      for(const r of engine.terrain||[])this._drawPlatform(c,r);
+      engine.level.groups.forEach((g,i)=>this._drawSpawn(c,engine,t,i));
+      for(const r of engine.terrain)if(!r.removed && (!world||!scene.platform(c,r,world)))this._drawPlatform(c,r);
+      scene.devices(c,engine,t);
       for(const h of engine.hazards||[])this._drawHazard(c,h,t);
       for(const b of engine.bridges||[])this._drawBridge(c,b);
       for(const b of engine.cardboards||[])this._drawCarton(c,b,t);
@@ -2405,6 +2770,19 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
           this._drawTed(c,{id:i,x,y:240,dir:1,state:'walk',anim:v+i*.4},v,false);
         }
         this._drawTed(c,{id:55,x:1131,y:720,dir:1,state:'block',anim:v},v,false);
+      }
+      if(!reduced&&cats.length && !menu && !result && !ui.preview && !selected){
+        const i=Math.floor(t/11),k=cats[i%cats.length];
+        if(t%11>7.6 && t%11<10 && k.state==='walk' && !k.glider){
+          const phrase=['Futter?','Wo lang?','Ich folge einfach ihm.','Miau?','Das war knapp.','Ich habe Hunger.','Chef?'][(i+k.id+engine.level.world)%7];
+          const bw=phrase.length*9.5+22,x=clamp(k.x,bw/2+5,W-bw/2-5);
+          round(c,x-bw/2,k.y-110,bw,28,10,P.cream,P.ink,2);ellipse(c,k.x+6,k.y-77,4,4,P.cream);text(c,phrase,x,k.y-91,15,P.ink,'center');
+        }
+      }
+      if(selected && !ui.preview?.release && this.zoomMode!=='lesson'){
+        const x=selected.x,y=selected.y-(selected.glider?140:106);
+        round(c,x-24,y-13,48,22,5,P.ink,P.lime,1.6);
+        text(c,'#'+selected.id,x,y+3,16,P.cream,'center');
       }
       this._drawSaved(c,engine,t);
       this._drawGoal(c,engine,t,true);
@@ -2665,9 +3043,17 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         case 'ui':
         case 'assign':
           if(!this._can('ui',.065))return;
+          if (event.skill==='jump') {this._tone(280,t,.26,.10,'sine',bus,1020);break;}
+          if (event.skill==='glide') {this._noise(t,.4,.07,2800,'bandpass',bus);this._tone(840,t,.52,.04,'sine',bus,450);break;}
+          if (event.skill==='climb') {[52,57,61,66].forEach((n,i)=>this._tone(note(n),t+i*.1,.08,.08,'triangle',bus));break;}
+          if (event.skill==='dig') {for(let i=0;i<4;i++)this._noise(t+.14*i,.1,.15,520+i*120,'bandpass',bus);break;}
+          if (event.skill==='lure') {[81,78,86].forEach((n,i)=>this._tone(note(n),t+i*.12,.23,.065,'sine',bus));break;}
           this._tone(740,t,.06,.075,'triangle',bus);
           this._tone(1110,t+.045,.07,.038,'sine',bus);
           break;
+        case 'switch':this._tone(430,t,.15,.08,'triangle',bus,880);break;
+        case 'woof':this._tone(190,t,.17,.07,'sawtooth',bus,88);break;
+        case 'spring':this._tone(170,t,.33,.1,'triangle',bus,730);break;
         case 'spawn':
           if(!this._can('spawn',.35))return;
           this._tone(190,t,.075,.025,'sine',bus,110);
@@ -2773,7 +3159,7 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
         case 'finish':{
           if(!this._can(type,1))return;
           this.stopMusic();
-          const won=event.won!==undefined?!!event.won:event.success!==undefined?!!event.success:event.saved!==undefined?event.saved>=16:event.phase!=='lost';
+          const won=event.won??(event.phase==='won');
           if(won){
             [74,77,81,86,84,86].forEach((p,i)=>this._tone(note(p),t+i*.13,i===5?.6:.22,.11,'triangle',bus));
             [50,57,62].forEach((p,i)=>this._tone(note(p),t+.65+i*.015,.75,.05,'sine',bus));
@@ -2798,13 +3184,18 @@ TD.loadAssets=()=>Promise.all(Object.entries(TD.ASSETS).map(([key,src])=>new Pro
 (function(g){
 'use strict';
 const TD=g.TD=g.TD||{}, $=id=>document.getElementById(id);
-const SKILLS={bridge:{name:'BRÜCKE',hint:'Ted baut in seiner Laufrichtung. Die Vorschau zeigt den Weg.'},stop:{name:'STOPP',hint:'Ein sitzender Ted lenkt andere um. Später mit WEITER freigeben.'},scratch:{name:'KRATZEN',hint:'Ein Ted kratzt markierten Karton direkt vor sich durch.'}};
-const LESSONS=[
-  {name:'Regal',skill:'bridge',hint:'Baue eine Brücke über die Lücke.',spawn:{x:431,y:240,interval:5},goalX:695,view:{x:550,y:260,w:430}},
-  {name:'Nachzügler',skill:'stop',hint:'Lass die Herde an einem Stopper umdrehen.',spawn:{x:528,y:240,interval:2,dir:-1},goalX:675,view:{x:550,y:260,w:405}},
-  {name:'Karton',skill:'scratch',hint:'Öffne den Durchgang zum Futternapf.',spawn:{x:538,y:480,interval:2.5},goalX:820,view:{x:680,y:500,w:435}}
-];
-const FINAL_STAGE=LESSONS.length;
+const SKILLS={
+  bridge:{name:'BRÜCKE',hint:'Zwölf Bretter in Laufrichtung. Halte Nachzügler zurück, bis die Brücke steht.'},
+  stop:{name:'STOPP',hint:'Ein sitzender Ted lenkt andere um. Erneut antippen für WEITER. Der Platz wird wieder frei.'},
+  scratch:{name:'KRATZEN',hint:'Öffnet den Karton direkt vor Teds Nase. Kratze aus höchstens 48 Pixeln Entfernung.'},
+  climb:{name:'KLETTERN',hint:'Nahe vor der gestreiften Sisalwand hochklettern. Jeder Ted braucht einen Auftrag.',icon:'M4 1h3v3h10V1h3v22h-3v-4H7v4H4zM7 7v3h10V7zm0 6v3h10v-3z'},
+  glide:{name:'GLEITEN',hint:'Vor der Kante oder im Fall aktivieren. Der Schirm trägt einen Ted bis zur Landung.',icon:'M1 11a11 10 0 0 1 22 0h-2l-7 8v4h-4v-4l-7-8zm5 0 5 6v-6zm7 0v6l5-6z'},
+  dig:{name:'BUDDELN',hint:'Steht Ted auf einem orangefarbenen Riss, öffnet er den Boden für die ganze Gruppe.',icon:'M2 5 7 0l5 5-2 4 7 7 3-3 3 10-10-3 2-2-7-7-3 1zm4 0 1 3 2-2-2-2z'},
+  jump:{name:'SPRINGEN',hint:'Ein Satz in Laufrichtung, bis zu 80 Pixel hoch. Die Vorschau zeigt die Flugbahn.',icon:'M1 20Q4 1 17 6l2-4 4 10-11 1 3-4Q7 6 4 21z'},
+  lure:{name:'LOCKEN',hint:'Hinter Ted liegt vier Sekunden ein Leckerli. Nahe Läufer auf gleicher Höhe wenden sich einmal dorthin.',icon:'M1 6 7 10Q16 1 23 12 16 23 7 14L1 19zM16 10v3h3v-3z'}
+};
+const {LEVELS,LESSONS,STAGES,WORLDS,Campaign}=TD;
+const paws=n=>'<span class="paws" aria-label="'+n+' von 3 Pfoten">'+[1,2,3].map(i=>'<svg aria-hidden="true" class="'+(i<=n?'lit':'')+'"><use href="#icon-paw"/></svg>').join('')+'</span>';
 const safeGet=(key,fallback)=>{try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch{return fallback;}};
 const safeSet=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
 const text=(id,value)=>{const el=$(id);if(el&&el.textContent!==String(value))el.textContent=String(value);};
@@ -2819,10 +3210,27 @@ async function init(){
   let images;
   try{images=await TD.loadAssets();}catch(err){text('status-text',err.message+' Bitte die Seite neu laden.');text('toast',err.message);show('toast',true);if(start)start.setAttribute('aria-busy','false');return;}
   const canvas=$('game');
-  const A={engine:new TD.Engine(),renderer:new TD.Renderer(canvas,images),audio:new TD.Audio(),mode:'menu',stage:0,lessonStep:0,paused:false,overlay:null,pending:null,candidates:[],candidateIndex:0,selectedSkill:'bridge',speed:1,room:'all',visualTime:0,toastUntil:0,autoVisited:new Set(),tutorialShown:false,firstHelp:!safeGet('teddlings.guide',false),best:safeGet('teddlings.best',null),pointer:null,pointers:new Map(),gesture:null,gestureActive:false,aim:null,hover:null,worldAim:null,worldHover:null,lastPointer:null,follow:false,followId:null,cameraLead:0,cameraHoldUntil:0,rewinds:2,history:[],historyNext:0,failureNotified:false,bonusHint:false,acc:0,lastTime:0,lastAudioPause:null,lastWarnRound:0,tipScratch:false,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
-  const savedStage=safeGet('teddlings.campaign',0);
-  let unlocked=Number.isInteger(savedStage)&&savedStage>=0&&savedStage<=FINAL_STAGE?savedStage:0;
+  const rack=document.querySelector('.skill-rack');
+  for(const [index,[id,spec]] of Object.entries(SKILLS).entries()){
+    if(spec.icon){
+      const b=document.createElement('button');b.className='skill-button';b.type='button';b.dataset.skill=id;
+      b.innerHTML='<span class="keycap">'+(index+1)+'</span><svg class="skill-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="'+spec.icon+'"/></svg><span class="skill-copy"><strong>'+spec.name+'</strong></span><span class="skill-stock"><b id="skill-'+id+'-count"></b></span>';
+      rack.append(b);
+    }
+    const button=rack.querySelector('[data-skill="'+id+'"]');
+    button.title=spec.hint;
+    const row=document.createElement('div');row.className='help-rule';
+    row.innerHTML=button.querySelector('svg').outerHTML+'<p><strong>'+spec.name+'</strong>'+spec.hint+'</p>';
+    $('skill-guide').append(row);
+  }
+  const A={engine:new TD.Engine(),renderer:new TD.Renderer(canvas,images),audio:new TD.Audio(),mode:'menu',stage:0,lessonStep:0,paused:false,overlay:null,pending:null,candidates:[],candidateIndex:0,selectedSkill:'bridge',speed:1,room:'all',visualTime:0,toastUntil:0,tutorialShown:false,firstHelp:false,pointer:null,pointers:new Map(),gesture:null,gestureActive:false,aim:null,hover:null,worldAim:null,worldHover:null,lastPointer:null,follow:false,followId:null,cameraLead:0,cameraHoldUntil:0,rewinds:2,history:[],historyNext:0,failureNotified:false,bonusHint:false,acc:0,lastTime:0,lastAudioPause:null,tipScratch:false,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+  const campaign=A.campaign=Campaign.load(safeGet('teddlings.campaign',null),safeGet('teddlings.best',null));
+  const persist=()=>safeSet('teddlings.campaign',campaign);
+  persist();
   const lesson=()=>LESSONS[A.stage];
+  const resumeStage=()=>STAGES.findIndex(l=>l.id===campaign.last);
+  const previewRenderer=new TD.Renderer($('postcard'),images);
+  let selected=resumeStage(),previewEngine;
   g.teddlings=A;
   A.audio.setMuted(!!safeGet('teddlings.muted',false));
   A.start=startGame;A.selectSkill=selectSkill;A.selectCat=(id,skill)=>openCommand(id,skill||A.selectedSkill);A.confirm=confirmCommand;A.pause=setPause;A.setRoom=setRoom;A.rewind=rewind;A.focusFridge=focusFridge;A.findBlocker=findBlocker;A.setFollow=setFollow;A.zoom=adjustZoom;A.fit=fitWorld;A.interact=interactWorld;
@@ -2830,8 +3238,6 @@ async function init(){
   if(start){start.disabled=false;start.removeAttribute('aria-busy');}
   $('btn-stage-shortcut').disabled=false;
   syncCampaignMenu();
-  text('status-text','20 Teds. Ein Napf. Du hast den Plan.');
-  if(A.best)text('menu-best','Bestleistung: '+A.best.saved+'/20 in '+fmt(A.best.time));
 
   function toast(message,duration=4){text('toast',message);show('toast',true);A.toastUntil=performance.now()+duration*1000;}
   function isNarrow(){return canvas.clientWidth<760||canvas.clientHeight<420;}
@@ -2854,17 +3260,45 @@ async function init(){
     const point=A.renderer.screenToWorld(clientX,clientY),info=A.renderer.getZoomInfo?.();if(!info)return;
     A.renderer.setZoom(Math.min(info.max,Math.max(.8,info.scale*2)));A.renderer.focusPoint?.(point.x,point.y,true);freeCamera();toast('Nahansicht. Ted antippen gibt den gewählten Auftrag.',2.8);updateHUD();
   }
-  function selectSkill(skill){if(!SKILLS[skill]||(lesson()&&(skill!==lesson().skill||A.pending)))return;A.selectedSkill=skill;cancelCommand();resetInput();if(A.paused)show('pause-panel',false);updateHUD();text('status-text',SKILLS[skill].hint);}
+  function selectSkill(skill){
+    if(!SKILLS[skill]||!A.engine.level.skills[skill]||!A.engine.inventory[skill]||
+        (lesson()&&(skill!==lesson().skill||A.pending)))return;
+    A.selectedSkill=skill;cancelCommand();resetInput();
+    if(A.paused)show('pause-panel',false);
+    updateHUD();text('status-text',SKILLS[skill].hint);
+    const button=rack.querySelector('[data-skill="'+skill+'"]');
+    if(button && !button.hidden && (button.offsetLeft<rack.scrollLeft || button.offsetLeft+button.offsetWidth>rack.scrollLeft+rack.clientWidth))
+      button.scrollIntoView({block:'nearest',inline:'nearest'});
+    if(!lesson() && isNarrow())toast(SKILLS[skill].hint,3);
+  }
   function setFollow(value){
     A.follow=!!value;A.followId=null;A.cameraLead=0;
-    if(A.follow){const cat=leadCat();if(cat){A.followId=cat.id;setRoom(catRoom(cat),false);A.renderer.focusWorld?.(cat.x,cat.y,false);}}
+    if(A.follow){
+      const cat=leadCat()||activeCats()[0];
+      if(cat){A.followId=cat.id;A.renderer.setZoom(Math.max(.95,A.renderer.scale));A.room='free';
+        A.renderer.focusWorld(cat.x,cat.y,true);syncRoomButtons();}
+    }
     updateHUD();
+  }
+  function followNext(){
+    const cats=activeCats();
+    if(!cats.length || !canMoveCamera() || A.mode!=='play')return;
+    const cat=cats[(cats.findIndex(c=>c.id===A.followId)+1)%cats.length];
+    resetInput();A.follow=true;A.followId=cat.id;A.cameraLead=0;
+    if(A.renderer.scale<.85)A.renderer.setZoom(.95);
+    A.room=A.renderer.room='free';
+    A.renderer.focusWorld(cat.x,cat.y,true);syncRoomButtons();
+    toast('Kamera · Ted '+cat.id,1.5);updateHUD();
   }
   function leadCat(){return activeCats().filter(c=>!['block','sniff'].includes(c.state)).sort((a,b)=>{const score=c=>catRoom(c)*2000+(catRoom(c)===1?TD.W-c.x:c.x);return score(b)-score(a);})[0];}
   function setRoom(room,manual=true){
     const r=room==='all'?'all':Number(room);if(r!=='all'&&![0,1,2].includes(r))return;
     A.room=r;A.renderer.setRoom(r,!manual,!manual&&A.mode==='play'&&A.renderer.room!=='all');if(manual){A.follow=false;A.followId=null;resetInput();}
-    if(r!=='all'){
+    if(r!=='all'&&!A.engine.level.apartment && manual){
+      const l=A.engine.level;
+      const pt=[l.groups[0],{x:TD.W/2,y:TD.H/2+70},l.goal][r];
+      A.renderer.focusWorld(pt.x,pt.y,true);
+    }else if(r!=='all'){
       const cats=activeCats().filter(c=>catRoom(c)===r&&c.state!=='block');
       const c=cats.sort((a,b)=>r===1?a.x-b.x:b.x-a.x)[0];
       if(c&&A.renderer.focusWorld)A.renderer.focusWorld(c.x,c.y,manual);
@@ -2882,8 +3316,15 @@ async function init(){
   }
   function inTutorial(){return !!A.pending?.guide||['hold','wait','release'].includes(A.guideStage);}
   function captureHistory(force=false){
-    const e=A.engine;if(lesson()||!e.snapshot||e.phase!=='running')return;
-    if(force||e.time+1e-6>=A.historyNext){const entry={time:e.time,snapshot:e.snapshot()};if(A.history.length&&Math.abs(A.history[A.history.length-1].time-e.time)<1e-6)A.history[A.history.length-1]=entry;else A.history.push(entry);A.historyNext=e.time+.2;A.history=A.history.filter(h=>h.time>=e.time-7);}
+    const e=A.engine;
+    if(lesson()||e.phase!=='running'||(!force && e.time+1e-6<A.historyNext))return;
+    // Coalesce paused orders and dense input, retaining the full rewind horizon.
+    const entry={time:e.time,snapshot:e.snapshot()};
+    const last=A.history.at(-1);
+    if(last && Math.floor(last.time*6)===Math.floor(e.time*6))A.history[A.history.length-1]=entry;
+    else A.history.push(entry);
+    A.historyNext=e.time+.2;
+    while(A.history.length && A.history[0].time<e.time-7)A.history.shift();
   }
   function rewindRecord(){if(A.mode!=='play'||A.rewinds<=0||inTutorial())return null;const target=A.engine.time-5;return A.history.filter(h=>h.time<=target+1e-6).at(-1)||null;}
   function rewind(){
@@ -2954,44 +3395,6 @@ async function init(){
     for(const x of [10,35]){p(x,24,11,6,dark);p(x+1,24,9,4,'#c5cad4');p(x+4,26,1,2,'#7a7991');}
     if(sleep){c.fillStyle='#673453';c.font='10px Pixel';c.fillText('Z',49,8+Math.sin(t*2));}
   }
-  function paintRoom(canvas,i,t){
-    const p=brush(canvas),wall=['#b6674d','#35747d','#875074','#55765a'][i],ink='#332137';
-    p(0,0,112,53,wall);
-    for(let j=0;j<112;j+=8)p(j,0,2,45,'#fff0a417');
-    p(0,0,112,3,'#46253788');
-    p(9,6,23,22,ink);p(11,8,19,18,'#303061');p(11,18,19,8,'#6c5498');
-    p(13,11,1,1,'#fff7bd');p(24,13,2,2,'#fff5a7');p(20,7,2,20,ink);p(9,16,23,2,ink);
-    p(6,27,29,3,'#eab07a');p(7,5,3,21,'#e39a68');p(30,5,4,21,'#e39a68');
-    p(0,44,112,9,ink);p(0,44,112,3,'#f5bc77');p(0,48,112,3,'#9d5743');
-    for(let j=0;j<112;j+=16)p(j,48,1,3,'#643542');
-    p(75,0,1,9,ink);p(72,8,7,4,'#ed9951');p(70,12,11,2,'#ffe59c');p(74,14,3,2,'#fff7c6');
-    for(let j=0;j<14;j++)p(70-j,14+j*2,11+j*2,2,'#ffe39b23');
-    if(i===0){
-      p(39,19,29,3,ink);
-      for(let j=0;j<6;j++)p(41+4*j,9+j%3,3,10-j%3,['#bfd06e','#ffcc83','#6e414f'][j%3]);
-      p(45,44,24,9,ink);
-      for(let j=0;j<6;j++)p(45+j*4,43-Math.min(2,j,5-j),3,3,'#ffdc76');
-    }else if(i===1){
-      p(49,31,31,13,'#22434d');p(50,28,29,12,'#ef895b');p(53,33,23,5,'#ffb579');
-      p(47,33,6,9,'#ab4a40');p(76,33,6,9,'#ab4a40');
-      p(49,5,11,11,'#532843');p(51,7,7,7,'#ffe4a6');p(54,8,1,4,ink);p(55,11,2,1,ink);
-    }else if(i===2){
-      for(const [x,y] of [[45,30],[63,30],[55,16]]){
-        p(x,y,18,14,'#613443');p(x+1,y+1,16,12,'#d08351');p(x+1,y+1,16,2,'#f5b968');p(x+7,y+1,4,6,'#ffe5a6');
-      }
-    }else{
-      p(49,6,20,38,'#32464e');p(50,7,18,35,'#b4dcd3');p(50,18,18,2,'#437587');p(52,23,2,7,'#447088');p(61,10,4,4,'#eb755a');
-      p(69,27,19,17,'#aa6948');p(68,26,21,3,'#ffdd99');p(74,31,4,1,ink);
-    }
-    p(91,39,14,5,'#a93535');p(89,38,18,2,'#ff9a61');p(93,36,10,2,'#ffe192');
-    const x=5+Math.floor((1-Math.cos(t*1.3))*11),y=43-Math.floor(t*5)%2;
-    p(x,y-8,14,8,'#565474');p(x-3,y-11,3,7,'#979bbd');p(x+8,y-12,11,10,'#b5b8cb');
-    p(x+8,y-15,3,3,'#b5b8cb');p(x+16,y-15,3,3,'#b5b8cb');
-    p(x+14,y-9,2,3,ink);p(x+17,y-6,3,2,'#fff5bd');p(x+8,y-3,8,2,'#e85050');
-    for(const dx of [1,10])p(x+dx+Math.floor(t*6)%2,42,3,2,'#e8e3d5');
-  }
-
-
   const mascots=document.querySelectorAll('.mascot');
   function paintMascots(t){
     for(const c of mascots)if(c.offsetWidth)mascot(c,t,!!c.closest('#pause-panel'));
@@ -3006,64 +3409,124 @@ async function init(){
   night();g.addEventListener('resize',night);
   readPage(0);
   mascots.forEach(c=>mascot(c,0.5,!!c.closest('#pause-panel')));
-  function syncCampaignMenu(){
-    const flat=$('flat');
-    flat.replaceChildren();
-    [...LESSONS,{name:'Finale'}].forEach((level,i)=>{
-      const b=document.createElement('button');
-      b.type='button';b.className='room-tile';b.disabled=i>unlocked&&i!==FINAL_STAGE;
-      b.setAttribute('aria-current',String(i===unlocked));
-      const goal=i===FINAL_STAGE?'16 von 20 retten':(['Brücke','Stopp','Kratzen'][i]+(b.disabled?'':' · 3 retten'));
-      b.innerHTML='<canvas width="112" height="53" aria-hidden="true"></canvas><span>'+(i+1)+' · '+level.name+'</span><small>'+(b.disabled?'Gesperrt · ':i<unlocked?'✓ ':'')+goal+'</small>';
-      b.addEventListener('click',()=>startGame(i));
-      flat.append(b);paintRoom(b.firstChild,i,0);
-    });
-    const next=LESSONS[unlocked];
-    text('campaign-start-label',next?next.name.toUpperCase()+'-RÄTSEL STARTEN':'FÜTTERUNG STARTEN');
-    text('btn-stage-shortcut',next?'Direkt zur Fütterung':'Übungen wiederholen');
+  function previewLevel(){
+    if(A.mode!=='menu'||!previewEngine)return;
+    previewRenderer.resize();
+    if(!previewEngine.level.world)previewRenderer.setLessonView(previewEngine.level.view);
+    else previewRenderer.fitWorld();
+    previewRenderer.draw(previewEngine,{mode:'preview',reducedMotion:A.reducedMotion,visualTime:A.visualTime});
   }
-  function configureLesson(e,item){
-    e.duration=90;e.total=3;e.target=3;
-    e.spawn={...item.spawn};e.goal={x:item.goalX,y:item.spawn.y,w:75,h:44};
-    e.inventory={bridge:item.skill==='bridge'?1:0,scratch:item.skill==='scratch'?1:0};
-    if(item.skill==='bridge'){
-      e.terrain=e.terrain.slice(0,2);e.hazards=e.hazards.slice(0,1);e.cardboards=[];
-    }else if(item.skill==='stop'){
-      e.terrain=[{x:415,y:240,w:380,h:28,kind:'shelf'},{x:415,y:183,w:15,h:57,kind:'wall'}];
-      e.hazards=[];e.cardboards=[];
-    }else{
-      e.terrain=[{x:445,y:480,w:500,h:28,kind:'counter'},{x:445,y:423,w:15,h:57,kind:'wall'}];e.hazards=[];
-    }
-    e.bonus.collected=true;
+  new ResizeObserver(previewLevel).observe($('postcard'));
+  function syncCampaignMenu(){
+    const current=STAGES[selected],w=current.world;
+    const finished=LEVELS.filter(l=>campaign.best[l.id]?.saved>=l.target);
+    const earned=finished.reduce((n,l)=>n+TD.rating(l,campaign.best[l.id].saved),0);
+    text('campaign-intro',finished.length+' / 30 Level   ·   '+earned+' / 90 Pfoten');
+    $('journey').value=finished.length;
+    $('worlds').replaceChildren();
+    WORLDS.forEach(([name,accent],i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.title=name;b.style.setProperty('--tab',accent);
+      b.dataset.world=i;
+      b.setAttribute('aria-pressed',String(i===w));
+      b.setAttribute('aria-label',i?'Welt '+i+' · '+name:'Tutorial');
+      b.innerHTML='<span>'+(i||'ABC')+'</span><small>'+['Tutorial','Wohnzimmer','Küche','Bad','Garten','Keller','Mission'][i]+'</small>';
+      b.onclick=()=>{
+        const list=STAGES.filter(l=>l.world===i);
+        const first=list.find(l=>Campaign.unlocked(campaign,l)&&!(campaign.best[l.id]?.saved>=l.target))||list[0];
+        selected=STAGES.indexOf(first);syncCampaignMenu();
+        $('worlds').children[i].focus({preventScroll:true});
+      };
+      $('worlds').append(b);
+    });
+    $('menu').style.setProperty('--accent',WORLDS[w][1]);
+    text('world-name',(w?'Welt '+w+' · ':'')+WORLDS[w][0]);
+    const flat=$('flat');flat.replaceChildren();
+    STAGES.forEach((l,i)=>{
+      if(l.world!==w)return;
+      const b=document.createElement('button'),open=Campaign.unlocked(campaign,l),best=campaign.best[l.id];
+      const n=best?TD.rating(l,best.saved):!w&&i<campaign.learned?3:0;
+      b.type='button';b.className='route';b.dataset.stage=i;
+      b.setAttribute('aria-current',String(i===selected));
+      b.innerHTML='<b>'+String((w?LEVELS.indexOf(l):i)+1).padStart(2,'0')+'</b><span>'+l.name+'</span>'+
+        (open?paws(n):'<svg class="padlock" aria-label="Gesperrt" viewBox="0 0 24 24"><path d="M6 11V7a6 6 0 0 1 12 0v4M4 11h16v11H4zM12 14v5" stroke="currentColor" fill="none" stroke-width="2.5"/></svg>');
+      b.onclick=()=>{selected=i;syncCampaignMenu();flat.querySelector('[aria-current=true]').focus({preventScroll:true});};
+      flat.append(b);
+    });
+    const best=campaign.best[current.id],allowed=Campaign.unlocked(campaign,current);
+    text('level-name',current.name);
+    text('synopsis',current.description);
+    text('level-meta',current.target+' von '+current.total+' retten   ·   '+fmt(current.duration)+'   ·   '+
+      Object.entries(current.skills).filter(([,n])=>n).map(([key,n])=>n+'× '+SKILLS[key].name.toLowerCase()).join('  '));
+    text('menu-best',best?'Bestleistung · '+best.saved+'/'+current.total+' in '+fmt(best.time)+(best.bonus?' + Goldfisch':''):
+      !allowed?'Schließe zuerst „'+STAGES[selected-1].name+'“ ab.':!w&&selected<campaign.learned?'Lektion abgeschlossen':'Noch keine Bestleistung');
+    text('campaign-start-label',!allowed?'GESPERRT':best?'ERNEUT SPIELEN':w?'LEVEL STARTEN':'LEKTION STARTEN');
+    $('btn-start').disabled=!allowed;
+    text('btn-stage-shortcut',selected!==resumeStage()?'Fortsetzen · '+STAGES[resumeStage()].name:w?'Zum Tutorial':'Direkt zur Kampagne');
+    previewEngine=new TD.Engine(current).start();
+    previewLevel();
+  }
+  function configureLesson(item){
+    A.room='all';A.renderer.setLessonView(item.view);
+    show('lesson-instruction',true);text('lesson-instruction',item.hint);
   }
   function startGame(stage=A.stage){
-    A.stage=stage;A.lessonStep=0;
+    const level=STAGES[stage];
+    if(!Campaign.unlocked(campaign,level))return false;
+    A.stage=stage;A.lessonStep=0;selected=stage;
+    campaign.last=level.id;persist();
     const item=lesson();
-    resetInput();A.audio.unlock();A.engine=new TD.Engine();if(item)configureLesson(A.engine,item);A.engine.start();A.mode='play';A.paused=false;A.overlay=null;A.pending=null;A.candidates=[];A.speed=1;A.acc=0;A.autoVisited=new Set([0]);A.tutorialShown=false;A.lastWarnRound=0;A.tipScratch=false;A.tipBridge=false;A.guideStage=null;A.guideStopperId=null;A.firstHelp=!item&&!safeGet('teddlings.guide',false);A.follow=!item&&isNarrow();A.followId=null;A.cameraLead=0;A.cameraHoldUntil=0;A.rewinds=item?0:2;A.history=[];A.historyNext=0;A.failureNotified=false;A.bonusHint=false;A.blockerIndex=-1;A.finishOffer=false;A.stopperHint=false;A.resultAt=0;A.bowlHint=false;A.renderer.fitWorld?.();
-    A.renderer.onEvent?.({type:'reset'});
-    for(const id of ['menu','results','pause-panel','help-panel','command','failure-panel','btn-show-results'])show(id,false);
+    resetInput();A.audio.unlock();A.engine=new TD.Engine(level).start();
+    Object.assign(A,{mode:'play',paused:false,overlay:null,pending:null,candidates:[],speed:1,acc:0,
+      tutorialShown:false,tipScratch:false,tipBridge:false,guideStage:null,guideStopperId:null,
+      firstHelp:level.apartment&&!safeGet('teddlings.guide',false),follow:!item&&isNarrow(),followId:null,
+      cameraLead:0,cameraHoldUntil:0,rewinds:item?0:2,history:[],historyNext:0,failureNotified:false,
+      bonusHint:false,blockerIndex:-1,finishOffer:false,stopperHint:false,resultAt:0,bowlHint:false});
+    A.renderer.onEvent({type:'reset'});
+    for(const id of ['menu','results','pause-panel','help-panel','command','failure-panel','btn-show-results','lesson-instruction','toast'])show(id,false);
     document.body.dataset.mode='play';document.body.toggleAttribute('data-lesson',!!item);
-    text('stage-index','LEVEL '+(stage+1)+' / '+(FINAL_STAGE+1));text('stage-name',item?item.name.toUpperCase():'FÜTTERUNGSZEIT');
-    show('lesson-instruction',!!item);text('lesson-instruction',item?.hint||'');
-    selectSkill(item?.skill||'bridge');
-    if(item){A.room='all';A.renderer.setLessonView(item.view);}else{setRoom(isNarrow()?0:'all',false);captureHistory(true);}
+    A.renderer.resize();A.renderer.fitWorld();
+    text('stage-index',item?'TUTORIAL '+(stage+1)+' / 3':'LEVEL '+(LEVELS.indexOf(level)+1)+' / '+LEVELS.length);
+    text('stage-name',level.name.toUpperCase());
+    document.querySelectorAll('[data-room]').forEach(b=>{
+      if(b.dataset.room==='all')return;
+      const n=Number(b.dataset.room);
+      b.textContent=level.apartment?['Regal','Küche','Napf'][n]:['Start','Mitte','Napf'][n];
+    });
+    const skill=item?.skill||Object.keys(SKILLS).find(k=>k!=='stop'&&level.skills[k]);
+    selectSkill(skill);
+    rack.scrollLeft=0;
+    if(item)configureLesson(item);
+    else{
+      A.room='all';
+      if(isNarrow()){
+        A.renderer.setZoom(Math.max(.7,Math.min(1,canvas.clientHeight/345)));
+        A.renderer.focusPoint(level.camera.x,level.camera.y,true);
+        A.room='free';A.followId=1;
+      }
+      syncRoomButtons();captureHistory(true);
+      toast(level.hint,6);
+    }
     A.audio.pauseMusic(false);A.audio.startMusic();A.lastAudioPause=false;
-    show('toast',false);A.toastUntil=0;
-    if(!item)toast(A.firstHelp?'Die Teds laufen selbst. Baue ihnen einen sicheren Weg.':'Mindestens 16 retten. Stopper am Schluss wieder freigeben!',5);
-    canvas.focus({preventScroll:true});updateHUD();
+    canvas.focus({preventScroll:true});updateHUD();return true;
   }
   function returnToCampaign(){
-    A.mode='menu';A.stage=unlocked;A.paused=false;A.overlay=null;A.pending=null;A.resultAt=0;
-    A.audio.calls?.stop();A.audio.stopMusic();resetInput();A.engine=new TD.Engine();A.renderer.onEvent?.({type:'reset'});
+    A.mode='menu';A.paused=false;A.overlay=null;A.pending=null;A.resultAt=0;
+    A.audio.calls?.stop();A.audio.stopMusic();resetInput();A.renderer.onEvent({type:'reset'});
     document.body.dataset.mode='menu';document.body.removeAttribute('data-lesson');
-    for(const id of ['results','command','pause-panel','failure-panel','btn-show-results','toast','lesson-instruction'])show(id,false);
-    text('stage-index','LEVEL '+(unlocked+1)+' / '+(FINAL_STAGE+1));text('stage-name',LESSONS[unlocked]?.name.toUpperCase()||'FÜTTERUNGSZEIT');
-    syncCampaignMenu();setRoom('all',false);show('menu',true);$('btn-start')?.focus();updateHUD();
+    for(const id of ['results','command','pause-panel','failure-panel','btn-show-results','toast','lesson-instruction','event-banner','minimap'])show(id,false);
+    show('menu',true);$('menu').scrollTop=0;syncCampaignMenu();$('btn-start').focus({preventScroll:true});updateHUD();
   }
   function setPause(value){
-    if(A.mode!=='play')return;if(value)A.audio.calls?.stop();cancelCommand();resetInput();A.paused=!!value;A.acc=0;show('pause-panel',A.paused);if(A.paused)$('btn-resume')?.focus();else canvas.focus({preventScroll:true});updateHUD();
+    if(A.mode!=='play')return;if(value)A.audio.calls?.stop();
+    if(!lesson())cancelCommand();resetInput();A.paused=!!value;A.acc=0;show('pause-panel',A.paused);if(A.paused)$('btn-resume')?.focus();else canvas.focus({preventScroll:true});updateHUD();
   }
-  function openHelp(){A.helpOrigin=document.activeElement;readPage(0);A.overlay='help';resetInput();show('help-panel',true);$('btn-help-close')?.focus();}
+  function openHelp(){
+    const level=A.mode==='play'?A.engine.level:STAGES[selected];
+    const clocks=level.obstacles.filter(d=>['press','hob'].includes(d.kind)).map(d=>
+      (d.kind==='press'?'Presse':'Herd')+' · '+d.on+' s gefährlich, '+(d.period-d.on)+' s frei.');
+    text('guide-level',[level.name+' · '+level.hint,...clocks].join(' '));
+    A.helpOrigin=document.activeElement;readPage(0);A.overlay='help';resetInput();show('help-panel',true);$('btn-help-close')?.focus();}
   function closeHelp(){A.overlay=null;show('help-panel',false);if(A.mode==='play')canvas.focus({preventScroll:true});else A.helpOrigin?.focus({preventScroll:true});}
   function findCat(id){return A.engine.cats.find(c=>c.id===id);}
   function openCommand(id,skill,guide=false){
@@ -3075,9 +3538,12 @@ async function init(){
     if(!A.candidates.includes(id)){A.candidates=[id];A.candidateIndex=0;}
     const release=cat.state==='block'&&skill==='stop';
     text('command-title',guide===true?'DIE ERSTE BRÜCKE':guide==='hold'?'HALTE DIE NACHZÜGLER':release?'TED WEITERLAUFEN LASSEN':SKILLS[skill].name+(skill==='bridge'?' BAUEN':''));
+    if(!guide)text('command-title','TED '+cat.id+' · '+(release?'WEITER':SKILLS[skill].name));
     const direction=cat.dir===1?'rechts':'links';
-    text('command-detail',preview.valid?(guide===true?'Hier überbrückt Ted die erste Lücke. Bestätige den Auftrag.':guide==='hold'?'Die Brücke braucht etwas Zeit. Dieser Ted hält die Nachzügler zurück.':guide==='release'?'Die Brücke steht. Gib diesen Stopper jetzt wieder frei!':guide==='lesson-release'?'Zwei Teds sind am Napf. Lass den Stopper nachkommen.':release?'Ted läuft nach '+direction+' weiter. Sein Stopperplatz wird wieder frei.':skill==='stop'?'Dieser Ted hält an. Andere drehen an ihm um.':skill==='bridge'?'Ted baut nach '+direction+'. Prüfe den hellen Brückenverlauf.':'Ted kratzt den markierten Karton nach '+direction+' durch.'):(preview.reason||'Dieser Auftrag ist hier nicht möglich.'));
-    const confirm=$('btn-confirm');if(confirm){confirm.disabled=!preview.valid;const span=confirm.querySelector('[data-label]');if(span)span.textContent=release?'WEITER':'AUFTRAG GEBEN';else confirm.textContent=release?'WEITER':'AUFTRAG GEBEN';}
+    text('command-detail',preview.valid?(guide===true?'Hier überbrückt Ted die erste Lücke. Bestätige den Auftrag.':guide==='hold'?'Die Brücke braucht etwas Zeit. Dieser Ted hält die Nachzügler zurück.':guide==='release'?'Die Brücke steht. Gib diesen Stopper jetzt wieder frei!':guide==='lesson-release'?'Zwei Teds sind am Napf. Lass den Stopper nachkommen.':release?'Ted läuft nach '+direction+' weiter. Sein Stopperplatz wird wieder frei.':skill==='stop'?'Dieser Ted hält an. Andere drehen an ihm um.':skill==='bridge'?'Ted baut nach '+direction+'. Prüfe den hellen Brückenverlauf.':preview.reason):(preview.reason||'Dieser Auftrag ist hier nicht möglich.'));
+    const confirm=$('btn-confirm');if(confirm){
+      confirm.querySelector('use').setAttribute('href',release?'#icon-play':'#icon-check');
+      confirm.disabled=!preview.valid;const span=confirm.querySelector('[data-label]');if(span)span.textContent=release?'WEITER':'AUFTRAG GEBEN';else confirm.textContent=release?'WEITER':'AUFTRAG GEBEN';}
     show('btn-cycle',A.candidates.length>1);text('btn-cycle','Anderen Ted wählen ('+(A.candidateIndex+1)+'/'+A.candidates.length+')');
     text('command-pause-note',lesson()?'DIE TEDS WARTEN AUF DEINEN AUFTRAG.':'DIE SPIELZEIT STEHT WÄHREND DER AUSWAHL.');
     show('btn-cancel',!lesson());show('command',true);if(A.renderer.focusWorld&&A.room!=='all')A.renderer.focusWorld(cat.x,cat.y,false);updateHUD();
@@ -3108,7 +3574,7 @@ async function init(){
     if(!near.length)return null;
     const valid=near.filter(v=>A.engine.canAssign(v.cat.id,v.skill).ok),pool=valid.length?valid:near,best=pool[0];
     const close=pool.filter(v=>v.d-best.d<10);
-    const ambiguous=close.some(v=>v.cat.dir!==best.cat.dir||v.skill!==best.skill||(v.cat.state==='block')!==(best.cat.state==='block'));
+    const ambiguous=close.length>1;
     return {catId:best.cat.id,skill:best.skill,requestedSkill:A.selectedSkill,preview:A.engine.preview(best.cat.id,best.skill),ambiguous,candidates:close.map(v=>v.cat.id)};
   }
   function applyDirect(aim){
@@ -3120,13 +3586,13 @@ async function init(){
     if(!result.ok){toast(result.reason||'Hier ist der Auftrag nicht möglich.',2.5);return;}
     if(wasBlock&&A.guideStage==='wait'&&aim.catId===A.guideStopperId)completeGuide();
     captureHistory(true);drainEvents();A.cameraHoldUntil=performance.now()+800;if(A.follow)A.followId=aim.catId;
-    text('status-text',wasBlock?'Ted läuft wieder mit.':aim.skill==='bridge'?'Brücke im Bau. Sichere die Nachzügler mit STOPP.':aim.skill==='stop'?'Stopper steht. Später wieder freigeben!':'Ted kratzt den Weg frei.');updateHUD();
+    text('status-text',wasBlock?'Ted läuft wieder mit.':aim.skill==='bridge'?'Brücke im Bau. Sichere die Nachzügler mit STOPP.':aim.skill==='stop'?'Stopper steht. Später wieder freigeben!':SKILLS[aim.skill].hint);updateHUD();
   }
   function pickWorldTarget(clientX,clientY){
     if(A.mode!=='play'||A.overlay||A.pending||A.renderer.scale<.5)return null;
     const box=canvas.getBoundingClientRect(),x=clientX-box.left,y=clientY-box.top;
     const targets=[{kind:'fridge',x:A.engine.fridge.x,y:A.engine.fridge.y-80,rx:48,ry:72},{kind:'bowl',x:A.engine.goal.x,y:A.engine.goal.y-20,rx:48,ry:28}];
-    return targets.find(t=>{const p=A.renderer.worldToScreen(t.x,t.y);return Math.abs(p.x-x)<=Math.max(24,t.rx*A.renderer.scale)&&Math.abs(p.y-y)<=Math.max(24,t.ry*A.renderer.scale);})?.kind||null;
+    return targets.filter(t=>t.kind!=='fridge'||A.engine.level.apartment).find(t=>{const p=A.renderer.worldToScreen(t.x,t.y);return Math.abs(p.x-x)<=Math.max(24,t.rx*A.renderer.scale)&&Math.abs(p.y-y)<=Math.max(24,t.ry*A.renderer.scale);})?.kind||null;
   }
   function interactWorld(kind){
     if(A.mode!=='play'||A.overlay||A.pending||A.gestureActive||$('pause-panel')?.hidden===false||!A.engine.interact)return false;
@@ -3166,7 +3632,7 @@ async function init(){
       }
       if(evt.type==='save'&&!lesson()&&A.engine.saved===A.engine.target)toast('Rettungsziel erreicht! Jetzt die übrigen Teds holen.',4);
       if(evt.type==='bridgeDone'){
-        toast(lesson()?'Brücke steht. Alle Teds laufen zum Napf!':'Brücke steht. Denk an deine Stopper!',3);
+        toast(A.engine.blockers?'Brücke steht. Denk an deine Stopper!':'Brücke fertig!',3);
         if(A.guideStage==='wait'){
           if(findCat(A.guideStopperId)?.state==='block'){
             A.guideStage='release';A.candidates=[A.guideStopperId];setRoom(isNarrow()?0:'all',false);openCommand(A.guideStopperId,'stop','release');
@@ -3189,46 +3655,42 @@ async function init(){
     text('result-heading',item?'DAS RÄTSEL IST BEENDET':'DIE FÜTTERUNG IST BEENDET');
     text('percent',Math.round(e.saved*100/e.total)+' % gerettet');
     text('result-saved',e.saved+'/'+e.total);text('result-time',fmt(e.time));
-    text('result-stars',e.stars?'★'.repeat(e.stars)+'☆'.repeat(3-e.stars):'☆☆☆');
+    $('result-stars').innerHTML=paws(e.stars);
+    const best=Campaign.complete(campaign,e.level,e);
+    persist();
     document.body.dataset.mode='result';show('results',false);A.resultAt=performance.now()+900;
-    if(item){
-      if(win&&A.stage===unlocked){
-        unlocked++;safeSet('teddlings.campaign',unlocked);
-        if(unlocked===FINAL_STAGE)safeSet('teddlings.guide',true);
-      }
-      const next=LESSONS[A.stage+1];
-      text('result-title',win?'ALLE DREI AM NAPF!':'NOCH EIN VERSUCH?');
-      text('result-copy',win?(next?'Als Nächstes wartet das Rätsel „'+next.name+'“.':'Jetzt wartet die ganze Wohnung. Rettest du mindestens 16 der 20 Teds?'):'Drei Teds sollen ankommen. Starte das Rätsel erneut.');
-      text('result-again-label',win?(next?'NÄCHSTES RÄTSEL':'ZUM FINALE'):'NOCH EIN VERSUCH');
-      return;
-    }
-    const bonus=e.bonusCollected||0;
-    if(!A.best||e.saved>A.best.saved||(e.saved===A.best.saved&&(bonus>(A.best.bonus||0)||(bonus===(A.best.bonus||0)&&e.time<A.best.time)))){A.best={saved:e.saved,time:e.time,bonus};safeSet('teddlings.best',A.best);}
-    text('result-title',e.saved===20?'ALLE TEDS SATT!':win?'FÜTTERUNG GERETTET!':'DA FEHLEN NOCH TEDS.');
-    text('result-again-label','NOCH EINE RUNDE');
-    text('result-copy',e.saved===20?'Kein Ted zurückgelassen. Martin muss seinen Burger jetzt teilen.':win?'Der Napf ist gut besucht. Schaffst du beim nächsten Mal alle 20?':'Brücken sichern die Lücken. Stopper halten die Nachzügler zurück. Du kannst sofort neu starten.');
-    text('result-bonus',bonus?'1/1':'0/1');
-    text('result-best','Bestleistung: '+A.best.saved+'/20'+(A.best.bonus?' + Goldfisch':'')+' in '+fmt(A.best.time));
-    setRoom(isNarrow()?2:'all',false);A.renderer.focusWorld?.(e.goal.x,e.goal.y,false);
+    const next=win&&STAGES[A.stage+1];
+    const final=e.level.finale && win;
+    text('result-title',final?'DAS FEST KANN BEGINNEN!':e.saved===e.total?'ALLE TEDS SATT!':win?'ZIEL ERREICHT!':'NOCH EIN VERSUCH?');
+    text('result-again-label',next?(item&&!LESSONS[A.stage+1]?'ZUR KAMPAGNE':'WEITER · '+next.name.toUpperCase()):final?'FINALE WIEDERHOLEN':'NOCH EIN VERSUCH');
+    show('btn-repeat',!!next);
+    text('result-copy',final?(LEVELS.every(l=>campaign.best[l.id]?.saved===l.total)?'Alle 90 Pfoten! Die ganze Tafel schnurrt.':'Die ganze Tafel schnurrt. In der Kampagne kannst du noch fehlende Pfoten sammeln.'):
+      win?'Du hast '+e.saved+' von '+e.total+' Teds gerettet. '+(e.saved===e.total?'Alle drei Pfoten gehören dir!':'Beim nächsten Mal schaffen es vielleicht alle!'):e.level.hint);
+    text('result-bonus',e.bonusCollected?'1/1':'0/1');
+    text('result-best','Bestleistung · '+best.saved+'/'+e.total+(best.bonus?' + Goldfisch':'')+' in '+fmt(best.time));
+    if(!item){setRoom(isNarrow()?2:'all',false);A.renderer.focusWorld(e.goal.x,e.goal.y,false);}
   }
   function checkFailure(){
     const e=A.engine;if(lesson()||A.mode!=='play'||A.failureNotified||e.total-e.lost>=e.target)return false;
     A.failureNotified=true;A.overlay='failure';resetInput();cancelCommand();A.acc=0;
-    text('failure-copy','Höchstens '+(e.total-e.lost)+' von 20 können noch ankommen. Für das Ziel brauchst du '+e.target+'.'+(rewindRecord()?' Mit dem Rücksprung kannst du den letzten Fehler korrigieren.':' Starte eine neue Runde oder rette die übrigen Teds.'));
+    text('failure-copy','Höchstens '+(e.total-e.lost)+' von '+e.total+' können noch ankommen. Für das Ziel brauchst du '+e.target+'.'+(rewindRecord()?' Mit dem Rücksprung kannst du den letzten Fehler korrigieren.':' Starte eine neue Runde oder rette die übrigen Teds.'));
     show('failure-panel',true);updateHUD();return true;
   }
   function updateHUD(){
     const e=A.engine,blocks=e.cats.filter(c=>c.state==='block').length,item=A.mode==='menu'?null:lesson();
     text('hud-saved',e.saved);text('hud-total',e.total||20);text('hud-time',fmt(e.duration-e.time));text('hud-out',e.lost);text('hud-active',e.cats.filter(alive).length);
     text('hud-goal','ZIEL '+e.target);
-    text('remaining',' · '+Math.max(0,e.total-e.saved-e.lost)+' übrig');
-    text('skill-bridge-count',e.inventory.bridge);text('skill-scratch-count',e.inventory.scratch);text('skill-stop-count',Math.max(0,2-blocks)+'/2');
+    text('remaining',A.paused?' · '+e.time.toFixed(2)+' s':' · '+Math.max(0,e.total-e.saved-e.lost)+' übrig');
+    for(const [id,n] of Object.entries(e.inventory))text('skill-'+id+'-count',id==='stop'?n-blocks:n);
+    show('minimap',!item&&A.mode==='play'&&A.renderer.getZoomInfo().ratio>1.08);
+    if(!$('minimap').hidden)TD.drawMap($('minimap'),e,A.renderer);
     text('hud-bonus',(e.bonusCollected||0)+'/1');text('rewind-count',A.rewinds);text('blocker-count',blocks);
     if($('btn-rewind'))$('btn-rewind').disabled=!rewindRecord();if($('btn-recover'))$('btn-recover').disabled=!rewindRecord();
+    $('btn-cycle-follow').disabled=!A.follow||e.active<2||A.mode!=='play';
     if($('btn-follow')){$('btn-follow').disabled=A.mode!=='play';$('btn-follow').setAttribute('aria-pressed',String(A.follow));label('btn-follow',A.follow?'FOLGEN AN':'FOLGEN AUS');}
     if($('btn-blockers'))$('btn-blockers').disabled=A.mode!=='play'||blocks===0;
     const progress=$('hud-goal-progress');if(progress){progress.max=e.target||16;progress.value=Math.min(e.saved,e.target||16);progress.setAttribute('aria-valuetext',e.saved+' von '+e.target+' benötigten Teds gerettet');}
-    document.querySelectorAll('[data-skill]').forEach(b=>{const selected=b.dataset.skill===A.selectedSkill;b.hidden=!!item&&b.dataset.skill!==item.skill;b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=A.mode!=='play';});
+    document.querySelectorAll('[data-skill]').forEach(b=>{const selected=b.dataset.skill===A.selectedSkill;b.hidden=!e.level.skills[b.dataset.skill];b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=A.mode!=='play'||(b.dataset.skill!=='stop'&&!e.inventory[b.dataset.skill]);});
     for(const id of ['btn-pause','btn-speed'])if($(id))$(id).disabled=A.mode!=='play';
     label('btn-pause',A.paused?'WEITER':'PAUSE');label('btn-speed',A.speed===2?'TEMPO 2×':'TEMPO 1×');label('btn-sound',A.audio.muted?'TON AUS':'TON AN');
     $('btn-sound')?.setAttribute('aria-pressed',String(A.audio.muted));$('btn-sound')?.classList.toggle('is-muted',A.audio.muted);
@@ -3260,6 +3722,10 @@ async function init(){
       }
       return;
     }
+    if(!A.stopperHint&&e.released===e.total&&e.active>0&&e.blockers===e.active){
+      A.stopperHint=true;toast('Nur noch Stopper warten. Antippen gibt sie frei.',4);
+    }
+    if(!e.level.apartment)return;
     if(A.firstHelp&&!A.tutorialShown){
       const c=e.cats.find(c=>c.state==='walk'&&c.y<350&&c.dir===1&&c.x>=446&&c.x<475);
       if(c&&e.bridges.length===0){A.tutorialShown=true;A.candidates=[c.id];openCommand(c.id,'bridge',true);return;}
@@ -3273,18 +3739,15 @@ async function init(){
     if(!A.bonusHint&&!e.bonusCollected&&e.cats.some(c=>c.state==='walk'&&c.y<350&&c.dir===1&&c.x>700&&c.x<900)){
       A.bonusHint=true;toast('BONUS: Eine zusätzliche Brücke bringt Ted zum Goldfisch über dem Regal.',5);
     }
-    if(!A.finishOffer&&e.saved>0&&e.released===20&&e.cardboards.every(b=>b.removed)){
+    if(!A.finishOffer&&e.saved>0&&e.released===e.total&&e.cardboards.every(b=>b.removed)){
       A.finishOffer=true;if(A.speed===1)toast('Die ersten Teds sind satt! Mit TEMPO 2× kommen die Nachzügler schneller an.',4.5);
-    }
-    const active=activeCats();if(!A.stopperHint&&e.released===20&&active.length&&active.every(c=>c.state==='block')){
-      A.stopperHint=true;toast('Nur noch Stopper warten. Mit STOPPER FINDEN holst du sie zum Napf.',5);
     }
     if(!A.bowlHint&&e.canInteract?.('bowl').ok){A.bowlHint=true;toast('Tippe FUTTERRUF am Napf: Nahe Teds laufen kurz schneller.',4);}
   }
   function updateCamera(dt){
     if(A.mode!=='play'||!A.follow||A.pending||A.aim||A.worldAim||A.gestureActive||A.paused||A.overlay||A.pointer?.drag||performance.now()<A.cameraHoldUntil)return;
-    let cat=findCat(A.followId);if(!cat||!alive(cat)||['block','sniff'].includes(cat.state)){cat=leadCat();A.followId=cat?.id??null;}
-    if(!cat)return;const room=catRoom(cat),changed=room!==A.room;
+    let cat=findCat(A.followId);if(!cat||!alive(cat)){cat=leadCat();A.followId=cat?.id??null;}
+    if(!cat)return;const room=catRoom(cat),changed=A.engine.level.apartment&&room!==A.room;
     if(changed)setRoom(room,false);
     A.cameraLead+=(cat.dir*45-A.cameraLead)*Math.min(1,dt*3);
     const p=A.renderer.worldToScreen(cat.x,cat.y-26),w=canvas.clientWidth,h=canvas.clientHeight;
@@ -3305,19 +3768,38 @@ async function init(){
     if(audioPaused!==A.lastAudioPause){A.audio.pauseMusic(audioPaused);A.lastAudioPause=audioPaused;}
     A.audio.update(dt);
     const cue=A.pending||A.aim||A.hover;
-    if(!A.reducedMotion&&now-(A.lastRoomPaint||0)>90&&(A.mode!=='play'||A.paused||A.overlay)){
+    const release=!!cue?.preview.release;
+    if(release!==A.releaseIcon){
+      A.releaseIcon=release;
+      const button=rack.querySelector('[data-skill="stop"]');
+      button.querySelector('strong').textContent=release?'WEITER':'STOPP';
+      button.querySelector('svg').style.visibility=release?'hidden':'';
+      button.classList.toggle('releasing',release);
+    }
+    if(!A.reducedMotion&&now-(A.lastRoomPaint||0)>115&&(A.mode!=='play'||A.paused||A.overlay)){
       A.lastRoomPaint=now;
       paintMascots(now/1000);
-      if(A.mode==='menu')$('flat').querySelectorAll('canvas').forEach((c,i)=>paintRoom(c,i,now/1000+i*.6));
+      if(A.mode==='menu')previewLevel();
     }
-    if(A.mode!=='menu')A.renderer.draw(A.engine,{visualTime:A.visualTime,dt,paused:A.mode==='play'&&(A.paused||!!A.pending||!!A.overlay||!!A.aim||!!A.worldAim||A.gestureActive),selectedSkill:A.selectedSkill,candidateId:cue?.catId??null,preview:cue?.preview??null,worldAim:A.worldAim,worldHover:A.worldHover,mode:A.mode,reducedMotion:A.reducedMotion});
+    if(A.mode!=='menu')A.renderer.draw(A.engine,{visualTime:A.visualTime,dt,paused:A.mode==='play'&&(A.paused||!!A.pending||!!A.overlay||!!A.aim||!!A.worldAim||A.gestureActive),selectedSkill:A.selectedSkill,candidateId:cue?.catId??(A.follow?A.followId:null),preview:cue?.preview??null,worldAim:A.worldAim,worldHover:A.worldHover,mode:A.mode,reducedMotion:A.reducedMotion});
     if(A.mode==='result'&&A.resultAt&&now>=A.resultAt){A.resultAt=0;show('results',true);$('btn-again')?.focus();}
     if(now-(A.hudAt||0)>100){updateHUD();A.hudAt=now;}if(A.toastUntil&&now>A.toastUntil){show('toast',false);A.toastUntil=0;}
     requestAnimationFrame(frame);
   }
   const bind=(id,fn)=>$(id)?.addEventListener('click',fn);
-  bind('btn-start',()=>startGame(unlocked));bind('btn-stage-shortcut',()=>startGame(unlocked===FINAL_STAGE?0:FINAL_STAGE));
-  bind('btn-again',()=>startGame(lesson()&&A.engine.phase==='won'?A.stage+1:A.stage));
+  bind('btn-start',()=>startGame(selected));
+  bind('btn-stage-shortcut',()=>{
+    if(selected!==resumeStage())return startGame(resumeStage());
+    selected=STAGES[selected].world?0:LESSONS.length;syncCampaignMenu();
+  });
+  bind('btn-repeat',()=>startGame());
+  $('minimap').addEventListener('click',ev=>{
+    if(!canMoveCamera())return;
+    const b=$('minimap').getBoundingClientRect();
+    A.renderer.room='free';freeCamera();
+    A.renderer.focusPoint((ev.clientX-b.left)*TD.W/b.width,(ev.clientY-b.top)*TD.H/b.height,true);
+  });
+  bind('btn-again',()=>startGame(A.engine.phase==='won'&&STAGES[A.stage+1]?A.stage+1:A.stage));
   bind('btn-restart',()=>startGame());bind('btn-campaign-menu',returnToCampaign);bind('btn-pause-menu',returnToCampaign);
   bind('btn-pause',()=>setPause(!A.paused));bind('btn-resume',()=>setPause(false));
   bind('btn-plan',()=>{show('pause-panel',false);toast('Planungspause. Du kannst jetzt Aufträge vergeben.',3);canvas.focus({preventScroll:true});});
@@ -3328,6 +3810,7 @@ async function init(){
   bind('btn-fridge-action',()=>interactWorld('fridge'));bind('btn-bowl-action',()=>interactWorld('bowl'));
   bind('btn-fullscreen',async()=>{try{resetInput();if(document.fullscreenElement)await document.exitFullscreen?.();else await document.documentElement?.requestFullscreen?.();A.renderer.resize();updateHUD();}catch{toast('Vollbild ist in diesem Browser gerade nicht verfügbar.',3);}});
   show('btn-fullscreen',!!document.documentElement?.requestFullscreen&&document.fullscreenEnabled!==false);
+  bind('btn-cycle-follow',followNext);
   bind('btn-follow',()=>{if(A.mode!=='play')return;setFollow(!A.follow);toast(A.follow?'Kamera folgt einem Ted. Ziehen wechselt zur freien Ansicht.':'Freie Kamera. Deine Ansicht bleibt stehen.',2.5);});
   bind('btn-failure-restart',()=>startGame());bind('btn-failure-continue',()=>{A.overlay=null;show('failure-panel',false);A.acc=0;});
   bind('btn-result-view',()=>{A.resultAt=0;show('results',false);show('btn-show-results',true);setRoom(2,true);A.renderer.focusWorld?.(A.engine.goal.x,A.engine.goal.y,true);});
@@ -3389,9 +3872,10 @@ async function init(){
     if(A.overlay)return;
     if(ev.key==='Enter'&&A.pending){ev.preventDefault();confirmCommand();return;}
     if(ev.key===' '&&A.mode==='play'){ev.preventDefault();if(!ev.repeat)setPause(!A.paused);return;}
-    if(A.mode==='play'&&['1','2','3'].includes(ev.key)){ev.preventDefault();selectSkill(['bridge','stop','scratch'][Number(ev.key)-1]);}
+    if(A.mode==='play'&&/^[1-8]$/.test(ev.key)){ev.preventDefault();selectSkill(Object.keys(SKILLS)[Number(ev.key)-1]);}
+    if(A.mode==='play'&&!ev.repeat&&ev.key.toLowerCase()==='r'){ev.preventDefault();startGame();}
     if(canMoveCamera()&&!ev.repeat){if(ev.key==='+'||ev.key==='='){ev.preventDefault();adjustZoom(1.3);}else if(ev.key==='-'){ev.preventDefault();adjustZoom(1/1.3);}else if(ev.key==='0'){ev.preventDefault();fitWorld();}}
-    if(A.mode==='play'&&!ev.repeat){const key=ev.key.toLowerCase();if(key==='z'){ev.preventDefault();rewind();}else if(key==='f'){ev.preventDefault();setFollow(!A.follow);}else if(key==='b'){ev.preventDefault();findBlocker();}}
+    if(A.mode==='play'&&!lesson()&&!ev.repeat){const key=ev.key.toLowerCase();if(key==='n'){ev.preventDefault();followNext();}else if(key==='z'){ev.preventDefault();rewind();}else if(key==='f'){ev.preventDefault();setFollow(!A.follow);}else if(key==='b'){ev.preventDefault();findBlocker();}}
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden){A.audio.calls?.stop();if(A.mode==='play')setPause(true);}A.lastTime=performance.now();});
   let orientation=g.innerWidth>g.innerHeight;
