@@ -26,7 +26,8 @@ root.installMartinExtras=function(MC){
    taxi:{name:'Taxizentrale',types:[3,17,25,32],route:['station','club'],pay:580,task:['Hol den Fahrgast ab','Bring den Gast zum Club']},
    fire:{name:'Feuerwehr',types:[15],route:['market','ally','dock'],pay:960,task:['Wasser am Markt fassen','Brandstelle sichern','Am Hafenwerk abmelden']},
    medic:{name:'Sanität',types:[16],route:['noodle','shelter'],pay:720,task:['Hol den Patienten ab','Fahr zum Spital']},
-   freight:{name:'Spätlieferung',types:[5,13,14,22,23,24,28,29],route:['garage','shop','pier'],pay:810,task:['Pakete einladen','Kiosk beliefern','Letztes Paket zum Pier']}
+   tow:{name:'Pannendienst',types:[22],route:['yard','garage'],pay:840,task:['Pannenwagen sichern','Depot oder Garage wählen']},
+   freight:{name:'Nachtkurier',types:[5,13,14,22,23,24,28,29],route:['garage','shop','pier'],pay:810,task:['Pakete einladen','Kiosk beliefern','Letztes Paket zum Pier']}
  };
  const secrets=[[534,479],[300,1540],[1170,252],[2670,782],[1714,1515],[1920,1660],[1050,2010],[2910,2280]];
  const ramps=[[838,360],[2800,1260],[1200,1550],[1610,1880]];
@@ -41,6 +42,14 @@ root.installMartinExtras=function(MC){
    if(data.branch!=null&&!['garage','pier'].includes(data.branch))return false;
    if(data.job&&(!Object.hasOwn(MC.jobs,data.job.id)||![MC.jobs[data.job.id][2],...(data.job.id==='keys'?['phone']:[])].includes(data.job.dest)))return false;
    if(data.contract&&(!Object.hasOwn(services,data.contract.id)||!Number.isInteger(data.contract.part)||!services[data.contract.id].route[data.contract.part]||!Number.isFinite(data.contract.started)))return false;
+   if(data.contract){
+     const a=data.contract;
+     if(a.route&&(!Array.isArray(a.route)||a.route.length!==services[a.id].route.length||!a.route.every(id=>typeof id==='string'&&MC.locations.includes(id))))return false;
+     if(a.remaining&&(!Array.isArray(a.remaining)||a.id!=='freight'||a.remaining.length!==3-a.part||!a.remaining.every(id=>a.route?.includes(id))))return false;
+     if(a.pickup&&![a.pickup.x,a.pickup.y].every(Number.isFinite))return false;
+     if(a.announced&&!MC.locations.includes(a.announced))return false;
+     if(a.redirect!=null&&(!Number.isFinite(a.redirect)||!a.announced||!a.route))return false
+   }
    const f=data.mission?.phase;
    if(!Object.hasOwn(MC.book,f)||!Number.isFinite(data.time)||typeof data.freePlay!=='boolean'||data.freePlay!==(f==='free'))return false;
    if(['episode','deliver','call','last'].includes(f)&&!data.branch)return false;
@@ -119,37 +128,79 @@ root.installMartinExtras=function(MC){
  function service(game){
    if(game.s.oldTown)return;
    const s=game.s,c=game.currentCar();
-   if(s.work||s.outing||!s.freePlay||s.job||s.contract||!c)return;
+   if(s.night?.active||s.work||s.outing||!s.freePlay||s.job||s.contract||!c)return;
    return Object.keys(services).find(k=>services[k].types.includes(c.type))
  }
  function takeJob(game){
    const id=service(game);if(!id)return false;
    const s=game.s;
-   s.travelGoal=null;s.contract={id,part:0,started:s.time};game.emit('mission');game.msg(services[id].name);return true
+   s.travelGoal=null;MC.Encounters.clear(game);
+   const n=s.assets.runs??={},i=(n[id]||0)%3,job=services[id];
+   const routes={taxi:[job.route,['taxi','dock'],['pier','market']],tow:[job.route,['station','yard'],['dock','station']],
+     freight:[job.route,['yard','station','pier'],['taxi','club','market']]};
+   const route=routes[id]?.[i]||job.route;
+   s.contract={id,part:0,started:s.time,route:[...route]};
+   if(id==='taxi')s.contract.announced=['garage','noodle','shelter'][i];
+   if(id==='freight')s.contract.remaining=[...route];
+
+   game.emit('mission');game.msg(job.name);return true
  }
  function stopJob(game){
    const s=game.s;if(s.contract)s.passenger=null;
-   s.job=null;s.contract=null;game.msg('Auftrag beendet')
+   s.job=null;s.contract=null;s.cars=s.cars.filter(v=>v.directed!=='service');game.msg('Auftrag beendet')
+ }
+ function destinations(a){
+   if(a.remaining)return a.remaining.map(loc);
+   if(a.redirect!=null)return [loc(a.announced)];
+   if(a.pickup&&!a.part)return [{...a.pickup,label:'Panne'}];
+   const q=(a.route||services[a.id].route)[a.part];
+   if(a.id==='tow'&&a.part)return [loc(q),loc(q==='garage'?'ally':'garage')];
+   return [loc(q)]
+ }
+ function jobText(game){
+   const a=game.s.contract;
+   if(a.remaining)return 'Freie Reihenfolge · '+a.remaining.map(id=>loc(id).label).join(' / ');
+   if(a.id==='tow'&&a.part)return destinations(a).map(q=>q.label).join(' oder ');
+   if(a.id==='taxi'&&a.part)return (a.redirect!=null?'Gast zu ':'Neues Ziel · ')+destinations(a)[0].label;
+   return services[a.id].task[a.part]
  }
  function jobTarget(game){
-   const s=game.s,{id,part}=s.contract,job=services[id];
+   const s=game.s,{id}=s.contract,job=services[id];
    if(!job.types.includes(game.currentCar()?.type)){
-     const v=s.cars.filter(v=>v.active&&!v.traffic&&job.types.includes(v.type)).sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0];
+     const v=s.cars.filter(v=>v.active&&!v.traffic&&!v.locked&&job.types.includes(v.type)).sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0];
      if(v)return {x:v.x,y:v.y,label:models[v.type].name}
      return loc('garage')
    }
-   return loc(job.route[part])
+   return destinations(s.contract).sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0]
  }
  function jobStep(game){
    const s=game.s,c=game.currentCar(),a=s.contract,job=services[a.id];
-   if(!c||!job.types.includes(c.type)||c.speed>48||distance(c,loc(job.route[a.part]))>83)return;
+   if(!c||!job.types.includes(c.type))return;
+   const load=s.cars.find(v=>v.directed==='service');
+   if(a.id==='tow'&&load)MC.Night.tow(game,load,c,MC.CONFIG.step);
+   if(a.redirect!=null&&(s.time>=a.redirect||distance(c,loc(a.announced))<99||distance(c,loc(a.route[1]))<83)){
+     delete a.redirect;
+     game.say('martin','Wie bitte? Jetzt doch '+loc(a.route[1]).label+'? Der Taxameter freut sich.')
+   }
+   if(c.speed>48||a.redirect!=null)return;
+   const reached=destinations(a).find(p=>distance(c,p)<=83);if(!reached)return;
+   if(a.remaining)a.remaining=a.remaining.filter(id=>id!==reached.id);
+   if(a.id==='tow'&&!a.part){
+     const v=MC.Night.spawn(game,'service',1,{x:c.x-93*Math.cos(c.angle),y:c.y-93*Math.sin(c.angle)},c.angle,'#976851',{directed:'service',locked:true});
+     if(!v)return
+   }
+   if(a.id==='taxi'&&!a.part&&a.announced){
+     a.redirect=s.time+3.4;game.say('martin','Einmal '+loc(a.announced).label+'. Fensterplatz oder Katzenhaare?')
+   }
    if(++a.part<job.route.length){
      if(a.id==='medic'||a.id==='taxi')s.passenger='gast';
-     game.msg(job.task[a.part]);game.emit('item');return
+     game.msg(jobText(game));game.emit('item');return
    }
    const duration=Math.ceil(s.time-a.started);
    s.assets.best[a.id]=Math.min(duration,s.assets.best[a.id]??Infinity);
    const payout=job.pay+(a.id==='taxi'&&s.assets.homes.includes('club')?150:0);
+   (s.assets.runs??={})[a.id]=(s.assets.runs[a.id]||0)+1;
+   if(load)s.cars=s.cars.filter(v=>v!==load);
    s.cash+=payout;s.stats.jobs++;s.contract=null;s.passenger=null;
    game.msg(job.name+' · +'+payout+' CHF · '+duration+' s');game.emit('payout');persist(game)
  }
@@ -324,6 +375,6 @@ root.installMartinExtras=function(MC){
    for(const v of s.cars)if(v.active&&!v.traffic&&[15,16,17,13].includes(v.type))stamp(v.x,v.y,'#b8e5f3',{15:'B',16:'S',17:'T',13:'L'}[v.type]);
    g.restore()
  }
- return {valid,init,tick,service,services,takeJob,jobTarget,jobStep,stopJob,draw,drawRamps,map,roomAt,rooms,stock,carAt,transaction,chapter,episodeStep,episodeTarget,currentStep,factions,episodes,ramps,secrets};
+ return {valid,init,tick,service,services,destinations,jobText,takeJob,jobTarget,jobStep,stopJob,draw,drawRamps,map,roomAt,rooms,stock,carAt,transaction,chapter,episodeStep,episodeTarget,currentStep,factions,episodes,ramps,secrets};
 };
 })(typeof window==='undefined'?module.exports:window);

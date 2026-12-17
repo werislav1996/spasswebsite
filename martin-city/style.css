@@ -106,7 +106,7 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
 #context,#quitRoom{left:var(--gap);top:calc(var(--gap) + 122px);background:#18252af5;border-left:4px solid var(--gold);color:var(--gold);padding:10px 14px;font:bold 15px var(--type);box-shadow:0 2px 7px #0007}
 #context:hover,#quitRoom:hover{background:var(--gold);color:#192023}
 #quitRoom{left:auto;right:var(--gap);top:var(--gap)}
-#hud.inside>:not(#info,#pad,#hint,#context,#quitRoom),#hud.inside #pad :is(#fire,#swap){display:none}
+#hud.inside>:not(#info,#pad,#hint,#context,#quitRoom),#hud.inside #pad :is(#fire,#swap,#horn){display:none}
 #hud.inside #context{top:auto;bottom:var(--gap);left:50%;transform:translateX(-50%)}
 #hud.inside #info{top:var(--gap);width:max-content;max-width:60vw}
 #hud.inside #hint{bottom:calc(var(--gap) + 52px)}
@@ -230,3 +230,8 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
 #panel[data-dialog="map"] #choices button{font-size:19px;min-width:0;width:100%;padding:.47em .7em}
 #panel[data-dialog="map"] #plan{width:min(100%,78vh);touch-action:pan-y}
 #panel:is([data-dialog="destinations"],[data-dialog="tasks"]) #choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,194px),1fr))}
+
+#info,#talk,#status,#news,#toast:not(:empty),#alarm:not(:empty),#hint:not(:empty){pointer-events:auto}
+#pad #horn{right:calc(4% + 147px);bottom:calc(6% + 11px);height:43px;width:43px;color:#ffda91}
+.touch #radio{bottom:calc(6% + 184px);font-size:13px}
+@media(max-height:500px){#pad #horn{right:calc(4% + 125px)}.touch #radio{bottom:calc(6% + 153px);font-size:11px}}

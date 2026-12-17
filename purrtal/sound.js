@@ -1,9 +1,10 @@
 /* Purrtal – room tone, responsive score and the institute's intercom.
-   Load voices.js, then voices2.js, before sound.js. All media are local, including the speech.
+   Load voices.js, voices2.js and voices3.js before sound.js. All media are local, including the speech.
    const audio = new PurrSound((speaker, text, seconds) => showCaption(...))
    audio.unlock() in the input gesture. room(1..36) or menu() sets the ambience.
    say('intro'|'hint'|'solved'|'reset'|'offer'|'bonus'|'shortcut'|'daily'|'night'|'archive'|'final')
-   fx(name, stereoPan = 0, strength = 1), pause(bool), settings({ music, effects, voice })
+   say('secret1'..'secret12'|'discover1'..'discover12'|'shift1'..'shift10'|'lounge'), award(0..3, 'time'|'gates'|'master'|'shortcut')
+   fx(name, stereoPan = 0, strength = 1, via = false, position = null), pause(bool), settings({ music, effects, voice })
    react('fall'|'groom'|'wrongEar'|'order') queues at most one optional intercom aside.
    spatial(run, dt) goes after physics and before dispatching events.
    Levels are 0..1. Muting Diana keeps the timed subtitles. dispose() releases the context. */
@@ -29,10 +30,40 @@
     echo: 0.24,
     ear: 0.1,
     pad: 0.12,
+    belt: 0.38,
+    deck: 0.26,
+    fan: 0.18,
+    spin: 0.088,
+    halt: 0.14,
+    chime: 0.23,
+    seal: 6.8,
+    brake: 1.3,
   };
+  // The force of a button press and the loudness at the listener are independent.
+  const apparatus = new Set([
+    'belt',
+    'fan',
+    'spin',
+    'motor',
+    'halt',
+    'timer',
+    'tick',
+    'chime',
+    'deck',
+    'brake',
+    'seal',
+  ]);
+  const drives = ['platform', 'belt', 'fan'];
   // The first successful use of a machine may follow an introduction. Fleeting
   // observations (in flight, standing still) only make sense in the moment.
   const importance = {
+    motor: 2,
+    belt: 3,
+    spin: 2,
+    fan: 3,
+    timer: 2,
+    timeout: 3,
+    deck: 2,
     jet: 3,
     light: 3,
     echo: 3,
@@ -97,6 +128,9 @@
       this.roomId = 0;
       this.stage = 0;
       this.resetIndex = 0;
+      this.loungeIndex = 0;
+      this.records = new Map();
+      this.shift = 0;
       this.replies = new Map();
       this.pendingReply = null;
       this.paws = 0;
@@ -163,11 +197,12 @@
     }
     room(id) {
       const next = clamp(Math.round(id), 0, 36);
-      const same = next === this.roomId;
+      const same = next === this.roomId && this.stage === Math.ceil(next / 6);
       this._cancelSpeech();
       this.pendingReply = null;
       this.reactions = next ? { heard: new Set(), ready: 0, warps: 0, sky: 0, idle: 0, carry: 0 } : null;
       this.roomId = next;
+      this.shift = 0;
       this.stage = Math.ceil(next / 6);
       this.gates = [false, next === 1];
       this.recent.clear();
@@ -298,6 +333,21 @@
       };
       this.wind = layer(this.mix.effects, 620, 0.85);
       this.roll = layer(this.mix.effects, 345, 1.92);
+      // At most one motor per family. Allocate on first use, then keep the
+      // audio graph intact on retries, in the sandbox and between chapters.
+      this.drives = new Map();
+      this._createDrive = (kind) => {
+        const p = this._pan(this.mix.effects, 0),
+          out = this._gain(p, 0),
+          motor = c.createOscillator();
+        motor.type = kind === 'fan' ? 'sine' : 'triangle';
+        motor.connect(this._gain(out, kind === 'platform' ? 0.034 : 0.025));
+        motor.start();
+        const wind = layer(out, 400, kind === 'belt' ? 2.1 : 0.82, kind === 'fan' ? 0.097 : 0.076);
+        const drive = { gain: out.gain, pan: p.pan, hz: motor.frequency, wind };
+        this.drives.set(kind, drive);
+        return drive;
+      };
       this.mix.machine = c.createGain();
       this.machineNoise = layer(this.mix.machine, 435, 0.87, 0.061);
       this.motor = c.createOscillator();
@@ -330,6 +380,10 @@
       this.motion = null;
       this._move(this.wind.gain, 0, 0.028);
       this._move(this.roll.gain, 0, 0.024);
+      for (const drive of this.drives.values()) {
+        this._move(drive.gain, 0, 0.024);
+        drive.source = null;
+      }
       for (const path of this.paths) this._move(path.gain, 0, 0.06);
     }
     _path(route, pan, gain, hz) {
@@ -389,6 +443,114 @@
       this._move(this.machineNoise.hz, hiss, 0.16);
       this._move(this.machineNoise.gain, gain, 0.16);
     }
+    // A moving source can arrive directly or through either connected flap.
+    // Ray checks are cached at the occlusion rate. Distances and directions
+    // still follow every pan and move, even when a flap rides a platform.
+    _route(m, pos, route = {}, refresh = true) {
+      const { run } = m,
+        eye = run.eye,
+        rightX = Math.cos(run.yaw),
+        rightZ = -Math.sin(run.yaw);
+      const pan = (p) =>
+        clamp(((p.x - eye.x) * rightX + (p.z - eye.z) * rightZ) / Math.max(0.58, range(eye, p)), -0.95, 0.95);
+      if (refresh) route.clear = run.sight(eye, pos, true);
+      let energy = attenuation(range(eye, pos)) * (route.clear ? 1 : 0.19);
+      let side = pan(pos) * energy,
+        via = 0;
+      if (run.paired) {
+        for (let i = 0; i < 2; i++) {
+          const local = run.gates[i],
+            remote = run.gates[1 - i];
+          if (refresh) route[i] = run.sight(remote.pos.clone().addScaledVector(remote.n, 0.08), pos, true);
+          if (!route[i] || !m.clear[i + 1]) continue;
+          if (
+            local.n.dot(eye) < local.n.dot(local.pos) - 0.1 ||
+            remote.n.dot(pos) < remote.n.dot(remote.pos) - 0.1
+          )
+            continue;
+          const spill = 0.89 * attenuation(range(eye, local.pos) + range(pos, remote.pos));
+          via += spill;
+          side += spill * pan(local.pos);
+        }
+      }
+      energy += via;
+      route.pan = clamp(side / Math.max(0.00001, energy), -0.96, 0.96);
+      route.level = Math.sqrt(clamp(energy));
+      route.damping = route.clear ? 1 : via > 0.075 ? 0.78 : 0.35;
+      return route;
+    }
+    _driveMotion(m, eye, dt, refresh) {
+      const { run } = m;
+      for (const kind of drives) {
+        let driver = this.drives.get(kind),
+          unit,
+          speed = 0,
+          loudest = 0;
+        for (const d of run.machines || []) {
+          if (d.kind !== kind) continue;
+          const speedHere = kind === 'fan' ? clamp(d.power) : d.v.length();
+          if (speedHere < 0.013) continue;
+          let strength = attenuation(range(eye, d.p));
+          if (run.paired)
+            for (let i = 0; i < 2; i++)
+              strength = Math.max(
+                strength,
+                0.89 * attenuation(range(eye, run.gates[i].pos) + range(d.p, run.gates[1 - i].pos)),
+              );
+          if (strength > loudest) {
+            loudest = strength;
+            speed = speedHere;
+            unit = d;
+          }
+        }
+        if (!unit) {
+          if (driver?.source) {
+            this._move(driver.gain, 0, kind === 'fan' ? 0.125 : 0.04);
+            driver.source = null;
+          }
+          continue;
+        }
+        driver ||= this._createDrive(kind);
+        const changed = driver.source !== unit;
+        if (changed) {
+          driver.source = unit;
+          driver.phase = 0;
+          driver.braking = false;
+        }
+        const path = this._route(m, unit.p, (driver.route ||= {}), refresh || changed);
+        let pitch, hiss, gain;
+        if (kind === 'fan') {
+          pitch = 43 + speed * (unit.pull ? 54 : 71);
+          hiss = 270 + speed * (unit.pull ? 850 : 1260);
+          gain = speed * (0.85 + 0.15 * Math.cos(driver.phase * 2 * Math.PI));
+          driver.phase = (driver.phase + dt * (1.3 + speed * 3.7)) % 1;
+        } else if (kind === 'belt') {
+          const loaded = run.cans.some((b) => b !== run.held && b.ride === unit);
+          pitch = 68 + 23 * speed - (loaded ? 7 : 0);
+          hiss = 330 + speed * 148;
+          // The joints in the belt pass its rollers once per 55 cm of travel.
+          driver.phase = (driver.phase + (dt * speed) / 0.55) % 1;
+          gain =
+            clamp(speed / 1.8) * (0.56 + (loaded ? 0.16 : 0) + 0.23 * Math.cos(driver.phase * Math.PI) ** 8);
+        } else {
+          pitch = 57 + 32 * speed;
+          hiss = 216 + 108 * speed;
+          gain = 0.83 * Math.sqrt(clamp(speed / 1.3));
+          const approaching = unit.sign < 0 ? unit.progress < 0.085 : unit.progress > 0.915;
+          if (approaching && !driver.braking && !changed) this.fx('brake', path.pan, 1, false, unit.p);
+          driver.braking = approaching;
+        }
+        this._move(driver.hz, pitch, 0.08, 0.51);
+        this._move(driver.wind.hz, hiss * path.damping, 0.08, 15);
+        this._move(driver.wind.rate, clamp(pitch / 95, 0.35, 2), 0.066, 0.018);
+        this._move(driver.gain, gain * path.level, 0.04, 0.003);
+        this._move(driver.pan, path.pan, 0.045, 0.012);
+      }
+      // The seal is a local cue, not a navigation beacon across the room.
+      const seal = run.seal;
+      if (refresh && seal?.pos && !seal.found && range(eye, seal.pos) < 3.3 && run.sight(eye, seal.pos, true))
+        this.fx('seal', 0, 1, false, seal.pos);
+    }
     spatial(run, dt) {
       if (this.paused || this.closed || !run?.player) return;
       if (run.won) {
@@ -420,8 +582,17 @@
           paired: false,
           rollPhase: 0,
           sandbox: !!run.level.sandbox,
+          run,
         };
         if (run.level.sandbox) this._space(1);
+        // Branches share id 0 with free play. Use the adjacent chapter's
+        // room tone and score, with a closer, drier sound inside the alcove.
+        if (run.level.secret) {
+          this.stage = clamp(Math.ceil(run.level.secret / 2), 1, 6);
+          this._atmosphere();
+          this._fade(this.space.gain, 0.42, 0.27);
+          this._fade(this.bed.gain, 0.51, 0.25);
+        }
       }
       const m = this.motion;
       // Steps, landings and pitch glides use this very tick's state.
@@ -430,7 +601,7 @@
       m.speed = Math.hypot(v.x, v.y, v.z);
       m.jet = p.grounded ? 0 : clamp((m.speed - 4.65) / 12);
       m.phase =
-        run.pending > 0
+        run.pending > 0 || run.machines?.some((d) => d.kind === 'timer' && d.stage !== 'idle' && d.left > 0)
           ? 'timer'
           : run.open && !m.sandbox
             ? 'solved'
@@ -463,7 +634,8 @@
       this.gates[0] = !!gates[0];
       this.gates[1] = !!gates[1];
       m.obstruct -= delta;
-      if (m.obstruct <= 0 || moved) {
+      const refresh = m.obstruct <= 0 || moved;
+      if (refresh) {
         m.obstruct = 0.17;
         if (run.level.jets?.length || run.level.beams?.length) this._device(run, m, eye);
         m.clear[0] = run.sight(eye, m.origin, true);
@@ -474,6 +646,7 @@
             m.inlet[i] = run.sight(gate.pos.clone().addScaledVector(gate.n, 0.08), m.origin, true);
           }
       }
+      if (run.machines?.length || run.seal || this.drives.size) this._driveMotion(m, eye, delta, refresh);
       const clear = m.clear[0];
       this._path(
         0,
@@ -517,7 +690,8 @@
         where = 0;
       for (const b of run.cans) {
         if (b === run.held || !b.grounded) continue;
-        const speed = Math.hypot(b.v.x, b.v.z);
+        const conveyor = b.ride?.kind === 'belt' ? b.ride.v : null;
+        const speed = Math.hypot(b.v.x + (conveyor?.x || 0), b.v.z + (conveyor?.z || 0));
         if (speed < 0.17) continue;
         const gain = attenuation(range(b.p, eye)) * clamp(speed / 4.6);
         if (gain > level) {
@@ -624,17 +798,7 @@
       const osc = this.ctx.createOscillator();
       osc.frequency.setValueAtTime(hz, t);
       if (to !== hz) osc.frequency.exponentialRampToValueAtTime(to, t + d);
-      this._play(
-        osc,
-        group,
-        t,
-        d,
-        vol,
-        x,
-        null,
-        attack,
-        Math.abs(to / hz - 1) > 0.35 ? d * 0.6 : d - attack,
-      );
+      this._play(osc, group, t, d, vol, x, null, attack, Math.abs(to / hz - 1) > 0.35 ? d * 0.6 : d - attack);
     }
     _air(t, d, vol, x, hz, to, front = 0.18, group = 'effects') {
       const c = this.ctx,
@@ -710,6 +874,7 @@
 
     _cancelSpeech() {
       this.voiceVersion++;
+      this.nextRecord = null;
       const active = this.dialog;
       this.dialog = null;
       if (active?.captioned) this.caption('', '', 0);
@@ -758,25 +923,61 @@
       this.replies.set(kind, { take, at: t });
       return this.say(prefix + take) > 0;
     }
-    say(kind) {
+    // The soft chimes match the star animation. A record is an optional
+    // follow-up to the room's closing line, cancelled on any new request.
+    award(stars, record) {
+      if (this.closed || this.paused) return;
+      const count = clamp(Math.round(stars), 0, 3);
+      for (let i = 0; this.ctx && i < count; i++) {
+        const at = this.ctx.currentTime + 0.1 + 0.17 * i;
+        this._bell(at, [440, 659.25, 880][i], 0.065, (i - 1) * 0.25, 'effects', 0.92);
+      }
+      if (!['time', 'gates', 'master', 'shortcut'].includes(record)) return;
+      const last = this.records.get(record);
+      if (last && this._time() - last.at < 23) return;
+      const take = ((last?.take ?? -1) + 1) % 3;
+      const key = 'record.' + record + take;
+      if (!this.bank.lines[key]) return;
+      if (this.dialog) {
+        if (this.dialog.solved) this.nextRecord = { key, record, take };
+      } else {
+        this.records.set(record, { take, at: this._time() });
+        this.say(key);
+      }
+    }
+    say(kind, finishLine = '') {
       if (this.closed) return 0;
+      if (kind === 'lounge') kind += this.loungeIndex++ % 5;
+      const shift = /^shift([1-9]|10)$/.test(kind) ? Number(kind.slice(5)) : 0;
+      if (shift && !this.bank.lines[kind]) return this.say('night');
       const key =
-        kind === 'reset'
-          ? 'reset' + (this.resetIndex++ % 5)
-          : this.bank.lines[this.roomId + '.' + kind]
-            ? this.roomId + '.' + kind
-            : kind;
+        kind === 'solved' && finishLine && this.bank.lines[finishLine]
+          ? finishLine
+          : kind === 'reset'
+            ? 'reset' + (this.resetIndex++ % 5)
+            : this.bank.lines[this.roomId + '.' + kind]
+              ? this.roomId + '.' + kind
+              : kind;
       const lines = this.bank.lines[key];
       if (!Array.isArray(lines)) return 0;
       this.pendingReply = null;
-      const aside = key.startsWith('react.');
+      const aside = key.startsWith('react.') || key.startsWith('record.');
+      if (shift) this.shift = shift;
       if (kind === 'solved' || kind === 'final' || kind === 'bonus') this.reactions = null;
       if (this.dialog?.key === key) return Math.max(0, this.dialog.end - this._time());
       this._cancelSpeech();
       const t = this._time();
-      const voice = (this.dialog = { key, index: 0, parts: [], captioned: false, end: t });
+      const voice = (this.dialog = {
+        key,
+        solved: kind === 'solved',
+        index: 0,
+        parts: [],
+        captioned: false,
+        end: t,
+      });
       // Keep subtitles on the same clock as the score, even through a pause.
-      let cursor = t + (aside ? 0.16 : kind === 'intro' ? 0.7 : 0.44);
+      const opening = kind === 'intro' || shift || key.startsWith('secret');
+      let cursor = t + (aside ? 0.16 : opening ? 0.7 : 0.44);
       const gap = kind === 'solved' ? 0.285 : 0.2;
       for (const [name, phrase, length] of lines) {
         voice.parts.push({ name, phrase, at: cursor, length });
@@ -786,7 +987,7 @@
       // Room construction can block the main thread while the audio clock is
       // already running. Arm the intro after the initial paint, in time for
       // the regular 700 ms lead-in on fast devices.
-      if (kind === 'intro') voice.armAt = t + 0.18;
+      if (opening) voice.armAt = t + 0.18;
       else this._playSpeech(voice, kind, aside);
       this._tick();
       return voice.end - t;
@@ -866,6 +1067,12 @@
           if (v.captioned) this.caption('', '', 0);
           this.dialog = null;
           this._duck(false);
+          if (this.nextRecord) {
+            const { key, record, take } = this.nextRecord;
+            this.nextRecord = null;
+            this.records.set(record, { take, at: t });
+            if (this.say(key)) return;
+          }
         }
       }
       // say() schedules its own tick. Do not leave two timer chains running.
@@ -933,6 +1140,20 @@
         this._bell(t, pitch, amp * (step === 0 ? 1 : 0.73), side, 'music', stage === 2 ? 1.57 : 2.92);
         if (stage === 3 && step % 4 === 0)
           this._clip('cup', t, 0.042, side, 0.83 + (step / 16) * 0.45, 3700, 'music');
+      }
+      // Each night-shift variant has a distinct two-note signature. Leave
+      // timer pulses, the PA and the solution chord unobstructed.
+      if (
+        this.shift &&
+        !this.dialog &&
+        phase !== 'timer' &&
+        phase !== 'solved' &&
+        (step === 3 || step === 12)
+      ) {
+        const offset = [0, -5, 7, 12, 5, 2, -7, -2, 14, 10, 3][this.shift];
+        const f = tune(root + (step === 3 ? 0 : offset));
+        this._tone('music', t, f, f * 1.003, 1.73, 0.027, -side, 0.16);
+        this._air(t + 0.06, 0.45, 0.014, side, 1300, 490, 0.38, 'music');
       }
       if (phase === 'timer') {
         // A short muted pulse underneath the physical countdown clicks.
@@ -1023,15 +1244,20 @@
           this._fade(p, clamp(x, -0.95, 0.95), 0.09);
       });
     }
-    fx(name, pan = 0, strength = 1, via = false) {
+    fx(name, pan = 0, strength = 1, via = false, position = null) {
       if (this.closed || this.paused) return;
       const clock = this._time(),
-        x = clamp(pan, -1, 1),
         v = clamp(strength, 0, 1.5);
       if (v <= 0 || clock - (this.recent.get(name) ?? -10) < (cooldown[name] || 0.042)) return;
       this.recent.set(name, clock);
-      if (this.reactions) {
-        if (name === 'jet') this.react(v > 0.8 ? 'jet' : 'parcel');
+      if (this.reactions && !this.motion?.sandbox) {
+        // The automatic platform stop (0.6) and the switch expiry (0.5)
+        // have distinct semantics. A parcel landing isn't a cat landing.
+        if (name === 'halt' && v === 0.5) this.react('timeout');
+        else if (name === 'deck' && v >= 0.9) this.react('deck');
+        else if (name === 'fan' && v > 0.7) this.react('fan');
+        else if (['belt', 'motor', 'spin', 'timer'].includes(name)) this.react(name);
+        else if (name === 'jet') this.react(v > 0.8 ? 'jet' : 'parcel');
         else if (name === 'light' || name === 'echo' || name === 'paper') this.react(name);
         else if (name === 'bounce' && v > 0.85) this.react('rebound');
         else if (name === 'warp' && v >= 0.9 && (++this.reactions.warps >= 2 || this.reactions.carry))
@@ -1039,14 +1265,96 @@
       }
       if (!this.ctx) return;
       const t = this.ctx.currentTime;
-      const note = (a, b, d, level, at = 0, p = x, attack = 0.007) =>
-        this._tone('effects', t + at, a, b, d, level * v, p, attack);
-      const bell = (hz, level, at = 0, p = x, d = 1) => this._bell(t + at, hz, level * v, p, 'effects', d);
-      const air = (a, b, d, level, at = 0, p = x, front = 0.18) =>
-        this._air(t + at, d, level * v, p, a, b, front);
-      const hit = (key, level, rate = 1, at = 0, p = x, filter = 12800, max = 10) =>
-        this._clip(key, t + at, level * v, p, rate, filter, 'effects', max);
+      const route =
+        this.motion && position?.isVector3 && apparatus.has(name) ? this._route(this.motion, position) : null;
+      const x = route?.pan ?? clamp(pan, -1, 1),
+        level = v * (route ? 0.18 + 0.82 * route.level : 1);
+      const note = (a, b, d, amount, at = 0, p = x, attack = 0.007) =>
+        this._tone('effects', t + at, a, b, d, amount * level, p, attack);
+      const bell = (hz, amount, at = 0, p = x, d = 1) =>
+        this._bell(t + at, hz, amount * level, p, 'effects', d);
+      const air = (a, b, d, amount, at = 0, p = x, front = 0.18) =>
+        this._air(t + at, d, amount * level, p, a, b, front);
+      const hit = (key, amount, rate = 1, at = 0, p = x, filter = 12800, max = 10) =>
+        this._clip(key, t + at, amount * level, p, rate, filter * (route?.damping ?? 1), 'effects', max);
       switch (name) {
+        case 'motor':
+          hit('relay', 0.18, 0.86);
+          air(215, 1020, 0.44, 0.09, 0.04);
+          note(54, 128, 0.46, 0.083, 0.024, x, 0.11);
+          break;
+        case 'brake':
+          note(413, 414, 0.29, 0.075);
+          note(619, 620, 0.42, 0.06, 0.094);
+          air(1200, 290, 0.42, 0.104, 0.042);
+          break;
+        case 'deck':
+          note(98, 54, 0.32, 0.112);
+          hit('clunk', 0.128, 0.93, 0, x, 1640, 0.19);
+          hit('keys', 0.067, 1.4, 0.044, x, 3860, 0.145);
+          break;
+        case 'halt':
+          hit('relay', 0.22, 0.76, 0.05);
+          note(132, 61, 0.24, 0.1);
+          if (v === 0.5) {
+            bell(493.88, 0.17, 0.01, x, 0.38);
+            bell(329.63, 0.12, 0.145, x, 0.57);
+          } else air(1490, 280, 0.36, 0.068);
+          break;
+        case 'belt':
+          hit('clink', 0.29, 1.14, 0, x, 5360, 0.165);
+          hit('clink', 0.19, 0.91, 0.096, x, 3670, 0.15);
+          note(166, 116, 0.21, 0.084);
+          air(840, 366, 0.37, 0.052, 0.03);
+          break;
+        case 'spin':
+          hit('switch', 0.133, 1.53, 0, x, 6100, 0.08);
+          note(696, 884, 0.123, 0.042, 0, x, 0.048);
+          hit('relay', 0.22, 1.35, 0.112, x, 4350);
+          bell(1174.66, 0.04, 0.114, x, 0.64);
+          break;
+        case 'fan': {
+          const up = v > 0.7;
+          hit('switch', up ? 0.18 : 0.32, up ? 1.1 : 0.84);
+          air(
+            up ? 217 : 1750,
+            up ? 1700 : 243,
+            up ? 0.62 : 0.87,
+            up ? 0.115 : 0.206,
+            0.045,
+            x,
+            up ? 0.52 : 0.14,
+          );
+          note(up ? 61 : 138, up ? 138 : 61, 0.57, up ? 0.057 : 0.108, 0.071, x, 0.16);
+          break;
+        }
+        case 'timer':
+          hit('relay', 0.245, 1.15);
+          note(246, 246, 0.18, 0.092);
+          note(493, 493, 0.18, 0.059, 0.11);
+          break;
+        case 'chime':
+          hit('switch', 0.143, 1.07, 0, x, 6350);
+          if (v > 1.1) {
+            // Closing both optical paths is a chord, never a countdown beep.
+            [440, 554.37, 659.25, 987.77].forEach((hz, i) => bell(hz, 0.064 - i * 0.008, i * 0.042, x, 1.42));
+          } else {
+            note(658, 658, 0.2, 0.079);
+            bell(880, 0.077, 0.082, x, 0.93);
+          }
+          break;
+        case 'seal':
+          hit('paper', 0.109, 0.87, 0, x, 3150, 0.28);
+          bell(739.99, 0.036, 0.035, x, 0.61);
+          bell(1108.73, 0.023, 0.156, x, 0.54);
+          break;
+        case 'secret':
+          hit('paper', 0.22, 1.2, 0.095, x, 3740);
+          hit('mrr', 0.13, 1.2, 0.269, 0.33, 5240);
+          [369.99, 739.99, 1108.73, 880].forEach((hz, i) =>
+            bell(hz, 0.069 - i * 0.008, 0.102 * i, -0.45 + i * 0.25, 1.52),
+          );
+          break;
         case 'ui':
           note(924, 780, 0.103, 0.05);
           note(1650, 1550, 0.063, 0.016, 0.019);
@@ -1243,11 +1551,9 @@
           [659, 988, 1318].forEach((f, i) => bell(f, 0.084 - i * 0.015, 0.05 + i * 0.08));
           break;
         case 'win':
-          [0, 7, 12, 14, 10, 7, 12].forEach((n, i) => {
-            const at = [0, 0.144, 0.306, 0.59, 0.77, 0.93, 1.35][i];
-            bell(tune(n + 12), 0.099, at, ((i % 3) - 1) * 0.38, 2.18);
-            if (i % 2 === 0) hit('cup', 0.12, 0.81 + n * 0.037, at, 0, 4250);
-          });
+          // Leave the upper register free for the earned stars and Diana.
+          hit('cup', 0.074, 0.81, 0, 0, 3440);
+          bell(329.63, 0.046, 0.05, -0.12, 1.63);
           note(220, 220, 2.06, 0.079, 0.05, 0, 0.16);
           note(330, 330, 2.28, 0.065, 0.36, 0, 0.14);
           break;

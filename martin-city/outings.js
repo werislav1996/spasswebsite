@@ -38,7 +38,7 @@ root.installOutings=function(MC){
    }
    return point(...step)
  }
- function busy(s){return s.work||!s.freePlay||s.oldTown||s.contract||s.tour||s.job||s.travelGoal||s.serviceStop}
+ function busy(s){return s.night?.active||s.work||!s.freePlay||s.oldTown||s.contract||s.tour||s.job||s.travelGoal||s.serviceStop}
  function start(g,id){
    const s=g.s;if(busy(s)||s.outing||!jobs[id])return false;
    if(id===1&&!s.cars.some(c=>classic(c)&&c.active)){g.msg('Hol zuerst einen Oldtimer aus der Garage oder der Altstadt.');return false}

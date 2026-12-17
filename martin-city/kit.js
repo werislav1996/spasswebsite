@@ -45,14 +45,15 @@ root.installKit=function(MC){
    const [stock,period,power,reach,beat]=presets[preset],code='W'+String(n).padStart(2,'0');
    if(byCode[code]||!groups[group]||!cue)throw Error('Ungültige Ausrüstung '+code);
    const obj={id:gear.length,code,n,group,name,symbol,stock,period,power,reach,beat,trim,cue,x,y,
-     free:!stock,secret:group===7,toss:n>=15&&n<=18,close:group===5};
+     vehicle:group===1||group===2,free:!stock,secret:group===7,toss:n>=15&&n<=18,close:group===5};
    gear.push(obj);byCode[code]=obj
  }
  const slots=groups.map((_,k)=>gear.filter(a=>a.group===k).sort((a,b)=>a.n-b.n));
  const defaults={slow:false,shake:true,glare:false,particles:2,volume:1,subtitles:true,map:0};
  const prefs={...defaults};
  const owns=(s,id)=>!!gear[id]&&s.ammo[id]>=0;
- const available=(s,id)=>owns(s,id)&&(gear[id].free||s.ammo[id]>0);
+ const compatible=(s,id)=>!id||!s.player.inCar||gear[id]?.vehicle;
+ const available=(s,id)=>compatible(s,id)&&owns(s,id)&&(gear[id].free||s.ammo[id]>0);
  const stockLabel=(s,id)=>!owns(s,id)?'Unentdeckt':gear[id].free?'Ohne Vorrat':s.ammo[id]===0?'Leer':String(s.ammo[id]);
  function valid(s){
    if(!Array.isArray(s.ammo)||![5,9,gear.length].includes(s.ammo.length)||
@@ -86,6 +87,7 @@ root.installKit=function(MC){
  }
  function shortcut(g,k){
    if(!k)return g.select(0);
+   if(!compatible(g.s,slots[k][0].id)){g.msg('Nur zu Fuss');return false}
    const s=g.s,list=slots[k].filter(q=>available(s,q.id));
    if(!list.length){g.msg(slots[k].some(q=>owns(s,q.id))?'Vorrat leer':'Noch nicht entdeckt');return false}
    const at=list.findIndex(q=>q.id===s.selected);
@@ -146,6 +148,6 @@ root.installKit=function(MC){
    if(a?.secret&&!owns(s,a.id))return false;
    return !prefs.map||prefs.map===1&&!!a||prefs.map===2&&!a||prefs.map===3&&a&&s.favorites[a.group]===a.code
  }
- return {gear,byCode,slots,groups,labels,prefs,owns,available,stockLabel,valid,init,preferred,shortcut,pickup,refill,visible,aside,banter}
+ return {gear,byCode,slots,groups,labels,prefs,owns,compatible,available,stockLabel,valid,init,preferred,shortcut,pickup,refill,visible,aside,banter}
 }
 })(typeof window==='undefined'?module.exports:window);

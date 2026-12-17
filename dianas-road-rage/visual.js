@@ -356,7 +356,8 @@ function environment(i, z, turn) {
 function project(d, x = 0) {
   const k = 10 / Math.max(0.1, d + 10),
     curve = (roadBend * d * d * 0.0035) / (1 + d / 95);
-  return [W / 2 + laneWidth * k * (x - camera + curve), horizon + (H * 0.83 - horizon) * k, laneWidth * k];
+  const ground = W < H && W <= 740 && g?.mode !== 'duel' ? Math.min(H * 0.83, H - 186) : H * 0.83;
+  return [W / 2 + laneWidth * k * (x - camera + curve), horizon + (ground - horizon) * k, laneWidth * k];
 }
 let camera = 0,
   roadBend = 0;
@@ -574,7 +575,16 @@ function gesture(side, x, y, friend = friendlyHands()) {
 }
 function tailLights(a, y, w) {
   for (let s of [-1, 1]) {
-    const blink = (a.blink === s || a.signal > 0) && Math.floor(clock * 6) % 2;
+    const blink = a.blink === s && indicatorLit(g.t);
+    if (a.damage && (!a.damageSide || a.damageSide === s)) {
+      line(ink, 3, w * s, y - 6, (w - 7) * s, y + 2, (w - 4) * s, y + 8);
+      if (a.damage >= 2) {
+        rect(w * s - 7, y, 14, 6, '#462535');
+        line('#ffb890', 1.8, w * s - 6, y + 5, w * s, y + 1, w * s + 3, y + 5);
+        continue;
+      }
+    }
+    if (a.brake) oval(w * s, y + 4, 16, 10, '#ff174e69');
     rect(w * s - 8, y, 16, 7, ink);
     rect(w * s - 7, y + 1, 14, 5, blink ? '#ffac26' : a.brake ? '#ff053f' : '#ed2f55');
     rect(w * s - 5, y + 2, 10, 2, blink ? '#fff9ba' : a.brake ? 'white' : '#ff927d');
@@ -584,7 +594,7 @@ function tailLights(a, y, w) {
 }
 function speech(a, top, color) {
   const text =
-    a.signal && a.reaction
+    a.concern ? 'ALLES GUT? ♥' : a.signal && a.reaction
       ? a.reaction
       : a.id && a.signal
         ? { ted: 'MIAU!', lara: 'VORTRITT!', martin: 'BURGER!' }[a.id]
@@ -746,7 +756,12 @@ function vehicle(a, d) {
     oval(0, -29, 10, 13, '#6096f3');
     oval(0, -46, 11, 11, ink);
     oval(0, -46, 8, 8, '#fec642');
-    rect(-6, -17, 12, 5, '#f11332');
+    rect(-6, -17, 12, 5, a.damage > 1 ? ink : a.brake ? '#fff896' : '#f11332');
+    if (a.damage) {
+      const s = a.damageSide || 1;
+      line('#fff4db', 2, s * 4, -26, s * 10, -19, s * 5, -17);
+      line(ink, 4, s * 12, -28, s * 18, -22);
+    }
   } else if (k === 9) {
     cow();
     height = 60;
@@ -802,86 +817,66 @@ function vehicle(a, d) {
       if (a.id === 'lara' && a.signal) label('★', 0, -78, 20, '#ffe390');
     }
   }
-  if (u > 18 && (a.id || (a.signal && a.reaction))) speech(a, -height, color);
+  // A minimum screen size keeps the warning visible before the car is close.
+  if (a.blink && !a.concern && d > 0 && d < 145) {
+    c.save();
+    c.translate(0, -height - 5);
+    const scale = clamp(100 / u, 0.85, 8);
+    c.scale(scale * a.blink, scale);
+    const amber = indicatorLit(g.t) ? '#ffdf50' : '#ed8a25';
+    line(ink, 8, -5, -17, 4, -10, -5, -3);
+    line(amber, 4, -5, -17, 4, -10, -5, -3);
+    c.restore();
+  } else if (u > 18 && (a.id || (a.signal && a.reaction))) speech(a, -height, color);
+  if (a.brake && d > 0 && d < 105) {
+    const w = k === 8 ? 7 : 22;
+    rect(-w, k === 8 ? -22 : -30, w * 2, Math.max(4, 220 / u), '#ff0036');
+  }
   c.restore();
 }
 
-// A short, non-blocking slapstick sequence. The collision timer remains the
-// single time source so a paused accident resumes at the same pose.
-function spill(x, y, u) {
-  const f = clamp(1 - g.crash / 1.35, 0, 1),
-    fall = Math.sin(Math.PI * f),
-    r = g.crashType || 0;
-  const direction = g.x > 0.8 ? -1 : g.x < -0.8 ? 1 : r === 1 ? -1 : 1;
-  const drift = Math.min(W * 0.12, u * 124) * direction;
-  c.save();
-  c.translate(x, y);
-  c.scale(u, u);
-  const offset = (drift / u) * fall,
-    dy = -Math.sin(f * Math.PI) * [153, 111, 189][r];
-  c.save();
-  c.translate(-offset * 0.66, 0);
-  c.rotate(-direction * (f < 0.65 ? Math.min(1, f * 6) : Math.max(0, 1 - (f - 0.65) / 0.35)) * 1.28);
-  oval(0, -21, 19, 33, ink);
-  oval(0, -97, 18, 29, ink);
-  rect(-13, -87, 26, 55, paints[save.paint]);
-  line('#a8b6df', 8, -13, -23, 29, -99);
-  line(ink, 10, -35, -100, 35, -100);
-  rect(-25, -65, 50, 14, '#ff2368');
-  c.restore();
-  for (let j = 0; j < 9; j++) {
-    const d = (f * 4 + hash(j)) % 1;
-    line(
-      j % 3 ? '#ffde58' : '#fff1e4',
-      3,
-      -offset * 0.66 + 18 * direction,
-      -8,
-      -offset * 0.66 + (30 + 50 * d) * direction,
-      -22 * hash(j) * d,
-    );
-  }
-  oval(offset, -3, 32, 6, '#0b082592');
-  c.save();
-  c.translate(offset, -68 + dy);
-  c.rotate((r === 0 ? f * 2 * Math.PI : r === 1 ? -fall * 0.9 : fall * 1.2) * direction);
-  for (let side of [-1, 1]) {
-    line(ink, 17, 0, 12, side * 29, 26, side * 31, 53);
-    line('#463265', 10, 0, 12, side * 29, 26, side * 31, 53);
-    line(ink, 16, 0, -22, side * 38, -31, side * 55, -50);
-    line(paints[save.paint], 9, 0, -22, side * 38, -31, side * 55, -50);
-    if (f > 0.72 && side === direction) {
-      c.save();
-      c.scale(side * 0.74, 0.74);
-      gesture(side, 76, -88);
-      c.restore();
+function impactTrail(r, pose) {
+  const side = r.contactSide || 1;
+  const { f, scrape } = pose;
+  if (!scrape) {
+    const length = Math.min(2.2, r.z - r.crashZ);
+    if (length > 0) {
+      const [x, y] = project(0, r.x);
+      const [tx, ty] = project(-length, r.x - r.vx * length / Math.max(2, r.speed));
+      line('#190f28a8', 5, x, y, tx, ty);
     }
   }
-  oval(0, -6, 23, 32, ink);
-  oval(0, -7, 18, 29, paints[save.paint]);
-  label('D', 0, 0, 23);
-  photo(g?.driver || 'diana', 0, -57, 52, 72);
-  for (let n = 0; n < 3; n++)
-    label('★', Math.sin(clock * 6 + n * 2.1) * 40, -98 + Math.cos(clock * 6 + n * 2.1) * 10, 25, '#fff283');
-  c.restore();
-  if (save.helmet) {
-    c.translate(-offset * 1.5, -24 - Math.abs(Math.sin(f * 4 * Math.PI)) * fall * 55);
-    c.rotate(f * 16);
-    oval(0, 0, 23, 22, ink);
-    oval(0, 0, 21, 20, save.helmet === 2 ? '#ffda5b' : paints[save.paint]);
-    rect(-17, -5, 34, 10, '#321d49');
+  const [x, y, width] = project(0, r.x);
+  const u = width / 175;
+  c.save();
+  c.translate(x, y);
+  c.scale(u * side, u);
+  for (let i = 0; i < (scrape ? 9 : 5); i++) {
+    const v = scrape ? (hash(i) + 1.8 * f) % 1 : f * 2;
+    if (v >= 1) continue;
+    const dx = 43 + v * (15 + hash(i + 2) * 58);
+    const dy = -57 + v * (80 + hash(i) * 74) - Math.sin(v * Math.PI) * (scrape ? 7 : 66 * hash(i));
+    c.globalAlpha = (1 - v) * (1 - f);
+    if (scrape) line(i % 2 ? '#ffbe22' : '#fff6b5', 3, dx, dy, dx + 8, dy + 20);
+    else {
+      c.save();
+      c.translate(dx, dy);
+      c.rotate(i + v * 7);
+      rect(-4, -3, 10, 6, i % 2 ? '#ffc65a' : r.color || paints[save.paint]);
+      c.restore();
+    }
   }
   c.restore();
 }
 function bike(x, y, u, hero = false, ghost = false, peer = null) {
-  if (!hero && !ghost && g.crash > 0) {
-    spill(x, y, u);
-    return;
-  }
-  const model = save.bike,
+  const rider = peer || g;
+  const live = !hero && (!ghost || !!peer);
+  const pose = live && impactPose(rider);
+  const model = rider?.bike ?? save.bike,
     neon = [null, '#ff1999', '#32f8ff', '#ffef52'][save.neon],
     rim = ['#6d6f93', '#f8c359', '#5eedff'][save.rims];
 
-  const lean = hero ? -0.14 + 0.02 * Math.sin(clock * 2) : ghost ? 0 : g.lean * 0.27;
+  const lean = hero ? -0.14 + 0.02 * Math.sin(clock * 2) : live ? rider.lean * 0.27 + (pose?.roll || 0) : 0;
   const accent = peer?.color || (ghost ? '#7dfff8' : g?.color || paints[save.paint]),
     boost = !hero && !ghost && g.boost;
   const wheel = !hero && !ghost && g.wheel > 1 ? Math.sin((g.wheel - 1) * Math.PI) : 0;
@@ -890,7 +885,20 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   c.translate(x, y);
   c.scale(u, u);
   if (ghost && !peer) c.globalAlpha = 0.42;
+  const portraitBasis = pose && c.getTransform();
   oval(0, -4, 88, 12, '#10092180');
+  if (pose) {
+    // The front wheel swings out while the rear contact patch stays planted.
+    const fork = Math.sin(pose.yaw);
+    if (Math.abs(fork) > 0.18) {
+      oval(107 * fork, -37, 30, 38, ink);
+      oval(107 * fork, -37, 19, 24, rim);
+      oval(107 * fork, -37, 13, 18, ink);
+      line(accent, 13, 107 * fork, -37, 72 * fork, -118, 0, -94);
+    }
+    c.translate(0, -14 * pose.pitch);
+    c.transform(1 - 0.36 * Math.abs(fork), 0, -fork * 0.29, 1 - pose.pitch * 0.09, 0, 0);
+  }
   c.rotate(lean);
   if (neon && !ghost) {
     const halo = c.createRadialGradient(0, -10, 5, 0, -10, 95);
@@ -901,7 +909,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     rect(-100, -132, 200, 200, halo);
     c.restore();
   }
-  const b = Math.sin(clock * (hero ? 5 : 28)) * 1.5;
+  const b = Math.sin(hero ? clock * 5 : rider.t * 28) * 1.5;
   // Keep the tyre in contact with the road as the fork compresses.
   const time = hero ? (performance.now() - careerBounceAt) / 440 : 1;
   const compression = time >= 0 && time < 1 ? 19 * Math.sin(time * 2 * Math.PI) * (1 - time) ** 2 : 0;
@@ -913,7 +921,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
   rect(-17, -45, 34, 37, '#322946');
   oval(0, -9, 17, 6, '#322946');
   for (let j = 0; j < 4; j++) {
-    const yy = -8 - j * 10 - ((clock * (hero ? 15 : g.speed * 2)) % 10);
+    const yy = -8 - j * 10 - ((hero ? clock * 15 : rider.z * 2) % 10);
     line('#171327', 3, -16, yy - 5, 0, yy, 16, yy - 5);
   }
   for (let s of [-1, 1]) line(rim, 3, s * 19, -18, s * 21, -47 + compression);
@@ -960,17 +968,22 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     line('#432661', 18, 24, -125, 55, -81, 55, -47);
     poly(ink, 40, -58, 68, -60, 72, -36, 45, -35);
     rect(48, -46, 21, 5, accent);
+    const level = live && (s < 0 ? rider.leftDamage : rider.rightDamage);
+    if (level) {
+      c.translate(52, -119);
+      c.rotate(level >= 2 ? 0.92 : 0.38);
+      c.translate(-52, 119);
+    }
     line(ink, 9, 52, -119, 75, -145);
     oval(78, -146, 15, 9, ink);
-    oval(78, -147, 11, 5, '#8bc1de');
+    oval(78, -147, 11, 5, level > 1 ? '#433249' : '#8bc1de');
     c.restore();
   }
   poly(ink, -45, -155, -25, -171, 25, -171, 45, -155, 30, -97, -30, -97);
   poly(accent, -39, -151, -22, -166, 22, -166, 39, -151, 26, -101, -26, -101);
   poly('#461551', -34, -143, 0, -127, 34, -143, 27, -114, 0, -102, -27, -114);
-  const rider = peer || g;
   const driver = rider?.driver || 'diana';
-  const glance = hero ? 1 : rider?.glance || 0;
+  const glance = hero ? 1 : clamp((rider?.glance || 0) - (pose?.yaw || 0) * 0.67, -1, 1);
   const twist = hero ? 0 : glance;
   label(driver[0].toUpperCase(), -twist * 6, -116, 34, '#fff9cf');
   if (!hero) {
@@ -1008,7 +1021,7 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     c.save();
     c.scale(s, 1);
     poly(ink, 4, -94, 52, -106, 43, -85, 10, -78);
-    poly(hero ? '#fff6b4' : held('ArrowDown') ? '#fff5bc' : '#ff275e', 9, -91, 46, -100, 39, -88, 13, -83);
+    poly(hero ? '#fff6b4' : rider.braking ? '#fff5bc' : '#ff275e', 9, -91, 46, -100, 39, -88, 13, -83);
     line('#fffbde', 2, 12, -90, 43, -98);
     c.restore();
   }
@@ -1036,17 +1049,48 @@ function bike(x, y, u, hero = false, ghost = false, peer = null) {
     }
     line(neon || accent, 3, -46, -81, 0, -75, 46, -81);
   }
+  if (live && rider.damage) {
+    for (const s of [-1, 1]) {
+      const level = s < 0 ? rider.leftDamage : rider.rightDamage;
+      if (!level) continue;
+      c.save();
+      c.scale(s, 1);
+      if (level >= 2) {
+        if (model === 0) oval(39, -82, 10, 7, ink);
+        else poly(ink, 6, -94, 51, -105, 42, -85, 10, -79);
+        line('#fa695e', 3, 26, -89, 35, -97, 37, -92);
+      }
+      line(ink, 5, 45, -103, 22, -91, 32, -89, 16, -75);
+      line('#fff4d4', 2.5, 46, -105, 23, -93, 34, -91, 17, -77);
+      line('#f3d699', 2, 43, -89, 29, -78);
+      c.restore();
+    }
+    if (rider.damage === 3) {
+      for (let j = 0; j < 5; j++) {
+        const v = calmArcade.matches ? j / 5 : (rider.t * 1.4 + j / 5) % 1;
+        oval((rider.damageSide || 1) * (51 + v * 55), -80 - v * 81,
+          6 + v * 14, 7 + v * 13, j % 2 ? '#504964a0' : '#cbc0d098');
+      }
+    }
+  }
   c.restore();
   rect(-24, -72, 48, 17, ink);
   rect(-22, -70, 44, 13, '#fff7e5');
   label(save.plate || 'ZH 1', 0, -59, (save.plate || '').length > 7 ? 10 : 12, ink);
-  c.translate(19 * twist, -199 - 3 * Math.sin(clock * 3) + 5 * Math.abs(twist));
+  c.translate(19 * twist, -199 - 3 * Math.sin((hero ? clock : rider.t) * 3) + 5 * Math.abs(twist));
+  if (pose) {
+    // Keep the portrait round even in a side view of the bike.
+    const { a, b, c: skew, d } = portraitBasis;
+    const { e, f } = c.getTransform();
+    c.setTransform(a, b, skew, d, e, f);
+    c.rotate(lean);
+  }
   c.rotate(hero ? 0.06 * Math.sin(clock * 2) : -lean * 0.36 + twist * 0.1);
   const portrait = riderHeads.frame(driver, glance, hero ? save.helmet || 1 : save.helmet, accent);
   const size = hero ? 154 : 142;
   if (portrait) c.drawImage(portrait, -size / 2, -size / 2, size, size);
   else photo(driver, 0, 2, 79, 112);
-  if (!hero && !ghost && g.hit > 0.8) label('★   ★', 0, -58, 30, '#ffda57');
+  if (live && rider.damage && rider.hit > 0.8 && rider.crashType !== 'scrape') label('★   ★', 0, -58, 30, '#ffda57');
   c.restore();
 }
 function finishGate(d) {
@@ -1155,8 +1199,9 @@ function drawArcade(opponent) {
   roadBend = bend(z, i);
   camera = g ? g.x * 0.76 : -0.62;
   c.save();
-  if (g?.crash) {
-    c.translate(Math.sin(clock * 76) * g.crash * 5, 0);
+  const pose = impactPose(g);
+  if (pose?.shake) {
+    c.translate(Math.sin((g.t - g.crashAt) * 58) * pose.shake * 5, 0);
     if (!save.high) {
       c.translate(W / 2, H / 2);
       c.scale(1.05, 1.05);
@@ -1236,16 +1281,17 @@ function drawArcade(opponent) {
   arcadeWeather();
   if (g) {
     const [x, y, u] = project(0, g.x);
+    if (pose) impactTrail(g, pose);
     bike(x, y - (g.jump || 0) * u * 0.17, Math.min(u / 198, H / 1010));
     scatterFX(g);
-    if (!calmArcade.matches && (g.boost || g.crash)) {
+    if (!calmArcade.matches && g.boost) {
       for (let j = 0; j < 20; j++) {
         const angle = j * 2.4,
           dist = ((hash(j) + clock * 1.6) % 1) * 0.55 + 0.25;
         const dx = Math.sin(angle) * W,
           dy = Math.cos(angle) * H;
         line(
-          g.crash ? '#ffdf66' : g.boost ? '#ff9ded9a' : '#f0f5ff42',
+          '#ff9ded9a',
           1 + (j % 4),
           W * 0.5 + dx * dist,
           H * 0.48 + dy * dist,

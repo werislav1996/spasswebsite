@@ -13,12 +13,12 @@ const roadShow = (() => {
     storm: ['Das Blitzfoto zahl ich nicht!', 'Grüezi, Wetteralarm!'],
     snow: ['Winterpneu? Ich hab zwei.', 'Jetzt fehlt nur noch der Skilift.'],
     fog: ['Hoi Nebel. Bisch du s Ziel?', 'Sicht bis zum Lenker. Immerhin.'],
-    crash: [
-      'Hat das jemand gefilmt? Löschen!',
-      'Ich wollte hier eh absteigen.',
-      'Das zählt als Parkplatz, oder?',
-      'Ja ja, ich lauf schon.',
-    ],
+    scrape: ['Nur Lack, gäll?', 'Das poliert Martin use.'],
+    rear: ['Gopferdammi, de Bremswäg!', 'De Burger isch jetzt flach.'],
+    spin: ['Einmal Kreisel längt!', 'Wo isch jetzt dä Gotthard?'],
+    cutScrape: ['He, min Spiegel!', 'Chli meh Platz, merci!'],
+    cutRear: ['Drängle chasch am Buffet!', 'Hesch es pressant?'],
+    cutSpin: ['Säg mal, bisch im Slalom?', 'Das git es WG-Gspröch!'],
     martin: [
       'Meine Pommes! Brems doch sanft!',
       'Ich warte noch aufs Ketchup!',
@@ -69,6 +69,14 @@ const roadShow = (() => {
     g.speaker = who;
     g.talkPriority = priority;
     g.talkUntil = g.t + Math.max(2.2, text.length * 0.068);
+  }
+  function accident(a, type, cutIn) {
+    const key = cutIn ? { scrape: 'cutScrape', rear: 'cutRear', spin: 'cutSpin' }[type] : type;
+    const mild = type === 'scrape';
+    if (a.id === 'ted' || g.driver === 'ted') say('Mrrp? Alles guet? ♥', 'ted', 4);
+    else if (a.id === 'martin') say(mild ? 'Hä, das isch min Lack!' : 'Mis Zmittag isch im Fuessruum!', 'martin', 4);
+    else if (a.id === 'lara') say(mild ? 'Kratzer protokolliert.' : 'Unfallrapport. Jetzt.', 'lara', 4);
+    else say(key, g.driver || 'diana', 4);
   }
   function stage(side, z) {
     const n = g.eventIndex - 1;
@@ -168,8 +176,26 @@ const roadShow = (() => {
     if (box.querySelector('span').textContent !== g.lastLine)
       box.querySelector('span').textContent = g.lastLine;
   }
-  return { say, pick, stage, hint, step, show };
+  return { say, pick, stage, hint, step, show, resolve, accident };
 })();
+
+// Both cameras sample the same collision curve. No effects mutate actors.
+function impactPose(r) {
+  if (!r?.crash || calmArcade.matches) return null;
+  const f = clamp((r.t - r.crashAt) / r.crashDuration, 0, 1);
+  const swing = Math.sin(Math.PI * f);
+  const spin = r.crashType === 'spin', scrape = r.crashType === 'scrape';
+  const yaw = spin ? r.crashDir * 1.38 * swing * Math.cos(f * 1.95) * 1.55 : 0;
+  return {
+    f, yaw, scrape,
+    roll: r.crashDir * swing * (spin ? 0.52 : scrape ? 0.17 : 0.07),
+    pitch: !spin && !scrape ? Math.sin(Math.PI * Math.min(1, f * 1.8)) : 0,
+    shake: scrape ? 0 : Math.max(0, 1 - f * 4) * (spin ? 1 : 0.7),
+  };
+}
+function indicatorLit(t) {
+  return calmArcade.matches || Math.floor(t * 4) % 2 === 0;
+}
 
 // Shared sprite artwork for the retro camera and the optional 3D view.
 const propArt = (() => {

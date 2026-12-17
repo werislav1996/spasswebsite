@@ -7,7 +7,7 @@ function unavailable(){
   document.exitPointerLock?.();
   document.querySelector('.settings').hidden=true;
   for(const id of ['controls','touch','look','hud','go'])$(id).hidden=true;
-  $('brief').hidden=false;$('intro').textContent='Operation Last Boarding braucht WebGL 2. Über „Spiele“ kommst du zur Auswahl zurück.';
+  $('brief').hidden=false;$('intro').textContent='Call of Teddy: Last Boarding braucht WebGL 2. Über „Spiele“ kommst du zur Auswahl zurück.';
   $('help').textContent='';
 }
 let renderer;
@@ -2065,7 +2065,7 @@ function overlay(next){
     if(story.race&&!story.practice)ending=(clock<=360?'ZEITRENNEN GESCHAFFT':'ZEIT ÜBERSCHRITTEN')+'  /  '+ending;
     selector.refresh();mix?.scene('home');mix?.victory();}
   $('resumeRun').hidden=true;
-  $('chapter').textContent=paused?'OPERATION LAST BOARDING':won?ending:'EINSATZBERICHT   /   TED 141';
+  $('chapter').textContent=paused?'CALL OF TEDDY: LAST BOARDING':won?ending:'EINSATZBERICHT   /   TED 141';
   const report=$('report');report.hidden=paused;report.replaceChildren();
   if(!paused){
     const details=[['Zeit',Math.floor(clock/60)+':'+String(Math.floor(clock%60)).padStart(2,'0')],

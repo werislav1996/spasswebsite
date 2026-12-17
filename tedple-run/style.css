@@ -121,7 +121,7 @@ svg {
 #home {
   background:
     linear-gradient(90deg, #0819288c 0, #08192845 33%, transparent 61%),
-    url('../assets/thumbnails/tedple-run.webp?v=2') 60% 50% / cover no-repeat;
+    url('../assets/studio/tedple-run-menu.webp') 60% 50% / cover no-repeat;
 }
 header,
 .bar {
@@ -552,7 +552,7 @@ dialog .collar {
   #home {
     background:
       linear-gradient(0deg, #0d2031 0 34%, #102638c9 38%, #10263800 58%),
-      url('../assets/thumbnails/tedple-run.webp?v=2') 79% 0 / auto 66% no-repeat,
+      url('../assets/studio/tedple-run-menu.webp') 79% 0 / auto 66% no-repeat,
       #0d2031;
   }
   .intro {

@@ -181,12 +181,19 @@
     const band = builder(wrist, 'Porzellanmanschette');
     band.add(new T.CylinderGeometry(0.137, 0.14, 0.138, 28).translate(0, -0.127, 0), 0xe5f1f1);
     for (const i of [-1, 1])
-      band.add(
-        new T.CylinderGeometry(0.14, 0.143, 0.018, 28).translate(0, -0.127 + i * 0.071, 0),
-        0x243a44,
-      );
+      band.add(new T.CylinderGeometry(0.14, 0.143, 0.018, 28).translate(0, -0.127 + i * 0.071, 0), 0x243a44);
     band.round(0, -0.124, 0.121, 0.068, 0.053, 0.024, 0x112530);
-    band.finish();
+    const shell = band.finish();
+    const celebration = builder(wrist, 'Festliche Manschette');
+    celebration.add(new T.CylinderGeometry(0.134, 0.154, 0.451, 28).translate(0, -0.427, 0), 0x9f2543);
+    for (const offset of [0, 0.084]) {
+      celebration.add(
+        new T.CylinderGeometry(0.153, 0.153, 0.021, 28).translate(0, -0.325 - offset, 0),
+        0xffdfa2,
+      );
+    }
+    const sleeve = celebration.finish();
+    sleeve.visible = false;
     const led = new T.MeshBasicMaterial({
       color: side < 0 ? 0x16e3ff : 0xff8b38,
       fog: false,
@@ -199,7 +206,7 @@
       const stripe = part(wrist, 'Markierung', new T.BoxGeometry(0.012, 0.055, 0.008), led);
       stripe.position.set(x, -0.127, 0.145);
     }
-    return { wrist, paw, fingers, led, side };
+    return { wrist, paw, fingers, led, side, shell, sleeve };
   }
   // The cat asset also appears in several other games. Keep the extra adaptation
   // local to this pair of eyes, independent of their startled / relaxed shape.
@@ -210,10 +217,7 @@
     shader.fragmentShader =
       'uniform float purrLight;\n' +
       shader.fragmentShader
-        .replace(
-          'vec2(.32+.235*fear,.62+.045*fear)',
-          'vec2(mix(.52,.148,purrLight)+.225*fear,.64+.04*fear)',
-        )
+        .replace('vec2(.32+.235*fear,.62+.045*fear)', 'vec2(mix(.52,.148,purrLight)+.225*fear,.64+.04*fear)')
         .replace('.10+.90*animated', 'max(.10+.90*animated,smoothstep(.10,.42,abs(purrLight-.55))*.88)');
     return light;
   }
@@ -268,6 +272,96 @@
     }
     sweep.bend(points);
   }
+  // Every accessory is a child of its joint. Both portal views use the same
+  // animated pose, while the eye sees only the pair of fitted wristbands.
+  function equipment(rig) {
+    const glasses = builder(rig.head, 'Wissenschaftlerbrille');
+    const navy = 0x142c3d,
+      brass = 0xffbc4d,
+      enamel = 0xf6faf5;
+    for (const s of sides) {
+      glasses.add(
+        new T.TorusGeometry(0.089, 0.009, 6, 32)
+          .scale(1, 0.87, 1)
+          .rotateY(-s * 0.22)
+          .translate(s * 0.122, 0.028, -0.264),
+        navy,
+      );
+      glasses.add(
+        new T.BoxGeometry(0.014, 0.017, 0.178).rotateY(s * 0.415).translate(s * 0.245, 0.038, -0.159),
+        navy,
+      );
+      glasses.round(s * 0.207, 0.035, -0.242, 0.016, 0.013, 0.012, brass);
+      glasses.add(
+        new T.TorusGeometry(0.08, 0.0027, 5, 12, 0.87)
+          .scale(1, 0.87, 1)
+          .rotateZ(0.48)
+          .rotateY(-s * 0.22)
+          .translate(s * 0.122, 0.026, -0.267),
+        0xbcf1fd,
+      );
+    }
+    glasses.add(new T.BoxGeometry(0.064, 0.014, 0.015).translate(0, 0.045, -0.282), brass);
+    const cap = builder(rig.head, 'Laborantenmütze');
+    cap.round(0, 0.242, -0.055, 0.16, 0.082, 0.161, enamel, 0.067);
+    cap.add(new T.CylinderGeometry(0.161, 0.164, 0.045, 32).translate(0, 0.222, -0.056), 0x164958);
+    cap.round(0, 0.209, -0.182, 0.151, 0.016, 0.103, 0x307b82);
+    cap.round(0, 0.253, -0.218, 0.024, 0.023, 0.006, brass);
+    cap.round(0, 0.321, -0.056, 0.018, 0.011, 0.018, brass);
+    const name = group(rig.bell, 'Namensschild');
+    const tag = part(
+      name,
+      'Messingrahmen',
+      new T.BoxGeometry(0.159, 0.064, 0.017),
+      new T.MeshPhongMaterial({ color: brass, shininess: 63 }),
+    );
+    tag.position.set(0, -0.075, -0.069);
+    const card = document.createElement('canvas');
+    card.width = 224;
+    card.height = 84;
+    const text = card.getContext('2d');
+    text.fillStyle = '#16354c';
+    text.fillRect(0, 0, 224, 84);
+    text.font = 'bold 68px Arial';
+    text.fillStyle = '#fff4d0';
+    text.textAlign = 'center';
+    text.fillText('TED', 112, 65);
+    const image = new T.CanvasTexture(card);
+    image.colorSpace = T.SRGBColorSpace;
+    const plate = part(
+      name,
+      'TED',
+      new T.PlaneGeometry(0.143, 0.054),
+      new T.MeshBasicMaterial({ map: image }),
+    );
+    plate.position.set(0, -0.075, -0.079);
+    plate.rotation.y = PI;
+    const bow = builder(rig.band, 'Feierabendfliege');
+    for (const s of sides) {
+      bow.round(s * 0.089, -0.019, -0.212, 0.096, 0.064, 0.034, 0xba2441, -s * 0.16);
+      bow.round(s * 0.082, -0.022, -0.246, 0.035, 0.009, 0.005, 0x831830, -s * 0.21);
+      bow.round(s * 0.136, 0.009, -0.236, 0.011, 0.011, 0.006, enamel);
+      bow.round(s * 0.126, -0.043, -0.237, 0.009, 0.009, 0.006, enamel);
+    }
+    bow.round(0, -0.019, -0.235, 0.042, 0.051, 0.024, brass);
+    const cuffs = [];
+    for (const leg of rig.legs) {
+      if (leg.back) continue;
+      const cuff = builder(leg.foot, 'Goldenes Pfotenband');
+      cuff.add(new T.CylinderGeometry(0.069, 0.067, 0.035, 24).translate(0, 0.068, 0.005), brass);
+      cuff.add(new T.CylinderGeometry(0.071, 0.069, 0.009, 24).translate(0, 0.079, 0.005), 0xffed9e);
+      cuffs.push(cuff.finish());
+    }
+    const kit = {
+      glasses: glasses.finish(),
+      cap: cap.finish(),
+      collar: name,
+      festive: bow.finish(),
+      cuffs,
+    };
+    for (const item of [kit.glasses, kit.cap, kit.collar, kit.festive, ...cuffs]) item.visible = false;
+    return kit;
+  }
   class PurrTed {
     constructor(scene, camera) {
       this.cat = new window.TedCat();
@@ -276,6 +370,9 @@
       this.camera = camera;
       this.ready = this.cat.ready;
       this.hat = paperHat(this.cat.head);
+      this.equipment = equipment(this.cat);
+      this.trims = [];
+      this.gust = this.balance = 0;
       this.pupils = this.cat.eyes.map(pupilResponse);
       this.tongue = part(
         this.cat.head,
@@ -294,6 +391,7 @@
           new T.TorusGeometry(0.062, 0.0075, 7, 24),
           new T.MeshBasicMaterial({ color: leg.side < 0 ? 0x31e4fc : 0xff8537 }),
         );
+        this.trims.push(trim);
         trim.rotation.x = PI / 2;
         trim.position.set(0, 0.043, 0.003);
       }
@@ -364,6 +462,10 @@
         light = 0.56,
         sneak = 0,
         soundSide = 0,
+        gear = {},
+        gust = 0,
+        crosswind = 0,
+        balance = 0,
       } = state;
       dt = clamp(dt, 0, 0.1);
       this.time += dt;
@@ -391,6 +493,10 @@
       const left = pulse('gate0', 0.105, 0.36),
         right = pulse('gate1', 0.105, 0.36);
       const amplitude = reduced ? 0.16 : 1;
+      this.gust = damp(this.gust, clamp(gust) * amplitude, dt * 8);
+      this.balance = damp(this.balance, clamp(balance - crosswind * gust, -1, 1) * amplitude, dt * 7);
+      const breeze = this.gust,
+        sway = this.balance;
       const delta = (this.lastYaw ?? yaw) - yaw;
       const pan = Math.atan2(sin(delta), cos(delta));
       const tilt = (this.lastPitch ?? pitch) - pitch;
@@ -415,6 +521,8 @@
       // all quiet. A new action lowers the paw immediately, even mid-lick.
       const resting =
         idle &&
+        breeze < 0.04 &&
+        abs(sway) < 0.1 &&
         !reduced &&
         !carrying &&
         sneak < 0.02 &&
@@ -427,8 +535,7 @@
       this.groom = damp(this.groom, groomingStart, dt * (resting ? 25 : 31));
       const wash = this.groom * (1 - this.carry) * (1 - this.air);
       const lickBeat = 0.5 - 0.5 * cos((groomingClock - 7.93) * Math.PI * 3.88);
-      const lick =
-        wash * lickBeat * fade(7.92, 8.03, groomingClock) * (1 - fade(8.83, 9.07, groomingClock));
+      const lick = wash * lickBeat * fade(7.92, 8.03, groomingClock) * (1 - fade(8.83, 9.07, groomingClock));
       const rub = wash * fade(8.9, 9.24, groomingClock) * (1 - fade(9.28, 9.78, groomingClock));
       const peek = fade(2.03, 2.49, groomingClock) * (1 - fade(2.9, 3.48, groomingClock));
       const breath = sin(this.time * 2.89);
@@ -456,23 +563,18 @@
         proud: 0.42 * meow + 0.6 * proud + 0.47 * heft + 0.19 * recoil,
         near: 0.4 * warp + 0.24 * listen,
         panic: worry,
-        lean: this.turn * 0.35 + 0.16 * lean + 0.11 * wash,
+        lean: this.turn * 0.35 + 0.16 * lean + 0.11 * wash + 0.23 * sway,
         look: this.look * 0.23,
       });
-      driftTail(this.tail, this.time, this.flight, this.tailTurn, this.sneak, listen + wash);
+      driftTail(this.tail, this.time, this.flight, this.tailTurn - 0.86 * sway, this.sneak, listen + wash);
       const blink = 1 - fade(0.007, 0.09, abs(((this.time + 0.84) % 3.75) - 0.1));
       const stare =
-        0.25 +
-        0.19 * this.air +
-        0.33 * warp +
-        0.25 * meow +
-        0.1 * proud +
-        0.14 * listen +
-        0.53 * this.flight;
+        0.25 + 0.19 * this.air + 0.33 * warp + 0.25 * meow + 0.1 * proud + 0.14 * listen + 0.53 * this.flight;
       const lids = max(
         blink * (1 - max(warp, this.flight)),
         0.2 * wash + 0.4 * lick + 0.51 * rub,
         0.48 * thud,
+        0.29 * breeze,
       );
       for (let i = 0; i < 2; i++) {
         this.pupils[i].value = this.brightness;
@@ -498,7 +600,8 @@
         0.046 * heft -
         0.29 * wash -
         0.12 * lick +
-        0.053 * this.flight;
+        0.053 * this.flight +
+        0.087 * breeze;
       rig.head.rotation.y +=
         0.092 * lean + 0.22 * (left - right) + 0.13 * peek - 0.16 * warp - 0.27 * attention + 0.215 * wash;
       rig.head.rotation.z +=
@@ -508,14 +611,16 @@
         0.12 * peek -
         0.12 * attention +
         0.087 * wash +
-        0.19 * rub;
+        0.19 * rub -
+        0.124 * sway;
       for (let i = 0; i < 2; i++) {
         const side = sides[i],
           directed = listen * (0.46 + 0.54 * side * this.source);
         const ear = rig.ears[i];
         ear.rotation.y += side * (0.47 * (i ? right : left) + 0.29 * meow + 0.27 * warp + 0.6 * directed);
         ear.rotation.x += 0.26 * thud - 0.26 * directed + (i ? 0 : 0.2 * peek + 0.38 * rub);
-        ear.rotation.z += side * (0.15 * directed - 0.115 * this.flight);
+        ear.rotation.z += side * (0.15 * directed - 0.115 * this.flight - 0.34 * breeze);
+        ear.rotation.x -= breeze * (0.55 + 0.049 * sin(this.time * 21 + side));
       }
       rig.bell.rotation.z +=
         0.17 * meow + 0.18 * warp + 0.07 * sin(this.time * 3.4) * this.speed + 0.24 * thud - 0.17 * recoil;
@@ -558,7 +663,18 @@
           groom,
         );
       }
-      this.hat.visible = !!hat;
+      const kit = this.equipment;
+      kit.collar.visible = !!gear.collar;
+      kit.glasses.visible = !!gear.glasses;
+      kit.cap.visible = !!gear.cap;
+      kit.festive.visible = !!gear.festive;
+      rig.setCollar(gear.festive ? 0xb62238 : gear.collar ? 0x198d90 : 0xfdc634);
+      for (let i = 0; i < 2; i++) {
+        kit.cuffs[i].visible = !!gear.cuffs;
+        const colour = gear.colors ? (i ? 0xeb83ff : 0x44ffc1) : i ? 0xff8537 : 0x31e4fc;
+        this.trims[i].material.color.setHex(colour);
+      }
+      this.hat.visible = !!hat && !gear.cap;
       this.hat.rotation.z = 0.115 + 0.055 * sin(this.time * 3.9) + 0.16 * thud - 0.1 * lift - 0.071 * wash;
       this.hands.visible = !showBody;
       this.carryOffset.set(0, 0, 0);
@@ -579,7 +695,9 @@
       const liftToTin = clamp(0.9 - (0.36 - this.carryOffset.y / 0.68) / tangent, 0.21, 0.56);
       const reach = clamp(aspect * 0.47, 0.35, 0.91);
       const downward = fade(0.16, 1.04, -pitch);
-      for (const { wrist, paw, fingers, led, side } of this.paws) {
+      for (const { wrist, paw, fingers, led, side, sleeve, shell } of this.paws) {
+        sleeve.visible = !!gear.festive;
+        shell.material.color.setHex(gear.cuffs ? 0xffba49 : 0xffffff);
         const cast = side < 0 ? left : right;
         const contact = this.carry;
         const groom = side < 0 ? wash : 0;
@@ -589,7 +707,9 @@
         const pawRise =
           (0.54 * mitt + 0.16 * lift + 0.1 * warp + 0.085 * take + 0.15 * release + 0.083 * proud) *
           (0.47 + 0.53 * amplitude);
-        const shift = (0.051 * wave + 0.01 * breath * amplitude) * (1 - groom);
+        const shift =
+          (0.051 * wave + 0.01 * breath * amplitude) * (1 - groom) +
+          (0.049 * side * sway - 0.062 * breeze) * (1 - contact);
         const hover = clamp(
           (0.28 * downward + 0.15 * this.air + 0.128 * spread + 0.086 * this.sneak) * (1 - contact) +
             liftToTin * contact +
@@ -635,7 +755,8 @@
         paw.rotation.y = side * (0.35 * cast + 0.27 * contact + 1.77 * groom - 0.28 * rub * groom);
         fingers.rotation.x = 0.06 - 0.1 * mitt + 0.1 * contact - 0.15 * take + 0.25 * lick * groom;
         fingers.scale.x = 1 + 0.16 * mitt - 0.047 * contact + 0.19 * spread + 0.055 * groom;
-        led.color.setHex(side < 0 ? 0x00dbff : 0xff862d).lerp(white, 0.68 * cast + 0.22 * warp);
+        const hue = gear.colors ? (side < 0 ? 0x44ffc1 : 0xeb83ff) : side < 0 ? 0x00dbff : 0xff862d;
+        led.color.setHex(hue).lerp(white, 0.68 * cast + 0.22 * warp);
       }
     }
   }

@@ -1,4 +1,4 @@
-﻿# Spasswebsite – Aufgabenliste für die Spieloberflächen
+﻿# Nassfutter Studios – Aufgabenliste für die Spieloberflächen
 
 Planungsstand 15.12.2026 · Ausgangsversion `e8a8dd8` · 22 Spiele
 
@@ -31,7 +31,7 @@ Diese Liste bei der Umsetzung pro Spiel verwenden. Einzelaufgaben erst nach Prü
 - [ ] **Darstellung** – Desktop, Handy hoch und quer sowie Vollbild prüfen. Spielfläche ausnutzen, Überlagerungen und abgeschnittene Bedienelemente vermeiden.
 - [ ] **Bedienung** – Touch-Ziele bequem erreichbar, Eingaben sofort sichtbar, Maus und Tastatur weiterhin nutzbar.
 - [ ] **Einführung** – Kurze Hinweise direkt im Spiel zeigen und nach der ersten erfolgreichen Aktion ausblenden.
-- [ ] **Navigation** – Pause, Fortsetzen, Neustart, Einstellungen und Rückweg zur Spasswebsite prüfen.
+- [ ] **Navigation** – Pause, Fortsetzen, Neustart, Einstellungen und Rückweg zu Nassfutter Studios prüfen.
 - [ ] **Übergänge** – Bei tatsächlichen Ladezeiten eine passende Illustration oder Animation verwenden. Keine künstlichen Wartezeiten.
 - [ ] **Spielende** – Erfolg, Niederlage und Wiederholen klar darstellen. Wo sinnvoll, persönliche Rekorde und Fortschritt zeigen.
 - [ ] **Abnahme** – Einstieg, Spielrunde, Pause, Ende und erneuten Start testen. Bestehende Spielstände, Freischaltungen und Audiofunktionen erhalten.

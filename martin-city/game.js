@@ -3,6 +3,7 @@
 'use strict';
 const MC=root.MC=root.MC||{};
 if(typeof window==='undefined'){
+ for(const file of ['combat','night','encounters'])Object.assign(root,require('./'+file+'.js'));
  root.installKit=require('./kit.js').installKit;
  root.installSpectacle=require('./spectacle.js').installSpectacle;
  root.installWork=require('./work.js').installWork;
@@ -139,6 +140,7 @@ function makeWorld(){
  return {roads,buildings,garage,cars,police,pedestrians,pickups};
 }
 class Game{
+ nightImpact(c,amount,side){MC.Night.impact(this,c,amount,side)}
  get layout(){return MC.Layout}
  closed(c){return MC.Transit.closed(this.s,c)}
  constructor(){this.start();this.state.mode='menu'}
@@ -151,7 +153,7 @@ class Game{
      criminals:[],shots:[],job:null,branch:null,friend:null,garageSlot:null,route:null,goal:null,scene:null,
      alert:null,talk:null,finish:null,completed:[],escort:false,bag:false,callWait:0};
    for(const p of [...world.pedestrians,...world.pickups])if(!this.isClear(p.x,p.y,13))Object.assign(p,this.safePlace(p,13));
-   this.phase(free?'free':'car');MC.Extra.init(this);City.init(this);MC.District.init(this);MC.Layout.init(this.s,true);MC.Metro.init(this);MC.Outings.init(this);MC.Transit.init(this);MC.Streets.reset(this);MC.Spectacle.init(this.s);this.save();return this.state;
+   this.phase(free?'free':'car');MC.Extra.init(this);City.init(this);MC.District.init(this);MC.Layout.init(this.s,true);MC.Metro.init(this);MC.Outings.init(this);MC.Transit.init(this);MC.Streets.reset(this);MC.Spectacle.init(this.s);MC.Night.init(this);this.save();return this.state;
  }
  get s(){return this.state}
  currentCar(){const s=this.s;return s.cars.find(v=>v.id===s.player.inCar)||null}
@@ -161,16 +163,17 @@ class Game{
  say(who,text){this.s.talk={who,text,left:4.6};this.emit('voice',{who})}
  msg(text){this.s.alert={text,left:2.7}}
  // Save a plain snapshot. Police must share object identity with the corresponding cars after a restore.
- snapshot(){
-   const {events,police,fx,skids,shots,wrecks,debris,broadcast,responses,rescue,pose,vault,serviceStop,banter,visual,spin,kick,spinAngle,...data}=this.s;
-   return copy(data)
+ snapshot(retry=false){
+   const {events,police,fx,skids,shots,wrecks,debris,broadcast,responses,rescue,pose,vault,serviceStop,banter,visual,spin,kick,spinAngle,aim,reticle,hornAt,gunReport,gunQuiet,street,shower,radioLine,...data}=this.s;
+   if(!retry&&this.nightCheckpoint&&data.night.active)data.nightRetry=this.nightCheckpoint;
+   return copy(MC.Encounters.snapshot(data))
  }
  save(){
    if(this.s.freePlay){this.emit('freeSave');return}
    this.checkpoint=this.snapshot();this.emit('save')
  }
  restore(data=this.checkpoint){
-   if(!data||!Kit.valid(data)||!MC.Spectacle.valid(data)||!MC.Extra.valid(data)||!MC.District.valid(data)||!book[data.mission?.phase]||!Array.isArray(data.cars)||!data.player||
+   if(!data||!MC.Extra.valid(data)||!MC.Night.valid(data)||!Kit.valid(data)||!MC.Spectacle.valid(data)||!MC.District.valid(data)||!book[data.mission?.phase]||!Array.isArray(data.cars)||!data.player||
       !Array.isArray(data.buildings)||!data.roads||!Array.isArray(data.pickups)||!data.stats||
       !Array.isArray(data.pedestrians)||!Array.isArray(data.ammo)||!Array.isArray(data.completed)||
       !Number.isFinite(data.cash)||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.y)||
@@ -179,10 +182,12 @@ class Game{
       data.mission.phase==='episode'&&!MC.Extra.episodes[data.episode?.index]?.[5][data.episode?.part]||
       data.work&&!MC.Work.valid(data)||data.contract&&!MC.Extra.services[data.contract.id])return false;
    // All migration hooks run on a private copy. Publish it only when every subsystem is ready.
+   if(data.nightRetry&&(data.nightRetry.nightRetry||!data.night?.active||data.nightRetry.night?.active?.id!==data.night.active.id||
+      !Object.create(Game.prototype).restore(data.nightRetry)))return false;
    const draft=Object.create(Game.prototype);
    try{
      const s=draft.state={...copy(data),mode:'playing',events:[],fx:[],skids:[],shots:[],debris:[]};
-     s.police=s.cars.filter(v=>v.type===8);s.player.safe=3;s.health=Math.max(70,s.health);s.pressure=0;
+     delete s.nightRetry;s.police=s.cars.filter(v=>v.type===8);s.player.safe=3;s.health=Math.max(70,s.health);s.pressure=0;
      s.camera={x:s.player.x,y:s.player.y};s.entry=null;
      MC.Extra.init(draft,!data.edition);City.init(draft);MC.District.init(draft);MC.Layout.init(s);
      MC.Metro.init(draft);MC.Outings.init(draft);MC.Transit.init(draft);
@@ -190,7 +195,8 @@ class Game{
      if(Array.isArray(feet)&&feet.length===s.walkCops.length)s.walkCops=feet;
      if(air)s.chopper=air;
      if(!Kit.valid(s))return false;
-     this.checkpoint=copy(data);this.state=s
+     MC.Night.init(draft);MC.Combat.equip(draft,true);
+     this.checkpoint=copy(data);this.state=s;this.nightCheckpoint=s.night.active?copy(data.nightRetry||this.snapshot(true)):null
    }catch{return false}
    this.msg('Kontrollpunkt geladen');return true
  }
@@ -206,7 +212,7 @@ class Game{
    const r=this.s,spot=r.oldTown?{...MC.Altstadt.places.market,label:'Altstadt'}:loc(reason==='Festgenommen'?'police':'shelter');
    r.returnedFrom=reason;r.mode='playing';r.player.inCar=null;Object.assign(r.player,{x:spot.x,y:spot.y,safe:4});
    r.camera={x:spot.x,y:spot.y};r.health=100;r.armor=0;r.cash=Math.max(0,r.cash-100);
-   MC.Streets.reset(this);MC.Spectacle.init(r);r.wrecks=[];this.setWanted(0);r.criminals=[];if(r.contract)r.passenger=null;r.job=null;r.contract=null;r.outing=null;r.work=null;r.pin=null;r.shots=[];r.pressure=0;r.outro=0;r.failure=null;r.entry=null;r.player.stumble=0;
+   MC.Encounters.clear(this);r.cars=r.cars.filter(v=>v.directed!=='service');MC.Streets.reset(this);MC.Spectacle.init(r);r.wrecks=[];this.setWanted(0);r.criminals=[];if(r.contract)r.passenger=null;r.job=null;r.contract=null;r.outing=null;r.work=null;r.pin=null;r.shots=[];r.pressure=0;r.outro=0;r.failure=null;r.entry=null;r.player.stumble=0;
    this.msg(spot.label+' · Wieder auf den Beinen')
  }
  phase(phase,custom){
@@ -249,6 +255,8 @@ class Game{
  // All objectives use a physical location, a vehicle condition or a deliberate choice.
  target(){
    const s=this.s,f=s.mission.phase;
+   if(s.night.active)return MC.Night.target(this);
+   if(s.pin?.night&&MC.Night.offers(s).includes(s.pin.index))return s.pin;
    if(s.work)return MC.Work.target(s);
    if(s.oldTown||s.travelGoal)return MC.District.target(s);
    if(s.freePlay&&(s.outing||s.pin&&!s.job&&!s.contract))return MC.Outings.target(s);
@@ -275,6 +283,7 @@ class Game{
  }
  updateStory(){
    const s=this.s,c=this.currentCar(),p=s.player,f=s.mission.phase;
+   if(s.night.active){MC.Night.step(this);return}
    if(s.oldTown){MC.District.tick(this);return}
    if(s.contract){MC.Extra.jobStep(this);return}
    if(f==='episode'){MC.Extra.episodeStep(this);return}
@@ -443,7 +452,7 @@ class Game{
    }
    if(v.officer){this.updateOfficer(v,dt);return}
    const visible=MC.Pursuit.sees(this,v);
-   if(!visible)focus=MC.Pursuit.aim(this,v);
+   if(!visible||v.unit===2&&distance(v,focus)>185)focus=MC.Pursuit.aim(this,v);
    if(!visible&&distance(v,focus)<64){v.speed=0;return}
    if(v.stun>0){v.speed*=Math.pow(.02,dt);return}
    const d=distance(v,focus);
@@ -474,11 +483,15 @@ class Game{
   for(const c of s.cars){
    if(c.type!==8&&!!c.town!==!!s.oldTown)continue;
    c.damageCooldown=Math.max(0,c.damageCooldown-dt);c.stun=Math.max(0,c.stun-dt);
-   if(!c.active&&c.repair>0&&(c.repair-=dt)<=0){
+   if(c.disabledUntil&&s.time>=c.disabledUntil){
+     delete c.disabledUntil;Driving.damage(this,c,1,'front')
+   }
+   if(!c.directed&&!c.active&&c.repair>0&&(c.repair-=dt)<=0){
      const assigned=s.oldTown||c.id==='classic'||models[c.type].tail?c.id:null;
      if(!this.provide(c,assigned,s.oldTown||!!c.purchased))c.repair=2
    }
    if(c.id===s.player.inCar||!c.active)continue;
+   if(c.directed)continue;
    if(c.kind==='police'){
     this.patrol(c,focus,dt)
    }else if(c.traffic){if(c.trip!=null){
@@ -500,13 +513,13 @@ class Game{
  }
  nearestCar(){
    const p=this.s.player;
-   return this.s.cars.filter(v=>v.type!==8&&v.active&&v.health>0&&distance(v,p)<87&&this.segmentClear(p,v,6))
+   return this.s.cars.filter(v=>!v.locked&&!v.disabledUntil&&v.type!==8&&v.active&&v.health>0&&distance(v,p)<87&&this.segmentClear(p,v,6))
     .sort((a,b)=>distance(a,p)-distance(b,p))[0]
  }
  enterCar(v){
    const s=this.s,p=s.player;
-   if(!v||v.type===8||!v.active||p.inCar||v.health<=0||distance(v,p)>94||!this.segmentClear(p,v,5))return false;
-   if(s.passenger&&models[v.type].seats===1){this.msg('Kein Platz für eine zweite Person.');return false}
+   if(!v||v.locked||v.disabledUntil||v.type===8||!v.active||p.inCar||v.health<=0||distance(v,p)>94||!this.segmentClear(p,v,5))return false;
+   if(!MC.Night.fits(s,v)||s.passenger&&models[v.type].seats===1){this.msg('Kein Platz für eine zweite Person.');return false}
    if(v.speed>49){v.brakeAt=1.9;this.msg('Wagen hält an · nochmals einsteigen');return false}
    const side=Math.sign((p.y-v.y)*Math.cos(v.angle)-(p.x-v.x)*Math.sin(v.angle))||1;
    if(v.occupied){
@@ -520,8 +533,8 @@ class Game{
    if(s.passenger==='diana')this.say('diana',v.type===7?'Hesch du grad die ganz Linie klaut?':'Jetzt aber los, Martin!');
    Driving.reset(v);delete v.bay;delete v.pull;delete v.trip;delete v.stop;delete v.phase;delete v.line;v.blink=0;s.pose=null;s.entry={id:v.id,side,at:s.time,fromX:p.x,fromY:p.y};Object.assign(v,{owned:true,traffic:false,occupied:false,speed:0,damageCooldown:1});
    Object.assign(p,{inCar:v.id,x:v.x,y:v.y,angle:v.angle,safe:1.15});
-   s.stats.cars++;this.emit('enter');this.msg(models[v.type].name);
-   if(!s.oldTown&&s.mission.phase==='car'){this.phase('pickup');this.save()}
+   MC.Combat.equip(this);s.stats.cars++;this.emit('enter');this.msg(models[v.type].name);
+   if(!s.oldTown&&!s.night.active&&s.mission.phase==='car'){this.phase('pickup');this.save()}
    return true
  }
  exitCar(force=false){
@@ -531,22 +544,22 @@ class Game{
      const a=v.angle+d*Math.PI/2,len=Math.abs(d)===1?44:models[v.type].len/2+23;
      const x=v.x+Math.cos(a)*len,y=v.y+Math.sin(a)*len;
      if(!this.isClear(x,y,14)||s.cars.some(q=>q.active&&q!==v&&Math.hypot(q.x-x,q.y-y)<29))continue;
-     Object.assign(s.player,{x,y,inCar:null,safe:1});v.speed=0;Driving.reset(v);s.pose=null;s.entry={id:v.id,at:s.time,side:d||1,exit:true,fromX:v.x,fromY:v.y};this.emit('door');return true
+     Object.assign(s.player,{x,y,inCar:null,safe:1});v.speed=0;Driving.reset(v);s.pose=null;s.entry={id:v.id,at:s.time,side:d||1,exit:true,fromX:v.x,fromY:v.y};MC.Combat.equip(this);this.emit('door');return true
    }
-   if(force){Object.assign(s.player,this.safePlace(v),{inCar:null,safe:2});v.speed=0;return true}
+   if(force){Object.assign(s.player,this.safePlace(v),{inCar:null,safe:2});v.speed=0;MC.Combat.equip(this);return true}
    this.msg('Zu wenig Platz');return false
  }
  interact(){
    const s=this.s,c=this.currentCar(),p=s.player;
    if(c){
-     if(!s.oldTown&&distance(p,loc('garage'))<86&&c.health<100&&c.speed<55){
+     if(!c.disabledUntil&&!s.oldTown&&distance(p,loc('garage'))<86&&c.health<100&&c.speed<55){
        Driving.repair(c);this.say('lara','Wieder wie neu. Ich schreib’s an.');this.emit('repair');return
      }
      this.exitCar();return
    }
    const v=this.nearestCar();
    if(v){this.enterCar(v);return}
-   if(s.outing||s.work)return;
+   if(s.night.active||s.outing||s.work)return;
    if(s.oldTown){this.msg('Näher an die Tür gehen');return}
    if(s.freePlay&&!s.job&&!s.contract){
      for(const [id,[name,start,dest]] of Object.entries(jobs))if(distance(p,loc(start))<88){
@@ -599,7 +612,7 @@ class Game{
    const s=this.s,p=s.player,c=this.currentCar(),x=i.moveX||0,y=i.moveY||0,mag=Math.min(1,Math.hypot(x,y)),a=Math.atan2(y,x);
    const old={x:p.x,y:p.y};p.safe=Math.max(0,p.safe-dt);
    if(c){
-     Driving.step(this,c,models[c.type],dt,i,models)
+     if(!c.disabledUntil)Driving.step(this,c,models[c.type],dt,i,models)
    }else{
      if(mag>.08){
        const speed=mag*(i.sprint?C.sprint:C.walk);
@@ -607,7 +620,7 @@ class Game{
        if(!s.oldTown&&MC.Streets.obstacles.some(o=>distance(o,p)<24&&distance(o,p)<distance(o,old)))Object.assign(p,old);
        p.anim+=dt*13;p.angle=a
      }
-     if(i.aim!=null)p.angle=i.aim;
+
    }
    s.stats.distance+=distance(old,p)
  }
@@ -629,7 +642,8 @@ class Game{
    }
  }
  select(id){
-   const s=this.s;if(!Number.isInteger(id)||!(s.ammo[id]>=0))return false;
+   const s=this.s;if(!Number.isInteger(id)||!Kit.compatible(s,id)||!(s.ammo[id]>=0))return false;
+   if(s.player.inCar)s.driveGear=id;
    if(s.selected!==id){
      s.pose={kind:'switch',from:s.selected,id,started:s.time,duration:.34};
      s.selected=id;s.spin=0;if(id)s.recent[gear[id].group]=gear[id].code;
@@ -674,64 +688,14 @@ class Game{
    const s=this.s;if(v.down>0)return;v.down=16;MC.Streets.dispatch(this,'medic',v);s.siren=3;this.crime(2);
    s.rescue={x:v.x,y:v.y,left:8};this.emit('alert')
  }
- arcade(dt,i){
-   const s=this.s,p=s.player,g=gear[s.selected];s.cool=Math.max(0,s.cool-dt);
-   MC.Spectacle.tick(this,dt,i);
-   if(i.attack&&!s.cool){
-     if(p.inCar){this.emit('horn');s.siren=.83;s.cool=.63}
-     else if(!Kit.available(s,g.id)||!g.id){this.emit('empty');this.msg(g.id?'Vorrat leer':'Ausrüstung auf der Karte suchen');s.cool=1}
-     else{
-       s.cool=g.period;if(!g.free)s.ammo[g.id]--;s.siren=1.3;
-       const recharge=g.beat&&s.ammo[g.id]>0&&s.ammo[g.id]%g.beat===0;
-       s.pose={kind:g.toss?'throw':g.close?'swing':recharge?'charge':'pulse',id:g.id,started:s.time,duration:g.toss?.45:g.close?.36:recharge?.46:Math.min(.28,g.period)};
-       if(recharge){s.cool=Math.max(.46,s.cool);this.emit('reload',{id:g.id,x:p.x,y:p.y})}
-       this.emit('pulse',{id:g.id,x:p.x,y:p.y});
-       let a=p.angle;
-       const nearest=MC.Pursuit.select(this,g.reach,i.aim);
-       if(i.aim==null&&nearest)a=Math.atan2(nearest.y-p.y,nearest.x-p.x);
-       p.angle=a;
-       MC.Spectacle.begin(this,g,a);
-       s.shots.push({x:p.x,y:p.y,a,left:g.reach,type:g.id});
-       if(!nearest&&!s.wanted&&!g.secret&&g.cue!=='tool'&&g.cue!=='fist')this.crime(1)
-     }
-   }
-   for(const v of s.criminals){
-     const d=distance(p,v);v.angle=Math.atan2(p.y-v.y,p.x-v.x);
-     if(d>540)continue;
-     if(d>147){this.moveBody(v,Math.cos(v.angle)*dt*54,Math.sin(v.angle)*dt*54,13);v.step+=dt*6}
-     v.cool-=dt;
-     if(v.cool<=0&&d<329&&this.segmentClear(p,v,5)){
-       v.cool=2.23+v.id*.15;s.shots.push({x:v.x,y:v.y,a:v.angle,left:335,type:-1});this.emit('rival',{x:v.x,y:v.y})
-     }
-   }
-   for(const q of s.shots){
-     const hostile=q.type===-1,item=gear[q.type],step=Math.min(q.left,(hostile?201:item.toss?382:742)*dt);
-     q.x+=Math.cos(q.a)*step;q.y+=Math.sin(q.a)*step;q.left-=step;
-     if(!this.isClear(q.x,q.y,2)){if(!hostile)MC.Spectacle.land(this,q,true);q.left=0;continue}
-     if(!hostile&&item.toss&&q.left>0)continue;
-     if(hostile){
-       if(distance(q,p)<(p.inCar?28:16)){this.damage(10);q.left=0}
-     }else{
-       if(!item.power){MC.Spectacle.land(this,q);q.left=0;continue}
-       const scenery=MC.Spectacle.touch(this,q);
-       const hit=scenery||MC.Pursuit.hit(this,q,item.power);
-       const v=!hit&&s.pedestrians.find(a=>a.down<=0&&distance(a,q)<15);
-       if(hit||v||q.left<=0){
-         MC.Spectacle.land(this,q);
-         if(v)this.fall(v);
-         if(q.type===4)for(const r of s.criminals)if(distance(r,q)>=20&&distance(r,q)<90)r.hp-=2;
-         s.fx.push({x:q.x,y:q.y,life:.32,type:q.type});q.left=0
-       }
-     }
-   }
-   s.criminals=s.criminals.filter(v=>v.hp>0);s.shots=s.shots.filter(q=>q.left>0)
- }
+ arcade(dt,i){MC.Combat.tick(this,dt,i)}
  update(dt,i={}){
    const s=this.s;if(s.mode!=='playing')return;
    if(s.scene){s.banter=[];s.pose=null;s.spin=0;if((s.scene.left-=dt)<=0||i.interactPressed)s.scene=null;return}
    s.time+=dt;
    for(const k of ['alert','talk','rescue'])if(s[k]&&(s[k].left-=dt)<=0)s[k]=null;
    for(const k of ['siren','flash'])s[k]=Math.max(0,(s[k]||0)-dt);
+   MC.Combat.track(s);const before=s.player.inCar;
    if(i.jump)MC.Streets.jump(this);
    if(s.serviceStop||s.vault)i={};
    if(i.interactPressed)this.interact();
@@ -739,18 +703,21 @@ class Game{
    if(i.station){s.radio=(s.radio+1)%5;s.broadcast=null}
    if(!MC.Streets.advance(this)&&!s.serviceStop)this.updatePlayer(dt,i);
    this.updateTraffic(dt);this.crowd(dt);this.collect(dt);MC.Transit.tick(this);
-   this.arcade(dt,i);if(s.mode!=='playing')return;
+   MC.Night.tick(this,dt);MC.Encounters.tick(this,dt);
+   if(s.mode!=='playing')return;
+   this.arcade(dt,before===s.player.inCar?i:{});if(s.mode!=='playing')return;
    MC.Streets.tick(this,dt);this.pressure(dt);if(s.mode!=='playing')return;
    MC.Extra.tick(this,dt);
    MC.Work.tick(this,dt);MC.Outings.tick(this,dt);this.updateStory();
    Driving.tick(this,dt,models);MC.Voices.tick(this,dt);
    for(const k of ['skids','fx'])s[k]=s[k].filter(v=>(v.life-=dt)>0);
-   const c=this.currentCar(),a=this.focus(),lead=c?Math.min(models[c.type].len,c.speed*.24):0;
-   s.camera.x=mix(s.camera.x,a.x+Math.cos(a.angle)*lead,dt*5);
-   s.camera.y=mix(s.camera.y,a.y+Math.sin(a.angle)*lead,dt*5)
+   const c=this.currentCar(),a=this.focus(),look=s.aim&&c?24:0,lead=c?Math.min(models[c.type].len,c.speed*.24):0;
+   s.camera.x=mix(s.camera.x,a.x+Math.cos(a.angle)*lead+look*Math.cos(s.aim?.a||0),dt*5);
+   s.camera.y=mix(s.camera.y,a.y+Math.sin(a.angle)*lead+look*Math.sin(s.aim?.a||0),dt*5)
  }
 }
-Object.assign(MC,{Game,models,gear,district,loc,jobs,titles,book,distance,clamp});
+Object.assign(MC,{Game,locations:Object.keys(places),models,gear,district,loc,jobs,titles,book,distance,clamp});
 MC.Extra=root.installMartinExtras(MC);
 MC.Region=root.installRegion(MC);MC.Metro=root.installMetro(MC);MC.Pursuit=root.installPursuit(MC);MC.Layout=root.installLayout(MC);MC.Outings=root.installOutings(MC);MC.Flow=root.installFlow(MC);MC.District=root.installDistrict(MC);MC.Streets=root.installStreets(MC);MC.Transit=root.installTransit(MC);MC.Work=root.installWork(MC);MC.Spectacle=root.installSpectacle(MC);
+MC.Combat=root.installCombat(MC);MC.Night=root.installNight(MC);MC.Encounters=root.installEncounters(MC);
 })(typeof window==='undefined'?module.exports:window);

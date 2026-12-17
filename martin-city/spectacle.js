@@ -27,12 +27,12 @@ root.installSpectacle=function(MC){
    if(s.visual.length>=48)s.visual.shift();
    s.visual.push({x:p.x,y:p.y,cue,at:s.time,duration,a})
  }
- function begin(g,item,a){
-   const s=g.s,p=s.player,power=item.group===4;
+ function begin(g,item,a,origin){
+   const s=g.s,p=origin||s.player,power=item.group===4;
    if(power||item.cue==='heavy')s.kick=power?.12:.06;
    if(item.toss||item.close)return;
    const cue=item.cue==='flame'?'jet':item.cue==='spin'?'spin':item.cue==='spark'?'spark':'pulse';
-   puff(s,p,cue,.23,a);
+   puff(s,p,cue,.23,a);if(s.player.inCar)s.visual.at(-1).window=true;
    if(!item.secret&&item.group!==6&&cue!=='jet')puff(s,p,'brass',.52,a)
  }
  function ignite(g,p){
@@ -51,9 +51,9 @@ root.installSpectacle=function(MC){
    return fire
  }
  function broken(s,p){return s.marks.some(q=>q.kind==='broken'&&q.key===p.key&&q.end>s.time)}
- function touch(g,q){
-   const s=g.s,item=gear[q.type];
-   const obj=props.find(p=>visible(s,p)&&!broken(s,p)&&distance(p,q)<(p.kind==='sign'?15:26));
+ function touch(g,q,contact){
+   const s=g.s,item=gear[q.type]||gear[1];
+   const obj=contact?(contact.kind==='prop'?contact.v:null):props.find(p=>visible(s,p)&&!broken(s,p)&&distance(p,q)<(p.kind==='sign'?15:26));
    if(obj){
      add(s,{...obj,town:!!s.oldTown,kind:'broken',at:s.time,end:s.time+42});
      puff(s,obj,obj.kind==='glass'?'glass':'chips',.72);
@@ -62,21 +62,28 @@ root.installSpectacle=function(MC){
      return true
    }
    if(item.secret||item.cue==='tool')return false;
-   const c=MC.Transit.nearby(s,q).find(v=>v.active&&v.type!==8&&v.id!==s.player.inCar&&
+   const c=contact?contact.v:MC.Transit.nearby(s,q).find(v=>v.active&&v.type!==8&&v.id!==s.player.inCar&&
       Math.abs(v.x-q.x)<150&&Math.abs(v.y-q.y)<150&&MC.Layout.overlaps(v,{...q,angle:q.a,len:2,w:2},-6));
    if(!c)return false;
-   if(c.damageCooldown<=0){
+   if(c.ally)return true;
+   if(c.directed||c.id===s.player.inCar||c.damageCooldown<=0){
      c.damageCooldown=.38;c.dents??={};const angle=Math.atan2(q.y-c.y,q.x-c.x)-c.angle;
-     const side=['front','right','rear','left'][(4+Math.round(angle*2/Math.PI))%4];
+     const side=contact?.side||['front','right','rear','left'][(4+Math.round(angle*2/Math.PI))%4];
      const parked=s.freePlay&&MC.Work.ready(s)&&c.id.startsWith('park-')&&!c.traffic&&!c.purchased&&!c.occupied;
-     if(parked)MC.Driving.damage(g,c,15,side);
+     c.glass=side;c.spark=s.time+.16;
+     if(c.id===s.player.inCar){
+       if(!s.player.safe&&c.health<=9&&!c.disabledUntil){
+         c.disabledUntil=s.time+1.6;c.health=1;c.speed=0;g.msg('Motor aus · E zum Aussteigen')
+       }else if(!c.disabledUntil)g.damage(9,side)
+     }
+     else if(parked||c.directed)MC.Driving.damage(g,c,15,side);
      else{
        c.dents[side]=Math.min(1,(c.dents[side]||0)+.22);
        c.health=Math.max(1,c.health-15)
      }
      c.stun=Math.max(.4,c.stun||0);
      puff(s,q,'chips',.7,q.a);
-     if(c.health<=25){
+     if(c.health<=25&&!c.directed&&c.id!==s.player.inCar){
        ignite(g,c);
        MC.Kit.aside(g,'lara',['Den Lack krieg ich hin. Aber das riecht nach einem langen Abend.','Sag mal, sammeln wir heute Beulen?'])
      }
@@ -84,7 +91,7 @@ root.installSpectacle=function(MC){
    return true
  }
  function land(g,q,wall=false){
-   const s=g.s,a=gear[q.type],cue=a.cue;
+   const s=g.s,a=gear[q.type]||gear[1],cue=a.cue;
    if(cue==='fog')add(s,{x:q.x,y:q.y,kind:'fog',town:!!s.oldTown,at:s.time,end:s.time+5.5});
    if(cue==='flame'||cue==='ember')ignite(g,q);
    if(cue==='ember')g.emit('prop',{kind:'glass'});
@@ -92,7 +99,7 @@ root.installSpectacle=function(MC){
    if(cue==='flash'||cue==='fog')g.emit('fizz',{id:q.type});
    if(cue==='burst'||cue==='pop'){s.kick=.17;g.emit('rumble')}
    if(a.toss||a.secret||['burst','spark','dust'].includes(cue))puff(s,q,cue,a.secret?1.3:.78,q.a);
-   else if(wall)puff(s,q,'chips',.44,q.a);
+   else if(wall)puff(s,q,'dust',.44,q.a);
    if(wall&&!a.secret&&!s.oldTown){
      const b=s.buildings.find(b=>['glass','awning','market','patio'].includes(b.style)&&MC.Layout.solid(b,q.x,q.y,6));
      if(b&&!broken(s,{key:b.uid})){

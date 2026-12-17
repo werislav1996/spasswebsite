@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#090e27" />
+    <title>ZOOMIES – Nassfutter Studios</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" href="../assets/thumbnails/zoomies.webp" as="image" />
+  </head>
+  <body>
+    <canvas id="stage" aria-label="Zoomies – Teds nächtlicher Sprint"></canvas>
+    <main id="home">
+      <div class="cover">
+        <img alt="ZOOMIES – Ted rennt um 03:17 durch die Wohnung" src="../assets/thumbnails/zoomies.webp" />
+        <nav>
+          <button class="primary" id="start">Kampagne starten</button>
+          <div class="pair"><button id="levels">Levelwahl</button><button id="modes">Spielmodi</button></div>
+          <button id="settings">Steuerung &amp; Optionen</button>
+        </nav>
+      </div>
+      <a class="corner" href="../index.html">Spielhalle</a>
+      <button class="corner" id="full">Vollbild</button>
+    </main>
+    <div id="hud" hidden>
+      <div class="top">
+        <div class="readout">
+          <div><strong id="time"></strong> <span id="speed"></span></div>
+          <small id="level"></small>
+        </div>
+        <div class="loot"><span id="fish"></span><span id="cans"></span><span id="letters"></span></div>
+        <button id="pause" aria-label="Pause">Ⅱ</button>
+      </div>
+      <div id="route"><div></div></div>
+      <div class="gauge">
+        <div id="charge"></div>
+        <strong id="power">Zoomies</strong>
+      </div>
+      <div id="dashbar"><div></div></div>
+      <div id="boss"></div>
+      <div id="speech" hidden><img alt="" /><span></span></div>
+      <div id="notice"></div>
+      <div id="controls">
+        <div>
+          <button data-key="left" aria-label="Links">◀</button
+          ><button data-key="right" aria-label="Rechts">▶</button>
+        </div>
+        <div>
+          <button data-key="zoom">E</button><button data-key="down">Roll</button
+          ><button data-key="dash">Dash</button><button data-key="jump">Hüpf</button>
+        </div>
+      </div>
+    </div>
+    <button id="skip" hidden>Überspringen</button>
+    <div id="overlay" hidden>
+      <section id="dialog" role="dialog" aria-modal="true" aria-labelledby="heading"></section>
+    </div>
+    <div role="status" id="status" hidden></div>
+    <script src="../assets/ted-audio.js"></script>
+    <script src="physics.js"></script>
+    <script src="levels.js"></script>
+    <script src="race.js"></script>
+    <script src="ted.js"></script>
+    <script src="art.js"></script>
+    <script src="render.js"></script>
+    <script src="audio.js"></script>
+    <script src="progress.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

@@ -1,0 +1,140 @@
+@font-face {
+  font-family: "MS Pixel";
+  src: url("../assets/fonts/Jersey10-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+.tile {
+  --floor: #fff3d9;
+  --seam: #d9ba91;
+  --rim: #eba955;
+  --fur: #a8abb6;
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: var(--cell);
+  height: var(--cell);
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #35271c;
+  font: 900 calc(var(--cell) * .72) / 1 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: calc(var(--cell) * .022) currentColor;
+  text-shadow: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="sofa"] .tile { --floor: #ffefdf; --seam: #d6a898; --rim: #ef8584; }
+[data-theme="night"] .tile { --floor: #e7e8ff; --seam: #acafd4; --rim: #9f8bdf; }
+[data-theme="chalet"] .tile { --floor: #ffedca; --seam: #c7996a; --rim: #ca8050; }
+[data-theme="cans"] .tile { --floor: #dff5ee; --seam: #9bbfb9; --rim: #62bcb8; }
+[data-theme="retro"] .tile {
+  --floor: #c8c9cb;
+  --seam: #787981;
+  font: 400 calc(var(--cell) * 1.04) / .9 "MS Pixel", monospace;
+  -webkit-text-stroke-width: 0;
+}
+
+.tile .ms-tile-art {
+  display: block;
+  width: var(--cell);
+  height: var(--cell);
+  pointer-events: none;
+  overflow: hidden;
+  transition: filter .1s ease, transform .1s ease;
+}
+.tile:is([data-state="open"],[data-state="cat"],[data-state="hit"],[data-state="correct"]) {
+  background-color: var(--floor);
+  box-shadow: inset -1px -1px var(--seam);
+}
+.tile[data-state="hit"] {
+  background-color: #ff6848;
+  box-shadow: inset 0 0 0 max(2px, calc(var(--cell) * .08)) #ad1526;
+}
+.tile[data-state="wrong"] .ms-sticker { filter: grayscale(1); }
+.tile[data-v="1"], .tile[data-v="6"] { --fur: #ffc570; }
+.tile[data-v="2"] { --fur: #d1b69d; }
+.tile[data-v="3"], .tile[data-v="7"] { --fur: #f6efe6; }
+.tile[data-v="5"] { --fur: #74717e; }
+.tile[data-n="1"] { color: #164fcb; }
+.tile[data-n="2"] { color: #0b713e; }
+.tile[data-n="3"] { color: #c32824; }
+.tile[data-n="4"] { color: #352076; }
+.tile[data-n="5"] { color: #8c2417; }
+.tile[data-n="6"] { color: #006970; }
+.tile[data-n="7"] { color: #211923; }
+.tile[data-n="8"] { color: #595561; }
+[data-theme="retro"] .tile[data-n="1"] { color: #0021b4; }
+[data-theme="retro"] .tile[data-n="2"] { color: #005610; }
+[data-theme="retro"] .tile[data-n="3"] { color: #ad0010; }
+[data-theme="retro"] .tile[data-n="6"] { color: #004d58; }
+[data-theme="retro"] .tile[data-n="8"] { color: #44454d; }
+
+.contrast .tile { --floor: #fff; --seam: #958c82; }
+.contrast .tile[data-n="1"] { color: #0056ab; }
+.contrast .tile[data-n="2"] { color: #006449; }
+.contrast .tile[data-n="3"] { color: #ab3b00; }
+.contrast .tile[data-n="4"] { color: #492886; }
+.contrast .tile[data-n="5"] { color: #95164b; }
+.contrast .tile[data-n="6"] { color: #00617a; }
+.contrast .tile[data-n="7"] { color: #000; }
+.contrast .tile[data-n="8"] { color: #484848; }
+.contrast .ms-treat { display: none; }
+
+@media (hover: hover) {
+  .tile:is([data-state="closed"], [data-state="flag"]):hover .ms-tile-art {
+    filter: brightness(1.13);
+    transform: translateY(-2%);
+  }
+}
+.tile:is([data-state="closed"], [data-state="flag"]):active .ms-tile-art {
+  filter: brightness(.92);
+  transform: translateY(3%) scale(.96);
+}
+.ms-treat { transform-origin: center; transform: scale(.74); opacity: .58; }
+.ms-sticker { transform-origin: center; animation: ms-stick .28s ease-out; }
+.ms-rise { transform-origin: 50% 80%; animation: ms-rise .6s ease-in-out; }
+.ms-stretch { transform-origin: 50% 60%; animation: ms-stretch .94s ease-in-out; }
+.ms-eyes { animation: ms-wake 1s step-end; }
+.ms-lids { opacity: 0; animation: ms-sleep 1s step-end; }
+.tile[data-state="hit"] .ms-eyes { animation-duration: .42s; }
+.tile[data-state="hit"] .ms-lids { animation-duration: .42s; }
+.ms-flap { transform-origin: 0 50%; animation: ms-flap .42s ease-out both; }
+.ms-right { transform-origin: 50% 50%; animation-name: ms-right; }
+
+@keyframes ms-stick {
+  0% { opacity: 0; transform: rotate(-24deg) scale(1.45); }
+  60% { opacity: 1; transform: rotate(4deg) scale(.9); }
+}
+@keyframes ms-rise {
+  0% { transform: translateY(50%) scale(.68,.3); }
+  50% { transform: translateY(-3%) scale(.94,1.04); }
+  75% { transform: scale(1.06,.9); }
+}
+@keyframes ms-stretch {
+  0%, 18% { transform: translateY(18%) scale(.5,.45); }
+  50%, 63% { transform: translateY(-3%) scale(1.13,1.65); }
+}
+@keyframes ms-wake { 0%, 61% { opacity: 0; } 62% { opacity: 1; } }
+@keyframes ms-sleep { 0%, 61% { opacity: 1; } 62% { opacity: 0; } }
+@keyframes ms-flap { to { transform: scaleX(0) skewY(30deg); } }
+@keyframes ms-right {
+  from { transform: scaleX(-1); }
+  to { transform: translateX(50%) scaleX(0) skewY(-30deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile .ms-tile-art, .tile .ms-tile-art * { animation: none; transition: none; }
+  .ms-flap { display: none; }
+}
+

@@ -148,7 +148,7 @@ function effects(g,v,s){
    const u=clamp((s.time-p.at)/p.duration,0,1),c=p.cue,fade=1-u;
    g.save();g.translate(p.x,p.y);g.globalAlpha=fade;
    if(c==='jet'||c==='spin'||c==='pulse'||c==='brass'){
-     g.rotate(p.a);g.translate(26,6);
+     g.rotate(p.a);if(!p.window)g.translate(26,6);
      if(c==='brass'){if(detail){g.translate(-8-21*u,6+21*u);g.rotate(u*11);box(-2,-1,6,3,'#f6cb72')}}
      else if(c==='jet')for(let i=0;i<7;i++){
        const size=3+i*1.2,dy=Math.sin(t*20+i)*i;

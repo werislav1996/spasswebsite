@@ -453,3 +453,7 @@
     width: min(70vw, 246px);
   }
 }
+
+#race[data-replay] .splitKeys {
+  display: none;
+}

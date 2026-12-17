@@ -93,8 +93,12 @@
     return plane(p, m, x, y, z, w, h, flat);
   }
   const mats = new Map();
-  function surface(key, act = 0) {
-    const id = key + act;
+  function surface(key, act = 0, width = 0, height = 0) {
+    // Porcelain is one continuous target. Vary the painted tile grid, not
+    // the mesh or hit area, and share the six sizes across all chapters.
+    const columns = width >= 6 ? 4 : width >= 4.4 ? 3 : 2;
+    const rowsOnPlate = height >= 4.25 ? 3 : 2;
+    const id = key === 'plate' ? key + columns + 'x' + rowsOnPlate : key + act;
     if (mats.has(id)) return mats.get(id);
     const floor = key === 'floor',
       porcelain = key === 'plate',
@@ -111,8 +115,8 @@
       c.fillRect(0, 0, w, h);
       let seed = 28;
       const rng = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-      const cols = porcelain ? 2 : floor ? 6 : dark ? 4 : 5,
-        rows = porcelain ? 2 : floor ? 6 : dark ? 4 : 4;
+      const cols = porcelain ? columns : floor ? 6 : dark ? 4 : 5,
+        rows = porcelain ? rowsOnPlate : floor ? 6 : dark ? 4 : 4;
       for (let i = 0; i < cols; i++)
         for (let j = 0; j < rows; j++) {
           const a = w / cols,
@@ -298,7 +302,7 @@
       c.beginPath();
       points.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
       c.closePath();
-      c.strokeStyle = i ? '#ff6006' : '#00c8ff';
+      c.strokeStyle = '#ffffff';
       for (const [w, a] of [
         [0.46, 0.034],
         [0.38, 0.047],
@@ -317,18 +321,19 @@
     mesh(obj, coreGeo, mat.lit, 0, 0, 0.076);
     const haze = plane(obj, glowMap, 0, 0, 0.047, 512 / 204, 640 / 204);
     haze.renderOrder = 3;
-    const closed = label(320, 480, (c, w, h) => {
+    const closed = label(320, 480, (c, w, h) => paintCover(c, w, h, false));
+    function paintCover(c, w, h, alternate) {
       const g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, i ? '#82412a' : '#116179');
+      g.addColorStop(0, alternate ? (i ? '#672271' : '#13635a') : i ? '#82412a' : '#116179');
       g.addColorStop(1, '#0e1d27');
       c.fillStyle = g;
       c.fillRect(0, 0, w, h);
-      stamp(c, 160, 227, 76, i ? '#ffad72' : '#75f3ff');
+      stamp(c, 160, 227, 76, alternate ? (i ? '#eb83ff' : '#44ffc1') : i ? '#ffad72' : '#75f3ff');
       c.fillStyle = 'white';
       c.textAlign = 'center';
       c.font = 'bold 24px Consolas';
       c.fillText(i ? 'II' : 'I', 160, 351);
-    });
+    }
     closed.map.repeat.set(1 / 1.68, 1 / 2.5);
     closed.map.offset.set(0.5, 0.47);
     closed.transparent = false;
@@ -360,6 +365,18 @@
     sparks.frustumCulled = false;
     obj.add(sparks);
     const light = add(parent, new T.PointLight(color, 0, 3.4, 1.7));
+    let alternate = false;
+    glowMap.color.setHex(i ? 0xff6006 : 0x00c8ff);
+    function palette(enabled) {
+      if (alternate === !!enabled) return;
+      alternate = !!enabled;
+      const hue = alternate ? (i ? 0xeb83ff : 0x44ffc1) : color;
+      for (const paint of [edge.material, sparks.material, light]) paint.color.setHex(hue);
+      glowMap.color.setHex(alternate ? hue : i ? 0xff6006 : 0x00c8ff);
+      const canvas = closed.map.image;
+      paintCover(canvas.getContext('2d'), canvas.width, canvas.height, alternate);
+      closed.map.needsUpdate = true;
+    }
     return {
       obj,
       screen,
@@ -367,6 +384,7 @@
       projected,
       closed,
       light,
+      palette,
       cam: new T.PerspectiveCamera(),
       update(g, time, flash) {
         obj.visible = !!g;

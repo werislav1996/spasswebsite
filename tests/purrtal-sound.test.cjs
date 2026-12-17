@@ -388,6 +388,9 @@ test('Airmail, archive and night shift have independent acoustic spaces and movi
   assert.ok(a.machineNoise.gain.value < hiss);
   const motor = a.motor.frequency.value;
   optics.lit[0] = true;
+  a.spatial(optics, 0.05);
+  assert.equal(a.motion.mode, 'beam');
+  optics.lit[1] = true;
   for (let n = 0; n < 6; n++) a.spatial(optics, 0.05);
   assert.equal(a.motion.mode, 'lit');
   assert.equal(a.motion.phase, 'progress');

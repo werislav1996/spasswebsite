@@ -1,0 +1,206 @@
+/* PC-Klassik. One self-contained game window on a solid desktop. */
+#pc-window, .pc-led { display:none }
+#content .gallery .pc-preview {
+  display:flex; justify-content:center; align-items:center; aspect-ratio:16/9;
+  margin-bottom:6px; background:#008080; font:2rem/1 "MS Pixel",monospace;
+}
+.pc-preview b { background:#c0c0c0; border:1px solid #888; color:#0000d9; width:23%; aspect-ratio:1; display:grid; place-items:center }
+.pc-preview b:nth-child(2) { color:#007500 }
+.pc-preview b:nth-child(3) { color:#e00000 }
+.pc-preview b:last-child { border:3px outset #eee }
+.pc-preview svg { width:100%; height:100% }
+
+html:has(body[data-theme=pc]) { background:#008080 }
+body[data-theme=pc] {
+  --rim:12px; --face:#c0c0c0; --ink:#000; --paper:var(--face); --accent:#000080;
+  --raised:inset 1px 1px white,inset -1px -1px #080808,inset 2px 2px #dfdfdf,inset -2px -2px #808080;
+  --sunken:inset 1px 1px #808080,inset -1px -1px white,inset 2px 2px #111,inset -2px -2px #dfdfdf;
+  --caption:linear-gradient(to right,#000078,#1451a0 57%,#8fb8dd);
+  display:flex; background:#008080; font:normal 14px/1.34 Tahoma,Arial,sans-serif;
+}
+body[data-theme=pc]::before, [data-theme=pc] header, [data-theme=pc] h1,
+[data-theme=pc] nav, [data-theme=pc] #instructions { display:none }
+[data-theme=pc] main {
+  display:block; width:max-content; min-width:min(316px,calc(100vw - 12px)); max-width:calc(100vw - 12px);
+  min-height:0; margin:auto; padding:4px; background:var(--face); box-shadow:var(--raised); justify-items:stretch;
+}
+[data-theme=pc] #pc-window { display:block; position:relative; width:100%; z-index:4; contain:inline-size }
+[data-theme=pc] main.pc-large {
+  display:flex; align-items:center; justify-content:start; width:100%; max-width:100%;
+  min-height:100svh; gap:0;
+}
+[data-theme=pc] main.pc-large #console { margin-block:auto; min-width:min(316px,calc(100vw - 12px)) }
+[data-theme=pc] :is(button,a):not(.tile) {
+  color:black; font:inherit; transition:none; filter:none; transform:none; border-radius:0; gap:0;
+}
+[data-theme=pc] :focus-visible { outline:1px dotted #000; outline-offset:-4px }
+.pc-caption, [data-theme=pc] .dialog-title {
+  display:flex; align-items:center; gap:3px; padding:3px 4px; background:var(--caption);
+  height:30px; color:white; font-weight:700; user-select:none;
+}
+.pc-caption svg, #pc-restore svg { --fur:#bcbccd; width:23px; height:23px }
+.pc-caption strong { flex:1; padding-left:2px; font-size:16px; letter-spacing:.15px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+[data-theme=pc] :is(.key,.primary,.choice,.pc-caption button,.pc-caption a), [data-theme=pc] #pc-restore,
+[data-theme=pc] #zoom button, [data-theme=pc] #message button {
+  border:0; box-shadow:var(--raised); background:var(--face); padding:5px 10px; min-height:30px;
+}
+[data-theme=pc] :is(.key,.primary,.choice,.pc-caption button,.pc-caption a,#pc-restore,#zoom button,#message button):active,
+[data-theme=pc] #flag[aria-pressed=true] {
+  box-shadow:var(--sunken); background:#ddd;
+}
+[data-theme=pc] .pc-caption :is(button,a),[data-theme=pc] .dialog-title .key {
+  width:23px; height:22px; padding:0; min-height:0; min-width:0; position:relative;
+}
+[data-theme=pc] #pc-min { margin-right:-2px }
+#pc-min::before { content:""; position:absolute; width:10px; height:3px; background:black; bottom:5px; left:5px }
+#pc-max::before,.pc-large #pc-max::after { content:""; flex:none; width:10px; height:8px; border:2px solid; border-top-width:3px }
+.pc-large #pc-max::before,.pc-large #pc-max::after { position:absolute; width:7px; height:5px; top:4px; right:4px }
+.pc-large #pc-max::after { top:8px; right:8px; background:var(--face) }
+.pc-caption a::before,.pc-caption a::after { content:""; width:15px; height:3px; position:absolute; background:black; transform:rotate(45deg) }
+.pc-caption a::after { transform:rotate(-45deg) }
+[data-theme=pc] #pc-restore { position:fixed; left:5px; bottom:5px; font-weight:bold; gap:6px; min-width:170px; justify-content:start }
+.pc-bar { display:flex; position:relative; padding:2px 0; gap:0 }
+.pc-bar > [data-menu] { display:block; height:26px; padding:2px 10px }
+.pc-bar > [data-menu]:hover { box-shadow:inset 1px 1px white,inset -1px -1px #808080 }
+.pc-bar > [data-menu][aria-expanded=true] { box-shadow:inset 1px 1px #808080,inset -1px -1px white }
+#pc-menu {
+  position:absolute; top:calc(100% - 2px); min-width:200px; background:var(--face); padding:4px;
+  box-shadow:var(--raised),2px 2px 0 #0006; max-height:calc(100svh - 72px); overflow:auto;
+}
+[data-theme=pc] #pc-menu button {
+  position:relative; display:flex; justify-content:space-between; align-items:center; gap:20px; width:100%;
+  min-height:26px; padding:3px 16px 3px 27px; text-align:left;
+}
+#pc-menu button[aria-current]::before { position:absolute; left:8px; content:""; height:10px; width:5px; border:solid currentColor; border-width:0 3px 3px 0; transform:rotate(42deg) translateY(-1px) }
+#pc-menu hr { border:none; border-top:1px solid #808080; border-bottom:1px solid white; margin:4px 1px }
+[data-theme=pc] #pc-menu button:enabled:is(:hover,:focus-visible) { background:var(--accent); color:white; outline:0 }
+
+[data-theme=pc] main #console {
+  width:auto; min-width:0; max-width:none; margin:0; display:grid; grid-template-columns:minmax(0,1fr) auto;
+  background:var(--face); box-shadow:none; border:3px solid; border-color:white #808080 #808080 white;
+  border-radius:0; padding:var(--rim) var(--rim) 6px; gap:0;
+}
+[data-theme=pc] .scores,[data-theme=pc] #pan {
+  grid-column:1/-1; border-radius:0; border:3px solid; border-color:#808080 white white #808080;
+  box-shadow:none; background:var(--face);
+}
+[data-theme=pc] .scores {
+  position:relative; width:100%; max-width:none; height:86px; padding-inline:10px; margin-bottom:var(--rim);
+}
+[data-theme=pc] .counter {
+  flex:0 1 105px; max-width:32%; height:56px; border:2px solid; border-color:#808080 white white #808080;
+  border-radius:0; padding:3px 5px; background:black; box-shadow:none; text-shadow:none; overflow:hidden;
+}
+[data-theme=pc] .counter .icon { display:none }
+[data-theme=pc] .counter :is(#left,#time) { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+[data-theme=pc] .pc-led { display:block; width:100%; height:100% }
+[data-theme=pc] #ted {
+  width:70px; height:70px; bottom:auto; margin:0; padding:3px; align-self:center; scale:1;
+  border:1px solid #777; box-shadow:inset 4px 4px white,inset -4px -4px #808080;
+}
+[data-theme=pc] #ted:active { box-shadow:inset 3px 3px #808080,inset -2px -2px white }
+[data-theme=pc] #pan { margin:0 auto; background:#828282 }
+[data-theme=pc] .tile { --floor:#c0c0c0; --seam:#828282; cursor:default; -webkit-text-stroke-width:0 }
+[data-theme=pc] .tile:is([data-state=closed],[data-state=flag],[data-state=wrong]) {
+  background:linear-gradient(135deg,white 50%,#808080 50%);
+}
+[data-theme=pc] .tile:is([data-state=closed],[data-state=flag],[data-state=wrong])::before {
+  position:absolute; content:""; inset:12.5%; inset:round(nearest,calc(var(--cell) / 8),1px); background:var(--face);
+}
+[data-theme=pc] #board .tile .ms-tile-art { position:relative; transition:none; filter:none; transform:none }
+[data-theme=pc] .tile[data-state=closed]:active:not(.start) { background:var(--floor); box-shadow:inset -1px -1px var(--seam) }
+[data-theme=pc] .tile[data-state=closed]:active::before { display:none }
+[data-theme=pc] #board .tile:is(.clue,.target,:focus-visible) { border-radius:0 }
+[data-theme=pc] #board .start::after { border-radius:0 }
+[data-theme=pc] .tile[data-state=hit] { background:#ff1616; box-shadow:none }
+[data-theme=pc]:not(.contrast) .tile[data-n="1"] { color:#0000f0 }
+[data-theme=pc]:not(.contrast) .tile[data-n="2"] { color:#007600 }
+[data-theme=pc]:not(.contrast) .tile[data-n="3"] { color:#ea0000 }
+[data-theme=pc]:not(.contrast) .tile[data-n="4"] { color:#000080 }
+[data-theme=pc]:not(.contrast) .tile[data-n="5"] { color:#800000 }
+[data-theme=pc]:not(.contrast) .tile[data-n="6"] { color:#006f72 }
+[data-theme=pc]:not(.contrast) .tile[data-n="7"] { color:#000 }
+[data-theme=pc]:not(.contrast) .tile[data-n="8"] { color:#525252 }
+[data-theme=pc].contrast .tile { --floor:white }
+[data-theme=pc] .toolbar, [data-theme=pc] #zoom {
+  position:static; display:flex; width:auto; max-width:none; height:34px; gap:3px; margin:0; padding:7px 0 0;
+  background:none; border:0; box-shadow:none; border-radius:0;
+}
+[data-theme=pc] .toolbar .key,[data-theme=pc] #zoom button {
+  display:flex; flex-direction:row; min-width:0; min-height:0; overflow:hidden; gap:4px; padding:1px 5px;
+  color:black; font-size:13px; box-shadow:inset 1px 1px #808080,inset -1px -1px white;
+}
+[data-theme=pc] .toolbar .key:hover, [data-theme=pc] #zoom button:hover { background:#d3d3d3 }
+[data-theme=pc] .toolbar .key:active, [data-theme=pc] #zoom button:active { box-shadow:var(--sunken) }
+[data-theme=pc] .toolbar .key { flex:1; white-space:nowrap }
+[data-theme=pc] #choose { flex:1.32; justify-content:space-between; padding-left:8px }
+[data-theme=pc] #flag { flex:1.1 }
+[data-theme=pc] #choose .icon:first-child { display:none }
+[data-theme=pc] #choose .chevron { width:1em }
+[data-theme=pc] #flag .icon { color:#d00000; width:15px }
+[data-theme=pc] #hint .icon { color:black; fill:#ffed3d; width:15px }
+[data-theme=pc] #zoom { padding-left:3px }
+[data-theme=pc] #zoom button { width:30px; height:auto; box-shadow:var(--raised); border:none }
+[data-theme=pc] #foot { contain:inline-size; display:block; margin:0; width:100%; max-width:100% }
+[data-theme=pc] #content small { font:inherit; font-size:13px }
+[data-theme=pc] #message {
+  border:none; box-shadow:inset 1px 1px #808080,inset -1px -1px white; padding:6px 8px;
+  margin:4px 0 0; font:inherit; border-radius:0; text-align:left; justify-content:start;
+}
+[data-theme=pc] #message .text { flex:1 1 185px }
+[data-theme=pc] #message .icon { color:#000080 }
+[data-theme=pc] #message button { margin-left:auto }
+[data-theme=pc] #message .discard { min-width:29px; padding:2px; margin:0 }
+[data-theme=pc] #message.record { background:#ffffdb }
+[data-theme=pc] dialog {
+  background:var(--face); box-shadow:var(--raised); padding:4px; border:0; border-radius:0;
+  font:inherit; width:min(94vw,450px); max-height:92svh;
+}
+[data-theme=pc] dialog::backdrop { background:#0002; backdrop-filter:none }
+[data-theme=pc] .dialog-title { border:0; justify-content:space-between }
+[data-theme=pc] h2 { font:bold 15px Tahoma,Arial,sans-serif }
+[data-theme=pc] h3 { font:bold 14px Tahoma,Arial,sans-serif; margin:12px 0 6px }
+[data-theme=pc] #content { padding:12px }
+[data-theme=pc] .choice { margin:0 0 4px; min-height:34px; border:none }
+[data-theme=pc] .choice[aria-current=true] { background:#ddd; box-shadow:var(--sunken); font-weight:bold }
+[data-theme=pc] .choice[aria-current=true]:focus-visible { outline-offset:-5px }
+[data-theme=pc] :is(.choice,.primary):hover { background:#e2e2e2 }
+[data-theme=pc] .fields input { border:0; border-radius:0; box-shadow:var(--sunken); padding:6px }
+[data-theme=pc] .setting, [data-theme=pc] .row { padding:5px 0; border-color:#909090 }
+[data-theme=pc] .gallery { gap:5px }
+[data-theme=pc] .gallery .choice { padding:6px; margin:0 }
+[data-theme=pc] .gallery :is(img,.pixel) { border-radius:0 }
+[data-theme=pc] .levels .id { border-radius:0; background:#000080; color:white }
+[data-theme=pc] .rating { color:#000080 }
+[data-theme=pc] .rating .empty { color:#959595 }
+[data-theme=pc] .calendar div { background:white; border-radius:0; box-shadow:var(--sunken) }
+[data-theme=pc] .calendar .solved { background:var(--accent); color:white }
+[data-theme=pc] .calendar .today { outline:2px dotted black }
+@media (max-width:600px), (pointer:coarse) {
+  body[data-theme=pc] { --rim:7px }
+  .pc-bar > [data-menu] { height:34px; padding-inline:11px }
+  [data-theme=pc] #pc-menu button { min-height:36px }
+  [data-theme=pc] .toolbar,[data-theme=pc] #zoom { height:44px }
+  [data-theme=pc] #zoom button { width:34px }
+  [data-theme=pc] .scores { height:78px; padding-inline:6px }
+  [data-theme=pc] #ted { height:64px; width:64px }
+  [data-theme=pc] .counter { height:48px }
+  [data-theme=pc] .pc-caption { height:33px }
+  [data-theme=pc] .pc-caption :is(a,button), [data-theme=pc] .dialog-title .key { width:30px; height:26px }
+}
+@media (max-width:425px) {
+  [data-theme=pc] #console:has(#zoom:not([hidden])) .toolbar .icon { display:none }
+  [data-theme=pc] #console:has(#zoom:not([hidden])) #choose { justify-content:center; padding-left:3px }
+}
+@media (max-width:355px) {
+  [data-theme=pc] #console:has(#zoom:not([hidden])) .toolbar .key { padding-inline:2px; font-size:12px }
+  [data-theme=pc] #zoom button { width:30px }
+}
+@media (max-height:550px) {
+  body[data-theme=pc] { --rim:6px }
+  [data-theme=pc] .scores { height:59px; margin-bottom:6px }
+  [data-theme=pc] #ted { width:53px; height:53px }
+  [data-theme=pc] .counter { height:42px; max-width:85px }
+  [data-theme=pc] .toolbar,[data-theme=pc] #zoom { height:36px }
+  .pc-bar > [data-menu] { height:27px }
+}

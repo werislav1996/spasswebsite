@@ -4,6 +4,7 @@
 root.installPursuit=function(MC){
  const {distance}=MC, duration=[0,6,10,15,21,28];
  const pos=p=>({x:p.x,y:p.y});
+ // MC_WANTED_RESPONSE · Shared last sighting, direction and time-limited diversion.
  function record(s){
    return {point:pos(s.player),at:s.time,level:s.wanted,seen:0,vehicle:s.player.inCar,confirmed:false}
  }
@@ -29,6 +30,14 @@ root.installPursuit=function(MC){
  }
  function aim(g,v){
    const s=g.s,t=s.trace||record(s);
+   if(v.unit>0&&t.direction&&s.time-t.at<2.6){
+     const ahead=v.unit===2?365:v.unit===1?146:0;
+     if(ahead){
+       const p={x:t.point.x+t.direction.x*ahead,y:t.point.y+t.direction.y*ahead};
+       const road=g.roadProjection(p);
+       if(road&&g.isClear(road.x,road.y,29)&&distance(road,p)<135)return pos(road)
+     }
+   }
    if(sees(g,v))return g.focus();
    const spill=Math.min(1,(s.time-t.at)/2.3);
    if(v.report&&v.report.at===t.at&&s.time-t.at<.75)return v.report;
@@ -47,7 +56,7 @@ root.installPursuit=function(MC){
    const nodes=g.roadNodes().filter(p=>distance(p,s.player)>(s.oldTown?580:850)&&g.isClear(p.x,p.y,28)&&
      !s.cars.some(c=>c!==v&&c.active&&distance(c,p)<85)).sort((a,b)=>distance(a,s.trace.point)-distance(b,s.trace.point));
    const box=g.viewport;
-   const q=nodes.find(p=>!box||Math.abs(p.x-box.x)>box.hw+95||Math.abs(p.y-box.y)>box.hh+95)||nodes.at(-1);
+   const q=nodes.find(p=>!box||Math.abs(p.x-box.x)>box.hw+95||Math.abs(p.y-box.y)>box.hh+95);
    if(!q)return;
    Object.assign(v,pos(q),{active:true,officer:null,health:100,out:0,path:[],pathTimer:0,stun:0,speed:0,report:null,sweep:null,unit:i})
  }
@@ -71,7 +80,16 @@ root.installPursuit=function(MC){
      if(s.talk?.who==='ted')s.talk=null;
      if(before&&lower){s.escaped=s.time+2.4;g.emit('clear');g.msg('Entkommen · Funkstille')}
    }
-   s.barriers=n>=4?s.oldTown?[{x:800,y:700,angle:0}]:[{x:1170,y:1500,angle:0},{x:2420,y:1910,angle:Math.PI/2}]:[];
+   if(n<4)s.barriers=[];
+   else if(before<4||s.barriers.some(b=>b.town!==!!s.oldTown)){
+     const nodes=g.roadNodes().filter(p=>distance(p,s.trace.point)>340&&g.isClear(p.x,p.y,45)&&
+       !s.cars.some(c=>c.active&&distance(p,c)<100)).sort((a,b)=>distance(a,s.trace.point)-distance(b,s.trace.point));
+     const p=nodes[0];
+     if(p){
+       s.barriers=[{x:p.x+26,y:p.y,angle:0,opens:s.time+2.7,end:s.time+13,town:!!s.oldTown}];
+       MC.Night.radio(g,'Polizeifunk · Sperre am roten Kreuz. Westliche Spur frei.')
+     }
+   }
    if(before!==n){g.emit('wanted',{n});if(n===3&&!lower&&!s.talk)g.say('ted','Alle Pfoten auf die Strasse!')}
  }
  function transfer(g){
@@ -95,6 +113,8 @@ root.installPursuit=function(MC){
      u.report={...pos(g.segmentClear(p,ahead,9)?ahead:p),lastX:p.x,lastY:p.y,at:s.time}
    }
    if(contact){
+     if(p.inCar&&g.currentCar()?.speed>48)t.direction={x:Math.cos(p.angle),y:Math.sin(p.angle)};
+     else t.direction=null;
      t.seen+=dt;t.at=s.time;t.point=pos(p);t.vehicle=p.inCar;t.disguise=null;
      if(t.seen>.48&&!t.confirmed){
        if(s.searching)s.heat=Math.min(duration[s.wanted],s.heat+2.5);
@@ -112,6 +132,7 @@ root.installPursuit=function(MC){
  }
  function tick(g,dt){
    const s=g.s;
+   if(s.barriers.length&&(!s.barriers[0].end||s.barriers[0].end<s.time))s.barriers=[];
    if(s.departures)s.departures=s.departures.filter(q=>{
      q.life-=dt;g.moveBody(q,Math.cos(q.angle)*dt*130,Math.sin(q.angle)*dt*130,22);return q.life>0
    });
@@ -157,7 +178,11 @@ root.installPursuit=function(MC){
  function select(g,reach,angle){
    const s=g.s,p=s.player;
    let best=Infinity,pick;
-   for(const t of targets(s)){
+   const list=targets(s);
+   for(const c of s.cars)if(c.rival&&c.active&&!c.surrender)list.push({v:c,r:23,kind:'rival'});
+   for(const t of list){
+     if(distance(t.v,p)>reach)continue;
+     if(angle==null&&(['foot','unit'].includes(t.kind)&&t.v.phase!=='chase'||t.v.encounter||t.v.ally||t.v.phase==='down'||t.kind!=='rival'&&!s.wanted||!MC.Combat.visible(g,t.v)))continue;
      const d=distance(t.v,p);if(d>reach||!g.segmentClear(p,t.v,3))continue;
      const a=Math.atan2(t.v.y-p.y,t.v.x-p.x),err=angle==null?0:Math.abs(Math.atan2(Math.sin(a-angle),Math.cos(a-angle)));
      if(err>Math.asin(Math.min(1,t.r/Math.max(d,1)))+.045||angle==null&&t.kind==='foot'&&!s.wanted)continue;
@@ -167,11 +192,11 @@ root.installPursuit=function(MC){
    if(pick)s.reticle={...pos(pick.v),r:pick.r,until:s.time+.26};
    return pick?.v
  }
- function hit(g,q,power){
-   const s=g.s,t=targets(s).find(o=>distance(o.v,q)<o.r);
+ function hit(g,q,power,contact){
+   const s=g.s,t=contact||targets(s).find(o=>distance(o.v,q)<o.r);
    if(!t)return false;
    const {v,kind}=t;
-   if(kind==='rival'){v.hp-=power;return true}
+   if(kind==='rival'){v.hp-=power;v.spark=s.time+.2;v.cool=Math.max(.48,v.cool);v.wind=null;g.emit('arcHit');return true}
    if(!s.wanted)g.crime(2);
    const hp=kind==='patrol'?'health':'hp';
    v[hp]=(v[hp]??(kind==='air'?7:2))-power*(kind==='patrol'?20:1);
@@ -189,6 +214,6 @@ root.installPursuit=function(MC){
    }
    g.emit('arcOut');return true
  }
- return {duration,init,aim,sees,sync,transfer,count,tick,select,hit,covered}
+ return {targets,duration,init,aim,sees,sync,transfer,count,tick,select,hit,covered}
 }
 })(typeof window==='undefined'?module.exports:window);

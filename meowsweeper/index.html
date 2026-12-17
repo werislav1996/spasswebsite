@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>MEOWSWEEPER · Nassfutter Studios</title>
+  <meta name="theme-color" content="#008080">
+  <meta name="description" content="Finde alle sicheren Felder und lass die Katzen schlafen. Ein falscher Klick und die ganze Wohnung verlangt Frühstück.">
+  <link rel="icon" href="../assets/cast/ted.webp">
+  <link rel="preload" href="art/lilita.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tiles.css">
+  <link rel="stylesheet" href="ted.css">
+  <link rel="stylesheet" href="pc.css">
+  <script src="engine.js" defer></script>
+  <script src="solver.js" defer></script>
+  <script src="campaign.js" defer></script>
+  <script src="tiles.js" defer></script>
+  <script src="ted.js" defer></script>
+  <script src="../assets/audio/bowl.js" defer></script>
+  <script src="sound.js" defer></script>
+  <script src="pc.js" defer></script>
+  <script src="game.js" defer></script>
+  <script src="input.js" defer></script>
+</head>
+<body data-theme="pc">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <g id="i-paw" fill="currentColor" stroke="none">
+        <ellipse cx="4" cy="9" rx="2.35" ry="3.55" transform="rotate(-25 4 9)"/>
+        <ellipse cx="9" cy="5.3" rx="2.5" ry="3.7" transform="rotate(-9 9 5)"/>
+        <ellipse cx="15.4" cy="5.3" rx="2.5" ry="3.7" transform="rotate(10 15 5)"/>
+        <ellipse cx="20.4" cy="9" rx="2.35" ry="3.55" transform="rotate(26 20 9)"/>
+        <path d="M12 10c-3.1 0-4 2.5-6 5-2.5 3-2 6.6 1.2 6.9 1.7.2 3.2-1 4.8-1s3.3 1.2 5 1c3.5-.4 3.5-4.4 1.2-7C16 12.2 15.4 10 12 10"/>
+      </g>
+      <g id="i-home"><path d="M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9"/></g>
+      <g id="i-theme"><path d="M12 22C6 22 2 17 2 12S6 2 12 2s10 4 10 9c0 4-2 5-5 5h-2c-2 0-2 1-1 3s0 3-2 3Z"/><path stroke-width="3.2" d="M7 12h.1M10 7.5h.1M15 7.5h.1M18 11.5h.1"/></g>
+      <g id="i-stats"><path d="M4 21v-9h4v9zm6 0V4h4v17zm6 0V8h4v13z"/></g>
+      <g id="i-sound"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-12q7 8 0 16"/></g>
+      <g id="i-muted"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/></g>
+      <g id="i-settings"><path d="M10 2h4l.6 2.4 2.5 1.3 2.3-.6 2 3.5-1.7 1.8v3.2l1.7 1.8-2 3.5-2.3-.6-2.5 1.3L14 22h-4l-.6-2.4-2.5-1.3-2.3.6-2-3.5 1.7-1.8v-3.2L2.6 8.6l2-3.5 2.3.6 2.5-1.3Z"/><circle cx="12" cy="12" r="3.4"/></g>
+      <g id="i-help"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.6 1.1-2 1.4-2 2.8m0 3h.01"/></g>
+      <g id="i-game"><path d="M7 6h10c3 0 4 3 5 10 .4 3.4-2 4.6-4 2l-2.5-3h-7L6 18c-2 2.6-4.4 1.4-4-2C3 9 4 6 7 6Z"/><path d="M6 10.6h4m-2-2v4m7-1h.01M18 9h.01"/></g>
+      <g id="i-logic"><path d="M12 3 3 6v6c0 5 5 8 9 10 4-2 9-5 9-10V6zM8 12l3 3 5-6"/></g>
+      <g id="i-map"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15M15 6v15"/></g>
+      <g id="i-day"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h.1m4 0h.1m4 0h.1"/></g>
+      <g id="i-clock"><circle cx="12" cy="13.5" r="8.5"/><path d="M12 5V2M9 2h6m3.5 5 1.8-1.8M12 9v5l3.5 1.8"/></g>
+      <g id="i-cat"><path d="M3 4q2-1 6 3a14 14 0 0 1 6 0q4-4 6-3l-.5 7C23 17 18 21 12 21S1 17 3.5 11Z"/><path d="M8 13v1m8-1v1m-5 2h2l-1 1z"/></g>
+      <g id="i-hint"><path d="M8 16q0-1-2-3a7.3 7.3 0 1 1 12 0q-2 2-2 3zm1 3h6m-5 3h4M9 9q.4-3 3-3"/></g>
+      <g id="i-down"><path d="m6 9 6 6 6-6"/></g>
+      <g id="i-close"><path d="M6 6l12 12m0-12L6 18"/></g>
+      <g id="i-minus"><path d="M5 12h14"/></g>
+      <g id="i-plus"><path d="M5 12h14M12 5v14"/></g>
+      <g id="i-left"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M5 11h14M12 2v9"/><path fill="currentColor" d="M6 10V8q0-5 6-5v7Z"/></g>
+      <g id="i-right"><use href="#i-left" transform="translate(24 0) scale(-1 1)"/></g>
+      <g id="i-star"><path d="m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z"/></g>
+      <g id="i-pin"><path d="M12 22C8 17 4 13 4 9a8 8 0 0 1 16 0c0 4-4 8-8 13Z"/><circle cx="12" cy="9" r="2.5"/></g>
+    </defs>
+  </svg>
+  <header>
+    <div class="cluster">
+      <a href="../index.html#spiele" class="key" aria-label="Zur Spielauswahl" title="Zur Spielauswahl" data-icon="home"></a>
+      <button id="themes" class="key" aria-label="Themen" title="Themen" data-icon="theme"><span id="theme-name">Kartonlager</span></button>
+    </div>
+    <div class="cluster">
+      <button id="stats" class="key" data-icon="stats" aria-label="Statistiken" title="Statistiken"></button>
+      <button id="sound" class="key" data-icon="sound" aria-label="Ton" title="Ton"></button>
+      <button id="settings" class="key" data-icon="settings" aria-label="Einstellungen" title="Einstellungen"></button>
+      <button id="help" class="key" data-icon="help" aria-label="Spielregeln" title="Spielregeln"></button>
+    </div>
+  </header>
+
+  <main>
+    <div id="pc-window">
+      <div class="pc-caption">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ms-art-pixelCat"/></svg>
+        <strong>Meowsweeper</strong>
+        <button id="pc-min" aria-label="Minimieren" title="Minimieren"></button>
+        <button id="pc-max" aria-label="Maximieren" title="Maximieren"></button>
+        <a href="../index.html#spiele" aria-label="Zur Spielauswahl" title="Zur Spielauswahl"></a>
+      </div>
+      <div class="pc-bar" aria-label="Menü">
+        <button data-menu="spiel"><u>S</u>piel</button>
+        <button data-menu="modus"><u>M</u>odus</button>
+        <button data-menu="ansicht"><u>A</u>nsicht</button>
+        <button data-menu="hilfe"><u>H</u>ilfe</button>
+        <div id="pc-menu" hidden></div>
+      </div>
+    </div>
+    <h1 aria-label="MEOWSWEEPER">
+      <svg viewBox="0 0 560 100" aria-hidden="true">
+        <defs>
+          <linearGradient id="icing" x2="0" y2="1">
+            <stop stop-color="#fffdea"/><stop offset=".48" stop-color="#fff4be"/><stop offset="1" stop-color="#ffc44e"/>
+          </linearGradient>
+          <path id="arc" d="M13 82Q280 43 547 82"/>
+          <text id="word"><textPath href="#arc" startOffset="50%" text-anchor="middle" textLength="532" lengthAdjust="spacingAndGlyphs">MEOWSWEEPER</textPath></text>
+        </defs>
+        <g stroke-linejoin="round">
+          <use href="#word" stroke="#502719" stroke-width="15" y="7"/>
+          <use href="#word" stroke="#c56025" stroke-width="9" y="6"/>
+          <use href="#word" stroke="#572615" stroke-width="11"/>
+          <use href="#word" fill="url(#icing)" stroke="#fff7cf" stroke-width="1"/>
+        </g>
+      </svg>
+    </h1>
+    <nav aria-label="Spielmodus">
+      <button data-mode="classic" data-icon="game">Klassisch</button>
+      <button data-mode="logic" data-icon="logic">Ohne Raten</button>
+      <button data-mode="campaign" data-icon="map">Kampagne</button>
+      <button data-mode="daily" data-icon="day">Tagesrätsel</button>
+    </nav>
+    <section id="console" aria-label="Spiel">
+      <div class="scores">
+        <div class="counter" data-icon="paw" title="Verbleibende Pfoten"><span id="left" aria-label="Verbleibende Pfoten"></span></div>
+        <button id="ted" aria-label="Mit Ted neu starten" title="Neustart mit Ted"></button>
+        <div class="counter" data-icon="clock" title="Spielzeit"><time id="time">00:00</time></div>
+      </div>
+      <div id="pan"><div id="board" role="group" aria-label="Spielfeld"></div></div>
+      <div class="toolbar">
+        <button id="choose" class="key" data-icon="cat"><span>Kätzchen</span><svg class="icon chevron" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-down"/></svg></button>
+        <button id="hint" class="key" data-icon="hint">Hinweis</button>
+        <button id="flag" class="key" data-icon="paw" aria-pressed="false">Markieren</button>
+      </div>
+      <div id="zoom" hidden>
+        <button data-icon="plus" aria-label="Vergrössern" title="Vergrössern"></button>
+        <button data-icon="minus" aria-label="Verkleinern" title="Verkleinern"></button>
+      </div>
+    </section>
+    <div id="foot">
+      <div id="instructions">
+        <span data-icon="left">Aufdecken</span>
+        <span data-icon="right">Markieren</span>
+        <span data-icon="game">Zahl anklicken für Nachbarn</span>
+      </div>
+      <div id="message" role="status" hidden></div>
+    </div>
+  </main>
+  <button id="pc-restore" hidden>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#ms-art-pixelCat"/></svg>
+    Meowsweeper
+  </button>
+  <dialog aria-labelledby="title">
+    <div class="dialog-title"><h2 id="title"></h2><button class="key" data-icon="close" aria-label="Schliessen"></button></div>
+    <div id="content"></div>
+  </dialog>
+  <noscript>Bitte aktiviere JavaScript, um MEOWSWEEPER zu spielen.</noscript>
+</body>
+</html>

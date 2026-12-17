@@ -25,6 +25,10 @@
   const { V, basis, transfer, ahead } = root.PurrGame;
   const { sin, cos, max, min, abs, hypot, PI } = Math;
   const sky = [0xb7d6e3, 0x82a0b7, 0xffdcc3, 0x9edfcc, 0xd5afdf, 0x4f6090];
+  const secretLights = [
+    0xffcb8c, 0xf0ff9c, 0xb5a4ff, 0x70ffd7, 0xffaa79, 0x71d8ff, 0xffac51, 0x96ffeb, 0xeaa5ff, 0xff7784,
+    0x94a1ff, 0xffce62,
+  ];
   const tint = [0x58f1fa, 0xffb652, 0x94ffb4, 0x6dffdb, 0xff92d2, 0xb69dff];
   const letters = (text, color = '#ddfbff', back = '#102836', s = 58) =>
     label(512, 128, (c, w, h) => {
@@ -122,9 +126,12 @@
     const openings = [new T.Vector4(), new T.Vector4()];
     floor.onBeforeCompile = (shader) => {
       shader.uniforms.flapCenters = { value: openings };
+      shader.uniforms.glossI = { value: run.gear?.colors ? V(0.06, 1, 0.53) : V(0.015, 0.75, 1) };
+      shader.uniforms.glossII = { value: run.gear?.colors ? V(0.83, 0.23, 1) : V(1, 0.35, 0.045) };
       shader.fragmentShader =
         `
         uniform vec4 flapCenters[2];
+        uniform vec3 glossI, glossII;
         float glaze(vec2 tile, vec4 gate) {
           if (gate.w == 0.) return 0.;
           vec2 n = abs(gate.w) > 1.5 ? vec2(sign(gate.w),0.) : vec2(0.,sign(gate.w));
@@ -145,8 +152,8 @@
           '#include <opaque_fragment>',
           `
           vec2 tile = vec2(12.,-16.)*(vMapUv-.5);
-          outgoingLight += (vec3(.015,.75,1.) * glaze(tile,flapCenters[0]) +
-            vec3(1.,.35,.045) * glaze(tile,flapCenters[1])) * min(1.,diffuseColor.g*4.);
+          outgoingLight += (glossI * glaze(tile,flapCenters[0]) +
+            glossII * glaze(tile,flapCenters[1])) * min(1.,diffuseColor.g*4.);
           #include <opaque_fragment>
         `,
         );
@@ -160,14 +167,49 @@
     return floor;
   }
 
+  // Collision slabs are authored from the floor up. When one slab sits on
+  // another, render just its exposed volume, otherwise both front faces can
+  // occupy the exact same depth (especially through the portal camera).
+  function exposedBlocks(boxes) {
+    const solid = (b) => b[6] !== 'glass' && b[6] !== 'grate';
+    const eps = 1e-6;
+    const low = (b, k) => b[k] - b[k + 3] / 2;
+    const high = (b, k) => b[k] + b[k + 3] / 2;
+    const covers = (base, b, k) => low(base, k) <= low(b, k) + eps && high(base, k) >= high(b, k) - eps;
+    // Work on the same set of trimmed blocks throughout. Otherwise two
+    // steps can each remove the shared corner, leaving a hole in the stairs.
+    const visible = boxes.map((box) => box.slice());
+    const blocks = visible.filter(solid);
+    for (const k of [1, 0, 2]) {
+      for (const b of blocks) {
+        for (const base of blocks) {
+          if (base === b) continue;
+          if (![0, 1, 2].every((axis) => axis === k || covers(base, b, axis))) continue;
+          let a = low(b, k),
+            z = high(b, k);
+          if (high(base, k) <= a + eps || low(base, k) >= z - eps) continue;
+          if (low(base, k) <= a + eps && high(base, k) < z - eps) a = high(base, k);
+          else if (high(base, k) >= z - eps && low(base, k) > a + eps) z = low(base, k);
+          else continue;
+          b[k] = (a + z) / 2;
+          b[k + 3] = z - a;
+        }
+      }
+    }
+    return visible;
+  }
   function shell(statics, run, act) {
     const L = run.level,
-      accent = lite(tint[act]);
+      accent = lite(run.gear?.gold ? 0xffcc61 : (secretLights[L.secret - 1] ?? tint[act]));
     const floor = glazedFloor(run, act),
       wall = surface('wall', act),
       rubber = surface('gum', act);
     plane(statics, floor, 0, 0, 0, 12, 16, true);
     plane(statics, surface('ceiling', act), 0, 7, 0, 12, 16).rotation.x = PI / 2;
+    // Carry the lighting rail above the tallest piece of porcelain, including
+    // its header. A strip running through the white face would hide the rim.
+    const railY = Math.max(5.54, ...run.panels.filter((p) => !p.n.y).map((p) => p.pos.y + p.h / 2 + 0.58));
+    const hanger = Math.max(0.05, Math.min(0.8, 6.98 - railY - 0.22));
     let speaker = null;
     for (const def of [
       [0, 3.5, -8, '+z', 12],
@@ -178,11 +220,11 @@
       const [, , , , w] = def;
       const g = panelFrame(statics, basis(def));
       plane(g, wall, 0, 0, 0, w, 7);
-      box(g, mat.frame, 0, 2.04, 0.048, w, 0.43, 0.105);
+      box(g, mat.frame, 0, railY - 3.5, 0.048, w, 0.43, 0.105);
       for (let x = -w / 2 + 1; x < w / 2; x += 2) {
-        box(g, mat.steel, x, 2.02, 0.115, 1.91, 0.35, 0.05);
-        box(g, mat.lit, x, 1.84, 0.144, 1.78, 0.045, 0.065);
-        box(g, mat.frame, x, 3.08, 0.054, 0.12, 0.8, 0.14);
+        box(g, mat.steel, x, railY - 3.52, 0.115, 1.91, 0.35, 0.05);
+        box(g, mat.lit, x, railY - 3.7, 0.144, 1.78, 0.045, 0.065);
+        box(g, mat.frame, x, 3.48 - hanger / 2, 0.054, 0.12, hanger, 0.14);
       }
       box(g, mat.frame, 0, -3.395, 0.002, w, 0.21, 0.008);
       box(g, accent, 0, -3.305, 0.008, w, 0.017, 0.004);
@@ -197,9 +239,7 @@
           if (
             run.panels.some(
               (p) =>
-                p.face === def[3] &&
-                p.pos.y + p.h / 2 > 3.15 &&
-                abs(p.pos.z * p.right.z - x) < 2.4 + p.w / 2,
+                p.face === def[3] && p.pos.y + p.h / 2 > 3.15 && abs(p.pos.z * p.right.z - x) < 2.4 + p.w / 2,
             )
           )
             continue;
@@ -224,7 +264,7 @@
         p.rotation.x = PI / 2;
       }
     }
-    for (const [x, y, z, w, h, d, kind] of L.boxes) {
+    for (const [x, y, z, w, h, d, kind] of exposedBlocks(L.boxes)) {
       const g = group(statics, x, y, z);
       if (kind === 'grate' || kind === 'glass') {
         const len = max(w, d);
@@ -254,16 +294,38 @@
       if (kind === 'wall') {
         for (const side of [-1, 1]) {
           box(g, mat.frame, side * (w / 2 - 0.061), 0, 0, 0.12, h, d + 0.018);
-          box(g, mat.frame, 0, h / 2 - 1.3, 0, w + 0.024, 0.42, d + 0.016);
-          box(g, mat.lit, 0, h / 2 - 1.51, 0, w + 0.03, 0.031, d + 0.032);
         }
+        box(g, mat.frame, 0, h / 2 - 1.3, 0, w + 0.024, 0.42, d + 0.016);
+        box(g, mat.lit, 0, h / 2 - 1.51, 0, w + 0.03, 0.031, d + 0.032);
       }
+    }
+    // Flush markings share the room's baked meshes. Put the arrows behind
+    // the stripe so they stay visible from Ted's low viewpoint on approach.
+    for (const [x, y, z, w, face] of L.takeoffs || []) {
+      const g = group(statics, x, y + 0.006, z);
+      g.rotation.y = { '-z': 0, '+z': PI, '+x': -PI / 2, '-x': PI / 2 }[face];
+      box(g, mat.frame, 0, 0, 0.067, w, 0.008, 0.175);
+      box(g, mat.gold, 0, 0.006, 0.026, w - 0.06, 0.008, 0.045);
+      for (const sign of [-1, 1]) {
+        for (let i = 0; i < 3; i++)
+          box(g, mat.gold, sign * (w / 2 - 0.14 - i * 0.146), 0.006, 0.106, 0.082, 0.007, 0.081).rotation.y =
+            -sign * 0.39;
+      }
+      const marks = w > 3 ? [-w * 0.31, 0, w * 0.31] : [0];
+      for (const center of marks)
+        for (const sign of [-1, 1])
+          for (let i = 0; i < 2; i++) {
+            const a = box(g, mat.gold, center + sign * 0.136, 0, 0.29 + i * 0.194, 0.33, 0.007, 0.078);
+            a.rotation.y = -sign * 0.5;
+          }
     }
     let signPlaced = false;
     for (const p of run.panels) {
+      // The carriage owns its moving ceramic. Never bake a duplicate into the room.
+      if (p.machine) continue;
       const g = panelFrame(statics, p);
       box(g, mat.frame, 0, 0, 0.003, p.w + 0.095, p.h + 0.083, 0.008);
-      plane(g, surface('plate'), 0, 0, 0.012, p.w, p.h);
+      plane(g, surface('plate', act, p.w, p.h), 0, 0, 0.012, p.w, p.h);
       for (const side of [-1, 1])
         box(g, mat.lit, side * (p.w / 2 - 0.016), 0, 0.018, 0.024, p.h - 0.22, 0.009);
       if (!p.n.y) {
@@ -305,6 +367,7 @@
               [beam.from, beam.target].some((e) => space.distanceToPoint(V(...e)) < 0.65),
             ) &&
             !run.ears.some((e) => space.distanceToPoint(V(...e)) < 0.58) &&
+            !(run.seal && space.distanceToPoint(run.seal.pos) < 0.54) &&
             !run.panels.some(
               (q) =>
                 q !== p &&
@@ -318,7 +381,7 @@
         for (const side of [-1, 1]) {
           const u = side * (p.w / 2 + 0.72);
           if (!signPlaced && roomFor(u, 0.33, 0.56, 0.79)) {
-            plane(g, sign(L.id, L.name, act), u, 0.33, 0.024, 0.98, 1.47);
+            plane(g, sign(L.secret || L.id, L.name, act), u, 0.33, 0.024, 0.98, 1.47);
             signPlaced = true;
           } else if (!speaker && roomFor(u, 0.58, 0.51, 0.21)) {
             box(g, mat.frame, u, 0.58, 0.053, 0.92, 0.312, 0.092);
@@ -356,6 +419,15 @@
         )
       )
         continue;
+      if (
+        L.takeoffs?.some(([x, y, z, w, face]) => {
+          const dx = step.x - x,
+            dz = step.z - z;
+          const [along, across] = face.endsWith('x') ? [dx, dz] : [dz, dx];
+          return abs(step.y - y) < 0.03 && abs(along) < 0.78 && abs(across) < w / 2 + 0.1;
+        })
+      )
+        continue;
       const pad = plane(
         statics,
         label(80, 80, (c) => stamp(c, 40, 40, 45, '#344e53')),
@@ -390,7 +462,11 @@
     }
     box(g, mat.frame, 0, 2.36, 0, 2.35, 0.43, 0.33);
     const delivery = run.level.id === 36;
-    const plate = letters(delivery ? 'FÜR TED   ↓' : 'AUSGANG   ↑', '#e6fff7', '#132f38');
+    const plate = letters(
+      delivery ? 'FÜR TED   ↓' : run.level.secret ? 'ZURÜCK   ↑' : 'AUSGANG   ↑',
+      '#e6fff7',
+      '#132f38',
+    );
     for (const s of [-1, 1]) {
       const lbl = plane(g, plate, 0, 2.38, s * 0.178, 1.41, 0.328);
       if (s < 0) lbl.rotation.y = PI;
@@ -454,7 +530,20 @@
       ring(g, m, 0, 0.078, 0, 0.605, 0.036);
       plane(
         g,
-        label(160, 160, (c) => stamp(c, 80, 80, 78, '#fff6d9')),
+        label(160, 160, (c) => {
+          if (!run.cargoPads.has(i)) return stamp(c, 80, 80, 78, '#fff6d9');
+          // A tin silhouette distinguishes a delivery scale from a paw switch.
+          c.strokeStyle = '#fff6d9';
+          c.lineWidth = 9;
+          c.beginPath();
+          c.ellipse(80, 35, 49, 16, 0, 0, 2 * PI);
+          c.moveTo(31, 35);
+          c.lineTo(31, 121);
+          c.bezierCurveTo(31, 145, 129, 145, 129, 121);
+          c.lineTo(129, 35);
+          c.stroke();
+          stamp(c, 80, 92, 44, '#fff6d9');
+        }),
         0,
         0.11,
         0,
@@ -485,8 +574,7 @@
         c.font = 'bold 89px Arial';
         c.textAlign = 'center';
         c.fillText(i + 1, 96, 105);
-        for (let a = -7; a <= 7; a++)
-          c.fillRect(94 + a * 9, 134 - 10 * cos(a * 2), 4, 17 + 20 * cos(a * 2));
+        for (let a = -7; a <= 7; a++) c.fillRect(94 + a * 9, 134 - 10 * cos(a * 2), 4, 17 + 20 * cos(a * 2));
       });
       box(g, mat.frame, 0, 0, 0, 0.65, 0.71, 0.14);
       plane(g, n, 0, 0, 0.081, 0.52, 0.52);
@@ -496,11 +584,22 @@
       wave.rotation.x = 0;
       ticks.push(() => {
         const next = run.sequence[run.heard] === i;
+        const ping = run.earResponse,
+          elapsed = ping ? run.time - ping.time : 1;
+        const responding = ping?.index === i && elapsed < 0.55;
         light.color.setHex(
-          next ? 0xffce55 : run.sequence.slice(0, run.heard).includes(i) ? 0x6bffbb : 0x96b5c4,
+          responding
+            ? ping.correct
+              ? 0x79ffbf
+              : 0xff916b
+            : next
+              ? 0xffce55
+              : run.sequence.slice(0, run.heard).includes(i)
+                ? 0x6bffbb
+                : 0x96b5c4,
         );
-        wave.visible = next;
-        wave.scale.setScalar(1.21 + 0.12 * sin(run.time * 4));
+        wave.visible = next || responding;
+        wave.scale.setScalar(responding ? 1.02 + 0.73 * elapsed : 1.21 + 0.12 * sin(run.time * 4));
       });
     }
     if (L.paper) {
@@ -699,11 +798,27 @@
       if (this.room) dispose(this.room);
       this.room = group(this.scene);
       this.run = run;
-      const act = run.level.workshop ? 3 : max(0, Math.floor((run.level.id - 1) / 6));
+      const act = run.level.workshop
+        ? 3
+        : run.level.secret
+          ? Math.floor((run.level.secret - 1) / 2)
+          : max(0, Math.floor((run.level.id - 1) / 6));
+      for (const portal of this.portals) portal.palette(run.gear?.colors);
       this.scene.background = new T.Color(sky[act]);
       this.scene.fog = new T.Fog(sky[act], 12, 30);
       this.key.color.setHex([0xfff9f1, 0xd3e5fb, 0xffdfb0, 0xc8fff1, 0xffe5f7, 0xcbdaff][act]);
       this.keyFill.color.setHex([0xe8fdff, 0x8edbff, 0xffdc96, 0xafffe8, 0xfcbafa, 0x98c3ff][act]);
+      const accent = run.gear?.gold ? 0xffc04e : secretLights[run.level.secret - 1];
+      this.hemisphere.color.setHex(0xe8f6ff);
+      this.rim.color.setHex(0xa7d5ff);
+      if (accent) {
+        const hue = new T.Color(accent);
+        this.keyFill.color.copy(hue);
+        this.hemisphere.color.lerp(hue, 0.48);
+        this.rim.color.copy(hue);
+        this.scene.background.lerp(hue, 0.47);
+        this.scene.fog.color.copy(this.scene.background);
+      }
       this.echo.visible = false;
       this.timer = 0;
       this.flash = [0, 0];
@@ -815,6 +930,14 @@
       this.hemisphere.intensity = 1.46 * light;
       this.rim.intensity = 0.93 * light;
       const speed = Math.hypot(b.v.x, b.v.z);
+      const belt = b.ride?.kind === 'belt' ? b.ride : null;
+      const resisting = belt ? max(0, -(b.v.x * belt.v.x + b.v.z * belt.v.z)) : 0;
+      const current = b.wind;
+      const gust = current ? min(1, current.length() / 9) : 0;
+      const crosswind = current
+        ? (current.x * cos(run.yaw) - current.z * sin(run.yaw)) / max(1, current.length())
+        : 0;
+      const ride = b.ride?.kind === 'platform' ? b.ride.v : null;
       const rush = !b.grounded ? min(1, max(0, (b.v.length() - 5) / 9)) : 0;
       const strafe = cos(run.yaw) * b.v.x - sin(run.yaw) * b.v.z;
       const pace = min(1, speed / 4.5) * (1 - b.sneak * 0.6);
@@ -869,7 +992,11 @@
         z: b.p.z,
         yaw: run.yaw,
         pitch: run.pitch,
-        speed,
+        speed: speed * (1 + min(0.28, resisting * 0.026)),
+        gust,
+        crosswind,
+        balance: ride ? (ride.x * cos(run.yaw) - ride.z * sin(run.yaw)) / 3 : 0,
+        gear: run.gear,
         vy: b.v.y,
         grounded: b.grounded,
         sneak: b.sneak,
@@ -911,11 +1038,20 @@
             )
               y = max(y, box.max.y);
           }
-          pool.position.set(a.p.x, y + 0.025, a.p.z);
+          for (const machine of run.machines || []) {
+            if (
+              machine.kind === 'platform' &&
+              machine.p.y <= a.p.y &&
+              abs(a.p.x - machine.p.x) <= machine.w / 2 &&
+              abs(a.p.z - machine.p.z) <= machine.d / 2
+            )
+              y = max(y, machine.p.y);
+          }
+          pool.position.set(a.p.x, y + 0.039, a.p.z);
           pool.material.opacity = 0.78 / (1 + max(0, a.p.y - y - 0.2) * 2.8);
         }
-        m.visible = !!a;
-        if (!a) continue;
+        m.visible = !!a && !a.mirror;
+        if (!m.visible) continue;
         m.position.copy(a.p);
         m.rotation.set(0, a === run.held ? run.yaw + PI / 3 : PI / 3, 0);
         if (a.roll) m.rotateOnWorldAxis(a.rollAxis, a.roll);
@@ -949,17 +1085,20 @@
         portal.screen.material = portal.closed;
       }
       if (run.paired) this.windows.draw(this, options);
-      if (aim && !run.gates.some((g) => g && g.pos.distanceTo(aim.pos) < 0.3)) {
+      if (aim) aim.preview = run.preview(aim, options.next);
+      if (aim && !run.gates.some((g) => g && g.pos.distanceTo(aim.pos) < 0.025)) {
         this.ghost.visible = true;
         this.ghost.position.copy(aim.pos).addScaledVector(aim.n, 0.05);
         this.ghost.quaternion.setFromRotationMatrix(aim.matrix);
-        const invalid = run.valid(aim, options.next);
-        this.ghost.material.color.setHex(invalid ? 0xee5044 : options.next === 1 ? 0xff8547 : 0x00d9fc);
-        this.ghost.material.opacity = 0.34 + 0.12 * sin(t * 4);
+        const { slot, reason: invalid } = aim.preview;
+        const hue = run.gear?.colors ? (slot === 1 ? 0xeb83ff : 0x44ffc1) : slot === 1 ? 0xff8547 : 0x00d9fc;
+        this.ghost.material.color.setHex(invalid ? 0xee5044 : hue);
+        this.ghost.material.opacity = (run.player.sneaking ? 0.78 : 0.51) + (reduced ? 0 : 0.08 * sin(t * 4));
       }
       r.render(s, c);
       return aim;
     }
   }
+  World.exposedBlocks = exposedBlocks;
   root.PurrWorld = World;
 })(window);

@@ -253,7 +253,7 @@ root.installTransit=function(MC){
    let p=a[c.routeIndex];if(!p){c.routeIndex=0;p=a[0]}
    if(pullIn(g,c,a,p,dt))return;
    const active=distance(c,s.player)<1200;
-   const slow=(s.weather===0&&Math.cos(s.time/24)>.44)||s.weather===1||s.weather===4||s.weather===6;
+   const slow=s.shower||(s.weather===0&&Math.cos(s.time/24)>.44)||s.weather===1||s.weather===4||s.weather===6;
    const t=clock(s),rush=t>400&&t<540||t>960&&t<1120;
    let target=Math.min(models[c.type].max*.62,[123,149,104][c.style])*(slow?.81:rush?.91:1);
    if(p.turn)target=Math.min(target,70);
@@ -283,9 +283,9 @@ root.installTransit=function(MC){
    if(hold){
      c.held=(c.held||0)+dt;c.speed=0;return
    }
-   c.held=0;c.speed=Math.min(target,c.speed+dt*[159,192,129][c.style]);
+   c.held=0;c.speed=Math.min(target,c.speed+dt*(s.shower?.75:1)*[159,192,129][c.style]);
    const angle=Math.atan2(p.y-c.y,p.x-c.x);
-   c.angle+=clamp(Math.atan2(Math.sin(angle-c.angle),Math.cos(angle-c.angle)),-5*dt,5*dt);
+   c.angle+=clamp(Math.atan2(Math.sin(angle-c.angle),Math.cos(angle-c.angle)),-(s.shower?4:5)*dt,(s.shower?4:5)*dt);
    const m=Math.min(1,dt*c.speed/Math.max(.001,d));c.x+=(p.x-c.x)*m;c.y+=(p.y-c.y)*m;
    c.blink=a[(c.routeIndex+4)%a.length].turn||0;
    if(d<6||m===1){

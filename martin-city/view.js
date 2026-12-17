@@ -338,7 +338,7 @@ class View{
    if(c&&!transit)return;
    const from=transit?.entering?{x:s.entry.fromX??vehicle.x,y:s.entry.fromY??vehicle.y}:p;
    const draw=(role,second)=>{
-     let x=from.x,y=from.y,angle=p.angle;
+     let x=from.x,y=from.y,angle=s.aim?.a??p.angle;
      if(second){
        // Select a free place behind Martin, then walk there without hopping sides.
        const a=p.angle,ca=Math.cos(a),sa=Math.sin(a);
@@ -407,7 +407,7 @@ class View{
    rect(-l,-w,2*l,2*w,'#242727');rect(-l+4,-w+3,2*l-8,2*w-6,'#493831');
    for(const k of [-1,1])for(const j of [-1,1])rect(k*l*.6-6,j*w-3,13,6,'#191a19');
    g.restore();
-   if(!this.still){
+   if(!this.still&&!wreck.cold){
      const bloom=Math.sin(Math.PI*clamp(age/.54,0,1));
      if(bloom>0)glow(0,0,50+bloom*65,'#ff9733c2');
      for(let i=0;i<22&&age<.76;i++){
@@ -675,7 +675,7 @@ class View{
    this.walker={x:s.player.x,y:s.player.y,t,player:s.player,oldTown:!!s.oldTown,angle:s.player.angle};
    const cycle=MC.Transit.clock(s)*Math.PI/720;
    this.night=dynamic?.46+.44*Math.cos(cycle):[0,.72,0,.39,.86,1,.29][s.weather]??.5;
-   const rain=dynamic?clamp((Math.cos(t/24)-.15)*1.25,0,1):s.weather===1||s.weather===4?1:0;
+   const rain=s.shower?1:dynamic?clamp((Math.cos(t/24)-.15)*1.25,0,1):s.weather===1||s.weather===4?1:0;
    const mist=dynamic?clamp((Math.cos(cycle+1.7)-.8)*2,0,1):s.weather===3?1:s.weather===4?.24:s.weather===6?.15:0;
    const snow=Number(s.weather===6||s.work?.snow&&s.player.y< -2000);
    const damp=(val,target,rate)=>reset||this.still?target:val+clamp(target-val,-elapsed*rate,elapsed*rate);
@@ -932,19 +932,32 @@ class View{
      dot(x,y,6,'#202a29');stroke(x,y,x+8,y-10,'#222522',4);dot(x+8,y-10,4,'#ffe0a0')
    }
    for(const b of s.barriers){
+     if(b.opens>s.time){sign(b.x,b.y,'SPERRE · ↗','#ff9e64',13);continue}
      g.save();g.translate(b.x,b.y);g.rotate(b.angle);rect(-36,-6,72,12,'#d6d1bb');
      for(let j=-35;j<33;j+=17)stroke(j,-6,j+7,6,'#b14123',7);g.restore()
    }
    this.breezes(s,W,H);
    if(!oldTown){
-     for(const [i,b] of s.buildings.entries())this.building(b,i,p,target);
+     for(const [i,b] of s.buildings.entries()){
+       this.building(b,i,p,target);
+       if(b.nightPass){
+         rect(b.x,b.nightPass-46,b.w,92,'#353e40');
+         stroke(b.x,b.nightPass-43,b.x+b.w,b.nightPass-43,'#d9af61',4);
+         stroke(b.x,b.nightPass+43,b.x+b.w,b.nightPass+43,'#d9af61',4);
+         sign(b.x+b.w/2,b.nightPass-29,'↔  HOF OFFEN','#96ddc2',12)
+       }
+     }
      MC.City?.draw?.(g,this,game,'street')
    }
    MC.KitArt.scenery(g,this,s);
    for(const wreck of s.wrecks||[])this.wreck(wreck,s);
    for(const v of s.pedestrians)if(!v.inside&&this.visible(v.x,v.y,40))this.person(v);
    for(const v of s.cars)if(v.active&&this.visible(v.x,v.y,180)){
-     this.shadowCar(v);this.spray(v);this.car(v,s)
+     this.shadowCar(v);this.spray(v);this.car(v,s);
+     if(v.health<32&&v.type!==8)for(let i=0;i<4;i++){
+       const u=(i*.25+(still?0:t*.85))%1;
+       dot(v.x+28*Math.cos(v.angle)+u*12,v.y+28*Math.sin(v.angle)-u*38,5+u*10,'#37383a8c')
+     }
    }
    if(oldTown)MC.Altstadt?.draw?.(g,this,game,'above');
    else{
@@ -971,7 +984,8 @@ class View{
    }
    MC.Streets?.draw?.(g,this,game);
    this.people(game,c);
-   for(const v of s.criminals)this.person(v);
+   for(const v of s.criminals)if(this.visible(v.x,v.y,45))this.person(v);
+   MC.Night.draw(g,this,game);MC.Encounters.draw(g,this,game);
    g.fillStyle='rgba(10,22,39,'+(.04+.31*night)+')';g.fillRect(this.cx-hw,this.cy-hh,hw*2,hh*2);
    for(const [x,y] of skyLights)if(this.visible(x,y)){
      g.globalAlpha=.26+.74*night;glow(x+8,y-10,133,'#ffc2756e');glow(x+8,y-10,29,'#ffcd8391');g.globalAlpha=1
@@ -1012,6 +1026,7 @@ class View{
      const a=loc(id);
      if(!this.visible(a.x,a.y)||target&&distance(a,target)<90)continue;
      const job=s.freePlay&&Object.values(jobs).find(v=>v[1]===id);
+     if(id==='phone'&&MC.Night.offers(s).includes(0)){sign(a.x,a.y-40,'☎ DIANA · F','#ffd376',12);continue}
      if(job||id==='garage'||id==='phone')sign(a.x,a.y-(distance(a,p)<84?60:0),job?'☎ '+job[0]:id==='garage'?'SERVICE':'TEL','#c9c5ad',11)
    }
    if(target){
@@ -1029,6 +1044,7 @@ class View{
      rect(p.x-31,y-2,62,9,'#131920');rect(p.x-29,y,58,5,'#5c3b36');
      rect(p.x-29,y,58*s.pressure/3,5,'#ff9266')
    }
+   MC.Combat.draw(g,this,game);
    const py=p.y-(c?48:31)-(still?0:Math.sin(this.vault*Math.PI)*19);
    poly([[p.x-9,py-7],[p.x+9,py-7],[p.x,py+2]],'#20180f');
    poly([[p.x-7,py-7],[p.x+7,py-7],[p.x,py]],'#ffd67b');
@@ -1086,6 +1102,7 @@ class View{
      g.arc(t.point.x,t.point.y,50+340*s.heat/MC.Pursuit.duration[t.level],0,TAU);
      g.strokeStyle='#ffb574';g.lineWidth=1.8/z;g.stroke();g.restore();dot(t.point.x,t.point.y,4/z,'#ffb574')
    }
+   for(const b of s.barriers)txt('×',b.x,b.y,22/z,'#ff8355');
    if(s.chopper&&!s.chopper.fall)txt('H',s.chopper.x,s.chopper.y,14/z,'#a4d8ff','Arial');
    for(const v of s.police)if(v.active&&!v.out){
      dot(v.x,v.y,(v.officer?4:6)/z,v.officer?'#557893':'#7ebdff');
@@ -1126,6 +1143,8 @@ class View{
      for(const [x,y,k] of [[817,390,'MARKT'],[2350,348,'BAHNHOF'],[1180,1370,'WERKHOF'],[2030,2140,'HAFEN']])sign(x,y,k,'#fbebd0',134);
      for(const v of s.cars)if(v.active&&!v.traffic&&v.type!==8)rect(v.x-17,v.y-10,34,20,'#b0d4c3')
    }
+   MC.Night.map(g,game,z,full);
+   if(s.contract)for(const q of MC.Extra.destinations(s.contract))dot(q.x,q.y,6/z,'#f5a649');
    if(m){dot(m.x,m.y,10/z,'#efbc5b');dot(m.x,m.y,4/z,'#302719')}
    g.translate(p.x,p.y);g.rotate(p.angle);g.scale(1/z,1/z);
    poly([[15,0],[-10,10],[-6,0],[-10,-10]],'#fff9df');g.restore()

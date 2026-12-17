@@ -119,6 +119,7 @@ root.installLayout=function(MC){
  }
  function solid(b,x,y,r){
    if(x<=b.x-r||y<=b.y-r||x>=b.x+b.w+r||y>=b.y+b.h+r)return false;
+   if(b.nightPass&&Math.abs(y-b.nightPass)+r<48)return false;
    if(b.stepY!==undefined&&Math.abs(y-b.stepY)+r<19)return false;
    const ring=outline(b);let inside=false;
    for(let i=0,j=ring.length-1;i<ring.length;j=i++){

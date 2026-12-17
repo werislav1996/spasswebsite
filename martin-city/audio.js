@@ -191,6 +191,11 @@ class Sound{
      case 'alert':play('oops',.28);break;
      case 'alarm':play('slide',.67);play('clunk',.75,{wait:.49});for(let j=0;j<4;j++)this.note(390,710,.43,.12,'triangle',j*.46);break;
      case 'payout':case 'win':play(e.type==='win'?'finish':'bell',.54);break;
+     case 'ring':for(let j=0;j<4;j++)this.note(845,1080,.18,.14,'sine',j*.32);break;
+     case 'bass':this.note(81,47,.24,.29,'triangle');this.note(114,53,.12,.09,'sawtooth',.06);break;
+     case 'rattle':play('clunk',.4);play('wood',.42,{wait:.1});break;
+     case 'cock':this.texture(2700,.15,.1);break;
+     case 'dispatch':this.note(430,860,.19,.13,'triangle');break;
      case 'horn':{
        const f=this.heavy?167:this.bike?548:384;
        this.note(f,f*.987,.32,.15,'sawtooth');this.note(f*1.25,f*1.24,.34,.14,'triangle');break
@@ -397,7 +402,7 @@ class Sound{
      this.channel=channel;this.state=s;this.program=program;this.beat=0;this.next=now;
      this.stopNotes(true);s.broadcast=null;this.newsAt=s.time+3.6
    }
-   const dialogue=!!s.talk||this.scene.talkUntil>now;
+   const dialogue=!!s.radioLine||!!s.talk||this.scene.talkUntil>now;
    this.bulletin(s,channel,dialogue);
    const duck=dialogue||!!s.broadcast;
    this.engine(car,now,duck);this.environment(s,car,now,duck);

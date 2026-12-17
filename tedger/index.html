@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#81d3ee">
+<title>TEDGER · Nassfutter Studios</title>
+<link rel="icon" href="../assets/cast/ted.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3ZM16 9q3 3 0 6m3-10q6 7 0 14"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Zm13 0 6 6m0-6-6 6"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="m10 2-.6 2.5-2 .9-2.5-1-2 3.7L5 10v3.6l-2.1 2.1 2 3.7 2.5-1 2 .9L10 22h4l.6-2.7 2-.9 2.5 1 2-3.7-2.1-2.1V10l2.1-1.9-2-3.7-2.5 1-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.4"/></symbol>
+  <symbol id="i-map" viewBox="0 0 32 32"><path d="m3 7 9-3 9 3 8-3v21l-8 3-9-3-9 3Z" fill="#ffffde"/><path d="M12 4v21l9 3V7Z" fill="#7ad3a3"/><path d="M7 22q3-7 9-6" stroke-dasharray="2 3"/><path d="M25 11q0 4-6 10-6-6-6-10a6 6 0 1 1 12 0Z" fill="#ff5441"/><circle cx="19" cy="11" r="2" fill="white" stroke="none"/></symbol>
+  <symbol id="i-game" viewBox="0 0 32 32"><path d="M10 8C5 8 4 12 2 23c-.8 6 4 6 9-1h10c5 7 10 7 9 1C28 12 27 8 22 8Z" fill="#60cbea"/><path d="M7 15h7m-3.5-3.5v7"/><circle cx="21" cy="16" r="1.65" fill="#fff"/><circle cx="25" cy="13" r="1.65" fill="#ff6654"/></symbol>
+  <symbol id="i-infinite" viewBox="0 0 32 32"><path d="M16 16C3-5-4 37 16 16S35 36 16 16Z" stroke-width="7"/><path d="M16 16C3-5-4 37 16 16S35 36 16 16Z" stroke="#56caa8" stroke-width="3.1"/></symbol>
+  <symbol id="i-day" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="23" rx="4" fill="#fff"/><path d="M4 13V9q0-3 3-3h18q3 0 3 3v4Z" fill="#ff6046"/><path d="M10 3v6m12-6v6m-11 12 4 3 6-7"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 32 32"><path d="M9 6H3q0 13 10 11M23 6h6q0 13-10 11M16 19v7m-6 2h12" stroke-width="3"/><path d="M7 4h18q0 17-9 17T7 4Z" fill="#ffc039"/><path d="M11 8q0 5 2 7" stroke="white"/></symbol>
+  <symbol id="i-hat" viewBox="0 0 32 32"><path d="M6 20V9q0-6 6-4l4 2 4-2q6-2 6 4v11" fill="#f77e63"/><path d="M6 16h20v6H6Z" fill="#ffda43"/><rect x="2" y="21" width="28" height="6" rx="3" fill="#f76952"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 32 32"><g stroke="none" fill="currentColor"><ellipse cx="5" cy="13" rx="3.7" ry="4.7"/><ellipse cx="12" cy="7" rx="3.7" ry="5"/><ellipse cx="21" cy="7" rx="3.7" ry="5"/><ellipse cx="28" cy="13" rx="3.7" ry="4.7"/><path d="M16 13C10 13-1 27 8 29c5 1 6-3 9-2s9 4 11-1-7-13-12-13"/></g></symbol>
+  <symbol id="i-heart" viewBox="0 0 32 32"><path d="M16 28Q-4 14 5 6q6-5 11 2 5-7 11-2 9 8-11 22Z" fill="#ff665a" stroke="#fff"/></symbol>
+  <symbol id="i-fish" viewBox="0 0 32 32"><path d="M9 16 2 9v14l7-7C16 3 26 10 30 16c-5 7-14 13-21 0Z" stroke="#cc7422" fill="#ffca35"/><circle cx="23" cy="15" r="1.6" fill="#243854" stroke="none"/></symbol>
+  <symbol id="i-time" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l5 3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.5 8a4.5 4.5 0 1 1 6.2 4.2Q12 13 12 15m0 4h.01"/></symbol>
+</svg>
+<canvas id="world" aria-label="TEDGER – 3D-Spielfeld"></canvas>
+<main id="home">
+  <header>
+    <a class="control" href="../index.html#spiele"><svg><use href="#i-back"/></svg>Spielhalle</a>
+    <nav><button class="control" data-do="sound" aria-label="Ton"><svg><use id="volume" href="#i-sound"/></svg></button>
+      <button class="control" data-do="settings" aria-label="Einstellungen"><svg><use href="#i-gear"/></svg></button></nav>
+  </header>
+  <section id="choices">
+    <h1><svg viewBox="-17 -16 563 166" role="img" aria-label="TEDGER" class="logo">
+      <defs>
+        <linearGradient id="shine" x2="0" y2="1"><stop stop-color="#ffed71"/><stop offset=".47" stop-color="#ffcc24"/><stop offset="1" stop-color="#ff9b12"/></linearGradient>
+        <g id="word" fill-rule="evenodd" stroke-linejoin="round" transform="translate(16,0) skewX(-7)">
+          <path d="M1 18 86 11 86 40 60 42 60 117 27 121 27 45 1 47Z"/>
+          <path id="letterE" d="M92 11 162 6 162 32 122 34 122 45 155 43 155 68 122 70 122 84 163 81 163 108 92 114Z"/>
+          <path d="M172 6 214 4Q257 3 257 51 257 102 213 105L172 107ZM203 32V78Q224 79 224 53 224 28 203 32Z"/>
+          <path d="M342 13 327 37Q298 20 298 54 298 81 318 78V67H306V46H346V97Q328 107 307 105 264 103 264 53 264 3 310 3 328 3 342 13Z"/>
+          <use href="#letterE" transform="translate(267 -9) rotate(5 92 11)"/>
+          <path d="M435 10 477 14Q515 17 515 51 515 76 496 80L519 123 482 119 466 84 466 117 435 114ZM466 40V61Q484 64 484 52 484 40 466 40Z"/>
+        </g>
+      </defs>
+      <g stroke="#fff9df" stroke-width="24" fill="#fff9df"><use href="#word" y="13"/><use href="#word"/></g>
+      <use href="#word" y="13" fill="#12355a" stroke="#102b49" stroke-width="14"/>
+      <use href="#word" y="6" fill="#d86b19" stroke="#102b49" stroke-width="14"/>
+      <use href="#word" fill="url(#shine)" stroke="#102b49" stroke-width="8"/>
+      <use href="#word" fill="url(#shine)" stroke="#ffe580" stroke-width="2"/>
+    </svg></h1>
+    <div id="modes"></div>
+    <div id="extras"></div>
+  </section>
+  <button id="help" class="control" data-do="help" aria-label="Spielanleitung"><svg><use href="#i-help"/></svg></button>
+</main>
+<section id="field" hidden>
+  <div id="hud">
+    <div class="panel location"><small id="mode"></small><strong id="name"></strong><div id="progress"><i></i></div></div>
+    <div class="panel stats"><b id="life"></b><b id="count"></b><b id="timer"></b><b id="score"></b></div>
+    <button class="control" data-do="pause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
+  </div>
+  <div id="message" aria-live="polite"></div><div id="effect"></div>
+  <div id="bubble" hidden><img src="../assets/cast/ted.webp" alt=""><span></span></div>
+  <div id="pad" hidden></div>
+</section>
+<div id="veil" hidden><section id="card" role="dialog" aria-modal="true" aria-labelledby="heading"></section></div>
+<div id="notice" role="alert" hidden></div>
+<script src="../assets/cast/three.min.js"></script>
+<script src="levels.js"></script>
+<script src="engine.js"></script>
+<script src="portraits.js"></script>
+<script src="art.js"></script>
+<script src="cat.js"></script>
+<script src="scene.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
+

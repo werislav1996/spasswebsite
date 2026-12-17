@@ -10,6 +10,12 @@ function game(name, id, first) {
   const end = html.indexOf('/* @' + id + ':APP', start);
   assert.ok(start >= 0 && end > start);
   const scope = {};
+  // Load the same renderer dependencies as the Teddlings entry point.
+  if (id === 'TD') {
+    for (const file of ['levels.js', 'campaign.js', 'scenery.js']) {
+      runInNewContext(readFileSync(join(__dirname, '..', 'teddlings', file), 'utf8'), scope, { filename: file });
+    }
+  }
   runInNewContext(html.slice(start, end), scope, { filename: name + '.html' });
   return scope[id];
 }

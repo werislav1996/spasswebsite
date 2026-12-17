@@ -161,6 +161,7 @@ root.installFlow=function(MC){
      target=at(r,d-Math.max(19,ahead),shift);
      if(shift||abs(lateral)>10)speed=Math.min(speed,63)
    }
+   if(s.shower)speed*=.79;
    if(limit<80)speed=Math.min(speed,Math.sqrt(440*limit));
    const previous={x:c.x,y:c.y,angle:c.angle};
    c.speed=Math.min(c.speed,limit/dt);

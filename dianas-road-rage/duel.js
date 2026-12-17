@@ -227,6 +227,7 @@
     if (matchEnded) return;
     tick(dt);
     asPeer(() => tick(dt));
+    recordFrame(g.finished || peer.finished, peer);
     if (g.finished || peer.finished) {
       matchEnded = true;
       state = 'result';
@@ -248,6 +249,7 @@
           ' · ' +
           Math.round(Math.max(0, winner.len - loser.z)) +
           ' m Vorsprung</p></div>' +
+          replayButtons() +
           button('Revanche', 'restartDuel()', 'primary') +
           button('Neue Paarung', 'home();duelMenu()') +
           button('Hauptmenü', 'home()'),
@@ -268,12 +270,13 @@
       box.querySelector('span').textContent =
         Math.max(0, Math.ceil(r.len - r.z)) + ' m · ' + (delta > 0 ? '+' : '') + delta + ' m';
       box.querySelector('i').style.setProperty('--fill', (r.boost || r.friendTime ? 100 : r.rage) + '%');
-      box.querySelector('small').textContent =
-        r.boost || r.friendTime ? 'TURBO' : r.rage >= 100 ? 'TURBO BEREIT' : Math.round(r.rage) + '%';
+      const power = r.boost || r.friendTime ? 'TURBO' : r.rage >= 100 ? 'TURBO BEREIT' : Math.round(r.rage) + '%';
+      box.querySelector('small').textContent = power + (r.damage ? ' · Schaden ' + '▰'.repeat(r.damage) : '');
       box.querySelector('.splitCall').textContent =
         r.t < 0
           ? Math.ceil(-r.t)
-          : roadShow.hint(r) || (r.until > r.t ? r.note : r.t < r.talkUntil ? r.lastLine : '');
+          : impactLabel(r) || (r.replay ? 'ZEITLUPE · 0.5x' :
+            roadShow.hint(r) || (r.until > r.t ? r.note : r.t < r.talkUntil ? r.lastLine : ''));
     });
   }
   const baseHud = hud;

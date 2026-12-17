@@ -66,7 +66,7 @@ function open(root,game,close){
    for(let k=1;k<wedges.length;k++){
      const v=group===k?q:K.byCode[stars[k]]||K.preferred(s,k),b=wedges[k];
      const available=K.slots[k].filter(a=>K.owns(s,a.id)).length;
-     b.classList.toggle('current',k===group);b.classList.toggle('locked',!available);
+     b.classList.toggle('current',k===group);b.classList.toggle('locked',!available||!K.compatible(s,v.id));
      b.setAttribute('aria-pressed',String(group===k));
      b.replaceChildren(MC.KitArt.thumbnail(v.id),node('span','',k+' '+K.labels[k]));
      b.setAttribute('aria-label',k+' · '+K.groups[k]+' · '+available+' entdeckt')
@@ -81,7 +81,7 @@ function open(root,game,close){
      const choose=button('kitPick'+(chosen?' chosen':''),'',()=>pick(v.id,true));
      choose.setAttribute('aria-pressed',String(chosen));
      const name=node('span','kitName',v.secret&&!has?'Geheimfund':v.name);
-     const status=v.id?K.stockLabel(s,v.id):'Neutral';
+     const status=!K.compatible(s,v.id)?'Nur zu Fuss':v.id?K.stockLabel(s,v.id):'Neutral';
      name.append(node('small','',status+(v.id===s.selected?'  ·  Aktiv':'')));
      if(v.id)choose.append(MC.KitArt.thumbnail(v.id));
      choose.append(name);row.append(choose);
@@ -91,9 +91,9 @@ function open(root,game,close){
      }
      list.append(row)
    }
-   const canMark=!!marker();ok.disabled=!owned&&!canMark;ok.textContent=owned?'Wählen':canMark?'Fund markieren':'Gesperrt';
+   const canMark=!!marker();ok.disabled=!K.compatible(s,id)||!owned&&!canMark;ok.textContent=owned?'Wählen':canMark?'Fund markieren':'Gesperrt';
    const drop=s.pickups.find(a=>a.kind===id);
-   hint.textContent=!owned?q.secret?({cat:'Ted wartet am Kiosk.',paper:'Diana hat im Werkhof gefeiert.',burger:'Ein Picknick östlich vom Auenhof.',cheese:'Käseferien auf der Passhöhe.'})[q.cue]:
+   hint.textContent=!K.compatible(s,id)?'Im Fahrzeug nur Pistolen und MP.':!owned?q.secret?({cat:'Ted wartet am Kiosk.',paper:'Diana hat im Werkhof gefeiert.',burger:'Ein Picknick östlich vom Auenhof.',cheese:'Käseferien auf der Passhöhe.'})[q.cue]:
      drop?'Fundort · '+(s.oldTown?'Altstadt':MC.district(drop)):'Fundort · Hauptkarte':
      !id?'0 legt die Ausrüstung ab.':q.cue==='wide'?'Erweiterte Draufsicht · 0 beendet sie.':q.cue==='tool'?'Öffnet markierte Filmkisten.':'★ als Favorit merken · 0 für freie Hände'
  }

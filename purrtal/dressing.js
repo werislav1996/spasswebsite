@@ -259,8 +259,7 @@
       for (const y of [67, 140, 240, 325]) {
         rect(0, y - 8, 1024, 47, '#09172488');
         metallic(-25, y, 1074, 30);
-        for (let x = 0; x < 1024; x += 112)
-          rect(x, y, 41, 28, vertical(y, 28, '#c4692e', copper, '#9b5428'));
+        for (let x = 0; x < 1024; x += 112) rect(x, y, 41, 28, vertical(y, 28, '#c4692e', copper, '#9b5428'));
       }
       for (const x of [256, 765]) {
         rect(x - 192, 10, 384, 363, vertical(0, 370, '#708898', '#263e4c', '#485b66'), 12);
@@ -289,8 +288,7 @@
           const w = Math.sqrt(145 * 145 - (j * 22) ** 2);
           rect(x - w, y + j * 22, w * 2, 4, '#182b34bc');
         }
-        for (const m of [-1, 1])
-          for (const n of [-1, 1]) ellipse(x + m * 163, y + n * 147, 7, 7, '#81939b');
+        for (const m of [-1, 1]) for (const n of [-1, 1]) ellipse(x + m * 163, y + n * 147, 7, 7, '#81939b');
       }
       rect(463, 136, 96, 84, '#152731', 6);
       for (let j = 0; j < 4; j++) rect(478, 149 + j * 15, 28 + 7 * ((id + j) % 4), 7, '#99efd4');
@@ -428,6 +426,12 @@
       const u = p.w + 0.46,
         v = p.h + 0.94;
       mark([p.pos.x, p.pos.y + 0.18, p.pos.z], p.n.z ? u : 0.45, v, p.n.x ? u : 0.45);
+    }
+    if (run.seal) mark(run.seal.pos.toArray(), 1.11, 1.11, 1.11);
+    for (const m of run.machines || []) {
+      mark(m.p.toArray(), 1.55, 1.55, 1.55);
+      if (m.ear) mark(m.ear.toArray(), 1.15, 1.15, 1.15);
+      if (m.to) mark(m.to.toArray(), m.w + 0.54, m.h + 0.54, m.d + 0.54);
     }
     for (const e of run.ears) mark(e, 1.34, 1.34, 1.34);
     for (const b of L.beams || []) {

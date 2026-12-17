@@ -96,7 +96,7 @@ root.installStreets=function(MC){
      s.serviceStop=null
    }
    if(c&&!s.serviceStop)c.dirt=Math.min(1,(c.dirt||0)+Math.abs(c.speed)*dt*(s.weather===1?.00014:.00005));
-   for(const w of s.wrecks)if(!w.called){w.called=true;const fire=MC.Spectacle.ignite(game,w);if(fire){fire.type=w.type;fire.angle=w.angle;dispatch(game,'fire',fire)}}
+   for(const w of s.wrecks)if(!w.called){w.called=true;if(w.cold){dispatch(game,'fire',w);continue}const fire=MC.Spectacle.ignite(game,w);if(fire){fire.type=w.type;fire.angle=w.angle;dispatch(game,'fire',fire)}}
    if(s.responses.length)s.responses=s.responses.filter(q=>respond(game,q,dt));
    for(const o of s.walkCops){
      if(o.out>s.time){o.phase='down';continue}

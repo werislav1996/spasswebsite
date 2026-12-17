@@ -1,11 +1,11 @@
-Lokale Klänge für die Spaßwebsite
+Lokale Klänge für Nassfutter Studios
 
 Die folgenden Tondateien stehen unter CC0 1.0.
 https://creativecommons.org/publicdomain/zero/1.0/
 
 Kerzoven · Cat Purr & Meow
 https://opengameart.org/content/cat-purr-meow
-mew, mrr, purr
+mew (auch als assets/studio/mew.mp3), mrr, purr
 
 looneybits · Car_door_SFX und Car engine start 01
 https://opengameart.org/content/cardoorsfx

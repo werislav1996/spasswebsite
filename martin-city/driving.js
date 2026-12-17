@@ -25,7 +25,7 @@ function reset(c){
  c.handbrake=false;c.motion=null
 }
 function repair(c){
- c.health=100;c.dents={};c.repair=0;c.stun=0;c.damageCooldown=0;
+ c.health=100;c.dents={};delete c.glass;delete c.disabledUntil;c.repair=0;c.stun=0;c.damageCooldown=0;
  c.revision=(c.revision||0)+1;
  if(c.motion)c.motion.hood=0
 }
@@ -38,11 +38,12 @@ function damage(game,c,amount,side='front'){
  if(!c.active||amount<=0)return;
  const s=game.s;
  dent(c,amount,side);
+ if(c.directed)game.nightImpact?.(c,amount,side);
  c.health=Math.max(0,c.health-amount);
  fragments(s,c,side,amount);
  if(c.health>0)return;
- (s.wrecks||(s.wrecks=[])).push({id:c.id,revision:c.revision||0,x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time});
- game.emit('wreck');
+ (s.wrecks||(s.wrecks=[])).push({id:c.id,revision:c.revision||0,x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time,cold:amount<10});
+ game.emit(amount<10?'collision':'wreck');
  const occupied=s.player.inCar===c.id;
  if(occupied)game.exitCar(true);
  c.active=false;c.repair=14;reset(c);
@@ -98,6 +99,7 @@ function step(game,c,spec,dt,input,models=MC.models){
  if(!c.speed){c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[]}
  // Older checkpoints store speed and heading but have no tyre state.
  if(!Number.isFinite(c.course)){c.course=c.angle;c.slide=0;c.contacts=[]}
+ if(c.pullSide&&c.speed>60)c.angle+=c.pullSide*dt*.38;
  const oldAngle=c.angle,oldTail=c.tailAngle??c.angle;
  const braking=!!input.brake||game.closed(c);
  c.handbrake=braking;
@@ -112,7 +114,7 @@ function step(game,c,spec,dt,input,models=MC.models){
  if(c.speed<1)c.speed=0;
  // The chassis can turn ahead of its velocity. Releasing the brake progressively
  // restores traction instead of snapping the trajectory to the nose of the car.
- const wet=s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
+ const wet=s.shower?1:s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
  const grip=phys.grip*(spec.id!==32&&(s.weather===6||s.work?.snow)?.77:1)*(1-.14*wet)*(1-.88*c.slide);
  const lag=angleDiff(c.angle,c.course);
  c.course=c.angle-clamp(lag*Math.exp(-dt*grip),-1.35,1.35)*Math.min(1,c.speed/90);
@@ -142,6 +144,7 @@ function step(game,c,spec,dt,input,models=MC.models){
  }
  Object.assign(p,{x:c.x,y:c.y,angle:c.angle});
  for(const b of s.barriers){
+   if(b.opens>s.time)continue;
    if(Math.hypot(c.x-b.x,c.y-b.y)>=43)continue;
    const id='barrier:'+b.x+':'+b.y;
    contacts.push(id);
@@ -163,14 +166,17 @@ function step(game,c,spec,dt,input,models=MC.models){
      impact(game,c,phys.mass,nx,ny,closing,otherMass,o);
      if(!p.inCar)return;
      c.speed=Math.max(0,c.speed-.62*Math.min(c.speed,closing)*otherMass/(otherMass+phys.mass));
-     o.stun=.76
+     o.stun=.76;
+     if(o.rival)damage(game,o,Math.round(clamp(closing*.13,5,38)),sideAt(o,-nx,-ny));
+     if(closing>180)c.course+=Math.sign(ny*Math.cos(c.angle)-nx*Math.sin(c.angle)||1)*Math.min(.58,closing/750);
+     game.moveBody(c,-nx*Math.min(9,closing*.023),-ny*Math.min(9,closing*.023),c.radius)
    }
    if(!o.officer){
      const push=dt*clamp(98*phys.mass/otherMass,32,138);
      game.moveBody(o,nx*push,ny*push,o.radius)
    }
  }
- c.contacts=contacts
+ c.contacts=contacts;Object.assign(p,{x:c.x,y:c.y,angle:c.angle})
 }
 // Wheel phase follows distance travelled. The signal is armed before a turn
 // and held through it, independently of the player's controls.
@@ -234,5 +240,5 @@ function fragments(s,c,side,amount){
  }
  if(pieces.length>64)pieces.splice(0,pieces.length-64)
 }
-MC.Driving=Object.freeze({profile,step,damage,reset,repair,tick});
+MC.Driving=Object.freeze({sideAt,profile,step,damage,reset,repair,tick});
 })(typeof window==='undefined'?module.exports:window);

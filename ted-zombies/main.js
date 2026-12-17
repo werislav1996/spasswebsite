@@ -70,20 +70,6 @@ function banner(s){
   ],{duration:620,easing:'ease-out'});
 }
 function quote(s,d=3){if(opts.captions)captionAt=timed('line',s)+d}
-function logo(){
-  const c=$('logo'),g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,c.width,c.height);
-  function word(s,x,w,fill){
-    g.save();g.translate(x,235);g.font='238px Impact, Arial Black, sans-serif';g.scale(w/g.measureText(s).width,1);
-    g.fillStyle=fill;g.strokeStyle=fill;g.lineWidth=3;g.strokeText(s,0,0);g.fillText(s,0,0);g.restore();
-  }
-  word('TED',8,255,'#e8dfcd');word('ZOMBIES',295,730,'#db3923');
-  let seed=45322;function r(){seed=seed*16807%2147483647;return seed/2147483647}
-  g.globalCompositeOperation='destination-out';
-  for(let i=0;i<24500;i++){g.fillStyle='rgba(0,0,0,'+r()+')';g.fillRect(r()*1040,r()*270,r()**5*6+.5,r()**4*4+.4)}
-  for(let i=0;i<60;i++){g.save();g.translate(r()*1030,r()*270);g.rotate(r()*.38-.19);g.fillRect(0,0,24+r()*86,r()*2);g.restore()}
-  g.globalCompositeOperation='source-over';
-}
-logo();document.fonts.ready.then(logo);
 const weather=$('weather'),wg=weather.getContext('2d'),flakes=Array.from({length:155},()=>[Math.random(),Math.random(),Math.random()]);
 function resize(){weather.width=innerWidth;weather.height=innerHeight;if(world)world.resize()}
 resize();addEventListener('resize',resize);

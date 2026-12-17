@@ -89,7 +89,9 @@ test('A real portal redirects the visible path, then the lit receiver survives d
   run.gates[0] = basis([0, 1.13, -8, '+z']);
   run.illuminate(false);
   draw(0, false);
-  assert.equal(path.count, 2);
+  assert.equal(path.count, 3, 'source, portal exit and the new fixed mirror');
+  const mirror = run.machines.find((m) => m.kind === 'mirror' && m.fixed);
+  assert.ok(run.rays[0][1][1].distanceTo(mirror.p) < 0.65);
   assert.equal(mark.visible, true);
   const transform = new T.Matrix4();
   run.rays[0].forEach(([start, end], i) => {

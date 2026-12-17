@@ -556,7 +556,7 @@ function draw(g,view,game,layer){
  }
  g.restore()
 }
-const City={init,tick,drive,walk,draw,signal};
+const City={meetingPoints,init,tick,drive,walk,draw,signal};
 if(typeof module!=='undefined'&&module.exports)module.exports=City;
 else (root.MC=root.MC||{}).City=City
 })(typeof window!=='undefined'?window:globalThis);

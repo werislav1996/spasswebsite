@@ -89,8 +89,13 @@ test('Room 07 hits the same scale at 30, 60 and 120 Hz', () => {
       aim(s, ...s.panels[i].pos.toArray());
       assert.ok(s.action('gate' + i));
     }
-    advance(s, 0.7, fps, { forward: 1 });
+    aim(s, 2.42, s.eye.y, 2.07);
+    advance(s, 1.03, fps, { forward: 1 });
     advance(s, 0.2, fps);
+    aim(s, 4.55, s.eye.y, 2.07);
+    s.action('jump');
+    advance(s, 0.4, fps, { forward: 1 });
+    advance(s, 0.5, fps);
     assert.ok(s.nearSwitch());
     s.action('use');
     assert.equal(s.lift, 3.2);
@@ -167,6 +172,8 @@ test('Quiet movement lowers the viewpoint, slows the cadence and leaves the walk
   const sim = new Run(rooms[0]);
   const walk = new Run(rooms[0]);
   const height = sim.eye.y;
+  // Compare the same unbroken stretch along the gallery, up to a side gate.
+  for (const s of [sim, walk]) s.turn(Math.PI / 2, 0);
   advance(sim, 0.8, 60, { forward: 1, sneak: true });
   advance(walk, 0.8, 60, { forward: 1 });
   assert.ok(sim.player.sneaking);
@@ -175,11 +182,11 @@ test('Quiet movement lowers the viewpoint, slows the cadence and leaves the walk
   const count = (state) => state.drain().filter((e) => e.name === 'step').length;
   assert.ok(count(sim) < count(walk));
   assert.equal(sim.action('gate0'), true);
-  advance(sim, 1.49, 60, { forward: 1, sneak: true });
+  advance(sim, 2.4, 60, { forward: 1, sneak: true });
   assert.equal(sim.player.warps, 1);
   advance(sim, 0.6, 60);
   assert.equal(sim.player.sneaking, false);
-  assert.ok(Math.abs(sim.eye.y - height) < 0.001);
+  assert.ok(Math.abs(sim.eye.y - height - (rooms[0].exit[1] - rooms[0].spawn[1])) < 0.001);
 });
 
 test('Optical exit offsets reconstruct the true view and preserve pitch across upright pairs', () => {

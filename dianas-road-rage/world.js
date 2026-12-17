@@ -567,7 +567,13 @@
       box(0, 0.84, 0, 0.67, 0.62, 1.47, '#d1295e');
       part(sphere, 0, 1.51, 0, 0.74, 0.94, 0.67, '#352c53');
       part(sphere, 0, 2.13, 0, 0.63, 0.67, 0.64, yellow);
-      light(0, 0.96, 0.79, 0.5, 0.14, 0.08, pink);
+      if (a.damage) {
+        const s = a.damageSide || 1;
+        rod(0.13 * s, 1.26, 0.74, 0.31 * s, 0.88, 0.77, 0.064, silver);
+        rod(0, 1.44, -0.45, 0.58 * s, 1.26, -0.24, 0.09, ink3);
+      }
+      if (!a.damage || a.damage < 2) light(0, 0.96, 0.79, 0.5, a.brake ? 0.24 : 0.14, 0.08, a.brake ? yellow : pink);
+      if (a.blink) tag(a.blink > 0 ? '▶' : '◀', 0, 2.95, 0, indicatorLit(hero.t) ? yellow : '#ed8a25');
       return;
     }
     const cargo = [2, 3, 10, 11, 12, 13].includes(k),
@@ -668,7 +674,14 @@
       }
     }
     for (const s of [-1, 1]) {
-      const blink = a.blink === s && Math.sin(worldTime * 18) > 0.1;
+      const blink = a.blink === s && indicatorLit(hero.t);
+      if (a.damage && (!a.damageSide || a.damageSide === s)) {
+        box(s * w * 0.38, 0.72, length / 2 + 0.09, 0.06, 0.48, 0.038, ink3, 0, 0, s * 0.54);
+        if (a.damage >= 2) {
+          box(s * w * 0.348, 0.76, length / 2 + 0.025, w * 0.23, 0.215, 0.09, ink3);
+          continue;
+        }
+      }
       light(
         w * 0.348 * s,
         0.76,
@@ -681,10 +694,12 @@
       light(w * 0.337 * s, 0.76, -length * 0.5 - 0.02, w * 0.21, 0.18, 0.12, white);
       if (a.skill || a.sprint) light(0.67 * s, 0.35, length * 0.5 + 0.33, 0.24, 0.24, 0.83, ice);
     }
+    if (a.brake) light(0, 1.09, length * 0.5 + 0.08, w * 0.53, 0.17, 0.08, '#ff0036');
+    if (a.blink && !a.concern) tag(a.blink > 0 ? '▶' : '◀', 0, h + 0.77, 0, indicatorLit(hero.t) ? yellow : '#ed8a25');
     if (!tractor) plate('ch', 0, 0.62, length * 0.5 + 0.072, 0.55, 0.24);
     if (d > -3) {
       const speech = a.concern ? 'ALLES GUT?' : a.paw ? 'MIAU ♥' : a.signal > 0 ? a.reaction : '';
-      if (a.id || speech)
+      if ((!a.blink || a.concern) && (a.id || speech))
         tag(
           speech || names[a.id],
           0,
@@ -712,20 +727,19 @@
   function rider(a, main = false, isGhost = false) {
     const d = a.z - hero.z;
     if (d > 146 || d < -48) return;
-    let bx = center(d) + a.x * laneSize;
+    const bx = center(d) + a.x * laneSize;
     const tint = isGhost ? '#9cdcf3' : a.color || paints[save.paint],
       model = a.bike ?? save.bike;
     const driver = a.driver || 'diana',
       future = model === 4,
       fast = model > 2;
-    const dir = a.x > 0.6 ? -1 : a.x < -0.6 ? 1 : a.crashType === 1 ? -1 : 1;
-    const phase = a.crash ? clamp(1 - a.crash / 1.35, 0, 1) : 0,
-      fall = Math.sin(phase * Math.PI);
+    const impact = impactPose(a);
     const rise = a.jump || 0,
       wheelie = Math.sin(Math.PI * clamp((a.wheel || 0) / 2, 0, 1));
-    const pitch = 0.69 * wheelie + (0.18 * Math.sin((a.airtime || 0) * 4) * rise) / 2.55;
-    const lean = -(a.lean || 0) * 0.29 + dir * fall * 1.32;
-    const y = rise + wheelie * 0.52 + fall * 0.14;
+    const pitch = 0.69 * wheelie + (0.18 * Math.sin((a.airtime || 0) * 4) * rise) / 2.55 -
+      (impact?.pitch || 0) * 0.2;
+    const lean = -(a.lean || 0) * 0.29 - (impact?.roll || 0);
+    const y = rise + wheelie * 0.52 + (impact?.pitch || 0) * 0.18;
     const h = model === 0 ? 0.36 : 0.423,
       z1 = model === 0 ? 0.79 : 0.94;
     const tailWidth = [0.82, 0.95, 1.03, 1.14, 1.11][model];
@@ -749,7 +763,23 @@
     if (save.neon || burn) {
       for (const s of [-1, 1]) light(s * 0.5, 0.06, 0.16, 0.055, 0.035, 2.22, glow);
     }
-    setOrigin(bx - dir * fall * 1.14, y, -d, yawA + fall * 1.17, pitch, lean);
+    if (impact) {
+      const side = a.contactSide || 1;
+      if (!impact.scrape) {
+        const length = Math.min(4, a.z - a.crashZ);
+        box(0, 0.037, length / 2, 0.15, 0.018, length, tire, 0, -a.vx * laneSize / Math.max(5, a.speed));
+      }
+      for (let i = 0; i < (impact.scrape ? 9 : 5); i++) {
+        const v = impact.scrape ? (impact.f * 1.8 + hash(i)) % 1 : impact.f * 2;
+        if (v >= 1) continue;
+        const x = side * (0.49 + v * (0.27 + hash(i)));
+        const z = 0.37 + v * 2.95;
+        if (impact.scrape)
+          light(x, 0.08 + 0.32 * hash(i + 1), z, 0.035, 0.035, 0.42 * (1 - impact.f), i % 2 ? yellow : white, 0.13, side * 0.3);
+        else box(x, 0.08 + Math.sin(v * Math.PI) * (0.4 + hash(i)), z, 0.14, 0.08, 0.13, i % 2 ? tint : silver, v * 7, i);
+      }
+    }
+    setOrigin(bx, y, -d, yawA - (impact?.yaw || 0), pitch, lean);
     wheel(0, h, -z1, h, 0.29, hub, (a.z || 0) / h);
     wheel(0, h, z1, h, fast ? 0.439 : 0.343, hub, (a.z || 0) / h);
     for (let j = 0; j < 9; j++) {
@@ -772,11 +802,12 @@
       rod(0.26 * s, 0.59, 0, 0.28 * s, 1.11, 0.74, 0.096, tint);
       box(0.315 * s, 0.754, 0.24, 0.108, 0.39, 0.78, tint, 0.27, 0, 0.083 * s);
       light(0.381 * s, 0.77, 0.24, 0.057, 0.088, 0.65, glow, 0.26);
-      rod(0.19 * s, 1.31, -0.54, 0.624 * s, 1.37, -0.29, 0.098, ink3);
-      if (!((a.damage || 0) > 1 && s === 1)) {
-        const broken = (a.damage || 0) >= 1 && s === -1;
+      const level = s < 0 ? a.leftDamage : a.rightDamage;
+      rod(0.19 * s, 1.31, -0.54, 0.624 * s, level >= 2 ? 1.23 : 1.37, -0.29, 0.098, ink3);
+      if (!level || level < 3) {
+        const broken = level >= 1;
         rod(0.525 * s, 1.35, -0.43, 0.72 * s, broken ? 1.29 : 1.61, -0.49, 0.051, silver);
-        box(0.77 * s, broken ? 1.26 : 1.64, -0.48, 0.28, 0.155, 0.095, ink3, 0, 0, broken ? -0.82 : 0.2 * s);
+        box(0.77 * s, broken ? 1.26 : 1.64, -0.48, 0.28, 0.155, 0.095, ink3, 0, 0, broken ? -0.82 * s : 0.2 * s);
         light(
           0.77 * s,
           broken ? 1.26 : 1.64,
@@ -787,7 +818,7 @@
           '#8fbbdb',
           0,
           0,
-          broken ? -0.82 : 0.2 * s,
+          broken ? -0.82 * s : 0.2 * s,
         );
       }
       if (s === 1 || save.exhaust === 1) {
@@ -835,11 +866,18 @@
       for (let j = -1; j <= 1; j++)
         box(0, 1.239 - j * 0.019, 0.93 + j * 0.106, tailWidth * 0.55, 0.019, 0.028, silver, 0.19);
     }
-    if (a.damage)
-      for (let q = 0; q < 3; q++) box(0.2 + q * 0.038, 1.16, 1.217, 0.022, 0.135, 0.017, ink3, 0, 0, 0.43);
-
-    light(0, 1.096, 1.22, tailWidth * 0.79, 0.12, 0.062, a.hit ? '#ffe735' : '#ff0f43');
-    light(0, 1.12, 1.257, tailWidth * 0.63, 0.036, 0.025, '#ffd1c2');
+    for (const s of [-1, 1]) {
+      const level = s < 0 ? a.leftDamage : a.rightDamage;
+      const x = s * tailWidth;
+      if (level)
+        for (let q = 0; q < 3; q++)
+          box(x * (0.27 + q * 0.059), 1.075, 1.274, 0.029, 0.19, 0.023, q === 1 ? silver : ink3, 0, 0, s * 0.48);
+      if (level >= 2) box(x * 0.2, 1.096, 1.22, tailWidth * 0.39, 0.12, 0.062, ink3);
+      else {
+        light(x * 0.2, 1.096, 1.22, tailWidth * 0.39, 0.12, 0.062, a.braking ? '#fff159' : '#ff0f43');
+        light(x * 0.16, 1.12, 1.257, tailWidth * 0.31, 0.036, 0.025, '#ffd1c2');
+      }
+    }
     if (fast)
       for (let side of [-1, 1]) {
         box(side * 0.453, 1.18, 1.04, 0.48, 0.095, 0.35, tint, 0, -0.21 * side, 0.23 * side);
@@ -862,50 +900,15 @@
       tag('GEIST', 0, 2.18, 0, ice);
       return;
     }
-    if (fall > 0) {
-      for (let i = 0; i < 13; i++) {
-        const p = (phase * 4 + hash(i)) % 1;
-        light(
-          dir * (0.46 + p * 0.87),
-          0.08 + 0.38 * hash(i + 1),
-          0.78 + p * 1.95,
-          0.035,
-          0.043,
-          0.33,
-          hash(i) > 0.5 ? yellow : white,
-          0.1,
-          0.18,
-        );
-      }
-      if (save.helmet) {
-        part(
-          sphere,
-          -dir * fall * 1.98,
-          0.43 + Math.abs(Math.sin(phase * 13)) * 0.83,
-          0,
-          0.75,
-          0.76,
-          0.75,
-          tint,
-        );
-      }
-      setOrigin(
-        bx + dir * fall * 1.05,
-        y + fall * [1.35, 0.72, 1.88][a.crashType || 0],
-        -d,
-        yawA,
-        0,
-        dir * (a.crashType === 0 ? phase * TAU : fall * 0.69),
-      );
-    }
     const bob = Math.sin((a.z || 0) * 0.74) * speed * 0.00022;
     const torso = 1.55 + bob,
       move = 0.07 * Math.sin(worldTime * 7);
     for (let s of [-1, 1]) {
       const raised = Boolean(a.hand > 0 && (a.side === s || a.side === 2));
       const lift = raised ? handLift(a) : 0;
-      const hx = s * (fall ? 0.94 : .56 + .444 * lift),
-        hy = fall ? 1.94 : 1.32 + (.79 + move) * lift;
+      const bent = (s < 0 ? a.leftDamage : a.rightDamage) >= 2;
+      const hx = s * (.56 + .444 * lift),
+        hy = (bent ? 1.19 : 1.32) + (.79 + move) * lift;
       const elbowX = s * (.645 + .135 * lift),
         elbowY = 1.38 + (.29 + move) * lift;
       const handZ = -.283 + .443 * lift;
@@ -938,10 +941,10 @@
     for (let s of [-1, 1]) light(s * 0.151, torso + 0.064, 0.438, 0.347, 0.068, 0.039, white, 0, 0, s * 0.41);
     box(0, 1.255, 0.39, 0.639, 0.14, 0.181, ink3);
     const head = 2.191 + bob + 0.026 * Math.sin(worldTime * 4);
-    const turn = fall ? 1 : a.glance || 0;
-    const faceYaw = hero.replay ? view.rotation.y : 0;
+    const turn = clamp((a.glance || 0) - (impact?.yaw || 0) * 0.67, -1, 1);
+    const faceYaw = (hero.replay ? view.rotation.y : 0) + (impact?.yaw || 0);
     plate(
-      headKey(driver, turn, fall ? 0 : save.helmet, tint, isGhost ? 'ghost' : 'rider'),
+      headKey(driver, turn, save.helmet, tint, isGhost ? 'ghost' : 'rider'),
       0.17 * turn,
       head + 0.045,
       0.22,
@@ -951,14 +954,14 @@
       faceYaw,
       -0.093 * (a.lean || 0) - 0.1 * turn,
     );
-    if (fall) tag('★  ★  ★', 0, head + 0.824, 0.6, yellow);
+    if (impact && !impact.scrape) tag('★  ★', 0, head + 0.824, 0.6, yellow);
     if (!main) tag(names[driver] || 'Diana', 0, head + 0.83, 0.31, ice);
     if (a.damage >= 3) {
       for (let j = 0; j < 5; j++) {
-        let r = (worldTime * 1.3 + j * 0.2) % 1;
+        const r = reduced.matches ? j / 5 : (worldTime * 1.3 + j * 0.2) % 1;
         part(
           sphere,
-          0.53 + r * 0.45,
+          (a.damageSide || 1) * (0.53 + r * 0.45),
           0.66 + r * 0.86,
           0.61 + r * 0.78,
           0.11 + r * 0.129,
@@ -1004,7 +1007,7 @@
     const accel = clamp((0.53 * hero.speed) / 93 + (0.47 * hero.speed) / (maxSpeed() / 3.6), 0, 1.19);
     const throttle = clamp((hero.acceleration || 0) / 22, -1, 1);
     const compact = split && H < 525;
-    const impact = hero.crash && !reduced.matches ? 0.055 * hero.crash : 0;
+    const impact = (impactPose(hero)?.shake || 0) * 0.055;
     const narrow = W / H < 0.91;
     const extra = reduced.matches ? 0.43 : 1;
     view.aspect = W / H;
@@ -1022,7 +1025,7 @@
     view.rotation.x = -(compact ? 0.153 : narrow ? 0.121 : 0.143) - lift * 0.012 + throttle * 0.012 * extra;
     view.rotation.y = -0.007 * hero.lean;
     view.rotation.z = ((hero.lean || 0) * 0.042 + roadBend * 0.018) * extra;
-    if (hero.replay && !reduced.matches) {
+    if (hero.replay && !replaySource?.accident && isFinite(hero.len) && !reduced.matches) {
       // Orbit toward the inside of the lane for the photo finish.
       const swing = (hero.x > 0 ? -1 : 1) * (0.44 + 0.26 * Math.cos((hero.len - hero.z) * 0.022));
       view.position.set(

@@ -494,7 +494,7 @@ function how() {
     opened = !$('modal').hidden;
   dialog(
     'So spielst du',
-    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe macht Platz. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
+    '<p>Dein Motorrad beschleunigt von selbst. Fahre knapp an Autos vorbei oder bleib in ihrem Windschatten, um Wut zu sammeln.</p><h2>Tastatur · Gamepad</h2><p>← → oder A/D · linker Stick zum Lenken<br>↓ oder S · B zum Bremsen<br>Q / E · LB / RB für die linke oder rechte Hand<br>V halten · Schulterblick (im Duell M für Spieler 2)<br>H · X für die Hupe<br>W oder ↑ · Y für einen Wheelie<br>Leertaste · A für den Diana-Modus<br>P oder Esc · Start für Pause</p><p>Halte beide Gesten gleichzeitig für die doppelte Ansage. Die Hupe bittet um Platz, wenn die Nachbarspur frei ist. Jeder neu provozierte Fahrer erhöht die Combo. Fährt Ted mit, zeigst du ausschliesslich Daumen hoch. Das gibt Turboenergie und bremst niemanden. Bei 100 % Wut macht der Turbo kurz unverwundbar.</p><p>Weiche den Streckenhindernissen aus (+8) oder fahre mit angehobenem Vorderrad darüber (+25). Sammle drei Snacks für einen Bonus. Gelbe Rampen lassen dich über den Verkehr springen. Türkise Pfeile führen auf die schnelle Spur, grüne Tankstellen beheben Schäden. Regen und Schnee ändern die Lenkung. Mit R wechselst du den Radiosender.</p><p>Gelbe Pfeile kündigen Spurwechsel an. Bei roten Bremslichtern Abstand lassen und mit ↓, S oder der Bremstaste auf dem Bildschirm bremsen. Kratzer, kaputte Leuchten und Rauch verschwinden an der grünen Reparaturstation. Im Ergebnis zeigt U oder „Unfall ansehen“ den letzten Treffer in Zeitlupe. Mit Esc oder ▶▶ zurück.</p><p>Auf dem Handy mit dem linken Daumen weiterlenken und rechts einmal auf das Doppelsymbol tippen. Der Leuchtbalken zeigt, wann die Geste wieder bereit ist.</p>',
     opened
       ? () => {
           $('sheet').innerHTML = old;
@@ -696,7 +696,7 @@ function credits() {
             '.webp">',
         )
         .join('') +
-      '</div><p>Diana hat endlich ihren Parkplatz. Martin holt noch Burger. Lara hat für morgen früh einen Termin eingestellt. Und Ted? Der schläft auf dem Sattel.</p><h2>Spasswebsite</h2><p>Diana · Zwei Finger, keine Regeln<br>Martin · Burger GT XXL<br>Ted · Tuna Turbo<br>Lara · Executive RS</p>' +
+      '</div><p>Diana hat endlich ihren Parkplatz. Martin holt noch Burger. Lara hat für morgen früh einen Termin eingestellt. Und Ted? Der schläft auf dem Sattel.</p><h2>Nassfutter Studios</h2><p>Diana · Zwei Finger, keine Regeln<br>Martin · Burger GT XXL<br>Ted · Tuna Turbo<br>Lara · Executive RS</p>' +
       button('Zur Startlinie', 'home()', 'primary'),
     null,
   );
@@ -802,8 +802,7 @@ function updateRaceEnvironment(dt) {
       // Only non-construction events have a companion vehicle.
       const x = side * 1.5,
         z = g.z + distance + 22;
-      g.traffic = g.traffic.filter((a) => Math.abs(a.z - z) > 10 || Math.abs(a.x - x) > 0.75);
-      g.traffic.push({
+      roadTraffic.insert(g, {
         x,
         target: x,
         z,
@@ -819,7 +818,7 @@ function updateRaceEnvironment(dt) {
         sprint: 0,
         timer: 0,
         decided: true,
-      });
+      }, true);
     }
   }
   while (g.nextMarker < g.z + 270 && g.nextMarker < g.len - 48) {
@@ -843,7 +842,7 @@ function updateRaceEnvironment(dt) {
     } else if (m.kind === 'repair') {
       const damaged = g.damage > 0;
       roadShow.say('repair');
-      g.damage = 0;
+      g.damage = g.damageSide = g.leftDamage = g.rightDamage = 0;
       anger(18);
       notice(damaged ? 'WIEDER WIE NEU!' : 'VOLLGETANKT! +18', 1);
       tone(460, 0.16, 0.16);
@@ -861,31 +860,53 @@ function updateRaceEnvironment(dt) {
   g.markers = g.markers.filter((m) => !m.used && m.z > g.z - 12);
 }
 
-// Save only three seconds, with shallow copies of the mutable vehicles.
-// Replays never advance simulation, mutate the save or pay the prize again.
-function recordFrame(force) {
-  if (!force && g.t < g.recordAt) return;
-  g.recordAt = g.t + 1 / 30 - 1e-7;
+// A frame owns its actors. The time-trial ghost needs only nearby samples,
+// never the entire saved lap. No frame points back into a recording.
+function snapshot(r) {
+  const n = Math.floor(r.t * 5);
   const frame = {
-    ...g,
+    ...r,
     replay: true,
     recording: null,
+    accidentClip: null,
     trail: null,
-    ghost: g.ghost,
-    traffic: g.traffic.map((a) => ({ ...a })),
-    npc: g.npc.map((a) => ({ ...a })),
-    features: g.features.map((a) => ({ ...a })),
-    markers: g.markers.map((m) => ({ ...m })),
+    tips: { ...r.tips },
+    quips: { ...r.quips },
+    ghost: null,
   };
-  g.recording.push(frame);
-  if (g.recording.length > 91) g.recording.shift();
+  if (r.ghost?.[n + 1]) {
+    frame.ghost = { [n]: [...r.ghost[n]], [n + 1]: [...r.ghost[n + 1]] };
+    if (r.ghost[n + 2]) frame.ghost[n + 2] = [...r.ghost[n + 2]];
+  }
+  for (const key of ['traffic', 'npc', 'features', 'markers']) frame[key] = r[key].map(a => ({ ...a }));
+  return frame;
 }
-let replaySource = null,
-  replayCursor = 0;
-function watchReplay() {
+function recordFrame(force, peer = null) {
+  const at = Math.max(g.crashAt, peer?.crashAt ?? -10);
+  if (g.t < 0 || (!force && g.t < g.recordAt && g.t !== at)) return;
+  const frames = g.recording;
+  if (frames.at(-1)?.t === g.t) return;
+  g.recordAt = g.t + 1 / 30 - 1e-7;
+  frames.push({ rider: snapshot(g), peer: peer && snapshot(peer), t: g.t });
+  if (frames.length > 92) frames.shift();
+  // Keep the last incident even if the finish is minutes later.
+  if (at >= 0 && at !== g.savedImpact && (force || g.t - at >= 1.45)) {
+    g.accidentClip = frames.slice();
+    g.savedImpact = at;
+  }
+}
+function replayButtons(photo = false) {
+  const accident = g.accidentClip;
+  const separate = accident && (photo || accident.at(-1).t < g.t - 0.5);
+  return (accident ? button('Unfall ansehen · U', 'watchReplay(true)') : '') +
+    ((!accident || separate) && g.recording.length > 4
+      ? button(photo ? 'Fotofinish · Zeitlupe' : 'Letzte Sekunden ansehen', 'watchReplay()') : '');
+}
+let replaySource = null;
+function watchReplay(accident = false) {
   if (state !== 'result' || !g?.recording?.length) return;
-  replaySource = g;
-  replayCursor = 0;
+  const frames = (accident && g.accidentClip) || g.recording;
+  replaySource = { rider: g, peer: window.duelPeer, frames, cursor: frames[0].t, index: 0, accident };
   state = 'replay';
   $('race').dataset.replay = 'true';
   $('modal').hidden = true;
@@ -893,13 +914,13 @@ function watchReplay() {
   $('touch').hidden = true;
   $('race').querySelector('button').textContent = '▶▶';
   $('race').querySelector('button').setAttribute('aria-label', 'Zur Wertung');
-  g = replaySource.recording[0];
-  hud();
+  replayStep(0);
 }
 function stopReplay() {
   if (!replaySource) return;
   state = 'result';
-  g = replaySource;
+  g = replaySource.rider;
+  window.duelPeer = replaySource.peer;
   delete $('race').dataset.replay;
   replaySource = null;
   $('modal').hidden = false;
@@ -908,25 +929,34 @@ function stopReplay() {
   $('race').querySelector('button').setAttribute('aria-label', 'Pause');
   hud();
 }
+function replayRider(a, b, u) {
+  const r = { ...a };
+  if (!b) return r;
+  for (const field of ['x', 'z', 'lean', 't', 'jump', 'hand', 'glance'])
+    r[field] = mix(a[field], b[field], u);
+  // Discrete contact, light and damage changes happen on the recorded tick.
+  if (a.crashAt === b.crashAt) {
+    r.crash = mix(a.crash, b.crash, u);
+    r.speed = mix(a.speed, b.speed, u);
+  }
+  for (const key of ['traffic', 'npc']) {
+    r[key] = a[key].map(car => {
+      const next = b[key].find(other => car.id ? other.id === car.id : other.uid === car.uid);
+      return next ? { ...car, x: mix(car.x, next.x, u), z: mix(car.z, next.z, u) } : car;
+    });
+  }
+  return r;
+}
 function replayStep(dt) {
   if (!replaySource) return;
-  const frames = replaySource.recording;
-  replayCursor += dt * 15;
-  if (replayCursor >= frames.length) {
-    stopReplay();
-    return;
-  }
-  const n = Math.floor(replayCursor),
-    a = frames[n],
-    b = frames[n + 1];
-  g = a;
-  if (b) {
-    const u = replayCursor - n;
-    g = { ...a };
-    for (const field of ['x', 'z', 'speed', 'lean', 't', 'jump', 'crash', 'hand'])
-      g[field] = mix(a[field], b[field], u);
-    g.npc = a.npc.map((car, j) => ({ ...car, x: mix(car.x, b.npc[j].x, u), z: mix(car.z, b.npc[j].z, u) }));
-  }
+  const src = replaySource, frames = src.frames;
+  src.cursor += dt * 0.5;
+  if (src.cursor > frames.at(-1).t + 0.08) return stopReplay();
+  while (frames[src.index + 1]?.t <= src.cursor) src.index++;
+  const a = frames[src.index], b = frames[src.index + 1];
+  const u = b ? (src.cursor - a.t) / (b.t - a.t) : 0;
+  g = replayRider(a.rider, b?.rider, u);
+  if (a.peer) window.duelPeer = replayRider(a.peer, b?.peer, u);
   hud();
 }
 
@@ -967,6 +997,7 @@ function start(mode, i) {
     lives: 3,
     traffic: [],
     next: 64,
+    trafficId: 0,
     seed: (i + 1) * 4381,
     npc: [],
     note: '',
@@ -978,7 +1009,13 @@ function start(mode, i) {
     passes: 0,
     first: false,
     crash: 0,
-    crashType: 0,
+    crashType: '',
+    crashAt: -10,
+    crashDir: 0,
+    crashDuration: 0,
+    damageSide: 0,
+    leftDamage: 0,
+    rightDamage: 0,
     weather: districts[i].weather[0],
     daylight: districts[i].light,
     event: '',
@@ -1077,7 +1114,7 @@ function notice(s, d = 1.45) {
 }
 function finish() {
   if (state !== 'play') return;
-  const { mode, i, t, z } = g;
+  const { mode, i } = g, z = g.finalZ ?? g.z, t = g.finalTime ?? g.t;
   const order = [...g.npc, { id: 'diana', z, finish: t }].sort((a, b) => {
     if (a.finish == null && b.finish == null) return b.z - a.z;
     return (a.finish ?? Infinity) - (b.finish ?? Infinity);
@@ -1092,7 +1129,7 @@ function finish() {
   const photo = mode !== 'chase' && g.npc.some((a) => Math.abs(a.z - g.z) < 12);
   if (photo && won) save.photoWins++;
   if (won && mode === 'chase') save.chases++;
-  if (mode !== 'endless') recordFrame(true);
+  recordFrame(true);
   const prize = Math.floor(z / 24) + g.passes * 5 + g.bestCombo * 8 + (won ? 300 : best ? 100 : 60);
   save.coins += prize;
   if (mode === 'endless') save.longest = Math.max(save.longest, Math.floor(z));
@@ -1170,9 +1207,7 @@ function finish() {
         : g.npc.length
           ? '<div class="standings">' + standings + '</div>'
           : '') +
-      (g.recording.length > 4
-        ? button(photo ? 'Fotofinish · Zeitlupe' : 'Letzte Sekunden ansehen', 'watchReplay()')
-        : '') +
+      replayButtons(photo) +
       (end
         ? button('Zum Finale', 'credits()', 'primary')
         : won && mode === 'career'
@@ -1243,7 +1278,7 @@ function reactToHand(both) {
           tone(310, 0.17, 0.13, 'square', 0.42);
           break;
         case 1:
-          a.target = clamp(a.x + (a.x >= g.x ? 1 : -1), -1.5, 1.5);
+          roadTraffic.request(g, a, a.x >= g.x ? 1 : -1);
           a.brakeTime = 0.8;
           break;
         case 2:
@@ -1321,6 +1356,7 @@ function triggerHand(k) {
   }
 }
 function action(k) {
+  if (state === 'result' && k === 'KeyU' && g?.accidentClip) return watchReplay(true);
   if (state === 'replay') {
     if (['Escape', 'Space', 'KeyP', 'Enter'].includes(k)) stopReplay();
     return;
@@ -1336,7 +1372,7 @@ function action(k) {
     else if (state === 'result') home();
     return;
   }
-  if (state !== 'play' || g.t < 0) return;
+  if (state !== 'play' || g.t < 0 || g.lives === 0) return;
   if (k === 'BothHands' || k === 'KeyQ' || k === 'KeyE') triggerHand(k);
   if (k === 'KeyH' && !g.horn) {
     g.horn = 1.6;
@@ -1344,10 +1380,9 @@ function action(k) {
     honk();
     for (const a of g.traffic)
       if (!pickups.includes(a.kind) && a.z > g.z && a.z < g.z + 50) {
-        a.target = clamp(a.x + (a.x >= g.x ? 1 : -1), -1.65, 1.65);
+        roadTraffic.request(g, a, a.x >= g.x ? 1 : -1);
         a.signal = 1;
         a.reaction = a.kind === 9 ? 'MUUUH!' : roadShow.pick('horn');
-        a.blink = 0;
       }
   }
   if ((k === 'KeyW' || k === 'ArrowUp') && !g.wheel && g.speed > 12) {
@@ -1372,32 +1407,81 @@ function action(k) {
 function anger(n) {
   if (!g.boost) g.rage = Math.min(100, g.rage + n);
 }
+function contactWidth(a) {
+  return a.kind === 8 ? 0.36 : [2, 3, 4, 10, 11, 12, 13].includes(a.kind) ? 0.54 : 0.48;
+}
+function impactLabel(r) {
+  if (!r.damage || r.t - r.crashAt > 1.5 || !r.crashType) return '';
+  const side = r.contactSide < 0 ? ' LINKS' : r.contactSide > 0 ? ' RECHTS' : '';
+  return { scrape: 'STREIFER', rear: 'AUFFAHRUNFALL', spin: 'DREHER' }[r.crashType] + side;
+}
 function hit(a) {
-  if (g.hit || g.boost || g.friendTime || g.jump > 0.55) return;
+  if (g.replay || a.contact || g.hit || g.boost || g.friendTime || g.jump > 0.55 || pickups.includes(a.kind)) return;
+  const dx = a.x - g.x, dz = a.z - g.z;
+  const overlap = 1 - Math.abs(dx) / contactWidth(a);
+  const relative = g.speed - a.speed, lateral = (g.vx || 0) - (a.vx || 0);
+  const closing = Math.hypot(relative, lateral * 3.68);
+  const side = Math.abs(dx) < 0.04 ? 0 : Math.sign(dx);
+  const oblique = overlap < 0.69 || (side && Math.abs(lateral) > 2.1);
+  const type = overlap < 0.25 || closing < 5 ? 'scrape' : oblique && closing >= 17 ? 'spin' : 'rear';
+  const fromBehind = dz < 0 && relative < 0;
+  const cutIn = side && (a.vx || 0) * side < -0.35;
+  g.crashType = type;
+  g.crashAt = g.t;
+  g.crashZ = g.z;
+  g.crashDir = -side || 0;
+  g.contactSide = g.damageSide = side;
+  g.crashDuration = g.crash = { scrape: 0.43, rear: 0.78, spin: 1.32 }[type];
   g.damage = Math.min(3, g.damage + 1);
+  if (side <= 0) g.leftDamage = g.damage;
+  if (side >= 0) g.rightDamage = g.damage;
+  g.hit = [2.9, 2.35, 1.95][g.difficulty];
+  // Transfer forward momentum once. Friction then acts over the slide,
+  // independently of camera shake, frame rate and the chosen graphics mode.
+  const impulse = Math.min(12, Math.abs(relative) * (type === 'scrape' ? 0.06 : 0.44));
+  if (fromBehind) {
+    g.speed += impulse;
+    a.speed = Math.max(0, a.speed - impulse);
+  } else {
+    g.speed = Math.max(0, g.speed - impulse);
+    roadTraffic.push(g, a, impulse * (contactWidth(a) > 0.5 ? 0.56 : 1));
+    if (type === 'rear' && dz >= 0) g.speed = Math.min(g.speed, Math.max(0, a.speed - 2));
+    if (type === 'spin' && dz >= 0) g.speed = Math.min(g.speed, a.speed + 2);
+  }
+  const friction = { scrape: 0.08, rear: 0.35, spin: 0.64 }[type];
+  g.skid = Math.min(g.speed * 0.65, closing * friction, fromBehind ? impulse * 0.6 : 20);
+  g.hitSpeed = g.speed;
+  a.contact = true;
+  a.damageSide = -side;
+  a.damage = type === 'scrape' ? 1 : 2;
+  a.brakeTime = Math.max(a.brakeTime || 0, g.crash);
+  a.brake = true;
+  // Latch the local group until it has separated. Only two nearby followers
+  // react directly; normal following distances propagate the brake wave.
+  let followers = 0;
+  for (const b of [...g.traffic, ...g.npc]) {
+    if (pickups.includes(b.kind) || Math.abs(b.z - g.z) > 16) continue;
+    b.contact = true;
+    if (b === a || b.z > a.z || Math.abs(b.x - a.x) > 0.85 || followers >= 2) continue;
+    b.brakeTime = Math.max(b.brakeTime || 0, 0.88);
+    followers++;
+  }
   for (const other of g.npc)
     if (other.id === 'ted') {
       other.concern = 2.1;
       other.signal = 2.1;
       other.reaction = 'ALLES GUT? ♥';
     }
-  g.hit = [2.9, 2.35, 1.95][g.difficulty];
-  g.speed *= [0.6, 0.4, 0.25][g.difficulty];
-  g.crash = 1.35;
-  roadShow.say('crash', g.driver || 'diana', 4);
-  g.crashType = Math.floor(random() * 3);
-  g.hand = 0;
-  g.side = 0;
-  g.wheel = 0;
-  g.comboEnd = 0;
-  if (g.mode === 'endless') g.lives--;
+  g.hand = g.side = g.wheel = g.comboEnd = 0;
+  if (g.mode === 'endless' && --g.lives === 0) {
+    g.finalZ = g.z;
+    g.finalTime = g.t;
+  }
   anger(6);
-  noise(0.25, 0.48);
-  tone(155, 0.22, 0.21, 'triangle', 0, 38);
-  notice(
-    a.id === 'martin' ? 'LEG DE BURGER WEG!' : a.id === 'ted' ? 'ALLES GUT, TED!' : 'HEI! SPINNSCH?!',
-    1,
-  );
+  roadShow.accident(a, type, fromBehind || cutIn);
+  noise(type === 'scrape' ? 0.16 : 0.25, type === 'scrape' ? 0.18 : 0.42, side * 0.5);
+  if (type !== 'scrape') tone(155, 0.22, 0.21, 'triangle', 0, 38);
+  notice(impactLabel(g), 1.35);
 }
 const trafficPools = [
   [0, 1, 2, 3, 5, 8, 11, 12],
@@ -1419,7 +1503,7 @@ function spawnTraffic() {
     if (kind === 13 && !g.friendly) kind = 10;
     const pace = [18, 16, 14, 13, 10, 23, 0, 0, 21, 1, 13, 14, 15, 14];
     const speed = pace[kind] + (kind === 9 ? 0 : random() * 8);
-    g.traffic.push({
+    roadTraffic.insert(g, {
       x,
       target: x,
       z: g.next,
@@ -1438,44 +1522,10 @@ function spawnTraffic() {
     const spacing = g.difficulty === 0 ? 1.38 : g.difficulty === 1 ? 1.15 : 1;
     g.next += (43 + random() * 30 - density * 1.65) * spacing;
   }
-  g.traffic = g.traffic.filter((a) => a.z > g.z - 30 && a.z < g.z + 550);
+  g.traffic = g.traffic.filter((a) => !a.collected && a.z > g.z - 30 && a.z < g.z + 550);
 }
 function updateTraffic(a, dt) {
-  a.signal = Math.max(0, a.signal - dt);
-
-  if (pickups.includes(a.kind)) return;
-  const dist = a.z - g.z;
-  // Schedule one manoeuvre per driver at a safe sight distance. Indicators
-  // appear before the lane change, even at the fastest bike's top speed.
-  const site = g.features.find((b) => b.prop === 'cones' && b.z - a.z > 0 && b.z - a.z < 75);
-  if (site && Math.sign(a.x) === Math.sign(site.x) && Math.abs(a.x) > 0.85) {
-    a.decided = true;
-    a.blink = 0;
-    a.target = Math.sign(site.x) * 0.5;
-  }
-  if (!a.decided && dist < Math.max(70, g.speed * 2.5)) {
-    a.decided = true;
-    if (a.eventRoll < [0.12, 0.19, 0.24][g.difficulty] || a.kind === 9) {
-      a.blink = a.x <= -1 ? 1 : a.x >= 1 ? -1 : a.eventRoll < 0.12 ? 1 : -1;
-      a.timer = 0.85;
-    } else if (a.eventRoll > [0.95, 0.91, 0.87][g.difficulty]) a.brakeTime = 1.6;
-  }
-  if (a.blink && (a.timer -= dt) < 0) {
-    const target = clamp(a.x + a.blink, -1.5, 1.5);
-    if (
-      dist > 21 &&
-      !g.traffic.some((b) => b !== a && Math.abs(b.z - a.z) < 17 && Math.abs(b.x - target) < 0.8)
-    )
-      a.target = target;
-    a.blink = 0;
-  }
-  a.brakeTime = Math.max(0, a.brakeTime - dt);
-  a.sprint = Math.max(0, a.sprint - dt);
-  a.brake = a.brakeTime > 0;
-  const wanted = a.brake ? a.base * 0.54 : a.sprint ? Math.max(a.base * 1.4, g.speed * 1.06) : a.base;
-  a.speed = mix(a.speed, wanted, dt * (a.brake ? 3.4 : 2.1));
-  a.z += a.speed * dt;
-  a.x = mix(a.x, a.target, dt * (a.kind === 9 ? 1.2 : 2.4));
+  roadTraffic.update(a, dt);
 }
 function updateRival(a, dt) {
   a.daze = Math.max(0, a.daze - dt);
@@ -1484,13 +1534,14 @@ function updateRival(a, dt) {
   a.sequence -= dt;
   a.signal = Math.max(0, a.signal - dt);
   a.skill = Math.max(0, (a.skill || 0) - dt);
-  if (a.sequence < 0) {
+  if (a.sequence < 0 && !a.concern && !a.contact) {
     a.sequence = 6 + random() * 5;
     a.skill = a.id === 'lara' ? 2.3 : a.id === 'ted' ? 1.25 : 1.8;
     a.signal = a.skill;
     a.reaction = { martin: 'BURGERBOOST!', ted: 'ZOOMIES!', lara: 'VORTRITT!' }[a.id];
     if (a.id !== 'lara' && a.z > g.z + 30 && a.z < g.z + 130) {
       g.traffic.push({
+        uid: ++g.trafficId,
         x: a.x,
         target: a.x,
         z: a.z - 3,
@@ -1521,17 +1572,25 @@ function updateRival(a, dt) {
     g.mode === 'chase'
       ? ([0.72, 0.8, 0.86][g.difficulty] * maxSpeed()) / 3.6 + burst + clamp((g.z - a.z - 45) * 0.064, -2, 12)
       : pace + burst + clamp((g.z - a.z) * 0.018, -3, 5);
-  a.speed = mix(a.speed, a.daze ? target * 0.48 : target, dt * (a.daze ? 2 : 0.66));
-  a.z += a.speed * dt;
-  if (a.z >= g.len && a.finish == null) a.finish = g.t;
   let destination = Math.sin(a.z / (a.id === 'ted' ? 49 : 115) + a.turn * 2) * 1.37;
   if (a.id === 'lara') {
     destination = -bend(a.z + 45, g.i) * 1.23;
     if (a.skill) destination = g.x > 0 ? -1.35 : 1.35;
   }
   if (a.id === 'martin' && a.skill) destination = 1.5;
-  if (g.mode === 'chase') destination = g.x;
-  a.x = mix(a.x, destination, dt * (a.id === 'ted' ? 3.1 : 1.65));
+  a.brakeTime = Math.max(0, (a.brakeTime || 0) - dt);
+  let blocked = false;
+  if (g.mode === 'chase') {
+    a.vx = a.brakeTime ? 0 : (g.x - a.x) * 1.65;
+    a.x += a.vx * dt;
+  } else blocked = roadTraffic.rival(g, a, destination, dt);
+  a.brake = blocked || a.brakeTime > 0 || a.daze > 0;
+  a.brakeAge = a.brake ? (a.brakeAge || 0) + dt : 0;
+  if (a.brakeTime || blocked) a.speed = Math.max(0, a.speed - (a.brakeAge > 0.16 ? 22 * dt : 0));
+  else if (!a.brake || a.brakeAge > 0.16)
+    a.speed = mix(a.speed, a.daze ? target * 0.48 : target, dt * (a.daze ? 2 : 0.66));
+  a.z += a.speed * dt;
+  if (a.z >= g.len && a.finish == null) a.finish = g.t;
 }
 // Turn the torso and head together. Keep the pose in race time for replay and pause.
 function turnHead(rider, target, dt) {
@@ -1554,7 +1613,7 @@ function shoulderLook(dt) {
   }
 }
 function simulate(dt) {
-  if (g.finished) return;
+  if (g.finished || g.replay) return;
   const prev = g.t;
   g.t += dt;
   shoulderLook(dt);
@@ -1567,24 +1626,29 @@ function simulate(dt) {
     tone(820, 0.25, 0.25);
   }
   for (const p of ['hit', 'boost', 'hand', 'wheel', 'horn', 'cool', 'crash']) g[p] = Math.max(0, g[p] - dt);
-  updateRaceEnvironment(dt);
+  if (g.lives) updateRaceEnvironment(dt);
+  const oldX = g.x;
+  const slide = g.crash ? g.crash / g.crashDuration : 0;
+  const control = 1 - slide * (g.crashType === 'spin' ? 0.95 : 0.35);
   const steer = Number(held('ArrowRight') || held('KeyD')) - Number(held('ArrowLeft') || held('KeyA'));
   if (steer) g.help = 1;
   g.lean = mix(
     g.lean,
-    steer,
+    steer * control,
     Math.min(1, dt * (g.weather === 'snow' ? 10 : g.weather === 'rain' || g.weather === 'storm' ? 12 : 15)),
   );
   g.x = clamp(
     g.x +
       dt *
-        (g.lean * (4.1 + save.grades[1] * 0.23) * bikes[save.bike][3] * (g.wheel > 1 ? 0.64 : 1) -
+        (slide * g.crashDir * (g.crashType === 'spin' ? 0.86 : 0.46) +
+          g.lean * control * (4.1 + save.grades[1] * 0.23) * bikes[save.bike][3] * (g.wheel > 1 ? 0.64 : 1) -
           bend(g.z, g.i) * g.speed * 0.014),
     -2.08,
     2.08,
   );
-  const braking = held('ArrowDown') || held('KeyS'),
-    off = Math.abs(g.x) > 1.91;
+  g.vx = (g.x - oldX) / dt;
+  const braking = held('ArrowDown') || held('KeyS'), off = Math.abs(g.x) > 1.91;
+  g.braking = braking;
   const oldSpeed = g.speed;
   // Until the player takes the handlebars, ease off in sharp bends. This
   // keeps the automatic throttle from winning unattended races.
@@ -1605,6 +1669,10 @@ function simulate(dt) {
     0,
     Math.max(vmax, g.speed),
   );
+  if (slide && !g.boost && !g.friendTime) {
+    const coast = g.hitSpeed - g.skid * (1 - slide * slide);
+    g.speed = braking ? Math.min(g.speed, coast) : Math.min(oldSpeed, coast);
+  }
   g.acceleration = mix(g.acceleration, (g.speed - oldSpeed) / dt, Math.min(1, dt * 12));
   g.z += g.speed * dt;
   const engineLoad = (g.speed * 3.6) / maxSpeed();
@@ -1612,23 +1680,41 @@ function simulate(dt) {
   g.rpm = clamp(0.18 + 0.79 * (engineLoad * 5.8 - g.gear + 1), 0.18, 1);
   if (g.mode === 'time' && g.trail.length <= Math.floor(g.t * 5) && g.trail.length < 4500)
     g.trail.push([Math.round(g.z * 10) / 10, Math.round(g.x * 100) / 100]);
-  roadShow.step(dt);
-  spawnTraffic();
+  if (g.lives) {
+    roadShow.step(dt);
+    spawnTraffic();
+    roadTraffic.stagger(g);
+  }
   for (const a of g.traffic) updateTraffic(a, dt);
   for (const a of g.npc) updateRival(a, dt);
+  if (!g.lives) {
+    // Let the last impact play out without collecting anything after death.
+    if (g.crash) recordFrame(false);
+    else finish();
+    return;
+  }
   g.near = 0;
   for (const a of [...g.traffic, ...g.npc]) {
     const d = a.z - g.z,
       dx = Math.abs(a.x - g.x);
 
+    if (pickups.includes(a.kind)) {
+      roadShow.resolve(a, d, dx);
+      continue;
+    }
     if (d > 4 && d < 23 && dx < 0.42 && a.speed > 0) g.near = 1;
-    const wide = [2, 3, 4, 10, 11, 12, 13].includes(a.kind);
-    if (Math.abs(d) < (wide ? 3.25 : 2.35) && dx < (a.kind === 8 ? 0.36 : wide ? 0.54 : 0.48)) hit(a);
+    const width = contactWidth(a);
+    if (a.contact && !g.hit && Math.abs(d) > 20) a.contact = false;
+    if (Math.abs(d) < (width > 0.5 ? 3.25 : 2.35) && dx < width) {
+      if (g.hit) a.contact = true;
+      else hit(a);
+      if (!g.lives) break;
+    }
     if (d < 0 && !a.passed) {
       a.passed = true;
       if (a.id) roadShow.say({ martin: 'passMart', ted: 'passTed', lara: 'passLara' }[a.id], a.id, 2);
       if (a.kind === 9 && dx < 1.6) roadShow.say('cow');
-      if (dx < 0.95 && dx > (wide ? 0.54 : 0.48) && !g.hit) {
+      if (dx < 0.95 && dx > width && !g.hit && !a.contact) {
         if (g.t > g.glanceUntil + 0.75 && !g.hand && !held('KeyV')) {
           g.glanceSide = a.x < g.x ? -1 : 1;
           g.glanceUntil = g.t + 0.72;
@@ -1656,7 +1742,7 @@ function simulate(dt) {
       }
     }
   }
-  if (g.near) anger(dt * 6);
+  if (g.near && g.lives) anger(dt * 6);
   // When Martin is close the chase counter doubles as a warning horn.
   if (g.mode === 'chase') {
     const gap = g.z - g.npc[0].z;
@@ -1672,8 +1758,8 @@ function simulate(dt) {
     return;
   }
   if (g.mode === 'chase' && g.npc[0].z >= g.z - 1.65) g.caught = true;
-  if (g.mode !== 'endless') recordFrame(false);
-  if (g.caught || g.z >= g.len || (g.mode === 'endless' && g.lives <= 0)) finish();
+  if (g.caught || g.z >= g.len) finish();
+  else recordFrame(false);
 }
 function cue() {
   if (!g.help && g.difficulty < 2 && g.t > 3) return '◀  LENKEN  ▶';
@@ -1734,16 +1820,16 @@ function hud() {
   $('note').classList.toggle('warning', !!hint);
   $('note').textContent =
     state === 'replay'
-      ? 'ZIELKAMERA · 0.5x'
+      ? impactLabel(g) || (replaySource.accident ? 'UNFALL · 0.5x' : 'ZIELKAMERA · 0.5x')
       : g.t <= 0
         ? Math.ceil(-g.t)
-        : hint || (g.until > g.t ? g.note : cue());
+        : impactLabel(g) || hint || (g.until > g.t ? g.note : cue());
 }
 function press(k, on) {
   if (on === !!keys[k]) return;
   keys[k] = on;
   if (on) {
-    if (g && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(k)) g.help = 1;
+    if (state === 'play' && g && ['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(k)) g.help = 1;
     action(k);
   }
 }

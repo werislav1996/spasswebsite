@@ -59,7 +59,7 @@ root.installDistrict=function(MC){
    if(s.serviceStop||s.vault)return 'Einen Moment bitte.';
    if(['classic','returnCar'].includes(s.mission.phase))return 'Bring zuerst den Oldtimer zurück.';
    if(s.tour)return 'Schliess den Ausflug ab oder beende ihn im Pausenmenü.';
-   if(s.work||s.outing||s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
+   if(s.night?.active||s.work||s.outing||s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
    return ''
  }
  function label(s){
@@ -80,6 +80,7 @@ root.installDistrict=function(MC){
    if(!g||reason||car?.speed>45||g.id==='ferry'&&!A.ferryOpen(s)){
      game.msg(reason|| (car?.speed>45?'Bitte anhalten':'Warte, bis die Rampe offen ist.'));return false
    }
+   MC.Encounters.clear(game);
    if(!s.offmap){s.offmap=A.world();fleet(s)}
    const dest=s.oldTown?g.main:g.old,angle=g.id==='ferry'?-Math.PI/2:s.oldTown?0:Math.PI;
    const point=MC.Layout.arrival(s,car,dest,angle);

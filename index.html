@@ -1,181 +1,288 @@
 <!doctype html>
-<html lang="de">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Spasswebsite</title>
-    <link rel="stylesheet" href="assets/catalog.css">
-    <script src="assets/catalog.js" defer></script>
-  </head>
-  <body>
-    <div class="showcase">
-      <header class="site-header shell">
-        <h1>Spasswebsite</h1>
-        <nav aria-label="Hauptnavigation">
-          <a href="#spiele">Spiele</a>
-          <a href="#extras">Extras</a>
-        </nav>
-      </header>
-
-      <section class="favorites shell" aria-labelledby="favorites-title">
-        <h2 id="favorites-title">Favoriten</h2>
-        <ul class="favorite-grid" role="list">
-          <li>
-            <a class="project favorite" href="martin-city.html">
-              <img class="project-image" src="martin-city/crew.png"
-                width="1672" height="941" alt="" decoding="async">
-              <span class="project-copy">
-                <span class="project-title">Grand Ted Auto</span>
-                <span class="project-arrow" aria-hidden="true">→</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a class="project favorite" href="martin-kart.html">
-              <img class="project-image" src="assets/thumbnails/martin-kart.webp"
-                width="1672" height="941" alt="" decoding="async">
-              <span class="project-copy">
-                <span class="project-title">Martin Kart</span>
-                <span class="project-arrow" aria-hidden="true">→</span>
-              </span>
-            </a>
-          </li>
-          <li>
-            <a class="project favorite" href="federjagd/">
-              <img class="project-image" src="assets/thumbnails/moorhuhn-ted-redemption.webp"
-                width="1672" height="941" alt="" decoding="async">
-              <span class="project-copy">
-                <span class="project-title">Moorhuhn: Ted Redemption</span>
-                <span class="project-arrow" aria-hidden="true">→</span>
-              </span>
-            </a>
-          </li>
-        </ul>
-      </section>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nassfutter Studios</title>
+  <meta name="description" content="Grosse Spiele. Kleine Pfoten. Fragwürdige Entscheidungen. Spiele mit Ted, Martin, Diana und Lara direkt im Browser.">
+  <meta property="og:title" content="Nassfutter Studios">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_CH">
+  <meta property="og:description" content="Von Menschen entwickelt. Von einem Kater genehmigt.">
+  <meta property="og:image" content="https://werislav1996.github.io/spasswebsite/assets/studio/vorschau.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Ted, der Geschäftsführer von Nassfutter Studios, an seinem Schreibtisch">
+  <meta name="theme-color" content="#131416">
+  <link rel="icon" type="image/png" href="assets/studio/favicon.png">
+  <link rel="preload" href="assets/fonts/barlow-condensed-800.woff2" as="font" type="font/woff2" crossorigin>
+  <script>
+    try {
+      const theme = localStorage.getItem("nassfutter.theme");
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+    } catch { /* Ohne lokalen Speicher gilt die Systemeinstellung. */ }
+  </script>
+  <link rel="stylesheet" href="assets/catalog.css?v=studio1">
+  <script src="assets/catalog.js?v=studio1" defer></script>
+</head>
+<body id="oben">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.7" cy="10.7" r="7.4"/><path d="m16.4 16.4 5 5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14A9.1 9.1 0 0 1 10 3.2 9.1 9.1 0 1 0 20.8 14Z"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.6 5.8a5.4 5.4 0 0 0-7.7 0l-.9 1-.9-1a5.4 5.4 0 1 0-7.7 7.7L12 21l8.6-7.5a5.4 5.4 0 0 0 0-7.7Z"/></symbol>
+    <symbol id="i-dice" viewBox="0 0 24 24"><g transform="rotate(-13 12 12)"><rect x="3.5" y="3.5" width="17" height="17" rx="3.2"/><path stroke-width="2.9" d="M8 8h.01M16 16h.01M12 12h.01M8 16h.01M16 8h.01"/></g></symbol>
+    <symbol id="i-crown" viewBox="0 0 24 24"><path d="m2 6 5.5 4L12 3l4.5 7L22 6l-2 11H4ZM5 21h14"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><ellipse cx="3.4" cy="10" rx="2.45" ry="3.6" transform="rotate(-19 3.4 10)"/><ellipse cx="8.7" cy="5.6" rx="2.6" ry="3.8"/><ellipse cx="15.3" cy="5.6" rx="2.6" ry="3.8"/><ellipse cx="20.6" cy="10" rx="2.45" ry="3.6" transform="rotate(19 20.6 10)"/><path d="M4 19c0-2 4-9 8-9s8 7 8 9c0 6-6 2-8 2s-8 4-8-2Z"/></g></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.2a1 1 0 0 1 1.55-.83l12 7.8a1 1 0 0 1 0 1.66l-12 7.8A1 1 0 0 1 6 19.8Z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="i-games" viewBox="0 0 24 24"><path d="M8 5h8c3.8 0 5 4.6 6 10.8.5 3.5-2.8 4.6-4.7 2.6L15 16H9l-2.3 2.4c-1.9 2-5.2.9-4.7-2.6C3 9.6 4.2 5 8 5Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 7h8m5 0h5M3 17h3m5 0h10"/><circle cx="13.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></symbol>
+  </svg>
+  <a class="skip" href="#spiele">Direkt zu den Spielen</a>
+  <header>
+    <div class="site-header shell">
+      <h1><button class="brand" id="brand" aria-label="Nassfutter Studios" title="Geschäftsleitung">
+        <img src="assets/studio/ted.webp" width="64" height="64" alt="">
+        <span>Nassfutter <small>Studios</small></span><svg class="icon" aria-hidden="true"><use href="#i-paw"/></svg>
+      </button></h1>
+      <nav aria-label="Hauptnavigation">
+        <a href="#spiele" data-view="spiele">Spiele</a>
+        <a href="#spielereihen" data-view="spielereihen">Spielereihen</a>
+        <a href="#favoriten" data-view="favoriten">Favoriten</a>
+        <a href="#extras" data-view="extras">Extras &amp; Unsinn</a>
+      </nav>
+      <div class="tools">
+        <button id="open-search" class="round" aria-controls="game-search" aria-expanded="false" aria-label="Suche öffnen"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button>
+        <form id="game-search" class="search" role="search" action="#spiele">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>
+          <input type="search" id="search-input" name="suche" aria-label="Spiele suchen" placeholder="Welches Chaos darf es heute sein?" autocomplete="off" enterkeyhint="search">
+          <button type="button" id="close-search" aria-label="Suche zurücksetzen und schliessen"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+        </form>
+        <button class="round" id="theme" aria-label="Farbschema wechseln"><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></button>
+      </div>
     </div>
-
-    <main class="shell">
-      <section id="spiele" aria-labelledby="games-title">
-        <div class="library-header">
-          <h2 id="games-title">Spiele</h2>
-          <div class="search" id="game-search" role="search" aria-label="Spiele durchsuchen" hidden>
-            <input id="search-input" type="search" aria-label="Spiel suchen"
-              placeholder="Spiel suchen …" autocomplete="off">
+  </header>
+  <main>
+    <section class="hero" aria-label="Das Studio">
+      <img class="office" src="assets/studio/chef.webp" srcset="assets/studio/chef-small.webp 900w, assets/studio/chef.webp 1840w"
+        sizes="(max-width: 650px) 125vw, 73vw" alt="Geschäftsführer Ted am Schreibtisch mit Futterdose und Spielcontroller" width="1840" height="736" fetchpriority="high">
+      <div class="shell">
+        <h2>Grosse Spiele. Kleine Pfoten. <em>Fragwürdige Entscheidungen.</em></h2>
+        <p>Von Menschen entwickelt. Von einem Kater genehmigt.</p>
+        <button class="primary" id="random"><svg class="icon" aria-hidden="true"><use href="#i-dice"/></svg>Ted entscheidet</button>
+      </div>
+    </section>
+    <div class="shell">
+      <section class="favorites rail" aria-labelledby="favorites-title">
+        <div class="section-row">
+          <div>
+            <h2 id="favorites-title"><svg class="icon" aria-hidden="true"><use href="#i-crown"/></svg>Empfehlungen der Geschäftsleitung</h2>
+            <p>Persönlich ausgewählt von Ted. Beschwerden bitte direkt an den Futternapf.</p>
+          </div>
+          <div class="rail-buttons">
+            <button class="round prev" aria-label="Vorherige Spiele"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="round next" aria-label="Weitere Spiele"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
           </div>
         </div>
-
-        <div class="library-controls" id="library-controls" hidden>
-          <div class="filters" role="group" aria-label="Nach Kategorie filtern">
-            <button type="button" data-filter="alle" aria-pressed="true">Alle Spiele</button>
-            <button type="button" data-filter="arcade" aria-pressed="false" aria-label="Arcade &amp; Geschick">
-              Arcade<span class="filter-suffix"> &amp; Geschick</span>
-            </button>
-            <button type="button" data-filter="action" aria-pressed="false" aria-label="Action &amp; Kampf">
-              Action<span class="filter-suffix"> &amp; Kampf</span>
-            </button>
-            <button type="button" data-filter="raetsel" aria-pressed="false" aria-label="Rätsel &amp; Physik">
-              Rätsel<span class="filter-suffix"> &amp; Physik</span>
-            </button>
-            <button type="button" data-filter="sport" aria-pressed="false">Rennen &amp; Sport</button>
-            <button type="button" data-filter="strategie" aria-pressed="false" aria-label="Strategie &amp; Simulation">
-              Strategie<span class="filter-suffix"> &amp; Simulation</span>
-            </button>
-            <button type="button" data-filter="abenteuer" aria-pressed="false" aria-label="Abenteuer &amp; Story">
-              Abenteuer<span class="filter-suffix"> &amp; Story</span>
-            </button>
-          </div>
-          <div class="result-row">
-            <p id="game-results" role="status"></p>
-            <button class="reset" id="reset-filters" type="button" hidden>Filter zurücksetzen</button>
+        <ul class="favorite-grid" role="list"></ul>
+      </section>
+      <section id="recent" class="rail" aria-labelledby="recent-title" hidden>
+        <div class="section-row">
+          <h2 id="recent-title"><svg class="icon" aria-hidden="true"><use href="#i-time"/></svg>Zuletzt gespielt</h2>
+          <button class="text-button" id="clear-history">Verlauf löschen</button>
+          <div class="rail-buttons">
+            <button class="round prev" aria-label="Vorherige Spiele"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg></button>
+            <button class="round next" aria-label="Weitere Spiele"><svg class="icon" aria-hidden="true"><use href="#i-next"/></svg></button>
           </div>
         </div>
-
+        <ul class="recent-grid" role="list"></ul>
+      </section>
+      <section id="spiele" tabindex="-1" aria-labelledby="games-title">
+        <div class="section-row library-header">
+          <h2 id="games-title"><svg class="icon" aria-hidden="true"><use href="#i-games"/></svg><span>Spiele</span></h2>
+          <span role="status" id="game-results"></span>
+          <button class="text-button" id="reset-filters" hidden>Alle Spiele anzeigen</button>
+        </div>
+        <div id="series" hidden>
+          <img src="assets/studio/call-of-teddy.webp" width="920" height="185" alt="Call of Teddy">
+          <span>General Ted im Einsatz</span>
+        </div>
+        <div id="library-controls">
+          <div class="filters" role="group" aria-label="Nach Genre filtern">
+            <button data-filter="alle" aria-pressed="true">Alle Spiele</button>
+            <button data-filter="arcade" aria-pressed="false">Arcade &amp; Geschick</button>
+            <button data-filter="action" aria-pressed="false">Action &amp; Kampf</button>
+            <button data-filter="raetsel" aria-pressed="false">Rätsel &amp; Physik</button>
+            <button data-filter="sport" aria-pressed="false">Rennen &amp; Sport</button>
+            <button data-filter="strategie" aria-pressed="false">Strategie &amp; Simulation</button>
+            <button data-filter="abenteuer" aria-pressed="false">Abenteuer &amp; Story</button>
+          </div>
+          <label class="select-filter"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg><select aria-label="Nach Genre filtern">
+            <option value="alle">Alle Spiele</option>
+            <option value="arcade">Arcade &amp; Geschick</option>
+            <option value="action">Action &amp; Kampf</option>
+            <option value="raetsel">Rätsel &amp; Physik</option>
+            <option value="sport">Rennen &amp; Sport</option>
+            <option value="strategie">Strategie &amp; Simulation</option>
+            <option value="abenteuer">Abenteuer &amp; Story</option>
+          </select></label>
+        </div>
+        <p id="search-joke" role="status" hidden></p>
+        <div id="empty" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-paw"/></svg>
+          <p></p>
+          <button class="primary" id="reset-search">Suche zurücksetzen</button>
+        </div>
         <section class="category" data-category="arcade" aria-labelledby="arcade-title">
           <h3 id="arcade-title">Arcade &amp; Geschick</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="tedoodle-jump/index.html"
-                aria-labelledby="tedoodle-jump-title" aria-describedby="tedoodle-jump-description">
-                <img class="project-image" src="assets/thumbnails/tedoodle-jump.webp?v=2"
-                  width="1536" height="1024" style="object-position: 50% 12%" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="tedger" data-tags="Ted springen Strasse Verkehr Autos Fluss Plattformen Fischlis Schweiz">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedger.webp"
+                srcset="assets/thumbnails/720/tedger.webp 720w, assets/thumbnails/tedger.webp 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedger/index.html" aria-labelledby="tedger-title" aria-describedby="tedger-description">
+                  <span class="project-title" id="tedger-title">TEDGER</span>
+                </a>
+                <span class="project-description" id="tedger-description">Neun Leben. Sechs Fahrspuren. Eine Dose Nassfutter auf der anderen Seite.</span>
+                <span class="tag">Überquerung</span>
+              </span>
+            </li>
+            <li data-game="flappy-ted" data-tags="Ted Fliegen Flügel Katze Hindernisse Geschicklichkeit Flügelschlag Ein-Tasten-Spiel">
+              <span class="art"><img class="project-image" src="assets/thumbnails/flappy-ted.webp"
+                srcset="assets/thumbnails/720/flappy-ted.webp 720w, assets/thumbnails/flappy-ted.webp 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="flappy-ted/index.html" aria-labelledby="flappy-ted-title" aria-describedby="flappy-ted-description">
+                  <span class="project-title" id="flappy-ted-title">FLAPPY TED</span>
+                </a>
+                <span class="project-description" id="flappy-ted-description">Viel zu viel Katze. Viel zu wenig Flügel. Hilf Ted, die Gesetze der Physik persönlich zu beleidigen.</span>
+                <span class="tag">Geschicklichkeit</span>
+              </span>
+            </li>
+            <li data-game="donkey-ted" data-tags="Ted Martin Diana Lara Baustelle Futterdosen Plattformen Leitern klettern springen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/donkey-ted.webp"
+                srcset="assets/thumbnails/720/donkey-ted.webp 720w, assets/thumbnails/donkey-ted.webp 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="donkey-ted/index.html" aria-labelledby="donkey-ted-title" aria-describedby="donkey-ted-description">
+                  <span class="project-title" id="donkey-ted-title">Donkey Ted</span>
+                </a>
+                <span class="project-description" id="donkey-ted-description">Ted wirft mit Futterdosen. Martin klettert um sein Leben. Lara hätte einfach den Lift genommen.</span>
+                <span class="tag">Arcade-Plattformer</span>
+              </span>
+            </li>
+            <li data-game="tedoodle-jump" data-tags="Ted springen Plattformen Höhe Wolle Wollnetz Fischlis">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedoodle-jump.webp?v=studio1"
+                srcset="assets/thumbnails/720/tedoodle-jump.webp?v=studio1 720w, assets/thumbnails/tedoodle-jump.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedoodle-jump/index.html" aria-labelledby="tedoodle-jump-title" aria-describedby="tedoodle-jump-description">
                   <span class="project-title" id="tedoodle-jump-title">Tedoodle Jump</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="tedoodle-jump-description">Hüpf mit Ted bis zum Mond, schnapp dir den Garnpropeller und lande im rettenden Wollnetz.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="tedoodle-jump-description">Hüpf mit dem Garnpropeller bis zum Mond. Wer hat den Napf da hochgestellt?</span>
+                <span class="tag">Sprungspiel</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="tedple-run/index.html"
-                aria-labelledby="tedple-run-title" aria-describedby="tedple-run-description">
-                <img class="project-image" src="assets/thumbnails/tedple-run.webp?v=2"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="zoomies" data-tags="Ted Katze Highspeed Loopings Rennspiel Plattformspiel Sprint Fischlis Geschwindigkeit">
+              <span class="art"><img class="project-image" src="assets/thumbnails/zoomies.webp"
+                srcset="assets/thumbnails/720/zoomies.webp 720w, assets/thumbnails/zoomies.webp 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="zoomies/index.html" aria-labelledby="zoomies-title" aria-describedby="zoomies-description">
+                  <span class="project-title" id="zoomies-title">ZOOMIES</span>
+                </a>
+                <span class="project-description" id="zoomies-description">03:17 Uhr. Alle schlafen. Ted hat soeben beschlossen, die Schallmauer im Wohnzimmer zu durchbrechen.</span>
+                <span class="tag">Highspeed-Plattformer</span>
+              </span>
+            </li>
+            <li data-game="tedple-run" data-tags="Flucht Zoomies ausweichen Laufspiel rennen Hindernisse">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedple-run.webp?v=studio1"
+                srcset="assets/thumbnails/720/tedple-run.webp?v=studio1 720w, assets/thumbnails/tedple-run.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedple-run/index.html" aria-labelledby="tedple-run-title" aria-describedby="tedple-run-description">
                   <span class="project-title" id="tedple-run-title">Tedple Run – Flucht vor dem Staubsauger</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="tedple-run-description">Flieh mit Ted durch fünf WG-Zimmer. Sammle Fischlis, zünde die Zoomies und häng den Staubsauger ab.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="tedple-run-description">Renn mit Ted durch die WG und sammle Fischlis. Der Staubsauger kennt keine Zimmerlautstärke.</span>
+                <span class="tag">Verfolgungsjagd</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="ted-pinball/index.html"
-                aria-labelledby="ted-pinball-title" aria-describedby="ted-pinball-description">
-                <img class="project-image" src="assets/thumbnails/ted-pinball.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="ted-pinball" data-tags="Automat Flippertisch Kugel Boss">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-pinball.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-pinball.webp?v=studio1 720w, assets/thumbnails/ted-pinball.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-pinball/index.html" aria-labelledby="ted-pinball-title" aria-describedby="ted-pinball-description">
                   <span class="project-title" id="ted-pinball-title">Ted Pinball</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-pinball-description">Spiele an sechs Flippertischen, besiege die Bosse und entdecke zwei geheime Automaten.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="ted-pinball-description">Lass die Kugel zwischen den Pfoten flitzen. An Teds Tischen warten sogar Bosse auf dich.</span>
+                <span class="tag">Flipper</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="mac-man/"
-                aria-labelledby="mac-man-title" aria-describedby="mac-man-description">
-                <img class="project-image" src="assets/thumbnails/mac-man-vs-ted.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="mac-man" data-tags="Maze Verfolgung Burgerjagd ausweichen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/mac-man-vs-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/mac-man-vs-ted.webp?v=studio1 720w, assets/thumbnails/mac-man-vs-ted.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="mac-man/" aria-labelledby="mac-man-title" aria-describedby="mac-man-description">
                   <span class="project-title" id="mac-man-title">Mac Man vs Ted</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="mac-man-description">Sammle Burger und entkomm Ted im Neon-Labyrinth.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="mac-man-description">Sammle als Martin die Burger im Neonlabyrinth. Ted ist schneller, als er aussieht.</span>
+                <span class="tag">Labyrinth</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="federjagd/"
-                aria-labelledby="moorhuhn-title" aria-describedby="moorhuhn-description">
-                <img class="project-image" src="assets/thumbnails/moorhuhn-ted-redemption.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="moorhuhn" data-tags="Martin Moor Federjagd Zielen schiessen Hühner Jagd">
+              <span class="art"><img class="project-image" src="assets/thumbnails/moorhuhn-ted-redemption.webp?v=studio1"
+                srcset="assets/thumbnails/720/moorhuhn-ted-redemption.webp?v=studio1 720w, assets/thumbnails/moorhuhn-ted-redemption.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="federjagd/" aria-labelledby="moorhuhn-title" aria-describedby="moorhuhn-description">
                   <span class="project-title" id="moorhuhn-title">Moorhuhn: Ted Redemption</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="moorhuhn-description">Ted jagt, Meister fliegt. Ein Endlos-Arcadespiel im Moor.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="moorhuhn-description">Ted jagt. Meister fliegt. Die Natur hatte ursprünglich andere Pläne.</span>
+                <span class="tag">Endlos</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="stinkefinger-ninja.html"
-                aria-labelledby="stinkefinger-ninja-title" aria-describedby="stinkefinger-ninja-description">
-                <img class="project-image" src="assets/thumbnails/stinkefinger-ninja-v2.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="stinkefinger-ninja" data-tags="Diana Martin Lara Früchte Finger schneiden">
+              <span class="art"><img class="project-image" src="assets/thumbnails/stinkefinger-ninja-v2.webp?v=studio1"
+                srcset="assets/thumbnails/720/stinkefinger-ninja-v2.webp?v=studio1 720w, assets/thumbnails/stinkefinger-ninja-v2.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="stinkefinger-ninja.html" aria-labelledby="stinkefinger-ninja-title" aria-describedby="stinkefinger-ninja-description">
                   <span class="project-title" id="stinkefinger-ninja-title">Stinkefinger Ninja</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="stinkefinger-ninja-description">Wische durch fliegende Früchte und weiche Teds Bomben aus.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="stinkefinger-ninja-description">Zerteile das Obst mit einem Wisch. Teds Bomben gehören ausdrücklich nicht in den Fruchtsalat.</span>
+                <span class="tag">Wischspiel</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="bomber-ted.html"
-                aria-labelledby="bomber-ted-title" aria-describedby="bomber-ted-description">
-                <img class="project-image" src="assets/thumbnails/bomber-ted.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="bomber-ted" data-tags="Martin Diana Lara Bomben Explosionen Labyrinth">
+              <span class="art"><img class="project-image" src="assets/thumbnails/bomber-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/bomber-ted.webp?v=studio1 720w, assets/thumbnails/bomber-ted.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="bomber-ted.html" aria-labelledby="bomber-ted-title" aria-describedby="bomber-ted-description">
                   <span class="project-title" id="bomber-ted-title">Bomber Ted: Die letzte Dose</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="bomber-ted-description">Wähle eine der vier Figuren und hol dir die letzte Futterdose.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="bomber-ted-description">Spreng dir den Weg zur letzten Dose frei. Denk vor dem Zünden an den Rückweg.</span>
+                <span class="tag">Bombenduell</span>
+              </span>
             </li>
           </ul>
         </section>
@@ -183,89 +290,96 @@
         <section class="category" data-category="action" aria-labelledby="action-title">
           <h3 id="action-title">Action &amp; Kampf</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="ted-zombies/index.html"
-                aria-labelledby="ted-zombies-title" aria-describedby="ted-zombies-description">
-                <img class="project-image" src="assets/thumbnails/ted-zombies.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="ted-zombies-title">TED ZOMBIES · LETZTE VORSTELLUNG</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-zombies-description">Überlebe Teds Höllenjagd im Bergkino Rex und erwische die letzte Gondel.</span>
-                </span>
-              </a>
+            <li data-game="ted-zombies" data-tags="Martin Diana Lara Überleben Wellen Gondel Horror Ego Shooter Höllenjagd" data-alias="TED ZOMBIES · LETZTE VORSTELLUNG" data-series="teddy">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-zombies.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-zombies.webp?v=studio1 720w, assets/thumbnails/ted-zombies.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-zombies/index.html" aria-labelledby="ted-zombies-title" aria-describedby="ted-zombies-description">
+                  <span class="project-title" id="ted-zombies-title">Call of Teddy: Zombies</span>
+                </a>
+                <span class="project-description" id="ted-zombies-description">Die Vorstellung ist vorbei. Leider haben die Untoten im Bergkino Rex das nicht mitbekommen.</span>
+                <span class="tag">3D</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="callofteddy.html"
-                aria-labelledby="teddy-title" aria-describedby="teddy-description">
-                <img class="project-image" src="assets/thumbnails/call-of-teddy.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="teddy-title">CALL OF TEDDY: DIANA'S REVENGE</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="teddy-description">Sichere mit Martin und General Ted das Futterlager.</span>
-                </span>
-              </a>
+            <li data-game="teddy" data-tags="Martin Depot 17 Ego Shooter Verteidigung" data-alias="CALL OF TEDDY: DIANA'S REVENGE" data-series="teddy">
+              <span class="art"><img class="project-image" src="assets/thumbnails/call-of-teddy.webp?v=studio1"
+                srcset="assets/thumbnails/720/call-of-teddy.webp?v=studio1 720w, assets/thumbnails/call-of-teddy.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="callofteddy.html" aria-labelledby="teddy-title" aria-describedby="teddy-description">
+                  <span class="project-title" id="teddy-title">Call of Teddy: Diana’s Revenge</span>
+                </a>
+                <span class="project-description" id="teddy-description">Diana hat das Futterlager übernommen. General Ted betrachtet das als Kriegserklärung.</span>
+                <span class="tag">3D</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="last-boarding/index.html"
-                aria-labelledby="boarding-title" aria-describedby="boarding-description">
-                <img class="project-image" src="assets/thumbnails/last-boarding.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="boarding-title">Operation Last Boarding</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="boarding-description">Hol mit General Ted den Futterkoffer zurück. Ein eigenständiger Flughafen-Ableger von Call of Teddy.</span>
-                </span>
-              </a>
+            <li data-game="boarding" data-tags="Martin Diana Flughafen Flugzeug Koffer Terminal Ego Shooter 3D" data-alias="Operation Last Boarding" data-series="teddy">
+              <span class="art"><img class="project-image" src="assets/thumbnails/last-boarding.webp?v=studio1"
+                srcset="assets/thumbnails/720/last-boarding.webp?v=studio1 720w, assets/thumbnails/last-boarding.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="last-boarding/index.html" aria-labelledby="boarding-title" aria-describedby="boarding-description">
+                  <span class="project-title" id="boarding-title">Call of Teddy: Last Boarding</span>
+                </a>
+                <span class="project-description" id="boarding-description">Ein Flughafen. Ein gestohlener Futterkoffer. Und ein General mit erheblichen Aggressionsproblemen.</span>
+                <span class="tag">Kampagne</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="mortaltedbat.html"
-                aria-labelledby="mortal-tedbat-title" aria-describedby="mortal-tedbat-description">
-                <img class="project-image" src="assets/thumbnails/mortal-tedbat.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="mortal-tedbat" data-tags="Duell Prügelspiel Training Arcade kämpfen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/mortal-tedbat.webp?v=studio1"
+                srcset="assets/thumbnails/720/mortal-tedbat.webp?v=studio1 720w, assets/thumbnails/mortal-tedbat.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="mortaltedbat.html" aria-labelledby="mortal-tedbat-title" aria-describedby="mortal-tedbat-description">
                   <span class="project-title" id="mortal-tedbat-title">Mortal Tedbat</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="mortal-tedbat-description">Übe die Kombos von Ted, Martin, Diana und Lara im Training und tritt im Arcade-Modus oder zu zweit an.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="mortal-tedbat-description">Lerne die Kombos von Ted, Martin, Diana und Lara. Oder klär die Sache zu zweit auf dem Sofa.</span>
+                <span class="tag">2 Spieler</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="ted-shooter.html"
-                aria-labelledby="ted-shooter-title" aria-describedby="ted-shooter-description">
-                <img class="project-image" src="assets/thumbnails/ted-shooter.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="ted-shooter-title">Ted Shooter: Feierabend gestrichen</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-shooter-description">Flieg mit Ted durch die Neon-Arena und setz die Miau-Nova ein.</span>
-                </span>
-              </a>
+            <li data-game="ted-shooter" data-tags="Feierabend gestrichen Raumschiff Weltraum Flotte Fliegen Schiessen" data-alias="Ted Shooter: Feierabend gestrichen|Ted Shooter">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-shooter.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-shooter.webp?v=studio1 720w, assets/thumbnails/ted-shooter.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-shooter.html" aria-labelledby="ted-shooter-title" aria-describedby="ted-shooter-description">
+                  <span class="project-title" id="ted-shooter-title">Ted Invaders</span>
+                </a>
+                <span class="project-description" id="ted-shooter-description">Martin im Raketenstuhl, Diana im UFO und Lara am Funk. Ted hat zum Glück die Miau-Nova.</span>
+                <span class="tag">Endlos</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="metal-ted.html"
-                aria-labelledby="metal-ted-title" aria-describedby="metal-ted-description">
-                <img class="project-image" src="assets/thumbnails/metal-ted.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="metal-ted" data-tags="Martin Lara Diana Panzer Bosse Fahrzeuge schiessen Arcade">
+              <span class="art"><img class="project-image" src="assets/thumbnails/metal-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/metal-ted.webp?v=studio1 720w, assets/thumbnails/metal-ted.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="metal-ted.html" aria-labelledby="metal-ted-title" aria-describedby="metal-ted-description">
                   <span class="project-title" id="metal-ted-title">Metal Ted: Operation Nassfutter</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="metal-ted-description">Begleite Ted durch drei Missionen bis zur Nassfutterzentrale und stell dich drei Bossen.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="metal-ted-description">Schwere Waffen, grosse Explosionen und ein völlig angemessener Einsatz für eine Dose Nassfutter.</span>
+                <span class="tag">Kampagne</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="tedoom.html"
-                aria-labelledby="tedoom-title" aria-describedby="tedoom-description">
-                <img class="project-image" src="assets/thumbnails/tedoom.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="tedoom" data-tags="Ego Shooter Hölle Lara Schiessen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedoom.webp?v=studio1"
+                srcset="assets/thumbnails/720/tedoom.webp?v=studio1 720w, assets/thumbnails/tedoom.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedoom.html" aria-labelledby="tedoom-title" aria-describedby="tedoom-description">
                   <span class="project-title" id="tedoom-title">TEDOOM: Hölle am Futternapf</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="tedoom-description">Finde die Futterkarte, aktiviere den Reaktor und stell dich Cyber-Lara.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="tedoom-description">Finde die Futterkarte und starte den Reaktor. Cyber-Lara hat den Napf zur Chefsache erklärt.</span>
+                <span class="tag">3D</span>
+              </span>
             </li>
           </ul>
         </section>
@@ -273,89 +387,109 @@
         <section class="category" data-category="raetsel" aria-labelledby="raetsel-title">
           <h3 id="raetsel-title">Rätsel &amp; Physik</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="getting-over-ted/index.html"
-                aria-labelledby="getting-over-ted-title" aria-describedby="getting-over-ted-description">
-                <img class="project-image" src="assets/thumbnails/getting-over-ted.webp"
-                  width="1440" height="810" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="meowsweeper" data-tags="Minesweeper Logik Ted Martin Katzen Kartons Pfoten Ohne Raten Tagesrätsel Kampagne">
+              <span class="art"><img class="project-image" src="assets/thumbnails/meowsweeper.webp?v=1"
+                srcset="assets/thumbnails/720/meowsweeper.webp?v=1 720w, assets/thumbnails/meowsweeper.webp?v=1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="meowsweeper/index.html" aria-labelledby="meowsweeper-title" aria-describedby="meowsweeper-description">
+                  <span class="project-title" id="meowsweeper-title">MEOWSWEEPER</span>
+                </a>
+                <span class="project-description" id="meowsweeper-description">Finde alle sicheren Felder und lass die Katzen schlafen. Ein falscher Klick und die ganze Wohnung verlangt Frühstück.</span>
+                <span class="tag">Logik</span>
+              </span>
+            </li>
+            <li data-game="getting-over-ted" data-tags="Klettern Geschick Berg fallen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/getting-over-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/getting-over-ted.webp?v=studio1 720w, assets/thumbnails/getting-over-ted.webp?v=studio1 1440w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="getting-over-ted/index.html" aria-labelledby="getting-over-ted-title" aria-describedby="getting-over-ted-description">
                   <span class="project-title" id="getting-over-ted-title">Getting Over Ted</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="getting-over-ted-description">Ein Kater, ein Karton und eine freie Pfote. Klettere vom Umzugskeller bis über die Wolken.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="getting-over-ted-description">Ein Karton, eine freie Pfote und ein weiter Weg nach oben. Der Rückweg geht deutlich schneller.</span>
+                <span class="tag">Klettern</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="purrtal/index.html"
-                aria-labelledby="purrtal-title" aria-describedby="purrtal-description">
-                <img class="project-image" src="assets/thumbnails/purrtal.webp"
-                  width="1440" height="810" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="purrtal" data-tags="Portale Laser Testkammer Schalter">
+              <span class="art"><img class="project-image" src="assets/thumbnails/purrtal.webp?v=studio1"
+                srcset="assets/thumbnails/720/purrtal.webp?v=studio1 720w, assets/thumbnails/purrtal.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="purrtal/index.html" aria-labelledby="purrtal-title" aria-describedby="purrtal-description">
                   <span class="project-title" id="purrtal-title">Purrtal – Die Dose ist eine Lüge</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="purrtal-description">36 Kammern, zwei Katzenklappen und ein Echo-Ted. Verschicke Dosen per Luftpost und lenke Licht um die Ecke.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="purrtal-description">Schick Dosen durch Katzenklappen und lenke Licht um die Ecke. Echo-Ted übernimmt die zweite Schicht.</span>
+                <span class="tag">Portalrätsel</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="tedris.html"
-                aria-labelledby="tedris-title" aria-describedby="tedris-description">
-                <img class="project-image" src="assets/thumbnails/tedris.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="tedris-title">Tedris: Fischfang bei Nacht</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="tedris-description">Fülle Reihen mit Katzenblöcken und sammle Fische für Ted.</span>
-                </span>
-              </a>
+            <li data-game="tedris" data-tags="Blöcke stapeln drehen Fischfang bei Nacht Puzzle" data-alias="Tedris: Fischfang bei Nacht">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedris.webp?v=studio1"
+                srcset="assets/thumbnails/720/tedris.webp?v=studio1 720w, assets/thumbnails/tedris.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedris.html" aria-labelledby="tedris-title" aria-describedby="tedris-description">
+                  <span class="project-title" id="tedris-title">Tedris</span>
+                </a>
+                <span class="project-description" id="tedris-description">Schliesse Reihen aus Katzenblöcken und fang Fische. Ted kümmert sich um den Abtransport.</span>
+                <span class="tag">Blockpuzzle</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="angry-ted.html"
-                aria-labelledby="angry-ted-title" aria-describedby="angry-ted-description">
-                <img class="project-image" src="assets/thumbnails/angry-ted.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="angry-ted-title">Angry Ted: Lara hat das Futter!</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="angry-ted-description">Vier Teds, sechs Zimmer, 24 Level. Knacke Laras Futterautomaten!</span>
-                </span>
-              </a>
+            <li data-game="angry-ted" data-tags="Lara Zimmer Zerstörung schiessen zielen Festung" data-alias="Angry Ted: Lara hat das Futter!">
+              <span class="art"><img class="project-image" src="assets/thumbnails/angry-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/angry-ted.webp?v=studio1 720w, assets/thumbnails/angry-ted.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="angry-ted.html" aria-labelledby="angry-ted-title" aria-describedby="angry-ted-description">
+                  <span class="project-title" id="angry-ted-title">Angry Ted</span>
+                </a>
+                <span class="project-description" id="angry-ted-description">Katapultiere Ted gegen Laras Futterautomaten. Die Garantie ist ohnehin abgelaufen.</span>
+                <span class="tag">Schleuder</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="cut-the-burger.html"
-                aria-labelledby="cut-the-burger-title" aria-describedby="cut-the-burger-description">
-                <img class="project-image" src="assets/thumbnails/cut-the-burger.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="cut-the-burger-title">Cut the Burger: Martins Diner</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="cut-the-burger-description">Serviere Martin in 40 Physikrätseln den Burger und sammle 120 Pommes in sieben Welten.</span>
-                </span>
-              </a>
+            <li data-game="cut-the-burger" data-tags="Diner Seile schneiden Pommes Schwerkraft Ted" data-alias="Cut the Burger: Martins Diner">
+              <span class="art"><img class="project-image" src="assets/thumbnails/cut-the-burger.webp?v=studio1"
+                srcset="assets/thumbnails/720/cut-the-burger.webp?v=studio1 720w, assets/thumbnails/cut-the-burger.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="cut-the-burger.html" aria-labelledby="cut-the-burger-title" aria-describedby="cut-the-burger-description">
+                  <span class="project-title" id="cut-the-burger-title">Cut the Burger</span>
+                </a>
+                <span class="project-description" id="cut-the-burger-description">Schneide Seile und serviere Martin den Burger. Für die Pommes braucht es etwas Fingerspitzengefühl.</span>
+                <span class="tag">Seilrätsel</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="teddlings.html"
-                aria-labelledby="teddlings-title" aria-describedby="teddlings-description">
-                <img class="project-image" src="assets/thumbnails/teddlings.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="teddlings-title">Teddlings: Alle zum Futternapf</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="teddlings-description">Führe eine Herde kleiner Teds sicher durch die Küche zum Futter.</span>
-                </span>
-              </a>
+            <li data-game="teddlings" data-tags="Mini Teds Brücke bauen stoppen Karton kratzen Puzzle" data-alias="Teddlings: Alle zum Futternapf">
+              <span class="art"><img class="project-image" src="assets/thumbnails/teddlings.webp?v=studio1"
+                srcset="assets/thumbnails/720/teddlings.webp?v=studio1 720w, assets/thumbnails/teddlings.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="teddlings.html" aria-labelledby="teddlings-title" aria-describedby="teddlings-description">
+                  <span class="project-title" id="teddlings-title">Teddlings</span>
+                </a>
+                <span class="project-description" id="teddlings-description">Eine ganze Herde Teds. Ein Futternapf. Erschreckend wenig Selbsterhaltungstrieb.</span>
+                <span class="tag">Taktik</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="where-is-my-nassfutter.html"
-                aria-labelledby="where-is-my-nassfutter-title" aria-describedby="where-is-my-nassfutter-description">
-                <img class="project-image" src="assets/thumbnails/where-is-my-nassfutter.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="where-is-my-nassfutter-title">Where Is My Nassfutter?</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="where-is-my-nassfutter-description">Grabe in 50 Rätseln einen Weg für das Nassfutter und sammle Fischmarken für Ted.</span>
-                </span>
-              </a>
+            <li data-game="where-is-my-nassfutter" data-tags="Erde graben Fischmarken Wege Flüssigkeit" data-alias="Where Is My Nassfutter?">
+              <span class="art"><img class="project-image" src="assets/thumbnails/where-is-my-nassfutter.webp?v=studio1"
+                srcset="assets/thumbnails/720/where-is-my-nassfutter.webp?v=studio1 720w, assets/thumbnails/where-is-my-nassfutter.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="where-is-my-nassfutter.html" aria-labelledby="where-is-my-nassfutter-title" aria-describedby="where-is-my-nassfutter-description">
+                  <span class="project-title" id="where-is-my-nassfutter-title">Where’s My Nassfutter?</span>
+                </a>
+                <span class="project-description" id="where-is-my-nassfutter-description">Grabe der Sauce einen Weg in Teds Napf. Jeder Tropfen daneben wird persönlich genommen.</span>
+                <span class="tag">Grabspiel</span>
+              </span>
             </li>
           </ul>
         </section>
@@ -363,41 +497,44 @@
         <section class="category" data-category="sport" aria-labelledby="sport-title">
           <h3 id="sport-title">Rennen &amp; Sport</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="dianas-road-rage/index.html"
-                aria-labelledby="dianas-road-rage-title" aria-describedby="dianas-road-rage-description">
-                <img class="project-image" src="assets/thumbnails/dianas-road-rage.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="dianas-road-rage" data-tags="Diana Martin Lara Ted Motorrad Strasse Strecke Rennspiel">
+              <span class="art"><img class="project-image" src="assets/thumbnails/dianas-road-rage.webp?v=studio1"
+                srcset="assets/thumbnails/720/dianas-road-rage.webp?v=studio1 720w, assets/thumbnails/dianas-road-rage.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="dianas-road-rage/index.html" aria-labelledby="dianas-road-rage-title" aria-describedby="dianas-road-rage-description">
                   <span class="project-title" id="dianas-road-rage-title">Diana’s Road Rage</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="dianas-road-rage-description">Rase solo oder zu zweit über acht Schweizer Strecken. Für Ted gibt’s den Daumen hoch!</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="dianas-road-rage-description">Rase allein oder zu zweit durch die Schweiz. Diana hat zwei Mittelfinger und keine Geduld.</span>
+                <span class="tag">2 Spieler</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="martin-kart.html"
-                aria-labelledby="martin-kart-title" aria-describedby="martin-kart-description">
-                <img class="project-image" src="assets/thumbnails/martin-kart.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="martin-kart-title">Martin Kart: Burger Cup</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="martin-kart-description">Drifte mit Martin, Ted, Diana oder Lara über drei 3D-Rennstrecken.</span>
-                </span>
-              </a>
+            <li data-game="martin-kart" data-tags="Ted Diana Lara Driften Strecke Rennen Cup Rennspiel" data-alias="Martin Kart: Burger Cup">
+              <span class="art"><img class="project-image" src="assets/thumbnails/martin-kart.webp?v=studio1"
+                srcset="assets/thumbnails/720/martin-kart.webp?v=studio1 720w, assets/thumbnails/martin-kart.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="martin-kart.html" aria-labelledby="martin-kart-title" aria-describedby="martin-kart-description">
+                  <span class="project-title" id="martin-kart-title">Martin Kart</span>
+                </a>
+                <span class="project-description" id="martin-kart-description">Vier Fahrer, fragwürdige Verkehrsregeln und ein Burger, für den sich jeder Unfall lohnt.</span>
+                <span class="tag">3D</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="teds-pro-skater.html"
-                aria-labelledby="teds-pro-skater-title" aria-describedby="teds-pro-skater-description">
-                <img class="project-image" src="assets/thumbnails/teds-pro-skater.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="teds-pro-skater-title">Ted’s Pro Skater: Feierabend Session</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="teds-pro-skater-description">Fahr drei Skate-Spots und kombiniere Flips, Grabs und Grinds.</span>
-                </span>
-              </a>
+            <li data-game="teds-pro-skater" data-tags="Ted Martin Lara Diana Skateboard Skaten Skatepark Combo" data-alias="Ted’s Pro Skater: Feierabend Session">
+              <span class="art"><img class="project-image" src="assets/thumbnails/teds-pro-skater.webp?v=studio1"
+                srcset="assets/thumbnails/720/teds-pro-skater.webp?v=studio1 720w, assets/thumbnails/teds-pro-skater.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="teds-pro-skater.html" aria-labelledby="teds-pro-skater-title" aria-describedby="teds-pro-skater-description">
+                  <span class="project-title" id="teds-pro-skater-title">Ted’s Pro Skater</span>
+                </a>
+                <span class="project-description" id="teds-pro-skater-description">Verkette Flips, Grabs und Grinds. Vier Pfoten sind noch lange keine Landegarantie.</span>
+                <span class="tag">Tricks</span>
+              </span>
             </li>
           </ul>
         </section>
@@ -405,77 +542,83 @@
         <section class="category" data-category="strategie" aria-labelledby="strategie-title">
           <h3 id="strategie-title">Strategie &amp; Simulation</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="tedagotchi/index.html"
-                aria-labelledby="tedagotchi-title" aria-describedby="tedagotchi-description">
-                <img class="project-image" src="assets/thumbnails/tedagotchi.webp?v=2"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="tedagotchi" data-tags="Pixel Pflege Minispiele Erinnerungen WG Album Futterbluff">
+              <span class="art"><img class="project-image" src="assets/thumbnails/tedagotchi.webp?v=studio1"
+                srcset="assets/thumbnails/720/tedagotchi.webp?v=studio1 720w, assets/thumbnails/tedagotchi.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="tedagotchi/index.html" aria-labelledby="tedagotchi-title" aria-describedby="tedagotchi-description">
                   <span class="project-title" id="tedagotchi-title">Tedagotchi</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="tedagotchi-description">Pflege Pixel-Ted, durchschau seinen Futterbluff und sammle in fünf Minispielen Erinnerungen fürs WG-Album.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="tedagotchi-description">Füttere Ted, beschäftige Ted und finde heraus, weshalb Ted schon wieder Hunger hat.</span>
+                <span class="tag">Haustier</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="corporate-ladder/"
-                aria-labelledby="ladder-title" aria-describedby="ladder-description">
-                <img class="project-image" src="assets/thumbnails/corporate-ladder.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="ladder" data-tags="Büro Chef Firma Prestige Aufstieg Gehalt Management">
+              <span class="art"><img class="project-image" src="assets/thumbnails/corporate-ladder.webp?v=studio1"
+                srcset="assets/thumbnails/720/corporate-ladder.webp?v=studio1 720w, assets/thumbnails/corporate-ladder.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="corporate-ladder/" aria-labelledby="ladder-title" aria-describedby="ladder-description">
                   <span class="project-title" id="ladder-title">Corporate Ladder</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ladder-description">Arbeite dich vom ersten Bürojob bis in die Geschäftsleitung hoch.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="ladder-description">Arbeite dich vom ersten Bürojob nach oben. Kompetenz ist hilfreich, aber offenbar keine Voraussetzung.</span>
+                <span class="tag">Karriere</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="ted-wars.html"
-                aria-labelledby="ted-wars-title" aria-describedby="ted-wars-description">
-                <img class="project-image" src="assets/thumbnails/ted-wars.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="ted-wars" data-tags="Martin Diana Lara Insel Artillerie Zerstörung Schiessen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-wars.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-wars.webp?v=studio1 720w, assets/thumbnails/ted-wars.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-wars.html" aria-labelledby="ted-wars-title" aria-describedby="ted-wars-description">
                   <span class="project-title" id="ted-wars-title">Ted Wars</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-wars-description">Kämpfe Zug um Zug auf einer zerstörbaren Insel ums letzte Katzenfutter.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="ted-wars-description">Ziele auf das andere Team und zerlege die Insel. Irgendwo muss die letzte Dose ja landen.</span>
+                <span class="tag">Rundenbasiert</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="ted-defense.html"
-                aria-labelledby="ted-defense-title" aria-describedby="ted-defense-description">
-                <img class="project-image" src="assets/thumbnails/ted-defense.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="ted-defense-title">Ted gegen die Staubsauger</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-defense-description">Baue in acht Levels eine Verteidigung für Teds Futternapf.</span>
-                </span>
-              </a>
+            <li data-game="ted-defense" data-tags="Tower Defense bauen Türme Wellen Roboter" data-alias="Ted gegen die Staubsauger">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-defense.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-defense.webp?v=studio1 720w, assets/thumbnails/ted-defense.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-defense.html" aria-labelledby="ted-defense-title" aria-describedby="ted-defense-description">
+                  <span class="project-title" id="ted-defense-title">Ted vs. Staubsauger</span>
+                </a>
+                <span class="project-description" id="ted-defense-description">Bau mit Martin oder Diana eine Abwehr für Teds Napf. Der Hausputz eskaliert.</span>
+                <span class="tag">Verteidigung</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="paws-please.html"
-                aria-labelledby="paws-please-title" aria-describedby="paws-please-description">
-                <img class="project-image" src="assets/thumbnails/paws-please.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
-                  <span class="project-title" id="paws-please-title">Paws, Please: Teds Futterkontrolle</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="paws-please-description">Prüfe Pässe und Taschen im Nachtdienst am Nordposten.</span>
-                </span>
-              </a>
+            <li data-game="paws-please" data-tags="Martin Pass Kontrolle Dokumente Grenze Nachtdienst" data-alias="Paws, Please: Teds Futterkontrolle">
+              <span class="art"><img class="project-image" src="assets/thumbnails/paws-please.webp?v=studio1"
+                srcset="assets/thumbnails/720/paws-please.webp?v=studio1 720w, assets/thumbnails/paws-please.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="paws-please.html" aria-labelledby="paws-please-title" aria-describedby="paws-please-description">
+                  <span class="project-title" id="paws-please-title">Paws, Please</span>
+                </a>
+                <span class="project-description" id="paws-please-description">Prüfe Pässe und Taschen am Nordposten. Ted hat ein verdächtig gutes Gespür für Schmuggelware.</span>
+                <span class="tag">Nachtschicht</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="age-of-ted.html"
-                aria-labelledby="age-of-ted-title" aria-describedby="age-of-ted-description">
-                <img class="project-image" src="assets/thumbnails/age-of-ted.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="age-of-ted" data-tags="Strategie Armee Zeitalter Echtzeit Kampf Futter">
+              <span class="art"><img class="project-image" src="assets/thumbnails/age-of-ted.webp?v=studio1"
+                srcset="assets/thumbnails/720/age-of-ted.webp?v=studio1 720w, assets/thumbnails/age-of-ted.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="age-of-ted.html" aria-labelledby="age-of-ted-title" aria-describedby="age-of-ted-description">
                   <span class="project-title" id="age-of-ted-title">Age of Ted</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="age-of-ted-description">Führe Martin, Diana und Lara durch sieben Epochen im Kampf um das letzte Futter.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="age-of-ted-description">Führe Martin, Diana und Lara durch die Epochen. Fortschritt ist vergänglich, Hunger bleibt.</span>
+                <span class="tag">Echtzeit</span>
+              </span>
             </li>
           </ul>
         </section>
@@ -483,87 +626,113 @@
         <section class="category" data-category="abenteuer" aria-labelledby="abenteuer-title">
           <h3 id="abenteuer-title">Abenteuer &amp; Story</h3>
           <ul class="projects" role="list">
-            <li>
-              <a class="project" href="https://werislav1996.github.io/CATGPT/"
-                aria-labelledby="catgpt-title" aria-describedby="catgpt-description">
-                <img class="project-image" src="assets/thumbnails/catgpt.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="catgpt" data-tags="KI Büro Chef Geschäftsleitung Entscheidungen Geschichte extern">
+              <span class="art"><img class="project-image" src="assets/thumbnails/catgpt.webp?v=studio1"
+                srcset="assets/thumbnails/720/catgpt.webp?v=studio1 720w, assets/thumbnails/catgpt.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="https://werislav1996.github.io/CATGPT/" aria-labelledby="catgpt-title" aria-describedby="catgpt-description">
                   <span class="project-title" id="catgpt-title">CATGPT</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="catgpt-description">Ein Story-Spiel mit Ted, dem Kater in der Chefetage.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="catgpt-description">Begleite Ted durch die Firma bis an die Börse. Vorher holst du bitte kurz den Ball.</span>
+                <span class="tag">Story</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="martin-city.html"
-                aria-labelledby="martin-city-title" aria-describedby="martin-city-description">
-                <img class="project-image" src="martin-city/crew.png"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="martin-city" data-tags="Diana Lara Auto Stadt Missionen Fahren GTA Polizei">
+              <span class="art"><img class="project-image" src="assets/thumbnails/grand-ted-auto-martin-city.webp?v=studio1"
+                srcset="assets/thumbnails/720/grand-ted-auto-martin-city.webp?v=studio1 720w, assets/thumbnails/grand-ted-auto-martin-city.webp?v=studio1 1600w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="martin-city.html" aria-labelledby="martin-city-title" aria-describedby="martin-city-description">
                   <span class="project-title" id="martin-city-title">Grand Ted Auto: Martin City</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="martin-city-description">Erkunde Martin City mit 32 Fahrzeugen, meistere 15 Storyaufträge und entdecke 26 Ausrüstungsmodelle fürs neue Auswahlrad.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="martin-city-description">Erkunde Martin City, schnapp dir ein Fahrzeug und erledige Aufträge. Ted fährt am liebsten hinten rechts.</span>
+                <span class="tag">Offene Welt</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="super-martin.html"
-                aria-labelledby="super-martin-title" aria-describedby="super-martin-description">
-                <img class="project-image" src="assets/thumbnails/super-martin.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="super-martin" data-tags="Rettung springen Plattformen Jump Run">
+              <span class="art"><img class="project-image" src="assets/thumbnails/super-martin.webp?v=studio1"
+                srcset="assets/thumbnails/720/super-martin.webp?v=studio1 720w, assets/thumbnails/super-martin.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="super-martin.html" aria-labelledby="super-martin-title" aria-describedby="super-martin-description">
                   <span class="project-title" id="super-martin-title">Super Martin</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="super-martin-description">Rette Lara mit Martin und Joshi aus King Teds Festung.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="super-martin-description">Spring mit Martin und Joshi durch King Teds Festung. Lara wartet schon.</span>
+                <span class="tag">Hüpfspiel</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="ted-weihnachten.html"
-                aria-labelledby="ted-weihnachten-title" aria-describedby="ted-weihnachten-description">
-                <img class="project-image" src="assets/thumbnails/ted-weihnachten.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="ted-weihnachten" data-tags="Weihnachten Advent interaktiv Geschichte">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ted-weihnachten.webp?v=studio1"
+                srcset="assets/thumbnails/720/ted-weihnachten.webp?v=studio1 720w, assets/thumbnails/ted-weihnachten.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ted-weihnachten.html" aria-labelledby="ted-weihnachten-title" aria-describedby="ted-weihnachten-description">
                   <span class="project-title" id="ted-weihnachten-title">Ted rettet Weihnachten</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="ted-weihnachten-description">Ein interaktives Weihnachtsabenteuer mit Lara, Martin und Ted.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="ted-weihnachten-description">Hilf Ted, Lara und Martin durchs Weihnachtschaos. Zum Glück läuft hier keine Stoppuhr.</span>
+                <span class="tag">Geschichte</span>
+              </span>
             </li>
-            <li>
-              <a class="project" href="untitled-ted-game.html"
-                aria-labelledby="untitled-ted-game-title" aria-describedby="untitled-ted-game-description">
-                <img class="project-image" src="assets/thumbnails/untitled-ted-game.webp"
-                  width="1672" height="941" alt="" loading="lazy" decoding="async">
-                <span class="project-copy">
+            <li data-game="untitled-ted-game" data-tags="Martin Lara Diana Streiche Chaos klauen schleichen">
+              <span class="art"><img class="project-image" src="assets/thumbnails/untitled-ted-game.webp?v=studio1"
+                srcset="assets/thumbnails/720/untitled-ted-game.webp?v=studio1 720w, assets/thumbnails/untitled-ted-game.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="untitled-ted-game.html" aria-labelledby="untitled-ted-game-title" aria-describedby="untitled-ted-game-description">
                   <span class="project-title" id="untitled-ted-game-title">Untitled Ted Game</span>
-                  <span class="project-arrow" aria-hidden="true">→</span>
-                  <span class="project-description" id="untitled-ted-game-description">Drei Minuten für drei Streiche mit Sandwich, Schlüsseln und Handy.</span>
-                </span>
-              </a>
+                </a>
+                <span class="project-description" id="untitled-ted-game-description">Klau das Sandwich, versteck die Schlüssel und schlepp das Handy in den Karton. Schau anschliessend möglichst unschuldig.</span>
+                <span class="tag">Streiche</span>
+              </span>
+            </li>
+          </ul>
+        </section>
+
+        <section class="category" data-category="extras" id="extras" aria-labelledby="extras-title">
+          <h3 id="extras-title">Extras &amp; Unsinn</h3>
+          <ul class="projects" role="list">
+            <li data-game="martin" data-tags="Burger Patenschaft Spende Hilfe">
+              <span class="art"><img class="project-image" src="assets/thumbnails/ein-herz-fuer-martin.webp?v=studio1"
+                srcset="assets/thumbnails/720/ein-herz-fuer-martin.webp?v=studio1 720w, assets/thumbnails/ein-herz-fuer-martin.webp?v=studio1 1672w"
+                sizes="(max-width: 560px) 95vw, (max-width: 900px) 46vw, (max-width: 1199px) 32vw, (max-width: 1600px) 24vw, 365px"
+                width="720" height="405" loading="lazy" decoding="async" alt=""></span>
+              <span class="project-copy">
+                <a class="project" href="ein-herz-fuer-martin.html" aria-labelledby="martin-title" aria-describedby="martin-description">
+                  <span class="project-title" id="martin-title">Ein Herz für Martin</span>
+                </a>
+                <span class="project-description" id="martin-description">Hilf Martin durch einen schweren Abend. Die Lage zwischen zwei Burgerbrötchen ist ernst.</span>
+                <span class="tag">Satire</span>
+              </span>
             </li>
           </ul>
         </section>
       </section>
-
-      <section class="extras" id="extras" aria-labelledby="extras-title">
-        <h2 id="extras-title">Extras</h2>
-        <ul class="projects" role="list">
-          <li>
-            <a class="project" href="ein-herz-fuer-martin.html"
-              aria-labelledby="martin-title" aria-describedby="martin-description">
-              <img class="project-image" src="assets/thumbnails/ein-herz-fuer-martin.webp"
-                width="1672" height="941" alt="" loading="lazy" decoding="async">
-              <span class="project-copy">
-                <span class="project-title" id="martin-title">Ein Herz für Martin</span>
-                <span class="project-arrow" aria-hidden="true">→</span>
-                <span class="project-description" id="martin-description">Eine satirische Hilfsaktion für Martins Burgerabend.</span>
-              </span>
-            </a>
-          </li>
-        </ul>
-      </section>
-    </main>
-  </body>
+      <aside class="memo">
+        <img src="assets/studio/ted.webp" loading="lazy" width="56" height="56" alt="">
+        <div><h2>Mitteilung der Geschäftsleitung</h2><p id="quote"></p></div>
+      </aside>
+    </div>
+  </main>
+  <footer>
+    <div class="shell">
+      <p>Jede Ähnlichkeit mit real existierenden Personen ist rein zufällig, äusserst bedauerlich und vermutlich ziemlich offensichtlich.</p>
+      <p>Bei der Entwicklung dieser Spiele wurden keine Tiere verletzt. Das Ego einiger Beteiligter hingegen erheblich.</p>
+      <div class="copyright">
+        <span>© <span id="year"></span> Nassfutter Studios – Alle Rechte vorbehalten. Insbesondere die am Futternapf.</span>
+        <a class="round" href="#oben" aria-label="Nach oben"><svg class="icon" aria-hidden="true"><use href="#i-up"/></svg></a>
+      </div>
+    </div>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+  <template id="actions">
+    <span class="project-arrow" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg> Spielen</span>
+    <button class="save" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-heart"/></svg></button>
+  </template>
+</body>
 </html>

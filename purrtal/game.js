@@ -2,7 +2,7 @@
   'use strict';
   const $ = (id) => document.getElementById(id),
     all = (q) => Array.from(document.querySelectorAll(q)),
-    { Run, day, series, mirror, V } = PurrGame;
+    { day, series, V } = PurrGame;
   const levels = PurrLevels,
     app = $('app'),
     canvas = $('view'),
@@ -42,6 +42,8 @@
     restart: 'Neustart halten',
   };
   const defaults = {
+    difficulty: 'normal',
+    stopwatch: false,
     effects: 0.83,
     music: 0.62,
     voice: 0.98,
@@ -67,7 +69,30 @@
     const choices = ['ShiftRight', ...Array.from('CXZVBNMLKJGFDSAQWERTYUIO', (letter) => 'Key' + letter)];
     keys.sneak = choices.find((code) => !Object.values(keys).includes(code));
   }
-  const { chapters, total, receipts, workshop, restore } = PurrCampaign;
+  const {
+    chapters,
+    total,
+    receipts,
+    workshop,
+    restore,
+    difficulties,
+    rewards,
+    starCount,
+    par,
+    mastery,
+    recordKey,
+    archivedRecord,
+    attempt,
+    finish,
+    rules,
+  } = PurrCampaign;
+  const trials = PurrTrials;
+  if (!Object.hasOwn(difficulties, options.difficulty)) options.difficulty = 'normal';
+  let variant = null,
+    startTime = null,
+    activeRecord = '',
+    parentRun = null,
+    activeSecret = 0;
   const progress = restore(data.progress);
   function persist() {
     try {
@@ -229,6 +254,9 @@
     caption.hidden = !voice || !options.subtitles;
   }
   function home() {
+    parentRun = null;
+    activeSecret = 0;
+    variant = null;
     hidePanel();
     releaseMouse();
     screen('home');
@@ -238,6 +266,7 @@
     mix();
     title.hat.visible = progress.paper.length >= 18;
     $('count').textContent = progress.won.length + ' / ' + total;
+    $('fileCount').textContent = starCount(progress) + ' ★';
     $('stageTag').textContent =
       progress.won.length === total
         ? 'Versuchsreihe abgeschlossen'
@@ -283,6 +312,295 @@
       }[code] || code.replace('Key', '').replace('Digit', '')
     );
   }
+  const labelTime = (t) => time(t) + ',' + Math.floor((t * 10) % 10);
+  function difficulty() {
+    return mode === 'story' ? options.difficulty : 'normal';
+  }
+  function stars(bits) {
+    return (
+      '<i class="scoreStars" aria-label="' +
+      [1, 2, 4].filter((x) => bits & x).length +
+      ' von 3 Sternen">' +
+      [1, 2, 4]
+        .map(
+          (bit) => '<em class="' + (bit & bits ? 'filled' : '') + '">' + (bit & bits ? '★' : '☆') + '</em>',
+        )
+        .join('') +
+      '</i>'
+    );
+  }
+  const scoreLine = (r) => (r?.time != null ? labelTime(r.time) + ' · ' + r.gates + ' Kl.' : '');
+  const gateLabel = (n) => (n === 1 ? '1 Klappe' : n + ' Klappen');
+  function goalBrief(id) {
+    return (
+      '<div class="brief"><b>' +
+      stars(progress.stars[id] || 0) +
+      '  ' +
+      difficulties[difficulty()].name +
+      '</b><span>Sparpfote · höchstens ' +
+      gateLabel(par(id, difficulty())) +
+      '</span><span>Meisterpfote · ' +
+      mastery[id - 1][0] +
+      '</span>' +
+      (difficulty() === 'pro' ? '<span>Pflicht · Bodensiegel beim Kassenbon betreten.</span>' : '') +
+      '</div>'
+    );
+  }
+  function casefile() {
+    const selected = options.difficulty;
+    const entries = Object.values(progress.records);
+    const sum = (k) => entries.reduce((n, r) => n + (r[k] || 0), 0);
+    let html =
+      '<div class="stats"><div><strong>' +
+      starCount(progress) +
+      '/108</strong>Sterne</div><div><strong>' +
+      sum('attempts') +
+      '</strong>Versuche</div><div><strong>' +
+      sum('warps') +
+      '</strong>Durchgänge¹</div></div>' +
+      '<p class="mini">¹ In abgeschlossenen Versuchen · ' +
+      progress.paper.length +
+      '/36 Bons · ' +
+      progress.artifacts.length +
+      '/12 Fundstücke</p><div class="row">' +
+      button('rooms', 'Kammerwahl') +
+      button('difficulty', 'Spielstärke') +
+      '</div>';
+    html += '<h3>Spind · ' + progress.unlocks.length + ' / 8</h3><div class="locker">';
+    for (const [at, id, label] of rewards) {
+      const ready = progress.unlocks.includes(id),
+        on = ready && progress.gear[id];
+      html +=
+        '<button class="action" ' +
+        (!ready
+          ? 'disabled'
+          : id === 'lounge'
+            ? 'data-cmd="lounge"'
+            : 'aria-pressed="' + !!on + '" data-cmd="gear-' + id + '"') +
+        '><span>' +
+        label +
+        '</span><i>' +
+        (!ready ? at + ' ★' : id === 'lounge' ? '▶' : on ? 'An' : 'Aus') +
+        '</i></button>';
+    }
+    html += '</div><h3>Nebenräume · ' + progress.secrets.length + ' / 12</h3>';
+    if (!progress.secrets.length)
+      html +=
+        '<p>Suche das Pfotensiegel in den verborgenen Ecken der Kammern. Geh nah heran, schau es an und benutze die Pfote.</p>';
+    else
+      html +=
+        '<div class="locker">' +
+        progress.secrets
+          .map((n) => {
+            const l = trials.secrets[n - 1];
+            return button(
+              'secret-' + n,
+              '<span>' +
+                num(n) +
+                ' · ' +
+                l.name +
+                '<small>' +
+                (progress.artifacts.includes(n)
+                  ? '✓ ' + l.artifact + ' · ' + scoreLine(progress.records[recordKey(n, 'secret')])
+                  : 'Fundstück ausstehend') +
+                '</small></span>',
+            );
+          })
+          .join('') +
+        '</div>';
+    html +=
+      '<h3>Bestleistungen · ' +
+      difficulties[selected].name +
+      '</h3><p class="mini">Zeit und Klappen zählen unabhängig voneinander. Frühere Zeiten stehen im Archiv.</p>';
+    for (const l of levels.slice(0, progress.unlocked)) {
+      const rec = progress.records[recordKey(l.id, 'story', selected)];
+      const archived = archivedRecord(progress, l.id, selected);
+      html +=
+        '<details class="record"><summary>' +
+        num(l.id) +
+        ' · ' +
+        l.name +
+        ' ' +
+        stars(progress.stars[l.id] || 0) +
+        '<small>' +
+        scoreLine(rec) +
+        '</small></summary>' +
+        '<p>' +
+        mastery[l.id - 1][0] +
+        ' Sparziel · ' +
+        gateLabel(par(l.id, selected)) +
+        '.</p><p class="mini">' +
+        (rec?.attempts || 0) +
+        ' Versuche · ' +
+        (rec?.completions || 0) +
+        ' Abschlüsse · ' +
+        (rec?.warps || 0) +
+        ' Durchgänge' +
+        (archived?.completions ? ' · Vor dem Umbau ' + scoreLine(archived) : '') +
+        (progress.legacyBest[l.id] != null ? ' · Archiv ' + labelTime(progress.legacyBest[l.id]) : '') +
+        '</p>' +
+        button('room' + l.id, 'Kammer spielen') +
+        '</details>';
+    }
+    html +=
+      '<h3>Sonderversuche</h3><div class="controlrow"><b>Nachtschicht</b><span>' +
+      progress.night +
+      ' Kammern</span></div>';
+    if (progress.daily)
+      html +=
+        '<div class="controlrow"><b>Tagesnapf · ' +
+        progress.daily.day +
+        '</b><span>' +
+        gateLabel(progress.daily.places) +
+        ' · ' +
+        labelTime(progress.daily.time) +
+        '</span></div>';
+    if (progress.streak)
+      html +=
+        '<p class="mini">Aktive Schicht · Runde ' +
+        (progress.streak.round + 1) +
+        ' · ' +
+        gateLabel(progress.streak.stats.places) +
+        ' · ' +
+        labelTime(progress.streak.stats.time) +
+        '</p>';
+    html += '<div class="row">' + button('modes', 'Zu den Sonderversuchen') + '</div>';
+    panel('casefile', 'Personalakte 03 · Institut für angewandten Hunger', 'Teds Versuchsakte', html, true);
+  }
+  function selectDifficulty() {
+    const live = page === 'play';
+    panel(
+      'difficulty',
+      'Kampagne · ' + difficulties[options.difficulty].name,
+      'Spielstärke',
+      '<p>' +
+        (live ? 'Eine Änderung startet diese Kammer neu. ' : '') +
+        'Sterne bleiben erhalten. Rekorde werden je Spielstärke getrennt gewertet.</p><div class="stack grades">' +
+        Object.entries(difficulties)
+          .map(([id, d]) =>
+            button(
+              'grade-' + id,
+              '<span>' + d.name + '<small>' + d.note + '</small></span>',
+              options.difficulty === id,
+            ),
+          )
+          .join('') +
+        '</div>' +
+        '<div class="row">' +
+        button(live ? 'pause' : 'rooms', 'Zurück') +
+        '</div>',
+    );
+  }
+  function resultSheet(outcome, id) {
+    const { prev, fresh, earned, unlocks } = outcome;
+    const items = [
+      'Ausgang erreicht',
+      'Sparpfote · ' + run.placing + ' / ' + gateLabel(par(id, difficulty())),
+      mastery[id - 1][0],
+    ];
+    let delay = 0;
+    const marks = items.map((label, i) => {
+      const bit = 1 << i,
+        has = progress.stars[id] & bit,
+        now = earned & bit;
+      const value = now ? 'Treffer' : has ? 'Gesammelt' : 'Offen';
+      return (
+        '<li class="' +
+        (now ? 'hit' : has ? 'past' : '') +
+        '"><i style="--wait:' +
+        (now ? 100 + 170 * delay++ : 0) +
+        'ms">' +
+        (has ? '★' : '☆') +
+        '</i><span>' +
+        label +
+        '</span><small>' +
+        (fresh.includes(bit) ? 'Neu' : value) +
+        '</small></li>'
+      );
+    });
+    const changes = [];
+    if (prev.time == null) changes.push('Erster Abschluss · ' + difficulties[difficulty()].name);
+    else {
+      if (outcome.betterTime)
+        changes.push('Bestzeit um ' + (prev.time - elapsed()).toFixed(2).replace('.', ',') + ' s verbessert');
+      if (outcome.betterGates) changes.push(prev.gates - run.placing + ' Kl. gespart');
+      if (!changes.length) changes.push('Rekorde · ' + scoreLine(progress.records[activeRecord]));
+    }
+    return (
+      '<ul class="gradesheet">' +
+      marks.join('') +
+      '</ul><p class="mini">' +
+      changes.join(' · ') +
+      (unlocks.length ? '<br>Neu im Spind · ' + unlocks.join(', ') : '') +
+      '</p>'
+    );
+  }
+  function workshopControls() {
+    return (
+      '<details><summary>Geräte einzeln zurücksetzen</summary><div class="labs">' +
+      [
+        ['platform', 'Plattform'],
+        ['belt', 'Band'],
+        ['fan', 'Lüfter'],
+        ['mirror', 'Spiegel'],
+        ['timer', 'Zeitrelais'],
+      ]
+        .map(([k, v]) => button('machine-' + k, v))
+        .join('') +
+      '</div></details>'
+    );
+  }
+  function visit(n) {
+    if (page === 'play') {
+      // Keep the entire parent simulation intact, including object references in the gates,
+      // the carried parcel and every machine's sub-step and remaining delay.
+      parentRun = {
+        run,
+        mode,
+        stats,
+        clock,
+        next,
+        activeRecord,
+        startTime,
+        variant,
+        alertEnd,
+        alert: $('alert').textContent,
+      };
+      if (!progress.secrets.includes(n)) {
+        progress.secrets.push(n);
+        run.seal.found = true;
+        persist();
+      }
+    }
+    activeSecret = n;
+    mode = 'secret';
+    stats = { time: 0, places: 0 };
+    variant = null;
+    loadRoom(0);
+    audio.fx('secret');
+  }
+  function returnFromSecret() {
+    if (!parentRun) {
+      home();
+      casefile();
+      return;
+    }
+    let alert;
+    ({ run, mode, stats, clock, next, activeRecord, startTime, variant, alertEnd, alert } = parentRun);
+    parentRun = null;
+    activeSecret = 0;
+    hidePanel();
+    screen('play');
+    mount(false, true);
+    $('alert').textContent = alert;
+    $('alert').hidden = clock >= alertEnd;
+  }
+  function startTiming() {
+    if (startTime === null) startTime = run.time;
+  }
+  function elapsed() {
+    return startTime === null ? 0 : Math.max(0, run.time - startTime);
+  }
   function hints() {
     const l = run.level;
     panel(
@@ -290,22 +608,32 @@
       'Kammer ' + num(l.id) + ' / Hilfe',
       l.name,
       '<p>' +
+        (variant?.description ? variant.description + ' ' : '') +
         l.hint +
         '</p><details id="solution"><summary>' +
-        (l.sandbox ? 'Weitere Experimente' : 'Ganzen Lösungsweg zeigen') +
+        (l.sandbox ? 'Weitere Experimente' : 'Einen Lösungsweg zeigen') +
         '</summary><p>' +
         l.solution +
+        (run.stamp ? ' Suche zusätzlich die leuchtende Bodenmarkierung beim Bon.' : '') +
         '</p></details>' +
         (mode === 'daily' ? '<p class="mini">Mit vollständiger Lösung gilt der Lauf als Übung.</p>' : '') +
         '<div class="row">' +
-        (run.level.id === 0 || (run.flipped && run.level.hint !== levels[run.level.id - 1].hint)
+        ((run.level.id === 0 && !run.level.secret) ||
+        variant?.flags.change ||
+        (run.flipped && run.level.hint !== levels[run.level.id - 1].hint)
           ? ''
           : button('spoken', 'Tipp anhören')) +
         button('resume', 'Weiter', true) +
         '</div>',
     );
     $('solution').ontoggle = () => {
-      if ($('solution')?.open) stats.practice = true;
+      if (!$('solution')?.open || stats.practice || mode !== 'daily') return;
+      stats.practice = true;
+      // Transfer the live attempt, preserving completed attempts on the ranked route.
+      progress.records[activeRecord].attempts--;
+      activeRecord += '-practice';
+      attempt(progress, activeRecord);
+      persist();
     };
   }
   function pause() {
@@ -316,14 +644,44 @@
       run.level.name,
       '<p>' +
         run.level.objective +
-        '</p><div class="stack">' +
+        '</p>' +
+        (mode === 'story'
+          ? goalBrief(run.level.id)
+          : mode === 'workshop'
+            ? workshopControls()
+            : variant?.description
+              ? '<p>' + variant.description + '</p>'
+              : '') +
+        '<div class="stack">' +
         button('resume', 'Weiterspielen', true) +
         button('hint', 'Hinweis holen') +
-        (run.cans.length || run.drops ? button('recall', 'Dosen zurückholen') : '') +
+        (mode === 'story'
+          ? button('difficulty', 'Spielstärke · ' + difficulties[options.difficulty].name)
+          : '') +
+        (mode === 'secret' ? button('return', parentRun ? 'Zur Hauptkammer' : 'Zur Versuchsakte') : '') +
+        (run.cans.length > 1 && !run.drops && run.cans.every((b) => !b.mirror)
+          ? '<div class="row">' +
+            run.cans
+              .map((b, i) =>
+                button(
+                  'can-' + i,
+                  'Dose ' +
+                    (run.level.id === 6 ? (b.spawn.x < 0 ? 'links' : 'rechts') : i + 1) +
+                    ' zurückholen',
+                ),
+              )
+              .join('') +
+            '</div>'
+          : run.cans.length || run.drops
+            ? button('recall', 'Dosen zurückholen')
+            : '') +
+        (run.machines.some((m) => m.kind === 'platform' && !m.dock && m.pad == null)
+          ? button('carriage', 'Wagen zurückrufen')
+          : '') +
         button('reset', 'Kammer neu starten') +
         button('help', 'Steuerung') +
         button('options', 'Einstellungen') +
-        button('home', 'Zum Hauptmenü') +
+        (mode === 'secret' ? '' : button('home', 'Zum Hauptmenü')) +
         '</div>',
     );
   }
@@ -336,6 +694,8 @@
   function rooms() {
     let html =
       '<div class="labs">' +
+      button('casefile', 'Versuchsakte · ' + starCount(progress) + ' / 108 ★') +
+      button('difficulty', 'Spielstärke · ' + difficulties[options.difficulty].name) +
       button('lab', 'Freies Labor') +
       button('workshop', 'Neue Maschinen testen') +
       '</div>';
@@ -343,6 +703,7 @@
       html += '<h3>0' + (act + 1) + ' · ' + chapters[act] + '</h3><div class="roomgrid">';
       for (const l of levels.slice(act * 6, act * 6 + 6)) {
         const done = progress.won.includes(l.id);
+        const best = progress.records[recordKey(l.id, 'story', options.difficulty)];
         html +=
           '<button data-cmd="room' +
           l.id +
@@ -351,14 +712,20 @@
           '" ' +
           (l.id > progress.unlocked ? 'disabled' : '') +
           ' title="' +
-          (done ? 'Bestzeit ' + time(progress.best[l.id] || 0) : l.name) +
+          (l.id <= progress.unlocked
+            ? mastery[l.id - 1][0] + ' · Sparziel ' + par(l.id, options.difficulty)
+            : l.name) +
           '">' +
           (progress.paper.includes(l.id) ? '<small>◆</small>' : '') +
           '<span>' +
           num(l.id) +
           '</span><b>' +
           tileName(l.name) +
-          '</b></button>';
+          '</b>' +
+          (l.id <= progress.unlocked
+            ? stars(progress.stars[l.id] || 0) + '<i class="personal">' + scoreLine(best) + '</i>'
+            : '') +
+          '</button>';
       }
       html += '</div>';
     }
@@ -408,11 +775,15 @@
       'help',
       'Institut für angewandten Hunger',
       'Zwei Pfoten, zwei Klappen',
-      '<p>Auf grossen weissen Platten kannst du die Klappen frei verschieben. Ziele tief, um direkt hindurchzugehen. Bei schmalen Platten hilft dir die Mitte. Dein Schwung bleibt beim Durchqueren erhalten.</p>' +
+      '<p>Weisse Keramik trägt Klappen, auch über Kachelfugen hinweg. Auf grossen Flächen ist Platz für beide. Ziele tief zum Durchlaufen oder hoch für einen weiteren Flug. Dein Schwung bleibt erhalten.</p><p>Beim Schleichen kannst du die Öffnung präzise bis zum Rand verschieben. Der Umriss zeigt die neue Position. Rot bedeutet, dass der Platz fehlt.</p>' +
         rows
           .map(([k, v]) => '<div class="controlrow"><b>' + k + '</b><span>' + v + '</span></div>')
           .join('') +
         '<p>Mintgrüne Düsen transportieren Ted oder eine Dose. Lenke Licht durch die Klappen auf den passenden Empfänger. Ein grüner Empfänger bleibt aktiv. Miaue auf einer violetten Waage, damit Echo-Ted sie für dich hält.</p>' +
+        '<p>Ein Mikrofon hört dich aus der Nähe auch direkt. Schau das gewünschte Ohr an oder nutze eine Klappe für grössere Entfernungen. Schall geht durch Gitter. Glas und Wände halten ihn auf.</p>' +
+        '<p>Auf eine Waage mit Dosensymbol gehört eine Dose. Du kannst sie tragen, schubsen oder fliegen lassen. Besondere Lösungswege zählen für den Meisterstern.</p>' +
+        '<p>Die Pfote dreht Spiegel und startet Schalter. Die Pfeile auf einem Band zeigen die Fahrtrichtung. Miauen schaltet den Lüfter am Ohr. Eine fahrende weisse Platte nimmt ihre Klappe mit.</p>' +
+        '<p>Besuche Pfotensiegel in der Nähe versteckter Bons mit der Pfotentaste. Deine Hauptkammer wartet, während du den Nebenraum erkundest. In der Versuchsakte findest du alle freigeschalteten Geräte und Ziele.</p>' +
         '<p>Durch Gitter kannst du zielen. Glas stoppt die Pfote. Wenn du dich verläufst, zeigt dir die grüne Markierung den offenen Ausgang. Im Pausenmenü kannst du verlorene Dosen zurückholen.</p>' +
         '<p class="mini">Audio mit synthetischer Stimme für Diana und lokalen Geräuschen. <a href="../assets/audio/CREDITS.txt" target="_blank" rel="noopener">Tonquellen ↗</a></p><div class="row">' +
         button('back', 'Verstanden', true) +
@@ -440,20 +811,18 @@
     audio.say('archive');
   }
   function blackout() {
-    return mode === 'night' && round % 3 === 2 && !options.reduced;
+    return mode === 'night' && variant?.flags.dark && !options.reduced;
   }
   function modes() {
     const d = day(),
       won = progress.won.includes(18),
-      daily = progress.daily?.day === d ? progress.daily : null;
+      daily = progress.daily?.day === d && progress.daily.rules === rules ? progress.daily : null;
     panel(
       'modes',
       'Zusatzversuche',
       'Nach Feierabend',
       '<h3>Napf des Tages</h3><p>Drei Kammern für alle. Jeden Tag um Mitternacht in Zürich wechselt die Folge. Weniger Klappen gewinnen, dann zählt die Zeit.</p>' +
-        (daily
-          ? '<p class="mini">Heute · ' + daily.places + ' Klappen · ' + time(daily.time) + '</p>'
-          : '') +
+        (daily ? '<p class="mini">Heute · ' + daily.places + ' Klappen · ' + time(daily.time) + '</p>' : '') +
         '<div class="stack">' +
         button(
           'daily',
@@ -465,8 +834,14 @@
         '<h3>Nachtschicht</h3><p>Eine endlose Reihe wechselnder, auch gespiegelter Kammern. ' +
         (options.reduced
           ? 'Bei reduzierter Bewegung bleibt das Labor beleuchtet.'
-          : 'Jede dritte Kammer läuft bei Notlicht. Ein Miau schaltet kurz die Beleuchtung ein.') +
-        ' Nach sechs Räumen gibt es eine Pause.</p>' +
+          : 'Ab Runde sechs wechseln die Versuchsregeln. Achte auf Mondschwerkraft, Gegenwind und knappe Klappenbudgets.') +
+        ' Jede zehnte Runde ist eine Meisterprüfung. Nach sechs Räumen gibt es eine Pause.</p>' +
+        '<details><summary>Schichtplan</summary>' +
+        trials.shifts
+          .slice(1)
+          .map(([, name, tip]) => '<div class="controlrow"><b>' + name + '</b><span>' + tip + '</span></div>')
+          .join('') +
+        '</details>' +
         '<p class="mini">Persönlicher Rekord · ' +
         progress.night +
         ' Kammern</p><div class="stack">' +
@@ -518,6 +893,7 @@
         range('voice', 'Diana', 0, 1, 0.05) +
         toggle('subtitles', 'Untertitel') +
         toggle('assist', 'Zielhilfe') +
+        toggle('stopwatch', 'Stoppuhr anzeigen') +
         toggle('alternate', 'Klappen abwechselnd setzen') +
         toggle('reduced', 'Weniger Bewegung') +
         range('look', 'Empfindlichkeit', 0.3, 2.5, 0.1) +
@@ -569,9 +945,11 @@
   }
   function begin(which, i = 1) {
     mode = which;
+    parentRun = null;
+    variant = null;
     round = 0;
     seed = day();
-    stats = { time: 0, places: 0, practice: false };
+    stats = { time: 0, places: 0, practice: false, rules };
     nightRecord = false;
     expansionAt = 0;
     if (mode === 'story') {
@@ -580,77 +958,108 @@
     if (mode === 'lab' || mode === 'workshop') return loadRoom(0);
     if (mode === 'daily') {
       stats.practice = !progress.won.includes(18);
-      stats.pool = stats.practice ? 6 : progress.daily?.day === seed ? progress.daily.pool || 18 : total;
+      stats.pool = stats.practice ? 6 : total;
       order = series(seed, stats.pool).slice(0, 3);
     } else {
       if (mode === 'continueNight' && progress.streak) {
         ({ seed, round, stats, expansionAt } = JSON.parse(JSON.stringify(progress.streak)));
+        stats.rules = rules;
       } else seed = Math.random().toString(36).slice(2);
       mode = 'night';
     }
     challenge();
   }
   function challenge() {
-    if (mode === 'night') {
-      const { id, flipped } = PurrGame.nightRoom(
-        seed,
-        round < expansionAt ? round : round - expansionAt,
-        round < expansionAt ? 18 : total,
-      );
-      loadRoom(id, flipped);
-    } else loadRoom(order[round], round === 1);
+    variant =
+      mode === 'night'
+        ? trials.night(seed, round, expansionAt)
+        : trials.config(order[round], round === 1 ? 5 : 0, round === 1);
+    loadRoom(variant.id);
   }
-  function loadRoom(id, flip = false, reset = false) {
+  function loadRoom(id, reset = false) {
     hidePanel();
     screen('play');
-    const level = mode === 'workshop' ? workshop : id === 0 ? PurrLab : levels[id - 1];
-    frameCounter = previous = 0;
-    run = new Run(flip ? mirror(level) : level, {
-      paper: progress.paper.includes(id),
-      assist: options.assist,
-    });
-    run.flipped = flip;
+    const level =
+      mode === 'secret'
+        ? trials.secrets[activeSecret - 1]
+        : mode === 'workshop'
+          ? workshop
+          : id === 0
+            ? PurrLab
+            : levels[id - 1];
+    run = trials.create(level, mode, difficulty(), variant, progress, options.assist);
+    run.restarted = reset;
     next = level.locked === 0 ? 1 : 0;
-    lastGoal = '';
-    clock = 0;
-    alertEnd = 0;
-    if (!world) world = new PurrWorld(renderer);
-    world.load(run);
+    startTime = null;
+    clock = alertEnd = 0;
+    const suffix = variant
+      ? (variant.flipped ? 'L' : 'R') +
+        variant.index +
+        (mode === 'daily' && stats.practice ? '-practice' : '')
+      : '';
+    activeRecord = recordKey(mode === 'secret' ? activeSecret : id, mode, difficulty(), suffix);
+    if (!level.sandbox) attempt(progress, activeRecord);
     if (mode === 'story') {
       progress.started = true;
       progress.current = id;
       progress.justFinished = false;
-      persist();
     }
-    $('levelNum').textContent = num(id);
+    if (mode === 'night') progress.streak = { seed, round, expansionAt, stats: { ...stats } };
+    persist();
+    mount(reset);
+  }
+  function mount(reset, returning = false) {
+    const level = run.level,
+      id = level.id;
+    frameCounter = previous = 0;
+    lastGoal = '';
+    if (!world) world = new PurrWorld(renderer);
+    run.reducedMotion = options.reduced;
+    world.load(run);
+    app.classList.toggle('orchid', !!run.gear.colors);
+    app.classList.toggle('calm', !!options.reduced);
+    $('levelNum').textContent = level.secret ? 'G' + num(level.secret) : num(id);
     $('roomName').textContent = level.name;
-    $('mission').textContent = run.level.objective;
-    if (blackout()) $('mission').textContent += ' · Notlicht';
+    $('mission').textContent = level.objective;
+    if (run.stamp) $('mission').textContent += ' · Bodensiegel beim Bon';
+    if (mode === 'night' && variant.index) $('roomName').textContent += ' · ' + variant.name;
     $('alert').hidden = $('tip').hidden = $('mark').hidden = true;
-    $('goals').innerHTML = '';
-    $('keys').innerHTML = '';
+    $('goals').innerHTML = $('keys').innerHTML = '';
     openAudio();
     audio.room(id);
-    if (blackout()) message('Notlicht · Ein Miau macht den Raum vier Sekunden hell', 3);
-    if (id === 0) {
+    if (returning) {
+      audio.fx('box');
+    } else if (mode === 'secret') {
+      message('Nebenraum · ' + level.artifact, 3);
+    } else if (id === 0) {
       audio.fx('box');
       message(
         mode === 'workshop'
-          ? 'Miau auf der violetten Waage ruft Echo-Ted'
+          ? 'Teste alle Geräte · einzeln zurücksetzen mit Pause'
           : 'Freies Experiment · keine Zeitbegrenzung',
         3,
       );
     } else if (reset) audio.say('reset');
-    else if (!flip || !run.level.hint.match(/\b(?:links?|rechts?)/i)) audio.say('intro');
+    else if (mode === 'night' && variant.index) {
+      const reducedLight = options.reduced && variant.flags.dark;
+      message(
+        (variant.master ? 'Meisterprüfung · ' : '') +
+          (reducedLight ? 'Notlicht aus · weniger Bewegung' : variant.description),
+        4.5,
+      );
+      if (!reducedLight) audio.say('shift' + variant.index);
+    } else if (!run.flipped || !run.level.hint.match(/\b(?:links?|rechts?)/i)) audio.say('intro');
     else audio.say(mode === 'night' ? 'night' : 'daily');
     refreshHud(run.aim());
     grabMouse();
   }
   function reset() {
     if (!run || run.won) return;
-    stats.time += run.time;
-    stats.places += run.placing;
-    loadRoom(run.level.id, run.flipped, true);
+    if (mode === 'daily' || mode === 'night') {
+      stats.time += elapsed();
+      stats.places += run.placing;
+    }
+    loadRoom(run.level.id, true);
   }
   function endingScreen() {
     hidePanel();
@@ -675,7 +1084,7 @@
   }
   function cleared() {
     const id = run.level.id;
-    stats.time += run.time;
+    stats.time += elapsed();
     stats.places += run.placing;
     let heading = 'Versuch bestanden',
       nextAction = 'next',
@@ -685,11 +1094,32 @@
       home();
       return;
     }
+    const outcome = finish(progress, activeRecord, run, elapsed(), difficulty(), mode === 'story');
+    if (mode === 'secret') {
+      if (!progress.artifacts.includes(activeSecret)) progress.artifacts.push(activeSecret);
+      persist();
+      panel(
+        'win',
+        'Nebenraum ' + num(activeSecret) + ' · ' + run.level.name,
+        'Fundstück gesichert',
+        '<article class="discovery"><svg><use href="#paper"/></svg><strong>' +
+          run.level.artifact +
+          '</strong><span>' +
+          progress.artifacts.length +
+          ' / 12 · ' +
+          labelTime(elapsed()) +
+          '</span></article><div class="stack">' +
+          button('return', parentRun ? 'Zur Hauptkammer' : 'Zur Versuchsakte', true) +
+          '</div>',
+      );
+      audio.fx('secret');
+      audio.say('secret' + activeSecret);
+      return;
+    }
     if (mode === 'story') {
-      if (!progress.won.includes(id)) progress.won.push(id);
       progress.unlocked = Math.max(progress.unlocked, Math.min(total, id + 1));
       progress.current = Math.min(total, id + 1);
-      progress.best[id] = Math.min(run.time, progress.best[id] ?? Infinity);
+      progress.best[id] = Math.min(elapsed(), progress.best[id] ?? Infinity);
       if (id === 18) {
         heading = 'Falsch sortiert';
         label = 'Zur Luftpost';
@@ -725,9 +1155,11 @@
           !stats.practice &&
           (!old ||
             old.day !== seed ||
+            old.rules !== rules ||
             stats.places < old.places ||
             (stats.places === old.places && stats.time < old.time))
         ) {
+          if (old && old.rules !== rules) progress.dailyRecords['legacy/' + old.day] = old;
           progress.daily = { day: seed, ...stats };
           extra = 'Persönlicher Tagesrekord!';
         }
@@ -740,7 +1172,7 @@
     persist();
     const result =
       '<div class="stats"><div><strong>' +
-      time(run.time) +
+      labelTime(elapsed()) +
       '</strong>Zeit</div><div><strong>' +
       run.placing +
       '</strong>Klappen</div><div><strong>' +
@@ -751,6 +1183,7 @@
       'Kammer ' + num(id) + ' · ' + run.level.name,
       heading,
       result +
+        (mode === 'story' ? resultSheet(outcome, id) : '') +
         '<p>' +
         extra +
         (run.paperNew ? ' Kassenbon gefunden!' : '') +
@@ -760,7 +1193,22 @@
         (nextAction !== 'home' ? button('home', 'Zum Hauptmenü') : '') +
         '</div>',
     );
-    audio.say('solved');
+    audio.say('solved', PurrCampaign.finishLine(run));
+    if (mode === 'story')
+      audio.award(
+        [1, 2, 4].filter((b) => b & outcome.earned).length,
+        outcome.fresh.includes(4)
+          ? 'master'
+          : run.placing === 0
+            ? 'shortcut'
+            : outcome.prev.time == null
+              ? undefined
+              : outcome.betterGates
+                ? 'gates'
+                : outcome.betterTime
+                  ? 'time'
+                  : undefined,
+      );
   }
   function command(cmd) {
     if (!cmd) return;
@@ -772,12 +1220,62 @@
       hidePanel();
       return;
     }
+    if (cmd.startsWith('can-') && run) {
+      run.recall(Number(cmd.slice(4)));
+      return resume();
+    }
+    if (cmd.startsWith('grade-')) {
+      const value = cmd.slice(6),
+        previous = options.difficulty;
+      if (!Object.hasOwn(difficulties, value)) return;
+      options.difficulty = value;
+      persist();
+      if (page !== 'play') return rooms();
+      if (previous === value) return resume();
+      return begin('story', run.level.id);
+    }
+    if (cmd.startsWith('secret-')) {
+      const number = Number(cmd.slice(7));
+      if (progress.secrets.includes(number)) visit(number);
+      return;
+    }
+    if (cmd.startsWith('gear-')) {
+      const id = cmd.slice(5),
+        scroll = $('dialog').scrollTop;
+      if (progress.unlocks.includes(id)) progress.gear[id] = !progress.gear[id];
+      persist();
+      casefile();
+      $('dialog').scrollTop = scroll;
+      return;
+    }
+    if (cmd.startsWith('machine-') && mode === 'workshop') {
+      run.resetMachines(cmd.slice(8));
+      resume();
+      message('Gerät zurückgesetzt');
+      return;
+    }
     if (cmd.startsWith('room') && cmd !== 'rooms') {
       const n = Number(cmd.slice(4));
       if (n && n <= progress.unlocked) begin('story', n);
       return;
     }
     switch (cmd) {
+      case 'casefile':
+        casefile();
+        break;
+      case 'difficulty':
+        selectDifficulty();
+        break;
+      case 'lounge':
+        if (progress.unlocks.includes('lounge')) {
+          hidePanel();
+          openAudio();
+          audio.say('lounge');
+        }
+        break;
+      case 'return':
+        returnFromSecret();
+        break;
       case 'start':
         begin('story', progress.won.length === total && progress.justFinished ? 1 : progress.current);
         break;
@@ -817,6 +1315,10 @@
       case 'reset':
         reset();
         break;
+      case 'carriage':
+        run.recallCarriages();
+        resume();
+        break;
       case 'recall':
         resume();
         run.action('recall');
@@ -829,7 +1331,8 @@
         break;
       case 'spoken':
         resume();
-        if (run.flipped && run.level.hint !== levels[run.level.id - 1].hint) message(run.level.hint, 6);
+        if (run.level.secret) audio.say('discover' + run.level.secret);
+        else if (run.flipped && run.level.hint !== levels[run.level.id - 1].hint) message(run.level.hint, 6);
         else audio.say('hint');
         break;
       case 'next':
@@ -860,16 +1363,22 @@
   }
   function events() {
     for (const e of run.drain()) {
-      if (e.name !== 'tip') audio.fx(e.name, pan(e.pos), e.strength, e.via);
+      if (e.name !== 'tip') audio.fx(e.name, pan(e.pos), e.strength, e.via, e.pos);
       world.event(e);
       if (e.wrongEar) audio.react?.('wrongEar');
       if (e.wrongOrder) audio.react?.('order');
       if (e.name === 'fall' && e.player) audio.react?.('fall');
       if (e.text) message(e.text);
-      if (e.name === 'light' && !run.open) {
-        if (run.level.jetLocks?.includes(e.index))
+      if (e.name === 'light' && (!run.open || run.machines.some((m) => m.dock === 'light'))) {
+        if (run.machines.some((m) => m.dock === 'light' && m.channel === e.index))
+          message('Lichtsteg ' + (e.index + 1) + ' fährt hoch', 2);
+        else if (run.level.jetLocks?.includes(e.index))
           message('Licht ' + (e.index + 1) + ' versorgt die Düse', 2);
-        else if (run.lit.length > 1) message('Licht ' + (e.index + 1) + ' gespeichert', 1.8);
+        else if (run.lit.length > 1)
+          message(
+            'Licht ' + (e.index + 1) + (run.level.beams[e.index].live ? ' aktiv' : ' gespeichert'),
+            1.8,
+          );
       }
       if (e.name === 'paper' && !progress.paper.includes(run.level.id)) {
         progress.paper.push(run.level.id);
@@ -886,8 +1395,7 @@
           3.8,
         );
         if (progress.paper.length === 18) message('18 Kassenbons · Papierhut freigeschaltet!', 4);
-        if (progress.paper.length === total)
-          message('Alle Bons · Geheimakte in der Kammerwahl geöffnet!', 4);
+        if (progress.paper.length === total) message('Alle Bons · Geheimakte in der Kammerwahl geöffnet!', 4);
       }
       if (e.name === 'gate0' || e.name === 'gate1') {
         if (run.paired && $('alert').textContent === 'Jetzt die zweite Klappe setzen') alertEnd = 0;
@@ -913,7 +1421,7 @@
         void f.offsetWidth;
         f.classList.add('trigger');
       }
-      if (e.name === 'fall' && run.failures === 3) {
+      if (e.name === 'fall' && run.failures === (difficulty() === 'soft' ? 1 : 3)) {
         audio.say('offer');
         message('Ein Tipp von Diana? ' + (touch ? 'Tippe auf ?' : keyName(keys.hint) + ' drücken'), 4);
       }
@@ -922,7 +1430,14 @@
   }
   function hintBar(t) {
     let str = '';
+    const machine = run.machineHint();
     if (t) str = t;
+    else if (run.seal?.active && !run.held)
+      str = (touch ? 'Greifen' : keyName(keys.use)) + ' · Pfotensiegel öffnen';
+    else if (machine)
+      str = touch
+        ? machine
+        : machine.replace('Greifen', keyName(keys.use)).replace('Stossen', keyName(keys.push));
     else if (run.pending > 0) str = 'Abwurf in ' + Math.ceil(run.pending) + ' …';
     else if (run.echoHere() !== -1 && run.echoHere() !== run.echoPad)
       str = touch ? 'Miau hinterlässt Echo-Ted' : keyName(keys.meow) + '  ·  Echo-Ted hier lassen';
@@ -941,21 +1456,31 @@
     else if (run.open && run.level.id === 1 && run.time < 22)
       str = touch ? 'Wische rechts zum Umsehen' : 'Mit der Maus umsehen';
     else if (run.level.id === 1) {
-      if (!run.paired)
+      if (run.player.p.y < 0.95) str = 'Über die seitlichen Stufen zurück';
+      else if (!run.paired)
         str = touch
           ? 'Weisse Platte anvisieren und I antippen'
           : 'Linksklick oder ' + keyName(keys.gate0) + '  ·  Erste Klappe setzen';
+      else if (!run.player.warps && run.gates[0].face === '+z' && run.player.p.z > 2.1)
+        str = (touch ? 'Sprung' : keyName(keys.jump)) + '  ·  An der gelben Linie abspringen';
       else if (!run.player.warps)
-        str = touch ? 'Linken Stick nach vorn ziehen' : keyName(keys.forward) + '  ·  Gerade hindurchgehen';
+        str = touch ? 'Geh durch die blaue Klappe' : keyName(keys.forward) + '  ·  Durch Klappe I gehen';
     } else if (run.level.id === 2 && run.placing === 0)
-      str = touch ? 'I und II auf zwei weisse Platten setzen' : 'Linksklick für I  ·  Rechtsklick für II';
-    else if (
-      run.ears.length &&
-      run.paired &&
-      run.heard < run.sequence.length &&
-      run.gates.some((g) => g.pos.distanceTo(run.eye) < 2)
-    )
-      str = touch ? 'In die Klappe miauen' : keyName(keys.meow) + '  ·  In die Klappe miauen';
+      str = touch ? 'I und II auf weisse Keramik setzen' : 'Linksklick für I  ·  Rechtsklick für II';
+    else if (run.level.id === 2 && run.player.ride?.panel) str = 'Der weisse Wagen trägt eine Klappe';
+    else if (run.level.id === 2 && run.player.warps === 1 && run.player.p.y > 1.3 && !run.player.ride)
+      str = (touch ? 'Sprung' : keyName(keys.jump)) + '  ·  Auf den Wagen springen';
+    else if (run.level.id === 4 && !run.placing && !run.open)
+      str = touch
+        ? 'Zum genauen Zielen Schleichen einschalten'
+        : keyName(keys.sneak) + ' halten  ·  Genauer zielen';
+    else if (run.ears.length && run.heard < run.sequence.length) {
+      const { listener, via } = run.callTarget();
+      if (listener && !listener.fan) {
+        const verb = via ? 'Durch die Klappe rufen' : 'Direkt miauen';
+        str = (touch ? '' : keyName(keys.meow) + '  ·  ') + verb + ' · Mikrofon ' + (listener.i + 1);
+      }
+    }
     if (!str && blackout() && run.time > run.voiceUntil + 3.3)
       str = touch ? 'Miau schaltet das Licht ein' : keyName(keys.meow) + '  ·  Licht einschalten';
     if (!str && run.time > 40 && run.time % 38 < 4 && !run.open)
@@ -965,7 +1490,8 @@
   }
   function refreshHud(aim) {
     const l = run.level;
-    $('aim').classList.toggle('valid', !!aim);
+    const preview = aim && (aim.preview || run.preview(aim, next));
+    $('aim').classList.toggle('valid', !!preview && !preview.reason);
     for (const i of [0, 1])
       $('aim')
         .querySelector(i ? '.aimR' : '.aimL')
@@ -980,50 +1506,76 @@
           goal('Durchgänge ' + run.player.warps, true),
       );
     else if (mode === 'workshop') parts.push(goal('Flug', run.flights > 0));
+    else if (mode === 'secret')
+      parts.push(goal('Fund ' + num(activeSecret), progress.artifacts.includes(activeSecret)));
     else if (mode !== 'story')
       parts.push(goal(mode === 'daily' ? 'Napf ' + (round + 1) + ' / 3' : 'Nacht ' + (round + 1), false));
+    const relay = run.machines.find((m) => m.kind === 'timer' && m.stage !== 'idle');
+    if (relay)
+      parts.push(
+        goal(
+          relay.holdEcho && relay.active && run.echoPad === relay.pad
+            ? 'Echo hält Relais'
+            : (relay.active ? 'Offen · ' : 'Start in ') + Math.ceil(relay.left) + ' s',
+          relay.active,
+        ),
+      );
+    if (options.stopwatch) parts.push(goal(labelTime(elapsed()), false));
+    if (run.stamp) parts.push(goal('Siegel', run.stamp.found));
+    if (variant?.limit != null)
+      parts.push(goal('Klappen ' + run.placing + '/' + variant.limit, run.placing === variant.limit));
     if (run.pads.length)
       parts.push(
-        goal('Waage ' + run.pads.filter(Boolean).length + '/' + run.pads.length, run.pads.every(Boolean)),
+        goal(
+          (run.cargoPads.size === run.pads.length ? 'Dosenwaage ' : 'Waage ') +
+            run.pads.filter(Boolean).length +
+            '/' +
+            run.pads.length,
+          run.pads.every(Boolean),
+        ),
       );
     if (run.sequence.length)
       parts.push(goal('Rufe ' + run.heard + '/' + run.sequence.length, run.heard === run.sequence.length));
-    if (l.warps)
-      parts.push(
-        goal(
-          'Durchgang ' + Math.min(l.warps, run.player.warps) + '/' + l.warps,
-          run.player.warps >= l.warps,
-        ),
-      );
-    if (l.flights)
-      parts.push(
-        goal('Flug ' + Math.min(l.flights, run.flights) + '/' + l.flights, run.flights >= l.flights),
-      );
-    if (l.canFlights) parts.push(goal('Luftpost', run.canFlights >= l.canFlights));
+    if (l.exitZone) parts.push(goal('Zielbereich', run.arrived));
     if (run.lit.length) {
       const n = run.lit.filter(Boolean).length;
       parts.push(goal('Licht ' + n + '/' + run.lit.length, n === run.lit.length));
     }
     if (l.echo) parts.push(goal('Echo', run.echoPad !== -1));
-    if (l.canWarps) parts.push(goal('Dosentransport', run.canWarps >= l.canWarps));
     if (run.paper) parts.push(goal('Bon', true));
     const goals = parts.join('');
     if (lastGoal !== goals) {
       $('goals').innerHTML = goals;
       lastGoal = goals;
     }
-    $('goals').style.top =
-      $('mission').parentElement.parentElement.getBoundingClientRect().bottom + 6 + 'px';
+    $('goals').style.top = $('mission').parentElement.parentElement.getBoundingClientRect().bottom + 6 + 'px';
     $('alert').hidden = clock >= alertEnd;
-    hintBar(hold > 0 ? 'Neustart …' : '');
+    const fineAim =
+      preview && run.player.sneaking ? 'Präzise zielen · Klappe ' + (preview.slot ? 'II' : 'I') : '';
+    hintBar(hold > 0 ? 'Neustart …' : preview?.reason || fineAim);
     if (touch) {
-      document.querySelector('[data-act=use]').textContent = run.held
-        ? 'Ablegen'
-        : run.nearSwitch()
-          ? 'Höhe'
-          : 'Greifen';
-      document.querySelector('[data-act=push]').textContent =
-        run.nearSwitch() && !run.held ? 'Abwurf' : 'Stoss';
+      const local = run.nearMachine();
+      document.querySelector('[data-act=use]').textContent =
+        run.seal?.active && !run.held
+          ? 'Öffnen'
+          : local?.kind === 'mirror' && !local.portable
+            ? 'Drehen'
+            : local?.kind === 'timer'
+              ? 'Start'
+              : local?.kind === 'platform'
+                ? local.brake
+                  ? 'Fahrt'
+                  : 'Halt'
+                : run.held
+                  ? 'Ablegen'
+                  : run.nearSwitch()
+                    ? 'Höhe'
+                    : 'Greifen';
+      document.querySelector('[data-act=push]').textContent = local?.portable
+        ? 'Drehen'
+        : run.nearSwitch() && !run.held
+          ? 'Abwurf'
+          : 'Stoss';
     } else {
       const guide = [
         [keyName(keys.gate0), 'Klappe I'],
@@ -1056,9 +1608,23 @@
   function act(key) {
     if (modal || page !== 'play' || run.won) return;
     if (key === 'hint') return hints();
+    if (key === 'use' && run.seal?.active && !run.held) return visit(run.seal.number);
+    startTiming();
     if (key === 'gate0' && options.alternate) key = 'gate' + next;
     if (key === 'restart') {
       hold = 0.001;
+      return;
+    }
+    if (variant?.limit != null && (key === 'gate0' || key === 'gate1') && run.placing >= variant.limit) {
+      panel(
+        'budget',
+        'Nachtschicht · ' + (round + 1),
+        'Klappen aufgebraucht',
+        '<p>Die bestehende Verbindung bleibt offen. Du kannst weiterspielen oder die Kammer sofort neu versuchen.</p><div class="stack">' +
+          button('reset', 'Erneut versuchen', true) +
+          button('resume', 'Weiterspielen') +
+          '</div>',
+      );
       return;
     }
     if (key === 'gate0' || key === 'gate1') run.place(Number(key.at(-1)), world.aim());
@@ -1093,7 +1659,13 @@
     const el = e.target;
     options[id] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? Number(el.value) : el.value;
     if (el.type === 'range') el.nextElementSibling.textContent = optLabel(id);
-    if (run) run.assist = options.assist;
+    for (const state of [run, parentRun?.run]) {
+      if (!state) continue;
+      state.assist = options.assist;
+      state.reducedMotion = options.reduced;
+      if (state.reducedMotion) state.practiceTin = null;
+    }
+    app.classList.toggle('calm', options.reduced);
     mix();
     persist();
     resize = true;
@@ -1279,6 +1851,7 @@
       const pressedKey = (k) => Number(pressed.has(keys[k]));
       const arrow = (a, b) => Number(pressed.has('Arrow' + a)) - Number(pressed.has('Arrow' + b));
       const factor = (touch ? 0.0046 : 0.00245) * options.look;
+      if (dx || dy || stick.forward || stick.side || pressed.size) startTiming();
       run.turn(
         -dx * factor + arrow('Left', 'Right') * dt * 2.11,
         -dy * factor + arrow('Up', 'Down') * dt * 1.86,
@@ -1297,6 +1870,7 @@
         side: pressedKey('right') - pressedKey('left') + stick.side,
         sneak: !!(sneakToggle || pressedKey('sneak')),
       });
+      trials.update(run);
       audio.spatial(run, dt);
       events();
       if (page !== 'play') return;
