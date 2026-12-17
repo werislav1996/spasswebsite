@@ -1,8 +1,8 @@
 // A piloted expedition. No money, supplies, movement or upgrades injected.
 const assert = require('node:assert/strict');
-const { Game, stations, gears, CORE, AIR } = require('../motherlode/physics.js');
+const { Game, stations, gears, CORE, AIR, vehicles } = require('../motherlode/physics.js');
 const Saves = require('../motherlode/save.js');
-function expedition(seed) {
+function expedition(seed, vehicle = 0) {
   let g = new Game(seed),
     s = g.s,
     journeys = 0;
@@ -40,8 +40,13 @@ function expedition(seed) {
     if (!s.tech[0]) g.research(0);
     visit(4);
     if (!s.bag[4]) assert(g.buy(4));
-    visit(1);
+    visit(7);
     g.repair();
+    if (s.vehicle !== vehicle && s.money > vehicles[vehicle].cost + 400) {
+      visit(8);
+      assert(g.equip(vehicle));
+    }
+    visit(1);
     for (const level of [1, 2, 3, 4, 5, 6]) {
       for (const i of [0, 5, 3, 4, 2, 6, 10, 11]) {
         if (s.levels[i] < level && g.cost(i) < s.money - 120) g.upgrade(i);
@@ -55,7 +60,9 @@ function expedition(seed) {
   }
   while (s.stats.max < CORE - 1) {
     const target =
-      journeys === 0 ? 50 : Math.min(CORE - 1, Math.floor(s.stats.max / 50) * 50 + (s.stats.max < 300 ? 50 : 100));
+      journeys === 0
+        ? 50
+        : Math.min(CORE - 1, Math.floor(s.stats.max / 50) * 50 + (s.stats.max < 300 ? 50 : 100));
     until(() => s.y >= target, { down: true });
     journeys++;
     if (process.env.TRACE)
@@ -90,13 +97,17 @@ function expedition(seed) {
   assert(s.escape);
   while (s.escape) {
     const right = Math.floor(s.y / 120) % 2 === 1;
-    step({ right, left: !right });
+    if (vehicle === 2 && g.signal >= 0) step({ right: s.x < 64.4, left: s.x > 64.6 });
+    else step({ right, left: !right });
   }
+  assert.equal(s.signals.filter(Boolean).length, vehicle === 2 ? 3 : 0);
   assert.equal(s.won, 1);
+  assert.equal(s.vehicle, vehicle);
   assert.equal(s.y, 0);
   assert.equal(s.stats.rescues, 0);
   const result = {
     seed,
+    rig: g.model.name,
     journeys,
     seconds: Math.round(s.clock),
     sales: s.stats.sales,
@@ -110,6 +121,10 @@ function expedition(seed) {
   s = g.s;
   visit(0);
   assert(g.sell() > 0);
+  visit(7);
+  g.repair();
+  visit(2);
+  g.refuel();
   visit(4);
   if (!s.bag[4]) assert(g.buy(4));
   visit(6);
@@ -118,12 +133,38 @@ function expedition(seed) {
   until(() => s.y >= 1950, { down: true });
   assert(s.found[25] + s.found[26] > 0);
   assert.equal(g.zone, 8);
+  // Build a supply point, sell the recovered goods, then explore the final biome.
+  assert(g.install(g.relay));
+  assert(g.returnLift());
+  visit(0);
+  assert(g.sell() > 0);
+  visit(6);
+  assert(g.travel(s.beacons.length - 1));
+  assert(s.supplies.includes(g.relay));
+  g.refuel();
+  g.repair();
+  until(() => s.y >= 2050, { down: true });
+  assert(g.install(g.relay));
+  assert(g.refuel() > 0);
+  until(() => s.y >= 2200, { down: true });
+  assert.equal(g.zone, 13);
+  assert.equal(s.stats.max, 2200);
   assert(g.use(4));
   visit(0);
   assert(g.sell() > 0);
   assert.equal(s.stats.rescues, 0);
-  console.log({ ...result, abyssite: s.found[25], caviar: s.found[26] });
+  visit(1);
+  for (const [i] of s.levels.entries()) while (Number.isFinite(g.cost(i))) assert(g.upgrade(i));
+  assert.equal(s.stats.bought, 69);
+  assert.deepEqual(Saves.decode(Saves.encode(s)), s);
+  console.log({
+    ...result,
+    abyssite: s.found[25],
+    caviar: s.found[26],
+    reached: s.stats.max,
+    compass: s.found[31],
+  });
   return result;
 }
-if (require.main === module) for (const seed of [1, 42, 9773]) expedition(seed);
+if (require.main === module) [1, 42, 9773].forEach((seed, i) => expedition(seed, i));
 module.exports = expedition;

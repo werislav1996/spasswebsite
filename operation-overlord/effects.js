@@ -120,7 +120,7 @@ export function effects(scene) {
       m.visible = true;
       m.position.set(p.x, p.y, p.z);
       const drift = plume ? 1.2 : heavy ? 2 : 4;
-      b.dx = heavy ? 2.1 : plume ? 1 + Math.random() : drift * (Math.random() - 0.5);
+      b.dx = heavy ? 2.1 * Math.cos(p.yaw || 0) : plume ? 1 + Math.random() : drift * (Math.random() - 0.5);
       b.dy = heavy
         ? 1.5
         : spray
@@ -128,7 +128,7 @@ export function effects(scene) {
           : plume
             ? 2.59 + Math.random()
             : 0.45 + Math.random() * 3.7;
-      b.dz = (Math.random() - 0.5) * drift;
+      b.dz = heavy ? 2.1 * Math.sin(p.yaw || 0) + (Math.random() - 0.5) : (Math.random() - 0.5) * drift;
       b.gravity = spray || heavy || type === 'spark' ? 10 : 0;
       b.bounces = 0;
       b.heavy = heavy;

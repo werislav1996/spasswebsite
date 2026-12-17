@@ -106,7 +106,7 @@ test('Martin City hands over control immediately and keeps the existing mission 
   assert.equal(s.entry.id, car.id);
   assert.equal(game.currentCar(), car);
   assert.equal(s.mission.phase, 'pickup');
-  assert.equal(s.wanted, 1);
+  assert.equal(s.wanted, 0);
   assert.equal(game.exitCar(), true);
   assert.equal(game.currentCar(), null);
   assert.equal(game.drainEvents().filter(e => e.type === 'enter').length, 1);

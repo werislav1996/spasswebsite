@@ -118,7 +118,8 @@ const Art = (() => {
   function belt(x, y, length, clock) {
     box(x, y, length, 13, '#202729', '#0a1013');
     for (let i = 0; i < length - 9; i += 12) dot(x + i + 6, y + 6, 4, '#77807a');
-    for (let i = 0; i < length - 11; i += 18) box(x + ((i + clock * 18) % (length - 9)), y - 3, 9, 5, '#e5a448');
+    for (let i = 0; i < length - 11; i += 18)
+      box(x + ((i + clock * 18) % (length - 9)), y - 3, 9, 5, '#e5a448');
   }
   function smoke(x, y, clock) {
     for (let i = 0; i < 12; i++) {
@@ -206,6 +207,26 @@ const Art = (() => {
       box(-20, -4, 40, 7, '#74301f', '#341a16');
       box(-18, 2, 37, 4, '#a9df45');
       box(-14, -9, 28, 4, '#ffbd4a');
+    } else if (id === 27) {
+      path([-20, 0, 16, 0, 22, -7, 22, 7, 16, 0], null, col, 4);
+      for (let j = -7; j < 16; j += 6) path([j + 4, -11, j, 0, j + 4, 11], null, col, 3);
+      dot(-15, 0, 9, col, '#392827');
+      dot(-17, -2, 2.4, '#30232c');
+    } else if (id === 28 || id === 30 || id === 31) {
+      dot(0, 0, 18, grad(-18, 36, '#fffef7', col, '#39294a'), '#201332');
+      if (id === 31) {
+        dot(0, 0, 14, '#121b34', col);
+        path([-9, 9, -4, -3, 9, -10, 4, 4], '#fff699');
+        dot(0, 0, 2, '#f54361');
+      } else if (id === 30) {
+        path([-18, -6, -6, 0, -9, 13, 5, 6, 13, 12, 9, -3, 15, -9], null, '#922419', 4);
+      }
+      dot(-7, -9, 4, '#ffffffcf');
+    } else if (id === 29) {
+      box(-10, -17, 20, 34, '#204246', '#cfecda');
+      box(-7, -12, 14, 24, col);
+      path([4, -11, -6, 2, 1, 2, -4, 11, 7, -2, 0, -2], '#26624e');
+      box(-6, -21, 12, 4, '#b2bfbf');
     } else if (id === 18) {
       for (let i = 0; i < 33; i++) dot(i * 0.5 * cos(i * 0.26), i * 0.5 * sin(i * 0.26), 2 + i * 0.07, col);
     } else if ([22, 24, 26].includes(id)) {
@@ -282,6 +303,37 @@ const Art = (() => {
         c.restore();
       }
     }
+    if (s.vehicle === 1) {
+      // Twin exhaust stacks and the reinforced hopper.
+      for (const a of [-43, -36]) {
+        box(a, -60, 5, 31, steel, ink, 1);
+        box(a - 1, -61, 7, 4, '#353a40', ink, 1);
+      }
+      path(
+        [-54, -47, -15, -42, -10, -21, -44, -21],
+        grad(-47, 26, '#ffb046', '#bc3016', '#601823'),
+        ink,
+        1.6,
+      );
+      stripes(-44, -37, 27, 5);
+      for (let j = 0; j < 4; j++) dot(-38 + j * 7, -25, 1.2, '#ffda95');
+      box(29, -33, 14, 25, steel, ink, 1);
+    } else if (s.vehicle === 2) {
+      path(
+        [-54, -35, -43, -49, -16, -50, -8, -36, 7, -28, 34, -27, 42, -15, -45, -15],
+        grad(-50, 35, '#92ffff', '#207f94', '#253655'),
+        ink,
+        1.5,
+      );
+      for (let a = -41; a < 0; a += 7) path([a, -32, a + 4, -21], null, '#122a41', 4);
+      for (const a of [-46, 33]) {
+        box(a, -43, 7, 34, steel, ink, 1);
+        box(a, -38, 7, 9, '#59fafd', ink, 1);
+        glow(a + 3, -35, 9, '#00eaff9a');
+      }
+      path([-9, -43, 0, -58, 24, -58, 37, -44], null, '#273e59', 5);
+      path([-8, -44, 0, -59, 24, -59, 36, -45], null, '#87faff', 1.5);
+    }
     const cargo = s.cargo.findIndex(Boolean);
     if (cargo >= 0) ore(cargo, -30, -44 - L[3], 7 + L[3] * 0.65);
     if (L[3]) box(-41, -43 - L[3], 22, 1 + L[3] * 0.5, steel, ink, 0.6);
@@ -293,6 +345,11 @@ const Art = (() => {
       dot(-4, -55 - L[7], 3, '#5effcd', ink);
     }
     if (L[12]) box(8, -56, 8, 5, '#6edcfa', ink);
+    if (L[14]) {
+      path([-17, -44, -17, -58], null, '#cbdae6', 2);
+      path([-27, -61, -22, -55, -15, -54, -9, -58], '#7297a8', '#c9f9ff', 1.5);
+      dot(-18, -61, 2 + L[14] * 0.45, '#96fff1');
+    }
     for (let i = 0; i < L[1]; i++) box(-35 + i * 1.6, -29, 1, 6, '#ffd662');
     for (let i = 0; i < L[5]; i++) box(-6 + i * 1.6, -37, 1, 5, '#6be7fa');
     if (L[8]) glow(28, -51, 7 + L[8] * 3, '#afffffdf');
@@ -310,7 +367,7 @@ const Art = (() => {
     drillBit(
       35 + (rig.active && !rig.down ? 4 : 0),
       -22,
-      (rig.down ? 0.49 : 0.78) + L[0] * 0.043,
+      (rig.down ? 0.49 : 0.78) + L[0] * 0.043 + (s.vehicle === 1 ? 0.18 : 0),
       rig.active ? t * 9 : 0,
       bitColor,
     );
@@ -333,19 +390,83 @@ const Art = (() => {
     const sy = index < 4 ? 6 : 440;
     c.drawImage(buildings, sx, sy, 440, 418, x - width * 0.5, y - width * 0.95, width, width * 0.95);
   }
+  function worker(x, y, t, col) {
+    c.save();
+    c.translate(x, y);
+    const stride = 5 * sin(t * 5);
+    for (const side of [-1, 1]) {
+      path([0, -21, side * stride, -4, side * stride + 4, -3], null, '#19232b', 7);
+      path([0, -31, side * 8, -24, side * (11 - stride), -22], null, '#362627', 5);
+    }
+    box(-8, -35, 16, 19, col, '#242229');
+    box(-7, -24, 14, 3, '#ffee9e');
+    dot(0, -41, 8, '#f3a467', '#1d2028');
+    box(-4, -44, 12, 5, '#244053');
+    path([-10, -44, -8, -51, -1, -54, 6, -52, 9, -46, 13, -45, 13, -43, -10, -43], '#ffb319', '#302514');
+    c.restore();
+  }
+  function garage(i, t, active) {
+    const repair = i === 7,
+      ink = '#111b23',
+      trim = repair ? '#dc4726' : '#287895';
+    const roof = repair ? -188 : -218;
+    box(-130, roof, 260, -roof, grad(roof, -roof, '#69757b', '#232f39'), ink, 5);
+    for (let x = -122; x < 128; x += 13) box(x, roof, 4, -roof, '#101a2660');
+    path(
+      [-152, roof + 4, -146, roof - 18, -96, roof - 44, 85, roof - 44, 145, roof - 19, 152, roof + 4],
+      grad(roof - 42, 48, '#ffd18c', trim, '#202b33'),
+      ink,
+      5,
+    );
+    for (let x = -100; x < 110; x += 24)
+      box(x, roof - 28, 20, 15, grad(roof - 28, 15, '#244753', '#e0f1dd'), ink);
+    box(-100, -125, 200, 122, grad(-125, 125, '#081019', '#383a3a'), ink, 6);
+    for (const x of [-116, 101]) {
+      box(x, -137, 16, 137, trim, ink, 3);
+      for (let i = 0; i < 5; i++) path([x, -20 - i * 22, x + 16, -31 - i * 22], null, '#ffb72d', 6);
+      dot(x + 8, -152, 5, '#ffc949');
+      glow(x + 8, -152, 28 + sin(t * 4) * 7, '#ffb83eac');
+    }
+    box(-96, -118, 192, 8, '#fff4b3');
+    const height = active ? 12 : 67 + 10 * sin(t * 1.5);
+    for (let y = 0; y < height; y += 9) box(-97, -125 + y, 194, 8, '#637983', ink, 1);
+    stripes(-98, -125 + height, 196, 9);
+    if (repair) {
+      dot(0, roof - 11, 25, trim, ink, 3);
+      box(-6, roof - 28, 12, 34, '#fff3cc');
+      box(-17, roof - 17, 34, 12, '#fff3cc');
+      if (sin(t * 13) > 0.2) cross(76, -34, 9);
+    } else {
+      text('H · 03', 0, roof - 9, 29, '#d7faff');
+      if (!active && chassis.naturalWidth) c.drawImage(chassis, -62, -64, 103, 64);
+    }
+  }
   function building(i, x, y, size, t, active, door) {
     c.save();
     c.translate(x, y);
     c.scale(size / 100, size / 100);
     const [, , label, col] = stations[i],
       width = i === 2 ? 320 : 304;
-    structure(i, 0, -2, width);
+    if (i >= 7) garage(i, t, active);
+    else structure(i, 0, -2, width);
     if (i === 0) {
       c.save();
       c.translate(50, -33);
       c.rotate(-0.48);
       belt(0, 0, 108, t);
       c.restore();
+      // Ted snoozes at the scales. Ears and tail bob at different rates.
+      box(-116, -38, 110, 33, '#703e25', '#241d21', 3);
+      box(-122, -42, 123, 9, '#cc863b', '#241d21', 2);
+      const bob = 2 * sin(t * 2);
+      path([-88, -50, -120, -53, -128, -40 + sin(t * 3) * 7], null, '#34424e', 9);
+      dot(-85, -61 + bob, 21, '#66778a', '#202431');
+      path([-73, -61, -72, -86, -56, -76, -39, -84, -36, -58], '#677a91', '#222637');
+      dot(-55, -61 + bob, 19, '#798da2', '#202431');
+      for (const a of [-64, -48])
+        path([a - 4, -62 + bob, a, -60 + bob, a + 4, -62 + bob], null, '#152338', 2);
+      dot(-56, -56 + bob, 3, '#382933');
+      text('z', -28, -80 - 8 * sin(t * 2), 19, '#edf9ff');
     }
     if (i === 1) {
       smoke(97, -264, t);
@@ -356,7 +477,17 @@ const Art = (() => {
       dot(a, b, 4, '#ffd77a');
       glow(a, b, 17 + 10 * sin(t * 4), '#ff5f19ee');
     }
-    const sy = [-147, -121, -127, -98, -109, -93, -118][i];
+    if (i !== 0) worker((i % 2 ? -1 : 1) * (124 + 28 * sin(t * 0.64 + i)), -3, t + i, col);
+    if (i === 5) {
+      c.save();
+      c.translate(-60, -204);
+      c.rotate(sin(t * 1.2) * 0.65);
+      path([-31, -14, -19, 5, 0, 11, 20, 5, 31, -14], '#869faa', '#192936', 3);
+      path([0, 6, 0, -21], null, '#b1bec2', 4);
+      dot(0, -20, 5, '#ef5536');
+      c.restore();
+    }
+    const sy = [-147, -121, -127, -98, -109, -93, -118, -146, -155][i];
     const len = label.length * 14 + 48;
     box(-len / 2, sy - 15, len, 30, '#0f1b20', '#87939a', 2);
     text(label, 0, sy, 23, active ? '#fff0a7' : col);
@@ -375,9 +506,11 @@ const Art = (() => {
     const [, , base, seam] = regions[z];
     box(0, 0, 112, 112, grad(0, 112, base, seam));
     if (strata.naturalWidth) {
-      const ox = (z % 3) * 418 + 5 + 136 * (n % 3),
-        oy = Math.floor(z / 3) * 418 + 5 + 136 * Math.floor(n / 3);
+      const texture = z < 9 ? z : [8, 4, 6, 5, 7][z - 9];
+      const ox = (texture % 3) * 418 + 5 + 136 * (n % 3),
+        oy = Math.floor(texture / 3) * 418 + 5 + 136 * Math.floor(n / 3);
       c.drawImage(strata, ox, oy, 136, 136, 0, 0, 112, 112);
+      if (z >= 9) box(0, 0, 112, 112, base + '80');
       box(0, 0, 112, 112, grad(0, 112, base + '0c', seam + '54'));
       box(0, 0, 112, 2, '#ffebbb1a');
       box(0, 110, 112, 2, '#170f1944');
@@ -410,12 +543,121 @@ const Art = (() => {
     const loose = game.s.loose[key(x, y)];
     if (loose != null) ore(loose, a + 0.5 * u, b + 0.76 * u, u * 0.22, time);
   }
+  // Paint each cavern as one continuous scene behind the mined cells and loose cargo.
+  function cavern(seed, room, u, X, Y, t) {
+    const { x, centre, z } = room;
+    c.save();
+    c.translate(X(x + 0.5), Y(centre));
+    c.scale(u / 100, u / 100);
+    c.beginPath();
+    for (let row = -4; row <= 4; row++) {
+      const band = Mining.basin(seed, centre + row);
+      if (band?.z === z) c.rect(-band.radius * 100 - 50, row * 100, band.radius * 200 + 100, 100);
+    }
+    c.clip();
+    const hot = z === 12,
+      lake = z === 10;
+    box(-1150, -400, 2300, 900, grad(-400, 900, '#080c19', regions[z][3], '#0d1121'));
+    if (z === 11) {
+      for (let a = -600; a <= 600; a += 200) {
+        box(a - 30, -400, 60, 900, '#314049', '#0f212a', 7);
+        for (let b = -370; b < 500; b += 72) box(a - 24, b, 48, 4, '#19262e');
+        box(a - 66, -239, 132, 12, '#adffd9');
+        glow(a, -238, 165, '#7affce69');
+        box(a - 66, 161, 132, 310, '#293e40', '#101e25', 6);
+        box(a - 53, 180, 106, 76, '#062827', '#699691', 4);
+        for (let n = 0; n < 5; n++) box(a - 43, 193 + n * 11, 52 + sin(t * 4 + n + a) * 29, 4, '#74ff9d');
+        for (let n = 0; n < 6; n++) box(a - 43, 310 + n * 14, 86, 7, '#121b22');
+        stripes(a - 64, 438, 128, 22);
+        c.beginPath();
+        c.moveTo(a, -400);
+        c.quadraticCurveTo(a + 100, -15, a + 210, -313);
+        c.lineWidth = 12;
+        c.strokeStyle = '#08121c';
+        c.stroke();
+      }
+      text('LAB  07', 0, 3, 96, '#819b8a');
+      structure(3, 276, 450, 471);
+    } else {
+      for (let j = 0; j < 38; j++) {
+        const a = j * 66 - 1200,
+          high = hash(seed + centre, j, 7);
+        path([a, -400, a + 50, -310 + high * 260, a + 116, -400], '#080f1ec4');
+        path([a, 500, a + 60, 420 - high * 270, a + 140, 500], '#0c1625ae');
+      }
+      if (lake || hot) {
+        box(
+          -1150,
+          0,
+          2300,
+          500,
+          grad(0, 500, ...(hot ? ['#ffb22e', '#b73c12', '#522020a6'] : ['#289ec8', '#0b487d', '#09254abb'])),
+        );
+        const wave = [];
+        for (let a = -1150; a <= 1150; a += 12)
+          wave.push(a, 4 + sin(a * 0.035 + t * 3) * 4 + sin(t + a * 0.017) * 3);
+        path(wave, null, hot ? '#fff899' : '#97fff8', 7);
+        for (let j = 0; j < 90; j++) {
+          const a = hash(seed, j, 9) * 2300 - 1150,
+            phase = (hash(seed, j, 3) + t * 0.14) % 1;
+          const b = 500 * (1 - phase);
+          dot(a + sin(t * 3 + j) * 5, b, 2 + (j % 5), hot ? '#ffdd75' : '#b8ffff54');
+          if (j % 4 === 0) {
+            glow(a, 0, 160, hot ? '#ff9c3d7e' : '#7efffc50');
+            path([a - 60, b, a, b + sin(t + j) * 5, a + 49, b - 2], null, hot ? '#ffbc325b' : '#bbffff27', 3);
+          }
+          if (lake && j % 7 === 0) {
+            const fx = ((t * 32 + a + 1150) % 2300) - 1150,
+              fy = 110 + hash(j, 7, seed) * 300 + sin(t * 2 + j) * 12;
+            path(
+              [fx - 36, fy - 12, fx + 6, fy + 12, fx + 31, fy, fx + 6, fy - 12, fx - 36, fy + 12],
+              '#082439ae',
+            );
+            dot(fx + 16, fy - 2, 2, '#81e9ff');
+          }
+        }
+      } else if (z === 9) {
+        for (let j = -8; j < 9; j++) {
+          const a = j * 93,
+            b = 72 - j * j * 2.4,
+            len = 262 - Math.abs(j) * 19;
+          dot(a, b, 27, '#ae8d6a', '#473837', 7);
+          for (const side of [-1, 1]) {
+            c.beginPath();
+            c.moveTo(a, b);
+            c.quadraticCurveTo(a + 122, b + side * len * 0.6, a + 45, b + side * len);
+            c.strokeStyle = '#b49a77';
+            c.lineWidth = 17;
+            c.stroke();
+          }
+          path([a, b, a + 93, 72 - (j + 1) ** 2 * 2.4], null, '#ceae7e', 16);
+        }
+        path([-736, -96, -852, -194, -1044, -85, -951, 52, -801, 20], '#c6a780', '#664e47', 12);
+        dot(-883, -84, 44, '#28232c', '#846554', 9);
+        path([816, -100, 1053, -268, 1005, -91, 1085, 32], '#c9ab83', '#80604d', 11);
+      } else if (z === 13) {
+        for (let j = 0; j < 210; j++)
+          dot(hash(j, 2, seed) * 2300 - 1150, hash(j, 3, seed) * 900 - 400, 1.7 + sin(j + t), '#fdedff');
+        glow(0, 84, 399, '#932fffea');
+        for (let j = 0; j < 3; j++) {
+          c.beginPath();
+          c.ellipse(0, 84, 220 + j * 52, 77, t * 0.45 + j, 0, tau);
+          c.strokeStyle = '#b6a1ff';
+          c.lineWidth = 4;
+          c.stroke();
+        }
+        dot(0, 84, 114, '#0b113a', '#d6cbff', 6);
+        ore(31, 0, 84, 69, t);
+      }
+    }
+    c.restore();
+  }
   function hazard(i, a, b, u, t) {
     const x = a + u * 0.5,
       y = b + u * 0.5,
       col = regions[i][4];
-    if (i === 5 || i === 7 || i === 2) {
-      const hot = i === 5 ? '#ff8a29' : i === 2 ? '#84ff68' : '#ff8ed5';
+    if (Mining.vents.includes(i)) {
+      const hot = i === 5 || i === 12 ? '#ff8a29' : i === 2 ? '#84ff68' : i === 10 ? '#54d6ff' : '#ff8ed5';
       glow(x, y, u * 0.81, hot + '8f');
       for (let j = 0; j < 7; j++) {
         const f = (t * 0.7 + j * 0.32) % 1;
@@ -428,17 +670,17 @@ const Art = (() => {
           1,
         );
       }
-      if (i === 5)
+      if (i === 5 || i === 12)
         path(
           [a, b + u, a, b + u * 0.74, x, b + u * (0.57 + 0.1 * sin(t * 4)), a + u, b + u * 0.7, a + u, b + u],
           '#ff6920',
           '#ffcb35',
           2,
         );
-    } else if ([3, 6, 8].includes(i)) {
+    } else if (Mining.pursuers.includes(i)) {
       dot(x, y, u * 0.32, '#0e1321', col, 2);
       for (const k of [-1, 1]) dot(x + k * u * 0.13, y + sin(t * 4) * 2, u * 0.057, '#ff5533');
-      if (i === 3)
+      if (i === 3 || i === 11)
         for (let j = 0; j < 8; j++)
           dot(x + u * 0.34 * cos(j * 0.785 + t), y + u * 0.34 * sin(j * 0.785 + t), u * 0.07, '#959592');
       else
@@ -465,6 +707,7 @@ const Art = (() => {
         dx: Math.random() * 5 - 2.5,
         dy: -Math.random() * 3,
         life: 0.22 + Math.random() * 0.55,
+        radius: i % 3 ? 2 : 3 + Math.random() * 4,
         col,
       });
   }
@@ -549,15 +792,34 @@ const Art = (() => {
       c.drawImage(mountains, (w - mw) / 2 - (cx - 64) * u * 0.008, base - mh, mw, mh);
       box(-5, base - 12, w + 10, 13, '#141a20');
       stations.forEach(([x], i) => {
-        if (X(x) > -u * 2 && X(x) < w + u * 2) building(i, X(x + 0.5), base, u, t, i === game.station, 1 - launch);
+        if (X(x) > -u * 2 && X(x) < w + u * 2)
+          building(i, X(x + 0.5), base, u, t, i === game.station, 1 - launch);
       });
+      const cart = 68.5 + sin(t * 0.21) * 18;
+      c.save();
+      c.translate(X(cart), base - 5);
+      c.scale((Math.sign(cos(t * 0.21)) * u) / 110, u / 110);
+      box(-48, -26, 90, 16, '#ba5b22', '#131e23', 3);
+      box(12, -43, 26, 22, '#75c6ca', '#142531', 3);
+      stripes(-46, -24, 50, 7);
+      for (const wheel of [-30, 24]) dot(wheel, -8, 9, '#64727a', '#161b21', 5);
+      glow(40, -21, 20, '#ffe18fc9');
+      c.restore();
       for (let i = Math.floor(cx - w / u / 2); i <= cx + w / u / 2; i++) {
         box(X(i), base - 5, u + 1, 6, '#644938');
         box(X(i), base - 6, u - 2, 2, '#e9b56e');
       }
     }
     const scan = s.scan > 0 ? 9 + game.val(7) : game.val(7);
-    for (let y = Math.max(0, Math.floor(cy - ground / u) - 1); y <= Math.floor(cy + (h - ground) / u) + 1; y++) {
+    for (let band = Math.floor((cy - h / u - 5) / 32); band <= Math.floor((cy + h / u + 5) / 32); band++) {
+      const room = Mining.basin(s.seed, band * 32 + 16);
+      if (room && Math.abs(room.x - cx) < w / u + 12) cavern(s.seed, room, u, X, Y, t);
+    }
+    for (
+      let y = Math.max(0, Math.floor(cy - ground / u) - 1);
+      y <= Math.floor(cy + (h - ground) / u) + 1;
+      y++
+    ) {
       const z = region(y);
       for (let x = Math.floor(cx - w / u / 2) - 1; x < cx + w / u / 2 + 1; x++) {
         const a = Math.floor(X(x)),
@@ -623,6 +885,19 @@ const Art = (() => {
       }
     }
     if (s.y > CORE - 10 && s.y < CORE + 9) drawCore(game, t, u, X, Y);
+    const relayIndex = Math.round(s.y / 50) - 1;
+    const beacon = s.beacons[relayIndex];
+    if (beacon && Math.abs(s.y - beacon[1]) < h / u) {
+      const a = X(beacon[0]),
+        b = Y(beacon[1]),
+        supply = s.supplies.includes(relayIndex);
+      const colour = supply ? '#68ffc1' : '#55daff';
+      box(a - u * 0.38, b - u * 1.24, u * 0.13, u * 1.22, '#5b707a', '#132533');
+      box(a - u * 0.41, b - u * 1.45, u * 0.82, u * 0.47, '#102934', colour);
+      text(supply ? '✚' : '◆', a, b - u * 1.22, u * 0.35, colour);
+      glow(a, b - u * 1.25, u * (0.65 + sin(t * 5) * 0.13), colour + '70');
+      if (supply) stripes(a - u * 0.52, b - u * 0.08, u * 1.04, u * 0.1);
+    }
     sites.forEach(([x, y, name], i) => {
       if (Math.abs(y - s.y) > h / u || Math.abs(x - s.x) > w / u) return;
       const a = X(x + 0.5),
@@ -652,7 +927,7 @@ const Art = (() => {
       const a = X(e.x),
         b = Y(e.y);
       if (e.age < 0.38) text('!', a, b, u * 0.43, '#ff483e');
-      else if ([3, 6, 8].includes(e.r)) hazard(e.r, a - u * 0.5, b - u * 0.5, u, t);
+      else if (Mining.pursuers.includes(e.r)) hazard(e.r, a - u * 0.5, b - u * 0.5, u, t);
       else dot(a, b, 0.24 * u, regions[e.r][2], '#140e15', 3);
     }
     if (s.escape) {
@@ -667,7 +942,15 @@ const Art = (() => {
         const bx = side ? l : l + 3.6 * u;
         box(bx, ground * (1 - offset) - u * 0.6, 4.45 * u, 0.52 * u, '#ec4937');
         stripes(bx, ground * (1 - offset) - u * 0.55, 4.45 * u, 0.21 * u);
-        text(side ? 'RECHTS HALTEN' : 'LINKS HALTEN', w * 0.5, ground - 1.7 * u, 20, '#ffbe55');
+        if (game.signal < 0)
+          text(side ? 'RECHTS HALTEN' : 'LINKS HALTEN', w * 0.5, ground - 1.7 * u, 20, '#ffbe55');
+      }
+      if (game.signal >= 0) {
+        const sy = ground * (1 - (s.y - Mining.signals[game.signal]) / 60),
+          sx = X(64.5);
+        glow(sx, sy, u * 1.5, '#4acfffaa');
+        box(sx - 1.05 * u, sy - 4, 2.1 * u, 8, '#9ef7ff');
+        text('SIGNAL 07 · MITTE', w / 2, ground - 1.7 * u, 20, '#8effff');
       }
       can(X(s.x), Y(s.y) - u, u * 0.79, t);
     }
@@ -688,7 +971,12 @@ const Art = (() => {
       p.x += p.dx * dt;
       p.y += p.dy * dt;
       p.dy += dt * 9;
-      box(X(p.x), Y(p.y), 4, 4, p.col);
+      const px = X(p.x),
+        py = Y(p.y),
+        r = p.radius;
+      if (r > 2)
+        path([px - r, py, px, py - r, px + r, py - r * 0.4, px + r * 0.6, py + r], p.col, '#342721', 1);
+      else dot(px, py, r * 2, p.col + '88');
     }
     dust = dust.filter((p) => p.life > 0).slice(-250);
     machine(a, b, s.y <= 0 ? u * (w < 500 ? 1.8 : 1.46) : u * 1.09, s, rig, t);
@@ -719,8 +1007,104 @@ const Art = (() => {
       [231, 199],
       [240, 52],
       [60, 215],
+      [151, 56],
     ][id];
     dot(x, y, 15 + sin(t * 4) * 3, '#ffc33344', '#ffe47d', 3);
+    c = old;
+  }
+  function hangar(el, s, vehicle, t) {
+    const old = c;
+    c = el.getContext('2d');
+    box(0, 0, 820, 280, grad(0, 280, '#385364', '#0c1922', '#24323a'));
+    for (let x = 0; x < 820; x += 82) {
+      box(x, 0, 4, 280, '#0b1218');
+      path([x, 0, x + 82, 150, x, 265], null, '#3c5059', 5);
+      box(x + 8, 26, 67, 48, grad(26, 48, '#ffbf64', '#c86633', '#582e25'), '#17212b', 4);
+      box(x + 40, 26, 4, 48, '#1a2830');
+    }
+    for (const x of [130, 690]) {
+      box(x - 16, 0, 32, 280, grad(0, 230, '#b1a083', '#2d3c49'), '#0d1820', 4);
+      box(x - 28, 62, 56, 10, '#ffffdd');
+      glow(x, 66, 95, '#ffdf7da6');
+      path([x - 23, 73, x + 23, 73, x + 107, 260, x - 107, 260], '#fff2b40b');
+      for (let j = 0; j < 5; j++) box(x - 12, 115 + j * 15, 24, 7, j < 3 ? '#72fcb5' : '#102526');
+    }
+    const lift = 241 + 5 * sin(t * 1.6);
+    box(0, 258, 820, 22, '#0e161c');
+    for (const x of [285, 493]) box(x, lift, 35, 36, '#647681', '#182126');
+    box(177, lift, 466, 16, '#8d9ea2', '#0a181d', 3);
+    stripes(180, lift + 3, 460, 10);
+    const hook = 55 + sin(t * 1.45) * 21;
+    box(583, 0, 4, hook, '#101819');
+    stripes(567, hook, 36, 12);
+    path([585, hook + 10, 585, hook + 23, 593, hook + 28, 601, hook + 21], null, '#c3cace', 5);
+    machine(380, lift - 1, 356, { ...s, vehicle, dir: 1, shield: 0 }, { active: true }, t);
+    worker(92, 261, t, '#d75a36');
+    worker(744, 261, t + 1, '#f1c127');
+    text('0' + (vehicle + 1), 57, 147, 42, '#9aafb6');
+    c = old;
+  }
+  function survey(el, game) {
+    const old = c,
+      s = game.s,
+      R = Math.max(15, game.sonar);
+    c = el.getContext('2d');
+    box(0, 0, 850, 430, '#09181e');
+    const step = 378 / (2 * R + 1),
+      cx = Math.floor(s.x),
+      cy = Math.max(0, Math.floor(s.y - 0.35));
+    const dx = Math.floor(363 / step),
+      top = Math.max(0, cy - R);
+    const X = (x) => 425 + (x - cx) * step,
+      Y = (y) => 28 + (y - top) * step;
+    const scanner = game.val(7) + (s.scan ? 9 : 0);
+    for (let y = top; y <= top + 2 * R; y++) {
+      const b = Y(y),
+        z = region(y);
+      box(54, b, 748, step + 0.5, regions[z][2] + '47');
+      if ((y - top) % Math.ceil(R / 4) === 0) {
+        box(54, b, 748, 1, '#699fa63d');
+        text(y + '', 50, b, 15, '#a2cac7', 'right');
+      }
+      for (let x = Math.max(0, cx - dx); x <= Math.min(Mining.WIDTH - 1, cx + dx); x++) {
+        const a = X(x),
+          k = key(x, y),
+          d = Math.hypot(x - cx, y - cy);
+        if (s.dug.has(k)) box(a, b, step + 0.25, step + 0.25, '#b2dbce');
+        if (d <= game.sonar || d <= scanner) {
+          const tile = game.world.at(x, y);
+          if (d <= game.sonar && tile === AIR && !s.dug.has(k)) box(a, b, step, step, '#297ca8');
+          if (d <= game.sonar && tile >= 10000)
+            dot(a + step / 2, b + step / 2, Math.max(2, step * 0.35), '#ff4b41');
+          if (d <= scanner && ores[tile])
+            dot(a + step / 2, b + step / 2, Math.max(2, step * 0.35), ores[tile].color);
+        }
+        if (s.loose[k] != null) dot(a + step / 2, b + step / 2, 3, ores[s.loose[k]].color);
+      }
+    }
+    if (game.sonar) {
+      c.beginPath();
+      c.arc(X(cx + 0.5), Y(cy + 0.5), step * game.sonar, 0, tau);
+      c.strokeStyle = '#6cdfda8a';
+      c.lineWidth = 2;
+      c.stroke();
+    }
+    const inside = (x, y) => Math.abs(x - cx) <= dx && y >= top && y <= top + 2 * R;
+    for (const [i, [x, y]] of s.beacons.entries())
+      if (inside(x, y)) {
+        const supply = s.supplies.includes(i);
+        text(supply ? '✚' : '◆', X(x), Y(y), 22, supply ? '#65ffab' : '#54cfff');
+      }
+    for (const [i, [x, y]] of sites.entries())
+      if (inside(x, y)) dot(X(x + 0.5), Y(y), 6, s.visited[i] ? '#879aaa' : '#ffbd3f', '#0b151b');
+    if (top === 0)
+      for (const [x, , , col] of stations) {
+        if (inside(x, 0)) box(X(x - 0.5), 12, step * 2, 11, col);
+      }
+    const px = X(s.x),
+      py = Y(cy + 0.5);
+    path([px, py - 12, px + 10, py + 9, px, py + 5, px - 10, py + 9], '#fffbe0', '#e05826', 3);
+    text('X ' + cx, 425, 419, 17, '#9feac7');
     c = old;
   }
   function pump(el, f, litres) {
@@ -751,6 +1135,7 @@ const Art = (() => {
     if (e.type === 'hit') shake = 6;
     if (e.type === 'break') emit(e.data.x + 0.5, e.data.y + 0.48, 13, ores[e.data.tile]?.color || '#d59158');
     if (e.type === 'travel') dust = [];
+    if (e.type === 'land') emit(e.data.x, e.data.y, Math.round(e.data.impact), '#c7a780');
   }
-  return { menu, draw, preview, pump, effect, icon };
+  return { menu, draw, preview, pump, effect, icon, hangar, survey };
 })();

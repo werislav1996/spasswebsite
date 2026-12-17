@@ -63,6 +63,11 @@ export function weather(scene, sun, front, g) {
     if (dawn) scene.fog.color.lerp(storm, 1 - day);
     scene.fog.color.lerp(light, flash * 0.72);
     scene.fog.density = [0.012, 0.009, 0.0078, 0.0069][q] * (wet ? 1.72 : dark ? 1.5 : s.ch === 0 ? 0.81 : 1);
+    const dust = clamp(1 - (t - (s.dustAt ?? -10)) / 6);
+    if (dust) {
+      scene.fog.color.lerp(new T.Color(0xa59a84), dust * 0.51);
+      scene.fog.density += 0.023 * dust;
+    }
     sun.intensity = 0.43 + day * 1.68 + flash * 3.1;
     sky.intensity = 0.49 + day * 1.23 + flash * 1.75;
     sun.color.copy(moon).lerp(warm, day);

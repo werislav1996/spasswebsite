@@ -12,10 +12,9 @@ export const films = {
     ['Ted', 'Ich esse nur Fisch.'],
   ],
   home: [
-    ['Diana', 'Alle da? Dann ab nach Hause.'],
-    ['Martin', 'Ich hab die Brötchen gerettet.'],
-    ['Lara', 'Die Dose wird wirklich nie leer.'],
-    ['Ted', 'Dann nehme ich zwei.'],
+    ['Diana', 'Alle da?'],
+    ['Lara', 'Wartet. Im Deckel ist eine zweite Karte eingraviert.'],
+    ['Ted', 'Nehmt Proviant mit.'],
   ],
 };
 // First three lines play on entering an area, then two exchanges and five finds.
@@ -118,3 +117,120 @@ export const dialogue = [
     'Ted · Im letzten Absatz steht mein Abendessen.',
   ],
 ];
+
+// Six chapters on the trail revealed under the lid.
+dialogue.push(
+  [
+    'Lara · Zwischen den Blättern sehe ich eine zweite Terrasse.',
+    'Ted · Die kleine Tür ist für die Leitung.',
+    'Lara · Ein Sonnenfleck mitten im Schatten.',
+    'Ted · Dieser Baum bewegt sich.',
+    'Lara · Das ist dein Schwanz.',
+  ],
+  [
+    'Lara · Die Dächer liegen unter uns.',
+    'Ted · Eine Pumpe. Mach sie an.',
+    'Diana · Das Wasser drückt gegen das letzte Tor.',
+    'Ted · Wer baut eine Stadt im Wasser?',
+    'Lara · Damals war hier ein Tal.',
+  ],
+  [
+    'Lara · Tief, hoch, mittel. Das ist die Läutordnung.',
+    'Martin · Hier wurde für sechshundert gekocht.',
+    'Lara · Zwei Sakristeien. Ein Schloss.',
+    'Ted · Hörst du die Glocke?',
+    'Martin · Mein Magen.',
+  ],
+  [
+    'Lara · Der Kristall über dem Abgrund fängt das Licht.',
+    'Ted · Ich bleibe beim Gepäck.',
+    'Lara · Das Gestein summt in vier Tönen.',
+    'Lara · Hör mal, ein Echo.',
+    'Ted · Futter! Futter! Futter!',
+  ],
+  [
+    'Diana · Die Sonne treibt die ganze Mühle an.',
+    'Lara · Sand rinnt aus dem Torbogen.',
+    'Ted · Ich möchte das Ergebnis der Wägung anfechten.',
+    'Martin · Das duftet nach Brot.',
+    'Lara · Das ist viertausend Jahre altes Mehl.',
+  ],
+  [
+    'Lara · Die Krone wurde in zwei Stücke gebrochen.',
+    'Ted · Schon wieder die Waage.',
+    'Lara · Die Zeichen stehen oben im Fries.',
+    'Ted · Da hinten ist etwas.',
+    'Lara · Ein Sarkophag?',
+  ]
+);
+export const endings = [
+  null,
+  ['Lara', 'Unter dem Wappen liegt eine Karte. Auf in die Alpen!'],
+  ['Diana', 'Hinter dem Eis öffnet sich ein grünes Tal.'],
+  ['Lara', 'Neun Wasserläufe. Sie führen alle ins Meer.'],
+  ['Ted', 'Land in Sicht. Ich beantrage trockene Pfoten.'],
+  ['Martin', 'Der Schatten der Maske zeigt auf die Festung.'],
+  ['Lara', 'Eine ganze Stadt unter dem Archiv!'],
+  ['Ted', 'Der Thron gehört mir. Den Rest könnt ihr teilen.'],
+  null,
+  ['Lara', 'Die Wurzeln geben nach. Dahinter liegt ein Hafen!'],
+  ['Diana', 'Hört ihr das? Die Glocken am Pass antworten.'],
+  ['Martin', 'Der ganze Berg klingt wie eine einzige grosse Dose.'],
+  ['Lara', 'Das Licht zeichnet einen Weg durch die Wüste.'],
+  ['Ted', 'Die Waage lügt. Der Eingang ist trotzdem offen.'],
+  ['Lara', 'Eine unberührte Grabkammer. Fünftausend Jahre alt.'],
+];
+
+for (const [id, line] of endings.entries()) if (line) films['end' + id] = [line];
+films.end14.push(
+  ['Ted', 'Lara.'],
+  ['Lara', 'Was hast du gefunden?'],
+  ['Ted', 'Einen Karton. Ich bleibe hier.']
+);
+
+// The object silhouette identifies its family. The inscription belongs to a specific find.
+export const inscriptions = [
+  [
+    ['Blattgräte', 'Lara · Die Blattadern sind aus Gold. Die Gräte offenbar auch.'],
+    ['Dose der Gärtner', 'Ted · Katzengras. Wer konserviert denn Salat?'],
+    ['Hüter des Wasserfalls', 'Lara · Aus seinem Maul lief einst Wasser in den Hof.'],
+    ['Farnbrot', 'Martin · Drei Tage dämpfen. Ich esse vorher etwas.'],
+    ['Skizzen der Wurzeln', 'Lara · Unter den Bäumen ist eine zweite Stadt eingezeichnet.'],
+  ],
+  [
+    ['Knochenschlüssel des Hafens', 'Lara · Diese Zähne passen zu einem Schleusentor.'],
+    ['Vorrat der Taucher', 'Ted · Luftdicht. Das lässt sich ändern.'],
+    ['Kapitän mit Schnurrbart', 'Diana · Der erste Lotse trug ein Glöckchen.'],
+    ['Salzfisch auf Tang', 'Martin · Der Koch notiert die Gezeiten statt der Garzeit.'],
+    ['Logbuch der letzten Fähre', 'Lara · Die letzte Fahrt ging zum Kloster. Bergauf.'],
+  ],
+  [
+    ['Goldene Stimmgabel', 'Lara · Die mittlere Zacke klingt wie die Glocke im Hof.'],
+    ['Reliquie der Mittagsruhe', 'Ted · Sie ist leer. Das erklärt das Schweigegelübde.'],
+    ['Abt Samtpfote', 'Martin · Die Kutte hat eine Tasche für Trockenfutter.'],
+    ['Fastenbrezel', 'Martin · Laut Rezept ist Butter ein Gewürz.'],
+    ['Chorbuch der Neun', 'Lara · In den Pausen sollte der Chor schnurren.'],
+  ],
+  [
+    ['Versteinerter Lichtfisch', 'Lara · Im Gegenlicht schimmert noch die Wirbelsäule.'],
+    ['Kristallkapsel', 'Ted · Ich höre das Meer. Und irgendwer kaut.'],
+    ['Bergkater aus Quarz', 'Lara · Beide Augen bündeln Licht im selben Punkt.'],
+    ['Rezept für Steinsuppe', 'Martin · Den Stein vor dem Servieren entfernen. Sehr gut.'],
+    ['Vermessung des Salzsees', 'Diana · Die Tiefenangabe endet mit einem Fragezeichen.'],
+  ],
+  [
+    ['Kornmass der Müller', 'Lara · Jeder Zacken steht für einen Sack Gerste.'],
+    ['Ration der Nachtwache', 'Ted · Kleine Dose. Kurze Schicht.'],
+    ['Richter der Waage', 'Ted · Ich lege Einspruch ein. Vorsorglich.'],
+    ['Sonnenfladen', 'Martin · Auf beiden Seiten je eine Sonnenfinsternis backen.'],
+    ['Buch der Lieferungen', 'Lara · Der letzte Empfänger war der erste Kater.'],
+  ],
+  [
+    ['Gräte des ersten Mahls', 'Lara · Die goldene Gräte war Teil der Krone.'],
+    ['Die allererste Dose', 'Ted · Sie hat noch keinen Öffner. Tragisch.'],
+    ['Bildnis des Stammvaters', 'Ted · Das Kinn habe ich von ihm.'],
+    ['Das Festmahl', 'Martin · Hier stehen sieben Gänge und eine Schachtel.'],
+    ['Testament des Katers', 'Lara · Den Schatz erbt das Volk. Die Verpackung der Finder.'],
+  ],
+];
+for (const [i, finds] of inscriptions.entries()) dialogue[i + 9].push(...finds.map(([, text]) => text));

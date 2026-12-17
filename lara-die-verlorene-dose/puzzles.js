@@ -1,11 +1,14 @@
+import { inscriptions } from './story.js';
 import { glyphs, names, chapters, treasures, discovery } from './expedition.js';
 export const marks = ['Nord', 'Nordost', 'Ost', 'Südost', 'Süd', 'Südwest', 'West', 'Nordwest'];
 export const pattern = (n) => [n, (n + 2) % 4, (n + 1) % 4];
-export const relicName = (i) => treasures[i % 5] + ' · ' + (1 + Math.floor(i / 5));
+export const inscription = (i) => inscriptions[Math.floor(i / 5) - 8]?.[i % 5];
+export const relicName = (i) => inscription(i)?.[0] ?? treasures[i % 5] + ' · ' + (1 + Math.floor(i / 5));
 export function target(g) {
   const { level: l, s } = g;
   if (!l.id) return 'Erkunde die Villa. Der geheime Schalter liegt in der Bibliothek.';
   const q = l.locks.find((q) => !s.locks[q.k].done);
+  if (!q && l.id >= 9) return 'Überquere die brüchigen Platten bis zum Nordschrein.';
   if (!q)
     return l.id === 8
       ? s.escape
@@ -13,10 +16,17 @@ export function target(g) {
         : 'Öffne die Dose im Norden.'
       : 'Erreiche den Altar hinter dem letzten Tor.';
   const a = s.locks[q.k];
+  if (q.needsKey && !a.key) return 'Im Westen der ersten Halle hat sich die Sternentür geöffnet.';
   return (
     chapters[l.id][2 + q.k] +
     ' · ' +
     {
+      bells: 'Spiele die Melodie der drei Glocken. ' + a.seq + '/3',
+      duet: a.pressed
+        ? 'Schiebe den Wappenstein auf die Waage.'
+        : a.dial === 3
+          ? 'Ted muss die Gegenplatte erreichen.'
+          : 'Beschwere beide Platten mit Stein und Pfote.',
       lever: 'Finde beide Hebel ' + (+a.left + +a.right) + '/2',
       block: 'Bewege den Stein auf die goldene Platte.',
       cat: 'Öffne Ted den Weg zur Pfotenplatte.',
@@ -42,7 +52,23 @@ export function hint(g) {
   if (!q) return target(g);
   const a = s.locks[q.k],
     sign = q.x > 0 ? 'östlich' : q.x < 0 ? 'westlich' : 'mittig';
+  if (q.needsKey && !a.key)
+    return [
+      'Das Sternenschloss trägt die Farben der ersten Halle.',
+      'Gehe zurück durch beide Tore.',
+      'Im ersten Hof nach Westen bis ganz hinten. Nimm den Schlüssel mit E.',
+    ][Math.min(2, a.help++)];
   const guide = {
+    bells: [
+      'Die Inschrift nennt Höhen, keine Zahlen.',
+      'Eine Glocke hängt auf der Empore, eine in der Westkapelle, eine im Osten.',
+      'Erst die tiefe Glocke oben, dann die hohe im Westen und zuletzt die mittlere im Osten.',
+    ],
+    duet: [
+      'Zwei Gewichte, zwei Abdrücke.',
+      'Der Stein gehört nach Osten, die andere Waage braucht vier Pfoten.',
+      'Schiebe dreimal mit E. Schicke Ted mit E am Durchlass oder mit T zur Platte.',
+    ],
     lever: [
       'Zwei Federn halten dasselbe Schloss.',
       'Die Hebel liegen auf gegenüberliegenden Seiten.',
@@ -108,13 +134,29 @@ export function hint(g) {
         : 'Entlade die beiden Kristalle mit E. Weiche dem Puls aus.',
     ],
   };
+  if (l.id >= 9) {
+    guide.gear[1] = [
+      'Suche die Westkapelle.',
+      'Klettere auf die Empore im Ostflügel.',
+      'Suche östlich vor der zerbrochenen Brücke.',
+    ][q.k];
+    guide.gear[2] = a.cog ? 'Bis zur Kerbe ' + q.n + ' drehen.' : guide.gear[1];
+    guide.combine[1] = 'Eine Hälfte liegt in der Westkapelle, die zweite östlich hinter den Türmen.';
+    guide.lever[2] = q.k
+      ? 'Betritt beide seitlichen Kapellen von Süden.'
+      : 'Ein Hebel liegt oben auf der Insel. Der andere ist in der Westkapelle.';
+    if (q.y > 0 && q.kind !== 'bells')
+      guide[q.kind][0] = 'Steige auf den hohen Turm. Springe über die Lücke zur zweiten Insel.';
+  }
   return guide[q.kind][Math.min(2, a.help++)] + '  ·  ' + sign + ' im Bereich ' + (q.k + 1);
 }
 export function label(g, o) {
   if (!o) return '';
   const a = g.s.locks[o.k],
     q = g.level.locks[o.k];
-  if (o.kind === 'relic') return treasures[o.k] + ' nehmen';
+  if (q?.needsKey && !a.key && [q.kind, 'cat', 'block', 'lever2'].includes(o.kind))
+    return 'Sternenschloss untersuchen';
+  if (o.kind === 'relic') return (inscription((g.s.id - 1) * 5 + o.k)?.[0] ?? treasures[o.k]) + ' nehmen';
   if (o.kind === 'climb')
     return { ladder: 'Leiter', rope: 'Seil', wall: 'Felswand' }[o.ref.type] + ' greifen';
   if (o.kind === 'block') return 'Schieben · C + E ziehen';
@@ -130,14 +172,19 @@ export function label(g, o) {
 export function solve(g, k) {
   const { s, level: l } = g,
     a = s.locks[k];
-  if (a.done) return;
+  if (a.done || (l.locks[k].needsKey && !a.key)) return;
   a.done = true;
   g.pose('relief', 0.75);
   g.sound('solve');
   g.say(l.id ? discovery[l.id] : 'Der Stein sitzt. Noch einmal?');
   if (l.id) {
-    s.check = [l.locks[k].gx, l.locks[k].end - 1.6];
-    g.shot = { x: s.check[0], z: s.check[1] + 1.6, t: 1.55 };
+    const q = l.locks[k];
+    s.check = [q.gx, q.end - 1.6];
+    g.shot = { x: q.gx, z: q.end, t: 1.55 };
+    if (l.id >= 9 && k === 1) {
+      g.shot = { x: -24, z: 17, t: 2.35, side: true };
+      g.say('Lara · Der Stern im ersten Hof bewegt sich …');
+    }
     g.save();
   }
 }
@@ -149,6 +196,19 @@ export function combine(g) {
   g.save();
   return true;
 }
+export function callTed(g, q) {
+  const a = g.s.locks[q.k];
+  if (q.needsKey && !a.key) {
+    g.say(target(g));
+    return false;
+  }
+  Object.assign(a, { called: true, stage: 0, through: false, paw: 0 });
+  Object.assign(g.s.ted, { mode: 'press', inspect: null, wait: 0, idle: 0 });
+  g.nav = {};
+  g.sound('mew');
+  g.say('Ted · Ich übernehme die wissenschaftliche Leitung.');
+  g.save();
+}
 export function use(g, o, pull) {
   const { level: l, s } = g,
     k = o.k,
@@ -157,7 +217,42 @@ export function use(g, o, pull) {
   const tell = (t) => g.say(t);
   g.sound('switch');
   g.pose('lever', 0.55);
+  if (q?.needsKey && !a.key && [q.kind, 'block', 'cat', 'lever2'].includes(o.kind)) {
+    tell(target(g));
+    return;
+  }
   switch (o.kind) {
+    case 'panel':
+      s.bonus = true;
+      g.shot = { x: 15.5, z: 16, t: 2.35, side: true };
+      g.sound('secret');
+      tell('Ein Luftzug aus dem ersten Saal.');
+      g.save();
+      return;
+    case 'cache':
+      s.cache = true;
+      s.small++;
+      g.sound('secret');
+      tell('Geheimfach · Verbandspäckchen und eine Notiz. ' + discovery[s.id]);
+      g.save();
+      return;
+    case 'bell0':
+    case 'bell1':
+    case 'bell2': {
+      const n = Number(o.kind.at(-1));
+      g.sound('bell' + n);
+      if (n !== [0, 2, 1][a.seq]) {
+        a.seq = 0;
+        tell('Die Schwingung verstummt. Tief, hoch, mittel …');
+        return;
+      }
+      if (++a.seq < 3) {
+        tell('Der Stein singt mit. ' + a.seq + ' / 3');
+        g.save();
+        return;
+      }
+      break;
+    }
     case 'start':
       s.race = 0.001;
       s.flags = [];
@@ -211,6 +306,7 @@ export function use(g, o, pull) {
     case 'open':
       g.movie('final');
       return;
+    case 'key':
     case 'cog':
     case 'half':
     case 'half2':
@@ -247,7 +343,7 @@ export function use(g, o, pull) {
     case 'rope':
     case 'gear':
       if (q.kind === 'gear' && !a.cog) {
-        tell('Ein Rad fehlt. Suche auf der anderen Seite am Eingang.');
+        tell('Ein Bronzerad fehlt.');
         return;
       }
       a.dial++;
@@ -269,13 +365,15 @@ export function use(g, o, pull) {
       g.pose(pull ? 'pull' : 'push', 0.55);
       g.sound('slide');
       if (a.dial !== 3) return;
+      if (q.kind === 'duet' && !a.pressed) {
+        tell('Die zweite Platte trägt eine Pfote.');
+        g.save();
+        return;
+      }
       break;
     }
     case 'cat':
-      a.called = true;
-      g.sound('mew');
-      tell('Ted · Ich übernehme die wissenschaftliche Leitung.');
-      g.save();
+      callTed(g, q);
       return;
     case 'timer':
       a.time = q.n;
@@ -286,6 +384,7 @@ export function use(g, o, pull) {
       a[o.kind === 'lever' ? 'left' : 'right'] = true;
       if (!a.left || !a.right) {
         tell('Ein Riegel bleibt. Suche den zweiten Hebel.');
+        g.save();
         return;
       }
       break;

@@ -222,6 +222,11 @@ export function sortieTick(g) {
       g.say('Baker|Martin, du hast mich am Strand gerettet. Ich hole die Leute hier raus.');
       p.hp = 100;
       p.grenades += 2;
+      const baker = s.actors.find((a) => a.id === 'baker');
+      if (baker) {
+        baker.think = baker.replan = 0;
+        baker.target = null;
+      }
     }
   }
   if (s.ch === 11) {

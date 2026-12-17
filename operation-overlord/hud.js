@@ -1,3 +1,4 @@
+import { files, journal, dossier, operationsMap } from './dossier.js';
 import { fieldbook, keyName, briefing } from './fieldbook.js';
 import { order, chapterNumber, selectedSlot } from './campaign.js';
 import { drills, relayDuration, ending, awards, awardNames } from './operations.js';
@@ -18,7 +19,7 @@ import {
   clamp,
 } from './campaign.js';
 import { weapons, current } from './weapons.js';
-import { movies, phases } from './missions.js';
+import { defenceStatus } from './defence.js';
 import { inspectWeapon } from './renderer.js';
 const $ = (id) => document.getElementById(id),
   num = chapterNumber;
@@ -33,6 +34,12 @@ export function hud(g) {
   let back, dispose;
   const book = fieldbook(g, panel, close, settings);
   const airshow = flyover($('flyover'));
+  const chart = operationsMap($('operationsMap'));
+  chart(0);
+  function diary() {
+    const back = g.s && !g.finished ? () => pause(true) : close;
+    panel('Martins Tagebuch', journal(g.s || read()), [['Zurück', back]], back);
+  }
   let navigator,
     waypoints = [],
     repath = 0,
@@ -230,7 +237,9 @@ export function hud(g) {
         order.length +
         ' · Platz ' +
         selectedSlot() +
-        '</p><canvas id="brief" width="880" height="202" aria-label="Skizze der fiktiven Einsatzroute"></canvas><p class="intel">' +
+        '</p>' +
+        dossier(i) +
+        '<canvas id="brief" width="880" height="202" aria-label="Skizze der fiktiven Einsatzroute"></canvas><p class="intel">' +
         (i < 3
           ? 'Easy Red · Omaha Beach · 6. Juni 1944<br>Der Kieswall und die Strandsperren sind historisch belegt. Die Route von Martin und Ted ist erfunden.'
           : i === 10
@@ -266,10 +275,16 @@ export function hud(g) {
   }
   function select() {
     panel(
-      'Kapitelauswahl',
-      '',
+      'Missionsakten',
+      '<p>Kapitelauswahl · Normandie · Juni 1944</p>',
       order.map((i) => [num(i) + '    ' + chapters[i].name, () => choose(i), 'row'])
     );
+    sheet.querySelectorAll('button.row').forEach((b, j) => {
+      const label = document.createElement('span');
+      label.textContent = files[order[j]][0];
+      b.classList.add('fileRow');
+      b.append(label);
+    });
   }
   function home() {
     close();
@@ -315,6 +330,7 @@ export function hud(g) {
       html,
       [
         ['Weiterspielen', g.play],
+        ...(!s.activity ? [['Martins Tagebuch', diary, 'row']] : []),
         ...(s.activity?.mode === 'range' ? [['Waffe wählen', book.rack, 'row']] : []),
         [s.activity ? 'Neu starten' : 'Kontrollpunkt laden', g.retry, 'row'],
         ['Einstellungen', settings, 'row'],
@@ -345,7 +361,7 @@ export function hud(g) {
     const s = g.s;
     panel(
       'Auftrag erfüllt',
-      '<h4>' +
+      '<div class="closing"><img src="stills/12.jpg" alt=""><div>Normandie &nbsp; / &nbsp; Juni 1944</div></div><h4>' +
         ending(s)[0] +
         '</h4><p>' +
         ending(s)[1] +
@@ -407,13 +423,9 @@ export function hud(g) {
     $('task').textContent = movie && movie !== 'intro' ? '' : q.text;
     let text = '',
       progress = 0;
-    if (mode === 'mg') {
-      text = phases[s.phase] + '   ·   ' + timeLabel(Math.max(0, 210 - t));
-      progress = t / 210;
-    }
-    if (mode === 'bridge') {
-      text = 'Rückzug   ·   ' + timeLabel(Math.max(0, 165 - t));
-      progress = t / 165;
+    if (s.front) {
+      [text, progress] = defenceStatus(s);
+      if (s.mount && q.key) text = keyName(g, 'KeyE') + ' · Geschütz verlassen';
     }
     if (mode === 'ride') {
       text = 'Route de Sainte-Luce';
@@ -473,10 +485,41 @@ export function hud(g) {
       '   ' +
       Math.round(((((p.yaw * 180) / Math.PI) % 360) + 360) % 360) +
       '°';
+    const mate = $('comrade');
+    mate.hidden = true;
+    if (!movie && !s.mount && !s.activity) {
+      const focus = s.actors.find((a) => {
+        if (a.side !== 'us' || !a.hp || a.carried || (!a.core && !a.wounded) || dist(a, p) > 11) return false;
+        const h = a.y + (a.down > s.t || a.wounded ? 0.48 : a.id === 'ted' ? 0.98 : 1.72);
+        point.set(a.x, h, a.z).project(g.renderer.cam);
+        return (
+          point.z < 1 &&
+          Math.abs(point.x) < 0.17 &&
+          Math.abs(point.y) < 0.58 &&
+          g.world.sight({ ...p, y: p.y + p.eye }, { x: a.x, y: h, z: a.z })
+        );
+      });
+      if (focus) {
+        mate.hidden = false;
+        mate.textContent =
+          (focus.id === 'ted' ? 'General Ted' : focus.id[0].toUpperCase() + focus.id.slice(1)) +
+          (focus.down > s.t || focus.wounded ? ' · verwundet' : '');
+        mate.style.left = 50 + point.x * 50 + '%';
+        mate.style.top = clamp(44 - point.y * 50, 17, 64) + '%';
+      }
+    }
+    const slate = $('slate');
+    const age = s.t - s.enter;
+    slate.hidden = !!s.activity || age >= 4 || (!!movie && movie !== 'intro');
+    if (!slate.hidden) {
+      slate.textContent = num(s.ch) + '  /  ' + files[s.ch][0];
+      slate.style.opacity = clamp(Math.min(age * 2.2, 4 - age));
+    }
     $('speech').replaceChildren();
     if (s.dialog?.until > s.t) {
       const b = document.createElement('b');
       b.textContent = s.dialog.who + '  ';
+      b.dataset.speaker = s.dialog.who;
       $('speech').append(b, document.createTextNode(s.dialog.text));
     }
     $('prompt').textContent =
@@ -485,7 +528,9 @@ export function hud(g) {
         : k.hot
           ? 'Lauf kühlt ab'
           : near
-            ? '[ ' + keyName(g, 'KeyE') + ' ]  ' + near.text
+            ? s.mount && !q.key && s.elapsed > 5
+              ? ''
+              : '[ ' + keyName(g, 'KeyE') + ' ]  ' + near.text
             : !k.ammo && !movie
               ? keyName(g, 'KeyR') + '  ·  Nachladen'
               : '';
@@ -518,7 +563,12 @@ export function hud(g) {
     $('blood').style.opacity = clamp((55 - p.hp) / 55 + Math.max(0, 0.6 - (s.t - s.lastHit) * 1.9));
     $('hud').classList.toggle('film', !!movie);
     $('skip').hidden = !movie;
-    $('fade').style.opacity = movie === 'outro' ? clamp((s.filmTime - 16) / 3) : 0;
+    $('fade').style.opacity =
+      movie === 'outro'
+        ? clamp((s.filmTime - 16) / 3)
+        : movie === 'pickup'
+          ? clamp((s.filmTime - 2.9) / 0.8)
+          : 0;
   }
   function updateAudio() {
     $('sound').textContent = g.opts.music && g.unlocked ? '♫  Musik aus' : '♫  Musik an';
@@ -533,6 +583,7 @@ export function hud(g) {
   $('new').onclick = () => choose(0);
   $('continue').onclick = () => g.restore(read());
   $('chapters').onclick = select;
+  $('diary').onclick = diary;
   $('arsenal').onclick = arsenal;
   $('config').onclick = settings;
   $('help').onclick = help;
@@ -553,6 +604,7 @@ export function hud(g) {
     ctx = weather.getContext('2d');
   function animate(t) {
     if (menu.hidden || g.opts.calm) return;
+    chart(t);
     airshow(t);
     if (weather.width !== innerWidth || weather.height !== innerHeight) {
       weather.width = innerWidth;

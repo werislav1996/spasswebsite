@@ -18,14 +18,14 @@ root.installPursuit=function(MC){
    }
  }
  function covered(s,p){
-   return !s.oldTown&&(MC.Metro.covers.some(([x,y,w,h])=>p.x>x&&p.y>y&&p.x<x+w&&p.y<y+h)||
+   return !s.oldTown&&(!!MC.Life.shelter(s,p)||MC.Metro.covers.some(([x,y,w,h])=>p.x>x&&p.y>y&&p.x<x+w&&p.y<y+h)||
      MC.Metro.steps.some(([x,y,w])=>p.x>x&&p.x<x+w&&Math.abs(p.y-y)<19))
  }
  function sees(g,o,range=265){
    const s=g.s,p=s.player;
    if(!o||o.out>s.time||o.phase==='down'||!s.wanted)return false;
    const d=distance(o,p);
-   if(d>range||d>85&&(covered(s,p)||s.trace?.disguise===p.inCar&&p.inCar))return false;
+   if(d>range||d>85&&(covered(s,p)&&!(MC.Life.shelter(s,p)&&MC.Life.shelter(s,p)===MC.Life.shelter(s,o))||s.trace?.disguise===p.inCar&&p.inCar))return false;
    return g.segmentClear(o,p,5)
  }
  function aim(g,v){
@@ -102,7 +102,7 @@ root.installPursuit=function(MC){
    const s=g.s,t=s.trace??=record(s),p=s.player,h=s.chopper;
    const air=h&&!h.fall&&s.wanted===5&&h.lit;
    let contact=air;
-   for(const u of [...s.walkCops,...s.police]){
+   for(const u of [...s.walkCops,...s.police,...MC.Life.patrols(s)]){
      if(u.active===false)continue;
      const o=u.officer||u;
      if(!sees(g,o,u.badge?215:u.officer?225:265))continue;

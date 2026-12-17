@@ -3,6 +3,8 @@
 'use strict';
 const TAU=Math.PI*2;
 const rooms={
+ market:{name:'MARTINS BURGER',desk:'BESTELLEN',wall:'#84302b',floor:'#ae895f',accent:'#ffcf66',boxes:[[60,190,121,78],[460,190,121,78],[60,307,121,78],[460,307,121,78]]},
+ noodle:{name:'NUDELBAR',desk:'KÜCHE',wall:'#325553',floor:'#75543d',accent:'#ffb268',boxes:[[60,190,121,78],[460,190,121,78],[60,307,121,78],[460,307,121,78]]},
  garage:{name:'LARAS GARAGE',desk:'WERKSTATT',wall:'#493e37',floor:'#626260',accent:'#edaf50',boxes:[[71,152,144,204],[459,141,117,61],[472,271,94,85],[65,69,138,44],[452,68,138,42]]},
  shop:{name:'KIOSK 24',desk:'KASSE',wall:'#3a5554',floor:'#8b897e',accent:'#f7bd55',boxes:[[50,68,149,53],[437,68,149,53],[85,177,116,56],[85,277,116,56],[439,177,116,56],[439,277,116,56],[52,362,74,36],[510,359,78,40]]},
  loft:{name:'MARTIN LOFTS',desk:'SCHREIBTISCH',wall:'#57463e',floor:'#8a6044',accent:'#efbc78',boxes:[[56,75,138,139],[447,86,119,60],[443,189,139,58],[465,290,92,47],[68,301,113,62],[552,349,41,43]]},
@@ -279,6 +281,23 @@ function loft(t){
  text('z',539,198-4*Math.sin(t*1.6),'#f1debb',12);
  light(178,108,140,'#f7bf7460')
 }
+function restaurant(t,r){
+ const burger=r.id==='market',color=burger?'#b43531':'#305956';
+ for(const x of [74,470]){
+   block(x,73,99,54,'#222b2e');text(burger?'TED MENÜ':'RAMEN',x+49,89,'#f3ce87',13);
+   for(let j=0;j<3;j++)line(x+12,101+j*7,x+84-j*6,101+j*7,'#e3d8aa',2)
+ }
+ for(const [x,y] of rooms[r.id].boxes){
+   for(const j of [0,91])block(x+j,y,30,78,color);
+   block(x+31,y+6,59,66,'#cda56c');dot(x+59,y+34,17,'#eee0bf');
+   dot(x+59,y+34,12,burger?'#b16a2b':'#b24a33');
+   for(let i=0;i<4;i++)line(x+51,y+29+i*3,x+67,y+30+i*3,'#edd072',1);
+   if(!burger)for(let i=0;i<3;i++)dot(x+56+5*i,y+23-9*((t+i/3)%1),3,'#fff3df55');
+   bottle(x+74,y+47,'#617d56')
+ }
+ person(170,228,Math.PI,0,'#34516a','#382c28');
+ person(478,350,0,0,'#d8834b','#59382e');plant(393,352)
+}
 function club(t){
  // The centre stays clear for the dance floor and the route to the bar.
  person(242,380,-Math.PI/2+Math.sin(t*.75)*.3,0,'#19212b','#312822','guest');
@@ -361,7 +380,7 @@ function draw(canvas,r,game){
      if(n===4){box(x+5,y+5,w-10,h-10,'#315c63');for(let i=12;i<w-6;i+=26){dot(x+i,y+h/2,10,'#e2764e');dot(x+i,y+h/2,6,'#315c63')}}
    }
    plant(85,370);plant(552,363)
- }else ({garage,shop,loft,club})[r.id](t,r,game);
+ }else ({garage,shop,loft,club,market:restaurant,noodle:restaurant})[r.id](t,r,game);
  if(r.id!=='loft')person(320+Math.sin(t*.8)*5,86,Math.PI/2+Math.sin(t*.7)*.13,0,
    {garage:'#508674',shop:'#435971',club:'#c24232'}[r.id]||c.accent,r.id==='garage'?'#653e2e':'#342420',r.id);
  block(...counter,r.id==='garage'?'#365563':'#734d38');

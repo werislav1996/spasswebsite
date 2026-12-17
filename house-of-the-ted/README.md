@@ -1,4 +1,4 @@
-# HOUSE OF THE TED
+# HOUSE OF THE TED · Arcade Horror Deluxe
 
 Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel startet in [index.html](index.html) oder über **Action & Kampf** im [Spielekatalog](../index.html). Es benötigt einen Browser mit WebGL 2. Alle Spielinhalte liegen im Repository. Auch der direkte Aufruf von der Festplatte ist möglich, solange die gemeinsamen Ressourcen unter `../assets/` und `../last-boarding/` erreichbar sind.
 
@@ -12,15 +12,17 @@ Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel sta
 | Zeitimpuls | Leertaste | Y | Impuls |
 | Pause | Esc | Start | Ⅱ |
 
+Auf dem Titelbild starten `1` oder Eingabe einen Sololauf und `2` den Koop. Im Menü **Fallakten** lässt sich das Startkapitel wählen.
+
 **Koop.** Bei einem angeschlossenen Gamepad steuert es Lara. Während eines Einzeleinsatzes kann sie mit Start oder A einsteigen. Bei zwei Gamepads steuert das erste Martin. Beide sehen denselben Weg. Punkte, Lebenspunkte, Impuls und Magazine sind getrennt. Für einen Continue müssen beide ihre Leben verloren haben.
 
-**Farben.** Grüne Kreuze kennzeichnen die Belegschaft. Die beiden eingeschlossenen Personen benötigen zusätzlich einen Schuss auf das gelbe Schloss. Gelbe Waffenkisten rüsten den Schützen sofort aus. Rote Ziele zeigen verwundbare Stellen. Wer während der Angriffswarnung dort genügend Schaden verursacht, stoppt den Spezialangriff. Fliegende Geschosse lassen sich abschiessen.
+**Farben.** Grüne Kreuze kennzeichnen die Belegschaft. Die beiden eingeschlossenen Personen benötigen zusätzlich einen Schuss auf das gelbe Schloss. Gelbe Waffenkisten rüsten den Schützen sofort aus. Rote Ziele zeigen verwundbare Stellen. Fliegende Geschosse lassen sich abschiessen. Holzkisten enthalten Goldkonserven für 1.000 Punkte und ein Leben. Rote Gasflaschen explodieren und beseitigen Gegner in der Nähe sowie aktive Geschosse. Nach fünf aufeinanderfolgenden Treffern steigt der Multiplikator um eins, bis maximal ×5.
 
-**Betriebsarten.** Im Arcade-Modus stehen neun virtuelle Continues zur Verfügung. Der Kampagnenmodus in den Optionen erlaubt unbegrenzte Wiederholungen. Das Spiel setzt zu Beginn jedes Raums einen Checkpoint im Arbeitsspeicher. „Fortsetzen“ behält den aktuellen Kampffortschritt. „Abschnitt wiederholen“ stellt Punkte, Inventar und Entscheidungen vom Raumbeginn wieder her. Ein Neuladen der Seite beendet den Lauf. Einstellungen und lokale Highscores pro Modus liegen in `house.ted.options` und `house.ted.scores`. Bei gesperrtem Browserspeicher sind sie nur in der laufenden Seite verfügbar.
+**Betriebsarten.** Im Arcade-Modus stehen neun virtuelle Continues zur Verfügung. Der Kampagnenmodus in den Optionen erlaubt unbegrenzte Wiederholungen. Das Spiel setzt zu Beginn jedes Raums einen Checkpoint im Arbeitsspeicher. „Fortsetzen“ behält den aktuellen Kampffortschritt. „Abschnitt wiederholen“ stellt Punkte, Inventar und Entscheidungen vom Raumbeginn wieder her. Ein Neuladen der Seite beendet den Lauf. **Boss-Rush** führt direkt durch alle sechs Gegnerakten. Einsteiger, Arcade und Albtraum verändern Widerstände und Angriffszeiten. Story und Boss-Rush führen je Betriebsart und Schwierigkeit eigene Bestenlisten. Einstellungen, Wertungen und das durch Abschüsse freigeschaltete Archiv mit 26 Kreaturen und sechs Bossen liegen in `house.ted.options`, `house.ted.scores` und `house.ted.archive`. Ältere Highscores werden als Story auf Stufe Arcade gelesen. Bei gesperrtem Browserspeicher sind sie nur in der laufenden Seite verfügbar.
 
 ## Wege und Enden
 
-Jedes Kapitel enthält sechs Haltepunkte. Zwei davon haben je zwei Varianten. Die Rettung am zweiten Halt und der zeitkritische Schalter am vierten bestimmen die Wege. Eine erfolgreiche Umleitung erschliesst eine Akte. Bereits geborgene Akten lassen sich im Pausenmenü nachlesen. Im Einsatz durchläuft man 36 der 48 Schauplätze.
+Jedes Kapitel führt durch fünf Räume zum Boss. Nach dem Urburger folgt die Flucht auf das Dach. Zwei davon haben je zwei Varianten. Die Rettung am zweiten Halt und der zeitkritische Schalter am vierten bestimmen die Wege. Eine erfolgreiche Umleitung erschliesst eine Akte. Bereits geborgene Akten lassen sich im Pausenmenü nachlesen. Ein vollständiger Storylauf durchquert 37 der 49 Schauplätze. Bei einer Rettung müssen beide Angriffsgruppen rechtzeitig besiegt werden. Die gerettete Person öffnet den Personalweg, weist dort die Richtung und erscheint in der Evakuierung wieder.
 
 | Kapitel | Rettungsweg / Ausweichweg | Schalterweg / Ausweichweg | Gegnerakte |
 | --- | --- | --- | --- |
@@ -42,6 +44,17 @@ Die Kapitelauswahl startet einen neuen Einsatz ohne rückwirkenden Fortschritt. 
 
 </details>
 
+## Bossakten
+
+| Fall | Angriffsverhalten und Gegenmittel |
+| --- | --- |
+| K–01 | Erst die Pfanne treffen, dann den Topfhelm knacken und schliesslich auf das Gasventil zielen. Geworfene Pfannen und Messer abschiessen. |
+| M–17 | Die gelben Steuerungen links, rechts und zuletzt auf beiden Seiten zerstören. Das Band und die Pressen halten an, der Fleischwolf wird angreifbar. |
+| E–38 | Durch Treffer auf die Heizstäbe schmilzt der Eispanzer. Die Anlage friert beim nächsten Angriff wieder zu. |
+| R–04 | Wellen verraten die Auftauchstelle. Die Ratte taucht zwischen ihren Angriffen unter und ruft in der zweiten Phase Verstärkung. |
+| P–09 | Auf die offene Stelle zwischen rotierenden Platten zielen. Frühe Kerntreffer können die Salve unterbrechen. |
+| Ω–00 | Brut und Auge, Greifklaue und schliesslich die Dose im offenen Maul treffen. Mit dem Einsturz wechselt der Blickwinkel. Anschliessend den Weg zum Hubschrauber freikämpfen. |
+
 ## Dateien und Suchanker
 
 | Datei | Einstieg und Aufgabe |
@@ -49,12 +62,14 @@ Die Kapitelauswahl startet einen neuen Einsatz ohne rückwirkenden Fortschritt. 
 | [index.html](index.html), [cabinet.css](cabinet.css) | Skriptreihenfolge, Titelansicht mit Regen, Leuchtreklame, Tor und Schatten, responsive Menüs, Touch-Tasten |
 | [cabinet.js](cabinet.js) | `logo`, `weather`, `action`, `pointer`, `gamepads`, `sync`, `frame` und `draw` verbinden Eingaben, Menüs und den einzigen Animationszyklus. |
 | [casebook.js](casebook.js) | `guns`, `species`, `chapters`, `route`, `boss`, `endings`. In `wave` trennt ein Schrägstrich Gruppen. |
-| [director.js](director.js) | `railFor`, `loadRoom`, `pointCamera`, `enter`, `nextWave`, `resolve`, `checkpoint`, `revive`, `nextAttract`, `report`. Catmull-Rom-Kurven für Position und Blick. Feste Kampfpositionen mit Bootsschaukeln. Ausfahrt zum gewählten Abzweig, kurze Schwarzblende und Szenenwechsel. |
-| [director.js](director.js) | `intersect`, `fire`, `award`, `reload`, `special`, `enemy`, `bossCycle`, `bossAI`, `hitBoss`. Kamera und Trefferstrahl teilen die Retro-Korrektur. Die nächste sichtbare Körperzone entscheidet. Schaden ist nur in `live` und `boss` aktiv. Phasengrenzen verhindern ein Überspringen. |
-| [factory.js](factory.js) | `build`, `block`, `machinery`, `tank`, `crisis`, `curve`, `resize`. Gemeinsame Geometrien, Instanzen, Licht, Oberflächen, animierte Kulissen und Ressourcenfreigabe beim Raumwechsel. |
-| [creatures.js](creatures.js) | `make`, `biped`, `beast`, `burger`, `machine`, `pose`, `burst`. Bewegliche Körperteile und zugeordnete `userData.zone` für den Three.js-Raycaster. |
-| [display.js](display.js) | `hud`, `reticle`, `weaponView`, `threat`, `dossier`, `bossHud`, `subtitle`. Die Gegnerakte projiziert die Dreiecke des aktiven Bossmodells. |
-| [sound.js](sound.js), [voices.js](voices.js) | `unlock`, `talk`, `tick`, `growl`, `sting`. Web Audio, eigener Score, Funkuntertitel und 107 lokal synthetisierte MP3-Clips. |
+| [director.js](director.js) | `railFor`, `loadRoom`, `pointCamera`, `enter`, `nextWave`, `resolve`, `checkpoint`, `revive`, `nextAttract`, `report`. `depart` verbindet den Ausgang mit dem vorab aufgebauten Ziel. Catmull-Rom-Kurven für Position und Blick, Aufzug, Schwenks und Rückschritte bei Angriffen. `grade` ermittelt die Kapitelwertung aus Treffern, Genauigkeit und Rettung. |
+| [director.js](director.js) | `intersect`, `fire`, `award`, `reload`, `special`, `enemy`, `expose`, `missile`. CRT-Korrektur und Trefferstrahl verwenden dieselbe Projektion. Auf der Anfahrt kann die erste Welle schon bekämpft werden. Vor Schaden prüft `expose` die Sichtlinie und verlangt mindestens 0,76 Sekunden für Nahangriffe bzw. 0,85 Sekunden für Wurfgeschosse. |
+| [bosses.js](bosses.js) | `create`, `setPhase`, `bossCycle`, `bossAI`, `device`, `hitBoss`. Eigene Widerstände und Zeiten je Phase in `casebook.js`. Phasengrenzen verhindern ein Überspringen. |
+| [factory.js](factory.js) | `construct`, `connect`, `build`, `impact`, `portrait`, `curve`. Beim Durchqueren der Schwelle wandert der Folgeraum ins lokale Koordinatensystem. Materialien und Instanzen des alten Raums werden freigegeben. |
+| [scenery.js](scenery.js) | `House.scenery`, `fx.appear`, `fx.motor`, `fx.heat`, `fx.wake`, `fx.fall`. Animierte Auftritte, Maschinen, Eis, Wellen, einstürzende Träger und Hubschrauber. |
+| [creatures.js](creatures.js) | `make`, `biped`, `beast`, `burger`, `machine`, `mutation`, `pose`, `burst`. Bewegliche Körperteile und zugeordnete `userData.zone` für den Three.js-Raycaster. |
+| [display.js](display.js) | `hud`, `reticle`, `weaponView`, `threat`, `dossier`, `bossHud`, `subtitle`. Archiv und Fallakte nutzen zwischengespeicherte, orthografische Aufnahmen der Spielmodelle. |
+| [sound.js](sound.js), [voices.js](voices.js), [intercom.js](intercom.js) | `unlock`, `talk`, `tick`, `growl`, `sting`. Web Audio, eigener Score, Funkuntertitel und 116 lokale MP3-Clips einschliesslich der neun neuen Durchsagen und Hilferufe (Hedda). |
 | [local-face.js](local-face.js) | Identische eingebettete Kopie von `assets/cast/ted.webp` für das Three.js-Modell unter `file://`. Über HTTP lädt der General das gemeinsame Bild direkt. |
 | [Katalog](../index.html) | `data-game="house-of-the-ted"`, Link, Beschreibung und beide WebP-Grössen. |
 | [Browsertest](../tests/house-of-the-ted.browser.py) | `open_page`, `aimAt`, `pilot`, `fresh`. Nur `?test` schaltet `window.cabinet` frei. Die normale Spielseite braucht diesen Parameter nicht. |
@@ -68,24 +83,17 @@ Die Basis war `origin/main` auf `ce29308eebfa1af914c38599463231d7b559ee77`. Aus 
 - Die Dialoge verwenden die lokalen Windows-Stimmen Stefan, Hedda, Katja und Karsten. Das sind synthetische Stimmen. Die Schlüssel in `House.voices` sind die vollständigen Funkzeilen inklusive Sprecherkennung. Jede Zeile enthält die Abspieldauer und die MP3-Daten. Die Schriftarten Barlow Condensed und DM Sans liegen mit ihren Lizenzen in `assets/fonts/`.
 - Das integrierte Imagegen-Werkzeug erzeugte das [Cover in 1600 × 900](../assets/thumbnails/house-of-the-ted.webp), die [Katalogvariante in 720 × 405](../assets/thumbnails/720/house-of-the-ted.webp) und das [Titelmotiv](factory.webp). Für das Cover dienten die drei Originalporträts als Referenzen. [Vollständige Eingaben](art-prompts.txt). Die WebP-Konvertierung erfolgte mit Sharp.
 
-## Verifikation am 17.12.2026
+## Verifikation der Deluxe-Fassung am 17.12.2026
 
-Benötigt werden Python mit Playwright und ein installiertes Chrome. Die Tests starten selbst einen lokalen HTTP-Server. Die Umgebungsvariable `HOUSE_SHOTS` legt optional einen Ausgabeordner für Bildschirmfotos fest.
+Python mit Playwright und installiertem Chrome wird benötigt. Der Test startet einen lokalen HTTP-Server und prüft zusätzlich den direkten Dateiaufruf. Die optionale Umgebungsvariable `HOUSE_SHOTS` legt das Verzeichnis für Bildschirmfotos fest.
 
 ```powershell
 python -X utf8 tests/house-of-the-ted.browser.py
-python -X utf8 tests/catalog-browser.py
 ```
 
-| Prüfung in Chrome 159.0.8154.60 | Ergebnis |
-| --- | --- |
-| Drei automatisierte Läufe bis zum Abspann | Je 36 Haltepunkte, zusammen alle 48 Raumvarianten und drei verschiedene Enden. Der erste Lauf erreichte alle 6 Rettungen, 6 Schalter und 6 Akten. Der dritte lief mit der Dienstpistole ohne Rettungen durch die Ausweichstrecken. |
-| Bosskämpfe und Gegner | Alle 18 Phasen in jedem Lauf, im ersten Lauf zusätzlich alle 18 Angriffswarnungen beobachtet. Alle 14 normalen Gegnertypen und 7 Waffen erreicht. Die Modellmatrizen und Ausdehnungen der Bossmodelle wurden auf gültige Werte geprüft. |
-| Kamera | Am nächsten erfassten Punkt betrug der Abstand zu den registrierten statischen Begrenzungsboxen 0,50 Welteinheiten. Keine registrierte Überschneidung auf den geprüften Routen. Während der Anfahrten wurde kein Schaden gemessen. |
-| Eingaben | Direkter Mausschuss auf eine projizierte Kopfzone, Rechtsklick zum Nachladen, Leertaste, Pause, Wiedereinstieg, Touch-Treffer und Nachladen im Retro-Modus bestanden. |
-| Koop | Später Einstieg sowie unabhängige Zielbewegung, Magazine und Nachladen bei zwei über die Gamepad-API simulierten Geräten bestanden. |
-| Betrieb und Speicherung | Attract-Schleife mit Rückkehr, Countdown bis 0, Fortsetzen, Abschnittsneustart, zehn Kampagnenwiederholungen, Game Over, Highscore nach erneutem Seitenaufruf und Dekodierung aller 107 Sprachclips bestanden. |
-| Katalog | Eintrag, Link und Bilddatei geprüft. Der separate Katalogtest für Suche, Navigation, Speicher und zwölf Layouts bestand ebenfalls. Beim Seitenwechsel meldete dessen lokaler HTTP-Server vereinzelt abgebrochene Übertragungen. |
-| Mobile Emulation | Touch in 390 × 844 und Drehung auf 844 × 390 geprüft. Im zusätzlichen Lauf mit Echtzeit-Animation wurden im ersten Gefecht 150 WebGL-Bilder in 2,507 Sekunden gemessen, rund 59,8 Bilder/s bei internen 382 × 827 Pixeln. |
+- Drei Storyläufe durch alle sechs Kapitel mit insgesamt 49 Schauplätzen und allen drei Enden. Der Rettungsweg umfasst alle sechs Rettungen, Personalwege, Schalter und Akten. Der Ausweichweg ist mit der Dienstpistole spielbar.
+- Alle 18 Phasen, sieben Waffen, 26 normale Gegnertypen, 32 freigeschaltete Archivkarten, zwei Werksdurchsagen und 116 dekodierte Sprachclips. Zusätzliche Einzelprüfungen decken Schutz und Geschosse des Kochs, Bandstopp, Enteisung und erneutes Einfrieren, Tauchen, Plattenwechsel sowie das Öffnen des Mauls ab.
+- Boss-Rush im Zwei-Spieler-Modus auf Albtraum, separate Wertung, Fortsetzen und Wiederholen im Bosskampf. Zusätzlich später Beitritt, getrennte Schüsse und Nachladen mit zwei simulierten Gamepads, Arcade-Countdown und zehn Wiederholungen in der Kampagne.
+- Maus, Touch, Gerätedrehung, Retro-Modus, lokaler Start, Pause, Highscores, Attract-Schleife und Einstieg aus dem Katalog.
 
-**Aussagegrenzen.** Die drei vollständigen Läufe verwenden feste 50-ms-Schritte und zielen über die projizierten Modelle. Sie rufen die normalen Feuer-, Treffer-, Nachlade- und Fortschrittsfunktionen auf. Die 3D-Ausgabe wurde an 164 Zustandswechseln je Lauf gerendert. Die Abstandsprüfung tastet die Strecke ab und prüft zusätzlich die horizontale Distanz zu sichtbaren Figurenursprüngen. Sie ist kein mathematischer Nachweis für jedes bewegliche Detail zwischen den Stichproben. Die Messung der Mobilansicht stammt von Desktop-Chrome mit Touch-Emulation. Physische Telefone und Controller sowie andere Browser wurden nicht geprüft.
+Die automatisierten Durchläufe verwenden 50-ms-Schritte und zielen über projizierte Modellteile mit den regulären Schuss- und Nachladefunktionen. Der Test prüft Abstände zu statischen Begrenzungsboxen und die freie Sicht an den Toren stichprobenartig. Er kann keine Garantie für jede Kamera- und Eingabekombination geben. Ein zusätzlicher Durchlauf verwendet die normale Animationsschleife. Die Mobilansicht und Controller sind in Desktop-Chrome emuliert. Physische Mobilgeräte und Gamepads sowie andere Browser wurden nicht geprüft.

@@ -28,6 +28,8 @@
   <symbol id="i-time" viewBox="0 0 32 32"><circle cx="16" cy="16" r="13"/><path d="M16 8v9l5 3"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
   <symbol id="i-help" viewBox="0 0 24 24"><path d="M7.5 8a4.5 4.5 0 1 1 6.2 4.2Q12 13 12 15m0 4h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 32 32"><circle cx="16" cy="16" r="14" fill="#42c0b6"/><circle cx="16" cy="16" r="11" fill="#fff6cf"/><path d="m8 24 5-11 11-5-5 11Z" fill="#60cbea"/><path d="m13 13 11-5-5 11Z" fill="#ff5145"/><circle cx="16" cy="16" r="1.5" fill="white"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 32 32"><circle cx="16" cy="18" r="12" fill="#9dddf4"/><path d="M16 17V9a9 9 0 0 1 9 9Z" fill="#ff5c46" stroke="none"/><path d="M16 6V2m-4 0h8m5 7 3-3M16 18l5-5"/><circle cx="16" cy="18" r="2" fill="white"/></symbol>
 </svg>
 <canvas id="world" aria-label="TEDGER – 3D-Spielfeld"></canvas>
 <main id="home">
@@ -67,6 +69,7 @@
     <button class="control" data-do="pause" aria-label="Pause"><svg><use href="#i-pause"/></svg></button>
   </div>
   <div id="message" aria-live="polite"></div><div id="effect"></div>
+  <div id="toast" hidden aria-live="polite"></div>
   <div id="bubble" hidden><img src="../assets/cast/ted.webp" alt=""><span></span></div>
   <div id="pad" hidden></div>
 </section>
@@ -77,6 +80,7 @@
 <script src="engine.js"></script>
 <script src="portraits.js"></script>
 <script src="art.js"></script>
+<script src="districts.js"></script>
 <script src="cat.js"></script>
 <script src="scene.js"></script>
 <script src="sound.js"></script>

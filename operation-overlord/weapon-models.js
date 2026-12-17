@@ -1405,6 +1405,7 @@ export function weaponModel(id, hands = true) {
     time = 0,
     aim = 0,
     sprint = 0,
+    stride,
     walk = 0,
     reload = 0,
     kick = 0,
@@ -1453,7 +1454,7 @@ export function weaponModel(id, hands = true) {
       drop = clamp(swap);
     const bob = clamp(walk) * free * (1 - load) * (1 - drop);
     const width = Math.min(1, Math.max(0.59, (root.parent?.aspect || 1.5) * 1.09));
-    const angle = time * (9.6 + run * 3.6),
+    const angle = stride ?? time * (9.6 + run * 3.6),
       sway = Math.sin(angle) * bob,
       lift = Math.cos(2 * angle) * bob;
     const stretch = p.aircraft || p.mounted ? 0 : p.rocket ? 0.5 : 1;

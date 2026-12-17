@@ -1,4 +1,5 @@
-import { read, clamp } from './campaign.js';
+import { beginDefence } from './defence.js';
+import { read, clamp, active } from './campaign.js';
 import { controls } from './controls.js';
 import { renderer } from './renderer.js';
 import { sound } from './audio.js';
@@ -34,7 +35,11 @@ g.notice = (text, duration = 2.4) => (g.s.info = { text, until: g.s.t + duration
 g.say = (line) => {
   g.audio.speak(line);
   const [who, text] = line.split('|');
-  g.s.dialog = { who, text, until: g.s.t + clamp(text.length * 0.073, 2.65, 5) };
+  g.s.dialog = {
+    who,
+    text,
+    until: g.s.t + Math.max(g.audio.duration(line) + 0.1, clamp(text.length * 0.073, 2.65, 5)),
+  };
   if (who === 'Cole' || who === 'Funker') g.audio.radio();
 };
 g.play = () => {
@@ -73,6 +78,37 @@ function boot(s, newGame) {
   }
   g.audio.stop();
   g.s = s;
+  if (!newGame && !s.activity) {
+    if (!s.journal) {
+      s.journal = [s.ch];
+      // Older beach saves had a second radio operator at Cole's objective.
+      const lost = s.actors.find((a) => a.id === 'lost');
+      if (lost && (s.ch < 2 || (s.ch === 2 && !s.step))) {
+        if (s.ch === 2)
+          Object.assign(
+            s.actors.find((a) => a.id === 'cole'),
+            {
+              x: lost.x,
+              y: lost.y,
+              z: lost.z,
+              wounded: true,
+              pose: 'prone',
+              path: [],
+              speed: 0,
+              target: null,
+            }
+          );
+        s.actors.splice(s.actors.indexOf(lost), 1);
+      }
+      const baker = s.actors.find((a) => a.id === 'baker');
+      if (s.rescued.baker && baker && !baker.wounded && baker.hp > 0) {
+        baker.core = true;
+        baker.advance = null;
+      }
+    }
+    const mode = active(s).mode;
+    if (!s.front && (mode === 'mg' || mode === 'bridge')) beginDefence(s, mode === 'bridge', true);
+  }
   g.finished = false;
   g.renderer.clear();
   g.world.bind(s);
@@ -86,6 +122,7 @@ function boot(s, newGame) {
     g.mission.save();
   } else g.checkpoint = JSON.stringify(s);
   g.play();
+  if (s.dialog?.until > s.t) g.audio.speak(s.dialog.who + '|' + s.dialog.text);
 }
 g.start = (chapter, level) => boot(newStory(chapter, level), true);
 g.drill = (type, id = 'garand', level = 1) => {
@@ -110,6 +147,7 @@ function step(dt) {
   s.t += dt;
   s.shake = Math.max(0, s.shake - 1.23 * dt);
   if (s.movie) {
+    if (s.movie === 'intro') g.input.lookTick(dt);
     g.mission.movie(dt);
     return;
   }

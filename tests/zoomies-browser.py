@@ -26,7 +26,10 @@ def touch_test(browser, base, width, height):
     page.goto(base + "zoomies/")
     print("Touch", width, height, flush=True)
     page.set_default_timeout(5500)
-    page.evaluate("document.fonts.ready")
+    page.evaluate("""async () => {
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    }""")
     page.tap("#modes")
     page.tap("#training")
     page.wait_for_selector("#hud")
@@ -60,6 +63,13 @@ def touch_test(browser, base, width, height):
     page.tap("#pause")
     page.tap("#quit")
     assert page.locator("#home").is_visible()
+    page.tap("#levels")
+    assert page.locator(".atlas button").count() == 8
+    page.tap("#world7")
+    assert page.locator("#go31").is_disabled()
+    page.tap("#world0")
+    page.tap("#go0")
+    assert page.locator("#dialog").evaluate("el=>el.scrollWidth <= el.clientWidth+1")
     page.close()
 
 
@@ -77,13 +87,13 @@ DRIVER = """
  };
  const held=new Set();
  window.steer=k=>{
-  for(const [code,active] of Object.entries({KeyD:k.dir===1,KeyS:k.down,Space:k.jump,ShiftLeft:k.dash,KeyE:k.zoom})){
+  for(const [code,active] of Object.entries({KeyA:k.dir===-1,KeyD:k.dir===1,KeyS:k.down,Space:k.jump,ShiftLeft:k.dash,KeyE:k.zoom})){
    if(held.has(code)===!!active)continue;
    if(active)held.add(code);else held.delete(code);
    window.dispatchEvent(new KeyboardEvent(active?'keydown':'keyup',{code,bubbles:true,cancelable:true}));
   }
  };
- window.driveGame=(id,fps)=>{
+ window.driveGame=(id,fps,style=1)=>{
   const dt=1000/fps;
   if(!document.querySelector('#skip').hidden)document.querySelector('#skip').click();
   advance(dt);
@@ -91,7 +101,7 @@ DRIVER = """
   const m=observed;
   let count=0;
   while(!m.done&&count++<fps*57){
-   steer(Z.steering(m,1));
+   steer(Z.steering(m,style));
    advance(dt);
   }
   steer({});
@@ -129,6 +139,25 @@ def campaign(browser, base):
             print("Campaign world", i//4+1, result, flush=True)
     page.evaluate("for(let j=0;j<80;j++)advance(100)")
     assert "03:24" in page.locator("#heading").inner_text()
+    assert "Sachschaden" in page.locator(".receipt").inner_text()
+    click("back")
+    click("closet")
+    click("skin4")
+    assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).skin===4")
+    click("back")
+    click("modes")
+    click("damage")
+    click("world0")
+    click("go0")
+    click("go")
+    page.evaluate("driveGame(0,40,0)")
+    assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).entries[0].chaosMedal===1")
+    assert "Bronze" in page.locator(".medal").inner_text()
+    click("retry")
+    page.evaluate("driveGame(0,40,2)")
+    assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).entries[0].chaosMedal===3")
+    assert "Martin informiert" in page.locator(".receipt").inner_text()
+    assert "Gold" in page.locator(".medal").inner_text()
     click("back")
     click("modes")
     click("rush")

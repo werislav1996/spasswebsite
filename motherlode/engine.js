@@ -3,13 +3,14 @@ const Mining = (() => {
   const D = node ? require('./content.js') : MineData;
   const W = node ? require('./world.js') : MineWorld;
   const radio = node ? require('./radio.js') : Radio;
-  const { ores, regions, upgrades, stations, tech, tasks, sites, items } = D;
+  const { ores, regions, upgrades, stations, tech, tasks, sites, items, vehicles, rating, orders, journals } =
+    D;
   const { World, WIDTH, CORE, AIR, WALL, SEAL, gears, key, region } = W;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const zero = (list) => list.map(() => 0);
   function initial(seed) {
     return {
-      version: 1,
+      version: 2,
       seed: seed >>> 0,
       x: 64.5,
       y: 0,
@@ -23,6 +24,14 @@ const Mining = (() => {
       heat: 20,
       energy: 100,
       levels: zero(upgrades),
+      vehicle: 0,
+      fleet: [1, 0, 0],
+      insured: false,
+      debt: 0,
+      contract: -1,
+      delivered: zero(orders),
+      supplies: [],
+      docked: false,
       cargo: zero(ores),
       found: zero(ores),
       scanned: zero(ores),
@@ -35,6 +44,7 @@ const Mining = (() => {
       zones: [0],
       beacons: [],
       locks: 0,
+      signals: zero(D.signals),
       won: 0,
       clock: 0,
       boost: 0,
@@ -70,13 +80,31 @@ const Mining = (() => {
       this.emit('radio', [who, line]);
     }
     val(i) {
-      return upgrades[i][2][this.s.levels[i]];
+      return rating(this.s.levels, this.s.vehicle, i);
+    }
+    get model() {
+      return vehicles[this.s.vehicle];
+    }
+    equip(i) {
+      const s = this.s;
+      if (!vehicles[i] || this.station !== 8 || i === s.vehicle || this.weight > rating(s.levels, i, 3))
+        return false;
+      if (!s.fleet[i] && !this.pay(vehicles[i].cost)) return false;
+      s.vehicle = i;
+      s.fleet[i] = 1;
+      s.vx = 0;
+      return true;
     }
     get weight() {
       return this.s.cargo.reduce((n, c, i) => n + c * ores[i].kg, 0);
     }
+    get demand() {
+      // One guaranteed local market per record depth. Selling in small batches never rerolls it.
+      return [1, 4, 14, 7, 17, 15, 21, 22, 25, 27, 28, 29, 30, 31][region(this.s.stats.max)];
+    }
     price(i) {
-      return Math.round(ores[i].price * (this.s.tech[0] && this.s.scanned[i] ? 1.2 : 1));
+      const research = this.s.tech[0] && this.s.scanned[i] ? 1.2 : 1;
+      return Math.round(ores[i].price * research * (i === this.demand ? 1.25 : 1));
     }
     get worth() {
       return this.s.cargo.reduce((n, c, i) => n + c * this.price(i), 0);
@@ -90,11 +118,57 @@ const Mining = (() => {
     get pressX() {
       return 64.5 + Math.sin(this.s.clock * 1.4) * 7;
     }
+    get signal() {
+      const s = this.s;
+      return D.signals.findIndex((y, i) => !s.signals[i] && s.y >= y && s.y < y + 60);
+    }
     get parts() {
       return sites.filter(([, , name], i) => this.s.visited[i] && name.startsWith('Gold')).length;
     }
     get station() {
-      return Math.abs(this.s.y) < 0.13 ? stations.findIndex(([x]) => Math.abs(this.s.x - x - 0.5) < 1.82) : -1;
+      return this.s.y === 0 ? stations.findIndex(([x]) => Math.abs(this.s.x - x - 0.5) < 1.82) : -1;
+    }
+    get relay() {
+      const s = this.s,
+        i = Math.round(s.y / 50) - 1,
+        b = s.beacons[i];
+      return b && Math.hypot(s.x - b[0], s.y - b[1]) < 1.9 ? i : -1;
+    }
+    get sonar() {
+      return this.val(14) * (this.s.scan > 0 ? 2 : 1);
+    }
+    get climb() {
+      return this.val(6) * (1 - (0.32 * this.weight) / this.val(3));
+    }
+    get consumption() {
+      return this.model.burn * (this.s.tech[5] ? 0.7 : 1);
+    }
+    get returnFuel() {
+      // Clear vertical shaft, full thrust. Obstacles and horizontal detours cost extra.
+      const seconds = Math.max(0, this.s.y) / this.climb + 0.5 + Math.max(0, this.s.vy) / 20;
+      return Math.ceil(seconds * (1.14 + 0.095) * this.consumption);
+    }
+    get premium() {
+      return 95 + Math.floor(this.s.stats.max * 0.35);
+    }
+    insure() {
+      if (this.station !== 5 || this.s.insured || !this.pay(this.premium)) return false;
+      this.s.insured = true;
+      return true;
+    }
+    order(i) {
+      if (this.station !== 5 || (i !== -1 && (!orders[i] || this.s.delivered[i] >= orders[i][2])))
+        return false;
+      this.s.contract = i;
+      return true;
+    }
+    credit(amount) {
+      const s = this.s,
+        repayment = Math.min(s.debt, Math.floor(amount / 2));
+      s.debt -= repayment;
+      s.money += amount - repayment;
+      if (repayment) this.emit('info', `Nothilfe · ${repayment} CHF zurückgezahlt`);
+      return repayment;
     }
     get target() {
       const s = this.s;
@@ -121,34 +195,48 @@ const Mining = (() => {
       tasks.forEach(([name, k, n, cash], i) => {
         if (!s.done[i] && p[k] >= n) {
           s.done[i] = 1;
-          s.money += cash;
+          this.credit(cash);
           this.emit('reward', { name, cash });
         }
       });
     }
     sell(id = -1) {
       const s = this.s;
-      let cash = 0;
+      let cash = 0,
+        bonus = 0,
+        units = 0;
+      const active = orders[s.contract];
       s.cargo.forEach((c, i) => {
         const count = id === -1 ? c : id === i ? Math.min(1, c) : 0;
+        if (!count) return;
+        units += count;
         cash += count * this.price(i);
         s.stats.sold += count;
         s.cargo[i] -= count;
+        if (active && active[1] === i) {
+          const j = s.contract;
+          s.delivered[j] = Math.min(active[2], s.delivered[j] + count);
+          if (s.delivered[j] === active[2]) {
+            bonus = active[3];
+            s.contract = -1;
+          }
+        }
       });
       if (cash) {
         s.stats.earned += cash;
         s.stats.sales++;
-        s.money += cash;
+        const paid = this.credit(cash + bonus);
+        this.receipt = { cash, bonus, units, paid };
         this.reward();
       }
-      return cash;
+      return cash + bonus;
     }
     cost(i) {
       const lv = this.s.levels[i];
       if (lv >= upgrades[i][2].length - 1) return Infinity;
       return Math.round(
         (i < 8 ? [220, 560, 1500, 6500, 26500, 75000] : [340, 4800, 23000])[lv] *
-          [1, 0.8, 1, 1, 0.85, 0.8, 0.9, 0.68, 0.6, 1, 0.65, 1, 0.8, 0.75][i],
+          [1, 0.8, 1, 1, 0.85, 0.8, 0.9, 0.68, 0.6, 1, 0.65, 1, 0.8, 0.75, 0.9][i],
       );
     }
     pay(cost) {
@@ -167,18 +255,46 @@ const Mining = (() => {
       this.reward();
       return true;
     }
+    get fuelGap() {
+      return this.val(2) - this.s.fuel + (this.val(9) - this.s.reserve);
+    }
+    get fuelRate() {
+      return this.s.y > 1 ? 3 : 2;
+    }
+    get repairRate() {
+      return this.s.y > 1 ? 2 : 1;
+    }
     refuel(litres = Infinity) {
       const s = this.s,
-        amount = Math.min(litres, this.val(2) - s.fuel, s.money / 2);
-      if (amount < 0 || !this.pay(Math.ceil(amount * 2))) return 0;
-      s.fuel += amount;
-      if (s.fuel >= this.val(2) - 0.001) s.reserve = this.val(9);
+        rate = this.fuelRate;
+      if (s.y > 1 && !s.supplies.includes(this.relay)) return 0;
+      const amount = Math.min(litres, this.fuelGap, s.money / rate);
+      if (amount <= 0 || !this.pay(Math.ceil(amount * rate))) return 0;
+      const main = Math.min(this.val(2) - s.fuel, amount);
+      s.fuel += main;
+      s.reserve = Math.min(this.val(9), s.reserve + (amount - main));
       return amount;
     }
     repair() {
-      const n = Math.min(this.val(4) - this.s.hp, this.s.money);
-      if (n <= 0 || !this.pay(Math.ceil(n))) return false;
+      const rate = this.repairRate;
+      if (this.s.y > 1 && !this.s.supplies.includes(this.relay)) return false;
+      const n = Math.min(this.val(4) - this.s.hp, this.s.money / rate);
+      if (n <= 0 || !this.pay(Math.ceil(n * rate))) return false;
       this.s.hp += n;
+      return true;
+    }
+    get reliefCost() {
+      const s = this.s;
+      return Math.ceil(Math.max(0, 18 - s.fuel - s.reserve) * 2 + Math.max(0, 30 - s.hp));
+    }
+    relief() {
+      const s = this.s,
+        cost = this.reliefCost;
+      if (this.station !== 2 || this.weight || !cost || cost <= s.money) return false;
+      s.debt += cost - s.money;
+      s.money = 0;
+      s.fuel = Math.max(s.fuel, 18 - s.reserve);
+      s.hp = Math.max(s.hp, 30);
       return true;
     }
     analyse(i) {
@@ -240,7 +356,7 @@ const Mining = (() => {
     damage(n, why) {
       const s = this.s;
       if (s.shield > 0 || s.report || n <= 0) return;
-      s.hp = Math.max(0, s.hp - n * (s.tech[3] ? 0.75 : 1));
+      s.hp = Math.max(0, s.hp - n * this.model.damage * (s.tech[3] ? 0.75 : 1));
       if (s.damageWait <= 0) {
         this.emit('hit', why);
         s.damageWait = 2;
@@ -255,23 +371,53 @@ const Mining = (() => {
     }
     surface() {
       const s = this.s;
-      Object.assign(s, { x: 64.5, y: 0, vx: 0, vy: 0, run: 0, heat: 20, escape: false, events: [] });
+      Object.assign(s, {
+        x: 64.5,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        run: 0,
+        heat: 20,
+        escape: false,
+        events: [],
+        docked: false,
+      });
       this.rig = {};
       this.emit('travel');
+    }
+    rescueQuote() {
+      const s = this.s,
+        units = s.cargo.reduce((a, b) => a + b, 0);
+      const count = s.insured ? 0 : Math.round(units * 0.4);
+      const cargo = [...s.cargo];
+      // One quota for the entire hold. Pack the most valuable pieces first.
+      let remaining = count,
+        lost = 0;
+      for (const { id } of ores
+        .filter((o) => cargo[o.id])
+        .sort((a, b) => this.price(a.id) - this.price(b.id))) {
+        const drop = Math.min(cargo[id], remaining);
+        cargo[id] -= drop;
+        lost += drop * this.price(id);
+        remaining -= drop;
+      }
+      const fee = Math.ceil(35 + Math.floor(s.run) * 0.4),
+        cap = Math.floor(s.money * 0.12);
+      const cost = s.insured ? 0 : Math.min(cap, fee);
+      return { cargo, count, lost, cost, fee, cap, insured: s.insured };
     }
     rescue(cause) {
       const s = this.s;
       if (s.report) return;
-      const before = this.worth;
-      s.cargo = s.cargo.map((v) => Math.floor(v * 0.6));
-      const cost = Math.min(Math.floor(s.money * 0.12), Math.ceil(35 + s.run * 0.4));
-      s.money -= cost;
+      const { cargo, ...quote } = this.rescueQuote();
+      s.cargo = cargo;
+      s.insured = false;
+      s.money -= quote.cost;
       s.stats.rescues++;
       s.report = {
         cause,
         depth: s.run,
-        cost,
-        lost: before - this.worth,
+        ...quote,
         comment: [
           'Nächstes Mal retten wir zuerst den Fisch.',
           'Die Seilwinde ist jetzt dein teuerster Mitarbeiter.',
@@ -279,16 +425,43 @@ const Mining = (() => {
         ][s.stats.rescues % 3],
       };
       this.surface();
-      s.hp = this.val(4);
-      s.fuel = this.val(2);
-      s.reserve = this.val(9);
       this.emit('rescue', s.report);
+    }
+    supplyCost(i) {
+      return 160 + (i + 1) * 40;
+    }
+    install(i) {
+      const s = this.s;
+      if (
+        !s.beacons[i] ||
+        s.supplies.includes(i) ||
+        (this.station !== 6 && this.relay !== i) ||
+        !this.pay(this.supplyCost(i))
+      )
+        return false;
+      s.supplies.push(i);
+      return true;
+    }
+    returnLift() {
+      if (!this.s.supplies.includes(this.relay) || this.s.escape || !this.pay(145)) return false;
+      this.surface();
+      return true;
     }
     travel(i) {
       const s = this.s,
         b = s.beacons[i];
-      if (!b || s.escape || this.station !== 6 || !this.pay(s.tech[2] ? 0 : 55)) return false;
-      Object.assign(s, { x: b[0], y: b[1], vx: 0, vy: 0, run: b[1], shield: 5, events: [] });
+      if (!b || s.escape || !s.hp || !s.fuel || this.station !== 6 || !this.pay(s.tech[2] ? 0 : 55))
+        return false;
+      Object.assign(s, {
+        x: b[0],
+        y: b[1],
+        vx: 0,
+        vy: 0,
+        run: Math.floor(b[1]),
+        shield: Math.max(5, s.shield),
+        events: [],
+        docked: true,
+      });
       this.rig = {};
       this.emit('travel');
       return true;
@@ -296,6 +469,7 @@ const Mining = (() => {
     use(i) {
       const s = this.s;
       if (s.report || !s.bag[i] || (s.escape && [2, 3, 4].includes(i))) return false;
+      if ((!s.hp || !s.fuel) && [2, 3].includes(i)) return false;
       const x = Math.floor(s.x),
         y = Math.floor(s.y - 0.35);
       switch (i) {
@@ -319,6 +493,7 @@ const Mining = (() => {
           break;
         }
         case 4:
+          if (s.y <= 0) return false;
           this.surface();
           break;
         case 5:
@@ -361,9 +536,10 @@ const Mining = (() => {
       if (ores[tile]) this.take(tile, x, y);
       if (tile >= 10000) {
         const r = tile - 10000;
-        if ([2, 5, 7].includes(r)) {
-          s.heat += s.shield ? 0 : 18;
-          this.damage((r === 5 ? 48 : 22) * (1 - this.val(11) / 100), regions[r][5]);
+        if (D.vents.includes(r)) {
+          if (r === 10 && !s.shield) s.vy = -5;
+          s.heat += s.shield || r === 10 ? 0 : 18;
+          this.damage(([5, 12].includes(r) ? 48 : 22) * (1 - this.val(11) / 100), regions[r][5]);
         } else {
           s.events.push({ x: x + 0.5, y: y - 1.4, base: x + 0.5, age: 0, r });
         }
@@ -402,6 +578,13 @@ const Mining = (() => {
       }
       const t = this.target;
       if (t && t.dist < 2.3) return t.name + ' untersuchen';
+      if (this.relay >= 0)
+        return (
+          (s.supplies.includes(this.relay) ? 'Versorgung' : 'Relais ausbauen') +
+          ' · ' +
+          (this.relay + 1) * 50 +
+          ' m'
+        );
       return '';
     }
     interact() {
@@ -421,21 +604,13 @@ const Mining = (() => {
             '! ' +
             (t.name.startsWith('Gold')
               ? `Wir haben ${this.parts} von sieben Teilen.`
-              : [
-                  '',
-                  'Der Laborbericht erwähnt eine Dose bei 1’798 m.',
-                  '',
-                  'Die Crew ist durch den Rettungsschacht entkommen.',
-                  '',
-                  '',
-                  'Drei Schläge. Links, rechts, Mitte.',
-                  '',
-                  '',
-                  '«Erst die Pfote, dann die Klaue, zuletzt das Herz.»',
-                  'Sieben Fragmente schützen vor den Pressen.',
-                  '',
-                ][t.i]),
+              : 'Logbuch geborgen. Lara hat es ins Archiv übertragen.'),
         );
+        if (journals[t.i]) this.emit('journal', t.i);
+        return;
+      }
+      if (this.relay >= 0) {
+        this.emit('station', stations.length);
         return;
       }
       if (s.y < CORE - 1.2 || s.won) return;
@@ -445,15 +620,23 @@ const Mining = (() => {
         if (this.world.at(x, CORE - 1) === SEAL) return;
         s.locks++;
         this.reward();
+        this.chat(
+          ...[
+            [3, 'Ein Bild im Metall! Ein Mond über einem Meer aus silbernen Flossen.'],
+            [0, 'Ich kenne dieses Geräusch. Es ist der Dosenöffner meiner Grossmutter.'],
+            [3, 'Die Dose verschliesst ein Sternentor. Dahinter fliesst die Quelle des Urthunfischs!'],
+          ][s.locks - 1],
+        );
         this.emit('info', `Antrieb ${s.locks} synchronisiert`);
       } else {
         s.escape = true;
-        s.fuel = this.val(2);
-        s.hp = this.val(4);
         s.events = [];
         s.vy = 0;
         s.heat = 20;
-        this.chat(2, 'Die Dose sitzt! Der Aufzug startet. Weiche seitlich den roten Pressen aus!');
+        this.chat(
+          2,
+          'Rote Pressen seitlich umfahren! Sammle in der Mitte die drei blauen Funksignale der Expedition 07.',
+        );
       }
     }
   }

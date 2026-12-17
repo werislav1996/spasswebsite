@@ -38,6 +38,9 @@ function damage(game,c,amount,side='front'){
  if(!c.active||amount<=0)return;
  const s=game.s;
  dent(c,amount,side);
+ if(s.player.inCar===c.id){
+   game.cargoImpact?.(amount)
+ }
  if(c.directed)game.nightImpact?.(c,amount,side);
  c.health=Math.max(0,c.health-amount);
  fragments(s,c,side,amount);
@@ -78,7 +81,8 @@ function impact(game,c,mass,nx,ny,closing,otherMass,object){
  const severity=clamp((closing-60)/340,0,1.25);
  const amount=Math.max(1,Math.round(17*Math.pow(severity,1.28)*ratio));
  if(object&&object.type!==8)dent(object,Math.max(1,Math.round(amount*mass/otherMass)),sideAt(object,-nx,-ny));
- game.damage(amount,sideAt(c,nx,ny))
+ game.damage(amount,sideAt(c,nx,ny));
+ if(amount>=3)game.impact?.(c,amount,object)
 }
 function skid(game,c,spec,intensity){
  const s=game.s;
@@ -105,9 +109,10 @@ function step(game,c,spec,dt,input,models=MC.models){
  c.handbrake=braking;
  const drift=braking&&Math.abs(turn)>.22&&c.speed>72;
  c.slide+=(Number(drift)-c.slide)*(1-Math.exp(-dt*(drift?17:5)));
- const steer=spec.turn*(1+.24*c.slide)*(1-.12*c.speed/spec.max);
+ const wear=clamp((85-c.health)/85,0,1);
+ const steer=(1-.21*wear)*spec.turn*(1+.24*c.slide)*(1-.12*c.speed/spec.max);
  c.angle+=clamp(turn,-dt*steer,dt*steer);
- const target=active?spec.max*mag*(Math.abs(turn)>1?.29:Math.abs(turn)>.52?.69:1):0;
+ const target=active?spec.max*(1-.33*wear)*mag*(Math.abs(turn)>1?.29:Math.abs(turn)>.52?.69:1):0;
  const tune=target>c.speed?(c.tuned?1.10:1)*(c.fueledUntil>s.time?1.08:1):1;
  if(braking)c.speed=Math.max(0,c.speed-phys.brake*(drift?.53:1)*dt);
  else c.speed+=(target-c.speed)*Math.min(1,dt*(active?spec.acc*tune:2.42));
@@ -115,7 +120,7 @@ function step(game,c,spec,dt,input,models=MC.models){
  // The chassis can turn ahead of its velocity. Releasing the brake progressively
  // restores traction instead of snapping the trajectory to the nose of the car.
  const wet=s.shower?1:s.weather===0?clamp((Math.cos(s.time/24)-.15)*1.25,0,1):Number(s.weather===1||s.weather===4);
- const grip=phys.grip*(spec.id!==32&&(s.weather===6||s.work?.snow)?.77:1)*(1-.14*wet)*(1-.88*c.slide);
+ const grip=phys.grip*(1-.25*wear)*(spec.id!==32&&(s.weather===6||s.work?.snow)?.77:1)*(1-.14*wet)*(1-.88*c.slide);
  const lag=angleDiff(c.angle,c.course);
  c.course=c.angle-clamp(lag*Math.exp(-dt*grip),-1.35,1.35)*Math.min(1,c.speed/90);
  const vx=Math.cos(c.course)*c.speed,vy=Math.sin(c.course)*c.speed;
@@ -167,6 +172,7 @@ function step(game,c,spec,dt,input,models=MC.models){
      if(!p.inCar)return;
      c.speed=Math.max(0,c.speed-.62*Math.min(c.speed,closing)*otherMass/(otherMass+phys.mass));
      o.stun=.76;
+     if(!o.directed&&o.type!==8&&closing>150)damage(game,o,Math.round(clamp((closing-100)*.058*phys.mass/otherMass,2,27)),sideAt(o,-nx,-ny));
      if(o.rival)damage(game,o,Math.round(clamp(closing*.13,5,38)),sideAt(o,-nx,-ny));
      if(closing>180)c.course+=Math.sign(ny*Math.cos(c.angle)-nx*Math.sin(c.angle)||1)*Math.min(.58,closing/750);
      game.moveBody(c,-nx*Math.min(9,closing*.023),-ny*Math.min(9,closing*.023),c.radius)

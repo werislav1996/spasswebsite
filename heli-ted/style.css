@@ -1192,3 +1192,129 @@ meter::-moz-meter-bar {
     filter: drop-shadow(0 4px 0 #0c1011) drop-shadow(0 1px 13px #080909);
   }
 }
+
+/* Keep the four utility actions in two rows, leaving the flight path clear. */
+#menu {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: min(30vw, 51dvh);
+}
+#menu .control:nth-child(-n + 6) {
+  grid-column: 1/-1;
+}
+#menu .control:nth-child(n + 7) {
+  width: auto;
+  margin: 0;
+  font-size: min(2.25dvh, 1.62vw);
+}
+#menu .control:nth-child(n + 7) > span {
+  padding-inline: 0.72em;
+  gap: 0.48em;
+  letter-spacing: 0.035em;
+}
+#menu .control:nth-child(n + 7) b {
+  display: none;
+}
+#menu .control {
+  transition: transform 0.13s ease;
+}
+#menu .control:hover {
+  transform: translateX(0.23em);
+}
+#menu .control.primary {
+  filter: drop-shadow(0 0 9px #ffaa3244);
+}
+#menu .control.primary > span {
+  letter-spacing: 0.075em;
+}
+.challenges {
+  display: grid;
+  gap: 0.5em;
+}
+.challenges .control > span {
+  padding-block: 0.54em;
+}
+.challenges .control small {
+  display: block;
+  margin-top: 0.17em;
+  letter-spacing: 0.02em;
+}
+.variant {
+  margin-top: 0.7em;
+  padding: 0.45em 0.65em;
+  background: #101b1b9c;
+  border-left: 3px solid #81f0e1;
+}
+.variant strong {
+  color: #8af3e4;
+}
+.medal {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-block: 0.22em;
+}
+.medal:before {
+  content: '★ ';
+}
+.medal.m1 {
+  color: #f0a268;
+}
+.medal.m2 {
+  color: #d1e4ef;
+}
+.medal.m3 {
+  color: #ffce43;
+}
+.grid .medal {
+  letter-spacing: 0;
+}
+#chain {
+  height: 0.16em;
+  --tint: var(--gold);
+}
+#combo {
+  font-family: Stencil, sans-serif;
+}
+#hud.focus .power {
+  box-shadow:
+    0 0 0 2px #1c3d51,
+    0 0 1em #48dafa90;
+  border-color: #73ebff;
+}
+#hud.focus #charge {
+  --tint: #d6ffff;
+}
+#hud.focus #slowlabel {
+  color: #73ebff;
+}
+@media (orientation: portrait) {
+  #menu {
+    width: min(76vw, 38dvh);
+  }
+  #menu .control:nth-child(n + 7) {
+    font-size: min(3.97vw, 2.15dvh);
+  }
+  #menu .control:nth-child(n + 7) > span {
+    padding-inline: 0.52em;
+    gap: 0.35em;
+  }
+  #home {
+    gap: 2.45dvh;
+  }
+  .grid .control > span {
+    gap: 0.42em;
+  }
+  .window .grid .control > span {
+    font-size: 0.95em;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  #home {
+    gap: 2.45dvh;
+  }
+  #menu {
+    width: 57dvh;
+  }
+  #menu .control:nth-child(n + 7) {
+    font-size: 2.94dvh;
+  }
+}

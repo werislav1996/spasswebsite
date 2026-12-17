@@ -91,6 +91,10 @@ export function combat(g) {
         if (a.id === 'ted' || a.core) {
           a.hp = 1;
           a.down = s.t + 6;
+          a.fellAt = s.t;
+          a.target = null;
+          a.speed = 0;
+          a.leap = null;
           return;
         }
         a.hp = 0;
@@ -120,8 +124,9 @@ export function combat(g) {
     if (dist(pos, s.p) < 14) s.shake = 1;
     for (const a of [s.p, ...s.actors]) {
       const d = dist(a, pos);
-      if (d < 10) a.stun = s.t + 1.25;
+      if (d < 10) a.stun = s.t + ({ owen: 1.65, cole: 0.68, baker: 0.42 }[a.id] || 1.25);
       if (
+        power > 0 &&
         d < r &&
         a.hp > 0 &&
         (a === s.p || (a.side !== 'civil' && a.side !== team)) &&
@@ -236,7 +241,19 @@ export function combat(g) {
       };
       g.fx.line(start, hit, k.id === 'flak' ? 0xffa335 : 0xffd785);
       g.fx.burst(start, 'smoke', 1);
-      if (def.kind !== 'rocket') g.fx.burst(start, 'case', 1);
+      if (def.kind !== 'rocket') {
+        const right = 0.12 + 0.085 * (1 - p.aim);
+        g.fx.burst(
+          {
+            x: a.x + 0.38 * direction.x + right * Math.cos(p.yaw),
+            y: a.y - 0.09 + 0.38 * direction.y,
+            z: a.z + 0.38 * direction.z + right * Math.sin(p.yaw),
+            yaw: p.yaw,
+          },
+          'case',
+          1
+        );
+      }
     }
     if (target) {
       if (target.plate) plateHit(g, target);
@@ -344,7 +361,16 @@ export function combat(g) {
       b.heat = clamp(b.heat - dt * (b.hot ? 0.153 : 0.103));
       if (b.heat < 0.24) b.hot = false;
       if (b.reload > 0) {
-        b.reload = Math.max(0, b.reload - dt);
+        const duration = weapons[b.id].reload;
+        const before = b.reload;
+        b.reload = Math.max(0, before - dt);
+        if (b === k) {
+          const belt = weapons[b.id].kind === 'lmg';
+          if (before > duration * 0.59 && b.reload <= duration * 0.59)
+            g.audio.sample(belt ? 'clunk' : 'slide', 0.22, belt ? 0.78 : 1.15);
+          if (before > duration * 0.19 && b.reload <= duration * 0.19)
+            g.audio.sample('clink', 0.19, b.id === 'garand' ? 1.35 : 0.91);
+        }
         if (!b.reload) {
           const n = Math.min(b.reserve, weapons[b.id].cap - b.ammo);
           b.ammo += n;

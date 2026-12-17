@@ -72,7 +72,9 @@ test('Kiosk 24 to Pier 9 via Nachtmarkt, station and Lara is drivable in every p
    const hp=v.health;assert.ok(hp<100&&hp>0);
    for(let n=0;n<90;n++)step({moveX:1});
    assert.equal(v.health,hp);
-   drive(2000,1285);g.interact();
+   drive(2000,1285);
+   const repair=MC.Extra.stock(g,'garage').find(o=>o.label==='Reparatur');
+   assert.equal(MC.Extra.transaction(g,repair,()=>true),'');
    assert.equal(v.health,100);assert.deepEqual(v.dents,{});
    assert.equal(s.player.inCar,v.id);
    for(const point of [[2000,1880],[2800,1880],[2800,2210]])drive(...point);

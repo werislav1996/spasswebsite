@@ -312,8 +312,8 @@ svg.ico {
   display: block;
   height: 100%;
   background:
-    repeating-linear-gradient(90deg, transparent 0 8px, #12181899 8px 10px), linear-gradient(#fff5, transparent),
-    var(--color, #71ef9b);
+    repeating-linear-gradient(90deg, transparent 0 8px, #12181899 8px 10px),
+    linear-gradient(#fff5, transparent), var(--color, #71ef9b);
 }
 .warn {
   color: var(--gold);
@@ -627,6 +627,71 @@ h3 {
     repeating-linear-gradient(90deg, #171d22 0 4px, #d9cdb5 4px 16px);
   border: 3px solid #161d20;
   transform: skewX(-8deg);
+}
+#survey,
+#hangar {
+  display: block;
+  width: 100%;
+  border: 3px solid #091116;
+  box-shadow: 0 1px #6d7a7d;
+  margin: 10px auto;
+}
+.ratings,
+.legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font: 17px var(--display);
+  letter-spacing: 0.03em;
+  color: #ffcd6e;
+}
+.legend span:first-of-type {
+  color: #b2dbce;
+}
+.legend span:nth-of-type(2) {
+  color: #54cfff;
+}
+.legend span:nth-of-type(3),
+.ratings b {
+  color: var(--led);
+}
+.ratings b {
+  display: block;
+  font: bold 15px var(--digits);
+}
+.receipt {
+  background: #fbebba;
+  color: #242223;
+  font: bold 15px var(--digits);
+  padding: 10px;
+  border-bottom: 2px dashed #92764b;
+  animation: receipt 0.5s ease-out;
+}
+@keyframes receipt {
+  from {
+    clip-path: inset(0 0 100%);
+    transform: translateY(-8px);
+  }
+}
+.estimate {
+  font: bold 12px var(--digits);
+  color: #ffe4a8;
+  white-space: nowrap;
+}
+.estimate.critical {
+  color: #ff7352;
+}
+@media (max-width: 450px) {
+  .estimate {
+    font-size: 10px;
+  }
+  #account strong {
+    font-size: 11px;
+  }
+  #hud #account {
+    column-gap: 3px;
+  }
 }
 #body .row b {
   display: block;

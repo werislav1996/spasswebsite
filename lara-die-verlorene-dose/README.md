@@ -17,12 +17,14 @@ python -m http.server 8000 --bind 127.0.0.1
 | Aktion | Tastatur und Maus | Touch und Gamepad |
 | --- | --- | --- |
 | Auswahl im Hauptmenü | Pfeile, A/D, Mausrad, Objekt oder Diamant anklicken, Enter | Wischen, Pfeile oder Objekt antippen. Steuerkreuz und A |
-| Bewegung und Blick | WASD, zum Umsehen mit gedrückter Maustaste ziehen | Linker Stick und freie Fläche rechts. Beide Gamepad-Sticks |
+| Bewegung und Blick | WASD, zum Umsehen Maus ziehen oder Pfeiltasten nutzen | Linker Stick und freie Fläche rechts. Beide Gamepad-Sticks |
 | Sprint und vorsichtiger Schritt | Shift und Strg | Touch-Stick weit auslenken oder fein dosieren. RB und LB |
 | Springen und hochziehen | Leertaste | ↑ oder A |
 | Greifen und Benutzen | E, beim Sprung gedrückt halten | E oder X |
 | Klettern und Hangeln | W/S an Kletterhilfen, A/D an Kanten. Strg lässt los | Stick, ✧ oder LB zum Loslassen |
 | Kriechen und Tauchen | C halten, mit Leertaste auftauchen | ↓ und ↑ oder B und A |
+| Ausweichrolle | R, optional mit Richtung | ↻ oder L3 |
+| Ted rufen | T oder direkt 1 bis 4 | Ted, R3 oder Pause |
 | Abwehr und Licht | Q für den Lichtblitz, F für die Stirnlampe | Sonne und Ausrüstungsmenü oder RT und LT |
 | Rucksack | I, Pfeile, mit der Maus drehen oder R drücken | I oder Y, Objekt ziehen. Steuerkreuz und A |
 | Tagebuch und Hilfe | Tab und H. Wiederholte Hinweise werden genauer | ☷ oder View, dann „Hinweis“ |
@@ -31,11 +33,15 @@ python -m http.server 8000 --bind 127.0.0.1
 
 An goldenen Kanten springen und E halten. Im Hang mit Leertaste hochziehen. Oben am Rand mit E kontrolliert hinunterlassen. Die Greifhilfe ist abschaltbar. Blöcke von der breiten Seite aus mit E nach Osten schieben und mit C + E zurückziehen. An einem Relief A/D oder die eingeblendeten Pfeile verwenden und jedes Zeichen einzeln bestätigen. Die Reihenfolge steht im Tagebuch. Für ein Siegel beide Hälften sammeln und unter **Schlüssel & Rätsel** kombinieren.
 
+Mit Anlauf kurz vor der Kante abspringen. Die Figur behält mehr Geschwindigkeit als beim Sprung aus dem Stand. S oder A/D mit der Sprungtaste erlauben Rückwärts- und Seitwärtssprünge. Beim Balancieren schützt ein langsamer Schritt vor dem Absturz. Ein kurzes Zeitfenster in der Mitte der Rolle schützt vor Treffern.
+
+**Ted** versteht vier Kommandos. 1 lässt ihn folgen, 2 hält ihn an, 3 schickt ihn zu einem Fund oder einer Tür und 4 weist ihn am Durchlass an, die Pfotenplatte zu betätigen. Auch E am Durchlass erteilt diesen Auftrag. Warten oder Folgen bricht den Auftrag ab. Ted kann vor Wasser und grossen Abgründen zurückbleiben. Wenn die Wegsuche scheitert, kann er sich auf sicherem Boden bei Lara neu sammeln. Der Durchlass und die Platte müssen danach weiterhin durchlaufen werden.
+
 Die Villa ist vom ersten Start an offen. Martin wartet beim Kühlschrank, Diana in der Garage. Der lose Buchrücken im Westflügel öffnet die Schatzkammer im Nordwesten. Die Uhr beginnt erst an der Startglocke. Mauer, Sprungstein und Balken in dieser Reihenfolge betreten und die Zielglocke läuten.
 
 ## Kapitel und Fundorte
 
-Die Karte zeigt Norden oben. Ein grosser Pfeil zeigt Laras Position und Blickrichtung. Rauten stehen für erreichbare Aufgaben im Gebiet, drei Striche für Aufstiege. Die Artefakte sind auf der Karte verborgen. Jedes Kapitel enthält drei miteinander verbundene Hauptbereiche, zwei seitliche Geheimräume und fünf Funde.
+Die Karte zeigt Norden oben. Ein grosser Pfeil zeigt Laras Position und Blickrichtung. Ein Punkt steht für Ted, drei Striche für Aufstiege. Rauten für Aufgaben sind erst nach dem Benutzen des Kompasses sichtbar. Versteckte Funde, Sternenschlüssel und Geheimschalter bleiben verborgen. Jedes Kapitel hat drei Hauptaufgaben und fünf Artefakte. Geheimfächer der ersten acht Kapitel werden separat vermerkt.
 
 | Kapitel | Hauptaufgaben | Geheimräume |
 | --- | --- | --- |
@@ -47,8 +53,16 @@ Die Karte zeigt Norden oben. Ein grosser Pfeil zeigt Laras Position und Blickric
 | 6 · Die vergessene Festung | Zugbrücke, Zeittor, Archivhebel | Wachturm, Lastenaufzug |
 | 7 · Die Stadt der Katzen | Kanal entleeren, Ted schicken, Licht umlenken | Fischmarkt, Kanalpalast |
 | 8 · Die Dose der ewigen Fütterung | Siegel, Uhrwerk, Wächter mit zwei Energiequellen | Vorraum des Orakels, Sternenbrücke |
+| 9 · Der überwucherte Tempel | Wurzelhebel, Pfotenplatte, Sonnenspiegel | Saatkammer, Farnkanzel |
+| 10 · Die versunkene Katzenstadt | Hafen leeren, Pumpenrad, Zeittor und Flut | Lotsenstube, Trockendock |
+| 11 · Das Kloster der heiligen Dose | Drei Glocken, Gewichtsplatte, zwei Sakristeien | Schreibstube, Chorempore |
+| 12 · Die unterirdischen Kristallhöhlen | Prisma, See entleeren, Bohrer | Geodenherz, Echowarte |
+| 13 · Die Pyramide des ewigen Hungers | Mühle, Sanduhr mit Steinlawine, Doppelwaage | Mehlkammer, Kornspeicher |
+| 14 · Die Grabkammer des ersten Katers | Kronenhälften, Doppelwaage, Zeichenfolge | Kronengruft, Archiv der Namen |
 
-Das Finale führt nach dem Öffnen der Dose über fünf zusammenbrechende Platten zurück zu Martin und Diana. Der Puls des Wächters lässt sich überspringen. Q hält patrouillierende Gegner kurz auf Abstand. Die angesammelten Funde bleiben in der Sammlung und erscheinen nach dem Öffnen der Schatzkammer in der Villa.
+In Kapitel 1 bis 8 öffnet eine lose Steinpfote im zweiten Seitenflügel einen Rückweg in eine zusätzliche Kammer des ersten Saals. Kapitel 8 führt nach dem Öffnen der Dose über fünf zusammenbrechende Platten zurück zum Team. Im Deckel verbirgt sich die Karte der zweiten Reise. In Kapitel 9 bis 14 öffnet der zweite Mechanismus die Sternentür im Westflügel des ersten Hofs. Den Schlüssel braucht Lara am dritten Mechanismus. Neue Funde landen in der gemeinsamen Sammlung. Beim Kapitelwechsel ergänzt Martin eine leere Verbandskategorie um ein Paket. Innerhalb eines Kapitels werden Vorräte beim Laden oder Wiederaufstehen nicht aufgefüllt.
+
+Q betäubt patrouillierende Gegner und unterbricht kurz den Puls des Wächters. In der Katzenstadt steigt auf der Flucht der Wasserstand. Ausstiege gibt es an beiden Enden des Flutbeckens. Bei einem Absturz stellt der Kontrollpunkt alle brüchigen Platten wieder her.
 
 ## Dateien und Suchanker
 
@@ -60,7 +74,11 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `style.css` | Menü, Rucksack, Tagebuchseiten und responsive Darstellung über `pointer: coarse` und Seitenverhältnis |
 | `game.js` | `game.begin`, `save`, `movie`, `skip`, `report`, Eingaben, `gamepad`, `step`, `draw` und `frame`. Eine Animationsschleife, fester Simulationsschritt von 1/90 s |
 | `expedition.js` | `chapters`, `routes`, `layout`, `wingAreas`. Positionen, Höhen, Kollisionskörper, Wasser, Sammelobjekte, Türen, Fallen, Aufzug und Villa |
-| `simulation.js` | `start`, `enter`, `sync`, `floor`, `blocked`, `nearby`, `grab`, `climbStep`, `locomotion`, `recover`, `companion`, `danger` und `tick` |
+| `sanctuaries.js` | `buildSanctuary`, `trials`, `crossings`. Geometrie, Kletterstellen, Nebenwege und Hindernisse der Kapitel 9 bis 14 |
+| `terrain.js` | `indexTerrain`, `floor`, `blocked`. Räumlicher Index mit Referenzen auf bewegliche Kollisionskörper |
+| `companion.js` | `command`, `path`, `segment`, `regroup`, `companion`. Wegsuche mit Sprungprüfung, Ortsprüfung und Pfotenbewegung |
+| `temple.js` | `court`, `approach`, `temple`. Gewölbe, Kapitelsilhouetten, Inschriften, Licht, Wasserfälle und Abschlussinszenierung |
+| `simulation.js` | `start`, `enter`, `sync`, `nearby`, `grab`, `climbStep`, `locomotion`, `recover`, `danger` und `tick` |
 | `puzzles.js` | `target`, `pattern`, `hint`, `label`, `combine`, `use` und `solve`. Rätsel, Hilfestufen, Zwischenspeicherung und Torfahrten |
 | `world.js` | `mechanism`, `World.update`, `World.camera` und `World.dispose`. Perspektive, Kollisionsabstand, Mechanik, Schatten, Lichtstrahl und Figuren |
 | `landmarks.js` | `landmarks`, `frieze`, `horizon`. Kapitelarchitektur, Fenster, Bewuchs, Fernsilhouetten und Reliefbänder |
@@ -68,7 +86,7 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `art.js` | `surface`, `face`, `model`, `idol`, `batch`, `dispose`. Geometrien, Texturen, Instancing, Inventarmodelle und Freigabe |
 | `actors.js` | `human`, `animate`, `ted`, `catPose`. Gelenkhierarchie, Expeditionskleidung, prozedurale Posen und Fixierung der Handschuhe am Kontaktpunkt |
 | `stage.js` | `Stage`, `intro`, `choices`, `Wheel.pick` und `Wheel.draw`. Kamerafahrt, Karton und Karte sowie räumliche Objektwahl mit Strahltest |
-| `story.js` | `films` und `dialogue`. Drei überspringbare Szenen und 80 gebiets-, zeit- oder fundabhängige Zeilen |
+| `story.js` | `films`, `dialogue`, `inscriptions`. Überspringbare Szenen, Gespräche, Kapitelabschlüsse und Fundbeschreibungen |
 | `interface.js` | `bag`, `map`, `show`, `hud` und `action`. Fünf Kategorien, Objektdetails, Aktionsmenüs, Karte, Berichte und Einstellungen |
 | `audio.js` | `themes`, `Audio.init`, `fx`, `tick`. Modal komponierte Kapitelmotive, Filter, Wind, Entdeckungs- und Fluchtakzente |
 | `ferne.webp` | Fernkulisse hinter dem in Echtzeit gerenderten Hauptmenü |
@@ -77,6 +95,8 @@ Alle folgenden Dateien liegen in `lara-die-verlorene-dose/`, soweit kein anderer
 | `../assets/thumbnails/lara-die-verlorene-dose.webp` | Individuelles Cover, 1600 × 900 Pixel |
 | `../assets/thumbnails/720/lara-die-verlorene-dose.webp` | Zweite Auflösung für das Katalog-`srcset`, 720 × 405 Pixel |
 | `../tests/lara-route.mjs` | `driver`, `play`, `villa`. Reproduzierbare Wege über die echte Bewegungssimulation |
+| `../tests/lara-sanctuaries.mjs` | `expedition`. Eingaberouten der Kapitel 9 bis 14 mit Rückwegen und allen Funden |
+| `../tests/lara-mechanics.mjs` | Isolierte Ausgangszustände für Kollision, Klettern, Wasser, Kontrollpunkte und Ted |
 | `../tests/lara-browser.py` | `desktop`, `mobile`. Playwright, temporärer HTTP-Server, Speichern, Eingaben und Browserdurchlauf |
 
 ### Übernommene Technik und eigener Zustand
@@ -89,28 +109,26 @@ Die Logik verwendet positive Z-Werte nach Norden. Im Renderer entspricht das der
 
 `localStorage` trennt das Profil `lara.dose.v1.profile` mit Optionen, Bestzeit, Sammlung und Freischaltungen von der Automatik `lara.dose.v1.0` und den manuellen Plätzen `.1` bis `.3`. Der Zustand enthält Spielzeit, Inventar, Position, Begleiter, Wasserfortschritt, Schalter, Blöcke, Türzustände, Hinweise und besuchte Räume. Beim Laden rekonstruiert `enter` die Welt aus der Kapitelnummer und `sync` überträgt die gespeicherten Werte. Im Training bleibt der automatische Kampagnenspielstand erhalten. Eine neue Expedition oder Kapitelwiederholung ersetzt den automatischen Stand. Manuelle Stände bleiben erhalten. Die Daten sind an Browserprofil, Protokoll, Host und Port gebunden.
 
+Die neuen Kapitel belegen die Nummern 9 bis 14 und die neuen Artefakte die Nummern 40 bis 69. Ein alter Abschlussbericht aus Kapitel 8 bietet „Weiterreisen“ an. Die Wegsuche speichert keine Objektverweise im Spielstand. `enter` erstellt den räumlichen Index und baut einen Weg aus dem gespeicherten Auftrag neu auf. Der Zeitwert älterer Ted-Aufträge hat keine Wirkung auf Schalter.
+
 ## Prüfung am 17. Dezember 2026
 
-Ausgeführt im lokalen Hauptbranch auf Basis von `ce29308`. Die folgenden Befehle werden im Stammverzeichnis ausgeführt.
+Aus dem Stammordner von `spasswebsite` ausführen.
 
 ```powershell
 node tests/lara-route.mjs
+node tests/lara-sanctuaries.mjs
+node tests/lara-mechanics.mjs
 python tests/lara-browser.py
-python tests/catalog-browser.py
 ```
 
-- Node 24.15.0 hat die Routen aller acht Kapitel, 24 gelöste Aufgaben, 40 Funde, 40 besuchte Kapitelbereiche, alle zwölf Villabereiche und den vollständigen Parcours bestätigt. Alle JavaScript-Dateien wurden zusätzlich mit `node --check` geprüft.
-- Chrome über Playwright für Python 1.63.0 hat die acht Kapitel aufeinanderfolgend über die Berichte durchlaufen. Die Kampagnenroute speist Richtung und Aktion in den echten Simulationsschritt ein. Sie setzt weder Spielerposition noch Rätsellösungen. Sie überspringt die Wartezeit der Kamerafahrten. Die Browserprüfung kombiniert beide Siegel über das Inventar, öffnet die Dose, überspringt die Filme und erreicht über die fünf Platten das Team.
-- Separat geprüft wurden die Bewegung mit Tastatur und Maus, Sprung und Landung, Kollision mit einer geschlossenen Tür, Kameraabstand, beide Handschuhpositionen beim Hangeln, Loslassen, Aufziehen, Leiter, Seil, Felswand, Tauchen, Auftauchen und Treppen. Die Routentests verwenden auch den beweglichen Aufzug und die Kletterpassagen der Seitenräume.
-- Teds drei Pfotenplatten wurden im Browser jeweils über den tatsächlichen Durchlass ausgelöst. Geprüft wurden auch das erneute Starten eines abgelaufenen Zeittors, ein verschobener Block nach erneutem Laden, ein laufender Wasserstandswechsel, manuelle Speicherplätze, Neuladen der Seite, Rucksackpause, Untersuchung, Drehung, Lampe, Hinweise und Sammlung.
-- Touch wurde in Chrome mit emuliertem Mobilgerät und echten Touch-Ereignissen bei 390 × 844 sowie im Querformat bei 844 × 390 geprüft. Der Test betätigt Stick, Kamera, Sprung, Inventar, Tagebuch, Reliefwahl, Bestätigung und Pause. Für die Gamepad-API wurden Tasten- und Achsenwerte simuliert.
-- Der vorhandene Katalogtest hat Suche, Navigation, lokale Merkliste und zwölf Kombinationen aus Auflösung und Farbschema bestanden. Visuell gesichtet wurden unter anderem Hauptmenü, Rucksack, Tagebuch, Intro, mehrere Schauplätze, Lichtstrahl und Abschlussbericht.
+- Die Eingaberouten durchlaufen die Villa und die 14 Kapitel mit 42 Hauptaufgaben, 70 Artefakten und acht zusätzlichen Geheimfächern. Sie verwenden den festen Simulationsschritt. Der Treiber überspringt Kamerawartezeiten. Die Testrouten schreiben weder Laras Position noch die Rätsellösungen.
+- Der Mechaniktest setzt gezielt einzelne Ausgangslagen. Geprüft wurden 79 Aufstiege einschliesslich Laden während des Kletterns, 13 Wasserbecken sowie 106 Start- und Kontrollpunktfälle. Dazu kommen Sprungrichtungen, Anlauf, Rollen, Warten, Körperpflege, Schlaf, Untersuchen, Umwege, Sprungbögen und Abgründe. Jede der sechs Katzenöffnungen wurde für mehr als neun Sekunden verschlossen und danach wieder freigegeben. Vor der Freigabe durfte keine Pfotenplatte auslösen. Ein nachgebildeter Altstand und das Speichern während der Pfotenbewegung sind eigene Fälle.
+- Der Browsertest verwendet ein isoliertes Chrome-Profil mit Playwright. Er reist über die Abschlussberichte durch die ganze Kampagne, kombiniert Siegel im Rucksack und prüft unter anderem Laden nach einem Seitenwechsel, Block- und Wasserzustand, Handschuhkontakte an der Kante, Kamerakollision, Wiederholung eines Zeittors, Touchbedienung in Hoch- und Querformat und simulierte Gamepad-Eingaben.
 
-### Grenzen der Prüfung und Gestaltung
+### Grenzen
 
-Die Kampagne besteht aus kompakten, miteinander verbundenen Räumen mit wiederkehrenden Bauteilen. Die Figuren nutzen prozedurale Gelenkbewegungen und projizierte Gesichtsbilder. Die Dialoge erscheinen als Untertitel. Die Wachen haben festgelegte Bewegungsmuster und reagieren auf den Lichtblitz. Ted nutzt lokale Hindernisvermeidung. Falls er eine Pfotenplatte nicht erreicht, verhindert eine zeitgesteuerte Ersatzentriegelung nach neun Sekunden eine Sackgasse.
-
-Die Prüfung belegt jeweils einen funktionierenden Weg zu jedem Pflichtziel und Fund. Sie deckt nicht alle denkbaren Sprungwinkel, Tastenkombinationen oder alternativen Wege ab. Der Kampagnendurchlauf läuft beschleunigt in der Simulation. Es gab keinen vollständigen manuellen Echtzeitdurchlauf und keine Messung auf physischer Mobilhardware oder mit einem echten Controller. Safari, Firefox und die veröffentlichte Website wurden nicht geprüft. Ohne freigegebenen Browserspeicher gibt es keine dauerhaften Spielstände.
+Die Kapitel verwenden wiederkehrende Bauteile, Grundrisse und Fluchtmechaniken mit angepassten Raumfolgen und Hindernissen. Die Körperanimationen sind prozedural, die Gesichter verwenden die vorhandenen Porträts. Dialoge erscheinen als Untertitel. Die automatisierten Routen belegen einen durchgängigen Weg und gezielte Grenzfälle. Sie decken weder jeden Sprungwinkel noch jede mögliche Eingabefolge ab. Ein kompletter manueller Echtzeitdurchlauf, physische Mobilgeräte, echte Controller, Safari, Firefox und eine veröffentlichte Website wurden nicht geprüft. Die Tests greifen nicht auf persönliche Browserprofile zu.
 
 ## Bildnachweis
 

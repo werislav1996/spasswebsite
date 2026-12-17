@@ -21,7 +21,7 @@ root.installMartinExtras=function(MC){
  fleet.forEach(([name,family,body,color,x,y,max,turn,acc,len,w],i)=>{
    models.push({id:i+9,name,family,body,color,x,y,max,turn,acc,len,w,bike:body==='bike',seats:i===0?1:2})
  });
- const rooms={garage:'Laras Garage',shop:'Kiosk 24',loft:'Martin Lofts',club:'Dianas Club'};
+ const rooms={market:'Martins Burger',noodle:'Nudelbar',garage:'Laras Garage',shop:'Kiosk 24',loft:'Martin Lofts',club:'Dianas Club'};
  const services={
    taxi:{name:'Taxizentrale',types:[3,17,25,32],route:['station','club'],pay:580,task:['Hol den Fahrgast ab','Bring den Gast zum Club']},
    fire:{name:'Feuerwehr',types:[15],route:['market','ally','dock'],pay:960,task:['Wasser am Markt fassen','Brandstelle sichern','Am Hafenwerk abmelden']},
@@ -128,7 +128,7 @@ root.installMartinExtras=function(MC){
  function service(game){
    if(game.s.oldTown)return;
    const s=game.s,c=game.currentCar();
-   if(s.night?.active||s.work||s.outing||!s.freePlay||s.job||s.contract||!c)return;
+   if(s.call||s.night?.active||s.work||s.outing||!s.freePlay||s.job||s.contract||!c)return;
    return Object.keys(services).find(k=>services[k].types.includes(c.type))
  }
  function takeJob(game){
@@ -207,30 +207,31 @@ root.installMartinExtras=function(MC){
  // Each checkpoint records the episode and the next stop, including branch-specific destinations.
  const episodes=[
    ['Kein Anschluss','lara','Endlich! Hol die Ersatzteile ab, bevor der Kiosk schliesst.',660,2,[
-     ['shop','Hol das Ersatzteil am Kiosk.','foot'],['garage','Fahr mit dem Ersatzteil zu Lara.','car']]],
+     ['shop','Sicherung und Keilriemen am Kiosk holen.','foot'],['garage','Bei Lara stoppen und beide Teile einbauen.','car']]],
    ['Die letzte Platte','diana','Die Schienenfüchse haben meine einzige Platte im Zug vergessen.',750,0,[
-     ['station','Such die Platte am Bahnhof.','foot'],['club','Bring Diana die Platte zum Club.','car']]],
+     ['station','Fang die Platte neben dem fahrenden Postwagen.','foot'],['club','Bring Diana die Platte zum Club.','car']]],
    ['Ein Platz am Fenster','martin','Ein Fahrgast mit Schnurrhaaren. Hoffentlich bezahlt er diesmal.',820,0,[
-     ['phone','Hol im Taxi den Anrufer ab.','taxi','gast'],['pier','Fahr ihn im Taxi zum Pier.','taxi']]],
-   ['Zwei Rechnungen','lara','Deine Entscheidung am Markt hat sich herumgesprochen.',940,2,[
+     ['phone','Hol den ersten Fahrgast im Taxi ab.','taxi','gast'],['pier','Noch ein Gast am Bahnhof. Der eine will Musik, der andere keine Kurven.','taxi']]],
+   ['Zwei Rechnungen','lara','Diana hält die Fähre auf. Ich schütze deine Fracht. Du hast nur Geld für eine Rechnung.',940,2,[
      ['branch','Hol die offene Rechnung ab.','foot'],['other','Bring den Beleg zur Gegenseite.','car']]],
    ['Die verlorene Schicht','diana','Das Kai-Kollektiv sucht drei Leute für die letzte Fähre. Fang am Depot an.',1050,1,[
      ['yard','Hol die erste Schicht ab.','large','gast'],['station','Sammle die zweite Gruppe ein.','large'],['pier','Bring alle zur Fähre.','large']]],
    ['Blaulicht am See','martin','Der Sanitätsdienst steckt am Hafen fest. Wir übernehmen die Fahrt.',1100,1,[
      ['dock','Hol mit der Ambulanz den Patienten ab.','medic','gast'],['shelter','Erreiche das Spital mit der Ambulanz.','medic']]],
-   ['Spurlos','ted','Miau. Hat jemand meinen Dienstausweis gesehen?',1200,0,[
-     ['key','Such beim Spital die erste Spur.','foot'],['noodle','Frag an der Nudelbar nach.','foot'],['police','Gib Ted seinen Ausweis zurück.','foot']]],
+   ['Spurlos','lara','[Sprachnachricht] Miau … Klirr! Seit dieser Nachricht fehlt von Ted jede Spur.',1200,0,[
+     ['key','Such beim Spital die erste Spur.','foot'],['noodle','Am Halsband klebt Sojasauce. Frag die Köchin.','foot'],['police','Auf dem Kassenzettel steht «Lieferung an die Wache».','foot']]],
    ['Die Nachlieferung','lara','Rostwerk wartet auf Teile. Die Bahn hat den Auftrag schon abgeschrieben.',1350,2,[
      ['garage','Lade den Transporter bei Lara.','van'],['ally','Liefere mit dem Transporter an Lager 7.','van'],['yard','Fahr zum Depot zurück.','van']]],
    ['Eine Nacht zu viel','diana','Die drei Gruppen wollen die Kasse. Wir treffen uns am Hintereingang.',1500,1,[
-     ['club','Hol Diana am Club ab.','car','diana'],['case','Hol zu Fuss die Vereinskasse.','foot','bag'],['phone','Fahr mit Diana zur Telefonzelle.','car']]]
+     ['club','Hol Diana am Club ab.','car','diana'],['case','Hol zu Fuss die Vereinskasse.','foot','bag'],['phone','Die kennen unser Nummernschild. Anderen Wagen nehmen, dann zum Telefon!','car']]]
  ];
  const needs={taxi:[3,17],large:[5,7,13,20],medic:[16],van:[5,13]};
  const place=(s,id)=>id==='branch'?s.branch:id==='other'?(s.branch==='garage'?'pier':'garage'):id;
  function chapter(game,index=0,part=0){
    const s=game.s,[title,who,line,,faction,steps]=episodes[index],step=steps[part];s.travelGoal=null;
-   s.episode={index,part};s.goal=loc(place(s,step[0]));
+   const previous=s.episode;s.episode={index,part};s.goal=loc(place(s,step[0]));
    s.mission={phase:'episode',number:index+6,title,objective:step[1]};
+   MC.Campaign.prepare(game,previous);delete s.episode.done;delete s.episode.repair;
    if(!part){
      s.scene={title,line,left:3.3,who,faction};
      game.say(who,line);game.emit('mission')
@@ -241,6 +242,7 @@ root.installMartinExtras=function(MC){
  function currentStep(s){return episodes[s.episode.index][5][s.episode.part]}
  function episodeTarget(game){
    const s=game.s,kind=currentStep(s)[2],types=needs[kind],c=game.currentCar();
+   const special=MC.Campaign.target(game);if(special)return special;
    if(!types||types.includes(c?.type))return s.goal;
    const v=s.cars.filter(v=>v.active&&!v.traffic&&types.includes(v.type)).sort((a,b)=>distance(a,s.player)-distance(b,s.player))[0];
    return v?{x:v.x,y:v.y,label:models[v.type].name}:loc('garage')
@@ -248,19 +250,20 @@ root.installMartinExtras=function(MC){
  function episodeStep(game){
    const s=game.s,{index,part}=s.episode,ep=episodes[index],c=game.currentCar();
    const [,,kind,action]=currentStep(s);
-   if(distance(s.player,s.goal)>(kind==='foot'?52:94)||c?.speed>88)return;
+   if(!MC.Campaign.tick(game)||!MC.Campaign.ready(game))return;
    if(kind==='foot'?!!c:!c||models[c.type].seats===1||needs[kind]&&!needs[kind].includes(c.type))return;
    if(action==='bag')s.bag=true;else if(action)s.passenger=action;
    if(part+1<ep[5].length){chapter(game,index,part+1);return}
-   game.pay(index+6,ep[3]);s.passenger=null;s.episode=null;
+   game.pay(index+6,ep[3]+MC.Campaign.finish(game));s.passenger=null;s.episode=null;
    if(index+1<episodes.length)chapter(game,index+1);
    else{
-     s.criminals=[];s.shots=[];game.phase('finale');game.setWanted(5);s.bag=true;game.save()
+     s.criminals=[];s.shots=[];game.phase('finale','Der Koffer ist ein Lautsprecher. Die echte Kasse? Unter deinem Sitz! Zum Pier!');game.setWanted(5);s.bag=true;game.save()
    }
  }
  function roomAt(game){
    if(game.s.oldTown)return;
-   const p=game.s.player;
+   const s=game.s,p=s.player;
+   if(MC.Life.shelter(s,p)?.[4]==='Laras Garage'&&(!p.inCar||game.currentCar().speed<38))return 'garage';
    return Object.keys(rooms).find(id=>distance(p,loc(id))<100&&(!p.inCar||id==='garage'&&game.currentCar().speed<38))
  }
  function carAt(game){
@@ -276,13 +279,14 @@ root.installMartinExtras=function(MC){
    state.cash-=offer.cost;
    if(!write(state))return 'Speichern fehlgeschlagen. Dein Guthaben bleibt unverändert.';
    const before=s.cash;
-   s.cash=state.cash;s.assets=state.assets;s.outfit=state.outfit;
+   s.cash=state.cash;s.assets=state.assets;s.outfit=state.outfit;s.health=state.health;s.armor=state.armor;
+   if(s.trace&&state.trace){s.trace=state.trace;s.heat=state.heat}
    for(const v of state.cars){
      const existing=s.cars.find(c=>c.id===v.id);
      if(existing)Object.assign(existing,v);else s.cars.push(v)
    }
    if(!s.freePlay)game.checkpoint=JSON.parse(JSON.stringify(state));
-   game.emit('payout');game.msg(offer.label+' · '+(before-s.cash)+' CHF');return ''
+   game.emit('payout');game.msg(offer.label+' · '+(s.cash>before?'+':'')+(s.cash-before)+' CHF');return ''
  }
  function stock(game,id){
    const s=game.s,a=s.assets,list=[];
@@ -294,14 +298,27 @@ root.installMartinExtras=function(MC){
        if(base.health<100)add('Reparatur',0,d=>{MC.Driving.repair(car(d))});
        if(!base.tuned)add('Sportpaket · +10 % Antritt',600,d=>{car(d).tuned=true});
        for(const [label,color] of [['Seeblau','#387992'],['Zinnober','#ba4935'],['Honig','#d6a741']]){
-         if(base.color!==color)add(label,180,d=>{car(d).color=color},color)
+         if(base.color!==color)add(label,180,d=>{
+           car(d).color=color;
+           if(d.searching&&d.wanted&&d.trace&&d.player.inCar===base.id){
+             d.trace.disguise=base.id;d.heat=Math.max(.5,d.heat-4)
+           }
+         },color)
        }
-       if(!a.cars.includes(base.id)&&base.id!=='classic'&&base.id!==s.garageSlot?.id)
+       if(!base.directed&&!a.cars.includes(base.id)&&base.id!=='classic'&&base.id!==s.garageSlot?.id)
          add('Wagen übernehmen',450,d=>{d.assets.cars.push(base.id);car(d).purchased=true})
      }
      for(const carID of new Set([...a.cars,s.garageSlot?.id].filter(Boolean))){
        const v=s.cars.find(c=>c.id===carID);
        if(!v||v.id===s.player.inCar||v.id==='classic'&&['classic','returnCar'].includes(s.mission.phase))continue;
+       if(a.cars.includes(carID)&&!v.town&&!v.directed&&!v.occupied&&!s.call&&!s.work&&!s.night.active&&carID!==s.garageSlot?.id){
+         const value=Math.round((carID.startsWith('private-')&&v.type!==9?940:280)*(.5+v.health/200))+(v.tuned?150:0);
+         add(models[v.type].name+' verkaufen · +'+value+' CHF',0,d=>{
+           const car=d.cars.find(c=>c.id===carID);
+           d.assets.cars=d.assets.cars.filter(id=>id!==carID);d.cash+=value;
+           Object.assign(car,{active:false,owned:false,purchased:false,repair:carID.startsWith('private-')?0:15,sold:carID.startsWith('private-'),tuned:false})
+         })
+       }
        add(models[v.type].name+' abholen',0,d=>{
          const car=d.cars.find(c=>c.id===carID),slot=MC.Layout.spare(d,car,models[car.type].tail?car.id:null);
          if(!slot)return models[car.type].tail?'Gespann zu lang · räume zuerst den markierten Heimatplatz.':'Alle Stellplätze sind besetzt.';
@@ -310,16 +327,31 @@ root.installMartinExtras=function(MC){
      }
      for(const type of [9,11,12,19]){
        const key='private-'+type;
-       if(s.cars.some(c=>c.id===key))continue;
+       if(s.cars.some(c=>c.id===key&&!c.sold))continue;
        add(models[type].name+' kaufen',type===9?500:1500,d=>{
          const original=d.cars.find(c=>c.type===type);
          const slot=MC.Layout.spare(d,{type});
          if(!slot)return 'Alle Stellplätze sind besetzt.';
          const car={...original,id:key,active:true,owned:true,purchased:true,tuned:false,color:models[type].color,traffic:false};
          MC.Layout.park(car,slot);
-         MC.Driving.repair(car);d.cars.push(car);d.assets.cars.push(key)
+         MC.Driving.repair(car);
+         const sold=d.cars.find(c=>c.id===key);
+         if(sold)Object.assign(sold,car,{sold:false});else d.cars.push(car);
+         d.assets.cars.push(key)
        })
      }
+   }else if(id==='market'||id==='noodle'){
+     const burger=id==='market';
+     if(s.health<100)add(burger?'Doppelter Martin · +35 Leben':'Dianas scharfe Suppe · +50 Leben',burger?32:45,d=>{d.health=Math.min(100,d.health+(burger?35:50))});
+     if(burger&&!a.homes.includes('burger'))add('Burgerfiliale kaufen',3200,d=>{d.assets.homes.push('burger');d.assets.cityLife.dividend=d.time});
+     if(burger&&a.homes.includes('burger')){
+       const days=Math.min(6,Math.floor((s.time-a.cityLife.dividend)/180));
+       if(days>0)add('Kasse leeren · +'+days*180+' CHF',0,d=>{d.cash+=days*180;d.assets.cityLife.dividend=d.time})
+     }
+     add(burger?'Hausrezept · +10 Schutz':'Ingwertee · +10 Schutz',20,d=>{
+       if(d.armor>=100)return 'Du hast schon den vollen Schutz.';
+       d.armor=Math.min(100,d.armor+10)
+     })
    }else if(id==='shop'){
      for(const [label,color] of [['Original','#b68148'],['Jeansjacke','#42769b'],['Bordeaux','#933b47'],['Tannengrün','#337665']]){
        if(color===(s.outfit||'#b68148'))continue;
@@ -375,6 +407,6 @@ root.installMartinExtras=function(MC){
    for(const v of s.cars)if(v.active&&!v.traffic&&[15,16,17,13].includes(v.type))stamp(v.x,v.y,'#b8e5f3',{15:'B',16:'S',17:'T',13:'L'}[v.type]);
    g.restore()
  }
- return {valid,init,tick,service,services,destinations,jobText,takeJob,jobTarget,jobStep,stopJob,draw,drawRamps,map,roomAt,rooms,stock,carAt,transaction,chapter,episodeStep,episodeTarget,currentStep,factions,episodes,ramps,secrets};
+ return {needs,valid,init,tick,service,services,destinations,jobText,takeJob,jobTarget,jobStep,stopJob,draw,drawRamps,map,roomAt,rooms,stock,carAt,transaction,chapter,episodeStep,episodeTarget,currentStep,factions,episodes,ramps,secrets};
 };
 })(typeof window==='undefined'?module.exports:window);

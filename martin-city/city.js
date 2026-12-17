@@ -44,12 +44,12 @@ const contacts={
 };
 const reactions=[
  ['Der Stecker ist da!','Lara wartet schon.'],
- ['Gleis 3, letzte Bank!','Dreh die Bässe auf!'],
+ ['Gleis 3, Postwagen!','Dreh die Bässe auf!'],
  ['Taxi für den Kater!','Die Fähre wartet.'],
  ['Beleg mitnehmen!','Jetzt sind wir quitt.'],
  ['Die erste Schicht!','Noch zwei hier!','Leinen los!'],
  ['Hier ist der Patient!','Danke für die Fahrt!'],
- ['Frag an der Nudelbar.','Unter der Serviette!','Ted, dein Ausweis!'],
+ ['Ein Halsband!','Unter der Serviette!','Ted! Da bist du!'],
  ['Die Teile sind da.','Rampe sieben!','Das Depot läuft!'],
  ['Diana ist hinten.','Da ist die Kasse!','Das Telefon klingelt!']
 ];
@@ -217,9 +217,20 @@ function walk(game,v,dt){
      break
    }
    case 'kiosk':
-     face=v.id? -PI/2:PI/2;x+=Math.sin(t*.4+v.id)*5;break;
+     face=v.id? -PI/2:PI/2;x+=Math.sin(t*.4+v.id)*5;
+     if(v.id===1){
+       if(v.inside){v.inside=false;v.nextShop=t+21}
+       if(t>=(v.nextShop??9)){
+         x=537;y=635;
+         if(Math.hypot(x-v.x,y-v.y)<4){v.inside=true;v.shopUntil=t+6;return true}
+       }
+     }
+     break;
    case 'club':
-     x+=Math.floor(t*.35)%2?8:0;face=PI/2+Math.sin(v.id+t*.6)*.3;break;
+     if((t+s.clockOffset)%1440>=1250||(t+s.clockOffset)%1440<270){
+       x+=36*Math.sin(t*.83+v.id);y-=57+38*Math.cos(t*.71+v.id);speed=22;face=t
+     }else{x+=Math.floor(t*.35)%2?8:0;face=PI/2+Math.sin(v.id+t*.6)*.3}
+     break;
    case 'taxi':{
      const taxi=s.cars.find(c=>c.id==='park-6'&&c.active&&!c.owned&&c.speed<3);
      v.boarding=false;

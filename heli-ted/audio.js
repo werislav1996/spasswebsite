@@ -7,6 +7,33 @@
     [0, 3, 7, 10, 14, 10, 7, 3, -2, 2, 5, 9, 12, 9, 5, 2],
     [0, 0, 1, 0, 6, 0, 1, 0, -2, 0, 3, 0, 6, 5, 3, 1],
   ];
+  // Fundamental, decay target, duration, oscillator, noise cutoff and optional echo.
+  const voices = {
+    ball: [312, 58, 0.16, 'triangle', 4100],
+    twin: [370, 72, 0.115, 'square', 3260, 0.047],
+    smg: [195, 76, 0.08, 'triangle', 5200],
+    rifle: [252, 43, 0.12, 'sawtooth', 6200],
+    buck: [156, 28, 0.37, 'sine', 5700, 0.16],
+    auto: [202, 47, 0.22, 'triangle', 4500, 0.09],
+    belt: [142, 46, 0.17, 'triangle', 3800],
+    spin: [110, 53, 0.081, 'sawtooth', 2800],
+    snipe: [680, 36, 0.41, 'triangle', 7300, 0.19],
+    lob: [180, 54, 0.28, 'sine', 1350, 0.11],
+    rocket: [94, 340, 0.4, 'sawtooth', 1880],
+    seeker: [620, 190, 0.29, 'square', 2100, 0.08],
+    flame: [76, 51, 0.22, 'sine', 960],
+    laser: [1820, 398, 0.109, 'sawtooth', 920],
+    plasma: [840, 84, 0.32, 'sine', 1600, 0.082],
+    arc: [1190, 163, 0.18, 'square', 7800, 0.046],
+    rail: [3220, 62, 0.44, 'sawtooth', 7100, 0.12],
+    ice: [1050, 2440, 0.26, 'sine', 5900, 0.058],
+    vortex: [390, 28, 0.64, 'sine', 1200, 0.145],
+    can: [725, 140, 0.26, 'triangle', 2650, 0.09],
+    fish: [445, 960, 0.18, 'sine', 1600, 0.083],
+    mint: [615, 1280, 0.23, 'triangle', 1060, 0.112],
+    burger: [77, 480, 0.38, 'square', 1640, 0.135],
+    vacuum: [795, 47, 0.31, 'sawtooth', 970, 0.087],
+  };
   class HeliAudio {
     constructor(settings) {
       this.settings = settings;
@@ -84,14 +111,28 @@
           this.voice.play().catch(() => {});
           break;
         case 'shot': {
-          const id = v.id,
-            hz = (id >= 13 ? 670 + id * 47 : 184 + id * 13) * pitch,
-            d = (0.09 + v.kick * 0.053) / pitch;
-          tone(hz, (30 + id * 4) * pitch, d, 0.17, id >= 13 ? 'sawtooth' : id % 2 ? 'triangle' : 'sine');
-          tone((id === 12 ? 680 : 2700 + id * 115) * pitch, 144, d * 0.83, 0.115 + v.kick * 0.031, 'noise');
-          if (v.blast) tone(115, 25, 0.39, 0.19, 'triangle');
+          const [f, end, d, wave, cut, echo] = voices[v.type];
+          const duration = d / pitch;
+          tone(f * pitch, end * pitch, duration, wave === 'square' ? 0.073 : 0.137, wave);
+          tone(cut * pitch, 112 * pitch, duration * 0.85, 0.104 + v.kick * 0.027, 'noise');
+          if (echo)
+            tone(f * pitch * 1.49, end * pitch * 1.18, duration * 0.69, 0.055, 'triangle', echo / pitch);
+          if (v.blast) tone(115 * pitch, 25, duration, 0.17, 'triangle');
           break;
         }
+        case 'precision':
+          tone(1100, 1740, 0.14, 0.09, 'sine');
+          break;
+        case 'impact':
+          tone(360 + v * 21, 154, 0.071, 0.049, 'triangle');
+          break;
+        case 'bounce':
+          tone(480, 890, 0.12, 0.065, 'sine');
+          break;
+        case 'warning':
+          tone(565, 772, 0.13, 0.085, 'square');
+          tone(565, 772, 0.13, 0.085, 'square', 0.19);
+          break;
         case 'enemy':
           tone(320 + v * 17, 82, 0.19, 0.065, 'square');
           break;
@@ -146,6 +187,7 @@
         b = g?.boss,
         k = b ? b.def.id - 11 : 0,
         phase = b?.phase || 1;
+      if (this.slow && !(g?.scale < 1)) this.tone(110, 660, 0.26, 0.075, 'triangle');
       this.slow = g?.scale < 1;
       const pitch = this.slow ? 0.68 : 1;
       if (g?.enemies.length && now >= this.throb) {

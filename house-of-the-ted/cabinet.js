@@ -6,8 +6,11 @@
    try{return JSON.parse(localStorage.getItem('house.ted.'+name))??fallback;}catch{return fallback;}
  }
  function save(name,data){try{localStorage.setItem('house.ted.'+name,JSON.stringify(data));return true;}catch{return false;}}
- const options={sound:true,voice:true,retro:false,weapon:false,campaign:false,edge:false,calm,...read('options',{})};
- const board=read('scores',[]),scores=()=>board.filter(r=>r.mode===Number(options.campaign));
+ const options={level:1,sound:true,voice:true,retro:false,weapon:false,campaign:false,edge:false,calm,...read('options',{})};
+ if(!House.difficulties[options.level])options.level=1;
+ const board=read('scores',[]),unlocked=new Set(read('archive',[])),portraits=new Map();
+ let rushScores=false;
+ const scores=()=>board.filter(r=>r.mode===Number(options.campaign)&&(r.level??1)===options.level&&!!r.rush===rushScores);
  const audio=House.sound(options);
  let world;
  try{world=House.factory($('world'),options);}
@@ -15,7 +18,16 @@
    console.error(err);$('overlay').hidden=false;
    $('sheet').innerHTML='<h2>Keine 3D-Grafik</h2><p>Das Spiel benötigt WebGL 2. Bitte Hardwarebeschleunigung im Browser aktivieren.</p><a href="../index.html">Zurück</a>';return;
  }
- const g=House.director(world,House.creatures(world),audio,options);
+ const cast=House.creatures(world),g=House.director(world,cast,audio,options);
+ g.unlock=id=>{if(!unlocked.has(id)){unlocked.add(id);save('archive',[...unlocked]);}};
+ function photo(id,boss){
+   const key=boss?.number||id;
+   if(!portraits.has(key)){
+     const a=cast.make(id,'enemy',boss);a.phase=0;
+     cast.pose(a,.34);portraits.set(key,world.portrait(a.root));cast.remove(a);
+   }
+   return portraits.get(key);
+ }
  const display=House.display(g,$('hud'),coarse,scores);
  const storm=$('storm'),rain=storm.getContext('2d'),cursor=$('cursor'),sheet=$('sheet');
  const drops=Array.from({length:226},()=>[Math.random(),Math.random(),.32+Math.random()]);
@@ -55,7 +67,7 @@
  }
  document.fonts.load('400px Block').then(logo);logo();
  function weather(dt){
-   if(calm)return;
+   if(options.calm)return;
    rainTime+=dt;const w=storm.width,h=storm.height;rain.clearRect(0,0,w,h);
    rain.lineWidth=1;rain.beginPath();
    for(const d of drops){
@@ -75,33 +87,63 @@
  const btn=(action,name,cls='')=>'<button data-do="'+action+'" class="'+cls+'">'+name+'</button>';
  const row=(name,value)=>'<div class="row"><span>'+name+'</span><b>'+value+'</b></div>';
  function box(id,title,html,back=true){
-   panel=id;g.idles=0;
+   panel=id;g.idles=0;sheet.dataset.panel=id;
    $('overlay').hidden=!id;
    sheet.innerHTML=id?'<div class="label">House of the Ted</div><h2>'+title+'</h2>'+html+
      (back?btn('back','‹ Zurück','back'):''):'';
    sheet.scrollTop=0;syncCursor();
  }
- const close=()=>box('','','');
+ const close=()=>{box('','','');if(g.mode==='title'){rushScores=false;best();}};
+ const levels=()=>'<label>Schwierigkeit<select data-key="level" '+(g.paused?'disabled':'')+'>'+
+   House.difficulties.map((d,i)=>'<option value="'+i+'" '+(i===options.level?'selected':'')+'>'+d.name+'</option>').join('')+'</select></label>';
  function showOptions(){
    const settings=[['campaign','Kampagne · unbegrenzte Wiederholungen'],['sound','Ton'],['voice','Funkstimmen'],
      ['retro','Retro-Bild · CRT'],['weapon','Waffenansicht'],['edge','Am Bildschirmrand nachladen'],['calm','Ruhige Kamera']];
-   box('options','Optionen',settings.map(([id,title])=>'<label>'+title+'<input type="checkbox" data-key="'+id+'" '+
+   box('options','Optionen',levels()+settings.map(([id,title])=>'<label>'+title+'<input type="checkbox" data-key="'+id+'" '+
      (options[id]?'checked ':'')+(id==='campaign'&&g.paused?'disabled':'')+'></label>').join('')+
      '<p>Maus oder Touch zum Schiessen. Rechtsklick oder R lädt nach. Die Leertaste löst einmal pro Kapitel einen Zeitimpuls aus. Esc pausiert.</p>'+
      '<p>Gamepad für Lara mit Start oder A verbinden. Linker Stick zielt, RT schiesst, X lädt, Y löst den Impuls aus. Mit zwei Pads steuert das erste Martin.</p>'+
-     '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Rote Schwachstellen unterbrechen Bossangriffe.</p>');
+     '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Bei Bossen zuerst orange Steuerungen und Heizelemente treffen. Rote Ziele sind Schwachstellen. Holzkisten verbergen Goldkonserven.</p>');
  }
  function best(){
    const s=scores();$('high').textContent=(options.campaign?'Kampagne':'Hi-Score')+'　'+String(s[0]?.score||0).padStart(7,'0');
  }
  function highScores(note=''){
-   box('scores','High Scores','<small>'+(options.campaign?'Kampagne':'Arcade')+'</small>'+
+   box('scores','High Scores','<small>'+(options.campaign?'Kampagne':'Arcade')+' · '+House.difficulties[options.level].name+'</small>'+btn('board',rushScores?'Boss-Rush　/　Zur Story wechseln':'Story　/　Zum Boss-Rush wechseln')+
      (scores().slice(0,10).map((r,i)=>row((i+1)+'.　'+esc(r.name)+'　·　'+esc(r.grade),Number(r.score))).join('')||
      '<p>Noch keine Einträge. Der erste Einsatz gehört dir.</p>')+note);
  }
  function selection(){
-   box('select','Kapitelauswahl',House.chapters.map((c,i)=>btn('ch'+i,'0'+(i+1)+'　'+c.title+' <small>'+c.time+'</small>')).join('')+
-     '<label>Lara mit Gamepad<input type="checkbox" id="two"></label><p>Der Einsatz läuft ab dem gewählten Kapitel bis zum Ende.</p>');
+   box('select','Einsatzakten','<div class="stamp">Vertraulich</div>'+House.chapters.map((c,i)=>btn('ch'+i,
+     '<span><small>0'+(i+1)+'　'+c.time+' UHR</small><br>'+c.title+'</span><small>'+c.site+'</small>')).join('')+
+     levels()+'<label>Lara mit Gamepad<input type="checkbox" id="two"></label>');
+ }
+ function archive(){
+   const entries=[...House.species,...House.chapters.map(c=>c.boss)];
+   box('archive','Kreaturenarchiv','<small>'+unlocked.size+' / '+entries.length+'　·　Durch Abschüsse freischalten</small>'+
+     '<div class="specimens">'+entries.map((e,i)=>{
+       const open=unlocked.has(e.number||e.id);
+       return '<button '+(open?'data-do="entry'+i+'"':'disabled')+'><small>'+(e.number||'M–'+String(i+1).padStart(2,'0'))+'</small>'+
+         (open?e.name:'Gesperrt')+'</button>';
+     }).join('')+'</div>');
+ }
+ function entry(i){
+   const boss=House.chapters[i-House.species.length]?.boss,s=House.species[i];
+   if(!unlocked.has(boss?.number||s?.id))return;
+   const zones={head:'Kopf',jaw:'Maul',core:'Kern',back:'Rücken'};
+   const attacks={claw:'Klauenhieb',knife:'Messerwurf',dash:'Zickzacksprint',crawl:'Kriechangriff',shield:'Schildstoss',
+     chop:'Beilhieb',jump:'Sprungbiss',wall:'Wandlauf',swim:'Tauchangriff',dive:'Sturzflug',bounce:'Hüpfbiss',
+     vend:'Säurekapsel',spin:'Rotormesser',pulse:'Impulsschuss',coin:'Münzwurf',scuttle:'Scherengriff',
+     roll:'Walzenangriff',swing:'Kettenhieb',shards:'Eissalve',slide:'Rutschangriff',coil:'Schlangenbiss',
+     spit:'Doppelschuss',orbit:'Sägeblatt',spray:'Säurenebel',spring:'Sprungfalle',flutter:'Flügelstoss'};
+   box('entry',boss?.name||s.name,'<div id="photo"></div>'+(boss?boss.phases.map(p=>row(p.label,p.hint)).join(''):
+     row('Angriff',attacks[s.attack])+row('Schwachstelle',zones[s.weak])+row('Widerstand',s.hp))+
+     btn('archive','‹ Zum Archiv','back'),false);
+   $('photo').append(photo(boss?.model||s.id,boss));
+ }
+ function rush(){
+   box('rush','Boss-Rush','<small>Sechs Akten · Eine Schicht</small><p>Alle sechs Bosse direkt hintereinander. Pro Kampf gibt es einen Zeitimpuls. Eigene Bestenliste.</p>'+
+     levels()+'<label>Lara mit Gamepad<input type="checkbox" id="two"></label>'+btn('fight','Boss-Rush starten','primary'));
  }
  function paused(){
    g.pause(true);
@@ -111,7 +153,7 @@
      g.files.map(c=>'<p>0'+(c+1)+'　'+House.chapters[c].file+'</p>').join(''),false);
  }
  function countdown(){
-   box('continue','Weiterspielen?', '<b id="counter" class="count">10</b>'+
+   box('continue','Weiterspielen?', '<div class="signal">Signal verloren</div><b id="counter" class="count">10</b>'+
      '<p>'+(g.campaign?'Kampagne · unbegrenzte Wiederholungen':g.credits+' virtuelle Continues übrig')+'</p>'+
      btn('continue','Fortsetzen','primary')+btn('repeat','Abschnitt wiederholen')+btn('home','Hauptmenü'),false);
  }
@@ -119,13 +161,15 @@
    const r=g.report();box('report',g.ended?'Einsatz beendet':'Game Over',
      '<small>Einsatzbericht　/　Rang '+r.grade+'</small>'+
      g.players.map(p=>row(p.name,p.score+' P')).join('')+
-     row('Trefferquote',r.accuracy+' %')+row('Gerettete Personen',g.rescues+' / 6')+
-     row('Akten',g.files.length+' / 6')+row('Maximalcombo',r.combo)+row('Continues',g.used)+
+     row('Trefferquote',r.accuracy+' %')+(g.rush?row('Besiegte Bosse',g.grades.length+' / 6'):
+     row('Gerettete Personen',g.rescues+' / 6')+row('Akten',g.files.length+' / 6'))+
+     g.grades.map(s=>row('0'+(s.chapter+1)+'　'+House.chapters[s.chapter].title,
+       s.hits+' Treffer · '+s.accuracy+' % '+(s.saved?'✚ ':'')+'　'+s.grade)).join('')+row('Maximalcombo',r.combo)+row('Continues',g.used)+
      '<label>Highscore-Name<input type="text" id="initials" maxlength="10" autocomplete="off" value="'+
      (g.players.length===2?'DUO':'MARTIN')+'"></label>'+btn('save','Eintragen','primary')+btn('home','Hauptmenü'),false);
  }
- function start(c,duo){
-   close();audio.unlock();g.start(c,duo);sync();
+ function start(c,duo,bosses=false){
+   close();audio.unlock();g.start(c,duo,bosses);sync();
    if(duo&&!pads().length)g.waiting=true;else g.waiting=false;
  }
  function action(key){
@@ -133,6 +177,11 @@
    if(key==='solo'||key==='duo'){start(0,key==='duo');return;}
    if(key.startsWith('ch')){start(Number(key.slice(2)),$('two').checked);return;}
    if(key==='options')showOptions();
+   if(key==='rush')rush();
+   if(key==='fight'){start(0,$('two').checked,true);return;}
+   if(key==='archive')archive();
+   if(key.startsWith('entry'))entry(Number(key.slice(5)));
+   if(key==='board'){rushScores=!rushScores;highScores();}
    if(key==='select')selection();
    if(key==='scores')highScores();
    if(key==='pause')paused();
@@ -146,7 +195,7 @@
    if(key==='skip')g.skip();
    if(key==='save'){
      const name=$('initials').value.toUpperCase().trim().slice(0,10)||'TED';
-     board.push({name,...g.report(),mode:Number(g.campaign)});
+     rushScores=g.rush;board.push({name,...g.report(),mode:Number(g.campaign),level:options.level,rush:g.rush});
      board.sort((a,b)=>b.score-a.score);
      const ok=save('scores',board);best();g.home();highScores(ok?'':'<p>Speicher gesperrt. Dieser Eintrag gilt für diese Sitzung.</p>');
    }
@@ -162,6 +211,7 @@
    if(lastMode!==g.mode){
      const m=lastMode=g.mode;
      if(m==='continue')countdown();
+     if(m==='dossier')g.portrait=photo(g.boss.id,g.boss.boss);
      if(m==='report')report();
      if(m==='over')close();
      if(m==='title'){best();$('hud').getContext('2d').clearRect(0,0,innerWidth,innerHeight);}
@@ -171,11 +221,17 @@
      $('touch').hidden=!coarse||!['rail','live','clear','boss'].includes(m);
      syncCursor();
    }
-   if(g.mode==='continue'&&$('counter'))$('counter').textContent=Math.max(0,10-Math.floor(g.t));
+   if(g.mode==='continue'&&$('counter')){
+     const digit=Math.max(0,10-Math.floor(g.t));
+     if($('counter').textContent!==String(digit)){
+       $('counter').textContent=digit;audio.tone(digit<=3?430:209,.27,.16,'square',.43);
+     }
+   }
+   if(!panel&&g.mode==='rail')syncCursor();
  }
  document.addEventListener('change',e=>{
    const key=e.target.dataset.key;if(!key)return;
-   options[key]=e.target.checked;save('options',options);audio.mix();if(!options.voice)audio.hush();
+   options[key]=key==='level'?Number(e.target.value):e.target.checked;save('options',options);audio.mix();if(!options.voice)audio.hush();
    resize();best();
  });
  document.addEventListener('click',e=>{
@@ -195,7 +251,7 @@
    if(g.mode==='title'){if(e.button===0)start(0,false);return;}
    const p=g.players[0];if(!p)return;
    if(e.button===2||options.edge&&Math.min(p.x,p.y,1-p.x,1-p.y)<.035){g.reload(p);return;}
-   if(e.button===0&&['live','clear','boss'].includes(g.mode)){p.held=true;g.fire(p);}
+   if(e.button===0&&(g.active()||g.mode==='clear')){p.held=true;g.fire(p);}
  });
  function release(){if(g.players[0])g.players[0].held=false;}
  for(const name of ['pointerup','pointercancel','blur'])window.addEventListener(name,release);
@@ -203,15 +259,17 @@
  document.addEventListener('keydown',e=>{
    g.idles=0;if(e.repeat)return;
    if(e.code==='Escape'){
-     if(panel==='options'||panel==='scores'||panel==='select')action('back');
+     if(panel==='entry')action('archive');
+     else if(['options','scores','select','rush','archive'].includes(panel))action('back');
      else if(panel==='pause')action('resume');
      else if(g.mode==='attract')g.home();
      else if(!panel&&g.mode!=='title'&&g.mode!=='over')paused();
      return;
    }
    if(panel==='report'&&e.code==='Enter'&&e.target.id==='initials'){action('save');return;}
-   if(panel||e.target.closest('button,a,input'))return;
-   if(g.mode==='title'&&e.code==='Enter'){start(0,false);return;}
+   if(panel||e.target.closest('button,a,input,select'))return;
+   if(g.mode==='title'&&e.code==='Digit2'){start(0,true);return;}
+   if(g.mode==='title'&&['Enter','Digit1'].includes(e.code)){start(0,false);return;}
    if(e.code==='KeyR')g.reload(g.players[0]);
    if(e.code==='Space'){e.preventDefault();g.special(g.players[0]);}
    if(e.code==='Enter'&&g.mode!=='title')g.skip();

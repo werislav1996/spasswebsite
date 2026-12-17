@@ -3,6 +3,8 @@ import { Stage, Wheel, intro } from './stage.js';
 import { World } from './world.js';
 import { start, enter, tick, clamp } from './simulation.js';
 import { Audio } from './audio.js';
+import { lastChapter } from './expedition.js';
+import { command } from './companion.js';
 import { dialogue, films } from './story.js';
 import { $, show, hud, action, menu } from './interface.js';
 
@@ -103,14 +105,22 @@ const game = {
     this.world = new World(this);
     show(this, 'play');
     this.resize();
+    if (saved?.reported && id < lastChapter && id === this.profile.unlocked) {
+      this.profile.unlocked = id + 1;
+      this.store();
+    }
     if (saved?.reported) {
       show(this, 'report');
       return;
     }
-    if (!saved) this.save();
-    this.say(
-      id ? 'WASD bewegen · E benutzen · Tab Karte · H Hinweis' : 'Trainingsvilla · Tab öffnet den Grundriss.'
-    );
+    if (!saved) {
+      this.save();
+      if (id > 1) this.shot = { x: 0, y: 2.4, z: id >= 9 ? 14 : 11, t: 2.25, opening: true };
+    }
+    this.manual = 0;
+    this.idleLook = 0;
+    if (!id) this.say('Trainingsvilla · Tab öffnet den Grundriss.');
+    else if (id === 1 && !saved) this.say('WASD bewegen · E benutzen · T ruft Ted · Tab Karte');
   },
   home() {
     this.world?.dispose();
@@ -157,7 +167,7 @@ const game = {
       this.intro = null;
     }
     this.film = null;
-    if (id === 'home') {
+    if (id === 'home' || id?.startsWith('end')) {
       this.report();
       return;
     }
@@ -170,12 +180,12 @@ const game = {
     show(this, 'play');
   },
   finish() {
-    if (this.s.id === 8) this.movie('home');
-    else this.report();
+    this.movie(this.s.id === 8 ? 'home' : 'end' + this.s.id);
+    this.sound('secret');
   },
   report() {
     this.s.reported = true;
-    this.profile.unlocked = Math.max(this.profile.unlocked, Math.min(8, this.s.id + 1));
+    this.profile.unlocked = Math.max(this.profile.unlocked, Math.min(lastChapter, this.s.id + 1));
     this.store();
     this.sound('solve');
     this.save();
@@ -201,9 +211,14 @@ function handle(code) {
   if (m === 'play') {
     if (g.shot) {
       g.shot = null;
+      if (['KeyE', 'Enter', 'Space'].includes(code)) return;
+    }
+    const order = { Digit1: 'follow', Digit2: 'wait', Digit3: 'inspect', Digit4: 'press' }[code];
+    if (order) {
+      command(g, order);
       return;
     }
-    const a = { KeyI: 'inventory', Tab: 'book', KeyH: 'hint', Escape: 'pause' }[code];
+    const a = { KeyT: 'ted', KeyI: 'inventory', Tab: 'book', KeyH: 'hint', Escape: 'pause' }[code];
     if (a) {
       action(g, a);
       return;
@@ -321,6 +336,7 @@ document.addEventListener('pointermove', (e) => {
   d.x = e.clientX;
   d.y = e.clientY;
   if (g.mode === 'play') {
+    g.manual = 2.5;
     g.s.yaw += dx * 0.006;
     g.s.pitch = clamp(g.s.pitch + dy * 0.005, -0.78, 1.19);
   }
@@ -377,6 +393,7 @@ function gamepad(dt) {
   const dead = (n) => (Math.abs(n) > 0.18 ? n : 0);
   joystick = [dead(gp.axes[0]), -dead(gp.axes[1])];
   if (g.mode === 'play') {
+    if (dead(gp.axes[2]) || dead(gp.axes[3])) g.manual = 2.5;
     g.s.yaw += dead(gp.axes[2]) * dt * 2.77;
     g.s.pitch = clamp(g.s.pitch + dead(gp.axes[3]) * dt * 2.1, -0.73, 1.15);
   }
@@ -391,8 +408,8 @@ function gamepad(dt) {
     'KeyQ',
     'Tab',
     'Escape',
-    null,
-    null,
+    'KeyR',
+    'KeyT',
     'ArrowUp',
     'ArrowDown',
     'ArrowLeft',
@@ -422,6 +439,9 @@ function input() {
     hit: tap('KeyE'),
     turn: tap('KeyD') - tap('KeyA') + tap('ArrowRight') - tap('ArrowLeft'),
     defend: tap('KeyQ'),
+    roll: tap('KeyR'),
+    pan: held('ArrowRight') - held('ArrowLeft'),
+    tilt: held('ArrowDown') - held('ArrowUp'),
     slow: held('ControlLeft') || held('ControlRight'),
     drop: tap('ControlLeft') || tap('ControlRight'),
     run: held('ShiftLeft') || held('ShiftRight') || Math.hypot(stick.x, stick.y) > 0.87,
@@ -431,9 +451,41 @@ function input() {
 const rect = (id) => $(id).getBoundingClientRect();
 function step(dt) {
   if (g.mode !== 'play') return;
+  if (g.shot && !g.shot.overview && !g.shot.opening) {
+    const b = g.level.gates.find((b) => b.x === g.shot.x && b.z === g.shot.z);
+    if (b) {
+      b.lift = clamp(b.lift + dt * 1.18, 0, 1);
+      b.base = 4 * b.lift;
+      b.top = 4 + b.base;
+    }
+  }
   for (const field of ['shot', 'area', 'notice', 'pick'])
     if (g[field] && (g[field].t -= dt) <= 0) g[field] = null;
-  if (!g.shot) tick(g, input(), dt);
+  if (!g.shot) {
+    const i = input(),
+      s = g.s,
+      p = s.p;
+    if ((i.pan || i.tilt) && g.near?.kind !== 'symbols') {
+      s.yaw += i.pan * dt * 2.05;
+      s.pitch = clamp(s.pitch + i.tilt * dt * 1.48, -0.77, 1.15);
+      g.manual = 2.5;
+    }
+    g.idleLook = Math.hypot(i.x, i.y) < 0.12 ? g.idleLook + dt : 0;
+    g.manual = Math.max(0, g.manual - dt);
+    // Keep a stable control frame during side/back jumps and free look.
+    if (!g.manual && !p.jumpDir && !p.swim && !p.roll) {
+      const climbing = p.climb || p.hang;
+      const moving = i.y > 0.6 && Math.abs(i.x) < 0.12;
+      const settle = p.ground && g.idleLook > 0.65 && !p.action && !g.near;
+      if (climbing || moving || settle) {
+        const delta = Math.atan2(Math.sin(p.yaw - s.yaw), Math.cos(p.yaw - s.yaw));
+        if (climbing || (settle && Math.abs(delta) < 1.76) || (moving && Math.abs(delta) < 0.32))
+          s.yaw += clamp(delta, -0.78, 0.78) * dt * (climbing ? 1.8 : 0.8);
+        s.pitch += ((i.run || i.jump ? 0.24 : climbing ? 0.04 : 0.16) - s.pitch) * dt * 1.8;
+      }
+    }
+    tick(g, i, dt);
+  }
   taps.clear();
 }
 let last = performance.now(),

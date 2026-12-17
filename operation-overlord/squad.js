@@ -48,14 +48,17 @@ export function populate(s) {
     }
     s.actors.push(a);
   }
+  if (s.ch >= 3 && s.rescued.baker) {
+    const [x, z] = chapters[s.ch].spawn;
+    s.actors.push({ ...person('baker', 'us', x + 2, z + 2, 'Pionier', 'garand'), core: true });
+  }
   if (s.ch < 3) {
     for (const [id, x, z] of [
       ['miller', -12, -55],
       ['reed', 39, -104],
-      ['lost', -34, -75],
       ['baker', 14, -88],
     ]) {
-      const a = person(id, 'us', x, z, id === 'lost' ? 'Funker' : 'Pionier', 'garand');
+      const a = person(id, 'us', x, z, 'Pionier', 'garand');
       a.wounded = true;
       a.pose = 'prone';
       s.actors.push(a);
@@ -145,9 +148,11 @@ export function squad(g) {
   function plan(a, to, s) {
     if (!to) {
       a.path = [];
+      a.dest = null;
       return;
     }
     if (a.dest && dist(a.dest, to) < 0.88 && a.replan > s.t) return;
+    if (a.leap) return;
     const d = dist(a, to),
       f = Math.min(1, 36 / (d || 1)),
       x = a.x + (to.x - a.x) * f,
@@ -200,6 +205,12 @@ export function squad(g) {
     if (ted && s.drag) return s.drag;
     if (ted && s.p.hp < 27 && !s.mount && s.t >= (s.savedUntil || 0) && s.ch > 1) return s.p;
     if (a.side === 'axis') {
+      if (a.approach && dist(a, a.approach) > 3 && a.z < a.approach.z) return a.approach;
+      if (a.flank && a.group === 'counter') {
+        const side = Math.sign(a.home.x);
+        if (a.z < -210) return point(side * 15.4, -209.5);
+        return point(side * 9, -209.5);
+      }
       if (a.group === 'relay') return point(Math.sin(idx) * 5, -2200);
       if (a.group === 'patrol' && !a.target && !a.alert)
         return point(a.home.x + Math.sin(s.t * 0.22 + idx) * 8, a.home.z);
@@ -223,6 +234,25 @@ export function squad(g) {
     }
     if (a.advance) return a.advance;
     if (!a.core) return;
+    const gap = dist(a, s.p);
+    if (ted && !s.mount && !s.front && ![0, 6].includes(s.ch) && (s.ch !== 1 || s.t - s.enter > 31)) {
+      // Hysteresis keeps him from oscillating around the end of the lead.
+      if (a.intent === 'return' && gap < 4) {
+        a.intent = 'wait';
+        a.wait = s.t + 2.8;
+      }
+      if (a.intent === 'wait' && a.wait > s.t) return;
+      if (gap > 26 || (a.intent === 'return' && gap > 3.9)) {
+        a.intent = 'return';
+        return point(s.p.x + (a.x < s.p.x ? -1.4 : 1.4), s.p.z - 0.7);
+      }
+      a.intent = dist(a, goal) < 3 ? 'watch' : 'lead';
+    }
+    if (a.id === 'cole' && s.ch === 1 && s.step >= 3) return point(-34, -75);
+    if (a.id === 'owen' && s.ch === 2 && s.step <= 1) return point(27.5, -82);
+    if (a.id === 'baker' && s.ch === 2) return point(-23, -114);
+    if (a.id === 'baker' && s.ch === 10 && s.step === 3) return point(-9, -1549);
+    if (a.id === 'cole' && s.ch === 7 && s.step === 1) return point(16, -940);
     if (s.ch === 1) {
       if (ted) {
         const age = s.t - s.enter;
@@ -235,18 +265,30 @@ export function squad(g) {
     }
     if (s.ch === 3 && s.step >= 4 && ted) return point(2, -216);
     if (s.ch === 4 && s.step === 0) {
-      if (a.id === 'owen')
-        return !s.mount ? point(0.34, -216.15) : s.phase === 1 ? point(1.2, -216) : point(-4, -213);
-      if (ted)
-        return s.elapsed < 5
-          ? point(-1.8, -216)
-          : [point(-4.9, -211), point(1.9, -216), point(5, -214)][cycle];
+      if (a.id === 'owen') {
+        if (!s.mount && s.front?.started) return point(0.34, -216.15);
+        if (s.phase === 1 && !s.delivery) return point(1.2, -216);
+        return point(-3, -213.5);
+      }
+      if (a.id === 'cole' && s.phase <= 2) return point(4.15, -212.9);
+      if (a.id === 'baker') return s.phase < 2 ? point(4, -216) : point(10, -210);
+      if (ted) {
+        if (!s.front?.started) return point(-1.8, -216);
+        if (s.phase === 2 && !s.radio) return point(3.2, -213);
+        if (s.phase === 3 && !s.support) return point(-3.3, -214);
+        return [point(-4.9, -211), point(1.9, -216), point(5, -214)][cycle];
+      }
       return point((idx % 2 ? -1 : 1) * (2 + idx), -216 + cycle);
     }
     if (s.ch === 4 && s.step === 1 && ted) return point(-3.6, -212.3);
     if (s.ch === 6 && s.step === 0) return point(ted ? 1.4 : idx === 1 ? -1.4 : idx + 2, -488);
     if (s.ch === 7 && s.step === 2) return point(-14 + idx, -953);
-    if (s.ch === 8 && s.step === 1) return point((cycle - 1) * 7 + (ted ? 0 : idx * 0.76), -1054 + (idx % 3));
+    if (s.ch === 8 && s.step === 1) {
+      if (a.id === 'cole') return point(5, -1052);
+      if (a.id === 'owen' && s.bridgeCall) return point(-4.9, -1054);
+      if (ted) return s.phase === 2 && !s.bridgeCall ? point(4, -1052) : point(-5, -1054);
+      return point((idx % 2 ? -1 : 1) * (4 + idx), -1054 + (idx % 3));
+    }
     if (s.ch === 9 && s.step >= 5) return ted ? point(-3.7, -1256) : point(-10 + idx * 4, -1248 + idx);
     const dest = point(
       goal.x + (ted ? 1.27 : (idx % 2 ? 1 : -1) * (1.8 + idx * 0.78)),
@@ -277,6 +319,7 @@ export function squad(g) {
         b.down > s.t ||
         b.side === 'civil' ||
         b.deck ||
+        b.carried ||
         b.retreat
       )
         continue;
@@ -398,7 +441,7 @@ export function squad(g) {
       }
       return;
     }
-    if (a.path.length && a.down <= s.t && a.stun <= s.t) {
+    if (a.path.length && a.down <= s.t && a.stun <= s.t && !(s.t - a.riseAt < 0.85)) {
       const [x, z] = a.path[0],
         d = Math.hypot(x - a.x, z - a.z);
       speed =
@@ -407,28 +450,38 @@ export function squad(g) {
           : a.retreat
             ? 5.1
             : a.side === 'axis'
-              ? a.group === 'counter'
-                ? 1.75
-                : 2.24
+              ? a.rush
+                ? 3.35
+                : a.group === 'counter'
+                  ? 2.28
+                  : 2.24
               : a.id === 'ted'
                 ? a.target && a.duck > 0.52
                   ? 2.04
                   : 4.5
                 : 3.85;
       const step = Math.min(speed * dt, d),
-        dx = ((x - a.x) / (d || 1)) * step,
+        blocked = a.id === 'ted' ? catBlocked : w.blocked;
+      let dx = ((x - a.x) / (d || 1)) * step,
         dz = ((z - a.z) / (d || 1)) * step;
-      if (!(a.id === 'ted' ? catBlocked(a.x + dx, a.z + dz) : w.blocked(a.x + dx, a.z + dz))) {
-        a.x += dx;
-        a.z += dz;
-        a.phase += step * 3.05;
-        if (!a.target) a.yaw += angle(Math.atan2(dx, -dz) - a.yaw) * clamp(dt * 8);
-        if (d <= step + 0.03) a.path.shift();
-      } else {
-        a.replan = 0;
-        a.path = [];
-        speed = 0;
+      if (blocked(a.x + dx, a.z + dz)) {
+        // Slide along a clear axis at doorposts. The grid samples alone cannot
+        // rule out a very short corner intersection between two samples.
+        if (Math.abs(dx) > 0.001 && !blocked(a.x + dx, a.z)) dz = 0;
+        else if (Math.abs(dz) > 0.001 && !blocked(a.x, a.z + dz)) dx = 0;
+        else {
+          a.replan = 0;
+          a.think = s.t + 0.18;
+          a.path = [];
+          a.dest = null;
+          speed = dx = dz = 0;
+        }
       }
+      a.x += dx;
+      a.z += dz;
+      a.phase += Math.hypot(dx, dz) * 3.05;
+      if (speed && !a.target) a.yaw += angle(Math.atan2(dx, -dz) - a.yaw) * clamp(dt * 8);
+      if (Math.hypot(x - a.x, z - a.z) < 0.001) a.path.shift();
     }
     a.speed = speed;
     a.y = a.z > 10.5 && a.z < 22 && Math.abs(a.x - (a.boatX || 0)) < 1.55 ? 0.38 : w.floor(a.x, a.z);
@@ -475,13 +528,14 @@ export function squad(g) {
     meta.set('martin', s.p);
     for (const a of s.actors) meta.set(a.id, a);
     for (const a of s.actors) {
-      if (!a.hp || a.deck || a.seated || a.wounded || a.static || a.carried) continue;
+      if (!a.hp || a.deck || a.seated || a.wounded || a.static || a.carried || a.release > s.t) continue;
       const far = dist(s.p, a);
       if (!a.core && far > 152 && !a.retreat) continue;
       if (s.movie === 'outro') continue;
       if (a.core && a.down && a.down <= s.t) {
         a.hp = 65;
         a.down = 0;
+        a.riseAt = s.t;
       }
       if (a.think <= s.t) {
         a.think = s.t + (far > 75 ? 0.93 : 0.31) + Math.random() * 0.16;
@@ -497,7 +551,10 @@ export function squad(g) {
         a.pose = 'prone';
         a.target = null;
       } else if (ted && still) {
-        if (s.ch === 1 && dist(a, { x: -12, z: -55 }) < 2 && !s.rescued.miller) a.pose = 'aid';
+        if (a.intent === 'wait' || (!b && a.intent === 'watch' && dist(a, p) > 4)) {
+          a.pose = 'wave';
+          a.yaw += angle(bearing(a, p) - a.yaw) * clamp(6 * dt);
+        } else if (s.ch === 1 && dist(a, { x: -12, z: -55 }) < 2 && !s.rescued.miller) a.pose = 'aid';
         else if (s.ch === 1 && s.step <= 2) {
           a.pose = 'wave';
           a.yaw = bearing(a, s.p);
@@ -505,14 +562,31 @@ export function squad(g) {
         else if ((s.ch === 4 && s.elapsed < 5) || (s.ch === 3 && s.step === 5)) a.pose = 'scan';
         else a.pose = ['map', 'radio', 'scan', 'wave'][Math.floor(s.t / 3.4) % 4];
       }
-      if (a.id === 'owen' && s.ch === 4 && !s.step && !s.mount && dist(a, { x: 0, z: -216 }) < 1.35)
+      if (still && !a.down && a.core) {
+        if (a.id === 'cole' && ((s.front && s.phase === 2) || (s.ch === 7 && s.step === 1))) a.pose = 'radio';
+        if (a.id === 'owen' && s.front && !s.front.river && !s.delivery) a.pose = 'load';
+        if (a.id === 'baker' && ((s.ch === 2 && s.step >= 3) || (s.ch === 10 && s.step === 3)))
+          a.pose = 'aid';
+        if (ted && s.front && s.phase === 2 && !(s.front.river ? s.bridgeCall : s.radio)) {
+          a.pose = 'wave';
+          a.yaw = bearing(a, Math.floor(s.t / 2) % 2 ? p : meta.get('cole'));
+        }
+      }
+      if (
+        a.id === 'owen' &&
+        s.front?.started &&
+        !s.front.river &&
+        !s.mount &&
+        !a.down &&
+        dist(a, { x: 0, z: -216 }) < 1.35
+      )
         a.pose = 'gun';
       if (ted && s.ch === 3 && s.step >= 3 && dist(a, { x: 4, z: -194 }) < 3.7 && !s.broken.door) {
         s.broken.door = true;
         a.pose = 'wave';
         g.audio.sample('door');
       }
-      if (b?.hp > 0 && !a.retreat && a.pose !== 'sit') {
+      if (b?.hp > 0 && !a.retreat && !a.down && !(s.t - a.riseAt < 0.9) && a.pose !== 'sit') {
         if ((still && a.pose === 'watch') || a.pose === 'map' || a.pose === 'scan' || a.pose === 'radio')
           a.pose = 'fire';
         shoot(a, b, s);
@@ -541,9 +615,10 @@ export function squad(g) {
       a.duck += (Number(!!duck) - a.duck) * clamp(dt * 9);
     }
   }
-  function place() {
+  function place(first) {
     const s = g.s;
     for (const a of s.actors) {
+      if (first != null && (a.side !== 'axis' || +a.id.slice(1) < first)) continue;
       a.down ??= 0;
       a.stun ??= 0;
       a.reload ??= 0;

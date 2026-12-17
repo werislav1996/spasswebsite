@@ -144,7 +144,13 @@ root.installFlow=function(MC){
        if(clearance<limit){limit=Math.max(0,clearance);reason='rescue'}
      }
    }
-   if(limit<.15){wait(s,c,dt,reason);return}
+   if(limit<.15){
+     wait(s,c,dt,reason);
+     if(['obstacle','exit'].includes(reason)&&c.waited>1.8&&!(s.beep>s.time)&&MC.distance(c,s.player)<390){
+       s.beep=s.time+4.6;c.beep=s.time+.65;game.emit('trafficHorn')
+     }
+     return
+   }
    const corner=d<R+22;
    let target;
    if(corner){

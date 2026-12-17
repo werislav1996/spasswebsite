@@ -5,8 +5,8 @@
   const worlds = [
     [
       '03:17 Uhr',
-      'Martin im Schlafanzug',
-      'Lauf Martin davon!',
+      'Martin mit der Riesendecke',
+      'Lauf vor der Decke weg. Spring über die Kissen!',
       'carpet',
       '#191841',
       '#6757ac',
@@ -25,7 +25,7 @@
     ],
     [
       'Martins Burgerparadies',
-      'Burgerpresse XL',
+      'Elektrogrill XL',
       'Rolle durch die drei Schalter.',
       'sauce',
       '#4a163e',
@@ -75,57 +75,98 @@
     ],
     [
       'Die ultimativen Zoomies',
-      'Der mechanische Napf',
-      'Lenke die Futterkugeln mit einer Rolle zurück.',
+      'Minz-Prototyp MIAU-01',
+      'Rolle in die Kugeln. Triff den leuchtenden Kern!',
       'ice',
       '#211044',
       '#7741b3',
       '#f66ac2',
       '#6dfff1',
     ],
-  ].map(([name, boss, tip, mat, sky, far, edge, accent]) => ({ name, boss, tip, mat, sky, far, edge, accent }));
+  ].map(([name, boss, tip, mat, sky, far, edge, accent]) => ({
+    name,
+    boss,
+    tip,
+    mat,
+    sky,
+    far,
+    edge,
+    accent,
+  }));
   // Prizes: c can, p photo, n catnip, y yarn. ZOOM keeps two distinct Os.
   // ! checkpoint, @ enemy, ~ moving machinery, | rolling gate, # breakable.
   const scores = [
-    ['Wecker auf vier Pfoten', 22, 'D94Z F125yc @mouse S125cO ! L106 T90n W195pO @plant J98Mc D125'],
-    ['Sofakissen-Katapult', 24, 'S135Zc D136 @plant W202yO | F174cn ! L115 @vac R108pO J116Mc T83'],
-    ['Kühlschrank im Visier', 23, 'T70Z @bot B95c F165yp # J120On ! S144cO @lara L120 W226Mc D126'],
-    ['Badezimmer-Blitz', 32, 'D155Z W190yc @plant L103 J112Op ! F145cn @vac S137Oc L112 T77M ! boss'],
-    ['First am Morgen', 24, 'J105Zp @dog D147 W224yc ~crane F186On ! L125 B90c @mouse R105Oc J122M'],
-    ['Leuchtreklame', 26, 'D170Z L141 R112yc F180Oc @lara ! J114pn ~crane W210O L113 S123Mc |'],
-    ['Seiltanz über Zürich', 25, 'R102Zc B133 @cart J125yO L135 ! W233cp ~crane D180n F194Oc R117M #'],
-    ['Vollgas auf dem First', 35, 'T96Z F170yc @dog L149 B125O J112cp ! ~crane R115On W235Mc D178 ! boss'],
-    ['Brioche mit Anlauf', 23, 'B98Z S155yc @arm D164O L114 ! F143cp ~press J122On @cart W204Mc'],
-    ['Ketchup-Kaskade', 27, 'D205Z F183yc | B145O @feed S132cp ! L126 J102On ~press T91 W230Mc #'],
-    ['Pommes im Freiflug', 26, 'S160Zc ~press W192yO D162 B102c ! R117pn @arm F158Oc L119 @cart J95M'],
-    ['Doppelt mit Chaos', 34, 'B122Z W213yc @arm S157Op L126 ! D169c F163On ~press J118Mc B90 ! boss'],
-    ['Pistenkater', 25, 'I190Z J121yc D188O @dog W203cp ! I115 L129 R100On F181Mc ~lift'],
-    ['Gondel zum Gipfel', 28, '~lift R112Zc T106 F162yp I173O L136 ! J129cn @vac W243Oc D151M ~lift'],
-    ['Rösti auf Eis', 21, 'I140Z B134c W211yO @cart ! L143 D212n J115pc ~lift S161Oc F200M'],
-    ['Die weisse Walze', 36, 'D208Z L131 W240yc I155O @dog ! R112cp J112On ~lift F180Mc I203 ! boss'],
-    ['Eintritt für vier Pfoten', 27, 'S152Zc L111 L102 @cart F174yO ! R100pc T89n W230Oc ~wheel J115M'],
-    ['Riesenrad rückwärts', 29, '~wheel J103Zy L131 D145c W212Op ! S174cn @dog F150Oc L119 L113 R118M'],
-    ['Autoscooter-Attacke', 29, '@cart F173Zc B123y L117 L122 ! J127Op ~wheel W200cn @cart R108Oc S142M'],
-    ['Die letzte Runde', 38, 'B125Z L130 L119 J105yc ~wheel W218Op ! F167cn @cart S178Oc L111 D138M ! boss'],
-    ['Last Boarding', 26, 'B137Z @cart J119yc V154O L119 ! W211cp ~crane F180On B108c R123M'],
-    ['Handgepäck mit Krallen', 28, 'V143Z F162yc | B126O @bot S154cp ! L142 R111On ~lift J120Mc D160'],
-    ['Turbine Nummer neun', 29, 'J114Zc V188y W232Op B108 @dog ! D181c L143 V163n F177Oc @cart S125M'],
-    ['Gate geschlossen', 36, 'B107Z F186yc ~crane L141 V161O ! J114cp @bot W216On R123Mc B150 ! boss'],
-    ['Dose an Dose', 29, 'B160Z W223yc ~press F195Op @arm ! L137 J107cn # B146O R120Mc @feed'],
-    ['Magnetischer Montag', 31, '~press F208Zc B128y L151 W237Op ! J129cn @feed B176O ~crane S154Mc |'],
-    ['Unter Hochdruck', 31, 'W220Zy @arm D186c L142 # S174Op ! B152c ~press R107On F178Mc @vac L129'],
+    ['Wecker auf vier Pfoten', 22, 'D94Z F125yc @mouse S125cO K180 ! L106 T90n W195pO @plant J98Mc D125 X'],
+    ['Sofakissen-Katapult', 24, 'S135Zc D136 @plant K210 W202yO | F174cn ! L115 @vac R108pO J116Mc T83 X'],
+    ['Kühlschrank im Visier', 23, 'T70Z @bot B95c F165yp # J120On K240 ! S144cO @lara L120 W226Mc D126 X'],
+    ['Badezimmer-Blitz', 32, 'D155Z W190yc @plant L103 J112Op ! F145cn @vac K260 S137Oc L112 T77M ! boss X'],
+    ['First am Morgen', 24, 'J105Zp @dog D147 W224yc ~crane F186On K230 ! L125 B90c @mouse R105Oc J122M X'],
+    ['Leuchtreklame', 26, 'D170Z L141 R112yc F180Oc @lara ! J114pn ~crane K250 W210O L113 S123Mc | X'],
+    ['Seiltanz über Zürich', 25, 'R102Zc B133 @cart K220 J125yO L135 ! W233cp ~crane D180n F194Oc R117M # X'],
+    [
+      'Vollgas auf dem First',
+      35,
+      'T96Z F170yc @dog L149 B125O K270 J112cp ! ~crane R115On W235Mc D178 ! boss X',
+    ],
+    ['Brioche mit Anlauf', 23, 'B98Z S155yc @arm D164O K205 L114 ! F143cp ~press J122On @cart W204Mc X'],
+    ['Ketchup-Kaskade', 27, 'D205Z F183yc | B145O @feed S132cp K260 ! L126 J102On ~press T91 W230Mc # X'],
+    ['Pommes im Freiflug', 26, 'S160Zc ~press W192yO D162 B102c ! R117pn @arm F158Oc K245 L119 @cart J95M X'],
+    ['Doppelt mit Chaos', 34, 'B122Z W213yc @arm S157Op L126 ! D169c K285 F163On ~press J118Mc B90 ! boss X'],
+    ['Pistenkater', 25, 'I190Z J121yc D188O @dog W203cp K235 ! I115 L129 R100On F181Mc ~lift X'],
+    ['Gondel zum Gipfel', 28, '~lift R112Zc T106 K255 F162yp I173O L136 ! J129cn @vac W243Oc D151M ~lift X'],
+    ['Rösti auf Eis', 21, 'I140Z B134c W211yO @cart ! L143 D212n J115pc K280 ~lift S161Oc F200M X'],
+    ['Die weisse Walze', 36, 'D208Z L131 W240yc I155O K270 @dog ! R112cp J112On ~lift F180Mc I203 ! boss X'],
+    [
+      'Eintritt für vier Pfoten',
+      27,
+      'S152Zc L111 L102 @cart F174yO ! R100pc T89n K235 W230Oc ~wheel J115M X',
+    ],
+    [
+      'Riesenrad rückwärts',
+      29,
+      '~wheel J103Zy L131 D145c W212Op K245 ! S174cn @dog F150Oc L119 L113 R118M X',
+    ],
+    [
+      'Autoscooter-Attacke',
+      29,
+      '@cart F173Zc K265 B123y L117 L122 ! J127Op ~wheel W200cn @cart R108Oc S142M X',
+    ],
+    [
+      'Die letzte Runde',
+      38,
+      'B125Z L130 L119 J105yc ~wheel W218Op ! K295 F167cn @cart S178Oc L111 D138M ! boss X',
+    ],
+    ['Last Boarding', 26, 'B137Z @cart J119yc V154O K220 L119 ! W211cp ~crane F180On B108c R123M X'],
+    ['Handgepäck mit Krallen', 28, 'V143Z F162yc | B126O @bot S154cp ! L142 K255 R111On ~lift J120Mc D160 X'],
+    ['Turbine Nummer neun', 29, 'J114Zc V188y W232Op K230 B108 @dog ! D181c L143 V163n F177Oc @cart S125M X'],
+    ['Gate geschlossen', 36, 'B107Z F186yc ~crane L141 V161O K275 ! J114cp @bot W216On R123Mc B150 ! boss X'],
+    ['Dose an Dose', 29, 'B160Z W223yc ~press F195Op @arm ! L137 J107cn K250 # B146O R120Mc @feed X'],
+    [
+      'Magnetischer Montag',
+      31,
+      '~press F208Zc B128y L151 K240 W237Op ! J129cn @feed B176O ~crane S154Mc | X',
+    ],
+    ['Unter Hochdruck', 31, 'W220Zy @arm D186c L142 # S174Op K270 ! B152c ~press R107On F178Mc @vac L129 X'],
     [
       'Saugstufe Neuntausend',
       39,
-      'B158Z J110yc @vac L138 W230Op ! ~press F209cn B147O @arm S172Mc D134 ! boss',
+      'B158Z J110yc @vac L138 W230Op ! ~press F209cn B147O K290 @arm S172Mc D134 ! boss X',
     ],
-    ['Das Sofa schwebt', 31, 'G160Z S152yc P @lara F183Op ! L119 L124 J115cn G145O W208Mc'],
-    ['Die Decke ist der Boden', 32, 'W219Zc G164y L141 J126Op ! P R114cn @feed F198Oc G155M L137 L116'],
-    ['Sieben Leben zu schnell', 34, 'P J105Zy L137 L123 L111 D190c ! G176O F177cp ~wheel S176On W231Mc B153'],
+    ['Das Sofa schwebt', 31, 'G160Z S152yc P @lara F183Op K260 ! L119 L124 J115cn G145O W208Mc X'],
+    [
+      'Die Decke ist der Boden',
+      32,
+      'W219Zc G164y L141 J126Op ! P R114cn K280 @feed F198Oc G155M L137 L116 X',
+    ],
+    [
+      'Sieben Leben zu schnell',
+      34,
+      'P J105Zy L137 L123 K255 L111 D190c ! G176O F177cp ~wheel S176On W231Mc B153 X',
+    ],
     [
       'Noch sieben Sekunden',
       32,
-      'D188Z W238yc G166O P L148 L128 ! R120cp F205On @feed S170Mc ! boss B140 L136 L119 L105 B184',
+      'D188Z W238yc G166O P L148 L128 ! R120cp F205On K300 @feed S170Mc ! boss B140 L136 L119 L105 B184 X',
     ],
   ];
   const challenges = [
@@ -162,9 +203,28 @@
     ['Sprünge', 5],
     ['Loopings', 5],
   ];
+  const shortcuts = [
+    'Sofalehne',
+    'Neonkabel',
+    'Senfrutsche',
+    'Eiskanal',
+    'Raketenbahn',
+    'Expressband',
+    'Dosenpost',
+    'Sternentunnel',
+  ];
+  const property = {
+    vase: ['Vase', 385],
+    chair: ['Sessel', 990],
+    tv: ['Fernseher', 2490],
+    plant: ['Zimmerpflanze', 167],
+    dishes: ['Geschirr', 468],
+    crate: ['Regal', 310],
+  };
   const levels = scores.map(([name, par, score], id) => ({
     name,
-    par,
+    par: par + 5,
+    damageGoal: [5100, 5350, 5500, 5700][id % 4] + (id >> 2) * 95,
     score,
     id,
     world: id >> 2,
@@ -200,10 +260,12 @@
       this.serial = 0;
       this.laps = 0;
       this.letters = 0;
+      this.props = 0;
       this.startRail = this.flat(690);
       this.startRail.start = true;
       this.mark(200, 'Los geht’s!');
       this.trail(this.startRail, '', 4, 0.26, 0.9);
+      if (level.score.includes('K') && mode !== 'endless') this.prop(548, 0, 'vase');
       if (mode === 'endless') {
         this.extend();
         this.extend();
@@ -261,6 +323,100 @@
         });
       }
     }
+    prop(x, y, name) {
+      const kinds = ['plant', 'chair', 'dishes', 'vase', 'tv'];
+      const type = name || kinds[(this.level.id + this.props++) % kinds.length];
+      this.put('prop', x, y, { name: type, w: type === 'chair' ? 52 : 29, h: type === 'tv' ? 79 : 58 });
+    }
+    interchange(height) {
+      const { world, id } = this.level,
+        act = id % 4;
+      const approach = this.flat(595),
+        x = this.x,
+        length = 2780 + act * 210;
+      this.mark(x - 530, 'Dash ↑   ·   Rolle ↓');
+      this.put('pad', x - 195, 0, { speed: 1010, rail: approach });
+      // A soft fabric chute underneath the whole fork catches missed landings.
+      const low = this.wave(length, height + 126, 'carpet', 'low');
+      low.soft = true;
+      const hide = Z.point(low, low.len * 0.5);
+      this.put('secret', hide.x, hide.y);
+      this.trail(low, 'gold', 11, 0.14, 0.86);
+      const upper = this.curve(
+        (t) => {
+          const rise = Math.sin(Math.PI * t) ** 2;
+          const bend = Math.sin((2 + act) * Math.PI * t) ** 2;
+          return [x + t * length, -rise * (height + bend * [35, 65, 42, 70, 114, 20, 84, 96][world])];
+        },
+        132,
+        this.theme.mat,
+        'high',
+      );
+      Object.assign(upper, { minSpeed: 1100, prev: approach, drive: 1530, landmark: shortcuts[world] });
+      approach.fork = upper;
+      if ([3, 6, 7].includes(world)) upper.tube = true;
+      if (world === 2) upper.mat = 'slide';
+      this.trail(upper, 'gold', 13, 0.1, 0.9);
+      const crest = Z.point(upper, upper.len / 2);
+      this.mark(crest.x, upper.landmark, crest.y - 61);
+      // The central shelves leave room for a short hop, a lift ride or a long launch.
+      const first = this.path(
+        [
+          [x, 0],
+          [x + 815, 0],
+        ],
+        'wood',
+        'mid',
+      );
+      first.minSpeed = 0;
+      first.prev = approach;
+      approach.middle = first;
+      this.trail(first, '', 4, 0.17, 0.77);
+      this.put('catapult', x + 720, 0, { rail: first, force: 570 + act * 24 });
+      const lift = this.platform(x + 890, 65, 292 - act * 22, 34 + 4 * world, id * 0.8);
+      lift.landmark = shortcuts[world];
+      for (let i = 0; i < 3; i++) {
+        const u = x + 1330 + act * 24 + i * (295 + act * 62) - (i === 2 && act > 1 ? 62 : 0);
+        const y = [58, 22, 61][i] + 10 * Math.sin(world + i);
+        this.path(
+          [
+            [u, y],
+            [u + 220 - act * 12, y],
+          ],
+          'rubber',
+          'mid',
+        );
+      }
+      const end = x + length;
+      const ramp = this.curve((t) => [end - 620 + 620 * t, 60 * (1 - t) ** 2], 32, 'wood', 'mid');
+      this.prop(x + 490, 0, 'dishes');
+      this.prop(end - 575, 52, 'tv');
+      const out = this.flat(735);
+      ramp.next = out;
+      upper.next = out;
+      this.prop(end + 345, 0, 'chair');
+      this.prop(end + 605, 0, 'plant');
+    }
+    bonusRoom() {
+      const entry = this.flat(450),
+        x = this.x;
+      this.mark(x - 345, 'Gold oder sauberer Loop');
+      const base = this.flat(1650);
+      this.trail(base, '', 6);
+      this.prop(x + 505, 0, 'tv');
+      this.prop(x + 810, 0, 'dishes');
+      this.prop(x + 1280, 0, 'chair');
+      const bonus = this.curve(
+        (t) => [x + 1650 * t, -224 * Math.sin(Math.PI * t) ** 2],
+        96,
+        'cable',
+        'bonus',
+      );
+      entry.fork = this.bonus = bonus;
+      Object.assign(bonus, { prev: entry, minSpeed: 0, tube: true, locked: true, drive: 1580 });
+      this.trail(bonus, 'gold', 15, 0.09, 0.91);
+      bonus.next = this.flat(325);
+    }
     build(score) {
       for (const token of score.split(' ')) {
         const x = this.x,
@@ -268,10 +424,13 @@
           mat = this.theme.mat;
         const segment = { x, token, type };
         this.sections.push(segment);
-        if (token === '!') {
+        if (type === 'K') this.interchange(Number(token.slice(1)));
+        else if (token === 'X') this.bonusRoom();
+        else if (token === '!') {
           const rail = this.flat(625);
           this.checks.push(this.put('check', x + 240, 0, { rail, s: 240 }));
           this.trail(rail, '', 3, 0.56, 0.9);
+          if (this.level.score.includes('K') && this.mode !== 'endless') this.prop(x + 450, 0);
         } else if (token === 'boss') {
           this.boss = x;
           this.bossEnd = x + 4140;
@@ -304,7 +463,8 @@
           const [, code, num, lo, hi] = token.match(/^([A-Z])(\d+)([a-zA-Z]?)([a-zA-Z]?)$/);
           const h = Number(num);
           if (code === 'L') {
-            this.flat(440);
+            const runUp = this.flat(440);
+            this.put('pad', x + 255, 0, { speed: 1060, rail: runUp });
             const loop = this.loop(this.last, h);
             loop.next = this.flat(470);
             this.mark(x + 25, 'Looping · Tempo!', 0);
@@ -370,7 +530,7 @@
                 'rubber',
                 'mid',
               );
-              if (code === 'J') this.put('lift', x + 1090, -34, { base: -34 }, 130);
+              if (code === 'J') this.platform(x + 1041, -34, 108, 43, 0);
               mid.minSpeed = 570;
               fork.middle = mid;
             }
@@ -410,5 +570,5 @@
       }
     }
   }
-  Object.assign(Z, { Course, levels, worlds, training, endless });
+  Object.assign(Z, { Course, levels, worlds, training, endless, property, shortcuts });
 })();

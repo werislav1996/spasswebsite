@@ -129,7 +129,7 @@ root.installTransit=function(MC){
    ['ted','Mrr. Der Nachtbus ist mein Bett.']
  ];
  function tick(g){
-   const s=g.s;if(s.oldTown||s.talk||s.scene||s.work||s.wanted||!s.freePlay||s.outing||s.job||s.contract)return;
+   const s=g.s;if(s.call||s.oldTown||s.talk||s.scene||s.work||s.wanted||!s.freePlay||s.outing||s.job||s.contract)return;
    const a=s.agenda??={seen:{},last:{}},day=Math.floor((s.time+s.clockOffset)/1440);
    for(const e of schedule)if(event(s,e.area)===e&&distance(e,s.player)<385&&a.seen[e.id]!==day){
      const [who,text]=reactions[e.id];if(s.time-(a.last[who]??-90)<55)continue;
@@ -196,11 +196,17 @@ root.installTransit=function(MC){
  }
  function local(g,v,dt){
    const s=g.s,phase=(clock(s)+v.commute)%67;
-   const retreat=clock(s)<330||clock(s)>1260||[1,4].includes(s.weather);
+   const hour=clock(s),rush=hour>=405&&hour<540||hour>=960&&hour<1120;
+   const shopping=!rush&&phase>=43&&phase<55&&v.id%3===0;
+   const retreat=shopping||hour<330||hour>1260||[1,4].includes(s.weather);
    const goal=phase<33&&!retreat?v.walkTo:{x:v.homeX,y:v.homeY};
    const d=distance(v,goal);
-   if(d<4){v.step=0;v.inside=retreat&&v.local!=='bahn'&&v.id%3!==1;return}
-   v.inside=false;const speed=dt*(v.id%4===0?71:38+v.id%11);
+   if(d<4){
+     v.step=0;v.inside=retreat&&v.local!=='bahn'&&v.id%3!==1;
+     if(v.inside)v.shopNext=s.time+.65;
+     return
+   }
+   v.inside=false;const speed=dt*(rush?1.28:1)*(v.id%4===0?71:38+v.id%11);
    v.angle=Math.atan2(goal.y-v.y,goal.x-v.x);
    if(nearby(s,v).some(c=>c.speed>15&&distance(v,c)<65))return;
    if(!g.moveBody(v,speed*Math.cos(v.angle),speed*Math.sin(v.angle),10))v.step+=speed*.13

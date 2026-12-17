@@ -10,16 +10,25 @@ class Site(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # Navigating away cancels in-flight catalogue thumbnails.
+            pass
+
     def log_message(self, *args):
         pass
 
+# Chrome loads ES modules in parallel. The default Windows accept queue holds only five sockets.
+ThreadingHTTPServer.request_queue_size = 64
 server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
 Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}/"
 errors = []
 
 def monitor(page):
-    page.set_default_timeout(12000)
+    page.set_default_timeout(30000)
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
 
@@ -30,6 +39,7 @@ def connect(page):
       window.g=runtime.game;
       window.routes=await import('../tests/lara-route.mjs');
       window.sim=await import('./simulation.js');
+      window.newRoutes=await import('../tests/lara-sanctuaries.mjs');
     }""")
 
 def click(page, act):
@@ -61,6 +71,11 @@ def desktop(page):
     key("Space")
     page.wait_for_function("g.s.p.y>.15")
     page.wait_for_function("g.s.p.ground")
+    key("t")
+    click(page,"order-wait")
+    assert ev("g.s.ted.mode==='wait'")
+    key("1")
+    assert ev("g.s.ted.mode==='follow'")
     key("i")
     assert ev("g.mode==='inventory'")
     frozen=ev("g.s.time")
@@ -88,12 +103,16 @@ def desktop(page):
     assert ev("JSON.stringify(g.read(1).p)") == saved
     # Drive the actual simulation at its fixed rate, bypassing only real-time waiting.
     # No level geometry changes, position writes or puzzle-state patches.
-    for chapter in range(1,9):
+    for chapter in range(1,15):
         result=ev("""id=>{
           if(id===1)g.begin(1);else runtime.action(g,'continue');
           if(g.level.id!==id)throw Error('progression');
           runtime.draw(.016);
-          const result=routes.play(g,kind=>{
+          const result=id>8?newRoutes.expedition(g,()=>{
+            runtime.action(g,'inventory');runtime.action(g,'cat1');runtime.action(g,'combine');
+            if(!g.s.locks.some(a=>a.seal))throw Error('combine crown');
+            runtime.action(g,'resume');
+          }):routes.play(g,kind=>{
             if(kind==='combine'){
               runtime.action(g,'inventory');runtime.action(g,'cat1');runtime.action(g,'combine');
               if(!g.s.locks.some(a=>a.seal))throw Error('combine');
@@ -103,13 +122,14 @@ def desktop(page):
               runtime.draw(.016);g.skip();
             }
           });
-          if(g.film==='home'){runtime.draw(.016);g.skip()}
+          if(!g.film)throw Error('missing finale');
+          runtime.draw(.016);g.skip();
           if(g.mode!=='report'||g.s.locks.some(a=>a.called&&!a.through))throw Error('chapter end or cat hatch');
           return result
         }""",chapter)
-        assert result["areas"]==5 and result["finds"]==5 and result["solved"]==3, result
+        assert result["areas"]==6 and result["finds"]==5 and result["solved"]==3, result
         print(result,flush=True)
-    assert ev("g.profile.collection.length===40 && g.profile.unlocked===8")
+    assert ev("g.profile.collection.length===70 && g.profile.unlocked===14")
     click(page,"villa")
     result=ev("routes.villa(g)")
     assert len(result[0])==12 and result[1]>0
@@ -136,6 +156,17 @@ def desktop(page):
     }""")
     print("Manual save, reload, gates, stone and changing water OK",flush=True)
     ev("""()=>{
+      // A completed v1 slot from the first campaign leads into the continuation.
+      const old=sim.start(8);
+      old.reported=true;old.escape=true;old.found=[35,36,37,38,39];
+      old.locks.forEach(a=>a.done=true);
+      localStorage.setItem('lara.dose.v1.3',JSON.stringify(old));
+      runtime.action(g,'load3');
+      if(g.mode!=='report'||!document.querySelector('[data-act=continue]'))throw Error('legacy report');
+      runtime.action(g,'continue');
+      if(g.s.id!==9||g.read(3).found.length!==5)throw Error('legacy slot overwritten');
+    }""")
+    ev("""()=>{
       g.begin(3);
       const {go,run}=routes.driver(g);
       go(2,7.47);run(1,{jump:1,y:1});run(43,{grip:1,y:1});run(32,{x:1});
@@ -150,7 +181,7 @@ def desktop(page):
       for(let i=0;i<3;i++)r.hit('rope');
       r.go(0,17);r.go(5,17);r.go(5,24);r.go(0,30.4);r.hit('climb');r.run(125,{y:1});r.go(0,33);
       r.go(0,37);r.go(4,37.6);r.hit('timer');r.run(1400);
-      if(g.s.locks[1].done||g.level.gates[1].base>0)throw Error('expired door');
+      if(g.s.locks[1].done||g.level.gates.find(b=>b.k===1&&!b.side).base>0)throw Error('expired door');
       r.hit('timer');if(!g.s.locks[1].time)throw Error('retry');
     }""")
     print("Hand contacts, release and timer retry OK",flush=True)
@@ -165,7 +196,7 @@ def desktop(page):
     }""")
     click(page,'select3')
     click(page,'choose')
-    assert ev("g.items.length===40")
+    assert ev("g.items.length===70")
     click(page,'next')
     click(page,'inspect')
     click(page,'back')
@@ -190,6 +221,12 @@ def mobile(page):
     page.locator("#chosen").tap()
     page.locator('[data-act=skip]').tap()
     page.wait_for_selector('#stick', state='visible')
+    page.locator('#shortcuts [data-act=ted]').tap()
+    page.locator('[data-act=order-wait]').tap()
+    assert page.evaluate("g.s.ted.mode==='wait'")
+    page.locator('#pad [data-key=KeyR]').tap()
+    page.wait_for_function('g.s.p.roll>0')
+    page.wait_for_function('g.s.p.roll===0')
     cd=page.context.new_cdp_session(page)
     def touch(kind,points):
         cd.send("Input.dispatchTouchEvent",{"type":"touch"+kind,"touchPoints":[{"x":x,"y":y,"id":i} for i,(x,y) in enumerate(points)]})
@@ -197,7 +234,7 @@ def mobile(page):
     x,y=b["x"]+b["width"]/2,b["y"]+b["height"]/2
     touch("Start",[(x,y)])
     touch("Move",[(x,y-50)])
-    page.wait_for_function("g.s.p.z>4.4")
+    page.wait_for_function("g.s.p.z>7")
     touch("End",[])
     touch("Start",[(270,305)])
     touch("Move",[(335,285)])

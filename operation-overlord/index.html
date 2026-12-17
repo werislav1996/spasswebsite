@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
     <title>Call of Teddy: Operation Overlord · Nassfutter Studios</title>
     <link rel="icon" href="../assets/cast/ted.webp" />
-    <link rel="stylesheet" href="style.css?v=overlord2" />
+    <link rel="stylesheet" href="style.css?v=overlord3" />
   </head>
   <body>
     <canvas id="world" aria-label="Operation Overlord, 3D-Spielwelt"></canvas>
@@ -13,6 +13,7 @@
       <div id="art"></div>
       <canvas id="flyover" aria-hidden="true"></canvas>
       <canvas id="weather"></canvas>
+      <canvas id="operationsMap" width="820" height="490" aria-label="Schematische Lagekarte von Omaha Beach"></canvas>
       <section class="front">
         <div class="stamp"><i></i> UNITED STATES ARMY <i></i></div>
         <h1>
@@ -29,7 +30,8 @@
         <nav>
           <button id="new" class="primary">Neue Kampagne <span>→</span></button>
           <button id="continue" disabled>Fortsetzen</button>
-          <button id="chapters">Kapitelauswahl</button>
+          <button id="chapters">Missionsakten</button>
+          <button id="diary">Martins Tagebuch</button>
           <button id="slots">Einsatzbuch</button>
           <button id="drills">Übungsplatz</button>
           <button id="arsenal">Waffenübersicht</button>
@@ -58,6 +60,8 @@
       <div id="reticle"><i></i><i></i><i></i><i></i></div>
       <div id="hit"></div>
       <div id="speech"></div>
+      <div id="comrade" hidden></div>
+      <div id="slate" hidden></div>
       <div id="prompt"></div>
       <div id="notice"></div>
       <div id="health">

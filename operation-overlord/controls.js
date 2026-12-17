@@ -154,20 +154,23 @@ export function controls(g) {
   canvas.addEventListener('lostpointercapture', (e) => {
     if (e.pointerId === drag?.pointerId) drag = null;
   });
+  function lookTick(dt) {
+    mouse.step(dt);
+    if (held('ArrowLeft') || held('ArrowRight'))
+      look((Number(held('ArrowRight')) - Number(held('ArrowLeft'))) * dt * 830, 0);
+    if (held('ArrowUp') || held('ArrowDown'))
+      look(0, (Number(held('ArrowDown')) - Number(held('ArrowUp'))) * dt * 640);
+  }
   function tick(dt) {
     const s = g.s,
       p = s.p,
       w = g.world;
-    mouse.step(dt);
+    lookTick(dt);
     if (s.drag) {
       p.eye += (0.49 - p.eye) * clamp(dt * 10);
       p.vx = p.vz = 0;
       return;
     }
-    if (held('ArrowLeft') || held('ArrowRight'))
-      look((Number(held('ArrowRight')) - Number(held('ArrowLeft'))) * dt * 830, 0);
-    if (held('ArrowUp') || held('ArrowDown'))
-      look(0, (Number(held('ArrowDown')) - Number(held('ArrowUp'))) * dt * 640);
     p.aim += (Number(input.aim && !current(s).reload) - p.aim) * clamp(14 * dt);
     if (s.transition) {
       g.mission.transition(dt);
@@ -239,6 +242,7 @@ export function controls(g) {
     mouse,
     action,
     look,
+    lookTick,
     reset,
     tick,
     activate() {

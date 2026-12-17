@@ -479,7 +479,13 @@ export function world(scene) {
     bags(x * 0.42, -218, 4, 'nest' + x);
     crate(x, -214);
   }
-  block(0, -218, 11, 1.2, 0.77, stone, 2.25);
+  block(-1.7, -218, 7.6, 1.2, 0.77, stone, 2.25);
+  block(3.8, -218, 3.4, 1.2, 0.77, stone, 2.25, 'lintel', 36);
+  for (let i = 0; i < 12; i++) {
+    cube(iron, 2.2 + i * 0.26, 16.05, -218, 0.034, 0.89 + 0.23 * Math.sin(i), 0.044, i * 0.09);
+    cube(0x59574d, 6 + i * 0.39, 13.09, -217 + Math.sin(i) * 0.43, 0.4, 0.24, 0.53, i, i * 0.2);
+  }
+  sign('SIGNAL', -4, -212.54, 0.51, 1.04, pi);
   block(-5, -202, 0.46, 2.8, 6);
   crate(-9, -203);
   crate(5, -212, '', true);
@@ -513,6 +519,52 @@ export function world(scene) {
     bags(x, z, 4, 'front' + x);
     crate(x + 2, z + 1, 'supply' + x);
   }
+  // Shell holes, splintered orchard and the remains of a cart below the embrasure.
+  for (const [x, z] of [
+    [-8, -236],
+    [17, -249],
+    [8, -271],
+    [-22, -274],
+    [-1, -288],
+    [31, -262],
+  ]) {
+    for (let i = 0; i < 24; i++) {
+      const u = x + 3.4 * Math.cos(i * 0.262),
+        v = z + 3.4 * Math.sin(i * 0.262);
+      item(1, i % 3 ? 0x66543f : 0x493b2d, u, h(u, v), v, 1.42, 0.25 + rand() * 0.43, 1.66, 0.1, 0.1, i);
+    }
+  }
+  for (const [x, z] of [
+    [-17, -241],
+    [22, -244],
+    [-27, -264],
+    [4, -281],
+    [32, -277],
+  ]) {
+    const y = h(x, z);
+    item(2, 0x40382f, x, y + 2.2, z, 0.46, 4.9, 0.47, 0.14);
+    for (let i = 0; i < 5; i++)
+      item(
+        2,
+        0x47392b,
+        x - 0.24 + (i % 2 ? -0.87 : 0.7),
+        y + 2.9 + i * 0.44,
+        z,
+        0.175,
+        2.6,
+        0.175,
+        (i % 2 ? 1 : -1) * (0.63 + i * 0.14)
+      );
+    phys.add(x, y + 1.9, z, 0.53, 3.8, 0.55, '', 0, 'wood');
+  }
+  for (let i = 0; i < 16; i++) {
+    const x = -32 + i * 4.3;
+    if (Math.abs(x) < 7 || i === 3 || i === 12) continue;
+    const z = -247 + x * 0.19;
+    cube(wood, x, h(x, z) + 0.5, z, 0.15, 1.2, 0.16, Math.sin(i) * 0.33);
+    cube(wood, x + 1.76, h(x, z) + 0.65, z + 0.2, 3.72, 0.14, 0.12, i % 2 ? -0.27 : 0.14, 0, -0.19);
+  }
+  fires.push(pt(-23, -274), pt(32, -262), pt(-31, -1117));
   start(-488, -335);
   field(-488, -335);
   for (let x = -59; x < 60; x += 4) {

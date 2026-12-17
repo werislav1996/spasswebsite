@@ -84,11 +84,33 @@ for(const branch of ['garage','pier'])test('Campaign through '+branch+' with a r
  take(g,'park-6');arrive(g,'garage');arrive(g,'phone');
  for(let index=0;index<MC.Extra.episodes.length;index++){
    assert.equal(g.s.episode.index,index);g.update(1/60,{interactPressed:true});
-   for(const [place,,kind] of MC.Extra.episodes[index][5]){
-     const target=g.s.goal;
+   for(const [part,[place,,kind]] of MC.Extra.episodes[index][5].entries()){
+     const e=g.s.episode;
+     assert.equal(e.part,part);
+     assert.ok(g.restore(g.snapshot()));g.s.scene=null;
      if(kind==='foot'){if(g.currentCar())g.exitCar(true)}
-     else take(g,({taxi:'park-6',medic:'fleet-16',large:'park-7',van:'park-5'})[kind]||'park-0');
-     if(g.s.goal===target)arrive(g,target)
+     else take(g,({taxi:'park-6',medic:'fleet-16',large:'park-7',van:'park-5'})[kind]||(index===8&&part===2?'park-2':'park-0'));
+     if(index===2&&part===1){
+       arrive(g,'pier');assert.equal(g.s.episode.index,2);
+       arrive(g,'station');assert.equal(g.s.episode.second,true)
+     }
+     if(index===3&&part===1)assert.ok(MC.Campaign.act(g,branch==='garage'?'lara':'diana'));
+     if(index===0&&!part||index===1&&!part||index===6){
+       const repeat=index===0||index===6&&part===1?2:1;
+       for(let n=0;n<repeat;n++){
+         arrive(g,g.target());assert.ok(MC.Campaign.act(g),'action '+index+'-'+part)
+       }
+     }else{
+       if(g.s.episode?.index===index&&g.s.episode.part===part)arrive(g,g.s.goal);
+       if(index===4&&part===2&&g.s.episode.index===4){
+         g.s.time=Math.ceil(g.s.time/16)*16+1;arrive(g,'pier')
+       }
+       if(index===0&&part){
+         g.currentCar().health=46;assert.ok(MC.Campaign.act(g));
+         for(let t=0;t<110;t++)g.update(1/60);
+         assert.equal(g.currentCar().health,100)
+       }
+     }
    }
  }
  assert.equal(g.s.wanted,5);arrive(g,'pier');assert.equal(g.s.mode,'ending');
@@ -187,7 +209,7 @@ test('City pickups, inventory, bystanders and replenishment',()=>{
 });
 test('Free play jobs can be completed without touching the campaign',()=>{
  for(const [id,[,start,end,pay]] of Object.entries(MC.jobs)){
-   const g=fresh(true);arrive(g,start);g.interact();assert.equal(g.s.job?.id,id);
+   const g=fresh(true);arrive(g,start);g.visit();assert.equal(g.s.job?.id,id);
    if(id==='delivery'){arrive(g,end);assert.ok(g.s.job);take(g,'park-5')}
    arrive(g,end);if(id==='keys')arrive(g,start);
    assert.equal(g.s.job,null);assert.equal(g.s.cash,pay);assert.equal(g.s.stats.jobs,1);

@@ -1,5 +1,6 @@
-import { chapters, discovery } from './expedition.js';
-import { target, hint, combine, label, relicName } from './puzzles.js';
+import { command, orders } from './companion.js';
+import { chapters, discovery, collectionSize, lastChapter } from './expedition.js';
+import { target, hint, combine, label, relicName, inscription } from './puzzles.js';
 import { choices } from './stage.js';
 import { available, nearby, recover, heal } from './simulation.js';
 export const $ = (id) => document.getElementById(id);
@@ -7,6 +8,7 @@ export const time = (n) => Math.floor(n / 60) + ':' + String(Math.floor(n % 60))
 const btn = (id, text, extra = '') => '<button data-act="' + id + '" ' + extra + '>' + text + '</button>';
 const cats = ['Ausrüstung', 'Schlüssel & Rätsel', 'Artefakte', 'Vorräte', 'Tagebuch & Karte'];
 const gear = {
+  key: ['Sternenschlüssel', 'Öffnet die Sicherung am dritten Mechanismus.', 'Westkammer im ersten Saal'],
   compass: ['Kompass', 'Blendet Kurs und Ziel ein oder aus.', 'Dianas Handschuhfach'],
   lamp: ['Stirnlampe', 'Schaltet den Lichtkegel ein oder aus.', 'Expeditionskiste'],
   hook: ['Seil & Kletterhaken', 'Verankert sich mit E an Seilen, Leitern und Kletterwänden.', 'Kletterhalle'],
@@ -43,6 +45,7 @@ export function bag(g) {
     case 1:
       for (const a of s.locks)
         if (!a.done) {
+          if (a.key) add('key');
           if (a.cog) add('cog');
           if (a.seal) add('seal');
           else {
@@ -56,7 +59,7 @@ export function bag(g) {
         list.push({
           kind: 'relic' + (i % 5),
           name: relicName(i),
-          description: finds[i % 5],
+          description: inscription(i)?.[1] ?? finds[i % 5],
           origin: chapters[1 + Math.floor(i / 5)][0],
           i,
         });
@@ -76,7 +79,9 @@ function map(g) {
   const c = $('plan').getContext('2d'),
     l = g.level,
     s = g.s;
-  const scale = l.id ? 6 : 9;
+  const scale = l.id >= 9 ? 5.22 : l.id ? 6 : 9;
+  c.resetTransform();
+  c.clearRect(0, 0, 436, 658);
   const point = (x, z) => [218 + x * scale, 633 - z * scale];
   c.fillStyle = '#663d26';
   c.textAlign = 'center';
@@ -93,7 +98,7 @@ function map(g) {
     if (b.top > 0 && b.base < 3)
       rect(b, b.type === 'gate' ? '#952c1f' : b.type === 'wall' ? '#624428' : '#78491759');
   for (const o of l.items)
-    if (o.kind !== 'relic' && available(g, o)) {
+    if (s.marker && !['relic', 'panel', 'key', 'cache'].includes(o.kind) && available(g, o)) {
       const [x, y] = point(o.x, o.z);
       c.fillStyle = '#895224';
       c.font = '19px Georgia';
@@ -110,6 +115,10 @@ function map(g) {
     c.font = 'bold 19px Georgia';
     for (let i = 0; i < 3; i++) c.fillText('0' + (i + 1), ...point(-19, l.areas[i].z));
   }
+  c.fillStyle = '#245953';
+  c.beginPath();
+  c.arc(...point(s.ted.x, s.ted.z), 5, 0, Math.PI * 2);
+  c.fill();
   c.translate(...point(s.p.x, s.p.z));
   c.rotate(s.yaw);
   c.beginPath();
@@ -164,12 +173,27 @@ export function show(g, mode) {
         list([
           btn('resume', 'Weiterspielen'),
           btn('inventory', 'Rucksack'),
+          btn('ted', 'Ted rufen · T'),
           btn('book', 'Tagebuch & Karte'),
           btn('save', 'Speichern & Laden'),
           btn('settings', 'Einstellungen & Steuerung'),
           btn('recover', 'Zum Kontrollpunkt'),
         ]);
       footer = btn('menu', 'Hauptmenü');
+      break;
+    case 'ted':
+      tag = 'Begleiter · ' + orders[s.ted.mode];
+      title = 'General Ted';
+      content =
+        list(
+          Object.entries(orders).map(([key, label], i) =>
+            btn('order-' + key, i + 1 + ' · ' + label, s.ted.mode === key ? 'class="selected"' : '')
+          )
+        ) +
+        p(
+          'Lass Ted nahe Funde und Türen untersuchen. Zeige ihm zuerst den kleinen Durchlass, wenn er die Pfotenplatte bedienen soll.'
+        );
+      footer = btn('resume', 'Zurück');
       break;
     case 'settings':
       tag = 'Expeditionsausrüstung';
@@ -181,13 +205,13 @@ export function show(g, mode) {
           btn('sound', 'Ton · ' + (g.profile.muted ? 'Aus' : 'An')),
         ]) +
         p(
-          'WASD bewegen · Maus ziehen zum Umsehen · Shift sprinten · Leertaste springen und hochziehen · E benutzen oder halten zum Greifen · Strg langsam gehen und loslassen.'
+          'WASD bewegen · Maus ziehen oder Pfeiltasten zum Umsehen · Shift sprinten · Leertaste springen und hochziehen · E benutzen oder halten zum Greifen · Strg langsam gehen und loslassen.'
         ) +
         p(
-          'C kriechen oder tauchen · Leertaste auftauchen · Q Lichtblitz · F Stirnlampe · I Rucksack · Tab Karte · H Hinweis · Esc Pause.'
+          'R rollen · T Ted rufen · 1–4 Befehle · C kriechen oder tauchen · Leertaste auftauchen · Q Lichtblitz · F Stirnlampe · I Rucksack · Tab Karte · H Hinweis · Esc Pause.'
         ) +
         p(
-          'Gamepad · Sticks bewegen und umsehen, A springen, X greifen, B tauchen, Y Rucksack, LB loslassen, RB sprinten, Start Pause.'
+          'Gamepad · Sticks bewegen und umsehen, A springen, X greifen, B tauchen, Y Rucksack, LB loslassen, RB sprinten, L3 rollen, R3 Ted, Start Pause.'
         );
       break;
     case 'save':
@@ -213,6 +237,7 @@ export function show(g, mode) {
       break;
     }
     case 'chapters':
+      out.className = 'chronicle';
       title = 'Kapitelauswahl';
       tag = 'Chronik der Reise';
       content = list(
@@ -221,7 +246,14 @@ export function show(g, mode) {
           .map(([name], i) =>
             btn(
               'level' + (i + 1),
-              '0' + (i + 1) + '  ·  ' + name,
+              String(i + 1).padStart(2, '0') +
+                '  ·  ' +
+                name +
+                (i + 1 <= g.profile.unlocked
+                  ? '<small>' +
+                    g.profile.collection.filter((v) => Math.floor(v / 5) === i).length +
+                    ' / 5</small>'
+                  : ''),
               i + 1 > g.profile.unlocked ? 'disabled' : ''
             )
           )
@@ -240,7 +272,7 @@ export function show(g, mode) {
       let page =
         '<div class="cats">' +
         (g.collection
-          ? '<h3>Artefakte · ' + items.length + ' / 40</h3>'
+          ? '<h3>Artefakte · ' + items.length + ' / ' + collectionSize + '</h3>'
           : cats.map((name, i) => btn('cat' + i, name, g.cat === i ? 'class="selected"' : '')).join('')) +
         '</div><div id="display"></div>';
       page +=
@@ -294,19 +326,26 @@ export function show(g, mode) {
           ? '<b>Mein nächstes Ziel</b>' + p(target(g)) + p(g.help || '') + btn('hint', 'Hinweis · H')
           : n === 1
             ? p(s.id ? discovery[s.id] : 'Der lose Buchrücken sitzt im Westflügel.') +
-              p('Gefundene Artefakte · ' + s.found.length + '/5') +
+              p(
+                s.id
+                  ? 'Geheimnisse · ' +
+                      s.found.length +
+                      '/5' +
+                      (s.id < 9 ? (s.cache ? ' · Geheimfach geöffnet' : ' · Geheimfach verborgen') : '')
+                  : 'Bestzeit · ' + (g.profile.best?.toFixed(2) || '—') + ' s'
+              ) +
               p(s.areas.join(' · ')) +
               p(s.seen.length ? 'Am Rand steht „' + (g.noted || 'Die Pfote weist den Weg.') + '“' : '')
             : p(
                 'Goldene Kanten mit E greifen, mit A und D hangeln, mit Leertaste hochziehen. Am Rand mit E hinunterlassen.'
               ) +
               p(
-                'C zum Tauchen. Mit Q hältst du Wächter kurz auf Abstand. Bei Reliefs A oder D wählen und mit E bestätigen.'
+                'T für Ted, 1–4 für Befehle. R zum Ausweichen. C zum Tauchen. Mit Q hältst du Wächter kurz auf Abstand. Bei Reliefs A oder D wählen und mit E bestätigen.'
               );
       content =
         '<div class="pages"><div>' +
         text +
-        '</div><div><canvas id="plan" width="436" height="658"></canvas><div class="overline">◆ Ziel · ≡ Aufstieg</div></div></div>';
+        '</div><div><canvas id="plan" width="436" height="658"></canvas><div class="overline">● Ted · ≡ Aufstieg · Ziele per Kompass</div></div></div>';
       footer =
         btn('prev', '‹ Zurückblättern') + btn('resume', 'Schliessen') + btn('next', 'Weiterblättern ›');
       break;
@@ -314,18 +353,22 @@ export function show(g, mode) {
     case 'report':
       out.className = 'paper';
       title = meta[0];
-      tag = s.id === 8 ? 'Expedition abgeschlossen' : 'Kapitel 0' + s.id + ' abgeschlossen';
+      tag =
+        s.id === lastChapter
+          ? 'Expedition abgeschlossen'
+          : 'Kapitel ' + String(s.id).padStart(2, '0') + ' abgeschlossen';
       content =
         '<div class="pages"><div>' +
         p(discovery[s.id]) +
-        p(s.id === 8 ? 'Ted bestand auf einer zweiten Expedition.' : 'Weiter nach ' + chapters[s.id + 1][0]) +
+        p(s.id === lastChapter ? 'Den Karton durfte Ted behalten.' : 'Weiter nach ' + chapters[s.id + 1][0]) +
+        (s.id < lastChapter && (!s.small || !s.big)
+          ? p('Martin füllt die leeren Verbandsfächer vor der Weiterreise auf.')
+          : '') +
         '</div><div>' +
         [
           'Zeit · ' + time(s.time),
-          'Geheimnisse · ' +
-            s.areas.filter((area) => g.level.areas.slice(3).some((b) => b.name === area)).length +
-            ' / 2',
-          'Artefakte der Expedition · ' + g.profile.collection.length + ' / 40',
+          'Geheimnisse · ' + s.found.length + ' / 5' + (s.cache ? ' + Geheimfach' : ''),
+          'Artefakte der Expedition · ' + g.profile.collection.length + ' / ' + collectionSize,
           'Rätsel · ' + s.locks.filter((a) => a.done).length + ' / 3',
           'Hinweise · ' + s.used,
           'Gebiete · ' + s.areas.length + ' / ' + g.level.areas.length,
@@ -335,7 +378,7 @@ export function show(g, mode) {
         '</div></div>';
       footer =
         btn('menu', 'Hauptmenü') +
-        (s.id < 8 ? btn('continue', 'Weiterreisen') : btn('villa', 'Zur Schatzkammer'));
+        (s.id < lastChapter ? btn('continue', 'Weiterreisen') : btn('villa', 'Zur Schatzkammer'));
       break;
   }
   out.innerHTML =
@@ -360,7 +403,7 @@ export function hud(g) {
   }
   const a = s.locks.find((a) => a.time > 0);
   $('glyphPad').hidden = g.near?.kind !== 'symbols';
-  set('area', g.area?.name || '');
+  set('area', a || s.marker || s.race ? '' : g.shot?.opening ? chapters[s.id][0] : g.area?.name || '');
   set('message', g.notice?.text || '');
   set(
     'action',
@@ -440,6 +483,15 @@ export function action(g, act) {
     return;
   }
   if (act === 'choose') act = ['new', 'load', 'chapters', 'collection', 'villa', 'settings', 'home'][g.index];
+  if (act === 'ted') {
+    show(g, 'ted');
+    return;
+  }
+  if (act.startsWith('order-')) {
+    command(g, act.slice(6));
+    show(g, 'play');
+    return;
+  }
   if (act === 'hit') {
     if (g.shot) g.shot = null;
     else g.tap(p.hang ? 'Space' : 'KeyE');
@@ -499,7 +551,7 @@ export function action(g, act) {
     return;
   }
   if (act === 'back') {
-    if (mode === 'pause' || mode === 'book') act = 'resume';
+    if (mode === 'pause' || mode === 'book' || mode === 'ted') act = 'resume';
     else if (mode === 'inventory') {
       if (g.collection) {
         g.home();
@@ -576,6 +628,11 @@ export function action(g, act) {
         return;
       }
       heal(g, kind);
+    }
+    if (kind === 'key') {
+      g.status = 'Der Schlüssel entriegelt den dritten Mechanismus bei der Benutzung automatisch.';
+      show(g, mode);
+      return;
     }
     if (['seal', 'hook', 'cog'].includes(kind)) {
       const o = nearby(g);

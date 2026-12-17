@@ -25,6 +25,7 @@ import { motes, liquid, ripple, fire, decorate, sign } from './scenery.js';
 import { floor, available, blocked, clamp, distance } from './simulation.js';
 import { horizon, landmarks } from './landmarks.js';
 import { chapters, glyphs } from './expedition.js';
+import { temple, hangingBell } from './temple.js';
 function mechanism(o, r, l) {
   const k = o.kind;
   const base = group(r, o.x, o.y, -o.z),
@@ -37,9 +38,15 @@ function mechanism(o, r, l) {
   };
   let beam = null,
     dial = null;
-  if (k === 'relic' || ['half', 'half2', 'cog'].includes(k)) {
-    add(k === 'relic' ? 'relic' + o.k : k, 0.77);
+  if (k === 'relic' || ['half', 'half2', 'cog', 'key', 'cache'].includes(k)) {
+    add(k === 'relic' ? 'relic' + o.k : k === 'cache' ? 'small' : k, 0.77);
     glow(m, 0, 0, 0, 1.77, gold);
+  } else if (k.startsWith('bell')) {
+    hangingBell(m, Number(k.at(-1)));
+  } else if (k === 'panel') {
+    box(m, 0x786548, 0, 0, 0, 0.26, 0.34, 0.24, 'wall');
+    paw(m, 0, 0, 0.15, 0.21, bronze);
+    m.position.y = 0.23;
   } else if (k === 'block') {
     box(m, 0x7d6655, 0, -0.25, 0, 1.48, 1.49, 1.48, 'wall');
     paw(m, 0, -0.25, 0.75, 0.88);
@@ -62,6 +69,8 @@ function mechanism(o, r, l) {
         return plate;
       });
       m.position.y = 1.32;
+      box(base, ink, 0, 1.4, -0.28, 2.35, 2.8, 0.46, 'wall');
+      ring(base, gold, 0, 1.35, 0.04, 2.13);
     } else if (k === 'mirror') {
       ring(m, gold, 0, 0, 0, 1.26);
       cyl(m, 0x98e4e6, 0, 0, 0, 1.14, 0.13, 1.14, 'metal').rotation.x = pi / 2;
@@ -124,10 +133,12 @@ export class World {
     const sections = (this.sections = Array.from({ length: 6 }, () => group(scene)));
     const section = (z) => sections[clamp(Math.floor(z / 20), 0, 5)];
     this.perimeter = group(scene);
+    this.scenic = temple(l, section, scene, c);
     this.gates = [];
     this.tiles = [];
     this.lifts = [];
     this.fires = [];
+    this.pads = [];
     for (const b of l.walls) {
       if (['statue', 'block'].includes(b.type)) continue;
       if (b.type === 'drawbridge') {
@@ -156,6 +167,11 @@ export class World {
           box(m, bronze, 0, 2 + j * 1.78, 0, 4, 0.16, 0.62);
         }
         ring(m, gold, 0, 2, 0.308, 2.07);
+        if (b.side) {
+          m.rotation.y = (-Math.sign(b.x) * pi) / 2;
+          for (let j = 0; j < 4; j++)
+            box(m, light, 0, 2, 0.37, 0.08, 1.82, 0.07, 'glow').rotation.z = (j * pi) / 4;
+        }
         batch(m);
         this.gates.push({ m, b });
         continue;
@@ -190,7 +206,22 @@ export class World {
             wall ? 'wall' : 'tile'
           );
         }
-      if (b.type === 'break') this.tiles.push({ r, b });
+      if (b.type === 'break') {
+        this.tiles.push({ r, b });
+        for (let j = 0; j < 6; j++) {
+          const crack = box(
+            r,
+            0x332827,
+            b.x + Math.sin(j * 3) * 0.21,
+            b.top + 0.012,
+            -b.z - 1 + j * 0.42,
+            0.052,
+            0.025,
+            0.61
+          );
+          crack.rotation.y = (j % 2 ? 1 : -1) * 0.42;
+        }
+      }
       if (b.type === 'lift') {
         this.lifts.push({ r, b });
         for (const j of [-1, 1]) {
@@ -209,6 +240,14 @@ export class World {
     for (const o of l.props) {
       if (o.kind === 'torch') {
         this.fires.push(fire(scene, o.x, o.y, -o.z));
+        continue;
+      }
+      if (o.kind === 'paw') {
+        const q = l.locks.find((q) => q.hatch && q.hatch.x === o.x && Math.abs(q.hatch.z + 3.1 - o.z) < 0.01);
+        const pad = group(scene, o.x, 0, -o.z);
+        decorate(pad, 'paw');
+        const aura = glow(pad, 0, 0.13, 0, 1.9, jade, 0);
+        this.pads.push({ pad, aura, k: q.k });
         continue;
       }
       const r = group(section(o.z), o.x, o.y, -o.z);
@@ -238,7 +277,7 @@ export class World {
           );
       }
     }
-    for (const a of id ? l.areas.slice(0, 3) : l.areas) {
+    for (const a of id ? [] : l.areas) {
       const plate = sign(a.name, 4.7);
       if (!id && a.z === 6 && a.x === 0) continue;
       plate.position.set(id ? l.locks[l.areas.indexOf(a)].gx : a.x, id ? 4.71 : 3.04, -a.z - a.d / 2 + 0.81);
@@ -248,7 +287,11 @@ export class World {
       for (const i of g.profile.collection) {
         const m = model('relic' + (i % 5));
         m.scale.setScalar(0.57);
-        m.position.set(-19 + (i % 5) * 2.5, 1.34 + Math.floor(i / 5) * 0.72, -52);
+        m.position.set(
+          -19 + (i % 5) * 2.5 + (i >= 35 ? 1.08 : 0),
+          1.34 + (Math.floor(i / 5) % 7) * 0.72,
+          -52
+        );
         section(52).add(m);
       }
     }
@@ -271,7 +314,21 @@ export class World {
     this.hazards = l.traps.map((b) => {
       const r = group(scene),
         mark = ring(scene, 0xff7e2f, b.x, 0.06, -b.z, 2.41, true);
-      if (b.type === 'ice') part(r, 'cone', 0xa8eaff, 0, 0.9, 0, 0.95, 2.9, 0.97).rotation.x = pi;
+      if (b.type === 'poison') {
+        for (let j = 0; j < 10; j++) {
+          glow(
+            r,
+            Math.cos(j * 1.8) * 1.56,
+            0.3 + 0.37 * Math.sin(j),
+            Math.sin(j * 1.8) * 1.56,
+            3.2,
+            0x98f53b,
+            0.63
+          );
+          part(r, 'cone', 0x5c8b34, Math.cos(j * 1.8) * 1.5, 0.13, Math.sin(j * 1.8) * 1.5, 0.33, 0.26, 0.4);
+        }
+        mark.scale.multiplyScalar(1.82);
+      } else if (b.type === 'ice') part(r, 'cone', 0xa8eaff, 0, 0.9, 0, 0.95, 2.9, 0.97).rotation.x = pi;
       else if (b.type === 'rock' || b.type === 'avalanche') part(r, 'rock', 0x6b5844, 0, 0, 0, 2.4);
       else if (b.type === 'fire') {
         for (let j = -2; j <= 2; j++)
@@ -324,17 +381,25 @@ export class World {
       { s, level: l } = g,
       p = s.p,
       view = this.scene;
+    this.scenic(g, t);
+    for (const { pad, aura, k } of this.pads) {
+      const a = s.locks[k],
+        pressed = a.done || a.pressed ? 1 : clamp((a.paw || 0) * 1.2, 0, 1);
+      pad.position.y = -pressed * 0.083;
+      aura.material.opacity = 0.72 * pressed;
+    }
     this.sections.forEach((r, i) => (r.visible = Math.abs(p.z - 10 - 20 * i) < 54 || !!g.shot));
     this.lifts.forEach(({ r, b }) => (r.position.y = b.top));
     this.gates.forEach(({ m, b }) => {
-      const seen = g.shot?.z === b.z;
-      if (seen) b.base = 4 * (b.lift = clamp((1.55 - g.shot.t) * 1.14, 0, 1));
       m.position.y = b.base;
     });
-    if (this.bridge) this.bridge.rotation.x = -pi * 0.5 * (1 - this.gates[0].b.lift);
+    if (this.bridge)
+      this.bridge.rotation.x = -pi * 0.5 * (1 - this.gates.find((v) => v.b.k === 0).m.position.y / 4);
     this.tiles.forEach(({ r, b }) => {
-      r.position.y = -b.drop;
-      r.rotation.x = b.drop * 0.013;
+      const warning = b.j in s.fallen && !b.disabled;
+      r.position.y = -b.drop + (warning ? Math.sin(s.time * 37) * 0.034 : 0);
+      r.position.x = warning ? Math.sin(s.time * 47) * 0.046 : 0;
+      r.visible = b.drop < 10;
     });
     this.water.forEach(({ b, m }) => {
       m.position.y = b.y;
@@ -379,16 +444,25 @@ export class World {
         this.burst.intensity = u * (28 + 2 * Math.cos(t * 6));
         continue;
       }
-      if (['relic', 'cog', 'half', 'half2', 'exit'].includes(o.kind)) {
+      if (['relic', 'cog', 'half', 'half2', 'exit', 'key', 'cache'].includes(o.kind)) {
         base.visible &&= available(g, o);
         m.rotation.y = t * 1.31;
         m.position.y = 1.21 + 0.13 * Math.sin(t * 2.1);
         continue;
       }
+      if (o.kind.startsWith('bell')) {
+        m.rotation.z = distance(o, p) < 2 && p.action > 0 ? 0.4 * Math.sin(t * 18) : 0;
+        continue;
+      }
       if (beam) {
         m.rotation.y = beam.rotation.y = (-a.dial * pi) / 4;
-      } else if (dial) dial.forEach((v, i) => (v.visible = i === a.dial));
-      else if (o.kind === 'rope') m.position.y = 1 + a.dial * 0.47;
+      } else if (dial) {
+        m.rotation.z += ((-a.dial * pi) / 2 - m.rotation.z) * Math.min(1, dt * 11);
+        dial.forEach((v, i) => {
+          v.visible = i === a.dial;
+          v.rotation.z = (a.dial * pi) / 2;
+        });
+      } else if (o.kind === 'rope') m.position.y = 1 + a.dial * 0.47;
       else if (['gear', 'drain', 'flood'].includes(o.kind)) m.rotation.z = (a.dial + a.water) * 1.48;
       else m.rotation.z = available(g, o) ? 0.51 : -0.89;
       if (o.kind === 'pylon') m.visible = available(g, o);
@@ -399,7 +473,15 @@ export class World {
       r.rotation.z = s.stun ? 0.92 : 0;
     }
     for (const { r, b, mark } of this.hazards) {
-      mark.visible = !b.warn || Math.sin(t * 18) > 0;
+      mark.visible = b.warn ? Math.sin(t * 18) > 0 : !!b.active;
+      mark.position.x = b.x + (b.offset || 0);
+      mark.position.z = -b.z - (b.dz || 0);
+      if (b.type === 'poison') {
+        r.visible = b.active || b.warn;
+        r.rotation.y = t * 0.42;
+        r.scale.y = b.active ? 1.7 : 0.27;
+      }
+      if (b.type === 'swing') r.rotation.z = Math.asin((b.offset || 0) / 6);
       r.position.set(
         b.x + (b.offset || 0),
         (b.height || 0) + (['rock', 'blade', 'avalanche'].includes(b.type) ? 1 : 0),
@@ -414,11 +496,11 @@ export class World {
       if (b.type === 'fire') r.scale.y = b.active ? 1 : b.warn ? 0.27 : 0.04;
     }
     if (this.pulse) {
-      this.pulse.visible = !s.locks[2].done;
+      this.pulse.visible = !s.locks[2].done && !s.stun;
       this.pulse.scale.setScalar((s.time % 4) * 6);
       this.lightBeam.visible = g.film === 'final' || s.escape;
     }
-    this.sun.position.set(p.x + 8, 17, -p.z + 7);
+    this.sun.position.set(p.x + 8 + 0.9 * Math.sin(t * 0.32), 17, -p.z + 7);
     this.sun.target.position.set(p.x, 0, -p.z);
     this.lamp.visible = p.light;
     this.lamp.position.set(p.x, p.y + 1.64, -p.z);
@@ -436,16 +518,27 @@ export class World {
     animate(a, g.mode === 'inventory' ? 'open' : g.film === 'final' ? 'inspect' : p.pose, t, p.step, dt, p);
     this.flash.visible = s.attack > 1 || p.light;
     this.flash.material.opacity = s.attack > 1 ? 1 : 0.17;
-    b.root.position.set(d.x, d.y + Math.sin((d.leap || 0) * 6.54) * 0.47, -d.z);
+    b.root.position.set(d.x, d.y, -d.z);
     b.root.rotation.y = pi - d.yaw;
-    catPose(b, t, d.moving, d.sleep);
+    catPose(b, t, d.moving, d.sleep, d.pose);
+    if (g.film === 'end14') {
+      const u = clamp((g.elapsed - 1.3) / 2.6, 0, 1);
+      b.root.position.set(1.1 + 2 * u, Math.sin(u * pi) * 0.95 + 0.26 * u, -110.5 - u * 0.9);
+      b.root.rotation.y = 1.94 - 2.22 * u;
+      catPose(b, t, u < 1, g.elapsed > 10.45, u === 1 && g.elapsed < 6.2 ? 'groom' : 'sit');
+      b.head.rotation.y = 0.06 * Math.sin(t);
+    }
     if (g.film === 'final') {
       b.root.position.set(1.03, 0, -71.44);
       b.root.rotation.y = -0.83;
     }
     const y = floor(l, p.x, p.z, p.y)?.top ?? -20;
     this.shadow.position.set(p.x, y + 0.021, -p.z);
-    this.catShadow.position.set(d.x, d.y + 0.025, -d.z);
+    this.catShadow.position.set(
+      b.root.position.x,
+      (floor(l, b.root.position.x, -b.root.position.z, b.root.position.y)?.top ?? -20) + 0.025,
+      b.root.position.z
+    );
     view.background = p.dive ? sea : this.sky;
     view.fog = p.dive ? haze : this.fog;
     this.camera(cam, dt);
@@ -460,7 +553,7 @@ export class World {
       dx = Math.sin(s.yaw),
       pitch = p.dive ? clamp(s.pitch, -0.58, 0.54) : s.pitch;
     const dir = new T.Vector3(-dx * Math.cos(pitch), Math.sin(pitch), dz * Math.cos(pitch));
-    let dist = p.hang || p.climb ? 5.3 : 4.55;
+    let dist = p.hang || p.climb ? 5.3 : p.long ? 5.15 : 4.55;
     const test = look.clone();
     for (let r = 0.16; r <= dist; r += 0.085) {
       test.copy(look).addScaledVector(dir, r);
@@ -470,9 +563,31 @@ export class World {
       }
     }
     const goal = look.clone().addScaledVector(dir, dist);
+    const catView =
+      !g.shot &&
+      !g.film &&
+      l.locks.find(
+        (q) => q.hatch && s.locks[q.k].called && s.locks[q.k].stage === 2 && distance(p, q.hatch) < 7
+      );
+    if (catView) {
+      const h = catView.hatch;
+      look.set(h.x, 0.34, -h.z - 2.98);
+      goal.set(h.x + 0.87, 1.06, -h.z - 5.1);
+    }
     if (g.shot) {
-      look.set(g.shot.x, 1.86, -g.shot.z);
-      goal.copy(look).add(new T.Vector3(1.9, 1.7, 5));
+      const shot = g.shot;
+      look.set(shot.x, shot.y ?? 1.86, -shot.z);
+      if (shot.side) goal.copy(look).add(new T.Vector3(-Math.sign(shot.x) * 5.5, 1.15, 1.4 - shot.t));
+      else if (shot.opening) {
+        const offset = [0, 0, -2, 3, 0, 2, -1, -2, 1, -2, 1.5, -1, 2.8, -3, 0][s.id];
+        goal.set(
+          offset + Math.sin(shot.t) * 1.2,
+          2.25 + shot.t * (s.id === 10 ? 2.15 : 1.46),
+          -1.2 - shot.t * 0.76
+        );
+        look.y = s.id === 13 ? 5 : 2.7;
+      } else if (shot.overview) goal.copy(look).add(new T.Vector3(3.1 - shot.t * 2, 4.8, 7.7));
+      else goal.copy(look).add(new T.Vector3(1.9 - shot.t * 1.9, 1.7, 5));
     }
     if (g.film === 'final') {
       const a = 0.56 + g.elapsed * 0.07;
@@ -483,12 +598,31 @@ export class World {
       look.set(0, 1.22, -97);
       goal.set(-2.5, 2.35, -92);
     }
-    if (this.first || dist < 2.5 || (!this.cut && !g.shot && cam.position.distanceTo(goal) > 5))
+    if (g.film?.startsWith('end')) {
+      const z = s.id >= 9 ? 111 : 73,
+        u = g.elapsed;
+      if (g.film === 'end14' && u > 3.05) {
+        look.set(3.1, 0.55, -111.4);
+        goal.set(2.26, 1.48, -109.48);
+      } else {
+        look.set(0, 2.5, -z - 1);
+        goal.set(4 * Math.cos(u * 0.7), 1.4 + Math.min(u, 3) * 0.7, -z + 6);
+      }
+    }
+    if (
+      this.first ||
+      !!catView !== this.catView ||
+      (!g.shot && this.cut) ||
+      (g.shot && !this.cut) ||
+      dist < 2.5 ||
+      (!this.cut && !g.shot && cam.position.distanceTo(goal) > 5)
+    )
       cam.position.copy(goal);
     else cam.position.lerp(goal, 1 - Math.exp(-dt * (g.shot ? 7 : 15)));
     this.cut = !!g.shot;
+    this.catView = !!catView;
     this.first = false;
-    if (!g.shot && !g.film) {
+    if ((!g.shot || g.shot.overview || g.shot.opening) && !g.film) {
       const ray = cam.position.clone().sub(look),
         len = ray.length();
       ray.normalize();
@@ -500,7 +634,7 @@ export class World {
         }
       }
     }
-    this.hero.root.visible = dist > 0.72 || !!g.shot || !!g.film;
+    this.hero.root.visible = cam.position.distanceTo(look) > 0.72 || !!g.shot || !!g.film;
     cam.lookAt(look);
   }
   dispose() {

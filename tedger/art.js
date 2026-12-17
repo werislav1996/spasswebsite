@@ -30,8 +30,9 @@
       const map=texture.load(url);map.colorSpace=T.SRGBColorSpace;
       batch(name,new T.PlaneGeometry(),24,new T.MeshBasicMaterial({map,alphaTest:.42,side:T.DoubleSide}),false);
     }
-    let ox=0,oy=0,oz=0,dir=1,k=1;
-    function at(x=0,y=0,z=0,d=1,scale=1) {ox=x;oy=y;oz=z;dir=d;k=scale;}
+    let ox=0,oy=0,oz=0,dir=1,k=1,yaw=0;
+    const vertical=new T.Vector3(0,1,0);
+    function at(x=0,y=0,z=0,d=1,scale=1,angle=0) {ox=x;oy=y;oz=z;dir=d;k=scale;yaw=angle;}
     function grow(key,old) {
       batch(key,old.geometry,old.instanceMatrix.count*2,old.material,old.castShadow);
       const fresh=batches[key];
@@ -46,8 +47,9 @@
       let m=batches[key];
       if(m.count===m.instanceMatrix.count)m=grow(key,m);
       const n=m.count++;
-      pose.position.set(ox+dir*x*k,oy+y*k,oz+z*k);
+      pose.position.set(ox+dir*(x*cos(yaw)+z*sin(yaw))*k,oy+y*k,oz+(z*cos(yaw)-x*sin(yaw))*k);
       pose.rotation.set(rx,dir*ry,dir*rz);
+      if(yaw)pose.rotateOnWorldAxis(vertical,dir*yaw);
       pose.scale.set(w*k,h*k,d*k); pose.updateMatrix();
       m.setMatrixAt(n,pose.matrix);m.setColorAt(n,tint.setHex(col));
     }
@@ -97,7 +99,23 @@
           lamp(wave*a*.65,surface+.011,.339+n*.042,.21+.071*n,.008,.019,0x9bedee);
         }
       }
-      if(r.key==='l'||r.key==='dive') {
+      if(r.key==='crane') {
+        box(0,.12,0,len,.23,.83,ink);
+        box(0,.24,0,len,.06,.82,c);
+        for(const s of [-1,1]) {
+          box(s*(a-.14),1.12,-.33,.045,1.82,.045,ink);
+          box(s*(a-.14),.16,.418,.23,.14,.022,gold,0,0,.44);
+        }
+        box(0,2.04,-.33,len,.09,.12,c);
+        box(0,2.26,-.33,.11,.4,.11,ink);
+      } else if(r.key==='ferry') {
+        box(0,.054,0,len,.28,.88,c);
+        box(0,.214,0,len-.08,.063,.88,milk);
+        box(-a+.36,.42,-.18,.65,.42,.45,milk);box(-a+.36,.48,-.18,.66,.17,.48,glass);
+        cyl(-a+.36,.77,-.18,.18,.35,.18,red);
+        for(let i=-1;i<=1;i++) cyl(i,.09,.449,.19,.07,.19,ink,PI/2);
+        for(let j=-2;j<=2;j++) box(j*.47+.26,.259,0,.06,.026,.58,0x6fb8c3);
+      } else if(r.key==='l'||r.key==='dive') {
         cyl(0,.085,0,.61,len,.61,c,0,0,PI/2);
         for(const s of [-1,1]) {
           cyl(s*a,.085,0,.51,.021,.51,0xf1b46a,0,0,PI/2);
@@ -109,7 +127,7 @@
           for(let j=-1;j<=1;j++) ball(j*.49,.38+(t*1.6+j*.3)% .56,.28,.13,.13,.13,0xdbffff);
           lamp(0,.48,0,1.38,.065,.095,sin(t*16)>0?red:gold);
         }
-      } else if(r.key==='i'||r.key==='aBoat') {
+      } else if(r.key==='i'||r.key==='aBoat'||r.key==='rapid') {
         box(0,.06,0,len-.29,.21,.67,0xa65d37);
         for (const s of [-1,1]) {
           cyl(0,.17,s*.32,.22,len-.3,.22,c,0,0,PI/2);
@@ -129,10 +147,41 @@
       ball(x-.028,y+.6,0,.33,.22,.34,0x674632);
     }
     function vehicle(r,t,warn,night=false) {
-      const {key:h,color:c,len:l}=r,a=l/2;
-      const stop=(r.act==='lara'||r.duckStop) && TedEngine.cycle(r.duckStop||r,t)>2 && TedEngine.cycle(r.duckStop||r,t)<5;
+      const {color:c,len:l}=r,a=l/2;
+      const h=r.key==='bus'?'b':r.key==='turn'||r.key==='signal'?'c':r.key;
+      const stop=(r.act==='lara'||r.act==='light'||r.duckStop) && TedEngine.signal(r.duckStop||r,t)!=='green';
       const blink=sin(t*14)>0;
       shade(-.04,.06,l*1.1,.86);
+      if(h==='trolley') {
+        box(0,.16,0,.88,.063,.47,ink);
+        box(-.49,.45,0,.058,.68,.54,glass,0,0,.14);
+        box(-.53,.799,0,.094,.092,.68,c);
+        box(.02,.31,0,.94,.081,.58,0xc3d8dd);
+        for(const side of [-1,1]) {
+          for(const x of [-.33,.34]) cyl(x,.103,side*.22,.19,.088,.19,ink,PI/2);
+          for(let j=-2;j<=2;j++) box(.032+j*.218,.49,side*.27,.036,.37,.04,0xb2cdd7);
+          box(.01,.666,side*.27,.98,.052,.055,c);
+          ball(.21,.55,side*.11,.29,.38,.32,side<0?gold:0x77ba42);
+        }
+        box(-.19,.56,0,.29,.48,.28,0x44bdbb,0,0,.16);
+        return;
+      }
+      if(h==='jet') {
+        ball(0,.46,0,l,.76,.72,milk);ball(a-.58,.616,0,.57,.36,.625,glass);
+        box(-a+.49,.8,0,.56,.89,.1,red,0,0,.41);
+        for(const side of [-1,1]){
+          box(-.16,.417,side*.5,.75,.1,.97,0xb1cfdb,0,-side*.52);
+          box(-a+.48,.57,side*.3,.41,.07,.6,c,0,-side*.48);
+          cyl(.06,.319,.63*side,.341,.65,.34,red,0,0,PI/2);
+          cyl(.387,.319,.63*side,.26,.032,.26,ink,0,0,PI/2);
+          lamp(-.361,.47,side*.935,.115,.073,.113,side<0?red:0x4cffae);
+          for(let j=-4;j<=4;j++) ball(j*.25,.651,side*.289,.095,.11,.08,glass);
+          box(-a+.48,.92,side*.053,.28,.078,.022,milk);
+          box(-a+.48,.92,side*.054,.081,.28,.024,milk);
+        }
+        return;
+      }
+      if(h==='turn')lamp(a-.04,.43,-.29,.18,.12,.13,blink?gold:0xfc6a25);
       if (h==='d'||h==='q') {
         for (let j=-1;j<=1;j++) {
           if(h==='d') duck(j*.69,abs(sin(t*9+j))*.045,0,j===1?1.4:1);
@@ -160,7 +209,23 @@
         if(h==='y') box(0,.54,0,.62,.48,.61,0xb3abef);
         lamp(0,h==='o'?.39:.79,0,.36,.066,.12,blink?red:gold);return;
       }
-      if(h==='z'||h==='r'||h==='b') {
+      if(h==='mixer'||h==='digger') {
+        box(0,.25,0,l-.08,.26,.76,ink);
+        const cab=h==='mixer'?a-.38:-.52;
+        box(cab,.62,0,.67,.64,.69,c);box(cab,.69,0,.68,.32,.7,glass);
+        box(cab,.96,0,.73,.1,.72,c);
+        if(h==='mixer') {
+          ball(-.36,.71,0,1.52,.97,.95,milk,0,0,-.27);
+          for(let n=-1;n<=1;n++) cyl(-.36+n*.28,.71-n*.079,0,.995-.061*abs(n),.15,.98,c,0,0,1.3);
+          ball(-.36,.71+.47*sin(t*4),.47*cos(t*4),.19,.108,.108,red);
+        } else {
+          box(.23,.83,0,.19,.94,.27,c,0,0,-.55);
+          box(.74,.93,0,.16,.89,.26,c,0,0,.61);
+          box(.967,.526,0,.295,.36,.6,ink,0,0,.4+.21*sin(t*3));
+          for(const side of [-1,1]) box(-.21,.18,.34*side,1.73,.31,.2,tyre);
+        }
+        lamp(cab,1.076,0,.16,.135,.151,blink?gold:red);
+      } else if(h==='z'||h==='r'||h==='b') {
         box(0,.5,0,l,.81,.79,c);box(0,.625,0,l+.018,.35,.81,glass);
         box(0,.244,0,l+.02,.1,.81,h==='r'?milk:red);
         for(let x=-a+.14;x<a;x+=.44) box(x,.61,0,.053,.41,.83,c);

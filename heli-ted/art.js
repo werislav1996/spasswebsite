@@ -70,18 +70,39 @@
     rect(c, x - r, y + r * 0.67, r * 2, r * 0.33, steel);
     oval(c, x, y, r * 0.52, r * 0.37, gold);
   }
-  function weapon(c, id, t = 0) {
+  function fish(c, x, y, r, color) {
+    path(c, [x - r * 0.5, y, x - r * 1.35, y - r * 0.68, x - r * 1.35, y + r * 0.68], color, black, 1.5);
+    oval(c, x, y, r, r * 0.59, color, black, 1.8);
+    path(c, [x - 3, y - 1, x + 1, y + 3, x + 4, y + 1], null, '#fff9cc', 1.5);
+    oval(c, x + r * 0.52, y - 2, r * 0.14, r * 0.14, black);
+  }
+  function burger(c, r) {
+    oval(c, 0, r * 0.39, r, r * 0.38, '#e8892d', black, 1.5);
+    oval(c, 0, 0, r * 1.07, r * 0.37, '#613324', black, 1.5);
+    path(
+      c,
+      [-r, -1, -r * 0.47, r * 0.2, 0, -2, r * 0.39, r * 0.14, r, -2, r * 0.7, -6, -r, -6],
+      '#94ce39',
+      black,
+      1,
+    );
+    oval(c, 0, -r * 0.43, r, r * 0.46, '#f5a634', black, 1.5);
+    for (const j of [-1, 0, 1]) oval(c, j * r * 0.47, -r * 0.59 + j * 1.4, r * 0.12, 1, '#fff8b5');
+  }
+  function weapon(c, id, t = 0, state = null) {
     const g = guns[id],
       l = g.length,
       col = g.color;
     const metal = gradient(c, -9, 19, ['#aec0bf', '#52636a', '#273339', '#11191e']);
-    const tube = [9, 10, 11, 14, 18, 19].includes(id),
-      tech = id >= 13 && id !== 19;
+    const tube = [9, 10, 11, 14, 18, 19, 20, 22, 23].includes(id),
+      tech = id >= 13 && id !== 19 && id !== 20 && id !== 22;
     const thick = tube ? 10 : id === 7 ? 8 : id === 12 ? 5 : 3;
     c.save();
     c.lineJoin = 'round';
+    const action = state ? Math.min(1, state.kick / g.kick) : 0;
     if (id === 1) {
       c.save();
+      if (state?.hand === -1) c.translate(-action * 6, 0);
       c.translate(-5, -9);
       c.scale(0.95, 0.92);
       weapon(c, 0);
@@ -108,7 +129,7 @@
     rect(c, 25, -thick + 1, l - 26, 1.3, '#afbfbd');
     if (id === 7 || id === 11 || id === 5)
       for (let k = -1; k <= 1; k++) {
-        const y = Math.sin(t * 15 + k * 2.094) * 5;
+        const y = Math.sin(t * (id === 7 ? 43 : id === 5 ? 11 : 19) + k * 2.094) * 5;
         rect(c, 27, y - 1.6, l - 28, 3.2, steel, black, 1);
       }
     const end = id < 2 ? 31 : tube ? l - 8 : l * 0.65;
@@ -130,8 +151,11 @@
       rect(c, 47, -7, 4, 10, '#644633', black);
     }
     if (id === 4) {
+      c.save();
+      c.translate(-action * 11, 0);
       rect(c, 31, 3, 22, 6, '#9b562b', black);
       for (let k = 0; k < 5; k++) rect(c, 32 + k * 4, 4, 1, 4, black);
+      c.restore();
     }
     if (id === 8 || id === 3 || id === 16) {
       const sw = id === 8 ? 29 : 17;
@@ -192,27 +216,119 @@
       can(c, 19, -10, 10);
       hazard(c, 31, -4, 21, 7);
     }
+    if (id === 20) fish(c, 24, -10 + Math.sin(5 * t) * 2, 12, col);
+    if (id === 21) {
+      for (let j = -1; j <= 1; j++) {
+        c.save();
+        c.translate(31, -6);
+        c.rotate(j * 0.8 + Math.sin(t * 6) * 0.18);
+        oval(c, 0, -9, 4, 10, col, black, 1.5);
+        c.restore();
+      }
+      oval(c, l - 5, 0, 6, 9, black, col, 2);
+    }
+    if (id === 22) {
+      c.save();
+      c.translate(22, -10 - action * 6);
+      burger(c, 14);
+      c.restore();
+      for (let j = 0; j < 4; j++)
+        rect(c, 40 + j * 6, -10, 3, 20, j === Math.floor(t * 13) % 4 ? light : col, black, 1);
+    }
+    if (id === 23) {
+      path(c, [27, -7, l - 4, -18, l - 4, 18, 27, 7], metal, black);
+      for (let i = 0; i < 3; i++) oval(c, 35 + i * 9, 0, 3, 9 + i * 3, null, col, 2);
+      oval(c, l - 3, 0, 5, 18, black, steel, 2);
+    }
+    if (state?.modified) {
+      rect(c, 2, -1, 14, 5, '#183c42', black, 1);
+      for (let j = 0; j < 3; j++) rect(c, 4 + j * 4, 0, 2, 3, '#8bffec');
+    }
+    if (action && id < 4) rect(c, 5 + action * 6, -7, 11, 4, '#101719', steel, 1);
+    if (state && action) {
+      // Each mechanism follows the remaining recoil or the character's firing state.
+      switch (g.type) {
+        case 'smg':
+          rect(c, 11 + action * 13, -10, 6, 4, col, black, 1);
+          break;
+        case 'rifle':
+          rect(c, 17, -12, 5 + (state.burst || 0) * 4, 2, col);
+          break;
+        case 'auto':
+        case 'lob':
+          c.save();
+          c.translate(19, 10);
+          c.rotate((action * tau) / 6);
+          for (let n = 0; n < 6; n++) {
+            c.rotate(tau / 6);
+            rect(c, 3, -1, 4, 2, col);
+          }
+          c.restore();
+          break;
+        case 'belt':
+          for (let n = 0; n < 5; n++) rect(c, 14 + n * 3, 9 + n * 2 - action * 5, 3, 7, gold, black, 0.8);
+          break;
+        case 'snipe':
+          rect(c, 16 - action * 9, -7, 13, 4, light, black, 1);
+          break;
+        case 'rocket':
+          path(c, [-12, -6, -13 - action * 35, 0, -12, 6], '#ffc358');
+          break;
+        case 'seeker':
+          rect(c, 12 + (state.bag[id].mag % 3) * 12, -12, 10, 7, '#fff9bf', black, 1);
+          break;
+        case 'flame':
+          oval(c, l + 4, 0, 5 + action * 11, 5, '#ffab37');
+          break;
+        case 'laser':
+          rect(c, 17, -2, l - 16, 4, '#ffb9cb');
+          break;
+        case 'plasma':
+          oval(c, l - 3, 0, 5 + action * 8, 8, col + 'b0', light, 1);
+          break;
+        case 'arc':
+          path(c, [40, -7, 51, action * 7, 46, 3, 54, 7], null, '#e2fbff', 2);
+          break;
+        case 'rail':
+          for (let i = 0; i < 3; i++) oval(c, l - 7 - i * 12, 0, 3, 5 + action * 6, null, col, 1.5);
+          break;
+        case 'ice':
+          path(c, [l - 4, -5, l + action * 15, 0, l - 4, 5], light, col, 2);
+          break;
+        case 'vortex':
+          oval(c, 42, 0, 4 + action * 7, 4 + action * 7, null, '#fff', 1.6);
+          break;
+        case 'can':
+          can(c, 18, -8 + action * 6, 8);
+          break;
+        case 'vacuum':
+          oval(c, l - 3, 0, 4 + action * 7, 18 + action * 6, null, col, 2);
+          break;
+      }
+    }
     if (id === 7) rect(c, l - 20, -9, 6, 18, metal, black);
     if (id === 9 || id === 10 || id === 19) rect(c, l - 15, -11, 7, 22, '#626b4a', black);
     if (id !== 15) rect(c, l - 6, -thick - 1, 5, thick * 2 + 2, metal, black, 1.6);
     for (const x of [0, end - 3]) bolt(c, x, 3, 1.35);
     c.restore();
   }
-  function icon(c, id) {
+  function icon(c, id, modified = false) {
     const { width: w, height: h } = c.canvas;
     c.clearRect(0, 0, w, h);
     c.save();
     const scale = Math.min(w / (guns[id].length + 52), h / 58);
     c.translate(w / 2 - ((guns[id].length - 16) * scale) / 2, h * 0.51);
     c.scale(scale, scale);
-    weapon(c, id);
+    weapon(c, id, 0, { modified, kick: 0 });
     c.restore();
   }
   function ted(c, p, images, t) {
     const m = muzzle(p),
       a = pivot(p),
       bend = p.crouch || p.roll,
-      run = p.ground ? Math.sin(p.run) : 0.72;
+      run = p.ground ? Math.sin(p.run) * Math.min(1, Math.abs(p.vx) / 100) : 0.72;
+    const gust = Math.abs(p.wind) / 188,
+      jump = Math.max(-1, Math.min(1, p.vy / 700));
     c.save();
     c.translate(a.x, a.y);
     if (p.immune && Math.sin(t * 45) < 0) c.globalAlpha = 0.57;
@@ -224,7 +340,14 @@
     c.lineCap = 'round';
     c.beginPath();
     c.moveTo(-8, 11);
-    c.bezierCurveTo(-49, 32 + dy, -36, -5, -51, Math.sin(t * 6) * 8);
+    c.bezierCurveTo(
+      -49,
+      32 + dy - 10 * jump,
+      -36,
+      -5 - 22 * jump,
+      -51 - gust * 7,
+      Math.sin(t * (p.idle > 1 ? 3 : 6)) * 8 - 29 * jump - 14 * gust,
+    );
     c.strokeStyle = black;
     c.lineWidth = 11;
     c.stroke();
@@ -232,7 +355,7 @@
     c.lineWidth = 7;
     c.stroke();
     for (const s of [-1, 1]) {
-      const x = s * (9 + run * 8),
+      const x = s * (9 + run * 10),
         y = 35 + dy - Math.max(0, -s * run) * 8;
       path(c, [s * 6, 12, x + 3, y - 11, x, y], null, black, 14);
       path(c, [s * 6, 12, x + 3, y - 11, x, y], null, s < 0 ? '#444f34' : '#6d7849', 10);
@@ -244,9 +367,27 @@
     rect(c, -5, 9, 10, 8, '#c8a355', black);
     for (let n = 0; n < 4; n++) rect(c, -15 + n * 4, -6 + n * 3, 4, 8, gold, black, 1);
     c.save();
-    c.translate(-5, (bend ? -17 : -28) + Math.sin(t * 4) * 1.5 - (p.cheer ? 5 : 0));
+    c.translate(
+      -5 - p.kick * 0.65,
+      (bend ? -14 : -28) + Math.sin(t * 4) * 1.5 - (p.cheer ? 5 : 0) - Math.abs(run) * 3,
+    );
     c.rotate(Math.sin(p.angle) * 0.14);
-    const flap = Math.sin(t * 12) * 4;
+    const flap = Math.sin(t * 12) * (4 + gust * 6);
+    for (const s of [-1, 1]) {
+      c.save();
+      c.translate(s * 14, -14);
+      c.rotate(
+        s *
+          (0.25 +
+            0.14 * Math.sin(6 * t + s) +
+            gust * 0.4 +
+            (p.shock ? 0.84 : 0) +
+            (p.idle > 1 && Math.sin(t * 8) > 0.83 ? 0.39 : 0)),
+      );
+      path(c, [-9, 6, -5, -15, 3, -12, 9, 6], '#74797e', black, 2);
+      path(c, [-5, 1, -3, -10, 5, 1], '#c48c8a');
+      c.restore();
+    }
     path(c, [-13, -7, -40, -12 + flap, -52, -3 + flap, -31, -5, -42, 6, -13, -1], '#b52016', black, 2);
     image(c, images.ted, -25, -25, 51, 51);
     path(c, [-22, -12, 19, -13, 22, -7, -21, -5], '#ed3327', black, 1.45);
@@ -258,16 +399,32 @@
       1.8,
     );
     path(c, [-15, -2, -9, -1, 6, -1, 12, -2], null, '#ffb753', 1.4);
+    if (p.shock || gust > 0.57) {
+      for (const s of [-1, 1]) {
+        oval(c, s * 9, 0, 6, 6, light, black, 1.4);
+        oval(c, s * 9 + 2, 0, 2, 4, black);
+      }
+      oval(c, 1, 15, 5, 6, '#4a171b', black, 1.4);
+    } else if (p.gloat) {
+      path(c, [-12, 10, 0, 13, 13, 8, 8, 16, 0, 19, -8, 16], '#fff7dd', black, 1.3);
+      path(c, [0, 13, 0, 17], null, black, 1);
+    } else if (p.idle > 2 && Math.sin(t * 3) > 0.87) {
+      oval(c, 2, 15, 4, 5, '#552c32', black, 1);
+    }
     c.restore();
     c.restore();
     c.save();
     c.translate(m.base.x - a.x, 0);
     c.rotate(p.angle);
     c.scale(1, p.face);
-    if (p.reload && !p.flash) c.rotate(Math.sin((Math.PI * p.reload) / guns[p.gun].reload) * 0.52);
-    weapon(c, p.gun, t);
+    if (p.reload && !p.flash) c.rotate(Math.sin((Math.PI * p.reload) / p.reloadTime) * 0.52);
+    c.translate(-p.kick * 1.45, 0);
+    weapon(c, p.gun, t, p);
     for (const x of [4, Math.min(34, guns[p.gun].length * 0.55)]) {
-      const y = x === 4 && p.reload ? 10 + 9 * Math.sin(t * 21) : 8;
+      const y =
+        x === 4 && p.reload
+          ? 10 + 9 * Math.sin(t * 21)
+          : 8 + Math.abs(run) * 2 - (p.hand === -1 && x > 4 ? 7 : 0);
       oval(c, x - p.kick, y, 7, 6, '#a3a19c', black);
       path(
         c,
@@ -279,6 +436,8 @@
     }
     if (p.flash) {
       const l = guns[p.gun].length;
+      if (p.hand === -1) c.translate(-7, -9);
+      c.scale(1, 0.66 + guns[p.gun].kick * 0.18);
       path(c, [l, 0, l + 9, -10, l + 7, -4, l + 33, 0, l + 9, 4, l + 12, 10], guns[p.gun].color);
       path(c, [l, 0, l + 8, -4, l + 22, 0, l + 7, 4], '#fff');
     }
@@ -427,11 +586,32 @@
       const s = Math.sin(t * 1.35 + e.id) * 120;
       path(c, [32, 12, s - 53, 363, s + 93, 363, 37, 12], gradient(c, 12, 351, ['#fff3ab91', '#ffffd400']));
     }
-    if (id === 16) {
+    if (id === 18) {
+      for (const s of [-1, 1]) {
+        path(c, [s * 14, 0, s * 34, -29, s * 56, -14, s * 45, 12], col, black, 3);
+        oval(c, s * 42, -4, 10, 14, black, '#eec0ff', 2);
+        oval(c, s * 42, -4, 5, 7 + 2 * Math.sin(t * 22), '#d38aff');
+        rotor(c, s * 43, -30, 39, e.rotation);
+      }
+      oval(c, 0, 1, 31, 23, col, black, 4);
+      path(c, [-22, -10, 23, -10, 11, 7, -11, 7], black, light, 2);
+      oval(c, Math.sin(t * 5) * 8, -3, 6, 5, '#ff69c7');
+      if (e.flash) oval(c, 0, 1, 33, 23, '#fffb');
+      c.restore();
+      return;
+    }
+    if (id === 16 || id === 17) {
       for (const x of [-48, 48]) rotor(c, x, -18, 35, e.rotation);
       path(c, [-55, -7, 47, -7, 25, 16, -27, 16], col, black, 4);
       oval(c, 0, 9, 16, 16, black);
-      oval(c, 0, 10, 9, 9, '#ff4931');
+      oval(c, 0, 10, 9, 9, id === 17 ? '#79ffd5' : '#ff4931');
+      if (id === 17) {
+        rect(c, -19, -14, 38, 35, light, black, 3);
+        rect(c, -14, -1, 28, 9, '#1b9764');
+        rect(c, -5, -10, 10, 27, '#1b9764');
+        for (const s of [-1, 1]) path(c, [s * 28, 10, s * 33, 29, s * 18, 29], null, steel, 4);
+      }
+      if (e.flash) oval(c, 0, 2, 49, 19, '#fff9');
       c.restore();
       return;
     }
@@ -573,12 +753,19 @@
     if (e.flash > 0) oval(c, 0, 0, 54, 26, '#fffbd6ab');
     if (e.ice > 0 || e.shield > 0) oval(c, 0, 0, 70, 43, '#70deff3a', '#9eedff', 2);
     c.restore();
+    if (e.core && e.hp > 0) {
+      const x = e.x + e.core.dx,
+        y = e.y + e.core.dy;
+      path(c, [e.x, e.y + 21, x, y], null, black, 10);
+      oval(c, x, y, 17 + 2 * Math.sin(t * 10), 17 + 2 * Math.sin(t * 10), '#123a48', '#8fffe2', 3);
+      path(c, [x - 10, y, x, y - 10, x + 10, y, x, y + 10], '#a6fffe', black, 1.5);
+    }
     for (const part of e.parts)
       if (part.hp > 0) {
         const x = e.x + part.dx,
           y = e.y + part.dy;
         oval(c, x, y, 24, 22, '#283536', gold, 3);
-        if (part.label === 'S') {
+        if (part.label === 'S' || part.label === 'Schild') {
           path(
             c,
             [x - 13, y - 10, x, y - 15, x + 13, y - 10, x + 10, y + 5, x, y + 16, x - 10, y + 5],
@@ -586,6 +773,26 @@
             '#9dfcff',
             2,
           );
+        } else if (
+          part.label === 'Turbine' ||
+          part.label === 'Hangar' ||
+          part.label === 'Fritteuse' ||
+          part.label === 'Bombenschacht'
+        ) {
+          c.save();
+          c.translate(x, y);
+          if (part.label === 'Bombenschacht') burger(c, 16);
+          else if (part.label === 'Turbine') {
+            c.rotate(t * 11);
+            for (let n = 0; n < 6; n++) {
+              c.rotate(tau / 6);
+              path(c, [0, 0, 6, -15, -3, -13], steel, black, 1);
+            }
+          } else {
+            for (let j = -1; j <= 1; j++)
+              rect(c, -13, j * 9 - 3, 26, 6, part.label === 'Hangar' ? '#6dfbfc' : gold, black);
+          }
+          c.restore();
         } else {
           c.save();
           c.translate(x, y);
@@ -595,7 +802,8 @@
           oval(c, 0, 0, 7, 7, e.warn > 0 ? '#ff6348' : gold);
           c.restore();
         }
-        rect(c, x - 21, y + 24, (42 * part.hp) / 310, 4, gold);
+        rect(c, x - 22, y + 24, 44, 6, black);
+        rect(c, x - 21, y + 25, (42 * part.hp) / part.max, 4, gold);
       }
   }
   root.HeliArt = {
@@ -607,6 +815,8 @@
     bolt,
     hazard,
     can,
+    fish,
+    burger,
     icon,
     weapon,
     ted,

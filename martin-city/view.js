@@ -648,11 +648,26 @@ class View{
        rect(-19,-1,4,1,'#bbc7c6');g.restore()
      }
    }
+   if(c.beat){
+     rect(-8,-w,16,w*2,'#1a425a');rect(-5,-13,10,26,'#85b6db');rect(-4,-5,8,10,'#eaf2ec');
+     if(s.wanted&&!this.still)glow(0,Math.sin(s.time*11)>0?8:-8,24,'#4495ff')
+   }
+   if(occupied&&s.companion){
+     const t=s.companion,hop=t.mode==='dash'?(this.still?1:Math.sin(Math.PI*(t.dash-s.time)/2)):0;
+     g.save();g.translate(l*.35+9*hop,7-7*hop);g.rotate(-.13+hop*.35);
+     dot(-2,0,6,'#262321');dot(1,0,5,'#837363');
+     for(const i of [-1,1]){
+       poly([[0,i*2],[-3,i*6],[4,i*3]],'#43332c');
+       stroke(3,i*1.4,4,i*2.3,t.mode==='sleep'?'#342621':'#e2fa8e',1.5)
+     }
+     dot(5,0,1.3,'#edafa2');g.restore()
+   }
    this.lamps(c,s,l,w);
    for(const j of [-1,1])rect(9,j*w-2,6,4,'#161d20');
    this.dents(c,l,w);
    if(c.health<50)for(let i=0;i<4;i++){let t=(i*.25+(this.still?0:s.time))%1;dot(l-10-t*16,t*17-6,3+t*7,'#282828a0')}
    g.restore();
+   if(c.beep>s.time)sign(c.x,c.y-32,'MÖÖP','#f4d091',10);
    if(c.chief&&!c.officer)sign(c.x,c.y-47,'TED','#adcde0',10)
  }
  updateAtmosphere(s,dt){
@@ -940,6 +955,15 @@ class View{
    if(!oldTown){
      for(const [i,b] of s.buildings.entries()){
        this.building(b,i,p,target);
+       if(b.pass||b.secret){
+         const y=b.pass||b.secret,h=b.pass?46:18;
+         rect(b.x,y-h,b.w,h*2,'#243035');
+         for(const side of [-1,1]){
+           stroke(b.x,y+side*(h-4),b.x+b.w,y+side*(h-4),'#8fa49d',2);
+           for(let x=b.x+12;x<b.x+b.w;x+=30)rect(x,y+side*(h-9),12,3,'#eab563')
+         }
+         if(b.pass)sign(b.x+b.w/2,y-20,'P  /  DECK 01   ↔','#84dfd9',11)
+       }
        if(b.nightPass){
          rect(b.x,b.nightPass-46,b.w,92,'#353e40');
          stroke(b.x,b.nightPass-43,b.x+b.w,b.nightPass-43,'#d9af61',4);
@@ -986,6 +1010,7 @@ class View{
    this.people(game,c);
    for(const v of s.criminals)if(this.visible(v.x,v.y,45))this.person(v);
    MC.Night.draw(g,this,game);MC.Encounters.draw(g,this,game);
+   MC.Life.draw(g,this,game);MC.Campaign.draw(g,this,game);MC.Calls.draw(g,this,game);
    g.fillStyle='rgba(10,22,39,'+(.04+.31*night)+')';g.fillRect(this.cx-hw,this.cy-hh,hw*2,hh*2);
    for(const [x,y] of skyLights)if(this.visible(x,y)){
      g.globalAlpha=.26+.74*night;glow(x+8,y-10,133,'#ffc2756e');glow(x+8,y-10,29,'#ffcd8391');g.globalAlpha=1
@@ -1036,8 +1061,8 @@ class View{
        rect(x-6,y-14,12,4,'#372514');for(const k of [-9,8])rect(x+k,y-9,3,18,'#edca80')
      }
      g.strokeStyle='#ffd880';g.lineWidth=2.5;g.setLineDash([10,6]);g.lineDashOffset=-t*17;
-     g.beginPath();g.arc(x,y,41+Math.sin(t*3)*2,0,TAU);g.stroke();g.setLineDash([]);
-     sign(x,y-60,target.label.toUpperCase(),'#ffd280',14)
+     g.beginPath();g.arc(x,y,27+Math.sin(t*3)*1.5,0,TAU);g.stroke();g.setLineDash([]);
+     if(distance(p,target)>70)sign(x,y-43,target.label.toUpperCase(),'#ffd280',11)
    }
    if(s.pressure>0){
      const y=p.y+(c?58:33);
@@ -1054,7 +1079,7 @@ class View{
      const touch=document.body.classList.contains('touch'),portrait=h>w;
      const lx=clamp(x,38,w-38),ly=clamp(y,portrait?158:103,h-(touch?(portrait?Math.min(h*.38,320):Math.min(183,h*.46)):95));
      if(Math.abs(x-lx)+Math.abs(y-ly)>40){
-       g.save();g.translate(lx,ly);g.rotate(Math.atan2(y-ly,x-lx));dot(0,0,17,'#111817ee');poly([[-7,-9],[12,0],[-7,9],[-3,0]],'#ffcb62');g.restore()
+       g.save();g.translate(lx,ly);g.rotate(Math.atan2(y-ly,x-lx));dot(0,0,13,'#111817ee');poly([[-7,-9],[12,0],[-7,9],[-3,0]],'#ffcb62');g.restore()
      }
    }
    if(!still&&this.snow>.01){
@@ -1100,8 +1125,9 @@ class View{
    if(s.wanted&&s.trace&&s.searching){
      const t=s.trace;g.save();g.setLineDash([7/z,4/z]);g.beginPath();
      g.arc(t.point.x,t.point.y,50+340*s.heat/MC.Pursuit.duration[t.level],0,TAU);
-     g.strokeStyle='#ffb574';g.lineWidth=1.8/z;g.stroke();g.restore();dot(t.point.x,t.point.y,4/z,'#ffb574')
+     g.fillStyle='#f8965524';g.fill();g.strokeStyle='#ffb574';g.lineWidth=1.8/z;g.stroke();g.restore();dot(t.point.x,t.point.y,4/z,'#ffb574')
    }
+   for(const v of MC.Life.patrols(s))dot(v.x,v.y,3.5/z,'#8dd5ff');
    for(const b of s.barriers)txt('×',b.x,b.y,22/z,'#ff8355');
    if(s.chopper&&!s.chopper.fall)txt('H',s.chopper.x,s.chopper.y,14/z,'#a4d8ff','Arial');
    for(const v of s.police)if(v.active&&!v.out){
@@ -1140,7 +1166,8 @@ class View{
        sign(q.x,q.y-194,q.label.toUpperCase(),'#f7cf86',detail?76:168);
        dot(q.x,q.y,35,'#f7cf86')
      }
-     for(const [x,y,k] of [[817,390,'MARKT'],[2350,348,'BAHNHOF'],[1180,1370,'WERKHOF'],[2030,2140,'HAFEN']])sign(x,y,k,'#fbebd0',134);
+     for(const [x,y,k] of [[736,390,'DOWNTOWN'],[1660,155,'BANKEN'],[2490,348,'BAHNHOF'],[1180,1370,'WERKHOF'],[1180,2120,'CLUBMEILE'],[2620,2170,'HAFEN'],[4790,2160,'ZÜRICHSEE'],[7110,703,'DOSENWERK']])sign(x,y,k,'#fbebd0',detail?62:109);
+     for(const [x,y,w,h] of MC.Life.hideouts)sign(x+w/2,y+h/2,'P','#92dacc',detail?54:86);
      for(const v of s.cars)if(v.active&&!v.traffic&&v.type!==8)rect(v.x-17,v.y-10,34,20,'#b0d4c3')
    }
    MC.Night.map(g,game,z,full);

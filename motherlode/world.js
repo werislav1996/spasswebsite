@@ -1,5 +1,5 @@
 const MineWorld = (() => {
-  const { regions, ores, sites } = typeof module !== 'undefined' ? require('./content.js') : MineData;
+  const { regions, ores, sites, strata } = typeof module !== 'undefined' ? require('./content.js') : MineData;
   const WIDTH = 128,
     CHUNK = 24,
     FLOOR = 1800,
@@ -10,7 +10,7 @@ const MineWorld = (() => {
     SEAL = -4;
   const gears = [59, 69, 64]; // activation order
   const key = (x, y) => y * WIDTH + x;
-  const region = (y) => regions.findLastIndex((r) => r[0] <= Math.max(y, 0));
+  const region = (y) => strata.findLast((i) => regions[i][0] <= Math.max(y, 0));
   function hash(seed, x, y) {
     let n = seed ^ Math.imul(x, 374761393) ^ Math.imul(y, 668265263);
     n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -21,6 +21,23 @@ const MineWorld = (() => {
   }
   function chamber(x, y) {
     return sites.findIndex(([sx, sy]) => Math.abs(x - sx) <= 2 && y >= sy - 3 && y < sy);
+  }
+  // Seeded cavities span chunk boundaries. Only carve additional air so existing paths stay usable.
+  function basin(seed, y) {
+    const band = Math.floor(y / 32),
+      z = region(y);
+    if (![9, 10, 11, 12, 13].includes(z)) return null;
+    const centre = band * 32 + 16;
+    if (Math.abs(y - centre) > 4) return null;
+    const x = 48 + Math.floor(hash(seed, band, 720) * 34);
+    const radius = z === 11 ? 6 : Math.round(11 * Math.sqrt(1 - ((y - centre) / 5) ** 2));
+    return { x, centre, radius, z };
+  }
+  function pool(seed, x, y) {
+    const b = basin(seed, Math.floor(y));
+    return b && (b.z === 10 || b.z === 12) && y >= b.centre && Math.abs(Math.floor(x) - b.x) <= b.radius
+      ? b.z
+      : 0;
   }
   class World {
     constructor(state) {
@@ -36,6 +53,8 @@ const MineWorld = (() => {
       for (let y = start; y < start + CHUNK; y++) {
         veins.clear(); // Ore eligibility can change within a two-row vein.
         const r = region(y),
+          room = basin(seed, y),
+          danger = 0.015 + strata.indexOf(r) * 0.002,
           available = ores.filter((o) => o.from <= y && y <= o.to);
         const total = available.reduce((sum, o) => sum + o.rate, 0);
         const sx = shaft(seed, y);
@@ -50,7 +69,8 @@ const MineWorld = (() => {
             Math.sin(y * 0.18 + x * 0.52 + (seed % 19));
           if (
             y > 9 &&
-            (cave > 2.19 || (y % 64 > 16 && y % 64 < 42 && (x === sx || (y % 64 >= 39 && Math.abs(x - sx) < 7))))
+            (cave > 2.19 ||
+              (y % 64 > 16 && y % 64 < 42 && (x === sx || (y % 64 >= 39 && Math.abs(x - sx) < 7))))
           )
             tile = AIR;
           else {
@@ -62,8 +82,11 @@ const MineWorld = (() => {
               veins.set(v, available.find((o) => (t -= o.rate) < 0)?.id ?? 0);
             }
             if (a < 0.105 || (hash(seed + 5, vx, vy) < 0.33 && b < 0.61)) tile = veins.get(v);
-            if (y > 10 && hash(seed + 4, x, y) < 0.015 + r * 0.003) tile = 10_000 + r;
+            if (y > 10 && hash(seed + 4, x, y) < danger) tile = 10_000 + r;
           }
+          if (room && Math.abs(x - room.x) <= room.radius) tile = AIR;
+          if (room && Math.abs(x - room.x) === room.radius + 1 && tile !== AIR && b < 0.55)
+            tile = 27 + (r - 9);
           if (y < 8 && x === 64) tile = [ROCK, 1, 0, ROCK, 2, 12, ROCK, 1][y];
           if (chamber(x, y) >= 0) tile = AIR;
           if (y >= CORE - 5 && y < CORE && Math.abs(x - 64) < 10) tile = AIR;
@@ -88,6 +111,24 @@ const MineWorld = (() => {
       this.state.dug.add(key(x, y));
     }
   }
-  return { World, WIDTH, CHUNK, FLOOR, CORE, AIR, WALL, ROCK, SEAL, gears, key, hash, region, shaft, chamber };
+  return {
+    World,
+    WIDTH,
+    CHUNK,
+    FLOOR,
+    CORE,
+    AIR,
+    WALL,
+    ROCK,
+    SEAL,
+    gears,
+    key,
+    hash,
+    region,
+    shaft,
+    chamber,
+    basin,
+    pool,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = MineWorld;

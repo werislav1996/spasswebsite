@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>MARTIN &amp; TED – Die Jagd nach der goldenen Dose</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Dreidimensionale Spielwelt"></canvas>
+    <main id="garden">
+      <div class="brand">
+        <h1 aria-label="MARTIN & TED">
+          <span class="title">MARTIN</span
+          ><span class="second"><b>&amp;</b><span class="title">TED</span></span>
+        </h1>
+        <div class="ribbon"><span>Die Jagd nach der goldenen Dose</span></div>
+      </div>
+      <div class="start">
+        <button data-do="new" class="primary">
+          <i data-icon="new"></i>Neues Abenteuer<i data-icon="play"></i>
+        </button>
+        <button data-do="continue"><i data-icon="continue"></i>Fortsetzen<i data-icon="play"></i></button>
+      </div>
+      <nav id="tools" aria-label="Garten"></nav>
+      <button data-do="back" class="round top left" title="Zurück" aria-label="Zurück zum Spielekatalog">
+        <i data-icon="back"></i>
+      </button>
+      <button data-do="sound" class="round top right" title="Ton" aria-label="Ton umschalten">
+        <i data-icon="sound"></i>
+      </button>
+    </main>
+    <div id="hud" hidden>
+      <div id="health"></div>
+      <div id="score"></div>
+      <div id="region"></div>
+      <div id="message" role="status"></div>
+      <div id="pickup"></div>
+      <div id="enemy"></div>
+      <div id="prompt"></div>
+      <div id="ability"></div>
+      <div id="touch">
+        <button data-do="pause" class="round"><i data-icon="pause"></i></button>
+        <button data-do="map" class="round"><i data-icon="worlds"></i></button>
+        <div id="stick"><i></i></div>
+        <div id="pad"></div>
+      </div>
+    </div>
+    <section id="overlay" hidden></section>
+    <div id="bubble" hidden></div>
+    <div id="boot">Auf nach TEDLAND …</div>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../assets/audio/scene.js"></script>
+    <script src="../last-boarding/mobility.js"></script>
+    <script src="atlas.js"></script>
+    <script src="course.js"></script>
+    <script src="adventure.js"></script>
+    <script src="models.js"></script>
+    <script src="scenery.js"></script>
+    <script src="stage.js"></script>
+    <script src="rooms.js"></script>
+    <script src="diorama.js"></script>
+    <script src="sound.js"></script>
+    <script src="arcade.js"></script>
+    <script src="interface.js"></script>
+    <script src="game.js"></script>
+  </body>
+</html>

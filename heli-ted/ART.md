@@ -15,7 +15,11 @@ Create an original widescreen 16:9 full bleed browser game cover illustration, l
 
 Draw a stunning widescreen 16:9 full-bleed title-screen background for an original side-view arcade military action game. NO TEXT. No UI. No logo. No helicopters, aircraft or people, as these are animated separately. Highly polished hand inked comic book key art with confident dark contour lines, bold cel shading, crisp graphic details, dramatic scale, early 2000s arcade game aesthetic. Main character is General Ted, grumpy round gray British shorthair cat from reference, gray fur, same short-nosed stern jowly face, red cloth headband blowing to the right, tactical black mirrored aviator goggles reflecting orange, olive green commando vest with ammo belt and small Swiss patch, holding a huge exaggerated detailed arcade Gatling gun in his two cat paws, barrels pointing diagonally to lower left. Waist up low angle heroic portrait anchored entirely in RIGHT HALF IN FOREGROUND, his face at x=77%, y=45%, ears at 19% from top, lower body cut off bottom, big imposing silhouette. The entire left 50% is atmospheric darker negative space for a menu to be superimposed later, with a low dark airfield hangar silhouette, chain fence, runway lights and a control tower. Behind him a wide view of a Swiss alpine mountain airbase and runway at sunset with a glowing yellow sun just above the horizon at x=55%, evening sky with layered warm vermilion and amber streaks of clouds high in the sky, jagged backlit snow capped peaks mid distance, dark teal shadows, glowing dust. Screenprint textures. Strong contrast. No vignetting, no rectangles, no lettering anywhere.
 
-## Schauplätze
+## Schauplätze im Arcade-Update
+
+Die folgende Bildliste dokumentiert die ursprünglichen Vorlagen. Die aktuelle Reihenfolge der Missionen steht in `data.js`. Das Feld `maps[].art` verweist auf die Nummer der Hintergrunddatei. `HeliRenderer.scenery` ergänzt je nach Mission Hochhäuser, Bahnstrecke, Strasse und Ölplattformen. `convoy` zeichnet Zugwagen und Lieferfahrzeuge. Menüausrüstung, Waffenmodelle, bewegliche Bosskerne und Effekte entstehen auf dem Canvas. Die Bilder und die Porträts bleiben lokal.
+
+## Ursprüngliche Hintergrundbilder
 
 Die vier Motive jeder Vorlage wurden zeilenweise von links oben nach rechts unten getrennt. Sie liegen unter `heli-ted/art/sector-1.webp` bis `heli-ted/art/sector-12.webp`.
 

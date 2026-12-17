@@ -235,3 +235,78 @@ nav button.active:after,#choices button.active:after{content:'›';position:abso
 #pad #horn{right:calc(4% + 147px);bottom:calc(6% + 11px);height:43px;width:43px;color:#ffda91}
 .touch #radio{bottom:calc(6% + 184px);font-size:13px}
 @media(max-height:500px){#pad #horn{right:calc(4% + 125px)}.touch #radio{bottom:calc(6% + 153px);font-size:11px}}
+
+/* Waterfront title screen */
+#menu:before{background-size:cover;background-position:center;background-repeat:no-repeat;filter:saturate(.97) contrast(1.05);background-image:linear-gradient(90deg,#07171e 0%,#07171e80 23%,transparent 49%),linear-gradient(#14396760,transparent 39%),url(crew.png)}
+#waterfront{position:absolute;pointer-events:none;bottom:0;left:0;width:100%;height:26%;opacity:.9;mask-image:linear-gradient(to right,black 8%,#0009 32%,transparent 70%)}
+#menu header,#menu footer,#cover{z-index:1}
+#cover{width:min(35vw,470px);top:49%;transform:translateY(-46%)}
+#cover .issue{font-size:clamp(10px,1vw,15px);white-space:nowrap}
+h1{width:max-content;font-size:min(7.42vw,12.1vh);margin:1.8vh 0 3.4vh;letter-spacing:-.018em;color:#fff1cf;text-shadow:3px 4px #0a151a,5px 6px #ad472f,7px 8px #090e10}
+h1 span{background:#ffc05f;color:#102027;box-shadow:3px 3px #081116,6px 6px #b24b33}
+nav>button{min-width:90%;font-size:clamp(19px,min(2.35vw,3.75vh),36px)}
+nav .extras{display:flex;flex-wrap:wrap;align-items:center;max-width:100%;gap:5px 7px;margin-top:1.5vh}
+nav .extras button{min-width:0;text-transform:uppercase;font:700 clamp(11px,min(1.12vw,1.85vh),17px)/1.1 var(--type);padding:.69em .79em;letter-spacing:.05em}
+nav .extras button:before{border:1px solid #d6dcb544;border-left:3px solid #b36846;background:#0e1b22ef}
+nav .extras button.active:before{background:var(--gold)}
+nav .extras button.active:after{display:none}
+#loading{position:fixed;inset:0;z-index:9;pointer-events:none;display:flex;align-items:end;padding:8%;background:linear-gradient(0deg,#07171e,transparent 57%),url(crew.png) center/cover;animation:loadOut .87s ease-in forwards}
+#loading.harbour{background-image:linear-gradient(0deg,#07171e,transparent 57%),url(hafen.png)}
+#loading div{font:italic clamp(44px,7vw,112px)/1 var(--cond);text-transform:uppercase;text-shadow:3px 4px #0e1822}
+#loadText{display:block;color:var(--gold);font:700 16px/2 var(--type);letter-spacing:.12em}
+@keyframes loadOut{0%,47%{opacity:1}100%{opacity:0}}
+#district{right:var(--gap);bottom:calc(var(--gap) + 100px);font:italic clamp(19px,2.7vw,38px) var(--cond);text-transform:uppercase;color:#f4d397;text-shadow:2px 2px #111,0 0 9px #10181d}
+#info,#status,#talk,#news,#toast:not(:empty),#hint:not(:empty),#alarm:not(:empty){pointer-events:none}
+#area{max-width:clamp(127px,14vw,206px);font-size:11px;letter-spacing:.025em}
+#info{width:clamp(235px,30vw,414px);padding:9px 12px}
+#objective{font-size:clamp(17px,1.53vw,23px)}
+#chapter,#meters{font-size:12px;letter-spacing:.04em}
+#status{right:calc(var(--gap) + 150px);font-size:20px}
+#talk{animation:messageIn .24s ease-out}
+#phoneKey{color:#ffcd79}
+#phoneKey.ring{animation:ring .35s ease-in-out 6 alternate}
+@keyframes ring{to{transform:rotate(-9deg);background:#945022}}
+@keyframes messageIn{from{opacity:0;translate:0 12px}to{opacity:1;translate:0 0}}
+#panel:is([data-dialog=stats],[data-dialog=missions]) #bodyText{font:14px/1.6 var(--type);height:min(45vh,495px);overflow:auto;touch-action:pan-y;padding:6px 14px;background:#08141a66;border-left:3px solid var(--gold)}
+#panel[data-dialog=phone] #choices{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#panel[data-dialog=phone] #choices button{width:100%;font-size:19px;padding:.63em .7em}
+#panel[data-dialog=phone] #choices button.active:after{display:none}
+#panel[data-dialog=offer] .issue,#panel[data-dialog=phone] .issue{letter-spacing:.08em}
+@media(max-width:980px) and (orientation:landscape){
+ #cover{width:40vw}nav .extras{gap:4px}nav .extras button{padding:.64em .56em}
+ #info{max-width:39vw}
+}
+@media(max-height:545px) and (orientation:landscape){
+ #cover{top:51%;width:41vw}h1{margin:1.5vh 0 2vh;font-size:min(7vw,11vh)}
+ #cover .issue{display:none}nav>button{font-size:4.65vh;min-width:78%}
+ nav .extras{margin-top:.65vh}nav .extras button{font-size:clamp(10px,2.7vh,13px)}
+ #info{padding:5px 8px;width:36vw}#objective{font-size:15px}#chapter,#meters{font-size:10px}
+ #status{right:121px;font-size:15px}#area{max-width:80px;font-size:9px}
+ #district{bottom:auto;top:64px;max-width:34%;text-align:right}
+ #context{max-width:38vw;top:94px}#talk{width:min(48vw,400px)}
+ #hud.inside #context{top:auto}
+}
+@media(orientation:portrait){
+ #menu:before{background-image:linear-gradient(0deg,#07171e,transparent 28%),url(crew.png);top:6vh}
+ #cover{width:86vw;left:8vw;top:auto;bottom:8dvh;transform:none}
+ #cover .issue{display:none}h1{font-size:min(14vw,6.5dvh);margin:0 0 2.1vh}
+ nav>button{font-size:min(6vw,2.7dvh);min-width:86%;padding:.32em .8em}
+ nav .extras{gap:5px;margin-top:1vh}nav .extras button{font-size:clamp(10px,2.94vw,15px);padding:.77em .71em}
+ #waterfront{height:26%;mask-image:linear-gradient(transparent,#000 32%)}
+ #status{right:auto;font-size:15px}#info{padding:5px 8px;width:calc(100% - 16px);max-width:none}
+ #objective{font-size:16px}#chapter,#meters{font-size:10px}#area{max-width:99px;font-size:9px}
+ #district{bottom:auto;top:22%;max-width:66%}
+ #context{max-width:80vw}#panel[data-dialog=phone] #choices button{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ #loading{display:none}#talk,#phoneKey.ring{animation:none}#district{display:none}
+}
+
+/* Keep the secondary navigation in two rows, independent of installed fonts. */
+nav .extras{display:grid;width:90%;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+nav .extras button{grid-column:span 2;text-align:center;white-space:nowrap;padding:.72em .25em}
+nav .extras button:nth-child(n+4){grid-column:span 3}
+@media(orientation:landscape){nav .extras button{font-size:clamp(9px,min(1.04vw,1.8vh),15px)}}
+@media(orientation:portrait){nav .extras{width:88vw}#cover{bottom:9dvh}nav .extras button{font-size:clamp(10px,2.82vw,15px)}}
+@media(max-width:750px) and (orientation:landscape){nav .extras{width:47vw}nav .extras button{font-size:min(1.53vw,12px)}}
+@media(max-height:355px) and (orientation:landscape){#cover{top:53%}nav .extras{gap:3px}nav .extras button{padding:.54em .12em}h1{font-size:9.8vh}}

@@ -1,3 +1,4 @@
+import { dialogueCues } from './dialogue.js';
 import { voices } from './cues.js';
 import { media } from './media.js';
 import { weapons } from './weapons.js';
@@ -19,7 +20,9 @@ export function sound(g) {
     next = 0,
     listener,
     lastEngine = 0;
-  let dialogue, voice, pending, mouth;
+  const reels = {};
+  const rates = { Ted: 0.96, Martin: 1, Owen: 1.035, Baker: 0.9, Cole: 1.08 };
+  let voice, pending, mouth;
   function silence() {
     if (voice) {
       voice.stop();
@@ -28,19 +31,21 @@ export function sound(g) {
     pending = null;
   }
   function speak(line) {
-    if (!g.opts.voices || g.fast || !voices[line]) return;
-    if (!dialogue) {
+    const reel = dialogueCues[line] ? 'squad' : 'voices';
+    const cue = dialogueCues[line] || voices[line];
+    if (!g.opts.voices || g.fast || !cue) return;
+    silence();
+    if (!reels[reel]) {
       pending = line;
       return;
     }
-    silence();
-    const [offset, duration] = voices[line],
+    const [offset, duration] = cue,
       speaker = line.split('|')[0],
       radio = ['Funker', 'Cole', 'Offizier'].includes(speaker);
     const n = (voice = ctx.createBufferSource()),
       gain = ctx.createGain();
-    n.buffer = dialogue;
-    n.playbackRate.value = speaker === 'Ted' ? 0.96 : speaker === 'Martin' ? 1 : 1.04;
+    n.buffer = reels[reel];
+    n.playbackRate.value = rates[speaker] || 1.04;
     gain.gain.value = 0.97;
     n.connect(gain);
     if (radio) {
@@ -69,16 +74,17 @@ export function sound(g) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!Context) return;
     ctx = new Context();
-    media
-      .voices()
-      .then((b) => ctx.decodeAudioData(b))
-      .then((decoded) => {
-        dialogue = decoded;
-        if (pending && g.playing) speak(pending);
-      })
-      .catch(() => {
-        pending = null;
-      });
+    for (const reel of ['voices', 'squad']) {
+      media[reel]()
+        .then((b) => ctx.decodeAudioData(b))
+        .then((decoded) => {
+          reels[reel] = decoded;
+          if (pending && g.playing && g.s.dialog?.until > g.s.t) speak(pending);
+        })
+        .catch(() => {
+          /* The subtitles still work if a reel is unavailable. */
+        });
+    }
     bus = ctx.createGain();
     bus.gain.value = g.opts.volume / 100;
     const limiter = ctx.createDynamicsCompressor();
@@ -221,7 +227,8 @@ export function sound(g) {
     play(noise, 2.6, 0.76, pos, 1.8, 382);
     tone(46, 1.65, 1.1, 'sine', 0, pos);
     tone(68, 0.88, 0.77, 'triangle', 0.03, pos);
-    if (listener && dist(listener, pos) < 10) {
+    if (!g.fast && listener && dist(listener, pos) < 10) {
+      filter.frequency.cancelScheduledValues(ctx.currentTime);
       filter.frequency.setTargetAtTime(430, ctx.currentTime, 0.015);
       filter.frequency.setTargetAtTime(18000, ctx.currentTime + 0.7, 0.52);
       tone(2200, 1.28, 0.022);
@@ -255,8 +262,8 @@ export function sound(g) {
     listener = p;
     const sea = !s || p.z > -130,
       driving = s?.mount === 'rear',
-      combat =
-        s && ((s.ch === 4 && !s.step) || (s.ch === 8 && s.step === 1) || s.t - s.lastHit < 5 || s.ch === 1);
+      intensity = s?.movie === 'intro' ? clamp((s.filmTime - 11) / 14) : s?.tension || 0,
+      combat = intensity > 0.54;
     const closing = s?.movie === 'outro' || s?.movie === 'relief';
     bus.gain.setTargetAtTime(((muted ? 0.24 : 1) * g.opts.volume) / 100, t, 0.09);
     bed.vol.setTargetAtTime(sea ? 0.13 + 0.056 * Math.sin(t * 1.61) : 0.001, t, 0.7);
@@ -265,15 +272,21 @@ export function sound(g) {
     motor.vol.setTargetAtTime(driving ? 0.105 : s?.ch === 0 ? 0.082 : 0.001, t, 0.2);
     motor.node.frequency.setTargetAtTime(driving ? 73 + Math.sin(s.drive * 0.18) * 11 : 42, t, 0.14);
     rumble.vol.setTargetAtTime(combat ? 0.066 : 0.01, t, 0.5);
-    music.gain.setTargetAtTime(g.opts.music ? (closing ? 0.26 : 0.68) : 0, t, 0.38);
+    const underSpeech = s?.dialog?.until > s?.t ? 0.48 : 1;
+    const volume = closing ? 0.31 : s?.quiet ? 0.14 : 0.46 + 0.26 * intensity;
+    music.gain.setTargetAtTime(g.opts.music ? volume * underSpeech : 0, t, 0.29);
     if (t > next) {
-      next = t + (combat && !closing ? 0.39 : 0.82);
+      next = t + (closing ? 0.93 : 0.82 - intensity * 0.46);
       const base = [73.42, 65.41, 58.27, 65.41, 73.42, 87.31, 82.41, 65.41][Math.floor(beat / 4) % 8];
       if (!(beat % 4)) {
         tone(base, 4.8, 0.085, 'triangle', 0, null, true);
         tone(base * 1.5, 4.1, 0.06, 'sine', 0, null, true);
       }
       if (combat && !closing) {
+        if (intensity > 0.84) {
+          tone(base * 3, 0.47, 0.04, 'triangle', 0.17, null, true);
+          tone(base * 0.5, 0.7, 0.12, 'sine', 0, null, true);
+        }
         tone(base * 0.72, 0.34, 0.18, 'triangle', 0, null, true);
         tone(base * 2, 0.7, 0.045, 'triangle', 0.12, null, true);
       } else tone(base * [2, 3, 4, 3, 2, 2.5, 3, 4][beat % 8], 2.8, 0.042, 'sine', 0, null, true);
@@ -300,11 +313,15 @@ export function sound(g) {
       for (const x of levels) rms += x * x;
       return clamp(Math.sqrt(rms / levels.length) * 7.5);
     },
+    duration(line) {
+      const cue = dialogueCues[line] || voices[line];
+      return cue ? cue[1] / (rates[line.split('|')[0]] || 1.04) : 0;
+    },
     start,
     speak,
     silence,
     get ready() {
-      return !!dialogue;
+      return !!reels.voices && !!reels.squad;
     },
     shot,
     ping,
@@ -313,6 +330,9 @@ export function sound(g) {
     update,
     sample,
     radio,
+    signal() {
+      for (let j = 0; j < 5; j++) tone(j === 4 ? 930 : 740, 0.135, 0.055, 'sine', j * 0.22);
+    },
     hit: (critical) => play(hits[+critical], 0.24),
     cue: (name) => {
       if (!g.fast) foley?.cue(0, name);

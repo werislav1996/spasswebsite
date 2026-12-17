@@ -90,5 +90,35 @@ const Radio = [
     [3, 'Sternenkaviar wird pro Korn versteuert.'],
     [1, 'Vielleicht finden wir hier unten sogar meinen Bürostuhl.'],
   ],
+  [
+    [3, 'Das sind Flossenabdrücke. Der ganze Schwarm ist in derselben Sekunde versteinert.'],
+    [0, 'Martin, heb mir den flachen Stein auf. Ich will wissen, wie gross der Fisch war.'],
+    [2, 'Hinter den Rippen liegen Hohlräume. Mit Sonar siehst du sie auf der Karte.'],
+    [1, 'Der Stein im Frachtraum hat eben mit der Schwanzflosse gewackelt.'],
+  ],
+  [
+    [1, 'Wasser bis zur Kabine! Die Ketten paddeln, der Kühler jubelt.'],
+    [3, 'Die Druckblasen stossen dich zurück. Unter Wasser zieht der Antrieb langsamer.'],
+    [0, 'Ruhe. Ich höre etwas. Es kratzt von innen am Berg.'],
+    [2, 'Die Perlen wachsen am Ufer. Pass auf die Druckwellen auf.'],
+  ],
+  [
+    [3, 'Labor 07 funkt wieder. Das Gebäude ist seit dreissig Jahren leer.'],
+    [2, 'Die Drohnen folgen der Wärme deines Motors.'],
+    [1, 'Eine Tasse auf dem Schreibtisch. Der Kaffee dampft noch.'],
+    [0, 'Ich übernehme die Nachtschicht am Funk. Weck mich bei jedem Pieps.'],
+  ],
+  [
+    [2, 'Glutbecken! Im flüssigen Gestein reicht selbst der beste Kühler nur kurz.'],
+    [1, 'Der Boden atmet. Ich glaube, wir bohren durch einen riesigen Blasebalg.'],
+    [0, 'Ich habe mein Kissen neben das Mikrofon gelegt. Geh weiter.'],
+    [3, 'Die Kammern pumpen im Takt des Signals. Wer treibt diese Maschine an?'],
+  ],
+  [
+    [3, 'Der Sternenkompass findet keinen Norden. Martin, hier ist der Himmel unter uns.'],
+    [0, 'Das ist die andere Seite der Quelle! Sag dem Mond, er soll die nächste Lieferung einpacken.'],
+    [2, 'Phasenjäger gehen durch Fels. Schalte den Schild rechtzeitig ein.'],
+    [1, 'Ich sehe die Alpen durch ein Loch im Boden. Von oben.'],
+  ],
 ];
 if (typeof module !== 'undefined') module.exports = Radio;

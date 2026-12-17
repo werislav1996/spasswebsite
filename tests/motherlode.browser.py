@@ -60,7 +60,7 @@ def keyboard(page):
         click(page, action)
         expect(page.locator("#panel")).to_be_visible()
         if action == "ores":
-            assert page.locator("#body canvas").count() == 27
+            assert page.locator("#body canvas").count() == 32
         page.keyboard.press("Escape")
     click(page, "new")
     ready(page)
@@ -89,9 +89,14 @@ def keyboard(page):
     ready(page)
     assert int(page.locator("#account strong").last.inner_text().split()[0]) >= 5
     shot(page, "stollen")
+    page.keyboard.press("m")
+    expect(page.locator("#survey")).to_be_visible()
+    shot(page, "tiefenkarte")
+    click(page, "close")
     page.keyboard.down("w")
     page.wait_for_function("document.querySelector('#account strong:last-child').innerText === '0 m'")
     page.keyboard.up("w")
+    expect(button(page, "interact")).to_be_visible()
     expect(button(page, "interact")).to_contain_text("Tankstelle")
     page.keyboard.press("e")
     click(page, "fuel:0")
@@ -100,9 +105,14 @@ def keyboard(page):
     click(page, "close")
     for key, title in [("a", "Werkstatt"), ("a", "Rohstoffhandel")]:
         page.keyboard.down(key)
-        expect(button(page, "interact")).to_contain_text(title)
+        page.wait_for_function("""title => {
+          const el = document.querySelector('#interact');
+          return !el.hidden && el.textContent.includes(title);
+        }""", arg=title)
         page.keyboard.up(key)
+        expect(button(page, "interact")).to_contain_text(title)
         page.keyboard.press("e")
+        expect(page.locator("#caption")).to_contain_text(title)
         if title == "Werkstatt":
             click(page, "part:3")
             click(page, "upgrade:3")
@@ -131,9 +141,9 @@ def keyboard(page):
 
 
 def stations(page):
-    for i in range(3, 7):
+    for i in range(3, 9):
         enter_fixture(page, f"""
-          s.x=Mining.stations[{i}][0]+.5;s.money=5000;s.found[0]=1;
+          s.x=Mining.stations[{i}][0]+.5;s.money=50000;s.found[0]=1;s.hp=63;
           s.stats.max=50;s.beacons=[[64.5,50]];g.world.clear(64,49);
         """)
         page.keyboard.press("e")
@@ -146,13 +156,63 @@ def stations(page):
             expect(page.locator("#body")).to_contain_text("Notfalltransporter × 1")
         if i == 5:
             expect(page.locator("#body")).to_contain_text("Goldenes Dosenstück VII")
+            click(page, "insure")
+            click(page, "order:0")
+            expect(page.locator("#body")).to_contain_text("Versichert")
+            expect(button(page, "order:-1")).to_be_visible()
         if i == 6:
+            click(page, "install:0")
             click(page, "travel:0")
             expect(page.locator("#guide")).to_contain_text("Schild")
             expect(page.locator("#account strong").last).to_contain_text("50 m")
+            page.keyboard.press("e")
+            click(page, "repair")
+            click(page, "returnLift")
+            expect(button(page, "interact")).to_contain_text("Tankstelle")
+        elif i == 7:
+            click(page, "repair")
+            expect(button(page, "repair")).to_be_disabled()
+            click(page, "close")
+        elif i == 8:
+            for v in (1, 2, 0):
+                click(page, f"rig:{v}")
+                click(page, f"equip:{v}")
+                expect(button(page, f"equip:{v}")).to_be_disabled()
+                page.wait_for_timeout(200)
+                shot(page, f"hangar-{v}")
+            click(page, "close")
+            assert stored(page)["fleet"] == [1, 1, 1]
         else:
             click(page, "close")
-    print("Research, supply, missions, depth relay OK")
+    print("Research, supply, orders, insurance, depth relay, repair and hangar OK")
+
+
+def deep_mine(page):
+    enter_fixture(page, "s.money=0; s.hp=0; s.fuel=0; s.bag.fill(0); g.rescue('Test');")
+    expect(page.locator("#caption")).to_have_text("Bergungsbericht")
+    click(page, "close")
+    page.keyboard.press("e")
+    click(page, "relief")
+    expect(page.locator("#body")).to_contain_text("66 CHF")
+    click(page, "close")
+    assert stored(page)["debt"] == 66
+    enter_fixture(page, "s.x=70.5; s.y=70; s.stats.max=70;")
+    page.keyboard.press("e")
+    expect(page.locator("#body")).to_contain_text("Labor 07")
+    click(page, "close")
+    assert stored(page)["visited"][1] == 1
+    for depth in (432, 624, 752, 976, 2096):
+        enter_fixture(page, f"""
+          s.y={depth}; s.stats.max=s.y; s.won=1; s.shield=7; s.levels[5]=5;
+          s.x=Mining.basin(s.seed,s.y).x+.5; s.levels[14]=2; s.levels[8]=1;
+        """)
+        page.wait_for_timeout(250)
+        shot(page, f"kammer-{depth}")
+        page.keyboard.press("m")
+        expect(page.locator("#body")).to_contain_text("Sonar · 12 m")
+        expect(page.locator("#survey")).to_be_visible()
+        click(page, "close")
+    print("Relief, field logs, five new biomes and sonar OK")
 
 
 def final_scene(page):
@@ -209,10 +269,16 @@ def touch(page, width, height):
     hold("up", "document.querySelector('#account strong:last-child').innerText==='0 m'")
     button(page, "pause").tap()
     expect(page.locator("#caption")).to_have_text("Schicht angehalten")
+    button(page, "map").tap()
+    expect(page.locator("#survey")).to_be_visible()
+    assert page.locator("#body").evaluate("el=>el.scrollWidth<=el.clientWidth+1")
+    button(page, "close").tap()
+    expect(page.locator("#caption")).to_have_text("Schicht angehalten")
     print(f"Touch {width} x {height} OK")
 
 
 if __name__ == "__main__":
+    ThreadingHTTPServer.request_queue_size = 64
     server = ThreadingHTTPServer(("127.0.0.1", 0), Static)
     Thread(target=server.serve_forever, daemon=True).start()
     BASE = f"http://127.0.0.1:{server.server_port}/motherlode/"
@@ -225,13 +291,19 @@ if __name__ == "__main__":
                 page = browser.new_page(viewport={"width":width,"height":height},is_mobile=mobile,has_touch=mobile)
                 page.set_default_timeout(10000)
                 page.on("pageerror",lambda err: errors.append(str(err)))
+                page.on("requestfailed", lambda request: print("Request failed", request.url, request.failure))
                 page.on("response",lambda r: errors.append(r.url) if r.status >= 400 else None)
-                if mobile:
-                    touch(page,width,height)
-                else:
-                    keyboard(page)
-                    stations(page)
-                    final_scene(page)
+                try:
+                    if mobile:
+                        touch(page,width,height)
+                    else:
+                        keyboard(page)
+                        stations(page)
+                        deep_mine(page)
+                        final_scene(page)
+                finally:
+                    if errors:
+                        print(errors)
                 page.close()
             browser.close()
             assert not errors, errors

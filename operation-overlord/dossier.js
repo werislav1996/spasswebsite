@@ -1,0 +1,203 @@
+import { chapters, chapterNumber, order } from './campaign.js';
+
+// Indexed by stable save ID, displayed in campaign order.
+export const files = [
+  [
+    'Auf See',
+    'Vom Wasser aus ist nur die Böschung zu erkennen. Behalte Ted im Blick, bis die Rampe fällt.',
+    'Owen hielt seine Gurte hoch wie einen Sonntagsanzug. Ich habe mich dabei ertappt, dass ich auf seine Hände sah. Sie zitterten genau wie meine.',
+  ],
+  [
+    'Easy Red',
+    'Nutze die Stahligel als Deckung. Sammle die Männer am Kieswall und achte auf Verwundete.',
+    'Vom Boot aus sah der Strand schmal aus. Jetzt messe ich ihn in Atemzügen zwischen zwei Sperren.',
+  ],
+  [
+    'Am Kieswall',
+    'Cole ist beim Wrack abgeschnitten. Finde seinen Sender und öffne mit den Pionieren den Weg nach Westen.',
+    'Auf dem Kies lagen unsere Sachen durcheinander. In einer leeren Patronentasche fand ich einen trockenen Bleistift.',
+  ],
+  [
+    'Westhang',
+    'Folge der Leitung durch den Graben. Sichere die Karte und öffne dem Trupp den Weg zur Scharte.',
+    'Der Graben roch nach nasser Erde. Unter der Betondecke klangen unsere Schritte, als käme uns jemand entgegen.',
+  ],
+  [
+    'Posten Linde',
+    'Owen übernimmt das MG, wenn du absteigst. Rechts steht Coles Funkgerät, links liegen die Leuchtkugeln.',
+    'Eine Kerbe für jeden Gurt, sagt Owen. Auf dem Balken sind schon welche. Niemand weiss, wer sie gemacht hat.',
+  ],
+  [
+    'Küstenbatterie',
+    'Geh durch das Nebentor. Lege beide Geschütze still und schütze die Strasse aus der Luft.',
+    'Vor jedem Schuss zitterte der Zeiger über der Tür. Ich wollte den Augenblick hören, in dem er damit aufhört.',
+  ],
+  [
+    'Strasse nach Sainte-Luce',
+    'Am Heck hast du freie Sicht nach hinten. Schütze den zweiten Wagen bis zum Ortsschild.',
+    'Mason pfeift in jeder Linkskurve. Rechts hält er die Luft an. Ich fürchte, jetzt kenne ich das ganze Lied.',
+  ],
+  [
+    'Kirchplatz',
+    'Suche Linde hinter der Backstube. Gib vom Turm Entwarnung und begleite die Familie in den Pfarrhof.',
+    'In der Backstube stand noch ein Blech auf dem Tisch. Die kleinen Fingerabdrücke im Mehl führen zur Kellertür.',
+  ],
+  [
+    'Südlicher Brückenkopf',
+    'Halte beide Ufer im Blick. Gib den Wagen am Feldtelefon frei und decke die Nachhut vor dem Übergang.',
+    'Ich habe die Entfernung bis zum anderen Ufer abgeschritten. Cole hat mich gefragt, ob das Zählen hilft. Ich glaube schon.',
+  ],
+  [
+    'Das Landgut',
+    'Gib den Shermans eine Zufahrt. Melde die Stellung des Panzers und führe den Trupp durch den Garten.',
+    'Im Obstfeld liegt schon Licht auf den oberen Ästen. Ted hat mir einen Platz auf der niedrigen Mauer freigehalten.',
+  ],
+  [
+    'Güterbahnhof',
+    'Meide den Lichtkegel, stelle das Signal auf Halt und durchsuche den verschlossenen Wagen.',
+    'Von der Brücke aus wirkten die Schienen silbern. Jetzt höre ich sie nur noch. Der Zug ist näher, als wir dachten.',
+  ],
+  [
+    'Mühle und Deich',
+    'Schliesse die Notleitung an. Am Verteiler reicht der Strom für einen der beiden Wagen. Halte das Relais bis zur Antwort.',
+    'Das Papier wellt sich unter meiner Hand. Zwischen zwei Donnerschlägen kann ich im Hörer das Klicken vom anderen Ende der Leitung hören.',
+  ],
+];
+export function journal(s) {
+  if (!s) return '<p>Mit der ersten Überfahrt beginnt Martins Tagebuch.</p>';
+  const seen = s.journal || [s.ch];
+  return order
+    .filter((i) => seen.includes(i))
+    .reverse()
+    .map((i) => {
+      let entry = files[i][2];
+      if (i === 2 && s.rescued.baker)
+        entry += ' Baker läuft wieder. Der eine Stiefel hat jetzt zwei Schnürsenkel.';
+      if (i === 4 && s.delivery) entry += ' Drei Kerben sind von uns.';
+      if (i === 7 && s.rescued.family)
+        entry += ' Im Pfarrhof hat uns das kleine Mädchen die Tür aufgehalten.';
+      if (i === 8 && (s.flags.evacSafe || (s.bridgeCall && s.ch !== 8)))
+        entry += ' Erst als der Motor hinter uns verstummte, habe ich aufgehört zu zählen.';
+      if (i === 10 && s.rescued.waggon) entry += ' Das Klopfen hat aufgehört. Jetzt höre ich Stimmen.';
+      if (i === 11 && s.flags.power)
+        entry +=
+          s.flags.power === 'aid'
+            ? ' Ich habe die Sanitäter gerufen.'
+            : ' Ich habe mich für die Munitionskiste entschieden.';
+      return (
+        '<article class="entry"><h4>' +
+        chapterNumber(i) +
+        ' · ' +
+        files[i][0] +
+        '</h4><p>' +
+        entry +
+        '</p></article>'
+      );
+    })
+    .join('');
+}
+export function dossier(i) {
+  const [place, notes] = files[i];
+  return (
+    '<div class="dossier"><figure><img src="stills/' +
+    i +
+    '.jpg" alt="Spielszene aus ' +
+    chapters[i].name +
+    '"><figcaption>' +
+    place +
+    '</figcaption></figure><p>' +
+    notes +
+    '</p></div>'
+  );
+}
+
+// Stylised operations overlay. The schematic coast is a visual index, not a scale survey.
+export function operationsMap(canvas) {
+  const c = canvas.getContext('2d');
+  let last = -Infinity;
+  return (t) => {
+    if (t >= last && t - last < 50) return;
+    last = t;
+    c.clearRect(0, 0, 820, 490);
+    c.fillStyle = '#0c1c20a6';
+    c.fillRect(0, 0, 820, 490);
+    c.strokeStyle = '#e0d9ae36';
+    c.lineWidth = 1;
+    c.beginPath();
+    for (let i = 0; i <= 820; i += 41) {
+      c.moveTo(i, 0);
+      c.lineTo(i, 490);
+      c.moveTo(0, i);
+      c.lineTo(820, i);
+    }
+    c.stroke();
+    const coast = new Path2D('M-2 151 Q108 206 177 203 T345 235 Q430 241 524 287 T680 302 L827 348');
+    c.lineWidth = 3;
+    c.strokeStyle = '#e4d4a5';
+    c.stroke(coast);
+    coast.lineTo(822, 492);
+    coast.lineTo(-2, 492);
+    coast.closePath();
+    c.fillStyle = '#bba77940';
+    c.fill(coast);
+    c.save();
+    c.clip(coast);
+    c.strokeStyle = '#dece915c';
+    c.lineWidth = 1.2;
+    for (let i = 0; i < 15; i++) {
+      c.beginPath();
+      c.ellipse(434, 508, 434 + i * 17, 75 + 12 * i, 0.22, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.strokeStyle = '#e8dec6a8';
+    c.lineWidth = 3;
+    c.stroke(
+      new Path2D(
+        'M-10 321 L140 285 L220 308 L331 358 L520 370 L633 421 L824 376 M140 285 L134 194 M331 358 L316 304 L358 230 M633 421 L574 374 L614 293 M331 358 L301 500 M633 421 L681 503'
+      )
+    );
+    c.restore();
+    c.fillStyle = '#eee1b9';
+    c.font = 'bold 21px monospace';
+    for (const [label, x, y] of [
+      ['VIERVILLE', 57, 314],
+      ['ST-LAURENT', 248, 393],
+      ['COLLEVILLE', 580, 458],
+      ['FOX GREEN', 644, 282],
+      ['EASY RED', 395, 219],
+    ])
+      c.fillText(label, x, y);
+    c.font = 'bold 24px monospace';
+    c.fillText('OMAHA  /  06 JUN 44', 26, 44);
+    c.font = '20px monospace';
+    c.fillText('N ↑', 748, 44);
+    for (const [x, y] of [
+      [134, 191],
+      [318, 219],
+      [453, 252],
+      [594, 291],
+      [714, 309],
+    ]) {
+      const u = (t * 0.00014 + x * 0.011) % 1;
+      c.strokeStyle = x === 453 ? '#ffc66c' : '#dfdbbfaa';
+      c.lineWidth = x === 453 ? 5 : 3;
+      c.setLineDash([13, 8]);
+      c.lineDashOffset = -u * 63;
+      c.beginPath();
+      c.moveTo(x + 54, 65);
+      c.lineTo(x, y);
+      c.stroke();
+      c.setLineDash([]);
+      c.beginPath();
+      c.moveTo(x - 8, y - 20);
+      c.lineTo(x, y);
+      c.lineTo(x + 17, y - 13);
+      c.stroke();
+    }
+    c.strokeStyle = '#ffc66c';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(453, 252, 21 + 6 * Math.sin(t * 0.002), 0, 7);
+    c.stroke();
+  };
+}

@@ -1,0 +1,268 @@
+'use strict';
+(() => {
+  const T = THREE,
+    pi = Math.PI,
+    metal = 0x334052,
+    dark = 0x162435,
+    brass = 0xf9b32e,
+    cyan = 0x5befff,
+    cream = 0xffe7c1;
+  function landmarks(scene, map, b, mat, animate, rand) {
+    const id = map.m.id;
+    function add(geo, x, y, z, material = mat) {
+      const obj = new T.Mesh(geo, material);
+      scene.add(obj);
+      obj.position.set(x, y, z);
+      return obj;
+    }
+    function sign(x, y, z, text, w, color) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 192;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1024, 192);
+      ctx.strokeStyle = ctx.fillStyle = '#fff3bd';
+      ctx.lineWidth = 9;
+      ctx.strokeRect(10, 10, 1004, 172);
+      ctx.font = '900 italic 120px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, 512, 138, 952);
+      const texture = new T.CanvasTexture(canvas);
+      texture.colorSpace = T.SRGBColorSpace;
+      add(
+        new T.PlaneGeometry(w, (w * 192) / 1024),
+        x,
+        y,
+        z,
+        new T.MeshBasicMaterial({ map: texture, side: T.DoubleSide }),
+      );
+    }
+    function reactor(x, z, w, h) {
+      b.tube(dark, x, h * 0.5, z, w * 0.72, h, w * 0.72);
+      b.tube(cyan, x, h * 0.54, z, w * 0.81, h * 0.94, w * 0.81);
+      for (let i = 0; i < 7; i++) {
+        const a = (i * pi * 2) / 7;
+        b.box(
+          i % 2 ? metal : 0x58427d,
+          x + w * 0.46 * Math.sin(a),
+          h * 0.49,
+          z + w * 0.46 * Math.cos(a),
+          w * 0.25,
+          h * 0.86,
+          w * 0.19,
+          0,
+          a,
+        );
+        b.box(
+          i % 3 ? 0x8c4dff : cyan,
+          x + w * 0.562 * Math.sin(a),
+          h * 0.5,
+          z + w * 0.562 * Math.cos(a),
+          0.21,
+          h * 0.7,
+          0.12,
+          0,
+          a,
+        );
+      }
+      for (const y of [0.06, 0.24, 0.82, 0.98]) {
+        b.tube(metal, x, h * y, z, w * 1.22, 1.15, w * 1.22);
+        b.tube(0xda58ff, x, h * y + 0.58, z, w * 1.23, 0.14, w * 1.23);
+      }
+      b.gem(0xc165ff, x, h + 1.8, z, w * 0.66, 4.6, w * 0.66);
+    }
+    function vat(x, z, w, h) {
+      b.tube(0x9ba8af, x, h * 0.48, z, w, h * 0.96, w);
+      b.tube(0xc74224, x, h * 0.54, z, w * 1.01, h * 0.49, w * 1.01);
+      for (const k of [0.04, 0.19, 0.86, 0.96]) b.tube(metal, x, h * k, z, w * 1.056, 0.36, w * 1.056);
+      b.tube(0x58514d, x, h + 1, z, w * 0.39, 2.5, w * 0.39);
+      b.tube(brass, x, h + 2.3, z, w * 0.43, 0.35, w * 0.43);
+      for (const s of [-1, 1]) b.box(brass, x + s * w * 0.24, h * 0.5, z + w * 0.47, 0.18, h * 0.91, 0.24);
+      for (let j = 1; j < h; j++) b.box(0xd3d4d0, x, j, z + w * 0.51, w * 0.5, 0.12, 0.14);
+    }
+    const can = ST.batch();
+    can.tube(0xd64221, 0, 0, 0, 1.7, 2.1, 1.7);
+    for (const k of [-1, 1]) can.tube(0xb6c1c6, 0, k * 1.02, 0, 1.84, 0.21, 1.84);
+    can.orb(cream, 0, 0, 0.81, 1.03, 0.63, 0.21);
+    can.cone(cream, -0.52, 0, 0.81, 0.64, 0.49, 0.16, 0, 0, -pi / 2);
+    const tin = can.build();
+    for (const c of map.centres) {
+      const { x, z, w, i } = c;
+      // Architectural shadows stay fixed in the light direction, including on mobile.
+      const surface = document.createElement('canvas');
+      surface.width = surface.height = 512;
+      const pen = surface.getContext('2d');
+      pen.scale(512 / w, 512 / c.d);
+      pen.translate(w / 2 - x, c.d / 2 - z);
+      for (const a of map.blocks.filter((a) => a.i === i)) {
+        const left = a.x - a.w / 2,
+          right = a.x + a.w / 2,
+          front = a.z + a.d / 2,
+          back = a.z - a.d / 2,
+          u = a.h * 0.68,
+          v = -a.h * 0.4;
+        pen.beginPath();
+        pen.moveTo(left, front);
+        pen.lineTo(right, front);
+        pen.lineTo(right + u, front + v);
+        pen.lineTo(right + u, back + v);
+        pen.lineTo(left + u, back + v);
+        pen.lineTo(left, back);
+        pen.closePath();
+        pen.fillStyle = '#211934';
+        pen.fill();
+      }
+      const shade = new T.CanvasTexture(surface);
+      add(
+        new T.PlaneGeometry(w, c.d),
+        x,
+        0.048,
+        z,
+        new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0.29, depthWrite: false }),
+      ).rotation.x = -pi / 2;
+      if (id === 0) {
+        // Swiss flags and the walking track between the two pastures.
+        for (const s of [-1, 1]) {
+          b.tube(0x53483e, x + s * 37, 6, z - 36, 0.21, 12, 0.21);
+          b.box(0xdb241c, x + s * 37 + 2, 10, z - 36, 4, 4, 0.14);
+          b.box(0xffffff, x + s * 37 + 2, 10, z - 36, 0.73, 2.8, 0.21);
+          b.box(0xffffff, x + s * 37 + 2, 10, z - 36, 2.8, 0.73, 0.21);
+        }
+        for (let j = -8; j < 9; j++)
+          b.box(0xbaa271, x + Math.sin(j * 0.6) * 2, 0.012, z + 5.45 * j, 4, 0.027, 5.39, 0, Math.cos(j * 0.6) * 0.22);
+      }
+      if (id === 1 || id === 5) {
+        for (const s of [-1, 1]) {
+          const bank = x + s * (w / 2 - 3.5);
+          b.box(0x25bad0, bank, 0.018, z, 6, 0.028, 93);
+          for (let k = 0; k < 55; k++)
+            b.box(0x92f5e6, bank + rand() * 5 - 2.5, 0.041, z + rand() * 91 - 45, 0.12, 0.02, rand() * 3);
+          if (id === 5)
+            for (let k = -4; k <= 4; k++) {
+              const xx = bank + s * 6,
+                zz = z + k * 11;
+              b.tube(0x5b4027, xx, 9, zz, 1.3, 18, 1.3);
+              for (let l = 0; l < 4; l++)
+                b.rock(
+                  l % 2 ? 0x187642 : 0x519832,
+                  xx + (rand() - 0.5) * 13,
+                  16 + rand() * 5,
+                  zz + (rand() - 0.5) * 9,
+                  17,
+                  8,
+                  14,
+                );
+              for (let l = 0; l < 8; l++)
+                b.drum(
+                  0x4d842c,
+                  xx - s * (4 + rand() * 5),
+                  15,
+                  zz + rand() * 7,
+                  rand() * 0.35 + 0.1,
+                  4 + rand() * 12,
+                  0.2,
+                  0,
+                  0,
+                  rand() * 0.13,
+                );
+            }
+        }
+      }
+      if (id === 2) {
+        for (const s of [-1, 1]) {
+          const xx = x + s * 32;
+          b.box(0xb7773a, xx, 11, z - 39, 3.1, 22, 3.1);
+          b.roof(brass, xx, 24, z - 39, 3.1, 4, 3.1);
+          for (let j = 0; j < 9; j++) {
+            b.gem(j % 2 ? brass : 0x245769, xx, 3 + j * 2, z - 37.37, 1.47, 1.66, 0.26);
+            b.box(0x75452b, xx, 2 + j * 2, z - 37.4, 2.5, 0.11, 0.29);
+          }
+        }
+      }
+      if (id === 3) {
+        b.box(0x3f4049, x, 0.012, z, 15, 0.02, 95);
+        for (let j = -7; j <= 7; j++) b.box(0xe5d5bb, x, 0.036, z + j * 6, 0.28, 0.022, 3.6);
+        for (let j = -4; j <= 4; j++) b.box(0xf2f0dd, x + j * 1.55, 0.049, z + 14, 0.78, 0.02, 5);
+        for (const s of [-1, 1]) {
+          const xx = x + s * (w / 2 - 7);
+          for (const zz of [z - 32, z, z + 32]) {
+            b.tube(metal, xx, 5, zz, 0.17, 10, 0.17);
+            b.box(metal, xx - 1.4 * s, 10, zz, 3, 0.21, 0.19);
+            b.box(cream, xx - 2.8 * s, 9.86, zz, 2, 0.32, 0.8);
+          }
+          for (let j = 0; j < 10; j++) b.box(j % 2 ? 0xc92218 : cream, x + s * (29 + j * 2), 6, z - 37, 2, 1, 4, 0.22);
+          b.box(0x762d24, x + s * 38, 4, z - 41, 20, 8, 6);
+          for (let j = 0; j < 5; j++) b.box(0x3e8098, x + s * (30 + j * 4), 2.9, z - 37.9, 3.53, 4.8, 0.15);
+          sign(
+            x + s * 38,
+            9.3,
+            z - 37.6,
+            i === 1 ? 'SHOPPING MALL' : i === 2 ? 'PATTY  FACTORY' : 'MARTIN’S',
+            21,
+            '#af2718',
+          );
+          for (let j = 0; j < 2; j++) {
+            const hold = ST.batch();
+            hold.box(0xa33625, 0, 0, 0, 10, 3, 3.81);
+            hold.box(cream, 0, 0, 0, 10.1, 0.5, 3.84);
+            hold.box(0x304567, -4, 0, 0, 2.4, 2.3, 4);
+            hold.tube(cyan, 3, -1.5, 0, 2, 0.52, 2);
+            animate(add(hold.build(), 0, 0, 0), (o, t) =>
+              o.position.set(x + 64 * Math.sin(t * 0.25 + j * 2 + s), 14 + 4 * j, z - 29 + j * 28 + s * 7),
+            );
+          }
+        }
+      }
+      if (id === 4 && i === 1) {
+        const ice = add(
+          new T.CircleGeometry(34, 48),
+          x,
+          0.039,
+          z,
+          new T.MeshPhongMaterial({ color: 0x73bedf, shininess: 28, specular: 0xabebff }),
+        );
+        ice.rotation.x = -pi / 2;
+        for (let j = 0; j < 74; j++)
+          b.box(0xb9f5ff, x + rand() * 40 - 20, 0.052, z + rand() * 40 - 20, 0.082, 0.016, rand() * 9, 0, rand() * pi);
+      }
+      if (id === 6) {
+        for (const s of [-1, 1]) {
+          for (let j = 0; j < 4; j++) vat(x + s * (w / 2 + 8), z - 40 + j * 25, 12, 19 + rand() * 11);
+          for (const y of [14, 16]) b.tube(y === 14 ? brass : metal, x, y, z - 27, 1.64, w + 19, 1.64, 0, 0, pi / 2);
+          b.box(metal, x + s * 36, 7, z - 27, 2, 14, 3);
+          for (let j = 0; j < 9; j++) {
+            const o = add(tin, x, 0, z);
+            animate(o, (a, t) => {
+              a.position.set(x + s * 35, 1.1, z + 44 - ((j * 10 + t * 4) % 90));
+              a.rotation.y = t * 1.6;
+            });
+          }
+        }
+        sign(x, 15, z - 25.92, ['WARENEINGANG', 'TED • NASSFUTTER', 'PORTAL  09'][i], 22, '#9e3814');
+        const ring = ST.batch();
+        ring.ring(0x8328cc, 0, 0, 0, 15, 15, 9);
+        ring.ring(cyan, 0, 0, 0, 12, 12, 6);
+        for (let j = 0; j < 12; j++)
+          ring.box(dark, Math.sin((j * pi) / 6) * 6.5, Math.cos((j * pi) / 6) * 6.5, 0, 1.8, 1.8, 1.8);
+        animate(add(ring.build(), x, 7, z - 40), (o, t) => (o.rotation.z = t * 0.48));
+      }
+      if (id === 7) {
+        for (let j = 0; j < 4; j++) {
+          const zz = z - 42 + 28 * j;
+          b.ring(j % 2 ? 0x643997 : metal, x, 1, zz, 135, 104, 24);
+          b.ring(j % 2 ? cyan : 0xec72ff, x, 1, zz, 130, 98, 5);
+        }
+        for (const s of [-1, 1]) {
+          for (let j = 0; j < 4; j++) b.box(j % 2 ? 0xd64fea : cyan, x + s * (9 + j * 1.24), 0.021, z, 0.35, 0.025, 94);
+          b.box(dark, x + s * 31, 1, z - 39, 11, 2, 7);
+        }
+      }
+    }
+    for (const a of map.blocks) {
+      if (id === 7) reactor(a.x, a.z, a.w, a.h);
+      if (id === 6) vat(a.x, a.z, a.w, a.h);
+    }
+  }
+  ST.landmarks = landmarks;
+})();

@@ -47,11 +47,11 @@ House.sound = function(options) {
     }
     return data[0]+.28;
   }
-  function tick(dt,chapter,boss,walk,boat){
+  function tick(dt,chapter,boss,walk,boat,run){
     if(!ctx||!options.sound)return;
     fan.frequency.value=chapter===3?570:175+chapter*22;
     step-=dt;next-=dt;ring-=dt;
-    if(walk&&step<=0){step=boat?.83:.37;clip(boat?'water':'step'+beat%3,.39,.87);}
+    if(walk&&step<=0){step=boat?.83:run?.267:.398;clip(boat?'water':'step'+beat%3,.39,.87);}
     if(ring<=0){ring=4+Math.random()*4;clip(['creak','clunk','crack','water','relay','wood2'][chapter],.29,.66,.26);}
     if(next<=0){
       next=boss?.24:.48;
@@ -66,8 +66,9 @@ House.sound = function(options) {
     pause(on){if(ctx)on?ctx.suspend():ctx.resume();},
     stop(){hush();scene?.stop();foley?.stop();},
     shot(g,c){foley?.play(g.sound,['terminal','hall','tower','bridge','cabin','apron'][c]);
+      tone(g.sound<3?183:134,.115,.21,'triangle',.19);tone(1630,.047,.052,'sawtooth',.13);
       if(g.sound>=11)tone(1100+g.sound*42,.28,.16,'triangle',.13);},
-    cue(g,key){foley?.cue(g.sound,key);},
+    cue(g,key){foley?.cue(g.sound,key);if(key==='out')clip('clink',.27,1.18);if(key==='in')clip('relay',.43,1.4);},
     sting(n,won=false){(won?[1,1.25,1.5,2]:[1,.5,1.06,.51]).forEach((v,i)=>
       tone(v*(won?270:107+n*14),1.17,.14,won?'triangle':'sawtooth',won?1:.87,i*.14));},
     growl(s){tone(s.pitch,.48,.095,'sawtooth',.51+s.i*.017);tone(s.pitch*1.52,.35,.06,'triangle',.44);}

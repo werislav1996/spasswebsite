@@ -603,7 +603,7 @@ h3 {
   height: clamp(42px, 10vmin, 65px);
 }
 #pad button:nth-child(4) {
-  grid-column: 2;
+  grid-column: 1;
 }
 @media (pointer: coarse) {
   #touch {
@@ -753,5 +753,44 @@ h3 {
   #tools button {
     width: 36px;
     height: 36px;
+  }
+}
+.chronicle .panel {
+  width: min(96vw, 980px);
+  padding-inline: clamp(14px, 3vw, 36px);
+}
+.chronicle .list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.chronicle .list button {
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.chronicle small {
+  color: #f0cf8c;
+  white-space: nowrap;
+}
+.chronicle .list button:nth-child(n + 9) {
+  border-color: #6dcab8a8;
+}
+#overlay {
+  align-items: safe center;
+}
+#bearing:not([hidden]) ~ #pickup {
+  margin-top: 1rem;
+}
+@media (max-width: 760px) {
+  .chronicle .list {
+    grid-template-columns: 1fr;
+  }
+}
+@media (pointer: coarse) {
+  #shortcuts button {
+    min-width: 36px;
+    min-height: 38px;
+    background: #07181780;
   }
 }

@@ -129,6 +129,20 @@ export function uniform(a) {
         part(body, 0, 0xba3228, 0, 1.25, 0.366, w, h, 0.024);
     }
   }
+  // Owen's bandolier, Baker's entrenching tool and Cole's handset read from behind.
+  if (a.id === 'owen') {
+    for (let i = 0; i < 13; i++)
+      part(body, 2, 0xb29956, 0.21 - i * 0.034, 1.43 - i * 0.034, -0.193, 0.026, 0.105, 0.028, -0.78);
+    part(body, 0, 0x51583c, -0.28, 0.9, 0.14, 0.22, 0.3, 0.42);
+  }
+  if (a.id === 'baker' || a.id === 'returningBaker') {
+    part(body, 2, 0x765337, -0.1, 1.33, 0.4, 0.045, 0.77, 0.045, 0.31);
+    part(body, 1, 0x3c4138, 0.025, 0.98, 0.41, 0.23, 0.31, 0.052, 0.31);
+  }
+  if (a.id === 'cole') {
+    part(body, 0, 0x434834, 0, 1.23, 0.27, 0.44, 0.58, 0.22);
+    part(head, 2, black, -0.172, 0, 0, 0.125, 0.068, 0.125, 1.57);
+  }
   const photo = joint(arms[0], 0, -0.56, -0.21);
   if (a.id === 'mason') {
     part(photo, 0, 0xecdcc1, 0, 0, 0, 0.155, 0.218, 0.018);
@@ -186,7 +200,10 @@ export function uniform(a) {
     const stride = Math.sin(a.phase) * clamp(a.speed / 2.7),
       sit = a.pose === 'sit' || a.seated,
       prone = a.pose === 'prone' || a.hp <= 0;
-    const duck = prone ? 0 : a.duck,
+    const fall = prone
+      ? clamp((t - (a.fellAt ?? a.dead ?? -2)) / 0.46)
+      : 1 - clamp((t - (a.riseAt ?? -2)) / 0.93);
+    const duck = prone ? 0 : Math.max(a.duck, Math.sin(fall * pi) * 0.8),
       armLift = a.pose === 'wave',
       scan = a.pose === 'scan',
       checking = a.pose === 'map',
@@ -194,9 +211,9 @@ export function uniform(a) {
       load = a.pose === 'load';
     const recoil = clamp(1 - (t - (a.lastShot ?? -2)) * 7);
     body.rotation.set(
-      prone ? -1.43 : sit ? -0.08 : -0.18 * duck - 0.08 * clamp(a.speed / 4),
+      -1.43 * fall + (1 - fall) * (sit ? -0.08 : -0.18 * duck - 0.08 * clamp(a.speed / 4)),
       stride * 0.054,
-      0.036 * stride
+      0.036 * stride + (a.brace || 0) + 0.29 * Math.sin(fall * pi)
     );
     body.position.y = prone
       ? 0.11
@@ -206,7 +223,7 @@ export function uniform(a) {
           : -0.155
         : 0.035 * Math.abs(stride) - duck * 0.42 + 0.009 * Math.sin(t * 2.8);
     head.rotation.set(
-      prone ? 1.25 : checking ? 0.49 : duck * 0.14,
+      1.25 * fall + (checking ? 0.49 : duck * 0.14),
       Math.sin(t * (a.seated ? 1.54 : 0.92)) * (a.seated ? 0.98 : 0.18),
       Math.sin(t * 2.65) * 0.036
     );
@@ -233,6 +250,7 @@ export function uniform(a) {
         0,
         -s * 0.17
       );
+      if (fall > 0) arms[j].rotation.x = 0.72 + 1.28 * fall + 0.12 * Math.sin(t * 3 + j);
       if (a.pose === 'throw' && j === 1) arms[j].rotation.x = 2.6 - (a.throwUntil - t) * 2;
       if (a.pose === 'aid') arms[j].rotation.x = 0.47 + 0.2 * Math.sin(t * 6 + j);
       if (armLift && j === 1) arms[j].rotation.z = 2.45 + Math.sin(t * 8) * 0.31;

@@ -2,10 +2,14 @@
 (() => {
   const Z = globalThis.Zoomies;
   const { sin, cos, abs, min, max, PI } = Math;
-  const ink = '#121638',
-    fur = '#929eb9',
-    light = '#dce2ed',
-    shadow = '#535e80';
+  const ink = '#121638';
+  const coats = [
+    ['#929eb9', '#dce2ed', '#535e80'],
+    ['#ff9952', '#fff2c7', '#af4a40'],
+    ['#46dec0', '#e6fff7', '#27769c'],
+    ['#434079', '#bdc9ff', '#211f4c'],
+    ['#e777e5', '#fff6ff', '#864ec2'],
+  ];
   function brush(c) {
     function fill(color, stroke, width = 2) {
       if (color) {
@@ -51,15 +55,18 @@
     }
     return { c, fill, oval, box, poly, line, text };
   }
-  function ted(b, p, t, scale = 1) {
+  function ted(b, p, t, scale = 1, skin = p.skin) {
     const { c, oval, poly, line, fill } = b;
+    const [fur, light, shadow] = coats[skin] || coats[0];
     const speed = abs(p.v),
       rush = min(1, speed / 1250),
-      idle = p.idle;
+      idle = p.balance ? 0 : p.idle || 0;
+    const balance = p.balance ? sin(t * 11) : 0;
+    const stare = idle > 6.6 && idle < 9.5;
     const sleep = idle > 10,
-      lie = Z.clamp((idle - 7) * 0.6, 0, 1),
+      lie = Z.clamp((idle - 9) * 0.95, 0, 1),
       wash = p.finish || (idle > 3.7 && idle < 6.6);
-    const phase = p.steps / (9 + 6 * rush),
+    const phase = p.gait ?? p.steps / (9 + 6 * rush),
       air = !p.rail,
       roll = (p.curl || 0) > 0.55;
     const low = lie * 0.65 + (p.crouch || 0) * 0.36 + (p.brake ? 0.16 : 0);
@@ -68,7 +75,7 @@
     const stretch = 1 + 0.38 * sprint + 0.12 * (air ? 1 : 0) - 0.32 * (p.curl || 0);
     c.save();
     c.translate(p.x, p.y);
-    c.rotate(p.angle + (p.hurt ? sin(p.hurt * 20) * 0.55 : 0));
+    c.rotate(p.angle + (p.hurt ? sin(p.hurt * 20) * 0.55 : 0) + balance * 0.14);
     c.scale(scale * p.face, scale);
     c.lineJoin = c.lineCap = 'round';
     if (roll) {
@@ -91,7 +98,7 @@
     const cy = -20 + 15 * squat + stride + sin(t * 3) * 0.7 - (p.shock ? 5 : 0);
     const hip = -11 * stretch,
       shoulder = 9 * stretch;
-    const tip = sin(t * (p.charge ? 29 : 4) + phase * 0.15);
+    const tip = sin(t * (p.charge ? 29 : p.balance ? 15 : idle > 2 && !sleep ? 9 : 4) + phase * 0.15);
     c.beginPath();
     c.moveTo(hip, cy);
     c.bezierCurveTo(
@@ -100,7 +107,7 @@
       hip - 26,
       cy - 27 + 19 * sprint,
       hip - 27 - 17 * sprint + tip * 5,
-      cy - 19 + tip * 9 + 16 * sprint,
+      cy - 19 + tip * 9 + 16 * sprint - (p.balance ? 13 : 0) - Z.clamp((p.vy || 0) * 0.014, -12, 12),
     );
     fill(null, ink, 11);
     fill(null, shadow, 7.5);
@@ -109,13 +116,28 @@
       const a = phase + (far ? PI : 0) + (front ? (speed < 490 ? PI : 1.1) : 0);
       const x = front ? shoulder : hip,
         direction = front ? 1 : -1;
-      const reach = air ? direction * 10 : p.brake ? 12 : sin(a) * min(16, speed / 48);
+      const reach =
+        p.balance && front
+          ? 11 + balance * 6
+          : air
+            ? direction * 10
+            : p.brake
+              ? 12
+              : sin(a) * min(16, speed / 48);
       const foot = air ? cy + 10 : -3 - max(0, cos(a)) * min(9, speed / 60);
       const pawX = x + reach,
-        pawY = front && wash && !far ? cy - 5 : foot;
+        pawY =
+          front && wash && !far
+            ? cy - 5
+            : p.balance && front
+              ? -11 + 8 * balance * (far ? 1 : -1)
+              : front && !far && idle > 2 && idle < 3.7
+                ? foot - 5 * abs(sin(t * 14))
+                : foot;
       const pts = [x, cy, x + reach * 0.4 - direction * 4, (cy + pawY) * 0.5, pawX, pawY];
       line(pts, ink, 9);
       line(pts, far ? shadow : fur, 6);
+      if (speed > 1130 && !air && !p.brake) line([pawX - 12, pawY - 1, pawX, pawY], '#fff8dc99', 3);
       oval(pawX + 1, pawY, 5, 3.4, far ? shadow : light, ink, 1.2);
     }
     leg(false, true);
@@ -126,9 +148,9 @@
       line([i * 6 - 6, cy - 9 + 3 * sprint, i * 6 - 4, cy - 5 + 3 * sprint], shadow, 2.8);
     leg(false, false);
     leg(true, false);
-    const look = p.look ?? (idle > 1.4 && idle < 3.5 ? sin(t * 4) : 0);
+    const look = p.look ?? (stare ? -1.28 : idle > 1.4 && idle < 3.5 ? sin(t * 4) : 0);
     c.translate(
-      shoulder + 3 - 9 * lie + (p.charge ? sin(t * 68) : 0),
+      shoulder + 3 - 9 * lie - (stare ? 8 : 0) + (p.charge ? sin(t * 68) : 0),
       cy - 11 + 8 * sprint + 7 * lie + (wash ? 4 + sin(t * 10) * 2 : 0),
     );
     c.rotate((p.brake ? -0.24 : 0) + (p.ty || 0) * 0.15 + (wash ? 0.34 : 0) + look * 0.1);
@@ -138,7 +160,7 @@
       poly([x - d * 4, -9, x + d * 2 - 8 * sprint, -17 + 7 * sprint, x, -6], '#f198ab');
     }
     oval(1, 0, 17, 14, fur, ink, 2.3);
-    oval(2, 5, 14.5, 8.5, '#c7cfde');
+    oval(2, 5, 14.5, 8.5, light);
     for (const d of [-1, 0, 1]) line([d * 5, -12, d * 4, -9], shadow, 2.4);
     for (const d of [-1, 1]) {
       const x = 3 + 6.9 * d + look * 2,
@@ -146,7 +168,7 @@
       const blink = sleep || wash || (!speed && t % 3.9 < 0.1);
       if (blink) line([x - 4, y, x, y + 2, x + 4, y], ink, 1.8);
       else {
-        const r = 5 + 1.5 * rush + (p.zoom || p.shock || p.bigEyes ? 1 : 0);
+        const r = 5 + 1.5 * rush + (p.zoom || p.shock || p.bigEyes || stare || p.balance ? 1 : 0);
         oval(x, y, r, r * 1.09, '#fcffdf', ink, 1.6);
         oval(x + 1 + look, y, r * 0.8, r * 0.94, p.zoom ? '#78fff1' : '#c4d684');
         oval(x + 1.4 + look, y, r * (p.bigEyes || p.zoom ? 0.78 : 0.6), r * 0.88, ink);
@@ -164,6 +186,8 @@
     if (p.exhaust || wash || p.zoom || p.shock) oval(4.5, 10, 2.7, 2.8 + sin(t * 9), '#ff7283', ink, 1);
     else line([1, 8, 3, 9, 4.5, 7, 6, 9, 8, 8], ink, 1);
     c.restore();
+    if (stare || p.balance)
+      b.text(stare ? '…?' : '!', p.x, p.y - 70 * scale, 20 * scale, '#ffdc61', 'Display', 'center', 3);
     if (sleep)
       b.text(
         'z Z',

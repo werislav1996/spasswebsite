@@ -1,3 +1,4 @@
+import { sanctuaries, trials, buildSanctuary } from './sanctuaries.js';
 // Coordinates in metres. North is +z on the plan and -Z in Three.js.
 export const chapters = [
   [
@@ -81,7 +82,10 @@ export const chapters = [
     0x846347,
     0x372830,
   ],
+  ...sanctuaries,
 ];
+export const lastChapter = chapters.length - 1;
+export const collectionSize = lastChapter * 5;
 // Each row defines the lock, its position, exit, inscription/target and the local hazard.
 export const routes = [
   [],
@@ -125,6 +129,7 @@ export const routes = [
     ['gear', -5, 37, 4, 4, 'wall'],
     ['guardian', 0, 61, 0, 0, 'blade'],
   ],
+  ...trials,
 ];
 export const glyphs = ['☀', '☾', '♢', '♧'];
 export const names = {
@@ -140,6 +145,8 @@ export const names = {
   mirror: 'Sonnenspiegel',
   combine: 'Gebrochenes Siegel',
   guardian: 'Tempelwächter',
+  bells: 'Glockenspiel',
+  duet: 'Doppelwaage',
 };
 export const treasures = [
   'Goldene Fischgräte',
@@ -158,6 +165,12 @@ export const discovery = [
   'Die Ritter bewachten das Rezept für ein ewiges Abendessen.',
   'Das Porträt des Königs sieht Ted verdächtig ähnlich.',
   'Kein Schatz für einen König. Ein Vorrat für alle hungrigen Katzen.',
+  'Eine Wurzel hat die Schleuse aufgebrochen. Unter den Blättern liegt ein Hafen.',
+  'Die Flut trug die Tempelglocken bis zum Kloster am Pass.',
+  'Jede Glocke ist aus einer einzigen leeren Dose gegossen.',
+  'Ein Prisma wirft den Schatten einer Pyramide an die Höhlendecke.',
+  'Auf der Waage wiegt eine einzige Katze so viel wie ein Steinblock. Ted bestreitet das.',
+  'Die erste Dose war ein Versprechen. Kein Kater sollte allein zu Abend essen.',
 ];
 export function layout(id) {
   const walls = [],
@@ -285,6 +298,11 @@ export function layout(id) {
     item('block', -16, 15, 0, 0, 'Übungsstein');
     return { id, walls, items, props, gates, areas, climbs, pools, traps, locks, enemies };
   }
+  if (id >= 9) {
+    const l = { id, walls, items, props, gates, areas, climbs, pools, traps, locks, enemies };
+    buildSanctuary(id, { ...l, wall, add, climb, water, area, item, prop, entry, statue });
+    return l;
+  }
   const length = id === 8 ? 100 : 78;
   // Two lateral sanctuaries branch off the principal route. Their entrances open
   // on different sides so the locks cannot be bypassed.
@@ -304,7 +322,13 @@ export function layout(id) {
   const wingAreas = [];
   for (const [j, sign] of [-1, 1].entries()) {
     const z = j ? 28.4 : 17.15;
-    wall(sign * 15.5, (z - 1.65) / 2, 1, z - 1.65);
+    if (!j) wall(sign * 15.5, (z - 1.65) / 2, 1, z - 1.65);
+    else {
+      wall(15.5, 7, 1, 14);
+      wall(15.5, 18 + (z - 19.65) / 2, 1, z - 19.65);
+      wall(15.5, 16, 1, 4, 7, 4, 'lintel');
+      gates.push(add(15.5, 16, 0.56, 4, 4, 0, 'gate', { k: -2, side: true }));
+    }
     wall(sign * 15.5, (length + z + 1.65) / 2, 1, length - z - 1.65);
     wall(sign * 15.5, z, 1, 3.3, 7, 3.3, 'lintel');
     for (const a of [-1, 1]) {
@@ -348,6 +372,7 @@ export function layout(id) {
       }
     }
     item('relic', sign * 26.3, z, y, j + 1);
+    if (j) item('panel', 28, z - 1.7, y, 0, 'Lose Steinpfote drücken');
     for (const a of [-1, 1]) {
       const style = ['', 'shelf', 'peak', 'tree', 'crystal', 'idol', 'column', 'crystal', 'cat'][id];
       prop(
@@ -385,7 +410,7 @@ export function layout(id) {
       }
       add(0, start + 12, 3, 3, -0.4, -3.6);
       climb('ladder', 0, start + 16, 0, -3.6);
-      climb('wall', 11, start + 16, 0, -3.6);
+      climb('wall', 12.5, start + 16, 0, -3.6);
       climb('ladder', -2, start + 6.5, 0, -3.6);
       climbs.at(-1).side = -1;
       item(kind, x, z, -3.6, k);
@@ -429,6 +454,7 @@ export function layout(id) {
       item(kind, x, z, 0, k);
     }
     if (kind === 'cat') {
+      lock.hatch = { x, z };
       wall(x - 1.7, z + 1.8, 2.6, 0.6, 3);
       wall(x + 1.7, z + 1.8, 2.6, 0.6, 3);
       wall(x, z + 1.8, 0.8, 0.6, 3, 0.76, 'lintel');
@@ -508,6 +534,33 @@ export function layout(id) {
   wall(7.75 * sx, 2, 0.5, 4, 3);
   item('relic', 10 * sx, 1.6, 0, 0);
   areas.push(...wingAreas);
+  // A clue in the second wing opens the earlier eastern wall.
+  const vault = [
+    '',
+    'Buchbinderei',
+    'Firnbalkon',
+    'Wurzelgang',
+    'Perlentreppe',
+    'Schattenloge',
+    'Rüstkammer',
+    'Pfotensteg',
+    'Sternwarte',
+  ][id];
+  area(vault, 22.5, 16, 13, 8);
+  add(18, 16, 6, 8, 0);
+  for (const j of [-1, 1]) wall(22.5, 16 + j * 4.4, 13, 0.8, 7, -4);
+  wall(29.5, 16, 1, 9, 7, -4);
+  add(26.5, 16, 5, 8, 0);
+  if (id % 2) add(22.5, 16, 3, 0.68, 0, -0.2, 'beam');
+  if ([4, 7].includes(id)) {
+    add(22.5, 16, 3, 8, -2.5, -4);
+    water(22.5, 16, 3, 8, -0.25, -0.25);
+  }
+  const h = [0, 2.3, 2.8, 3.5, 2, 2.4, 3.1, 2.9, 3.6][id];
+  add(26.5, 17.75, 4, 3.5, h);
+  climb(['wall', 'ladder', 'rope'][id % 3], 26.5, 16, h);
+  prop('torch', 28, 19, h);
+  item('cache', 26.5, 18, h, 0, 'Verborgenes Fach öffnen');
   item('relic', -11, 51, 0, 3);
   item('relic', 11, 65, 0, 4);
   if (id === 8) {

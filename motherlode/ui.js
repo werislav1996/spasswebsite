@@ -1,5 +1,19 @@
 const UI = (() => {
-  const { stations, ores, items, tech, tasks, metrics, upgrades, regions, sites } = Mining;
+  const {
+    stations,
+    ores,
+    items,
+    tech,
+    tasks,
+    metrics,
+    upgrades,
+    regions,
+    sites,
+    journals,
+    vehicles,
+    rating,
+    orders,
+  } = Mining;
   const $ = (s) => document.querySelector(s),
     panel = $('#panel'),
     body = $('#body');
@@ -31,7 +45,8 @@ const UI = (() => {
     item7: 'M12 2l9 4-2 10-7 6-7-6L3 6z',
     item8: 'M14 2L4 14h7l-1 8 10-12h-7z',
   };
-  const ico = (id) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
+  const ico = (id) =>
+    `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[id]}"/></svg>`;
   const safe = (t) => String(t).replace(/[&<>"']/g, (a) => `&#${a.charCodeAt(0)};`);
   const money = (n) => Math.round(n).toLocaleString('de-CH') + ' CHF';
   const btn = (a, t, cls = '', disabled = false, extra = '') =>
@@ -47,6 +62,7 @@ const UI = (() => {
     `<div class="row">${icon}<div><b>${txt}</b><small>${small}</small></div>${button}</div>`;
   let page = '',
     component = 0,
+    selectedRig = 0,
     parent = '',
     from = 0,
     to = 0,
@@ -209,22 +225,29 @@ const UI = (() => {
           ['W / oben', 'Fliegen und Fall bremsen'],
           ['E oder Stationsschild', 'Interagieren'],
           ['Leertaste', 'Ortung und Kurzzeitschild · 50 Energie'],
+          ['M oder Pause', 'Tiefenkarte und Sonar'],
           ['1 bis 9', 'Vorrat einsetzen'],
           ['Esc', 'Pause und Auftragbuch'],
         ]) +
         `<p>Auf dem Touchscreen links fahren, rechts bohren und fliegen. Der runde Radarschalter löst den Impuls aus. Tippe für die Interaktion auf die eingeblendete Aktion.</p>
       <h2>Die Basis von West nach Ost</h2>` +
         stations
-          .map(([x, name], i) =>
+          .map(([x, name], i) => [x, name, i])
+          .sort((a, b) => a[0] - b[0])
+          .map(([x, name, i]) =>
             row(
               name,
-              `${x - 64} m ab Tankstelle · ${['Fracht gegen CHF tauschen', 'Reparaturen und Fahrzeugumbau', 'Treibstoff für 2 CHF/l', 'Proben analysieren und Technik erforschen', 'Vorräte kaufen', 'Aufträge und Koordinaten prüfen', 'Freigeschaltete Tiefen anfahren'][i]}`,
+              `${x - 64} m ab Tankstelle · ${['Fracht gegen CHF tauschen', 'Bauteile vergleichen und einbauen', 'Tanken für 2 CHF/l und Nothilfe', 'Proben analysieren und Technik erforschen', 'Vorräte kaufen', 'Handelsaufträge und Versicherung', 'Relais anfahren und ausbauen', 'Hülle für 1 CHF pro Punkt reparieren', 'Fahrzeuge kaufen und wechseln'][i]}`,
             ),
           )
           .join('') +
         `<h2>Unter Tage</h2><p>Aufwärts kannst du nur durch offene Stollen. Erz, das nicht mehr in die Maschine passt, bleibt liegen. Fliege bei etwa halbem Tank zurück. Ab 105 °C leidet die Hülle. Halte zum Kühlen an. Der Impuls markiert Gefahren. Ein leerer Tank ruft die Bergung.</p>
-      <p>Jedes Relais ab 50 m merkt sich deine Position. Die Bergungsstation bringt dich für 55 CHF dorthin. Der Notfalltransporter bringt dich mit Fracht zurück. Bei einer Bergung bleiben 60 % je Erzart, abgerundet. Sie kostet höchstens 12 % deines Guthabens.</p>
-      <p>Untersuche Funde mit E. Sieben goldene Teile entschärfen die Schachtpressen. Im Tresor musst du die drei Antriebe einzeln freilegen und einschalten.</p>` +
+      <p>Je härter die Schicht, desto mehr Diesel braucht der Bohrer. Die Tankanzeige schätzt den Rückflug bei voller Schubkraft durch einen freien, senkrechten Schacht. Plane für Umwege und Seen mehr ein. Im See kühlt der Motor ab, in flüssigem Magma steigt die Temperatur rasch.</p>
+      <h2>Relais und Bergung</h2><p>Alle 50 m setzt du ein Relais. Die Bergungsstation fährt es für 55 CHF an. Mit E am Relais kannst du eine Versorgungsstation einrichten. Dort gibt es Diesel, Reparaturen und einen Rücklift für 145 CHF. Der Notfalltransporter funktioniert auch fernab der Relais.</p>
+      <p>Bei Bergung verlierst du gerundet 40 % aller Stücke, die billigsten zuerst. Das Abschleppen kostet 35 CHF plus 0.40 CHF pro erreichtem Meter, maximal 12 % des Guthabens. Die Police im Expeditionsbüro schützt einmalig Gebühr und Fracht. Tank, Reserve und Hülle bleiben wie sie sind.</p>
+      <p>Die Stromschiene trägt dich auch mit leerem Tank oder defekter Hülle durch die Basis. Verkaufe zuerst deine Fracht. Reicht das Geld für 18 l und 30 Hüllenpunkte nicht, streckt Martin am Tank den fehlenden Betrag vor. Die Hälfte künftiger Einnahmen tilgt die Schuld.</p>
+      <h2>Handel</h2><p>Ted zahlt 25 % Aufschlag für einen Rohstoff aus der tiefsten erreichten Schicht. Im Büro kannst du zusätzlich einen Auftrag wählen. Teilverkäufe zählen mit und bleiben bei einem Wechsel vermerkt.</p>
+      <p>Untersuche Funde mit E. Sieben goldene Teile entschärfen die Schachtpressen. Im Tresor musst du die drei Antriebe einzeln freilegen und einschalten. Steuere beim Aufstieg für blaue Funksignale kurz in die Mitte, dann wieder aus der Bahn der roten Pressen.</p>` +
         items.map(([n, , desc], i) => row(`${i + 1} · ${n}`, desc, '', ico('item' + i))).join(''),
     );
   }
@@ -233,6 +256,10 @@ const UI = (() => {
       p = g.progress;
     return stats([
       ['Welt-Seed', s.seed],
+      ['Fahrzeug', g.model.name],
+      ['Offene Nothilfe', money(s.debt)],
+      ['Versorgungsstationen', s.supplies.length],
+      ['Handelsaufträge', orders.filter((o, i) => s.delivered[i] === o[2]).length + ' / ' + orders.length],
       ['Schichtzeit', Math.floor(s.clock / 60) + ' min'],
       ['Tiefster Punkt', p.max + ' m'],
       ['Abgebaute Blöcke', p.blocks],
@@ -243,6 +270,7 @@ const UI = (() => {
       ['Bergungen', p.rescues],
       ['Aufträge', s.done.filter(Boolean).length + ' / ' + tasks.length],
       ['Goldene Teile', p.parts + ' / 7'],
+      ['Signale der Expedition 07', s.signals.filter(Boolean).length + ' / 3'],
       ['Erkundete Gebiete', s.zones.map((z) => regions[z][1]).join(', ')],
     ]);
   }
@@ -253,7 +281,13 @@ const UI = (() => {
       speech(0, s.won ? 'Ich brauche Nachschub.' : 'Martin, ich sehe noch keinen Fisch.') +
       `<h2>Expeditionskarte · X ${Math.floor(s.x)} · ${s.y > 0 ? Math.max(1, Math.floor(s.y)) : 0} m</h2>` +
       sites
-        .map(([x, y, n], i) => row(n, `X ${x} · ${y} m`, s.visited[i] ? '<b class="good">Erfasst</b>' : ''))
+        .map(([x, y, n], i) =>
+          row(
+            n,
+            `X ${x} · ${y} m` + (s.visited[i] && journals[i] ? '<br>' + journals[i] : ''),
+            s.visited[i] ? '<b class="good">Erfasst</b>' : '',
+          ),
+        )
         .join('') +
       `<h2>Tresor · X 64 · 1’798 m</h2><p>Aktivierte Antriebe ${s.locks} / 3. Bohre die Siegel in der Reihenfolge links, rechts, Mitte frei und aktiviere jedes mit E. Danach die Dose in der Mitte bergen.</p>` +
       tasks
@@ -271,6 +305,52 @@ const UI = (() => {
       s.log.map(([i, t]) => row(names[i], safe(t))).join('')
     );
   }
+  function map(g) {
+    const s = g.s;
+    show(
+      'map',
+      'Tiefenkarte',
+      `
+      <div class="scope">X ${Math.floor(s.x)} · ${Math.max(0, Math.floor(s.y))} m · ${regions[g.zone][1]}</div>
+      <canvas id="survey" width="850" height="430" aria-label="Schnitt durch die Mine mit Schächten, Relais und Fahrzeug"></canvas>
+      <div class="legend"><b>▲ Fahrzeug</b><span>■ Bohrspur</span><span>◆ Relais</span><span>✚ Versorgung</span><span>● Fundort</span></div>
+      <p>${g.sonar ? `Sonar · ${g.sonar} m. Blaue Flächen zeigen Hohlräume, rote Punkte Gefahren.` : 'Baue ein Sonar ein, um auch unberührte Höhlen und Gefahren zu sehen.'} Der Erzscanner zeigt farbige Vorkommen.</p>
+      <h2>Schichten · Tiefenrekord ${Math.floor(s.stats.max)} m</h2>` +
+        Mining.strata
+          .map((i) => {
+            const [y, name, , , col, danger] = regions[i];
+            return row(
+              `<span style="color:${col}">${y} m</span> · ${s.zones.includes(i) ? name : 'Unkartiert'}`,
+              s.zones.includes(i)
+                ? danger +
+                    ' · ' +
+                    ores
+                      .filter((o) => o.from <= y && y <= o.to)
+                      .sort((a, b) => b.price - a.price)
+                      .slice(0, 3)
+                      .map((o) => o.name)
+                      .join(' / ')
+                : 'Kein Funksignal',
+              i === g.zone ? '<b class="good">Hier</b>' : '',
+            );
+          })
+          .join(''),
+    );
+    Art.survey($('#survey'), g);
+  }
+  function quote(g) {
+    const q = g.rescueQuote();
+    return (
+      stats([
+        ['Verlust · ' + q.count + ' Stück', money(q.lost)],
+        [
+          q.insured ? 'Versichert · Police wird eingelöst' : 'Bergung · höchstens 12 % des Guthabens',
+          money(q.cost),
+        ],
+      ]) +
+      '<p>35 CHF Grundgebühr plus 0.40 CHF pro Tiefenmeter. Bei unversicherter Bergung gehen rund 40 % der Stücke verloren, die günstigsten zuerst. Tank, Hülle und Forschung bleiben erhalten.</p>'
+    );
+  }
   function open(id) {
     const g = game();
     if (page === 'pause' && id !== 'pause') parent = 'pause';
@@ -282,6 +362,7 @@ const UI = (() => {
           `<div class="scope">Platz ${app.slot} · ${regions[g.zone][1]} · X ${Math.floor(g.s.x)} · ${Math.max(0, Math.floor(g.s.y))} m</div>` +
             actions(
               btn('journal', 'Aufträge & Fundorte', 'primary'),
+              btn('map', 'Tiefenkarte · M'),
               btn('manual', 'Fahrzeughandbuch'),
               btn('ores', 'Rohstofflexikon'),
               btn('stats', 'Statistiken'),
@@ -300,13 +381,11 @@ const UI = (() => {
       case 'journal':
         show(id, 'Einsatzzentrale', objectives(g));
         break;
+      case 'map':
+        map(g);
+        break;
       case 'rescueAsk':
-        show(
-          id,
-          'Bergung anfordern?',
-          `<p>Ein Teil der Fracht geht verloren. Kosten bis zu ${money(Math.floor(g.s.money * 0.12))}. Tunnel und Fahrzeugausbau bleiben erhalten.</p>`,
-          btn('rescueNow', 'Abschleppen', 'primary'),
-        );
+        show(id, 'Bergung anfordern?', quote(g), btn('rescueNow', 'Abschleppen', 'primary'));
         break;
       case 'slots':
         listSlots();
@@ -363,11 +442,20 @@ const UI = (() => {
             stats([
               ['Ursache', safe(r.cause)],
               ['Erreichte Tiefe', Math.floor(r.depth) + ' m'],
-              ['Verlorene Fracht', money(r.lost)],
-              ['Reparaturkosten', money(r.cost)],
+              ...(r.fee == null
+                ? []
+                : [
+                    ['Tarif · 35 CHF + 0.40 CHF/m', money(r.fee)],
+                    ['Kostenlimit · 12 %', money(r.cap)],
+                  ]),
+              [r.count == null ? 'Verlorene Fracht' : 'Verlust · ' + r.count + ' Stück', money(r.lost)],
+              [r.insured ? 'Versicherung eingelöst' : 'Abschleppen', money(r.cost)],
+              ['Tank · Hülle', `${g.s.fuel.toFixed(1)} l · ${Math.ceil(g.s.hp)} TP`],
             ]) +
-            speech(2, 'Wie hast du den Bohrer schon wieder kaputtgemacht?') +
-            speech(3, 'Die Reparaturkosten übersteigen langsam den Wert deiner Existenz.'),
+            speech(
+              2,
+              'Die Stromschiene trägt dich auch ohne Motor. Links liegen Handel und Reparatur. Bei Geldmangel verkauf zuerst alles und frag Martin an der Tankstelle nach Nothilfe.',
+            ),
           '',
           'Zur Basis',
         );
@@ -377,7 +465,9 @@ const UI = (() => {
         show(
           id,
           'Mission erfüllt',
-          `<img id="ending" src="ending.webp" alt="Ted öffnet die Urthunfischdose."><div class="punchline">„Ist das in Öl?“<span>„Ich wollte es im eigenen Saft.“</span></div><p>Der Tresorboden ist entriegelt. Unterhalb von 1’800 m warten Abyssit, Sternenkaviar und die endlose Tiefsee. Die Bergungsstation kennt den Weg zurück.</p>`,
+          `<img id="ending" src="ending.webp" alt="Ted öffnet die Urthunfischdose."><div class="punchline">„Ist das in Öl?“<span>„Ich wollte es im eigenen Saft.“</span></div>
+          <p>${g.s.signals.every(Boolean) ? 'Drei Signale · 12’000 CHF Finderlohn. Die verschollene Crew lebt! Ted schickt seinen Dosenöffner durch das Sternentor. Am Griff hängt eine Rechnung.' : 'Lara hält die Dose ans Ohr. Von einem fernen Mond funkt jemand zurück. „Expedition 07 an Basis. Wer hat unser Mittagessen geklaut?“'}</p>
+          <p>Der Tresorboden ist offen. Folge der Thunfischquelle ab 1’800 m bis zum Riss bei 2’050 m. Dort beginnt die freie Suche nach dem Sternenkompass.</p>`,
           '',
           'Weiterspielen',
         );
@@ -385,10 +475,79 @@ const UI = (() => {
     }
   }
 
+  function repairButton(g) {
+    const due = Math.ceil((g.val(4) - g.s.hp) * g.repairRate);
+    return btn(
+      'repair',
+      (due > g.s.money ? 'Teilreparatur' : 'Reparieren') + ' · ' + money(Math.min(g.s.money, due)),
+      'primary',
+      due <= 0 || !g.s.money,
+    );
+  }
+  function office(g) {
+    const s = g.s;
+    return (
+      speech(
+        0,
+        'Ein Auftrag zur Zeit. Verkauf die Ware bei mir im Handel. Ich schreibe jede Teillieferung auf.',
+      ) +
+      row(
+        'Bergungsversicherung',
+        'Deckt die nächste Bergung samt Fracht, ohne Selbstbehalt.',
+        s.insured
+          ? '<b class="good">Versichert</b>'
+          : btn('insure', money(g.premium), 'primary', s.money < g.premium),
+      ) +
+      '<h2>Handelsaufträge</h2>' +
+      orders
+        .map(([name, id, n, cash], j) =>
+          row(
+            name + ' · +' + money(cash),
+            `${s.delivered[j]} / ${n} × ${ores[id].name} · ab ${ores[id].from} m`,
+            s.delivered[j] === n
+              ? '<b class="good">Bezahlt</b>'
+              : s.contract === j
+                ? btn('order:-1', 'Pausieren', 'selected')
+                : btn('order:' + j, s.contract >= 0 ? 'Wechseln' : 'Annehmen'),
+            oreIcon(id),
+          ),
+        )
+        .join('')
+    );
+  }
+  function hangar(g) {
+    const s = g.s,
+      v = vehicles[selectedRig],
+      owned = s.fleet[selectedRig],
+      active = s.vehicle === selectedRig;
+    const next = (i) => rating(s.levels, selectedRig, i);
+    const heavy = g.weight > next(3);
+    return (
+      actions(...vehicles.map((rig, j) => btn('rig:' + j, rig.name, j === selectedRig ? 'selected' : ''))) +
+      `<canvas id="hangar" width="820" height="280" aria-label="Prüfstand für ${v.name}"></canvas>
+      <h2>${v.name} · ${active ? 'Im Einsatz' : owned ? 'Im Hangar' : money(v.cost)}</h2><p>${v.note}</p>` +
+      `<div class="ratings">${[0, 1, 3, 6].map((i) => `<span>${upgrades[i][0]}<b>${active ? '' : g.val(i) + ' → '}${next(i)} ${upgrades[i][1]}</b></span>`).join('')}</div>` +
+      actions(
+        btn(
+          'equip:' + selectedRig,
+          active
+            ? 'Aktiv'
+            : heavy
+              ? 'Erst Fracht verkaufen'
+              : owned
+                ? 'Einsteigen'
+                : 'Kaufen & einsteigen · ' + money(v.cost),
+          'primary',
+          active || heavy || (!owned && s.money < v.cost),
+        ),
+      ) +
+      '<small>Alle Bauteile, Vorräte und Schäden wechseln mit. Einmal gekaufte Fahrzeuge bleiben im Hangar.</small>'
+    );
+  }
   function station(i) {
     const g = game(),
       s = g.s;
-    const title = stations[i][1],
+    const title = stations[i]?.[1] ?? 'Relais · ' + (g.relay + 1) * 50 + ' m',
       balance = `<strong>${money(s.money)}</strong>`;
     let html = '',
       footer = balance;
@@ -398,8 +557,17 @@ const UI = (() => {
           `<div class="register"><div class="keys"></div><div class="scope" id="register">KASSE · ${money(s.money)}</div></div>` +
           speech(
             0,
-            g.weight ? 'Frisch aus dem Berg. Ich nehme alles.' : 'Dein Frachtraum ist leer. Der Berg ist voll.',
+            g.weight
+              ? 'Frisch aus dem Berg. Ich nehme alles.'
+              : 'Dein Frachtraum ist leer. Der Berg ist voll.',
           ) +
+          `<p class="warn">Nachfrage · ${ores[g.demand].name} +25 % · ${money(g.price(g.demand))} pro Stück</p>` +
+          (s.contract >= 0
+            ? `<p>${orders[s.contract][0]} · ${s.delivered[s.contract]} / ${orders[s.contract][2]} × ${ores[orders[s.contract][1]].name}</p>`
+            : '') +
+          (g.receipt
+            ? `<div class="receipt">Letzter Verkauf · ${g.receipt.units} Stück · ${money(g.receipt.cash)}${g.receipt.bonus ? ' · Auftrag +' + money(g.receipt.bonus) : ''}${g.receipt.paid ? ' · Nothilfe −' + money(g.receipt.paid) : ''}</div>`
+            : '') +
           s.cargo
             .map((n, j) =>
               n
@@ -419,30 +587,26 @@ const UI = (() => {
         footer += btn('sell:-1', 'Alles verkaufen', 'primary', !g.weight);
         break;
       case 1: {
-        const [name, unit, levels, desc] = upgrades[component],
+        const [name, unit, , desc] = upgrades[component],
           lv = s.levels[component],
           price = g.cost(component);
         html =
           speech(2, 'Wähle ein Bauteil. Auf dem Prüfstand siehst du den nächsten Umbau.') +
           `<div class="split"><div class="choices">${upgrades.map(([n], j) => btn('part:' + j, `${n} · ${s.levels[j] + 1}`, j === component ? 'selected' : '')).join('')}</div>
           <div><canvas id="machine" width="460" height="290" aria-label="Bauteil auswählen"></canvas><h2>${name} · Stufe ${lv + 1}</h2>
-          <p>${desc}</p><div class="scope">${levels[lv]} ${unit} ${isFinite(price) ? `→ ${levels[lv + 1]} ${unit}` : '· MAX'}</div>
+          <p>${desc}</p><div class="scope">${g.val(component)} ${unit} ${isFinite(price) ? `→ ${rating(s.levels, s.vehicle, component, lv + 1)} ${unit}` : '· MAX'}</div>
           ${actions(btn('upgrade:' + component, isFinite(price) ? 'Einbauen · ' + money(price) : 'Voll ausgebaut', 'primary', s.money < price))}</div></div>`;
-        footer += btn(
-          'repair',
-          `Reparieren · ${money(Math.min(s.money, Math.ceil(g.val(4) - s.hp)))}`,
-          '',
-          s.hp >= g.val(4) || !s.money,
-        );
+        footer += repairButton(g);
         break;
       }
       case 2: {
-        const diff = g.val(2) - s.fuel;
+        const diff = g.fuelGap;
         html =
+          speech(1, 'Die Zapfsäule füllt zuerst den Haupttank, dann die Notfallreserve.') +
           `<div class="split"><canvas id="pump" width="300" height="218"></canvas><div><h2>Alpendiesel · 2 CHF/l</h2>` +
           stats([
             ['Tank', `${s.fuel.toFixed(2)} / ${g.val(2)} l`],
-            ['Notfallreserve', `${s.reserve} / ${g.val(9)} l`],
+            ['Notfallreserve', `${s.reserve.toFixed(1)} / ${g.val(9)} l`],
           ]) +
           actions(
             btn('fuel:10', 'Bis 10 l', '', diff < 0.001 || !s.money),
@@ -453,13 +617,26 @@ const UI = (() => {
               s.money < Math.ceil(diff * 2) || diff < 0.001,
             ),
           ) +
-          '<small>Teilbeträge auf ganze Franken aufgerundet. Bei vollem Tank laden wir die Reserve gratis.</small></div></div>';
+          '<small>Teilbeträge auf ganze Franken aufgerundet.</small></div></div>' +
+          (s.debt ? stats([['Offene Nothilfe', money(s.debt)]]) : '') +
+          (g.reliefCost > s.money
+            ? row(
+                'Nothilfe · 18 l und 30 TP',
+                g.weight
+                  ? 'Verkaufe zuerst deine Fracht bei Ted links.'
+                  : `Dein Guthaben wird angerechnet. Martin erhält bis zur Tilgung die Hälfte deiner Einnahmen.`,
+                btn('relief', 'Vorschuss · ' + money(g.reliefCost - s.money), 'primary', !!g.weight),
+              )
+            : '');
         break;
       }
       case 3: {
         const count = g.progress.analysed;
         html =
-          speech(3, 'Jeder Erstfund hinterlässt eine Probe im Labor. Du kannst die Ladung vorher verkaufen.') +
+          speech(
+            3,
+            'Jeder Erstfund hinterlässt eine Probe im Labor. Du kannst die Ladung vorher verkaufen.',
+          ) +
           `<h2>Labor · ${count} Analysen</h2>` +
           (ores
             .map((o, j) =>
@@ -488,19 +665,24 @@ const UI = (() => {
         break;
       }
       case 4:
-        html = items
-          .map(([n, price, desc], j) =>
-            row(
-              `${j + 1} · ${n} × ${s.bag[j]}`,
-              desc,
-              btn('buy:' + j, money(price), '', s.money < price),
-              ico('item' + j),
-            ),
-          )
-          .join('');
+        html =
+          speech(
+            2,
+            'Die Tasten 1 bis 9 lösen das Gerät sofort aus. Pack für lange Ausflüge einen Transporter ein.',
+          ) +
+          items
+            .map(([n, price, desc], j) =>
+              row(
+                `${j + 1} · ${n} × ${s.bag[j]}`,
+                desc,
+                btn('buy:' + j, money(price), '', s.money < price),
+                ico('item' + j),
+              ),
+            )
+            .join('');
         break;
       case 5:
-        html = objectives(g);
+        html = office(g) + objectives(g);
         break;
       case 6:
         html =
@@ -512,13 +694,77 @@ const UI = (() => {
             .map(([x, y], j) =>
               row(
                 `Relais ${Math.floor(y)} m · X ${Math.floor(x)}`,
-                regions[Mining.region(y)][1],
-                btn('travel:' + j, s.tech[2] ? 'Abfahren' : 'Fahrt · 55 CHF', '', !s.tech[2] && s.money < 55),
+                regions[Mining.region(y)][1] + (s.supplies.includes(j) ? ' · Versorgung aktiv' : ''),
+                actions(
+                  !s.supplies.includes(j)
+                    ? btn(
+                        'install:' + j,
+                        'Ausbauen · ' + money(g.supplyCost(j)),
+                        '',
+                        s.money < g.supplyCost(j),
+                      )
+                    : '',
+                  btn(
+                    'travel:' + j,
+                    s.tech[2] ? 'Abfahren' : 'Fahrt · 55 CHF',
+                    'primary',
+                    !s.hp || !s.fuel || (!s.tech[2] && s.money < 55),
+                  ),
+                ),
               ),
             )
             .reverse()
             .join('') || '<p>Das erste Relais befindet sich in 50 m Tiefe.</p>');
         break;
+      case 7:
+        html =
+          speech(
+            2,
+            s.hp < g.val(4)
+              ? 'Den Rahmen kriegen wir wieder gerade. Ein Franken pro Hüllenpunkt.'
+              : 'Kein Kratzer. Du darfst wieder in den Dreck.',
+          ) +
+          '<canvas id="hangar" width="820" height="280" aria-label="Reparaturbühne"></canvas>' +
+          stats([['Hülle · ' + g.model.name, s.hp.toFixed(1) + ' / ' + g.val(4) + ' TP']]) +
+          bar(s.hp / g.val(4), '#89ecb5') +
+          actions(repairButton(g));
+        break;
+      case 8:
+        html = hangar(g);
+        break;
+      case 9: {
+        const j = g.relay;
+        html =
+          speech(
+            3,
+            'Die oberirdische Winde liefert Diesel und Ersatzteile. Für den Rücklift bleibt deine ganze Ladung an Bord.',
+          ) +
+          (s.supplies.includes(j)
+            ? stats([
+                ['Tank · 3 CHF/l', s.fuel.toFixed(1) + ' / ' + g.val(2) + ' l'],
+                ['Reserve', s.reserve.toFixed(1) + ' / ' + g.val(9) + ' l'],
+                ['Hülle · 2 CHF/TP', s.hp.toFixed(1) + ' / ' + g.val(4) + ' TP'],
+              ]) +
+              actions(
+                btn(
+                  'fuel:0',
+                  'Tanken · ' + money(Math.min(Math.ceil(g.fuelGap * g.fuelRate), s.money)),
+                  '',
+                  g.fuelGap <= 0 || !s.money,
+                ),
+                repairButton(g),
+                btn('returnLift', 'Zur Basis · 145 CHF', 'primary', s.money < 145),
+              )
+            : actions(
+                btn(
+                  'install:' + j,
+                  'Versorgung einrichten · ' + money(g.supplyCost(j)),
+                  'primary',
+                  s.money < g.supplyCost(j),
+                ),
+              ));
+        break;
+      }
     }
     show('station' + i, title, html, footer, 'Ausfahren');
   }
@@ -533,9 +779,16 @@ const UI = (() => {
       analyse: 'analyse',
       tech: 'research',
       travel: 'travel',
+      equip: 'equip',
+      install: 'install',
+      returnLift: 'returnLift',
+      relief: 'relief',
+      order: 'order',
+      insure: 'insure',
     };
     let ok = true;
     if (a === 'part') component = i;
+    else if (a === 'rig') selectedRig = i;
     else if (a === 'sell' || a === 'fuel') {
       const prop = a === 'sell' ? 'money' : 'fuel';
       from = s[prop];
@@ -545,10 +798,10 @@ const UI = (() => {
     } else if (a in operations) ok = g[operations[a]](i);
     else return false;
     if (!ok) note('Vorgang momentan nicht möglich.');
-    else if (a === 'travel') close();
+    else if (a === 'travel' || a === 'returnLift') close();
     else {
       station(current);
-      if (a !== 'part') {
+      if (a !== 'part' && a !== 'rig') {
         Sound.cue(a === 'upgrade' ? 'station' : 'reward');
         if (a === 'upgrade')
           $('#machine').animate(
@@ -564,6 +817,8 @@ const UI = (() => {
     if (!panel.open) return;
     const k = Math.min(1, (performance.now() - anim) / 850);
     if (page === 'station1') Art.preview($('#machine'), game().s, component, t);
+    if (page === 'station7' || page === 'station8')
+      Art.hangar($('#hangar'), game().s, page === 'station7' ? game().s.vehicle : selectedRig, t);
     if (page === 'station2') {
       const l = k < 1 && to === game().s.fuel ? from + (to - from) * k : game().s.fuel;
       Art.pump($('#pump'), l / game().val(2), l);
@@ -590,6 +845,7 @@ const UI = (() => {
       [231, 199],
       [240, 52],
       [60, 215],
+      [151, 56],
     ].map(([a, b]) => Math.hypot(a - x, b - y));
     transact('part', dist.indexOf(Math.min(...dist)));
   }
@@ -601,12 +857,16 @@ const UI = (() => {
       load = g.weight,
       f = s.fuel / g.val(2);
     const color = f <= 0.1 ? '#ff5240' : f <= 0.25 ? '#ffbd28' : '#7aeda0';
+    const risk = s.fuel + s.reserve < g.returnFuel + 2;
     $('#fuel').innerHTML =
-      `<div class="row ${f <= 0.1 ? 'critical' : f <= 0.25 ? 'warn' : ''}">${ico('item0')}<span>TANK</span><span>${s.fuel.toFixed(1)} L</span></div><div class="meter">E ${bar(f, color)} F</div>`;
+      `<div class="row ${f <= 0.1 ? 'critical' : f <= 0.25 ? 'warn' : ''}">${ico('item0')}<span>TANK</span><span>${s.fuel.toFixed(1)} L</span></div><div class="meter">E ${bar(f, color)} F</div>` +
+      (s.y > 0 && !s.escape
+        ? `<div class="estimate ${risk ? 'critical' : ''}">↑ ~${g.returnFuel} l${s.reserve ? ' · +' + Math.floor(s.reserve) + ' l Res.' : ''}</div>`
+        : `<div class="estimate">${g.model.name}${s.insured ? ' · Police' : ''}</div>`);
     $('#account').innerHTML =
       `<span>KONTO</span><strong>${money(s.money)}</strong><span>FRACHT</span><strong>${money(g.worth)}</strong><span>TIEFE</span><strong>${s.y > 0 ? Math.max(1, Math.floor(s.y)) : 0} m</strong>`;
     $('#instruments').innerHTML = [
-      ['Fracht', `${load}/${g.val(3)}`, load / g.val(3), '#fdbc4e'],
+      ['Fracht', `${load}/${g.val(3)}`, load / g.val(3), load >= g.val(3) - 1 ? '#ff754e' : '#fdbc4e'],
       ['Hülle', Math.ceil((s.hp / g.val(4)) * 100) + '%', s.hp / g.val(4), '#81e7a0'],
       ['Motor', Math.round(s.heat) + '°C', s.heat / 120, s.heat >= 90 ? '#ff5a40' : '#fa9c3b'],
       ['Bohrer', Math.round(g.power) + ' kW', g.power / 460, '#ffbf54'],
@@ -641,14 +901,22 @@ const UI = (() => {
       ? touch
         ? 'EXPRESSLIFT · Seitlich ausweichen'
         : 'EXPRESSLIFT · A/D ausweichen'
-      : timers ||
-        (near
-          ? `${target.name} · X ${Math.floor(target.x)} · ${target.y} m`
-          : s.y <= 0
-            ? touch
-              ? 'Links fahren · Rechts bohren und fliegen'
-              : 'A/D Fahren · S Bohren · W Flug'
-            : `${regions[g.zone][1]}${nav || s.y > 1780 ? ' · X ' + Math.floor(s.x) : ''}`);
+      : !s.hp || !s.fuel
+        ? load
+          ? '← Fracht bei Ted verkaufen'
+          : g.reliefCost > s.money
+            ? 'Nothilfe an der Tankstelle'
+            : !s.hp
+              ? '← Reparaturwerkstatt'
+              : 'Zur Tankstelle'
+        : timers ||
+          (near
+            ? `${target.name} · X ${Math.floor(target.x)} · ${target.y} m`
+            : s.y <= 0
+              ? touch
+                ? 'Links fahren · Rechts bohren und fliegen'
+                : 'A/D Fahren · S Bohren · W Flug'
+              : `${regions[g.zone][1]}${nav || s.y > 1780 ? ' · X ' + Math.floor(s.x) : ''}`);
   }
   let radioTime = 0,
     messageTime = 0;
@@ -664,7 +932,20 @@ const UI = (() => {
       $('#message').hidden = false;
       messageTime = game().s.clock + 3;
     }
-    if (e.type === 'station') station(e.data);
+    if (e.type === 'station') {
+      selectedRig = game().s.vehicle;
+      station(e.data);
+    }
+    if (e.type === 'journal') {
+      show(
+        'archive',
+        sites[e.data][2],
+        speech(3, journals[e.data]) + '<p>Gesichert im Auftragsbuch unter Fundorte.</p>',
+        '',
+        'Weiterbohren',
+      );
+      app.persist();
+    }
     if (e.type === 'rescue' || e.type === 'won') {
       dismiss();
       open(e.type);

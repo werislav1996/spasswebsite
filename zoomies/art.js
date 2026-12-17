@@ -42,7 +42,7 @@
     const k = H / 640;
     c.save();
     c.scale(k, k);
-    c.globalAlpha = 0.72;
+    c.globalAlpha = w === 0 ? 0.68 : 0.53;
     const shift = reduce ? 0 : x * 0.36;
     for (let i = Math.floor(shift / 510) - 1; i < (shift + W / k) / 510 + 1; i++) {
       const a = i * 510 - shift,
@@ -102,10 +102,20 @@
         box(45, -95, 165, 64, 12, '#2a1d5b', theme.edge, 4);
         text(i % 2 ? 'MIAU' : '24 H', 125, -61, 42, theme.edge);
       } else if (w === 2) {
-        box(-66, -245, 132, 265, 12, '#c3c5d4', ink, 6);
-        line([-65, -143, 65, -143], ink, 5);
-        line([44, -116, 44, -65], ink, 8);
-        burger(b, 156, -32, 1.45);
+        if (i % 2) {
+          for (let j = -1; j <= 1; j++) {
+            const x = j * 94,
+              y = -240 + 48 * sin(i + j);
+            line([x, -525, x, y - 43], ink, 8);
+            oval(x, y, 46, 46, '#617595', ink, 6);
+            oval(x, y, 36, 36, '#233558', '#9eaac0', 3);
+          }
+        } else {
+          box(-66, -245, 132, 265, 12, '#c3c5d4', ink, 6);
+          line([-65, -143, 65, -143], ink, 5);
+          line([44, -116, 44, -65], ink, 8);
+          burger(b, 156, -32, 1.45);
+        }
       } else if (w === 3) {
         for (let j = 0; j < 3; j++)
           for (let d = 0; d < 3; d++) {
@@ -158,17 +168,28 @@
       for (let i = 0; i < (w === 3 ? 96 : 24); i++) {
         const u = W / k,
           xx = (((i * 213.22 - x * 0.52 + t * 17) % u) + u) % u;
-        oval(xx, (i * 157 + (w === 3 ? 65 : 13) * t) % 640, 1 + (i % 3) * 0.5, 1 + (i % 3) * 0.5, '#ffffffaa');
+        oval(
+          xx,
+          (i * 157 + (w === 3 ? 65 : 13) * t) % 640,
+          1 + (i % 3) * 0.5,
+          1 + (i % 3) * 0.5,
+          '#ffffffaa',
+        );
       }
     c.restore();
   }
   function rail(b, r, theme, t) {
     const { c, fill, line, oval } = b;
-    const elevated = ['loop', 'wall', 'high', 'mid'].includes(r.kind),
+    const elevated = ['loop', 'wall', 'high', 'mid', 'moving', 'bonus'].includes(r.kind),
       belt = ['belt', 'magnet'].includes(r.mat);
     const top =
-      { ice: '#a6eeff', belt: '#4bf1e7', sauce: '#ff5848', magnet: '#52f298', cable: '#6efefa' }[r.mat] ||
-      theme.edge;
+      r.kind === 'bonus'
+        ? gold
+        : r.kind === 'moving'
+          ? mint
+          : { ice: '#a6eeff', belt: '#4bf1e7', sauce: '#ff5848', magnet: '#52f298', cable: '#6efefa' }[
+              r.mat
+            ] || theme.edge;
     const points = r.points,
       first = points[0],
       last = points.at(-1);
@@ -187,10 +208,43 @@
           line([q.x, q.y + 26, q.x, q.y + 490], theme.far + '31', 3);
           line([q.x + 9, q.y + 39, q.x + 9, q.y + 142], theme.far + '26', 2);
         } else if (theme.mat === 'snow') {
-          b.poly([q.x - 16, q.y + 18, q.x + 13, q.y + 18, q.x + 3, q.y + 64 + sin(q.x) * 27], theme.far + '77');
+          b.poly(
+            [q.x - 16, q.y + 18, q.x + 13, q.y + 18, q.x + 3, q.y + 64 + sin(q.x) * 27],
+            theme.far + '77',
+          );
         } else if (theme.mat === 'rubber') {
           line([q.x - 47, q.y + 19, q.x, q.y + 112, q.x + 47, q.y + 19], theme.far + '63', 7);
           oval(q.x, q.y + 111, 7, 7, theme.accent + '77');
+        } else if (theme.mat === 'sauce') {
+          for (let j = 0; j < 4; j++)
+            b.box(q.x - 44 + (j % 2) * 51, q.y + 37 + j * 31, 51, 31, 0, theme.edge + '32');
+        } else if (theme.mat === 'ice') {
+          const a = 0.2 + sin(t * 2 + q.x) * 0.1;
+          const y = q.y + 79 + 27 * cos(q.x);
+          c.save();
+          c.globalAlpha = a;
+          b.poly(
+            [
+              q.x,
+              y - 28,
+              q.x + 7,
+              y - 7,
+              q.x + 19,
+              y,
+              q.x + 7,
+              y + 7,
+              q.x,
+              y + 28,
+              q.x - 7,
+              y + 7,
+              q.x - 19,
+              y,
+              q.x - 7,
+              y - 7,
+            ],
+            milk,
+          );
+          c.restore();
         } else {
           line([q.x, q.y + 19, q.x, q.y + 92, q.x + 26, q.y + 118], theme.far + '42', 3);
           oval(q.x + 26, q.y + 118, 4, 4, theme.far + '71');
@@ -207,8 +261,8 @@
     fill(null, theme.far, size + 1);
     fill(null, top, size - 4);
     fill(null, theme.sky, size - 10);
-    c.lineCap = belt ? 'butt' : 'round';
-    c.setLineDash([belt ? 18 : 5, belt ? 18 : 23]);
+    c.lineCap = 'butt';
+    c.setLineDash(belt ? [18, 18] : r.kind === 'high' ? [26, 6, 5, 6] : [13, 13]);
     c.lineDashOffset = belt ? -t * 154 : 0;
     fill(null, top, size - 12);
     c.setLineDash([]);
@@ -216,17 +270,29 @@
     c.beginPath();
     for (const [x, y] of points) c.lineTo(x, y);
     fill(null, '#fff6d7', 3.5);
+    if (r.drive || r.kind === 'bonus') {
+      for (let s = 80; s < r.len - 40; s += 185) {
+        const q = Z.point(r, s);
+        c.save();
+        c.translate(q.x, q.y);
+        c.rotate(Math.atan2(q.ty, q.tx));
+        for (const x of [-9, 1]) line([x, 6, x + 6, 13, x, 20], milk, 4);
+        c.restore();
+      }
+    }
   }
-  function fish(b, x, y, s = 1) {
+  function fish(b, x, y, s = 1, rare = false) {
     const { c, poly, oval, line } = b;
     c.save();
     c.translate(x, y);
     c.scale(s, s);
-    poly([-6, 0, -17, -9, -17, 9], gold, '#9d4519', 2);
-    oval(1, 0, 12, 8, gold, '#9d4519', 2);
-    oval(1, -3, 8, 3, '#fff39a');
+    const body = rare ? gold : '#67f3ed',
+      trim = rare ? '#9d4519' : '#173776';
+    poly([-6, 0, -17, -9, -17, 9], body, trim, 2);
+    oval(1, 0, 12, 8, body, trim, 2);
+    oval(1, -3, 8, 3, rare ? '#fff39a' : milk);
     oval(7, -1, 1.8, 2, ink);
-    line([-4, -3, -1, 1, -4, 4], '#f59317', 1.8);
+    line([-4, -3, -1, 1, -4, 4], rare ? '#f59317' : '#1899be', 1.8);
     c.restore();
   }
   function can(b, x, y, s = 1) {

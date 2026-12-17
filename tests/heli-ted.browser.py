@@ -134,7 +134,7 @@ def render_assets(page):
       const canvas=document.createElement('canvas');
       canvas.width=1280; canvas.height=720;
       const r=new HeliRenderer(canvas);
-      for(const m of HeliData.maps)r.load(m.id,'art/sector-'+(m.id+1)+'.webp');
+      for(const m of HeliData.maps)r.load(m.id,'art/sector-'+m.art+'.webp');
       await Promise.all(Object.values(r.images).map(i=>i.decode()));
       const frames=new Set();
       for(const m of HeliData.maps) {
@@ -158,7 +158,50 @@ def render_assets(page):
       await ctx.close();
       return frames.size;
     }""")
-    assert result >= 11
+    assert result == 12
+    page.evaluate("""() => {
+      const canvas=document.createElement('canvas');
+      canvas.width=1280;canvas.height=720;
+      const r=new HeliRenderer(canvas);
+      r.menu(5);r.menu(10);
+      const audio=new HeliAudio({volume:0,voice:false,music:false});
+      audio.unlock();
+      const signatures=new Set();
+      const tone=audio.tone.bind(audio);
+      for(const gun of HeliData.guns){
+        const notes=[];
+        audio.tone=(...args)=>{notes.push(args);tone(...args);};
+        audio.play('shot',gun);
+        signatures.add(JSON.stringify(notes));
+        const g=new HeliSim.HeliGame({mode:'training',weapon:gun.id});
+        g.step(1/120,{fire:true,x:950,y:160});
+        r.world(g,{},{});g.step(1/120,{slow:true,move:1,fire:true});
+        r.world(g,{},{});
+      }
+      if(signatures.size!==HeliData.guns.length)throw Error('Duplicate sound');
+      audio.ctx.close();
+    }""")
+    if SHOTS:
+        page.evaluate("""async () => {
+          const sheet=document.createElement('canvas');
+          sheet.id='gallery';sheet.width=1440;sheet.height=1080;
+          sheet.style.cssText='position:fixed;inset:0;z-index:100;width:100vw;height:auto';
+          document.body.append(sheet);
+          const dst=sheet.getContext('2d'),canvas=document.createElement('canvas');
+          canvas.width=1280;canvas.height=720;
+          const r=new HeliRenderer(canvas);
+          for(const m of HeliData.maps)r.load(m.id,'art/sector-'+m.art+'.webp');
+          await Promise.all(Object.values(r.images).map(i=>i.decode()));
+          for(const m of HeliData.maps){
+            const g=new HeliSim.HeliGame({level:m.id,weapon:12+m.id});
+            g.step(1/120,{fire:true,x:850,y:270});
+            g.eventLeft=2;g.eventX=370;
+            r.world(g,{},{});
+            dst.drawImage(canvas,m.id%3*480,Math.floor(m.id/3)*270,480,270);
+          }
+        }""")
+        page.locator("#gallery").screenshot(path=str(Path(SHOTS)/"sectors.jpg"),quality=91)
+        page.evaluate("document.querySelector('#gallery').remove()")
 
 
 def mouse_controls(page):
@@ -198,15 +241,80 @@ def mouse_controls(page):
     action(page, "quit")
 
 
+def arcade_storage(page):
+    watch(page)
+    page.evaluate("""() => localStorage.setItem('nassfutter.heli-ted.v1',JSON.stringify({
+      unlocked:12,loadout:19,records:{m0:{score:9284,rank:'A'}},settings:{volume:43,voice:false},
+      cp:{level:11,progress:5,score:5678,real:18.4,ally:300,gun:19,
+          stats:{shots:3,hits:2,kills:5,damage:950,slow:2,deaths:0,combo:4,usage:Array(20).fill(1)}}
+    }))""")
+    watch(page)
+    action(page,"start")
+    action(page,"checkpoint")
+    page.wait_for_function("window.run && run.progress===5 && run.player.gun===19")
+    assert page.evaluate("run.stats.usage.length===24 && run.score===5678")
+    page.evaluate("run.progress=9")
+    page.wait_for_function("run.boss?.def.id===15")
+    watch(page)
+    action(page,"start")
+    action(page,"checkpoint")
+    page.wait_for_function("window.run?.boss?.def.id===15")
+    page.evaluate("run.damage(run.boss,10000,{kind:'test'})")
+    page.wait_for_selector("#shell[data-screen=report]")
+    saved=page.evaluate("JSON.parse(localStorage.getItem('nassfutter.heli-ted.v1'))")
+    assert saved["medals"][11]==3 and saved["cp"] is None
+    assert saved["records"]["m0"]["score"]==9284 and saved["loadout"]==19
+    assert saved["settings"]["volume"]==43 and not saved["settings"]["voice"]
+    action(page,"menu")
+    action(page,"stats")
+    assert 'Medaillen' in page.locator('#panel').inner_text()
+    snap(page,"stats")
+    action(page,"menu")
+    action(page,"lab")
+    action(page,"variant")
+    action(page,"equip")
+    watch(page)
+    action(page,"start")
+    action(page,"launch")
+    page.wait_for_function("window.run && run.variant===0 && run.player.gun===0")
+    page.evaluate("run.equip(23);run.select(0)")
+    page.keyboard.press("n")
+    page.wait_for_function("run.player.gun===23")
+    page.keyboard.down("Shift")
+    page.wait_for_function("run.focus && run.real>.55")
+    snap(page,"focus")
+    page.keyboard.up("Shift")
+    page.keyboard.press("Escape")
+    action(page,"quit")
+    for idx,gun in enumerate([8,20,21,23]):
+        action(page,"challenges")
+        page.locator('[data-do=challenge]').nth(idx).click()
+        action(page,"launch")
+        page.wait_for_function(f"run.challenge && run.player.gun==={gun}")
+        page.keyboard.press("1")
+        page.keyboard.press("e")
+        page.wait_for_function("run.real>.12")
+        assert page.evaluate("run.player.gun===run.challenge.gun && run.variant===-1")
+        page.evaluate("""() => {
+          const key={kills:'kills',focus:'precision',reflect:'reflected'}[run.challenge.kind];
+          run.stats[key]=run.challenge.goal;
+        }""")
+        page.wait_for_selector("#shell[data-screen=report]")
+        action(page,"menu")
+    action(page,"scores")
+    assert "Retour an Absender" in page.locator("#panel").inner_text()
+    action(page,"menu")
+
+
 def modes(page):
     action(page, "lab")
-    assert page.locator("#pick option").count() == 20
-    for gun in range(20):
+    assert page.locator("#pick option").count() == 24
+    for gun in range(24):
         page.locator("#pick").select_option(str(gun))
         assert page.evaluate("document.querySelector('#model').toDataURL().length > 6000")
     snap(page, "lab")
     action(page, "train")
-    page.wait_for_function("run.training && run.player.gun===19")
+    page.wait_for_function("run.training && run.player.gun===23")
     page.mouse.click(700, 230)
     page.keyboard.press("Escape")
     action(page, "quit")
@@ -266,6 +374,7 @@ if __name__ == "__main__":
         mouse_controls(desktop)
         render_assets(desktop)
         modes(desktop)
+        arcade_storage(desktop)
         phone=browser.new_page(has_touch=True,is_mobile=True)
         for size in [(360,800),(390,844),(768,1024),(667,375),(844,390)]:
             layout(phone,*size,True)
@@ -274,5 +383,5 @@ if __name__ == "__main__":
         browser.close()
     server.shutdown()
     assert not ERRORS,ERRORS
-    print("HELI TED: 8 layouts, mouse, keyboard, multitouch, modes, storage and catalog OK")
+    print("HELI TED: 8 layouts, mouse, keyboard, multitouch, 24 guns, modes, v1 storage, medals, variants and catalog OK")
 

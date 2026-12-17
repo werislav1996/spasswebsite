@@ -4,6 +4,8 @@ Die acht Motive entstanden mit dem integrierten Imagegen-Werkzeug. Sharp konvert
 
 Der Schriftzug im Hauptmenü ist ein SVG in `index.html`. Die Animationen, die Instrumente, einzelne Maschinenteile und die Symbole der Mineralien zeichnet der Spielcode. Schriftarten und Lizenztexte liegen in `assets/fonts/`.
 
+Die Bergbau-Erweiterung verwendet die acht vorhandenen Bilddateien weiter. `art.js` zeichnet die neuen Aufbauten der Fahrzeuge, die Reparaturhalle und den Hangar mit beweglicher Bühne, die Arbeiter, den schlafenden Ted und den Transportwagen auf Canvas. `cavern` erzeugt die grossen unterirdischen Räume, `survey` die Tiefenkarte aus den aktuellen Weltdaten. Die zusätzlichen Gesteinsschichten verwenden farblich angepasste Ausschnitte von `strata.webp`.
+
 ## Verwendete Prompts
 
 ### motherlode/menu.webp

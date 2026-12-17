@@ -31,7 +31,13 @@ root.installEncounters=function(MC){
    s.street=null;s.shower=false
  }
  function available(s){
-   return s.pin?.grand==null&&s.pin?.lap==null&&!s.night.active&&!s.contract&&!s.outing&&!s.tour&&!s.job&&!s.work&&!s.travelGoal&&!s.passenger&&!s.bag&&!s.scene&&!s.vault&&!s.serviceStop&&s.freePlay
+   return !s.call&&s.pin?.grand==null&&s.pin?.lap==null&&!s.night.active&&!s.contract&&!s.outing&&!s.tour&&!s.job&&!s.work&&!s.travelGoal&&!s.passenger&&!s.bag&&!s.scene&&!s.vault&&!s.serviceStop&&(s.freePlay||['pickup','cab','meet'].includes(s.mission.phase)&&!s.wanted&&!s.criminals.length)
+ }
+ function suitable(g,v){
+   const s=g.s;
+   if(s.freePlay)return true;
+   const goal=g.target();
+   return !v.combat&&(!goal||distance(v,goal)>405)&&!s.pin?.night
  }
  function schedule(g){
    const s=g.s,k=s.streetClock;
@@ -39,7 +45,7 @@ root.installEncounters=function(MC){
    k.next=s.time+5;
    if(!available(s))return;
    const choices=sites.filter(v=>{
-     if(!!s.oldTown!==(v.id==='tram')||v.id===k.last||k.until[v.id]>s.time||distance(v,s.player)>1250)return false;
+     if(!suitable(g,v)||!!s.oldTown!==(v.id==='tram')||v.id===k.last||k.until[v.id]>s.time||distance(v,s.player)>1250)return false;
      if(v.combat&&(s.time<s.quietUntil||s.wanted||s.time<(k.peace||0)||k.turn%4!==3||s.criminals.length))return false;
      if(v.id==='rain'&&s.weather===6)return false;
      if(v.combat&&Object.keys(MC.jobs).some(id=>distance(v,MC.loc(MC.jobs[id][1]))<165))return false;
@@ -52,7 +58,7 @@ root.installEncounters=function(MC){
  }
  function begin(g,v){
    const s=g.s,k=s.streetClock;
-   if(s.street||!available(s)||v.combat&&(s.time<s.quietUntil||s.wanted))return false;
+   if(s.street||!available(s)||!suitable(g,v)||v.combat&&(s.time<s.quietUntil||s.wanted))return false;
    // Announce before introducing traffic. Never stage a vehicle in the driver's stopping distance.
    const moving=g.currentCar();
    if(moving?.speed>65&&distance(moving,v)<460&&Math.cos(moving.angle)*(v.x-moving.x)+Math.sin(moving.angle)*(v.y-moving.y)>0)return false;
@@ -96,7 +102,7 @@ root.installEncounters=function(MC){
  }
  function label(g){
    const s=g.s,q=s.street,c=g.currentCar();
-   if(!q?.staged||!c||!available(s)||distance(c,q)>200||c.speed>55)return '';
+   if(!s.freePlay||!q?.staged||!c||!available(s)||distance(c,q)>200||c.speed>55)return '';
    if(q.id==='taxi'&&q.age<11&&MC.Extra.services.taxi.types.includes(c.type))return 'Winkenden Gast mitnehmen';
    if(q.id==='tow'&&q.age<8&&c.type===22)return 'Pannendienst übernehmen';
    return ''
@@ -187,7 +193,7 @@ root.installEncounters=function(MC){
  function tick(g,dt){
    const s=g.s,q=s.street;
    if(!q){schedule(g);return}
-   if(!available(s)||q.combat&&s.wanted){clear(g);return}
+   if(!available(s)||!suitable(g,q)||q.combat&&s.wanted){clear(g);return}
    q.age=s.time-q.at-q.warn;
    if(q.age>21||q.resolved&&q.age>14||q.combat&&distance(s.player,q)>1450){clear(g);return}
    if(q.age<0||distance(s.player,q)>1540)return;
@@ -230,6 +236,6 @@ root.installEncounters=function(MC){
    }
    ctx.restore()
  }
- return {sites,init,clear,snapshot,tick,begin,horn,label,act,draw}
+ return {sites,available,schedule,init,clear,snapshot,tick,begin,horn,label,act,draw}
 }
 })(typeof window==='undefined'?module.exports:window);

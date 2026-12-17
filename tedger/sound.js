@@ -47,6 +47,9 @@ window.TedSound = function() {
     } else if(key==='mew'||key==='near') {tone(571,803,.14,.19);tone(803,362,.34,.21,'triangle',.111);}
     else if(key==='loss') {tone(310,82,.42,.3,'triangle');tone(231,88,.41,.24,'sine',.18);}
     else if(key==='rail') {tone(930,903,.48);tone(766,761,.44,.16,'sine',.2);tone(169,132,.8,.43,'noise');}
+    else if(key==='checkpoint'||key==='plate') {
+      (key==='plate'?[392,587]:[523,784,1047,1319]).forEach((f,i)=>tone(f,f,.29,.2,'triangle',i*.081));
+    }
     else if(key==='shield') tone(980,76,.24,.34,'noise');
     else if(key==='double'||key.startsWith('power')) [409,610,825].forEach((f,i)=>tone(f,f*1.22,.18,.19,'sine',i*.068));
   }
@@ -56,14 +59,13 @@ window.TedSound = function() {
     if (t>chirp && [0,2,3,6].includes(s.level.world)){
       chirp=t+5.3; tone(1990,3140,.095,.055);tone(2540,1770,.12,.052,'sine',.118);
     }
+    const approaching=s.level.rows.slice(s.row+1,s.row+4).find(row=>row.act==='rail'&&TedEngine.warning(row,s.t,s.x));
+    if(approaching && approaching.y!==lastLane)play('rail');
+    lastLane=approaching?.y??-1;
     if(t<ambient) return;
     ambient=t+.32;
     const r=s.level.rows[s.row+1]||s.level.rows[s.row];
     if(r.water) tone(940,140,.69,.11,'noise');
-    if (r.act==='rail' && TedEngine.warning(r,s.t,s.x)) {
-      if(lastLane!==r.y) play('rail');
-      lastLane=r.y;
-    } else lastLane=-1;
     if(!r.hz) return;
     const delta=TedEngine.center(r,s.t,s.x)-s.x;
     const f=r.hz*(delta*r.dir>0?.89:1.08);

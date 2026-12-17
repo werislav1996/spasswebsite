@@ -77,7 +77,11 @@ House.factory = function(canvas, options) {
   function shadow(parent,x,y,z,w,d){
     const m=mesh(parent,'plane',shadowMaterial,x,y+.019,z,w,d,1);m.rotation.x=-pi/2;return m;
   }
-  let hall,anim=[],panels=[],trash=[],obstacles=[],gate=[],boat,boatRide=false,crisis;
+  let current,next;
+  // Each connected room owns its disposable materials, listeners and local coordinates.
+  function construct(c,room,index,branch){
+  const hall=group(scene),anim=[],panels=[],trash=[],obstacles=[],gate=[],marks=[];
+  let boat,crisis;
   function own(o){trash.push(o);return o;}
   function glow(x,y,z,w,h,color,opacity=.45){
     const m=own(new T.SpriteMaterial({map:halo,color,transparent:true,opacity,depthWrite:false,blending:T.AdditiveBlending}));
@@ -92,13 +96,14 @@ House.factory = function(canvas, options) {
     const plane=mesh(hall,'plane',own(new T.MeshBasicMaterial({map:own(texture(g))})),x,y,z,w,h,1);
     plane.rotation.y=angle;return plane;
   }
-  function build(c,room,index,branch){
-    residue.reset();hall?.removeFromParent();for(const m of trash)m.dispose();
-    trash=[];anim=[];obstacles=[];panels=[];gate=[];crisis=null;boat=null;
-    hall=group(scene);const cfg=House.chapters[c],k=room.kit,wet=c===3,open=k==='yard',ice=c===2;
-    boatRide=wet&&index!==1;lamp.color.setHex(cfg.tint);
-    scene.fog.color.setHex([0x142628,0x2d211d,0x223c58,0x0c2927,0x102d32,0x371919][c]);
-    scene.fog.density=ice?.061:open?.038:.048;
+    const cfg=House.chapters[c],k=room.kit,wet=c===3,roof=k==='roof',open=k==='yard'||roof,ice=c===2;
+    const boatRide=wet&&index!==1;
+    function lighting(){
+      lamp.color.setHex(cfg.tint);
+      scene.background.setHex(roof?0x281c32:0x0a141e);
+      scene.fog.color.setHex([0x142628,0x2d211d,0x223c58,0x0c2927,0x102d32,0x371919][c]);
+      scene.fog.density=ice?.061:open?.035:.048;
+    }
     const batch=new Map(),paint=own(new T.MeshPhongMaterial({map:chipped,flatShading:true,shininess:17,specular:0x222324})),
       light=own(new T.MeshBasicMaterial()),color=new T.Color();
     function block(x,y,z,w,h,d,col,shape='box',rx=0,ry=0,rz=0,lit=false){
@@ -106,7 +111,8 @@ House.factory = function(canvas, options) {
       if(!batch.has(id))batch.set(id,{shape,lit,parts:[]});
       pose.position.set(x,y,z);pose.scale.set(w,h,d);pose.rotation.set(rx,ry,rz);pose.updateMatrix();
       batch.get(id).parts.push([pose.matrix.clone(),col]);
-      if(y+h/2>.55&&y-h/2<2.65)obstacles.push(new T.Box3().setFromCenterAndSize(new V(),new V(1,1,1)).applyMatrix4(pose.matrix));
+      // A torus has a traversable centre. Its frame is bounded by the doorway posts.
+      if(shape!=='ring'&&y+h/2>.55&&y-h/2<2.65)obstacles.push(new T.Box3().setFromCenterAndSize(new V(),new V(1,1,1)).applyMatrix4(pose.matrix));
     }
     const bar=(x,y,z,w,h,d,col)=>block(x,y,z,w,h,d,col,'box',0,0,0,true);
     const pipe=(x,y,z,r,len,col,dir=0)=>block(x,y,z,r,len,r,col,'tube',dir===1?pi/2:0,0,dir===2?pi/2:0);
@@ -115,27 +121,40 @@ House.factory = function(canvas, options) {
       const m=mesh(hall,'box',material,x,y,z,w,h,d);panels.push(m);
       obstacles.push(new T.Box3().setFromObject(m));return m;
     }
-    wall(0,-.14,0,15,.28,26,wet?0x31595a:ice?0x8ea8bf:open?0x38424a:0x6a7375,wet?water:tile);
+    wall(0,-.14,1.22,15,.28,20.5,wet?0x31595a:ice?0x8ea8bf:open?0x38424a:0x6a7375,wet?water:tile);
     if(!open){
-      wall(0,5.95,0,15,.25,26,0x45494e,panel);
+      wall(0,5.95,1.22,15,.25,20.5,0x45494e,panel);
       for(const side of [-1,1]){
-        wall(side*7.32,2.9,0,.24,5.8,26,cfg.wall,panel);
+        wall(side*7.32,2.9,1.22,.24,5.8,20.5,cfg.wall,panel);
         block(side*7.13,1.22,0,.09,.29,25,c===0?rust:cfg.tint);
         for(let j=0;j<4;j++)pipe(side*(4.35+j*.41),5.24,-.3,.17+j*.08,24,j===1?rust:steel,1);
       }
     }
-    // The shutter pockets are behind the thresholds. The camera never needs to enter them.
-    wall(0,3,-11.4,15,6,.25,black,panel);
+    // Behind each shutter is the actual next hall or a recessed service bay.
+    if(!roof){
     for(const x of [-6.55,-2.18,2.18,6.55])wall(x,2.9,-8.86,1.04,5.8,.46,cfg.wall,panel);
     wall(0,4.74,-8.86,14,2.3,.52,cfg.wall,panel);
     for(const x of [-4.36,0,4.36]){
       const door=group(hall,x,0,-8.72);gate.push(door);
+      const choice=x&&(index===1||index===3);
+      if(choice){
+        const dest=cfg.route[index+1][x>0?1:0];
+        const plate=sign((x<0?'‹  ':'')+dest.name+(x>0?'  ›':''),x,3.27,-8.26,2.98,.5,'#ffdb85','#37231b');
+        const light=mesh(hall,'box',bright,x,2.93,-8.2,2.83,.073,.078,true);
+        anim.push(t=>{
+          const selected=fx.route===Math.sign(x);
+          plate.visible=selected||!fx.route;
+          light.material=mat(selected?0x53ffb9:0xde4125,true);
+          light.visible=!selected||Math.sin(t*7)>.1;
+        });
+      }
       mesh(door,'box',steel,0,1.79,0,3.35,3.56,.14);
       for(let i=0;i<12;i++)mesh(door,'box',i===3?yellow:0x313b41,0,.13+i*.285,.08,3.36,.056,.06);
       // The opening ends in a service bay, not a featureless black plane.
-      block(x,1.77,-11.12,3.42,3.54,.19,0x28393c);
-      for(let j=0;j<7;j++)block(x-1.38+j*.46,1.74,-10.96,.084,3.46,.11,black);
-      bar(x,3.07,-10.89,2.66,.11,.09,x?cfg.tint:bright);
+      const pocket=door.pocket=group(hall,x,0,-10.96);
+      mesh(pocket,'box',0x28393c,0,1.79,0,3.43,3.6,.19);
+      for(let j=0;j<7;j++)mesh(pocket,'box',black,-1.38+j*.46,1.74,.15,.084,3.46,.11);
+      mesh(pocket,'box',x?cfg.tint:bright,0,3.07,.24,2.66,.11,.09,true);
       if(index===5||wet){
         block(x,1.73,-8.35,4.08,4.05,.43,wet?0x43635b:rust,'ring');
         block(x,1.73,-8.16,3.76,3.73,.41,black,'ring');
@@ -151,11 +170,12 @@ House.factory = function(canvas, options) {
     else sign(index===5?'EXPERIMENT  '+cfg.boss.number:'SIEL   0'+(index+1),0,4.46,-8.47,4.15,.63,'#f9ce6c','#251916');
     sign('0'+(c+1)+'  /  '+(index+1),-4.43,4.33,-8.46,2.12,.72);
     sign(wet?'FLUTGEFAHR':ice?'−38 °C':c===5?'EVAKUIEREN':'MARTINS',4.43,4.33,-8.46,2.28,.68,'#ffffff','#922117');
-    if(open){
+    }
+    if(k==='yard'){
       for(let i=0;i<9;i++){
-        const x=-12+i*3;block(x,5.5,-12.5,3,11,2,0x263039);
+        const x=-12+i*3;block(x,7.4,-12.5,3,7.2,2,0x263039);
         for(let j=0;j<4;j++)bar(x-1+j*.62,7.2,-11.45,.52,1.5,.13,(i+j)%3===0?0xabc4ac:0x163338);
-        if(i%2===0){pipe(x,10,-14,1.7,14,0x6d4d4b);bar(x,17.1,-14,.2,.2,.2,bright);}
+        if(i%2===0){pipe(x,10.7,-14,1.7,12.6,0x6d4d4b);bar(x,17.1,-14,.2,.2,.2,bright);}
       }
       sign('MARTINS  BURGERFABRIK',0,9,-11.32,13,1.5,'#ff4233','#240a08');glow(0,9,-11,19,4,bright);
     }
@@ -177,14 +197,14 @@ House.factory = function(canvas, options) {
           bar(s*1.69,4.785,z,2.58,.078,.29,j===2&&s===1?bright:0xe4fffb);
           glow(s*1.69,4.62,z,5.3,1.6,j===2&&s===1?bright:cfg.tint,.63);
         }
-        if(wet){block(s*5.87,.15,z,3.1,.48,4.5,steel);pipe(s*4.43,.86,z,.067,4.5,yellow,1);}
+        if(wet&&j!==0){block(s*5.87,.15,z,3.1,.48,4.5,steel);pipe(s*4.43,.86,z,.067,4.5,yellow,1);}
       }
     }
     // Surveillance camera and a dirty live monitor.
     block(-3.1,3.88,-7.34,.28,.88,.32,black);
     block(-3.08,3.52,-7.13,.51,.39,.94,white,'box',.27,.41);
     bar(-2.87,3.39,-6.64,.092,.081,.11,bright);
-    if(!open&&!wet&&index!==5&&k!=='diner'){
+    if(!open&&!wet&&index!==5&&k!=='diner'&&index!==1&&index!==3){
       block(3.97,2.04,-6.9,1.72,1.18,.55,black);
       sign('CAM 0'+(index+1)+'  •  REC',3.97,2.07,-6.61,1.5,.83,'#9effc5','#153b38');
       for(let i=0;i<9;i++)block(3.97,1.7+i*.09,-6.59,1.54,.015,.01,black);
@@ -275,9 +295,11 @@ House.factory = function(canvas, options) {
       bar(x-s*1.03,.7,z,.04,.08,3.49,bright);
     }
     for(const s of [-1,1])for(let j=0;j<4;j++){
-      const x=5.24*s,z=-5.05+j*4.28;
+      const x=(j===0&&(index===1||index===3)?6.26:5.24)*s,z=-5.05+j*4.28;
+      if(roof)continue;
       shadow(hall,x,wet?.44:0,z,4.9,7);
-      if(k==='yard'||k==='drive'||k==='train'){
+      if(k==='diner'&&s<0){monitor(x,z);}
+      else if(k==='yard'||k==='drive'||k==='train'){
         if(j===1||j===3&&k!=='train')vehicle(x,z,k==='train');
         else if(k==='drive')monitor(x,z);
         else drum(x,z,1.1,rust);
@@ -301,7 +323,7 @@ House.factory = function(canvas, options) {
       }else storage(x,z,k,j);
     }
     if(['fans','lock','pump','control','security','cold','cell','roller'].includes(k)){
-      for(const s of [-1,1])fan(s*5.53,3.36,-6.7,1.23);
+      for(const s of [-1,1])fan(s*5.75,3.76,-6.7,1.08);
     }
     if(k==='diner'||k==='grill'||k==='kitchen'||k==='drive'){
       for(const s of [-1,1]){
@@ -319,14 +341,14 @@ House.factory = function(canvas, options) {
       }
       block(0,4.43,-7.68,13.8,.65,.97,rust);
       for(let i=0;i<28;i++)block(-6.76+i*.5,4.33,-7.14,.46,.73,.1,i%2?0xaf261d:white,'box',.23);
-      sign('MARTINS  ★  24 H',0,4.37,-6.95,4.96,.91,'#ffe0ab','#8a1719');
+      sign(k==='diner'?'EMPFANG   •   VERWALTUNG':'MARTINS  ★  24 H',0,4.37,-6.95,4.96,.91,'#ffe0ab','#8a1719');
       for(let j=0;j<8;j++)for(let i=0;i<4;i++)
         block((i-1.5)*1.36,.011,-6.2+j*1.36,1.35,.012,1.35,(i+j)%2?0x898474:0x20242a);
     }
     if(c===1||k==='train'||k==='escape'){
       const z=k==='train'?-3.9:-5.8;
       for(const s of [-1,1]){
-        block(s*3.42,3.66,z,.25,4.32,.38,0xe6a13a);
+        block(s*(index===1||index===3?5.69:3.42),3.66,z,.25,4.32,.38,0xe6a13a);
         block(s*3.35,4.55,z,6.7,.46,.71,0xe7ae41);
         for(let i=0;i<16;i++)block(s*(.15+i*.44),4.55,z+.37,.204,.402,.03,black,'box',0,0,-.45);
       }
@@ -414,9 +436,10 @@ House.factory = function(canvas, options) {
     }
     if(ice)for(let i=0;i<50;i++)block(-6.3+i*.26,5.35,-7.16+(i%3)*.16,.31,.75+(i%7)*.24,.32,0x96c2d8,'cone',pi);
     if(k==='escape'||k==='bridge'||k==='lock')for(const s of [-1,1]){
-      for(let i=0;i<8;i++)block(s*3.7,.63,-7+i*2.3,.11,1.25,.12,yellow);
-      for(let j=0;j<2;j++)pipe(s*3.7,.58+j*.62,0,.064,19,yellow,1);
+      for(let i=0;i<6;i++)block(s*3.7,.63,-3.2+i*2.3,.11,1.25,.12,yellow);
+      for(let j=0;j<2;j++)pipe(s*3.7,.58+j*.62,3.07,.064,12.54,yellow,1);
     }
+    const fx=House.scenery({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,bar,sign,pipe,glow,anim,mat,own,room,cfg});
     if(boatRide){
       boat=group(hall);mesh(boat,'box',0x3b4340,0,-.98,-1.54,1.76,.22,.17);
       for(const s of [-1,1])mesh(boat,'box',rust,.86*s,-.94,-1.22,.12,.2,1.16).rotation.y=s*.15;
@@ -424,7 +447,7 @@ House.factory = function(canvas, options) {
     for(const {shape,lit,parts} of batch.values()){
       const m=own(new T.InstancedMesh(geo[shape],lit?light:paint,parts.length));
       parts.forEach(([matrix,col],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,color.setHex(col));});
-      hall.add(m);
+      hall.add(m);panels.push(m);
     }
     // Dust, sleet, leaking steam or embers sweep the light at different speeds.
     const count=open?580:ice?272:152,coords=new Float32Array(count*3);
@@ -443,6 +466,44 @@ House.factory = function(canvas, options) {
     }
     if(branch&&index===2)sign('PERSONAL  →',0,3.25,-8.04,2.62,.53,'#afffd0','#164436');
     hall.updateMatrixWorld(true);
+    return {hall,boatRide,obstacles,panels,lighting,fx,
+      impact(ray){
+        const hit=ray.intersectObjects(panels.concat(gate),true)[0];
+        if(!hit)return;
+        const p=hit.point;
+        // Keep the mark slightly in front of the surface. A moving shutter takes
+        // its marks with it. Bound the number of extra draw calls per room.
+        const owner=gate.includes(hit.object.parent)?hit.object.parent:hall;
+        const pt=owner.worldToLocal(p.clone().addScaledVector(ray.ray.direction,-.018));
+        const mark=mesh(owner,'rock',0x181216,pt.x,pt.y,pt.z,.095,.088,.083);
+        marks.push(mark);if(marks.length>24)marks.shift().removeFromParent();
+        return p;
+      },
+      resolveCrisis(ok){if(crisis)crisis.outcome=ok;},
+      passage(x){for(const door of gate)door.pocket.visible=door.position.x!==x;},
+      animate(dt,t,open){
+        for(const door of gate){
+          const side=Math.sign(door.position.x);
+          const dest=side&&(index===1||index===3)?Number(fx.route===side):side?0:open;
+          door.progress=Math.min(dest,(door.progress||0)+1.7*dt);
+          door.position.y=3.93*T.MathUtils.smoothstep(door.progress,0,1);
+        }
+        if(boat){boat.position.copy(camera.position);boat.rotation.copy(camera.rotation);boat.rotation.z+=.021*Math.sin(t*2.62);}
+        for(const fn of anim)fn(t,dt);
+      },
+      dispose(){hall.removeFromParent();for(const m of trash)m.dispose();}
+    };
+  }
+  function build(c,room,index,branch,connected=false){
+    residue.reset();current?.dispose();
+    if(!connected)next?.dispose();
+    current=connected?next:construct(c,room,index,branch);next=null;
+    current.hall.position.set(0,0,0);current.hall.updateMatrixWorld(true);current.lighting();
+  }
+  function connect(c,room,index,branch,x){
+    next?.dispose();next=construct(c,room,index,branch);
+    next.hall.position.set(x,0,-20.5);next.hall.updateMatrixWorld(true);
+    current.passage(x);
   }
   if(location.protocol==='file:'&&House.localFace){
     T.DefaultLoadingManager.setURLModifier(url=>url.endsWith('/ted.webp')?House.localFace:url);
@@ -455,10 +516,8 @@ House.factory = function(canvas, options) {
     lamp.intensity=(59+7*Math.sin(t*1.5))*flicker;
     red.intensity=(alarm?82:37)*(1+.49*Math.sin(t*4.5));flash.intensity*=Math.exp(-dt*24);
     flash.position.copy(camera.position);flash.position.z-=.64;
-    for(let j=0;j<gate.length;j++)gate[j].position.y=3.93*THREE.MathUtils.smoothstep(open-j*.065,0,1);
-    if(boat){boat.position.copy(camera.position);boat.rotation.copy(camera.rotation);boat.rotation.z+=.021*Math.sin(t*2.62);}
     water.offset.y=-t*.127;water.offset.x=Math.sin(t)*.065;
-    for(const fn of anim)fn(t,dt);
+    current.animate(dt,t,open);next?.animate(dt,t,0);
   }
   // Barrel distortion in the final pass. Projected labels and physical shots use the
   // inverse transforms below, so the two reticles stay aligned with the rendered world.
@@ -493,6 +552,28 @@ House.factory = function(canvas, options) {
     }
     point.x*=factor;point.y*=factor;return point;
   }
+  // Photograph the actual articulated model once per file. The shared renderer
+  // returns to its normal scene before the next frame reaches the screen.
+  function portrait(root){
+    const studio=new T.Scene(),old=root.parent;
+    const {width,height}=canvas,aspect=width/height;
+    const bg=new T.Color(0x0c2024);studio.background=bg;
+    const fill=new T.HemisphereLight(0xccfcff,0xf8c097,1.46);
+    const rim=new T.DirectionalLight(0xff6139,2.52),key=new T.DirectionalLight(0xa4ffea,2.15);
+    rim.position.set(-4,3,-1);key.position.set(3,4,6);studio.add(fill,rim,key,root);
+    root.updateMatrixWorld(true);
+    const bounds=new T.Box3().setFromObject(root),at=bounds.getCenter(new V()),size=bounds.getSize(new V());
+    const d=Math.max(size.x+size.z*.23,size.y+size.z*.16)*.54;
+    const half=d/Math.min(1,aspect);
+    const lens=new T.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,66);
+    lens.position.copy(at).add(new V(4,2,20));lens.lookAt(at);
+    const result=paper(512,512),side=Math.min(width,height);
+    try{
+      renderer.render(studio,lens);
+      result.drawImage(canvas,(width-side)/2,(height-side)/2,side,side,0,0,512,512);
+    }finally{old.add(root);}
+    return result.canvas;
+  }
   function draw(){
     if(!options.retro){renderer.render(scene,camera);return;}
     renderer.setRenderTarget(tube);renderer.render(scene,camera);
@@ -508,7 +589,8 @@ House.factory = function(canvas, options) {
     if(options.retro)tube.setSize(canvas.width,canvas.height);
   }
   return {T,V,scene,camera,flash,renderer,group,mesh,shadow,mat,build,tick,resize,general,residue,
-    resolveCrisis(ok){if(crisis)crisis.outcome=ok;},
-    get boat(){return boatRide;},get obstacles(){return obstacles;},get walls(){return panels;},
-    draw,curve};
+    connect,resolveCrisis(ok){current.resolveCrisis(ok);},
+    impact(ray){return current.impact(ray);},get fx(){return current?.fx;},get boat(){return current?.boatRide;},
+    get obstacles(){return current.obstacles;},get walls(){return current.panels;},
+    draw,curve,portrait};
 };

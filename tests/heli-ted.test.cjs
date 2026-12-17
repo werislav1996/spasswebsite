@@ -3,7 +3,7 @@ const test = require('node:test'),
   assert = require('node:assert/strict'),
   fs = require('node:fs'),
   path = require('node:path');
-const { guns, fleet, bosses, maps, lines } = require('../heli-ted/data.js');
+const { guns, fleet, bosses, maps, lines, formations, challenges, mods } = require('../heli-ted/data.js');
 const { HeliGame, pivot, grip, muzzle, contact, FLOOR } = require('../heli-ted/game.js');
 const dt = 1 / 120;
 function seeded(seed = 17) {
@@ -18,13 +18,13 @@ function advance(g, seconds, input = {}) {
 function near(a, b) {
   assert(Math.abs(a - b) < 0.00001, a + ' vs ' + b);
 }
-test('12 different locations, 20 weapons, 60 recorded comments and local art', () => {
+test('12 different locations, 24 weapons, 60 recorded comments and local art', () => {
   assert.equal(new Set(maps.map((m) => m.name)).size, 12);
-  assert.equal(new Set(guns.map((g) => g.type)).size, 20);
+  assert.equal(new Set(guns.map((g) => g.type)).size, 24);
   assert.equal(new Set(lines).size, 60);
   for (const m of maps) {
     assert(m.decks.length >= 3 && m.decks.some((d) => d[3]));
-    assert(fs.statSync(path.join(__dirname, '../heli-ted/art/sector-' + (m.id + 1) + '.webp')).size > 30000);
+    assert(fs.statSync(path.join(__dirname, '../heli-ted/art/sector-' + m.art + '.webp')).size > 30000);
   }
   for (const id of lines.keys())
     assert(fs.statSync(path.join(__dirname, '../heli-ted/audio/' + id + '.mp3')).size > 1200);
@@ -57,7 +57,7 @@ test('independent movement, full circle, muzzle, shot direction, crouch and back
         near(avg, 0);
       }
 });
-test('all 20 guns collide, consume magazines, reload and produce distinct projectiles', () => {
+test('all 24 guns collide, consume magazines, reload and produce distinct projectiles', () => {
   for (const w of guns) {
     const g = create({ mode: 'training', weapon: w.id, rand: () => 0.5 }),
       p = g.player,
@@ -156,8 +156,8 @@ test('double and unlocked triple jump, moving platform ride, drop-through and su
     assert(p.gun > 0);
   }
 });
-test('all twelve ships fly, animate, announce and execute role-specific attacks', () => {
-  for (const f of fleet.slice(0, 12)) {
+test('all non-boss airframes fly, animate, announce and execute role-specific attacks', () => {
+  for (const f of fleet.filter((f) => !f.boss)) {
     const g = create();
     g.enemies = [];
     const e = g.spawn(f.id, 455, 200),
@@ -169,7 +169,7 @@ test('all twelve ships fly, animate, announce and execute role-specific attacks'
       warned ||= e.warn > 0;
     }
     assert(warned && e.attack >= 1 && e.x !== 455 && e.rotation > 0, f.name);
-    if (f.id === 7) assert(friend.hp > 10);
+    if ([7, 17].includes(f.id)) assert(friend.hp > 10);
     else assert(g.bullets.length > 0);
     if ([3, 6].includes(f.id)) assert(g.enemies.length > 2);
     if (f.id === 11) assert(friend.shield > 0);
@@ -264,9 +264,313 @@ function pilot(g, k) {
 for (const m of maps)
   test('campaign with controls only · ' + m.name, () => {
     const g = create({ level: m.id, unlocked: m.id, weapon: m.id >= 6 ? 13 : m.id >= 1 ? 3 : 0 });
+    const restarts = [];
+    g.emit = (name, value) => {
+      if (name === 'checkpoint') restarts.push(JSON.parse(JSON.stringify(value)));
+    };
     for (let j = 0; j < 120 * 140 && !g.over; j++) g.step(dt, pilot(g, j));
     assert(g.win, m.name + ' ' + g.objective + ' ' + g.reason + ' ' + g.stats.kills);
     assert(g.checkpoint);
     assert(g.report().accuracy <= 100);
     assert(g.stats.kills > 0);
+    assert.equal(restarts.length, m.boss ? 2 : 1);
+    for (const checkpoint of restarts) {
+      const resumed = create({ level: m.id, unlocked: m.id, checkpoint });
+      assert.equal(resumed.score, checkpoint.score);
+      assert.equal(resumed.progress, checkpoint.progress);
+      assert.equal(resumed.player.gun, checkpoint.gun);
+      if (checkpoint.progress === m.goal) assert.equal(resumed.boss.def.id, m.boss);
+      for (let j = 0; j < 120 * 140 && !resumed.over; j++) resumed.step(dt, pilot(resumed, j));
+      assert(
+        resumed.win,
+        m.name + ' restart ' + checkpoint.progress + ' ' + resumed.objective + ' ' + resumed.reason,
+      );
+      assert(resumed.report().accuracy <= 100);
+    }
   });
+
+test('original loadout IDs and JSON checkpoints with twenty usage counters survive migration', () => {
+  assert.deepEqual(
+    guns.slice(0, 20).map((g) => g.type),
+    'ball twin smg rifle buck auto belt spin snipe lob rocket seeker flame laser plasma arc rail ice vortex can'.split(
+      ' ',
+    ),
+  );
+  const usage = Array(20).fill(0);
+  usage[19] = 7;
+  for (const map of maps) {
+    const cp = {
+      level: map.id,
+      progress: map.goal / 2,
+      score: 741,
+      real: 14.6,
+      gun: 19,
+      ally: 201,
+      stats: { usage, kills: 2, combo: 2, deaths: 0, damage: 150, shots: 7, hits: 3, slow: 1 },
+    };
+    const g = create({ level: map.id, checkpoint: cp });
+    assert.equal(g.player.gun, 19);
+    assert.equal(g.report().favorite, 'Nassfutterwerfer');
+    assert.equal(g.stats.usage.length, 24);
+    assert.equal(g.stats.precision, 0);
+    g.equip(23);
+    g.shoot();
+    assert.equal(g.stats.usage[23], 1);
+    assert.equal(cp.stats.usage.length, 20);
+    assert.equal(g.progress, map.goal / 2);
+  }
+});
+test('every order enters from its assigned side and every hazard is warned before activation', () => {
+  const seen = new Set();
+  for (const m of maps) {
+    for (const [name, ...ids] of m.orders) {
+      seen.add(name);
+      const g = create({ level: m.id, mode: 'survival' });
+      g.enemies = [];
+      g.world = 96;
+      g.spawnWait = 20;
+      g.formation(name, ids);
+      const slots = g.pending.slice();
+      advance(g, 0.55);
+      assert.equal(g.enemies.length, ids.length, m.name);
+      assert.deepEqual(
+        g.enemies.map((e) => e.def.id),
+        ids,
+      );
+      for (const [j, e] of g.enemies.entries()) {
+        assert.equal(e.formation, name);
+        assert.equal(Math.sign(e.x - slots[j].x), slots[j].side);
+        assert(Number.isFinite(e.y) && e.y >= 111 && e.y <= 425);
+      }
+    }
+    const g = create({ level: m.id });
+    g.eventWait = 0;
+    g.step(dt);
+    assert(g.hazard && g.eventLeft <= 0);
+    advance(g, 1.2);
+    assert(!g.hazard && g.eventLeft > 0, m.name);
+    if ([1, 2, 3, 5, 6, 7, 8, 11].includes(m.id))
+      assert(
+        g.bullets.some((q) => q.hazard),
+        m.name,
+      );
+    if (m.id === 10) assert(g.player.shield < 25);
+    if (m.id === 4) assert(g.enemies.some((e) => e.dive));
+  }
+  assert.deepEqual([...seen].sort(), Object.keys(formations).sort());
+});
+test('short grace on ledges, buffered landing, lateral rotor wash and crouch resistance', () => {
+  const g = create(),
+    p = g.player;
+  Object.assign(p, { ground: false, jumps: 1, grace: 0.07, y: 450 });
+  g.step(dt, { jump: true });
+  assert.equal(p.jumps, 1);
+  Object.assign(p, { ground: false, jumps: g.maxJumps, y: 617, vy: 255 });
+  g.step(dt, { jump: true });
+  g.step(dt);
+  assert(p.vy < 0 && p.jumps === 1);
+  function pushed(down) {
+    const h = create();
+    h.enemies = [];
+    const x = h.player.x;
+    h.spawn(3, x - 50, 382);
+    advance(h, 0.35, { down });
+    return h.player.x - x;
+  }
+  assert(pushed(false) > 8 && pushed(true) < pushed(false) * 0.25);
+});
+test('burst, spin-up, crouched belt, quick switch and all three equipment variants', () => {
+  const g = create({ weapon: 3, mode: 'training' }),
+    p = g.player;
+  g.step(dt, { fire: true });
+  advance(g, 0.3);
+  assert.equal(g.stats.usage[3], 3);
+  g.equip(7);
+  advance(g, 0.9, { fire: true });
+  assert(g.stats.usage[7] > 22);
+  g.equip(6);
+  p.angle = 0;
+  g.rand = () => 1;
+  g.shoot();
+  const wide = g.bullets.at(-1).vy;
+  p.crouch = true;
+  g.shoot();
+  assert(g.bullets.at(-1).vy < wide * 0.35);
+  g.equip(16);
+  g.shoot();
+  g.select(0);
+  assert(p.cool <= 0.09);
+  assert.equal(mods.length, 3);
+  const a = create({ variants: guns.map(() => true) });
+  a.shoot();
+  a.reload();
+  near(a.player.reload, guns[0].reload * 0.7);
+  a.equip(1);
+  a.player.energy = 0;
+  a.shoot();
+  a.damage(a.enemies[0], 5, a.bullets.at(-1));
+  assert(a.player.energy > 3);
+  a.equip(2);
+  for (let n = 0; n < 4; n++) a.shoot();
+  a.damage(a.enemies[0], 3, a.bullets.at(-1));
+  assert(a.enemies[0].ice > 0);
+});
+test('burn persists, laser builds heat, wet food splashes, fish chains, mint redirects, burgers charge and vacuum reflects', () => {
+  const target = (weapon) => {
+    const g = create({ weapon, rand: () => 0.5 });
+    g.enemies = [];
+    g.boxes = [];
+    const a = g.spawn(3, 577, 374),
+      b = g.spawn(1, 632, 330);
+    g.player.angle = -Math.PI / 2;
+    g.shoot();
+    for (let n = 0; n < 42; n++) g.projectiles(dt);
+    return { g, a, b };
+  };
+  const flame = target(12);
+  const hp = flame.a.hp;
+  flame.g.fly(flame.a, dt);
+  assert(flame.a.hp < hp);
+  assert(target(13).a.heat > 0);
+  const can = target(19);
+  assert(can.a.sauce > 0 && can.b.sauce > 0);
+  const fish = target(20);
+  assert(fish.b.hp < fish.b.max);
+  const mint = target(21);
+  mint.g.attack(mint.a);
+  assert(mint.g.bullets.some((q) => q.source === mint.a.id && !q.enemy));
+  const burger = create({ weapon: 22 });
+  burger.player.angle = -Math.PI / 2;
+  burger.shoot();
+  const b = burger.bullets[0];
+  for (let n = 0; n < 43; n++) burger.projectiles(dt);
+  assert(b.charged && b.pierce === 2 && b.vy < -950);
+  const v = create({ weapon: 23 });
+  v.player.angle = -Math.PI / 2;
+  v.shoot();
+  const round = v.bullet({ x: 577, y: 504 }, Math.PI / 2, 240, { enemy: true, damage: 11, kind: 'round' });
+  v.projectiles(dt);
+  assert(!round.enemy && round.vy < 0 && v.stats.reflected === 1);
+});
+test('manual focus rewards only precise shots, cinema expires, damage throws debris and wrecks hit the ground', () => {
+  const g = create({ weapon: 8, rand: () => 0.5 });
+  g.enemies = [];
+  g.spawnWait = 20;
+  const e = g.spawn(0, 577, 350);
+  g.step(dt, { fire: true, slow: true, x: 577, y: 350 });
+  advance(g, 0.13, { slow: true });
+  assert.equal(g.stats.precision, 1);
+  assert(g.score >= 125 + e.def.hp * 2 && g.player.gloat && g.cinema);
+  assert(g.fx.some((f) => f.type === 'scrap') && g.fx.some((f) => f.type === 'wreck'));
+  advance(g, 1.65);
+  assert.equal(g.scale, 1);
+  assert(!g.fx.some((f) => f.type === 'wreck'));
+  const h = create({ weapon: 0 });
+  const enemy = h.enemies[0];
+  h.bullet({ x: enemy.x - 86, y: enemy.y + 19 }, 0, 800, { kind: 'ball', focus: true, damage: 10 });
+  for (let j = 0; j < 20; j++) h.projectiles(dt);
+  assert(enemy.hp < enemy.max);
+  assert.equal(h.stats.precision, 0);
+});
+test('boss cores move and each destructible component changes the encounter', () => {
+  for (const id of [12, 13, 14, 15]) {
+    const g = create();
+    g.startBoss(id);
+    const b = g.boss;
+    assert(b.parts.length >= 2);
+    g.fly(b, 0.2);
+    assert.notEqual(b.core.dx, 0);
+    const health = b.hp;
+    g.damage(b, 10, { kind: 'ball' }, b.core);
+    near(health - b.hp, 18.5);
+    for (const part of b.parts) {
+      g.damage(b, part.hp + 1, { kind: 'rail' }, part);
+      assert(part.hp <= 0);
+    }
+    assert(b.hp > 0);
+    assert.equal(g.stats.modules, b.parts.length);
+    b.phase = 1;
+    g.attack(b);
+    if (id === 12) assert.equal(g.bullets.length, 2);
+    if (id === 13) {
+      b.phase = 3;
+      g.attack(b);
+      assert(!g.bullets.some((q) => q.kind === 'rocket'));
+    }
+    if (id === 14) {
+      assert.equal(g.enemies.length, 1);
+      b.phase = 2;
+      g.attack(b);
+      assert(!b.shield);
+    }
+    if (id === 15) assert.equal(g.bullets.length, 3);
+  }
+});
+for (const [id, task] of challenges.entries())
+  test('fixed loadout, success and timeout · ' + task.name, () => {
+    const g = create({ mode: 'challenge', challenge: id, weapon: 14, variants: guns.map(() => true) });
+    g.equip(7);
+    g.cycle(1);
+    g.select(0);
+    assert.equal(g.player.gun, task.gun);
+    assert.equal(g.variant, -1);
+    assert.equal(g.player.grenades, 0);
+    for (let k = 0; k < (task.limit + 2) * 120 && !g.over; k++) {
+      const input = pilot(g, k);
+      if (task.kind === 'focus') {
+        const e = g.enemies.find((o) => o.x > 40 && o.x < 1240);
+        const aim = e && (Math.hypot(e.x - g.player.x, e.y - g.player.y) / g.gun.speed) * 0.35;
+        input.slow = !!e && g.player.energy > 2 && !g.player.reload && g.player.cool < 0.035;
+        input.x = e?.x + e?.vx * aim;
+        input.y = e?.y + e?.vy * aim;
+        input.fire = input.slow;
+        input.move = 0;
+        input.jump = input.roll = false;
+      }
+      if (task.kind === 'reflect') {
+        const q = g.bullets.filter((q) => q.enemy && !q.hazard).sort((a, b) => b.y - a.y)[0];
+        input.fire = !!q;
+        input.x = q?.x;
+        input.y = q?.y;
+        input.move = 0;
+        input.roll = input.jump = false;
+      }
+      g.step(dt, input);
+    }
+    assert(g.win, task.name + ' ' + g.objective + ' ' + g.reason);
+    assert(g.stats.usage.every((n, idx) => idx === task.gun || n === 0));
+    assert(!g.checkpoint);
+    const timeout = create({ mode: 'challenge', challenge: id });
+    timeout.real = task.limit;
+    timeout.step(dt);
+    assert(!timeout.win && timeout.reason === 'Zeit abgelaufen');
+  });
+
+test('Boss-Rush clears all encounters with ordinary controls and shared lives', () => {
+  const g = create({ mode: 'rush', unlocked: 12, weapon: 13 });
+  const bossesPlayed = new Set();
+  for (let k = 0; k < 120 * 235 && !g.over; k++) {
+    if (g.boss) bossesPlayed.add(g.boss.def.id);
+    g.step(dt, pilot(g, k));
+  }
+  assert(g.win, g.objective + ' ' + g.reason);
+  assert.deepEqual([...bossesPlayed], [12, 13, 14, 15]);
+  assert(!g.checkpoint);
+});
+
+test('medals distinguish completion, bonus and accuracy and keep scores independent', () => {
+  for (const [deaths, hits, expected] of [
+    [1, 5, 1],
+    [0, 2, 2],
+    [0, 5, 3],
+  ]) {
+    const g = create();
+    Object.assign(g.stats, { deaths, hits, shots: 10 });
+    g.finish(true);
+    assert.equal(g.report().medal, expected);
+    assert.equal(g.score, deaths ? 0 : 2500);
+  }
+  const g = create({ mode: 'survival' });
+  g.finish(false);
+  assert.equal(g.report().medal, 0);
+});

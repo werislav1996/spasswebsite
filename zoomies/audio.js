@@ -11,6 +11,17 @@
     [32, 155, 'sawtooth', [0, 0, 3, -2], [19, 15, 12, 24, 19, 12, 17, 15]],
     [39, 161, 'sine', [0, 5, -2, 7], [24, 31, 34, 36, 29, 27, 22, 19]],
   ];
+  // Each world answers its opening phrase with a different syncopated riff.
+  const replies = [
+    [19, 0, 24, 21, 16, 19, 12, 0],
+    [27, 22, 0, 19, 15, 19, 22, 0],
+    [16, 19, 24, 0, 26, 24, 22, 17],
+    [31, 0, 28, 0, 24, 26, 28, 19],
+    [24, 27, 31, 22, 0, 19, 15, 22],
+    [19, 0, 22, 24, 0, 15, 17, 22],
+    [12, 12, 0, 19, 15, 0, 24, 19],
+    [36, 34, 31, 0, 29, 31, 27, 24],
+  ];
   class Sound extends TedAudio {
     constructor() {
       super('zoomies');
@@ -32,22 +43,27 @@
           if (i === 2 || i === 6) this._air(t, 0.12, 0.092, 1670, this.song);
           if (i % 2 || this.turbo) this._air(t, 0.049, 0.04, 7600, this.song);
           if (i !== 2 && i !== 6) this._note(t, n + [0, 12, 0, 7, 0, 12, 0, 7][i], beat * 1.6, 0.14);
-          if (i !== 3 || j % 2)
+          const melody = this.barStep < 32 ? lead[(i + j * 2) % 8] : replies[this.world][(i + j) % 8];
+          if (melody && (i !== 3 || j % 2))
             this._note(
               t,
-              n + lead[(i + j * 2) % 8],
+              n + melody,
               beat * 1.7,
               type === 'square' || type === 'sawtooth' ? 0.038 : 0.095,
               type,
             );
-          if (this.turbo) this._note(t + beat * 0.5, n + 12 + lead[i], beat, 0.077, 'triangle');
+          if (this.turbo || this.fast)
+            this._note(t + beat * 0.5, n + 12 + lead[i], beat, this.turbo ? 0.077 : 0.038, 'triangle');
+          if (this.finale && i % 2) this._note(t, n - 5, beat * 0.7, 0.06, 'sawtooth');
         }
         this.barStep = (this.barStep + 1) % 64;
         this.next += beat;
       }
     }
-    step(p) {
+    step(p, boss) {
       this.turbo = p.zoom > 0;
+      this.fast = Math.abs(p.v) > 1130;
+      this.finale = boss && !boss.won;
       if (!p.rail || !this.ctx || !this.effects) return;
       const t = this.ctx.currentTime;
       if (t < this.lastStep || Math.abs(p.v) < 55) return;
@@ -61,6 +77,10 @@
       const t = this.ctx.currentTime;
       const notes = {
         fish: [82, 89],
+        gold: [76, 83, 88, 95, 100],
+        pad: [59, 71, 83],
+        guard: [94, 82, 70],
+        bonus: [72, 76, 79, 84, 91, 96],
         c: [78, 82, 85, 94],
         check: [65, 72, 77],
         loop: [64, 71, 76, 83],
@@ -104,6 +124,11 @@
   }
   // Each line is tied to a gameplay event. The first letter selects its speaker.
   const lines = {
+    vase: ['MDas war Omas Vase!', 'DWer hat jetzt die Blumen?'],
+    chair: ['MDa wollte ich sitzen!', 'LEin Sofa weniger zum Staubsaugen.'],
+    plant: ['DMein Gummibaum!', 'LJetzt wächst er im Teppich.'],
+    dishes: ['LDie Teller waren frisch gespült!', 'MFrühstück gibt’s direkt aus der Dose.'],
+    tv: ['MDas war die letzte Folge!', 'DUnser Fernseher hat jetzt ein Spinnennetz.'],
     sprint: [
       'TICH BIN GESCHWINDIGKEIT.',
       'MIch muss morgen arbeiten!',

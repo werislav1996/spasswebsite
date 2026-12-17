@@ -156,20 +156,20 @@ group('ted','clear','Fahndung beendet',5,22,[
 group('ted','radio','Katzenfunk bei aktiver Fahndung',4,20,[
  'Katzenfunk · Streife zwei, das Schnurren stört den Empfang.',
  'Katzenfunk · Zentrale bittet um eine genaue Beschreibung des Brötchens.',
- 'Katzenfunk · Der Polizeihund hat den Funkkurs bestanden. Knapp.',
+ 'Katzenfunk · Fahrer gesucht. Hat sämtliche Verkehrsregeln gleichzeitig verletzt.',
  'Katzenfunk · Bitte den Kanal für dienstliches Miauen freihalten.',
  'Katzenfunk · Wer meinen Platz belegt, übernimmt die Nachtschicht.'
 ]);
 // In every row the first three slots share the traffic feed. The next are
 // wet weather, a registered jump and a standing bulletin for quiet periods.
 const channels=[
- ['Hafen FM',
-  'Hafen FM · Panne beim Kiosk. Die Bergung ist angelaufen.',
-  'Hafen FM · Markttag am Nachtmarkt. Die Zufahrt ist gut gefüllt.',
-  'Hafen FM · Verspätete Fracht am Hafenwerk. Die Mannschaft wartet.',
-  'Hafen FM · Regen über den Docks. Heute gibt es die Seesicht von oben.',
-  'Hafen FM · Ein weiter Sprung in der Stadt sorgt am Kai für Gesprächsstoff.',
-  'Hafen FM · Im Hafen gilt die Regel, dass Möwen immer das letzte Wort haben.',
+ ['Nassfutter FM',
+  'Nassfutter FM · Panne beim Kiosk. Die Bergung ist angelaufen.',
+  'Nassfutter FM · Markttag am Nachtmarkt. Die Zufahrt ist gut gefüllt.',
+  'Nassfutter FM · Verspätete Fracht am Hafenwerk. Die Mannschaft wartet.',
+  'Nassfutter FM · Regen über den Docks. Heute gibt es die Seesicht von oben.',
+  'Nassfutter FM · Ein weiter Sprung in der Stadt sorgt am Kai für Gesprächsstoff.',
+  'Nassfutter FM · Mehr Inhalt als Martins Kühlschrank.',
   'Werbung · Pier-Päckli. Wir liefern, sobald wir den Steg gefunden haben.',
   'Werbung · Dampfboot Gloriosa. Tageskarten inklusive Gegenwind.',
   'Werbung · Fischbeiz zur Boje. Unsere Egli kennt man vom See.',

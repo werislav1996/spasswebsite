@@ -2,7 +2,7 @@
 
 ## Vom Start bis zur ersten Verfolgung
 
-1. [Martin City](../martin-city.html) öffnen und **Freie Fahrt** wählen. In einer neuen Stadt mit **M** den Stadtplan öffnen und **☎ Falsche Frequenz · Telefonzelle** markieren. **E** steigt in den Wagen beim Start ein. Die Übernahme eines fremden Wagens kann die Polizei alarmieren.
+1. [Martin City](../martin-city.html) öffnen und **Freie Fahrt** wählen. In einer neuen Stadt mit **M** den Stadtplan öffnen und **☎ Falsche Frequenz · Telefonzelle** markieren. Mit **E** in Laras roten Leihwagen einsteigen. Diese Fahrt ist erlaubt. Bei fremden Wagen zählen Fahrer, Zeugen und freie Sicht.
 2. Nach rechts zur ersten Strasse fahren, dann nach unten und am Markt nach rechts. Beim Klingeln an der Telefonzelle **F** drücken. Wer weiterfährt, kann später zurückkommen. Wenn die Leihgabe angezeigt wird, gibt ein zweites **F** eine Helvetia 9 mit 24 Schuss für diesen Auftrag.
 3. Weiter nach rechts, an der nächsten grossen Querstrasse nach oben und auf die Strasse vor dem Hauptbahnhof nach rechts einbiegen. Zwei Hecktüren gehen auf, der dritte Lieferwagen fährt sofort los. Der richtige Wagen hat einen stolpernden Bass und ein Rücklicht im selben Takt. Am Tonsymbol ist er auch stumm zu erkennen.
 4. Hinterherfahren oder direkt zum gemeldeten Umschlagort abbiegen. Die Kiste lässt sich auch ohne Schuss aufnehmen. Am Club langsam ankommen. Die nächsten Kontakte warten am Hafen und am Werkhof.
@@ -20,6 +20,24 @@
 | M, P oder Escape | Stadtplan, Pause. In der Pause sind Wiederholen und Abbrechen erreichbar. |
 
 **Touch** – Links mit dem Stick fahren und zum Bremsen zurück in die Mitte ziehen. Rechts auf **X** in Zielrichtung ziehen und halten. Ein kurzer Tipp löst bei freier Schussfolge und sichtbarem Gegner genau einen Schuss aus. Der Stick und das Feuerfeld arbeiten mit getrennten Fingern. **H**, **STOP**, **E**, **⇄**, Radio und Ausrüstungsanzeige bleiben separat bedienbar. Die beschriftete Kontexttaste übernimmt **F**.
+
+## Telefon, Stadt und Werkstatt
+
+**T** oder **☎** öffnet die zehn Telefonaufträge. Sie stehen in der freien Fahrt und in den ruhigen Storyphasen vor Dianas Abholung, der Taxisuche und dem Treffen mit Lara zur Wahl. Das Telefon zeigt den aktiven Auftrag und bietet einen Abbruch. Auch Ted kann dort mitfahren oder zu Hause bleiben. Er belegt keinen Missionsplatz. Während einer Fahndung ist er beim Revier.
+
+**E** wechselt das Fahrzeug oder führt aus einem Innenraum. **F** benutzt die beschriftete Aktion. Bei Lara im Stand mit **F** eintreten, dann über die Werkstatt die Reparatur oder eine neue Farbe wählen. Zum Verkauf den eigenen Wagen zuerst verlassen. Im Parkhaus West und in der Garagendurchfahrt ist die Sicht eingeschränkt. Wer im selben Hof steht, kann Martin weiterhin erkennen. Eine Lackierung bei laufender Suche verkürzt die Restzeit und ändert die Fahrzeugbeschreibung.
+
+Am Nachtmarkt verkauft Martins Burger eine Filiale. Nach je 180 Sekunden laufender Simulation sind 180 CHF abholbereit, maximal sechs Raten auf einmal. Die Filiale erhöht auch die Prämie für die beiden Burgeraufträge. Essen gibt es hier und in der Nudelbar. Die Statistik trennt freie Fahrt und Story und zeigt Vertrauen, Bestzeiten und Besitz.
+
+| Anrufer | Erste Aufgabe | Zweite Aufgabe |
+| --- | --- | --- |
+| Martins Burger AG | Doppelt gewendet – dreimal bei 60 bis 90 Prozent wenden, dann heiss ausliefern | Minus achtzehn – im Glacewagen den Kompressor mit F schalten |
+| Dianas Netzwerk | Tonprobe – viermal im Takt hupen | Seering bei Rot – im gleichen Auto gegen Dianas Zeit fahren |
+| Laras Ermittlungen | Abstand, bitte – beweglichen Kurier vier Sekunden lang aus 23 bis 59 m beobachten | Millimeterarbeit – Bus nach rechts ausrichten und im Feld halten |
+| Teds Pfotenbund | Drei leise Stimmen – per Entfernungsanzeige und Miauen suchen, zu Fuss anlocken | Flugkatze – driften und mindestens 16 m über die Nordrampe springen |
+| Krokett & Co. | Knusperstreik – Relais in der Reihenfolge des Lieferscheins schalten | Das zweite Kennzeichen – Alarm auslösen, ausser Sicht das Auto wechseln und entkommen |
+
+Die Story behält die Kennungen 1 bis 15 und beide Wege vom Nachtmarkt. Ab Kapitel 6 gehören die zusätzlichen Ziele zum jeweiligen Episodenstand. Beim Postwagen neben dem fahrenden Wagen **F** drücken. Im Taxi zuerst den Anrufer und dann den Gast am Bahnhof abholen. Bei den Rechnungen verschafft Diana eine spätere Fähre, Lara dämpft Schäden am Glas. Nur die offene Fährklappe zählt. Bei verpasster Abfahrt, verlorener Ladung oder kritischem Patientenzustand beginnt die betroffene Episode erneut. Bei der Suche nach Ted bringen Halsband, Zeugin und Serviette die nächsten Hinweise. In der letzten Verfolgung muss das Auto nach dem Griff zum Koffer gewechselt werden.
 
 ## Ablauf und Speicherstand
 
@@ -55,7 +73,21 @@ Die Pfade beziehen sich auf dieses Verzeichnis, soweit kein anderer Pfad angegeb
 | [spectacle.js](spectacle.js), [view.js](view.js), [audio.js](audio.js) | Trefferreaktionen, Kamera, Karte, Ton und Funk |
 | [Simulation](../tests/martin-night.test.cjs), [Rundfahrt](../tests/martin-night-drive.cjs), [Chrome](../tests/martin-night.browser.py) | `MC_NIGHTSHIFT_TESTS` |
 
-## Prüfung am 17. Dezember 2026
+### Erweiterung der Speicherstände
+
+Die Schlüssel `mc.harbour.v1` und `mc.harbour.v1.free` bleiben bestehen. `assets.cityLife` enthält Vertrauen, Telefonabschlüsse, die Rechnungsentscheidung, Teds Mitfahrt und die Filialkasse. `call` enthält den aktiven Telefonauftrag. `episode.index`, `episode.part` und das feste `goal.id` bleiben für die Migration erhalten. Bewegliche Ziele liefert `MC.Campaign.target`. Neue Daten werden auf der privaten Ladekopie ergänzt. Der alte Alarm wird nur beim ersten, unbestätigten Ein-Stern-Eintrag am Einsteigezeitpunkt im Start-GT entfernt. Die Übersicht nach dem Abspann verwendet `mc.harbour.v1.finished`.
+
+- [citylife.js](citylife.js) verwaltet Leihwagen, Zeugen, Quartiere, Zufluchten und Beifahrer. [campaign.js](campaign.js) enthält die Episodenbedingungen. [calls.js](calls.js) verwaltet die zehn Telefonaufträge. [skyline.js](skyline.js) zeichnet das Ufer im Titelbild.
+- [Simulation](../tests/martin-open.test.cjs) und [Browser](../tests/martin-open.browser.py) ergänzen die vorhandenen Tests. Die Kampagnentests setzen die Akteure für lange Strecken an die Ziele. Das Seering-Rennen und die zehnminütige Rundfahrt benutzen die Fahrphysik. In Chrome werden zwei Touchformate emuliert. Die Messung betrifft JavaScript, nicht die Bildausgabe eines physischen Handys.
+
+```powershell
+node --test tests/martin-open.test.cjs tests/martin-city.test.cjs
+python -X utf8 -u tests/martin-open.browser.py
+```
+
+## Frühere Prüfung der Nachtschicht am 17. Dezember 2026
+
+Die folgenden Messwerte stammen aus der Version vor der Open-World-Überarbeitung.
 
 Im Projektstamm ausführen. Für den Browsertest werden Python, Playwright und ein lokal installiertes Chrome benötigt. Er schreibt Bildschirmbilder in ein temporäres Verzeichnis.
 

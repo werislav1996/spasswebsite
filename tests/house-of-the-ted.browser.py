@@ -13,6 +13,13 @@ class Files(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # Chrome cancels outstanding catalogue thumbnails on navigation.
+            pass
+
     def log_message(self, *args):
         pass
 
@@ -46,18 +53,41 @@ window.aimAt=(a,zone)=>{
     if(hit?.actor===a&&(!zone||hit.zone===zone))return {x,y,zone:hit.zone};
   }
 };
-window.fireAt=a=>{
-  const p=g.players[0],aim=aimAt(a,a.boss?'weak':a.spec.weak)||aimAt(a);
+window.fireAt=(a,p=g.players.find(p=>p.lives))=>{
+  const aim=aimAt(a,a.boss?'weak':a.spec.weak)||aimAt(a);
   if(!aim)return false;
   p.x=aim.x;p.y=aim.y;g.fire(p);return true;
 };
 window.pilot=(route,stop)=>{
-  const r=window.run, p=g.players[0];
+  const r=window.run;
   for(let j=0;j<24000;j++){
-    const before=g.mode;
+    const before=g.mode,p=g.players.find(p=>p.lives);
     if(g.mode==='continue'){g.revive(false);continue;}
     if(g.mode==='report'||g.mode==='ending'||stop?.(g))break;
-    if(g.mode==='boss')r.phases.add(g.c+':'+g.boss.phase);
+    if(g.mode==='boss'){
+      r.phases.add(g.c+':'+g.boss.phase);
+      if(g.boss.hp<g.boss.low||!Number.isFinite(g.boss.duration))throw Error('Invalid phase');
+    }
+    if(g.mode==='exit'&&g.fade)throw Error('Unconnected room transition');
+    if(g.mode==='exit'&&g.t>g.rail.outTime-.2&&!r.portals.has(g.room.kit)){
+      // Test what the lens sees through the gate, including instanced scenery
+      // beyond the old room's collision volume.
+      const ray=new THREE.Raycaster(world.camera.position,new V(0,0,-1),0,4.6);
+      ray.camera=world.camera;world.scene.updateMatrixWorld(true);
+      const blocked=ray.intersectObjects(world.scene.children,true).find(hit=>{
+        if(!hit.object.isMesh)return false;
+        for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;
+        return true;
+      });
+      if(blocked)throw Error('Obstructed doorway '+g.room.kit+' '+blocked.distance);
+      r.portals.add(g.room.kit);
+    }
+    if(g.mode==='rail'&&g.active())r.railShots+=Number(p.delay>0);
+    if(g.actors.some(a=>a.guide))r.guides.add(g.c);
+    for(const a of g.actors){
+      if(a.entry)r.entrances.add(a.entry);
+      if(a.role==='hazard')r.missiles.add(a.id);
+    }
     const pos=world.camera.position;
     if(['rail','exit','live','boss','dossier','ted'].includes(g.mode)){
       for(const box of world.obstacles)r.distance=Math.min(r.distance,box.distanceToPoint(pos));
@@ -77,18 +107,19 @@ window.pilot=(route,stop)=>{
       if(!(box.max.y-box.min.y>1))throw Error('Missing boss silhouette');
     }
     if(g.boss?.warn)r.warned.add(key);
-    if(g.active()){
+    if(g.active())for(const p of g.players){
+      if(!p.lives)continue;
       if(p.ammo===0)g.reload(p);
       if(!p.delay&&!p.load){
         const all=g.actors.filter(a=>!a.dead&&!a.escape&&a.root.visible);
         const targets=[
           ...all.filter(a=>a.role==='civil'&&route==='bad'),
-          ...all.filter(a=>a.role==='item'&&((a.id==='crate'&&route!=='bad')||a.id==='lock'||route==='good')),
+          ...all.filter(a=>a.role==='item'&&(a.device||(a.id==='crate'&&route!=='bad')||a.id==='lock'||route==='good')),
           ...all.filter(a=>a.role==='hazard'),
           ...all.filter(a=>a.role==='enemy'&&!a.boss),
-          ...all.filter(a=>a.boss&&(route!=='good'||a.warn||r.warned.has(key)))
+          ...all.filter(a=>a.boss&&!a.locked&&!a.submerged&&(route!=='good'||a.warn||r.warned.has(key)))
         ];
-        targets.some(fireAt);
+        targets.some(a=>fireAt(a,p));
       }
     }
     r.weapons.add(p.gun);
@@ -106,9 +137,11 @@ window.pilot=(route,stop)=>{
   frame(0);
   return {mode:g.mode,ending:g.ending,used:g.used,saved:g.rescues,files:g.files,stops:g.stops,
     route:g.routeLog,phases:[...r.phases],distance:r.distance,actor:r.actor,rendered:r.rendered,
-    weapons:[...r.weapons],species:[...r.species],lines:r.lines.size,warnings:r.warned.size,report:g.report()};
+    weapons:[...r.weapons],species:[...r.species],lines:r.lines.size,grades:g.grades,
+    entrances:[...r.entrances],missiles:[...r.missiles],railShots:r.railShots,guides:r.guides.size,
+    announcements:House.announcements.filter(line=>r.lines.has(line)).length,warnings:r.warned.size,report:g.report()};
 };
-window.fresh=()=>{window.run={distance:100,actor:100,checked:new WeakSet(),seen:new Set(),warned:new Set(),rooms:new Set(),weapons:new Set(),
+window.fresh=()=>{window.run={portals:new Set(),railShots:0,guides:new Set(),entrances:new Set(),missiles:new Set(),distance:100,actor:100,checked:new WeakSet(),seen:new Set(),warned:new Set(),rooms:new Set(),weapons:new Set(),
  species:new Set(),phases:new Set(),lines:new Set(),rendered:0};};
 fresh();
 """
@@ -126,7 +159,8 @@ def run(browser, base):
         if freeze:
             page.add_init_script(INIT)
         page.goto(((ROOT / "house-of-the-ted/index.html").as_uri() if local else base + 'house-of-the-ted/') + '?test')
-        page.wait_for_function('!!window.cabinet', polling=100)
+        page.wait_for_function("!!window.cabinet||!document.getElementById('overlay').hidden", polling=100, timeout=30000)
+        assert page.evaluate('!!window.cabinet'), (page.inner_text('#sheet'), errors)
         page.evaluate('document.fonts.ready')
         page.evaluate(HARNESS)
         return page
@@ -195,7 +229,7 @@ def run(browser, base):
         const data=await ctx.decodeAudioData(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)).buffer);
         if(data.duration<.2||Math.abs(duration-data.duration)>.25)return false;
       }
-      await ctx.close();return clips.length===107;
+      await ctx.close();return clips.length===116;
     }""")
     rooms = set()
     for variant, end in [('good', 2), ('middle', 1), ('bad', 0)]:
@@ -204,17 +238,129 @@ def run(browser, base):
         assert result['mode'] == 'ending'
         assert result['ending'] == end
         assert result['distance'] > .18 and result['actor'] > .75
-        assert len(result['phases']) == 18 and len(result['route']) == 36
+        assert len(result['phases']) == 18 and len(result['route']) == 37
         if variant == 'good':
             assert result['saved'] == len(result['files']) == result['stops'] == 6
-            assert len(result['species']) == 14 and len(result['weapons']) == 7
+            assert len(result['species']) == 26 and len(result['weapons']) == 7
             assert result['warnings'] == 18
+            assert result['announcements'] == 2 and result['guides'] == 6
+            assert set(result['entrances']) >= {'door','window','vent','rise','rail','cover'}
+            assert result['railShots'] > 0
+            assert page.evaluate("g.actors.filter(a=>a.role==='civil').length===6")
+        assert len(result['grades']) == 6 and all(g['hits'] > 0 for g in result['grades'])
         rooms.update(result['route'])
         page.evaluate('step(22)')
         assert page.evaluate("g.mode==='report'&&g.ended")
-    assert len(rooms) == 48, rooms
-    print('48 sets, 18 phases, 3 endings and 107 local voice clips passed')
+    assert len(rooms) == 49, rooms
+    print('49 sets, 18 phases, 3 endings and 116 local voice clips passed')
+    page.evaluate("action('home')")
+    page.click('nav [data-do=archive]')
+    assert page.locator('.specimens button:enabled').count() == 32
+    page.click('[data-do=entry31]')
+    assert page.locator('#photo canvas').count() == 1
+    shot('archive-burger')
+    page.reload()
+    page.click('nav [data-do=archive]')
+    assert page.locator('.specimens button:enabled').count() == 32
     page.close()
+
+    # Shoot the protection first, check that closed vulnerabilities cannot lose HP.
+    page = open_page()
+    page.evaluate("""()=>{
+      window.encounter=i=>{
+        action('home');g.start(i,false,true);g.skip();step(5.15,false);
+        if(g.mode!=='dossier'||!g.portrait?.width)throw Error('Missing case file '+i);
+        g.skip();step(.12);
+      };
+      window.check=(test,msg)=>{if(!test)throw Error(msg)};
+      encounter(0);const chef=g.boss;
+      check(fireAt(chef)&&chef.hp===chef.max&&chef.armor===2,'cookware');
+      step(1.01);const pan=g.actors.find(a=>a.id==='pan');
+      check(pan&&fireAt(pan)&&!g.actors.includes(pan),'enemy pan');
+      encounter(1);const mill=g.boss,breaker=mill.devices[0];
+      check(fireAt(mill)&&mill.hp===mill.max,'locked conveyor');
+      for(let i=0;i<2;i++){step(.27,false);check(fireAt(breaker),'breaker');}
+      check(!mill.locked&&world.fx.motor===0,'conveyor shutdown');
+      encounter(2);const ice=g.boss;
+      check(fireAt(ice)&&ice.hp===ice.max,'ice armour');
+      step(.29,false);check(fireAt(ice.devices[0])&&!ice.locked&&world.fx.heat===1,'heating');
+      step(ice.duration,false);check(ice.locked&&ice.devices.length===1,'refreeze');
+      encounter(3);const rat=g.boss;
+      check(rat.submerged&&world.fx.wake>0&&!aimAt(rat),'dive');
+      step(3.51,false);check(!rat.submerged&&aimAt(rat,'weak'),'surfacing');
+      encounter(4);const mech=g.boss,at=mech.focus.position.clone();
+      step(.45,false);check(at.distanceTo(mech.focus.position)>.15,'moving target');
+      check(mech.plates.filter(p=>p.visible).length===3,'armour rotation');
+      const plate=aimAt(mech,'shield'),p=g.players[0];p.x=plate.x;p.y=plate.y;g.fire(p);
+      check(mech.hp===mech.max,'shield blocked');
+      encounter(5);fresh();pilot('good',g=>g.mode==='boss'&&g.boss.phase===2);
+      check(g.boss.locked&&world.fx.fall>.5,'meltdown');
+      step(2.1);check(!g.boss.locked,'open jaws');
+    }""")
+    shot('core')
+    # The two revive modes have intentionally different transactional boundaries.
+    page.evaluate("""()=>{
+      encounter(1);const b=g.boss;
+      fireAt(b.devices[0]);step(.33,false);fireAt(b.devices[0]);step(.32,false);fireAt(b);
+      const hp=b.hp;
+      const waitForDeath=()=>{
+        for(let i=0;i<1800&&g.mode!=='continue';i++)step(.1,false);
+        check(g.mode==='continue','continue not reached');
+      };
+      waitForDeath();action('continue');
+      check(g.boss===b&&g.boss.hp===hp&&!b.locked&&g.players[0].inv>0,'resume current boss');
+      waitForDeath();action('repeat');step(5,false);g.skip();
+      check(g.boss!==b&&g.boss.hp===b.max&&g.boss.locked&&g.credits===7,'restore room');
+      check(g.routeLog.length===1&&g.players[0].score===0,'no duplicate points');
+      action('home');g.start(0);g.skip();g.skip();step(3.3,false);
+      check(fireAt(g.actors.find(a=>a.id==='cache')),'breakable cover');
+      step(.28,false);const bonus=g.actors.find(a=>a.id==='bonus');
+      check(fireAt(bonus)&&g.players[0].score===1000,'hidden can');
+    }""")
+    page.evaluate("action('home')")
+    page.click('nav [data-do=rush]')
+    page.select_option('[data-key=level]', '2')
+    page.check('#two')
+    page.click('[data-do=fight]')
+    rush = page.evaluate("""()=>{fresh();return pilot('good')}""")
+    print('Boss-Rush', rush, flush=True)
+    assert rush['mode'] == 'report' and len(rush['phases']) == 18
+    assert len(rush['grades']) == len(rush['route']) == 6
+    assert page.evaluate("g.players.length===2&&g.players.every(p=>p.hits>20)&&g.ended&&g.difficulty.name==='Albtraum'")
+    page.fill('#initials','RUSH')
+    page.click('[data-do=save]')
+    assert 'RUSH' in page.inner_text('#sheet .row')
+    page.click('[data-do=board]')
+    assert page.locator('#sheet .row').count() == 0
+    page.close()
+
+    # A narrow field of view deliberately puts both attacks outside the frame.
+    # Keep the normal camera controller and simulation running past both deadlines.
+    page = open_page()
+    assert page.evaluate("""()=>{
+      g.start(0);g.skip();g.skip();step(3.3,false);
+      const lens=world.camera,old=lens.fov;
+      lens.fov=2;lens.updateProjectionMatrix();step(4.15,false);
+      const safe=g.players[0].lives===5&&g.actors.some(a=>a.retreat>0);
+      lens.fov=old;lens.updateProjectionMatrix();
+      step(4.1,false);return safe&&g.players[0].lives<5;
+    }""")
+    # Let the rescue time expire on easy, then continue with the door choice intact.
+    page.evaluate("""()=>{
+      action('home');g.options.level=0;g.start(2);fresh();
+      pilot('good',g=>g.active()&&g.n===1);
+    }""")
+    assert page.evaluate("""()=>{
+      if(g.event.done||g.difficulty.name!=='Einsteiger')return false;
+      for(let i=0;i<350&&!g.event.done;i++){
+        if(g.mode==='continue')action('continue');
+        step(.05,false);
+      }
+      if(!g.event.done||g.event.ok||g.rescues)return false;
+      pilot('middle',g=>g.n===2);return g.room.kit==='cargo';
+    }""")
+    page.close()
+
     # Touch and rotation on the actual offline entry point, unlimited campaign and CRT toggle.
     page = open_page(mobile=True, local=True)
     assert "TIPPEN" in page.inner_text("#prompt").upper()

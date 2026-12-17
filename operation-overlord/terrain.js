@@ -83,6 +83,22 @@ export function surface(start, end) {
     let c = pasture.lerp(new T.Color(0xc4ad84).lerp(new T.Color(0x756753), wet), coast);
     if (z < -331 && Math.abs(x - road(z)) < (z > -1020 && z < -908 ? 11 : 4))
       c.setHex(z < -910 && z > -1020 ? 0x928779 : 0xae986e);
+    if (z < -219 && z >= -331) {
+      const path = 13 * Math.sin((z + 331) * 0.045) * clamp((-z - 219) / 14);
+      const rut = Math.abs(x - path);
+      if (rut < 3.6) c.lerp(new T.Color(rut < 0.8 ? 0x897c56 : 0x986f4b), clamp(3.6 - rut));
+      for (const [u, v] of [
+        [-8, -236],
+        [17, -249],
+        [8, -271],
+        [-22, -274],
+        [-1, -288],
+        [31, -262],
+      ]) {
+        const radius = Math.hypot(x - u, z - v);
+        if (radius < 5) c.lerp(new T.Color(0x423930), clamp((5 - radius) / 3));
+      }
+    }
     if (z < -1059 && z > -1083 && Math.abs(x) > 4) c.setHex(0x415c5b);
     c.multiplyScalar(0.81 + rand() * 0.25);
     colors.push(c.r, c.g, c.b);

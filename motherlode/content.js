@@ -3,15 +3,25 @@ const MineData = (() => {
   const regions = [
     // start, name, stone, seams, light, hazard, material strength, ambient pitch
     [0, 'Oberboden', '#935331', '#502b20', '#ffcf72', 'Geröll', 1, 110],
-    [45, 'Alpines Gestein', '#6b7382', '#333745', '#bad9ff', 'Bruchstein', 1.45, 98],
+    [45, 'Alte Alpenschächte', '#6b7382', '#333745', '#bad9ff', 'Bruchstein', 1.45, 98],
     [145, 'Kristallhöhlen', '#346579', '#162745', '#52f8ef', 'Gas', 2, 146.83],
     [315, 'Vergessene Minen', '#885742', '#322428', '#ff9a44', 'Automat', 2.8, 82.41],
     [540, 'Gefrorene Unterwelt', '#417fa8', '#223455', '#acecff', 'Eiszapfen', 3.7, 164.81],
-    [810, 'Magmazone', '#743335', '#281827', '#ff6032', 'Lava', 4.7, 65.41],
+    [810, 'Vulkanische Schichten', '#743335', '#281827', '#ff6032', 'Lava', 4.7, 65.41],
     [1100, 'Antikes Katzenreich', '#537264', '#212538', '#ffda57', 'Wächter', 5.6, 123.47],
     [1440, 'Der Thunfischkern', '#494077', '#1c152f', '#fd83ef', 'Dampf', 6.6, 73.42],
     [1800, 'Pelagischer Abgrund', '#245660', '#0e192c', '#50ffc5', 'Tiefenwurm', 7, 55],
+    // Append only. Zone IDs are stored in radio counters, discoveries and active hazards.
+    [395, 'Fossilienfelder', '#976742', '#492e25', '#ffdc92', 'Knochenbruch', 3.1, 130.81],
+    [610, 'Unterirdische Seen', '#18668c', '#081f40', '#46eaff', 'Druckwelle', 3.9, 196],
+    [710, 'Verlassene Labore', '#457c72', '#112932', '#a9ff6c', 'Labordrohne', 4.3, 92.5],
+    [950, 'Magmakammern', '#b84919', '#421818', '#ffab38', 'Glutfontäne', 5.2, 58.27],
+    [2050, 'Extraterrestrischer Riss', '#613399', '#0d183d', '#e5a1ff', 'Phasenjäger', 8.5, 207.65],
   ];
+  const strata = regions.map((_, i) => i).sort((a, b) => regions[a][0] - regions[b][0]);
+  const heat = [0, 1, 2, 4, 0, 18, 12, 22, 25, 5, 1, 8, 26, 31];
+  const pursuers = [3, 6, 8, 11, 13];
+  const vents = [2, 5, 7, 10, 12];
   const ores = [
     // Name, CHF, kg, relative abundance, hardness, min/max depth, facets, field notes
     ['Kohle', 24, 2, 10, 1, 0, 120, '#7f8997', 'Schwärzt die Pfoten. Ted führt darüber Buch.'],
@@ -70,7 +80,42 @@ const MineData = (() => {
       'Älter als die Alpen. Noch sechs Tage haltbar.',
     ],
     ['Abyssit', 16200, 4, 7, 1.85, 1800, 999999999, '#25ffe2', 'Hält selbst unter einem Ozean aus Öl.'],
-    ['Sternenkaviar', 24900, 3, 3, 2.2, 1850, 999999999, '#fe91ff', 'Jedes Korn zeigt einen anderen Nachthimmel.'],
+    [
+      'Sternenkaviar',
+      24900,
+      3,
+      3,
+      2.2,
+      1850,
+      999999999,
+      '#fe91ff',
+      'Jedes Korn zeigt einen anderen Nachthimmel.',
+    ],
+    ['Flossenabdruck', 740, 2, 7, 1.15, 395, 539, '#ffdb89', 'Ein Schwarm. Alle Fische schwimmen bergauf.'],
+    ['Tiefenperle', 1810, 1, 5, 1.4, 610, 709, '#99efff', 'In ihrem Innern schwappt ein zweiter See.'],
+    [
+      'Isotopenzelle',
+      3310,
+      3,
+      2,
+      1.75,
+      710,
+      809,
+      '#ceff60',
+      'Der Akku der Expedition 07 zeigt noch 101 Prozent.',
+    ],
+    ['Magmakern', 3620, 4, 3, 1.9, 950, 1099, '#ff802d', 'Eine kleine Sonne mit feuerfestem Henkel.'],
+    [
+      'Sternenkompass',
+      41200,
+      5,
+      2,
+      2.4,
+      2050,
+      999999999,
+      '#deaeff',
+      'Der Zeiger folgt einem unsichtbaren Mond. Ted nennt ihn Heimat.',
+    ],
   ].map(([name, price, kg, rate, hard, from, to, color, note], id) => ({
     id,
     name,
@@ -89,18 +134,98 @@ const MineData = (() => {
     // Display values are also the simulation parameters.
     ['Bohrkopf', 'kW', [45, 72, 110, 170, 245, 340, 460], 'Bricht härteres Gestein in kürzerer Zeit.'],
     ['Motor', 'm/s', [4, 5, 6, 7, 8, 9, 11], 'Fahrgeschwindigkeit und Beschleunigung.'],
-    ['Treibstofftank', 'l', [65, 105, 165, 260, 400, 610, 900], 'Fassungsvermögen. Diana füllt den neuen Tank.'],
+    [
+      'Treibstofftank',
+      'l',
+      [65, 105, 165, 260, 400, 610, 900],
+      'Fassungsvermögen. Diana füllt den neuen Tank.',
+    ],
     ['Frachtraum', 'kg', [24, 38, 55, 78, 105, 140, 190], 'Maximale Nutzlast.'],
     ['Panzerung', 'TP', [100, 145, 200, 270, 350, 440, 560], 'Maximale Hüllenstärke.'],
     ['Kühlsystem', '°C/s', [5, 8, 12, 17, 23, 30, 39], 'Wärmeabfuhr bei laufendem Motor.'],
     ['Flugtriebwerk', 'm/s', [6, 8, 10, 13, 17, 22, 28], 'Maximales Steigen ohne Fracht.'],
     ['Rohstoffscanner', 'm', [0, 2, 3, 4, 6, 8, 11], 'Markiert Erze im Umkreis und erweitert den Impuls.'],
     ['Scheinwerfer', 'm', [3, 5, 8, 12], 'Lichtweite im Tiefgestein.'],
-    ['Notfallreserve', 'l', [0, 25, 55, 95], 'Automatischer Zusatztank. Beim Volltanken erneuert.'],
+    ['Notfallreserve', 'l', [0, 25, 55, 95], 'Springt bei leerem Tank ein. An der Zapfsäule nachfüllen.'],
     ['Fallschutz', 'm/s', [10, 13, 17, 21], 'Sichere Landegeschwindigkeit.'],
     ['Hitzeschild', '%', [0, 20, 40, 65], 'Reduziert Erdwärme und Lavaschaden.'],
-    ['Navigationssystem', 'm', [0, 40, 130, 350], 'Ortung der nächsten Fundstelle und Anzeige der X-Position.'],
-    ['Automatische Rohstoffaufnahme', 'm', [0, 1, 2, 3], 'Sammelt liegen gebliebene Erze durch offene Tunnel.'],
+    [
+      'Navigationssystem',
+      'm',
+      [0, 40, 130, 350],
+      'Ortung der nächsten Fundstelle und Anzeige der X-Position.',
+    ],
+    [
+      'Automatische Rohstoffaufnahme',
+      'm',
+      [0, 1, 2, 3],
+      'Sammelt liegen gebliebene Erze durch offene Tunnel.',
+    ],
+    [
+      'Sonar',
+      'm',
+      [0, 6, 12, 24],
+      'Zeigt Hohlräume und Gefahren auf der Tiefenkarte. Ein Impuls verdoppelt die Reichweite.',
+    ],
+  ];
+  const vehicles = [
+    {
+      name: 'Berggeiss',
+      cost: 0,
+      mass: 1,
+      drill: 1,
+      speed: 1,
+      lift: 1,
+      load: 1,
+      burn: 1,
+      damage: 1,
+      heat: 1,
+      note: 'Wendig und leicht. Bremst schnell und steigt am besten durch enge Schächte.',
+    },
+    {
+      name: 'Dosenbrecher',
+      cost: 2850,
+      mass: 1.28,
+      drill: 1.35,
+      speed: 0.91,
+      lift: 0.84,
+      load: 1.35,
+      burn: 1.14,
+      damage: 0.92,
+      heat: 1,
+      note: 'Breiter Fräskopf und grosse Mulde. 35 % mehr Bohrleistung und Nutzlast bei 14 % Mehrverbrauch.',
+    },
+    {
+      name: 'Tiefenmonster',
+      cost: 24900,
+      mass: 1.52,
+      drill: 1.18,
+      speed: 0.78,
+      lift: 0.92,
+      load: 1.15,
+      burn: 0.84,
+      damage: 0.65,
+      heat: 0.6,
+      note: 'Schwerer Keramikpanzer. Schluckt 35 % des Schadens, spart 16 % Diesel und hält 40 % Erdwärme ab.',
+    },
+  ];
+  const rating = (levels, vehicle, i, level = levels[i]) => {
+    const v = vehicles[vehicle],
+      factor = [v.drill, v.speed, 1, v.load, 1, 1, v.lift][i] ?? 1;
+    const value = upgrades[i][2][level] * factor;
+    return i === 3 ? Math.floor(value) : Math.round(value * 10) / 10;
+  };
+  // Client, ore, quantity, CHF premium. Deliveries can be split across sales.
+  const orders = [
+    ['Dianas Lichtmaschine', 1, 3, 135],
+    ['Teds Teeservice', 4, 3, 350],
+    ['Laras Prismen', 14, 4, 900],
+    ['Alpenmuseum', 27, 3, 1750],
+    ['Dianas Tiefenlampe', 28, 2, 2500],
+    ['Strom für Labor 07', 29, 2, 5200],
+    ['Kaiserliche Münzsammlung', 19, 3, 6300],
+    ['Teds Sonntagsbraten', 24, 1, 9800],
+    ['Heimweg der Sternenflotte', 31, 2, 38000],
   ];
   const items = [
     ['Ersatztreibstoff', 75, '+40 l Treibstoff', '⛽'],
@@ -123,12 +248,14 @@ const MineData = (() => {
   ];
   const stations = [
     [56, 'Teds Rohstoffhandel', 'HANDEL', '#f7c14c'],
-    [60, 'Dianas Werkstatt', 'WERKSTATT', '#ff8638'],
+    [60, 'Dianas Werkstatt', 'UPGRADES', '#ff8638'],
     [64, 'Martins Tankstelle', 'TANK', '#ed5542'],
     [68, 'Laras Forschungszentrum', 'LABOR', '#47dcc5'],
     [72, 'Ausrüstungslager', 'DEPOT', '#97bd56'],
-    [76, 'General Teds Kommandozentrale', 'KOMMANDO', '#7aa8e8'],
+    [76, 'Teds Expeditionsbüro', 'EXPEDITION', '#7aa8e8'],
     [80, 'Bergungsstation', 'BERGUNG', '#ffc353'],
+    [52, 'Dianas Reparaturwerkstatt', 'REPARATUR', '#ff7762'],
+    [84, 'Martins Fahrzeughangar', 'HANGAR', '#76ddff'],
   ];
   const sites = [
     [61, 24, 'Goldenes Dosenstück I'],
@@ -197,6 +324,33 @@ const MineData = (() => {
     flight: 'm Flug',
     sold: 'Stück',
   };
-  return { regions, ores, upgrades, items, tech, stations, sites, tasks, metrics };
+  const journals = {
+    1: 'Labor 07 · Schicht 3 — Im Bohrkern bei 1’798 m steckt Weissblech. Auf dem Deckel steht das Datum von morgen.',
+    3: 'Expedition 07 · Abbruch — Der Kompass zeigt nach unten. Wir fliehen durch den Rettungsschacht. Die Maschine zählt weiter, obwohl wir die Sicherung gezogen haben.',
+    6: 'Hydrofon · Kanal 9 — Die drei Schläge kommen von der anderen Seite des Sees. Links. Rechts. Mitte. Dann schnurrt die Leitung.',
+    9: 'Übersetzung der Stele — Erst die Pfote, dann die Klaue, zuletzt das Herz. Der Strom trägt die Fische von einem fremden Mond hierher.',
+    10: 'Wartung · Schleuse — Sieben goldene Kontakte umgehen die Pressen. Die Dose ist das Ventil. Wer sie hebt, öffnet den Strom.',
+  };
+  const signals = [1620, 1020, 420]; // midway between the closing lift gates
+  return {
+    regions,
+    strata,
+    heat,
+    pursuers,
+    vents,
+    ores,
+    upgrades,
+    vehicles,
+    rating,
+    orders,
+    items,
+    tech,
+    stations,
+    sites,
+    journals,
+    tasks,
+    metrics,
+    signals,
+  };
 })();
 if (typeof module !== 'undefined') module.exports = MineData;

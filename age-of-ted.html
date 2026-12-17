@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#303029">
-  <meta name="description" content="Age of Ted: Martin, Diana und Lara gegen Teds Katzenarmee. Sieben Epochen, drei Helden, eine Schlacht. Ein eigenständiges Strategiespiel für Maus und Touch.">
+  <meta name="description" content="Age of Ted: Martin, Diana und Lara gegen Teds Katzenarmee. Sieben Epochen, 49 Truppen und 14 Missionen. Ein eigenständiges Strategiespiel für Maus und Touch.">
   <title>Age of Ted · Nassfutter Studios</title>
   <style>
 /* @AT:UI-V13 — the classic command strip: Units / Turrets / Specials / Upgrades. */
@@ -716,6 +716,178 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 @media(max-height:510px) and (orientation:landscape){#timeBand{display:none}#app .menu-card{background:#152014b8;padding:5px 14px;border-radius:5px}}
 @media(max-width:760px) and (orientation:portrait){#app{--command-height:111px}#app .command-deck{grid-template-rows:42px minmax(0,1fr)}#app .command-tab{font-size:13px;gap:3px}#app .queue-counter{font-size:11px}#app .unit-person{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){#era-banner:not([hidden]){animation:newAge .45s ease-out}#chronicle[open] ol{animation:newAge .3s ease-out}@keyframes newAge{from{clip-path:inset(0 49%)}to{clip-path:inset(0)}}}
+/* @AT:STRATEGY — seven direct purchases, compact field guide and campaign desk. */
+#app .menu-layer{justify-content:flex-start;padding:20px 5vw;background:linear-gradient(90deg,#102120ee,#13251ed9 29%,#13251e54 54%,transparent 80%)}
+#app .menu-card{width:min(39vw,458px);margin:auto 0;display:block}
+#app .menu-card h1{font-size:clamp(80px,14vh,142px);margin-bottom:11px}
+.menu-copy{font:italic bold 19px Georgia;color:#fff0c6}
+#app #timeBand{margin:14px 0 19px;gap:9px}
+#timeBand b{text-align:left}
+.menu-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.menu-actions .button,.difficulty{padding:8px 6px;font-size:15px;min-height:48px;border-radius:4px;border-color:#a0946c8c;background:linear-gradient(#4d6453,#2a4038);box-shadow:var(--bevel)}
+.menu-actions .secondary{background:#142c26c9;color:#e1e8ce}
+.menu-actions .primary{grid-column:1/-1;min-height:55px;font:bold 23px Georgia;background:linear-gradient(#ffe398,#d9a549);color:#372a17;border:1px solid #ffe6a2}
+#campaign-score{font:700 13px Arial;padding:4px 8px;border-radius:3px;background:#382d1c21}
+.difficulty{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px;color:#dddcc2;background:#12271ed9}
+.difficulty select{font:bold 14px Arial;color:#ffe9a7;background:#283e32;border:0;min-height:30px;cursor:pointer}
+#app .tactic-preview{border:0;background:#0c1d18a6;border-radius:4px;justify-content:flex-start}
+#app .menu-secondary{justify-content:space-between;flex-wrap:wrap}
+#app .menu-secondary .text-button{padding:0;color:#ffe5a1}
+#app .atlas-card{width:min(100%,820px);background:linear-gradient(125deg,#324b3e,#172c25);border-color:#cbb477;padding:clamp(14px,3vw,28px);scrollbar-gutter:auto}
+#atlas .dialog-heading{align-items:center}
+#atlas-title{color:#ffe2a2}
+#atlas-tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:18px}
+#atlas-tabs button,.investment-grid button{padding:9px 3px;min-height:48px;background:#11251ea8;border:1px solid #cccb8e54;box-shadow:var(--bevel);border-radius:3px;font-size:14px;font-weight:bold}
+#atlas-tabs button[aria-pressed=true]{background:#ebc67f;color:#282117}
+#atlas-tabs .won::after{content:" ✓";color:#93efba}
+#atlas-tabs .won[aria-pressed=true]::after{color:#216442}
+#atlas-tabs button:hover,.investment-grid button:enabled:hover{border-color:#ffde92}
+#atlas-detail{font-size:15px;line-height:1.48;color:#e6e8d4}
+#atlas-detail h3{font:bold 25px/1.2 Georgia;color:#fff0c9;margin-bottom:10px}
+#atlas-detail p{margin-bottom:13px}
+#atlas-detail strong,.unit-entry b{color:#ffe39e}
+#atlas-detail .goal{border-left:3px solid #f3cf80;padding:12px 14px;background:#071f187a;font-size:17px}
+#atlas-detail .brief{display:flex;gap:18px;align-items:center;margin-bottom:12px}
+.brief canvas{width:120px;max-width:27%;height:auto}
+#atlas-start{margin-top:12px}
+#atlas .roster{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.unit-entry{display:flex;align-items:center;gap:9px;background:#081c1766;padding:9px;font-size:13px}
+.unit-entry canvas{width:72px;height:auto}
+.unit-entry b,.unit-entry span{display:block}
+.unit-entry span{color:#b3e2cf}
+#atlas-detail .tech{padding:12px 0;border-top:1px solid #b0c8ac47}
+#app{--command-columns:6fr 3fr 3fr 1.15fr}
+#app .recruit-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+#app .unit-card{flex-direction:column;padding:2px;gap:1px;border-radius:3px}
+#app .unit-card:disabled{filter:saturate(.44) brightness(.77)}
+#app .unit-copy{width:100%;align-items:center;gap:0;flex:none}
+#app .portrait-frame{position:relative;flex:1;min-height:0;max-width:none;width:100%;background:radial-gradient(ellipse at center bottom,#f9cc8059,transparent 80%)}
+#app .unit-person,#app .unit-price{font-size:13px;line-height:15px}
+#app .unit-price svg{width:11px;height:11px}
+#btn-workshop{width:100%;gap:4px;color:#ffdf92;background:linear-gradient(#625344,#302a22);font-size:14px}
+#income{font-size:12px;color:#cdf1ae;font-weight:bold}
+#command-tab-upgrades{font-size:14px}
+.investment-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
+.investment-grid button{padding:9px;color:#ffdc87}
+.investment-grid button:disabled{color:#d2cbb2}
+.investment-grid small{display:block;font-size:13px;font-weight:normal;color:#e3e6d1;margin:5px 0}
+#armory .upgrade-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:5px}
+#armory .upgrade-card{padding:6px;min-height:74px;gap:3px;flex-direction:column}
+#armory .upgrade-heading{gap:5px}
+#armory .upgrade-copy{align-items:center}
+#armory .card-note{font-size:12px}
+.battle-notes{position:absolute;top:8px;left:8px;z-index:2;max-width:calc(100% - 170px);display:grid;gap:4px;pointer-events:none}
+#objective,#small-queue{width:fit-content;background:#192f28ea;border:1px solid #ffdf9885;padding:6px 9px;font:bold 14px/1.3 Arial;color:#fff1c2}
+#small-queue,body:not([data-mode=play]) .battle-notes{display:none}
+#btn-next{margin-bottom:7px}
+@media(max-width:1100px){
+  #app .command-tabs,#app .command-main{gap:5px}
+  #app .unit-person,#app .unit-price,#command-tab-upgrades{font-size:12px}
+  #app .quick-turret-grid{gap:2px}
+  #app .quick-turret .tile-copy strong{display:none}
+  #app .quick-turret .tile-cost,#btn-workshop,#app .defense-button strong{font-size:12px}
+  .difficulty span{display:none}
+  #small-queue{display:block;font-size:12px;padding:4px 6px}
+  .menu-actions .button{font-size:14px}
+  #app .menu-card{width:min(43vw,420px)}
+}
+@media(max-width:760px){
+  #app .menu-layer{justify-content:center;align-items:flex-start;padding:20px 14px;background:linear-gradient(#11251fef,#0e221dc9 48%,transparent 90%)}
+  #app .menu-card{width:min(100%,420px);margin:0 auto}
+  #app .menu-card h1{font-size:clamp(65px,10vh,90px)}
+  #app .menu-eyebrow{margin:5px 0 10px;font-size:12px}
+  #app #timeBand{margin:10px 0 12px}
+  #app .tactic-preview{margin-top:7px}
+  #app .command-tabs{gap:2px}
+  #app .recruit-grid{gap:2px}
+  #app .unit-person,#app .unit-price{font-size:clamp(10px,3vw,13px);line-height:13px}
+  #app .unit-price{gap:1px}
+  .battle-notes{max-width:calc(100% - 138px)}
+  #objective{font-size:12px;padding:5px}
+  #atlas .roster{grid-template-columns:1fr}
+  #atlas-tabs{gap:3px}
+  #atlas-tabs button{font-size:13px;padding:3px 0;min-height:42px}
+  #atlas-tabs .won::after{display:block}
+  #app .atlas-card h2{font-size:26px}
+  .menu-actions .button{min-height:43px}
+  #btn-workshop{flex-direction:row;gap:15px;font-size:16px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #app .menu-layer{padding:8px 56px 8px 12px;justify-content:center;background:#0e201aab}
+  #app .menu-card{display:grid;grid-template-columns:1fr 1.6fr;grid-template-rows:auto auto auto;width:min(100%,810px);gap:6px 15px;margin:auto}
+  #app .menu-card h1{grid-area:1/1/3/2;font-size:clamp(63px,19vh,95px);margin:0}
+  #app .menu-card .menu-eyebrow,#app .menu-copy,#app #timeBand{display:none}
+  #app .menu-actions{grid-area:1/2/3/3;gap:4px}
+  .menu-actions .button,.difficulty{min-height:41px;padding:5px;font-size:14px}
+  #app .menu-secondary{grid-area:3/1;justify-content:center}
+  #app .tactic-preview{grid-area:3/2;margin:0}
+  #tactic-hint{display:none}
+  #app .armory-layer{max-height:calc(100% - var(--command-height) - var(--status-height) - 6px)}
+}
+#gold-rate{font-size:12px;font-weight:bold;color:#caf0b5}
+#app .strategy-description{display:block;font-size:12px;line-height:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold}
+#app .strategy-action{display:none}
+#app .strategy-copy{min-width:0}
+#app .strategy-button .strategy-meta{font-size:13px;line-height:15px}
+#app .special-button .strategy-description{color:#ffe6a5}
+#app .special-button .strategy-meta{gap:0}
+#app .strategy-button .strategy-icon{height:22px;min-height:17px}
+#app .atlas-card .dialog-heading{position:sticky;top:0;z-index:1;background:#294235;padding-bottom:8px;border-bottom:1px solid #f4da9b4a}
+@media(max-width:760px){
+  #app .toast{width:max-content;max-width:94%;bottom:54px;font-size:13px;white-space:pre-line}
+  #app .base-label{font-size:12px;gap:4px}
+  #app #enemy-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #app .war-status{gap:5%}
+  #app .resource>div{gap:3px}
+  #app .strategy-button .strategy-description{max-width:31vw}
+  #app .menu-card .menu-eyebrow{margin-inline:35px}
+  #app .unit-card{padding-inline:0}
+}
+@media(max-width:355px){#app .economy{gap:4px}#app .resource strong{font-size:15px}#app #gold-rate{font-size:10px}}
+@media(min-width:761px) and (max-width:940px){
+  #app .strategy-button .strategy-description{font-size:10px}
+  #app .strategy-button .strategy-meta,#app #special-countdown{font-size:12px}
+}
+#ledger{border-collapse:collapse;width:100%;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
+#ledger caption{font-weight:bold;margin:12px 0 7px}
+#ledger td,#ledger th{text-align:right;padding:5px 3px;border-bottom:1px solid #efd5994a}
+#ledger th:first-child{text-align:left}
+#ledger tbody tr:nth-child(odd){background:#0f251c73}
+@media(max-width:760px) and (max-height:730px) and (orientation:portrait),(max-height:540px) and (min-aspect-ratio:11/10){
+  #app .menu-layer{padding:8px 10px}
+  #app .menu-card h1{flex-direction:row;gap:10px;font-size:clamp(42px,8vh,60px);margin:8px 0}
+  #app .menu-card h1>span:first-child{font-size:.73em}
+  #app .menu-copy,#app .menu-eyebrow{display:none}
+  #app #timeBand{display:flex;margin:8px auto}
+  .menu-actions{gap:4px}
+  #app .menu-actions .button,#app .difficulty{min-height:40px;font-size:13px;padding:4px}
+  #app .tactic-preview{padding:4px 8px}
+  #tactic-hint{font-size:12px}
+  #app .menu-secondary{padding-inline:6px;background:#13261eb8}
+  #app .menu-secondary .text-button,#app .menu-best{font-size:12px}
+}
+@media(max-height:540px) and (min-aspect-ratio:11/10){
+  #app .menu-layer{justify-content:flex-start;background:linear-gradient(90deg,#102120f2,#13251ed4 37%,transparent 69%)}
+  #app .menu-card{display:block;width:min(50vw,440px);margin:auto 0;background:none;padding:0}
+  #app .menu-actions{gap:4px}
+  #app .menu-secondary{justify-content:space-between}
+  #app .tactic-preview{margin-top:5px}
+  #app .tactic-preview img{height:30px}
+  #app .tactic-preview .tactic-eyebrow{font-size:11px}
+  #app .tactic-preview>div{flex-direction:row;gap:8px;align-items:center}
+}
+@media(max-height:350px) and (orientation:landscape){
+  #app .tactic-preview{display:none}
+  #app .menu-card h1{font-size:37px}
+  #app .menu-actions .button{font-size:12px}
+}
+#btn-express{pointer-events:auto;justify-self:start;min-height:38px;padding:6px 11px;border:1px solid #ffe0a0;background:#254738;color:#ffe09b;box-shadow:var(--bevel);font-weight:bold;font-size:13px}
+#btn-express:disabled{background:#24342ee0;color:#c8d4c5;border-color:#889e87}
+#btn-express:enabled:hover{background:#406345}
+@media(max-width:760px) and (max-height:730px) and (orientation:portrait){
+  #app .menu-card h1{font-size:min(12vw,54px);margin:10px 30px 10px 0}
+}
+@media(max-height:450px){#btn-express{min-height:32px;padding:3px 6px}}
 </style>
 </head>
 <body data-era="stone" data-mode="menu" data-paused="false" data-panel="" data-armory-tab="turrets" data-command-tab="units">
@@ -752,9 +924,7 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
       <div class="command-main">
         <section id="command-units" class="command-group command-units" aria-labelledby="command-tab-units">
         <div class="recruit-grid" role="group" aria-label="Einheiten rekrutieren">
-          <button id="btn-unit-0" class="unit-card unit-martin" type="button" aria-label="Martin rekrutieren"><span class="portrait-frame"><img id="unit-face-0" data-asset="martin" class="unit-face" alt="Martin" draggable="false"></span><span class="unit-copy"><span class="unit-person">Martin <kbd aria-hidden="true">1</kbd></span><strong id="unit-title-0">Keulenkämpfer</strong><span id="unit-role-0" class="unit-role">Front</span><span class="unit-price"><svg aria-hidden="true"><use href="#i-coin"/></svg><b id="unit-cost-0">40</b></span></span></button>
-          <button id="btn-unit-1" class="unit-card unit-diana" type="button" aria-label="Diana rekrutieren"><span class="portrait-frame"><img id="unit-face-1" data-asset="diana" class="unit-face" alt="Diana" draggable="false"></span><span class="unit-copy"><span class="unit-person">Diana <kbd aria-hidden="true">2</kbd></span><strong id="unit-title-1">Steinwerferin</strong><span id="unit-role-1" class="unit-role">Fernkampf</span><span class="unit-price"><svg aria-hidden="true"><use href="#i-coin"/></svg><b id="unit-cost-1">55</b></span></span></button>
-          <button id="btn-unit-2" class="unit-card unit-lara" type="button" aria-label="Lara rekrutieren"><span class="portrait-frame"><img id="unit-face-2" data-asset="lara" class="unit-face" alt="Lara" draggable="false"></span><span class="unit-copy"><span class="unit-person">Lara <kbd aria-hidden="true">3</kbd></span><strong id="unit-title-2">Felsenschleuder</strong><span id="unit-role-2" class="unit-role">Belagerung</span><span class="unit-price"><svg aria-hidden="true"><use href="#i-coin"/></svg><b id="unit-cost-2">80</b></span></span></button>
+          <!-- Populated from AT.CLASSES so controls and hotkeys share the same order. -->
         </div>
         </section>
         <section id="command-turrets" class="command-group command-turrets" aria-labelledby="command-tab-turrets">
@@ -772,11 +942,9 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
           </div>
         </section>
         <section id="command-upgrades" class="command-group command-upgrades" aria-labelledby="command-tab-upgrades">
-          <div class="quick-upgrade-grid" role="group" aria-label="Neue Rekruten dauerhaft trainieren">
-            <button id="btn-quick-upgrade-0" class="command-tile quick-upgrade" type="button" aria-label="Martin trainieren"><span class="tile-portrait training-portrait"><img data-asset="martin" alt="" draggable="false"><svg aria-hidden="true"><use href="#i-sword"/></svg></span><span class="tile-copy"><strong>Martin</strong><span id="quick-upgrade-level-0" class="quick-level">0/2</span><b id="quick-upgrade-cost-0" class="tile-cost">70</b></span></button>
-            <button id="btn-quick-upgrade-1" class="command-tile quick-upgrade" type="button" aria-label="Diana trainieren"><span class="tile-portrait training-portrait"><img data-asset="diana" alt="" draggable="false"><svg aria-hidden="true"><use href="#i-sword"/></svg></span><span class="tile-copy"><strong>Diana</strong><span id="quick-upgrade-level-1" class="quick-level">0/2</span><b id="quick-upgrade-cost-1" class="tile-cost">70</b></span></button>
-            <button id="btn-quick-upgrade-2" class="command-tile quick-upgrade" type="button" aria-label="Lara trainieren"><span class="tile-portrait training-portrait"><img data-asset="lara" alt="" draggable="false"><svg aria-hidden="true"><use href="#i-sword"/></svg></span><span class="tile-copy"><strong>Lara</strong><span id="quick-upgrade-level-2" class="quick-level">0/2</span><b id="quick-upgrade-cost-2" class="tile-cost">70</b></span></button>
-          </div>
+          <button class="command-tile" id="btn-workshop" type="button" title="Training, Futterküche und Feldstudien" aria-haspopup="dialog" aria-controls="armory">
+            <svg aria-hidden="true"><use href="#i-sword"/></svg><strong>Ausbau</strong><span id="income"></span>
+          </button>
         </section>
       </div>
     </header>
@@ -784,6 +952,9 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
     <section class="arena" aria-label="Schlachtfeld und Kamera">
       <div class="battlefield-wrap">
         <canvas id="battlefield" tabindex="0" aria-label="Schlachtfeld. Martin, Diana und Lara laufen und kämpfen selbstständig. Eigene Türme antippen öffnet den passenden Bauplatz. Mit den vier Kameratasten siehst du beide Lager, die Front oder die ganze Karte.">Dein Browser unterstützt die Spielansicht nicht.</canvas>
+        <div class="battle-notes"><span id="objective" hidden></span><div id="small-queue" hidden></div>
+          <button type="button" id="btn-express" hidden></button>
+        </div>
         <div class="map-corner"><span class="map-label">Schlachtfeld</span><canvas id="minimap" aria-label="Übersicht über das ganze Schlachtfeld. Antippen verschiebt die Kamera."></canvas></div>
       <div class="war-status" aria-label="Lager und Schlachtdauer">
         <div class="base-status player-status"><div class="base-label"><strong>Du</strong><span id="player-era">Steinzeit</span><span id="player-hp" class="health-number">100%</span></div><progress id="player-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte deines Lagers">100%</progress></div>
@@ -795,15 +966,21 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 
         <section id="menu" class="menu-layer" aria-labelledby="menu-title">
           <div class="menu-card">
-            <div class="eyebrow menu-eyebrow">SIEBEN EPOCHEN. EIN KATER.</div>
+            <div class="eyebrow menu-eyebrow">SIEBEN EPOCHEN · EIN KATER</div>
             <h1 id="menu-title"><span>AGE <small>OF</small></span><em>TED</em></h1>
-            <p class="menu-copy">Martin. Diana. Lara.<br><strong>Der Krieg um den letzten Snack.</strong></p>
-            <p class="menu-story">Von der Keule zum Orbitalstrahl.<br>Rekrutiere deine Helden und erobere Teds Lager.</p>
-            <div id="timeBand" aria-hidden="true"><b>Steinzeit</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="menu-facts" aria-label="Drei Helden, sieben Epochen, drei bis fünf Minuten"><span><b>3</b> Helden</span><span><b>7</b> Epochen</span><span><b>3–5</b> Min.</span></div>
-            <button id="btn-start" class="button primary start-button" type="button"><svg aria-hidden="true"><use href="#i-sword"/></svg>Schlacht starten</button>
-            <button id="btn-help" class="button menu-help" type="button">So wird gespielt</button>
-            <div class="tactic-preview"><img data-asset="ted" alt="" draggable="false"><div><span class="tactic-eyebrow">DEIN GEGNER</span><strong id="tactic-name">Ted schmiedet einen Plan</strong><span id="tactic-hint"></span></div></div>
-            <div class="menu-secondary"><span class="menu-best"><svg aria-hidden="true"><use href="#i-medal"/></svg><span id="best-time">Noch kein Sieg</span></span></div>
+            <p class="menu-copy">Der Krieg um den letzten Snack</p>
+            <div id="timeBand" aria-hidden="true"><b>Steinzeit</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="menu-actions">
+              <button id="btn-campaign" class="button primary" type="button"><svg aria-hidden="true"><use href="#i-era"/></svg>Kampagne <span id="campaign-score"></span></button>
+              <button id="btn-start" class="button" type="button"><svg aria-hidden="true"><use href="#i-sword"/></svg>Einzelgefecht</button>
+              <label class="difficulty"><span>Gegnerstärke</span><select id="difficulty" aria-label="Gegnerstärke"><option value="easy">Leicht</option><option value="normal" selected>Normal</option><option value="hard">Schwer</option></select></label>
+              <button id="btn-survival" class="button" type="button">Überleben</button>
+              <button id="btn-challenge" class="button" type="button">Herausforderungen</button>
+              <button id="btn-research" class="button secondary" type="button">Forschung</button>
+              <button id="btn-lexicon" class="button secondary" type="button">Einheitenlexikon</button>
+            </div>
+            <div class="tactic-preview"><img data-asset="ted" alt="" draggable="false"><div><span class="tactic-eyebrow">IM EINZELGEFECHT</span><strong id="tactic-name">Ted schmiedet einen Plan</strong><span id="tactic-hint"></span></div></div>
+            <div class="menu-secondary"><button id="btn-help" class="text-button" type="button">Spielanleitung</button><span class="menu-best"><svg aria-hidden="true"><use href="#i-medal"/></svg><span id="best-time">Noch kein Sieg</span></span></div>
 
           </div>
         </section>
@@ -831,19 +1008,30 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
       <div class="training-line"><span class="training-label">Ausbildung</span><div id="queue-list" class="queue-list" role="list" aria-label="Ausbildungswarteschlange" aria-live="off"><span class="queue-empty">Bereit</span></div></div>
         <div class="battle-clock"><span>Zeit</span><strong id="battle-time">0:00</strong></div>
       <div class="economy" aria-label="Deine Rohstoffe">
-        <div class="resource resource-gold"><svg aria-hidden="true"><use href="#i-coin"/></svg><div><span class="resource-label">Gold</span><strong id="gold">150</strong></div></div>
+        <div class="resource resource-gold"><svg aria-hidden="true"><use href="#i-coin"/></svg><div><span class="resource-label">Gold</span><strong id="gold">210</strong><span id="gold-rate"></span></div></div>
         <div class="resource resource-xp"><svg aria-hidden="true"><use href="#i-spark"/></svg><div><span class="resource-label" aria-label="Erfahrung">XP</span><span class="resource-line"><strong id="xp">0</strong><span id="xp-detail">XP</span></span></div></div>
       </div>
     </footer>
 
+    <section id="atlas" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="atlas-title" tabindex="-1" hidden>
+      <div class="dialog-card atlas-card" data-dialog-scroll>
+        <header class="dialog-heading"><div><span class="eyebrow" id="atlas-tag"></span><h2 id="atlas-title"></h2></div>
+          <button id="atlas-close" class="close-button" type="button" aria-label="Schließen"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+        </header>
+        <div id="atlas-tabs" role="group" aria-label="Auswahl"></div>
+        <div id="atlas-detail"></div>
+        <button type="button" id="atlas-start" class="button primary">Mission starten</button>
+      </div>
+    </section>
+
     <section id="help" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1" hidden>
       <div class="dialog-card help-card" data-dialog-scroll>
         <header class="dialog-heading"><div><span class="eyebrow">DEIN ERSTER FELDZUG</span><h2 id="help-title">Ein guter Plan.<br><em>Ein böser Kater.</em></h2></div><button id="btn-help-close" class="close-button" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
-        <p class="dialog-intro">Zerstöre Teds Lager, bevor dein eigenes fällt. Deine Einheiten laufen und kämpfen selbst. Du entscheidest, <strong>wer loszieht und wann ihr euch weiterentwickelt.</strong></p>
-        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe oben unter „Units“ auf ihre Porträts. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen XP. Unter „Turrets“ baust du persönliche Türme. „Upgrades“ trainiert neue Rekruten. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung und Spezialfähigkeit verbrauchen dieselben XP. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
+        <p class="dialog-intro">Zerstöre Teds Lager, bevor dein eigenes fällt. In Kampagne und Herausforderungen gilt das eingeblendete Ziel. Deine Einheiten laufen und kämpfen selbst. Du entscheidest, <strong>wer loszieht und wann ihr euch weiterentwickelt.</strong></p>
+        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen XP. Unter „Türme“ baust du persönliche Türme. „Ausbau“ trainiert Rekruten, beschleunigt die Produktion und finanziert Forschung. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
         <div class="help-tip"><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Ein guter Anfang:</strong> Martin vorausschicken, Diana dahinter ausbilden. Halte Gold für Verstärkung bereit und schaue gelegentlich nach deinem Lager.</p></div>
         <details class="help-details"><summary>Die sieben Epochen<span aria-hidden="true">+</span></summary><div class="era-guide"><article><span class="era-index">I</span><div><h3>Steinzeit</h3><p>Keulen, Steine und ein <strong>Meteorburger</strong>, der beim Einschlag Schaden macht.</p></div></article><article><span class="era-index">II</span><div><h3>Sparta</h3><p>Martin erhält Schutz gegen den ersten Treffer. Ein <strong>Speerhagel</strong> trifft die gegnerische Front.</p></div></article><article><span class="era-index">III</span><div><h3>Ägypten</h3><p>Goldene Rüstungen und neue Waffen. Der <strong>Sonnenstrahl</strong> brennt auf die Gegner nieder.</p></div></article><article><span class="era-index">IV</span><div><h3>Mittelalter</h3><p>Lara erreicht ein hinteres Ziel. Mit <strong>Kesselregen</strong> kommt die Gefahr auch von oben.</p></div></article><article><span class="era-index">V</span><div><h3>Renaissance</h3><p>Schießpulver auf dem Schlachtfeld. <strong>Salvenfeuer</strong> schlägt in den gegnerischen Reihen ein.</p></div></article><article><span class="era-index">VI</span><div><h3>Moderne</h3><p>Laras Einschläge treffen eine Fläche. Der <strong>Burgerbomber</strong> liefert eine schwere Ladung.</p></div></article><article><span class="era-index">VII</span><div><h3>Zukunft</h3><p>Dianas Strahl durchdringt bis zu zwei Gegner. Der <strong>Finger-Orbitalstrahl</strong> trifft aus dem All.</p></div></article></div><p class="help-footnote">Eine neue Epoche heilt dein Lager nicht. Bereits gekaufte Einheiten behalten ihre Epoche und Werte. Bestehende Türme kannst du in der Rüstkammer auf die aktuelle Epoche bringen.</p></details>
-        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Dein Lager“, „Front“, „Teds Lager“ und „Alles“ zeigen jeden wichtigen Ort. Die Lupenknöpfe zoomen; ein Tippen auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Vier Turmplätze:</strong> Der erste Platz ist offen; drei weitere kaufst du der Reihe nach. Öffne unter „Turrets“ die Plätze, wähle einen der vier Plätze und dann Martin, Diana oder Lara als Besatzung. Im Reiter „Training“ stärkst du neue Rekruten. Verkaufen gibt die Hälfte des Turmwerts zurück. Beim Ersetzen oder Entwickeln wird dieser Betrag direkt verrechnet. Die Rüstkammer bleibt Teil der laufenden Schlacht.</p><p><strong>Training:</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds drei Pläne:</strong> Sturm-Ted greift früh an, Festungs-Ted investiert in Verteidigung und Professor Ted forscht schneller. Der Startbildschirm zeigt, gegen welchen Plan du antrittst. Ted bezahlt seine Einheiten und Entwicklungen aus denselben Rohstoffen. Es gibt kein Zeitlimit. Eine Runde dauert meist drei bis fünf aktive Minuten; beendet wird sie durch die Zerstörung eines Lagers. Pause und Anleitung halten die Spielzeit an.</p><dl class="key-guide"><div><dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Rüstkammer</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Dialog schließen</dd></div></dl></div></details>
+        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Dein Lager“, „Front“, „Teds Lager“ und „Alles“ zeigen jeden wichtigen Ort. Die Lupenknöpfe zoomen; ein Tippen auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Vier Turmplätze:</strong> Der erste Platz ist offen; drei weitere kaufst du der Reihe nach. Öffne unter „Türme“ die Plätze, wähle einen der vier Plätze und dann Martin, Diana oder Lara als Besatzung. Im Reiter „Training“ stärkst du neue Rekruten. Verkaufen gibt die Hälfte des Turmwerts zurück. Beim Ersetzen oder Entwickeln wird dieser Betrag direkt verrechnet. Die Rüstkammer bleibt Teil der laufenden Schlacht.</p><p><strong>Training:</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Rüstkammer</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Dialog schließen</dd></div></dl></div></details>
       </div>
     </section>
 
@@ -888,11 +1076,9 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
           <p class="refund-note">Verkaufen gibt 50 % zurück. Beim Austausch ist die Rückgabe bereits im Preis enthalten.</p>
         </div>
         <div id="armory-training" class="armory-pane" role="tabpanel" aria-labelledby="btn-armory-training" tabindex="-1" hidden>
+          <div class="investment-grid"><button type="button" id="invest-logistics"></button><button type="button" id="invest-studies"></button></div>
           <p class="training-explainer">Pro Stufe <strong>25 % mehr Leben und Schaden</strong> für neue Rekruten. Das Training bleibt in allen Epochen erhalten.</p>
           <div class="upgrade-grid" role="group" aria-label="Klassentraining kaufen">
-            <button id="btn-upgrade-0" class="upgrade-card" type="button"><img data-asset="martin" alt="" draggable="false"><span class="upgrade-copy"><span class="upgrade-heading"><strong>Martin</strong><span id="upgrade-level-0" class="level-chip">0 / 2</span></span><span class="card-note">Front</span><b id="upgrade-cost-0" class="shop-cost">70 Gold</b></span></button>
-            <button id="btn-upgrade-1" class="upgrade-card" type="button"><img data-asset="diana" alt="" draggable="false"><span class="upgrade-copy"><span class="upgrade-heading"><strong>Diana</strong><span id="upgrade-level-1" class="level-chip">0 / 2</span></span><span class="card-note">Fernkampf</span><b id="upgrade-cost-1" class="shop-cost">70 Gold</b></span></button>
-            <button id="btn-upgrade-2" class="upgrade-card" type="button"><img data-asset="lara" alt="" draggable="false"><span class="upgrade-copy"><span class="upgrade-heading"><strong>Lara</strong><span id="upgrade-level-2" class="level-chip">0 / 2</span></span><span class="card-note">Belagerung</span><b id="upgrade-cost-2" class="shop-cost">70 Gold</b></span></button>
           </div>
           <p class="refund-note">Bereits gekaufte Einheiten und laufende Aufträge behalten ihre Werte.</p>
         </div>
@@ -907,7 +1093,7 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
         <button id="btn-resume" class="button primary" type="button">Zurück in die Schlacht</button>
         <section class="music-picker" aria-labelledby="music-picker-title">
           <h3 id="music-picker-title">Dein Soundtrack</h3>
-          <div class="music-modes" role="group" aria-label="Soundtrack wählen"><button id="music-mode-original" type="button" aria-pressed="true">Original</button><button id="music-mode-own" type="button" aria-pressed="false">Eigener Mix</button><button id="music-mode-off" type="button" aria-pressed="false">Musik aus</button></div>
+          <div class="music-modes" role="group" aria-label="Soundtrack wählen"><button id="music-mode-original" type="button" aria-pressed="true">Original</button><button id="music-mode-own" type="button" aria-pressed="false">Epochenmusik</button><button id="music-mode-off" type="button" aria-pressed="false">Musik aus</button></div>
           <p id="music-source-note" class="music-source-note" role="status" aria-live="polite">„Glorious Morning“ von Waterflame ist eingebettet.</p>
           <details class="music-file-details"><summary>Originalmusik &amp; Quelle</summary><div><p>„Glorious Morning“ von Waterflame ist im Spiel enthalten. Eine andere Audiodatei kannst du hier auswählen.</p><a href="https://www.newgrounds.com/audio/listen/91476" target="_blank" rel="noopener noreferrer">Original bei Waterflame</a><button id="btn-import-music" type="button" class="button secondary">MP3 auswählen</button><input id="original-music-file" type="file" accept="audio/mpeg,audio/wav,audio/ogg,audio/mp4,audio/aac,.mp3,.wav,.ogg,.m4a,.aac" aria-label="Originalmusik als Audiodatei auswählen" hidden><p id="music-cache-note" class="music-cache-note" hidden></p><p class="music-license">Klassischer Upload: <a href="https://creativecommons.org/licenses/by-nc-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 3.0</a>. Namensnennung, nichtkommerziell, Weitergabe unter gleichen Bedingungen.</p></div></details>
         </section>
@@ -923,6 +1109,7 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
         <div class="result-heading"><span class="eyebrow">DIE GESCHICHTE IST GESCHRIEBEN</span><span class="result-seal" aria-hidden="true"><svg><use href="#i-medal"/></svg></span></div>
         <h2 id="result-title">Ted ist <em>Geschichte.</em></h2>
         <p id="result-subtitle" class="result-subtitle">Dein Lager steht. Der Kater schmollt.</p>
+        <button id="btn-next" class="button primary" type="button" hidden>Weiter zur nächsten Mission</button>
         <button id="btn-again" class="button primary" type="button">Noch eine Schlacht</button>
         <dl class="result-stats"><div><dt>Spielzeit</dt><dd id="result-time">3:24</dd></div><div><dt>Deine Epoche</dt><dd id="result-era">Zukunft</dd></div><div><dt>Gegner besiegt</dt><dd id="result-kills">32</dd></div><div><dt>Dein Lager</dt><dd id="result-health">67 %</dd></div></dl>
         <p id="result-tactic" class="result-tactic"></p>
@@ -944,12 +1131,18 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
 
   AT.WORLD = Object.freeze({ width: 1600, baseX: Object.freeze([100, 1500]), spawnX: Object.freeze([180, 1420]) });
   AT.CLASSES = Object.freeze([
-    Object.freeze({ name: 'Martin', role: 'Front', asset: 'martin', description: 'Viel Leben. Hält Gegner von Diana und Lara fern.' }),
-    Object.freeze({ name: 'Diana', role: 'Fernkampf', asset: 'diana', description: 'Sicherer Abstand, schnelle Treffer und ein unmissverständlicher Finger.' }),
-    Object.freeze({ name: 'Lara', role: 'Belagerung', asset: 'lara', description: 'Große Reichweite. Verursacht besonders viel Schaden an der Basis.' })
+    Object.freeze({ name: 'Martin', role: 'Wache', asset: 'martin', description: 'Fängt Angriffe ab. Besonders stark gegen schnelle Reiter.' }),
+    Object.freeze({ name: 'Diana', role: 'Fernkampf', asset: 'diana', description: 'Durchschlägt Wachen und Elite aus sicherem Abstand.' }),
+    Object.freeze({ name: 'Lara', role: 'Belagerung', asset: 'lara', description: 'Große Reichweite. Zerlegt Basen und trifft die langsame Elite besonders hart.' }),
+    Object.freeze({ name: 'Ted', role: 'Rekrut', asset: 'ted', description: 'Günstig und sofort zur Stelle. Verstärkt die Front gegen Wachen.' }),
+    Object.freeze({ name: 'Blitz', role: 'Sturm', asset: 'diana', description: 'Dianas schnelle Vorhut jagt Schützen, Belagerer und Helfer.' }),
+    Object.freeze({ name: 'Titan', role: 'Elite', asset: 'ted', description: 'Schwer gepanzert. Räumt Rekruten und Wachen aus dem Weg.' }),
+    Object.freeze({ name: 'Hilfe', role: 'Sanität', asset: 'lara', description: 'Lara heilt den am stärksten verwundeten Kameraden im Umkreis von 220. Sonst schießt sie.' })
   ]);
 
-  // Public briefing copy; the selected plan is fixed by the match seed before play starts.
+  // Matchups apply only to direct unit fire. Towers, super attacks and bases use their own values.
+  AT.COUNTERS = [[4], [0,5], [5], [0], [1,2,6], [0,3], [3]].map(row => Object.freeze(row));
+  AT.multiplier = (kind, target) => AT.COUNTERS[kind]?.includes(target) ? 1.45 : 1;
   AT.TED_TACTICS = Object.freeze([
     Object.freeze({ id: 'rush', name: 'Sturm-Ted',
       description: 'Viele Frontkämpfer, früher Druck und ständig neuer Nachschub.',
@@ -959,7 +1152,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       hint: 'Baue Belagerung hinter deiner Front auf und nutze die nächste Epoche.' }),
     Object.freeze({ id: 'research', name: 'Professor Ted',
       description: 'Spart seine EP für neue Epochen und trainiert Fernkampf und Belagerung.',
-      hint: 'Greife früh an, bevor seine stärkere nächste Generation eintrifft.' })
+      hint: 'Greife früh an, bevor seine stärkere nächste Generation eintrifft.' }),
+    Object.freeze({ id: 'economy', name: 'Kassen-Ted',
+      description: 'Baut zuerst die Futterküche aus und finanziert damit schwere Truppen.',
+      hint: 'Störe den Ausbau mit einer schnellen Vorhut, bevor die Elite anrückt.' })
   ]);
 
   const eras = [
@@ -980,7 +1176,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       unitNames: ['Hopliten-Martin', 'Speer-Diana', 'Ballisten-Lara'],
       turretNames: ['Martins Speerturm', 'Dianas Wurfwall', 'Laras Schwerballiste'],
       specialName: 'Speerhagel', specialKind: 'spear', specialCost: 60, specialCooldown: 37,
-      specialDescription: 'Fünf Speere schlagen gestaffelt in der gegnerischen Formation ein.',
+      specialDescription: 'Teds Grillspieße landen gestaffelt in der gegnerischen Formation.',
       specialDamage: 54, specialRadius: 60, specialPattern: [-110, -55, 0, 55, 110], specialDelay: .62,
       feature: 'Neue Martins erhalten einen Schild, der den ersten Treffer abfängt.',
       traits: { shield: true, rearSiege: false, splashSiege: false, pierce: false }
@@ -991,7 +1187,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       unitNames: ['Pharaonenwache Martin', 'Sonnenbogen-Diana', 'Obelisken-Lara'],
       turretNames: ['Martins Obeliskenwache', 'Dianas Sonnenturm', 'Laras Skarabäuswerfer'],
       specialName: 'Sonnenstrahl', specialKind: 'sun', specialCost: 75, specialCooldown: 40,
-      specialDescription: 'Ein breiter Sonnenstrahl brennt durch eine große Gruppe gegnerischer Einheiten.',
+      specialDescription: 'Teds Lieblingssonnenplatz wird zum Brennglas und trifft eine breite Gruppe.',
       specialDamage: 132, specialRadius: 210, specialPattern: [0], specialDelay: .72,
       feature: 'Stärkere Armeen, Schildwachen und die breite Schlagfläche des Sonnenstrahls.',
       traits: { shield: true, rearSiege: false, splashSiege: false, pierce: false }
@@ -999,10 +1195,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     {
       name: 'Mittelalter', theme: 'medieval', power: 2.05, price: 1.70, income: 11.1, xpScale: 1.50, siegeRange: 345,
       evolutionCost: 290,
-      unitNames: ['Ritter Martin', 'Armbrust-Diana', 'Trebuchet-Lara'],
+      unitNames: ['Ritter Martin', 'Armbrust-Diana', 'Laras Burgerkatapult'],
       turretNames: ['Martins Wehrturm', 'Dianas Zinnenschützen', 'Laras Kesselschleuder'],
       specialName: 'Kesselregen', specialKind: 'cauldron', specialCost: 92, specialCooldown: 44,
-      specialDescription: 'Drei schwere Kessel treffen nebeneinander und erwischen auch die hintere Reihe.',
+      specialDescription: 'Drei Kessel heiße Fischsuppe treffen auch die hintere Reihe.',
       specialDamage: 88, specialRadius: 100, specialPattern: [-100, 0, 100], specialDelay: .82,
       feature: 'Lara zielt auf die hinterste erreichbare Einheit und bedroht gegnerische Fernkämpfer.',
       traits: { shield: true, rearSiege: true, splashSiege: false, pierce: false }
@@ -1013,7 +1209,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       unitNames: ['Hellebarden-Martin', 'Musketen-Diana', 'Kanonen-Lara'],
       turretNames: ['Martins Bollwerk', 'Dianas Musketennest', 'Laras Festungskanone'],
       specialName: 'Salvenfeuer', specialKind: 'volley', specialCost: 112, specialCooldown: 48,
-      specialDescription: 'Sechs Kanonenkugeln decken die Katzenfront mit überlappenden Einschlägen ein.',
+      specialDescription: 'Sechs Schüsse aus Teds Dosenkanone überziehen die Front mit überlappenden Einschlägen.',
       specialDamage: 64, specialRadius: 76, specialPattern: [-120, -72, -24, 24, 72, 120], specialDelay: .64,
       feature: 'Laras Kanonenkugeln verursachen Flächenschaden. Abstand zwischen den Truppen hilft.',
       traits: { shield: true, rearSiege: true, splashSiege: true, pierce: false }
@@ -1041,25 +1237,103 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       traits: { shield: true, rearSiege: true, splashSiege: true, pierce: true }
     }
   ];
-  for (const e of eras) {
+  const reinforcements = [
+    ['Steinzeit-Ted mit Fischgräte', 'Dianas Säbelzahnsprint', 'Mammut-Katze', 'Kräuter-Lara'],
+    ['Späher-Ted', 'Dianas Speerwagen', 'Bronze-Titan', 'Ambrosia-Lara'],
+    ['Papyrus-Ted', 'Dianas gepanzerter Streitwagen', 'Sphinx-Ted', 'Balsam-Lara'],
+    ['Knappen-Ted', 'Dianas Turnierross', 'Panzerkater', 'Kloster-Lara'],
+    ['Piken-Ted', 'Dianas Pulverkurier', 'Da Vincis Dosenpanzer', 'Apothekerin Lara'],
+    ['Roboter-Ted', 'Dianas Blitzgespann', 'Industrieller Nassfutterpanzer', 'Sanitäterin Lara'],
+    ['Quanten-Ted', 'Schwebende Katzenplattform', 'Mega-Ted', 'Nano-Lara']
+  ];
+  const innovations = [
+    'Fischgräten-Rekruten kosten 20 % weniger.',
+    'Die Vorhut startet ebenfalls mit Schild.',
+    'Balsam erhöht die Heilung um 35 %.',
+    'Das Burgerkatapult trifft die hinterste Reihe.',
+    'Der Dosenpanzer trifft eine Fläche.',
+    'Roboter werden in halber Zeit gebaut.',
+    'Die Plattform feuert aus der Luft auf Distanz.'
+  ];
+  for (const [i,e] of eras.entries()) {
+    e.unitNames.push(...reinforcements[i]);
+    e.innovation = innovations[i];
     Object.freeze(e.unitNames); Object.freeze(e.turretNames); Object.freeze(e.specialPattern); Object.freeze(e.traits);
     Object.freeze(e);
   }
   AT.ERAS = Object.freeze(eras);
 
+  // @AT:SCENARIOS — each pair starts at its historical checkpoint.
+  AT.MISSIONS = [
+    {title:'Die erste Dose', era:0, goal:'destroy', tactic:'rush', fort:1550, grant:80,
+      story:'Martin erfindet den Dosenöffner. Ted hat schon das Patent auf den Inhalt.'},
+    {title:'Höhle mit Vollpension', era:0, goal:'defend', tactic:'rush', seconds:75, floor:.6, raiders:[3,3,4],
+      story:'Lara hat die Vorräte nach Größe sortiert. Ted sortiert nur nach „jetzt“ und „gleich“.'},
+    {title:'Der enge Pass', era:1, goal:'survive', tactic:'rush', seconds:100, raiders:[0,4,1,3],
+      story:'Diana zählt 300 Pfotenabdrücke. Martin rechnet nach. Es sind 75 Katzen.'},
+    {title:'Ein Schild für Lara', era:1, goal:'escort', tactic:'fortress', seconds:90, ally:6, raiders:[3,1],
+      story:'Lara trägt den heiligen Napf. Laut Ted wird er erst durch regelmäßiges Nachfüllen heilig.'},
+    {title:'Papyrus und Pfote', era:2, goal:'research', tactic:'economy', target:3, seconds:130,
+      story:'Martin entziffert die Baupläne. Diana vermutet eine Burg, Ted einen besonders hohen Kratzbaum.'},
+    {title:'Der gestohlene Obelisk', era:2, goal:'capture', tactic:'fortress', seconds:14, raiders:[0,1,3],
+      story:'Diana will den Grenzstein zurück. Ted hat ihn gestern als sein Eigentum markiert.'},
+    {title:'Burger über der Zugbrücke', era:3, goal:'destroy', tactic:'fortress', fort:3150, tower:0,
+      story:'Lara lädt das Katapult. Martin fragt, ob die Munition auch mit extra Käse fliegt.'},
+    {title:'Der Sparritter', era:3, goal:'budget', tactic:'rush', budget:1280, fort:2150, raiders:[0,3,1],
+      story:'Martin hat die Kriegskasse in Pommes angelegt. Diana findet noch ein paar Münzen im Sattel.'},
+    {title:'Die Werkstatt', era:4, goal:'escort', tactic:'research', seconds:110, ally:2, raiders:[4,3,3],
+      story:'Lara erfindet den automatischen Futterspender. Ted möchte ihn sofort einem Dauertest unterziehen.'},
+    {title:'Druckerschwärze', era:4, goal:'research', tactic:'rush', target:5, seconds:150, raiders:[1,3],
+      story:'Diana druckt den ersten Fahrplan. Ted hat bei allen Abfahrten „nach dem Essen“ eingetragen.'},
+    {title:'Gleis neun Leben', era:5, goal:'capture', tactic:'economy', seconds:20, raiders:[5,1,6],
+      story:'Der Nassfutterexpress hält nur am alten Signal. Martin soll es besetzen, bevor Ted einsteigt.'},
+    {title:'Nachtschicht', era:5, goal:'defend', tactic:'rush', seconds:125, floor:.45, raiders:[4,4,0,2],
+      story:'Martin bewacht die Konservenfabrik. Diana hört es schnurren. Die Maschinen sind aus.'},
+    {title:'Die letzte Lieferung', era:6, goal:'budget', tactic:'fortress', budget:2330, fort:3900, raiders:[5,0,1,6],
+      story:'Lara hat den Einkauf für ein ganzes Jahr teleportiert. Ted steht schon am anderen Ende.'},
+    {title:'Das Ende der Öffnungszeit', era:6, goal:'boss', tactic:'research', bosses:[0,5,1,6,5], grant:115,
+      story:'Mega-Ted hat sich vervielfältigt. Diana hält die Linie, Lara zählt die Kopien und Martin schüttelt die Dose.'}
+  ];
+  AT.CHALLENGES = [
+    {title:'Ohne Mauer', era:3, goal:'survive', seconds:125, tactic:'rush', noTowers:true, raiders:[0,1,1,3],
+      story:'Martin hat den Bauantrag vergessen. Halte ohne Türme durch.'},
+    {title:'Pfoten weg vom Labor', era:4, goal:'destroy', tactic:'research', noEvolution:true, fort:2800, grant:100,
+      story:'Teds Labor läuft, deins streikt. Gewinne ohne eigene Evolution.'},
+    {title:'Eilige Rückeroberung', era:5, goal:'capture', seconds:16, deadline:90, grant:140, tactic:'fortress', raiders:[5,0,1,1],
+      story:'Dianas Parkschein läuft ab. Sichere den Posten innerhalb von 90 Sekunden.'}
+  ];
+  AT.objective = m => {
+    if (!m) return 'Zerstöre Teds Lager.';
+    switch (m.goal) {
+      case 'survive': return 'Halte dein Lager ' + m.seconds + ' s.';
+      case 'defend': return 'Halte dein Lager ' + m.seconds + ' s über ' + Math.round(m.floor*100) + ' % Leben.';
+      case 'research': return 'Erreiche ' + eras[m.target].name + ' in ' + m.seconds + ' s.';
+      case 'escort': return 'Beschütze Lara am Außenposten für ' + m.seconds + ' s.';
+      case 'budget': return 'Zerstöre das Lager mit ' + m.budget + ' Gold. Beide Seiten haben keinen Nachschub.';
+      case 'capture': return 'Halte die Mitte ' + m.seconds + ' s ohne Gegner im Kreis.' + (m.deadline ? ' Zeitlimit ' + m.deadline + ' s.' : '');
+      case 'boss': return 'Besiege alle fünf Mitglieder der goldenen Garde.';
+      case 'waves': return 'Überlebe Teds immer stärkere Wellen.';
+      default: return 'Zerstöre Teds Lager.';
+    }
+  };
+
   AT.BALANCE = Object.freeze({
-    version: '1.0', fixedStep: 1 / 30, baseHp: 4600, startingGold: 210,
-    maxUnits: 10, maxQueue: 3, maxUpgrade: 2, upgradeGain: .25,
+    version: '2.0', fixedStep: 1 / 30, baseHp: 4600, startingGold: 210,
+    maxUnits: 14, maxQueue: 3, maxUpgrade: 2, upgradeGain: .25,
     eventLimit: 320, turretRefund: .50,
     turretSlots: Object.freeze([0, 100, 160, 240]),
     units: Object.freeze([
       Object.freeze({ hp: 190, damage: 25, period: 1.04, range: 43, speed: 58, training: 1.85, cost: 45, bounty: 13, xp: 34, lossXp: 8, baseDamage: .72, upgradeCost: 80, projectileSpeed: 0 }),
       Object.freeze({ hp: 88, damage: 22, period: 1.24, range: 207, speed: 52, training: 2.30, cost: 62, bounty: 18, xp: 42, lossXp: 10, baseDamage: .78, upgradeCost: 95, projectileSpeed: 400 }),
-      Object.freeze({ hp: 112, damage: 37, period: 2.70, range: 305, speed: 45, training: 2.90, cost: 88, bounty: 25, xp: 56, lossXp: 13, baseDamage: 2.65, upgradeCost: 120, projectileSpeed: 340 })
+      Object.freeze({ hp: 112, damage: 37, period: 2.70, range: 305, speed: 45, training: 2.90, cost: 88, bounty: 25, xp: 56, lossXp: 13, baseDamage: 2.65, upgradeCost: 120, projectileSpeed: 340 }),
+      Object.freeze({ hp: 77, damage: 12, period: .8, range: 42, speed: 71, training: 1.1, cost: 28, bounty: 7, xp: 20, lossXp: 6, baseDamage: .68, upgradeCost: 60, projectileSpeed: 0 }),
+      Object.freeze({ hp: 113, damage: 24, period: .78, range: 58, speed: 114, training: 1.65, cost: 67, bounty: 18, xp: 44, lossXp: 11, baseDamage: .65, upgradeCost: 98, projectileSpeed: 0 }),
+      Object.freeze({ hp: 345, damage: 61, period: 1.83, range: 88, speed: 38, training: 4.2, cost: 139, bounty: 36, xp: 77, lossXp: 22, baseDamage: 1.18, upgradeCost: 155, projectileSpeed: 350 }),
+      Object.freeze({ hp: 85, damage: 12, period: 1.6, range: 190, speed: 54, training: 2.6, cost: 72, bounty: 18, xp: 44, lossXp: 11, baseDamage: .5, upgradeCost: 90, projectileSpeed: 380 })
     ]),
     turrets: Object.freeze([
-      Object.freeze({ role: 'Nahabwehr', cost: 105, damage: 48, period: 1.65, range: 270, splash: 0, projectileSpeed: 430, description: 'Martins kurzer, schwerer Schuss hält die direkte Basisfront frei.' }),
-      Object.freeze({ role: 'Fernabwehr', cost: 145, damage: 25, period: 1.20, range: 370, splash: 0, projectileSpeed: 520, description: 'Dianas schnelle Schüsse erreichen Gegner weit vor der Basis.' }),
+      Object.freeze({ role: 'Nahabwehr', cost: 105, damage: 48, period: 1.65, range: 270, splash: 0, projectileSpeed: 430, description: 'Bremst das Ziel für 1,5 Sekunden um 45 %.' }),
+      Object.freeze({ role: 'Fernabwehr', cost: 145, damage: 25, period: 1.20, range: 370, splash: 0, projectileSpeed: 520, description: 'Schnelles Feuer mit großer Reichweite.' }),
       Object.freeze({ role: 'Flächenabwehr', cost: 190, damage: 46, period: 3.05, range: 435, splash: 82, projectileSpeed: 360, description: 'Laras langsame Geschosse treffen mehrere benachbarte Gegner.' })
     ])
   });
@@ -1069,15 +1343,29 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
   'use strict';
   const AT = g.AT = g.AT || {};
   const C = AT.BALANCE, W = AT.WORLD, ERAS = AT.ERAS;
+  // Same profiles drive the shop, handbook, projectiles and status effects.
+  const towerInnovations = [
+    {kind:0,slow:2.2,description:'Felsfalle bremst um 45 % für 2,2 Sekunden.'},
+    {kind:1,breakGuard:true,description:'Speere durchschlagen den ersten Schild.'},
+    {kind:2,slow:.9,description:'Skarabäen bremsen alle Getroffenen für 0,9 Sekunden.'},
+    {kind:1,rear:true,description:'Zinnenschützen zielen auf die hinterste erreichbare Reihe.'},
+    {kind:2,splash:110,description:'Pulverladungen vergrößern den Explosionsradius auf 110.'},
+    {kind:0,stun:.42,description:'Bunkerfaust bremst und betäubt für 0,42 Sekunden.'},
+    {kind:1,beam:true,description:'Der Fingerlaser durchdringt zwei Ziele.'}
+  ];
+  AT.TOWERS = ERAS.map((era,i)=>C.turrets.map((base,kind)=>Object.freeze({
+    ...base, slow:kind===0?1.5:0, ...(towerInnovations[i].kind===kind ? towerInnovations[i] : {})
+  })));
   const validSide = n => n === 0 || n === 1;
-  const validKind = n => Number.isInteger(n) && n >= 0 && n < 3;
+  const validKind = n => Number.isInteger(n) && n >= 0 && n < C.units.length;
   const validSlot = n => Number.isInteger(n) && n >= 0 && n < C.turretSlots.length;
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
   const readyReason = 'Starte zuerst die Schlacht.';
   const AI_PLANS = {
-    rush: { delay: 2.20, jitter: 1.20, evolutionWait: 5, pattern: [0, 1, 0, 0, 1, 2] },
-    fortress: { delay: 2.65, jitter: 1.35, evolutionWait: 3, pattern: [0, 1, 2, 1, 0, 1, 2] },
-    research: { delay: 2.45, jitter: 1.35, evolutionWait: 0, pattern: [0, 1, 2, 1, 2, 0] }
+    rush: { delay: 2.20, jitter: 1.20, evolutionWait: 5, pattern: [3,4,0,1,4,2,3,5] },
+    fortress: { delay: 2.65, jitter: 1.35, evolutionWait: 3, pattern: [0,1,6,2,0,5,1] },
+    research: { delay: 2.45, jitter: 1.35, evolutionWait: 0, pattern: [0,1,2,3,6,4,5] },
+    economy: { delay: 2.5, jitter: 1, evolutionWait: 3, pattern: [3,0,6,5,1,5,2] }
   };
 
   function tacticForSeed(seed) {
@@ -1091,9 +1379,9 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     return {
       era: 0, gold: C.startingGold, xp: 0, hp: C.baseHp, maxHp: C.baseHp,
       queue: [], turrets: Array(C.turretSlots.length).fill(null), turretSlots: 1,
-      upgrades: [0, 0, 0], specialCooldown: 0,
+      upgrades: C.units.map(() => 0), logistics: 0, studies: 0, specialCooldown: 0,
       shieldUntil: 0, rallyUntil: 0, slowUntil: 0, empUntil: 0,
-      stats: { recruited: 0, orders: 0, kills: 0, deaths: 0, specials: 0, evolutions: 0,
+      stats: { recruited: 0, orders: 0, production: C.units.map(()=>({count:0, cost:0})), kills: 0, deaths: 0, specials: 0, evolutions: 0,
         damage: 0, baseDamage: 0, goldEarned: 0, goldSpent: 0, xpEarned: 0, xpSpent: 0,
         bounty: 0, refunds: 0, upgrades: 0, turrets: 0, slots: 0 },
       _warnings: 0
@@ -1101,13 +1389,31 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
   }
 
   class Engine {
-    constructor(seed = 1) { this.reset(seed); }
+    constructor(seed = 1, options = {}) { this.reset(seed, options); }
 
-    reset(seed = this.seed) {
+    reset(seed = this.seed, options = this.options) {
       this.seed = Number.isFinite(Number(seed)) ? Number(seed) >>> 0 : 1;
-      this.tactic = tacticForSeed(this.seed);
+      this.options = {...options};
+      const index = Number.isInteger(options.index) ? options.index : 0;
+      this.mission = options.mode === 'campaign' ? AT.MISSIONS[index] :
+        options.mode === 'challenge' ? AT.CHALLENGES[index] :
+        options.mode === 'survival' ? {title:'Überleben', goal:'waves', era:0} : null;
+      this.mode = this.mission ? options.mode : 'skirmish';
+      this.difficulty = ['easy','normal','hard'].includes(options.difficulty) ? options.difficulty : 'normal';
+      this.tactic = AT.TED_TACTICS.find(t => t.id === (this.mission?.tactic || options.tactic)) || tacticForSeed(this.seed);
+      this.strategy = this.tactic.id;
+      this.held = 0; this.wave = 0; this.nextWave = 0; this.outcome = ''; this.ward = null;
+      this._waveOrders = []; this._nextStrategy = 0;
       this.phase = 'ready'; this.time = 0; this.winner = null;
       this.sides = [makeSide(), makeSide()]; this.units = []; this.shots = [];
+      const m = this.mission;
+      if (m) {
+        for (const [index, s] of this.sides.entries()) {
+          s.era = m.era;
+          s.gold = m.budget ? (index ? 0 : m.budget) : Math.round((C.startingGold + (index ? 0 : m.grant || 0)) * ERAS[m.era].price);
+          s.hp = s.maxHp = index && m.fort || Math.round(C.baseHp * (1 + .18 * m.era));
+        }
+      }
       this._events = []; this._scheduled = []; this._tick = 0; this._accumulator = 0;
       this._id = 1; this._rng = ((this.seed ^ 0x9e3779b9) >>> 0) || 0x6d2b79f5;
       this._nextAI = .6; this._aiRecruit = 0; this._aiLastSpecial = -100; this._aiEvolutionReady = -1;
@@ -1116,8 +1422,27 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
 
     start() {
       if (this.phase !== 'ready') return false;
-      this.phase = 'playing'; this._event('start', { side: 0, era: 0, seed: this.seed,
+      this.phase = 'playing'; this._event('start', { side: 0, era: this.sides[0].era, seed: this.seed,
         tacticId: this.tactic.id, tacticName: this.tactic.name });
+      const m = this.mission;
+      if (m) {
+        // Fixed starting formations are separate from paid production.
+        const deploy = (kind, side, x) => {
+          const u = this._spawn({kind, id:this._id++, era:m.era, level:0, x}, side);
+          this.sides[side].stats.recruited--;
+          return u;
+        };
+        (m.raiders || []).forEach((kind,i) => deploy(kind,1,950 + 75*i));
+        (m.bosses || []).forEach((kind,i) => {
+          const u = deploy(kind,1,1030 + 84*i);
+          u.boss = true; u.hp = u.maxHp = Math.round(u.hp * 1.6); u.damage = Math.round(u.damage*1.12);
+        });
+        if (m.ally !== undefined) {
+          this.ward = deploy(m.ally,0,430); this.ward.stationary = true;
+          this.ward.hp = this.ward.maxHp = Math.round(this.ward.hp * 4);
+        }
+        if (m.tower !== undefined) this.buyTurret(0,1,m.tower);
+      }
       return true;
     }
 
@@ -1137,16 +1462,44 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     _enemies(side) { return this.units.filter(u => u.side !== side && u.hp > 0); }
     _phaseReason() { return this.phase === 'ended' ? 'Die Schlacht ist beendet.' : readyReason; }
 
+    income(side = 0) {
+      if (this.mission?.budget || (this.mode === 'survival' && side === 1)) return 0;
+      const s = this.sides[side], other = this.sides[1-side];
+      const recovery = Math.min(.24, Math.max(0, other.era-s.era)*.08 + (s.hp/s.maxHp < .35 ? .1 : 0));
+      return ERAS[s.era].income * (1 + .16*s.logistics + recovery);
+    }
+
+    investmentInfo(kind, side = 0) {
+      if (!validSide(side) || !['logistics','studies'].includes(kind)) return {available:false};
+      const s = this.sides[side], level = s[kind], logistics = kind === 'logistics';
+      const cost = Math.round((logistics ? 105 : 95) * (1 + level*.65) * ERAS[s.era].price);
+      const reason = this.phase !== 'playing' ? this._phaseReason() : level >= 2 ? 'Maximum erreicht.' :
+        this.mission?.budget ? 'Kein Nachschub im Budgetgefecht.' : s.gold < cost ? 'Nicht genug Gold.' : '';
+      return {level, cost, name:logistics ? 'Futterküche' : 'Feldstudien',
+        description:logistics ? '+16 % Grundeinkommen und 15 % kürzere Ausbildung pro Stufe.' :
+          '+0,85 EP pro Sekunde und Stufe. Bleibt in jeder Epoche aktiv.', available:!reason, reason};
+    }
+
+    invest(kind, side = 0) {
+      const info = this.investmentInfo(kind,side);
+      if (!info.available) return false;
+      const s = this.sides[side]; this._spendGold(side,info.cost);
+      s[kind]++; s.stats.upgrades++;
+      this._event('upgrade',{side,era:s.era,kind:0,investment:kind,level:s[kind]});
+      return true;
+    }
+
     _unitStats(kind, era, level) {
       const b = C.units[kind], e = ERAS[era], gain = 1 + level * C.upgradeGain;
       return {
         maxHp: Math.round(b.hp * e.power * gain), damage: Math.round(b.damage * e.power * gain),
-        period: b.period, range: kind === 2 ? e.siegeRange : b.range + (kind === 1 ? era * 3 : 0), speed: b.speed, training: b.training,
-        cost: Math.round(b.cost * e.price), baseDamage: kind === 2 && era >= 5 ? 3.1 : b.baseDamage,
-        guardValue: kind === 0 && e.traits.shield ? Math.round(44 * e.power * gain) : 0,
+        period: b.period, range: kind === 4 && era === 6 ? 145 : kind === 2 ? e.siegeRange : b.range + (kind === 1 ? era * 3 : 0), speed: b.speed, training: b.training * (kind === 3 && era === 5 ? .5 : 1),
+        cost: Math.round(b.cost * e.price * (kind === 3 && era === 0 ? .8 : 1)), baseDamage: kind === 2 && era >= 5 ? 3.1 : b.baseDamage,
+        guardValue: (kind === 0 && e.traits.shield || kind === 4 && era === 1) ? Math.round(44 * e.power * gain) : 0,
         bounty: Math.round(b.bounty * e.price), killXp: Math.round(b.xp * e.xpScale),
-        lossXp: Math.round(b.lossXp * e.xpScale), projectileSpeed: b.projectileSpeed,
-        splash: kind === 2 && e.traits.splashSiege ? 87 : 0,
+        lossXp: Math.round(b.lossXp * e.xpScale), projectileSpeed: kind === 4 && era === 6 ? 550 : b.projectileSpeed,
+        heal: kind === 6 ? Math.round(26 * e.power * gain * (era === 2 ? 1.35 : 1)) : 0,
+        splash: kind === 2 && e.traits.splashSiege ? 87 : kind === 5 && era === 4 ? 68 : 0,
         rearSiege: kind === 2 && e.traits.rearSiege, pierce: kind === 1 && e.traits.pierce
       };
     }
@@ -1157,10 +1510,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       let reason = '';
       if (this.phase !== 'playing') reason = this._phaseReason();
       else if (s.queue.length >= C.maxQueue) reason = 'Die Warteschlange ist voll (3).';
-      else if (this._count(side) + s.queue.length >= C.maxUnits) reason = 'Armee voll: höchstens 10 Einheiten inklusive Aufträge.';
+      else if (this._count(side) + s.queue.length >= C.maxUnits) reason = 'Armee voll: höchstens 14 Einheiten inklusive Aufträge.';
       else if (s.gold < a.cost) reason = 'Nicht genug Gold.';
       return { name: ERAS[s.era].unitNames[kind], role: AT.CLASSES[kind].role, cost: a.cost,
-        training: a.training, hp: a.maxHp, damage: a.damage, range: a.range,
+        training: a.training * (1 - .15*s.logistics), hp: a.maxHp, damage: a.damage, range: a.range, heal:a.heal, period:a.period,
         upgradeLevel: s.upgrades[kind], era: s.era, available: !reason, reason };
     }
 
@@ -1169,8 +1522,27 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (!info.available) return false;
       const s = this.sides[side];
       this._spendGold(side, info.cost); s.stats.orders++;
+      s.stats.production[kind].count++; s.stats.production[kind].cost += info.cost;
       s.queue.push({ id: this._id++, kind, era: s.era, level: s.upgrades[kind], cost: info.cost, remaining: info.training, total: info.training });
       this._event('queue', { side, kind, era: s.era, remaining: s.queue.length });
+      return true;
+    }
+
+    expressInfo(side = 0) {
+      if (!validSide(side)) return {available:false};
+      const s = this.sides[side], order = s.queue[0];
+      if (!order) return {available:false,reason:'Die Warteschlange ist leer.'};
+      const cost = Math.ceil(C.units[order.kind].training * 8 * ERAS[order.era].xpScale);
+      const reason = this.phase !== 'playing' ? this._phaseReason() : this._count(side) >= C.maxUnits ?
+        'Die Armee ist voll.' : s.xp < cost ? 'Nicht genug EP.' : '';
+      return {available:!reason,reason,cost,id:order.id,name:ERAS[order.era].unitNames[order.kind]};
+    }
+
+    express(side = 0, expectedId) {
+      const info = this.expressInfo(side);
+      if (!info.available || (expectedId !== undefined && expectedId !== info.id)) return false;
+      this._spendXp(side,info.cost);
+      this._spawn(this.sides[side].queue.shift(),side);
       return true;
     }
 
@@ -1178,7 +1550,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (!validSide(side)) return { name: 'Unbekannt', cost: 0, available: false, remaining: 0, maxEra: false, reason: 'Ungültige Seite.' };
       const s = this.sides[side], maxEra = s.era === ERAS.length - 1;
       const cost = maxEra ? 0 : ERAS[s.era].evolutionCost;
-      const reason = this.phase !== 'playing' ? this._phaseReason() : maxEra ? 'Die Zukunft ist erreicht.' : s.xp < cost ? 'Noch nicht genug EP.' : '';
+      const reason = this.phase !== 'playing' ? this._phaseReason() : maxEra ? 'Die Zukunft ist erreicht.' : side === 0 && this.mission?.noEvolution ? 'Das Labor streikt.' : s.xp < cost ? 'Noch nicht genug EP.' : '';
       return { name: maxEra ? 'Zukunft erreicht' : ERAS[s.era + 1].name, cost, available: !reason,
         remaining: maxEra ? 0 : Math.max(0, cost - s.xp), maxEra, reason };
     }
@@ -1189,6 +1561,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const s = this.sides[side], oldEra = s.era;
       this._spendXp(side, info.cost); s.era++; s.stats.evolutions++;
       this._event('evolve', { side, oldEra, era: s.era });
+      if (!side && this.mission?.goal === 'research') this._objectiveStep();
       return true;
     }
 
@@ -1215,7 +1588,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (!validSide(side) || !validSlot(slot)) return { name: 'Unbekannt', cost: 0, slot, unlocked: false, next: false, available: false, reason: 'Ungültiger Bauplatz.' };
       const s = this.sides[side], unlocked = slot < s.turretSlots, next = slot === s.turretSlots;
       const cost = C.turretSlots[slot];
-      const reason = this.phase !== 'playing' ? this._phaseReason() : unlocked ? 'Dieser Bauplatz ist schon frei.' : !next ? 'Schalte zuerst den vorherigen Bauplatz frei.' : s.gold < cost ? 'Nicht genug Gold.' : '';
+      const reason = this.phase !== 'playing' ? this._phaseReason() : this.mission?.noTowers && !side ? 'Bauen ist hier gesperrt.' : unlocked ? 'Dieser Bauplatz ist schon frei.' : !next ? 'Schalte zuerst den vorherigen Bauplatz frei.' : s.gold < cost ? 'Nicht genug Gold.' : '';
       return { name: 'Bauplatz ' + (slot + 1), cost, slot, unlocked, next, available: !reason, reason };
     }
 
@@ -1229,17 +1602,20 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     turretInfo(slot, side = 0, kind = 1) {
-      if (!validSide(side) || !validSlot(slot) || !validKind(kind)) return { name: 'Unbekannt', cost: 0, era: 0, installedEra: null, installedKind: null, kind, mode: 'build', refund: 0, grossCost: 0, available: false, reason: 'Ungültiger Turm.' };
-      const s = this.sides[side], installed = s.turrets[slot], spec = C.turrets[kind];
-      const grossCost = Math.round(spec.cost * ERAS[s.era].price);
-      const refund = installed ? Math.floor(installed.value * C.turretRefund) : 0;
-      const mode = !installed ? 'build' : installed.kind === kind ? 'upgrade' : 'replace';
+      if (!validSide(side) || !validSlot(slot) || !validKind(kind) || !C.turrets[kind]) return { name: 'Unbekannt', cost: 0, era: 0, installedEra: null, installedKind: null, kind, mode: 'build', refund: 0, grossCost: 0, available: false, reason: 'Ungültiger Turm.' };
+      const s = this.sides[side], installed = s.turrets[slot], spec = AT.TOWERS[s.era][kind];
+      const reinforce = installed && installed.kind === kind && installed.era === s.era;
+      const level = reinforce ? Math.min(3,installed.level+1) : 1;
+      const grossCost = Math.round(spec.cost * ERAS[s.era].price * (reinforce ? level*.27 : 1));
+      const refund = installed && !reinforce ? Math.floor(installed.value * C.turretRefund) : 0;
+      const mode = !installed ? 'build' : reinforce ? 'reinforce' : installed.kind === kind ? 'upgrade' : 'replace';
       const cost = Math.max(0, grossCost - refund);
-      const reason = this.phase !== 'playing' ? this._phaseReason() : slot >= s.turretSlots ? 'Zuerst diesen Bauplatz freischalten.' : installed && installed.era === s.era && installed.kind === kind ? 'Dieser Turm ist bereits aktuell.' : s.gold < cost ? 'Nicht genug Gold.' : '';
+      const reason = this.phase !== 'playing' ? this._phaseReason() : this.mission?.noTowers && !side ? 'Bauen ist hier gesperrt.' : slot >= s.turretSlots ? 'Zuerst diesen Bauplatz freischalten.' : reinforce && installed.level >= 3 ? 'Höchste Stufe erreicht.' : s.gold < cost ? 'Nicht genug Gold.' : '';
       return { name: ERAS[s.era].turretNames[kind], cost, era: s.era, installedEra: installed ? installed.era : null,
         installedKind: installed ? installed.kind : null, kind, mode, refund, grossCost,
-        role: spec.role, description: spec.description, range: spec.range,
-        damage: Math.round(spec.damage * ERAS[s.era].power), available: !reason, reason };
+        role: spec.role, description: spec.description, range: spec.range, level,
+        period:spec.period * (1 - .07*(level-1)),
+        damage: Math.round(spec.damage * ERAS[s.era].power * (1 + .25*(level-1))), available: !reason, reason };
     }
 
     buyTurret(slot, side = 0, kind = 1) {
@@ -1248,7 +1624,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const s = this.sides[side];
       if (info.refund) this._earnGold(side, info.refund, 'refunds');
       this._spendGold(side, info.grossCost);
-      s.turrets[slot] = { id: 'turret-' + side + '-' + slot, slot, era: s.era, kind, value: info.grossCost, cooldown: .45, attackAge: 100 };
+      s.turrets[slot] = { id: 'turret-' + side + '-' + slot, slot, era: s.era, kind, level:info.level, period:info.period, damage:info.damage,
+        value: info.grossCost + (info.mode === 'reinforce' ? s.turrets[slot].value : 0), cooldown: .45, attackAge: 100 };
       s.stats.turrets++;
       this._event('turret', { id: 'turret-' + side + '-' + slot, side, era: s.era, slot, kind, action: info.mode, x: W.baseX[side], refund: info.refund });
       return true;
@@ -1315,11 +1692,16 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     _spawn(order, side) {
       const a = this._unitStats(order.kind, order.era, order.level);
       const unit = Object.assign({ id: order.id, side, kind: order.kind, era: order.era, level: order.level,
-        x: W.spawnX[side], hp: a.maxHp, anim: 'walk', attackAge: 100, attackCooldown: .20,
+        x: order.x ?? W.spawnX[side], hp: a.maxHp, anim: 'walk', attackAge: 100, attackCooldown: .20,
         guard: a.guardValue, nativeGuard: a.guardValue, shieldUntil: 0, slowUntil: 0, stunUntil: 0,
-        lane: order.kind, bornAt: this.time }, a);
+        lane: [4,1,0,5,6,3,2][order.kind], bornAt: this.time }, a);
+      if (this.mode === 'survival' && side && this.wave > 12) {
+        const pressure = 1 + .18*(this.wave-12);
+        unit.hp = unit.maxHp = Math.round(unit.hp*pressure); unit.damage = Math.round(unit.damage*pressure);
+      }
       this.units.push(unit); this.sides[side].stats.recruited++;
       this._event('spawn', { id: unit.id, side, kind: unit.kind, era: unit.era, x: unit.x, hp: unit.hp, maxHp: unit.maxHp });
+      return unit;
     }
 
     _train(side, dt) {
@@ -1361,21 +1743,23 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for (const u of this.units) {
         if (u.hp <= 0) continue;
         u.attackAge += dt; u.attackCooldown = Math.max(0, u.attackCooldown - dt);
+        if (u.stationary || u.stunUntil > this.time) { u.anim = u.attackAge < .38 ? 'attack' : 'idle'; continue; }
         const enemy = this._nearest(u), enemyBase = W.baseX[1 - u.side];
         const targetX = enemy ? enemy.x : enemyBase;
         // Advance inside maximum weapon range so a readable second/third rank can also fire.
         // Stopping every archer at maximum range would leave all following archers idle forever.
         const siegeCanReachBase = u.kind === 2 && Math.abs(enemyBase - u.x) <= u.range + 35;
         const desiredRange = siegeCanReachBase ? Math.abs(targetX - u.x) : enemy ? (u.kind === 0 ? 34 : u.range * .62) : u.kind === 2 ? u.range + 30 : Math.max(42, u.range * .65);
-        const gap = Math.abs(targetX - u.x) - desiredRange;
+        const stopAtFlag = this.mission?.goal === 'capture' && !u.side && u.x >= 830;
+        const gap = stopAtFlag ? 0 : Math.abs(targetX - u.x) - desiredRange;
         u.anim = gap > .2 ? 'walk' : u.attackAge < .38 ? 'attack' : 'idle';
         const direction = targetX >= u.x ? 1 : -1;
-        moves.push({ u, x: gap > .2 ? u.x + direction * Math.min(u.speed * dt, gap) : u.x });
+        moves.push({ u, x: gap > .2 ? u.x + direction * Math.min(u.speed * dt * (u.slowUntil > this.time ? .55 : 1), gap) : u.x });
       }
       for (const m of moves) m.u.x = clamp(m.x, W.baseX[0] + 30, W.baseX[1] - 30);
       // Members of the same role queue neatly. Other roles may pass to reach their own range.
-      for (let side = 0; side < 2; side++) for (let kind = 0; kind < 3; kind++) {
-        const line = this.units.filter(u => u.side === side && u.kind === kind && u.hp > 0)
+      for (let side = 0; side < 2; side++) for (let kind = 0; kind < C.units.length; kind++) {
+        const line = this.units.filter(u => u.side === side && u.kind === kind && u.hp > 0 && !u.stationary)
           .sort((a, b) => side === 0 ? b.x - a.x || a.id - b.id : a.x - b.x || a.id - b.id);
         for (let i = 1; i < line.length; i++) {
           const gap = kind === 0 ? 31 : 35;
@@ -1399,18 +1783,32 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     _unitAttacks(hits) {
       for (const u of this.units) {
         if (u.hp <= 0 || u.attackCooldown > 1e-8 || u.stunUntil > this.time) continue;
+        if (u.heal) {
+          let patient = null;
+          for (const ally of this.units) {
+            if (ally.side !== u.side || ally === u || ally.hp <= 0 || ally.hp >= ally.maxHp || Math.abs(ally.x-u.x) > 220) continue;
+            if (!patient || ally.hp/ally.maxHp < patient.hp/patient.maxHp) patient = ally;
+          }
+          if (patient) {
+            const amount = Math.min(u.heal, patient.maxHp-patient.hp);
+            patient.hp += amount; u.anim = 'attack'; u.attackAge = 0; u.attackCooldown = u.period;
+            this._event('heal',{side:u.side,era:u.era,id:patient.id,x:patient.x,fromX:u.x,amount});
+            continue;
+          }
+        }
         const baseSide = 1 - u.side;
+        const canSiege = baseSide === 0 || !this.mission || ['destroy','budget'].includes(this.mission.goal);
         // Siege fire keeps damaging a reached base even as fresh defenders emerge.
-        const siegeCanReachBase = u.kind === 2 && Math.abs(W.baseX[baseSide] - u.x) <= u.range + 35.2;
+        const siegeCanReachBase = canSiege && u.kind === 2 && Math.abs(W.baseX[baseSide] - u.x) <= u.range + 35.2;
         const target = siegeCanReachBase ? null : this._target(u);
-        const canHitBase = !target && Math.abs(W.baseX[baseSide] - u.x) <= u.range + 35.2;
+        const canHitBase = canSiege && !target && Math.abs(W.baseX[baseSide] - u.x) <= u.range + 35.2;
         if (!target && !canHitBase) continue;
         u.anim = 'attack'; u.attackAge = 0; u.attackCooldown = u.period;
         const toX = target ? target.x : W.baseX[baseSide];
         this._event('attack', { id: u.id, side: u.side, kind: u.kind, era: u.era, x: u.x, toX, targetId: target ? target.id : null });
-        if (u.kind === 0) {
+        if (!u.projectileSpeed) {
           hits.push({ targetId: target ? target.id : null, baseSide: target ? null : baseSide,
-            amount: target ? u.damage : u.damage * u.baseDamage, side: u.side, sourceId: u.id });
+            attacker:u.kind, amount: target ? u.damage : u.damage * u.baseDamage, side: u.side, sourceId: u.id });
         } else {
           const beam = u.pierce && !!target;
           const targetIds = beam ? this._beamTargets(u.side, u.x, u.range, target) : target ? [target.id] : [];
@@ -1418,7 +1816,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           this.shots.push({ id: this._id++, side: u.side, kind: beam ? 'beam' : u.kind, era: u.era,
             fromX: u.x, toX: last ? last.x : toX, age: 0, duration: beam ? .12 : Math.max(.18, Math.abs(toX - u.x) / u.projectileSpeed),
             damage: canHitBase ? u.damage * u.baseDamage : u.damage, baseSide: canHitBase ? baseSide : null,
-            targetIds, splash: u.splash, sourceId: u.id, homing: !beam && !u.splash && !!target });
+            targetIds, attacker:u.kind, splash: u.splash, sourceId: u.id, homing: !beam && !u.splash && !!target });
         }
       }
     }
@@ -1430,21 +1828,21 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           const t = s.turrets[slot]; if (!t) continue;
           t.cooldown = Math.max(0, t.cooldown - dt); t.attackAge += dt;
           if (t.cooldown > 1e-8 || s.empUntil > this.time) continue;
-          const spec = C.turrets[t.kind], fromX = W.baseX[side]; let target = null, distance = Infinity;
+          const spec = AT.TOWERS[t.era][t.kind], fromX = W.baseX[side]; let target = null, distance = Infinity;
           for (const u of this.units) {
             if (u.side === side || u.hp <= 0) continue;
             const d = Math.abs(u.x - fromX);
-            if (d <= spec.range && d < distance) { target = u; distance = d; }
+            if (d <= spec.range && (!target || (spec.rear ? d > distance : d < distance))) { target = u; distance = d; }
           }
           if (!target) continue;
-          t.cooldown = spec.period; t.attackAge = 0;
-          const beam = t.kind === 1 && ERAS[t.era].traits.pierce;
+          t.cooldown = t.period; t.attackAge = 0;
+          const beam = spec.beam;
           const targetIds = beam ? this._beamTargets(side, fromX, spec.range, target) : [target.id];
           const last = beam ? this.units.find(u => u.id === targetIds[targetIds.length - 1]) : null;
           this.shots.push({ id: this._id++, side, kind: beam ? 'beam' : 'turret', turretKind: t.kind,
             era: t.era, fromX, toX: last ? last.x : target.x, age: 0,
             duration: beam ? .13 : Math.max(.18, distance / spec.projectileSpeed),
-            damage: Math.round(spec.damage * ERAS[t.era].power), targetIds, splash: spec.splash,
+            damage: t.damage, effects:spec, targetIds, splash: spec.splash,
             sourceId: 'turret-' + side + '-' + slot, homing: !beam && !spec.splash, turret: true, slot });
           this._event('attack', { id: 'turret-' + side + '-' + slot, source: 'turret', side, kind: 'turret', turretKind: t.kind,
             era: t.era, x: fromX, toX: target.x, slot });
@@ -1476,12 +1874,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
             const distance = Math.abs(u.x - shot.toX);
             if (distance <= shot.splash) {
               const falloff = shot.special ? 1 : distance < shot.splash * .35 ? 1 : .72;
-              hits.push({ targetId: u.id, amount: shot.damage * falloff, side: shot.side, sourceId: shot.sourceId });
+              hits.push({ targetId: u.id, attacker:shot.attacker, effects:shot.effects, amount: shot.damage * falloff, side: shot.side, sourceId: shot.sourceId });
             }
           }
         } else {
           shot.targetIds.forEach((id, index) => hits.push({ targetId: id,
-            amount: shot.damage * (index ? .68 : 1), side: shot.side, sourceId: shot.sourceId }));
+            attacker:shot.attacker, effects:shot.effects, amount: shot.damage * (index ? .68 : 1), side: shot.side, sourceId: shot.sourceId }));
         }
       }
       this.shots = surviving;
@@ -1493,9 +1891,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         if (hit.baseSide === 0 || hit.baseSide === 1) { this._damageBase(hit.baseSide, hit.amount, hit.side); continue; }
         const u = this.units.find(candidate => candidate.id === hit.targetId);
         if (!u || u.hp <= 0) continue;
-        let damage = hit.amount, absorbed = 0;
+        let damage = hit.amount * AT.multiplier(hit.attacker,u.kind), absorbed = 0;
+        if (hit.effects?.slow) u.slowUntil = Math.max(u.slowUntil,this.time+hit.effects.slow);
+        if (hit.effects?.stun) u.stunUntil = Math.max(u.stunUntil,this.time+hit.effects.stun);
         if (u.nativeGuard > 0) {
-          absorbed = Math.min(damage, u.nativeGuard); damage -= absorbed;
+          absorbed = hit.effects?.breakGuard ? 0 : Math.min(damage, u.nativeGuard); damage -= absorbed;
           u.nativeGuard = 0; u.guard = 0;
         }
         const actual = Math.min(u.hp, Math.max(0, damage)); u.hp = Math.max(0, u.hp - actual);
@@ -1505,9 +1905,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         if (u.hp <= 0) {
           const victim = this.sides[u.side], victor = this.sides[hit.side];
           victim.stats.deaths++; victor.stats.kills++;
-          this._earnGold(hit.side, u.bounty, 'bounty'); this._earnXp(hit.side, u.killXp); this._earnXp(u.side, u.lossXp);
+          const bounty = this.mission?.budget ? 0 : u.bounty;
+          this._earnGold(hit.side,bounty,'bounty'); this._earnXp(hit.side,u.killXp);
+          this._earnXp(u.side,Math.round(u.lossXp * (1 + .5*Math.max(0,victor.era-victim.era))));
           this._event('death', { id: u.id, side: u.side, sourceSide: hit.side, kind: u.kind, era: u.era,
-            x: u.x, hp: 0, maxHp: u.maxHp, bounty: u.bounty, xp: u.killXp });
+            x: u.x, hp: 0, maxHp: u.maxHp, bounty, xp: u.killXp });
         }
       }
       this.units = this.units.filter(u => u.hp > 0);
@@ -1522,31 +1924,112 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for (let i = 0; i < thresholds.length; i++) if (!(s._warnings & (1 << i)) && s.hp / s.maxHp <= thresholds[i]) {
         s._warnings |= 1 << i; this._event('warning', { side, era: s.era, hp: s.hp, ratio: s.hp / s.maxHp });
       }
-      if (s.hp <= 0) {
-        this.phase = 'ended'; this.winner = sourceSide; this._accumulator = 0;
-        this._event('end', { winner: sourceSide, side: sourceSide, era: this.sides[sourceSide].era });
+      if (s.hp <= 0) this._end(sourceSide, side ? 'Teds Lager ist gefallen.' : 'Dein Lager ist gefallen.');
+    }
+
+    _end(winner, reason) {
+      if (this.phase !== 'playing') return;
+      this.outcome = reason; this.phase = 'ended'; this.winner = winner; this._accumulator = 0;
+      this._event('end',{winner, side:winner, era:this.sides[winner].era, reason});
+    }
+
+    _objectiveStep() {
+      const m = this.mission, p = this.sides[0];
+      if (!m || this.phase !== 'playing') return;
+      switch (m.goal) {
+        case 'research':
+          if (p.era >= m.target) this._end(0,'Die Forschung ist abgeschlossen.');
+          else if (this.time >= m.seconds) this._end(1,'Die Forschungsfrist ist abgelaufen.');
+          break;
+        case 'escort':
+        case 'defend':
+        case 'survive':
+          if (this.ward && this.ward.hp <= 0) this._end(1,'Laras Posten wurde überrannt.');
+          else if (m.floor && p.hp <= p.maxHp*m.floor) this._end(1,'Die Verteidigungslinie ist gefallen.');
+          else if (this.time >= m.seconds) this._end(0,this.ward ? 'Lara ist in Sicherheit.' : 'Die Vorräte sind gesichert.');
+          break;
+        case 'capture': {
+          const zone = this.units.filter(u => Math.abs(u.x-800) <= 115);
+          this.held = zone.length && zone.every(u => !u.side) ? this.held + C.fixedStep : 0;
+          if (this.held + 1e-8 >= m.seconds) this._end(0,'Die Mitte gehört wieder dir.');
+          else if (this.time >= m.deadline) this._end(1,'Der Posten blieb umkämpft.');
+          break;
+        }
+        case 'boss':
+          if (!this.units.some(u => u.boss)) this._end(0,'Die goldene Garde ergibt sich. Ted verlangt eine Revanche nach dem Frühstück.');
+          break;
+        case 'budget': {
+          const reserves = p.turrets.reduce((g,t) => g + (t ? Math.floor(t.value*C.turretRefund) : 0),p.gold);
+          if (!this._count(0) && !p.queue.length && reserves < this.unitInfo(3).cost)
+            this._end(1,'Das Budget ist aufgebraucht und keine Truppe mehr im Feld.');
+          break;
+        }
       }
+    }
+
+    objectiveStatus() {
+      const m = this.mission;
+      if (!m) return '';
+      const left = Math.max(0,Math.ceil((m.deadline || m.seconds) - this.time));
+      switch (m.goal) {
+        case 'waves': return 'Welle ' + Math.max(1,this.wave) + (this.time >= this.nextWave ? ' · Nachschub' :
+          ' · nächste in ' + Math.ceil(this.nextWave-this.time) + ' s');
+        case 'defend': return 'Lager über ' + Math.round(m.floor*100) + ' % · ' + left + ' s';
+        case 'survive': return 'Durchhalten · ' + left + ' s';
+        case 'escort': return 'Lara ' + (this.ward ? Math.ceil(this.ward.hp/this.ward.maxHp*100) : 100) + ' % · ' + left + ' s';
+        case 'budget': return this.sides[0].gold < this.unitInfo(3).cost && !this._count(0) && !this.sides[0].queue.length ?
+          'Verkaufe einen Turm für Nachschub.' : 'Restbudget ' + Math.floor(this.sides[0].gold) + ' G · Lager zerstören';
+        case 'research': return ERAS[m.target].name + ' erreichen · ' + left + ' s';
+        case 'boss': return 'Goldene Garde · ' + this.units.filter(u => u.boss).length + ' übrig';
+        case 'capture': return 'Mitte halten · ' + Math.floor(this.held) + '/' + m.seconds + ' s' + (m.deadline ? ' · noch ' + left + ' s' : '');
+        default: return m.title + ' · Lager zerstören';
+      }
+    }
+
+    _waves() {
+      const s = this.sides[1];
+      if (this.time >= this.nextWave && !this._waveOrders.length) {
+        this.wave++;
+        this.nextWave = this.time + Math.max(14,27-this.wave)*({easy:1.2,normal:1,hard:.85}[this.difficulty]);
+        const era = Math.min(6,Math.floor((this.wave-1)/2));
+        if (era > s.era) {
+          this._earnXp(1,this.evolutionInfo(1).remaining); this.evolve(1);
+        }
+        const kinds = [3,0,1,4,2,6,5];
+        const size = Math.min(10,2 + Math.ceil(this.wave/2));
+        // Scripted wave supply. Every order still goes through the regular paid queue.
+        this._waveOrders = Array.from({length:size},(_,i) => kinds[(i+this.wave-1)%kinds.length]);
+        this._earnGold(1,this._waveOrders.reduce((sum,k) => sum + this.unitInfo(k,1).cost,0));
+        this._event('wave',{wave:this.wave,era,size});
+      }
+      if (this._waveOrders.length && this.recruit(this._waveOrders[0],1)) this._waveOrders.shift();
     }
 
     _thinkAI() {
       if (this.time + 1e-8 < this._nextAI) return;
-      const plan = AI_PLANS[this.tactic.id];
       const side = 1, s = this.sides[side], own = this.units.filter(u => u.side === side), enemies = this._enemies(side);
-      // The opening rush becomes a mixed offensive from the medieval era onward.
-      // Its actions remain human-paced, so a defended opening creates room to counterattack.
-      const rushOpening = this.tactic.id === 'rush' && s.era < 3;
-      const delay = this.tactic.id === 'rush' && !rushOpening ? 2.55 : plan.delay;
-      this._nextAI = this.time + delay + this._random() * plan.jitter;
       const danger = enemies.filter(u => u.x > 1110).length;
+      if (this.time >= this._nextStrategy) {
+        const next = danger >= 3 ? 'fortress' : this.sides[0].era > s.era ? 'research' :
+          (enemies.length === 0 && this.time > 35 || own.length >= 6) ? 'rush' : this.tactic.id;
+        if (next !== this.strategy) {
+          this.strategy = next;
+          this._event('strategy',{tactic:next,name:AT.TED_TACTICS.find(t => t.id === next).name});
+        }
+        this._nextStrategy = this.time + 10;
+      }
+      const plan = AI_PLANS[this.strategy];
+      const pace = {easy:1.65,normal:1,hard:.68}[this.difficulty];
+      this._nextAI = this.time + (plan.delay + this._random() * plan.jitter) * pace;
       const roll = this._random(), evolution = this.evolutionInfo(side);
       if (evolution.available && this._aiEvolutionReady < 0) this._aiEvolutionReady = this.time;
       else if (!evolution.available) this._aiEvolutionReady = -1;
       const canEvolve = evolution.available && this.time - this._aiEvolutionReady + 1e-8 >= plan.evolutionWait;
       // Every tactic uses exactly the player actions, prices, queue and EP pool.
       // Professor Ted protects his EP and evolves on his first affordable decision.
-      if (this.tactic.id === 'research' && canEvolve) { this.evolve(side); this._aiEvolutionReady = -1; return; }
-      const panic = this.tactic.id === 'research' ? danger >= 4 && own.length < 2 : danger >= 3;
-      const opportunistic = this.tactic.id === 'rush' ? roll < .08 : this.tactic.id === 'fortress' ? danger >= 2 : false;
+      if (this.strategy === 'research' && canEvolve) { this.evolve(side); this._aiEvolutionReady = -1; return; }
+      const panic = this.strategy === 'research' ? danger >= 4 && own.length < 2 : danger >= 3;
+      const opportunistic = this.strategy === 'rush' ? roll < .08 : this.strategy === 'fortress' ? danger >= 2 : false;
       if (this.specialInfo(side).available && enemies.length >= 3 && this.time - this._aiLastSpecial > 25 &&
         (panic || (s.era === ERAS.length - 1 && roll < .45) || (!evolution.available && opportunistic))) {
         this.special(side); this._aiLastSpecial = this.time; return;
@@ -1554,30 +2037,37 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (canEvolve && (danger < 4 || own.length > 1 || roll < .45)) {
         this.evolve(side); this._aiEvolutionReady = -1; return;
       }
-      if (this._aiDefense(s, own, danger)) return;
-      if (this._aiTraining(s, own)) return;
+      if (danger >= 3 && own.length < 2 && s.queue[0]?.remaining > 1.2 && this.express(side)) return;
+      if (this.strategy === 'economy' && !danger && own.length && s.logistics < 2 &&
+          (s.logistics === 0 || this.time > 42) && this.invest('logistics',side)) return;
+      if (this.strategy === 'research' && !danger && own.length >= 2 && !s.studies && this.invest('studies',side)) return;
+      if (this._aiDefense(s, own, danger) || this._aiTraining(s, own)) return;
       if (s.queue.length >= 2) return;
-      const counts = [0, 0, 0]; for (const u of own) counts[u.kind]++;
-      for (const q of s.queue) counts[q.kind]++;
-      let kind;
-      if (counts[0] === 0) kind = 0;
-      else if (counts[1] === 0) kind = 1;
-      else if (this.tactic.id === 'rush' && s.era >= 5 && counts[2] < 2) kind = 2;
-      else if (!rushOpening && counts[2] === 0) kind = 2;
-      else if (rushOpening) kind = plan.pattern[this._aiRecruit % plan.pattern.length];
-      else if (this.tactic.id === 'rush') kind = roll < .45 ? 0 : roll < .79 ? 1 : 2;
-      else kind = plan.pattern[this._aiRecruit % plan.pattern.length];
-      // Save for the chosen unit instead of converting every spare coin into a cheap unit.
-      if (this.recruit(kind, side)) this._aiRecruit++;
+      const counts = C.units.map(() => 0);
+      for (const u of [...own,...s.queue]) counts[u.kind]++;
+      let kind = plan.pattern[this._aiRecruit % plan.pattern.length];
+      // Only visible combatants inform the response. Never inspect pending enemy orders.
+      const front = counts[0] + counts[3] + counts[5];
+      if (!front && this.strategy !== 'rush') kind = this.strategy === 'economy' ? 3 : 0;
+      else if (enemies.length && roll < {easy:.2,normal:.58,hard:.9}[this.difficulty]) {
+        const scores = AT.COUNTERS.map((targets,k) =>
+          enemies.filter(u => targets.includes(u.kind)).length / (1+counts[k]));
+        const best = Math.max(...scores);
+        if (best) kind = scores.indexOf(best);
+      }
+      if (front >= 2 && !counts[2] && this.sides[0].turrets.some(Boolean)) kind = 2;
+      if (kind === 6 && !front) kind = 0;
+      if (this.recruit(kind,side) || (danger && this.recruit(3,side))) this._aiRecruit++;
     }
 
     _aiDefense(s, own, danger) {
-      const side = 1, tactic = this.tactic.id;
+      const side = 1, tactic = this.strategy;
       if (tactic === 'fortress') {
         // Two troops first, then a real paid tower. Saving for it leaves an early opening.
         if (!s.turrets[0] && this.time > 18 && (own.length >= 1 || s.queue.length > 0 || danger > 0)) {
           this.buyTurret(0, side, 1); return true;
         }
+        if (s.turrets[0]?.level < 3 && s.turrets[0].era === s.era && danger && own.length >= 2 && this.buyTurret(0,side,1)) return true;
         if (s.turrets[0] && s.turrets[0].era < s.era - 1 && own.length >= 2 &&
           (danger > 0 || s.gold > 230) && this.buyTurret(0, side, 1)) return true;
         if (this.time > 75 && s.era >= 2 && s.turretSlots < 2 && own.length >= 3 && s.gold > 220 && this.buyTurretSlot(1, side)) return true;
@@ -1595,7 +2085,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
 
     _aiTraining(s, own) {
       if (own.length < 3) return false;
-      const side = 1, tactic = this.tactic.id;
+      const side = 1, tactic = this.strategy;
       if (tactic === 'rush') {
         if (s.era >= 2 && s.upgrades[0] < 1 && s.gold > 190 && this.upgrade(0, side)) return true;
         if (s.era >= 5 && s.upgrades[2] < 1 && s.gold > 260 && this.upgrade(2, side)) return true;
@@ -1612,13 +2102,17 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     _fixedStep() {
       this._tick++; this.time = this._tick * C.fixedStep;
       for (let side = 0; side < 2; side++) {
-        this._earnGold(side, ERAS[this.sides[side].era].income * C.fixedStep);
+        this._earnGold(side, this.income(side) * C.fixedStep);
+        if (this.sides[side].studies) this._earnXp(side,.85*this.sides[side].studies*C.fixedStep);
         this.sides[side].specialCooldown = Math.max(0, this.sides[side].specialCooldown - C.fixedStep);
         this._train(side, C.fixedStep);
       }
-      this._thinkAI(); this._moveUnits(C.fixedStep);
+      if (this.mode === 'survival') this._waves();
+      else if (!this.mission?.budget) this._thinkAI();
+      this._moveUnits(C.fixedStep);
       const hits = [];
       this._unitAttacks(hits); this._turretAttacks(C.fixedStep); this._advanceShots(C.fixedStep, hits); this._applyHits(hits);
+      this._objectiveStep();
     }
 
     step(dt) {
@@ -1633,7 +2127,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
 
     result() {
       const s = this.sides[0];
-      return { winner: this.winner, victory: this.winner === 0, time: this.time,
+      return { mode:this.mode, wave:this.wave, outcome:this.outcome, winner: this.winner, victory: this.winner === 0, time: this.time,
         playerEra: s.era, enemyEra: this.sides[1].era, kills: s.stats.kills,
         recruited: s.stats.recruited, specials: s.stats.specials,
         playerHp: clamp(s.hp / s.maxHp, 0, 1), enemyHp: clamp(this.sides[1].hp / this.sides[1].maxHp, 0, 1), seed: this.seed,
@@ -1653,6 +2147,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
   const WHITE = '#fff5d7';
   const TEAM = ['#41bfae', '#ed755f'];
   const TEAM_DARK = ['#286d70', '#954a4a'];
+  const TRACK_Y = [6,-18,-30,15,26,-2,-9];
   const TOWER_X = [-54, -26, 26, 54];
   const TOWER_Y = [-35, -104, -104, -35];
   const PALETTES = [
@@ -1944,7 +2439,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       } else {
         const u = (engine.units || []).find(u => u.id === actor.id && finite(u.hp, 0) > 0);
         if (!u) return null;
-        x = u.x; y = [-1, -9, 6][clamp(finite(u.kind, 0), 0, 2)];
+        x = u.x; y = TRACK_Y[u.kind] || 0;
       }
       const sx = (x - left) * scale;
       return sx >= 22 && sx <= this.width - 22 ? { x, y, sx, sy: this.height * 0.78 + y * scale } : null;
@@ -1973,9 +2468,9 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       let actor = null, phrase = '', pose = 'cheer', key = '';
       const side = e.side === 1 ? 1 : 0;
       if (e.type === 'spawn' && side === 0) {
-        const kind = clamp(finite(e.kind, 0), 0, 2);
-        key = 'arrival-' + kind; phrase = ['Für den Burger!', 'Na, Ted?', 'Ich baue nur kurz.'][kind];
-        pose = ['cheer', 'taunt', 'pat'][kind]; actor = { type: 'unit', id: e.id, side: 0, kind };
+        const kind = e.kind;
+        key = 'arrival-' + kind; phrase = ['Für den Burger!', 'Na, Ted?', 'Ich baue nur kurz.', 'Ich bin der gute Ted!', 'Vorfahrt!', 'Schwer in Ordnung.', 'Ein Pflaster?'][kind];
+        pose = ['cheer','taunt','pat','cheer','taunt','cheer','pat'][kind]; actor = { type: 'unit', id: e.id, side: 0, kind };
       } else if (e.type === 'turret' && side === 0 && ['build', 'upgrade', 'replace'].includes(e.action)) {
         const kind = clamp(finite(e.kind, 0), 0, 2);
         key = 'tower-' + kind; phrase = ['Hier kommt keiner rein.', 'Ich seh dich.', 'Das hält.'][kind];
@@ -2021,11 +2516,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (type === 'hit' && e.id != null) this.hits.set(e.id, { age: 0, absorbed: Boolean(e.absorbed) });
       if (type === 'end') { this.endAge = 0; this.endKey = null; this.reaction = null; this.bubbleRect = null; this.selectedTurret = null; }
       this._considerReaction(e);
-      const lives = { spawn: 0.65, hit: 0.5, baseHit: 0.65, death: 1.05, evolve: 2.3, special: 2.2, warning: 1.5, turret: 0.9, upgrade: 0.9 };
+      const lives = { heal:.85, spawn: 0.65, hit: 0.5, baseHit: 0.65, death: 1.05, evolve: 2.3, special: 2.2, warning: 1.5, turret: 0.9, upgrade: 0.9 };
       if (!lives[type]) return;
       const old = e.id != null ? this.knownUnits.get(e.id) : null;
       const side = e.side === 1 ? 1 : 0;
-      const fx = { type, age: 0, life: lives[type], side, x: finite(e.x, side ? 1500 : 100), era: eraOf(e.era), kind: clamp(finite(e.kind, 0), 0, 2), id: e.id, amount: Math.max(0, finite(e.amount, 0)), absorbed: Boolean(e.absorbed), targetSide: e.targetSide === 0 ? 0 : 1, duration: finite(e.duration, 0) };
+      const fx = { type, age: 0, life: lives[type], side, x: finite(e.x, side ? 1500 : 100), era: eraOf(e.era), kind: clamp(finite(e.kind, 0), 0, 6), id: e.id, fromX:e.fromX, bounty:e.bounty, amount: Math.max(0, finite(e.amount, 0)), absorbed: Boolean(e.absorbed), targetSide: e.targetSide === 0 ? 0 : 1, duration: finite(e.duration, 0) };
       if (type === 'death') fx.unit = Object.assign({}, old || {}, { id: e.id, side, kind: fx.kind, era: fx.era, x: fx.x, hp: 0, maxHp: finite(e.maxHp, 1), guard: 0, anim: 'idle', attackAge: 10 });
       this.effects.push(fx);
       if (this.effects.length > 90) this.effects.splice(0, this.effects.length - 90);
@@ -2042,12 +2537,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this.clock += dt;
       this.reactionClock += elapsed;
       if (this.reaction && this.reactionClock - this.reaction.started >= this.reaction.life) this.reaction = null;
-      for (const fx of this.effects) fx.age += dt;
+      for (const fx of this.effects) fx.age += this.reduced ? elapsed : dt;
       this.effects = this.effects.filter(fx => fx.age <= fx.life);
-      for (const [id, hit] of this.hits) { hit.age += dt; if (hit.age > 0.36) this.hits.delete(id); }
+      for (const [id, hit] of this.hits) { hit.age += this.reduced ? elapsed : dt; if (hit.age > 0.36) this.hits.delete(id); }
       if (engine) this.lastEngine = engine;
       if (!ended && this.camera.mode === 'front' && this.mode === 'play') {
-        const target = this._front(engine); this.camera.center = mix(this.camera.center, target, 1 - Math.exp(-3.6 * dt)); this._clampCamera();
+        const target = this._front(engine); this.camera.center = mix(this.camera.center, target, this.reduced ? 1 : 1 - Math.exp(-3.6 * dt)); this._clampCamera();
       }
       if (ended) {
         const key = `${engine.seed}:${engine.winner}:${engine.time}`;
@@ -2056,7 +2551,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
       const finishing = ended && this.mode !== 'result' && !this.reduced && this.endAge < this.finishDuration;
       const reveal = finishing ? smooth((this.endAge - 0.67) / 0.57) : ended ? 1 : 0;
-      const state = engine || { sides: [{ era: 0, hp: 1, maxHp: 1, turrets: [] }, { era: 0, hp: 1, maxHp: 1, turrets: [] }], units: [], shots: [], time: 0 };
+      let state = engine || { sides: [{ era: 0, hp: 1, maxHp: 1, turrets: [] }, { era: 0, hp: 1, maxHp: 1, turrets: [] }], units: [], shots: [], time: 0 };
+      if (this.mode === 'menu') {
+        const era = this.reduced ? 0 : Math.floor(this.clock/3)%7;
+        state = {sides:state.sides.map(s => ({...s,era})),time:this.clock,units:[]};
+      }
       const c = this.ctx;
       c.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); c.globalAlpha = 1; c.lineCap = 'round'; c.lineJoin = 'round';
       const scale = this.width / this.camera.span;
@@ -2069,7 +2568,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (this.mode !== 'menu' && (!ended || finishing && reveal < 1)) {
         c.save(); c.globalAlpha = ended ? 1 - reveal : 1;
         if (!ended) this._range(c, state);
-        const fall = finishing ? smooth((this.endAge - 0.12) / 0.88) : 0;
+        const fall = finishing && state.sides.some(s => !s.hp) ? smooth((this.endAge - 0.12) / 0.88) : 0;
         this._base(c, 0, state.sides[0], 100, state.time, false, ended && state.winner === 1 ? fall : 0);
         this._base(c, 1, state.sides[1], 1500, state.time, false, ended && state.winner === 0 ? fall : 0);
         this._drawUnits(c, state);
@@ -2083,14 +2582,40 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       c.restore();
       if (this.mode === 'menu') this._showcase(c);
       if (ended && reveal > 0) { c.save(); c.globalAlpha = reveal; this._ending(c, state); c.restore(); }
-      if (finishing) this._finishing(c, state);
+      if (finishing && state.sides.some(s => !s.hp)) this._finishing(c, state);
+      if (!ended && !this.reduced) this._weather(c,state.sides[0].era);
       if (!ended && this.mode !== 'menu') { this._selectionLabel(c, state); this._speech(c, state); }
+      if (!ended && !this.reduced) {
+        const flare = this.effects.find(fx=>fx.type==='evolve' && fx.age<1.25);
+        if (flare) {
+          const t=flare.age/1.25, x=(flare.side ? 1-t : t)*this.width;
+          const beam=c.createLinearGradient(x-135,0,x+135,0);
+          beam.addColorStop(0,'#ffe6a900');beam.addColorStop(.5,'#ffefb44d');beam.addColorStop(1,'#ffe6a900');
+          c.fillStyle=beam;c.fillRect(x-135,0,270,this.height);
+        }
+      }
       this._vignette(c);
       this._minimap(state);
       if (!ended) {
         this.knownUnits.clear();
         for (const u of state.units || []) this.knownUnits.set(u.id, { id: u.id, side: u.side, kind: u.kind, era: u.era, x: u.x, hp: u.hp, maxHp: u.maxHp, lane: u.lane });
       }
+    }
+
+    _weather(c, era) {
+      const t = this.clock, rain = era === 3 || era === 5, sand = era === 2;
+      c.save();
+      c.globalAlpha = .23 + .09*Math.sin(t*.4);
+      for (let i=0; i<(rain ? 82 : 44); i++) {
+        const depth = .6+rand(i+43)*.9;
+        const x = (rand(i)*this.width + t*(sand ? 132 : rain ? 64 : 22)*depth) % this.width;
+        const y = (rand(i+57)*this.height + t*(rain ? 330 : sand ? 8 : 25)*depth) % this.scene.ground;
+        if (rain) line(c,[[x,y],[x+2*depth,y+11*depth]],'#e0f6ff',depth);
+        else if (sand) line(c,[[x,y],[x+18*depth,y-2]],'#ffe29c',1.8);
+        else if (era === 6) star(c,x,y,depth*2.5,'#c2fff2',t+i,4);
+        else oval(c,x,y+Math.sin(t+i)*6,depth*3,depth*1.4,era===0?'#efffd5':'#fad17b');
+      }
+      c.restore();
     }
 
     _background(c, state) {
@@ -2564,7 +3089,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (slot === null || !state || slot >= finite(state.turretSlots, 1)) return null;
       const installed = state.turrets && state.turrets[slot];
       const kind = installed ? clamp(finite(installed.kind, 1), 0, 2) : null;
-      const spec = kind === null ? null : AT.BALANCE && AT.BALANCE.turrets && AT.BALANCE.turrets[kind];
+      const spec = kind === null ? null : AT.TOWERS[installed.era][kind];
       const radius = spec && Number.isFinite(spec.range) ? Math.max(0, spec.range) : 0;
       // Combat measures from the base, not the offset visual barrel/platform.
       return { slot, installed, kind, radius, from: Math.max(0, 100 - radius), to: Math.min(WORLD, 100 + radius) };
@@ -2603,7 +3128,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const p = this._actorPoint(r.actor, engine);
       if (!p) return;
       const age = this.reactionClock - r.started;
-      const label = (r.actor.side ? 'Ted' : ['Martin', 'Diana', 'Lara'][r.actor.kind]) + ': ' + r.phrase;
+      const label = (r.actor.side ? 'Ted' : ['Martin','Diana','Lara','Ted','Diana','Ted','Lara'][r.actor.kind]) + ': ' + r.phrase;
       c.save(); c.font = '700 14px system-ui, sans-serif';
       const width = Math.min(this.width - 16, c.measureText(label).width + 24), height = 29;
       // Bubbles sit in the ground margin, never on a face or the fight itself.
@@ -2631,7 +3156,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this._turret(c, style, side, kind); c.restore();
       round(c, -25, -19, 49, 18, 3, wood, INK, 2); line(c, [[-21, -13], [20, -13]], '#ddcfaa', 1.5);
       if (style === 4) line(c, [[-18, -6], [18, -6]], '#a5f3d9', 2.5);
-      if (side) paw(c, 0, -10, 0.38, '#edd6ad'); else star(c, 0, -10, 5, '#fff0c2', 0, 4);
+      for (let i=0; i<turret.level; i++) star(c, (i-(turret.level-1)/2)*13, -10, 6, '#ffe594', 0, 5);
     }
 
     _turret(c, era, side, kind = 1) {
@@ -2662,25 +3187,137 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _drawUnits(c, engine) {
+      if (engine.mission?.goal === 'capture') {
+        const progress = clamp(engine.held/engine.mission.seconds,0,1);
+        oval(c,800,1,115,32,'#ffe48642',progress ? '#84f9bd' : '#ffe486',3);
+        this._flag(c,800,-225,progress ? 0 : 1);
+        round(c,743,-243,114,9,3,INK,WHITE,1);
+        round(c,745,-241,110*progress,5,2,'#62ebae',null);
+      }
       const list = (engine.units || []).filter(u => finite(u.hp, 1) > 0).slice().sort((a, b) => (finite(a.lane, a.kind) - finite(b.lane, b.kind)) || a.x - b.x || finite(a.id, 0) - finite(b.id, 0));
       for (const u of list) {
         if (u.x < this.scene.left - 120 || u.x > this.scene.left + this.camera.span + 120) continue;
-        const laneY = [-1, -9, 6][clamp(finite(u.kind, 0), 0, 2)];
+        const laneY = TRACK_Y[u.kind] || 0;
         c.save(); c.translate(u.x, laneY); c.scale(u.side ? -1 : 1, 1);
-        this._figure(c, u, { time: finite(engine.time, 0) }); c.restore();
+        if (u.anim === 'walk' && !this.reduced) {
+          for (let n=0; n<3; n++) {
+            const puff = (this.clock*1.9 + n/3 + u.id*.17)%1;
+            c.globalAlpha = (1-puff)*.45;
+            oval(c,-16-puff*41,2-puff*13,6+puff*10,4+puff*6,'#f8dfb0');
+          }
+          c.globalAlpha = 1;
+        }
+        const scale = u.boss ? 1.1 : u.stationary ? 1 : .89 + finite(u.lane,0)*.016;
+        c.scale(scale,scale);
+        this._figure(c, u, { time: finite(engine.time, 0) });
+        if (u.boss || u.stationary) {
+          const color = u.boss ? '#ffd468' : '#7dffe6';
+          oval(c,0,3,48,10,null,color,3);
+          poly(c,[[-18,-185],[-23,-203],[-8,-193],[0,-208],[8,-193],[23,-203],[18,-185]],color,INK,2);
+        }
+        c.restore();
+      }
+    }
+
+    _vehicle(c,u,options) {
+      const heavy = u.kind === 5, era = u.era, side = u.side, art = artOf(era);
+      const accent = TEAM[side], trim = PALETTES[era].accent;
+      const moving = u.anim === 'walk' && !this.reduced && !options.dead && !(u.stunUntil>options.time);
+      const phase = this.clock * ((heavy ? 5 : 12) + era*.31) * (u.slowUntil>options.time ? .55 : 1) + u.id, stride = moving ? Math.sin(phase) : 0;
+      const fire = options.dead ? 0 : Math.max(0,1-u.attackAge/((heavy ? .58 : .32)-era*.012));
+      const hit = this.hits.get(u.id), kick = hit ? Math.max(0,1-hit.age/.28) : 0;
+      const beast = heavy ? era < 4 : era === 0 || era === 3;
+      const hull = ['#986447','#a77346','#d7ab58','#8493a8','#8e6954','#596e5e','#57678e'][era];
+      oval(c,0,4,heavy?64:53,9,'#20221e44');
+      if (u.stunUntil > options.time) lightning(c,0,-182,1.2,'#f9eb9c');
+      if (u.slowUntil > options.time) oval(c,0,2,49,11,null,'#e2a7ff',3);
+      c.save(); c.translate(-kick*9 + fire*(heavy?-7:11), (heavy ? 0 : 5) - (era===6 ? 22+Math.sin(phase*.35)*4 : Math.abs(stride)*4));
+      c.rotate(kick*(heavy ? -.06 : -.17)*(1-era*.045) + fire*(beast ? .07 : -.05));
+      if (!heavy) c.scale(.84,.84);
+      if (beast) {
+        for (const [i,x] of [-40,-21,22,40].entries()) {
+          const swing = stride*(i%2?1:-1)*13, lift = moving ? Math.max(0,Math.cos(phase+i*Math.PI))*11 : 0;
+          line(c,[[x,-43],[x-swing*.35,-25-lift],[x+swing,-8-lift]],INK,17);
+          line(c,[[x,-43],[x-swing*.35,-25-lift],[x+swing,-8-lift]],hull,12);
+          round(c,x+swing-9,-10-lift,22,10,3,'#574539',INK,1.5);
+        }
+        oval(c,-6,-57,60,34,hull,INK,3);
+        oval(c,38,-67,32,31,hull,INK,3);
+        if (era === 0 && heavy) {
+          oval(c,5,-68,22,30,'#b87d59',INK,2);
+          line(c,[[58,-65],[68,-29],[84,-28-fire*29]],INK,17);
+          line(c,[[58,-65],[68,-29],[84,-28-fire*29]],'#946044',12);
+        }
+        poly(c,[[36,-52],[57,-30],[76,-36],[89,-58],[73,-44],[62,-42]],'#fff0c3',INK,2);
+        oval(c,50,-74,5,6,INK); oval(c,51,-76,2,2,WHITE);
+        if (era === 3 && !heavy) poly(c,[[45,-96],[49,-120],[55,-94]],'#c2ad88');
+      } else {
+        if (era === 6) {
+          for (const x of [-38,30]) {
+            oval(c,x,-13,17,7,'#76f9ff',INK,2);
+            oval(c,x,0,14+stride*3,3,null,'#b5ffff',3);
+          }
+        } else {
+          if (heavy) round(c,-61,-35,122,36,17,'#273936',INK,3);
+          for (const x of (heavy ? [-40,-13,14,41] : [-38,36])) {
+            const rad = heavy ? 14 : 23;
+            c.save(); c.translate(x,-rad); c.rotate(moving ? phase : 0);
+            oval(c,0,0,rad,rad,hull,INK,3);
+            for (let j=0;j<4;j++) { c.rotate(Math.PI/4); line(c,[[-rad+2,0],[rad-2,0]],trim,2); }
+            oval(c,0,0,5,5,accent,INK,2); c.restore();
+          }
+        }
+        poly(c,[[-68,-54],[-35,-76],[38,-76],[67,-53],[49,-25],[-51,-25]],hull,INK,3);
+        if (heavy || era>=4) {
+          round(c,22-fire*15,-78,66,16,4,'#546569',INK,3);
+          round(c,74-fire*15,-81,16,22,3,trim,INK,2);
+          if (fire>.55) star(c,96-fire*15,-70,17*fire,'#ffed89',phase,7);
+        } else line(c,[[-9,-84],[92+fire*18,-91]],'#8b563a',6);
+        if (era===5 && heavy) {
+          round(c,-53,-80,38,46,6,'#eed0a3',INK,2);
+          oval(c,-34,-79,19,6,'#bdcec1',INK,2); paw(c,-34,-53,.8,'#ad473b');
+        }
+      }
+      const pilot = side || heavy ? 'ted' : 'diana', height = heavy ? 77 : 68;
+      this._headwear(c,art,side,heavy?0:1,-79-height,false,false);
+      photograph(c,this.images[pilot],pilot,0,-79,height,.055*stride-.08*kick);
+      this._headwear(c,art,side,heavy?0:1,-79-height,false,true);
+      poly(c,[[-33,-83],[26,-83],[22,-42],[-4,-31],[-29,-44]],accent,INK,2.5);
+      line(c,[[-28,-77],[19,-77]],trim,4);
+      if (heavy) paw(c,-3,-55,.85,WHITE); else lightning(c,-2,-54,1.2,WHITE);
+      if (era === 6 && heavy) {
+        for (const x of [-44,44]) {
+          hex(c,x,-63,18,21,'#defffb',2,'#406286');
+          hex(c,x,-63,10+fire*4,12+fire*4,'#83ffed',3);
+        }
+        lightning(c,0,-57,1.4,'#d5ffed');
+      }
+      if (u.guard) oval(c,0,-80,80,96,null,'#befff1',3);
+      c.restore();
+      if (!options.dead && !options.hideBar && u.hp<u.maxHp) {
+        round(c,-29,-177,58,7,2,INK,WHITE,1);
+        round(c,-28,-176,56*u.hp/u.maxHp,5,2,accent,null);
       }
     }
 
     _figure(c, u, options = {}) {
-      const side = u.side === 1 ? 1 : 0, kind = clamp(finite(u.kind, 0), 0, 2), era = artOf(u.era), name = side ? 'ted' : ['martin', 'diana', 'lara'][kind];
+      if (u.kind === 4 || u.kind === 5) return this._vehicle(c,u,options);
+      if (u.kind === 3 || u.kind === 6) {
+        const medic = u.kind === 6, scale = medic ? .88 : .75;
+        c.save(); c.scale(scale,scale);
+        this._figure(c,{...u,kind:medic?1:0},{...options,helper:medic,recruit:!medic});
+        c.restore(); return;
+      }
+      const side = u.side === 1 ? 1 : 0, kind = clamp(finite(u.kind, 0), 0, 2), era = artOf(u.era), name = side || options.recruit ? 'ted' : options.helper ? 'lara' : ['martin', 'diana', 'lara'][kind];
       const commander = Boolean(options.commander), skin = side ? '#969e97' : ['#d8ad88', '#d5ab8b', '#dfaf98'][kind];
       const time = finite(options.time, 0), stunned = finite(u.stunUntil, 0) > time, slowed = finite(u.slowUntil, 0) > time;
       const seed = typeof u.id === 'number' ? u.id : String(u.id || name).length * 3.7;
       const walking = u.anim === 'walk' && !stunned && !options.pose && !this.reduced;
-      const phase = this.clock * (slowed ? 3.3 : 9.5) + seed * 1.7;
+      const phase = this.clock * (slowed ? 3.3 : (options.recruit ? 14 : options.helper ? 8 : [8,10,6][kind]) + u.era*.22) + seed * 1.7;
       const stride = walking ? Math.sin(phase) : 0;
       const breath = this.reduced || options.dead ? 0 : Math.sin(this.clock * 2.6 + seed) * 0.85;
-      const age = finite(u.attackAge, 10), attack = stunned ? 0 : this.reduced ? (u.anim === 'attack' ? 0.62 : 0) : age < 0.42 ? Math.sin(clamp(age / 0.42, 0, 1) * Math.PI) : 0;
+      const swing = (options.recruit ? .28 : options.helper ? .6 : [.46,.32,.64][kind]) - u.era*.009;
+      const age = finite(u.attackAge, 10), attack = stunned ? 0 : this.reduced ? (u.anim === 'attack' ? 0.62 : 0) : age < swing ? Math.sin(clamp(age / swing, 0, 1) * Math.PI) : 0;
       const hit = this.hits.get(u.id), impact = hit && hit.age < 0.25 ? (1 - hit.age / 0.25) : 0;
       const victory = options.pose === 'victory', defeated = options.pose === 'defeat';
       const reaction = this._reactionPose(u, options), gesture = reaction ? reaction.amount : 0;
@@ -2707,7 +3344,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         round(c, footX - 6, footY - 8, 18, 9, 4, era === 0 ? '#8e714d' : dark, INK, 1.7);
         if (era === 1 || era === 2 || era === 4) round(c, sign * 10 - step * 0.2 - 6, -27 - lift * 0.5 - jump, 13, 14, 3, era === 1 ? '#beaa6f' : theme, INK, 1.2);
       }
-      c.save(); c.translate(-impact * 4, bob - jump + (defeated ? 8 : 0)); c.rotate(lean);
+      c.save(); c.translate(-impact * (1-u.era*.055) * (options.recruit ? 13 : options.helper ? 9 : [4,8,5][kind]), bob - jump + (defeated ? 8 : 0)); c.rotate(lean);
       if (era > 0 || commander) {
         const wind = this.reduced ? 0 : Math.sin(this.clock * 3 + seed) * 4 + (walking ? 7 : 0);
         poly(c, [[-20, -85], [12, -79], [-8, -26], [-43 - wind, -15], [-37 - wind * 0.4, -54]], commander ? ['#88532d','#a02c23','#65366e','#406052','#175178','#165569','#82363b'][era] : side ? '#a15154' : '#3b8987', INK, 2);
@@ -2761,7 +3398,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       line(c, [[-22, -73], [-29 - armSwing * 0.3, -54], [-20 - armSwing, -45]], INK, 11);
       line(c, [[-22, -73], [-29 - armSwing * 0.3, -54], [-20 - armSwing, -45]], era < 2 ? skin : theme, 7);
       oval(c, -20 - armSwing, -45, 5, 5, skin, INK, 1.2);
-      if (kind === 0 && !commander) this._shield(c, era, side, -20 - armSwing, -57, options.pose);
+      if (kind === 0 && !commander && !options.recruit) this._shield(c, era, side, -20 - armSwing, -57, options.pose);
       if (kind === 1 && (era < 3 || era === 5)) {
         c.save(); c.translate(-24, -56); c.rotate(-0.25); c.beginPath(); c.moveTo(0, -27); c.quadraticCurveTo(-16, 0, 0, 26); c.strokeStyle = era === 2 ? '#b7c7b4' : '#98703f'; c.lineWidth = 4; c.stroke(); line(c, [[0, -27], [0, 26]], '#efdab0', 1); c.restore();
       }
@@ -2779,7 +3416,20 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this._headwear(c, era, side, kind, headBottom - faceHeight, commander, false);
       photograph(c, this.images[name], name, 0, headBottom, faceHeight, headAngle);
       this._headwear(c, era, side, kind, headBottom - faceHeight, commander, true); c.restore();
-      if (kind === 1 && !side && (attack > 0.005 || u.anim === 'attack' || options.showFinger || victory || taunting)) {
+      if (options.recruit && era === 3) {
+        round(c,-28,-78,51,46,7,'#718082',INK,3);
+        for(const x of [-16,-5,6,17]) line(c,[[x,-64],[x,-49]],'#b6ede3',4);
+        line(c,[[-24,-125],[-42,-151]],INK,3);
+        oval(c,-42,-151,6,6,accent,WHITE,1);
+      }
+      if (options.helper) {
+        const hx = 31 + 12*attack, hy = -48 - attack*25;
+        line(c,[[21,-70],[28,-56],[hx,hy]],INK,10);
+        round(c,hx-22,hy-18,44,34,6,'#fff0d0',INK,2);
+        line(c,[[hx-11,hy],[hx+11,hy]],'#2e886b',7);
+        line(c,[[hx,hy-11],[hx,hy+11]],'#2e886b',7);
+        if (attack>.1) star(c,hx+18,hy-17,10*attack,'#92ffbd',attack,4);
+      } else if (kind === 1 && !side && (attack > 0.005 || u.anim === 'attack' || options.showFinger || victory || taunting)) {
         const raise = victory || options.showFinger || taunting ? 1 : Math.max(0.45, attack);
         const hx = 38 + attack * 10, hy = -64 - raise * 28;
         line(c, [[23, -74], [33, -58], [hx, hy + 5]], INK, 10); line(c, [[23, -74], [33, -58], [hx, hy + 5]], era < 2 ? skin : theme, 6.5);
@@ -2788,8 +3438,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       } else if (kind === 0 || commander) {
         const handX = 28 + attack * 15, handY = options.holdBurger ? -53 : options.throwBowl ? -65 - Math.sin(Math.PI * clamp((this.endAge - 0.8) / 0.75, 0, 1)) * (this.reduced ? 0 : 35) : victory || commander && options.pose === 'victory' ? -108 : -65 - attack * 12 - (cheering ? gesture * 40 : 0);
         line(c, [[22, -74], [30 + attack * 7, -58], [handX, handY]], INK, 11); line(c, [[22, -74], [30 + attack * 7, -58], [handX, handY]], era < 2 ? skin : theme, 7);
-        c.save(); c.translate(handX, handY); c.rotate(victory ? -0.32 : commander ? -0.07 : -0.8 + attack * 1.7);
-        if (!options.mounted && !options.holdBurger && !options.throwBowl) this._weapon(c, era, side, commander); c.restore();
+        c.save(); c.translate(handX, handY); c.rotate(victory ? -0.32 : commander ? .26 : .18 + attack * 1.25);
+        if (options.recruit && era === 0) {
+          line(c,[[0,6],[0,-65]],WHITE,5);
+          for (const y of [-12,-24,-36]) line(c,[[-12,y+6],[0,y],[12,y+6]],WHITE,4);
+          poly(c,[[-12,-48],[0,-73],[12,-48]],WHITE,INK,1.5); oval(c,3,-56,2,2,INK);
+        } else if (!options.mounted && !options.holdBurger && !options.throwBowl) this._weapon(c, era, side, commander); c.restore();
         if (options.holdBurger) { c.save(); c.translate(handX + 8, handY - 5); c.scale(1.18, 0.40); burger(c, 0, 0, 1.1, -0.05); c.restore(); }
         oval(c, handX, handY, 5.5, 5.5, skin, INK, 1.5);
       } else {
@@ -3019,7 +3673,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       c.globalAlpha = 0.48; line(c, [[before.x, before.y], [point.x, point.y]], era === 4 ? '#a7eddd' : '#fff0bb', shot.kind === 2 ? 5 : 2.3); c.globalAlpha = 1;
       c.save(); c.translate(point.x, point.y); c.rotate(Math.atan2(point.y - before.y, point.x - before.x));
       if (shot.kind === 2 || shot.kind === 'turret' && shot.turretKind === 2) {
-        if (era < 3) { poly(c, [[-9, -5], [-4, -10], [6, -8], [10, 1], [4, 8], [-7, 7]], '#a6ad94', INK, 1.7); line(c, [[-4, -6], [4, -4]], '#d0d4b6', 1.5); }
+        if (era === 2) burger(c,0,0,.65,p*7);
+        else if (era < 3) { poly(c, [[-9, -5], [-4, -10], [6, -8], [10, 1], [4, 8], [-7, 7]], '#a6ad94', INK, 1.7); line(c, [[-4, -6], [4, -4]], '#d0d4b6', 1.5); }
         else if (era === 3) { round(c, -10, -5, 18, 10, 4, '#597263', INK, 1.5); poly(c, [[6, -5], [13, 0], [6, 5]], '#e4bd76', INK, 1); }
         else if (era === 5) { oval(c, 0, 0, 10, 8, '#d8c78b', INK, 1.5); line(c, [[-6, 0], [6, 0]], '#729e96', 2.5); }
         else if (era === 6) { oval(c, 0, 0, 10, 10, '#63796e', INK, 1.8); oval(c, -3, -4, 3, 3, '#a8b79e'); }
@@ -3040,12 +3695,22 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const t = clamp(fx.age / fx.life, 0, 1), fade = 1 - t;
         c.save(); c.globalAlpha = fade;
         if (fx.type === 'death') {
-          const fall = smooth(Math.min(1, fx.age / 0.6));
-          c.translate(fx.x, 1); c.rotate((fx.side ? 1 : -1) * fall * 1.35); c.scale(fx.side ? -1 : 1, 1);
+          const fall = smooth(Math.min(1,fx.age/([.66,.51,.8,.39,.44,.84,.55][fx.kind] + fx.era*.01)));
+          if (fx.bounty && fx.side) text(c,'+'+fx.bounty+' G',fx.x,-144-t*50,16,'#ffe295');
+          c.translate(fx.x + (fx.side ? 1 : -1)*fall*[12,24,8,31,48,6,18][fx.kind],
+            TRACK_Y[fx.kind]-Math.sin(fall*Math.PI)*[4,13,5,26,17,3,9][fx.kind]);
+          c.rotate((fx.side ? 1 : -1)*fall*(fx.kind===5 ? .48 : 1.35)); c.scale(fx.side ? -1 : 1, 1);
           this._figure(c, fx.unit, { dead: true, hideBar: true, time: engine.time });
           c.restore(); continue;
         }
-        if (fx.type === 'hit' || fx.type === 'baseHit') {
+        if (fx.type === 'heal') {
+          line(c,[[fx.fromX,-58],[fx.x,-73]],'#99ffc3',2);
+          text(c,'+'+Math.round(fx.amount),fx.x,-122-t*48,19,'#aaffbc');
+        } else if (fx.type === 'hit' || fx.type === 'baseHit') {
+          if (fx.type === 'baseHit') for (let i=0;i<8;i++) {
+            const dx = (rand(i+35)-.5)*t*220, dy = -69 - 170*t*rand(i+8) + 235*t*t;
+            if (dy<8) round(c,fx.x+dx,dy,9,6,1,i%2?'#b39465':'#6c6a60',INK,1);
+          }
           const y = fx.type === 'baseHit' ? -91 : -60;
           for (let i = 0; i < 6; i++) {
             const a = i * Math.PI / 3 + rand(finite(fx.id, 0) + i) * 0.7, r = 6 + t * 35;
@@ -3092,9 +3757,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         band.dataset.era=previewEra;band.firstElementChild.textContent=window.AT.ERAS[previewEra].name;
         band.querySelectorAll('i').forEach((item,i)=>item.classList.toggle('current',i===previewEra));
       }
-      const portrait = this.width < 720, available = portrait ? this.width * 0.94 : this.width * 0.52;
-      const scale = clamp(available / 440, 0.69, 1.56), left = portrait ? this.width * 0.03 : this.width * 0.47;
-      const ground = this.height * (portrait ? 0.86 : 0.83), gap = available / 4;
+      const short = this.height<=540 && this.width>=this.height*1.1;
+      const portrait = this.width < 761 && !short, available = portrait ? this.width*.94 : this.width*(short ? .46 : .52);
+      const scale = clamp(available / 440, .47, Math.min(1.56,this.height/324));
+      const left = portrait ? this.width*.03 : this.width*(short ? .535 : .47);
+      const ground = this.height * (portrait ? .88 : .83), gap = available / 4;
       for (let k = 0; k < 4; k++) {
         const x = left + gap * (k + 0.48), s = k === 3 ? scale * 1.12 : scale;
         c.save(); c.translate(x, ground + (k % 2 ? 3 : -5)); c.scale(s, s);
@@ -3155,7 +3822,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const scale = clamp(Math.min(region / 540, (this.height - 46) / 252), 0.61, 1.52);
       const ground = Math.min(this.height * (portrait ? 0.87 : 0.85), this.height - 48), loser = win ? 1 : 0;
       const baseX = left + region * (win ? 0.80 : 0.23), baseScale = scale * 0.92;
-      c.save(); c.translate(baseX, ground - 2); c.scale(baseScale, baseScale); this._ruins(c, eraOf(engine.sides[loser].era), loser); c.restore();
+      c.save(); c.translate(baseX, ground - 2); c.scale(baseScale, baseScale); if (!engine.sides[loser].hp) this._ruins(c, eraOf(engine.sides[loser].era), loser);
+      else this._flag(c,0,-145,loser,48,34,true); c.restore();
       if (win) {
         const positions = [0.13, 0.34, 0.54];
         for (let k = 0; k < 3; k++) {
@@ -3220,7 +3888,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
       for (const u of engine.units || []) {
         if (finite(u.hp, 1) <= 0) continue;
-        const x = pad + u.x * scale, y = h * (0.48 + finite(u.kind, 0) * 0.06);
+        const x = pad + u.x * scale, y = h * (0.39 + finite(u.lane, 0) * 0.045);
         oval(c, x, y, u.kind === 2 ? 2.9 : 2.2, u.kind === 2 ? 2.9 : 2.2, TEAM[u.side ? 1 : 0], '#e8dfb6', 0.5);
       }
       const viewX = pad + (this.camera.center - this.camera.span / 2) * scale, viewWidth = this.camera.span * scale;
@@ -3247,7 +3915,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     { name: 'modern',      tempo: 104, root: 62, bass: 38, timbre: 'keys',  color: 4200 },
     { name: 'future',      tempo: 110, root: 62, bass: 38, timbre: 'glass', color: 5600 }
   ];
-  // An original four-bar phrase. The same intervals recur in seven new instrumental settings.
+  // Each score has its own opening bar and answers the common four-bar theme.
+  const SIGNATURES = [
+    [0,null,3,0,null,7,null,3], [0,7,12,null,10,7,5,null], [0,1,4,7,null,8,7,4],
+    [0,3,7,10,8,null,5,3], [12,null,7,8,10,7,3,5], [0,0,null,3,5,null,7,10], [12,7,3,0,14,10,7,3]
+  ];
+  const ALARM = [0,0,7,6,0,0,10,7];
   const MOTIF = [0, null, 7, 10, null, 7, 3, null, 5, null, 3, 0, null, 2, 3, null,
     0, 7, 10, null, 12, null, 10, 7, 5, null, 3, 2, 0, null, 7, null];
   const BASS_STEPS = [0, -2, 3, -5];
@@ -3692,7 +4365,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         this._musicStep(this._step, Math.max(now + 0.004, this._nextStep));
         this._step = (this._step + 1) % MOTIF.length;
         if (this._step === 0) this._phrase = (this._phrase + 1) % 4;
-        this._nextStep += 30 / (THEMES[this._era].tempo + this._intensity * 4);
+        this._nextStep += 30 / (THEMES[this._era].tempo + this._intensity * 4 + (this._danger > .56 ? 18 : 0));
         scheduled++;
       }
     }
@@ -3738,7 +4411,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (!this._canPlay(channel)) return false;
       const now = this.ctx.currentTime;
       const side = e.side === 1 ? 1 : 0;
-      const kind = Number.isInteger(e.turretKind) ? clamp(e.turretKind, 0, 2) : Number.isInteger(e.kind) ? clamp(e.kind, 0, 2) : 0;
+      const kind = Number.isInteger(e.turretKind) ? clamp(e.turretKind, 0, 2) : Number.isInteger(e.kind) ? clamp(e.kind, 0, 6) : 0;
       const era = e.era === undefined ? this._era : eraIndex(e.era);
       const spatial = this._spatial(e.x, side);
       const focused = ACTION_EVENTS.has(type) || type === 'warning' || UI_EVENTS.has(type);
@@ -3906,7 +4579,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _purchase(kind, era, at, level, channel = 'game', tag = 'purchase') {
-      const root = 62 + [0, 3, 7][kind];
+      const root = 62 + [0,3,7,-5,10,-12,12][kind];
       this._noise(0.026, 0.028 * level, { at, channel, tag, frequency: 1750, endFrequency: 710, attack: 0.002 });
       [root, root + 7].forEach((n, i) => this._tone(midi(n), i ? 0.16 : 0.095, 0.068 * level, {
         at: at + i * 0.052, channel, tag, type: era === 6 ? 'sine' : 'triangle', attack: 0.004,
@@ -3973,7 +4646,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
     _musicStep(step, at) {
       const theme = THEMES[this._era];
-      const eighth = 30 / (theme.tempo + this._intensity * 4);
+      const eighth = 30 / (theme.tempo + this._intensity * 4 + (this._danger > .56 ? 18 : 0));
       const bar = Math.floor(step / 8);
       const beat = step % 8;
       const root = theme.bass + BASS_STEPS[bar];
@@ -3992,7 +4665,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           chord.forEach((n, i) => this._tone(midi(n), eighth * 2.8, 0.023, { at: at + i * 0.011, channel: 'music', type: this._era === 4 ? 'triangle' : 'sine', attack: 0.055, cutoff: theme.color, tag: 'chord' }));
         }
       }
-      const note = (answer ? RESPONSE : MOTIF)[step];
+      const note = this._danger > .56 ? ALARM[beat] + BASS_STEPS[bar] :
+        bar === 0 && !answer ? SIGNATURES[this._era][beat] : (answer ? RESPONSE : MOTIF)[step];
       if (note !== null) this._lead(midi(theme.root + note), at, note === 12 || step === 28 ? eighth * 1.6 : eighth * 0.88, theme, leadLevel);
       // Four phrases alternate call, response, ornament and a quieter cadence.
       if (this._era === 2 && (beat === 3 || beat === 7) && !answer) this._pluck(midi(root + 31 + (beat === 7 ? 5 : 0)), at, 0.032, 'music', 'lyre', eighth * 0.8);
@@ -4059,7 +4733,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const variation = 0.95 + this._random() * 0.1, velocity = 0.88 + this._random() * 0.12;
       const tone = (f, d, v, options = {}) => this._tone(f * variation, d, v * level * velocity, { at, pan, tag: 'attack', ...options });
       const noise = (d, v, options = {}) => this._noise(d, v * level * velocity, { at, pan, tag: 'attack', ...options });
-      if (era === 6) {
+      if (kind === 5) {
+        tone(136,.22,.11,{end:45,type:'triangle'});noise(.12,.07,{frequency:570,endFrequency:140});
+      } else if (kind === 4) {
+        tone(era===6?1440:610,.13,.05,{end:224});noise(.075,.045,{frequency:1300,endFrequency:640});
+      } else if (era === 6) {
         tone(kind === 1 ? 1250 : kind === 2 ? 460 : 690, kind === 2 ? 0.2 : 0.12, kind === 2 ? 0.075 : 0.058, { type: kind === 1 ? 'sine' : 'triangle', end: kind === 2 ? 110 : 420, cutoff: 1850, attack: 0.004 });
         tone(kind === 1 ? 2450 : 920, 0.07, 0.022, { end: 450, attack: 0.002 });
       } else if (era >= 4) {
@@ -4376,7 +5054,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
   AT.Audio = WarAudio;
 })(globalThis);
 
-/* @AT:APP — v1.3: classic command strip and the embedded original soundtrack. */
+/* @AT:APP — Age of Ted 2.0 */
 (function(g){
   'use strict';
   const AT=g.AT=g.AT||{},$=id=>document.getElementById(id);
@@ -4399,34 +5077,116 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     const canvas=$('battlefield'),minimap=$('minimap');
     const compactCommands=g.matchMedia?.('(max-width: 760px)');
     const settings=read('ageOfTed.sound.v1',{})||{};
-    const A={engine:new AT.Engine(freshSeed()),renderer:new AT.Renderer(canvas,images,minimap),audio:new AT.Audio(),mode:'menu',overlay:null,helpReturn:null,paused:false,turretKind:1,armoryTab:'turrets',armorySlot:0,commandTab:'units',feedback:[0,0,0],needsResize:false,lastTime:0,hudElapsed:0,bannerTime:0,toastTime:0,best:validBest(read('ageOfTed.best.v1',null)),volumes:{music:volume(settings.music,.34),sfx:volume(settings.sfx,.75)},result:null,resultSaved:false,finishLeft:0,musicImportBusy:false,musicCacheNote:'',musicIntent:0,pointers:new Map(),focusOrigin:null,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+    const A={engine:new AT.Engine(freshSeed()),renderer:new AT.Renderer(canvas,images,minimap),audio:new AT.Audio(),mode:'menu',overlay:null,helpReturn:null,paused:false,turretKind:1,armoryTab:'turrets',armorySlot:0,commandTab:'units',feedback:AT.CLASSES.map(()=>0),needsResize:false,lastTime:0,hudElapsed:0,bannerTime:0,toastTime:0,best:validBest(read('ageOfTed.best.v1',null)),volumes:{music:volume(settings.music,.34),sfx:volume(settings.sfx,.75)},result:null,resultSaved:false,finishLeft:0,musicImportBusy:false,musicCacheNote:'',musicIntent:0,pointers:new Map(),focusOrigin:null,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
     g.ageOfTed=A;
+    const progressKey='ageOfTed.progress.v1';
+    const progress=read(progressKey,{})||{};
+    const stamps=(ids,list)=>Array.isArray(ids)?[...new Set(ids.filter(i=>Number.isInteger(i)&&list[i]))]:[];
+    A.progress={campaign:stamps(progress.campaign,AT.MISSIONS),challenge:stamps(progress.challenge,AT.CHALLENGES),
+      survival:Number.isSafeInteger(progress.survival)&&progress.survival>0?progress.survival:0};
+    if(['easy','normal','hard'].includes(progress.difficulty))$('difficulty').value=progress.difficulty;
+    function saveProgress(){
+      A.progress.difficulty=$('difficulty').value; save(progressKey,A.progress);
+    }
+    const recruits=document.querySelector('.recruit-grid'), training=document.querySelector('.upgrade-grid');
+    for(const [k,unit] of AT.CLASSES.entries()){
+      const tile=document.createElement('button');
+      tile.type='button';tile.id='btn-unit-'+k;tile.className='unit-card';
+      tile.innerHTML='<span class="portrait-frame"><canvas aria-hidden="true" id="unit-face-'+k+'"></canvas></span>'+
+        '<span class="unit-copy"><span class="unit-person">'+unit.name+' <kbd>'+ (k+1) +'</kbd></span>'+
+        '<strong id="unit-title-'+k+'"></strong><span id="unit-role-'+k+'" class="unit-role">'+unit.role+'</span>'+
+        '<span class="unit-price"><svg aria-hidden="true"><use href="#i-coin"/></svg><b id="unit-cost-'+k+'"></b></span></span>';
+      recruits.append(tile);
+      const btn=document.createElement('button');btn.type='button';btn.id='btn-upgrade-'+k;btn.className='upgrade-card';
+      btn.innerHTML='<span class="upgrade-copy"><span class="upgrade-heading"><strong>'+unit.name+'</strong>'+
+        '<span id="upgrade-level-'+k+'" class="level-chip"></span></span><span class="card-note">'+unit.role+'</span>'+
+        '<b id="upgrade-cost-'+k+'" class="shop-cost"></b></span>';
+      training.append(btn);
+    }
+    function portrait(pic,kind,era,full=false){
+      pic.width=full?200:140;pic.height=full?220:132;
+      const ctx=pic.getContext('2d');
+      ctx.translate(pic.width/2,full?207:199);
+      const size=full?1:kind===3?1.47:kind===6?1.28:kind===4?1.36:1.14;
+      ctx.scale(size,size);
+      A.renderer._figure(ctx,{id:100+kind,side:0,kind,era,anim:'idle',attackAge:10,hp:1,maxHp:1},
+        {time:0,hideBar:true,showFinger:kind===1});
+    }
     function eraSkin(index){
-      const shell=$('app');
-      if(shell.dataset.century===String(index)&&shell.querySelectorAll('.portrait-frame canvas').length===3)return;
-      shell.dataset.century=index;
-      const art=[0,1,5,2,6,3,4][index];
-      for(let k=0;k<3;k++){
-        const photo=$('unit-face-'+k);
-        if(!photo?.naturalWidth)continue;
-        const holder=photo.parentElement;
-        const pic=holder.querySelector('canvas')||document.createElement('canvas');
-        pic.width=120;pic.height=122;pic.setAttribute('aria-hidden','true');
-        const ctx=pic.getContext('2d');ctx.translate(60,38);
-        A.renderer._headwear(ctx,art,0,k,0,false,false);
-        const width=82*photo.naturalWidth/photo.naturalHeight;
-        ctx.drawImage(photo,-width/2,0,width,82);
-        A.renderer._headwear(ctx,art,0,k,0,false,true);holder.append(pic);
+      if($('app').dataset.century===String(index))return;
+      $('app').dataset.century=index;
+      AT.CLASSES.forEach((_,k)=>portrait($('unit-face-'+k),k,index));
+    }
+    const books={campaign:'Kampagne',challenge:'Herausforderungen',lexicon:'Einheitenlexikon',research:'Forschung',survival:'Überleben'};
+    const numerals=['I','II','III','IV','V','VI','VII'];
+    function openAtlas(book){
+      if(A.mode!=='menu'||A.overlay||!books[book])return;
+      A.focusOrigin=document.activeElement;A.overlay='atlas';A.book=book;
+      const missions=book==='campaign'?AT.MISSIONS:book==='challenge'?AT.CHALLENGES:null;
+      const index=missions?Math.max(0,missions.findIndex((_,i)=>!A.progress[book].includes(i))):0;
+      const tabs=$('atlas-tabs');tabs.replaceChildren();
+      (missions || AT.ERAS).forEach((item,i)=>{
+        const btn=document.createElement('button');btn.type='button';
+        btn.textContent=missions?String(i+1).padStart(2,'0'):numerals[i];
+        const cleared=missions&&A.progress[book].includes(i);
+        btn.classList.toggle('won',!!cleared);
+        btn.title=(item.title||item.name)+(cleared?' · Gewonnen':'');btn.setAttribute('aria-label',btn.title);
+        btn.addEventListener('click',()=>atlasPage(i));tabs.append(btn);
+      });
+      show('atlas-tabs',book!=='survival');text('atlas-title',books[book]);
+      show('atlas-start',!!missions||book==='survival');
+      show('atlas',true);atlasPage(index);focusPanel('atlas');syncHUD();
+    }
+    function atlasPage(i){
+      const book=A.book, list=book==='campaign'?AT.MISSIONS:book==='challenge'?AT.CHALLENGES:null;
+      A.page=i;
+      [...$('atlas-tabs').children].forEach((b,n)=>b.setAttribute('aria-pressed',String(i===n)));
+      const detail=$('atlas-detail'),m=list?.[i],era=m?.era??i,e=AT.ERAS[era];
+      text('atlas-tag',list?A.progress[book].length+' / '+list.length+' GEWONNEN':book==='survival'?'REKORD · WELLE '+A.progress.survival:'EPOCHE '+numerals[era]+' / VII');
+      if(book==='survival'){
+        detail.innerHTML='<h3>Die Schlange am Fressnapf</h3><p>Jede Welle erhält Nachschub. Alle zwei Wellen wird Teds Armee moderner. Ab Welle 13 steigen Leben und Schaden weiter.</p><p class="goal">Deine Basis muss so lange wie möglich stehen. Die Gegnerstärke bestimmt die Pausen zwischen den Wellen. Teds Lager bleibt geschützt. Wie weit kommst du?</p>';
+        text('atlas-start','Erste Welle starten');return;
+      }
+      if(m){
+        const opponent=AT.TED_TACTICS.find(t=>t.id===m.tactic);
+        const gold=m.budget||Math.round((AT.BALANCE.startingGold+(m.grant||0))*e.price);
+        detail.innerHTML='<div class="brief"><canvas aria-hidden="true"></canvas><div><strong>'+e.name+' · '+(i+1)+' / '+list.length+'</strong>'+
+          '<h3>'+m.title+'</h3>'+m.story+'</div></div><p class="goal">'+AT.objective(m)+'</p>'+
+          '<p>'+gold+' Gold · '+(m.budget?'Feste Garnison':opponent.name+' · '+$('difficulty').selectedOptions[0].textContent)+'</p>';
+        portrait(detail.querySelector('canvas'),m.ally??(m.bosses?5:[0,3,4,2,6,5,1][i%7]),era,true);
+        text('atlas-start',A.progress[book].includes(i)?'Erneut spielen':'Mission starten');return;
+      }
+      let html='<h3>'+e.name+'</h3><p>'+e.feature+' '+e.innovation+'</p>';
+      if(book==='lexicon'){
+        html+='<div class="roster">';
+        AT.CLASSES.forEach((unit,k)=>{
+          const a=A.engine._unitStats(k,era,0);
+          const counters=AT.COUNTERS[k].map(n=>AT.CLASSES[n].role).join(', ');
+          html+='<article class="unit-entry"><canvas aria-hidden="true"></canvas><div><b>'+e.unitNames[k]+' · '+a.cost+' G</b>'+
+            unit.role+' · '+a.maxHp+' LP · '+a.damage+' Schaden · '+a.range+' Reichweite<br>'+unit.description+
+            '<span>+45 % gegen '+counters+'</span></div></article>';
+        });
+        detail.innerHTML=html+'</div>';
+        detail.querySelectorAll('canvas').forEach((pic,k)=>portrait(pic,k,era,true));
+      }else{
+        html+='<p class="goal">'+e.income.toFixed(1)+' Gold/s · '+(e.evolutionCost?e.evolutionCost+' EP bis '+AT.ERAS[era+1].name:'Letzte Epoche')+'</p>'+
+          '<p><strong>'+e.specialName+' · '+e.specialCost+' EP · '+e.specialCooldown+' s</strong><br>'+e.specialDescription+'</p>';
+        for(const [kind,t] of AT.TOWERS[era].entries()){
+          html+='<div class="tech"><strong>'+e.turretNames[kind]+' · '+Math.round(t.cost*e.price)+' Gold</strong><br>'+
+            Math.round(t.damage*e.power)+' Schaden alle '+t.period+' s · Reichweite '+t.range+' · '+t.description+'</div>';
+        }
+        for(const key of ['logistics','studies']){
+          const investment=A.engine.investmentInfo(key);
+          html+='<div class="tech"><strong>'+investment.name+' · '+Math.round((key==='logistics'?105:95)*e.price)+' Gold ab Stufe 1</strong><br>'+investment.description+'</div>';
+        }
+        detail.innerHTML=html+'<div class="tech"><strong>Training · zwei Stufen pro Klasse</strong><br>Jede Stufe gibt neuen Truppen 25 % mehr Leben und Schaden. Alle Verbesserungen gelten bis zum Ende des Gefechts.</div>';
       }
     }
     Object.assign(A,{start,recruit,evolve,special,openArmory,selectArmoryTab,selectArmorySlot,selectTurretKind,buyTurret,buySlot,sellTurret,upgrade,openHelp,closeOverlay,pause:setPause,menu:goMenu,setView,zoom,previewSound,setMusicMode,importOriginalMusic,finish,selectCommandTab,openTurretKind,quickUpgrade});
     A.audio.setMuted(settings.muted===true);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);
-    const embeddedHash=AT.ORIGINAL_MUSIC?.sha256||null;
-    // @AT:ORIGINAL-DEFAULT — the newly supplied track becomes the default once.
-    if(embeddedHash&&settings.embeddedMusicHash!==embeddedHash&&settings.mode!=='off')A.audio.setMusicMode?.('original');
-    else if(['original','own','off'].includes(settings.mode))A.audio.setMusicMode?.(settings.mode);
+    // Keep the user's soundtrack choice. The era score is the first-run default.
+    A.audio.setMusicMode?.(['original','own','off'].includes(settings.mode)?settings.mode:'own');
     saveSound();
-    for(let k=0;k<3;k++){const p=$('unit-face-'+k);if(p){p.src=AT.ASSETS[AT.CLASSES[k].asset];p.alt=AT.CLASSES[k].name;}text('unit-role-'+k,AT.CLASSES[k].role);}
     document.querySelectorAll('img[data-asset]').forEach(img=>{const key=img.dataset.asset;if(AT.ASSETS[key])img.src=AT.ASSETS[key];});
     function freshSeed(){try{const a=new Uint32Array(1);g.crypto.getRandomValues(a);return a[0]||1;}catch{return(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;}}
     function running(){return A.mode==='play'&&A.engine.phase==='playing'&&!A.paused&&A.overlay!=='help'&&!document.hidden;}
@@ -4436,26 +5196,30 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function turretsActive(slot){return armoryActive()&&A.armoryTab==='turrets'&&(slot===undefined||slot===A.armorySlot);}
     function trainingActive(){return armoryActive()&&A.armoryTab==='training';}
     function sound(event){A.audio.event(event);}
-    function closePanels(){for(const id of ['menu','help','armory','pause','results'])show(id,false);}
+    function closePanels(){for(const id of ['menu','help','armory','pause','results','atlas'])show(id,false);}
     function focusPanel(id){const n=$(id);if(!n)return;n.focus({preventScroll:true});n.scrollTop=0;const inner=n.querySelector('[data-dialog-scroll]');if(inner)inner.scrollTop=0;}
     function returnFocus(){if(A.paused)$('btn-resume')?.focus({preventScroll:true});else if(A.mode==='menu')$('btn-start')?.focus({preventScroll:true});else if(A.mode==='result')$('btn-again')?.focus({preventScroll:true});else if(A.overlay==='armory')$('btn-armory-close')?.focus({preventScroll:true});else $('btn-pause')?.focus({preventScroll:true});}
     function notify(message,duration=2.6){text('toast',message);show('toast',true);A.toastTime=duration;}
     function syncPause(){const paused=A.mode==='menu'||A.paused||A.overlay==='help'||document.hidden;document.body.dataset.paused=String(paused);A.audio.setPaused(paused);}
     function clearPointers(){for(const id of A.pointers.keys()){try{canvas.releasePointerCapture(id);}catch{}}A.pointers.clear();}
-    function start(chosenSeed){
+    function start(chosenSeed,options){
+      const config=options || (A.mode==='menu'?{mode:'skirmish'}:A.engine.options);
+      const difficulty=$('difficulty').value;
       const nextSeed=Number.isInteger(chosenSeed)?chosenSeed:A.mode==='menu'?A.engine.seed:freshSeed();
-      A.audio.unlock();A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.engine=new AT.Engine(nextSeed);A.chronicle=['00:00 · Beide Lager beginnen in der Steinzeit.'];A.mode='play';A.overlay=null;A.helpReturn=null;A.paused=false;A.turretKind=1;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback=[0,0,0];A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
-      A.renderer.reset();A.renderer.setView('front',A.engine);A.engine.start();A.audio.setPaused(false);A.audio.startMusic(0);drainEvents();syncHUD();syncPause();notify(A.engine.tactic?A.engine.tactic.name+': '+A.engine.tactic.hint:'Tippe auf die Figuren, um Truppen zu kaufen.',5);$('btn-unit-0')?.focus({preventScroll:true});
+      A.audio.unlock();A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.engine=new AT.Engine(nextSeed,{...config,difficulty});
+      const first=A.engine.sides[0].era;
+      A.chronicle=['00:00 · '+(A.engine.mission?.title||'Einzelgefecht')+' · '+AT.ERAS[first].name];A.mode='play';A.overlay=null;A.helpReturn=null;A.paused=false;A.turretKind=1;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback.fill(0);A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
+      A.renderer.reset();A.autoView=true;A.renderer.setView(A.renderer.width>=1100?'overview':'front',A.engine);A.engine.start();A.audio.setPaused(false);A.audio.startMusic(first);drainEvents();syncHUD();syncPause();if(!A.engine.mission)notify(A.engine.tactic.name+' · Trupps antippen oder 1–7 drücken',2.8);$('btn-unit-0')?.focus({preventScroll:true});
     }
     function reject(info){notify(info?.reason||'Dafür fehlt noch Nachschub.');sound({type:'error'});syncHUD();}
     function recruit(kind){if(!active())return false;const info=A.engine.unitInfo(kind);if(!A.engine.recruit(kind)){reject(info);return false;}A.feedback[kind]=.34;sound({type:'purchase',side:0,kind,era:A.engine.sides[0].era,x:AT.WORLD.spawnX[0]});drainEvents();syncHUD();return true;}
-    function evolve(){if(!active())return false;const info=A.engine.evolutionInfo();if(!A.engine.evolve()){reject({reason:info.maxEra?'Die Zukunft ist bereits erreicht.':'Noch '+integer(info.remaining)+' EP bis zur nächsten Epoche.'});return false;}drainEvents();syncHUD();return true;}
+    function evolve(){if(!active())return false;const info=A.engine.evolutionInfo();if(!A.engine.evolve()){reject(info);return false;}drainEvents();syncHUD();return true;}
     function special(){if(!active())return false;const info=A.engine.specialInfo();if(!A.engine.special()){reject(info);return false;}drainEvents();syncHUD();return true;}
     function openArmory(slot){
       if(!active())return false;
       if(Number.isInteger(slot)&&slot>=0&&slot<4)A.armorySlot=slot;
       const installed=A.engine.sides[0].turrets[A.armorySlot];if(installed)A.turretKind=installed.kind;
-      A.focusOrigin=$('btn-defense');A.overlay='armory';A.armoryTab='turrets';A.commandTab='turrets';show('armory',true);clearPointers();A.renderer.setView('player',A.engine);A.renderer.selectTurret?.(A.armorySlot,A.engine);syncPause();syncHUD();sound({type:'click'});focusPanel('armory');return true;
+      A.focusOrigin=document.activeElement;A.returnTab=A.commandTab;A.returnCamera=A.renderer.getCamera();A.overlay='armory';A.armoryTab='turrets';A.commandTab='turrets';show('armory',true);clearPointers();A.renderer.setView('player',A.engine);A.renderer.selectTurret?.(A.armorySlot,A.engine);syncPause();syncHUD();sound({type:'click'});focusPanel('armory');return true;
     }
     // @AT:CLASSIC-COMMANDS — all four groups on desktop; one selected group on phones.
     function selectCommandTab(tab,focus=false){
@@ -4471,7 +5235,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       selectTurretKind(kind);return true;
     }
     function quickUpgrade(kind){
-      if(!categoryActive('upgrades')||!Number.isInteger(kind)||kind<0||kind>2)return false;
+      if(!categoryActive('upgrades')||!Number.isInteger(kind)||!AT.CLASSES[kind])return false;
       const info=A.engine.upgradeInfo(kind);if(!A.engine.upgrade(kind)){reject(info);return false;}
       drainEvents();syncHUD();return true;
     }
@@ -4499,13 +5263,20 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(A.overlay==='help'||!['menu','play'].includes(A.mode))return;A.focusOrigin=document.activeElement;A.helpReturn=A.overlay==='armory'?'armory':null;if(A.helpReturn)show('armory',false);A.overlay='help';show('pause',false);show('help',true);clearPointers();syncPause();syncHUD();sound({type:'click'});focusPanel('help');
     }
     function closeOverlay(){
-      if(!A.overlay)return;const old=A.overlay;show(old,false);if(old==='armory')A.renderer.selectTurret?.(null,A.engine);A.overlay=old==='help'?A.helpReturn:null;A.helpReturn=null;if(A.overlay)show(A.overlay,true);show('pause',A.paused&&A.mode==='play');syncPause();syncHUD();sound({type:'click'});const origin=A.focusOrigin;A.focusOrigin=null;if(A.paused)returnFocus();else if(origin&&!origin.disabled&&origin.getClientRects().length)origin.focus({preventScroll:true});else returnFocus();
+      if(!A.overlay)return;const old=A.overlay;show(old,false);if(old==='armory'){
+        A.renderer.selectTurret?.(null,A.engine);A.commandTab=A.returnTab||'units';
+        if(A.returnCamera&&A.renderer.getCamera().mode==='player'){
+          if(A.returnCamera.mode==='manual')A.renderer.camera={...A.returnCamera};
+          else A.renderer.setView(A.returnCamera.mode,A.engine);
+        }
+        A.returnCamera=null;
+      }A.overlay=old==='help'?A.helpReturn:null;A.helpReturn=null;if(A.overlay)show(A.overlay,true);show('pause',A.paused&&A.mode==='play');syncPause();syncHUD();sound({type:'click'});const origin=A.focusOrigin;A.focusOrigin=null;if(A.paused)returnFocus();else if(origin&&!origin.disabled&&origin.getClientRects().length)origin.focus({preventScroll:true});else returnFocus();
     }
     function setPause(value){
       if(A.mode!=='play'||A.engine.phase!=='playing')return;A.paused=!!value;if(!A.paused)A.audio.unlock();clearPointers();show('pause',A.paused&&A.overlay!=='help');A.lastTime=performance.now();syncPause();syncHUD();sound({type:A.paused?'pause':'resume'});if(A.overlay!=='help'){if(A.paused)focusPanel('pause');else if(A.overlay==='armory')focusPanel('armory');else returnFocus();}
     }
     function goMenu(){
-      A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.mode='menu';A.paused=false;A.overlay=null;A.helpReturn=null;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback=[0,0,0];A.result=null;A.resultSaved=false;A.engine=new AT.Engine(freshSeed());A.finishLeft=0;show('btn-skip-finish',false);A.bannerTime=0;A.toastTime=0;clearPointers();A.renderer.reset();closePanels();show('menu',true);show('era-banner',false);show('toast',false);syncPause();syncHUD();$('btn-start')?.focus({preventScroll:true});
+      A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.mode='menu';A.paused=false;A.overlay=null;A.helpReturn=null;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback.fill(0);A.result=null;A.resultSaved=false;A.engine=new AT.Engine(freshSeed());A.finishLeft=0;show('btn-skip-finish',false);A.bannerTime=0;A.toastTime=0;clearPointers();A.renderer.reset();closePanels();show('menu',true);show('era-banner',false);show('toast',false);syncPause();syncHUD();$('btn-start')?.focus({preventScroll:true});
     }
     // @AT:FINALE — the simulation ends immediately; only the presentation continues.
     function beginFinish(){
@@ -4525,18 +5296,57 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for(const note of [...A.chronicle,clock(r.time)+' · '+(isWin?'Sieg':r.winner===1?'Niederlage':'Waffenstillstand')]){
         const li=document.createElement('li');li.textContent=note;rows.append(li);
       }
-      log.append(head,rows);$('result-tactic').after(log);
-      if(isWin&&(!A.best||r.time<A.best.time)){A.best={time:r.time,seed:r.seed,kills:r.kills,era:r.playerEra};save('ageOfTed.best.v1',A.best);}
+      const ledger=document.createElement('table');
+      ledger.id='ledger';
+      ledger.innerHTML='<caption>Produktionskosten · Aufträge und Gold</caption><thead><tr><th>Trupp</th><th>Du</th><th>Ted</th></tr></thead>';
+      const accounting=ledger.createTBody();
+      const entry=(label,format)=>{
+        const row=accounting.insertRow();
+        const title=document.createElement('th');title.scope='row';title.textContent=label;row.append(title);
+        for(const s of A.engine.sides)row.insertCell().textContent=format(s.stats);
+      };
+      for(const [kind,unit] of AT.CLASSES.entries()){
+        const costs=s=>s.production[kind];
+        if(A.engine.sides.some(s=>costs(s.stats).count))
+          entry(unit.name,s=>costs(s).count+' × · '+costs(s).cost+' G');
+      }
+      entry('Ausbau & Türme',s=>(s.goldSpent-s.production.reduce((sum,p)=>sum+p.cost,0))+' G');
+      entry('Kopfgeld',s=>'+'+s.bounty+' G');
+      entry('Rückgaben',s=>'+'+s.refunds+' G');
+      entry('EP verbraucht',s=>s.xpSpent);
+      log.append(head,rows,ledger);$('result-tactic').after(log);
+      if(isWin&&r.mode==='skirmish'&&(!A.best||r.time<A.best.time)){A.best={time:r.time,seed:r.seed,kills:r.kills,era:r.playerEra};save('ageOfTed.best.v1',A.best);}
       text('result-title',isWin?'DER SNACK GEHÖRT DIR.':r.winner===1?'TED HAT ÜBERNOMMEN.':'WAFFENSTILLSTAND.');
       text('result-subtitle',isWin?'Teds Futterfestung ist gefallen. Martin sichert den letzten Burger.':r.winner===1?'Ted besetzt das Vorratslager und legt seine Pfote auf den letzten Snack.':'Beide Seiten sammeln ihre verstreute Ausrüstung ein.');
       text('result-tactic',r.tacticName?'Besiegter Plan: '+r.tacticName:'');if(r.winner!==0)text('result-tactic',r.tacticName?'Teds Plan: '+r.tacticName:'');
       text('result-time',clock(r.time));text('result-era',AT.ERAS[r.playerEra]?.name||'Steinzeit');text('result-kills',integer(r.kills));text('result-health',Math.round(clamp(Number(r.playerHp)||0,0,1)*100)+' %');text('result-best',A.best?'Deine schnellste Eroberung: '+clock(A.best.time):'Dein erster Sieg schreibt Geschichte.');
+      const index=A.engine.options.index;
+      if(isWin&&['campaign','challenge'].includes(r.mode)&&!A.progress[r.mode].includes(index)){
+        A.progress[r.mode].push(index); saveProgress();
+      }
+      if(r.mode==='survival'){
+        A.progress.survival=Math.max(A.progress.survival,r.wave);saveProgress();
+        text('result-title','WELLE '+r.wave+' ERREICHT');
+        text('result-subtitle','Die Küche schließt. Ted stellt sich gleich wieder an.');
+        text('result-best','Dein Rekord · Welle '+A.progress.survival);
+        text('result-tactic','Überleben');
+      }else if(A.engine.mission){
+        text('result-title',isWin?'ZIEL ERREICHT':'AUFTRAG GESCHEITERT');
+        text('result-subtitle',r.outcome);
+        text('result-tactic',A.engine.mission.title+' · '+AT.ERAS[A.engine.mission.era].name);
+        text('result-best',A.progress[r.mode].length+' / '+(r.mode==='campaign'?AT.MISSIONS:AT.CHALLENGES).length+' gewonnen');
+      }
+      show('btn-next',isWin&&r.mode==='campaign'&&index+1<AT.MISSIONS.length);
+      text('btn-again',A.engine.mission?'Erneut spielen':'Noch eine Schlacht');
       A.renderer.setView(isWin?'enemy':'player',A.engine);syncPause();syncHUD();focusPanel('results');
     }
     function drainEvents(){
       for(const event of A.engine.takeEvents()){
         A.renderer.onEvent(event);A.audio.event(event);
-        if(event.type==='evolve'){
+        if(event.type==='strategy'||event.type==='wave'){
+          const message=event.type==='strategy'?'Ted wechselt zu '+event.name:'Welle '+event.wave+' · '+event.size+' Gegner';
+          A.chronicle.push(clock(event.time)+' · '+message);notify(message,2);
+        }else if(event.type==='evolve'){
           const era=AT.ERAS[event.era];
           A.chronicle.push(clock(A.engine.time)+' · '+(event.side===0?'Dein Lager':'Teds Lager')+' → '+era.name);
           if(event.side===0){A.audio.setEra(event.era);text('era-banner-title',era?.name||'Neue Epoche');text('era-banner-subtitle',era.unitNames[0]+' · '+era.specialName);show('era-banner',true);A.bannerTime=2.4;}
@@ -4547,8 +5357,22 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function setMeter(id,value){const n=$(id);if(!n)return;n.max=1;n.value=clamp(Number(value)||0,0,1);n.setAttribute('aria-valuetext',Math.round(n.value*100)+' Prozent');}
     function syncHUD(){
       const e=A.engine,p=e.sides[0],enemy=e.sides[1],on=active();
-      const tactic=e.tactic;
-      text('tactic-name',tactic?.name||'Ted schmiedet einen Plan');text('tactic-hint',tactic?.hint||'');text('pause-tactic',tactic?tactic.name+' · '+tactic.description:'');
+      const tactic=AT.TED_TACTICS.find(t=>t.id===e.strategy)||e.tactic;
+      text('campaign-score',A.progress.campaign.length+' / '+AT.MISSIONS.length);
+      text('objective',e.objectiveStatus());show('objective',!!e.mission);
+      text('income','+'+e.income().toFixed(1)+' G/s');
+      text('gold-rate','+'+e.income().toFixed(1)+'/s');
+      $('gold').parentElement.title='Gold pro Sekunde inklusive Ausbau und Aufholbonus. Kopfgeld bisher '+p.stats.bounty+' G.';
+      $('enemy-name').title=tactic.name+' · '+tactic.description;
+      text('enemy-name',e.mission&&!['destroy','budget'].includes(e.mission.goal)?'Ted · geschützt':'Ted');
+      disabled('btn-workshop',!categoryActive('upgrades'));
+      for(const key of ['logistics','studies']){
+        const a=e.investmentInfo(key),btn=$('invest-'+key);
+        const label=a.name+' · '+a.level+'/2<small>'+a.description+'</small>'+(a.level>=2?'Maximum':e.mission?.budget?'Gesperrt':a.cost+' Gold');
+        if(btn.innerHTML!==label)btn.innerHTML=label;
+        btn.disabled=!trainingActive()||!a.available;btn.title=a.reason||a.description;
+      }
+      text('tactic-name',tactic?.name||'Ted schmiedet einen Plan');text('tactic-hint',tactic?.hint||'');text('pause-tactic',e.mission?e.mission.title+' · '+AT.objective(e.mission):tactic.name+' · '+tactic.description);
       $('enemy-name')?.setAttribute('aria-label',tactic?tactic.name+'. '+tactic.description:'Ted');
       if(document.body.dataset.mode!==A.mode||document.body.dataset.panel!==(A.overlay||''))A.needsResize=true;
       document.body.dataset.mode=A.mode;document.body.dataset.era=AT.ERAS[p.era].theme;document.body.dataset.panel=A.overlay||'';
@@ -4564,39 +5388,43 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       eraSkin(p.era);text('gold',integer(p.gold));text('xp',integer(p.xp));text('battle-time',clock(e.time));text('player-era',AT.ERAS[p.era].name);text('enemy-era',AT.ERAS[enemy.era].name);
       text('player-hp',Math.ceil(Math.max(0,p.hp))+'/'+Math.ceil(p.maxHp));text('enemy-hp',Math.ceil(Math.max(0,enemy.hp))+'/'+Math.ceil(enemy.maxHp));setMeter('player-health',p.hp/p.maxHp);setMeter('enemy-health',enemy.hp/enemy.maxHp);
       $('player-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,p.hp))+' von '+Math.ceil(p.maxHp)+' Lebenspunkten');$('enemy-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,enemy.hp))+' von '+Math.ceil(enemy.maxHp)+' Lebenspunkten');
-      for(let k=0;k<3;k++){
+      for(let k=0;k<AT.CLASSES.length;k++){
         const info=e.unitInfo(k),equipment=info.name.replace(AT.CLASSES[k].name,'').replace(/^\s*[-–]\s*|\s*[-–]\s*$/g,'').trim();text('unit-title-'+k,equipment||info.name);text('unit-cost-'+k,integer(info.cost));text('unit-role-'+k,AT.CLASSES[k].role);disabled('btn-unit-'+k,!categoryActive('units')||!info.available);
         $('btn-unit-'+k)?.setAttribute('aria-label',AT.CLASSES[k].name+' rekrutieren: '+info.name+', '+integer(info.cost)+' Gold'+(!info.available&&info.reason?'. '+info.reason:''));
         $('btn-unit-'+k)?.classList.toggle('is-purchased',A.feedback[k]>0);
         const upgradeInfo=e.upgradeInfo(k);text('upgrade-level-'+k,upgradeInfo.level+' / '+upgradeInfo.maxLevel);text('upgrade-cost-'+k,upgradeInfo.level>=upgradeInfo.maxLevel?'Maximum':integer(upgradeInfo.cost)+' Gold');disabled('btn-upgrade-'+k,!trainingActive()||!upgradeInfo.available);
+        $('btn-unit-'+k).title=(k+1)+' · '+info.name+' · '+info.cost+' Gold · '+info.training.toFixed(1)+' s\n'+
+          info.hp+' LP · '+info.damage+' Schaden · Reichweite '+info.range+'\n'+AT.CLASSES[k].description+' '+info.reason;
+        if(k>=AT.BALANCE.turrets.length)continue;
         const quickTower=e.turretInfo(A.armorySlot,0,k);
         text('quick-tower-cost-'+k,integer(quickTower.grossCost)+' G');
         disabled('btn-tower-kind-'+k,!categoryActive('turrets'));
         $('btn-tower-kind-'+k)?.setAttribute('aria-label',AT.ERAS[p.era].turretNames[k]+'. Turmplatz wählen; Neubau '+integer(quickTower.grossCost)+' Gold.');
-        text('quick-upgrade-level-'+k,upgradeInfo.level+'/'+upgradeInfo.maxLevel);
-        text('quick-upgrade-cost-'+k,upgradeInfo.level>=upgradeInfo.maxLevel?'Max.':integer(upgradeInfo.cost)+' G');
-        disabled('btn-quick-upgrade-'+k,!categoryActive('upgrades')||!upgradeInfo.available);
-        $('btn-quick-upgrade-'+k)?.setAttribute('aria-label',AT.CLASSES[k].name+' verbessern. '+upgradeInfo.description+' '+(upgradeInfo.level>=upgradeInfo.maxLevel?'Maximum erreicht.':'Kosten: '+integer(upgradeInfo.cost)+' Gold.'));
+        $('btn-tower-kind-'+k).title=quickTower.name+' · '+quickTower.description;
         disabled('turret-kind-'+k,!turretsActive());$('turret-kind-'+k)?.setAttribute('aria-pressed',String(A.turretKind===k));
       }
       for(let slot=0;slot<4;slot++){
         const info=e.turretInfo(slot,0,A.turretKind),place=e.turretSlotInfo(slot),installed=p.turrets[slot];
         const selected=A.armorySlot===slot;show('armory-slot-panel-'+slot,selected);disabled('armory-slot-'+slot,!turretsActive());
         $('armory-slot-'+slot)?.setAttribute('aria-selected',String(selected));$('armory-slot-'+slot)?.setAttribute('tabindex',selected?'0':'-1');
-        const slotLabel=installed?AT.CLASSES[installed.kind].name:place.unlocked?'Frei':'Gesperrt';text('armory-slot-label-'+slot,slotLabel);
+        const slotLabel=installed?AT.CLASSES[installed.kind].name+' '+installed.level:place.unlocked?'Frei':'Gesperrt';text('armory-slot-label-'+slot,slotLabel);
         $('armory-slot-'+slot)?.setAttribute('aria-label','Platz '+(slot+1)+': '+slotLabel+(installed?', '+AT.ERAS[installed.era].name:''));
-        text('turret-title-'+slot,installed?AT.ERAS[installed.era].turretNames[installed.kind]:'Platz '+(slot+1)+' · '+info.name);
-        const current=installed&&installed.era===p.era&&installed.kind===A.turretKind;
-        text('turret-cost-'+slot,current?'Bereits gebaut':({build:'Bauen',upgrade:'Aufrüsten',replace:'Ersetzen'}[info.mode]||'Bauen')+' · '+integer(info.cost)+' Gold');
+        text('turret-title-'+slot,info.name+(installed?' · '+(info.mode==='reinforce'?'Stufe '+installed.level:'statt '+AT.ERAS[installed.era].turretNames[installed.kind]):''));
+        const current=info.mode==='reinforce'&&installed.level>=3;
+        const price=info.refund>info.grossCost?'+'+(info.refund-info.grossCost):integer(info.cost);
+        text('turret-cost-'+slot,current?'Stufe 3 · Maximum':({build:'Bauen',reinforce:'Stufe '+info.level,upgrade:'Modernisieren',replace:'Ersetzen'}[info.mode]||'Bauen')+' · '+price+' Gold');
         disabled('btn-turret-'+slot,!turretsActive(slot)||!info.available);show('btn-turret-'+slot,place.unlocked);$('btn-turret-'+slot)?.setAttribute('aria-label',info.name+' für '+integer(info.cost)+' Gold'+(info.refund>0?', nach '+integer(info.refund)+' Gold Rückgabe für das alte Geschütz.':'.'));
         show('btn-slot-'+slot,!place.unlocked);text('slot-cost-'+slot,integer(place.cost)+' Gold');disabled('btn-slot-'+slot,!turretsActive(slot)||!place.available);
         show('btn-sell-'+slot,!!installed);text('sell-value-'+slot,'+'+integer(installed?Math.floor(installed.value*.5):0)+' Gold');disabled('btn-sell-'+slot,!turretsActive(slot)||!installed);
       }
-      const selectedInfo=e.turretInfo(A.armorySlot,0,A.turretKind),selectedPlace=e.turretSlotInfo(A.armorySlot),installed=p.turrets[A.armorySlot];
-      text('turret-selection-note',AT.ERAS[p.era].turretNames[A.turretKind]+' · '+['Stark vor deinem Lager.','Schnell und mit großer Reichweite.','Langsam, aber mit Flächenschaden.'][A.turretKind]);
-      text('armory-action-note',!selectedPlace.unlocked?(selectedPlace.available?'Erst den Platz öffnen, dann ein Geschütz bauen.':selectedPlace.reason||'Öffne zuerst den vorherigen Platz.'):selectedInfo.available?(selectedInfo.refund?'Austauschpreis inklusive '+integer(selectedInfo.refund)+' Gold Rückgabe.':'Die Besatzung verteidigt dein Lager selbstständig.'):installed&&installed.era===p.era&&installed.kind===A.turretKind?'Dieser Turm ist auf dem aktuellen Stand.':selectedInfo.reason||'Wähle deine Besatzung.');
+      const selectedInfo=e.turretInfo(A.armorySlot,0,A.turretKind),selectedPlace=e.turretSlotInfo(A.armorySlot);
+      text('turret-selection-note',selectedInfo.name+' · '+selectedInfo.damage+' Schaden alle '+selectedInfo.period.toFixed(2)+' s · Reichweite '+selectedInfo.range+'. '+selectedInfo.description);
+      text('armory-action-note',!selectedPlace.unlocked?(selectedPlace.available?'Öffne den Platz vor dem Bau.':selectedPlace.reason):
+        selectedInfo.reason||(selectedInfo.refund?'Preis inklusive '+selectedInfo.refund+' Gold Rückgabe.':'Pro Ausbaustufe +25 % Schaden und 7 % kürzere Ladezeit.'));
       const evo=e.evolutionInfo(),sp=e.specialInfo();
-      text('evolve-name',evo.maxEra?'Zukunft':evo.name);text('evolve-cost',evo.maxEra?'Erreicht':integer(evo.cost)+' EP');setMeter('evolve-progress',evo.maxEra?1:p.xp/evo.cost);disabled('btn-evolve',!categoryActive('specials')||!evo.available);
+      $('btn-evolve').title=evo.reason||('Weiter nach '+evo.name+' · '+evo.cost+' EP');
+      $('btn-special').title=sp.description+' '+sp.reason;
+      text('evolve-name',e.mission?.noEvolution?'Labor':evo.maxEra?'Zukunft':evo.name);text('evolve-cost',e.mission?.noEvolution?'Gesperrt':evo.maxEra?'Erreicht':integer(evo.cost)+' EP');setMeter('evolve-progress',evo.maxEra?1:p.xp/evo.cost);disabled('btn-evolve',!categoryActive('specials')||!evo.available);
       text('xp-detail',evo.maxEra?'Erfahrung für Spezialangriffe':integer(evo.remaining)+' EP bis '+evo.name);
       text('special-name',sp.name);text('special-cost',integer(sp.cost)+' EP');text('special-countdown',sp.cooldown>0?Math.ceil(sp.cooldown)+' s':sp.available?'Bereit':p.xp<sp.cost?'EP fehlen':'Kein Ziel');disabled('btn-special',!categoryActive('specials')||!sp.available);
       $('btn-special')?.classList.toggle('is-ready',on&&sp.available);$('btn-evolve')?.classList.toggle('is-ready',on&&evo.available);
@@ -4610,6 +5438,15 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       for(const which of ['music','sfx']){const input=$(which+'-volume');if(input&&document.activeElement!==input)input.value=Math.round(A.volumes[which]*100);text(which+'-value',Math.round(A.volumes[which]*100)+' %');}
       syncMusicControls();
       text('queue-count',p.queue.length+'/3');
+      show('small-queue',!!p.queue.length);
+      const express=e.expressInfo();
+      show('btn-express',!!p.queue.length);disabled('btn-express',!on||!express.available);
+      if(p.queue.length){
+        const btn=$('btn-express');btn.dataset.order=express.id;
+        text('btn-express',AT.CLASSES[p.queue[0].kind].name+' sofort · '+express.cost+' EP');
+        btn.title=express.name+' sofort einsetzen. '+(express.reason||'Diese EP fehlen danach für die Evolution.');
+      }
+      text('small-queue',p.queue.map((q,i)=>AT.CLASSES[q.kind].name+(i?'':' '+q.remaining.toFixed(1)+' s')).join(' › '));
       const q=$('queue-list');if(q){const output=p.queue.length?p.queue.map((u,i)=>'<div class="queue-slot" role="listitem"><span>'+safe(AT.CLASSES[u.kind].name)+'</span><small>'+(i===0?Math.max(0,u.remaining).toFixed(1)+' s':'Wartet')+'</small><progress max="1" value="'+clamp(1-u.remaining/u.total,0,1)+'" aria-label="Ausbildung von '+safe(AT.CLASSES[u.kind].name)+'"></progress></div>').join(''):'<span class="queue-empty">Bereit für Nachschub</span>';if(q.innerHTML!==output)q.innerHTML=output;}
       text('best-time',A.best?'Bestzeit · '+clock(A.best.time):'Dein erster Sieg wartet.');
     }
@@ -4617,10 +5454,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(!running())return;
       const e=A.engine,p=e.sides[0],fighters=e.units.filter(u=>u.hp>0&&u.attackAge<.65).length;
       const nearBase=e.units.filter(u=>u.side===1&&u.hp>0&&u.x<430).length;
-      const intensity=clamp(fighters/9+e.shots.length/18,0,1),danger=clamp((1-p.hp/p.maxHp)*.65+nearBase*.13,0,1);
+      const intensity=clamp(fighters/9+e.shots.length/18,0,1),danger=clamp((1-p.hp/p.maxHp)*.88+nearBase*.16,0,1);
       A.audio.setBattleState?.({intensity,danger,camera:A.renderer.getCamera()});
     }
-    function setView(mode){if(!running())return;A.renderer.setView(mode,A.engine);clearPointers();sound({type:'click'});syncHUD();}
+    function setView(mode){if(!running())return;A.autoView=false;A.returnCamera=null;A.renderer.setView(mode,A.engine);clearPointers();sound({type:'click'});syncHUD();}
     function zoom(factor){if(!running())return;const r=canvas.getBoundingClientRect();A.renderer.zoomAt(factor,r.left+r.width/2);syncHUD();}
     function saveSound(){save('ageOfTed.sound.v1',{...A.volumes,muted:A.audio.muted,mode:A.audio.musicMode||'own',embeddedMusicHash:AT.ORIGINAL_MUSIC?.sha256||null});}
     function setVolume(which,event){A.audio.unlock();A.volumes[which]=clamp(Number(event.target.value)/100||0,0,1);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);saveSound();syncHUD();}
@@ -4641,7 +5478,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       else if(mode==='original'&&status==='ready')note='Glorious Morning · Waterflame';
       else if(mode==='original'&&status==='idle')note='Originaldatei geladen. Sie wird beim Start vorbereitet.';
       else if(!has)note='Eigener Mix aktiv. Ergänze die Original-MP3 von Waterflame.';
-      else note='Eigener Mix aktiv. Die Originaldatei ist geladen.';
+      else note='Epochenmusik aktiv. Bei Gefahr wechselt die Melodie und das Tempo steigt.';
       text('music-source-note',note);
       text('music-cache-note',A.musicCacheNote);show('music-cache-note',!!A.musicCacheNote);
     }
@@ -4683,10 +5520,45 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       A.musicCacheNote='Nur auf diesem Gerät gespeichert.';syncHUD();
     }
     const bind=(id,handler)=>$(id)?.addEventListener('click',handler);
+    // A long touch inspects the same purchase as a mouse hover. It must not also order it.
+    let hold=null, inspected=null;
+    const deck=document.querySelector('.command-deck');
+    const cancelHold=()=>{clearTimeout(hold);hold=null;};
+    deck.addEventListener('pointerdown',ev=>{
+      cancelHold();inspected=null;
+      const button=ev.target.closest('button[title]');
+      if(ev.pointerType!=='touch'||!button||!active())return;
+      hold=setTimeout(()=>{inspected=button;notify(button.title,4);},480);
+    },true);
+    for(const event of ['pointerup','pointercancel','pointerleave'])deck.addEventListener(event,cancelHold);
+    deck.addEventListener('click',ev=>{
+      if(inspected&&inspected===ev.target.closest('button')&&ev.detail){ev.stopPropagation();ev.preventDefault();}
+      inspected=null;
+    },true);
+    for(const book of Object.keys(books))bind('btn-'+book,()=>openAtlas(book));
+    bind('atlas-close',closeOverlay);
+    bind('atlas-start',()=>{if(A.overlay==='atlas'&&['campaign','challenge','survival'].includes(A.book))start(undefined,{mode:A.book,index:A.page});});
+    bind('btn-next',()=>{if(A.mode==='result'&&A.result?.victory&&A.result.mode==='campaign')start(undefined,{mode:'campaign',index:A.engine.options.index+1});});
+    $('difficulty').addEventListener('change',saveProgress);
+    const expressButton=$('btn-express');
+    let pressedOrder;
+    expressButton.addEventListener('pointerdown',()=>{pressedOrder=Number(expressButton.dataset.order);});
+    bind('btn-express',ev=>{
+      if(!active())return;
+      const id=ev.detail?pressedOrder:Number(expressButton.dataset.order);
+      if(A.engine.express(0,id)){drainEvents();syncHUD();}
+      else reject({reason:'Der Auftrag wurde bereits abgeschlossen.'});
+    });
+    bind('btn-workshop',()=>{if(categoryActive('upgrades')&&openArmory())selectArmoryTab('training');});
+    for(const key of ['logistics','studies'])bind('invest-'+key,()=>{
+      if(trainingActive()&&A.engine.invest(key)){drainEvents();syncHUD();}
+    });
     bind('btn-start',()=>{if(A.mode==='menu'&&!A.overlay)start();});bind('btn-again',()=>{if(A.mode==='result')start();});bind('btn-restart',()=>{if(A.mode==='play'&&A.paused)start();});bind('btn-menu',()=>{if(A.mode==='play'&&A.paused)goMenu();});bind('btn-results-menu',()=>{if(A.mode==='result')goMenu();});
-    for(let k=0;k<3;k++){
-      bind('btn-unit-'+k,()=>{if(categoryActive('units'))recruit(k);});bind('btn-upgrade-'+k,()=>upgrade(k));bind('turret-kind-'+k,()=>selectTurretKind(k));
-      bind('btn-tower-kind-'+k,()=>openTurretKind(k));bind('btn-quick-upgrade-'+k,()=>quickUpgrade(k));
+    for(let k=0;k<AT.CLASSES.length;k++){
+      bind('btn-unit-'+k,()=>{if(categoryActive('units'))recruit(k);});bind('btn-upgrade-'+k,()=>upgrade(k));
+      if(k>=AT.BALANCE.turrets.length)continue;
+      bind('turret-kind-'+k,()=>selectTurretKind(k));
+      bind('btn-tower-kind-'+k,()=>openTurretKind(k));
     }
     for(const tab of ['units','turrets','specials','upgrades'])bind('command-tab-'+tab,()=>selectCommandTab(tab));
     for(let slot=0;slot<4;slot++){bind('btn-turret-'+slot,()=>buyTurret(slot));bind('btn-slot-'+slot,()=>buySlot(slot));bind('btn-sell-'+slot,()=>sellTurret(slot));}
@@ -4742,27 +5614,35 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         if(['btn-armory-turrets','btn-armory-training'].includes(id)){ev.preventDefault();selectArmoryTab(['turrets','training'][move(id==='btn-armory-turrets'?0:1,2)],true);return;}
         if(/^armory-slot-[0-3]$/.test(id)&&turretsActive()){ev.preventDefault();selectArmorySlot(move(Number(id.slice(-1)),4),true);return;}
       }
-      const modal=A.overlay==='help'?'help':A.paused?'pause':A.mode==='result'?'results':null;
+      const modal=A.overlay==='atlas'?'atlas':A.overlay==='help'?'help':A.paused?'pause':A.mode==='result'?'results':null;
       if(ev.key==='Tab'&&modal){const list=[...$(modal).querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]')].filter(n=>!n.hidden&&n.getClientRects().length);if(list.length){const first=list[0],last=list[list.length-1];if(ev.shiftKey&&(document.activeElement===first||!list.includes(document.activeElement))){ev.preventDefault();last.focus();return;}if(!ev.shiftKey&&(document.activeElement===last||!list.includes(document.activeElement))){ev.preventDefault();first.focus();return;}}}
       if(ev.ctrlKey||ev.metaKey||ev.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))return;
       if((/^(BUTTON|A)$/.test(ev.target.tagName)||ev.target.getAttribute?.('role')==='button')&&[' ','Enter'].includes(ev.key))return;
       if(ev.repeat)return;
       if(ev.key==='Escape'){if(A.overlay==='help'){ev.preventDefault();closeOverlay();}else if(A.paused){ev.preventDefault();setPause(false);}else if(A.overlay){ev.preventDefault();closeOverlay();}else if(A.mode==='play'){ev.preventDefault();setPause(true);}return;}
       if(ev.key===' '&&A.mode==='play'&&A.overlay!=='help'){ev.preventDefault();setPause(!A.paused);return;}
-      if(!active())return;const key=ev.key.toLowerCase();if(['1','2','3'].includes(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();openArmory();}
+      if(!active())return;const key=ev.key.toLowerCase();if(/^[1-7]$/.test(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();openArmory();}
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&A.mode==='play')setPause(true);syncPause();A.lastTime=performance.now();clearPointers();});
     g.addEventListener('pagehide',()=>{if(A.mode==='play')setPause(true);A.audio.setPaused(true);clearPointers();});
-    const resize=()=>{clearPointers();A.renderer.resize();A.needsResize=false;};if(g.ResizeObserver){const observer=new g.ResizeObserver(resize);observer.observe(canvas);observer.observe(minimap);}g.addEventListener('resize',resize);
+    const resize=()=>{
+      clearPointers();A.renderer.resize();
+      if(A.mode==='play'&&A.autoView&&!A.overlay&&A.renderer.getCamera().mode!=='manual'){
+        const mode=A.renderer.width>=1100?'overview':'front';
+        if(mode!==A.renderer.getCamera().mode)A.renderer.setView(mode,A.engine);
+      }
+      A.needsResize=false;
+    };if(g.ResizeObserver){const observer=new g.ResizeObserver(resize);observer.observe(canvas);observer.observe(minimap);}g.addEventListener('resize',resize);
     compactCommands?.addEventListener?.('change',()=>{clearPointers();A.needsResize=true;syncHUD();});
     const reduced=g.matchMedia?.('(prefers-reduced-motion: reduce)');reduced?.addEventListener?.('change',ev=>{A.reducedMotion=ev.matches;});
     function frame(now){
       const dt=clamp((now-(A.lastTime||now))/1000,0,.05);A.lastTime=now;const frozen=A.paused||A.overlay==='help'||document.hidden;
       if(A.needsResize)resize();
-      if(running()){A.engine.step(dt);drainEvents();if(A.engine.phase==='ended')beginFinish();}
+      if(running()){A.engine.step(dt);drainEvents();}
+      if(A.mode==='play'&&A.engine.phase==='ended')beginFinish();
       if(A.mode==='finishing'&&!frozen){A.finishLeft-=dt;if(A.finishLeft<=0)finish();}
       if(!frozen){if(A.toastTime>0){A.toastTime-=dt;if(A.toastTime<=0)show('toast',false);}if(A.bannerTime>0){A.bannerTime-=dt;if(A.bannerTime<=0)show('era-banner',false);}}
-      for(let k=0;k<3;k++)if(A.feedback[k]>0){A.feedback[k]=Math.max(0,A.feedback[k]-dt);if(!A.feedback[k])$('btn-unit-'+k)?.classList.remove('is-purchased');}
+      for(let k=0;k<AT.CLASSES.length;k++)if(A.feedback[k]>0){A.feedback[k]=Math.max(0,A.feedback[k]-dt);if(!A.feedback[k])$('btn-unit-'+k)?.classList.remove('is-purchased');}
       A.hudElapsed+=dt;if(A.hudElapsed>=.1){A.hudElapsed=0;syncHUD();updateBattleMix();}A.audio.update(dt);A.renderer.draw(A.engine,{dt,paused:frozen,mode:A.mode,reducedMotion:A.reducedMotion});g.requestAnimationFrame(frame);
     }
     closePanels();show('menu',true);A.renderer.resize();syncPause();syncHUD();disabled('btn-start',false);g.requestAnimationFrame(frame);restoreOriginalMusic().catch(()=>{});

@@ -240,6 +240,29 @@ export function briefing(i) {
     c.ellipse(295 + Math.sin(j) * 176, 87 + Math.cos(j) * 88, 68 + j * 4, 22 + j * 3, j * 0.6, 0, 7);
     c.stroke();
   }
+  // Landmark symbols follow the map projection, including the return to the supply crates.
+  c.fillStyle = '#525947';
+  c.strokeStyle = '#525947';
+  for (let j = 0; j < ch.goals.length; j++) {
+    const q = ch.goals[j],
+      u = x(q.z),
+      v = y(q.x);
+    if (i === 3 || i === 4 || i === 5 || i === 7 || i === 9 || i === 11) {
+      c.fillRect(u - 15, v - 14, 30, 23);
+      c.strokeRect(u - 19, v - 18, 38, 31);
+      if (q.mode === 'mg' || q.mode === 'flak') c.fillRect(u, v - 4, 49, 6);
+    }
+    if (i === 2) {
+      c.fillRect(u - 17, v - 9, 34, 18);
+      c.strokeRect(u - 22, v - 14, 44, 28);
+    }
+  }
+  if (i === 6) {
+    c.lineWidth = 12;
+    c.beginPath();
+    for (let j = 0; j <= 408; j++) c.lineTo(x(-488 - j), y(Math.sin((j / 408) * Math.PI * 4) * -13));
+    c.stroke();
+  }
   c.strokeStyle = '#943e29';
   c.lineWidth = 4;
   c.setLineDash([9, 6]);

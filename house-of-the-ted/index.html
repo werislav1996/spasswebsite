@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05090b">
-<title>HOUSE OF THE TED · Nassfutter Studios</title>
+<title>HOUSE OF THE TED · Arcade Horror Deluxe · Nassfutter Studios</title>
 <link rel="icon" href="../assets/cast/ted.webp">
 <link rel="preload" as="image" href="factory.webp">
 <link rel="stylesheet" href="cabinet.css">
@@ -19,13 +19,16 @@
     <div id="mast">
       <div class="studio"><i></i>Nassfutter Studios<i></i></div>
       <h1><canvas id="logo" width="1180" height="760">HOUSE OF THE TED</canvas></h1>
+      <div class="edition">Arcade Horror Deluxe</div>
       <button id="start" data-do="solo"><span class="target"></span><span id="prompt">Zum Starten schiessen</span></button>
     </div>
     <footer>
       <nav>
         <button data-do="solo" class="primary">1 Spieler</button>
         <button data-do="duo">2 Spieler</button>
-        <button data-do="select">Kapitelauswahl</button>
+        <button data-do="select">Fallakten</button>
+        <button data-do="rush">Boss-Rush</button>
+        <button data-do="archive">Kreaturen</button>
         <button data-do="scores">High Scores</button>
         <button data-do="options">Optionen</button>
         <a href="../index.html">Zurück</a>
@@ -53,10 +56,13 @@
 <script src="../last-boarding/effects96.js"></script>
 <script src="casebook.js"></script>
 <script src="voices.js"></script>
+<script src="intercom.js"></script>
 <script>if(location.protocol==="file:")document.write('<script src="local-face.js"><\/script>');</script>
 <script src="sound.js"></script>
+<script src="scenery.js"></script>
 <script src="factory.js"></script>
 <script src="creatures.js"></script>
+<script src="bosses.js"></script>
 <script src="director.js"></script>
 <script src="display.js"></script>
 <script src="cabinet.js"></script>

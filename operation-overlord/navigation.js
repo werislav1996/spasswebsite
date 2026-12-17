@@ -19,7 +19,17 @@ export function navigation(open) {
   const x = (i) => (i % W) * pitch + left,
     z = (i) => Math.floor(i / W) * pitch + origin;
   function clear(a, b, u, v) {
-    const steps = Math.max(1, Math.ceil(Math.hypot(u - a, v - b) * 6));
+    const length = Math.hypot(u - a, v - b);
+    const steps = Math.max(1, Math.ceil(length * 6));
+    // A long shortcut can graze a jamb before its first regular sample. Check
+    // both ends more closely, including the final approach to a waypoint.
+    if (length > 1) {
+      for (const offset of [0.03, 0.09]) {
+        const dx = ((u - a) * offset) / length,
+          dz = ((v - b) * offset) / length;
+        if (!open(a + dx, b + dz) || !open(u - dx, v - dz)) return false;
+      }
+    }
     for (let j = 1; j <= steps; j++)
       if (!open(a + ((u - a) * j) / steps, b + ((v - b) * j) / steps)) return false;
     return true;

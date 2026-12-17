@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 210" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="grass" x2="0" y2="1"><stop stop-color="#cbeb85"/><stop offset="1" stop-color="#8ad66d"/></linearGradient>
+    <pattern id="dots" width="31" height="27" patternUnits="userSpaceOnUse">
+      <path d="m4 3 3 3 3-4M20 17l3 3 1-2" stroke="#5dac60" stroke-width="2" fill="none"/>
+    </pattern>
+    <g id="fir" stroke="#246755" stroke-linejoin="round" stroke-width="2">
+      <ellipse rx="11" ry="4" fill="#326e55" opacity=".26" stroke="none"/>
+      <path d="M0 0v-10" stroke-width="4"/><path d="m0-28 10 22h-20Z" fill="#279569"/><path d="m0-28 5 11h-10Z" fill="#6cc76e" stroke="none"/>
+    </g>
+    <g id="peak" stroke="#466475" stroke-width="2.4" stroke-linejoin="round">
+      <path d="M0-47 29-2H-29Z" fill="#83a0aa"/><path d="M0-47 29-2H6Z" fill="#648094" stroke="none"/>
+      <path d="m0-47 13 20-9-3-4 5-5-5-8 3Z" fill="#fffae7"/>
+    </g>
+    <g id="house" stroke="#714a38" stroke-width="2.2" stroke-linejoin="round">
+      <path d="M-12-15h24V0h-24Z" fill="#ffdf99"/><path d="M-16-14 0-28l16 14Z" fill="#ed6236"/>
+      <path d="M-3 0v-9h6v9" fill="#90503b"/><path d="M7-23v-5" stroke-width="5"/>
+    </g>
+  </defs>
+  <path fill="url(#grass)" d="M0 0h500v210H0z"/><path fill="url(#dots)" opacity=".44" d="M0 0h500v210H0z"/>
+  <path d="M-10 116 136 55 210 70 369-14M63-10l26 83 82 126M357 146l163-78" stroke="#f6edb9" fill="none" stroke-width="7"/>
+  <path d="M-5 8Q38-3 88 8T164 5Q204 0 210 48T245 93Q307 64 326 97T280 151Q242 159 247 214" fill="none" stroke="#6eb77d" stroke-width="40"/>
+  <path d="M-5 8Q38-3 88 8T164 5Q204 0 210 48T245 93Q307 64 326 97T280 151Q242 159 247 214" fill="none" stroke="#ffedb7" stroke-width="34"/>
+  <path d="M-5 8Q38-3 88 8T164 5Q204 0 210 48T245 93Q307 64 326 97T280 151Q242 159 247 214" fill="none" stroke="#4fc9d7" stroke-width="26"/>
+  <path d="M215 97Q222 55 270 78T316 121Q277 160 241 141T215 97" fill="#4fc9d7"/>
+  <path d="M268 92h11m-4 6h18m-8 35h14m13-27h9m-98-25h11M58 17h15M16 6h11" stroke="#caf7ec" stroke-width="3" stroke-linecap="round"/>
+  <use href="#peak" x="315" y="38"/><use href="#peak" x="345" y="26"/>
+  <use href="#peak" x="457" y="55"/><use href="#peak" x="483" y="63"/>
+  <use href="#peak" x="417" y="210"/><use href="#peak" x="383" y="221"/>
+  <use href="#fir" x="32" y="78"/><use href="#fir" x="16" y="90"/><use href="#fir" x="59" y="59"/>
+  <use href="#fir" x="163" y="49"/><use href="#fir" x="145" y="46"/>
+  <use href="#fir" x="127" y="151"/><use href="#fir" x="105" y="170"/><use href="#fir" x="118" y="179"/>
+  <use href="#fir" x="344" y="79"/><use href="#fir" x="363" y="89"/>
+  <use href="#fir" x="452" y="185"/><use href="#fir" x="476" y="180"/>
+  <use href="#house" x="34" y="199"/><use href="#house" x="64" y="200"/>
+  <use href="#house" x="115" y="58"/><use href="#house" x="145" y="202"/>
+  <use href="#house" x="381" y="124"/><use href="#house" x="410" y="108"/>
+</svg>

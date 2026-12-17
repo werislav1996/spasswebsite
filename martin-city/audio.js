@@ -196,6 +196,10 @@ class Sound{
      case 'rattle':play('clunk',.4);play('wood',.42,{wait:.1});break;
      case 'cock':this.texture(2700,.15,.1);break;
      case 'dispatch':this.note(430,860,.19,.13,'triangle');break;
+     case 'meow':
+       this.note(510,941,.145,.10,'triangle');this.note(940,389,.32,.085,'triangle',.13);
+       this.note(1020,785,.31,.025,'sine',.15);break;
+     case 'trafficHorn':this.note(287,282,.17,.064,'sawtooth');this.note(351,345,.21,.048,'triangle',.21);break;
      case 'horn':{
        const f=this.heavy?167:this.bike?548:384;
        this.note(f,f*.987,.32,.15,'sawtooth');this.note(f*1.25,f*1.24,.34,.14,'triangle');break
@@ -324,7 +328,12 @@ class Sound{
    this.road=now+3.25;
    const near=s.cars.find(v=>v.active&&v.traffic&&v.speed>30&&MC.distance(s.player,v)<430);
    if(near)this.scene.play('pass',.26*gain,{x:(near.x-s.player.x)/480,y:(near.y-s.player.y)/480});
-   switch(s.oldTown?(s.player.y>870?'Hafen':'Altstadt'):MC.district(s.player)){
+   switch(s.oldTown?(s.player.y>870?'Hafen':'Altstadt'):MC.Life.area(s)){
+     case 'Clubmeile':this.note(82,65,.23,.062*gain,'sine');this.note(65,61,.26,.05*gain,'triangle',.41);break;
+     case 'Bankenviertel':this.note(988,990,.14,.027*gain);this.note(740,732,.19,.028*gain,'sine',.15);break;
+     case 'Flughafen':this.texture(225,.10*gain,1.4,.42,.5);break;
+     case 'Nassfutter-Industriepark':this.scene.play('clink',.12*gain);this.texture(534,.055*gain,.49,.08);break;
+     case 'Zürichsee-Promenade':this.scene.play('water',.24*gain);this.scene.play('bird',.12*gain);break;
      case 'Altstadt':
        if(Math.abs(s.player.y-560)<185){this.note(940,940,.25,.045*gain,'sine');this.note(745,745,.37,.038*gain,'sine',.19)}
        else this.scene.play('bird',.098*gain,{variant:.18});break;
@@ -336,7 +345,7 @@ class Sound{
      case 'Sihlauen':this.scene.play('water',.135*gain);this.scene.play('bird',.16*gain,{variant:.42});break;
      case 'Rosenhang':this.note(524,523,.57,.044*gain);this.note(658,655,.6,.03*gain,'sine',.38);break;
      case 'Messepark':this.note(178,129,.35,.032*gain,'triangle');this.note(265,226,.25,.045*gain,'triangle',.46);break;
-     case 'Markt':this.scene.play('clink',.09*gain,{variant:.32});this.scene.play('bird',.072*gain);break;
+     case 'Downtown':case 'Markt':this.scene.play('clink',.09*gain,{variant:.32});this.scene.play('bird',.072*gain);break;
      case 'Werkhof':
        this.scene.play('clink',.14*gain,{room:.55,variant:.18});
        this.scene.play('clunk',.13*gain,{wait:.39});break;
@@ -376,6 +385,13 @@ class Sound{
      return
    }
    if(i%4===0)this.note(105,34,.21,.28,'sine',0,true);
+   if(program===1){
+     // Nassfutter FM: alternating bass and clipped organ answering the station ident.
+     if([0,3,5,7].includes(n))tone([1,0,0,1.5,0,2,0,1.125][n],.23,.146);
+     if(n===2||n===6){this.texture(2400,.043,.12,.012,.8,true);tone(3,.11,.037,'square')}
+     if(n===1||n===4||n===7)for(const ratio of [4,4.75,6])tone(ratio*(i<16?1:.75),.16,.033,'triangle');
+     return
+   }
    if(program===4){
      // Gleis 7: clipped syncopation, rail clatter and octave bass.
      if(i%2)this.texture(5400,.067,.076,.008,1.5,true);

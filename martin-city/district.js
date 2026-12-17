@@ -59,7 +59,7 @@ root.installDistrict=function(MC){
    if(s.serviceStop||s.vault)return 'Einen Moment bitte.';
    if(['classic','returnCar'].includes(s.mission.phase))return 'Bring zuerst den Oldtimer zurück.';
    if(s.tour)return 'Schliess den Ausflug ab oder beende ihn im Pausenmenü.';
-   if(s.night?.active||s.work||s.outing||s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
+   if(s.call||s.night?.active||s.work||s.outing||s.job||s.contract||s.passenger||s.bag||s.criminals.length||s.stunt)return 'Schliesse zuerst den laufenden Auftrag ab.';
    return ''
  }
  function label(s){

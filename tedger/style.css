@@ -119,4 +119,67 @@ small,.kicker{text-transform:uppercase;font-size:12px;font-weight:950;letter-spa
   #message{top:70px}#effect{top:105px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* Seven modes in four rows keep the animated crossing visible. */
+#modes{grid-template-columns:1fr 1fr;gap:clamp(9px,1.65vh,18px) clamp(9px,1vw,18px)}
+#modes,#extras{width:96%}
+#extras{grid-template-columns:1fr 1fr}
+#choices .tile{justify-content:center;gap:.42em;white-space:nowrap;font-size:clamp(14px,min(1.42vw,2.55vh),24px)}
+#choices .tile.primary{grid-column:1/-1;justify-content:flex-start;padding-inline:6%;font-size:clamp(19px,min(2.1vw,3.61vh),33px);height:clamp(57px,9.17vh,93px)}
+.tile.primary span{display:flex;align-items:center;gap:.7em}
+.tile em{font-style:normal;font-size:.49em;background:var(--ink);color:#fff5d3;border-radius:2em;padding:.34em .72em;letter-spacing:.02em}
+#choices #extras .tile{font-size:clamp(13px,min(1.22vw,2.1vh),21px);background:#d4f7ef;box-shadow:inset 0 -4px #92d4ca,0 4px var(--ink)}
+#choices .tile[data-do=fish] .art{width:1.77em}
+.level time{min-width:4.4em;font-variant-numeric:tabular-nums;text-align:right;color:#1a6b68;font-size:.84em}
+#card.atlas{width:min(94vw,615px);padding:clamp(14px,2.6vh,28px)}
+.atlas h2{margin-bottom:.4em}
+.atlas h3{margin:.7em 0 .34em;font-size:clamp(19px,3.45vh,28px);letter-spacing:-.045em;line-height:1.07}
+.atlas p{font-size:14px;margin:6px 0 12px}
+.mapstats{display:flex;align-items:center;justify-content:center;gap:18px;color:#166866;font-size:16px}
+.landscape{position:relative;width:100%;aspect-ratio:500/210;border:3px solid var(--ink);border-radius:18px;background:#ace784 url(map.svg) center/100% 100%;box-shadow:inset 0 -5px #19385e24}
+.trail{position:absolute;inset:0;width:100%;height:100%;stroke:#2d5063;stroke-dasharray:4 10;stroke-width:4}
+.pin{position:absolute;translate:-50% -50%;padding:0 0 2px;width:clamp(29px,7.8vw,42px);aspect-ratio:1;background:var(--cream);border-radius:50%;border:3px solid var(--ink);box-shadow:0 3px var(--ink);font-size:clamp(14px,3.7vw,20px);font-weight:1000}
+.pin.won{background:#55dfb4}
+.pin[aria-pressed=true]{background:var(--sun);box-shadow:0 3px var(--ink),0 0 0 5px white;scale:1.12;z-index:1}
+.atlas .flat{display:inline-flex;margin:13px 8px 0;font-size:14px}
+#toast{position:absolute;bottom:14%;left:50%;transform:translateX(-50%);max-width:89%;width:max-content;text-align:center;pointer-events:none;border-radius:18px;background:var(--sun);color:var(--ink);padding:7px 16px;border:2px solid var(--ink);box-shadow:0 3px var(--ink);font-weight:950}
+#progress{position:relative}
+#progress b{position:absolute;top:0;width:2px;height:100%;background:var(--cream)}
+#progress i{transition:width .14s}
+@media(max-aspect-ratio:5/4) and (min-aspect-ratio:4/5){
+  #choices .tile{font-size:clamp(13px,1.81vw,21px)}
+  #choices #extras .tile{font-size:clamp(12px,1.67vw,19px)}
+}
+@media(max-aspect-ratio:4/5){
+  #choices #modes,#choices #extras{width:min(92%,49vh);gap:clamp(8px,1.15vh,14px)}
+  #choices .tile{font-size:clamp(13px,min(4vw,2.43vh),22px)}
+  #choices .tile.primary{font-size:clamp(17px,min(5.25vw,3vh),28px);height:clamp(44px,7.1vh,80px)}
+  #choices #extras .tile{font-size:clamp(12px,min(3.7vw,2vh),18px)}
+  #help{bottom:46vh}
+  #toast{bottom:30%;font-size:13px}
+}
+@media(max-width:480px) {
+  #card{padding:18px 13px 22px}
+  .level{font-size:14px;padding:8px 7px;gap:4px}
+  .level .paws{gap:0}
+  .stats{gap:6px}.stats b{font-size:13px}
+  #timer{white-space:nowrap}
+  .location{flex:1;max-width:none}
+  .location small{letter-spacing:0;font-size:clamp(7px,2.25vw,9px)}
+  #card.atlas{padding:14px 10px}
+  .landscape{aspect-ratio:1.97}
+}
+@media(max-width:359px) {
+  .location,.stats{padding-inline:6px}
+  .location{font-size:12px}
+  .stats{gap:4px}
+  .stats b{font-size:12px}
+  .stats svg{width:14px}
+}
+@media(max-height:580px) and (min-aspect-ratio:4/5) {
+  #choices #modes,#choices #extras{width:96%;gap:2vh 1.6vh}
+  #choices .tile,#choices #extras .tile{font-size:clamp(11px,3.29vh,17px)}
+  #choices .tile.primary{font-size:clamp(13px,4.3vh,21px);height:12.7vh}
+  #toast{font-size:12px;bottom:19%}
+  .atlas .landscape{width:min(100%,78vh);margin:auto}
+}
 

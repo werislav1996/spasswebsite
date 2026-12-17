@@ -105,14 +105,14 @@ root.installCombat=function(MC){
    g.emit('rival',o);disturb(s,o)
  }
  function disturb(s,p){
-   for(const v of s.pedestrians)if(!v.down&&distance(v,p)<240)v.startle={...pos(p),at:s.time+.08};
+   for(const v of s.pedestrians)if(!v.down&&!v.inside&&!(v.watchUntil>s.time)&&distance(v,p)<240)v.startle={...pos(p),at:s.time+.08};
    for(const v of s.cars)if(v.active&&v.traffic&&distance(v,p)<154)v.brakeAt=Math.max(v.brakeAt||0,.65)
  }
  function shoot(g,i,dt){
    const s=g.s,p=s.player,item=gear[s.selected],c=g.currentCar();
    s.cool=Math.max(0,s.cool-dt);
    if(c&&(i.horn||!item.id&&i.shortHorn)&&!(s.hornAt>s.time)){
-     s.hornAt=s.time+.55;g.emit('horn');s.siren=.83;MC.Encounters.horn(g)
+     s.hornAt=s.time+.55;g.emit('horn');s.siren=.83;MC.Encounters.horn(g);MC.Calls.horn(g)
    }
    const manual=Number.isFinite(i.aim);
    if(manual)s.aim=aim(g,i.aim,i.mark);
@@ -142,9 +142,7 @@ root.installCombat=function(MC){
    if(!item.secret&&!item.close){
      disturb(s,origin);
      if(!(s.gunQuiet>s.time)){
-       const witness=s.pedestrians.some(v=>!v.down&&!v.inside&&distance(v,p)<310&&g.segmentClear(v,p,4))||
-         s.walkCops.some(v=>!(v.out>s.time)&&distance(v,p)<400&&g.segmentClear(v,p,4));
-       if(witness)g.crime(1)
+       MC.Life.report(g,'shot',p)
      }
      s.gunQuiet=s.time+3
    }

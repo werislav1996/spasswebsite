@@ -19,7 +19,7 @@ window.makeTed = function(scene) {
   }
   const root=group(scene),body=group(root),head=group(body,0,.815,.065);
   head.rotation.order='YXZ';
-  const faceFill={value:0};
+  const faceFill={value:0},damp={value:0};
   const ears=[],paws=[],tail=[],hats=[null],lids=[];
   // A narrow back-face rim keeps the grey silhouette legible on dark lanes.
   const rimMaterial=new T.MeshBasicMaterial({color:0xfff6cc,side:T.BackSide});
@@ -49,9 +49,10 @@ window.makeTed = function(scene) {
     const mat=new T.MeshLambertMaterial({color:fur,map});
     mat.onBeforeCompile=shader=>{
       shader.uniforms.faceFill=faceFill;
+      shader.uniforms.damp=damp;
       shader.vertexShader='attribute float photoWeight; varying float faceBlend;\n'+
         shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfaceBlend=photoWeight;');
-      shader.fragmentShader='uniform float faceFill; varying float faceBlend;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      shader.fragmentShader='uniform float damp; uniform float faceFill; varying float faceBlend;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         vec4 portrait=texture2D(map,vMapUv);
         vec3 coat=portrait.rgb*1.09+vec3(.016,.019,.025);
         vec2 eye=vMapUv-(vMapUv.x<.47?vec2(.324,.539):vec2(.599,.563));
@@ -60,6 +61,7 @@ window.makeTed = function(scene) {
         coat+=iris*pupil*vec3(.128,.112,.044);
         coat+=vec3(.78,.74,.68)*(1.-smoothstep(.003,.009,length(eye-vec2(-.012,.009))));
         diffuseColor.rgb=mix(diffuseColor.rgb,coat,smoothstep(.0,1.,faceBlend)*portrait.a);
+        diffuseColor.rgb*=mix(vec3(1.),vec3(.51,.66,.87),damp);
       `).replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*faceFill;');
     };
@@ -130,6 +132,9 @@ window.makeTed = function(scene) {
     const crouch=opts.crouch?.105:0, stretch=air*.116;
     root.position.set(x,y,z);root.scale.setScalar(size);
     faceFill.value=opts.night?.53:0;
+    damp.value=opts.wet?1:0;
+    const coat=mats.get(fur);
+    coat.color.setHex(opts.wet?0x374c66:fur);coat.shininess=opts.wet?63:8;
     for(const shell of rims)shell.visible=!menu;
     // The camera sees Ted in three-quarter view, even after a leap away from it.
     const turn=dir==='right'?1:dir==='left'?-1:0;
@@ -138,19 +143,24 @@ window.makeTed = function(scene) {
     yaw+=(target-yaw)*blend;look+=(watch-look)*blend;
     root.rotation.y=yaw;
     body.scale.set(1+crouch,1-crouch+stretch+.012*sin(t*3.7),1);
-    body.position.y=fear*.098+(happy?.021*sin(t*26):0);
+    body.position.y=fear*.098+(happy?.31*abs(sin(min(age,1)*PI*2)):0);
     body.rotation.x=(dir==='up'?-.075:.088)*air+(happy?.22:0);
     body.rotation.z=(balance?.113*sin(t*5):0)+(ice?.186*sin(t*8):0)+
       (loss?sin(age*22)*.21:0)+relief*.054*sin(t*12)-turn*air*.125;
     head.position.set(0,menu?.815:.83,menu?.065:-.01);
     head.scale.setScalar(menu?1:1.025);
     head.rotation.x=(menu?-.105:-.711)+.034*cos(t*2.1)+.26*Number(happy)-.112*fear;
-    head.rotation.y=menu?.105*sin(t*1.31):(.22-yaw)*.65+look*.193+(idle>2.3?.138*sin(t*1.72):0);
+    head.rotation.y=menu?.217*sin(t*1.31):(.22-yaw)*.65+look*.32+(idle>1.4?.27*sin(t*1.72):0);
     head.rotation.z=(menu?-.056:0)+.038*sin(t*1.86)+(loss?.29*sin(age*16):0);
     lids.forEach(l=>l.visible=happy||abs((t%4.1)-3.63)<.059);
-    ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*(-.109-.052*sin(t*3+i)-.36*fear+.087*air));
+    ears.forEach((e,i)=>{
+      const side=i?1:-1;
+      e.rotation.z=side*(-.109-.052*sin(t*3+i)-.51*fear+.087*air-.19*damp.value);
+      e.rotation.y=look*.46;e.rotation.x=-.23*max(0,look*side)+fear*.38;
+    });
     paws.forEach((p,i)=>{
-      p.rotation.x=(i%2?-1:1)*(air*.96+(ice?.57:0));
+      p.rotation.x=(i%2?-1:1)*(air*(turn?.69:1.04)+(ice?.57:0)+(happy&&i%2?1.42:0));
+      p.rotation.z=(i>1?1:-1)*(.45*fear+.27*abs(turn)*air);
       p.position.y=.245+(i===1 && idle>2.7?.083*max(0,sin(t*9)):0);
     });
     tail.forEach((m,i)=>{

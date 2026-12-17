@@ -6,19 +6,37 @@
   const back=(id='home',label='Zurück')=>button(id,label,'flat');
   const line=(label,value)=>'<div class="line"><span>'+label+'</span><b>'+value+'</b></div>';
   const paws=n=>'<span class="paws" aria-label="'+n+' von 3 Pfoten">'+[1,2,3].map(i=>icon('paw',i<=n?'won':'')).join('')+'</span>';
-  const modes={campaign:'Kampagne',classic:'Klassisch',endless:'Endlos',daily:'Tagesherausforderung'};
+  const modes={adventure:'Abenteuer',campaign:'Kampagne',classic:'Klassisch',race:'Zeitrennen',
+    fish:'Fischli-Jagd',endless:'Endlos',daily:'Tagesroute'};
   const names=['Ohne Accessoire','Rote Schleife','Schirmmütze','Futterkrone'];
   const unlocks=[0,1,8,40],storeKey='tedger.v1';
   const coarse=matchMedia('(pointer:coarse)').matches, audio=TedSound();
   let saved={},storage=true;
   try {saved=JSON.parse(localStorage.getItem(storeKey))||{};} catch {storage=false;}
   const number=n=>Number.isFinite(n)&&n>=0?Math.floor(n):0;
-  const data={best:number(saved.best),distance:number(saved.distance),hat:number(saved.hat),
+  const data={...saved,best:number(saved.best),distance:number(saved.distance),hat:number(saved.hat),
     marks:L.courses.map((_,i)=>Math.min(3,number(saved.marks?.[i]))),
     points:L.courses.map((_,i)=>number(saved.points?.[i])),
-    days:{},sound:saved.sound!==false,pad:saved.pad??coarse,hold:saved.hold===true,
+    journeys:L.adventures.map((_,i)=>Math.min(3,number(saved.journeys?.[i]))),
+    adventurePoints:L.adventures.map((_,i)=>number(saved.adventurePoints?.[i])),
+    catches:Array.from({length:48},(_,i)=>number(saved.catches?.[i])),
+    times:{},trails:{},days:{},sound:saved.sound!==false,pad:saved.pad??coarse,hold:saved.hold===true,
     comments:saved.comments!==false,eco:saved.eco===true};
   for(const [key,val] of Object.entries(saved.days||{})) if(/^\d{8}$/.test(key)) data.days[key]=number(val);
+  for(const [key,val] of Object.entries(saved.times||{})) if(/^(campaign|adventure|race|fish)\d+$/.test(key))data.times[key]=number(val);
+  for(let i=0;i<L.adventures.length;i++){
+    const trail=saved.trails?.[i];
+    if(trail && number(trail.checkpoint)>0 && L.adventures[i][2][number(trail.checkpoint)]) data.trails[i]=trail;
+  }
+  const duration=ticks=>{
+    const n=Math.round(ticks*100/E.HZ);
+    return Math.floor(n/6000)+':'+String(Math.floor(n/100)%60).padStart(2,'0')+'.'+String(n%100).padStart(2,'0');
+  };
+  const bestTime=(mode,i)=>data.times[mode+i]?duration(data.times[mode+i]):'–:–';
+  const totalFish=()=>s.level.fishTotal||3;
+  const grade=()=>s.fish===totalFish()?3:s.fish?2:1;
+  const timedMode=mode=>['adventure','campaign','race','fish'].includes(mode);
+  const elapsed=()=>s.ticks+run.penalty;
   const completed=()=>data.marks.filter(Boolean).length;
   if(!(unlocks[data.hat]<=completed())) data.hat=0;
   function save() {
@@ -38,7 +56,8 @@
     horn:['Diana?!','Nicht so laut!','Meine Ohren!'],burger:['Martin, brems doch!','Mit Käse, bitte!'],
     snow:['Ich bin jetzt ein Schneekater.','Einmal auftauen, bitte.'],
     vacuum:['Der schon wieder!','Lass meine Haare in Ruhe!'],time:['Schon Ladenschluss?','Die Uhr geht vor!'],
-    rocks:['Steine haben keinen Vortritt!'],edge:['Hier endet die Schweiz.']
+    rocks:['Steine haben keinen Vortritt!'],edge:['Hier endet die Schweiz.'],
+    machine:['Bitte ohne Katzenfüllung!','Keine Pfoten in die Maschine.']
   };
   const quote=group=>{const pool=lines[group]||lines.traffic;return pool[Math.floor(Math.random()*pool.length)];};
   let view;
@@ -50,8 +69,10 @@
   let run=null,s=null,stage='home',page=Math.max(0,Math.floor(data.marks.findIndex(n=>!n)/5));
   let queue=[],held='',swipe=null,clock=0,age=0,talk=0,fear=0,relief=0,acc=0,previous=performance.now(),lastText='';
   let oldWarning='',lastComment=0;
-  const tile=(id,symbol,label,arrow=true)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>'+(arrow?icon('go','go'):''),'tile'+(id==='campaign'?' primary':''));
-  $('modes').innerHTML=Object.keys(modes).map((id,i)=>tile(id,['map','game','infinite','day'][i],modes[id])).join('');
+  let selection=Math.max(0,data.journeys.findIndex(n=>!n)),picker='campaign',toastTime=0;
+  const tile=(id,symbol,label,arrow=true)=>button(id,icon(symbol,'art')+'<span>'+label+'</span>'+(arrow?icon('go','go'):''),'tile'+(id==='adventure'?' primary':''));
+  $('modes').innerHTML=Object.keys(modes).map((id,i)=>tile(id,['compass','map','game','clock','fish','infinite','day'][i],
+    modes[id]+(i?'':'<em>8 Strecken</em>'),!i)).join('');
   $('extras').innerHTML=tile('records','cup','Rekorde',false)+tile('hats','hat','Accessoires',false);
   $('pad').innerHTML=['up','left','down','right'].map((dir,i)=>'<button style="grid-area:'+dir+'" data-dir="'+dir+'" aria-label="'+['Hoch','Links','Runter','Rechts'][i]+'">'+icon('up').replace('<svg','<svg style="transform:rotate('+[0,-90,180,90][i]+'deg)"')+'</button>').join('');
   function volume() {
@@ -62,6 +83,7 @@
   function clearInput(){queue=[];held='';swipe=null;acc=0;}
   function modal(id,kicker,heading,content,focus='button') {
     clearInput();stage=id;
+    $('card').classList.toggle('atlas',id==='map');
     $('card').innerHTML='<small>'+kicker+'</small><h2 id="heading">'+heading+'</h2>'+content;
     $('veil').hidden=false;$('card').scrollTop=0;
     $('home').inert=true;$('field').inert=true;
@@ -79,17 +101,41 @@
   function campaign() {
     const cards=L.courses.slice(page*5,page*5+5).map(([name],j)=>{
       const n=page*5+j;
-      return button('level'+n,'<span>'+String(n+1).padStart(2,'0')+' · '+name+'</span>'+paws(data.marks[n]),'level'+(!data.marks[n] && data.marks.slice(page*5,n).every(Boolean)?' primary':''));
+      const badge=picker==='campaign'?paws(data.marks[n]):picker==='fish'?icon('fish')+data.catches[n]+'/3':'';
+      return button('level'+n,'<span>'+String(n+1).padStart(2,'0')+' · '+name+'</span>'+badge+'<time>'+bestTime(picker,n)+'</time>','level'+(!data.marks[n] && data.marks.slice(page*5,n).every(Boolean)?' primary':''));
     }).join('');
     const pager='<div class="pager">'+button('prev',icon('go','turn'),'control')+'<span>Welt '+(page+1)+' / 8</span>'+button('next',icon('go'),'control')+'</div>';
-    modal('campaign','Kampagne · '+completed()+' / 40',L.worlds[page],pager+cards+back(),'.level.primary, .level');
+    const link=picker==='campaign'?'':button('long',icon('compass')+' Abenteuerstrecken');
+    modal('campaign',modes[picker]+(picker==='campaign'?' · '+completed()+' / 40':' · 40 kurze Strecken'),L.worlds[page],pager+cards+link+back(),'.level.primary, .level');
     $('card').querySelectorAll('.pager button').forEach((el,i)=>el.setAttribute('aria-label',i?'Nächste Welt':'Vorherige Welt'));
+  }
+  function atlas() {
+    const n=selection,index=picker==='adventure'?n:40+n;
+    const cleared=L.adventures.map((_,i)=>picker==='adventure'?data.journeys[i]:data.times[picker+(40+i)]);
+    const points=[[11,69],[30,38],[49,58],[67,78],[88,56],[76,24],[54,22],[33,81]];
+    const route='<svg class="trail" viewBox="0 0 500 210" preserveAspectRatio="none" aria-hidden="true">'+
+      '<path d="M55 145 Q56 62 150 80 T245 122 Q305 195 335 164 T440 118 Q501 21 380 50 T270 46 Q215 14 200 43 T165 170"/></svg>';
+    const markers=points.map(([x,y],i)=>'<button style="left:'+x+'%;top:'+y+'%" data-do="pin'+i+'" aria-label="'+L.adventures[i][0]+
+      '" aria-pressed="'+(n===i)+'" class="pin'+(cleared[i]?' won':'')+'">'+(i+1)+'</button>').join('');
+    const [name,,parts]=L.adventures[n],trail=picker==='adventure'&&data.trails[n];
+    const rating=picker==='adventure'?paws(data.journeys[n]):picker==='fish'?data.catches[index]+' / '+parts.length+' Fischlis':'';
+    const sub=picker==='race'?'Jeder Unfall kostet 3 Sekunden.':picker==='fish'?'Sammle in jedem Abschnitt das Fischli.':parts.length+' Abschnitte · '+(parts.length-1)+' Checkpoints';
+    const resume=trail?button('continue','Weiter · '+parts[trail.checkpoint][0],'action primary'):'';
+    modal('map',modes[picker]+' · '+cleared.filter(Boolean).length+' / 8','Zum Futternapf',
+      '<div class="landscape">'+route+markers+'</div><h3>'+name+'</h3><div class="mapstats">'+rating+
+      '<span>Bestzeit '+bestTime(picker,index)+'</span></div><p>'+sub+'</p>'+resume+
+      button('depart',trail?'Von vorne starten':'Los geht’s','action'+(trail?'':' primary'))+
+      (picker!=='adventure'?button('short','Kurze Strecken','flat'):'')+back(),'[aria-pressed=true]');
   }
   function records() {
     const recent=Object.keys(data.days).sort().reverse().slice(0,4);
     modal('records','Deine Bestleistungen','Rekorde',
       line('Kampagne',completed()+' / 40')+line('Pfoten',data.marks.reduce((a,b)=>a+b,0)+' / 120')+
       line('Kampagnenpunkte',data.points.reduce((a,b)=>a+b,0))+line('Klassisch',data.best+' Punkte')+
+      line('Abenteuer',data.journeys.filter(Boolean).length+' / 8')+
+      line('Abenteuerpunkte',data.adventurePoints.reduce((a,b)=>a+b,0))+
+      line('Zeitrennen',data.catches.filter((_,i)=>data.times['race'+i]).length+' / 48')+
+      line('Fischli-Jagd',data.catches.reduce((a,b)=>a+b,0)+' / '+(120+L.adventures.reduce((v,a)=>v+a[2].length,0)))+
       line('Endlos',data.distance+' Felder')+(recent.length?recent.map(d=>line(formatDay(d),data.days[d]+' Punkte')).join(''):line('Tagesroute','Noch offen'))+
       (storage?'':'<p>Speicher gesperrt. Rekorde gelten nur in dieser Sitzung.</p>')+back());
   }
@@ -108,8 +154,11 @@
   function help() {
     modal('help','Spielanleitung','Ab zum Napf!',
       '<div class="helptext"><p><b>Ein Feld pro Sprung.</b> Wische in die gewünschte Richtung oder nutze WASD und die Pfeiltasten. Unter Einstellungen findest du Richtungstasten fürs Display.</p>'+
-      '<p>Warte am Rand auf eine Lücke. Auf dem Wasser tragen dich Stämme und Boote mit. Blasen warnen vor dem Abtauchen. Vom Eis rutschst du ins nächste Feld.</p>'+
-      '<p><b>Eine Pfote</b> für den Napf, zwei mit mindestens einem Fischli, drei mit allen drei. Im klassischen Spiel füllst du pro Runde drei Näpfe.</p>'+
+      '<p>Auf Wasser und Bändern fährst du mit. Blasen warnen vor dem Abtauchen. Auf Eis gleitet Ted bis zur Feldmitte. Eine knappe Überquerung bringt am nächsten sicheren Ufer 50 Punkte.</p>'+
+      '<p><b>Abenteuer.</b> Die türkisfarbene Insel mit dem kleinen Napf speichert deinen Abschnitt. Du hast fünf Leben und erhältst an jeder neuen Insel eines zurück. Die Karte lässt dich am letzten Napf weiterspielen.</p>'+
+      '<p>Der markierte Durchgang bleibt frei. Beim Blitz öffnet sich eine Abkürzung. Tritt auf gelbe Druckplatten, um Tore zu öffnen. Bei Maschinen heisst Grün los, Gelb schnell weg und Rot warten. Ampeln gelten für die Autos.</p>'+
+      '<p><b>Zeitrennen</b> misst deine Zeit ohne Hilfsdosen. In langen Rennen kostet jeder Unfall drei Sekunden. Bei der <b>Fischli-Jagd</b> geht es erst weiter, wenn du den Fisch auf deiner Insel hast.</p>'+
+      '<p><b>Eine Pfote</b> für den Napf, zwei mit mindestens einem Fischli, drei mit allen Fischlis. Im klassischen Spiel füllst du pro Runde drei Näpfe.</p>'+
       '<p>Die Dosen mit Kreuz helfen dir. Violett bremst die Welt, Rot zieht Fischlis an, Braun schützt vor einem Treffer. Blau löst bei einer verpassten Plattform einen Doppelsprung aus, Türkis lässt dich schwimmen und Gold verdreifacht Punkte für Felder und Fischlis.</p>'+
       '<p>Pause mit P oder Esc. R startet einen neuen Versuch. Tageswechsel um Mitternacht in Zürich.</p></div>'+button(run?'pause':'home','Verstanden','action primary'));
   }
@@ -118,27 +167,54 @@
     modal('pause',modes[run.mode],'Pause',button('resume','Weiterspielen','action primary')+
       button('retry','Neu starten')+button('settings','Einstellungen')+button('help','Spielanleitung')+back('home','Hauptmenü'));
   }
-  function start(mode,index=0) {
+  function start(mode,index=0,resume=false) {
     const date=day();
     run={mode,index,seed:mode==='daily'?Number(date):Math.floor(Math.random()*1e8),date,section:0,
-      done:[],lives:mode==='classic'?9:1,score:0,distance:0};
-    load();
+      done:[],lives:mode==='classic'?9:mode==='adventure'||index>=40?5:1,score:0,distance:0,penalty:0};
+    load(0,resume);
   }
-  function load(startX=0) {
+  function load(startX=0,resume=false) {
     const {mode,index,section,seed}=run;
+    const wet=s?.reason==='water';
     let level;
-    if(mode==='campaign') level=L.campaign(index);
+    if(mode==='adventure')level=L.adventure(index);
+    else if(mode==='campaign')level=L.campaign(index);
+    else if(mode==='race'||mode==='fish')level=L.challenge(mode,index);
     else if(mode==='classic') {
       level=L.classic(section);
       level.goals=level.goals.filter(x=>!run.done.includes(x));
     } else level=E.generate(seed,section,startX,mode==='daily');
     s=E.create(level,startX);
+    if(wet)s.wetUntil=6*E.HZ;
+    if(resume) {
+      const trail=data.trails[index];
+      for(const key of ['checkpoint','ticks','mask','score','unlocked','nearCount','nearBank'])s[key]=number(trail[key]);
+      s.t=Number.isFinite(trail.t)?trail.t:s.ticks/E.HZ;
+      s.fish=level.items.filter((item,i)=>item.kind==='fish' && s.mask&(1<<i)).length;
+      s.until=s.until.map((_,i)=>number(trail.until?.[i]));
+      E.revive(s);s.furthest=s.row;
+    }
     clearInput();close();stage='run';age=talk=fear=relief=0;lastComment=0;oldWarning='';lastText='';
     $('field').querySelector('[data-do=pause]').disabled=false;
     $('home').hidden=true;$('field').hidden=false;$('bubble').hidden=true;$('pad').hidden=!data.pad;
-    $('mode').textContent=mode==='campaign'?'Level '+(index+1)+' / 40':mode==='daily'?formatDay(run.date):modes[mode]+' · '+(section+1);
-    $('name').textContent=mode==='classic'?run.done.length+' / 3 Näpfe':mode==='campaign'?level.name:L.worlds[level.world];
+    $('toast').hidden=true;
+    $('progress').innerHTML='<i></i>'+(level.sections||[]).slice(1).map(part=>
+      '<b style="left:'+100*part.start/level.end+'%"></b>').join('');
+    $('mode').textContent=mode==='campaign'?'Level '+(index+1)+' / 40':mode==='daily'?formatDay(run.date):modes[mode]+' · '+(timedMode(mode)?index+1:section+1);
+    $('name').textContent=mode==='classic'?run.done.length+' / 3 Näpfe':timedMode(mode)?level.name:L.worlds[level.world];
     hud();
+  }
+  function bankReached() {
+    run.lives=Math.min(5,run.lives+1);
+    toast('Napf '+s.checkpoint+' erreicht · '+s.level.sections[s.checkpoint].title);
+    if(run.mode!=='adventure')return;
+    const {checkpoint,ticks,t,mask,score,unlocked,nearCount,nearBank,until}=s;
+    if(number(data.trails[run.index]?.checkpoint)>checkpoint)return;
+    data.trails[run.index]={checkpoint,ticks,t,mask,score,unlocked,nearCount,nearBank,until:until.slice()};
+    save();
+  }
+  function toast(text) {
+    $('toast').textContent=text;$('toast').hidden=false;toastTime=1.6;
   }
   function checkpoint() {
     if(!s) return;
@@ -156,15 +232,31 @@
     $('field').querySelector('[data-do=pause]').disabled=true;
     audio.play(s.win?'win':s.reason==='water'?'water':'loss');
     if(!s.win) run.lives--;
-    if(s.win && run.mode==='campaign') {
-      const n=run.index,mark=s.fish===3?3:s.fish?2:1;
-      data.marks[n]=Math.max(data.marks[n],mark);data.points[n]=Math.max(data.points[n],s.score);save();
+    const {mode,index:n}=run;
+    if(mode==='fish')data.catches[n]=Math.max(data.catches[n],s.fish);
+    if(s.win && timedMode(mode)) {
+      const key=mode+n;
+      run.record=!data.times[key] || elapsed()<data.times[key];
+      if(run.record)data.times[key]=elapsed();
+      if(mode==='campaign'||mode==='adventure') {
+        const marks=mode==='campaign'?data.marks:data.journeys,points=mode==='campaign'?data.points:data.adventurePoints;
+        marks[n]=Math.max(marks[n],grade());points[n]=Math.max(points[n],s.score);
+        if(mode==='adventure')delete data.trails[n];
+      }
     }
-    run.comment=run.lives===8 && !s.win?'Ich habe noch acht Leben.':quote(s.win?'win':s.reason);
+    save();
+    run.comment=s.win&&s.level.ending?s.level.ending:run.lives===8 && !s.win?'Ich habe noch acht Leben.':quote(s.win?'win':s.reason);
     say(run.comment);hud();
   }
   function result() {
     const {mode,index}=run;
+    if(!s.win && run.lives>0 && E.revive(s)) {
+      if(mode==='race')run.penalty+=3*E.HZ;
+      stage='run';age=fear=relief=0;clearInput();lastText='';
+      $('field').querySelector('[data-do=pause]').disabled=false;
+      toast((s.checkpoint?'Zurück am Napf':'Noch ein Versuch')+(mode==='race'?' · +3 s':''));
+      hud();return;
+    }
     if(mode==='classic' && (s.win||run.lives>0)) {
       run.score+=s.score;
       if(s.win) {
@@ -176,21 +268,37 @@
     if(mode==='endless' && s.win) {
       run.distance+=s.level.end;run.score+=s.score;run.section++;load(s.x);return;
     }
-    const grade=s.win && mode==='campaign'?'<div class="big">'+paws(s.fish===3?3:s.fish?2:1)+'</div>':'';
-    const next=s.win && mode==='campaign' && index<39;
+    const rating=s.win && ['campaign','adventure'].includes(mode)?'<div class="big">'+paws(grade())+'</div>':'';
+    const next=s.win && timedMode(mode) && index<(mode==='adventure'?7:mode==='campaign'?39:47);
     const label=mode==='endless'?run.distance+s.furthest+' Felder':run.score+s.score+' Punkte';
-    const h=s.win?(mode==='campaign' && index===39?'Festmahl!':'Napf erreicht!'):s.reason==='time'?'Zeit abgelaufen':mode==='classic'?'Neun Leben später …':'Knapp daneben!';
-    modal('summary',modes[mode],h,grade+(data.comments?'<p>«'+run.comment+'»</p>':'')+
-      line(label,s.fish+' / 3 Fischlis')+(next?button('level'+(index+1),'Nächstes Level','action primary'):'')+
-      button('retry','Noch einmal','action'+(next?'':' primary'))+(mode==='campaign'?button('campaign','Level wählen'):'')+back('home','Hauptmenü'));
+    const h=s.win?(mode==='campaign'&&index===39 || s.level.adventure===7?'Festmahl!':'Napf erreicht!'):s.reason==='time'?'Zeit abgelaufen':mode==='classic'?'Neun Leben später …':'Knapp daneben!';
+    modal('summary',modes[mode],h,rating+(data.comments?'<p>«'+run.comment+'»</p>':'')+
+      line(label,s.fish+' / '+totalFish()+' Fischlis')+(s.nearCount?line('Beinaheunfälle × '+s.nearCount,'+'+50*s.nearCount):'')+
+      (s.win&&timedMode(mode)?line(run.record?'Neue Bestzeit!':'Deine Zeit',duration(elapsed()))+(!run.record?line('Bestzeit',bestTime(mode,index)):''):'')+
+      (next?button('advance','Nächstes Level','action primary'):'')+
+      (!s.win&&mode==='adventure'&&data.trails[index]?button('continue','Ab Checkpoint','action primary'):'')+
+      button('retry','Noch einmal','action'+(next?'':' primary'))+(timedMode(mode)?button(mode,'Level wählen'):'')+back('home','Hauptmenü'));
   }
 
   function command(id) {
     audio.unlock(data.sound);audio.play('tap');
     if(id==='home') home();
-    else if(id==='campaign') {if(run){page=Math.floor(run.index/5);home();} campaign();}
+    else if(timedMode(id)) {
+      const long=id==='adventure'||run?.index>=40;
+      if(run){
+        if(long)selection=run.index%40;else page=Math.floor(run.index/5);
+        home();
+      }
+      picker=id;
+      if(long)atlas();else campaign();
+    }
+    else if(id==='short')campaign();
+    else if(id==='long')atlas();
+    else if(id.startsWith('pin')) {selection=Number(id.slice(3));atlas();}
+    else if(id==='depart'||id==='continue')start(picker,run?.index??(picker==='adventure'?selection:selection+40),id==='continue');
+    else if(id==='advance')start(run.mode,run.index+1);
     else if(id==='prev'||id==='next') {page=(page+(id==='next'?1:7))%8;campaign();}
-    else if(id.startsWith('level')) {page=Math.floor(Number(id.slice(5))/5);start('campaign',Number(id.slice(5)));}
+    else if(id.startsWith('level')) {page=Math.floor(Number(id.slice(5))/5);start(picker,Number(id.slice(5)));}
     else if(modes[id]) start(id);
     else if(id==='retry') {checkpoint();start(run.mode,run.index);}
     else if(id==='records') records();
@@ -213,8 +321,9 @@
     if(ev.detail===0 && ev.target.closest('[data-dir]')) input(ev.target.closest('[data-dir]').dataset.dir);
   });
   function input(dir) {
-    if(stage!=='run' || queue.length>=3) return;
-    queue.push(dir);
+    if(stage!=='run')return;
+    if(!s.jump && !queue.length)E.launch(s,dir);
+    else if(!queue.length)queue.push(dir);
   }
   const keys={w:'up',s:'down',a:'left',d:'right',arrowup:'up',arrowdown:'down',arrowleft:'left',arrowright:'right'};
   addEventListener('keydown',ev=>{
@@ -258,17 +367,26 @@
   document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt();previous=performance.now();});
   function hud() {
     const {mode}=run,seconds=Math.max(0,Math.ceil(s.level.limit-s.ticks/E.HZ));
-    const value=[run.lives,s.fish,seconds,run.score+s.score,s.furthest,s.row].join('/');
+    const stopwatch=!!s.level.sections||mode==='race';
+    const value=[run.lives,s.fish,stopwatch?Math.floor(elapsed()/3):seconds,run.score+s.score,s.furthest,s.row].join('/');
     if(value!==lastText) {
       $('life').innerHTML=mode==='endless'?run.distance+s.furthest+' m':icon('heart')+run.lives;
-      $('count').innerHTML=icon('fish')+s.fish+'/3';
-      $('timer').innerHTML=icon('time')+seconds;
+      $('count').innerHTML=icon('fish')+s.fish+'/'+totalFish();
+      $('timer').innerHTML=icon('time')+(stopwatch?duration(elapsed()).slice(0,-1):seconds);
       $('timer').style.color=seconds<10?'#ff9684':'';
+      if(s.level.sections) {
+        const part=s.level.rows[s.row].section;
+        $('mode').textContent=modes[mode]+' · '+(part+1)+' / '+s.level.sections.length;
+        $('name').textContent=s.level.sections[part].title;
+      }
       $('score').textContent=run.score+s.score;
       $('progress').firstElementChild.style.width=100*s.furthest/s.level.end+'%';
       lastText=value;
     }
-    const warnings=[];
+    const warnings=[],here=s.level.rows[s.row],fish=here.safe&&E.missing(s,s.row);
+    const direction=fish&&fish.x<s.x?'← ':'→ ';
+    if(fish&&mode==='fish')warnings.push(direction+'Hol zuerst das Fischli!');
+    if(here.safe && here.plate && s.unlocked<=s.row)warnings.push((here.plate<s.x?'← ':'→ ')+'Gelbe Druckplatte betätigen');
     for(const r of s.level.rows.slice(s.row,s.row+3)) {
       if(r.act==='vacuum') warnings.push('Saugroboter verfolgt dich!');
       else {
@@ -277,19 +395,24 @@
       }
     }
     const alert=warnings[0]||'';
+    const sideHint=fish && !s.jump && Math.abs(fish.x-s.x)>=2 && innerWidth<innerHeight?
+      direction+'Fischli · '+Math.abs(fish.x-s.x)+' Felder':'';
     if(alert!==oldWarning && alert.startsWith('Martin')) say(quote('burger'));
     oldWarning=alert;
-    const help=mode==='classic'?'Erreiche alle drei Näpfe':mode==='endless'?'Überquere die Ziellinie':data.pad?'Wische oder tippe · Spring zum Napf!':'WASD oder ↑ ↓ ← → · Spring zum Napf!';
+    const help=mode==='classic'?'Erreiche alle drei Näpfe':mode==='endless'?'Überquere die Ziellinie':
+      mode==='fish'?'Sammle alle Fischlis auf dem Weg!':s.level.sections?s.level.name:
+      data.pad?'Wische oder tippe · Spring zum Napf!':'WASD oder ↑ ↓ ← → · Spring zum Napf!';
     const goals=s.level.goals||[s.level.goal];
     const nearest=goals.reduce((prev,x)=>Math.abs(x-s.x)<Math.abs(prev-s.x)?x:prev);
     const dx=nearest-Math.round(s.x);
     const guide=nearest!==null && s.row>=s.level.end-1 && !s.jump ?
       (dx===0?'↑ Zum Napf':(dx<0?'← ':'→ ')+Math.abs(dx)+(Math.abs(dx)===1?' Feld':' Felder')+' zum Napf'):'';
-    const msg=stage==='result'?'':alert||guide||(s.ticks<265 && !s.furthest && !s.jump?help:'');
+    const msg=stage==='result'?'':alert||guide||sideHint||(s.ticks<265 && !s.furthest && !s.jump?help:'');
     if($('message').textContent!==msg) {
       $('message').textContent=msg;$('message').className=msg && msg===alert?'warn':'';
     }
     const active=L.powerNames.flatMap((name,i)=>E.active(s,i)?[name+' '+Math.ceil((s.until[i]-s.ticks)/60)+' s']:[]);
+    if(mode==='race')active.push('Bestzeit '+bestTime(mode,run.index));
     const txt=active.join(' · ');
     if($('effect').textContent!==txt)$('effect').textContent=txt;
   }
@@ -302,7 +425,9 @@
     for(const key of s.signals) {
       audio.play(key);
       if(key==='horn'){fear=1;say(quote(key));}
-      if(key==='near'){relief=1;say(quote(key));}
+      if(key==='near'){relief=1;say(quote(key));toast('Knapp vorbei! +50');}
+      if(key==='checkpoint')bankReached();
+      if(key==='plate')toast('Tor geöffnet!');
       if(key==='fish'||key==='burger')say(quote(key));
       if(key==='hop' && s.level.rows[s.row].ice)say(quote('ice'));
     }
@@ -318,11 +443,12 @@
     if(stage==='run'||stage==='result'||!s) clock+=dt;
     fear=Math.max(0,fear-dt*2.45);relief=Math.max(0,relief-dt);
     if(talk>0 && (talk-=dt)<=0) $('bubble').hidden=true;
+    if(toastTime>0 && (toastTime-=dt)<=0)$('toast').hidden=true;
     if(stage==='run'){
       acc+=dt*E.HZ;
       while(acc>=1 && stage==='run'){acc-=1;simulate();}
       audio.environment(s);hud();
-    } else if(stage==='result' && (age+=dt)>(s.win?.94:1.2)) result();
+    } else if(stage==='result' && (age+=dt)>(s.win?(s.level.sections?1.62:.94):.68)) result();
     if(now-lastDraw>=(data.eco?32:s && stage==='run'?0:1000/45)) {
       view.draw(s,clock,{age,fear,relief,hat:data.hat,done:run?.done,
         night:run?.mode==='endless'&&run.section%4>=2,

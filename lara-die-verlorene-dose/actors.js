@@ -112,9 +112,14 @@ export function animate(r, pose, t, phase, dt, p) {
     h -= 0.24;
   }
   if (pose === 'roll') {
-    tilt = (1 - (p?.action || 0) / 0.48) * pi * 2;
+    tilt = (1 - (p?.roll || p?.action || 0) / 0.48) * pi * 2;
     h = 0.54;
     bend = 0.54;
+  }
+  if (pose === 'slide') {
+    h = 0.59;
+    bend = -0.39;
+    lean = 0.19;
   }
   if (pose === 'sit') {
     h = 0.55;
@@ -171,7 +176,11 @@ export function animate(r, pose, t, phase, dt, p) {
   if (pose === 'idle') bend = 0.025 * Math.sin(t * 2.7);
   smooth(hips.position, 'y', h, s);
   smooth(hips.position, 'z', slide, s);
-  smooth(hips.rotation, 'x', tilt, s);
+  if (pose === 'roll') hips.rotation.x = tilt;
+  else {
+    hips.rotation.x = Math.atan2(Math.sin(hips.rotation.x), Math.cos(hips.rotation.x));
+    smooth(hips.rotation, 'x', tilt, s);
+  }
   smooth(body.rotation, 'x', bend, s);
   smooth(body.rotation, 'z', lean, s);
   smooth(body.rotation, 'y', turn, s);
@@ -207,6 +216,11 @@ export function animate(r, pose, t, phase, dt, p) {
       v = pose === 'sit' ? -1.48 : -1.03;
       k = pose === 'roll' ? 2.32 : 1.61;
       a = pose === 'pickup' ? -0.32 : -1.1;
+    }
+    if (pose === 'slide') {
+      v = -1.32 + j * 0.42;
+      k = 0.76;
+      z = j * 1.1;
     }
     if (hanging) {
       a = -2.52;
@@ -262,11 +276,37 @@ export function animate(r, pose, t, phase, dt, p) {
       a = -0.5;
       z = j * 0.58;
     }
+    smooth(arm.rotation, 'y', 0, s);
+    smooth(leg.rotation, 'y', 0, s);
     smooth(arm.rotation, 'x', a, s);
     smooth(arm.rotation, 'z', z, s);
     smooth(elbow.rotation, 'x', e, s);
     smooth(leg.rotation, 'x', v, s);
     smooth(knee.rotation, 'x', k, s);
+  }
+  // A planted leg reaches its support. Limit compensation on the swing leg.
+  if (p?.ground && (walking || pose === 'idle' || pose === 'look')) {
+    const drops = limbs.map(
+      ({ leg, knee }) =>
+        0.043 + 0.403 * Math.cos(leg.rotation.x) + 0.464 * Math.cos(leg.rotation.x + knee.rotation.x)
+    );
+    hips.position.y = Math.max(0.73, ...drops);
+  }
+  if (climbing && p?.climb) {
+    const c = p.climb;
+    for (const { arm, elbow, leg, knee, j } of limbs) {
+      const step = 0.335,
+        above = p.y - c.base,
+        rung = Math.min(
+          c.top - c.base - 0.02,
+          0.23 + step * Math.round((above + 1.38 + j * wave * 0.19) / step)
+        );
+      const foot = 0.23 + step * Math.round((above - 0.11 - j * wave * 0.14) / step);
+      place(leg, knee, 0.403, 0.403, foot - above + 0.06 - hips.position.y + 0.043, 0.15, 0, 1);
+      const reach =
+        c.type === 'rope' ? -j * 0.245 : c.type === 'wall' ? -0.35 * Math.sin(rung * 8) - j * 0.266 : 0;
+      place(arm, elbow, 0.314, 0.297, rung - above - hips.position.y - 0.47, 0.23, reach, -1);
+    }
   }
   // Fix both glove centres on the ledge in world space after pose interpolation.
   if (hanging && p?.hang) {
@@ -281,6 +321,18 @@ export function animate(r, pose, t, phase, dt, p) {
       arm.scale.y = local.length() / 0.611;
     }
   } else for (const { arm } of limbs) arm.scale.y = 1;
+}
+// Solve a two-link chain in the vertical plane through the contact point.
+function place(upper, lower, a, b, y, z, x, dir) {
+  const d = Math.max(0.025, Math.min(a + b - 0.001, Math.hypot(x, y, z)));
+  const angle = Math.acos(Math.max(-1, Math.min(1, (d * d - a * a - b * b) / (2 * a * b)))) * dir;
+  upper.rotation.set(
+    Math.atan2(-Math.hypot(x, z), -y) - Math.atan2(b * Math.sin(angle), a + b * Math.cos(angle)),
+    Math.atan2(x, z),
+    0,
+    'YXZ'
+  );
+  lower.rotation.x = angle;
 }
 export function ted(parent) {
   const root = group(parent),
@@ -307,14 +359,38 @@ export function ted(parent) {
   batch(tail);
   return { root, body, head, legs, tail };
 }
-export function catPose(ted, t, move, sleep) {
+export function catPose(ted, t, move, sleep, pose) {
+  const press = pose === 'press',
+    sniff = pose === 'sniff',
+    groom = pose === 'groom';
+  ted.body.scale.y = pose === 'crawl' ? 0.64 : 1;
+  ted.head.rotation.x = press
+    ? 0.04 + 0.19 * Math.sin(t * 10)
+    : sniff
+      ? 0.38 + Math.sin(t * 14) * 0.1
+      : groom
+        ? 0.21
+        : 0;
+  ted.tail.rotation.x = pose === 'crawl' ? 1.41 : pose === 'alert' ? -0.58 : 0;
   ted.tail.rotation.z = 0.37 * Math.sin(t * 2.3);
   ted.head.rotation.y = Math.sin(t * 1.45) * 0.29;
   ted.body.rotation.x = sleep ? 0.31 : move ? 0 : -0.18;
-  ted.body.position.y = sleep ? 0.16 : 0.29;
+  ted.body.position.y = sleep ? 0.16 : pose === 'crawl' ? 0.19 : press ? 0.23 : 0.29;
   ted.head.rotation.z = sleep ? 0.83 : 0.065 * Math.sin(t * 2);
-  ted.legs.forEach(
-    (m, i) =>
-      (m.rotation.x = move ? Math.sin(t * 15) * (i === 0 || i === 3 ? 0.62 : -0.62) : sleep ? -1.39 : 0)
-  );
+  ted.legs.forEach((m, i) => {
+    m.rotation.x = move
+      ? Math.sin(t * 15) * (i === 0 || i === 3 ? 0.62 : -0.62)
+      : sleep
+        ? -1.39
+        : pose === 'leap'
+          ? i % 2
+            ? -1.1
+            : 1.2
+          : 0;
+    if (i === 3 && press) m.rotation.x = -0.87 - 0.7 * Math.sin(t * 10);
+    if (i === 1 && groom) m.rotation.x = -1.7 - 0.43 * Math.sin(t * 5);
+  });
+  if (groom) ted.head.rotation.z = 0.31 * Math.sin(t * 5);
+  if (press) ted.head.rotation.y = -0.17;
+  if (sniff) ted.body.rotation.x = 0.35;
 }

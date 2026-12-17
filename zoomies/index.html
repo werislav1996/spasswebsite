@@ -14,10 +14,11 @@
     <main id="home">
       <div class="cover">
         <img alt="ZOOMIES – Ted rennt um 03:17 durch die Wohnung" src="../assets/thumbnails/zoomies.webp" />
+        <canvas id="sprint" width="1152" height="648" aria-hidden="true"></canvas>
         <nav>
           <button class="primary" id="start">Kampagne starten</button>
           <div class="pair"><button id="levels">Levelwahl</button><button id="modes">Spielmodi</button></div>
-          <button id="settings">Steuerung &amp; Optionen</button>
+          <div class="pair utility"><button id="closet">Teds Fell</button><button id="settings">Optionen</button></div>
         </nav>
       </div>
       <a class="corner" href="../index.html">Spielhalle</a>
@@ -29,10 +30,11 @@
           <div><strong id="time"></strong> <span id="speed"></span></div>
           <small id="level"></small>
         </div>
-        <div class="loot"><span id="fish"></span><span id="cans"></span><span id="letters"></span></div>
+        <div class="loot"><span id="fish"></span><span id="gold"></span><span id="cans"></span><span id="letters"></span></div>
         <button id="pause" aria-label="Pause">Ⅱ</button>
       </div>
       <div id="route"><div></div></div>
+      <div class="totals"><span id="peak"></span><span id="score"></span><span id="cost"></span></div>
       <div class="gauge">
         <div id="charge"></div>
         <strong id="power">Zoomies</strong>
@@ -41,6 +43,7 @@
       <div id="boss"></div>
       <div id="speech" hidden><img alt="" /><span></span></div>
       <div id="notice"></div>
+      <div id="introCard" hidden><small></small><strong></strong></div>
       <div id="controls">
         <div>
           <button data-key="left" aria-label="Links">◀</button

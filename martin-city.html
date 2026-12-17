@@ -4,27 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Grand Ted Auto: Martin City · Nassfutter Studios</title>
-<meta name="description" content="Martin City – 14 Quartiere, 32 Fahrzeuge, 15 Storyaufträge, sechs Umlandaufträge und die Nachtschicht mit Diana.">
-<link rel="stylesheet" href="martin-city/style.css?v=night1">
+<meta name="description" content="Martin City – 15 Storyaufträge, zehn Telefonjobs, sechs Folgen der Nachtschicht und freie Fahrt durch Martin City.">
+<link rel="stylesheet" href="martin-city/style.css?v=open5">
 <link rel="icon" href="assets/cast/ted.webp">
 </head>
 <body data-mode="menu">
 <canvas id="game" aria-label="Martin City in der Draufsicht" tabindex="0"></canvas>
 <main id="menu">
- <div class="rain"></div>
+ <canvas id="waterfront" aria-hidden="true"></canvas><div class="rain"></div>
  <header><a href="index.html">‹ &nbsp; Spielauswahl</a><button id="sound">Ton an</button></header>
  <div id="cover">
-  <div class="issue">VON DER PASSHÖHE ZUM SEE &nbsp; / &nbsp; 2002 &nbsp; · &nbsp; V4.4</div>
+  <div class="issue">NASSFUTTER STUDIOS &nbsp; / &nbsp; 1999</div>
   <h1>Grand Ted<br><em>Auto</em><span>Martin<br>City</span></h1>
-  <nav><button id="continue" hidden>Fortsetzen</button><button id="new">Neue Story</button>
-   <button id="free">Freie Fahrt</button><button id="guide">Spielanleitung</button></nav>
+  <nav><button id="continue" hidden>Fortsetzen</button><button id="new">Neues Spiel</button>
+   <button id="free">Freie Fahrt</button>
+   <div class="extras"><button id="missions">Missionen</button><button id="stats">Statistiken</button>
+   <button id="settings">Einstellungen</button><button id="guide">Anleitung</button><button id="credits">Credits</button></div></nav>
  </div>
  <footer>CH &nbsp; <i></i> &nbsp; PIER 09 &nbsp; / &nbsp; <span id="record">NACHTSCHICHT</span></footer>
 </main>
+<div id="loading" hidden><div>Martin City<small id="loadText"></small></div></div>
 <div id="hud" hidden>
+ <div id="district" hidden></div>
  <div id="info"><div id="chapter"></div><strong id="objective"></strong><span id="meters"></span></div>
  <div id="status"><b id="cash"></b><span id="stars"></span><div id="bars"></div></div>
- <div id="tools"><button id="mapKey" aria-label="Stadtplan">M</button><button id="pauseKey" aria-label="Pause">Ⅱ</button></div>
+ <div id="tools"><button id="phoneKey" aria-label="Telefon und Aufträge">☎</button><button id="mapKey" aria-label="Stadtplan">M</button><button id="pauseKey" aria-label="Pause">Ⅱ</button></div>
  <button id="radar" aria-label="Stadtplan öffnen"><canvas width="298" height="242" id="mini"></canvas><b id="area"></b></button>
  <div id="talk" hidden><img id="face" alt=""><div><b id="speaker"></b><span id="speech"></span></div></div>
  <button id="context" hidden></button><button id="quitRoom" hidden>Ausgang</button><div id="news" hidden></div><div id="toast"></div><div id="hint"></div><div id="alarm"></div>
@@ -36,8 +40,8 @@
  <div class="issue" id="tag"></div><h2 id="title"></h2><div id="bodyText"></div><canvas width="960" height="720" id="plan" hidden></canvas><div id="choices"></div>
 </section></div>
 <script src="assets/audio/clips.js"></script><script src="assets/audio/scene.js"></script>
-<script src="martin-city/region.js?v=night1"></script><script src="martin-city/outings.js?v=night1"></script><script src="martin-city/metro.js?v=night1"></script><script src="martin-city/pursuit.js?v=night1"></script><script src="martin-city/flow.js?v=night1"></script><script src="martin-city/layout.js?v=night1"></script><script src="martin-city/driving.js?v=night1"></script><script src="martin-city/voices.js?v=night1"></script><script src="martin-city/altstadt.js?v=night1"></script><script src="martin-city/city.js?v=night1"></script>
-<script src="martin-city/extra.js?v=night1"></script><script src="martin-city/district.js?v=night1"></script><script src="martin-city/streets.js?v=night1"></script><script src="martin-city/transit.js?v=night1"></script><script src="martin-city/work.js?v=night1"></script><script src="martin-city/kit.js?v=night1"></script><script src="martin-city/spectacle.js?v=night1"></script><script src="martin-city/combat.js?v=night1"></script><script src="martin-city/night.js?v=night1"></script><script src="martin-city/encounters.js?v=night1"></script><script src="martin-city/game.js?v=night1"></script><script src="martin-city/urban.js?v=night1"></script><script src="martin-city/architecture.js?v=night1"></script><script src="martin-city/kit-art.js?v=night1"></script><script src="martin-city/view.js?v=night1"></script>
-<script src="martin-city/rooms.js?v=night1"></script><script src="martin-city/audio.js?v=night1"></script><script src="martin-city/wheel.js?v=night1"></script><script src="martin-city/play.js?v=night1"></script>
+<script src="martin-city/region.js?v=open5"></script><script src="martin-city/outings.js?v=open5"></script><script src="martin-city/metro.js?v=open5"></script><script src="martin-city/pursuit.js?v=open5"></script><script src="martin-city/flow.js?v=open5"></script><script src="martin-city/layout.js?v=open5"></script><script src="martin-city/driving.js?v=open5"></script><script src="martin-city/voices.js?v=open5"></script><script src="martin-city/altstadt.js?v=open5"></script><script src="martin-city/city.js?v=open5"></script>
+<script src="martin-city/extra.js?v=open5"></script><script src="martin-city/district.js?v=open5"></script><script src="martin-city/streets.js?v=open5"></script><script src="martin-city/transit.js?v=open5"></script><script src="martin-city/work.js?v=open5"></script><script src="martin-city/kit.js?v=open5"></script><script src="martin-city/spectacle.js?v=open5"></script><script src="martin-city/combat.js?v=open5"></script><script src="martin-city/night.js?v=open5"></script><script src="martin-city/encounters.js?v=open5"></script><script src="martin-city/citylife.js?v=open5"></script><script src="martin-city/campaign.js?v=open5"></script><script src="martin-city/calls.js?v=open5"></script><script src="martin-city/game.js?v=open5"></script><script src="martin-city/urban.js?v=open5"></script><script src="martin-city/architecture.js?v=open5"></script><script src="martin-city/kit-art.js?v=open5"></script><script src="martin-city/view.js?v=open5"></script>
+<script src="martin-city/rooms.js?v=open5"></script><script src="martin-city/audio.js?v=open5"></script><script src="martin-city/wheel.js?v=open5"></script><script src="martin-city/skyline.js?v=open5"></script><script src="martin-city/play.js?v=open5"></script>
 </body>
 </html>

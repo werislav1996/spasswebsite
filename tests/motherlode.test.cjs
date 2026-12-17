@@ -9,7 +9,7 @@ function step(g, n, k = {}) {
 function openShaft(g, y) {
   for (let i = 0; i < y; i++) g.world.clear(64, i);
 }
-test('seed, chunk eviction, all 27 minerals, hazards, vault and endless deposits', () => {
+test('seed, chunk eviction, all 32 minerals, hazards, vault and endless deposits', () => {
   const g = new Game(981),
     b = new Game(981),
     other = new Game(982);
@@ -34,7 +34,9 @@ test('seed, chunk eviction, all 27 minerals, hazards, vault and endless deposits
   for (let i = 0; i < regions.length; i++) assert(found.has(10000 + i), regions[i][1]);
   assert.equal(other.world.at(60, CORE), WALL);
   assert.notEqual(g.world.at(64, 100000), WALL);
-  assert.equal(new Set(M.radio.flat().map((x) => x[1])).size, 72);
+  assert.equal(new Set(M.radio.flat().map((x) => x[1])).size, 92);
+  assert.equal(ores.length, 32);
+  assert.equal(regions.length, 14);
   assert.equal(M.tasks.length, 36);
 });
 test('side drilling, downward drilling, ceiling, inertia and cargo-dependent lift', () => {
@@ -90,6 +92,7 @@ test('landing, heat, emergency reserve, shield and non-destructive recovery', ()
   assert.equal(s.fuel, 25);
   const dug = s.dug.size;
   s.cargo[0] = 10;
+  const before = s.hp;
   s.fuel = 0.0001;
   step(g, 1);
   assert.equal(s.report.cause, 'Treibstoffmangel');
@@ -97,8 +100,8 @@ test('landing, heat, emergency reserve, shield and non-destructive recovery', ()
   assert.equal(s.report.lost, 96);
   assert.equal(s.dug.size, dug);
   assert.equal(s.y, 0);
-  assert.equal(s.fuel, 65);
-  assert.equal(s.hp, 100);
+  assert.equal(s.fuel, 0);
+  assert.equal(s.hp, before);
   assert.deepEqual(Saves.decode(Saves.encode(s)).report, s.report);
   s.report = null;
   s.money = 0;
@@ -114,7 +117,7 @@ test('all sales, mass limit, retained ore, partial fuel, repairs, research and c
   g.sell();
   assert(g.take(1, 64, 1));
   assert.equal(g.weight, 3);
-  assert.equal(g.sell(1), 48);
+  assert.equal(g.sell(1), 60);
   assert.equal(g.sell(1), 0);
   assert(!g.research(4));
   assert(!g.analyse(4));
@@ -123,7 +126,7 @@ test('all sales, mass limit, retained ore, partial fuel, repairs, research and c
     assert(g.take(o.id, 0, 0));
     assert(g.analyse(o.id));
     assert(!g.analyse(o.id));
-    assert.equal(g.sell(), Math.round(o.price * 1.2));
+    assert.equal(g.sell(), Math.round(o.price * 1.2 * (o.id === 1 ? 1.25 : 1)));
   }
   for (let i = 1; i < tech.length; i++) assert(g.research(i));
   s.money = 17;
@@ -140,7 +143,7 @@ test('all sales, mass limit, retained ore, partial fuel, repairs, research and c
   assert.equal(s.money, 834);
   assert.equal(g.refuel(), 0);
 });
-test('all 66 upgrades draw the advertised amounts and cap out', () => {
+test('all 69 upgrades draw the advertised amounts and cap out', () => {
   const g = new Game(0);
   g.s.money = 0;
   assert(!g.upgrade(1));
@@ -159,7 +162,7 @@ test('all 66 upgrades draw the advertised amounts and cap out', () => {
     }
     assert(!g.upgrade(i));
   }
-  assert.equal(g.s.stats.bought, 66);
+  assert.equal(g.s.stats.bought, 69);
   g.s.y = 45;
   g.s.x = 64.5;
   g.s.cargo.fill(0);
@@ -212,7 +215,7 @@ test('seven fragments, discovery rooms and the journal survive a save/load cycle
   assert.equal(resumed.world.at(78, 33), AIR);
   assert.throws(() => Saves.decode('{'));
   for (const patch of [
-    { version: 2 },
+    { version: 3 },
     { dug: [-1] },
     { levels: [99] },
     { x: null },
@@ -270,7 +273,7 @@ test('large reserve cannot overfill the starting tank or invalidate a save', () 
 test('each local hazard triggers damage and vault press uses simulation time', () => {
   for (let i = 0; i < regions.length; i++) {
     const g = new Game(981);
-    g.s.won = i === 8 ? 1 : 0;
+    g.s.won = regions[i][0] >= CORE ? 1 : 0;
     const base = Math.max(regions[i][0], 11);
     let hit;
     for (let y = base; !hit && y < base + 32; y++) {
@@ -300,3 +303,318 @@ test('each local hazard triggers damage and vault press uses simulation time', (
   assert.equal(g.s.hp, 86);
 });
 
+function atStation(g, i) {
+  g.s.x = M.stations[i][0] + 0.5;
+  g.s.y = 0;
+  assert.equal(g.station, i);
+}
+function reload(g) {
+  const save = Saves.decode(Saves.encode(g.s));
+  assert.deepEqual(save, g.s);
+  return new Game(0, save);
+}
+
+test('aggregate rescue quota protects single rare samples, quote matches bill, no service exploit', () => {
+  for (let n = 0; n <= 35; n++) {
+    const g = new Game(17),
+      s = g.s;
+    s.levels[3] = 6;
+    s.money = 5000;
+    s.fuel = 3.5;
+    s.hp = 22;
+    s.run = 720;
+    for (let i = 0; i < n; i++) assert(g.take(i === 0 ? 24 : i % 12, 0, 0));
+    if (n) assert(g.analyse(24));
+    const found = [...s.found],
+      scanned = [...s.scanned],
+      value = g.worth;
+    const quote = g.rescueQuote(),
+      balance = s.money;
+    g.rescue('Test');
+    assert.equal(
+      s.cargo.reduce((a, b) => a + b),
+      n - Math.round(n * 0.4),
+    );
+    if (n) assert.equal(s.cargo[24], 1);
+    assert.equal(s.report.lost, value - g.worth);
+    assert.equal(s.report.lost, quote.lost);
+    assert.equal(s.money, balance - 323);
+    assert.equal(s.report.cost, quote.cost);
+    assert.deepEqual(s.found, found);
+    assert.deepEqual(s.scanned, scanned);
+    assert.equal(s.fuel, 3.5);
+    assert.equal(s.hp, 22);
+    assert.equal(s.reserve, 0);
+    g.rescue('Duplicate');
+    assert.equal(s.stats.rescues, 1);
+    reload(g);
+  }
+});
+
+test('one-use insurance and no duplicate premium or compensation', () => {
+  let g = new Game(59);
+  assert(!g.insure());
+  atStation(g, 5);
+  const fee = g.premium;
+  assert(g.insure());
+  assert(!g.insure());
+  g = reload(g);
+  g.s.cargo[12] = 7;
+  g.s.fuel = 4;
+  g.rescue('Test');
+  assert.equal(g.s.money, 240 - fee);
+  assert.equal(g.s.fuel, 4);
+  assert.equal(g.s.cargo[12], 7);
+  assert.equal(g.s.report.cost, 0);
+  assert(!g.s.insured);
+  g.s.report = null;
+  g.rescue('Test');
+  assert.equal(g.s.cargo[12], 4);
+  assert.equal(g.s.report.cost, Math.floor((240 - fee) * 0.12));
+});
+
+test('bankrupt, broken and dry machine can tow, restart and repay without a free refill', () => {
+  let g = new Game(1);
+  g.s.money = g.s.fuel = g.s.hp = 0;
+  g.s.bag.fill(0);
+  g.rescue('Test');
+  g = reload(g);
+  const s = g.s;
+  s.report = null;
+  step(g, 150, { down: true });
+  assert.equal(s.stats.blocks, 0);
+  assert.equal(s.fuel + s.hp + s.debt, 0);
+  step(g, 90, { left: true });
+  assert.equal(g.station, 1);
+  step(g, 90, { right: true });
+  step(g, 25);
+  assert.equal(g.station, 2);
+  assert(g.relief());
+  assert.equal(s.debt, 66);
+  assert(!g.relief());
+  assert.equal(s.hp, 30);
+  assert.equal(s.fuel, 18);
+  step(g, 440, { down: true });
+  assert(g.weight > 0);
+  step(g, 300, { up: true });
+  step(g, 100);
+  assert.equal(s.y, 0);
+  atStation(g, 0);
+  assert(g.sell() > 0);
+  assert(s.money > 0);
+  assert.equal(s.debt, 0);
+  reload(g);
+});
+
+test('contract progress follows actual deliveries, one bonus only, prices match scanner and cargo', () => {
+  let g = new Game(6);
+  atStation(g, 5);
+  assert(g.order(0));
+  assert(g.take(1, 0, 0));
+  assert.equal(g.worth, 60);
+  assert.equal(g.sell(1), 60);
+  assert.equal(g.s.delivered[0], 1);
+  assert(g.order(1));
+  assert(g.order(-1));
+  g = reload(g);
+  assert(g.order(0));
+  g.s.cargo[1] = 3;
+  g.s.cargo[0] = 2;
+  assert.equal(g.worth, 228);
+  assert.equal(g.sell(), 228 + 135);
+  assert.equal(g.s.contract, -1);
+  assert.equal(g.s.stats.earned, 288);
+  assert(!g.order(0));
+  assert.equal(g.sell(), 0);
+  for (const r of regions) {
+    g.s.stats.max = r[0];
+    const o = ores[g.demand];
+    assert(o.from <= r[0] && o.to >= r[0]);
+    assert.equal(g.price(o.id), Math.round(o.price * 1.25));
+  }
+});
+
+test('fleet purchase, distinct handling, limits, levels and save validation for each chassis', () => {
+  const speeds = new Set(),
+    burns = new Set(),
+    capacities = new Set();
+  for (const [i, v] of M.vehicles.entries()) {
+    const g = new Game(8),
+      s = g.s;
+    atStation(g, 8);
+    if (i) {
+      assert(!g.equip(i));
+      s.money = v.cost;
+      assert(g.equip(i));
+      assert.equal(s.money, 0);
+      assert(g.equip(0));
+      assert(g.equip(i));
+    }
+    capacities.add(g.val(3));
+    openShaft(g, 25);
+    s.y = 22;
+    s.x = 64.5;
+    step(g, 70, { up: true });
+    speeds.add(s.vy);
+    burns.add(s.fuel);
+    atStation(g, 8);
+    s.vy = 0;
+    s.money = 1e7;
+    for (let j = 0; j < upgrades.length; j++) {
+      const levels = upgrades[j][2];
+      for (let lv = 1; lv < levels.length; lv++) {
+        const previous = g.val(j),
+          next = M.rating(s.levels, i, j, lv);
+        assert(g.upgrade(j));
+        assert.equal(g.val(j), next);
+        assert(g.val(j) > previous);
+      }
+      assert(!g.upgrade(j));
+    }
+    s.cargo[0] = Math.floor(g.val(3) / 2);
+    if (i) assert(!g.equip(0));
+    assert.equal(g.sonar, 24);
+    g.special();
+    assert.equal(g.sonar, 48);
+    reload(g);
+  }
+  for (const set of [speeds, burns, capacities]) assert.equal(set.size, 3);
+});
+
+test('relay installation, trip, docking, paid reserve, repairs and return lift', () => {
+  let g = new Game(18);
+  g.s.money = 1500;
+  openShaft(g, 52);
+  g.s.y = 50;
+  step(g, 1);
+  assert.equal(g.relay, 0);
+  g.reward();
+  const balance = g.s.money;
+  assert(!g.returnLift());
+  assert(!g.refuel());
+  g.surface();
+  atStation(g, 6);
+  assert(!g.install(1));
+  assert(g.install(0));
+  assert(!g.install(0));
+  assert(g.travel(0));
+  g = reload(g);
+  const s = g.s,
+    y = s.y;
+  step(g, 90);
+  assert.equal(s.y, y);
+  s.levels[9] = 1;
+  s.fuel = 60;
+  s.hp = 50;
+  assert.equal(g.refuel(), 30);
+  assert.equal(g.refuel(), 0);
+  assert.equal(s.reserve, 25);
+  assert(g.repair());
+  assert(g.returnLift());
+  assert(!g.returnLift());
+  assert.equal(s.money, balance - 200 - 55 - 90 - 100 - 145);
+  assert.equal(s.y, 0);
+  s.reserve = 0;
+  assert.equal(g.refuel(5), 5);
+  assert.equal(s.reserve, 5);
+  assert.equal(s.money, balance - 600);
+  reload(g);
+});
+
+test('v1 migration preserves old indexes, tunnel, discoveries, radio, cargo, milestones and rescue reports', () => {
+  const g = new Game(78),
+    s = g.s;
+  g.world.clear(64, 4);
+  s.loose[key(64, 4)] = 18;
+  s.cargo[26] = s.found[26] = s.scanned[26] = s.visited[6] = s.done[12] = s.won = 1;
+  s.serial[8] = 5;
+  s.levels[13] = 3;
+  s.zones = [0, 3, 4, 8];
+  s.report = { cause: 'Alt', comment: 'Bergung', depth: 1850, lost: 400, cost: 320 };
+  const old = JSON.parse(Saves.encode(s));
+  old.version = 1;
+  for (const field of [
+    'vehicle',
+    'fleet',
+    'insured',
+    'debt',
+    'supplies',
+    'docked',
+    'delivered',
+    'contract',
+    'signals',
+  ])
+    delete old[field];
+  for (const [field, size] of Object.entries({ levels: 14, serial: 9, cargo: 27, found: 27, scanned: 27 }))
+    old[field].length = size;
+  const migrated = Saves.decode(JSON.stringify(old));
+  assert.deepEqual(migrated, s);
+  reload(new Game(0, migrated));
+  old.found.pop();
+  assert.throws(() => Saves.decode(JSON.stringify(old)));
+  for (const patch of [
+    { supplies: [0] },
+    { vehicle: 1 },
+    { fleet: [1, 0] },
+    { insured: 1 },
+    { contract: 36 },
+    { delivered: [] },
+    { docked: true },
+    { debt: -1 },
+    { hp: 0, y: 2 },
+  ]) {
+    assert.throws(() => Saves.decode(Saves.encode({ ...s, ...patch })));
+  }
+});
+
+test('braking before impact, water drag, cooling and contact heat in magma', () => {
+  const g = new Game(12);
+  openShaft(g, 16);
+  g.s.y = 0.5;
+  step(g, 84);
+  assert(g.s.vy > 14);
+  step(g, 31, { up: true });
+  step(g, 45);
+  assert.equal(g.s.y, 16);
+  assert.equal(g.s.hp, 100);
+  for (const [depth, zone] of [
+    [624, 10],
+    [976, 12],
+  ]) {
+    const b = M.basin(g.s.seed, depth);
+    g.s.x = b.x + 0.5;
+    g.s.y = depth + 1;
+    g.s.heat = 60;
+    g.s.vy = 15;
+    assert.equal(M.pool(g.s.seed, g.s.x, g.s.y), zone);
+    assert.equal(g.world.at(b.x, depth), AIR);
+    step(g, 5);
+    if (zone === 10) {
+      assert(g.s.heat < 60);
+      assert(g.s.vy <= 5);
+    } else assert(g.s.heat > 60);
+  }
+});
+
+test('Expedition 07 signals persist across an interrupted lift and pay once on completion', () => {
+  let g = new Game(7);
+  g.s.locks = 3;
+  g.s.y = CORE;
+  g.s.visited.fill(1);
+  g.interact();
+  step(g, 400);
+  assert.deepEqual(g.s.signals, [1, 0, 0]);
+  g = reload(g);
+  g.rescue('Test');
+  g.s.report = null;
+  g.s.y = CORE;
+  g.interact();
+  const other = reload(g);
+  step(other, 4000, { right: true });
+  step(g, 4000);
+  assert.deepEqual(other.s.signals, [1, 0, 0]);
+  assert.deepEqual(g.s.signals, [1, 1, 1]);
+  assert.equal(g.s.won, 1);
+  assert.equal(g.s.money - other.s.money, 12000);
+  reload(g);
+});

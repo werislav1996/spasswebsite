@@ -1,5 +1,5 @@
-/* Shared by Node and Chromium. There are no writes to positions, inventory,
-   completion flags, boss states, velocities, checkpoints or the clock. */
+/* Shared by Node and Chromium. Drive via inputs. Exercise the normal reset
+   and damage handlers directly in the dedicated checkpoint and shield checks. */
 (() => {
   const Z = globalThis.Zoomies;
   function check(condition, message) {
@@ -9,6 +9,10 @@
     let count = 0,
       attempts = 0,
       loops = 0,
+      checkpoints = 0,
+      damageRuns = 0,
+      surfaces = 0,
+      gain = 0,
       bosses = 0,
       prizes = 0;
     function ok(condition, message) {
@@ -35,11 +39,22 @@
     ok(coast('ice') > coast('carpet') + 100, 'friction');
     const motion = run('slope', 300, (i) => ({ dir: 1, dash: i === 180 })).log;
     ok(motion[255].v > motion[218].v + 150 && motion[287].v < motion[255].v, 'gravity along slope');
+    const rolling = run('slope', 300, (i) => ({ dir: 1, dash: i === 180, down: i > 215 })).log;
+    ok(
+      rolling[240].v > motion[240].v + 50 && rolling[298].v > motion[298].v + 30,
+      'rolling carries momentum over crest',
+    );
+    const leap = (start) => {
+      const log = run('flat', start + 115, (i) => ({ dir: 1, jump: i >= start }), 4000).log;
+      return log.slice(start + 10).find((p) => p.rail).x - log[start].x;
+    };
+    ok(leap(145) > leap(25) + 240, 'jump distance depends on takeoff speed');
     const jump = (n) => run('flat', 180, (i) => ({ dir: 1, jump: i >= 60 && i < 60 + n })).log;
     const high = jump(80),
       short = jump(6);
     ok(
-      Math.min(...high.map((e) => e.y)) < Math.min(...short.map((e) => e.y)) - 60 && high[170].rail === 'floor',
+      Math.min(...high.map((e) => e.y)) < Math.min(...short.map((e) => e.y)) - 60 &&
+        high[170].rail === 'floor',
       'jump cut + landing',
     );
     const ramp = run('slope', 296, (i) => ({ dir: 1, jump: i >= 287 })).p;
@@ -113,7 +128,10 @@
           : { dir: 1, jump: i >= 4 && i < 120, dash: i === 0 },
       );
     }
-    ok(unlucky.stats.hits === 2 && !unlucky.fish && unlucky.stats.respawns === 1, 'second hit without a fish');
+    ok(
+      unlucky.stats.hits === 2 && !unlucky.fish && unlucky.stats.respawns === 1,
+      'second hit without a fish',
+    );
     const dash = new Z.Race({ ...Z.levels[0], score: '@bot' });
     while (!dash.done && dash.time < 6) dash.tick({ dir: 1, dash: dash.p.x > 1080 });
     ok(dash.map.items.some((o) => o.kind === 'enemy' && o.gone) && !dash.stats.hits, 'dash vs robot');
@@ -129,11 +147,101 @@
       trial = new Z.Race(Z.levels[0], 'time');
     while (!trial.done && trial.time < 35) trial.tick(Z.steering(trial, 1));
     ok(
-      trial.done && Z.result(storage, save, trial).record && Z.ghost(storage, Z.read(storage), 0)?.length > 200,
+      trial.done &&
+        Z.result(storage, save, trial).record &&
+        Z.ghost(storage, Z.read(storage), 0)?.length > 200,
       'ghost roundtrip',
     );
     const training = Z.drive(Z.training, 1);
     ok(training.done, 'training');
+    const guarded = new Z.Race(Z.levels[0]);
+    while (!guarded.shield && guarded.time < 18) guarded.tick(Z.steering(guarded, 0));
+    const heldFish = guarded.fish;
+    ok(guarded.shield && guarded.gold === 1, 'hidden gold fish enables shield');
+    guarded.hit();
+    ok(
+      !guarded.shield &&
+        guarded.fish === heldFish &&
+        guarded.stats.guards === 1 &&
+        !guarded.drops.length &&
+        !Z.rating(guarded).clean,
+      'shield consumed, inventory protected',
+    );
+    const portal = new Z.Race(Z.levels[30]);
+    let traveled = false,
+      step = 0;
+    while (portal.time < 3) {
+      const before = portal.p.x;
+      portal.tick(right());
+      traveled ||= !!portal.p.warp;
+      step = Math.max(step, Math.abs(portal.p.x - before));
+    }
+    ok(traveled && !portal.p.warp && step < 20 && portal.p.x > 2700, 'continuous cat flap traversal');
+    const platformRun = Z.drive(Z.levels[1], 3);
+    ok(platformRun.trace.junction.has('moving'), 'ride a moving deck');
+    const core = { x: 230, y: -178, radius: 25 };
+    ok(
+      !Z.coreHit({ x: 180, y: 0 }, { x: 300, y: 0, radius: 16 }, core, core),
+      'passing below the core never damages it',
+    );
+    ok(!Z.coreHit({ x: 180, y: -220 }, { x: 300, y: -220, radius: 16 }, core, core), 'near miss above core');
+    ok(
+      Z.coreHit({ x: 180, y: -178 }, { x: 300, y: -178, radius: 16 }, core, core),
+      'swept core hit between samples',
+    );
+    ok(
+      Z.coreHit(
+        { x: 230, y: -178 },
+        { x: 230, y: -178, radius: 16 },
+        { x: 170, y: -178 },
+        { ...core, x: 290 },
+      ),
+      'moving core',
+    );
+    const miss = new Z.Race({ ...Z.levels[31], score: 'B90 ! boss' }, 'rush');
+    while (!miss.stats.respawns && miss.time < 12) miss.tick(right());
+    ok(
+      miss.stats.respawns === 1 &&
+        !miss.boss &&
+        !miss.shots.length &&
+        !miss.done &&
+        miss.map.items.every((o) => o.kind !== 'bossTarget' || !o.gone),
+      'missed all returns, reset boss and all three balls',
+    );
+    while (!miss.done && miss.time < 22) miss.tick(Z.steering(miss, 1));
+    ok(miss.done && miss.boss.damage === 3 && miss.stats.respawns === 1, 'retry last boss from checkpoint');
+    const older = {
+      version: 1,
+      unlocked: 26,
+      entries: [{ paws: 3, photo: true, yarn: true, campaign: 12.5, time: 13.1 }],
+      endless: 17291,
+      music: false,
+      touch: true,
+    };
+    const legacyPath = JSON.stringify({ time: 13.1, path: [[80, 0, 0, 1]] });
+    store.set('zoomies.save.v1', JSON.stringify(older));
+    store.set('zoomies.ghost.0', legacyPath);
+    const migrated = Z.read(storage);
+    ok(
+      migrated.unlocked === 26 &&
+        migrated.endless === 17291 &&
+        !migrated.music &&
+        migrated.touch &&
+        migrated.entries[0].classic.campaign === 12.5 &&
+        migrated.entries[0].photo &&
+        migrated.entries[0].yarn &&
+        !Z.ghost(storage, migrated, 0),
+      'keep classic records separate',
+    );
+    Z.result(storage, migrated, trial);
+    const restored = Z.read(storage);
+    ok(
+      restored.entries[0].paws === 3 &&
+        restored.entries[0].classic.time === 13.1 &&
+        store.get('zoomies.ghost.0') === legacyPath &&
+        Z.ghost(storage, restored, 0)?.length === trial.record.length,
+      'old and new ghosts coexist',
+    );
     for (const l of Z.levels) {
       const styles = [0, 1, 2, 3];
       if (l.challenge[0] === 'Sprünge') styles.push(5);
@@ -146,6 +254,72 @@
         'finish ' + l.name,
       );
       ok(runs[0].stats.high === 0 && main.stats.high > 0, 'separate routes ' + l.name);
+      for (const [i, kind] of ['low', 'high', 'mid'].entries()) {
+        const route = runs[i].trace.junction;
+        ok(
+          route.size === 1 && route.has(kind),
+          'stay on ' + kind + ' through the whole fork ' + l.name + ' ' + [...route],
+        );
+      }
+      ok(main.time < runs[0].time * 0.92, 'meaningful time saving ' + l.name);
+      ok(
+        main.trace.pads <= main.map.items.filter((o) => o.kind === 'pad').length,
+        'one trigger per pad ' + l.name,
+      );
+      gain += 1 - main.time / runs[0].time;
+      ok(
+        main.trace.loops.size > 0 &&
+          main.map.rails.filter((r) => r.kind === 'loop').every((r) => main.trace.loops.has(r)),
+        'each individual loop ' + l.name,
+      );
+      ok(
+        main.gold === 2 && main.stats.bonus === 1 && runs[0].gold === 1 && !runs[0].stats.bonus,
+        'gold and bonus tunnel ' + l.name,
+      );
+      ok(
+        main.trace.checks.length === main.map.checks.length &&
+          main.trace.checks.every((o, i) => o === main.map.checks[i]),
+        'all checkpoints crossed in order ' + l.name,
+      );
+      const retry = new Z.Race(l);
+      let reached = 0;
+      while (!retry.done && retry.time < 65) {
+        retry.tick(Z.steering(retry, 1));
+        const check = retry.map.checks[reached];
+        if (check && retry.check === check) {
+          const cost = retry.damage,
+            n = retry.fish;
+          retry.reset('Checkpoint-Test');
+          ok(
+            retry.p.x === check.x &&
+              retry.p.rail === check.rail &&
+              retry.p.safe > 0 &&
+              retry.fish === n &&
+              retry.damage === cost &&
+              !retry.rope &&
+              !retry.boss,
+            'return ' + l.name + ' ' + reached,
+          );
+          reached++;
+        }
+      }
+      ok(
+        retry.done &&
+          reached === retry.map.checks.length &&
+          retry.stats.respawns === reached &&
+          !Z.rating(retry).clean,
+        'complete after every respawn ' + l.name,
+      );
+      checkpoints += reached;
+      const chaos = Z.drive(l, 2, 65, 'damage');
+      damageRuns++;
+      ok(chaos.done && Z.rating(chaos).medal === 3, 'gold damage challenge ' + l.name);
+      const total = Object.values(Z.property).reduce(
+        (sum, [key, value]) => sum + value * (chaos.bill[key] || 0),
+        0,
+      );
+      ok(total === chaos.damage && chaos.points > 0 && chaos.peak > 960, 'CHF invoice and points ' + l.name);
+      Z.result(storage, restored, chaos);
       ok(
         runs.some((m) => Z.rating(m).paws === 3),
         'all paws ' + l.name,
@@ -158,16 +332,43 @@
           .join('') === 'ZOOM',
         'letters',
       );
-      const all = main.map.items.filter((o) => o.kind === 'fish' || o.kind.length === 1);
+      const all = main.map.items.filter((o) => o.kind === 'fish' || o.kind === 'gold' || o.kind.length === 1);
       for (const o of all)
         ok(
           runs.some((m) => m.map.items[o.id].gone),
           'unreachable ' + l.name + ' ' + o.kind + ' ' + o.x,
         );
       prizes += all.length;
+      // Match equivalent rails by build order across independently built races.
+      // A shelf that is only flown over does not count as visited.
+      const visited = new Set();
+      function countSurfaces(run) {
+        run.map.rails.forEach((r, i) => {
+          if (run.trace.visited.has(r)) visited.add(i);
+        });
+      }
+      runs.forEach(countSurfaces);
+      for (const inputs of Z.detours) {
+        if (visited.size === main.map.rails.length) break;
+        const detour = Z.drive(l, inputs);
+        attempts++;
+        ok(detour.done && !detour.stats.respawns, 'finish platform route ' + l.name);
+        countSurfaces(detour);
+      }
+      main.map.rails.forEach((r, i) =>
+        ok(visited.has(i), 'unvisited ' + l.name + ' ' + r.kind + ' ' + r.left),
+      );
+      surfaces += visited.size;
       if (l.id % 4 === 3) {
         bosses++;
         ok(main.boss?.won && main.boss.count === 3, 'boss ' + l.name);
+        if (l.world === 7)
+          ok(
+            main.boss.damage === 3 &&
+              main.trace.impacts.length === 3 &&
+              main.trace.impacts.every(({ impact, core }) => impact.x === core.x && impact.y === core.y),
+            'impact events at the three rendered cores',
+          );
         const rush = new Z.Race({ ...l, score: 'B90 ! boss' }, 'rush');
         while (!rush.done && rush.time < 25) rush.tick(Z.steering(rush, 1));
         ok(rush.done && rush.boss.won, 'rush ' + l.name);
@@ -175,7 +376,22 @@
       loops += main.stats.loops;
       if (draw) draw(l);
     }
-    return { levels: Z.levels.length, attempts, bosses, loops, prizes, checks: count };
+    ok(
+      Z.wardrobe(Z.read(storage))[3][1] && restored.unlocked === 26,
+      'damage unlock without campaign progression',
+    );
+    return {
+      levels: Z.levels.length,
+      attempts,
+      bosses,
+      loops,
+      prizes,
+      checkpoints,
+      surfaces,
+      damageRuns,
+      fasterPercent: Math.round((gain * 100) / Z.levels.length),
+      checks: count,
+    };
   }
   Z.checks = checks;
 })();

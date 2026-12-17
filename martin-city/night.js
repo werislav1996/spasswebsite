@@ -16,7 +16,7 @@ root.installNight=function(MC){
  const ramps=[point(2670,2110,'Rampe A · ↕'),point(2905,2180,'Rampe B · ↕')];
  const car=(s,id)=>s.cars.find(c=>c.id==='ns-'+id);
  const near=(s,v,r=95)=>distance(s.player,v)<r;
- const free=s=>!s.oldTown&&!s.tour&&!s.travelGoal&&!s.work&&!s.job&&!s.contract&&!s.outing&&!s.scene&&!s.vault&&!s.serviceStop&&!s.passenger&&!s.bag&&!s.stunt&&s.pin?.grand==null&&s.pin?.lap==null&&s.mode==='playing';
+ const free=s=>!s.call&&!s.oldTown&&!s.tour&&!s.travelGoal&&!s.work&&!s.job&&!s.contract&&!s.outing&&!s.scene&&!s.vault&&!s.serviceStop&&!s.passenger&&!s.bag&&!s.stunt&&s.pin?.grand==null&&s.pin?.lap==null&&s.mode==='playing';
  function unlocked(n){
    const done=id=>n.done.includes(ids[id]);
    if(!done(0))return [0];
@@ -69,7 +69,7 @@ root.installNight=function(MC){
  function gates(s){
    const map=s.oldTown?s.offmap:s;
    for(const b of map.buildings){
-     if(b.name==='STADTDEPOT'&&s.night.yard)b.nightPass=1390;
+     if(b.name==='STADTDEPOT'&&s.night.yard){b.nightPass=1390;delete b.secret}
      if(b.name==='HAUPTBAHNHOF'&&s.night.choice===0)b.nightPass=631
    }
  }
@@ -753,6 +753,6 @@ root.installNight=function(MC){
    if(a?.phase==='ramp')for(const p of ramps)icon(p,'↕',p===target(g)?'#82e5b9':'#dc806c');
    ctx.restore()
  }
- return {ids,names,stops,offers,init,valid,tick,step,act,label,task,target,draw,map,checkpoint,retry,abort,impact,fits,choose,spawn,move,tow,badge,box,radio}
+ return {ids,names,stops,offers,init,valid,tick,step,act,label,task,target,draw,map,checkpoint,retry,abort,impact,fits,choose,spawn,move,chase,tow,badge,box,radio}
 }
 })(typeof window==='undefined'?module.exports:window);

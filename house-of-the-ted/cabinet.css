@@ -82,3 +82,49 @@ p{font-size:clamp(14px,1.8vmin,18px);line-height:1.5;color:#ced8d5}
  #touch{right:50%;transform:translateX(50%)}#play button{min-height:35px;font-size:14px;padding:0 9px}
 }
 @media(prefers-reduced-motion:reduce){#outside>*,#start{animation:none}#storm{display:none}}
+
+/* A stamped file drawer and an illuminated examination table. */
+.edition{display:flex;align-items:center;gap:12px;justify-content:center;text-transform:uppercase;margin:0 0 2%;
+ color:#f3eee2;font:clamp(11px,min(1.24vw,2.28vh),24px) Block,sans-serif;letter-spacing:.33em;text-shadow:1px 2px 4px black}
+.edition:before,.edition:after{content:"";height:3px;width:11%;background:var(--red);transform:skew(-25deg)}
+#mast{top:40%;width:min(43vw,71vh)}
+#mast h1{animation:impact 1.3s cubic-bezier(.23,.78,.32,1) both}
+@keyframes impact{0%{opacity:0;transform:scale(1.63) rotate(-10deg);filter:blur(9px)}
+ 34%{opacity:1;transform:scale(.94) rotate(-3deg);filter:brightness(2.4) drop-shadow(2px 5px 4px #000)}
+ 47%{transform:scale(1.02) rotate(-5deg)}100%{transform:rotate(-4deg)}}
+#sheet{position:relative}
+#sheet[data-panel=select]{background:repeating-linear-gradient(0deg,#ffffff03 0 1px,transparent 1px 6px),linear-gradient(122deg,#283236,#191d1c);border-color:#c7ae79}
+#sheet[data-panel=select] button small{text-align:right;letter-spacing:.08em}
+#sheet[data-panel=select] button:hover small{color:#391c13}
+.stamp,.signal{color:#fd5740;text-transform:uppercase;font:22px Block;letter-spacing:.12em}
+.stamp{position:absolute;right:6%;top:54px;transform:rotate(-9deg);border:3px double;padding:3px 8px}
+#sheet[data-panel=archive]{width:min(810px,95vw)}
+.specimens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:17px}
+#sheet .specimens button{display:grid;align-content:center;padding:12px;background:#468d801b;border-left:2px solid #76e5b5;
+ font-size:clamp(14px,2.3vmin,20px);overflow-wrap:anywhere}
+#sheet .specimens button:disabled{color:#808b8b;border-color:#686465;background:#02040650;cursor:default}
+#sheet .specimens button:disabled small{color:#969e9c}
+#sheet .specimens button:enabled:hover{background:#8af0cc;color:#041e1e}
+#sheet .specimens button:enabled:hover small{color:#303d35}
+#photo canvas{position:relative;width:min(100%,36vh);height:auto;display:block;margin:auto}
+#photo{background:repeating-linear-gradient(0deg,#0e2025 0 3px,#10292b 3px 6px);border-block:1px solid #749b96}
+#sheet[data-panel=continue]{text-align:center;background:radial-gradient(ellipse at 50% 30%,#4f191b,#150d11 61%);border-block:3px solid #ee473b}
+#sheet[data-panel=continue] h2{margin-bottom:9px}
+#sheet .count{font-size:min(19vh,148px);text-shadow:0 0 38px #ff3c2e99;animation:tick 1s infinite}
+@keyframes tick{0%{transform:scale(1.2);color:#ffeaba}34%,100%{transform:scale(1);color:#ff4838}}
+@media(max-width:650px){
+ .specimens{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stamp{font-size:14px;right:5%;top:16px}
+ #sheet .row{font-size:13px}#sheet .row b{text-align:right}
+}
+@media(orientation:portrait){
+ #mast{top:36%;width:min(85vw,56vh)}
+ .edition{font-size:clamp(12px,3.3vw,20px)}
+ nav>*{padding:clamp(7px,1.39vh,16px) 2px}
+}
+@media (max-height:500px) and (orientation:landscape){
+ #mast{top:39%;width:65vh}
+ nav>*{font-size:clamp(11px,2vw,17px)}
+ .edition{font-size:2.5vh}
+}
+@media(prefers-reduced-motion:reduce){#mast h1,#sheet .count{animation:none}}

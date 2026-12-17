@@ -1,10 +1,12 @@
 (function () {
   'use strict';
   const $ = (id) => document.getElementById(id),
-    { guns, fleet, bosses, lines, maps } = HeliData,
+    { guns, fleet, bosses, lines, maps, challenges, mods } = HeliData,
     { HeliGame, clamp } = HeliSim;
   const shapes = {
     play: 'M6 3 21 12 6 21Z',
+    stats: 'M3 20V10H7V20ZM10 20V4H14V20ZM17 20V7H21V20Z',
+    target: 'M2 12H8M16 12H22M12 2V8M12 16V22M4 12A8 8 0 1 0 20 12A8 8 0 1 0 4 12',
     map: 'M2 6 8 3 16 6 22 3V18L16 21 8 18 2 21ZM8 3V18M16 6V21',
     survival: 'M12 2 21 6V12Q20 18 12 22Q4 18 3 12V6ZM7 12H17M12 7V17',
     gun: 'M2 7H16V9H22V12H15L13 15H10L12 19H8L6 14H4L2 16ZM7 7V5H13V7M16 9V12',
@@ -57,12 +59,34 @@
     saved = JSON.parse(localStorage.getItem(key)) || {};
   } catch {}
   let unlocked = clamp(Math.floor(Number(saved.unlocked) || 0), 0, 12),
-    records = saved.records || {},
+    records = saved.records && typeof saved.records === 'object' ? saved.records : {},
+    totals = {
+      runs: 0,
+      wins: 0,
+      kills: 0,
+      hits: 0,
+      shots: 0,
+      precision: 0,
+      reflected: 0,
+      grazes: 0,
+      modules: 0,
+      slow: 0,
+      combo: 0,
+      survival: 0,
+      ...saved.totals,
+    },
+    medals = maps.map((m) => clamp(Math.floor(+saved.medals?.[m.id] || 0), 0, 3)),
+    variants = guns.map((g) => !!saved.variants?.[g.id]),
+    challengeId = 0,
     cp = saved.cp || null,
     loadout = saved.loadout || 0;
+  for (const stat of Object.keys(totals)) totals[stat] = Math.max(0, Number(totals[stat]) || 0);
   if (!Number.isInteger(loadout) || !guns[loadout] || guns[loadout].level > unlocked) loadout = 0;
   if (cp && (!cp.stats?.usage || !guns[cp.gun] || !maps[cp.level] || !Number.isFinite(cp.progress)))
     cp = null;
+  const medalNames = ['', 'Bronze', 'Silber', 'Gold'];
+  const medalCount = () => medals.filter(Boolean).length;
+  const modReady = (g) => medalCount() >= mods[g.mod].medals && unlocked >= g.level;
   const settings = {
     volume: 65,
     mute: false,
@@ -74,7 +98,10 @@
   };
   const save = () => {
     try {
-      localStorage.setItem(key, JSON.stringify({ unlocked, records, settings, cp, loadout }));
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...saved, unlocked, records, settings, cp, loadout, totals, medals, variants }),
+      );
     } catch {
       $('status').textContent = 'SPEICHER GESPERRT';
     }
@@ -97,14 +124,17 @@
     pointers = new Map(),
     mouseId = null;
   const n2 = (n) => String(n).padStart(2, '0');
-  const recordKey = () => (game.mode === 'campaign' ? 'm' + game.map.id : game.mode);
+  const recordKey = () =>
+    game.challenge ? 'c' + challengeId : game.mode === 'campaign' ? 'm' + game.map.id : game.mode;
   const mainEntries = [
-    ['start', 'Start Mission', 'play', 'primary'],
+    ['start', 'Mission starten', 'play', 'primary'],
     ['campaign', 'Kampagne', 'map'],
     ['survival', 'Survival', 'survival'],
-    ['lab', 'Waffenlabor', 'gun'],
+    ['lab', 'Waffenarsenal', 'gun'],
     ['rush', 'Boss-Rush', 'boss'],
-    ['scores', 'High Scores', 'cup'],
+    ['challenges', 'Herausforderungen', 'target'],
+    ['stats', 'Statistiken', 'stats'],
+    ['scores', 'Highscores', 'cup'],
     ['options', 'Optionen', 'settings'],
     ['exit', 'Zurück', 'back', 'back'],
   ];
@@ -170,6 +200,9 @@
                 n2(m.id + 1) +
                 '</em> ' +
                 m.name +
+                (medals[m.id]
+                  ? ' <small class="medal m' + medals[m.id] + '">' + medalNames[medals[m.id]] + '</small>'
+                  : '') +
                 (['S', 'A', 'B', 'C', 'D'].includes(records['m' + m.id]?.rank)
                   ? ' · ' + records['m' + m.id].rank
                   : ''),
@@ -191,26 +224,37 @@
     chosen = level;
     mode = nextMode;
     const m = maps[level],
+      task = mode === 'challenge' ? challenges[challengeId] : null,
       survive = mode === 'survival',
       rush = mode === 'rush';
-    const story = survive
-      ? 'Wie lange hält dein Garten durch? Alle 24 Sekunden beginnt eine neue Welle.'
-      : rush
-        ? 'Martin, Diana, Lara und die fliegende Dosenfestung. Vier Bosse, drei Leben, keine Mittagspause.'
-        : m.story;
-    const title = survive ? 'Survival' : rush ? 'Boss-Rush' : n2(level + 1) + ' · ' + m.name;
-    const target = survive
-      ? 'Überlebe so lange wie möglich.'
-      : rush
-        ? 'Besiege alle vier Bosse.'
-        : m.objective;
+    const story = task
+      ? 'Feste Ausrüstung mit unbegrenzter Reserve. Keine Granaten, Varianten oder Waffenwechsel.'
+      : survive
+        ? 'Wie lange hältst du auf dem Dach durch? Alle 24 Sekunden beginnt eine neue Welle.'
+        : rush
+          ? 'Martin, Diana, Lara und die fliegende Dosenfestung. Vier Bosse, drei Leben, keine Mittagspause.'
+          : m.story;
+    const title = task
+      ? task.name
+      : survive
+        ? 'Survival'
+        : rush
+          ? 'Boss-Rush'
+          : n2(level + 1) + ' · ' + m.name;
+    const target = task
+      ? task.text
+      : survive
+        ? 'Überlebe so lange wie möglich.'
+        : rush
+          ? 'Besiege alle vier Bosse.'
+          : m.objective;
     const restart = mode === 'campaign' && cp?.level === level;
-    renderer.load(level, 'art/sector-' + (level + 1) + '.webp');
+    renderer.load(level, 'art/sector-' + m.art + '.webp');
     windowUI(
       'brief',
       'Einsatzbesprechung',
       '<div class="split"><div><div class="map"><img src="art/sector-' +
-        (level + 1) +
+        m.art +
         '.webp" alt=""><canvas id="plan" width="640" height="360" aria-label="Einsatzkarte mit Plattformen und Startposition"></canvas><small>SEKTOR ' +
         n2(level + 1) +
         ' // CH</small></div></div><div><div class="intel"><img src="../assets/cast/ted.webp" alt="General Ted"><div><small>General Ted · Funk 01</small><h3>' +
@@ -222,14 +266,17 @@
         '</div>' +
         (mode === 'campaign' ? '<div class="amber">Bonus · ' + m.bonus + '</div>' : '') +
         '</div><small>Startwaffe · ' +
-        guns[loadout].name +
+        guns[task?.gun ?? loadout].name +
+        (!task && variants[loadout] && modReady(guns[loadout]) ? ' · ' + mods[guns[loadout].mod].name : '') +
         '</small></div></div>',
-      btn('menu', 'Zurück', 'back', 'back') +
+      btn(task ? 'challenges' : 'menu', 'Zurück', 'back', 'back') +
         (restart ? btn('checkpoint', 'Ab Kontrollpunkt', 'map') : '') +
         btn('launch', restart ? 'Neu starten' : 'Einsatz starten', 'play', 'primary'),
+      task ? 'challenges' : 'menu',
     );
     const c = $('plan').getContext('2d');
     c.scale(0.5, 0.5);
+    renderer.scenery(c, m, 0);
     for (const [x, y, w] of m.decks) HeliArt.rect(c, x, y, w, 16, '#c7ff8b', '#122818', 4);
     for (const x of m.boxes) HeliArt.rect(c, x - 24, 565, 48, 53, '#ffc443', '#171d1a', 4);
     HeliArt.oval(c, 563, 575, 25, 25, '#b7ff55', '#101e13', 5);
@@ -238,7 +285,9 @@
   function labUI(id = lab) {
     lab = (id + guns.length) % guns.length;
     const g = guns[lab],
-      ready = unlocked >= g.level;
+      ready = unlocked >= g.level,
+      mod = mods[g.mod],
+      enabled = modReady(g) && variants[lab];
     const opts = guns
       .map(
         (o) =>
@@ -255,7 +304,7 @@
       .join('');
     windowUI(
       'lab',
-      'Waffenlabor',
+      'Waffenarsenal',
       '<div class="split"><div><div class="diagram"><canvas id="model" width="840" height="390"></canvas></div><div class="labnav">' +
         square('prev', 'back', 'Vorherige Waffe') +
         '<select id="pick" aria-label="Waffe wählen">' +
@@ -264,14 +313,16 @@
         square('nextgun', 'play', 'Nächste Waffe') +
         '</div></div><div><small>ARSENAL // ' +
         n2(lab + 1) +
-        ' VON 20</small><h3>' +
+        ' VON ' +
+        guns.length +
+        '</small><h3>' +
         g.name +
         '</h3>' +
         rows([
           ['Schaden', g.damage + (g.count > 1 ? ' × ' + g.count : '')],
           ['Feuerrate', g.rate + ' / s'],
           ['Magazin', g.mag],
-          ['Nachladen', g.reload + ' s'],
+          ['Nachladen', +(g.reload * (enabled && g.mod === 0 ? 0.7 : 1)).toFixed(2) + ' s'],
           ['Rückstoss', g.kick + ' / 5.5'],
         ]) +
         '<p>' +
@@ -280,8 +331,22 @@
         (ready ? 'green' : 'amber') +
         '">' +
         (ready ? 'Freigeschaltet' : 'Freigabe nach Mission ' + n2(g.level)) +
-        ' · Test immer möglich</small></div></div>',
+        ' · Test immer möglich</small><div class="variant"><strong>' +
+        mod.name +
+        '</strong> · ' +
+        mod.note +
+        (modReady(g)
+          ? ''
+          : '<br><small>Ab ' +
+            mod.medals +
+            ' Missionsmedaille' +
+            (mod.medals === 1 ? '' : 'n') +
+            ' und Waffenfreigabe</small>') +
+        '</div></div></div>',
       btn('menu', 'Zurück', 'back', 'back') +
+        (modReady(g)
+          ? btn('variant', enabled ? 'Variante aktiv' : 'Variante aus', 'settings', enabled ? 'on' : '')
+          : '') +
         (ready
           ? btn(
               'equip',
@@ -292,7 +357,7 @@
           : '') +
         btn('train', 'Ausprobieren', 'play', 'primary'),
     );
-    HeliArt.icon($('model').getContext('2d'), lab);
+    HeliArt.icon($('model').getContext('2d'), lab, enabled);
     $('pick').onchange = (e) => labUI(+e.target.value);
   }
   function rows(entries) {
@@ -300,19 +365,90 @@
       .map(([a, b]) => '<div class="line"><span>' + a + '</span><strong>' + b + '</strong></div>')
       .join('');
   }
+  function challengeMenu() {
+    windowUI(
+      'challenges',
+      'Herausforderungen',
+      '<div class="challenges">' +
+        challenges
+          .map((task, id) =>
+            btn(
+              'challenge',
+              '<span>' +
+                task.name +
+                '<small>' +
+                guns[task.gun].name +
+                ' · ' +
+                task.limit +
+                ' s' +
+                (records['c' + id] ? ' · Geschafft' : '') +
+                '</small></span>',
+              'target',
+              records['c' + id] ? 'on' : '',
+              'data-id="' + id + '"',
+            ),
+          )
+          .join('') +
+        '</div>',
+      btn('menu', 'Zurück', 'back', 'back'),
+      'menu',
+      true,
+    );
+  }
+  function statistics() {
+    const accuracy = Math.round((100 * totals.hits) / Math.max(1, totals.shots));
+    const time = (seconds) => Math.floor(seconds / 60) + ' min ' + Math.floor(seconds % 60) + ' s';
+    windowUI(
+      'stats',
+      'Statistiken',
+      '<div class="split"><div><small>Abgerechnete Einsätze</small>' +
+        rows([
+          ['Einsätze', totals.runs],
+          ['Siege', totals.wins],
+          ['Abschüsse', totals.kills],
+          ['Trefferquote', accuracy + ' %'],
+          ['Zeitlupe', time(totals.slow)],
+          ['Fokustreffer', totals.precision],
+          ['Haarscharf ausgewichen', totals.grazes],
+          ['Zurückgesandt', totals.reflected],
+          ['Module zerstört', totals.modules],
+        ]) +
+        '</div><div><small>Persönliche Bestleistungen</small>' +
+        rows([
+          ['Längste Combo', '×' + totals.combo],
+          ['Survival', time(totals.survival)],
+          [
+            'Herausforderungen',
+            challenges.filter((_, i) => records['c' + i]).length + ' / ' + challenges.length,
+          ],
+          ['Medaillen', medalCount() + ' / 12'],
+          ...medalNames.slice(1).map((name, i) => [name, medals.filter((n) => n === i + 1).length]),
+        ]) +
+        '<p>Ein Sieg bringt Bronze. Bonusziel und mindestens 42 % Treffer ohne Lebensverlust bringen je eine weitere Stufe.</p></div></div>',
+      btn('menu', 'Zurück', 'back', 'back'),
+    );
+  }
   function scores() {
-    let data = [...maps.map((m) => ['m' + m.id, m.name]), ['survival', 'Survival'], ['rush', 'Boss-Rush']]
+    let data = [
+      ...maps.map((m) => ['m' + m.id, m.name]),
+      ['survival', 'Survival'],
+      ['rush', 'Boss-Rush'],
+      ...challenges.map((ch, id) => ['c' + id, ch.name]),
+    ]
       .filter(([k]) => records[k])
       .map(([k, title]) => [
         title,
         (['S', 'A', 'B', 'C', 'D'].includes(records[k].rank) ? records[k].rank : '–') +
           ' · ' +
-          Number(records[k].score).toLocaleString('de-CH'),
+          Number(records[k].score).toLocaleString('de-CH') +
+          (records[k].time ? ' · ' + Number(records[k].time).toFixed(1) + ' s' : ''),
       ]);
     windowUI(
       'scores',
-      'High Scores',
-      data.length ? rows(data) : '<p>Noch keine Einsätze gewertet.</p>',
+      'Highscores',
+      data.length
+        ? '<small>Rang · Punkte · Bestzeit</small>' + rows(data)
+        : '<p>Noch keine Einsätze gewertet.</p>',
       btn('menu', 'Zurück', 'back', 'back'),
       'menu',
       true,
@@ -326,8 +462,8 @@
     '</p><p>' +
     (touch
       ? 'Links neben der Mitte liegen Zeitlupe, Rolle und Granate. Rechts liegen Nachladen, Wechsel und Sprung.'
-      : 'Maus zielen · links feuern · rechts Granate · R nachladen · Q / E oder Rad wechseln · 1–0 Waffen 1–10 · Alt + Ziffer Waffen 11–20 · Esc Pause.') +
-    '</p>';
+      : 'Maus zielen · links feuern · rechts Granate · R nachladen · Q / E oder Rad wechseln · 1–0 Waffen 1–10 · Alt + Ziffer 11–20 · X, V, B, N für 21–24 · Esc Pause.') +
+    '</p><p>In Zeitlupe bringt ein mittiger Treffer +125. Der türkise Bosskern nimmt Extraschaden. Goldene Module lassen sich einzeln zerstören.</p>';
   function options() {
     const toggle = (k, s) =>
       '<div class="line"><span>' +
@@ -364,7 +500,7 @@
       'pause',
       'Einsatz pausiert',
       guide(),
-      btn('quit', game.training ? 'Waffenlabor' : 'Hauptmenü', 'back', 'back') +
+      btn('quit', game.training ? 'Waffenarsenal' : 'Hauptmenü', 'back', 'back') +
         btn('options', 'Optionen', 'settings') +
         btn('resume', 'Weiter', 'play', 'primary'),
       'resume',
@@ -377,22 +513,40 @@
       r = g.report(),
       k = recordKey(),
       l = g.map.id,
-      old = unlocked;
+      old = unlocked,
+      oldMedals = medalCount();
+    const previousBest = records[k]?.score ?? -1;
+    const scored = g.win || g.mode === 'survival';
+    if (scored) {
+      const time = records[k]?.time;
+      const bestTime = !time || (g.mode === 'survival' ? g.real > time : g.real < time) ? g.real : time;
+      records[k] = {
+        ...(g.score > previousBest ? { score: g.score, rank: r.rank } : records[k]),
+        time: bestTime,
+      };
+    }
+    totals.runs++;
+    if (!g.win && g.checkpoint) g.checkpoint.settled = true;
+    if (g.win) totals.wins++;
+    for (const key of ['kills', 'hits', 'shots', 'slow', 'reflected', 'grazes', 'precision', 'modules'])
+      totals[key] += s[key] - (g.resumedStats?.[key] || 0);
+    totals.combo = Math.max(totals.combo, s.combo);
+    if (g.mode === 'survival') totals.survival = Math.max(totals.survival, g.real);
     if (g.win && g.mode === 'campaign') {
       unlocked = Math.max(unlocked, l + 1);
+      medals[l] = Math.max(medals[l], r.medal);
       if (cp?.level === l) cp = null;
     }
-    if ((g.win || g.mode !== 'campaign') && (!records[k] || records[k].score < g.score))
-      records[k] = { score: g.score, rank: r.rank };
     save();
     const awards = guns.filter((w) => w.level > old && w.level <= unlocked).map((w) => w.name);
+    for (const mod of mods) if (oldMedals < mod.medals && medalCount() >= mod.medals) awards.push(mod.name);
     if (old < 4 && unlocked >= 4) awards.push('Dreifachsprung');
     const next = g.win && g.mode === 'campaign' && l < 11;
     windowUI(
       'report',
       'Einsatzbericht',
       '<div class="split"><div><small>' +
-        g.map.name +
+        (g.challenge?.name ?? g.map.name) +
         '</small><h3>' +
         (g.win ? 'Mission erfüllt' : g.reason) +
         '</h3><div class="rank">' +
@@ -400,9 +554,13 @@
         '</div><h3>' +
         g.score.toLocaleString('de-CH') +
         ' Punkte</h3>' +
+        (scored && g.score > previousBest ? '<small class="green">Persönliche Bestleistung</small>' : '') +
+        (r.medal
+          ? '<div class="medal m' + r.medal + '">' + medalNames[r.medal] + ' · Missionsmedaille</div>'
+          : '') +
         (g.win && g.mode === 'campaign' && g.bonus ? '<div class="green">Bonusziel +2’500</div>' : '') +
         (awards.length ? '<p>Freigeschaltet · ' + awards.join(', ') + '</p>' : '') +
-        (g.win && l === 11
+        (g.win && g.mode === 'campaign' && l === 11
           ? '<p>Vorrat geborgen. Ted öffnet die letzte Dose und schläft noch vor dem ersten Bissen ein.</p>'
           : '') +
         '</div><div>' +
@@ -413,6 +571,7 @@
           ['Max. Combo', '× ' + s.combo],
           ['Schaden', Math.round(s.damage)],
           ['Zeitlupe', s.slow.toFixed(1) + ' s'],
+          ['Fokustreffer', s.precision],
           ['Einsatzdauer', Math.floor(g.real) + ' s'],
         ]) +
         '</div></div>',
@@ -444,6 +603,8 @@
       unlocked,
       weapon: mode === 'training' ? lab : loadout,
       checkpoint,
+      challenge: challengeId,
+      variants: guns.map((g) => modReady(g) && variants[g.id]),
       emit,
     });
     $('transition').classList.remove('flash');
@@ -482,6 +643,21 @@
         break;
       case 'nextgun':
         labUI(lab + 1);
+        break;
+      case 'variant':
+        if (modReady(guns[lab])) variants[lab] = !variants[lab];
+        save();
+        labUI();
+        break;
+      case 'challenges':
+        challengeMenu();
+        break;
+      case 'challenge':
+        challengeId = Number(b.dataset.id);
+        briefing(challenges[challengeId].level, 'challenge');
+        break;
+      case 'stats':
+        statistics();
         break;
       case 'equip':
         loadout = lab;
@@ -565,26 +741,36 @@
       'mission',
       g.mode === 'campaign'
         ? 'M ' + n2(g.map.id + 1) + '  //  ' + g.map.name
-        : { training: 'WAFFENLABOR', rush: 'BOSS-RUSH', survival: 'SURVIVAL' }[g.mode],
+        : g.challenge
+          ? g.challenge.name
+          : { training: 'WAFFENARSENAL', rush: 'BOSS-RUSH', survival: 'SURVIVAL' }[g.mode],
     );
     put('objective', g.objective);
-    $('progress').value =
-      g.mode === 'campaign' ? g.progress / g.map.goal : g.mode === 'rush' ? g.stage / 4 : (g.world % 24) / 24;
+    $('progress').value = g.challenge
+      ? g.challengeProgress / g.challenge.goal
+      : g.mode === 'campaign'
+        ? g.progress / g.map.goal
+        : g.mode === 'rush'
+          ? g.stage / 4
+          : (g.world % 24) / 24;
     put('points', String(g.score).padStart(7, '0'));
-    put('combo', '×' + g.combo);
+    put('combo', '×' + Math.min(g.combo, 8) + (g.combo > 8 ? ' · ' + g.combo : ''));
+    $('chain').value = g.combo ? Math.max(0, g.chain / 5) : 0;
+    $('hud').classList.toggle('focus', g.scale < 1);
+    put('slowlabel', g.focus ? 'FOKUS' : g.scale < 1 ? 'ZEITLUPE ×5' : 'ZEITLUPE');
     put('best', 'BEST ' + (records[recordKey()]?.score || 0));
     if (shownGun !== p.gun) {
       shownGun = p.gun;
-      HeliArt.icon($('gun').getContext('2d'), p.gun);
+      HeliArt.icon($('gun').getContext('2d'), p.gun, g.variant >= 0);
       put('weapon', gun.id === 11 ? 'Lenkraketen' : gun.name);
       $('weapon').classList.toggle('long', gun.name.length > 18);
     }
-    put('ammo', a.mag + ' / ' + (g.training || !Number.isFinite(a.reserve) ? '∞' : a.reserve));
-    $('mag').value = p.reload ? 1 - p.reload / gun.reload : a.mag / gun.mag;
+    put('ammo', a.mag + ' / ' + (g.infiniteAmmo || !Number.isFinite(a.reserve) ? '∞' : a.reserve));
+    $('mag').value = p.reload ? 1 - p.reload / g.reloadTime : a.mag / gun.mag;
     put('energy', Math.ceil(p.energy) + '%');
     $('charge').value = p.energy;
     put('roll', p.evade ? 'ROLLE ' + p.evade.toFixed(1) : 'ROLLE BEREIT');
-    put('grenades', 'GRANATEN ' + (g.training ? '∞' : p.grenades));
+    put('grenades', g.challenge ? 'FESTE WAFFE' : 'GRANATEN ' + (g.training ? '∞' : p.grenades));
     $('boss').hidden = !b;
     if (b) {
       const [pilot, phases] = bosses[b.def.id - 12];
@@ -632,6 +818,8 @@
     if (e.code === 'KeyF') input.roll = true;
     if (e.code === 'KeyR') input.reload = true;
     if (e.code === 'KeyE' || e.code === 'KeyQ') input.switch = e.code === 'KeyE' ? 1 : -1;
+    const bonusKeys = ['KeyX', 'KeyV', 'KeyB', 'KeyN'];
+    if (bonusKeys.includes(e.code)) input.slot = 20 + bonusKeys.indexOf(e.code);
     if (e.code.startsWith('Digit')) input.slot = ((Number(e.code.at(-1)) + 9) % 10) + (e.altKey ? 10 : 0);
   });
   window.addEventListener('keyup', (e) => {

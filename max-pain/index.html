@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover" />
+    <meta name="theme-color" content="#070a0f" />
+    <title>MAX PAIN · Martins Montag — Nassfutter Studios</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="noir.css" />
+  </head>
+  <body>
+    <canvas id="world" hidden></canvas>
+    <div id="front">
+      <div id="poster">
+        <div id="neon"></div>
+        <div id="car"></div>
+      </div>
+      <canvas id="rain"></canvas>
+      <div id="mast"><span class="stamp">N</span> Nassfutter Studios</div>
+      <main id="home">
+        <div class="brand">
+          <h1>MAX PAIN</h1>
+          <div><i></i> Martins Montag <i></i></div>
+        </div>
+        <nav id="menu" aria-label="Hauptmenü"></nav>
+      </main>
+      <div class="bottom">
+        <span><b>ZH</b> &nbsp; Zürich &nbsp; / &nbsp; Montag &nbsp; 07:42</span><button id="sound"></button>
+      </div>
+    </div>
+    <div id="grain"></div>
+    <div id="hud" hidden>
+      <div id="red"></div>
+      <div id="direction"></div>
+      <div id="cross"></div>
+      <div id="hit">×</div>
+      <div id="chapter"></div>
+      <div id="hint"></div>
+      <div id="line"></div>
+      <div id="status"></div>
+      <div id="life">
+        <svg viewBox="0 0 42 92" width="41" height="88" aria-hidden="true">
+          <defs>
+            <clipPath id="shape">
+              <path
+                d="M17 2q12-5 11 7l-2 7 10 4 5 34-5 1-6-22 6 35-6 1 2 21H21l-1-29-3 29H6l4-22-6-1 6-33-6 21-4-1 6-34 11-4-3-8z"
+              />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#shape)">
+            <rect width="42" height="92" fill="#a61921" />
+            <rect id="health" width="42" height="92" fill="#eeeae1" />
+          </g>
+        </svg>
+        <div><strong id="hp"></strong><span id="med"></span></div>
+        <div id="watch">
+          <svg width="20" height="24" viewBox="0 0 20 24">
+            <path
+              d="M3 2h14M3 22h14M5 2v4q0 3 5 6-5 3-5 6v4M15 2v4q0 3-5 6 5 3 5 6v4"
+              stroke="currentColor"
+              fill="none"
+              stroke-width="2"
+            />
+          </svg>
+        </div>
+      </div>
+      <div id="ammo"></div>
+      <div id="belt"></div>
+      <div id="clock"></div>
+      <div id="touch">
+        <div id="pad"><i></i></div>
+        <div id="actions"></div>
+      </div>
+    </div>
+    <section id="overlay" hidden></section>
+    <section id="comic" hidden></section>
+    <div id="notice" role="status"></div>
+    <svg width="0" height="0" style="position: absolute">
+      <filter id="wear">
+        <feTurbulence type="fractalNoise" baseFrequency=".36" numOctaves="3" result="grain" />
+        <feColorMatrix in="grain" type="saturate" values="0" />
+        <feComponentTransfer><feFuncA type="linear" slope="0.65" /></feComponentTransfer>
+        <feComposite in2="SourceGraphic" operator="in" result="texture" />
+        <feBlend in="SourceGraphic" in2="texture" mode="multiply" />
+      </filter>
+    </svg>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../assets/audio/scene.js"></script>
+    <script src="../last-boarding/foley.js"></script>
+    <script src="../last-boarding/mobility.js"></script>
+    <script>
+      if (location.protocol === 'file:') document.write('<script src="art/offline.js"><\/script>');
+    </script>
+    <script src="story.js"></script>
+    <script src="maps.js"></script>
+    <script src="game.js"></script>
+    <script src="actors.js"></script>
+    <script src="view.js"></script>
+    <script src="sound.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

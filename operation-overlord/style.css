@@ -874,3 +874,179 @@ progress {
     padding: 7px 10px;
   }
 }
+
+#operationsMap {
+  position: fixed;
+  z-index: -1;
+  width: min(30vw, 54vh);
+  left: 32vw;
+  bottom: 7vh;
+  transform: rotate(-5deg);
+  opacity: 0.87;
+  pointer-events: none;
+  border: 1px solid #dfd1a077;
+  outline: 1px solid #dfd1a044;
+  outline-offset: 4px;
+  box-shadow: 0 12px 24px #0409104d;
+}
+.fileRow span {
+  color: #625438;
+  font: 13px var(--mono);
+}
+.dossier {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin: 14px 0 20px;
+}
+.dossier p {
+  margin: 0;
+  flex: 1;
+}
+.dossier figure {
+  margin: 0;
+  padding: 5px;
+  width: 39%;
+  background: #f6edcf;
+  transform: rotate(-3deg);
+  box-shadow: 1px 3px 5px #4733144d;
+}
+.dossier img,
+.closing img {
+  display: block;
+  width: 100%;
+  filter: grayscale(1) sepia(0.38) contrast(1.12);
+  object-fit: cover;
+}
+.dossier img {
+  aspect-ratio: 2.25;
+  object-position: 50% 44%;
+}
+#sheet:has(.dossier) {
+  padding-block: 18px;
+}
+#sheet:has(.dossier) h3 {
+  margin: 10px 0;
+  font-size: clamp(26px, 4vw, 36px);
+}
+#sheet:has(.dossier) p {
+  margin-block: 8px;
+}
+#sheet:has(.dossier) .dossier {
+  margin-block: 10px 16px;
+}
+#sheet:has(.dossier) .row {
+  display: inline-block;
+  width: auto;
+  border: none;
+}
+.dossier figcaption {
+  font: 700 12px var(--mono);
+  padding: 6px 0 1px;
+  text-align: center;
+}
+.closing {
+  position: relative;
+}
+.closing img {
+  height: clamp(100px, 22vh, 210px);
+}
+.closing div {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 14px;
+  font: 700 13px var(--mono);
+  color: #f3e8c6;
+  background: linear-gradient(transparent, #15140fdd);
+}
+.entry p {
+  margin: 6px 0 22px;
+  font:
+    italic 18px/29px Georgia,
+    serif;
+  background: repeating-linear-gradient(transparent 0 28px, #65757750 28px 29px);
+}
+#comrade,
+#slate {
+  transform: translate(-50%, -100%);
+  color: #e0eaca;
+  font: 700 13px var(--mono);
+  background: #10252799;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+#slate {
+  top: 17%;
+  left: 50%;
+  padding: 6px 18px;
+  color: #f6e6bc;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-block: 1px solid #ead8a877;
+  background: linear-gradient(90deg, transparent, #0b161c99 30% 70%, transparent);
+}
+#speech b[data-speaker='Owen'] {
+  color: #c9d9ae;
+}
+#speech b[data-speaker='Baker'] {
+  color: #f8ba93;
+}
+#speech b[data-speaker='Cole'] {
+  color: #b2d7e5;
+}
+#hud:not(.touch) .objective {
+  font-size: clamp(13px, 1.32vw, 18px);
+}
+#ammo strong {
+  font-size: clamp(23px, 2.4vw, 32px);
+}
+#ammo small,
+#health small,
+.objective small {
+  font-size: clamp(10px, 1vw, 12px);
+}
+#hud:not(.touch) #ammo {
+  padding: 7px 10px;
+  background: linear-gradient(90deg, transparent, #09171b88);
+}
+@media (max-width: 1080px) {
+  #operationsMap {
+    left: 37vw;
+    width: 26vw;
+  }
+}
+@media (max-aspect-ratio: 1/1), (max-height: 520px) {
+  #operationsMap {
+    width: 43vw;
+    left: 8vw;
+    top: 13vh;
+    bottom: auto;
+    opacity: 0.6;
+  }
+  #slate {
+    display: none;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #operationsMap {
+    left: auto;
+    right: 28vw;
+    bottom: 8vh;
+    top: auto;
+    width: 17vw;
+  }
+}
+@media (max-width: 540px) {
+  .fileRow span {
+    display: none;
+  }
+  .dossier {
+    gap: 0.7rem;
+    font-size: 0.87rem;
+  }
+  .dossier figcaption {
+    font-size: 10px;
+  }
+}

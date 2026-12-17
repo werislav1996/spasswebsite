@@ -45,6 +45,43 @@ function roof(g,b,i){
    }
    for(let j=0;j<5;j++)rect(a-7,d+H*(j+.5)/5-4,10,9,'#fcf1d2')
  }
+ // Roof silhouettes and painted service decks stay in the existing texture cache.
+ if(b.name==='PARKHAUS WEST'){
+   rect(5,5,w-10,h-10,'#525e60');
+   for(const row of [21,h-100])for(let j=0;j<6;j++){
+     const a=24+j*28;
+     rect(a,row,2,64,'#e4d7a9');
+     if(j!==5&&(j+row)%3!==0){
+       rect(a+5,row+9,20,49,'#243033');rect(a+6,row+6,18,49,['#9f674d','#496986','#cec3a8'][j%3]);
+       rect(a+7,row+16,16,8,'#263f49');rect(a+7,row+39,16,6,'#20343e')
+     }
+   }
+   rect(x-30,99,60,60,'#255883');g.save();g.fillStyle='#ffedc5';g.font='bold 49px sans-serif';g.textAlign='center';g.fillText('P',x,145);g.restore();
+   for(let j=0;j<3;j++)stripes(8+j*69,h-130,56,14,'#c58330');
+   return
+ }
+ if(b.name==='PFOTENBANK'){
+   glasshouse(4,4,w-8,h-8);
+   for(let r=104;r>7;r-=12)oval(x,y,r,r,r%24===8?'#485660':'#9da7a1');
+   for(let j=0;j<12;j++){
+     const a=j*pi/6;oval(x+86*Math.cos(a),y+86*Math.sin(a),4,4,cream)
+   }
+   for(let j=0;j<3;j++){
+     const a=j*pi*2/3;line(x,y,x+55*Math.cos(a),y+55*Math.sin(a),'#dfbd78',9)
+   }
+   oval(x,y,12,12,'#d7b46e');return
+ }
+ if(b.region&&b.x>6430&&b.x<7950&&b.y> -510&&b.y<980&&b.style==='cargo'){
+   const r=Math.min(w*.19,h*.29);
+   rect(4,4,w-8,h-8,'#725e4a');
+   for(const m of [-1,1]){
+     const u=x+m*w*.22;
+     oval(u+7,y+5,r,r,'#423930');oval(u,y-6,r,r,'#b5b7a9');oval(u,y-6,r-4,r-4,'#627677');
+     oval(u,y-6,r-6,r-6,'#b1b0a2');rect(u-5,y-16,10,15,'#565a56');
+     line(u,y-5,u,3,'#e2b763',4)
+   }
+   return
+ }
  switch(k){
  case 'terminal':
    for(let j=0;j<w;j+=76)glasshouse(j+3,5,68,h-10);
@@ -493,6 +530,27 @@ function terrain(g,s,X,Y,size){
 }
 function details(g,s){
  const {rect,line,oval,bush}=tools(g);
+ // Lakeside parasols, café tables and paving. The central path stays clear.
+ for(let x=3260;x<6090;x+=68){
+   for(const y of [2277,2325])rect(x,y,55,3,'#ccb88e');
+   if(x%3)continue;
+   oval(x,2294,18,18,'#513e3688');oval(x-3,2291,16,16,'#f2ddac');
+   for(let k=0;k<6;k+=2){
+     g.beginPath();g.moveTo(x-3,2291);g.arc(x-3,2291,16,k*pi/3,(k+1)*pi/3);g.fillStyle=x%5?'#ba5244':'#318b88';g.fill()
+   }
+   for(const m of [-1,1])oval(x+22*m,2290,5,5,'#805337')
+ }
+ for(const [x,y] of [[600,477],[1470,470],[3020,480],[638,1774]]){
+   oval(x,y,58,27,'#b5a689');oval(x,y,54,24,'#63784e');
+   for(const m of [-1,1])bush(x+m*31,y,17);
+   for(let j=-1;j<=1;j++)rect(x-12,y+j*4,24,3,'#b78259')
+ }
+ for(const [x,y] of [[574,1214],[1742,982],[2260,1777],[2658,2078]]){
+   rect(x,y,43,26,'#283b37');rect(x+2,y+2,39,19,'#486756');
+   for(let k=5;k<40;k+=5)rect(x+k,y+3,2,17,'#77927b');
+   for(const k of [3,31])rect(x+k,y+24,8,4,'#171d1f')
+ }
+
  for(const y of [-2120,-1410,-1040,-660]){
    const a=M.river(y),h=y===-1040?43:56;
    for(let i=-123;i<125;i+=13)rect(a+i,y-h,12,h*2,'#846a4e');
@@ -518,6 +576,19 @@ function animate(g,view,game){
  const s=game.s,t=view.still?0:s.time,{rect,oval,line,poly,bush}=tools(g);
  if(s.oldTown)return;
  activity(g,view,game,t);
+ for(const [x,y,w,line1,line2,col] of [
+   [695,922,141,'MARTINS BURGER','2 FÜR 1 · OHNE BROT','#f5b958'],
+   [1505,645,166,'PFOTENBANK','9 LEBEN · 1 KREDIT','#97e2d2'],
+   [1540,2130,149,'NACHTWELLE','99.7   /   LIVE','#ff869e'],
+   [7034,-310,135,'KROKETT & CO.','TROCKEN SEIT 1978','#eeaf68'],
+   [7167,560,174,'NASSFUTTER AG','DIE DOSE MIT BISS','#f3ba71']
+ ]){
+   if(!view.visible(x,y,w))continue;
+   g.save();g.translate(x,y);rect(-w/2,-24,w,48,'#10242b');
+   for(let j=4;j<w-4;j+=8)for(const k of [-1,1])rect(j-w/2,k*20,4,2,(j/8+Math.floor(t*4))%3<1?col:'#6d5241');
+   g.textAlign='center';g.fillStyle=col;g.font='bold 15px Impact';g.fillText(line1,0,-1);
+   g.font='bold 10px Consolas';g.fillStyle='#ffedbf';g.fillText(line2,0,13);g.restore()
+ }
  for(const p of MC.Region.places){
    const {x,y}=p.door;if(!view.visible(x,y,360))continue;
    if(view.night>.3)for(let j=-2;j<=2;j++)rect(x+28*j-6,y-42,15,6,'#ffc975')
@@ -563,7 +634,7 @@ function animate(g,view,game){
      rect(-42,-18,34,36,'#675644');oval(0,0,20,20,'#e2b860');rect(120+22*Math.cos(t),-9,12,19,'#363332');g.restore()
    }
  }
- if(view.visible(2320,1390,320)){
+ if(view.visible(2320,1390,320)&&!MC.Life.shelter(s,s.player)){
    const n=MC.clamp((MC.distance(s.player,{x:2390,y:1410})-95)/130,0,1);
    rect(2341,1321,126,29,'#252524');
    for(let j=0;j<5*n;j++)rect(2341,1321+6*j,126,5,'#a0563c')

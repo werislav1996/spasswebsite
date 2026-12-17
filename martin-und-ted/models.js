@@ -1,0 +1,362 @@
+// Shared toy pieces. The garden, album dioramas and adventure use the same joint rigs.
+;(() => {
+  const T = THREE,
+    pi = Math.PI
+  const primitives = {
+    ball: new T.SphereGeometry(0.5, 16, 12),
+    rock: new T.DodecahedronGeometry(0.55, 0),
+    box: new T.BoxGeometry(),
+    tube: new T.CylinderGeometry(0.5, 0.5, 1, 18),
+    cone: new T.ConeGeometry(0.5, 1, 14),
+    hoop: new T.TorusGeometry(0.43, 0.07, 8, 32),
+    cap: new T.CapsuleGeometry(0.5, 0.55, 5, 12),
+  }
+  const paints = new Map()
+  function group(parent, x = 0, y = 0, z = 0) {
+    const g = new T.Group()
+    parent.add(g)
+    g.position.set(x, y, z)
+    return g
+  }
+  function make(g, k, c, x, y, z, w, h = w, d = w) {
+    if (!paints.has(c)) paints.set(c, new T.MeshLambertMaterial({ color: c }))
+    const m = new T.Mesh(primitives[k], paints.get(c))
+    m.position.set(x, y, z)
+    m.scale.set(w, h, d)
+    g.add(m)
+    return m
+  }
+  const [ball, rock, box, tube, cone, hoop, cap] = Object.keys(primitives).map(
+    (k) =>
+      (g, ...args) =>
+        make(g, k, ...args),
+  )
+  const dark = 0x302035,
+    shoe = 0x693425,
+    gold = 0xffb621,
+    cream = 0xfff5d5,
+    red = 0xe33928,
+    teal = 0x008988,
+    fur = 0x62687a,
+    light = 0xa1a2ab,
+    skin = 0xffae76
+  function bar(g, c, a, b, r = 0.06) {
+    const v = new T.Vector3(...b).sub(new T.Vector3(...a)),
+      mid = new T.Vector3(...a).addScaledVector(v, 0.5)
+    const m = tube(g, c, mid.x, mid.y, mid.z, r, v.length(), r)
+    m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize())
+    return m
+  }
+  function paw(g, x, y, z, s, c = cream) {
+    const p = group(g, x, y, z)
+    ball(p, c, 0, 0, 0, 0.52 * s, 0.43 * s, 0.16 * s)
+    for (let i = -1; i < 3; i++) {
+      const a = (i - 0.5) * 0.61
+      ball(
+        p,
+        c,
+        Math.sin(a) * 0.38 * s,
+        Math.cos(a) * 0.38 * s,
+        0.01,
+        0.185 * s,
+        0.22 * s,
+        0.12 * s,
+      ).rotation.z = -a
+    }
+    return p
+  }
+  function eyes(g, x, y, z, s = 1, cat = false) {
+    const parts = []
+    for (const j of [-1, 1]) {
+      const q = group(g, j * x, y, z)
+      parts.push(q)
+      ball(q, cat ? 0xf5c440 : 0xfffaf0, 0, 0, 0, 0.154 * s, 0.197 * s, 0.105 * s)
+      ball(q, cat ? dark : 0x553724, -j * 0.012 * s, 0, 0.035 * s, 0.102 * s, 0.145 * s, 0.075 * s)
+      ball(q, 0x1b1724, -j * 0.015 * s, 0.004 * s, 0.05 * s, 0.073 * s, 0.121 * s, 0.064 * s)
+      ball(q, 0xffffff, -0.024 * s, 0.042 * s, 0.082 * s, 0.034 * s)
+    }
+    return parts
+  }
+  function blink(parts, t) {
+    for (const m of parts) m.scale.y = t % 4.17 < 0.1 || t % 7.4 < 0.07 ? 0.1 : 1
+  }
+  function burger(g, x, y, z, s = 1) {
+    const b = group(g, x, y, z)
+    b.scale.setScalar(s)
+    ball(b, 0xeb892e, 0, -0.08, 0, 0.52, 0.17, 0.52)
+    tube(b, 0x72331b, 0, -0.02, 0, 0.55, 0.094)
+    box(b, 0xffd126, 0, 0.028, 0, 0.43, 0.045, 0.42).rotation.y = 0.38
+    for (let i = 0; i < 9; i++)
+      ball(b, 0x77be20, Math.cos(i * 0.7) * 0.22, 0.058, Math.sin(i * 0.7) * 0.22, 0.145, 0.065, 0.14)
+    tube(b, red, 0, 0.079, 0, 0.49, 0.048)
+    ball(b, 0xffa534, 0, 0.136, 0, 0.55, 0.21, 0.55)
+    for (let j = 0; j < 11; j++)
+      ball(
+        b,
+        cream,
+        0.19 * Math.cos(j * 2),
+        0.226 - (j % 3) * 0.015,
+        0.15 * Math.sin(j * 2),
+        0.018,
+        0.011,
+        0.036,
+      )
+    return b
+  }
+  function bag(g, x, y, z) {
+    const b = group(g, x, y, z)
+    cap(b, 0x005363, 0, 0, 0, 0.85, 0.57, 0.59)
+    cap(b, teal, 0, 0.02, 0.04, 0.81, 0.53, 0.63)
+    ball(b, 0x004453, 0, 0.38, 0, 0.79, 0.19, 0.61)
+    ball(b, dark, 0, 0.434, 0, 0.72, 0.1, 0.52)
+    for (let j of [-1, 1]) {
+      cap(b, 0x13a398, j * 0.395, -0.1, 0, 0.24, 0.3, 0.38)
+      box(b, 0x86432c, j * 0.225, 0, 0.307, 0.078, 0.61, 0.052)
+      box(b, gold, j * 0.225, 0.14, 0.343, 0.12, 0.095, 0.05)
+    }
+    cap(b, 0xe5742c, 0, -0.1, 0.32, 0.5, 0.25, 0.21)
+    paw(b, 0, -0.141, 0.434, 0.28)
+    return b
+  }
+  function cat(g, color = fur) {
+    const root = group(g),
+      body = group(root),
+      head = group(body, 0, 0.62, 0),
+      ears = [],
+      feet = [],
+      tail = group(body, 0.13, 0.24, -0.19)
+    ball(body, color, 0, 0.34, 0, 0.5, 0.64, 0.51)
+    ball(body, light, 0, 0.32, 0.143, 0.38, 0.46, 0.32)
+    ball(head, color, 0, 0.05, 0, 0.88, 0.76, 0.712)
+    for (const j of [-1, 1]) {
+      const a = group(head, 0.266 * j, 0.293, -0.015)
+      ears.push(a)
+      cone(a, color, 0, 0.101, 0, 0.345, 0.394, 0.247)
+      cone(a, 0xec9196, 0, 0.104, 0.052, 0.223, 0.256, 0.177)
+      ball(head, light, j * 0.253, -0.032, 0.097, 0.349, 0.34, 0.39)
+      ball(head, 0xcccad0, 0.096 * j, -0.084, 0.309, 0.224, 0.152, 0.14)
+      for (let i = 0; i < 3; i++)
+        bar(
+          head,
+          cream,
+          [j * 0.148, -0.083 + i * 0.027, 0.377],
+          [j * (0.43 + i * 0.022), -0.17 + i * 0.086, 0.389],
+          0.008,
+        )
+      for (let i = 0; i < 2; i++) {
+        const leg = group(body, j * 0.179, i ? 0.42 : 0.23, i ? 0.185 : -0.09)
+        cap(leg, color, 0, -0.108, 0, 0.167, 0.19, 0.175)
+        ball(leg, light, 0, -0.233, 0.043, 0.189, 0.15, 0.218)
+        for (let n = -1; n <= 1; n++) ball(leg, 0xc7c4c2, n * 0.048, -0.245, 0.115, 0.06, 0.075, 0.088)
+        feet.push(leg)
+      }
+    }
+    for (let j = -1; j <= 1; j++)
+      ball(head, 0x414554, j * 0.081, 0.302, 0.223, 0.04, 0.139, 0.061).rotation.z = j * -0.23
+    const gaze = eyes(head, 0.159, 0.083, 0.306, 1.15, true)
+    ball(head, 0x422738, 0, -0.019, 0.38, 0.102, 0.072, 0.065)
+    ball(head, 0xe18591, 0, -0.013, 0.404, 0.061, 0.038, 0.029)
+    const mouth = ball(head, dark, 0, -0.149, 0.33, 0.11, 0.04, 0.065)
+    ball(mouth, 0xff8286, 0, -0.22, 0.35, 0.6, 0.55, 0.6)
+    for (let i = 0; i < 8; i++)
+      ball(tail, i > 5 ? 0x3a4152 : color, 0.31 * Math.sin(i * 0.38), i * 0.087, -0.095 * i, 0.145)
+    function animate(t, p = {}, pack = false, look = 0) {
+      const sleep = p.idle > 15,
+        step = Math.sin(p.stride || 0) * (p.moving || 0),
+        fast = p.sprint || 0
+      body.position.y = Math.abs(step) * 0.055 + Math.sin(t * 3) * 0.013 - (sleep ? 0.16 : 0)
+      head.rotation.set(
+        sleep ? 0.42 : Math.sin(t * 2) * 0.07 + (p.vy < -6 ? -0.22 : 0),
+        look + Math.sin(t * 1.83) * 0.18,
+        0.08 * Math.sin(t * 2.8) + fast * 0.18,
+      )
+      head.position.x = pack ? fast * 0.18 + 0.08 * Math.sin(t * 2) : 0
+      for (const [i, a] of ears.entries())
+        a.rotation.z =
+          (i ? -1 : 1) * (0.28 + Math.sin(t * 5 + i) * 0.09 + (p.vy < -6 ? 0.74 : 0) + fast * 0.23)
+      tail.rotation.z = Math.sin(t * 3.4) * 0.69
+      tail.rotation.x = pack ? 2.4 : 0.18
+      feet.forEach((f, i) => {
+        f.rotation.x = pack
+          ? i % 2
+            ? -1 - fast * 0.3 + Math.sin(t * 4 + i) * 0.15
+            : -0.1
+          : step * (i === 0 || i === 3 ? 1 : -1)
+        f.rotation.z = p.spin || p.jumps === 2 ? (i < 2 ? -1 : 1) * 1.55 : 0
+      })
+      blink(gaze, sleep ? 0 : t)
+      mouth.scale.y = p.vy < -5 || p.spin ? 0.12 : 0.035
+    }
+    return { root, body, head, feet, ears, tail, animate, mouth }
+  }
+  function human(g, name = 'Martin') {
+    const root = group(g),
+      body = group(root, 0, 0.76, 0),
+      head = group(body, 0, 0.937, 0.01),
+      arms = [],
+      legs = []
+    const man = name === 'Martin',
+      lara = name === 'Lara',
+      hair = man ? 0x60351d : lara ? 0x4b291c : 0x332129
+    const shirt = man ? red : lara ? 0x19865d : 0x8745ac
+    cap(body, shirt, 0, 0.385, 0, 0.786, 0.6, 0.556)
+    ball(body, 0x17395e, 0, 0, 0, 0.718, 0.37, 0.52)
+    tube(body, shoe, 0, 0.106, 0, 0.733, 0.11, 0.54)
+    box(body, gold, 0, 0.1, 0.28, 0.16, 0.123, 0.04)
+    tube(body, skin, 0, 0.8, 0, 0.34, 0.35)
+    ball(body, cream, 0, 0.76, 0.039, 0.431, 0.089, 0.421)
+    ball(head, skin, 0, 0.237, 0, 1.007, 1.024, 0.926)
+    ball(head, skin, 0, 0.044, 0.068, 0.877, 0.698, 0.806)
+    if (man) {
+      ball(head, 0xbb6941, 0, -0.029, 0.078, 0.84, 0.587, 0.765)
+      ball(head, skin, 0, 0.021, 0.109, 0.845, 0.595, 0.754)
+      for (let j = -6; j <= 6; j++)
+        ball(head, 0xbb693e, j * 0.042, -0.237 + 0.0023 * j * j, 0.328 - j * j * 0.001, 0.015)
+    }
+    const gaze = eyes(head, 0.18, 0.212, 0.428, 0.91)
+    for (let j of [-1, 1]) {
+      ball(head, skin, 0.483 * j, 0.139, 0, 0.171, 0.271, 0.202)
+      ball(head, 0xec8057, 0.517 * j, 0.144, 0.073, 0.087, 0.154, 0.076)
+      ball(head, hair, j * 0.183, 0.348, 0.431, 0.235, 0.06, 0.067).rotation.z = j * 0.18 - 0.09
+      ball(head, 0xef8657, j * 0.28, 0.066, 0.385, 0.117, 0.055, 0.043)
+      if (man) cap(head, hair, j * 0.446, 0.38, -0.05, 0.124, 0.266, 0.372)
+      else cap(head, hair, j * 0.444, 0.156, -0.17, 0.322, 0.74, 0.505)
+      const arm = group(body, j * 0.38, 0.617, 0),
+        leg = group(body, j * 0.188, -0.015, 0)
+      arms.push(arm)
+      legs.push(leg)
+      cap(arm, shirt, 0, -0.102, 0, 0.306, 0.225, 0.312)
+      cap(arm, skin, 0, -0.337, 0, 0.22, 0.286, 0.228)
+      ball(arm, skin, 0, -0.571, 0.035, 0.268, 0.282, 0.286)
+      ball(arm, skin, -j * 0.101, -0.515, 0.131, 0.134, 0.161, 0.143)
+      cap(leg, 0x265993, 0, -0.266, 0, 0.316, 0.428, 0.355)
+      cap(leg, 0x3375b0, 0, -0.476, 0, 0.33, 0.1, 0.34)
+      ball(leg, shoe, 0, -0.599, 0.075, 0.373, 0.313, 0.545)
+      ball(leg, 0xffd692, 0, -0.693, 0.075, 0.384, 0.123, 0.55)
+      for (let i = 0; i < 2; i++) box(leg, cream, 0, -0.509 - i * 0.036, 0.212 + i * 0.04, 0.2, 0.032, 0.064)
+      if (man) {
+        cap(body, 0x643824, j * 0.255, 0.54, 0.218, 0.102, 0.427, 0.109)
+        box(body, gold, j * 0.255, 0.48, 0.277, 0.118, 0.089, 0.04)
+      }
+    }
+    ball(head, skin, 0, 0.124, 0.463, 0.177, 0.175, 0.184)
+    if (!man) hoop(head, gold, 0.074, 0.071, 0.53, 0.054, 0.069, 0.043)
+    const mouth = ball(head, 0x742e2b, 0, -0.061, 0.469, 0.32, 0.084, 0.057)
+    mouth.rotation.z = 0.069
+    ball(mouth, cream, 0, 0.14, 0.1, 0.929, 0.475, 0.9)
+    for (const j of [-1, 1]) ball(head, 0x874125, j * 0.155, -0.034, 0.452, 0.053, 0.038, 0.04)
+    ball(head, hair, 0, 0.517, -0.08, 1.045, 0.619, 0.932)
+    for (let i = 0; i < 6; i++) {
+      const q = ball(
+        head,
+        i % 2 ? hair : man ? 0x764326 : 0x53301f,
+        (i - 2.5) * 0.123,
+        0.62 + Math.sin(i) * 0.036,
+        0.222,
+        0.409,
+        0.258,
+        0.43,
+      )
+      q.rotation.z = 0.46
+    }
+    if (!man) ball(head, hair, 0, 0.43, -0.477, 0.756, 0.81, 0.513)
+    if (!man && !lara) ball(head, hair, 0, 0.716, -0.474, 0.515, 0.493, 0.552)
+    const pack = man ? bag(body, 0, 0.355, -0.354) : null
+    if (pack) pack.rotation.y = pi
+    function animate(t, p = {}, talk = false, carry = false) {
+      const step = Math.sin(p.stride || 0) * (p.moving || 0),
+        air = p.ground === false
+      const crouch = p.duck || p.roll || p.hidden
+      body.position.y = 0.76 + Math.abs(step) * 0.092 + Math.sin(3 * t) * 0.015 - (crouch ? 0.31 : 0)
+      body.rotation.set(
+        p.roll
+          ? (pi * 2 * p.roll) / 0.5
+          : p.stamp
+            ? 0.89
+            : p.glide
+              ? 0.5
+              : p.hit
+                ? -0.55
+                : p.swim
+                  ? 0.71
+                  : crouch
+                    ? 0.44
+                    : (p.sprint || 0) * 0.25,
+        p.spin ? p.spin * 15 : 0,
+        p.hit ? 0.22 : step * 0.045,
+      )
+      head.rotation.set(
+        Math.sin(t * 3) * 0.04 - (p.sprint || 0) * 0.14 + (p.idle > 15 ? 0.23 : 0),
+        Math.sin(t * 1.25) * 0.16,
+        Math.sin(t * 2.5) * 0.05,
+      )
+      arms.forEach((m, i) => {
+        const j = i ? 1 : -1
+        m.rotation.x = carry
+          ? -2.4
+          : p.climb
+            ? -2 + step * j
+            : p.swim
+              ? 2 * t + i * pi
+              : p.swing
+                ? -2.8
+                : step * j * 0.94
+        m.rotation.z = j * (p.cheer ? 2.55 : p.spin || p.balance || p.glide ? 1.57 : air ? 1.11 : 0.159)
+        legs[i].rotation.x = p.climb
+          ? step * j - 0.52
+          : air
+            ? j * 0.58 - 0.21
+            : -step * j * 0.86 - (crouch ? 0.83 : 0)
+      })
+      if (pack) pack.rotation.x = step * 0.125
+      if (p.tired) {
+        body.rotation.x += 0.214 + 0.064 * Math.sin(t * 5)
+        head.rotation.x += 0.17
+      }
+      blink(gaze, t)
+      mouth.scale.y = talk ? 0.14 + Math.sin(t * 21) * 0.073 : 0.074
+    }
+    return { root, body, head, arms, legs, pack, animate, mouth }
+  }
+  function can(g, x, y, z, s = 1) {
+    const b = group(g, x, y, z)
+    b.scale.setScalar(s)
+    tube(b, 0xff9a08, 0, 0, 0, 0.96, 0.57)
+    for (const j of [-1, 1]) tube(b, 0xffdc33, 0, j * 0.273, 0, 1, 0.078)
+    tube(b, 0xf8ae15, 0, 0.318, 0, 0.854, 0.033)
+    hoop(b, cream, 0.08, 0.352, 0.07, 0.35, 0.42, 0.18).rotation.x = pi / 2
+    paw(b, 0, -0.036, 0.479, 0.547)
+    return b
+  }
+  Object.assign(MT, {
+    group,
+    make,
+    ball,
+    rock,
+    box,
+    tube,
+    cone,
+    hoop,
+    cap,
+    bar,
+    paw,
+    eyes,
+    blink,
+    burger,
+    bag,
+    cat,
+    human,
+    can,
+    pi,
+    cream,
+    gold,
+    teal,
+    dark,
+    red,
+    shoe,
+    fur,
+    skin,
+    primitives,
+    paints,
+  })
+})()

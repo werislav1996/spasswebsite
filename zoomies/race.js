@@ -57,6 +57,15 @@
     }
     return { x, y, h, w, a };
   }
+  // Closest point on the projectile's path in the moving core's coordinate frame.
+  function coreHit(from, to, oldCore, core) {
+    const x = from.x - oldCore.x,
+      y = from.y - oldCore.y;
+    const dx = to.x - core.x - x,
+      dy = to.y - core.y - y;
+    const u = clamp(-(x * dx + y * dy) / (dx * dx + dy * dy || 1), 0, 1);
+    return Math.hypot(x + dx * u, y + dy * u) <= core.radius + to.radius;
+  }
   function rating(m) {
     const { level, stats: s } = m,
       [type, count] = level.challenge;
@@ -69,7 +78,15 @@
       Abkürzungen: s.high,
       ZOOM: m.letters.filter(Boolean).length,
     }[type];
-    return { n, type, count, paws: 1 + (m.time <= level.par) + (count ? n >= count : n === 0) };
+    const clean = !s.hits && !s.respawns && !s.falls;
+    const paws = 1 + (m.time <= level.par) + (count ? n >= count : n === 0);
+    const medal =
+      m.mode === 'damage'
+        ? m.damage >= level.damageGoal
+          ? 1 + (m.damage >= level.damageGoal * 1.15) + (m.damage >= level.damageGoal * 1.38)
+          : 0
+        : 1 + (m.time <= level.par) + (m.time <= level.par && clean && m.gold > 0);
+    return { n, type, count, paws, medal, clean };
   }
   class Race {
     constructor(level, mode = 'campaign', callback = () => {}) {
@@ -79,9 +96,25 @@
       this.p = Z.rider(this.map.startRail);
       this.time = 0;
       this.fish = 0;
+      this.gold = 0;
+      this.shield = false;
+      this.damage = 0;
+      this.bill = {};
+      this.points = 0;
+      this.peak = 0;
       this.cans = 0;
       this.meter = 0;
-      this.stats = { hits: 0, loops: 0, jumps: 0, high: 0, falls: 0, respawns: 0, near: 0 };
+      this.stats = {
+        hits: 0,
+        loops: 0,
+        jumps: 0,
+        high: 0,
+        falls: 0,
+        respawns: 0,
+        near: 0,
+        bonus: 0,
+        guards: 0,
+      };
       this.record = [];
       this.frame = 0;
       this.letters = Array(4).fill(false);
@@ -99,12 +132,32 @@
       if (name === 'jump') s.jumps++;
       if (name === 'land' && data > 0.58) this.gain(6);
       if (name === 'enter' && data === 'high') s.high++;
+      if (name === 'enter' && data === 'bonus' && !s.bonus) {
+        s.bonus++;
+        this.points += 1500;
+        this.events('bonus');
+      }
+      if (name === 'break') {
+        const name = data.kind === 'light' ? 'crate' : data.name;
+        if (Z.property[name] && !data.billed) {
+          data.billed = true;
+          const [label, value] = Z.property[name];
+          this.damage += value;
+          this.bill[label] = (this.bill[label] || 0) + 1;
+          this.points += Math.floor(value / 5);
+          this.events('damage', { name, label, value, x: data.x, y: data.y });
+        }
+      }
       if (name === 'fall') s.falls++;
       if (name === 'loop') {
         s.loops++;
+        this.points += 500;
         this.gain(19);
       }
-      if (name === 'wall') this.gain(11);
+      if (name === 'wall') {
+        this.gain(11);
+        this.points += 250;
+      }
       this.callback(name, data, this);
     }
     gain(n) {
@@ -121,6 +174,7 @@
       this.boss = null;
       this.rope = null;
       this.meter = 0;
+      this.shield = false;
       for (const o of this.map.items) if (o.kind === 'bossTarget') o.gone = false;
       this.events('reset', reason);
     }
@@ -128,6 +182,13 @@
       const p = this.p;
       if (p.safe || p.zoom || this.mode === 'training') return;
       this.stats.hits++;
+      if (this.shield) {
+        this.shield = false;
+        this.stats.guards++;
+        p.safe = 1.5;
+        this.events('guard');
+        return;
+      }
       this.events('hurt');
       if (!this.fish) {
         this.reset('Keine Fischlis!');
@@ -136,7 +197,13 @@
       const count = min(16, Math.ceil(this.fish * 0.5));
       this.fish -= count;
       for (let i = 0; i < count; i++)
-        this.drops.push({ x: p.x, y: p.y - 26, vx: cos(i * 2.4) * 280 + 75, vy: -260 - 45 * (i % 5), age: 0 });
+        this.drops.push({
+          x: p.x,
+          y: p.y - 26,
+          vx: cos(i * 2.4) * 280 + 75,
+          vy: -260 - 45 * (i % 5),
+          age: 0,
+        });
       if (p.rail) Z.detach(p);
       p.vx = -160;
       p.vy = -320;
@@ -167,7 +234,13 @@
     }
     collect(o) {
       o.gone = true;
+      this.points += o.kind === 'gold' ? 1000 : o.kind === 'fish' ? 100 : 300;
       switch (o.kind) {
+        case 'gold':
+          this.gold++;
+          this.shield = true;
+          this.gain(25);
+          break;
         case 'fish':
           this.fish++;
           this.gain(2.4);
@@ -199,9 +272,17 @@
       this.events('bounce');
     }
     encounter(o, p) {
+      if (o.kind === 'prop') {
+        if (abs(o.x - p.x) > o.w + 16 || p.y < o.y - o.h || p.y - (p.duck ? 21 : 39) > o.y) return;
+        if (!(p.zoom || p.dash || p.rolling || abs(p.v) > 640 || (!p.rail && p.vy > 180))) return;
+        o.gone = true;
+        o.brokenAt = this.time;
+        this.events('break', o);
+        return;
+      }
       const q = pose(o, this.time),
-        dx = abs(q.x - p.x);
-      const above = q.y - q.h - p.y;
+        dx = abs(q.x - p.x),
+        above = q.y - q.h - p.y;
       if (dx > q.w + 16) return;
       if (above > 0 && above < 54 && !o.near) {
         this.gain(6);
@@ -210,7 +291,7 @@
         this.events('near');
       }
       if (above >= 0 || p.y - (p.duck ? 21 : 39) > q.y) return;
-      if (o.kind === 'machine' && above > -13 && p.vy > 0) {
+      if (o.kind === 'machine' && above > -13 && p.vy > 0 && !p.dash && !p.zoom) {
         this.bounce(675);
         return;
       }
@@ -227,62 +308,112 @@
         if (!p.rail && p.vy > 0) this.bounce(490);
       } else this.hit();
     }
+    // World-space geometry at the current simulation step. The renderer applies
+    // precisely this transform, including the lean after each successful return.
+    bossPose() {
+      const { p, boss: b, time: t } = this,
+        w = this.level.world;
+      const chase = [0, 1, 3, 6].includes(w);
+      const x = chase ? b.x : p.x + (w === 7 ? 304 : 385);
+      const y = chase ? 0 : w === 7 ? -89 + sin(t * 4) * 16 : -139 + sin(t * 4) * 19;
+      const angle = w === 7 ? b.lean : 0;
+      const scale = w === 7 ? 1.32 : w === 0 ? 1.45 : 1;
+      const core = { x: x + sin(angle) * scale * 81, y: y - cos(angle) * scale * 81, radius: 19 * scale };
+      const front = x + [131, 66, 0, 109, 0, 0, 176, 0][w];
+      return { x, y, angle, scale, core, chase, front };
+    }
+    returns() {
+      const b = this.boss,
+        core = this.bossPose().core;
+      for (const shot of this.shots) {
+        const dx = core.x - shot.x,
+          dy = core.y - shot.y;
+        const stride = min(1, ((max(0, this.p.vx) + 1770) * DT) / (Math.hypot(dx, dy) || 1));
+        const from = { x: shot.x, y: shot.y };
+        shot.x += dx * stride;
+        shot.y += dy * stride;
+        shot.age += DT;
+        if (coreHit(from, shot, b.lastCore || core, core)) {
+          shot.hit = true;
+          b.damage++;
+          this.points += 1200;
+          this.events('impact', core);
+        }
+      }
+      b.lastCore = core;
+      this.shots = this.shots.filter((shot) => !shot.hit && shot.age < 1.2);
+    }
     bossTick() {
       const { map, p } = this,
         w = this.level.world;
-      if (!map.boss || p.x < map.boss || this.boss?.won) return;
+      if (!map.boss || this.boss?.won) return;
       if (!this.boss) {
-        this.boss = { start: this.time, x: map.boss - 375, count: 0, deadline: 5.9, won: false };
+        if (p.x < map.boss) return;
+        this.boss = {
+          start: this.time,
+          x: map.boss - 375,
+          count: 0,
+          damage: 0,
+          lean: 0,
+          deadline: 4.4,
+          won: false,
+        };
         this.events('boss', w);
       }
       const b = this.boss,
         t = this.time - b.start;
-      if (w === 7) {
-        for (const shot of this.shots) {
-          shot.x += shot.vx * DT;
-          shot.y += shot.vy * DT;
-          if (!shot.hit && shot.x >= p.x + 270) {
-            shot.hit = true;
-            b.damage = (b.damage || 0) + 1;
-            this.events('impact', shot);
-          }
-        }
-      }
-      b.x = map.boss - 375 + [625, 735, 0, 415, 0, 0, 520, 0][w] * t;
+      b.x = map.boss - 375 + [665, 735, 0, 415, 0, 0, 510, 0][w] * t;
       if (w === 3) b.x += 65 * t * t;
+      if (w === 7) {
+        b.lean += (-0.09 * b.damage - b.lean) * 0.12;
+        this.returns();
+      }
       if (w === 6) {
-        const pull = p.dash || p.zoom ? 0 : DT * (p.duck ? 120 : 415);
+        const pull = p.dash || p.zoom ? 0 : DT * (p.duck ? 120 : 450 + 185 * sin(t * 6));
         if (p.rail) p.v -= pull;
         else p.vx -= pull;
       }
-      if (([0, 1, 3, 6].includes(w) && b.x > p.x - 36) || (w === 5 && t > b.deadline)) {
+      const body = this.bossPose();
+      if ((body.chase && body.front >= p.x - 16) || (w === 5 && t > b.deadline)) {
         this.reset(w === 5 ? 'Gate geschlossen' : 'Eingeholt!');
         return;
       }
-      if (p.x >= map.bossEnd) {
-        if ((w === 7 && (b.damage || 0) < 3) || ((w === 2 || w === 5) && b.count < 3)) {
-          this.reset('Alle drei Ziele treffen!');
-          return;
-        }
-        b.won = true;
-        this.events('escape');
+      if (p.x < map.bossEnd) return;
+      if (w === 7 && this.shots.length) return;
+      if ((w === 7 && b.damage !== 3) || ([2, 5].includes(w) && b.count !== 3)) {
+        this.reset('Alle drei Ziele treffen!');
+        return;
       }
+      b.won = true;
+      this.points += 2500;
+      this.events('escape');
     }
     target(o, p) {
       const b = this.boss,
         w = this.level.world;
       if (!b || b.won) return;
-      const q = this.targetPose(o);
-      if (abs(p.x - q.x) > q.w + 17) return;
-      if (w === 5) {
-        b.deadline += 0.64;
-      } else if (w === 2 || w === 7) {
-        if (p.y < -68 || !(p.rolling || p.dash || p.zoom)) return;
-        if (w === 7) this.shots.push({ x: q.x, y: -30, vx: max(900, p.v) + 1240, vy: -810 });
-      } else if (w !== 3 && w !== 0 && p.y > -q.h) {
-        if (w === 6 && (p.dash || p.zoom || p.rolling)) this.events('break', o);
-        else if (!p.zoom) this.hit();
-      }
+      const q = this.targetPose(o),
+        dx = abs(p.x - q.x);
+      const height = p.rolling || p.duck ? 21 : 39;
+      const contact = dx <= q.w + 16 && p.y >= q.y - q.h && p.y - height <= q.y;
+      const attacking = p.rolling || p.dash || p.zoom;
+      if (w === 2 || w === 7) {
+        if (!attacking || !contact) return;
+        if (w === 7) {
+          // Circle against the nearest point of Ted's collision rectangle.
+          const cy = q.y - q.h / 2;
+          if (Math.hypot(max(0, dx - 16), clamp(cy, p.y - height, p.y) - cy) > q.w) return;
+          this.shots.push({ x: q.x, y: cy, radius: 16, age: 0 });
+        }
+      } else if (w === 5) {
+        if (!contact) return;
+        b.deadline += 0.54;
+      } else if (contact) {
+        if (w === 0 || w === 3) {
+          if (!attacking) p.v *= w === 0 ? 0.73 : 0.64;
+        } else if (w === 6 && attacking) this.events('break', o);
+        else this.hit();
+      } else if (p.x <= q.x + q.w + 16) return;
       if (this.p !== p) return;
       o.gone = true;
       b.count++;
@@ -290,15 +421,16 @@
     }
     targetPose(o) {
       const w = this.level.world,
-        t = this.time - (this.boss?.start || 0);
+        t = this.time - (this.boss?.start ?? this.time);
       const x = o.x + (w === 4 ? 185 * cos(t * 4) : w === 7 ? 118 * sin(t * 5) : 0);
-      return { x, y: 0, h: [0, 72, 21, 0, 48, 0, 58, 40][w], w: w === 4 ? 57 : 33 };
+      return { x, y: o.y, h: [34, 72, 21, 29, 64, 148, 58, 48][w], w: [42, 31, 36, 52, 57, 52, 31, 24][w] };
     }
     interact() {
       const p = this.p,
         m = this.map;
       for (const o of m.objects.at(p.x)) {
         if (o.gone) continue;
+        if (o.lane === 'bonus' && m.bonus.locked) continue;
         const dx = abs(p.x - o.x);
         switch (o.kind) {
           case 'check':
@@ -336,17 +468,35 @@
             }
             break;
           case 'portal':
-            if (dx < 24 && p.rail && !p.duck && p.v > 0) {
-              p.s += o.exit - o.x;
-              p.x += o.exit - o.x;
+            if (dx < 24 && p.rail && !p.duck && !p.warp && p.v > 0) {
+              p.warp = { exit: o.exit, carry: max(1210, p.v) };
               this.events('portal');
             }
             break;
-          case 'lift': {
-            const top = o.base - 43 * sin(this.time * 3);
-            if (dx < 66 && !p.rail && p.vy > 0 && p.y >= top && p.y < top + 12) this.bounce(484);
+          case 'pad':
+            if (
+              dx < 45 &&
+              this.time >= (o.until || 0) &&
+              p.rail === o.rail &&
+              p.v > 480 &&
+              !p.duck &&
+              !p.brake &&
+              p.v < o.speed
+            ) {
+              p.v = o.speed;
+              o.until = this.time + 0.42;
+              this.events('pad');
+            }
+            break;
+          case 'catapult': {
+            if (dx < 39 && p.rail === o.rail && !p.duck && p.v > 0) {
+              this.bounce(o.force);
+              p.vx = max(710, p.vx);
+              o.launched = this.time;
+            }
             break;
           }
+          case 'prop':
           case 'enemy':
           case 'machine':
             this.encounter(o, p);
@@ -388,6 +538,7 @@
         for (const i of grid.bins.keys()) if ((i + 1) * 256 < cut) grid.bins.delete(i);
       }
       m.rails = m.rails.filter((r) => r.right >= cut);
+      m.platforms = m.platforms.filter((r) => r.right >= cut);
       if (m.startRail.right < cut) m.startRail = m.rails[0];
       for (const r of m.rails)
         if (r.prev && r.prev.right < cut) {
@@ -400,8 +551,34 @@
     tick(k = {}) {
       if (this.done) return;
       this.time = ++this.frame * DT;
+      this.advance(k);
+      // Keep ghost timestamps stable even on early returns from a respawn.
+      if (this.mode === 'time' && this.frame % 6 === 1 && this.record.length < 7200) {
+        const p = this.p;
+        this.record.push([
+          Math.round(p.x),
+          Math.round(p.y),
+          Math.round(p.angle * 100),
+          p.face,
+          Math.round(p.v),
+          Math.round(p.steps),
+          Number(!!p.rail),
+          Number(!!p.rolling),
+        ]);
+      }
+      if (this.done) this.events('finish');
+    }
+    advance(k) {
       const p = this.p,
         m = this.map;
+      m.animate(this.time, p);
+      if (
+        m.bonus &&
+        m.bonus.locked &&
+        (this.gold || (this.stats.loops && !this.stats.hits && !this.stats.respawns && !this.stats.falls))
+      ) {
+        m.bonus.locked = false;
+      }
       if (k.zoom && this.meter >= 100 && !p.zoom) {
         p.zoom = 6;
         this.meter = 0;
@@ -412,6 +589,7 @@
       if (this.rope) this.swing(k);
       else Z.move(p, k, m, this.events, this.interact, field);
       if (p !== this.p) return;
+      this.peak = max(this.peak, abs(p.v));
       if (abs(p.v) > 790) {
         p.run += DT;
         this.gain((p.run > 2 ? 6 : 3) * DT);
@@ -422,18 +600,18 @@
       }
       this.scatter();
       this.bossTick();
+      if (p !== this.p) return;
       if (this.mode === 'endless' && p.x > m.x - 3700) {
         m.extend();
         if (this.check) this.prune();
       }
-      if (this.mode === 'time' && this.frame % 6 === 1 && this.record.length < 7200)
-        this.record.push([Math.round(p.x), Math.round(p.y), Math.round(p.angle * 100), p.face]);
       if (p.x >= m.goal && (!m.boss || this.boss?.won)) {
         this.done = true;
         p.finish = true;
-        this.events('finish');
+        if (rating(this).clean) this.points += 5000;
+        this.points += 1000 + Math.floor(max(0, this.level.par - this.time) * 100);
       }
     }
   }
-  Object.assign(Z, { Race, pose, rating });
+  Object.assign(Z, { Race, pose, rating, coreHit });
 })();

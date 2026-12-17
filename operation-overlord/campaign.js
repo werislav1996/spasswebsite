@@ -56,7 +56,7 @@ export const chapters = [
   chapter(
     'Der längste Morgen',
     [0, 121],
-    [goal('Bleib bei Ted im Landungsboot', 0, 18, '', '', { mode: 'intro' })]
+    [goal('Sieh dich im Boot um und höre Ted zu', 0, 18, '', '', { mode: 'intro' })]
   ),
   chapter(
     'Omaha Beach',
@@ -164,9 +164,16 @@ export const chapters = [
     'Haltet die Stellung!',
     [0, -215],
     [
-      goal('Verteidige den Bunker', 0, -217.2, '', 'Ted|MARTIN! AN DAS MG! Wir halten diese Stellung!', {
-        mode: 'mg',
-      }),
+      goal(
+        'Sichere die Scharte und beide Zugänge',
+        0,
+        -217.2,
+        '',
+        'Ted|MARTIN! AN DAS MG! Wir halten diese Stellung!',
+        {
+          mode: 'mg',
+        }
+      ),
       goal('Sammle den Trupp am Ostzugang', 13, -209.7, 'Abmarsch melden', ''),
       goal(
         'Folge dem Hohlweg zur Batterie',
@@ -309,7 +316,7 @@ export const chapters = [
         'Ted|Ich nehme die linke Seite. Du hast das Haus und das Browning.'
       ),
       goal(
-        'Halte die Brücke für den Rückzug',
+        'Decke den Rückzug am Brückenkopf',
         0,
         -1056,
         '',
@@ -317,7 +324,7 @@ export const chapters = [
         { mode: 'bridge' }
       ),
       goal(
-        'Überquere die Steinbrücke',
+        'Folge den Pionieren über die Steinbrücke',
         -2,
         -1096,
         '',

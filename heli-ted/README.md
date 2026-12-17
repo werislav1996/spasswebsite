@@ -2,7 +2,7 @@
 
 [Spiel öffnen](index.html) · [Katalog](../index.html#spiele) · [Cover](../assets/thumbnails/heli-ted.webp) · [Bildnachweis und Prompts](ART.md)
 
-Mittagspause in Teds Vorgarten. Martin braucht Thunfisch für einen Burger, Diana Wendepunkte für ein Luftrennen und Lara Kundschaft für ihr Futterabo. General Ted will bloss seinen Napf zurück.
+Die Helikopterflotte hat Teds Nassfutter gestohlen. Vom Hochhausdach über den fahrenden Zug bis zur Dosenfestung über der Stadt kämpft sich Ted durch zwölf Einsätze.
 
 ## Start und Steuerung
 
@@ -19,51 +19,68 @@ Das Spiel läuft ohne Build-Schritt mit lokalem HTML, CSS, JavaScript, WebP und 
 | F / R | Ausweichrolle / nachladen |
 | Q / E / Mausrad | Zwischen mitgeführten Waffen wechseln |
 | 1 bis 0 / Alt + 1 bis 0 | Mitgeführte Waffen 01–10 / 11–20 direkt auswählen |
+| X / V / B / N | Fischli-Kanone, Katzenminzenstrahler, Burger-Beschleuniger oder Staubsauger-Umkehrgerät auswählen |
 | Esc | Pause, fortsetzen oder Menü verlassen |
 
 Auf Touchgeräten bewegt der linke Stick Ted. Ganz nach aussen ziehen aktiviert den Sprint, nach unten ziehen lässt Ted ducken oder fallen. Der rechte Stick zielt und feuert. Die Zielhilfe lässt sich unter Optionen ausschalten. Links liegen Zeitlupe, Rolle und Granate, rechts Nachladen, Waffenwechsel und Sprung. Die Pause ist über das Symbol oben erreichbar.
 
 ## Fortschritt und Modi
 
-- **Start Mission** öffnet die nächste freigegebene Mission. Die Kampagne erlaubt Wiederholungen. Nach Mission 04 erhält Ted den Dreifachsprung.
-- Das Waffenlabor zeigt alle 20 Modelle mit ihren Werten. Jede Waffe lässt sich mit unbeschränkter Reserve auf dem Schiessstand testen. Freigegebene Waffen lassen sich als Startwaffe ausrüsten. Die Dienstpistole bleibt als Rückfalloption im Inventar.
-- Orange Kisten enthalten Waffen, blaue Schild und Granaten, rote Lebens- und Zeitenergie. Grüne Kisten mit Kreuz sind Sammelziele. Orange Dreiecke markieren gesuchte Luftgegner.
-- Die Kampagne sichert ungefähr auf halbem Weg zum Missionsziel einen Kontrollpunkt. Beim Wiedereinstieg bleiben Missionsfortschritt, Punkte, Statistik, Einsatzdauer, gewählte Waffe und Zustand des Schutzziels erhalten. Ted erhält neue Leben und Munition. Laufende Geschosse, Gegner, Zufallsfolge und Kulisse werden neu aufgebaut. Es gibt einen lokalen Kontrollpunkt für die jeweils zuletzt gesicherte Mission.
-- Survival erhöht fortlaufend Druck und Gegnerauswahl. Boss-Rush umfasst alle vier Bosse mit drei gemeinsamen Leben. Jeder Boss wechselt nach einem und zwei Dritteln Schaden die Phase. Die beiden Kanonen und der mittlere Schildgenerator der Dosenfestung sind separat zerstörbar.
-- Der Einsatzbericht vergibt je einen Rangschritt ab D für Sieg, mindestens 42 Prozent Trefferquote, Combo ab 4 und Sieg ohne Lebensverlust. Ein erfülltes Kampagnen-Bonusziel bringt 2’500 Punkte. Ein Schrotkorn zählt als einzelnes Projektil, ein Ketten- oder Durchschlagstreffer höchstens einmal für die Quote.
-- `nassfutter.heli-ted.v1` in `localStorage` enthält Einstellungen, Freigabestand, Startwaffe, Bestwerte und Kontrollpunkt. Keine Anmeldung oder Cloud-Synchronisation. Bei gesperrtem Speicher bleibt der laufende Besuch spielbar.
+- **Mission starten** öffnet die nächste freigegebene Mission. Über die Kampagne kannst du frühere Einsätze wiederholen. Nach Mission 04 erhält Ted den Dreifachsprung.
+- **Waffenarsenal** zeigt alle 24 Modelle. Teste sie mit unbeschränkter Reserve auf dem Schiessstand und wähle eine freigeschaltete Waffe für den Einsatz. Die Dienstpistole bleibt als Reserve verfügbar.
+- **Survival** läuft bis zum letzten Leben. Alle 24 Sekunden Spielzeit wechselt die Welle. Gegnerauswahl, Angriffstempo und Stärke der Maschinen steigen mit der Spielzeit.
+- **Boss-Rush** umfasst vier Bosse mit drei gemeinsamen Leben. Jeder Boss wechselt nach einem und zwei Dritteln Schaden die Phase. Der bewegliche türkise Kern nimmt 85 % Extraschaden. Goldene Module schalten bei Zerstörung einzelne Fähigkeiten ab oder schwächen sie. Martin verliert Salven, Diana Tempo und Raketen, Lara Drohnennachschub und Schild. Bei der Dosenfestung sind beide Geschütze und der mittlere Schildgenerator einzeln zerstörbar.
+- **Herausforderungen** haben feste Waffen und unbegrenzte Reservemunition. Nachladen bleibt nötig. Granaten, Varianten und Waffenwechsel sind gesperrt. Die Aufgaben verlangen sechs Abschüsse mit dem Präzisionsgewehr, acht mit der Fischli-Kanone, fünf Fokustreffer mit der Katzenminze oder fünf Reflexionen mit dem Staubsauger. Der Countdown läuft auch bei Zeitlupe in Echtzeit.
+- **Statistiken** zählen abgeschlossene Versuche, Siege, Abschüsse, Treffer, Zeitlupe, Ausweichmanöver und zerstörte Module. **Highscores** zeigen pro Einsatz den Rang des Punkterekords und separat die Bestzeit. Bei Survival zählt die längste Zeit.
+
+### Kampf und Ausrüstung
+
+- Orange Kisten enthalten Waffen, blaue Schild und Granaten, rote Lebens- und Zeitenergie. Grüne Kisten mit Kreuz sind Sammelziele. Orange Dreiecke markieren gesuchte Luftgegner. Zerstörte Deckungen geben Energie frei.
+- Ducken reduziert Rotorwind und seitlichen Schub. Die Rolle schützt kurz vor Treffern. Ein knapper Ausweichversuch füllt Energie nach und bringt beim Rollen oder im Fokus 90 Punkte.
+- Manuelle Zeitlupe verbraucht 23 Energie pro Sekunde. Bei Erschöpfung loslassen und erneut drücken. Wer in Zeitlupe abdrückt und mittig trifft, erhält 125 Punkte pro präzisem Projektil. Besondere Abschüsse und Bossereignisse lösen kurze automatische Zeitlupen aus. Abschüsse im Abstand von höchstens fünf Spielsekunden erhöhen den Punktemultiplikator bis ×8.
+- Der Nassfutterwerfer bleibt Waffe 20 und bremst mit klebriger Sauce. Fischli prallen ab und springen zum nächsten Ziel. Minze lenkt Angriffe auf die eigene Staffel. Burger bauen auf der Flugstrecke Geschwindigkeit und Durchschlagskraft auf. Der Staubsauger wirft feindliche Geschosse zurück.
+- Ein Kampagnensieg bringt Bronze. Das Bonusziel und mindestens 42 % Treffer ohne Lebensverlust bringen je eine weitere Medaillenstufe. Pro Mission bleibt die höchste Medaille erhalten. Nach einer, vier und acht verschiedenen Missionsmedaillen stehen bei den zugehörigen Waffen Schnellverschluss, Kondensator und Impulslauf zur Wahl. Im Arsenal lässt sich jede Variante einzeln ein- und ausschalten.
+- Der Einsatzbericht vergibt je einen Rangschritt ab D für Sieg, mindestens 42 % Treffer, Combo ab 4 und Sieg ohne Lebensverlust. Ein erfülltes Kampagnen-Bonusziel bringt 2’500 Punkte. Ein Schrotkorn zählt als einzelnes Projektil, ein Ketten- oder Durchschlagstreffer höchstens einmal für die Quote.
+
+### Speicher und Kontrollpunkte
+
+`nassfutter.heli-ted.v1` in `localStorage` enthält Einstellungen, Freigaben, Startwaffe, Bestwerte, Medaillen, Varianten, Gesamtstatistik und den zuletzt gesicherten Kontrollpunkt. Bei gesperrtem Speicher bleibt die Sitzung spielbar. Die alten Waffen-IDs 0–19 und die Auftragsarten und Zähler pro Missionsnummer bleiben erhalten. Alte Waffenzähler werden um vier Nullen ergänzt. Alte Rekorde behalten ihren Wert, Medaillen werden bei neuen Siegen vergeben.
+
+Die Kampagne speichert etwa auf halbem Weg und erneut vor einem Boss. Beim Wiedereinstieg bleiben Fortschritt, Punkte, Statistik, Einsatzdauer, Inventar und Waffe erhalten. Ted erhält neue Leben und Munition. Schutzziele starten mit mindestens 160 HP. Gegner, Geschosse, Deckung und Zufallsfolge werden neu aufgebaut. Der Einsatzbericht zählt bereits abgerechnete Abschnitte eines geladenen Kontrollpunkts nicht doppelt.
 
 ## Missionen und besondere Ereignisse
 
-| Nr. | Ort | Auftrag | Ereignis oder Boss |
+| Nr. | Ort | Auftrag | Gefahr und Boss |
 | --- | --- | --- | --- |
-| 01 | Teds Vorgarten | 6 Abschüsse | Gartensprenger und Energie |
-| 02 | Martins Burgerparkplatz | 3 Futtertransporter | Expresslieferung |
-| 03 | Die Baustelle | Zone 36 Sekunden verteidigen | Kranlast, Martin in Burger Force One |
-| 04 | Die Dächer von Zürich | 4 Versorgungskisten | Seitenwind |
-| 05 | Der Alpenpass | 43 Sekunden überleben | Schneesturm |
-| 06 | Der Stausee | Wagen 40 Sekunden schützen | Flutwelle, Diana in Air Rage |
-| 07 | Der Güterbahnhof | 4 Drohnenträger | Durchfahrender Güterzug |
-| 08 | Der Industriehafen | Evakuierung 48 Sekunden sichern | Hafenkran |
-| 09 | Der Flughafen | 4 Futtertransporter | Frachtabwurf, Lara in Corporate Air |
-| 10 | Die Nassfutterfabrik | 6 Versorgungskisten | Förderband |
-| 11 | Die geheime Bergbasis | 4 Kommandostände | EMP-Impuls |
-| 12 | Operation letzte Dose | 9 Abschüsse | Meteore, Mother of All Dosen |
+| 01 | Hochhausdach | 6 Abschüsse | Dachböen |
+| 02 | Fahrender Zug | 3 Futtertransporter | Signalschranke |
+| 03 | Flughafen | Zone 36 Sekunden verteidigen | Frachtabwurf, Martin |
+| 04 | Ölplattform | 4 Versorgungskisten | Brecher |
+| 05 | Martin City | 43 Sekunden überleben | Sturzflüge und Rotorwind |
+| 06 | Schneeberg | Wagen 40 Sekunden schützen | Lawine, Diana |
+| 07 | Nassfutterfabrik | 4 Drohnenträger | Förderband und fallende Dosen |
+| 08 | Lieferwagen | Evakuierung 48 Sekunden sichern | Vollbremsung und Reifen |
+| 09 | Hafen | 4 Futtertransporter | Doppelte Kranlast, Lara |
+| 10 | Nachtmission | 6 Versorgungskisten | Suchscheinwerfer beschleunigt feindliche Angriffe |
+| 11 | Gewitterfront | 4 Kommandostände | Blitzschlag in der markierten Spalte |
+| 12 | Finale über der Stadt | 9 Abschüsse | Trümmerregen, Mother of All Dosen |
 
 ## Dateien und Suchanker
 
 | Pfad | Verantwortung und Einstieg |
 | --- | --- |
 | [index.html](index.html), [style.css](style.css) | Spielfeld `#field`, Menü `#home`, Overlays `#panel`, Anzeigen `#hud` und `#boss`, separate Touchflächen `#touch` |
-| [app.js](app.js) | `briefing`, `labUI`, `launch`, `hud`, `report`, `save`, `movement`, `point`, `stick`, `release` und `frame` |
-| [data.js](data.js) | `guns`, `fleet`, `bosses`, `maps`, `lines` mit Parametern und deutschen Texten |
-| [game.js](game.js) | `HeliGame.step`, `move`, `aim`, `grip`, `muzzle`, `shoot`, `bullet`, `contact`, `projectiles`, `damage`, `explode`, `director`, `fly`, `attack`, `startBoss`, `pickups`, `report` |
+| [app.js](app.js) | `briefing`, `labUI`, `challengeMenu`, `statistics`, `launch`, `hud`, `report`, `save`, `movement`, `point`, `stick`, `release` und `frame` |
+| [data.js](data.js) | `guns`, `mods`, `fleet`, `bosses`, `maps`, `formations`, `challenges`, `lines` mit Parametern und deutschen Texten |
+| [game.js](game.js) | `HeliGame.step`, `move`, `aim`, `grip`, `muzzle`, `shoot`, `bullet`, `contact`, `projectiles`, `damage`, `explode`, `director`, `formation`, `environment`, `saveCheckpoint`, `reaction`, `fly`, `attack`, `startBoss`, `pickups`, `report` |
 | [art.js](art.js) | `weapon`, `icon`, `ted`, `rotor`, `equipment`, `heli` für die wiederverwendeten Canvas-Modelle |
-| [render.js](render.js) | `HeliRenderer.menu`, `world`, `weather`, `platform`, `cover`, `crate`, `shot`, `effect`, `reticle` |
-| [audio.js](audio.js), `audio/0.mp3` bis `audio/59.mp3` | `HeliAudio.unlock`, `play`, `update` und `riffs` für Schüsse, Rotorimpulse, Musik, Funk und Zeitlupenklang |
+| [render.js](render.js) | `HeliRenderer.menu`, `world`, `scenery`, `convoy`, `weather`, `platform`, `cover`, `crate`, `shot`, `effect`, `reticle` |
+| [audio.js](audio.js), `audio/0.mp3` bis `audio/59.mp3` | `HeliAudio.unlock`, `play`, `update`, `voices` und `riffs` für Schüsse, Rotorimpulse, Musik, Funk und Zeitlupenklang |
 | [../index.html](../index.html) | `data-category="action"` und `data-game="heli-ted"`. Zwei Covergrössen unter `assets/thumbnails/` und `assets/thumbnails/720/` |
 
-Die Simulation arbeitet mit Schritten von 1/120 Sekunde. `frame` begrenzt das Nachholen pro Bild auf 100 ms. `real` misst aktive, unskalierte Simulationszeit. `world` läuft bei Zeitlupe mit Faktor 0,28. Ted, die Eingabe und der Energieverbrauch bleiben reaktionsschnell. Gegner, Flugbahnen, Rotoren, Plattformen, Ereignisse, zeitgebundene Ziele und Effekte folgen der Spielzeit. Treffer, Abschüsse, knappe Ausweichmanöver, Kisten und Regeneration laden die Energie auf. Pause und Fokusverlust unterbrechen den Kampf.
+Die Simulation arbeitet mit Schritten von 1/120 Sekunde. `frame` begrenzt das Nachholen pro Bild auf 100 ms. `real` misst aktive, unskalierte Einsatzzeit ohne Abschlussanimation. `world` läuft im manuellen Fokus mit Faktor 0,28 und bei automatischen Zeitlupen mit Faktor 0,19. Ted, Eingabe und Energieverbrauch bleiben reaktionsschnell. Gegner, feindliche Geschosse, Plattformen, Combozeit, Gefahren und zeitgebundene Kampagnenziele folgen der Spielzeit. Eigene Geschosse verwenden `worldStep / Math.max(scale, 0.35)`. Pause und Fokusverlust unterbrechen den Kampf.
+
+`director` wählt die nächste Gruppe aus `maps[].orders`. Die Einflugplätze in `formations` bestimmen Seite, Abstand und zeitlichen Versatz für Linie, Zange, Begleitschutz, Schwarm und Sturzflug. Fehlt ein Missionsziel, bevorzugt der Director dessen Gruppe. `startBoss` entfernt ausstehende Einflüge, laufende Gefahren und Projektile.
 
 `aim` bestimmt die Blickrichtung unabhängig von der horizontalen Geschwindigkeit. Zeichnung und Schuss verwenden den gleichen Griffpunkt, Winkel und dieselbe Lauflänge. `contact` prüft die gesamte Flugstrecke eines Schrittes gegen die um den Geschossradius vergrösserten Rechtecke. Die erste getroffene Deckung kann den Schuss abfangen. Plattformen sind von unten durchlässig und blockieren keine Schüsse.
 
@@ -85,8 +102,8 @@ python tests/heli-ted.browser.py
 python tests/catalog-browser.py
 ```
 
-- [Simulation](../tests/heli-ted.test.cjs) prüft 22 Fälle. Der Eingabespieler `pilot` absolviert alle zwölf Missionen mit festen Zufallsfolgen über reguläre Eingaben. Die separaten Mechaniktests setzen gezielte Ausgangszustände für alle Waffen, 24 Zielwinkel im Stehen und Ducken, Luftgegner, Bossphasen, Module, Geschosse, Zeitlupe, Sprünge, Deckung, Kontrollpunkte und Survival.
-- [Chrome-Test](../tests/heli-ted.browser.py) benötigt Python, Playwright und Chrome. Er prüft 1920×1080, 1366×768, 1024×768, 768×1024, 844×390, 667×375, 390×844 und 360×800. Er nutzt Maus und Tastatur sowie emulierte Mehrfingereingaben in beiden Ausrichtungen, prüft Pause, Menüs, Waffenlabor, Bericht, lokalen Speicher, Kataloglink und Cover, rendert alle Orte und Fluggeräte und decodiert die 60 MP3-Dateien. Für schnelle Bildschirmwechsel setzt der Test einzelne Fortschritts- und Bosszustände direkt. Mit `HELI_TED_SHOTS` als Ausgabeordner werden zusätzliche Bildschirmfotos gespeichert.
-- [Katalogtest](../tests/catalog-browser.py) deckt die bestehenden Such-, Navigations-, Speicher- und Layoutfälle ab.
+- [Simulation](../tests/heli-ted.test.cjs) prüft 35 Fälle. Der Eingabespieler `pilot` absolviert die zwölf Missionen vom Start und von allen 16 gespeicherten Zwischenständen aus. Auch Boss-Rush und die vier Herausforderungen laufen mit regulären Eingaben. Getrennte Mechaniktests setzen gezielte Ausgangszustände für alle 24 Waffen, jeweils 24 Zielwinkel im Stehen und Ducken, alle Fluggeräte, Einfluggruppen, Bossphasen, Module, Gefahren, Geschosse, Zeitlupe, Sprünge, Deckung, alte Speicherstände, Medaillen, Varianten und Survival.
+- [Chrome-Test](../tests/heli-ted.browser.py) benötigt Python, Playwright und Chrome. Er prüft 1920×1080, 1366×768, 1024×768, 768×1024, 844×390, 667×375, 390×844 und 360×800. Er nutzt Maus, Tastatur und emulierte Mehrfingereingaben in beiden Ausrichtungen. Er prüft Modi, Waffenmodelle, unterschiedliche Klangparameter, Pausen, Berichte, lokalen Speicher mit einem alten Spielstand, Kataloglink und Cover. Er rendert alle Schauplätze und Fluggeräte und decodiert die 60 MP3-Dateien. Für schnelle Bildschirmwechsel setzt er einzelne Fortschritts- und Bosszustände direkt. Mit `HELI_TED_SHOTS` als Ausgabeordner entstehen zusätzliche Bildschirmfotos und eine Übersicht der zwölf Schauplätze.
+- [Katalogtest](../tests/catalog-browser.py) ist eine separate Prüfung für die gesamte Website.
 
-Alle drei Prüfungen liefen lokal erfolgreich. Die Mobilprüfung verwendet Chrome-Emulation. Physische Telefone, andere Browser, subjektive Klangqualität und eine öffentliche Bereitstellung sind damit nicht geprüft.
+Die Mobilprüfung verwendet Chrome-Emulation. Physische Telefone, andere Browser, subjektive Klangqualität und eine öffentliche Bereitstellung sind damit nicht geprüft.

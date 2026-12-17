@@ -11,6 +11,8 @@
     bolt,
     hazard,
     can,
+    fish,
+    burger,
     icon,
     weapon,
     ted,
@@ -31,7 +33,7 @@
       this.shake = 0;
       for (const id of ['ted', 'martin', 'diana', 'lara']) this.load(id, '../assets/cast/' + id + '.webp');
       this.load('airfield', 'art/airfield.webp');
-      this.load(0, 'art/sector-1.webp');
+      this.load(0, 'art/sector-' + maps[0].art + '.webp');
     }
     load(id, url) {
       if (!this.images[id]) {
@@ -91,6 +93,42 @@
       }
       for (let k = 0; k < 26; k++)
         oval(c, (k * 67 + t * 44) % 1280, 671 + sin(t + k) * 29, 92, 26, '#e3ae6a09');
+      // The foreground gun is part of the painted cover. Mount the equipment
+      // in its own local frame, aligned with the barrel and goggle lenses.
+      const gear = Math.floor(t / 4.5) % 3;
+      if (gear) {
+        const color = gear === 1 ? '#7af4ff' : '#b4f765';
+        c.save();
+        c.translate(523, 612);
+        c.rotate(-0.104);
+        if (gear === 1) {
+          for (let j = 0; j < 4; j++) {
+            const x = -113 + j * 34;
+            oval(c, x, 34, 22, 78, null, '#151d22', 14);
+            oval(c, x, 34, 22, 78, null, steel, 8);
+            oval(c, x, 34, 22, 78, null, color, 4);
+            for (const s of [-1, 1]) bolt(c, x + s * 11, -29, 3);
+          }
+          path(c, [-130, -25, -78, -38, -18, -21, 13, -33], null, '#d3ffff', 3);
+        } else {
+          rect(c, -76, -46, 110, 19, '#263532', black, 4);
+          rect(c, -90, -77, 134, 35, gradient(c, -75, 32, ['#829185', '#293530', '#121919']), black, 4);
+          for (const x of [-90, 26]) rect(c, x, -79, 17, 42, '#46504b', black, 4);
+          oval(c, -91, -58, 8, 20, black, steel, 3);
+          oval(c, -94, -58, 5, 14, color);
+          rect(c, -22, -88, 24, 12, steel, black, 3);
+          for (let n = 0; n < 4; n++) rect(c, -68 + n * 8, -73, 4, 22, black);
+        }
+        c.restore();
+        c.save();
+        c.translate(1050, 228);
+        c.rotate(-0.18);
+        oval(c, 0, 0, 29, 19, gear === 1 ? '#5ecfff33' : '#a4ff5f36', color, 1.6);
+        const scan = sin(t * 3) * 11;
+        path(c, [-25, 0, 25, 0], null, color, 1.5);
+        path(c, [scan, -17, scan, 17], null, color, 1.5);
+        c.restore();
+      }
     }
     world(g, input, settings) {
       const c = this.c,
@@ -103,15 +141,20 @@
       this.shake *= 0.83;
       c.translate(sin(t * 119) * kick, cos(t * 151) * kick * 0.65);
       rect(c, -14, -15, 1310, 750, '#2c4648');
-      image(
-        c,
-        this.load(m.id, 'art/sector-' + (m.id + 1) + '.webp'),
-        -15 - (p.x - 640) * 0.013,
-        -8,
-        1310,
-        653,
-      );
+      image(c, this.load(m.id, 'art/sector-' + m.art + '.webp'), -15 - (p.x - 640) * 0.013, -8, 1310, 653);
+      this.scenery(c, m, t);
       this.weather(c, g);
+      if (g.scale < 1) {
+        rect(c, 0, 0, 1280, 650, '#143d7391');
+        c.save();
+        c.translate(p.x, p.y - 32);
+        for (let j = 0; j < 44; j++) {
+          c.rotate(tau / 44);
+          const r = 215 + ((j * 93 + g.real * 246) % 525);
+          path(c, [r, 0, r + 42 + (j % 4) * 28, 0], null, '#b2ffff57', 1.8);
+        }
+        c.restore();
+      }
       for (const deck of g.decks) this.platform(c, deck, m, t);
       rect(c, -15, FLOOR, 1310, 112, gradient(c, FLOOR, 100, ['#424640', '#1d2425', '#0b1012']));
       rect(c, -15, FLOOR - 2, 1310, 8, m.color, black, 2);
@@ -119,27 +162,50 @@
       for (let x = 0; x < 1310; x += 80) {
         path(c, [x, 627, x - 18, 661, x + 63, 661, x + 80, 627], null, '#121915', 2);
         bolt(c, x + 9, 633, 2);
-        if (m.id === 9) hazard(c, x + ((t * 40) % 80), 627, 65, 9);
-        if (!m.id)
-          for (let n = 0; n < 14; n++)
-            path(
-              c,
-              [x + n * 6, 618, x + n * 6 + sin(t + n) * 4, 606 + (n % 8), x + n * 6 + 4, 618],
-              n % 2 ? '#5b852e' : '#82a735',
-            );
+        if (m.id === 6) hazard(c, x + ((t * 40) % 80), 627, 65, 9);
       }
+      if (m.id === 1 || m.id === 7) this.convoy(c, g);
       for (const b of g.boxes) this.cover(c, b, m);
       if (g.marked) this.ally(c, g);
       for (const b of g.drops) this.crate(c, b, t);
+      for (const slot of g.pending) {
+        const x = slot.side === 1 ? 18 : 1262;
+        path(c, [x, slot.y - 12, x + slot.side * 16, slot.y, x, slot.y + 12], '#ff7946', black);
+      }
       for (const e of g.enemies) {
         if (e.hp <= 0) continue;
+        if (e.x < 12 || e.x > 1268) {
+          const x = e.x < 12 ? 14 : 1266;
+          path(c, [x, e.y - 10, x + (e.x < 12 ? 13 : -13), e.y, x, e.y + 10], gold, black);
+        }
+        if (e.confused || e.sauce || e.ice || e.burn) {
+          const color = e.confused ? '#93ff74' : e.sauce ? '#ffa138' : e.burn ? '#ff703a' : '#88e5ff';
+          oval(c, e.x, e.y, e.def.size * 64, e.def.size * 39, color + '29', color, 2);
+          for (let j = 0; j < 5; j++)
+            oval(
+              c,
+              e.x + cos(j * 1.26 + t * 4) * e.def.size * 64,
+              e.y + sin(j * 1.26 + t * 4) * e.def.size * 39,
+              3,
+              3,
+              color,
+            );
+        }
+        if (e.def.role === 'repair' && e.patient?.hp > 0) {
+          c.setLineDash([4, 6]);
+          path(c, [e.x, e.y, e.patient.x, e.patient.y], null, '#73ffb4', 2);
+          c.setLineDash([]);
+        }
         if (e.warn > 0 && e.target) {
           const { x, y } = e.target;
-          c.setLineDash([7, 9]);
-          path(c, [e.x, e.y, x, y], null, '#ff4424bb', 2);
-          c.setLineDash([]);
-          oval(c, x, y, 14 + e.warn * 20, 14 + e.warn * 20, null, '#ff3c29', 2);
-          label(c, '!', e.x, e.y - 58 * e.def.size, 29, '#ff361b');
+          const friendly = e.confused && !e.def.boss && g.enemies.some((o) => o !== e && o.hp > 0);
+          if (!friendly && !(e.def.role === 'repair' && e.patient?.hp > 0)) {
+            c.setLineDash([7, 9]);
+            path(c, [e.x, e.y, x, y], null, '#ff4424bb', 2);
+            c.setLineDash([]);
+            oval(c, x, y, 14 + e.warn * 20, 14 + e.warn * 20, null, '#ff3c29', 2);
+            label(c, '!', e.x, e.y - 58 * e.def.size, 29, '#ff361b');
+          }
         }
         heli(c, e, this.images, t);
         if (!e.def.boss && e.hp < e.max) {
@@ -168,45 +234,211 @@
           );
         oval(c, z.x, z.y, 39, 36, '#120b20', '#d095fc', 5);
       }
-      for (const q of g.bullets) this.shot(c, q, t, g.scale < 1);
       for (const f of g.fx) this.effect(c, f, t);
+      for (const q of g.bullets) if (!q.enemy) this.shot(c, q, t, g.scale < 1);
+      for (const q of g.bullets) if (q.enemy) this.shot(c, q, t, g.scale < 1);
       c.restore();
-      if (g.scale < 1) rect(c, 0, 0, 1280, 720, '#1570ae28');
+      if (g.scale < 1) {
+        const edge = c.createRadialGradient(640, 360, 246, 640, 360, 738);
+        edge.addColorStop(0, '#36a6dd00');
+        edge.addColorStop(1, '#278ce483');
+        rect(c, 0, 0, 1280, 720, edge);
+      }
       if (p.shock) rect(c, 0, 0, 1280, 720, '#f83c2524');
       this.reticle(c, g, input);
+    }
+    convoy(c, g) {
+      const train = g.map.id === 1,
+        t = g.world;
+      const width = train ? 320 : 430;
+      rect(c, 0, 626, 1280, 100, '#19232b');
+      for (let x = 0; x < 1280; x += width) {
+        c.save();
+        c.translate(x, 623);
+        if (train) {
+          rect(c, 3, 0, width - 6, 93, gradient(c, 0, 93, ['#812529', '#eb5238', '#913231']), black, 4);
+          rect(c, 4, 7, width - 8, 9, '#ead7ae');
+          for (let off = 19; off < width - 64; off += 76) {
+            rect(c, off, 24, 59, 40, '#30414b', black, 4);
+            path(c, [off + 4, 28, off + 29, 28, off + 8, 61, off + 4, 61], '#92d4e344');
+          }
+          rect(c, 4, 73, width - 8, 5, light);
+          rect(c, 4, 79, width - 8, 13, '#2b3241');
+        } else {
+          const truck = gradient(c, 0, 83, ['#fff6d2', '#cbc5ad', '#807f73']);
+          rect(c, 10, 0, 289, 84, truck, black, 4);
+          for (let j = 0; j < 9; j++) rect(c, 25 + j * 30, 5, 3, 63, '#6b645938');
+          rect(c, 12, 59, 285, 11, '#ba4226');
+          path(c, [304, 83, 304, 14, 352, 14, 384, 46, 413, 52, 420, 83], truck, black, 4);
+          path(c, [316, 23, 348, 23, 371, 47, 316, 47], '#315165', black, 3);
+          rect(c, 311, 54, 15, 4, black);
+          rect(c, 404, 59, 12, 8, '#fff4ab', black, 1);
+          rect(c, 5, 40, 9, 20, g.hazard ? '#fff768' : '#ba3623', black);
+          label(c, 'TED  EXPRESS', 164, 33, 24, '#842c21', 'center', 'Stencil');
+          fish(c, 44, 31, 16, '#609eaa');
+          for (const off of [70, 355]) {
+            oval(c, off, 85, 25, 25, black, '#49535a', 4);
+            oval(c, off, 85, 15, 15, steel, black);
+            c.save();
+            c.translate(off, 85);
+            c.rotate(t * 20);
+            for (let j = 0; j < 5; j++) {
+              c.rotate(tau / 5);
+              rect(c, 4, -2, 9, 4, black);
+            }
+            c.restore();
+          }
+        }
+        c.restore();
+      }
+    }
+    scenery(c, m, t) {
+      const id = m.id;
+      if ([0, 4, 11].includes(id)) {
+        // Distinct skylines. Paint the many small lit windows once per sector.
+        if (this.skyline?.id !== id) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1340;
+          canvas.height = 620;
+          const layer = canvas.getContext('2d');
+          const shade = id === 11 ? '#321f2b' : id === 4 ? '#543644' : '#302f50';
+          for (let j = 0; j < 21; j++) {
+            const x = j * 66,
+              y = 401 + Math.round(sin(39 * j + id) * 66) + (j % 5) * 24;
+            rect(layer, x, y, 66, 630 - y, shade, '#151923', 2);
+            rect(layer, x + 48, y + 2, 17, 618 - y, '#080f1e70');
+            rect(layer, x + 7, y - 9, 29, 9, shade);
+            if (j % 4 === 0) {
+              path(layer, [x + 24, y - 54, x + 24, y], null, shade, 3);
+              oval(layer, x + 24, y - 54, 3, 3, '#ff6543');
+            }
+            for (let n = 0; n < 5; n++)
+              for (let w = y + 7; w < 610; w += 14)
+                rect(layer, x + 6 + n * 11, w, 6, 6, (w + n * 31 + j) % 9 < 3 ? '#efba749c' : '#98b3ce21');
+          }
+          rect(layer, 0, 372, 1340, 249, gradient(layer, 372, 249, ['#0d162500', '#12172921', '#101a2dc7']));
+          if (id === 4) {
+            rect(layer, 730, 355, 247, 55, '#391f2a', '#ffbc62', 4);
+            label(layer, 'MARTIN CITY', 853, 384, 31, '#ffcd70', 'center', 'Stencil');
+          }
+          this.skyline = { id, canvas };
+        }
+        c.drawImage(this.skyline.canvas, -30 + sin(t * 0.17) * 15, 0);
+        if (id === 0)
+          for (let x = 0; x < 1300; x += 90) {
+            rect(c, x, 568, 6, 52, '#17202a');
+            rect(c, x, 569, 90, 4, '#262735');
+            rect(c, x, 590, 90, 3, '#262735');
+          }
+      }
+      if (id === 1 || id === 7) {
+        const train = id === 1;
+        const speed = train ? 395 : 312;
+        rect(c, 0, 545, 1280, 73, gradient(c, 545, 73, ['#171f27', '#404046', '#171d26']));
+        rect(c, 0, 549, 1280, 4, '#dacdbb');
+        rect(c, 0, 611, 1280, 4, '#879395');
+        for (let j = 0; j < 9; j++) {
+          const x = 160 * j - ((t * speed) % 160);
+          rect(c, x, 586, 82, 6, train ? '#677883' : '#ffe29d');
+          rect(c, x, 563, 47, 3, '#ffffff8a');
+        }
+        for (let j = 0; j < 4; j++) {
+          const x = j * 505 - ((t * speed * 0.7) % 505);
+          rect(c, x, train ? 265 : 392, 9, 360, '#20222e');
+          if (train) {
+            path(c, [x - 43, 264, x + 68, 264, x, 309], null, '#20222e', 6);
+            path(c, [x, 265, x + 253, 283, x + 505, 265], null, '#2b2932', 2.5);
+          } else {
+            rect(c, x - 50, 374, 139, 55, '#16644f', '#fff3d6', 3);
+            label(c, 'MARTIN CITY  →', x + 20, 402, 18, '#fff3d6');
+          }
+        }
+      }
+      if (id === 3) {
+        rect(c, 0, 252, 1280, 100, gradient(c, 252, 100, ['#93c7d100', '#95b9c5a8', '#95c5cc']));
+        rect(c, 0, 346, 1280, 273, gradient(c, 346, 273, ['#72aabb', '#357487', '#234561', '#102c41']));
+        for (let j = 0; j < 190; j++) {
+          const x = ((j * 177 + t * (9 + (j % 31))) % 1350) - 70,
+            y = 348 + ((j * 53) % 265) + sin(t * 2 + j) * 3;
+          path(
+            c,
+            [x, y, x + 25, y - 1, x + 41 + (j % 30), y, x + 31, y + 2],
+            j % 3 ? '#c8ede937' : '#061d3c37',
+          );
+        }
+        for (const x of [103, 1103]) {
+          for (const off of [-86, 91]) {
+            rect(c, x + off, 447, 21, 121, '#152736', black, 3);
+            rect(c, x + off + 4, 451, 5, 107, '#425766');
+          }
+          rect(c, x - 100, 409, 62, 62, '#66747b', black);
+          for (let j = 0; j < 4; j++) rect(c, x - 95 + j * 14, 417, 8, 13, gold, black, 1);
+          path(c, [x - 96, 409, x - 90, 371, x - 41, 371, x - 41, 409], '#b86036', black);
+          rect(c, x - 89, 320, 8, 52, '#323b43');
+          oval(c, x - 85, 320, 4, 4, '#ff5942');
+          path(c, [x + 26, 446, x + 26, 399, x + 110, 399, x + 110, 476], null, black, 14);
+          path(c, [x + 26, 446, x + 26, 399, x + 110, 399, x + 110, 476], null, '#b2633c', 8);
+          for (const s of [-1, 1]) path(c, [x + s * 28, 310, x + s * 77, 567], null, '#1c2830', 10);
+          for (let j = 0; j < 6; j++) {
+            const y = 312 + j * 42,
+              w = 28 + j * 8;
+            path(c, [x - w, y, x + w + 7, y + 41, x - w - 7, y + 41, x + w, y], null, '#273841', 6);
+          }
+          rect(c, x - 95, 476, 208, 32, '#3b4751', black, 3);
+          hazard(c, x - 89, 479, 187, 8);
+          rect(c, x - 38, 302, 76, 14, '#212f3a', black);
+          for (let j = 0; j < 9; j++) rect(c, x - 95 + j * 24, 464, 3, 13, black);
+          rect(c, x - 95, 464, 204, 3, gold);
+          rect(c, x - 28, 276, 56, 25, '#a84c25', black, 3);
+          hazard(c, x - 24, 281, 48, 10);
+          path(c, [x, 302, x, 254], null, black, 8);
+          oval(c, x, 246, 7, 16 + sin(t * 16) * 4, '#ff9324');
+          oval(c, x, 252, 4, 9, '#fff280');
+        }
+      }
+      if (id === 10) rect(c, 0, 0, 1280, 620, '#13214b78');
     }
     weather(c, g) {
       const id = g.map.id,
         t = g.world,
         active = g.eventLeft > 0;
-      const snow = id === 4 || id === 10,
-        storm = active && (id === 3 || snow);
-      for (let j = 0; j < (storm ? 200 : 35); j++) {
-        const x = ((j * 127.7 + t * (storm ? 352 : 24)) % 1320) - 20,
-          y = (j * j * 67 + t * (snow ? 72 : 13)) % 635;
-        path(
-          c,
-          [x, y, x + (storm ? 20 : 3), y + (snow ? 4 : 1)],
-          null,
-          snow ? '#fff9' : id === 11 ? '#ffb850ad' : '#fff7c051',
-          2,
-        );
-      }
-      if ([1, 3, 6, 7, 8, 9, 11].includes(id))
-        for (let j = 0; j < 8; j++)
-          oval(c, 69 + j * 164, 463 + sin(j * 87) * 32, 3, 3, sin(t * 4 + j) > 0 ? '#ffef9a' : '#ff6538');
-      if (!id && active)
-        for (let j = 0; j < 58; j++) {
-          const f = (t + j / 58) % 1;
-          oval(c, 640 + (j % 2 ? 1 : -1) * f * 320, FLOOR - 675 * f * (1 - f), 3, 4, '#b0edffbd');
+      const snow = id === 5,
+        rain = id === 10 || id === 3;
+      if (snow || rain || id === 11 || (id === 0 && active)) {
+        for (let j = 0; j < ((snow && active) || rain ? 145 : 64); j++) {
+          const x = ((j * 129.6 + t * (rain ? 196 : active ? 384 : 57)) % 1320) - 20;
+          const y = (j * j * 67 + t * (rain ? 540 : snow ? 84 : 18)) % 635;
+          path(
+            c,
+            [x, y, x + (rain ? 6 : active ? 16 : 3), y + (rain ? 19 : 2)],
+            null,
+            snow ? '#ffffffbb' : rain ? '#b3e2f760' : id === 0 ? '#fff9' : '#ffb850ad',
+            2,
+          );
         }
-      if (active && [2, 7].includes(id)) hazard(c, g.eventX - 46, 605, 92, 10);
-      if (active && id === 10) oval(c, 640, 302, (t * 440) % 810, (t * 250) % 480, null, '#8bfcff84', 7);
-      if (active && id === 4) rect(c, 0, 0, 1280, 618, '#c0ddea36');
+      }
+      if (active && id === 9)
+        path(c, [640, 0, g.eventX - 76, 618, g.eventX + 76, 618], '#ffe89161', '#ffe284', 1.5);
+      if (active && id === 5) rect(c, 0, 0, 1280, 618, '#bedef337');
+      if (g.hazard) {
+        if ([2, 8, 10].includes(id)) {
+          const at = g.hazard.x;
+          for (const x of id === 8 ? [at, at < 640 ? at + 295 : at - 295] : [at]) {
+            rect(c, x - 52, 0, 104, FLOOR, '#ff5c303d');
+            hazard(c, x - 52, 601, 104, 14);
+          }
+        } else if ([1, 3, 5, 7].includes(id)) {
+          const right = id === 1 || id === 5;
+          for (let n = 0; n < 5; n++) {
+            const x = right ? 1255 - n * 32 : 25 + n * 32;
+            path(c, [x, 545, x + (right ? -15 : 15), 560, x, 575], null, gold, 6);
+          }
+        }
+      }
     }
     platform(c, d, m, t) {
       const { x, y, w } = d;
-      const wood = m.id === 0 || m.id === 4,
+      const wood = m.id === 8,
         metal = wood ? '#845331' : '#414e51';
       for (const off of [15, w - 48]) {
         path(c, [x + off, y + 14, x + off + 35, y + 14, x + off + 9, y + 37, x + off, y + 36], metal, black);
@@ -234,7 +466,14 @@
           path(c, [5, 5 + j * (h - 10), w - 5, h - 5 - j * (h - 10)], null, m.color, 5);
       if (m.id % 3 === 1) for (let y = 9; y < h - 6; y += 9) rect(c, 7, y, w - 14, 4, black);
       if (m.id % 3 === 2) hazard(c, 4, 10, w - 8, 13);
-      label(c, 'HT-' + String(m.id + 1).padStart(2, '0'), w / 2, h - 14, 13, light);
+      if (m.id === 6) can(c, w / 2, h / 2, Math.min(17, h / 3));
+      else if (m.id === 7) {
+        oval(c, w / 2, h / 2, 22, 22, black, steel);
+        oval(c, w / 2, h / 2, 11, 11, steel, black);
+      } else if (m.id === 3) {
+        rect(c, 5, 6, w - 10, 8, steel, black);
+        label(c, 'OIL', w / 2, h - 18, 18, gold);
+      } else label(c, 'HT-' + String(m.id + 1).padStart(2, '0'), w / 2, h - 14, 13, light);
       if (b.hp < 50) path(c, [10, 0, 28, 23, 16, 28, 36, h], null, black, 3);
       c.restore();
     }
@@ -293,7 +532,42 @@
       }
       c.translate(x, y);
       c.rotate(Math.atan2(q.vy, q.vx));
-      if (kind === 'can') {
+      if (q.enemy) {
+        const radius = r + 4 + (slow ? 3 : 0);
+        oval(c, 0, 0, radius, radius, '#fa342138', '#251321', 3);
+        oval(c, 0, 0, radius - 1, radius - 1, null, '#fff2bd', slow ? 2.7 : 1.6);
+      }
+      if (q.pulse) oval(c, 0, 0, r + 7, r + 7, null, '#72fffc', 2);
+      if (kind === 'fish') {
+        c.rotate(sin(t * 23) * 0.25);
+        fish(c, 0, 0, 13, color);
+      } else if (kind === 'mint') {
+        for (const s of [-1, 1]) {
+          c.rotate(s * 0.58);
+          oval(c, 0, s * 3, 12, 5, color, black, 1);
+        }
+        path(c, [-18, 0, 9, 0], null, '#35652a', 2);
+      } else if (kind === 'vacuum') {
+        for (let j = 0; j < 3; j++) {
+          c.beginPath();
+          c.arc(-r + 4 - j * 10, 0, r, -1.22, 1.22);
+          c.strokeStyle = j === 0 ? '#fcf6ff' : color;
+          c.lineWidth = 4 - j;
+          c.stroke();
+        }
+      } else if (kind === 'signal') {
+        rect(c, -30, -24, 60, 48, '#343d43', black, 4);
+        hazard(c, -28, -6, 56, 12);
+        oval(c, 0, 14, 7, 7, '#ff5143', black);
+      } else if (kind === 'snow' || kind === 'tire') {
+        c.rotate(t * 10);
+        oval(c, 0, 0, r, r, kind === 'snow' ? '#d4f1ff' : '#161d25', black, 2);
+        oval(c, 0, 0, r * 0.57, r * 0.57, steel, black, 2);
+        for (let j = 0; j < 6; j++) {
+          c.rotate(tau / 6);
+          oval(c, 0, r * 0.67, r * 0.24, r * 0.22, kind === 'snow' ? light : steel);
+        }
+      } else if (kind === 'can') {
         c.rotate(t * 9);
         can(c, 0, 0, 10);
       } else if (kind === 'flame') {
@@ -307,8 +581,35 @@
         hazard(c, -22, 3, 44, 9);
       } else if (kind === 'wave') oval(c, 0, 0, 34, 28, '#44bdeecc', '#c3f6ff', 3);
       else if (kind === 'burger') {
-        for (let j = 0; j < 3; j++) oval(c, 0, j * 6 - 6, 14, 5, j === 1 ? '#743824' : gold, black, 1);
+        c.rotate(t * 6);
+        burger(c, r * 1.25);
       } else {
+        if (
+          !q.enemy &&
+          ['ball', 'twin', 'rifle', 'smg', 'belt', 'snipe', 'spin', 'auto', 'buck'].includes(kind)
+        ) {
+          const len = {
+            ball: 9,
+            twin: 11,
+            rifle: 20,
+            smg: 7,
+            belt: 16,
+            snipe: 44,
+            spin: 12,
+            auto: 6,
+            buck: 5,
+          }[kind];
+          path(c, [-len, q.hand ? 5 * q.hand : 0, 0, 0], null, color, kind === 'belt' ? 6 : 3);
+        }
+        if (['plasma', 'ice', 'lob', 'vortex', 'rail', 'laser'].includes(kind)) {
+          c.rotate(t * 8);
+          if (kind === 'ice')
+            for (let j = 0; j < 3; j++) {
+              c.rotate(tau / 6);
+              path(c, [-10, 0, 10, 0], null, '#c5f6ff', 3);
+            }
+          else oval(c, 0, 0, r + 6, r + 2, null, color, 3);
+        }
         oval(c, 0, 0, r * 1.65, r * 1.4, color, q.enemy ? black : color, 1.5);
         oval(c, 1, 0, r * 0.84, r * 0.68, kind === 'vortex' ? black : '#fff9ce');
         if (kind === 'zap' || kind === 'arc') path(c, [-26, -5, -12, 7, -4, -8, 7, 5], null, light, 2);
@@ -321,18 +622,38 @@
       c.save();
       c.globalAlpha = Math.min(1, k * 1.6);
       switch (f.type) {
+        case 'text':
+          c.font = '21px Barlow';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.lineWidth = 4;
+          c.strokeStyle = black;
+          c.strokeText(f.text, x, y);
+          label(c, f.text, x, y, 21, f.color);
+          break;
+        case 'scrap':
+        case 'brass':
+          c.translate(x, y);
+          c.rotate(t * 16);
+          rect(c, -r, -r * 0.4, 2 * r, r * 0.8, f.color, black, 1);
+          if (f.type === 'scrap') bolt(c, 0, 0, 2);
+          break;
         case 'wreck': {
           const turn = [-2, 5, -0.8, 1.25][f.e.def.id - 12] ?? 3.7;
           c.translate(x, y);
           c.rotate((1 - k) * turn);
-          heli(c, { ...f.e, x: 0, y: 0 }, this.images, t);
+          heli(c, { ...f.e, x: 0, y: 0, flash: 0, rotation: f.e.rotation + t * 5 }, this.images, t);
           break;
         }
         case 'debris':
           c.translate(x, y + (1 - k) ** 2 * 411);
           c.rotate(t * 8);
-          if (r === 24) oval(c, 0, 0, 21, 9, gold, black);
-          else if (r === 27) can(c, 0, 0, 13);
+          if (r === 24) burger(c, 17);
+          else if (r === 25) path(c, [-24, -7, 25, 0, -15, 10], f.color, black);
+          else if (r === 26) {
+            rect(c, -17, -11, 34, 22, light, black);
+            label(c, 'AIR', 0, 0, 12, black);
+          } else if (r === 27) can(c, 0, 0, 13);
           else rect(c, -14, -5, 28, 10, f.color, black);
           break;
         case 'ring':
@@ -391,7 +712,7 @@
       c.restore();
       if (p.empty || p.reload) {
         rect(c, x - 36, y + 32, 72, 17, black);
-        rect(c, x - 34, y + 45, 68 * (1 - p.reload / gun.reload), 3, gold);
+        rect(c, x - 34, y + 45, 68 * (1 - p.reload / (p.reloadTime || gun.reload)), 3, gold);
         label(c, p.empty ? 'LEER' : 'LADEN', x, y + 38, 12, gold);
       }
     }

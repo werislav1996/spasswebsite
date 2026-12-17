@@ -1,0 +1,166 @@
+'use strict';
+(() => {
+  // MP_SCORE. Original 32-beat nocturne, resonating strings and a detuned piano.
+  // AudioContext owns envelope time. Beat spacing follows the eased world speed.
+  const bass = [38, 34, 41, 36, 38, 31, 33, 33],
+    melody = [
+      69,
+      null,
+      65,
+      64,
+      62,
+      null,
+      60,
+      57,
+      65,
+      69,
+      null,
+      72,
+      67,
+      null,
+      64,
+      60,
+      62,
+      null,
+      69,
+      74,
+      70,
+      69,
+      65,
+      null,
+      64,
+      60,
+      61,
+      null,
+      64,
+      67,
+      61,
+      null,
+    ];
+  class Sound {
+    start() {
+      if (this.ctx) {
+        this.ctx.resume().catch(() => {});
+        return;
+      }
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return;
+      const c = (this.ctx = new C());
+      this.master = c.createGain();
+      this.master.gain.value = 0;
+      this.master.connect(c.destination);
+      this.bus = c.createBiquadFilter();
+      this.bus.type = 'lowpass';
+      this.bus.frequency.value = 15500;
+      this.bus.connect(this.master);
+      this.clips = new TedScene(c, this.bus);
+      this.foley = boardingFoley(c, this.bus);
+      this.music = c.createGain();
+      this.music.connect(this.bus);
+      const echo = c.createDelay(1),
+        feedback = c.createGain();
+      echo.delayTime.value = 0.375;
+      feedback.gain.value = 0.23;
+      this.music.connect(echo).connect(feedback);
+      feedback.connect(echo);
+      feedback.connect(this.bus);
+      const rain = c.createBuffer(1, 3 * c.sampleRate, c.sampleRate),
+        samples = rain.getChannelData(0);
+      let x = 0;
+      for (let i = 0; i < samples.length; i++) {
+        x = x * 0.85 + (Math.random() - 0.5) * 0.15;
+        samples[i] = x + (Math.random() - 0.5) * 0.055;
+      }
+      const src = c.createBufferSource();
+      src.buffer = rain;
+      src.loop = true;
+      this.rain = c.createGain();
+      src.connect(this.rain).connect(this.bus);
+      src.start();
+      this.index = 0;
+      this.next = c.currentTime;
+      this.rate = 1;
+    }
+    note(midi, duration, volume, string = false) {
+      const c = this.ctx,
+        t = c.currentTime,
+        freq = 440 * 2 ** ((midi - 69) / 12);
+      for (const n of string ? [1, 1.004, 2] : [1, 2.002, 3.014, 4.032]) {
+        const osc = c.createOscillator(),
+          gain = c.createGain();
+        osc.type = string ? 'triangle' : 'sine';
+        osc.frequency.value = freq * n;
+        gain.gain.setValueAtTime(0.00001, t);
+        gain.gain.exponentialRampToValueAtTime(volume / (n * n), t + (string ? 0.49 : 0.009));
+        gain.gain.exponentialRampToValueAtTime(0.00001, t + duration);
+        osc.connect(gain).connect(this.music);
+        osc.start(t);
+        osc.stop(t + duration + 0.02);
+      }
+    }
+    tick(opts, g, paused) {
+      if (!this.ctx) return;
+      const c = this.ctx,
+        t = c.currentTime,
+        slow = g?.scale < 1;
+      this.master.gain.setTargetAtTime(opts.volume * (paused ? 0.32 : 0.72), t, 0.055);
+      this.music.gain.setTargetAtTime(opts.music ? 0.79 : 0, t, 0.15);
+      this.rain.gain.setTargetAtTime(!g?.map || g.map.outside ? 0.7 : 0.25, t, 0.3);
+      this.bus.frequency.setTargetAtTime(slow ? 1250 : 14800, t, 0.1);
+      this.foley.duck(slow);
+      this.rate = slow ? 0.61 : 1;
+      if (t < this.next) return;
+      const i = this.index++ % 32,
+        base = bass[i >> 2];
+      this.next = t + (g?.index === 5 ? 0.38 : 0.535) / this.rate;
+      if (i % 4 === 0) {
+        this.note(base, 4.8, 0.06, true);
+        this.note(base + 7, 3.1, 0.024, true);
+      }
+      if (i % 2 === 0) this.note(base + 12, 2.5, 0.059);
+      if (melody[i]) this.note(melody[i], 3.2, 0.092);
+      if (i === 15 && this.index % 96 === 16) {
+        const siren = c.createOscillator(),
+          fade = c.createGain();
+        siren.frequency.setValueAtTime(550, t);
+        for (let j = 1; j <= 6; j++) siren.frequency.linearRampToValueAtTime(j % 2 ? 733 : 550, t + j * 0.72);
+        fade.gain.setValueAtTime(0, t);
+        fade.gain.linearRampToValueAtTime(0.008, t + 1.85);
+        fade.gain.linearRampToValueAtTime(0, t + 4.32);
+        siren.connect(fade).connect(this.bus);
+        siren.start(t);
+        siren.stop(t + 4.33);
+      }
+      if (g?.index === 5) this.note(31, 0.27, 0.16);
+    }
+    effect(name) {
+      if (!this.ctx) return;
+      if (name === 'cloth') this.foley.cue(1, name);
+      else this.clips.play(name, 0.57, { rate: this.rate, room: 0.8, variant: 0.08 });
+    }
+    shot(id, distance = 0) {
+      if (!this.ctx) return;
+      this.foley.play(id, id > 6 ? 'hall' : 'terminal', distance, 0, this.rate < 1);
+      if (this.rate < 1 && !distance) {
+        const c = this.ctx,
+          t = c.currentTime,
+          body = c.createOscillator(),
+          gain = c.createGain();
+        body.frequency.setValueAtTime(129, t);
+        body.frequency.exponentialRampToValueAtTime(32, t + 0.42);
+        gain.gain.setValueAtTime(0.23, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.59);
+        body.connect(gain).connect(this.bus);
+        body.start(t);
+        body.stop(t + 0.6);
+      }
+    }
+    accent() {
+      if (this.ctx) {
+        this.note(26, 2.8, 0.15, true);
+        this.note(50, 2.5, 0.13);
+      }
+    }
+  }
+  Pain.Sound = Sound;
+})();

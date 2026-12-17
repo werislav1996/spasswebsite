@@ -9,9 +9,21 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = os.environ.get("OVERLORD_SHOTS")
 
 
+class GameServer(ThreadingHTTPServer):
+    # Chrome opens several connections at once for the ES module graph on Windows.
+    request_queue_size = 128
+
+
 class Files(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def copyfile(self, source, outputfile):
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            # Tests deliberately reload/close pages during optional media requests.
+            pass
 
     def log_message(self, *args):
         pass
@@ -23,11 +35,11 @@ def run(browser, url):
     def open_game(width, height, mobile=False, from_disk=False):
         page = browser.new_page(viewport=dict(width=width, height=height),
                                 is_mobile=mobile, has_touch=mobile)
-        page.set_default_timeout(15000)
+        page.set_default_timeout(30000)
         if from_disk:
             page.goto((ROOT / "index.html").as_uri())
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: errors.append(m.text[:400]) if m.type == "error" else None)
+        page.on("console", lambda m: errors.append(m.text[:400] + str(m.location)) if m.type == "error" else None)
         page.add_init_script("""const start=AudioBufferSourceNode.prototype.start;
           AudioBufferSourceNode.prototype.start=function(...args){
             if(this.buffer?.duration>200&&args.length===3)window.spoken=args.slice(1);
@@ -44,7 +56,8 @@ def run(browser, url):
             page.wait_for_url((ROOT / "operation-overlord/index.html").as_uri())
         else:
             page.goto(url)
-            page.wait_for_function("!!window.overlord")
+            page.wait_for_function("!!window.overlord || !!document.querySelector('dialog[open]')")
+            assert page.evaluate("!!window.overlord"), errors
         page.evaluate("document.fonts.ready")
         return page
 
@@ -163,6 +176,17 @@ def run(browser, url):
     page.click("#chapters")
     assert page.locator("dialog .row").count() == 12
     page.keyboard.press("Escape")
+    for index in range(12):
+        page.click("#chapters")
+        page.locator("dialog .fileRow").nth(index).click()
+        page.wait_for_function("document.querySelector('.dossier img')?.naturalWidth > 0")
+        assert page.is_visible('#brief') and page.locator('#difficulty option').count() == 4
+        if index == 4:
+            screenshot("18-missionsakte")
+        page.keyboard.press("Escape")
+    page.click("#diary")
+    assert 'Überfahrt' in page.text_content("dialog")
+    page.keyboard.press("Escape")
     page.click("#new")
     page.select_option("#difficulty", "0")
     page.click(".action")
@@ -183,7 +207,12 @@ def run(browser, url):
         const {voices}=await import('./cues.js');
         const ctx=new OfflineAudioContext(1,1,22050),b=await ctx.decodeAudioData(await(await fetch('voices.mp3')).arrayBuffer());
         const data=b.getChannelData(0);
-        return Object.values(voices).every(([a,t])=>a+t<=b.duration&&data.subarray(a*22050,(a+t)*22050).some(v=>Math.abs(v)>.03))
+        const {dialogueCues}=await import('./dialogue.js');
+        const reel=await ctx.decodeAudioData(await(await fetch('squad.mp3')).arrayBuffer());
+        const pcm=reel.getChannelData(0);
+        return Object.keys(dialogueCues).length>=42 &&
+          Object.values(dialogueCues).every(([a,t])=>a+t<=reel.duration&&pcm.subarray(a*22050,(a+t)*22050).some(v=>Math.abs(v)>.03)) &&
+          Object.values(voices).every(([a,t])=>a+t<=b.duration&&data.subarray(a*22050,(a+t)*22050).some(v=>Math.abs(v)>.03))
     """)
     evaluate("g.advance(.43);g.draw(.1)")
     screenshot("03-rampe")
@@ -256,7 +285,8 @@ def run(browser, url):
         g.input.action('KeyR');g.advance(4.1);return k.ammo===100&&k.reserve<500
     """)
     assert evaluate("""
-        g.advance(44);const s=g.s;
+        const s=g.s;
+        for(let i=0;i<75&&!s.delivery&&g.playing;i++)g.advance(1);
         return s.delivery&&s.phase===1&&s.guns.nest.reserve>500&&s.mount==='nest'
     """)
     evaluate("g.mission.save();g.combat.hurt(g.s.p,1e4);g.advance(.1)")
@@ -269,6 +299,11 @@ def run(browser, url):
     evaluate("g.frozen=true")
     page.click("#continue")
     assert evaluate("return g.s") == saved
+    page.keyboard.press("Tab")
+    page.get_by_role("button", name="Martins Tagebuch").click()
+    assert "Drei Kerben" in page.text_content("dialog")
+    page.keyboard.press("Escape")
+    assert page.is_visible("#field")
     print("MG traverse, mount, heat, reload, resupply, death, checkpoint and reload passed.", flush=True)
     # These captures stage the camera for inspection. The separate route below walks between objectives.
     if OUT:
@@ -401,28 +436,45 @@ def run(browser, url):
     page.close()
     print("Ted rig, voice, independent jump and field ration scene passed.", flush=True)
 
+    page = open_game(1120, 665)
+    page.add_script_tag(path=str(ROOT / "tests/operation-overlord-cinematic.js"))
+    print("Cinematic", evaluate('''
+        let n=543; Math.random=()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
+        return await checkCinematic(g)
+    '''), flush=True)
+    assert evaluate("""
+        g.start(8,0); const s=g.s;
+        Object.assign(s.p,{x:1,y:6,z:-1053});s.step=2;s.flags.evacSafe=true;s.broken.wall=true;s.broken.roof=true;
+        g.mission.enter();g.advance(3.1);g.draw(.02);
+        return s.movie==='crossing' && s.actors.filter(a=>a.id.startsWith('crossing') && a.z<-1067).length===4
+    """)
+    screenshot("19-uebergang")
+    assert evaluate("""
+        g.advance(5.3);
+        return !g.s.movie && g.s.step===2 && g.s.actors.filter(a=>a.id.startsWith('crossing') && a.z<-1085).length===4
+    """)
+    assert not errors, errors
+    page.close()
+
     # A fresh page isolates deterministic AI randomness from the renderer and screenshots.
     page = open_game(960,540)
     page.add_script_tag(path=str(ROOT / "tests/operation-overlord-route.js"))
-    result = evaluate("""
+    page.add_script_tag(path=str(ROOT / "tests/operation-overlord-cinematic.js"))
+    result = evaluate('''
         let n=543; Math.random=()=>((n=Math.imul(n,1664525)+1013904223)>>>0)/4294967296;
-        g.frozen=true;g.start(0,0);const log=[];
-        const stats=await driveCampaign(g,v=>log.push(v));
-        return {stats,time:g.s.t,visited:new Set(log.map(v=>v[0]+'.'+v[1])).size,
-          finished:g.s.finished,radio:g.s.radio,support:g.s.support,bridge:g.s.bridgeCall,family:g.s.rescued.family,
-          railway:g.s.rescued.waggon,mission:g.s.flags.nightDone,power:g.s.flags.power==='aid'}
-    """)
+        return await campaignCheckpoints(g)
+    ''')
     print("Route", result, flush=True)
     assert all(result[k] for k in ["finished","radio","support","bridge","family","railway","mission","power"])
     assert result["stats"]["planes"] >= 3
-    assert "Auftrag erfüllt" in page.text_content("dialog")
-    assert result["visited"] == 64
+    assert result["visited"] == 64 and result["journal"] == 12
+    assert result["goals"] == 66 and result["phases"] == 9
     assert not errors, errors
     page.close()
 
 
 if __name__ == "__main__":
-    with ThreadingHTTPServer(("127.0.0.1", 0), Files) as server, sync_playwright() as playwright:
+    with GameServer(("127.0.0.1", 0), Files) as server, sync_playwright() as playwright:
         Thread(target=server.serve_forever, daemon=True).start()
         chrome = playwright.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
         try:

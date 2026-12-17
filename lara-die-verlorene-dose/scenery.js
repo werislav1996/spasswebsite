@@ -212,6 +212,60 @@ export function decorate(p, kind, s = 1, c = 0x526153) {
       box(p, ink, 0, 1.72, 0.72, 1.5, 0.039, 0.044);
       box(p, bronze, -0.57, 1.14, 0.75, 0.072, 0.76, 0.123);
       break;
+    case 'geode':
+      for (let j = 0; j < 11; j++) {
+        const m = group(p);
+        m.rotation.y = j * 2.4;
+        const h = 2.3 + 2.9 * Math.cos(j * 0.83) ** 2;
+        part(
+          m,
+          'gem',
+          [0x75cce4, 0x8481c4, 0x5d5aaf][j % 3],
+          0,
+          h * 0.4,
+          0.55,
+          0.89,
+          h,
+          1.25,
+          'metal'
+        ).rotation.x = 0.23 + 0.25 * Math.sin(j);
+        part(m, 'rock', 0x383463, 0, 0.34, 0.93, 1.24, 0.95, 1.23);
+      }
+      part(p, 'gem', 0x95e8ff, 0, 1.8, 0, 1.18, 4.5, 1.18, 'glow');
+      break;
+    case 'obelisk':
+      part(p, 'taper', 0x9c5226, 0, 2.8, 0, 1.28, 5.6, 1.28, 'wall').rotation.x = pi;
+      for (const y of [0.18, 0.4, 4.78, 5.35]) cyl(p, gold, 0, y, 0, 1.37, 0.12, 1.37, 'metal');
+      part(p, 'cone', gold, 0, 6, 0, 1.12, 1.18, 1.12, 'metal');
+      for (let j = 0; j < 5; j++) paw(p, 0, 1.28 + 0.67 * j, 0.63, 0.46, light);
+      break;
+    case 'sarcophagus':
+      for (const j of [0, 1, 2, 3, 4]) {
+        const trim = j % 2 === 1;
+        box(
+          p,
+          trim ? gold : 0x343a49,
+          0,
+          0.18 + 0.25 * j,
+          0,
+          trim ? 2.11 : 1.98,
+          trim ? 0.11 : 0.37,
+          trim ? 3.93 : 3.8,
+          trim ? 'metal' : 'wall'
+        );
+      }
+      paw(p, 0, 1.4, 0, 1.24, gold).rotation.x = -pi / 2;
+      for (let j = 0; j < 7; j++) box(p, bronze, 0, 1.392, 1.45 - 0.48 * j, 1.77, 0.032, 0.06);
+      break;
+    case 'carton':
+      box(p, 0xa1764b, 0, 0.12, 0, 1.32, 0.24, 1.12);
+      for (const j of [-1, 1]) {
+        box(p, 0xa06539, j * 0.66, 0.29, 0, 0.044, 0.58, 1.16);
+        box(p, 0xc49059, 0, 0.29, j * 0.56, 1.33, 0.58, 0.04);
+        box(p, 0xbd8548, j * 0.86, 0.68, 0, 0.49, 0.036, 1.1).rotation.z = j * 0.47;
+      }
+      paw(p, 0, 0.3, 0.59, 0.38, ink);
+      break;
     case 'crate':
       box(p, 0x925b35, 0, 0.8, 0, 1.6, 1.6, 1.6);
       for (const j of [-1, 1]) box(p, 0xbd8753, 0, 0.8, 0.808, 2.1, 0.154, 0.055).rotation.z = (j * pi) / 4;

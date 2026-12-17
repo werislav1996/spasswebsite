@@ -106,6 +106,7 @@ export function renderer(g, canvas) {
       m.dispose?.();
     }
     pool.clear();
+    for (const a of neighbours) a.volley = 0;
     fx.reset();
   }
   function resize() {
@@ -146,7 +147,10 @@ export function renderer(g, canvas) {
       p.z
     );
     cam.rotation.set(
-      p.pitch + 0.017 * shake * Math.sin(65 * t) + (calm ? 0 : g.gait.pitch),
+      p.pitch +
+        (!calm && s.ch === 0 ? boat.pitch || 0 : 0) +
+        0.017 * shake * Math.sin(65 * t) +
+        (calm ? 0 : g.gait.pitch),
       -p.yaw,
       (calm ? 0 : roll + g.gait.roll + 0.009 * sway * Math.sin(p.stride)) + 0.012 * shake * Math.sin(57 * t),
       'YXZ'
@@ -158,13 +162,17 @@ export function renderer(g, canvas) {
         ted = s.actors[0],
         end = id === 'outro';
       const focus =
-        id === 'tank'
-          ? s.vehicles.find((v) => v.id === 'support')
-          : id === 'battery'
-            ? s.vehicles.find((v) => v.kind === 'battery')
-            : id === 'village'
-              ? s.vehicles.find((v) => v.id === 'ride')
-              : ted;
+        id === 'bunker' && s.filmTime < 5.6
+          ? s.actors.find((a) => a.id === (s.filmTime < 2.6 ? 'cole' : 'owen'))
+          : id === 'relief' && s.filmTime < 2.6 && s.vehicles.some((v) => v.id === 'relief')
+            ? s.vehicles.find((v) => v.id === 'relief')
+            : id === 'tank'
+              ? s.vehicles.find((v) => v.id === 'support')
+              : id === 'battery'
+                ? s.vehicles.find((v) => v.kind === 'battery')
+                : id === 'village'
+                  ? s.vehicles.find((v) => v.id === 'ride')
+                  : ted;
       const angle = end ? 3.21 : id === 'tank' ? 1.88 : 2.84;
       const d = end
         ? 3.8 - Math.sin(u * pi) * 0.79
@@ -191,6 +199,22 @@ export function renderer(g, canvas) {
       cam.lookAt(focus.x - (end ? 0.47 : 0), focus.y + focusHeight, focus.z);
       cam.quaternion.slerp(original, 1 - smooth);
       cam.fov = mix(cam.fov, end ? 49 : focus === ted ? 45 : 59, smooth);
+      if (id === 'pickup') {
+        cam.position.set(-3, 7.3, -484);
+        cam.lookAt(0, 7.1, -488);
+        cam.fov = 57 - u * 3;
+      }
+      if (id === 'crossing') {
+        // Rise out of the river bed to follow the engineers, then hand the view back to Martin.
+        const sweep = calm ? 0.5 : u;
+        cam.position.set(13 - 11 * sweep, 6.35 + sweep * 6, -1074 - 14 * sweep);
+        cam.lookAt(0, 7.15, -1060 - 25 * sweep);
+        cam.fov = 56;
+        const back = clamp((u - 0.83) / 0.17);
+        cam.position.lerp(new T.Vector3(p.x, p.y + p.eye, p.z), back);
+        cam.quaternion.slerp(original, back);
+        cam.fov = mix(cam.fov, g.opts.fov, back);
+      }
       if (['night', 'storm', 'dawn'].includes(id)) {
         const rail = id === 'night',
           lookX = rail ? -18 : id === 'storm' ? 17 : -25;
@@ -211,7 +235,56 @@ export function renderer(g, canvas) {
     sun.position.set(p.x + 17, p.y + 31, p.z + 9);
     sun.target.position.set(p.x, p.y, p.z);
   }
+  // Adjacent columns stay beyond the playable boundary. They use the same articulated
+  // rigs and slope as the active squad but cannot steal targets or alter kill counts.
+  const neighbours = Array.from({ length: 16 }, (_, i) =>
+    person('column' + i, 'us', 0, 0, 'Schütze', i % 3 ? 'garand' : 'bar')
+  );
+  function flanks(s) {
+    if (s.activity || s.movie === 'outro' || s.ch >= 10) return;
+    const beach = s.ch <= 2,
+      river = s.ch === 8;
+    const base = [12, 12, -36, -110, -202, -341, -474, -907, -1016, -1100][s.ch];
+    const t = s.t - s.enter + (s.ch === 1 ? 26 : 0);
+    const span = beach ? 106 : 146;
+    for (const side of [-1, 1]) {
+      const x = side * (beach ? 69 : 64);
+      const start = base - ((t * 3.5 + (side > 0 ? 33 : 3)) % span);
+      if (!river && Math.abs(start - s.p.z) < 138) {
+        const tank = take('flank' + side, () => vehicleModel('sherman'));
+        tank.position.set(x, ground(x, start), start);
+        tank.rotation.set(0, 0, 0.026 * Math.sin(t * 3));
+        tank.animate(t, 3.5);
+      }
+      const limit = g.opts.quality ? 8 : 4;
+      for (let j = 0; j < limit; j++) {
+        const i = j + (side > 0 ? 8 : 0);
+        const a = neighbours[i];
+        a.x = x + side * (3 + (j % 3) * 1.9 + Math.sin(t * 0.53 + j));
+        a.z = base - ((t * 3.5 + span + (side > 0 ? 33 : 3) - j * 2.85) % span);
+        if (river && a.z < -1058) continue;
+        if (dist(a, s.p) > 145) continue;
+        a.y = ground(a.x, a.z);
+        a.speed = 3.5;
+        a.phase = t * 10.5 + i;
+        a.pose = 'move';
+        const model = take(a.id, () => uniform(a));
+        if (s.t >= (model.userData.next || 0)) {
+          model.animate(a, s.t);
+          model.userData.next = s.t + 0.1;
+        }
+        if (!s.quiet && s.t > (a.volley || 0)) {
+          a.volley = s.t + 2.4 + (i % 5) * 0.61;
+          const from = { ...a, y: a.y + 1.34 };
+          const to = pt(x * 0.52, a.z - 37, 1.24);
+          fx.line(from, to, 0xffd778);
+          g.audio.shot(a.gun, from);
+        }
+      }
+    }
+  }
   function atmosphere(s, dt) {
+    flanks(s);
     const p = s.p;
     fx.smoke([...w.fires, ...s.vehicles.filter((v) => v.destroyed && !v.air)], p, s.t, g.opts.quality);
     if (s.t > (s.nextSmoke || 0)) {
@@ -227,6 +300,7 @@ export function renderer(g, canvas) {
     if (
       s.t > (s.nextGuns || 0) &&
       !s.finished &&
+      !s.quiet &&
       !s.activity &&
       !s.movie?.includes('outro') &&
       (s.ch < 4 || (s.ch === 4 && !s.step) || ((s.ch === 8 || s.ch === 9) && s.step < 5))
@@ -251,6 +325,23 @@ export function renderer(g, canvas) {
       v.rotation.set(0.02, -1.57, 0.19);
       v.animate(s.t, 0);
       v.visible = Math.abs(p.z - v.position.z) < 230;
+    }
+    const flareAge = s.t - (s.flareAt ?? -8);
+    if (flareAge < 4) {
+      const light = take('red-flare', () => {
+        const mesh = new T.Mesh(
+          new T.SphereGeometry(0.28, 8, 6),
+          new T.MeshBasicMaterial({ color: 0xff4721 })
+        );
+        mesh.add(new T.PointLight(0xff4b24, 80, 13));
+        mesh.dispose = () => {
+          mesh.geometry.dispose();
+          mesh.material.dispose();
+        };
+        return mesh;
+      });
+      light.position.set(-3 + 3 * flareAge, 14.9 + 13 * flareAge - 2.8 * flareAge ** 2, -219 - 13 * flareAge);
+      fx.burst(light.position, 'smoke');
     }
     landing(s, fx, g);
     if (s.ch === 0 || s.ch === 1) {
@@ -304,7 +395,7 @@ export function renderer(g, canvas) {
       if (dist(v, focus) > (v.kind === 'ship' ? 330 : 236) || (v.air && v.y < 0)) continue;
       const model = take('v' + v.id, () => vehicleModel(v.kind));
       model.position.set(v.x, v.y, v.z);
-      model.rotation.set(v.destroyed && !v.air ? -0.11 : 0, -v.yaw, v.roll || 0, 'YXZ');
+      model.rotation.set(v.destroyed && !v.air ? -0.11 : v.pitch || 0, -v.yaw, v.roll || 0, 'YXZ');
       if (model.ramp) model.ramp.rotation.x = (-pi / 2) * v.ramp;
       if (model.bore) model.bore.rotation.x = v.disabled ? -0.21 : 0.24;
       if (model.turret)
@@ -337,6 +428,7 @@ export function renderer(g, canvas) {
     martin.dinner = s.filmTime;
     const actors = s.movie === 'outro' ? [...s.actors, martin] : s.actors;
     for (const a of actors) {
+      if (a.carried) continue;
       const d = dist(a, focus);
       if (d > [82, 113, 139, 162][q] || (a.hp === 0 && s.t - a.dead > 14)) continue;
       if (d > 12) {
@@ -403,7 +495,7 @@ export function renderer(g, canvas) {
       }
     r.clear();
     r.render(scene, cam);
-    if (!s.movie) {
+    if (!s.movie || (s.movie === 'intro' && s.filmTime > 24.9)) {
       const held = p.throwing > 0.2 ? p.grenade : k.id;
       if (!hands.has(held)) {
         const m = weaponModel(held);
@@ -418,11 +510,17 @@ export function renderer(g, canvas) {
         time: s.t,
         dt,
         aim: p.aim,
-        sprint: p.sprint,
+        sprint: g.opts.calm ? 0 : p.sprint,
+        stride: p.stride,
         walk: g.opts.calm ? 0 : p.moving,
         reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
         kick: p.kick,
-        swap: held !== k.id ? 0 : clamp(p.swap / 0.42),
+        swap:
+          s.movie === 'intro'
+            ? mix(1, 0.76, clamp((s.filmTime - 24.9) / 1.1))
+            : held !== k.id
+              ? 0
+              : clamp(Math.max(p.swap, 0.32 - (s.t - (p.raiseAt ?? -1))) / 0.42),
         wall: held === k.id ? clamp((1.12 - near) / 0.69) : 0,
         thrust: p.thrust ? Math.sin((Math.PI * p.thrust) / 0.44) : 0,
         toss: held !== k.id ? clamp((0.58 - p.throwing) / 0.38) : 0,

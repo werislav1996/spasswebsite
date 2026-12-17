@@ -4,7 +4,9 @@ Ted hat einen gefüllten Futternapf entdeckt. Bis zum Mittagessen muss er unter 
 
 [Spiel öffnen](index.html) · [Katalog](../index.html#spiele) · [Vorschaubild](../assets/thumbnails/tedger.webp)
 
-Die beiden Aufnahmen aus dem ersten Level zeigen Teds überarbeitetes Gesicht und die Kontur im Spiel.
+[Hauptmenü mit sieben Spielmodi](preview/menue.jpg) · [Zurück am Checkpoint am Zürichsee](preview/zuerichsee.jpg)
+
+Die beiden Aufnahmen aus dem ersten Kampagnenlevel zeigen Teds Gesicht und die Kontur im Spiel.
 
 [Desktop mit Tastatur](preview/spiel.jpg) · [Hochformat mit Touch-Steuerung](preview/mobil.jpg)
 
@@ -12,32 +14,66 @@ Die beiden Aufnahmen aus dem ersten Level zeigen Teds überarbeitetes Gesicht un
 
 Das Spiel läuft ohne Build und benötigt WebGL 2. Für eine lokale Website im Repository-Stamm `python -m http.server 8000 --bind 127.0.0.1` ausführen und `http://127.0.0.1:8000/tedger/` öffnen. Chrome kann auch die HTML-Datei direkt öffnen. Die Browser behandeln den Dateistart und die HTTP-Adresse als getrennte Speicherorte.
 
-- Mit WASD, Pfeiltasten oder einer Wischbewegung springt Ted ein Feld. Unter Einstellungen lassen sich Touch-Tasten und Wiederholen bei gedrückter Taste zuschalten. Die Warteschlange nimmt drei weitere Eingaben an.
+- Mit WASD, Pfeiltasten oder einer Wischbewegung springt Ted ein Feld. Der Sprung startet direkt. Während des Sprungs merkt sich das Spiel eine weitere Richtung. Unter Einstellungen lassen sich Touch-Tasten und Wiederholen bei gedrückter Taste zuschalten. Wiederholungen des Betriebssystems lösen keine Sprünge aus.
 - P oder Esc pausiert. R startet den gewählten Modus neu. Beim Verlassen des Fensters pausiert das Spiel automatisch.
 - Stämme, Boote, Stege und Paletten tragen Ted. Blasen und ein blinkender Streifen kündigen das Abtauchen an. Der gelbe Pfeil markiert den Napf. Auf dem letzten Ufer zeigt der Hinweis die fehlenden Seitensprünge.
 - In der Kampagne sind alle 40 Level frei wählbar. Der Napf bringt eine Pfote, mindestens ein Fischli eine zweite und alle drei die dritte. Nach 1, 8 und 40 verschiedenen abgeschlossenen Leveln sind Schleife, Mütze und Krone verfügbar.
+- Die Abenteuerkarte bietet acht frei wählbare Strecken mit insgesamt 57 Abschnitten. Der kleine Napf markiert eine sichere Insel. Die gesamte Reihe aktiviert den Checkpoint. Ted startet mit fünf Leben und bekommt an jedem neuen Checkpoint bis zu diesem Maximum ein Leben zurück. Bei einem Unfall bleibt die Verkehrsuhr erhalten. Die erneute Überquerung bereits gewerteter Felder bringt keine weiteren Wegpunkte. Ein Beinaheunfall bringt einmalig 50 Punkte beim Erreichen des neuen sicheren Ufers.
+- Im Zeitrennen stehen alle 48 Strecken ohne Hilfsdosen und ohne Countdown bereit. Unfälle kosten auf langen Strecken jeweils drei Sekunden. Bei der Fischli-Jagd muss Ted das Fischli auf der jeweiligen Insel holen, bevor er vorwärts springen kann. Die Bestzeiten der Modi zählen getrennt.
 - Klassisch beginnt mit neun Leben. Drei verschiedene Näpfe pro Runde, ein neues Zeitlimit pro Überquerung. Ein verlorenes Leben setzt bereits erreichte Näpfe der Runde nicht zurück.
 - Endlos zählt neu erreichte Reihen. Nach einer Ziellinie beginnt die nächste geprüfte Etappe in derselben Spalte. Landschaft, Licht, Niederschlag und Tempo wechseln. Die Tagesroute nutzt das Datum in `Europe/Zurich` als Seed.
-- Nur der lokale Schlüssel `tedger.v1` enthält Pfoten, Bestleistungen, Tageswerte und Einstellungen. Bei gesperrtem Speicher bleibt die aktuelle Sitzung spielbar.
+- Der bestehende lokale Schlüssel `tedger.v1` behält Pfoten, Punkte, Tageswerte und Einstellungen. Hinzu kommen `journeys`, `adventurePoints`, `times`, `catches` und `trails`. Ein gespeicherter Abenteuerabschnitt enthält beide Uhren, Sammelmaske, Punkte, freigeschaltete Tore, Bonusstand und die Laufzeiten der Hilfsdosen. Fortsetzen setzt Ted mit fünf Leben an den gespeicherten Napf. Ein Sieg entfernt nur den jeweiligen Zwischenstand. Bei gesperrtem Speicher bleibt die aktuelle Sitzung spielbar.
+
+## Abenteuerkarte
+
+| Ziel | Reihen bis zum Napf | Besonderheiten |
+| --- | ---: | --- |
+| Feierabendverkehr | 146 | Ampelphasen für Autos und Busse, Spurwechsel über zwei Reihen, Baustellen und Klappbrücke |
+| Bahnhof Martin City | 136 | Perrons, Reisende, Rolltreppen, Gepäck, Blinklicht und Schranken vor Zügen |
+| Zürichsee | 138 | Fähren, Boote, Stämme, wechselnde Strömung und abtauchende Plattformen |
+| Supermarkt | 133 | Einkaufswagen, Türen, Bänder, Regale und kurzer Bremsweg auf Eis |
+| Baustelle | 131 | Kräne, schwingende Plattformen, Aufzüge, Bagger und Betonmischer |
+| Flughafen | 135 | Terminal, Gepäcksortierung, Vorfeld und Startbahnen |
+| Nassfutterfabrik | 136 | Produktionslinien, Pressen und Tore, die über gelbe Druckplatten geöffnet werden |
+| Der letzte Weg zum Futternapf | 183 | Wechsel zwischen allen sieben Schauplätzen, danach eine gemischte Schlussstrecke |
+
+Die Markierung mit dem Blitz kennzeichnet die zeitweise offene Abkürzung. Der breite Durchgang auf der anderen Seite bleibt frei. An Türen, Brücken, Aufzügen und Pressen warnen gelbe Lichter vor dem Schliessen. Die Ampeln an den Strassen gelten für Fahrzeuge. Ein Auto kann bei Rot direkt auf Teds Landefeld stehen.
 
 ## Suchanker
 
 | Bereich | Datei und Symbol |
 | --- | --- |
 | Kampagne und Verkehr | [levels.js](levels.js) – `courses`, `worlds`, `types`, `build`, `classic`, `procedural`. Die Karten laufen vom Start zum Ziel. Grossbuchstaben kehren die Fahrtrichtung um. |
+| Abenteuer und Zusatzmodi | [levels.js](levels.js) – `adventures`, `adventure`, `challenge`, `scenery`. Ein Leerzeichen trennt Überquerungen mit einer sicheren Bank. `sections` ordnet den Reihen Schauplatz und Checkpoint zu. Die Prüfungen verwenden dieselben Streckendefinitionen wie das Spiel. |
+| Hindernisse | [engine.js](engine.js) – `turn`, `signal`, `opening`, `passage`, `revive`. [districts.js](districts.js) verwendet diese Zeitfunktionen für die sichtbaren Spuren, Signale und Maschinen. |
 | Bewegungen und Treffer | [engine.js](engine.js) – `launch`, `tick`, `travel`, `center`, `collisions`, `footing`. Der 60-Hz-Schritt läuft unabhängig vom Zeichnen. Ein Sprung dauert 15 Schritte. Beide berührten Reihen werden auch im Sprung geprüft. |
 | Routenprüfung | [engine.js](engine.js) – `cross`, `route`, `generate`. Die Suche probiert Seitensprünge und Wartezeiten auf sicheren Ufern. Sie simuliert die Überquerung zusätzlich mit 6 und 12 Schritten Versatz. Für Endlos und Tagesroute ist ein vollständiger Weg mit drei Fischlis nötig. Auch die Ersatzstrecke wird geprüft. Die Suche kann brauchbare Kandidaten verwerfen. |
 | Ereignisse und Extras | [engine.js](engine.js) – `cycle`, `warning`, `depth`, `events`, `collect`, `lose`. Der Doppelsprung löst bei einer verfehlten Plattform automatisch aus. Die Farbe der Hilfsdose bestimmt die Wirkung. |
 | Ted | [cat.js](cat.js) – `sculptHead`, `earShell`, `pose`, `faceFill`. Die Vorderseite des modellierten Kopfes und die beweglichen Ohren verwenden [Teds Originalfoto](../assets/cast/ted.webp). Die Blickrichtung ist von der Bewegungsrichtung entkoppelt. Kontur, Nachtaufhellung und der grössere Massstab im Hochformat ändern keine Kollision. |
 | Schauplätze | [scene.js](scene.js) – `titleScene`, `ground`, `sideDecor`, `playScene`, `resize`. Perspektivische Menükamera, orthografische Spielkamera, Licht, Wetter und Schweizer Kulissen. |
 | Modelle | [art.js](art.js) – `batch`, `grow`, `vehicle`, `platform`. Instanzen teilen Geometrien. Bewegliche Farbstreifen bilden die Spiegelung der Wasserplattformen ab. Die menschlichen Fahrer verwenden die drei Porträts aus `assets/cast/`. [portraits.js](portraits.js) hält WebP-Kopien für den Dateistart bereit. |
-| Bedienung, Modi und Rekorde | [game.js](game.js) – `frame`, `simulate`, `start`, `load`, `finish`, `result`, `checkpoint`, `day`, `lines`. 60 situationsabhängige Sprüche und ein eigener Kommentar zum ersten verlorenen klassischen Leben. |
+| Bedienung, Modi und Rekorde | [game.js](game.js) – `frame`, `simulate`, `start`, `load`, `finish`, `result`, `checkpoint`, `bankReached`, `atlas`, `day`, `lines`. [map.svg](map.svg) bildet den Hintergrund der interaktiven Karte. |
 | Audio | [sound.js](sound.js) – `unlock`, `play`, `environment`. Web Audio startet nach einer Interaktion. Die Spur bestimmt Motorton, Impulse, Glocken und Sirenen. |
 | Katalog | [index.html](../index.html) – `data-game="tedger"` in `data-category="arcade"`. [catalog.js](../assets/catalog.js) übernimmt die Karte aus dem DOM. [catalog.css](../assets/catalog.css) regelt das 16:9-Format. |
 
 Das Spiel verwendet die lokale [Three.js-Version r180](../assets/cast/three.min.js). Die Trennung von Kopfvolumen und Gesichtsseite folgt dem Ansatz `KOPF_ORIENTIERUNG` in [Martin Kart](../martin-kart.html). Der Gepäckwagen und die Instanzen greifen `boardingSetpieces.cart` aus [Last Boarding](../last-boarding/setpieces.js) auf. Die Fahrzeugdarstellung in [Martin City](../martin-city/architecture.js) zeichnet auf einem 2D-Canvas. TEDGER verwendet eigene räumliche Modelle und lädt keine Spielskripte der anderen Titel.
 
-## Prüfprotokoll vom 17. Dezember 2026
+## Prüfung der Abenteuer-Erweiterung vom 17. Dezember 2026
+
+Beide Testläufe starten im Repository-Stamm.
+
+```sh
+node --test tests/tedger.test.cjs tests/tedger-adventure.test.cjs
+python tests/tedger-browser.py
+```
+
+Die 14 Node-Tests umfassen die ursprünglichen sieben Tests sowie unabhängige Eingabewiederholungen der Abenteuer ab zehn Startzeitpunkten mit und ohne Fischli-Umwege. Die Suche plant pro Startzeitpunkt neu. Bei jedem der 49 Checkpoints prüft ein Test die Wiederbelebung, mindestens 16 Sekunden Warten und den restlichen Weg bis zum Napf. Hinzu kommen die 48 Zeitrennen und 48 Sammelstrecken, Abbieger, Anfahren, Schranken, Plattformdrift, Druckplatten, Abkürzungen und die Bonuswertung.
+
+Für eine zweite Messreihe wartet die Suche pro sicherer Bank 84 Simulationsschritte, pro Seitensprung weitere 11 und zwischen Vorwärtssprüngen innerhalb einer Überquerung 5. Bei 60 Hz ergaben sich mit allen Fischlis in Kartenreihenfolge rund **154, 155, 150, 145, 154, 155, 170 und 202 Sekunden**. Die Wartezeiten gehören zum Testmodell. Das Spiel erzwingt sie nicht. Erfahrene Spieler können wesentlich schneller sein. Eine Messung mit Testspielern steht aus.
+
+Der Chrome-Test mit Playwright prüft die Karte, alle 57 Abschnitte, einen synthetischen Altspielstand, Nachladen und Fortsetzen, den Wiederanlauf nach einem simulierten Wasserunfall, den Zieleinlauf, beide Zusatzmodi und die bestehenden Bedienwege. Touch wird emuliert. Die Tests belegen keine Wiedergabe über physische Lautsprecher und keinen veröffentlichten Stand.
+
+## Früheres Prüfprotokoll der ursprünglichen Kampagne vom 17. Dezember 2026
 
 Geprüft im lokalen Arbeitsverzeichnis von `werislav1996/spasswebsite`, Basis `main` und `origin/main` bei `6a55414`. Die Angaben beziehen sich auf den lokalen Stand mit den vorhandenen Katalogänderungen.
 

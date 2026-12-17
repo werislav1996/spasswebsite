@@ -152,6 +152,130 @@ def render_worlds(page):
     print("40 courses rendered at start, mid-crossing and goal")
 
 
+def adventures(page):
+    # Step the actual input handlers and loop. Skip drawing only during fast replays.
+    page.add_init_script("""{
+      const raf=requestAnimationFrame;
+      window.requestAnimationFrame=fn=>fn.name==='frame'?(window.simFrame=fn):raf(fn);
+      let factory;
+      Object.defineProperty(window,'TedScene',{
+        set(fn){factory=canvas=>{
+          const view=fn(canvas);
+          window.renderSample=view.draw;
+          view.draw=(...args)=>{if(!window.fast)renderSample(...args)};
+          return view;
+        }},get(){return factory}
+      });
+      if(!localStorage.getItem('tedger.v1'))localStorage.setItem('tedger.v1',JSON.stringify({
+        marks:[3,2,1],points:[837,621,405],hat:1,best:5302,distance:89,days:{20261201:123},
+        hold:false,pad:false,comments:true,sound:false,eco:false,legacy:'kept'
+      }));
+    }""")
+    def boot():
+        page.goto(base)
+        page.evaluate("""() => {
+          const original=TedEngine.create;
+          TedEngine.create=(...args)=>window.state=original(...args);
+          let now=performance.now();
+          simFrame(now);
+          window.advance=n=>{now+=.001;for(let i=0;i<n;i++)simFrame(now+=1000/60)};
+          window.readSave=()=>JSON.parse(localStorage['tedger.v1']);
+          window.playPath=(stop=100)=>{
+            const solution=TedEngine.route(state.level,0,true,{from:state});
+            if(!solution)throw Error('No route from '+state.row);
+            window.fast=true;
+            for(const move of solution.path){
+              if(typeof move==='number')advance(move);
+              else {
+                const key='Arrow'+move[0].toUpperCase()+move.slice(1);
+                dispatchEvent(new KeyboardEvent('keydown',{key}));
+                dispatchEvent(new KeyboardEvent('keyup',{key}));
+                advance(TedEngine.HOP);
+              }
+              if(state.checkpoint===stop)break;
+            }
+            window.fast=false;
+            if(stop===100 && !state.win)throw Error('Replay failed at '+state.row+' '+state.reason);
+          };
+          return document.fonts.ready;
+        }""")
+    boot()
+    click(page, "adventure")
+    assert page.locator(".pin").count() == 8
+    capture(page, "atlas")
+    page.set_viewport_size(dict(width=320, height=568))
+    click(page, "pin7")
+    assert page.locator("#card").evaluate("e=>e.scrollWidth<=e.clientWidth+1")
+    capture(page, "atlas-mobile")
+    click(page, "pin2")
+    click(page, "depart")
+    page.evaluate("advance(2)")
+    capture(page, "lake-mobile")
+    page.set_viewport_size(dict(width=1120, height=700))
+    page.evaluate("""() => {
+      // Held OS auto-repeat must not produce additional inputs.
+      dispatchEvent(new KeyboardEvent('keydown',{key:'a'}));
+      for(let i=0;i<6;i++)dispatchEvent(new KeyboardEvent('keydown',{key:'a',repeat:true}));
+      advance(38);
+      if(state.x!==-1||state.jump)throw Error('Unwanted extra hop');
+      dispatchEvent(new KeyboardEvent('keyup',{key:'a'}));
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'r',bubbles:true}));
+      playPath(1);
+    }""")
+    assert page.evaluate("readSave().trails[2].checkpoint===1 && state.fish===1")
+    boot()
+    click(page, "adventure")
+    click(page, "pin2")
+    click(page, "continue")
+    assert page.evaluate("state.fish===1 && state.row===state.level.sections[1].start")
+    page.evaluate("state.reason='water';advance(45)")
+    assert page.evaluate("!state.reason && state.wetUntil>state.ticks && state.checkpoint===1")
+    assert page.locator("#life").inner_text() == "4"
+    capture(page, "checkpoint")
+    page.evaluate("playPath();advance(100)")
+    assert page.evaluate("readSave().journeys[2]===3 && readSave().times.adventure2 && !readSave().trails[2]")
+    capture(page, "victory")
+    click(page, "advance")
+    assert page.evaluate("state.level.adventure===3")
+    for mode in ["race", "fish"]:
+        page.keyboard.press("Escape")
+        click(page, "home")
+        click(page, mode)
+        click(page, "level0")
+        page.evaluate("playPath();advance(61)")
+        assert page.evaluate(f"readSave().times.{mode}0>0")
+        click(page, mode)
+        click(page, "long")
+        click(page, "pin6")
+        click(page, "depart")
+        if mode == "race":
+            page.evaluate("state.reason='traffic';advance(46)")
+            assert page.locator("#timer").inner_text().startswith("0:03")
+        else:
+            assert page.evaluate("state.level.requireFish && readSave().catches[0]===3")
+    assert page.evaluate("""() => {
+      const d=readSave();
+      return d.best===5302 && d.distance===89 && d.days['20261201']===123 &&
+        d.hat===1 && d.sound===false && d.legacy==='kept' && d.points[1]===621 &&
+        d.marks.slice(0,3).join()==='3,2,1';
+    }""")
+    # Frame each district at its own safe bank with all live models in view.
+    page.evaluate("""() => {
+      window.sample=(index,section)=>{
+        const l=TedLevels.adventure(index),s=TedEngine.create(l),part=l.sections[section];
+        s.y=s.row=s.furthest=part.start;s.x=part.x;s.t=2.57;s.ticks=154;s.checkpoint=section;
+        renderSample(s,4,{age:0,fear:0,relief:0,hat:0});
+      };
+      document.getElementById('field').hidden=true;
+    }""")
+    for i in range(8):
+        page.evaluate("i=>{for(let j=0;j<TedLevels.adventures[i][2].length;j++)sample(i,j)}", i)
+        if SHOTS:
+            page.evaluate("i=>sample(i,[2,2,3,3,2,4,1,7][i])", i)
+            capture(page, "district-" + str(i))
+    print("Adventure map, 57 districts, saved checkpoint, wet respawn, finish, race, fish and legacy save passed.")
+
+
 def play_to_win(page):
     # Drive real input handlers. Only the animation clock is stepped manually.
     page.add_init_script("""{
@@ -238,6 +362,9 @@ if __name__ == "__main__":
         win = watch(browser.new_page(viewport=dict(width=640, height=480)))
         play_to_win(win)
         win.close()
+        journey = watch(browser.new_page(viewport=dict(width=1120, height=700)))
+        adventures(journey)
+        journey.close()
         offline = watch(browser.new_page())
         offline.add_init_script("""Object.defineProperty(window, 'localStorage', {
             get(){throw Error('Storage disabled')}

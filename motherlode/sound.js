@@ -72,6 +72,7 @@ const Sound = (() => {
       tone(550, 94, 0.26, 0.1, 'triangle', 0.18);
     }
     if (type === 'break') tone(110, 34, 0.18, 0.17, 'triangle');
+    if (type === 'land') tone(93, 32, 0.22, Math.min(0.4, i.impact / 45), 'triangle');
     if (type === 'ore') {
       const hz = Mining.ores[i].pitch;
       tone(hz, hz * 1.4, 0.18);
@@ -87,19 +88,38 @@ const Sound = (() => {
       r = game?.rig,
       s = game?.s;
     hum.gain.setTargetAtTime(game?.s ? (s.vx ? 0.13 : 0.05) : 0, t, 0.06);
-    hum.node.frequency.value = 49 + Math.abs(s?.vx || 0) * 6;
+    const model = s?.vehicle ?? 0;
+    const wave = ['triangle', 'sawtooth', 'sine'][model];
+    if (hum.node.type !== wave) hum.node.type = wave;
+    hum.node.frequency.setTargetAtTime(
+      [54, 37, 29][model] +
+        Math.abs(s?.vx || 0) * 6 +
+        (r?.active ? 21 : r?.jet ? 32 : 0) +
+        Math.sin(t * (16 + model * 5)) * (1 + model),
+      t,
+      0.055,
+    );
     jet.gain.setTargetAtTime(r?.jet ? 0.064 : 0, t, 0.06);
     grind.gain.setTargetAtTime(r?.active ? 0.48 : 0, t, 0.04);
     filter.frequency.value = (Mining.ores[r?.tile]?.pitch || 120) + 60 + Math.sin(t * 77) * 38;
     if (game && music && t >= next) {
       const z = game.zone,
         root = Mining.regions[z][7],
-        f = root * [1, 1.5, 2, 1.2, 1.5, 1, 2.25, 1.5][(beat + z) % 8];
-      tone(f, f * 0.996, 2, music * 0.13, 'triangle');
+        notes =
+          z === 10 || z === 13
+            ? [2, 1.875, 1.5, 2.5, 1.25, 1.875, 1, 1.5]
+            : z === 5 || z === 12
+              ? [1, 1.07, 1, 1.5, 1, 1.07, 2, 1.2]
+              : [1, 1.5, 2, 1.2, 1.5, 1, 2.25, 1.5],
+        f = root * notes[(beat + z) % 8];
+      tone(f, f * 0.996, 2, music * 0.13, z === 10 || z === 13 ? 'sine' : 'triangle');
+      if (z === 10) tone(320, 670, 0.19, 0.035, 'sine', 0.24);
+      if (z === 11 && !(beat % 4)) tone(920, 900, 0.12, 0.04, 'triangle');
+      if (z === 12 || z === 5) tone(74, 31, 0.4, 0.14, 'triangle');
       if (beat % 4 === 0) tone(root / 2, root / 2, 3.5, music * 0.27);
       if (beat % 3 === 0) tone(root * (z + 3), root * (z + 2), 0.68, music * 0.047);
       beat++;
-      next = t + 0.86 - z * 0.04;
+      next = t + (z === 10 ? 0.95 : 0.86 - Mining.strata.indexOf(z) * 0.033);
     }
   }
   function set(v, m) {

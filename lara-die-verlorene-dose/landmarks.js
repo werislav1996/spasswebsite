@@ -97,7 +97,7 @@ export function landmarks(l, section, scene, c) {
   }
   for (let k = 0; k < 3; k++) {
     const q = l.locks[k],
-      z = 23 * k,
+      z = q.start ?? 23 * k,
       r = section(z + 11),
       end = q.end;
     for (const j of [-1, 1]) {
@@ -108,7 +108,10 @@ export function landmarks(l, section, scene, c) {
         q.gx + 4.5 * j,
         4.89,
         -end + 0.62,
-        [0, 0x79312a, 0x254566, 0x28533a, 0x1d4b68, 0x8e3623, 0x652033, 0x30304a, 0x58281f][id]
+        [
+          0, 0x79312a, 0x254566, 0x28533a, 0x1d4b68, 0x8e3623, 0x652033, 0x30304a, 0x58281f, 0x1a563a,
+          0x20496a, 0x811e28, 0x41358c, 0x7e351e, 0x243750,
+        ][id]
       );
     }
     const trim = group(r, 0, 0, -end + 0.54);

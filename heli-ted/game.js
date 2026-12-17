@@ -1,7 +1,7 @@
 /* Pure simulation. The browser and the regression tests use the same fixed steps. */
 (function (root) {
   'use strict';
-  const { guns, fleet, maps, lines, bosses } =
+  const { guns, fleet, maps, lines, bosses, challenges, formations } =
     typeof module !== 'undefined' ? require('./data.js') : root.HeliData;
   const FLOOR = 618,
     clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
@@ -47,10 +47,18 @@
       unlocked = 0,
       weapon = 0,
       checkpoint = null,
+      challenge = 0,
+      variants = [],
       emit = () => {},
       rand = Math.random,
     } = {}) {
       this.mode = mode;
+      this.challenge = mode === 'challenge' ? challenges[challenge] : null;
+      if (this.challenge) {
+        level = this.challenge.level;
+        weapon = this.challenge.gun;
+      }
+      this.variants = this.challenge ? [] : variants;
       this.map = maps[level];
       this.unlocked = unlocked;
       this.emit = emit;
@@ -59,6 +67,11 @@
       this.real = 0;
       this.scale = 1;
       this.timeLock = false;
+      this.focus = false;
+      this.cinema = 0;
+      this.pending = [];
+      this.hazard = null;
+      this.challengeProgress = 0;
       this.over = false;
       this.delay = 0;
       this.score = 0;
@@ -77,6 +90,10 @@
         combo: 0,
         usage: guns.map(() => 0),
         deaths: 0,
+        precision: 0,
+        reflected: 0,
+        grazes: 0,
+        modules: 0,
       };
       this.player = {
         x: 563,
@@ -108,6 +125,14 @@
         hit: 0,
         empty: 0,
         run: 0,
+        wind: 0,
+        grace: 0,
+        buffer: 0,
+        burst: 0,
+        spin: 0,
+        hand: 0,
+        gloat: 0,
+        idle: 0,
         gun: 0,
         bag: guns.map((g) => ({ mag: g.mag, reserve: g.id ? 0 : Infinity, owned: !g.id })),
       };
@@ -137,21 +162,31 @@
       this.banner = '';
       this.notice = 0;
       this.lastLine = -1;
+      if (this.challenge) {
+        this.player.bag[0].owned = false;
+        this.player.grenades = 0;
+      }
       this.equip(weapon);
       if (checkpoint && mode === 'campaign' && level === checkpoint.level) {
-        this.progress = checkpoint.progress;
-        this.score = checkpoint.score;
-        this.stats = JSON.parse(JSON.stringify(checkpoint.stats));
-        this.real = checkpoint.real;
+        this.progress = clamp(checkpoint.progress, 0, this.map.goal);
+        this.score = checkpoint.score || 0;
+        Object.assign(this.stats, checkpoint.stats);
+        if (checkpoint.settled) this.resumedStats = { ...checkpoint.stats };
+        this.stats.usage = guns.map((g) => Number(checkpoint.stats?.usage?.[g.id]) || 0);
+        this.real = checkpoint.real || 0;
+        this.world = checkpoint.world || 0;
+        this.wave = checkpoint.wave || 0;
         this.checkpoint = checkpoint;
-        this.ally.hp = Math.max(160, checkpoint.ally);
+        this.ally.hp = Math.max(160, checkpoint.ally ?? 300);
+        for (const id of checkpoint.owned || []) if (guns[id]) this.equip(id);
         this.equip(checkpoint.gun);
         this.alert('Kontrollpunkt geladen');
       }
-      if (mode === 'rush') this.startBoss(12);
+      if (this.map.boss && this.checkpoint && this.progress >= this.map.goal) this.startBoss(this.map.boss);
+      else if (mode === 'rush') this.startBoss(12);
       else if (mode === 'training') this.spawn(0, 800, 200);
       else this.spawn(this.targetType() ?? this.map.types[0], 835, 205);
-      if (mode !== 'rush') this.say(mode === 'training' ? 11 : level === 0 ? 6 : 7 + (level % 5), true);
+      if (!this.boss) this.say(mode === 'training' ? 11 : level === 0 ? 6 : 7 + (level % 5), true);
     }
     get gun() {
       return guns[this.player.gun];
@@ -161,6 +196,15 @@
     }
     get training() {
       return this.mode === 'training';
+    }
+    get infiniteAmmo() {
+      return this.training || !!this.challenge;
+    }
+    get variant() {
+      return this.variants[this.player.gun] ? this.gun.mod : -1;
+    }
+    get reloadTime() {
+      return this.gun.reload * (this.variant === 0 ? 0.7 : 1);
     }
     get maxJumps() {
       return this.unlocked >= 4 || this.training ? 3 : 2;
@@ -184,7 +228,16 @@
       }
     }
     get objective() {
-      if (this.training) return 'Schiesstand · Esc zum Labor';
+      if (this.challenge)
+        return (
+          this.challengeProgress +
+          ' / ' +
+          this.challenge.goal +
+          '  ·  ' +
+          Math.max(0, Math.ceil(this.challenge.limit - this.real)) +
+          ' s'
+        );
+      if (this.training) return 'Schiessstand · Esc zum Labor';
       if (this.mode === 'survival') return 'Überleben · Welle ' + (1 + Math.floor(this.world / 24));
       if (this.mode === 'rush') return 'Boss-Rush · ' + (this.stage + 1) + ' / 4';
       if (this.boss) return 'Boss besiegen';
@@ -221,14 +274,13 @@
       this.say(first + Math.floor(this.rand() * count));
     }
     targetType() {
-      return this.mode === 'campaign'
-        ? { intercept: 10, hunt: this.map.id === 6 ? 6 : 11 }[this.map.kind]
-        : undefined;
+      return this.mode === 'campaign' ? (this.map.target ?? undefined) : undefined;
     }
     equip(id) {
       const p = this.player,
         g = guns[id],
         a = p.bag[id];
+      if (this.challenge && id !== this.challenge.gun) return;
       a.owned = true;
       a.mag = g.mag;
       a.reserve = id ? g.mag * 3 : Infinity;
@@ -239,11 +291,14 @@
       if (!p.bag[id]?.owned) return false;
       if (p.gun !== id) {
         p.gun = id;
+        p.burst = p.spin = p.kick = p.hand = p.flash = 0;
+        p.cool = Math.min(p.cool, 0.085);
         p.reload = 0;
         p.empty = 0;
         p.bloom = 0;
         this.emit('switch');
       }
+      p.modified = this.variant >= 0;
       return true;
     }
     cycle(dir) {
@@ -251,7 +306,7 @@
       for (let n = 1; n <= guns.length; n++) {
         let id = (p.gun + n * dir + guns.length) % guns.length,
           a = p.bag[id];
-        if (a.owned && (a.mag || a.reserve || this.training)) {
+        if (a.owned && (a.mag || a.reserve || this.infiniteAmmo)) {
           this.select(id);
           break;
         }
@@ -260,8 +315,10 @@
     reload() {
       const p = this.player,
         a = p.bag[p.gun];
-      if (!p.reload && a.mag < this.gun.mag && (a.reserve || this.training)) {
-        p.reload = this.gun.reload;
+      if (!p.reload && a.mag < this.gun.mag && (a.reserve || this.infiniteAmmo)) {
+        p.burst = 0;
+        p.reload = this.reloadTime;
+        p.reloadTime = p.reload;
         this.emit('reload');
       }
     }
@@ -297,17 +354,19 @@
       const p = this.player;
       if (!i.slow) this.timeLock = false;
       const slow = !this.delay && i.slow && p.energy > 0 && !this.timeLock;
-      if (slow && this.scale === 1) {
+      this.focus = !!slow;
+      if ((slow || this.cinema > 0) && this.scale === 1) {
         this.emit('slow');
         this.quip(26, 5);
       }
-      this.scale = slow ? 0.28 : 1;
+      this.scale = this.cinema > 0 ? 0.19 : slow ? 0.28 : 1;
+      this.cinema = Math.max(0, this.cinema - dt);
       const d = dt * this.scale;
       this.world += d;
-      this.real += dt;
+      if (!this.delay) this.real += dt;
       this.talk -= dt;
       this.notice -= dt;
-      this.chain -= dt;
+      this.chain -= d;
       if (this.chain <= 0) this.combo = 0;
       if (slow) {
         this.stats.slow += dt;
@@ -315,9 +374,10 @@
         if (!p.energy) this.timeLock = true;
       } else p.energy = Math.min(100, p.energy + 4 * dt);
       if (this.delay > 0) {
-        this.delay -= d;
+        this.delay -= dt;
         this.effects(d);
         if (this.delay <= 0) {
+          this.delay = 0;
           if (this.mode === 'rush' && this.stage < 3) {
             this.stage++;
             p.hp = 100;
@@ -337,27 +397,43 @@
       this.enemies = this.enemies.filter((e) => e.hp > 0);
       this.boxes = this.boxes.filter((b) => b.hp > 0);
       if (this.marked && this.ally.hp <= 0) this.finish(false, 'Schutzziel verloren');
+      if (this.challenge && !this.over && !this.delay) {
+        this.challengeProgress = {
+          kills: this.stats.kills,
+          focus: this.stats.precision,
+          reflect: this.stats.reflected,
+        }[this.challenge.kind];
+        if (this.challengeProgress >= this.challenge.goal) this.victory();
+        else if (this.real >= this.challenge.limit) this.finish(false, 'Zeit abgelaufen');
+      }
       if (this.mode === 'campaign' && !this.over && !this.delay && !this.boss) {
-        if (!this.checkpoint && this.progress >= this.map.goal / 2) {
-          this.checkpoint = {
-            level: this.map.id,
-            progress: this.progress,
-            score: this.score,
-            stats: JSON.parse(JSON.stringify(this.stats)),
-            real: this.real,
-            ally: this.ally.hp,
-            gun: p.gun,
-          };
-          this.emit('checkpoint', this.checkpoint);
-          this.alert('Kontrollpunkt gesichert');
-          p.hp = Math.min(100, p.hp + 30);
-        }
+        if (!this.checkpoint && this.progress >= this.map.goal / 2) this.saveCheckpoint();
         if (this.progress >= this.map.goal) {
           this.progress = this.map.goal;
-          if (this.map.boss) this.startBoss(this.map.boss);
-          else this.victory();
+          if (this.map.boss) {
+            this.saveCheckpoint();
+            this.startBoss(this.map.boss);
+          } else this.victory();
         }
       }
+    }
+    saveCheckpoint() {
+      const p = this.player;
+      this.checkpoint = {
+        level: this.map.id,
+        progress: this.progress,
+        score: this.score,
+        stats: { ...this.stats, usage: [...this.stats.usage] },
+        real: this.real,
+        world: this.world,
+        wave: this.wave,
+        ally: this.ally.hp,
+        gun: p.gun,
+        owned: guns.filter((g) => p.bag[g.id].owned).map((g) => g.id),
+      };
+      this.emit('checkpoint', this.checkpoint);
+      this.alert('Kontrollpunkt gesichert');
+      p.hp = Math.min(100, p.hp + 30);
     }
     move(dt, d, i) {
       const p = this.player;
@@ -368,6 +444,9 @@
         'flash',
         'shock',
         'cheer',
+        'gloat',
+        'buffer',
+        'grace',
         'flip',
         'roll',
         'immune',
@@ -392,7 +471,11 @@
         this.emit('roll');
         this.burst(p.x, p.y - 5, '#e5dbb6', 10, 90);
       }
-      if (i.jump && (p.ground || p.jumps < this.maxJumps)) {
+      if (i.jump && (p.jumps < this.maxJumps || p.vy > 0)) p.buffer = 0.105;
+      if (p.ground) p.grace = 0.085;
+      if (p.buffer && (p.ground || p.grace || p.jumps < this.maxJumps)) {
+        if (p.grace) p.jumps = 0;
+        p.buffer = p.grace = 0;
         if (!p.ground) {
           p.flip = 0.42;
           this.burst(p.x, p.y, '#bdeeff', 12, 125);
@@ -404,11 +487,27 @@
         p.crouch = false;
         this.emit('jump');
       }
-      const speed = p.crouch ? 125 : i.sprint ? 480 : 325;
-      p.vx = p.roll ? p.rollDir * 695 : approach(p.vx, mx * speed, dt * (p.ground ? 3400 : 2130));
-      const drift = this.eventLeft > 0 ? { 3: 132, 4: -88, 9: p.ground ? 165 : 0 }[this.map.id] || 0 : 0;
-      p.x = clamp(p.x + (p.vx + drift) * dt, 20, 1260);
-      p.run += (Math.abs(p.vx) * dt) / 29;
+      const speed = p.crouch ? 143 : i.sprint ? 505 : 360;
+      p.idle = mx || !p.ground || i.fire || p.roll ? 0 : p.idle + dt;
+      p.vx = p.roll ? p.rollDir * 695 : approach(p.vx, mx * speed, dt * (p.ground ? 5500 : 2880));
+      let wash = 0;
+      for (const e of this.enemies) {
+        const dx = p.x - e.x,
+          gap = p.y - e.y;
+        const radius = 125 * e.def.size;
+        if (gap > 0 && gap < 365 && Math.abs(dx) < radius)
+          wash += (Math.sign(dx) || e.dir) * (1 - Math.abs(dx) / radius) * (1 - gap / 365) * 265 * e.def.size;
+      }
+      p.wind = approach(p.wind, clamp(wash, -188, 188), dt * 850);
+      const drift =
+        this.eventLeft > 0
+          ? { 0: 128, 5: -112, 6: p.ground && !p.deck ? 187 : 0, 7: this.eventLeft > 2.8 ? 310 : -72 }[
+              this.map.id
+            ] || 0
+          : 0;
+      const push = (p.wind + drift) * (p.crouch ? 0.18 : p.roll ? 0 : 1);
+      p.x = clamp(p.x + p.vx * dt + push * d, 20, 1260);
+      p.run += (p.vx * p.face * dt) / 24;
       const grounded = p.ground,
         old = p.y;
       p.vy += dt * (i.down ? 3950 : 1690);
@@ -451,14 +550,15 @@
         p.reload = Math.max(0, p.reload - dt);
         if (!p.reload) {
           const a = p.bag[p.gun],
-            add = Math.min(this.gun.mag - a.mag, this.training ? Infinity : a.reserve);
+            add = Math.min(this.gun.mag - a.mag, this.infiniteAmmo ? Infinity : a.reserve);
           a.mag += add;
-          if (!this.training) a.reserve -= add;
+          if (!this.infiniteAmmo) a.reserve -= add;
           this.emit('switch');
         }
       }
-      if (i.fire && !p.cool && !p.reload) this.shoot();
-      if (i.grenade && !p.grenadeWait && (p.grenades || this.training)) {
+      p.spin = approach(p.spin, i.fire && p.gun === 7 && !p.reload ? 1 : 0, dt * 1.6);
+      if ((i.fire || p.burst) && !p.cool && !p.reload) this.shoot();
+      if (!this.challenge && i.grenade && !p.grenadeWait && (p.grenades || this.training)) {
         if (!this.training) p.grenades--;
         p.grenadeWait = 0.7;
         const m = muzzle(p);
@@ -508,27 +608,51 @@
       }
       ammo.mag--;
       p.cool = 1 / g.rate;
+      if (g.type === 'rifle') {
+        if (!p.burst) p.burst = Math.min(3, ammo.mag + 1);
+        if (!--p.burst) p.cool = 0.24;
+      }
+      if (g.type === 'spin') p.cool /= 1 + p.spin * 0.55;
+      p.hand = g.type === 'twin' ? (p.hand === 1 ? -1 : 1) : 0;
       p.flash = Math.min(0.075, p.cool * 0.76);
       p.kick = g.kick;
       this.stats.usage[g.id]++;
       this.stats.shots += g.count;
       const m = muzzle(p);
+      const steady = (g.type === 'belt' && p.crouch) || (g.type === 'smg' && Math.abs(p.vx) > 370);
       for (let j = 0; j < g.count; j++) {
         const off =
           g.count > 1
             ? ((j / (g.count - 1)) * 2 - 1) * g.spread
-            : (this.rand() - 0.5) * 2 * (g.spread + (g.spread ? p.bloom : 0));
+            : (this.rand() - 0.5) * 2 * (g.spread + (g.spread ? p.bloom : 0)) * (steady ? 0.21 : 1);
         this.bullet(m, p.angle + off, g.speed, {
           kind: g.type,
+          mod: this.variant,
+          pulse: this.variant === 2 && this.stats.usage[g.id] % 4 === 0,
+          focus: this.focus,
+          hand: p.hand,
+          travel: 0,
+          bounces: g.type === 'fish' ? 3 : g.type === 'auto' ? 1 : 0,
           damage: g.damage,
           color: g.color,
           gravity: g.gravity,
           blast: g.blast,
           life: g.life,
-          r: g.blast || g.type === 'flame' ? 8 : 3,
+          r: g.type === 'vacuum' ? 23 : g.blast || ['flame', 'fish', 'burger'].includes(g.type) ? 8 : 3,
           pierce: g.type === 'rail' ? 6 : g.type === 'snipe' ? 1 : 0,
         });
       }
+      if (g.id < 9)
+        this.particle(
+          m.base.x,
+          m.base.y,
+          -p.face * (55 + this.rand() * 100),
+          -132,
+          g.color,
+          0.44,
+          3,
+          'brass',
+        );
       p.bloom = Math.min(0.09, p.bloom + g.spread * 0.28);
       p.vx -= m.dx * g.kick * 16;
       this.emit('shot', g);
@@ -569,13 +693,31 @@
         dir: side,
         parts: [],
         marks: [],
+        stagger: 0,
+        confused: 0,
+        sauce: 0,
+        heat: 0,
+        burn: 0,
+        burnWait: 0,
+        evade: 0,
       };
-      if (id === 15)
-        e.parts = [
-          [-106, 48, 'L'],
-          [106, 48, 'R'],
-          [0, 57, 'S'],
-        ].map(([dx, dy, label]) => ({ dx, dy, label, hp: 310 }));
+      if (def.boss) {
+        const hp = [140, 175, 225, 310][id - 12];
+        const labels = [
+          ['Fritteuse', 'Bombenschacht'],
+          ['Turbine', 'Raketenpod'],
+          ['Hangar', 'Schild'],
+          ['L', 'R', 'S'],
+        ][id - 12];
+        e.parts = labels.map((label, j) => ({
+          dx: [-1, 1, 0][j] * def.size * 48,
+          dy: def.size * 28,
+          label,
+          hp,
+          max: hp,
+        }));
+        e.core = { dx: 0, dy: 52 };
+      }
       this.enemies.push(e);
       return e;
     }
@@ -583,6 +725,9 @@
       this.enemies = [];
       this.bullets = [];
       this.fields = [];
+      this.pending = [];
+      this.hazard = null;
+      this.drops = [];
       this.marked = false;
       this.eventLeft = 0;
       this.delivery = 10;
@@ -591,6 +736,7 @@
       this.say(50 + id - 12, true);
       this.emit('alarm');
       this.drop('gun', this.player.x, 320);
+      if (this.mode === 'campaign') this.player.energy = 100;
     }
     director(d) {
       const m = this.map,
@@ -607,7 +753,10 @@
       this.eventWait -= d;
       this.eventLeft -= d;
       if (this.training) {
-        if (!this.enemies.length) this.spawn(++this.wave % 12, 640, 180);
+        if (!this.enemies.length) {
+          const practice = fleet.filter((f) => !f.boss);
+          this.spawn(practice[++this.wave % practice.length].id, 640, 180);
+        }
         return;
       }
       if (this.marked) {
@@ -625,72 +774,53 @@
           this.crateTime = 5;
         }
       }
-      const intensity = this.mode === 'survival' ? Math.floor(this.world / 20) : m.id;
-      if (this.spawnWait <= 0 && this.enemies.length < Math.min(8, 3 + Math.floor(intensity / 3))) {
-        const key = this.targetType(),
-          ids =
-            this.mode === 'survival' ? fleet.slice(0, Math.min(12, 3 + intensity)).map((f) => f.id) : m.types;
+      const survival = this.mode === 'survival';
+      const intensity = survival ? Math.floor(this.world / 24) : m.id;
+      const cap = Math.min(9, 3 + Math.floor(intensity / 3));
+      for (const slot of this.pending) {
+        slot.wait -= d;
+        if (slot.wait <= 0 && this.enemies.length < cap) {
+          const e = this.spawn(slot.id, slot.x, slot.y);
+          e.dir = slot.side;
+          e.vx = e.def.speed * e.dir;
+          e.tx = slot.side > 0 ? 985 : 295;
+          e.ty = slot.y;
+          e.formation = slot.name;
+          e.entry = 0.95;
+        }
+      }
+      this.pending = this.pending.filter((slot) => slot.wait > 0);
+      if (this.spawnWait <= 0 && !this.pending.length && this.enemies.length < cap) {
+        const book = survival ? maps[Math.min(maps.length - 1, intensity)].orders : m.orders;
+        const order = book[this.wave % book.length];
+        const key = this.targetType();
+        const missing = key != null && !this.enemies.some((e) => e.def.id === key);
+        const [shape, ...ids] = missing ? m.orders.find(([, ...group]) => group.includes(key)) : order;
+        this.formation(shape, ids.slice(0, cap - this.enemies.length));
         this.wave++;
-        this.spawn(
-          key != null && !this.enemies.some((e) => e.def.id === key)
-            ? key
-            : ids[Math.floor(this.rand() * ids.length)],
-        );
-        this.spawnWait = Math.max(1.12, 3.25 - intensity * 0.15 - this.world * 0.004);
+        this.spawnWait =
+          Math.max(1.12, 3.05 - intensity * 0.115 - this.world * 0.003) + this.pending.length * 0.18;
       }
       if (this.delivery <= 0) {
-        this.drop('gun', 115 + this.rand() * 1050);
+        this.drop(this.challenge ? 'energy' : 'gun', 115 + this.rand() * 1050);
         this.delivery = 9;
       }
       if (this.eventWait <= 0) {
-        this.eventWait = 14;
+        this.eventWait = 12 + (m.id % 3);
+        this.hazard = { wait: 1.12, x: clamp(p.x, 55, 1225) };
+        this.alert(m.event + '  !', 1.45);
+        this.emit('warning');
+      }
+      if (this.hazard && (this.hazard.wait -= d) <= 0) {
+        this.eventX = this.hazard.x;
         this.eventLeft = 4;
-        this.eventX = p.x;
-        this.alert(m.event);
-        switch (m.id) {
-          case 0:
-            this.drop('energy', 640, 345);
-            break;
-          case 1:
-          case 8:
-            this.drop('gun', 250);
-            this.drop('shield', 1030);
-            break;
-          case 2:
-          case 7:
-            this.bullet({ x: p.x, y: 0 }, Math.PI / 2, 185, {
-              kind: 'weight',
-              enemy: true,
-              damage: 21,
-              r: 22,
-              color: '#ffe07c',
-            });
-            break;
-          case 5:
-          case 6:
-            this.bullet({ x: -20, y: 590 }, 0, 345, {
-              kind: m.id === 5 ? 'wave' : 'train',
-              enemy: true,
-              damage: 24,
-              r: 26,
-              color: m.id === 5 ? '#83dfff' : '#ff934b',
-            });
-            break;
-          case 10:
-            for (const e of this.enemies) e.ice = 4;
-            p.energy = Math.max(0, p.energy - 20);
-            break;
-          case 11:
-            for (let n = 0; n < 6; n++)
-              this.bullet({ x: 140 + n * 196, y: -n * 17 }, 1.7, 230 + n * 12, {
-                kind: 'meteor',
-                enemy: true,
-                damage: 15,
-                r: 11,
-                color: '#ff6930',
-              });
-            break;
-        }
+        this.hazard = null;
+        this.environment();
+      }
+      if (m.id === 9 && this.eventLeft > 0) {
+        this.eventX = 640 + 525 * Math.sin((4 - this.eventLeft) * 1.65 - 1.55);
+        if (Math.abs(p.x - this.eventX) < 76 && !p.crouch)
+          for (const e of this.enemies) if (!e.warn) e.wait = Math.min(e.wait, 0.22);
       }
       if (this.talk < -5) {
         if (this.rand() < 0.42) this.quip(0, 6);
@@ -698,6 +828,75 @@
       }
     }
 
+    formation(name, ids) {
+      const side = this.wave % 2 ? 1 : -1;
+      const y = 205 + this.rand() * 44;
+      ids.forEach((id, j) => {
+        const [dx, dy, sign = 1] = formations[name][j];
+        const dir = sign * side;
+        this.pending.push({
+          name,
+          id,
+          x: (dir > 0 ? -45 : 1325) + dir * dx,
+          y: y + dy,
+          side: dir,
+          wait: 0.01 + j * 0.13,
+        });
+      });
+    }
+    environment() {
+      const x = this.eventX;
+      const hazard = (kind, x, y, a, speed, r, color, damage = 19) =>
+        this.bullet({ x, y }, a, speed, { kind, enemy: true, hazard: true, damage, r, color, life: 6 });
+      switch (this.map.id) {
+        case 0:
+          this.drop('energy', 640, 335);
+          break;
+        case 1:
+          hazard('signal', 1300, 581, Math.PI, 445, 31, '#fa592d');
+          break;
+        case 2:
+          hazard('weight', x, 0, Math.PI / 2, 324, 24, '#ffbc5b');
+          break;
+        case 3:
+          hazard('wave', -25, 587, 0, 360, 29, '#88dbff');
+          break;
+        case 4:
+          for (const e of this.enemies) {
+            e.dive = 2.35;
+            e.tx = x;
+          }
+          break;
+        case 5:
+          hazard('snow', 1300, 577, Math.PI, 390, 39, '#d8f6ff');
+          break;
+        case 6:
+          for (const at of [160, 760]) hazard('can', at, 0, 1.32, 256, 16, '#ff7949');
+          break;
+        case 7:
+          hazard('tire', -16, 588, 0, 342, 26, '#f99b51');
+          break;
+        case 8:
+          for (const at of [x, x < 640 ? x + 295 : x - 295])
+            hazard('weight', at, 0, Math.PI / 2, 245, 30, '#ffd84c');
+          break;
+        case 9:
+          this.drop('energy', x, 230);
+          break;
+        case 10:
+          this.link({ x, y: 0 }, { x, y: FLOOR }, '#7bdaff');
+          if (Math.abs(this.player.x - x) < 52) {
+            this.hurt(24);
+            if (!this.player.roll) this.player.energy = Math.max(0, this.player.energy - 16);
+          }
+          for (const e of this.enemies) if (Math.abs(e.x - x) < 70) e.ice = 3;
+          break;
+        case 11:
+          for (let n = 0; n < 6; n++)
+            hazard('meteor', 140 + n * 196, -n * 17, 1.7, 230 + n * 12, 11, '#ff6930', 15);
+          break;
+      }
+    }
     fly(e, d) {
       const f = e.def,
         role = f.role,
@@ -705,7 +904,24 @@
       e.ice = Math.max(0, e.ice - d);
       e.flash = Math.max(0, e.flash - d);
       e.shield = Math.max(0, e.shield - d);
-      d *= e.ice ? 0.32 : 1;
+      for (const timer of [
+        'confused',
+        'sauce',
+        'stagger',
+        'heat',
+        'burn',
+        'burnWait',
+        'entry',
+        'dive',
+        'evade',
+      ])
+        e[timer] = Math.max(0, (e[timer] || 0) - d);
+      if (e.burn && !e.burnWait) {
+        e.burnWait = 0.2;
+        this.damage(e, 6, e.ignition);
+        if (e.hp <= 0) return;
+      }
+      d *= e.ice ? 0.32 : e.sauce ? 0.52 : 1;
       e.age += d;
       e.rotation += d * (f.id === 7 ? 59 : 42 / f.size);
       e.turn -= d;
@@ -716,6 +932,7 @@
         e.phase = phase;
         e.warn = 0;
         e.wait = 0.75;
+        this.cinema = Math.max(this.cinema, 0.36);
         this.emit('alarm');
         this.alert('Phase ' + phase + ' · ' + bosses[f.id - 12][1][phase - 1]);
         this.drop(phase === 2 ? 'shield' : 'gun', p.x, 290);
@@ -730,33 +947,117 @@
       }
       let tx = e.tx,
         ty = e.ty + 24 * Math.sin(a * 2.3);
-      if (['scout', 'medic', 'volt', 'corp'].includes(role)) {
-        tx = 640 + 395 * Math.sin(a * 0.61);
-        ty = 202 + 77 * Math.cos(a * 1.45);
+      switch (role) {
+        case 'scout':
+          tx = 640 + 395 * Math.sin(a * 0.61);
+          ty = 202 + 77 * Math.cos(a * 1.45);
+          break;
+        case 'dash':
+          ty = 245 + 105 * Math.sin(a * 2.7);
+          if (e.warn) tx = p.x;
+          break;
+        case 'armor':
+          tx = clamp(p.x - e.dir * 200, 175, 1105);
+          ty = 226 + 34 * Math.sin(a);
+          break;
+        case 'lift':
+          ty = 251 + 88 * Math.sin(a * 0.73);
+          if (e.warn) tx = e.x;
+          break;
+        case 'bomb':
+          ty = 155 + 46 * Math.sin(a);
+          tx = p.x + e.dir * 156;
+          break;
+        case 'rocket':
+          tx = 640 + 430 * Math.cos(a * 0.42);
+          ty = 158 + 31 * Math.sin(3 * a);
+          break;
+        case 'carrier':
+          ty = 150 + 42 * Math.cos(a * 0.85);
+          if (e.wait < 1) tx = e.x;
+          break;
+        case 'medic':
+          tx = 640 + 410 * Math.sin(a * 0.42);
+          ty = 185 + 37 * Math.cos(a);
+          break;
+        case 'elite':
+          ty += Math.sin(a * 4) * 64;
+          break;
+        case 'volt':
+          tx = 640 + 360 * Math.sin(a);
+          ty = 235 + 92 * Math.cos(a * 2);
+          break;
+        case 'food':
+          ty = 206 + 76 * Math.cos(a * 1.42);
+          break;
+        case 'hq':
+          tx = 640 + 260 * Math.cos(a * 0.35);
+          ty = 169 + 23 * Math.sin(a);
+          break;
+        case 'drone':
+          tx = p.x + Math.cos(a * 2) * 225;
+          ty = 300 + 82 * Math.sin(a * 3);
+          break;
+        case 'repair': {
+          e.patient = this.patient(e);
+          tx = (e.patient?.x ?? 640) + 105 * Math.sin(a * 2);
+          ty = (e.patient?.y ?? 270) - 60 + 34 * Math.cos(a * 3);
+          break;
+        }
+        case 'proto':
+          if (!e.evade) {
+            e.evade = 0.46 + this.rand() * 0.91;
+            e.tx = 120 + this.rand() * 1040;
+            e.ty = 120 + this.rand() * 240;
+            e.vy = (this.rand() - 0.5) * 530;
+          }
+          tx = e.tx;
+          ty = e.ty;
+          break;
+        case 'burger':
+          ty = phase === 3 && e.strafe > 0 ? 390 : 251 + 54 * Math.sin(a * 1.66);
+          break;
+        case 'rage':
+          ty = 253 + Math.sin(a * 4) * 44;
+          if (phase === 2) ty += Math.max(0, Math.sin(a * 3)) * (e.parts[0].hp > 0 ? 161 : 65);
+          break;
+        case 'corp':
+          tx = 640 + 395 * Math.sin(a * 0.61);
+          ty = 276 + 51 * Math.cos(a * 1.45);
+          break;
+        case 'mother':
+          tx = 640 + 365 * Math.sin(a * 0.48);
+          ty = 254 + 33 * Math.cos(a);
+          break;
       }
-      if (['bomb', 'lift', 'food'].includes(role)) {
-        ty = 160 + 46 * Math.sin(a);
-        if (e.x > 1080) e.tx = 100;
-        else if (e.x < 200) e.tx = 1180;
+      if (f.boss) {
+        e.core.dx = Math.sin(e.age * (1.6 + phase * 0.42)) * 27 * f.size;
+        e.core.dy = f.size * (e.parts[2]?.hp > 0 ? 21 : 30) + Math.cos(e.age * 3) * 8;
+        for (const [j, part] of e.parts.entries()) {
+          part.dy = f.size * 28 + Math.sin(a * 2.8 + j * 2) * 10;
+          if (j < 2) part.dx = (j ? 1 : -1) * (f.size * 48 + Math.sin(a * 2) * 13);
+        }
+        if (role === 'mother' && phase === 2)
+          for (const q of this.bullets) if (!q.enemy) q.vx += (e.x - q.x) * d * 1.3;
       }
-      if (role === 'drone') {
-        tx = p.x + Math.cos(a * 2) * 225;
-        ty = 300 + 82 * Math.sin(a * 3);
+      if (e.dive) {
+        ty = 404;
+        tx = this.eventX;
       }
-      if (role === 'mother') {
-        tx = 640 + 365 * Math.sin(a * 0.48);
-        ty = 254 + 33 * Math.cos(a);
-      } else if (f.boss) ty += 60;
-      if (role === 'elite' || role === 'rage') {
-        ty += Math.sin(a * 4) * 44;
-        if (role === 'rage' && phase === 2) ty += Math.max(0, Math.sin(a * 3)) * 161;
+      if (e.entry) {
+        tx = e.tx;
+        ty = e.ty;
+      }
+      if (e.stagger) {
+        ty += 70;
+        tx = e.x + e.vx * 0.1;
       }
       if (e.retreat > 0) {
         tx = e.x < 640 ? 90 : 1190;
         ty = 112;
       }
       if (e.strafe > 0) tx = e.dir === 1 ? 1220 : 60;
-      const vmax = speed * (e.strafe > 0 ? 2.15 : 1);
+      const vmax = speed * (e.strafe > 0 ? 2.15 : 1) * (role === 'rage' && e.parts[0].hp <= 0 ? 0.63 : 1);
       e.vx = approach(e.vx, clamp((tx - e.x) * 1.7, -vmax, vmax), d * speed * 3);
       e.vy = approach(e.vy, clamp((ty - e.y) * 2.8, -speed, speed), d * speed * 4);
       e.x += e.vx * d;
@@ -780,6 +1081,7 @@
       if (e.hp < e.max * 0.55 && this.rand() < d * 12)
         this.particle(e.x, e.y - 14, 45, -65, '#393d3f', 0.75, 11, 'smoke');
       if (this.training) return;
+      if (e.stagger && (role === 'repair' || role === 'medic')) return;
       if (e.warn > 0) {
         e.warn -= d;
         if (e.warn <= 0) {
@@ -791,13 +1093,19 @@
         e.target = this.marked && (e.attack + e.id) % 2 === 0 ? { ...this.ally } : pivot(p);
       }
     }
+    patient(e) {
+      return this.enemies
+        .filter((o) => o !== e && o.hp > 0 && o.hp < o.max && !o.def.boss)
+        .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    }
     attack(e) {
       const f = e.def,
         phase = e.phase,
         r = f.role,
-        t = e.target || pivot(this.player);
+        decoy = e.confused && !f.boss && this.enemies.find((o) => o !== e && o.hp > 0),
+        t = decoy || e.target || pivot(this.player);
       const fire = (n = 1, spread = 0.16, speed = 315, kind = 'round', origin = e) => {
-        if (origin === e && e.def.id !== 16) {
+        if (origin === e && e.def.pilot) {
           const turret = { x: e.x + e.def.size * e.dir * 34, y: e.y + e.def.size * 18 };
           const aim = Math.atan2(t.y - turret.y, t.x - turret.x);
           origin = {
@@ -809,7 +1117,9 @@
         for (let j = 0; j < n; j++)
           this.bullet(origin, a + (j - (n - 1) / 2) * spread, speed, {
             kind,
-            enemy: true,
+            enemy: !decoy,
+            counted: !!decoy,
+            source: decoy ? e.id : null,
             r: kind === 'round' ? 5 : 9,
             color: kind === 'zap' ? '#73cfff' : kind === 'pink' ? '#ff5098' : '#ff723d',
             damage: kind === 'round' ? 9 : kind === 'zap' ? 13 : 16,
@@ -818,10 +1128,15 @@
           });
       };
       const support = (id, n = 1) => {
+        if (decoy) return;
         for (let j = 0; j < n && this.enemies.length < 9; j++) this.spawn(id, e.x + j * 40, e.y + 48);
       };
       e.attack++;
       this.emit('enemy', f.id);
+      if (decoy && ['medic', 'repair', 'hq'].includes(r)) {
+        fire(2, 0.07, 480, 'zap');
+        return;
+      }
       switch (r) {
         case 'scout':
           fire();
@@ -847,6 +1162,20 @@
           support(16, 2);
           fire();
           break;
+        case 'repair': {
+          const patient = this.patient(e);
+          if (patient && dist(patient, e) < 330) {
+            this.link(e, patient, '#77ffaf');
+            patient.hp = Math.min(patient.max, patient.hp + 38);
+            patient.ice = patient.burn = 0;
+          } else fire(2, 0.29, 250, 'zap');
+          break;
+        }
+        case 'proto':
+          e.strafe = 0.46;
+          if (this.rand() < 0.5) fire(3, 0.33, 290, 'rocket');
+          else fire(5, 0.17, 365, 'pink');
+          break;
         case 'medic': {
           const friend = this.enemies.find((o) => o !== e && o.hp < o.max && o.hp > 0);
           if (friend) {
@@ -870,11 +1199,11 @@
           fire(4);
           break;
         case 'burger':
-          if (phase === 1) fire(5, 0.125, 310);
-          if (phase === 2) fire(5, 0.24, 245, 'bomb');
+          if (phase === 1) fire(e.parts[0].hp > 0 ? 5 : 2, 0.125, 310);
+          if (phase === 2) fire(e.parts[1].hp > 0 ? 5 : 1, 0.24, 245, 'bomb');
           if (phase === 3) {
             e.strafe = 1.35;
-            fire(7, 0.16, 351, 'burger');
+            fire(3 + e.parts.filter((part) => part.hp > 0).length * 2, 0.16, 351, 'burger');
           }
           break;
         case 'rage':
@@ -885,22 +1214,22 @@
           }
           if (phase === 3) {
             e.strafe = 1;
-            fire(3, 0.44, 285, 'rocket');
+            if (e.parts[1].hp > 0) fire(3, 0.44, 285, 'rocket');
             fire(3, 0.12, 416, 'pink');
           }
           break;
         case 'corp':
           if (phase === 1) {
-            support(16, 2);
+            if (e.parts[0].hp > 0) support(16, 2);
             fire(2);
           }
           if (phase === 2) {
-            e.shield = 1.25;
-            support(16);
+            if (e.parts[1].hp > 0) e.shield = 1.25;
+            if (e.parts[0].hp > 0) support(16);
             fire(3, 0.32, 321, 'zap');
           }
           if (phase === 3) {
-            support(16);
+            if (e.parts[0].hp > 0) support(16);
             fire(7, 0.21, 333, 'shell');
           }
           break;
@@ -920,9 +1249,41 @@
           break;
       }
     }
-    projectiles(d) {
+    projectiles(worldStep) {
       const p = this.player;
       for (const q of this.bullets) {
+        if (this.delay || this.over) break;
+        const d = q.enemy ? worldStep : worldStep / Math.max(this.scale, 0.35);
+        if (q.kind === 'burger' && !q.enemy && q.travel != null) {
+          const speed = Math.hypot(q.vx, q.vy);
+          q.travel += speed * d;
+          const ratio = Math.min(1710, speed + 1850 * d) / speed;
+          q.vx *= ratio;
+          q.vy *= ratio;
+          q.r = 8 + Math.min(11, q.travel / 30);
+          if (q.travel >= 240 && !q.charged) {
+            q.charged = true;
+            q.pierce = 2;
+            q.damage *= 2;
+          }
+        }
+        if (q.kind === 'vacuum') {
+          q.r = Math.min(62, q.r + d * 123);
+          for (const other of this.bullets)
+            if (other.enemy && !other.hazard && other.life > 0 && dist(other, q) < q.r + other.r + 14) {
+              other.enemy = false;
+              other.counted = true;
+              other.near = false;
+              other.damage *= 3;
+              other.color = '#88ffe5';
+              other.vx = q.vx * 0.92;
+              other.vy = q.vy * 0.92;
+              other.tail.length = 0;
+              this.stats.reflected++;
+              this.score += 80;
+              this.burst(other.x, other.y, other.color, 7, 122);
+            }
+        }
         const from = { x: q.x, y: q.y };
         q.life -= d;
         if (q.kind === 'seeker' || (q.enemy && q.kind === 'rocket' && q.life > 3.8)) {
@@ -944,6 +1305,17 @@
         q.vy += q.gravity * d;
         q.x += q.vx * d;
         q.y += q.vy * d;
+        if (
+          q.bounces > 0 &&
+          (q.y >= FLOOR - q.r || (q.kind === 'fish' && (q.x < 0 || q.x > 1280 || q.y < 0)))
+        ) {
+          if (q.x < 0 || q.x > 1280) q.vx *= -1;
+          if (q.y >= FLOOR - q.r || q.y < 0) q.vy *= -1;
+          q.x = clamp(q.x, 0, 1280);
+          q.y = clamp(q.y, 0, FLOOR - q.r - 1);
+          q.bounces--;
+          this.burst(q.x, q.y, q.color, 4, 83);
+        }
         const hits = [];
         const test = (obj, x, y, w, h, part = null) => {
           const t = contact(from, q, x, y, w, h, q.r);
@@ -957,7 +1329,8 @@
           if (!q.near && Math.hypot(q.x - p.x, q.y - (p.y - h / 2)) < 68) q.near = true;
         } else
           for (const e of this.enemies) {
-            if (e.hp <= 0 || q.hit.has(e.id)) continue;
+            if (e.hp <= 0 || q.hit.has(e.id) || q.source === e.id) continue;
+            if (e.core) test(e, e.x + e.core.dx, e.y + e.core.dy, 35, 32, e.core);
             for (const part of e.parts) if (part.hp > 0) test(e, e.x + part.dx, e.y + part.dy, 50, 42, part);
             test(e, e.x, e.y, 98 * e.def.size, 51 * e.def.size);
           }
@@ -973,8 +1346,39 @@
             if (q.kind === 'zap') p.energy = Math.max(0, p.energy - 16);
           } else if (obj === this.ally) obj.hp -= q.damage;
           else if (obj?.def) {
-            this.damage(obj, q.damage, q, part);
+            // Project the line through the hull from the entry point. A grazing shot
+            // cannot score a precision bonus, even with expanded collision bounds.
+            const miss =
+              Math.abs((obj.x - q.x) * q.vy - (obj.y - q.y) * q.vx) / Math.max(1, Math.hypot(q.vx, q.vy));
+            const precise = (!!part && part === obj.core) || (!obj.def.boss && miss < 12 * obj.def.size);
+            let amount = q.damage;
+            if (precise && q.kind === 'snipe') amount *= 2;
+            if (precise && q.focus && !q.precise) {
+              q.precise = true;
+              this.stats.precision++;
+              this.score += 125;
+              this.float(q.x, q.y, 'FOKUS +125', '#8fffff');
+              this.emit('precision');
+            }
+            if (q.kind === 'laser') {
+              amount *= 1 + obj.heat;
+              obj.heat = Math.min(1, obj.heat + 0.29);
+            }
+            this.damage(obj, amount, q, part);
             q.hit.add(obj.id);
+            if (q.kind === 'fish' && q.bounces > 0) {
+              const next = this.enemies
+                .filter((e) => e.hp > 0 && !q.hit.has(e.id))
+                .sort((a, b) => dist(a, q) - dist(b, q))[0];
+              if (next) {
+                const a = Math.atan2(next.y - q.y, next.x - q.x);
+                q.vx = Math.cos(a) * 920;
+                q.vy = Math.sin(a) * 920;
+                q.bounces--;
+                this.emit('bounce');
+                break;
+              }
+            }
             if (q.kind === 'arc') {
               let source = obj;
               for (let k = 0; k < 2; k++) {
@@ -995,11 +1399,7 @@
               continue;
             }
           } else if (obj) {
-            obj.hp -= q.damage;
-            if (obj.hp <= 0) {
-              this.burst(obj.x, obj.y - 30, '#dcaf76', 22, 210);
-              this.drop('energy', obj.x, FLOOR - 40);
-            }
+            this.breakCover(obj, q.damage);
           }
           this.burst(q.x, q.y, q.color, q.enemy ? 4 : 8, 110);
           q.life = 0;
@@ -1008,12 +1408,18 @@
         if (q.near && !q.grazed && (q.life <= 0 || dist(q, pivot(p)) > 76)) {
           p.energy = Math.min(100, p.energy + 7);
           q.grazed = true;
+          this.stats.grazes++;
+          if (this.focus || p.roll) {
+            this.score += 90;
+            this.float(p.x, p.y - 85, 'KNAPP +90', '#80f7ff');
+          }
           this.say(31);
         }
         if (q.life <= 0 && q.blast) this.explode(q);
         if (q.x < -140 || q.x > 1420 || q.y < -200 || q.y > 725) q.life = 0;
       }
       this.bullets = this.bullets.filter((q) => q.life > 0);
+      const d = worldStep;
       for (const zone of this.fields) {
         zone.life -= d;
         zone.tick -= d;
@@ -1027,23 +1433,63 @@
       }
       this.fields = this.fields.filter((z) => z.life > 0);
     }
+    breakCover(box, amount) {
+      if (box.hp <= 0) return;
+      box.hp -= amount;
+      if (box.hp > 0) return;
+      this.burst(box.x, box.y - 30, '#dcaf76', 22, 210);
+      this.drop('energy', box.x, FLOOR - 40);
+      for (let j = 0; j < 5; j++)
+        this.particle(
+          box.x,
+          FLOOR - 42,
+          (j - 2) * 70,
+          -140 - this.rand() * 155,
+          this.map.color,
+          0.79,
+          7,
+          'scrap',
+        );
+    }
+    float(x, y, text, color) {
+      this.fx.push({
+        type: 'text',
+        x: clamp(x, 76, 1204),
+        y,
+        vy: -61,
+        vx: 0,
+        text,
+        color,
+        life: 0.68,
+        max: 0.68,
+      });
+    }
     explode(q) {
       this.boom(q.x, q.y, q.blast * 0.7, q.color);
       if (q.kind === 'vortex') this.fields.push({ x: q.x, y: q.y, life: 1.75, tick: 0, q });
       for (const e of this.enemies)
         if (e.hp > 0 && !q.hit.has(e.id) && dist(e, q) < q.blast + 30 * e.def.size)
           this.damage(e, q.damage * 0.82, q);
-      for (const b of this.boxes) if (dist(b, q) < q.blast) b.hp -= q.damage;
+      for (const b of this.boxes) if (dist(b, q) < q.blast) this.breakCover(b, q.damage);
     }
     damage(e, amount, q, part = null) {
-      if (e.hp <= 0) return;
-      if (e.shield > 0) amount *= 0.2;
-      if (e.parts[2]?.hp > 0 && !part) amount *= 0.42;
+      if (e.hp <= 0 || this.delay || this.over) return;
+      const core = !!part && part === e.core;
+      if (core) {
+        part = null;
+        amount *= 1.85;
+        if (!e.flash) this.float(e.x + e.core.dx, e.y + e.core.dy, 'KERN ×1.85', '#8dffed');
+      }
+      if (e.shield > 0 && !part && !core) amount *= 0.2;
+      if (e.parts[2]?.hp > 0 && !part && !core) amount *= 0.42;
       if (part) {
         part.hp -= amount;
         if (part.hp <= 0) {
           this.boom(e.x + part.dx, e.y + part.dy, 52);
+          this.stats.modules++;
+          if (part.label === 'Schild') e.shield = 0;
           this.alert('Modul zerstört · ' + part.label);
+          this.cinema = 0.27;
           amount += 155;
         }
       }
@@ -1051,12 +1497,38 @@
       if (!q.counted) {
         this.stats.hits++;
         q.counted = true;
-        p.energy = Math.min(100, p.energy + 1.35);
+        const twin = q.kind === 'twin' && q.hand === -1;
+        if (!this.focus) p.energy = Math.min(100, p.energy + 1.35 + (q.mod === 1 ? 2.4 : 0) + (twin ? 4 : 0));
       }
+      if (q.kind === 'flame') {
+        e.burn = 1.24;
+        e.ignition = { kind: 'burn', counted: true };
+      }
+      if (q.kind === 'can') e.sauce = 2.15;
+      if (q.kind === 'mint' && !e.def.boss) e.confused = 3;
+      if (q.kind === 'vacuum') {
+        e.vx += (q.vx * 0.23) / e.def.size;
+        e.vy += (q.vy * 0.18) / e.def.size;
+      }
+      if (q.pulse) e.ice = Math.max(e.ice, 0.85);
+      if (
+        e.def.role === 'armor' &&
+        e.hp > e.max * 0.6 &&
+        ['ball', 'twin', 'smg', 'belt', 'spin'].includes(q.kind)
+      )
+        amount *= 0.68;
       this.stats.damage += Math.min(amount, e.hp);
       p.hit = 0.115;
+      const before = e.hp / e.max;
       e.hp -= amount;
+      if (!e.flash && q.kind !== 'burn') {
+        this.emit('impact', e.def.id);
+        this.reaction(e);
+      }
       e.flash = 0.072;
+      for (const threshold of [0.65, 0.33])
+        if (before > threshold && e.hp <= e.max * threshold)
+          this.particle(e.x - e.dir * 32, e.y, -e.dir * 170, -125, e.def.color, 1.5, e.def.size * 9, 'scrap');
       if (q.kind === 'ice') e.ice = 2.3;
       if (e.marks.length < 9) e.marks.push([this.rand() * 65 - 32, this.rand() * 27 - 13]);
       if (e.hp <= 0) {
@@ -1065,17 +1537,31 @@
         this.chain = 5;
         this.stats.combo = Math.max(this.combo, this.stats.combo);
         this.score += Math.round(e.def.hp * 2) * Math.min(this.combo, 8);
-        p.energy = Math.min(100, p.energy + 11);
+        if (!this.focus) p.energy = Math.min(100, p.energy + 11);
         p.cheer = 0.42;
+        if (e.def.boss || this.combo % 4 === 0 || q.precise || (q.kind === 'fish' && q.hit?.size)) {
+          p.gloat = 0.85;
+          this.cinema = e.def.boss ? 0.65 : 0.24;
+        }
+        this.float(e.x, e.y - 40, '+' + Math.round(e.def.hp * 2) * Math.min(this.combo, 8), '#ffdf71');
         this.boom(e.x, e.y, e.def.size * 52);
-        this.fx.push({ type: 'wreck', x: e.x, y: e.y, vx: e.vx * 0.42, vy: 65, life: 1.05, max: 1.05, e });
+        this.fx.push({
+          type: 'wreck',
+          x: e.x,
+          y: e.y,
+          vx: e.def.id === 13 ? e.dir * 265 : e.vx * 0.42,
+          vy: e.def.id === 12 ? -119 : 65,
+          life: 1.62,
+          max: 1.62,
+          e,
+        });
         if (e.def.boss) {
           this.victory(e);
           return;
         }
         if (this.mode === 'campaign' && (this.map.kind === 'kill' || this.targetType() === e.def.id))
           this.progress = Math.min(this.map.goal, this.progress + 1);
-        if (!this.training && e.def.id !== 16)
+        if (!this.training && !this.challenge && e.def.id !== 16)
           this.drop(
             this.stats.kills % 3 === 0 ? 'shield' : this.stats.kills % 2 ? 'gun' : 'energy',
             e.x,
@@ -1086,6 +1572,72 @@
       } else if (e.hp < e.max * 0.32 && !e.fled && !e.def.boss) {
         e.fled = true;
         e.retreat = 1.7;
+      }
+    }
+    reaction(e) {
+      // Airframes react mechanically to hits. Frequent fire cannot retrigger
+      // a dodge until the flash has cleared.
+      switch (e.def.role) {
+        case 'scout':
+          e.vy -= 85;
+          break;
+        case 'dash':
+          e.strafe = 0.42;
+          break;
+        case 'armor':
+          this.burst(e.x, e.y + 12, '#ffd979', 8, 180);
+          break;
+        case 'lift':
+          e.vy += 87;
+          break;
+        case 'bomb':
+          e.ty = 120;
+          e.turn = 0;
+          break;
+        case 'rocket':
+          e.vx *= 0.56;
+          break;
+        case 'carrier':
+          e.stagger = 0.19;
+          break;
+        case 'medic':
+          e.stagger = 0.17;
+          e.vy -= 40;
+          break;
+        case 'elite':
+          e.vy = e.y > 215 ? -175 : 175;
+          break;
+        case 'volt':
+          this.link(e, { x: e.x - 44, y: e.y - 36 }, '#a9edff');
+          break;
+        case 'food':
+          e.vx += e.dir * 67;
+          break;
+        case 'hq':
+          e.shield = 0;
+          break;
+        case 'drone':
+          e.vx *= -0.7;
+          break;
+        case 'repair':
+          e.stagger = 0.29;
+          e.vy += 120;
+          break;
+        case 'proto':
+          e.evade = 0;
+          break;
+        case 'burger':
+          e.vy += 26;
+          break;
+        case 'rage':
+          e.strafe = 0.16;
+          break;
+        case 'corp':
+          e.vx *= 0.84;
+          break;
+        case 'mother':
+          this.burst(e.x, e.y + 36, '#ff9c54', 5, 96);
+          break;
       }
     }
     hurt(damage) {
@@ -1112,12 +1664,19 @@
           shield: 20,
           immune: 2.5,
           vy: 0,
-          grenades: Math.max(2, p.grenades),
+          vx: 0,
+          deck: null,
+          ground: true,
+          jumps: 0,
+          roll: 0,
+          wind: 0,
+          grenades: this.challenge ? 0 : Math.max(2, p.grenades),
         });
         this.alert('Verstärkung · ' + p.lives + ' Leben');
       }
     }
     drop(kind, x, y = -22) {
+      if (this.challenge && kind === 'gun') return;
       const level =
         this.mode === 'rush'
           ? 3 + this.stage * 3
@@ -1234,8 +1793,12 @@
         f.life -= d;
         f.x += f.vx * d;
         f.y += f.vy * d;
-        if (f.type === 'spark' || f.type === 'wreck') f.vy += d * 545;
-        if (f.type === 'wreck' && !f.burn && f.life < 0.55) {
+        if (['spark', 'wreck', 'scrap', 'brass'].includes(f.type)) f.vy += d * 650;
+        if (f.type === 'wreck' && f.e.def.id === 14) f.x += Math.sin(f.life * 19) * 160 * d;
+        if (f.type === 'wreck' && f.e.def.id === 15 && this.rand() < d * 10)
+          this.burst(f.x + Math.sin(f.life * 35) * 95, f.y, '#ff713e', 9, 165);
+        if (f.type === 'wreck' && !f.burn && f.y >= FLOOR - 14) {
+          f.life = 0;
           f.burn = true;
           this.boom(f.x, f.y, 37 * f.e.def.size);
         }
@@ -1243,7 +1806,11 @@
       this.fx = this.fx.filter((f) => f.life > 0);
     }
     victory(e) {
-      this.delay = e ? 2 : 1.1;
+      this.delay = e ? 2 : 1.35;
+      this.pending = [];
+      this.hazard = null;
+      this.fields = [];
+      if (e) this.enemies = [];
       this.bullets = [];
       this.say(54 + (this.map.id % 6), true);
       this.alert(e ? e.def.name + ' · ausgeschaltet' : 'Ziel erreicht');
@@ -1276,7 +1843,16 @@
         (accuracy >= 42 ? 1 : 0) +
         (s.combo >= 4 ? 1 : 0) +
         (!s.deaths && this.win ? 1 : 0);
-      return { accuracy, rank: 'DCBAS'[rank], favorite: guns[s.usage.indexOf(Math.max(...s.usage))].name };
+      const medal =
+        this.win && this.mode === 'campaign'
+          ? 1 + Number(this.bonus) + Number(!s.deaths && accuracy >= 42)
+          : 0;
+      return {
+        accuracy,
+        medal,
+        rank: 'DCBAS'[rank],
+        favorite: guns[s.usage.indexOf(Math.max(...s.usage))].name,
+      };
     }
   }
   const api = { HeliGame, pivot, grip, muzzle, contact, FLOOR, clamp };

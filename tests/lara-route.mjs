@@ -116,11 +116,53 @@ export function play(g, bridge) {
       }
       go(26, 28.4);
       pick(2);
+      go(27.5, 27);
+      hit('panel');
+      go(26, 28.4);
       if (id === 6) {
         go(22, 28.4);
         run(220);
         assert(s.p.y < 0.1, 'lift down');
       }
+      go(0, 28.4);
+      const gate = l.locks[0].gx;
+      go(gate, 25);
+      go(gate, 20);
+      go(gate, 17.2);
+      if (id === 1) {
+        go(0, 18.9);
+        go(10.4, 18.9);
+        go(14.5, 18.5);
+      }
+      go(14, 17.2);
+      go(18, 16);
+      go(20.55, 16);
+      if (id % 2 === 0) jump(24.3, 15.5);
+      else go(24.04, 16);
+      go(24.35, 15.43);
+      go(26.5, 15.43);
+      hit('climb');
+      run(185, { y: 1 });
+      go(26.5, 18);
+      hit('cache');
+      assert(s.cache, 'hidden room');
+      go(26.5, 14.8);
+      run(60);
+      go(24.5, 15.45);
+      if (id % 2 === 0) jump(20.6, 16);
+      else {
+        go(24.04, 16);
+        go(20.6, 16);
+      }
+      go(18, 16);
+      go(14, 17.2);
+      if (id === 1) {
+        go(14.5, 18.5);
+        go(10.4, 18.9);
+        go(0, 18.9);
+      }
+      go(gate, 17.2);
+      go(gate, 25);
       go(0, 28.4);
     }
     if (k === 2) {
@@ -162,9 +204,11 @@ export function play(g, bridge) {
         run(52);
       } else go(0, base + 13);
       if (kind === 'guardian') {
+        if (s.p.hp < 85) heal(g, 'small');
         go(0, 59);
         go(-8, 59);
         hit('pylon');
+        if (s.p.hp < 70) heal(g, 'big');
         go(8, 59);
         hit('pylon');
         go(0, 59);
@@ -344,7 +388,7 @@ export function villa(g) {
   assert(g.profile.best > 0, 'finish');
   return [s.areas, g.profile.best];
 }
-if (typeof window === 'undefined') {
+if (typeof window === 'undefined' && process.argv[1]?.endsWith('lara-route.mjs')) {
   const v = harness();
   enter(v, start(0));
   try {

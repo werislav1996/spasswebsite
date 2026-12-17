@@ -82,38 +82,52 @@ async function driveCampaign(g, log) {
     startGoal = active(s);
     const q = g.mission.target();
     log([s.ch, s.step, p.hp.toFixed(0), s.t.toFixed(1), q.text]);
-    if (q.mode === 'mg' || q.mode === 'bridge') {
-      const mg = q.mode === 'mg';
+    if (startGoal.mode === 'mg' || startGoal.mode === 'bridge') {
+      const mg = startGoal.mode === 'mg',
+        station = mg ? mounts.nest : mounts.bridge;
+      const phases = new Set(),
+        actions = [];
       if (!s.mount) {
-        walk(mg ? mounts.nest : mounts.bridge);
+        walk(station);
         interact();
       }
       check(s.mount, 'failed mount');
-      const phases = mg ? [90, 137] : [69];
-      for (const t of phases) {
-        while (s.elapsed < t && g.playing) {
-          const b = s.actors.find(
-            (a) =>
-              a.hp > 0 && a.group === (mg ? 'counter' : 'river') && dist(p, a) < 80 && w.sight(eye(p), eye(a))
-          );
-          if (b) {
-            p.yaw = bearing(p, b);
-            p.pitch = Math.atan2(eye(b).y - 0.21 - eye(p).y, dist(p, b));
-            moves.fire = true;
-          }
-          wait(0.28);
-          moves.fire = false;
-          wait(0.82);
+      while (active(s) === startGoal && s.elapsed < 245 && g.playing) {
+        phases.add(s.phase);
+        const task = g.mission.target();
+        if (task.key) {
+          actions.push(task.key);
+          if (s.mount) interact();
+          walk(task, 1.9);
+          interact();
+          walk(station);
+          interact();
+          continue;
         }
-        check(g.playing, 'died on MG');
-        interact();
-        walk(g.mission.target());
-        interact();
-        walk(mg ? mounts.nest : mounts.bridge);
-        interact();
+        const b = s.actors.find(
+          (a) =>
+            a.hp > 0 &&
+            !a.retreat &&
+            a.group === (mg ? 'counter' : 'river') &&
+            dist(p, a) < 92 &&
+            w.sight(eye(p), eye(a))
+        );
+        if (b) {
+          p.yaw = bearing(p, b);
+          p.pitch = Math.atan2(eye(b).y - 0.21 - eye(p).y, dist(p, b));
+          moves.fire = true;
+        }
+        wait(0.28);
+        moves.fire = false;
+        wait(0.52);
       }
-      wait((mg ? 211 : 166) - s.elapsed);
-      check(active(s) !== q, 'defence stalled');
+      check(g.playing && active(s) !== startGoal && !s.mount && !s.transition, 'defence stalled');
+      check(phases.size === (mg ? 5 : 4), 'skipped a phase');
+      check(actions.join() === (mg ? 'radio,support' : 'bridgeCall'), 'missed interaction ' + actions);
+      check(
+        mg ? s.delivery && s.vehicles.find((v) => v.id === 'armour')?.destroyed : s.flags.evacSafe,
+        'missing defence event'
+      );
     } else if (q.mode === 'relay') {
       walk(q);
       for (let j = 0; j < 150 && active(s) === q; j++) {

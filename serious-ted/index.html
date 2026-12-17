@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <title>SERIOUS TED – Operation Katzenkalypse · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/studio/favicon.png" />
+    <link rel="stylesheet" href="game.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="3D-Spielfeld"></canvas>
+    <main id="home" hidden>
+      <img class="general" src="general.webp" alt="General Ted mit Minigun" />
+      <div class="poster">
+        <h1><img src="logo.webp" alt="SERIOUS TED" /></h1>
+        <div class="sub"><i>★</i> Operation Katzenkalypse <i>★</i></div>
+      </div>
+      <nav id="menu" aria-label="Hauptmenü"></nav>
+      <aside id="tools">
+        <button id="sound" aria-label="Ton umschalten"></button><button id="full" aria-label="Vollbild"></button>
+      </aside>
+      <div id="quip"></div>
+      <footer>
+        <span><kbd>↑</kbd> <kbd>↓</kbd> Auswählen　 <kbd>Enter</kbd> Bestätigen</span
+        ><b>Nassfutter Studios　 //　 V1.0</b>
+      </footer>
+    </main>
+    <section id="hud" hidden aria-label="Spielanzeigen">
+      <div id="danger"><i id="direction"></i></div>
+      <div id="selection"></div>
+      <div id="points" class="panel"></div>
+      <div id="mission"></div>
+      <div id="boss" hidden></div>
+      <div id="counter" class="panel"></div>
+      <div id="radio" hidden><img alt="" /><span></span></div>
+      <div id="request"></div>
+      <div id="marker"></div>
+      <div id="cross"></div>
+      <div id="toast"></div>
+      <div id="vitals" class="panel">
+        <div id="ted"><img src="../assets/cast/ted.webp" alt="Ted" /><i></i></div>
+        <div id="health"></div>
+      </div>
+      <div id="weapon" class="panel"></div>
+      <div id="supplies" class="panel"></div>
+      <div id="buffs"></div>
+      <div id="demo" hidden>Live-Demo　 •　 Taste drücken</div>
+      <div id="touch" hidden>
+        <button data-key="pause" aria-label="Pause">Ⅱ</button><button data-key="net">NET</button>
+        <div id="stick"><i></i></div>
+        <button data-key="jump" aria-label="Springen">↑</button>
+        <button data-key="fire" aria-label="Feuern">◎</button>
+        <button data-key="alt" aria-label="Sekundärfeuer">Ⅱ</button>
+        <button data-key="special" aria-label="Luftangriff">✈</button>
+        <button data-key="wheel">Waffe</button><button data-key="use">E</button>
+      </div>
+    </section>
+    <section id="overlay" hidden><div id="dialog"></div></section>
+    <div id="loading">Operation Katzenkalypse</div>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../last-boarding/foley.js"></script>
+    <script src="../last-boarding/effects96.js"></script>
+    <script src="data.js"></script>
+    <script src="levels.js"></script>
+    <script src="radio.js"></script>
+    <script src="player.js"></script>
+    <script src="weapons.js"></script>
+    <script src="projectiles.js"></script>
+    <script src="enemies.js"></script>
+    <script src="waves.js"></script>
+    <script src="save.js"></script>
+    <script src="models.js"></script>
+    <script src="arsenal.js"></script>
+    <script src="landmarks.js"></script>
+    <script src="scenery.js"></script>
+    <script src="effects.js"></script>
+    <script src="render.js"></script>
+    <script src="audio.js"></script>
+    <script src="hud.js"></script>
+    <script src="input.js"></script>
+    <script src="main.js"></script>
+  </body>
+</html>

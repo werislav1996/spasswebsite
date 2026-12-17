@@ -36,7 +36,7 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 48
+    assert page.locator(".projects li").count() == 52
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -77,12 +77,16 @@ def check_catalog(page):
     assert page.locator('[data-category="arcade"] [data-game="tedger"] a').get_attribute("href") == "tedger/index.html"
     assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
     for category, game, folder in [
+        ("sport", "trials-and-errors", "trials-and-errors"),
         ("arcade", "hau-den-martin", "hau-den-martin"),
         ("arcade", "ted-snake", "ted-snake"),
+        ("action", "serious-ted", "serious-ted"),
         ("action", "heli-ted", "heli-ted"),
         ("action", "house-of-the-ted", "house-of-the-ted"),
         ("action", "overlord", "operation-overlord"),
+        ("action", "max-pain", "max-pain"),
         ("strategie", "motherlode", "motherlode"),
+        ("abenteuer", "martin-und-ted", "martin-und-ted"),
         ("abenteuer", "lara-die-verlorene-dose", "lara-die-verlorene-dose"),
     ]:
         link = page.locator(f'.projects [data-game="{game}"] a')
@@ -169,6 +173,8 @@ def check_catalog(page):
 
 
 if __name__ == "__main__":
+    # Chrome can request the entire thumbnail grid in one burst on reload.
+    ThreadingHTTPServer.request_queue_size = 128
     server = ThreadingHTTPServer(("127.0.0.1", 0), Site)
     Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/spasswebsite/"

@@ -6,14 +6,15 @@
     b.poly([x - 12, y, x + 12, y, x, y + 52 + sin(t * 35) * 11], mint, ink, 3);
     b.poly([x - 6, y, x + 6, y, x, y + 28 + sin(t * 35) * 5], milk);
   }
-  function boss(b, m, x, y, t) {
+  function boss(b, m, t) {
     const { c, box, oval, line, text } = b,
       w = m.level.world;
+    const { x, y, angle, scale, core } = m.bossPose();
     c.save();
     c.translate(x, y);
+    c.rotate(angle);
+    c.scale(scale, scale);
     if (w === 7) {
-      c.rotate(-0.09 * (m.boss.damage || 0));
-      c.scale(1.32, 1.32);
       for (const d of [-1, 1]) {
         const joint = sin(t * 4 + d) * 16;
         line([d * 62, -94, d * 102, -112 + joint, d * 130, -80 + joint], ink, 19);
@@ -24,7 +25,9 @@
       }
     }
     if (w === 0) {
-      c.scale(1.45, 1.45);
+      const flap = 9 * sin(t * 10);
+      b.poly([17, -65, 54, -86 + flap, 90, -79, 87, -17 + flap, 40, -31, 17, -20], '#7659cc', ink, 4);
+      for (let i = 0; i < 3; i++) line([34, -49 + i * 8, 56, -61 + i * 8 + flap, 87, -56 + i * 8], milk, 3);
       Z.person(b, 'martin', 0, 0, t, 1);
       text('TED!', -12, -162 + sin(t * 6) * 8, 30, gold, 'Display', 'center', 4);
     } else if (w === 1) {
@@ -52,6 +55,7 @@
           const h = 33 + sin(t * 6) * 15;
           line([d * 65, -74, d * 98, -74, d * 98, -h], ink, 18);
           box(d * 98 - 19, -h, 38, 18, 5, gold, ink, 3);
+          line([d * 96, -h + 21, d * 119, -22, d * 101, -27, d * 124, -8], mint, 5);
         }
       }
       const enamel = c.createLinearGradient(0, -129, 0, -22);
@@ -63,7 +67,8 @@
       for (const d of [-1, 1]) oval(d * 66, -42, 4, 4, milk, ink, 2);
       if (w === 7) {
         box(-43, -52, 86, 26, 11, ink);
-        for (let j = 0; j < 3; j++) oval(-24 + j * 24, -39, 7, 7, j < (m.boss.damage || 0) ? '#3c3045' : gold);
+        for (let j = 0; j < 3; j++)
+          oval(-24 + j * 24, -39, 7, 7, j < (m.boss.damage || 0) ? '#3c3045' : gold);
       }
       if (w === 2) {
         Z.burger(b, 0, -124, 1.35);
@@ -81,11 +86,80 @@
       for (const d of [-1, 1]) line([d * 17, -76, d * 46, -92 + sin(t * 4) * 6], red, 9);
     }
     c.restore();
+    if (w === 7) {
+      const { x: cx, y: cy, radius: r } = core;
+      oval(cx, cy, r + 7, r + 7, ink, mint, 3);
+      oval(cx, cy, r, r, m.boss.damage === 3 ? red : gold, milk, 3);
+      for (let i = 0; i < 3; i++)
+        oval(
+          cx + 9 * sin(i * 2.094 + t * 4),
+          cy + 9 * cos(i * 2.094 + t * 4),
+          5,
+          10,
+          '#299773',
+          ink,
+          2,
+          -t * 4 - i * 2.094,
+        );
+      oval(cx, cy, 5, 5, milk);
+    }
+  }
+  function property(b, o, t) {
+    const { c, box, oval, line, poly, text } = b;
+    const age = o.gone ? t - o.brokenAt : 0;
+    if (o.name !== 'dishes') c.rotate(min(1.49, age * 7));
+    switch (o.name) {
+      case 'chair':
+        Z.sofa(b, 0, -8, 0.69);
+        break;
+      case 'vase':
+        if (!age) {
+          for (const i of [-1, 0, 1]) {
+            line([0, -44, i * 15, -64 - i * 5], mint, 3);
+            oval(i * 15, -64 - i * 5, 9, 8, i ? red : gold, ink, 2);
+          }
+          poly([-15, -51, 15, -51, 10, -41, 23, -23, 16, -3, -16, -3, -23, -23, -10, -41], milk, ink, 3);
+          line([-19, -24, 0, -16, 19, -24], '#4062cf', 6);
+        } else
+          for (let i = -3; i <= 3; i++) {
+            const x = i * min(age * 140, 23),
+              y = -min(19, abs(i * 5)) * abs(sin(age * 10)) * max(0, 1 - age);
+            poly([x - 8, y, x - 4, y - 14, x + 8, y - 3], milk, ink, 2);
+          }
+        break;
+      case 'dishes':
+        for (let i = 0; i < 6; i++) {
+          c.save();
+          const dt = max(0, age - i * 0.035);
+          c.translate(
+            min(dt * 145, 66) * (1 + (i % 3)) * 0.5,
+            -6 - 8 * i + min(8 * i, dt * dt * 640) - sin(min(PI, dt * 9)) * 47,
+          );
+          c.rotate(min(1.5, dt * 4) * (i % 2 ? 1 : -1));
+          oval(0, 0, 29, 7, milk, '#31468c', 3);
+          c.restore();
+        }
+        break;
+      case 'tv':
+        line([-23, -2, 0, -19, 23, -2], ink, 9);
+        box(-41, -78, 82, 65, 5, '#4f5084', ink, 4);
+        box(-35, -72, 70, 48, 3, age ? '#181741' : '#6fcbed', ink, 3);
+        if (age) line([-27, -72, -9, -57, -17, -51, 3, -43, 16, -61, 25, -40, 35, -31], milk, 3);
+        else {
+          Z.fish(b, 0, -47, 1.35);
+          text('•', 29, -20, 13, mint);
+        }
+        break;
+      case 'plant':
+        for (let i = -2; i <= 2; i++)
+          oval(i * 9, -48, 9, 26, i % 2 ? '#29bb84' : '#7eed98', ink, 2, i * 0.39);
+        poly([-21, -31, 21, -31, 16, 0, -16, 0], '#ff7944', ink, 3);
+    }
   }
   function things(b, m, o, t) {
     const { c, line, oval, box, poly, text } = b,
       w = m.level.world;
-    if (o.gone && !(o.name === 'plant' && t - o.brokenAt < 2)) return;
+    if (o.gone && !((o.kind === 'prop' || o.name === 'plant') && t - o.brokenAt < 2)) return;
     if (o.kind === 'enemy' || o.kind === 'machine') {
       Z.enemy(b, o, t);
       return;
@@ -95,6 +169,20 @@
     c.save();
     c.translate(x, y);
     switch (o.kind) {
+      case 'prop':
+        property(b, o, t);
+        break;
+      case 'gold':
+        oval(0, bob, 26, 26, '#ff98242b', gold, 3);
+        for (let i = 0; i < 4; i++) {
+          const a = (i * PI) / 2 + t * 2,
+            u = cos(a) * 30,
+            v = sin(a) * 30;
+          box(u - 2, v - 6, 4, 12, 0, milk);
+          box(u - 6, v - 2, 12, 4, 0, milk);
+        }
+        Z.fish(b, 0, bob, 1.42, true);
+        break;
       case 'fish':
         Z.fish(b, 0, bob, 1.04 + 0.1 * cos(t * 5 + o.id));
         break;
@@ -147,9 +235,24 @@
         oval(a, d, 17, 17, null, gold, 5);
         break;
       }
-      case 'lift':
-        box(-62, -43 * sin(t * 3), 124, 16, 7, mint, ink, 3);
+      case 'pad':
+        box(-53, -11, 106, 17, 3, ink, mint, 2);
+        for (let i = -2; i <= 2; i++)
+          line(
+            [i * 19 - 4, -9, i * 19 + 4, -3, i * 19 - 4, 3],
+            (Math.floor(t * 14) + i) % 5 ? mint : gold,
+            4,
+          );
         break;
+      case 'catapult': {
+        const kick = max(0, 1 - (t - (o.launched ?? -1)) * 4);
+        box(-47, -5, 94, 17, 4, ink, gold, 3);
+        line([-34, 0, 26, -15 - 44 * kick], ink, 14);
+        line([-34, 0, 26, -15 - 44 * kick], red, 8);
+        oval(-34, 0, 8, 8, gold, ink, 3);
+        box(4, -26 - 44 * kick, 52, 13, 3, gold, ink, 3);
+        break;
+      }
       case 'portal':
       case 'exit':
         box(-48, -115, 96, 115, [48, 48, 0, 0], ink, mint, 6);
@@ -164,17 +267,18 @@
         break;
       case 'bossTarget': {
         const q = m.targetPose(o);
-        c.translate(q.x - x, 0);
+        c.translate(q.x - x, q.y - y);
         if (w === 0 || w === 3) {
-          box(-9, -57, 18, 57, 4, ink);
+          box(-q.w, -q.h, 2 * q.w, q.h, 14, w === 0 ? '#b698ed' : '#bdedff', ink, 4);
+          line([-q.w + 8, -q.h + 9, 0, -q.h + 5, q.w - 8, -q.h + 9], milk, 4);
           text('!', 0, -64, 36, gold);
         }
         if (w === 2) {
-          box(-36, -21, 72, 21, 8, mint, ink, 4);
+          box(-q.w, -q.h, 2 * q.w, q.h, 8, mint, ink, 4);
           text('ROLL', 0, -45, 24, mint, 'Display', 'center', 5);
         }
         if (w === 1 || w === 6) {
-          box(-31, -q.h, 62, q.h, 5, red, ink, 4);
+          box(-q.w, -q.h, 2 * q.w, q.h, 5, red, ink, 4);
           line([-22, -q.h + 9, 22, -9], milk, 7);
         }
         if (w === 4) {
@@ -189,8 +293,9 @@
           text('GATE ' + (o.index + 1), 0, -127, 25, ink);
         }
         if (w === 7) {
-          oval(0, -22, 24, 24, '#eb9561', ink, 3);
-          Z.fish(b, 0, -23);
+          oval(0, -q.h / 2, q.w, q.w, '#eb9561', ink, 3);
+          Z.fish(b, 0, -q.h / 2);
+          text('ROLL', 0, -78, 24, mint, 'Display', 'center', 5);
         }
         break;
       }
@@ -207,7 +312,16 @@
       this.last = 0;
     }
     add(x, y, vx, vy, life, color, shape = 'spark') {
-      Object.assign(this.pool[this.next++ % this.pool.length], { x, y, vx, vy, life, max: life, color, shape });
+      Object.assign(this.pool[this.next++ % this.pool.length], {
+        x,
+        y,
+        vx,
+        vy,
+        life,
+        max: life,
+        color,
+        shape,
+      });
     }
     burst(x, y, n, color) {
       for (let j = 0; j < n; j++)
@@ -216,12 +330,23 @@
     draw(b, p, t, dt, reduced) {
       if (!reduced && t - this.last > 0.026) {
         this.last = t;
-        if (p.zoom || p.dash) {
+        if (p.zoom || p.dash || p.warp) {
           this.add(p.x, p.y - 15, -p.vx * 0.12, 0, 0.21, mint, 'trail');
           if (p.rail) this.add(p.x, p.y, 0, 0, 0.44, gold, 'paw');
           this.add(p.x, p.y - 29, -123, 100 * sin(t * 122), 0.38, milk);
         }
         if (p.brake || p.slide) this.add(p.x, p.y, 0, 0, 0.41, '#fcac71', 'scratch');
+        if (p.brake)
+          for (let i = 0; i < 3; i++)
+            this.add(
+              p.x + p.face * 17,
+              p.y - 4,
+              -p.face * (84 + 64 * i),
+              -48 - i * 40,
+              0.39,
+              '#ffefcf',
+              'dust',
+            );
         if (p.rail && abs(p.v) > 460) this.add(p.x, p.y, -p.face * 99, -80, 0.28, '#ddd5ff', 'dust');
       }
       for (const a of this.pool)
@@ -236,7 +361,8 @@
             for (let i = -1; i <= 1; i++) b.oval(a.x + i * 5, a.y - 7, 2, 2, mint);
           } else if (a.shape === 'scratch')
             for (let i = 0; i < 3; i++) b.line([a.x - 23, a.y + i * 4, a.x, a.y + i * 4], a.color, 1.6);
-          else if (a.shape === 'dust') b.oval(a.x, a.y, 6, 5, a.color);
+          else if (a.shape === 'dust')
+            b.oval(a.x, a.y, 6 + 29 * (a.max - a.life), 5 + 16 * (a.max - a.life), a.color);
           else {
             b.line([a.x, a.y, a.x + a.vx * 0.03, a.y + a.vy * 0.03], a.color, 3);
             a.vy += dt * 430;
@@ -260,7 +386,20 @@
     c.scale(scale, scale);
     c.translate(-cam.x, -cam.y);
     if (w === 0 && left < 500) Z.sofa(b, -94, -12, 1.3);
-    for (const r of map.rails) if (r.left < right + 50 && r.right > left - 50) Z.rail(b, r, map.theme, t);
+    for (const r of map.rails)
+      if (!r.locked && r.left < right + 50 && r.right > left - 50) {
+        if (w === 0 && r.landmark && r.kind === 'high') {
+          const top = Z.point(r, r.len / 2);
+          Z.sofa(b, top.x, top.y + 181, 2.22);
+        }
+        Z.rail(b, r, map.theme, t);
+        if (r.kind === 'moving') {
+          for (const u of [r.left + 22, r.right - 22]) {
+            line([u, r.base - 85, u, r.base + 126], ink, 6);
+            box(u - 9, r.points[0][1] + 1, 18, 23, 2, gold, ink, 3);
+          }
+        }
+      }
     for (const { x, y, w, h, kind, gone } of map.boxes)
       if (!gone && x < right + 100 && x > left - 100) {
         box(x, y, w, h, 5, kind === 'gate' ? red : '#d78549', ink, 4);
@@ -270,47 +409,81 @@
     for (const o of map.marks)
       if (o.x > left - 150 && o.x < right + 150) {
         const tw = o.label.length * 10 + 30;
-        line([o.x, 0, o.x, o.y - 130], ink, 6);
+        line([o.x, o.y || 0, o.x, o.y - 130], ink, 6);
         box(o.x - tw / 2, o.y - 152, tw, 43, 10, ink, map.theme.accent, 2);
         text(o.label, o.x, o.y - 129, 22, milk);
       }
-    // Draw the recess before its pickups.
-    for (const o of map.items)
-      if (o.kind === 'secret' && o.x < right + 200 && o.x > left - 200) things(b, m, o, t);
+    // A closed bonus tunnel has neither visible prizes nor contact surfaces.
     for (const o of map.items)
       if (o.kind !== 'secret' && o.x < right + 320 && o.x + (o.size || 0) > left - 320) {
-        if (o.lane === 'low' && (o.kind === 'y' || o.kind === 'p') && (p.y < o.y - 108 || abs(o.x - p.x) > 345))
+        if (o.lane === 'bonus' && map.bonus.locked) continue;
+        if (
+          o.lane === 'low' &&
+          (o.kind === 'y' || o.kind === 'p') &&
+          (p.y < o.y - 108 || abs(o.x - p.x) > 345)
+        )
           continue;
         things(b, m, o, t);
       }
+    for (const o of map.items)
+      if (o.kind === 'secret' && abs(o.x - cam.x) < half + 200 && (abs(o.x - p.x) > 345 || p.y < o.y - 130))
+        things(b, m, o, t);
+    if (m.boss && !m.boss.won) {
+      const pose = m.bossPose();
+      if (pose.chase && pose.front < left) {
+        // A framed rear view for distant pursuers keeps their real hitbox offscreen.
+        const x = left + 85,
+          y = cam.y + 55;
+        box(x - 71, y - 65, 142, 130, 13, ink, red, 4);
+        c.save();
+        c.translate(x, y + 42);
+        c.scale(0.43, 0.43);
+        c.translate(-pose.x - (w === 6 ? 46 : 0), -pose.y);
+        boss(b, m, m.time);
+        c.restore();
+        text('◀ ' + Math.round((p.x - pose.front) / 10) + ' m', x, y + 73, 22, milk, 'Display', 'center', 4);
+      } else boss(b, m, m.time);
+    }
     for (const s of m.shots)
       if (!s.hit) {
         line([s.x - 45, s.y + 22, s.x, s.y], gold, 8);
-        oval(s.x, s.y, 22, 22, '#b25936', ink, 3);
+        oval(s.x, s.y, s.radius, s.radius, '#b25936', ink, 3);
         Z.fish(b, s.x, s.y);
       }
     for (const f of m.drops) if (f.age < 3.7 || sin(t * 45) > 0) Z.fish(b, f.x, f.y);
-    if (m.boss && !m.boss.won) {
-      const chasing = [0, 1, 3, 6].includes(w);
-      boss(
-        b,
-        m,
-        chasing ? max(left + 58, m.boss.x) : w === 7 ? p.x + 270 : right - 110,
-        chasing ? 0 : w === 7 ? -91 + sin(t * 4) * 13 : -160 + sin(t * 4) * 19,
-        t,
-      );
-    }
     if (right > map.goal - 140) {
       line([map.goal, 0, map.goal, -226], ink, 12);
       box(map.goal - 60, -247, 120, 53, 8, gold, ink, 5);
       text('Ziel', map.goal, -219, 38, ink);
       for (let i = 0; i < 9; i++)
-        for (let j = 0; j < 2; j++) box(map.goal + j * 21, -192 + 21 * i, 21, 21, 0, (i + j) % 2 ? milk : ink);
+        for (let j = 0; j < 2; j++)
+          box(map.goal + j * 21, -192 + 21 * i, 21, 21, 0, (i + j) % 2 ? milk : ink);
     }
-    const g = ghost?.[Math.floor(m.time * 20)];
+    const frame = max(0, (m.frame - 1) / 6),
+      index = Math.floor(frame),
+      g = ghost?.[index];
     if (g) {
+      const next = ghost[index + 1] || g;
+      const f = abs(next[0] - g[0]) > 130 ? 0 : frame - index;
+      const at = (i) => g[i] + (next[i] - g[i]) * f;
       c.globalAlpha = 0.36;
-      Z.ted(b, { ...p, x: g[0], y: g[1], angle: g[2] / 100, face: g[3] }, t, 1.15);
+      Z.ted(
+        b,
+        {
+          x: at(0),
+          y: at(1),
+          angle: at(2) / 100,
+          face: g[3],
+          v: g[4],
+          steps: at(5),
+          rail: g[6],
+          curl: g[7],
+          idle: 0,
+          skin: 2,
+        },
+        t,
+        1.15,
+      );
       c.globalAlpha = 1;
     }
     if (p.rail) {
@@ -322,17 +495,21 @@
     }
     fx.draw(b, p, t, dt, reduce);
     if (p.safe && sin(t * 33) < 0) c.globalAlpha = 0.55;
-    Z.ted(b, p, t, 1.22);
+    Z.ted(b, p, t, 1.22, m.skin);
+    if (m.shield) {
+      oval(p.x, p.y - 27, 51, 47, '#ffe03b19', gold, 2.6);
+      oval(p.x + 51 * cos(t * 5), p.y - 27 + 47 * sin(t * 5), 5, 5, milk, gold, 2);
+    }
     c.globalAlpha = 1;
     for (const r of map.rails)
-      if (r.tube && r.left < right && r.right > left) {
+      if (r.tube && !r.locked && r.left < right && r.right > left) {
         c.beginPath();
         for (const [x, y] of r.points) c.lineTo(x, y - 34);
         b.fill(null, '#7ceaf541', 69);
         c.beginPath();
         for (const [x, y] of r.points) c.lineTo(x, y - 69);
         b.fill(null, ink, 12);
-        b.fill(null, w === 3 ? milk : mint, 6);
+        b.fill(null, r.kind === 'bonus' ? gold : w === 3 ? milk : mint, 6);
         for (let n = 0; n <= 10; n++) {
           const q = Z.point(r, (r.len * n) / 10);
           line([q.x, q.y, q.x, q.y - 69], '#95ffff88', n % 10 ? 4 : 14);
@@ -347,12 +524,13 @@
       for (let i = 0; i < 22; i++) {
         const X = W * (1 - ((t * 1.7 + i * 0.37) % 1)),
           Y = (H * ((i * 197) % 83)) / 83;
-        if (Y < H * 0.28 || Y > H * 0.79) line([X, Y, X + W * 0.09, Y], p.zoom ? '#65fff9aa' : '#ffffff44', 2);
+        if (Y < H * 0.28 || Y > H * 0.79)
+          line([X, Y, X + W * 0.09, Y], p.zoom ? '#65fff9aa' : '#ffffff44', 2);
       }
   }
-  function film(b, W, H, t, end) {
+  function film(b, W, H, t, end, skin, reduced) {
     const { c, box, oval, text, line } = b;
-    Z.background(b, 0, W, H, 0, 0, t, false);
+    Z.background(b, 0, W, H, 0, 0, t, reduced);
     box(0, 0, W, H, 0, '#090d3480');
     const s = min(W / 880, H / 526);
     c.save();
@@ -404,6 +582,7 @@
         steps: t * 116,
         look: t < 3.5 ? -1 : 1,
         bigEyes: true,
+        skin,
         charge: !end && t > 3,
       },
       t,
@@ -426,5 +605,31 @@
         5,
       );
   }
-  Object.assign(Z, { paint, film, Effects });
+  function titleRun(b, t, skin, reduced) {
+    const { c, box, line } = b;
+    c.clearRect(0, 0, 1152, 648);
+    if (reduced) return;
+    const u = (t + 0.25) % 5.8;
+    if (u < 1.68) {
+      const x = -115 + u * 870,
+        y = 159 - x * 0.15 - 17 * sin(u * 6);
+      for (let i = 0; i < 8; i++) {
+        const dx = 65 + i * 22,
+          dy = i * 6 - 42;
+        line([x - dx - 94, y + dy + 13, x - dx, y + dy], i % 2 ? mint : gold, 3 + (i % 3));
+        box(x - dx - 126, y + dy + 17, 7, 7, 0, milk);
+      }
+      Z.ted(b, { x, y, v: 1400, steps: t * 1050, rail: true, angle: -0.15, face: 1 }, t, 1.9, skin);
+    }
+    for (let i = 0; i < 10; i++) {
+      const x = 52 + 59 * i,
+        y = 133 - i * 9 + 23 * sin(i * 4);
+      const size = 12 * max(0, sin(3 * t + i * 1.7)) ** 9;
+      if (size > 1) {
+        box(x - size, y - 1.6, 2 * size, 3.2, 0, milk);
+        box(x - 1.6, y - size, 3.2, 2 * size, 0, milk);
+      }
+    }
+  }
+  Object.assign(Z, { paint, film, Effects, titleRun });
 })();

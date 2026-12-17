@@ -10,16 +10,19 @@
   const eventText = {
     lara:'Lara bremst', race:'Diana gibt Gas!', burger:'Martin verliert Burger!',
     ducks:'Entenfamilie – alle bremsen!', blackout:'Ampel fällt aus!', parade:'Katzenparade!',
-    rocks:'Steinschlag!', vacuum:'Saugroboter im Anflug!', rail:'Gleis frei halten!', dive:'Stamm taucht ab!'
+    rocks:'Steinschlag!', vacuum:'Saugroboter im Anflug!', rail:'Gleis frei halten!', dive:'Stamm taucht ab!',
+    runway:'Startbahn frei halten!',turn:'Abbieger wechselt die Spur!',light:'Verkehr fährt an!'
   };
   function cycle(r,t) { return mod(t+r.phase,8); }
   // Distance is an integral of speed. Even stopping and restarting leave no phase jumps.
   function travel(r,t) {
-    if (r.belt) return r.dir*t*.89;
+    if (r.belt) return r.dir*t*(r.key==='escalator'?1.28:.89);
     if (!r.len) return 0;
     const u = t+r.phase, f = r.freq;
     let distance = u + .115/f*sin(f*u);
-    if (r.act === 'lara' || r.duckStop) {
+    if(r.act==='swing') return r.dir*2.1*sin(u*.79);
+    if(r.act==='current') return r.dir*r.speed*(u-.51*cos(u*1.6));
+    if (r.act === 'lara' || r.act==='light' || r.duckStop) {
       const stamp = r.duckStop ? t+r.duckStop.phase : u, p = mod(stamp,8);
       // One second each for braking and accelerating, 1.5 s completely stopped.
       distance = floor(stamp/8)*5.5 + (p<2 ? p : p<3 ? 2.5-(3-p)**2/2 :
@@ -38,10 +41,42 @@
     const p = cycle(r,t);
     return clamp(min((p-3)*3,(4.9-p)*3),0,1);
   }
+  // A turning vehicle uses both rows. Renderer and contacts sample the same curve.
+  function turn(r,x) {
+    const f=clamp((r.dir*x+1.55)/3.1,0,1);
+    return {row:r.y+f*f*(3-2*f),angle:Math.atan(6*f*(1-f)/3.1)};
+  }
+  function timed(r) {
+    return r.shortcut || ['bridge','press','door','lift'].includes(r.act);
+  }
+  // 1 is fully open. During the amber phase Ted has time to leave the tile.
+  function opening(r,t) {
+    const p=cycle(r,t);
+    return clamp(min((p-.5)*2,(5.5-p)*2),0,1);
+  }
+  function passage(r,x,t,unlocked=0) {
+    if(r.key==='gate') return unlocked>=r.y;
+    if(r.gap && abs(x-r.gap)<=1) return true;
+    if(r.gap && (!r.shortcut || abs(x+r.gap)>.45)) return false;
+    return !timed(r) || opening(r,t)>=.75;
+  }
+  function signal(r,t) {
+    const p=cycle(r,t);
+    return p<2 || p>=4.5?'green':p<3?'amber':'red';
+  }
   function warning(r,t,x=0) {
+    if(timed(r)) {
+      const name={bridge:'Brücke',door:'Tür',press:'Presse',lift:'Aufzug'}[r.key]||'Abkürzung';
+      if(r.gap && abs(x+r.gap)>.5) return 'Durchgang '+(r.gap<0?'links':'rechts')+(r.shortcut?' · Blitz = Abkürzung':'');
+      if(opening(r,t)<.75) return name+' · Warten';
+      return cycle(r,t)>4 ? name+' schliesst!' : '';
+    }
+    if(r.gap) return r.gap<0?'Durchgang links':'Durchgang rechts';
     if (!r.act || !eventText[r.act]) return '';
     const p = cycle(r,t);
-    if (r.act==='rail' || r.act==='rocks') {
+    if(r.act==='light') return p>=4 && p<5.5?eventText.light:'';
+    if(r.act==='turn') return abs(center(r,t,x)-x)<2.5?eventText.turn:'';
+    if (r.act==='rail' || r.act==='rocks' || r.act==='runway') {
       const dist = mod(r.dir*(x-center(r,t))-r.len/2,r.pitch);
       return dist < r.speed*1.1 || dist > r.pitch-r.len ? eventText[r.act] : '';
     }
@@ -55,7 +90,17 @@
     if (ducks) for(const r of level.rows) if (r.hz && r!==ducks && !r.act) r.duckStop=ducks;
     return {level,x,y:0,t:0,ticks:0,row:0,jump:null,dir:'up',height:0,furthest:0,
       fish:0,mask:0,score:0,bonus:0,until:[0,0,0,0,0,0],vacuum:0,burgers:[],
-      reason:'',win:false,near:false,grace:0,signals:[],idle:0};
+      reason:'',win:false,near:false,grace:0,signals:[],idle:0,checkpoint:0,
+      unlocked:0,nearCount:0,nearBank:0,wetUntil:0,panicUntil:0};
+  }
+  // Respawns never rewind traffic, earned points, fish or the stopwatch.
+  function revive(s) {
+    const part=s.level.sections?.[s.checkpoint];
+    if(!part || s.win) return false;
+    if(s.reason==='water') s.wetUntil=s.ticks+6*HZ;
+    Object.assign(s,{row:part.start,y:part.start,x:part.x,jump:null,dir:'up',height:0,
+      reason:'',near:false,idle:0,skid:0,signals:[],burgers:[],grace:0,panicUntil:0});
+    return true;
   }
   const active = (s,id)=>s.until[id]>s.ticks;
   function launch(s,action) {
@@ -63,10 +108,12 @@
     const [dx,dy]=actions[action], to=s.row+dy;
     const r=s.level.rows[to], from=s.level.rows[s.row];
     if (!r) return false;
+    if(dy>0 && s.level.requireFish && missing(s,s.row))return false;
     const x = (dy===0 && (from.platform || from.belt) ? s.x : round(s.x))+dx;
-    if (abs(x)>EDGE+.01) return false;
-    s.dir=action;
-    s.jump={from:s.row,to,start:s.x,x,age:0,arc:r.platform?.58:r.belt||r.ice?.43:.34,
+    if (abs(x)>EDGE+.01 || !passage(r,x,s.t,s.unlocked)) return false;
+    if(r.barrier && dy>0 && warning(r,s.t,x)) return false;
+    s.dir=action;s.skid=0;
+    s.jump={from:s.row,to,start:s.x,x,age:0,arc:r.platform?.58:r.belt||r.ice?.43:dx?.29:.34,
       ride:dy===0 && (from.platform||from.belt), slide:from.ice || r.ice};
     s.idle=0;
     s.signals.push('hop');
@@ -102,6 +149,9 @@
       b.taken=true; s.bonus++; s.score+=75; s.signals.push('burger');
     }
   }
+  function missing(s,y) {
+    return s.level.items.find((item,i)=>item.kind==='fish' && item.y===y && !(s.mask & (1<<i)));
+  }
   function events(s,old) {
     for (let i=max(1,s.row-2);i<=min(s.level.end,s.row+3);i++) {
       const r=s.level.rows[i];
@@ -119,11 +169,13 @@
   // Every tick tests BOTH rows touched by Ted. Jump height never bypasses traffic.
   function collisions(s) {
     for(let i=max(0,Math.ceil(s.y-.54)); i<=min(s.level.end,floor(s.y+.54)); i++) {
-      const r=s.level.rows[i];
+      const row=s.level.rows[i],r=row.source===undefined?row:s.level.rows[row.source];
       if(!r.len || r.platform || r.act==='vacuum') continue;
-      const gap=abs(center(r,s.t,s.x)-s.x)-r.len/2;
+      const x=center(r,s.t,s.x);
+      if(r.act==='turn' && abs(s.y-turn(r,x).row)>.59) continue;
+      const gap=abs(x-s.x)-r.len/2;
       if (gap<.205) return lose(s, r.key==='n'?'snow':r.key==='x'?'rocks':'traffic');
-      if (gap<.39) s.near=true;
+      if (gap<.39) {s.near=true;s.panicUntil=s.ticks+26;}
       if (r.act==='race' && gap<1.15 && s.ticks>=(s.horn||0)) {
         s.horn=s.ticks+100; s.signals.push('horn');
       }
@@ -131,14 +183,16 @@
   }
   function footing(s,r) {
     if (abs(s.x)>4.48) { lose(s,r.water?'water':'edge'); return; }
+    if(!passage(r,s.x,s.t,s.unlocked)) {
+      lose(s,r.act==='bridge'?'water':r.act==='lift'?'edge':'machine');return;
+    }
     if (!r.platform) return;
     const gap=abs(center(r,s.t,s.x)-s.x);
     if (depth(r,s.t)<.55 && gap<=r.len/2-.085) return;
     if (r.water && active(s,4)) return;
     if (active(s,3) && s.row<s.level.end) {
       s.until[3]=0;
-      launch(s,'up'); s.jump.arc=.8; s.signals.push('double');
-      return;
+      if(launch(s,'up')) {s.jump.arc=.8; s.signals.push('double');return;}
     }
     lose(s,r.water?'water':'edge');
   }
@@ -158,31 +212,51 @@
       s.height=4*j.arc*p*(1-p);
       if (j.age===HOP) {
         s.row=j.to; s.x=j.x; s.y=j.to; s.height=0; s.jump=null;
+        if(s.level.sections && r.ice && j.from===j.to) s.skid=Math.sign(j.x-j.start)*.059;
         if (s.row>s.furthest) {s.furthest=s.row; s.score+=active(s,5)?30:10;}
       }
-    } else s.x+=carry;
+    } else {
+      s.x+=carry;
+      // A short slide stays inside the landing square. The next input cancels it.
+      if(s.skid) {
+        s.x=clamp(s.x+s.skid,-EDGE,EDGE);
+        s.skid=abs(s.skid)<.002?0:s.skid*.82;
+      }
+    }
     events(s,old); collisions(s);
     if (s.reason || s.jump) return;
     const here=s.level.rows[s.row];
     footing(s,here);
     if (s.reason || s.jump) return;
     collect(s);
-    if (s.near && here.safe) {s.signals.push('near');s.near=false;}
+    if(here.plate && here.safe && s.x===here.plate && s.unlocked<=s.row) {
+      s.unlocked=s.row+1;s.plateTick=s.ticks;s.signals.push('plate');
+    }
+    if (s.near && here.safe) {
+      if(s.row>s.nearBank && s.row===s.furthest) {
+        s.nearBank=s.row;s.nearCount++;s.score+=50;s.signals.push('near');
+      }
+      s.near=false;
+    }
+    if(here.checkpoint>s.checkpoint) {
+      s.checkpoint=here.checkpoint;s.signals.push('checkpoint');
+    }
     if (here.belt) s.x=clamp(s.x,-4,4);
-    if (s.row===s.level.end && (s.level.goal===null || (s.level.goals||[s.level.goal]).includes(round(s.x)))) {
+    if (s.row===s.level.end && (!s.level.requireFish || s.fish===s.level.fishTotal) &&
+        (s.level.goal===null || (s.level.goals||[s.level.goal]).includes(round(s.x)))) {
       s.win=true;
-      s.score+=200+floor(s.level.limit-s.ticks/HZ)*5;
+      s.score+=200+(Number.isFinite(s.level.limit)?floor(s.level.limit-s.ticks/HZ)*5:0);
     }
   }
   function copy(s) {
-    return {...s,until:s.until.slice(),signals:[],burgers:s.burgers.map(b=>({...b}))};
+    return {...s,jump:s.jump&&{...s.jump},until:s.until.slice(),signals:[],burgers:s.burgers.map(b=>({...b}))};
   }
   function step(s,action,frames=HOP) {
     if (action && !launch(s,action)) return false;
     for(let i=0;i<frames && !s.reason && !s.win;i++) tick(s);
     return !s.reason;
   }
-  function cross(base,next,delay) {
+  function cross(base,next,delay,rhythm) {
     const probe=copy(base), moves=[];
     if(delay && !step(probe,null,delay)) return null;
     while(probe.row<next && !probe.reason && !probe.win) {
@@ -190,41 +264,57 @@
       else {
         moves.push('up');
         if(!step(probe,'up')) return null;
+        if(rhythm && probe.row<next && !probe.jump) {
+          if(!step(probe,null,rhythm))return null;
+          moves.push(rhythm);
+        }
       }
     }
     return !probe.reason && probe.row===next ? {probe,moves} : null;
   }
   // A constructive certificate. Search departures at safe banks and replay each
   // crossing at 60 Hz, including acceleration, drift, diving, power-ups and timers.
-  function route(level,start=0,withFish=false) {
-    let s=create(level,start);
+  function route(level,start=0,withFish=false,{delay=0,from=null,think=0,cadence=0,rhythm=0}={}) {
+    let s=from?copy(from):create(level,start);
     const path=[];
+    if(delay && !step(s,null,delay)) return null;
+    if(delay) path.push(delay);
+    function pause(frames) {
+      if(!frames)return true;
+      path.push(frames);return step(s,null,frames);
+    }
     function moveTo(x) {
       while(!s.win && abs(s.x-x)>.49) {
         const a=s.x<x?'right':'left';
         if (!step(s,a)) return false;
-        path.push(a);
+        path.push(a);if(!pause(cadence))return false;
       }
       return true;
     }
     while(!s.win && s.row<level.end) {
+      if(!pause(think))return null;
+      const bank=level.rows[s.row];
       const fish=level.items.find(it=>it.kind==='fish' && it.y===s.row);
-      if(withFish && fish && !moveTo(fish.x)) return null;
+      if((withFish||level.requireFish) && fish && !moveTo(fish.x)) return null;
+      if(bank.plate && s.unlocked<=s.row && !moveTo(bank.plate)) return null;
       let next=s.row+1;
       while(!level.rows[next].safe) next++;
       let best=null, cost=Infinity;
       for(const dx of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8,-8]) {
-        if (abs(s.x+dx)>EDGE || abs(dx)*HOP>=cost) continue;
+        const costX=abs(dx)*(HOP+cadence);
+        if (abs(s.x+dx)>EDGE || costX>=cost) continue;
         const base=copy(s), way=Array(abs(dx)).fill(dx<0?'left':'right');
-        if(!way.every(a=>step(base,a))) continue;
-        for(let wait=0;wait<=480 && wait+abs(dx)*HOP<cost;wait+=6) {
+        if(!way.every(a=>step(base,a,HOP+cadence))) continue;
+        const first=level.rows[s.row+1];
+        if(first.gap && abs(base.x-first.gap)>1 && !(first.shortcut && base.x===-first.gap)) continue;
+        for(let wait=0;wait<=480 && wait+costX<cost;wait+=6) {
           if (wait && !step(base,null,6)) break;
-          const crossing=cross(base,next,0);
+          const crossing=cross(base,next,0,rhythm);
           // Prefer a usable departure window over a single frame at the edge of a bumper.
-          if (crossing && cross(base,next,6) && cross(base,next,12)) {
+          if (crossing && cross(base,next,6,rhythm) && cross(base,next,12,rhythm)) {
             const {probe,moves}=crossing;
-            best={probe,way:[...way,...(wait?[wait]:[]),...moves]};
-            cost=wait+abs(dx)*HOP;break;
+            best={probe,way:[...way.flatMap(a=>cadence?[a,cadence]:[a]),...(wait?[wait]:[]),...moves]};
+            cost=wait+costX;break;
           }
         }
       }
@@ -232,7 +322,7 @@
       s=best.probe; path.push(...best.way);
     }
     if(!s.win && !moveTo(level.goals?.[0]??level.goal)) return null;
-    return s.win && (!withFish || s.fish===3) ? {path,ticks:s.ticks,fish:s.fish} : null;
+    return s.win && (!withFish || s.fish===(level.fishTotal||3)) ? {path,ticks:s.ticks,fish:s.fish} : null;
   }
   function generate(seed,section=0,start=0,daily=false) {
     for(let attempt=0;attempt<32;attempt++) {
@@ -244,7 +334,8 @@
     if (!route(fallback,start,true)) throw Error('Keine geprüfte Route');
     return fallback;
   }
-  const api={HZ,HOP,EDGE,actions,clamp,mod,travel,cycle,depth,center,warning,create,launch,tick,step,route,generate,active};
+  const api={HZ,HOP,EDGE,actions,clamp,mod,travel,cycle,depth,center,turn,signal,opening,passage,timed,
+    warning,create,revive,launch,tick,step,route,generate,active,missing};
   if (typeof module !== 'undefined') module.exports=api;
   else root.TedEngine=api;
 })(globalThis);

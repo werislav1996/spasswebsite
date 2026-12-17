@@ -69,6 +69,7 @@
   function enter(id, state) {
     UI.dismiss();
     stopInput();
+    accumulator = 0;
     slot = id;
     game = new Mining.Game(crypto.getRandomValues(new Uint32Array(1))[0], state);
     launch = state ? 0 : 1.65;
@@ -96,6 +97,7 @@
     if (!ready) await refresh();
     if (a === 'close') {
       UI.close();
+      if (game) UI.hud(game);
       return;
     }
     if (a === 'full') {
@@ -131,7 +133,11 @@
       return;
     }
     if (['newslot', 'import', 'copy'].includes(a) && UI.rows[i - 1]) {
-      UI.confirmSlot(i, 'do' + a, { newslot: 'Neue Expedition', import: 'Datei wählen', copy: 'Speichern' }[a]);
+      UI.confirmSlot(
+        i,
+        'do' + a,
+        { newslot: 'Neue Expedition', import: 'Datei wählen', copy: 'Speichern' }[a],
+      );
       return;
     }
     if (a === 'newslot' || a === 'donewslot') {
@@ -177,7 +183,7 @@
       return;
     }
     if (a === 'slots' && game) await persist();
-    if (['slots', 'manual', 'options', 'ores', 'stats', 'journal', 'rescueAsk'].includes(a)) {
+    if (['slots', 'manual', 'options', 'ores', 'stats', 'journal', 'rescueAsk', 'map'].includes(a)) {
       UI.open(a);
       return;
     }
@@ -191,6 +197,7 @@
     if (a === 'special' && !game.special()) UI.note('Impuls benötigt 50 Energie.');
     if (a === 'interact') game.interact();
     drain();
+    if (a === 'interact' || a === 'use') persist();
   }
   const run = (cmd) => action(cmd).catch((error) => UI.note(error.message));
   $('#import').addEventListener('change', async (e) => {
@@ -243,13 +250,15 @@
     const cmd =
       code === 'Escape'
         ? 'pause'
-        : code === 'KeyE'
-          ? 'interact'
-          : code === 'Space'
-            ? 'special'
-            : /^Digit[1-9]$/.test(code)
-              ? 'use:' + (+code.at(-1) - 1)
-              : null;
+        : code === 'KeyM'
+          ? 'map'
+          : code === 'KeyE'
+            ? 'interact'
+            : code === 'Space'
+              ? 'special'
+              : /^Digit[1-9]$/.test(code)
+                ? 'use:' + (+code.at(-1) - 1)
+                : null;
     if (!mapping[code] && !cmd) return;
     e.preventDefault();
     Sound.start();

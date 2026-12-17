@@ -3,6 +3,7 @@
   const Z = globalThis.Zoomies,
     $ = (id) => document.getElementById(id),
     canvas = $('stage'),
+    titleBrush = Z.brush($('sprint').getContext('2d')),
     b = Z.brush(canvas.getContext('2d', { alpha: false }));
   const clock = new Z.Clock(),
     sound = new Z.Sound(),
@@ -24,6 +25,7 @@
   const modeNames = {
     campaign: 'Kampagne',
     time: 'Zeitrennen',
+    damage: 'Schadensjagd',
     endless: 'Endlos-Zoomies',
     rush: 'Boss-Rush',
     training: 'Training',
@@ -34,7 +36,16 @@
   } catch {}
   const coarse = matchMedia('(pointer:coarse)'),
     save = Z.read(storage, matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const clockText = (s) => Math.floor(s / 60) + ':' + String((s % 60).toFixed(2)).padStart(5, '0');
+  const clockText = (s) => {
+    const ticks = Math.round(s * 100);
+    return (
+      String(Math.floor(ticks / 6000)).padStart(2, '0') +
+      ':' +
+      ((ticks % 6000) / 100).toFixed(2).padStart(5, '0')
+    );
+  };
+  const digits = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, "'");
+  const francs = (n) => 'CHF ' + digits(n);
   const number = (id) => 1 + (id >> 2) + '–' + (1 + (id % 4));
   const rank = (n) => '🐾'.repeat(n);
   const btn = (id, label, hot = false) =>
@@ -50,6 +61,7 @@
     last = 0,
     rush = [],
     rushTime = 0,
+    rushStats,
     previousPad = {},
     filmBeat = -1,
     finishResult;
@@ -62,6 +74,7 @@
     sound.setMusic(save.music);
     sound.setEffects(save.effects);
     document.body.classList.toggle('touch', save.touch || coarse.matches);
+    document.body.classList.toggle('still', !!save.reduced);
   }
   function persist() {
     if (!Z.write(storage, save)) warning();
@@ -73,10 +86,11 @@
   function resize() {
     W = innerWidth;
     H = innerHeight;
-    const d = Math.min(devicePixelRatio || 1, 2);
+    // Keep the playfield on a consistent arcade pixel grid, with crisp DOM type.
+    const d = Math.min(devicePixelRatio || 1, 1.5, 864 / W, 960 / H);
     canvas.width = Math.round(W * d);
     canvas.height = Math.round(H * d);
-    b.c.setTransform(d, 0, 0, d, 0, 0);
+    b.c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
     b.c.lineJoin = b.c.lineCap = 'round';
   }
   function release() {
@@ -126,6 +140,7 @@
       'Steuerung & Optionen',
       '<p>A / D oder Pfeiltasten zum Laufen. Leertaste zum Springen, für hohe Sprünge halten. S oder ↓ zum Rollen. Shift für Dash, E für Zoomies, Esc für Pause.</p>' +
         '<p>Für einen Sprint im Stand ducken und Sprung halten. Zum Start loslassen. An der Leine Sprung halten und zum Absprung lösen.</p>' +
+        '<p>An der Gabelung mit Dash nach oben, im Lauf zum Katapult oder mit einer Rolle ins Versteck. Ein Goldfischli schützt vor einem Treffer und öffnet den Bonustunnel. Ein Looping ohne Patzer öffnet ihn ebenfalls.</p>' +
         '<p>Gamepad mit Steuerkreuz oder Stick, A für Sprung, B für Rolle, X für Dash, Y für Zoomies und Start für Pause.</p>' +
         Object.entries(fields)
           .map(
@@ -153,12 +168,46 @@
   function unlockedBosses() {
     return Z.levels.filter((l) => l.id % 4 === 3 && l.id <= save.unlocked);
   }
+  function closet() {
+    const handlers = { back: home };
+    const rows = Z.wardrobe(save).map(([name, open, goal], i) => {
+      handlers['skin' + i] = () => {
+        save.skin = i;
+        persist();
+        closet();
+      };
+      return (
+        '<button class="coat" id="skin' +
+        i +
+        '" ' +
+        (open ? '' : 'disabled') +
+        '><canvas width="128" height="72" aria-hidden="true"></canvas><span>' +
+        name +
+        '<small>' +
+        (i === save.skin ? 'Aktiv' : open ? 'Auswählen' : goal) +
+        '</small></span></button>'
+      );
+    });
+    dialog('Teds Fell', rows.join('') + btn('back', 'Hauptmenü'), handlers);
+    $('dialog')
+      .querySelectorAll('canvas')
+      .forEach((el, i) =>
+        Z.ted(
+          Z.brush(el.getContext('2d')),
+          { x: 68, y: 61, angle: 0, v: 0, steps: 0, idle: 0, rail: true, face: 1 },
+          1,
+          1.1,
+          i,
+        ),
+      );
+  }
   function modes() {
     const count = unlockedBosses().length;
     dialog(
       'Spielmodi',
       btn('campaign', 'Kampagne', true) +
         btn('trial', 'Zeitrennen<small>Gegen deine persönliche Bestzeit</small>') +
+        btn('damage', 'Schadensjagd<small>Wie teuer wird Teds Ausflug?</small>') +
         btn('endless', 'Endlos-Zoomies<small>Bestweite · ' + save.endless + ' m</small>') +
         '<button id="rush" ' +
         (!count ? 'disabled' : '') +
@@ -170,10 +219,12 @@
       {
         campaign: () => select('campaign'),
         trial: () => select('time'),
+        damage: () => select('damage'),
         endless: () => start(0, 'endless'),
         rush: () => {
           rush = unlockedBosses().map((l) => l.id);
           rushTime = 0;
+          rushStats = { fish: 0, gold: 0, damage: 0, points: 0, peak: 0, bill: {} };
           start(rush.shift(), 'rush');
         },
         training: () => start(-1, 'training'),
@@ -188,6 +239,7 @@
         prev: () => select(mode, (world + 7) % 8),
         next: () => select(mode, (world + 1) % 8),
       };
+    const theme = Z.worlds[world];
     let content =
       '<div class="row">' +
       btn('prev', 'Vorige') +
@@ -198,12 +250,51 @@
       '</div><h2>' +
       Z.worlds[world].name +
       '</h2>';
+    const nodes = Z.worlds.map((v, i) => {
+      handlers['world' + i] = () => select(mode, i);
+      return (
+        '<button title="' +
+        v.name +
+        '" aria-label="Welt ' +
+        (i + 1) +
+        ' · ' +
+        v.name +
+        '" id="world' +
+        i +
+        '" class="' +
+        (i === world ? 'current' : i * 4 > save.unlocked ? 'closed' : '') +
+        '" style="--alt:' +
+        [29, 53, 36, 62, 48, 25, 43, 65][i] +
+        '%">' +
+        (i + 1) +
+        '</button>'
+      );
+    });
+    content +=
+      '<div class="atlas" style="--edge:' +
+      theme.accent +
+      ';background-image:linear-gradient(#13103938,#050b235e),url(worlds' +
+      (world >> 2) +
+      '.webp);background-position:' +
+      (world % 2) * 100 +
+      '% ' +
+      ((world >> 1) % 2) * 100 +
+      '%">' +
+      '<svg viewBox="0 0 800 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="50,29 150,53 250,36 350,62 450,48 550,25 650,43 750,65"/></svg>' +
+      nodes.join('') +
+      '</div>';
     for (const l of items) {
       const e = save.entries[l.id],
         locked = l.id > save.unlocked;
       const label = locked
         ? 'Noch gesperrt'
-        : (e?.[mode] ? clockText(e[mode]) : 'Keine Zeit') +
+        : (mode === 'damage'
+            ? francs(e?.damage || 0) + ' / ' + digits(l.damageGoal)
+            : (e?.[mode] ? clockText(e[mode]) : 'Keine Zeit') +
+              (e?.classic?.[mode] ? ' · Früher ' + clockText(e.classic[mode]) : '')) +
+          ((mode === 'damage' ? e?.chaosMedal : e?.medal)
+            ? ' · ' + Z.medals[mode === 'damage' ? e.chaosMedal : e.medal]
+            : '') +
           (e?.photo ? ' · Foto' : '') +
           (e?.yarn ? ' · Wolle' : '');
       content +=
@@ -224,7 +315,16 @@
     }
     dialog(modeNames[mode], content + btn('back', 'Spielmodi'), handlers, modes);
   }
-  function challenge(l) {
+  function challenge(l, mode = 'campaign') {
+    if (mode === 'damage')
+      return (
+        'Ramme Möbel und Geschirr. Rolle unter dem Bonustunnel durch.<br>Bronze ' +
+        francs(l.damageGoal) +
+        ' · Silber ' +
+        francs(Math.ceil(l.damageGoal * 1.15)) +
+        ' · Gold ' +
+        francs(Math.ceil(l.damageGoal * 1.38))
+      );
     const [name, n] = l.challenge;
     return (
       'Ziel erreichen · Unter ' +
@@ -244,8 +344,14 @@
         ' · ' +
         Z.worlds[l.world].name +
         '</p><p>' +
-        challenge(l) +
+        challenge(l, mode) +
         '</p>' +
+        '<p class="hint">' +
+        Z.shortcuts[l.world] +
+        ' · Dash für oben, Rolle fürs Versteck</p>' +
+        (mode !== 'damage'
+          ? '<p>Gold für die Richtzeit mit Goldfischli, ohne Treffer, Absturz oder Neustart.</p>'
+          : '') +
         (id % 4 === 3 ? '<h2>' + Z.worlds[l.world].boss + '</h2><p>' + Z.worlds[l.world].tip + '</p>' : '') +
         btn('go', 'Los!', true) +
         btn('back', 'Levelwahl'),
@@ -260,7 +366,23 @@
   function event(name, data, race) {
     sound.cue(name);
     const { p, time } = race;
-    if (['fish', 'c', 'n', 'break', 'hurt', 'target', 'zoom', 'bounce', 'finish', 'loop'].includes(name))
+    if (
+      [
+        'fish',
+        'gold',
+        'bonus',
+        'guard',
+        'c',
+        'n',
+        'break',
+        'hurt',
+        'target',
+        'zoom',
+        'bounce',
+        'finish',
+        'loop',
+      ].includes(name)
+    )
       fx.burst(
         p.x,
         p.y - 24,
@@ -275,6 +397,10 @@
       cam = {};
       notice(data + ' · Neustart', 1.65);
     }
+    if (name === 'damage') notice(data.label + '  +' + francs(data.value), 0.85);
+    if (name === 'gold') notice('Goldfischli · Schutz aktiv');
+    if (name === 'guard') notice('Geschützt! Fischli behalten');
+    if (name === 'bonus') notice('Bonus · Dosenexpress!');
     if (name === 'zoom') notice('Ted hat die Zoomies!', 1.8);
     if (name === 'ready') notice('Zoomies bereit · E');
     if (name === 'check') notice('Checkpoint', 0.86);
@@ -291,12 +417,13 @@
       screen('finish');
       sound.pause(false);
     }
-    const lines = Z.lines[name];
-    if (lines && save.voices && time >= nextLine && !race.boss) {
-      const n = counters[name] ?? (race.level.id + 1) % lines.length;
+    const key = name === 'damage' ? data.name : name;
+    const lines = Z.lines[key];
+    if (lines && save.voices && time >= nextLine && (!race.boss || race.boss.won)) {
+      const n = counters[key] ?? (race.level.id + 1) % lines.length;
       const line = lines[n],
         who = { T: 'ted', M: 'martin', D: 'diana', L: 'lara' }[line[0]];
-      counters[name] = (n + 1) % lines.length;
+      counters[key] = (n + 1) % lines.length;
       $('speech').firstElementChild.src = '../assets/cast/' + who + '.webp';
       $('speech').lastElementChild.textContent = line.slice(1);
       messageUntil = time + 2.32;
@@ -311,6 +438,7 @@
     const l = id === -1 ? Z.training : Z.levels[id];
     const level = mode === 'rush' ? { ...l, score: 'B90 ! boss' } : l;
     m = new Z.Race(level, mode, event);
+    m.skin = save.skin;
     cam = {};
     fx = new Z.Effects();
     ghost = mode === 'time' ? Z.ghost(storage, save, id) : null;
@@ -321,10 +449,17 @@
     $('level').textContent =
       (id >= 0 && mode !== 'endless' ? number(id) + ' · ' : '') +
       (mode === 'endless' ? modeNames.endless : l.name);
-    notice(
-      mode === 'training' ? 'Laufen · Rollen · Springen' : mode === 'rush' ? m.map.theme.tip : l.name,
-      2.05,
-    );
+    const card = $('introCard');
+    card.firstElementChild.textContent =
+      mode === 'damage'
+        ? francs(l.damageGoal) + ' · Schadensjagd'
+        : mode === 'rush'
+          ? m.map.theme.boss
+          : modeNames[mode] + ' · ' + m.map.theme.name;
+    card.lastElementChild.textContent =
+      mode === 'rush' ? m.map.theme.tip : mode === 'endless' ? 'Kein Ende in Sicht' : l.name;
+    card.style.setProperty('--edge', m.map.theme.accent);
+    notice('', 0);
     screen(id === 0 && mode === 'campaign' ? 'intro' : 'play');
     updateHud();
   }
@@ -344,7 +479,7 @@
       '<h2>' +
         m.level.name +
         '</h2><p>' +
-        challenge(m.level) +
+        challenge(m.level, m.mode) +
         '</p>' +
         btn('resume', 'Weiter', true) +
         btn('retry', 'Neu starten') +
@@ -354,11 +489,39 @@
       resume,
     );
   }
+  function receipt(race, seconds) {
+    const { fish, gold, points, damage, bill, peak } = race;
+    const item = (title, value) => '<div><span>' + title + '</span><b>' + value + '</b></div>';
+    const lines = Object.entries(bill)
+      .map(([name, n]) => n + ' × ' + name)
+      .join(' · ');
+    return (
+      '<div class="receipt">' +
+      item('Streckenzeit', clockText(seconds)) +
+      item('Gesammelte Fischli', fish + ' · ' + gold + ' Gold') +
+      item('Höchsttempo', Math.round(peak / 10) + ' km/h') +
+      item('Punkte', digits(points)) +
+      item('Sachschaden', francs(damage)) +
+      item('Martin informiert', damage ? 'Ja' : 'Nein') +
+      '</div>' +
+      (lines ? '<p class="inventory">' + lines + '</p>' : '') +
+      (finishResult.unlocked.length ? '<h2>Neu · ' + finishResult.unlocked.join(' & ') + '</h2>' : '') +
+      (finishResult.ghostFailed ? '<p>Geist konnte nicht gespeichert werden.</p>' : '')
+    );
+  }
+  function award() {
+    const r = Z.rating(m);
+    if (!['campaign', 'damage', 'time'].includes(m.mode)) return '';
+    const medal = r.medal ? Z.medals[r.medal] : 'Ziel verfehlt · ' + francs(m.level.damageGoal);
+    return '<h2 class="medal">' + medal + (r.clean ? ' · Fehlerfrei +5’000' : '') + '</h2>';
+  }
   function credits() {
-    const entries = save.entries.filter((e) => e?.campaign);
+    const entries = save.entries.filter((e) => e?.campaign || e?.classic?.campaign);
     dialog(
       '03:24 Uhr',
       '<h2>Sieben ganz normale Minuten im Leben eines Katers.</h2>' +
+        award() +
+        receipt(m, m.time) +
         '<p>' +
         entries.length +
         '/32 Level · ' +
@@ -367,8 +530,8 @@
         entries.filter((e) => e.photo).length +
         ' Fotos · ' +
         entries.filter((e) => e.yarn).length +
-        ' Wollknäuel<br>Summe der Bestzeiten · ' +
-        clockText(entries.reduce((a, e) => a + e.campaign, 0)) +
+        ' Wollknäuel<br>Bestzeiten der neuen Strecken · ' +
+        clockText(entries.reduce((a, e) => a + (e.campaign || 0), 0)) +
         '</p>' +
         '<p>Mit Ted als Naturgewalt, Martin als Frühaufsteher wider Willen, Diana am Steuer und Lara an der letzten Tür.</p><h2>Nassfutter Studios</h2>' +
         btn('back', 'Hauptmenü', true),
@@ -386,6 +549,9 @@
     }
     if (mode === 'rush') {
       rushTime += m.time;
+      for (const key of ['damage', 'points', 'fish', 'gold']) rushStats[key] += m[key];
+      rushStats.peak = Math.max(rushStats.peak, m.peak);
+      for (const [name, n] of Object.entries(m.bill)) rushStats.bill[name] = (rushStats.bill[name] || 0) + n;
       if (rush.length) {
         start(rush.shift(), 'rush');
         return;
@@ -394,23 +560,24 @@
     const advance = mode === 'campaign' && id < 31;
     dialog(
       mode === 'training' ? 'Training geschafft' : mode === 'rush' ? 'Alle erwischt!' : 'Im Ziel!',
-      '<h2>' +
-        clockText(mode === 'rush' ? rushTime : m.time) +
-        (finishResult.record ? ' · Bestzeit!' : '') +
-        '</h2>' +
+      award() +
+        (finishResult.record
+          ? '<h2>' + (mode === 'damage' ? 'Neuer Sachrekord!' : 'Bestzeit!') + '</h2>'
+          : '') +
+        (mode === 'rush' ? receipt(rushStats, rushTime) : receipt(m, m.time)) +
         (mode === 'campaign'
           ? '<h2>' + rank(r.paws) + '</h2><p>' + challenge(m.level) + '<br>' + r.type + ' · ' + r.n + '</p>'
           : '') +
-        '<p>' +
-        m.fish +
-        ' Fischlis · ' +
-        m.cans +
-        ' Dosen · ' +
-        m.letters.filter(Boolean).length +
-        '/4 Buchstaben' +
-        (m.photo ? ' · Foto' : '') +
-        (m.yarn ? ' · Wolle' : '') +
-        '</p>' +
+        (mode === 'rush'
+          ? ''
+          : '<p>' +
+            m.cans +
+            ' Dosen · ' +
+            m.letters.filter(Boolean).length +
+            '/4 Buchstaben' +
+            (m.photo ? ' · Foto' : '') +
+            (m.yarn ? ' · Wolle' : '') +
+            '</p>') +
         (advance ? btn('next', 'Nächstes Level', true) : '') +
         (mode !== 'rush' ? btn('retry', 'Noch einmal') : '') +
         btn('back', 'Hauptmenü'),
@@ -432,6 +599,13 @@
     label('time', m.mode === 'endless' ? Math.floor(p.x / 10) + ' m' : clockText(m.time));
     label('speed', Math.round(Math.abs(p.v) * 0.1) + ' km/h');
     label('fish', 'Fischli ' + m.fish);
+    label('gold', (m.shield ? '◆ ' : '◇ ') + m.gold);
+    label('peak', 'Max ' + Math.round(m.peak / 10) + ' km/h');
+    label('score', digits(m.points) + ' Pkt.');
+    label('cost', francs(m.damage) + (m.mode === 'damage' ? ' / ' + digits(m.level.damageGoal) : ''));
+    $('introCard').hidden = m.time > 1.85;
+    $('introCard').style.opacity = save.reduced ? 1 : Z.clamp((1.85 - m.time) * 3, 0, 1);
+    $('introCard').style.marginLeft = save.reduced ? '0' : -60 * Math.max(0, 1 - 4 * m.time) ** 2 + 'vw';
     label('cans', 'Dose ' + m.cans);
     label('letters', m.letters.map((v, i) => (v ? 'ZOOM'[i] : '·')).join(''));
     bar($('route').firstElementChild, m.mode === 'endless' ? p.x / map.x : p.x / map.goal);
@@ -446,7 +620,7 @@
           : 'Zoomies ' + Math.floor(m.meter) + '%',
     );
     document.querySelector('[data-key=zoom]').classList.toggle('ready', m.meter >= 100);
-    $('speech').hidden = m.time >= messageUntil || !save.voices;
+    $('speech').hidden = m.time >= messageUntil || !save.voices || m.time < 1.85 || (boss && !boss.won);
     if (m.time > until) label('notice', '');
     const active = boss && !boss.won;
     label(
@@ -457,8 +631,8 @@
             (m.level.world === 5
               ? (boss.deadline - m.time + boss.start).toFixed(1) + ' s'
               : [0, 1, 3, 6].includes(m.level.world)
-                ? Math.round((p.x - boss.x) / 10) + ' m'
-                : boss.count + ' / 3')
+                ? Math.round((p.x - m.bossPose().front) / 10) + ' m'
+                : (m.level.world === 7 ? boss.damage : boss.count) + ' / 3')
         : '',
     );
   }
@@ -515,7 +689,9 @@
     last = now;
     const gp = poll();
     stageTime += dt;
-    if (state === 'intro' || state === 'ending') {
+    if (state === 'home') {
+      Z.titleRun(titleBrush, stageTime, save.skin, save.reduced);
+    } else if (state === 'intro' || state === 'ending') {
       const end = state === 'ending';
       if (!end) {
         const beat = stageTime < 1.25 ? 0 : stageTime < 2.4 ? 1 : stageTime < 4.2 ? 2 : 3;
@@ -524,14 +700,14 @@
           filmBeat = beat;
         }
       }
-      Z.film(b, W, H, stageTime, end);
+      Z.film(b, W, H, stageTime, end, save.skin, save.reduced);
       if (stageTime > (end ? 7.3 : 5.95)) skip();
     } else if (state === 'play' || state === 'finish') {
       if (state === 'play') {
         clock.advance(dt, () => {
           if (state === 'play') m.tick(input(gp));
         });
-        sound.step(m.p);
+        sound.step(m.p, m.boss);
         updateHud();
       }
       Z.camera(m.p, cam, dt, W / H, save.reduced);
@@ -544,6 +720,7 @@
   $('modes').onclick = modes;
   $('levels').onclick = () => select('campaign');
   $('settings').onclick = () => options(home);
+  $('closet').onclick = closet;
   $('skip').onclick = skip;
   $('pause').onclick = pause;
   $('full').hidden = !document.fullscreenEnabled;

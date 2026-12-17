@@ -1,9 +1,9 @@
+import { indexTerrain, clamp, distance, inside, floor, blocked } from './terrain.js';
+export { clamp, distance, inside, floor, blocked } from './terrain.js';
+import { companion } from './companion.js';
 import { layout } from './expedition.js';
 import { use, solve } from './puzzles.js';
 
-export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const inside = (o, x, z, r = 0) => Math.abs(o.x - x) < o.w / 2 + r && Math.abs(o.z - z) < o.d / 2 + r;
 const point = (x, z, y = 0) => ({ x, z, y });
 const fresh = (x, z) => ({
   ...point(x, z),
@@ -35,7 +35,7 @@ const newLock = () => ({
   help: 0,
   water: 0,
   called: false,
-  catTime: 0,
+  through: false,
   gate: 0,
 });
 export function start(id, old) {
@@ -49,8 +49,8 @@ export function start(id, old) {
     found: [],
     areas: [],
     locks: layout(id).locks.map(newLock),
-    small: old?.small ?? 3,
-    big: old?.big ?? 1,
+    small: Math.max(1, old?.small ?? 3),
+    big: Math.max(1, old?.big ?? 1),
     used: 0,
     ted: { ...point(id ? 1 : -3, id ? 2 : 18, id ? 0 : 0.75), yaw: 0, sleep: !id, wait: 0 },
     fallen: {},
@@ -66,22 +66,35 @@ export function start(id, old) {
 }
 export function enter(g, s) {
   g.s = s;
+  // Older slots may contain an active call, an interrupted jump or no command.
+  s.ted.mode ??= 'follow';
+  g.nav = {};
+  s.bonus ??= false;
+  s.ted.idle ??= 0;
   g.level = layout(s.id);
   g.shot = g.pick = g.near = null;
   g.notice = null;
   const l = g.level;
   for (const q of l.locks)
-    if (q.kind === 'block') {
+    if (['block', 'duet'].includes(q.kind)) {
       q.solid = { x: q.x + s.locks[q.k].dial, z: q.z, top: 1.5, base: 0, w: 1.48, d: 1.48, type: 'block' };
       l.walls.push(q.solid);
     }
   if (!l.id) for (const [i, b] of l.walls.filter((b) => b.top === 2.6).entries()) b.flag = i;
+  indexTerrain(l);
   sync(g, 0);
 }
 export function available(g, o) {
   const { s } = g,
     a = s.locks[o.k];
   switch (o.kind) {
+    case 'panel':
+      return !s.bonus;
+    case 'cache':
+      return !s.cache;
+    case 'cat':
+      return !a.done && !a.pressed && !a.called;
+    case 'key':
     case 'cog':
     case 'half':
     case 'half2':
@@ -116,14 +129,14 @@ function sync(g, dt) {
     p = s.p;
   for (const b of l.gates) {
     const a = s.locks[b.k];
-    if (a?.time > 0) {
+    if (!b.side && a?.time > 0) {
       if (p.z > b.z + 0.55) {
         a.time = 0;
         solve(g, b.k);
         s.check = [b.x, b.z + 1.2];
       } else if (!inside(b, p.x, p.z, 0.5)) a.time = Math.max(0, a.time - dt);
     }
-    const open = b.k === -1 ? s.secret : a.done || a.time > 0;
+    const open = b.k === -2 ? s.bonus : b.k === -1 ? s.secret : a.done || (!b.side && a.time > 0);
     b.lift = clamp((b.lift ?? (open ? 1 : 0)) + (open ? dt * 2 : -dt * 2), 0, 1);
     b.base = b.lift * 4;
     b.top = b.base + 4;
@@ -131,6 +144,12 @@ function sync(g, dt) {
   for (const pool of l.pools) {
     const q = l.locks[pool.k],
       a = s.locks[pool.k];
+    if (pool.k === -3) {
+      // The tidal basin fills from below. The west/east banks and two ladders remain usable.
+      const wave = clamp(((s.surge || 0) - 1.8) / 11, 0, 1);
+      pool.y = pool.low + (pool.high - pool.low) * wave;
+      continue;
+    }
     if (!q) {
       pool.y = pool.low;
       continue;
@@ -166,15 +185,6 @@ function sync(g, dt) {
     }
   for (const q of l.locks) if (q.solid) q.solid.x = q.x + s.locks[q.k].dial;
 }
-export function floor(l, x, z, y, r = 0.21) {
-  let best = null;
-  for (const b of l.walls)
-    if (!b.disabled && b.top <= y + 0.035 && inside(b, x, z, r) && (!best || b.top > best.top)) best = b;
-  return best;
-}
-export function blocked(l, x, z, y, h = 1.78, r = 0.32) {
-  return l.walls.some((b) => !b.disabled && b.top > y + 0.035 && b.base < y + h && inside(b, x, z, r));
-}
 function lineClear(l, p, o) {
   for (let t = 0.1; t < 0.96; t += 0.1)
     if (blocked(l, p.x + (o.x - p.x) * t, p.z + (o.z - p.z) * t, p.y + 0.69, 0.1, 0.01)) return false;
@@ -197,15 +207,25 @@ export function nearby(g) {
   }
   for (const c of l.climbs) {
     const d = distance(p, c);
-    if (d < Math.min(1.36, best) && p.y >= c.base - 0.5 && p.y <= c.top + 0.3)
+    if (
+      d < Math.min(1.36, best) &&
+      p.y >= c.base - 0.5 &&
+      p.y <= c.top + 0.3 &&
+      !blocked(l, c.x, c.z - (c.side || 1) * 0.37, Math.max(c.base, p.y), 1.72, 0.3)
+    ) {
+      best = d;
       near = { kind: 'climb', ref: c };
+    }
   }
   return near;
 }
 function beginClimb(g, c) {
   const p = g.s.p,
     side = c.side || 1;
-  p.climb = { ...c, side };
+  p.climb = { ...c, side, from: { x: p.x, z: p.z, y: p.y }, align: 0 };
+  p.jumpDir = null;
+  p.crawl = false;
+  p.action = 0;
   p.ground = false;
   p.swim = p.dive = false;
   p.yaw = side === 1 ? 0 : Math.PI;
@@ -232,7 +252,7 @@ function grab(g, down = false, automatic = false) {
       const along = axis === 'x' ? 'z' : 'x',
         size = axis === 'x' ? b.w : b.d,
         half = (axis === 'x' ? b.d : b.w) / 2;
-      if (Math.abs(p[along] - b[along]) > half - 0.14) continue;
+      if (Math.abs(p[along] - b[along]) > half - 0.27 || b.type === 'roof') continue;
       for (const sign of [-1, 1]) {
         const edge = b[axis] - (sign * size) / 2,
           d = (edge - p[axis]) * sign;
@@ -254,6 +274,7 @@ function grab(g, down = false, automatic = false) {
           min: b[along] - half + 0.28,
           max: b[along] + half - 0.28,
           d,
+          fragile: b.type === 'break' ? b.j : null,
         });
       }
     }
@@ -261,6 +282,9 @@ function grab(g, down = false, automatic = false) {
   const h = candidates.sort((a, b) => a.d - b.d)[0];
   if (!h) return;
   p.hang = h;
+  p.action = 0;
+  p.jumpDir = null;
+  p.crawl = false;
   p.ground = p.swim = p.dive = false;
   p.vx = p.vz = p.vy = 0;
   p.yaw = h.axis === 'x' ? (h.sign * Math.PI) / 2 : h.sign === 1 ? 0 : Math.PI;
@@ -268,17 +292,40 @@ function grab(g, down = false, automatic = false) {
   p.y = h.top - 1.9;
   g.sound('clink');
 }
-function pull(p, h) {
+function pull(g, h) {
+  const p = g.s.p;
+  const x = h.axis === 'x' ? h.edge + h.sign * 0.55 : p.x;
+  const z = h.axis === 'z' ? h.edge + h.sign * 0.55 : p.z;
+  if (
+    blocked(g.level, x, z, h.top) ||
+    blocked(g.level, p.x, p.z, h.top) ||
+    Math.abs((floor(g.level, x, z, h.top)?.top ?? -100) - h.top) > 0.05
+  ) {
+    g.say('Hier ist kein Platz zum Hochziehen.');
+    return;
+  }
   p.pull = { h, at: p[h.axis], y: p.y, t: 0 };
   p.hang = p.climb = null;
 }
 function climbStep(g, i, dt) {
   const p = g.s.p,
     l = g.level;
+  const grip = p.pull?.h || p.hang;
+  if (grip?.fragile != null && g.s.fallen[grip.fragile] > 1.55) {
+    p.hang = p.pull = null;
+    p.wait = 0.4;
+    p.vy = -1;
+    return 'fall';
+  }
   if (p.pull) {
     const m = p.pull,
       h = m.h,
       t = (m.t = Math.min(1, m.t + dt * 1.65));
+    if (blocked(l, p.x, p.z, p.y, 1.72, 0.28)) {
+      p.pull = null;
+      p.wait = 0.4;
+      return 'fall';
+    }
     p.y = m.y + (h.top - m.y) * Math.sin((Math.min(1, t / 0.7) * Math.PI) / 2);
     p[h.axis] = m.at + (h.edge + h.sign * 0.55 - m.at) * clamp((t - 0.7) / 0.3, 0, 1);
     if (t >= 1) {
@@ -300,19 +347,28 @@ function climbStep(g, i, dt) {
     const old = p[h.along];
     p[h.along] = clamp(old + i.x * dir * dt * 2.15, h.min, h.max);
     if (blocked(l, p.x, p.z, p.y)) p[h.along] = old;
-    if (i.jump || (i.y > 0.5 && i.hit)) pull(p, h);
+    if (i.jump || (i.y > 0.5 && i.hit)) pull(g, h);
     return i.x ? 'shimmy' : 'hang';
   }
   const c = p.climb;
-  p.x += (c.x - p.x) * Math.min(1, dt * 14);
-  p.z += (c.z - c.side * 0.36 - p.z) * Math.min(1, dt * 14);
-  p.y = clamp(p.y + i.y * dt * 2.75, c.base, c.top);
+  if (c.from && c.align < 1) {
+    const u = (c.align = Math.min(1, c.align + dt * 7.5));
+    const k = u * u * (3 - 2 * u);
+    p.x = c.from.x + (c.x - c.from.x) * k;
+    p.z = c.from.z + (c.z - c.side * 0.37 - c.from.z) * k;
+    if (u < 1) return c.type;
+  } else {
+    p.x = c.x;
+    p.z = c.z - c.side * 0.37;
+  }
+  const ny = clamp(p.y + i.y * dt * 2.95, c.base, c.top);
+  if (!blocked(l, p.x, p.z, ny, 1.72, 0.3)) p.y = ny;
   if (i.y < 0 && p.y === c.base) {
     p.climb = null;
     p.wait = 0.25;
-    p.ground = true;
+    p.ground = !!floor(l, p.x, p.z, p.y);
   } else if (p.y >= c.top - 0.7 && (i.y > 0 || i.jump))
-    pull(p, { axis: 'z', edge: c.z, sign: c.side, top: c.top });
+    pull(g, { axis: 'z', edge: c.z, sign: c.side, top: c.top });
   return c.type;
 }
 function locomotion(g, i, dt) {
@@ -320,16 +376,26 @@ function locomotion(g, i, dt) {
     p = s.p;
   p.wait = Math.max(0, p.wait - dt);
   p.flash = Math.max(0, p.flash - dt);
-  if (p.hang || p.pull || p.climb) return climbStep(g, i, dt);
+  if (p.hp <= 0) {
+    recover(g);
+    return 'startled';
+  }
   const pool = l.pools.find((b) => inside(b, p.x, p.z)),
     water = pool?.y ?? -20;
+  if (p.hang || p.pull || p.climb) {
+    p.dive = p.y + 1.47 < water;
+    p.air = clamp(p.air + dt * (p.dive ? -5.5 : 22), 0, 100);
+    if (!p.air) hurt(g, 18);
+    return climbStep(g, i, dt);
+  }
   const dive = i.crouch || i.sink;
   p.swim =
     !!pool && p.vy < 4.1 && p.y <= water - 0.76 && water - (floor(l, p.x, p.z, water)?.top ?? -10) > 0.82;
   p.dive = p.swim && p.y < water - 1.47;
   p.air = clamp(p.air + dt * (p.dive ? -5.5 : 22), 0, 100);
   if (!p.air) hurt(g, 18);
-  if (i.hit && g.near) {
+  p.roll = Math.max(0, (p.roll || 0) - dt);
+  if (i.hit && g.near && !p.roll) {
     if (g.near.kind === 'climb') {
       beginClimb(g, g.near.ref);
       return p.climb.type;
@@ -356,16 +422,38 @@ function locomotion(g, i, dt) {
     !p.swim &&
     (i.crouch || (blocked(l, p.x, p.z, p.y, 1.76, 0.29) && !blocked(l, p.x, p.z, p.y, 0.85, 0.29)));
   const h = p.crawl ? 0.85 : p.swim ? 0.8 : 1.76;
-  const speed = p.swim ? 4.1 : p.crawl ? 1.75 : i.slow ? 1.85 : i.run ? 7.3 : 4.85;
+  if (i.roll && p.ground && !p.crawl && !p.swim && !p.roll && !p.wait) {
+    p.roll = 0.48;
+    p.wait = 0.83;
+    p.rollYaw = moving ? Math.atan2(x, z) : p.yaw;
+    p.action = 0;
+    g.sound('step1');
+  }
+  if (p.roll) {
+    p.yaw = p.rollYaw;
+    x = Math.sin(p.yaw);
+    z = Math.cos(p.yaw);
+  }
+  const speed = p.roll ? 7.6 : p.swim ? 4.1 : p.crawl ? 1.75 : i.slow ? 1.85 : i.run ? 7.3 : 4.85;
   if (moving && !p.jumpDir)
     p.yaw +=
       Math.atan2(Math.sin(Math.atan2(x, z) - p.yaw), Math.cos(Math.atan2(x, z) - p.yaw)) *
       Math.min(1, dt * 15);
-  const alpha = 1 - Math.exp(-dt * (p.ground ? 21 : p.swim ? 9 : 8));
+  const alpha = 1 - Math.exp(-dt * (p.ground ? 21 : p.swim ? 9 : p.long ? 2.3 : 8));
   p.vx += (speed * x - p.vx) * alpha;
   p.vz += (speed * z - p.vz) * alpha;
   p.grace = p.ground ? 0.105 : p.grace - dt;
-  if (i.jump && p.grace > 0 && !p.swim && !p.crawl) {
+  if (i.jump && !p.roll) p.buffer = 0.105;
+  else p.buffer = Math.max(0, (p.buffer || 0) - dt);
+  if (p.buffer && p.grace > 0 && !p.swim && !p.crawl && !p.roll) {
+    p.buffer = 0;
+    p.action = 0;
+    const runUp = i.run && Math.hypot(p.vx, p.vz) > 6.15 && x * p.vx + z * p.vz > 5.9;
+    if (runUp) {
+      p.vx = x * 8.5;
+      p.vz = z * 8.5;
+    }
+    p.long = runUp;
     p.vy = 7.85;
     p.ground = false;
     p.grace = 0;
@@ -408,17 +496,21 @@ function locomotion(g, i, dt) {
   if (b && p.vy <= 0 && p.y <= b.top + 0.035) {
     if (!p.ground && p.vy < -5 && !p.swim) {
       if (p.vy < -14) hurt(g, 28);
-      g.pose(i.run ? 'roll' : 'land', i.run ? 0.48 : 0.2);
+      g.pose(i.run && p.vy < -10 ? 'roll' : 'land', i.run && p.vy < -10 ? 0.48 : 0.2);
       g.sound('step1');
     }
     p.y = b.top;
     p.ground = true;
     p.vy = 0;
     p.jumpDir = null;
-    if (b.type === 'slide') p.vz = Math.max(p.vz, 5);
+    p.long = false;
+    if (b.type === 'slide') {
+      p.vz = Math.max(p.vz, 5);
+      p.sliding = 0.17;
+    }
     if (b.type === 'break' && !(b.j in s.fallen)) {
       s.fallen[b.j] = 0;
-      g.sound('crack');
+      g.sound(s.id === 11 ? 'bell' + (b.j % 3) : 'crack');
     }
     if (s.race && b.flag === s.flags.length) s.flags.push(b.flag);
   } else p.ground = false;
@@ -430,7 +522,10 @@ function locomotion(g, i, dt) {
     recover(g);
     return 'startled';
   }
+  p.sliding = Math.max(0, (p.sliding || 0) - dt);
   if (p.swim) return p.dive ? 'dive' : 'swim';
+  if (p.roll) return 'roll';
+  if (p.sliding) return 'slide';
   if (!p.ground) return p.jumpDir || 'fall';
   if (p.crawl) return moving ? 'crawl' : 'crouch';
   if (b?.type === 'beam') return 'balance';
@@ -445,7 +540,17 @@ export function recover(g) {
   s.pitch = 0.31;
   s.fallen = {};
   s.race = 0;
-  if (s.escape) s.check = [0, 72];
+  if (s.escape && s.id === 8) s.check = [0, 72];
+  s.surge = 0;
+  g.nav = {};
+  for (const a of s.locks)
+    if (a.called) {
+      a.stage = 0;
+      a.paw = 0;
+      a.through = false;
+    }
+  Object.assign(s.ted, { x: x + 0.75, z, y: 0, leap: null, sleep: false, wait: 0 });
+  sync(g, 0);
   g.shot = null;
   g.say('Zurück am Kontrollpunkt');
   g.sound('water');
@@ -461,92 +566,24 @@ export function heal(g, kind) {
 }
 export function hurt(g, n) {
   const p = g.s.p;
-  if (p.flash > 0) return;
+  if (p.flash > 0 || (p.roll > 0.09 && p.roll < 0.43)) return;
   p.hp = Math.max(0, p.hp - n);
   p.flash = 1.65;
   p.strain = 4;
   g.pose('startled', 0.45);
   g.sound('clunk');
 }
-function companion(g, dt) {
-  const { s, level: l } = g,
-    t = s.ted,
-    p = s.p;
-  let goal = { x: p.x - 1.2, z: p.z - 0.85 },
-    speed = 4.85;
-  if (!s.id && s.time % 38 < 11 && distance(t, { x: -3, z: 18 }) < 3) {
-    t.sleep = true;
-    return;
-  }
-  t.sleep = false;
-  const q = l.locks.find((q) => s.locks[q.k].called && !s.locks[q.k].done);
-  if (q) {
-    const a = s.locks[q.k];
-    a.catTime += dt;
-    speed = 6.8;
-    goal = { x: q.x, z: q.z + (a.through ? 3.1 : 0.8) };
-    if (distance(t, goal) < 0.24) {
-      if (a.through) {
-        solve(g, q.k);
-        t.wait = 3;
-        return;
-      }
-      a.through = true;
-    }
-    if (a.catTime > 9) {
-      solve(g, q.k);
-      g.say('Ted hat die Reserveklappe gefunden.');
-      return;
-    }
-  } else if ((t.wait -= dt) > 0) return;
-  else if (p.swim) {
-    if (!t.refused) {
-      t.refused = true;
-      g.sound('mew');
-      g.say('Ted · Wasser? Ich sichere das Ufer.');
-    }
-    return;
-  } else {
-    t.refused = false;
-    const find = l.items.find((o) => o.kind === 'relic' && available(g, o) && distance(p, o) < 5);
-    if (find) goal = find;
-    const cog = l.items.find((o) => o.kind === 'cog' && available(g, o) && distance(p, o) < 3.5);
-    if (cog) {
-      goal = cog;
-      if (distance(t, cog) < 0.65) {
-        use(g, cog);
-        g.say('Ted bringt das fehlende Zahnrad.');
-        return;
-      }
-    }
-  }
-  const d = distance(t, goal);
-  t.moving = d > 0.22;
-  if (!t.moving) return;
-  const angle = Math.atan2(goal.x - t.x, goal.z - t.z);
-  for (const offset of [0, 0.7, -0.7, 1.45, -1.45]) {
-    const yaw = angle + offset,
-      x = t.x + Math.sin(yaw) * dt * speed,
-      z = t.z + Math.cos(yaw) * dt * speed;
-    const b = floor(l, x, z, t.y + 4, 0.15);
-    if (!b || blocked(l, x, z, b.top, 0.53, 0.15)) continue;
-    if (b.top > t.y + 0.45) t.leap = 0.48;
-    t.y += (b.top - t.y) * Math.min(1, dt * 12);
-    t.leap = Math.max(0, (t.leap || 0) - dt);
-    t.x = x;
-    t.z = z;
-    t.yaw = yaw;
-    break;
-  }
-}
 export function danger(g, dt) {
   const { s, level: l } = g,
     p = s.p;
   p.strain = Math.max(0, p.strain - dt);
+  if (s.id === 10 && s.escape && p.z > 91 && p.z < 109 && p.y < -0.75 && s.surge > 7) {
+    if (!p.flash) g.say('Strömung! An den Leitern kommst du ans Ufer.');
+    hurt(g, 12);
+  }
   const now = s.time;
   for (const h of l.traps) {
     const phase = (now + h.k) % 3.4,
-      cycle = phase / 3.4,
       sw = Math.sin(now * 2.1);
     h.offset = 0;
     h.height = 0;
@@ -555,14 +592,19 @@ export function danger(g, dt) {
     h.warn = phase > 1 && phase < 2;
     let radius = 1.22;
     switch (h.type) {
+      case 'poison':
+        radius = 2.2;
+        h.warn = phase > 0.65 && phase <= 2;
+        break;
       case 'ice':
       case 'fall':
         h.height = phase < 2 ? 5 : Math.max(0, 5 - (phase - 2) * 11);
         h.active = h.height < 1.7;
         break;
       case 'rock':
-        h.dz = 3 - cycle * 11;
-        h.active = true;
+        h.warn = phase < 0.95;
+        h.dz = 3 - Math.max(0, phase - 0.95) * 4.5;
+        h.active = !h.warn;
         break;
       case 'avalanche': {
         const timer = s.locks[h.k].time,
@@ -592,6 +634,8 @@ export function danger(g, dt) {
         h.active = h.height < 1;
         break;
     }
+    if (h.warn && !h.sounded && distance(p, h) < 8) g.sound(h.type === 'poison' ? 'water' : 'creak');
+    h.sounded = h.warn;
     if (Math.hypot(p.x - h.x - h.offset, p.z - h.z - h.dz) < radius && p.y < 1.6 && h.active) hurt(g, 22);
   }
   s.stun = Math.max(0, s.stun - dt);
@@ -601,7 +645,7 @@ export function danger(g, dt) {
     e.y = e.type === 'beetle' ? 0.28 : 0.8;
     if (distance(e, p) < 1.38 && Math.abs(p.y) < 1.2 && !s.stun) hurt(g, 18);
   }
-  if (s.id === 8 && !s.locks[2].done && Math.abs(p.z - 61) < 8) {
+  if (s.id === 8 && !s.locks[2].done && !s.stun && Math.abs(p.z - 61) < 8) {
     const r = Math.hypot(p.x, p.z - 61);
     if (Math.abs(r - (now % 4) * 3) < 0.38 && p.y < 0.58 && !(s.locks[2].left && s.locks[2].right))
       hurt(g, 20);
@@ -612,6 +656,29 @@ export function tick(g, i, dt) {
     p = s.p;
   s.time += dt;
   if (s.race) s.race += dt;
+  if (s.id >= 9 && p.z > 87 && s.locks[2].done && !s.escape) {
+    s.escape = true;
+    s.check = [0, 89];
+    g.sound('crack');
+    g.say(
+      [
+        'Die Wurzeln reissen!',
+        'Eine Flutwelle! Auf die Platten!',
+        'Die Glocken schwingen über dem Abgrund!',
+        'Der Kristallsteg zerspringt!',
+        'Steinschlag! Achte auf die Schatten.',
+        'Das Grab stürzt ein. Zum Licht!',
+      ][s.id - 9]
+    );
+    g.save();
+  }
+  if (s.escape && s.id >= 9) {
+    s.surge = (s.surge || 0) + dt;
+    if (s.id === 10 && s.surge >= 6 && s.surge < 6 + dt) {
+      g.sound('water');
+      g.say('Die Strömung wird stärker!');
+    }
+  }
   sync(g, dt);
   g.near = nearby(g);
   if (g.near?.kind === 'symbols' && i.turn) {
@@ -629,7 +696,7 @@ export function tick(g, i, dt) {
   p.action = Math.max(0, p.action - dt);
   const state = locomotion(g, i, dt);
   if (!p.action) p.pose = state;
-  p.step += dt * (p.swim ? 4 : 2 + Math.hypot(p.vx, p.vz) * 1.78);
+  p.step += dt * (p.climb ? i.y * 9 : p.hang ? i.x * 6 : p.swim ? 4 : 2 + Math.hypot(p.vx, p.vz) * 1.78);
   if (p.ground && Math.hypot(p.vx, p.vz) > 1 && Math.floor(p.step / Math.PI) !== p.last) {
     p.last = Math.floor(p.step / Math.PI);
     g.sound(s.id === 1 || !s.id ? 'step0' : s.id === 2 ? 'step2' : 'step1');
@@ -637,22 +704,30 @@ export function tick(g, i, dt) {
   companion(g, dt);
   danger(g, dt);
   const area = l.areas.find((a) => inside(a, p.x, p.z));
+  if (s.p !== p) return;
   const name = !s.id && p.y > 2.8 && p.z < 6 ? 'Dachboden' : area?.name;
   if (name && !s.areas.includes(name)) {
     s.areas.push(name);
     g.area = { name, t: 3.3 };
-    if (s.id && l.areas.indexOf(area) < 3) g.line(l.areas.indexOf(area));
+    if (s.id && l.areas.indexOf(area) < 3) {
+      const k = l.areas.indexOf(area);
+      g.line(k);
+      if (!g.shot && k > 0 && !s.locks[k].done && !s.locks.some((a) => a.time > 0)) {
+        const q = l.locks[k];
+        g.shot = { x: q.x, y: (q.y || 0) + 1.2, z: q.z, t: 1.75, overview: true };
+      }
+    }
     if (s.id && area && l.areas.indexOf(area) < 3 && s.locks[l.areas.indexOf(area) - 1]?.done) {
       const q = l.locks[l.areas.indexOf(area) - 1];
-      s.check = [q.gx, q.end + 1.4];
+      if (!s.escape) s.check = [q.gx, q.end + 1.4];
       g.save();
     }
   }
   if (s.id === 1 && s.time > 4.35 && !s.tutorial) {
     s.tutorial = true;
-    g.say('E · Hebel betätigen     Tab · Karte     H · Hinweis');
+    g.say('E · Benutzen     T · Ted rufen     R · Rollen     H · Hinweis');
   }
-  if (s.id && s.time > 12 && !s.seen.includes(3)) g.line(3);
-  if (s.id && s.time > 17 && !s.seen.includes(4)) g.line(4);
+  if (s.id && !g.notice && s.time > 12 && !s.seen.includes(3)) g.line(3);
+  if (s.id && !g.notice && s.time > 17 && !s.seen.includes(4)) g.line(4);
   g.near = nearby(g);
 }

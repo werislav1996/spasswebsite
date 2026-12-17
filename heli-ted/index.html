@@ -31,6 +31,7 @@
         <div class="score plate">
           <strong id="points"></strong>
           <div class="flex"><span id="combo"></span><small id="best"></small></div>
+          <meter id="chain" max="1"></meter>
         </div>
         <div id="boss" class="plate" hidden>
           <div class="flex"><strong id="bossname"></strong><span id="phase"></span></div>
@@ -41,7 +42,7 @@
           <div><small id="weapon"></small><strong id="ammo"></strong><meter id="mag" max="1"></meter></div>
         </div>
         <div class="power plate">
-          <div class="flex"><small>ZEITLUPE</small><strong id="energy"></strong></div>
+          <div class="flex"><small id="slowlabel">ZEITLUPE</small><strong id="energy"></strong></div>
           <meter id="charge" max="100"></meter>
           <div class="flex"><span id="roll"></span><span id="grenades"></span></div>
         </div>
@@ -76,7 +77,7 @@
       </aside>
       <div id="foot">
         <span><i class="led"></i> <b id="status">SYSTEM BEREIT</b></span
-        ><span>HT–01 &nbsp; // &nbsp; CH</span>
+        ><span>ARCADE &nbsp; // &nbsp; CH</span>
       </div>
       <section id="panel" hidden></section>
       <div id="transition"></div>
