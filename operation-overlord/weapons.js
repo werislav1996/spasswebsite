@@ -1,0 +1,379 @@
+import { mounts, clamp, ground, pt, angle, dist, bearing } from './campaign.js';
+import { plateHit } from './operations.js';
+const specs = {
+  garand: ['M1 Garand', 8, 0.26, 2.1, 78, 148, 'ar'],
+  thompson: ['Thompson M1A1', 30, 0.094, 2.4, 34, 68, 'smg'],
+  carbine: ['M1 Carbine', 15, 0.18, 1.8, 52, 101, 'ar'],
+  bar: ['BAR M1918A2', 20, 0.128, 2.7, 70, 138, 'lmg'],
+  springfield: ['Springfield M1903', 5, 1.01, 3.1, 124, 218, 'sniper'],
+  colt: ['Colt M1911A1', 7, 0.23, 1.48, 47, 47, 'pistol'],
+  bazooka: ['Bazooka M1A1', 1, 1.1, 3.9, 170, 128, 'rocket'],
+  m1919: ['Browning M1919A4', 100, 0.114, 3.6, 79, 196, 'lmg'],
+  m2: ['Browning M2', 100, 0.106, 4.2, 108, 249, 'lmg'],
+  mk2: ['Mk 2', 1, 1, 1, 140, 28, 'grenade'],
+  k98: ['Karabiner 98k', 5, 0.88, 3, 110, 170, 'sniper'],
+  mp40: ['MP 40', 32, 0.122, 2.6, 38, 73, 'smg'],
+  mg34: ['MG 34', 50, 0.079, 3.7, 63, 163, 'lmg'],
+  mg42: ['MG 42', 100, 0.055, 3.95, 63, 184, 'lmg'],
+  g43: ['Gewehr 43', 10, 0.24, 2.5, 76, 162, 'ar'],
+  p38: ['Walther P38', 8, 0.21, 1.71, 44, 52, 'pistol'],
+  schreck: ['Panzerschreck', 1, 1.3, 4.5, 185, 125, 'rocket'],
+  stick: ['Stielhandgranate', 1, 1, 1, 135, 32, 'grenade'],
+  flak: ['2-cm-Flak 38', 20, 0.15, 2.8, 145, 330, 'flak'],
+};
+export const weapons = Object.fromEntries(
+  Object.entries(specs).map(([id, [name, cap, delay, reload, power, range, kind]], i) => [
+    id,
+    { id, name, cap, delay, reload, power, range, kind, weight: kind === 'lmg' ? 1.5 : 1, tone: i },
+  ])
+);
+export const weapon = (id, clips = 6) => ({
+  id,
+  ammo: weapons[id].cap,
+  reserve: weapons[id].cap * clips,
+  heat: 0,
+  hot: false,
+  cooldown: 0,
+  reload: 0,
+  wear: 0,
+});
+export const current = (s) => (s.mount ? s.guns[s.mount] : s.p.gear[s.p.slot]);
+export const eye = (p) => ({
+  x: p.x,
+  y:
+    p.y +
+    (p.id === 'ted'
+      ? p.pose === 'prone'
+        ? 0.48
+        : p.pose === 'sit'
+          ? 0.85
+          : 0.76 - 0.18 * p.duck
+      : (p.eye ?? 1.48 - 0.57 * p.duck)),
+  z: p.z,
+});
+export const forward = (p) => ({
+  x: Math.sin(p.yaw) * Math.cos(p.pitch),
+  y: Math.sin(p.pitch),
+  z: -Math.cos(p.yaw) * Math.cos(p.pitch),
+});
+export function combat(g) {
+  const { world: w } = g;
+  function reload() {
+    const s = g.s,
+      k = current(s),
+      def = weapons[k.id];
+    if (k.reload || k.ammo >= def.cap || !k.reserve || s.transition) return;
+    k.reload = def.reload;
+    g.audio.cue('out');
+  }
+  function swap(i) {
+    const s = g.s,
+      p = s.p;
+    if (s.mount || s.transition || p.slot === i) return;
+    current(s).reload = 0;
+    p.slot = i;
+    p.swap = 0.42;
+    g.audio.cue('cloth');
+  }
+  function hurt(a, damage) {
+    const s = g.s;
+    if (a === s.p) {
+      if (s.activity?.mode === 'range' || s.ch === 0 || s.movie || s.over || s.finished) return;
+      const armour = s.mount === 'rear' ? 0.46 : s.mount ? 0.65 : 1;
+      a.hp = Math.max(0, a.hp - damage * armour * [0.35, 0.7, 1.02, 1.32][s.level]);
+      s.lastHit = s.t;
+      s.shake = 0.55;
+      g.audio.cue('pop');
+    } else if (a.hp > 0) {
+      a.hp -= damage;
+      a.stun = s.t + 0.3;
+      if (a.hp <= 0) {
+        if (a.id === 'ted' || a.core) {
+          a.hp = 1;
+          a.down = s.t + 6;
+          return;
+        }
+        a.hp = 0;
+        a.dead = s.t;
+        if (a.side === 'axis') {
+          s.stats.kills++;
+          s.loot.push({ ...pt(a.x, a.z, 0.23), id: a.gun, key: 'drop' + a.id });
+        }
+      }
+    }
+  }
+  function damageObject(b, n) {
+    const s = g.s;
+    if (!b?.hp || !b.id || s.broken[b.id]) return;
+    s.damage[b.id] = (s.damage[b.id] || 0) + n;
+    if (s.damage[b.id] >= b.hp) {
+      s.broken[b.id] = true;
+      g.fx.burst(b, 'dust', 9);
+      g.audio.sample('crack');
+    }
+  }
+  function blast(pos, r = 6, power = 115, team = 'us') {
+    const s = g.s;
+    g.fx.burst(pos, 'blast', 19);
+    if (pos.z < -6 && Math.abs(pos.y - ground(pos.x, pos.z)) < 0.5) g.fx.crater(pt(pos.x, pos.z));
+    g.audio.boom(pos);
+    if (dist(pos, s.p) < 14) s.shake = 1;
+    for (const a of [s.p, ...s.actors]) {
+      const d = dist(a, pos);
+      if (d < 10) a.stun = s.t + 1.25;
+      if (
+        d < r &&
+        a.hp > 0 &&
+        (a === s.p || (a.side !== 'civil' && a.side !== team)) &&
+        w.sight({ ...pos, y: pos.y + 0.18 }, eye(a))
+      )
+        hurt(a, power * (1 - d / r));
+    }
+    for (const b of w.solids)
+      if (
+        b.hp &&
+        Math.hypot(
+          Math.max(0, Math.abs(b.x - pos.x) - b.w / 2),
+          Math.max(0, Math.abs(b.z - pos.z) - b.d / 2)
+        ) < r
+      )
+        damageObject(b, b.hp > 15 ? 18 : 6);
+    for (const b of s.activity?.targets || []) if (dist(pos, b) < r) plateHit(g, b);
+  }
+  function fire(melee = false) {
+    const s = g.s,
+      p = s.p,
+      k = current(s),
+      def = weapons[k.id];
+    if (
+      s.ch === 0 ||
+      s.movie ||
+      s.over ||
+      s.transition ||
+      p.swap > 0 ||
+      k.cooldown > 0 ||
+      k.reload > 0 ||
+      k.hot
+    )
+      return;
+    if ((melee && s.mount) || s.drag) return;
+    if (s.ch === 10 && !melee && k.ammo && !s.flags.alarm) {
+      s.flags.alarm = true;
+      g.notice('Schuss gehört · Patrouillen alarmiert');
+      for (const b of s.actors) if (b.side === 'axis' && dist(b, p) < 68) b.alert = true;
+    }
+    if (!melee && !k.ammo) {
+      reload();
+      if (!k.reserve) {
+        g.notice('Keine Munition');
+        k.cooldown = 0.48;
+      }
+      return;
+    }
+    k.cooldown = melee ? 0.62 : def.delay;
+    if (!melee) {
+      k.ammo--;
+      k.wear++;
+      s.stats.shots++;
+      g.audio.shot(k.id);
+      g.spread.shot(def);
+      if (k.id === 'garand' && !k.ammo) {
+        g.audio.ping();
+        s.stats.pings++;
+      }
+      if (def.kind === 'lmg' || def.kind === 'flak') {
+        k.heat = clamp(k.heat + (k.id === 'mg42' ? 0.022 : 0.021));
+        if (k.heat >= 1) {
+          k.hot = true;
+          g.notice('Lauf überhitzt · Feuer einstellen');
+        }
+      }
+    } else g.audio.cue('cloth');
+    const a = eye(p),
+      direction = forward(p);
+    const spread = melee
+      ? 0
+      : (0.0032 + 0.006 * p.moving + 0.011 * p.sprint + 0.003 * k.heat) *
+        (1 - p.aim * 0.92) *
+        (1 - 0.2 * p.stance);
+    for (const c of ['x', 'y', 'z']) direction[c] += (Math.random() - 0.5) * spread;
+    const reach = melee ? 2.36 : def.range;
+    let hit = w.ray(a, direction, reach, s.mount === 'rear' ? 'ride' : '');
+    let target = null,
+      critical = false;
+    function probe(b, r, entity, head = false) {
+      const x = b.x - a.x,
+        y = b.y - a.y,
+        z = b.z - a.z;
+      const along = x * direction.x + y * direction.y + z * direction.z;
+      if (along <= 0 || along >= hit.distance) return;
+      const margin = g.opts.assist ? Math.min(along * 0.015, 1.12) : 0.025;
+      if (
+        (x - along * direction.x) ** 2 + (y - along * direction.y) ** 2 + (z - along * direction.z) ** 2 >
+        (r + margin) ** 2
+      )
+        return;
+      if (!w.sight(a, b)) return;
+      target = entity;
+      critical = head;
+      hit = { ...b, distance: along };
+    }
+    for (const e of s.actors)
+      if (e.hp > 0 && e.side === 'axis') {
+        const top = eye(e);
+        probe(top, 0.25, e, true);
+        probe({ ...top, y: top.y - 0.45 }, melee ? 0.83 : 0.46, e);
+        probe({ ...top, y: top.y - 0.89 }, 0.34, e);
+      }
+    for (const b of s.activity?.targets || []) if (s.t >= b.until) probe(b, 0.66, b);
+    for (const v of s.vehicles)
+      if (v.air && v.kind === 'foePlane' && !v.destroyed) probe(v, k.id === 'flak' ? 6 : 3, v);
+    if (!melee) {
+      const start = {
+        x: a.x + 0.23 * Math.cos(p.yaw) + 0.8 * direction.x,
+        y: a.y - 0.19 + 0.8 * direction.y,
+        z: a.z + 0.23 * Math.sin(p.yaw) + 0.8 * direction.z,
+      };
+      g.fx.line(start, hit, k.id === 'flak' ? 0xffa335 : 0xffd785);
+      g.fx.burst(start, 'smoke', 1);
+      if (def.kind !== 'rocket') g.fx.burst(start, 'case', 1);
+    }
+    if (target) {
+      if (target.plate) plateHit(g, target);
+      else if (target.air) {
+        target.hp -= def.power;
+        if (target.hp <= 0) {
+          target.destroyed = true;
+          s.stats.planes++;
+          g.fx.burst(target, 'blast', 12);
+          g.audio.boom(target);
+        }
+      } else hurt(target, melee ? 120 : critical ? def.power * 2 : def.power);
+      s.hit = s.t + 0.17;
+      s.stats.hits++;
+      g.audio.hit(critical, target.hp <= 0);
+      if (critical && !s.activity && hit.distance > 32 && s.t > (s.dialog?.until || 0)) {
+        if (s.t > (s.praise || 0)) {
+          s.praise = s.t + 72;
+          s.gesture = s.t + 1.6;
+          g.say('Ted|Volltreffer! Und das mit nur zwei Augen.');
+        }
+      }
+    } else if (hit.hit) {
+      const b = hit.hit;
+      if (b.vehicle) {
+        const v = b.vehicle;
+        if (v.enemy && !v.destroyed) {
+          if (v.armour && hit.y - v.y < 0.94 && !melee) {
+            v.trackDamage = (v.trackDamage || 0) + def.power;
+            if (v.trackDamage >= 245 && !v.immobile) {
+              v.immobile = true;
+              v.speed = 0;
+              v.brokenSide = hit.x < v.x ? -1 : 1;
+              g.notice('Kette beschädigt · Panzer gestoppt');
+              g.fx.burst(hit, 'blast', 6);
+            }
+          } else if (v.armour && hit.y - v.y > 1.67 && def.kind === 'rocket') {
+            v.disabled = true;
+            v.hp -= def.power;
+            g.notice('Turm ausser Gefecht');
+            if (v.hp <= 0) g.wreck(v);
+          } else if (v.armour && def.kind !== 'rocket') {
+            if (s.t > s.hintAt) {
+              g.notice('Panzerung · Unterstützung anfordern');
+              s.hintAt = s.t + 3;
+            }
+          } else {
+            v.hp -= def.power;
+            if (v.hp <= 0) g.wreck(v);
+          }
+        }
+      } else damageObject(b, melee ? 1 : 1 + def.power / 100);
+      g.fx.impact(hit, b.mat);
+      if (b.mat === 'metal') g.audio.sample('clink', 0.24);
+    }
+    if (!melee && def.kind === 'rocket') blast(hit, 7, 180);
+    if (melee) p.thrust = 0.44;
+    p.kick = 1;
+    p.pitch = clamp(
+      p.pitch + (melee ? 0 : s.mount ? 0.0027 : 0.006 + def.power * 0.000069) * (1 - 0.48 * p.aim),
+      -1.25,
+      1.46
+    );
+  }
+  function grenade() {
+    const s = g.s,
+      p = s.p;
+    if (!p.grenades || s.mount || p.swap > 0 || s.ch === 0 || s.movie) return;
+    const dir = forward(p);
+    p.grenades--;
+    p.throwing = 0.58;
+    p.swap = 0.58;
+    g.audio.cue('snap');
+    s.thrown.push({
+      ...eye(p),
+      vx: dir.x * 17,
+      vy: dir.y * 16 + 5,
+      vz: dir.z * 17,
+      life: 2.4,
+      held: 0.34,
+      id: p.grenade,
+    });
+  }
+  function update(dt) {
+    const s = g.s,
+      p = s.p,
+      k = current(s);
+    p.kick = Math.max(0, p.kick - dt * 7.5);
+    p.thrust = Math.max(0, (p.thrust || 0) - dt);
+    p.throwing = Math.max(0, (p.throwing || 0) - dt);
+    if (
+      s.t > (s.missComment || 0) &&
+      s.stats.shots > 8 &&
+      s.stats.hits === 0 &&
+      !s.mount &&
+      !s.activity &&
+      s.t > (s.dialog?.until || 0)
+    ) {
+      s.missComment = s.t + 80;
+      g.say('Ted|Martin, die Wolken haben sich bereits ergeben.');
+    }
+    p.swap = Math.max(0, p.swap - dt);
+    for (const b of [...p.gear, ...Object.values(s.guns)]) {
+      b.cooldown = Math.max(0, b.cooldown - dt);
+      b.heat = clamp(b.heat - dt * (b.hot ? 0.153 : 0.103));
+      if (b.heat < 0.24) b.hot = false;
+      if (b.reload > 0) {
+        b.reload = Math.max(0, b.reload - dt);
+        if (!b.reload) {
+          const n = Math.min(b.reserve, weapons[b.id].cap - b.ammo);
+          b.ammo += n;
+          b.reserve -= n;
+          if (b === k) g.audio.cue('in');
+        }
+      }
+    }
+    if (g.input.fire) fire();
+    for (const b of s.thrown) {
+      b.life -= dt;
+      if (b.held > 0) {
+        b.held -= dt;
+        Object.assign(b, eye(p));
+        continue;
+      }
+      b.vy -= dt * 12;
+      const l = Math.hypot(b.vx, b.vy, b.vz) || 1;
+      const hit = w.ray(b, { x: b.vx / l, y: b.vy / l, z: b.vz / l }, dt * l);
+      if (hit.hit || hit.y <= ground(hit.x, hit.z) + 0.1) {
+        b.vy = Math.abs(b.vy) * 0.25;
+        b.vx *= 0.32;
+        b.vz *= 0.32;
+        b.y = Math.max(b.y, ground(b.x, b.z) + 0.12);
+      } else Object.assign(b, { x: hit.x, y: hit.y, z: hit.z });
+      if (b.life <= 0) blast(b, 6, b.team ? 78 : 115, b.team || 'us');
+    }
+    s.thrown = s.thrown.filter((b) => b.life > 0);
+    if (s.t - s.lastHit > (s.level === 0 ? 3.1 : 6)) p.hp = Math.min(100, p.hp + dt * (s.level < 2 ? 7 : 3));
+  }
+  return { fire, hurt, grenade, blast, damageObject, update, reload, swap };
+}

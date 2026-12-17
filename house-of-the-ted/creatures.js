@@ -1,0 +1,276 @@
+'use strict';
+House.creatures = function(world){
+  const {V,T,scene,group,mesh,shadow,mat}=world;
+  const dark=0x17151c,rust=0x863a23,iron=0x45505b,steel=0x96a2aa,skin=0xabb098,flesh=0x813833,
+    bone=0xe3d3ad,red=0xfa2418,amber=0xffb528,gold=0xffd862,cyan=0x5fffea,green=0x56e885;
+  const ranks={left:-1,right:1};
+  const sparks=[],actors=[];
+  function burst(point,color,n=9){
+    for(let j=0;j<n&&sparks.length<72;j++){
+      const p=mesh(scene,'rock',color,point.x,point.y,point.z,.043,.104,.048,true);
+      sparks.push({p,v:new V(Math.random()*4-2,Math.random()*3,Math.random()*2),life:.15+Math.random()*.29});
+    }
+  }
+  function particles(dt){
+    for(let i=sparks.length-1;i>=0;i--){
+      const a=sparks[i];a.p.position.addScaledVector(a.v,dt);a.v.y-=8.6*dt;
+      a.p.rotation.x+=dt*15;a.p.scale.multiplyScalar(Math.exp(-2*dt));
+      if((a.life-=dt)<=0){a.p.removeFromParent();sparks.splice(i,1);}
+    }
+  }
+  function make(id,role='enemy',boss=null){
+    const spec=House.types[id]||House.types.shift,model=boss?.model||id;
+    const human=role==='civil',big=!!boss,modelScale=big?({rat:2.19,burger:2.01,ice:1.67,mill:1.62,mech:1.59,cook:1.54})[model]:human?1:spec.size;
+    const root=group(scene),body=group(root),limbs=[],zones=[],head=group(body),arms=[],legs=[],rotors=[];
+    const a={id,role,spec,boss,root,body,head,limbs,arms,legs,zones,rotors,scale:modelScale,age:0,hurt:0,dead:false,hp:spec.hp,
+      shadow:shadow(scene,0,0,0,1.56*modelScale,1.28*modelScale),height:2,focus:null};
+    actors.push(a);
+    function part(parent,shape,c,x,y,z,w,h,d,zone='body',lit=false){
+      const m=mesh(parent,shape,c,x,y,z,w,h,d,lit);m.userData={actor:a,zone,normal:m.material};
+      zones.push(m);return m;
+    }
+    const ball=(p,...args)=>part(p,'ball',...args),box=(p,...args)=>part(p,'box',...args),
+      pipe=(p,...args)=>part(p,'tube',...args),rock=(p,...args)=>part(p,'rock',...args);
+    function tooth(p,x,y,z,h,down,zone='head'){
+      part(p,'cone',bone,x,y,z,.072,h,.078,zone).rotation.x=down?Math.PI:0;
+    }
+    function eye(p,x,y,z,size,zone='head'){
+      ball(p,dark,x,y,z,size*1.64,size*1.39,size,zone);
+      ball(p,red,x,y,z+size*.34,size,size*.71,size*.58,zone,true);
+      ball(p,0xffeb89,x,y,z+size*.64,size*.32,size*.41,size*.26,zone,true);
+    }
+    function core(p,x,y,z,size,zone='core',col=red){
+      part(p,'ring',dark,x,y,z,size*1.31,size*1.31,size*.53,zone);
+      ball(p,col,x,y,z,size,size,size*.68,zone,true);
+      ball(p,0xffedaa,x-size*.09,y+size*.09,z+size*.28,size*.44,size*.45,size*.26,zone,true);
+    }
+    function hands(s,p,c){
+      ball(p,c,0,-.62,.14,.167,.21,.188);
+      for(let j=-1;j<=1;j++)part(p,'cone',bone,j*.054,-.727,.2,.042,.2,.048).rotation.x=2.84;
+    }
+    function biped(){
+      const armored=['armor','guard','mech','mill'].includes(model),chef=['cook','butcher'].includes(model),
+        heavy=armored||model==='butcher'||big,ice=model==='ice',runner=model==='runner';
+      const uniforms={service:0x35a876,repair:0x2f6a88,cold:0x6d90a2,security:0x304d70,lab:0xe4e7dd,foreman:0xe68434};
+      const cloth=human?uniforms[id]:ice?0x668eb1:armored?0x283342:chef?0xb9ad8c:runner?0x9c3a26:0x405764;
+      const face=human?(['service','repair','lab'].includes(id)?0xba7955:0xe5aa7a):armored?iron:ice?0x9ac3df:chef?0xb8a993:runner?0x9f7260:skin;
+      const wide=heavy?.82:runner?.48:.62;
+      for(const s of [-1,1]){
+        const l=group(body,s*wide*.272,.84,0);legs.push(l);
+        ball(l,armored?iron:0x313644,0,-.18,0,.239,.52,.27);
+        ball(l,cloth,0,-.55,.024,.204,.41,.233);
+        box(l,dark,0,-.741,.071,.227,.197,.391);
+        if(heavy)box(l,steel,0,-.42,.113,.25,.19,.153);
+      }
+      ball(body,cloth,0,1.166,-.016,wide,.897,.44);
+      ball(body,cloth,0,1.366,0,wide*1.18,.51,.484);
+      box(body,dark,0,.862,0,wide*.91,.128,.425);
+      box(body,steel,0,.871,.219,.152,.093,.04);
+      if(chef||human||id==='shift'){
+        box(body,human?0x0bb98d:chef?0xd0c6a3:0x314457,0,1.024,.217,wide*.74,.76,.081);
+        for(const s of [-1,1])box(body,human?0xddff9a:0x806e54,s*wide*.23,1.43,.22,.064,.32,.049).rotation.z=-s*.29;
+        if(human){
+          box(body,green,0,1.196,.268,.31,.102,.014,'body',true);box(body,green,0,1.196,.27,.103,.31,.017,'body',true);
+        }else for(let j=0;j<8;j++)rock(body,j%2?0x8d3122:0x523829,Math.sin(j*2.79)*wide*.28,.89+(j%4)*.12,.263,.062+j*.012,.136,.032);
+      }
+      if(armored||ice){
+        for(let j=0;j<3;j++)box(body,ice?0x87c4d3:iron,0,1.05+j*.182,.213,wide*(.84+j*.07),.147,.173);
+        for(let j=0;j<4;j++)box(body,dark,-.27+.18*j,.9,.256,.131,.248,.114);
+        core(body,0,1.293,.329,.238);
+      }
+      for(const s of [-1,1]){
+        const arm=group(body,s*wide*.61,1.43,0);arms.push(arm);
+        ball(arm,cloth,0,-.15,0,heavy?.304:.22,.46,heavy?.304:.234);
+        ball(arm,armored?steel:face,0,-.445,.066,heavy?.232:.161,.401,.193).rotation.x=-.28;
+        if(heavy)box(arm,ice?0xb5e6ff:iron,0,0,0,.327,.321,.391);
+        if(ice)for(let j=0;j<4;j++)part(arm,'cone',j%2?cyan:0x7ca7d4,s*.13,j*.087,.04,.183,.57,.2).rotation.z=-s*(.45+j*.28);
+        hands(s,arm,armored?dark:face);
+        if((chef&&(s===1||big))||model==='guard'){
+          pipe(arm,0x52382a,.001,-.69,.27,.069,.64,.069,'body').rotation.x=1.38;
+          box(arm,steel,0,-.591,.535,.088,.38,.44);
+          box(arm,bone,0,-.377,.54,.098,.064,.456);
+          box(arm,0x773127,0,-.415,.65,.1,.09,.22);
+        }
+        if(model==='mill'||model==='mech'){
+          const saw=group(arm,0,-.67,.32);rotors.push(saw);
+          pipe(saw,steel,0,0,0,.68,.106,.68).rotation.x=1.57;
+          for(let j=0;j<10;j++)box(saw,iron,0,0,0,.105,.816,.082).rotation.z=.314*j;
+          core(saw,0,0,.12,.23);
+        }
+      }
+      pipe(body,face,0,1.563,0,.24,.265,.24);
+      head.position.set(0,1.77,.056);
+      ball(head,face,0,.02,0,.432,.477,.41,'head');
+      ball(head,face,0,-.101,.048,.367,.308,.348,'head');
+      for(const s of [-1,1]){
+        if(human)ball(head,0x272028,s*.082,.02,.188,.055,.038,.038,'head');
+        else eye(head,s*.086,.026,.179,.088);
+        box(head,human?0x543d30:0x544939,s*.096,.083,.178,.168,.043,.063,'head').rotation.z=s*(human?-.23:.25);
+        ball(head,face,s*.209,-.014,-.014,.071,.13,.087,'head');
+      }
+      rock(head,face,0,-.031,.212,.097,.12,.133,'head');
+      box(head,0x391922,0,-.138,.204,.235,human?.035:.108,.056,'head');
+      if(!human)for(let i=0;i<4;i++)tooth(head,-.082+i*.054,-.117,.235,.063,true);
+      if(chef&&model!=='butcher'){
+        pipe(head,bone,0,.254,0,.413,.231,.417,'head');
+        for(let j=-1;j<=1;j++)ball(head,0xd8d3c2,j*.168,.387,0,.286,.263,.512,'head');
+      }else if(ice){
+        for(let j=-2;j<=2;j++)part(head,'cone',0xb8f7ff,j*.099,.304,0,.158,.576,.189,'head').rotation.z=-j*.19;
+      }else{
+        const hat=human?({service:0x74382a,security:0x183351,lab:0x503a29,foreman:0xeeeecc}[id]||amber):armored?0x253442:id==='shift'?0xc18e2d:0x482e27;
+        ball(head,hat,0,.146,-.021,.488,.282,.472,'head');
+        if(human&&['service','lab'].includes(id)){
+          for(const s of [-1,1])ball(head,hat,s*.197,-.019,-.057,.146,.472,.269,'head');
+          ball(head,hat,0,.183,-.138,.232,.276,.26,'head');
+        }else if(id!=='runner')pipe(head,hat,0,.112,.045,.521,.053,.566,'head');
+        if(human&&['cold','lab'].includes(id)){
+          for(const s of [-1,1])part(head,'ring',iron,s*.093,.014,.213,.165,.138,.055,'head');
+        }
+        if(armored)box(head,red,0,.015,.223,.37,.052,.054,'head',true);
+      }
+      a.height=chef?2.27:2.1;
+    }
+    function beast(){
+      const rat=model==='rat',spider=model==='spider',fly=model==='fly',jumper=model==='leap';
+      const c=rat?0x6c574c:spider?0x5b3946:fly?0x617052:jumper?0x947748:0x87716d;
+      body.position.y=rat?.43:.52;
+      a.base=body.position.y;
+      ball(body,c,0,0,-.13,.92,.74,1.48);
+      head.position.set(0,.02,.53);ball(head,c,0,0,0,.78,.654,.735,'head');
+      ball(head,rat?0xac8070:flesh,0,-.082,.236,.54,.366,.58,'head');
+      if(rat)ball(head,dark,0,-.03,.516,.207,.145,.145,'head');
+      else box(head,0x3d111e,0,-.072,.44,.449,.24,.108,'jaw');
+      for(const s of [-1,1]){
+        eye(head,s*.191,.104,.274,fly?.246:.137);
+        if(rat){ball(head,0x9a6965,s*.323,.241,-.078,.29,.34,.134,'head');
+          for(let j=-1;j<=1;j++)box(head,bone,s*.323,-.068+j*.06,.391,.456,.012,.015,'head').rotation.z=j*.25*s;}
+        for(let j=0;j<2;j++)tooth(head,s*(.046+j*.087),-.12,.507,rat?.24:.136,true,'jaw');
+        if(fly){
+          const wing=group(body,s*.25,.18,0);limbs.push(wing);
+          ball(wing,0x9cbfb0,s*.48,0,-.21,1.19,.079,.669).rotation.y=s*.29;
+        }else for(let j=0;j<(spider?4:2);j++){
+          const leg=group(body,s*.296,0,.39-j*(spider?.27:.72));limbs.push(leg);
+          const long=spider||jumper;
+          ball(leg,c,s*.21,.017,0,long?.65:.46,.19,.223).rotation.z=s*.31;
+          ball(leg,long?0x393344:c,s*(long?.59:.33),-.16,.04,.142,.642,.157).rotation.z=s*.33;
+          tooth(leg,s*(long?.711:.43),-.38,.123,.18,true,'body');
+        }
+      }
+      if(rat){
+        for(let i=0;i<8;i++)ball(body,0xb47f7a,.65*Math.sin(i*.54),.06*i,-.7-i*.184,.165,.139,.391);
+      }else core(body,0,.33,.246,.322,fly?'core':'back',fly?amber:red);
+      a.height=1.13;
+    }
+    function burger(){
+      a.base=.66;body.position.y=a.base;head.position.y=.34;
+      ball(head,0xba6326,0,.086,0,1.67,.776,1.56,'head');
+      for(let j=0;j<16;j++)rock(head,bone,Math.sin(j*4.08)*.59,.344+.068*Math.sin(j),.296*Math.cos(j*3.6)+.16,.059,.048,.116,'head');
+      pipe(body,0x6a271b,0,.067,0,1.61,.246,1.58,'jaw');
+      pipe(body,0x6ca134,0,-.192,0,1.72,.117,1.66,'jaw');
+      ball(body,0xde8434,0,-.343,0,1.63,.437,1.59,'jaw');
+      box(body,0xffbc22,0,-.118,0,1.31,.079,1.34,'jaw').rotation.y=.62;
+      for(let j=-4;j<=4;j++){
+        tooth(body,j*.138,.012,.777-j*j*.013,.28,j%2===0,'jaw');
+      }
+      for(const s of [-1,1]){
+        eye(head,s*.292,.096,.63,.228);
+        if(big){
+          const claw=group(body,s*.72,0,0);arms.push(claw);
+          for(let j=0;j<5;j++)ball(claw,j%2?flesh:iron,s*.131*j,-.077*j,.19*j,.291,.293,.322);
+          for(let j=-1;j<=1;j++)part(claw,'cone',bone,s*.55+j*.13,-.34,.963,.178,.621,.16).rotation.x=1.34;
+        }
+      }
+      if(big){pipe(body,steel,0,.034,.817,.464,.537,.451,'core');box(body,red,0,.028,1.04,.294,.23,.043,'core',true);}
+      a.height=1.56;
+    }
+    function machine(){
+      const vend=model==='vendor';a.height=vend?2.18:1.08;
+      if(vend){
+        box(body,0x862326,0,1,0,1.282,1.94,.824);box(body,dark,0,1.28,.427,1.02,.69,.071);
+        for(const s of [-1,1])eye(body,s*.32,1.75,.46,.138);
+        for(let j=-3;j<=3;j++)for(const s of [-1,1])tooth(body,j*.139,1.28+s*.223,.51,.269,s===1,'jaw');
+        for(let j=0;j<3;j++)box(body,amber,-.32+j*.32,.776,.439,.234,.17,.042,'body',true);
+        core(body,0,.394,.469,.356);
+        ball(body,0xff9d2f,0,2.057,0,.942,.373,.722);
+      }else{
+        for(let j=0;j<3;j++)pipe(body,[dark,amber,iron][j],0,.14+.19*j,0,1.39-j*.109,.22,1.39-j*.108);
+        pipe(body,steel,0,.706,0,.647,.4,.663);core(body,0,.708,.341,.32);
+        const rotor=group(body,0,.175,0);rotors.push(rotor);
+        for(let j=0;j<7;j++)box(rotor,bone,0,0,0,1.786,.089,.092).rotation.y=j*.45;
+      }
+    }
+    if(role==='item'||role==='hazard'){
+      a.height=.59;
+      if(role==='hazard'){
+        if(id==='blade'){
+          pipe(body,steel,0,0,0,.68,.085,.68).rotation.x=1.57;
+          for(let j=0;j<8;j++)box(body,bone,0,0,0,.075,.782,.075).rotation.z=j*.393;
+        }else if(id==='knife'){box(body,steel,0,.122,0,.194,.557,.086);box(body,rust,0,-.22,0,.097,.177,.11);}
+        else rock(body,id==='hail'?cyan:amber,0,0,0,.53,.65,.52);
+        core(body,0,0,.17,.26);
+      }else if(id==='file'){
+        box(body,0xb62621,0,0,0,.569,.711,.102);
+        box(body,bone,0,0,.075,.49,.585,.056);
+        for(let j=0;j<5;j++)box(body,iron,0,-.17+j*.068,.108,.343,.025,.02);
+        box(body,red,.098,.188,.112,.173,.078,.027,'body',true);
+      }else{
+        box(body,dark,0,0,0,.91,.711,.483);
+        for(const s of [-1,1])box(body,amber,s*.367,0,0,.101,.726,.51);
+        if(id==='crate'){
+          box(body,gold,0,.068,.26,.478,.131,.032,'body',true);
+          box(body,gold,.139,-.083,.26,.115,.191,.032,'body',true);
+        }else core(body,0,0,.26,.378,'core',amber);
+      }
+    }else if(model==='burger'||model==='bun')burger();
+    else if(['spider','rat','leap','fly','crawl'].includes(model))beast();
+    else if(['vendor','bot'].includes(model))machine();
+    else biped();
+    if(big){
+      const node=group(body);a.focus=node;core(node,0,0,0,.33,'weak');
+    }
+    a.height*=modelScale;root.scale.setScalar(modelScale);
+    return a;
+  }
+  function pose(a,t,wind=0){
+    const {root,body,arms,legs,head,id,boss}=a;
+    const phase=t*(id==='runner'?13:8)+a.age,walking=a.role==='enemy'&&!boss&&a.age>.2;
+    const hurt=Math.max(0,a.hurt*6.25);
+    body.position.y=(a.base||0)+Math.sin(phase*2)*(walking?.044:.013);
+    body.rotation.x=-hurt*.31+wind*.18;
+    body.rotation.z=Math.sin(phase)*.04;
+    if(a.role==='item')body.rotation.y=.13*Math.sin(t*2);
+    if(a.role==='hazard')body.rotation.z=t*11;
+    for(let i=0;i<arms.length;i++){
+      const side=i?1:-1;
+      arms[i].rotation.x=a.role==='civil'?2.32+Math.sin(phase)*.41:-.91+side*Math.sin(phase)*.43-wind*1.47;
+      arms[i].rotation.z=side*(.24+.12*Math.sin(t*3));
+    }
+    for(let i=0;i<legs.length;i++)legs[i].rotation.x=(i?1:-1)*Math.sin(phase)*(walking?.59:.09);
+    for(let i=0;i<a.limbs.length;i++){
+      if(id==='fly')a.limbs[i].rotation.z=Math.sin(phase*3)*(i?1:-1)*.73;
+      else a.limbs[i].rotation.x=Math.sin(phase+i*2.34)*.65;
+    }
+    for(const r of a.rotors)r.rotation[id==='bot'?'y':'z']=t*7;
+    head.rotation.z=Math.sin(phase*.4)*.076;
+    if(id==='bun'||boss?.model==='burger')head.position.y=.32+.113*Math.sin(phase)+wind*.18;
+    if(boss){
+      const weak=boss.phases[a.phase||0].weak,short=['rat','burger'].includes(boss.model);
+      a.focus.position.set((ranks[weak]||0)*(short?.58:.52),short?weak==='head'?.49:.09:weak==='head'?1.78:1.19,short?1.19:.65);
+      a.focus.scale.setScalar(1+.116*Math.sin(t*7));
+    }
+    const hot=hurt>.22;
+    if(a.flash!==hot){
+      for(const m of a.zones)m.material=hot?mat(0xffdfbb,true):m.userData.normal;
+      a.flash=hot;
+    }
+    a.shadow.position.set(root.position.x,.023,root.position.z);
+    a.shadow.visible=root.visible&&root.position.y<1.75&&a.role!=='hazard';
+    root.updateMatrixWorld(true);
+  }
+  function remove(a){
+    const i=actors.indexOf(a);if(i<0)return;
+    actors.splice(i,1);a.root.removeFromParent();a.shadow.removeFromParent();
+  }
+  function clear(){for(const a of actors.slice())remove(a);for(const s of sparks)s.p.removeFromParent();sparks.length=0;}
+  return {make,actors,burst,particles,pose,remove,clear};
+};

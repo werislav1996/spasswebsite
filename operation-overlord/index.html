@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <title>Call of Teddy: Operation Overlord · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css?v=overlord2" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Operation Overlord, 3D-Spielwelt"></canvas>
+    <main id="menu" inert>
+      <div id="art"></div>
+      <canvas id="flyover" aria-hidden="true"></canvas>
+      <canvas id="weather"></canvas>
+      <section class="front">
+        <div class="stamp"><i></i> UNITED STATES ARMY <i></i></div>
+        <h1>
+          <img
+            src="../assets/studio/call-of-teddy.webp"
+            width="920"
+            height="185"
+            style="display: block; width: 100%; height: auto"
+            alt="Call of Teddy"
+          />
+        </h1>
+        <h2>OPERATION OVERLORD</h2>
+        <p class="date">6. Juni 1944 <b>–</b> Omaha Beach</p>
+        <nav>
+          <button id="new" class="primary">Neue Kampagne <span>→</span></button>
+          <button id="continue" disabled>Fortsetzen</button>
+          <button id="chapters">Kapitelauswahl</button>
+          <button id="slots">Einsatzbuch</button>
+          <button id="drills">Übungsplatz</button>
+          <button id="arsenal">Waffenübersicht</button>
+          <button id="config">Einstellungen</button>
+          <button id="help">Steuerung</button>
+        </nav>
+        <a href="../index.html#spiele">← &nbsp; Zurück zu Nassfutter Studios</a>
+      </section>
+      <a id="tedPreview" href="ted-preview.html"><span aria-hidden="true">★ ★ ★ ★</span> General Ted <b>3D</b></a>
+      <footer><span>49°22′ N &nbsp; 00°52′ W</span><b>★</b> EASY RED</footer>
+      <button id="sound" aria-label="Musik einschalten">♫ &nbsp; Musik an</button>
+    </main>
+    <div id="hud" hidden>
+      <div id="vignette"></div>
+      <div id="blood"></div>
+      <div class="objective">
+        <small id="chapter"></small><strong id="task"></strong>
+        <div id="sub"></div>
+        <progress id="progress" max="1" hidden></progress>
+      </div>
+      <div id="flag">
+        <i></i>
+        <div></div>
+      </div>
+      <div id="compass"></div><small id="fpsMeter" hidden></small>
+      <div id="reticle"><i></i><i></i><i></i><i></i></div>
+      <div id="hit"></div>
+      <div id="speech"></div>
+      <div id="prompt"></div>
+      <div id="notice"></div>
+      <div id="health">
+        <small>✚ &nbsp; MARTIN</small>
+        <div class="bar"><i></i></div>
+      </div>
+      <div id="ammo">
+        <small></small><strong></strong><span></span>
+        <div class="bar"><i></i></div>
+      </div>
+      <button id="skip">Überspringen ↵</button>
+      <div id="touch" hidden>
+        <div id="stick"><i></i></div>
+        <button data-code="Escape">Ⅱ</button><button data-code="Tab">☰</button>
+        <button data-code="ShiftLeft">Sprint</button><button data-code="KeyC">Tief</button>
+        <button data-code="Space">↑</button><button data-code="KeyE">E</button> <button data-code="KeyG">G</button
+        ><button data-code="KeyF">F</button> <button id="powerChoice" data-code="KeyQ" hidden>Q</button><button data-code="KeyR">R</button
+        ><button data-code="Digit0">1/2</button> <button data-code="Aim">◎</button
+        ><button data-code="Fire">Feuer</button>
+      </div>
+      <div id="fade"></div>
+    </div>
+    <dialog id="paper"><div id="sheet"></div></dialog>
+    <noscript>Zum Spielen wird JavaScript benötigt.</noscript>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../last-boarding/mobility.js"></script>
+    <script src="../last-boarding/feedback.js"></script>
+    <script src="../last-boarding/foley.js"></script>
+    <script>
+      // Browsers block module imports when index.html is opened directly from disk.
+      const fromDisk = location.protocol === 'file:';
+      const entry = document.createElement('script');
+      if (!fromDisk) entry.type = 'module';
+      entry.src = fromDisk ? 'game.local.js' : 'game.js';
+      entry.onload = entry.onerror = () => {
+        if (!document.getElementById('menu').inert) return;
+        const sheet = document.getElementById('sheet');
+        sheet.innerHTML =
+          '<h3>Spiel konnte nicht geladen werden</h3><p>Prüfe, ob der Ordner spasswebsite vollständig ist.</p>' +
+          '<button class="action">Erneut laden</button><a href="../index.html#spiele">Zurück zur Spielauswahl</a>';
+        sheet.querySelector('button').onclick = () => location.reload();
+        document.getElementById('paper').showModal();
+      };
+      document.body.append(entry);
+    </script>
+  </body>
+</html>

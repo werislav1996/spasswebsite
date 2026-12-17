@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="theme-color" content="#081c1c" />
+    <title>LARA – DIE VERLORENE DOSE · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" as="image" href="ferne.webp" />
+  </head>
+  <body data-mode="menu">
+    <div id="vista"></div>
+    <canvas id="view" aria-label="Dreidimensionale Expedition"></canvas>
+    <div id="vignette"></div>
+    <main id="menu">
+      <div id="title">
+        <svg
+          class="crest"
+          viewBox="0 0 360 52"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.45"
+          aria-hidden="true"
+        >
+          <path
+            d="M0 28h114l8-5 9 5 12-5 9 5 10-3m-131 7h81l8 5 11-5 8 5 16-5M360 28H246l-8-5-9 5-12-5-9 5-10-3m131 7h-81l-8 5-11-5-8 5-16-5"
+          />
+          <path
+            d="M180 1l7 10-7 7-7-7zM162 7l12 12h12l12-12-1 23-17 16-17-16zM165 24l12 4-6 3zm30 0-12 4 6 3zM176 34h8l-4 4z"
+            fill-rule="evenodd"
+          />
+          <path d="M151 16l4 4 4-4-4-4zM201 16l4 4 4-4-4-4z" fill="currentColor" />
+        </svg>
+        <h1>LARA</h1>
+        <h2>DIE VERLORENE DOSE</h2>
+        <div class="orn"></div>
+      </div>
+      <div id="wheel" role="group" aria-label="Expeditionsgegenstände"></div>
+      <nav id="selector">
+        <div class="row">
+          <button data-act="prev" class="arrow" aria-label="Vorheriger Menüpunkt">‹</button>
+          <button id="chosen" data-act="choose">Neue Expedition</button>
+          <button data-act="next" class="arrow" aria-label="Nächster Menüpunkt">›</button>
+        </div>
+        <div id="dots"></div>
+      </nav>
+      <div id="legend">
+        <span><kbd>←</kbd> <kbd>→</kbd> Auswählen</span><span><kbd>↵</kbd> Bestätigen</span>
+      </div>
+    </main>
+    <div id="tools">
+      <button data-act="sound" aria-label="Ton umschalten" title="Ton">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9v6h4l5 4V5L7 9ZM16 8q4 4 0 8m3-11q7 7 0 14" />
+          <path id="muteline" d="M2 2l20 20" />
+        </svg>
+      </button>
+      <button data-act="fullscreen" aria-label="Vollbild" title="Vollbild">
+        <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+      </button>
+    </div>
+    <div id="hud" hidden>
+      <div id="health" class="bar"><i></i></div>
+      <div id="air" class="bar"><i></i></div>
+      <div id="area"></div>
+      <div id="message" aria-live="polite"></div>
+      <button id="action" data-act="hit"></button>
+      <div id="bearing"></div>
+      <div id="pickup">
+        <div id="object"></div>
+        <span></span>
+      </div>
+      <div id="touch">
+        <div id="stick"><i></i></div>
+        <div id="glyphPad" hidden>
+          <button data-key="ArrowLeft" aria-label="Vorheriges Zeichen">‹</button
+          ><button data-key="ArrowRight" aria-label="Nächstes Zeichen">›</button>
+        </div>
+        <div id="pad">
+          <button data-key="KeyC" aria-label="Ducken oder Tauchen">↓</button
+          ><button data-key="KeyE" aria-label="Interaktion">E</button
+          ><button data-key="Space" aria-label="Springen oder Auftauchen">↑</button>
+          <button data-key="ControlLeft" aria-label="Loslassen">✧</button
+          ><button data-key="KeyQ" aria-label="Lichtblitz">☀</button>
+        </div>
+        <div id="shortcuts">
+          <button data-act="book" aria-label="Tagebuch">☷</button
+          ><button data-act="inventory" aria-label="Inventar">I</button
+          ><button data-act="pause" aria-label="Pause">Ⅱ</button>
+        </div>
+      </div>
+    </div>
+    <section id="overlay" hidden></section>
+    <div id="film" hidden>
+      <p></p>
+      <button data-act="skip">Überspringen ›</button>
+    </div>
+    <div id="boot">Die Expedition wird vorbereitet …</div>
+    <script src="../assets/cast/three.min.js"></script>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../assets/audio/scene.js"></script>
+    <script>
+      if (location.protocol === 'file:')
+        document.getElementById('boot').innerHTML =
+          '<p>Starte im Ordner spasswebsite einen lokalen Webserver mit <code>python -m http.server 8000 --bind 127.0.0.1</code> und <a href="http://127.0.0.1:8000/lara-die-verlorene-dose/">öffne die Expedition</a>.</p>';
+    </script>
+    <script type="module" src="game.js"></script>
+  </body>
+</html>

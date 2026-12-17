@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>General Ted · Quartiermeisterei</title>
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="stylesheet" href="ted-preview.css" />
+  </head>
+  <body>
+    <header>
+      <a href="index.html">← &nbsp; Zum Hauptmenü</a
+      ><span>OPERATION OVERLORD &nbsp; / &nbsp; 1ST INFANTRY</span>
+    </header>
+    <main>
+      <section id="stage" aria-label="3D-Vorschau von General Ted">
+        <canvas id="portrait" aria-label="General Ted mit der Maus oder per Berührung drehen"></canvas>
+        <div class="views" aria-label="Perspektive">
+          <button data-angle="0">Vorne</button><button data-angle="-90">Seite</button
+          ><button data-angle="180">Hinten</button><button id="turn" aria-pressed="false">↻ Drehen</button>
+        </div>
+        <span id="hint">Ziehen zum Drehen · Scrollen zum Zoomen</span>
+        <div id="failure" hidden>
+          Für diese Vorschau wird WebGL 2 benötigt. <a href="index.html">Zum Spiel</a>
+        </div>
+      </section>
+      <aside>
+        <div class="stars">★ ★ ★ ★</div>
+        <h1>GENERAL <br />TED</h1>
+        <div class="identity">KOMMANDANT &nbsp; / &nbsp; EASY RED</div>
+        <div class="rule"></div>
+        <label for="pose">Bewegung</label>
+        <select id="pose">
+          <option value="watch">Wache</option>
+          <option value="move">Laufen</option>
+          <option value="sneak">Schleichen</option>
+          <option value="jump">Springen</option>
+          <option value="wave">Befehl geben</option>
+          <option value="rear">Aufrichten</option>
+          <option value="scan">Fernglas</option>
+          <option value="flinch">In Deckung gehen</option>
+          <option value="prone">Hinlegen</option>
+          <option value="sit">Sitzen</option>
+          <option value="groom">Fellpflege</option>
+          <option value="dinner">Feldration</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="helmet" checked /><span>M1-Stahlhelm</span></label>
+        <label class="toggle"><input type="checkbox" id="talk" /><span>Sprechen</span></label>
+        <div class="zoom">
+          <label for="zoom">Zoom</label><input id="zoom" type="range" min="70" max="210" value="100" />
+        </div>
+        <button id="reset">Ansicht zurücksetzen</button>
+      </aside>
+    </main>
+    <script src="../assets/cast/three.min.js"></script>
+    <script>
+      const entry = document.createElement('script');
+      if (location.protocol === 'file:') entry.src = 'ted-preview.local.js';
+      else {
+        entry.type = 'module';
+        entry.src = 'ted-preview.js';
+      }
+      entry.onerror = () => (document.getElementById('failure').hidden = false);
+      document.body.append(entry);
+    </script>
+  </body>
+</html>

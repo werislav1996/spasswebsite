@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#11191a" />
+    <title>MOTHERLODE – OPERATION THUNFISCH</title>
+    <link rel="icon" href="../assets/studio/favicon.png" />
+    <link rel="preload" href="menu.webp" as="image" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Bohrmaschine und Mine"></canvas>
+    <section id="home">
+      <canvas id="front" aria-hidden="true"></canvas>
+      <header>
+        <svg viewBox="0 0 800 213" role="img" aria-label="Motherlode – Operation Thunfisch">
+          <defs>
+            <linearGradient id="chrome" x2="0" y2="1">
+              <stop stop-color="#ffffff" />
+              <stop offset=".32" stop-color="#e8e6d8" />
+              <stop offset=".51" stop-color="#b2b7b7" />
+              <stop offset=".52" stop-color="#777c7f" />
+              <stop offset=".58" stop-color="#a2a5a3" />
+              <stop offset=".9" stop-color="#faf3e1" />
+              <stop offset="1" stop-color="#b1b4af" />
+            </linearGradient>
+            <linearGradient id="brass" x2="0" y2="1">
+              <stop stop-color="#fff074" />
+              <stop offset=".45" stop-color="#ffbc19" />
+              <stop offset="1" stop-color="#e88809" />
+            </linearGradient>
+            <pattern
+              id="stripes"
+              width="31"
+              height="60"
+              patternUnits="userSpaceOnUse"
+              patternTransform="skewX(-25)"
+            >
+              <rect width="16" height="60" fill="#231d18" />
+            </pattern>
+            <pattern id="scratches" width="85" height="37" patternUnits="userSpaceOnUse">
+              <path stroke="#3b3733" opacity=".42" d="M12 20l16 -9m-13 12l8 -5m43 14l11 -7M38 4h4M4 30h3" />
+              <path stroke="#fff" opacity=".5" d="M45 20l32 -15m-50 30l14 -7" />
+            </pattern>
+            <text id="word" x="14" y="135" textLength="770" lengthAdjust="spacingAndGlyphs">MOTHERLODE</text>
+          </defs>
+          <g transform="translate(8 0) skewX(-4)" font-size="180" stroke-linejoin="round" paint-order="stroke">
+            <use href="#word" y="10" stroke="#0b1115" stroke-width="22" />
+            <use href="#word" y="7" stroke="#5a5045" stroke-width="10" />
+            <use href="#word" stroke="#101416" stroke-width="10" />
+            <use href="#word" fill="url(#chrome)" stroke="#fff5df" stroke-width="2" />
+            <use href="#word" fill="url(#scratches)" />
+          </g>
+          <g transform="translate(36 154)">
+            <path d="M0 0H724V49H0Z" stroke="#101518" stroke-width="10" fill="url(#brass)" />
+            <path d="M0 0H102V49H0ZM622 0H724V49H622Z" fill="url(#stripes)" />
+            <text
+              x="119"
+              y="40"
+              font-size="46"
+              letter-spacing="3"
+              textLength="489"
+              lengthAdjust="spacingAndGlyphs"
+              fill="#161716"
+            >
+              OPERATION THUNFISCH
+            </text>
+          </g>
+        </svg>
+      </header>
+      <nav id="menu" aria-label="Hauptmenü"></nav>
+      <div id="tools"></div>
+    </section>
+    <section id="hud" hidden>
+      <div id="fuel" class="gauge"></div>
+      <div id="account" class="gauge"></div>
+      <button id="pause" data-action="pause" aria-label="Pause"></button>
+      <div id="instruments" class="gauge"></div>
+      <div id="belt"></div>
+      <div id="radio" hidden></div>
+      <div id="message" hidden aria-live="polite"></div>
+      <div id="guide"></div>
+      <button id="interact" data-action="interact" hidden></button>
+      <div id="touch"></div>
+    </section>
+    <dialog id="panel" aria-labelledby="caption">
+      <div id="panel-head">
+        <h1 id="caption"></h1>
+        <button aria-label="Schliessen" data-action="close">×</button>
+      </div>
+      <div id="body"></div>
+      <footer id="foot"></footer>
+    </dialog>
+    <div id="notice" role="status" hidden></div>
+    <input id="import" type="file" accept="application/json,.json" hidden />
+    <script src="content.js"></script>
+    <script src="world.js"></script>
+    <script src="radio.js"></script>
+    <script src="engine.js"></script>
+    <script src="physics.js"></script>
+    <script src="save.js"></script>
+    <script src="sound.js"></script>
+    <script src="art.js"></script>
+    <script src="ui.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

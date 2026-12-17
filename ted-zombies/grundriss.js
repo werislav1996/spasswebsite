@@ -183,5 +183,42 @@ const stride=Math.max(...bounds.map(b=>b.x1))-minX+3,rows=Math.max(...bounds.map
 const layerSize=stride*rows;
 const cell=(x,z,upper=false)=>(upper?layerSize:0)+(Math.round(z)-minZ)*stride+Math.round(x)-minX;
 const gridPos=i=>({x:i%stride+minX,z:Math.floor((i%layerSize)/stride)+minZ,upper:i>=layerSize});
-root.RexFloor={gallery,stair,balcony,nextLayer,altitude,layerSize,blocker,outlines,center,outdoor,floors,dist,clamp,edges,gates,corridors,inside,passage,roomAt,height,walls,contains,free,windows,sites,props,cell,gridPos,stride,rows};
+// REX_THRESHOLD_BLEND — metres from the first jamb, independent of facing.
+// Keep roomAt, walk, height and the navigation graph strictly discrete.
+const surfaces=['snow','wood','metal','concrete','tile','concrete','tile','tile','concrete','snow','carpet','tile','lino'];
+const treads=[
+  ['carpet','terrazzo'],['tile','concrete'],['concrete','carpet'],['carpet','metal'],['metal'],['metal','carpet'],
+  ['carpet'],['wood'],['metal'],['wood','metal'],['metal'],['metal'],['tile','concrete'],['concrete'],
+  ['concrete','carpet'],['metal'],['concrete','tile'],['tile','lino'],['lino','concrete']
+];
+function treadAt(g,fraction){
+  const pair=treads[g.i];
+  return fraction>=.5&&pair.length>1?pair[1]:pair[0]
+}
+function threshold(m){
+  const p=m.player,r=m.room;
+  let a=r,b=r,u=0,material=surfaces[r],gate=null;
+  if(!p.upper)for(const g of corridors){
+    if(g.r!==r&&g.to!==r)continue;
+    const x=p.x-g.x,z=p.z-g.z,d=x*g.dx+z*g.dz,side=Math.abs(x*g.dz-z*g.dx);
+    const lead=Math.min(1.15,3.2/g.length);
+    if(d< -lead||d>g.length+lead||side>g.width/2||!m.pass(g))continue;
+    const t=clamp((d+lead)/(g.length+2*lead),0,1);
+    a=g.r;b=g.to;u=t*t*(3-2*t);gate=g;
+    // Ease the preview away at the wall edge outside the navigable lane.
+    const edge=clamp((g.width/2-side)/.31,0,1);
+    if(d<0)u*=edge;
+    if(d>g.length)u=1-(1-u)*edge;
+    if(d>=0&&d<=g.length)material=treadAt(g,d/g.length);
+    if((g.i===2||g.i===5)&&d>g.length&&d<=g.length+.98&&side<g.width/2-.085)material='carpet';
+    break;
+  }
+  if(r===7&&p.z>=12&&(Math.abs(p.x)<2.81&&p.z<17.24||p.x>=-10&&p.x< -7.9&&Math.abs(p.z-20)<1.68))material='carpet';
+  if(r===4&&p.z>=3.12&&p.z<=9&&Math.abs(p.x)<2.08)material='carpet';
+  if(r===4&&Math.abs(p.x)>2.15&&Math.abs(p.x)<8&&p.z>=1.55&&p.z<8)material='wood';
+  if(p.upper)material='wood';
+  const mix=(x,y)=>x+(y-x)*u,weight=id=>mix(+(a===id),+(b===id));
+  return {a,b,u,gate,material,mix,weight,outside:mix(+outdoor(a),+outdoor(b))};
+}
+root.RexFloor={threshold,treadAt,treads,surfaces,gallery,stair,balcony,nextLayer,altitude,layerSize,blocker,outlines,center,outdoor,floors,dist,clamp,edges,gates,corridors,inside,passage,roomAt,height,walls,contains,free,windows,sites,props,cell,gridPos,stride,rows};
 })(typeof window==='undefined'?module.exports:window);

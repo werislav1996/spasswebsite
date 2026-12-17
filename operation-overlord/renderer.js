@@ -1,0 +1,461 @@
+import { weather, landing } from './weather.js';
+import { world } from './world.js';
+import { effects } from './effects.js';
+import { uniform } from './cast.js';
+import { vehicleModel } from './vehicle-models.js';
+import { weaponModel } from './weapon-models.js';
+import { current, weapons, eye } from './weapons.js';
+import { clamp, dist, ground, pt, mounts, person, mix, road } from './campaign.js';
+import { movies } from './missions.js';
+const T = window.THREE,
+  pi = Math.PI;
+function lights(scene) {
+  scene.add(new T.HemisphereLight(0xf8f5ed, 0x98866c, 1.72));
+  const sun = new T.DirectionalLight(0xffedc2, 2.07);
+  sun.position.set(8, 13, 7);
+  scene.add(sun, sun.target);
+  return sun;
+}
+export function renderer(g, canvas) {
+  const r = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+    alpha: false,
+  });
+  r.autoClear = false;
+  r.shadowMap.type = T.PCFShadowMap;
+  const scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(71, 1, 0.045, 650),
+    sun = lights(scene);
+  const fore = new T.Scene(),
+    view = new T.PerspectiveCamera(60, 1, 0.01, 10),
+    front = lights(fore);
+  fore.add(view);
+  front.position.set(-3, 5, -1);
+  scene.fog = new T.FogExp2(0xc7d2d0, 0.008);
+  const w = (g.world = world(scene)),
+    fx = (g.fx = effects(scene));
+  const climate = weather(scene, sun, front, g);
+  const barrier = new T.Group(),
+    railMat = new T.MeshLambertMaterial({ color: 0x8a673f }),
+    chalk = new T.MeshLambertMaterial({ color: 0xe6d6ab });
+  for (const x of [-2, 2]) {
+    const post = new T.Mesh(new T.BoxGeometry(0.15, 1.65, 0.16), railMat);
+    post.position.set(x, 0.825, 0);
+    barrier.add(post);
+  }
+  for (let j = 0; j < 12; j++) {
+    const plank = new T.Mesh(new T.BoxGeometry(0.434, 0.38, 0.127), j % 2 ? railMat : chalk);
+    plank.position.set((j - 5.5) * 0.43, 1.36, 0.127);
+    barrier.add(plank);
+  }
+  scene.add(barrier);
+  const pool = new Map(),
+    hands = new Map(),
+    used = new Set(),
+    tmp = new T.Vector3();
+  const martin = person('martin', 'us', -4.91, -1256.15, 'Schütze', 'garand');
+  martin.pose = 'sit';
+  martin.yaw = 2.86;
+  const baseMat = new T.MeshLambertMaterial({ color: 0x474a3d });
+  function mountShape(key) {
+    const group = new T.Group(),
+      m = mounts[key],
+      gun = weaponModel(m.id, false);
+    group.gun = gun;
+    group.add(gun);
+    if (key !== 'rear') {
+      const stand = new T.Mesh(new T.CylinderGeometry(0.12, 0.19, 1.35, 10), baseMat);
+      stand.position.y = 0.69;
+      group.add(stand);
+      const foot = new T.Mesh(
+        new T.CylinderGeometry(key === 'aa' ? 1.47 : 0.43, key === 'aa' ? 1.68 : 0.59, 0.21, 16),
+        baseMat
+      );
+      foot.position.y = 0.12;
+      group.add(foot);
+      for (let i = 0; i < 3; i++) {
+        const a = (i * 2 * pi) / 3,
+          l = new T.Mesh(new T.CylinderGeometry(0.047, 0.075, 1.35, 7), baseMat);
+        l.position.set(Math.sin(a) * 0.4, 0.55, Math.cos(a) * 0.4);
+        l.rotation.set(-0.64, a, 0, 'YXZ');
+        group.add(l);
+      }
+    }
+    group.dispose = () => {
+      gun.dispose();
+      for (const c of group.children) if (c !== gun) c.geometry.dispose();
+    };
+    return group;
+  }
+  function take(id, create) {
+    used.add(id);
+    if (!pool.has(id)) {
+      const m = create();
+      pool.set(id, m);
+      scene.add(m);
+    }
+    const obj = pool.get(id);
+    obj.visible = true;
+    return obj;
+  }
+  function clear() {
+    for (const m of pool.values()) {
+      scene.remove(m);
+      m.dispose?.();
+    }
+    pool.clear();
+    fx.reset();
+  }
+  function resize() {
+    const q = g.opts.quality;
+    r.setPixelRatio(
+      Math.min(2.4, (Math.min(devicePixelRatio, [0.77, 1, 1.42, 2][q]) * g.opts.resolution) / 100)
+    );
+    r.setSize(innerWidth, innerHeight, false);
+    cam.aspect = view.aspect = innerWidth / innerHeight;
+    cam.updateProjectionMatrix();
+    view.updateProjectionMatrix();
+    r.shadowMap.enabled = sun.castShadow = q >= 2;
+    const c = sun.shadow.camera;
+    c.left = c.bottom = -23;
+    c.right = c.top = 23;
+    c.far = 100;
+    c.updateProjectionMatrix();
+    sun.shadow.bias = -0.00035;
+    sun.shadow.normalBias = 0.035;
+    sun.shadow.mapSize.setScalar(q === 3 ? 2048 : 1024);
+    if (sun.shadow.map) {
+      sun.shadow.map.dispose();
+      sun.shadow.map = null;
+    }
+    scene.fog.density = [0.012, 0.009, 0.0078, 0.0069][q];
+  }
+  function camera(s) {
+    const p = s.p,
+      t = s.t,
+      calm = g.opts.calm,
+      shake = calm ? 0 : s.shake;
+    const sway = (calm ? 0 : 1) * (1 - p.aim) * p.moving;
+    const boat = s.vehicles[0],
+      roll = s.ch === 0 ? boat.roll : s.mount === 'rear' ? s.vehicles.find((v) => v.id === 'ride').roll : 0;
+    cam.position.set(
+      p.x,
+      p.y + p.eye + 0.034 * sway * Math.sin(p.stride * 2) + 0.025 * shake * Math.sin(t * 84),
+      p.z
+    );
+    cam.rotation.set(
+      p.pitch + 0.017 * shake * Math.sin(65 * t) + (calm ? 0 : g.gait.pitch),
+      -p.yaw,
+      (calm ? 0 : roll + g.gait.roll + 0.009 * sway * Math.sin(p.stride)) + 0.012 * shake * Math.sin(57 * t),
+      'YXZ'
+    );
+    cam.fov = g.opts.fov - 23 * p.aim + 4 * p.sprint;
+    if (s.movie && s.movie !== 'intro') {
+      const id = s.movie,
+        u = clamp(s.filmTime / movies[id][0]),
+        ted = s.actors[0],
+        end = id === 'outro';
+      const focus =
+        id === 'tank'
+          ? s.vehicles.find((v) => v.id === 'support')
+          : id === 'battery'
+            ? s.vehicles.find((v) => v.kind === 'battery')
+            : id === 'village'
+              ? s.vehicles.find((v) => v.id === 'ride')
+              : ted;
+      const angle = end ? 3.21 : id === 'tank' ? 1.88 : 2.84;
+      const d = end
+        ? 3.8 - Math.sin(u * pi) * 0.79
+        : id === 'tank' || id === 'battery'
+          ? 13 - u * 4
+          : 4.2 - u * 1.2;
+      const a = angle + u * (end ? 0.21 : 0.57);
+      tmp.set(
+        focus.x + Math.sin(a) * d,
+        focus.y + (end ? 1.52 : focus === ted ? 1.06 : 1.8) + Math.sin(pi * u) * (d * (end ? 0.081 : 0.18)),
+        focus.z - Math.cos(a) * d + (end ? Math.max(0, 1.32 / cam.aspect - 1) * 2.52 : 0)
+      );
+      const k = end ? clamp(s.filmTime / 0.55) : clamp(Math.min(u * 6, (1 - u) * 6));
+      const smooth = k * k * (3 - 2 * k);
+      const focusHeight = end ? 1.19 : focus === ted ? 0.71 : 1.26;
+      const focusEye = { x: focus.x, y: focus.y + focusHeight, z: focus.z };
+      const diff = tmp.clone().sub(focusEye),
+        limit = diff.length();
+      const barrier = w.ray(focusEye, diff.normalize(), limit, focus.id);
+      if (barrier.hit && barrier.distance > 0.54)
+        tmp.set(focusEye.x, focusEye.y, focusEye.z).addScaledVector(diff, barrier.distance - 0.28);
+      const original = cam.quaternion.clone();
+      cam.position.lerp(tmp, smooth);
+      cam.lookAt(focus.x - (end ? 0.47 : 0), focus.y + focusHeight, focus.z);
+      cam.quaternion.slerp(original, 1 - smooth);
+      cam.fov = mix(cam.fov, end ? 49 : focus === ted ? 45 : 59, smooth);
+      if (['night', 'storm', 'dawn'].includes(id)) {
+        const rail = id === 'night',
+          lookX = rail ? -18 : id === 'storm' ? 17 : -25;
+        cam.position.set(p.x + (rail ? -18 : 15) * (1 - u), p.y + 2 + 13 * (1 - u), p.z - 24 * (1 - u));
+        cam.lookAt(lookX, p.y + 1, p.z - 43);
+        cam.fov = 64;
+      }
+      if (end && s.actors.some((a) => a.id === 'returningBaker') && s.filmTime > 11) {
+        const move = clamp((s.filmTime - 11) / 5);
+        cam.position.x -= move * 1.35;
+        cam.position.y += move * 0.83;
+        cam.position.z += move * 2.3;
+        cam.lookAt(focus.x - mix(0.47, 1, move), focus.y + mix(focusHeight, 1.34, move), focus.z);
+      }
+    }
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    sun.position.set(p.x + 17, p.y + 31, p.z + 9);
+    sun.target.position.set(p.x, p.y, p.z);
+  }
+  function atmosphere(s, dt) {
+    const p = s.p;
+    fx.smoke([...w.fires, ...s.vehicles.filter((v) => v.destroyed && !v.air)], p, s.t, g.opts.quality);
+    if (s.t > (s.nextSmoke || 0)) {
+      s.nextSmoke = s.t + 0.28;
+      for (const b of [...w.fires, ...s.vehicles.filter((v) => v.destroyed && !v.air)])
+        if (dist(b, p) < 191) {
+          fx.burst(b, 'plume');
+          fx.burst(b, 'flame');
+        }
+      if (s.mount === 'rear') fx.burst(p, 'dust', 2);
+      if (s.ch === 0) fx.burst({ x: p.x + 1.8, y: 0.06, z: p.z - 4 }, 'water', 2);
+    }
+    if (
+      s.t > (s.nextGuns || 0) &&
+      !s.finished &&
+      !s.activity &&
+      !s.movie?.includes('outro') &&
+      (s.ch < 4 || (s.ch === 4 && !s.step) || ((s.ch === 8 || s.ch === 9) && s.step < 5))
+    ) {
+      s.nextGuns = s.t + 1.7 + Math.random() * 2.8;
+      const x = p.x + Math.random() * 88 - 44,
+        z = p.z - 22 - Math.random() * 55,
+        b = pt(x, z);
+      if (z > -4) b.y = 0;
+      fx.burst(b, z > -4 ? 'water' : 'blast', 17);
+      g.audio.boom(b);
+      fx.line({ ...b, y: b.y + 22, x: b.x + 21 }, b, 0xffb861);
+    }
+    for (let i = 0; i < 3; i++) {
+      const v = take('fly' + i, () => vehicleModel('fighter')),
+        u = (s.t * 18 + i * 91) % 460;
+      v.position.set(
+        u - 230,
+        35 + i * 12,
+        (s.ch < 3 ? -40 : s.ch === 5 ? -490 : -1190) + i * 31 + Math.sin(u * 0.026) * 17
+      );
+      v.rotation.set(0.02, -1.57, 0.19);
+      v.animate(s.t, 0);
+      v.visible = Math.abs(p.z - v.position.z) < 230;
+    }
+    landing(s, fx, g);
+    if (s.ch === 0 || s.ch === 1) {
+      const t = s.ch === 0 ? s.filmTime : s.t - s.enter + 26;
+      for (let i = 0; i < 5; i++) {
+        const plane = take('raid' + i, () => vehicleModel('fighter'));
+        plane.position.set(
+          (i - 2) * 10 + Math.sin(t * 0.31) * 5,
+          15 + Math.abs(i - 2) * 3,
+          170 - t * 12 + Math.abs(i - 2) * 9
+        );
+        plane.rotation.set(-0.025, 0.1, 0.14 * Math.sin(t * 0.37 + i * 0.45), 'YXZ');
+        plane.animate(t, 40);
+        plane.visible = t < 34;
+        // Stagger the drops so the planes, falling ordnance and impact plumes share one clock.
+        const impact = 14 + i * 2,
+          u = (t - (impact - 2.15)) / 2.15;
+        if (u >= 0 && u < 1) {
+          const bomb = take('bomb' + i, () => {
+            const mesh = new T.Mesh(new T.SphereGeometry(0.17, 8, 6), baseMat);
+            mesh.scale.z = 3;
+            mesh.dispose = () => mesh.geometry.dispose();
+            return mesh;
+          });
+          const z = [-6, -12, -24, -38, -52][i];
+          bomb.position.set(
+            mix(plane.position.x, [16, -8, 9, -19, 15][i], u),
+            mix(plane.position.y, ground(0, z), u * u),
+            mix(plane.position.z, z, u)
+          );
+          bomb.rotation.x = -u * 1.27;
+        }
+      }
+    }
+    fx.tick(dt, g.opts.quality, w);
+  }
+  function draw(s, dt) {
+    const p = s.p,
+      q = g.opts.quality,
+      k = current(s);
+    barrier.visible = s.ch === 6;
+    barrier.position.set(road(-681), 6, -681);
+    barrier.rotation.x = s.flags.barrier ? -clamp((s.drive - 191) * 0.49) * 1.6 : 0;
+    camera(s);
+    climate(s, cam, q);
+    w.update(cam, s, q);
+    used.clear();
+    atmosphere(s, dt);
+    const focus = cam.position;
+    for (const v of s.vehicles) {
+      if (dist(v, focus) > (v.kind === 'ship' ? 330 : 236) || (v.air && v.y < 0)) continue;
+      const model = take('v' + v.id, () => vehicleModel(v.kind));
+      model.position.set(v.x, v.y, v.z);
+      model.rotation.set(v.destroyed && !v.air ? -0.11 : 0, -v.yaw, v.roll || 0, 'YXZ');
+      if (model.ramp) model.ramp.rotation.x = (-pi / 2) * v.ramp;
+      if (model.bore) model.bore.rotation.x = v.disabled ? -0.21 : 0.24;
+      if (model.turret)
+        model.turret.rotation.y = v.destroyed
+          ? 1.26
+          : v.aim !== undefined
+            ? -v.aim
+            : 0.17 * Math.sin(s.t * 0.33);
+      if (v.immobile) model.rotation.z += v.brokenSide * 0.084;
+      if (v.disabled && model.turret) model.turret.rotation.z = -0.13;
+      model.animate(s.t, v.speed);
+      if (v.destroyed && v.air) fx.burst(v, 'smoke');
+    }
+    for (const [id, m] of Object.entries(mounts)) {
+      const v = id === 'rear' ? s.vehicles.find((v) => v.id === 'ride') : null,
+        pos = v || pt(m.x, m.z);
+      if (dist(pos, focus) > 130) continue;
+      const base = take('m' + id, () => mountShape(id)),
+        b = s.guns[id];
+      base.position.set(pos.x, pos.y, pos.z);
+      if (v) {
+        base.position.x -= 0.54 * Math.sin(v.yaw);
+        base.position.z += 0.54 * Math.cos(v.yaw);
+      }
+      base.gun.visible = s.mount !== id;
+      base.gun.position.set(0, v ? 1.94 : 1.39, 0);
+      base.gun.rotation.set(b.pitch, -b.yaw, 0, 'YXZ');
+      base.gun.pose({ time: s.t, ammo: b.ammo, heat: b.heat, wear: b.wear });
+    }
+    martin.dinner = s.filmTime;
+    const actors = s.movie === 'outro' ? [...s.actors, martin] : s.actors;
+    for (const a of actors) {
+      const d = dist(a, focus);
+      if (d > [82, 113, 139, 162][q] || (a.hp === 0 && s.t - a.dead > 14)) continue;
+      if (d > 12) {
+        tmp.set(a.x, a.y + 1, a.z).project(cam);
+        if (tmp.z > 1 || Math.abs(tmp.x) > 1.28 || Math.abs(tmp.y) > 1.35) continue;
+      }
+      const b = take('a' + a.id, () => uniform(a));
+      if (d < 30 || s.t >= (b.userData.next || 0)) {
+        const talking = a.id === 'ted' && s.dialog?.who === 'Ted' && s.dialog.until > s.t;
+        const onWall = a.id === 'ted' && s.movie === 'outro';
+        b.animate(
+          onWall ? { ...a, dinner: s.filmTime } : a,
+          s.t,
+          talking,
+          talking ? g.audio.articulation() : null
+        );
+        b.userData.next = s.t + (d > 68 ? 0.19 : 0.082);
+      }
+    }
+    for (const b of s.activity?.targets || []) {
+      const target = take('plate' + b.index, () => {
+        const group = new T.Group();
+        for (const [i, c] of [0x332a22, 0xfaf0d2, 0xb7402c, 0xffebcb, 0x302923].entries()) {
+          const disk = new T.Mesh(
+            new T.CircleGeometry(0.68 - i * 0.135, 28),
+            new T.MeshBasicMaterial({ color: c, side: T.DoubleSide })
+          );
+          disk.position.set(0, 1.44, i * 0.007);
+          group.add(disk);
+        }
+        const stick = new T.Mesh(new T.BoxGeometry(0.078, 1.44, 0.09), baseMat);
+        stick.position.set(0, 0.72, -0.08);
+        group.add(stick);
+        group.dispose = () =>
+          group.children.forEach((o) => {
+            o.geometry.dispose();
+            if (o.material !== baseMat) o.material.dispose();
+          });
+        return group;
+      });
+      target.position.set(b.x, b.y - 1.44, b.z);
+      target.rotation.x = b.until > s.t ? -1.49 * clamp(Math.min(b.until - s.t, 2.3 - b.until + s.t) * 8) : 0;
+    }
+    for (const b of s.loot)
+      if (dist(b, p) < 29) {
+        const m = take(b.key, () => weaponModel(b.id, false));
+        m.position.set(b.x, b.y + 0.05 * Math.sin(s.t * 2), b.z);
+        m.rotation.set(0.04, s.t * 0.46, -0.21);
+      }
+    for (const [i, b] of s.thrown.entries()) {
+      if (b.held > 0) continue;
+      const m = take('gren' + i, () => weaponModel(b.id, false));
+      m.position.set(b.x, b.y, b.z);
+      m.rotation.x = s.t * 8;
+    }
+    for (const [key, m] of pool)
+      if (!used.has(key)) {
+        m.visible = false;
+        if (pool.size > 92) {
+          m.dispose?.();
+          scene.remove(m);
+          pool.delete(key);
+        }
+      }
+    r.clear();
+    r.render(scene, cam);
+    if (!s.movie) {
+      const held = p.throwing > 0.2 ? p.grenade : k.id;
+      if (!hands.has(held)) {
+        const m = weaponModel(held);
+        view.add(m);
+        hands.set(held, m);
+      }
+      for (const [id, m] of hands) m.visible = id === held;
+      const model = hands.get(held);
+      const look = cam.getWorldDirection(tmp),
+        near = s.mount ? 1.32 : w.ray(eye(p), look, 1.32).distance;
+      model.pose({
+        time: s.t,
+        dt,
+        aim: p.aim,
+        sprint: p.sprint,
+        walk: g.opts.calm ? 0 : p.moving,
+        reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
+        kick: p.kick,
+        swap: held !== k.id ? 0 : clamp(p.swap / 0.42),
+        wall: held === k.id ? clamp((1.12 - near) / 0.69) : 0,
+        thrust: p.thrust ? Math.sin((Math.PI * p.thrust) / 0.44) : 0,
+        toss: held !== k.id ? clamp((0.58 - p.throwing) / 0.38) : 0,
+        heat: k.heat,
+        ammo: k.ammo,
+        wear: k.wear,
+        fire: clamp(p.kick * 3 - 2),
+      });
+      r.clearDepth();
+      r.render(fore, view);
+    }
+  }
+  resize();
+  return { draw, clear, resize, cam, r, scene };
+}
+export function inspectWeapon(canvas, id) {
+  const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }),
+    scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(34, 2.6, 0.01, 40);
+  lights(scene);
+  const gun = weaponModel(id, false);
+  scene.add(gun);
+  const box = new T.Box3().setFromObject(gun),
+    size = box.getSize(new T.Vector3()),
+    center = box.getCenter(new T.Vector3());
+  gun.position.sub(center);
+  cam.position.set(Math.max(size.z * 0.89, size.y * 2.25, size.x * 1.46), size.y * 0.47, 0.12 * size.z);
+  cam.lookAt(0, 0, 0);
+  r.setSize(936, 360, false);
+  r.render(scene, cam);
+  return () => {
+    gun.dispose();
+    r.dispose();
+    r.forceContextLoss();
+  };
+}

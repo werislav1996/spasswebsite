@@ -1,0 +1,294 @@
+@font-face {
+  font-family: Overlord;
+  src: url(BlackOpsOne.ttf);
+}
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --paper: #ebdfbb;
+  --line: #c7c7a23b;
+  --dim: #b5b8a6;
+}
+body {
+  margin: 0;
+  background: #131f20;
+  color: var(--paper);
+  font:
+    16px Bahnschrift,
+    Arial,
+    sans-serif;
+}
+header {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4vw;
+  border-bottom: 1px solid var(--line);
+  background: #101a1b;
+}
+header span,
+.identity,
+.stars,
+#hint,
+.views button,
+#reset {
+  font:
+    700 12px/1.3 'Courier New',
+    monospace;
+  letter-spacing: 0.105em;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+main {
+  display: grid;
+  grid-template-columns: 1fr clamp(300px, 30vw, 440px);
+  min-height: calc(100dvh - 62px);
+}
+#stage {
+  min-height: 560px;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 48% 44%, #626852 0%, #34403b 44%, #142121 85%);
+}
+#portrait {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#portrait:active {
+  cursor: grabbing;
+}
+#hint,
+.views {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+#hint {
+  top: 5%;
+  color: #dfddc49d;
+  pointer-events: none;
+  font-weight: normal;
+  letter-spacing: 0.05em;
+}
+.views {
+  bottom: 5%;
+  gap: 3px;
+}
+button,
+select {
+  font: inherit;
+  padding: 12px 16px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  color: var(--paper);
+  background: #131e1dd6;
+}
+select {
+  width: 100%;
+  margin: 10px 0 14px;
+  border-color: #b2b69b8c;
+}
+button:hover,
+button[aria-pressed='true'],
+button:focus-visible,
+select:focus-visible {
+  background: var(--paper);
+  color: #151d19;
+}
+a:hover {
+  color: white;
+}
+aside {
+  align-self: center;
+  padding: 32px clamp(24px, 4.5vw, 74px);
+}
+.stars {
+  font-size: 21px;
+  letter-spacing: 0.13em;
+  color: #f4cc77;
+}
+h1 {
+  font:
+    normal clamp(45px, 4.5vw, 78px)/0.92 Overlord,
+    Impact,
+    sans-serif;
+  margin: 16px 0;
+  color: #f3edd9;
+  letter-spacing: -0.035em;
+}
+.identity {
+  color: var(--dim);
+  font-size: 11px;
+}
+.rule {
+  height: 1px;
+  background: var(--line);
+  margin: 26px 0;
+}
+.toggle,
+.zoom {
+  padding: 11px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-direction: row-reverse;
+  cursor: pointer;
+}
+.zoom {
+  flex-direction: row;
+}
+.zoom input {
+  width: 65%;
+}
+input {
+  accent-color: #e6c581;
+  cursor: pointer;
+  margin: 0;
+}
+input[type='checkbox'] {
+  width: 19px;
+  height: 19px;
+}
+#reset {
+  margin-top: 18px;
+  cursor: pointer;
+  width: 100%;
+  text-transform: uppercase;
+}
+#failure {
+  position: absolute;
+  top: 40%;
+  text-align: center;
+  width: 100%;
+}
+@media (max-width: 790px) {
+  header {
+    height: 48px;
+    font-size: 14px;
+  }
+  header span {
+    font-size: 9px;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  #stage {
+    height: 56dvh;
+    min-height: 345px;
+  }
+  aside {
+    width: min(540px, 100%);
+    padding: 20px 7vw 24px;
+  }
+  h1 {
+    font-size: 32px;
+    margin: 0 0 4px;
+  }
+  h1 br {
+    display: none;
+  }
+  .stars {
+    float: right;
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .rule {
+    margin: 13px 0;
+  }
+  .views button {
+    padding: 10px 9px;
+    font-size: 11px;
+  }
+  #hint {
+    font-size: 10px;
+  }
+}
+@media (max-width: 540px) {
+  header span {
+    display: none;
+  }
+  .views {
+    bottom: 3%;
+  }
+  .views button {
+    letter-spacing: 0.01em;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 540px) {
+  header {
+    height: 38px;
+    font-size: 13px;
+  }
+  header span {
+    font-size: 10px;
+  }
+  main {
+    display: grid;
+    grid-template-columns: 1fr clamp(210px, 32vw, 305px);
+    height: calc(100dvh - 38px);
+    min-height: 0;
+  }
+  #stage {
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+  }
+  #hint {
+    display: none;
+  }
+  aside {
+    max-height: 100%;
+    overflow: auto;
+    padding: 12px 20px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .views {
+    bottom: 2%;
+  }
+  .views button {
+    padding: 8px 7px;
+    font-size: 10px;
+  }
+  .stars,
+  .identity,
+  .rule,
+  h1 br {
+    display: none;
+  }
+  h1 {
+    font-size: 24px;
+    margin: 0 0 12px;
+  }
+  .toggle,
+  .zoom {
+    padding: 7px 0;
+  }
+  select {
+    margin: 5px 0 6px;
+    padding: 8px;
+  }
+  #reset {
+    margin-top: 8px;
+    padding: 10px 4px;
+  }
+}
+@media (pointer: coarse) {
+  #hint {
+    display: none;
+  }
+}

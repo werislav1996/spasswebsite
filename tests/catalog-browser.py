@@ -36,7 +36,7 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 41
+    assert page.locator(".projects li").count() == 48
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -76,6 +76,18 @@ def check_catalog(page):
     assert len(set(page.locator(".projects a").evaluate_all("links => links.map(a => a.href)"))) == page.locator(".projects li").count()
     assert page.locator('[data-category="arcade"] [data-game="tedger"] a').get_attribute("href") == "tedger/index.html"
     assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
+    for category, game, folder in [
+        ("arcade", "hau-den-martin", "hau-den-martin"),
+        ("arcade", "ted-snake", "ted-snake"),
+        ("action", "heli-ted", "heli-ted"),
+        ("action", "house-of-the-ted", "house-of-the-ted"),
+        ("action", "overlord", "operation-overlord"),
+        ("strategie", "motherlode", "motherlode"),
+        ("abenteuer", "lara-die-verlorene-dose", "lara-die-verlorene-dose"),
+    ]:
+        link = page.locator(f'.projects [data-game="{game}"] a')
+        assert link.get_attribute("href") == f"{folder}/index.html", game
+        assert link.evaluate("a => a.closest('[data-category]').dataset.category") == category, game
     for path in page.locator(".projects a").evaluate_all("links => links.map(a => a.getAttribute('href'))"):
         if not path.startswith("https:"):
             assert page.request.get(base + path).ok, path
@@ -104,7 +116,7 @@ def check_catalog(page):
     assert results(page) == ["martin-kart"]
     page.locator("#reset-filters").click()
     page.locator("nav [data-view=spielereihen]").click()
-    assert results(page) == ["ted-zombies", "teddy", "boarding"]
+    assert results(page) == ["ted-zombies", "teddy", "overlord", "boarding"]
     page.locator("nav [data-view=extras]").click()
     assert results(page) == ["martin"]
     page.locator("nav [data-view=spiele]").click()

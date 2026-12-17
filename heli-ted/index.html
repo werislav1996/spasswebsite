@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <title>HELI TED · Operation Luftnahrung</title>
+    <meta name="theme-color" content="#111916" />
+    <link rel="icon" href="../assets/cast/ted.webp" />
+    <link rel="preload" href="art/airfield.webp" as="image" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="shell" data-screen="menu">
+      <div id="stage">
+        <canvas id="field" width="1280" height="720" aria-label="HELI TED – Spielfeld"></canvas>
+      </div>
+      <div id="hud" hidden>
+        <div class="plate health">
+          <div id="portrait"><img src="../assets/cast/ted.webp" alt="General Ted" /></div>
+          <div>
+            <div class="flex"><strong id="hp"></strong><span id="lives"></span></div>
+            <meter id="life" max="100"></meter><meter id="shield" max="100"></meter>
+          </div>
+        </div>
+        <div class="task plate">
+          <small id="mission"></small><strong id="objective"></strong><meter id="progress" max="1"></meter>
+        </div>
+        <div class="score plate">
+          <strong id="points"></strong>
+          <div class="flex"><span id="combo"></span><small id="best"></small></div>
+        </div>
+        <div id="boss" class="plate" hidden>
+          <div class="flex"><strong id="bossname"></strong><span id="phase"></span></div>
+          <meter id="bossbar" max="1"></meter>
+        </div>
+        <div class="weapon plate">
+          <canvas id="gun" width="230" height="100"></canvas>
+          <div><small id="weapon"></small><strong id="ammo"></strong><meter id="mag" max="1"></meter></div>
+        </div>
+        <div class="power plate">
+          <div class="flex"><small>ZEITLUPE</small><strong id="energy"></strong></div>
+          <meter id="charge" max="100"></meter>
+          <div class="flex"><span id="roll"></span><span id="grenades"></span></div>
+        </div>
+        <div id="banner" hidden></div>
+        <div id="radio" hidden></div>
+        <button data-do="pause" id="pause" class="square" aria-label="Pause"></button>
+      </div>
+      <div id="touch" hidden>
+        <div id="move" class="stick"><b>LAUFEN</b><i></i></div>
+        <div id="aim" class="stick"><b>FEUER</b><i></i></div>
+        <div class="touchkeys left">
+          <button data-key="slow" aria-label="Zeitlupe"></button
+          ><button data-key="roll" aria-label="Ausweichen"></button
+          ><button data-key="grenade" aria-label="Granate"></button>
+        </div>
+        <div class="touchkeys right">
+          <button data-key="reload" aria-label="Nachladen"></button
+          ><button data-key="switch" aria-label="Waffenwechsel"></button
+          ><button data-key="jump" aria-label="Springen"></button>
+        </div>
+      </div>
+      <section id="home" aria-label="Hauptmenü">
+        <div id="brand">
+          <h1>HELI TED</h1>
+          <div class="subtitle"><i></i>OPERATION LUFTNAHRUNG<i></i></div>
+        </div>
+        <nav id="menu"></nav>
+      </section>
+      <aside id="utilities">
+        <button class="square" data-do="mute" aria-label="Ton umschalten"></button
+        ><button class="square" data-do="fullscreen" aria-label="Vollbild"></button>
+      </aside>
+      <div id="foot">
+        <span><i class="led"></i> <b id="status">SYSTEM BEREIT</b></span
+        ><span>HT–01 &nbsp; // &nbsp; CH</span>
+      </div>
+      <section id="panel" hidden></section>
+      <div id="transition"></div>
+    </main>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="../assets/audio/scene.js"></script>
+    <script src="data.js"></script>
+    <script src="game.js"></script>
+    <script src="art.js"></script>
+    <script src="render.js"></script>
+    <script src="audio.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -585,7 +585,11 @@ class Match{
     if(!e.inside){
       if(e.timer<=0){
         if(this.boards[e.entry.id]){
-          this.boards[e.entry.id]--;if(!this.boards[e.entry.id])this.event('breach',{source:e});this.event('knock',{source:e});e.timer=.86;
+          // REX_BOARD_FEEDBACK — identify the lost board at impact, before
+          // another simulation step can repair or restore the whole window.
+          const board=--this.boards[e.entry.id];
+          if(!board)this.event('breach',{source:e});
+          this.event('knock',{source:e,board});e.timer=.86;
         }else{
           e.inside=true;e.stage='walk';e.timer=0;
           const w=e.entry,x=w.x-w.dx*1.48,z=w.z-w.dz*1.48;

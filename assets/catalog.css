@@ -311,7 +311,7 @@ h2 .icon { width: 1.02em; height: 1.02em; color: var(--accent); }
 .select-filter { display: none; }
 #series {
   color: #fff;
-  background: #151d20 url("thumbnails/call-of-teddy.webp") center 33%/cover;
+  background: #151d20 url("studio/operation-overlord-menu.webp") center 33%/cover;
   border-radius: 10px;
   padding: 1.5rem;
   gap: 1.5rem;

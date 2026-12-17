@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#100924">
+  <title>Hau den Martin · Nassfutter Studios</title>
+  <meta name="description" content="Hau Martin, erwisch Diana und verschone um jeden Preis die Geschäftsleitung.">
+  <link rel="icon" href="../assets/cast/ted.webp">
+  <link rel="stylesheet" href="cabinet.css">
+  <script defer src="../assets/audio/clips.js"></script>
+  <script defer src="../assets/audio/scene.js"></script>
+  <script defer src="rules.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="figures.js"></script>
+  <script defer src="masks.js"></script>
+  <script defer src="stage.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="gamepad" viewBox="0 0 24 24"><path d="M7 5h10c4 0 5 9 5 12s-3 3-6-1H8c-3 4-6 4-6 1S3 5 7 5Z"/><path d="M6 10.5h5M8.5 8v5M15 12h.1M18 9h.1"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M5 21V3m0 1c5-4 9 4 15 0v10c-5 4-10-4-15 0"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20c0-9 14-9 14 0m0-16a4 4 0 0 1 0 8m2 2q4 1 4 6"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 9-12 9-12 0Zm0 2H2q0 7 5 6m11-6h4q0 7-5 6m-5 4v5m-5 1h10"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><path d="M10 2h4l1 3 3-1 3 3-1 3 2 1v3l-3 1 1 3-3 3-3-1-1 2h-3l-1-3-3 1-3-3 1-3-2-1v-3l3-1-1-3 3-3 3 1z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z" fill="currentColor"/><path d="M16 8q4 4 0 8m3-11q6 7 0 14"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="5"/></symbol>
+  </svg>
+  <main id="machine" data-phase="menu">
+    <header>
+      <h1><img src="marquee.webp" alt="Hau den Martin" fetchpriority="high"></h1>
+      <div id="lights" aria-hidden="true"></div>
+    </header>
+    <section id="hud" aria-label="Anzeigetafel">
+      <button class="dial" id="audio" aria-label="Ton ausschalten"><svg><use href="#speaker"/></svg></button>
+      <div class="display red"><span>Punkte</span><output id="score"></output></div>
+      <div class="display clock"><span id="timeLabel">Zeit</span><output id="time"></output></div>
+      <div class="display gold"><span>Highscore</span><output id="best"></output></div>
+      <button class="dial" id="expandView" aria-label="Vollbild"><svg><use href="#expand"/></svg></button>
+      <button class="dial" hidden id="pause" aria-label="Pause"><svg><use href="#pauseIcon"/></svg></button>
+    </section>
+    <section id="meters" aria-label="Spielstatus">
+      <span>Combo <b id="combo">×0</b></span>
+      <span id="hearts" aria-label="Leben"></span>
+      <span>Bonus <i id="charge"></i></span>
+      <span id="warning"><i></i> Ted!</span>
+    </section>
+    <section id="field">
+      <canvas id="deck" aria-label="Neun Löcher. Triff Martin, Diana und Lara. Verschone Ted!"></canvas>
+      <div id="count" hidden></div>
+    </section>
+    <footer>
+      <div class="controls" id="menu">
+        <button class="key start" id="start" disabled><span>▶ &nbsp;Spiel starten</span></button>
+        <button class="key" id="mode"><svg><use href="#gamepad"/></svg>Spielmodus</button>
+        <button class="key" id="arena"><svg><use href="#flag"/></svg>Arena</button>
+        <button class="key" id="duel"><svg><use href="#people"/></svg>2 Spieler</button>
+        <button class="key" id="scores"><svg><use href="#cup"/></svg>High Scores</button>
+        <button class="key" id="options"><svg><use href="#gear"/></svg>Optionen</button>
+        <a class="key" href="../index.html#spiele" id="backLink"><svg><use href="#back"/></svg>Zurück</a>
+      </div>
+      <div id="running" hidden>
+        <div id="status"></div>
+        <div id="quote"></div>
+      </div>
+      <button id="slot" aria-label="1 Spiel – 0 CHF, Spiel starten" disabled>
+        <span id="coin">1</span><i></i><b>1 Spiel – 0 CHF</b>
+      </button>
+    </footer>
+    <dialog aria-labelledby="panelTitle" id="panel">
+      <h2 id="panelTitle"></h2>
+      <div id="panelBody"></div>
+    </dialog>
+  </main>
+</body>
+</html>

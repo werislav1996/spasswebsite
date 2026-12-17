@@ -1,0 +1,284 @@
+'use strict';
+
+// Regellogik in Sekunden. Nur der Spielplan verbraucht den gesetzten Zufallsgenerator.
+const Arcade = (() => {
+  const modes = [
+    ['Klassisch', 60, '60 Sekunden Punktejagd. Verschone Ted!'],
+    ['Blitzrunde', 20, '20 Sekunden im Turbotempo.'],
+    ['Überleben', Infinity, 'Drei Leben. Pro entkommener Figur oder Ted-Treffer verlierst du ein Leben.'],
+    ['Nur Martin', 60, 'Nur Martin und Gold-Martin zählen. Andere kosten Punkte.'],
+    ['Nicht den Ted', 60, 'Der Chef taucht besonders oft auf.'],
+    ['Chaos', 60, 'Schnelle Boni und wechselnde Sonderregeln.'],
+    ['Zwei Spieler', 45, 'Zweimal 45 Sekunden am selben Gerät. Gleiche Reihenfolge.'],
+  ];
+  // Name, Lack, Schatten, Spielfeld, Reflex, Ereignis, Geräusch
+  const arenas = [
+    ['Die Spielhalle', '#fd2634', '#85051a', '#1039b0', '#167dfa', 'Martin-Invasion', 'bell'],
+    ['Martins Burgerrestaurant', '#ff5115', '#8a1420', '#a71424', '#ff7a23', 'Burgerregen', 'cup'],
+    ['Die WG', '#22b699', '#034449', '#592991', '#bd5de6', 'Wäschetag', 'creak'],
+    ['Dianas Autobahn', '#fc353c', '#8a1529', '#192337', '#4c5a72', 'Diana übernimmt', 'pass'],
+    ['Das Büro', '#2283c3', '#092857', '#16646e', '#42afaa', 'Kaffeepause', 'keys'],
+    ['Die Schweizer Alpen', '#ee2a40', '#851234', '#3887ca', '#9cecff', 'Schneegestöber', 'bird'],
+    ['Das Bergkino Rex', '#9b30bc', '#380c4f', '#361453', '#972e64', 'Zombie-Premiere', 'slide'],
+    ['Die Geschäftsleitung', '#e5a02c', '#794218', '#05313b', '#107769', 'Chefsache', 'mrr'],
+  ];
+  const powers = [
+    'Doppelhammer',
+    'Riesenhammer',
+    'Zeitlupe',
+    'Doppelte Punkte',
+    'Combo-Schutz',
+    '+3 Sekunden',
+    'Goldener Hammer',
+  ];
+  const events = {
+    'Martin-Invasion': 'Überall Martin!',
+    Burgerregen: 'Martin gibt doppelte Punkte',
+    Wäschetag: 'Alle tragen falsche Schnurrbärte',
+    'Diana übernimmt': 'Diana zählt dreifach',
+    Kaffeepause: 'Lara zählt doppelt',
+    Schneegestöber: 'Figuren bleiben länger',
+    'Zombie-Premiere': 'Doppelte Punkte für Zombies',
+    Chefsache: 'Ted kontrolliert • doppelter Abzug',
+    Schnurrbartalarm: 'Alle tragen falsche Schnurrbärte',
+  };
+  const scores = { martin: 100, diana: 200, lara: 150, ted: -400, gold: 1000 };
+  const clamp = (x) => Math.max(0, Math.min(x, 1));
+  function rng(seed) {
+    let x = seed >>> 0;
+    return () => (x = (Math.imul(1664525, x) + 1013904223) >>> 0) / 4294967296;
+  }
+  const goal = (mode, kind) => kind !== 'ted' && (mode !== 3 || kind === 'martin' || kind === 'gold');
+  function pose(a, time) {
+    const age = time - a.born,
+      left = a.until - time;
+    const hit = time - a.hit;
+    const rise = a.act === 0 ? 0.31 : a.act === 1 ? 0.085 : 0.16;
+    let height = Math.min(clamp(age / rise), clamp(left / 0.19));
+    if (a.kind === 'diana' && a.trick) height *= 1 - 0.64 * Math.exp(-(((age - 0.36) / 0.09) ** 2));
+    if (a.kind === 'martin' && a.trick) height *= 1 - 0.48 * Math.exp(-(((age - 0.62) / 0.14) ** 2));
+    if (a.hit != null) height = a.atHit * (1 - clamp((hit - 0.16) / 0.23));
+    const shield =
+      a.kind === 'lara' &&
+      a.trick &&
+      age > 0.12 &&
+      age < Math.min(0.64, (a.until - a.born) * 0.51) &&
+      a.hit == null;
+    return { age, height, shield, hit: a.hit == null ? -1 : hit };
+  }
+
+  class Round {
+    constructor(mode, arena, seed) {
+      Object.assign(this, {
+        mode,
+        arena,
+        seed,
+        random: rng(seed),
+        elapsed: 0,
+        time: 0,
+        remaining: modes[mode][1],
+        score: 0,
+        attempts: 0,
+        success: 0,
+        counts: { martin: 0, diana: 0, lara: 0, ted: 0 },
+        combo: 0,
+        best: 0,
+        lives: 3,
+        charge: 0,
+        power: -1,
+        powerEnd: 0,
+        special: '',
+        specialEnd: 0,
+        eventIndex: 0,
+        bonusIndex: 0,
+        nextEvent: mode === 1 ? 5 : 8,
+        next: 0,
+        serial: 0,
+        over: false,
+        cues: [],
+        holes: Array(9).fill(null),
+        free: Array(9).fill(0),
+      });
+    }
+    get threshold() {
+      return this.mode === 5 ? 3 : 6;
+    }
+    get difficulty() {
+      return this.mode === 1 ? 1 : clamp(this.elapsed / (this.mode === 2 ? 85 : 70));
+    }
+    emit(type, data = {}) {
+      this.cues.push({ type, ...data });
+    }
+    specialEvent() {
+      const index = this.eventIndex++;
+      const choices = ['Martin-Invasion', 'Burgerregen', 'Diana übernimmt', 'Chefsache', 'Schnurrbartalarm'];
+      this.special =
+        !index || (index % 3 === 0 && this.mode !== 5)
+          ? arenas[this.arena][5]
+          : choices[(this.seed + index - 1) % choices.length];
+      // Keine Runde ohne gültige Ziele oder mit widersprüchlicher Punkteanzeige.
+      if (this.mode === 3 && ['Diana übernimmt', 'Kaffeepause'].includes(this.special))
+        this.special = 'Burgerregen';
+      this.specialEnd = this.time + (this.mode === 1 ? 4 : 6);
+      this.nextEvent += this.mode === 5 ? 7 : this.mode === 1 ? 9 : 13;
+      this.emit('event');
+    }
+    spawn() {
+      const r = this.random,
+        t = this.next,
+        d = this.difficulty;
+      // Reservierungen bleiben auch nach einem Treffer bestehen. So sieht Spieler 2 denselben Plan.
+      const open = this.free.flatMap((end, i) => (end <= t ? [i] : []));
+      this.next += (0.64 - d * 0.34) * (0.76 + r() * 0.48) * (this.special === 'Martin-Invasion' ? 0.65 : 1);
+      if (!open.length) return;
+      const i = open[Math.floor(r() * open.length)];
+      const roll = r(),
+        ted = this.special === 'Chefsache' ? 0.58 : this.mode === 4 ? 0.48 : 0.18;
+      let kind =
+        roll < 0.018
+          ? 'gold'
+          : roll < 0.018 + ted
+            ? 'ted'
+            : roll < 0.018 + ted + (1 - ted) * 0.48
+              ? 'martin'
+              : r() < 0.52
+                ? 'diana'
+                : 'lara';
+      if (kind !== 'gold') {
+        if (this.special === 'Martin-Invasion') kind = 'martin';
+        if (this.special === 'Diana übernimmt' && kind !== 'ted') kind = 'diana';
+        if (this.special === 'Kaffeepause' && kind !== 'ted' && r() < 0.65) kind = 'lara';
+      }
+      const born = t + (kind === 'lara' ? r() * 0.32 : 0);
+      const span =
+        { martin: 1.65, ted: 1.66, diana: 1.19, lara: 1.52, gold: 0.95 }[kind] *
+        (1 - 0.31 * d) *
+        (0.93 + 0.15 * r()) *
+        (this.special === 'Schneegestöber' ? 1.5 : 1);
+      const until = born + span;
+      this.free[i] = until + 0.42;
+      const a = {
+        i,
+        kind,
+        born,
+        until,
+        id: ++this.serial,
+        act: Math.floor(r() * 16),
+        trick: r() < 0.34,
+        hit: null,
+      };
+      this.holes[i] = a;
+      this.emit('spawn', { a });
+    }
+    advance(dt) {
+      if (this.over || dt <= 0) return;
+      // Kleine feste Teilschritte halten Spawnfolge und Ablauf auch bei langsamen Frames stabil.
+      const step = 1 / 120;
+      this.debt = (this.debt || 0) + dt;
+      while (this.debt + 1e-10 >= step && !this.over) {
+        this.debt -= step;
+        this.elapsed += step;
+        this.remaining -= step;
+        this.time += step * (this.power === 2 ? 0.54 : 1);
+        if (this.elapsed >= this.powerEnd) this.power = -1;
+        if (this.time >= this.specialEnd) this.special = '';
+        if (this.remaining < 1e-8) {
+          this.remaining = 0;
+          this.over = true;
+          break;
+        }
+        if (this.time >= this.nextEvent) this.specialEvent();
+        for (const a of this.holes) {
+          if (!a || this.time < (a.hit == null ? a.until : a.hit + 0.4)) continue;
+          this.holes[a.i] = null;
+          if (a.hit == null && goal(this.mode, a.kind)) {
+            this.breakCombo();
+            if (this.mode === 2) {
+              this.lives--;
+              this.emit('escape', { a });
+              if (!this.lives) {
+                this.over = true;
+                break;
+              }
+            }
+          }
+        }
+        if (!this.over && this.time >= this.next) this.spawn();
+      }
+    }
+    breakCombo() {
+      if (this.power !== 4) this.combo = 0;
+    }
+    grant() {
+      this.charge = 0;
+      let key = (this.seed + this.bonusIndex++ * 3) % powers.length;
+      if ((key === 5 && [2, 6].includes(this.mode)) || (key === 2 && this.mode === 6)) key = 6;
+      if (key === 5) this.remaining += 3;
+      else {
+        this.power = key;
+        this.powerEnd = this.elapsed + 6;
+      }
+      this.emit('bonus', { key });
+    }
+    eligible(a) {
+      if (!a || a.hit != null || this.holes[a.i] !== a || this.over) return false;
+      const p = pose(a, this.time);
+      return p.height > 0.12 && !p.shield;
+    }
+    strike(a, neighbours = []) {
+      if (this.over || (a && a.hit != null)) return;
+      this.attempts++;
+      if (!this.eligible(a)) {
+        this.breakCombo();
+        this.emit('miss', { a });
+        return;
+      }
+      const power = this.power;
+      const valid = goal(this.mode, a.kind);
+      if (valid) this.success++;
+      const targets = [a];
+      if (valid && (power === 0 || power === 1)) {
+        for (const other of neighbours) {
+          if (other === a || !this.eligible(other) || !goal(this.mode, other.kind)) continue;
+          targets.push(other);
+          if (power === 0) break;
+        }
+      }
+      for (const b of targets) {
+        const kind = b.kind;
+        b.atHit = pose(b, this.time).height;
+        b.hit = this.time;
+        let points = scores[kind];
+        if (valid) {
+          this.counts[kind === 'gold' ? 'martin' : kind]++;
+          this.combo++;
+          this.best = Math.max(this.best, this.combo);
+          const eventBoost =
+            this.special === 'Diana übernimmt' && kind === 'diana'
+              ? 3
+              : (this.special === 'Burgerregen' && kind === 'martin') ||
+                  (this.special === 'Kaffeepause' && kind === 'lara') ||
+                  this.special === 'Zombie-Premiere'
+                ? 2
+                : 1;
+          if (kind !== 'gold') points *= eventBoost * (power === 3 ? 2 : power === 6 ? 3 : 1);
+          if (++this.charge >= this.threshold) this.grant();
+        } else {
+          if (kind === 'ted') {
+            this.counts.ted++;
+            if (this.special === 'Chefsache') points *= 2;
+            if (this.mode === 2 && --this.lives <= 0) this.over = true;
+            this.combo = 0;
+          } else {
+            points = -150;
+            this.breakCombo();
+          }
+        }
+        this.score += points;
+        this.emit('hit', { a: b, points });
+      }
+    }
+  }
+  return { modes, arenas, events, powers, Round, pose, clamp, goal, rng };
+})();
+if (typeof module !== 'undefined') module.exports = Arcade;

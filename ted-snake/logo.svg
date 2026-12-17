@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 52 24" shape-rendering="crispEdges" fill-rule="evenodd" stroke-linejoin="miter">
+  <title>TED SNAKE</title>
+  <defs>
+    <g id="ted">
+      <path d="M12 1h8v2h-3v6h-2V3h-3z"/>
+      <path d="M22 1h8v2h-6v1h5v2h-5v1h6v2h-8z"/>
+      <path d="M32 1h6v1h1v1h1v4h-1v1h-1v1h-6zm2 2v4h3V6h1V4h-1V3z"/>
+    </g>
+    <g id="snake">
+      <path d="M3 12h7v2H4v2h5v1h1v3H9v1H2v-2h6v-1H3v-1H2v-4h1z"/>
+      <path d="M12 12h2v1h1v1h1v1h1v1h1v-4h2v9h-2v-2h-1v-1h-1v-1h-1v-1h-1v5h-2z"/>
+      <path d="M24 12h4v1h1v1h1v7h-2v-3h-4v3h-2v-7h1v-1h1zm0 2v2h4v-2z"/>
+      <path d="M32 12h2v4h1v-1h1v-1h1v-1h1v-1h2v2h-1v1h-1v1h-1v1h1v1h1v1h1v2h-2v-1h-1v-1h-1v-1h-2v3h-2z"/>
+      <path d="M42 12h8v2h-6v2h5v2h-5v1h6v2h-8z"/>
+    </g>
+    <g id="mark"><use xlink:href="#ted"/><use xlink:href="#snake"/></g>
+    <g id="rail" fill="#1c3623">
+      <path d="M1 7h2v2H1zm0-3h2v2H1zm0-3h2v2H1zm3 0h2v2H4zm3 0h2v2H7zm0 3h2v2H7z"/>
+      <path d="M6 7h4v3H6z"/><path d="M8 8h1v1H8z" fill="#d5ed99"/>
+    </g>
+  </defs>
+  <use xlink:href="#rail"/><use xlink:href="#rail" transform="translate(52 0) scale(-1 1)"/>
+  <use xlink:href="#mark" transform="translate(0 1.9)" fill="#6d8d4b" stroke="#6d8d4b" stroke-width="1.75"/>
+  <use xlink:href="#mark" transform="translate(0 1)" fill="#172f20" stroke="#172f20" stroke-width="1.8"/>
+  <use xlink:href="#mark" fill="#172f20" stroke="#172f20" stroke-width="1.8"/>
+  <use xlink:href="#ted" fill="#f5ffd6"/>
+  <use xlink:href="#snake" fill="#b6ec61"/>
+  <path fill="#e6ff9e" d="M3 12h7v.65H3zm9 0h2v.65h-2zm6 0h2v.65h-2zm6 0h4v.65h-4zm8 0h2v.65h-2zm6 0h2v.65h-2zm4 0h8v.65h-8z"/>
+</svg>

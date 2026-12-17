@@ -275,13 +275,18 @@ const voices=[
   [173,59,.128,'triangle',-3,4,9], [189,54,.183,'sine',5,7,12],
   [932,466,.125,'sine',12,16,19], [206,82,.103,'triangle',7,12,24]
 ];
+const footsteps={
+  carpet:[465,.096,76,.135],wood:[918,.176,139,.167],concrete:[1170,.18,112,.168],
+  metal:[2350,.139,173,.198],tile:[1780,.137,151,.136],snow:[3200,.13,89,.216],
+  terrazzo:[1490,.147,144,.151],lino:[723,.11,96,.142]
+};
 class Sound{
   constructor(settings){
     this.opts=settings;this.song=new Audio();this.song.preload='none';
     this.builtin=window.REX_LOCAL_TRACK||'abracadavre-piano.flac';
     this.title=pianoTitle;this.epoch=0;this.pianoOffset=0;
-    this.heartAt=0;this.whisperAt=10;this.howlAt=0;this.lastRoom=-1;
-    this.playing=new Set();this.transients=new Set();this.serial=0;this.airAt=0;this.scanAt=0;this.step=0;
+    this.heartAt=0;this.whisperAt=10;this.howlAt=0;this.powerBeat=-1;
+    this.playing=new Set();this.transients=new Set();this.serial=0;this.scanAt=0;this.step=0;
     this.beat=0;this.next=0;this.external=false;
     this.song.onended=()=>{if(!this.pianoNode)this.external=false};
     this.song.onerror=()=>{if(!this.pianoNode&&this.song.src){this.external=false;this.failed=true}};
@@ -381,11 +386,15 @@ class Sound{
   }
   pause(reset=false){
     this.stopTrack(reset);if(reset){
-      this.heartAt=0;this.whisperAt=10;this.lastRoom=-1;this.howlAt=0;
+      this.heartAt=0;this.whisperAt=10;this.powerBeat=-1;this.howlAt=0;
+      this.beds?.forEach(v=>{
+        v.cancelScheduledValues(this.c.currentTime);
+        v.setValueAtTime(0,this.c.currentTime);
+      });
       this.serial++;
       for(const a of this.playing)a.node.stop();
       for(const source of this.transients)source.stop();
-      this.transients.clear();this.playing.clear();this.next=this.scanAt=this.airAt=this.step=0;
+      this.transients.clear();this.playing.clear();this.next=this.scanAt=this.step=0;
       this.beat=0}
     if(this.c)this.c.suspend().catch(()=>{});
   }
@@ -453,15 +462,53 @@ class Sound{
       this.line=this.playSample(m,source,buffer,this.voices,source?.96:.61,1,clip[0],clip[1],source?2450:3650,!source);
     });
   }
-  // The dry effects and the short room return have separate gain paths.
-  space(room){
-    if(this.lastRoom===room)return;
-    this.lastRoom=room;
-    const c=this.c,open=Rex.floor.outdoor(room),big=room===4;
-    this.roomWet.gain.setTargetAtTime(open?.021:big?.33:room===5?.24:.14,c.currentTime,.085);
-    this.roomDelay.delayTime.setTargetAtTime(open?.15:big?.114:room===5?.068:.047,c.currentTime,.075);
-    this.feedback.gain.setTargetAtTime(open?.12:big?.46:.29,c.currentTime,.04);
+  // REX_THRESHOLD_BLEND — leave the reverb tail and beds running across
+  // a doorway. The dry signal (including positional enemy cues) stays intact.
+  space(m,blend){
+    const c=this.c,now=c.currentTime,{mix,a,b,weight,outside}=blend;
+    const wet=r=>Rex.floor.outdoor(r)?.021:r===4?.33:r===5?.24:.14;
+    const delay=r=>Rex.floor.outdoor(r)?.15:r===4?.114:r===5?.068:.047;
+    this.roomWet.gain.setTargetAtTime(mix(wet(a),wet(b)),now,.085);
+    this.roomDelay.delayTime.setTargetAtTime(mix(delay(a),delay(b)),now,.11);
+    this.feedback.gain.setTargetAtTime(.29-.17*outside+.17*weight(4),now,.075);
+    if(!this.beds){
+      // Generate a single loop of filtered projector ticks, not one
+      // BufferSource per tick. All five gains follow the same effects bus.
+      const loop=(hz,buffer)=>{
+        const gain=c.createGain(),filter=c.createBiquadFilter();
+        const node=buffer?c.createBufferSource():c.createOscillator();
+        if(buffer){node.buffer=buffer;node.loop=true}else node.frequency.value=hz;
+        filter.frequency.value=buffer?hz:260;
+        node.connect(filter);filter.connect(gain);gain.gain.value=0;
+        gain.connect(this.fx);node.start();return gain.gain
+      };
+      const reel=c.createBuffer(1,c.sampleRate,c.sampleRate),data=reel.getChannelData(0),noise=this.buf.getChannelData(0);
+      for(let i=0;i<data.length;i++)data[i]=noise[i]*Math.exp(-((i*14/data.length)%1)*24);
+      this.beds=[loop(490,this.buf),loop(53),loop(114),loop(1750,reel),loop(83)];
+    }
+    const age=m.power?m.time-(m.powerAt??-10):-1,booth=weight(1),hall=weight(4);
+    const motor=weight(5),rope=weight(2)+weight(8);
+    const level=[.008+.057*outside,.033*motor+.011*weight(3),.009*rope,
+      Math.min(1,Math.max(0,age-3))*(.072*booth+.025*hall),age>=.6?.012*hall+.009*motor:0];
+    this.beds.forEach((param,i)=>param.setTargetAtTime(level[i],now,.104));
   }
+  // REX_POWER_SEQUENCE — consume each beat once, even on a slow frame.
+  powerSequence(m){
+    if(!m.power)return;
+    const elapsed=m.time-m.powerAt;
+    const last=this.powerBeat;this.powerBeat=elapsed;
+    if(this.opts.mute)return;
+    if(last<.2&&elapsed>=.2){
+      this.noise(2900,.068,.21);this.tone(208,83,.123,.135,'triangle');
+      this.noise(2350,.092,.18,.085)
+    }
+    if(last<.6&&elapsed>=.6)this.noise(4700,.083,.118);
+    if(last<1&&elapsed>=1){this.tone(27,82,1.34,.18,'triangle');this.noise(297,1.2,.093)}
+    if(last<1.8&&elapsed>=1.8)this.noise(1550,.079,.089);
+    if(last<2.5&&elapsed>=2.5)this.tone(347,289,.17,.042);
+    if(last<3&&elapsed>=3)this.tone(42,118,.97,.046,'triangle')
+  }
+
   motif(notes,step,timbre='triangle',volume=.115){
     for(const [i,n] of notes.entries())if(n){
       const f=220*2**(n/12);
@@ -574,10 +621,10 @@ class Sound{
     }
   }
   ambience(m){
-    if(this.opts.mute)return;
+    if(this.opts.mute){this.step=Math.floor(m.stride/Math.PI);return}
     const c=this.c,now=c.currentTime;
     if(now<this.scanAt)return;
-    this.scanAt=now+.055;this.space(m.room);
+    this.scanAt=now+.035;const blend=Rex.floor.threshold(m);this.space(m,blend);
     const duck=this.opts.voices>0&&this.line&&this.playing.has(this.line);
     const specialRound=m.interlude;
     this.bus.gain.setTargetAtTime(specialRound||m.onAir?.001:m.recovery?.06:duck?.32:.76,now,.12);
@@ -611,8 +658,9 @@ class Sound{
     const step=Math.floor((m.stride||0)/Math.PI);
     if(step!==this.step){
       this.step=step;
-      const snow=Rex.floor.outdoor(m.room);
-      this.noise(snow?3200:780,.19,snow?.13:.21);this.tone(snow?89:109,42,.11,.08);
+      const [freq,amp,pitch,len]=footsteps[blend.material];
+      this.noise(freq,len,amp);this.tone(pitch,42,len*.73,.065,'triangle');
+      if(blend.material==='metal')this.tone(412,337,.15,.019);
     }
     if(!m.effects.freeze)for(const e of m.enemies){
       if(!e.inside||Rex.dist(m.player,e)>15)continue;
@@ -626,12 +674,7 @@ class Sound{
       }
       this.playSample(m,e,this.buf,this.fx,clear?.34:.17,e.type===3?1.43:.83,Math.random()*.48,.21,clear?1050:360);
     }
-    if(now>this.airAt){
-      this.airAt=now+1.32;
-      const outside=Rex.floor.outdoor(m.room);
-      this.noise(outside?490:170,1.25,outside?.075:.033);
-      if(m.power&&m.room===4)for(let i=0;i<13;i++)this.noise(1920,.063,.024,.1*i);
-    }
+
   }
   // Sixteen bars, one beat every 400 ms. Derive the playhead from the match
   // clock so pausing or changing the sound options never queues an extra bar.
@@ -736,9 +779,17 @@ class Sound{
             this.tone(330*2**((j*7%14)/12),200,.096,.083,'triangle',time);
             this.noise(3700,.047,.093,time);
           }
-        }else if(e.kind==='door'||e.kind==='power'){
-          this.noise(590,.81,.65);this.tone(75,33,.92,.32);
-          this.tone(146,322,.63,.053,'sawtooth',.06);this.noise(3200,.12,.21,.67);
+        }else if(e.kind==='door'){
+          const i=e.source.i;
+          if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.29,.81,.05,i===5?.46:.26,i===5?4250:1240);
+          this.tone(i===2||i===5?84:149,55,.34,.174,'triangle');
+          if([3,9,16].includes(i))this.tone(687,542,.28,.038,'sine',.07);
+          if(i===8)this.noise(530,.82,.09)
+        }else if(e.kind==='power'){
+          this.powerBeat=-1;this.noise(1210,.137,.32);this.tone(135,44,.28,.212,'triangle');
+        }else if(e.kind==='wall'){
+          this.noise(2310,.096,.14);this.tone(224+e.id*4,79,.137,.126,'triangle');
+          this.noise(1450,.11,.126,.106)
         }
         else if(e.kind==='upgrade'){
           this.motif([3,7,10,15,14,10,7,12,15,19,22,24],.184,'triangle',.174);
@@ -772,10 +823,13 @@ class Sound{
           }
         }break;
       case 'breach':
-        this.noise(8100,.34,.32);
-        for(let i=0;i<6;i++)this.tone(1470+i*411,1120+i*310,.19,.046,'sine',i*.043);
+        if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.73,.67,.1,.47,3460);
         break;
-      case 'knock':if(e.source&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.5,.73,.08,.33,1150);else this.noise(1150,.18,.26);this.tone(118,52,.26,.16);break;
+      case 'knock':
+        if(e.source){
+          if(e.board>0&&this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.51,.73,.08,.33,1180);
+        }else{this.noise(1630,.114,.29);this.tone(178,63,.17,.169,'triangle')}
+        break;
       case 'land':
         if(this.c&&!this.opts.mute)this.playSample(m,e.source,this.buf,this.fx,.55,.65,.1,.27,680);
         break;
@@ -795,7 +849,7 @@ class Sound{
   }
   tick(m){
     if(!this.c)return;
-    this.ambience(m);
+    this.powerSequence(m);this.ambience(m);
     if(m.recovery)return;
     if(m.onAir){this.musicBox(m);return}
     if(this.c.currentTime<this.next||m.silent&&m.countdown===0)return;

@@ -416,6 +416,11 @@ function hud(force=false){
     const price=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
     const next=(m.power?'E  /  ':'Kein Strom · ')+d.title+price;
     txt('hint',m.pack||!d.cost?d.locked+'\n'+R.profile(a).effect+' · '+R.capacityText(a):next);
+  }else if(s?.kind==='wall'){
+    const cost=d.cost?d.cost.toLocaleString('de-CH')+' P':'Gratis';
+    const missing=m.points<d.cost?' · Es fehlen '+(d.cost-m.points)+' P':'';
+    txt('hint',(d.locked?'':'E  /  ')+d.title+' · '+cost+
+      (d.locked?' · '+d.locked:missing)+(d.take!==null?'\n'+R.gear[s.id].description:''));
   }else if(d&&d.take!==null&&!d.locked){
     const cost=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
     txt('hint','E  /  '+d.title+cost+'\n'+R.gear[d.take].description);
@@ -423,6 +428,15 @@ function hud(force=false){
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
+  // REX_POWER_SEQUENCE — use a spare subtitle slot, never queue over story cues.
+  if(m.power&&!m.rexAnnounced&&t-m.powerAt>=5){
+    m.rexAnnounced=true;
+    if(opts.captions&&!m.song&&!m.exfil&&!m.boarding&&!m.canCall()&&!m.recovery){
+      const line='Bergkino Rex. Die Vorstellung läuft bereits.';
+      if(t>=messageAt)message(line,2.45);
+      else if(t>=captionAt)quote(line,2.45);
+    }
+  }
   if(!opts.captions)captionAt=0;
   if(snd.failed&&!trackError){trackError=true;message('Titel nicht abspielbar · Instrumentalmusik aktiv',4)}
   for(const [id,at] of [['notice',messageAt],['line',captionAt],['banner',bannerAt]])$(id).style.opacity=Math.max(0,Math.min(1,(at-t)*4));
@@ -516,7 +530,9 @@ function frame(ms){
     const inspect=match.inspection;
     if(inspect&&(match.time-inspect.start>2.55||inspect.item!==match.item||match.reload||match.focus||
       inspect.shots!==match.shots||input.fire||match.running||match.lastHurt>=inspect.start))match.inspection=null;
-    events();if(state!=='play')return;snd.tick(match);world.update(match,dt,match.time,opts);hud();
+    events();if(state!=='play')return;snd.tick(match);
+    world.speaking=match.time<director.until||match.time<captionAt||match.time<messageAt;
+    world.update(match,dt,match.time,opts);hud();
   }catch(e){err=true;console.error(e);pause()}
 }
 window.rexGame={get match(){return match},get world(){return world},get audio(){return snd},get state(){return state},start,pause,resume,menu};
