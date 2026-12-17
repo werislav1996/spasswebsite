@@ -649,7 +649,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   pulse.renderOrder=902;structure.add(pulse);
   const charm=tag(structure,paint);
   let current=-1,model=null,pendulum=0,velocity=0,lowering=0,carry=0,tiltSide=0;
-  let floatPose=0,lowPose=0,rhythm=0,ambient=.64;
+  let floatPose=0,lowPose=0,rhythm=0,ambient=.64,returnKick=0,springSpeed=0;
   const wrist=new T.Vector3(),inverse=new T.Quaternion(),gesture=new T.Quaternion(),angles=new T.Euler();
   const ease=t=>{t=clamp(t);return t*t*(3-2*t);};
   const pane=lens.geometry,round=new T.CircleGeometry(.5,32);
@@ -671,7 +671,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     pendulum=velocity=0;
 
   }
-  function reset(){clearFX();root.visible=false;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
+  function reset(){clearFX();root.visible=false;returnKick=springSpeed=0;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
   function update({dt=.016,time=0,weapon=0,aim=0,kick=0,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
     equip(weapon,mods||undefined);
@@ -704,6 +704,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const width=Math.min(1,Math.max(.67+.11*ads,camera.aspect*1.18));
     root.scale.set(scale*width,scale,1);
     const bob=walk*style.bob,swing=Math.sin(cycle);
+    // Damped recoil and the small forward impulse of seating a magazine.
+    const seat=calm?0:Math.exp(-((phase-.69)**2)/.0017)*load;
+    springSpeed+=(bump**3*(heavy?14:9)-springSpeed*16-returnKick*180)*dt;
+    returnKick+=springSpeed*dt;
     const reach=model.reach;
     const look=smooth(clamp(inspect/.24))*smooth(clamp((1-inspect)/.245))*free*(1-drop)*(1-load)*(calm?.42:1);
     visual.group.userData.animate({reload:phase,empty,inspect,kick:bump,time});
@@ -751,6 +755,8 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       left.rotation.z+=visual.pack.rotation.z*swingIn*.47;
       left.rotation.x+=visual.pack.rotation.x*swingIn*.68;
       right.rotation.z+=.048*lift;
+      structure.rotation.x+=returnKick*(1-.61*ads)-seat*.022;
+      structure.position.z+=returnKick*.51-seat*.016;
       structure.position.x+=feel.x;
       structure.position.y+=feel.y+.015*feel.shock;
       structure.rotation.y+=feel.x*.62;

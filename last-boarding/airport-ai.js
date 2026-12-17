@@ -10,7 +10,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     heavy:[.91,3.65,3.6,2.14],elite:[1.93,3.15,7.4,1.03],
     captain:[1.65,3,4,1]
   };
-  const floors=new Map();
+  const floors=new Map(),sectorNav=window.boardingNavigation?.(walkable);
   function floor(lower){
     if(floors.has(lower))return floors.get(lower);
     const x0=-15.5,z0=lower?4.5:-18.5,w=lower?63:87,h=lower?31:27,n=w*h;
@@ -58,7 +58,7 @@ window.createAirportAI=function({foes,walkable,sight}){
   }
   let nextCall=0;
   function reset(){
-    nextCall=0;
+    nextCall=0;floors.clear();
     foes.forEach((f,id)=>{
       const [speed,space,radius,period]=roles[f.role]||roles[f.role==='commander'?'elite':'crew'];
       f.brain={id,speed,space,radius,period,mode:'patrol',side:id%2?1:-1,
@@ -66,7 +66,7 @@ window.createAirportAI=function({foes,walkable,sight}){
         destX:f.start,destZ:f.originZ,lastX:f.start,lastZ:f.originZ,
         remember:0,assist:0,signal:0,listen:0,stagger:0,blocked:0,callAfter:0,cycle:0,
         gaze:0,lean:0,gesture:0,rest:0};
-      f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
+      f.encountered=false;f.marked=0;f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
     });
   }
   function bounds(f){
@@ -83,6 +83,9 @@ window.createAirportAI=function({foes,walkable,sight}){
     b.destX=clamp(f.start+(px-f.start)*scale,l,r);
     b.destZ=clamp(f.originZ+(pz-f.originZ)*scale,t,d);
     b.route.length=0;b.blocked=0;
+    b.corners=null;
+    if(f.sector&&sectorNav&&!sectorNav.clear(f.x,f.z,b.destX,b.destZ))
+      b.corners=sectorNav.route(f.x,f.z,b.destX,b.destZ);
     if(f.stage>=5||f.sector)return;
     if(walkable(b.destX,b.destZ)&&sight(f.x,f.z,b.destX,b.destZ))return;
     b.grid=floor(f.originZ>0);
@@ -115,7 +118,18 @@ window.createAirportAI=function({foes,walkable,sight}){
     const b=f.brain;
     b.think=t+[.42,.32,.25][level]+.03*(b.id%4);
     if(b.stagger>t)return;
+    if(b.coverUntil>t)return;
     if(f.lineClear){
+      if(f.hp<=f.maxHp*.6&&t>=(b.retreatAfter||0)&&f.stage<5){
+        b.retreatAfter=t+4.2;
+        for(const side of [b.side,-b.side]){
+          for(let i=0;i<8;i++){
+            const theta=i*Math.PI/4,px=f.x+2.7*Math.sin(theta)*side,pz=f.z+2.7*Math.cos(theta);
+            if(!walkable(px,pz)||sight(px,pz,b.lastX,b.lastZ)||!sight(px,pz,f.x,f.z))continue;
+            plan(f,px,pz);b.mode='cover';b.coverUntil=t+2.2;return;
+          }
+        }
+      }
       const dx=b.lastX-f.x,dz=b.lastZ-f.z,d=Math.max(.05,Math.hypot(dx,dz));
       if(t>=b.change){
         b.side*=-1;b.change=t+b.period*(1+.1*Math.sin(++b.cycle*1.7+b.id));
@@ -168,6 +182,10 @@ window.createAirportAI=function({foes,walkable,sight}){
   function move(f,dt,t,level,p){
     const b=f.brain;
     let tx=b.destX,tz=b.destZ;
+    if(b.corners){
+      while(b.corners.length&&Math.hypot(b.corners[0][0]-f.x,b.corners[0][1]-f.z)<.14)b.corners.shift();
+      if(b.corners.length)[tx,tz]=b.corners[0];
+    }
     while(b.route.length){
       const i=b.route.at(-1);
       tx=b.grid.x(i);tz=b.grid.z(i);
@@ -235,13 +253,14 @@ window.createAirportAI=function({foes,walkable,sight}){
       if(b.observed){
         const old=f.lineClear,dist=Math.hypot(p.x-f.x,p.z-f.z);
         f.lineClear=dist<=16&&sight(p.x,p.z,f.x,f.z);
-        f.nextSight=t+.075+(b.id%4)*.009;
+        f.nextSight=t+(dist>20?.48:.075)+(b.id%4)*.009;
         if(old!==f.lineClear)b.think=0;
       }
     }
     for(const f of foes){
       const b=f.brain;
       if(!b.active)continue;
+      if(window.boardingField?.courier(f,t,story))continue;
       if(b.observed&&f.lineClear)remember(f,t,level,p);
       if(f.captain)captain(f,t,story,p);
       else if(t>=b.think)decide(f,t,level);
@@ -269,5 +288,31 @@ window.createAirportAI=function({foes,walkable,sight}){
     b.side*=-1;b.change=t+b.period;b.think=b.stagger;b.lastCycle=-1;
   }
   reset();
-  return {reset,update,react};
+  function noise(at,t,radius){
+    for(const f of foes){
+      const b=f.brain;
+      if(!b.active||f.lineClear||Math.hypot(f.x-at.x,f.z-at.z)>radius)continue;
+      b.lastX=at.x;b.lastZ=at.z;b.remember=t+2.6;b.think=t+.2;b.mode='heard';
+    }
+  }
+  // Preserve local decisions and timers. Grid cells are regenerated against restored doors.
+  const actorKeys=['x','z','wait','arrived','fall','reaction','reactSide','marked','encountered','spoken','burst'];
+  const brainKeys=['mode','side','cycle','change','remember','lastX','lastZ','assist','signal','listen','stagger',
+    'retreatAfter','coverUntil','destX','destZ','vx','vz','colleague','callAfter','stop'];
+  const pick=(item,keys)=>Object.fromEntries(keys.filter(k=>item[k]!=null).map(k=>[k,item[k]]));
+  function snapshot(){
+    return foes.map(f=>f.encountered||f.arrived?{...pick(f,actorKeys),yaw:f.mesh.rotation.y,ai:pick(f.brain,brainKeys)}:null);
+  }
+  function restore(saved){
+    if(!Array.isArray(saved))return;
+    foes.forEach((f,i)=>{
+      const c=saved[i];if(!c||!c.ai||![c.x,c.z,c.yaw].every(Number.isFinite))return;
+      const b=f.brain;
+      for(const k of actorKeys)if(Number.isFinite(c[k])||typeof c[k]==='boolean')f[k]=c[k];
+      for(const k of brainKeys)if(Number.isFinite(c.ai[k])||k==='mode'&&typeof c.ai[k]==='string')b[k]=c.ai[k];
+      f.mesh.rotation.y=c.yaw;b.limits=bounds(f);b.active=true;b.think=0;
+      if(f.hp&&walkable(f.x,f.z))plan(f,b.destX,b.destZ);
+    });
+  }
+  return {reset,update,react,noise,snapshot,restore};
 };

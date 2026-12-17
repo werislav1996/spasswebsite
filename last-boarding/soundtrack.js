@@ -6,7 +6,9 @@ window.createBoardingSound=function(ctx){
   const surroundings=ctx.createBiquadFilter(),pulse=ctx.createGain();
   surroundings.type='lowpass';surroundings.frequency.value=Math.min(ctx.sampleRate*.49,21000);
   surroundings.Q.value=-3;
-  for(const node of [fx,music,room])node.connect(surroundings);
+  for(const node of [fx,music])node.connect(surroundings);
+  const backdrop=ctx.createGain(),weather=ctx.createGain();
+  room.connect(backdrop);backdrop.connect(surroundings);weather.connect(fx);
   surroundings.connect(ctx.destination);pulse.connect(ctx.destination);
   let lastDepth=0,nextPulse=0;
   function vitals(hp){
@@ -45,6 +47,8 @@ window.createBoardingSound=function(ctx){
   }
   theme.onerror=()=>{failed=true;};
   function duck(v){
+    backdrop.gain.setTargetAtTime(v?.38:1,ctx.currentTime,v?.038:.31);
+    weather.gain.setTargetAtTime(v?.38:1,ctx.currentTime,.09);
     ducked=v;level.gain.cancelScheduledValues(ctx.currentTime);
     level.gain.setTargetAtTime(v?.16:.76,ctx.currentTime,v?.035:.27);
   }
@@ -58,7 +62,7 @@ window.createBoardingSound=function(ctx){
   let sceneName='',stopAt=0;
   const textures=ctx.createGain(),wash=ctx.createBiquadFilter(),bed=ctx.createBufferSource();
   textures.gain.value=0;wash.type='bandpass';wash.Q.value=.78;
-  bed.buffer=rain;bed.loop=true;bed.connect(wash);wash.connect(textures);textures.connect(fx);bed.start();
+  bed.buffer=rain;bed.loop=true;bed.connect(wash);wash.connect(textures);textures.connect(weather);bed.start();
   const beltLfo=ctx.createOscillator(),belt=ctx.createGain();beltLfo.type='sine';
   beltLfo.frequency.value=4.7;belt.gain.value=0;beltLfo.connect(belt);belt.connect(textures.gain);beltLfo.start();
   function scene(name){
@@ -66,6 +70,7 @@ window.createBoardingSound=function(ctx){
     sceneName=name;
     const t=ctx.currentTime;
     const profile={
+      chase:[.98,1040,.029],fight:[.92,980,.031],drive:[.86,210,.086],finale:[.97,180,.066],
       menu:[.48,650,.006],checkin:[.27,1300,.005],alarm:[.94,1980,.012],
       gate:[.78,610,.006],service:[.48,215,.032],tower:[.29,890,.031],
       power:[.07,360,.011],sorting:[.39,240,.047],bridge:[.61,150,.059],
@@ -102,14 +107,14 @@ window.createBoardingSound=function(ctx){
   const delay=ctx.createDelay(.5),echo=ctx.createGain();
   fx.connect(delay);delay.connect(echo);echo.connect(surroundings);
   delay.delayTime.value=.092;echo.gain.value=.085;
-  function step(surface,side,pace){
+  function step(surface,side,pace,gain=1){
     if(quiet)return;
     const floor=surface===0,at=ctx.currentTime;
     const out=ctx.createGain(),noise=ctx.createBufferSource(),f=ctx.createBiquadFilter();
     noise.buffer=rain;f.type='bandpass';f.frequency.value=[390,1630,850,240][surface];
     f.Q.value=surface===1?1.38:.66;
     out.gain.setValueAtTime(.0001,at);
-    out.gain.linearRampToValueAtTime((floor?.125:.088)*(1+pace*.3),at+.009);
+    out.gain.linearRampToValueAtTime((floor?.125:.088)*(1+pace*.3)*gain,at+.009);
     out.gain.exponentialRampToValueAtTime(.0001,at+.155);
     noise.connect(f);f.connect(out);
     if(ctx.createStereoPanner){
@@ -157,6 +162,10 @@ window.createBoardingSound=function(ctx){
   const themes=[[0,7,10,14,12,7,5,3],[12,10,7,5,3,7,10,12],[0,7,12,3,7,15,12,7],[0,12,7,10,15,7,12,19]];
   function bar(beat,level,stage){
     setRoom(stage);
+    if(!ducked&&['chase','drive','finale'].includes(sceneName)){
+      const n=sceneName==='finale'?55:73.42;
+      note(n*[1,1.5,2,1.5,1.12,1.5,1.33,1.5][beat%8],.17,.042);
+    }
     if(!failed){
       if(ctx.currentTime>stopAt&&!ducked&&level>=2&&beat%4===0){
         note(109,.31,level===3?.07:.042,0,'sine',.29);
@@ -186,5 +195,9 @@ window.createBoardingSound=function(ctx){
     amp.gain.exponentialRampToValueAtTime(.001,t+2.6);
     source.connect(filter);filter.connect(amp);amp.connect(fx);source.start(t);source.stop(t+2.64);
   }
-  return {mix,bar,fx,pulse,vitals,victory,duck,step,thunder,scene};
+  function sting(cue){
+    const joke=cue==='joke';
+    (joke?[494,330,247]:[220,277,330,440,659]).forEach((hz,i)=>note(hz,joke?.19:.92,.046,i*(joke?.1:.19),'triangle',joke?.88:1));
+  }
+  return {mix,bar,sting,fx,pulse,vitals,victory,duck,step,thunder,scene};
 };

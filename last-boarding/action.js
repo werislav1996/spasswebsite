@@ -16,6 +16,11 @@ window.boardingAction=(()=>{
   ];
   function ready(cue,s,p,t){
     switch(cue){
+      case 'runner':return s.chase&&!s.documents;
+      case 'climb':return true;
+      case 'lounge':return s.route==='lounge'&&!s.pass&&!s.stealth;
+      case 'relay':return s.beat===2&&!s.stealth;
+      case 'convoy':return !!s.ride?.active;
       case 'exit':return s.escort>=11;
       case 'shelf':return !!s.shelfAt&&t-s.shelfAt>.62&&!s.pass;
       case 'return':return !!s.pass&&!s.sorted&&p.x<2;
@@ -36,5 +41,12 @@ window.boardingAction=(()=>{
     if(Math.hypot(f.x-p.x,f.z-p.z)<1.6)return false;
     f.arrived=t;return true;
   }
-  return {extras,ready,allow};
+  const reinforcements=[
+    ['ground',2.5,6.05,.86,2,2,2,1.55,'',0,'runner'],
+    ['security',1.1,-6.27,1.1,3,4,2,1.26,'',0,'climb'],
+    ['security',-14.25,-14.34,1.32,4,4,3,1.1,'',0,'lounge'],
+    ['security',.45,-295.63,1,4,4,2,1.1,'tower',0,'relay'],
+    ['elite',5.92,-907.45,.8,4,4,3,1.33,'apron',0,'convoy']
+  ];
+  return {extras,reinforcements,ready,allow};
 })();

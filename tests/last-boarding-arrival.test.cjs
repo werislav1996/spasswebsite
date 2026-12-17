@@ -3,37 +3,29 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const api={};
-for(const name of ['general','feedback','gear','airport']){
+for(const name of ['navigation','ted-ai','field-events','feedback','gear','airport']){
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../last-boarding/'+name+'.js'),'utf8'),{window:api});
 }
-test('Ted follows a one-way route clear of the check-in queue, baggage and belt posts',()=>{
-  const update=api.boardingArrival(),p={x:0,z:17};
-  const position=()=>[step.x,step.z];
-  let step=update(0,p,0,true);
-  const start=position();
-  for(let i=1;i<=480;i++){
-    const prev=position();
-    if(i===30)Object.assign(p,{x:-2,z:14});
-    if(i===38)Object.assign(p,{x:5,z:19});
-    if(i>220)Object.assign(p,{x:Math.sin(i)*7,z:6+Math.cos(i)*2});
-    step=update(i<180?0:1,p,i/60,false);
-    if(i<30)assert.deepEqual(position(),start);
-    if(i>=170&&i<180)assert.deepEqual(position(),[-4.42,11.47]);
-    assert.ok(Math.hypot(step.x-prev[0],step.z-prev[1])<=4.351/60);
-    for(const guest of api.boardingTravellers)assert.ok(Math.hypot(step.x-guest.x,step.z-guest.z)>.84);
-    for(let j=0;j<6;j++){
-      const z=9+j%3*1.43+(j%4<2?0:.83*Math.sin(i/60*.87+j));
-      assert.ok(Math.hypot(step.x-(-.65+j*1.1),step.z-z)>.84);
-    }
-    const beltZ=Math.max(11.8,Math.min(13.1,step.z));
-    assert.ok(Math.hypot(step.x+3.7,step.z-beltZ)>.64);
+test('Ted checks the desk alone, detours around the belt posts and walks on to the board',()=>{
+  const p={x:0,z:17},story={},travel=[];
+  const walkable=(x,z)=>x>=-15&&x<=15&&z>=4.32&&z<20&&!(x< -2.27&&z>8.31&&z<10.09);
+  const ted=api.boardingTed({walkable,floorAt:()=>0,sight:()=>true,stepSound(){},assist(){},foes:[],
+    obstacles:a=>api.boardingField.obstacles(a,p,story,0,0,[],null,api.boardingTravellers,false)});
+  ted.reset(-1.24,13.43);
+  for(let i=1;i<=720;i++){
+    const {x,z}=ted.a;
+    if(i===300){assert.equal(story.checkedDesk,true);assert.ok(Math.hypot(x+4.52,z-10.88)<.28);}
+    if(i>300){p.yaw=i*.8;p.pitch=Math.sin(i);p.moving=i%2;}
+    ted.tick(1/60,i/60,Number(i>300),story,p);
+    const a=ted.a;
+    travel.push([a.x,a.z]);
+    assert.ok(walkable(a.x,a.z));
+    assert.ok(Math.hypot(a.x-x,a.z-z)<.102);
+    assert.ok(Math.abs(a.x+3.7)>=.48||Math.abs(a.z-12.45)>=1.12);
   }
-  assert.deepEqual(position(),[5.47,6.13]);
-  assert.ok(step.done);
-  update(0,p,0,true);
-  assert.deepEqual(position(),start);
-  update(1,p,99,true);
-  assert.deepEqual(position(),[5.47,6.13]);
+  assert.ok(Math.hypot(ted.a.x-5.46,ted.a.z-6.12)<.3);
+  assert.equal(ted.a.state,'WAIT');
+  assert.ok(travel.some(([x,z])=>x>0&&z<8));
 });
 test('HUD opening responds to model, stance, movement, bursts and recovery in game time',()=>{
   const hud=api.boardingSpread(),models=api.boardingGear;

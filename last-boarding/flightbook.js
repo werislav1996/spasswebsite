@@ -3,13 +3,21 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
   const defaults={leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
   const issued=window.boardingKit?.available||[0,1];
-  const data={revision:5,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],presets:[null,null,null],kit:[0,1],preferred:0,legacyBest:[]};
+  const data={revision:6,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],presets:[null,null,null],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;
+  function validEvent(c){
+    const s=c.story;
+    if(s.reel&&!((s.reel==='alarm'&&c.stage===2)||(s.reel==='pursuit'&&c.stage===4&&!s.sector)||
+      (s.reel==='lift'&&s.sector==='tower')||(s.reel==='decoy'&&s.sector==='hall')||
+      (c.stage===6&&(s.reel==='boarding'||s.reel==='challenge'))))return false;
+    return !s.ride?.active||s.sector==='apron'&&s.beat===1&&
+      ['start','fromX','fromZ','elapsed','x','z','yaw','motor'].every(k=>Number.isFinite(s.ride[k]));
+  }
   function valid(c){
     return c&&Number.isInteger(c.stage)&&c.stage>=1&&c.stage<=6&&
       Number.isFinite(c.x)&&Number.isFinite(c.z)&&Number.isFinite(c.yaw)&&Number.isFinite(c.clock)&&
-      c.story&&typeof c.story.route==='string'&&[0,1,2].includes(c.story.level)&&
-      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&(c.health.length===foes.length||([22,32].includes(foes.length)&&[15,22].includes(c.health.length)))&&
+      c.story&&validEvent(c)&&typeof c.story.route==='string'&&[0,1,2].includes(c.story.level)&&
+      c.stats&&[0,1].includes(c.weapon)&&Array.isArray(c.health)&&(c.health.length===foes.length||(foes.length>c.health.length&&[15,22,32].includes(c.health.length)))&&
       (!c.story.sector||c.stage===4&&window.boardingOperation?.valid(c.story)&&window.boardingOperation.open(c.story.sector,c.x,c.z))&&
       c.health.every(Number.isFinite);
   }
@@ -147,7 +155,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     try{
       if(file.size>524288)throw Error();
       const {game,profile:v}=JSON.parse(await file.text());
-      if(game!=='last-boarding'||v?.revision!==5||!Array.isArray(v.slots)||v.slots.length>chapters.length||
+      if(game!=='last-boarding'||![5,6].includes(v?.revision)||!Array.isArray(v.slots)||v.slots.length>chapters.length||
         !Array.isArray(v.unlocked)||!v.unlocked.every(gearId)||!isPair(v.kit)||
         ![v.best,v.trialBest].every(times=>Array.isArray(times)&&times.length===3&&times.every(Number.isFinite))||
         !Array.isArray(v.medals)||!v.medals.every(x=>typeof x==='string')||!v.career||!v.prefs||

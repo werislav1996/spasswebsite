@@ -14,11 +14,11 @@ window.createItinerary=function({$,chapters,current,replay,available}){
   const points=[[365,308],[248,292],[434,202],[89,91],[152,178],[381,85],[455,80],[544,80]];
   const notes=[
     'Triff die Einheit und sichere die Frachtliste an Schalter 03.',
-    'Führe die Reisenden durch das Terminal. Mia und Leo brauchen Hilfe.',
-    'Folge Diana durch die Ladenzeile. Die Zugangskarte öffnet den Personaltrakt.',
-    'Bring den Tower wieder ans Netz und orte die Fracht.',
+    'Stoppe den Kurier, entriegle den Notausgang und begleite die Reisenden.',
+    'Links durch die Lounge oder rechts durch das Café. Sichere den Pass für den Personaltrakt.',
+    'Schalte den Notstrom ein und verteidige mit Ted das Radar.',
     'Folge den Bändern bis zum Koffer. Suche den Ausgang zum Vorfeld.',
-    'Durchquere mit Ted das Vorfeld und erreiche den Zugang zu B7.',
+    'Ted fährt den Schlepper. Halte die Flanken frei und sichere die Servicetreppe.',
     'Über die Fluggastbrücke in die Maschine. Der Rückweg wird abgekoppelt.',
     'Hol den Koffer aus dem Cockpit und bring ihn vor dem Start zu Ted.'
   ];

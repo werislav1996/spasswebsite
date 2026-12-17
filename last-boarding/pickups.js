@@ -74,5 +74,10 @@ window.makeBoardingDrops=function({T,scene,calm,gear,floorAt,canReach,choose}){
   button.onclick=take;
   function hide(){nearest=null;button.hidden=true;}
   function reset(){while(items.length)remove(0);hide();grace=0;}
-  return {take,put,update,reset,hide};
+  function snapshot(){return items.map(({id,x,z,time,mods,ammo})=>({id,x,z,time,mods:{...mods},ammo}));}
+  function restore(list){
+    if(!Array.isArray(list))return;
+    for(const m of list.slice(-5))if(m&&gear[m.id]&&[m.x,m.z,m.time].every(Number.isFinite))put(m.id,m.x,m.z,m.time,m.mods,m.ammo);
+  }
+  return {take,put,update,reset,hide,snapshot,restore};
 };

@@ -1,0 +1,22 @@
+#controls #skipFilm,#junction button{color:#ffe29b;background:#071a26ec;border:1px solid #ffca658c;border-radius:5px;min-height:40px;padding:8px 15px;font:700 13px system-ui;pointer-events:auto}
+#controls #skipFilm{position:absolute;right:calc(var(--r,12px) + 64px);top:calc(var(--t,12px) + 6px)}
+#junction{position:absolute;top:31%;left:50%;transform:translateX(-50%);display:flex;gap:10px;white-space:nowrap}
+#junction button{position:static;min-width:112px;width:auto}
+#junction button:hover,#controls #skipFilm:hover{background:#28504e;color:white}
+#bearingHit,#tedMark,#phase{position:absolute;pointer-events:none}
+#bearingHit{top:50%;left:50%;width:105px;height:105px;border-radius:50%;background:conic-gradient(from -35deg,#ff533400,#ffb793 35deg,#ff533400 70deg);mask:radial-gradient(transparent 58%,black 60% 69%,transparent 71%)}
+#tedMark{transform:translate(-50%,-50%);font:900 19px monospace;color:#aafc86;text-shadow:0 1px 3px #071920}
+#phase{top:16%;left:50%;transform:translateX(-50%);padding:5px 11px;font:700 clamp(10px,1vw,14px) monospace;white-space:nowrap;letter-spacing:.08em;color:#ffdc95;background:#0f1b29e0;border-bottom:2px solid #ffc567}
+#hud.cinematic #notice:not(:empty){max-width:min(88%,720px);bottom:4%}
+#hud.cinematic #slate{bottom:27%;max-width:84vw}
+body:has(#hud.cinematic:not([hidden])) #touch{visibility:hidden}
+#brief.victory:not(.closing){overflow:auto;align-items:safe center}
+#brief.victory:not(.closing) #report b{font-size:clamp(13px,1.8vh,19px)}
+#brief.victory:not(.closing) #report div{min-width:0;overflow-wrap:anywhere}
+#brief.victory:not(.closing) article{margin-block:auto;padding-block:20px}
+@media(max-height:500px){#junction{top:36%}#phase{top:24%}#controls #skipFilm{padding:6px 10px;min-height:32px}}
+@media(prefers-reduced-motion:reduce){#hud *,#brief.victory *{animation:none!important;transition:none!important}}
+
+body:has(#hud.cinematic) :is(#recall,#pickup,#tedLink){visibility:hidden}
+body:has(#hud.cinematic) #controls #skipFilm{top:var(--t);min-height:32px;padding-block:5px}
+#hud.cinematic #notice:empty{display:none}

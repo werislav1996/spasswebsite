@@ -1,41 +1,3 @@
-// Fixed check-in route through the open aisle west of the queue. The player
-// starts the walk once and cannot reverse it by turning or stepping backwards.
-window.boardingArrival=function(){
-  const route=[[-1.24,13.43],[-3.82,13.88],[-4.47,13.42],[-4.42,11.47],
-    [-4.47,13.42],[-3.82,13.88],[-1.92,13.46],[-1.43,12.5],[-1.43,11.15],[-1.62,9.95],[-1.62,7.15],
-    [-1.14,5.68],[4.95,5.68],[5.47,6.13]];
-  const desk=3,board=route.length-1;
-  const pose={x:0,z:0,walk:0,yaw:0,wave:0};
-  let index=0,goal=0,last=-1;
-  return function update(stage,player,time,reset){
-    const restart=reset||last<0||time<last;
-    const dt=restart?0:Math.min(.08,time-last);last=time;
-    if(restart){
-      index=goal=stage?board:0;
-      [pose.x,pose.z]=route[index];pose.walk=0;
-    }
-    if(stage)goal=board;
-    else if(Math.hypot(player.x+6.15,player.z-10.73)<7.55)goal=desk;
-    let budget=dt*(stage?4.35:2.45);
-    while(index<goal&&budget>0){
-      const [u,v]=route[index+1],dx=u-pose.x,dz=v-pose.z;
-      const distance=Math.hypot(dx,dz);
-      pose.yaw=Math.atan2(dx,dz);
-      if(distance<=budget){pose.x=u;pose.z=v;index++;budget-=distance;}
-      else{pose.x+=dx*budget/distance;pose.z+=dz*budget/distance;break;}
-    }
-    const moving=index<goal;
-    pose.walk+=(Number(moving)-pose.walk)*(1-Math.exp(-dt*14));
-    pose.wave=moving?0:index===0?1:.35;
-    if(!moving){
-      const facing=index===0?.28:index===desk?-1.7:-1.35;
-      const delta=Math.atan2(player.x-pose.x,player.z-pose.z)-facing;
-      pose.yaw=facing+Math.max(-.42,Math.min(.42,Math.atan2(Math.sin(delta),Math.cos(delta))));
-    }
-    pose.done=index===board;
-    return pose;
-  };
-};
 // General Ted • the original cast portrait on a small, articulated parade uniform.
 window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const root=new T.Group();scene.add(root);root.visible=false;
@@ -72,6 +34,12 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     part(body,0,[0xef614f,0xf9c654,0x4ca2d4][i],.11+.049*i,.79,.247,.043,.087,.034);
     part(body,1,braid,.11+.049*i,.736,.27,.055,.055,.018);
   }
+  const ears=[-1,1].map(side=>{
+    const ear=joint(head,side*.348,.17,.028);
+    part(ear,1,fur,0,.034,0,.162,.266,.148);
+    part(ear,1,0xdb9c86,0,.047,.054,.091,.164,.053);
+    return ear;
+  });
   const tail=joint(body,.25,.43,-.18);
   for(let i=0;i<12;i++){
     const t=i/11;
@@ -140,11 +108,19 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
   badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
   const inverse=new T.Matrix4();
-  let flinch=0,recover=0,attention=0;
-  function place(x,y,z,yaw,t,walk,wave,talk,scan=false,look=0,listen=0){
+  let flinch=0,recover=0;
+  function place(x,y,z,yaw,t,walk,wave,talk,scan=false,look=0,listen=0,a={}){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
-    const tick=calm?0:t,stride=Math.sin(tick*11)*walk;
+    const tick=calm?0:t,stride=Math.sin(a.phase||0)*walk,run=Math.max(0,Math.min(1,((a.speed||0)-3)/2));
+    const duck=a.crouch||0,point=a.gesture||0;
+    body.position.x=.034*stride;
+    for(let j=0;j<2;j++){
+      const side=j?1:-1;
+      ears[j].rotation.z=side*(.26+.22*flinch+.1*Math.sin(tick*3+j)+.22*listen);
+      legs[j].position.y=.38+.08*Math.max(0,side*Math.cos(a.phase||0))*walk;
+      legs[j].scale.y=1-.46*duck;
+    }
     const lift=calm?1:Math.min(1,Math.max(0,(t-rescueAt)/.68));
     const reach=hasKitten?Math.sin(lift*Math.PI):0;
     sling.scale.setScalar(hasKitten?.001+.999*Math.min(1,2*lift):.0001);
@@ -184,12 +160,28 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     }
     body.position.y-=.17*flinch+.049*recover;
     body.rotation.x+=.31*flinch+.13*recover;
-    head.rotation.y+=attention;
-    head.rotation.x+=flinch*.167;
+
+    head.rotation.x+=flinch*.167+(a.look||0)+duck*.26;
+    body.position.y-=.167*duck;
+    body.rotation.x+=.19*run+.14*duck;
+    if(a.state==='WAIT')paws[1].rotation.z+=.25*Math.max(0,Math.sin(tick*5));
+    if(a.state==='RESCUE')arms[1].rotation.x-=.83;
+    if(a.state==='LOOK_BACK')head.rotation.z-=.16;
+    if(a.state==='SALUTE'){arms[1].rotation.z=2.9;arms[1].rotation.x=-.44;paws[1].rotation.z=1.15;}
+    tail.rotation.y=.41*Math.sin(tick*3.1)+.16*stride;
+    arms[1].rotation.x-=1.29*point;
+    if(a.state==='CELEBRATE'&&!hasKitten)arms[0].rotation.z=-2.52+.28*Math.sin(tick*6);
+    if(a.state==='DRIVE'){arms[0].rotation.x=-1.1;arms[1].rotation.x=-1.1;}
+    if(a.task==='SHOCK'){head.rotation.z+=.3;arms[1].rotation.z+=.8;}
     arms[0].rotation.z-=flinch*.82;
     arms[1].rotation.z+=flinch*.69;
     tail.rotation.z+=flinch*.62;
-    legs[0].rotation.x=-stride*.6;legs[1].rotation.x=stride*.6;
+    legs[0].rotation.x=-stride*(.66+.14*run);legs[1].rotation.x=-legs[0].rotation.x;
+    if(a.state==='DRIVE')legs[0].rotation.x=legs[1].rotation.x=-1.33;
+    for(let j=0;j<2;j++){
+      const leg=legs[j],swing=leg.rotation.x;
+      if(a.state!=='DRIVE')leg.position.y-=(1-Math.cos(swing))*.27;
+    }
     root.updateMatrixWorld(true);inverse.copy(root.matrixWorld).invert();
     parts.forEach((items,i)=>{
       for(let n=0;n<items.length;n++){
@@ -199,146 +191,21 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       groups[i].instanceMatrix.needsUpdate=true;
     });
   }
-  function hide(){root.visible=foot.visible=false;}
-  // Follow the walkable concourse via its open cross-aisles.
-  let last=-1,lastStage=-1,turn=0;
-  const routePoints=[],arrival=window.boardingArrival();
-  let approachingBoard=false;
-  function update({player,stage,sector,task,salute=99,reaction,listening,waiting,partner,rescued,escort,towerDone,sorted,gate,beltJam,walkable,reset,outside,evacuated,route,pass,search,searchStart,time,gateTime,carrying,talking}){
-    const signal=salute>=0&&salute<1.75?(calm?.5:Math.sin(Math.PI*salute/1.75)):0;
-    flinch=reaction?.flinch||0;recover=reaction?.recover||0;
-    const partnerAngle=partner?Math.atan2(partner.x-root.position.x,partner.z-root.position.z)-root.rotation.y:0;
-    attention=listening&&partner?Math.max(-.73,Math.min(.73,Math.atan2(Math.sin(partnerAngle),Math.cos(partnerAngle)))):0;
-    if(rescued&&!hasKitten)rescueAt=reset?time-1:time;
-    hasKitten=!!rescued&&stage<6;card=false;
-    let x,z,y=0,walk=0,wave=0;
-    if(sector){
-      const offset=boardingOperation.base[sector];
-      const lead=sector==='tower'?2.25:3.6;
-      const dx=task[1]-player.x,dz=task[2]-player.z,d=Math.hypot(dx,dz);
-      const step=Math.min(lead,Math.max(.1,d-.66))/Math.max(.01,d);
-      const side=sector==='hall'?.62:sector==='tower'?.98:1.82;
-      let x=player.x+dx*step+side,z=player.z+dz*step;
-      if(!walkable(x,z))x-=side*2;
-      if(!walkable(x,z)){x=player.x+dx*step;z=player.z+dz*step;}
-      const at=root.position,dt=Math.max(0,Math.min(.08,time-last));
-      const far=reset||Math.abs(at.z-offset)>40||calm;
-      const k=far?1:1-Math.exp(-dt*6);
-      const u=far?x:at.x+(x-at.x)*k,v=far?z:at.z+(z-at.z)*k;
-      last=time;lastStage=-1;routePoints.length=0;
-      if(!walkable(u,v)||Math.hypot(u-player.x,v-player.z)<1.7){root.position.set(x,2.7,z);hide();return;}
-      const turnBack=talking||d<1.7||waiting||listening;
-      const guide=sector==='apron'&&task[1]===boardingOperation.beats.apron.at(-1)[1];
-      badge.visible=d>3.2&&sector==='apron'&&Math.hypot(u-player.x,v-player.z)>3.1;hasKitten=false;
-      place(u,2.7,v,turnBack?Math.atan2(player.x-u,player.z-v):Math.atan2(dx,dz),
-        time,player.moving||0,signal|| (waiting?.8:guide?.65:d<1.7?.46:0),talking,
-        !talking&&!waiting&&sector==='tower'&&d<2.6,0,listening?1:0);
-      return;
-    }
-    if(reset||stage!==2||evacuated)approachingBoard=false;
-    if(stage<2||approachingBoard){
-      const next=arrival(stage,player,time,reset);
-      approachingBoard=stage>0&&!next.done;
-      const delta=next.yaw-root.rotation.y;
-      const yaw=reset||last<0||time<last?next.yaw:root.rotation.y+
-        Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-Math.max(0,time-last)*9));
-      last=time;lastStage=stage;routePoints.length=0;
-      const dx=player.x-next.x,dz=player.z-next.z,d2=dx*dx+dz*dz;
-      if(d2<.48||d2>324){root.position.set(next.x,0,next.z);hide();return;}
-      badge.visible=d2>3;
-      const glance=Math.atan2(dx,dz)-yaw;
-      const look=calm?0:Math.max(-.46,Math.min(.46,Math.atan2(Math.sin(glance),Math.cos(glance))));
-      place(next.x,0,next.z,yaw,time,calm?0:next.walk,signal||next.wave,talking,false,look,listening?1:0);
-      return;
-    }else if(stage===2&&!evacuated){
-      x=4.05-escort*.925;z=7.18;walk=.68;wave=escort<2?.92:.05;
-    }else if(stage===2){
-      x=2.94;z=5.21;wave=1;
-    }else if(stage===3){
-      x=player.x<0?1.08:-1.08;z=Math.max(-6.42,player.z-1.1);
-      y=Math.min(2.7,Math.max(0,(4-z)*.3));walk=player.moving;
-    }else if(stage===4&&!pass){
-      y=2.7;z=route==='cafe'?-16.21:route==='lounge'?-14.57:-7.88;
-      x=route==='lounge'?-9.68:route?18.75:2.49;wave=1;
-    }else if(stage===4&&pass&&!sorted){
-      const atDoor=player.x>-13.45&&!towerDone;
-      y=2.7;
-      x=atDoor?-14.96:beltJam?-25.24:towerDone?-22.61:-27.23;
-      z=atDoor?-10.42:beltJam?-8.15:towerDone?-15.6:-9.41;
-      wave=1;
-    }else if(stage===4||stage===5){
-      y=2.7;
-      x=stage===5?-6.64:-4.59;
-      z=stage===5?Math.max(-29.71,Math.min(-19.4,player.z-3.3)):-17.49;
-      wave=stage===4||time-gateTime<2?1:.1;
-    }else if((stage===6||stage===7)&&!carrying){
-      x=-6.89;z=-30.1;y=2.7;wave=talking?1:.12;
-    }else if(carrying){
-      x=-6.89;z=outside?-39.7:-30.1;y=outside?0:2.7;wave=1;
-    }else{hide();return;}
-    const dt=Math.min(.08,time-last);
-    const snap=calm||reset||last<0||dt<0||stage===8||stage===6&&lastStage!==6||time-last>.6;
-    last=time;
-    if(snap||stage!==lastStage)routePoints.length=0;
-    if(!snap){
-      const here=root.position;
-      if(stage===4&&here.x>14&&x<0&&routePoints.length===0&&here.z< -12){
-        routePoints.push([15,-16.68],[15,-10.47],[-4.6,-10.47]);
-      }
-      if(stage===4&&pass&&!sorted&&x<=-14.9&&here.x>-16&&routePoints.length===0){
-        if(here.z< -12)routePoints.push([-6.1,here.z],[-6.1,-10.4]);
-        if(x<-16)routePoints.push([-17.4,-10.4]);
-      }
-      if(stage===4&&sorted&&here.x< -16&&routePoints.length===0){
-        routePoints.push([-20.4,-10.4],[-14,-10.4],[-5.7,-10.4]);
-      }
-      if(stage===4&&x>14&&here.x<12&&routePoints.length===0){
-        routePoints.push([2.5,-5.92],[15.1,-5.92],[15.1,-7.34],[19.65,-7.34]);
-      }
-      if(stage===4&&here.x>15&&x>15&&z<-13&&here.z>-11&&routePoints.length===0){
-        routePoints.push([19.65,-7.34],[19.65,-16.72]);
-      }
-      if(stage===4&&route==='lounge'&&!pass&&here.z>-9&&!routePoints.length){
-        routePoints.push([-6,-6.48],[-6,-14.43]);
-      }
-      if(stage===5&&here.z> -18.7&&!routePoints.length)routePoints.push([-6.2,-18.94]);
-      if(stage===3&&here.z>4.35&&Math.abs(here.x)>1.86&&!routePoints.length)routePoints.push([x,5.15]);
-      if(routePoints.length&&Math.hypot(here.x-routePoints[0][0],here.z-routePoints[0][1])<.22)routePoints.shift();
-      const [u,v]=routePoints[0]||[x,z];
-      const distance=Math.hypot(u-here.x,v-here.z);
-      const apart=Math.hypot(player.x-here.x,player.z-here.z);
-      const wait=stage===4&&!routePoints.length&&(
-        apart>6.5&&Math.hypot(player.x-u,player.z-v)>apart+.35||
-        waiting&&!gate&&apart>3.6&&apart<9&&distance>1.1);
-      if(wait&&listening)attention*=.65;
-      const pace=wait?0:stage===2&&!evacuated?3.8:stage===4?5.75:5.15;
-      const k=Math.min(1,dt*pace/Math.max(.001,distance));
-      x=here.x+(u-here.x)*k;z=here.z+(v-here.z)*k;
-      if(walkable&&stage===4&&!walkable(x,z)){
-        if(walkable(x,here.z))z=here.z;
-        else if(walkable(here.x,z))x=here.x;
-      }
-      y=Math.max(0,Math.min(2.7,(4-z)*.3));
-      walk=wait?0:Math.min(1,distance*2.9);
-      if(wait)wave=calm?.6:.56+.31*Math.sin(time*3.4);
-      if(walk>.5){turn=Math.atan2(u-here.x,v-here.z);wave=0;}
-    }
-    lastStage=stage;
-    const dx=player.x-x,dz=player.z-z;
-    if(dx*dx+dz*dz<.48||dx*dx+dz*dz>324){root.position.set(x,y,z);hide();return;}
-    badge.visible=dx*dx+dz*dz>3;
-    const atDoor=stage===4&&pass&&!towerDone&&Math.abs(x+15)<.86&&Math.abs(z+10.42)<1.05;
-    const scan=stage===4&&walk<.4&&(gate||atDoor||pass&&!sorted&&x< -16);
-    card=scan&&atDoor;
-    if(waiting&&walk<.3&&!scan&&stage===4)wave=calm?.53:.57+.31*Math.sin(time*3.6);
-    const face=scan?(atDoor?-Math.PI/2:2.82):walk>.5&&!snap?turn:Math.atan2(dx,dz);
-    const delta=face-root.rotation.y;
-    place(x,y,z,snap?face:root.rotation.y+Math.atan2(Math.sin(delta),Math.cos(delta))*Math.min(1,dt*10),time,walk,signal||(scan?0:wave),talking,scan,
-      scan||calm?0:Math.max(-.52,Math.min(.52,Math.atan2(Math.sin(Math.atan2(dx,dz)-face),Math.cos(Math.atan2(dx,dz)-face))+Math.sin(delta)*.67)),
-      !talking&&!scan&&(listening||dx*dx+dz*dz<7)?1:0);
+  function hide(){root.visible=foot.visible=hasKitten=false;}
+  // Rendering is a pure consumer of the world pose, including timeline poses.
+  function update(a,time,s={},talking=false,reaction={}){
+    flinch=reaction.flinch||0;recover=reaction.recover||0;
+    if(s.rescued&&!hasKitten)rescueAt=time-.18;
+    hasKitten=!!s.rescued;card=a.task==='SCAN'&&a.state==='INTERACT';
+    badge.visible=a.state!=='CINEMATIC'&&a.state!=='DRIVE'&&!a.film&&!a.close;
+    const signal=a.state==='SALUTE'?Math.sin(Math.PI*Math.min(1,(time-s.salute)/1.75)):0;
+    const wave=signal||a.wave||(a.state==='LOOK_BACK'||a.state==='CELEBRATE'?.88:
+      a.state==='WAIT'&&a.stationary>3?.42+.35*Math.sin(time*3):0);
+    place(a.x,a.y,a.z,a.yaw,time,a.walk||0,wave,talking,
+      a.state==='INTERACT'||a.state==='DRIVE'||a.scan,a.head||0,time<s.laraUntil?1:0,a);
   }
   function portrait(t){
-    flinch=recover=attention=0;hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
+    flinch=recover=0;hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
   }
   return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

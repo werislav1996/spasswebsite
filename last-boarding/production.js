@@ -101,6 +101,8 @@ window.boardingProduction=function({T,scene,box,round,orb,sign,paper,shadow,jetZ
   }
   function finale(t){
     hamper.visible=t>=0;
+    const reveal=calm||t<0?0:Math.sin(pi*Math.max(0,Math.min(1,(t-4.62)/2.18)));
+    lamp.intensity=7.5+reveal*5.3;
     if(!hamper.visible)return;
     hamper.position.set(-7.85,0,-39.56);hamper.rotation.y=.16;
     const a=calm?1:Math.min(1,Math.max(0,(t-4.65)/1.02));

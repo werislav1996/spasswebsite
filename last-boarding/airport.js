@@ -85,6 +85,8 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       const startZ=9+i%3*1.43+(i%4<2?0:.83*Math.sin((time-alarm)*.87+i));
       let x=worker?Math.sin(time*.33)*4.2+5:line?(-.65+i*1.1)*(1-blend)+(4.92-escort*.925+Math.floor(i/2)*.88)*blend:i<6?-.65+i*1.1:-9.4+(i-6)*2.14;
       let z=worker?14.94:line?startZ*(1-blend)+(7.18+dir*.52)*blend:(i<6?9:-13)+i%3*1.43+(alarm<0?wave*speed:Math.min(14,alarm*2.8)*(base?-1:1));
+      const sheltered=base>0&&z<=-17.82;
+      if(sheltered)z=-17.82;
       let yaw=worker?pi/2*Math.tanh(Math.cos(time*.33)*9):line?Math.atan2(4.92+Math.floor(i/2)*.88+.65-i*1.1,7.18+dir*.52-startZ)*(1-blend)-pi/2*blend:phone?.6:chat?-1.9:alarm>=0?pi:pi*(.5-.5*Math.tanh(Math.cos(time*.87+i)*7));
       const helped=guest&&story[guest.key];
       if(guest){
@@ -97,8 +99,9 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
         yaw=helped?(z>6.44?pi:-pi/2):Math.atan2(p.x-x,p.z-z);
         tag.rotation.y=yaw;
       }
+      positions[i].x=x;positions[i].z=z;
       const c=Math.cos(yaw),s=Math.sin(yaw),scale=.91+i%5*.032;
-      const gait=guest?Number(helped&&x> -12.6||0):line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
+      const gait=sheltered?0:guest?Number(helped&&x> -12.6||0):line?Math.max(walking,Math.sin(join*pi)):Math.min(1,speed);
       const pace=calm?0:Math.sin(time*(alarm<0?5:8.2+i%3*.57)+i)*gait;
       const glance=calm?0:line?.38*dir*(1-gait):chat?.14*Math.sin(time*2+i):.12*wave;
       const bob=Math.abs(pace)*.038,build=.96+i%3*.06;
@@ -108,7 +111,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
         if(v>1.48&&Math.abs(u)<.185){
           const a=Math.cos(glance),b=Math.sin(glance),side=u*a+w*b;w=w*a-u*b;u=side;
         }
-        unit.position.set(x+c*u+s*w,base+v*scale,z-s*u+c*w);
+        unit.position.set(x+c*u+s*w,base+v*scale-(sheltered?.37*Math.min(1,v):0),z-s*u+c*w);
         unit.rotation.set(rot,yaw,lean,'YXZ');unit.scale.set(width*build,height*scale,depth);unit.updateMatrix();
         people.setMatrixAt(index,unit.matrix);if(tint)people.setColorAt(index,paint.setHex(color));index++;
       }
@@ -177,7 +180,8 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     tint=false;
   }
   let last=-1;
-  return ({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low,story})=>{
+  const positions=Array.from({length:13},()=>({x:0,z:0}));
+  const paintWorld=({time,stage,p,alarm,escort,gate,opening,boarding,interlude,low,story})=>{
     const active=stage>=2,plane=stage>=6,a=calm?0:time;
     const flash=calm?1:.75+.25*Math.sin(time*4);
     const t=active?(calm?10:time-alarm):-1;
@@ -186,8 +190,8 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
     if(crowd.visible&&(!low||last!==Math.floor(time*15))){
       crowdAt(a,t,escort,p,story);last=Math.floor(time*15);
     }
-    shutters.forEach(m=>{
-      const f=active?Math.min(1,t*.64):0;
+    shutters.forEach((m,i)=>{
+      const f=active?Math.max(0,Math.min(1,(t-i*.31)*.77)):0;
       m.scale.set(2.36,1.46*f+.01,.13);m.position.y=2.63-.73*f;
     });
     strips.visible=active;notes.visible=active&&stage<5;
@@ -208,4 +212,6 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
       m.rotation.set(t*1.37,i*.38,t*.41);
     });
   };
+  paintWorld.crowd=()=>crowd.visible?positions:[];
+  return paintWorld;
 };

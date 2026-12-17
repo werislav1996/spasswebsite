@@ -83,7 +83,7 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
     m.position.set(x,rise+.268,z);scene.add(m);tags.push(m);
   }
   let last=-1;
-  const update=(time,p,calm,low,search,gateOpen)=>{
+  const update=(time,p,calm,low,search,gateOpen,ted)=>{
     claim.visible=search;
     if(search){
       const {x,z}=bagAt(2,calm?0:time);
@@ -94,7 +94,7 @@ window.buildLobby=function({T,scene,box,round,block,sign,picture,paper,shadow,la
     }
     const ad=calm?0:Math.floor(time/6)%ads.length;
     posters.forEach((m,i)=>m.visible=i===ad);
-    const gap=gateOpen?(calm?1:Math.max(0,Math.min(1,4.6-Math.hypot(p.x+6,p.z+19)))):0;
+    const gap=gateOpen?(calm?1:Math.max(0,Math.min(1,4.6-Math.min(Math.hypot(p.x+6,p.z+19),ted?Math.hypot(ted.x+6,ted.z+19):Infinity)))):0;
     doors.forEach((m,i)=>m.position.x=-6+(i?1:-1)*(.77+gap*1.56));
     for(const m of tags){
       if(time<.12)m.userData.down=undefined;

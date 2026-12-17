@@ -74,7 +74,7 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
   reader.position.set(-15.53,3.85,-10.75);scene.add(reader);
   box(-15.62,3.32,-10.75,.15,1.25,.43,navy);
   box(-15.62,3.95,-10.75,.18,.06,.46,steel);
-  let scan=0,wasOpen=false;
+  let wasOpen=false;
   return (pass,p,calm,dt,ted,story,sound,storyTime)=>{
     const inRoom=pass&&p.x<-10;
     const liftOpen=inRoom&&!story.towerDone&&Math.hypot(p.x+27.22,p.z+10.42)<3.7;
@@ -90,18 +90,13 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
       bag.position.set(-24.02+k,0,-17);
       bag.scale.x=Math.max(.001,Math.min(1,k*2,(5.58-k)*2));
     });
-    const assisted=ted&&Math.hypot(ted.x+14.96,ted.z+10.42)<.27;
-    scan=pass&&assisted?Math.min(.48,scan+dt):0;
-    // Walking straight to the reader always works, even if Ted is still catching up.
-    const ready=story.atReader&&story.atReader+.91<=storyTime;
-    const open=pass&&(story.doorGreen||ready||scan>=.48||Math.hypot(p.x+16,p.z+10.42)<2.7);
-    if(open&&!story.doorGreen&&Math.abs(p.x+16)<9)story.doorGreen=storyTime;
+    const open=pass&&!!story.doorGreen;
     reader.material.color.setHex(open?0x6cfec1:pass?0xffcb54:0xe65e42);
     if(open&&!wasOpen&&Math.abs(p.x+16)<9){
       sound(715,1050,.088,.031);sound(124,48,.41,.047);
     }
     wasOpen=open;
-    gate.position.z+=((-10.42+(open?3.84:0))-gate.position.z)*(calm?1:Math.min(1,dt*12));
+    gate.position.z=-10.42+(open?3.84*(calm?1:Math.min(1,(storyTime-story.doorGreen)*5)):0);
     status.position.z=gate.position.z;
     gate.visible=status.visible=gate.position.z< -6.8;
   };

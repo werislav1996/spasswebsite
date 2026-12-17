@@ -181,19 +181,22 @@ window.boardingRoom=function({T,scene:world,calm,rise},tower){
     const grip=new T.Mesh(box,new T.MeshLambertMaterial({color:iron}));
     grip.scale.set(.32,.18,.16);grip.position.y=.552;bag.add(grip);
   }
-  bar(0,1.31,3.87,1.46,.36,.87,0xc1852c);
+  const parcel=piece(0,1.31,3.87,1.46,.36,.87,0xc1852c);
   const lid=piece(0,1.55,3.87,1.48,.14,.91,amber);
-  plate('TED   141',0,1.32,4.317,.91,.213);
+  const tag=plate('TED   141',0,1.32,4.317,.91,.213);
   for(let i=0;i<13;i++)bar(5.34,.008,-17.8+i, .08,.022,.68,amber,0,true);
-  let travel=0,last=0;
   return (s,clock)=>{
     if(!activate(s))return;
     const jam=s.beat===2||s.beat===3;
-    const dt=Math.max(0,Math.min(.08,clock-last));last=clock;
-    if(!jam&&!calm)travel=(travel+dt*2.28)%16.18;
+    const travel=calm?0:((jam?s.jamAt:clock)-s.entered-(s.restartAt?s.restartAt-s.jamAt:0))*2.28%16.18;
+    // Follow the same labelled case all the way onto the inspection table.
+    const tracked=s.beat===0&&!calm;
+    const kx=tracked?Math.max(0,Math.min(1,(clock-s.entered-5.18)/1.52)):1;
+    const x=-2.8*(1-kx*kx*(3-2*kx)),z=tracked?boardingField.bagZ(s,clock)-origin:3.87;
+    parcel.position.set(x,1.31,z);tag.position.set(x,1.32,z+.447);
     cases.forEach((bag,i)=>bag.position.set((Math.floor(i/2)-1)*2.8,1.55,-13.51+(travel+i*8.09+Math.floor(i/2)*2.49)%16.18));
-    const k=s.beat<2?0:calm?1:Math.min(1,(clock-s.opened)*2.6);
-    lid.rotation.x=-k*1.32;lid.position.set(0,1.55+.45*Math.sin(k*1.32),3.42+.45*Math.cos(k*1.32));
+    const k=s.beat<2?0:calm?1:Math.min(1,(clock-(s.jamAt||s.opened))*2.6);
+    lid.rotation.x=-k*1.32;lid.position.set(x,1.55+.45*Math.sin(k*1.32),z-.45+.45*Math.cos(k*1.32));
     shutter.position.y=s.beat<4?1.45:1.45+3.3*(calm?1:Math.min(1,(clock-s.opened)*1.31));
     restart.material.emissive.setHex(jam?0xff4013:0x23dda9);
     glow.material.color.setHex(jam?0xff7754:0xfff5da);

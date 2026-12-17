@@ -194,3 +194,19 @@ test('a checkpoint can hold distinct field variants without changing workshop pr
   const invalid=open(a.read());invalid.book.clearRun(true);
   assert.deepEqual(invalid.read().run.gear,[0,1]);
 });
+
+test('v10 preserves existing 32-person save slots and rejects inconsistent event data',()=>{
+  const foes=Array.from({length:37},()=>({maxHp:2}));
+  const old={...save(false,100),health:Array(32).fill(0)};
+  const book=open({revision:5,run:old,slots:[old]},foes);
+  book.book.paint(1);
+  const data=book.read();
+  assert.equal(data.revision,6);
+  assert.deepEqual(data.run.health,[...old.health,2,2,2,2,2]);
+  assert.deepEqual(data.slots.find(Boolean).health,data.run.health);
+  const invalid=[{reel:'constructor'},{reel:'decoy'},{ride:{active:true}}];
+  for(const extra of invalid){
+    const run={...data.run,story:{...data.run.story,...extra}};
+    assert.equal(open({...data,run},foes).$('resumeRun').hidden,true);
+  }
+});

@@ -33,6 +33,7 @@ window.boardingOperation=(()=>{
     if(x<l||x>r||z<a||z>b)return false;
     if(k==='tower')return z<2.62||Math.abs(x)<1.42;
     if(k==='hall')return z>4.4||Math.abs(x)>4.53;
+    if(Math.abs(x+12.5)<1.49&&z>5.31&&z<13.52)return false;
     return !cargo.some(([u,v,w,d])=>Math.abs(x-u)<w/2+.29&&Math.abs(z-v)<d/2+.29);
   }
   function task(s){
