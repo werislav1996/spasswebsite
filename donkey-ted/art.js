@@ -75,6 +75,7 @@
   }
   function ladder(l){
     const x=l.x,y=Y(l.hi),len=l.hi-l.lo;
+    if(len<6){striped(x-16,y+18,32,7);return}
     rect(x-14,y,28,len,"#020716df");
     for(let j=4;j<len;j+=12){
       rect(x-14,y+j,28,5,"#036cb1");rect(x-14,y+j,28,3,"#16e8f2");
@@ -83,18 +84,41 @@
       rect(x+k,y-4,5,len+6,"#00cadf");rect(x+k,y-4,2,len+6,"#86ffff");
     }
   }
+  function gear(x,y,angle,r=9){
+    local(x,y,angle);
+    for(let i=0;i<8;i++){c.rotate(Math.PI/4);rect(-2,-r-3,4,7,"#b9d9e7",ink,1)}
+    dot(0,0,r,"#6784a5",ink,2);dot(0,0,r*.38,gold,ink,1.5);c.restore();
+  }
   function platform(f){
+    if(f.kind==="bridge"){
+      const y=Y(f.y);
+      line([f.a,y+9,f.end,y+9],"#54769c",2);
+      for(let x=f.b+8;x<f.end;x+=17)rect(x,y+5,5,7,"#80ffcb");
+      gear(f.a,y+9,f.b/17);
+      if(f.b-f.a<2)return;
+    }
     if(f.gone>.45)return;
     const x=f.a,y=Y(height(f,f.a)),size=f.b-f.a,tremble=f.fall>0?Math.sin(t*61)*2:0;
     if(f.range){
-      if(f.kind==="lift"){
-        for(const dx of [-28,28])line([x+39+dx,Y(f.row*110)-f.range-26,x+39+dx,Y(f.row*110)+10],ink,3);
+      if(f.kind==="lift"||f.kind==="counter"){
+        for(const dx of [-28,28])line([x+39+dx,Y(f.base)-f.range-26,x+39+dx,Y(f.base)+10],ink,3);
+        gear(f.origin,Y(f.base+f.range)-25,f.y*.05);
+        if(f.kind==="counter"){
+          const bal=Y(f.base+f.range-(f.y-f.base));
+          line([f.origin,y,f.origin,Y(f.base+f.range)-26,f.origin+32,Y(f.base+f.range)-26,f.origin+32,bal],cream,2);
+          rect(f.origin+22,bal,20,24,"#8eaed1",ink,2);striped(f.origin+22,bal+8,20,7);
+        }
         rect(x+3,y-37,size-6,37,"#13406332",ink,2);
         striped(x+2,y-41,size-4,8);
       }
-      if(f.kind==="gondola"||f.kind==="swing"){
-        line([x+6,y,f.origin,Y(f.row*110)-167,f.b-6,y],ink,3);
-        dot(f.origin,Y(f.row*110)-167,7,gold,ink);
+      if(f.kind==="rotor"){
+        line([f.origin,Y(f.base),x+f.half,y],ink,13);
+        line([f.origin,Y(f.base),x+f.half,y],theme.accent,6);
+        gear(f.origin,Y(f.base),t*6/f.period,14);
+      }
+      if(f.kind==="gondola"){
+        line([x+6,y,f.origin,Y(f.base)-174,f.b-6,y],ink,3);
+        dot(f.origin,Y(f.base)-174,7,gold,ink);
         if(f.kind==="gondola"){
           rect(x+3,y-46,size-6,51,"#d92838",ink,3,11);
           rect(x+10,y-39,size-20,24,"#92e7f5",ink,2,5);line([x+39,y-39,x+39,y-15],ink,3);
@@ -106,10 +130,11 @@
         for(const dx of [19,86]){dot(x+dx,y+37,11,ink);dot(x+dx,y+37,5,"#becbe2")}
       }
     }
+    if(f.kind==="tilt")gear((f.a+f.b)*.5,Y(f.y)+21,f.rise*.03,13);
     local(x,y+tremble);c.transform(1,-f.rise/size,0,1,0,0);
     if(f.gone>0)c.globalAlpha=.35;
-    const belt=["left","right"].includes(f.kind),ice=f.kind==="ice",thin=f.kind==="fragile";
-    const paint=thin?"#c7adfa":ice?(game.w===1?"#ff900e":"#82eaff"):theme.paint;
+    const belt=["left","right"].includes(f.kind),ice=f.kind==="ice",thin=f.kind==="fragile"||f.kind==="drop";
+    const paint=f.kind==="drop"?"#5dcaff":thin?"#c7adfa":ice?(game.w===1?"#ff900e":"#82eaff"):theme.paint;
     rect(0,0,size,19,belt?"#1a2351":"#030312","#020111",2);
     if(belt){
       rect(0,0,size,3,theme.paint);rect(0,16,size,3,theme.paint);
@@ -136,7 +161,13 @@
       if(ice||thin)rect(0,3,size,12,thin?"#7666b5":paint);
       if(thin)for(let j=7;j<size-9;j+=23)line([j,0,j+7,6,j+2,11,j+9,17],ink,2.4);
       if(ice)for(let j=3;j<size-20;j+=38)line([j,0,j+8,-3,j+18,-2,j+20,0],game.w===1?"#ffb834":cream,3);
-      if(f.range)striped(0,4,size,11);
+      if(f.range||f.kind==="bridge")striped(0,4,size,11,f.kind==="bridge"?"#7affd9":gold);
+      if(f.fall>0)rect(0,1,size*f.fall/f.delay,4,"#ff5427");
+      if(f.kind==="drop")for(let j=12;j<size;j+=21)line([j-5,5,j,13,j+5,5],ink,3);
+    }
+    for(const end of [0,size-6]){
+      rect(end,-2,6,6,cream,ink,1);
+      rect(end,9,6,6,theme.accent);
     }
     c.restore();
   }
@@ -182,12 +213,35 @@
   }
   function device(d){
     const {x,kind}=d,y=Y(d.y);
-    if(kind==="rope"){
+    if(d.pendulum){
+      if(kind==="hook"){
+        line([d.origin-86,y,d.origin+86,y],ink,11);line([d.origin-86,y,d.origin+86,y],gold,3);
+        gear(x,y,t*3);
+      }
       line([x,y,d.bx,Y(d.by)],ink,7);line([x,y,d.bx,Y(d.by)],"#efb253",3.5);
-      dot(x,y,6,gold,ink);dot(d.bx,Y(d.by),10,null,ink,5);dot(d.bx,Y(d.by),10,null,gold,2.5);
+      for(let n=16;n<d.length;n+=20){
+        const u=n/d.length;
+        dot(x+(d.bx-x)*u,y+(Y(d.by)-y)*u,2.5,cream);
+      }
+      const near=Math.hypot(game.p.x-d.bx,game.p.y+DT.hand-d.by)<38;
+      dot(x,y,6,gold,ink);dot(d.bx,Y(d.by),11,null,ink,7);dot(d.bx,Y(d.by),11,null,near?"#78fff2":gold,4);
+      if(kind==="hook")line([d.bx,Y(d.by)+9,d.bx+8,Y(d.by)+16,d.bx+15,Y(d.by)+8],gold,4);
+    }else if(kind==="flag"){
+      line([x,y,x,y-54],ink,5);
+      line([x,y-54,x+28,y-46,x,y-34],ink,2,d.on?"#54ffc9":"#aab2cd");
+      if(d.on)line([x+4,y-44,x+8,y-41,x+14,y-48],ink,2);
+    }else if(kind==="load"){
+      const ay=Y(game.L.rows[d.row].y+d.force+20);
+      line([d.origin,ay,x,y-20],ink,7);line([d.origin,ay,x,y-20],cream,2);
+      gear(d.origin,ay,t);dot(x,y-20,20,"#657595",ink,3);striped(x-18,y-27,36,12,"#ff6841");
+    }else if(kind==="crate"){
+      rect(d.force-20,y-6,40,7,d.on?"#51ffad":gold,ink,2);
+      rect(x-18,y-37,36,36,"#bc6637",ink,3);
+      for(const dir of [-1,1])line([x+dir*15,y-34,x-dir*15,y-4],"#ffd37b",5);
+      if(!d.on)txt("←",x,y-55,20,gold);
     }else if(kind==="spring"){
-      const a=d.pulse>0?20:12;
-      line([x-15,y,x+12,y-4,x-12,y-8,x+11,y-a],ink,4);
+      const a=d.pulse>.26?5:d.pulse>0?12+Math.sin(d.pulse*29)*d.pulse*40:12;
+      line([x-15,y,x+12,y-a*.33,x-12,y-a*.67,x+11,y-a],cream,4);
       rect(x-21,y-a-7,42,9,game.w===1?"#ffb037":"#ef4051",ink,2,5);
       line([x-6,y-22,x,y-27,x+6,y-22],gold,4);
     }else if(DT.switches.includes(kind)){
@@ -237,7 +291,7 @@
         rect(x-17,y-8,34,10,heat,ink,2,4);
         if(d.active)for(let j=0;j<7;j++)dot(x+6*Math.sin(j+t*20),y-(j*8+t*87)%59,7+j,kind==="wash"?"#64dcffcf":"#fff9d7c2");
       }else{
-        const down=d.active?55:7;
+        const down=d.active?55:d.warn?13+Math.sin(t*23)*5:7;
         rect(x-7,y-91,14,down+10,"#8793aa",ink);
         if(kind==="arm")line([x-32,y-92,x+12,y-72,x,y-84+down],ink,9);
         rect(x-23,y-89+down,46,17,heat,ink,2,4);striped(x-21,y-86+down,42,9);
@@ -252,7 +306,7 @@
   function person(id,x,y,state,dir=1,phase=t*6){
     const player=id==="martin",climb=state==="climb",run=state==="run",jump=state==="jump",
       high=["cheer","hang","panic"].includes(state),sit=["duck","sad","tired"].includes(state),
-      tilt=state==="trip"?-.54*dir:run?.1*dir:state==="sad"?.23:0,
+      tilt=state==="swing"?clamp(game.p.rope.vx/1250,-.31,.31):state==="trip"?-.54*dir:run?.1*dir:state==="sad"?.23:0,
       wave=Math.sin(phase),bounce=Math.abs(wave)*(run?3:1);
     local(x,y);c.scale(player?1.09:1,player?1.09:1);c.rotate(tilt);
     const waist=-15+(sit?8:0)-bounce, shoulders=waist-14;
@@ -274,6 +328,8 @@
       if(state==="point"&&side===dir){handX=side*25;handY=shoulders+wave*3}
       if(state==="switch"){handX=side*16;handY=waist-9+Math.sin(t*16)*7}
       if(state==="shrug"){handX=side*20;handY=shoulders-4+wave*3}
+      if(state==="swing")continue;
+      if(state==="reach"){handX=side*16;handY=shoulders-22}
       limb([side*7,shoulders+2,side*14,(handY+shoulders)*.5+3,handX,handY],player?"#128d94":top,5);
       dot(handX,handY,4,player?"#ffbc3e":"#ffc8a1",ink,1.7);
     }
@@ -281,6 +337,15 @@
     head(id,dir*1.2,hy,player?16:17,state==="look"?-.31*dir:state==="roll"?.25*wave:wave*.045);
     if(state==="roll"){
       for(const side of [-1,1]){dot(side*4.5,hy,2,cream);dot(side*4.5+wave,hy-1,1,ink)}
+    }
+    if(state==="swing"){
+      // Transform the ring back into the tilted body frame. Both hands meet it.
+      const hx=-Math.sin(tilt)*DT.hand/1.09, hy=-Math.cos(tilt)*DT.hand/1.09;
+      for(const side of [-1,1]){
+        limb([side*9,shoulders+1,side*18,shoulders-9,hx+side*8,hy],"#128d94",5);
+        dot(hx+side*8,hy,4,gold,ink,1.7);
+      }
+      line([hx-5,hy,hx+5,hy],cream,3);
     }
     if(player){
       const buffs=game.p.powers;
@@ -293,58 +358,190 @@
     }
     c.restore();
   }
+  // The watch cat in TEDOOM (TedoomArt.creature, k === "cat") supplies the
+  // proportions and coat colours. Keep the grain fixed to each body part.
+  function coatPattern(){
+    const tile=document.createElement("canvas");
+    tile.width=tile.height=48;
+    const ctx=tile.getContext("2d");
+    let seed=4267;
+    for(let y=0;y<48;y+=2)for(let x=0;x<48;x+=2){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      ctx.fillStyle=seed&0x80000?"#fff2cf":"#140e16";
+      ctx.globalAlpha=(seed>>>24)/1400;ctx.fillRect(x,y,2,2);
+    }
+    return c.createPattern(tile,"repeat");
+  }
+  const fur=coatPattern();
+  const ease=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+  const mix=(a,b,u)=>a+(b-a)*u;
+
+  function tedTail(swish,alert){
+    // Lay out the segments from the hip. The tip follows with a slight lag.
+    const spine=[-27,-29];
+    for(let i=0;i<9;i++){
+      const bend=.84-i*.097+.23*Math.sin(t*3.2-i*.5)+swish*i/9-alert*.24;
+      spine.push(spine.at(-2)-Math.sin(bend)*7,spine.at(-1)-Math.cos(bend)*7);
+    }
+    c.save();c.lineCap=c.lineJoin="round";
+    line(spine,ink,13);line(spine,"#55515a",10);line(spine,fur,10);
+    for(let i=2;i<spine.length;i+=2){
+      const x=spine[i],y=spine[i+1];
+      line([spine[i-2]-2,spine[i-1],x-2,y],"#a59b946e",3);
+      if(i%4===0)line([x-3,y+2,x+3,y-1],"#38343e",3);
+    }
+    dot(spine.at(-2),spine.at(-1),5,"#393640");
+    c.restore();
+  }
+
+  function tedForeleg(side,sx,sy,px,py,bend,turn){
+    const elbowX=(sx+px)*.5+side*bend,elbowY=(sy+py)*.5+Math.max(0,bend-4);
+    const bones=[sx,sy,elbowX,elbowY,px,py];
+    c.save();c.lineJoin=c.lineCap="round";
+    line(bones,ink,19);line(bones,"#514c53",16);line(bones,"#807a82",13);
+    line(bones,fur,14);
+    line([sx-3,sy,elbowX-3,elbowY,px-3,py],"#ece1ca66",3);
+    for(let i=0;i<3;i++){
+      const u=.29+i*.24,first=u<.5,v=first?u*2:u*2-1;
+      const [x,y,a,b]=first?[sx,sy,elbowX,elbowY]:[elbowX,elbowY,px,py];
+      local(mix(x,a,v),mix(y,b,v),Math.atan2(b-y,a-x)-Math.PI/2);
+      line([-side*7,-2,side*5,1,-side*7,2],null,0,"#38333f");c.restore();
+    }
+    c.restore();
+    local(px,py,turn);
+    dot(0,0,11,"#716b76",ink,2,6);
+    dot(-1,-1,10,"#a09ba0",null,0,5);
+    for(let i=-1;i<=1;i++){
+      const x=i*5.5;
+      dot(x,1,3.3,"#bdb6b4",null,0,3);
+      line([x-2,3,x+2,3,x,7],null,0,"#fff1bf");
+    }
+    c.restore();
+  }
+
+  function tedPose(b,pose){
+    // The last keyframe is the actual release point in engine.js. A changing
+    // throw rate (including Lara's slowdown) moves the entire gesture with it.
+    const preparing=b.next<=1.28&&game.state==="play";
+    const follow=pose==="throw"?1-ease((.38-b.timer)/.38):0;
+    const reach=preparing?ease((1.28-b.next)/.27):0;
+    const lift=preparing?ease((.99-b.next)/.56):0;
+    const cast=preparing?ease((.26-b.next)/.26):0;
+    const windup=lift*(1-cast),low=reach*(1-lift);
+    const gait=pose==="flee"?Math.sin(t*18):pose==="stomp"?Math.sin(t*14):0;
+    const happy=pose==="cheer"||pose==="laugh",startle=pose==="scared";
+    const bob=Math.sin(t*3.8);
+    const hop=startle?15*Math.sin(Math.PI*clamp(b.timer/.65,0,1)):
+      pose==="cheer"?Math.abs(Math.sin(t*9))*9:0;
+    const lean=low*5-windup*7+cast*6+follow*7+(pose==="nervous"?Math.sin(t*28)*2:0);
+    const crouch=(pose==="sit"?8:0)+low*6-windup*4+3*cast+3*follow;
+    const chest=-36+crouch+1.4*bob+(happy?Math.sin(t*19)*3:0)+Math.abs(gait)*2;
+    // Keep the can outside the face during the backswing and cradle it from below.
+    const bx=mix(53+3*lift,35,cast),by=mix(-16-59*lift,-35,cast);
+    return {preparing,follow,reach,windup,cast,gait,happy,startle,hop,lean,chest,bx,by};
+  }
+
+  function tedBody(b,pose,dir){
+    const {preparing,follow,reach,windup,cast,gait,happy,startle,hop,lean,chest,bx,by}=tedPose(b,pose);
+    const grooming=pose==="lick"&&!preparing;
+    const look=(b.look||0)*dir,down=b.lookDown||0;
+    const hx=lean+3*look+3,hy=chest-32+cast*3+(pose==="lick"?5:0);
+    const bell=Math.sin(t*4)*1.4+windup*5-5*(cast+follow)-gait*2;
+    dot(0,0,43-hop*.45,"#080611bd",null,0,4);
+    local(pose==="flee"&&!preparing?Math.sin(t*9)*13:0,-hop*(1-reach));
+    tedTail(.19*Math.sin(t*4.4)+windup*.32-follow*.36,startle);
+    // Back feet support the body even while both front paws leave the beam.
+    for(const side of [-1,1]){
+      const x=side*21,y=-6+Math.min(0,side*gait*5);
+      dot(x,y-11,15,"#48434e",ink,2,16);
+      dot(x,y,12,"#746d78",ink,2,5);
+      for(let j=-1;j<=1;j++)dot(x+j*5,y+1,3,"#96919a",null,0,2);
+    }
+    local(lean*.56,chest);
+    dot(0,0,41,"#36313c",ink,2.5,28);
+    dot(-2,-2,39,"#514c53","#837b80",1.6,25);
+    dot(-4,4,26,"#6c646b",null,0,19);
+    dot(0,0,40,fur,null,0,27);
+    for(const side of [-1,1])for(let i=0;i<3;i++){
+      const x=side*(36-i*2),y=3+i*6;
+      line([x,y-3,x-side*13,y,x-side*2,y+2],null,0,"#35323b");
+    }
+    line([-30,-8,-10,-4,10,-4,30,-8],ink,12);
+    line([-30,-8,-10,-4,10,-4,30,-8],"#b63519",9);
+    line([-29,-11,-10,-7,10,-7,29,-11],"#ff7640",2);
+    line([0,-5,bell,6],"#f4b94f",3);
+    local(bell,7,-bell*.08);
+    dot(0,0,8,"#af641a",ink,2);dot(-1,-1,7,"#edb75b");
+    rect(-4,-5,4,3,"#fff1bf");line([-6,2,6,2],ink,1.5);dot(0,3,1.6,ink);
+    c.restore();c.restore();
+
+    for(const side of [-1,1]){
+      let px=side*(33+gait*2),py=-7+Math.min(0,-side*gait*11),bend=2,turn=0;
+      if(pose==="cheer"||startle){px=side*43;py=chest-(startle?7:19)+Math.sin(t*13+side)*4;bend=7;turn=-side*2.7}
+      if(pose==="point"&&side>0){px=53;py=chest+4;turn=-1.1}
+      if(grooming&&side>0)continue;
+      if(pose==="sit"){px=side*25;bend=4}
+      if(side>0&&(preparing||follow)){
+        const extension=Math.sin(follow*Math.PI);
+        px=mix(px,bx+3,reach)+follow*5+extension*13;
+        py=mix(py,by+10,reach)-follow*18-extension*9;
+        bend=3+windup*8;turn=-reach*(1.2+windup)-follow;
+      }
+      tedForeleg(side,lean+side*25,chest+2,px,py,bend,turn);
+    }
+    // Retain Donkey Ted's own portrait and track Martin within the eye sockets.
+    local(hx,hy,(pose==="lick"?.23:0)-windup*.18+follow*.12+down*.07+.035*Math.sin(t*4));
+    head("ted",0,0,32,0);
+    const blink=t%4.6>4.46||happy||pose==="sit";
+    for(const side of [-1,1]){
+      const ex=side*10-1.5,ey=-2-side*.75;
+      if(blink)line([ex-4,ey-1,ex,ey+1,ex+4,ey-1],"#312a33",2.8);
+      else{
+        dot(ex,ey,4.1,"#d9ac52",ink,1.3,startle?4:3);
+        dot(ex+look*1.5,ey+down,1.9,ink,null,0,2.5);
+        dot(ex+look*1.5-1,ey-.8,1,cream);
+        if(windup||pose==="nervous"||pose==="miss")line([ex-side*4,ey-2,ex+side*5,ey-5],ink,2.4);
+      }
+    }
+    if(happy)dot(-1,13,4.5,"#e37383",ink,1.6,2+Math.abs(Math.sin(t*15))*2);
+    c.restore();
+    if(grooming){
+      const lick=Math.sin(t*13);
+      dot(hx+3,hy+15+lick*2,3,"#f28894",ink,1,4);
+      tedForeleg(1,lean+25,chest+3,hx+10,hy+23+lick*3,11,2.8);
+    }
+    if(preparing)thing(b.ammo,bx,by,ammo[b.ammo][0],-.45*windup+.3*cast);
+    if(pose==="miss"||startle)txt(startle?"!?":"?!",hx+38,hy-19,20,startle?gold:"#a9ffff");
+    if(pose==="nervous")dot(hx+31,hy+2,3,"#afffff",ink,1,5);
+    if(pose==="sit")txt("Z",hx+35,hy-23,17,cream);
+    c.restore();
+    if(preparing){
+      const marker=Math.min(86,dir>0?763-b.x:b.x+3);
+      txt("!",marker,-79+Math.sin(t*24)*2,24,gold);
+      line([marker-5,-54,marker+6,-49,marker+3,-60],cream,3);
+    }
+  }
+
   function cat(g){
-    const b=g.ted, pose=b.pose, dir=b.dir||Math.sign(g.p.x-b.x)||1;
-    const bob=Math.sin(t*5), nervous=Math.sin(t*30), wait=b.next;
-    const lift=pose==="lift",raise=pose==="windup",toss=pose==="throw",reach=pose==="reach";
-    const x=b.x,y=Y(b.y),carrier=g.w;
-    local(x,y);
-    if([0,3,5].includes(carrier)){
+    const b=g.ted,dir=b.dir||Math.sign(g.p.x-b.x)||1;
+    local(b.x,Y(b.y));
+    if([0,3,5].includes(g.w)){
       for(const s of [-1,1])line([s*61,0,s*42,-162],ink,3);
-    }else if(carrier===2){
+    }else if(g.w===2){
       for(const s of [-1,1])dot(s*45,14,12,ink,"#90a2b7",3);
       rect(-78,-4,156,20,"#e43643",ink,3,7);
     }else{
       for(const s of [-1,1])rect(s*49-8,-110,16,114,"#556880",ink);
     }
     striped(-75,0,150,14,theme.accent);
-    const leap=pose==="scared"?14:pose==="cheer"?Math.abs(bob)*11:pose==="stomp"?Math.abs(nervous)*5:0;
-    c.translate(pose==="flee"?Math.sin(t*9)*23:pose==="nervous"?nervous*3:0,-leap);
-    if(g.state==="won" && g.L.id===29)c.translate(-Math.min(240,(g.outro||0)*144),0);
-    c.scale(1.13,1.13);
+    if(g.state==="won"&&g.L.id===29)c.translate(-Math.min(240,(g.outro||0)*144),0);
     c.scale(dir,1);
-    c.beginPath();c.moveTo(-18,-12);c.bezierCurveTo(-61,-5,-72,-30,-55,-40+bob*7);
-    c.lineWidth=16;c.strokeStyle=ink;c.stroke();c.lineWidth=10;c.strokeStyle="#838694";c.stroke();
-    const sit=pose==="sit"?10:0;
-    dot(0,-22+sit*.55,31,"#757985",ink,3,26-sit*.45);dot(4,-14,17,"#ceced0",null,0,12);
-    for(const side of [-1,1])dot(side*22,-5+(pose==="flee"?side*nervous*4:0),11,"#a3a4aa",ink,2,6);
-    const hy=-49+sit+bob*2+(pose==="laugh"?nervous*4:0)+(reach?10:0);
-    head("ted",reach?9:raise?-10:3,hy,34,raise?-.25:pose==="lick"?.28:pose==="scared"?-.15:bob*.055);
-    if(pose==="laugh"||pose==="cheer")dot(6,hy+13,7,"#cc4751",ink,2,4+Math.abs(nervous)*2);
-    if(pose==="scared")txt("!?",43,-73,28,gold);
-    if(pose==="nervous")dot(34,-49+bob*3,3,"#afffff",ink,1,5);
-    if(pose==="sit")txt("Z",33,-61+bob*5,17,cream);
-    const bx=raise?-34:lift?33:49, by=raise?-79:lift?-49:-17;
-    if(reach||raise||lift)thing(b.ammo,bx,by,ammo[b.ammo][0],bob*.24);
-    for(const side of [-1,1]){
-      let px=side*24,py=-15+bob*2;
-      if(reach||raise||lift){px=bx+side*13;py=by+6}
-      if(toss){px=48+side*9;py=-34+side*8}
-      if(pose==="cheer"){px=side*39;py=-60+bob*4}
-      if(pose==="point"&&side===1){px=47;py=-11+bob*6}
-      if(pose==="lick"&&side===1){px=10;py=-29;dot(5,hy+16,4,"#ff7f93")}
-      limb([side*20,-26,px,py],"#878793",12);dot(px,py,9,"#b7b6bc",ink,2,8);
-      for(let j=-1;j<=1;j++)dot(px+4*j,py+3,1.45,"#797b89");
-    }
-    if(wait<1.28){
-      txt("!",66,-58+3*nervous,29,"#ffdd39");
-      line([47,-35,68,-29,61,-38],cream,3);
-    }
+    tedBody(b,b.pose,dir);
     c.restore();
   }
   function actors(g){
     const p=g.p,dir=g.goal.x>380?-1:1,won=g.state==="won";
-    const mood=won?"cheer":g.near?"panic":g.slow?"switch":g.ted.next<1?"point":t%7>5.8?"roll":"wave";
+    const mood=won?"cheer":g.reaction>0?"point":g.near?"panic":g.slow?"switch":g.ted.next<1?"point":t%7>5.8?"roll":"wave";
     const gx=g.goal.x,gy=Y(g.goal.y);
     if(!g.unlocked){
       const bx=gx+dir*34;
@@ -355,20 +552,26 @@
     if(g.unlocked)txt("LARA",gx,gy-73+2*Math.sin(t*4),19,gold);
     person("lara",gx,gy,mood,dir);
     if(g.L.diana){
-      const x=dir===-1?66:694,y=Y(g.top+38);
+      const x=dir===-1?46:714,y=Y(g.top+20);
       rect(x-31,y,62,10,"#874695",ink,2,4);
-      person("diana",x,y,g.dianaAt-t<1.2?"switch":p.stun>0?"cheer":"shrug",-dir);
+      person("diana",x,y,g.reaction>0?"roll":g.dianaAt-t<1.2?"switch":p.stun>0?"cheer":"shrug",-dir);
       if(g.dianaAt-t<1.2)txt("!",x+dir*23,y-53,24,gold);
     }
     cat(g);
     if(!p.immune||p.stun>0||Math.floor(t*13)%2===0||g.time<1){
-      const state=won?"cheer":g.state==="lost"?"sad":p.stun>0?"trip":p.ladder?"climb":p.edge||p.rope?"hang":
+      const state=won?"cheer":g.state==="lost"?"sad":p.stun>0?"trip":p.ladder?"climb":p.rope?"swing":p.edge?"hang":g.reaction>0&&p.floor?"switch":p.grip&&!p.floor?"reach":
         !p.floor?"jump":p.duck?"duck":Math.abs(p.vx)>12?"run":g.left<18?"tired":p.idle>3?"look":"idle";
-      if(p.floor)dot(p.x,Y(p.y),15,"#162b496e",null,0,4);
+      let under=-Infinity;
+      for(const f of g.floors)if(!f.gone&&p.x>=f.a&&p.x<=f.b&&height(f,p.x)<=p.y+1)under=Math.max(under,height(f,p.x));
+      if(p.y-under<185)dot(p.x,Y(under),16-(p.y-under)*.04,"#09051bc9",null,0,4);
       person("martin",p.x,Y(p.y),state,p.dir,["run","climb"].includes(state)?p.walk:t*5);
     }
-    if(g.w===3){
-      const d=g.wind/73;line([375,Y(g.top)-8,375,Y(g.top)-59],ink,3);
+    if(g.ted.drop){
+      const tx=g.ted.targetX,ty=Y(g.ted.targetY);
+      line([tx-17,ty-6,tx+17,ty-6],"#ff6044",4);txt("!",tx,ty-30,27,gold);
+    }
+    if(g.L.wind){
+      const d=g.wind/g.L.wind;line([375,Y(g.top)-8,375,Y(g.top)-59],ink,3);
       line([375,Y(g.top)-59,375+d*55,Y(g.top)-43+Math.cos(t*8)*4,375,Y(g.top)-40],ink,2,"#ff5148");
     }
   }
@@ -391,7 +594,10 @@
     c.lineCap="butt";c.lineJoin="bevel";
     background(g);
     if(g.shake)c.translate(Math.sin(t*139)*g.shake*13,Math.cos(t*118)*g.shake*9);
-    for(const l of g.ladders)ladder(l);
+    for(const l of g.ladders){
+      ladder(l);
+      if(l.hi-l.lo>5)for(const dir of [-1,1])rect(l.x+dir*13-3,Y(l.lo)-5,6,6,gold,ink,1);
+    }
     for(const f of g.floors)platform(f);
     for(const d of g.devices)device(d);
     for(const i of g.items)if(!i.taken){

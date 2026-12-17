@@ -1,0 +1,266 @@
+(() => {
+  'use strict';
+
+  const $ = selector => document.querySelector(selector);
+  const control = action => $('[data-action="' + action + '"]');
+  const key = 'talking-ted.settings.v1';
+  const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function label(el, text) {
+    el.title = text;
+    el.setAttribute('aria-label', text);
+  }
+
+  function icon(el, id) {
+    let svg = el.querySelector('.icon');
+    if (!svg) {
+      svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('class', 'icon');
+      svg.setAttribute('viewBox', '0 0 48 48');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.appendChild(document.createElementNS(svg.namespaceURI, 'use'));
+      el.prepend(svg);
+    }
+    svg.firstChild.setAttribute('href', '#art-' + id);
+  }
+
+  function settings() {
+    const values = { voice: .9, cat: .7, room: .45, fx: .75, subtitles: true, reduce: systemMotion.matches };
+    try {
+      const stored = JSON.parse(localStorage.getItem(key));
+      for (const name in values) {
+        const value = stored?.[name];
+        if (typeof value !== typeof values[name]) continue;
+        if (typeof value === 'boolean' || (value >= 0 && value <= 1)) values[name] = value;
+      }
+    } catch { /* Auch mit gesperrtem Speicher oder einer beschädigten Datei spielbar. */ }
+    return values;
+  }
+
+  // Ein abgeschlossener Druck erzeugt genau eine Antwort. Unterschiedliche Finger
+  // und Tastaturbefehle bekommen eigene Zeiten, auch bei gleichzeitiger Eingabe.
+  function answerKeys(act, dialog, closeMenu) {
+    const held = new Map();
+    function press(id, button) {
+      if (held.has(id)) return;
+      closeMenu();
+      const entry = { button, start: performance.now(), long: false };
+      entry.timer = setTimeout(() => {
+        entry.long = true;
+        act(button.dataset.action + 'Long');
+      }, 550);
+      held.set(id, entry);
+      button.classList.add('held');
+    }
+    function release(id, cancelled = false) {
+      const entry = held.get(id);
+      if (!entry) return;
+      const { button, start, long, timer } = entry;
+      clearTimeout(timer);
+      held.delete(id);
+      if (![...held.values()].some(other => other.button === button)) button.classList.remove('held');
+      if (cancelled || long) return;
+      act(button.dataset.action + (performance.now() - start >= 550 ? 'Long' : ''));
+    }
+    function cancel() {
+      for (const id of held.keys()) release(id, true);
+    }
+    for (const button of document.querySelectorAll('.answer')) {
+      button.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        press(event.pointerId, button);
+      });
+      button.addEventListener('pointerup', event => release(event.pointerId));
+      for (const type of ['pointercancel', 'lostpointercapture']) {
+        button.addEventListener(type, event => release(event.pointerId, true));
+      }
+      button.addEventListener('contextmenu', event => event.preventDefault());
+      // Tastatur und Hilfstechniken dürfen auch ein reines click-Ereignis senden.
+      button.addEventListener('click', event => {
+        if (event.detail === 0 && !event.pointerType) act(button.dataset.action);
+      });
+    }
+    addEventListener('keydown', event => {
+      if (dialog.open || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      const name = event.key.toLowerCase();
+      const answer = name === 'j' ? control('yes') : name === 'n' ? control('no') :
+        (name === 'enter' || name === ' ') && event.target.closest?.('.answer');
+      if (!answer) return;
+      event.preventDefault();
+      if (!event.repeat) press(event.code || name, answer);
+    });
+    addEventListener('keyup', event => release(event.code || event.key.toLowerCase()));
+    addEventListener('blur', cancel);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+    return cancel;
+  }
+
+  function fullscreen() {
+    const button = $('#fullscreen');
+    if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) {
+      button.hidden = true;
+      return;
+    }
+    document.addEventListener('fullscreenchange', () => {
+      const on = !!document.fullscreenElement;
+      icon(button, on ? 'contract' : 'expand');
+      label(button, on ? 'Vollbild verlassen' : 'Vollbild');
+      button.setAttribute('aria-pressed', String(on));
+    });
+    button.addEventListener('click', async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch {
+        button.hidden = true;
+      }
+    });
+  }
+
+  class TedUI {
+    constructor(act) {
+      this.settings = settings();
+      this.state = {};
+      this.timer = 0;
+      for (const el of document.querySelectorAll('[data-icon]')) {
+        icon(el, el.dataset.icon);
+        if (el.ariaLabel) el.title = el.ariaLabel;
+      }
+      if (document.documentElement.hasAttribute('data-offline')) {
+        $('#home').href = 'https://werislav1996.github.io/spasswebsite/#spiele';
+        label($('#home'), 'Spieleübersicht (online)');
+      }
+      fullscreen();
+
+      const dialog = $('#preferences');
+      const extra = $('#extra');
+      const more = $('#more');
+      const menu = (open, refocus = false) => {
+        if (extra.hidden === !open) return;
+        extra.hidden = !open;
+        extra.parentElement.classList.toggle('menu-open', open);
+        more.setAttribute('aria-expanded', String(open));
+        icon(more, open ? 'close' : 'more');
+        label(more, open ? 'Aktionen schliessen' : 'Weitere Aktionen');
+        if (open) {
+          extra.scrollTop = 0;
+          if (refocus) control('dry').focus({ preventScroll: true });
+        } else if (refocus) more.focus({ preventScroll: true });
+      };
+      more.addEventListener('click', event => menu(extra.hidden, event.detail === 0));
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !extra.hidden) {
+          event.preventDefault();
+          menu(false, true);
+        }
+      });
+      document.addEventListener('pointerdown', event => {
+        if (extra.hidden || extra.contains(event.target) || more.contains(event.target)) return;
+        menu(false);
+        if (event.target.id === 'stage') {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }, true);
+      for (const button of document.querySelectorAll('button[data-action]:not(.answer)')) {
+        button.addEventListener('click', () => {
+          menu(false, extra.contains(button));
+          act(button.dataset.action);
+        });
+      }
+      const cancel = answerKeys(act, dialog, () => menu(false));
+      $('#context').addEventListener('click', () => {
+        const { stuck, away, night } = this.state;
+        if (stuck || away || night) act(stuck ? 'help' : away ? 'call' : 'night');
+      });
+
+      $('#options').addEventListener('click', () => {
+        cancel();
+        menu(false);
+        act('pause');
+        dialog.showModal();
+        $('.scroll').scrollTop = 0;
+      });
+      $('#done').addEventListener('click', () => dialog.close());
+      dialog.addEventListener('click', event => {
+        if (event.target !== dialog) return;
+        const r = dialog.getBoundingClientRect();
+        if (event.clientX < r.x || event.clientX > r.right || event.clientY < r.y || event.clientY > r.bottom) dialog.close();
+      });
+      dialog.addEventListener('close', () => act('resume'));
+      document.documentElement.toggleAttribute('data-reduce', this.settings.reduce);
+      for (const input of dialog.querySelectorAll('[data-setting]')) {
+        const name = input.dataset.setting;
+        const slider = input.type === 'range';
+        if (slider) input.value = this.settings[name] * 100;
+        else input.checked = this.settings[name];
+        input.addEventListener('input', () => {
+          this.settings[name] = slider ? input.valueAsNumber / 100 : input.checked;
+          if (name === 'reduce') document.documentElement.toggleAttribute('data-reduce', input.checked);
+          if (name === 'subtitles' && !input.checked && !this.forced) $('#caption').hidden = true;
+          try {
+            localStorage.setItem(key, JSON.stringify(this.settings));
+            $('#memory').hidden = true;
+          } catch { $('#memory').hidden = false; }
+          act('settings');
+        });
+      }
+    }
+
+    caption(text, seconds = 3, force = false) {
+      clearTimeout(this.timer);
+      const box = $('#caption');
+      this.forced = force;
+      if (!text || (!force && !this.settings.subtitles)) {
+        box.hidden = true;
+        return;
+      }
+      box.textContent = text;
+      box.hidden = false;
+      this.timer = setTimeout(() => { box.hidden = true; }, Math.max(.35, seconds) * 1000);
+    }
+
+    status(next) {
+      const state = this.state;
+      const { phone, mic, night, away, stuck, ball } = next;
+      if (state.phone !== phone) {
+        icon(control('phone'), phone ? 'hang' : 'phone');
+        label(control('phone'), phone ? 'Auflegen' : 'Ted anrufen');
+        control('phone').setAttribute('aria-pressed', String(!!phone));
+      }
+      if (state.mic !== mic || state.phone !== phone) {
+        const messages = {
+          asking: 'Mikrofon freigeben',
+          listening: phone ? 'Ted hört zu' : 'Sprich einen Satz',
+          recording: phone ? 'Ted hört zu' : 'Nimmt auf',
+          playing: 'Deine Aufnahme'
+        };
+        const active = !!messages[mic];
+        const message = messages[mic] || (phone ? 'Am Apparat' : '');
+        label(control('mic'), active ? 'Mikrofon ausschalten' :
+          phone ? 'Am Telefon das Mikrofon einschalten' : 'Nachsprechen mit Mikrofon');
+        control('mic').setAttribute('aria-pressed', String(active));
+        $('#signal').textContent = message;
+        $('#signal').hidden = !message;
+        $('#signal').classList.toggle('recording', mic === 'recording');
+      }
+      if (state.night !== night) {
+        icon(control('night'), night ? 'day' : 'night');
+        control('night').querySelector('span').textContent = night ? 'Wohnzimmer' : 'Nacht';
+      }
+      if (state.ball !== ball) {
+        control('play').setAttribute('aria-pressed', String(!!ball));
+        label(control('play'), ball ? 'Ball wechseln' : 'Mit Ted Ball spielen');
+      }
+      if (state.away !== away || state.stuck !== stuck || state.night !== night) {
+        $('#context').textContent = stuck ? 'Pfote lösen' : away ? 'Ted rufen' : night ? 'Zum Sessel' : '';
+        $('#context').hidden = !stuck && !away && !night;
+      }
+      Object.assign(state, next);
+    }
+  }
+
+  globalThis.TedUI = TedUI;
+})();

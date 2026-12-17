@@ -25,7 +25,12 @@
       id,
       t,
       x,
-      y: t.y,
+      y: t.y + g.map.height(x, z),
+      elite: false,
+      boost: 0,
+      burn: 0,
+      recover: 0,
+      leap: 0,
       z,
       hp,
       max: hp,
@@ -50,6 +55,13 @@
       charge: 0,
       side: g.rand() < 0.5 ? -1 : 1,
     });
+    if (t.boss && g.mode !== 'lab') {
+      const c = g.map.centres[g.area];
+      for (const side of [-1, 1]) {
+        const pillar = { x: c.x + side * 12, z: c.z - 29, i: c.i, h: 14, w: 3, d: 3, side, owner: e.serial };
+        g.map.blocks.push(pillar);
+      }
+    }
     g.enemies.push(e);
     g.emit('spawn', e);
     return e;
@@ -62,7 +74,7 @@
       launch(
         g,
         e,
-        { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed, y: ((1.2 - e.y) * speed) / Math.max(1, d) },
+        { x: Math.sin(angle) * speed, z: Math.cos(angle) * speed, y: ((e.ty - e.y) * speed) / Math.max(1, d) },
         e.id,
         damage,
         true,
@@ -71,15 +83,31 @@
     }
   }
   function boss(g, e, dt) {
-    const phase = e.hp / e.max < 0.33 ? 3 : e.hp / e.max < 0.67 ? 2 : 1;
+    const phase = Math.max(e.phase, e.hp / e.max < 0.33 ? 3 : e.hp / e.max < 0.67 ? 2 : 1);
     if (phase > e.phase) {
       e.phase = phase;
       g.emit('boom', e, 8);
-      g.radio('lara', 'Phase ' + phase + '! ' + e.t.info);
+      const title = e.id === 19 ? 'Burgergottheit' : e.id === 20 ? 'Dysonator' : e.t.name;
+      g.radio('lara', title + ' · Phase ' + phase + '! ' + e.t.info);
+      const column = g.map.blocks.find((a) => a.owner === e.serial);
+      if (column) {
+        g.map.blocks.splice(g.map.blocks.indexOf(column), 1);
+        g.emit('boom', { ...column, y: 5 }, 12);
+        g.flow = ST.field(g);
+      }
+      if (e.id === 27) g.gravity = phase === 2 ? 0.27 : 1.4;
+      if (e.id === 19 || e.id === 25)
+        for (let j = -2; j <= 2; j++) g.marks.push({ x: e.x + j * 7, z: e.z + 7, t: 1.3, r: 4 });
+      if (e.id === 26) for (const ally of g.enemies) if (!ally.t.boss) ally.boost = 5;
       for (let j = 0; j < phase * 2; j++)
-        spawn(g, [0, 9, 4, 3][e.id - 18], e.x + Math.cos(j * 2) * 10, e.z + Math.sin(j * 2) * 10);
+        spawn(
+          g,
+          { 18: 0, 19: 9, 20: 4, 21: 3, 25: 23, 26: 24, 27: 6 }[e.id],
+          e.x + Math.cos(j * 2) * 10,
+          e.z + Math.sin(j * 2) * 10,
+        );
     }
-    if (e.id === 20 && e.wind > 0) {
+    if (e.id === 20 && e.wind > 0 && e.ice <= 0) {
       const pull = (p, s) => {
         const d = dist(e, p) || 1;
         if (d < 42) move(g, p, ((e.x - p.x) * dt * s) / d, ((e.z - p.z) * dt * s) / d, 0.25);
@@ -97,7 +125,7 @@
           }
         }
       for (const a of g.map.items)
-        if (!a.taken && dist(e, a) < 31) {
+        if (!a.taken && a.g < 0 && dist(e, a) < 31) {
           pull(a, 12);
           if (dist(e, a) < 4) {
             a.taken = true;
@@ -112,15 +140,53 @@
       d = dist(e, p);
     e.cool = (t.boss ? 1.72 - q * 0.31 : t.range ? 1.6 + (id % 4) * 0.25 : 0.85) + g.rand() * 0.55;
     e.turn++;
-    if (id === 18) {
+    if (g.task?.kind === 'guard' && g.task.started && !g.task.done && dist(g.task, e) < e.r + 2.8) {
+      g.task.hp -= id === 9 ? 5 : 11;
+      g.emit('impact', g.task, 0xff6421);
+      return;
+    }
+    if (id === 25) {
+      for (const s of [-1, 1])
+        for (let j = -q; j <= q; j++)
+          g.marks.push({ x: e.tx + j * 5, z: e.tz + j * 5 * s, r: 3.45, t: 1 + Math.abs(j) * 0.13 });
+      if (q >= 2) fan(g, e, q * 3, 0.19, 18, 12);
+    } else if (id === 26) {
+      fan(g, e, 3 + q, 0.12, 25, 14);
+      for (const o of g.enemies)
+        if (o.id === 24) {
+          o.cool = 0;
+          o.boost = 3;
+        }
+      if (q === 3 && e.turn % 2 === 0) e.dash = 0.39;
+    } else if (id === 27) {
+      const delta = e.turn * 0.74;
+      for (let j = 0; j < q * 4 + 4; j++) {
+        const angle = (j * 2 * Math.PI) / (q * 4 + 5) + delta;
+        g.marks.push({ x: e.tx + Math.sin(angle) * 10, z: e.tz + Math.cos(angle) * 10, t: 0.96, r: 3.7 });
+      }
+      fan(g, e, q * 3, 0.096, 21, 12, 2);
+    } else if (id === 22) e.dash = 0.83;
+    else if (id === 23) {
+      e.leap = 0.68;
+      e.dash = 0.68;
+    } else if (id === 24) {
+      fan(g, e, 3, 0.082, 23, 9);
+      for (const o of g.enemies) if (!o.t.boss && o !== e && dist(o, e) < 12) o.boost = 2.8;
+    } else if (id === 28) {
+      fan(g, e, 2, 0.27, 12, 11, 3);
+    } else if (id === 18) {
       fan(g, e, 4 + q * 3, 0.128, 16 + q * 3, 14);
       if (q > 1 && e.turn % 2 === 0) e.dash = 0.75;
     } else if (id === 19) {
       g.marks.push({ x: e.x, z: e.z, r: 13 + q * 3, t: 0.55 });
       fan(g, e, q * 2 + 1, 0.21, 19, 15, 2);
-      if (q === 3) spawn(g, 9, e.x + 5, e.z);
+      if (q === 3) {
+        spawn(g, 9, e.x + 5, e.z);
+        for (const s of [-1, 1]) g.marks.push({ x: e.tx + s * 7, z: e.tz, r: 4, t: 1.05 });
+      }
     } else if (id === 20) {
       fan(g, e, 3 + q * 2, 0.16, 14 + q * 4, 13, 2.7);
+      if (q === 3) for (const s of [-1, 1]) spawn(g, 4, e.x + s * 7, e.z - 3);
       if (q > 1) g.marks.push({ x: e.tx, z: e.tz, r: 4 + q, t: 0.71 });
     } else if (id === 21) {
       for (let k = -q; k <= q; k++)
@@ -147,12 +213,13 @@
       );
     else if (id === 10 || id === 8) {
       e.dash = 0.48;
-    } else if (d < e.r + 2.25 && p.y < 3.3) hurt(g, id === 9 ? 7 : id === 11 ? 18 : 12, e);
+    } else if (d < e.r + 2.25 && p.y - g.map.height(p.x, p.z) < 3.3) hurt(g, id === 9 ? 7 : id === 11 ? 18 : 12, e);
   }
   const key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
   function crowd(g, dt) {
     const grid = g.grid,
       p = g.p;
+    const guard = g.task?.kind === 'guard' && g.task.started && !g.task.done ? g.task : null;
     for (const bucket of grid.values()) bucket.length = 0;
     for (let i = g.enemies.length - 1; i >= 0; i--) {
       const e = g.enemies[i];
@@ -169,6 +236,13 @@
     for (let i = 0; i < count; i++) {
       const e = g.enemies[i],
         { id, t } = e;
+      e.recover -= dt;
+      e.boost -= dt;
+      if (e.burn > 0) {
+        e.burn -= dt;
+        if (e.burn <= 0 || Math.floor(e.burn * 4) !== Math.floor((e.burn + dt) * 4)) ST.hit(g, e, 10, false, false, 19);
+        if (e.hp <= 0) continue;
+      }
       e.flash = Math.max(0, e.flash - dt);
       e.ice = Math.max(0, e.ice - dt);
       if (e.ice && !t.boss) continue;
@@ -177,13 +251,16 @@
       e.cool -= step;
       e.think -= step;
       e.warp -= step;
-      const d = dist(p, e) || 0.001,
-        nx = (p.x - e.x) / d,
-        nz = (p.z - e.z) / d;
+      const goalTarget = guard && !t.range && e.serial % 3 ? guard : p;
+      const d = dist(goalTarget, e) || 0.001,
+        nx = (goalTarget.x - e.x) / d,
+        nz = (goalTarget.z - e.z) / d;
       if (t.boss) boss(g, e, step);
       const jump = id === 9 || id === 5 || id === 3;
       e.y =
         t.y +
+        g.map.height(e.x, e.z) +
+        (e.leap > 0 ? Math.sin((Math.PI * e.leap) / 0.68) * 4.5 : 0) +
         (t.fly
           ? Math.sin(e.clock * (1 + (id % 4))) * 0.84
           : jump
@@ -191,8 +268,13 @@
             : Math.sin(e.clock * (4 + (id % 5))) * 0.081);
       if (e.dash > 0) {
         e.dash -= step;
+        e.leap = Math.max(0, e.leap - step);
+        if (id === 22)
+          for (const o of grid.get(key(e.x, e.z)) || []) {
+            if (o !== e && !o.t.boss && dist(e, o) < 2.3 && o.flash <= 0) ST.hit(g, o, 60);
+          }
         move(g, e, Math.sin(e.yaw) * step * 26, Math.cos(e.yaw) * step * 26, 0.65);
-        if (d < e.r + 1.2) hurt(g, t.boss ? 27 : 16, e);
+        if (dist(p, e) < e.r + 1.2 && Math.abs(p.y - e.y) < e.r + 1.3) hurt(g, t.boss ? 27 : 16, e);
         continue;
       }
       if (e.wind > 0) {
@@ -217,16 +299,17 @@
           continue;
         }
         e.yaw = Math.atan2(nx, nz);
-        const reach = t.range || (id === 10 || id === 8 ? 11 : e.r + 1.55);
+        const reach = t.range || (id === 22 ? 21 : id === 23 ? 16 : id === 10 || id === 8 ? 11 : e.r + 1.55);
         if (d < reach + 1 && e.cool <= 0 && visible && (!p.power[8] || d < 3)) {
-          e.tx = p.x;
-          e.tz = p.z;
+          e.tx = goalTarget.x;
+          e.tz = goalTarget.z;
+          e.ty = goalTarget.y - 0.46;
           e.wind = t.wind / (1 + (e.phase - 1) * 0.2);
           g.emit('warn', e);
           continue;
         }
         const path = !t.fly && (!visible || e.stuck > 0.14);
-        const goal = path ? g.flow(e, p) : p,
+        const goal = path ? g.flow(e, goalTarget) : goalTarget,
           gd = dist(e, goal) || 1;
         const avoid = t.range && visible && !path && d < t.range * 0.77;
         const side = path
@@ -267,7 +350,7 @@
       }
       const x = e.x,
         z = e.z,
-        v = t.speed * step * (1 + (e.phase - 1) * 0.38);
+        v = t.speed * step * (e.elite ? 1.25 : 1) * (e.boost > 0 ? 1.38 : 1) * (1 + (e.phase - 1) * 0.38);
       move(g, e, (e.dx + clamp(sx, -1.3, 1.3)) * v, (e.dz + clamp(sz, -1.3, 1.3)) * v, Math.min(e.r, 0.82), t.fly);
       e.stuck = Math.abs(e.x - x) + Math.abs(e.z - z) < v * 0.16 ? e.stuck + step : 0;
       if (e.stuck > 0.65 && d > 5) {

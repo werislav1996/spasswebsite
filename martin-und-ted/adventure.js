@@ -2,7 +2,7 @@
   const { worlds, lines, jokes, skills, specials, course, distance: D, point, inside, hints, finale } = MT
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
   const fresh = () => ({
-    version: 1,
+    version: 2,
     time: 0,
     world: 0,
     visited: [0],
@@ -11,10 +11,55 @@
     trained: [],
     ending: false,
   })
-  const count = (r, k) => Object.keys(r).filter((key) => key.startsWith(k)).length
-  const total = (s, k) => s.records.slice(1).reduce((n, r) => n + count(r, k), 0)
-  const percent = (s) =>
-    Math.floor((100 * ['fish', 'cat', 'relic', 'can', 'secret'].reduce((n, k) => n + total(s, k), 0)) / 960)
+  const limits = {
+    can: 13,
+    fish: 100,
+    cat: 5,
+    relic: 3,
+    secret: 3,
+    portrait: 3,
+    heart: 1,
+    pack: 1,
+    post: 1,
+  }
+  const categories = Object.keys(limits)
+  const quota = (id, k) => (!id ? 0 : k === 'heart' ? id % 2 : k === 'pack' ? 1 - (id % 2) : limits[k])
+  const goals = Object.fromEntries(
+    categories.map((k) => [k, worlds.reduce((n, w) => n + quota(w.id, k), 0)]),
+  )
+  const full = Object.values(goals).reduce((n, x) => n + x, 0)
+  const count = (r, k) => {
+    let n = 0
+    for (let i = 0; i < limits[k]; i++) if (r[k + i] === true) n++
+    return n
+  }
+  const total = (s, k) =>
+    s.records.slice(1).reduce((n, r, i) => n + Math.min(quota(i + 1, k), count(r, k)), 0)
+  const found = (s) => categories.reduce((n, k) => n + total(s, k), 0)
+  const percent = (s) => Math.floor((100 * found(s)) / full)
+  function restore(data) {
+    if (!data || !Array.isArray(data.records) || ![1, 2].includes(data.version)) return null
+    const s = { ...fresh(), ...data, version: 2 }
+    s.records = worlds.map(({ id }) => {
+      const r = data.records[id]
+      return r && typeof r === 'object' && !Array.isArray(r) ? { ...r } : {}
+    })
+    for (const [k, max] of [
+      ['visited', worlds.length],
+      ['trained', skills.length],
+      ['badges', MT.games.length],
+    ]) {
+      s[k] = [
+        ...new Set(
+          (Array.isArray(s[k]) ? s[k] : []).filter((n) => Number.isInteger(n) && n >= 0 && n < max),
+        ),
+      ]
+    }
+    if (!s.visited.includes(0)) s.visited.unshift(0)
+    if (!Number.isFinite(s.time) || s.time < 0) s.time = 0
+    if (!Number.isInteger(s.world) || !worlds[s.world] || !open(s, s.world)) s.world = 0
+    return s
+  }
   const maxWorld = (s) => Math.max(...s.visited)
   const open = (s, i) => total(s, 'can') >= worlds[i].cost
   const hero = (q, cat = false) => ({
@@ -50,6 +95,9 @@
     'Zweites Budenspiel',
     'Teamprüfung',
     'Wächter',
+    'Weltauftrag',
+    'Hausprüfung',
+    'Verborgener Bewohner',
   ]
   class Adventure {
     constructor(save, notify = () => {}) {
@@ -57,7 +105,7 @@
       this.emit = notify
       this.special = 2
       this.clock = 0
-      this.enter(save.world)
+      this.enter(save.world, false, false, true)
     }
     get p() {
       return this.activeTed ? this.ted : this.martin
@@ -80,17 +128,37 @@
     sound(k) {
       this.event('sound', k)
     }
-    enter(id, room = false, exit = false) {
+    enter(id, room = false, exit = false, resume = false) {
       if (!worlds[id] || !open(this.save, id)) return false
+      const past = this.map
       this.id = this.save.world = id
-      this.map = room ? MT.room(id) : course(id)
-      if (exit) {
-        const door = this.map.spots.find((q) => q.type === 'inside')
-        this.map.spawn = point(door.x, door.z + 1.6)
+      this.map = room === 'arena' ? MT.arena(id) : room ? MT.room(id, room) : course(id)
+      for (const q of this.map.spots) {
+        if (['npc', 'friend', 'guest'].includes(q.type)) this.map.obstacles.push({ ...q, radius: 1.08 })
+      }
+      if (exit && past) {
+        const door = this.map.spots.find((q) =>
+          past.arena
+            ? q.type === 'boss'
+            : past.vault
+              ? q.type === 'seal'
+              : q.type === 'inside' && (q.room || 'house') === past.entrance,
+        )
+        if (door) this.map.spawn = point(door.x, door.z + 1.55, door.y)
+      } else if (resume && this.save.checkpoint?.id === id) {
+        const flag = this.map.spots.find((q) => q.type === 'flag' && q.n === this.save.checkpoint.n)
+        if (flag) this.map.spawn = point(flag.x, flag.z)
       }
       this.rings = 0
       this.boss = null
-      this.maxHp = id === 8 || this.save.visited.includes(8) ? 6 : 5
+      this.booth = this.lastLedge = null
+      this.retryTime = 0
+      this.timer = this.route = this.cooldown = this.tide = this.recall = 0
+      this.flying = this.flight = null
+      this.driving = this.pushed = this.sealTip = this.tideTip = this.tiny = false
+      if (this.map.block && !room && this.record.can10) this.map.block.z = this.map.block.to
+      this.maxHp =
+        (id === 8 || this.save.visited.includes(8) ? 6 : 5) + Math.floor(total(this.save, 'heart') / 2)
       this.hp = this.maxHp
       this.martin = hero(this.map.spawn)
       this.ted = null
@@ -112,28 +180,54 @@
       const first = !this.save.visited.includes(id)
       if (first) this.save.visited.push(id)
       this.event('enter', id, first)
+      if (this.map.vault) this.award('secret', 2)
       this.event('save')
       return true
     }
     award(k, n) {
+      if (!Number.isInteger(n) || n < 0 || !(n < quota(this.id, k))) return false
       const key = k + n
       if (this.record[key]) return false
       this.record[key] = true
+      if (k === 'heart' && total(this.save, 'heart') % 2 === 0) {
+        this.maxHp++
+        this.hp = this.maxHp
+      }
       this.event('collect', k, n)
       this.event('save')
       if (k === 'can') {
         this.hp = this.maxHp
         this.p.cheer = 0.8
-        this.hint('Goldene Dose · ' + canNames[n])
+        this.hint('Goldene Dose · ' + this.taskName(n))
       }
       if (k === 'cat' && count(this.record, 'cat') === 5) this.award('can', 4)
       if (k === 'fish' && count(this.record, 'fish') === 70) this.award('can', 5)
       if (k === 'relic') this.hint(worlds[this.id].relics[n] + ' gefunden!')
       return true
     }
+    taskName(n) {
+      const j = MT.journeys[this.id]
+      if (n === 0) return worlds[this.id].relics[0] + ' zurückbringen'
+      if (n === 2) return j.lights[0]
+      return [j.job, j.building, j.guest][n - 10] || canNames[n]
+    }
     winMini(n, game) {
+      if (
+        !Number.isInteger(game) ||
+        !MT.games[game] ||
+        (n !== -1 &&
+          (this.booth !== n ||
+            !(n === 0 || n === 1) ||
+            !this.id ||
+            this.map.room ||
+            worlds[this.id].games[n] !== game))
+      )
+        return
       if (!this.save.badges.includes(game)) this.save.badges.push(game)
-      if (this.id && n >= 0 && worlds[this.id].games[n] === game) this.award('can', 6 + n)
+      if (this.id && n >= 0) {
+        this.award('can', 6 + n)
+        this.booth = null
+      }
       this.event('save')
     }
     cycle() {
@@ -166,7 +260,45 @@
           9: 'glide',
           10: 'split',
           11: 'split',
+          12: 'throw',
         }[this.special]
+      if (
+        key === 'retry' &&
+        this.retryTime > 0 &&
+        this.lastLedge &&
+        !this.ted &&
+        !this.ride &&
+        !this.driving &&
+        !this.flight &&
+        !this.boss
+      ) {
+        this.martin = hero(this.lastLedge)
+        this.martin.support = this.lastLedge
+        this.retryTime = 0
+        this.sound('light')
+        return
+      }
+      if (this.flight) return
+      if (this.driving) {
+        if (key === 'use' || key === 'jump') {
+          this.driving = false
+          this.sound('land')
+        }
+        return
+      }
+      if (key === 'throw' && !this.cooldown && (!this.ted || p.cat) && this.use(12)) {
+        const improved = this.save.records[2].pack0
+        this.cooldown = improved ? 0.2 : 0.46
+        this.flying = {
+          x: p.x,
+          y: p.y + 1.18,
+          z: p.z,
+          vx: Math.sin(p.yaw) * 19,
+          vz: Math.cos(p.yaw) * 19,
+          life: improved ? 1.5 : 0.94,
+        }
+        p.toss = 0.32
+      }
       if (key === 'use') {
         this.interact()
         return
@@ -179,7 +311,10 @@
         }
         return
       }
+      if (key === 'split' && (this.tiny || (this.boss && this.id !== 7)))
+        return this.hint('Hier bleibt das Duo zusammen.')
       if (key === 'split' && this.has(10)) {
+        this.retryTime = 0
         if (!this.ted) {
           this.ted = hero(this.martin, true)
           this.ted.yaw = p.yaw
@@ -202,6 +337,7 @@
         if (this.carry) this.drop()
         this.activeTed = false
         this.follow = true
+        this.recall = 0
         this.returning = true
         this.hint('Ted läuft zurück …')
         return
@@ -247,21 +383,21 @@
         p.vy = -22
       }
       if (key === 'radar' && this.has(4) && (!this.ted || p.cat)) {
-        this.radar = 5
+        this.radar = this.save.records[6].pack0 ? 10 : 5
         this.use(4)
         for (const q of this.map.spots)
           if (q.type === 'secret' && D(p, q) < 4) {
             this.award('secret', q.n)
             if (!q.n) this.award('can', 3)
-            else this.hint('Geheimgang geöffnet · E zum Eingang')
+            else this.hint(MT.sealHint(this))
           }
         if (!this.id) this.hint('Ted sucht Spuren. In den Welten zeigt der Pfeil zum nächsten Fund.')
       }
       if (key === 'dash' && (!this.ted || p.cat) && this.use(6)) {
-        p.boost = 1
+        p.boost = this.save.records[8].pack0 ? 1.28 : 1
         p.hidden = false
       }
-      if (key === 'box' && this.use(8)) p.hidden = !p.hidden
+      if (key === 'box' && !this.ted && this.use(8)) p.hidden = !p.hidden
       if (key === 'rope' && this.map.hook && D(p, this.map.hook) < 7 && this.use(7)) {
         p.swing = 0.01
         p.from = p.x <= this.map.hook.x ? -1 : 1
@@ -287,14 +423,26 @@
       let best = null,
         dist = 3.1
       for (const q of this.map.spots) {
+        if (q.type === 'secret' && q.n === 1) continue
+        if (q.type === 'seal' && !this.record.secret1 && !this.radar) continue
+        if (q.type === 'guest' && !this.lever) continue
+        if (q.type === 'shortcut' && !this.lever) continue
         if (q.type === 'secret' && !this.record['secret' + q.n] && this.radar <= 0) continue
         if (q.type === 'boss' && (this.boss || this.record.can9)) continue
+        if (this.lever && ['shrink', 'latch'].includes(q.type)) continue
         const d = D(p, q)
-        if (d < dist && Math.abs(p.y - q.y) < (q.type === 'photo' ? 0.6 : 3.7)) {
+        if (d < dist && Math.abs(p.y - q.y) < (['photo', 'prize', 'bonus'].includes(q.type) ? 0.9 : 3.7)) {
           best = q
           dist = d
         }
       }
+      if (
+        this.map.block &&
+        this.p.y < 2 &&
+        D(p, this.map.block) < 2.5 &&
+        this.map.block.z > this.map.block.to
+      )
+        return { type: 'push', label: 'halten · Gemeinsam schieben' }
       if (this.crate && !p.cat && (this.carry || D(p, this.crate) < 2.1))
         return { type: 'crate', label: this.carry ? 'Ablegen · F wirft' : 'Kiste tragen · Martin solo' }
       return best
@@ -319,6 +467,15 @@
         q?.type !== 'tower'
       )
         return
+      if (
+        this.map.block &&
+        this.map.block.z > this.map.block.to &&
+        this.p.y < 2 &&
+        D(this.p, this.map.block) < 3
+      ) {
+        this.hint('E halten und gemeinsam zur Pfote schieben.')
+        return
+      }
       if (!q) {
         if (!this.wait) {
           this.wait = 2
@@ -329,18 +486,31 @@
       const n = q.n
       switch (q.type) {
         case 'inside':
+        case 'cannon':
+          if (q.type === 'cannon' && this.p.y >= q.y - 0.5) {
+            MT.interactRoute(this, q)
+            break
+          }
+          if (q.y > 0 && this.p.y < q.y - 0.5) return this.hint('Zuerst an Deck springen.')
           if (this.boss) this.hint('Erst die Arena verlassen.')
           else if (this.ted) this.hint('Mit G vereinen, dann gemeinsam hinein.')
-          else this.enter(id, true)
+          else this.enter(id, q.room || 'house')
           break
         case 'outside':
           this.enter(id, false, true)
+          break
+        case 'prize':
+        case 'rune':
+        case 'shrink':
+        case 'latch':
+          MT.roomAction(this, q)
           break
         case 'bonus':
           if (this.rings < 3) {
             this.hint('Folge zuerst den drei leuchtenden Ringen.')
             break
           }
+          if (this.map.room === 'fridge') this.award('can', 11)
           r.souvenir = true
           this.event('photo')
           this.say([
@@ -363,10 +533,8 @@
             this.hint('Alle Lichter brennen.')
             break
           }
-          this.switches = n === this.switches ? n + 1 : n === 0 ? 1 : 0
-          this.sound('light')
-          this.hint(this.switches ? 'Lichter · ' + this.switches + ' / 3' : 'Reihenfolge 1 → 2 → 3')
-          if (this.switches === 3) this.award('can', 2)
+          if (MT.journeys[id].lights[2](this, n)) MT.switchLight(this, n)
+          else this.hint(MT.journeys[id].lights[1])
           break
         case 'lever':
           if (this.p.cat && D(this.martin, this.map.plate) < 1.9 && this.martin.ground) {
@@ -375,16 +543,69 @@
             this.sound('light')
           } else this.hint('Martin auf den roten Knopf stellen und mit T zu Ted wechseln.')
           break
-        case 'npc':
-          if (r.can0) this.say([npc, l[3]])
-          else if (r.relic0) {
+        case 'npc': {
+          this.award('portrait', 0)
+          const from = id === 1 ? 8 : id - 1
+          if (this.save.records[from].can10 && !r.post0) {
+            this.award('post', 0)
+            const returned = r.relic0 && this.award('can', 0)
+            this.say(
+              ...(returned ? [[npc, l[2]]] : []),
+              [npc, MT.journeys[from].mail + '! Genau das hat mir noch gefehlt.'],
+              ['Martin', 'Versandkosten?'],
+              ['Ted', 'Eine Unterschrift. Und ein Sandwich.'],
+            )
+            break
+          }
+          if (r.can0) {
+            const j = MT.journeys[id]
+            if (!r.can10)
+              this.say(
+                [npc, l[3]],
+                [npc, j.task],
+                [
+                  'Ted',
+                  id === 1
+                    ? 'Ich fahre. Du machst das Motorengeräusch.'
+                    : 'Martin, dein Feierabend rückt in weite Ferne.',
+                ],
+              )
+            else if (!r.can11)
+              this.say(
+                [npc, j.building + ' · ' + j.indoor],
+                ['Martin', 'Gibt es anschliessend Mittagessen?'],
+                ['Ted', 'Für einen von uns.'],
+              )
+            else this.say([npc, l[3]])
+          } else if (r.relic0) {
             this.award('can', 0)
             this.say([npc, l[2]])
           } else this.say([npc, l[0]], [npc, l[1]], ['Ted', l[11]])
           break
-        case 'friend':
-          this.say([q.label, l[4]], [q.label, l[5]], [q.label, l[6]], ['Martin', l[10]])
+        }
+        case 'friend': {
+          this.award('portrait', 1)
+          const j = MT.journeys[id]
+          if (r.can10) {
+            this.say(
+              [q.label, j.after],
+              [
+                q.label,
+                'Bringt das nach ' + worlds[j.to].entry + ' zu ' + worlds[j.to].npc + '. ' + j.mail + '!',
+              ],
+            )
+            break
+          }
+          this.say(
+            [q.label, l[4]],
+            [q.label, l[5]],
+            [q.label, l[6]],
+            ['Martin', l[10]],
+            [q.label, j.before],
+            [q.label, j.task],
+          )
           break
+        }
         case 'guide':
           this.say(['Ted', q.label])
           break
@@ -401,6 +622,7 @@
           this.event('photo')
           break
         case 'mini':
+          this.booth = n
           this.event('mini', w.games[n], n)
           break
         case 'boss':
@@ -408,16 +630,8 @@
             this.hint('Vor dem Kampf G zum Vereinen.')
             break
           }
-          this.boss = {
-            ...this.map.stops[2],
-            hp: 3,
-            t: 0,
-            phase: 'Zielen',
-            shots: [],
-            ox: this.map.stops[2].x,
-            oz: this.map.stops[2].z,
-          }
-          if (id === 7) this.crate = point(q.x + 2, q.z)
+          this.enter(id, 'arena')
+          this.boss = MT.startBoss(this)
           this.say([w.boss, l[7]], ['Ted', hints[id]])
           break
         case 'secret':
@@ -469,12 +683,15 @@
         case 'train':
           this.event('album', 2)
           break
+        default:
+          MT.interactRoute(this, q)
       }
     }
     move(p, dt, u) {
       const held = p === this.p ? u : {},
         map = this.map
-      for (const k of ['spin', 'roll', 'boost', 'hit', 'cheer']) p[k] = Math.max(0, p[k] - dt)
+      for (const k of ['spin', 'roll', 'boost', 'hit', 'cheer', 'toss'])
+        p[k] = Math.max(0, (p[k] || 0) - dt)
       let x = held.x || 0,
         z = held.z || 0
       if (p !== this.p && this.follow) {
@@ -499,19 +716,23 @@
       }
       p.duck = held.crouch && p.ground
       const running = held.run || p !== this.p
-      const speed = p.hidden
-        ? 2.8
-        : p.boost
-          ? 15
-          : p.roll
-            ? 10
-            : p.swim
-              ? 4
-              : p.duck
-                ? 2.4
-                : running
-                  ? 9
-                  : 5.8
+      const speed = this.driving
+        ? 12
+        : p.balance && !running
+          ? 4.2
+          : p.hidden
+            ? 2.8
+            : p.boost
+              ? 15
+              : p.roll
+                ? 10
+                : p.swim
+                  ? 4
+                  : p.duck
+                    ? 2.4
+                    : running
+                      ? 9
+                      : 5.8
       if ((p.boost && !x && !z) || p.roll) {
         x = Math.sin(p.yaw)
         z = Math.cos(p.yaw)
@@ -529,7 +750,10 @@
           Math.min(1, dt * 19)
       p.x = clamp(p.x + p.vx * dt, -39, 39)
       p.z = clamp(p.z + p.vz * dt, -39, 39)
-      if (map.room) {
+      if (map.arena) {
+        p.x = clamp(p.x, -11.5, 11.5)
+        p.z = clamp(p.z, -11.5, 11.5)
+      } else if (map.room) {
         p.x = clamp(p.x, -9, 9)
         p.z = clamp(p.z, -15, 15)
         if (map.room === 'reef') {
@@ -544,6 +768,7 @@
           return
         }
       }
+      if (map.block) MT.push(this, p, dt, held, oz)
       if (p.y < 2.7)
         for (const obstacle of map.obstacles) {
           const d = D(p, obstacle)
@@ -554,16 +779,32 @@
           p.z = obstacle.z + Math.sin(angle + steer) * obstacle.radius
         }
       for (const wall of map.walls)
-        if (inside(p, wall, 0.28) && p.y < wall.y && !(wall.flap && p.cat && Math.abs(p.z - wall.z) < 1.4)) {
+        if (
+          inside(p, wall, 0.28) &&
+          p.y < wall.y &&
+          !(wall.flap && (p.cat || this.tiny) && Math.abs(p.z - wall.z) < 1.4 && p.y < 0.75)
+        ) {
           p.x = ox
           if (inside(p, wall, 0.28)) p.z = oz
         }
       let floor = 0,
         under = null
       p.climb = false
-      p.swim = map.water.some((q) => inside(p, q)) && p.y < 0.05
+      const wet = map.water.some((q) => inside(p, q))
+      if (wet) floor = this.tide
+      p.swim = wet && p.y <= floor + 0.05
+      if (map.ramp && inside(p, map.ramp)) {
+        const ramp = map.ramp,
+          y = (0.5 - (p.z - ramp.z) / ramp.d) * ramp.h
+        if (p.boost || p.y >= y - 0.015) floor = Math.max(floor, y)
+        else if (p.ground && z < 0) {
+          p.z = oz
+          p.vz = 0
+        }
+      }
+      if (map.arena) MT.conveyor(this, p, dt)
       for (const q of map.pads) {
-        if (q.kind === 'lift' && !this.lever && !this.record.can8) continue
+        if (q.off || (q.kind === 'lift' && !this.lever && (map.room || !this.record.can8))) continue
         if (q.kind === 'climb' && inside(p, q, 0.9) && p.y < q.y && held.use && this.has(3)) {
           p.climb = true
           p.vy = 5
@@ -578,6 +819,7 @@
         if (inside(p, q, 0.18) && q.y <= p.y + 0.075 && q.y > floor) {
           floor = q.y
           under = q
+          p.swim = false
         }
       }
       p.climbing = p.climb
@@ -599,8 +841,18 @@
           p.vx = -p.from * 9
         }
       } else {
-        if (!p.climb) p.vy -= dt * (this.id === 8 ? 12 : 25)
-        if (p.glide) p.vy = Math.max(p.vy, -2.15)
+        if (!p.climb) p.vy -= dt * (this.boss?.gravity || (this.id === 8 ? 12 : 25))
+        if (p.glide) p.vy = Math.max(p.vy, this.save.records[4].pack0 ? -1.55 : -2.15)
+        if (
+          p.glide &&
+          this.id === 5 &&
+          !map.room &&
+          Math.abs(p.x + 21) < 3 &&
+          p.z > 7 &&
+          p.z < 24 &&
+          p.y < 4
+        )
+          p.vy = -0.38
         p.y += p.vy * dt
       }
       p.landedStamp = false
@@ -623,8 +875,18 @@
         p.ground = false
         p.coyote = Math.max(0, p.coyote - dt)
       }
+      if (!this.ted && !map.arena && p === this.p && p.ground) {
+        if (under && under.y >= 2 && !['spring', 'belt', 'lift'].includes(under.kind)) {
+          this.lastLedge = under
+          this.retryTime = 0
+        } else if (!under && this.lastLedge && oy > floor && p.y <= floor && !this.driving && !this.carry) {
+          this.retryTime = 4
+          this.hint('Ted · Die Landung üben wir noch. Zurück mit Z oder im Album.')
+        }
+      }
+      p.support = p.ground ? under : null
       p.balance = under?.kind === 'beam' && p.ground
-      p.ice = under?.kind === 'ice' && p.ground
+      p.ice = (under?.kind === 'ice' || (map.arena && this.boss?.slip)) && p.ground
       p.tired = this.hp === 1 && p.ground
       p.dive = !!(p.swim && held.crouch)
       const delta = Math.hypot(ox - p.x, oz - p.z)
@@ -641,122 +903,49 @@
       this.p.hit = 0.55
       this.sound('hurt')
       if (--this.hp <= 0) {
-        this.enter(this.id)
-        this.hint('Durchatmen! Alle Funde sind gesichert.')
+        const id = this.id,
+          arena = this.map.arena
+        this.enter(id, false, !!arena, !arena)
+        this.hint('Ted · Beim nächsten Mal trage ich dich. Vielleicht.')
+      } else if (!this.wait && !this.boss) {
+        this.wait = 6
+        this.hint(this.hp % 2 ? 'Ted · Der Boden hat angefangen!' : 'Ted · Meine Notration hat eine Delle.')
       }
     }
     fight(dt) {
-      const b = this.boss,
-        p = this.p,
-        id = this.id,
-        round = 3 - b.hp,
-        home = { x: b.ox, z: b.oz }
-      if (D(p, home) > 16) {
-        this.boss = null
-        this.hint('Kampf verlassen. Der Wächter wartet.')
-        return
-      }
-      b.t += dt
-      const wind = 1.5 - round * 0.2,
-        start = wind + 1.1,
-        end = start + 4.5 - round * 0.3
-      if (b.t <= wind) {
-        b.phase = 'Zielen'
-        b.tx = p.x
-        b.tz = p.z
-        b.x += (b.ox - b.x) * dt * 4
-        b.z += (b.oz - b.z) * dt * 4
-      } else if (b.t < start) {
-        if (b.phase === 'Zielen') {
-          this.sound('boom')
-          b.phase = [
-            '',
-            'Ansturm',
-            'Salve',
-            'Schneering',
-            'Froststrahl',
-            'Feuerwelle',
-            'Steinblick',
-            'Presse',
-            'Sternenregen',
-          ][id]
-          const a = Math.atan2(b.tx - b.x, b.tz - b.z)
-          if ([2, 4, 8].includes(id))
-            for (let j = -1 - round; j <= 1 + round; j++) {
-              const k = a + j * (id === 4 ? 0.12 : 0.34)
-              b.shots.push({ x: b.x, z: b.z, vx: Math.sin(k) * 9, vz: Math.cos(k) * 9 })
-            }
-        }
-        if (id === 1) {
-          b.x += (b.tx - b.x) * dt * 4
-          b.z += (b.tz - b.z) * dt * 4
-        }
-        b.r = (b.t - wind) * 10
-        if (
-          !p.hidden &&
-          p.y < 1.1 &&
-          ((id === 1 && D(b, p) < 2) ||
-            ([3, 5, 7].includes(id) && Math.abs(D(p, b) - b.r) < 0.65) ||
-            (id === 6 && D(p, b) < 6))
-        )
-          this.hurt()
-      } else {
-        b.phase = 'Angreifen!'
-        b.r = 0
-        const near = D(b, p) < 3.3
-        const good = [
-          false,
-          p.spin,
-          p.landedStamp,
-          p.boost,
-          p.jumps === 2 && p.spin,
-          p.glide && p.spin,
-          p.hidden,
-          this.crate && D(b, this.crate) < 2.4 && Math.hypot(this.crate.vx || 0, this.crate.vz || 0) > 1,
-          p.landedStamp,
-        ][id]
-        if (good && (near || id === 7)) {
-          b.hp--
-          b.t = 0
-          b.shots = []
-          b.phase = 'Zielen'
-          this.sound('hit')
-          this.inv = 1
-          if (id === 7) {
-            this.carry = false
-            this.crate = point(b.ox + 2, b.oz + 4)
-          }
-          if (!b.hp) {
-            this.boss = null
-            this.award('can', 9)
-            const won = this.save.records.slice(1).every((a) => a.can9)
-            this.say(
-              [worlds[id].boss, lines[id][9]],
-              [
-                'Ted',
-                won ? 'Ab zu Diana in die Garage von TEDLAND!' : 'Eine Dose mehr. Die riecht nach Abenteuer!',
-              ],
-            )
-          } else this.hint(lines[id][8])
-        } else if (b.t > end) b.t = 0
-      }
-      b.shots = b.shots.filter((q) => {
-        q.x += q.vx * dt
-        q.z += q.vz * dt
-        if (D(q, p) < 0.9 && p.y < 1.3) {
-          this.hurt()
-          return false
-        }
-        return D(q, home) < 17
-      })
+      MT.fightBoss(this, dt)
     }
     tick(dt, u = {}) {
       this.clock += dt
       this.save.time += dt
       this.timeHere += dt
       this.inv = Math.max(0, this.inv - dt)
+      this.retryTime = Math.max(0, this.retryTime - dt)
+      if (!this.retryTime && this.martin.ground && this.martin.y < 0.1) this.lastLedge = null
       this.wait = Math.max(0, this.wait - dt)
       this.radar = Math.max(0, this.radar - dt)
+      if (this.flight) {
+        const f = this.flight,
+          t = Math.min(1, (f.t += dt / 2.4))
+        this.p.x = f.from.x * (1 - t) + f.to.x * t
+        this.p.z = f.from.z * (1 - t) + f.to.z * t
+        this.p.y = f.from.y * (1 - t) + f.to.y * t + f.height * Math.sin(t * Math.PI)
+        this.p.ground = false
+        this.p.vx = this.p.vz = this.p.vy = 0
+        if (t === 1) {
+          this.flight = null
+          this.sound(this.id === 2 ? 'water' : 'land')
+        }
+        return
+      }
+      if (this.id === 2 && !this.map.room) this.tide = 0.42 + 0.39 * Math.sin(this.clock * 0.78)
+      for (const q of this.map.pads)
+        if (q.motion) {
+          const x = q.motion.x + q.motion.range * Math.sin(this.clock * 1.3 + q.z)
+          for (const p of [this.martin, this.ted]) if (p?.support === q) p.x += x - q.x
+          q.x = x
+        }
+      MT.projectile(this, dt)
       if (this.ride) {
         const ride = this.ride,
           t = this.clock - ride.start,
@@ -773,6 +962,9 @@
       this.move(this.martin, dt, u)
       if (this.ted) {
         this.move(this.ted, dt, u)
+        if (this.returning && (this.recall += dt) > 4.5 && (!this.map.vault || this.lever)) {
+          Object.assign(this.ted, point(this.martin.x, this.martin.z, this.martin.y))
+        }
         if (this.returning && D(this.ted, this.martin) < 1.45 && Math.abs(this.ted.y - this.martin.y) < 2) {
           this.returning = this.follow = this.activeTed = false
           this.ted = null
@@ -797,15 +989,21 @@
         }
       }
       if (!this.id) return
+      if (map.arena) {
+        this.fight(dt)
+        return
+      }
       if (map.room) {
+        if (MT.roomTick(this, dt)) return
         const ring = map.rings[this.rings]
         if (ring && D(p, ring) < 1.65 && Math.abs(p.y - ring.y) < 1.5) {
           this.rings++
           this.sound('light')
-          this.hint(this.rings === 3 ? 'Alle Ringe! E an der Fotokiste.' : this.rings + ' / 3 Ringe')
+          this.hint(this.rings === 3 ? 'Alle Ringe! E an der Kiste.' : this.rings + ' / 3 Ringe')
         }
         return
       }
+      MT.fieldTick(this, dt)
       const d = map.stops[3]
       if (!r.can8 && D(p, d) < 7.8 && !this.trialTip) {
         this.trialTip = true
@@ -852,13 +1050,22 @@
           this.hp = Math.min(this.maxHp, this.hp + 1)
           continue
         }
-        const goal = dist < 6 && !p.hidden && !this.boss ? p : { x: f.ox + Math.cos(this.clock) * 2, z: f.oz }
+        const goal =
+          dist < 6 && !p.hidden && !this.boss ? p : { x: f.ox + Math.cos(this.clock) * 2, z: f.oz }
         const k = dt * Math.min(2, 2.1 / Math.max(0.1, D(f, goal)))
-        f.x += (goal.x - f.x) * k
-        f.z += (goal.z - f.z) * k
-        if (dist < 1.05 && p.y < 1 && !p.hidden && !this.boss) this.hurt()
+        const next = point(f.x + (goal.x - f.x) * k, f.z + (goal.z - f.z) * k)
+        if (
+          !map.obstacles.some((q) => D(q, next) < q.radius) &&
+          !map.walls.some((q) => inside(next, q, 0.4))
+        ) {
+          f.x = next.x
+          f.z = next.z
+        }
+        if (dist < 1.05 && p.y < 1 && !p.hidden && !this.boss) {
+          this.hurt()
+          if (this.map !== map) return
+        }
       }
-      if (this.boss) this.fight(dt)
     }
     target() {
       return [
@@ -867,5 +1074,22 @@
       ].sort((a, b) => D(this.p, a) - D(this.p, b))[0]
     }
   }
-  Object.assign(MT, { Adventure, fresh, count, total, percent, open, maxWorld, canNames, clamp })
+  Object.assign(MT, {
+    restore,
+    limits,
+    quota,
+    categories,
+    goals,
+    found,
+    full,
+    Adventure,
+    fresh,
+    count,
+    total,
+    percent,
+    open,
+    maxWorld,
+    canNames,
+    clamp,
+  })
 })()

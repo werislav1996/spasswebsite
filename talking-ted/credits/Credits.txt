@@ -1,0 +1,44 @@
+Katzenaufnahmen von Wikimedia Commons. Jede bearbeitete Aufnahme wird unter der jeweils aufgeführten Lizenz weitergegeben. Alle Aufnahmen wurden zugeschnitten bzw. mit Ein- und Ausblendungen versehen, im Pegel angepasst und als MP3 kodiert.
+
+miau – Dcrosby – https://commons.wikimedia.org/wiki/File:Meow.ogg – https://creativecommons.org/licenses/by-sa/3.0/ – bearbeitet
+
+betteln – Yair Haklai – https://commons.wikimedia.org/wiki/File:Audio_file_of_cat_meowing.ogg – https://creativecommons.org/licenses/by-sa/4.0/ – bearbeitet
+
+schnurren – Sgerbic – https://commons.wikimedia.org/wiki/File:Cat_Purring.ogg – https://creativecommons.org/licenses/by-sa/3.0/ – bearbeitet
+
+
+E2 – synthetische deutsche Referenz „Calm male narrator“ aus Faster Qwen3-TTS Studio von Hangry Labs
+https://hangry-labs.github.io/faster-qwen3-tts-studio/examples/
+Stimme und Synthese dokumentiert in Ted-E2.json und AUDIO.md.
+
+
+Weitere kurze Geräusche aus Nassfutter Studios, alle CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Die bereits geschnittenen und gefilterten Mono-MP3s aus den lokalen Sammlungen wurden unverändert übernommen.
+
+assets/audio/bites.js
+bite1–3 · qubodup · Eating With Open Mouth
+https://freesound.org/people/qubodup/sounds/210426/
+crunch · BorzSounds · Eating Sound Effects
+https://freesound.org/people/BorzSounds/sounds/843304/
+
+assets/audio/bowl.js
+blob0/1 · MrFossy
+https://freesound.org/people/MrFossy/sounds/589491/
+https://freesound.org/people/MrFossy/sounds/589512/
+drop0–2 · GammaGool
+https://freesound.org/people/GammaGool/sounds/860797/
+
+assets/audio/clips.js
+mew, mrr · Kerzoven · Cat Purr & Meow
+https://opengameart.org/content/cat-purr-meow
+step0–2 · mikeask · Steps in wood floor
+https://opengameart.org/content/steps-in-wood-floor
+bird · syncopika · Bird chirping sounds
+https://opengameart.org/content/bird-chirping-sounds
+water, paper, switch, relay, creak · laleksic · Various Sound Effects
+https://opengameart.org/content/various-sound-effects
+wood, wood2, slide, clunk · rubberduck · 100 CC0 metal and wood SFX
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+
+Weitere Effekte und die leisen Raumgeräusche entstehen direkt im Spiel mit Web Audio.

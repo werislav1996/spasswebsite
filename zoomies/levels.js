@@ -95,78 +95,168 @@
   }));
   // Prizes: c can, p photo, n catnip, y yarn. ZOOM keeps two distinct Os.
   // ! checkpoint, @ enemy, ~ moving machinery, | rolling gate, # breakable.
+  // Suffixes place sprint strips, rolling shortcuts, paired lanes or air targets
+  // on specific landmarks. withBranch inserts Y without reordering the landmarks.
   const scores = [
-    ['Wecker auf vier Pfoten', 22, 'D94Z F125yc @mouse S125cO K180 ! L106 T90n W195pO @plant J98Mc D125 X'],
-    ['Sofakissen-Katapult', 24, 'S135Zc D136 @plant K210 W202yO | F174cn ! L115 @vac R108pO J116Mc T83 X'],
-    ['Kühlschrank im Visier', 23, 'T70Z @bot B95c F165yp # J120On K240 ! S144cO @lara L120 W226Mc D126 X'],
-    ['Badezimmer-Blitz', 32, 'D155Z W190yc @plant L103 J112Op ! F145cn @vac K260 S137Oc L112 T77M ! boss X'],
-    ['First am Morgen', 24, 'J105Zp @dog D147 W224yc ~crane F186On K230 ! L125 B90c @mouse R105Oc J122M X'],
-    ['Leuchtreklame', 26, 'D170Z L141 R112yc F180Oc @lara ! J114pn ~crane K250 W210O L113 S123Mc | X'],
-    ['Seiltanz über Zürich', 25, 'R102Zc B133 @cart K220 J125yO L135 ! W233cp ~crane D180n F194Oc R117M # X'],
+    [
+      'Wecker auf vier Pfoten',
+      22,
+      'D94Z:boost F125yc @mouse S125cO:stars K180 ! L106 T90n W195pO:split @plant J98Mc:stars D125:boost X',
+    ],
+    [
+      'Sofakissen-Katapult',
+      24,
+      'S135Zc:stars D136:boost @plant K210 W202yO | F174cn:split ! L115 @vac R108pO J116Mc:stars T83 X',
+    ],
+    [
+      'Kühlschrank im Visier',
+      23,
+      'T70Z @bot B95c:boost F165yp:roll # J120On:stars K240 ! S144cO:split @lara L120:boost W226Mc D126 X',
+    ],
+    [
+      'Badezimmer-Blitz',
+      32,
+      'D155Z:boost W190yc:split @plant L103 J112Op:stars ! F145cn:roll @vac K260 S137Oc:stars L112:boost T77M ! boss X',
+    ],
+    [
+      'First am Morgen',
+      24,
+      'J105Zp:stars @dog D147:boost W224yc:split ~crane F186On K230 ! L125:boost B90c @mouse R105Oc:split J122M:stars X',
+    ],
+    [
+      'Leuchtreklame',
+      26,
+      'D170Z:boost L141:boost R112yc:roll F180Oc @lara ! J114pn:stars ~crane K250 W210O:split L113 S123Mc:stars | X',
+    ],
+    [
+      'Seiltanz über Zürich',
+      25,
+      'R102Zc:split B133:boost @cart K220 J125yO:stars L135 ! W233cp:split ~crane D180n:stars F194Oc R117M:roll # X',
+    ],
     [
       'Vollgas auf dem First',
       35,
-      'T96Z F170yc @dog L149 B125O K270 J112cp ! ~crane R115On W235Mc D178 ! boss X',
+      'T96Z F170yc:split @dog L149:boost B125O K270 J112cp:stars ! ~crane R115On:roll W235Mc:split D178 ! boss X',
     ],
-    ['Brioche mit Anlauf', 23, 'B98Z S155yc @arm D164O K205 L114 ! F143cp ~press J122On @cart W204Mc X'],
-    ['Ketchup-Kaskade', 27, 'D205Z F183yc | B145O @feed S132cp K260 ! L126 J102On ~press T91 W230Mc # X'],
-    ['Pommes im Freiflug', 26, 'S160Zc ~press W192yO D162 B102c ! R117pn @arm F158Oc K245 L119 @cart J95M X'],
-    ['Doppelt mit Chaos', 34, 'B122Z W213yc @arm S157Op L126 ! D169c K285 F163On ~press J118Mc B90 ! boss X'],
-    ['Pistenkater', 25, 'I190Z J121yc D188O @dog W203cp K235 ! I115 L129 R100On F181Mc ~lift X'],
-    ['Gondel zum Gipfel', 28, '~lift R112Zc T106 K255 F162yp I173O L136 ! J129cn @vac W243Oc D151M ~lift X'],
-    ['Rösti auf Eis', 21, 'I140Z B134c W211yO @cart ! L143 D212n J115pc K280 ~lift S161Oc F200M X'],
-    ['Die weisse Walze', 36, 'D208Z L131 W240yc I155O K270 @dog ! R112cp J112On ~lift F180Mc I203 ! boss X'],
+    [
+      'Brioche mit Anlauf',
+      23,
+      'B98Z:boost S155yc:stars @arm D164O:stars K205 L114:boost ! F143cp:split ~press J122On:stars @cart W204Mc:roll X',
+    ],
+    [
+      'Ketchup-Kaskade',
+      27,
+      'D205Z F183yc:split | B145O:boost @feed S132cp:stars K260 ! L126:boost J102On:stars ~press T91 W230Mc:roll # X',
+    ],
+    [
+      'Pommes im Freiflug',
+      26,
+      'S160Zc:stars ~press W192yO:split D162:boost B102c:stars ! R117pn:roll @arm F158Oc K245 L119:boost @cart J95M:stars X',
+    ],
+    [
+      'Doppelt mit Chaos',
+      34,
+      'B122Z:boost W213yc:roll @arm S157Op:stars L126:boost ! D169c K285 F163On:split ~press J118Mc:stars B90 ! boss X',
+    ],
+    [
+      'Pistenkater',
+      25,
+      'I190Z:boost J121yc:stars D188O @dog W203cp:roll K235 ! I115:boost L129 R100On:split F181Mc:roll ~lift X',
+    ],
+    [
+      'Gondel zum Gipfel',
+      28,
+      '~lift R112Zc:split T106 K255 F162yp:roll I173O:boost L136:boost ! J129cn:stars @vac W243Oc:split D151M:stars ~lift X',
+    ],
+    [
+      'Rösti auf Eis',
+      21,
+      'I140Z:stars B134c:boost W211yO:split @cart ! L143:boost D212n J115pc:stars K280 ~lift S161Oc:stars F200M:roll X',
+    ],
+    [
+      'Die weisse Walze',
+      36,
+      'D208Z:boost L131:boost W240yc:split I155O K270 @dog ! R112cp:roll J112On:stars ~lift F180Mc:split I203 ! boss X',
+    ],
     [
       'Eintritt für vier Pfoten',
       27,
-      'S152Zc L111 L102 @cart F174yO ! R100pc T89n K235 W230Oc ~wheel J115M X',
+      'S152Zc:stars L111:boost L102:boost @cart F174yO:split ! R100pc:roll T89n K235 W230Oc:split ~wheel J115M:stars X',
     ],
     [
       'Riesenrad rückwärts',
       29,
-      '~wheel J103Zy L131 D145c W212Op K245 ! S174cn @dog F150Oc L119 L113 R118M X',
+      '~wheel J103Zy:stars L131:boost D145c W212Op:roll K245 ! S174cn:stars @dog F150Oc:split L119:boost L113:boost R118M:roll X',
     ],
     [
       'Autoscooter-Attacke',
       29,
-      '@cart F173Zc K265 B123y L117 L122 ! J127Op ~wheel W200cn @cart R108Oc S142M X',
+      '@cart F173Zc:split K265 B123y:boost L117:boost L122:boost ! J127Op:stars ~wheel W200cn:roll @cart R108Oc:split S142M:stars X',
     ],
     [
       'Die letzte Runde',
       38,
-      'B125Z L130 L119 J105yc ~wheel W218Op ! K295 F167cn @cart S178Oc L111 D138M ! boss X',
+      'B125Z:boost L130:boost L119:boost J105yc:stars ~wheel W218Op:roll ! K295 F167cn:split @cart S178Oc:stars L111 D138M ! boss X',
     ],
-    ['Last Boarding', 26, 'B137Z @cart J119yc V154O K220 L119 ! W211cp ~crane F180On B108c R123M X'],
-    ['Handgepäck mit Krallen', 28, 'V143Z F162yc | B126O @bot S154cp ! L142 K255 R111On ~lift J120Mc D160 X'],
-    ['Turbine Nummer neun', 29, 'J114Zc V188y W232Op K230 B108 @dog ! D181c L143 V163n F177Oc @cart S125M X'],
-    ['Gate geschlossen', 36, 'B107Z F186yc ~crane L141 V161O K275 ! J114cp @bot W216On R123Mc B150 ! boss X'],
-    ['Dose an Dose', 29, 'B160Z W223yc ~press F195Op @arm ! L137 J107cn K250 # B146O R120Mc @feed X'],
+    [
+      'Last Boarding',
+      26,
+      'B137Z:boost @cart J119yc:stars V154O:stars K220 L119 ! W211cp:split ~crane F180On:roll B108c:boost R123M:split X',
+    ],
+    [
+      'Handgepäck mit Krallen',
+      28,
+      'V143Z:stars F162yc:split | B126O:boost @bot S154cp:stars ! L142:boost K255 R111On:roll ~lift J120Mc:stars D160 X',
+    ],
+    [
+      'Turbine Nummer neun',
+      29,
+      'J114Zc:stars V188y:boost W232Op:split K230 B108 @dog ! D181c:boost L143 V163n:stars F177Oc:roll @cart S125M:stars X',
+    ],
+    [
+      'Gate geschlossen',
+      36,
+      'B107Z:boost F186yc:split ~crane L141:boost V161O:stars K275 ! J114cp:stars @bot W216On:roll R123Mc:split B150 ! boss X',
+    ],
+    [
+      'Dose an Dose',
+      29,
+      'B160Z:boost W223yc:roll ~press F195Op:split @arm ! L137:boost J107cn:stars K250 # B146O:boost R120Mc:roll @feed X',
+    ],
     [
       'Magnetischer Montag',
       31,
-      '~press F208Zc B128y L151 K240 W237Op ! J129cn @feed B176O ~crane S154Mc | X',
+      '~press F208Zc:split B128y:boost L151 K240 W237Op:roll ! J129cn:stars @feed B176O:boost ~crane S154Mc:stars | X',
     ],
-    ['Unter Hochdruck', 31, 'W220Zy @arm D186c L142 # S174Op K270 ! B152c ~press R107On F178Mc @vac L129 X'],
+    [
+      'Unter Hochdruck',
+      31,
+      'W220Zy:split @arm D186c:boost L142:boost # S174Op:stars K270 ! B152c:boost ~press R107On:roll F178Mc:split @vac L129:boost X',
+    ],
     [
       'Saugstufe Neuntausend',
       39,
-      'B158Z J110yc @vac L138 W230Op ! ~press F209cn B147O K290 @arm S172Mc D134 ! boss X',
+      'B158Z:boost J110yc:stars @vac L138:boost W230Op:roll ! ~press F209cn:split B147O K290 @arm S172Mc:stars D134 ! boss X',
     ],
-    ['Das Sofa schwebt', 31, 'G160Z S152yc P @lara F183Op K260 ! L119 L124 J115cn G145O W208Mc X'],
+    [
+      'Das Sofa schwebt',
+      31,
+      'G160Z:stars S152yc:stars P @lara F183Op:split K260 ! L119:boost L124:boost J115cn:stars G145O:boost W208Mc:split X',
+    ],
     [
       'Die Decke ist der Boden',
       32,
-      'W219Zc G164y L141 J126Op ! P R114cn K280 @feed F198Oc G155M L137 L116 X',
+      'W219Zc:split G164y:stars L141:boost J126Op:stars ! P R114cn:roll K280 @feed F198Oc:split G155M:boost L137:boost L116:boost X',
     ],
     [
       'Sieben Leben zu schnell',
       34,
-      'P J105Zy L137 L123 K255 L111 D190c ! G176O F177cp ~wheel S176On W231Mc B153 X',
+      'P J105Zy:stars L137:boost L123:boost K255 L111:boost D190c ! G176O:stars F177cp:split ~wheel S176On:stars W231Mc:roll B153 X',
     ],
     [
       'Noch sieben Sekunden',
       32,
-      'D188Z W238yc G166O P L148 L128 ! R120cp F205On K300 @feed S170Mc ! boss B140 L136 L119 L105 B184 X',
+      'D188Z:boost W238yc:split G166O:stars P L148:boost L128:boost ! R120cp:roll F205On K300 @feed S170Mc:stars ! boss B140:boost L136:boost L119:boost L105:boost B184 X',
     ],
   ];
   const challenges = [
@@ -213,6 +303,34 @@
     'Dosenpost',
     'Sternentunnel',
   ];
+  // Each pair is the horizontal distance from the landmark and the height above it.
+  const starArcs = {
+    S: [
+      [385, 140],
+      [535, 208],
+      [690, 235],
+    ],
+    J: [
+      [380, 137],
+      [545, 181],
+      [710, 181],
+    ],
+    G: [
+      [250, 196],
+      [420, 305],
+      [590, 350],
+    ],
+    V: [
+      [245, 144],
+      [435, 196],
+      [625, 221],
+    ],
+    dip: [
+      [215, 137],
+      [385, 181],
+      [555, 175],
+    ],
+  };
   const property = {
     vase: ['Vase', 385],
     chair: ['Sessel', 990],
@@ -223,9 +341,9 @@
   };
   const levels = scores.map(([name, par, score], id) => ({
     name,
-    par: par + 5,
+    par: par + (id === 4 ? 12 : 11),
     damageGoal: [5100, 5350, 5500, 5700][id % 4] + (id >> 2) * 95,
-    score,
+    score: Z.withBranch(score, id),
     id,
     world: id >> 2,
     challenge: challenges[id],
@@ -234,16 +352,17 @@
     world: 0,
     id: -1,
     name: 'Pfotenlabor',
-    score: 'D142Z J108cO | # F145yc ! L112 W203Op S163Mn I147c @mouse R103',
+    score:
+      'D142Z:boost J108cO:stars | # F145yc:split ! L112:boost W203Op:roll S163Mn:stars I147c @mouse R103',
     par: 30,
     challenge: ['Loopings', 1],
   };
   const endless = [
-    'D155 F165yc L113 J109 @mouse B123 !',
-    'S135 W215p @bot D139 L118 L109 !',
-    'I164 R102 @dog F166nc T89 ~lift !',
-    'J105 @cart B150 W212y L116 D146 !',
-    'B115 L130 S148 ~press F165pc @arm !',
+    'D155:boost F165yc:split L113 J109:stars @mouse B123 !',
+    'S135:stars W215p:roll @bot D139 L118:boost L109:boost !',
+    'I164:boost R102:split @dog F166nc:roll T89 ~lift !',
+    'J105:stars @cart B150:boost W212y:split L116 D146 !',
+    'B115:boost L130:boost S148:stars ~press F165pc:roll @arm !',
   ];
   class Course extends Z.Track {
     constructor(level, mode) {
@@ -263,6 +382,7 @@
       this.props = 0;
       this.startRail = this.flat(690);
       this.startRail.start = true;
+      this.startRail.accel = 1190;
       this.mark(200, 'Los geht’s!');
       this.trail(this.startRail, '', 4, 0.26, 0.9);
       if (level.score.includes('K') && mode !== 'endless') this.prop(548, 0, 'vase');
@@ -327,6 +447,22 @@
       const kinds = ['plant', 'chair', 'dishes', 'vase', 'tv'];
       const type = name || kinds[(this.level.id + this.props++) % kinds.length];
       this.put('prop', x, y, { name: type, w: type === 'chair' ? 52 : 29, h: type === 'tv' ? 79 : 58 });
+    }
+    booster(rail, fraction, roll = false) {
+      const s = rail.len * fraction;
+      const q = Z.point(rail, s);
+      return this.put('booster', q.x, q.y, { s, rail, roll, angle: Math.atan2(q.ty, q.tx) }, 90);
+    }
+    lanes(action, low, high) {
+      if (action === 'split') this.booster(high, 0.73);
+      if (action === 'split' || action === 'roll') this.booster(low, 0.68, true);
+    }
+    stars(x, type) {
+      // Airborne targets follow the spring, a jump off the lip or the local
+      // gravity field. The original fish trail stays available on the ground.
+      const arc = starArcs[type] || starArcs.dip;
+      const group = { hits: 0 };
+      for (const [dx, height] of arc) this.put('star', x + dx, -height, { group }, 100);
     }
     interchange(height) {
       const { world, id } = this.level,
@@ -418,13 +554,15 @@
       bonus.next = this.flat(325);
     }
     build(score) {
-      for (const token of score.split(' ')) {
+      for (const entry of score.split(' ')) {
+        const [token, action] = entry.split(':');
         const x = this.x,
           type = token[0],
           mat = this.theme.mat;
-        const segment = { x, token, type };
+        const segment = { x, token, type, action };
         this.sections.push(segment);
-        if (type === 'K') this.interchange(Number(token.slice(1)));
+        if (type === 'Y') Z.buildBranch(this, segment);
+        else if (type === 'K') this.interchange(Number(token.slice(1)));
         else if (token === 'X') this.bonusRoom();
         else if (token === '!') {
           const rail = this.flat(625);
@@ -444,16 +582,20 @@
           const r = this.flat(930);
           this.trail(r, '', 3, 0.08, 0.31);
           this.put(type === '@' ? 'enemy' : 'machine', x + 590, 0, { name: token.slice(1) }, 265);
-        } else if (type === '|' || type === '#') {
+        } else if (type === '|') {
+          const table = this.level.id === 1;
+          const floor = this.flat(table ? 1850 : 860);
+          this.mark(x + 42, 'Rolle halten');
+          const strip = this.booster(floor, 465 / floor.len, true);
+          strip.gate = this.box(x + 535, -141, table ? 830 : 170, 59, 'gate');
+          if (table) {
+            this.table = { name: 'tisch', x, y: -605 * 0.84, w: 1850, height: 749 * 0.84 };
+            floor.scene = strip.gate.scene = this.table;
+          }
+        } else if (type === '#') {
           this.flat(860);
-          this.mark(x + 40, type === '|' ? 'Ducken' : 'Dash oder Sprung');
-          this.box(
-            x + 635,
-            type === '|' ? -136 : -61,
-            38,
-            type === '|' ? 109 : 61,
-            type === '|' ? 'gate' : 'light',
-          );
+          this.mark(x + 40, 'Dash oder Sprung');
+          this.box(x + 635, -61, 38, 61, 'light');
         } else if (type === 'P') {
           this.flat(1160);
           this.put('portal', x + 175, 0, { exit: x + 915 });
@@ -464,7 +606,8 @@
           const h = Number(num);
           if (code === 'L') {
             const runUp = this.flat(440);
-            this.put('pad', x + 255, 0, { speed: 1060, rail: runUp });
+            if (action === 'boost') this.booster(runUp, 0.55);
+            else this.put('pad', x + 255, 0, { speed: 1060, rail: runUp });
             const loop = this.loop(this.last, h);
             loop.next = this.flat(470);
             this.mark(x + 25, 'Looping · Tempo!', 0);
@@ -482,8 +625,10 @@
               wall,
             );
             this.mark(x, 'Wandlauf');
-            this.trail(this.flat(1500, 'carpet'), lo, 7, 0.27, 0.74);
+            const low = this.flat(1500, 'carpet');
+            this.trail(low, lo, 7, 0.27, 0.74);
             this.trail(upper, hi, 6);
+            this.lanes(action, low, upper);
           } else if ('FJSR'.includes(code)) {
             const width = 1540 + h,
               fork = this.flat(325);
@@ -535,6 +680,7 @@
               fork.middle = mid;
             }
             this.trail(high, hi, 5, code === 'F' ? 0.25 : 0.43, 0.87);
+            this.lanes(action, lower, high);
             if (lo === 'y' || lo === 'p') this.put('secret', x + 325 + width / 2, h + 50);
             this.mark(
               x + 6,
@@ -564,8 +710,10 @@
               this.mark(x + 95, this.level.world === 6 ? 'Futterrohr' : 'Schneetunnel');
             }
             this.trail(r, lo, 9, 0.1, 0.9);
+            if (action === 'boost') this.booster(r, 0.52);
           }
         }
+        if (action === 'stars') this.stars(x, type);
         segment.end = this.x;
       }
     }

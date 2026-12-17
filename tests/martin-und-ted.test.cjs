@@ -1,12 +1,12 @@
 const assert = require('node:assert/strict')
 global.window = global
 require('../last-boarding/mobility.js')
-for (const file of ['atlas', 'course', 'adventure', 'scenery', 'arcade', 'rooms'])
+for (const file of ['atlas', 'course', 'adventure', 'journeys', 'arenas', 'scenery', 'arcade', 'rooms'])
   require('../martin-und-ted/' + file + '.js')
 const { Mini, Adventure, fresh, worlds, games, point, distance: D, total, percent, count } = MT
 const dt = 1 / 100
-function win(id) {
-  const game = new Mini(id)
+function win(id, world = 0) {
+  const game = new Mini(id, world)
   const { targets, p } = game
   let n = 0
   function select(j) {
@@ -115,7 +115,7 @@ const jumpTo = (q, hold = false) => {
   }
 }
 function interact(q) {
-  go(q)
+  go(q, 8, ['guest', 'friend', 'npc'].includes(q.type) ? 1.55 : 0.27)
   a.act('use')
 }
 function field(id) {
@@ -142,7 +142,35 @@ function field(id) {
   go(m.stops[4])
   a.act('radar')
   assert.equal(count(r, 'secret'), 2)
-  for (const q of m.spots.filter((q) => q.type === 'switch').sort((a, b) => a.n - b.n)) interact(q)
+  for (const q of m.spots.filter((q) => q.type === 'switch').sort((a, b) => a.n - b.n)) {
+    go(q)
+    if (id === 2) a.act('radar')
+    if (id === 3) a.act('dash')
+    if (id === 4) {
+      a.act('jump')
+      run(0.18)
+      a.act('stomp')
+      run(0.3)
+    }
+    if (id === 5) a.act('attack')
+    if (id === 6 && !a.p.hidden) a.act('box')
+    if (id === 7) {
+      a.act('split')
+      go(q)
+    }
+    if (id === 8) {
+      a.act('throw')
+      run(0.53)
+    }
+    if (![4, 8].includes(id)) a.act('use')
+    assert.equal(a.switches, q.n + 1, 'light ' + id)
+    if (id === 3) run(1.1, { x: 0.01 })
+  }
+  if (id === 6) a.act('box')
+  if (id === 7) {
+    a.act('join')
+    run(3)
+  }
   interact(m.spots.find((q) => q.type === 'npc'))
   assert.ok(r.can0 && r.can2 && r.can4 && r.can5)
   const steps = m.pads.slice(0, 6)
@@ -166,7 +194,10 @@ function field(id) {
   assert.ok(r.can1)
   assert.equal(count(r, 'fish'), 100)
   for (const [j, n] of worlds[id].games.entries()) {
-    const trial = win(n)
+    const booth = m.spots.find((q) => q.type === 'mini' && q.n === j)
+    interact(booth)
+    assert.deepEqual(events.at(-1), ['mini', n, j])
+    const trial = win(n, id)
     assert.ok(trial.won)
     a.winMini(j, n)
     a.winMini(j, n)
@@ -253,65 +284,111 @@ function trial(id) {
   }
   assert.ok(a.record.can8, 'trial ' + id + ' ' + JSON.stringify(a.p))
 }
+function until(fn, seconds = 9, u = {}) {
+  for (let i = 0; i < seconds / dt; i++) {
+    if (fn()) return
+    a.tick(dt, u)
+  }
+  assert.ok(fn(), JSON.stringify({ id: a.id, p: a.p, b: a.boss, t: a.timer, route: a.route }))
+}
 function fight(id) {
   const s = a.map.spots.find((q) => q.type === 'boss')
   interact(s)
-  assert.ok(a.boss)
+  assert.ok(a.map.arena && a.boss)
   const b = a.boss
-  for (let i = 0; i < 3; i++) {
-    if (id === 6) {
-      if (!a.p.hidden) a.act('box')
-      go(b, 4, 1.1)
-      for (let j = 0; j < 400 && b.hp === 3 - i; j++) a.tick(dt)
-      assert.equal(b.hp, 2 - i)
-      continue
-    }
-    if (id === 7) {
-      if (!a.ted) {
-        a.act('split')
-        a.act('split')
+  for (let round = 0; round < 3; round++) {
+    assert.equal(b.hp, 3 - round)
+    switch (id) {
+      case 1: {
+        const q = b.hay
+        go(point(q.x * 1.52, q.z * 1.52), 6, 0.45)
+        until(() => b.mode === 'stuck')
+        go(b, 4, 1.3)
+        a.act('attack')
+        break
       }
-      go(a.crate)
-      a.act('use')
-      assert.ok(a.carry)
-    }
-    for (let j = 0; j < 600 && b.phase !== 'Angreifen!'; j++) a.tick(dt)
-    assert.equal(b.phase, 'Angreifen!')
-    if (id === 7) {
-      go(point(b.x, b.z + 4))
-      run(0.146, { z: -1 })
-      a.act('attack')
-      run(0.5)
-    } else {
-      go(b, 3, 1.1)
-      if (id === 1) a.act('attack')
-      if (id === 2 || id === 8) {
+      case 2:
+        if (round === 0) go(point(0, 6.1))
+        else go(point(b.raft.x, -2))
+        jumpTo(b.raft)
+        until(() => b.mode === 'reload')
+        jumpTo(point(b.x, -3))
         a.act('jump')
-        run(0.27)
+        run(0.26)
         a.act('stomp')
-      }
-      if (id === 3) a.act('dash')
-      if (id === 4) {
+        break
+      case 3:
+        while (b.mode === 'snow' && a.boss) {
+          const dir = a.p.x > 0 ? -1 : 1
+          run(0.72, { x: dir, run: true, z: a.p.z < 4 ? 0.55 : 0 })
+          a.act('jump')
+          run(0.54, { x: dir, run: true })
+        }
+        go(b, 4, 1.65)
+        a.act('dash')
+        break
+      case 4:
+        for (const q of a.map.features) go(q, 5, 1.15)
+        assert.equal(b.mode, 'thaw')
+        go(b, 5, 1.1)
         a.act('jump')
-        run(0.21)
+        run(0.22)
         a.act('jump')
         a.act('attack')
-      }
-      if (id === 5) {
+        break
+      case 5:
+        if (round) {
+          until(() => a.p.ground, 3, { jump: true })
+          if (a.p.support?.kind !== 'basalt') jumpTo(a.map.spawn, true)
+        }
+        run(0.15)
+        assert.equal(a.p.support?.kind, 'basalt')
         a.act('jump')
-        run(0.51, { jump: true })
+        run(0.51, { z: -1, jump: true, run: true })
         a.act('attack')
-        run(0.1, { jump: true })
-      }
-      run(0.36)
+        until(() => b.hp < 3 - round, 1, { z: -1, jump: true, run: true })
+        break
+      case 6:
+        a.act('radar')
+        a.act('box')
+        go(b.seal, 6, 1)
+        assert.equal(b.mode, 'blind')
+        go(b, 5, 1.9)
+        break
+      case 7:
+        if (!a.ted) {
+          a.act('split')
+          a.act('split')
+        }
+        go(a.crate)
+        a.act('use')
+        assert.ok(a.carry)
+        go(point(3, 3), 6, 1)
+        until(() => b.mode === 'jam')
+        go(point(0, 1))
+        run(0.14, { z: -1 })
+        a.act('attack')
+        break
+      case 8:
+        until(() => b.mode === 'orbit')
+        go(b, 3, 1)
+        a.act('jump')
+        until(() => b.reached, 1.2)
+        a.act('stomp')
+        break
     }
-    assert.equal(b.hp, 2 - i, 'boss ' + id + ' phase ' + i)
-    if (id === 3) run(0.72, { x: 1 })
+    until(() => b.hp === 2 - round, 1.4)
+    run(0.1)
   }
-  assert.ok(a.record.can9)
+  assert.ok(a.record.can9 && !a.map.room)
 }
 for (let id = 1; id <= 8; id++) {
-  assert.ok(a.enter(id))
+  a.enter(0)
+  const portal = a.map.spots.find((q) => q.type === 'portal' && q.n === id)
+  assert.ok(MT.open(save, id))
+  interact(portal)
+  assert.equal(a.id, id)
+  assert.ok(a.map.props.every((q) => typeof q.kind === 'string'))
   field(id)
   a.enter(id)
   trial(id)
@@ -328,13 +405,15 @@ for (let id = 1; id <= 8; id++) {
   }
   assert.equal(count(a.record, 'can'), 10)
   assert.equal(a.award('can', 9), false)
-  console.log(id, worlds[id].title, '10/10')
+  console.log(id, worlds[id].title, '10 ursprüngliche Dosen')
+  outdoors(id)
+  house(id)
 }
-assert.equal(total(save, 'can'), 80)
+assert.equal(total(save, 'can'), 96)
 assert.equal(total(save, 'fish'), 800)
 assert.equal(total(save, 'cat'), 40)
 assert.equal(total(save, 'relic'), 24)
-assert.equal(percent(save), 100)
+assert.ok(percent(save) < 100)
 for (const id of [2, 4]) {
   a.enter(id)
   const entrance = a.map.spots.find((q) => q.type === 'inside')
@@ -359,7 +438,7 @@ for (const id of [2, 4]) {
   assert.ok(!a.map.room && D(a.p, entrance) < 2)
 }
 const restored = new Adventure(JSON.parse(JSON.stringify(save)))
-assert.equal(percent(restored.save), 100)
+assert.equal(percent(restored.save), percent(save))
 for (const id of worlds.slice(1).map((w) => w.id)) {
   restored.enter(id)
   for (const item of restored.map.items) {
@@ -370,7 +449,328 @@ for (const id of worlds.slice(1).map((w) => w.id)) {
 a.enter(0)
 interact(a.map.spots.find((q) => q.type === 'diana'))
 assert.ok(save.ending)
-assert.equal(save.trained.length, 12)
+function visit(id, type) {
+  a.enter(id)
+  const q = a.map.spots.find((q) => q.type === type)
+  interact(q)
+}
+function house(id) {
+  a.enter(id)
+  const door = a.map.spots.find((q) => q.type === 'inside' && q.room !== 'reef')
+  if (id === 2) {
+    go(point(-20, -8))
+    jumpTo(point(-24, -6))
+    jumpTo(point(-26, -11))
+    a.act('jump')
+    run(0.36)
+    jumpTo(door)
+    assert.ok(a.p.y > 2.5, JSON.stringify(a.p))
+    a.act('use')
+  } else interact(door)
+  assert.equal(a.map.entrance, 'house', 'house ' + id)
+  const m = a.map
+  const prize = m.spots.find((q) => q.type === 'prize' || q.type === 'bonus')
+  if ([1, 3, 4, 8].includes(id)) {
+    for (const q of m.pads) {
+      jumpTo(q)
+      assert.ok(Math.abs(a.p.y - q.y) < 0.2, 'platform ' + id + ' ' + JSON.stringify(a.p))
+    }
+  } else if (id === 2) {
+    for (const q of m.sights) {
+      go(point(q.x, 1))
+      run(0.24, { z: -1 })
+      a.act('throw')
+      run(0.7)
+      assert.ok(q.done, 'porthole')
+    }
+    go(prize)
+  } else if ([5, 6].includes(id)) {
+    const tap = (n) => {
+      const q = m.spots.find((q) => q.type === 'rune' && q.n === n)
+      go(q)
+      if (id === 5) a.act('use')
+      else {
+        a.act('jump')
+        run(0.2)
+        a.act('stomp')
+        run(0.25)
+      }
+    }
+    tap(m.sequence[2])
+    assert.equal(a.rings, 0)
+    for (const n of m.sequence) tap(n)
+    go(prize)
+  } else {
+    go(point(0, 9))
+    run(2.8, { use: true, z: -1 })
+    assert.ok(a.lever)
+    a.act('jump')
+    run(0.36)
+    jumpTo(prize)
+  }
+  a.act('use')
+  assert.ok(a.record.can11, 'house ' + id + ' ' + JSON.stringify(a.p) + ' ' + a.rings)
+  if (m.block) {
+    go(point(5, -5))
+    go(point(5, 13))
+  }
+  interact(m.spots.find((q) => q.type === 'outside'))
+  assert.ok(!a.map.room && D(a.p, door) < 2, 'exit ' + id)
+}
+function outdoors(id) {
+  visit(id, 'friend')
+  const m = a.map,
+    targets = m.targets
+  assert.ok(a.record.portrait1)
+  switch (id) {
+    case 1:
+      interact(m.spots.find((q) => q.type === 'tractor'))
+      assert.ok(a.driving)
+      for (const q of targets) go(q, 5, 1.6)
+      a.act('use')
+      interact(m.spots.find((q) => q.type === 'mill'))
+      assert.ok(a.flight)
+      run(2.5)
+      assert.ok(a.p.y > 7)
+      break
+    case 2:
+      go(point(-20, -8))
+      jumpTo(point(-24, -6))
+      jumpTo(point(-26, -11))
+      a.act('jump')
+      run(0.36)
+      jumpTo(m.job)
+      a.act('use')
+      assert.ok(a.flight, JSON.stringify(a.p))
+      run(2.6)
+      until(() => a.tide < 0.32)
+      a.act('radar')
+      run(0.1)
+      break
+    case 3:
+      interact(m.spots.find((q) => q.type === 'race'))
+      run(18.3)
+      assert.ok(!a.record.can10 && !a.timer)
+      a.act('use')
+      go(targets[0])
+      go(targets[1])
+      a.act('dash')
+      run(0.93, { z: -1 })
+      assert.equal(a.route, 3)
+      go(targets[3])
+      break
+    case 4:
+      go(point(19, 27))
+      go(point(19, 25))
+      run(2.8, { use: true, z: -1 })
+      break
+    case 5:
+      go(point(-21, 28))
+      jumpTo(m.job)
+      if (a.p.ground) jumpTo(m.job)
+      for (let n = 0; n < 400 && !a.record.can10; n++) a.tick(dt, { z: -1, jump: true })
+      break
+    case 6:
+      for (const q of targets) {
+        go(point(q.x, 29))
+        run(0.2, { z: -1 })
+        a.act('radar')
+        a.act('throw')
+        run(0.5)
+      }
+      break
+    case 7:
+      a.act('split')
+      for (const q of targets) interact(q)
+      break
+    case 8:
+      go(point(8, 1))
+      for (const q of m.pads.filter((o) => o.kind === 'moon').slice(0, 7)) {
+        jumpTo(q)
+        assert.ok(Math.abs(q.y - a.p.y) < 0.2, 'moon ' + JSON.stringify(a.p))
+      }
+  }
+  assert.ok(a.record.can10, 'job ' + id + ' ' + a.route + ' ' + JSON.stringify(a.p))
+}
+function vault(id) {
+  a.enter(id)
+  const q = a.map.seal
+  go(q)
+  a.act('radar')
+  if (id === 1) {
+    a.act('dash')
+    run(0.08, { x: 1 })
+    run(1, { x: -0.01 })
+    go(q)
+  }
+  if (id === 2) run(0.8, { use: true })
+  if (id === 3) {
+    a.act('jump')
+    run(0.9, { jump: true })
+  }
+  if (id === 4) a.act('box')
+  if (id === 5 || id === 6) {
+    a.act('split')
+    run(0.1)
+    a.act('join')
+    run(0.1)
+  }
+  if (id === 7) a.act('throw')
+  if (id === 8) {
+    a.act('jump')
+    run(0.2)
+    a.act('stomp')
+  }
+  run(0.4)
+  assert.ok(a.record.seal, 'seal ' + id)
+  a.act('use')
+  assert.ok(a.map.vault && a.record.secret2, 'vault ' + id)
+  const m = a.map
+  go(m.plate)
+  run(1, { x: 1 })
+  assert.ok(a.p.x < 0)
+  go(m.plate)
+  if (id <= 4) a.act('use')
+  else a.act('split')
+  interact(m.spots.find((q) => q.type === 'latch'))
+  assert.ok(a.lever, 'lever ' + id)
+  if (a.ted) {
+    a.act('join')
+    run(2)
+    assert.ok(!a.ted)
+  }
+  interact(m.spots.find((q) => q.type === 'guest'))
+  assert.ok(a.record.can12 && a.record.portrait2)
+  interact(m.spots.find((q) => q.type === 'shortcut'))
+  assert.equal(a.id, (id % 8) + 1)
+}
+for (let id = 1; id <= 8; id++) {
+  vault(id)
+  console.log('World job, building, hidden chamber, shortcut', id)
+}
+for (let id = 1; id <= 8; id++) {
+  visit(id, 'npc')
+  assert.equal(count(a.record, 'can'), 13)
+  assert.ok(a.record.post0)
+}
+assert.equal(save.trained.length, 14)
+assert.equal(MT.found(save), MT.full)
+assert.equal(percent(save), 100)
+const complete = MT.restore(JSON.parse(JSON.stringify(save)))
+assert.equal(percent(complete), 100)
+const legacy = structuredClone(save)
+legacy.version = 1
+legacy.records.forEach((r) => {
+  for (const key of [
+    'can10',
+    'can11',
+    'can12',
+    'secret2',
+    'seal',
+    'pack0',
+    'heart0',
+    'portrait0',
+    'portrait1',
+    'portrait2',
+    'post0',
+  ])
+    delete r[key]
+})
+legacy.records[1].photo = 'data:image/webp;base64,AQ=='
+legacy.trained = legacy.trained.slice(0, 12)
+const migrated = MT.restore(structuredClone(legacy))
+assert.equal(MT.found(migrated), 960)
+assert.equal(migrated.version, 2)
+assert.equal(migrated.records[1].photo, legacy.records[1].photo)
+assert.deepEqual(migrated.records, legacy.records)
+assert.deepEqual(migrated.visited, legacy.visited)
+assert.deepEqual(migrated.badges, legacy.badges)
+assert.deepEqual(MT.restore(JSON.parse(JSON.stringify(migrated))), migrated)
+assert.equal(MT.restore({ version: 1 }), null)
+assert.equal(MT.restore({ version: 99, records: [] }), null)
+delete complete.records[8].post0
+assert.equal(percent(complete), 99)
+const blank = fresh()
+const demo = new Adventure(blank)
+demo.enter(1)
+demo.winMini(0, 10)
+demo.winMini(-1, 10)
+assert.ok(!demo.record.can6)
+assert.ok(!demo.award('can', 13))
+assert.ok(!demo.award('pack', 0))
+Object.assign(demo.p, demo.map.seal)
+demo.act('radar')
+demo.act('dash')
+demo.tick(dt)
+demo.act('use')
+assert.ok(!demo.map.room && !demo.record.seal)
+assert.match(MT.sealHint(demo), /Katzensprint/)
+const flag = demo.map.spots.find((q) => q.type === 'flag')
+Object.assign(demo.p, flag)
+demo.act('use')
+assert.equal(blank.checkpoint.n, flag.n)
+const reload = new Adventure(MT.restore(JSON.parse(JSON.stringify(blank))))
+assert.ok(D(reload.p, flag) < 0.01)
+reload.hp = 1
+// Both contacts belong to the old field. The second cannot hit the newly spawned duo.
+reload.map.foes = [0, 1].map(() => ({ x: flag.x, z: flag.z, ox: flag.x, oz: flag.z, stun: 0 }))
+reload.tick(dt)
+assert.ok(D(reload.p, flag) < 0.01 && reload.hp === reload.maxHp)
+assert.ok(reload.record.secret1)
+reload.enter(1, 'house')
+const ledge = reload.map.pads[2]
+Object.assign(reload.p, point(ledge.x, ledge.z, ledge.y))
+reload.tick(dt)
+for (let i = 0; i < 95; i++) reload.tick(dt, { x: 1, run: true })
+assert.ok(reload.retryTime > 0)
+reload.act('retry')
+assert.ok(D(reload.p, ledge) < 0.01 && reload.p.y === ledge.y)
+for (let id = 1; id <= 8; id++) {
+  const s = MT.restore(structuredClone(legacy))
+  delete s.records[id].can9
+  const sim = new Adventure(s)
+  sim.enter(id)
+  const boss = sim.map.spots.find((q) => q.type === 'boss')
+  const start = () => {
+    Object.assign(sim.p, boss)
+    sim.act('use')
+    assert.ok(sim.boss)
+  }
+  start()
+  sim.act('attack')
+  sim.tick(dt)
+  assert.equal(sim.boss.hp, 3)
+  Object.assign(
+    sim.p,
+    sim.map.spots.find((q) => q.type === 'outside'),
+  )
+  sim.act('use')
+  assert.ok(!sim.boss && !sim.record.can9)
+  start()
+  sim.hp = 1
+  if (id === 4 || id === 7) {
+    for (let i = 0; i < 250 && sim.boss; i++) sim.tick(dt)
+  } else sim.hurt()
+  assert.ok(!sim.map.room && !sim.boss && !sim.record.can9)
+  assert.ok(D(sim.p, boss) < 2)
+  start()
+  assert.equal(sim.boss.hp, 3)
+}
+for (const [id, type] of [
+  [3, 'race'],
+  [7, 'valve'],
+]) {
+  const sim = new Adventure(structuredClone(save))
+  sim.enter(id)
+  const q = sim.map.spots.find((q) => q.type === type)
+  Object.assign(sim.p, point(q.x, q.z, q.y))
+  if (id === 7) sim.act('split')
+  sim.act('use')
+  sim.tick(dt)
+  assert.equal(sim.timer, 0, 'finished ' + type)
+}
+console.log('Migration, checkpoints, failed attempts, completed timers, arena exit and restart OK')
+console.log('100% ·', MT.full, MT.goals)
 // The cat must find the opening even when called from off the centre line.
 a.enter(7)
 const gate = a.map.door
@@ -382,5 +782,7 @@ go(point(gate.x + 4, gate.z + 2.8))
 a.act('join')
 run(5)
 assert.ok(!a.ted, 'return through flap')
-console.log('Finale, all 12 skills, ' + dialogs.size + ' lines, all collectibles and JSON roundtrip passed.')
+console.log(
+  'Finale, all 14 skills, ' + dialogs.size + ' lines, all collectibles and JSON roundtrip passed.',
+)
 if (process.argv.includes('--save')) console.log(JSON.stringify(save))

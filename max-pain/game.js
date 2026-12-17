@@ -5,18 +5,32 @@
     dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   const guns = [
     // name, magazine, reload, cadence, damage, spread, pellets, speed, barrel length
-    ['Pistole', 13, 1.1, 0.23, 37, 0.006, 1, 84, 0.33],
-    ['Doppelpistolen', 26, 1.62, 0.135, 32, 0.021, 1, 82, 0.33],
+    ['Pistole 92', 13, 1.06, 0.192, 38, 0.004, 1, 84, 0.33],
+    ['Doppelpistolen', 26, 1.47, 0.112, 34, 0.014, 1, 82, 0.33],
     ['Revolver', 6, 1.52, 0.43, 84, 0.004, 1, 105, 0.44],
-    ['Schrotflinte', 7, 1.8, 0.68, 22, 0.102, 8, 68, 0.91],
+    ['Pump-Action', 7, 1.8, 0.68, 22, 0.102, 8, 68, 0.91],
     ['Abgesägte', 2, 1.04, 0.28, 21, 0.164, 12, 58, 0.54],
-    ['Maschinenpistole', 30, 1.33, 0.086, 23, 0.036, 1, 89, 0.48],
+    ['Kompakt-MP', 30, 1.33, 0.086, 23, 0.036, 1, 89, 0.48],
     ['Doppel-MP', 60, 2, 0.065, 19, 0.055, 1, 85, 0.46],
-    ['Sturmgewehr', 30, 1.62, 0.116, 34, 0.017, 1, 115, 0.86],
+    ['Sturmgewehr C4', 30, 1.62, 0.116, 34, 0.017, 1, 115, 0.86],
     ['Präzisionsgewehr', 5, 2.05, 0.85, 172, 0.0008, 1, 185, 1.08],
     ['Schweres Automatikgewehr', 60, 2.7, 0.108, 46, 0.037, 1, 110, 0.98],
     ['Granatwerfer', 4, 2.35, 0.78, 140, 0.014, 1, 29, 0.74],
-    ['Burgerwerfer', 8, 1.4, 0.38, 119, 0.025, 1, 38, 0.68],
+    ['Martins Burgerwerfer', 8, 1.4, 0.38, 119, 0.025, 1, 38, 0.68],
+    ['Baseballschläger', 0, 0, 0.5, 90, 0, 0, 0, 1.05],
+    ['Metallrohr', 0, 0, 0.36, 66, 0, 0, 0, 0.86],
+    ['Adler .50', 7, 1.38, 0.31, 81, 0.007, 1, 111, 0.42],
+    ['Zwei Adler', 14, 1.9, 0.184, 77, 0.016, 1, 106, 0.42],
+    ['Trommelflinte', 10, 2.3, 0.235, 17, 0.13, 8, 73, 0.82],
+    ['MP-5 Prisma', 30, 1.39, 0.084, 28, 0.018, 1, 100, 0.69],
+    ['Sturmgewehr K47', 30, 1.97, 0.103, 43, 0.029, 1, 109, 0.94],
+    ['Halbautomat S17', 12, 1.94, 0.29, 88, 0.003, 1, 152, 1.02],
+    ['Granatwerfer G79', 1, 1.27, 0.54, 180, 0.008, 1, 32, 0.69],
+    ['Impulswürfel', 3, 1.1, 0.64, 102, 0.019, 1, 18, 0.17],
+    ['Glutkugel', 3, 1.2, 0.74, 43, 0.014, 1, 17, 0.19],
+    ['Die letzte Bestellung', 2, 1.76, 0.41, 48, 0.15, 12, 64, 0.77],
+    ['Dianas Feierabend', 8, 1.1, 0.29, 105, 0.003, 1, 121, 0.45],
+    ['Teds Dosenwerfer', 6, 1.38, 0.44, 127, 0.014, 1, 21, 0.72],
   ].map(([name, mag, load, gap, damage, spread, pellets, speed, length], id) => ({
     name,
     mag,
@@ -28,8 +42,20 @@
     speed,
     length,
     id,
-    dual: id === 1 || id === 6,
+    dual: [1, 6, 15].includes(id),
+    melee: !mag,
+    thrown: id === 21 || id === 22,
+    blast: [10, 11, 20, 21, 25].includes(id),
+    arc: [10, 20, 21, 22, 25].includes(id),
+    scope: { 8: 4, 17: 1.8, 19: 3 }[id] || 0,
+    chapter: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 99, 0, 1, 2, 7, 8, 4, 5, 9, 6, 2, 3, 99, 99, 99][id],
   }));
+  const rewards = [
+    [11, (s) => s.found.length >= 3],
+    [24, (s) => s.found.includes(6) && s.links.includes(6)],
+    [25, (s) => s.links.length >= 5],
+    [23, (s) => s.found.length >= 10 && s.links.length >= 8],
+  ];
   const roles = {
     W: [68, 2.05, 1.48, 9],
     R: [49, 4.15, 1.02, 7],
@@ -63,10 +89,30 @@
     return lo;
   }
   const delta = (a, b) => ({ x: b.x - a.x, y: b.y - a.y, z: b.z - a.z });
+  const ease = (t) => {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  function diveBlend(p) {
+    switch (p.pose) {
+      case 'fly':
+        return ease(p.poseTime / 0.24);
+      case 'prone':
+      case 'slide':
+        return 1;
+      case 'rise':
+        return 1 - ease(p.poseTime / 0.39);
+      default:
+        return 0;
+    }
+  }
   function hitbox(o) {
-    const low = o.pose === 'prone' || o.pose === 'slide',
-      h = low ? 0.61 : o.duck ? 1.15 : o.kind === 'B' ? 1.48 : 1.86;
-    return { x: o.x, y: o.y, z: o.z, w: low ? 1.1 : 0.75, h, d: low ? 1.1 : 0.75 };
+    const tilt = diveBlend(o);
+    let h = o.duck ? 1.15 : o.kind === 'B' ? 1.48 : o.kind === 'H' ? 2.05 : 1.86;
+    h += (0.68 - h) * tilt;
+    if (o.pose === 'fly') h += 0.39 * tilt * (1 - ease((o.poseTime - 0.48) / 0.224));
+    if (o.pose === 'roll') h -= 0.96 * Math.sin((Math.PI * o.poseTime) / 0.51);
+    return { x: o.x, y: o.y, z: o.z, w: 0.75 + tilt * 0.27, h, d: 0.75 + tilt * 0.27 };
   }
   function trace(blocks, a, d, pad = 0, ignore = null) {
     let t = 1,
@@ -83,6 +129,8 @@
   }
   const inside = (b, x, z, r) =>
     !b.gone &&
+    !b.fixture &&
+    !b.overhead &&
     b.h > 0.15 &&
     b.parent === undefined &&
     Math.abs(x - b.x) < b.w * 0.5 + r &&
@@ -101,7 +149,7 @@
   }
   // MP_FLOW. One reverse breadth-first field per target cell, shared by pursuers.
   function navigation(m, goal) {
-    const paths = m.blocks.filter((b) => !b.unlocked);
+    const paths = m.blocks.filter((b) => !b.unlocked && !b.motor);
     const width = 2 * m.w + 1,
       n = (m.l + 3) * width,
       queue = [],
@@ -168,7 +216,18 @@
     y: Math.sin(pitch),
     z: -Math.cos(yaw) * Math.cos(pitch),
   });
-  const newStats = () => ({ time: 0, kills: 0, shots: 0, hits: 0, dives: 0, air: 0, found: [], best: 0 });
+  const newStats = () => ({
+    time: 0,
+    kills: 0,
+    shots: 0,
+    hits: 0,
+    dives: 0,
+    air: 0,
+    found: [],
+    notes: [],
+    links: [],
+    best: 0,
+  });
   class Game {
     constructor(index, difficulty, emit = () => {}, run = {}, save = null) {
       this.map = build(index);
@@ -200,12 +259,24 @@
         sprint: 0,
         stride: 0,
         ammo: guns.map((w) => [w.mag, w.mag * 4]),
-        owned: guns.filter((w) => w.id <= Math.min(10, index)).map((w) => w.id),
+        owned: [],
+        focus: false,
+        hand: 1,
+        swing: 0,
+        safe: 0,
+        flash: 0,
       });
       this.gait = boardingStride();
-      this.stats = run.stats || newStats();
+      this.stats = structuredClone(run.stats || newStats());
+      this.challenge = run.challenge || '';
+      this.progress = {};
+      this.fires = [];
+      this.warp = 0;
+      this.remainder = 0;
+      this.cameraEnabled = false;
+      this.shotBuffer = 0;
+      this.footage = null;
       this.timed = !!run.timed;
-      if (this.stats.found.length >= 3) p.owned.push(11);
       this.phase = 0;
       this.doorTimers = [0, 0];
       this.elapsed = 0;
@@ -221,6 +292,15 @@
         return {
           ...e,
           id: i,
+          name: {
+            '1/2': 'Kuno, der Abschlepper',
+            '4/3': 'Frau Frost',
+            '5/3': 'DJ Minus',
+            '10/0': 'Direktor Rist',
+            '11/4': 'Bruno, Leiter Küche',
+          }[index + '/' + i],
+          ambush: index === 1 && i === 2,
+          courier: index === 3 && i === 0,
           hp,
           max: hp,
           speed,
@@ -240,19 +320,134 @@
           side: i % 2 ? 1 : -1,
         };
       });
-      if (save) {
-        const { p: player, blocks, ...state } = save.state;
-        Object.assign(this, state);
-        Object.assign(p, player);
-        blocks.forEach((v, i) => Object.assign(this.map.blocks[i], v));
-        this.map.doors.forEach((b, i) => (b.unlocked = i < this.phase));
-      }
+      if (save) this.restore(structuredClone(save.state));
+      this.stats = { ...newStats(), ...this.stats };
+      for (const key of ['notes', 'found', 'links'])
+        if (!Array.isArray(this.stats[key])) this.stats[key] = [];
+      p.ammo = guns.map((w) => {
+        const a = p.ammo?.[w.id];
+        return Array.isArray(a) && a.length === 2 && a.every(Number.isFinite) ? a : [w.mag, w.mag * 4];
+      });
+      const owned = new Set([...p.owned, ...guns.filter((w) => w.chapter <= index).map((w) => w.id)]);
+      for (const [id, test] of rewards) if (test(this.stats)) owned.add(id);
+      p.owned = [...owned].filter((id) => guns[id]);
+      if (this.challenge === 'twins') p.owned = [0, 1];
+      if (!p.owned.includes(p.gun)) p.gun = p.owned[0];
       if (this.stats.found.includes(index)) this.map.items[3].gone = true;
+      if (this.challenge === 'dry') p.med = 0;
+      this.syncScenery();
+      if (save) {
+        // A stepped wall can strand an old, non-overlapping position on the
+        // locked side. Restrict migration to the region reached from spawn.
+        const reachable = save.state.edition === 3 ? null : navigation(this.map, { x: 0, z: -1 });
+        for (const body of [p, ...this.enemies]) {
+          const m = this.map,
+            r = body === p ? 0.39 : 0.36;
+          const needsPath = reachable && (body === p || body.zone < this.phase);
+          const connected = (x, z) => !needsPath || reachable.next[reachable.cell(x, z)] >= 0;
+          if (body.hp <= 0 || (walk(m.blocks, body.x, body.z, r) && connected(body.x, body.z))) continue;
+          // Find the closest free point if a newly added prop overlaps an old save.
+          let best = Infinity,
+            clear;
+          for (let x = -m.w + 1; x < m.w; x++)
+            for (let z = -m.l + 1; z <= 1; z++) {
+              if (body === p && ((this.phase < 2 && z <= -m.b) || (!this.phase && z <= -m.a))) continue;
+              const d = Math.hypot(x - body.x, z - body.z);
+              if (d < best && connected(x, z) && walk(m.blocks, x, z, r)) {
+                best = d;
+                clear = { x, z, y: m.height(z) };
+              }
+            }
+          if (clear) Object.assign(body, clear);
+        }
+      }
+      this.initialStats = save?.state.initialStats || structuredClone(this.stats);
+    }
+    restore(state) {
+      const m = this.map;
+      for (const key of [
+        'stats',
+        'phase',
+        'timed',
+        'elapsed',
+        'sim',
+        'trigger',
+        'shots',
+        'marks',
+        'doorTimers',
+        'progress',
+        'fires',
+        'warp',
+        'challenge',
+        'remainder',
+      ])
+        if (state[key] !== undefined) this[key] = state[key];
+      Object.assign(this.p, state.p);
+      state.enemies.forEach((e, i) => Object.assign(this.enemies[i], e));
+      state.blocks.forEach((v, i) => {
+        const b = m.blocks[i];
+        if (!b || (b.trainZ !== undefined && !state.edition)) return;
+        // Keep the new building, mount and doorway coordinates when loading
+        // older editions. Only objects that could actually move keep a pose.
+        if (state.edition === 3) Object.assign(b, v);
+        else {
+          const { x, y, z, h, ...flags } = v;
+          Object.assign(b, flags);
+          if (b.tip) b.h = h;
+          if (
+            ['box', 'tyre', 'bin'].includes(b.kind) &&
+            walk(
+              m.blocks.filter((o) => o !== b),
+              x,
+              z,
+              Math.max(b.w, b.d) / 2,
+            )
+          )
+            Object.assign(b, { x, z, y: m.height(z) });
+          if (b.fall !== undefined && b.parent !== undefined) b.y = y ?? m.height(b.z);
+        }
+      });
+      m.doors.forEach((b, i) => (b.unlocked = i < this.phase && !this.arriving));
+      if (!state.edition) {
+        // Historical saves have neither case notes nor moving fixtures.
+        this.stats.notes = Array.from({ length: this.phase }, (_, i) => this.index + '.' + i);
+        this.stats.links = [];
+        if (this.phase) {
+          this.progress.trainAt = this.sim - 4;
+          this.progress.legacy = true;
+        }
+        if (this.phase === 2) this.progress.chased = true;
+        if (this.stats.found.includes(this.index)) this.stats.notes.push(this.index + '.3');
+        if (this.phase && this.index === 3) this.progress.gapOpen = true;
+        if (this.index === 0 && this.enemies[0].z > -24) {
+          // Old flats had a guard in the bedroom, keep the bedroom safe.
+          Object.assign(this.enemies[0], { x: -5, z: -26 });
+        }
+        this.p.y = m.height(this.p.z);
+        for (const e of this.enemies) e.y = m.height(e.z);
+      }
     }
     snapshot() {
       const { index, difficulty, p, stats, timed, phase, elapsed, sim, trigger, enemies, shots, marks } =
         this;
-      const blocks = this.map.blocks.map(({ hp, gone, x, z }) => ({ hp, gone, x, z }));
+      const blocks = this.map.blocks.map(
+        ({ hp, gone, x, y, z, tip, fall, leak, broken, on, alarm, used, h, aperture }) => ({
+          aperture,
+          hp,
+          gone,
+          x,
+          y,
+          z,
+          tip,
+          fall,
+          leak,
+          broken,
+          on,
+          alarm,
+          used,
+          h,
+        }),
+      );
       return JSON.parse(
         JSON.stringify({
           version: 1,
@@ -260,6 +455,13 @@
           difficulty,
           date: Date.now(),
           state: {
+            edition: 3,
+            progress: this.progress,
+            fires: this.fires,
+            warp: this.warp,
+            challenge: this.challenge,
+            initialStats: this.initialStats,
+            remainder: this.remainder,
             p,
             stats,
             timed,
@@ -277,78 +479,284 @@
       );
     }
     get active() {
+      if (this.ending || (this.index === 0 && this.phase < 2) || this.arriving) return [];
       return this.enemies.filter((e) => e.hp > 0 && e.zone < this.phase);
     }
+    get arriving() {
+      return this.index === 3 && this.phase > 0 && this.sim - this.progress.trainAt < 2.6;
+    }
+    has(n) {
+      return this.stats.notes.includes(this.index + '.' + n);
+    }
+    get linked() {
+      return this.stats.links.includes(this.index);
+    }
+    collect(n) {
+      if (this.has(n)) return;
+      const key = this.index + '.' + n;
+      this.stats.notes.push(key);
+      this.emit('evidence', key);
+      this.p.energy = Math.min(100, this.p.energy + 12);
+    }
+    reward() {
+      if (this.challenge === 'twins') return;
+      for (const [id, test] of rewards)
+        if (test(this.stats) && !this.p.owned.includes(id)) {
+          this.p.owned.push(id);
+          this.equip(id);
+          this.emit('hint', 'Geheimwaffe · ' + guns[id].name);
+        }
+    }
+    compare(a, b) {
+      const lead = chapters[this.index].lead;
+      if (
+        this.linked ||
+        a === b ||
+        !this.has(a) ||
+        !this.has(b) ||
+        ![a, b].includes(4) ||
+        ![a, b].includes(lead.pair)
+      )
+        return false;
+      this.stats.links.push(this.index);
+      if (this.map.shutter) this.map.shutter.gone = true;
+      this.emit('link', this.index);
+      this.p.energy = 100;
+      this.emit('sound', 'keys');
+      if (this.index === 11)
+        for (const e of this.active)
+          if (e.kind === 'B') {
+            e.hp = 0;
+            this.burst(e, 'spark', 14);
+          }
+      if (this.index === 8)
+        for (const e of this.active) {
+          e.hot = false;
+          e.wait = 4;
+          e.search = null;
+        }
+      this.reward();
+      this.emit('checkpoint');
+      return true;
+    }
+    // Combat only locks selected actions. Clues, lift and escape routes remain usable under fire.
+    get blocked() {
+      if (!this.active.length || this.linked) return false;
+      const locks = [[], [2], [2], [], [], [2], [], [1], [2], [1], [1], [2]];
+      return locks[this.index].includes(this.phase);
+    }
+    get required() {
+      const f = this.progress;
+      if (this.phase === 1 && !f.legacy) {
+        if (this.index === 0 && !this.has(4) && !this.has(5)) return 4;
+        if (this.index === 2 && !this.has(4)) return 4;
+        if (this.index === 6 && !this.has(4)) return 4;
+      }
+      return this.phase;
+    }
+    get target() {
+      const m = this.map;
+      if (this.arriving) return m.doors[0];
+      if (this.index === 3 && this.phase === 1 && !this.progress.chased)
+        return this.progress.gapOpen ? { x: 0, z: -26 } : m.carriage.gap;
+      return m.items[this.required];
+    }
     get objective() {
-      return this.active.length
-        ? 'Deckung suchen · ' + this.active.length + ' Gegner'
-        : chapters[this.index].goals[this.phase] || '';
+      const c = chapters[this.index],
+        f = this.progress;
+      if (this.ending) return 'Spur gesichert';
+      if (this.arriving) return 'Zug fährt ein · hinter der Glastür warten';
+      if (this.index === 3 && this.phase === 1 && !f.chased)
+        return this.enemies[0].hp > 0
+          ? 'Dem Kurier durch den Wagen folgen'
+          : 'Durch den Wagen zur hinteren Tür';
+      if (this.index === 0 && this.required === 4) return 'Ted befragen oder Wachsspur sichern';
+      if (this.index === 6 && this.required === 4)
+        return f.observed ? 'Standbild an der Kamera sichern' : 'Überwachungskamera beobachten';
+      if (this.index === 6 && this.phase === 2 && !this.linked)
+        return f.escape > 0
+          ? 'Flucht zur Reifenspur · Tor schliesst in ' + Math.ceil(f.escape) + ' s'
+          : 'Tor zu · seitlich ausweichen oder Spuren verbinden';
+      if (f.waiting)
+        return (
+          (this.index === 10 ? 'Sende Beweise' : 'Höre den Funk ab') + ' · ' + Math.ceil(f.waiting) + ' s'
+        );
+      if (this.blocked) return this.active.length + ' Gegner · kämpfen oder Spuren verbinden';
+      return c.cards[this.required];
     }
     get nearest() {
       const p = this.p,
         m = this.map;
-      return [m.items[3], m.items[this.phase]].find(
-        (b) =>
-          b &&
-          !b.gone &&
-          Math.hypot(
-            Math.max(0, Math.abs(b.x - p.x) - b.w * 0.5),
-            Math.max(0, Math.abs(b.z - p.z) - b.d * 0.5),
-          ) < 1.95 &&
-          !trace(m.blocks, { x: p.x, y: p.y + 1, z: p.z }, { x: b.x - p.x, y: 0, z: b.z - p.z }, 0, b).target,
-      );
+      const options = m.items.filter((b) => b.clue === this.phase || (b.clue >= 3 && !this.has(b.clue)));
+      if (m.roomDoor && !m.roomDoor.gone) options.push(m.roomDoor);
+      if (this.phase === 2 && m.elevator) options.push(m.elevator);
+      if (this.phase === 2 && m.event === 'lift') options.push(m.items[1]);
+      for (const b of m.blocks) {
+        if (
+          (b.kind === 'radio' && (b.clue === undefined || this.has(b.clue))) ||
+          (b.kind === 'vending' && !b.used) ||
+          (b.kind === 'gate' && b.unlocked && !b.gone)
+        )
+          options.push(b);
+      }
+      const range = (b) =>
+        Math.hypot(
+          Math.max(0, Math.abs(b.x - p.x) - b.w * 0.5),
+          Math.max(0, Math.abs(b.z - p.z) - b.d * 0.5),
+        );
+      return options
+        .filter(
+          (b) =>
+            !b.gone &&
+            range(b) < 1.95 &&
+            !trace(
+              m.blocks,
+              { x: p.x, y: p.y + 1.15, z: p.z },
+              { x: b.x - p.x, y: b.y + Math.min(1.2, b.h * 0.7) - p.y - 1.15, z: b.z - p.z },
+              0,
+              b,
+            ).target,
+        )
+        .sort((a, b) => range(a) - range(b))[0];
+    }
+    actionName(b) {
+      if (b.kind === 'lift' && this.phase === 2) return 'Aufzug nehmen';
+      if (b.kind === 'vending') return 'Espresso ziehen';
+      if (b.kind === 'radio' && (b.clue === undefined || this.has(b.clue)))
+        return b.on ? 'Radio ausschalten' : 'Radio einschalten';
+      if (b.kind === 'room') return 'Zimmertür öffnen';
+      if (b.kind === 'gate') return 'Tür öffnen';
+      return chapters[this.index].cards[b.clue];
     }
     say(i) {
       this.emit('line', chapters[this.index].lines[i]);
     }
     use() {
       const b = this.nearest,
-        p = this.p;
-      if (this.ending) return;
-      if (this.map.event === 'lift' && this.phase === 2 && dist(p, this.map.items[1]) < 2.56) {
-        const z = -this.map.b - 6.65;
-        if (walk(this.map.blocks, this.map.h, z)) {
-          p.x = this.map.h;
-          p.z = z;
-          p.y = this.map.height(z);
-          p.vx = p.vz = 0;
+        p = this.p,
+        m = this.map,
+        f = this.progress;
+      if (this.ending || f.waiting) return;
+      if (!b) return this.emit('hint', this.objective);
+      if (b.kind === 'room') {
+        b.gone = true;
+        this.nav = null;
+        this.emit('sound', 'hinge');
+        this.noise(8, b);
+        return;
+      }
+      if (b.kind === 'gate') return this.openDoor(m.doors.indexOf(b));
+      if (b.kind === 'lift' && this.phase === 2) {
+        if (m.elevator && !this.linked)
+          return this.emit('hint', 'Schlüsselbrett und Gästebuch in der Akte vergleichen');
+        const z = -m.b - 6.65,
+          x = m.elevator ? 7 : m.h;
+        if (walk(m.blocks, x, z)) {
+          Object.assign(p, { x, z, y: m.height(z), vx: 0, vz: 0, safe: 0.55 });
+          this.pose('walk');
           this.emit('sound', 'bell');
-          this.emit('hint', 'Revision · Konferenzetage');
+          this.emit('hint', m.elevator ? 'Edelweiss · Dachterrasse' : 'Revision · Konferenzetage');
           return;
         }
       }
-      if (!b) return this.emit('hint', this.objective);
-      if (b.clue === 3) {
-        this.stats.found.push(this.index);
-        b.gone = true;
-        this.say(6);
-        this.emit('secret', this.index);
-        if (this.stats.found.length === 3) {
-          p.owned.push(11);
-          this.equip(11);
-          this.emit('hint', 'Geheimwaffe · Burgerwerfer');
-        } else {
-          p.med++;
-          this.emit('hint', 'Geheimnis · ' + chapters[this.index].secret + '   +1 ✚');
+      if (b.kind === 'vending') {
+        b.used = true;
+        if (this.challenge === 'dry') {
+          p.energy = 100;
+          this.emit('sound', 'cup');
+          return this.emit('hint', 'Schwarzer Kaffee · Zeitlupe aufgefüllt');
         }
+        p.med++;
+        this.emit('sound', 'cup');
+        this.emit('hint', 'Doppelter Espresso · +1');
         return;
       }
-      if (this.active.length) return this.emit('hint', this.objective);
+      if (b.kind === 'radio') {
+        b.on = !b.on;
+        this.emit('sound', 'switch');
+        if (b.on) this.noise(19, b);
+        if (b.clue === undefined || this.has(b.clue)) return;
+      }
+      if (b.clue >= 3) {
+        if (b.clue === 4 && m.event === 'belt' && this.phase < 2)
+          return this.emit('hint', 'Zuerst das Förderband starten');
+        if (b.clue === 4 && m.event === 'van' && !f.observed)
+          return this.emit('hint', 'Kamera zwei Sekunden im Blick halten');
+        this.collect(b.clue);
+        if (b.clue === 3) {
+          this.stats.found.push(this.index);
+          b.gone = true;
+          this.say(6);
+          this.emit('secret', this.index);
+          if (this.challenge !== 'dry') p.med++;
+          this.emit(
+            'hint',
+            'Geheimnis · ' + chapters[this.index].secret + (this.challenge === 'dry' ? '' : '   +1 ✚'),
+          );
+        } else {
+          this.emit('line', chapters[this.index].notes[b.clue]);
+          this.emit('sound', b.kind === 'ted' ? 'mrr' : b.kind === 'pc' ? 'keys' : 'paper');
+          this.emit('hint', 'Neue Spur · in der Fallakte vergleichen');
+        }
+        this.reward();
+        this.emit('checkpoint');
+        return;
+      }
+      if (
+        this.blocked ||
+        this.required !== this.phase ||
+        this.arriving ||
+        (this.index === 3 && this.phase === 1 && !f.chased)
+      )
+        return this.emit('hint', this.objective);
+      if (
+        (this.index === 10 && this.phase === 2) ||
+        (this.index === 5 && this.phase === 1 && !this.linked)
+      ) {
+        f.waiting = this.linked ? 1 : 3;
+        this.emit('sound', 'relay');
+        this.emit('hint', 'In Reichweite bleiben');
+        return;
+      }
+      this.advance();
+    }
+    advance() {
+      const p = this.p,
+        m = this.map;
+      this.collect(this.phase);
       this.say(3 + this.phase);
-      this.emit('sound', 'door');
+      if (Pain.recordings[this.index] === this.phase) this.emit('message', this.index);
+      const used = m.items[this.phase];
+      if (used.style) this.doorSound(used);
+      else if (used.kind === 'phone') this.emit('sound', 'bell');
+      else if (used.kind === 'track') this.emit('sound', 'paper');
+      else this.emit('sound', 'switch');
       if (this.phase === 2) {
         this.ending = 0.001;
+        this.footage = null;
         return;
       }
       this.phase++;
       if (this.phase === 2) {
         this.trigger = this.sim;
-        p.hp = Math.min(100, p.hp + 26);
-        p.med++;
+        if (this.challenge !== 'dry') {
+          p.hp = Math.min(100, p.hp + 26);
+          p.med++;
+        }
         p.ammo[p.gun][1] += guns[p.gun].mag * 2;
-        this.emit('event', this.map.event);
+        this.emit('event', m.event);
+        if (m.balcony) m.balcony.gone = true;
+        if (m.shutter) {
+          this.progress.escape = 12;
+          // The second van follows the upper lane to the loading bay.
+          this.progress.departure = this.sim;
+        }
+        if (m.event === 'dream') this.warp = 2.65;
       }
-      this.openDoor(this.phase - 1);
+      if (this.index === 3 && this.phase === 1) {
+        this.progress.trainAt = this.sim;
+        this.emit('sound', 'pass');
+      } else this.openDoor(this.phase - 1);
       this.emit('checkpoint');
     }
     openDoor(i) {
@@ -356,19 +764,55 @@
       this.map.doors[i].gone = true;
       this.doorTimers[i] = 3.8;
       this.nav = null;
-      this.emit('sound', 'slide');
+      this.doorSound(this.map.doors[i]);
+    }
+    doorSound(b) {
+      const cue = {
+        roller: 'roller',
+        splinter: 'hinge',
+        room: 'hinge',
+        oak: 'hinge',
+        velvet: 'hinge',
+        swing: 'swing',
+        fire: 'latch',
+        ice: 'frost',
+        cold: 'frost',
+        vault: 'latch',
+        lift: 'lift',
+      }[b.style];
+      this.emit('sound', cue || 'slide');
+    }
+    // Door travel uses simulated time, including slow motion, reloads and
+    // the last seconds before the next chapter.
+    animateDoors(dt) {
+      for (const d of this.map.passages) {
+        const active =
+          d.gone ||
+          (d === this.map.items[2] && this.ending) ||
+          (d.kind === 'vault' && this.phase === 2) ||
+          (d.kind === 'lift' &&
+            this.phase === 2 &&
+            (!this.map.elevator || this.linked) &&
+            dist(d, this.p) < 2.35);
+        const speed = d.style === 'roller' ? 1.38 : d.style === 'vault' ? 1.65 : 3.48;
+        d.aperture = clamp(d.aperture + (active ? 1 : -1) * dt * speed, 0, 1);
+      }
     }
     // MP_AUTODOOR. Once unlocked, the sensor admits the player and pursuing
     // guards from either side, never closing across a body or an ongoing dive.
     sensors(dt) {
       for (let i = 0; i < this.phase; i++) {
+        if (i === 0 && this.arriving) continue;
         const door = this.map.doors[i];
-        const near = (o) => Math.abs(o.z - door.z) < 2.85 && Math.abs(o.x - door.x) < 3.74;
+        const near = (o) =>
+          Math.abs(o.z - door.z) < (door.style === 'roller' ? 4.5 : 2.85) &&
+          Math.abs(o.x - door.x) < door.w / 2 + 1.15;
         if (near(this.p) || this.enemies.some((e) => e.hp > 0 && e.zone < this.phase && near(e))) {
           if (!door.gone) this.openDoor(i);
           this.doorTimers[i] = 2;
         } else if (door.gone && (this.doorTimers[i] -= dt) <= 0) {
           door.gone = false;
+          if (dist(this.p, door) < 9) this.emit('sound', 'clunk');
           this.nav = null;
         }
       }
@@ -377,6 +821,8 @@
       const p = this.p;
       if (!p.owned.includes(id) || id === p.gun) return;
       p.gun = id;
+      p.focus = false;
+      p.swing = p.flash = 0;
       p.swap = 0.32;
       p.reload = 0;
       this.emit('switch', id);
@@ -391,12 +837,17 @@
         a = p.ammo[p.gun],
         w = guns[p.gun];
       if (!p.reload && a[1] > 0 && a[0] < w.mag) {
+        if (w.id === 24 && !this.progress.dianaLoad) {
+          this.progress.dianaLoad = true;
+          this.emit('line', 'Diana|Noch ein Magazin? Martin, du wolltest nur kurz etwas essen.');
+        }
         p.reload = w.load;
         this.emit('sound', 'clunk');
       }
     }
     heal() {
       const p = this.p;
+      if (this.challenge === 'dry') return this.emit('hint', 'Schwarzer Kaffee · keine Heilung');
       if (p.med && p.hp < 100) {
         p.hp = Math.min(100, p.hp + 54);
         p.med--;
@@ -406,7 +857,9 @@
     // MP_DIVE. The velocity is in world space. Camera and arms remain independent.
     dive(side, forward, roll = false) {
       const p = this.p;
-      if (p.pose === 'prone') {
+      if (this.ending) return;
+      this.footage = null;
+      if (p.pose === 'prone' || p.pose === 'slide') {
         this.pose('rise');
         return;
       }
@@ -417,11 +870,16 @@
       p.vz = -Math.cos(angle) * (roll ? 6.4 : 8.3);
       p.diveYaw = angle;
       p.duck = false;
+      p.focus = false;
+      p.sprint = 0;
+      if (roll) p.safe = 0.51;
       this.pose(roll ? 'roll' : 'fly');
       if (!roll) this.stats.dives++;
       this.emit('sound', 'cloth');
     }
     pose(k) {
+      if (k === 'rise') this.p.safe = 0.39;
+      if (k === 'prone' || k === 'rise') this.p.vx = this.p.vz = 0;
       this.p.pose = k;
       this.p.poseTime = 0;
     }
@@ -453,14 +911,15 @@
           this.noise(sprint ? 12 : 5);
         }
       } else if (p.pose === 'prone') {
-        if (t > 1.8 || (t > 0.22 && Math.hypot(a, b) > 0.1)) this.pose('rise');
+        if ((t > 1.8 && !input.fire) || (t > 0.16 && Math.hypot(a, b) > 0.1)) this.pose('rise');
       } else if (p.pose === 'rise') {
         if (t > 0.39) {
           this.pose('walk');
           p.vx = p.vz = 0;
         }
       } else {
-        const flags = move(blocks, p, p.vx * dt, p.vz * dt, 0.42);
+        const flags = move(blocks, p, p.vx * dt, p.vz * dt);
+        if (flags && Math.hypot(p.vx, p.vz) > 2) this.noise(7);
         if (flags & 1) p.vx = 0;
         if (flags & 2) p.vz = 0;
         if (p.pose === 'fly') {
@@ -474,10 +933,15 @@
           p.vx *= Math.exp(-dt * 8);
           p.vz *= Math.exp(-dt * 8);
           if (t > 0.3) this.pose('prone');
-        } else if (t > 0.51) this.pose('rise');
+        } else if (t >= 0.51) {
+          // A full roll already finishes upright. Entering the prone rise here
+          // would snap the model to the floor and lock movement a second time.
+          this.pose('walk');
+          p.vx = p.vz = 0;
+        }
       }
       p.y = height(p.z) + lift;
-      for (const k of ['swap', 'cool', 'hurt', 'kick']) p[k] = Math.max(0, p[k] - dt);
+      for (const k of ['swap', 'cool', 'hurt', 'kick', 'swing', 'safe']) p[k] = Math.max(0, p[k] - dt);
       if (p.reload) {
         p.reload = Math.max(0, p.reload - dt);
         if (!p.reload) {
@@ -488,15 +952,54 @@
           this.emit('sound', 'relay');
         }
       }
-      if (input.fire && !p.cool && !p.reload && !p.swap && p.pose !== 'roll') this.fire();
+      if ((input.fire || this.shotBuffer > 0) && !p.cool && !p.reload && !p.swap && p.pose !== 'roll') {
+        this.fire();
+        this.shotBuffer = 0;
+      }
+      this.shotBuffer = Math.max(0, this.shotBuffer - dt);
     }
-    noise(range) {
-      for (const e of this.active) if (dist(e, this.p) < range) e.hot = true;
+    noise(range, origin = this.p) {
+      for (const e of this.active)
+        if (!e.hot && dist(e, origin) < range) {
+          e.search = { x: origin.x, z: origin.z, until: this.sim + 5 };
+          e.think = 0;
+        }
+    }
+    melee(w) {
+      const p = this.p,
+        range = w.length + 1.32;
+      p.cool = p.swing = w.gap;
+      p.hand *= -1;
+      this.stats.shots++;
+      this.emit('sound', 'cloth');
+      this.noise(8);
+      const a = { x: p.x, y: p.y + hitbox(p).h * 0.6, z: p.z };
+      // A short fan of swept rays. Cover intercepts the swing like a projectile.
+      let best;
+      for (const offset of [0, -0.21, 0.21, -0.42, 0.42]) {
+        const v = vector(p.yaw + offset, p.pitch),
+          d = { x: v.x * range, y: v.y * range, z: v.z * range };
+        let { target, t } = trace(this.map.blocks, a, d);
+        for (const e of this.active) {
+          const u = segment(a, d, hitbox(e), 0.08);
+          if (u < t) {
+            t = u;
+            target = e;
+          }
+        }
+        if (target && (!best || t < best.t))
+          best = { target, t, point: { x: a.x + d.x * t, y: a.y + d.y * t, z: a.z + d.z * t } };
+      }
+      if (!best) return;
+      this.emit('sound', w.id === 12 ? 'wood2' : 'clink');
+      if (best.target.zone !== undefined) this.damage(best.target, w.damage, best.point);
+      else this.impact(best.target, best.point);
     }
     fire() {
       const p = this.p,
         w = guns[p.gun],
         a = p.ammo[p.gun];
+      if (w.melee) return this.melee(w);
       if (!a[0]) {
         if (a[1]) this.reload();
         else {
@@ -514,12 +1017,26 @@
       }
       a[0]--;
       p.cool = w.gap;
-      p.kick = 0.12;
+      p.kick = [2, 14, 15, 23, 24].includes(w.id) ? 0.19 : 0.12;
+      p.flash = w.thrown ? 0 : 0.065;
+      p.swing = w.thrown ? w.gap : 0;
+      if (w.id === 23) this.warp = 1.65;
+      if (w.id === 25) this.warp = Math.max(this.warp, 0.82);
+      if (w.id === 24 && !this.progress.dianaShot) {
+        this.progress.dianaShot = true;
+        this.emit('line', 'Diana|Lass eine Patrone übrig. Für den Wecker morgen früh.');
+      }
       this.stats.shots++;
-      if (p.pose === 'fly') this.stats.air++;
+      if (p.pose === 'fly') {
+        this.stats.air++;
+        if (w.id === 24 && !this.progress.dianaFlight) {
+          this.progress.dianaFlight = true;
+          this.emit('line', 'Diana|Ich sagte Feierabend. Von einem Abflug war nie die Rede.');
+        }
+      }
       this.noise(35);
       this.emit('bang', w.id);
-      const side = w.dual && a[0] % 2 ? -1 : 1;
+      const side = (p.hand = w.dual && a[0] % 2 ? -1 : 1);
       const from = {
         x: p.x + 0.22 * side * Math.cos(p.yaw),
         y: p.y + hitbox(p).h * 0.76,
@@ -529,23 +1046,35 @@
         f = vector(p.yaw, p.pitch),
         ray = { x: f.x * 90, y: f.y * 90, z: f.z * 90 };
       let u = trace(this.map.blocks, eye, ray).t;
-      for (const e of this.enemies) if (e.hp > 0) u = Math.min(u, segment(eye, ray, hitbox(e)));
+      for (const e of this.enemies)
+        if (e.hp > 0 && !(e.ambush && !e.hot)) u = Math.min(u, segment(eye, ray, hitbox(e)));
       const aim = delta(from, { x: eye.x + ray.x * u, y: eye.y + ray.y * u, z: eye.z + ray.z * u });
+      // If the camera is behind cover, never turn the barrel back through Martin.
+      if (aim.x * f.x + aim.y * f.y + aim.z * f.z < 0.08) Object.assign(aim, f);
       const length = Math.hypot(aim.x, aim.y, aim.z) || 1;
       for (let i = 0; i < w.pellets; i++) {
-        const vel = (v) => (v / length + (Math.random() - 0.5) * w.spread * (p.duck ? 0.6 : 1)) * w.speed;
+        const vel = (v) =>
+          (v / length + (Math.random() - 0.5) * w.spread * (p.focus ? 0.33 : p.duck ? 0.6 : 1)) * w.speed;
         this.shots.push({
           ...from,
           vx: vel(aim.x),
-          vy: vel(aim.y) + (w.id === 10 ? 1.9 : 0),
+          vy: vel(aim.y) + (w.arc ? Math.min(4, (4.905 * length) / w.speed) : 0),
           vz: vel(aim.z),
           gun: w.id,
           life: 3,
           damage: w.damage,
         });
       }
-      this.burst(from, 'shell', 1);
-      this.burst({ ...from, x: from.x + f.x * 0.65, z: from.z + f.z * 0.65 }, 'flash', 1);
+      if (!w.thrown) {
+        this.burst(from, 'shell', 1);
+        const shell = this.effects.at(-1);
+        shell.vx = 2.4 * side * Math.cos(p.yaw);
+        shell.vz = 2.4 * side * Math.sin(p.yaw);
+        shell.vy = 2.5;
+        shell.life = shell.max = 1.4;
+        // The rig draws the flash at the moving muzzle, including when
+        // Martin rotates away from the direction of a sideways dive.
+      }
     }
     burst(point, kind, n) {
       for (let i = 0; i < n; i++) {
@@ -568,6 +1097,9 @@
       if (e.hp <= 0) return;
       e.hp -= amount;
       e.hurt = 0.22;
+      e.reaction = point.y > e.y + 1.48 ? 'head' : point.y < e.y + 0.73 ? 'leg' : 'body';
+      e.lean = Math.sign(point.x - e.x) || e.side;
+      e.search = null;
       e.hot = true;
       this.stats.hits++;
       this.emit('hit');
@@ -575,15 +1107,48 @@
       this.burst(point, 'dust', 5);
       if (e.hp <= 0) {
         this.stats.kills++;
+        if (e.name) this.emit('line', e.name + '|Schreib das als Betriebsunfall auf.');
         this.p.ammo[this.p.gun][1] += Math.ceil(guns[this.p.gun].mag * 0.55);
         if (!this.active.length) {
+          if (
+            this.cameraEnabled &&
+            e.zone < this.phase &&
+            dist(e, this.p) > 2 &&
+            !this.p.focus &&
+            !trace(
+              this.map.blocks,
+              { x: this.p.x, y: this.p.y + 1.3, z: this.p.z },
+              { x: e.x - this.p.x, y: e.y - this.p.y - 0.3, z: e.z - this.p.z },
+            ).target
+          )
+            this.footage = { id: e.id, left: 0.85 };
           this.emit('hint', this.objective);
           this.pendingSave = true;
         }
       }
     }
     impact(b, point) {
-      const glass = ['glass', 'bottle', 'lamp', 'monitor', 'tv'].includes(b.kind);
+      const glass = ['glass', 'window', 'bottle', 'lamp', 'monitor', 'tv'].includes(b.kind);
+      this.noise(glass ? 23 : 13, point);
+      if (['car', 'van'].includes(b.kind) && !(b.alarm > 0)) {
+        b.alarm = 5;
+        this.emit('sound', 'alarm');
+        this.noise(40, b);
+      }
+      if (b.kind === 'pipe' && !b.leak) {
+        b.leak = 7;
+        this.emit('sound', 'water');
+      }
+      if (b.kind === 'tv' || b.kind === 'monitor') b.broken = true;
+      if (b.kind === 'vending' && !b.used) {
+        b.used = true;
+        this.burst(point, 'can', 5);
+        this.emit('sound', 'clunk');
+      }
+      if (['chair', 'table'].includes(b.kind) && !b.tip) {
+        b.tip = 0.001;
+        this.drop(b);
+      }
       this.burst(point, glass ? 'glass' : b.kind === 'wall' ? 'dust' : 'spark', glass ? 16 : 6);
       if (glass) this.emit('sound', 'clink');
       if (b.hp > 0) {
@@ -591,11 +1156,12 @@
         if (!b.hp) {
           b.gone = true;
           this.nav = null;
-          for (const c of this.map.blocks) if (c.parent === b.id) c.gone = true;
+          this.drop(b);
+          this.noise(25, b);
           this.burst(point, b.kind === 'ext' ? 'smoke' : glass ? 'glass' : 'debris', 18);
           this.emit('sound', 'crack');
           if (b.kind === 'ext') this.explode(point, 75);
-        } else if (['box', 'chair', 'tyre', 'bin', 'table'].includes(b.kind)) {
+        } else if (['box', 'tyre', 'bin'].includes(b.kind)) {
           const kick = 0.27 / Math.max(1, dist(b, this.p));
           const dx = (b.x - this.p.x) * kick,
             dz = (b.z - this.p.z) * kick;
@@ -625,6 +1191,9 @@
         if (this.marks.length > 48) this.marks.shift();
       }
     }
+    drop(b) {
+      for (const c of this.map.blocks) if (!c.gone && c.parent === b.id && c.fall === undefined) c.fall = 0;
+    }
     explode(point, amount) {
       this.burst(point, 'spark', 30);
       this.burst(point, 'smoke', 12);
@@ -632,7 +1201,8 @@
       for (const e of this.active)
         if (dist(point, e) < 4.6) {
           const d = delta(point, { x: e.x, y: e.y + 1, z: e.z });
-          if (!trace(this.map.blocks, point, d).target) this.damage(e, amount * (1 - dist(e, point) / 6), e);
+          if (!trace(this.map.blocks, point, d).target)
+            this.damage(e, amount * (1 - dist(e, point) / 6), e);
         }
     }
     bullets(dt) {
@@ -641,11 +1211,15 @@
       for (let i = this.shots.length - 1; i >= 0; i--) {
         const q = this.shots[i],
           d = { x: q.vx * dt, y: q.vy * dt, z: q.vz * dt };
-        if (q.gun === 10) q.vy -= 9.81 * dt;
+        const w = guns[q.gun];
+        if (w.arc) {
+          d.y -= 4.905 * dt * dt;
+          q.vy -= 9.81 * dt;
+        }
         let { t, target } = trace(m.blocks, q, d),
           victim;
         for (const e of q.enemy ? [p] : this.enemies) {
-          if (e.hp <= 0) continue;
+          if (e.hp <= 0 || (e.ambush && !e.hot)) continue;
           const u = segment(q, d, hitbox(e), 0.035);
           if (u < t) {
             t = u;
@@ -659,6 +1233,7 @@
         if (t === 1 && q.life > 0 && q.y > m.height(q.z)) continue;
         this.shots.splice(i, 1);
         const point = { x: q.x - d.x * 0.012, y: q.y - d.y * 0.012, z: q.z - d.z * 0.012 };
+        if (victim === p && p.safe > 0) continue;
         if (victim === p) {
           p.hp = Math.max(0, p.hp - q.damage);
           p.hurt = 0.33;
@@ -667,8 +1242,169 @@
         } else if (victim) this.damage(victim, q.damage * (q.y > victim.y + 1.53 ? 1.7 : 1), q);
         else if (target && t < 1) this.impact(target, point);
         else this.burst(q, 'dust', 3);
-        if (q.gun >= 10) this.explode(point, q.damage);
+        if (w.blast) this.explode(point, q.damage);
+        if (q.gun === 22) {
+          this.fires.push({ ...point, life: 4, pulse: 0 });
+          if (this.fires.length > 6) this.fires.shift();
+          this.emit('sound', 'crack');
+        }
       }
+    }
+
+    get radioOn() {
+      return this.map.blocks.some((b) => b.kind === 'radio' && b.on && dist(b, this.p) < 14);
+    }
+    syncScenery() {
+      const { map: m, progress: f, p } = this;
+      if (m.balcony) m.balcony.gone = this.phase === 2;
+      if (m.carriage) {
+        const docked = this.phase > 0 && !this.arriving;
+        for (const b of m.carriage.parts) {
+          b.z =
+            b.trainZ -
+            (docked ? 0 : 24 * Math.pow(1 - clamp((this.sim - (f.trainAt ?? this.sim)) / 2.6, 0, 1), 2));
+          b.gone =
+            !docked ||
+            (b.kind === 'gate' && (b === m.carriage.gap ? !!f.gapOpen : !!f.chased || this.linked));
+        }
+      }
+      if (m.event === 'belt' && this.phase === 2 && !this.has(4))
+        m.items[4].z = -47 + Math.sin((this.sim - this.trigger) * 0.48) * 5.4;
+      if (m.traffic && f.drive !== undefined) {
+        const car = m.traffic;
+        car.x = -m.w - 3 + f.drive;
+        car.gone = car.x > m.w + 3;
+      }
+    }
+    environment(dt) {
+      const { map: m, progress: f, p, sim } = this;
+      if (f.waiting) {
+        if (dist(p, m.items[this.phase]) > 3.1) {
+          f.waiting = 0;
+          this.emit('hint', 'Abgebrochen · zurück zum Gerät');
+        } else if ((f.waiting -= dt) <= 0) {
+          f.waiting = 0;
+          this.advance();
+        }
+      }
+      if (m.carriage && this.phase && !this.arriving) {
+        if (!m.doors[0].unlocked) {
+          this.openDoor(0);
+          this.emit('hint', 'Durch den Zug · dem Kurier nach!');
+          this.emit('sound', 'bell');
+        }
+        if (!f.gapOpen && p.z < -17.3 && Math.abs(p.x) < 2.66) {
+          f.gapOpen = true;
+          this.nav = null;
+          this.emit('sound', 'slide');
+        }
+        if (!f.chased && p.z < -24 && Math.abs(p.x) < 2.66) {
+          f.chased = true;
+          this.nav = null;
+          this.emit('sound', 'slide');
+          this.emit('hint', 'Rechts aussteigen · Notbremse ziehen');
+        }
+      }
+      if (m.event === 'van' && !f.observed) {
+        const camera = m.items[4],
+          d = dist(camera, p);
+        const dir =
+          ((camera.x - p.x) * Math.sin(p.yaw) - (camera.z - p.z) * Math.cos(p.yaw)) / Math.max(0.01, d);
+        const visible =
+          d < 7 &&
+          dir > 0.79 &&
+          !trace(
+            m.blocks,
+            { x: p.x, y: p.y + 1.4, z: p.z },
+            { x: camera.x - p.x, y: 0, z: camera.z - p.z },
+            0,
+            camera,
+          ).target;
+        f.watch = visible ? (f.watch || 0) + dt : 0;
+        if (f.watch >= 2) {
+          f.observed = true;
+          this.emit('sound', 'relay');
+          this.emit('hint', 'Standbild gesichert · Kamera auswerten');
+        }
+      }
+      if (m.shutter && this.phase === 2 && f.escape !== undefined) {
+        f.escape = Math.max(0, f.escape - dt);
+        const clear =
+          this.linked ||
+          f.escape > 0 ||
+          [p, ...this.active].some((o) => Math.abs(o.z - m.shutter.z) < 0.93 && Math.abs(o.x) < 3.24);
+        if (m.shutter.gone !== clear) {
+          m.shutter.gone = clear;
+          this.nav = null;
+          this.emit('sound', 'roller');
+        }
+      }
+      if (m.getaway && f.departure !== undefined && m.getaway.x < 10.1) {
+        const x = Math.min(10.1, m.getaway.x + dt * 8);
+        if (
+          ![p, ...this.enemies].some(
+            (o) => o.hp > 0 && inside(m.getaway, o.x - (x - m.getaway.x), o.z, 0.52),
+          )
+        )
+          m.getaway.x = x;
+      }
+      if (m.traffic && this.phase >= 1 && (f.drive !== undefined || p.z < m.traffic.z + 7)) {
+        const car = m.traffic;
+        if (f.drive === undefined) {
+          f.drive = 0;
+          this.emit('sound', 'engine');
+        }
+        if (f.drive < 2 * m.w + 6.1) {
+          const speed = m.theme === 'park' ? 10 : 7;
+          const next = { ...car, gone: false, x: car.x + dt * speed };
+          // Brake before contact, including a sideways dive. Never push a body into a wall.
+          if (![p, ...this.enemies].some((o) => o.hp > 0 && inside(next, o.x, o.z, 0.57)))
+            f.drive += dt * speed;
+          car.gone = false;
+        }
+      }
+      this.syncScenery();
+      if (!f.chat && !this.phase && this.elapsed > 0.45 && -p.z >= m.a - 8.5) {
+        f.chat = true;
+        for (const line of chapters[this.index].lead.chat) this.emit('line', line);
+      }
+      for (const b of m.blocks) {
+        if (b.gone) continue;
+        if (b.tip) {
+          b.tip = Math.min(1, b.tip + dt * 2.6);
+          b.h = Pain.sizes[b.kind][1] + (b.d - Pain.sizes[b.kind][1]) * ease(b.tip);
+        }
+        if (b.fall !== undefined && b.y > m.height(b.z)) {
+          b.fall += dt * 9.81;
+          b.y = Math.max(m.height(b.z), b.y - b.fall * dt);
+          if (b.y === m.height(b.z)) this.emit('sound', 'clink');
+        }
+        if (b.alarm > 0) {
+          if (Math.floor(b.alarm) !== Math.floor(b.alarm - dt) && b.alarm > 1) this.emit('sound', 'alarm');
+          b.alarm -= dt;
+        }
+        if (b.leak > 0) {
+          if (Math.floor(b.leak * 24) !== Math.floor((b.leak - dt) * 24)) {
+            this.burst({ ...b, y: b.y + 1.47 }, 'water', 1);
+            this.effects.at(-1).vx = -Math.sign(b.x) * 3;
+          }
+          b.leak -= dt;
+        }
+      }
+      for (const fire of this.fires) {
+        fire.life -= dt;
+        fire.pulse -= dt;
+        if (fire.pulse > 0) continue;
+        fire.pulse += 0.2;
+        this.burst(fire, 'flame', 9);
+        for (const e of this.active)
+          if (
+            dist(e, fire) < 3.25 &&
+            !trace(m.blocks, fire, delta(fire, { x: e.x, y: e.y + 0.9, z: e.z })).target
+          )
+            this.damage(e, 10, fire);
+      }
+      this.fires = this.fires.filter((f) => f.life > 0);
     }
 
     // MP_TACTICS. Exposure, retreat and support use simulated seconds.
@@ -685,9 +1421,62 @@
           to = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
         const ray = delta(from, to),
           block = trace(m.blocks, from, ray).target;
-        if ((!block && d < 29) || d < 6) e.hot = true;
-        if (!e.hot && -p.z > (e.zone ? m.b : m.a) - 1) e.hot = true;
+        if (e.courier && !this.progress.chased) {
+          const z = e.z;
+          if (p.z < -9 && e.z > -29) move(m.blocks, e, 0, -dt * 3.95, 0.36);
+          e.moving = +(e.z !== z);
+          e.stride += Math.abs(e.z - z) * 2.4;
+          e.yaw = 0;
+          continue;
+        }
+        if (e.ambush && !e.hot) {
+          if (p.z > -32 && !e.search) continue;
+          e.hot = true;
+          this.emit('sound', 'engine');
+        }
+        if (!block && d < 29) e.hot = true;
+        if (m.roomDoor && !m.roomDoor.gone && dist(e, m.roomDoor) < 1.74 && (e.hot || e.search)) {
+          m.roomDoor.gone = true;
+          this.nav = null;
+          this.emit('sound', 'door');
+        }
+        if (!e.hot && e.search) {
+          const mark = e.search;
+          if (this.sim > mark.until || dist(e, mark) < 1.65) {
+            e.search = null;
+            e.moving = 0;
+          } else {
+            const tag = mark.x + '/' + mark.z;
+            if (!this.searchField || this.searchKey !== tag) {
+              this.searchField = navigation(m, mark);
+              this.searchKey = tag;
+            }
+            const q = this.searchField.toward(e);
+            e.yaw = Math.atan2(q.x - e.x, e.z - q.z);
+            move(m.blocks, e, Math.sin(e.yaw) * dt * e.speed, -Math.cos(e.yaw) * dt * e.speed, 0.36);
+            e.y = m.height(e.z);
+            e.stride += dt * e.speed * 2.4;
+            e.moving = 1;
+          }
+        }
         if (!e.hot) continue;
+        if (e.name && !e.intro) {
+          e.intro = true;
+          e.wait = Math.max(e.wait, 1.1);
+          this.emit(
+            'line',
+            e.name +
+              '|' +
+              {
+                1: 'Falsch parkiert, Freundchen. Ich nehme auch den Fahrer mit.',
+                4: 'Späte Abreise kostet extra. Ich kassiere im Voraus.',
+                5: 'Der nächste Titel geht an den Mann im Mantel.',
+                10: 'Ich habe Ihren Tod für halb sieben angesetzt.',
+                11: 'Die Küche hat geschlossen. Das gilt auch für Stammgäste.',
+              }[this.index],
+          );
+          this.emit('hint', e.name);
+        }
         if (block?.unlocked) e.cover = null;
         if (block?.kind === 'glass' && d < 20 && e.wait <= 0) {
           this.impact(block, block);
@@ -736,7 +1525,13 @@
             }
           }
         }
-        const ideal = r === 'S' ? 15 : r === 'R' ? 2 : r === 'H' ? 5 : 8;
+        const ideal = e.name && low ? 2 : r === 'S' ? 15 : r === 'R' ? 2 : r === 'H' ? 5 : 8;
+        if (e.name && low && !e.rushed) {
+          e.rushed = true;
+          e.speed *= 1.45;
+          e.rate *= 0.82;
+          this.emit('line', e.name + '|Schluss mit den Verhandlungen!');
+        }
         let mx = 0,
           mz = 0;
         if (e.cover || block) {
@@ -766,12 +1561,13 @@
         e.y = m.height(e.z);
         e.stride += dist(old, e) * 2.4;
         e.moving = clamp(dist(old, e) / (dt * 1.4), 0, 1);
-        if (!block && e.wait <= 0 && e.hurt < 0.12 && d < 33) {
+        if (!block && p.safe <= 0 && e.wait <= 0 && e.hurt < 0.12 && d < 33) {
           const precision =
             (r === 'S' ? 0.02 : r === 'E' ? 0.05 : 0.105) * [1.35, 1, 0.85, 0.68][this.difficulty];
           const speed = r === 'S' ? 54 : 28,
             aim = (v) =>
-              speed * (v / Math.max(1, Math.hypot(ray.x, ray.y, ray.z)) + (Math.random() - 0.5) * precision);
+              speed *
+              (v / Math.max(1, Math.hypot(ray.x, ray.y, ray.z)) + (Math.random() - 0.5) * precision);
           this.shots.push({
             ...from,
             vx: aim(ray.x),
@@ -789,23 +1585,34 @@
         }
       }
     }
-    // MP_CLOCKS. Input and HUD use wall seconds. Integrate bounded substeps so
-    // landing, energy, fire cadence and bullets remain stable during frame spikes.
+    // MP_CLOCKS. Fixed wall-clock ticks preserve short clicks, shot cadence,
+    // contact times and AI decisions across fractional display refresh rates.
     step(real, input = {}) {
-      let left = Math.min(0.25, real);
-      while (left > 1e-6 && this.p.hp > 0 && !this.complete) {
-        const h = Math.min(left, 1 / 90);
-        left -= h;
+      if (input.tap || (input.fire && !this.heldFire)) this.shotBuffer = 0.115;
+      this.heldFire = !!input.fire;
+      this.remainder += clamp(real, 0, 0.25);
+      const h = 1 / 120;
+      while (this.remainder + 1e-10 >= h && this.p.hp > 0 && !this.complete) {
+        this.remainder -= h;
         const p = this.p,
-          fly = p.pose === 'fly',
-          slow = fly || (input.slow && p.energy > 0);
-        this.scale = slow ? (fly ? 0.235 : 0.3) : 1;
+          fly = p.pose === 'fly';
+        if (
+          this.footage &&
+          (!this.cameraEnabled || input.tap || input.side || input.forward || (this.footage.left -= h) <= 0)
+        )
+          this.footage = null;
+        const slow = !!(input.slow && p.energy > 0);
+        const special = this.warp > 0 || this.footage;
+        this.scale = special ? 0.14 : fly ? 0.235 : slow ? 0.3 : 1;
         const sim = h * this.scale,
-          control = h * (fly ? 0.62 : slow ? 0.72 : 1);
+          control = h * (special ? 0.58 : fly ? 0.62 : slow ? 0.72 : 1);
+        this.warp = Math.max(0, this.warp - h);
         this.elapsed += h;
         this.stats.time += h;
         this.sim += sim;
-        if (!fly && slow) p.energy = Math.max(0, p.energy - h * 22);
+        this.animateDoors(sim);
+        p.flash = Math.max(0, p.flash - sim);
+        if (!special && !fly && slow) p.energy = Math.max(0, p.energy - h * 22);
         if (this.ending) {
           this.ending += h;
           if (this.ending > 3.5) {
@@ -814,6 +1621,8 @@
           }
           continue;
         }
+        this.environment(sim);
+        if (this.ending) continue;
         this.sensors(sim);
         this.player(control, input);
         this.ai(sim);
@@ -830,10 +1639,12 @@
             this.effects.splice(i, 1);
             continue;
           }
+          if (f.kind === 'flash') continue;
           f.x += f.vx * sim;
           f.y += f.vy * sim;
           f.z += f.vz * sim;
-          if (f.kind !== 'smoke') f.vy -= 10 * sim;
+          if (f.kind === 'flame') f.vy += sim * 1.5;
+          else if (f.kind !== 'smoke') f.vy -= 9.81 * sim;
           const ground = this.map.height(f.z) + 0.035;
           if (f.y < ground) {
             f.y = ground;
@@ -860,5 +1671,7 @@
     roles,
     dist,
     hitbox,
+    diveBlend,
+    ease,
   });
 })();

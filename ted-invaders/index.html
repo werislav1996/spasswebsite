@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070918">
+<title>TED INVADERS – Die letzte Dose · Nassfutter Studios</title>
+<meta name="description" content="Schütze Teds letzte Dose vor 34 Angreifern. Weiche im fliegenden Futternapf aus und warte auf die Lücke in der Deckung.">
+<link rel="icon" type="image/png" href="../assets/studio/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs><filter id="green" color-interpolation-filters="sRGB">
+  <feColorMatrix type="matrix" values=".14 .31 .08 0 0   .36 .75 .18 0 0   .14 .38 .13 0 0   0 0 0 1 0"/>
+ </filter></defs>
+</svg>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header>
+ <a class="studio" href="../index.html#spiele" aria-label="Zurück zum Spielekatalog" title="Zurück zum Spielekatalog">
+  <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M7 1h2v3H7v2H5v1h10v2H5v1h2v2h2v3H7v-2H5v-2H3V9H1V7h2V5h2V3h2z"/></svg>
+  <span>ALLE SPIELE</span>
+ </a>
+ <div class="actions">
+  <button id="pause" aria-label="Pause" title="Pause (P)" hidden><svg viewBox="0 0 16 16"><path d="M3 2h4v12H3zm6 0h4v12H9z"/></svg></button>
+  <button id="monitor" aria-label="Grünmonitor" title="Grünmonitor (G)" aria-pressed="false"><svg viewBox="0 0 18 18"><path fill-rule="evenodd" d="M0 2h18v12H0zM2 4v8h14V4zM5 15h8v2H5zM4 6h8v1H4zm0 3h10v1H4z"/></svg></button>
+  <button id="sound" aria-label="Ton" title="Ton (M)" aria-pressed="true"><svg viewBox="0 0 18 18"><path d="M1 6h3V4h2V2h3v14H6v-2H4v-2H1z"/><path class="on" d="M11 6h2v6h-2zm2-4h2v2h-2zm2 2h2v10h-2zm-2 10h2v2h-2z"/><path class="off" d="M11 6h2v2h2V6h2v2h-2v2h2v2h-2v-2h-2v2h-2v-2h2V8h-2z"/></svg></button>
+ </div>
+</header>
+<main>
+ <section id="board" aria-label="Ted Invaders – Die letzte Dose">
+  <canvas id="screen" width="640" height="676" aria-label="Verteidige Teds Napf. Mit Pfeiltasten oder A und D fahren, mit Leertaste feuern, mit P pausieren. Es kann nur ein eigener Schuss fliegen."></canvas>
+  <button id="play" aria-label="Spiel starten"><canvas width="122" height="12" aria-hidden="true"></canvas></button>
+  <div class="sr" id="status" role="status"></div>
+ </section>
+ <div class="keys"><span><kbd>←</kbd> <kbd>→</kbd> BEWEGEN</span><span><kbd>LEERTASTE</kbd> FEUERN</span><span><kbd>P</kbd> PAUSE</span></div>
+ <div class="controls">
+  <button id="left" aria-label="Nach links"><svg viewBox="0 0 15 15"><path d="M6 1h2v4h6v5H8v4H6v-2H4v-2H2V8H0V7h2V5h2V3h2z"/></svg></button>
+  <button id="right" aria-label="Nach rechts"><svg viewBox="0 0 15 15"><path transform="translate(15) scale(-1 1)" d="M6 1h2v4h6v5H8v4H6v-2H4v-2H2V8H0V7h2V5h2V3h2z"/></svg></button>
+  <button id="shoot">FEUER</button>
+ </div>
+</main>
+<div class="glass" aria-hidden="true"></div>
+<img hidden id="ted-soft" alt="" src="ted-soft.webp">
+<img hidden id="ted-alert" alt="" src="ted-alert.webp">
+<script src="rules.js"></script>
+<script src="art.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

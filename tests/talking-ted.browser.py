@@ -1,0 +1,322 @@
+"""Lokaler Integrationstest mit Playwright und installiertem Chrome. Kein echtes Mikrofon."""
+from __future__ import annotations
+
+import argparse
+import json
+import tempfile
+import zipfile
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+SIZES = [(1920, 1080), (1366, 768), (360, 800), (390, 844), (412, 915), (844, 390), (768, 1024)]
+parser = argparse.ArgumentParser()
+parser.add_argument("--shots", type=Path)
+parser.add_argument("--zip", action="store_true")
+parser.add_argument("--minutes", type=float, default=1)
+args = parser.parse_args()
+if args.shots:
+    args.shots.mkdir(parents=True, exist_ok=True)
+
+
+class Site(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=str(ROOT), **kw)
+
+    def do_GET(self):
+        if not self.path.startswith("/spasswebsite/"):
+            return self.send_error(404)
+        self.path = self.path[len("/spasswebsite"):]
+        super().do_GET()
+
+    def log_message(self, *a):
+        pass
+
+
+def shot(page, name):
+    if args.shots:
+        page.screenshot(path=args.shots / (name + ".jpg"), quality=90)
+
+
+def observe(page):
+    page.set_default_timeout(8500)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.on("console", lambda m: errors.append((m.location.get("url"), m.text)) if m.type == "error" else None)
+    page.on("response", lambda r: errors.append(str((r.status, r.url))) if r.status >= 400 else None)
+    page.on("request", lambda r: errors.append("fremde Anfrage " + r.url)
+            if r.url.startswith("http") and not r.url.startswith(base) else None)
+    page.add_init_script("""window.onTalkingTedReady=g=>{
+        window.g=g;window.lines=[];const say=g.audio.say.bind(g.audio);
+        g.audio.say=(...args)=>{const r=say(...args);if(r)lines.push(r.id);return r;};
+      };
+      window.micCalls=0;
+      if(navigator.mediaDevices)Object.defineProperty(navigator.mediaDevices,'getUserMedia',
+        {value:async()=>{window.micCalls++;throw new DOMException('Test','NotAllowedError')}});""")
+
+
+def wait(page):
+    page.wait_for_function("window.g?.life.view && g.cat.zones.length>8")
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("micCalls===0")
+
+
+def action(page, name, touch=False):
+    el = page.locator(f'[data-action="{name}"]')
+    if not el.is_visible():
+        page.locator("#more").click()
+    if touch:
+        el.tap()
+    else:
+        el.click()
+
+
+def controls(page):
+    assert page.evaluate("""()=>{
+        const controls=[...document.querySelectorAll('.controls button,header .key, #context, #extra button')]
+          .map(b=>b.getBoundingClientRect()).filter(b=>b.width);
+        return controls.length>=9&&controls.every((a,i)=>a.x>=-.1&&a.y>=-.1&&a.bottom<=innerHeight+.2
+          &&a.right<=innerWidth+.2&&controls.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.x,b.x)<.2
+          ||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<.2))
+          &&document.scrollingElement.scrollWidth===innerWidth&&document.scrollingElement.scrollHeight===innerHeight;
+    }"""), page.viewport_size
+
+
+def layouts(browser):
+    for w, h in SIZES:
+        touch = w < 900
+        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch,
+                                device_scale_factor=1.6 if touch else 1)
+        observe(page)
+        page.goto(url)
+        wait(page)
+        controls(page)
+        shot(page, f"start-{w}x{h}")
+        page.locator("#more").click()
+        controls(page)
+        page.locator("#more").click()
+        action(page, "yes", touch)
+        action(page, "no", touch)
+        assert page.evaluate("lines.join(',')==='ja_01,nein_01'")
+        action(page, "phone", touch)
+        page.wait_for_function("g.cat.s.lift>.94&&lines.some(s=>s.startsWith('anruf'))")
+        controls(page)
+        if w in (390, 1366):
+            shot(page, f"telefon-{w}")
+        action(page, "phone", touch)
+        assert page.evaluate("g.life.scene==='hang'")
+        action(page, "phone", touch)
+        assert page.evaluate("g.life.phone")
+        action(page, "no", touch)
+        assert page.evaluate("lines.at(-1)==='nein_01'&&g.life.phone")
+        action(page, "phone", touch)
+        page.wait_for_function("g.life.scene==='idle'&&g.room.lift<.001")
+        assert not errors, errors
+        print("Layout, Eingaben, Anruf und Rückkehr", w, h, flush=True)
+        page.close()
+
+
+def points(page):
+    page.evaluate("g.life.enter('idle');g.life.pose='lounge'")
+    page.wait_for_timeout(850)
+    for name in ("head", "ear0", "ear1", "nose", "cheek", "chin", "belly", "paw0", "paw1", "tail"):
+        point = page.evaluate("""name=>{
+          const {cat}=g;
+          for(const z of cat.zones.filter(z=>z.kind===name).reverse()){
+            for(const dx of [0,.3,-.3,.6,-.6])for(const dy of [0,.45,-.45,.75,-.75]){
+              let x=z.x+z.w*dx,y=z.y+z.h*dy;
+              if(cat.hit(x,y)===name)return [innerWidth*.5+x*innerHeight/1000,y*innerHeight/1000];
+            }
+          }
+        }""", name)
+        assert point, name
+        page.mouse.click(*point)
+        assert page.evaluate("g.life.touch?.part") == name, (name, point, page.evaluate("g.life.touch"))
+        page.evaluate("g.life.stopPet();g.life.pose='lounge';g.life.patTime=0")
+        page.wait_for_timeout(190)
+    page.evaluate("g.life.mood.cuddle=.9;g.life.mood.patience=1")
+    p = page.evaluate("""()=>{let z=g.cat.zones.find(z=>z.kind==='cheek');
+        return [innerWidth/2+z.x*innerHeight/1000,z.y*innerHeight/1000]}""")
+    page.mouse.move(*p)
+    page.mouse.down()
+    for i in range(12):
+        page.mouse.move(p[0]+(11 if i%2 else -11),p[1]+3*i)
+        page.wait_for_timeout(70)
+    page.mouse.up()
+    assert page.evaluate("g.life.patTime>0||g.life.scene==='distance'")
+    page.evaluate("""()=>{const l=g.life;l.mood.cuddle=.9;l.patTime=10;l.lastTouch=l.time;l.pet('chin','hold',1)}""")
+    assert page.evaluate("g.life.scene==='distance'")
+
+
+def scenes(page):
+    for rep in range(2):
+        for a, t in [("wet", 3.21), ("water", 3.5), ("dry", 2.41), ("carrot", 2.51), ("bird", 1.6),
+                     ("balcony", 3.4), ("sleep", 2.3), ("night", 5.52), ("fly", 4.42), ("play", 1.5)]:
+            action(page, a)
+            target = "ball" if a == "play" else a
+            page.wait_for_function("a=>g.life.scene===a", arg=target)
+            if target == "ball":
+                page.wait_for_timeout(510)
+                continue
+            # Sprung bis vor den Auslöser. Die anschliessende Animation läuft in Echtzeit.
+            page.evaluate("t=>{g.life.age=t-.6}", t)
+            page.wait_for_timeout(705)
+            assert page.evaluate("g.cat.zones.length>7 && g.life.view.scene") == a
+            if not rep:
+                shot(page, a)
+            if a == "fly":
+                page.wait_for_function("g.life.stuck")
+                if rep:
+                    page.wait_for_function("!g.life.stuck")
+                else:
+                    page.locator("#context").click()
+                    assert page.evaluate("g.life.freed")
+            if a == "night":
+                page.locator("#context").click()
+                page.wait_for_function("g.life.scene==='idle'")
+            if a == "sleep":
+                action(page, "sleep")
+                assert page.evaluate("g.life.scene==='wake'")
+    page.evaluate("g.life.enter('idle')")
+    page.wait_for_timeout(650)
+    pos=page.evaluate("[innerWidth/2+g.ball.x*innerHeight/1000,g.ball.y*innerHeight/1000]")
+    page.mouse.move(*pos)
+    page.mouse.down()
+    page.mouse.move(pos[0]-130, pos[1]-80, steps=7)
+    assert page.evaluate("!!g.ball.drag")
+    page.mouse.up()
+    assert page.evaluate("!g.ball.drag && g.ball.active")
+    page.wait_for_function("g.ball.cat!==null")
+    shot(page, "ball")
+    for a in ["photo", "away", "sofa", "pups", "window", "groom", "yawn", "stretch"]:
+        page.evaluate("a=>g.life.enter(a)", a)
+        page.evaluate("g.life.age=1.7")
+        page.wait_for_timeout(400)
+        if a == "away":
+            assert page.evaluate("g.life.away")
+            page.locator("#context").click()
+            page.wait_for_function("g.life.scene==='idle'")
+        if a == "photo":
+            shot(page,"erinnerung")
+    page.evaluate("g.life.enter('idle')")
+
+
+def soak(page):
+    # Echte Browserzeit. Prüft kontinuierlich Animation, Sprachbesitz und Speichergrenzen.
+    result=page.evaluate("""async minutes=>{
+      const {cat,audio,life,room}=g, begin=performance.now(),times=[];
+      let peak=0, previous=begin, worst=0, overlap=0;
+      const cycle=['ball','carrot','phone','night','wet','fly','sleep','bird','idle'];
+      let n=0;
+      while(performance.now()-begin<minutes*60000){
+        await new Promise(requestAnimationFrame);
+        const stamp=performance.now();
+        times.push(stamp-previous);previous=stamp;
+        if((stamp-begin)/7400>=n)life.act(cycle[n++%cycle.length]);
+        peak=Math.max(peak,audio.voices.size);
+        overlap=Math.max(overlap,[...audio.voices].filter(v=>v.channel==='voice').length);
+        worst=Math.max(worst,audio.cache.size);
+        if(!cat.zones.length||cat.zones.some(z=>!Number.isFinite(z.x+z.y+z.w+z.h)))throw Error('Ungültige Geometrie');
+      }
+      times.sort((a,b)=>a-b);
+      return {fps:times.length*1000/(performance.now()-begin),p95:times[Math.floor(times.length*.95)],
+        frames:times.length,peak,overlap,worst,canvas:[room.canvas.width,room.canvas.height]};
+    }""", args.minutes)
+    print("Dauertest", args.minutes, "min", json.dumps(result), flush=True)
+    assert result["overlap"] <= 1 and result["worst"] <= 26 and result["frames"] > 0
+
+
+def interactions(page):
+    page.goto(base)
+    page.fill("#search-input", "Der Herr im Sessel")
+    page.locator('.projects [data-game="talking-ted"] a').click()
+    wait(page)
+    assert page.url == url
+    for i in range(2):
+        page.keyboard.press("j")
+        page.keyboard.press("n")
+        page.keyboard.down("j")
+        page.wait_for_timeout(630)
+        page.keyboard.up("j")
+        page.locator('[data-action="no"]').click(delay=640)
+        ids = page.evaluate("lines.slice(-4)")
+        assert ids[:2]==["ja_01","nein_01"] and ids[2]!="ja_01" and ids[2].startswith("ja_")
+        assert ids[3]!="nein_01" and ids[3].startswith("nein_")
+    page.evaluate("""()=>{for(let i=0;i<120;i++)g.life.act(i%2?'yes':'no')}""")
+    assert page.evaluate("[...g.audio.voices].filter(v=>v.channel==='voice').length===1")
+    action(page,"mic")
+    page.wait_for_function("micCalls===1 && g.life.mic==='off'")
+    assert "abgelehnt" in page.locator("#caption").inner_text()
+    action(page,"phone")
+    action(page,"mic")
+    assert page.evaluate("micCalls===2 && g.life.phone")
+    action(page,"phone")
+    page.locator("#options").click()
+    paused=page.evaluate("g.life.time")
+    page.wait_for_timeout(330)
+    assert page.evaluate("g.life.time")==paused and page.evaluate("g.audio.voices.size===0")
+    page.locator('[data-setting="voice"]').fill("44")
+    page.locator('[data-setting="reduce"]').check()
+    page.locator("#done").click()
+    page.wait_for_function("t=>g.life.time>t",arg=paused)
+    page.reload()
+    wait(page)
+    assert page.evaluate("g.ui.settings.voice===.44 && g.ui.settings.reduce")
+    page.locator("#options").click()
+    page.locator('[data-setting="reduce"]').uncheck()
+    page.locator("#done").click()
+    if page.locator("#fullscreen").is_visible():
+        page.locator("#fullscreen").click()
+        page.wait_for_function("!!document.fullscreenElement")
+        page.locator("#fullscreen").click()
+        page.wait_for_function("!document.fullscreenElement")
+    points(page)
+    scenes(page)
+    if args.minutes:
+        soak(page)
+    page.locator("#home").click()
+    page.wait_for_url("**/index.html#spiele")
+    assert not errors, errors
+
+
+def offline(browser):
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(ROOT/"talking-ted.zip") as archive:
+        assert archive.testzip() is None
+        archive.extractall(tmp)
+        page=browser.new_page()
+        observe(page)
+        page.context.set_offline(True)
+        page.goto((Path(tmp)/"index.html").as_uri())
+        wait(page)
+        assert page.locator("#offline").is_hidden()
+        action(page,"phone")
+        page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
+        action(page,"yes")
+        page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
+        action(page,"night")
+        page.wait_for_function("g.room.night>.92")
+        page.close()
+    print("Entpackte Offline-Fassung OK",flush=True)
+
+
+errors=[]
+# Beim Rückweg lädt Chrome zahlreiche Katalogbilder gleichzeitig.
+ThreadingHTTPServer.request_queue_size = 128
+with ThreadingHTTPServer(("127.0.0.1",0),Site) as server, sync_playwright() as pw:
+    base=f"http://127.0.0.1:{server.server_port}/spasswebsite/"
+    url=base+"talking-ted/index.html"
+    Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(channel="chrome",headless=True)
+    print(browser.version,flush=True)
+    layouts(browser)
+    page=browser.new_page(viewport={"width":1366,"height":768})
+    observe(page)
+    interactions(page)
+    page.close()
+    if args.zip:
+        offline(browser)
+    browser.close()
+    server.shutdown()
+assert not errors,errors
+print("OK: keine erfassten Konsolen-, Netz- oder Skriptfehler.")

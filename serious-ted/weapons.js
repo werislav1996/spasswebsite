@@ -26,10 +26,35 @@
     }
     return best;
   }
-  function hit(g, e, dmg, weak = false, freeze = false) {
+  function hit(g, e, dmg, weak = false, freeze = false, source = -1) {
     if (e.hp <= 0) return;
     if (freeze) e.ice = e.t.boss ? 0.48 : 2.2;
-    e.hp -= dmg * (weak ? 2.7 : 1);
+    if (e.t.boss && source >= 0) {
+      // Reactions are tied to the actual projectile, even after switching guns.
+      const counter = {
+        18: [15, 18, 2],
+        19: [19, 24],
+        20: [9, 11],
+        21: [7, 14],
+        25: [12],
+        26: [17, 20, 25],
+        27: [13, 21],
+      };
+      if (counter[e.id].includes(source)) {
+        dmg *= 1.45;
+        if (e.wind > 0 && e.recover <= 0) {
+          e.wind = 0;
+          e.cool = 1.4;
+          e.recover = 3;
+          g.emit('break', e);
+        }
+      }
+    }
+    let dealt = dmg * (weak ? 2.7 : 1);
+    // A charged or powered shot can push the phase over its threshold, never skip its transition.
+    if (e.t.boss && source >= 0 && g.mode !== 'lab' && e.phase < 3)
+      dealt = Math.min(dealt, Math.max(0, e.hp - e.max * (e.phase === 1 ? 0.66 : 0.32)));
+    e.hp -= dealt;
     e.flash = 0.105;
     g.p.hit = 0.13;
     g.hits++;
@@ -49,8 +74,12 @@
       if (item.key === items.length) items.push(item);
       Object.assign(item, { x: e.x, z: e.z, taken: false, k: [10, 0, 2][slot % 3], g: -1 });
     }
-    if (e.t.boss) g.say('victory', true);
-    else if (g.combo % 10 === 0) g.say('combo');
+    if (e.id === 28 && g.mode !== 'lab') for (const s of [-1, 1]) ST.spawn(g, 9, e.x + s * 1.4, e.z);
+    if (e.t.boss) {
+      for (let i = g.map.blocks.length - 1; i >= 0; i--)
+        if (g.map.blocks[i].owner === e.serial) g.map.blocks.splice(i, 1);
+      g.say('victory', true);
+    } else if (g.combo % 10 === 0) g.say('combo');
     else if (e.id === 0 || e.id === 2 || e.id === 9) g.say(e.id ? 'burger' : 'green');
     else if (g.kills % 6 === 0) g.say('kill');
   }
@@ -59,6 +88,8 @@
       id = w.id,
       wall = g.map.trace(p, v, v.y < 0 ? Math.min(145, -p.y / v.y) : 145);
     const targets = [];
+    const core = ST.coreDistance(g, p, v, wall);
+    if (core < wall) targets.push({ t: core });
     for (const e of g.enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - p.x,
@@ -70,15 +101,19 @@
       const radius = e.r + 0.07,
         half = e.t.fly ? radius : Math.max(radius, e.t.y * 0.94);
       if (t < 0 || t - radius > wall || horizontal > radius || Math.abs(height - e.y) > half + 0.12) continue;
-      const weak = e.t.boss && Math.abs(height - e.t.weak) < 1.55 && horizontal < e.r * 0.57;
+      const weak = e.t.boss && Math.abs(height - (e.t.weak + e.y - e.t.y)) < 1.55 && horizontal < e.r * 0.57;
       targets.push({ e, t, weak });
     }
     targets.sort((a, b) => a.t - b.t);
-    const count = id === 9 ? 99 : id === 5 ? 2 : 1;
+    const count = id === 9 ? 99 : id === 5 ? 2 : id === 20 ? 3 : 1;
     let stop = wall;
     for (const { e, t, weak } of targets.slice(0, count)) {
       stop = t;
-      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak);
+      if (!e) {
+        ST.damageCore(g, damage);
+        break;
+      }
+      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak, false, id);
       if (id === 11) {
         const seen = new Set([e]);
         let prev = e;
@@ -99,14 +134,14 @@
           }
           if (!near) break;
           g.emit('line', prev, near, w.color, 0.11);
-          hit(g, near, damage * Math.pow(0.87, i));
+          hit(g, near, damage * Math.pow(0.87, i), false, false, id);
           seen.add(near);
           prev = near;
         }
       }
     }
     if (id === 9) stop = wall;
-    const side = id === 1 && g.shots % 2 ? -0.29 : 0.29;
+    const side = (id === 1 || id === 25) && p.hand < 0 ? -0.29 : 0.29;
     g.emit(
       'line',
       { x: p.x + Math.cos(p.yaw) * side, y: p.y - 0.25, z: p.z + Math.sin(p.yaw) * side },
@@ -115,13 +150,41 @@
       id >= 9 ? 0.055 : 0.016,
     );
   }
+  function trigger(g, input, dt) {
+    const p = g.p,
+      id = p.weapon;
+    const active = input.fire || (input.auto && aim(g, 0.135));
+    if (id === 20 && input.alt && !p.altDown) {
+      p.zoom = !p.zoom;
+      g.emit('scope');
+    }
+    p.altDown = !!input.alt;
+    const firing = active || (input.alt && id !== 20);
+    p.spin = clamp(p.spin + dt * (id === 6 && firing ? 1.65 : -2.3), 0, 1);
+    if (id === 21 && active && !input.alt) {
+      if (p.cool <= 0) {
+        if (!p.charge) g.emit('charge');
+        p.charge = Math.min(1, p.charge + dt / 1.05);
+        if (input.auto && !input.fire && p.charge === 1) fire(g, false, input.assist);
+      }
+      return;
+    }
+    if (firing || (id === 21 && p.charge)) fire(g, id !== 20 && input.alt, input.assist);
+  }
   function fire(g, alt = false, assist = false) {
     const p = g.p,
       w = weapons[p.weapon],
       id = w.id,
-      free = p.power[4] || g.mode === 'lab' || g.demo;
+      free = (p.power[4] && id !== 22) || g.mode === 'lab' || g.demo;
     if (p.cool > 0) return;
-    const cost = alt ? 2 : 1;
+    if (id === 20 && alt) {
+      p.zoom = !p.zoom;
+      return;
+    }
+    if (id === 22) alt = false;
+    const charge = p.charge;
+    p.charge = 0;
+    const cost = alt && id !== 22 ? 2 : 1;
     if (w.pool >= 0 && !free) {
       if (p.ammo[w.pool] < cost) {
         g.say('empty', true);
@@ -131,14 +194,52 @@
       p.ammo[w.pool] -= cost;
     }
     g.shots++;
-    p.cool = w.delay * (alt ? 1.55 : 1) * (p.power[9] ? 0.54 : 1);
+    p.cycleTime = 0;
+    if (id === 1 || id === 25) p.hand *= -1;
+    p.cool = (id === 6 ? 0.12 - 0.082 * p.spin : w.delay) * (alt ? 1.55 : 1) * (p.power[9] ? 0.54 : 1);
+    p.cycleLength = p.cool;
     p.flash = 0.066;
     p.kick = w.kick;
-    const damage = w.damage * (alt ? 1.86 : 1) * (p.power[5] ? 4 : 1) * (p.power[9] ? 2 : 1);
+    const damage =
+      w.damage * (id === 21 ? 1 + charge * 2.35 : 1) * (alt ? 1.86 : 1) * (p.power[5] ? 4 : 1) * (p.power[9] ? 2 : 1);
     g.emit('fire', id);
     const lock = assist || id === 11 ? aim(g, id === 11 ? 0.2 : 0.15) : null;
     const yaw = lock ? Math.atan2(lock.x - p.x, p.z - lock.z) : p.yaw;
     const pitch = lock ? Math.atan2(lock.y - p.y, dist(p, lock)) : p.pitch;
+    if (id === 22) {
+      ST.explode(g, { x: p.x, y: p.y, z: p.z, id }, w.blast, damage);
+      for (const b of g.bullets)
+        if (b.enemy && dist(b, p) < w.blast) {
+          b.life = 0;
+          b.blast = 0;
+        }
+      g.emit('nova', p);
+      return;
+    }
+    if (id === 15 || id === 16 || id === 19) {
+      const v = direction(yaw, pitch),
+        range = w.blast + (alt && id === 15 ? 1.8 : 0);
+      for (const e of g.enemies) {
+        const dx = e.x - p.x,
+          dy = e.y - p.y,
+          dz = e.z - p.z,
+          d = dx * v.x + dy * v.y + dz * v.z;
+        if (
+          d < 0 ||
+          d > range + e.r ||
+          Math.hypot(dx - d * v.x, dy - d * v.y, dz - d * v.z) >
+            e.r + 0.57 + d * (id === 19 ? 0.27 : id === 16 ? 0.16 : 0.31)
+        )
+          continue;
+        if (g.map.trace(p, { x: dx, y: dy, z: dz }, 1) < 1) continue;
+        hit(g, e, damage, false, false, id);
+        if (id === 19) e.burn = 1.65;
+      }
+      const reach = g.map.trace(p, v, range);
+      if (ST.coreDistance(g, p, v, reach) < reach) ST.damageCore(g, damage);
+      if (id === 19) g.emit('flame', p, v, reach);
+      return;
+    }
     if (id === 0) {
       for (const e of g.enemies)
         if (
@@ -146,7 +247,7 @@
           Math.abs(p.y - e.y) < e.r + 2 &&
           (alt || (e.x - p.x) * Math.sin(yaw) - (e.z - p.z) * Math.cos(yaw) > 0)
         )
-          hit(g, e, damage);
+          hit(g, e, damage, false, false, id);
       for (const b of g.bullets)
         if (b.enemy && dist(p, b) < 6) {
           b.enemy = false;
@@ -162,18 +263,22 @@
       const a = angle + i * 2.399963,
         r = w.spread * Math.sqrt(w.pellets > 1 ? i / w.pellets : g.rand()) * (alt ? 0.38 : 1);
       const v = direction(yaw + r * Math.cos(a), pitch + r * Math.sin(a));
-      if (!w.speed) beam(g, v, w, damage);
-      else
-        ST.launch(
+      if (!w.speed || (id === 9 && alt)) beam(g, v, w, damage);
+      else {
+        const speed = w.speed * (id === 21 ? 1 + charge * 0.76 : 1);
+        const bolt = ST.launch(
           g,
           p,
-          { x: v.x * w.speed, y: v.y * w.speed + (id === 8 ? 7 : 0), z: v.z * w.speed },
+          { x: v.x * speed, y: v.y * speed + (id === 8 ? 7 : id === 24 ? 5 + i * 2 : 0), z: v.z * speed },
           id,
           damage,
           false,
           w.blast * (alt ? 1.35 : 1),
         );
+        if (bolt && id === 21) bolt.radius = 0.53 + 0.79 * charge;
+        if (bolt && id === 23) bolt.seek = i;
+      }
     }
   }
-  Object.assign(ST, { direction, hit, fire, aim });
+  Object.assign(ST, { direction, hit, fire, aim, trigger });
 })();

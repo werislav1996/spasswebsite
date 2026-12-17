@@ -16,6 +16,7 @@
     bag,
     cat,
     human,
+    cast,
     can,
     prop,
     tree,
@@ -139,7 +140,15 @@
       for (let i = 0; i < 900; i++) {
         c.fillStyle = i % 2 ? '#fffc8d20' : '#18472012'
         c.beginPath()
-        c.ellipse(rand(i) * w, rand(i + 90) * h, rand(i + 4) * 9 + 2, rand(i + 48) * 4 + 1, -0.44, 0, pi * 2)
+        c.ellipse(
+          rand(i) * w,
+          rand(i + 90) * h,
+          rand(i + 4) * 9 + 2,
+          rand(i + 48) * 4 + 1,
+          -0.44,
+          0,
+          pi * 2,
+        )
         c.fill()
       }
     })
@@ -154,6 +163,7 @@
     const { scene, solid, live, anim } = stage,
       w = worlds[id],
       night = id === 5 || id === 8
+    stage.night = night
     const sky = texture(16, 512, (c, x, y) => {
       const g = c.createLinearGradient(0, 0, 0, y)
       g.addColorStop(0, w.sky)
@@ -223,6 +233,9 @@
         q.scale.y = 0.013 + 0.01 * Math.cos(2 * t + i)
       })
     }
+    stage.anim(() => {
+      pool.position.y = stage.a?.tide || 0
+    })
     stage.anim((t) => (water.position.y = 0.04 + Math.sin(2.7 * t) * 0.014))
   }
   function butterfly(stage, x, y, z, k) {
@@ -279,7 +292,7 @@
       [-5, -1, 1.7],
       [-2.97, -6, 1.04],
       [7, -2, 1.39],
-      [5.19, 0.39, 1.23],
+      [5.93, -0.52, 1.14],
       [-7, 1, 1.1],
       [0.24, -9, 0.85],
       [-5, -10, 1.55],
@@ -293,8 +306,16 @@
       const x = i * 0.64 - 5,
         y = 3.474 + 0.054 * x * x
       bar(g, shoe, [x, y, -2.7], [x + 0.64, 3.474 + 0.054 * (x + 0.64) ** 2, -2.7], 0.022)
-      cone(g, [red, gold, teal, 0xff5191][i % 4], x + 0.32, y - 0.193, -2.7, 0.418, 0.527, 0.077).rotation.z =
-        pi
+      cone(
+        g,
+        [red, gold, teal, 0xff5191][i % 4],
+        x + 0.32,
+        y - 0.193,
+        -2.7,
+        0.418,
+        0.527,
+        0.077,
+      ).rotation.z = pi
     }
     pond(s, -3.686, 1.185, 4.36, 3.27)
     for (let i = 0; i < 30; i++) {
@@ -325,20 +346,30 @@
     const seat = group(g, 1.823, 0, 0.038)
     bench(seat)
     shadow(g, 1.86, 0, 4.96, 2.132)
-    const martin = human(live),
-      ted = cat(live),
+    const martin = cast(live, 'Martin'),
+      ted = cast(live, 'Ted'),
       pack = bag(live, 2.751, 1.204, 0.275)
+    const affection = MT.tedGreeting(live)
+    s.tedActor = ted
+    s.petTed = affection.pet
+    s.tedHit = new T.Sphere()
+    let lookX = 0,
+      lookY = 0
     martin.pack.visible = false
     martin.root.position.set(1.197, 0.059, 0.266)
     martin.root.rotation.y = 0.19
     ted.root.scale.setScalar(1.16)
+    const flap = group(pack, 0, 0.46, -0.23)
+    box(flap, teal, 0, 0, 0.31, 0.91, 0.13, 0.69)
+    box(flap, gold, 0, 0, 0.68, 0.17, 0.12, 0.16)
     const meal = burger(live, 0, 0, 0, 1.21)
     s.hit('new', 2.755, 1.524, 0.259, 1.153, 1.891)
-    const lara = human(live, 'Lara')
+    const lara = cast(live, 'Lara')
     lara.root.position.set(-0.751, 0, -1.586)
     lara.root.scale.setScalar(0.837)
-    lara.root.rotation.y = 0.681
-    const map = group(lara.body, 0, 0.554, 0.529)
+    lara.root.rotation.y = 0.39
+    const map = group(lara.body, 0, 0.39, 0.51)
+    map.rotation.x = -0.27
     for (const j of [-1, 1]) {
       box(map, cream, j * 0.277, 0, 0, 0.56, 0.775, 0.032).rotation.y = j * 0.27
       box(map, 0x73bb78, j * 0.252, 0.049, 0.077, 0.339, 0.425, 0.045)
@@ -346,7 +377,7 @@
     shadow(g, -0.73, -1.59, 1.66)
     const car = group(live)
     prop(car, 'Auto', 0, 0, 1)
-    const di = human(car, 'Diana')
+    const di = cast(car, 'Diana')
     di.root.scale.setScalar(0.664)
     di.root.position.y = 0.631
     di.root.rotation.y = -1.15
@@ -370,18 +401,31 @@
       }
       s.hit(['collection', 'saves', 'options'][i], x, 0.325, 1, 0.794, 0.667)
     }
-    anim((t) => {
+    anim((t, dt) => {
+      const pet = affection.tick(dt, s.menu && !s.run && !s.talk)
+      const gaze = s.tedGaze
+      if (gaze) gaze.age += dt
+      const focus = gaze ? (1 - pet) * clamp((2.6 - gaze.age) * 1.4, 0, 1) : 0
+      const speed = 1 - Math.exp(-dt * 7)
+      lookX += ((gaze?.x || 0) * focus - lookX) * speed
+      lookY += ((gaze?.y || 0) * focus - lookY) * speed
       const a = t % 13,
         escape = Math.max(0, 1 - Math.abs(a - 9) / 2),
         run = s.run || 0
+      const interest = s.hover === 'pet' ? Math.min(1, pet + focus) : pet
+      const close = s.talk === 'Ted' ? 0 : (1 - interest) * clamp(1 - Math.abs((t % 6) - 3.5) / 1.45, 0, 1)
+      const peek = 1 - Math.min(1, close * 1.65)
+      flap.rotation.x = -1.92 * clamp(1.88 - close * 2.24, 0, 1)
+      pack.position.x = 2.751 - close * 0.55
       pack.position.y = 1.204 + (s.hover === 'new' ? 0.042 * Math.sin(t * 10) : 0)
       gate.rotation.x = s.hover === 'back' ? 0.1 * Math.sin(t * 5) : 0
       gate.rotation.y = run * 1.43
       car.position.set(12 - ((t * 2.54) % 34), 0.029, -3.59)
-      lara.animate(t)
-      lara.head.rotation.x = 0.216 + 0.149 * Math.sin(t * 1.46)
-      lara.arms.forEach((q) => (q.rotation.x = -1.44))
-      di.animate(t)
+      lara.animate(t, {}, s.talk === 'Lara')
+      lara.head.rotation.x = s.talk === 'Lara' ? -0.035 : 0.105 + 0.18 * Math.sin(t * 1.46)
+      map.position.y = 0.218 + lara.head.rotation.x * 0.27
+      lara.arms.forEach((q) => (q.rotation.x = -0.97 - lara.head.rotation.x * 0.4))
+      di.animate(t, {}, s.talk === 'Diana')
       martin.animate(t, { stride: t * 12, moving: run ? 1 : 0, ground: true }, s.talk === 'Martin')
       if (!run) {
         martin.legs.forEach((q, i) => (q.rotation.x = -1.017 + Math.sin(t * 2 + i) * 0.083))
@@ -389,37 +433,55 @@
         martin.head.rotation.x = 0.165 + 0.083 * Math.cos(t * 3)
         martin.arms[0].rotation.x = -1.463 - 0.215 * Math.sin(t * 3)
         martin.arms[1].rotation.x = -1.45 - escape * 0.83
-        martin.arms[1].rotation.z = 0.35 + escape * 0.66
+        martin.arms[1].rotation.z = 0.35 + escape * 0.66 + close * 1.38
+        martin.arms[1].rotation.x -= close * 0.65
+        martin.body.rotation.z -= close * 0.24
+        martin.head.rotation.y += close * 0.93
       }
       martin.root.position.set(1.197 - 1.58 * run, 0.059, -3.45 * run + 0.266)
       martin.root.rotation.y = 0.19 + run * 3.25
-      meal.position.set(0.966 + 0.057 * Math.cos(t * 3), 1.452 + 0.116 * Math.sin(t * 3), 0.926)
+      meal.position.set(0.888 + 0.057 * Math.cos(t * 3), 1.358 + 0.068 * Math.sin(t * 3), 0.926)
       meal.visible = !run
       pack.visible = !run
       martin.pack.visible = !!run
-      ted.animate(t, { ground: true }, true, -0.374)
-      if (s.talk === 'Ted') ted.mouth.scale.y = 0.123 + 0.074 * Math.sin(t * 23)
+      const peekWave = Math.max(0, 1 - Math.abs((t % 6) - 1.05) / 1.02)
+      ted.animate(t, { ground: true }, true, -0.07 - 0.45 * escape + lookX, s.talk === 'Ted', {
+        wave: Math.max(peekWave * peek, pet),
+        pet,
+      })
+      ted.head.rotation.x += lookY
       ted.root.position.set(
-        2.699 - 0.46 * escape - 2.72 * run,
-        1.398 + 0.087 * Math.cos(t * 2) + escape * 0.462,
-        0.236 + 0.236 * escape - 3.29 * run,
+        pack.position.x - 0.052 - 0.46 * escape * peek - 2.72 * run,
+        1.341 + 0.048 * Math.cos(t * 2) + escape * peek * 0.415 - (1 - peek) * 0.95 * (1 - run),
+        0.328 + 0.213 * escape - 3.29 * run,
       )
-      ted.root.rotation.y = -0.52 + run * 3.31
-      ted.body.rotation.z = 0.098 + 0.099 * Math.cos(t * 2) + escape * 0.49
-      ted.feet[1].rotation.x = -1.243 - 0.82 * Math.sin(t * 3)
-      ted.feet[1].rotation.z = -0.66 - 0.32 * Math.sin(t * 2)
+      ted.root.visible = !!run || peek > 0.08
+      ted.root.scale.setScalar(run ? 1 : 0.84 + peek * 0.32)
+      ted.root.rotation.y = -0.33 + run * 3.16
+      ted.body.rotation.z = 0.06 + 0.092 * Math.cos(t * 2) + escape * 0.39
+      ted.head.getWorldPosition(s.tedHit.center)
+      s.tedHit.radius = ted.root.visible ? 0.454 * ted.root.scale.x : -1
+      affection.place(s.tedHit.center)
     })
   }
   function puppet(g, id, boss = false, friend = false) {
     const b = group(g),
       c = worlds[id].color
-    if (!id) return human(g, friend ? 'Diana' : 'Lara')
+    if (!id) return cast(g, friend ? 'Diana' : 'Lara')
+    if (friend) return MT.resident(g, id)
     if (id === 6 || id === 8) {
       const a = cat(b, id === 8 ? 0x78dacc : 0xf4b453)
       a.root.scale.setScalar(1.56)
       if (boss) for (let j = -1; j < 2; j++) cone(b, gold, j * 0.278, 1.922, 0, 0.339, 0.618)
       if (id === 8) hoop(b, cream, 0, 1.116, 0, 1.727, 1.77, 1.24)
-      return { root: b, animate: (t) => a.animate(t) }
+      if (id === 6) for (const j of [-1, 1]) bar(b, teal, [j * 0.7, 1.5, 0], [j * 0.45, 0.5, 0], 0.21)
+      return {
+        root: b,
+        animate(t, p, talk) {
+          a.animate(t)
+          if (talk) a.mouth.scale.y = 0.14 + 0.08 * Math.sin(t * 22)
+        },
+      }
     }
     if (id === 1 && !boss && !friend) {
       const m = human(g, 'Martin')
@@ -428,24 +490,61 @@
       tube(m.head, 0xdb902e, 0, 0.886, 0, 0.875, 0.304)
       return m
     }
-    if (id === 3) prop(b, 'Schneemann', 0, 0, 0.62)
-    else if (id === 4 && !boss) burger(b, 0, 0.782, 0, 3.2)
+    if (id === 3) {
+      ball(b, white, 0, 0.64, 0, 1.49)
+      ball(b, white, 0, 1.36, 0, 1.39)
+      cone(b, 0xf97821, 0, 1.17, 0.88, 0.22, 0.72).rotation.x = pi / 2
+      tube(b, boss ? dark : red, 0, 2.03, 0, 1.27, 0.32)
+      if (boss) for (const j of [-1, 1]) rock(b, 0x75c9fa, j * 1.02, 0.87, 0, 0.85)
+    } else if (id === 4 && !boss) burger(b, 0, 0.782, 0, 3.2)
     else if (id === 1 && boss) {
       box(b, red, 0, 0.746, 0, 1.957, 0.974, 2.458)
       box(b, red, 0, 1.32, -0.33, 1.55, 1.12, 1.269)
-      for (let i of [-1, 1]) for (let j of [-1, 1]) ball(b, dark, i, 0.529, j * 0.689, 0.58, 1.22, 1.22)
+      box(b, 0x8dd2de, 0, 1.52, 0.32, 1.28, 0.55, 0.08)
+      box(b, red, 0, 1.98, -0.32, 1.82, 0.15, 1.49)
+      tube(b, dark, 0.68, 1.69, 0.78, 0.14, 1.2)
+      box(b, shoe, 0, 0.57, 1.25, 1.48, 0.31, 0.16)
+      for (let i of [-1, 1]) {
+        ball(b, gold, i * 0.72, 1.02, 1.19, 0.32)
+        for (let j of [-1, 1]) {
+          const size = j === 1 ? 1.03 : 1.41
+          tube(b, dark, i, size / 2, j * 0.72, size, 0.55).rotation.z = pi / 2
+          tube(b, gold, i * 1.29, size / 2, j * 0.72, size * 0.51, 0.06).rotation.z = pi / 2
+        }
+      }
     } else if (id === 7 || id === 4) {
       box(b, id === 4 ? cream : 0x628aa4, 0, 1, 0, 1.63, 1.93, 1.189)
       box(b, dark, 0, 1.27, 0.621, 1.38, 0.571, 0.124)
       tube(b, gold, 0, 2, 0, 0.381, 0.174)
+      if (id === 4) {
+        for (let k = -2; k < 3; k++)
+          cone(b, 0x7adeff, k * 0.31, 0.48, 0.61, 0.29, 0.6 + Math.abs(k) * 0.18).rotation.z = pi
+        box(b, 0x497792, -0.68, 0.97, 0.64, 0.14, 0.98, 0.14)
+      } else
+        for (const k of [-1, 1]) {
+          bar(b, dark, [k * 0.7, 1.41, 0], [k * 1.17, 0.71, 0], 0.22)
+          box(b, gold, k * 1.17, 0.69, 0, 0.49, 0.51, 0.56)
+        }
     } else {
       ball(b, c, 0, 0.747, 0, 1.631, 1.53, 1.427)
       ball(b, id === 5 ? 0xad61cf : 0xffb071, 0, 1.294, 0.058, 1.728, 1.145, 1.296)
       if (id === 2) {
         cap(b, dark, 0, 1.828, 0, 2.04, 0.518, 1.26)
         paw(b, 0, 1.873, 0.62, 0.655)
+        if (boss) {
+          for (const k of [-1, 1]) {
+            cone(b, 0xfd9835, k * 0.953, 0.87, 0, 0.54, 0.91).rotation.z = -k * 1.25
+            box(b, gold, k * 0.68, 0.72, 0.37, 0.53, 0.16, 0.56)
+          }
+          cap(b, 0x184375, 0, 0.45, 0, 1.74, 0.52, 1.5)
+          ball(b, dark, 0.315, 1.26, 0.79, 0.46, 0.45, 0.12)
+        }
       }
-      if (id === 5)
+      if (id === 5 && !boss) {
+        cone(b, teal, 0, 2, 0, 1.25, 0.81)
+        ball(b, gold, 0, 2.46, 0, 0.34)
+      }
+      if (id === 5 && boss)
         for (let j of [-1, 1]) {
           cone(b, gold, j * 0.486, 1.947, 0.09, 0.365, 0.75)
           ball(b, red, j * 1.082, 1, -0.387, 0.611, 1.738, 0.471).rotation.z = -j
@@ -502,8 +601,8 @@
     }
     for (let i = 0; i < 65; i++) {
       const j = i % 4,
-        x = (i % 2 ? 1 : -1) * (j < 2 ? 40 + rand(i) * 5 : rand(i + 14) * 43),
-        z = (j === 0 || j === 3 ? 1 : -1) * (j < 2 ? rand(i + 5) * 43 : 41 + rand(i) * 6)
+        x = (i % 2 ? 1 : -1) * (j < 2 ? 48 + rand(i) * 4 : rand(i + 14) * 43),
+        z = (j === 0 || j === 3 ? 1 : -1) * (j < 2 ? rand(i + 5) * 43 : 48 + rand(i) * 5)
       if (id === 8 || id === 7 || id === 4) {
         rock(g, w.color, x, 1, z, 4, 6, 4)
         continue
@@ -520,7 +619,15 @@
       )
         continue
       if (i < 20 && Math.hypot(x, z) > 12 && id !== 7 && id !== 4 && id !== 8) {
-        tree(g, x, z, 0.86 + rand(i) * 0.571, id)
+        const crown = tree(live, x, z, 0.86 + rand(i) * 0.571, id)
+        batch(crown, true)
+        anim(() => {
+          const dx = x - a.p.x,
+            dz = z - a.p.z
+          const side = dx * Math.cos(s.yaw) - dz * Math.sin(s.yaw)
+          const back = dx * Math.sin(s.yaw) + dz * Math.cos(s.yaw)
+          crown.visible = Math.abs(side) > 3.1 || back < -0.6 || back > s.range + 3
+        })
         shadow(g, x, z, 3.67)
       } else if (id === 7 || id === 8 || id === 4) rock(g, w.color, x, 0, z, 0.467, 0.51, 0.536)
       else flower(g, x, 0, z, 1.17 + rand(i) * 0.639, [cream, red, gold, 0xff57ac][i % 4])
@@ -534,7 +641,13 @@
         rock(g, k % 3 ? 0xb7926a : cream, x, 0.092, z, 0.21 + rand(k) * 0.576, 0.338, 0.527)
         if (k % 4 === 0)
           for (let j = 0; j < 4; j++)
-            bar(g, 0x529632, [x, 0.08, z], [x + (j - 2) * 0.16, 0.61 + rand(j) * 0.39, z + 0.055 * j], 0.061)
+            bar(
+              g,
+              0x529632,
+              [x, 0.08, z],
+              [x + (j - 2) * 0.16, 0.61 + rand(j) * 0.39, z + 0.055 * j],
+              0.061,
+            )
       }
     }
     // Windblown petals, snow and stardust travel with the active part of the level.
@@ -567,9 +680,14 @@
     for (const q of m.pads) {
       if (q.kind === 'bowl') continue
       const lift = q.kind === 'lift',
-        platform = group(lift ? live : g, q.x, q.y, q.z)
+        platform = group(lift || q.motion ? live : g, q.x, q.y, q.z)
+      if (q.motion)
+        anim(() => {
+          platform.position.x = q.x
+        })
       if (lift) anim(() => (platform.visible = !!(a.lever || r.can8)))
-      const h = ['climb', 'hay', 'ruin', 'island'].includes(q.kind) ? q.y : 0.716
+      const deck = id === 2 && q.kind === 'island' && q.z === -15
+      const h = deck ? 0.32 : ['climb', 'hay', 'ruin', 'island'].includes(q.kind) ? q.y : 0.716
       if (q.kind === 'step' && [1, 3, 6, 7].includes(id))
         for (const side of [-1, 1]) {
           tube(platform, id === 3 ? 0xa0cbe7 : shoe, q.w * 0.36 * side, -q.y / 2, 0, 0.31, q.y)
@@ -577,7 +695,7 @@
         }
       const finish = {
         hay: [0xdaa333, 0xffde65],
-        island: [0xba6b3b, 0xffe19b],
+        island: deck ? [shoe, 0xbd703b] : [0xba6b3b, 0xffe19b],
         ice: [0x4ebfea, 0x99eeff],
         cheese: [gold, 0xffe854],
         circus: [0x852087, 0xff6b94],
@@ -615,6 +733,7 @@
         0.193,
         q.d + 0.125,
       )
+      if (deck) for (let j = -4; j <= 4; j++) box(platform, shoe, j, 0.013, 0, 0.037, 0.02, q.d)
       if (q.kind === 'cheese')
         for (let i = 0; i < 7; i++)
           tube(
@@ -637,7 +756,7 @@
     }
     for (const q of m.spots) {
       const { x, z, type, n } = q
-      if (type === 'secret') continue
+      if (type === 'secret' || type === 'seal') continue
       const portal = type === 'portal',
         off = portal && !MT.open(a.save, n),
         mini = type === 'mini'
@@ -664,7 +783,19 @@
       }
       anim((t) => {
         sign.visible =
-          D(a.p, q) < (portal ? 33 : 21) &&
+          D(a.p, q) < (portal ? 33 : type === 'photo' ? 5 : 17) &&
+          !(type === 'boss' && r.can9) &&
+          !(
+            id === 2 &&
+            ['cannon', 'inside', 'photo'].includes(type) &&
+            q.y > 0 &&
+            D(a.p, q) >
+              Math.min(
+                ...m.spots
+                  .filter((o) => o.y > 0 && ['cannon', 'inside', 'photo'].includes(o.type))
+                  .map((o) => D(a.p, o)),
+              )
+          ) &&
           (x - a.p.x) * Math.sin(s.yaw) + (z - a.p.z) * Math.cos(s.yaw) < 1.1
         sign.position.y = q.y + (portal ? 3.48 : 2.924) + Math.sin(t * 2 + n) * 0.075
       })
@@ -677,7 +808,7 @@
         shadow(g, x, z, 2.25)
         anim((t) => {
           f.root.rotation.y = Math.atan2(a.p.x - x, a.p.z - z)
-          f.animate(t, {}, s.talk === q.label)
+          f.animate(t, {}, s.talk === (f.root.userData.cast ?? q.label))
         })
       } else if (mini || type === 'arcade') {
         prop(g, 'Flagge', x, z, 0.684)
@@ -710,7 +841,8 @@
         p = m.plate || d
       tube(g, red, p.x, 0.046, p.z, 3.34, 0.086)
       tube(g, gold, p.x, 0.1, p.z, 2.775, 0.033)
-      if ([2, 5].includes(id)) hoop(g, teal, d.x, id === 2 ? 1.6 : 3.715, d.z, 3.92, 4, 3).rotation.y = pi / 2
+      if ([2, 5].includes(id))
+        hoop(g, teal, d.x, id === 2 ? 1.6 : 3.715, d.z, 3.92, 4, 3).rotation.y = pi / 2
       if (id === 6) {
         const idol = group(g, d.x, 0, d.z)
         ball(idol, gold, 0, 0.96, 0, 1.82, 1.65, 1.72)
@@ -727,34 +859,13 @@
           bar(crate, cream, [-0.45, 0.486 + j * 0.431, 0.528], [0.45, 0.486 - j * 0.431, 0.528], 0.125)
         anim(() => crate.position.copy(a.crate))
       }
-      const ring = hoop(g, w.color, c.x, 0.056, c.z, 18.39, 18.39, 0.239)
-      ring.rotation.x = pi / 2
-      const boss = puppet(live, id, true)
-      boss.root.scale.setScalar(1.764)
-      const wave = hoop(live, red, 0, 0.34, 0, 1)
-      wave.rotation.x = pi / 2
-      const aim = hoop(live, red, 0, 0.118, 0, 2.2)
-      aim.rotation.x = pi / 2
-      const shots = Array.from({ length: 7 }, () => ball(live, red, 0, 1, 0, 0.648))
+      const rival = puppet(live, id, true)
+      rival.root.scale.setScalar(1.76)
       anim((t) => {
-        const b = a.boss || c
-        boss.root.visible = !r.can9
-        boss.root.position.set(b.x, 0.082 + Math.sin(t * 3) * 0.066, b.z)
-        boss.root.rotation.y = Math.atan2(a.p.x - b.x, a.p.z - b.z)
-        boss.animate(t, {}, s.talk === w.boss)
-        boss.root.rotation.x = b.phase === 'Angreifen!' ? 0.627 : 0
-        wave.visible = !!b.r && [3, 5, 7].includes(id)
-        if (wave.visible) {
-          wave.scale.set(b.r * 2.32, b.r * 2.32, 1)
-          wave.position.set(b.x, 0.341, b.z)
-        }
-        aim.visible = b.phase === 'Zielen' && b.tx != null
-        if (aim.visible) aim.position.set(b.tx, 0.118, b.tz)
-        shots.forEach((o, i) => {
-          const q = b.shots?.[i]
-          o.visible = !!q
-          if (q) o.position.set(q.x, 0.675, q.z)
-        })
+        rival.root.visible = !r.can9
+        rival.root.position.set(c.x, 0.06, c.z)
+        rival.root.rotation.y = Math.atan2(a.p.x - c.x, a.p.z - c.z)
+        rival.animate(t, {}, s.talk === w.boss)
       })
       for (const f of m.foes) {
         const m = group(live)
@@ -817,10 +928,15 @@
   }
   function duo(stage, a) {
     const { live, anim } = stage
-    const martin = human(live),
-      ted = cat(live),
+    const martin = cast(live, 'Martin'),
+      ted = cast(live, 'Ted'),
       ms = shadow(live, 0, 0, 2.5, 1.75),
       ts = shadow(live, 0, 0, 1.49, 1.23)
+    stage.tedActor = ted
+    if (a.map.vault && a.id <= 4) {
+      const transform = MT.disguise(live, a.id)
+      anim((t) => transform(t, a))
+    }
     const carton = group(live),
       wing = group(martin.body, 0, 1.96, 0),
       rope = tube(live, red, 0, 0, 0, 0.067, 1)
@@ -840,17 +956,33 @@
     const swoosh = hoop(live, cream, 0, 1, 0, 3.08, 3.08, 0.45)
     swoosh.rotation.x = pi / 2
     const dust = Array.from({ length: 5 }, () => ball(live, cream, 0, 0, 0, 0.12))
+    const throwFish = group(live)
+    ball(throwFish, gold, 0, 0, 0, 0.49, 0.42, 0.86)
+    cone(throwFish, red, 0, 0, -0.49, 0.47, 0.42).rotation.x = pi / 2
     const prize = can(live, 0, 0, 0, 1.14)
     batch(prize)
-    let spark = 0
-    stage.sparkle = () => {
+    let spark = 0,
+      foodTime = 0,
+      sidestep = 0
+    stage.sparkle = (kind) => {
+      if (kind === 'fish' || kind === 'can') foodTime = kind === 'can' ? 1.1 : 0.48
       spark = 0.52
       burst.position.set(a.p.x, a.p.y + 0.77, a.p.z)
     }
     function foot(q, p) {
       const floor = Math.max(
         0,
-        ...a.map.pads.filter((o) => MT.inside(p, o) && p.y >= o.y - 0.01).map((o) => o.y),
+        ...a.map.pads
+          .filter(
+            (o) =>
+              !o.off &&
+              (o.kind !== 'lift' || a.lever || (!a.map.room && a.record.can8)) &&
+              MT.inside(p, o) &&
+              p.y >= o.y - 0.05,
+          )
+          .map((o) => o.y),
+        a.map.water.some((o) => MT.inside(p, o)) ? a.tide : 0,
+        a.map.ramp && MT.inside(p, a.map.ramp) && p.ground ? p.y : 0,
       )
       q.position.set(p.x, floor + 0.106, p.z)
     }
@@ -890,17 +1022,29 @@
           m.scale.setScalar(0.23 * (1 - u))
         }
       })
-      martin.root.visible = !m.hidden
-      martin.root.position.set(m.x, m.y - (m.dive ? 1.61 : m.swim ? 0.525 : 0), m.z)
+      throwFish.visible = !!a.flying
+      if (a.flying) {
+        throwFish.position.copy(a.flying)
+        throwFish.rotation.y = Math.atan2(a.flying.vx, a.flying.vz)
+        throwFish.rotation.z = t * 12
+      }
+      martin.root.visible = !m.hidden && !a.tiny
+      martin.root.position.set(
+        m.x,
+        m.y + (a.driving ? 1.13 : 0) - (m.dive ? 1.61 : m.swim ? 0.525 : 0),
+        m.z,
+      )
       martin.root.rotation.y = m.yaw
+      const threat = a.boss || a.map.foes.find((q) => !q.stun && D(k, q) < 5)
+      m.alert = k.alert = !!threat
       martin.animate(t, m, stage.talk === 'Martin', a.carry)
       foot(ms, m)
-      carton.visible = p.hidden
+      carton.visible = p.hidden && !a.tiny
       carton.position.copy(p)
       carton.rotation.y = p.yaw
-      ted.root.visible = !k.hidden
+      ted.root.visible = !k.hidden && !a.tiny
       ts.visible = !!a.ted
-      wing.visible = !!m.glide
+      wing.visible = !a.tiny && (!!m.glide || (!!a.flight && a.id === 1))
       rope.visible = !!m.swing
       if (m.swing) {
         const v = vec().copy(a.map.hook),
@@ -909,19 +1053,42 @@
         rope.scale.y = u.distanceTo(v)
         rope.quaternion.setFromUnitVectors(vec(0, 1, 0), v.sub(u).normalize())
       }
-      const fish = a.map.items.find((q) => q.type === 'fish' && !a.record[q.key] && D(k, q) < 4)
-      const look = fish ? clamp(Math.sin(Math.atan2(fish.x - k.x, fish.z - k.z) - k.yaw), -0.8, 0.8) : 0
+      const fish = threat || a.map.items.find((q) => q.type === 'fish' && !a.record[q.key] && D(k, q) < 4)
+      const look = fish
+        ? clamp(Math.sin(Math.atan2(fish.x - k.x, fish.z - k.z) - k.yaw - (a.ted ? 0 : pi)), -0.8, 0.8)
+        : 0
       if (a.ted) {
         ted.root.position.set(k.x, k.y, k.z)
         ted.root.rotation.y = k.yaw
         foot(ts, k)
+        // Both actors initially occupy the same gameplay point. Let them lean
+        // apart across the screen without moving the plate or interaction targets.
+        const c = Math.cos(stage.yaw),
+          sn = Math.sin(stage.yaw)
+        const gap = (k.x - m.x) * c - (k.z - m.z) * sn
+        const overlap = Math.max(0, 1 - Math.hypot(k.x - m.x, k.z - m.z, k.y - m.y))
+        const side = gap < -0.12 ? -1 : gap > 0.12 ? 1 : Math.sign(sidestep) || 1
+        sidestep += (overlap * side - sidestep) * (1 - Math.exp(-dt * 19))
+        const amount = sidestep * (a.returning ? 0.42 : 0.54)
+        for (const part of [ted.root, ts]) {
+          part.position.x += amount * c
+          part.position.z -= amount * sn
+        }
+        for (const part of [martin.root, ms]) {
+          part.position.x -= amount * c
+          part.position.z += amount * sn
+        }
       } else {
+        sidestep = 0
         const pos = martin.pack.localToWorld(vec(0.023, 0.181, 0.137))
         ted.root.position.copy(pos)
         ted.root.rotation.y = m.yaw + pi + martin.body.rotation.y
       }
-      ted.animate(t, k, !a.ted, look)
-      if (stage.talk === 'Ted') ted.mouth.scale.y = 0.151 + Math.sin(t * 20) * 0.06
+      foodTime = Math.max(0, foodTime - dt)
+      ted.animate(t, k, !a.ted, look, stage.talk === 'Ted', {
+        food: Math.min(1, foodTime * 1.6),
+        dim: stage.night || a.map.vault,
+      })
       const target = a.radar && a.target()
       arrow.visible = !!target
       if (target) {
@@ -957,9 +1124,16 @@
         mats = new Set(MT.paints.values())
       this.scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose()
-        if (o.geometry && o.geometry !== plane && !o.isSprite && !geo.has(o.geometry)) o.geometry.dispose()
+        if (
+          o.geometry &&
+          !o.geometry.userData.castGeometry &&
+          o.geometry !== plane &&
+          !o.isSprite &&
+          !geo.has(o.geometry)
+        )
+          o.geometry.dispose()
         if (o.material && !mats.has(o.material) && o.material !== shadowMat) {
-          o.material.map?.dispose()
+          if (!MT.faces.owns(o.material.map)) o.material.map?.dispose()
           o.material.dispose()
         }
       })
@@ -975,9 +1149,12 @@
       this.pitch = 0.334
       this.range = 7.65
       this.focus = null
+      this.arm = null
       this.hits = []
       this.blocks = []
       this.sparkle = null
+      this.tedHit = this.petTed = null
+      this.tedClose = null
       this.scene = new T.Scene()
       this.live = group(this.scene)
       this.solid = group(this.scene)
@@ -992,7 +1169,10 @@
       if (this.menu) garden(this)
       else {
         if (a.map.room) MT.drawRoom(this, a)
-        else landscape(this, a)
+        else {
+          landscape(this, a)
+          MT.drawField(this, a)
+        }
         duo(this, a)
       }
       this.cells = batch(this.solid, !this.menu)
@@ -1000,6 +1180,7 @@
     pick(x, y) {
       const ray = new T.Raycaster()
       ray.setFromCamera({ x: (2 * x) / innerWidth - 1, y: 1 - (2 * y) / innerHeight }, this.camera)
+      if (this.tedHit?.radius > 0 && ray.ray.intersectsSphere(this.tedHit)) return 'pet'
       let best = Infinity,
         name
       for (const h of this.hits) {
@@ -1020,33 +1201,58 @@
           r = this.run,
           x = thin ? 1.938 : asp < 1.4 ? 0.397 : 0
         cam.fov = thin ? Math.max(54, Math.min(74, 33 / asp)) : 37.5
-        cam.position.set(x + 0.049 * Math.sin(t * 0.4), 2.32 + 0.23 * r, 7.16 + (thin ? 0.77 : 0) - r * 2.29)
+        cam.position.set(
+          x + 0.049 * Math.sin(t * 0.4),
+          2.32 + 0.23 * r,
+          7.16 + (thin ? 0.77 : 0) - r * 2.29,
+        )
         cam.lookAt(x - r * 0.728, thin ? 1.948 : 1.529 + r * 0.14, 0)
       } else {
         const a = this.a,
           p = a.p,
-          dist = this.range + Math.min(1.5, p.y * 0.17) + a.look * 0.833 + (a.boss ? 2 : 0)
+          dist = this.range + Math.min(1.5, p.y * 0.17) + a.look * 0.833 + (a.boss ? 4 : 0)
         this.canvas.style.filter = p.dive ? 'saturate(.68) hue-rotate(18deg) brightness(.75)' : ''
         cam.fov = asp < 0.92 ? 66 : 53
-        const at = vec(p.x, p.y * 0.89 + (p.cat ? 0.84 : 1.29), p.z)
+        const at = vec(
+          p.x + clamp(p.vx * 0.072, -0.75, 0.75),
+          p.y * 0.94 + (a.tiny ? 0.55 : p.cat ? 0.84 : 1.29),
+          p.z + clamp(p.vz * 0.072, -0.75, 0.75),
+        )
         if (!this.focus) this.focus = at
         this.focus.lerp(at, 1 - Math.exp(-dt * 15))
+        const pitch = clamp(this.pitch + (a.boss ? 0.27 : 0) + (p.vy < -4 ? 0.07 : 0), -0.08, 1.25)
         const dir = vec(
-          Math.sin(this.yaw) * Math.cos(this.pitch),
-          Math.sin(this.pitch),
-          Math.cos(this.yaw) * Math.cos(this.pitch),
+          Math.sin(this.yaw) * Math.cos(pitch),
+          Math.sin(pitch),
+          Math.cos(this.yaw) * Math.cos(pitch),
         )
         let arm = dist
         for (const q of [...this.blocks, ...a.map.walls, ...a.map.pads]) {
+          if (q.off || (q.kind === 'lift' && !a.lever && (a.map.room || !a.record.can8))) continue
+          const bottom =
+            q.kind && !['hay', 'climb', 'ruin', 'island', 'fence'].includes(q.kind) ? q.y - 0.84 : -0.2
           const b = new T.Box3(
-            vec(q.x - q.w / 2 - 0.16, -0.2, q.z - q.d / 2 - 0.16),
+            vec(q.x - q.w / 2 - 0.16, bottom, q.z - q.d / 2 - 0.16),
             vec(q.x + q.w / 2 + 0.16, q.y + 0.11, q.z + q.d / 2 + 0.16),
           )
           if (b.containsPoint(this.focus)) continue
           const hit = new T.Ray(this.focus, dir).intersectBox(b, vec())
           if (hit) arm = Math.max(1.48, Math.min(arm, hit.distanceTo(this.focus) - 0.28))
         }
-        cam.position.copy(this.focus).addScaledVector(dir, arm)
+        if (a.map.room && !a.map.arena) {
+          for (const [axis, max] of [
+            ['x', a.map.room === 'reef' || a.map.room === 'fridge' ? 12.5 : 10],
+            ['z', 17],
+            ['y', 16.8],
+          ]) {
+            if (Math.abs(dir[axis]) > 0.001 && (axis !== 'y' || dir.y > 0))
+              arm = Math.min(arm, (Math.sign(dir[axis]) * max - this.focus[axis]) / dir[axis])
+          }
+        }
+        arm = Math.max(1.05, arm)
+        this.arm =
+          this.arm === null || arm < this.arm ? arm : this.arm + (arm - this.arm) * (1 - Math.exp(-dt * 6))
+        cam.position.copy(this.focus).addScaledVector(dir, this.arm)
         cam.position.y = Math.max(0.65, cam.position.y)
         cam.lookAt(this.focus)
         for (const cell of this.cells)

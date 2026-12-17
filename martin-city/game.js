@@ -3,7 +3,7 @@
 'use strict';
 const MC=root.MC=root.MC||{};
 if(typeof window==='undefined'){
- for(const file of ['combat','night','encounters','citylife','campaign','calls'])Object.assign(root,require('./'+file+'.js'));
+ for(const file of ['combat','night','encounters','citylife','campaign','calls','career','errands'])Object.assign(root,require('./'+file+'.js'));
  root.installKit=require('./kit.js').installKit;
  root.installSpectacle=require('./spectacle.js').installSpectacle;
  root.installWork=require('./work.js').installWork;
@@ -41,7 +41,9 @@ const places={
  pier:[2800,2210,'Pier 9'],station:[2480,796,'Hauptbahnhof'],impound:[2550,355,'Polizeihof'],
  ally:[500,1700,'Lager 7'],taxi:[2032,654,'Taxistand'],phone:[1200,1090,'Telefonzelle'],
  case:[943,786,'Geldkoffer'],yard:[1730,1570,'Industriehof'],dock:[2350,1932,'Hafenwerk'],
- shelter:[400,1100,'Spital'],police:[2300,340,'Teds Wache'],key:[295,827,'Schlüssel'],noodle:[1850,805,'Nudelbar']
+ shelter:[400,1100,'Spital'],police:[2300,340,'Teds Wache'],office:[1580,279,'Börse 24'],fuel:[2864,1470,'Tankstelle'],hotel:[2902,753,'Bay Hotel'],
+ factory:[7215,686,'Nassfutter AG'],cats:[210,1999,'Pfotenbund'],villa:[5690,1028,'Villa Seerose'],
+ depot:[6980,171,'Lager 8'],marina:[8160,1980,'Bootssteg'],key:[295,827,'Schlüssel'],noodle:[1850,805,'Nudelbar']
 };
 const loc=k=>{const [x,y,label]=places[k];return{x,y,label,id:k}};
 const jobs={delivery:['Kurierdienst','garage','dock',850],keys:['Dianas Schlüssel','phone','key',500],food:['Heisse Lieferung','noodle','club',650]};
@@ -141,7 +143,7 @@ function makeWorld(){
 }
 class Game{
  impact(c,amount,other){
-   MC.Life.accident(this,c,other)
+   MC.Life.accident(this,c,other,amount)
  }
  cargoImpact(amount){
    MC.Campaign.impact(this,amount);
@@ -171,7 +173,7 @@ class Game{
  msg(text){this.s.alert={text,left:2.7}}
  // Save a plain snapshot. Police must share object identity with the corresponding cars after a restore.
  snapshot(retry=false){
-   const {events,police,companion,fx,skids,shots,wrecks,debris,broadcast,responses,rescue,pose,vault,serviceStop,banter,visual,spin,kick,spinAngle,aim,reticle,hornAt,gunReport,gunQuiet,street,shower,radioLine,...data}=this.s;
+   const {events,police,companion,cityNews,fx,skids,shots,wrecks,debris,broadcast,responses,rescue,pose,vault,serviceStop,banter,visual,spin,kick,spinAngle,aim,reticle,hornAt,priorityCar,priorityUntil,gunReport,gunQuiet,street,shower,radioLine,...data}=this.s;
    if(!retry&&this.nightCheckpoint&&data.night.active)data.nightRetry=this.nightCheckpoint;
    return copy(MC.Encounters.snapshot(data))
  }
@@ -180,19 +182,22 @@ class Game{
    this.checkpoint=this.snapshot();this.emit('save')
  }
  restore(data=this.checkpoint){
-   if(!data||!data.player||!MC.Extra.valid(data)||!MC.Life.valid(data)||!MC.Campaign.valid(data)||!MC.Calls.valid(data)||!MC.Night.valid(data)||!Kit.valid(data)||!MC.Spectacle.valid(data)||!MC.District.valid(data)||!book[data.mission?.phase]||!Array.isArray(data.cars)||
-      !Array.isArray(data.buildings)||!data.roads||!Array.isArray(data.pickups)||!data.stats||
-      !Array.isArray(data.pedestrians)||!Array.isArray(data.ammo)||!Array.isArray(data.completed)||
-      !Number.isFinite(data.cash)||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.y)||
-      !data.cars.every(c=>c&&models[c.type]&&Number.isFinite(c.x)&&Number.isFinite(c.y))||
-      data.player.inCar&&!data.cars.some(v=>v.id===data.player.inCar)||
-      data.mission.phase==='episode'&&!MC.Extra.episodes[data.episode?.index]?.[5][data.episode?.part]||
-      data.work&&!MC.Work.valid(data)||data.contract&&!MC.Extra.services[data.contract.id])return false;
-   // All migration hooks run on a private copy. Publish it only when every subsystem is ready.
-   if(data.nightRetry&&(data.nightRetry.nightRetry||!data.night?.active||data.nightRetry.night?.active?.id!==data.night.active.id||
-      !Object.create(Game.prototype).restore(data.nightRetry)))return false;
-   const draft=Object.create(Game.prototype);
    try{
+     if(!data||!data.player||!MC.Outings.boatValid(data)||!MC.Extra.valid(data)||
+        !MC.Life.valid(data)||!MC.Career.valid(data)||!MC.Campaign.valid(data)||
+        !MC.Calls.valid(data)||!MC.Night.valid(data)||!Kit.valid(data)||!MC.Spectacle.valid(data)||
+        !MC.District.valid(data)||!book[data.mission?.phase]||!Array.isArray(data.cars)||
+        !Array.isArray(data.buildings)||!data.roads||!Array.isArray(data.pickups)||!data.stats||
+        !Array.isArray(data.pedestrians)||!Array.isArray(data.ammo)||!Array.isArray(data.completed)||
+        !Number.isFinite(data.cash)||!Number.isFinite(data.player.x)||!Number.isFinite(data.player.y)||
+        !data.cars.every(c=>c&&models[c.type]&&Number.isFinite(c.x)&&Number.isFinite(c.y))||
+        data.player.inCar&&!data.cars.some(v=>v.id===data.player.inCar)||
+        data.mission.phase==='episode'&&!MC.Extra.episodes[data.episode?.index]?.[5][data.episode?.part]||
+        data.work&&!MC.Work.valid(data)||data.contract&&!MC.Extra.services[data.contract.id])return false;
+     // All migration hooks run on a private copy. Publish it only when every subsystem is ready.
+     if(data.nightRetry&&(data.nightRetry.nightRetry||!data.night?.active||data.nightRetry.night?.active?.id!==data.night.active.id||
+        !Object.create(Game.prototype).restore(data.nightRetry)))return false;
+     const draft=Object.create(Game.prototype);
      const s=draft.state={...copy(data),mode:'playing',events:[],fx:[],skids:[],shots:[],debris:[]};
      delete s.nightRetry;s.police=s.cars.filter(v=>v.type===8);s.player.safe=3;s.health=Math.max(70,s.health);s.pressure=0;
      s.camera={x:s.player.x,y:s.player.y};s.entry=null;
@@ -265,7 +270,10 @@ class Game{
    const s=this.s,f=s.mission.phase;
    if(s.night.active)return MC.Night.target(this);
    if(s.call)return MC.Calls.target(this);
+   if(s.street?.end)return s.street.end;
+   if(s.pin?.city&&['pickup','cab','meet','free'].includes(f)&&!s.job&&!s.contract&&!s.work&&!s.outing&&!s.oldTown)return s.pin;
    if(s.pin?.night&&MC.Night.offers(s).includes(s.pin.index))return s.pin;
+   if(s.boat)return MC.Outings.buoys[s.boat.leg];
    if(s.work)return MC.Work.target(s);
    if(s.oldTown||s.travelGoal)return MC.District.target(s);
    if(s.freePlay&&(s.outing||s.pin&&!s.job&&!s.contract))return MC.Outings.target(s);
@@ -306,6 +314,7 @@ class Game{
      if(distance(p,loc(j.dest))<86&&(!c||c.speed<88)){
        if(j.id==='keys'&&j.dest==='key'){j.dest='phone';this.msg('Schlüssel gefunden · zurück zum Markt');return}
        if(j.id==='delivery'&&c?.type!==5)return;
+       (s.assets.runs??={})[j.id]=(s.assets.runs[j.id]||0)+1;
        s.cash+=pay;s.stats.jobs++;s.job=null;this.emit('payout');this.msg(name+' · +'+pay+' CHF');this.save();
      }
      return
@@ -493,7 +502,7 @@ class Game{
  }
  driveLane(c,dt){MC.Flow.drive(this,c,dt)}
  updateTraffic(dt){
-  const s=this.state,focus=this.focus();MC.Transit.index(s);City.tick(this,dt);
+  const s=this.state,focus=this.focus();MC.Transit.recover(this);MC.Transit.index(s);City.tick(this,dt);
   for(const c of s.cars){
    if(c.type!==8&&!!c.town!==!!s.oldTown)continue;
    c.damageCooldown=Math.max(0,c.damageCooldown-dt);c.stun=Math.max(0,c.stun-dt);
@@ -508,7 +517,8 @@ class Game{
    if(c.directed)continue;
    if(c.kind==='police'){
     this.patrol(c,focus,dt)
-   }else if(c.traffic){if(c.trip!=null){
+   }else if(c.traffic){if(c.detour&&MC.Transit.detour(this,c,dt))continue;
+     if(c.trip!=null){
        if(distance(c,focus)>1620&&c.phase!=='wait'){
          c.elapsed=(c.elapsed||0)+dt;if(c.elapsed<.065)continue
        }
@@ -546,7 +556,7 @@ class Game{
    const witness=legal?null:MC.Life.report(this,'theft',v,v.occupied);
    if(unseen&&!witness)s.trace.disguise=v.id;
    if(s.passenger==='diana')this.say('diana',v.type===7?'Hesch du grad die ganz Linie klaut?':'Jetzt aber los, Martin!');
-   Driving.reset(v);delete v.bay;delete v.pull;delete v.trip;delete v.stop;delete v.phase;delete v.line;v.blink=0;s.pose=null;s.entry={id:v.id,side,at:s.time,fromX:p.x,fromY:p.y};Object.assign(v,{owned:true,traffic:false,occupied:false,speed:0,damageCooldown:1});
+   Driving.reset(v);delete v.detour;delete v.bay;delete v.pull;delete v.trip;delete v.stop;delete v.phase;delete v.line;v.blink=0;s.pose=null;s.entry={id:v.id,side,at:s.time,fromX:p.x,fromY:p.y};Object.assign(v,{owned:true,traffic:false,occupied:false,speed:0,damageCooldown:1});
    Object.assign(p,{inCar:v.id,x:v.x,y:v.y,angle:v.angle,safe:1.15});
    MC.Combat.equip(this);s.stats.cars++;this.emit('enter');this.msg(models[v.type].name+(witness?' · '+witness:v.id==='park-0'?' · Laras Leihwagen':''));
    MC.Campaign.board(this,v);
@@ -673,6 +683,7 @@ class Game{
    const s=this.s,p=s.player,c=this.currentCar();
    for(const v of s.pedestrians){
      if(s.responses.length&&s.responses.some(q=>q.subject===v&&q.phase==='back'))continue;
+     if(v.routine&&v.inside){MC.Life.walk(this,v,dt);continue}
      if(v.inside&&(v.shopUntil>s.time||v.local&&!v.scared&&s.time<(v.shopNext||0)))continue;
      if(v.down>0){
        v.down-=dt;if(v.down<=0)Object.assign(v,this.safePlace({x:v.homeX,y:v.homeY},13));continue
@@ -686,6 +697,10 @@ class Game{
      if(v.watchUntil>s.time&&!v.scared&&d>55){v.angle=Math.atan2(p.y-v.y,p.x-v.x);continue}
      if(d<140&&(c?.speed>90||s.siren>0))v.scared=2;
      if(c&&d<25&&c.speed>120){this.fall(v);continue}
+     if(v.routine&&!v.scared){
+       if(d>1100){v.elapsed=(v.elapsed||0)+dt;if(v.elapsed<.23)continue}
+       MC.Life.walk(this,v,v.elapsed||dt);v.elapsed=0;continue
+     }
      if(v.local&&!v.scared){
        if(d>1350){v.elapsed=(v.elapsed||0)+dt;if(v.elapsed<.16)continue}
        MC.Transit.local(this,v,v.elapsed||dt);v.elapsed=0;continue
@@ -712,11 +727,17 @@ class Game{
    for(const k of ['alert','talk','rescue'])if(s[k]&&(s[k].left-=dt)<=0)s[k]=null;
    for(const k of ['siren','flash'])s[k]=Math.max(0,(s[k]||0)-dt);
    MC.Combat.track(s);const before=s.player.inCar;
+   if(s.boat){
+     MC.Outings.sail(this,dt,i);
+     this.updateTraffic(dt);this.crowd(dt);MC.Transit.tick(this);MC.Streets.tick(this,dt);
+     s.camera.x=mix(s.camera.x,s.player.x,dt*6);s.camera.y=mix(s.camera.y,s.player.y,dt*6);
+     return
+   }
    if(i.jump)MC.Streets.jump(this);
    if(s.serviceStop||s.vault)i={};
    if(i.interactPressed)this.interact();
    if(i.swap)this.cycle(i.swap);
-   if(i.station){s.radio=(s.radio+1)%5;s.broadcast=null}
+   if(i.station){s.radio=(s.radio+1)%MC.Voices.stations.length;s.broadcast=null}
    if(!MC.Streets.advance(this)&&!s.serviceStop)this.updatePlayer(dt,i);
    this.updateTraffic(dt);this.crowd(dt);this.collect(dt);MC.Transit.tick(this);
    MC.Life.tick(this,dt);MC.Night.tick(this,dt);MC.Encounters.tick(this,dt);
@@ -738,5 +759,5 @@ Object.assign(MC,{Game,locations:Object.keys(places),models,gear,district,loc,jo
 MC.Extra=root.installMartinExtras(MC);
 MC.Region=root.installRegion(MC);MC.Metro=root.installMetro(MC);MC.Pursuit=root.installPursuit(MC);MC.Layout=root.installLayout(MC);MC.Outings=root.installOutings(MC);MC.Flow=root.installFlow(MC);MC.District=root.installDistrict(MC);MC.Streets=root.installStreets(MC);MC.Transit=root.installTransit(MC);MC.Work=root.installWork(MC);MC.Spectacle=root.installSpectacle(MC);
 MC.Combat=root.installCombat(MC);MC.Night=root.installNight(MC);MC.Encounters=root.installEncounters(MC);
-MC.Life=root.installCityLife(MC);MC.Campaign=root.installCampaign(MC);MC.Calls=root.installCalls(MC);
+MC.Career=root.installCareer(MC);MC.Life=root.installCityLife(MC);MC.Errands=root.installErrands(MC);MC.Campaign=root.installCampaign(MC);MC.Calls=root.installCalls(MC);
 })(typeof window==='undefined'?module.exports:window);

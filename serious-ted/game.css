@@ -705,22 +705,27 @@ kbd {
   top: 26%;
 }
 #dialog .wheel {
-  position: relative;
-  width: min(72vw, 60vh);
-  aspect-ratio: 1;
-  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(108px, 23%), 1fr));
+  gap: 5px;
 }
 #dialog .wheel button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 0.2em;
-  width: 19%;
-  height: 14%;
+  display: flex;
+  flex-direction: column;
   justify-content: center;
+  gap: 3px;
+  padding: 0.25em 0.1em;
+}
+#dialog .wheel small {
+  font-size: clamp(10px, 1.65vh, 16px);
+  color: inherit;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
 }
 .wheel svg {
-  width: 90%;
-  height: 85%;
+  width: 100%;
+  height: clamp(20px, 5.3vh, 52px);
 }
 @media (max-aspect-ratio: 5/4) {
   .general {
@@ -923,5 +928,122 @@ kbd {
   #selection svg {
     width: 4.3vw;
     height: 2.6vw;
+  }
+}
+
+#menu {
+  top: 30%;
+  gap: 0.34vh;
+}
+#menu > * {
+  height: 5.08vh;
+  font-size: min(2.86vh, 2.36vw);
+}
+#menu a {
+  margin-top: 0.38vh;
+  height: 4.66vh;
+}
+#menu > *:not(.selected):before {
+  border-top: 1px solid #d5c8a859;
+  border-bottom: 1px solid #170f0a8c;
+  background:
+    linear-gradient(98deg, #151b26f7, #2b2e37c4 59%, transparent),
+    repeating-linear-gradient(114deg, #26283228 0 3px, #a8a49417 4px 5px);
+}
+#scope {
+  inset: 0;
+  background: radial-gradient(circle closest-side, #0000 83%, #03090842 94%, #020304 96%);
+}
+#scope:before,
+#scope:after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 96vmin;
+  height: 2px;
+  background: linear-gradient(90deg, #151611 33%, transparent 48% 52%, #151611 67%);
+}
+#scope:after {
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+#mission {
+  white-space: normal;
+  width: max-content;
+}
+#selection {
+  max-width: 86%;
+  justify-content: center;
+}
+#selection svg {
+  width: 2.57vw;
+  height: 1.65vw;
+}
+#weapon div {
+  overflow-wrap: anywhere;
+}
+@media (max-aspect-ratio: 5/4) {
+  #menu > * {
+    font-size: min(3.9vw, 3vh);
+  }
+  #menu a {
+    font-size: 2.72vw;
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  #menu {
+    top: 24%;
+  }
+  #menu > * {
+    font-size: min(4.8vw, 3.1vh);
+    height: 5.12vh;
+  }
+  #menu a {
+    font-size: 3.65vw;
+  }
+  #quip {
+    font-size: 1.82vh;
+    bottom: 6.5%;
+  }
+  #hud #weapon {
+    max-width: 62%;
+    font-size: 0.88em;
+  }
+  #selection {
+    flex-wrap: wrap;
+    max-width: 50%;
+    top: 70%;
+  }
+  #selection svg {
+    width: 4vw;
+    height: 2.8vw;
+  }
+  #boss {
+    left: 17%;
+    width: 67%;
+    top: 12%;
+  }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #menu {
+    top: 28%;
+    gap: 0.3vh;
+  }
+  #menu > * {
+    height: 5.44vh;
+    font-size: 3.13vh;
+  }
+  #menu a {
+    font-size: 2.77vh;
+  }
+  #dialog .wheel {
+    grid-template-columns: repeat(7, 1fr);
+  }
+  #dialog .wheel button {
+    font-size: 13px;
+  }
+  #dialog .wheel small {
+    font-size: 10px;
   }
 }

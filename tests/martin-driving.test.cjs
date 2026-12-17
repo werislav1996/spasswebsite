@@ -109,9 +109,9 @@ test('A glancing impact costs less than hitting the same wall head-on, and dents
  assert.equal(graze.dents.right,undefined)
 });
 
-test('All 32 playable models and a tuned car accept legacy checkpoints without tyre state',()=>{
+test('All 34 playable models and a tuned car accept legacy checkpoints without tyre state',()=>{
  const fleet=MC.models.filter(spec=>spec.id!==8);
- assert.equal(fleet.length,32);
+ assert.equal(fleet.length,34);
  for(const {id:type} of fleet){
    const {v,step}=rig(type);
    v.speed=136;
@@ -155,9 +155,9 @@ test('A wrecked mission oldtimer can be collected again, a free-play one stays a
  }
 });
 
-test('Four independent radio arrangements and a separate pursuit score produce distinct phrases',()=>{
+test('Eight independent radio arrangements and a separate pursuit score produce distinct phrases',()=>{
  const sound=radio(),tracks=new Set();
- for(let program=1;program<=5;program++){
+ for(let program=1;program<=9;program++){
    const phrase=[];
    sound.note=(f,end,len,amp,wave)=>phrase.push([f,len,wave]);
    sound.texture=(f,vol,len)=>phrase.push([f,len,'noise']);
@@ -166,7 +166,7 @@ test('Four independent radio arrangements and a separate pursuit score produce d
    assert.ok(phrase.length>=24&&phrase.every(([f])=>Number.isFinite(f)));
    tracks.add(JSON.stringify(phrase))
  }
- assert.equal(tracks.size,5)
+ assert.equal(tracks.size,9)
 });
 
 function radio(){

@@ -5,16 +5,21 @@ root.installTransit=function(MC){
  const {Layout:L,Region:R,distance,clamp,models}=MC,pi=Math.PI;
  const clock=s=>((s.time+(s.clockOffset??360))%1440+1440)%1440;
  function time(s){const t=clock(s);return String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')}
+ const weekday=s=>((Math.floor((s.time+(s.clockOffset??360))/1440)%7)+7)%7;
+ const days=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
  const schedule=[
   ['Marktaufbau','Markt',325,151,820,1010],['Fährankunft','Hafen',400,85,2800,2190],
   ['Panne','Werkhof',492,123,1830,1791],['Baustelle','Güterbahnhof',605,157,8080,456],
   ['Umzug','Seedorf',728,82,8630,1745],['Hochzeitskorso','Auenhof',827,95,7420,-1510],
   ['Strassenmusik','Bahnhof',957,98,2280,477],['Gewitter','Seebad Ost',1060,56,4850,1675],
-  ['Matchende','Messepark',1192,148,2800,-742],['Clubschluss','Hafen',92,100,1610,2030]
+  ['Matchende','Messepark',1192,148,2800,-742],['Clubschluss','Hafen',92,100,1610,2030],
+  ['Schulschluss','Schulhaus',890,65,2690,793],['Strassenfest','Clubmeile',810,360,1530,2001],
+  ['Demo für mehr Bänke','Bankenviertel',980,95,1580,270],['Flohmarkt','Parkhaus West',445,265,1087,1540],
+  ['Frühschicht','Industriepark',345,95,7210,689]
  ].map(([name,area,at,len,x,y],id)=>({id,name,area,at,len,x,y}));
- function event(s,area){const t=clock(s);return schedule.find(e=>(!area||e.area===area)&&t>=e.at&&t<e.at+e.len)}
+ function event(s,area){const t=clock(s);return schedule.find(e=>(!area||e.area===area)&&(![11,13].includes(e.id)||weekday(s)>=5)&&(![10,12,14].includes(e.id)||weekday(s)<5)&&t>=e.at&&t<e.at+e.len)}
  function setHour(g,h){
-   const s=g.s;if(!MC.Work.ready(s)||!Number.isInteger(h)||h<0||h>23)return false;s.clockOffset=h*60-s.time;s.notice=null;g.msg(time(s)+' Uhr');g.save()
+   const s=g.s;if(!MC.Work.ready(s)||!Number.isInteger(h)||h<0||h>23)return false;s.clockOffset=Math.floor((s.time+s.clockOffset)/1440)*1440+h*60-s.time;s.notice=null;g.msg(time(s)+' Uhr');g.save()
  }
  // Directed streets use the same bend profiles as the scenery. A reversed trip
  // has its own right lane. Services select their stops by stable bay id.
@@ -126,8 +131,79 @@ root.installTransit=function(MC){
    ['martin','Der spielt sogar beim letzten Zug noch.'],
    ['lara','Schirm zu, ab ins Café. Die Glace läuft uns nicht weg.'],
    ['diana','Nachspielzeit vorbei. Wer hat den Extrabus bestellt?'],
-   ['ted','Mrr. Der Nachtbus ist mein Bett.']
+   ['ted','Mrr. Der Nachtbus ist mein Bett.'],
+   ['martin','Schule aus. Wenn ich das meinem Chef so erklären könnte.'],['diana','Tanzfläche bis zur Randsteinkante!'],
+   ['lara','Sie wollen Sitzbänke. Die Pfotenbank hat das falsch verstanden.'],['ted','Karton mit zwei Vorbesitzern? Gekauft.'],['martin','Die erste Dose läuft vom Band. Ted läuft mit.']
  ];
+ // Sample motion independently of speed, which may be non-zero against an obstacle.
+ // Unseen queues can rejoin their own route beyond a blockage. Preserve car identity.
+ const samples=new WeakMap();
+ function recover(g){
+   const s=g.s;if(s.oldTown)return;
+   let record=samples.get(s);
+   if(!record){record={at:-1,last:new WeakMap()};samples.set(s,record)}
+   if(s.time<record.at)return;
+   record.at=s.time+2;
+   const visible=p=>g.viewport?Math.abs(g.viewport.x-p.x)<g.viewport.hw+130&&Math.abs(g.viewport.y-p.y)<g.viewport.hh+130:distance(s.player,p)<850;
+   for(const c of s.cars){
+     if(!c.traffic||!c.active||c.directed||c.id===s.player.inCar||c.town)continue;
+     const prev=record.last.get(c);
+     if(!prev||distance(prev,c)>12){record.last.set(c,{x:c.x,y:c.y,at:s.time});continue}
+     if(s.time-prev.at<30)continue;
+     const trip=c.trip!=null,line=c.line!=null;
+     const points=trip?path(c.trip,c.reverse):line?MC.Outings.path(c.line):c.route;
+     if(!points?.length)continue;
+     if(visible(c)){
+       // An occupied exit must stay solid. Signal a detour and turn back to a clear link.
+       if(s.time-prev.at>34&&!c.detour){
+         const indices=trip||line?[7,10,14,19,25,32]:[1,2];
+         for(const n of indices){
+           const idx=(c.routeIndex+n)%points.length,p=points[idx];
+           if(distance(c,p)<90||!g.segmentClear(c,p,c.radius||24)||s.cars.some(v=>v!==c&&v.active&&distance(v,p)<95))continue;
+           const a=Math.atan2(p.y-c.y,p.x-c.x);
+           const via={x:c.x+Math.cos(a)*26-Math.sin(a)*59,y:c.y+Math.sin(a)*26+Math.cos(a)*59};
+           if(!g.segmentClear(c,via,c.radius||24)||!g.segmentClear(via,p,c.radius||24))continue;
+           const sweep=(from,to)=>{
+             const angle=Math.atan2(to.y-from.y,to.x-from.x),len=distance(from,to);
+             for(let x=0;x<len;x+=11){
+               const body={x:from.x+x*Math.cos(angle),y:from.y+x*Math.sin(angle),angle,type:c.type};
+               if(s.cars.some(v=>!v.traffic&&v.active&&v!==c&&L.overlaps(body,v,6)))return false
+             }
+             return true
+           };
+           if(!sweep(c,via)||!sweep(via,p))continue;
+           c.detour={via,idx,at:s.time};c.blink=1;break
+         }
+       }
+       continue
+     }
+     for(let n=trip||line?8:1;n<points.length;n++){
+       const idx=(c.routeIndex+n)%points.length,p=points[idx],next=points[(idx+1)%points.length];
+       if(visible(p)||p.turn||distance(p,c)<100||!g.isClear(p.x,p.y,c.radius||24)||s.cars.some(v=>v!==c&&v.active&&distance(v,p)<126))continue;
+       Object.assign(c,{x:p.x,y:p.y,angle:Math.atan2(next.y-p.y,next.x-p.x),speed:44,routeIndex:(idx+1)%points.length,held:0,waited:0,delay:0,
+         pull:null,stop:null,pass:null,docking:false,phase:null,detour:null,skip:false});
+       if(!trip&&!line)MC.Flow.start(c);
+       record.last.delete(c);break
+     }
+   }
+ }
+ function detour(g,c,dt){
+   const d=c.detour;if(!d)return false;
+   const s=g.s,points=c.trip!=null?path(c.trip,c.reverse):c.line!=null?MC.Outings.path(c.line):c.route;
+   const p=d.via||points[d.idx];
+   if(!p||s.time-d.at>10){delete c.detour;return false}
+   if(distance(c,p)<8){
+     if(d.via)delete d.via;
+     else{Object.assign(c,{routeIndex:d.idx,pull:null,stop:null,phase:null,pass:null,docking:false,skip:false});delete c.detour}
+     return true
+   }
+   const angle=Math.atan2(p.y-c.y,p.x-c.x),step=dt*46;
+   const at={x:c.x+Math.cos(angle)*step,y:c.y+Math.sin(angle)*step};
+   const blocked=nearby(s,c).some(v=>v.active&&v!==c&&(v.traffic?distance(at,v)<(models[v.type].w+models[c.type].w)*.5+13&&distance(at,v)<distance(c,v):L.overlaps({...at,type:c.type,angle},v,4)));
+   c.speed=blocked?0:46;
+   if(!blocked){c.angle=angle;g.moveBody(c,at.x-c.x,at.y-c.y,c.radius||24)}
+   return true
+ }
  function tick(g){
    const s=g.s;if(s.call||s.oldTown||s.talk||s.scene||s.work||s.wanted||!s.freePlay||s.outing||s.job||s.contract)return;
    const a=s.agenda??={seen:{},last:{}},day=Math.floor((s.time+s.clockOffset)/1440);
@@ -215,7 +291,14 @@ root.installTransit=function(MC){
    const s=g.s;
    if(!c.stop&&p.bay&&!c.skip){
      const b=L.byID.get(p.bay);
+     // The first milk run has a booked berth. Wait for traffic instead of skipping its delivery.
+     const booked=c.id==='trip-0-0'&&p.bay==='stop-wharf';
      const left=nearby(s,c).some(v=>v!==c&&(v.stop===p.bay||distance(v,b)<95));
+     if(booked&&left){
+       c.berthWait??=s.time;
+       if(s.time-c.berthWait<8){c.speed=0;return true}
+     }
+     delete c.berthWait;
      if(!left&&g.segmentClear(c,b,c.radius)&&g.segmentClear(b,a[(c.routeIndex+14)%a.length],c.radius)){
        c.stop=p.bay;c.phase='arrive';c.bayIndex=c.routeIndex
      }else{
@@ -253,6 +336,16 @@ root.installTransit=function(MC){
    return !!((s.weather===6||s.work?.snow)&&c.x>1850&&c.x<2300&&Math.abs(c.y+2480)<116&&
      (-2480-c.y)*Math.sin(c.angle)>0)
  }
+ function rush(s){
+   const t=clock(s);
+   return s.call?.id===14&&s.call.part>0||weekday(s)<5&&(t>400&&t<540||t>960&&t<1120)
+ }
+ function siren(s,c){
+   if(s.priorityUntil>s.time&&s.priorityCar===s.player.inCar&&distance(s.player,c)<210)return true;
+   if(!s.wanted&&!s.responses.length)return false;
+   const near=v=>v.active&&v.speed>25&&Math.abs(v.x-c.x)<205&&Math.abs(v.y-c.y)<205&&distance(c,v)<205;
+   return s.wanted&&s.police.some(near)||s.responses.some(q=>near(q.car))
+ }
  function drive(g,c,dt){
    const s=g.s,a=path(c.trip,c.reverse);
    if(c.brakeAt>0||c.stun>0||closed(s,c)&&c.x>8900){c.brakeAt=Math.max(0,c.brakeAt-dt);c.speed=0;return}
@@ -260,8 +353,9 @@ root.installTransit=function(MC){
    if(pullIn(g,c,a,p,dt))return;
    const active=distance(c,s.player)<1200;
    const slow=s.shower||(s.weather===0&&Math.cos(s.time/24)>.44)||s.weather===1||s.weather===4||s.weather===6;
-   const t=clock(s),rush=t>400&&t<540||t>960&&t<1120;
-   let target=Math.min(models[c.type].max*.62,[123,149,104][c.style])*(slow?.81:rush?.91:1);
+   const t=clock(s);
+   let target=Math.min(models[c.type].max*.62,[123,149,104][c.style])*(slow?.81:rush(s)?.91:1);
+   if(active&&siren(s,c))target=Math.min(target,43);
    if(p.turn)target=Math.min(target,70);
    if((t<320||t>1340)&&![3,17,7,20].includes(c.type))target*=.71;
    if(c.style===2&&a[(c.routeIndex+6)%a.length].turn)target*=.72;
@@ -300,6 +394,6 @@ root.installTransit=function(MC){
      if(c.routeIndex===0&&c.trip>0&&c.pattern>0)c.laps=(c.laps||0)+1
    }
  }
- return {tick,closed,init,drive,index,nearby,path,lines,local,event,schedule,clock,time,setHour}
+ return {rush,siren,recover,detour,weekday,days,tick,closed,init,drive,index,nearby,path,lines,local,event,schedule,clock,time,setHour}
 }
 })(typeof window==='undefined'?module.exports:window);

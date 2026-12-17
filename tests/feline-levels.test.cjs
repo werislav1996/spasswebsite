@@ -1,0 +1,147 @@
+// node --test tests/feline-levels.test.cjs
+// Teststriche für Browserläufe lassen sich auch mit --solutions als JSON ausgeben.
+// [x1, y1, x2, y2] ist blau. Eine fünfte Zahl 1 steht für einen roten Strich.
+const solutions = [
+  [[110,0,390,85]],
+  [[113,0,465,-112,1]],
+  [[-406,96,-135,0]],
+  [[110,0,195,22],[375,22,465,44]],
+  [[85,0,415,155],[415,155,750,117]],
+  [[118,0,355,88],[355,88,599,0,1]],
+  [[140,0,440,0,1]],
+  [[127,0,266,0]],
+  [[140,0,596,-87]],
+  [[100,0,323,178],[323,178,560,178],[560,178,715,70,1]],
+  [[386,204,622,300]],
+  [[120,0,975,0,1]],
+  [[110,0,186,0]],
+  [[120,0,485,90,1],[665,90,990,33,1]],
+  [[200,0,972,0,1],[1534,289,1704,275]]
+];
+if (process.argv.includes("--solutions")) {
+  console.log(JSON.stringify(solutions));
+  return;
+}
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+require("../feline-rider/physics.js");
+require("../feline-rider/levels.js");
+require("../feline-rider/model.js");
+const F = globalThis.FR;
+
+// Benutzt nur die öffentlichen Bausteine des Editors und verändert keine Vorlage.
+function draw(number, strokes = solutions[number-1]) {
+  const track = structuredClone(F.challenges[number-1]);
+  let group = Math.max(...track.lines.map(l => l.group));
+  for (const [x1,y1,x2,y2,red] of strokes) {
+    track.lines.push(...F.stroke([{x:x1,y:y1}, {x:x2,y:y2}], red ? "red" : "blue", ++group));
+  }
+  return track;
+}
+
+function race(track) {
+  const ride = new F.Ride(track);
+  let atGoal, reason, maxSpeed = 0;
+  for (let i = 0; i < 1800; i++) {
+    const s = ride.step();
+    assert.ok(Number.isFinite(s.box.x + s.box.y + s.box.a + s.cat.x + s.cat.y), track.name);
+    maxSpeed = Math.max(maxSpeed, Math.hypot(s.box.vx, s.box.vy));
+    if (s.detached || s.box.y > 2000) break;
+    if (s.wonAt === s.tick) atGoal = structuredClone(s);
+    if (!reason && s.flags.length && !s.wonAt) reason = F.missing(track,s);
+    if (s.tick === s.wonAt + 48) break;
+  }
+  return {ride, atGoal, reason, maxSpeed};
+}
+
+function finished(track) {
+  const copy = F.decode(JSON.parse(JSON.stringify(F.encode(track))));
+  assert.deepEqual(copy.lines, track.lines);
+  const result = race(copy);
+  const {ride, atGoal} = result;
+  assert.ok(atGoal?.flags.length, track.name + " hat das Ziel verfehlt");
+  assert.equal(atGoal.detached, false, track.name);
+  assert.equal(ride.state.tick, atGoal.tick + 48, "0,4 s Auslauf");
+  assert.ok(ride.state.grounded && !ride.state.detached && Math.cos(ride.state.box.a) > .9,
+    track.name + " endet nicht aufrecht auf der Bahn");
+  // Nach dem Zurückspulen müssen Gegenstände, Gelenke und Ziele erneut stimmen.
+  const end = structuredClone(ride.state);
+  ride.seek(Math.floor(atGoal.tick * .43));
+  assert.ok(!ride.state.wonAt);
+  while (ride.state.tick < end.tick) ride.step();
+  assert.deepEqual(ride.state, end);
+  return result;
+}
+
+test("Acht Demostrecken und fünfzehn unabhängige Rätsel", () => {
+  assert.equal(F.demos.length, 8);
+  assert.equal(F.challenges.length, 15);
+  assert.equal(new Set([...F.demos, ...F.challenges].map(t => t.name)).size, 23);
+  assert.equal(solutions.length, F.challenges.length);
+});
+
+for (const track of F.demos) {
+  test("Vorführung · " + track.name, () => {
+    const {atGoal:s, maxSpeed} = finished(track);
+    const count = track.objects.filter(o => ["can","food"].includes(o.type)).length;
+    assert.equal(s.collected.length, count);
+    assert.equal(s.carrots.length, 0);
+    if (track.demo === 2) assert.ok(s.airtime > 1);
+    if (track.demo === 3) assert.equal(count, 8);
+    if ([4,7].includes(track.demo)) assert.ok(s.usedSpring && s.airtime > 1);
+    if (track.demo === 5) assert.equal(s.turns, 2);
+    if (track.demo === 6) assert.ok(track.start.dir < 0 && s.box.vx > 0);
+    if (track.demo === 8) assert.ok(s.turns === 1 && s.airtime > 1.4 && maxSpeed > 1200);
+  });
+}
+
+for (const track of F.challenges) {
+  test("Rätsel " + track.challenge + " · " + track.name, () => {
+    const {ride} = race(track);
+    assert.equal(ride.state.flags.length, 0, "Fahne schon ohne Eingabe erreichbar");
+    assert.ok(!ride.state.wonAt);
+    const path = draw(track.challenge);
+    assert.ok(F.cost(path) <= (track.budget ?? Infinity));
+    const {atGoal:s} = finished(path);
+    assert.equal(s.collected.length, track.objects.filter(o => ["can","food"].includes(o.type)).length);
+    assert.deepEqual(s.carrots, []);
+    if ([12,15].includes(track.challenge)) assert.equal(s.turns, 1);
+    if ([7,15].includes(track.challenge)) assert.ok(s.airtime >= .65);
+    if (track.challenge === 8) assert.ok(s.usedSpring);
+    if (track.challenge === 9) assert.ok(Math.hypot(s.box.vx,s.box.vy) <= 180);
+    if (track.challenge === 13) assert.equal(track.objects[s.hitObject].type,"pillow");
+    if (track.challenge === 14) assert.ok(s.tick <= 336);
+  });
+}
+
+test("Eine berührte Fahne allein löst kein Rätsel", () => {
+  for (const [index, strokes, hint] of [
+    [4, [[110,0,195,22]], /Luft/],
+    [5, [[85,0,750,117]], /Dose/],
+    [6, [[118,0,599,0]], /Karotte/],
+    [7, [[140,0,690,158]], /Flugzeit/],
+    [8, [[127,0,468,-123,1]], /Feder/],
+    [9, [[140,0,596,-87,1]], /schnell/],
+    [14, [[120,0,485,90],[665,90,990,33,1]], /Sekunden/]
+  ]) {
+    const {ride, reason} = race(draw(index,strokes));
+    assert.ok(ride.state.flags.length, "Die Gegenprobe muss die Fahne erreichen");
+    assert.ok(!ride.state.wonAt);
+    assert.match(reason, hint);
+  }
+});
+
+test("Budget gilt auch im Import, Deko ist frei und der Start bleibt fest", () => {
+  const track = draw(4), length = F.cost(track);
+  const extra = {x1:0,y1:730,x2:1000,y2:730,type:"green",group:99};
+  track.lines.push(extra);
+  assert.equal(F.cost(track),length);
+  assert.ok(finished(track).atGoal);
+  extra.type = "blue";
+  assert.throws(() => F.decode(F.encode(track)));
+  assert.match(race(track).reason, /Bleistift/);
+  const moved = draw(12);
+  moved.start.x += 1;
+  assert.throws(() => F.decode(F.encode(moved)));
+});

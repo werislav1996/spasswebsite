@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><title>LEFT 4 TED · Katalogmotiv</title><link rel="stylesheet" href="../left-4-ted/style.css"></head>
+<body><canvas id="logo" width="1390" height="350" hidden></canvas><canvas id="rain" hidden></canvas>
+<canvas id="cover" width="1600" height="900"></canvas>
+<script>globalThis.L4={}</script><script src="../left-4-ted/presentation.js"></script>
+<script>
+window.coverReady=(async()=>{
+ const img=new Image();img.src='../left-4-ted/nacht.webp';await img.decode();
+ await document.fonts.load('800 37px Barlow');
+ const c=cover.getContext('2d');
+ c.drawImage(img,0,0,1600,900);
+ c.save();c.translate(31,394);c.rotate(-.066);
+ c.shadowColor='#040609';c.shadowBlur=20;c.shadowOffsetY=5;
+ c.drawImage(logo,0,-72,701,209);
+ c.fillStyle='#f5e5cc';c.font='800 35px Barlow';c.letterSpacing='3px';
+ c.fillText('FOUR SURVIVORS. ONE LAST NIGHT.',12,192);
+ c.restore();
+ window.writeCover=w=>{
+   const target=document.createElement('canvas');target.width=w;target.height=w*9/16;
+   const out=target.getContext('2d');out.imageSmoothingQuality='high';out.drawImage(cover,0,0,w,w*9/16);
+   return target.toDataURL('image/webp',.94).split(',')[1];
+ };
+})();
+</script></body></html>

@@ -627,7 +627,11 @@ class View{
      }
    }
    this.glass(c,l,w);this.grime(c,l,w);this.bonnet(c,l,w,s);MC.Architecture.vehicles(g,c,s,l,w,this.still);
-   if(c.type===8){
+   if(c.type===34){
+     for(const j of [-1,1]){rect(-l+6,j*(w-2)-2,l*2-12,4,'#254e7a');rect(-5,j*8-6,8,12,'#314759')}
+     rect(-l+4,-13,11,26,'#254e7a');txt('P',-l+10,4,11,'#fbeaaa','Arial')
+   }
+   if(c.type===8||c.type===34&&occupied&&s.priorityCar===c.id&&s.priorityUntil>s.time){
      rect(-9,-w+1,16,2*w-2,'#252d31');
      for(let j of [-1,1]){
        const col=(this.still?1:Math.sin(s.time*12))*j>0?'#65a9ff':'#ef4c37';
@@ -652,21 +656,41 @@ class View{
      rect(-8,-w,16,w*2,'#1a425a');rect(-5,-13,10,26,'#85b6db');rect(-4,-5,8,10,'#eaf2ec');
      if(s.wanted&&!this.still)glow(0,Math.sin(s.time*11)>0?8:-8,24,'#4495ff')
    }
-   if(occupied&&s.companion){
+   if(c.type===33){
+     for(const j of [-1,1]){rect(-l+8,j*(w-3),l*2-15,1.8,'#edca84');rect(-l+15,5*j-4,10,8,'#334f59')}
+     for(let i=-3;i<=3;i++)rect(l-5,i*3,4,1.3,'#ccc5b2')
+   }
+   if(c.company!=null){
+     const team=MC.Life.crews[c.company];
+     if(team){rect(-15,-9,17,18,'#10232a');txt(team.mark,-6,4,12,team.color,'Arial')}
+   }
+   const dispatch=MC.Career.dispatch(s,c);
+   if(dispatch){
+     for(const i of [-1,1])rect(-l+6,i*(w-3),2*l-14,2,'#2e7768');
+     rect(-14,-9,23,18,'#17473f');txt('M'+dispatch,-3,4,11,'#ffde84','Arial')
+   }
+   if(c.plate){rect(-l-1,-9,5,18,'#fff3d6');rect(-l-1,-9,5,4,'#a33e38')}
+   if(occupied&&s.call?.guest){dot(l*.37,7,5,s.call.id===14?'#f27076':'#f2c354');dot(l*.34,7,3,'#422c27')}
+   if(occupied&&s.companion&&s.companion.mode!=='walk'){
      const t=s.companion,hop=t.mode==='dash'?(this.still?1:Math.sin(Math.PI*(t.dash-s.time)/2)):0;
      g.save();g.translate(l*.35+9*hop,7-7*hop);g.rotate(-.13+hop*.35);
-     dot(-2,0,6,'#262321');dot(1,0,5,'#837363');
+     dot(-2,0,6,'#262321');dot(1,0,5,'#8998aa');
      for(const i of [-1,1]){
        poly([[0,i*2],[-3,i*6],[4,i*3]],'#43332c');
        stroke(3,i*1.4,4,i*2.3,t.mode==='sleep'?'#342621':'#e2fa8e',1.5)
      }
      dot(5,0,1.3,'#edafa2');g.restore()
    }
+   if(c.glass){
+     poly([[l*.24,-w+5],[l*.49,-w+8],[l*.32,-1],[l*.52,5],[l*.27,w-5]],'#12252d');
+     for(const j of [-1,1])stroke(l*.38,1,l*.52,j*(w-6),'#cff3f2',1.4)
+   }
    this.lamps(c,s,l,w);
    for(const j of [-1,1])rect(9,j*w-2,6,4,'#161d20');
    this.dents(c,l,w);
    if(c.health<50)for(let i=0;i<4;i++){let t=(i*.25+(this.still?0:s.time))%1;dot(l-10-t*16,t*17-6,3+t*7,'#282828a0')}
    g.restore();
+   if(c.plate&&c.speed<12&&distance(c,s.player)<125)sign(c.x,c.y-35,c.plate,'#f9dc90',10);
    if(c.beep>s.time)sign(c.x,c.y-32,'MÖÖP','#f4d091',10);
    if(c.chief&&!c.officer)sign(c.x,c.y-47,'TED','#adcde0',10)
  }
@@ -1007,7 +1031,8 @@ class View{
      this.dog(dog)
    }
    MC.Streets?.draw?.(g,this,game);
-   this.people(game,c);
+   if(!s.boat)this.people(game,c);
+   MC.Outings.drawBoat(g,game);
    for(const v of s.criminals)if(this.visible(v.x,v.y,45))this.person(v);
    MC.Night.draw(g,this,game);MC.Encounters.draw(g,this,game);
    MC.Life.draw(g,this,game);MC.Campaign.draw(g,this,game);MC.Calls.draw(g,this,game);
@@ -1119,7 +1144,7 @@ class View{
    MC.Urban.streets(g,s,true);
    if(!s.oldTown)for(const [x,y,w] of MC.Metro.steps)stroke(x,y,x+w,y,'#968568',26);
    if(m){
-     g.beginPath();g.moveTo(p.x,p.y);for(const v of game.roadPath(p,m))g.lineTo(v.x,v.y);
+     g.beginPath();g.moveTo(p.x,p.y);for(const v of s.boat?[m]:game.roadPath(p,m))g.lineTo(v.x,v.y);
      g.strokeStyle='#ffca66';g.lineWidth=4/z;g.stroke()
    }
    if(s.wanted&&s.trace&&s.searching){
@@ -1171,6 +1196,7 @@ class View{
      for(const v of s.cars)if(v.active&&!v.traffic&&v.type!==8)rect(v.x-17,v.y-10,34,20,'#b0d4c3')
    }
    MC.Night.map(g,game,z,full);
+   if(s.call?.id>=10)for(const q of MC.Errands.options(s))dot(q.x,q.y,6/z,'#f5a649');
    if(s.contract)for(const q of MC.Extra.destinations(s.contract))dot(q.x,q.y,6/z,'#f5a649');
    if(m){dot(m.x,m.y,10/z,'#efbc5b');dot(m.x,m.y,4/z,'#302719')}
    g.translate(p.x,p.y);g.rotate(p.angle);g.scale(1/z,1/z);

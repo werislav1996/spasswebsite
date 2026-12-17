@@ -112,7 +112,10 @@ root.installCombat=function(MC){
    const s=g.s,p=s.player,item=gear[s.selected],c=g.currentCar();
    s.cool=Math.max(0,s.cool-dt);
    if(c&&(i.horn||!item.id&&i.shortHorn)&&!(s.hornAt>s.time)){
-     s.hornAt=s.time+.55;g.emit('horn');s.siren=.83;MC.Encounters.horn(g);MC.Calls.horn(g)
+     const service=[15,16,34].includes(c.type)&&!s.call&&!s.night.active;
+     s.hornAt=s.time+(service?1.5:.55);s.siren=.83;
+     if(service){s.priorityCar=c.id;s.priorityUntil=s.time+1.5}
+     g.emit(service?'priority':'horn');MC.Encounters.horn(g);MC.Calls.horn(g)
    }
    const manual=Number.isFinite(i.aim);
    if(manual)s.aim=aim(g,i.aim,i.mark);

@@ -3,6 +3,11 @@
   const { level, player, field, dist, spawn, seed, clamp } = ST;
   function checkpoint(g) {
     const data = {
+      version: 2,
+      round: g.round,
+      keys: g.keys,
+      gravity: g.gravity,
+      protectedMartin: g.protectedMartin,
       id: g.id,
       area: g.area,
       score: g.score,
@@ -35,7 +40,8 @@
   function training(g) {
     g.enemies.length = g.bullets.length = g.marks.length = 0;
     const c = g.map.centres[0];
-    for (let i = 0; i < 7; i++) spawn(g, g.target, c.x + (i - 3) * 4, c.z - 4 - Math.abs(3 - i) * 2);
+    if (ST.types[g.target].boss) spawn(g, g.target, c.x, c.z - 12);
+    else for (let i = 0; i < 7; i++) spawn(g, g.target, c.x + (i - 3) * 4, c.z - 4 - Math.abs(3 - i) * 2);
     g.target = (g.target + 1) % ST.types.length;
   }
   function wave(g) {
@@ -52,39 +58,18 @@
     const rush = g.mode === 'rush',
       survive = g.mode === 'survival';
     const boss = rush
-      ? 17 + g.round
-      : survive
-        ? g.round % 5 === 0
-          ? 18 + ((g.round / 5 - 1) % 4)
-          : null
-        : g.area === 2 && g.wave === 3
-          ? m.boss
-          : null;
+      ? ST.bosses[g.round - 1]
+      : g.round % 5 === 0
+        ? ST.bosses[(g.round / 5 - 1) % ST.bosses.length]
+        : null;
     if (boss != null) {
       spawn(g, boss, c.x, c.z - 16);
       g.say('boss', true);
       g.pending.push({ when: g.time + 3.7, who: 'lara', text: ST.types[boss].info });
     }
-    const roster = survive ? Array.from({ length: Math.min(18, g.round + 5) }, (_, i) => i) : m.roster;
-    const count = g.demo
-      ? 46
-      : rush
-        ? 0
-        : survive
-          ? 16 + g.round * 8
-          : boss != null
-            ? 8
-            : 12 + g.id * 2 + g.area * 5 + g.wave * 4;
-    for (let i = 0; i < Math.min(count, g.limit - g.enemies.length); i++) {
-      const tier = survive ? roster.length : Math.min(roster.length, 3 + g.area + g.wave - 1);
-      const type = roster[(i + g.area + g.wave - 1) % tier];
-      place(g, type, i, count, g.wave === 1 && g.round === 1);
-    }
-    if (g.mode === 'campaign' && g.wave > 1) {
-      // Resupply the two field caches on the flanks between waves.
-      for (const item of g.map.items)
-        if (item.k === 10 && item.slot === undefined && Math.abs(c.z - item.z) < 45) item.taken = false;
-    }
+    const roster = ST.types.filter((t) => !t.boss).slice(0, g.round + 5);
+    const count = g.demo ? 46 : rush ? 0 : Math.min(16 + g.round * 8, g.limit - g.enemies.length);
+    for (let i = 0; i < count; i++) place(g, roster[i % roster.length].id, i, count, g.round === 1);
     if (survive || rush) {
       g.p.hp = Math.min(200, Math.max(100, g.p.hp + 25));
       g.p.armor = Math.max(45, g.p.armor);
@@ -105,7 +90,8 @@
       g.radio(['martin', 'diana', 'lara'][i], g.map.m.areas[i] + ' erreicht. Kontrollpunkt gespeichert.');
     }
     if (g.mode === 'campaign' && !g.demo) checkpoint(g);
-    wave(g);
+    if (g.mode === 'campaign') ST.beginSection(g);
+    else wave(g);
   }
   function game({ id = 0, mode = 'campaign', save, emit = () => {}, limit = 128, difficulty = 1, demo = false } = {}) {
     if (save) {
@@ -118,7 +104,10 @@
       mode,
       map,
       emit,
-      limit,
+      limit: clamp(limit, 1, 300),
+      gravity: 1,
+      keys: 0,
+      protectedMartin: false,
       difficulty,
       demo,
       p: player(id, mode !== 'campaign' || demo),
@@ -152,9 +141,39 @@
       const s = JSON.parse(JSON.stringify(save));
       for (const k of ['p', 'area', 'score', 'kills', 'shots', 'hits', 'time', 'best', 'log']) g[k] = s[k];
       s.rooms.forEach(([open, found], i) => Object.assign(map.rooms[i], { open, found }));
-      map.items.push(...(s.drops || []));
-      s.items.forEach((taken, i) => (map.items[i].taken = taken));
-      g.round = g.area * 3;
+      if (id === 2 && g.area === 2) {
+        map.activated[1] = -2;
+        for (let j = map.blocks.length - 1; j >= 0; j--) if (map.blocks[j].coffin) map.blocks.splice(j, 1);
+      }
+      const base = player(id);
+      g.p = { ...base, ...g.p, charge: 0, zoom: false, altDown: false, spin: 0 };
+      g.p.owned = base.owned.map((v, i) => g.p.owned[i] ?? v);
+      g.p.ammo = base.ammo.map((v, i) => g.p.ammo[i] ?? v);
+      g.gravity = s.gravity ?? (id === 7 && g.area > 0 ? 0.34 : 1);
+      g.keys = s.keys ?? 0;
+      g.protectedMartin = !!s.protectedMartin;
+      const legacy = s.version !== 2;
+      const count = legacy ? map.legacyCount : map.items.length;
+      if (legacy) {
+        const c = map.centres[g.area];
+        if (g.area) {
+          g.p.x = c.x;
+          g.p.z = c.z + c.d / 2 - 4;
+        }
+        g.p.y = map.height(g.p.x, g.p.z) + 1.68;
+      }
+      for (let i = 0; i < count; i++) map.items[i].taken = !!s.items[i];
+      for (const [i, drop] of (s.drops || []).entries()) {
+        drop.taken = !!(s.items[count + i] ?? drop.taken);
+        if (legacy) drop.z -= 42 * clamp(Math.round(-drop.z / 132), 0, 2);
+        map.items.push({ ...drop, key: map.items.length });
+      }
+      g.round =
+        s.round ??
+        ST.scripts[id]
+          .slice(0, g.area)
+          .flat()
+          .filter((a) => a.kind === 'army' || a.kind === 'boss').length;
     } else {
       g.radio('ted', ST.lines.start[demo ? 3 : id]);
       if (mode === 'campaign')
@@ -165,18 +184,19 @@
   }
   function objective(g) {
     if (g.mode === 'lab') return 'E  •  Zielgruppe wechseln';
-    if (g.mode === 'rush') return 'Boss ' + g.round + ' / 4';
+    if (g.mode === 'rush') return 'Boss ' + g.round + ' / ' + ST.bosses.length;
     if (g.mode === 'survival') return 'Überlebe Welle ' + g.round;
     if (g.cleared === 3) return 'Zum Portal  •  E für Abzug';
-    if (!g.fighting && g.wave === 3) return 'Weiter zu ' + g.map.m.areas[g.area + 1];
-    return g.map.m.areas[g.area] + '  •  Welle ' + g.wave + '/3';
+    if (g.cleared > g.area) return g.enemies.length ? 'Brücke sichern' : 'Weiter zu ' + g.map.m.areas[g.area + 1];
+    return ST.hint(g);
   }
   function waypoint(g) {
     if (g.mode !== 'campaign') return null;
     if (g.cleared === 3) return g.map.exit;
-    if (g.cleared > g.area) {
+    if (g.task && !g.task.done) return g.task;
+    if (g.cleared > g.area && !g.enemies.length) {
       const a = g.map.links[g.area];
-      return { x: a.x, z: a.z - 22 };
+      return { x: a.x, z: a.z + (g.p.z > a.z + a.d / 2 + 3 ? a.d / 2 + 4 : -a.d / 2 - 3) };
     }
     if (g.enemies.length <= 5) return g.enemies.reduce((a, e) => (!a || dist(g.p, e) < dist(g.p, a) ? e : a), null);
     return null;
@@ -196,11 +216,13 @@
       else g.radio(q.who, q.text);
     }
     ST.walk(g, input, dt);
-    if (input.fire || input.alt || (input.auto && ST.aim(g, 0.135))) ST.fire(g, input.alt, input.assist);
+    ST.trigger(g, input, dt);
     if (g.mode !== 'lab') ST.crowd(g, world);
     else g.enemies = g.enemies.filter((e) => e.hp > 0);
     ST.missiles(g, dt, world);
     if (g.status !== 'play' || g.mode === 'lab') return;
+    if (g.mode === 'campaign') ST.direct(g, input, dt);
+    if (g.status !== 'play') return;
     if (g.fighting && g.enemies.length) {
       g.hazard -= world;
       if (g.hazard <= 0) {
@@ -216,25 +238,21 @@
       }
       return;
     }
+    if (g.mode === 'campaign') return;
     if (g.fighting) {
       g.fighting = false;
       g.dialogue();
       g.bullets.length = g.marks.length = 0;
-      if (g.mode === 'rush' && g.round === 4) {
+      if (g.mode === 'rush' && g.round === ST.bosses.length) {
         g.status = 'won';
         return;
       }
-      if (g.mode === 'campaign' && g.wave === 3) {
-        g.cleared = g.area + 1;
-        g.emit('gate');
-      } else g.wait = g.mode === 'campaign' ? 4.5 : 5;
+      g.wait = 5;
     }
     if (g.wait > 0) {
       g.wait -= dt;
       if (g.wait <= 0) wave(g);
     }
-    if (g.mode === 'campaign' && g.area < 2 && g.cleared > g.area && p.z <= g.map.centres[g.area + 1].z + 47)
-      enter(g, g.area + 1);
   }
   function demoInput(g, dt) {
     const p = g.p;
@@ -251,5 +269,5 @@
       special: g.time > 6,
     };
   }
-  Object.assign(ST, { game, update, wave, waypoint, objective, training, demoInput });
+  Object.assign(ST, { game, update, wave, enter, waypoint, objective, training, demoInput });
 })();

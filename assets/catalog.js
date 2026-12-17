@@ -144,7 +144,8 @@
     const query = search.value.trim();
     const term = normalize(query);
     const words = term.split(" ");
-    const previousTitle = term && [...games.values()].find(game => game.aliases.includes(term));
+    // Ein früherer Name kann inzwischen der Titel eines zweiten Spiels sein.
+    const exactAlias = term && [...games.values()].some(game => game.aliases.includes(term));
     const home = view === "spiele" && !query && genre === "alle";
     $(".hero").hidden = $(".favorites").hidden = !home;
     $("#recent").hidden = !home || !recent.length;
@@ -160,8 +161,10 @@
       const matchesView = view === "spiele" || (view === "favoriten" && favorites.has(id))
         || (view === "spielereihen" && game.item.dataset.series === "teddy")
         || (view === "extras" && game.genre === "extras");
-      const visible = matchesView && (genre === "alle" || genre === game.genre)
-        && (previousTitle ? game === previousTitle : words.every(word => game.terms.includes(word)));
+      const matchesSearch = exactAlias
+        ? game.aliases.includes(term) || normalize(game.title) === term
+        : words.every(word => game.terms.includes(word));
+      const visible = matchesView && (genre === "alle" || genre === game.genre) && matchesSearch;
       game.item.hidden = !visible;
       if (visible && !(home && game.genre === "extras")) total++;
     }

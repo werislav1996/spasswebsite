@@ -38,7 +38,7 @@ root.installOutings=function(MC){
    }
    return point(...step)
  }
- function busy(s){return s.call||s.night?.active||s.work||!s.freePlay||s.oldTown||s.contract||s.tour||s.job||s.travelGoal||s.serviceStop}
+ function busy(s){return s.boat||s.call||s.night?.active||s.work||!s.freePlay||s.oldTown||s.contract||s.tour||s.job||s.travelGoal||s.serviceStop}
  function start(g,id){
    const s=g.s;if(busy(s)||s.outing||!jobs[id])return false;
    if(id===1&&!s.cars.some(c=>classic(c)&&c.active)){g.msg('Hol zuerst einen Oldtimer aus der Garage oder der Altstadt.');return false}
@@ -226,6 +226,20 @@ root.installOutings=function(MC){
    const k=Math.min(1,c.speed*dt/Math.max(d,.001));
    c.x+=(p.x-c.x)*k;c.y+=(p.y-c.y)*k
  }
+ // A pedestrian who ran around a corner finds a short clear return via a building edge.
+ function returnPath(g,v,goal){
+   let best=null,cost=Infinity;
+   for(const b of g.s.buildings){
+     if(v.x<b.x-620||v.x>b.x+b.w+620||v.y<b.y-620||v.y>b.y+b.h+620)continue;
+     const corners=[[b.x-18,b.y-18],[b.x+b.w+18,b.y-18],[b.x+b.w+18,b.y+b.h+18],[b.x-18,b.y+b.h+18]].map(([x,y])=>({x,y}));
+     for(const p of corners){
+       const d=distance(v,p)+distance(p,goal);
+       if(d>=cost||!g.segmentClear(v,p,10)||!g.segmentClear(p,goal,10))continue;
+       best=p;cost=d
+     }
+   }
+   return best
+ }
  function walk(g,v,dt){
    const s=g.s,id=v.walkId,trail=walks[id],order=v.order;
    if(!trail)return false;
@@ -235,8 +249,14 @@ root.installOutings=function(MC){
    const go=phase>order*.91+1&&phase<22+order*.6;
    const dest=go&&!(wet&&[2,6,7,9].includes(id))?end:0;
    v.leg??=0;
-   const {x,y}=waypoint(id,v.leg,order),dx=x-v.x,dy=y-v.y;
+   const goal=waypoint(id,v.leg,order);
+   if(v.delay>.5&&!v.around){
+     v.around=returnPath(g,v,goal);v.delay=v.around?0:1.5
+   }
+   if(v.around&&distance(v,v.around)<8)delete v.around;
+   const {x,y}=v.around||goal,dx=x-v.x,dy=y-v.y;
    if(Math.abs(dx)+Math.abs(dy)<7||v.delay>1.4){
+     if(v.delay>1.4&&v.leg===dest&&distance(v,goal)>44){v.leg=dest?end-1:1;delete v.around;v.delay=0;return true}
      v.delay=0;v.leg+=Math.sign(dest-v.leg);v.step=0;return true
    }
    const d=Math.hypot(dx,dy);if(d<4){v.step=0;return true}
@@ -249,6 +269,53 @@ root.installOutings=function(MC){
    else v.delay=0;
    return true
  }
- return {init,jobs,start,target,task,tick,drive,walk,path,circuits,busy,lap,grand}
+ // The existing narrow marina in Seedorf has sheltered water below the piers.
+ const buoys=[[8370,2070],[8560,2055],[8780,2070],[8900,2056],[8160,2061]].map(([x,y],i)=>point(x,y,i===4?'Zurück zum Steg':'Boje '+(i+1)));
+ function boatValid(s){
+   const b=s.boat,p=s.player;
+   return !b||!!(s.freePlay&&!s.oldTown&&!s.wanted&&!p.inCar&&!s.call&&!s.outing&&!s.night?.active&&!s.work&&!s.contract&&!s.job&&
+     Number.isInteger(b.leg)&&buoys[b.leg]&&Number.isFinite(b.at)&&b.at>=0&&b.at<=s.time&&Number.isFinite(b.speed)&&Math.abs(b.speed)<=195&&p.x>=7950&&p.x<=8930&&p.y>=2053&&p.y<=2072)
+ }
+ function dock(g){
+   const s=g.s;
+   return !busy(s)&&!s.outing&&!s.wanted&&!s.player.inCar&&distance(s.player,MC.loc('marina'))<68
+ }
+ function launch(g){
+   if(!dock(g))return false;
+   const s=g.s;
+   MC.Encounters.clear(g);s.pin=null;s.companion=null;s.boat={leg:0,at:s.time,speed:0};
+   Object.assign(s.player,{x:8160,y:2061,angle:0});g.msg('Fahre durch vier Bojen · E zurück zum Steg');g.save();return true
+ }
+ function sail(g,dt,input){
+   const s=g.s,b=s.boat,p=s.player;
+   const leave=()=>{
+     const {x,y}=MC.loc('marina');Object.assign(p,{x,y,safe:2});s.boat=null;g.emit('door');g.save()
+   };
+   if(input.interactPressed){leave();return}
+   const x=input.moveX||0,y=input.moveY||0;
+   b.speed+=((input.brake?0:x*195)-b.speed)*Math.min(1,dt*(input.brake?7:2.7));
+   p.x=clamp(p.x+b.speed*dt,7950,8930);p.y=clamp(p.y+y*dt*52,2053,2072);
+   if(Math.abs(b.speed)>3)p.angle=b.speed>0?0:Math.PI;
+   const goal=buoys[b.leg];
+   if(Math.abs(p.x-goal.x)<27&&Math.abs(p.y-goal.y)<9){
+     if(++b.leg===buoys.length){
+       const t=+(s.time-b.at).toFixed(2);
+       s.assets.best.boat=Math.min(t,s.assets.best.boat??Infinity);s.assets.career.boatRuns++;
+       s.cash+=260;g.msg('Hafenrunde · '+t+' s · +260 CHF');g.emit('payout');leave()
+     }else g.emit('item')
+   }
+ }
+ function drawBoat(ctx,g){
+   const s=g.s,b=s.boat,p=s.player,mark=MC.Night.badge;
+   if(!b){if(dock(g))mark(ctx,MC.loc('marina'),'F · BOOT');return}
+   const q=buoys[b.leg];ctx.save();
+   for(const v of buoys){ctx.fillStyle=v===q?'#fff4a7':'#da7550';ctx.fillRect(v.x-3,v.y-6,6,12)}
+   ctx.translate(p.x,p.y);ctx.rotate(p.angle);
+   for(const i of [-1,1]){ctx.fillStyle='#cee9e7a8';ctx.fillRect(-22-Math.abs(b.speed)*.22,i*7,Math.abs(b.speed)*.22,2)}
+   ctx.beginPath();ctx.moveTo(-22,-9);ctx.lineTo(9,-9);ctx.lineTo(25,0);ctx.lineTo(9,9);ctx.lineTo(-22,9);ctx.closePath();
+   ctx.fillStyle='#efddaf';ctx.fill();ctx.fillStyle='#a74827';ctx.fillRect(-18,-6,26,12);ctx.fillStyle='#273b45';ctx.fillRect(-26,-5,8,10);ctx.fillRect(6,-7,5,14);
+   ctx.fillStyle='#5c3826';ctx.beginPath();ctx.arc(-1,0,5,0,Math.PI*2);ctx.fill();ctx.restore()
+ }
+ return {returnPath,buoys,boatValid,dock,launch,sail,drawBoat,init,jobs,start,target,task,tick,drive,walk,path,circuits,busy,lap,grand}
 }
 })(typeof window==='undefined'?module.exports:window);

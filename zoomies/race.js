@@ -114,6 +114,9 @@
         near: 0,
         bonus: 0,
         guards: 0,
+        boosts: 0,
+        stars: 0,
+        flights: 0,
       };
       this.record = [];
       this.frame = 0;
@@ -129,6 +132,16 @@
     }
     events(name, data) {
       const s = this.stats;
+      // Race seconds, never wall time. A new rider at a checkpoint clears every reaction.
+      const p = this.p;
+      if (name === 'jump' || name === 'bounce') p.takeoffAt = this.time;
+      if (name === 'land') {
+        p.landedAt = this.time;
+        p.flight = data;
+      }
+      if (name === 'near' || name === 'guard') p.alarmAt = this.time;
+      if (name === 'finish') p.finishedAt = this.time;
+      if (name === 'gold' || (name === 'fish' && this.time - (p.treatAt ?? -1) > 0.84)) p.treatAt = this.time;
       if (name === 'jump') s.jumps++;
       if (name === 'land' && data > 0.58) this.gain(6);
       if (name === 'enter' && data === 'high') s.high++;
@@ -170,6 +183,7 @@
       this.stats.respawns++;
       this.p = this.check ? Z.rider(this.check.rail, this.check.s) : Z.rider(this.map.startRail);
       this.p.safe = 2;
+      this.p.alarmAt = this.time;
       this.drops.length = this.shots.length = 0;
       this.boss = null;
       this.rope = null;
@@ -428,11 +442,20 @@
     interact() {
       const p = this.p,
         m = this.map;
+      const last = p.lastBooster;
+      if (last && (p.rail !== last.rail || abs(p.s - last.s) > 92)) p.lastBooster = null;
+      if (p.rail) p.starGroup = null;
       for (const o of m.objects.at(p.x)) {
-        if (o.gone) continue;
+        if (o.gone || o.branchRail?.locked) continue;
         if (o.lane === 'bonus' && m.bonus.locked) continue;
         const dx = abs(p.x - o.x);
         switch (o.kind) {
+          case 'launch':
+            if (p.rail === o.rail && p.v > 0 && p.x >= o.x && dx < 15) {
+              this.bounce(-o.vy);
+              p.vx = max(1460, p.vx);
+            }
+            break;
           case 'check':
             if (p.x >= o.x && (!this.check || o.x > this.check.x)) {
               this.check = o;
@@ -473,6 +496,53 @@
               this.events('portal');
             }
             break;
+          case 'booster': {
+            if (
+              p.rail !== o.rail ||
+              p.v < 0 ||
+              (!p.v && (!o.gate || p.face < 0)) ||
+              p.brake ||
+              p.hurt ||
+              p.charge ||
+              abs(p.s - o.s) > 65 ||
+              p.lastBooster === o ||
+              (o.roll ? !p.duck : p.duck) ||
+              this.time < (o.readyAt || 0)
+            )
+              break;
+            // Preserve incoming momentum without granting a dash attack.
+            const limit = p.zoom ? 1820 : 1540;
+            p.v = max(p.v, min(limit, max(o.roll ? 1100 : 1140, p.v + (o.roll ? 390 : 315))));
+            p.vx = p.v * p.tx;
+            p.vy = p.v * p.ty;
+            p.lastBooster = o;
+            // A tap on the gate strip carries the roll through the whole opening.
+            if (o.gate) p.passage = o.gate;
+            p.boostAt = o.fired = this.time;
+            o.readyAt = this.time + 0.65;
+            this.stats.boosts++;
+            this.events('boost', o);
+            break;
+          }
+          case 'star': {
+            if (p.rail || p.hurt || p.vx <= 0 || Math.hypot(p.x + 14 - o.x, p.y - 34 - o.y) > 53) break;
+            o.gone = true;
+            const group = o.group;
+            if (group !== p.starGroup) group.hits = 0;
+            p.starGroup = group;
+            group.hits++;
+            this.stats.stars++;
+            this.points += 150;
+            this.gain(4);
+            this.events('star', o);
+            if (group.hits === 3) {
+              this.stats.flights++;
+              this.points += 750;
+              this.gain(12);
+              this.events('flight', o);
+            }
+            break;
+          }
           case 'pad':
             if (
               dx < 45 &&
@@ -572,6 +642,7 @@
       const p = this.p,
         m = this.map;
       m.animate(this.time, p);
+      if (m.branch) k = Z.branchStep(m.branch, p, k);
       if (
         m.bonus &&
         m.bonus.locked &&

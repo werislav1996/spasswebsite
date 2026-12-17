@@ -4,6 +4,8 @@ Die neun Motive entstanden mit dem eingebauten Imagegen-Werkzeug. Die Ausgangsbi
 
 Als Referenzen dienten in dieser Reihenfolge `../assets/cast/martin.webp`, `diana.webp`, `lara.webp` und `ted.webp`. Für die Menüillustration waren es nur Martin und Ted. Die Wandmaterialien und das Stadtpanorama entstanden ohne Eingabebilder. Die Figurenzeichnungen sind Interpretationen der Vorlagen.
 
+Die Überarbeitung verwendet für die neuen Dreierfolgen in `main.js` (`insert`) die vorhandenen Tafeln und unveränderte Cast-Porträts. Maskierung, Raster, Kamerafahrt und Aufteilung entstehen in `noir.css`. Uhr, Dokument, Dose und Pfote sind eigens gezeichnete SVG-Motive. Das gerahmte Zürcher Stadtbild in der Wohnung entsteht in `view.js` auf einer Canvas-Textur. Waffen, Dosen, Burger und Requisiten bestehen aus lokalen 3D-Primitiven.
+
 Die folgenden Abschnitte enthalten die finalen Prompts. Die WebP-Kodierung und die beiden Covergrössen wurden mit Sharp erzeugt.
 
 ## art/montag.webp

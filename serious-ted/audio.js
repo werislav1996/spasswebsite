@@ -73,14 +73,44 @@
       if (!ctx || settings.mute) return;
       const now = ctx.currentTime;
       if (k === 'fire') {
-        foley.play(a, g?.id >= 6 ? 'hall' : 'apron');
-        if (a >= 9) tone(370 + a * 39, a === 12 ? 2100 : 75, 0.16 + a * 0.009, 0.23, 'sawtooth');
+        const timbre = a < 15 ? a : [null, null, 3, 2, null, 9, 14, null, null, 10, 1][a - 15];
+        if (timbre != null) foley.play(timbre, g?.id >= 6 ? 'hall' : 'apron');
+        if (a === 6) tone(87 + g.p.spin * 96, 35, 0.16, 0.53, 'sawtooth');
+        if (a === 2 || a === 18) {
+          tone(2240, 280, 0.18, 0.57, 'noise', -0.25, now + 0.18);
+          tone(620, 140, 0.089, 0.41, 'square', 0.13, now + (a === 2 ? 0.49 : 0.34));
+        }
+        if (a >= 15) {
+          const [f, end, d, kind] = [
+            [8400, 440, 0.14, 'noise'],
+            [113, 62, 0.15, 'sawtooth'],
+            [164, 39, 0.34, 'triangle'],
+            [201, 47, 0.33, 'sine'],
+            [1160, 170, 0.32, 'noise'],
+            [3100, 56, 0.65, 'noise'],
+            [115, 28, 0.91, 'sine'],
+            [55, 1400, 0.91, 'sawtooth'],
+            [322, 2130, 0.35, 'triangle'],
+            [387, 69, 0.32, 'square'],
+            [239, 72, 0.19, 'triangle'],
+          ][a - 15];
+          tone(f, end, d, a === 19 ? 0.88 : 0.45, kind, a === 25 ? g.p.hand * 0.54 : 0);
+          if (a === 16) tone(270, 201, 0.115, 0.18, 'square');
+          if (a === 23) tone(368, 2350, 0.32, 0.33, 'triangle', 0.48, now + 0.097);
+        }
+        if (a >= 9 && a < 15) tone(370 + a * 39, a === 12 ? 2100 : 75, 0.16 + a * 0.009, 0.23, 'sawtooth');
         if (a === 0) tone(1760, 621, 0.44, 0.41);
-      } else if (k === 'warn' && now > warning) {
+      } else if (k === 'charge') tone(63, 606, 0.84, 0.29, 'sawtooth');
+      else if (k === 'scope') tone(1780, 690, 0.14, 0.21, 'noise');
+      else if (k === 'break') tone(2410, 371, 0.31, 0.37, 'square');
+      else if (k === 'warn' && now > warning) {
         const p = g.p,
           d = ST.dist(p, a),
           pan = Math.sin(Math.atan2(a.x - p.x, p.z - a.z) - p.yaw);
         warning = now + 0.079;
+        if (a.id === 22) for (let j = 0; j < 3; j++) tone(89, 31, 0.24, 0.7, 'sine', pan, now + j * 0.21);
+        if (a.id === 23) for (let j = 0; j < 5; j++) tone(3860, 550, 0.07, 0.27, 'noise', pan, now + j * 0.076);
+        if (a.id === 3) tone(423, 2010, 0.58, 0.28, 'sawtooth', pan);
         const f = 85 + 31 * a.id;
         tone(
           f,
@@ -114,7 +144,7 @@
     function tick(g, paused) {
       if (!ctx || settings.mute || !settings.music || paused) return;
       const m = g?.map.m || ST.missions[2],
-        busy = g?.fighting && g.mode !== 'lab',
+        busy = (g?.fighting || g?.enemies.length) && g.mode !== 'lab',
         boss = g?.enemies.some((e) => e.t.boss);
       const dur = 30 / ((boss ? 163 : busy ? 135 : 84) + m.id * 2);
       at = Math.max(at, ctx.currentTime);
@@ -134,6 +164,11 @@
           note(14600, 7120, 0.061, 0.18, 'noise');
           if (boss || beat % 16 > 11) note(f * 8, f * 8.01, dur * 1.67, 0.116, 'square');
         } else {
+          if (!g && i % 4 === 0) {
+            note(f, f * 0.5, dur * 4, 0.46, 'sawtooth');
+            note(143, 31, 0.48, 0.87, 'sine');
+            note(f * 1.5, f * 1.51, dur * 5, 0.23, 'triangle');
+          }
           if (i % 2 === 0) {
             note(f, f, dur * 5, 0.42, 'sine');
             note(f * 3, f * 3.01, dur * 4, 0.11, 'triangle');

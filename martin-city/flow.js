@@ -77,8 +77,11 @@ root.installFlow=function(MC){
    const half=models[c.type].len/2,gate=119+half-35;
    const phase=City.signal(s.time,r.x,r.y)[u?'horizontal':'vertical'];
    let limit=Infinity,reason='',speed=c.service?91:c.type===7?98:110+10*(c.routeIndex%3);
+   if(MC.Transit.rush(s)&&c.x>1320&&c.y<1320)speed*=.77;
+   const failed=s.street?.id==='lights'&&s.street.staged&&!s.street.resolved&&s.street.x===r.x&&s.street.y===r.y;
+   if(failed&&d<245)speed=35;
    if(d>=gate-1.5){
-     if(phase!=='go'){limit=Math.max(0,d-gate);reason='signal'}
+     if(failed?(Math.floor(s.time/4)%2!==+!!u):phase!=='go'){limit=Math.max(0,d-gate);reason='signal'}
      else if(d<gate+75&&!gapAtExit(s,c,r)){limit=Math.max(0,d-gate);reason='exit'}
    }
    const ev=s.city.event;
@@ -109,6 +112,10 @@ root.installFlow=function(MC){
    const center=at(r,d);
    const lateral=(c.y-center.y)*u-(c.x-center.x)*v;
    if(c.pass)shift=c.pass.shift;
+   else if(!c.docking&&d>gate+54&&MC.Transit.siren(s,c)){
+     const edge=at(r,d-36,10);
+     if(game.isClear(edge.x,edge.y,models[c.type].w/2+3)){shift=10;speed=Math.min(speed,41)}
+   }
    for(const other of MC.Transit.nearby(s,c)){
      if(other===c||!other.active||abs(c.x-other.x)>210||abs(c.y-other.y)>210)continue;
      const dx=other.x-c.x,dy=other.y-c.y,ahead=dx*u+dy*v;

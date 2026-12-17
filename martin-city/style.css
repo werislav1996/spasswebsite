@@ -263,6 +263,20 @@ nav .extras button.active:after{display:none}
 #chapter,#meters{font-size:12px;letter-spacing:.04em}
 #status{right:calc(var(--gap) + 150px);font-size:20px}
 #talk{animation:messageIn .24s ease-out}
+#panel[data-dialog=book],#panel[data-dialog=contact]{border-top-color:var(--gold)}
+#panel:is([data-dialog=book],[data-dialog=contact],[data-dialog=phone]) #title{font-size:clamp(32px,5vw,53px);overflow-wrap:anywhere}
+#panel:is([data-dialog=book],[data-dialog=contact]) #choices{gap:7px}
+#panel:is([data-dialog=book],[data-dialog=contact]) #choices button{font-size:clamp(17px,2.8vh,23px);width:100%}
+#panel[data-dialog=book] #bodyText{border-left:3px solid #67ab97;background:#0d181bbb;padding:12px;font:14px/1.6 var(--type)}
+.contactFace{display:grid;grid-template:100% / 100%;place-items:center;float:left;width:68px;height:68px;overflow:hidden;border:3px solid var(--crew);margin:3px 15px 9px 0;transform:rotate(-3deg);background:#0b171c;color:var(--crew);font:900 44px/1 Impact,sans-serif;box-shadow:4px 4px 0 #0b161b}
+.contactFace img{width:100%;height:100%;object-fit:cover}
+.reputation{clear:both;display:flex;gap:3px;background:#0b171c;padding:9px;margin-top:15px}
+.reputation i{height:20px;flex:1;background:#3e4746}
+.reputation i.gain{background:var(--crew)}
+.reputation i.loss{background:#da674c}
+.reputation i:nth-child(6){border-left:2px solid white}
+.reputation i:nth-child(9){border-left:2px solid #f1bb63}
+#plate{display:block;background:#faf2d9;color:#152126;border:3px solid #232b2e;outline:2px solid #deae65;font:bold 30px monospace;letter-spacing:.12em;text-transform:uppercase;width:12ch;text-align:center;padding:8px;margin:18px auto}
 #phoneKey{color:#ffcd79}
 #phoneKey.ring{animation:ring .35s ease-in-out 6 alternate}
 @keyframes ring{to{transform:rotate(-9deg);background:#945022}}

@@ -24,13 +24,18 @@
     relic:
       '<path fill="#ff6262" d="M5 16h38v27H5Z"/><path fill="#ffdb31" d="M20 16h8v27h-8zM3 15h42v8H3Z"/><path d="M24 15C-3 10 14-8 24 15 34-8 51 10 24 15" fill="#ffdb31"/>',
     cat: '<path fill="#9094a5" d="M6 22L5 5l14 8h10l14-8-1 17Q52 42 24 44-4 42 6 22Z"/><path d="M11 25h7m12 0h7M22 31h4" stroke-width="4"/>',
+    portrait:
+      '<path fill="#ffbf41" d="M3 5h42v39H3z"/><circle cx="24" cy="19" r="10" fill="#ffede0"/><path d="M9 40q15-26 30 0Z" fill="#268c99"/>',
+    post: '<path fill="#fff3ce" d="M3 10h42v30H3z"/><path fill="#ed6e49" d="M3 10l21 18 21-18Z"/><circle cx="24" cy="26" r="5" fill="#ffcb32"/>',
+    heart:
+      '<path fill="#f54856" d="M24 43C-16 15 12-4 24 12 36-4 64 15 24 43Z"/><path fill="#fff" d="M21 16h6v6h6v6h-6v6h-6v-6h-6v-6h6z"/>',
     secret:
       '<path fill="#4ee7d6" d="M3 22L14 6h20l11 16-21 22Z"/><path fill="none" d="M4 22h40M14 6l10 37L34 6"/>',
   }
   function icon(name) {
     return (
       '<svg viewBox="0 0 48 48" fill="#1f3553" stroke="#382335" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      paths[name] +
+      paths[name === 'pack' ? 'new' : name] +
       '</svg>'
     )
   }
@@ -39,7 +44,13 @@
   $('tools').innerHTML = Object.entries(actions)
     .map(
       ([key, title]) =>
-        '<button data-do="' + key + '"><i data-icon="' + key + '"></i><small>' + title + '</small></button>',
+        '<button data-do="' +
+        key +
+        '"><i data-icon="' +
+        key +
+        '"></i><small>' +
+        title +
+        '</small></button>',
     )
     .join('')
   for (const i of document.querySelectorAll('[data-icon]')) i.innerHTML = icon(i.dataset.icon)

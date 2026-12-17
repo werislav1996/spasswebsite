@@ -1,5 +1,7 @@
 # Grand Ted Auto – Nachtschicht in Martin City
 
+Die [Anleitung zu «Die lebende Stadt»](LEBENDE-STADT.md) ergänzt die Nachtschicht um 20 weitere Telefonaufträge, Betriebe, Kontakte, Tageszeiten, Teds Zimmer und die Hafenrunde.
+
 ## Vom Start bis zur ersten Verfolgung
 
 1. [Martin City](../martin-city.html) öffnen und **Freie Fahrt** wählen. In einer neuen Stadt mit **M** den Stadtplan öffnen und **☎ Falsche Frequenz · Telefonzelle** markieren. Mit **E** in Laras roten Leihwagen einsteigen. Diese Fahrt ist erlaubt. Bei fremden Wagen zählen Fahrer, Zeugen und freie Sicht.
@@ -23,11 +25,11 @@
 
 ## Telefon, Stadt und Werkstatt
 
-**T** oder **☎** öffnet die zehn Telefonaufträge. Sie stehen in der freien Fahrt und in den ruhigen Storyphasen vor Dianas Abholung, der Taxisuche und dem Treffen mit Lara zur Wahl. Das Telefon zeigt den aktiven Auftrag und bietet einen Abbruch. Auch Ted kann dort mitfahren oder zu Hause bleiben. Er belegt keinen Missionsplatz. Während einer Fahndung ist er beim Revier.
+**T** oder **☎** öffnet das Telefon mit den zehn bisherigen und 20 neuen Aufträgen. Sie stehen in der freien Fahrt und in den ruhigen Storyphasen vor Dianas Abholung, der Taxisuche und dem Treffen mit Lara zur Wahl. Das Telefon zeigt den aktiven Auftrag und bietet einen Abbruch. Auch Ted kann dort mitfahren oder zu Hause bleiben. Er belegt keinen Missionsplatz. Während einer Fahndung ist er beim Revier.
 
 **E** wechselt das Fahrzeug oder führt aus einem Innenraum. **F** benutzt die beschriftete Aktion. Bei Lara im Stand mit **F** eintreten, dann über die Werkstatt die Reparatur oder eine neue Farbe wählen. Zum Verkauf den eigenen Wagen zuerst verlassen. Im Parkhaus West und in der Garagendurchfahrt ist die Sicht eingeschränkt. Wer im selben Hof steht, kann Martin weiterhin erkennen. Eine Lackierung bei laufender Suche verkürzt die Restzeit und ändert die Fahrzeugbeschreibung.
 
-Am Nachtmarkt verkauft Martins Burger eine Filiale. Nach je 180 Sekunden laufender Simulation sind 180 CHF abholbereit, maximal sechs Raten auf einmal. Die Filiale erhöht auch die Prämie für die beiden Burgeraufträge. Essen gibt es hier und in der Nudelbar. Die Statistik trennt freie Fahrt und Story und zeigt Vertrauen, Bestzeiten und Besitz.
+Am Nachtmarkt verkauft Martins Burger eine Filiale. Je 180 Sekunden laufender Simulation bringt die unveränderte Filiale 250 CHF Umsatz bei 70 CHF Kosten. Bis zu sechs offene Raten werden auf einmal abgerechnet. Ausbau, Küchenpersonal und Betriebsaufträge erhöhen die Einnahmen. Für die Burgergruppe gibt es 150 CHF mehr pro Telefonauftrag. Essen gibt es hier und in der Nudelbar. Die Statistik trennt freie Fahrt und Story und zeigt Vertrauen, Bestzeiten und Besitz.
 
 | Anrufer | Erste Aufgabe | Zweite Aufgabe |
 | --- | --- | --- |
@@ -75,9 +77,9 @@ Die Pfade beziehen sich auf dieses Verzeichnis, soweit kein anderer Pfad angegeb
 
 ### Erweiterung der Speicherstände
 
-Die Schlüssel `mc.harbour.v1` und `mc.harbour.v1.free` bleiben bestehen. `assets.cityLife` enthält Vertrauen, Telefonabschlüsse, die Rechnungsentscheidung, Teds Mitfahrt und die Filialkasse. `call` enthält den aktiven Telefonauftrag. `episode.index`, `episode.part` und das feste `goal.id` bleiben für die Migration erhalten. Bewegliche Ziele liefert `MC.Campaign.target`. Neue Daten werden auf der privaten Ladekopie ergänzt. Der alte Alarm wird nur beim ersten, unbestätigten Ein-Stern-Eintrag am Einsteigezeitpunkt im Start-GT entfernt. Die Übersicht nach dem Abspann verwendet `mc.harbour.v1.finished`.
+Die Schlüssel `mc.harbour.v1` und `mc.harbour.v1.free` bleiben bestehen. `assets.cityLife` enthält Vertrauen, Telefonabschlüsse, die Rechnungsentscheidung, Teds Mitfahrt und den bisherigen Abrechnungszeitpunkt der Filiale. `assets.career.books` führt die Kassen der Immobilien. `call` enthält den aktiven Telefonauftrag. `episode.index`, `episode.part` und das feste `goal.id` bleiben für die Migration erhalten. Bewegliche Ziele liefert `MC.Campaign.target`. Neue Daten werden auf der privaten Ladekopie ergänzt. Der alte Alarm wird nur beim ersten, unbestätigten Ein-Stern-Eintrag am Einsteigezeitpunkt im Start-GT entfernt. Die Übersicht nach dem Abspann verwendet `mc.harbour.v1.finished`.
 
-- [citylife.js](citylife.js) verwaltet Leihwagen, Zeugen, Quartiere, Zufluchten und Beifahrer. [campaign.js](campaign.js) enthält die Episodenbedingungen. [calls.js](calls.js) verwaltet die zehn Telefonaufträge. [skyline.js](skyline.js) zeichnet das Ufer im Titelbild.
+- [citylife.js](citylife.js) verwaltet Leihwagen, Zeugen, Quartiere, Zufluchten und Beifahrer. [campaign.js](campaign.js) enthält die Episodenbedingungen. [calls.js](calls.js) verwaltet alle 30 Telefonaufträge, davon 20 mit den Abläufen in [errands.js](errands.js). [skyline.js](skyline.js) zeichnet das Ufer im Titelbild.
 - [Simulation](../tests/martin-open.test.cjs) und [Browser](../tests/martin-open.browser.py) ergänzen die vorhandenen Tests. Die Kampagnentests setzen die Akteure für lange Strecken an die Ziele. Das Seering-Rennen und die zehnminütige Rundfahrt benutzen die Fahrphysik. In Chrome werden zwei Touchformate emuliert. Die Messung betrifft JavaScript, nicht die Bildausgabe eines physischen Handys.
 
 ```powershell

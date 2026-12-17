@@ -458,6 +458,22 @@ input {
   background: #087b84;
   border-color: var(--mint);
 }
+#controls [data-key='jump'].prompt,
+#controls [data-key='down'].prompt {
+  color: var(--yellow);
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 4px #ffca354d;
+  opacity: 1;
+}
+#boss.junction {
+  top: auto;
+  bottom: 13%;
+  background: #0d1234f2;
+  color: #fff2d5;
+}
+.touch #boss.junction {
+  bottom: 27%;
+}
 #controls .held {
   opacity: 1;
   border-color: var(--mint);
@@ -686,6 +702,32 @@ input {
     0 0 0 4px var(--ink),
     0 0 0 7px var(--edge);
 }
+.atlas canvas {
+  width: min(14vw, 72px);
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.atlas :is(#world0, #world2, #world5, #world6) canvas {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+.receipt canvas {
+  width: 92px;
+  margin: -6px auto 0;
+}
+.accessories {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--mint);
+}
+.accessories button {
+  padding-inline: 0.6em;
+}
 .coat {
   display: flex;
   align-items: center;
@@ -693,8 +735,8 @@ input {
   gap: 12px;
 }
 .coat canvas {
-  width: 100px;
-  height: 56px;
+  width: min(28vw, 104px);
+  height: auto;
 }
 .totals {
   position: absolute;
@@ -776,6 +818,27 @@ input {
 }
 .receipt div:last-child {
   border: none;
+}
+section:has(.results) {
+  padding: 16px;
+}
+section:has(.results) :is(h1, h2, p, .receipt) {
+  margin: 0 0 7px;
+}
+section:has(.results) .receipt div {
+  padding-block: 3px;
+}
+section .results button {
+  flex: 1 0 auto;
+  font-size: 20px;
+}
+@media (max-width: 510px) {
+  section .row.results {
+    flex-wrap: wrap;
+  }
+  section .results .primary {
+    flex-basis: 100%;
+  }
 }
 .inventory {
   font-size: 0.87em;

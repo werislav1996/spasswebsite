@@ -7,7 +7,11 @@ const programs=[
  {beat:.199,base:49,changes:[0,-2,-4,3],id:[294,440,349]},
  {beat:.172,base:65.4,changes:[0,5,7,0],id:[523,659,784]},
  {beat:.127,base:41.2,changes:[0,0,7,3],id:[330,247,392]},
- {beat:.121,base:49,changes:[0,1,-4,-3]}
+ {beat:.121,base:49,changes:[0,1,-4,-3]},
+ {beat:.214,base:58.27,changes:[0,5,2,-2],id:[349,440,392]},
+ {beat:.137,base:46.25,changes:[0,7,5,10],id:[370,554,740]},
+ {beat:.184,base:73.42,changes:[0,0,5,2],id:[587,440,587]},
+ {beat:.116,base:43.65,changes:[0,3,-2,5],id:[349,523,698]}
 ];
 // Idle pitch, loaded pitch rise, coast rise, overtone, filter cut-off and ratio count.
 // Comparisons at constant road speed: Bergfloh has a high, light idle, Lara GT a
@@ -37,7 +41,8 @@ const engines=[
  [29,45,14,1.58,155,5],[41,67,32,1.62,202,5],[33,53,19,1.43,182,5],
  [97,130,63,2.55,640,2],[46,78,22,2.08,276,6],[76,146,57,2.34,610,6],
  [39,67,23,1.83,232,4],[28,36,11,1.34,127,3],[34,48,17,1.55,165,4],
- [53,61,21,1.41,313,2],[45,69,31,1.71,253,4],[56,92,36,2.14,385,5]
+ [53,61,21,1.41,313,2],[45,69,31,1.71,253,4],[56,92,36,2.14,385,5],[37,114,44,1.97,287,7],
+ [57,107,37,2.05,416,6] // Quartierstreife
 ];
 const tones=[
  null,[223,63,.16,'triangle'],[336,77,.10,'triangle'],[160,48,.21,'sawtooth'],[470,86,.27,'sine'],
@@ -200,6 +205,9 @@ class Sound{
        this.note(510,941,.145,.10,'triangle');this.note(940,389,.32,.085,'triangle',.13);
        this.note(1020,785,.31,.025,'sine',.15);break;
      case 'trafficHorn':this.note(287,282,.17,.064,'sawtooth');this.note(351,345,.21,.048,'triangle',.21);break;
+     case 'priority':
+       for(let i=0;i<6;i++)this.note(i%2?697:523,i%2?701:527,.24,.092,'triangle',i*.25);
+       break;
      case 'horn':{
        const f=this.heavy?167:this.bike?548:384;
        this.note(f,f*.987,.32,.15,'sawtooth');this.note(f*1.25,f*1.24,.34,.14,'triangle');break
@@ -369,13 +377,35 @@ class Sound{
    if(!line)return;
    const left=MC.Voices.duration(line.text);this.endsAt=now+left;
    s.broadcast={id:line.id,text:line.text,trigger:line.trigger,left};
-   programs[channel].id.forEach((hz,i)=>this.note(hz,hz,.23,.115,'triangle',i*.105,true))
+   programs[channel>=5?channel+1:channel].id.forEach((hz,i)=>this.note(hz,hz,.23,.115,'triangle',i*.105,true))
  }
  musicStep(program,now){
    const music=programs[program],i=this.beat++%32;
    this.next=Math.max(now,this.next)+music.beat;
    const f=music.base*2**(music.changes[i>>3]/12),n=i%8;
    const tone=(ratio,d,v,type='triangle')=>this.note(f*ratio,f*ratio*.998,d,v,type,0,true);
+   if(program>=6){
+     // Offbeat electric piano, syncopated guitar, newsroom pulse, then club sequencer.
+     if(program===6){
+       if(n===0||n===5)tone(n?1.5:1,.58,.16);
+       if(n===2||n===6)for(const r of [3,4,5])tone(r,.34,.047,'sine');
+       if(n%2)this.texture(3600,.035,.09,.01,.65,true)
+     }else if(program===7){
+       if([0,3,4,7].includes(n))tone(n===3?1.5:1,.22,.125,'sawtooth');
+       if(n%2)tone([6,5,4,4.5][n>>1],.12,.058,'square');
+       if(i%4===2)this.texture(1750,.075,.11,.01,.6,true)
+     }else if(program===8){
+       if(!n)tone(1,.58,.13);
+       if(!(i%2))tone([4,4.5,6,8][n>>1],.14,.044,'sine');
+       else this.texture(6900,.035,.04,.006,1.3,true)
+     }else{
+       if(i%4===0)this.note(122,38,.18,.28,'sine',0,true);
+       if(i%2)tone(n===7?2:1,.135,.11,'sawtooth');
+       tone([4,6,8,9,12,8,6,4.75][n],.11,.047);
+       if(i%4===2)this.texture(4800,.065,.095,.008,1.2,true)
+     }
+     return
+   }
    if(program===3){
      // Alpenfunk: a lilting 6/8 bass, off-beat chords and a reed-like answer.
      const j=(this.beat-1)%6;
@@ -411,8 +441,8 @@ class Sound{
    if(!c||this.muted){s.broadcast=null;return}
    if(s.mode!=='playing')return;
    const now=c.currentTime,car=game.currentCar();
-   const channel=car&&s.radio>=1&&s.radio<=4?s.radio:0;
-   const program=s.wanted===5?5:channel;
+   const channel=car&&s.radio>=1&&s.radio<=8?s.radio:0;
+   const program=s.wanted===5?5:channel>=5?channel+1:channel;
    if(this.state!==s||this.channel!==channel||this.program!==program){
      if(this.state!==s)this.newsIndex=0
      this.channel=channel;this.state=s;this.program=program;this.beat=0;this.next=now;

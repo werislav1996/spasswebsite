@@ -27,6 +27,9 @@
       super('zoomies');
       this.world = 0;
       this.lastStep = 0;
+      this.nextVoice = 0;
+      this.nextFish = 0;
+      this.variation = 0;
     }
     _schedule() {
       if (!this.ctx || this.paused || !this.running) return;
@@ -64,21 +67,85 @@
       this.turbo = p.zoom > 0;
       this.fast = Math.abs(p.v) > 1130;
       this.finale = boss && !boss.won;
-      if (!p.rail || !this.ctx || !this.effects) return;
+      if (!p.rail || !this.ctx || !this.effects || this.paused) return;
       const t = this.ctx.currentTime;
+      if (p.idle > 11.8 && !p.balance && t >= this.nextVoice) {
+        this.cue('snore');
+        this.nextVoice = t + 3.8;
+      }
+      if (p.brake && !this.braking) {
+        this._air(t, 0.29, 0.19, 3380);
+        this._tone(t, 926, 235, 0.23, 0.047, 'triangle');
+      }
+      this.braking = p.brake;
       if (t < this.lastStep || Math.abs(p.v) < 55) return;
-      this.lastStep = t + Math.max(0.061, 63 / Math.abs(p.v));
+      const beat = Math.floor(p.gait * 2);
+      if (beat === this.lastBeat && !p.rolling && !p.brake) return;
+      this.lastBeat = beat;
+      this.lastStep = t + 0.067;
       const f = { wood: 755, ice: 4600, carpet: 460, belt: 1780, sauce: 231, snow: 2800 }[p.rail.mat] || 1100;
       this._air(t, p.rolling ? 0.16 : 0.06, p.brake ? 0.19 : 0.07, p.brake ? 5200 : f);
-      if (!p.rolling) this._tone(t, p.zoom ? 395 : 187, 78, 0.051, 0.07);
+      if (!p.rolling) this._tone(t, p.zoom ? 330 : 168 + (beat % 2) * 38, 78, 0.051, 0.07);
     }
-    cue(name) {
+    // Short, locally synthesised cat sounds share the effects bus and pause state.
+    voice(name, t) {
+      if (t < this.nextVoice && name !== 'hurt') return;
+      const v = this.variation++ % 3;
+      this.nextVoice = t + 1.9 + 0.22 * v;
+      if (name === 'hurt' || name === 'boss') {
+        this._air(t, 0.41, 0.24, 4870, this.sfx, 0.052);
+        this._air(t + 0.06, 0.28, 0.16, 2500);
+      } else if (name === 'near' || name === 'wake') {
+        this._tone(t, 636, 1160, 0.125, 0.098, 'triangle');
+        this._tone(t + 0.074, 1150, 749, 0.11, 0.061);
+      } else if (name === 'finish' || (name === 'fish' && v === 0)) {
+        const purr = this._tone(t, 101, 77, 0.73, 0.15, 'triangle', this.sfx, 0.12);
+        const trill = this.ctx.createOscillator(),
+          depth = this.ctx.createGain();
+        trill.frequency.value = 24;
+        depth.gain.value = 21;
+        trill.connect(depth).connect(purr.frequency);
+        trill.start(t);
+        trill.stop(t + 0.74);
+        this._air(t, 0.68, 0.077, 349, this.sfx, 0.12);
+      } else {
+        const peak = 593 + 61 * v;
+        this._tone(t, 351, peak, 0.15, 0.083, 'triangle', this.sfx, 0.083);
+        this._tone(t + 0.085, peak, 329, 0.29, 0.092, 'triangle', this.sfx, 0.048);
+        this._tone(t + 0.088, peak * 2, 650, 0.24, 0.026);
+      }
+    }
+    cue(name, data) {
       if (!this.ctx || !this.effects || this.paused) return;
       const t = this.ctx.currentTime;
+      if (name === 'boost') {
+        this._air(t, 0.32, 0.17, 2300);
+        this._tone(t, data.roll ? 117 : 165, 910, 0.26, 0.1, 'triangle');
+        this._tone(t + 0.04, 330, 1318, 0.2, 0.048);
+        return;
+      }
+      if (name === 'star') {
+        this._note(t, [76, 80, 83][data.group.hits - 1], 0.24, 0.11, 'triangle', this.sfx);
+        return;
+      }
+      if (name === 'land') {
+        const heavy = data > 0.58;
+        this._tone(t, heavy ? 183 : 226, 58, heavy ? 0.18 : 0.092, heavy ? 0.17 : 0.087);
+        this._air(t, 0.09, heavy ? 0.13 : 0.064, 843);
+        this._air(t + 0.055, 0.069, 0.061, 671);
+        return;
+      }
+      if (['fish', 'gold', 'wake', 'hurt', 'near', 'finish', 'boss', 'sprint'].includes(name))
+        this.voice(name, t);
+      if (name === 'fish') {
+        if (t < this.nextFish) return;
+        this.nextFish = t + 0.064;
+      }
       const notes = {
         fish: [82, 89],
         gold: [76, 83, 88, 95, 100],
         pad: [59, 71, 83],
+        flight: [88, 92, 95, 100],
         guard: [94, 82, 70],
         bonus: [72, 76, 79, 84, 91, 96],
         c: [78, 82, 85, 94],
@@ -148,6 +215,7 @@
       'MDas war tragend!',
       'LMietkaution ade.',
     ],
+    launch: ['TIch lande auf allen vieren!', 'MSeit wann kann der Kater fliegen?', 'TNoch ein Stück!'],
     bounce: [
       'TDas Sofa hat angefangen.',
       'TDieses Bett kann fliegen.',

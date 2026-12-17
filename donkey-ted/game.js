@@ -11,19 +11,20 @@
     const read=JSON.parse(localStorage.getItem(key));
     if(read){
       for(const prop in store)if(typeof read[prop]===typeof store[prop]&&read[prop]!=null)store[prop]=read[prop];
+      for(const [id,count] of Object.entries(store.stars))if(!Number.isInteger(count)||count<0||count>3)delete store.stars[id];
     }
   }catch{saved=false}
   function save(){
     try{localStorage.setItem(key,JSON.stringify(store));saved=true}catch{saved=false}
   }
   const number=L=>(L.world+1)+"–"+(L.id%5+1);
-  const stamp=s=>s?s.toFixed(2).replace(".",",")+" s":"–";
+  const stamp=s=>Number.isFinite(s)&&s>0?s.toFixed(2).replace(".",",")+" s":"–";
   const pads=s=>String(s).padStart(2,"0");
   const unlocked=()=>{const k=levels.findIndex(l=>!store.stars[l.id]);return k<0?30:k};
   const total=()=>levels.reduce((n,l)=>n+(store.stars[l.id]||0),0);
   const warning=()=>saved?"":'<p class="detail">Speichern blockiert. Rekorde gelten in diesem Tab.</p>';
   const button=(label,act,cls="")=>'<button class="'+cls+'" data-act="'+act+'">'+label+'</button>';
-  const tips='<p class="detail">A/D oder ← → laufen · W/S oder ↑ ↓ klettern · Leertaste springen · E benutzen · Esc pausieren</p>';
+  const tips='<p class="detail">A/D oder ← → laufen · W/S oder ↑ ↓ klettern · Leertaste springen · E benutzen · Esc pausieren · R Neustart in Kampagne und Zeitrennen</p>';
   const story="Lara hat Teds letzte Futterdose versteckt. Jetzt sitzt sie mit ihm ganz oben auf der Baustelle fest. Bring sie runter, Martin!";
   let g=null,playing=false,last=0,acc=0,worldPage=0,view="",context="",resultAt=0;
   const held=new Set(),touches=new Map();
@@ -82,12 +83,13 @@
     show("Einstellungen",'<div class="stack">'+body+button("Steuerung & Spielregeln","help")+button("Zurück","return","dark")+"</div>"+warning());
   }
   function help(){
-    show("So geht’s",tips+"<p>Springe mit kurzem oder langem Tastendruck. Laufe im Fallen an eine Kante und zieh dich mit ↑ hoch. Greif das Seil mit E und spring ab.</p>"+
-      "<p>Auf dem Handy kannst du mehrere Tasten gleichzeitig halten. Bei Schaltern erscheint eine Aktion. Halte dafür E gedrückt.</p>"+
+    show("So geht’s",tips+"<p>Springe mit kurzem oder langem Tastendruck. Laufe im Fallen an eine Kante und zieh dich mit ↑ hoch. Spring zum Ring und halte E. Schwing mit ← und → in Bewegungsrichtung. Spring kurz nach dem tiefsten Punkt ab und halte E für den nächsten Ring.</p>"+
+      "<p>Auf dem Handy kannst du mehrere Tasten gleichzeitig halten. Bei Schaltern erscheint eine Aktion. Drücke E am Schalter, halte es am Ventil. Spring mit ↑ an eine hängende Leiter. Die grüne Flagge sichert deinen Standort bis zum nächsten Neustart.</p>"+
       "<p>Eine goldene Dose bringt 500 Punkte, ein knapper Sprung 125. Burger schützen einmal, Helme gegen fallende Teile. Hammer räumen den Weg frei, Energydrinks machen schneller und Federstiefel erhöhen den Sprung.</p>"+
       '<div class="stack">'+button("Zurück","settings","dark")+"</div>");
   }
   function start(id,mode,round=0,lives,score=0){
+    resultAt=0;
     clear();panel.close();home.hidden=true;game.hidden=false;
     g=create(id,mode,round,lives??(mode==="time"?1:3),score);
     playing=true;last=performance.now();acc=0;
@@ -208,6 +210,11 @@
     }
   }
   window.addEventListener("keydown",e=>{
+    if(e.code==="KeyR"&&!e.repeat&&g&&!panel.open&&["campaign","time"].includes(g.mode)){
+      e.preventDefault();if(g.state==="won")return;
+      if(g.state==="lost")finish();
+      start(g.L.id,g.mode);return;
+    }
     if(!playing){menuKey(e);return}
     if(e.code==="Escape"){e.preventDefault();if(!e.repeat)pause();return}
     if(!codes[e.code])return;
@@ -239,15 +246,20 @@
     const clock=Math.ceil(left);
     content("#clock",g.mode==="time"?stamp(time):pads(Math.floor(clock/60))+":"+pads(clock%60));
     $("#clock").style.color=left<16?"#ff7950":"";
-    content("#mission",L.boss?DT.objective(g):g.L.diana&&g.dianaAt-time<1.4?"Achtung, Diana greift ein!":
-      time<6?L.hint:g.mode==="endless"?"Runde "+(g.round+1)+" · Erreiche Lara":"Erreiche Lara · Zielzeit "+L.par+" s");
+    const danger=L.diana&&g.dianaAt-time<1.4;
+    const hint=time<6&&(L.id!==0||p.y<75);
+    const mission=danger?"Achtung, Diana greift ein!":p.rope?(g.devices.some(d=>d.pendulum&&d.y>p.rope.y)?"Zum nächsten Ring springen · E halten":"Nach dem Tiefpunkt abspringen"):
+      L.boss?DT.objective(g):hint?L.hint:g.mode==="endless"?"Runde "+(g.round+1)+" · Erreiche Lara":
+      "Erreiche Lara · Zielzeit "+L.par+" s";
+    content("#mission",mission);
     content("#buffs",Object.keys(p.powers).filter(k=>p.powers[k]).map(k=>powers[k]+(p.powers[k]>0?" "+Math.ceil(p.powers[k])+" s":"")).join(" · "));
     const comment=$("#comment");comment.hidden=!store.talk||!g.speech||g.speech.end<time;
     if(!comment.hidden&&comment.dataset.text!==g.speech.text){
       comment.dataset.text=g.speech.text;comment.innerHTML="<b>"+g.speech.who+"</b> · "+g.speech.text;
     }
     $("#action").hidden=!g.prompt;
-    if(g.prompt)content("#action",(p.edge?"↑ ":p.rope?"Sprung · ":/^(Erst|Wind|Goldene|Aufgabe)/.test(g.prompt)?"":"E · ")+g.prompt);
+    $("#action").classList.toggle("atTop",p.y<85);
+    if(g.prompt)content("#action",(p.edge?"↑ ":p.rope?"":/^(Erst|Wind|Goldene|Aufgabe)/.test(g.prompt)?"":"E · ")+g.prompt);
     $('[data-key="use"]').classList.toggle("ready",!!g.prompt);
   }
   function frame(now){

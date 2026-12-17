@@ -98,21 +98,54 @@
         osc.stop(t + duration + 0.02);
       }
     }
+    message(i) {
+      const c = this.ctx;
+      if (!c || !Pain.messages[i]) return;
+      this.stopMessage();
+      const raw = atob(Pain.messages[i]),
+        buffer = c.createBuffer(1, raw.length, 8000);
+      const samples = buffer.getChannelData(0);
+      for (let n = 0; n < samples.length; n++) samples[n] = (raw.charCodeAt(n) - 128) / 128;
+      const source = c.createBufferSource(),
+        filter = c.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.value = 324;
+      source.buffer = buffer;
+      source.connect(filter).connect(this.bus);
+      source.onended = () => {
+        filter.disconnect();
+        if (this.voice === source) this.voice = null;
+      };
+      this.voice = source;
+      this.chirp(980, 980, 0.09, 0.064);
+      source.start(c.currentTime + 0.12);
+    }
+    stopMessage() {
+      this.voice?.stop();
+      this.voice = null;
+    }
     tick(opts, g, paused) {
       if (!this.ctx) return;
       const c = this.ctx,
         t = c.currentTime,
         slow = g?.scale < 1;
+      if (this.voice) this.voice.playbackRate.value = paused ? 0 : slow ? 0.85 : 1.07;
       this.master.gain.setTargetAtTime(opts.volume * (paused ? 0.32 : 0.72), t, 0.055);
-      this.music.gain.setTargetAtTime(opts.music ? 0.79 : 0, t, 0.15);
+      this.music.gain.setTargetAtTime(opts.music ? (this.voice ? 0.31 : 0.79) : 0, t, 0.15);
       this.rain.gain.setTargetAtTime(!g?.map || g.map.outside ? 0.7 : 0.25, t, 0.3);
       this.bus.frequency.setTargetAtTime(slow ? 1250 : 14800, t, 0.1);
       this.foley.duck(slow);
-      this.rate = slow ? 0.61 : 1;
+      this.rate = slow ? Math.sqrt(g.scale) : 1;
+      this.club = !!g && g.index === 5 && g.phase === 1;
+      this.radio = g?.radioOn;
+      if (g?.scale !== this.lastScale) {
+        this.next = Math.min(this.next, t + 0.12);
+        this.lastScale = g?.scale;
+      }
       if (t < this.next) return;
       const i = this.index++ % 32,
         base = bass[i >> 2];
-      this.next = t + (g?.index === 5 ? 0.38 : 0.535) / this.rate;
+      this.next = t + (this.club ? 0.264 : this.radio ? 0.39 : 0.535) / this.rate;
       if (i % 4 === 0) {
         this.note(base, 4.8, 0.06, true);
         this.note(base + 7, 3.1, 0.024, true);
@@ -123,7 +156,8 @@
         const siren = c.createOscillator(),
           fade = c.createGain();
         siren.frequency.setValueAtTime(550, t);
-        for (let j = 1; j <= 6; j++) siren.frequency.linearRampToValueAtTime(j % 2 ? 733 : 550, t + j * 0.72);
+        for (let j = 1; j <= 6; j++)
+          siren.frequency.linearRampToValueAtTime(j % 2 ? 733 : 550, t + j * 0.72);
         fade.gain.setValueAtTime(0, t);
         fade.gain.linearRampToValueAtTime(0.008, t + 1.85);
         fade.gain.linearRampToValueAtTime(0, t + 4.32);
@@ -131,16 +165,68 @@
         siren.start(t);
         siren.stop(t + 4.33);
       }
-      if (g?.index === 5) this.note(31, 0.27, 0.16);
+      if (this.club) {
+        this.note(i % 4 === 3 ? 38 : 31, 0.24, 0.18);
+        if (i % 2) this.note(62 + (i % 3) * 5, 0.29, 0.067);
+      }
+      if (this.radio) {
+        this.chirp(i % 4 === 0 ? 440 : 330, i % 4 === 0 ? 442 : 329, 0.18, 0.041);
+        this.chirp(659, 660, 0.21, 0.018, 0.11);
+      }
+    }
+    chirp(from, to, duration, level, delay = 0) {
+      const c = this.ctx,
+        t = c.currentTime + delay,
+        osc = c.createOscillator(),
+        env = c.createGain();
+      const end = t + duration / this.rate;
+      osc.frequency.setValueAtTime(from * this.rate, t);
+      osc.frequency.exponentialRampToValueAtTime(to * this.rate, end);
+      env.gain.setValueAtTime(0.00001, t);
+      env.gain.exponentialRampToValueAtTime(level, t + 0.006);
+      env.gain.exponentialRampToValueAtTime(0.00001, end);
+      osc.connect(env).connect(this.bus);
+      osc.start(t);
+      osc.stop(end + 0.01);
     }
     effect(name) {
       if (!this.ctx) return;
-      if (name === 'cloth') this.foley.cue(1, name);
+      if (name === 'roller') {
+        this.effect('slide');
+        for (let i = 0; i < 7; i++) this.chirp(142 + i * 8, 58, 0.14, 0.062, (i * 0.078) / this.rate);
+      } else if (name === 'hinge' || name === 'swing') {
+        this.effect('door');
+        this.chirp(name === 'hinge' ? 495 : 290, 188, 0.33, 0.032, 0.035);
+        if (name === 'hinge') this.chirp(292, 464, 0.19, 0.017, 0.21);
+      } else if (name === 'latch' || name === 'lift' || name === 'frost') {
+        this.effect(name === 'latch' ? 'clunk' : 'slide');
+        if (name === 'lift') this.chirp(1090, 1089, 0.77, 0.058);
+        else this.chirp(name === 'frost' ? 1650 : 187, 80, 0.43, 0.052);
+      } else if (name === 'alarm') {
+        this.chirp(840, 630, 0.46, 0.083);
+        this.chirp(630, 840, 0.46, 0.083, 0.46 / this.rate);
+      } else if (name === 'cloth') this.foley.cue(1, name);
       else this.clips.play(name, 0.57, { rate: this.rate, room: 0.8, variant: 0.08 });
     }
     shot(id, distance = 0) {
       if (!this.ctx) return;
-      this.foley.play(id, id > 6 ? 'hall' : 'terminal', distance, 0, this.rate < 1);
+      if (id === 11) {
+        this.foley.cue(1, 'pop');
+        this.chirp(241, 49, 0.32, 0.25);
+        this.chirp(890, 213, 0.12, 0.09, 0.065);
+      } else if (id === 25) {
+        for (const n of [673, 1157, 1689]) this.chirp(n, n * 0.95, 0.48, 0.064);
+        this.effect('clink');
+      } else if (id === 21 || id === 22) this.foley.cue(1, 'cloth');
+      else {
+        const timbre = { 14: 14, 15: 14, 16: 3, 17: 5, 18: 7, 19: 8, 20: 10, 23: 4, 24: 14 }[id] ?? id;
+        this.foley.play(timbre, id > 6 ? 'hall' : 'terminal', distance, 0, this.rate < 1);
+        if (id === 23) this.chirp(1540, 1536, 1.4, 0.13, 0.085);
+        if ([0, 1, 14, 15, 24].includes(id) && !distance) {
+          this.chirp(id === 1 ? 203 : 175, 51, 0.135, 0.18);
+          this.chirp(1350, 620, 0.051, 0.065, 0.05);
+        }
+      }
       if (this.rate < 1 && !distance) {
         const c = this.ctx,
           t = c.currentTime,

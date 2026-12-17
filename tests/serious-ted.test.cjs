@@ -1,7 +1,18 @@
 'use strict';
 const test = require('node:test'),
   assert = require('node:assert/strict');
-for (const name of ['data', 'levels', 'radio', 'player', 'weapons', 'projectiles', 'enemies', 'waves', 'save'])
+for (const name of [
+  'data',
+  'levels',
+  'radio',
+  'player',
+  'weapons',
+  'projectiles',
+  'enemies',
+  'encounters',
+  'waves',
+  'save',
+])
   require('../serious-ted/' + name + '.js');
 const { game, spawn, update, level, dist, fire, missiles, hit, crowd, move } = ST;
 function fresh(mode = 'lab', id = 2) {
@@ -10,17 +21,22 @@ function fresh(mode = 'lab', id = 2) {
   g.p.z = 12;
   return g;
 }
-test('All 15 primary and secondary attacks damage a target and respect cooldowns', () => {
+test('All 26 weapons hit at their intended range, including secondary fire and scope', () => {
   for (const w of ST.weapons)
     for (const alt of [false, true]) {
       const g = fresh(),
         p = g.p;
       p.weapon = w.id;
-      const e = spawn(g, 0, 0, w.id === 0 ? 10 : 3);
+      const e = spawn(g, 0, 0, [0, 15, 16].includes(w.id) ? 10 : 3);
       e.hp = 2000;
       p.pitch = Math.atan2(e.y - p.y, dist(e, p));
-      fire(g, alt);
-      fire(g, alt);
+      if (w.id === 20 && alt) {
+        fire(g, true);
+        assert.equal(p.zoom, true);
+        assert.equal(g.shots, 0);
+      }
+      fire(g, alt && w.id !== 20);
+      fire(g, alt && w.id !== 20);
       assert.equal(g.shots, 1);
       for (let i = 0; i < 160; i++) missiles(g, 0.016, 0.016);
       assert.ok(e.hp < 2000, w.name + (alt ? ' secondary' : ' primary'));
@@ -49,7 +65,7 @@ test('Scatter, penetration, chain, reflection, roll-through, frost and lost ammu
   fire(g);
   assert.equal(g.p.weapon, 1);
 });
-test('Enemies wind up, execute attacks and expose the phases and weak spots of all four bosses', () => {
+test('Enemies wind up, execute attacks and expose the phases and weak spots of all seven bosses', () => {
   for (const t of ST.types) {
     const g = fresh('survival');
     g.p.power[3] = 60;
@@ -75,7 +91,7 @@ test('Enemies wind up, execute attacks and expose the phases and weak spots of a
         b = spawn(w, t.id, 0, -9);
       w.p.weapon = 9;
       w.p.pitch = Math.atan2(t.weak - w.p.y, dist(w.p, b));
-      fire(w);
+      fire(w, true);
       assert.ok(b.hp < b.max - 125, t.name + ' weak point');
     }
   }
@@ -114,6 +130,8 @@ test('The five secret chambers in each map open from the floor and grant their r
     for (const a of g.map.rooms) {
       g.area = a.i;
       const p = g.p;
+      p.vx = p.vz = p.vy = 0;
+      p.y = 1.68;
       p.x = a.door.x - a.side * 2;
       p.z = a.z;
       assert.ok(g.map.legal(p.x, p.z, 0.45, 3));
@@ -125,67 +143,87 @@ test('The five secret chambers in each map open from the floor and grant their r
         ST.walk(g, {}, 0.01);
       }
       assert.ok(a.found, m.name + ' room ' + a.id);
-      assert.ok(dist(a, p) < 1);
+      if (a.id === 3) {
+        assert.ok(p.vy > 0 && p.launchTime > 0);
+        p.launchTime = 0;
+      } else assert.ok(dist(a, p) < 1);
+      assert.ok(g.p.owned[g.map.rooms[0].reward]);
+      assert.ok(a.name);
     }
   }
 });
-// Navigate the same walkable rectangles as a player. Defeat the wave via the damage
-// API, leaving checkpoint, wait, spawn, gate, extraction and save code unchanged.
-test('24 checkpoints, 72 waves, 16 bridge crossings and eight extractions', () => {
+// Fast path for script assertions. The input-only pilot covers real travel and combat.
+function resolveStage(g) {
+  const t = g.task,
+    p = g.p;
+  if (t && !t.done) {
+    p.x = t.x;
+    p.z = t.z;
+    p.y = g.map.height(p.x, p.z) + 1.68;
+    if (t.kind === 'generator') {
+      p.z += 7;
+      p.y = t.y;
+      p.yaw = p.pitch = p.cool = 0;
+      p.weapon = 17;
+      fire(g);
+    }
+  }
+  for (const e of [...g.enemies]) hit(g, e, 1e5);
+  update(g, { use: true }, 0.025);
+}
+function finishSection(g) {
+  const i = g.area;
+  for (let k = 0; k < 1700 && g.cleared === i && g.status === 'play'; k++) resolveStage(g);
+  assert.equal(g.cleared, i + 1, g.id + '/' + i + ' ' + ST.objective(g));
+}
+function cross(g) {
+  const link = g.map.links[g.area],
+    c = g.map.centres[g.area + 1];
+  g.p.x = link.x;
+  g.p.z = link.z;
+  update(g, {}, 0.016);
+  for (const e of g.enemies) hit(g, e, 1e5);
+  g.p.z = c.z + c.d / 2 - 3;
+  update(g, {}, 0.016);
+}
+test('Every campaign script, 24 checkpoints, 16 crossings and eight extractions', () => {
+  const seen = new Set();
   for (let id = 0; id < 8; id++) {
     const saves = [],
       g = game({
         id,
         emit: (k, s) => {
           if (k === 'save') saves.push(s);
+          if (k === 'spawn' && s.t.boss) seen.add(s.id);
         },
       });
-    const p = g.p;
-    function go(x, z) {
-      for (let k = 0; k < 2500 && Math.hypot(x - p.x, z - p.z) > 0.14; k++) {
-        const d = Math.hypot(x - p.x, z - p.z);
-        move(g, p, (0.14 * (x - p.x)) / d, (0.14 * (z - p.z)) / d);
-        update(g, {}, 0.001);
-      }
-      assert.ok(
-        Math.hypot(x - p.x, z - p.z) < 0.2,
-        'route ' + id + ' / ' + g.area + ' from ' + p.x + ',' + p.z + ' to ' + x + ',' + z,
-      );
-    }
     for (let i = 0; i < 3; i++) {
       assert.equal(g.area, i);
       assert.equal(saves.length, i + 1);
       const restored = game({ save: JSON.parse(JSON.stringify(saves.at(-1))) });
-      assert.equal(restored.area, i);
       assert.equal(restored.id, id);
-      assert.equal(restored.score, g.score);
-      assert.deepEqual(restored.p.owned, p.owned);
-      for (let j = 1; j <= 3; j++) {
-        assert.equal(g.wave, j);
-        assert.ok(g.enemies.length > 0);
-        if (i === 2 && j === 3 && g.map.m.boss) assert.equal(g.enemies[0].id, g.map.m.boss);
-        for (const e of g.enemies) hit(g, e, 100000);
-        update(g, {}, 0.016);
-        if (j < 3) for (let k = 0; k < 282; k++) update(g, {}, 0.016);
-      }
-      assert.equal(g.cleared, i + 1);
-      const c = g.map.centres[i],
-        link = g.map.links[i] || g.map.exit;
-      go(c.x, c.z + 37);
-      go(c.x, c.z - 40);
-      go(link.x, c.z - 40);
-      go(link.x, link.z - (i < 2 ? 24 : 0));
+      assert.equal(restored.area, i);
+      assert.equal(restored.score, saves.at(-1).score);
+      assert.deepEqual(restored.p.owned, g.p.owned);
+      assert.equal(restored.cursor, 1);
+      finishSection(g);
+      assert.equal(g.cursor, ST.scripts[id][i].length);
+      if (i < 2) cross(g);
     }
+    assert.equal(g.round, ST.scripts[id].flat().filter((a) => ['boss', 'army'].includes(a.kind)).length);
+    Object.assign(g.p, g.map.exit);
+    update(g, {}, 0.016);
+    assert.equal(g.status, 'play');
     ST.interact(g);
     assert.equal(g.status, 'won');
-    assert.equal(g.round, 9);
   }
+  assert.deepEqual([...seen].sort(), ST.bosses);
 });
 test('Rush, crowd cap, pooling, demo and comments', () => {
   const g = game({ mode: 'rush', id: 7 });
-  for (let j = 0; j < 4; j++) {
+  for (let j = 0; j < ST.bosses.length; j++) {
     const b = g.enemies[0];
-    assert.equal(b.id, 18 + j);
+    assert.equal(b.id, ST.bosses[j]);
     hit(g, b, 10000);
     for (let i = 0; i < 321; i++) update(g, {}, 0.016);
   }
@@ -208,7 +246,7 @@ test('Rush, crowd cap, pooling, demo and comments', () => {
   assert.ok(new Set(Object.values(ST.lines).flat()).size >= 100);
 });
 test('All campaign pickups are reachable, all guns are represented, gated routes stay closed', () => {
-  const arsenal = new Set([0, 1]);
+  const arsenal = new Set(ST.player(0).owned.flatMap((v, i) => (v ? [i] : [])));
   for (const m of ST.missions) {
     const map = level(m.id);
     for (const a of map.items) {
@@ -220,20 +258,15 @@ test('All campaign pickups are reachable, all guns are represented, gated routes
       assert.ok(map.legal(link.x, link.z, 0.45, link.link));
     }
   }
-  assert.equal(arsenal.size, 15);
+  assert.equal(arsenal.size, ST.weapons.length);
 });
 test('Checkpoints persist recovered gear, drops and documents. A death cannot overwrite one', () => {
   const g = game({ id: 1 });
   g.p.owned[14] = true;
   g.p.weapon = 14;
   g.map.rooms[0].open = g.map.rooms[0].found = true;
-  for (let i = 0; i < 3; i++) {
-    for (const e of g.enemies) hit(g, e, 1e5);
-    for (let j = 0; j < 300; j++) update(g, {}, 0.016);
-  }
-  g.p.x = g.map.links[0].x;
-  g.p.z = -86;
-  update(g, {}, 0.016);
+  finishSection(g);
+  cross(g);
   assert.equal(g.area, 1);
   const saved = g.save;
   assert.ok(saved.drops.length > 0);
@@ -276,4 +309,230 @@ test('Omega pulls in loose supplies and incoming rockets, freeze stops regular a
   e.ice = 1;
   crowd(g, 0.1);
   assert.equal(e.z, 5);
+});
+
+test('Charge/release, scope edge, spin-up, hot barrel, swarm, ricochets and bomb scarcity', () => {
+  const g = fresh(),
+    p = g.p;
+  p.weapon = 21;
+  for (let i = 0; i < 110; i++) update(g, { fire: true }, 0.01);
+  assert.equal(g.shots, 0);
+  assert.equal(p.charge, 1);
+  update(g, {}, 0.01);
+  assert.equal(g.shots, 1);
+  assert.ok(g.bullets[0].radius > 1);
+  const a = spawn(g, 15, 0, 0),
+    b = spawn(g, 15, 0, -4);
+  for (let i = 0; i < 40; i++) update(g, {}, 0.01);
+  assert.ok(a.hp <= 0 && b.hp <= 0);
+  ST.equip(g, 20);
+  for (let i = 0; i < 10; i++) update(g, { alt: true }, 0.016);
+  assert.ok(p.zoom);
+  update(g, {}, 0.02);
+  update(g, { alt: true }, 0.02);
+  assert.ok(!p.zoom);
+  ST.equip(g, 6);
+  update(g, { fire: true }, 0.1);
+  const cold = p.cycleLength;
+  for (let i = 0; i < 50; i++) update(g, { fire: true }, 0.016);
+  assert.ok(p.spin === 1 && p.cycleLength < cold);
+  ST.equip(g, 19);
+  const e = spawn(g, 17, 0, 3);
+  update(g, { fire: true }, 0.1);
+  assert.ok(e.burn > 0);
+  ST.equip(g, 23);
+  update(g, { fire: true }, 0.1);
+  assert.equal(g.bullets.filter((b) => b.id === 23 && b.lock === e).length, 6);
+  const ric = fresh();
+  ric.p.weapon = 8;
+  fire(ric);
+  for (let i = 0; i < 89; i++) missiles(ric, 0.01, 0.01);
+  assert.ok(ric.bullets[0].vy > 0);
+  const s = fresh('survival');
+  s.p.weapon = 22;
+  s.p.power[4] = 30;
+  s.p.ammo[7] = 1;
+  fire(s);
+  assert.equal(s.p.ammo[7], 0);
+  ST.pickup(s, 10);
+  assert.equal(s.p.ammo[7], 0);
+  s.p.cool = 0;
+  fire(s);
+  assert.equal(s.shots, 1);
+});
+test('Director waits for the actual action. A failed rescue and a missed deadline stop the run', () => {
+  const g = game();
+  while (!g.task) resolveStage(g);
+  assert.equal(g.task.kind, 'bait');
+  const n = g.cursor;
+  for (let i = 0; i < 100; i++) update(g, { use: true }, 0.02);
+  assert.equal(n, g.cursor);
+  resolveStage(g);
+  assert.equal(g.enemies.length, 33);
+  const gen = game({ id: 6 });
+  while (!gen.task) resolveStage(gen);
+  const t = gen.task;
+  assert.equal(t.kind, 'generator');
+  gen.p.x = t.x;
+  gen.p.z = t.z;
+  update(gen, { use: true }, 0.01);
+  assert.equal(t.hp, 330);
+  finishSection(gen);
+  cross(gen);
+  resolveStage(gen);
+  assert.equal(gen.task.kind, 'escape');
+  gen.task.deadline = gen.time;
+  update(gen, {}, 0.01);
+  assert.equal(gen.status, 'lost');
+  const rescue = game({ id: 3 });
+  finishSection(rescue);
+  cross(rescue);
+  resolveStage(rescue);
+  assert.ok(rescue.task.started);
+  rescue.task.hp = 0;
+  update(rescue, {}, 0.01);
+  assert.equal(rescue.status, 'lost');
+});
+test('Legacy v1 checkpoint keeps slots, inventory, drops and discoveries through two loads', () => {
+  const s = game({ id: 3 }).save;
+  delete s.version;
+  delete s.round;
+  s.area = 2;
+  s.p.z = -217;
+  s.p.weapon = 14;
+  s.p.owned = s.p.owned.slice(0, 15);
+  s.p.owned[14] = true;
+  s.p.ammo = s.p.ammo.slice(0, 7);
+  s.rooms[1] = [true, true];
+  s.items = s.items.slice(0, 34);
+  s.items[6] = true;
+  s.drops = [{ slot: 1, key: 34, x: 1, z: -130, k: 2, g: -1 }];
+  s.items.push(true);
+  const g = game({ save: s }),
+    h = game({ save: g.save });
+  for (const a of [g, h]) {
+    assert.ok(a.map.legal(a.p.x, a.p.z, 0.45, 2));
+    assert.equal(a.p.weapon, 14);
+    assert.equal(a.p.ammo.length, 8);
+    assert.ok(a.p.owned[14] && a.p.owned[17]);
+    assert.ok(a.map.rooms[1].found && a.map.items[6].taken);
+    assert.ok(!a.map.items[34].taken && a.map.items.at(-1).taken);
+    assert.equal(a.map.items.at(-1).z, -172);
+  }
+});
+test('No reserve is discarded at low capacity and a full 300-enemy grid stays finite', () => {
+  const g = game({ id: 2, limit: 32 });
+  assert.equal(g.enemies.length, 32);
+  assert.equal(g.reserves.length, 1);
+  finishSection(g);
+  assert.ok(g.kills >= 142);
+  const large = game({ mode: 'survival', id: 2, limit: 300 });
+  large.enemies.length = 0;
+  large.p.power[3] = 30;
+  for (let i = 0; i < 300; i++) spawn(large, i % 18, ((i % 25) - 12) * 3, -54 + Math.floor(i / 25) * 4);
+  assert.equal(large.enemies.length, 300);
+  for (let j = 0; j < 120; j++) update(large, {}, 1 / 90);
+  assert.ok(large.enemies.every((e) => Number.isFinite(e.x + e.y + e.z)));
+});
+
+test('Boss counters interrupt attacks. The two phase transitions destroy real cover', () => {
+  for (const [i, id] of ST.bosses.entries()) {
+    const g = fresh('survival');
+    const e = spawn(g, id, 0, -21);
+    const weapon = [2, 19, 11, 7, 12, 20, 21][i];
+    e.wind = 0.66;
+    hit(g, e, 40, false, false, weapon);
+    assert.equal(e.wind, 0, e.t.name);
+    assert.ok(e.hp < e.max - 40);
+    for (const phase of [2, 3]) {
+      hit(g, e, 1e5, false, false, weapon);
+      assert.ok(e.hp > 0);
+      crowd(g, 0.01);
+      assert.equal(e.phase, phase);
+      assert.equal(g.map.blocks.filter((a) => a.owner === e.serial).length, 3 - phase);
+    }
+    hit(g, e, 1e5, false, false, weapon);
+    assert.ok(e.hp <= 0);
+  }
+});
+test('Abandoned lift waits, lowers and can be boarded again. Disembarkation stays clear', () => {
+  const g = game({ id: 4 });
+  finishSection(g);
+  cross(g);
+  const lift = g.map.platforms[0];
+  for (let i = 0; i < 130; i++) resolveStage(g);
+  assert.ok(lift.active && lift.h > 4);
+  const z = lift.z;
+  g.p.x += 8;
+  g.p.y = 1.68;
+  g.p.power[3] = 30;
+  for (let i = 0; i < 145; i++) update(g, {}, 0.02);
+  assert.equal(lift.z, z);
+  assert.ok(lift.h < 2);
+  for (let i = 0; i < 430 && lift.active; i++) resolveStage(g);
+  assert.ok(!lift.active && lift.h < 0.1 && lift.z === lift.end);
+});
+test('Guard attackers hurt Martin, and the rescue is not completed on a timer alone', () => {
+  const g = game({ id: 3 });
+  finishSection(g);
+  cross(g);
+  for (let i = 0; i < 900; i++) update(g, {}, 0.025);
+  assert.ok(!g.task.started && !g.protectedMartin);
+  resolveStage(g);
+  const t = g.task;
+  g.p.power[3] = 30;
+  for (let i = 0; i < 750 && t.hp === 160; i++) update(g, {}, 0.025);
+  assert.ok(t.hp < 160);
+});
+test('Survival grows through two bosses, replenishes and respects a low cap', () => {
+  const g = game({ mode: 'survival', limit: 36 });
+  for (let round = 1; round <= 11; round++) {
+    assert.equal(g.round, round);
+    assert.ok(g.enemies.length <= 36);
+    assert.equal(g.enemies.filter((e) => e.t.boss).length, round % 5 === 0 ? 1 : 0);
+    for (const e of g.enemies) hit(g, e, 1e5);
+    for (let j = 0; j < 300 && g.round === round; j++) update(g, {}, 0.02);
+  }
+  assert.equal(g.round, 12);
+});
+test('Invalid JSON or a corrupt checkpoint is ignored without clearing unrelated storage', () => {
+  const backup = global.localStorage;
+  try {
+    for (const raw of ['{', 'null', '{"id":91}', '{}']) {
+      // A fresh module has no tab-local writes from other tests.
+      delete require.cache[require.resolve('../serious-ted/save.js')];
+      require('../serious-ted/save.js');
+      global.localStorage = { getItem: () => raw };
+      assert.equal(ST.storage.read('save', null), null);
+    }
+  } finally {
+    global.localStorage = backup;
+  }
+});
+
+test('The tomb opens only after taking the seal and a closing press hits its actual row', () => {
+  const tomb = game({ id: 2 });
+  finishSection(tomb);
+  cross(tomb);
+  const wall = tomb.map.blocks.find((a) => a.coffin);
+  assert.ok(!tomb.map.legal(wall.x, wall.z));
+  assert.equal(tomb.task.kind, 'key');
+  resolveStage(tomb);
+  assert.equal(tomb.task.kind, 'switch');
+  assert.equal(tomb.keys, 1);
+  resolveStage(tomb);
+  assert.ok(tomb.map.legal(wall.x, wall.z));
+  const g = game({ id: 6 });
+  finishSection(g);
+  cross(g);
+  resolveStage(g);
+  const t = g.task;
+  assert.equal(t.kind, 'escape');
+  const hp = g.p.hp;
+  g.p.x = t.x;
+  g.p.z = t.z + 79;
+  g.time = ST.pressTime(t, 0);
+  update(g, {}, 0.01);
+  assert.equal(t.crushed, 1);
+  assert.ok(g.p.hp < hp);
 });

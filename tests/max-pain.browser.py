@@ -15,6 +15,12 @@ class Site(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
 
+    def do_GET(self):
+        if not self.path.startswith('/spasswebsite/'):
+            return self.send_error(404)
+        self.path = self.path.removeprefix('/spasswebsite')
+        return super().do_GET()
+
     def log_message(self, *args):
         pass
 
@@ -43,7 +49,7 @@ def open_game(browser, mobile=False):
         """ + (ROOT / 'max-pain/main.js').read_text(encoding='utf8'))
     page.route('**/max-pain/main.js', observe)
     page.goto(base)
-    assert page.locator('#menu button').count() == 8
+    assert page.locator('#menu button').count() == 9
     return page
 
 
@@ -55,10 +61,17 @@ def new_game(page):
     capture(page, 'graphic')
     page.locator('.controls button').last.click()
     assert 'Kühlschrank' in page.locator('.caption').inner_text()
+    page.keyboard.press('ArrowRight')
+    page.keyboard.press('ArrowRight')
+    page.locator('.triptych .active img').wait_for()
+    page.wait_for_timeout(410)
+    capture(page,'rain')
+    page.keyboard.press('ArrowLeft')
+    page.keyboard.press('ArrowLeft')
     page.keyboard.press('ArrowLeft')
     assert 'Reg' in page.locator('.caption').inner_text() or 'Montag' in page.locator('.caption').inner_text()
     page.locator('.controls button').nth(2).click()
-    page.wait_for_function('window.draws>=3')
+    page.wait_for_function("window.draws>=3 && !document.getElementById('hud').hidden")
 
 
 def desktop(browser):
@@ -75,6 +88,7 @@ def desktop(browser):
     page.keyboard.up('d')
     page.mouse.down()
     page.wait_for_function('run.stats.air>0')
+    page.wait_for_function("run.p.pose==='fly' && run.p.poseTime>.27")
     capture(page, 'dive')
     page.mouse.up()
     page.wait_for_function("run.p.pose==='walk'")
@@ -111,8 +125,40 @@ def desktop(browser):
         page.wait_for_function(f'window.run && run.index==={i} && run.elapsed>0.18')
         assert page.evaluate("view.renderer.info.render.triangles>100 && !view.renderer.getContext().isContextLost()")
         if i == 1:
+            # Look down the actual axle and verify the clue can be taken.
+            page.evaluate('''()=>{
+              const t=run.map.items[0], car=run.map.blocks[t.mount];
+              Object.assign(run.p,{x:car.x-.91,z:t.z+1.28,yaw:.025,pitch:-.42});
+              if(run.nearest!==t) throw Error('tyre evidence');
+            }''')
+            page.wait_for_timeout(430)
+            capture(page,'tread')
+            page.keyboard.press('e')
+            page.wait_for_function('run.map.doors[0].aperture===1')
             page.mouse.wheel(0, 120)
-            page.wait_for_function('run.p.gun===0')
+            page.wait_for_function('run.p.gun===12')
+        if i == 4:
+            page.evaluate('''()=>{
+              run.phase=2;run.openDoor(0);run.openDoor(1);
+              for(const e of run.enemies)e.hp=0;
+              Object.assign(run.p,{x:-3,z:-43,y:run.map.rise,yaw:0,pitch:-.12});
+            }''')
+            page.wait_for_timeout(440)
+            capture(page,'terrace')
+        if i == 3:
+            page.evaluate("Object.assign(run.p,{x:-2,z:-4.9})")
+            page.keyboard.press("e")
+            page.wait_for_function('run.arriving')
+            page.wait_for_function('run.map.doors[0].gone')
+            page.evaluate("Object.assign(run.p,{x:0,z:-16.1,pitch:0})")
+            page.wait_for_timeout(410)
+            capture(page,'train')
+            page.evaluate("""Object.assign(run.p,{x:1.1,z:-17,shoulder:1,yaw:Math.PI*1.75,pitch:.9})""")
+            page.wait_for_timeout(230)
+            assert page.evaluate("""()=>{
+              const c=view.camera.position;
+              return !Pain.trace(run.map.blocks,c,{x:0,y:0,z:0},.02).target && c.y>.23 && c.y<2.93;
+            }""")
         if i in (0, 4, 5, 7, 8, 10, 11):
             capture(page, 'chapter-' + str(i+1))
         if i == 8:
@@ -120,14 +166,29 @@ def desktop(browser):
               await new Promise(resolve=>setTimeout(resolve,2500));
               return [(draws-d)*1000/(performance.now()-start),view.renderer.domElement.width,view.renderer.domElement.height]}""")
             print('Warehouse FPS, drawing buffer:', fps)
+        if i == 11:
+            stress = page.evaluate("""async()=>{
+              run.phase=2;run.openDoor(0);run.openDoor(1);
+              Object.assign(run.p,{x:1,z:-26,energy:100});
+              const t=performance.now(),d=draws;
+              let frames=0;
+              while(performance.now()-t<2000) {
+                run.burst({x:0,y:1.5,z:-28},'glass',16);
+                if(!(frames++%5)) run.burst({x:0,y:1,z:-26},'smoke',8);
+                await new Promise(requestAnimationFrame);
+              }
+              return [(draws-d)*1000/(performance.now()-t),run.effects.length,run.enemies.length,run.p.hp];
+            }""")
+            print('HQ stress FPS, active effects, opponents, remaining health:',stress)
+            assert stress[0]>0 and 0<stress[1]<=128 and stress[3]>0
         costs.append(page.evaluate('view.renderer.info.render.calls'))
         if i < 11:
             page.keyboard.press('Escape')
             page.locator('#overlay .list button').last.click()
     print('Rendered all chapters. Draw calls:', costs)
     # Jump to the last interaction to check the full nine-frame ending and its return path.
-    page.evaluate("""()=>{run.phase=2;for(const e of run.enemies)e.hp=0;
-      Object.assign(run.p,{x:0,z:-50.7});run.use()}""")
+    page.evaluate("""()=>{run.phase=2;run.shots=[];for(const e of run.enemies)e.hp=0;
+      Object.assign(run.p,{x:0,z:run.map.items[2].z+1.3});run.use()}""")
     page.locator('#comic .caption').wait_for()
     assert 'Wo ist er?' in page.locator('#comic .caption').inner_text()
     for _ in range(8):
@@ -147,6 +208,129 @@ def desktop(browser):
     page.locator('.tools button').click()
     assert 'ZEITMODUS' in page.locator('.top h2').inner_text().upper()
     page.close()
+
+
+def cases_and_weapons(browser):
+    page = open_game(browser)
+    page.locator('#menu button').nth(6).click()
+    page.locator('input[type=checkbox]').last.check()
+    page.keyboard.press('Escape')
+    new_game(page)
+    assert page.evaluate('run.cameraEnabled')
+    page.evaluate('''()=>{run.phase=2;run.openDoor(0);run.openDoor(1);
+      Object.assign(run.p,{x:0,z:-12});for(const [n,e] of run.enemies.entries()){
+        e.x=0;e.z=-16-n;run.damage(e,800,e);
+      }}''')
+    page.wait_for_function("run.footage && run.scale<.2")
+    page.keyboard.down('a')
+    page.wait_for_function("!run.footage")
+    page.keyboard.up('a')
+    page.keyboard.press('Escape')
+    page.locator('#overlay .list button').last.click()
+    new_game(page)
+    # Stage local interactions, then use only the game's real keys and buttons.
+    for x, z, card in [(-1,-4.4,0), (3.65,-2.3,4), (-5.8,-2.8,5)]:
+        page.evaluate("args=>Object.assign(run.p,args)",dict(x=x,z=z))
+        page.keyboard.press('e')
+        page.wait_for_function(f'run.has({card})')
+    page.keyboard.press('Tab')
+    cards = page.locator('.pin')
+    assert cards.count() == 3
+    cards.first.click()
+    cards.nth(1).click()
+    assert 'Keine Verbindung' in page.locator('.deduction').inner_text()
+    cards.nth(1).click()
+    cards.nth(2).click()
+    assert page.evaluate('run.linked')
+    assert page.locator('.linked').count() == 2
+    capture(page, 'board')
+    page.get_by_text('Ermittlungsarchiv',exact=True).click()
+    assert page.locator('.linked').count() == 2
+    page.keyboard.press('Escape')
+    page.keyboard.press('Tab')
+    page.evaluate("Object.assign(run.p,{x:4,z:-19.5})")
+    page.keyboard.press('e')
+    page.wait_for_function('run.phase===2')
+    assert 'Diana' in page.locator('#line').inner_text()
+    assert page.evaluate('Object.keys(Pain.messages).length===5')
+    page.keyboard.press('Escape')
+    page.locator('#overlay .list button').last.click()
+    page.locator('#menu button').nth(7).click()
+    page.locator('#content button:enabled').first.click()
+    page.locator('.list button').first.click()
+    page.locator('.controls button').nth(2).click()
+    page.wait_for_function("run.challenge==='twins'")
+    assert page.evaluate("run.p.owned.join(',')==='0,1'")
+    # Render and fire each model, including locked variants, in an isolated profile.
+    page.evaluate("run.p.owned=Pain.guns.map(w=>w.id)")
+    page.keyboard.press('b')
+    assert page.locator('.arsenal button').count()==26
+    capture(page,'weapons')
+    page.locator('.arsenal button').nth(17).click()
+    page.keyboard.press('x')
+    page.wait_for_function("run.p.focus && view.camera.fov<39")
+    capture(page,'prism')
+    page.keyboard.press('x')
+    page.evaluate("""async()=>{
+      for(const w of Pain.guns) {
+        run.equip(w.id);
+        Object.assign(run.p,{swap:0,cool:0,reload:0});
+        run.fire();
+        await new Promise(requestAnimationFrame);
+        if(run.p.gun!==w.id || !Number.isFinite(view.camera.fov)) throw Error('weapon '+w.id);
+      }
+    }""")
+    page.close()
+    print('Board, wrong/right comparison, replay archive, recording, challenge, optics, 26 model and audio events')
+
+
+def transitions(browser):
+    # Isolate the UI hand-off at every real chapter exit. The full routes and
+    # combat are driven independently in max-pain.test.cjs.
+    page=open_game(browser)
+    new_game(page)
+    for i in range(12):
+        page.wait_for_function(f"window.run?.index==={i} && run.elapsed>0")
+        assert page.evaluate("run.stats.notes.length") == i
+        page.evaluate("""()=>{
+          const g=run,t=g.map.items[2];
+          g.phase=2;g.openDoor(0);g.openDoor(1);
+          g.progress.chased=true;g.progress.trainAt=-20;
+          for(const e of g.enemies) e.hp=0;
+          Object.assign(g.p,{x:t.x,y:t.y,z:t.z+1.2});
+          g.use();
+          if(g.progress.waiting) for(let j=0;j<13;j++) g.step(.25);
+          if(!g.ending) throw Error('exit '+g.index);
+          g.ending=3.48;
+        }""")
+        page.locator('#comic .caption').wait_for()
+        page.locator('.controls button').nth(2).click()
+    page.locator('#credits button').wait_for()
+    assert page.evaluate("key=>JSON.parse(localStorage.getItem(key)).finished",KEY)
+    page.close()
+    print('Eleven chapter hand-offs and epilogue with run, notes and unlocks preserved')
+
+
+def storage(browser):
+    page=open_game(browser)
+    page.evaluate("""key=>localStorage.setItem(key,JSON.stringify({options:{music:false},slots:[{version:1,index:99}]}))""", KEY)
+    page.reload()
+    assert page.locator('#menu button').nth(1).is_disabled()
+    page.locator('#menu button').nth(3).click()
+    assert 'Nicht lesbar' in page.locator('.slot').first.inner_text()
+    page.keyboard.press('Escape')
+    page.evaluate("""()=>{Storage.prototype.setItem=function(){throw Error('QuotaExceededError')}}""")
+    new_game(page)
+    assert 'Speicher blockiert' in page.locator('#notice').text_content()
+    page.keyboard.press('Escape')
+    page.locator('#overlay .list button').nth(2).click()
+    for slot in [1,2,3]:
+        page.locator('.slot').nth(slot).locator('button').first.click()
+        assert page.locator('.slot').nth(slot).locator('button').last.is_enabled()
+    page.locator('.slot').nth(3).locator('button').last.click()
+    page.locator('#hud').wait_for()
+    page.close()
+    print('Invalid slot and quota failure, all three manual slots in session')
 
 
 def touch(browser):
@@ -217,11 +401,14 @@ def offline(browser):
 if __name__ == '__main__':
     server = ThreadingHTTPServer(('127.0.0.1', 0), Site)
     Thread(target=server.serve_forever, daemon=True).start()
-    base = f'http://127.0.0.1:{server.server_port}/max-pain/index.html'
+    base = f'http://127.0.0.1:{server.server_port}/spasswebsite/max-pain/index.html'
     try:
         with sync_playwright() as api:
             browser = api.chromium.launch(channel='chrome', args=['--enable-unsafe-swiftshader'])
             desktop(browser)
+            transitions(browser)
+            cases_and_weapons(browser)
+            storage(browser)
             touch(browser)
             offline(browser)
             browser.close()

@@ -276,7 +276,12 @@
         break
     }
     for (const ride of map.rides)
-      spot(ride.x, ride.z + 2, 'ride', ride.kind === 'wheel' ? 'Riesenrad fahren' : 'In die Bergbahn steigen')
+      spot(
+        ride.x,
+        ride.z + 2,
+        'ride',
+        ride.kind === 'wheel' ? 'Riesenrad fahren' : 'In die Bergbahn steigen',
+      )
     const theme = [
       [],
       [
@@ -346,6 +351,7 @@
       prop(
         px,
         pz,
+        kind,
         kind === 'Kuh' || kind === 'Auto' || kind === 'Bergbahn' || kind === 'Riesenrad' ? 1 : 1.45,
       )
     // Space the remaining 94 treats along the two loops and spokes. Keep landings clear.
@@ -402,6 +408,7 @@
       const last = side.at(-1)
       spot(last.x, last.z, 'photo', 'Erinnerungsfoto', 0, last.y)
     }
+    MT.extendMap(map)
     return finish()
   }
   Object.assign(MT, { course, point, inside, distance })

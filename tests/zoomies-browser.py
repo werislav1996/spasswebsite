@@ -103,6 +103,8 @@ DRIVER = """
   while(!m.done&&count++<fps*57){
    steer(Z.steering(m,style));
    advance(dt);
+   if(m.p.rail?.kind==='loop' && !document.querySelector('#notice').hidden)
+     throw Error('notice overlaps loop in '+id);
   }
   steer({});
   if(!m.done)throw Error('stuck '+id+' at '+m.p.x+' '+m.p.y);
@@ -113,12 +115,103 @@ DRIVER = """
 """
 
 
+def roll_gate(browser, base, width, height):
+    page = browser.new_page(viewport=dict(width=width, height=height), has_touch=True, is_mobile=True)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.add_init_script("""window.framesDue=[];window.requestAnimationFrame=f=>framesDue.push(f);
+        localStorage['zoomies.save.v1']=JSON.stringify({version:1,layout:2,unlocked:1,outfit:4,entries:[]})""")
+    page.goto(base + "zoomies/")
+    page.add_script_tag(url=base+"tests/zoomies-route.js")
+    page.evaluate(DRIVER)
+    page.evaluate("""async()=>{
+        await Promise.all(Object.values(Zoomies.pictures).map(i=>i.decode()));
+        const draw=Zoomies.ted;
+        window.sizes=new Set();
+        Zoomies.ted=(b,p,t,scale,...args)=>{
+            if(p.prev) sizes.add(scale);
+            return draw(b,p,t,scale,...args);
+        };
+        document.querySelector('#start').click();
+        advance(50);
+        window.gate=observed.map.boxes.find(b=>b.kind==='gate');
+        for(let i=0;i<800;i++){
+            const p=observed.p;
+            if(p.x>gate.x-80 && !p.v)break;
+            steer(p.x<gate.x-460 ? Zoomies.steering(observed,1) : {dir:1});
+            advance(1000/30);
+        }
+        steer({});
+    }""")
+    assert page.evaluate("observed.level.id===1 && observed.p.x<gate.x && !observed.p.v")
+    roll = page.locator('[data-key="down"]')
+    assert roll.evaluate("e=>e.classList.contains('prompt') && getComputedStyle(e).color==='rgb(255, 212, 75)'")
+    roll.tap()
+    assert page.evaluate("""()=>{
+        let inside=0;
+        const frames = Math.ceil((gate.w + 340) * 60 / 1100) + 4;
+        for(let i=0;i<frames;i++){
+            advance(1000/60);
+            const p=observed.p;
+            if(p.x>=gate.x && p.x<=gate.x+gate.w){
+                if(p.curl!==1 || !p.passage)return false;
+                inside++;
+            }
+        }
+        return inside>5 && !observed.p.passage && observed.p.x>gate.x+gate.w &&
+          sizes.size===1 && sizes.has(innerWidth<innerHeight ? 1.71 : 1.62);
+    }""")
+    page.close()
+    print("One-tap roll gate, constant scale", width, height, flush=True)
+
+
+def touch_junction(browser, base):
+    page = browser.new_page(viewport=dict(width=844, height=390), has_touch=True, is_mobile=True)
+    page.on("pageerror", lambda err: errors.append(str(err)))
+    page.add_init_script("""window.framesDue=[];window.requestAnimationFrame=f=>framesDue.push(f);
+        localStorage['zoomies.save.v1']=JSON.stringify({version:1,layout:3,unlocked:4,entries:[]})""")
+    page.goto(base + "zoomies/")
+    page.evaluate(DRIVER)
+    page.evaluate("""async()=>{document.querySelector('#start').click();advance(40);steer({dir:1});
+        await Promise.all(Object.values(Zoomies.pictures).map(i=>i.decode()));}""")
+    for gate, action in [('x', 'down'), ('turn', 'jump')]:
+        page.evaluate("""key=>{const g=observed.map.branch;
+            for(let n=0;n<200 && observed.p.x<g[key]-470;n++)advance(1000/30);
+            if(!g.choosing)throw Error('No turn available')}""",gate)
+        button = page.locator(f'[data-key="{action}"]')
+        assert button.evaluate("el=>el.classList.contains('prompt')")
+        button.tap()
+    assert page.evaluate("""()=>{for(let n=0;n<200;n++)advance(1000/30);
+        const b=observed.map.branch;
+        return b.i===2&&b.j===1&&observed.p.x>b.join&&!observed.stats.respawns}""")
+    page.close()
+    print("Touch junction, Limmatsteg to Tramplatz", flush=True)
+
+
 def campaign(browser, base):
     page = browser.new_page(viewport=dict(width=850, height=480))
     page.on("pageerror", lambda err: errors.append(str(err)))
     page.add_init_script("window.framesDue=[];window.requestAnimationFrame=f=>framesDue.push(f)")
     page.goto(base+"zoomies/")
     page.evaluate("async()=>{await document.fonts.ready;await Promise.all(Object.values(Zoomies.pictures).map(i=>i.decode()))}")
+    # All six atlas cells must have a textured muzzle. A wrong row index used
+    # to leave a flat, blank face only while grooming and during a boss.
+    assert page.evaluate("""() => {
+      const Z = Zoomies, canvas = document.createElement('canvas');
+      const c = canvas.getContext('2d'), b = Z.brush(c), draw = c.drawImage.bind(c);
+      const faces = new Set();
+      c.drawImage = (img, ...args) => {
+        if (img.width === 192 && img.height === 192) faces.add(img);
+        draw(img, ...args);
+      };
+      for (const pose of [{}, {idle:13}, {v:500}, {hurt:0.25}, {boss:true}, {idle:4.4}])
+        Z.ted(b, {x:120,y:135,angle:0,rail:true,face:1,v:0,steps:0,...pose}, 2, 2, 0, pose);
+      // Two ear pieces plus the six different faces.
+      return faces.size === 8 && [...faces].slice(2).every(img => {
+        const rgba = img.getContext('2d').getImageData(60,109,72,31).data;
+        const values = rgba.filter((v,i) => i % 4 === 0);
+        return Math.max(...values) - Math.min(...values) > 55;
+      });
+    }""")
     for js in ["zoomies/lab.js", "tests/zoomies-route.js", "tests/zoomies-checks.js"]:
         page.add_script_tag(url=base+js)
     print("Chrome physics", page.evaluate("Zoomies.checks()"), flush=True)
@@ -142,8 +235,14 @@ def campaign(browser, base):
     assert "Sachschaden" in page.locator(".receipt").inner_text()
     click("back")
     click("closet")
+    for outfit in [1, 2, 3, 4, 5, 6, 0]:
+        click("nextOutfit")
+        assert page.evaluate("n=>JSON.parse(localStorage['zoomies.save.v1']).outfit===n", outfit)
+    click("prevOutfit")
+    assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).outfit===6")
     click("skin4")
-    assert page.evaluate("JSON.parse(localStorage['zoomies.save.v1']).skin===4")
+    assert page.evaluate("""()=>{const s=JSON.parse(localStorage['zoomies.save.v1']);
+        return s.skin===4 && s.outfit===6 && s.unlocked===31;}""")
     click("back")
     click("modes")
     click("damage")
@@ -211,6 +310,9 @@ if __name__ == "__main__":
             assert page.is_visible("#skip")
             page.close()
             campaign(browser, base)
+            touch_junction(browser, base)
+            for size in [(390, 844), (844, 390)]:
+                roll_gate(browser, base, *size)
             for size in [(390,844), (844,390), (360,740), (1024,768)]:
                 touch_test(browser, base, *size)
             browser.close()

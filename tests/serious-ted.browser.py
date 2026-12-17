@@ -11,6 +11,12 @@ SHOTS = os.getenv("SERIOUS_TED_SHOTS")
 
 
 class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if not self.path.startswith("/spasswebsite/"):
+            return self.send_error(404)
+        self.path = self.path.removeprefix("/spasswebsite")
+        return super().do_GET()
+
     def log_message(self, *args):
         pass
 
@@ -44,10 +50,27 @@ def open_game(browser, mobile=False):
 def desktop(browser):
     p = open_game(browser)
     shot(p, "menu")
-    assert p.locator("#menu > *").count() == 8
+    p.locator("#menu a").click()
+    p.locator('[data-game="serious-ted"] a.project').first.click()
+    p.wait_for_selector("#menu")
+    p.goto(url)
+    ready(p,"home")
+    assert p.locator("#menu > *").count() == 11
+    for tab in [2,3,4]:
+        click(p,f"archive-{tab}")
+        ready(p,"net")
+        if tab != 4:
+            click(p,"next")
+            p.wait_for_selector("#preview")
+        click(p,"back")
+        ready(p,"home")
     click(p, "options")
     p.locator('[data-opt="auto"]').check()
     click(p, "back")
+    click(p, "scores")
+    for mode in ["survival","rush","campaign"]:
+        click(p,"ranking-"+mode)
+    click(p,"back")
     click(p, "single")
     click(p, "brief-0")
     click(p, "launch")
@@ -64,6 +87,9 @@ def desktop(browser):
     p.wait_for_function("seriousTed.g.p.air > 0")
     p.keyboard.press("Tab")
     ready(p, "net")
+    paused_at = p.evaluate("seriousTed.g.time")
+    p.wait_for_timeout(240)
+    assert p.evaluate("seriousTed.g.time")==paused_at
     for n in [1, 4, 5, 6, 2, 3]:
         click(p, f"tab-{n}")
         if n in [2, 3]:
@@ -82,6 +108,7 @@ def desktop(browser):
     click(p, "home")
     p.reload()
     ready(p, "home")
+    assert p.evaluate("seriousTed.settings.auto")
     click(p, "single")
     click(p, "continue")
     ready(p, "play")
@@ -104,17 +131,95 @@ def desktop(browser):
     p.evaluate("seriousTed.pause()")
     click(p, "home")
     click(p, "lab")
-    for i in range(15):
-        p.keyboard.press(str((i+1) % 10) if i < 10 else f"Shift+Digit{i-9}")
+    for i in range(26):
+        p.keyboard.press(str((i+1) % 10) if i < 10 else f"Shift+Digit{(i-9)%10}" if i<20 else f"Alt+Digit{i-19}")
         p.wait_for_function("i => seriousTed.g.p.weapon === i && !seriousTed.g.p.cool", arg=i)
         shots = p.evaluate("seriousTed.g.shots")
         p.mouse.click(610, 330)
         p.wait_for_function("n=>seriousTed.g.shots>n", arg=shots)
         shot(p, f"gun-{i}")
-    for i in range(22):
+        if i == 20:
+            p.mouse.click(620,345,button="right")
+            p.wait_for_selector("#scope:visible")
+            shot(p,"scope")
+            p.mouse.click(620,345,button="right")
+            p.wait_for_selector("#scope",state="hidden")
+        p.wait_for_function("!seriousTed.g.p.select || seriousTed.g.p.select < 0.82")
+        if SHOTS:
+            p.wait_for_timeout(220)
+            shot(p, f"rest-{i}")
+    for i in range(29):
         p.keyboard.press("e")
-        p.wait_for_function("n=>seriousTed.g.enemies[0]?.id===n", arg=(i+1) % 22)
+        p.wait_for_function("n=>seriousTed.g.enemies[0]?.id===n", arg=(i+1) % 29)
         p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))")
+    assert not errors, errors
+    p.close()
+
+
+def encounters(browser):
+    # Deliberately fast-forward to each scene with the simulation API. Exercise the actual renderer and UI there.
+    p = open_game(browser)
+    for mission, area, kind in [(0,0,"bait"),(3,1,"guard"),(4,1,"ride"),(6,1,"escape"),(7,1,"generator"),(2,2,"boss")]:
+        click(p,"campaign")
+        click(p,f"brief-{mission}")
+        click(p,"launch")
+        ready(p,"play")
+        p.evaluate("""([area,kind])=>{
+          const g=seriousTed.g;
+          g.p.power[3]=60;
+          const c=g.map.centres[area];
+          g.p.x=c.x;g.p.z=c.z+40;
+          g.enemies.length=0;ST.enter(g,area);
+          for(let i=0;i<2000;i++){
+            if(g.task?.kind===kind || (kind==='boss'&&g.enemies.some(e=>e.t.boss)))break;
+            for(const e of [...g.enemies])ST.hit(g,e,1e5);
+            if(g.task){
+              if(g.task.kind==='generator')ST.damageCore(g,500);
+              Object.assign(g.p,{x:g.task.x,z:g.task.z,y:g.map.height(g.task.x,g.task.z)+1.68});
+            }
+            ST.update(g,{use:true},.025);
+          }
+          const a=g.task||g.enemies.find(e=>e.t.boss);
+          if(!a||kind!=='boss'&&a.kind!==kind)throw Error('Missing '+kind);
+          g.p.x=a.x;g.p.z=a.z+(kind==='escape'?10:15);g.p.y=g.map.height(g.p.x,g.p.z)+1.68;
+          g.p.pitch=Math.atan2(a.y-g.p.y,ST.dist(a,g.p));g.p.yaw=0;
+        }""",[area,kind])
+        p.wait_for_timeout(350)
+        shot(p,f"task-{kind}")
+        if kind == "bait":
+            p.evaluate("""()=>{
+              const g=seriousTed.g,r=g.map.rooms[0];
+              r.open=true;g.p.x=r.x;g.p.z=r.z;
+            }""")
+            p.wait_for_function("seriousTed.g.map.rooms[0].found")
+            p.keyboard.press("e")
+            p.wait_for_function("seriousTed.g.map.rooms[1].open")
+        if kind == "boss":
+            p.evaluate("seriousTed.g.enemies.find(e=>e.t.boss).hp*=.25")
+            p.wait_for_function("seriousTed.g.enemies.some(e=>e.phase===3)")
+        p.evaluate("seriousTed.pause()")
+        click(p,"home")
+    p.reload()
+    ready(p,"home")
+    click(p,"archive-4")
+    assert "Fischli im Heustock" in p.locator("#dialog").inner_text()
+    click(p,"back")
+    click(p,"single")
+    click(p,"continue")
+    ready(p,"play")
+    p.evaluate("delete seriousTed.g.p.power[3]; ST.hurt(seriousTed.g,10000,seriousTed.g.p)")
+    ready(p,"result")
+    click(p,"retry")
+    ready(p,"play")
+    assert p.evaluate("seriousTed.g.p.hp>0")
+    p.evaluate("""()=>{
+      const g=seriousTed.g;
+      g.enemies.length=0;g.cleared=3;g.area=2;g.p.x=g.map.exit.x;g.p.z=g.map.exit.z;
+    }""")
+    p.keyboard.press("e")
+    ready(p,"result")
+    assert "/5 Geheimnisse" in p.locator("#dialog").inner_text()
+    assert p.evaluate("ST.storage.read('victories',[]).includes(2)")
     assert not errors, errors
     p.close()
 
@@ -176,22 +281,22 @@ def idle_and_file(browser):
     p.close()
 
 
-def load_test(browser):
+def load_test(browser, count):
     p = open_game(browser)
     click(p, "survival")
     click(p, "endless-2")
     ready(p, "play")
-    p.evaluate("""() => {
-      const g=seriousTed.g;
+    p.evaluate("""count => {
+      const g=seriousTed.g;g.limit=count;
       g.p.power[3]=90;g.enemies.length=0;g.hazard=100;
-      for(let i=0;i<128;i++) ST.spawn(g,i%18,(i%16-7.5)*2.55,-37+Math.floor(i/16)*4.8);
+      for(let i=0;i<count;i++) ST.spawn(g,i%18,(i%25-12)*2.55,-52+Math.floor(i/25)*4.3);
       g.enemies.forEach(e=>e.yaw=Math.PI);
-    }""")
+    }""",count)
     p.wait_for_timeout(1300)
-    shot(p, "crowd")
+    shot(p, f"crowd-{count}")
     data = p.evaluate("""async () => {
       const samples=[], start=performance.now(), draw=ST.hud;
-      let last=start,min=128;
+      let last=start,min=seriousTed.g.enemies.length;
       ST.hud=(g,opt)=>{
         draw(g,opt);min=Math.min(min,g.enemies.length);
         const now=performance.now();samples.push(now-last);last=now;
@@ -203,8 +308,8 @@ def load_test(browser):
         p95ms:+samples[Math.floor(.95*samples.length)].toFixed(1), resolution:[c.width,c.height],
         gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown'};
     }""")
-    print("1280 × 720 / 5 s", data, flush=True)
-    assert data["min"] >= 100 and data["frames"] > 0
+    print("1280 × 720 / 5 s",count, data, flush=True)
+    assert data["min"] >= count*.90 and data["frames"] > 0
     assert not errors, errors
     p.close()
 
@@ -213,15 +318,17 @@ if __name__ == "__main__":
     ThreadingHTTPServer.request_queue_size = 128
     server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Handler, directory=ROOT))
     Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/serious-ted/?test"
+    url = f"http://127.0.0.1:{server.server_port}/spasswebsite/serious-ted/?test"
     errors = []
     try:
         with sync_playwright() as api:
             b = api.chromium.launch(channel="chrome", args=["--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"])
             desktop(b)
+            encounters(b)
             mobile_input(b)
             idle_and_file(b)
-            load_test(b)
+            load_test(b,128)
+            load_test(b,300)
             b.close()
     finally:
         server.shutdown()

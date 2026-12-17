@@ -20,6 +20,13 @@ class Site(SimpleHTTPRequestHandler):
         self.path = self.path.removeprefix("/spasswebsite")
         return super().do_GET()
 
+    def copyfile(self, source, outputfile):
+        # Navigation can cancel lazy thumbnail requests before the last bytes arrive.
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
+
     def log_message(self, *args):
         pass
 
@@ -36,7 +43,8 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 52
+    assert page.locator(".projects li").count() == 59
+    assert page.locator("#game-results").inner_text() == "58 Spiele"
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -63,6 +71,80 @@ def results(page):
     return page.locator(".projects li:visible").evaluate_all("items => items.map(item => item.dataset.game)")
 
 
+def check_game_updates(page):
+    # Vorhandene Favoriten und Verlauf verweisen auch nach der Umbenennung auf dieselbe Karte.
+    page.goto(base)
+    page.evaluate("""() => {
+      for (const key of ['favorites', 'recent'])
+        localStorage.setItem('nassfutter.' + key, JSON.stringify(['ted-shooter']));
+    }""")
+    page.reload()
+    for game, path in [("ted-shooter", "ted-shooter.html"), ("moorhuhn", "federjagd/"),
+                       ("teds-pro-skater", "teds-pro-skater.html"), ("tedagotchi", "tedagotchi/index.html")]:
+        assert page.locator(f'.projects [data-game="{game}"] a').get_attribute("href") == path
+    shooter = page.locator(".projects [data-game=ted-shooter]")
+    assert "Classic" in page.locator("#moorhuhn-description").inner_text()
+    assert shooter.locator(".save").get_attribute("aria-pressed") == "true"
+    assert page.locator(".recent-grid [data-game=ted-shooter] .project-title").inner_text() == "TED ’EM UP"
+    page.keyboard.press("/")
+    for query in ["Ted Shooter", "TED ’EM UP", "Ted 'em Up", "Ted em Up", "Feierabend gestrichen"]:
+        page.locator("#search-input").fill(query)
+        assert results(page) == ["ted-shooter"], query
+    shooter.locator("a").click()
+    page.wait_for_url(base + "ted-shooter.html")
+    page.wait_for_selector("#startMission:enabled")
+    assert page.locator("#gameTitle").text_content() == "TED ’EM UP"
+    page.goto(base)
+    page.locator(".projects [data-game=moorhuhn] a").click()
+    page.wait_for_url(base + "federjagd/")
+    for button, variant in [("#start-classic", "classic"), ("#start", "redemption")]:
+        page.locator(button).click()
+        page.wait_for_selector(f'body[data-mode="playing"] #game[data-variant="{variant}"]')
+        page.locator("#pause").click()
+        page.locator("#back-to-menu").click()
+        page.wait_for_selector("#game[data-variant=menu]")
+    page.goto(base)
+    assert page.locator(".recent-grid li").evaluate_all("els => els.map(x => x.dataset.game)") == [
+        "moorhuhn", "ted-shooter"]
+    assert shooter.locator(".save").get_attribute("aria-pressed") == "true"
+
+    # Der heutige Titel und der frühere Name gehören zu zwei getrennten Karten.
+    invaders = page.locator(".projects [data-game=ted-invaders]")
+    page.keyboard.press("/")
+    page.locator("#search-input").fill("Ted Invaders")
+    page.reload()
+    assert results(page) == ["ted-invaders", "ted-shooter"]
+    page.locator("[data-filter=action]").click()
+    assert results(page) == ["ted-shooter"]
+    page.locator("[data-filter=arcade]").click()
+    assert results(page) == ["ted-invaders"]
+    assert invaders.locator(".save").get_attribute("aria-pressed") == "false"
+    invaders.locator(".save").click()
+    page.locator("nav [data-view=favoriten]").click()
+    assert results(page) == ["ted-invaders", "ted-shooter"]
+    page.evaluate("""() => localStorage.setItem('ted-invaders.preview.v1',
+        JSON.stringify({best: 5, sound: false, mono: true}))""")
+    invaders.locator("a").click()
+    page.wait_for_url(base + "ted-invaders/index.html")
+    page.wait_for_selector('body[data-mode="ready"]')
+    assert page.evaluate("record === 5 && !enabled && mono")
+    assert page.evaluate("[tedSoft, tedAlert].every(img => img.naturalWidth === 200)")
+    page.locator("#play").click()
+    page.keyboard.press("Space")
+    page.wait_for_function("g.score === 10")
+    page.locator("#pause").click()
+    page.reload()
+    assert page.evaluate("record === 10 && !enabled && mono")
+    assert page.evaluate("JSON.parse(localStorage.getItem('ted-invaders.preview.v1')).best") == 5
+    page.get_by_role("link", name="Zurück zum Spielekatalog").press("Enter")
+    page.wait_for_url(base + "index.html#spiele")
+    assert page.locator(".recent-grid li").evaluate_all("els => els.map(x => x.dataset.game)") == [
+        "ted-invaders", "moorhuhn", "ted-shooter"]
+    page.locator(".recent-grid [data-game=ted-invaders] .save").click()
+    assert invaders.locator(".save").get_attribute("aria-pressed") == "false"
+    assert shooter.locator(".save").get_attribute("aria-pressed") == "true"
+
+
 def check_catalog(page):
     page.set_viewport_size({"width": 1366, "height": 768})
     page.goto(base)
@@ -77,15 +159,22 @@ def check_catalog(page):
     assert page.locator('[data-category="arcade"] [data-game="tedger"] a').get_attribute("href") == "tedger/index.html"
     assert page.locator('[data-category="arcade"] [data-game="donkey-ted"] a').get_attribute("href") == "donkey-ted/index.html"
     for category, game, folder in [
+        ("raetsel", "feline-rider", "feline-rider"),
         ("sport", "trials-and-errors", "trials-and-errors"),
+        ("arcade", "gold-meiner", "gold-meiner"),
         ("arcade", "hau-den-martin", "hau-den-martin"),
         ("arcade", "ted-snake", "ted-snake"),
+        ("arcade", "ted-invaders", "ted-invaders"),
+        ("action", "crimson-ted", "crimson-ted"),
+        ("action", "left-4-ted", "left-4-ted"),
+        ("action", "miaulennium", "miaulennium"),
         ("action", "serious-ted", "serious-ted"),
         ("action", "heli-ted", "heli-ted"),
         ("action", "house-of-the-ted", "house-of-the-ted"),
         ("action", "overlord", "operation-overlord"),
         ("action", "max-pain", "max-pain"),
         ("strategie", "motherlode", "motherlode"),
+        ("strategie", "talking-ted", "talking-ted"),
         ("abenteuer", "martin-und-ted", "martin-und-ted"),
         ("abenteuer", "lara-die-verlorene-dose", "lara-die-verlorene-dose"),
     ]:
@@ -103,8 +192,11 @@ def check_catalog(page):
             "els => els.map(e => [e.dataset.game, e.dataset.alias])"):
         for alias in item[1].split("|"):
             search.fill(alias)
-            assert results(page) == [item[0]], alias
-    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Rätsel", "purrtal"),
+            expected = ["ted-invaders", "ted-shooter"] if alias == "Ted Invaders" else [item[0]]
+            assert results(page) == expected, alias
+    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
+                            ("Kartonphysik", "feline-rider"), ("Gold Miner", "gold-meiner"), ("Dosenrausch", "gold-meiner"),
+                            ("Talking Ted", "talking-ted"), ("Telefon Sessel", "talking-ted"),
                             ("Last Boarding", "boarding"), ("PfaDE___unbekannt", None)]:
         search.fill(query)
         assert (expected in results(page)) if expected else (not results(page))
@@ -189,6 +281,12 @@ if __name__ == "__main__":
             for theme in ["dark", "light"]:
                 check_layout(page, width, height, theme)
         check_catalog(page)
+        updates = browser.new_page(viewport={"width": 1366, "height": 768}, reduced_motion="reduce")
+        updates.set_default_timeout(10000)
+        updates.on("pageerror", lambda err: errors.append(str(err)))
+        updates.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
+        check_game_updates(updates)
+        updates.close()
         page.add_init_script("""Object.defineProperty(window, "localStorage", {get() {throw Error("blocked")}})""")
         page.goto(base)
         page.locator(".favorite-grid .save").first.click()
@@ -200,4 +298,4 @@ if __name__ == "__main__":
         assert not errors, errors
         browser.close()
     server.shutdown()
-    print("Katalog, Suche, Navigation, Speicher und 12 Layouts geprüft.")
+    print("Katalog, Suche, Navigation, Speicher, TED INVADERS, TED ’EM UP, beide Jagdmodi und 12 Layouts geprüft.")

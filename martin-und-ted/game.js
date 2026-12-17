@@ -18,6 +18,7 @@
   } = MT
   const prefix = 'tedland.v1.'
   let memoryOnly = false
+  const protectedSlots = new Set()
   function read(key, alt) {
     try {
       return JSON.parse(localStorage.getItem(prefix + key)) ?? alt
@@ -27,15 +28,47 @@
     }
   }
   function store(key, value) {
+    if (protectedSlots.has(key)) return
     try {
       localStorage.setItem(prefix + key, JSON.stringify(value))
     } catch {
       memoryOnly = true
     }
   }
-  const slots = [0, 1, 2].map((i) => read('slot' + i, null)),
-    prefs = read('prefs', { music: true, mute: false, quality: 1, invert: false })
-  let slot = read('last', 0),
+  function loadSlot(i) {
+    const key = 'slot' + i
+    try {
+      const original = localStorage.getItem(prefix + key)
+      if (original === null || original === 'null') return null
+      let raw = null
+      try {
+        raw = JSON.parse(original)
+      } catch {
+        /* Preserve malformed text before offering a new game. */
+      }
+      const restored = MT.restore(raw)
+      if (!restored || raw.version === 1) {
+        try {
+          const backup = prefix + key + '.before2'
+          if (localStorage.getItem(backup) === null || localStorage.getItem(backup) === 'null')
+            localStorage.setItem(backup, original)
+        } catch {
+          protectedSlots.add(key)
+          memoryOnly = true
+        }
+      }
+      return restored
+    } catch {
+      protectedSlots.add(key)
+      memoryOnly = true
+      return null
+    }
+  }
+  const slots = [0, 1, 2].map(loadSlot)
+  const prefs = { music: true, mute: false, quality: 1, invert: false, ...read('prefs', {}) }
+  if (![0, 1, 2].includes(prefs.quality)) prefs.quality = 1
+  const last = read('last', 0)
+  let slot = [0, 1, 2].includes(last) ? last : 0,
     mode = 'menu',
     a,
     selected = 0,
@@ -84,6 +117,8 @@
     KeyQ: 'next',
     KeyF: 'attack',
     KeyX: 'dash',
+    KeyJ: 'throw',
+    KeyZ: 'retry',
     KeyV: 'rope',
     KeyB: 'box',
     KeyW: 'up',
@@ -114,6 +149,7 @@
       slots[slot] = a.save
       store('slot' + slot, a.save)
       store('last', slot)
+      $('storage').hidden = !memoryOnly
       lastSave = a.save.time
     }
   }
@@ -122,6 +158,12 @@
   }
   function setMode(next) {
     mode = next
+    if (next !== 'menu') {
+      stage.hover = null
+      canvas.title = ''
+      canvas.style.cursor = ''
+      stage.tedGaze = null
+    }
     keys.clear()
     pad.x = pad.z = joy.x = joy.z = 0
     selected = 0
@@ -130,7 +172,10 @@
     $('bubble').hidden = next !== 'talk'
     overlay.hidden = !['slots', 'delete', 'album', 'mini', 'result', 'end'].includes(next)
     if (overlay.hidden) overlay.innerHTML = ''
-    if (next !== 'talk') stage.talk = null
+    if (next !== 'talk') {
+      stage.talk = null
+      sound.stopSpeech()
+    }
     if (next !== 'play' && document.pointerLockElement) document.exitPointerLock()
   }
   function home() {
@@ -215,7 +260,11 @@
     const known = ['Diana', 'Martin', 'Lara', 'Ted'].includes(name)
     $('bubble').innerHTML =
       '<div class="portrait">' +
-      (known ? img(name) : '<canvas id="face" width="152" height="152"></canvas>') +
+      (name === 'Ted'
+        ? '<canvas id="talkTed" width="152" height="152" aria-label="Ted"></canvas>'
+        : known
+          ? img(name)
+          : '<canvas id="face" width="152" height="152"></canvas>') +
       '</div><div><h3>' +
       name +
       '</h3><div>' +
@@ -226,7 +275,14 @@
   }
   function face(el, name) {
     const id = a.id,
-      role = name === worlds[id].boss ? 'boss' : name === MT.friends[id] ? 'friend' : 'npc'
+      role =
+        name === MT.journeys[id]?.guest
+          ? 'guest'
+          : name === worlds[id].boss
+            ? 'boss'
+            : name === MT.friends[id]
+              ? 'friend'
+              : 'npc'
     MT.castPortrait(stage, el, id, role, now)
   }
   function notice(id, text, dur = 3) {
@@ -253,15 +309,11 @@
         })
       notice('region', worlds[x].title)
       if (a?.map.room) {
-        const reef = a.map.room === 'reef'
-        notice('region', reef ? 'Tauchgrotte' : 'Im Kühlschrank')
-        notice(
-          'message',
-          reef
-            ? 'Durch die Ringe · Leertaste oder ↑ steigt, C sinkt'
-            : 'Von Fach zu Fach springen und drei Ringe sammeln.',
-          7,
-        )
+        notice('region', a.map.title)
+        if (a.map.arena) {
+          $('message').classList.remove('on')
+          hintTime = 0
+        } else notice('message', a.map.instruction, 8)
         return
       }
       const info = skills.filter((s) => s[3] === x).map((s) => s[0] + ' · ' + s[1])
@@ -312,7 +364,7 @@
     else if (type === 'area') notice('region', x.name, 2)
     else if (type === 'collect') {
       sound.play(x)
-      stage.sparkle?.()
+      stage.sparkle?.(x)
       refresh()
       pickTime = now + 1.65
       const k = $('pickup')
@@ -331,7 +383,7 @@
     $('health').innerHTML =
       '<div class="portrait">' +
       img('Martin') +
-      img('Ted') +
+      '<canvas id="littleTed" width="96" height="96" aria-label="Ted"></canvas>' +
       '</div>' +
       Array.from(
         { length: a.maxHp },
@@ -362,7 +414,18 @@
     const wall =
       a.has(3) &&
       a.map.pads.some((tile) => tile.kind === 'climb' && MT.inside(a.p, tile, 0.9) && a.p.y < tile.y)
-    const prompt = a.ride ? 'E · Aussteigen' : wall ? 'E halten · Klettern' : q ? 'E  ·  ' + q.label : ''
+    const prompt =
+      q?.type === 'switch' && !a.record.can2
+        ? q.label + ' · ' + MT.journeys[a.id].lights[1]
+        : a.driving
+          ? 'E · Absteigen'
+          : a.ride
+            ? 'E · Aussteigen'
+            : wall
+              ? 'E halten · Klettern'
+              : q
+                ? 'E  ·  ' + q.label
+                : ''
     if (p.textContent !== prompt) p.textContent = prompt
     p.hidden = !prompt
     for (const [name, end] of [
@@ -373,6 +436,24 @@
       if (now > end) $(name).classList.remove('on')
     const b = a.boss
     $('enemy').hidden = !b
+    const runLine = $('runLine')
+    let status = ''
+    if (a.timer > 0)
+      status =
+        MT.journeys[a.id].job +
+        ' · ' +
+        a.route +
+        ' / ' +
+        a.map.targets.length +
+        ' · ' +
+        a.timer.toFixed(1) +
+        ' s'
+    else if (a.driving) status = 'Hühner · ' + a.route + ' / 3'
+    else if (a.id === 2 && !a.map.room && !a.record.can10 && MT.distance(a.p, a.map.islet) < 7)
+      status = a.tide < 0.4 ? 'Ebbe · R zum Graben' : 'Flut · Warte auf Ebbe'
+    else if (a.map.room && !b && !a.map.vault && a.rings > 0) status = 'Prüfung · ' + a.rings + ' / 3'
+    if (runLine.textContent !== status) runLine.textContent = status
+    runLine.hidden = !status
     if (b) {
       const html =
         '<b>' +
@@ -382,7 +463,7 @@
         '</b><span>' +
         ('◆'.repeat(b.hp) + '◇'.repeat(3 - b.hp)) +
         '</span><small>' +
-        MT.hints[a.id] +
+        (b.tip || MT.hints[a.id]) +
         '</small>'
       if ($('enemy').dataset.phase !== html) {
         $('enemy').dataset.phase = html
@@ -390,6 +471,7 @@
         face($('bossFace'), worlds[a.id].boss)
       }
     }
+    if (b && $('bossFace') && frames % 6 === 0) face($('bossFace'), worlds[a.id].boss)
     const h = a.hp + '-' + a.special + '-' + !!a.ted + '-' + a.activeTed
     if ($('health').dataset.id !== h) {
       $('health').dataset.id = h
@@ -427,29 +509,144 @@
       ctx.fillText(str, q.x, q.z + 1.21)
     }
     for (const q of m.pads) dot(q, '', '#bd7634', 1.35)
+    if (m.job && !a.record.can10) {
+      for (const target of m.targets) if (!target.done) dot(target, '·', '#c73759', 1.5)
+      dot(m.job, 'A', '#b52643')
+    }
     for (const q of m.items)
-      if (!a?.record[q.key])
+      if (!(q.type === 'summit' ? a?.record.can1 : a?.record[q.key]))
         dot(q, '', q.type === 'fish' ? '#fa7e13' : '#e9445c', q.type === 'fish' ? 0.49 : 1.44)
     for (const q of m.spots)
-      dot(
-        q,
-        q.type === 'portal'
-          ? q.n
-          : q.type === 'switch'
-            ? q.n + 1
-            : q.type === 'secret'
-              ? '?'
-              : q.type === 'mini'
-                ? '★'
-                : q.type === 'boss'
-                  ? '!'
-                  : q.label[0],
-        '#254572',
-      )
+      if (q.type !== 'seal' && !(q.type === 'boss' && a.record.can9))
+        dot(
+          q,
+          q.type === 'portal'
+            ? q.n
+            : q.type === 'switch'
+              ? q.n + 1
+              : q.type === 'secret'
+                ? '?'
+                : q.type === 'mini'
+                  ? '★'
+                  : q.type === 'boss'
+                    ? '!'
+                    : q.label[0],
+          '#254572',
+        )
     if (a?.ted) dot(a.activeTed ? a.martin : a.ted, 'Ⅱ', '#aa2a81')
     dot(a?.p || m.spawn, '●', '#ee402b')
   }
-  const pages = ['Karte', 'Sammlung', 'Figuren', 'Erinnerungen', 'Minispiele', 'Optionen']
+  const pages = [
+    'Karte',
+    'Sammlung',
+    'Figuren',
+    'Erinnerungen',
+    'Minispiele',
+    'Optionen',
+    'Porträts',
+    'Geheimnisse',
+  ]
+  function albumMeters(s, id) {
+    return MT.categories
+      .map((k) => {
+        const max = id ? MT.quota(id, k) : MT.goals[k]
+        return max ? meter(k, id ? count(s.records[id], k) : total(s, k), max) : ''
+      })
+      .join('')
+  }
+  function routeNotes(s, id) {
+    const j = MT.journeys[id],
+      r = s.records[id],
+      w = worlds[id]
+    const from = id === 1 ? 8 : id - 1
+    const check = (k) => (r[k] ? '✓ ' : '○ ')
+    return (
+      '<section class="entry"><h3>' +
+      w.entry +
+      '</h3><p>' +
+      check('can2') +
+      j.lights[0] +
+      ' · ' +
+      j.lights[1] +
+      '</p><p>' +
+      check('can10') +
+      j.job +
+      ' · ' +
+      j.task +
+      '</p>' +
+      '<p>' +
+      check('can11') +
+      j.building +
+      ' · ' +
+      j.indoor +
+      '</p>' +
+      '<p>' +
+      check('secret0') +
+      w.zones[0] +
+      ' · ' +
+      check('secret1') +
+      w.zones[4] +
+      ' · R</p>' +
+      '<p>' +
+      check('secret2') +
+      j.cave +
+      ' · ' +
+      (r.seal
+        ? 'Offen'
+        : MT.maxWorld(s) < j.need
+          ? MT.skills[j.gate][0] + ' ab ' + worlds[j.need].entry
+          : j.seal) +
+      '</p><p>' +
+      check('can12') +
+      (r.portrait2 ? j.guest : 'Verborgener Bewohner') +
+      ' · ' +
+      j.prize +
+      ' · Tunnel nach ' +
+      worlds[j.to].entry +
+      '</p>' +
+      '<p>' +
+      check('post0') +
+      'Post für ' +
+      w.npc +
+      ' · ' +
+      (s.records[from].can10
+        ? 'Mit ' + w.npc + ' reden'
+        : 'Erst ' + MT.journeys[from].job + ' abschliessen') +
+      '</p></section>'
+    )
+  }
+  function portraitBook(s, first) {
+    return worlds
+      .slice(first, first + 4)
+      .map((w) => {
+        const id = w.id
+        return (
+          '<h3>' +
+          w.entry +
+          '</h3><div class="cast">' +
+          [w.npc, MT.friends[id], MT.journeys[id].guest]
+            .map((name, i) => {
+              const ok = s.records[id]['portrait' + i]
+              return (
+                '<div>' +
+                (ok
+                  ? '<canvas width="108" height="108" data-actor="' +
+                    id +
+                    '" data-role="' +
+                    ['npc', 'friend', 'guest'][i] +
+                    '"></canvas>'
+                  : '<i>?</i>') +
+                '<small>' +
+                (ok ? name : ['Auftraggeber', 'Nachbar', 'Geheimnis'][i]) +
+                '</small></div>'
+              )
+            })
+            .join('') +
+          '</div>'
+        )
+      })
+      .join('')
+  }
   function album(i = 0) {
     save()
     setMode('album')
@@ -464,19 +661,23 @@
       l =
         '<h3>' +
         w.title +
-        '</h3><canvas id="chart" width="420" height="420"></canvas><small>● Du · ★ Spiel · ! Boss · ? Geheimnis</small>'
+        '</h3><canvas id="chart" width="420" height="420"></canvas><small>● Du · ★ Spiel · ! Boss · ? Geheimnis · A Auftrag</small>'
       right = id
         ? '<h3>' +
           w.entry +
           '</h3>' +
-          ['can', 'fish', 'cat', 'relic', 'secret']
-            .map((k, n) => meter(k, count(r, k), [10, 100, 5, 3, 2][n]))
-            .join('') +
+          albumMeters(s, id) +
+          '<p>' +
+          (a.map.instruction || (!r.can10 ? MT.journeys[id].task : 'Hinweise unter Geheimnisse')) +
+          '</p>' +
           '<p>' +
           w.zones.filter((_, n) => r['zone' + n]).join(' · ') +
           '</p><div class="checklist">' +
           MT.canNames
-            .map((x, n) => (r['can' + n] ? '✓ ' : '○ ') + (n === 6 || n === 7 ? games[w.games[n - 6]] : x))
+            .map(
+              (x, n) =>
+                (r['can' + n] ? '✓ ' : '○ ') + (n === 6 || n === 7 ? games[w.games[n - 6]] : a.taskName(n)),
+            )
             .join('<br>') +
           '</div><p>' +
           MT.trials[id] +
@@ -507,9 +708,13 @@
         '<h3>Gesamtfortschritt</h3><div class="progress">' +
         percent(s) +
         ' %</div>' +
-        ['can', 'fish', 'cat', 'relic', 'secret']
-          .map((k, n) => meter(k, total(s, k), [80, 800, 40, 24, 16][n]))
-          .join('') +
+        albumMeters(s, 0) +
+        '<p>' +
+        MT.found(s) +
+        ' / ' +
+        MT.full +
+        ' Funde</p>' +
+        '<p>Je zwei Herzstücke geben einen Burger. Vier Rucksackfunde verbessern Wurf, Gleiten, Radar und Sprint.</p>' +
         '<p>' +
         time(s.time) +
         ' · ' +
@@ -517,16 +722,7 @@
         ' / 8 Welten</p><p>Besiege alle acht Wächter. Diana wartet in der Garage von TEDLAND.</p>'
       right = worlds
         .slice(1)
-        .map(
-          (v) =>
-            '<p>' +
-            v.title +
-            '<br>' +
-            ['can', 'fish', 'cat', 'relic', 'secret']
-              .map((k) => meter(k, count(s.records[v.id], k)))
-              .join('') +
-            '</p>',
-        )
+        .map((v) => '<p>' + v.title + '<br>' + albumMeters(s, v.id) + '</p>')
         .join('')
     } else if (i === 2) {
       l =
@@ -584,6 +780,14 @@
             : '<p>☆ ' + n + '</p>',
         )
         .join('')
+    } else if (i === 6) {
+      l = portraitBook(s, 1)
+      right = portraitBook(s, 5)
+    } else if (i === 7) {
+      const rows = worlds.slice(1).map((w) => routeNotes(s, w.id))
+      if (id) rows.unshift(...rows.splice(id - 1, 1))
+      l = rows.slice(0, 4).join('')
+      right = rows.slice(4).join('')
     } else {
       l =
         '<h3>Optionen</h3>' +
@@ -604,22 +808,30 @@
       '</article></div><footer>' +
       button(a ? 'resume' : 'home', a ? 'Weiterspielen' : 'Zurück', 'primary') +
       (a
-        ? button('reset', 'Zum Eingang') + (id ? button('hub', 'TEDLAND') : '') + button('home', 'Garten')
+        ? (a.retryTime > 0 ? button('ledge', 'Letzte Plattform') : '') +
+          button('reset', 'Zum Eingang') +
+          (id ? button('hub', 'TEDLAND') : '') +
+          button('home', 'Garten')
         : '') +
       '</footer></div>'
     if (!i) chart($('chart'))
+    if (i === 6) {
+      for (const el of overlay.querySelectorAll('[data-actor]'))
+        MT.castPortrait(stage, el, +el.dataset.actor, el.dataset.role, now)
+      stage.draw(now, 0)
+    }
   }
   function startMini(id, n) {
     gameIndex = id
     gameSlot = n
-    mini = new Mini(id)
+    mini = new Mini(id, n >= 0 ? a.id : 0)
     miniBack = n < 0 && mode === 'album'
     setMode('mini')
     overlay.innerHTML =
       '<div class="sheet arcade"><h3>' +
       games[id] +
       ' <span id="timer"></span></h3><p>' +
-      MT.tips[id] +
+      mini.instruction +
       '</p><canvas id="arcade" width="600" height="300"></canvas><div class="arrows">' +
       ['left', 'up', 'down', 'right', 'ok']
         .map(
@@ -657,6 +869,10 @@
   }
   function click(k) {
     sound.start()
+    if (k === 'pet') {
+      if (mode === 'menu' && stage.petTed?.()) sound.play('mew')
+      return
+    }
     sound.play('button')
     if (k === 'back') {
       location.href = '../index.html'
@@ -680,7 +896,9 @@
     if (k.startsWith('remove')) {
       const i = +k.slice(6)
       slots[i] = null
+      protectedSlots.delete('slot' + i)
       store('slot' + i, null)
+      store('slot' + i + '.before2', null)
       slotsPage('saves')
     }
     if (k === 'read') advance()
@@ -711,6 +929,10 @@
       const back = miniBack
       startMini(gameIndex, gameSlot)
       miniBack = back
+    }
+    if (k === 'ledge') {
+      a.act('retry')
+      setMode('play')
     }
     if (k === 'resume') setMode('play')
     if (k === 'reset' || k === 'hub') {
@@ -745,7 +967,7 @@
     bs.forEach((b, i) => b.classList.toggle('chosen', i === selected))
     bs[selected].scrollIntoView({ block: 'nearest' })
   }
-  function press(key) {
+  function press(key, fromPad = false) {
     if (!key) return
     sound.start()
     if (playing()) {
@@ -753,7 +975,7 @@
         album()
         return
       }
-      keys.add(key)
+      if (!fromPad) keys.add(key)
       a.act(key === 'ok' ? 'use' : key)
     } else if (mode === 'talk') {
       if (key === 'pause') click('skip')
@@ -765,7 +987,7 @@
         click('stop')
         return
       }
-      keys.add(key)
+      if (!fromPad) keys.add(key)
       mini.press(['jump', 'use', 'attack'].includes(key) ? 'ok' : key)
     } else if (key === 'pause' || (key === 'map' && mode === 'album')) {
       if (mode === 'delete') slotsPage('saves')
@@ -811,13 +1033,14 @@
       'left',
       'right',
     ]
+    for (const key of gamepadKeys) if (!mapped.includes(key)) gamepadKeys.delete(key)
     mapped.forEach((k, i) => {
       if (gp.buttons[i]?.pressed) {
         if (!gamepadKeys.has(k)) {
           gamepadKeys.add(k)
-          press(k)
+          press(k, true)
         }
-      } else if (gamepadKeys.delete(k)) keys.delete(k)
+      } else gamepadKeys.delete(k)
     })
   }
   function rotate(x, y) {
@@ -834,6 +1057,8 @@
     $('stick').firstChild.style.transform = 'translate(' + joy.x * 34 + 'px,' + joy.z * 34 + 'px)'
   }
   window.addEventListener('keydown', (e) => {
+    if (mode === 'menu' && e.code === 'KeyK' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey)
+      return click('pet')
     if (e.altKey || e.ctrlKey || e.metaKey || !keyboard[e.code]) return
     if (e.code === 'Tab' && mode !== 'play' && mode !== 'album') return
     e.preventDefault()
@@ -842,6 +1067,8 @@
   window.addEventListener('keyup', (e) => keys.delete(keyboard[e.code]))
   window.addEventListener('blur', () => {
     keys.clear()
+    gamepadKeys.clear()
+    $('stick').firstChild.style.transform = ''
     drag = stickId = null
     joy.x = joy.z = 0
     if (playing()) album()
@@ -905,9 +1132,16 @@
     if (mode === 'menu') {
       const b = e.target.closest('[data-do]')
       stage.hover = b?.dataset.do || stage.pick(e.clientX, e.clientY)
+      if (e.pointerType === 'mouse' && stage.tedHit?.radius > 0) {
+        const face = stage.tedHit.center.clone().project(stage.camera)
+        const x = ((2 * e.clientX) / innerWidth - 1 - face.x) * stage.camera.aspect
+        const y = (2 * e.clientY) / innerHeight - 1 + face.y
+        stage.tedGaze = { x: Math.tanh(x * 1.65) * 0.43, y: Math.tanh(y * 1.8) * 0.25, age: 0 }
+      }
+      canvas.title = stage.hover === 'pet' ? 'Ted kraulen · K' : ''
       canvas.style.cursor = stage.hover ? 'pointer' : 'default'
       for (const item of buttons()) item.classList.toggle('chosen', item.dataset.do === stage.hover)
-    }
+    } else if (canvas.title) canvas.title = ''
     if (!playing()) return
     if (e.pointerId === stickId) stickMove(e)
     else if (document.pointerLockElement === canvas) rotate(e.movementX, e.movementY)
@@ -975,6 +1209,13 @@
       document.querySelector('.camp').classList.add('ready')
       stage.draw(now, dt)
     }
+    if (playing() || (mode === 'talk' && stage.talk === 'Ted')) {
+      const el = $(playing() ? 'littleTed' : 'talkTed')
+      if (el && (!el.dataset.drawn || frames % (playing() ? 5 : 2) === 0)) {
+        MT.tedPortrait(stage, el)
+        el.dataset.drawn = '1'
+      }
+    }
     if (['menu', 'play', 'talk', 'run'].includes(mode) || frames % 15 === 0) stage.draw(now, dt)
     requestAnimationFrame(loop)
   }
@@ -993,7 +1234,7 @@
       },
     },
   })
-  document.fonts.ready.then(() => {
+  Promise.all([document.fonts.ready, MT.faces.ready]).then(() => {
     home()
     stage.draw(0, 0)
     $('boot').hidden = true

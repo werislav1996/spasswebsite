@@ -1,0 +1,249 @@
+(() => {
+  'use strict';
+  const M = globalThis.MIA,
+    $ = (id) => document.getElementById(id);
+  class Input {
+    constructor(settings, game, active, pause, score) {
+      this.touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+      this.game = game;
+      this.active = active;
+      this.settings = settings;
+      this.clear();
+      const down = (e) => {
+        if (!active()) return;
+        const code = e.code;
+        if (['Tab', 'Space', 'AltLeft', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(code))
+          e.preventDefault();
+        if (e.repeat) return;
+        if (code === 'Tab') {
+          score(true);
+          return;
+        }
+        if (code === 'Escape') {
+          pause();
+          return;
+        }
+        if (code === 'Space') this.jump = true;
+        if (code === 'ShiftLeft') this.dodge = true;
+        if (code === 'KeyQ') this.weapon = game().player.lastWeapon;
+        if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) {
+          const t = performance.now();
+          if (t - (this.taps[code] ?? -999) < 245) {
+            this.dodge = true;
+            this.taps[code] = -999;
+          } else this.taps[code] = t;
+        }
+        if (code.startsWith('Digit')) {
+          const k = +code.at(-1),
+            a = game().player;
+          this.weapon = k === 1 && a.weapon === 0 && a.owned[1] ? 1 : k === 2 ? 2 : k === 1 ? 0 : k === 0 ? 10 : k;
+        }
+        if (code === 'KeyE') this.weapon = 12;
+        if (code === 'KeyR') this.weapon = 11;
+        if (code === 'KeyF') this.weapon = 1;
+        this.keys.add(code);
+      };
+      document.addEventListener('keydown', down);
+      document.addEventListener('keyup', (e) => {
+        this.keys.delete(e.code);
+        if (e.code === 'Tab') score(false);
+      });
+      window.addEventListener('blur', () => {
+        if (active()) pause();
+        this.clear();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && active()) pause();
+      });
+      document.addEventListener('pointerlockchange', () => {
+        if (!document.pointerLockElement && this.locked && active()) pause();
+        this.locked = !!document.pointerLockElement;
+      });
+      document.addEventListener('mousemove', (e) => {
+        if (active() && !this.touch && (document.pointerLockElement || e.buttons))
+          this.look(e.movementX, e.movementY);
+      });
+      document.addEventListener('contextmenu', (e) => {
+        if (active()) e.preventDefault();
+      });
+      $('game').addEventListener('mousedown', (e) => {
+        if (!active() || this.touch) return;
+        if (!document.pointerLockElement) this.lock();
+        this.press(e.button === 2 ? 'alt' : 'fire');
+      });
+      document.addEventListener('mouseup', (e) => this.keys.delete(e.button === 2 ? 'alt' : 'fire'));
+      $('game').addEventListener(
+        'wheel',
+        (e) => {
+          if (!active()) return;
+          e.preventDefault();
+          const a = game().player;
+          let w = this.weapon ?? a.weapon;
+          for (let i = 0; i < 13; i++) {
+            w = (w + (e.deltaY > 0 ? 1 : 12)) % 13;
+            if (a.owned[w]) {
+              this.weapon = w;
+              break;
+            }
+          }
+        },
+        { passive: false },
+      );
+      const pointers = new Map();
+      this.pointers = pointers;
+      const update = (e, p) => {
+        if (p.id === 'aim') this.look(e.clientX - p.x, e.clientY - p.y);
+        else if (p.id === 'stick') {
+          const r = p.el.getBoundingClientRect(),
+            limit = r.width * 0.38;
+          let x = e.clientX - r.left - r.width / 2,
+            y = e.clientY - r.top - r.height / 2;
+          const f = Math.max(limit, Math.hypot(x, y));
+          x /= f;
+          y /= f;
+          this.ax = x;
+          this.ay = y;
+          p.el.firstElementChild.style.transform = 'translate(' + x * limit + 'px,' + y * limit + 'px)';
+        } else if (p.id === 'wheel') {
+          const hit = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-weapon]');
+          if (hit) {
+            this.choice = +hit.dataset.weapon;
+            for (const b of $('radial').children) b.classList.toggle('on', b === hit);
+          }
+        } else if (p.id === 'fire' || p.id === 'alt') this.look(e.clientX - p.x, e.clientY - p.y);
+        p.x = e.clientX;
+        p.y = e.clientY;
+      };
+      $('touch').addEventListener('pointerdown', (e) => {
+        if (!active()) return;
+        const el = e.target.closest('button,#stick,#aim');
+        if (!el) return;
+        const id = el.id;
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        const p = { el, id, x: e.clientX, y: e.clientY };
+        pointers.set(e.pointerId, p);
+        el.classList.add('held');
+        if (id === 'hold') pause();
+        if (id === 'ranking') score(true);
+        if (id === 'fire' || id === 'alt') this.press(id);
+        if (id === 'jump' || id === 'dodge') this[id] = true;
+        if (id === 'last') this.weapon = game().player.lastWeapon;
+        if (id === 'stick') update(e, p);
+        if (id === 'wheel') {
+          const a = game().player,
+            indices = a.owned.flatMap((x, j) => (x ? [j] : []));
+          this.choice = undefined;
+          $('radial').innerHTML = indices
+            .map((j, n) => {
+              const r = (n * 2 * Math.PI) / indices.length;
+              return (
+                '<span data-weapon="' +
+                j +
+                '" style="left:' +
+                (50 + 40 * Math.sin(r)) +
+                '%;top:' +
+                (50 - 40 * Math.cos(r)) +
+                '%"><img src="' +
+                M.asset('icons/' + j + '.webp') +
+                '">' +
+                M.weapons[j].name +
+                '</span>'
+              );
+            })
+            .join('');
+          $('radial').hidden = false;
+        }
+      });
+      $('touch').addEventListener('pointermove', (e) => {
+        const p = pointers.get(e.pointerId);
+        if (p && active()) update(e, p);
+      });
+      const release = (e) => {
+        const p = pointers.get(e.pointerId);
+        if (!p) return;
+        pointers.delete(e.pointerId);
+        p.el.classList.remove('held');
+        if ([...pointers.values()].some((other) => other.id === p.id)) return;
+        this.keys.delete(p.id);
+        if (e.type !== 'pointerup') {
+          this.pending.delete(p.id);
+          if (p.id === 'jump' || p.id === 'dodge') this[p.id] = false;
+          if (p.id === 'last') this.weapon = undefined;
+        }
+        if (p.id === 'stick') {
+          this.ax = this.ay = 0;
+          p.el.firstElementChild.style.transform = '';
+        }
+        if (p.id === 'ranking') score(false);
+        if (p.id === 'wheel') {
+          $('radial').hidden = true;
+          if (e.type === 'pointerup') this.weapon = this.choice;
+        }
+      };
+      for (const e of ['pointerup', 'pointercancel', 'lostpointercapture']) $('touch').addEventListener(e, release);
+    }
+    press(key) {
+      this.keys.add(key);
+      this.pending.add(key);
+    }
+    lock() {
+      if (!this.touch && $('game').requestPointerLock) {
+        try {
+          $('game')
+            .requestPointerLock()
+            ?.catch(() => {});
+        } catch {}
+      }
+    }
+    clear() {
+      this.pointers?.clear();
+      this.keys = new Set();
+      this.pending = new Set();
+      this.taps = {};
+      this.ax = this.ay = 0;
+      this.jump = this.dodge = false;
+      this.weapon = undefined;
+      $('radial').hidden = true;
+      $('stick').firstElementChild.style.transform = '';
+      for (const e of document.querySelectorAll('.held')) e.classList.remove('held');
+    }
+    look(dx, dy) {
+      const a = this.game().player,
+        k =
+          (this.touch ? 0.0042 * this.settings.touchSensitivity : 0.00215 * this.settings.sensitivity) /
+          (a.zoom || 1);
+      a.yaw += dx * k;
+      a.pitch = Math.max(-1.56, Math.min(1.56, a.pitch - dy * k * (this.settings.invert ? -1 : 1)));
+    }
+    read(dt) {
+      const a = this.game().player,
+        key = (k) => +this.keys.has(k),
+        held = (k) => !!(key(k) || this.pending.has(k));
+      if (key('ArrowLeft') || key('ArrowRight') || key('ArrowUp') || key('ArrowDown'))
+        this.look(
+          (key('ArrowRight') - key('ArrowLeft')) * dt * 920,
+          (key('ArrowDown') - key('ArrowUp')) * dt * 700,
+        );
+      const x = this.ax + key('KeyD') - key('KeyA'),
+        z = this.ay + key('KeyS') - key('KeyW') || (!x && this.dodge ? -1 : 0);
+      const sn = Math.sin(a.yaw),
+        cs = Math.cos(a.yaw);
+      const i = {
+        x: x * cs - z * sn,
+        z: x * sn + z * cs,
+        jump: this.jump,
+        dodge: this.dodge,
+        fire: held('fire'),
+        alt: held('alt'),
+        weapon: this.weapon,
+        assist: this.touch && this.settings.assist,
+      };
+      this.jump = this.dodge = false;
+      this.weapon = undefined;
+      this.pending.clear();
+      return i;
+    }
+  }
+  M.Input = Input;
+})();

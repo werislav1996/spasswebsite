@@ -8,6 +8,9 @@
   const approach = (x, target, step) => x + clamp(target - x, -step, step);
   const DT = 1 / 120,
     G = 1650;
+  // The roll gate is a posture check. Its lintel is drawn at its actual
+  // collision height. Keep clearance for the nose and the tail on both sides.
+  const gateReach = 65;
   const friction = {
     ice: 52,
     sauce: 95,
@@ -126,7 +129,8 @@
     box(x, y, w, h, kind = 'solid') {
       const b = { x, y, w, h, kind };
       this.boxes.push(b);
-      this.walls.put(b, x - 30, x + w + 30);
+      const reach = kind === 'gate' ? gateReach : 30;
+      this.walls.put(b, x - reach, x + w + reach);
       return b;
     }
     // First crossing of a one-way edge, including uphill edges during horizontal flight.
@@ -202,6 +206,7 @@
       prev: {},
       steps: 0,
       gait: 0,
+      spin: 0,
       run: 0,
       exhaust: 0,
       airTime: 0,
@@ -272,7 +277,7 @@
     p.rolling = !!((k.down || r.tube || r.mat === 'slide') && speed > 65);
     p.slide = !!((p.brake && speed > 390) || (p.rolling && grip < 150));
     const maxRun = p.zoom ? 1480 : 960;
-    const accel = (p.zoom ? 1950 : 955) * (grip < 150 ? 0.61 : 1);
+    const accel = (p.zoom ? 1950 : r.accel || 955) * (grip < 150 ? 0.61 : 1);
     if (p.charge) return;
     if (!k.down && dir) {
       if (p.brake) p.v = approach(p.v, 0, (grip < 150 ? 810 : 1860) * h);
@@ -309,7 +314,9 @@
     }
     p.s += p.v * h;
     p.steps += abs(p.v * h);
-    p.gait += abs(p.v * h) / (9 + 5 * min(1, speed / 1050));
+    // Animation only. Keep the phase continuous through changes of stride length.
+    p.gait += abs(p.v * h) / stride(speed);
+    if (p.rolling) p.spin += min(14, abs(p.v) / 34) * h;
     if (p.s > r.len || p.s < 0) {
       const forward = p.s > r.len;
       let next = forward ? r.next : r.prev;
@@ -342,6 +349,7 @@
     p.brake = p.slide = false;
     p.rolling = !!k.down;
     p.airTime += h;
+    if (p.rolling) p.spin += min(14, 5 + abs(p.vx) / 110) * h;
     const airLimit = p.zoom ? 1450 : 940;
     if (d && d * p.vx < airLimit) p.vx = approach(p.vx, d * airLimit, h * (d * p.vx < 0 ? 1520 : 760));
     p.vx = clamp(p.vx + (field?.wind || 0) * h, -1840, 1840);
@@ -366,9 +374,15 @@
   }
   function solid(p, track, oldX, oldY, emit) {
     for (const b of track.walls.at(p.x)) {
-      const height = p.rolling || p.duck ? 21 : 42;
-      if (b.gone || p.x + 16 <= b.x || p.x - 16 >= b.x + b.w || p.y <= b.y || p.y - height >= b.y + b.h)
+      const gate = b.kind === 'gate';
+      const tucked = p.rolling || p.duck;
+      const radius = gate ? gateReach : 16;
+      if (b.gone || p.x + radius <= b.x || p.x - radius >= b.x + b.w || p.y <= b.y) continue;
+      const height = gate ? (tucked ? 76 : 88) : tucked ? 21 : 42;
+      if (p.y - height >= b.y + b.h) {
+        if (gate && tucked) p.passage = b;
         continue;
+      }
       if (b.kind === 'light' && (p.zoom || p.dash || (p.rolling && abs(p.v) > 520))) {
         b.gone = true;
         emit('break', b);
@@ -393,6 +407,11 @@
     }
   }
   function move(p, k, track, emit = () => {}, interact = () => {}, field) {
+    if (p.passage) {
+      const { x, w } = p.passage;
+      if ((p.x <= x - gateReach && p.v <= 0) || p.x >= x + w + gateReach) p.passage = null;
+      else k = { ...k, down: true, jump: false };
+    }
     command(p, k, emit);
     p.duck = !!k.down;
     const n = max(1, Math.ceil(((hypot(p.vx, p.vy) + abs(p.v) + 35) * DT) / 5));
@@ -409,7 +428,12 @@
     const delta = target - p.angle;
     p.angle += Math.atan2(sin(delta), cos(delta)) * (p.rail ? 0.55 : 0.14);
     p.crouch = approach(p.crouch || 0, p.duck || p.slide ? 1 : 0, 0.105);
-    p.curl = approach(p.curl || 0, p.rolling && !p.slide ? 1 : 0, 0.12);
+    if (p.passage) {
+      p.rolling = true;
+      p.slide = false;
+      // Tuck during the lead-in, even when the roll starts from a standstill.
+      p.curl = approach(p.curl || 0, 1, 0.22);
+    } else p.curl = approach(p.curl || 0, p.rolling && !p.slide ? 1 : 0, 0.12);
     p.balance = !!(
       p.rail &&
       abs(p.v) < 75 &&
@@ -430,17 +454,20 @@
       }
     }
   }
+  function stride(speed) {
+    return 57 + speed * 0.087;
+  }
   function camera(p, c, dt, aspect = 16 / 9, reduced = false) {
     const loop = p.rail?.kind === 'loop',
       speed = abs(p.v),
       wall = p.rail?.kind === 'wall';
     const width =
-      max(aspect < 0.85 ? 655 : 815, min(1420, 555 * aspect)) *
-      (1 + (reduced ? 0 : min(speed, 1620) * 0.00031));
-    const look = clamp(p.vx * 0.3, -width * 0.245, width * 0.245);
+      max(aspect < 0.85 ? 535 : 815, min(1420, 555 * aspect)) *
+      (1 + (reduced ? 0 : p.finish ? -0.08 : min(speed, 1620) * 0.00019));
+    const look = clamp(p.vx * 0.3, -width * 0.31, width * 0.245);
     const follow = (v, target, rate) => v + (target - v) * (1 - Math.exp(-dt * rate));
     c.width = follow(c.width || width, width, 3.8);
-    c.look = follow(c.look || 0, loop ? 0 : wall ? width * 0.12 : look, reduced ? 3 : 5);
+    c.look = follow(c.look || 0, loop || p.finish ? 0 : wall ? width * 0.12 : look, reduced ? 3 : 5);
     const x = loop ? p.rail.points[0][0] : p.x;
     const ahead = p.rail && point(p.rail, p.s + p.v * 0.19);
     const y = loop
@@ -458,5 +485,5 @@
     c.x = clamp(c.x, p.x - 0.4 * c.width, p.x + 0.39 * c.width);
     return c;
   }
-  Object.assign(Z, { Grid, Track, rider, move, point, DT, G, Clock, camera, clamp, detach });
+  Object.assign(Z, { Grid, Track, rider, move, point, DT, G, Clock, camera, clamp, detach, stride });
 })();

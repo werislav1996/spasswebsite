@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#49301c">
-  <meta name="description" content="Ted jagt. Meister fliegt. 22 animierte Waffen und acht Gegnertypen vom Bogen bis zur Minigun, freigespielt mit Punkten. Kombos und goldene Hühner bringen dich schneller voran. Endlos, mobil und offline spielbar.">
+  <meta name="description" content="Ted jagt. Meister fliegt. In Classic bleiben 90 Sekunden mit der Flinte. In Ted Redemption jagst du endlos und schaltest 22 Waffen vom Bogen bis zur Minigun frei. Mobil und offline spielbar.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; media-src data: blob:; connect-src 'none'; font-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Moorhuhn: Ted Redemption</title>
   <style>/* FEDERJAGD — timber, paper and big arcade lettering. */
@@ -71,7 +71,7 @@ h1 span { display: block; font-size: .68em; color: #ffd04b; transform: rotate(2d
 .primary::before, .primary::after { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid #49331c; border-radius: 50%; background: #c8b987; box-shadow: inset 1px 1px #f9e6b9, 0 1px 0 #54381f; }
 .primary::before { left: 10px; top: 12px; }
 .primary::after { right: 10px; bottom: 12px; }
-.primary > span:last-child:not(:first-child) { font-size: 23px; line-height: 1; }
+.primary > span:last-child:not(:first-child,.record) { font-size: 23px; line-height: 1; }
 .primary:hover:not(:disabled) { filter: brightness(1.12); translate: 0 -1px; }
 .primary:active:not(:disabled) { translate: 2px 3px; box-shadow: inset 0 2px 4px #5c351e55, 1px 2px 0 #3b2a18; }
 .primary:disabled { opacity: .78; font-size: 18px; }
@@ -532,10 +532,46 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* Two trail signs. Each shows its own local record even before a hunt. */
+.hunts { display:grid; gap:15px; width:min(100%,398px); margin:18px auto 21px; }
+.hunts .primary { display:grid; grid-template-columns:1fr auto; gap:5px; max-width:none; padding:12px 25px; text-align:left; }
+.hunts .primary:first-child { background:repeating-linear-gradient(-3deg,transparent 0 12px,#14261536 13px 15px,transparent 16px 28px),linear-gradient(#57774b,#315b3b); text-shadow:1px 2px #19311e; transform:rotate(1deg); }
+.hunts b { display:block; font:400 clamp(21px,6.1cqi,28px)/1 var(--display); text-transform:uppercase; }
+.hunts small { display:block; font:700 clamp(12px,3.5cqi,15px)/1.25 'Trebuchet MS',sans-serif; margin-top:4px; color:#fff9d9; letter-spacing:0; }
+.hunts .primary .record { border-left:1px solid #ffe4af8c; padding-left:12px; min-width:68px; max-width:120px; color:#fff7cc; text-align:right; font:700 12px/1.15 'Trebuchet MS',sans-serif; letter-spacing:.7px; }
+.hunts .record strong { display:block; margin-top:2px; font:400 22px/1.15 var(--display); letter-spacing:.25px; color:#ffdf81; overflow-wrap:anywhere; }
+.hunts .record strong.long { font-size:17px; }
+.menu-links { margin:auto; }
+#game[data-variant=classic] .weapon-bottom, #game[data-variant=classic] #weapon-feedback { display:none; }
+#game[data-variant=classic] .dock { width:min(440px,calc(100% - 24px)); }
+#time.urgent { color:#ffdf6f; text-shadow:0 2px #893421,0 0 7px #c33019; }
+#reload.empty { background:#ffda73; outline:3px solid #a93215; opacity:1; }
+#game[data-variant=classic] .reload { min-width:48px; min-height:44px; }
+#game[data-variant=classic] .summary-grid { grid-template-columns:repeat(2,1fr); }
+#game[data-variant=classic] .summary-grid>div:nth-child(3),
+#game[data-variant=classic] .summary-grid>div:last-child { display:none; }
+.help-dialog h3 { margin:14px 0 10px; font:400 24px var(--display); }
+@media (max-height:560px) {
+  .menu-content>.eyebrow,.menu-content>.lead,.menu-content>.intro { display:none; }
+  .hunts { gap:10px; margin:12px auto 16px; }
+  .hunts .primary { min-height:48px; padding:6px 23px; }
+  .hunts b { font-size:20px; }
+  .hunts small { margin-top:2px; font-size:12px; }
+  .menu-content h1 { font-size:clamp(33px,11vh,51px); }
+  #pause-panel .dialog { padding:12px 18px; }
+  #pause-panel .dialog>:is(.eyebrow,.dialog-hint,#pause-info) { display:none; }
+  #pause-panel .dialog h2 { font-size:28px; margin:0; }
+  #pause-panel .dialog button { min-height:38px; padding-block:6px; margin-top:6px; }
+}
+@media (max-width:360px) {
+  .hunts .primary { padding-inline:19px; }
+  .hunts .primary .record { padding-left:6px; }
+  .hunts b { font-size:18px; }
+}
 </style>
 </head>
 <body>
-  <main id="game" aria-label="Moorhuhn: Ted Redemption, Endlos-Arcadespiel">
+  <main id="game" data-variant="menu" aria-label="Moorhuhn – Classic und Ted Redemption">
     <canvas id="scene" aria-label="Spielfeld: Meister-Hühner fliegen durch das Moor. Zielen und schießen mit Maus oder Finger." tabindex="0"></canvas>
     <div id="vignette" aria-hidden="true"></div>
     <header class="topbar">
@@ -559,11 +595,15 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         <p class="eyebrow">TEDS REVIER</p>
         <h1 id="title">Moorhuhn: <span>Ted Redemption</span></h1>
         <p class="lead">Ted jagt. Du fliegst!</p>
-        <p class="intro">Treffen. Nachladen. Weiterjagen.</p>
+        <p class="intro">Zeitjagd am See oder auf zur Minigun?</p>
         <span id="menu-final-score" class="sr-only">PUNKTE BIS ZUR MINIGUN</span>
-        <button id="start" class="primary" disabled><span id="start-label">WIRD GELADEN …</span></button>
-        <p class="control-hint">Bogen: halten & loslassen. Oder kurz tippen!</p>
-        <div class="menu-footer"><span>REKORD <strong id="menu-best">0</strong></span><div class="menu-links"><button class="text-button" id="menu-arsenal">WAFFEN</button><button class="text-button" id="howto">SPIELREGELN</button></div></div>
+        <div class="hunts">
+          <button id="start-classic" class="primary" disabled><span><b>Classic</b><small>90 Sekunden · 1 Flinte</small></span>
+            <span class="record">REKORD<strong id="classic-best">0</strong></span></button>
+          <button id="start" class="primary" disabled><span><b>Ted Redemption</b><small id="start-label">Wird geladen …</small></span>
+            <span class="record">REKORD<strong id="menu-best">0</strong></span></button>
+        </div>
+        <div class="menu-footer"><div class="menu-links"><button class="text-button" id="menu-arsenal">WAFFEN</button><button class="text-button" id="howto">SPIELREGELN</button></div></div>
         <p id="load-error" class="load-error" hidden>Die Fotos konnten nicht geladen werden. Bitte die vollständige HTML-Datei erneut öffnen.</p>
       </div>
     </section>
@@ -602,12 +642,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     <section id="pause-panel" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pause-title">
       <div class="dialog">
-        <p class="eyebrow">TED MACHT MAL PAUSE</p><h2 id="pause-title">Verschnaufen!</h2><p>Deine Waffen warten auf dich.</p>
+        <p class="eyebrow">TED MACHT MAL PAUSE</p><h2 id="pause-title">Verschnaufen!</h2><p id="pause-info">Deine Waffen warten auf dich.</p>
         <button class="primary" id="resume">WEITERJAGEN!</button>
         <button class="secondary" id="pause-arsenal">WAFFEN AUSWÄHLEN</button>
+        <button class="secondary" id="pause-help">SPIELREGELN</button>
         <button class="secondary" id="finish">JAGD BEENDEN</button>
+        <button class="secondary" id="back-to-menu">ZUR AUSWAHL</button>
         <label class="setting"><input id="motion" type="checkbox"><span>Weniger Effekte & Kamerabewegung</span></label>
-        <p class="dialog-hint">Esc / P: Weiter · M: Ton · Q / E: Waffen</p>
+        <p class="dialog-hint" id="pause-hint">Esc / P für weiter · M für Ton · H für Hilfe</p>
       </div>
     </section>
     <section id="summary" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="summary-title">
@@ -627,12 +669,22 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     <section id="help" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="help-title">
       <div class="dialog help-dialog">
         <p class="eyebrow">DIE SPIELREGELN</p><h2 id="help-title">So geht's!</h2>
+        <section id="classic-help">
+          <h3>Classic · 90 Sekunden</h3>
+          <div class="help-row"><span>01</span><p><strong>Je kleiner, desto wertvoller.</strong>Nah 5, mittel 10, fern 25 Punkte. Ein goldener Meister bringt 50. Pfosten und Briefkasten bieten Deckung.</p></div>
+          <div class="help-row"><span>02</span><p><strong>Acht Schuss pro Magazin.</strong>Links klicken oder kurz tippen. Mit Rechtsklick, R oder der Nachladetaste nachladen, auch wenn noch Schüsse übrig sind.</p></div>
+          <div class="help-row"><span>03</span><p><strong>Am Ufer entlangschauen.</strong>Maus zum Bildrand bewegen oder horizontal wischen. Mit den Pfeiltasten zielen und am Rand schwenken. Die Leertaste feuert einmal pro Druck.</p></div>
+          <p class="dialog-hint">P oder Esc pausiert · M schaltet den Ton um · H öffnet die Hilfe<br>Für den Rekord zählen nur abgeschlossene Runden.</p>
+        </section>
+        <section id="redemption-help">
+          <h3>Ted Redemption · Endlos</h3>
         <div class="help-row"><span>01</span><p><strong>Du bist das Huhn. Ted ist der Jäger.</strong>Triff die Meister in der Luft und am Boden. Goldene Hühner bringen 100 Basispunkte. Turbo- und Chaos-Hühner sind flink; Panzer- und Boss-Hühner brauchen mehrere Treffer.</p></div>
         <div class="help-row"><span>02</span><p><strong>Jede Waffe hat ihren Rhythmus.</strong>Beim Bogen halten und zum Schießen loslassen; ein kurzer Tipp feuert einen schnellen Pfeil. Die übrigen Waffen feuern auch beim Gedrückthalten. Die Anzeige unter der Waffe erklärt Spannung, Streuung oder Drehzahl. Leer? Ted lädt automatisch nach.</p></div>
         <div class="help-row"><span>03</span><p><strong>Punkte bringen Waffen!</strong>Jede Jagd beginnt mit dem Bogen. Sammle Punkte für die nächste Waffe; die Anzeige zeigt, wie viele noch fehlen. Die Minigun wartet ab <span id="help-final-score">…</span> Punkten. Die Punkte werden beim Waffenwechsel nicht abgezogen.</p></div>
         <div class="help-row"><span>04</span><p><strong>Gute Serien machen dich schneller.</strong>Treffer innerhalb von 2,8 Sekunden halten die Serie. Je fünf Treffer steigt dein Punktefaktor, bis ×5. Schon ×2 zählt doppelt für die nächste Waffe! Goldene Hühner helfen zusätzlich. Fehlschüsse unterbrechen die Serie.</p></div>
         <div class="help-row"><span>05</span><p><strong>Am See klingelt’s.</strong>Triff die Glocke für 15 oder die Zielscheibe für 20 Punkte. Der Ring zeigt, wann sie wieder bereit sind. Nach der Minigun kündigt das Holzschild sieben wechselnde Bonusaktionen an. Du kannst dabei nur Punkte gewinnen.</p></div>
         <p class="dialog-hint">Tastatur: Pfeiltasten zielen · Leertaste feuert<br>R nachladen · Q/E Waffen · W Arsenal · 1–9 direkt<br>Esc/P pausieren · M Ton</p>
+        </section>
         <button class="primary" id="close-help">ALLES KLAR!</button>
       </div>
     </section>
@@ -705,6 +757,17 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     {id:'minigun',name:'Minigun',shortName:'Minigun',kicker:'VOLLE FEUERKRAFT',unlockScore:21530,spawnEvery:18/40,ammo:Infinity,interval:.05,reload:0,spread:25,maxHits:3,family:'rotary',muzzle:152,spinRate:7.5,recoil:.48,description:'Motorisches Anlaufen, rotierende Läufe und unbegrenzte Munition.'}
   ].map(w=>Object.freeze({...w,...WEAPON_FEEL[w.id]})));
 
+  // Classic reuses the shotgun's artwork, Ted's kick and audio, not the weapon ladder.
+  const CLASSIC_DURATION = 90;
+  const FLINTE = Object.freeze({...WEAPONS.find(w=>w.id==='shotgun'),
+    name:'Flinte',shortName:'Flinte',kicker:'CLASSIC',ammo:8,reload:1.05,interval:0,
+    tip:'Pro Druck ein Schuss. Mit R, Rechtsklick oder der Taste nachladen.'});
+  const DISTANCES = Object.freeze({
+    near:{points:5,size:124,speed:139,band:.59},
+    middle:{points:10,size:89,speed:108,band:.445},
+    far:{points:25,size:56,speed:79,band:.285},
+    gold:{points:50,size:74,speed:132,band:.355}
+  });
   const SPAWN_RATE_MULTIPLIER = 1.2;
   const GOLD_CHANCE = .10;
   // Search anchor: TARGET_TYPES. Face indices refer to the original photographs.
@@ -903,6 +966,11 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     reset() {
+      this.variant='redemption';
+      this.completed=false;
+      this.camera=0;
+      this.nextBirdCall=2;
+      this.mailUntil=0;
       this.mode = 'menu'; this.elapsed = 0; this.time = 0;
       this.score = 0; this.combo = 0; this.bestCombo = 0; this.hits = 0; this.shots = 0;
       this.unlocked = 0; this.weaponIndex = 0; this.ammo = WEAPONS.map(w => w.ammo);
@@ -933,7 +1001,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.reducedMotion = false;
     }
 
-    get weapon() { return WEAPONS[this.weaponIndex]; }
+    get classic() { return this.variant==='classic'; }
+    get remaining() { return Math.max(0,CLASSIC_DURATION-this.elapsed); }
+    get weapon() { return this.classic?FLINTE:WEAPONS[this.weaponIndex]; }
     get reloadProgress() { return this.reloadLeft > 0 ? 1-this.reloadLeft/this.reloadDuration : null; }
     get equipProgress() { return clamp(this.equipAge/.32,0,1); }
     get spreadRadius() { return this.getSpreadRadius(this.weapon); }
@@ -964,6 +1034,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const sx = w/this.width, sy = h/this.height;
       for (const t of this.targets) {
         t.x*=sx; t.y*=sy; t.baseY*=sy;
+        if(this.classic) this.classicLayout(t,w,h);
         if(Number.isFinite(t.lowY))t.lowY*=sy;
         if(Number.isFinite(t.highY))t.highY*=sy;
         if(t.kind==='runner'&&!t.hit)t.baseY=this.runnerLane(w,h);
@@ -980,12 +1051,23 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       for (const shot of this.pendingShots.values()){shot.x*=sx;shot.y*=sy;}
       for (const t of this.traces) {t.x1*=sx;t.x2*=sx;t.y1*=sy;t.y2*=sy;if(t.radius)t.radius*=Math.min(sx,sy);}
       this.aim.x=clamp(this.aim.x*sx,0,w); this.aim.y=clamp(this.aim.y*sy,0,h);
+      this.camera*=sx;
       this.width=w; this.height=h;
     }
 
-    start() {
+    start(variant='redemption') {
       const motion=this.reducedMotion;
       this.reset(); this.reducedMotion=motion; this.mode='playing'; this.equipAge=0;
+      if(variant==='classic'){
+        this.variant=variant;
+        this.ammo=[FLINTE.ammo]; this.weaponShots=[0]; this.props=[];
+        // Immediate, readable choices even on a narrow phone.
+        for(const [distance,offset] of [['near',.22],['middle',.51],['far',.76]]){
+          const t=this.spawn(false,distance);
+          t.x=t.prevX=this.width*offset;
+        }
+        this.spawnIn=.75;
+      }
       this.emit('start');
     }
     pause() {
@@ -998,7 +1080,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
     finish() {
       if(!['playing','paused'].includes(this.mode))return;
-      this.mode='summary'; this.cancelPending(); this.hitstop=0; this.emit('end');
+      this.completed=!this.classic||this.remaining<=EPS;
+      this.mode='summary'; this.cancelPending(); this.hitstop=0; this.emit('end',{completed:this.completed});
     }
     emit(type, details) { this.onEvent(type,details||{}); }
     aimAt(x, y) {
@@ -1008,6 +1091,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
     triggerDown() {
       if(this.mode!=='playing')return false;
+      if(this.classic&&this.firing)return false;
       this.ted.input(); this.firing=true; return this.fire();
     }
     triggerUp() {
@@ -1032,12 +1116,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     selectWeapon(index) {
+      if(this.classic)return false;
       if(!Number.isInteger(index)||index<0||index>this.unlocked||index>=WEAPONS.length||!['playing','paused'].includes(this.mode))return false;
       if(index===this.weaponIndex)return true;
       this.ted.input(); this.ted.react('select'); this.equip(index,false); this.emit('select',{index,weapon:this.weapon.id}); return true;
     }
 
     equip(index, automatic) {
+      if(this.classic)return false;
       this.cancelPending(automatic);
       this.weaponIndex=index; this.reloadLeft=0; this.reloadDuration=0; this.reloadWeapon=-1;
       this.spin=0; this.heat=0; this.bloom=0; this.stability=0; this.charge=0; this.nextShot=.20; this.equipAge=0;
@@ -1046,6 +1132,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     checkUnlocks() {
+      if(this.classic)return;
       while(this.unlocked+1<WEAPONS.length&&this.score>=WEAPONS[this.unlocked+1].unlockScore) {
         this.unlocked++;
         if(this.unlocked===WEAPONS.length-1){this.endlessSince=this.elapsed;this.nextEventAt=this.elapsed+14;}
@@ -1069,7 +1156,11 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     fire() {
       if(this.mode!=='playing'||this.nextShot>EPS||this.reloadLeft>0||this.chargeWeapon>=0||this.burstRemaining>0)return false;
       const w=this.weapon;
-      if(this.ammo[this.weaponIndex]<=0){this.reload();return false;}
+      if(this.ammo[this.weaponIndex]<=0){
+        if(this.classic){this.ted.react('empty');this.emit('empty');}
+        else this.reload();
+        return false;
+      }
       if(w.projectile&&this.projectiles.length+w.projectileCount>LIMITS.projectiles)return false;
       if(w.id==='boomerang'&&this.projectiles.some(p=>p.kind==='boomerang'))return false;
       if(w.chargeTime){
@@ -1098,6 +1189,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     getSpreadRadius(w) {
+      if(this.classic)return this.width<650?9:6;
       if(w.family==='shotgun') {
         const muzzle=getMuzzlePosition(this.width,this.height,this.aim,w);
         return Math.tan(w.fanAngle)*Math.hypot(this.aim.x-muzzle.x,this.aim.y-muzzle.y);
@@ -1127,7 +1219,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.emit(w.id,{weapon:w.id,index:this.shots,side,power,charge,spin:this.spin});
       if(w.projectile)this.launchProjectiles(w,this.shot);
       else {
-        this.fireRays(w,shot);
+        if(this.classic)this.classicShot(shot);
+        else this.fireRays(w,shot);
         this.resolveShot(shot.index);
         if(w.family!=='energy') {
           const hunter=getHunterLayout(this.width,this.height);
@@ -1136,7 +1229,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       }
       if(w.id==='smg'&&this.weaponIndex===index)this.bloom=clamp(this.bloom+.14,0,1);
       // An impact may have unlocked a new gun. Never reload it for the old shot.
-      if(this.weaponIndex===index&&this.ammo[index]<=0)this.reload();
+      if(!this.classic&&this.weaponIndex===index&&this.ammo[index]<=0)this.reload();
       return true;
     }
 
@@ -1427,6 +1520,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       this.emit('miss',{index});
     }
     awardBonus(points,x,y) {
+      if(this.classic)return;
       this.score+=points;this.stats.bonus+=points;
       this.pointsPopup(x,y,points,true);this.checkUnlocks();
     }
@@ -1452,6 +1546,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     hit(t,shotIndex,weaponId,impact) {
       if(this.mode!=='playing'||!t||t.hit||!this.targets.includes(t)||!targetKind(t))return false;
+      if(this.classic&&(!Object.hasOwn(DISTANCES,t.distance)||this.remaining<=EPS))return false;
       const w=WEAPONS.find(item=>item.id===weaponId)||this.weapon;
       const power=impact&&Number.isFinite(impact.power)?impact.power:1;
       const angle=impact&&Number.isFinite(impact.angle)?impact.angle:(t.vx>=0?0:Math.PI);
@@ -1474,17 +1569,18 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(t.fallStyle==='spin')t.tumble*=2;
       if(t.fallStyle==='glide'){t.tumble*=.45;t.hitVx*=1.55;}
       if(t.fallStyle==='ice'){t.tumble*=.18;t.fallV=32;}
-      this.combo=this.elapsed-this.lastHit<=2.8?this.combo+1:1;
+      if(!this.classic)this.combo=this.elapsed-this.lastHit<=2.8?this.combo+1:1;
       this.touchCombo(shotIndex);
       this.bestCombo=Math.max(this.bestCombo,this.combo);this.hits++;
       const multiplier=Math.min(5,1+Math.floor(this.combo/5));
-      const bonus=t.bonus||0, points=TARGET_TYPES[t.kind].points*multiplier+bonus;
+      const bonus=this.classic?0:t.bonus||0;
+      const points=this.classic?DISTANCES[t.distance].points:TARGET_TYPES[t.kind].points*multiplier+bonus;
       this.score+=points;this.stats.bonus+=bonus;
       if(t.kind==='gold')this.stats.gold++;
       if(t.kind==='boss')this.stats.boss++;
       const multi=this.pendingShots.get(shotIndex)?.contacts>1;
       const rare=t.kind==='gold'||t.kind==='boss';
-      const milestone=this.combo%5===0;
+      const milestone=this.combo>0&&this.combo%5===0;
       const special=rare||milestone||multi||bonus>0;
       this.ted.react(milestone?'proud':rare?'rare':multi||this.combo>=2?'wiggle':'nod',
         Math.min(1.35,.82+this.combo*.045));
@@ -1502,7 +1598,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         }
       }
       this.emit(t.kind==='gold'?'gold':'hit',{points,combo:this.combo,kills:this.hits,kind:t.kind});
-      if(this.combo%5===0)this.emit('combo',{combo:this.combo,multiplier});
+      if(milestone)this.emit('combo',{combo:this.combo,multiplier});
       this.checkUnlocks();
       return true;
     }
@@ -1525,6 +1621,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     // Shuffle a full set before repeating. Announcements take no challenge time.
     beginSpecial(id) {
+      if(this.classic)return false;
       if(this.mode!=='playing'||this.endlessSince===null||this.special||!SPECIAL_EVENTS[id])return false;
       const spec=SPECIAL_EVENTS[id];
       this.special={...spec,id,active:false,start:this.elapsed+2.1,end:this.elapsed+2.1+spec.seconds,
@@ -1597,6 +1694,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
 
     liveTargetLimit() {
+      if(this.classic)return this.width<650?8:12;
       // Match the previous density at every existing weapon, instead of hitting the old cap early.
       return (this.unlocked===WEAPONS.length-1?18:Math.min(18,6+Math.floor((18/WEAPONS[this.unlocked].spawnEvery-12)*.425)))+this.endlessWave();
     }
@@ -1604,6 +1702,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     // All stages retain the original +20% spawn-rate boost. After completing the ladder,
     // four bounded waves gradually increase the number and frequency of birds.
     spawnInterval() {
+      if(this.classic)return this.width<650?.84:.72;
       return WEAPONS[this.unlocked].spawnEvery/(SPAWN_RATE_MULTIPLIER*(1+this.endlessWave()*.055));
     }
 
@@ -1628,8 +1727,83 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       return 'normal';
     }
 
+    // Screen-space coordinates feed both painting and hit tests. Reproject
+    // existing birds on each pan instead of offsetting only the canvas.
+    pan(delta) {
+      if(!this.classic||this.mode!=='playing'||!Number.isFinite(delta))return;
+      const limit=this.width*.65, next=clamp(this.camera+delta,-limit,limit);
+      const shift=next-this.camera;
+      if(!shift)return;
+      this.camera=next;
+      for(const t of this.targets){t.x-=shift;t.prevX-=shift;}
+      for(const p of this.particles)if(p.kind==='text'||p.kind==='feather')p.x-=shift;
+    }
+    classicLayout(t,w,h) {
+      const spec=DISTANCES[t.distance], compact=w<650, short=h<500;
+      t.size=spec.size*(short?.76:compact?.84:1);
+      t.lowY=Math.min(h*.31,(short?57:82)+t.size*.46);
+      t.highY=Math.max(t.lowY,h-(short?78:compact?135:117)-t.size*.44);
+      t.baseY=clamp(h*(spec.band+t.altitude),t.lowY,t.highY);
+      t.wave=Math.min(28,h*.043);
+      if(!t.hit)t.y=t.prevY=t.baseY;
+    }
+    classicBird(forced) {
+      const roll=Math.random();
+      const distance=forced||(roll<.046?'gold':roll<.34?'far':roll<.68?'middle':'near');
+      if(!Object.hasOwn(DISTANCES,distance))return null;
+      const spec=DISTANCES[distance], dir=Math.random()<.5?-1:1;
+      const t={id:++this.uid,distance,kind:distance==='gold'?'gold':distance==='far'?'mini':'normal',
+        face:Math.floor(Math.random()*3),hp:1,maxHp:1,hit:false,hitAge:0,angle:0,age:0,motionAge:0,
+        altitude:rand(-.057,.057),phase:rand(0,6.28),vx:dir*spec.speed*rand(.8,1.3),
+        flight:['cruise','bold','nervous','dodge'][Math.floor(Math.random()*4)],armorFlash:0,frozenLeft:0};
+      this.classicLayout(t,this.width,this.height);
+      t.x=t.prevX=dir>0?-t.size:this.width+t.size;
+      t.maneuver=rand(.2,.75)*this.width/Math.abs(t.vx);
+      this.targets.push(t);
+      return t;
+    }
+    classicCover() {
+      const w=this.width, h=this.height, scale=clamp(Math.min(w/580,h/620),.66,1);
+      const x=w*.12-this.camera*1.12,y=h*.55;
+      const parts=[
+        {kind:'post',x:x-7*scale,y:y+44*scale,w:14*scale,h:h*.45-44*scale},
+        {kind:'mail',x:x-40*scale,y,w:80*scale,h:44*scale}
+      ];
+      for(const f of [-.53,.89,1.41]){
+        const left=w*f-this.camera*1.12;
+        parts.push({kind:'timber',x:left,y:h*.50,w:28*scale,h:h*.50});
+      }
+      return parts;
+    }
+    classicShot(shot) {
+      const {x,y,index}=shot;
+      const muzzle=getMuzzlePosition(this.width,this.height,shot,this.weapon);
+      this.addTrace({x1:muzzle.x,y1:muzzle.y,x2:x,y2:y,age:0,life:.075,maxLife:.075,
+        weapon:'shotgun',color:'#ffefbc',width:2});
+      const cover=this.classicCover().find(c=>x>=c.x&&x<=c.x+c.w&&y>=c.y&&y<=c.y+c.h);
+      if(cover){
+        if(cover.kind==='mail'){
+          this.mailUntil=this.elapsed+1.8;
+          this.emit('prop',{id:'mail'});
+          this.ted.react('bonus');
+        }
+        return;
+      }
+      // A small grouping at the sight, not a ray through every bird between
+      // Ted and the horizon. Overlapping birds count once each.
+      const pad=shot.spreadRadius;
+      for(const t of this.targets){
+        if(!this.validTarget(t))continue;
+        const dx=x-t.x,dy=y-t.y+t.size*.03;
+        const d=Math.hypot(dx/(t.size*.4+pad),dy/(t.size*.35+pad));
+        if(d<=1)this.hit(t,index,'shotgun',{angle:muzzle.angle});
+        else if(d<1.48)this.pendingShots.get(index).near=t;
+      }
+    }
+
     spawn(preview,forcedKind) {
       if(this.targets.length>=LIMITS.targets)return null;
+      if(this.classic)return this.classicBird(forcedKind);
       const w=this.width,h=this.height,mobile=w<700,kind=forcedKind||this.chooseTargetKind(preview),spec=TARGET_TYPES[kind];
       let size=rand(mobile?96:100,mobile?120:134);
       if(kind==='mini')size=rand(mobile?86:76,mobile?96:94);
@@ -1676,7 +1850,20 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     update(realDt) {
       if(this.mode!=='playing'&&this.mode!=='menu')return;
-      let remaining=Number.isFinite(realDt)?clamp(realDt,0,.5):0;
+      if(!Number.isFinite(realDt)||realDt<=0)return;
+      // The round counts active wall time. Physics and hitstop have a separate,
+      // bounded budget, so a background stall cannot buy extra hunting time.
+      if(this.classic){
+        const before=this.remaining;
+        this.elapsed=Math.min(CLASSIC_DURATION,this.elapsed+realDt);
+        if(this.remaining<=EPS){this.elapsed=CLASSIC_DURATION;this.finish();return;}
+        if(before>10&&this.remaining<=10 || before>3&&this.remaining<=3)this.emit('warning');
+        if(this.elapsed>=this.nextBirdCall){
+          this.nextBirdCall=this.elapsed+rand(5,10);
+          if(this.remaining>10)this.emit('moor');
+        }
+      }
+      let remaining=Math.min(realDt,.5);
       // Small steps keep projectiles, burst spacing and automatic fire independent
       // of whether the display runs at 30, 60 or 120 Hz. Catch-up is bounded.
       while(remaining>EPS){
@@ -1691,7 +1878,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     step(dt) {
       this.time+=dt;
-      if(this.mode==='playing'){this.elapsed+=dt;this.updateSpecial();}
+      if(this.mode==='playing'&&!this.classic){this.elapsed+=dt;this.updateSpecial();}
       this.ted.update(dt,this);
       this.equipAge=Math.min(.32,this.equipAge+dt);
       this.shot.age+=dt;this.recoil*=Math.exp(-dt*this.weapon.recoilRecovery);
@@ -1755,7 +1942,12 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
           }
         }
       }
-      this.targets=this.targets.filter(t=>t.hit?t.hitAge<1.1&&t.y<this.height+100:t.x>-t.size*2&&t.x<this.width+t.size*2);
+      const extent=this.classic?this.width*.65:0;
+      this.targets=this.targets.filter(t=>{
+        if(t.hit)return t.hitAge<1.1&&t.y<this.height+100;
+        const x=t.x+this.camera;
+        return x>-extent-t.size*2&&x<this.width+extent+t.size*2;
+      });
       for(const p of this.particles){
         p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
         if(p.kind==='smoke')p.size+=dt*16;
@@ -1773,7 +1965,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         if(this.reloadLeft<EPS) {
           this.reloadLeft=0;
           const index=this.reloadWeapon;this.reloadWeapon=-1;
-          if(index===this.weaponIndex){this.ammo[index]=WEAPONS[index].ammo;this.emit('reloadDone',{weapon:WEAPONS[index].id});}
+          if(index===this.weaponIndex){this.ammo[index]=this.weapon.ammo;this.emit('reloadDone',{weapon:this.weapon.id});}
         }
       }
       if(this.chargeWeapon===this.weaponIndex) {
@@ -1798,7 +1990,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       const spinRate=spinTarget?this.weapon.spinRate:this.weapon.spinCoast||4;
       this.spin+=(spinTarget-this.spin)*(1-Math.exp(-dt*spinRate));
       this.heat=clamp(this.heat+dt*(rotary&&this.firing&&this.reloadLeft===0?.13:-.25),0,1);
-      if((this.firing||this.spinPending)&&this.chargeWeapon<0&&this.burstRemaining===0&&this.reloadLeft===0)this.fire();
+      if(!this.classic&&(this.firing||this.spinPending)&&this.chargeWeapon<0&&this.burstRemaining===0&&this.reloadLeft===0)this.fire();
       this.updateProjectiles(dt);
       if(this.combo&&this.elapsed-this.lastHit>2.8){
         if(this.combo>=4)this.ted.react('relax');
@@ -1808,6 +2000,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
     renderState() {
       return {time:this.time,elapsed:this.elapsed,mode:this.mode,ted:this.ted,special:this.special,
+        classic:this.classic,camera:this.camera,cover:this.classic?this.classicCover():[],mail:this.mailUntil>this.elapsed,
         props:this.props.map(p=>({...p,...this.propPosition(p)})),targets:this.targets,particles:this.particles,projectiles:this.projectiles,traces:this.traces,
         aim:this.aim,shot:this.shot,weapon:this.weapon.id,weaponConfig:this.weapon,recoil:this.recoil,heat:this.heat,
         reloadProgress:this.reloadProgress,spin:this.spin,charge:this.charge,equipProgress:this.equipProgress,firing:this.firing,
@@ -3522,7 +3715,10 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       ctx.lineCap='round';ctx.lineJoin='round';ctx.shadowColor='rgba(17,40,31,.7)';ctx.shadowBlur=3;
       const arc=(r,start,end,color,width)=>{ctx.beginPath();ctx.arc(0,0,r,start,end);ctx.strokeStyle=color||white;ctx.lineWidth=width||1.25;ctx.stroke();};
       const ticks=(r,color,length)=>{for(let i=0;i<4;i++){const a=i*Math.PI/2;line(ctx,Math.cos(a)*r,Math.sin(a)*r,Math.cos(a)*(r+(length||5)),Math.sin(a)*(r+(length||5)),color||white,1.4);}};
-      if (id === 'bow') {
+      if(state.classic){
+        arc(spread,0,TAU,white,1.5);ticks(spread+3,warm,5);
+        ellipse(ctx,0,0,1.6,1.6,'#891e12');
+      }else if (id === 'bow') {
         const radius=17-charge*7;
         arc(radius,0,TAU,charge>=.95?green:white,1.2);ticks(radius+4,white,3);
         if (charge>0) arc(25,-Math.PI/2,-Math.PI/2+TAU*charge,green,2.3);
@@ -3624,6 +3820,78 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       return {x,y};
     }
 
+    moorPanorama(ctx,state) {
+      const w=this.w,h=this.h,pan=state.camera;
+      // The sky, wooded bank and posts travel at different speeds.
+      ctx.drawImage(this.scenery,-.11*w-pan*.16,0,1.22*w,h);
+      const tree=rng(803);
+      for(let i=-8;i<=18;i++){
+        const x=w*i/12-pan*.53, size=(.06+tree()*.095)*h;
+        pine(ctx,x,h*.676,Math.min(size*.53,w*.09),size,i%2?'#516a52':'#48614e',tree);
+      }
+      const s=Math.min(w/650,h/570,1.2);
+      for(const [f,color] of [[-.2,'#ae5341'],[.7,'#87583c'],[1.26,'#9c593f']]){
+        ctx.save();ctx.translate(w*f-pan*.53,h*.68);ctx.scale(s,s);
+        ctx.fillStyle=color;ctx.fillRect(-35,-35,70,35);
+        path(ctx,[[-44,-34],[0,-65],[44,-34]],'#583d2b');
+        line(ctx,-43,-34,0,-65,'#d59b61',4);
+        ctx.fillStyle='#382f24';ctx.fillRect(-11,-27,22,27);
+        for(const side of [-1,1]){
+          ctx.fillStyle='#ffd193';ctx.fillRect(side*24-5,-25,10,12);
+          line(ctx,side*24,-25,side*24,-13,'#654125',2);
+        }
+        ctx.restore();
+      }
+    }
+    moorCover(ctx,state) {
+      for(const {x,y,w,h,kind} of state.cover){
+        if(x+w<0||x>this.w)continue;
+        ctx.fillStyle=kind==='mail'?'#ae4231':'#78482c';
+        ctx.fillRect(x,y,w,h);
+        ctx.fillStyle=kind==='mail'?'#e98c57':'#b9854b';ctx.fillRect(x,y,w,4);
+        ctx.fillStyle='#482918';ctx.fillRect(x+w-4,y,4,h);
+        if(kind==='mail'){
+          ctx.fillRect(x+w*.12,y+h*.23,w*.76,h*.115);
+          ctx.textAlign='center';ctx.fillStyle='#fff1bb';ctx.font='bold '+Math.round(w*.17)+'px Georgia';
+          ctx.fillText(state.mail?'MIAU!':'POST',x+w*.5,y+h*.81);
+          if(state.mail){
+            ctx.fillStyle='#fff3cf';ctx.fillRect(x+w*.22,y+h*.08,w*.56,h*.24);
+            path(ctx,[[x+w*.22,y+h*.08],[x+w*.5,y+h*.26],[x+w*.78,y+h*.08]],'#dfba8a');
+          }
+        }else{
+          // Keep the mooring post and its rope within the same bounds as the shot test.
+          ctx.save();ctx.translate(x,y);
+          ctx.fillStyle='#ae7241';ctx.fillRect(1,4,w*.22,h-4);
+          const grain=rng(384);
+          for(let i=0;i<20;i++){
+            const u=w*(.12+grain()*.78),v=6+grain()*(h-15),len=grain()*h*.25;
+            path(ctx,[[u,v],[u+w*.06,v+len*.35],[u-w*.05,Math.min(h,v+len)]],i%3?'#46251359':'#efb26959');
+          }
+          for(const v of [.26,.55,.8]){
+            ellipse(ctx,w*.48,h*v,w*.17,w*.42,'#58301d',.08);
+            ellipse(ctx,w*.49,h*v,w*.1,w*.23,'#935a34',.08);
+          }
+          if(kind==='timber'){
+            ctx.fillStyle='#cb9755';ctx.fillRect(0,0,w,w*.14);
+            path(ctx,[[w*.31,0],[w*.44,0],[w*.39,w*.5]],'#623a22');
+            for(let i=0;i<3;i++){
+              const v=w*(.61+i*.17);
+              path(ctx,[[0,v],[w,v-w*.21],[w,v],[0,v+w*.2]],'#d6aa69','#69472c',1);
+              line(ctx,1,v+1,w-1,v-w*.21+1,'#f5d490',1);
+              for(let a=.16;a<1;a+=.21)line(ctx,w*a,v-w*a*.21,w*(a-.08),v+w*(.18-a*.21),'#835432',1);
+            }
+          }
+          // Blades at the waterline stay below the flight paths.
+          ellipse(ctx,w*.5,h,w*2.3,11,'#1e4132');
+          for(let i=0;i<25;i++){
+            const u=w*(grain()*4-1.5),dx=grain()*28-14,len=(.05+.19*grain())*h;
+            path(ctx,[[u-3,h],[u+dx*.4-2,h-len*.72],[u+dx,h-len],[u+2,h]],['#315b3d','#446a43','#769259'][i%3]);
+          }
+          ctx.restore();
+        }
+      }
+    }
+
     render(state) {
       const ctx=this.ctx,w=this.w,h=this.h,time=Number.isFinite(state.time)?state.time:0;
       const frameStep=this.previousTime===null?0:clamp(time-this.previousTime,0,.06);
@@ -3631,8 +3899,9 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       if(!state.reducedMotion)this.barrelPhase=(this.barrelPhase+frameStep*(state.spin||0)*(state.weapon==='gatling'?21:45))%TAU;
       ctx.setTransform(this.dpr,0,0,this.dpr,0,0);
       ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-      ctx.drawImage(this.scenery,0,0,w,h);
-      const impulse=this.sceneImpulse(state);
+      if(state.classic)this.moorPanorama(ctx,state);
+      else ctx.drawImage(this.scenery,0,0,w,h);
+      const impulse=state.classic?{x:0,y:0}:this.sceneImpulse(state);
       ctx.save();ctx.translate(impulse.x,impulse.y);
       // The untouched base underneath supplies edge pixels during the <=2px kick.
       if(impulse.x||impulse.y)ctx.drawImage(this.scenery,0,0,w,h);
@@ -3653,6 +3922,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
         this.bird(ctx,bird,time,!!state.reducedMotion);
         ctx.globalAlpha=1;
       }
+      if(state.classic)this.moorCover(ctx,state);
       const muzzle=this.hunter(ctx,state,time);
       this.traces(ctx,state.traces,!!state.reducedMotion);
       // Legacy states still have one ray; new engine states own all trace geometry.
@@ -3662,7 +3932,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
       }
       this.projectiles(ctx,state.projectiles,!!state.reducedMotion);
       this.particles(ctx,state.particles,!!state.reducedMotion);
-      ctx.drawImage(this.foreground,0,0,w,h);
+      if(!state.classic)ctx.drawImage(this.foreground,0,0,w,h);
       this.reeds(ctx,time,state.reducedMotion);
       ctx.restore();
       // Aim and DOM HUD stay stable while the world absorbs a shot.
@@ -4326,6 +4596,14 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
             this.scene?.play(options.id==='bell'?'bell':'wood',.33,{variant:.08});
             this._chime(options.id==='bell'?[784,1175]:[392,587],.052,.062,.2);
             break;
+          case 'moor':
+            this.scene?.play('bird',.16,{rate:.89,variant:.15,gap:3});
+            this._noise(.82,.024,850,0,'lowpass',450,-.42);
+            break;
+          case 'warning':
+            this._chime([659,523],.14,.075,.15);break;
+          case 'empty':
+            this._tone(265,137,.055,.10,0,'triangle');break;
           case 'taunt':
             this.scene?.play('bird',.25,{rate:1.17,variant:.25,gap:3});break;
           case 'special':
@@ -4430,13 +4708,19 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     get(key,fallback){try{const v=localStorage.getItem('federjagd.v1.'+key);return v===null?fallback:JSON.parse(v);}catch(_){return fallback;}},
     set(key,value){try{localStorage.setItem('federjagd.v1.'+key,JSON.stringify(value));}catch(_){}}
   };
-  let best=Number(storage.get('best',0))||0;
+  function recordFor(key){
+    const n=storage.get(key,0);
+    return Number.isSafeInteger(n)&&n>=0?n:0;
+  }
+  const best={redemption:recordFor('best'),classic:recordFor('classic.best')};
   let muted=storage.get('muted',false)===true;
   let reducedMotion=storage.get('motion',matchMedia('(prefers-reduced-motion: reduce)').matches)===true;
   let ready=false,renderer=null,lastFrame=0,lastUI=0,toastLeft=0,helpFrom='menu',heldPointer=null;
   let arsenalFrom='menu',arsenalReturnFocus=null,lastWeaponVisual=null,lastAmmoVisual=null;
   const arsenalButtons=[];
   let keyboardFire=false,lastHaptic=-1000;
+  let drag=null, edgePan=0;
+  const fingers=new Set();
   const keys=new Set();
   const sound=new GameAudio();
   sound.setMuted(muted);
@@ -4448,7 +4732,13 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   let summaryAge=0,record=false,needsPaint=true;
   document.body.dataset.quiet=String(reducedMotion);
   document.body.dataset.mode='menu';
-  $('menu-best').textContent=number(best); $('motion').checked=reducedMotion;
+  function showRecords(){
+    for(const [id,score] of [['menu-best',best.redemption],['classic-best',best.classic]]){
+      $(id).textContent=number(score);
+      $(id).classList.toggle('long',score>=10000000);
+    }
+  }
+  showRecords(); $('motion').checked=reducedMotion;
   $('menu-final-score').textContent=number(WEAPONS.at(-1).unlockScore)+' PUNKTE BIS ZUR MINIGUN';
   $('help-final-score').textContent=number(WEAPONS.at(-1).unlockScore);
   $('arsenal-grid').setAttribute('aria-label','Alle '+WEAPONS.length+' Waffen');
@@ -4520,7 +4810,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     $('close-arsenal').firstChild.textContent=arsenalFrom==='menu'?'ZUM HAUPTMENÜ':arsenalFrom==='paused'?'ZURÜCK ZUR PAUSE':'WEITERJAGEN!';
   }
   function openArsenal(){
-    if(!['menu','playing','paused'].includes(engine.mode))return;
+    if(engine.classic||!['menu','playing','paused'].includes(engine.mode))return;
     arsenalFrom=engine.mode;arsenalReturnFocus=document.activeElement;
     if(engine.mode==='playing')engine.pause();else clearInput();
     $('pause-panel').hidden=true;$('arsenal').hidden=false;syncArsenal();
@@ -4533,7 +4823,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     else if(arsenalReturnFocus&&document.contains(arsenalReturnFocus))arsenalReturnFocus.focus();
   }
   function cycleWeapon(direction){
-    if(engine.mode!=='playing'||engine.unlocked<1)return;
+    if(engine.classic||engine.mode!=='playing'||engine.unlocked<1)return;
     const index=(engine.weaponIndex+direction+engine.unlocked+1)%(engine.unlocked+1);
     engine.selectWeapon(index);syncUI();
   }
@@ -4541,7 +4831,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   function loadAsset(name,src){return new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{assets[name]=im;resolve();};im.onerror=reject;im.src=src;});}
   Promise.all(Object.entries(GAME_ASSETS).map(([name,src])=>loadAsset(name,src))).then(()=>{
     renderer=new GameRenderer(canvas,assets); resize(); ready=true;
-    $('start').disabled=false;$('start-label').textContent="LOS GEHT'S!";
+    $('start-classic').disabled=$('start').disabled=false;
+    $('start-label').textContent='Endlos · 22 Waffen';
     for(let i=0;i<4;i++){engine.spawn(true);engine.targets[i].x=engine.width*(.4+i*.16);}
     lastFrame=performance.now();requestAnimationFrame(frame);
   }).catch(error=>{
@@ -4551,6 +4842,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   function resize(){
     const box=$('game').getBoundingClientRect();
     if(box.width<1||box.height<1)return;
+    if((box.width!==engine.width||box.height!==engine.height)&&engine.mode==='playing')pauseHunt();
     engine.resize(box.width,box.height);needsPaint=true;
     if(renderer)renderer.resize(box.width,box.height,Math.min(2,window.devicePixelRatio||1));
   }
@@ -4560,21 +4852,31 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
 
   function setMode(mode){
     document.body.dataset.mode=mode;needsPaint=true;
+    $('game').dataset.variant=mode==='menu'?'menu':engine.variant;
+    $('pause-info').textContent=engine.classic?'Classic · Die Uhr und die Flinte warten auf dich.':'Ted Redemption · Deine Waffen warten auf dich.';
+    $('pause-arsenal').hidden=engine.classic;
+    $('finish').hidden=engine.classic;
+    $('back-to-menu').textContent=engine.classic?'ABBRECHEN · OHNE WERTUNG':'ZUR AUSWAHL · OHNE WERTUNG';
     $('menu').hidden=mode!=='menu';
     $('pause-panel').hidden=mode!=='paused';
     $('summary').hidden=mode!=='summary';
     const playUI=mode==='playing'||mode==='paused';
     for(const id of ['stats','pause','progress','dock'])$(id).hidden=!playUI;
-    if(!playUI)els.combo.hidden=true;
+    if(engine.classic)$('progress').hidden=true;
+    if(!playUI||engine.classic)els.combo.hidden=true;
     if(mode==='playing')lastFrame=performance.now();
     if(mode==='paused')setTimeout(()=>{if(!$('pause-panel').hidden)$('resume').focus();},0);
     if(mode==='summary')setTimeout(()=>{if(!$('summary').hidden)$('restart').focus({preventScroll:true});},0);
   }
-  function start(){
+  function start(variant='redemption'){
     if(!ready)return;
     sound.setPaused(true);sound.setPaused(false);sound.unlock();clearInput();
     $('help').hidden=true;$('arsenal').hidden=true;$('toast').hidden=true;toastLeft=0;
-    engine.start();setMode('playing');syncUI();canvas.focus({preventScroll:true});
+    engine.start(variant);setMode('playing');syncUI();canvas.focus({preventScroll:true});
+    if(engine.classic){
+      $('announcer').textContent='Classic. 90 Sekunden, acht Schuss. Mit R oder Rechtsklick nachladen. H für Hilfe.';
+      return;
+    }
     $('announcer').textContent='Die Jagd beginnt. Ted startet mit Pfeil und Bogen. Punkte schalten neue Waffen frei. Goldene Hühner, besondere Gegner und Kombos bringen dich schneller voran.';
   }
   function handleEvent(type,details){
@@ -4617,43 +4919,57 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   }
   function clearInput(){
     engine.cancelInput();heldPointer=null;keyboardFire=false;keys.clear();
+    edgePan=0;drag=null;fingers.clear();engine.aim.active=false;
   }
   function showSummary(){
-    const isNew=engine.score>best;
+    const isNew=engine.completed&&engine.score>best[engine.variant];
     record=isNew;summaryAge=0;
     engine.ted.react(isNew?'victory':'end');
     $('final-line').textContent='„'+engine.ted.bubble.text+'“';
     sound.play(isNew?'record':'end');
     const stats=engine.stats;
     $('final-shots').textContent=number(engine.shots);
-    $('final-accuracy').textContent=engine.shots?Math.round(100*stats.accurate/engine.shots)+' %':'–';
+    $('final-accuracy').textContent=engine.shots?Math.round(100*stats.accurate/engine.shots)+' %':'0 %';
     $('final-rare').textContent=number(stats.gold)+' / '+number(stats.boss);
     $('final-accuracy').title=number(stats.accurate)+' Schüsse trafen mindestens ein Huhn, auch Panzerung oder Eis.';
-    if(isNew){best=engine.score;storage.set('best',best);}
-    $('menu-best').textContent=number(best);
+    if(isNew){
+      best[engine.variant]=engine.score;
+      storage.set(engine.classic?'classic.best':'best',engine.score);
+    }
+    showRecords();
     $('summary-eyebrow').textContent=isNew?'NEUER REKORD!':'DIE FEDERN SIND GEZÄHLT';
     $('summary-title').textContent=isNew?'Sauber, Ted!':'Gute Jagd!';
     $('final-score').textContent=number(engine.score);$('final-time').textContent=fmt(engine.elapsed);
     $('final-hits').textContent=number(engine.hits);$('final-combo').textContent=number(engine.bestCombo);
-    $('final-weapon').textContent=WEAPONS[engine.unlocked].name+' ('+(engine.unlocked+1)+' / '+WEAPONS.length+') · Bestmarke '+number(best)+
+    $('final-weapon').textContent=engine.classic?
+      'Classic · '+number(stats.gold)+' goldene Treffer · Bestmarke '+number(best.classic):
+      WEAPONS[engine.unlocked].name+' ('+(engine.unlocked+1)+' / '+WEAPONS.length+') · Bestmarke '+number(best.redemption)+
       (stats.bonus?' · '+number(stats.bonus)+' Bonuspunkte':'')+(stats.multi?' · '+number(stats.multi)+' Mehrfachtreffer':'');
     $('toast').hidden=true;setMode('summary');$('summary').querySelector('.dialog').scrollTop=0;
     renderer.summaryPortrait($('final-ted'),engine.ted,record,reducedMotion);
   }
   function showHelp(){
+    if(!$('arsenal').hidden||!$('help').hidden||engine.mode==='summary')return;
     helpFrom=engine.mode;
-    if(engine.mode==='playing')engine.pause();
-    $('help').hidden=false;setTimeout(()=>$('close-help').focus(),0);
+    if(engine.mode==='playing')pauseHunt();
+    if(engine.mode==='summary')return;
+    $('classic-help').hidden=helpFrom!=='menu'&&!engine.classic;
+    $('redemption-help').hidden=helpFrom!=='menu'&&engine.classic;
+    $('pause-panel').hidden=true;
+    $('help').hidden=false;
+    $('help').querySelector('.dialog').scrollTop=0;
+    $('close-help').focus({preventScroll:true});
   }
   function closeHelp(){
     $('help').hidden=true;
     if(helpFrom==='playing')engine.resume();
-    else $(helpFrom==='paused'?'resume':'howto').focus();
+    else if(helpFrom==='paused')setMode('paused');
+    else $('howto').focus();
   }
   function togglePause(){
     if(!$('arsenal').hidden){closeArsenal();return;}
     if(!$('help').hidden){closeHelp();return;}
-    if(engine.mode==='playing')engine.pause();else if(engine.mode==='paused')engine.resume();
+    if(engine.mode==='playing')pauseHunt();else if(engine.mode==='paused')engine.resume();
   }
   function updateSoundButton(){
     $('sound').classList.toggle('muted',muted);$('sound').setAttribute('aria-label',muted?'Ton einschalten':'Ton ausschalten');$('sound').setAttribute('aria-pressed',String(!muted));
@@ -4661,37 +4977,108 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
   function toggleSound(){
     muted=!muted;storage.set('muted',muted);sound.setMuted(muted);if(!muted)sound.unlock();updateSoundButton();
   }
-  $('start').addEventListener('click',start);$('restart').addEventListener('click',start);
+  $('start').addEventListener('click',()=>start());
+  $('start-classic').addEventListener('click',()=>start('classic'));
+  $('restart').addEventListener('click',()=>start(engine.variant));
+  $('pause-help').addEventListener('click',showHelp);
   $('pause').addEventListener('click',togglePause);$('resume').addEventListener('click',()=>engine.resume());
   $('finish').addEventListener('click',()=>engine.finish());$('sound').addEventListener('click',toggleSound);
-  $('reload').addEventListener('click',()=>{engine.reload();syncUI();});
+  function reload(){
+    syncClock();
+    if(engine.mode!=='playing')return;
+    if(drag)drag.cancelled=true;
+    engine.reload();syncUI();canvas.focus({preventScroll:true});
+  }
+  $('reload').addEventListener('click',reload);
   $('howto').addEventListener('click',showHelp);$('close-help').addEventListener('click',closeHelp);
   ['open-arsenal','menu-arsenal','pause-arsenal'].forEach(id=>$(id).addEventListener('click',openArsenal));
   $('close-arsenal').addEventListener('click',closeArsenal);$('close-arsenal-x').addEventListener('click',closeArsenal);
   $('weapon-prev').addEventListener('click',()=>cycleWeapon(-1));$('weapon-next').addEventListener('click',()=>cycleWeapon(1));
-  $('brand-link').addEventListener('click',e=>{e.preventDefault();if(engine.mode==='playing')engine.pause();});
-  $('back-menu').addEventListener('click',()=>{
-    engine.reset();engine.reducedMotion=reducedMotion;sound.setPaused(true);sound.setPaused(false);setMode('menu');$('start').focus();
-  });
+  $('brand-link').addEventListener('click',e=>{e.preventDefault();pauseHunt();});
+  function backToMenu(){
+    const focusId=engine.classic?'start-classic':'start';
+    clearInput();engine.reset();engine.reducedMotion=reducedMotion;
+    $('toast').hidden=true;toastLeft=0;
+    sound.setPaused(true);sound.setPaused(false);setMode('menu');$(focusId).focus();
+  }
+  $('back-menu').addEventListener('click',backToMenu);
+  $('back-to-menu').addEventListener('click',backToMenu);
   $('motion').addEventListener('change',e=>{reducedMotion=e.target.checked;engine.reducedMotion=reducedMotion;needsPaint=true;document.body.dataset.quiet=String(reducedMotion);storage.set('motion',reducedMotion);});
 
-  function point(e){const r=canvas.getBoundingClientRect();engine.aimAt(e.clientX-r.left,e.clientY-r.top);}
+  // Account for the gap between the last animation frame and an input.
+  // A late click after a stalled frame must never revive an expired hunt.
+  function syncClock(){
+    if(!engine.classic||engine.mode!=='playing')return;
+    const now=performance.now();
+    engine.update((now-lastFrame)/1000);
+    lastFrame=now;
+  }
+  function pauseHunt(){
+    syncClock();
+    if(engine.mode==='playing')engine.pause();
+  }
+  function point(e){
+    const r=canvas.getBoundingClientRect();
+    engine.aimAt((e.clientX-r.left)*engine.width/r.width,(e.clientY-r.top)*engine.height/r.height);
+  }
+  function atEdge(x){
+    const band=Math.min(55,engine.width*.075);
+    return x<band?x/band-1:x>engine.width-band?1-(engine.width-x)/band:0;
+  }
+  function slide(e){
+    if(!drag||drag.cancelled)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&Math.hypot(dx,dy)<10)return;
+    drag.moved=true;engine.pan(drag.last-e.clientX);drag.last=e.clientX;
+  }
+  document.addEventListener('pointerdown',e=>{
+    if(engine.mode!=='playing'||!engine.classic||e.pointerType!=='touch')return;
+    fingers.add(e.pointerId);
+    if(drag&&fingers.size>1)drag.cancelled=true;
+  },true);
+  for(const name of ['pointerup','pointercancel']){
+    document.addEventListener(name,e=>fingers.delete(e.pointerId),true);
+  }
   canvas.addEventListener('pointerdown',e=>{
-    if(engine.mode!=='playing'||(e.pointerType==='mouse'&&e.button!==0)||heldPointer!==null)return;
+    if(engine.mode!=='playing')return;
+    if(engine.classic&&e.button===2){e.preventDefault();reload();return;}
+    if(e.button!==0||heldPointer!==null||!e.isPrimary)return;
+    syncClock();
+    if(engine.mode!=='playing')return;
     e.preventDefault();sound.unlock();point(e);engine.aim.active=e.pointerType==='mouse';heldPointer=e.pointerId;
-    try{canvas.setPointerCapture(e.pointerId);}catch(_){}engine.triggerDown();
+    try{canvas.setPointerCapture(e.pointerId);}catch(_){}
+    if(engine.classic&&e.pointerType==='touch'){
+      edgePan=0;
+      drag={x:e.clientX,y:e.clientY,last:e.clientX,moved:false,cancelled:fingers.size!==1};
+    }else engine.triggerDown();
   });
   canvas.addEventListener('pointermove',e=>{
-    if(engine.mode==='playing'&&(e.pointerType==='mouse'||e.pointerId===heldPointer)){point(e);engine.aim.active=e.pointerType==='mouse';}
+    if(engine.mode!=='playing')return;
+    if(drag&&e.pointerId===heldPointer){slide(e);return;}
+    if(e.pointerType==='mouse'||e.pointerId===heldPointer){
+      point(e);engine.aim.active=e.pointerType==='mouse';
+      if(engine.classic&&engine.aim.active)edgePan=atEdge(engine.aim.x);
+    }
   });
   function release(e){
     if(e.pointerId!==heldPointer)return;
     heldPointer=null;
-    if(e.type==='pointerup'){point(e);engine.triggerUp();}else engine.cancelInput();
+    if(e.type==='pointerup'){
+      if(drag){
+        slide(e);
+        if(!drag.moved&&!drag.cancelled){
+          syncClock();
+          if(engine.mode==='playing'){point(e);engine.triggerDown();engine.triggerUp();}
+        }
+      }else{point(e);engine.triggerUp();}
+    }else engine.cancelInput();
+    drag=null;
     try{if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);}catch(_){}
   }
   canvas.addEventListener('pointerup',release);canvas.addEventListener('pointercancel',release);canvas.addEventListener('lostpointercapture',release);
-  canvas.addEventListener('pointerleave',e=>{if(heldPointer===null)engine.aim.active=false;});
+  canvas.addEventListener('pointerleave',()=>{
+    edgePan=0;if(heldPointer===null)engine.aim.active=false;
+  });
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   window.addEventListener('pointerup',release);
 
@@ -4700,7 +5087,7 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     const key=e.key.toLowerCase();
     if(e.key==='Tab'){
       const open=['arsenal','help','pause-panel','summary'].map($).find(x=>!x.hidden);
-      if(open){const focusable=Array.from(open.querySelectorAll('button:not(:disabled),input'));const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
+      if(open){const focusable=Array.from(open.querySelectorAll('button:not(:disabled),input')).filter(el=>el.getClientRects().length);const first=focusable[0],last=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}
       return;
     }
     if(key==='escape'||key==='p'){e.preventDefault();if(!e.repeat)togglePause();return;}
@@ -4708,26 +5095,35 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     // Keep the standard Space activation for focused controls; the canvas owns firing.
     if(key===' '&&e.target instanceof Element&&e.target.closest('button,a,select,textarea'))return;
     if(key==='m'){if(!e.repeat)toggleSound();return;}
+    if(key==='h'){e.preventDefault();if(!e.repeat){if($('help').hidden)showHelp();else closeHelp();}return;}
     if(key==='w'){e.preventDefault();if(!e.repeat){if(!$('arsenal').hidden)closeArsenal();else if($('help').hidden)openArsenal();}return;}
     if(engine.mode!=='playing')return;
     if(['arrowleft','arrowright','arrowup','arrowdown',' ','r','q','e','1','2','3','4','5','6','7','8','9'].includes(key))e.preventDefault();
-    if(key==='r'){engine.reload();return;}
+    if(key==='r'){if(!e.repeat)reload();return;}
+    if(engine.classic&&/^[qe1-9]$/.test(key))return;
     if(/^[1-9]$/.test(key)){if(!e.repeat){engine.selectWeapon(Number(key)-1);syncUI();}return;}
     if(key==='q'||key==='e'){if(!e.repeat)cycleWeapon(key==='q'?-1:1);return;}
-    if(key===' '){if(!keyboardFire){keyboardFire=true;engine.triggerDown();}return;}
-    if(key.startsWith('arrow')){keys.add(key);engine.aim.active=true;}
+    if(key===' '){
+      syncClock();
+      if(engine.mode==='playing'&&!keyboardFire&&!e.repeat){keyboardFire=true;engine.triggerDown();}
+      return;
+    }
+    if(key.startsWith('arrow')){edgePan=0;keys.add(key);engine.aim.active=true;}
   });
   document.addEventListener('keyup',e=>{const key=e.key.toLowerCase();keys.delete(key);if(key===' '&&keyboardFire){keyboardFire=false;engine.triggerUp();}});
-  window.addEventListener('blur',()=>{clearInput();if(engine.mode==='playing')engine.pause();});
+  window.addEventListener('blur',()=>{clearInput();pauseHunt();});
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){clearInput();if(engine.mode==='playing')engine.pause();sound.setPaused(true);}
+    if(document.hidden){clearInput();pauseHunt();sound.setPaused(true);}
     else {lastFrame=performance.now();if(engine.mode==='menu')sound.setPaused(false);}
   });
 
   function syncUI(){
     const w=engine.weapon;
     const scoreText=number(engine.score);
-    els.score.textContent=scoreText;els.time.textContent=fmt(engine.elapsed);
+    els.score.textContent=scoreText;
+    els.time.textContent=fmt(engine.classic?Math.ceil(engine.remaining):engine.elapsed);
+    els.time.classList.toggle('urgent',engine.classic&&engine.remaining<=10);
+    els.reload.classList.toggle('empty',engine.classic&&!engine.ammo[0]&&!engine.reloadLeft);
     // Keep a long endless-run score clear of the phone's pause and sound buttons.
     const phoneScoreSize=engine.width<=360?34:Math.min(44,engine.width*.112);
     els.score.style.fontSize=engine.width<=600&&scoreText.length>7?(phoneScoreSize*6.5/scoreText.length).toFixed(1)+'px':'';
@@ -4739,6 +5135,8 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     const projectile=['bow','crossbow','dual_crossbow'].includes(w.id);
     els.reloadLabel.textContent=w.id==='boomerang'?'WURF':!Number.isFinite(w.ammo)?'ENDLOS':engine.charge>0?'SPANNT':engine.reloadLeft>0?(projectile?'SPANNT':'LÄDT NACH'):(projectile?'SPANNEN':'NACHLADEN');
     els.reloadFill.style.width=engine.charge>0?(engine.charge*100)+'%':engine.reloadLeft>0?(engine.reloadProgress*100)+'%':'0%';
+    if(lastWeaponVisual!==w.id){lastWeaponVisual=w.id;$('weapon-symbol').innerHTML=weaponIcon(w.id);}
+    if(engine.classic)return;
     const feedback=engine.feedback||{kind:'ready',label:w.feelLabel||w.kicker,value:1,status:'BEREIT',hint:w.tip||w.description};
     const feedbackValue=Math.round(Math.max(0,Math.min(1,Number(feedback.value)||0))*100);
     $('weapon-feedback').dataset.kind=feedback.kind||'ready';
@@ -4771,7 +5169,6 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     $('progress-total').textContent=number(engine.score)+' PUNKTE GESAMT';
     $('arsenal-count').textContent='WAFFEN '+(engine.unlocked+1)+' / '+WEAPONS.length;
     $('weapon-prev').disabled=engine.unlocked<1;$('weapon-next').disabled=engine.unlocked<1;
-    if(lastWeaponVisual!==w.id){lastWeaponVisual=w.id;$('weapon-symbol').innerHTML=weaponIcon(w.id);}
     if(!$('arsenal').hidden)syncArsenal();
     const showCombo=engine.combo>=2&&['playing','paused'].includes(engine.mode);
     els.combo.hidden=!showCombo;
@@ -4796,15 +5193,19 @@ body[data-mode=paused] :is(.progress,.combo,.toast) { transition: none; }
     }
   }
   function frame(now){
-    const dt=Math.min(.5,Math.max(0,(now-lastFrame)/1000));lastFrame=now;
+    const delta=Math.max(0,(now-lastFrame)/1000),dt=Math.min(.5,delta);lastFrame=Math.max(lastFrame,now);
     if(engine.mode==='playing'){
       if(keys.size)engine.ted.input();
       const speed=420*dt;
       if(keys.has('arrowleft'))engine.aim.x-=speed;if(keys.has('arrowright'))engine.aim.x+=speed;if(keys.has('arrowup'))engine.aim.y-=speed;if(keys.has('arrowdown'))engine.aim.y+=speed;
       engine.aimAt(engine.aim.x,engine.aim.y);
+      if(engine.classic){
+        const horizontal=keys.has('arrowleft')||keys.has('arrowright');
+        engine.pan((horizontal?atEdge(engine.aim.x):edgePan)*Math.min(620,engine.width*.85)*dt);
+      }
     }
     const before=engine.elapsed;
-    engine.update(dt);
+    engine.update(delta);
     if(engine.mode==='summary'&&!document.hidden&&summaryAge<2.9&&!reducedMotion){
       summaryAge+=dt;engine.ted.update(dt,engine);
       renderer.summaryPortrait($('final-ted'),engine.ted,record,false);

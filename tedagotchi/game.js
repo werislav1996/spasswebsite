@@ -54,8 +54,8 @@
     '<button data-op="' + op + '" class="btn ' + cls + '">' + text + '</button>';
   const actionButtons = ['food', 'paw', 'clean', 'sleep'];
   const keyButtons = Array.from(document.querySelectorAll('[data-key]'));
-  const careOps = ['care0', 'care1', 'care2', 'care3', 'games', 'shop', 'book', 'album'];
-  const menuNames = [...M.care, 'Spielen', 'Zimmer', 'WG-Buch', 'WG-Album'];
+  const careOps = ['care0', 'care1', 'care2', 'care3', 'health', 'games', 'shop', 'book', 'album'];
+  const menuNames = [...M.care, 'Pflege', 'Spielen', 'Zimmer', 'WG-Buch', 'WG-Album'];
   $('meters').innerHTML = M.names
     .map(
       (label, i) =>
@@ -76,6 +76,7 @@
     hidden = document.hidden,
     popup = '',
     round = null,
+    offered = 0,
     chosen = -1,
     countdown = 0;
   let pose = 'idle',
@@ -99,19 +100,19 @@
   }
   function persist() {
     if (!storage) return;
-    s.saved = Math.max(s.saved, Date.now());
+    // Never move the clock past an unaccounted part of a nap.
+    if (!s.sleep) s.saved = Math.max(s.saved, Date.now());
     try {
       localStorage.setItem(M.key, JSON.stringify(s));
     } catch {
       storage = false;
-      warn('Speicher gesperrt. Ted lebt nur in dieser Sitzung weiter.');
+      warn('Speicher voll oder gesperrt. Ted lebt nur in dieser Sitzung weiter.');
     }
   }
   function load() {
     const now = Date.now();
-    // Read-only fallback. Never overwrite the original v1 save, even if a
-    // later v2 save is damaged, storage is unavailable or the user restarts.
-    for (const key of [M.key, M.legacyKey]) {
+    // Earlier versions remain read-only even after an explicit restart.
+    for (const [key, version] of [[M.key, 3], [M.v2Key, 2], [M.legacyKey, 1]]) {
       let raw;
       try {
         raw = localStorage.getItem(key);
@@ -122,19 +123,24 @@
       }
       if (raw === null) continue;
       try {
-        const restored = M.restore(raw);
+        const restored = M.restore(raw, version);
+        const night = restored.night;
         const elapsed = M.away(restored, now);
         s = restored;
-        if (key === M.legacyKey) say('Willkommen zurück! Teds Spielstand ist übernommen.', 6);
+        if (night && !s.sleep) say('Guten Morgen, Ted! Die WG hat schon Kaffee.', 6);
+        else if (key !== M.key) say('Willkommen zurück! Teds Spielstand ist übernommen.', 6);
         else if (elapsed > 8 * 3600000) say('Lara hat nach Ted gesehen. Gut, dass du zurück bist!', 6);
         break;
       } catch {
+        if (!storage) continue;
         try {
-          localStorage.setItem(key + '.backup.' + now, raw);
+          let backup = key + '.backup.' + now;
+          for (let n = 1; localStorage.getItem(backup) !== null; n++) backup = key + '.backup.' + now + '.' + n;
+          localStorage.setItem(backup, raw);
           warn('Ein Spielstand ist beschädigt. Eine Sicherung wurde abgelegt.');
         } catch {
           storage = false;
-          warn('Spielstand beschädigt. Diese Sitzung überschreibt ihn nicht.');
+          warn('Sicherung fehlgeschlagen. Spielstand bleibt unangetastet. Nur diese Sitzung zählt.');
         }
       }
     }
@@ -187,13 +193,8 @@
       ],
       clean: ['Alles sauber. Für den Moment.', 'wash', 1.8],
       sleep: ['Ted ist eingekuschelt.', 'sleep', 20],
-      wake: [
-        result.gained === undefined
-          ? 'Ausgeschlafen! Energie +40'
-          : 'Schon wach! Energie +' + result.gained,
-        'wake',
-        1.65,
-      ],
+      wake: ['Ausgeschlafen!', 'wake', 1.65],
+      tired: ['Ted braucht Hilfe!', 'miaow', 2.5],
       happy: ['Das hat Ted gefallen!', 'bell', 1.4],
       refuse: [
         s.feed
@@ -222,13 +223,17 @@
       return;
     }
     const [text, sound, duration, queue] = entries[action];
-    say((result.value !== undefined ? M.names[result.value] + ' +12 · 1 Fischmarke' : text) + suffix);
+    const feedback = result.text || (result.value !== undefined ? M.names[result.value] + ' +12 · 1 Fischmarke' : text);
+    say((result.recovered ? result.recovered + ' ' : '') + feedback + suffix, result.recovered ? 6 : 4);
     animate(action, duration, queue);
     audio.play(sound);
     if (bonus && !bonus.startsWith('+')) sounds.push([1.1, 'level']);
     persist();
   }
   function suggested() {
+    if (s.treated) return s.rested ? 'Zur Genesung alle Werte auf 20 bringen.' : 'Medizin wirkt. Lass Ted mindestens 10 Sekunden schlafen.';
+    if (s.neglect >= 120) return 'Ted ist krank. Tippe auf Pflege für kostenlose Medizin.';
+    if (s.neglect) return 'Ted zittert! Hebe einen niedrigen Wert auf 20.';
     const least = Math.min(...s.stats),
       i = s.stats.indexOf(least);
     if (least <= 36)
@@ -238,6 +243,12 @@
         'Ganz schön staubig hier. Zeit zum Putzen!',
         'Jetzt wäre ein Nickerchen perfekt.',
       ][i];
+    if (s.nature === 0 && s.untilVisit <= 20)
+      return '<button data-op="games">' + icon('play') + '«Versteck mich! Spielen wir Kartonkönig?»</button>';
+    if (s.nature === 2 && s.stats[1] < 70)
+      return '<button data-op="care1">' + icon('love') + '«Hast du einen Platz auf dem Schoss?»</button>';
+    if (s.litter) return 'Ted scharrt. Unter «Pflege» kannst du das Katzenklo leeren.';
+    if (s.nature === 1) return '«War das eine Dose, die da aufgegangen ist?»';
     if (s.stats[0] >= 80) return 'Er schaut hungrig. Im WG-Buch steht etwas anderes.';
     if (!s.playedRounds) return 'Spiel mit der WG und verdiene Fischmarken!';
     if (s.task.count < M.targets[s.task.type]) return 'Heute: ' + M.goals[s.task.type] + '.';
@@ -246,6 +257,11 @@
   function hud() {
     const age = M.age(s);
     $('stage').textContent = age.name;
+    document.querySelector('.profile strong').textContent = M.traits[s.nature] || 'Ted';
+    document.querySelector('.profile').classList.toggle('named', s.nature !== -1);
+    $('condition').textContent = M.health(s) + (s.neglect && !s.treated ? ' !' : '');
+    $('training').textContent = 'Erziehung ' + s.discipline;
+    $('health').classList.toggle('aid', !!s.neglect);
     const progress = s.bind + '/' + age.goal;
     if ($('bond').dataset.value !== progress) {
       $('bond').innerHTML = icon('love') + progress;
@@ -275,9 +291,9 @@
     }
     $('album').classList.toggle('unread', newPic);
     $('album').setAttribute('aria-label', 'WG-Album ' + count + (newPic ? ' · Neuer Eintrag' : ''));
-    const v = s.guest >= 0 ? M.visits[s.guest] : null;
+    const v = M.visit(s, Date.now());
     const note = s.sleep
-      ? 'Pssst … Ted schläft noch ' + Math.ceil(s.sleep) + ' s.'
+      ? s.night ? 'Licht aus. Ted schläft bis 07 Uhr.' : 'Pssst … Ted schläft noch ' + Math.ceil(s.sleep) + ' s.'
       : M.begs(s)
         ? '<button data-op="beg">' +
           icon('fish') +
@@ -291,7 +307,7 @@
               portrait(v[0]) +
               '<span>' +
               v[0] +
-              ' hat eine Nachricht für dich.</span>' +
+              ' · ' + v[2] + '</span>' +
               icon('right') +
               '</button>'
             : suggested();
@@ -374,6 +390,7 @@
     popup = '';
     memoryPage = null;
     dialog.close();
+    if (s.sleep) resumeHome(true);
     last = performance.now();
     hud();
   }
@@ -586,9 +603,37 @@
         '<p>«Mich hat heute überhaupt niemand gefüttert. Wirklich niemand.»</p></div>' +
         '<div class="stack">' +
         btn('book', icon('book') + 'Fütterungsbuch prüfen', 'primary') +
-        btn('extra', 'Noch einmal füttern') +
+        btn('extra', 'Bewusst nachgeben · Erziehung −10') +
+        btn('decline', 'Nachschlag ablehnen') +
         '</div>',
     );
+  }
+  function health() {
+    const atNight = M.nightSeconds(Date.now()) > 20;
+    const needs = s.stats.flatMap((v, i) => v < 20 ? [M.names[i]] : []);
+    const advice = s.treated
+      ? 'Medizin bekommen. ' + (s.rested ? 'Ausgeruht. ' : 'Noch mindestens 10 Sekunden am Stück schlafen. ') +
+        (needs.length ? 'Auf mindestens 20 bringen · ' + needs.join(', ') + '.' : 'Alle Werte sind hoch genug.')
+      : s.neglect === 120
+        ? 'Ted zittert und hat Fieber. Der Tierarzt gibt ihm gratis Medizin. Danach helfen Ruhe und Pflege.'
+        : s.neglect
+          ? 'Ted zittert! Schon ' + Math.floor(s.neglect) + ' von 120 Sekunden mit mehreren Werten unter 20. Versorge ihn gleich.'
+          : 'Ted ist gesund. Nach zwei aktiven Minuten mit mindestens zwei Werten unter 20 wird er krank.';
+    show('health', 'Pflege · ' + M.health(s),
+      '<p>' + advice + '</p><div class="stack">' +
+      (s.sleep ? btn('wake', 'Jetzt wecken', 'primary') :
+        (s.neglect === 120 && !s.treated ? btn('vet', 'Zum Tierarzt · Gratis Medizin', 'primary') : '') +
+        (s.litter ? btn('litter', 'Katzenklo leeren · Sauberkeit +30') : '') +
+        (s.stats[2] <= 65 ? btn('brush', 'Fell bürsten · Sauberkeit +20, Laune +8') : '') +
+        btn('nap', 'Nickerchen · 20 Sekunden') +
+        (atNight ? btn('night', 'Licht aus · Bis 07 Uhr schlafen') : '')) +
+      '</div><p class="muted">' +
+      (s.litter ? 'Die Streu ist schmutzig. ' : 'Das Katzenklo ist sauber. ') +
+      (s.stats[2] <= 65 ? 'Das Fell braucht eine Bürste. ' : 'Fellpflege ist ab 65 Sauberkeit oder weniger möglich. ') +
+      'Nachtschlaf ab 20 Uhr. Alle Pflegeaktionen sind kostenlos.</p>' +
+      '<hr><h3>Erziehung · ' + M.manners(s) + ' (' + s.discipline + '/100)</h3>' +
+      '<p>Unter 40 bettelt Ted früher. Ab 65 gibt er schneller auf. Prüfe vor dem Ermahnen das Fütterungsbuch.</p>' +
+      btn('book', 'WG-Buch öffnen', 'fill'));
   }
   function book(full = false) {
     const a = M.age(s),
@@ -612,18 +657,29 @@
           ? '<ul class="journal meals">' + s.meals.map(mealLine).join('') + '</ul>'
           : '<p>Bisher hat niemand Ted gefüttert.</p>') +
         (pending
-          ? '<p>Ted bettelt schon wieder. Glaubst du ihm?</p><div class="stack">' +
-            btn('distract', 'Mit Karton ablenken', 'primary') +
-            btn('extra', 'Noch einmal füttern') +
+          ? '<p>Erwischt! Ted hat schon gefressen.</p><div class="stack">' +
+            btn('distract', 'Mit Karton ablenken · Erziehung +5', 'primary') +
+            btn('scold', 'Ermahnen · Erziehung +10') +
+            btn('extra', 'Bewusst nachgeben · Erziehung −10') +
+            btn('decline', 'Nachschlag ablehnen') +
             '</div>'
-          : '') +
+          : !s.sleep && s.stats[0] <= 35 && !s.scolded
+            ? '<p>Ted hat wirklich Hunger!</p><div class="stack">' +
+              btn('feed', 'Jetzt füttern', 'primary') + btn('scold', 'Trotzdem ermahnen · Erziehung −10') + '</div>'
+            : '') +
+        '<hr><h3>' + (M.traits[s.nature] || 'Teds Persönlichkeit') + '</h3>' +
+        '<p>' + ['Chaos · Runden mit Treffer', 'Gourmet · Hunger gestillt', 'Schmuse · Laune aufgebessert']
+          .map((label, i) => label + ' <strong>' + s.habits[i] + '</strong>').join('<br>') + '</p>' +
+        '<p class="muted">Ab drei Erlebnissen prägt die häufigste Art Ted. Bei Gleichstand bleibt er wie er ist. Füttern und Kraulen zählen je einmal von höchstens 35 auf mindestens 45.</p>' +
+        '<p>' + (['Chaos-Ted bringt öfter Spielideen und die WG vorbei.', 'Gourmet-Ted bewertet jedes Menü. Sättigung +45.', 'Schmuse-Ted sucht Nähe. Kraulen gibt +18 Laune.'][s.nature] || 'Welche Seite von Ted entdeckst du zuerst?') + '</p>' +
+        btn('health', 'Pflege · ' + M.health(s) + ' · ' + M.manners(s) + ' (' + s.discipline + ')', 'fill') +
         '<hr><div class="row"><strong>' +
         a.medals +
         ' Napforden</strong><strong>' +
         s.playedRounds +
         ' Spielrunden</strong></div>' +
         '<p class="muted">Mit 6 Bindung wird Ted zum Halbstarken, mit 18 zum Chefkater. Danach gibt es alle 12 Punkte einen Napforden.</p>' +
-        btn('album', icon('album') + ' WG-Album · ' + M.unlocked(s).length + ' / 8', 'fill') +
+        btn('album', icon('album') + ' WG-Album · ' + M.unlocked(s).length + ' / ' + M.memories.length, 'fill') +
         '<hr><h3>Tagesauftrag · +3 Fischmarken</h3><p>' +
         M.goals[s.task.type] +
         ' · ' +
@@ -654,7 +710,7 @@
       'WG-Album',
       '<div class="row"><span class="tag">' +
         got.length +
-        ' / 8 Erinnerungen</span><small>Antippen zum Öffnen</small></div>' +
+        ' / ' + M.memories.length + ' Erinnerungen</span><small>Antippen zum Öffnen</small></div>' +
         '<div class="prints">' +
         M.memories
           .map(
@@ -749,11 +805,14 @@
       'help',
       'So geht’s',
       '<h3>Ted bleibt für immer</h3><p>Füttere, kraule und pflege ihn. Ein Nickerchen dauert 20 Sekunden. Wenn du früh weckst, gibt es nur für die geschlafene Zeit Energie.</p>' +
+        '<p>Unter «Pflege» kannst du ab 20 Uhr das Licht ausmachen. Ted schläft bis 07 Uhr, auch im Hintergrund. Ein Nickerchen bringt 40 Energie, eine ganze Nacht 80.</p>' +
+        '<p>Nach dem Essen braucht das Katzenklo frische Streu. Ab 65 Sauberkeit oder weniger hilft die Bürste. Liegen zwei Werte zwei aktive Minuten unter 20, wird Ted krank. Lass ihn gratis behandeln, bring alles auf mindestens 20 und lass ihn mindestens 10 Sekunden schlafen.</p>' +
         '<p>Hilf einem roten Wert von höchstens 35 auf mindestens 45 oder erziele in einer Spielrunde einen Treffer. So wächst eure Bindung.</p>' +
         '<h3>Drei Knöpfe</h3><p>Links geht es zurück, rechts weiter. Mit der Mitte bestätigst du. Auch ←, → und Enter funktionieren. Ohne Auswahl nimmst du mit dem Haken das dringendste Bedürfnis.</p>' +
         '<p>Tippe direkt auf Ted zum Kraulen oder auf den Napf zum Füttern. Über das WG-Buch siehst du, wann Ted zuletzt gefressen hat. Er flunkert gern.</p>' +
         '<h3>Der Futterbluff</h3><p>Nach dem Essen verlangt Ted manchmal Nachschlag. Tippe auf die Nachricht, prüfe, wer ihn gefüttert hat, und lenke ihn mit dem Karton ab. Mit dem Glöckchen lockst du ihn gleich nach dem Essen.</p>' +
-        '<p>Im WG-Album erfährst du, wie du acht Erinnerungen sammelst. Im WG-Buch stehen auch dein Tages- und dein Wochenauftrag.</p>' +
+        '<p>Du kannst ihn auch ermahnen. Unfaire Vorwürfe und Nachgeben verschlechtern die Erziehung. Gut erzogen gibt er schneller auf.</p>' +
+        '<p>Chaos, Gourmet oder Schmuse? Im WG-Buch siehst du, wie eure Erlebnisse Ted prägen. Dort stehen auch Tages- und Wochenauftrag. Im WG-Album findest du Tipps für alle elf Erinnerungen.</p>' +
         '<h3>Endlos und entspannt</h3><p>Drück P für Pause. Bei Abwesenheit sinken die Werte langsamer. Nach acht Stunden übernimmt die WG. Du kannst Ted jederzeit wieder aufpäppeln.</p>' +
         btn('close', 'Zu Ted', 'primary fill'),
     );
@@ -798,10 +857,20 @@
     }
     if (round) return;
     select(-1);
-    if (op.startsWith('care')) {
+    if (op === 'health') health();
+    else if (['vet', 'litter', 'brush', 'night', 'nap', 'wake', 'feed'].includes(op)) {
+      close();
+      if (op === 'wake' && !s.sleep) return;
+      if (op === 'nap' || op === 'wake') return operation('care3');
+      if (op === 'feed') return operation('care0');
+      const result = M.special(s, op, Date.now());
+      if (result) actResult(result);
+      else if (op === 'night') say('Die Sonne geht auf. Zeit für ein Nickerchen?');
+    } else if (op.startsWith('care')) {
       if (s.sleep && i === 3) {
         actResult(M.interruptSleep(s, Date.now()));
-      } else actResult(M.act(s, i, Date.now()));
+      } else if (i === 0 && M.begs(s)) foodCheck();
+      else actResult(M.act(s, i, Date.now()));
     } else if (op === 'bell') {
       audio.play('bell');
       if (M.askAgain(s)) actResult({ action: 'beg' });
@@ -835,7 +904,10 @@
     else if (op === 'distract') {
       close();
       actResult(M.distract(s, Date.now()));
-    } else if (op === 'extra') {
+    } else if (op === 'extra' || op === 'scold') {
+      close();
+      actResult(M.respond(s, op === 'extra' ? 'give' : 'scold', Date.now()));
+    } else if (op === 'decline') {
       close();
       actResult(M.act(s, 0, Date.now()));
     } else if (op === 'profile' || op === 'book') {
@@ -847,7 +919,7 @@
       show(
         'reset',
         'Neu anfangen?',
-        '<p>Deine aktuellen Fischmarken, Rekorde und Erinnerungen an Ted werden zurückgesetzt. Eine vorhandene Sicherung aus Version 1 bleibt erhalten.</p><div class="row">' +
+        '<p>Deine aktuellen Fischmarken, Rekorde und Erinnerungen an Ted werden zurückgesetzt. Alte Spielstände aus Version 1 und 2 bleiben erhalten.</p><div class="row">' +
           btn('settings', 'Abbrechen', 'primary') +
           btn('erase', 'Jetzt löschen', 'warn') +
           '</div>',
@@ -859,8 +931,9 @@
       applySettings();
       persist();
       close();
-    } else if (op === 'visit' && s.guest >= 0) {
-      const [who, line, label] = M.visits[s.guest];
+    } else if (op === 'visit' && s.guest >= 0 && !s.sleep && !M.begs(s)) {
+      offered = Date.now();
+      const [who, line, label] = M.visit(s, offered);
       show(
         'visit',
         'Besuch von ' + who,
@@ -875,7 +948,7 @@
       );
     } else if (op === 'invite') {
       close();
-      actResult(M.invite(s, Date.now()));
+      actResult(M.invite(s, Date.now(), offered));
     } else if (op === 'later') {
       s.guest = -1;
       s.duration = 0;
@@ -990,17 +1063,20 @@
     audio.pause(true);
     persist();
   }
+  function resumeHome(paused) {
+    const asleep = s.sleep > 0;
+    const night = s.night;
+    M.away(s, Date.now(), paused);
+    if (asleep && !s.sleep) {
+      animate('wake', 1.65);
+      say(night ? 'Guten Morgen, Ted! Die WG hat schon Kaffee.' : 'Ted hat ausgeschlafen.');
+      persist();
+    }
+  }
   function reveal() {
     if (!hidden || document.hidden) return;
     hidden = false;
-    if (!popup) {
-      const asleep = s.sleep > 0;
-      M.away(s, Date.now());
-      if (asleep && !s.sleep) {
-        animate('wake', 1.65);
-        say('Ted hat ausgeschlafen. Energie +40');
-      }
-    }
+    if (!popup) resumeHome(false);
     persist();
     audio.pause(popup === 'pause');
     last = performance.now();
@@ -1009,6 +1085,8 @@
   document.addEventListener('visibilitychange', () => (document.hidden ? hide() : reveal()));
   window.addEventListener('pagehide', hide);
   window.addEventListener('pageshow', reveal);
+  window.addEventListener('blur', hide);
+  window.addEventListener('focus', reveal);
   function frame(ts) {
     const dt = Math.min(0.12, Math.max(0, (ts - last) / 1000));
     last = ts;
@@ -1035,7 +1113,7 @@
         }
         if (ts >= rendered) {
           const time = s.reduced ? 2.5 : tint;
-          const p = s.sleep ? Math.min(1, (20 - s.sleep) / 0.6) : Math.min(1, animTime / (animLength || 1));
+          const p = s.sleep ? Math.min(1, ((s.night || 20) - s.sleep) / 0.6) : Math.min(1, animTime / (animLength || 1));
           draw.home(s, time, s.sleep ? 'sleep' : pose, s.reduced ? (s.sleep ? 1 : 0.5) : p);
           rendered = ts + (s.reduced ? 200 : 65);
         }

@@ -13,6 +13,16 @@ for (const name of ['TedGame', 'TouchControl']) {
 }
 const {TedGame, TedLayout} = scope;
 const dt = 1/60;
+
+test('TED ’EM UP führt das bestehende Abenteuer unter dem neuen Titel weiter', () => {
+  assert.match(html, /<title>TED ’EM UP – Feierabend gestrichen · Nassfutter Studios<\/title>/);
+  assert.match(html, /<meta name="description" content="TED ’EM UP – Feierabend gestrichen\./);
+  assert.match(html, /id="gameTitle">TED <span>’EM UP<\/span>/);
+  assert.match(html, /id="gameSubtitle">.*Feierabend gestrichen</);
+  assert.doesNotMatch(html, /invaders/i);
+  assert.match(html, /['"]ted-feierabend-arcade-v1['"]/);
+});
+
 function drone(game, role, x, y) {
   const e = game._spawnEnemy('drone', 0, 10, {role});
   Object.assign(e, {x, y, baseY:y, invulnerable:0});

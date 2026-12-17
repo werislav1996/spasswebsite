@@ -156,7 +156,79 @@
         poly([-21, -31, 21, -31, 16, 0, -16, 0], '#ff7944', ink, 3);
     }
   }
-  function things(b, m, o, t) {
+  function booster(b, o, t, reduced) {
+    const { c, box, line, poly, oval } = b;
+    const color = o.roll ? gold : mint;
+    const fired = t - (o.fired ?? -1) < 0.32;
+    c.rotate(o.angle);
+    box(-76, -8, 152, 32, 8, ink, ink, 5);
+    box(-73, -7, 146, 29, 6, o.roll ? '#b04a25' : '#137997', color, 3);
+    box(-68, -4, 136, 21, 4, '#151944');
+    for (let j = 0; j < 5; j++) {
+      const x = -40 + j * 21;
+      const hot = fired || (!reduced && Math.floor(t * 11) % 5 === j);
+      poly([x, -2, x + 10, -2, x + 19, 6, x + 10, 15, x, 15, x + 9, 6], hot ? milk : color);
+    }
+    // A circular arrow distinguishes the rolling lane without relying on colour.
+    if (o.roll) {
+      oval(-55, 6, 15, 15, ink, color, 2);
+      c.beginPath();
+      c.arc(-55, 6, 8, 0.4, PI * 1.87);
+      b.fill(null, color, 3.5);
+      poly([-53, 2, -45, -3, -45, 6], color);
+    } else {
+      poly([-57, -3, -48, -3, -55, 5, -48, 5, -62, 17, -58, 8, -64, 8], color);
+    }
+    line([-63, -8, 62, -8], fired ? milk : color, 3);
+    for (let j = 0; j < 3; j++) {
+      const x = -51 + 47 * j;
+      const h = reduced ? 4 : (fired ? 32 : 11) * (0.65 + 0.35 * sin(t * 15 + j * 2));
+      if (fired) line([x, -12, x + 9, -12 - h, x + 18, -12], color, 3);
+      else line([x, 19, x + 18, 19], milk, 2);
+    }
+  }
+  function star(b, o, t, reduced) {
+    const { c, line, oval, poly } = b;
+    const glow = reduced ? 0 : sin(t * 7 + o.id * 0.9);
+    oval(0, 0, 34 + glow * 2, 34 + glow * 2, '#ee62ff36');
+    oval(0, 0, 26, 26, '#321547a8', ink, 7);
+    oval(0, 0, 26, 26, null, '#fb83fa', 4);
+    c.rotate(glow * 0.18);
+    poly([0, -19, 5, -7, 18, -6, 9, 3, 11, 16, 0, 10, -11, 16, -9, 3, -18, -6, -5, -7], gold, ink, 3);
+    poly([0, -15, 2, -4, -10, -4, -4, -6], milk);
+    line([16, -24, 16, -34], milk, 2.6);
+    line([11, -29, 21, -29], milk, 2.6);
+  }
+  function rollGate(b, gate, active, t, reduced) {
+    const { c, box, line, poly, oval, text } = b;
+    const { x, y, w, h } = gate;
+    const color = active ? mint : gold;
+    c.save();
+    c.translate(x, y);
+    // The back wall and legs sit behind Ted. The striped lip is the collision edge.
+    box(5, h - 5, w - 10, -y - h + 5, 0, '#111338a8');
+    for (const u of [10, w - 28]) {
+      box(u, h - 6, 18, -y - h + 6, 2, '#54527d', ink, 4);
+      line([u + 5, h + 5, u + 5, -y - 7], '#afbde5', 3);
+      box(u - 5, -y - 13, 28, 12, 3, ink);
+    }
+    for (let j = 0; j < 3; j++) {
+      const u = 49 + 29 * j;
+      const hot = reduced || active || Math.floor(t * 8) % 3 === j;
+      line([u, h + 22, u + 16, h + 38, u, h + 54], hot ? color : '#9385a7', 6);
+    }
+    box(0, 0, w, h, 7, ink, ink, 5);
+    box(3, 3, w - 6, h - 8, 5, active ? '#187587' : '#b63357', color, 3);
+    box(7, 8, w - 14, 29, 5, '#19183a');
+    text('ROLL', w / 2, 23, 27, milk);
+    for (const u of [24, w - 24]) {
+      oval(u, 22, 11, 11, color);
+      line([u - 6, 20, u, 26, u + 6, 20], ink, 3);
+    }
+    for (let u = 6; u < w - 14; u += 21) poly([u, 43, u + 11, 43, u + 18, h - 3, u + 7, h - 3], color);
+    c.restore();
+  }
+  function things(b, m, o, t, reduced) {
     const { c, line, oval, box, poly, text } = b,
       w = m.level.world;
     if (o.gone && !((o.kind === 'prop' || o.name === 'plant') && t - o.brokenAt < 2)) return;
@@ -169,6 +241,19 @@
     c.save();
     c.translate(x, y);
     switch (o.kind) {
+      case 'launch':
+        for (let i = 0; i < 3; i++) {
+          const y = 5 - i * 10;
+          line([-19, y, 0, y - 9, 19, y], ink, 10);
+          line([-19, y, 0, y - 9, 19, y], i === 2 ? milk : mint, 5);
+        }
+        break;
+      case 'booster':
+        booster(b, o, t, reduced);
+        break;
+      case 'star':
+        star(b, o, t, reduced);
+        break;
       case 'prop':
         property(b, o, t);
         break;
@@ -327,15 +412,32 @@
       for (let j = 0; j < n; j++)
         this.add(x, y, cos(j * 2.4) * (80 + j * 7), sin(j * 2.4) * 180 - 110, 0.32 + 0.03 * j, color);
     }
+    land(p, flight) {
+      const n = flight > 0.58 ? 6 : 3;
+      for (const d of [-1, 1])
+        for (let i = 0; i < n; i++)
+          this.add(
+            p.x + d * 16,
+            p.y - 3,
+            d * (55 + i * 38),
+            -20 - 13 * i,
+            0.22 + 0.025 * i,
+            i % 2 ? '#f8e9dcad' : '#d6f7ffbf',
+            'dust',
+          );
+    }
     draw(b, p, t, dt, reduced) {
       if (!reduced && t - this.last > 0.026) {
         this.last = t;
-        if (p.zoom || p.dash || p.warp) {
-          this.add(p.x, p.y - 15, -p.vx * 0.12, 0, 0.21, mint, 'trail');
+        if (!p.finish && (p.zoom || p.dash || p.warp || t - (p.boostAt ?? -1) < 0.45)) {
+          this.add(p.x, p.y - 15, -p.vx * 0.16, -p.vy * 0.16, 0.21, mint, 'trail');
           if (p.rail) this.add(p.x, p.y, 0, 0, 0.44, gold, 'paw');
           this.add(p.x, p.y - 29, -123, 100 * sin(t * 122), 0.38, milk);
         }
-        if (p.brake || p.slide) this.add(p.x, p.y, 0, 0, 0.41, '#fcac71', 'scratch');
+        if (p.brake || p.slide) {
+          this.add(p.x, p.y, p.face, p.angle, 0.41, '#fcac71', 'scratch');
+          this.add(p.x + p.face * 25, p.y - 3, -p.face * 186, -107, 0.26, gold);
+        }
         if (p.brake)
           for (let i = 0; i < 3; i++)
             this.add(
@@ -347,7 +449,9 @@
               '#ffefcf',
               'dust',
             );
-        if (p.rail && abs(p.v) > 460) this.add(p.x, p.y, -p.face * 99, -80, 0.28, '#ddd5ff', 'dust');
+        if (p.rail && !p.finish && abs(p.v) > 185 && abs(p.v) > (this.speed || 0) + 4)
+          this.add(p.x - p.face * 20, p.y - 3, -p.face * 99, -65, 0.28, '#ddd5ffb8', 'dust');
+        this.speed = abs(p.v);
       }
       for (const a of this.pool)
         if (a.life > 0) {
@@ -355,13 +459,18 @@
           a.x += a.vx * dt;
           a.y += a.vy * dt;
           b.c.globalAlpha = clamp(a.life / a.max, 0, 1);
-          if (a.shape === 'trail') b.oval(a.x, a.y, 42, 13, '#67fff976');
-          else if (a.shape === 'paw') {
+          if (a.shape === 'trail') {
+            b.line([a.x, a.y, a.x + a.vx * 0.37, a.y + a.vy * 0.37], '#67fff968', 10);
+            b.line([a.x, a.y, a.x + a.vx * 0.24, a.y + a.vy * 0.24], milk, 2);
+          } else if (a.shape === 'paw') {
             b.oval(a.x, a.y, 6, 5, mint);
             for (let i = -1; i <= 1; i++) b.oval(a.x + i * 5, a.y - 7, 2, 2, mint);
-          } else if (a.shape === 'scratch')
-            for (let i = 0; i < 3; i++) b.line([a.x - 23, a.y + i * 4, a.x, a.y + i * 4], a.color, 1.6);
-          else if (a.shape === 'dust')
+          } else if (a.shape === 'scratch') {
+            for (let i = 0; i < 2; i++) {
+              const y = a.y + i * 3;
+              b.line([a.x - a.vx * 28 * cos(a.vy), y - a.vx * 28 * sin(a.vy), a.x, y], a.color, 1.6);
+            }
+          } else if (a.shape === 'dust')
             b.oval(a.x, a.y, 6 + 29 * (a.max - a.life), 5 + 16 * (a.max - a.life), a.color);
           else {
             b.line([a.x, a.y, a.x + a.vx * 0.03, a.y + a.vy * 0.03], a.color, 3);
@@ -370,6 +479,26 @@
         }
       b.c.globalAlpha = 1;
     }
+  }
+  function surroundings(m, reduced, portrait) {
+    const { p, map, boss } = m;
+    const scene = { boss: boss && !boss.won, reduced, size: portrait ? 1.71 : 1.62, outfit: m.outfit };
+    if (p.finish) return scene;
+    for (const o of map.objects.at(p.x)) {
+      if (o.gone || o.branchRail?.locked || (o.lane === 'bonus' && map.bonus.locked)) continue;
+      if (o.kind === 'fish' || o.kind === 'gold') {
+        const dx = (o.x - p.x) * p.face;
+        if (p.rail && !p.duck && abs(p.v) < 42 && dx > 38 && dx < 84 && abs(o.y - p.y + 40) < 44)
+          scene.reach = true;
+      } else if (o.kind === 'machine' || o.kind === 'enemy') {
+        const q = Z.pose(o, m.time);
+        if (abs(q.y - p.y) > 167 || abs(q.x - p.x) > 230) continue;
+        if (o.name === 'vac') scene.scared = true;
+        if (p.idle < 3.5) scene.look = clamp(((q.x - p.x) * p.face) / 90, -1, 1);
+      }
+    }
+    if (scene.boss && m.level.world === 6 && m.time - boss.start < 0.42) scene.scared = true;
+    return scene;
   }
   function paint(b, m, cam, W, H, t, dt, fx, reduce, ghost) {
     const { c, box, line, oval, text } = b,
@@ -380,14 +509,16 @@
       half = cam.width * 0.5,
       left = cam.x - half,
       right = cam.x + half;
-    Z.background(b, w, W, H, cam.x, cam.y, t, reduce, m.level.id % 4);
+    Z.background(b, w, W, H, cam.x, cam.y, t, reduce, m.level.id % 4, p.finish ? 0 : p.vx);
     c.save();
     c.translate(W / 2, H / 2);
     c.scale(scale, scale);
     c.translate(-cam.x, -cam.y);
+    Z.drawScenery(b, map, left, right, t, reduce);
     if (w === 0 && left < 500) Z.sofa(b, -94, -12, 1.3);
     for (const r of map.rails)
       if (!r.locked && r.left < right + 50 && r.right > left - 50) {
+        if (Z.landscapeRail(b, r, map, left, right, t, reduce)) continue;
         if (w === 0 && r.landmark && r.kind === 'high') {
           const top = Z.point(r, r.len / 2);
           Z.sofa(b, top.x, top.y + 181, 2.22);
@@ -400,12 +531,21 @@
           }
         }
       }
-    for (const { x, y, w, h, kind, gone } of map.boxes)
-      if (!gone && x < right + 100 && x > left - 100) {
-        box(x, y, w, h, 5, kind === 'gate' ? red : '#d78549', ink, 4);
+    Z.thresholds(b, map, left, right);
+    for (const obstacle of map.boxes) {
+      const { x, y, w, h, kind, gone } = obstacle;
+      if (!gone && x < right + 12 && x + w > left - 12) {
+        if (kind === 'gate') {
+          if (obstacle.scene && Z.panorama(obstacle.scene.name).naturalWidth) continue;
+          rollGate(b, obstacle, p.passage === obstacle, t, reduce);
+          continue;
+        }
+        box(x, y, w, h, 5, '#d78549', ink, 4);
         line([x + 5, y + 6, x + w - 5, y + h - 6], milk, 4);
         line([x + w - 5, y + 6, x + 5, y + h - 6], milk, 4);
       }
+    }
+    if (map.branch) Z.drawJunction(b, map.branch, left, right);
     for (const o of map.marks)
       if (o.x > left - 150 && o.x < right + 150) {
         const tw = o.label.length * 10 + 30;
@@ -416,14 +556,14 @@
     // A closed bonus tunnel has neither visible prizes nor contact surfaces.
     for (const o of map.items)
       if (o.kind !== 'secret' && o.x < right + 320 && o.x + (o.size || 0) > left - 320) {
-        if (o.lane === 'bonus' && map.bonus.locked) continue;
+        if (o.branchRail?.locked || (o.lane === 'bonus' && map.bonus.locked)) continue;
         if (
           o.lane === 'low' &&
           (o.kind === 'y' || o.kind === 'p') &&
           (p.y < o.y - 108 || abs(o.x - p.x) > 345)
         )
           continue;
-        things(b, m, o, t);
+        things(b, m, o, t, reduce);
       }
     for (const o of map.items)
       if (o.kind === 'secret' && abs(o.x - cam.x) < half + 200 && (abs(o.x - p.x) > 345 || p.y < o.y - 130))
@@ -482,25 +622,24 @@
           skin: 2,
         },
         t,
-        1.15,
+        1.53,
       );
       c.globalAlpha = 1;
     }
-    if (p.rail) {
+    const scene = surroundings(m, reduce, W < H);
+    if (p.rail || m.shield) {
       c.save();
       c.translate(p.x, p.y);
-      c.rotate(p.angle);
-      oval(0, 1, 32, 6, '#060c25aa');
+      c.rotate(p.rail ? Math.atan2(p.ty, p.tx) : p.angle);
+      if (p.rail) oval(0, 1, scene.size * (p.curl > 0.55 ? 16 : 24), 5.5, '#060c25ac');
+      if (m.shield) {
+        const r = 38 * scene.size;
+        oval(0, -r * 0.61, r * 1.12, r, '#ffe03b12', gold, 2.3);
+        oval(r * 1.12 * cos(t * 5), -r * 0.61 + r * sin(t * 5), 4, 4, milk, gold, 2);
+      }
       c.restore();
     }
     fx.draw(b, p, t, dt, reduce);
-    if (p.safe && sin(t * 33) < 0) c.globalAlpha = 0.55;
-    Z.ted(b, p, t, 1.22, m.skin);
-    if (m.shield) {
-      oval(p.x, p.y - 27, 51, 47, '#ffe03b19', gold, 2.6);
-      oval(p.x + 51 * cos(t * 5), p.y - 27 + 47 * sin(t * 5), 5, 5, milk, gold, 2);
-    }
-    c.globalAlpha = 1;
     for (const r of map.rails)
       if (r.tube && !r.locked && r.left < right && r.right > left) {
         c.beginPath();
@@ -515,20 +654,23 @@
           line([q.x, q.y, q.x, q.y - 69], '#95ffff88', n % 10 ? 4 : 14);
         }
       }
+    if (p.safe && !p.hurt && !reduce && sin(t * 25) < 0) c.globalAlpha = 0.8;
+    Z.ted(b, p, t, scene.size, m.skin, scene);
+    c.globalAlpha = 1;
     if (p.charge) {
       box(p.x - 35, p.y - 81, 70, 10, 4, ink);
       box(p.x - 34, p.y - 80, 68 * p.charge, 8, 4, mint);
     }
     c.restore();
-    if (!reduce && (p.zoom || abs(p.v) > 1200))
+    if (!reduce && !p.finish && (p.zoom || abs(p.v) > 1200))
       for (let i = 0; i < 22; i++) {
         const X = W * (1 - ((t * 1.7 + i * 0.37) % 1)),
           Y = (H * ((i * 197) % 83)) / 83;
-        if (Y < H * 0.28 || Y > H * 0.79)
+        if ((Y < H * 0.28 || Y > H * 0.79) && abs(Y - (H / 2 + (p.y - cam.y) * scale)) > 95 * scale)
           line([X, Y, X + W * 0.09, Y], p.zoom ? '#65fff9aa' : '#ffffff44', 2);
       }
   }
-  function film(b, W, H, t, end, skin, reduced) {
+  function film(b, W, H, t, end, skin, reduced, outfit) {
     const { c, box, oval, text, line } = b;
     Z.background(b, 0, W, H, 0, 0, t, reduced);
     box(0, 0, W, H, 0, '#090d3480');
@@ -578,15 +720,17 @@
         face: end && sin(a) > 0 ? -1 : 1,
         angle: 0,
         rail: true,
-        idle: end ? (t < 3 ? 0 : 11) : t < 2.4 ? 11 : t < 2.8 ? 8 : 0,
+        idle: end ? (t < 3 ? 0 : 9 + (t - 3) * 1.6) : t < 2.4 ? 13 : t < 2.8 ? 8 : 0,
         steps: t * 116,
         look: t < 3.5 ? -1 : 1,
-        bigEyes: true,
+        bigEyes: !end && t > 2.8,
         skin,
         charge: !end && t > 3,
       },
       t,
       2.64,
+      skin,
+      { outfit, reduced },
     );
     c.restore();
     if (!end && t > 4.2) {
@@ -605,22 +749,56 @@
         5,
       );
   }
-  function titleRun(b, t, skin, reduced) {
+  function titleRun(b, t, skin, reduced, outfit) {
     const { c, box, line } = b;
     c.clearRect(0, 0, 1152, 648);
-    if (reduced) return;
-    const u = (t + 0.25) % 5.8;
-    if (u < 1.68) {
-      const x = -115 + u * 870,
-        y = 159 - x * 0.15 - 17 * sin(u * 6);
+    const u = reduced ? 1.22 : t % 6.75;
+    const brake = clamp((u - 0.62) / 0.29, 0, 1);
+    const out = max(0, u - 5.71);
+    const v = 1280 * (1 - brake) + min(1490, out * 2600);
+    const x = -128 + min(u, 0.62) * 1280 + 185.6 * brake * (2 - brake) + 1300 * out * out,
+      y = 611;
+    if (v > 70 && x < 1450) {
       for (let i = 0; i < 8; i++) {
-        const dx = 65 + i * 22,
-          dy = i * 6 - 42;
-        line([x - dx - 94, y + dy + 13, x - dx, y + dy], i % 2 ? mint : gold, 3 + (i % 3));
-        box(x - dx - 126, y + dy + 17, 7, 7, 0, milk);
+        const dx = 80 + i * 22,
+          dy = i * 9 - 79;
+        line([x - dx - 94, y + dy + 4, x - dx, y + dy], i % 2 ? mint : gold, 3 + (i % 3));
+        box(x - dx - 126, y + dy + 8, 7, 7, 0, milk);
       }
-      Z.ted(b, { x, y, v: 1400, steps: t * 1050, rail: true, angle: -0.15, face: 1 }, t, 1.9, skin);
     }
+    if (u > 0.62 && u < 1.19)
+      for (let j = 0; j < 9; j++) {
+        const a = (u - 0.62) / 0.57;
+        b.oval(
+          820 - a * (110 + j * 14),
+          y - 8 - sin(a * PI) * (j * 6),
+          12 * (1 - a),
+          9 * (1 - a),
+          '#fff8d7ad',
+        );
+      }
+    b.oval(x, y + 1, 113, 11, '#070d29ba');
+    Z.ted(
+      b,
+      {
+        x,
+        y,
+        v,
+        steps: x + 128,
+        rail: true,
+        angle: 0,
+        face: 1,
+        gait: (x + 128) / 218,
+        brake: brake > 0 && brake < 1,
+        look: u < 0.9 ? 1 : 0,
+        idle: u < 1.94 || out ? 0 : 3.58 + (u - 1.94),
+      },
+      reduced ? 0 : t,
+      2.9,
+      skin,
+      { outfit, reduced },
+    );
+    if (reduced) return;
     for (let i = 0; i < 10; i++) {
       const x = 52 + 59 * i,
         y = 133 - i * 9 + 23 * sin(i * 4);

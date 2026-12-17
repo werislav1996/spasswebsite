@@ -50,7 +50,7 @@ test('Milk delivery, traffic density, destination changes and a reserved alterna
  for(let i=0;i<1200&&v.phase!=='wait';i++){r.time+=1/30;g.updateTraffic(1/30)}
  assert.equal(v.stop,'stop-dairy-2')
 });
-test('All 12 regional vehicles survive two restores with distinct IDs and a clear trailer',()=>{
+test('All 14 vehicles in the expanded fleet survive two restores with distinct IDs and a clear trailer',()=>{
  for(const m of MC.models.slice(21)){
    const g=world(),s=g.s,c=s.cars.find(q=>q.type===m.id&&!q.traffic);
    assert.ok(L.clear(s,c),m.name);

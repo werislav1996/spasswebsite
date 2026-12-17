@@ -2,6 +2,12 @@
 
 Für das Titelbild und die Kulissen kam das integrierte Bildwerkzeug Imagegen zum Einsatz. Die Bilddateien wurden anschliessend lokal mit Sharp in WebP kodiert. Das Spiel lädt sie ohne Bilddienst und ohne Build-Schritt. Die Laufzeitfiguren verwenden die Originalfotos aus `../assets/cast/`. Ihre Körper, Pfoten, Ausrüstung und Posen entstehen im Canvas.
 
+## Teds Körper im Spiel
+
+Die Wachkatze aus [TEDOOM](../tedoom/art.js) dient als Vorlage für den breiten Rumpf, die gestreiften Vorderläufe, die Krallen, den aufgerichteten Schwanz und das rote Halsband mit Glocke. Der Suchanker in der Vorlage ist `k==='cat'` in `creature`. Donkey Ted zeichnet diese Teile lokal in [art.js](art.js) mit `tedBody`, `tedForeleg` und `tedTail`. Das Gesicht stammt weiterhin aus [ted.webp](../assets/cast/ted.webp). TEDOOM wird beim Spielstart nicht geladen.
+
+`tedPose` führt die Wurfpfote mit der verbleibenden Zeit `g.ted.next` vom Boden über die Schulter zum Abwurfpunkt. Der Punkt entspricht dem Start des Wurfobjekts in `tedTick` bei 35 Spielpixeln in Wurfrichtung und 35 Pixeln über dem Träger. So bleiben Ankündigung, Ausholen und Abwurf auch während Laras Verlangsamung synchron. Schwanz, Pfoten, Blick und Glocke bewegen sich mit der Spielzeit und halten in der Pause an.
+
 ## Katalog
 
 Die Referenzen waren in dieser Reihenfolge `ted.webp`, `martin.webp`, `lara.webp` und `diana.webp` aus `assets/cast/`. Die Ausgaben liegen in `assets/thumbnails/donkey-ted.webp` mit 1600 × 900 Pixeln und `assets/thumbnails/720/donkey-ted.webp` mit 720 × 405 Pixeln.

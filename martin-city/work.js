@@ -81,6 +81,10 @@ root.installWork=function(MC){
  function complete(g,w){
    const s=g.s,j=jobs[w.id],pay=Math.round((w.side?440:j.pay)*w.quality/100);
    s.cash+=pay;
+   if(w.side){
+     const key='service'+w.id;
+     s.assets.best[key]=Math.min(s.assets.best[key]??Infinity,Math.max(1,Math.ceil(s.time-(w.at??s.time))))
+   }
    if(!w.side&&!s.assets.regional.includes(w.id))s.assets.regional.push(w.id);
    g.say(w.side?'lara':j.who,w.side?'Sauber erledigt. Das Geld ist unterwegs.':j.end);
    g.emit('mission');stop(g,title(w)+' · +'+pay+' CHF')

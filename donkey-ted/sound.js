@@ -10,6 +10,7 @@ DT.audio=(()=>{
     [152,46,"triangle",[0,3,7,11,14,11,7,3,-2,2,5,9,12,9,5,2],90]
   ];
   const effects={
+    grip:[425,241,.09],transfer:[660,1320,.16],launch:[322,958,.19],edge:[983,742,.08],flag:[518,1036,.28],
     jump:[280,780,.15],climb:[164,240,.052],throw:[550,104,.2],hit:[210,41,.36],
     roll:[162,70,.09],bounce:[141,405,.19],boss:[107,56,.44],warn:[702,540,.12],
     clang:[1450,540,.21],break:[137,52,.15],near:[770,1120,.14],switch:[398,795,.18],
@@ -42,7 +43,7 @@ DT.audio=(()=>{
   function play(id){
     const a=effects[id];if(!ctx||!a)return;
     voice(...a,["hit","boss","break"].includes(id)?"sawtooth":"triangle",id==="climb"?.09:.26);
-    if(id in DT.powers||id==="win")voice(a[1],a[1]*1.5,.19,"sine",.16,.1);
+    if(id in DT.powers||["win","transfer","flag"].includes(id))voice(a[1],a[1]*1.5,.19,"sine",.16,.1);
     if(["hit","break","boss","throw"].includes(id))hiss(id==="throw"?2900:440,.32,.28);
   }
   function music(g){

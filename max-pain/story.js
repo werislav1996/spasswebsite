@@ -229,6 +229,181 @@ window.Pain = {};
     lines,
     act: acts[i >> 2],
   }));
+  // Spur 4 ist vor Ort auffindbar. Der Abgleich mit einer zweiten Karte
+  // entschlüsselt eine Alternative, eine Abkürzung oder eine Belohnung.
+  const cases = [
+    [
+      'ted',
+      3.65,
+      3.46,
+      'Ted befragen',
+      'Ted|Ich habe von sieben bis halb acht geschlafen. Dann musste ich dringend wieder ins Bett.',
+      5,
+      'Auf Teds Pfote klebt blaues Wachs. Die Plombe lag schon offen, als er kam.',
+      'Hauswart|Hast du den Kater gesehen?',
+      'Kühlbund|Nur seine Quittung. Er verlangt Nachtzulage.',
+    ],
+    [
+      'ticket',
+      -10,
+      7,
+      'Parkschein lesen',
+      'Schranke B2. Einfahrt 07.38 Uhr. Ausfahrt 07.36 Uhr. Jemand drehte die Uhr zurück.',
+      0,
+      'Zwei Reifenprofile, ein Kennzeichen. Die Schranke akzeptiert den Code des zweiten Wagens.',
+      'Fahrer|Das Licht geht gleich aus.',
+      'Rückbank|Warte, bis er zwischen den Säulen steht.',
+    ],
+    [
+      'grill',
+      -6,
+      10,
+      'Küche untersuchen',
+      'Am Grill hing Bon 441. Vier Burger, einmal ohne Gurke. Abholung am Gleis vier.',
+      1,
+      'Bon 441 wurde zweimal gedruckt. Der Koch lässt mich durch den Hof verschwinden.',
+      'Kellner|Tisch vier hat reklamiert.',
+      'Kurier|Dann leg ihn um. Den Tisch.',
+    ],
+    [
+      'clock',
+      7,
+      8,
+      'Abfahrtsuhr prüfen',
+      'Die Bahnhofsuhr ging zwei Minuten nach. Genau wie die Schranke in der Garage.',
+      0,
+      'Der Aufdruck auf dem Billett verrät die Linie des Kuriers. Der Schaffner öffnet den Seitenausstieg.',
+      'Kurier|Ich nehme den ersten Wagen.',
+      'Begleiter|Die Notbremse ist hinten rechts.',
+    ],
+    [
+      'key',
+      -6,
+      10,
+      'Schlüsselbrett prüfen',
+      'Schlüssel 307 fehlte. Am Haken hing der Generalschlüssel des Zimmermädchens.',
+      0,
+      'Der Eintrag passt zum Schlüssel. Der Personalaufzug fährt direkt zur Dachterrasse.',
+      'Concierge|307 hat keinen Balkon.',
+      'Portier|Auf der Rechnung schon. Ganz links.',
+    ],
+    [
+      'radio',
+      -8,
+      9,
+      'Monitorfunk abhören',
+      'Unter dem Bass zählte jemand rückwärts. Auf Schlag vier wurden die Kameras blind.',
+      0,
+      'Der Bass ist ein Taktgeber. Ich kann den Funkspruch vom Mischpult trennen.',
+      'Türsteher|Wer steht auf der Liste?',
+      'DJ|Nur ein Kater. Der kommt ohne Schuhe.',
+    ],
+    [
+      'camera',
+      9,
+      24,
+      'Kamera auswerten',
+      'Das Band zeigte Diana um 07.38 Uhr. Sie hielt den Lieferwagen auf, damit Ted entkam.',
+      0,
+      'Diana hat für Ted gelogen. Im Handschuhfach liegt ihr Abschiedsgeschenk.',
+      'Fahrer|Der blaue Wagen gehört ihr.',
+      'Beifahrer|Kein Kratzer im Lack. Sonst bringt sie uns um.',
+    ],
+    [
+      'mirror',
+      -8,
+      10,
+      'Spiegel betrachten',
+      'Im Spiegel war ich satt. Ich erkannte mich kaum wieder.',
+      0,
+      'Der Wecker läuft rückwärts. Ich kann die Schatten einfach stehen lassen.',
+      'Schatten|Wie spät ist es?',
+      'Echo|Immer noch gestern.',
+    ],
+    [
+      'scanner',
+      4,
+      47,
+      'Rote Fracht scannen',
+      'Auf dem Band lag meine Bestellung. In Feld 17 stand «Beweisstück».',
+      0,
+      'Feld 17 stimmt mit dem Frachtbrief überein. Die Werkswache räumt den Liefergang.',
+      'Vorarbeiter|Was ist mit den roten Kisten?',
+      'Staplerfahrer|Für die Revision. Finger weg.',
+    ],
+    [
+      'pc',
+      -8,
+      17,
+      'E-Mails lesen',
+      'Lara|Drei Rechnungen mit derselben Prüfsumme. Die Originale liegen auf dem Kopierer.',
+      0,
+      'Lara findet im Mailkopf den Zugang zum Lift. Er fährt auch unter Beschuss.',
+      'Revision|Die Frau hat die Kopien.',
+      'Sicherheit|Dann kündige dem Kopierer.',
+    ],
+    [
+      'pc',
+      8,
+      18,
+      'Protokoll lesen',
+      'Kanal 7. Die Antenne braucht drei Sekunden für eine Übertragung, mit Signatur nur eine.',
+      0,
+      'Dianas Funkspruch enthält die Signatur. Eine Sekunde auf dem Dach genügt.',
+      'Direktor|Ihr habt die Listen verbrannt?',
+      'Sekretär|Wir haben das Feuer zur Genehmigung vorgelegt.',
+    ],
+    [
+      'fuse',
+      -9,
+      23,
+      'Hilfssicherung ziehen',
+      'Auf der Sicherung stand «Wachdienst». Dahinter roch es nach Kartoffeln.',
+      1,
+      'Beide Stromkreise sind offen. Die Wachmaschine hält an. Der Weg zu Ted ist frei.',
+      'Direktor|Sichert die Küche!',
+      'Wache|Der Vorsitzende hat sich auf den Schlüssel gesetzt.',
+    ],
+  ];
+  for (const [i, c] of chapters.entries()) {
+    const [kind, x, z, title, text, pair, reveal, ...chat] = cases[i];
+    c.lead = { kind, x, z: -z, title, text, pair, reveal, chat };
+    c.cards = [...c.goals, c.secret, title];
+    c.notes = [...c.lines.slice(3, 7), text];
+  }
+  chapters[0].cards.push('Wachsspur sichern');
+  chapters[0].notes.push('Vier blaue Pfotenabdrücke führten vom Fenster weg. Keiner zum Kühlschrank.');
+  // Recorded messages use the original subtitles verbatim.
+  const recordings = { 0: 1, 5: 1, 7: 1, 10: 0, 11: 0 };
+  const interludes = {
+    0: [
+      ['martin', 'Der Regen fiel auf Zürich wie die letzten Reste meiner Hoffnung.'],
+      ['martin', 'Im Kühlschrank war nichts. Nicht einmal die Gurke wollte mit mir reden.'],
+      ['ted', 'Ted schlief. Er schlief immer dann, wenn die Wahrheit unbequem wurde.'],
+    ],
+    6: [
+      ['diana', 'Diana|Du wolltest wissen, warum ich da war. Schau dir die Uhr auf dem Foto an.'],
+      [
+        'ted',
+        '07.38 Uhr. Ted hatte mich vier Minuten vor dem Frühstück gerettet. Wovor, wusste ich noch nicht.',
+      ],
+      [
+        'martin',
+        'Eine Dose war ein Schlüssel. Eine Freundin war eine Verdächtige. Es war Montag. Natürlich war es Montag.',
+      ],
+    ],
+    9: [
+      ['lara', 'Lara|Siehst du die drei Unterschriften? Dieselbe Pfote. Sogar der Senffleck ist identisch.'],
+      [
+        'diana',
+        'Diana|Die da oben haben seine Pfote kopiert. Ich habe ihm geholfen, das Original zu stehlen.',
+      ],
+      [
+        'martin',
+        'Von allen miesen Tricks in dieser Stadt war das der mieseste. Sie hatten den Kater zum Sündenbock gemacht.',
+      ],
+    ],
+  };
   const ending = [
     'Martin|Wo ist er?',
     'Ted|Was?',
@@ -241,6 +416,8 @@ window.Pain = {};
     'Ted|Die Pommes habe allerdings ich gegessen.',
   ];
   Object.assign(Pain, {
+    interludes,
+    recordings,
     acts,
     chapters,
     ending,

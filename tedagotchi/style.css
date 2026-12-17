@@ -528,6 +528,7 @@ button.primary,
   width: 100%;
 }
 #warning {
+  pointer-events: none;
   position: fixed;
   bottom: 8px;
   max-width: 96vw;
@@ -1109,6 +1110,58 @@ body.reduced * {
     400 clamp(30px, 11cqw, 45px)/0.94 Pixel,
     monospace;
 }
+.profile.named strong {
+  font: 750 clamp(12px, 4cqw, 16px)/1.15 'Segoe UI', sans-serif;
+}
+#health {
+  width: 100%;
+  justify-content: space-between;
+  border: 1px solid #b3cfb6;
+  background: #e8f1d8;
+  color: #16473d;
+  border-radius: 10px;
+  padding: 5px 9px;
+  min-height: 42px;
+  font-size: clamp(12px, 3.7cqw, 15px);
+  margin-top: 12px;
+}
+#health svg {
+  width: 16px;
+  vertical-align: middle;
+}
+#health.aid {
+  border-color: #c96e41;
+  background: #ffe1bf;
+  color: #76290c;
+}
+#health.selected {
+  outline: 3px solid #f2ad21;
+}
+#health + #note {
+  margin-top: 9px;
+}
+@media (max-width: 810px), (max-height: 620px) {
+  #health {
+    min-height: 37px;
+    margin-top: 7px;
+  }
+  #health + #note {
+    margin: 6px 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 420px) {
+  #paper {
+    padding-block: 7px;
+  }
+  #meters {
+    padding-top: 4px;
+    margin-top: 4px;
+    row-gap: 4px;
+  }
+  .menu {
+    margin-top: 7px;
+  }
+}
 .profile #stage {
   display: block;
   font:
@@ -1240,8 +1293,8 @@ ul.meals {
 }
 @media (max-aspect-ratio: 1/1), (max-width: 810px) and (min-height: 600px) {
   #device {
-    width: min(91vw, calc((100dvh - 405px) * 0.84), 510px);
-    min-width: min(78vw, 289px);
+    width: min(91vw, calc((100dvh - 477px) * 0.84), 510px);
+    min-width: min(78vw, 265px);
   }
   .profile img {
     width: 52px;
@@ -1253,13 +1306,13 @@ ul.meals {
 }
 @media (max-height: 795px) and (max-aspect-ratio: 1/1) {
   #device {
-    width: min(93vw, calc((100dvh - 396px) * 0.84));
+    width: min(93vw, calc((100dvh - 441px) * 0.84));
     min-width: min(67vw, 219px);
   }
 }
 @media (max-height: 666px) and (max-aspect-ratio: 1/1) {
   #device {
-    width: min(83vw, calc((100dvh - 350px) * 0.84));
+    width: min(83vw, calc((100dvh - 398px) * 0.84));
     min-width: 195px;
   }
 }

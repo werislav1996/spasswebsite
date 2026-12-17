@@ -16,6 +16,7 @@ root.installCalls=function(MC){
    ['Knusperstreik','lara',1060,'Schalte die drei Relais im Industriepark von Hand um. Der Lieferschein verrät die Reihenfolge.'],
    ['Das zweite Kennzeichen','diana',1450,'Nimm die Musterkiste am Güterbahnhof. Wechsle im Schutz eines Hofes oder ausser Sicht den Wagen und entkomme zum Club.']
  ].map(([title,who,pay,line],id)=>({id,title,who,pay,line,group:Math.floor(id/2)}));
+ jobs.push(...MC.Errands.jobs);
  const circuit=[pt(2000,1880,'Start am Kai'),pt(2800,1880,'Hafen'),pt(2800,1120,'Hotel'),pt(2000,1120,'Werkstatt'),pt(2000,1880,'Ziel')];
  const cats=[pt(523,982,'Kiosk'),pt(1072,1001,'Lofts'),pt(856,1208,'Hof')];
  const relays=[pt(6800,360,'A'),pt(7290,360,'B'),pt(7850,360,'C')];
@@ -29,42 +30,52 @@ root.installCalls=function(MC){
    if(!a)return true;
    return !s.oldTown&&!s.outing&&!s.job&&!s.work&&!s.contract&&!s.tour&&!s.night?.active&&!s.passenger&&!s.bag&&
      ['free','pickup','cab','meet'].includes(s.mission.phase)&&Number.isInteger(a.id)&&!!jobs[a.id]&&
-     Number.isInteger(a.part)&&a.part>=0&&a.part<=maxPart[a.id]&&
+     Number.isInteger(a.part)&&a.part>=0&&(a.id<10?a.part<=maxPart[a.id]:MC.Errands.valid(s,a))&&
      ['start','at','last','progress','temp','quality','bestTime'].every(k=>Number.isFinite(a[k]))&&
      (types[a.id]==null||byID(s,a.loan)?.type===types[a.id])&&
      (!a.part||![3,9].includes(a.id)||!!byID(s,a.car))&&
      (a.id!==8||['CAB','BCA','ACB'].includes(a.code))
  }
  function available(s){
-   return s.mode==='playing'&&!s.call&&!s.oldTown&&!s.travelGoal&&!s.night.active&&!s.work&&!s.job&&!s.contract&&
+   return s.mode==='playing'&&!s.boat&&!s.call&&!s.oldTown&&!s.travelGoal&&!s.night.active&&!s.work&&!s.job&&!s.contract&&
      !s.outing&&!s.tour&&!s.passenger&&!s.bag&&!s.scene&&!s.stunt&&!s.vault&&!s.serviceStop&&!s.wanted&&
      !s.criminals.some(v=>!v.encounter)&&['free','pickup','cab','meet'].includes(s.mission.phase)
  }
  function start(g,id){
    const s=g.s,j=jobs[id];if(!j||!available(s))return false;
    const a=s.assets.cityLife,rep=a.rep[j.group],v=id===1?byID(s,'fleet-31'):id===5?byID(s,'park-7'):null;
+   const missing=MC.Errands.missing(s,j);
+   if(missing!=null){g.msg(models[missing].name+' fehlt · aus der Altstadt holen oder Reparatur abwarten.');return false}
    if(v&&(!v.active||v.town)){g.msg('Auftragswagen muss zurück in die Stadt.');return false}
    MC.Encounters.clear(g);s.pin=null;
    s.call={id,part:0,loan:v?.id,start:s.time,at:s.time,last:s.time,progress:0,temp:-18,quality:100,
      code:['CAB','BCA','ACB'][a.runs[id]%3],bestTime:22+clamp(rep,0,4)};
+   if(id>=10)MC.Errands.init(s,s.call);
    g.emit('ring');g.say(j.who,j.line);g.save();return true
  }
  function abort(g,persist=true,reason='Anruf beendet'){
    const s=g.s;if(!s.call)return;
    s.call=null;g.msg(reason);if(persist)g.save()
  }
+ function bonus(s,j){
+   const a=s.assets.cityLife;
+   return Math.max(0,a.rep[j.group])*25+(s.assets.homes.includes('burger')&&j.group===0?150:0)+
+     ([13,14,21].includes(j.id)?Math.min(s.assets.career.regulars,5)*40:0)
+ }
  function finish(g){
    const s=g.s,a=s.call,j=jobs[a.id],life=s.assets.cityLife;
-   const bonus=Math.max(0,life.rep[j.group])*25+(s.assets.homes.includes('burger')&&j.group===0?150:0);
+   const extra=bonus(s,j);
    const time=Math.max(.1,Math.round((s.time-(a.id===3?a.at:a.start))*10)/10);
    const key='call'+a.id;
    s.assets.best[key]=Math.min(time,s.assets.best[key]??Infinity);
-   life.runs[a.id]++;MC.Life.favour(s,j.group);
-   if(j.group===4)MC.Life.favour(s,3,-1);
-   if(j.group===3)MC.Life.favour(s,4,-1);
-   s.stats.jobs++;s.cash+=j.pay+bonus;s.call=null;
-   g.emit('payout');g.msg(j.title+' · +'+(j.pay+bonus)+' CHF · '+time+' s');
-   g.say(j.who,['Der letzte Burger war zum Mitnehmen. Ted hat das wörtlich genommen.','Die Rechnung geht an den Club. Die Quittung an den See.','Du hast nichts gesehen. Ausser den Bonus.','Miau. Die Organisation dementiert ihre Existenz.','Der Pfotenbund wird das gar nicht knusprig finden.'][j.group]);
+   life.runs[a.id]++;
+   const group=a.id===18&&a.choice===1?0:j.group;
+   MC.Life.reward(s,group,a.id);
+   MC.Career.complete(s,j,a.choice);
+   MC.Life.news(s,'Martin beendet «'+j.title+'». '+MC.Life.groups[group]+' zahlt.');
+   s.stats.jobs++;s.cash+=j.pay+extra;s.call=null;
+   g.emit('payout');g.msg(j.title+' · +'+(j.pay+extra)+' CHF · '+time+' s');
+   g.say(j.who,(j.end||['Der letzte Burger war zum Mitnehmen. Ted hat das wörtlich genommen.','Die Rechnung geht an den Club. Die Quittung an den See.','Du hast nichts gesehen. Ausser den Bonus.','Miau. Die Organisation dementiert ihre Existenz.','Der Pfotenbund wird das gar nicht knusprig finden.'][j.group])+(a.id===18?' Zuschlag für '+MC.Life.groups[group]+'.':a.id===29?(a.choice?' Samtkorb!':' Karton!'):''));
    g.save()
  }
  function courier(s){
@@ -79,6 +90,7 @@ root.installCalls=function(MC){
  }
  function target(g){
    const s=g.s,a=s.call,n=a.part;
+   if(a.id>=10)return MC.Errands.target(g);
    if(a.loan&&s.player.inCar!==a.loan){
      const v=byID(s,a.loan);return pt(v.x,v.y,models[v.type].name)
    }
@@ -100,6 +112,7 @@ root.installCalls=function(MC){
  const near=(s,p,r=80)=>distance(s.player,p)<r;
  function task(g){
    const s=g.s,a=s.call,n=a.part;
+   if(a.id>=10)return MC.Errands.task(g);
    if(a.loan&&s.player.inCar!==a.loan)return 'Leihwagen holen · '+models[types[a.id]].name;
    switch(a.id){
      case 0:return n===3?'Heiss ans Hafenwerk · '+Math.ceil(27-s.time+a.at)+' s':'Zu Fuss am Grill · '+n+'/3 · '+pan(s,a)+' % (60–90)';
@@ -116,6 +129,7 @@ root.installCalls=function(MC){
  }
  function label(g){
    const s=g.s,a=s.call,c=g.currentCar();if(!a||s.scene)return '';
+   if(a.id>=10)return MC.Errands.label(g);
    const n=a.part,here=near(s,target(g));
    switch(a.id){
      case 0:return n<3?!c&&here?'Wenden · '+(pan(s,a)>=60&&pan(s,a)<=90?'JETZT':'warten'):'' : '';
@@ -131,6 +145,7 @@ root.installCalls=function(MC){
  function act(g){
    const s=g.s,k=label(g);if(!k)return false;
    const a=s.call;
+   if(a.id>=10)return MC.Errands.act(g,finish);
    switch(a.id){
      case 0:
        if(pan(s,a)<60||pan(s,a)>90){g.msg('Aussen schwarz, innen gefroren. Noch mal!');return true}
@@ -146,18 +161,20 @@ root.installCalls=function(MC){
    g.emit('item');g.save();return true
  }
  function horn(g){
-   const s=g.s,a=s.call;if(a?.id!==2||!near(s,loc('club'),115))return;
+   const s=g.s,a=s.call;if(a?.id>=10)return MC.Errands.horn(g,finish,why=>abort(g,true,why));
+   if(a?.id!==2||!near(s,loc('club'),115))return;
    const beat=Math.floor((s.time-a.at)/1.4);
    if(!onBeat(s,a)||a.beat===beat){g.msg('Neben dem Takt');return}
    a.beat=beat;if(++a.part>=4)finish(g);else g.emit('bass')
  }
  function impact(g,amount){
-   const a=g.s.call;if(a?.id===1&&a.part)a.quality=Math.max(0,a.quality-amount)
+   const a=g.s.call;if(a?.id===1&&a.part||(a?.fragile||a?.quiet)&&a.car===g.s.player.inCar)a.quality=Math.max(0,a.quality-amount)
  }
  function step(g){
    const s=g.s,a=s.call,c=g.currentCar(),n=a.part;
    const dt=clamp(s.time-a.last,0,.15);a.last=s.time;
    const fail=why=>abort(g,true,why+' · neu anrufen');
+   if(a.id>=10)return MC.Errands.step(g,dt,finish,fail);
    if(a.loan&&!byID(s,a.loan)?.active){fail('Leihwagen kaputt');return}
    switch(a.id){
      case 0:
@@ -208,6 +225,7 @@ root.installCalls=function(MC){
  }
  function draw(ctx,view,g){
    const s=g.s,a=s.call;if(!a)return;
+   if(a.id>=10)return MC.Errands.draw(ctx,view,g);
    const badge=MC.Night.badge;
    if(a.id===0&&a.part<3){
      const p=loc('market');badge(ctx,{x:p.x,y:p.y-72},'60–90 %   /   '+pan(s,a)+' %',pan(s,a)>=60&&pan(s,a)<=90?'#7bffae':'#ffcf75')
@@ -226,6 +244,6 @@ root.installCalls=function(MC){
    if(a.id===8)for(const v of relays)badge(ctx,{x:v.x,y:v.y-26},'ϟ '+v.label);
    if(a.id===9&&!a.part)MC.Night.box(ctx,target(g))
  }
- return {jobs,available,valid,start,step,label,task,target,act,draw,abort,horn,impact,ghost,cats,relays}
+ return {jobs,bonus,available,valid,start,step,label,task,target,act,draw,abort,horn,impact,ghost,cats,relays}
 }
 })(typeof window==='undefined'?module.exports:window);

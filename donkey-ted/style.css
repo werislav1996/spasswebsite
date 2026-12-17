@@ -170,3 +170,8 @@ dialog button:hover:not(:disabled){background:#141f4c;border-color:var(--cyan);c
   .hud{font-size:16px}
   .extras{gap:5vw}
 }
+#action.atTop{top:68px;bottom:auto}
+@media(max-height:540px) and (orientation:landscape){
+  #action.atTop{top:42px}
+  #action{bottom:23px}
+}

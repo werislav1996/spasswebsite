@@ -7,15 +7,29 @@
     red = '#ff516f',
     milk = '#fff6da';
   const pictures = {};
-  for (const id of ['martin', 'diana', 'lara', 'ted', 'worlds0', 'worlds1']) {
+  for (const id of ['gesichter', 'fell', 'martin', 'diana', 'lara', 'ted', 'worlds0', 'worlds1']) {
     const img = (pictures[id] = new Image());
-    img.src = id.startsWith('worlds') ? id + '.webp' : '../assets/cast/' + id + '.webp';
+    const cast = ['martin', 'diana', 'lara', 'ted'].includes(id);
+    img.src = (cast ? '../assets/cast/' : '') + id + '.webp';
   }
+  // Prepare the small joint textures once. The picture elements remain usable on file://.
+  function panorama(name) {
+    if (!pictures[name]) {
+      const image = (pictures[name] = new Image());
+      image.src = name + '.webp';
+    }
+    return pictures[name];
+  }
+  Z.panorama = panorama;
+  Promise.allSettled([pictures.gesichter.decode(), pictures.fell.decode()]).then(Z.prepareTed);
   function face(b, id, x, y, w) {
     const img = pictures[id];
-    if (img.naturalWidth) b.c.drawImage(img, x - w / 2, y - w / 2, w, w * (id === 'diana' ? 1.24 : 1));
+    if (img.naturalWidth) {
+      const h = w * (id === 'ted' ? img.naturalHeight / img.naturalWidth : id === 'diana' ? 1.24 : 1);
+      b.c.drawImage(img, x - w / 2, y - h / 2, w, h);
+    }
   }
-  function background(b, w, W, H, x, y, t, reduce, act = 1) {
+  function background(b, w, W, H, x, y, t, reduce, act = 1, vx = 0) {
     const { c, box, oval, line, poly, text, fill } = b,
       theme = Z.worlds[w],
       img = pictures['worlds' + (w >> 2)];
@@ -168,13 +182,17 @@
       for (let i = 0; i < (w === 3 ? 96 : 24); i++) {
         const u = W / k,
           xx = (((i * 213.22 - x * 0.52 + t * 17) % u) + u) % u;
-        oval(
-          xx,
-          (i * 157 + (w === 3 ? 65 : 13) * t) % 640,
-          1 + (i % 3) * 0.5,
-          1 + (i % 3) * 0.5,
-          '#ffffffaa',
-        );
+        if (i % 4 === 0 && abs(vx) > 870) {
+          const yy = (i * 157 + t * 13) % 640;
+          line([xx, yy, xx + vx * 0.022, yy], '#c5f8ff72', 1.5);
+        } else
+          oval(
+            xx,
+            (i * 157 + (w === 3 ? 65 : 13) * t) % 640,
+            1 + (i % 3) * 0.5,
+            1 + (i % 3) * 0.5,
+            '#ffffffaa',
+          );
       }
     c.restore();
   }
@@ -251,7 +269,25 @@
         }
       }
     }
-    const size = r.mat === 'cable' ? 16 : 29;
+    const organic = !belt && !r.tube && !['loop', 'wall', 'moving', 'bonus'].includes(r.kind);
+    const textile = organic && theme.mat === 'carpet',
+      roof = organic && theme.mat === 'cable';
+    const size = textile || roof ? 37 : r.mat === 'cable' ? 16 : 29;
+    // Tie long ledges into the room, viaduct or trestle behind them.
+    if (organic && r.kind === 'high') {
+      for (let s = 85; s < r.len; s += 305) {
+        const p = Z.point(r, s);
+        const y = p.y + 14;
+        if (theme.mat === 'rubber' || theme.mat === 'belt') {
+          line([p.x - 119, y, p.x, y + 200, p.x + 119, y], ink, 17);
+          line([p.x - 119, y, p.x, y + 200, p.x + 119, y], theme.far, 10);
+        } else if (roof || textile) {
+          b.box(p.x - 28, y, 56, -y + 164, 6, roof ? '#604053' : '#703451', ink, 6);
+          b.box(p.x - 18, y, 10, -y + 154, 4, '#f8b66477');
+          b.box(p.x - 44, y, 88, 42, 9, roof ? '#a66647' : '#b55451', ink, 4);
+        }
+      }
+    }
     c.beginPath();
     for (let i = 0; i < points.length; i++) {
       const e = r.edges[min(i, r.edges.length - 1)];
@@ -259,17 +295,35 @@
     }
     fill(null, ink, size + 9);
     fill(null, theme.far, size + 1);
-    fill(null, top, size - 4);
-    fill(null, theme.sky, size - 10);
+    fill(null, textile ? '#ffc26d' : roof ? '#ffbc76' : top, size - 4);
+    fill(null, textile ? '#9e294e' : roof ? '#ae483f' : theme.sky, size - 10);
     c.lineCap = 'butt';
-    c.setLineDash(belt ? [18, 18] : r.kind === 'high' ? [26, 6, 5, 6] : [13, 13]);
+    c.setLineDash(
+      belt ? [18, 18] : textile ? [8, 6] : roof ? [27, 5] : r.kind === 'high' ? [26, 6, 5, 6] : [13, 13],
+    );
     c.lineDashOffset = belt ? -t * 154 : 0;
-    fill(null, top, size - 12);
+    fill(null, textile ? '#ffbd6d' : roof ? '#e66b46' : top, textile ? 3 : roof ? 18 : size - 12);
     c.setLineDash([]);
     c.lineCap = 'round';
     c.beginPath();
     for (const [x, y] of points) c.lineTo(x, y);
     fill(null, '#fff6d7', 3.5);
+    if (textile || roof) {
+      for (let s = 20; s < r.len; s += roof ? 32 : 86) {
+        const q = Z.point(r, s);
+        c.save();
+        c.translate(q.x, q.y);
+        c.rotate(Math.atan2(q.ty, q.tx));
+        if (roof) {
+          line([-13, 8, 10, 8, 15, 27], '#ffd597', 2);
+          line([-15, 10, -10, 30, 14, 30], '#742d37', 3);
+        } else {
+          b.poly([-11, 18, 0, 7, 11, 18, 0, 29], '#ef8754', '#ffd680', 2);
+          b.oval(0, 18, 4, 4, '#71244c');
+        }
+        c.restore();
+      }
+    }
     if (r.drive || r.kind === 'bonus') {
       for (let s = 80; s < r.len - 40; s += 185) {
         const q = Z.point(r, s);

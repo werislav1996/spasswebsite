@@ -4,6 +4,7 @@
   // Distance from the section start for take-off, held distance, then
   // short-hop distance or target rolling speed for the alternative lift.
   const detours = [
+    [755, 8, 45],
     [740, 36, 35],
     [590, 78, 59],
     [610, 147, 0, 685],
@@ -13,8 +14,18 @@
     [640, 137, 45],
     [515, 171, 45],
     [480, 30, 45],
+    [420, 16, 45],
+    [420, 105, 45],
+    [420, 175, 45],
+    [450, 105, 45],
   ];
   function steering(m, style) {
+    const chosen = typeof style === 'string' ? style : null;
+    if (chosen) style = 1;
+    const rollLane = style === 6,
+      starLine = style === 7;
+    if (rollLane) style = 0;
+    if (starLine) style = 3;
     const detour = Array.isArray(style) ? style : null;
     if (detour) style = 2;
     const { map, p } = m,
@@ -24,6 +35,20 @@
     if (!s) return k;
     const d = x - s.x;
     switch (s.type) {
+      case 'Y': {
+        const route = chosen || ['22', '00', '11', '11'][style] || '11';
+        const { x: start, turn, split } = map.branch;
+        const first = x < start,
+          gap = (first ? start : turn) - x;
+        const a = first ? 1 : +route[0],
+          b = first ? +route[0] : +route[1];
+        if (gap > 140 && gap < 520) {
+          k.down = b > a;
+          k.jump = b < a;
+        }
+        if (x > split && b === 2) k.down = x < map.branch.end - 250;
+        break;
+      }
       case 'K':
         k.down = style === 0 && d < 700;
         k.dash = style === 1 && d > 345 && d < 530;
@@ -76,6 +101,16 @@
     }
     if (style === 5 && m.p.rail && !['L', 'K', 'X', 'b'].includes(s.type) && !k.down && d > 100 && d < 280)
       k.jump = true;
+    if (rollLane && ['split', 'roll'].includes(s.action)) k.down = true;
+    if (starLine) {
+      if (s.action === 'stars' && s.type !== 'S') k.jump = s.type === 'J' ? d > 195 && d < 900 : d < 730;
+      // Stay low when the next jump starts directly after a wall descent.
+      if (
+        s.type === 'W' &&
+        map.sections.some((a) => a.x === s.end && a.action === 'stars' && 'DG'.includes(a.type))
+      )
+        k.down = d < 420;
+    }
     if (detour) {
       const [start, hold, hop, lift] = detour;
       if ('JR'.includes(s.type)) k.jump = d > start && d < start + hold;

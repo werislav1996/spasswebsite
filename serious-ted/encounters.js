@@ -1,0 +1,427 @@
+'use strict';
+(() => {
+  // A section ends when its last action and all scheduled reinforcements are finished.
+  // A group may overlap the preceding one only with an explicit threshold or timer.
+  const group = (title, n, ids, formation = 'line', trigger = 'clear', value = 0) => ({
+    kind: 'army',
+    title,
+    n,
+    ids,
+    formation,
+    trigger,
+    value,
+  });
+  const boss = (id) => ({ kind: 'boss', title: ST.types[id].name, id });
+  const job = (kind, title, x, z, extra = {}) => ({ kind, title, x, z, ...extra });
+  const portal = (x, z) => job('portal', 'E · Portal versiegeln', x, z);
+  const generator = (x, z) => job('generator', 'Generator zerschiessen', x, z, { hp: 330 });
+  const switchAt = (title, x, z) => job('switch', 'E · ' + title, x, z);
+  const ride = () => job('ride', 'Auf den Lift springen · E', 0, 29);
+  const scripts = [
+    [
+      [
+        group('Gemüse auf dem Dorfplatz', 15, [0, 0, 2, 3]),
+        job('bait', 'Den einen Lebenspunkt holen', -7, -32),
+        group('Ein Punkt. Ein Hinterhalt.', 33, [3, 9, 0], 'ring'),
+      ],
+      [
+        job('position', 'Der Kuhglocke folgen', 0, 16),
+        group('Alpabzug', 68, [0, 0, 22, 5, 9]),
+        group('Zweite Herde', 32, [22, 3, 1], 'sides', 'remaining', 14),
+      ],
+      [
+        group('Landefähre abfangen', 35, [1, 2, 3, 5]),
+        switchAt('Funkgerät einschalten', 7, -32),
+        job('position', 'Zur scheinbar sicheren Fähre', 0, -48),
+        group('Die Fähre war der Köder', 102, [0, 0, 3, 9, 22], 'portals'),
+      ],
+    ],
+    [
+      [
+        group('Schluchtwache', 26, [0, 1, 6, 3]),
+        job('key', 'Steinschlüssel bergen', -9, -33),
+        group('Hinter der Fallwand', 42, [8, 3, 7], 'sides'),
+      ],
+      [
+        switchAt('Schleuse entriegeln', 0, 0),
+        group('Wasser marsch', 38, [6, 0, 1], 'portals'),
+        group('Gegenstrom', 28, [8, 3, 0], 'rear', 'time', 5),
+      ],
+      [group('Hofstaat', 48, [0, 0, 7, 23]), boss(18)],
+    ],
+    [
+      [
+        group('Die Sandfront', 120, [0, 23, 11, 23, 10]),
+        group('Grabwächter', 22, [1, 6, 13], 'sides', 'remaining', 24),
+      ],
+      [
+        job('key', 'Laras Sonnensiegel finden', 7, -34),
+        switchAt('Grabkammer öffnen', -6, 28),
+        group('Fluch der Gräten', 75, [23, 23, 12, 11], 'ring'),
+      ],
+      [generator(0, -31), group('Sarkophage brechen auf', 37, [23, 10, 13], 'portals'), boss(25)],
+    ],
+    [
+      [group('Mittagsgeschäft', 46, [2, 9, 4, 9]), group('Zum Mitnehmen', 22, [14, 7, 2], 'sides', 'time', 6)],
+      [job('guard', 'E · Martin aus dem Kühlraum holen', 0, 0), group('Nachschlag', 26, [2, 9, 15], 'rear')],
+      [switchAt('Grill anwerfen', 0, 26), group('Automatischer Lieferservice', 64, [9, 2, 28, 4], 'portals'), boss(19)],
+    ],
+    [
+      [group('Talabfahrt', 45, [8, 6, 10, 22]), switchAt('Seilbahn starten', 6, -35)],
+      [ride(), group('Eisbrecher', 36, [10, 12, 13, 16], 'sides')],
+      [
+        job('position', 'Gipfelpass erreichen', 0, 5),
+        group('Der Berg bricht auf', 212, [8, 22, 23, 3, 10]),
+        group('Lawine der letzten Schicht', 58, [6, 8, 22], 'sides', 'remaining', 28),
+        portal(0, -43),
+      ],
+    ],
+    [
+      [group('Über die Stromschnellen', 52, [11, 5, 12, 16]), switchAt('Erste Schleuse', 7, -36)],
+      [
+        switchAt('Zweite Schleuse', -8, 30),
+        group('Steinuhr läuft rückwärts', 100, [5, 11, 23, 28], 'ring'),
+        switchAt('Dritte Schleuse', 0, -37),
+      ],
+      [group('Motten im Staubfilter', 34, [4, 15, 16]), boss(20)],
+    ],
+    [
+      [group('Werkschutz', 66, [7, 3, 15, 14]), generator(-7, -32), group('Spätschicht', 41, [17, 3, 28], 'sides')],
+      [
+        switchAt('Abfüllmaschine starten', 0, 30),
+        job('escape', 'Raus aus der Presse', 0, -49, { seconds: 14 }),
+        generator(0, -55),
+      ],
+      [group('Zwei offene Flanken', 104, [24, 3, 15, 16, 17], 'portals'), portal(-9, -34), portal(9, -34), boss(26)],
+    ],
+    [
+      [
+        group('Enterkommando', 80, [13, 14, 12, 24]),
+        switchAt('Schwerkraft senken', 0, -34),
+        group('Schwerelose Legion', 62, [24, 6, 14, 23], 'rear'),
+      ],
+      [ride(), generator(7, -37), group('Reaktorverteidigung', 116, [3, 24, 17, 16, 12], 'portals')],
+      [
+        boss(21),
+        job('position', 'Zur Rettungskapsel', 0, -44),
+        group('Das Schiff atmet', 120, [3, 9, 28, 23, 24], 'sides'),
+        boss(27),
+      ],
+    ],
+  ];
+  function coreDistance(g, p, v, max) {
+    const a = g.task;
+    if (a?.kind !== 'generator' || a.hp <= 0) return max;
+    const x = a.x - p.x,
+      y = a.y - p.y,
+      z = a.z - p.z,
+      t = x * v.x + y * v.y + z * v.z;
+    return t > 0 && t < max && Math.hypot(x - t * v.x, y - t * v.y, z - t * v.z) < 2.12 ? t : max;
+  }
+  function damageCore(g, n) {
+    const a = g.task;
+    if (a?.kind !== 'generator' || a.hp <= 0) return;
+    a.hp -= n;
+    g.p.hit = 0.13;
+    g.emit('impact', a, 0x52ffff);
+    if (a.hp <= 0) {
+      a.done = true;
+      g.emit('boom', a, 10);
+    }
+  }
+  function enlist(g, n, ids, formation) {
+    g.reserves.push({ n, ids, formation, placed: 0 });
+    deploy(g);
+  }
+  function deploy(g) {
+    const c = g.map.centres[g.area];
+    while (g.reserves.length && g.enemies.length < g.limit) {
+      const q = g.reserves[0],
+        i = q.placed,
+        id = q.ids[i % q.ids.length];
+      const s = i % 2 ? 1 : -1;
+      let x, z;
+      for (let retry = 0; retry < 48; retry++) {
+        const u = g.rand() - 0.5,
+          v = g.rand() - 0.5;
+        if (q.formation === 'ring' || retry > 28) {
+          const angle = i * 2.4 + u * 3;
+          x = c.x + Math.sin(angle) * c.w * 0.39;
+          z = c.z + Math.cos(angle) * c.d * 0.39;
+        } else if (q.formation === 'portals') {
+          x = c.x + s * c.w * 0.31 + u * 12;
+          z = c.z - c.d * 0.31 + v * 12;
+        } else if (q.formation === 'sides') {
+          x = c.x + s * (c.w * 0.42 + u * 9);
+          z = c.z + v * c.d * 0.65;
+        } else {
+          x = c.x + u * c.w * 0.67;
+          z = c.z + (q.formation === 'rear' ? 1 : -1) * (c.d * 0.39 + v * 13);
+        }
+        if (g.map.legal(x, z, 1.5, g.cleared) && ST.dist(g.p, { x, z }) > 16) break;
+      }
+      const e = ST.spawn(g, id, x, z);
+      if (!e) break;
+      if (i % 17 === 12 && g.id > 0) {
+        e.elite = true;
+        e.max = e.hp = Math.ceil(e.hp * 1.42);
+      }
+      if (++q.placed >= q.n) g.reserves.shift();
+    }
+  }
+  function encounter(g) {
+    const a = g.script[g.cursor++],
+      c = g.map.centres[g.area];
+    g.stageTime = g.time;
+    g.task = null;
+    g.formation = null;
+    g.title = a.title;
+    if (a.kind === 'army' || a.kind === 'boss') {
+      g.wave++;
+      g.round++;
+      g.fighting = true;
+      if (g.id === 4 && g.area === 2 && g.wave === 1) {
+        g.mountainOpen = g.world;
+        g.emit('boom', { x: c.x, y: 6, z: c.z - 58 }, 18);
+      }
+      g.formation = a.formation;
+      if (a.kind === 'boss') {
+        g.title = {
+          18: 'Krone treffen',
+          19: 'Über den Ring springen',
+          20: 'Dem Sog entkommen',
+          21: 'Zielkreise meiden',
+          25: 'Dem Sandkreuz ausweichen',
+          26: 'Feuerbefehl unterbrechen',
+          27: 'Das Herz treffen',
+        }[a.id];
+        ST.spawn(g, a.id, c.x, c.z - 23);
+        g.say('boss', true);
+        g.pending.push({ when: g.time + 3.7, who: 'lara', text: a.title + ' · ' + ST.types[a.id].info });
+      } else {
+        if (a.formation === 'portals') g.emit('gate');
+        enlist(g, a.n, a.ids, a.formation);
+      }
+      for (const item of g.map.items)
+        if (item.k === 10 && item.slot === undefined && Math.abs(c.z - item.z) < 55) item.taken = false;
+      g.emit('wave', g.wave);
+      return;
+    }
+    g.fighting = false;
+    g.task = { ...a, x: c.x + a.x, z: c.z + a.z };
+    const t = g.task;
+    t.y = g.map.height(t.x, t.z) + 1.9;
+    if (t.kind === 'ride') t.y = g.map.platforms[0].h + 1;
+    if (t.kind === 'escape') {
+      t.deadline = g.time + t.seconds;
+      t.next = 0;
+      enlist(g, 14, [3, 28, 12], 'sides');
+      g.radio('diana', 'Die Presse fällt! Durch die Mitte, dann sofort aus dem roten Kreis!');
+    }
+    if (t.kind === 'bait') g.radio('martin', 'Eine einzige Kalorie. Was soll da schon passieren?');
+  }
+  function pressTime(task, index) {
+    return task.deadline - (12 - index * 1.8);
+  }
+  function taskTick(g, input, dt) {
+    const t = g.task,
+      p = g.p,
+      d = ST.dist(p, t),
+      near = d < 4.2;
+    if (t.kind === 'generator') return;
+    if (t.kind === 'position' || t.kind === 'key' || t.kind === 'bait' || t.kind === 'escape') {
+      if (d < 2.9) {
+        if (t.kind === 'bait') {
+          p.hp = Math.min(200, p.hp + 1);
+          g.notice = '+1 LP';
+          g.toast = 2;
+        }
+        if (t.kind === 'key') {
+          g.keys++;
+          g.radio('lara', 'Passt! Den Mechanismus findest du beim goldenen Signal.');
+        }
+        t.done = true;
+        g.emit('pickup', 0);
+      } else if (t.kind === 'escape') {
+        if (g.time >= t.deadline) {
+          g.status = 'lost';
+          return;
+        }
+        // Each press closes once, in the same order as its animated piston.
+        const row = t.crushed ?? 0;
+        if (row < 7 && g.time >= pressTime(t, row)) {
+          t.crushed = row + 1;
+          const z = t.z + 79 - row * 12;
+          g.emit('boom', { x: t.x, y: 1, z }, 6);
+          if (Math.abs(p.z - z) < 3 && Math.abs(p.x - t.x) < 9.5) ST.hurt(g, 48, { x: t.x, z });
+          for (const e of g.enemies)
+            if (!e.t.fly && Math.abs(e.z - z) < 3 && Math.abs(e.x - t.x) < 9.5) ST.hit(g, e, 480);
+        }
+        if ((t.next -= dt) <= 0) {
+          t.next = 0.68;
+          for (let j = -2; j <= 2; j++)
+            g.marks.push({ x: t.x + j * 6, z: t.z + (80 * (t.deadline - g.time)) / t.seconds, r: 4.5, t: 0.85 });
+        }
+      }
+    } else if (t.kind === 'ride') {
+      const lift = g.map.platforms[0];
+      if (!t.started && input.use && near && p.y >= lift.h + 1.6) {
+        t.started = true;
+        lift.active = true;
+        g.radio('diana', 'Festhalten! Die Flieger haben keine gültigen Billette.');
+        enlist(g, 12, [6, 14], 'sides');
+      }
+      if (t.started) {
+        const aboard = Math.abs(p.x - lift.x) < 4.55 && Math.abs(p.z - lift.z) < 4.55 && p.y >= lift.h + 1.5;
+        if (!aboard) {
+          t.title = 'Zurück auf die Plattform';
+          const ground = g.map.height(lift.x, lift.z, true);
+          lift.h = Math.max(ground + 0.7, lift.h - 3 * dt);
+          t.y = lift.h + 1;
+          return;
+        }
+        t.title = 'Fahrt sichern';
+        const dz = Math.max(-dt * 6, lift.end - lift.z);
+        lift.z += dz;
+        p.z += dz;
+        t.z = lift.z;
+        const y = 1 + 5 * Math.sin((Math.PI * (lift.start - lift.z)) / (lift.start - lift.end));
+        const next = Math.min(lift.h + dt * 3, y);
+        p.y += next - lift.h;
+        lift.h = next;
+        t.y = next + 1;
+        if (lift.z <= lift.end) {
+          lift.active = false;
+          t.done = true;
+          lift.h = 0.08;
+        }
+      }
+    } else if (t.kind === 'guard') {
+      if (!t.started && input.use && near) {
+        t.started = true;
+        t.hp = 160;
+        t.until = g.time + 19;
+        t.next = g.time + 8;
+        g.radio('martin', 'Neunzehn Sekunden, dann ist mein Burger aufgetaut. Deck mich!');
+        enlist(g, 24, [9, 2, 9], 'sides');
+      }
+      if (t.started) {
+        if (g.time >= t.next) {
+          t.next = Infinity;
+          enlist(g, 24, [9, 9, 2], 'ring');
+        }
+        if (t.hp <= 0) g.status = 'lost';
+        else if (g.time >= t.until) {
+          t.done = true;
+          g.radio('martin', 'Burger warm, Martin ganz. Danke, General.');
+        }
+      }
+    } else if (input.use && near) {
+      t.done = true;
+      g.emit('gate');
+      if (t.kind === 'switch') {
+        g.map.activated[g.area] = g.world;
+        if (g.id === 1 || g.id === 5) p.power[g.id === 1 ? 7 : 6] = 6;
+        if (g.id === 2) {
+          for (let j = g.map.blocks.length - 1; j >= 0; j--) if (g.map.blocks[j].coffin) g.map.blocks.splice(j, 1);
+          g.flow = ST.field(g);
+        }
+        if (g.id === 2) g.radio('lara', 'Die Särge gehen auf. Die Inschrift sagte «Ablaufdatum», nicht «Todestag».');
+      }
+      if (g.id === 7) {
+        g.gravity = 0.34;
+        g.radio('lara', 'Ein Drittel Schwerkraft. Denk an die Landung!');
+      }
+      if (g.id === 6 && g.area === 1) g.radio('ted', 'Martin, ich glaube, deine Versicherung zahlt das nicht.');
+      if (t.kind === 'portal') g.emit('boom', t, 9);
+    }
+  }
+  function beginSection(g) {
+    g.script = scripts[g.id][g.area];
+    g.cursor = 0;
+    g.task = null;
+    g.reserves = [];
+    g.bridge = false;
+    encounter(g);
+  }
+  function direct(g, input, dt) {
+    if (g.cleared > g.area) {
+      if (g.area === 2) return;
+      const link = g.map.links[g.area];
+      if (!g.bridge && g.p.z < link.z + 6) {
+        g.bridge = true;
+        if ([1, 4, 5, 7].includes(g.id) && g.area === 0) {
+          g.radio('lara', 'Über der Brücke! Sie kommen von beiden Seiten.');
+          for (const s of [-1, 1])
+            for (let j = 0; j < 5; j++) ST.spawn(g, 6, link.x + s * (8 + j * 3), link.z - 23 - j);
+        }
+      }
+      const c = g.map.centres[g.area + 1];
+      if (g.p.z <= c.z + c.d / 2 - 2 && !g.enemies.length) ST.enter(g, g.area + 1);
+      return;
+    }
+    deploy(g);
+    if (g.task) {
+      taskTick(g, input, dt);
+      if (!g.task.done || g.status !== 'play') return;
+      if (g.task.kind === 'guard') g.protectedMartin = true;
+      if (g.enemies.length || g.reserves.length) {
+        g.title = 'Restliche Angreifer ausschalten';
+        g.fighting = true;
+      }
+      g.task = null;
+    }
+    const next = g.script[g.cursor];
+    if (next?.trigger === 'time' && g.time - g.stageTime < next.value) return;
+    const quiet = !g.enemies.length && !g.reserves.length;
+    if (
+      !quiet &&
+      !(next?.trigger === 'remaining' && !g.reserves.length && g.enemies.length <= next.value) &&
+      !(next?.trigger === 'time' && g.time - g.stageTime >= next.value)
+    )
+      return;
+    if (next) {
+      if (next.kind === 'boss' && g.enemies.length) return;
+      encounter(g);
+    } else {
+      g.fighting = false;
+      g.cleared = g.area + 1;
+      g.formation = null;
+      g.bullets.length = g.marks.length = 0;
+      g.emit('gate');
+      g.dialogue();
+    }
+  }
+  function hint(g) {
+    const t = g.task;
+    if (!t) return g.title;
+    if (t.kind === 'generator') return t.title + ' · ' + Math.max(0, Math.ceil(t.hp / 3.3)) + ' %';
+    if (t.kind === 'guard' && t.started)
+      return 'Martin · ' + Math.ceil(t.hp) + ' LP · ' + Math.ceil(t.until - g.time) + ' s';
+    if (t.kind === 'escape') return t.title + ' · ' + Math.ceil(t.deadline - g.time) + ' s';
+    return t.title;
+  }
+  function help(g) {
+    const t = g.task;
+    if (g.mode === 'lab') return 'Q öffnet alle Waffen. E stellt eine neue Zielgruppe auf. Munition ist unbegrenzt.';
+    if (g.mode === 'rush') return 'Besiege alle sieben Bosse. Ziele auf die leuchtenden Schwachstellen.';
+    if (g.mode === 'survival')
+      return 'Jede fünfte Welle bringt einen Boss. Zwischen den Kämpfen bekommst du Nachschub.';
+    if (g.cleared === 3) return 'Betritt das goldene Signal am Ende des Gebiets und drücke E.';
+    if (g.cleared > g.area) return 'Das Energietor ist aus. Überquere die Brücke und beseitige ihre Wachen.';
+    if (!t)
+      return 'Bleib in Bewegung. F ruft Diana. Bei fünf oder weniger Gegnern zeigt der Pfeil zur nächsten Gefahr.';
+    return {
+      guard: 'Aktiviere Martins Sender mit E. Halte die Angreifer 19 Sekunden lang von ihm fern.',
+      escape: 'Erreiche die goldene Markierung vor Ablauf der Zeit. Lass dich nicht in die roten Kreise drängen.',
+      ride: 'Spring auf das leuchtende Deck. E setzt die Plattform in Bewegung. Sie wartet, falls du abspringst.',
+      generator: 'Ziele auf den rotierenden roten Kern und feuere, bis der Generator explodiert.',
+      key: 'Berühre das goldene Artefakt. Es entriegelt den nächsten Abschnitt.',
+      switch: 'Gehe zum türkisfarbenen Bedienpult und drücke E.',
+      portal: 'Stell dich in die violetten Ringe und drücke E.',
+      bait: 'Berühre das kleine rote Kreuz. Es wirkt auch bei voller Gesundheit.',
+      position: 'Erreiche den goldenen Lichtstrahl. Die Karte zeigt den Weg.',
+    }[t.kind];
+  }
+  Object.assign(ST, { pressTime, help, scripts, beginSection, direct, coreDistance, damageCore, hint });
+})();

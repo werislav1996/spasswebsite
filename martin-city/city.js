@@ -292,6 +292,7 @@ function draw(g,view,game,layer){
    for(const cross of corners){
      const {x,y}=cross;
      if(!visible(x,y,172))continue;
+     const dark=s.street?.id==='lights'&&s.street.staged&&!s.street.resolved&&s.street.x===x&&s.street.y===y;
      const light=signal(t,x,y);
      for(let i=0;i<4;i++)local(x,y,i*PI/2,()=>{
        const phase=i%2?light.horizontal:light.vertical;
@@ -303,7 +304,7 @@ function draw(g,view,game,layer){
        local(-85,-122,-i*PI/2,()=>{
          rect(-5,-10,16,34,'#12151a63');rect(-7,-15,14,31,'#9b9b83');rect(-6,-14,12,29,ink);
          const colors=['#fc6541','#ffc753','#74dfac'];
-         const active=phase==='go'?2:phase==='amber'?1:0;
+         const active=dark?(t%1<.55?1:-1):phase==='go'?2:phase==='amber'?1:0;
          for(let k=0;k<3;k++){
            const y=k*9-9;
            dot(0,y,4,k===active?colors[k]:'#343b40');

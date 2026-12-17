@@ -13,6 +13,10 @@
       edge = 0;
     const play = () => app.screen === 'play' && !app.g.demo;
     function reset() {
+      if (app.g) {
+        app.g.p.charge = 0;
+        app.g.p.altDown = false;
+      }
       keys.clear();
       touch.clear();
       x = y = edge = 0;
@@ -27,7 +31,7 @@
     }
     function look(dx, dy, mobile) {
       const p = app.g.p,
-        f = (mobile ? 0.0046 : 0.00245) * app.settings.sensitivity;
+        f = (mobile ? 0.0046 : 0.00245) * app.settings.sensitivity * (p.zoom ? 0.28 : 1);
       p.yaw += dx * f;
       p.pitch = clamp(p.pitch - dy * f, -1.43, 1.43);
     }
@@ -135,14 +139,15 @@
       if (e.code === 'Escape') return app.back();
       if (e.code === 'Tab') {
         if (play()) app.net();
-        else if (app.screen === 'net') app.resume();
+        else if (app.screen === 'net') app.back();
         return;
       }
       if (!play()) return app.nav(e);
       keys.add(e.code);
       if (/^Digit/.test(e.code)) {
+        e.preventDefault();
         const n = (Number(e.code.slice(-1)) + 9) % 10;
-        ST.equip(app.g, n + (e.shiftKey ? 10 : 0));
+        ST.equip(app.g, n + (e.altKey ? 20 : e.shiftKey ? 10 : 0));
       }
       if (e.code === 'KeyQ') app.wheel();
       if (e.code === 'Space') flags.jump = true;

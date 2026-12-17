@@ -31,13 +31,16 @@
     menu = $('menu');
   const labels = { campaign: 'Kampagne', survival: 'Überleben', rush: 'Boss-Rush', lab: 'Waffenlabor' };
   const modes = [
-    ['play', 'Einzelspieler', 'single'],
-    ['flag', 'Kampagne', 'campaign'],
+    ['play', 'Kampagne', 'single'],
+    ['flag', 'Kapitelwahl', 'campaign'],
     ['skull', 'Überleben', 'survival'],
     ['boss', 'Boss-Rush', 'rush'],
     ['gun', 'Waffenlabor', 'lab'],
+    ['arsenal', 'Waffenarsenal', 'archive-3'],
+    ['scan', 'Gegnerdatenbank', 'archive-2'],
+    ['secret', 'Geheimnisse', 'archive-4'],
     ['trophy', 'Bestenlisten', 'scores'],
-    ['gear', 'Optionen', 'options'],
+    ['gear', 'Einstellungen', 'options'],
     ['back', 'Zurück zu Nassfutter Studios', 'back'],
   ];
   let selected = 0,
@@ -63,8 +66,21 @@
     idle = 0;
   }
   function event(k, ...args) {
+    if (k === 'found') {
+      const s = storage.read('finds', {});
+      s[args[0]] = [...new Set([...(s[args[0]] || []), args[1]])];
+      if (!storage.write('finds', s)) local = false;
+      return;
+    }
     if (k === 'save') {
-      local = storage.write('save', args[0]);
+      const save = args[0];
+      const rooms = save.rooms.flatMap((r, i) => (r[1] ? [i] : []));
+      if (rooms.length) {
+        const archive = storage.read('finds', {});
+        archive[save.id] = [...new Set([...(archive[save.id] || []), ...rooms])];
+        local = storage.write('finds', archive);
+      }
+      local = storage.write('save', save) && (!rooms.length || local);
       return;
     }
     audio.event(app.g, k, ...args);
@@ -117,6 +133,7 @@
   }
   function back() {
     if (app.screen === 'play') return pause();
+    if (app.screen === 'net' && !app.g) return home();
     if (['net', 'wheel'].includes(app.screen)) return pausedFromNet ? pause() : resume();
     if (app.screen === 'brief') return campaign();
     if (app.screen === 'options' && previous === 'pause') return pause();
@@ -125,7 +142,7 @@
   }
   function start(mode, id = 0, save = null, demo = false) {
     controls.reset();
-    app.g = ST.game({ mode, id, save, demo, emit: event, difficulty: settings.difficulty, limit: mobile ? 56 : 128 });
+    app.g = ST.game({ mode, id, save, demo, emit: event, difficulty: settings.difficulty, limit: mobile ? 64 : 200 });
     state('play');
     render.load(app.g);
     render.adapt(ratio);
@@ -170,26 +187,13 @@
       weapons[p.weapon].name +
       '</h3><div class="wheel">' +
       ids
-        .map((w, i) => {
-          const a = (2 * Math.PI * i) / ids.length;
-          return (
-            '<button aria-label="' +
-            w.name +
-            '" title="' +
-            w.name +
-            '" class="' +
-            (p.weapon === w.id ? 'on' : '') +
-            '" style="left:' +
-            (50 + 42 * Math.sin(a)) +
-            '%;top:' +
-            (50 - 42 * Math.cos(a)) +
-            '%" data-cmd="equip-' +
-            w.id +
-            '">' +
-            ST.gunIcon(w.id) +
-            '</button>'
-          );
-        })
+        .map((w) =>
+          button(
+            'equip-' + w.id,
+            ST.gunIcon(w.id) + '<small>' + ST.shortName(w.id) + '</small>',
+            p.weapon === w.id ? 'on' : '',
+          ),
+        )
         .join('') +
       '</div>' +
       backButton;
@@ -250,7 +254,7 @@
         [1, 'General'],
         [1.55, 'Neun Leben'],
       ]) +
-      '<p>WASD laufen · Maus zielen · Leertaste springen · Links feuern · Rechts verstärkter Schuss · 1–0 und Umschalt + 1–5 Waffen · Rad wechseln · Q Arsenal · E benutzen · F Luftschlag · Tab T.E.D.-NET · Esc Pause</p>' +
+      '<p>WASD laufen · Maus zielen · Leertaste springen · Links feuern · Rechts verstärkter Schuss · 1–0, Umschalt + 1–0 oder Alt + 1–6 Waffen · Rechts am Präzisionsgewehr zoomen · Kanone halten und loslassen · Rad wechseln · Q Arsenal · E benutzen · F Luftschlag · Tab T.E.D.-NET · Esc Pause</p>' +
       actions(backButton);
   }
   panel.addEventListener('input', (e) => {
@@ -269,7 +273,7 @@
     state('single');
     const save = storage.read('save', null);
     panel.innerHTML =
-      '<small>Operation Katzenkalypse</small><h2>Einzelspieler</h2><img class="portrait" src="../assets/cast/ted.webp" alt="General Ted">' +
+      '<small>Operation Katzenkalypse</small><h2>Kampagne</h2><img class="portrait" src="../assets/cast/ted.webp" alt="General Ted">' +
       '<p>General Ted wird aus dem Mittagsschlaf gerissen. Ausserirdische haben das gesamte Nassfutter der Erde gestohlen. Auch seinen persönlichen Vorrat. Ted erklärt ihnen den Krieg.</p>' +
       '<p>Martin übernimmt den Funk, Diana die Luftunterstützung und Lara die ausserirdische Technik. Ted übernimmt den Rest.</p>' +
       (save ? '<h3>Kontrollpunkt　' + pad(save.id + 1) + '　•　' + missions[save.id].areas[save.area] + '</h3>' : '') +
@@ -284,7 +288,7 @@
     state('campaign');
     const cleared = storage.read('victories', []);
     panel.innerHTML =
-      '<small>Einsatz wählen</small><h2>Kampagne</h2><div class="list">' +
+      '<small>Einsatz wählen</small><h2>Kapitelwahl</h2><div class="list">' +
       missions
         .map((m) => button('brief-' + m.id, pad(m.id + 1) + '　' + m.name + (cleared.includes(m.id) ? '　✓' : '')))
         .join('') +
@@ -309,10 +313,10 @@
       m.intro +
       '</p><h3>' +
       m.areas.join('　›　') +
-      '</h3><p>Überstehe drei Wellen pro Gebiet. Folge dem goldenen Signal zum nächsten Ziel. Untersuche Pfotensiegel mit E.</p>' +
+      '</h3><p>Folge dem goldenen Signal. E bedient Siegel und Maschinen. Rote Generatoren musst du zerschiessen. Q öffnet das Arsenal.</p>' +
       '<p>' +
       (mobile
-        ? 'Links laufen, rechts wischen. Waffe öffnet das Waffenrad. Das Flugzeug ruft Diana.'
+        ? 'Links laufen, rechts wischen. Waffe öffnet das Arsenal. Das Flugzeug ruft Diana.'
         : 'WASD laufen · Maus zielen · Links feuern · Rechts verstärken · Leertaste springen · F Luftschlag · Tab Karte') +
       '</p>' +
       (storage.read('save', null) ? '<p>Der Start ersetzt den bisherigen Kontrollpunkt.</p>' : '') +
@@ -348,7 +352,7 @@
       '<p>' +
       (won
         ? g.mode === 'rush'
-          ? 'Vier Bosse, vier leere Chefsessel.'
+          ? 'Sieben Bosse, sieben leere Chefsessel.'
           : g.map.m.outro
         : 'Ted braucht eine kurze Katzenwäsche.') +
       '</p>' +
@@ -414,7 +418,7 @@
   }
   function netPage() {
     const g = app.g,
-      m = g.map.m,
+      m = g?.map.m,
       items = page === 2 ? types : weapons;
     let content = '';
     if (page === 0)
@@ -427,6 +431,8 @@
         ST.objective(g) +
         '</h3><p>' +
         m.areas.join('　›　') +
+        '</p><p>' +
+        ST.help(g) +
         '</p>';
     if (page === 1) content = ST.mapView(g);
     if (page === 2 || page === 3) {
@@ -452,12 +458,36 @@
         '</small>';
       render.show(page === 2 ? 'enemy' : 'weapon', index);
     }
-    if (page === 4)
-      content =
-        g.map.rooms
-          .filter((r) => r.found)
-          .map((r) => '<h3>' + ST.secrets[r.id][1] + '</h3><p>' + ST.secrets[r.id][2] + '</p>')
-          .join('') || '<p>Finde geheime Räume hinter den Pfotensiegeln.</p>';
+    if (page === 4) {
+      if (g)
+        content =
+          g.map.rooms
+            .filter((r) => r.found)
+            .map((r) => '<h3>' + r.name + '</h3><p>' + r.report + '</p>')
+            .join('') || '<p>Untersuche die Seitenwände. Eine geprägte Pfote verrät den Eingang.</p>';
+      else {
+        const finds = storage.read('finds', {}),
+          save = storage.read('save', null);
+        content = missions
+          .map((m) => {
+            const seen = new Set(finds[m.id] || []);
+            if (save?.id === m.id)
+              save.rooms.forEach((r, j) => {
+                if (r[1]) seen.add(j);
+              });
+            return (
+              '<h3>' +
+              m.name +
+              '　' +
+              seen.size +
+              '/5</h3><p>' +
+              ST.finds[m.id].map((name, j) => (seen.has(j) ? name : '—')).join('　·　') +
+              '</p>'
+            );
+          })
+          .join('');
+      }
+    }
     if (page === 5) content = stats(g);
     if (page === 6)
       content =
@@ -479,7 +509,13 @@
         '</div>';
     panel.innerHTML =
       '<h2>T.E.D.-NET</h2><small>Taktisches Einsatz- und Dosen-Navigations-Erfassungs-Terminal</small><div class="tabs">' +
-      tabs.map((s, i) => button('tab-' + i, s, i === page ? 'on' : '')).join('') +
+      tabs
+        .map((s, i) =>
+          g || [2, 3, 4].includes(i)
+            ? button('tab-' + i, i === 4 && !g ? 'Geheimnisse' : s, i === page ? 'on' : '')
+            : '',
+        )
+        .join('') +
       '</div>' +
       content +
       actions(backButton);
@@ -530,12 +566,19 @@
       case 'home':
         home();
         break;
+      case 'archive':
+        pausedFromNet = false;
+        page = n;
+        index = 0;
+        state('net');
+        netPage();
+        break;
       case 'net':
         net();
         break;
       case 'tab':
         page = n;
-        index = page === 3 ? app.g.p.weapon : 0;
+        index = page === 3 && app.g ? app.g.p.weapon : 0;
         netPage();
         break;
       case 'prev':
@@ -625,7 +668,7 @@
       ST.hud(g, settings);
       if (g.status !== 'play') result();
       else if (g.demo && g.time > 29) home();
-      if (!settings.quality) {
+      {
         perfTime += elapsed;
         frames++;
         if (perfTime > 2) {
@@ -633,8 +676,10 @@
           let next = ratio;
           if (fps < 43) next = Math.max(0.63, ratio - 0.12);
           else if (fps > 57) next = Math.min(mobile ? 1 : 1.25, ratio + 0.06);
-          if (next !== ratio) render.adapt((ratio = next));
-          if (mobile) g.limit = ST.clamp(g.limit + (fps < 35 ? -8 : fps > 52 ? 4 : 0), 32, 72);
+          if (!settings.quality && next !== ratio) render.adapt((ratio = next));
+          g.limit = mobile
+            ? ST.clamp(g.limit + (fps < 35 ? -8 : fps > 52 ? 4 : 0), 32, 96)
+            : ST.clamp(g.limit + (fps < 37 ? -25 : fps > 54 ? 20 : 0), 100, 300);
           frames = perfTime = 0;
         }
       }

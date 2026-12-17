@@ -95,7 +95,7 @@
       const pen = surface.getContext('2d');
       pen.scale(512 / w, 512 / c.d);
       pen.translate(w / 2 - x, c.d / 2 - z);
-      for (const a of map.blocks.filter((a) => a.i === i)) {
+      for (const a of map.blocks.filter((a) => a.i === i && !a.owner)) {
         const left = a.x - a.w / 2,
           right = a.x + a.w / 2,
           front = a.z + a.d / 2,
@@ -121,6 +121,105 @@
         z,
         new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0.29, depthWrite: false }),
       ).rotation.x = -pi / 2;
+      // Each approach has its own skyline. The main sight lines stay clear.
+      if (id === 2) {
+        if (i === 1) {
+          // The playable hall is buried under a terraced mastaba with a central opening.
+          b.box(0x553528, x, 19, z, w + 8, 5, c.d - 7);
+          for (let j = 0; j < 8; j++) {
+            b.box(j === 6 ? brass : 0xc98e51, x, 22 + j * 2.3, z, w + 14 - j * 6, 2.4, c.d - 7 - j * 7);
+          }
+          for (const s of [-1, 1]) {
+            const jamb = x + s * 34;
+            b.box(0xb87b3d, jamb, 8.5, z + c.d / 2 - 5, 44, 17, 5);
+            for (let j = 0; j < 6; j++) {
+              const xx = x + s * (14 + j * 7);
+              b.gem(j % 2 ? brass : 0x356884, xx, 9, z + c.d / 2 - 2.32, 3.4, 10, 1.1);
+            }
+            for (const dz of [-42, 42]) {
+              const coffin = ST.batch();
+              coffin.box(0x243954, 0, 0, 0, 5, 9, 1.7);
+              for (let j = -2; j <= 2; j++) coffin.box(brass, 0, 1.5 * j, 0, 5.1, 0.43, 1.9);
+              coffin.gem(cyan, 0, 1.2, 1.05, 2, 2, 0.47);
+              animate(add(coffin.build(), x + s * 36, 4.5, z + dz), (o, t) => {
+                const open = map.activated[i];
+                o.position.y = 4.5 - (open == null ? 0 : Math.min(1, (t - open) * 0.85) * 9.6);
+              });
+            }
+          }
+          for (let j = -3; j <= 3; j++) {
+            b.box(0x925733, x, 16.5, z + j * 18, w, 2, 3);
+            for (const side of [-1, 1]) {
+              const u = x + side * (w / 2 - 1);
+              b.box(0x7c4a31, u, 9, z + j * 18, 2, 17, 9);
+              b.gem(brass, u - side * 1.5, 9, z + j * 18, 1, 7, 4);
+            }
+          }
+        }
+        for (const side of [-1, 1])
+          for (let j = -4; j <= 4; j++) {
+            const u = x + side * (w / 2 + 2),
+              v = z + j * 14;
+            b.tube(0xb67441, u, 8, v, 4, 16, 4);
+            b.tube(brass, u, 12, v, 4.22, 1, 4.22);
+            b.box(0x8a4722, u, 16, v, 6, 2, 14.2);
+          }
+      }
+      if (id === 5) {
+        for (const side of [-1, 1])
+          for (let j = 0; j < 7; j++) {
+            const xx = x + side * (w / 2 + 24 + j * 2.1);
+            b.tube(0x878760, xx, 1, z + j * 12 - 48, 6, 12 + (j % 3) * 6, 6, 0.28, 0, side * 0.43);
+            b.box(0x566337, xx, 4, z + j * 12 - 49, 8, 2, 8, 0.4);
+          }
+      }
+      if (id === 0 && i === 0) {
+        const barn = ST.batch();
+        for (const s of [-1, 1]) {
+          barn.box(0x963426, s * 10, 0, 0, 4, 19, 4);
+          barn.box(cream, s * 10, 5, 0, 4.2, 1.5, 4.2);
+        }
+        barn.box(0x8b3326, 0, 10, 0, 25, 4, 4);
+        add(barn.build(), map.links[0].x, 9, z - c.d / 2);
+        sign(map.links[0].x, 19, z - c.d / 2 + 2.1, 'MILCHZENTRALE', 19, '#992018');
+      }
+      if (id === 4 && i === 2) {
+        for (const side of [-1, 1]) {
+          const glacier = ST.batch();
+          glacier.rock(0x687c95, 0, 21, 0, 66, 74, 39);
+          glacier.rock(0xe0f8ff, 0, 44, 0, 56, 47, 38);
+          for (let j = 0; j < 9; j++) glacier.cone(0x89c6db, side * (j * 5 - 17), 13 + (j % 3) * 2, 16, 6, 18, 6, pi);
+          animate(add(glacier.build(), x, 0, z - 81), (o, t) => {
+            const age = map.split == null ? 0 : Math.min(1, (t - map.split) * 0.66);
+            o.position.x = x + side * (26 + age * 35);
+            o.position.y = -age * 8;
+          });
+        }
+      }
+      if (id === 4) {
+        for (const side of [-1, 1])
+          for (let j = -2; j <= 2; j++) {
+            const xx = x + side * (w / 2 + 32),
+              zz = z + j * 38;
+            b.rock(0x50616c, xx, 18, zz, 47, 68, 45);
+            b.rock(0xe2f3ff, xx, 39, zz, 43, 38, 38);
+          }
+      }
+      if (id === 6 && i === 1) {
+        for (let j = 0; j < 7; j++) {
+          const press = ST.batch();
+          press.box(metal, 0, 4, 0, 4, 9, 4);
+          press.box(0xa33d24, 0, -1, 0, 19, 3, 5);
+          for (let k = -4; k <= 4; k++) press.box(brass, k * 2, -1, 2.56, 0.8, 2.7, 0.1, 0, 0, 0.39);
+          animate(add(press.build(), x, 11, z + 30 - j * 12), (o, t) => {
+            const task = map.activeTask;
+            const delta = task?.kind === 'escape' ? map.clock - ST.pressTime(task, j) : Infinity;
+            const closed = ST.clamp(1 - Math.abs(delta) * 2.5, 0, 1);
+            const idle = 11 + Math.sin(t * 2 + j * 0.8) * 3;
+            o.position.y = idle + (2.58 - idle) * closed;
+          });
+        }
+      }
       if (id === 0) {
         // Swiss flags and the walking track between the two pastures.
         for (const s of [-1, 1]) {
@@ -260,6 +359,7 @@
       }
     }
     for (const a of map.blocks) {
+      if (a.owner) continue;
       if (id === 7) reactor(a.x, a.z, a.w, a.h);
       if (id === 6) vat(a.x, a.z, a.w, a.h);
     }

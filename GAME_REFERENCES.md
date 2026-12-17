@@ -1,0 +1,962 @@
+# Spielverzeichnis von Nassfutter Studios
+
+**Katalogstand vom 17. Dezember 2026** · [Katalog](index.html) · [Gestaltungsgrundsätze](GAME_DESIGN.md) · [Figuren](CHARACTERS.md) · [Assets und Technik](ASSET_GUIDE.md) · [Abnahme](QUALITY_CHECKLIST.md)
+
+## Bestand und Geltung
+
+Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** und **ein Extra**. Das sind 58 katalogisierte Spiele in sechs Kategorien und insgesamt 59 Karten. Massgeblich für Titel, Schreibweise, `data-game`, Kategorie, Cover und URL ist die Karte in `index.html`. IDs wie `ladder`, `teddy` und `martin` sind absichtlich kürzer als der Titel. Alte Namen bleiben über `data-alias` auffindbar. Browser-Titel, Szenarien und Kurzformen im Auftrag können abweichen, etwa «Operation Katzenkalypse», «Die Jagd nach der goldenen Dose» und «Flucht vor dem Staubsauger» als Teile der Katalogtitel. MEOWSWEEPER steht im Katalog unter Rätsel & Physik. Alle Titel der Vorgabe sind zugeordnet.
+
+| Status | Einordnung |
+| --- | --- |
+| Vorhanden und spielbar | Die in den sechs Katalogkategorien aufgeführten Spiele haben einen konkreten Einstieg und eine implementierte Spielschleife oder interaktive Handlung. Lokale Einstiege wurden über HTTP bis zur Startansicht geöffnet, CATGPT über die separate lokale Kopie. Keine vollständige Durchspiel- oder Live-Abnahme. |
+| Neu seit `7677bb4` | Die sieben neuen Katalogeinträge tragen unten die Kennzeichnung **Neu im Katalog**. Sie beschreibt den Vergleich mit dem vorherigen Commit. |
+| Geplant | Kein weiterer ausschliesslich geplanter eigenständiger Titel nachgewiesen. Entwürfe unter planung/ (lokal unter `planung/`) behandeln bestehende Spiele. Geplante Erweiterungen erst nach Implementierung unter «Bestand» führen. |
+| Referenz noch zu bestätigen | Unabhängig von der Spielbarkeit. Bei Diana’s Road Rage, Corporate Ladder, CATGPT und Ted rettet Weihnachten ist die Richtung ableitbar, ein konkretes Vorbild bleibt offen. Ted Wars hat mit Worms einen dokumentierten Bezug. Das Extra hat bewusst keine fremde Vorlage. |
+
+**Änderungen gegenüber `7677bb4`.** Hinzugekommen sind TED INVADERS, GOLD MEINER!, Crimson Ted, LEFT 4 TED, MIAULENNIUM, FELINE RIDER und TALKING TED. Alle 52 bisherigen Karten behalten ID und Ziel. «Ted Invaders» findet auch den bisherigen Namensträger TED ’EM UP. Die gespeicherten Favoriten und der Verlauf unterscheiden beide über ihre IDs.
+
+**Aktualisierte Spiele.** Donkey Ted, ZOOMIES, Moorhuhn: Ted Redemption, SERIOUS TED, MAX PAIN, TED ’EM UP, TEDOOM, Ted’s Pro Skater, Tedagotchi, Ted Wars, MARTIN & TED, Grand Ted Auto: Martin City und Super Martin. Die früheren Katalogstände und die Entwürfe unter `planung/` bleiben lokale Arbeitsunterlagen.
+
+**Abgrenzung.** Die Serie Call of Teddy umfasst genau **Zombies**, **Diana’s Revenge**, **Operation Overlord** und **Last Boarding**, alle mit `data-series="teddy"`. Terminal T.E.D. ist ein weiterer Einstieg innerhalb von Diana’s Revenge. Die [Modellvorschau](operation-overlord/ted-preview.html), Rex am Grat (lokal unter `planung/rex-am-grat.html`), Vergleichsansichten, Konzeptseiten und ZIP-Kopien zählen nicht als eigene Spiele. Die anderen Abenteuer der WG teilen Figuren und Orte. Aus ihnen entsteht keine zusätzliche technische Serienzuordnung.
+
+## So liest und pflegt man die Profile
+
+- Der Kopf jedes Katalogprofils enthält ID, exakten Einstieg, Katalogbild, Genre und Rendering. Der **Speicheranker** ist ein realer Schlüssel, ein Präfix oder der Name einer Datenbank zum Suchen. Er kann nur Einstellungen oder Rekorde betreffen. Einzelheiten und Migrationsregeln stehen im [Asset-Verzeichnis](ASSET_GUIDE.md).
+- **Bestand** beschreibt Code oder Spielanleitung. **Referenz** nennt zuerst den spielerischen Massstab und danach Epoche oder weitere Anregungen. **Gestaltungsziel** und **Erhalten und prüfen** sind Vorgaben für künftige Arbeiten, einschliesslich gewünschter Musik, Kameraführung und Menüs. Es sind keine Zusagen bereits umgesetzter Funktionen oder abgeschlossener Tests.
+- Das Dateiverzeichnis je Profil enthält lokale JS- und CSS-Dateien relativ zum angegebenen Spielordner. Weitere gemeinsame Skripte sind vom Repository-Stamm aus angegeben. Inline-Code in der HTML-Datei mitlesen. Die tatsächliche Ladereihenfolge ergibt sich aus HTML und Importen. Zusätzliche Projektdateien können Entwicklung, Direktstart oder Tests unterstützen.
+- Bei einem neuen Spiel Kategorie, Profil, Status und Zählung gemeinsam aktualisieren. Bestehende IDs und URLs auch bei Umbenennungen unverändert lassen. Immer eigene konkrete Level, Figuren, Animationen, Grafiken, Musik, Logos und Oberflächen entwickeln. Keine geschützten Originalassets fremder Spiele übernehmen.
+
+## Schnellzugriff
+
+**Arcade & Geschick** · [TED INVADERS](#spiel-ted-invaders) · [GOLD MEINER!](#spiel-gold-meiner) · [HAU DEN MARTIN](#spiel-hau-den-martin) · [TEDGER](#spiel-tedger) · [FLAPPY TED](#spiel-flappy-ted) · [Donkey Ted](#spiel-donkey-ted) · [TED SNAKE](#spiel-ted-snake) · [Tedoodle Jump](#spiel-tedoodle-jump) · [ZOOMIES](#spiel-zoomies) · [Tedple Run – Flucht vor dem Staubsauger](#spiel-tedple-run) · [Ted Pinball](#spiel-ted-pinball) · [Mac Man vs Ted](#spiel-mac-man) · [Moorhuhn: Ted Redemption](#spiel-moorhuhn) · [Stinkefinger Ninja](#spiel-stinkefinger-ninja) · [Bomber Ted: Die letzte Dose](#spiel-bomber-ted)
+
+**Action & Kampf** · [Crimson Ted](#spiel-crimson-ted) · [LEFT 4 TED](#spiel-left-4-ted) · [MIAULENNIUM – Arena Tournament](#spiel-miaulennium) · [SERIOUS TED – Operation Katzenkalypse](#spiel-serious-ted) · [HELI TED](#spiel-heli-ted) · [HOUSE OF THE TED](#spiel-house-of-the-ted) · [Call of Teddy: Zombies](#spiel-ted-zombies) · [Call of Teddy: Diana’s Revenge](#spiel-teddy) · [Call of Teddy: Operation Overlord](#spiel-overlord) · [MAX PAIN – Martins Montag](#spiel-max-pain) · [Call of Teddy: Last Boarding](#spiel-boarding) · [Mortal Tedbat](#spiel-mortal-tedbat) · [TED ’EM UP](#spiel-ted-shooter) · [Metal Ted: Operation Nassfutter](#spiel-metal-ted) · [TEDOOM: Hölle am Futternapf](#spiel-tedoom)
+
+**Rätsel & Physik** · [FELINE RIDER](#spiel-feline-rider) · [MEOWSWEEPER](#spiel-meowsweeper) · [Getting Over Ted](#spiel-getting-over-ted) · [Purrtal – Die Dose ist eine Lüge](#spiel-purrtal) · [Tedris](#spiel-tedris) · [Angry Ted](#spiel-angry-ted) · [Cut the Burger](#spiel-cut-the-burger) · [Teddlings](#spiel-teddlings) · [Where’s My Nassfutter?](#spiel-where-is-my-nassfutter)
+
+**Rennen & Sport** · [TRIALS & ERRORS](#spiel-trials-and-errors) · [Diana’s Road Rage](#spiel-dianas-road-rage) · [Martin Kart](#spiel-martin-kart) · [Ted’s Pro Skater](#spiel-teds-pro-skater)
+
+**Strategie & Simulation** · [Motherlode – Operation Thunfisch](#spiel-motherlode) · [Tedagotchi](#spiel-tedagotchi) · [TALKING TED](#spiel-talking-ted) · [Corporate Ladder](#spiel-ladder) · [Ted Wars](#spiel-ted-wars) · [Ted vs. Staubsauger](#spiel-ted-defense) · [Paws, Please](#spiel-paws-please) · [Age of Ted](#spiel-age-of-ted)
+
+**Abenteuer & Story** · [MARTIN & TED – Die Jagd nach der goldenen Dose](#spiel-martin-und-ted) · [LARA – DIE VERLORENE DOSE](#spiel-lara-die-verlorene-dose) · [CATGPT](#spiel-catgpt) · [Grand Ted Auto: Martin City](#spiel-martin-city) · [Super Martin](#spiel-super-martin) · [Ted rettet Weihnachten](#spiel-ted-weihnachten) · [Untitled Ted Game](#spiel-untitled-ted-game)
+
+**Extras & Unsinn** · [Ein Herz für Martin](#spiel-martin)
+
+## Arcade & Geschick
+
+<a id="spiel-ted-invaders"></a>
+
+### TED INVADERS
+
+`ted-invaders` · [ted-invaders/index.html](ted-invaders/index.html) · [Cover](assets/thumbnails/ted-invaders.webp) · **Neu im Katalog**
+
+Formationsshooter · Canvas 2D · Speicheranker `ted-invaders.one-wave.v1`
+
+- **Referenz** · Frühe Formationsshooter der Spielhallen wie Space Invaders. Eigene Figuren, Punkteverteilung und Formation. Entwurf und Vergleich (lokal unter `planung/ted-invaders/AUFGABEN.md`).
+- **Bestand** · «Die letzte Dose» umfasst eine Welle mit 34 Gegnern, vier beschädigbaren Bunkern und drei Leben. Ted muss zum Schiessen Deckung aufgeben oder Löcher riskieren. Die Formation beschleunigt mit jedem Abschuss. Die geflügelte Dose bringt 125 Zusatzpunkte.
+- **Gestaltungsziel** · Die Pfoten bleiben auf dem fliegenden Napf. Teds Blick zeigt auch auf dem Grünmonitor, ob sein Schuss noch unterwegs ist. Die Suche nach «Ted Invaders» führt zuerst hierher und danach zum horizontalen [TED ’EM UP](#spiel-ted-shooter).
+- **Erhalten und prüfen** · Ein Schuss pro Tastendruck und höchstens einer in der Luft. Nach einem Treffer, einer Pause oder einem Eingabeabbruch die Steuerung prüfen. Ein-Wellen-Rekorde getrennt von späteren Spielarten halten.
+
+**Code** · [ted-invaders/](ted-invaders/) · `rules.js`, `art.js`, `game.js`, `style.css` · [Anleitung](ted-invaders/README.md)
+
+<a id="spiel-gold-meiner"></a>
+
+### GOLD MEINER! – Ted im Dosenrausch
+
+`gold-meiner` · [gold-meiner/index.html](gold-meiner/index.html) · [Cover](assets/thumbnails/gold-meiner.webp) · **Neu im Katalog**
+
+Timing-Arcade · Canvas 2D und Web Audio · Speicheranker `nassfutter.gold-meiner.v1`
+
+- **Referenz** · Pendelbewegung, Gewicht und Einkauf zwischen den Runden orientieren sich an der [Flash-Mechanik von Gold Miner](https://jayisgames.com/review/gold-miner.php). Eigene Schweizer Schauplätze, persönliche Figuren und Regeln für Karotten, Bergung und Werkstatt.
+- **Bestand** · Fünf Welten mit je fünf Schichten, drei Schwierigkeitsgrade, Übungsfeld und freischaltbarer Endlosmodus. Die erste Berührung entlang des Seils bestimmt den Fang. Erst an der Winde gibt es CHF. Lara verkauft vier wechselnde Artikel aus zehn Angeboten.
+- **Erhalten und prüfen** · Zeitablauf mitten im Fang, Wiedereinstieg am Seil und im Laden, Schutz der Personen bei Sprengungen sowie 95 [simulierte Gewinnwege](gold-meiner/BALANCE.md). [Bedienung, Offline-Fassung und Prüfungen](gold-meiner/README.md).
+
+**Code** · [gold-meiner/](gold-meiner/) · `levels.js`, `engine.js`, `actors.js`, `art.js`, `sound.js`, `game.js` · **Mitbenutzt** `assets/cast`, Schriften aus `flappy-ted/art`, lokale [Sprach- und Effektbank](gold-meiner/TON.md).
+
+<a id="spiel-hau-den-martin"></a>
+
+### HAU DEN MARTIN
+
+`hau-den-martin` · [hau-den-martin/index.html](hau-den-martin/index.html) · [Cover](assets/thumbnails/hau-den-martin.webp)
+
+Reaktionsspiel · Canvas 2D · Speicheranker `hau-den-martin.`
+
+- **Referenz** · Whac-A-Mole · mechanische Spielhallen der 1970er, ergänzend Punkteautomaten.
+- **Bestand** · Martin, Diana, Lara und Ted tauchen in neun Löchern auf. Modus und Zielperson bestimmen die Wertung. Es gibt Arenen, Blitzrunde, Überleben und lokales Duell.
+- **Gestaltungsziel** · Frontale Schlagbude mit beleuchtetem Schriftzug und Arena-Wahl. Zeit, Rekord und Kombo über den Löchern. Federnder Hammerschlag, kurzer Takt und empörte Reaktion auf einen Chef-Treffer.
+- **Erhalten und prüfen** · Sichtbare Köpfe und Trefferflächen synchronisieren. Im Modus «Nur Martin» Strafpunkte und bei zwei Spielern gleichzeitige Schläge prüfen.
+
+**Code** · [hau-den-martin/](hau-den-martin/) · `cabinet.css`, `figures.js`, `game.js`, `masks.js`, `rules.js`, `sound.js`, `stage.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-tedger"></a>
+
+### TEDGER
+
+`tedger` · [tedger/index.html](tedger/index.html) · [Cover](assets/thumbnails/tedger.webp)
+
+Strassen- und Flussquerung · Three.js · Speicheranker `tedger.v1`
+
+- **Referenz** · Frogger und Frogger 2 · Arcade der 1980er bis Konsolen um 2000, ergänzend Etappenrennen.
+- **Bestand** · Ted springt feldweise zum Napf durch Verkehr und über bewegte Träger. 40 Kampagnenlevel, acht Abenteuerstrecken mit Speicherinseln, Zeitrennen und Fischli-Jagd geben verschiedene Ziele vor.
+- **Gestaltungsziel** · Schweizer Streckenkarte im Menü, orthografischer Blick von oben beim Spielen. Leben und Pfoten am Rand. Kurze Sprungtöne gegen Verkehr und Wasser, leichte Reisemusik für den absurd langen Weg zum Mittagessen.
+- **Erhalten und prüfen** · Gepufferte Sprünge, Mitfahrt, Landung am Rand und Warnzeit vor Zügen erhalten. Insel nach einem Fehler wieder erreichen.
+
+**Code** · [tedger/](tedger/) · `style.css`, `art.js`, `cat.js`, `districts.js`, `engine.js`, `game.js`, `levels.js`, `portraits.js`, `scene.js`, `sound.js` · **Mitbenutzt** `assets/cast/three.min.js`
+
+<a id="spiel-flappy-ted"></a>
+
+### FLAPPY TED
+
+`flappy-ted` · [flappy-ted/index.html](flappy-ted/index.html) · [Cover](assets/thumbnails/flappy-ted.webp)
+
+Ein-Tasten-Flug · Canvas 2D · Speicheranker `nassfutter.flappy-ted.v1`
+
+- **Referenz** · Flappy Bird · Mobilspiele ab 2013, ergänzend Flugtraining mit Torfolgen.
+- **Bestand** · Ein Flügelschlag hebt Ted an, danach zieht ihn die Schwerkraft durch die nächste Lücke. Klassisch, Kampagne, Chaos, Training und Accessoires sind anwählbar.
+- **Gestaltungsziel** · Seitlich mitlaufende, helle Himmelsszene. Im Menü den viel zu schweren Kater mit winzigen Flügeln zeigen. Tore zählen, Flugbahn frei lassen. Flattern und heller Punkteton tragen den Rhythmus, Musik bleibt dezent.
+- **Erhalten und prüfen** · Gleiche Impulse bei Tipp und Taste sowie bei wechselnder Bildrate. Flügel als Schmuck dürfen die gefühlte Trefferzone nicht verzerren.
+
+**Code** · [flappy-ted/](flappy-ted/) · `style.css`, `flight.js`, `game.js`, `scene.js`, `sound.js`, `ted.js`
+
+<a id="spiel-donkey-ted"></a>
+
+### Donkey Ted
+
+`donkey-ted` · [donkey-ted/index.html](donkey-ted/index.html) · [Cover](assets/thumbnails/donkey-ted.webp)
+
+Arcade-Plattformer · Canvas 2D · Speicheranker `donkey-ted.v1`
+
+- **Referenz** · Donkey Kong (1981), Donkey Kong Jr. (1982) und Donkey Kong (Game Boy, 1994) für Timing, Klettern und Schalterwege.
+- **Bestand** · Martin klettert und schwingt über Lücken zu Lara. Ted zielt auf Träger, Diana kehrt Bänder um. 30 Etappen mit sechs Bossen, Kampagne, Arcade, Endlos, Zeitrennen und Boss-Rush.
+- **Gestaltungsziel** · Frontaler Bühnenaufbau mit Leitern und Pixelalphabet, Spielwahl unter dem Titel. Leben, Bestwert und Dosen über den Trägern. Leitersprossen und rollendes Blech im kurzen Automatenrhythmus. Lara hätte den Lift genommen.
+- **Erhalten und prüfen** · Leitereinstieg, Seilimpuls, bewegte Plattformen, Rücksetzpunkte und Bossphasen prüfen. Bestzeit und höchste Pfotenzahl unabhängig speichern. [Steuerung, Wege und Prüfungen](donkey-ted/README.md).
+
+**Code** · [donkey-ted/](donkey-ted/) · `style.css`, `art.js`, `engine.js`, `game.js`, `levels.js`, `logo.js`, `sound.js`
+
+<a id="spiel-ted-snake"></a>
+
+### TED SNAKE
+
+`ted-snake` · [ted-snake/index.html](ted-snake/index.html) · [Cover](assets/thumbnails/ted-snake.webp)
+
+Rasterspiel · Canvas 2D · Speicheranker `ted-snake.v1`
+
+- **Referenz** · Klassisches Nokia Snake · Handy-LCD der späten 1990er, ergänzend Snake II.
+- **Bestand** · Eine einzige Ted-Katze wächst mit den Fischli vom Kopf bis zum Schwanz. Klassisch, offene Ränder, Chaos und Kampagne. Im Duell kommt Milo als eigenständige zweite Katze hinzu.
+- **Gestaltungsziel** · Frontales grünes LCD, Modus, Tempo und Feldgrösse vor dem Start. Rekord, Länge und Punkte klein halten. Kurzer Pieps pro Happen, Musik sparsam. Vorder- und Hinterpfoten dürfen schliesslich in anderen Gemeinden stehen.
+- **Erhalten und prüfen** · Zusammenhängende Anatomie auch in Kurven und am offenen Rand erhalten. Keine Kette einzelner Ted-Köpfe. Gegenrichtung abweisen, Kopftausch im Duell als Gleichstand prüfen.
+
+**Code** · [ted-snake/](ted-snake/) · `game.css`, `board.js`, `cat.js`, `engine.js`, `fur.js`, `game.js`, `levels.js`, `motion.js`, `portrait.js`
+
+<a id="spiel-tedoodle-jump"></a>
+
+### Tedoodle Jump
+
+`tedoodle-jump` · [tedoodle-jump/index.html](tedoodle-jump/index.html) · [Cover](assets/thumbnails/tedoodle-jump.webp)
+
+Vertikales Sprungspiel · Three.js · Speicheranker `tedoodle-jump.save.v1`
+
+- **Referenz** · Doodle Jump · Smartphone-Arcade um 2009, ergänzend tägliche Rekordläufe.
+- **Bestand** · Ted springt selbsttätig nach oben. Seitliches Lenken, Randwechsel, gezieltes Miauen, Garnpropeller, Fischli und Aufträge helfen auf dem Weg zum Napf.
+- **Gestaltungsziel** · Orthografische Seitenansicht, verspielter Aufstieg vom Sofa Richtung Mond. Menü mit Tagesnapf und Garderobe. Höhe und Fischli seitlich, federnde Töne, Miau als hörbarer Eingriff und leichte Musik.
+- **Erhalten und prüfen** · Immer eine erreichbare Plattformfolge vorsehen. Randwechsel, Landung nur von oben und getrennte Ziel- und Lenkeingaben prüfen.
+
+**Code** · [tedoodle-jump/](tedoodle-jump/) · `style.css`, `art.js`, `game.js`, `model.js`, `progress.js`, `sound.js` · **Mitbenutzt** `assets/cast/three.min.js`, `tedple-run/ted.js`, `assets/ted-audio.js`
+
+<a id="spiel-zoomies"></a>
+
+### ZOOMIES
+
+`zoomies` · [zoomies/index.html](zoomies/index.html) · [Cover](assets/thumbnails/zoomies.webp)
+
+Tempo-Plattformer · Canvas 2D · Speicheranker `zoomies.save.v1`
+
+- **Referenz** · Sonic the Hedgehog 2 und Sonic 3 · 16-Bit-Konsolen der frühen 1990er, ergänzend Zeitrennen.
+- **Bestand** · Ted rollt, springt und beschleunigt über alternative Höhenwege. In jedem der 32 Level ergänzen zwei Wegweiser die Tempoweichen. Sprung und Rolle wählen die Abzweigung. In Zürich führen sieben Verbindungen über die Dächer, die Marktgasse und den Limmatsteg weiter zum Turm, zum Tram oder zur Wassermühle. Die Levelwahl zeigt entdeckte Wege. Türkise Laufbooster, goldene Rollspuren und Sternfolgen in der Luft belohnen unterschiedliche Wege. Rolltore lassen Ted in voller Grösse durch. Pfoten belohnen Ziel, Richtzeit und Aufgabe. Kampagne, Levelwahl und Boss-Rush gehören zum Spiel. Die Spielfigur verwendet Teds [Gesichter](zoomies/gesichter.webp) und [Fell](zoomies/fell.webp). Fünf Fellfarben lassen sich mit sechs Kostümen kombinieren.
+- **Gestaltungsziel** · Farbiges Titelbild mit Fellwahl, animierte Leveltitel und dynamische Hintergründe. Seitenkamera mit Vorlauf, Fischli, Zeit, Punkte und Dash-Anzeige. Schnelle Melodie und ansteigende Sammelfolge für Teds nächtlichen Sprint um 03.17 Uhr.
+- **Erhalten und prüfen** · Momentum an Gefällen, Loopings und beim Loslassen erhalten. Obere und untere Route sowie den Übergang nach Checkpoints mit hohem Tempo fahren.
+
+**Code** · [zoomies/](zoomies/) · `style.css`, `art.js`, `audio.js`, `game.js`, `lab.js`, `levels.js`, `physics.js`, `progress.js`, `race.js`, `render.js`, `ted.js` · **Mitbenutzt** `assets/ted-audio.js`
+
+<a id="spiel-tedple-run"></a>
+
+### Tedple Run – Flucht vor dem Staubsauger
+
+`tedple-run` · [tedple-run/index.html](tedple-run/index.html) · [Cover](assets/thumbnails/tedple-run.webp)
+
+Endlosläufer · Three.js · Speicheranker `tedple-run.save.v2`
+
+- **Referenz** · Temple Run · frühe 2010er, ergänzend dreispurige Hindernisläufe.
+- **Bestand** · Ted flieht vor dem Staubsauger durch die WG. Drei Spuren, Kurven, Sprünge, Rutschen, Fischli, Power-ups und Halsbänder strukturieren den Lauf.
+- **Gestaltungsziel** · Verfolgerkamera dicht hinter Ted. Im Menü sein Porträt und direkter Laufstart, unterwegs Distanz, Vorrat und kurze Richtungszeichen. Laufbeat, Pfoten und anschwellender Sauger signalisieren Druck, der Schulterblick liefert die Pointe.
+- **Erhalten und prüfen** · Abzweigungen rechtzeitig zeigen, Spurwechsel mit Sprung kombinieren und faire Folge nach der Kurve prüfen. Ältere Spielstände übernehmen.
+
+**Code** · [tedple-run/](tedple-run/) · `style.css`, `action.js`, `game.js`, `model.js`, `power-art.js`, `progress.js`, `scenery.js`, `sound.js`, `ted.js`, `voices.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/ted-audio.js`, `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-ted-pinball"></a>
+
+### Ted Pinball
+
+`ted-pinball` · [ted-pinball/index.html](ted-pinball/index.html) · [Cover](assets/thumbnails/ted-pinball.webp)
+
+Flipper · Canvas und Three.js · Speicheranker `tedpinball.v1`
+
+- **Referenz** · Klassische digitale Flipperautomaten und 3D Pinball · PC der 1990er, ergänzend mechanische Mehrkugel-Tische.
+- **Bestand** · Acht Tische mit eigenen Aufgaben, Rampen, Multiball, Kampagnenfortschritt und Bossen. Ted verlangt den vollen Napf, die WG bevölkert den Automaten.
+- **Gestaltungsziel** · Spielhalle mit Tischkarussell und Rekord je Tisch. Schräger Blick über die Spielfläche, Leuchtziele und gut sichtbarer Kugelvorrat. Knackende Flipper, Glocken und dichter werdende Musik bei Multiball.
+- **Erhalten und prüfen** · Anschlag ohne spürbare Verzögerung, schnelle Bandenkontakte und mehrere Kugeln prüfen. Tischfreigaben und Kampagnenziele getrennt erhalten.
+
+**Code** · [ted-pinball/](ted-pinball/) · `hall.css`, `style.css`, `cabinet.js`, `game.js`, `hall.js`, `lobby.js`, `showdown.js` · **Mitbenutzt** `assets/cast/cinema.js`, `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `assets/cast/cues.js`
+
+<a id="spiel-mac-man"></a>
+
+### Mac Man vs Ted
+
+`mac-man` · [mac-man/index.html](mac-man/index.html) · Karten-URL `mac-man/` · [Cover](assets/thumbnails/mac-man-vs-ted.webp)
+
+Labyrinthjagd · Canvas 2D · Speicheranker `macman.top3`
+
+- **Referenz** · Pac-Man · frühe 1980er, ergänzend kurze Highscore-Runden.
+- **Bestand** · Martin sammelt Burger und entkommt Ted. Vier Mega-Burger kehren die Jagd um. Eine Runde dauert 60 Sekunden bei drei Leben, die besten drei Ergebnisse bleiben sichtbar.
+- **Gestaltungsziel** · Festes Neonlabyrinth von oben. Porträtduell und Top 3 vor dem Start. Uhr, Leben und Punkte über dem Feld. Biss und Wechsel der Jagdmusik zeigen, wer gerade wen frisst.
+- **Erhalten und prüfen** · Kurveneingabe vor der Kreuzung puffern. Jagdumkehr samt Ablauf klar signalisieren und das ganze Labyrinth auch im schmalen Querformat sichtbar halten.
+
+**Code** · [mac-man/](mac-man/) · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-moorhuhn"></a>
+
+### Moorhuhn: Ted Redemption
+
+`moorhuhn` · [federjagd/index.html](federjagd/index.html) · Karten-URL `federjagd/` · [Cover](assets/thumbnails/moorhuhn-ted-redemption.webp)
+
+Zielschiessen · Canvas 2D · Speicheranker `federjagd.v1.`
+
+- **Referenz** · Moorhuhn und klassische Moorhuhnjagd · PC-Gelegenheitsspiele um 2000, ergänzend Schiessbuden.
+- **Bestand** · Die Karte führt zu zwei Jagden. Eine Classic-Runde dauert 90 aktive Sekunden. Die Flinte fasst acht Schuss. Nahe, mittlere und ferne Ziele zählen 5, 10 und 25 Punkte, ein goldener Meister bringt 50. Im Endlosmodus Ted Redemption reicht das Arsenal vom spannbaren Bogen bis zur Minigun. Treffer und Serien schalten weitere Waffen frei.
+- **Bedienung** · In Classic schwenkt die Kamera am Bildrand oder beim Wischen. Klicken oder Tippen feuert einmal. Rechtsklick, R oder die Nachladetaste laden die Flinte. Die Zeit steht bei Pause und Fokusverlust still. Ted Redemption behält Arsenal, Serien, Spezialereignisse und Bosse.
+- **Erhalten und prüfen** · Sichtdeckung und Treffer nach dem Schwenken abgleichen. Abbruch ohne Wertung, letzter Treffer vor Ablauf, Wischen ohne Schuss sowie Wechsel zwischen `federjagd.v1.classic.best` und `federjagd.v1.best` mit [Modelltests](tests/federjagd.test.cjs) prüfen.
+
+**Code** · [federjagd/](federjagd/) · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-stinkefinger-ninja"></a>
+
+### Stinkefinger Ninja
+
+`stinkefinger-ninja` · [stinkefinger-ninja.html](stinkefinger-ninja.html) · [Cover](assets/thumbnails/stinkefinger-ninja-v2.webp)
+
+Wisch-Arcade · Canvas 2D · Speicheranker `stinkefinger-ninja:records:v2`
+
+- **Referenz** · Fruit Ninja · Touchspiele um 2010, ergänzend Kombo-Zeitjagd.
+- **Bestand** · Obst aus den Ecken mit einer durchgehenden Geste teilen. Teds Würfe kosten Punkte. Classic und Zen unterscheiden Zeitdruck und Gefahren. Diana eröffnet das Chaos.
+- **Gestaltungsziel** · Frontaler Wurfraum, Moduswahl wie ein freches Duellplakat. Herzen, Zeit und Kombo ausserhalb der Schnittbahn. Schneidlaut je Kontakt, ansteigende Akkorde bei Mehrfachtreffern und kurzer Warnklang für Ted.
+- **Erhalten und prüfen** · Auch lange schnelle Gesten zwischen zwei Bildern auswerten. Pro Frucht nur einen Treffer zählen, Gefahren und harmlose Ziele sofort unterscheiden.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-bomber-ted"></a>
+
+### Bomber Ted: Die letzte Dose
+
+`bomber-ted` · [bomber-ted.html](bomber-ted.html) · [Cover](assets/thumbnails/bomber-ted.webp)
+
+Bomben-Arena · Canvas 2D · Speicheranker `bomber-ted-v1`
+
+- **Referenz** · Bomberman · Konsolen der 1980er und 1990er, ergänzend lokale Rasterduelle.
+- **Bestand** · Ted, Martin, Diana und Lara kämpfen um die letzte Dose. Figur, Gegnerstärke, Gefecht oder Training wählen, Wege freisprengen und vor der eigenen Lunte fliehen.
+- **Gestaltungsziel** · Pixelarena von oben mit vier Porträts vor dem Start. Bombenvorrat und Reichweite am Rand, Zündfolge im Feld. Kurzes Ticken gegen lebhafte Musik, verdutzte Eigenabschüsse.
+- **Erhalten und prüfen** · Blockierende Wände und Kettenreaktionen mit der sichtbaren Flamme abgleichen. Sichere Startfelder und einen erreichbaren Fluchtweg prüfen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+## Action & Kampf
+
+<a id="projekt-crimson-ted"></a>
+<a id="spiel-crimson-ted"></a>
+
+### Crimson Ted
+
+`crimson-ted` · [crimson-ted/index.html](crimson-ted/index.html) · [Cover](assets/thumbnails/crimson-ted.webp) · [kleine Ausgabe](assets/thumbnails/720/crimson-ted.webp) · **Neu im Katalog**
+
+Top-Down-Horde-Shooter · Canvas 2D · Speicheranker `nassfutter.crimsonTed.v1`
+
+- **Referenz** · Crimsonland (2003) und Crimsonland Remastered (2014) für direktes Zielen, freies Laufen, riskante Waffenwechsel und kurze Perk-Entscheidungen. Eigene Formel-9-Geschichte, Figuren, Bilder und Klänge. Der Urburger verbindet die Handlung mit HOUSE OF THE TED.
+- **Bestand** · 48 Einsätze in acht Arenen, Survival, Rush, Weapon Chaos, Boss Rush, Hardcore, Katzenminzenmodus und Tageslauf. 38 Waffen, 52 Perks, 14 Power-ups, 27 reguläre Gegner, acht Bosse und 35 Erfolge.
+- **Gestaltungsziel** · Ted mit rotem Schal vor der brennenden Fabrik. Im Kampf bleiben Fluchtwege sichtbar. Bosswarnungen, Trefferlicht und Ton passen zur Aktion. Die Wahl einer Verbesserung pausiert die gesamte Simulation.
+- **Erhalten und prüfen** · [Anleitung und Codeübersicht](crimson-ted/README.md), [Prüfprotokoll](crimson-ted/TESTS.md) und [Bildnachweise](crimson-ted/BILDER.md). Missionen speichern nach dem Erfolg, Tagesläufe verwenden UTC. Teste Unterpfad und Dateistart, getrennte Stick-Eingaben, Hindernisse, Begleitziel, Bossphasen, Statistik und Last.
+
+<a id="spiel-left-4-ted"></a>
+
+### LEFT 4 TED
+
+`left-4-ted` · [left-4-ted/index.html](left-4-ted/index.html) · [Cover](assets/thumbnails/left-4-ted.webp) · [kleine Ausgabe](assets/thumbnails/720/left-4-ted.webp) · **Neu im Katalog**
+
+Kooperativer Survival-Ego-Shooter · Three.js und WebGL 2 · Speicheranker `left-4-ted.v1`
+
+- **Referenz** · Left 4 Dead (2008) für Teamdruck, zeitweise Kampfunfähigkeit, begrenzten Nachschub und Wechsel zwischen Erkundung und Horden. Eigenständige Schweizer Schauplätze, Figuren, Animationen und Web-Audio-Komposition.
+- **Bestand** · Vier wählbare Figuren, drei Kampagnen zu je vier Kapiteln, zwölf Stellungen für Überleben, vier Schwierigkeitsgrade. Lokal übernehmen Bots die drei freien Figuren. Ein separater Node-Dienst verwaltet private Räume mit bis zu vier Menschen.
+- **Gestaltungsziel** · Filmplakate, Regen vor dem Titelbild und ein im Kampf freies Sichtfeld. Routen über Schilder, Licht und Architektur führen. Man kann andere befreien, ihnen aufhelfen und sie mit eigenen Vorräten behandeln.
+- **Erhalten und prüfen** · [Anleitung](left-4-ted/README.md), [Tests](left-4-ted/TESTS.md), [Bildnachweise](left-4-ted/BILDER.md). Schutzraum mit allen Lebenden abschliessen, Kapitelübergang laden, Bot-Übernahme und Rückkehr prüfen. Der [Einzeldatei-Download](left-4-ted/Left-4-Ted-offline.html) enthält alle Ressourcen für den Solobetrieb.
+- **Dateien** · In `left-4-ted/` liegen `style.css`, `main.js`, `presentation.js`, `input.js`, `play.js`, `audio.js`, `portraits.js`, `world.js`, `world-art.js`, `world-details.js`, `world-render.js`, `nav.js`, `sim.js`, `models-geometry.js`, `models-actors.js`, `models-arms.js`, `models.js`, `net.js` und `server.cjs`. Gemeinsam genutzt wird `assets/cast/three.min.js`.
+
+<a id="spiel-miaulennium"></a>
+
+### MIAULENNIUM – Arena Tournament
+
+`miaulennium` · [miaulennium/index.html](miaulennium/index.html) · [Cover](assets/thumbnails/miaulennium.webp) · **Neu im Katalog**
+
+Action & Kampf · 3D-Arena-Shooter · Three.js r180 und WebGL 2 · Speicheranker `nassfutter.miaulennium.v1` · [Anleitung](miaulennium/README.md) · [Prüfprotokoll](miaulennium/TESTS.md)
+
+- **Bestand** · Acht Arenen, 13 Waffen und Geräte, 16 Figuren, sieben Modi und eine achtstufige Turnierleiter. Im Sofortspiel treten 4 bis 16 Personen und Bots an. Für mehrere Menschen dient der separate [LAN-Dienst](miaulennium/LAN.md).
+- **Referenz** · Unreal Tournament GOTY, Arena-Shooter um 1999. Eigene Karten, Modelle, Ansagen und Sequenzen.
+- **Gestaltungsziel** · Direkte Bewegung, gerichtete Ausweichsprünge, kurze Waffenwechsel und lesbare Höhenwege. Bei Capture the Can soll die Entscheidung zwischen Rückgabe, Begleitschutz und Gegenangriff jederzeit erkennbar bleiben.
+- **Erhalten und prüfen** · Bei fremder Dose auf dem Rücken muss der Phasensender die Dose am Ausgangsort zurücklassen. Schockkombinationen benötigen einen echten Projektiltreffer. Änderung an Karten und Physik mit Wegtests und den langen CTC-Partien prüfen. Nach Änderungen an Spieldateien die [Offline-Ausgabe](tools/miaulennium-offline.cjs) neu bauen.
+
+**Code** · [miaulennium/](miaulennium/) · `main.js`, `arena.css`, `controls.js`, `game.js`, `physics.js`, `maps.js`, `environments.js`, `combat.js`, `bots.js`, `models.js`, `view.js`, `sound.js`, `network.js`, `server.cjs`, `local.js` · **Mitbenutzt** [Cast und Three.js](assets/cast/), [Barlow Condensed](assets/fonts/barlow-condensed-OFL.txt)
+
+<a id="spiel-serious-ted"></a>
+
+### SERIOUS TED – Operation Katzenkalypse
+
+`serious-ted` · [serious-ted/index.html](serious-ted/index.html) · [Cover](assets/thumbnails/serious-ted.webp)
+
+Arena-Ego-Shooter · Three.js · Speicheranker `serious-ted-v1`
+
+- **Referenz** · Serious Sam: The First Encounter und The Second Encounter · frühe 2000er, ergänzend Wellenarenen.
+- **Bestand** · General Ted jagt die gestohlenen Dosen in acht Missionen mit 24 Kontrollpunkten, 40 Geheimnissen, 26 Waffen und sieben Bossen. Martin braucht Deckung, Diana koordiniert Luftangriffe und Lara analysiert die Technik. Kampagne, Kapitelwahl, Überleben, Boss-Rush, Waffenlabor und T.E.D.-NET mit Modellansicht. [Steuerung und Prüfstand](serious-ted/README.md).
+- **Gestaltungsziel** · Weite Ego-Arenen und wuchtiger Titel über der direkten Modusliste. Gesundheit, Munition und Wellen kompakt anzeigen. Treibende Kampfmusik mit hörbaren Richtungswarnungen und kurzen Funkpausen.
+- **Erhalten und prüfen** · Seitliches Ausweichen und Gegnergruppen auch unter Last flüssig halten. Angriffsrichtungen lesbar machen und beim Missionswechsel das Ersetzen des Kontrollpunkts beachten.
+
+<details>
+<summary>JavaScript und CSS in serious-ted/ sowie gemeinsam genutzte Dateien</summary>
+
+**Code** · [serious-ted/](serious-ted/) · `game.css`, `arsenal.js`, `audio.js`, `data.js`, `effects.js`, `encounters.js`, `enemies.js`, `hud.js`, `input.js`, `landmarks.js`, `levels.js`, `main.js`, `models.js`, `player.js`, `projectiles.js`, `radio.js`, `render.js`, `save.js`, `scenery.js`, `waves.js`, `weapons.js` · **Mitbenutzt** `assets/cast/three.min.js`, `last-boarding/foley.js`, `last-boarding/effects96.js`
+
+</details>
+
+<a id="spiel-heli-ted"></a>
+
+### HELI TED
+
+`heli-ted` · [heli-ted/index.html](heli-ted/index.html) · [Cover](assets/thumbnails/heli-ted.webp)
+
+Seitlicher Action-Shooter · Canvas 2D · Speicheranker `nassfutter.heli-ted.v1`
+
+- **Referenz** · Heli Attack 2 und Heli Attack 3 · Flash der frühen bis mittleren 2000er, ergänzend Überlebensarenen.
+- **Bestand** · General Ted weicht Helikoptern aus, zielt frei, wechselt Waffen und nutzt Zeitlupe. Kampagne, Arsenal, Survival und Boss-Rush drehen sich um die Rückeroberung seines Napfs.
+- **Gestaltungsziel** · Schneller Einstieg vom Flugfeld mit markanter Schrift. Seitenkamera, sichtbare Waffe, Kombo und Zeitlupenenergie. Rotoren und kurze Funkzeilen über antreibender Musik, verlangsamte Treffer deutlich absetzen.
+- **Erhalten und prüfen** · Bewegung und Zielen unabhängig testen. Bei Zeitlupe Projektiltempo, Energieverbrauch und Rückkehr zur Normalzeit abstimmen. Freischaltung des Dreifachsprungs erhalten.
+
+**Code** · [heli-ted/](heli-ted/) · `style.css`, `app.js`, `art.js`, `audio.js`, `data.js`, `game.js`, `render.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-house-of-the-ted"></a>
+
+### HOUSE OF THE TED
+
+`house-of-the-ted` · [house-of-the-ted/index.html](house-of-the-ted/index.html) · [Cover](assets/thumbnails/house-of-the-ted.webp)
+
+Geführter Lichtpistolen-Shooter · Three.js · Speicheranker `house.ted.`
+
+- **Referenz** · The House of the Dead 1 und 2 · Horrorautomaten der späten 1990er, ergänzend gemeinsames Schiessen zu zweit.
+- **Bestand** · Martin und Lara kämpfen sich auf vorgegebenen Kamerafahrten durch eine Burgerfabrik. Belegschaft retten, Schwachstellen treffen, General Ted suchen. Verzweigungen, Bosse, Fallakten und mehrere Enden.
+- **Gestaltungsziel** · Horrorautomat mit Attract-Mode und Startschuss. Kapitel und Bosse dramatisch vorstellen. Getrennte Fadenkreuze, Leben, Magazine, Nachladehinweise und Continue-Countdown. Fabriklärm, gezielte Stille und musikalische Schocks für lebendige Burger.
+- **Erhalten und prüfen** · Kameraschwenk und Trefferkoordinaten abgleichen. Koop-Einstieg, Zivilisten, Nachladen, Continue und Wegwahl bis zum richtigen Ende prüfen.
+
+**Code** · [house-of-the-ted/](house-of-the-ted/) · `cabinet.css`, `bosses.js`, `cabinet.js`, `casebook.js`, `creatures.js`, `director.js`, `display.js`, `factory.js`, `intercom.js`, `local-face.js`, `scenery.js`, `sound.js`, `voices.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `last-boarding/general.js`, `last-boarding/foley.js`, `last-boarding/effects96.js`
+
+<a id="spiel-ted-zombies"></a>
+
+### Call of Teddy: Zombies
+
+`ted-zombies` · [ted-zombies/index.html](ted-zombies/index.html) · [Cover](assets/thumbnails/ted-zombies.webp)
+
+Rundenbasiertes Zombie-Survival · Three.js · Speicheranker `rex-1957.v1`
+
+- **Referenz** · Klassische Zombie-Survival-Modi aus Call of Duty · späte 2000er, ergänzend taktische Raumverteidigung.
+- **Bestand** · Solo im Bergkino Rex. Martin, Lara, Diana oder Ted wählen, Wellen überstehen, Punkte für Zugänge, Waffen und Vorteile ausgeben, die Stromversorgung herstellen und die letzte Gondel zur Flucht rufen. Selbst nach der letzten Vorstellung bleiben Gäste.
+- **Gestaltungsziel** · Ego-Perspektive, düsteres Kinoprogramm mit Figur, Karte und Bestenliste. Runde, Punkte und Munition knapp halten. Räumliche Schritte, Projektor und sparsame Klaviermusik steigern die Anspannung.
+- **Erhalten und prüfen** · Kinoebenen, Treppen, Stromzustand und Fluchtweg zusammen testen. Keine Gegner direkt im Sichtfeld erzeugen. Rekorde nicht als speicherbare laufende Runde ausgeben.
+
+**Code** · [ted-zombies/](ted-zombies/) · `cinema.css`, `audio.js`, `game.js`, `grundriss.js`, `main.js`, `theater.js` · **Mitbenutzt** `assets/cast/three.min.js`
+
+<a id="spiel-teddy"></a>
+
+### Call of Teddy: Diana’s Revenge
+
+`teddy` · [callofteddy.html](callofteddy.html) · [Cover](assets/thumbnails/call-of-teddy.webp)
+
+Missions-Ego-Shooter · Canvas 2D und separate Three.js-Mission · Speicheranker `callofteddy.`
+
+- **Referenz** · Klassische Call-of-Duty-Kampagnen · 2000er, ergänzend Rückzug unter Gegenangriff.
+- **Bestand** · Martin sichert Depot 17, stellt sich Diana und bringt General Teds Futterkoffer zurück. [Terminal T.E.D.](terminal-ted.html) ist Mission 02 mit Bordpass, Futterkoffer und Rücklink. Ihre Module liegen in [assets/callofteddy/](assets/callofteddy/). Dort übernimmt `terminal.js` die Steuerung, ergänzt durch `terminal-view.js`, `terminal-cast.js`, `terminal-general.js`, `terminal-lobby.js`, `terminal-concourse.js`, `terminal-apron.js`, `terminal-light.js` und `terminal-radar.js`. Die Darstellung nutzt CSS in der HTML-Datei. Grafikoptionen liegen unter `ted.terminal.quality`.
+- **Gestaltungsziel** · Wüstenhof und Einsatzkarte vor Missionsstart, danach Ego-Sicht mit knappen Phasenzielen, Munition und Richtungszeichen. Funk vor filmischer Musik. Den Streit ums Futter militärisch ernst nehmen.
+- **Erhalten und prüfen** · Depot, Gegenangriff, Aufnahme und Rückgabe in Reihenfolge prüfen. Wechsel ins Terminal und zurück erhalten. Diese Mission bleibt vom separaten Last Boarding unterscheidbar.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-overlord"></a>
+
+### Call of Teddy: Operation Overlord
+
+`overlord` · [operation-overlord/index.html](operation-overlord/index.html) · [Cover](assets/thumbnails/operation-overlord.webp)
+
+Historische Ego-Kampagne · Three.js · Speicheranker `overlord.campaign.v1`
+
+- **Referenz** · Medal of Honor: Allied Assault, Call of Duty und Call of Duty 2 · frühe bis mittlere 2000er, ergänzend historische Einsatzberichte.
+- **Bestand** · Martin landet mit General Ted am Omaha Beach und sucht den Trupp Linde. Missionsakten, Martins Tagebuch, Übungsplatz und Waffenübersicht begleiten die Kampagne. [Historie und Fiktion](operation-overlord/HISTORIE.md) auseinanderhalten.
+- **Gestaltungsziel** · Zurückhaltende Feldakte von 1944, Karten, Ego-Kamera im Trupp und sparsame Zielhinweise. Brandung, Entfernungen, Rufe und getragene Musik vermitteln Gefahr. Verpflegungswitz in ruhigen Momenten.
+- **Erhalten und prüfen** · Deckung, Landung, Truppwege und Checkpoints prüfen. General Ted braucht Weltkoordinaten und Bodenkontakt. Modulstart und lokale Fassung gemeinsam berücksichtigen. Zur separaten Modellansicht gehören `ted-preview.css`, `ted-preview.js` und `ted-preview.local.js` im Spielordner.
+
+<details>
+<summary>JavaScript und CSS in operation-overlord/ sowie gemeinsam genutzte Dateien</summary>
+
+**Code** · [operation-overlord/](operation-overlord/) · `style.css`, `audio.js`, `campaign.js`, `cast.js`, `controls.js`, `crossing.js`, `cues.js`, `defence.js`, `dialogue.js`, `dossier.js`, `effects.js`, `fieldbook.js`, `flyover.js`, `game.js`, `game.local.js`, `hud.js`, `local-entry.js`, `map.js`, `media.js`, `missions.js`, `mouse.js`, `navigation.js`, `operations.js`, `renderer.js`, `squad.js`, `staging.js`, `ted-model.js`, `terrain.js`, `vehicle-models.js`, `weapon-models.js`, `weapons.js`, `weather.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `last-boarding/mobility.js`, `last-boarding/feedback.js`, `last-boarding/foley.js`
+
+</details>
+
+<a id="spiel-max-pain"></a>
+
+### MAX PAIN – Martins Montag
+
+`max-pain` · [max-pain/index.html](max-pain/index.html) · [Cover](assets/thumbnails/max-pain.webp)
+
+Third-Person-Action · Three.js · Speicheranker `nassfutter.maxpain.v1`
+
+- **Referenz** · Max Payne 1 und 2 · Noir-Shooter der frühen 2000er, ergänzend Kriminalcomic.
+- **Bestand** · Martin untersucht in Zürich das Verschwinden seines Burgers. Drei Akte mit elf Schauplätzen und dem spielbaren Albtraum. 26 Waffen, Zeitlupensprünge mit Bodenfeuer, Ermittlungsboard, alternative Wege, Comic- und Belegarchiv sowie drei Sonderakten. [Anleitung und Prüfstand](max-pain/README.md).
+- **Gestaltungsziel** · Regennasse Strassen, harte Panels und Spielstände als Akten. Über die Schulter zielen, Zeitreserve und Munition am Rand. Gedämpfte Stadtmusik, gedehnte Schüsse und trockener Ernst beim Frühstücksdrama.
+- **Erhalten und prüfen** · Beim Sprung in Wandnähe Kamera und Zielrichtung prüfen. Zeitlupe muss sauber auslaufen. Hinweise, Kapitelstände und optionale Funde nach dem Laden abgleichen. Bestehende Waffen- und Objektkennungen erhalten. Einfahrt des Zugs, Beobachtung, Abbruch und Vergleich mit aktiven Gegnern testen. Bei Änderungen an den 35 benannten Bereichen mit `tests/max-pain.architecture.cjs` die Durchgänge, Laufwege, Verkehrsflächen und Positionen der Hinweise überprüfen.
+
+**Code** · [max-pain/](max-pain/) · `noir.css`, `actors.js`, `game.js`, `main.js`, `maps.js`, `sound.js`, `story.js`, `view.js`, [art/offline.js](max-pain/art/offline.js), [art/messages.js](max-pain/art/messages.js) · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `last-boarding/foley.js`, `last-boarding/mobility.js`
+
+<a id="spiel-boarding"></a>
+
+### Call of Teddy: Last Boarding
+
+`boarding` · [last-boarding/index.html](last-boarding/index.html) · [Cover](assets/thumbnails/last-boarding.webp)
+
+Filmischer Militär-Ego-Shooter · Three.js · Speicheranker `ted.boarding.profile.2`
+
+- **Referenz** · Moderne Militär-Shooter und Call-of-Duty-Kampagnen · späte 2000er bis 2010er, ergänzend Flughafen-Thriller.
+- **Bestand** · Martin folgt Diana und dem gestohlenen Koffer durch den Flughafen. General Ted bewegt sich im Einsatz mit. Zehn Abschnitte sind acht Flugbuchplätzen zugeordnet. Training, Werkstatt und Zeitrennen ergänzen die Kampagne.
+- **Gestaltungsziel** · Moderne Abflugtafel mit Missionswahl und Ausrüstung, filmische Anfahrt, Ego-Sicht mit kurzem Funkziel und Karte auf Abruf. Flughafenansagen, Einsatzmusik und Teds übertriebene Gepäckkontrolle dosieren.
+- **Erhalten und prüfen** · Flugbuchzuordnung und alternative Ereigniswege erhalten. Begleiter an Türen und Treppen sowie nach Kontrollpunktwechseln prüfen. Überspringen von Filmen darf keine Aktion vorwegnehmen.
+
+<details>
+<summary>JavaScript und CSS in last-boarding/ sowie gemeinsam genutzte Dateien</summary>
+
+**Code** · [last-boarding/](last-boarding/) · `boarding.css`, `boarding94.css`, `campaign.css`, `cinema.css`, `direction.css`, `dispatch.css`, `equipment93.css`, `field.css`, `flight.css`, `gear.css`, `operation.css`, `action.js`, `airport-ai.js`, `airport.js`, `airside.js`, `annex.js`, `apron.js`, `arcade.js`, `atmosphere.js`, `cast.js`, `concourse.js`, `convoy.js`, `crew-radio.js`, `departure.js`, `details.js`, `director.js`, `dispatch.js`, `effects96.js`, `feedback.js`, `field-events.js`, `field-radio.js`, `flightbook.js`, `foley.js`, `gear.js`, `general.js`, `itinerary.js`, `life.js`, `light.js`, `lobby.js`, `mission.js`, `mobility.js`, `navigation.js`, `operation-radio.js`, `operation.js`, `pickups.js`, `presence.js`, `production.js`, `radar.js`, `radio.js`, `rooms.js`, `scenery94.js`, `sequence.js`, `setpieces.js`, `soundtrack.js`, `squad.js`, `team-radio.js`, `ted-ai.js`, `ted-radio.js`, `terminal-effects.js`, `training.js`, `view.js` · **Mitbenutzt** `assets/cast/three.min.js`
+
+</details>
+
+<a id="spiel-mortal-tedbat"></a>
+
+### Mortal Tedbat
+
+`mortal-tedbat` · [mortaltedbat.html](mortaltedbat.html) · [Cover](assets/thumbnails/mortal-tedbat.webp)
+
+Duell-Kampfspiel · Canvas 2D · Speicheranker `mortaltedbat.`
+
+- **Referenz** · Mortal Kombat II und Ultimate Mortal Kombat 3 · Automaten der 1990er, ergänzend Turnierleitern.
+- **Bestand** · Ted, Martin, Diana und Lara treten mit eigenen Manövern an. Arcade, Einzelkampf, zwei Spieler, Training, Kombo-Prüfung und Überleben. Persönliche Gesten gehören zum Duell.
+- **Gestaltungsziel** · Dunkler Automat mit digitalisiert wirkenden Kämpfern, Porträts, dramatischem Versus-Bild und Turnierleiter. Seitliche Arena, zwei Lebensbalken und Rundensignale. Eigene Ansagen, Trefferakzente und druckvolle Kampfmusik.
+- **Erhalten und prüfen** · Eingabefolgen bei Seitenwechsel, Blockfenster, Trefferzonen, Rundenende und gleichzeitige lokale Eingaben prüfen. Persönliche Porträts und Musikeinstellungen bewahren. Kombos und Steuerung (lokal unter `docs/mortaltedbat.md`) abgleichen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-ted-shooter"></a>
+
+### TED ’EM UP
+
+`ted-shooter` · [ted-shooter.html](ted-shooter.html) · [Cover](assets/thumbnails/ted-shooter.webp)
+
+Weltraum-Arcade · Canvas 2D · Speicheranker `ted-feierabend-arcade-v1`
+
+- **Referenz** · Horizontale Shoot ’em ups der Spielhallen der 1980er und 1990er.
+- **Bestand** · In «Feierabend gestrichen» steuert Ted frei durchs Bild und feuert automatisch nach rechts. Er wechselt zwischen acht Waffen, weicht mit Boost aus und setzt Miau-Nova und Wut gegen Martin im Raketenstuhl und Diana im UFO ein. Lara funkt. Mission und Endlosmodus führen eigene Ranglisten pro Schwierigkeit unter `ted.arcade.`. Die Suche nach «Ted Invaders» zeigt zuerst den [gleichnamigen Formationsshooter](#spiel-ted-invaders) und danach diesen früheren Namensträger. «Ted Shooter» führt direkt zu TED ’EM UP.
+- **Gestaltungsziel** · Seitliches Neon-Sternenfeld, Pilotenkarte und sofortiger Missionsstart. Kombo, Waffe, Bossleiste und Nova erkennbar halten. Pulsierende Musik und unterscheidbare Warn- und Schusstöne.
+- **Erhalten und prüfen** · Seitliche Angriffslinien und Reaktionszeit bei hohem Tempo sichern. Nova, Projektilmengen und Wechsel zwischen Mission und Endloswertung prüfen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-metal-ted"></a>
+
+### Metal Ted: Operation Nassfutter
+
+`metal-ted` · [metal-ted.html](metal-ted.html) · [Cover](assets/thumbnails/metal-ted.webp)
+
+Run and Gun · Canvas 2D · Speicheranker `metal-ted-v1`
+
+- **Referenz** · Metal Slug und klassische Run-and-Gun-Spiele · 1990er, ergänzend Fahrzeugabschnitte.
+- **Bestand** · Ted zieht für eine Dose gegen Martin, Diana und Lara los. Sieben Einsätze mit Leitern, Fahrzeugen, Waffeneinsatz und Bosskämpfen. Die Kampagne erlaubt direkte Missionswahl.
+- **Gestaltungsziel** · Animierter militärischer Arcade-Titel mit Credits und Einsatzkarten. Seitliche Kamera mit Vorlauf, kompakte Munitions- und Punkteanzeige. Marschrhythmus, metallische Einschläge und übertriebene Explosionen für winzige Beute.
+- **Erhalten und prüfen** · Laufen, Klettern und Feuern parallel prüfen. Sichtweite vor Fahrzeugwechseln und eigene Bossphasen sichern, alte Einsatzfortschritte erhalten.
+
+**Code** · [metal-ted/](metal-ted/) · `campaign.css`, `app.js`, `audio.js`, `game.js`, `renderer.js`, `world.js`
+
+<a id="spiel-tedoom"></a>
+
+### TEDOOM: Hölle am Futternapf
+
+`tedoom` · [tedoom.html](tedoom.html) · [Cover](assets/thumbnails/tedoom.webp)
+
+Retro-Ego-Shooter · Canvas-Software-Raycaster · Speicheranker `tedoom.checkpoint.v5` · [Kampagne und Steuerung](tedoom/README.md) · [Prüfprotokoll](tedoom/TESTS.md)
+
+- **Referenz** · DOOM (1993), DOOM II (1994) und The Ultimate DOOM (1995). Klassische Episoden, schnelle Seitwärtsbewegung und verschachtelte Schlüsselwege.
+- **Bestand** · Ted erobert den Napf in drei Episoden mit je sieben regulären Missionen, einem Finale und einem versteckten Abstecher zurück auf den Hauptweg. Neun Waffen, 21 reguläre Gegnerrollen, elf benannte Zwischenbosse, drei persönliche Episodenbosse, Automap, fünf Schwierigkeitsstufen und optionaler Pistol Start.
+- **Gestaltungsziel** · Episodenbilder zwischen Stahl, Rost und Lavastein. Die Waffe bleibt unten in der Mitte. Die feste Statusleiste zeigt Teds Gesicht, Leben, Rüstung, Waffen, Munition und drei Schlüsselfarben. Angriffe kündigen sich in Bild und Ton an.
+- **Erhalten und prüfen** · Schlüssel, Relais, Aufzüge, Sichtlinien, Geheimwege und Finisher mit den [Modelltests](tests/tedoom.test.cjs) und im Spiel prüfen. Alte Kontrollpunkte 0, 1 und 2 führen nach E1M1, E2M1 und E3M3. Die ursprünglichen v4-Daten bleiben lesbar.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+## Rätsel & Physik
+
+<a id="spiel-feline-rider"></a>
+
+### FELINE RIDER
+
+`feline-rider` · [feline-rider/index.html](feline-rider/index.html) · [Cover](assets/thumbnails/feline-rider.webp) · **Neu im Katalog**
+
+Die Kartonphysik · Zeichen- und Physikspiel · Canvas 2D · Speicheranker `nassfutter.feline-rider`
+
+- **Referenz** · Die kurzen Bau- und Testzyklen der Flash-Zeichenspiele, insbesondere [Line Rider Beta 2](https://nunzioweb.com/games/line_rider/user-manual.htm).
+- **Bestand** · Freies Blatt, acht Vorführungen und 15 Rätsel. Die Laufrichtung der blauen und roten Linien bestimmt die tragende Seite. Rot gibt Schub. Grüne Skizzen sind durchlässig.
+- **Gestaltungsziel** · Weisses Zeichenbrett und kleine Werkzeuge. Beim Abspielen sitzt Ted mit Fischgrätenschal im offenen Versandkarton. Über Tempo, Aufprall und Sturz entscheiden Geometrie und Simulation.
+- **Erhalten und prüfen** · [Anleitung und Abnahme](feline-rider/README.md). Fahrten mit festem Zeitschritt, Kontrollen nach Änderungen am Anlauf, Zeichnen mit zwei Fingern unterbrechen, Galeriedaten und Offline-Datei prüfen.
+
+**Code** · [feline-rider/](feline-rider/) · `style.css`, `physics.js`, `levels.js`, `art.js`, `audio.js`, `model.js`, `icons.js`, `editor.js`, `view.js`, `video.js`, `library.js`, `game.js`
+
+<a id="spiel-meowsweeper"></a>
+
+### MEOWSWEEPER
+
+`meowsweeper` · [meowsweeper/index.html](meowsweeper/index.html) · [Cover](assets/thumbnails/meowsweeper.webp)
+
+Logikspiel · DOM und CSS · Speicheranker `nassfutter.meowsweeper.v1`
+
+- **Referenz** · Klassisches Windows Minesweeper · Desktop der 1990er, ergänzend lösbare Tagesrätsel.
+- **Bestand** · Verdeckte Katzen mit Pfoten markieren und alle sicheren Felder öffnen. Klassisch, Ohne Raten, Kampagne und Tagesrätsel. Eine geweckte Katze fordert sofort Frühstück.
+- **Gestaltungsziel** · Frontaler PC-Desktop mit Menüleiste, plastischen Tasten, Zähler, Uhr und reagierendem Ted. Dezente Klicks, ein Miau beim Fehler und höchstens leise Musik für konzentriertes Denken.
+- **Erhalten und prüfen** · Ersten Klick, Markieren, Öffnen benachbarter Felder und langes Drücken unterscheiden. «Ohne Raten» mit dem Solver prüfen und unlösbare Starts klar melden.
+
+**Code** · [meowsweeper/](meowsweeper/) · `pc.css`, `style.css`, `ted.css`, `tiles.css`, `campaign.js`, `engine.js`, `game.js`, `generator.js`, `input.js`, `pc.js`, `solver.js`, `sound.js`, `ted.js`, `tiles.js` · **Mitbenutzt** `assets/audio/bowl.js`
+
+<a id="spiel-getting-over-ted"></a>
+
+### Getting Over Ted
+
+`getting-over-ted` · [getting-over-ted/index.html](getting-over-ted/index.html) · [Cover](assets/thumbnails/getting-over-ted.webp)
+
+Physik-Kletterspiel · Three.js · Speicheranker `getting-over-ted.v2`
+
+- **Referenz** · Getting Over It · späte 2010er, ergänzend Geschicklichkeits-Zeitläufe.
+- **Bestand** · Ted steckt im Karton. Eine frei geführte Pfote greift, stützt und katapultiert ihn zum Bett. Aufstiege, Rekorde und Kartons unterscheiden sich nach Modus.
+- **Gestaltungsziel** · Orthografische Seitenkamera am Berg, ruhiger Start mit Modus und Rekorden. Griffkontakt und Höhe nahe am Geschehen. Schaben, kurze Kommentare nach Stürzen, viel musikalischer Freiraum für den langen Rückweg.
+- **Erhalten und prüfen** · Kraft und Bewegung direkt an die Geste binden. Kanten, Eis und tiefe Stürze prüfen. Die tatsächliche Position und den richtigen Modus beim Fortsetzen erhalten.
+
+**Code** · [getting-over-ted/](getting-over-ted/) · `style.css`, `ascent.js`, `crux.js`, `decor.js`, `game.js`, `model.js`, `mountain.js`, `pose.js`, `scenery.js`, `sound.js`, `ted.js`, `terrain.js`, `voices.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `tedple-run/ted.js`, `assets/ted-audio.js`, `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-purrtal"></a>
+
+### Purrtal – Die Dose ist eine Lüge
+
+`purrtal` · [purrtal/index.html](purrtal/index.html) · [Cover](assets/thumbnails/purrtal.webp)
+
+Räumliches Physikrätsel · Three.js · Speicheranker `purrtal.store.1`
+
+- **Referenz** · Portal und Portal 2 · späte 2000er bis frühe 2010er, ergänzend Labor- und Echo-Rätsel.
+- **Bestand** · Ted setzt zwei Klappen auf geeignete Keramik, transportiert Dosen und lenkt Licht. Echo-Ted, 36 Kammern, Versuchsakte, Nachtschicht und Tagesnapf erweitern das Institut.
+- **Gestaltungsziel** · Niedrige Ego-Sicht, sterile Versuchstafel mit Kammerwahl. Klappenfarben, Zielpunkt und Gerätezustand statt Lösungspfeilen. Trockene Institutsstimme, dezente Elektronik und klare Aktivierungstöne für die versprochene Dose.
+- **Erhalten und prüfen** · Impuls, Blickrichtung, Portalbild und Kollision durch beide Klappen prüfen. Jede geänderte Kammer ab Start lösen, Zeit und Klappenzahl getrennt werten.
+
+**Code** · [purrtal/](purrtal/) · `style.css`, `art.js`, `campaign.js`, `dressing.js`, `ending.js`, `game.js`, `levels.js`, `machines.js`, `model.js`, `sound.js`, `ted.js`, `title.js`, `trials.js`, `voices.js`, `voices2.js`, `voices3.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `tedple-run/ted.js`
+
+<a id="spiel-tedris"></a>
+
+### Tedris
+
+`tedris` · [tedris.html](tedris.html) · [Cover](assets/thumbnails/tedris.webp)
+
+Fallblockrätsel · Canvas 2D · Speicheranker `tedris.`
+
+- **Referenz** · Klassisches Tetris · 1980er bis frühe 1990er, ergänzend kurze Punktejagd.
+- **Bestand** · Katzenblöcke drehen, ablegen und zurückhalten, Reihen schliessen und Fische fangen. Drei Minuten oder endlos. Ted übernimmt den Abtransport.
+- **Gestaltungsziel** · Fixes frontales Neonfeld bei Nacht. Moduswahl am Automaten, Vorschau, Reserve, Fischanzeige und Zeit neben dem Stapel. Reihenakkorde und schneller werdende Musik reagieren auf Gefahr.
+- **Erhalten und prüfen** · Drehungen an Wänden, Halten pro Stein, gleichzeitige Reihen und Zeitablauf prüfen. Effekte dürfen die nächste Lücke nicht verdecken.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-angry-ted"></a>
+
+### Angry Ted
+
+`angry-ted` · [angry-ted.html](angry-ted.html) · [Cover](assets/thumbnails/angry-ted.webp)
+
+Schleuder-Physikrätsel · Canvas 2D · Speicheranker `angryTed.`
+
+- **Referenz** · Angry Birds · Mobilspiele ab 2009, ergänzend Kettenreaktionsrätsel.
+- **Bestand** · Ted will Zmorge und fliegt gegen Laras Festungen. Drei Schüsse je Versuch, 24 Level und Fähigkeiten wie Schub, Trio und Stampf machen Zeitpunkt und Winkel entscheidend.
+- **Gestaltungsziel** · Gezeichnete Seitenansicht, Porträtstreit vor der Levelwahl, Flugbahn und verbleibende Schüsse sichtbar. Spannen, Krach und Laras Reaktion in spielerische Musikpausen setzen.
+- **Erhalten und prüfen** · Zugrichtung, Freigabe und Aktivierung im Flug trennen. Nach dem letzten Schuss die Kettenreaktion auslaufen lassen, bevor Sieg oder Scheitern feststeht.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-cut-the-burger"></a>
+
+### Cut the Burger
+
+`cut-the-burger` · [cut-the-burger.html](cut-the-burger.html) · [Cover](assets/thumbnails/cut-the-burger.webp)
+
+Seil- und Schwungrätsel · Canvas 2D · Speicheranker `cutBurger.progress.v3`
+
+- **Referenz** · Cut the Rope · frühe 2010er, ergänzend Pendelrätsel.
+- **Bestand** · Seile im richtigen Moment schneiden, Pommes sammeln und Martin füttern. Ted stört den Service. 40 Rätsel in sieben Welten, wiederholbare Bestellungen und Sammelwertung.
+- **Gestaltungsziel** · Frontaler Diner-Schaukasten mit Speisekarte als Auswahl. Pommes und Wiederholen am Rand. Schnurlaut, Biss exakt beim Kontakt und beschwingte Diner-Musik lassen Martin aufleben.
+- **Erhalten und prüfen** · Schwung beim Schnitt bewahren. Berührung mit dem Mund, mehrere Schnitte pro Wisch und Neustart ohne Restkräfte prüfen. Ältere Fortschrittsversionen übernehmen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/bites.js`
+
+<a id="spiel-teddlings"></a>
+
+### Teddlings
+
+`teddlings` · [teddlings.html](teddlings.html) · [Cover](assets/thumbnails/teddlings.webp)
+
+Gruppen- und Wegerätsel · Canvas 2D · Speicheranker `teddlings.campaign`
+
+- **Referenz** · Lemmings · frühe 1990er, ergänzend Aufgaben mit begrenztem Werkzeug.
+- **Bestand** · Eine Herde Teds marschiert selbstständig. Weise einzelnen Katzen etwa den Brückenbau zu, damit genug Tiere den Napf erreichen. Tutorial und 30 Level mit Pfotenwertung.
+- **Gestaltungsziel** · Seitliche Pixel-Wohnung, Pfötchenschule und Raumwahl. Werkzeugvorrat, Rettungsquote und Zeit neben dem Weg. Baustellentakt, kurze Katzenrufe und leichte Marschmusik für den kollektiven Übermut.
+- **Erhalten und prüfen** · Richtige Katze auch in Gruppen treffen. Ressourcen nur bei gültiger Aufgabe verbrauchen. Rettungsquote, letzte Ankunft und alte Bestwerte prüfen.
+
+**Code** · [teddlings/](teddlings/) · `campaign.css`, `campaign.js`, `levels.js`, `scenery.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-where-is-my-nassfutter"></a>
+
+### Where’s My Nassfutter?
+
+`where-is-my-nassfutter` · [where-is-my-nassfutter.html](where-is-my-nassfutter.html) · [Cover](assets/thumbnails/where-is-my-nassfutter.webp)
+
+Grab- und Flüssigkeitsrätsel · Canvas 2D · Speicheranker `nassfutter.progress.v1`
+
+- **Referenz** · Where’s My Water? · frühe 2010er, ergänzend Schwerkraftlabyrinthe.
+- **Bestand** · Von der Dose oben einen Weg für die Sauce in Teds Napf graben. 50 Rätsel in zehn Kapiteln, Sammelwertung und Garderobe. Martin verantwortet die fragwürdige Fütterungstechnik.
+- **Gestaltungsziel** · Seitlicher Querschnitt, Kapitelwahl am Futterapparat. Füllstand, Sammelziele und Wiederholen frei halten. Gluckern, Napfklang und erwartungsvolle Musik, jeder verlorene Tropfen wird persönlich genommen.
+- **Erhalten und prüfen** · Dünne Wände, schmale Kanäle, Randberührungen und Restfluss prüfen. Der tatsächliche Napfinhalt bestimmt den Erfolg. Garderobe und Fortschritt erhalten.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/bowl.js`, `assets/audio/scene.js`
+
+## Rennen & Sport
+
+<a id="spiel-trials-and-errors"></a>
+
+### TRIALS & ERRORS
+
+`trials-and-errors` · [trials-and-errors/index.html](trials-and-errors/index.html) · [Cover](assets/thumbnails/trials-and-errors.webp)
+
+Motorrad-Trial · Three.js · Speicheranker `te.1.`
+
+- **Referenz** · Trials 2, Trials HD und Trials Evolution · späte 2000er bis frühe 2010er, ergänzend lokaler Zeitvergleich.
+- **Bestand** · Martin, Diana, Lara und Ted balancieren mit Gas, Bremse und Körperneigung. 48 Strecken im schnellen Spiel, Karriere, Garage, lokaler Wettbewerb und Streckeneditor.
+- **Gestaltungsziel** · Orthografische Seitenansicht mit Werkstatt als Menü. Zeit, Fehler und Checkpoint über der Linie. Motorlast, Reifen und Aufprall vor knapper Garagenmusik, Sturzkommentare erst nach dem Aufschlag.
+- **Erhalten und prüfen** · Radkontakt und Rotationsmoment an Rampenkanten prüfen. Zeit erst bei Eingabe starten, sichere Wiedereinstiege, Editor-Testfahrt und erneutes Laden eigener Strecken sichern.
+
+**Code** · [trials-and-errors/](trials-and-errors/) · `style.css`, `editor.js`, `game.js`, `physics.js`, `render.js`, `sound.js`, `tracks.js` · **Mitbenutzt** `assets/cast/three.min.js`
+
+<a id="spiel-dianas-road-rage"></a>
+
+### Diana’s Road Rage
+
+`dianas-road-rage` · [dianas-road-rage/index.html](dianas-road-rage/index.html) · [Cover](assets/thumbnails/dianas-road-rage.webp)
+
+Motorrad-Arcaderennen · Canvas und Three.js · Speicheranker `diana.rage.v2`
+
+- **Referenz** · **Referenz noch zu bestätigen.** Aus Schweizer Strassentour, Verkehr und Rivalen abgeleitetes Arcade-Motorradrennen der 1980er/1990er. Super Hang-On für Kurvenfluss und Road Rash für Rivalität sind mögliche Vergleiche. Spielcheck (lokal unter `planung/spielcheck-2026-12-16/index.html`) und Code belegen keinen bestimmten Originaltitel.
+- **Bestand** · Diana jagt durch Schweizer Orte, weicht Verkehr aus und setzt Gesten, Wheelie und Turbo ein. Karriere, Garage, Wiederholung, Duell und Wechsel zwischen Retro- und 3D-Ansicht gehören dazu.
+- **Gestaltungsziel** · Blick hinter das Motorrad, Schweizer Tourkarte und Garage vor dem Rennen. Tempo, Kombo und Turbo ausserhalb der Ideallinie. Motoranstieg, Hupe und Radiotakt begleiten Dianas begrenzte Geduld mit Martin.
+- **Erhalten und prüfen** · Kurven und freie Lücken in beiden Darstellungen gleich lesbar halten. Zweihandgesten, Kollision, Replay, Zweispielersteuerung und Übernahme aus Version 1 prüfen.
+
+**Code** · [dianas-road-rage/](dianas-road-rage/) · `style.css`, `tour.css`, `cast3d.js`, `duel.js`, `game.js`, `heads.js`, `roadshow.js`, `traffic.js`, `visual.js`, `workshop.js`, `world.js` · **Mitbenutzt** `assets/cast/cinema.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `assets/cast/cues.js`, `assets/cast/three.min.js`
+
+<a id="spiel-martin-kart"></a>
+
+### Martin Kart
+
+`martin-kart` · [martin-kart.html](martin-kart.html) · [Cover](assets/thumbnails/martin-kart.webp)
+
+3D-Fun-Racer · eingebettetes Three.js · Speicheranker `martin-kart-v1`
+
+- **Referenz** · Mario Kart 64 und Mario Kart: Double Dash · späte 1990er bis frühe 2000er, ergänzend Zeitfahren gegen den eigenen Geist.
+- **Bestand** · Martin, Ted, Diana und Lara fahren um Pokale und Burger. Grand Prix mit vier Cups und 16 Strecken, Einzelrennen, Zeitfahren mit Geist und Battle. Lokales Spiel zu zweit.
+- **Gestaltungsziel** · Farbenfrohe Verfolgeransicht. Animierte Fahrerwahl, drehbare Karts, Pokale und Streckenvorschau. Itemroulette, Runde und Position pro Bildhälfte. Motoren, Streckenmelodien und persönliche Siegerehrung.
+- **Erhalten und prüfen** · Runden nur nach richtiger Durchfahrt zählen. Drift, Items, Geist und geteilte Ansicht getrennt testen. Beide Fahrer brauchen dieselbe Übersicht.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-teds-pro-skater"></a>
+
+### Ted’s Pro Skater
+
+`teds-pro-skater` · [teds-pro-skater.html](teds-pro-skater.html) · [Cover](assets/thumbnails/teds-pro-skater.webp)
+
+Trick- und Kombo-Skaten · Canvas 2D · Speicheranker `teds-pro-skater-v3`
+
+- **Referenz** · Tony Hawk’s Pro Skater 1 und 2 · um 2000, ergänzend Skatevideos und Punkhefte.
+- **Bestand** · Ted, Martin, Diana und Lara haben eigene Tricks. Drei-Minuten-Session, freies Fahren und Trickschule führen durch Burgerhof, Chefetage, Ted Airlines, Zürich HB und Berner Freibad. Die Trickfolge läuft automatisch oder lässt sich mit Umschalt + Richtung + Tricktaste bzw. durch Wischen auf der Tricktaste direkt wählen.
+- **Gestaltungsziel** · Seitlich folgende Kamera, ausgeschnittene Skaterporträts und raue Typografie. Zeit, Trickfolge und Multiplikator oberhalb der Landung. Rollen, Rail-Sound und Punkrhythmus für die gestrichene Feierabendpause.
+- **Erhalten und prüfen** · Tempo, zurückgelegte Strecke und unterschiedliche Übergänge belohnen. Aufladen verlängert die Kombo nicht, wiederholte Tricks an derselben Stelle verlieren an Wert. Mit [Eingabefolgen](tests/teds-pro-skater.test.cjs) Standtricks, fahrende Goldroute, Sturz und Zeitende prüfen. Frühere Rekorde in `best` getrennt von `lineBest` anzeigen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+## Strategie & Simulation
+
+<a id="spiel-motherlode"></a>
+
+### Motherlode – Operation Thunfisch
+
+`motherlode` · [motherlode/index.html](motherlode/index.html) · [Cover](assets/thumbnails/motherlode.webp)
+
+Bergbau und Wirtschaft · Canvas 2D · Speicheranker `nassfutter.motherlode`
+
+- **Referenz** · Motherload von XGen Studios (2004) · industrielles Flashgame, ergänzend Rohstoffhandel. Die Schreibweise des eigenen Titels bleibt Motherlode.
+- **Bestand** · Martin bohrt in den Alpen, fliegt zurück, verkauft Rohstoffe bei Ted und verbessert das Fahrzeug. Gewicht und Treibstoff bestimmen das Risiko. Drei Speicherplätze, Fahrzeughandbuch und Rohstofflexikon.
+- **Gestaltungsziel** · Seitlicher Erdquerschnitt, Expeditionsmenü und mechanische Werkstatt. Tiefe, Tank und Laderaum als Instrumente. Bohrlast, Düsen und leiser Industriebeat unter dem Funk. Ted rechnet am liebsten in Fisch.
+- **Erhalten und prüfen** · Hin- und Rückweg mit voller Ladung testen. Verkauf, Tanken und Aufrüstung müssen korrekt bilanzieren. Beim Laden Schacht, Weltzustand und Fahrzeug gemeinsam wiederherstellen.
+
+**Code** · [motherlode/](motherlode/) · `style.css`, `app.js`, `art.js`, `content.js`, `engine.js`, `physics.js`, `radio.js`, `save.js`, `sound.js`, `ui.js`, `world.js`
+
+<a id="spiel-tedagotchi"></a>
+
+### Tedagotchi
+
+`tedagotchi` · [tedagotchi/index.html](tedagotchi/index.html) · [Cover](assets/thumbnails/tedagotchi.webp)
+
+Haustiersimulation · Pixelgrafik auf Canvas · Speicheranker `tedagotchi.save.v3`
+
+- **Referenz** · Klassisches Tamagotchi · elektronische Haustiere der 1990er, ergänzend WG-Sammelalbum.
+- **Bestand** · Die vier Bedürfnisse, Bindung und die fünf Minispiele bleiben erhalten. Über «Pflege» sind Fell, Katzenklo, Gesundheit und Erziehung erreichbar. Das WG-Buch hilft bei der Entscheidung, ob Ted schon gefressen hat. Wiederholtes Spielen, Füttern oder Kraulen prägen Chaos-Ted, Gourmet-Ted oder Schmuse-Ted.
+- **Zeit und Erholung** · Ab 20 Uhr Ortszeit ist zusätzlich zum Nickerchen von 20 Sekunden Nachtschlaf bis 07 Uhr möglich. Zwei Bedürfnisse unter 20 lösen nach zwei aktiven Minuten Krankheit aus. Kostenloser Tierarztbesuch, Ruhe und Versorgung helfen. Offline sinken die Werte für höchstens acht wache Stunden und nur bis zur Schwelle 20. Abwesenheit allein löst keine Krankheit aus.
+- **Gestaltungsziel** · Frontale Handkonsole mit Zimmeransicht, Pflegeknöpfen und kleinen Statusbalken. Ruhiges Blinzeln, Schnurren, kurze Bestätigungsmelodien und zurückhaltende Musik.
+- **Erhalten und prüfen** · Mit [Modelltests](tests/tedagotchi.test.cjs) die Übernahme von v1 und v2, Schlaf über den Datumswechsel, wiederholtes Laden, Uhrsprünge und Sicherung prüfen. Alte Stände bleiben erhalten. Ein Tipp darf nur eine Pflegeaktion auslösen.
+
+**Code** · [tedagotchi/](tedagotchi/) · `style.css`, `game.js`, `model.js`, `pixel.js` · **Mitbenutzt** `assets/ted-audio.js`
+
+<a id="spiel-talking-ted"></a>
+
+### TALKING TED
+
+`talking-ted` · [talking-ted/index.html](talking-ted/index.html) · [Cover](assets/thumbnails/talking-ted.webp) · **Neu im Katalog**
+
+Der Herr im Sessel · interaktives Haustier auf Canvas · Speicheranker `talking-ted.settings.v1`
+
+- **Referenz** · Talking-Pet-Spiele der frühen Android-Jahre. Ted entscheidet selbst, wie viel Nähe er möchte. Ein Besuch braucht weder Zeitlimit noch Punktestand.
+- **Bestand** · Ted kraulen, einen Ball werfen oder eine Packung Nassfutter öffnen. Das Telefon funktioniert auch ohne Mikrofon. J und N oder die beiden Antworttasten geben kurze Antworten, ab 550 Millisekunden wählt Ted eine längere Variante. Nachsprechen gibt die eigene Aufnahme lokal wieder. Gesprochene feste Antworten verwenden die vorbereitete deutsche E2-Stimme.
+- **Gestaltungsziel** · Warme Wohnzimmerbeleuchtung, dichtes graublaues Fell, prüfender Blick und ein roter Hörer am Ohr. Das Gesicht frei halten. Teds Geduld zeigt sich am Abstand, den er selbst wählt.
+- **Erhalten und prüfen** · Telefon abheben, auflegen und sofort wieder anrufen. Kurze, gehaltene und abgebrochene Eingaben auch im Gespräch prüfen. Mikrofon nur nach bewusster Freigabe öffnen, beim Verlassen beenden und bei Ablehnung weiterspielen. Einstellungen separat speichern. [Offline-ZIP](talking-ted.zip) über die Spieleinstellungen laden und entpackt mit dem lokalen Einstieg testen.
+
+**Code** · [talking-ted/](talking-ted/) · `style.css`, `lines.js`, `audio.js`, `cat.js`, `room.js`, `ball.js`, `life.js`, `ui.js`, `game.js` · **Mitbenutzt** `flappy-ted/art/lilita.woff2` und `flappy-ted/art/nunito.woff2`
+
+<a id="spiel-ladder"></a>
+
+### Corporate Ladder
+
+`ladder` · [corporate-ladder/index.html](corporate-ladder/index.html) · Karten-URL `corporate-ladder/` · [Cover](assets/thumbnails/corporate-ladder.webp)
+
+Büro-Inkrementalspiel · DOM und CSS · Speicheranker `corporate-ladder.save.v1`
+
+- **Referenz** · **Referenz noch zu bestätigen.** Die Selbstbezeichnung «The Office Incremental», Produktion, Automatisierung und Prestige belegen die Idle-Tradition der 2010er. Cookie Clicker eignet sich als Vergleich für Wachstum, ein konkretes Vorbild ist offen.
+- **Bestand** · Vom ersten Bürojob zu Personal, Aufträgen, Abteilungen und Fähigkeiten. Wiederholte Arbeitstage, Karriere und Prestige verändern die Produktion. Der Feierabend wird zum Unternehmensziel.
+- **Gestaltungsziel** · Frontaler Büroarbeitsplatz mit Navigation zu Auftragsbrett und Karriere. Geld, Produktionsrate und nächstes Angebot priorisieren. Papier und Tastatur als Feedback, Musik dezent. Beförderungen mit trockener Bürosatire quittieren.
+- **Erhalten und prüfen** · Manuelle und automatisierte Erträge getrennt nachrechnen. Neustart eines Arbeitstags, dauerhafte Punkte, Sicherung und konkurrierende Tabs prüfen. Keine unbestätigte persönliche Hauptfigur ergänzen.
+
+**Code** · [corporate-ladder/](corporate-ladder/) · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/office.js`, `assets/audio/scene.js`
+
+<a id="spiel-ted-wars"></a>
+
+### Ted Wars
+
+`ted-wars` · [ted-wars.html](ted-wars.html) · [Cover](assets/thumbnails/ted-wars.webp)
+
+Rundenbasierte Artillerie · Canvas 2D · Speicheranker `ted-wars-settings-v1`
+
+- **Referenz** · Worms 2 (1997), Worms Armageddon (1999) und Worms World Party (2001) für rundenbasierte Artillerie, Wind, freie Landschaftszerstörung und lokale Teams. Eigene Figuren, Spielpläne, Werkzeuge, Sounds und Gestaltung.
+- **Bestand** · Ted und Lara gegen Martin und Diana bilden die Standardbesetzung. Die Teamverwaltung erlaubt Varianten, Rufnamen und Ausrüstung für zwei bis vier lokale Teams. Schnelles KI-Gefecht, Training mit 52 Waffen, lokale Serien und 30 Missionen in sechs Kapiteln. 15 Themenwelten mit Seed, die alte Insel und ein Editor für eigene Karten.
+- **Steuerung** · Laufen mit A und D, springen mit Enter, Pfeile oder Maus zum Zielen, Leertaste zum Aufladen, E für den Koffer und M für die Übersicht. Auf Touchscreens die Stärke am Regler wählen. Die [Anleitung](ted-wars/README.md) erklärt Sonderaktionen, Missionen, Karten und Speicherung.
+- **Erhalten und prüfen** · Krater, Seilanker, Sichtlinien, Deckung und Figurenstand verwenden die aktuelle Maske. Erst nach Abschluss der Aktion werten. Modus, Ton und weitere Optionen bleiben unter `ted-wars-settings-v1`. Kampagne, Teams, Regeln und Karten haben eigene Schlüssel.
+
+**Code** · [Einstieg und Simulation](ted-wars.html) · [Welten und Teams](ted-wars/world.js) · [Missionen](ted-wars/campaign.js) · [Einsatzheft](ted-wars/desk.js) · [Grafik](ted-wars/art.js) · [Wiederholung](ted-wars/replay.js) · [Menüstil](ted-wars/party.css)
+
+<a id="spiel-ted-defense"></a>
+
+### Ted vs. Staubsauger
+
+`ted-defense` · [ted-defense.html](ted-defense.html) · [Cover](assets/thumbnails/ted-defense.webp)
+
+Spurverteidigung · Canvas 2D · Speicheranker `tedDefense.`
+
+- **Referenz** · Plants vs. Zombies (2009) · frühe Cartoon-Strategiespiele, ergänzend taktische Wellenplanung.
+- **Bestand** · Martin oder Diana verteidigen Teds Napf vor Staubsaugern. Verteidiger auswählen und platzieren, Wellen planen und auslösen. Die Kampagne umfasst 40 Einsätze. Hinzu kommen unter anderem Minispiele und ein Überlebensmodus. Lara räumt auf.
+- **Gestaltungsziel** · Leicht erhöhte, feste Sicht auf das interaktive Comic-Wohnzimmer. Revierkarte im Menü, lebendige Verteidiger, Kosten und Bereitschaft auf Auswahlkarten, Wellen sichtbar. Verspielte Musik weicht dem nahenden Sauger.
+- **Erhalten und prüfen** · Vom Aufbau bis zur letzten Welle prüfen. Kosten nur bei gültigem Platz abziehen. Vorschau, tatsächlich angegriffene Reihe, Kampagnenfreigaben und ältere Spielstände abgleichen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+<a id="spiel-paws-please"></a>
+
+### Paws, Please
+
+`paws-please` · [paws-please.html](paws-please.html) · [Cover](assets/thumbnails/paws-please.webp)
+
+Dokumentenprüfung · Canvas und DOM · Speicheranker `pawsPlease.best.v1`
+
+- **Referenz** · Papers, Please · Indie-Spiele der frühen 2010er, ergänzend Schreibtischrätsel.
+- **Bestand** · Am Nordposten Pässe, Deklarationen und Taschen vergleichen. Zwölf Kontrollen mit drei Regelstufen, danach Schichtauswertung. Ted hat das letzte Wort beim Stempeln verdächtiger Futterimporte.
+- **Gestaltungsziel** · Frontales Schalterfenster und Arbeitstisch, Schichtbeginn als Dienstanweisung. Regelblatt, Fund und Entscheid nebeneinander. Papier, Stimmen, Stempel und tiefer wiederkehrender Musiktakt tragen die Bürokratie.
+- **Erhalten und prüfen** · Immer nach den aktuell angezeigten Regeln werten. Jede Entscheidung muss mit sichtbaren Belegen begründbar sein. Doppelte Stempel und verdeckte Daten auf kleinen Geräten ausschliessen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/paws-lines.js`
+
+<a id="spiel-age-of-ted"></a>
+
+### Age of Ted
+
+`age-of-ted` · [age-of-ted.html](age-of-ted.html) · [Cover](assets/thumbnails/age-of-ted.webp)
+
+Echtzeitstrategie · Canvas 2D · Speicheranker `ageOfTed.progress.v1`
+
+- **Referenz** · Age of War 1 und Age of War 2 · Flash der späten 2000er, ergänzend seitliche Basenduelle.
+- **Bestand** · Martin, Diana und Lara kämpfen gegen Teds Katzenarmee. Einheiten produzieren, forschen, Spezialangriffe einsetzen und durch sieben Epochen aufsteigen. Kampagne, Einzelgefecht und Überleben für einen letzten Snack.
+- **Gestaltungsziel** · Breites seitliches Schlachtfeld, Zeitalterbild und Lexikon im Menü. Einheiten direkt anwählen, Gold, Erfahrung und Abklingzeiten sichtbar halten. Epochenspezifische Musikwechsel und klare Spezialsignale.
+- **Erhalten und prüfen** · Kosten, Produktion, Epochenwechsel und Basiszerstörung bei laufendem Kampf prüfen. Freischaltungen, Musikauswahl und eigene Audiodaten getrennt erhalten.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
+
+## Abenteuer & Story
+
+<a id="spiel-martin-und-ted"></a>
+
+### MARTIN & TED – Die Jagd nach der goldenen Dose
+
+`martin-und-ted` · [martin-und-ted/index.html](martin-und-ted/index.html) · [Cover](assets/thumbnails/martin-und-ted.webp)
+
+3D-Sammelabenteuer · Three.js · Speicheranker `tedland.v1.`
+
+- **Referenz** · Banjo-Kazooie (1998), Banjo-Tooie (2000) und klassische dreidimensionale Collectathons der N64-Ära.
+- **Bestand** · Martin trägt Ted im Rucksack. Von TEDLAND aus führen acht Tore zu je 13 Dosen, einer Gebäudeprüfung, einem verborgenen Bewohner und einer eigenen Bossarena. Trennen und vereinen, Fischli werfen, Blöcke schieben und Post zwischen Welten zustellen. Das Album zählt 1032 Funde. [Anleitung und Prüfstand](martin-und-ted/README.md).
+- **Gestaltungsziel** · Bewegliche Verfolgerkamera, bunte Parkkulisse, Abenteuerwahl mit drei Plätzen und Reisealbum. Sammelzähler und aktiven Trick kurz einblenden. Weltmotive, Fundmelodien und versetzte Jubelgesten für die ungleiche Arbeitsteilung.
+- **Erhalten und prüfen** · Kamera hinter Hindernissen, getrennte Figuren auf Schaltern und sicheres Wiedervereinen prüfen. Beim Laden Weltzugänge, Tricks und bereits gezählte Funde erhalten.
+
+Die 3D-Köpfe von Martin, Ted, Diana und Lara tragen die vier Originalporträts. Im Titelgarten lässt sich Ted per Klick auf seinen Kopf, Antippen oder K kraulen. Der Figurenvergleich (lokal unter `planung/martin-und-ted/index.html#ted`) zeigt seine Reaktionen und die vier Rollen mit und ohne Fototextur.
+
+**Code** · [martin-und-ted/](martin-und-ted/) · `style.css`, `adventure.js`, `journeys.js`, `arenas.js`, `expedition-art.js`, `arcade.js`, `atlas.js`, `course.js`, `diorama.js`, `game.js`, `interface.js`, `models.js`, `ted.js`, `faces.js`, `portraits-offline.js`, `rooms.js`, `scenery.js`, `sound.js`, `stage.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `last-boarding/mobility.js`
+
+<a id="spiel-lara-die-verlorene-dose"></a>
+
+### LARA – DIE VERLORENE DOSE
+
+`lara-die-verlorene-dose` · [lara-die-verlorene-dose/index.html](lara-die-verlorene-dose/index.html) · [Cover](assets/thumbnails/lara-die-verlorene-dose.webp)
+
+3D-Action-Adventure · Three.js · Speicheranker `lara.dose.v1.`
+
+- **Referenz** · Tomb Raider 1, 2 und 3 · zweite Hälfte der 1990er, ergänzend Expeditions- und Relikträtsel.
+- **Bestand** · General Ted findet eine Karte im Karton. Lara erkundet Tempel, hält Kanten, kombiniert Mechanismen und sucht die Dose. Villa, Artefakte, Martin beim Proviant und Diana in der Garage geben der Reise einen eigenen Rahmen.
+- **Gestaltungsziel** · Ruhige Third-Person-Kamera, geheimnisvolle Expeditionswahl, dreidimensionales Inventar, Tagebuch und Relikte. HUD beim Erkunden ausblenden. Schritte und Hall vor sparsamem Entdeckungsmotiv, Laras Blick kommentiert Teds Unsinn.
+- **Erhalten und prüfen** · Griffweite, Absprung, Hochziehen und sichere Landung aus mehreren Blickwinkeln prüfen. Jeder Mechanismus muss nach Rückkehr und Laden lösbar bleiben. General Ted bewegt sich eigenständig.
+
+**Code** · [lara-die-verlorene-dose/](lara-die-verlorene-dose/) · `style.css`, `actors.js`, `art.js`, `audio.js`, `companion.js`, `expedition.js`, `game.js`, `interface.js`, `landmarks.js`, `puzzles.js`, `sanctuaries.js`, `scenery.js`, `simulation.js`, `stage.js`, `story.js`, `temple.js`, `terrain.js`, `world.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-catgpt"></a>
+
+### CATGPT
+
+`catgpt` · [Externer Kataloglink](https://werislav1996.github.io/CATGPT/) · separates Projekt `../CATGPT/` mit `index.html` → `catgpt.html` · [Cover](assets/thumbnails/catgpt.webp) · **Extern**
+
+Interaktive Fotogeschichte · separates HTML-Projekt · Speicheranker `catgpt.game.v4`
+
+- **Referenz** · **Referenz noch zu bestätigen.** Belegt ist ein eigenes Chat- und Fotoabenteuer mit Minispielen. Ergänzende Orientierung an mobilen Dialoggeschichten der 2010er und 2020er. Kein konkreter Fremdtitel belegt.
+- **Bestand** · Laut separat vorliegender Fassung 0.6.1 führt Ted als Chef durch die Firma. 33 Katzenfotos, Antworten, Ball-, Futter- und Katzenklo-Spiel sowie vier Enden führen bis zum Börsengang.
+- **Gestaltungsziel** · Frontaler Chat mit «Ted anschreiben», einem Foto im Fokus, kompakten Antworten und sichtbaren Tonoptionen. Reaktion am selben Bild abwarten. Synthetische Miau-Melodie und trockene Firmensatire erhalten.
+- **Erhalten und prüfen** · In diesem Repository Link, Titel, Cover und Aufrufzählung sichern. Im Quellprojekt Bildfolge, bewussten Szenenwechsel und Fortsetzen prüfen. Keine lokale Kopie des externen Spiels voraussetzen.
+
+**Code im separaten Projekt** · `../CATGPT/src/story.js`, `../CATGPT/src/scene-ui.js`, `../CATGPT/src/audio.js`, `../CATGPT/src/mobile.css`. Für die Spielseite auch die eingebetteten Inhalte von `catgpt.html` prüfen.
+
+<a id="spiel-martin-city"></a>
+
+### Grand Ted Auto: Martin City
+
+`martin-city` · [martin-city.html](martin-city.html) · [Cover](assets/thumbnails/grand-ted-auto-martin-city.webp)
+
+Offene Stadt und Action · Canvas 2D · Speicheranker `mc.harbour.v1`
+
+- **Referenz** · Grand Theft Auto 1, besonders Grand Theft Auto 2 · späte 1990er. [Frühere UI-Planung](UI-AUFGABEN.md) nennt San Andreas als grafischen Einfluss auf Illustrationen und Menüs.
+- **Bestand** · Martin erkundet die Stadt zu Fuss, im Fahrzeug und auf dem Bootskurs. 15 Storykapitel, sechs Folgen der [Nachtschicht](martin-city/NACHTSCHICHT.md) und 30 Telefonaufträge. In [Die lebende Stadt](martin-city/LEBENDE-STADT.md) trifft er fünf Gruppen, besucht 23 Innenräume und kann neun Immobilien ausbauen. Ted folgt zu Fuss und fährt auf dem Beifahrersitz mit.
+- **Gestaltungsziel** · Belebte urbane Draufsicht, illustrierte Crew im Menü. Geld und Fahndungssterne kompakt, Radar und kurze Missionshinweise. Motor, Stimmen und eigene Sender wie Nassfutter FM und Alpenfunk getrennt mischen.
+- **Erhalten und prüfen** · Einsteigen, Verfolgung, Sichtverlust, Innenräume und Missionsabbruch in beiden Modi testen. Getrennte Speicherstände und Sicherungen vor der Migration bewahren. Im Telefon über **T** Kontakte, Ruf und Karriere öffnen. Den Fortschritt für Story und freie Fahrt getrennt prüfen.
+
+<details>
+<summary>JavaScript und CSS in martin-city/ sowie gemeinsam genutzte Dateien</summary>
+
+**Code** · [martin-city/](martin-city/) · `style.css`, `altstadt.js`, `architecture.js`, `audio.js`, `calls.js`, `campaign.js`, `career.js`, `city.js`, `citylife.js`, `combat.js`, `district.js`, `driving.js`, `encounters.js`, `errands.js`, `extra.js`, `flow.js`, `game.js`, `kit-art.js`, `kit.js`, `layout.js`, `metro.js`, `night.js`, `outings.js`, `play.js`, `pursuit.js`, `region.js`, `rooms.js`, `skyline.js`, `spectacle.js`, `streets.js`, `transit.js`, `urban.js`, `view.js`, `voices.js`, `wheel.js`, `work.js` · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+</details>
+
+<a id="spiel-super-martin"></a>
+
+### Super Martin
+
+`super-martin` · [super-martin.html](super-martin.html) · [Cover](assets/thumbnails/super-martin.webp)
+
+Hüpfspiel · Canvas 2D · Speicheranker `super-martin:campaign:v3`
+
+- **Referenz** · Super Mario Bros. 3 und Super Mario World für Sprunggefühl, Kartenwege und Reitpassagen. Eigene Strecken, Figuren, Bewegungsabläufe und Musik.
+- **Bestand** · Acht Welten mit 48 Hauptleveln, drei versteckte Strecken, vier Nachtschichten, 165 Golddosen und neun Geheimausgänge. Martin rettet Lara, liefert Futter aus und flieht aus King Teds Festung. Joshi hilft bei hohen Sprüngen und feuert die Fotohände ab.
+- **Gestaltungsziel** · Begehbare Karte mit sichtbaren Abzweigen. Die Welt wechselt mit den Aufgaben von der Sofakante über das Schiffsdeck in die Baumkrone. Für die neunte Welt braucht es das reguläre Ziel von 8–6 und 72 Dosen.
+- **Erhalten und prüfen** · Die neun bisherigen IDs, die Abkürzung in 1–1, das Geheimfach in 3–2 und der Miau-Loop bleiben erhalten. Martin startet klein und verliert bei einem Treffer als grosser Martin jede aktive Anzugkraft. Wiederholungen sind unbegrenzt. Die drei Plätze, Höhen der Checkpoints, manuelle Anzugreserve, Münzkeller und getrennte Zielarten mit den [Eingabeläufen](tests/super-martin.test.cjs) und der [Browserprüfung](tests/super-martin.browser.py) kontrollieren.
+
+**Code** · [Einstieg und Spielkern](super-martin.html) · [Strecken und Spielmodule](super-martin/) · [Anleitung und Prüfstand](super-martin/README.md)
+
+<a id="spiel-ted-weihnachten"></a>
+
+### Ted rettet Weihnachten
+
+`ted-weihnachten` · [ted-weihnachten.html](ted-weihnachten.html) · [Cover](assets/thumbnails/ted-weihnachten.webp)
+
+Interaktive Fotoerzählung · DOM, CSS und eingebettete Bilder · Speicheranker `ted-christmas-adventure-v5`
+
+- **Referenz** · **Referenz noch zu bestätigen.** Sieben Fotomomente mit direkten Objektaktionen legen ein interaktives Bilderbuch nahe. Ergänzend Point-and-Click und digitale Grusskarten der 2000er bis 2020er. Kein bestimmtes Original belegt.
+- **Bestand** · Ted, Lara und Martin feiern Heiligabend ohne Zeitdruck. Gegenstände ziehen oder nacheinander auswählen, Szenen wiederholen, Originale und Weihnachtsbilder im Album ansehen. Ted hat schon vor der Bescherung angefangen.
+- **Gestaltungsziel** · Frontaler Fotoausschnitt auf warmem Briefpapier. Weihnachtspost als Einstieg, kleine Kapitel- und Albumsteuerung, Kamin und leise Festmusik. Den Blick auf den echten Ted freihalten.
+- **Erhalten und prüfen** · Aktionsflächen bei jedem Bildformat an den Gegenständen halten. Tastatur und Antippen als Alternative zum Ziehen, weitere Szene, Album und gespeicherte Position prüfen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+<a id="spiel-untitled-ted-game"></a>
+
+### Untitled Ted Game
+
+`untitled-ted-game` · [untitled-ted-game.html](untitled-ted-game.html) · [Cover](assets/thumbnails/untitled-ted-game.webp)
+
+Schleich- und Streiche-Spiel · Canvas 2D · Speicheranker `untitled-ted:streiche:v1`
+
+- **Referenz** · Untitled Goose Game · späte 2010er, ergänzend Beobachtungsrätsel mit Alltagsroutinen.
+- **Bestand** · Ted stört Martins und Laras Alltag. Sandwich stehlen, Schlüssel verstecken und Handy zum Karton bringen. Drei Streiche in drei Minuten und unterschiedliche Wohnungsroutinen setzen eigene Grenzen.
+- **Gestaltungsziel** · Übersichtliche Wohnung von oben im schlichten Bilderbuchstil. Routine vor dem Start wählen, Zeit und Streichliste klein halten. Schritte, Miau und kurze musikalische Antworten auf den demonstrativ unschuldigen Blick.
+- **Erhalten und prüfen** · Aufnehmen, Tragen, Ablegen und Reaktionen der Bewohner prüfen. Erfolg erst am korrekten Ablageort, alle Gegenstände nach Neustart wieder erreichbar.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei · **Mitbenutzt** `assets/audio/clips.js`, `assets/audio/scene.js`
+
+## Extras & Unsinn
+
+<a id="spiel-martin"></a>
+
+### Ein Herz für Martin
+
+`martin` · [ein-herz-fuer-martin.html](ein-herz-fuer-martin.html) · [Cover](assets/thumbnails/ein-herz-fuer-martin.webp) · **Extra**
+
+Interaktive Satire · DOM und CSS · Speicheranker `martinMenueNothilfe_v4`
+
+- **Referenz** · Eigenständige Identität bewahren. Zeitgenössische Schweizer Hilfskampagnen als Formzitat, kein fremdes Spiel als Hauptreferenz.
+- **Bestand** · Martins Menü-Nothilfe persifliert eine Spendenkampagne. Symbolische Zusagen, Fortschritt, Lagebericht, Zitate und Urkunde erzählen von einem vollen Kühlschrank und der Sehnsucht nach einem Burger.
+- **Gestaltungsziel** · Frontale, scrollbare Kampagnenseite mit Abschnittsnavigation anstelle eines Spielmenüs. CHF-Betrag und Fortschritt als sachliche Anzeigen. Ruhig und ohne aufgedrängte Musik oder akustischen Spendenjubel. Der Text trägt den Witz.
+- **Erhalten und prüfen** · Satire, lokale Speicherung und rein symbolische Zusage erhalten. Keine Abbuchung oder Abfrage von Zahlungsdaten. Betrag, Dialog, Bericht, Druck und Tastaturnavigation prüfen.
+
+**Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei

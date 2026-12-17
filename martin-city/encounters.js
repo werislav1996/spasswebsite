@@ -16,9 +16,51 @@ root.installEncounters=function(MC){
    ['depot','Güterbahnhof',8190,360,'Streit am Laderampenplatz · Abstand halten'],
    ['chase','Hafen',2490,1880,'Zwei Wagen rasen am Kai entlang']
  ].map(([id,area,x,y,line],i)=>({id,area,x,y,line,combat:i>7}));
+ // The same street slot hosts interactive incidents. Follow-ups survive a district change.
+ const scenes=[
+   ['coffee','Downtown',309,662,'Die Frühschicht sucht Kaffee fürs Spital','Kaffeekanne tragen','Heisser Kaffee für alle im Dienst.','delivery',0],
+   ['casefile','Downtown',370,518,'Brief mit falscher Hausnummer gefunden','Adresse prüfen','Der Brief ist bei der richtigen Nachbarin angekommen.','item',2],
+   ['stray','Markt',505,835,'Eine Katze flitzt aus dem Kiosk','Locken','Sie hört auf Pommes. Am Markt sucht jemand nach ihr.','pet',3,'owner'],
+   ['owner','Markt',784,1011,'Frau Frei sucht ihre Ausreisserin','Halsband zeigen','Da bist du ja! Ich lade euch beide auf ein Fischli ein.','meet',3],
+   ['wallet','Bahnhof',2135,797,'Ein Portemonnaie unter der Bank','Aufheben','Ein Zugbillett und ein Name. Das Fundbüro kennt ihn.','item',2,'receipt'],
+   ['receipt','Polizeihof',2310,280,'Die Besitzerin ist auf der Wache','Fund abgeben','Das war mein erster Lohn. Danke, Martin.','meet',2],
+   ['sprint','Werkhof',1200,1880,'Ampeleile · fliegender Start nach Osten','Sprint starten','Der Blitzer hat nur deine gute Seite erwischt.','race',1],
+   ['bread','Markt',970,1020,'Der Bäcker ist spät dran','Brot übernehmen','Gerade noch vor dem Frühstück!','delivery',0],
+   ['queue','Bahnhof',2465,794,'Zwei Gäste streiten um das letzte Taxi','Schlichten','Geteilter Fahrpreis, doppeltes Gepäck.','pair',1],
+   ['tipsy','Clubmeile',1520,2020,'Ein Gast sucht sein Bett am Trottoir','Taxi rufen','Der Taxifahrer kennt die Adresse auswendig.','night',1],
+   ['crash','Hafen',2725,1860,'Auffahrunfall · Warnblinker an','Unfallstelle sichern','Das Pannendreieck steht. Die Rettung übernimmt.','crash',2],
+   ['film','Hafen',2030,1880,'Regie sucht ein Auto für die Klappe','An der Klappe hupen','Perfekt! Die Hupe kommt in den Abspann.','horn',1],
+   ['lost','Seebad Ost',4460,1760,'Ein Wanderer vermisst seinen Bruder','Beschreibung anhören','Grüne Jacke, roter Rucksack. Beim Bootshaus?','meet',2,'hiker'],
+   ['hiker','Seebad Ost',4800,2130,'Ein roter Rucksack am Bootsverleih','Bruder anrufen','Drei Stunden im Kreis. Beide hatten dieselbe Karte.','meet',2],
+   ['call','Markt',1180,1050,'Eine unbekannte Nummer klingelt','Abnehmen','Die Leitung knistert. «Schau beim Lager nach.»','phone',3,'parcel'],
+   ['parcel','Werkhof',489,1695,'Ein Karton brummt neben dem Tor','Deckel öffnen','Ein elektrischer Dosenöffner! Ted hatte Geburtstag.','item',3],
+   ['lights','Bahnhof',2000,1120,'Ampel ausgefallen · langsam kreuzen','Sicherung einsetzen','Wieder Grün. Feierabend für die Verkehrskadetten.','lights',2],
+   ['blackout','Downtown',1110,650,'Stromausfall im Loftblock','Strom einschalten','Das Licht ist zurück. Und drei Staubsauger auch.','blackout',3],
+   ['band','Clubmeile',1290,2010,'Strassenkonzert · Zugabe gesucht','Zum Takt hupen','Die Band bittet um deine Nummer.','beat',1],
+   ['picket','Bankenviertel',1660,272,'Kleine Demo vor der Börse','Petition unterschreiben','Ein Sitzplatz mehr für die Pendler.','crowd',0],
+   ['flat','Rosenhang',1210,-1410,'Ein Velo hat einen Platten','Schlauch flicken','Die nächste Abfahrt gehört mir!','repair',2],
+   ['leak','Industriepark',7050,359,'Eine Palette blockiert die Zufahrt','Palette wegräumen','Die Linie läuft wieder.','cargo',4],
+   ['reel','Flughafen',4820,-2940,'Ein Filmkoffer fährt zum falschen Gate','Koffer wenden','Die Premiere findet doch noch statt.','item',4],
+   ['latebus','Bahnhof',2690,785,'Der Ersatzbus fehlt · Taxiruf','Gast aufnehmen','Der Anschluss ist gerettet.','taxiRide',1],
+   ['fair','Seedorf',8420,1880,'Wochenendmarkt · Preisjassen','Karte ziehen','Vier Asse! Der Preis ist ein Karton.','weekend',3],
+   ['siren','Werkhof',1860,1525,'Der Paketdienst sucht die Hausnummer','Mit der Hupe lotsen','Der Briefträger winkt. Paket zugestellt.','horn',4]
+ ].map(([id,area,x,y,line,action,reply,kind,group,next])=>({id,area,x,y,line,action,reply,kind,group,next,combat:false}));
+ sites.push(...scenes);
+ const followups=new Set(scenes.map(v=>v.next).filter(Boolean));
+ function context(s,v){
+   const t=MC.Transit.clock(s);
+   if(followups.has(v.id))return s.streetClock.follow===v.id;
+   if(v.next&&s.streetClock.follow)return false;
+   if(v.kind==='weekend')return MC.Transit.weekday(s)>=5;
+   if(['night','blackout'].includes(v.kind))return t<290||t>=1190;
+   if(['crowd','delivery','repair'].includes(v.kind))return t>300&&t<1130;
+   if(v.kind==='race')return !s.wanted&&s.weather!==6;
+   return true
+ }
  function init(s){
    s.street=null;s.shower=false;
    s.streetClock??={next:s.time+17,until:{},last:null,turn:0};
+   s.streetClock.seed??=Math.random()*Math.PI*2;
    s.streetClock.next=Math.max(s.time+12,s.streetClock.next);s.quietUntil=s.time+82
  }
  function snapshot(data){
@@ -31,7 +73,7 @@ root.installEncounters=function(MC){
    s.street=null;s.shower=false
  }
  function available(s){
-   return !s.call&&s.pin?.grand==null&&s.pin?.lap==null&&!s.night.active&&!s.contract&&!s.outing&&!s.tour&&!s.job&&!s.work&&!s.travelGoal&&!s.passenger&&!s.bag&&!s.scene&&!s.vault&&!s.serviceStop&&(s.freePlay||['pickup','cab','meet'].includes(s.mission.phase)&&!s.wanted&&!s.criminals.length)
+   return !s.boat&&!s.call&&s.pin?.grand==null&&s.pin?.lap==null&&!s.night.active&&!s.contract&&!s.outing&&!s.tour&&!s.job&&!s.work&&!s.travelGoal&&!s.passenger&&!s.bag&&!s.scene&&!s.vault&&!s.serviceStop&&(s.freePlay||['pickup','cab','meet'].includes(s.mission.phase)&&!s.wanted&&!s.criminals.length)
  }
  function suitable(g,v){
    const s=g.s;
@@ -45,13 +87,13 @@ root.installEncounters=function(MC){
    k.next=s.time+5;
    if(!available(s))return;
    const choices=sites.filter(v=>{
-     if(!suitable(g,v)||!!s.oldTown!==(v.id==='tram')||v.id===k.last||k.until[v.id]>s.time||distance(v,s.player)>1250)return false;
+     if(!context(s,v)||!suitable(g,v)||!!s.oldTown!==(v.id==='tram')||v.id===k.last&&v.id!==k.follow||k.until[v.id]>s.time||distance(v,s.player)>1250)return false;
      if(v.combat&&(s.time<s.quietUntil||s.wanted||s.time<(k.peace||0)||k.turn%4!==3||s.criminals.length))return false;
      if(v.id==='rain'&&s.weather===6)return false;
      if(v.combat&&Object.keys(MC.jobs).some(id=>distance(v,MC.loc(MC.jobs[id][1]))<165))return false;
      return true
    });
-   const score=v=>distance(v,s.player)-(MC.Transit.event(s,v.area)?400:0)-(v.combat?640:0)-
+   const score=v=>distance(v,s.player)*.65+(Math.sin(17*sites.indexOf(v)+k.turn*43+k.seed)*340)+((k.until[v.id]||0)>s.time-200?410:0)-(k.follow===v.id?1600:0)-(MC.Transit.event(s,v.area)?400:0)-(v.combat?640:0)-
      (v.id==='rain'&&[1,4].includes(s.weather)?250:0);
    const v=choices.sort((a,b)=>score(a)-score(b))[0];
    if(v)begin(g,v)
@@ -65,6 +107,7 @@ root.installEncounters=function(MC){
    k.turn++;k.last=v.id;k.until[v.id]=s.time+96;k.next=s.time+36+(k.turn*13)%22;
    if(v.combat)k.peace=s.time+235;
    s.street={...v,at:s.time,actors:[],warn:2.4,age:0};
+   if(v.kind==='phone')g.emit('ring');
    if(distance(v,s.player)<805)N.radio(g,v.line);
    return true
  }
@@ -76,6 +119,16 @@ root.installEncounters=function(MC){
      if(!v||distance(v,pt(x,y))>96||distance(v,s.player)<(g.currentCar()?.speed>60?255:53))return false;
      q.actors.push(v);return true
    };
+   if(q.kind){
+     q.person=g.safePlace(q,11);q.origin={...q.person};
+     if(q.kind==='crash'){
+       add(1,q.x+38,q.y,0,'#863f36',{health:34,dents:{front:1}});
+       add(2,q.x+120,q.y+.5,.18,'#50818b',{health:62,dents:{rear:1}});
+       MC.Streets.dispatch(g,'medic',q.person);g.emit('collision')
+     }
+     if(q.kind==='phone')g.emit('ring');
+     return true
+   }
    switch(q.id){
      case 'taxi':return add(3,2440,805,0,'#e0ae41')&&add(1,2290,800,0,'#47878e');
      case 'ferry':return add(0,2754,2240,-pi/2,'#be6547')&&add(2,2840,2260,-pi/2,'#578897')&&add(23,2700,2270,-pi/2,'#d4aa50');
@@ -97,19 +150,48 @@ root.installEncounters=function(MC){
  function horn(g){
    const s=g.s,q=s.street;
    if(!q||distance(q,s.player)>360)return;
+   if(q.staged&&['horn','beat'].includes(q.kind)&&g.currentCar()&&distance(s.player,q)<130){
+     if(q.kind==='beat'&&q.age%1.6>.8){g.msg('Nächsten Takt abwarten');return}
+     solve(g,q);return
+   }
    if(q.id==='tram'){q.signal=true;g.msg('Der Fahrer hat dich gehört')}
    if(q.id==='shunt'){q.wait=s.time+3;g.msg('Einweiser gibt Halt')}
  }
  function label(g){
    const s=g.s,q=s.street,c=g.currentCar();
+   if(q?.kind&&q.staged&&available(s)&&!q.resolved){
+     if(q.end||distance(s.player,q.person)>88||c?.speed>41||['horn','beat'].includes(q.kind))return '';
+     if(q.kind==='race'||q.kind==='taxiRide')return c&&!MC.models[c.type].bike&&MC.models[c.type].seats!==1?q.action:'';
+     return !c||q.kind==='phone'?q.action:''
+   }
+   if(q?.kind)return '';
    if(!s.freePlay||!q?.staged||!c||!available(s)||distance(c,q)>200||c.speed>55)return '';
    if(q.id==='taxi'&&q.age<11&&MC.Extra.services.taxi.types.includes(c.type))return 'Winkenden Gast mitnehmen';
    if(q.id==='tow'&&q.age<8&&c.type===22)return 'Pannendienst übernehmen';
    return ''
  }
+ function solve(g,q){
+   if(q.resolved)return;
+   const s=g.s,k=s.assets.career;
+   q.resolved=true;q.finished=s.time;q.end=null;
+   if(q.next)s.streetClock.follow=q.next;
+   else if(s.streetClock.follow===q.id)delete s.streetClock.follow;
+   const first=!k.helped.includes(q.id),pay=first?240:85;
+   if(first){k.helped.push(q.id);MC.Life.favour(s,q.group)}
+   s.cash+=pay;k.rescues++;g.msg(q.reply+'  +'+pay+' CHF');g.emit('payout');
+   MC.Life.news(s,'Hilfe in '+q.area+' · '+q.reply);g.save()
+ }
  function act(g){
    if(!label(g))return false;
    const s=g.s,q=s.street,taxi=q.id==='taxi';
+   if(q.kind){
+     const dest={race:'dock',delivery:q.id==='coffee'?'shelter':'noodle',taxiRide:'hotel'}[q.kind];
+     if(dest){
+       q.end=MC.loc(dest);q.car=s.player.inCar;q.deadline=s.time+(q.kind==='race'?13:29);
+       g.msg('Weiter · '+q.end.label);g.emit('mission')
+     }else solve(g,q);
+     return true
+   }
    clear(g);MC.Extra.takeJob(g);
    if(taxi){
      Object.assign(s.contract,{part:1,announced:'club',redirect:s.time+3.4,route:['station','dock']});
@@ -151,6 +233,21 @@ root.installEncounters=function(MC){
  }
  function run(g,q,dt){
    const s=g.s,t=q.age,[a,b,c]=q.actors;
+   if(q.kind){
+     if(q.resolved)return;
+     if(q.kind==='pet'){
+       const a=t*1.4;g.moveBody(q.person,dt*22*Math.cos(a),dt*22*Math.sin(a),7);q.person.angle=a;q.person.step=t*8
+     }
+     if(q.end){
+       const c=g.currentCar();
+       if(s.time>q.deadline||q.car&&q.car!==c?.id){g.msg('Anschluss verpasst');clear(g);return}
+       if(distance(s.player,q.end)<91&&(q.kind==='race'||!c||c.speed<45))solve(g,q)
+     }
+     if(['crash','lights','crowd','cargo','weekend'].includes(q.kind)){
+       for(const v of MC.Transit.nearby(s,q))if(v.traffic&&distance(q,v)<160)v.speed=Math.min(v.speed,36)
+     }
+     return
+   }
    if(q.combat){if(!q.resolved)combat(g,q,dt);return}
    switch(q.id){
      case 'taxi':
@@ -195,8 +292,8 @@ root.installEncounters=function(MC){
    if(!q){schedule(g);return}
    if(!available(s)||!suitable(g,q)||q.combat&&s.wanted){clear(g);return}
    q.age=s.time-q.at-q.warn;
-   if(q.age>21||q.resolved&&q.age>14||q.combat&&distance(s.player,q)>1450){clear(g);return}
-   if(q.age<0||distance(s.player,q)>1540)return;
+   if((!q.end&&q.age>21)||q.resolved&&(q.kind?s.time-q.finished>1.8:q.age>14)||q.combat&&distance(s.player,q)>1450){clear(g);return}
+   if(q.age<0||!q.end&&distance(s.player,q)>1540)return;
    if(!q.staged){
      if(!stage(g,q)){clear(g);return}
      q.staged=true
@@ -209,6 +306,27 @@ root.installEncounters=function(MC){
    const person=(x,y,color='#e7bb55',angle=pi/2)=>view.person({x,y,color,angle,step:view.still?0:t*6});
    const badge=(x,y,text)=>N.badge(ctx,pt(x,y),text);
    if(!q.staged||t<3)badge(q.x,q.y-80,q.line);
+   if(q.staged&&q.kind&&!q.end&&!q.resolved){
+     const {x,y}=q.person,kind=q.kind;
+     if(kind==='blackout'){ctx.fillStyle='#03091b99';ctx.fillRect(x-245,y-166,490,332)}
+     if(kind==='pet')MC.Life.cat(ctx,q.person,view.still,'#df9854');
+     else if(['item','cargo','delivery'].includes(kind))N.box(ctx,q.person);
+     else{
+       person(x,y,MC.Life.crews[q.group].color);
+       if(kind==='pair'||kind==='crowd'||kind==='weekend')for(let i=0;i<(kind==='pair'?1:5);i++)person(x-44-i*22,y+Math.sin(i+t)*8,'#6aa6ad',0);
+       if(kind==='repair'){
+         ctx.strokeStyle='#101d22';ctx.lineWidth=4;
+         for(const dx of [22,55]){ctx.beginPath();ctx.arc(x+dx,y+6,10,0,2*pi);ctx.stroke()}
+         ctx.strokeStyle='#e6b445';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+22,y+6);
+         for(const [dx,dy] of [[34,-9],[43,6],[22,6],[43,6],[52,-9],[55,6]])ctx.lineTo(x+dx,y+dy);
+         ctx.stroke()
+       }
+       if(kind==='crash')for(let i=0;i<3;i++){ctx.fillStyle='#fe8745';ctx.fillRect(x-82+i*27,y+26,9,12)}
+     }
+     const action=kind==='beat'?(t%1.6<.8?'H · JETZT':'…'):kind==='horn'?'H · '+q.action:
+       ['taxiRide','race'].includes(kind)?'Im Auto · '+q.action:'Zu Fuss · '+q.action;
+     badge(x,y-32,action)
+   }
    if(q.staged){
      if(q.id==='taxi'&&t<11){
        person(2565,842);
@@ -236,6 +354,6 @@ root.installEncounters=function(MC){
    }
    ctx.restore()
  }
- return {sites,available,schedule,init,clear,snapshot,tick,begin,horn,label,act,draw}
+ return {sites,context,available,schedule,init,clear,snapshot,tick,begin,horn,label,act,draw}
 }
 })(typeof window==='undefined'?module.exports:window);

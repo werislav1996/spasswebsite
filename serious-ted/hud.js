@@ -5,6 +5,9 @@
     return String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
   }
   const icons = {
+    arsenal: 'M1 5h22v3H1zm0 6h22v3H1zm0 6h22v3H1z',
+    scan: 'M2 2h7v2H4v5H2zm20 0v7h-2V4h-5V2zM2 22v-7h2v5h5v2zm20 0h-7v-2h5v-5h2zM6 12l6-6 6 6-6 6z',
+    secret: 'M1 14h28v5H1zM8 9a5 5 0 1 0 0 10 5 5 0 1 0 0-10M19 14v-4h3v4z',
     play: 'M5 2v20l16-10z',
     flag: 'M3 2h2v20H3zM6 3h7l2 2h7l-3 5 3 5h-8l-2-2H6z',
     skull: 'M8 2h8l5 4v9l-4 2v4h-3v-3h-1v3h-2v-3h-1v3H7v-4l-4-2V6zm-2 7v4h4v-2zm12 0-4 2v2h4z',
@@ -35,7 +38,29 @@
     'M0 8h11V2h6v7h3V2h6v7h6l11-5h12l-5 8h9v5h-9l5 8H43l-9-6H15l-5 7H4l3-9H0z',
     'M0 9h11V4h9v4h14a12 12 0 1 1 0 14H13l-4 6H3l3-9H0z',
     'M1 5h12v4h7V1h14v8h6V4h7v4h11v13H47v4h-7v-4H17l-4 6H5l3-8H1z',
+    'M2 13h15V8h3v3h38L45 19H20v4h-3v-5H2z',
+    'M2 9h5V3h15v6h6v3h27l5 5-5 5H27v4H7v-4H2zm9-3v3h7V6z',
+    'M4 8h20l2 2h30v5H25l-2 5h-8l-4 8H2l6-14z',
+    'M0 9h21V6h39v4H25v2h20v6H24l-5-3H9l-6 8H0z',
+    'M2 4h9v4h10v4h28l9-5v15l-9-5H22v7H5z',
+    'M1 10h14V6h-4V2h22v4h-6v4h32v3H30v6H19l-4-5H9l-7 7z',
+    'M3 11l7-5h18v3h22V5h8v20h-8v-4H29v3H9l-6-5z',
+    'M25 2h10v5a11 11 0 1 1-10 0zM34 2l9 1v3h-9z',
+    'M1 8h16l6-5h23l9 5-12 4H24l-4 4h34l-9 6H20l-4-3-4 8H4z',
+    'M0 13h16a10 10 0 0 1 20 0h18v8H20l-6 5H5z',
+    'M0 4h17l4 2h20v4H19l-3 4H9l-3 8H0l5-12zm22 11h16l4 2h17v4H40l-5 7h-8z',
   ];
+  const shortName = (id) =>
+    ({
+      6: 'Minigun',
+      9: 'Laser',
+      11: 'Kettenblitz',
+      14: 'NVM-15',
+      17: 'Revolver',
+      20: 'Scharfschütze',
+      23: 'Fischli',
+      24: 'Burger',
+    })[id] || ST.weapons[id].name;
   const gunIcon = (i) => '<svg viewBox="0 0 60 30"><path d="' + paths[i] + '"/></svg>';
   const pad = (n) => String(n).padStart(2, '0'),
     time = (t) => pad((t / 60) | 0) + '∶' + pad((t % 60) | 0);
@@ -56,6 +81,7 @@
     const p = g.p,
       w = ST.weapons[p.weapon],
       id = w.id;
+    $('scope').hidden = !p.zoom;
     $('danger').style.opacity = p.hurt * 2.2;
     if (p.hurt) $('direction').style.transform = 'rotate(' + (p.danger - p.yaw) + 'rad)';
     html('points', '★ <b>' + String(g.score).padStart(7, '0') + '</b>');
@@ -66,17 +92,36 @@
     if (boss)
       html(
         'boss',
-        boss.t.name + '　 •　 ' + boss.phase + '/3<i style="--hp:' + Math.ceil((boss.hp / boss.max) * 100) + '%"></i>',
+        (boss.phase === 3 && boss.id === 19
+          ? 'Burgergottheit'
+          : boss.phase === 3 && boss.id === 20
+            ? 'Dysonator'
+            : boss.t.name) +
+          '　 •　 ' +
+          boss.phase +
+          '/3<i style="--hp:' +
+          Math.ceil((boss.hp / boss.max) * 100) +
+          '%"></i>',
       );
     html('health', '<b>✚</b> ' + p.hp + '<br><span>⬟ ' + p.armor + '</span>');
-    const free = w.pool < 0 || p.power[4] || g.mode === 'lab' || g.demo;
+    const free = w.pool < 0 || (p.power[4] && id !== 22) || g.mode === 'lab' || g.demo;
     html(
       'weapon',
       gunIcon(id) +
         '<div>' +
-        (id === 14 && innerWidth < 650 ? 'NVM-15' : w.name) +
+        (innerWidth < 850 ? shortName(id) : w.name) +
         '<small>' +
-        (p.swap ? 'Waffenwechsel' : ST.ammo[w.pool] || 'Unbegrenzt') +
+        (p.swap
+          ? 'Waffenwechsel'
+          : id === 21
+            ? 'Ladung ' + Math.round(p.charge * 100) + ' %'
+            : id === 20
+              ? p.zoom
+                ? '4× · Patronen'
+                : 'Rechts · Zoom'
+              : id === 6 && p.spin
+                ? 'Drehzahl ' + Math.round(p.spin * 100) + ' %'
+                : ST.ammo[w.pool] || 'Unbegrenzt') +
         '</small></div><b>' +
         (free ? '∞' : p.ammo[w.pool]) +
         '</b>',
@@ -84,6 +129,7 @@
     html(
       'supplies',
       p.ammo
+        .slice(0, 7)
         .map(
           (n, i) =>
             '<span title="' + ST.ammo[i] + '"><em>' + ['▮', '▥', '▤', '◆', 'ϟ', '●', '▣'][i] + '</em> ' + n + '</span>',
@@ -148,11 +194,13 @@
     html('toast', g.toast > 0 ? g.notice : '');
     html(
       'request',
-      g.map.rooms.some((r) => !r.open && ST.dist(r.door, p) < 4.5)
-        ? 'E　•　Pfote auflegen'
-        : g.cleared === 3 && ST.dist(g.map.exit, p) < 5
-          ? 'E　•　Abzug'
-          : '',
+      g.map.rooms.some((r) => r.found && r.passage && ST.dist(r, p) < 4.6)
+        ? 'E　•　Geheimgang zur Gegenseite'
+        : g.map.rooms.some((r) => !r.open && ST.dist(r.door, p) < 4.5)
+          ? 'E　•　Pfote auflegen'
+          : g.cleared === 3 && ST.dist(g.map.exit, p) < 5
+            ? 'E　•　Abzug'
+            : '',
     );
     $('demo').hidden = !g.demo;
   }
@@ -172,8 +220,44 @@
     const dot = (a, c, r) => '<circle cx="' + a.x + '" cy="' + a.z + '" r="' + r + '" fill="' + c + '"/>';
     const goal = ST.waypoint(g);
     return (
-      '<svg id="map" viewBox="-150 -333 310 400">' +
-      g.map.floors.map((a) => rect(a, '#14606a')).join('') +
+      '<svg id="map" viewBox="-172 -435 355 526">' +
+      g.map.floors
+        .map((a) =>
+          a.cut
+            ? '<path fill="#14606a" transform="translate(' +
+              a.x +
+              ' ' +
+              a.z +
+              ')" d="M' +
+              (-a.w / 2 + a.cut) +
+              ' ' +
+              -a.d / 2 +
+              'h' +
+              (a.w - 2 * a.cut) +
+              'l' +
+              a.cut +
+              ' ' +
+              a.cut +
+              'v' +
+              (a.d - 2 * a.cut) +
+              'l-' +
+              a.cut +
+              ' ' +
+              a.cut +
+              'h-' +
+              (a.w - 2 * a.cut) +
+              'l-' +
+              a.cut +
+              ' -' +
+              a.cut +
+              'v-' +
+              (a.d - 2 * a.cut) +
+              'Z"/>'
+            : rect(a, '#14606a'),
+        )
+        .join('') +
+      g.map.ridges.map((a) => rect(a, '#257b79')).join('') +
+      g.map.platforms.map((a) => rect(a, '#64b8bb')).join('') +
       g.map.rooms
         .filter((r) => r.open)
         .map((a) => rect(a, '#427475'))
@@ -192,5 +276,5 @@
       '<p>Türkis · Ted　 Orange · Gegner　 Gold · Ziel</p>'
     );
   }
-  Object.assign(ST, { $, escapeText, icon, gunIcon, hud, mapView: map, pad, time });
+  Object.assign(ST, { shortName, $, escapeText, icon, gunIcon, hud, mapView: map, pad, time });
 })();

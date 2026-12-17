@@ -5,12 +5,15 @@ const game=new MC.Game(),sound=new MC.Sound(),view=new MC.View($('game'),game.s)
 const {distance,loc,models,gear,jobs,District,Streets}=MC;
 const key='mc.harbour.v1';
 function read(k){try{return JSON.parse(localStorage.getItem(key+k))}catch{return k===''||k==='.free'?{corrupt:true}:null}}
-// Preserve the last pre-4.4 save once for each game mode before migrating it.
+// Keep the exact pre-migration slot once per mode and migration.
 function write(k,v){
  try{
    const slot=key+k;
    if(v===null){localStorage.removeItem(slot);return true}
    if((k===''||k==='.free')&&v.kitVersion===44){
+     const original=localStorage.getItem(slot);
+     if(original&&v.assets?.career&&!original.includes('"career":')&&localStorage.getItem(slot+'.beforeCity20')===null)
+       localStorage.setItem(slot+'.beforeCity20',original);
      const backup=slot+'.before44';
      if(localStorage.getItem(backup)===null){
        const old=localStorage.getItem(slot);
@@ -25,7 +28,7 @@ for(const [name,val] of Object.entries(read('.presentation')||{})){
  if(Object.hasOwn(prefs,name)&&typeof prefs[name]===typeof val&&
    (typeof val==='boolean'||Number.isFinite(val)&&val>=0&&val<=({volume:1,map:3,particles:2})[name]))prefs[name]=val
 }
-const radios=['Radio aus','Nassfutter FM','Nachtwelle','Alpenfunk','Gleis 7'], weather=['Tageslauf','Regen','Tag','Nebel','Gewitter','Nacht','Winter'];
+const radios=MC.Voices.stations, weather=['Tageslauf','Regen','Tag','Nebel','Gewitter','Nacht','Winter'];
 const keys=new Set(),pad={x:0,y:0,aim:null},buttons={};
 let mouse=null,modal='',edge={},pointer=null,last=0,bank=0,mapTime=0,active=0,items=[];
 const touch=()=>document.body.classList.add('touch');
@@ -73,39 +76,43 @@ function dialog(kind,tag,title,desc,choices){
 }
 let room=null,roomId='',outroTime=0;
 const X=MC.Extra,N=MC.Night;
-const roomLabels={market:'Burgerküche',noodle:'Speisekarte',shop:'Kleider',garage:'Werkstatt',loft:'Wohnung',club:'Club'};
+const roomLabels={...Object.fromEntries(Object.entries(MC.Rooms.rooms).map(([id,r])=>[id,r.desk])),market:'Burgerküche',noodle:'Speisekarte',shop:'Kleider',garage:'Werkstatt',loft:'Wohnung',club:'Club'};
 const number=n=>String(n).padStart(2,'0');
 const roomsByID=Object.fromEntries(MC.Region.places.map(p=>[p.id,p]));
 for(const p of MC.Region.places)roomLabels[p.id]=p.desk;
 function leaveRoom(){
+ if(roomId==='tedRoom'){enterRoom('villa');if(modal)resume();return}
  room=null;roomId='';clearInput();$('hud').classList.remove('inside');$('quitRoom').hidden=true;
  if(modal)resume();else{sound.unlock();hud()}
 }
 function enterRoom(id){
+ if(!MC.Life.open(game.s,id)){game.msg('Geschlossen · '+MC.Life.hours[id].join('–')+' Uhr');return}
  game.s.pose=null;game.s.spin=0;game.s.kick=0;roomId=id;room=MC.Rooms.enter(id,game);clearInput();sound.pause();
  $('hud').classList.add('inside');$('quitRoom').hidden=false;hud()
 }
 function roomMenu(note=''){
- const place=roomsByID[roomId];
+ const place=roomsByID[roomId],host=MC.Rooms.hosts[roomId]?.join(' · ')||'';
  if(place){
    const times=['Letzte Talfahrt 21:00','Nächster Shuttle in '+(15-Math.floor(MC.Transit.clock(game.s)%15))+' Min.','Frische Ernte ab 06:00','Vorsicht am Bahnübergang','Schiff alle 30 Minuten'];
    const i=MC.Region.places.indexOf(place);
    const opts=[['Hier speichern',()=>{game.save();game.msg('Gespeichert');resume()}]];
    if(MC.Work.ready(game.s))opts.push(['Auftrag vor Ort',()=>{leaveRoom();MC.Work.start(game,[5,4,3,0,2][i])}]);
-   dialog('store',place.label+' / '+MC.Transit.time(game.s),place.name,times[i],[...opts,['Zurück',resume]]);return
+   dialog('store',place.label+' / '+MC.Transit.time(game.s),place.name,host+'\n'+times[i],[...opts,['Zurück',resume]]);return
  }
- const s=game.s,offers=X.stock(game,roomId),choices=[];
+ const s=game.s,venue=roomId==='tedRoom'?'villa':roomId,property=MC.Career.at(venue),offers=X.stock(game,venue),choices=[];
+ if(roomId==='tedRoom')offers.splice(0,offers.length,...offers.filter(o=>o.label.startsWith('Ted')));
  const current=roomId==='garage'&&X.carAt(game);
- const own=s.assets.homes.includes(roomId);
+ const own=property&&s.assets.homes.includes(property.id);
  const intro=current?models[current.type].name+' · Zustand '+Math.round(current.health)+' %':
-   roomId==='market'?(s.assets.homes.includes('burger')?'Die Filiale bringt alle drei Spielminuten 180 CHF ein. Am Tresen abholen.':'Mit eigener Filiale bringen Burgeraufträge 150 CHF extra.') :
+   roomId==='market'?(s.assets.homes.includes('burger')?'Am Tresen kannst du den Gewinn abholen.':'Mit eigener Filiale bringen Burgeraufträge 150 CHF extra.') :
    roomId==='noodle'?'Suppe für den Kreislauf. Tee gegen fliegende Aussenspiegel.':
    roomId==='garage'?'Parkiere deinen Wagen vor der Garage für Lackierung und Sportpaket.':
-   own?(roomId==='club'?'Dein Clubanteil gibt dir einen Bonus bei jeder Taxifahrt.':'Deine Wohnung mit Speicherpunkt und Garagenzugang.'):'';
+   own&&roomId==='club'?'Dein Clubanteil gibt dir einen Bonus bei jeder Taxifahrt.':
+   own&&roomId==='loft'?'Deine Wohnung mit Speicherpunkt und Garagenzugang.':'';
  for(const offer of offers){
    choices.push([offer.label+'  ·  '+(offer.cost?offer.cost+' CHF':offer.label.includes('+')?'Gutschrift':'Gratis'),()=>{
      const left=s.cash-offer.cost;
-     dialog('confirm',X.rooms[roomId],offer.label,
+     dialog('confirm',MC.Rooms.rooms[roomId].name,offer.label,
        offer.label.includes('+')&&!offer.cost?'Gutschrift auf dein Konto bestätigen?':left<0?'Dir fehlen '+(-left)+' CHF.':s.cash+' CHF  −  '+offer.cost+' CHF  =  '+left+' CHF',
        [...(left<0?[]:[['Bestätigen',()=>{
          const err=X.transaction(game,offer,data=>write(data.freePlay?'.free':'',data));
@@ -118,6 +125,13 @@ function roomMenu(note=''){
      }
    }])
  }
+ if(current&&s.assets.cars.includes(current.id))choices.push(['Kennzeichen ändern · 90 CHF',()=>plateDialog(current)]);
+ if(roomId==='villa'&&own)choices.unshift(['Teds Zimmer betreten',()=>{enterRoom('tedRoom');resume()}]);
+ if(property&&roomId!=='tedRoom'&&MC.Calls.available(s)&&s.assets.homes.includes(property.id)){
+   choices.push(['Betriebsaufträge',()=>directory(property.name,property.jobs,roomMenu)])
+ }
+ const team=MC.Life.crews.find(t=>t.hq===roomId);
+ if(team)choices.unshift([team.contact+' · Kontakt',()=>contact(team,roomMenu)]);
  if(roomId==='loft'&&own)choices.push(['Zu Laras Garage',()=>{
    if(game.s.call||game.s.night.active||game.s.wanted||game.s.passenger||game.s.bag){roomMenu('Erst den laufenden Auftrag oder die Fahndung abschliessen.');return}
    Object.assign(game.s.player,{x:1990,y:1285});Object.assign(game.s.camera,{x:1990,y:1285});roomId='garage';room=MC.Rooms.enter(roomId,game);resume()
@@ -126,8 +140,8 @@ function roomMenu(note=''){
  if(roomId==='garage'&&!s.call&&!s.night.active&&s.freePlay&&!s.work&&!s.outing&&!s.job&&!s.contract&&!game.currentCar())choices.push(['Kurierdienst starten',()=>{
    s.job={id:'delivery',dest:'dock'};leaveRoom()
  }]);
- choices.push(['Im Raum bleiben',resume],['Nach draussen',leaveRoom]);
- dialog('store',X.rooms[roomId]+'  /  '+s.cash+' CHF',roomLabels[roomId],note||intro,choices)
+ choices.push(['Im Raum bleiben',resume],[roomId==='tedRoom'?'Zum Salon':'Nach draussen',leaveRoom]);
+ dialog('store',MC.Rooms.rooms[roomId].name+'  /  '+s.cash+' CHF',roomLabels[roomId],[note,host,intro,property&&roomId!=='tedRoom'?MC.Career.detail(s,property):'',roomId==='loft'||roomId==='tedRoom'?'Mahlzeiten '+s.assets.career.fed+' · alle 120 s · jede dritte bringt 180 CHF':''].filter(Boolean).join('\n'),choices)
 }
 function contextAction(){
  if(!live()||game.s.scene||game.s.vault||game.s.serviceStop)return;
@@ -137,6 +151,8 @@ function contextAction(){
    return
  }
  const s=game.s;
+ if(s.boat){edge.interactPressed=true;return}
+ if(MC.Outings.dock(game)){MC.Outings.launch(game);events();return}
  if(MC.Campaign.label(game)){
    if(s.episode.index===3){
      const choose=key=>()=>{MC.Campaign.act(game,key);resume()};
@@ -156,6 +172,12 @@ function contextAction(){
  }
  if(eligibleKeys()){game.visit();return}
  if(N.label(game)){
+   const door=!s.night.active&&X.roomAt(game);
+   if(door&&MC.Life.open(s,door)){
+     dialog('night','Martin City',X.rooms[door],'Hier wartet auch ein Anruf aus der Nachtschicht.',[
+       [N.label(game),()=>{N.act(game);resume()}],['Gebäude betreten',()=>{resume();enterRoom(door)}],['Zurück',resume]]);
+     return
+   }
    const select=key=>()=>{if(!N.choose(game,key))game.msg('Stellplatz belegt · kurz warten');resume()};
    const phase=s.night.active?.phase;
    if(phase==='role')dialog('night','Diana  /  Testpressung','Alle hören mit','Eine Fahrt zum Messepark. Wer zieht den Beschatter auf sich?',[
@@ -187,13 +209,13 @@ function eligibleKeys(){
 function contextHUD(){
  const s=game.s,id=roomId||MC.Region.room(game)?.id||X.roomAt(game),job=s.outing?null:X.service(game);
  const label=room?MC.Rooms.action(room)||(MC.Rooms.near(room)==='exit'?'Ausgang':roomLabels[roomId]):
-   MC.Campaign.label(game)||MC.Calls.label(game)||(s.call?(id==='garage'?X.rooms.garage:''):eligibleKeys()?'Telefon · Aufträge':N.label(game)||MC.Encounters.label(game)||District.label(s)||Streets.label(game)||(id?roomsByID[id]?.name||X.rooms[id]:job?X.services[job].name:''));
+   (s.boat?'Anlegen':MC.Outings.dock(game)?'Boot fahren':'')||MC.Campaign.label(game)||MC.Calls.label(game)||(s.call?(id==='garage'?X.rooms.garage:''):eligibleKeys()?'Telefon · Aufträge':N.label(game)||MC.Encounters.label(game)||District.label(s)||Streets.label(game)||(id?(!MC.Life.open(s,id)?'Zu · '+MC.Life.hours[id].join('–')+' Uhr':roomsByID[id]?.name||X.rooms[id]):job?X.services[job].name:''));
  $('context').hidden=!label||!!s.scene||!!s.vault||!!s.serviceStop;
  put('context','F · '+label);
  if(room){
    const near=MC.Rooms.near(room);
    put('hint',near||MC.Rooms.action(room)?'E · Ausgang':'F · Angebot   /   E · Ausgang');
-   put('chapter','Martin City  /  '+s.cash+' CHF');put('objective',roomsByID[roomId]?.name||X.rooms[roomId]);put('meters','');
+   put('chapter','Martin City  /  '+s.cash+' CHF');put('objective',roomsByID[roomId]?.name||MC.Rooms.rooms[roomId].name);put('meters','');
    return true
  }
  return false
@@ -204,7 +226,7 @@ function atlas(){
  const groups=X.factions.map(([name,mark,,zone,line])=>mark+' '+name+' · '+zone+'\n'+line).join('\n');
  dialog('journal','Martin City  /  '+s.cash+' CHF','Stadtführer',
   'Goldpfoten '+a.secrets.length+' / 8   ·   Sprünge '+a.jumps.length+' / 4   ·   Weite '+(a.best.jump||0)+' m\n'+
-  'Eigene Wagen '+new Set([...a.cars,s.garageSlot?.id].filter(Boolean)).size+'   ·   Immobilien '+a.homes.length+' / 3\n\n'+
+  'Eigene Wagen '+new Set([...a.cars,s.garageSlot?.id].filter(Boolean)).size+'   ·   Immobilien '+a.homes.length+' / 9\n\n'+
   'Nebenjobs in freier Fahrt mit F im passenden Fahrzeug starten.\n'+results+'\n\n'+groups,[['Stadtplan',cityMap],['Zurück',pause]])
 }
 function cutscene(s){
@@ -274,7 +296,7 @@ $('continue').onclick=()=>{
 };
 function guide(){
  dialog('guide','Martin City  /  Steuerung','Spielanleitung',
- 'WASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE steigt ein und aus. Laras roter GT am Start ist geliehen. F führt die angezeigte Aktion aus. T oder ☎ öffnet die Aufträge. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder die Ausrüstungsanzeige öffnet das Rad. 1–8 wählt eine Gruppe, wiederholtes Drücken wechselt das Modell. 0 legt alles ab. Im Rad mit den Pfeilen blättern, mit F einen Favoriten merken, mit Enter bestätigen oder mit Escape abbrechen. Auf Touch tippen oder über das Rad ziehen. Q, Mausrad und ⇄ schalten verfügbare Modelle durch. In der freien Fahrt setzt „Fund markieren“ eine Route zu regulären Funden. Für Geheimfunde gibt es Hinweise. Im Stadtplan wechselt „Funde“ den Filter. $ ist Geld, + ist Hilfe, V ist Schutz und III ist Vorrat. Kisten mit Kürzeln bevorzugen ihre Gruppe. Unter „Bild & Effekte“ lassen sich Zeitlupe, Untertitel, Kamera, Licht, Partikel und Ton einstellen. Im Auto funktionieren Pistolen und MP. Maus zielt, linke Taste feuert. X oder kurzes Tippen auf X nutzt Zielhilfe. Auf X ziehen und halten zum Zielen und Feuern. Zum Bremsen den linken Stick in die Mitte ziehen. H hupt, bei freien Händen auch X.\n\nNachtschicht starten. In der freien Fahrt mit M «Falsche Frequenz» markieren. An der Telefonzelle mit F abnehmen. Wenn du eine Pistole brauchst, nochmals F drücken. Am Bahnhof verrät das flackernde Rücklicht den richtigen Lieferwagen.\n\nF überquert Brücken und markierte Hindernisse, öffnet Tankstelle und Waschstrasse. F betritt ein Gebäude, öffnet im Raum das Angebot oder startet im passenden Fahrzeug einen Nebenjob. Im Raum nutzt F den Tresen oder Gegenstände. E führt nach draussen. M öffnet den Stadtplan, R wechselt den Sender. In der freien Fahrt findest du im Stadtplan sechs Umlandaufträge, sieben Fahrzeugdienste und vier Stadttouren. Unter „Tageszeit & Ereignisse“ stellst du die Uhr. „Ziel wählen“ führt zur Rundfahrt oder direkt zu einem der fünf neuen Eingänge. Tippe direkt auf die Karte für eine eigene Route. Die Polizei hält an und steigt aus. Erst wenn ein Polizist dich zu Fuss erreicht oder an deiner Autotür steht, beginnt die Festnahme. Der gestrichelte Kreis zeigt den letzten gemeldeten Ort. Bei Sichtverlust läuft die Suchzeit für alle Sterne zusammen. Ein unbeobachteter Fahrzeugwechsel oder eine Unterführung hilft. Bei Lara öffnet F die Werkstatt. Eine neue Farbe verkürzt eine laufende Suche. P im Westturm und die Hinterhöfe bieten Deckung.',
+ 'T öffnet 30 Aufträge, Kontakte und Karriere. Im Stadtplan findest du Gebäude und Öffnungszeiten. Mit F am Tresen kaufen, ausbauen oder Gewinn abholen. Ted besucht zu Fuss Markt, Pier und Pfotenbund. In den Lofts kannst du ihn füttern.\n\nWASD, Pfeiltasten oder Stick geben die Richtung vor. Shift zum Sprinten, Leertaste zum Bremsen. Auf dem Handy übernimmt ⇧ beides.\n\nE steigt ein und aus. Laras roter GT am Start ist geliehen. F führt die angezeigte Aktion aus. T oder ☎ öffnet die Aufträge. Bewegte Autos mit E anhalten, dann erneut E drücken. Am gelben Ziel abbremsen.\n\nZu Fuss Ausrüstung aufsammeln. Tab oder die Ausrüstungsanzeige öffnet das Rad. 1–8 wählt eine Gruppe, wiederholtes Drücken wechselt das Modell. 0 legt alles ab. Im Rad mit den Pfeilen blättern, mit F einen Favoriten merken, mit Enter bestätigen oder mit Escape abbrechen. Auf Touch tippen oder über das Rad ziehen. Q, Mausrad und ⇄ schalten verfügbare Modelle durch. In der freien Fahrt setzt „Fund markieren“ eine Route zu regulären Funden. Für Geheimfunde gibt es Hinweise. Im Stadtplan wechselt „Funde“ den Filter. $ ist Geld, + ist Hilfe, V ist Schutz und III ist Vorrat. Kisten mit Kürzeln bevorzugen ihre Gruppe. Unter „Bild & Effekte“ lassen sich Zeitlupe, Untertitel, Kamera, Licht, Partikel und Ton einstellen. Im Auto funktionieren Pistolen und MP. Maus zielt, linke Taste feuert. X oder kurzes Tippen auf X nutzt Zielhilfe. Auf X ziehen und halten zum Zielen und Feuern. Zum Bremsen den linken Stick in die Mitte ziehen. H hupt, bei freien Händen auch X.\n\nNachtschicht starten. In der freien Fahrt mit M «Falsche Frequenz» markieren. An der Telefonzelle mit F abnehmen. Wenn du eine Pistole brauchst, nochmals F drücken. Am Bahnhof verrät das flackernde Rücklicht den richtigen Lieferwagen.\n\nF überquert Brücken und markierte Hindernisse, öffnet Tankstelle und Waschstrasse. F betritt ein Gebäude, öffnet im Raum das Angebot oder startet im passenden Fahrzeug einen Nebenjob. Im Raum nutzt F den Tresen oder Gegenstände. E führt nach draussen. M öffnet den Stadtplan, R wechselt den Sender. In der freien Fahrt findest du im Stadtplan sechs Umlandaufträge, sieben Fahrzeugdienste und vier Stadttouren. Unter „Tageszeit & Ereignisse“ stellst du die Uhr. „Ziel wählen“ führt zur Rundfahrt oder direkt zu einem der fünf neuen Eingänge. Tippe direkt auf die Karte für eine eigene Route. Die Polizei hält an und steigt aus. Erst wenn ein Polizist dich zu Fuss erreicht oder an deiner Autotür steht, beginnt die Festnahme. Der gestrichelte Kreis zeigt den letzten gemeldeten Ort. Bei Sichtverlust läuft die Suchzeit für alle Sterne zusammen. Ein unbeobachteter Fahrzeugwechsel oder eine Unterführung hilft. Bei Lara öffnet F die Werkstatt. Eine neue Farbe verkürzt eine laufende Suche. P im Westturm und die Hinterhöfe bieten Deckung.',
  [['Zurück',game.s.mode==='menu'?menu:pause]])
 }
 $('guide').onclick=guide;
@@ -297,7 +319,115 @@ function overview(stats,slot=''){
   (a.cars?.length||0)+' eigene Wagen   ·   '+(a.homes?.length||0)+' Immobilien\n'+
   (a.secrets?.length||0)+'/8 Goldpfoten   ·   '+(a.jumps?.length||0)+'/4 Sprünge   ·   '+(a.best?.jump||0)+' m\n\nVERTRAUEN\n'+rep+'\n\nBESTZEITEN\n'+jobs;
  dialog(stats?'stats':'missions',(inMenu?slot:game.s.freePlay)?'Freie Fahrt':'Story  /  '+(s?.completed.length||0)+' von 15',stats?'Statistiken':'Missionen',
-   stats?details:story+'\n\nNACHTSCHICHT\n'+shifts+'\n\nTELEFONAUFTRÄGE\n'+jobs,rows)
+   stats?((s?MC.Career.progress({...s,freePlay:inMenu?!!slot:s.freePlay}).percent:0)+' % Stadtfortschritt\n'+details):story+'\n\nNACHTSCHICHT\n'+shifts+'\n\nTELEFONAUFTRÄGE\n'+jobs,rows)
+}
+function plateDialog(v){
+ const apply=()=>{
+   const offer=MC.Career.plate(game,v,input.value);
+   const error=X.transaction(game,offer,d=>write(d.freePlay?'.free':'',d));
+   if(error){notice.textContent=error;input.focus();return}
+   roomMenu(offer.label+' · gespeichert')
+ };
+ dialog('plate','Laras Garage  /  '+models[v.type].name,'Nummernschild','2–8 Zeichen · A–Z, 0–9 und Bindestrich',[
+   ['Für 90 CHF prägen',apply],['Zurück',()=>roomMenu()]]);
+ const input=document.createElement('input'),notice=document.createElement('div');
+ input.id='plate';input.maxLength=8;input.autocomplete='off';input.placeholder=v.plate||'MC-09';input.setAttribute('aria-label','Wunschkennzeichen');
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}else if(e.key==='Escape')roomMenu();e.stopPropagation()};
+ $('bodyText').append(input,notice);input.focus()
+}
+function mark(point){
+ game.s.pin={...point,city:true};resume()
+}
+function canMark(){
+ const s=game.s;return !room&&!s.street?.end&&(MC.Work.ready(s)||MC.Calls.available(s))&&!s.boat&&!s.night.active
+}
+function offer(j,back){
+ const s=game.s,C=MC.Calls,team=MC.Life.crews[j.group],best=s.assets.best['call'+j.id];
+ dialog('offer',team.contact+'  /  '+(j.pay+C.bonus(s,j))+' CHF',j.title,j.line+
+   '\n\n'+MC.Life.groups[j.group]+' · Ruf '+s.assets.cityLife.rep[j.group]+(best?' · Bestzeit '+best+' s':'')+
+   (j.steps?'\n'+j.steps.length+' Etappen · '+j.steps[0].action:''),
+   [['Annehmen',()=>{
+     if(!C.start(game,j.id)){if(room)roomMenu(game.s.alert?.text);else resume();return}
+     if(room){roomId='';leaveRoom()}else resume()
+   }],['Zurück',back]])
+}
+function directory(title,ids,back){
+ const s=game.s,C=MC.Calls,a=s.assets.cityLife;
+ const rows=ids.map(i=>[(a.runs[i]?'✓ ':'')+C.jobs[i].title,()=>offer(C.jobs[i],()=>directory(title,ids,back))]);
+ dialog('phone','Auftragsbuch  /  '+ids.filter(i=>a.runs[i]).length+' von '+ids.length,title,
+   'Passende Betriebsaufträge erhöhen den Umsatz deiner Betriebe um je 22 CHF, bis zu sechsmal.',
+   [...rows,['Zurück',()=>back()]])
+}
+function contact(team,back){
+ const s=game.s,id=team.id,rep=s.assets.cityLife.rep[id],home=MC.loc(team.hq);
+ const list=MC.Calls.jobs.filter(j=>j.group===id).map(j=>j.id);
+ const rows=[];
+ if(MC.Calls.available(s))rows.push(['Aufträge ansehen',()=>directory(team.contact,list,()=>contact(team,back))]);
+ if(canMark())rows.push(['Hauptquartier markieren',()=>mark(home)]);
+ rows.push(['Zurück',()=>back()]);
+ dialog('contact',MC.Life.groups[id]+'  /  '+team.area,team.contact,'«'+MC.Life.reaction(s,id)+'»\n\n'+
+   'HQ · '+X.rooms[team.hq]+'\nRivale · '+MC.Life.groups[team.rival]+'\n'+
+   (rep>=3?'Freigeschaltet':'Ab Ruf 3')+' · '+team.perk+'\nRuf '+rep+' · '+list.filter(i=>s.assets.cityLife.runs[i]).length+'/'+list.length+' erledigt',rows);
+ const face=document.createElement('span'),who=[null,'diana','lara','ted'][id];
+ face.className='contactFace';face.style.setProperty('--crew',team.color);
+ if(who){
+   const img=document.createElement('img');img.src='assets/cast/'+who+'.webp';img.alt='';face.append(img)
+ }else face.textContent=team.mark;
+ $('bodyText').prepend(face);
+ const bar=document.createElement('div');bar.className='reputation';bar.style.setProperty('--crew',team.color);
+ for(let n=-5;n<20;n++){const pip=document.createElement('i');if(n<rep&&n>=0||n>=rep&&n<0)pip.className=n<0?'loss':'gain';bar.append(pip)}
+ $('bodyText').append(bar)
+}
+function contacts(){
+ const s=game.s;
+ dialog('book','Telefonbuch  /  Ruf −5 bis 20','Kontakte & Ruf','Bei Ruf 3 wird der Vorteil aktiv. Rivalen reagieren auf deinen Erfolg. Die Story bleibt offen.',
+   [...MC.Life.crews.map(t=>[t.mark+'   '+MC.Life.groups[t.id]+'   /   '+s.assets.cityLife.rep[t.id],()=>contact(t,contacts)]),['Zurück',career]]);
+ MC.Life.crews.forEach((t,i)=>items[i].style.borderLeft='6px solid '+t.color)
+}
+function estates(){
+ const s=game.s,k=s.assets.career;
+ const rows=MC.Career.properties.map(p=>{
+   const b=MC.Career.account(s,p);
+   return [p.name+'   /   '+(b?'Stufe '+b.level+' · '+b.balance:p.price)+' CHF',()=>{
+     const opts=[];
+     if(canMark())opts.push(['Eingang markieren',()=>mark(loc(p.room))]);
+     if(b&&MC.Calls.available(s))opts.push(['Betriebsaufträge',()=>directory(p.name,p.jobs,estates)]);
+     const cost=MC.Life.hours[p.room];
+     dialog('book',X.rooms[p.room]+' / '+(cost&&!b?cost.join('–')+' Uhr':'24 h'),p.name,MC.Career.detail(s,p)+
+       '\n\nKauf, Ausbau und Auszahlung am Tresen. Bis zu sechs Raten pro Abrechnung.'+
+       (p.id==='garage'?' Die Verwaltung befindet sich an der Börse.':''),
+       [...opts,['Zurück',estates]])
+   }]
+ });
+ const totals=MC.Career.properties.map(p=>MC.Career.account(s,p)).filter(Boolean);
+ const sum=name=>totals.reduce((n,b)=>n+b[name],0);
+ dialog('book',Object.keys(k.books).length+' / 9 im Besitz','Immobilien',
+   'Umsatz '+sum('gross')+' − Kosten '+sum('cost')+' = '+(sum('paid')+sum('balance'))+' CHF\nAbholbereit '+sum('balance')+' CHF · bezogen '+sum('paid')+' CHF',[...rows,['Zurück',career]])
+}
+function fleet(){
+ const s=game.s,rows=[];
+ for(const id of new Set([...s.assets.cars,s.garageSlot?.id].filter(Boolean))){
+   const c=s.cars.find(v=>v.id===id);if(!c)continue;
+   rows.push([models[c.type].name+' · '+(c.plate||id)+' · '+Math.round(c.health)+' %',()=>{
+     dialog('book',c.plate||id,models[c.type].name,(c.tuned?'Sportpaket':'Serie')+' · '+(c.town?'Altstadt':'Martin City')+' · Zustand '+Math.round(c.health)+' %',
+       [...(canMark()&&c.active?[['Wagen markieren',()=>mark({x:c.x,y:c.y,label:models[c.type].name})]]:[]),['Zurück',fleet]])
+   }])
+ }
+ if(canMark())rows.push(['Laras Garage markieren',()=>mark(loc('garage'))]);
+ dialog('book','Fuhrpark  /  '+s.assets.cars.length+' eigene Wagen','Garage','Bei Lara kannst du kaufen, verkaufen, abholen und tunen. Für ein eigenes Kennzeichen den übernommenen Wagen vorfahren.',[...rows,['Zurück',career]])
+}
+function career(){
+ const s=game.s,k=s.assets.career,p=MC.Career.progress(s),n=s.assets.homes.length;
+ dialog('book',MC.Transit.days[MC.Transit.weekday(s)]+'  /  '+MC.Transit.time(s)+'  /  '+p.percent+' %',
+   n===9?'Wirtschaftsmagnat':n>=4?'Unternehmer':n?'Hausbesitzer':'Feierabend gesucht',
+   s.cash+' CHF · '+n+'/9 Immobilien · '+k.maxSpeed+' km/h Spitze\n'+k.collisions+' Unfälle · '+k.escapes+' Fahndungen entkommen · '+k.rescues+' Hilfeleistungen\n'+k.helped.length+' / '+MC.Encounters.sites.filter(q=>q.kind).length+' verschiedene Strassenhilfen',
+   [['Immobilien & Bilanz',estates],['Garage & Kennzeichen',fleet],['Kontakte & Gruppenruf',contacts],
+    ['Herausforderungen · '+p.percent+' %',()=>{
+      dialog('stats',p.done+' / '+p.total+'  ·  '+(s.freePlay?'Freie Fahrt':'Story'),'Stadtfortschritt',
+       p.rows.map(([label,n,max])=>(n>=max?'✓ ':'· ')+label+'   '+n+' / '+max).join('\n')+
+       '\n\nTed besucht Markt, Pier und Pfotenbund zu Fuss. Den Bootsslalom findest du in Seedorf.',[
+         ...(canMark()&&s.freePlay?[['Bootssteg markieren',()=>mark(loc('marina'))]]:[]),['Zurück',career]])
+    }],['Zurück',pause]])
 }
 function calls(){
  const s=game.s,C=MC.Calls,a=s.assets.cityLife;
@@ -308,18 +438,15 @@ function calls(){
      ['Weiter',resume],['Auftrag abbrechen',()=>{C.abort(game);resume()}]]);return
  }
  const ready=C.available(s);
- const opts=ready?C.jobs.map(j=>[(a.runs[j.id]?'✓ ':'')+j.title,()=>{
-   const bonus=Math.max(0,a.rep[j.group])*25+(j.group===0&&s.assets.homes.includes('burger')?150:0);
-   dialog('offer',MC.Life.groups[j.group]+'  /  '+(j.pay+bonus)+' CHF',j.title,j.line+
-     (s.assets.best['call'+j.id]?'\n\nBestzeit   '+s.assets.best['call'+j.id]+' s':''),
-     [['Annehmen',()=>{C.start(game,j.id);resume()}],['Zurück',calls]])
- }]):[];
+ const opts=ready?C.jobs.slice(0,10).map(j=>[(a.runs[j.id]?'✓ ':'')+j.title,()=>offer(j,calls)]):[];
+ if(ready)opts.splice(1,0,['Neue Aufträge · 20',()=>directory('Stadtgeschichten',C.jobs.slice(10).map(j=>j.id),calls)]);
+ opts.push(['Kontakte & Ruf',contacts],['Karriere & Besitz',career]);
  if(!s.oldTown&&!s.night.active)opts.push([a.ted?'Ted zu Hause lassen':'Ted mitnehmen',()=>{
    a.ted=!a.ted;game.save();events();calls()
  }]);
  opts.push(['Zurück',resume]);
- dialog('phone','Martin City  /  '+a.runs.filter(Boolean).length+' von 10','Telefon',
-   ready?'Je zwei Anrufe pro Auftraggeber. Vertrauen erhöht deinen Lohn.':
+ dialog('phone','Martin City  /  '+a.runs.filter(Boolean).length+' von '+C.jobs.length,'Telefon',
+   ready?'Wähle eine Stadtgeschichte oder einen Klassiker. Vertrauen erhöht deinen Lohn.':
    'Neue Angebote in der freien Fahrt oder vor Dianas Abholung, Taxidienst und Laras Treffen. Laufende Aufträge und Fahndung zuerst beenden.',opts)
 }
 $('missions').onclick=()=>overview(false);
@@ -362,23 +489,37 @@ function regionJobs(side=false){
  if(s.work){dialog('tasks','Unterwegs',W.title(s.work),W.task(s),[['Weiter',resume],['Auftrag abbrechen',()=>{W.stop(game);resume()}]]);return}
  const list=(side?W.tasks:W.jobs).map((j,i)=>{
    const name=side?j[5]:j.title,type=side?j[0]:j.type;
-   return [(!side&&s.assets.regional.includes(i)?'✓ ':'')+name,()=>{
+   return [((side?s.assets.best['service'+i]:s.assets.regional.includes(i))?'✓ ':'')+name,()=>{
      dialog('task',models[type].name+' / '+(side?440:j.pay)+' CHF',name,side?'Hol den Wagen und halte an beiden markierten Orten an.'+(type===26?' Für den Sprint hast du 65 Sekunden.':type===29?' Frischer Beton hält 40 Sekunden.':''):j.line,
        [['Auftrag starten',()=>{W.start(game,i,side);resume()}],['Zurück',()=>regionJobs(side)]])
    }]
  });
- dialog('tasks','Freie Fahrt   /   '+s.assets.regional.length+' von 6',side?'Fahrzeugdienste':'Aufträge im Umland','Die Route führt dich zuerst zum passenden Fahrzeug. Du darfst den Auftragswagen übernehmen.',
+ dialog('tasks','Freie Fahrt   /   '+(side?W.tasks.filter((_,i)=>s.assets.best['service'+i]).length+' von 7':s.assets.regional.length+' von 6'),side?'Fahrzeugdienste':'Aufträge im Umland','Die Route führt dich zuerst zum passenden Fahrzeug. Du darfst den Auftragswagen übernehmen.',
  [...list,[side?'Umland':'Sieben Fahrzeugdienste',()=>regionJobs(!side)],['Zurück',cityMap]])
+}
+function doors(){
+ const s=game.s;
+ const rows=Object.entries(X.rooms).map(([id,name])=>{
+   const hours=MC.Life.hours[id];
+   if(id==='cats'&&!s.assets.career.hideout)return ['Geheimer Eingang · Ted fragen',()=>contact(MC.Life.crews[3],doors)];
+   return [name+(hours?' · '+(MC.Life.open(s,id)?'offen':'zu')+' '+hours.join('–'):''),
+     ()=>mark(MC.loc(id))]
+ });
+ rows.push(...MC.Region.places.map(p=>[p.name,()=>mark({...p.door,label:p.name})]));
+ if(s.freePlay)rows.push(['Bootssteg Seedorf',()=>mark(MC.loc('marina'))]);
+ dialog('destinations','Stadtplan  /  '+MC.Transit.time(s),'Eingänge','F an der Tür · Rot bedeutet geschlossen. Eigentümer haben jederzeit Zutritt.',
+   [...rows,['Zurück',cityMap]])
 }
 function almanac(){
  const s=game.s,T=MC.Transit,active=T.schedule.filter(e=>T.event(s,e.area)===e);
  const choose=MC.Work.ready(s);
  const rows=active.map(e=>[e.name+' · '+e.area,()=>{if(choose)s.pin={...e,label:e.name};resume()}]);
- dialog('agenda',T.time(s)+' Uhr   /   24 Minuten pro Tag','Heute in der Stadt',
+ if(choose)rows.push(['Nächster Wochentag',()=>{s.clockOffset+=1440;game.save();almanac()}]);
+ dialog('agenda',T.days[T.weekday(s)]+' '+T.time(s)+' Uhr   /   24 Minuten pro Tag','Heute in der Stadt',
    (active.length?'Jetzt unterwegs · '+active.map(e=>e.name).join(' und '):'Gerade ist es ruhig.')+(choose?'\nWähle ein Ereignis als Ziel oder springe zu einer Tageszeit.':'\nDie Uhr läuft während des Auftrags weiter.'),
    [...(choose?rows:[]),...(choose?[6,8,13,17,20,2].map((h,i)=>[number(h)+':00   '+['Marktaufbau','Pendler','Nachmittag','Feierabend','Matchende','Nachtbus'][i],()=>{T.setHour(game,h);almanac()}]):[]),['Zurück',cityMap]])
 }
-let detailMap=false;
+let detailMap=false,animatePlan=null;
 function cityMap(){
  if(modal==='map'){resume();return}
  const s=game.s,plan=$('plan'),can=MC.Work.ready(s);
@@ -390,6 +531,10 @@ function cityMap(){
    prefs.map=(prefs.map+1)%4;write('.presentation',prefs);modal='';cityMap()
  }]);
  if(!s.oldTown){
+   if(canMark())buttons.push(['Gebäude & Zeiten',doors]);
+   buttons.push(['Karriere & Besitz',career]);
+   const follow=MC.Encounters.sites.find(v=>v.id===s.streetClock.follow);
+   if(follow&&canMark())buttons.push(['Spur · '+follow.area,()=>mark({x:follow.x,y:follow.y,label:follow.line})]);
    for(const i of N.offers(s))buttons.push(['☎ '+N.names[i]+' · '+N.stops[i].label,()=>{s.pin={...N.stops[i],night:true,index:i};resume()}]);
    buttons.push([detailMap?'Gesamtkarte':'Vergrössern',()=>{detailMap=!detailMap;modal='';cityMap()}]);
    if(can)buttons.push(['Ziel wählen',destinations]);
@@ -404,7 +549,21 @@ function cityMap(){
    const q={x:((e.clientX-r.left)*plan.width/r.width-ox)/z,y:((e.clientY-r.top)*plan.height/r.height-oy)/z};
    const p=MC.Layout.nearest(s,q);s.pin={x:p.x,y:p.y,label:'Markierung'};resume()
  }:null;
- paint()
+ paint();
+ const base=document.createElement('canvas');base.width=plan.width;base.height=plan.height;
+ base.getContext('2d').drawImage(plan,0,0);
+ let next=0;
+ animatePlan=now=>{
+   if(view.still||now<next)return;
+   next=now+80;
+   const ctx=plan.getContext('2d'),{ox,oy,z}=plan.mapFrame,step=now%1800/1800;
+   ctx.drawImage(base,0,0);
+   for(const p of [s.player,game.target(),s.street].filter(Boolean)){
+     ctx.beginPath();ctx.arc(ox+p.x*z,oy+p.y*z,7+17*step,0,Math.PI*2);ctx.lineWidth=3;ctx.globalAlpha=1-step;
+     ctx.strokeStyle=p===s.player?'#92ffdc':p===s.street?'#ff7644':'#ffd16f';ctx.stroke()
+   }
+   ctx.globalAlpha=1
+ }
 }
 let wheel;
 function inventory(){
@@ -427,7 +586,7 @@ function pause(){
  dialog('pause',s.freePlay?'Freie Fahrt':'Auftrag '+number(s.mission.number)+'  /  15','Pause',
  s.freePlay?'Nebenjobs und Erkundung verändern deinen Story-Spielstand nicht.':'Die Story speichert automatisch an Kontrollpunkten.',
  [['Weiter',resume],...(!room&&(s.call||MC.Calls.available(s))?[[s.call?'Telefonauftrag verwalten':'Telefonaufträge',calls]]:[]),
- ['Missionsübersicht',()=>overview(false)],['Statistiken',()=>overview(true)],...(!room&&(s.work||MC.Work.ready(s))?[[s.work?'Aktiver Auftrag':'Umland · '+s.assets.regional.length+' / 6',()=>regionJobs()]]:[]),...(!room&&!MC.Outings.busy(s)?[['Stadttouren · '+s.assets.outings.length+' / 4',trips]]:[]),...(!room?[['Altstadt · '+s.assets.tours.length+' / 3',excursions]]:[]),['Stadtplan',cityMap],['Stadtführer',atlas],['Bild & Effekte',presentation],['Spielanleitung',guide],
+ ['Karriere & Besitz',career],['Missionsübersicht',()=>overview(false)],['Statistiken',()=>overview(true)],...(!room&&(s.work||MC.Work.ready(s))?[[s.work?'Aktiver Auftrag':'Umland · '+s.assets.regional.length+' / 6',()=>regionJobs()]]:[]),...(!room&&!MC.Outings.busy(s)?[['Stadttouren · '+s.assets.outings.length+' / 4',trips]]:[]),...(!room?[['Altstadt · '+s.assets.tours.length+' / 3',excursions]]:[]),['Stadtplan',cityMap],['Stadtführer',atlas],['Bild & Effekte',presentation],['Spielanleitung',guide],
  [sound.muted?'Ton einschalten':'Ton ausschalten',()=>{toggleSound();pause()}],
  ['Licht · '+weather[s.weather],()=>{s.weather=(s.weather+1)%weather.length;write('.weather',s.weather);pause()}],
  ...(s.night.active?[['Nachtschicht wiederholen',()=>{N.retry(game);if(room)leaveRoom();else resume()}],['Nachtschicht abbrechen',()=>{N.abort(game);resume()}]]:[]),
@@ -473,16 +632,16 @@ function hud(){
  const side=!s.night.active&&s.freePlay&&!s.work&&!s.outing&&!s.job&&!s.contract&&Object.values(jobs).find(a=>near(a[1]));
  const job=s.job&&jobs[s.job.id];
  const ns=s.night.active;
- put('chapter',s.call?'☎ '+MC.Calls.jobs[s.call.id].title:ns?'Nachtschicht · '+N.names[N.ids.indexOf(ns.id)]:s.work?MC.Work.title(s.work):s.outing?MC.Outings.jobs[s.outing.id].title:s.oldTown?'Altstadt  /  '+(District.definition(s)?.title||s.assets.tours.length+' von 3'):s.freePlay?'Freie Fahrt':(number(m.number)+' / 15   '+m.title));
+ put('chapter',s.boat?'Seedorf · Hafenrunde':s.street?.end?'Strassenhilfe':s.call?'☎ '+MC.Calls.jobs[s.call.id].title:ns?'Nachtschicht · '+N.names[N.ids.indexOf(ns.id)]:s.work?MC.Work.title(s.work):s.outing?MC.Outings.jobs[s.outing.id].title:s.oldTown?'Altstadt  /  '+(District.definition(s)?.title||s.assets.tours.length+' von 3'):s.freePlay?'Freie Fahrt':(number(m.number)+' / 15   '+m.title));
  const work=s.contract&&X.services[s.contract.id];
- put('objective',s.call?MC.Calls.task(game):s.episode&&!s.oldTown?MC.Campaign.task(game):ns?N.task(game):s.work?MC.Work.task(s):s.outing?MC.Outings.task(s):s.pin&&!s.job&&!s.contract?'Zur Markierung · '+s.pin.label:s.oldTown||s.travelGoal?District.objective(s):work?work.name+' · '+(work.types.includes(c?.type)?X.jobText(game):'Hol den passenden Wagen.'):job?job[0]+' · '+(t.label==='Kurier 9'?'Steig ein in den ':s.job.id==='delivery'?'Mit Kurier 9 zu ':'Zu ')+t.label:m.objective);
+ put('objective',s.boat?'Durch die Bojen · E anlegen':s.street?.end?s.street.end.label+' · '+Math.ceil(s.street.deadline-s.time)+' s':s.call?MC.Calls.task(game):s.episode&&!s.oldTown?MC.Campaign.task(game):ns?N.task(game):s.work?MC.Work.task(s):s.outing?MC.Outings.task(s):s.pin&&!s.job&&!s.contract?'Zur Markierung · '+s.pin.label:s.oldTown||s.travelGoal?District.objective(s):work?work.name+' · '+(work.types.includes(c?.type)?X.jobText(game):'Hol den passenden Wagen.'):job?job[0]+' · '+(t.label==='Kurier 9'?'Steig ein in den ':s.job.id==='delivery'?'Mit Kurier 9 zu ':'Zu ')+t.label:m.objective);
  put('meters',t?t.label+'  ·  '+Math.round(distance(p,t)/5)+' m':'Stadtplan  ·  M');
  const area=MC.Life.area(s),tag=$('district');
  if(tag.dataset.name!==area){
    tag.dataset.name=area;put('district',area);tag.hidden=false;
    tag.getAnimations().forEach(a=>a.cancel());tag.animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.68},{opacity:0}],{duration:2600,fill:'forwards'})
  }
- put('area',MC.Transit.time(s)+'  '+area);put('cash',s.cash+' CHF');put('stars','★'.repeat(s.wanted)+'☆'.repeat(5-s.wanted));
+ put('area',MC.Transit.days[MC.Transit.weekday(s)].slice(0,2)+' '+MC.Transit.time(s)+'  '+area);put('cash',s.cash+' CHF');put('stars','★'.repeat(s.wanted)+'☆'.repeat(5-s.wanted));
  put('bars','♥ '+Math.round(s.health)+'   ◈ '+Math.round(s.armor)+(c?'   AUTO '+Math.round(c.health):''));
  put('gear',(c?Math.round(c.speed*.36)+' km/h · ':'')+gear[s.selected].name+(!gear[s.selected].free?' / '+(s.pose?.kind==='charge'?'Lädt…':MC.Kit.stockLabel(s,s.selected)):' · Tab'));
  put('brake',c?'STOP':'⇧');put('fire',c&&!s.selected?'Hupe':'X');put('swap','⇄');$('horn').hidden=!c;
@@ -498,13 +657,15 @@ function hud(){
    if($('face').dataset.who!==who){$('face').dataset.who=who;$('face').src='assets/cast/'+who+'.webp'}
  }
  let hint='';
- if(c?.disabledUntil)hint='Motor aus · E zum Aussteigen';
+ if(s.boat)hint='Links / rechts fahren · hoch / runter lenken';
+ else if(c?.disabledUntil)hint='Motor aus · E zum Aussteigen';
  else if(s.outing&&s.wanted)hint='Erst die Polizei abschütteln';
  else if(s.scene)hint='E · Überspringen';
  else if(s.serviceStop)hint=s.serviceStop.wash?'Waschstrasse läuft':'Tank wird gefüllt';
  else if(s.wanted&&MC.Life.shelter(s,p))hint=s.searching?'In Deckung · '+MC.Life.shelter(s,p)[4]:'Streife noch in Sicht';
  else if(c&&!s.oldTown&&(m.phase==='episode'&&X.currentStep(s)[2]==='foot'||['case','rescue'].includes(m.phase)))hint='Bremsen + E · Aussteigen';
  else if(c&&t&&distance(p,t)<118&&c.speed>=100)hint='Abbremsen';
+ else if(c&&[15,16,34].includes(c.type)&&!s.call&&!s.night.active)hint='H · Einsatzsignal   /   E · Aussteigen';
  else if(c&&c.speed<72)hint='E · Aussteigen';
  else if(v)hint='E · '+(v.speed>49?'Anhalten':models[v.type].name+(MC.Life.permitted(s,v)?' · erlaubt':' · fremd'));
  else if(side&&!s.call)hint='F · '+(near('noodle')?'Nudelbar':near('garage')?'Werkstatt':'Telefon');
@@ -513,9 +674,13 @@ function hud(){
  else if(!c&&['pickup','market','deliver','home','contact','train','finale'].includes(m.phase))hint='E · Wagen suchen';
  put('hint',hint);cutscene(s);
 }
+function safeBoatKey(k){
+ return game.s.boat&&!['KeyF','KeyM','KeyE','Escape','KeyP'].includes(k)
+}
 function command(k){
  $('loading').hidden=true;
  if(k==='KeyF'){contextAction();return}
+ if(safeBoatKey(k))return;
  if(room&&k==='Escape'){leaveRoom();return}
  if(room&&k!=='KeyE'&&k!=='KeyP')return;
  if(k==='KeyT'){calls();return}
@@ -645,6 +810,7 @@ function frame(now){
    if(!outroTime)storyDialog();
    return
  }
+ if(modal==='map'){animatePlan?.(now);return}
  if(modal==='gear'&&prefs.slow&&!document.hidden&&document.hasFocus()){
    bank+=dt*.15;
    while(bank>=MC.CONFIG.step&&modal==='gear'){

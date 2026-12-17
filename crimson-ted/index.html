@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+    <meta name="theme-color" content="#100d0e" />
+    <title>Crimson Ted · Nassfutter Studios</title>
+    <link rel="icon" href="../assets/studio/favicon.png" />
+    <link rel="preload" href="fabrik.webp" as="image" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="Arena" hidden></canvas>
+    <main id="title">
+      <div id="cover" role="img" aria-label="Crimson Ted vor Martins brennender Fabrik"></div>
+      <canvas id="embers"></canvas>
+      <div class="tools">
+        <button data-act="sound" aria-label="Ton umschalten" title="Ton umschalten"></button
+        ><button data-act="full" aria-label="Vollbild" title="Vollbild"></button>
+      </div>
+      <nav class="play" aria-label="Hauptmenü">
+        <button data-act="campaign"><i data-icon="cross"></i>Kampagne</button>
+        <button data-act="survival"><i data-icon="skull"></i>Survival</button>
+        <button data-act="modes"><i data-icon="bars"></i>Weitere Spielmodi</button>
+        <a href="../index.html"><i data-icon="back"></i> Zurück zu Nassfutter Studios</a>
+      </nav>
+      <nav class="rail" aria-label="Sammlung und Optionen">
+        <button data-act="guns"><i data-icon="gun"></i>Waffenarsenal</button>
+        <button data-act="perks"><i data-icon="bolt"></i>Perk-Lexikon</button>
+        <button data-act="enemies"><i data-icon="skull"></i>Gegnerarchiv</button>
+        <button data-act="stats"><i data-icon="stats"></i>Statistiken</button>
+        <button data-act="awards"><i data-icon="cup"></i>Erfolge</button>
+        <button data-act="settings"><i data-icon="gear"></i>Einstellungen</button>
+      </nav>
+    </main>
+    <div id="touch" hidden>
+      <div id="left" class="stick"><b></b></div>
+      <div id="right" class="stick"><b></b></div>
+      <div id="actions">
+        <button data-key="take">Tausch</button><button data-key="reload">Laden</button
+        ><button data-key="dash">Sprung</button><button data-key="special">Impuls</button>
+      </div>
+      <button data-act="pause" id="pause" aria-label="Pause">Ⅱ</button>
+    </div>
+    <div id="overlay" hidden></div>
+    <div id="alert" role="status"></div>
+    <noscript>Crimson Ted benötigt JavaScript.</noscript>
+    <script src="../assets/audio/clips.js"></script>
+    <script src="data.js"></script>
+    <script src="campaign.js"></script>
+    <script src="game.js"></script>
+    <script src="combat.js"></script>
+    <script src="horde.js"></script>
+    <script src="profile.js"></script>
+    <script src="audio.js"></script>
+    <script src="art.js"></script>
+    <script src="render.js"></script>
+    <script src="input.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

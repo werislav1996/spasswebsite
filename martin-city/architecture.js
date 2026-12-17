@@ -426,6 +426,14 @@ function activity(g,view,game,t){
      for(let j=0;j<6;j++)rect(x-125+i*49+j*7,y-39,7,17,j%2?'#bf634a':'#ece0b1')
    }
    if(id===1||id>=8)for(let i=0;i<15;i++)visitor(x+Math.sin(i*4)*52+u*(i%2?112:-112),y+Math.cos(i)*23-u*77,i%3?'#c28f4d':'#78696f',i);
+   if(id===10)for(let j=0;j<6;j++)rect(x-56+18*j,y+11,11,8,j%2?'#62b4ce':'#eab948');
+   if(id===11){
+     for(let j=-5;j<=5;j++){const a=x+j*32,b=y-41+Math.cos(j*.64)*10;
+       line(a-16,b-3,a+16,b+2,'#40372d',2);rect(a,b,13,14,['#ec7652','#57bda5','#fece69'][(j+6)%3])}
+     for(const j of [-1,1]){rect(x+141*j,y-18,24,36,'#1d2530');oval(x+12+141*j,y,8,8,'#c28169')}
+   }
+   if(id===12)for(let j=-2;j<=2;j++){rect(x+j*44,y-14,3,27,'#714832');rect(x+j*44-17,y-28,37,19,'#ffe5ac');rect(x+j*44-10,y-19,23,3,'#463b30')}
+   if(id===13||id===14)for(let j=-2;j<=2;j++){rect(x+j*32,y-12,29,21,id===13?'#9f674d':'#618b89');rect(x+j*32+11,y-12,6,21,'#e7be74')}
    if(id===2||id===4){
      rect(x-36,y-13,70,30,'#973f35');rect(x-18,y-11,34,26,'#3d5253');
      for(let i=0;i<4;i++)rect(x-47+i*22,y+22,19,17,'#bd8d51');

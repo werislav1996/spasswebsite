@@ -11,6 +11,10 @@
     [91, 61, [0, 4, 7, 9, 11, 9, 7, 4, 5, 7, 9, 6, 4, 1, 2, -1]],
   ]
   const tones = {
+    portrait: [523, 784, 1046],
+    pack: [392, 523, 784, 1046],
+    heart: [330, 392, 523, 659],
+    post: [784, 659, 988, 1046],
     step: [119],
     land: [136, 91],
     roll: [174, 130, 97],
@@ -32,6 +36,7 @@
       this.prefs = prefs
       this.beat = 0
       this.next = 0
+      this.speech = new Set()
     }
     start() {
       if (!window.AudioContext) return
@@ -65,7 +70,13 @@
       osc.onended = () => {
         osc.disconnect()
         amp.disconnect()
+        this.speech.delete(osc)
       }
+      return osc
+    }
+    stopSpeech() {
+      for (const voice of this.speech) voice.stop()
+      this.speech.clear()
     }
     play(k) {
       if (!this.ctx || this.prefs.mute) return
@@ -89,12 +100,13 @@
       )
     }
     speak(name, line) {
+      this.stopSpeech()
       if (!this.ctx || this.prefs.mute) return
       const hash = [...name].reduce((n, k) => n + k.charCodeAt(0), 0),
         base = 135 + (hash % 234)
       for (let i = 0; i < Math.min(line.length / 4, 9); i++) {
         const n = base * (1 + (line.charCodeAt(i * 3) % 9) * 0.062)
-        this.note(
+        const voice = this.note(
           n,
           0.122,
           0.083,
@@ -103,6 +115,7 @@
           false,
           n * (i % 2 ? 0.78 : 1.31),
         )
+        this.speech.add(voice)
       }
     }
     tick(a, quiet) {
@@ -110,8 +123,10 @@
       const c = this.ctx,
         id = a?.id || 0,
         [tempo, base, melody] = songs[id],
-        cave = a?.map.stops?.some((q) => (q.i === 0 || q.i === 4) && MT.distance(q, a.p) < 5),
-        water = a?.p.swim,
+        indoor = a?.map.room === 'house' || a?.map.room === 'fridge',
+        cave =
+          a?.map.vault || a?.map.stops?.some((q) => (q.i === 0 || q.i === 4) && MT.distance(q, a.p) < 5),
+        water = a?.p.swim || a?.map.room === 'reef',
         boss = a?.boss
       this.low.frequency.setTargetAtTime(water ? 430 : cave ? 950 : 11000, c.currentTime, 0.1)
       this.next = Math.max(this.next, c.currentTime)
@@ -125,20 +140,46 @@
         const note = (n, d, k, l = 1) => this.note(freq(n), d, v * l, k, t, true)
         const j = melody[i % 16]
         if (j >= 0) {
-          note(j + root, 0.31, 'sine')
-          note(j + root + 7, 0.174, 'triangle', 0.239)
+          const lead = [
+            'triangle',
+            'square',
+            'triangle',
+            'sine',
+            'square',
+            'triangle',
+            'sine',
+            'sawtooth',
+            'sine',
+          ][id]
+          if (water) {
+            note(j + root - 7, 0.68, 'sine', 1.3)
+            if (i % 2 === 0)
+              this.note(freq(j + root + 7), 0.39, v * 0.6, 'sine', t, true, freq(j + root + 9))
+          } else if (cave) {
+            note(j + root, 0.65, 'triangle', 0.8)
+            this.note(freq(j + root), 0.56, v * 0.35, 'sine', t + 0.19, true)
+          } else if (indoor) {
+            note(j + root, 0.19, 'triangle', 0.94)
+            note(j + root + 7, 0.12, 'sine', 0.45)
+            note(root + [0, 2, 4, 7][i % 4], 0.26, 'sine', 0.62)
+          } else {
+            note(j + root, 0.31, lead, ['square', 'sawtooth'].includes(lead) ? 0.32 : 0.88)
+            note(j + root + 7, 0.174, 'triangle', 0.239)
+          }
         }
-        if (i % 2 === 0) note(root - 7 + (i % 4 ? 4 : 0), 0.378, 'triangle', 1.32)
-        else if (!cave) {
+        if (i % 2 === 0) note(root - 7 + (i % 4 ? 4 : 0), 0.378, water ? 'sine' : 'triangle', 1.12)
+        else if (!cave && !water && !indoor) {
           note(root + 2, 0.117, 'triangle', 0.49)
           note(root + 4, 0.228, 'sine', 0.71)
         }
-        if ([2, 3, 5].includes(id) && i % 4 === 2) {
-          note(root, 0.28, 'sawtooth', 0.19)
-          note(root + 4, 0.27, 'square', 0.085)
+        if (!water && !cave && !indoor) {
+          if ([2, 3, 5].includes(id) && i % 4 === 2) {
+            note(root, 0.28, 'sawtooth', 0.19)
+            note(root + 4, 0.27, 'square', 0.085)
+          }
+          if (boss || i % 4 === 0) this.note(139, 0.17, v * 1.36, 'sine', t, true, 47)
+          if (id === 5 || boss) note(root + 7 + (i % 2 ? 2 : 0), 0.175, 'triangle', 0.51)
         }
-        if ((boss || i % 4 === 0) && !cave) this.note(139, 0.17, v * 1.36, 'sine', t, true, 47)
-        if (id === 5 || boss) note(root + 7 + (i % 2 ? 2 : 0), 0.175, 'triangle', 0.51)
         this.next += (30 / (tempo * (boss ? 1.295 : 1))) * (i % 2 ? 0.91 : 1.09)
       }
     }

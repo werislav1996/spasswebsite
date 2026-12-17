@@ -15,9 +15,22 @@
       moving: 0,
       hp: 100,
       armor: 35,
-      weapon: all ? 6 : 1,
-      owned: weapons.map((_, i) => all || i < 2 || ST.missions.slice(0, id).some((m) => m.loot.includes(i))),
-      ammo: supply.map((n) => n * 2),
+      weapon: all ? 6 : 17,
+      charge: 0,
+      spin: 0,
+      zoom: false,
+      altDown: false,
+      hand: 1,
+      cycleTime: 0,
+      owned: weapons.map(
+        (_, i) =>
+          all ||
+          i < 2 ||
+          i === 15 ||
+          i === 17 ||
+          (i !== 22 && ST.missions.slice(0, id).some((m) => m.loot.includes(i) || m.cache.includes(i))),
+      ),
+      ammo: supply.map((n, i) => (i === 7 && all ? 1 : n * 2)),
       power: {},
       cool: 0,
       kick: 0,
@@ -34,6 +47,8 @@
     const p = g.p;
     if (!p.owned[id] || p.weapon === id) return;
     p.weapon = id;
+    p.charge = p.spin = p.cycleTime = 0;
+    p.zoom = false;
     p.swap = 0.16;
     p.select = 0.93;
     p.cool = 0.09;
@@ -41,8 +56,8 @@
     g.emit('swap', id);
   }
   function cycle(g, sign) {
-    for (let i = 1; i <= 15; i++) {
-      const id = (g.p.weapon + i * sign + 15) % 15;
+    for (let i = 1; i <= weapons.length; i++) {
+      const id = (g.p.weapon + i * sign + weapons.length) % weapons.length;
       if (g.p.owned[id]) return equip(g, id);
     }
   }
@@ -53,7 +68,8 @@
       p.owned[gun] = true;
       equip(g, gun);
       const pool = weapons[gun].pool;
-      if (pool >= 0) p.ammo[pool] += supply[pool];
+      if (gun === 22) p.ammo[7] = Math.min(2, p.ammo[7] + 1);
+      else if (pool >= 0) p.ammo[pool] += supply[pool];
     } else if (k === 0) p.hp = Math.min(100, p.hp + 40);
     else if (k === 1) p.hp = 200;
     else if (k === 2) p.armor = Math.min(150, p.armor + 50);
@@ -81,6 +97,21 @@
   }
   function interact(g) {
     const p = g.p;
+    for (const r of g.map.rooms) {
+      if (r.passage && r.found && dist(p, r) < 4.6) {
+        const other = g.map.rooms[1 - r.id];
+        other.open = true;
+        p.x = other.door.x - other.side * 2;
+        p.z = other.z;
+        p.y = 1.68 + g.map.height(p.x, p.z);
+        p.yaw = (other.side * Math.PI) / 2;
+        p.vx = p.vy = p.vz = 0;
+        g.emit('gate');
+        g.notice = 'Geheimgang · Andere Talseite';
+        g.toast = 2;
+        return;
+      }
+    }
     for (const r of g.map.rooms)
       if (!r.open && dist(p, r.door) < 4.5 && Math.abs(p.z - r.z) < 3.5) {
         r.open = true;
@@ -97,24 +128,33 @@
       sn = Math.sin(p.yaw),
       cs = Math.cos(p.yaw);
     for (const k of ['cool', 'flash', 'swap', 'select', 'air', 'hurt', 'hit', 'grace']) p[k] = Math.max(0, p[k] - dt);
+    p.cycleTime += dt;
     p.kick *= Math.exp(-dt * 14);
     for (const k in p.power) if ((p.power[k] -= dt) <= 0) delete p.power[k];
     const f = input.f || 0,
       s = input.s || 0,
       m = Math.hypot(f, s),
       v = (13.7 * (p.power[7] ? 1.65 : 1) * (p.power[9] ? 1.24 : 1)) / Math.max(1, m);
-    if (input.jump && p.y <= 1.68) {
+    const floor = g.map.height(p.x, p.z) + 1.68,
+      grounded = p.y <= floor + 0.02;
+    if (input.jump && grounded) {
       p.vy = 9.3;
       g.emit('jump');
     }
-    const mix = p.y > 1.68 ? Math.min(1, dt * 6) : g.id === 4 && g.area === 1 ? Math.min(1, dt * 9) : 1;
+    const mix = !grounded ? Math.min(1, dt * 6) : g.id === 4 && g.area === 1 ? Math.min(1, dt * 9) : 1;
     p.vx += ((sn * f + cs * s) * v - p.vx) * mix;
     p.vz += ((sn * s - cs * f) * v - p.vz) * mix;
-    if (g.id === 6 && Math.abs(p.x - g.map.centres[g.area].x) < 4 && p.y === 1.68) p.vz -= 4;
+    if (g.id === 6 && Math.abs(p.x - g.map.centres[g.area].x) < 4 && grounded) p.vz -= 4;
+    if (p.launchTime > 0) {
+      p.launchTime -= dt;
+      p.vx = p.launch;
+      p.vz = 0;
+    }
     move(g, p, p.vx * dt, p.vz * dt);
-    p.vy -= 24 * dt;
-    p.y = Math.max(1.68, p.y + p.vy * dt);
-    if (p.y === 1.68) p.vy = 0;
+    p.vy -= 24 * g.gravity * dt;
+    const landing = g.map.height(p.x, p.z) + 1.68;
+    p.y = Math.max(landing, grounded && p.vy <= 0 && Math.abs(floor - landing) < 0.48 ? landing : p.y + p.vy * dt);
+    if (p.y === landing) p.vy = 0;
     p.moving = Math.min(1, m);
     p.stride += dt * 12 * p.moving;
     if (input.use) interact(g);
@@ -133,16 +173,46 @@
         });
     }
     for (const item of g.map.items)
-      if (!item.taken && dist(item, p) < 2.3 && pickup(g, item.k, item.g)) item.taken = true;
+      if (!item.taken && p.y - g.map.height(item.x, item.z) < 4.5 && dist(item, p) < 2.3 && pickup(g, item.k, item.g))
+        item.taken = true;
     for (const r of g.map.rooms)
       if (r.open && !r.found && dist(p, r) < 5.5) {
         r.found = true;
+        if (g.mode === 'campaign' && !g.demo) g.emit('found', g.id, r.id);
         g.score += 1500;
-        pickup(g, [-1, 5, 9, 1, 4][r.id], Math.min(14, g.map.m.loot[r.i] + 3));
-        g.say('secret', true);
-        g.notice = 'Geheimnis  •  ' + ST.secrets[r.id][0];
+        pickup(g, [-1, 2, 9, 1, 4][r.id], r.reward);
+        if (r.id === 1) p.armor = Math.max(150, p.armor);
+        if (r.id === 2 && [1, 4, 5].includes(g.id)) p.power[6] = 10;
+        if (r.id === 3) {
+          p.vy = 12;
+          p.launch = -r.side * (24 + g.id * 1.65);
+          p.launchTime = 0.68;
+        }
+        if (r.id === 2 || r.id === 1)
+          g.radio(
+            r.who,
+            [
+              'Nur für Personal. Also auch für Katzen.',
+              'Die Rechnung geht an die Geschäftsleitung.',
+              'Alles im Massstab einer Portion.',
+            ][r.id],
+          );
+        else g.say('secret', true);
+        g.notice = 'Geheimnis  •  ' + r.name;
         g.toast = 3;
-        if (r.id === 4) ST.spawn(g, 17, r.door.x - r.side * 6, r.z);
+        if (r.id === 4 && g.mode === 'campaign') {
+          const ambush = [
+            [5, 5, 5],
+            [0, 0, 0, 0, 0],
+            [23, 23, 23, 23],
+            [9, 2, 9, 2],
+            [22, 22],
+            [4, 4, 4],
+            [17, 28],
+            [24, 28, 24, 28],
+          ][g.id];
+          ambush.forEach((id, j) => ST.spawn(g, id, r.door.x - r.side * (9 + j * 1.6), r.z + Math.sin(j * 3.9) * 7));
+        }
       }
   }
   Object.assign(ST, { player, equip, cycle, pickup, hurt, interact, walk });

@@ -30,10 +30,10 @@ function parked(g,count){
    }
  }
 }
-test('All 45 original vehicles clear active lanes, tram, crossings and ramps, before and after loading',()=>{
- const g=world();parked(g,41);assert.ok(g.restore(g.snapshot()));parked(g,41);
+test('All 47 original vehicles clear active lanes, tram, crossings and ramps, before and after loading',()=>{
+ const g=world();parked(g,43);assert.ok(g.restore(g.snapshot()));parked(g,43);
  cross(g);parked(g,4);assert.ok(g.restore(g.snapshot()));parked(g,4);
- cross(g,1);parked(g,41)
+ cross(g,1);parked(g,43)
 });
 test('Only unchanged 2.5 originals are moved and a parked neighbour can release a previously blocked space',()=>{
  const g=world(),disk=g.snapshot();delete disk.streetVersion;

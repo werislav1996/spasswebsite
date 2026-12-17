@@ -81,14 +81,26 @@
       for (const e of g.enemies) {
         if (e.hp <= 0) continue;
         const far = ST.dist(g.p, e) > (ratio < 0.95 ? 22 : 36) && !e.t.boss,
-          key = e.id + (far ? 30 : 0);
+          key = e.id + (far ? ST.types.length : 0);
         if (!buckets.has(key))
           buckets.set(
             key,
-            ST.monster(e.id, far).map((geo) => ST.instances(scene, geo, actorPaint, 144)),
+            ST.monster(e.id, far).map((geo) => ST.instances(scene, geo, actorPaint, 300)),
           );
         const [body, gear] = buckets.get(key),
-          c = e.ice ? 0x6acaff : e.flash ? 0xff5144 : e.wind > 0 ? 0xffad6b : 0xffffff;
+          c = e.ice
+            ? 0x6acaff
+            : e.flash
+              ? 0xff5144
+              : e.wind > 0
+                ? 0xffad6b
+                : e.burn > 0
+                  ? 0xff7621
+                  : e.boost > 0
+                    ? 0x5deaff
+                    : e.elite
+                      ? 0xffc85a
+                      : 0xffffff;
         const phase = e.clock * (5 + (e.id % 7)),
           bob = Math.sin(phase),
           w = e.r;
@@ -136,11 +148,12 @@
         sw = Math.sin(p.stride);
       const offset = eye.aspect < 1 ? 0.67 : 1,
         kick = p.kick;
-      const heavy = [6, 7, 8, 10, 13, 14].includes(id);
-      const reach = id === 0 ? 0.77 : id === 1 ? 0.6 : heavy ? 0.635 : 0.54;
+      const heavy = [6, 7, 8, 10, 13, 14, 16, 19, 21, 22, 23, 24].includes(id);
+      const dual = id === 1 || id === 25;
+      const reach = id === 0 ? 0.77 : dual ? 0.685 : heavy ? 0.746 : 0.633;
       pivot.position.set(
-        (id === 1 ? 0 : id === 0 ? 0.318 : heavy ? 0.353 : 0.303) * offset + sw * 0.012 * step,
-        (id === 0 ? -0.25 : id === 1 ? -0.184 : heavy ? -0.304 : -0.231) +
+        (dual ? 0 : id === 0 ? 0.318 : heavy ? 0.407 : 0.351) * offset + sw * 0.012 * step,
+        (id === 0 ? -0.25 : dual ? -0.184 : heavy ? -0.294 : -0.216) +
           Math.sin(t * 2.6) * 0.004 +
           0.009 * Math.cos(p.stride * 2) * step -
           (0.37 * p.swap) / 0.16,
@@ -148,17 +161,61 @@
       );
       pivot.rotation.set(
         -0.016 + kick * 0.13 + (id === 0 ? -0.73 * kick : 0),
-        id === 1 ? 0 : id === 0 ? 0.36 + kick * 1.32 : 0.17,
+        dual ? 0 : id === 0 ? 0.36 + kick * 1.32 : 0.17,
         -0.022 + 0.018 * sw * step + (id === 0 ? -0.054 : 0) - p.swap,
       );
       pivot.scale.x = offset;
-      if (kick > 0.022) gun.userData.rotor.rotation.z += dt * (id === 6 ? 32 : 9);
-      nozzle.position.set(id === 1 ? (g.shots % 2 ? -0.28 : 0.28) : 0, 0.135, 0);
-      if (flash && id) plume.shot();
+      const part = gun.userData.rotor;
+      const cycle = Math.sin(Math.PI * Math.min(1, p.cycleTime / (p.cycleLength || 0.1)));
+      if (id === 17) {
+        pivot.rotation.y = 0.29;
+        pivot.rotation.z -= 0.1;
+      }
+      if (id === 16) {
+        pivot.rotation.y = 0.34;
+        pivot.rotation.x = 0.118 + kick * 0.16;
+        pivot.position.x += 0.045;
+      }
+      if (dual) {
+        // Only the firing barrel rises. Keep the other hand on target.
+        pivot.rotation.x -= kick * 0.11;
+        gun.userData.primary.position.z = p.hand > 0 ? kick * 0.103 : 0;
+        gun.userData.primary.rotation.x = p.hand > 0 ? kick * 0.34 : 0;
+        part.position.z = p.hand < 0 ? kick * 0.103 : 0;
+        part.rotation.x = p.hand < 0 ? kick * 0.36 : 0;
+        pivot.rotation.z += p.hand * kick * 0.14;
+      } else if (id === 2) part.rotation.x = -cycle * 0.66;
+      else if (id === 18 || id === 4 || id === 20) part.position.z = cycle * (id === 4 ? 0.065 : 0.166);
+      else if (id === 16) {
+        part.position.z = Math.sin(t * 174) * (p.flash ? 0.028 : 0.004);
+        pivot.rotation.z += Math.sin(t * 101) * kick * 0.2;
+      } else if (id === 15) {
+        pivot.rotation.z += kick * 1.49 - 0.25;
+        pivot.rotation.x -= 0.44 + kick * 0.9;
+        pivot.position.z -= kick * 0.34;
+      } else if (id === 21) {
+        part.position.z = p.charge * 0.17 + kick * 0.052;
+        pivot.rotation.z += Math.sin(t * 66) * p.charge * 0.012;
+      } else if (id === 24) part.position.y = cycle * 0.072;
+      else if (id === 19) part.scale.y = 1 + 0.3 * Math.sin(t * 27);
+      else if (id === 6) part.rotation.z += dt * (p.spin * 37 + kick * 8);
+      else if (kick > 0.022) part.rotation.z += dt * 9;
+      nozzle.position.set(dual ? p.hand * 0.28 : 0, 0.135, 0);
+      const silent = [0, 15, 16, 19, 22].includes(id);
+      if (flash && !silent) plume.shot();
       flash = false;
       const kind =
-        id === 1 ? 'pistol' : id === 2 || id === 3 ? 'shotgun' : id === 6 ? 'lmg' : id >= 7 ? 'sniper' : 'ar';
-      plume.update(dt, { kind, id, end: -gun.userData.L }, {}, 0, cam.aspect, ratio < 0.9 ? 0 : 2, id === 0);
+        dual || id === 17
+          ? 'pistol'
+          : id === 2 || id === 3 || id === 18
+            ? 'shotgun'
+            : id === 6
+              ? 'lmg'
+              : id >= 7
+                ? 'sniper'
+                : 'ar';
+      plume.update(dt, { kind, id, end: -gun.userData.L }, {}, 0, cam.aspect, ratio < 0.9 ? 0 : 2, silent);
+      if (p.zoom) return;
       r.clearDepth();
       r.render(hand, eye);
     }
@@ -176,7 +233,9 @@
         const motion = settings.motion ? 1 : 0;
         cam.position.set(p.x, p.y + 0.037 * Math.sin(p.stride * 2) * p.moving * motion, p.z);
         cam.rotation.set(p.pitch + motion * (p.kick * 0.011 + shake * 0.018), -p.yaw, shake * 0.02 * motion, 'YXZ');
-        cam.fov = settings.fov + (p.power[7] ? 6 : 0);
+        cam.fov = p.zoom
+          ? (Math.atan(Math.tan((settings.fov * Math.PI) / 360) / 4) * 360) / Math.PI
+          : settings.fov + (p.power[7] ? 6 : 0);
         crowd(g);
       } else {
         menuTime += dt;
@@ -209,7 +268,7 @@
         }
       }
       cam.updateProjectionMatrix();
-      land.tick(g ? g.world : menuTime, cam, g ? g.cleared : 3);
+      land.tick(g ? g.world : menuTime, cam, g ? g.cleared : 3, g);
       fx.tick(g, dt, t, cam);
       r.clear();
       r.render(scene, cam);

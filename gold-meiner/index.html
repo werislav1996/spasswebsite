@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#24121a">
+  <title>GOLD MEINER! – Ted im Dosenrausch · Nassfutter Studios</title>
+  <meta name="description" content="Gold, Diamanten und jede Menge Nassfutter. Ted gräbt nach dem grossen Reichtum und zieht stattdessen Martin aus der Erde. Die Seilwinde hätte etwas Stabileres verdient.">
+  <link rel="icon" href="../assets/cast/ted.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="levels.js"></script>
+  <script defer src="engine.js"></script>
+  <script defer src="actors.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="audio/bank.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="back" viewBox="0 0 32 32"><path d="M15 3 1 16l14 13v-8h15V11H15z"/></symbol>
+  <symbol id="play" viewBox="0 0 32 32"><path d="M6 2v28l24-14z"/></symbol>
+  <symbol id="pause" viewBox="0 0 32 32"><path d="M5 3h8v26H5zm14 0h8v26h-8z"/></symbol>
+  <symbol id="sound" viewBox="0 0 32 32"><path d="M2 10h6l9-7v26l-9-7H2z"/><path d="M21 10q6 6 0 12m4-17q10 11 0 22" fill="none" stroke="currentColor" stroke-width="3.5"/></symbol>
+  <symbol id="music" viewBox="0 0 32 32"><path d="M10 7 28 2v21a6 5 0 1 1-4-5V10l-10 3v12a6 5 0 1 1-4-5z"/></symbol>
+  <symbol id="full" viewBox="0 0 32 32"><path d="M3 13V3h10m6 0h10v10m0 6v10H19m-6 0H3V19" stroke="currentColor" stroke-width="4" fill="none"/></symbol>
+  <symbol id="cup" viewBox="0 0 32 32"><path d="M7 2h18v3h6q0 12-10 12l-3 3v4l6 2v4H8v-4l6-2v-4l-3-3Q1 17 1 5h6zm0 6H4q0 5 5 6zm18 0-2 6q5-1 5-6z" fill-rule="evenodd"/></symbol>
+</svg>
+<main id="stage" data-scene="loading">
+  <section id="menu" aria-label="Hauptmenü" hidden>
+    <div class="poster">
+      <img src="../assets/thumbnails/gold-meiner.webp" width="1600" height="900" alt="GOLD MEINER! Ted am Förderkran und Martin mit einem Burger an der Kralle">
+      <h1><span class="sr">GOLD MEINER! </span>Ted im Dosenrausch</h1>
+      <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i>
+    </div>
+    <div id="front" class="wood">
+      <div class="picker">
+        <span class="caption">Spielmodus</span>
+        <div><button data-act="prev" class="coin" aria-label="Vorheriger Modus"><svg class="left"><use href="#play"/></svg></button>
+          <strong id="mode" aria-live="polite"></strong>
+          <button data-act="next" class="coin" aria-label="Nächster Modus"><svg><use href="#play"/></svg></button></div>
+        <span id="rules"></span>
+      </div>
+      <div class="start">
+        <button id="start" data-act="start" class="go"></button>
+        <button id="fresh" data-act="fresh" class="bare" hidden>Neuer Lauf</button>
+      </div>
+      <div class="library">
+        <button data-act="guide" class="brass"><b>?</b> Anleitung</button>
+        <button data-act="scores" class="brass"><svg><use href="#cup"/></svg> Rekorde</button>
+      </div>
+    </div>
+    <small class="studio">Nassfutter Studios</small>
+    <a id="home" class="coin" aria-label="Zurück zur Spieleauswahl" title="Zur Spieleauswahl" href="../index.html?kategorie=arcade#spiele"><svg><use href="#back"/></svg></a>
+  </section>
+  <section id="game" aria-label="Förderkran" hidden>
+    <div id="board">
+      <canvas id="field" width="1200" height="760" aria-label="Greifkralle mit Leertaste, Pfeil nach unten oder Antippen auslösen"></canvas>
+      <div id="hint"></div>
+      <div id="line" role="status"></div>
+    </div>
+    <div id="cash" class="meter wood"><span>Geld <strong id="money"></strong></span><span>Ziel <strong id="target"></strong></span><i id="fill"></i></div>
+    <div id="clock" class="meter wood"><span>Zeit <strong id="time"></strong></span><span>Level <strong id="level"></strong></span></div>
+    <div id="location"></div>
+    <div id="terrainName"></div>
+    <div id="buffs"></div>
+    <div id="console">
+      <canvas id="gauge" width="640" height="188" aria-hidden="true"></canvas>
+      <button id="fire" class="go" data-act="fire">Kralle</button>
+      <button id="blast" class="brass" data-act="blast" aria-label="Dynamit einsetzen"><canvas id="stick" width="128" height="128"></canvas><span id="ammo"></span></button>
+    </div>
+  </section>
+  <section id="shop" hidden aria-label="Laras Bergbaubude">
+    <div class="shop-scene">
+      <canvas id="shopart" width="1200" height="760"></canvas>
+      <h2>Laras Bergbaubude</h2>
+      <div id="quote"></div>
+      <div id="offers"></div>
+    </div>
+    <div class="ledger">
+      <div class="figures"><span>Guthaben<strong id="balance"></strong></span><span>Nächstes Ziel<strong id="goal"></strong></span><span>Noch nötig<strong id="need"></strong></span></div>
+      <div id="info" aria-live="polite"></div>
+      <div class="actions"><button class="brass" id="buy" data-act="buy">Kaufen</button><button class="go" id="continue" data-act="continue"></button></div>
+    </div>
+  </section>
+  <div id="overlay" hidden>
+    <section id="dialog" role="dialog" aria-modal="true" class="wood" aria-labelledby="heading">
+      <span id="subhead" class="caption"></span>
+      <h2 id="heading"></h2>
+      <div id="copy"></div>
+      <div id="actions" class="actions"></div>
+    </section>
+  </div>
+  <nav id="tools" aria-label="Spielsteuerung" hidden>
+    <button class="coin" data-act="shop-menu" title="Zurück zum Hauptmenü" aria-label="Zurück zum Hauptmenü" hidden><svg><use href="#back"/></svg></button>
+    <button class="coin" data-act="sound" aria-label="Ton"><svg><use href="#sound"/></svg></button>
+    <button class="coin" data-act="music" aria-label="Musik"><svg><use href="#music"/></svg></button>
+    <button class="coin" data-act="full" aria-label="Vollbild" title="Vollbild (F)"><svg><use href="#full"/></svg></button>
+    <button class="coin" data-act="pause" aria-label="Pause" title="Pause (P)" hidden><svg><use href="#pause"/></svg></button>
+  </nav>
+  <p id="notice" role="status">Ted ölt die Seilwinde …</p>
+</main>
+<noscript>Für die Seilwinde braucht Ted JavaScript.</noscript>
+</body>
+</html>

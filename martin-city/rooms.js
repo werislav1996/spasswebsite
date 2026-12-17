@@ -16,6 +16,33 @@ for(const [i,p] of (MC.Region?.places||[]).entries()){
    floor:['#a47b51','#9daba7','#aa895c','#78796d','#7c908a'][i],accent:['#f7d7a6','#aaf4f3','#fed76a','#ffc171','#c1ebd0'][i],
    boxes:[[68,80,138,56],[447,80,133,56],[78,217,122,111],[452,217,122,111]]}
 }
+const hosts={
+ market:['Mara','Der Kühlwagen ist da. Die Sauce fehlt.'],noodle:['Mei','Einmal scharf oder morgen noch einmal?'],
+ shop:['Reto','Den Kassenbon kann man auch anziehen.'],club:['Diana','DJ-Pult links. Ausreden bitte draussen lassen.'],
+ garage:['Lara','Bring den Wagen mit. Ich muss das Klappern selber hören.'],loft:['Ted','Die Schale steht links. Der Hunger ist überall.'],
+ visit0:['Urs','Die Talroute bleibt frei.'],visit1:['Noa','Band B läuft wieder. Bitte keine Kartons aufgeben.'],
+ visit2:['Rosa','Der Pfeffer ist frisch gemahlen.'],visit3:['Jan','Der Güterzug hat Vorfahrt.'],visit4:['Nina','Zum Bootsrennen geht es am Steg entlang.']
+};
+const venues=[
+ ['office','Depotbuch','Silvia','Wollen Sie das Parkhaus oder nur den Schlüssel?','#397779','office'],
+ ['fuel','Shop','Beat','Die Zapfsäule steht draussen. Hier gibt es Reiseapotheken.','#bd563c','pump'],
+ ['hotel','Empfang','Liv','Zimmer neun ist besetzt. Ihr Frühstück ist noch warm.','#96534a','beds'],
+ ['police','Fundbüro','Wachtmeisterin Kim','Die Quartierstreife steht links vor der Wache. Mit H gibst du ein kurzes Einsatzsignal.','#426484','cells'],
+ ['shelter','Aufnahme','Dr. Noé','Zeig mir, wo der Gurt gedrückt hat.','#5a918d','beds'],
+ ['factory','Abfüllung','Nuri','Die Sauce ist geheim. Den Schichtplan darfst du haben.','#497979','factory'],
+ ['cats','Pfotenrat','Ted','Das Passwort lautet immer noch Miau.','#74548d','cat'],
+ ['villa','Salon','Mila','Hinter dem Salon hat der Chef sein eigenes Zimmer.','#9d7247','salon'],
+ ['tedRoom','Napf','Ted','Der Teppich ist jetzt offiziell mein Kratzbaum.','#74638c','cat'],
+ ['depot','Disposition','Kuno','Nur trockene Ware. Nasse Geschäfte besorgt Ted.','#828347','storage'],
+ ['taxi','Funk','Selma','Ohne Fahrer bleiben Flottentaxis auf dem Hof.','#bd8e33','office'],
+ ['ally','Wareneingang','Enzo','Die neuen Kisten bitte oben stapeln.','#97623c','storage']
+];
+for(const [id,desk,name,line,wall,theme] of venues){
+ hosts[id]=[name,line];
+ rooms[id]={name:id==='tedRoom'?'TEDS ZIMMER':MC.Extra.rooms[id].toUpperCase(),desk:desk.toUpperCase(),
+   wall,theme,floor:theme==='beds'?'#899797':theme==='cat'?'#936b51':'#646764',accent:'#ffda89',
+   boxes:[[67,90,129,75],[443,90,129,75],[67,241,129,100],[443,241,129,100]]}
+}
 const counter=[237,105,166,45];
 function enter(id,game){
  const config=rooms[id];
@@ -264,7 +291,12 @@ function shop(t){
  text('24 / 7',320,309,'#fae1bb',25);
  light(320,85,92,'#9ccde53b')
 }
-function loft(t){
+function bowl(x,y,s){
+ const full=s.time<s.assets.career.meal+120;
+ dot(x+2,y+3,16,'#20191c88');dot(x,y,15,'#a93f31');dot(x,y,12,'#f4c18e');dot(x,y,10,full?'#80402e':'#704c48');
+ if(full)for(let i=0;i<8;i++)dot(x+Math.cos(i*5)*6,y+Math.sin(i*5)*6,2.6,i%2?'#e68e63':'#c86443')
+}
+function loft(t,r,game){
  rug(417,161,179,199,'#804935','#bd8e67');rug(60,274,142,108,'#4f6867','#94a195');
  block(56,75,138,139,'#594439');box(61,79,128,127,'#e0caab');
  for(const x of [65,128]){box(x,83,56,31,'#c7b79d');box(x+2,85,52,25,'#efe0bc')}
@@ -277,7 +309,7 @@ function loft(t){
  for(let i=0;i<3;i++)block(453+i*39,193,36,37,'#5a807f');
  box(447,231,130,10,'#32484e');box(449,191,9,45,'#456561');box(568,191,9,45,'#456561');
  plant(575,372);
- dot(521,211,12,'#635347');dot(516,209,8,'#90877b');dot(528,215,6,'#665e57');
+ MC.Life.cat(g,{x:521,y:211,angle:.5,step:0},true);bowl(107,242,game.s);
  text('z',539,198-4*Math.sin(t*1.6),'#f1debb',12);
  light(178,108,140,'#f7bf7460')
 }
@@ -351,6 +383,59 @@ function person(x,y,a,step,c,hair,role){
  if(role==='garage')for(let i of [-1,1])dot(-4,i*6,6,hair);
  box(-4,-7,7,2,'#e2b89065');g.restore()
 }
+function venue(t,r,game){
+ const c=rooms[r.id],kind=c.theme;
+ if(['salon','cat','beds'].includes(kind))rug(216,211,208,123,c.wall,c.accent);
+ for(const [x,y,w,h] of c.boxes){
+   block(x,y,w,h,c.wall);
+   if(kind==='office'){
+     box(x+9,y+9,w-18,h-18,'#1c3137');
+     for(let i=0;i<9;i++)box(x+14+i*11,y+h-15-(i*21+y)%35,7,5+(i*21+y)%35,i%3?'#7bc8a6':'#f1b464');
+     text(r.id==='taxi'?'FUNK  09':'MC  '+Math.round(game.s.cash),x+64,y+18,'#fff4ca',11)
+   }else if(kind==='beds'){
+     box(x+4,y+4,w-8,h-10,'#e9e1ce');box(x+45,y+6,76,h-14,c.wall);box(x+10,y+14,28,h-31,'#fff7e2');
+     if(r.id==='shelter'){box(x+79,y+h/2-13,8,26,'#fff');box(x+70,y+h/2-4,26,8,'#fff')}
+     else bottle(x+100,y+h*.5,'#c3a168')
+   }else if(kind==='factory'||kind==='pump'){
+     box(x+6,y+12,w-12,h-24,'#243537');
+     for(let j=0;j<4;j++){
+       const a=x+20+(25*j+(kind==='factory'?t*26:0))%95;
+       box(a-8,y+h/2-13,17,27,'#bf573d');box(a-8,y+h/2-5,17,9,'#f8d992');box(a-8,y+h/2-15,17,3,'#ccc6ab')
+     }
+   }else if(kind==='cells'){
+     box(x+6,y+6,w-12,h-12,'#263445');
+     for(let j=0;j<7;j++)box(x+14+16*j,y+4,6,h-8,'#8c989b')
+   }else if(r.id==='tedRoom'){
+     const cx=x+w/2,cy=y+h/2;
+     if(x<200&&y<200){
+       const soft=game.s.assets.career.decisions[29]===1;
+       if(soft){dot(cx,cy-3,32,'#422c45');dot(cx,cy-3,27,'#b05b77');dot(cx,cy-3,21,'#913e59')}
+       else{box(cx-37,cy-31,74,55,'#e0a76c');box(cx-30,cy-26,60,44,'#85533a');box(cx-8,cy-31,16,7,'#ffda9a')}
+       text(soft?'SAMT':'KARTON',cx,y+h-8,'#fff3cd',10)
+     }else if(x<200){
+       rug(x+8,y+8,w-16,h-16,'#47757b','#8cbbc0');
+       bowl(cx-22,cy-5,game.s);dot(cx+20,cy-5,15,'#c8cec1');dot(cx+20,cy-5,11,'#4ba7be');
+       text('FISCH & WASSER',cx,y+h-19,'#f7e6c1',10)
+     }else if(y<200){
+       dot(cx,cy,31,'#52374b');dot(cx,cy,26,'#eab06a');dot(cx,cy,20,'#52374b');dot(cx+Math.cos(t*2)*23,cy+Math.sin(t*2)*23,5,'#ec5842');
+       dot(cx,cy,12,'#bc8899')
+     }else{
+       box(cx-46,cy-35,92,70,'#d2a06b');for(let i=-30;i<=30;i+=5)line(cx-41,cy+i,cx+40,cy+i,'#a16a4a',2);
+       dot(cx-18,cy-8,22,'#67515a');dot(cx-18,cy-8,17,'#edae7d');line(cx-9,cy+1,cx+25,cy+19,'#f8eed1',2);dot(cx+25,cy+19,7,'#e56049')
+     }
+   }else if(kind==='cat'){
+     dot(x+63,y+h/2,32,'#473746');dot(x+63,y+h/2,26,'#a37882');
+     MC.Life.cat(g,{x:x+64,y:y+h/2,angle:x<200?0:Math.PI,step:t},!t,['#8997a5','#d8a377','#e6d7b4'][(x+y)%3]);
+   }else if(kind==='salon'){
+     block(x+4,y+6,w-8,h-10,'#38615b');for(let j=0;j<3;j++)block(x+10+j*37,y+14,34,h-28,'#64887e');
+     plant(x+12,y+8)
+   }else{
+     for(let i=0;i<3;i++){const a=x+6+40*i;block(a,y+8,36,h-16,'#b78a56');box(a+14,y+8,7,h-16,'#edce97');text('07',a+19,y+31,'#35271f')}
+   }
+ }
+ if(r.id==='villa')text('TED  ›',527,203,'#fff1bc',16);
+ if(r.id==='cats'||r.id==='tedRoom')MC.Life.cat(g,{x:318,y:87,angle:Math.PI/2,step:t},!t)
+}
 function draw(canvas,r,game){
  const c=rooms[r.id],w=canvas.width,h=canvas.height;
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches,t=still?0:r.time;
@@ -380,9 +465,16 @@ function draw(canvas,r,game){
      if(n===4){box(x+5,y+5,w-10,h-10,'#315c63');for(let i=12;i<w-6;i+=26){dot(x+i,y+h/2,10,'#e2764e');dot(x+i,y+h/2,6,'#315c63')}}
    }
    plant(85,370);plant(552,363)
- }else ({garage,shop,loft,club,market:restaurant,noodle:restaurant})[r.id](t,r,game);
- if(r.id!=='loft')person(320+Math.sin(t*.8)*5,86,Math.PI/2+Math.sin(t*.7)*.13,0,
+ }else if(c.theme)venue(t,r,game);
+ else ({garage,shop,loft,club,market:restaurant,noodle:restaurant})[r.id](t,r,game);
+ if(r.id!=='loft'&&r.id!=='cats'&&r.id!=='tedRoom')person(320+Math.sin(t*.8)*5,86,Math.PI/2+Math.sin(t*.7)*.13,0,
    {garage:'#508674',shop:'#435971',club:'#c24232'}[r.id]||c.accent,r.id==='garage'?'#653e2e':'#342420',r.id);
+ const property=MC.Career.at(r.id),book=property&&game.s.assets.career.books[property.id];
+ for(let i=0;i<(book?.staff||0);i++){
+   const u=t*1.22+i*Math.PI,x=320+(i?1:-1)*(65+17*Math.sin(u));
+   person(x,82,Math.PI/2+.17*Math.cos(u),4*Math.cos(u),c.wall,'#573930',r.id)
+ }
+ if(hosts[r.id]){box(263,62,114,14,'#14252b');text(hosts[r.id][0],320,69,c.accent,11)}
  block(...counter,r.id==='garage'?'#365563':'#734d38');
  box(240,109,160,25,r.id==='garage'?'#718284':'#b1835b');
  box(244,127,152,4,'#151a1d66');box(267,129,106,18,'#20232a');
@@ -390,6 +482,7 @@ function draw(canvas,r,game){
  box(361,108,28,17,'#242d32');box(363,110,24,7,'#aad0a4');
  for(let i=0;i<5;i++)box(364+i*5,119,3,3,'#d6d2c2');
  if(r.id==='loft'){box(252,108,25,18,'#f6e7ce');line(259,112,272,112,'#806e62',2)}
+ else if(r.id==='tedRoom'||r.id==='cats')bowl(266,114,game.s);
  else for(let i=0;i<3;i++)bottle(254+i*13,118,i===1?'#86a979':'#d7b369');
  const at=near(r),up=at==='counter',out=at==='exit',glow=3*Math.sin(t*3);
  box(273,384,94,22,out?'#e7bc72':'#10191edc');text('AUSGANG',320,396,out?'#151c24':'#f1e5c8',13);
@@ -403,5 +496,5 @@ function draw(canvas,r,game){
  if(r.id==='loft')loftDetails(r,game.s);
  g.restore()
 }
-MC.Rooms={enter,move,draw,near,job,action,interact};
+MC.Rooms={hosts,rooms,enter,move,draw,near,job,action,interact};
 })(window.MC);

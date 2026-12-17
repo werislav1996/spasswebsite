@@ -25,14 +25,14 @@ window.TedPixels = function TedPixels(canvas) {
     '#ffdf64',
   ];
   const night = [
-    '#0b2d2c',
-    '#20493f',
-    '#386456',
-    '#5c8766',
-    '#83a977',
-    '#a8ca8e',
-    '#bede9b',
-    '#dcf5b8',
+    '#112442',
+    '#224060',
+    '#3c5779',
+    '#52719a',
+    '#7597b4',
+    '#94b3c1',
+    '#b6cfce',
+    '#edffda',
     '#d79f26',
     '#ffe77d',
   ];
@@ -407,12 +407,13 @@ window.TedPixels = function TedPixels(canvas) {
     X = 40;
     Y = 36;
     const pet = pose === 'pet',
-      curious = pose === 'ask',
+      curious = pose === 'ask' || pose === 'chaos' || pose === 'sniff',
       eating = pose === 'eat';
-    const tilt = pet ? Math.max(0, Math.min(1, (p - 0.14) / 0.24, (0.95 - p) / 0.27)) : 0;
+    const tilt = pose === 'cuddle' ? 0.95 : pose === 'chaos' ? -0.6
+      : pet ? Math.max(0, Math.min(1, (p - 0.14) / 0.24, (0.95 - p) / 0.27)) : 0;
     const blink = pet
       ? Math.max(0, 1 - Math.abs(0.68 - p) * 5.2)
-      : pose === 'sleep' || pose === 'clean' || pose === 'happy' || pose === 'wake'
+      : pose === 'sleep' || pose === 'clean' || pose === 'happy' || pose === 'wake' || pose === 'cuddle'
         ? 1
         : eating
           ? 0.44 + 0.23 * sin(t * 11)
@@ -591,7 +592,8 @@ window.TedPixels = function TedPixels(canvas) {
       refuse = pose === 'refuse';
     const tilt = round(sin(t * 2.7) * 0.85),
       pulse = sin(p * PI);
-    const reach = eat ? Math.min(1, Math.max(0, Math.min(p * 5, (1 - p) * 5))) : 0;
+    const reach = pose === 'sniff' ? 0.62 + sin(t * 3) * 0.06
+      : eat ? Math.min(1, Math.max(0, Math.min(p * 5, (1 - p) * 5))) : 0;
     const crouch = snooze
       ? sin((p * PI) / 2)
       : pose === 'wake'
@@ -605,7 +607,8 @@ window.TedPixels = function TedPixels(canvas) {
     X += round(reach * 12 - (refuse ? pulse * 4 : 0));
     Y -= round(hop);
     const rise = round(crouch * 15 + reach * 6 + (2 - stage) * 1.4);
-    const hx = 74 + round(reach * 27 - crouch * 5 - (pet ? pulse * 2 : 0) + (refuse ? sin(t * 14) * 3 : 0));
+    const hx = 74 + round(reach * 27 - crouch * 5 - (pet ? pulse * 2 : 0) +
+      (refuse ? sin(t * 14) * 3 : 0) - (pose === 'cuddle' ? 7 : 0));
     const hy =
       51 + rise + round(crouch * 6 + reach * (16 + sin(t * 14) * 2) + (clean ? sin(t * 11) * 3 : 0) + tilt);
     tail(t, crouch * 20);
@@ -623,7 +626,7 @@ window.TedPixels = function TedPixels(canvas) {
     paw(55, 100);
     if (!snooze) {
       for (const xx of [84, 67]) {
-        const lift = clean && xx === 67 ? round(pulse * 19) : 0;
+      const lift = pose === 'chaos' && xx === 84 ? 18 : clean && xx === 67 ? round(pulse * 19) : 0;
         box(xx - 6, 85, 13, 14 - lift * 0.5, 11);
         box(xx - 5, 83, 11, 15 - lift * 0.5, 14);
         box(xx - 4, 85, 3, 11 - lift * 0.4, 15);
@@ -635,6 +638,15 @@ window.TedPixels = function TedPixels(canvas) {
     }
     if (reach < 0.45 && crouch < 0.8) collar(hx, Math.min(93, hy + 22), wear);
     head(hx, hy, t, pose, wear, p);
+    if (pose === 'chaos') {
+      const y = 72 + round(sin(t * 4) * 4);
+      line(84, 88, 102, y, 11, 8);
+      line(84, 88, 102, y, 14, 6);
+      paw(102, y);
+      oval(112, y - 8, 7, 7, 0);
+      oval(112, y - 8, 6, 6, 9);
+      for (let i = -1; i <= 1; i++) line(107 + i * 2, y - 5 + i, 116 + i * 2, y - 11 + i, 8);
+    }
     if (clean) {
       const h = 98 - round(pulse * (32 + sin(t * 11) * 4));
       line(67, 92, 70, h, 10, 7);
@@ -673,16 +685,29 @@ window.TedPixels = function TedPixels(canvas) {
         oval(98 + dx, y + dy, r - 1, r - 1, 5);
       }
     if (kind === 3) path([94, y - 5, 102, y - 5, 94, y + 4, 102, y + 4], 0, 2);
+    if (kind === 4) {
+      box(96, y - 6, 5, 13, 0);
+      box(92, y - 2, 13, 5, 0);
+    }
   }
   function home(s, t, pose, p) {
-    const hr = new Date().getHours();
-    const dark = hr < 7 || hr >= 20;
+    const dark = !!PetModel.nightSeconds(Date.now());
     P = dark ? night : day;
     room(t, s.wear, dark);
+    if (s.night) {
+      g.fillStyle = 'rgba(13, 28, 66, 0.34)';
+      g.fillRect(0, 0, W, H);
+      oval(152, 18, 5, 5, 7);
+      oval(154, 16, 4, 4, 2);
+    }
     const min = Math.min(...s.stats);
     const ask = min <= 36 ? s.stats.indexOf(min) : 0;
     const wait = t % 17 > 14.8;
-    if (pose === 'idle') pose = PetModel.begs(s) ? 'ask' : min < 15 ? 'tired' : wait ? 'ask' : 'idle';
+    if (pose === 'idle') {
+      if (s.neglect || min < 15) pose = 'tired';
+      else if (PetModel.begs(s)) pose = 'ask';
+      else pose = ['chaos', 'sniff', 'cuddle'][s.nature] || (wait ? 'ask' : 'idle');
+    }
     const count = Math.max(0, Math.min(3, Math.round((s.stats.reduce((a, b) => a + b, 0) / 400) * 3)));
     for (let i = 0; i < 3; i++) heart(19 + i * 17, 7, i < count, i === 1 ? 1 : 0);
     shadow(67, 102, 30);
@@ -706,7 +731,28 @@ window.TedPixels = function TedPixels(canvas) {
       paw(57, 69 - bounce);
       paw(84, 69 - bounce);
     }
-    if (['idle', 'ask', 'tired', 'refuse'].includes(pose)) thought(t, PetModel.begs(s) ? 0 : ask);
+    if (pose === 'tired' && s.neglect) {
+      thought(t, 4);
+      if (s.neglect >= 120) {
+        // Cold compress, then a small sticking plaster while recovering.
+        if (s.treated) {
+          box(62, 47, 15, 6, 27);
+          box(67, 47, 5, 6, 24);
+        } else {
+          box(56, 38, 27, 8, 0);
+          box(57, 39, 25, 6, 7);
+          box(58, 43, 23, 2, 5);
+        }
+      }
+      for (const x of [34, 102]) {
+        const y = 51 + round(sin(t * 12));
+        path([x, y, x + 3, y + 4, x, y + 8, x + 3, y + 12], 1, 2);
+      }
+    } else if (['idle', 'ask', 'tired', 'refuse', 'sniff', 'cuddle', 'chaos'].includes(pose)) {
+      if (min <= 36 || PetModel.begs(s)) thought(t, PetModel.begs(s) ? 0 : ask);
+      else if (pose === 'cuddle') heart(102, 22 + sin(t * 3), true, 0);
+      else if (pose === 'sniff' || pose === 'ask') thought(t, 0);
+    }
     if (pose === 'sleep') {
       for (let i = 0; i < 3; i++) {
         const x = 87 + i * 7,
@@ -953,6 +999,30 @@ window.TedPixels = function TedPixels(canvas) {
       room(t, [1, -1, 7, 11], true);
       cat(t, 'idle', 0, 2, 11);
       for (let i = 0; i < 3; i++) fish(33 + i * 41, 13 + round(sin(t * 2 + i) * 4));
+    } else if (index === 8) {
+      P = night;
+      room(t, [0, 5, -1, -1], true);
+      X = round(sin(t * 4) * 16);
+      cat(t, 'chaos', 0, 2, -2);
+      X = 0;
+      for (let i = 0; i < 3; i++) sock(28 + i * 52, 25 + sin(t * 5 + i) * 10);
+    } else if (index === 9) {
+      room(t, [-1, -1, -1, -1], false);
+      cat(t, 'clean', 0.5, 1, -2);
+      plant(135, 104, 6, t);
+      for (let i = 0; i < 18; i++) oval(90 + (i * 31) % 40, 101 + i % 8, 2, 1, 23);
+    } else if (index === 10) {
+      room(t, [2, -1, -1, -1], false);
+      cat(t, 'cuddle', 0, 2, -2);
+      box(105, 79, 38, 25, 23);
+      box(106, 80, 36, 23, 26);
+      box(102, 75, 44, 7, 24);
+      box(121, 75, 6, 28, 9);
+      for (const k of [-1, 1]) {
+        oval(124 + 7 * k, 72, 8, 5, 8);
+        oval(124 + 7 * k, 72, 5, 2, 9);
+      }
+      heart(103, 39 + sin(t * 3) * 3);
     } else {
       for (let i = 0; i < 12; i++) {
         const a = (i * PI) / 6 + t * 0.05;

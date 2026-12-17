@@ -6,6 +6,40 @@ const now = new Date(2026, 11, 15, 11, 0, 0).getTime();
 const fresh = () => M.fresh(now);
 const reload = (s) => M.restore(JSON.stringify(s));
 
+// Frozen examples of the two released layouts, also read by the browser test.
+// Do not derive these from fresh(). Both were accepted by the v2 reader.
+const oldSaves = {
+  "v1": {
+    "version": 1, "saved": 1797328800000, "born": 1797000000000,
+    "stats": [48, 69, 73, 29], "bind": 68, "fish": 75, "hungry": [false, false, false, true],
+    "high": [31, 23, 19], "owned": [0, 1, 3, 9], "wear": [1, 3, -1, 9],
+    "task": {"date": 20261215, "type": 5, "count": 0}, "played": [0, 2],
+    "log": [{"text": "Lara · Servieren. +1 Fischmarke.", "time": 1797328800000}],
+    "feed": 1797328800000, "sleep": 11, "playedRounds": 57, "music": false,
+    "effects": false, "reduced": true, "untilVisit": 47, "deck": [1, 2, 3], "guest": 4, "duration": 12
+  },
+  "v2": {
+    "version": 2, "saved": 1797328800000, "born": 1797000000000,
+    "stats": [73, 59, 94, 41], "bind": 43, "fish": 33, "hungry": [false, false, false, true],
+    "high": [9, 17, 13, 4, 15], "owned": [0, 2, 5, 7, 11], "wear": [2, 5, 7, 11],
+    "task": {"date": 20261215, "type": 4, "count": 2}, "played": [3, 4],
+    "week": {"index": 2972, "type": 0, "count": 6}, "collar": false, "seen": [0, 2, 5, 7],
+    "meals": [{"time": 1797328784000, "who": "Martin"}, {"time": 1797320000000, "who": "Du"}],
+    "bluffs": 3, "bluff": {"delay": 0, "left": 46, "checked": true},
+    "log": [{"text": "Martin · Fisch retten. +1 Fischmarke.", "time": 1797328784000}],
+    "feed": 1797328784000, "sleep": 0, "playedRounds": 37, "music": true, "effects": false,
+    "reduced": true, "untilVisit": 90, "deck": [0, 6, 11], "guest": 1, "duration": 18
+  }
+};
+test('released v2 layout keeps all five records, active bluff and both pending rewards', () => {
+  const old = oldSaves.v2;
+  assert.equal(old.version, 2);
+  const migrated = reload(old);
+  for (const k in old) if (k !== 'version') assert.deepEqual(migrated[k], old[k], k);
+  assert.ok(M.begs(migrated));
+  assert.deepEqual(reload(migrated), migrated);
+});
+
 test('save round trip and damaged saves', () => {
   const s = fresh();
   assert.deepEqual(reload(s), s);
@@ -189,44 +223,17 @@ test('growth and repeatable medals survive a thousand rounds with a bounded jour
 });
 
 test('v1 save migration preserves progression, settings, inventory and the original three records', () => {
-  const old = fresh();
-  Object.assign(old, {
-    version: 1,
-    bind: 68,
-    fish: 75,
-    high: [31, 23, 19],
-    played: [0, 2],
-    owned: [0, 1, 3, 9],
-    wear: [1, 3, -1, 9],
-    music: false,
-    effects: false,
-    reduced: true,
-    feed: now,
-    log: [{ text: 'Lara · Servieren. +1 Fischmarke.', time: now }],
-  });
-  for (const k of ['week', 'collar', 'bluffs', 'bluff', 'seen', 'meals']) delete old[k];
+  const old = structuredClone(oldSaves.v1);
   const source = JSON.stringify(old),
     migrated = M.restore(source);
   assert.equal(M.legacyKey, 'tedagotchi.save.v1');
-  assert.equal(M.key, 'tedagotchi.save.v2');
+  assert.equal(M.v2Key, 'tedagotchi.save.v2');
+  assert.equal(M.key, 'tedagotchi.save.v3');
   assert.deepEqual(migrated.high, [31, 23, 19, 0, 0]);
-  assert.equal(migrated.version, 2);
+  assert.equal(migrated.version, 3);
   assert.equal(M.age(migrated).medals, 4);
-  for (const k of [
-    'bind',
-    'fish',
-    'played',
-    'owned',
-    'wear',
-    'stats',
-    'music',
-    'effects',
-    'reduced',
-    'log',
-    'task',
-  ])
-    assert.deepEqual(migrated[k], old[k]);
-  assert.deepEqual(migrated.meals, [{ time: now, who: 'Lara' }]);
+  for (const k in old) if (k !== 'version' && k !== 'high') assert.deepEqual(migrated[k], old[k], k);
+  assert.deepEqual(migrated.meals, [{ time: old.feed, who: 'Lara' }]);
   assert.deepEqual(M.unlocked(migrated), [0, 2, 5, 6, 7]);
   assert.deepEqual(reload(migrated), migrated);
   assert.equal(JSON.stringify(old), source);
@@ -376,4 +383,245 @@ test('the flowerpot blocks a wave, random guesses outside the window never count
   box.input(box.state.box.answer);
   box.tick(4);
   assert.equal(box.state.score, 0);
+});
+
+test('v3 validates its own layout, source version and neutral legacy defaults', () => {
+  for (const old of Object.values(oldSaves)) {
+    const raw = JSON.stringify(old);
+    const s = M.restore(raw, old.version);
+    assert.equal(s.version, 3);
+    assert.equal(M.health(s), 'Gesund');
+    assert.deepEqual(s.habits, [0, 0, 0]);
+    assert.equal(s.nature, -1);
+    assert.equal(s.discipline, 50);
+    assert.throws(() => M.restore(raw, 3));
+    assert.equal(M.away(s, s.saved), 0);
+    assert.deepEqual(reload(s), M.restore(raw));
+  }
+  assert.throws(() => reload({ ...oldSaves.v2, seen: [8] }));
+  assert.throws(() => reload({ ...oldSaves.v2, high: [2, 3, 7] }));
+  for (const change of [
+    { habits: [1, 0] }, { nature: 3 }, { discipline: -1 }, { discipline: 102 },
+    { neglect: 121 }, { treated: true }, { rested: true }, { night: 200 },
+    { sleep: 21, night: 20 }, { events: [3] }, { seen: [9] }, { litter: 2 }, { scolded: 'yes' },
+  ]) assert.throws(() => reload({ ...fresh(), ...change }));
+});
+
+test('warning requires two simultaneous needs, clears on help and never progresses offline', () => {
+  const s = fresh();
+  s.stats = [0, 21, 95, 95];
+  M.advance(s, 30, now + 30000);
+  assert.equal(M.health(s), 'Gesund');
+  M.advance(s, 45, now + 75000);
+  assert.equal(s.neglect, 45);
+  assert.equal(M.health(s), 'Warnung');
+  M.act(s, 1, now + 75000);
+  assert.equal(s.neglect, 0);
+  const a = fresh();
+  a.stats = [3, 7, 95, 60];
+  M.advance(a, 119.9, now);
+  assert.equal(M.health(a), 'Warnung');
+  assert.equal(M.special(a, 'vet', now), undefined);
+  const later = now + 72 * 3600000;
+  M.away(a, later);
+  assert.equal(a.neglect, 119.9);
+  assert.equal(a.stats[0], 0);
+  assert.ok(a.stats[1] > 2 && a.stats[1] < 4);
+  assert.ok(Math.abs(a.stats[3] - (60 - 119.9 / 30 - 32)) < 1e-8);
+  const b = reload(a);
+  M.away(a, later);
+  assert.deepEqual(a, b);
+  M.advance(b, 0.1, later + 100);
+  assert.equal(M.health(b), 'Krank');
+  assert.ok(b.log.some((x) => x.text.includes('zittert')));
+});
+
+test('free care can fully heal at zero, requires treatment, supplies and real rest', () => {
+  let s = fresh();
+  s.task.type = 1;
+  s.week.type = 0;
+  s.stats.fill(0);
+  M.advance(s, 120, now);
+  assert.equal(M.health(s), 'Krank');
+  assert.equal(M.special(s, 'litter', now), undefined);
+  assert.ok(M.special(s, 'vet', now));
+  assert.equal(M.special(s, 'vet', now), undefined);
+  M.act(s, 3, now);
+  M.interruptSleep(s, now + 9000);
+  assert.equal(s.rested, false);
+  M.act(s, 3, now + 9000);
+  M.away(s, now + 29000);
+  s = reload(s);
+  assert.equal(s.rested, true);
+  assert.equal(M.health(s), 'Erholt sich');
+  M.act(s, 0, now + 29000);
+  assert.ok(M.special(s, 'litter', now + 29000));
+  assert.equal(s.stats[2], 30);
+  assert.equal(M.special(s, 'litter', now + 29000), undefined);
+  assert.ok(M.special(s, 'brush', now + 29000));
+  assert.equal(s.stats[1], 8);
+  assert.equal(M.act(s, 1, now + 29000).recovered, 'Ted ist wieder gesund!');
+  assert.equal(M.health(s), 'Gesund');
+  assert.equal(s.fish, 0);
+  assert.ok(reload(s).log.some((x) => x.text.includes('Wieder gesund')));
+});
+
+test('sleep uses one timeline across frames, background, interruption, midnight and Monday', () => {
+  const sunday = new Date(2027, 0, 3, 23, 59, 35).getTime();
+  const a = M.fresh(sunday);
+  a.task.type = 5;
+  a.stats[3] = 15;
+  M.act(a, 3, sunday);
+  const b = reload(a);
+  const c = reload(a);
+  M.advance(a, 0.12, sunday + 7000);
+  assert.equal(a.sleep, 13);
+  M.away(a, sunday + 3000);
+  assert.equal(a.sleep, 13);
+  M.away(a, sunday + 27000);
+  M.away(b, sunday + 27000);
+  M.advance(c, 0.12, sunday + 27000);
+  assert.deepEqual(a, b);
+  assert.deepEqual(a, c);
+  assert.equal(a.task.date, 20270104);
+  assert.equal(a.task.count, 0);
+  assert.equal(a.week.index, M.fresh(sunday).week.index + 1);
+  assert.equal(a.fish, 3);
+  const again = reload(a);
+  M.away(again, sunday + 27000);
+  assert.deepEqual(a, again);
+  assert.equal(M.interruptSleep(a, sunday + 27000), undefined);
+  const d = fresh();
+  M.act(d, 3, now);
+  assert.equal(M.interruptSleep(d, now + 7500).gained, 15);
+  assert.equal(M.special(d, 'night', now), undefined);
+  const paused = fresh();
+  M.act(paused, 3, now);
+  M.away(paused, now + 3600000, true);
+  assert.deepEqual(paused.stats, [35, 65, 70, 100]);
+});
+
+test('local night ends at 07:00 in both Zurich clock changes with exactly one morning', () => {
+  const old = process.env.TZ;
+  try {
+    process.env.TZ = 'Europe/Zurich';
+    for (const [month, date, hours] of [[2, 28, 8], [9, 24, 10]]) {
+      const start = new Date(2026, month, date, 22).getTime();
+      const morning = new Date(2026, month, date + 1, 7).getTime();
+      assert.equal(M.nightSeconds(start), hours * 3600);
+      const s = M.fresh(start);
+      s.stats[3] = 5;
+      M.special(s, 'night', start);
+      const half = reload(s);
+      assert.equal(M.interruptSleep(half, (start + morning) / 2).gained, 40);
+      M.away(s, start + 4 * 3600000);
+      assert.equal(s.sleep, (hours - 4) * 3600);
+      const a = reload(s);
+      M.away(a, morning);
+      M.advance(s, 0.1, morning);
+      assert.deepEqual(s, a);
+      assert.equal(a.stats[3], 85);
+      assert.equal(a.sleep, 0);
+      M.away(a, morning);
+      assert.equal(a.log.filter((x) => x.text.includes('Guten Morgen')).length, 1);
+    }
+  } finally {
+    if (old === undefined) delete process.env.TZ;
+    else process.env.TZ = old;
+  }
+});
+
+test('one decision per hunger episode or bluff, including proof, surrender and expiry', () => {
+  const s = fresh();
+  assert.equal(M.begs(s), false);
+  M.respond(s, 'scold', now);
+  assert.equal(s.stats[1], 57);
+  assert.equal(s.discipline, 40);
+  assert.equal(M.respond(reload(s), 'scold', now), undefined);
+  M.act(s, 0, now);
+  M.askAgain(s);
+  assert.equal(M.respond(s, 'scold', now), undefined);
+  M.checkBook(s);
+  const a = reload(s), b = reload(s), c = reload(s);
+  M.respond(a, 'scold', now);
+  assert.equal(a.discipline, 50);
+  assert.equal(a.bluffs, 1);
+  assert.equal(M.distract(a, now), undefined);
+  assert.equal(M.respond(a, 'scold', now), undefined);
+  M.respond(b, 'give', now);
+  assert.equal(b.stats[0], 85);
+  assert.equal(b.meals.length, 2);
+  assert.equal(b.discipline, 30);
+  assert.equal(M.respond(b, 'give', now), undefined);
+  assert.equal(M.askAgain(b), false);
+  assert.deepEqual(s.habits, b.habits);
+  M.advance(c, 50, now + 50000);
+  assert.equal(M.respond(c, 'scold', now + 50000), undefined);
+  assert.equal(c.discipline, 40);
+  M.distract(s, now);
+  assert.equal(s.discipline, 45);
+  assert.equal(M.respond(s, 'give', now), undefined);
+});
+
+test('equal bond can mean three different personalities, stable ties, no tap farming', () => {
+  const chaos = fresh(), gourmet = fresh(), cuddle = fresh();
+  for (let i = 0; i < 3; i++) {
+    play(chaos, 0);
+    gourmet.stats[0] = cuddle.stats[1] = 35;
+    M.advance(gourmet, 0.1, now);
+    M.advance(cuddle, 0.1, now);
+    M.act(gourmet, 0, now);
+    M.act(cuddle, 1, now);
+  }
+  for (const [i, s] of [chaos, gourmet, cuddle].entries()) {
+    assert.equal(s.bind, 3);
+    assert.equal(reload(s).nature, i);
+    assert.equal(s.habits[i], 3);
+  }
+  for (let i = 0; i < 30; i++) {
+    M.act(gourmet, 0, now);
+    M.act(cuddle, 1, now);
+    play(chaos, 1, false);
+  }
+  assert.deepEqual(gourmet.habits, [0, 3, 0]);
+  assert.deepEqual(cuddle.habits, [0, 0, 3]);
+  assert.deepEqual(chaos.habits, [3, 0, 0]);
+  M.advance(chaos, 76, now, () => 0.5);
+  assert.equal(chaos.untilVisit, 40);
+  gourmet.stats[0] = 48;
+  cuddle.stats[1] = 60;
+  assert.match(M.act(gourmet, 0, now).text, /Duft/);
+  assert.equal(gourmet.stats[0], 93);
+  M.act(cuddle, 1, now);
+  assert.equal(cuddle.stats[1], 78);
+  for (let i = 0; i < 3; i++) play(gourmet, 2);
+  assert.equal(reload(gourmet).nature, 1);
+  play(gourmet, 2);
+  assert.equal(gourmet.nature, 0);
+  const prior = reload(oldSaves.v2);
+  for (let i = 0; i < 3; i++) play(prior, 3);
+  assert.equal(prior.nature, 0);
+  assert.equal(M.age(prior).step, 2);
+  assert.equal(M.age(prior).medals, 2);
+});
+
+test('WG prompts wait through sleep and all three new album scenes survive reload', () => {
+  const night = new Date(2026, 11, 15, 22).getTime();
+  const s = M.fresh(night);
+  s.guest = 6;
+  s.duration = 12;
+  M.act(s, 3, night);
+  assert.equal(M.invite(s, night), undefined);
+  M.advance(s, 20, night + 20000);
+  assert.equal(s.guest, 6);
+  for (const [id, who] of [[6, 'Martin'], [1, 'Lara'], [8, 'Diana']]) {
+    s.guest = id;
+    assert.equal(M.visit(s, night)[0], who);
+    assert.ok(M.invite(s, night + 20000).text);
+    assert.equal(M.invite(s, night + 20000), undefined);
+  }
+  s.seen = [8, 9, 10];
+  assert.deepEqual(M.unlocked(reload(s)), s.seen);
+  s.guest = 8;
+  assert.equal(M.visit(s, night)[2], 'Punkt suchen');
 });

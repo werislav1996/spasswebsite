@@ -1,12 +1,14 @@
 # MARTIN & TED – Die Jagd nach der goldenen Dose
 
-Ein lokales WebGL-2-Abenteuer für den Katalog von Nassfutter Studios. Basis der Arbeit war `werislav1996/spasswebsite` auf `7612d90`. Der Ordner braucht die lokalen Bibliotheken, Porträts, Audioaufnahmen und Schriften aus dem übrigen Repository. Es gibt keinen Build, CDN-Zugriff, Login oder Server-Spielstand.
+Ein lokales WebGL-2-Abenteuer für den Katalog von Nassfutter Studios. Der Ordner braucht die lokalen Bibliotheken, Porträts, Audioaufnahmen und Schriften aus dem übrigen Repository. Es gibt keinen Build, CDN-Zugriff, Login oder Server-Spielstand.
 
 ## Spielen
 
+**Ted kraulen.** Im Titelgarten auf Teds Kopf klicken, ihn antippen oder K drücken. Er hebt die Pfote, schliesst die Augen und ein Herz steigt auf. Mit Ton hört ihr sein Miauen. Der Rucksack darunter öffnet weiterhin die drei Spielstände.
+
 Im Stammverzeichnis des Repositories mit `python -m http.server 8913 --bind 127.0.0.1` starten und [den Garten öffnen](http://127.0.0.1:8913/martin-und-ted/). Alternativ direkt über „Abenteuer & Story“ einsteigen. Der Browser braucht WebGL 2. Musik und Klänge beginnen nach einer Eingabe.
 
-„Neues Abenteuer“ öffnet die drei Plätze. Ein belegter Platz setzt den Spielstand fort. Zum Leeren sind „Löschen“ und „Dauerhaft löschen“ erforderlich. Beim Laden geht es am Eingang der zuletzt gespeicherten Welt weiter. Im Garten lassen sich sowohl die Gegenstände als auch ihre Schaltflächen auswählen.
+„Neues Abenteuer“ öffnet die drei Plätze. Ein belegter Platz setzt den Spielstand fort. Zum Leeren sind „Löschen“ und „Dauerhaft löschen“ erforderlich. Beim Laden geht es am letzten aktivierten Rastplatz in der gespeicherten Welt weiter. Passt der Rastplatz zu einer anderen Welt, startet ihr am Eingang. Im Garten lassen sich sowohl die Gegenstände als auch ihre Schaltflächen auswählen.
 
 Die Windmühle links hinter dem grossen Futternapf führt zur Bauernwiese. Mit E am goldenen Reifen eintreten. Beim ersten Besuch einer Welt lernt das Duo die verfügbaren Tricks bis zu ihrer Stufe. Unter „Figuren“ im Reisealbum lässt sich eine Übung auswählen. Das Spiel blendet die Aufgabe ein und erkennt das Ausführen des Tricks.
 
@@ -18,6 +20,9 @@ Die Windmühle links hinter dem grossen Futternapf führt zur Bauernwiese. Mit E
 | Wirbeln, tragen, werfen | Linksklick oder F, als Martin solo E zum Aufnehmen, dann F |
 | Ted-Trick wählen und ausführen | Q, Rechtsklick |
 | Radar, Stampfer, Katzensprint | R, C in der Luft, X |
+| Fischli-Wurf | J oder über Q auswählen und mit Rechtsklick werfen. Die Richtung entspricht Martins Blick. Eure gesammelten Fischli bleiben erhalten. |
+| Gemeinsam schieben | Als Duo hinter dem Block E halten und zur Pfote laufen. |
+| Nach einem Absturz | Vier Sekunden lang Z oder im Album „Letzte Plattform“. Eine rote Fahne mit E sichert einen Rastplatz und füllt die Burger auf. |
 | Klettern, schwingen, Karton | E an der Pfotenwand halten, V am Wollring halten, B |
 | Trennen und wechseln, folgen oder warten, vereinen | T, H, G |
 | Dialog, Schalter, Fahrt, Foto | E, Dialoge auch mit Eingabe oder Klick |
@@ -38,24 +43,45 @@ Am Touchscreen links steuern und rechts wischen. Den Stick ganz auslenken zum Re
 | Nassfutterfabrik | 27 | Martin hält die Platte, Ted geht durch die Klappe und zieht den Hebel. Mit G vereinen und auf den Lift springen. | Zielwerfen, Plattform-Zeitrennen |
 | Planet Thunfisch | 34 | Als Martin solo die Kiste auf den Stern legen | Fischfang, Quiz der Geschäftsleitung |
 
-Pro Welt gibt es zehn Dosen. Die Einträge in `canNames` entsprechen den Schlüsseln `can0` bis `can9` im jeweiligen Weltprotokoll.
+## Dreizehn Dosen je Welt
 
-1. Das erste Erinnerungsstück aus dem Westen zum Auftraggeber am Eingang bringen.
-2. Über die sechs Stufen zur Gipfeldose springen.
-3. Drei Lichter in der nummerierten Reihenfolge einschalten.
-4. Im westlichen Versteck mit R schnuppern. Die östliche Grotte zählt separat als zweites Geheimnis.
-5. Alle fünf Katzen retten.
-6. Mindestens 70 der 100 Fischlis finden.
-7. Die erste Bude gewinnen.
-8. Die zweite Bude gewinnen.
-9. Die örtliche Teamprüfung lösen.
-10. Den Wächter im Norden in drei Phasen besiegen. Der Hinweis am Boss erklärt den passenden Konter.
+Die bisherigen Schlüssel `can0` bis `can9` bleiben erhalten. Die erste Dose gibt es für das westliche Erinnerungsstück beim Auftraggeber. Für die zweite führt ein Weg über sechs Stufen zur Gipfeldose. Die dritte verdient ihr mit drei nummerierten Lichtern. Die vierte findet Ted mit R in der westlichen Grotte. Fünf gerettete Katzen und 70 Fischli bringen je eine weitere Dose. An den zwei Buden könnt ihr je eine Dose gewinnen. Die Teamprüfung im Osten und der Wächter im Norden vervollständigen die bisherigen zehn. In der Spielhalle übt ihr ohne weitere Dosen. Die Küche hat beim Burgerstapeln ein schaukelndes Tablett, in der Fabrik schliesst sich beim Zielwerfen zeitweise die Presse.
 
-Die acht Gebiete verwenden dasselbe Grundmuster für diese Aufgaben. Routen, Kulissen, Nebenwege, Prüfungen, Dialoge, Musik und Wächter variieren. Die Budenspiele laufen als eigenständige 2D-Spiele. Siege an den Buden zählen je Welt, die Spielhalle im Album dient zum Üben. Die Fotoapparate an den Nebenwegen speichern die aktuelle 3D-Ansicht als freiwilliges Andenken.
+Für die drei zusätzlichen Dosen zählen der Weltauftrag (`can10`), die Gebäudeprüfung (`can11`) und der verborgene Bewohner (`can12`). Sprecht mit dem Nachbarn auf dem Weg in die Weltmitte. In der Karte zeigt **A** den Auftrag und die roten Punkte seine Ziele. Unter **Geheimnisse** findet ihr die Aufgaben, nötigen Tricks und Botenwege. Nach jedem Weltauftrag wartet bei der Hauptfigur der nächsten Welt eine Zustellung. Die letzte geht zurück an Rüedi.
 
-Mit zehn Fischlis erhält man bei Lara den Schlüssel zur Abkürzung. Dieser Nachweis verbraucht keine Sammelpunkte. Auf dem Planeten Thunfisch gibt es einen zusätzlichen Gesundheitsburger für alle weiteren Reisen. Nach acht besiegten Wächtern startet bei Diana an der Garage die Geburtstagsauflösung. Anschliessend kann man weiter sammeln. 100 Prozent entsprechen 960 gespeicherten Funden einschliesslich 16 Geheimnissen. Die Geschichte erfordert kein vollständiges Album.
+| Welt | Weltauftrag und Gebäude | Lichter in der Reihenfolge 1 bis 3 | Östlicher Wasserfall nach R |
+| --- | --- | --- | --- |
+| Bauernwiese | Mit dem Traktor drei Hühner einfangen. Danach öffnet der Mühlenaufwind den Weg zum Gipfel. In der Scheune über bewegliche Ballen springen. | E | Mit X durch die Gischt |
+| Burgerbucht | Bei Piet die Karte holen. Auf dem Schiffsdeck führt die Kanone zur Sandbank. Bei Ebbe R drücken. Im Schiffsbauch drei Bullaugen treffen. | R aktivieren und E drücken | Die Pfotensäule mit E erklimmen |
+| Gipfel | Vier Tore in 18 Sekunden. Mit X die Rampe hinauf, in der Alphütte über Eis springen. | Im Sprint E drücken | Im Gleitflug hinein |
+| Küche | Den Käse auf die Herdplatte schieben. Im Kühlschrank durch die Ringe zur Fotokiste klettern. | Stampfen | Im Karton hinein |
+| Jahrmarkt | Vom Trampolin aus durch drei Ringe gleiten. Im Geisterhaus die Farbfolge nachspielen. | Beim Wirbeln E drücken | Mit Ted solo hinein |
+| Katzenstadt | Die Steinaugen mit R wecken und mit J treffen. Im Sonnentempel auf die drei Zeichen stampfen. | Im Karton E drücken | Mit Ted solo hinein |
+| Fabrik | Mit Ted in neun Sekunden drei Ventile schliessen. Im Leitstand den Kolben verschieben und zum Lift springen. | E als Ted, Martin, Ted | Den Kristall mit J treffen |
+| Planet | Drei Satelliten über den östlichen Mondsteinen fangen. Im Raketendeck zum Cockpit springen. | Mit J treffen | Auf den Stern stampfen |
 
-Zwei optionale Abstecher sind eigene Räume. Im Westen der Burgerbucht führt E am Schild in die Tauchgrotte. Mit gehaltener Leertaste oder dem Sprungknopf aufsteigen, mit C sinken. In Martins Küche öffnet E vor dem Kühlschrank den Weg über acht Fächer. In beiden Räumen führen drei goldene Ringe zur Fotokiste. Am Ausgang kehrt man in die Nähe der jeweiligen Tür zurück. Das Foto ersetzt die vorige Aufnahme derselben Welt.
+Beim östlichen Versteck erst mit R schnuppern und danach die jeweilige Fähigkeit einsetzen. Das Siegel bleibt nach dem Öffnen gelöst. Vor dem Eintreten mit G vereinen. In den ersten vier Kammern verwandelt die Beere das Duo in eine Feldmaus, einen Kugelfisch, einen Schneehasen oder einen Krümelkäfer. In den übrigen vier bleibt Martin auf der Platte und Ted läuft durch die Öffnung zum Hebel. Hinter der Wand warten ein Bewohner, eine Verbesserung und ein Tunnel zur nächsten Welt. Auch für den Tunnel gilt die Dosenschwelle der Zielwelt.
+
+## Wächter und Abschluss
+
+Jede Arena beginnt mit drei Trefferpunkten für den Gegner. E am Ausgang verlässt die Arena. Eine Niederlage bringt euch vor den Kampf zurück. Eine gewonnene Welt erhält eine schwebende Dose am zugehörigen Tor von TEDLAND.
+
+| Gegner | So gelingt der Konter |
+| --- | --- |
+| Traktor Turbo | Hinter den wechselnden Heuballen warten. Er durchbricht Zäune und bleibt im Ballen stecken. Dann wirbeln. |
+| Admiral Backfisch | Von Steg oder Deck auf das goldene Floss springen. Beim Nachladen auf dem Schiff stampfen. |
+| Herr Lawine | Rollenden Kugeln ausweichen. Mit X treffen, sobald er ins Rutschen kommt. |
+| Frostbert | Frostfeldern ausweichen, beide Heizplatten betreten und die offene Tür im Doppelsprung mit F treffen. |
+| Drache Funkenflug | Von einer Basaltinsel abspringen und über dem Drachen im Gleitflug wirbeln. Auf sinkende Inseln und Feuerwellen achten. |
+| Basaltpfote | Mit R das Siegel finden. Im Karton darüber und weiter zur Statue schleichen. |
+| Presse 3000 | Der markierten Spur ausweichen. Als Martin solo die Kiste mit E greifen und bei Stau mit F werfen. |
+| König Floss IX. | In der Schwerelosigkeit über den König springen. Beim Wechsel zur hohen Schwerkraft stampfen. |
+
+Mit zehn Fischli bekommt ihr bei Lara den Schlüssel zur Turmabkürzung. Der erste Besuch auf dem Planeten gibt einen zusätzlichen Burger. Nach acht Wächtern startet bei Diana an der Garage die Geburtstagsauflösung. Ihr könnt danach weitersammeln.
+
+**100 Prozent im Album** entsprechen 1’032 Funden. Dazu gehören 104 Dosen, 800 Fischli, 40 Katzen, 24 Erinnerungsstücke, 24 Geheimnisse, 24 Porträts, vier Herzstücke, vier Rucksackverbesserungen und acht Zustellungen. Je zwei Herzstücke erhöhen die Lebensleiste um einen Burger. Die Wurfschlaufe verbessert Reichweite und Wurftempo, das Segeltuch verlangsamt den Sinkflug, der Duftkompass verlängert das Radar und die Turbo-Sohle den Sprint. Fotos, Trainingshäkchen, Abzeichen und die Schlusssequenz werden separat vermerkt.
+
+Die Tauchgrotte im Westen der Burgerbucht bleibt neben dem Schiffsbauch als zusätzlicher Fotokurs erhalten. Mit gehaltener Leertaste oder dem Sprungknopf aufsteigen, mit C sinken. Die Kameras an den Nebenwegen und die Fotokisten speichern jeweils das jüngste Bild der Welt. Beim Verlassen eines Raums kehrt ihr an die benutzte Tür zurück.
 
 ## Dateien und Suchanker
 
@@ -65,25 +91,87 @@ Zwei optionale Abstecher sind eigene Räume. Im Westen der Burgerbucht führt E 
 | `game.js` | `setMode`, `begin`, `notify`, `loop`, `poll`, `press`, `album`, `chart` und `startMini` verbinden Browser, Eingaben und Spielzustand |
 | `atlas.js` | `worlds`, `skills`, `lines`, `intro`, `jokes`, `finale`, `trials` und `hints` enthalten die Spielinhalte |
 | `course.js` | `course`, `route`, `finish`, `legs` und `theme` erzeugen Orte, Kollisionsflächen, Attraktionen, Fischlispuren und Nebenwege |
-| `rooms.js` | `room` und `drawRoom` definieren Tauchgrotte und Kühlschrank mit separater Geometrie, Ringkurs und Rückweg |
-| `adventure.js` | `Adventure.enter`, `act`, `interact`, `move`, `tick`, `fight`, `award` und `winMini` steuern die Simulation unabhängig von WebGL |
-| `models.js`, `scenery.js` | `human`, `cat`, `bag`, `paw`, `prop`, `cabin`, `tree` und `flower` modellieren Gelenke, Gegenstände und Vegetation |
+| `journeys.js` | `journeys`, `extendMap`, `fieldTick`, `switchLight`, `push` und `projectile` für Aufträge, Lichter, Verstecke, Würfe und Schienen |
+| `rooms.js` | `room`, `interior`, `roomAction`, `roomTick` und `drawRoom` für Gebäude, Tauchgrotte, geheime Räume und Rückwege |
+| `arenas.js` | `arena`, `startBoss`, `reset`, `fightBoss` und die acht Kampfabläufe von `tractor` bis `king` |
+| `expedition-art.js` | `drawField`, `drawInterior` und `drawArena` lesen die beweglichen Objekte und Gefahren aus derselben Simulation |
+| `adventure.js` | `restore`, `quota`, `found`, `Adventure.enter`, `act`, `interact`, `move`, `tick`, `fight`, `award` und `winMini` steuern die Simulation unabhängig von WebGL |
+| `models.js`, `scenery.js` | `human`, `cat`, `resident`, `guest`, `disguise`, `bag`, `paw`, `prop`, `cabin`, `tree` und `flower` modellieren Gelenke, Gegenstände und Vegetation |
+| `faces.js`, `models.js` | `cast` ordnet die vier Rollen zu. `profiles`, `shape`, `earShell`, `attach` und `faceShader` verbinden Foto, Kopf, Lider, Blick und Kiefer. |
+| `ted.js` | `ted` bewegt Ohren, Pfoten, Kopf und Körper. `tedPigment` zeichnet Teds Augen und Schnauze. `makeTail` bewegt den Schwanz. `tedGreeting` steuert die Reaktion auf Berührungen im Garten. |
+| `portraits-offline.js`, `../tools/martin-und-ted-offline.cjs` | Vier lokale WebP-Dateien für den direkten Dateistart. Die Kopien lassen sich mit `node tools/martin-und-ted-offline.cjs --check` gegen die Originale prüfen. |
 | `stage.js` | `garden`, `landscape`, `puppet`, `duo`, `batch`, `Stage.build`, `draw` und `dispose` verwalten die Szene und Kamera |
-| `diorama.js` | `dioramas` und `castPortrait` zeichnen Miniaturen mit demselben WebGL-Kontext |
+| `diorama.js` | `dioramas`, `castPortrait` und `tedPortrait` zeichnen Miniaturen mit demselben WebGL-Kontext |
 | `sound.js` | `songs`, `Score.tick`, `play`, `speak` und `note` erzeugen Musik, kurze Geräusche und Sprachsilben |
-| `arcade.js` | `Mini.press`, `tap`, `tick` und `draw` verwalten Zeit, Regeln, Eingaben und Zeichnung der zwölf Spiele |
+| `arcade.js` | `piece`, `Mini.press`, `tap`, `tick` und `draw` verwalten Zeit, Regeln, Eingaben und Zeichnung der zwölf Spiele |
 | `../index.html`, `../tests/catalog-browser.py` | `data-game="martin-und-ted"`, `martin-und-ted-title`, `martin-und-ted-description` und Kategorie `abenteuer` |
 | `COVER.md` | Werkzeug, Referenzen, Bildprompt und WebP-Dateien in `../assets/thumbnails/` und `../assets/thumbnails/720/` |
 
+## Persönliche Gesichter
+
+Der Browsertest prüft die Spielseite und die Offline-Porträts. Wenn die lokale Modellvorschau vorhanden ist, prüft er zusätzlich die Posen und den Modellwechsel.
+
+Im Figurenvergleich (lokal unter `../planung/martin-und-ted/index.html`) lassen sich die vier Originale neben dem jeweiligen Modell betrachten. Am Regler oder direkt am Kopf drehen. «Vorher» schaltet auf die bisherigen Köpfe, «Mit Foto» zurück. «Sprechen» zeigt die Bewegung in einer Schleife.
+
+Nur `MT.cast` weist Martin, Ted, Diana und Lara ein Foto zu. `human` und `cat` bleiben auch ohne zugewiesene Rolle verwendbar. So kann Bauer Rüedi Martins Körper tragen und sein eigenes Gesicht behalten. Das gilt auch für Katzenfreunde, Wächter und die Bewohner im Sammelalbum. Im Titelgarten und in TEDLAND steuert der Name der sprechenden Figur die Mundbewegung. Die Ortsnamen von Garage und Fundbüro bleiben als Beschriftung sichtbar.
+
+Die vier Bilder zeigen jeweils eine Ansicht. Wangen, Kiefer, Ohren, Profile und Hinterköpfe sind für das Spiel modelliert. `faces.js` legt Augen, Nasen und Mundwinkel anhand von Bildkoordinaten auf die gewölbte Vorderseite. Die Kopfgelenke drehen das ganze Modell. Der Kiefer bewegt sich räumlich, die Lider und Lippen bewegen sich innerhalb des registrierten Bildausschnitts. Die Textur blendet zum Rand aus.
+
+Im Vergleich mit Teds Foto (lokal unter `../planung/martin-und-ted/index.html#ted`) lassen sich Kraulen, Fischli, Pfotenputzen und Schlafen einzeln zeigen. Die zehn Ansichten (lokal unter `../planung/martin-und-ted/ted.png`) zeigen das Modell aus verschiedenen Blickwinkeln. `tedPortrait` teilt Geometrie, Material und Gesichtsausdruck mit Ted in der aktiven Szene. So sieht man seine Mimik auch neben der Lebensleiste und im Gespräch. Die anderen drei persönlichen Rollen behalten in den kleinen Anzeigen ihre Fotos.
+
+Teds Augen (lokal unter `../planung/martin-und-ted/ted-augen.png`) folgen der leicht schrägen Lidstellung des Fotos. `eyeView` berücksichtigt den Kamerawinkel für den kleinen Lichtreflex. Die Iris ist olivbraun. Die senkrechten Pupillen weiten sich bei Aufregung, in den Nachtwelten 5 und 8 sowie in den versteckten Kammern. `duo` übergibt dafür den Zustand der Szene an `ted.animate`. Die vierte Komponente von `mood` steuert die Pupillenweite.
+
+Im Garten richtet Ted den Blick kurz zum Mauszeiger. `Stage.pick` prüft den bewegten Kopf vor dem Rucksack. Unterwegs schaut Ted zu nahen Fischli und Gegnern. Der Fund eines Fischlis oder einer Dose löst über `stage.sparkle` einen kurzen Jubel aus. Nach sechs Sekunden Ruhe putzt er seine Pfote, nach rund fünfzehn schläft er ein. Wenn sich Martin und Ted beim Trennen überdecken, verschiebt `duo` in `stage.js` die beiden Modelle und ihre Schatten seitlich. Die Spielkoordinaten für Bewegung und Schalter bleiben erhalten.
+
+Beim Start wartet `game.js` auf Schriften und `MT.faces.ready`. Über HTTP lädt das Spiel die vier WebP-Dateien direkt. Bei `file:` lädt es die gleichen Bilddaten aus dem lokalen Skript. Falls eine Textur nicht geladen werden kann, erhält nur diese Figur ihren bisherigen Modellkopf. Texturen und Kopfgeometrien werden zwischen Garten, drei Spielstandvorschauen und Spielwelt geteilt. `Stage.dispose` lässt sie bestehen. Ausdruck und Material gehören zur jeweiligen Figur. Die Spielstände enthalten keine neuen Felder. Bereits gespeicherte Fotos bleiben erhalten.
+
+Bei neuen Vorlagen die Bildpunkte in `profiles` neu bestimmen und die Offline-Kopie mit `node tools/martin-und-ted-offline.cjs` erzeugen. Die Zuordnung vorne, seitlich und von hinten sowie bei geschlossenen Augen und im Gespräch prüfen.
+
 ## Einbindung und Laufzeit
 
-- Die vier Bilder in `assets/cast/` dienen als Gesichtsreferenzen, als Originalporträts und als Vorlagen des Covers. Die beweglichen Körper, Gesichter und Kulissen bestehen aus eigenen Three.js-Modellen. Lokale Three.js-Revision 180 aus `assets/cast/three.min.js`.
+- Die vier Bilder in `assets/cast/` liefern die Gesichtstexturen, Originalporträts und Vorlagen des Covers. Die beweglichen Körper, Gesichter und Kulissen bestehen aus eigenen Three.js-Modellen. Lokale Three.js-Revision 180 aus `assets/cast/three.min.js`.
 - Untersucht wurden unter anderem Darstellungs- und Charaktercode in `martin-city/view.js`, Auswahl und Streckenbau in `martin-kart.html`, die Gelenke und das Instancing in `last-boarding/general.js` sowie die Szenenzeit in `last-boarding/sequence.js`. Direkt eingebunden ist `boardingStride` aus `last-boarding/mobility.js` für Lenkung und Schrittdynamik.
 - `assets/audio/scene.js` und `assets/audio/clips.js` liefern den lokalen Mixer und kurze Aufnahmen wie Papier, Wasser und Miauen. Zuordnung und Lizenzen stehen in `assets/audio/CREDITS.txt`. Die Musik ist synthetisiert. Die Stimmen verwenden eigene Tonfolgen. Die Schriften Lilita und Nunito stammen mit OFL-Hinweisen aus `flappy-ted/art/`.
 - Nur Garten oder aktuelle Welt werden aufgebaut. Statische Geometrien werden pro Rasterzelle und Grundform instanziert. Bewegliche Gruppen bleiben separat. Fischlis verwenden dynamische Instanzen. Blickfeld, Entfernung und Qualitätsstufe bestimmen die Sichtbarkeit. Es gibt projizierte Kontaktschatten. `Stage.dispose` gibt szeneneigene Texturen, Instanzen und Materialien frei. Gemeinsame Grundformen, Farben und der Renderer bleiben erhalten.
 - `game.js` verwendet `tedland.v1.slot0` bis `slot2`, `last` und `prefs` im lokalen Browser-Speicher. Gesichert wird bei Funden, Szenenwechseln, im laufenden Spiel etwa alle vier Sekunden, beim Öffnen des Albums und beim Verlassen der Seite. Die Schlüssel je Welt verhindern doppelte Belohnungen. Laufende Kämpfe, Sprünge und bewegliche Objekte werden beim Laden neu initialisiert. Bei blockiertem Speicher gilt der Fortschritt nur für die aktuelle Sitzung.
 
-## Durchgeführte Prüfungen am 17. Dezember 2026
+- Das Datenformat hat Version 2. Vor der Übernahme älterer Plätze sichert `loadSlot` den ursprünglichen Eintrag unter dem bisherigen Schlüssel mit dem Zusatz `.before2`. Scheitert diese Sicherung, bleibt der Platz vor dem Überschreiben geschützt. Eine bestätigte Löschung betrifft auch die Sicherung. Ein vollständiges altes Album mit 960 Funden zeigt nach der Erweiterung 93 Prozent. Fotos, bisherige Fundnummern, Zeiten, Weltbesuche, Erfolge und Finale bleiben erhalten.
+- `Score.tick` spielt je Welt ein eigenes Motiv. Im Gebäude erklingt eine kurze Begleitfigur, in der Höhle ein Echo und im Wasser die tiefere Melodie mit gleitenden Tönen. Die Figurenstimmen werden beim Weiterschalten beendet.
+
+## Prüfstand von Teds Modell am 17. Dezember 2026
+
+- `node tests/martin-und-ted.test.cjs` erreichte das Finale, alle 14 Fähigkeiten und 1’032 von 1’032 Funden. `node tools/martin-und-ted-offline.cjs --check` bestätigte die vier unveränderten Bildquellen.
+- `python tests/martin-und-ted.browser.py` bestand mit Chrome und Software-WebGL. Geprüft wurden unter anderem die Blickbewegung, Kraulen per Maus, K und emulierter Berührung, das Ausblenden des Herzens, die Ruheposen, die Schwanzgeometrie, das gemeinsame Porträt, der Wechsel zu Ted solo und die vier Zusatzposen im Figurenvergleich. Kraulen öffnete keinen Spielstand. Die bestehenden Prüfungen für die acht Welten, das Laden, die Spielhalle und den Dateistart bestanden ebenfalls.
+- In einer zusätzlichen Browserprobe war die Anfrage nach `ted.webp` blockiert. Die Ersatzfigur erschien im Garten, im Dialog und in der Lebensleiste. Das Herz und der Einstieg ins Spiel funktionierten weiterhin.
+- Nach zehn Rückwegen von der Bauernwiese nach TEDLAND blieben dort acht Texturen und 21 Geometrien im Renderer. Die acht Einstiegsansichten der Welten ergaben 322 bis 440 Zeichenaufrufe, 225’498 bis 413’428 Dreiecke, acht bis zehn Texturen und je 18 Geometrien. Das sind Einzelbilder. Die Mobilansichten wurden in Chrome emuliert. Auf einem physischen Handy wurde keine Bildrate gemessen.
+
+## Prüfstand der persönlichen Gesichter vor Teds Überarbeitung am 17. Dezember 2026
+
+- `node tools/martin-und-ted-offline.cjs --check` bestätigte die Übereinstimmung der vier eingebetteten Bilder mit den Originalen. `node tests/martin-und-ted.test.cjs` erreichte weiterhin 1’032 von 1’032 Funden und das Finale.
+- `python tests/martin-und-ted.browser.py` bestand in Chrome über den Katalog, mit emuliertem Touchscreen und beim direkten Dateistart. Der Test prüft die Texturquelle, die vier Rollen, den Wechsel der Sprechbewegung in Garten und TEDLAND, die Trennung von Nebenfiguren sowie ein neu aufgenommenes Foto. Nach zehn Rückwegen von der Bauernwiese nach TEDLAND meldete der Renderer dort jeweils neun Texturen und 18 Geometrien.
+- Die acht Einstiegsansichten ergaben 317 bis 435 Zeichenaufrufe, 223’490 bis 411’000 Dreiecke, acht bis zehn Texturen und je 17 Geometrien. Die Zahlen beschreiben einzelne Bilder. Auf echter Mobilhardware wurde keine Bildrate gemessen.
+- Separate lokale Browserproben prüften die vier Schaltvorgänge zwischen altem und neuem Kopf, die Sprechanimation, die Ansicht unter einem Projektpfad, zehn Wechsel zwischen Spielstandvorschau und Garten, den Ausfall einer einzelnen Bilddatei sowie die Sichtbarkeit bei niedriger Grafikqualität. Nach dem Freischalten in Welt 7 blieb Ted beim Trennen derselbe Charakter. Bei den vier Verwandlungen und im Karton verschwanden die persönlichen Köpfe und wurden danach wieder sichtbar.
+- Gesichtet wurden unter anderem der Titelgarten, die drei Spielstandvorschauen, der Blick auf den Rucksack, Martins Vorderansicht und die Gespräche bei Garage und Fundbüro. Die Ähnlichkeit im Profil bleibt eine gestalterische Einschätzung. Die Prüfungen decken keine weiteren Browser oder physischen Controller ab.
+
+## Prüfstand der Erweiterung vor den persönlichen Gesichtern am 17. Dezember 2026
+
+Befehle ab `spasswebsite`. Für die Browserläufe wurde Chrome mit WebGL 2 und zugelassenem Software-Rendering in isolierten Playwright-Profilen verwendet.
+
+| Prüfbereich | Ergebnis und Nachweis |
+| --- | --- |
+| M2, M4–M9, T4–T5 | **Bestanden im geprüften Ablauf** mit `node tests/martin-und-ted.test.cjs`. Start mit leerem Platz, alle acht Tore aus TEDLAND, 14 Fähigkeiten, 16 Buden, alle Dosen, Verwandlungen, Geheimhebel, Zustellungen, acht Kämpfe mit je drei Treffern, Finale und 1’032 von 1’032 Funden. Zusätzlich falsche Folgen, Zeitablauf, abgeschlossene Zeitaufgaben, Rücksprung, Rastplatz, zwei gleichzeitige Gegnerkontakte, Abbruch, Niederlage, erneuter Kampf und Datenübernahme geprüft. |
+| A1, A2, A4, A6–A8, P1, P5, T1–T2, T4–T5 | **Bestanden im geprüften Ablauf** mit `python tests/martin-und-ted.browser.py`. Katalogstart, 1100 × 650, Tastatur, Maus, simuliertes Gamepad mit Verbindungsabbruch, acht Albumseiten, 24 Porträts, Räume, Arenen, Spielhalle, Speichern und Laden, drei getrennte Plätze, Löschdialog, v1-Kopie, ungültiges JSON und Schreibfehler. Emuliertes Touchgerät mit zwei gleichzeitigen Berührungen bei 390 × 844 und Querformat bei 844 × 390. |
+| A7, T7 | **Bestanden** mit `python tests/catalog-browser.py` für Suche, Navigation, Verlauf, Speicherung und zwölf Layouts unter dem Projektpfad. Zusätzlich Garten, Welt, Innenräume und Arenen beim direkten Dateistart gesichtet. |
+| T3 | **Stichprobe** aus `renderer.info` der acht Einstiegsansichten auf hoher Qualität. 380 bis 498 Zeichenaufrufe und 221’826 bis 409’756 Dreiecke pro Bild. Vor dem Umbau 354 bis 463 Zeichenaufrufe und 213’956 bis 391’900 Dreiecke. Das sind keine Messungen der Bildrate. |
+| M10 | **Nicht zutreffend**. Es gibt eine aktive Spielfigur pro Eingabegerät und einen gemeinsamen Einzelspielstand. |
+
+Der Simulationstest läuft mit 0,01 Sekunden pro Schritt. Er nutzt für wiederholte Wege auch den direkten Szeneneinstieg, kennt bei Memory und Schatzsuche die Lösungen und übergibt gewonnene Partien an `winMini`. Er erspielt die Fundliste über Bewegungen und Interaktionen. Die zusätzlichen Fehlerprüfungen verwenden separate Teststände. Der Browserlauf setzt für Einzelprüfungen Figuren an Interaktionspunkte, öffnet Szenen gezielt und lädt ausserdem den mit `--save` erstellten vollständigen Stand.
+
+**Nicht geprüft** sind ein durchgehender manueller 100-Prozent-Lauf, sämtliche möglichen Aufgabenreihenfolgen, echte Mobilgeräte und Controller, andere Browser, subjektive Tonmischung, dauerhafte Bildrate und ein veröffentlichtes Deployment. Gebäude und Kamera arbeiten mit vereinfachten Kollisionskörpern.
+
+## Historischer Prüfstand vor der Erweiterung
+
+Die folgenden Werte und Testaussagen betreffen ausschliesslich die frühere Fassung mit 960 Funden.
 
 Alle Befehle laufen aus dem Stammverzeichnis von `spasswebsite`. Für die Browserprüfungen wurden Python, Playwright und der lokal installierte Chrome verwendet.
 

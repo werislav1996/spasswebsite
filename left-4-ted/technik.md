@@ -1,0 +1,26 @@
+# LEFT 4 TED · Technischer Entwicklungsplan
+
+Gemeinsame statische Skripte (IIFE) mit globalThis.L4 = globalThis.L4 || {}. Auf dem Server dieselben Dateien per require laden. Kein DOM-Zugriff beim Laden von Welt, Navigation und Simulation. Eine Einheit ist ein Meter. x rechts, y oben (Fusshöhe), z zum Betrachter. yaw 0 blickt nach -z, positiv nach rechts (sin(yaw), -cos(yaw)), pitch positiv nach oben. Alle Zeiten in Sekunden. Indizes ab 0, ausser Inventarplätze 1 bis 5.
+
+## Welt
+
+L4.chapterNames enthält die Kapiteltitel für die Auswahl. L4.map(level) liefert {level, name, start:{x,z,yaw}, bounds:{x1,z1,x2,z2}, blocks:[{x,z,w,d,y,h,mat}], floor(x,z), route:[{x,z}], spawns:[{x,z}], items:[{x,z,kind}], tasks:[{x,z,label,kind,seconds}], exit:{x,z,w,d,label}, ...}. Rechtecke mit Mittelpunkt und voller Breite/Tiefe, y Unterkante, h Höhe. Grenzen x1 < x2, z1 < z2. Boden gibt überall Zahl zurück (auch Treppen/Rampen). Optional bei Blöcken door:true (zerstörbar/öffnen), gate:0 (entfällt nach Aufgabe mit Index 0), low:true (kletterbar). Kein statischer Block im offenen Ausgang. route vom Start über alle Aufgaben in Reihenfolge bis Mitte Ausgang für Regie, Tests und Fotos. spawns reichlich seitlich und hinter Deckung. Pro Aufgabe einmal E drücken, dann seconds Sekunden verteidigen bis nächste Aufgabe. Ausgänge gross genug, dass alle Überlebenden hinein und mit E abschliessen können. Karte enthält Waffen, Verbrauchsmaterial, rettbare Teamposition (rescue), stationäres MG (turret, yaw) und Gefahren. Szenische Objekte sind Teil der Welt, benutzbare Gegenstände bei den Modellen.
+L4.world(scene,map) richtet Himmel, Wetter, Lichter, Nebel, Kulissen ein und gibt {update(state,camera,dt),dispose()} zurück. Kamera, Taschenlampe, Effekte und Renderer separat. Aktualisierung anhand state.stage (Anzahl erfüllter Aufgaben), state.open (Objekt, geöffnete Blockindizes true), state.defend (verbleibende Sekunden), state.time.
+
+## Navigation
+
+L4.nav(map, state) liefert {floor(x,z), free(x,z,r=.32), move(actor,dx,dz,r=.32), sight(a,b), ray(origin,dir,maxDistance), next(a,b), path(a,b), nearest(x,z), invalidate()}. move verschiebt direkt inkl. Bodenhöhe und gibt zurück, ob bewegt. sight prüft Sichtlinie zwischen Figuren auf Augenhöhe. ray gibt null oder {distance,block,index,x,y,z} zurück, origin hat absolute Höhe, dir normiert. next liefert nächsten begehbaren Punkt {x,z} oder null. path liefert Weg als Array (ohne Start) oder []. Nach Änderungen an open oder stage invalidate() aufrufen. Türen können in path und next eingeplant werden, bei move kollidieren sie bis zum Öffnen.
+
+## Simulation
+
+L4.game({level:0..11, difficulty:0..3, mode:'campaign'|'survival', humans:[0], seed:123, carry:null}) liefert {map,nav,state, step(dt,inputs), setHumans(ids), carry()}. inputs ist ein Objekt nach Heldenindex mit {forward,right,yaw,pitch,fire,shove,use,reload,jump,crouch,light,slot,zoom}. Bewegung -1 bis 1, Winkel absolut, Knöpfe boolesch gehalten, slot 0 ohne Wahl. Simulation erkennt Flanken. Helden 0 Martin, 1 Diana, 2 Lara, 3 Ted. Alle für Anzeige relevanten Werte in JSON-serialisierbarem state. Nach Erfolg wird das nächste Kapitel separat gestartet mit carry() als Übergabe. L4.weapons mit Namen und Werten.
+state = {level, time, status:'playing'|'won'|'lost', heroes:[], enemies:[], items:[], events:[], projectiles:[], stage:0, open:{}, defend:0, objective:'', wave:0, intensity:0..1, phase, ...}. events als Ringpuffer der letzten Ereignisse (max 48) mit {id (fortlaufend),time,kind,x,y,z,who,weapon,text,...}, Position in Metern, who = Verursacher-ID.
+Figuren {id (0..3 oder >=4),x,y,z,yaw,pitch,hp,kind,variant,dead:bool,down:bool,pinned (Gegner-ID oder null),speed (m/s),hit (Restzeit),attack (Restzeit), ...}. Helden zusätzlich {bot, temp, bleed, downs, primary, dual, throwable, kit, pills, slot, weapon, mag, reserve, reload (Fortschritt 0..1, sonst 0), flash (Restzeit), shove (Restzeit), light, zoom, progress (0..1), prompt:'', kills, ...}. Gegnerarten 'common','springer','faenger','blaeh','koloss','trauernde'. Gegenstände {id,kind,x,y,z,yaw}. Waffen 'pistol','dual','uzi','pump','m16','auto','mini','turret'. Weiter 'molotov','pipe','kit','pills','ammo','fuel','gas','extinguisher','alarm','rescue'. Fehlende Gegenstände null.
+
+## Darstellung
+
+L4.models(scene,camera,sichtprüfung) liefert {update(state,localHeroIndex,dt),render(renderer),dispose()}. Die Figuren, Gegenstände, Projektile, Treffer- und Waffeneffekte erscheinen in der Welt. Eigene Waffe über separate Waffenkamera mit Aufruf models.render(renderer) nach der Szene (clearDepth intern). Porträts über L4.portraits (Array mit vier Daten-URLs).
+
+## Integration und Prüfung
+
+Statische Offline-Fassung mit eingebetteten lokalen Ressourcen und getrennter optionaler Koop-Komponente. Autoritative Simulation mit festen Zeitschritten, interpolierten Bildern und Wiedereinstieg. Web-Audio, Maus, Tastatur, Touch, Kampagnenfortschritt und Statistiken im Client. Prüfungen für Routen, Kampf, Rettung, Kapitelübergänge, Browser, Bildserien, Offline-Datei und Koop-Verbindungen. Keine Veröffentlichung.

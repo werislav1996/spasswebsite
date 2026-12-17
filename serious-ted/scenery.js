@@ -270,20 +270,112 @@
       b.orb(0x407dbd, -105, 55, -338, 127);
       b.ring(0x88cce6, -105, 55, -338, 193, 193, 34, 1.39, 0, 0.27);
     }
+    // The deck and collision share the same clipped corners and ramp breakpoints.
+    for (const a of map.ridges) {
+      const geo = new T.PlaneGeometry(a.w, a.d, a.w, a.d);
+      const pos = geo.attributes.position;
+      for (let j = 0; j < pos.count; j++) {
+        const edge = Math.min(a.w / 2 - Math.abs(pos.getX(j)), a.d / 2 - Math.abs(pos.getY(j)));
+        pos.setZ(j, a.h * Math.min(1, Math.max(0, edge / a.slope)) + 0.055);
+      }
+      geo.computeVertexNormals();
+      const tex = texture.clone();
+      tex.repeat.set(2, 2);
+      tex.needsUpdate = true;
+      textures.push(tex);
+      const ramp = mesh(geo, new T.MeshLambertMaterial({ map: tex, color: id >= 6 ? 0xd4ecff : 0xf6dfb6 }));
+      ramp.rotation.x = -pi / 2;
+      ramp.position.set(a.x, 0, a.z);
+    }
+    const liftMeshes = map.platforms.map((a) => {
+      const platform = ST.batch();
+      platform.box(metal, 0, -0.54, 0, a.w, 1.08, a.d);
+      for (const s of [-1, 1]) {
+        platform.box(light, s * 4.2, -0.04, 0, 0.31, 0.13, 9);
+        platform.box(gold, 0, -0.04, s * 4.2, 8.36, 0.13, 0.31);
+      }
+      platform.ring(light, 0, 0.035, 0, 5, 5, 0.15, pi / 2);
+      return mesh(platform.build());
+    });
+    const pillars = [];
+    for (const side of [-1, 1]) {
+      const column = ST.batch();
+      column.tube(id >= 6 ? metal : stone, 0, 7, 0, 3, 14, 3);
+      for (const y of [0.45, 1.5, 10, 13.5]) column.tube(y === 10 ? light : gold, 0, y, 0, 3.66, 0.68, 3.66);
+      column.gem(0xff5644, 0, 14.6, 0, 2.9, 3.8, 2.9);
+      const o = mesh(column.build());
+      o.visible = false;
+      pillars.push({ o, side });
+    }
     for (const a of [...map.floors, ...rooms]) {
       const tex = texture.clone();
       tex.repeat.set(a.w / 16, a.d / 16);
       tex.needsUpdate = true;
       textures.push(tex);
-      const plane = mesh(new T.PlaneGeometry(a.w, a.d), new T.MeshLambertMaterial({ map: tex }));
+      let geo;
+      if (a.cut) {
+        const x = a.w / 2,
+          z = a.d / 2,
+          k = a.cut;
+        const shape = new T.Shape(
+          [
+            [-x + k, -z],
+            [x - k, -z],
+            [x, -z + k],
+            [x, z - k],
+            [x - k, z],
+            [-x + k, z],
+            [-x, z - k],
+            [-x, -z + k],
+          ].map(([u, v]) => new T.Vector2(u, v)),
+        );
+        geo = new T.ShapeGeometry(shape);
+        const uv = geo.attributes.uv;
+        for (let j = 0; j < uv.count; j++) uv.setXY(j, uv.getX(j) / a.w + 0.5, uv.getY(j) / a.d + 0.5);
+        for (const side of [-1, 1])
+          for (const end of [-1, 1]) {
+            b.box(
+              id >= 6 ? light : shade,
+              a.x + side * (x - k * 0.5),
+              0.15,
+              a.z + end * (z - k * 0.5),
+              k * 1.415,
+              0.34,
+              0.61,
+              0,
+              (end * side * pi) / 4,
+            );
+          }
+      } else geo = new T.PlaneGeometry(a.w, a.d);
+      const plane = mesh(geo, new T.MeshLambertMaterial({ map: tex }));
       plane.rotation.x = -pi / 2;
       plane.position.set(a.x, a.link ? 0.018 : 0, a.z);
-      b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
+      if (!a.cut) b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
+      else {
+        const slab = mesh(
+          new T.ExtrudeGeometry(geo.parameters.shapes, { depth: 2.65, bevelEnabled: false }),
+          new T.MeshLambertMaterial({ color: id >= 6 ? metal : shade }),
+        );
+        slab.rotation.x = -pi / 2;
+        slab.position.set(a.x, -2.69, a.z);
+      }
       if (a.link) {
+        if ([1, 4, 5].includes(id)) {
+          for (let j = 0; j < 24; j++) {
+            const z = a.z + ((j - 11.5) * a.d) / 24;
+            b.box(j % 2 ? 0x814629 : 0x976243, a.x, 0.036, z, a.w, 0.08, a.d / 25);
+            for (const s of [-1, 1]) {
+              const x = a.x + s * a.w * 0.5,
+                y = 2 + 6 * ((j - 11.5) / 11.5) ** 2;
+              b.box(0x47301f, x, y, z, 0.19, 0.22, a.d / 21, Math.atan((-24 * (j - 11.5)) / (11.5 * a.d)));
+              if (j % 2 === 0) b.tube(0x60452c, x, y * 0.5, z, 0.14, y, 0.14);
+            }
+          }
+        }
         for (const k of [-1, 1])
           for (let j = -3; j <= 3; j++) {
             const x = a.x + k * a.w * 0.5,
-              z = a.z + j * 5.5;
+              z = a.z + j * (a.d / 7);
             b.box(id >= 6 ? metal : stone, x, 0.38, z, 0.68, 0.78, 5.49);
             b.box(id >= 6 ? light : sand, x, 0.95, z, 1, 1.92, 1);
           }
@@ -291,7 +383,7 @@
           new T.PlaneGeometry(a.w, 5),
           new T.MeshBasicMaterial({ color: 0x54faff, transparent: true, opacity: 0.32, side: T.DoubleSide }),
         );
-        gate.position.set(a.x, 2.5, a.z + 18);
+        gate.position.set(a.x, 2.5, a.z + a.d / 2 - 2);
         gates.push(gate);
       }
     }
@@ -401,7 +493,7 @@
 
     for (const a of map.blocks) {
       const { x, z, w, h, d } = a;
-      if (id === 6 || id === 7 || a.diner) continue;
+      if (id === 6 || id === 7 || a.diner || a.owner || a.tomb) continue;
       if (id === 0 || id === 4) chalet(b, x, z, w, h, d, id === 4);
       else if ([1, 2, 5].includes(id)) {
         if (w > 8) statue(b, x, z, w);
@@ -412,8 +504,8 @@
       } else tower(b, x, z, w, h, d, id);
     }
     if (id === 2 || id === 5 || id === 1) {
-      temple(b, centres[2].x, -339, 2.41, id === 5);
-      for (const k of [-1, 1]) temple(b, centres[1].x + 53 * k, -67, 1.56, id === 5);
+      temple(b, centres[2].x, centres[2].z - 98, 2.41, id === 5);
+      for (const k of [-1, 1]) temple(b, map.links[0].x + 53 * k, map.links[0].z, 1.18, id === 5);
     }
     for (const r of rooms) {
       const x = r.door.x,
@@ -433,21 +525,43 @@
       const door = mesh(panel.build());
       door.position.set(x, 0, z);
       doors.push(door);
+      if (r.id === 0) {
+        for (let j = 0; j < 5; j++)
+          b.box(j === 2 ? gold : metal, r.x + s * 2, 0.34 + j * 0.22, z, 3 - j * 0.27, 0.2, 3 - j * 0.27);
+        const relic = ST.weaponModel(r.reward, false);
+        relic.scale.setScalar(2.6);
+        scene.add(relic);
+        animate(relic, (o, t) => {
+          o.visible = !r.found;
+          o.position.set(r.x + s * 2, 1.98 + 0.17 * Math.sin(3 * t), z);
+          o.rotation.y = t;
+        });
+      }
       if (r.id === 1) {
         b.box(gold, r.x, 0.78, z, 1, 1.56, 1);
         b.orb(gold, r.x, 2.21, z, 1.18, 1.46, 1.22);
         b.orb(shade, r.x, 2.73, z, 1.28, 0.63, 1.26);
         if (location.protocol !== 'file:') {
-          const portrait = new T.TextureLoader().load('../assets/cast/martin.webp');
+          const portrait = new T.TextureLoader().load('../assets/cast/' + r.who + '.webp');
           portrait.colorSpace = T.SRGBColorSpace;
           const face = mesh(
-            new T.PlaneGeometry(1, 1),
+            new T.PlaneGeometry({ martin: 1, lara: 1200 / 1350, diana: 475 / 711 }[r.who], 1),
             new T.MeshBasicMaterial({ map: portrait, alphaTest: 0.3, side: T.DoubleSide }),
           );
           face.position.set(r.x - s * 0.68, 2.21, z);
           face.scale.setScalar(1.52);
           face.rotation.y = (-s * pi) / 2;
         }
+      }
+      if (r.id === 2) {
+        for (let j = -2; j <= 2; j++)
+          for (let k = 0; k < 2; k++) {
+            const xx = r.x + s * (3.5 + k * 3.3),
+              zz = z + j * 2.5;
+            if (id === 0 || id === 4) chalet(b, xx, zz, 1.8, 1 + k, 1.6, id === 4);
+            else if (id === 2 || id === 5 || id === 1) statue(b, xx, zz, 1.5 + k * 0.5);
+            else tower(b, xx, zz, 1.4, 1.9 + rand() * 1.6, 1.3, id);
+          }
       }
       if (r.id === 2)
         for (let j = -1; j <= 1; j++) {
@@ -457,14 +571,26 @@
             o.rotation.set(0, t * 4, 0.34 * Math.sin(t * 5));
           });
         }
+      if (r.id === 3) {
+        for (let j = 0; j < 5; j++) b.ring(j % 2 ? gold : metal, r.x, 0.19 + j * 0.16, z, 3.1, 3.1, 0.66, pi / 2);
+        b.box(light, r.x, 0.91, z, 3, 0.13, 2.5);
+      }
       if (r.id === 3)
         for (let j = -2; j <= 2; j++) {
           b.tube(0xb43769, r.x + 3, 0.32, z + j * 2.59, 3, 0.63, 2.4);
           b.orb(0xfac69c, r.x + 3, 0.65, z + j * 2.59, 2.47, 0.46, 2.1);
         }
       if (r.id === 4) {
-        b.tube(0xe42f28, r.x, 1, z, 1.8, 2, 1.8);
-        b.tube(0x999999, r.x, 2, z, 1.92, 0.25, 1.92);
+        b.tube(
+          [0xdf6936, 0x588b3b, 0xeab025, 0xf73d29, 0xe1f3ff, 0x328e91, 0x767984, 0x8146de][id],
+          r.x + s * 4,
+          2.25,
+          z,
+          4,
+          4.5,
+          4,
+        );
+        b.tube(0x999999, r.x + s * 4, 4.5, z, 4.16, 0.29, 4.16);
       }
     }
 
@@ -513,14 +639,26 @@
     );
     scene.add(dust);
     return {
-      tick(t, cam, cleared) {
+      tick(t, cam, cleared, game) {
+        map.activeTask = game?.task;
+        map.clock = game?.time;
+        map.split = game?.mountainOpen;
+        for (const { o, side } of pillars) {
+          const a = map.blocks.find((b) => b.owner && b.side === side);
+          o.visible = !!a;
+          if (a) o.position.set(a.x, 0, a.z);
+        }
+        liftMeshes.forEach((o, j) => {
+          const a = map.platforms[j];
+          o.position.set(a.x, a.h, a.z);
+        });
         sky.position.copy(cam.position);
         sky.material.uniforms.clock.value = t;
         dust.position.set(Math.sin(t * 0.3) * 16, id === 4 ? -((t * 2) % 12) : Math.sin(t) * 2, cam.position.z - 25);
         for (const f of movers) f(t);
         for (const [gun, a] of pickups) {
           gun.visible = !a.taken && !menu;
-          gun.position.set(a.x, 1.05 + 0.14 * Math.sin(t * 3), a.z);
+          gun.position.set(a.x, map.height(a.x, a.z) + 1.05 + 0.14 * Math.sin(t * 3), a.z);
           gun.rotation.y = t * 1.38;
         }
         gates.forEach((o, i) => {

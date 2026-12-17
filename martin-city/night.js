@@ -16,7 +16,7 @@ root.installNight=function(MC){
  const ramps=[point(2670,2110,'Rampe A · ↕'),point(2905,2180,'Rampe B · ↕')];
  const car=(s,id)=>s.cars.find(c=>c.id==='ns-'+id);
  const near=(s,v,r=95)=>distance(s.player,v)<r;
- const free=s=>!s.call&&!s.oldTown&&!s.tour&&!s.travelGoal&&!s.work&&!s.job&&!s.contract&&!s.outing&&!s.scene&&!s.vault&&!s.serviceStop&&!s.passenger&&!s.bag&&!s.stunt&&s.pin?.grand==null&&s.pin?.lap==null&&s.mode==='playing';
+ const free=s=>!s.boat&&!s.call&&!s.oldTown&&!s.tour&&!s.travelGoal&&!s.work&&!s.job&&!s.contract&&!s.outing&&!s.scene&&!s.vault&&!s.serviceStop&&!s.passenger&&!s.bag&&!s.stunt&&s.pin?.grand==null&&s.pin?.lap==null&&s.mode==='playing';
  function unlocked(n){
    const done=id=>n.done.includes(ids[id]);
    if(!done(0))return [0];
@@ -30,7 +30,7 @@ root.installNight=function(MC){
  // MC_NIGHTSHIFT_SAVE · A retry image contains no other retry image.
  function valid(s){
    const n=s.night;if(n==null)return true;
-   if(s.streetClock&&(!Number.isFinite(s.streetClock.next)||!Number.isInteger(s.streetClock.turn)||!s.streetClock.until||
+   if(s.streetClock&&(s.streetClock.seed!=null&&!Number.isFinite(s.streetClock.seed)||!Number.isFinite(s.streetClock.next)||!Number.isInteger(s.streetClock.turn)||!s.streetClock.until||
       !Object.values(s.streetClock.until).every(Number.isFinite)))return false;
    for(const id of [s.driveGear,s.footGear])if(id!=null&&(!Number.isInteger(id)||!MC.gear[id]))return false;
    if(n.version!==1||!Array.isArray(n.done)||new Set(n.done).size!==n.done.length||

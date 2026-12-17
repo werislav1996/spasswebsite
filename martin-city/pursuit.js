@@ -78,7 +78,7 @@ root.installPursuit=function(MC){
    if(!n){
      s.heat=0;s.pressure=0;s.searching=false;s.trace=null;
      if(s.talk?.who==='ted')s.talk=null;
-     if(before&&lower){s.escaped=s.time+2.4;g.emit('clear');g.msg('Entkommen · Funkstille')}
+     if(before&&lower){s.assets.career.escapes++;MC.Life.news(s,'Martin ist der Streife entkommen. Letzte Spur im Quartier '+MC.Life.area(s)+'.');s.escaped=s.time+2.4;g.emit('clear');g.msg('Entkommen · Funkstille')}
    }
    if(n<4)s.barriers=[];
    else if(before<4||s.barriers.some(b=>b.town!==!!s.oldTown)){
@@ -90,6 +90,7 @@ root.installPursuit=function(MC){
        MC.Night.radio(g,'Polizeifunk · Sperre am roten Kreuz. Westliche Spur frei.')
      }
    }
+   if(n>before&&n>=2)MC.Life.news(s,'Fahndung in '+MC.Life.area(s)+' · Martin sammelt Sterne. Stand bei Eingang der Meldung '+n+'.');
    if(before!==n){g.emit('wanted',{n});if(n===3&&!lower&&!s.talk)g.say('ted','Alle Pfoten auf die Strasse!')}
  }
  function transfer(g){

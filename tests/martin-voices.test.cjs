@@ -16,14 +16,14 @@ function vehicle(game,type){
  game.s.player.inCar=v.id;v.active=true;return v
 }
 
-test('The cast has exactly 110 new lines, four channels have 24 reports and 16 local adverts',()=>{
+test('The cast has exactly 110 new lines, eight channels have 48 reports and 32 local adverts',()=>{
  const lines=Voices.lines;
- assert.equal(lines.length,150);
- assert.equal(new Set(lines.map(x=>x.id)).size,150);
- assert.equal(new Set(lines.map(x=>x.text)).size,150);
+ assert.equal(lines.length,190);
+ assert.equal(new Set(lines.map(x=>x.id)).size,190);
+ assert.equal(new Set(lines.map(x=>x.text)).size,190);
  const counts={martin:30,diana:30,lara:25,ted:25};
  for(const [role,n] of Object.entries(counts))assert.equal(lines.filter(x=>x.speaker===role).length,n);
- for(let n=1;n<=4;n++){
+ for(let n=1;n<=8;n++){
    const channel=lines.filter(x=>x.speaker==='radio'+n);
    assert.equal(channel.length,10);assert.equal(channel.filter(x=>x.trigger==='advert').length,4)
  }
@@ -68,7 +68,7 @@ test('Ten simulated minutes of radio, alerts, calls and station changes leave no
  const heard=new Set();let count=0,last='',switches=0;
  for(let frame=0;frame<600*60;frame++){
    const time=frame/60;const old=s.radio;
-   s.time=sound.ctx.currentTime=time;s.radio=Math.floor(time/50)%4+1;
+   s.time=sound.ctx.currentTime=time;s.radio=Math.floor(time/50)%8+1;
    s.city.event=time%75<18?{kind:['late','breakdown','market'][Math.floor(time/75)%3],left:14}:null;
    s.talk=time%83<2?{text:'Story'}:null;s.wanted=time%90>75?2:0;
    s.weather=time%69<30?1:2;sound.tick(game);
@@ -80,18 +80,18 @@ test('Ten simulated minutes of radio, alerts, calls and station changes leave no
    }
  }
  t.diagnostic('600 s / 60 Hz, '+switches+' station switches, '+count+' bulletins, '+heard.size+' channels');
- assert.ok(count>=20);assert.equal(heard.size,4);assert.equal(switches,11)
+ assert.ok(count>=20);assert.equal(heard.size,8);assert.equal(switches,11)
 });
-test('All 20 models have distinct idle, acceleration and coasting profiles',()=>{
+test('All 34 playable road vehicles have distinct idle, acceleration and coasting profiles',()=>{
  const seen=new Set();
- for(const model of MC.models.filter(v=>v.id!==8&&v.id<=20)){
+ for(const model of MC.models.filter(v=>v.id!==8)){
    const tone=(speed,load)=>AudioProfiles.engineTone({type:model.id,speed,motion:{load}},model);
    const idle=tone(0,0),throttle=tone(model.max*.55,1),coast=tone(model.max*.55,-1);
    assert.ok(throttle.hz>coast.hz&&coast.hz>idle.hz,model.name);
    assert.ok(throttle.level>coast.level,model.name);
    seen.add([idle.hz,throttle.hz,coast.hz].join('/'))
  }
- assert.equal(seen.size,20)
+ assert.equal(seen.size,34)
 });
 test('The eight arcade devices have distinct bounded pulse and charge notes with distance and stereo falloff',()=>{
  const sound=new Sound();sound.state=fresh().s;

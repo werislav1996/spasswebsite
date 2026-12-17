@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#0a1011">
+  <meta name="description" content="Vier Überlebende in einer evakuierten Schweizer Stadt. Ein 3D-Survival-Shooter von Nassfutter Studios mit drei Kampagnen, Überleben und privatem Koop.">
+  <title>LEFT 4 TED · Four Survivors. One Last Night. | Nassfutter Studios</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="home">
+  <div id="backdrop" aria-hidden="true"><div class="night"></div><canvas id="rain"></canvas></div>
+  <canvas id="screen" tabindex="-1" aria-label="Spielwelt" hidden></canvas>
+  <div id="hud" hidden>
+    <div id="vignette"></div><div id="damage"></div><div id="bile"></div><div id="scope"></div>
+    <div id="objective"></div><div id="callout"></div><div id="notice"></div>
+    <div id="aim"><i></i><i></i><i></i><i></i></div><div id="confirm"></div><div id="bearing"></div>
+    <div id="use"><span></span><progress value="0" max="1"></progress></div>
+    <div id="team"></div>
+    <div id="mine"><div id="slots"></div><div id="ammo"></div><div id="health"></div></div>
+    <div id="touch">
+      <div id="pad"><i></i></div>
+      <button data-key="pause" aria-label="Pause">Ⅱ</button>
+      <button data-key="light" aria-label="Lampe">Licht</button>
+      <button data-key="zoom" aria-label="Zielfernrohr">Zoom</button>
+      <button data-key="crouch">Du­cken</button>
+      <button data-key="jump">Sprung</button>
+      <button data-key="reload">Laden</button>
+      <button data-key="use">Aktion</button>
+      <button data-key="shove">Stoss</button>
+      <button data-key="fire" aria-label="Feuern"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14"/><path d="M24 2v15m0 14v15M2 24h15m14 0h15"/></svg></button>
+    </div>
+  </div>
+  <main id="home">
+    <div id="branding">
+      <canvas width="1390" height="350" id="logo" role="img" aria-label="LEFT 4 TED"></canvas>
+      <div class="tagline">Four survivors. One last night.</div>
+    </div>
+    <nav aria-label="Hauptmenü">
+      <button id="resume" hidden>Fortsetzen</button>
+      <button id="campaign">Kampagne</button>
+      <button id="survival">Überleben</button>
+      <button id="coop">Koop</button>
+      <div class="rule"></div>
+      <button id="options">Einstellungen</button>
+      <button id="stats">Statistiken</button>
+      <button id="help">Steuerung</button>
+    </nav>
+    <footer>
+      <a href="../index.html#spiele" id="studio"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg>Nassfutter Studios</a>
+      <div class="utilities"><button id="full" title="Vollbild" aria-label="Vollbild"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+      <a download="Left-4-Ted-offline.html" id="download" href="Left-4-Ted-offline.html"><svg viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5"/></svg>Offline-Download</a></div>
+    </footer>
+  </main>
+  <section id="panel" hidden></section>
+  <div id="alert" role="status" hidden></div>
+  <script src="../assets/cast/three.min.js"></script>
+  <script src="portraits.js"></script>
+  <script src="world.js"></script>
+  <script src="world-art.js"></script>
+  <script src="world-details.js"></script>
+  <script src="world-render.js"></script>
+  <script src="nav.js"></script>
+  <script src="sim.js"></script>
+  <script src="models-geometry.js"></script>
+  <script src="models-actors.js"></script>
+  <script src="models-arms.js"></script>
+  <script src="models.js"></script>
+  <script src="net.js"></script>
+  <script src="audio.js"></script>
+  <script src="presentation.js"></script>
+  <script src="input.js"></script>
+  <script src="play.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

@@ -15,7 +15,9 @@ root.installRegion=function(MC){
  ['Betonmischer',6,'mixer','#9dafa9',8620,469,0,240,3.4,2.6,100,42],
  ['Kehrmaschine',5,'sweeper','#df823e',8960,951,90,173,5.1,3.2,66,34],
  ['Glacewagen',5,'ice','#e9c780',7360,1990,0,269,4,3,82,39],
- ['Bergtaxi',3,'alpine','#e1b449',1040,-2988,180,348,5.1,4.3,78,36]
+ ['Bergtaxi',3,'alpine','#e1b449',1040,-2988,180,348,5.1,4.3,78,36],
+ ['Helvetia L',1,'luxury','#253e48',5450,1000,0,391,4.15,3.85,89,39],
+ ['Quartierstreife',8,'patrol','#e8e5d5',2170,256,180,368,5.35,4.65,76,36]
  ];
  for(const [i,[name,family,body,color,x,y,deg,max,turn,acc,len,w]] of fleet.entries()){
    const id=i+21;

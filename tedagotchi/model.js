@@ -1,11 +1,13 @@
 /* The clock and random source are provided by the caller. No timers or DOM here. */
 (function (root) {
   'use strict';
-  const key = 'tedagotchi.save.v2';
+  const key = 'tedagotchi.save.v3';
+  const v2Key = 'tedagotchi.save.v2';
   const legacyKey = 'tedagotchi.save.v1';
   const activeRates = [3, 2, 1, 2];
   const names = ['Sättigung', 'Laune', 'Sauberkeit', 'Energie'];
   const care = ['Füttern', 'Kraulen', 'Putzen', 'Schlafen'];
+  const traits = ['Chaos-Ted', 'Gourmet-Ted', 'Schmuse-Ted'];
   const games = [
     {
       name: 'Burger-Balance',
@@ -73,6 +75,23 @@
     ['Lara', 'Die Sonne trifft genau das Kissen. Los, bevor sie weg ist!', 'Platz machen', 3],
     ['Diana', 'Das Buffet ist eröffnet. Eine Portion, Herr Ted. Eine!', 'Napf holen', 0],
   ];
+  const zoomies = ['Martin', 'Ted flitzt im Mondlicht durchs Zimmer! Hilfst du mir, die Socken einzufangen?', 'Mitflitzen', 1];
+  const gift = ['Diana', 'Ein Geschenk für Ted! Errät er, was im Päckli raschelt?', 'Geschenk öffnen', 1];
+  function nightSeconds(now) {
+    const d = new Date(now);
+    const h = d.getHours();
+    if (h >= 7 && h < 20) return 0;
+    // Local 07:00 may be one hour nearer or further away on a clock-change night.
+    if (h >= 20) d.setDate(d.getDate() + 1);
+    d.setHours(7, 0, 0, 0);
+    return (d.getTime() - now) / 1000;
+  }
+  function visit(s, now) {
+    if (s.guest === 8 && !s.events.includes(10)) return gift;
+    return visits[s.guest]?.[0] === 'Martin' && nightSeconds(now) && !s.events.includes(8)
+      ? zoomies
+      : visits[s.guest];
+  }
   const clamp = (n, min = 0, max = 100) => Math.min(max, Math.max(min, n));
   const positive = (n) => Number.isSafeInteger(n) && n >= 0;
   const day = (now) => {
@@ -106,7 +125,7 @@
     ],
     [
       'Erwischt!',
-      'Prüfe das Fütterungsbuch und lenke Ted beim Betteln mit einem Karton ab.',
+      'Prüfe das Fütterungsbuch. Lenke Ted mit einem Karton ab oder ermahne ihn beim Bluff.',
       '«Noch nichts gefressen?» Er schaut kurz weg und entdeckt seine neue Wohnung.',
     ],
     [
@@ -135,6 +154,9 @@
       'Verdiene mit 30 Bindung den ersten Napforden.',
       'Alle applaudieren. Ted erkundigt sich, ob die Medaille essbar ist.',
     ],
+    ['Nachtrennen', 'Flitze ab 20 Uhr mit Martin durch die WG.', 'Martin zählt sieben Runden. Ted zählt acht gerettete Socken.'],
+    ['Umtopfen mit Ted', 'Hilf Lara, Günthers Missgeschick aufzuräumen.', 'Ein neuer Topf für Günther. Die Erde bleibt unter Teds Pfoten.'],
+    ['Raschelpost', 'Öffne Dianas Geschenk.', 'Innen liegt eine Spielmaus. Die Schleife ist noch viel spannender!'],
   ];
   function unlocked(s) {
     const flags = [
@@ -147,7 +169,7 @@
       s.bind >= 18,
       s.bind >= 30,
     ];
-    return memories.map((_, i) => i).filter((i) => flags[i]);
+    return memories.map((_, i) => i).filter((i) => flags[i] || s.events.includes(i));
   }
   // Use the local calendar date, so daylight-saving changes cannot move Monday.
   function weekOf(now) {
@@ -167,9 +189,17 @@
     note(s, 'Wochenauftrag geschafft! +5 Fischmarken.', now);
     return true;
   }
+  function newCare() {
+    return {
+      neglect: 0, treated: false, rested: false, litter: false,
+      discipline: 50, scolded: false, habits: [0, 0, 0], nature: -1,
+      night: 0, events: [],
+    };
+  }
   function fresh(now) {
     return {
-      version: 2,
+      version: 3,
+      ...newCare(),
       saved: now,
       born: now,
       stats: [35, 65, 70, 75],
@@ -200,7 +230,7 @@
       duration: 0,
     };
   }
-  function restore(raw) {
+  function restore(raw, expectedVersion) {
     const s = JSON.parse(raw);
     const v1 = s?.version === 1;
     const capacity = v1 ? 3 : games.length;
@@ -212,7 +242,8 @@
       a.every((i) => positive(i) && i < max);
     if (
       !s ||
-      (!v1 && s.version !== 2) ||
+      (expectedVersion !== undefined && s.version !== expectedVersion) ||
+      (!v1 && s.version !== 2 && s.version !== 3) ||
       ![s.saved, s.born, s.feed].every((n) => positive(n) && n <= 8640000000000000) ||
       ![s.bind, s.fish, s.playedRounds].every(positive) ||
       !validArray(s.stats, 4, (n) => Number.isFinite(n) && n >= 0 && n <= 100) ||
@@ -233,7 +264,7 @@
       s.log.length > 30 ||
       !s.log.every((x) => x && positive(x.time) && typeof x.text === 'string' && x.text.length < 200) ||
       ![s.sleep, s.untilVisit, s.duration].every((n) => Number.isFinite(n) && n >= 0) ||
-      s.sleep > 20 ||
+      s.sleep > (s.version === 3 && s.night ? s.night : 20) ||
       s.duration > 35 ||
       s.untilVisit > 100 ||
       !Number.isInteger(s.guest) ||
@@ -271,7 +302,7 @@
       s.week.count > weeks[s.week.type][1] ||
       typeof s.collar !== 'boolean' ||
       !positive(s.bluffs) ||
-      !subset(s.seen, memories.length) ||
+      !subset(s.seen, s.version === 2 ? 8 : memories.length) ||
       !Array.isArray(s.meals) ||
       s.meals.length > 10 ||
       !s.meals.every(
@@ -295,6 +326,18 @@
     ) {
       throw new Error('Ungültige Erinnerungen oder Aufträge');
     }
+    if (s.version === 2) Object.assign(s, newCare(), { version: 3 });
+    if (
+      !Number.isFinite(s.neglect) || s.neglect < 0 || s.neglect > 120 ||
+      ![s.treated, s.rested, s.litter, s.scolded].every((v) => typeof v === 'boolean') ||
+      (s.treated && s.neglect !== 120) || (s.rested && !s.treated) ||
+      !positive(s.discipline) || s.discipline > 100 ||
+      !validArray(s.habits, 3, positive) ||
+      !Number.isInteger(s.nature) || s.nature < -1 || s.nature >= traits.length ||
+      !Number.isFinite(s.night) || s.night < 0 || s.night > 24 * 3600 || (s.night && !s.sleep) ||
+      !subset(s.events, memories.length) || s.events.some((i) => i < 8) ||
+      s.seen.some((i) => i >= 8 && !s.events.includes(i))
+    ) throw new Error('Ungültige Pflegeangaben');
     return s;
   }
   function note(s, text, now) {
@@ -352,24 +395,116 @@
     }
     return '';
   }
-  function wake(s, now) {
+  function learn(s, habit, now) {
+    s.habits[habit]++;
+    const best = Math.max(...s.habits);
+    if (best < 3 || s.habits.indexOf(best) !== s.habits.lastIndexOf(best)) return;
+    const leader = s.habits.indexOf(best);
+    if (leader === s.nature) return;
+    s.nature = leader;
+    note(s, traits[leader] + ' zeigt sich! ' + ['Spielrunden', 'Mahlzeiten bei Hunger', 'Trost bei schlechter Laune'][leader] + ' · ' + best, now);
+  }
+  const health = (s) => s.treated ? 'Erholt sich' : s.neglect >= 120 ? 'Krank' : s.neglect ? 'Warnung' : 'Gesund';
+  const manners = (s) => s.discipline < 40 ? 'Frech' : s.discipline >= 65 ? 'Artig' : 'Neugierig';
+  function recovery(s, now) {
+    if (!s.neglect) return '';
+    if (s.neglect < 120) {
+      if (s.stats.filter((v) => v < 20).length < 2) s.neglect = 0;
+      return '';
+    }
+    if (!s.rested || s.stats.some((v) => v < 20)) return '';
+    s.treated = s.rested = false;
+    s.neglect = 0;
+    note(s, 'Wieder gesund! Medizin, Ruhe und gute Pflege haben geholfen.', now);
+    return 'Ted ist wieder gesund!';
+  }
+  function loseNeeds(s, seconds, now) {
+    // Only count the part of a frame after the second need actually crossed 20.
+    let under = 0;
+    if (s.neglect < 120) {
+      const crossing = s.stats.map((v, i) => Math.max(0, v - 20) * 60 / activeRates[i]);
+      under = seconds - crossing.sort((a, b) => a - b)[1];
+    }
+    activeRates.forEach((r, i) => adjust(s, i, (-r * seconds) / 60));
+    if (under <= 0) return;
+    if (!s.neglect) note(s, 'Ted zittert. Mindestens zwei Werte unter 20. Bitte hilf ihm!', now);
+    s.neglect = Math.min(120, s.neglect + under);
+    if (s.neglect >= 120 - 1e-8) {
+      s.neglect = 120;
+      note(s, 'Ted ist krank. Über «Pflege» geht es kostenlos zum Tierarzt.', now);
+      return { action: 'tired', text: 'Ted ist krank! Unter «Pflege» wartet der Tierarzt.' };
+    }
+  }
+  function special(s, kind, now) {
+    if (s.sleep) return;
+    let text, action = 'clean', bonus = '', daily = false;
+    if (kind === 'vet' && s.neglect === 120 && !s.treated) {
+      s.treated = true;
+      text = 'Medizin vom Tierarzt. Jetzt braucht Ted Ruhe und alle Werte auf 20.';
+      action = 'pet';
+    } else if (kind === 'litter' && s.litter) {
+      s.litter = false;
+      adjust(s, 2, 30);
+      bonus = tend(s, 2, now);
+      daily = credit(s, now, 3);
+      text = 'Frische Streu! Sauberkeit +30.';
+    } else if (kind === 'brush' && s.stats[2] <= 65) {
+      adjust(s, 2, 20);
+      adjust(s, 1, 8);
+      bonus = tend(s, 2, now);
+      text = 'Fell gebürstet. Sauberkeit +20, Laune +8.';
+    } else if (kind === 'night' && nightSeconds(now) > 20) {
+      s.sleep = s.night = nightSeconds(now);
+      s.saved = Math.max(now, s.saved);
+      action = 'sleep';
+      text = 'Licht aus! Ted schläft bis 07 Uhr.';
+    } else return;
+    note(s, text, now);
+    return { action, bonus, daily, text, recovered: recovery(s, now) };
+  }
+  function wake(s, now, early = false) {
+    const night = !!s.night, total = s.night || 20;
+    const slept = total - s.sleep;
+    const earned = Math.floor((night ? 80 : 40) * (slept / total) + 1e-8);
+    const gained = Math.min(earned, Math.max(0, 100 - Math.ceil(s.stats[3])));
+    s.sleep = s.night = 0;
+    adjust(s, 3, earned);
+    if (night) s.bluff = null;
+    if (s.treated && slept >= 10) s.rested = true;
+    const text = (early ? 'Schon wach!' : night ? 'Guten Morgen, Ted!' : 'Ausgeschlafen!') + ' Energie +' + gained;
+    note(s, text, now);
+    return {
+      action: 'wake', gained, text, daily: !early && credit(s, now, 5),
+      bonus: tend(s, 3, now), recovered: recovery(s, now),
+    };
+  }
+  // The saved timestamp is also the last accounted instant of a nap. Sleeping
+  // suspends need losses. Consume only the time up to the exact wake instant.
+  function rest(s, now) {
+    const remaining = s.sleep * 1000;
+    const elapsed = Math.max(0, now - s.saved);
+    if (remaining > elapsed + 1e-6) {
+      s.sleep = (remaining - elapsed) / 1000;
+      s.saved = Math.max(now, s.saved);
+      return;
+    }
+    s.saved += Math.round(remaining);
     s.sleep = 0;
-    adjust(s, 3, 40);
-    note(s, 'Ted ist ausgeschlafen. Die WG weniger.', now);
-    return { action: 'wake', daily: credit(s, now, 5), bonus: tend(s, 3, now) };
+    return wake(s, s.saved);
   }
   function interruptSleep(s, now) {
     if (!s.sleep) return;
-    const gained = Math.floor((20 - s.sleep) * 2);
-    s.sleep = 0;
-    adjust(s, 3, gained);
-    return { action: 'wake', gained, bonus: tend(s, 3, now) };
+    return rest(s, now) || wake(s, now, true);
   }
   function meal(s, now, who) {
     s.feed = now;
     s.meals.unshift({ time: now, who });
     if (s.meals.length > 10) s.meals.length = 10;
-    s.bluff = s.stats[0] >= 55 ? { delay: 12, left: 50, checked: false } : null;
+    s.litter = true;
+    s.scolded = false;
+    s.bluff = s.stats[0] >= 55
+      ? { delay: s.discipline < 40 ? 6 : 12, left: s.discipline >= 65 ? 30 : 50, checked: false }
+      : null;
   }
   function begs(s) {
     return !!s.bluff && !s.sleep && !s.bluff.delay && s.bluff.left > 0 && s.stats[0] > 45;
@@ -386,21 +521,50 @@
     if (!begs(s) || !s.bluff.checked) return;
     s.bluff = null;
     s.bluffs++;
+    s.discipline = clamp(s.discipline + 5);
     s.fish++;
     adjust(s, 1, 12);
     const bonus = tend(s, 1, now);
     note(s, 'Futterbluff erkannt. Ted zieht in den Karton. +1 Fischmarke.', now);
-    return { action: 'box', bonus };
+    return { action: 'box', bonus, recovered: recovery(s, now) };
+  }
+  function respond(s, choice, now) {
+    if (s.sleep) return;
+    let text, action = 'refuse';
+    if (choice === 'scold' && !s.scolded && s.stats[0] <= 35) {
+      s.scolded = true;
+      s.discipline = clamp(s.discipline - 10);
+      adjust(s, 1, -8);
+      text = 'Unfair! Ted hat wirklich Hunger. Laune −8, Erziehung −10.';
+    } else if (!begs(s)) return;
+    else if (choice === 'scold' && s.bluff.checked) {
+      s.bluff = null;
+      s.discipline = clamp(s.discipline + 10);
+      s.bluffs++;
+      text = '«Na gut, ich hatte schon etwas.» Erziehung +10.';
+    } else if (choice === 'give') {
+      adjust(s, 0, 10);
+      meal(s, now, 'Du');
+      s.bluff = null;
+      s.discipline = clamp(s.discipline - 10);
+      action = 'eat';
+      text = 'Nachgegeben. Sättigung +10, Erziehung −10.';
+    } else return;
+    note(s, text, now);
+    return { action, text };
   }
   function advance(s, seconds, now, random = Math.random) {
+    if (s.sleep > 0) {
+      const result = rest(s, now);
+      if (result) away(s, now);
+      else daily(s, now);
+      return result;
+    }
+    s.saved = Math.max(now, s.saved);
     daily(s, now);
     if (!(seconds > 0) || !Number.isFinite(seconds)) return;
-    activeRates.forEach((r, i) => adjust(s, i, (-r * seconds) / 60));
-    if (s.sleep > 0) {
-      s.sleep = Math.max(0, s.sleep - seconds);
-      if (!s.sleep) return wake(s, now);
-      return;
-    }
+    const illness = loseNeeds(s, seconds, now);
+    if (illness) return illness;
     if (s.bluff) {
       const b = s.bluff;
       const before = b.delay;
@@ -416,24 +580,29 @@
     } else if ((s.untilVisit = Math.max(0, s.untilVisit - seconds)) === 0) {
       if (!s.deck.length) s.deck = visits.map((_, i) => i);
       s.guest = s.deck.splice(Math.floor(random() * s.deck.length), 1)[0];
-      s.untilVisit = 60 + Math.floor(random() * 40);
+      s.untilVisit = (60 + Math.floor(random() * 40)) / (s.nature === 0 ? 2 : 1);
       s.duration = 35;
       return { action: 'visit' };
     }
   }
-  function away(s, now) {
+  function away(s, now, paused = false) {
     const elapsed = Math.max(0, now - s.saved);
-    const hours = Math.min(8, elapsed / 3600000);
-    if (s.bluff && elapsed >= 60000) s.bluff = null;
+    if (s.sleep) rest(s, now);
+    const awake = paused ? 0 : Math.max(0, now - s.saved) / 1000;
+    const hours = Math.min(8, awake / 3600);
+    if (s.bluff) {
+      const b = s.bluff;
+      b.left -= Math.max(0, awake - b.delay);
+      b.delay = Math.max(0, b.delay - awake);
+      // A stale food request, like a WG invitation, clears after 35 s away.
+      if (b.left <= 0 || awake >= 35) s.bluff = null;
+    }
     s.saved = Math.max(s.saved, now);
     daily(s, now);
-    if (s.sleep) {
-      s.sleep = Math.max(0, s.sleep - elapsed / 1000);
-      if (!s.sleep) wake(s, now);
-    }
     activeRates.forEach((r, i) => adjust(s, i, -Math.min(2 * r * hours, Math.max(0, s.stats[i] - 20))));
+    if (s.stats[0] <= 45) s.bluff = null;
     if (s.guest >= 0) {
-      s.duration = Math.max(0, s.duration - elapsed / 1000);
+      s.duration = Math.max(0, s.duration - awake);
       if (!s.duration) s.guest = -1;
     }
     return elapsed;
@@ -447,17 +616,24 @@
     }
     if (i === 0 && s.stats[i] >= 80) return { action: 'refuse' };
     if (i === 3) {
+      if (s.stats[3] <= 35) s.hungry[3] = true;
+      s.saved = Math.max(s.saved, now);
       s.sleep = 20;
       return { action: 'sleep' };
     }
-    adjust(s, i, [40, 12, 45][i]);
+    const gourmet = i === 0 && s.nature === 1, cuddle = i === 1 && s.nature === 2;
+    const text = gourmet ? '«Feine Stückchen, perfekter Duft!» Sättigung +45.'
+      : cuddle ? '«Bleib noch ein bisschen!» Laune +18.' : '';
+    const needed = s.hungry[i] && s.stats[i] < 45;
+    adjust(s, i, [gourmet ? 45 : 40, cuddle ? 18 : 12, 45][i]);
+    if (needed && s.stats[i] >= 45 && i < 2) learn(s, i + 1, now);
     if (i === 0) {
       adjust(s, 2, -5);
       meal(s, now, 'Du');
     }
     note(
       s,
-      [
+      text || [
         'Du hast Ted gefüttert. Die Dose ist leer.',
         'Ted schnurrt wie ein kleiner Traktor.',
         'Zimmer sauber. Sogar unter dem Sofa!',
@@ -466,13 +642,17 @@
     );
     return {
       action: ['eat', 'pet', 'clean'][i],
+      text, recovered: recovery(s, now),
       daily: credit(s, now, [0, 2, 3][i]),
       bonus: tend(s, i, now),
     };
   }
-  function invite(s, now) {
-    if (s.guest === -1 || s.sleep) return;
-    const [who, , line, i] = visits[s.guest];
+  function invite(s, now, offered = now) {
+    if (s.guest === -1 || s.sleep || begs(s)) return;
+    const entry = visit(s, offered);
+    const [who, , line, i] = entry;
+    const scene = entry === zoomies ? 8 : s.guest === 1 ? 9 : entry === gift ? 10 : -1;
+    if (scene >= 0 && !s.events.includes(scene)) s.events.push(scene);
     s.guest = -1;
     s.duration = 0;
     adjust(s, i, 12);
@@ -480,7 +660,11 @@
     progress(s, now, 1);
     s.fish++;
     note(s, who + ' · ' + line + '. +1 Fischmarke.', now);
-    return { action: ['eat', 'pet', 'clean', 'happy'][i], bonus: tend(s, i, now), value: i };
+    return {
+      action: ['eat', 'pet', 'clean', 'happy'][i], bonus: tend(s, i, now), value: i,
+      text: scene >= 0 ? memories[scene][0] + '! ' + names[i] + ' +12 · 1 Fischmarke' : '',
+      recovered: recovery(s, now),
+    };
   }
   function equip(s, i, now) {
     if (!positive(i) || i >= items.length) return false;
@@ -704,6 +888,7 @@
         task = false;
       let weekly = false;
       if (r.score > 0) {
+        learn(s, 0, now);
         weekly = progress(s, now, 0) || (mode >= 3 && progress(s, now, 2));
         s.playedRounds++;
         adjust(s, 1, 20);
@@ -714,6 +899,7 @@
         bonus = bond(s, now);
         if (s.stats[1] >= 45) s.hungry[1] = false;
         task = credit(s, now, 1, mode);
+        recovery(s, now);
       }
       note(s, games[mode].name + ' · ' + r.score + ' Treffer' + (record ? ' · Rekord!' : '.'), now);
       return (r.result = { record, fish, bonus, daily: task, weekly });
@@ -722,6 +908,14 @@
   }
   const api = {
     key,
+    v2Key,
+    traits,
+    visit,
+    health,
+    manners,
+    nightSeconds,
+    special,
+    respond,
     legacyKey,
     weeks,
     memories,

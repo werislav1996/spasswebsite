@@ -3,6 +3,15 @@
     key = 'zoomies.save.v1';
   const validTime = (x) => typeof x === 'number' && isFinite(x) && x > 0;
   const medals = ['–', 'Bronze', 'Silber', 'Gold'];
+  const outfits = [
+    'Ohne Extras',
+    'General Ted',
+    'Sonnenbrille',
+    'Büro-Ted',
+    'Weihnachts-Ted',
+    'Rennfahrer',
+    'Burger-Mütze',
+  ];
   function wardrobe(save) {
     const won = save.entries.filter((e) => e?.medal).length;
     const gold = save.entries.filter((e) => e?.medal === 3).length;
@@ -17,13 +26,15 @@
   }
   // Old paths are in another coordinate system. Leave their keys in place.
   function ghostKey(e, id) {
+    if (e.momentum?.time) return 'zoomies.ghost.routes.' + id;
     return (e.classic?.time ? 'zoomies.ghost.momentum.' : 'zoomies.ghost.') + id;
   }
   function read(storage, reduced) {
     const save = {
       version: 1,
-      layout: 2,
+      layout: 3,
       skin: 0,
+      outfit: 0,
       unlocked: 0,
       entries: [],
       endless: 0,
@@ -49,16 +60,22 @@
             yarn: e.yarn === true,
           });
           for (const mode of ['time', 'campaign']) {
-            if (data.layout === 2 && validTime(e[mode])) entry[mode] = e[mode];
-            const old = data.layout === 2 ? e.classic?.[mode] : e[mode];
+            if (data.layout === 3 && validTime(e[mode])) entry[mode] = e[mode];
+            const previous = data.layout === 2 ? e[mode] : e.momentum?.[mode];
+            if (validTime(previous)) (entry.momentum ??= {})[mode] = previous;
+            const old = data.layout >= 2 ? e.classic?.[mode] : e[mode];
             if (validTime(old)) (entry.classic ??= {})[mode] = old;
           }
           for (const metric of ['points', 'peak', 'damage', 'gold', 'medal', 'chaosMedal'])
             if (Number.isSafeInteger(e[metric]) && e[metric] > 0)
               entry[metric] = ['medal', 'chaosMedal'].includes(metric) ? Math.min(e[metric], 3) : e[metric];
           entry.clean = e.clean === true;
+          if (Array.isArray(e.routes)) {
+            entry.routes = Z.routeKeys(i).filter((key) => e.routes.includes(key));
+          }
         }
       if (Number.isInteger(data.skin) && wardrobe(save)[data.skin]?.[1]) save.skin = data.skin;
+      if (Number.isInteger(data.outfit) && outfits[data.outfit]) save.outfit = data.outfit;
       if (Number.isInteger(data.unlocked)) save.unlocked = Z.clamp(data.unlocked, 0, 31);
       if (Number.isSafeInteger(data.endless) && data.endless > 0) save.endless = data.endless;
     } catch {
@@ -87,6 +104,10 @@
     if (mode === 'campaign' || mode === 'time' || mode === 'damage') {
       const entry = (save.entries[id] ??= { paws: 0 });
       const r = Z.rating(m);
+      if (m.done && m.map.branch) {
+        const route = '' + m.map.branch.i + m.map.branch.j;
+        entry.routes = Z.routeKeys(id).filter((key) => key === route || entry.routes?.includes(key));
+      }
       entry.peak = Math.max(entry.peak || 0, Math.round(m.peak * 0.1));
       entry.points = Math.max(entry.points || 0, m.points);
       entry.gold = Math.max(entry.gold || 0, m.gold);
@@ -131,5 +152,5 @@
         return g.path;
     } catch {}
   }
-  Object.assign(Z, { read, write, result, ghost, medals, wardrobe });
+  Object.assign(Z, { read, write, result, ghost, medals, wardrobe, outfits });
 })();

@@ -1,0 +1,41 @@
+# TALKING TED · Der Herr im Sessel
+
+[Spiel starten](index.html) · [Zur Spieleübersicht](../index.html#spiele) · [Offline-ZIP](../talking-ted.zip) · [Smartphone-Vorschau](previews/telefon-390.jpg) · [Desktop-Vorschau](previews/start-1366x768.jpg)
+
+Ted nimmt deine Anrufe entgegen, beurteilt deine Lebensentscheidungen und wartet auf sein neuntes Nassfutter. Streicheln nur nach Vereinbarung.
+
+## Ein Besuch bei Ted
+
+Tippe auf das Telefon. Warte, bis Ted den Hörer ans Ohr nimmt. Du kannst ihn jetzt mit **J** und **N** oder mit den Tasten **JA** und **NEIN** antworten lassen. Halte eine davon etwa 550 Millisekunden gedrückt, um eine längere Antwort zu bekommen. Mit dem roten Hörer legst du auf. Für einen neuen Anruf kannst du sofort wieder tippen.
+
+| Geste | Was Ted macht |
+| --- | --- |
+| Mikrofon im Sessel | Hört dir nach Freigabe zu und spielt deinen Satz einmal lokal in deiner Stimme ab. |
+| Mikrofon beim Telefonieren | Reagiert auf Gesprächspausen mit einer eigenen vorproduzierten Antwort oder einem Laut. Er versteht den Wortlaut der Frage nicht. |
+| Kopf, Ohren, Nase, Wange, Kinn, Bauch, Pfoten und Schwanz berühren | Ted verfolgt die Hand, schnuppert, blinzelt oder weicht aus. Tippen, Halten, Streichen und Kraulen lösen unterschiedliche Reaktionen aus. Wenn es reicht, legt er sich ausser Reichweite. |
+| Futtersymbol oder Napf | Ted steht für Sauce auf. Die Geschichte von den acht Packungen gibt weder Punkte noch ein Fütterungsziel. Wasser und Trockenfutter findest du auch im Menü. |
+| Ball ziehen und loslassen | Wurf und Drall hängen vom letzten Stück deiner Bewegung ab. Ziele auf den Karton, nutze das Kissen als Bande oder suche unter den Möbeln. Mit der Balltaste wechselst du zwischen Wolle, Schelle und Gummi. |
+| Drei Punkte | Trockenfutter, Wasser, Karotte, Ball, Vogel, Fliege, Balkon, Schlafen und Nacht. Am Netz hilft ein Tipp. Ted kommt auch ohne Hilfe wieder frei. |
+| Fenster, Bilder, Sofa oder Kratzbaum | Das Fenster lässt sich öffnen. Das Foto erzählt die Ellbogengeschichte. Die Sofarolle kann im breiten Wohnzimmer direkt ausgelöst werden und tritt auch spontan auf. |
+| Warten | Ted entscheidet selbst, ob er sich putzt, döst, spielt, etwas beobachtet oder kurz im Nebenraum verschwindet. Über «Ted rufen» kommt er zurück. |
+| Zahnrad | Stimme, Katze, Umgebung und Effekte getrennt einstellen, Untertitel oder weniger Bewegung wählen, Hilfe und Quellen öffnen oder das Offline-Spiel laden. |
+
+Der Spielstand kennt keine Abwesenheitsstrafe. Nur Einstellungen und Spruchverlauf bleiben lokal erhalten. Der Sessel wird bei jedem Besuch frisch bezogen.
+
+## Start und Offline-Spiel
+
+Die Spielseite funktioniert unter dem statischen Projektpfad sowie als lokale Datei. Zum Mitnehmen die [ZIP-Datei](../talking-ted.zip) vollständig entpacken und die enthaltene `index.html` öffnen. Alle Spielgrafiken, Spielskripte, Schriften und Klänge sind enthalten. Die Rückkehr zum Online-Katalog und die externen Quellenlinks benötigen Internet. Manche Android-Dateimanager gestatten Browsern keinen Zugriff auf benachbarte Dateien. Für das Mikrofon sind ein Browser mit Freigabe sowie ein sicherer Kontext erforderlich.
+
+Unter Windows kann die Website vom Repository-Stamm aus mit `python -m http.server 8000 --bind 127.0.0.1` gestartet werden. Dann im Browser `http://127.0.0.1:8000/talking-ted/` öffnen. Für das Offline-Archiv stehen `python tools/talking-ted-offline.py` und der Vergleich mit `--check` zur Verfügung.
+
+## Figur, Sprache und Technik
+
+- [Bildquellen und Originalfotos](BILDER.md) dokumentieren die Vorlagen und die Eingaben in das integrierte Bildwerkzeug. Teds Kopf, beide Ohren, Lider, Pupillen, Nase, Wangen, Kiefer, Schnurrhaare, Brust, Beine und Schweif werden in [cat.js](cat.js) als bewegliche 2,5D-Figur zusammengesetzt. Zu seinen Haltungen gehören aufrechtes, zurückgelehntes und vorgebeugtes Sitzen, Liegen auf Bauch und Seite, eingerollter Schlaf, die Armlehne sowie die Positionen am Boden, am Fenster und am Telefon.
+- [life.js](life.js) verbindet Teds Bedürfnisse, Vorlieben und Tageszeit mit einem zeitgesteuerten Ablauf. [room.js](room.js) liefert die Zimmer, Requisiten und Berührungsflächen. [ball.js](ball.js) berechnet Bewegung in drei Achsen, Abpraller, Verfolgung und Verstecke. Die Ballbewegung wird in Schritten von höchstens 1/120 Sekunde integriert.
+- [game.js](game.js) koordiniert Eingaben, Zeit, Auflösung und Lebenszyklus. Bei Fokusverlust, verborgenem Dokument und in den Einstellungen pausiert die Spieluhr. [ui.js](ui.js) und [style.css](style.css) halten den Bildschirm frei und speichern die Optionen unter `talking-ted.settings.v1`. Die Auflösung ist begrenzt und passt sich in mehrsekündigen Messfenstern an die Bildrate an.
+- [audio.js](audio.js) spielt immer nur eine Stimme. [lines.js](lines.js) enthält alle Texte, Dateizuordnungen und Mundspuren. Die [Audiodokumentation](AUDIO.md) beschreibt die lokale Vorproduktion, Spracherkennung zur Qualitätskontrolle, die Grenzen des freien Nachsprechens und den Schlüssel `talking-ted.sprueche.v1`. [Messwerte für alle Sätze](credits/Sprachpruefung.csv) und [Tonquellen](credits/Credits.txt) sind auch im Archiv enthalten.
+- Der [Prüfbericht](PRUEFBERICHT.md) hält die ausgeführten Tests, die Messwerte und die verbleibenden Grenzen fest.
+
+## Weitere Spielszenen
+
+[Anruf](previews/telefon-1366.jpg) · [Hochformat](previews/start-390x844.jpg) · [Nassfutter](previews/wet.jpg) · [Karotte](previews/carrot.jpg) · [Ball](previews/ball.jpg) · [Fliegennetz](previews/fly.jpg) · [Balkon](previews/balcony.jpg) · [Schlaf](previews/sleep.jpg) · [Schlafzimmer](previews/night.jpg) · [Kratzbaumfoto](previews/erinnerung.jpg)

@@ -208,6 +208,13 @@ const channels=[
   'Werbung · Schliessfach Sieben. Platz für Ihren Koffer und zwei Zweifel.',
   'Werbung · Gleisbistro. Ein kleines Mineral zum Preis einer kurzen Reise.']
 ];
+channels.push(
+ ['Radio Feierabend','Der Pannendienst macht am Kiosk Überstunden.','Die Marktstände verkaufen die letzte Pause.','Am Hafen wartet die Spätschicht auf die Fracht.','Regen am Feierabend. Alle Velos unter einem Dach.','Flugzeit zählt ab heute zur Arbeitszeit.','Die Burgerpreise steigen. Die Lebensqualität bleibt unverändert.','Werbung · Stechuhr Frei. Stempelt auch unter der Dusche.','Werbung · Sitzsack AG. Heimweg im Liegen.','Werbung · Café Chaos. Wach bis zum nächsten Montag.','Werbung · Kissen Küng. Leise kündigen.'],
+ ['Diana Drive','Beim Kiosk geht es nur einspurig weiter.','Der Markt hat Hunger und Vorfahrt.','Die letzte Palette wartet am Kai.','Nasse Kurven. Liebe Grüsse an eure Aussenspiegel.','Landung gelungen. Wer holt die Stossstange?','Diana Drive. Blinker zählen auch als Kommunikation.','Werbung · Kupplung Kurz. Wir trennen uns im Guten.','Werbung · Lara GT. Schaltet schneller als Martin denkt.','Werbung · Club Diana. Einlass auch ohne Auto.','Werbung · Taxi Frei. Einmal sitzen bleiben.'],
+ ['Martin City News','Bergung am Kiosk läuft.','Mehr Kundschaft beim Markt.','Hafenarbeiter melden eine verspätete Fracht.','Regenfront über dem Stadtgebiet.','Ein neuer Sprung ist im Stuntbuch eingetragen.','Martin City News. Die Stadt im Viertelstundentakt.','Werbung · Pfotenbank. Heute schon geschnurrt?','Werbung · Bay Hotel. Logieren mit Aussicht auf Verkehr.','Werbung · Hofladen. Die Milch von hier.','Werbung · Die Börse sucht noch ihren Eröffnungsgong.'],
+ ['Katzenminze Club','Am Kiosk schnurrt ein Motor weniger.','Kurze Schlange am Markt. Lange Schlange am Fischstand.','Die Dosen verspäten sich am Pier.','Nasse Pfoten. Trockene Bässe.','Ein Katzensprung im grossen Stil.','Katzenminze Club. Vier Pfoten auf der Tanzfläche.','Werbung · Kartons nach Mass. Auf Wunsch mit Loch.','Werbung · Fischli. Jetzt mit mehr Fischli.','Werbung · Pfotenbund. Wir kratzen am Image.','Werbung · Nassfutter AG. Eine Dose geht noch.']
+);
+const stations=['Radio aus',...channels.map(v=>v[0])];
 const newsTypes=['breakdown','market','late','rain','sport','regular'];
 channels.forEach(([name,...copy],i)=>{
  const speaker='radio'+(i+1);
@@ -238,6 +245,10 @@ function headline(s,channel=1){
 function radio(s,channel,index){
  const m=memory(s),speaker='radio'+channel;
  let line;
+ const live=s.cityNews;
+ if(live&&live.until>s.time&&m.report!==live&&(channel===7||index%2===0)){
+   m.report=live;return {id:'live-'+live.until,trigger:'live',text:stations[channel]+' · '+live.text}
+ }
  if(s.wanted>=2&&index%2===0)line=next(s,'ted.radio');
  else if(index%2===1)line=next(s,speaker+'.advert');
  else{
@@ -250,7 +261,7 @@ function radio(s,channel,index){
  m.lastRadio=line.id;return line
 }
 function valid(s,trigger){
- return trigger==='radio'?s.wanted>=2:trigger==='advert'||topics(s).includes(trigger)
+ return trigger==='live'?s.cityNews?.until>s.time:trigger==='radio'?s.wanted>=2:trigger==='advert'||topics(s).includes(trigger)
 }
 function duration(text){return Math.min(7.4,Math.max(3.8,1.65+text.length/15))}
 function tick(game,dt){
@@ -320,5 +331,5 @@ function gameArea(s){
  if(MC.district)return MC.district(s.player);
  const p=s.player;return p.y>=1880?'Hafen':p.y>1120?'Werkhof':p.x>=1600?'Bahnhof':'Markt'
 }
-MC.Voices=Object.freeze({lines,groups,next,headline,radio,valid,tick,duration});
+MC.Voices=Object.freeze({stations,lines,groups,next,headline,radio,valid,tick,duration});
 })(typeof window==='undefined'?module.exports:window);

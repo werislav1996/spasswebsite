@@ -12,8 +12,11 @@
       checkpoints = 0,
       damageRuns = 0,
       surfaces = 0,
+      routes = 0,
       gain = 0,
       bosses = 0,
+      boosters = 0,
+      flights = 0,
       prizes = 0;
     function ok(condition, message) {
       check(condition, message);
@@ -248,6 +251,25 @@
       if (['Dosen', 'ZOOM'].includes(l.challenge[0])) styles.push(4);
       const runs = styles.map((style) => Z.drive(l, style)),
         main = runs[1];
+      for (const key of main.map.branch.options) {
+        const attempt = Z.drive(l, key),
+          b = attempt.map.branch;
+        routes++;
+        ok(
+          b.i + '' + b.j === key && b.active.every((r) => attempt.trace.visited.has(r)),
+          'connected branch ' + l.name + ' ' + key,
+        );
+        ok(
+          attempt.map.items.every((o) => !o.branchRail?.locked || (!o.gone && !o.fired)),
+          'inactive branch isolated ' + l.name + ' ' + key,
+        );
+        ok(
+          attempt.trace.checks.length === attempt.map.checks.length &&
+            attempt.trace.checks.every((o, i) => o === attempt.map.checks[i]),
+          'junction checkpoints ' + l.name + ' ' + key,
+        );
+        runs.push(attempt);
+      }
       attempts += runs.length;
       ok(
         runs.every((m) => m.done && m.check && m.p.x >= m.map.goal && !m.stats.respawns),
@@ -339,6 +361,29 @@
           'unreachable ' + l.name + ' ' + o.kind + ' ' + o.x,
         );
       prizes += all.length;
+      const actionRuns = [Z.drive(l, 6), Z.drive(l, 7)];
+      attempts += actionRuns.length;
+      ok(
+        actionRuns.every((m) => m.done && !m.stats.respawns),
+        'roll and star routes ' + l.name,
+      );
+      const approaches = [...runs, ...actionRuns];
+      for (const item of main.map.items) {
+        if (item.kind === 'booster') {
+          ok(
+            approaches.some((m) => m.map.items[item.id].fired > 0),
+            'unreached booster ' + l.name + ' ' + item.x,
+          );
+          boosters++;
+        }
+        if (item.kind === 'star' && main.map.items[item.id - 1]?.group !== item.group) {
+          ok(
+            approaches.some((m) => m.map.items[item.id].group.hits === 3),
+            'missed star line ' + l.name + ' ' + item.x,
+          );
+          flights++;
+        }
+      }
       // Match equivalent rails by build order across independently built races.
       // A shelf that is only flown over does not count as visited.
       const visited = new Set();
@@ -347,7 +392,7 @@
           if (run.trace.visited.has(r)) visited.add(i);
         });
       }
-      runs.forEach(countSurfaces);
+      approaches.forEach(countSurfaces);
       for (const inputs of Z.detours) {
         if (visited.size === main.map.rails.length) break;
         const detour = Z.drive(l, inputs);
@@ -383,7 +428,10 @@
     return {
       levels: Z.levels.length,
       attempts,
+      routes,
       bosses,
+      boosters,
+      flights,
       loops,
       prizes,
       checkpoints,

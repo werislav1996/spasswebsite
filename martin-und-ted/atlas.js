@@ -179,8 +179,15 @@
     ['Gleitrucksack', 'Leertaste halten', 'Halte beim Fallen den Schirm auf.', 5],
     ['Ted solo', 'T', 'Absteigen und durch die Katzenklappe laufen. T wechselt.', 7],
     ['Martin solo', 'T, dann E / F', 'Als Martin eine Kiste tragen und mit F werfen. G ruft Ted.', 7],
+    ['Fischli-Wurf', 'J', 'Ziele mit der Laufrichtung. Die Hosentasche füllt sich von selbst.', 1],
+    [
+      'Zusammen schieben',
+      'E halten + laufen',
+      'Drückt als Duo den Block entlang der Schiene zur Pfote.',
+      1,
+    ],
   ]
-  const specials = [2, 4, 5, 6, 7, 8, 9, 10, 11]
+  const specials = [2, 4, 5, 6, 7, 8, 9, 10, 11, 12]
   const trials = [
     'Übungsplatz',
     'Stampfe auf die rote Apfelplatte.',
@@ -194,20 +201,23 @@
   ]
   const hints = [
     '',
-    'Weiche dem Traktor aus. Wirble nach dem Ansturm an sein Heck!',
-    'Spring über die Kanonenkugeln. Stampfe beim Nachladen am Kapitän!',
-    'Warte den Schneering ab. Sprinte mit X in den Schneemann!',
-    'Sein Eisstrahl folgt dir. Triff die offene Tür mit einem Doppelsprung und F!',
-    'Spring über die Feuerwelle. Gleite über den Drachen und wirble!',
-    'Nur im Karton übersieht dich die Statue. Schleiche beim Blinzeln an sie heran!',
-    'Wirf die Kiste als Martin solo auf den abgekühlten Roboter.',
-    'Geringe Schwerkraft! Stampfe von oben auf den König, wenn der Sternenregen endet.',
+    'Hinter den gelben Ballen stellen. Wenn er stecken bleibt, mit F wirbeln!',
+    'Aufs goldene Floss springen, dann an Bord beim Admiral stampfen!',
+    'Den Schneekugeln ausweichen. Beim Schleudern mit X in die Lawine!',
+    'Weg vom blauen Frostfeld! Beide Heizplatten berühren, dann Doppelsprung und F.',
+    'Von den Inseln zum Drachen gleiten und F drücken. Die dunklen Inseln sinken!',
+    'Mit R das Siegel finden. Im Karton darüber und dann zur Statue schleichen!',
+    'Seitlich aus der Presse laufen. Zweimal T, Kiste mit E holen, mit F auf den Bot werfen!',
+    'Bei leichter Schwerkraft hochspringen und im schweren Feld auf den König stampfen!',
   ]
   const intro = [
     ['Martin', 'Sonntag. Ein Burger, eine Bank und ausnahmsweise mal …'],
     ['Ted', 'DIE DOSE! Meine goldene Futterdose ist weg!'],
     ['Martin', 'Da liegt ein Zettel. „Folgt den Pfoten zum verlassenen Freizeitpark.“'],
-    ['Diana', 'TEDLAND hat eine neue Herrscherin! Wer seine Dose will, muss an meinen acht Wächtern vorbei.'],
+    [
+      'Diana',
+      'TEDLAND hat eine neue Herrscherin! Wer seine Dose will, muss an meinen acht Wächtern vorbei.',
+    ],
     ['Lara', 'Mein Fundbüro ist offen. Für eine kleine Gegenleistung, versteht sich.'],
     ['Martin', 'Ich packe den Rucksack. Nimm nur das Wichtigste mit.'],
     ['Ted', 'Mich.'],

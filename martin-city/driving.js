@@ -16,9 +16,10 @@ const profiles=[
  [3.20, 605,11], // Bus
  [1.24, 960,18]  // Patrouille
 ].map(([mass,brake,grip])=>Object.freeze({mass,brake,grip}));
+const luxury=Object.freeze({mass:1.95,brake:819,grip:17});
 const bike=Object.freeze({mass:.52,brake:1120,grip:23});
 function profile(spec){
- return spec.bike?bike:profiles[spec.family??spec.id??spec.type]||profiles[1]
+ return spec.body==='luxury'?luxury:spec.bike?bike:profiles[spec.family??spec.id??spec.type]||profiles[1]
 }
 function reset(c){
  c.speed=0;c.course=c.angle;c.slip=0;c.slide=0;c.contacts=[];
@@ -43,6 +44,7 @@ function damage(game,c,amount,side='front'){
  }
  if(c.directed)game.nightImpact?.(c,amount,side);
  c.health=Math.max(0,c.health-amount);
+ if(amount>=12||c.health<54)c.glass=side;
  fragments(s,c,side,amount);
  if(c.health>0)return;
  (s.wrecks||(s.wrecks=[])).push({id:c.id,revision:c.revision||0,x:c.x,y:c.y,angle:c.angle,type:c.type,color:c.color,at:s.time,cold:amount<10});

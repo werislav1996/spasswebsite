@@ -2,7 +2,7 @@
 (() => {
   const lines = {
     start: [
-      'Ihr habt den falschen Kater geweckt.',
+      'Ihr habt mein Nassfutter geklaut. Das war euer letzter Fehler.',
       'Ich wollte eigentlich nur frühstücken.',
       'Wer hat den Wecker auf Invasion gestellt?',
       'General Ted meldet sich widerwillig zum Dienst.',
@@ -66,6 +66,7 @@
       'Hat jemand meinen Einkaufswagen gesehen?',
     ],
     combo: [
+      'Noch jemand Trockenfutter?',
       'So viele und kein einziger Dosenöffner.',
       'Ich habe einen Termin beim Tierarzt. Macht schnell.',
       'Das Schnurren kommt vom Lauf.',
@@ -128,6 +129,7 @@
       'Warum höre ich plötzlich Gitarren?',
     ],
     victory: [
+      'Martin, ich glaube, deine Versicherung zahlt das nicht.',
       'Der Chef ist im Feierabend.',
       'Grösse ist überbewertet.',
       'Ich habe gewonnen. Wo ist mein Leckerli?',
@@ -138,6 +140,7 @@
       'So. Jetzt aber Mittag.',
     ],
     clear: [
+      'Das war erst die Vorspeise.',
       'Funkstille. Herrlich.',
       'Die Luft ist rein. Der Boden weniger.',
       'Martin, mach den nächsten Weg frei.',
@@ -171,7 +174,10 @@
     g.say = (kind, force = false) => {
       if (!force && g.time < next) return;
       const group = lines[kind];
-      g.radio('ted', group[Math.floor(g.rand() * group.length)]);
+      const recent = g.log.slice(-7);
+      const fresh = group.filter((s) => !recent.some((l) => l.text === s));
+      const options = fresh.length ? fresh : group;
+      g.radio('ted', options[Math.floor(g.rand() * options.length)]);
     };
     g.dialogue = () => {
       g.radio(...replies[(g.id * 2 + g.area + g.round) % replies.length]);

@@ -16,6 +16,8 @@
     ArrowRight: 'right',
     KeyD: 'right',
     Space: 'jump',
+    ArrowUp: 'jump',
+    KeyW: 'jump',
     KeyS: 'down',
     ArrowDown: 'down',
     ShiftLeft: 'dash',
@@ -68,7 +70,9 @@
   let until = 0,
     messageUntil = 0,
     nextLine = 0,
-    dialogBack;
+    dialogBack,
+    previews = [],
+    previewAt = -1;
   const counters = {};
   function setup() {
     sound.setMusic(save.music);
@@ -87,7 +91,7 @@
     W = innerWidth;
     H = innerHeight;
     // Keep the playfield on a consistent arcade pixel grid, with crisp DOM type.
-    const d = Math.min(devicePixelRatio || 1, 1.5, 864 / W, 960 / H);
+    const d = Math.min(devicePixelRatio || 1, 1.5, 1024 / W, 960 / H);
     canvas.width = Math.round(W * d);
     canvas.height = Math.round(H * d);
     b.c.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
@@ -101,6 +105,8 @@
   }
   function screen(s) {
     state = s;
+    previews = [];
+    previewAt = -1;
     stageTime = 0;
     release();
     clock.rest = 0;
@@ -123,9 +129,50 @@
     dialogBack = returnTo;
     $('dialog').classList.toggle('compact', title === 'Pause');
     $('dialog').innerHTML = '<h1 id="heading">' + title + '</h1>' + content;
+    previews = [...$('dialog').querySelectorAll('canvas[data-ted]')].map((el) => ({
+      b: Z.brush(el.getContext('2d')),
+      pose: el.dataset.ted,
+      skin: Number(el.dataset.skin ?? save.skin),
+    }));
+    preview(0);
     for (const [id, fn] of Object.entries(handlers)) $(id).onclick = fn;
     $('dialog').scrollTop = 0;
     $('dialog').querySelector('button:not(:disabled)')?.focus({ preventScroll: true });
+  }
+  const miniature = (pose, skin = save.skin) =>
+    '<canvas width="240" height="136" aria-hidden="true" data-ted="' +
+    pose +
+    '" data-skin="' +
+    skin +
+    '"></canvas>';
+  function preview(t) {
+    if (!previews.length || t < previewAt) return;
+    previewAt = t + (save.reduced ? 0.5 : 1 / 24);
+    for (const { b, pose, skin } of previews) {
+      const active = pose === 'coat' && skin === save.skin;
+      const now = save.reduced ? 0 : t;
+      const phase = now % 6.5;
+      const running = active && phase > 2 && phase < 4;
+      b.c.clearRect(0, 0, 240, 136);
+      Z.ted(
+        b,
+        {
+          x: 134,
+          y: 124,
+          rail: true,
+          face: 1,
+          angle: 0,
+          v: running ? 510 : 0,
+          steps: running ? (phase - 2) * 510 : 0,
+          idle: active && phase >= 4 ? 3.54 + phase - 4 : 0,
+          finish: pose === 'prize',
+        },
+        pose === 'prize' ? now + 1.2 : now,
+        save.outfit ? 1.85 : 2.06,
+        skin,
+        { outfit: save.outfit },
+      );
+    }
   }
   function options(returnTo) {
     const fields = {
@@ -138,9 +185,11 @@
     };
     dialog(
       'Steuerung & Optionen',
-      '<p>A / D oder Pfeiltasten zum Laufen. Leertaste zum Springen, für hohe Sprünge halten. S oder ↓ zum Rollen. Shift für Dash, E für Zoomies, Esc für Pause.</p>' +
+      '<p>A / D oder Pfeiltasten zum Laufen. Leertaste, W oder ↑ zum Springen, für hohe Sprünge halten. S oder ↓ zum Rollen. Shift für Dash, E für Zoomies, Esc für Pause.</p>' +
         '<p>Für einen Sprint im Stand ducken und Sprung halten. Zum Start loslassen. An der Leine Sprung halten und zum Absprung lösen.</p>' +
-        '<p>An der Gabelung mit Dash nach oben, im Lauf zum Katapult oder mit einer Rolle ins Versteck. Ein Goldfischli schützt vor einem Treffer und öffnet den Bonustunnel. Ein Looping ohne Patzer öffnet ihn ebenfalls.</p>' +
+        '<p>Über türkise Pfeile laufen, über goldene rollen. Für einen Sternflug alle drei Sterne in einem Sprung treffen. Das gibt 750 Extrapunkte und füllt die Zoomies-Anzeige schneller.</p>' +
+        '<p>An den beiden Wegweisern mit Sprung nach oben oder Rolle nach unten abbiegen. Ohne Eingabe bleibt Ted auf dem aktuellen Weg. Für die nächste Wahl erneut drücken.</p>' +
+        '<p>An der Tempoweiche mit Dash nach oben, im Lauf zum Katapult oder mit einer Rolle ins Versteck. Ein Goldfischli schützt vor einem Treffer und öffnet den Bonustunnel. Ein Looping ohne Patzer öffnet ihn ebenfalls.</p>' +
         '<p>Gamepad mit Steuerkreuz oder Stick, A für Sprung, B für Rolle, X für Dash, Y für Zoomies und Start für Pause.</p>' +
         Object.entries(fields)
           .map(
@@ -169,7 +218,13 @@
     return Z.levels.filter((l) => l.id % 4 === 3 && l.id <= save.unlocked);
   }
   function closet() {
-    const handlers = { back: home };
+    function change(d) {
+      save.outfit = (save.outfit + Z.outfits.length + d) % Z.outfits.length;
+      persist();
+      closet();
+      $(d > 0 ? 'nextOutfit' : 'prevOutfit').focus({ preventScroll: true });
+    }
+    const handlers = { back: home, prevOutfit: () => change(-1), nextOutfit: () => change(1) };
     const rows = Z.wardrobe(save).map(([name, open, goal], i) => {
       handlers['skin' + i] = () => {
         save.skin = i;
@@ -181,25 +236,23 @@
         i +
         '" ' +
         (open ? '' : 'disabled') +
-        '><canvas width="128" height="72" aria-hidden="true"></canvas><span>' +
+        '>' +
+        miniature('coat', i) +
+        '<span>' +
         name +
         '<small>' +
         (i === save.skin ? 'Aktiv' : open ? 'Auswählen' : goal) +
         '</small></span></button>'
       );
     });
-    dialog('Teds Fell', rows.join('') + btn('back', 'Hauptmenü'), handlers);
-    $('dialog')
-      .querySelectorAll('canvas')
-      .forEach((el, i) =>
-        Z.ted(
-          Z.brush(el.getContext('2d')),
-          { x: 68, y: 61, angle: 0, v: 0, steps: 0, idle: 0, rail: true, face: 1 },
-          1,
-          1.1,
-          i,
-        ),
-      );
+    const accessories =
+      '<div class="accessories">' +
+      '<button id="prevOutfit" aria-label="Voriges Kostüm">◀</button>' +
+      '<b aria-live="polite">' +
+      Z.outfits[save.outfit] +
+      '</b>' +
+      '<button id="nextOutfit" aria-label="Nächstes Kostüm">▶</button></div>';
+    dialog('Teds Fell', accessories + rows.join('') + btn('back', 'Hauptmenü'), handlers);
   }
   function modes() {
     const count = unlockedBosses().length;
@@ -266,6 +319,7 @@
         '" style="--alt:' +
         [29, 53, 36, 62, 48, 25, 43, 65][i] +
         '%">' +
+        (i === world ? miniature('map') : '') +
         (i + 1) +
         '</button>'
       );
@@ -291,12 +345,17 @@
         : (mode === 'damage'
             ? francs(e?.damage || 0) + ' / ' + digits(l.damageGoal)
             : (e?.[mode] ? clockText(e[mode]) : 'Keine Zeit') +
+              (e?.momentum?.[mode] ? ' · Vor dem Ausbau ' + clockText(e.momentum[mode]) : '') +
               (e?.classic?.[mode] ? ' · Früher ' + clockText(e.classic[mode]) : '')) +
           ((mode === 'damage' ? e?.chaosMedal : e?.medal)
             ? ' · ' + Z.medals[mode === 'damage' ? e.chaosMedal : e.medal]
             : '') +
           (e?.photo ? ' · Foto' : '') +
-          (e?.yarn ? ' · Wolle' : '');
+          (e?.yarn ? ' · Wolle' : '') +
+          ' · Wege ' +
+          (e?.routes?.length || 0) +
+          '/' +
+          Z.routeKeys(l.id).length;
       content +=
         '<button id="go' +
         l.id +
@@ -346,6 +405,10 @@
         '</p><p>' +
         challenge(l, mode) +
         '</p>' +
+        (id === 1
+          ? '<p>Nach dem Wandlauf kommt der Couchtisch. Tippe auf den goldenen Pfeilen auf Rollen. Ted bleibt bis zur anderen Seite eingerollt.</p>'
+          : '') +
+        '<p>Am Wegweiser mit Sprung nach oben oder mit Rolle nach unten abbiegen. Ohne Eingabe bleibt Ted auf seiner Spur. Am zweiten Schild kannst du erneut wechseln.</p>' +
         '<p class="hint">' +
         Z.shortcuts[l.world] +
         ' · Dash für oben, Rolle fürs Versteck</p>' +
@@ -364,8 +427,15 @@
     until = m.time + duration;
   }
   function event(name, data, race) {
-    sound.cue(name);
+    sound.cue(name, data);
     const { p, time } = race;
+    if (name === 'land' && !save.reduced) fx.land(p, data);
+    if (name === 'boost') {
+      fx.burst(p.x, p.y - 6, save.reduced ? 2 : 10, data.roll ? Z.gold : Z.mint);
+      if (time >= until) notice(data.roll ? 'Rollbooster!' : 'Booster!', 0.56);
+    }
+    if (name === 'star') fx.burst(data.x, data.y, save.reduced ? 2 : 8, '#ff93fd');
+    if (name === 'flight') notice('Sternflug!  +750', 0.85);
     if (
       [
         'fish',
@@ -384,10 +454,10 @@
       ].includes(name)
     )
       fx.burst(
-        p.x,
-        p.y - 24,
+        name === 'fish' && data ? data.x : p.x,
+        name === 'fish' && data ? data.y : p.y - 24,
         save.reduced ? 2 : name === 'fish' ? 4 : 16,
-        name === 'hurt' ? Z.red : name === 'zoom' ? Z.mint : Z.gold,
+        name === 'hurt' ? Z.red : name === 'zoom' || name === 'fish' ? Z.mint : Z.gold,
       );
     if (name === 'impact') {
       fx.burst(data.x, data.y, 22, Z.gold);
@@ -395,6 +465,7 @@
     }
     if (name === 'reset') {
       cam = {};
+      fx = new Z.Effects();
       notice(data + ' · Neustart', 1.65);
     }
     if (name === 'damage') notice(data.label + '  +' + francs(data.value), 0.85);
@@ -409,7 +480,7 @@
     if (name === 'y') notice('Wollknäuel!');
     if (name === 'n') notice('Katzenminze!');
     if (name === 'escape') notice('Entwischt!');
-    if (name === 'bump') notice(data.kind === 'gate' ? 'Rollen · S' : 'Dash · Shift');
+    if (name === 'bump' && data.kind !== 'gate') notice('Dash oder Sprung');
     if (name === 'M' && race.letters.every(Boolean)) notice('Z O O M !');
     if (name === 'finish') {
       finishResult = Z.result(storage, save, race);
@@ -417,7 +488,8 @@
       screen('finish');
       sound.pause(false);
     }
-    const key = name === 'damage' ? data.name : name;
+    const key =
+      name === 'damage' ? data.name : name === 'bounce' && p.ignore?.kind === 'branch' ? 'launch' : name;
     const lines = Z.lines[key];
     if (lines && save.voices && time >= nextLine && (!race.boss || race.boss.won)) {
       const n = counters[key] ?? (race.level.id + 1) % lines.length;
@@ -438,7 +510,10 @@
     const l = id === -1 ? Z.training : Z.levels[id];
     const level = mode === 'rush' ? { ...l, score: 'B90 ! boss' } : l;
     m = new Z.Race(level, mode, event);
+    if (m.map.table) Z.panorama(m.map.table.name);
+    for (const scene of m.map.branch?.scenes || []) Z.panorama(scene.name);
     m.skin = save.skin;
+    m.outfit = save.outfit;
     cam = {};
     fx = new Z.Effects();
     ghost = mode === 'time' ? Z.ghost(storage, save, id) : null;
@@ -481,6 +556,9 @@
         '</h2><p>' +
         challenge(m.level, m.mode) +
         '</p>' +
+        (m.map.branch
+          ? '<p>Abzweigungen · Sprung nach oben, Rolle nach unten. Für die nächste Abzweigung die Taste erneut drücken.</p>'
+          : '') +
         btn('resume', 'Weiter', true) +
         btn('retry', 'Neu starten') +
         btn('config', 'Steuerung & Optionen') +
@@ -497,10 +575,14 @@
       .join(' · ');
     return (
       '<div class="receipt">' +
+      miniature('prize') +
       item('Streckenzeit', clockText(seconds)) +
+      (race.map?.branch ? item('Dein Weg', Z.branchName(race.map.branch)) : '') +
       item('Gesammelte Fischli', fish + ' · ' + gold + ' Gold') +
       item('Höchsttempo', Math.round(peak / 10) + ' km/h') +
       item('Punkte', digits(points)) +
+      (race.stats?.boosts ? item('Booster', race.stats.boosts) : '') +
+      (race.stats?.stars ? item('Sterne · Sternflüge', race.stats.stars + ' · ' + race.stats.flights) : '') +
       item('Sachschaden', francs(damage)) +
       item('Martin informiert', damage ? 'Ja' : 'Nein') +
       '</div>' +
@@ -516,7 +598,7 @@
     return '<h2 class="medal">' + medal + (r.clean ? ' · Fehlerfrei +5’000' : '') + '</h2>';
   }
   function credits() {
-    const entries = save.entries.filter((e) => e?.campaign || e?.classic?.campaign);
+    const entries = save.entries.filter((e) => e?.campaign || e?.momentum?.campaign || e?.classic?.campaign);
     dialog(
       '03:24 Uhr',
       '<h2>Sieben ganz normale Minuten im Leben eines Katers.</h2>' +
@@ -578,9 +660,11 @@
             (m.photo ? ' · Foto' : '') +
             (m.yarn ? ' · Wolle' : '') +
             '</p>') +
+        '<div class="row results">' +
         (advance ? btn('next', 'Nächstes Level', true) : '') +
         (mode !== 'rush' ? btn('retry', 'Noch einmal') : '') +
-        btn('back', 'Hauptmenü'),
+        btn('back', 'Hauptmenü') +
+        '</div>',
       {
         back: home,
         ...(advance ? { next: () => brief(id + 1, mode) } : {}),
@@ -603,8 +687,9 @@
     label('peak', 'Max ' + Math.round(m.peak / 10) + ' km/h');
     label('score', digits(m.points) + ' Pkt.');
     label('cost', francs(m.damage) + (m.mode === 'damage' ? ' / ' + digits(m.level.damageGoal) : ''));
-    $('introCard').hidden = m.time > 1.85;
-    $('introCard').style.opacity = save.reduced ? 1 : Z.clamp((1.85 - m.time) * 3, 0, 1);
+    const introEnd = map.sections[0]?.action || map.sections[0]?.type === 'Y' ? 1.08 : 1.85;
+    $('introCard').hidden = m.time > introEnd;
+    $('introCard').style.opacity = save.reduced ? 1 : Z.clamp((introEnd - m.time) * 3, 0, 1);
     $('introCard').style.marginLeft = save.reduced ? '0' : -60 * Math.max(0, 1 - 4 * m.time) ** 2 + 'vw';
     label('cans', 'Dose ' + m.cans);
     label('letters', m.letters.map((v, i) => (v ? 'ZOOM'[i] : '·')).join(''));
@@ -620,9 +705,34 @@
           : 'Zoomies ' + Math.floor(m.meter) + '%',
     );
     document.querySelector('[data-key=zoom]').classList.toggle('ready', m.meter >= 100);
-    $('speech').hidden = m.time >= messageUntil || !save.voices || m.time < 1.85 || (boss && !boss.won);
+    // At the crown Ted crosses the area normally occupied by the messages.
+    const inLoop = p.rail?.kind === 'loop';
+    $('notice').hidden = inLoop;
+    $('speech').hidden =
+      inLoop ||
+      map.branch?.choosing ||
+      m.time >= messageUntil ||
+      !save.voices ||
+      m.time < 1.85 ||
+      (boss && !boss.won);
     if (m.time > until) label('notice', '');
     const active = boss && !boss.won;
+    const gate =
+      !active &&
+      !p.passage &&
+      map.boxes.some((o) => o.kind === 'gate' && p.x < o.x && o.x - p.x < Math.max(660, p.vx * 1.1));
+    const roll = document.querySelector('[data-key=down]');
+    const fork = map.branch?.choosing ? map.branch.prompt : '';
+    roll.classList.toggle('prompt', gate || fork.includes('↓'));
+    document.querySelector('[data-key=jump]').classList.toggle('prompt', fork.includes('↑'));
+    $('boss').classList.toggle('junction', !!fork);
+    const hint = !gate
+      ? ''
+      : save.touch || coarse.matches
+        ? 'Roll halten!'
+        : previousPad.right || previousPad.down
+          ? 'B halten · Rollen'
+          : 'S oder ↓ halten · Rollen';
     label(
       'boss',
       active
@@ -633,7 +743,7 @@
               : [0, 1, 3, 6].includes(m.level.world)
                 ? Math.round((p.x - m.bossPose().front) / 10) + ' m'
                 : (m.level.world === 7 ? boss.damage : boss.count) + ' / 3')
-        : '',
+        : hint || (!inLoop && map.branch?.prompt) || '',
     );
   }
   function poll() {
@@ -690,7 +800,9 @@
     const gp = poll();
     stageTime += dt;
     if (state === 'home') {
-      Z.titleRun(titleBrush, stageTime, save.skin, save.reduced);
+      Z.titleRun(titleBrush, stageTime, save.skin, save.reduced, save.outfit);
+    } else if (state === 'menu') {
+      preview(stageTime);
     } else if (state === 'intro' || state === 'ending') {
       const end = state === 'ending';
       if (!end) {
@@ -700,7 +812,7 @@
           filmBeat = beat;
         }
       }
-      Z.film(b, W, H, stageTime, end, save.skin, save.reduced);
+      Z.film(b, W, H, stageTime, end, save.skin, save.reduced, save.outfit);
       if (stageTime > (end ? 7.3 : 5.95)) skip();
     } else if (state === 'play' || state === 'finish') {
       if (state === 'play') {

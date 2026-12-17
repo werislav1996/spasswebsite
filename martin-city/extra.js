@@ -21,7 +21,8 @@ root.installMartinExtras=function(MC){
  fleet.forEach(([name,family,body,color,x,y,max,turn,acc,len,w],i)=>{
    models.push({id:i+9,name,family,body,color,x,y,max,turn,acc,len,w,bike:body==='bike',seats:i===0?1:2})
  });
- const rooms={market:'Martins Burger',noodle:'Nudelbar',garage:'Laras Garage',shop:'Kiosk 24',loft:'Martin Lofts',club:'Dianas Club'};
+ const rooms={market:'Martins Burger',noodle:'Nudelbar',garage:'Laras Garage',shop:'Kiosk 24',loft:'Martin Lofts',club:'Dianas Club',
+   office:'Börse 24',fuel:'Tankstelle',hotel:'Bay Hotel',police:'Teds Wache',shelter:'Spital',factory:'Nassfutter AG',cats:'Pfotenbund',villa:'Villa Seerose',depot:'Lager 8',taxi:'Taxizentrale',ally:'Lager 7'};
  const services={
    taxi:{name:'Taxizentrale',types:[3,17,25,32],route:['station','club'],pay:580,task:['Hol den Fahrgast ab','Bring den Gast zum Club']},
    fire:{name:'Feuerwehr',types:[15],route:['market','ally','dock'],pay:960,task:['Wasser am Markt fassen','Brandstelle sichern','Am Hafenwerk abmelden']},
@@ -69,7 +70,7 @@ root.installMartinExtras=function(MC){
    const s=game.s;
    s.edition=2;s.assets??={cars:[],homes:[],secrets:[],jumps:[],best:{},wardrobe:[]};
    s.wrecks=[];s.outro=0;s.stunt=null;s.player.stumble=0;
-   s.radio=Math.max(0,Math.min(4,s.radio||0));
+   s.radio=Math.max(0,Math.min(MC.Voices.stations.length-1,Number.isInteger(s.radio)?s.radio:1));
    for(const m of models.slice(9)){
      if(s.cars.some(c=>c.id==='fleet-'+m.id))continue;
      const radius=m.bike?13:m.len>=90?31:26;
@@ -198,7 +199,8 @@ root.installMartinExtras=function(MC){
    }
    const duration=Math.ceil(s.time-a.started);
    s.assets.best[a.id]=Math.min(duration,s.assets.best[a.id]??Infinity);
-   const payout=job.pay+(a.id==='taxi'&&s.assets.homes.includes('club')?150:0);
+   if(a.id==='taxi')MC.Career.taxiRide(s);
+   const payout=job.pay+(a.id==='taxi'&&s.assets.cityLife.rep[1]>=3?150:0)+(a.id==='taxi'&&s.assets.homes.includes('club')?150:0);
    (s.assets.runs??={})[a.id]=(s.assets.runs[a.id]||0)+1;
    if(load)s.cars=s.cars.filter(v=>v!==load);
    s.cash+=payout;s.stats.jobs++;s.contract=null;s.passenger=null;
@@ -264,7 +266,10 @@ root.installMartinExtras=function(MC){
    if(game.s.oldTown)return;
    const s=game.s,p=s.player;
    if(MC.Life.shelter(s,p)?.[4]==='Laras Garage'&&(!p.inCar||game.currentCar().speed<38))return 'garage';
-   return Object.keys(rooms).find(id=>distance(p,loc(id))<100&&(!p.inCar||id==='garage'&&game.currentCar().speed<38))
+   if(p.inCar)return distance(p,loc('garage'))<100&&game.currentCar().speed<38?'garage':undefined;
+   let nearest,range=100;
+   for(const id in rooms){const d=distance(p,loc(id));if(d<range){range=d;nearest=id}}
+   return nearest
  }
  function carAt(game){
    return game.currentCar()||game.s.cars.find(v=>v.active&&v.owned&&v.type!==8&&distance(v,loc('garage'))<125)
@@ -277,13 +282,19 @@ root.installMartinExtras=function(MC){
    const state=game.snapshot(),result=offer.apply(state);
    if(result)return result;
    state.cash-=offer.cost;
+   if(!MC.Career.valid(state))return 'Besitzdaten ungültig. Keine Änderung vorgenommen.';
    if(!write(state))return 'Speichern fehlgeschlagen. Dein Guthaben bleibt unverändert.';
    const before=s.cash;
+   const bought=state.assets.homes.find(id=>!s.assets.homes.includes(id));
+   if(bought)MC.Life.news(s,'Handwechsel bei «'+MC.Career.byId(bought).name+'». Martin übernimmt, Ted prüft die Bücher.');
    s.cash=state.cash;s.assets=state.assets;s.outfit=state.outfit;s.health=state.health;s.armor=state.armor;
    if(s.trace&&state.trace){s.trace=state.trace;s.heat=state.heat}
    for(const v of state.cars){
      const existing=s.cars.find(c=>c.id===v.id);
-     if(existing)Object.assign(existing,v);else s.cars.push(v)
+     if(existing){
+       for(const key of ['plate','glass','disabledUntil'])if(!Object.hasOwn(v,key))delete existing[key];
+       Object.assign(existing,v)
+     }else s.cars.push(v)
    }
    if(!s.freePlay)game.checkpoint=JSON.parse(JSON.stringify(state));
    game.emit('payout');game.msg(offer.label+' · '+(s.cash>before?'+':'')+(s.cash-before)+' CHF');return ''
@@ -296,7 +307,7 @@ root.installMartinExtras=function(MC){
      if(base){
        const car=d=>d.cars.find(c=>c.id===base.id);
        if(base.health<100)add('Reparatur',0,d=>{MC.Driving.repair(car(d))});
-       if(!base.tuned)add('Sportpaket · +10 % Antritt',600,d=>{car(d).tuned=true});
+       if(!base.tuned)add('Sportpaket · +10 % Antritt',a.cityLife.rep[2]>=3?360:600,d=>{car(d).tuned=true});
        for(const [label,color] of [['Seeblau','#387992'],['Zinnober','#ba4935'],['Honig','#d6a741']]){
          if(base.color!==color)add(label,180,d=>{
            car(d).color=color;
@@ -315,24 +326,25 @@ root.installMartinExtras=function(MC){
          const value=Math.round((carID.startsWith('private-')&&v.type!==9?940:280)*(.5+v.health/200))+(v.tuned?150:0);
          add(models[v.type].name+' verkaufen · +'+value+' CHF',0,d=>{
            const car=d.cars.find(c=>c.id===carID);
-           d.assets.cars=d.assets.cars.filter(id=>id!==carID);d.cash+=value;
+           d.assets.cars=d.assets.cars.filter(id=>id!==carID);d.cash+=value;delete car.plate;
            Object.assign(car,{active:false,owned:false,purchased:false,repair:carID.startsWith('private-')?0:15,sold:carID.startsWith('private-'),tuned:false})
          })
        }
        add(models[v.type].name+' abholen',0,d=>{
          const car=d.cars.find(c=>c.id===carID),slot=MC.Layout.spare(d,car,models[car.type].tail?car.id:null);
          if(!slot)return models[car.type].tail?'Gespann zu lang · räume zuerst den markierten Heimatplatz.':'Alle Stellplätze sind besetzt.';
-         MC.Driving.repair(car);MC.Layout.park(car,slot);Object.assign(car,{active:true,owned:true,traffic:false})
+         MC.Driving.repair(car);MC.Layout.park(car,slot);Object.assign(car,{active:true,owned:true,traffic:false,away:false})
        })
      }
-     for(const type of [9,11,12,19]){
+     for(const type of [9,11,12,19,33]){
        const key='private-'+type;
        if(s.cars.some(c=>c.id===key&&!c.sold))continue;
-       add(models[type].name+' kaufen',type===9?500:1500,d=>{
+       add(models[type].name+' kaufen',type===9?500:type===33?4400:1500,d=>{
          const original=d.cars.find(c=>c.type===type);
          const slot=MC.Layout.spare(d,{type});
          if(!slot)return 'Alle Stellplätze sind besetzt.';
-         const car={...original,id:key,active:true,owned:true,purchased:true,tuned:false,color:models[type].color,traffic:false};
+         const car={...original,id:key,active:true,owned:true,purchased:true,tuned:false,color:models[type].color,traffic:false,occupied:false,town:false,away:false};
+         delete car.plate;delete car.company;delete car.directed;delete car.locked;
          MC.Layout.park(car,slot);
          MC.Driving.repair(car);
          const sold=d.cars.find(c=>c.id===key);
@@ -342,12 +354,7 @@ root.installMartinExtras=function(MC){
      }
    }else if(id==='market'||id==='noodle'){
      const burger=id==='market';
-     if(s.health<100)add(burger?'Doppelter Martin · +35 Leben':'Dianas scharfe Suppe · +50 Leben',burger?32:45,d=>{d.health=Math.min(100,d.health+(burger?35:50))});
-     if(burger&&!a.homes.includes('burger'))add('Burgerfiliale kaufen',3200,d=>{d.assets.homes.push('burger');d.assets.cityLife.dividend=d.time});
-     if(burger&&a.homes.includes('burger')){
-       const days=Math.min(6,Math.floor((s.time-a.cityLife.dividend)/180));
-       if(days>0)add('Kasse leeren · +'+days*180+' CHF',0,d=>{d.cash+=days*180;d.assets.cityLife.dividend=d.time})
-     }
+     if(s.health<100)add(burger?'Doppelter Martin · +35 Leben':'Dianas scharfe Suppe · +50 Leben',Math.ceil((burger?32:45)*(a.cityLife.rep[0]>=3?.5:1)),d=>{d.health=Math.min(100,d.health+(burger?35:50))});
      add(burger?'Hausrezept · +10 Schutz':'Ingwertee · +10 Schutz',20,d=>{
        if(d.armor>=100)return 'Du hast schon den vollen Schutz.';
        d.armor=Math.min(100,d.armor+10)
@@ -359,9 +366,8 @@ root.installMartinExtras=function(MC){
          d.outfit=color;if(!d.assets.wardrobe.includes(color))d.assets.wardrobe.push(color)
        },color)
      }
-   }else if(!a.homes.includes(id)){
-     add(id==='loft'?'Wohnung kaufen':'Clubanteil kaufen',id==='loft'?1400:2400,d=>{d.assets.homes.push(id)})
-   }else if(id==='loft')add('Hier speichern',0,()=>{});
+   }
+   MC.Career.offers(game,id,add);
    return list
  }
  function draw(g,view,game){
@@ -371,8 +377,9 @@ root.installMartinExtras=function(MC){
    for(const id of Object.keys(rooms)){
      const q=loc(id);
      if(!view.visible(q.x,q.y,90)||target?.id===id)continue;
+     if(id==='cats'&&!s.assets.career.hideout)continue;
      const x=q.x+30,y=q.y-35;
-     g.fillStyle='#13201fe0';g.fillRect(x-13,y-13,26,26);g.fillStyle='#ebb975';g.fillRect(x-6,y-8,12,17);g.fillStyle='#282522';g.fillRect(x-4,y-6,8,15);g.fillStyle='#ffdc95';g.fillRect(x+1,y,2,2)
+     g.fillStyle='#13201fe0';g.fillRect(x-13,y-13,26,26);g.fillStyle=MC.Life.open(s,id)?'#ebb975':'#b55443';g.fillRect(x-6,y-8,12,17);g.fillStyle='#282522';g.fillRect(x-4,y-6,8,15);g.fillStyle='#ffdc95';g.fillRect(x+1,y,2,2)
    }
    secrets.forEach(([x,y],i)=>{
      if(!view.visible(x,y,30)||s.assets.secrets.includes(i))return;
@@ -402,7 +409,10 @@ root.installMartinExtras=function(MC){
    g.save();const {ox,oy,z}=canvas.mapFrame;g.translate(ox,oy);g.scale(z,z);g.textAlign='center';g.font='bold 64px Arial';
    const stamp=(x,y,col,icon)=>{g.fillStyle='#101d22';g.fillRect(x-34,y-42,68,70);g.fillStyle=col;g.fillText(icon,x,y+14)};
    for(const p of MC.Region.places)stamp(p.door.x,p.door.y,'#f9d77e','F');
-   for(const id of Object.keys(rooms)){const q=loc(id);stamp(q.x-35,q.y-15,'#f3c778','F')}
+   for(const id of Object.keys(rooms)){
+     if(id==='cats'&&!s.assets.career.hideout)continue;
+     const q=loc(id);stamp(q.x-35,q.y-15,MC.Life.open(s,id)?'#f3c778':'#db715e','F')
+   }
    ramps.forEach(([x,y],i)=>stamp(x,y,s.assets.jumps.includes(i)?'#97c5aa':'#ffd67e','»'));
    for(const v of s.cars)if(v.active&&!v.traffic&&[15,16,17,13].includes(v.type))stamp(v.x,v.y,'#b8e5f3',{15:'B',16:'S',17:'T',13:'L'}[v.type]);
    g.restore()

@@ -16,11 +16,45 @@
     archive: [],
     secrets: [],
     best: 0,
-    options: { volume: 0.65, music: true, look: 1, quality: 1, auto: false },
+    evidence: [],
+    links: [],
+    cleared: [],
+    options: { volume: 0.65, music: true, look: 1, quality: 1, auto: false, cinema: false },
   };
+  function readable(s) {
+    const st = s?.state;
+    return (
+      s?.version === 1 &&
+      Number.isInteger(s.index) &&
+      !!chapters[s.index] &&
+      levels[s.difficulty] &&
+      st?.p &&
+      Number.isFinite(st.p.x) &&
+      Number.isFinite(st.p.z) &&
+      Array.isArray(st.p.ammo) &&
+      Array.isArray(st.p.owned) &&
+      Array.isArray(st.stats?.found) &&
+      ['blocks', 'enemies', 'shots', 'marks', 'doorTimers'].every((k) => Array.isArray(st[k])) &&
+      Number.isInteger(st.phase) &&
+      st.phase >= 0 &&
+      st.phase <= 2
+    );
+  }
   try {
     const old = JSON.parse(localStorage.getItem(storeKey));
-    if (old?.options && Array.isArray(old.slots)) Object.assign(library, old);
+    if (old && Array.isArray(old.slots)) {
+      const options = { ...library.options, ...old.options };
+      Object.assign(library, old, { options });
+      for (const key of ['archive', 'secrets', 'links', 'cleared', 'evidence'])
+        if (!Array.isArray(library[key])) library[key] = [];
+      library.secrets = library.secrets.filter((i) => Number.isInteger(i) && chapters[i]);
+      for (const snap of library.slots)
+        if (readable(snap))
+          for (const note of snap.state.stats.notes || [])
+            if (!library.evidence.includes(note)) library.evidence.push(note);
+      for (const i of library.secrets)
+        if (!library.evidence.includes(i + '.3')) library.evidence.push(i + '.3');
+    }
   } catch {}
   const opts = library.options;
   let noticeTimer;
@@ -75,6 +109,7 @@
     document.querySelectorAll('.down').forEach((b) => b.classList.remove('down'));
   }
   function screen(to) {
+    if (['menu', 'end', 'comic'].includes(to)) audio.stopMessage();
     mode = to;
     clear();
     $('front').hidden = !!game || to === 'comic' || to === 'end';
@@ -104,12 +139,13 @@
     menu.replaceChildren();
     const actions = [
       ['Neues Spiel', () => difficulty(0)],
-      ['Fortsetzen', () => load(0), !library.slots[0]],
+      ['Fortsetzen', () => load(0), !readable(library.slots[0])],
       ['Kapitel', () => files(false)],
       ['Spielstände', slots],
       ['Fallakte', dossier],
       ['Comicarchiv', () => files(true)],
       ['Optionen', options],
+      ['Herausforderungen', challenges],
       ['Beenden', () => (location.href = '../index.html#spiele')],
     ];
     actions.forEach(([name, fn, disabled]) => {
@@ -168,17 +204,62 @@
     );
     parent.append(div);
   }
-  function difficulty(start, timed = false) {
+  function challenges() {
+    const node = dialog('Herausforderungen', home, 'Sonderakten / Ein Lauf ab der Wohnung');
+    const modes = [
+      [
+        'Zeitmodus',
+        'time',
+        library.finished,
+        'Alle Akte abschliessen',
+        library.best ? 'Bestzeit ' + duration(library.best) : 'Die Uhr läuft während des Spiels.',
+      ],
+      [
+        'Doppelter Einsatz',
+        'twins',
+        library.links.length > 0,
+        'Ein Spurenpaar verbinden',
+        'Nur die Pistole und ihr Zwilling.',
+      ],
+      [
+        'Schwarzer Kaffee',
+        'dry',
+        library.secrets.length >= 3,
+        'Drei Geheimnisse finden',
+        'Keine Heilung, auch nicht an Kontrollpunkten.',
+      ],
+    ];
+    for (const [name, id, open, need, description] of modes) {
+      node.insertAdjacentHTML(
+        'beforeend',
+        '<h3>' +
+          name +
+          '</h3><p>' +
+          (open ? description : 'Gesperrt · ' + need) +
+          (library.cleared.includes(id) ? ' · Geschafft' : '') +
+          '</p>',
+      );
+      tools(node, [
+        [
+          open ? 'Schwierigkeit wählen' : 'Gesperrt',
+          () => difficulty(0, id === 'time', id),
+          'primary',
+          !open,
+        ],
+      ]);
+    }
+  }
+  function difficulty(start, timed = false, challenge = '') {
     const node = dialog(
       timed ? 'Zeitmodus' : 'Schwierigkeit',
-      start ? () => record(start) : home,
+      challenge ? challenges : start ? () => record(start) : home,
       'Akt ' + ['I', 'II', 'III'][start >> 2] + ' / ' + chapters[start].act,
     );
     list(
       node,
       levels.map((name, i) => [
         name,
-        () => begin(start, i, { timed }),
+        () => begin(start, i, { timed, challenge }),
         ['Mehr Luft zum Zielen', 'Klassische Kampagne', 'Wenig Zeit für Fehler', 'Jeder Treffer zählt'][i],
       ]),
     );
@@ -190,9 +271,46 @@
           : 'Ein neuer Lauf ersetzt den automatischen Spielstand. Manuelle Spielstände bleiben erhalten.') +
         '</p>',
     );
-    if (!start && library.finished && !timed) tools(node, [['Zeitmodus', () => difficulty(0, true)]]);
+    if (!challenge && !start && library.finished && !timed)
+      tools(node, [['Zeitmodus', () => difficulty(0, true)]]);
+  }
+  // Three new triptychs. Each shot layers an existing painted background,
+  // an original cast cutout and a drawn exhibit. No network assets.
+  function insert(ch, j) {
+    const [who] = Pain.interludes[ch][j];
+    const prop =
+      j === 0
+        ? '<circle r="26" fill="none" stroke="currentColor" stroke-width="3"/><path d="M-2-21H2V0H-2ZM-2 0L-16 7L-14 11L2 2Z"/><circle r="3"/>'
+        : j === 1
+          ? '<path d="M-26-28H14L26-16V30H-26Z"/><path stroke="#22191a" stroke-width="4" d="M-18-13H8M-18-4H18M-18 5H16M-18 14H5"/>'
+          : ch === 0
+            ? '<path d="M-8 0H8L11 8 5 18Q-5 22-11 10Z"/><ellipse cx="-19" cy="-3" rx="6" ry="10"/><ellipse cx="-7" cy="-13" rx="6" ry="10"/><ellipse cx="8" cy="-13" rx="6" ry="10"/><ellipse cx="19" cy="-2" rx="6" ry="10"/>'
+            : ch === 6
+              ? '<ellipse cy="-21" rx="28" ry="9"/><path d="M-28-17Q0-3 28-17V18Q0 35-28 18Z"/><path fill="#22191a" d="M-28-3h56V8h-56z"/>'
+              : '<path d="M-26-28H14L26-16V30H-26Z"/><path stroke="#22191a" stroke-width="4" d="M-18-13H8M-18-4H18M-18 5H16M-18 14H5"/>';
+    return (
+      '<div class="insert shot' +
+      j +
+      '">' +
+      photo(ch, 2 - j) +
+      '<div class="portrait ' +
+      who +
+      '"><img src="../assets/cast/' +
+      who +
+      '.webp" alt="' +
+      who +
+      '"/></div>' +
+      '<svg viewBox="-42 -42 84 84" class="exhibit" fill="currentColor"><circle r="38" fill="#171317" stroke="currentColor" stroke-width="2"/>' +
+      prop +
+      '</svg><span class="slate">ZH &nbsp; / &nbsp; ' +
+      chapters[ch].time +
+      ' &nbsp; &nbsp; ' +
+      ['A', 'B', 'C'][j] +
+      '</span></div>'
+    );
   }
   function photo(ch, frame = 0) {
+    if (ch !== 12 && frame >= 3) return insert(ch, frame - 3);
     const i = ch === 12 ? frame : ch * 3 + frame;
     const sheet = ch === 12 ? 5 : Math.floor(i / 9) + 1;
     const x = i % 3,
@@ -274,7 +392,7 @@
     const m = g.map,
       p = g.p;
     const bounds = m.blocks
-      .filter((b) => !b.gone && b.clue === undefined && b.parent === undefined)
+      .filter((b) => !b.gone && !b.overhead && (b.clue === undefined || b.style) && b.parent === undefined)
       .map(
         (b) =>
           '<rect x="' +
@@ -286,16 +404,35 @@
           '" height="' +
           b.d +
           '" fill="' +
-          (b.unlocked ? '#769576' : b.kind === 'wall' ? '#171b21' : '#736c60') +
+          (b.unlocked ? '#769576' : b.style ? '#8e342b' : b.kind === 'wall' ? '#171b21' : '#736c60') +
           '"/>',
       )
       .join('');
-    const clue = m.items[g.phase];
+    const clue = g.target;
+    const leads = m.items
+      .filter((b) => b.clue >= 4 && !g.has(b.clue))
+      .map((b) => '<circle cx="' + b.x + '" cy="' + b.z + '" r=".72" fill="#32678a"/>')
+      .join('');
     return (
       '<svg class="plan" role="img" aria-label="Lageplan mit Martin und dem nächsten Hinweis" viewBox="' +
       [-m.w - 1, -m.l - 1, m.w * 2 + 2, m.l + 4].join(' ') +
       '">' +
       bounds +
+      m.zones
+        .map(
+          ({ name, left, right, start, end }) =>
+            '<text text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="' +
+            Math.min(0.83, ((right - left) * 1.75) / name.length) +
+            '" fill="#fff0cd" stroke="#211b17" stroke-width=".14" paint-order="stroke" x="' +
+            (left + right) / 2 +
+            '" y="' +
+            -(start + end) / 2 +
+            '">' +
+            name +
+            '</text>',
+        )
+        .join('') +
+      leads +
       '<circle cx="' +
       clue.x +
       '" cy="' +
@@ -308,42 +445,150 @@
       ') rotate(' +
       (p.yaw * 180) / Math.PI +
       ')"/></svg>' +
-      '<div class="note"><span style="color:#034281">▲ Martin</span> &nbsp; <span style="color:#a02020">○ Hinweis</span></div>'
+      '<div class="note"><span style="color:#034281">▲ Martin</span> &nbsp; <span style="color:#a02020">○ Ziel</span> · ● Spur</div>'
     );
   }
+  // Evidence keys are stable chapter/item pairs. Only authored strings reach
+  // the page, never free text from the save or the browser's archive.
+  function evidenceBoard(node, i, live) {
+    const c = chapters[i],
+      entries = live ? game.stats.notes : library.evidence;
+    const indices = c.cards.map((_, n) => n).filter((n) => entries.includes(i + '.' + n));
+    let selected = null;
+    const el = document.createElement('div');
+    el.className = 'evidence';
+    node.append(el);
+    function draw(message = '') {
+      const solved = live ? game.linked : library.links.includes(i);
+      el.innerHTML =
+        '<div class="kicker">Martins Ermittlungsboard &nbsp; / &nbsp; ' +
+        c.place +
+        '</div>' +
+        '<div class="deduction" role="status"></div><div class="pins"></div>';
+      const hint = el.querySelector('.deduction'),
+        cards = el.querySelector('.pins');
+      hint.textContent =
+        message ||
+        (solved
+          ? c.lead.reveal
+          : !indices.length
+            ? 'Noch keine Spur gesichert.'
+            : live
+              ? 'Zwei passende Belege anklicken. Blaue Punkte markieren weitere Spuren.'
+              : 'Noch kein Zusammenhang belegt.');
+      for (const n of indices) {
+        const paired = solved && (n === 4 || n === c.lead.pair);
+        const card = button(
+          '<small>' +
+            pad(i + 1) +
+            ' / ' +
+            String.fromCharCode(65 + n) +
+            '</small><b>' +
+            c.cards[n] +
+            '</b><span>' +
+            spoken(c.notes[n]) +
+            '</span>',
+          () => {
+            if (!live || solved) return;
+            if (selected === n) {
+              selected = null;
+              draw();
+              return;
+            }
+            if (selected === null) {
+              selected = n;
+              draw('Jetzt das passende Gegenstück wählen.');
+              return;
+            }
+            const ok = game.compare(selected, n);
+            selected = null;
+            if (ok) {
+              dossier();
+              document.querySelector('.evidence').scrollIntoView({ block: 'nearest' });
+            } else draw('Keine Verbindung. Ich brauchte eine zweite Quelle.');
+          },
+          'pin' + (selected === n ? ' chosen' : '') + (paired ? ' linked' : ''),
+        );
+        if (!live || solved) {
+          card.tabIndex = -1;
+          card.setAttribute('aria-disabled', 'true');
+          card.onclick = null;
+        } else card.setAttribute('aria-pressed', String(selected === n));
+        cards.append(card);
+      }
+    }
+    draw();
+  }
+  function archive() {
+    const node = dialog('Ermittlungsarchiv', dossier, 'Gesicherte Belege / Alle Läufe');
+    if (!library.evidence.length) node.innerHTML = '<p>In der Wohnung liegt die erste Spur.</p>';
+    chapters.forEach((c, i) => {
+      if (c.cards.some((_, n) => library.evidence.includes(i + '.' + n))) evidenceBoard(node, i, false);
+    });
+  }
+  function arsenal() {
+    const node = dialog('Manteltaschen', dossier, 'Ausrüstung / Waffe wählen');
+    node.className = 'arsenal';
+    for (const id of game.p.owned) {
+      const w = guns[id],
+        a = game.p.ammo[id];
+      node.append(
+        button(
+          icon(id) +
+            '<span>' +
+            w.name +
+            '</span><small>' +
+            (w.melee ? 'Nahkampf' : a.join(' / ')) +
+            (w.scope ? ' · ' + w.scope + '×' : '') +
+            '</small>',
+          () => {
+            game.equip(id);
+            resume();
+          },
+          game.p.gun === id ? 'current' : '',
+        ),
+      );
+    }
+  }
   function dossier() {
-    const snap = library.slots[0],
-      i = game?.index ?? snap?.index ?? 0,
+    const snap = readable(library.slots[0]) ? library.slots[0] : null;
+    const i = game?.index ?? snap?.index ?? 0,
       c = chapters[i],
       state = game || snap?.state;
     const node = dialog('Fallakte', game ? resume : home, 'Beweisstück ' + pad(i + 1) + '  /  ' + c.title);
-    const objective = game?.objective || c.goals[state?.phase || 0];
+    let objective = game?.objective || c.goals[state?.phase || 0];
+    if (!game && snap) {
+      try {
+        objective = new Game(snap.index, snap.difficulty, () => {}, {}, snap).objective;
+      } catch {}
+    }
     node.innerHTML =
       '<div class="record"><div class="file">' +
-      photo(i, 2) +
-      '<div class="note">Tatort · ' +
-      c.place +
-      ' / ' +
-      c.time +
-      '</div></div><div><div class="kicker">Nächster Schritt</div><h3>' +
+      (game
+        ? sketch(game)
+        : photo(i, 2) + '<div class="note">Tatort · ' + c.place + ' / ' + c.time + '</div>') +
+      '</div><div><div class="kicker">Nächster Schritt</div><h3>' +
       objective +
       '</h3><p>' +
-      spoken(c.lines[2 + (state?.phase || 0)]) +
-      '</p><p>Hinweise tragen einen weissen Lichtpunkt. Die rot beschrifteten Türen führen weiter. Goldene Punkte markieren Geheimnisse.</p><p>' +
+      (game?.linked
+        ? c.lead.reveal
+        : 'Weiss markiert das Ziel, Blau eine Spur und Gold ein Geheimnis. Die grüne Tür ist freigegeben.') +
+      '</p><p>' +
       library.secrets.length +
       ' / 12 Fundstücke · ' +
-      (library.secrets.map((k) => chapters[k].secret).join(', ') ||
-        'Ab drei Funden pro Lauf wartet eine besondere Waffe.') +
-      '</p></div></div>' +
-      stats(state?.stats) +
-      (library.best ? '<p>Bestzeit · ' + duration(library.best) + '</p>' : '');
-    if (game) {
-      node.querySelector('.file').innerHTML = sketch(game);
-      tools(node, [
-        ['Weiter', resume, 'primary'],
-        ['Steuerung', () => help(dossier)],
-      ]);
-    }
+      library.links.length +
+      ' / 12 Verbindungen</p><div id="fileTools"></div></div></div>';
+    const actions = [
+      ['Ermittlungsarchiv', archive],
+      ['Steuerung', () => help(dossier)],
+    ];
+    if (game) actions.unshift(['Weiter', resume, 'primary'], ['Waffen', arsenal]);
+    tools($('fileTools'), actions);
+    if (game) evidenceBoard(node, i, true);
+    node.insertAdjacentHTML(
+      'beforeend',
+      stats(state?.stats) + (library.best ? '<p>Bestzeit · ' + duration(library.best) + '</p>' : ''),
+    );
   }
   function save(slot = 0) {
     if (!game || game.p.hp <= 0) return;
@@ -352,8 +597,12 @@
   }
   function load(slot) {
     const snap = library.slots[slot];
-    if (!snap || snap.version !== 1 || !chapters[snap.index]) return toast('Spielstand nicht lesbar');
-    launch(new Game(snap.index, snap.difficulty, event, {}, JSON.parse(JSON.stringify(snap))));
+    if (!readable(snap)) return toast('Spielstand nicht lesbar');
+    try {
+      launch(new Game(snap.index, snap.difficulty, event, {}, snap));
+    } catch {
+      toast('Spielstand beschädigt · andere Plätze bleiben erhalten');
+    }
   }
   function slots() {
     const node = dialog('Spielstände');
@@ -366,7 +615,11 @@
         '<span>' +
         (i ? 'Platz ' + i : 'Kontrollpunkt') +
         '<br><small>' +
-        (snap ? chapters[snap.index].title + ' · ' + new Date(snap.date).toLocaleString('de-CH') : 'Frei') +
+        (readable(snap)
+          ? chapters[snap.index].title + ' · ' + new Date(snap.date).toLocaleString('de-CH')
+          : snap
+            ? 'Nicht lesbar'
+            : 'Frei') +
         '</small></span>';
       if (game && i)
         row.append(
@@ -375,14 +628,14 @@
             slots();
           }),
         );
-      row.append(button('Laden', () => load(i), '', !snap));
+      row.append(button('Laden', () => load(i), '', !readable(snap)));
       node.append(row);
     }
   }
   function help(ret = options) {
     const node = dialog('Steuerung', ret);
     node.innerHTML =
-      '<div class="record"><div><h3>Bewegung</h3><p>WASD bewegen · Umschalt sprinten · Alt gehen · C ducken · Q Schulter wechseln · V halten für den Blick zurück</p><p>Maus zielen · Linksklick feuern · Rechts halten für Zeitlupe · R nachladen · Mausrad oder Zahlen zum Wechseln</p><p>E untersuchen · F heilen · Tab Fallakte · Esc Pause</p></div><div><h3>Shootdodge</h3><p>Leertaste und Richtung zum Sprung. Halte die Feuertaste auch im Flug und beim Rutschen. Bewegung oder Leertaste zum Aufstehen. Geduckt rollst du.</p><p>Auf dem Touchscreen links laufen und rechts wischen. Die Uhr verlangsamt die Zeit. Treffer laden sie wieder auf.</p></div></div>';
+      '<div class="record"><div><h3>Bewegung</h3><p>WASD bewegen · Umschalt sprinten · Alt gehen · C ducken · Q Schulter wechseln · V halten für den Blick zurück</p><p>Maus zielen · Linksklick feuern · Rechts halten für Zeitlupe · R nachladen · Mausrad oder Zahlen zum Wechseln</p><p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte und Spuren vergleichen · Esc Pause</p></div><div><h3>Shootdodge</h3><p>Leertaste und Richtung zum Sprung. Halte die Feuertaste auch im Flug und beim Rutschen. Bewegung oder Leertaste zum Aufstehen. Geduckt rollst du.</p><p>Auf dem Touchscreen links laufen und rechts wischen. Die Uhr verlangsamt die Zeit. Treffer laden sie wieder auf.</p></div></div>';
   }
   function options() {
     const node = dialog('Optionen');
@@ -392,12 +645,14 @@
       ['quality', 'Bildauflösung', 0.5, 1],
       ['music', 'Musik'],
       ['auto', 'Comic automatisch abspielen'],
+      ['cinema', 'Filmische Kamera beim letzten Gegner' + (reduce ? ' · reduzierte Bewegung aktiv' : '')],
     ]) {
       const label = document.createElement('label');
       label.className = 'setting';
       label.textContent = name;
       const el = document.createElement('input');
       el.type = max ? 'range' : 'checkbox';
+      if (key === 'cinema' && reduce) el.disabled = true;
       if (max) {
         el.min = min;
         el.max = max;
@@ -406,6 +661,7 @@
       } else el.checked = opts[key];
       el.oninput = () => {
         opts[key] = max ? +el.value : el.checked;
+        if (key === 'cinema' && game) game.cameraEnabled = opts.cinema && !reduce;
         if (key === 'quality') view?.resize(opts.quality);
         persist();
       };
@@ -438,7 +694,10 @@
     screen('comic');
     let n = 0,
       auto = opts.auto;
-    const lines = i === 12 ? ending : chapters[i].lines.slice(0, 3);
+    const lines =
+      i === 12
+        ? ending
+        : chapters[i].lines.slice(0, 3).concat((Pain.interludes[i] || []).map(([, line]) => line));
     const skip = () => {
       if (mode === 'comic') {
         autoAt = 0;
@@ -466,6 +725,7 @@
         pad(lines.length) +
         '</small></div>';
       const row = c.querySelector('.folio');
+      row.classList.toggle('triptych', i !== 12 && start > 0);
       for (let j = 0; j < 3; j++) {
         const frame = start + j,
           [a, b] = lines[frame].split('|'),
@@ -525,8 +785,11 @@
   }
   function launch(g) {
     try {
+      audio.stopMessage();
       view ??= new View($('world'));
       view.resize(opts.quality);
+      g.cameraEnabled = opts.cinema && !reduce;
+      g.reduce = reduce;
       view.load(g);
       game = g;
       view.draw(game, 0);
@@ -546,6 +809,11 @@
     ammoCache = '';
     if (!g.elapsed) {
       save();
+      if (g.index === 0)
+        event(
+          'hint',
+          mobile ? 'Zum Kühlschrank · Hand' : 'WASD zum Kühlschrank · E untersuchen · Tab Fallakte',
+        );
       if (g.index === 1)
         event(
           'hint',
@@ -558,6 +826,12 @@
     switch (type) {
       case 'sound':
         audio.effect(value);
+        break;
+      case 'message':
+        audio.message(value);
+        // Keep the matching subtitle on top of ambient guard chatter.
+        $('line').innerHTML = spoken(lineQueue.pop());
+        lineUntil = now + ((Pain.messages[value]?.length || 64000) * 0.75) / 8000;
         break;
       case 'bang':
         audio.shot(value, d);
@@ -574,6 +848,14 @@
         break;
       case 'hit':
         hitUntil = now + 0.14;
+        break;
+      case 'evidence':
+        if (!library.evidence.includes(value)) library.evidence.push(value);
+        persist();
+        break;
+      case 'link':
+        if (!library.links.includes(value)) library.links.push(value);
+        persist();
         break;
       case 'secret':
         if (!library.secrets.includes(value)) library.secrets.push(value);
@@ -595,22 +877,38 @@
         break;
       case 'checkpoint':
         save();
-        event('hint', 'Kontrollpunkt · ' + game.objective);
+        if (now >= hintUntil || chapterMsg.startsWith('WASD'))
+          event('hint', 'Kontrollpunkt · ' + game.objective);
         break;
       case 'dead': {
         const node = dialog('Montag gewinnt', home, chapters[game.index].title);
         node.innerHTML = stats(game.stats);
         tools(node, [
           ['Kontrollpunkt laden', () => load(0), 'primary'],
-          ['Kapitel neu starten', () => begin(game.index, game.difficulty, { timed: game.timed })],
+          [
+            'Kapitel neu starten',
+            () =>
+              begin(game.index, game.difficulty, {
+                stats: game.initialStats,
+                timed: game.timed,
+                challenge: game.challenge,
+              }),
+          ],
           ['Hauptmenü', home],
         ]);
         break;
       }
       case 'next':
-        if (game.index < 11) begin(game.index + 1, game.difficulty, { stats: game.stats, timed: game.timed });
+        if (game.index < 11)
+          begin(game.index + 1, game.difficulty, {
+            stats: game.stats,
+            timed: game.timed,
+            challenge: game.challenge,
+          });
         else {
           library.finished = true;
+          const id = game.challenge || (game.timed ? 'time' : '');
+          if (id && !library.cleared.includes(id)) library.cleared.push(id);
           if (game.timed) library.best = Math.min(library.best || Infinity, game.stats.time);
           unlock(12);
           comic(12, credits);
@@ -632,6 +930,20 @@
     'M0 13H33V8H59V13H80V17H100V21H72V25H59V40H35V25H28L22 36H13L17 23L0 27Z',
     'M1 14H25V9H87V28H45V36H30V28H22L14 40H5L11 23H1Z',
     'M3 15H33Q45 -7 65 15H89V19H31V23H89V28H60Q47 46 33 28H24L18 41H7L13 24H3Z',
+    'M9 38L17 37L55 20Q96 10 91 4Q85 -2 48 15L14 32L8 32Z',
+    'M9 31L83 6L94 9L88 16L13 40Z',
+    'M6 8H84L90 18L46 21L39 28H29L24 42H8L15 21H6Z',
+    'M2 4H65L68 13H30L20 30H8L13 13H2ZM34 18H96V28H65L58 43H45L50 28H34Z',
+    'M3 12H87V17H99V22H68V26H53A14 14 0 1 1 29 23L21 34H6Z',
+    'M1 14H36V9H62V14H78V19H96V22H62L65 38H54L49 23H32L25 37H13L21 23H1Z',
+    'M2 14L24 17L35 12H80V17H99V22H65L69 40H54L48 24H33L27 37H16L22 23L2 29Z',
+    'M2 15H33V6H65V13H75V18H99V21H64V25H52V37H38V24H29L22 38H12L17 25L2 32Z',
+    'M2 19H27L31 8H90V28H43L37 38H26L29 28L2 33Z',
+    'M30 13L52 3L72 13V33L52 43L30 33ZM34 14L52 23L69 14L52 7Z',
+    'M53 1Q79 19 65 36T34 34Q24 21 42 9L43 23Q54 15 53 1Z',
+    'M2 14H33Q34 7 43 7L45 2H49L51 7Q59 8 60 14H96V21H38V23H96V30H35L25 41H12L19 29H2Z',
+    'M7 7H74L88 14V19H46L38 23H30L24 39H10L17 19H7ZM59 3H73V7H59Z',
+    'M5 14H32V3H55V14H85V29H29L21 42H9L15 28H5ZM89 11H98V32H89Z',
   ];
   const icon = (i, sel = false) =>
     '<svg viewBox="0 0 100 46" class="' +
@@ -649,9 +961,15 @@
       near = g.nearest;
     $('hp').textContent = Math.ceil(p.hp);
     $('health').setAttribute('height', (92 * p.hp) / 100);
-    $('med').textContent = '✚ ' + p.med;
+    $('med').textContent = g.challenge === 'dry' ? '×' : '✚ ' + p.med;
+    $('scope').hidden = !p.focus || g.inspect;
+    $('scope').classList.toggle('prism', w.id === 17);
+    $('hud').classList.toggle('cinematic', !!g.footage);
+    $('hud').classList.toggle('slow', g.scale < 1);
+    for (const el of document.querySelectorAll('[data-act=focus]')) el.hidden = !w.scope;
     $('watch').style.setProperty('--energy', p.energy + '%');
-    $('cross').hidden = g.inspect;
+    $('belt').hidden = p.focus || !!g.footage;
+    $('cross').hidden = g.inspect || !!g.footage || p.focus;
     $('red').style.opacity = p.hurt * 2;
     $('direction').style.opacity = p.hurt * 4;
     $('direction').style.transform = 'translate(-50%,-50%) rotate(' + ((p.attacker || 0) - p.yaw) + 'rad)';
@@ -665,30 +983,51 @@
         '<small>' +
         w.name +
         '</small></div><div><strong>' +
-        (p.reload ? '··' : a[0]) +
-        '</strong> / ' +
-        a[1] +
+        (w.melee ? '∞' : p.reload ? '··' : a[0]) +
+        '</strong>' +
+        (w.melee ? '' : ' / ' + a[1]) +
         '</div>';
-      $('belt').innerHTML = now < beltUntil ? p.owned.map((i) => icon(i, i === p.gun)).join('') : '';
+      const centre = p.owned.indexOf(p.gun);
+      const belt =
+        p.owned.length <= 7
+          ? p.owned
+          : Array.from(
+              { length: 7 },
+              (_, i) => p.owned[(centre - 3 + i + p.owned.length) % p.owned.length],
+            );
+      $('belt').innerHTML = now < beltUntil ? belt.map((i) => icon(i, i === p.gun)).join('') : '';
     }
     $('chapter').innerHTML =
       now < titleUntil
         ? '<span>Akt ' + ['I', 'II', 'III'][g.index >> 2] + ' · ' + c.time + '</span><b>' + c.title + '</b>'
         : '';
+    const hand = mobile ? 'Hand' : '[E]';
+    if (near && chapterMsg.startsWith('WASD')) hintUntil = 0;
     $('hint').textContent =
-      g.inspect || p.pose === 'fly'
+      g.inspect || p.pose === 'fly' || g.footage
         ? ''
-        : now < hintUntil
-          ? chapterMsg
-          : g.phase === 2 && g.map.event === 'lift' && Pain.dist(p, g.map.items[1]) < 2.56
-            ? (mobile ? 'Hand' : '[E]') + ' Aufzug nehmen'
-            : near
-              ? (mobile ? 'Hand' : '[E]') + '  ' + (near.clue === 3 ? c.secret : g.objective)
-              : !g.phase && now < titleUntil + 3
-                ? c.goals[0] + '  ·  ' + (mobile ? 'Hand' : 'E')
-                : p.pose === 'prone'
-                  ? 'Bewegen zum Aufstehen'
+        : g.progress.waiting
+          ? g.objective
+          : now < hintUntil
+            ? chapterMsg
+            : near && !g.arriving
+              ? hand + '  ' + g.actionName(near)
+              : p.pose === 'prone'
+                ? 'Bewegen zum Aufstehen'
+                : w.scope && !p.focus && now < beltUntil
+                  ? mobile
+                    ? 'Optik'
+                    : 'X · Optik'
                   : '';
+    const watch = g.progress.watch;
+    $('status').textContent =
+      g.inspect || g.footage
+        ? ''
+        : watch > 0 && !g.progress.observed
+          ? 'Aufnahme · ' + Math.floor(50 * watch) + ' %'
+          : now > titleUntil && !g.ending
+            ? g.objective
+            : '';
     $('clock').textContent = g.timed ? duration(g.stats.time) : '';
     if (now >= lineUntil) {
       const line = lineQueue.shift();
@@ -703,6 +1042,7 @@
       forward: has('KeyW') - has('KeyS') - stick.y,
       run: keys.has('ShiftLeft') || stick.y < -0.89,
       walk: keys.has('AltLeft'),
+      tap: tapFire,
       fire: held.fire || tapFire || keys.has('Enter'),
       slow: held.slow || keys.has('KeyT'),
     };
@@ -715,7 +1055,9 @@
     if (a === 'reload') game.reload();
     if (a === 'use') game.use();
     if (a === 'heal') game.heal();
-    if (a === 'duck') p.duck = !p.duck;
+    if (a === 'focus' && guns[p.gun].scope) p.focus = !p.focus;
+    if (a === 'arsenal') arsenal();
+    if (a === 'duck' && p.pose === 'walk') p.duck = !p.duck;
     if (a === 'shoulder') p.shoulder *= -1;
     if (a === 'case') dossier();
     if (a === 'pause') pause();
@@ -723,7 +1065,8 @@
   function look(x, y) {
     if (!game || mode !== 'play') return;
     const p = game.p,
-      rate = opts.look * (mobile ? 0.005 : 0.0024);
+      rate = (opts.look * (mobile ? 0.005 : 0.0024)) / (p.focus ? guns[p.gun].scope || 1 : 1);
+    if (x || y) game.footage = null;
     p.yaw += x * rate;
     p.pitch = clamp(p.pitch - y * rate, -1.13, 0.95);
   }
@@ -734,6 +1077,8 @@
     KeyF: 'heal',
     KeyC: 'duck',
     KeyQ: 'shoulder',
+    KeyX: 'focus',
+    KeyB: 'arsenal',
     Tab: 'case',
     Escape: 'pause',
   };
@@ -821,6 +1166,7 @@
     heal: '✚',
     pause: 'Ⅱ',
     case: 'Akte',
+    focus: 'Optik',
   })) {
     const b = document.createElement('button');
     b.dataset.act = id;
@@ -906,8 +1252,13 @@
     if (mode === 'play') {
       const p = game.p;
       game.inspect = keys.has('KeyV') && !held.fire && !keys.has('Enter');
-      p.yaw += (+keys.has('ArrowRight') - +keys.has('ArrowLeft')) * dt * 1.86;
-      p.pitch = clamp(p.pitch + (+keys.has('ArrowUp') - +keys.has('ArrowDown')) * dt * 1.32, -1.13, 0.95);
+      const aimDt = dt / (p.focus ? guns[p.gun].scope || 1 : 1);
+      p.yaw += (+keys.has('ArrowRight') - +keys.has('ArrowLeft')) * aimDt * 1.86;
+      p.pitch = clamp(
+        p.pitch + (+keys.has('ArrowUp') - +keys.has('ArrowDown')) * aimDt * 1.32,
+        -1.13,
+        0.95,
+      );
       game.step(dt, input());
       tapFire = false;
       if (mode === 'play') {

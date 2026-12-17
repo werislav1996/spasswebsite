@@ -2,6 +2,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {MC}=require('../martin-city/game'),g=new MC.Game(),s=g.start(true);
+s.streetClock.seed=Number(process.argv[2]||0); // repeatable incident mix
 const route=[[400,1120],[1200,1120],[2000,1120],[2800,1120],[2800,1880],[2000,1880],[1200,1880],
  [400,1880],[400,1120],[400,360],[1200,360],[2000,360],[2800,360],[2800,1120],[2000,1120],[2000,1880],[1200,1880],[1200,1120]];
 const v=s.cars.find(v=>v.id==='park-2');v.owned=true;
@@ -41,4 +42,5 @@ for(let n=0;n<36000;n++){
 console.table(events);
 console.log({seconds:Math.round(s.time),waypoints:k,secondsStopped:maxStuck/60,maxWalker,longest,shots,wanted:s.wanted,health:v.health,
  temporaryCars:s.cars.filter(c=>c.directed==='street').length});
+assert.ok(maxWalker<60||longest.resumed,'pedestrian did not resume');
 assert.ok(k>60&&maxStuck<180);assert.equal(s.wanted,0);
