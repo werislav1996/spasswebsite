@@ -177,3 +177,28 @@ nav>:is(a,button):is(:hover,:focus-visible){color:#fff586;background:linear-grad
  #touch{right:50%;transform:translateX(50%)}#play button{min-height:35px;font-size:14px;padding:0 9px}
 }
 @media(prefers-reduced-motion:reduce){#mast h1,#sheet .count,#outside>*,#start{animation:none}#storm{display:none}}
+
+#sheet[data-panel=arsenal]{width:min(880px,96vw);border-color:#ffa444}
+.locker{display:grid;grid-template-columns:1.35fr 1fr;gap:clamp(14px,3vw,34px)}
+#sample{margin:10px 0;border-block:1px solid #dfa65580;position:relative}
+#sample canvas{position:relative;width:100%;height:auto;display:block}
+#sample:after{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(#1111 0 1px,transparent 1px 4px)}
+.loadout h3{font:italic clamp(28px,4vw,44px)/1 Block;margin:.18em 0;color:#ffda72;text-transform:uppercase}
+.loadout p{margin:9px 0 14px}
+.loadout .goal{color:#ffcc88;border-top:1px solid #fbb45966;padding-top:12px}
+#sheet .weapons button{font-size:clamp(15px,1.7vw,21px)}
+#sheet .weapons .chosen{background:linear-gradient(95deg,#843021,#37191f);color:#ffe987;border-left:3px solid #ffbd5c}
+#sheet .weapons .known small{color:#7effd1}
+@media(orientation:landscape){nav>*{font-size:clamp(11px,min(1.66vw,3.4vh),36px);padding-inline:.45vw}}
+@media(orientation:portrait){
+  nav a{grid-column:1/-1}
+  nav>*{padding-block:clamp(6px,1vh,14px)}
+}
+@media(max-width:665px){
+  .locker{grid-template-columns:1fr}
+  .weapons{display:grid;grid-template-columns:1fr 1fr;gap:2px}
+  #sheet .weapons button{padding:6px;font-size:15px;gap:4px}
+  #sheet .weapons button:before{display:none}
+  #sheet .weapons small{font-size:13px}
+  #sample canvas{max-height:22vh;object-fit:contain;background:#0a1116}
+}

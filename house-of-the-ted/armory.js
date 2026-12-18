@@ -111,7 +111,7 @@ House.armory = function(world){
     tube(arm,accent,0,0,.114,10.87,10.1,.021);
     tube(arm,0x414647,0,0,.161,10.6,9.9,.045,0,0,0,1);
     for(let j=0;j<4;j++)tube(arm,0x1b282f,0,0,.23+j*.047,10.68,9.81,.021,.016,0,0,1);
-    return {index,arm,wrist:group(palm,side*3.74,-3.55,4.49)};
+    return {palm,index,arm,wrist:group(palm,side*3.74,-3.55,4.49)};
   }
   function gripFrame(root,side){
     box(root,black,0,-6.62,.87,3.61,10.8,5.17,-.26);
@@ -312,9 +312,50 @@ House.armory = function(world){
     }
     r.support=support(root,-17,-4.12,side);
   }
-  function build(id,side,player){
+  function kit(r){
+    const {id,root}=r,trim=House.mods[id].trim;
+    if(id<=1){
+      const length=id?17:19;
+      for(const s of [-1,1]){
+        box(r.slide,trim,1.98*s,1.63,-6,.57,.61,16);
+        box(r.slide,blue,1.91*s,2.04,-2,.55,.5,5);
+        for(let j=0;j<4;j++)box(r.slide,black,2*s,1.83,-7-j*1.7,.59,.61,.8);
+      }
+      tube(root,iron,0,.31,-length-1.23,4.13,4.13,3.53);
+      for(let j=0;j<3;j++)tube(root,j===1?trim:black,0,.31,-length-j*1.07,4.36,4.36,.52);
+      r.tip.position.z-=3.07;
+    }else if(id===2){
+      tube(root,iron,0,.72,-47,5.21,5.21,9);
+      ribs(root,trim,-44,.72,5.34,5.34,5,1.34);
+      for(const s of [-1,1])box(r.pump,trim,3.14*s,-3.1,-28,.72,1.14,11.7);
+      r.tip.position.z=-51.5;
+    }else if(id===3){
+      tube(r.mag,blue,0,-9.2,0,11.93,11.93,6.3);
+      tube(r.mag,trim,0,-9.2,3.25,10.67,10.67,.43);
+      tube(r.mag,black,0,-9.2,3.57,8.04,8.04,.75);
+      box(root,trim,0,2.32,4.8,5.25,.59,1.87);
+      for(const s of [-1,1])box(root,trim,s*2.61,1.62,-8,.59,.59,17.8);
+    }else if(id===4){
+      tube(r.drum,trim,0,0,-2.53,9.32,9.32,.72);
+      for(const s of [-1,1]){
+        box(root,black,s*2.22,1.18,-19,1.15,2.64,16.19);
+        box(root,trim,s*2.53,1.8,-19,.81,.88,15.82);
+      }
+      ribs(root,trim,-10,4.66,2.12,.34,6,2.39);
+    }else{
+      for(const [i,rail] of r.rails.entries()){
+        const s=i?1:-1;
+        tube(rail,black,s*2.36,1.17,-3,3.44,3.44,19);
+        for(let j=0;j<6;j++)tube(rail,trim,s*2.36,1.17,5-j*2.9,4.06,4.06,1.08);
+        light(rail,trim,s*2.36,1.17,6.72,2.56,2.56,.62);
+        box(rail,trim,0,4.24,9.8,3.04,.61,2.86);
+      }
+      if(id===6)for(const s of [-1,1])bore(r.slide,s*5.2,-.61,-22,-37,3.91,copper);
+    }
+  }
+  function build(id,side,player,variant=false){
     const root=new T.Group(),r={root,side,id,...hand(root,side,player?0xff4c29:0x2ba6c6)};
-    gripFrame(root,side);
+    r.variant=variant;gripFrame(root,side);
     if(id<2)pistol(r,id===1);
     if(id===2)pumpGun(r);
     if(id===3)smg(r);
@@ -324,6 +365,7 @@ House.armory = function(world){
       if(!r.support)r.support=support(root,2,-34,side);
       r.rest=r.support.parent.position.clone();
     }
+    if(variant)kit(r);
     finish();
     if(r.support)r.sleeve=r.arm.clone();
     return r;

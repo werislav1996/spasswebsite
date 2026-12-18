@@ -6,7 +6,7 @@
    try{return JSON.parse(localStorage.getItem('house.ted.'+name))??fallback;}catch{return fallback;}
  }
  function save(name,data){try{localStorage.setItem('house.ted.'+name,JSON.stringify(data));return true;}catch{return false;}}
- const options={level:1,sound:true,voice:true,retro:false,weapon:true,campaign:false,edge:false,calm,...read('options',{})};
+ const options={level:1,sound:true,voice:true,announcer:true,retro:false,weapon:true,campaign:false,edge:false,calm,...read('options',{})};
  if(!House.difficulties[options.level])options.level=1;
  const board=read('scores',[]),unlocked=new Set(read('archive',[])),portraits=new Map();
  let rushScores=false;
@@ -28,6 +28,14 @@
    }
    return portraits.get(key);
  }
+ const locker=read('arsenal',{}),permanent=new Set(Array.isArray(locker?.found)?locker.found:[]);
+ const equipped=new Set(Array.isArray(locker?.equipped)?locker.equipped.filter(id=>permanent.has(id)):[]);
+ function storeLocker(){return save('arsenal',{found:[...permanent],equipped:[...equipped]});}
+ g.discover=id=>{
+   if(permanent.has(id))return false;
+   permanent.add(id);g.lockerSaved=storeLocker();return true;
+ };
+ g.equipped=id=>equipped.has(id);
  const display=House.display(g,$('hud'),coarse,scores);
  const storm=$('storm'),rain=storm.getContext('2d'),cursor=$('cursor'),sheet=$('sheet');
  const drops=Array.from({length:226},()=>[Math.random(),Math.random(),.32+Math.random()]);
@@ -95,7 +103,7 @@
  function box(id,title,html,back=true){
    panel=id;g.idles=0;sheet.dataset.panel=id;
    $('overlay').hidden=!id;
-   sheet.innerHTML=id?'<div class="label">House of the Ted　//　'+({select:'STAGE SELECT',options:'SETTING',pause:'PAUSE',scores:'RANKING',report:'RESULT',continue:'CONTINUE',archive:'ARCHIVE',entry:'SPECIMEN',rush:'BOSS RUSH'}[id]||'ARCADE')+'</div><h2>'+title+'</h2>'+html+
+   sheet.innerHTML=id?'<div class="label">House of the Ted　//　'+({select:'STAGE SELECT',options:'SETTING',pause:'PAUSE',scores:'RANKING',report:'RESULT',continue:'CONTINUE',archive:'ARCHIVE',arsenal:'ARMORY',entry:'SPECIMEN',rush:'BOSS RUSH'}[id]||'ARCADE')+'</div><h2>'+title+'</h2>'+html+
      (back?btn('back','‹ Zurück','back'):''):'';
    sheet.scrollTop=0;syncCursor();
  }
@@ -103,13 +111,27 @@
  const levels=()=>'<label>Schwierigkeit<select data-key="level" '+(g.paused?'disabled':'')+'>'+
    House.difficulties.map((d,i)=>'<option value="'+i+'" '+(i===options.level?'selected':'')+'>'+d.name+'</option>').join('')+'</select></label>';
  function showOptions(){
-   const settings=[['campaign','Kampagne · unbegrenzte Wiederholungen'],['sound','Ton'],['voice','Funkstimmen'],
+   const settings=[['campaign','Kampagne · unbegrenzte Wiederholungen'],['sound','Ton'],['voice','Funkstimmen'],['announcer','Arcade-Sprecher'],
      ['retro','Retro-Bild · CRT'],['weapon','Waffenansicht'],['edge','Am Bildschirmrand nachladen'],['calm','Ruhige Kamera']];
    box('options','Optionen',levels()+settings.map(([id,title])=>'<label>'+title+'<input type="checkbox" data-key="'+id+'" '+
      (options[id]?'checked ':'')+(id==='campaign'&&g.paused?'disabled':'')+'></label>').join('')+
      '<p>Maus oder Touch zum Schiessen. Rechtsklick oder R lädt nach. Die Leertaste löst einmal pro Kapitel einen Zeitimpuls aus. Esc pausiert.</p>'+
      '<p>Gamepad für Lara mit Start oder A verbinden. Linker Stick zielt, RT schiesst, X lädt, Y löst den Impuls aus. Mit zwei Pads steuert das erste Martin.</p>'+
-     '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Bei Bossen zuerst orange Steuerungen und Heizelemente treffen. Rote Ziele sind Schwachstellen. Holzkisten verbergen Goldkonserven.</p>');
+     '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Bei Bossen zuerst orange Steuerungen und Heizelemente treffen. Rote Ziele sind Schwachstellen. Holzkisten verbergen Goldkonserven.</p>'+
+     '<p>Kopftreffer bringen 150 Zusatzpunkte vor dem Multiplikator. Jeder fünfte Treffer erhöht ihn bis ×5. Fehlschüsse, Verletzungen und Treffer auf die Belegschaft beenden die Serie. Funkelnde Geräte verbergen Werksmarken für das Arsenal.</p>');
+ }
+ let selected=0,lockerNote='';
+ function arsenal(){
+   const mod=House.mods[selected],gun=House.guns[selected],open=permanent.has(selected);
+   const on=equipped.has(selected);
+   const list=House.mods.map((v,i)=>btn('mod'+i,'<span>'+House.guns[i].name+'</span><small>'+
+     (equipped.has(i)?'AKTIV':permanent.has(i)?'FREI':'0'+(i+1))+'</small>',(selected===i?'chosen ':'')+(permanent.has(i)?'known':''))).join('');
+   box('arsenal','Arsenal','<div class="locker"><div class="loadout"><small>VARIANTE 0'+(selected+1)+'   /   '+gun.name+'</small>'+
+     '<div id="sample"></div><h3>'+mod.name+'</h3><p>'+mod.detail+'</p>'+
+     (open?btn('equip',on?'Standard wählen':'Variante ausrüsten','primary'):'<p class="goal">Gesperrt · '+mod.goal+'</p>')+
+     '</div><div class="weapons">'+list+'</div></div><p>'+lockerNote+
+     'Die Auswahl gilt ab dem nächsten Start für beide Spieler. Sie ersetzt die jeweilige Standardwaffe. In jedem Kapitel verbirgt ein funkelndes Gerät eine Werksmarke.</p>');
+   $('sample').append(display.weapons.preview(selected));
  }
  function best(){
    const s=scores();$('high').textContent='HI-SCORE　'+String(s[0]?.score||0).padStart(7,'0');
@@ -166,12 +188,12 @@
  }
  function report(){
    const r=g.report();box('report',g.ended?'Mission Clear':'Game Over',
-     '<small>Einsatzbericht　/　Rang '+r.grade+'</small>'+
+     '<small>Einsatzbericht　/　Gesamtrang '+r.grade+'</small>'+
      g.players.map(p=>row(p.name,p.score+' P')).join('')+
-     row('Trefferquote',r.accuracy+' %')+(g.rush?row('Besiegte Bosse',g.grades.length+' / 6'):
+     row('Trefferquote',r.accuracy+' %')+row('Kopftreffer',r.headshots)+row('Abschüsse',r.kills)+row('Werksmarken',r.marks+' / 6')+(g.rush?row('Besiegte Bosse',g.grades.length+' / 6'):
      row('Gerettete Personen',g.rescues+' / 6')+row('Akten',g.files.length+' / 6'))+
      g.grades.map(s=>row('0'+(s.chapter+1)+'　'+House.chapters[s.chapter].title,
-       s.hits+' Treffer · '+s.accuracy+' % '+(s.saved?'✚ ':'')+'　'+s.grade)).join('')+row('Maximalcombo',r.combo)+row('Continues',g.used)+
+       s.score+' P · '+s.headshots+' Kopf · '+s.accuracy+' % '+(s.saved?'✚ ':'')+'　Rang '+s.grade)).join('')+row('Maximalcombo',r.combo)+row('Continues',g.used)+
      '<label>Highscore-Name<input type="text" id="initials" maxlength="10" autocomplete="off" value="'+
      (g.players.length===2?'DUO':'MARTIN')+'"></label>'+btn('save','Eintragen','primary')+btn('home','Hauptmenü'),false);
  }
@@ -183,6 +205,12 @@
    g.idles=0;
    if(key==='solo'||key==='duo'){start(0,key==='duo');return;}
    if(key.startsWith('ch')){start(Number(key.slice(2)),$('two').checked);return;}
+   if(key==='arsenal'){lockerNote='';arsenal();}
+   if(/^mod[0-6]$/.test(key)){selected=Number(key.slice(3));arsenal();}
+   if(key==='equip'&&permanent.has(selected)){
+     if(equipped.has(selected))equipped.delete(selected);else equipped.add(selected);
+     lockerNote=storeLocker()?'':'Nur für diese Sitzung gespeichert. ';arsenal();
+   }
    if(key==='options')showOptions();
    if(key==='rush')rush();
    if(key==='fight'){start(0,$('two').checked,true);return;}
@@ -224,10 +252,11 @@
      if(m==='title'){best();$('hud').getContext('2d').clearRect(0,0,innerWidth,innerHeight);}
      $('world').hidden=m==='title';$('title').hidden=m!=='title';
      $('play').hidden=['title','attract','report','over','continue'].includes(m);
-     $('skip').hidden=!['intro','card','dossier','ending'].includes(m);
+     $('skip').hidden=!['intro','card','dossier','ending','tally'].includes(m);
      $('touch').hidden=!coarse||!['rail','live','clear','boss'].includes(m);
      syncCursor();
    }
+   if(g.mode==='after')$('skip').hidden=g.t<2.15;
    if(g.mode==='continue'&&$('counter')){
      const digit=Math.max(0,10-Math.floor(g.t));
      if($('counter').textContent!==String(digit)){
@@ -271,7 +300,7 @@
    g.idles=0;if(e.repeat)return;
    if(e.code==='Escape'){
      if(panel==='entry')action('archive');
-     else if(['options','scores','select','rush','archive'].includes(panel))action('back');
+     else if(['options','scores','select','rush','archive','arsenal'].includes(panel))action('back');
      else if(panel==='pause')action('resume');
      else if(g.mode==='attract')g.home();
      else if(!panel&&g.mode!=='title'&&g.mode!=='over')paused();

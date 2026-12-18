@@ -458,7 +458,13 @@ House.factory = function(canvas, options) {
         bar(0,4.72,z,4.3,.05,.55,cfg.tint);
         if(k==='security'||k==='isolation'){
           const scan=mesh(hall,'box',bright,0,2.1,z,7,.024,.027,true);
-          anim.push(t=>scan.position.y=2.15+Math.sin(t*2.5+z)*1.79);
+          // The next hall is already moving on the far side of the doorway.
+          // Retract the sweep as the lens approaches either side of its gate.
+          anim.push(t=>{
+            const distance=Math.abs(camera.position.z-hall.position.z-z);
+            const sweep=T.MathUtils.smoothstep(distance,3.05,4.95);
+            scan.position.y=3.96+sweep*(2.15+Math.sin(t*2.5+z)*1.79-3.96);
+          });
         }
       }
     }
@@ -642,7 +648,7 @@ House.factory = function(canvas, options) {
   }
   // Photograph the actual articulated model once per file. The shared renderer
   // returns to its normal scene before the next frame reaches the screen.
-  function portrait(root){
+  function portrait(root,wide=false){
     const studio=new T.Scene(),old=root.parent;
     const {width,height}=canvas,aspect=width/height;
     const bg=new T.Color(0x0a1116);studio.background=bg;
@@ -653,14 +659,15 @@ House.factory = function(canvas, options) {
     const bounds=new T.Box3();
     root.traverseVisible(o=>{if(o.isMesh)bounds.expandByObject(o,true);});
     const at=bounds.getCenter(new V()),size=bounds.getSize(new V());
-    const d=Math.max(size.x+size.z*.22,size.y+size.z*.16)*.54;
-    const half=d/Math.min(1,aspect);
+    const ratio=wide?2.24:1,cropW=Math.min(width,height*ratio),cropH=cropW/ratio;
+    const d=Math.max(size.x+size.z*.22,(size.y+size.z*.16)*ratio)*.54;
+    const half=d*height/cropW;
     const lens=new T.OrthographicCamera(-half*aspect,half*aspect,half,-half,.1,66);
     lens.position.copy(at).add(new V(7,2.7,20));lens.lookAt(at);
-    const result=paper(512,512),side=Math.min(width,height);
+    const result=paper(wide?896:512,wide?400:512);
     try{
       renderer.render(studio,lens);
-      result.drawImage(canvas,(width-side)/2,(height-side)/2,side,side,0,0,512,512);
+      result.drawImage(canvas,(width-cropW)/2,(height-cropH)/2,cropW,cropH,0,0,result.canvas.width,result.canvas.height);
     }finally{old.add(root);}
     return result.canvas;
   }

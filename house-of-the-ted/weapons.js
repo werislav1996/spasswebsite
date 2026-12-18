@@ -59,7 +59,7 @@ House.weapons = function(g,coarse){
     }
   }
   function mechanisms(r,p,hand,t){
-    const {id,side}=r,time=p.hands[hand],length=House.guns[id].cycle;
+    const {id,side}=r,time=p.hands[hand],length=g.weapon(p).cycle;
     const f=time?clamp(1-time/length,0,1):1;
     const slide=pulse(f,-.09,.157,.22,.66);
     r.index.rotation.y=-side*.39*pulse(f,-.12,.09,.25,.8);
@@ -75,7 +75,7 @@ House.weapons = function(g,coarse){
     }else if(id===2){
       const pump=Math.max(pulse(f,.19,.54,.63,.96),pulse(t,.72,.81,.85,.984));
       r.pump.position.z=9.8*pump;r.slide.position.z=6.21*pump;
-      const shells=clamp(House.guns[2].cap-p.ammo,1,5),stroke=(t-.19)*shells/.51%1;
+      const shells=clamp(g.weapon(p).cap-p.ammo,1,5),stroke=(t-.19)*shells/.51%1;
       r.feed.visible=t>.19&&t<.7;
       r.feed.position.set(-side*(1-ease(stroke,0,.41))*9,-7+ease(stroke,.14,.58)*3.1,2.4-ease(stroke,.41,.94)*12);
       r.feed.rotation.set(-.31*(1-stroke),side*.47*(1-stroke),0);
@@ -141,9 +141,9 @@ House.weapons = function(g,coarse){
     arm.lookAt(direction);
   }
   function pose(p,s,hand){
-    const id=p.gun,gun=House.guns[id],dual=id===1,two=g.players.length===2;
-    const side=(two&&!p.i?-1:1)*(hand?-1:1),key=p.i+'/'+id+'/'+side;
-    if(!models.has(key))models.set(key,build(id,side,p.i));
+    const id=p.gun,gun=g.weapon(p),dual=id===1,two=g.players.length===2;
+    const side=(two&&!p.i?-1:1)*(hand?-1:1),key=p.i+'/'+id+'/'+side+'/'+!!gun.variant;
+    if(!models.has(key))models.set(key,build(id,side,p.i,gun.variant));
     const r=models.get(key),{root}=r,aspect=lens.aspect,portrait=aspect<1;
     const calm=g.options.calm,weight=calm?0:1-ease(p.kick,0,.073);
     const dx=clamp(p.x-s.x,-.22,.22)*weight,dy=clamp(p.y-s.y,-.19,.19)*weight;
@@ -178,7 +178,7 @@ House.weapons = function(g,coarse){
     return r;
   }
   function effects(p,s){
-    const r=s.hands[p.hand]||s.hands[0],id=p.gun,gun=House.guns[id];
+    const r=s.hands[p.hand]||s.hands[0],id=p.gun,gun=g.weapon(p);
     r.tip.getWorldPosition(tip);
     if(s.shot!==p.shot&&p.kick){
       s.shot=p.shot;
@@ -253,10 +253,27 @@ House.weapons = function(g,coarse){
     }finally{renderer.autoClear=clear;}
     return true;
   }
-  return {tick,draw,tracer:i=>slots[i]?.tracer,
+  const samples=new Map();
+  function preview(id){
+    if(!samples.has(id)){
+      const r=build(id,1,0,true),mount=new T.Group(),stand=new T.Group();
+      stand.add(mount);mount.add(r.root);
+      r.palm.visible=false;
+      if(r.support)r.support.parent.visible=false;
+      if(r.feed)r.feed.visible=false;
+      if(id===3)r.mag.position.z=-11;
+      if(id>=5)r.cell.position.set(0,.39,-1.59);
+      r.root.rotation.set(.08,1.34,-.04);
+      mount.scale.setScalar(.22);
+      samples.set(id,g.world.portrait(mount,true));
+      mount.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+    }
+    return samples.get(id);
+  }
+  return {tick,draw,preview,tracer:i=>slots[i]?.tracer,
     inspect(i){
       const s=slots[i];if(!s?.owner||!visible())return [];
-      return s.hands.map(r=>({id:r.id,grip:onScreen(r.root.getWorldPosition(tip)),
+      return s.hands.map(r=>({id:r.id,variant:r.variant,grip:onScreen(r.root.getWorldPosition(tip)),
         muzzle:onScreen(r.tip.getWorldPosition(tip)),angle:r.root.quaternion.toArray(),
         slide:r.slide?.position.z,pump:r.pump?.position.z,mag:r.mag?.position.y,
         drum:r.drum?.rotation.z,crane:r.crane?.rotation.z,hammer:r.hammer?.rotation.x,

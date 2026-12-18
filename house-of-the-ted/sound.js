@@ -1,12 +1,40 @@
 'use strict';
 House.sound = function(options) {
   let ctx, bus, scene, foley, speech, fan, beat=0, next=0, step=0, ring=0, distant=0,street=0;
+  const calls=new Map();
+  let pending=null,caller=null,wait=0;
+  function call(key,priority=1){
+    if(!ctx||!options.sound||!options.announcer||!calls.has(key))return;
+    if(priority===1&&(wait>0||caller||speech))return;
+    if(!pending||priority>=pending.priority)pending={key,priority,life:priority===1?.28:1.18};
+  }
+  function silence(){
+    pending=null;wait=0;
+    if(caller){caller.stop();caller=null;}
+  }
+  function announce(dt){
+    wait=Math.max(0,wait-dt);
+    if(!pending)return;
+    if((pending.life-=dt)<=0){pending=null;return;}
+    if(speech||caller||wait>0||ctx.state!=='running')return;
+    const {key,priority}=pending,node=ctx.createBufferSource();
+    node.buffer=calls.get(key);pending=null;caller=node;
+    const amp=ctx.createGain();amp.gain.value=.85;
+    const bass=ctx.createBiquadFilter();bass.type='highpass';bass.frequency.value=100;
+    node.playbackRate.value=.93;node.connect(bass).connect(amp).connect(bus);
+    wait=priority===1?2.8:1.15;
+    node.onended=()=>{if(caller===node)caller=null;};node.start();
+  }
   function unlock() {
     if(!window.AudioContext)return;
     if(!ctx){
       ctx=new AudioContext();
       bus=ctx.createGain();
       bus.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+      for(const [key,encoded] of Object.entries(House.announcer)){
+        const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+        ctx.decodeAudioData(bytes.buffer).then(data=>calls.set(key,data)).catch(()=>{});
+      }
       scene=new TedScene(ctx,bus);
       foley=boardingFoley(ctx,bus);
       const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate);
@@ -19,7 +47,7 @@ House.sound = function(options) {
     }
     ctx.resume();mix();
   }
-  function mix(){if(ctx)bus.gain.setTargetAtTime(options.sound?.72:0,ctx.currentTime,.025);}
+  function mix(){if(!options.sound||!options.announcer)silence();if(ctx)bus.gain.setTargetAtTime(options.sound?.72:0,ctx.currentTime,.025);}
   function tone(hz,secs,level=.1,type='triangle',bend=1,delay=0,pan=0){
     if(!ctx||!options.sound||ctx.state!=='running')return;
     const osc=ctx.createOscillator(),g=ctx.createGain(),t=ctx.currentTime+delay;
@@ -36,6 +64,7 @@ House.sound = function(options) {
     hush();
     const data=House.voices[line];if(!data)return 3;
     if(ctx&&options.voice&&options.sound){
+      silence();
       const node=ctx.createBufferSource();speech=node;
       ctx.decodeAudioData(Uint8Array.from(atob(data[1]),c=>c.charCodeAt(0)).buffer).then(buffer=>{
         if(node!==speech)return;
@@ -68,6 +97,7 @@ House.sound = function(options) {
   }
   function tick(dt,chapter,boss,walk,boat,run){
     if(!ctx||!options.sound)return;
+    announce(dt);
     fan.frequency.value=chapter===3?570:175+chapter*22;
     step-=dt;next-=dt;ring-=dt;distant-=dt;street-=dt;
     if(distant<0){
@@ -99,9 +129,9 @@ House.sound = function(options) {
       if(i===3||i===10||i===13)tone(key*[4,6,4.24][i%3],1.3,.046,'triangle',.985);
     }
   }
-  return {unlock,mix,warning,foot,impact,tick,tone,clip,talk,hush,
+  return {unlock,mix,warning,call,silence,foot,impact,tick,tone,clip,talk,hush,
     pause(on){if(ctx)on?ctx.suspend():ctx.resume();},
-    stop(){hush();scene?.stop();foley?.stop();},
+    stop(){silence();hush();scene?.stop();foley?.stop();},
     shot(g,c){foley?.play(g.sound,['terminal','hall','tower','bridge','cabin','apron'][c]);
       tone(g.sound<3?183:134,.115,.21,'triangle',.19);tone(1630,.047,.052,'sawtooth',.13);
       if(g.sound>=11)tone(1100+g.sound*42,.28,.16,'triangle',.13);},

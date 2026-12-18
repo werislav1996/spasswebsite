@@ -62,7 +62,7 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
     if(!a?.devices.includes(d))return;
     burst(point,0xffbf3d,14);audio.clip('clink');
     if(--d.durability>0){d.text='Noch einmal';d.hurt=.16;return;}
-    a.devices.splice(a.devices.indexOf(d),1);remove(d);p.score+=120;
+    a.devices.splice(a.devices.indexOf(d),1);remove(d);g.credit(p,'actions',120);
     if(a.id==='ice')fx().heat=a.devices.length?.48:1;
     if(a.id==='mill')fx().motor=a.devices.length?.44:0;
     if(!a.devices.length){

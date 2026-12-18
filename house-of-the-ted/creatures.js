@@ -4,7 +4,41 @@ House.creatures = function(world){
   const dark=0x17151c,rust=0x863a23,iron=0x45505b,steel=0x96a2aa,skin=0xabb098,flesh=0x813833,
     bone=0xe3d3ad,red=0xfa2418,amber=0xffb528,gold=0xffd862,cyan=0x5fffea,green=0x56e885;
   const build=House.anatomy(world);
-  const sparks=[],actors=[];
+  const sparks=[],actors=[],fragments=[],fixtures=[];
+  // Carry the world-space pose across the instant a fitting tears free.
+  // The detached meshes share geometry but have no hit zones or actor links.
+  function detach(source,velocity,spin,hide=true){
+    if(!source||fragments.length>=42)return;
+    source.updateWorldMatrix(true,true);
+    const piece=group(scene),at=source.getWorldPosition(new V());
+    piece.position.copy(at);
+    source.traverseVisible(m=>{
+      if(!m.isMesh)return;
+      const copy=new T.Mesh(m.geometry,m.userData.normal||m.material);
+      m.matrixWorld.decompose(copy.position,copy.quaternion,copy.scale);
+      copy.position.sub(at);piece.add(copy);
+    });
+    if(hide){source.visible=false;source.severed=true;}
+    fragments.push({piece,velocity,spin,t:0});
+  }
+  function smash(a,at){
+    const pieces=a.zones.filter(m=>m.visible&&m.position.z>.04);
+    pieces.slice(0,15).forEach((m,i)=>{
+      const side=i%2?-1:1;
+      detach(m,new V(side*(.58+i%4*.34),1.29+i%5*.48,1.1+i%3*.72),side*(4+i%6));
+    });
+    impact(at,a.material||'dust',1.85);
+    if(a.breakable)world.pulse(at,a.material==='ice'?0x8df9ff:0xffb045,9);
+  }
+  function mount(a){
+    const foot=group(scene);fixtures.push(foot);
+    foot.position.copy(a.root.position);
+    const y=foot.position.y;
+    mesh(foot,'tube',enamel(iron),0,-y*.5,-.28,.129,y,.129);
+    mesh(foot,'box',enamel(dark),0,-y+.06,-.28,.54,.12,.49);
+    mesh(foot,'box',enamel(steel),0,0,-.18,.77,.79,.11);
+    for(let i=-1;i<2;i++)mesh(foot,'tube',enamel(i?dark:rust),i*.137,-.02,-.099,.06,.57,.06).rotation.z=i*.34;
+  }
   const surfaces={flesh:[0x741e22,0x4e181a],fabric:[0x702326,0x655049],bone:[0xe7cb97,0x8f432b],
     metal:[0xffb941,0xffffc1],glass:[0xdbfcff,0x90aabc],ice:[0xb2efff,0xe3faff],dust:[0x8e8075,0x605c59]};
   function burst(point,color,n=9,kind='spark'){
@@ -22,6 +56,16 @@ House.creatures = function(world){
     if(kind==='metal'||kind==='ice')world.pulse(point,kind==='ice'?0x88dfff:0xffac46,6);
   }
   function particles(dt){
+    for(let i=fragments.length-1;i>=0;i--){
+      const f=fragments[i],m=f.piece,v=f.velocity;
+      f.t+=dt;v.y-=9.81*dt;m.position.addScaledVector(v,dt);
+      m.rotation.x+=dt*f.spin;m.rotation.z+=dt*f.spin*.72;
+      if(m.position.y<.07){
+        m.position.y=.07;v.y=Math.abs(v.y)*.27;v.z*=.67;v.x*=.71;f.spin*=.51;
+      }
+      m.scale.setScalar(1-T.MathUtils.smoothstep(f.t,1.08,1.63));
+      if(f.t>=1.63){m.removeFromParent();fragments.splice(i,1);}
+    }
     for(let i=sparks.length-1;i>=0;i--){
       const a=sparks[i];a.p.position.addScaledVector(a.v,dt);a.v.y-=9.81*dt;
       a.p.rotation.z=-Math.atan2(a.v.x,a.v.y);a.p.rotation.x+=dt*9;
@@ -73,6 +117,42 @@ House.creatures = function(world){
           for(let j=-1;j<=1;j++)part(body,'cone',bone,j*.106,0,0,.169,.786,.154).rotation.z=-j*.34;
         }else rock(body,id==='hail'?cyan:0x87b52b,0,0,0,.53,.65,.52);
         core(body,0,0,.17,.26);
+      }else if(['case','fuse','frost','gauge'].includes(id)){
+        const ice=id==='frost',round=id==='gauge',power=id==='fuse';
+        a.material=ice?'ice':power?'metal':'glass';a.height=.55;
+        const edge=ice?0x739da9:power?0xbe861e:iron;
+        box(body,edge,0,0,0,.846,.835,.29);
+        box(body,dark,0,0,.151,.746,.73,.061);
+        if(round){
+          pipe(body,steel,0,0,.204,.673,.119,.673).rotation.x=1.57;
+          pipe(body,bone,0,0,.279,.548,.061,.548).rotation.x=1.57;
+          for(let j=-3;j<=3;j++)box(body,iron,.2*Math.sin(j*.64),.2*Math.cos(j*.64),.318,.028,.065,.019).rotation.z=-j*.64;
+          box(body,red,.047,.033,.34,.035,.317,.023,'body',true).rotation.z=-.81;
+          for(const s of [-1,1])pipe(body,rust,.43*s,0,0,.14,.53,.14);
+        }else if(power){
+          for(let i=-1;i<=1;i++){
+            box(body,steel,i*.207,0,.23,.114,.499,.116);
+            box(body,red,i*.207,0,.303,.096,.22,.07,'body',true);
+          }
+          for(const s of [-1,1])box(body,iron,0,s*.232,.278,.63,.086,.089);
+        }else{
+          for(let j=-1;j<=1;j++){
+            pipe(body,ice?0x85cced:0x7ca99f,j*.19,0,.205,.168,.53,.165);
+            box(body,ice?cyan:0x99dfcf,j*.19-.046,.04,.286,.031,.324,.018,'body',true);
+          }
+          for(const s of [-1,1])box(body,steel,.314*s,0,.249,.044,.665,.07);
+          box(body,bone,.057,.039,.304,.019,.514,.016,'body',true).rotation.z=-.61;
+        }
+        for(const s of [-1,1])box(body,edge,0,s*.382,.21,.88,.097,.167);
+        a.glint=group(body,.284,.29,.371);a.glint.visible=false;
+        for(const theta of [0,Math.PI/2])box(a.glint,gold,0,0,0,.032,.213,.036,'body',true).rotation.z=theta;
+      }else if(id==='token'){
+        a.height=.4;
+        pipe(body,gold,0,0,0,.59,.09,.59,'body',true).rotation.x=1.57;
+        pipe(body,0x6d3214,0,0,.047,.48,.043,.48).rotation.x=1.57;
+        part(body,'ring',gold,0,0,.082,.49,.49,.097,'body',true);
+        box(body,gold,0,.099,.09,.26,.061,.02,'body',true);
+        box(body,gold,0,-.016,.09,.065,.262,.02,'body',true);
       }else if(id==='tank'){
         pipe(body,0xdd3724,0,0,0,.68,1.41,.68);
         for(const s of [-1,1])ball(body,0xae2216,0,s*.645,0,.664,.304,.664);
@@ -150,7 +230,15 @@ House.creatures = function(world){
   }
   function pose(a,t,wind=0){
     const {root,body}=a;
-    if(a.role==='item')body.rotation.y=.13*Math.sin(t*2);
+    if(a.role==='item'){
+      body.rotation.y=.13*Math.sin(t*2);
+      if(a.glint)a.glint.scale.setScalar(.62+.38*Math.sin(5*t));
+      if(a.id==='token'){
+        const f=a.emerge||0;
+        body.position.y=.32*Math.sin(Math.PI*f)+.063*Math.sin(t*4);
+        body.position.z=.4*f;body.rotation.y=.64*Math.sin(t*3)+Math.PI*2*f;
+      }
+    }
     else if(a.role==='hazard')body.rotation.z=t*11;
     else{
       House.animate(a,t,wind);
@@ -189,7 +277,13 @@ House.creatures = function(world){
     const i=actors.indexOf(a);if(i<0)return;
     actors.splice(i,1);a.root.removeFromParent();a.shadow.removeFromParent();
   }
-  function clear(){for(const a of actors.slice())remove(a);for(const s of sparks)s.p.removeFromParent();sparks.length=0;}
+  function clear(){
+    for(const a of actors.slice())remove(a);
+    for(const s of sparks)s.p.removeFromParent();
+    for(const f of fragments)f.piece.removeFromParent();
+    for(const foot of fixtures)foot.removeFromParent();
+    sparks.length=fragments.length=fixtures.length=0;
+  }
   // Bake a held pose once per subject. A single draw per material suffices for
   // the figures behind glass. No live actor or target survives in the backdrop.
   const specimens=new Map();
@@ -223,5 +317,5 @@ House.creatures = function(world){
     }
     const figure=specimens.get(id).clone();parent.add(figure);return figure;
   });
-  return {make,actors,burst,particles,pose,remove,clear,impact,react,floor};
+  return {make,actors,burst,particles,mount,smash,detach,fragments,pose,remove,clear,impact,react,floor};
 };

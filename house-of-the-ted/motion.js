@@ -171,7 +171,7 @@ House.animate=function(a,t,wind){
       a.plates.forEach((guard,i)=>{
         const angle=r+i*pi/2;
         guard.position.set((.562+down*1.28)*Math.cos(angle),1.32+(.484+down*.429)*Math.sin(angle),1.09+down*.63);
-        guard.rotation.set(down*(i+1),down*3.2,angle+down*2.18);guard.visible=slot!==i&&death<.72;
+        guard.rotation.set(down*(i+1),down*3.2,angle+down*2.18);guard.visible=!guard.severed&&slot!==i&&death<.8;
         if(i===slot)a.focus.position.copy(guard.position);
       });
     }
@@ -184,6 +184,10 @@ House.animate=function(a,t,wind){
     const side=fallSide*(a.hitSide||1);
     if(id==='mill'){
       a.chest.rotation.x+=down*.98;
+      a.frames.forEach((f,i)=>{
+        const slip=smooth((death-.15-i*.17)/.34);
+        f.rotation.x=slip*.38;f.rotation.z+=(i?1:-1)*slip*.31;
+      });
       body.scale.y=1-down*.37;
     }else if(id==='colony'){
       body.scale.y=1-down*.57;body.scale.z=1+down*.16;
@@ -199,10 +203,16 @@ House.animate=function(a,t,wind){
       if(id==='cook'){a.tool.rotation.x-=down*1.19;arms[1].rotation.z+=down*.83;}
       if(id==='ice'){
         a.zones.forEach((piece,i)=>{
-          if(piece.userData.surface==='ice'&&piece.userData.zone!=='leg')piece.visible=death<.24+.054*(i%9);
+          if(piece.userData.surface==='ice'&&piece.userData.zone!=='leg')piece.visible=!piece.severed&&death<.24+.054*(i%9);
         });
       }
+      if(id==='mech'){
+        a.chest.rotation.y+=Math.sin(death*27)*.41*(1-down);
+        arms.forEach((arm,i)=>arm.rotation.x-=smooth((death-.12-i*.11)/.24)*1.03);
+      }
       if(id==='colony'){
+        const spasm=Math.sin(22*death)*.14*(1-down);
+        body.scale.x+=spasm;body.scale.z-=spasm;
         head.rotation.x+=down*1.46;
         arms[1].rotation.z+=down*1.13;
         limbs.forEach((l,i)=>l.rotation.x=(i?1:-1)*down*1.54);
