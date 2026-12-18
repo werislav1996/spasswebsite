@@ -370,7 +370,60 @@ def idle_and_file(browser):
     p.close()
 
 
-def load_test(browser, count, assault=False):
+def motor_and_navigation(browser):
+    p = open_game(browser)
+    p.evaluate("""() => {
+      const create=AudioContext.prototype.createOscillator;
+      window.cranks=[];
+      AudioContext.prototype.createOscillator=function(){
+        const node=create.call(this);
+        const setWave=node.setPeriodicWave.bind(node);
+        node.setPeriodicWave=(wave)=>{
+          cranks.push(node);
+          node.addEventListener('ended',()=>{node.stopped=true});
+          setWave(wave);
+        };
+        return node;
+      };
+      seriousTed.settings.music=0;
+    }""")
+    click(p, "lab")
+    ready(p, "play")
+    p.keyboard.press("Shift+Digit7")
+    p.wait_for_function("seriousTed.g.p.weapon===16 && cranks.length===1")
+    p.mouse.down()
+    p.wait_for_function("seriousTed.g.p.sawRPM>.95 && seriousTed.g.shots>4")
+    p.mouse.up()
+    p.wait_for_function("seriousTed.g.p.sawRPM<.2")
+    assert p.evaluate("cranks.length===1 && !cranks[0].stopped")
+    p.keyboard.press("Shift+Digit8")
+    p.wait_for_function("cranks[0].stopped && seriousTed.g.p.weapon===17")
+    p.keyboard.press("Shift+Digit7")
+    p.wait_for_function("cranks.length===2")
+    p.evaluate("window.dispatchEvent(new Event('blur'))")
+    ready(p,"pause")
+    p.wait_for_function("cranks[1].stopped")
+    p.evaluate("""() => {
+      seriousTed.settings.guide=0;
+      seriousTed.start('campaign',2);
+      const g=seriousTed.g;
+      g.enemies.length=0;
+      g.p.x=-42;g.p.z=-127;g.p.y=g.map.height(-42,-127)+1.68;
+      ST.enter(g,1);
+    }""")
+    ready(p,"play")
+    p.wait_for_function("seriousTed.g.task?.kind==='key' && document.getElementById('marker').textContent===''")
+    p.keyboard.press("h")
+    p.wait_for_function("document.getElementById('marker').textContent.includes('m')")
+    p.keyboard.press("Tab")
+    ready(p,"net")
+    click(p, "tab-1")
+    assert p.locator("#map").count()==1
+    p.close()
+    assert not errors, errors
+
+
+def load_test(browser, count, assault=False, crashes=False):
     p = open_game(browser)
     click(p, "survival")
     click(p, "endless-2")
@@ -388,21 +441,41 @@ def load_test(browser, count, assault=False):
     }""",[count,assault])
     p.wait_for_timeout(1300)
     shot(p, f"assault-{count}" if assault else f"crowd-{count}")
-    data = p.evaluate("""async () => {
+    data = p.evaluate("""async crashes => {
       const samples=[], start=performance.now(), draw=ST.hud;
+      let batch=0, down=0;
       let last=start,min=seriousTed.g.enemies.length;
       ST.hud=(g,opt)=>{
         draw(g,opt);min=Math.min(min,g.enemies.length);
+        if(crashes && performance.now()-start>250+batch*810 && batch<6){
+          batch++;
+          // Refill the formation as soon as the simulation recycles the bodies.
+          g.limit=300;
+          const n=Math.min(12,g.enemies.length);
+          const targets=g.enemies.filter(e=>e.hp>0).sort((a,b)=>
+            Number(b.t.fly)-Number(a.t.fly)||ST.dist(g.p,a)-ST.dist(g.p,b)).slice(0,n);
+          for(const e of targets) {
+            ST.hit(g,e,1e6,false,false,7,-1,{blast:true,originX:g.p.x,originZ:g.p.z});
+            down++;
+          }
+          g.emit('boom',targets[0],5);
+        }
+        if(crashes && g.enemies.length<300){
+          g.limit=300;
+          ST.enlist(g,300-g.enemies.length,[14,6,1,13,11,10]);
+        }
         const now=performance.now();samples.push(now-last);last=now;
       };
       await new Promise(resolve=>setTimeout(resolve,5000));
       ST.hud=draw; samples.sort((a,b)=>a-b);
       const c=document.getElementById('world'),gl=c.getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');
-      return {min,frames:samples.length, fps:+(1000*samples.length/(last-start)).toFixed(1),
+      return {min,down,frames:samples.length, fps:+(1000*samples.length/(last-start)).toFixed(1),
         p95ms:+samples[Math.floor(.95*samples.length)].toFixed(1), resolution:[c.width,c.height],
         gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown'};
-    }""")
-    print("1280 × 720 / 5 s", "Anmarsch" if assault else "Raster", count, data, flush=True)
+    }""",crashes)
+    print("1280 × 720 / 5 s", "Abstürze" if crashes else "Anmarsch" if assault else "Raster", count, data, flush=True)
+    if crashes:
+        assert data["down"] == 72
     assert data["min"] >= count*.90 and data["frames"] > 0
     assert not errors, errors
     p.close()
@@ -423,10 +496,12 @@ if __name__ == "__main__":
             encounters(b)
             mobile_input(b)
             idle_and_file(b)
+            motor_and_navigation(b)
             load_test(b,64)
             load_test(b,128)
             load_test(b,300)
             load_test(b,300,assault=True)
+            load_test(b,300,assault=True,crashes=True)
             b.close()
     finally:
         server.shutdown()

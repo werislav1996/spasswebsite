@@ -14,6 +14,8 @@
     const play = () => app.screen === 'play' && !app.g.demo;
     function reset() {
       if (app.g) {
+        app.g.p.sawUntil = app.g.p.sawLoad = 0;
+        app.g.p.sawGas = false;
         app.g.p.charge = 0;
         app.g.p.altDown = false;
       }
@@ -152,6 +154,7 @@
       if (e.code === 'KeyQ') app.wheel();
       if (e.code === 'Space') flags.jump = true;
       if (e.code === 'KeyE') flags.use = true;
+      if (e.code === 'KeyH') app.g.guideUntil = app.g.time + 6;
       if (e.code === 'KeyF') flags.special = true;
     });
     window.addEventListener('keyup', (e) => keys.delete(e.code));

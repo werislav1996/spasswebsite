@@ -549,28 +549,82 @@
       }
       u.paw(1, 0.061, -0.021, 0.009);
     } else if (id === 16) {
-      b.plate(rubber, 0, -0.04, -0.027, 0.079, 0.099, 0.322);
-      b.plate(c, 0, 0, -0.254, 0.261, 0.242, 0.353);
-      b.bevel(ink, 0, 0.037, -0.207, 0.275, 0.123, 0.302);
-      for (let j = 0; j < 7; j++) b.plate(steel, 0, 0.126, -0.147 - 0.033 * j, 0.198, 0.023, 0.018);
-      b.rim(rubber, -0.076, 0.056, -0.321, 0.476, 0.441, 0.693, 0, 0.17, -0.27);
-      b.plate(edge, 0, 0, -0.667, 0.048, 0.175, 0.586);
-      b.plate(steel, 0, 0, -0.672, 0.052, 0.121, 0.551);
-      b.tube(rubber, 0, 0, -0.921, 0.173, 0.056, 0.173, 0, 0, pi / 2);
-      // Each tooth follows two straight runs and the two half sprockets.
+      // Cast crankcase with separate starter cover, wrap handle and chain brake.
+      b.bevel(ink, 0, -0.028, -0.047, 0.084, 0.106, 0.334);
+      b.plate(rubber, 0, 0.018, -0.011, 0.091, 0.046, 0.21);
+      b.bevel(c, 0, 0, -0.25, 0.279, 0.239, 0.345);
+      b.bevel(ink, 0, -0.081, -0.28, 0.289, 0.101, 0.27);
+      b.bevel(0xe35510, 0, 0.065, -0.218, 0.287, 0.133, 0.25);
+      b.plate(0xf5b038, 0, 0.056, -0.087, 0.256, 0.019, 0.009);
+      b.plate(ink, 0, 0.132, -0.267, 0.226, 0.022, 0.17);
+      for (let j = 0; j < 9; j++) b.bevel(j % 3 ? steel : ink, 0, 0.149, -0.193 - j * 0.0186, 0.202, 0.024, 0.008);
+      for (const s of [-1, 1]) {
+        b.tube(steel, s * 0.078, 0.134, -0.134, 0.061, 0.012, 0.061);
+        b.tube(rubber, s * 0.078, 0.148, -0.134, 0.055, 0.022, 0.055);
+        b.box(s > 0 ? brass : edge, s * 0.078, 0.16, -0.134, 0.044, 0.006, 0.008, 0, s * 0.3);
+        screw(b, s * 0.104, 0.025, -0.075);
+      }
+      b.tube(ink, -0.143, -0.003, -0.25, 0.214, 0.044, 0.214, 0, 0, pi / 2);
+      b.tube(0xdc5017, -0.167, -0.003, -0.25, 0.191, 0.018, 0.191, 0, 0, pi / 2);
+      for (let j = 0; j < 12; j++) {
+        const a = (pi * j) / 6;
+        b.box(rubber, -0.178, -0.003 + 0.063 * Math.cos(a), -0.25 + 0.063 * Math.sin(a), 0.006, 0.049, 0.013, a);
+      }
+      b.tube(brass, -0.182, -0.003, -0.25, 0.043, 0.015, 0.043, 0, 0, pi / 2);
+      b.box(ink, -0.154, 0.097, -0.164, 0.034, 0.084, 0.029, 0, 0, 0.21);
+      b.bevel(rubber, -0.161, 0.136, -0.166, 0.054, 0.035, 0.109);
+      b.box(steel, 0.14, 0.018, -0.281, 0.053, 0.135, 0.172);
+      for (let j = 0; j < 5; j++) b.box(ink, 0.169, 0.062 - 0.018 * j, -0.269, 0.012, 0.009, 0.123);
+      b.tube(ink, 0.157, 0.021, -0.183, 0.064, 0.091, 0.064, pi / 2);
+      tube(b, 0x14110f, 0.157, 0.021, -0.138, 0.052, 0.008);
+      b.rim(rubber, -0.072, 0.036, -0.329, 0.489, 0.418, 0.735, 0, 0.19, -0.335);
+      b.bevel(rubber, 0, 0.174, -0.399, 0.296, 0.105, 0.024, -0.18);
+      for (let i = -2; i <= 2; i++) b.plate(steel, i * 0.048, 0.173, -0.384, 0.021, 0.061, 0.005, -0.18);
+      pair((s) => {
+        b.box(steel, s * 0.114, 0.091, -0.396, 0.025, 0.159, 0.027, -0.13);
+        for (let j = 0; j < 5; j++) b.fin(steel, s * 0.064, 0.084 - j * 0.046, -0.434, 0.014, 0.047, 0.07, -0.41);
+      });
+      // Riveted steel bar, oil channel and a driven sprocket at its nose.
+      b.plate(ink, 0, 0, -0.751, 0.043, 0.173, 0.662);
+      b.plate(0xc0c7c5, 0, 0, -0.751, 0.046, 0.149, 0.67);
+      pair((s) => {
+        b.box(0x666753, s * 0.024, -0.051, -0.74, 0.003, 0.009, 0.598);
+        b.box(0x514d3e, s * 0.024, 0.012, -0.724, 0.004, 0.035, 0.18);
+        for (let j = 0; j < 6; j++) b.box(brass, s * 0.027, 0.012, -0.652 - j * 0.026, 0.002, 0.022, 0.011, -0.38);
+        for (let j = 0; j < 18; j++)
+          b.box(0x8c8d83, s * 0.0252, 0.055 * Math.sin(j * 42), -0.507 - j * 0.029, 0.002, 0.0018, 0.023, 0.43);
+      });
+      const nose = u.part('sprocket', 0, 0, -1.061);
+      nose.tube(steel, 0, 0, -1.061, 0.169, 0.055, 0.169, 0, 0, pi / 2);
+      nose.tube(ink, 0, 0, -1.061, 0.086, 0.058, 0.086, 0, 0, pi / 2);
+      for (let j = 0; j < 7; j++)
+        nose.tube(
+          edge,
+          0,
+          0.054 * Math.cos((j * pi * 2) / 7),
+          -1.061 + 0.054 * Math.sin((j * pi * 2) / 7),
+          0.016,
+          0.06,
+          0.016,
+          0,
+          0,
+          pi / 2,
+        );
       const teeth = ST.batch();
-      teeth.plate(ink, 0, 0, 0, 0.069, 0.025, 0.034);
-      teeth.plate(edge, 0, 0.013, 0.006, 0.082, 0.023, 0.019, 0.32);
-      const loop = new THREE.InstancedMesh(teeth.build(), new THREE.MeshPhongMaterial({ vertexColors: true }), 42);
+      teeth.plate(ink, 0, 0, 0, 0.056, 0.023, 0.034);
+      teeth.tube(steel, 0, 0, 0, 0.014, 0.065, 0.014, 0, 0, pi / 2);
+      teeth.plate(edge, 0.012, 0.016, 0.003, 0.039, 0.022, 0.023, 0.4);
+      teeth.fin(0xf3eddb, 0.024, 0.028, -0.003, 0.021, 0.021, 0.029, 0.27);
+      const loop = new THREE.InstancedMesh(teeth.build(), new THREE.MeshPhongMaterial({ vertexColors: true }), 50);
       loop.name = 'chain';
       u.root.add(loop);
       u.chain = loop;
       ST.chainPose(loop, 0);
-      u.tip(0, 0, -1.016);
-      u.port(0.122, 0.085, -0.167);
+      u.tip(0, 0, -1.156);
+      u.port(0.157, 0.021, -0.138);
       u.paw(1, 0.058, -0.084, 0.006);
       u.paw(-1, -0.274, 0.044, -0.285, u.root, true);
-      ST.engraving(u.root, id, -0.132, -0.032, -0.244, 0.205);
+      ST.engraving(u.root, id, -0.147, -0.09, -0.294, 0.137);
     } else {
       const shell = u.part('bomb', 0, 0.031, -0.124);
       shell.orb(steel, 0, 0.031, -0.124, 0.359);

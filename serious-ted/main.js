@@ -12,6 +12,7 @@
     motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
     sensitivity: 1,
     assist: true,
+    guide: 1,
     auto: false,
     difficulty: 1,
     ...storage.read('settings', {}),
@@ -95,6 +96,7 @@
     render.event(k, ...args);
   }
   function state(name) {
+    if (name !== 'play') audio.stopEngine();
     controls.reset();
     app.screen = name;
     active();
@@ -252,6 +254,11 @@
       check('motion', 'Kamerabewegung') +
       check('assist', 'Touch-Zielhilfe') +
       check('auto', 'Touch-Automatikfeuer') +
+      select('guide', 'Richtungspfeil', [
+        [1, 'Bei Bedarf'],
+        [0, 'Nur auf Abruf'],
+        [2, 'Immer'],
+      ]) +
       select('quality', 'Auflösung', [
         [0, 'Dynamisch'],
         [1, 'Normal'],
@@ -262,7 +269,7 @@
         [1, 'General'],
         [1.55, 'Neun Leben'],
       ]) +
-      '<p>WASD laufen · Maus zielen · Leertaste springen · Links feuern · Rechts verstärkter Schuss · 1–0, Umschalt + 1–0 oder Alt + 1–6 Waffen · Rechts am Präzisionsgewehr zoomen · Kanone halten und loslassen · Rad wechseln · Q Arsenal · E benutzen · F Luftschlag · Tab T.E.D.-NET · Esc Pause</p>' +
+      '<p>WASD laufen · Maus zielen · Leertaste springen · Links feuern · Rechts verstärkter Schuss · 1–0, Umschalt + 1–0 oder Alt + 1–6 Waffen · Rechts am Präzisionsgewehr zoomen · Kanone halten und loslassen · Rad wechseln · Q Arsenal · E benutzen · F Luftschlag · H Richtung · Tab T.E.D.-NET · Esc Pause</p>' +
       actions(backButton);
   }
   panel.addEventListener('input', (e) => {
@@ -328,7 +335,7 @@
       m.intro +
       '</p><h3>' +
       m.areas.join('　›　') +
-      '</h3><p>Folge dem goldenen Signal. E bedient Siegel und Maschinen. Rote Generatoren musst du zerschiessen. Q öffnet das Arsenal.</p>' +
+      '</h3><p>Halte Ausschau nach offenen Toren. H oder T.E.D.-NET zeigt dir die Richtung. E bedient Siegel und Maschinen. Rote Generatoren musst du zerschiessen. Q öffnet das Arsenal.</p>' +
       '<p>' +
       (mobile
         ? 'Links laufen, rechts wischen. Waffe öffnet das Arsenal. Das Flugzeug ruft Diana.'
@@ -432,6 +439,7 @@
     netPage();
   }
   function netPage() {
+    if (app.g) app.g.guideUntil = app.g.time + 6;
     const g = app.g,
       m = g?.map.m,
       items = page === 2 ? types : weapons;

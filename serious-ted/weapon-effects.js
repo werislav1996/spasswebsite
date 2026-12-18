@@ -23,6 +23,7 @@
     const smoke = ST.plumes(scene, 96);
     const debris = Array.from({ length: 48 }, () => ({ t: 0 })),
       haze = Array.from({ length: 96 }, () => ({ t: 0 }));
+    let exhaustAt = -1;
     let ic = 0,
       ih = 0;
     const orientation = new T.Euler(),
@@ -31,6 +32,7 @@
       dir = new T.Vector3(),
       quat = new T.Quaternion();
     function clear() {
+      exhaustAt = -1;
       for (const a of debris) a.t = 0;
       for (const a of haze) a.t = 0;
       light.intensity = 0;
@@ -85,9 +87,15 @@
       const { id, profile, units } = gun.userData,
         style = profile.flash;
       light.intensity *= Math.exp(-dt * 34);
+      if (id === 16 && g.p.weapon === 16 && g.time >= exhaustAt) {
+        const rpm = g.p.sawRPM || 0;
+        units[0].ports[0].getWorldPosition(tip);
+        puff(tip.x, tip.y, tip.z, 0x82919b, 0.051 + rpm * 0.031);
+        exhaustAt = g.time + 0.21 - 0.145 * rpm;
+      }
       for (const u of units) {
         const { rec, t, age } = ST.weaponAction(g, id, u.side);
-        if (!rec || age > rec.length + 0.1 || id !== g.p.weapon) continue;
+        if (id === 16 || !rec || age > rec.length + 0.1 || id !== g.p.weapon) continue;
         if (u.lastRecord !== rec) {
           u.lastRecord = rec;
           u.ejected = false;
@@ -107,7 +115,7 @@
             const since = age - (id === 23 ? rec.length * i * 0.055 : 0);
             if (since < 0) continue;
             const first = !(u.lit & (1 << j)),
-              muzzle = id === 16 ? u.ports[0] : u.muzzles[j];
+              muzzle = u.muzzles[j];
             const c = id === 9 ? [0x2df3ff, 0xff2751, 0xc272ff, 0x99ff5c][j] : fireColours[style] || 0xff952c;
             const size =
               (id === 21

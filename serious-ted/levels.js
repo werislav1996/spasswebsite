@@ -282,6 +282,8 @@
       ],
       [
         [-23, 12, 9, 9, 14, 'pillar'],
+        [-27, -4, 4, 10, 2.65, 'relief'],
+        [-24, 28, 4, 9, 3.1, 'relief'],
         [25, -21, 8, 8, 15, 'pillar'],
         [-21, -24, 6, 6, 13, 'pillar'],
         [25, 23, 7, 7, 13, 'pillar'],
@@ -402,7 +404,7 @@
   const roofs = [
     [
       [0, 2, 25, 31, 18, 6],
-      [1, -39, 6, 24, 51, 13],
+      // The accessible barn supplies its own roof and side walls.
     ],
     [
       [0, -2, 11, 42, 13, 16],
@@ -485,6 +487,13 @@
           deck(side * 46, 0, 32, 96);
           for (const end of [-1, 1]) deck(side * 26, end * 31, 12, 20, true);
         }
+        // Stone sills emerge as each sluice drains. Share the same floors with collision and navigation.
+        for (const [sluice, u, v, w, d] of [
+          [0, -26, 0, 14, 13],
+          [1, 26, 0, 14, 13],
+          [2, 0, -51, 90, 11],
+        ])
+          floors.push({ ...rect(x + u, z + v, w, d), i, raised: true, sluice });
         for (const [name, u, v] of [
           ['West', -46, 30],
           ['Ost', 46, 30],
@@ -540,6 +549,23 @@
           const other = { ...gate, x: gate.x + { 0: 18, 2: 24, 3: -22, 7: -23 }[id], w: 9, bypass: true };
           floors.push(other);
         }
+        // A dry channel under the aqueduct, a sheltered approach on the ice
+        // and a second crossing alongside the reactor's glass spine.
+        if (campaign) {
+          const offset = { '1/2': 22, '4/1': -21, '7/2': 24 }[id + '/' + i];
+          if (offset) {
+            const other = { ...gate, x: gate.x + offset, w: id === 1 ? 13 : 11, bypass: true };
+            floors.push(other);
+            if (id === 4 || id === 7)
+              canopies.push({
+                ...rect(other.x, other.z, other.w + 2, other.d - 5),
+                i,
+                base: id === 4 ? 8.5 : 7.5,
+                h: id === 4 ? 10.3 : 9.3,
+                span: true,
+              });
+          }
+        }
         links.push(gate);
         floors.push(gate);
         item(gate.x - 3, gate.z, 10);
@@ -554,6 +580,14 @@
       }
       const layout = campaign ? sites[id][i] : layouts[(id + (i === 1 ? 3 : i === 2 ? 5 : 0)) % 8];
       for (const [lx, lz, a, b, h, site] of layout) {
+        if (campaign && id === 0 && i === 1 && site === 'barn' && lx === -39) {
+          // The barn is open end to end. Its timber walls, workbench and roof stop shots.
+          for (const s of [-1, 1])
+            blocks.push({ ...rect(x + lx + s * 10.9, z + lz, 1.2, b), i, h: 10, site: 'workshop' });
+          blocks.push({ ...rect(x + lx - 8.6, z + lz, 3, 6), i, h: 1.25, site: 'bench' });
+          canopies.push({ ...rect(x + lx, z + lz, a, b), i, base: 10, h: 14, workshop: true });
+          continue;
+        }
         blocks.push({
           ...rect(x + lx * (campaign ? 1 : id % 2 && i === 1 ? -1 : 1), z + lz, a, b),
           h: h || (Math.max(a, b) > 9 ? 9 : 6 + ((id + i) % 6)) * (id === 7 ? 1.45 : 1),
@@ -561,6 +595,15 @@
           kind: id,
           i,
         });
+      }
+      if (campaign && id === 6) {
+        for (const dz of [-25, 15])
+          blocks.push({ ...rect(x + (i === 1 ? -17 : 14), z + dz, 1.08, 1.08), i, h: 9.5, site: 'steam' });
+      }
+      if (campaign && id === 7 && i === 2) {
+        // Door leaves slide over an armoured bulkhead. Both attacks and
+        // navigation use its footprint even while the doors are moving.
+        for (const s of [-1, 1]) blocks.push({ ...rect(x + s * 67, z - 57, 35, 1.3), i, h: 25.4, site: 'hangar' });
       }
       if (campaign && id === 2) {
         for (const sign of [-1, 1]) {
@@ -622,6 +665,11 @@
           h: heights[id] * (c.i === 1 ? 1 : 0.65),
           slope: 8,
         }));
+    // The upper road carries Ted over the aqueduct. The exposed channel stays at water level.
+    if (campaign && id === 1) {
+      const a = links[1];
+      ridges.push({ x: a.x, z: a.z, w: a.w, d: a.d, h: 3.4, slope: 5 });
+    }
     const platforms = [];
     if (id === 4 || id === 7) {
       const c = centres[1];
@@ -646,6 +694,7 @@
       const pad = Math.min(0.45, r);
       const zone = floors.find(
         (a) =>
+          (a.sluice === undefined || state.defended.includes(a.sluice)) &&
           inside(a, x, z, -pad) &&
           (!a.cut || Math.abs(x - a.x) + Math.abs(z - a.z) <= (a.w + a.d) / 2 - a.cut - pad) &&
           (a.link || a.i || 0) <= cleared,
@@ -674,9 +723,23 @@
       );
     }
     for (const a of floors) if (a.link) shells.push({ ...rect(a.x, a.z + a.d / 2 - 2, a.w, 0.42), link: a.link, h: 5 });
-    const state = { cleared: mode === 'campaign' ? 0 : 3 };
+    const state = { cleared: mode === 'campaign' ? 0 : 3, defended: [], opening: [] };
     function inactive(b) {
       return b.door?.open || b.link <= state.cleared;
+    }
+    // Choose one side of a roof slab and keep the whole fuselage on that side.
+    // Use the same slabs as the sight and projectile tests.
+    function airspace(x, z, y, r, desired) {
+      let lo = height(x, z) + r + 0.45,
+        hi = Infinity;
+      for (const a of canopies) {
+        if (!inside(a, x, z, r + 0.2)) continue;
+        const start = datum(a.z) + a.base,
+          end = start + a.h - a.base;
+        if (y >= end + r && desired > start) lo = Math.max(lo, end + r + 0.25);
+        else hi = Math.min(hi, start - r - 0.3);
+      }
+      return hi < lo ? NaN : clamp(desired, lo, hi);
     }
     function solid(x, y, z) {
       for (const list of [blocks, canopies, shells])
@@ -747,6 +810,11 @@
       } else if (v.y < 0) max = Math.min(max, -a.y / v.y);
       return max;
     }
+    if (campaign && id === 0) {
+      // Move the existing workshop saw to the actual workbench. Preserve saved inventory indices.
+      const saw = items.find((a) => a.g === 16);
+      if (saw) Object.assign(saw, { x: centres[1].x - 44, z: centres[1].z + 11 });
+    }
     // Preserve pickup indices while relocating any item covered by the survey.
     for (const a of items)
       if (!legal(a.x, a.z, 0.55, 3)) {
@@ -765,6 +833,7 @@
       canopies,
       shells,
       solid,
+      airspace,
       datum,
       m,
       centres,
@@ -792,7 +861,22 @@
         const lift = g.map.platforms[0];
         if (g.map.inside(lift, x, z) && p.y < lift.h + 1.46) return false;
       }
-      if (fly && g.map.blocks.some((b) => p.y - r < g.map.datum(b.z) + b.h && g.map.inside(b, x, z, r))) return false;
+      if (fly) {
+        const body = p.r || r;
+        if (g.map.blocks.some((b) => p.y - body < g.map.datum(b.z) + b.h && g.map.inside(b, x, z, r))) return false;
+        if (
+          g.map.shells.some(
+            (b) =>
+              !(b.door?.open || b.link <= g.cleared) &&
+              g.map.inside(b, x, z, r) &&
+              p.y - body < g.map.datum(b.z) + b.h &&
+              p.y + body > g.map.datum(b.z) + (b.base || 0),
+          )
+        )
+          return false;
+        const free = g.map.airspace(x, z, p.y, body, p.y);
+        if (!Number.isFinite(free) || Math.abs(free - p.y) > 0.035) return false;
+      }
       return g.map.legal(x, z, r, g.cleared, fly);
     };
     if (legal(p.x + dx, p.z)) p.x += dx;

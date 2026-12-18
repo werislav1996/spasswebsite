@@ -27,6 +27,20 @@
       x,
       y: t.y + g.map.height(x, z),
       elite: false,
+      pursuing: false,
+      hitSource: -1,
+      climb: 0,
+      flyBy: 0,
+      runX: 0,
+      runZ: 0,
+      flinch: 0,
+      impulse: 0,
+      impactX: 0,
+      impactZ: 0,
+      region: 0,
+      sideHit: 0,
+      lastImpact: -1,
+      blown: false,
       boost: 0,
       burn: 0,
       recover: 0,
@@ -68,6 +82,10 @@
       standoff: 0.77,
       side: g.rand() < 0.5 ? -1 : 1,
     });
+    if (t.fly) {
+      const h = g.map.airspace(x, z, e.y, t.r, e.y);
+      if (Number.isFinite(h)) e.y = h;
+    }
     if (t.boss && g.mode !== 'lab') {
       const c = g.map.centres[g.area];
       for (const side of [-1, 1]) {
@@ -78,6 +96,37 @@
     g.enemies.push(e);
     g.emit('spawn', e);
     return e;
+  }
+  function fly(g, e, step, d) {
+    const { x, z, id, t, r } = e,
+      map = g.map;
+    const ground = map.height(x, z),
+      phase = e.clock * 0.91 + e.serial * 2.39996;
+    const band = id === 1 ? 1.5 : id === 6 ? 2.5 : id === 13 ? 2 : 3;
+    const offset =
+      Math.sin(phase * 0.69) * 0.47 + Math.sin(phase * 0.32) * 0.14 + 0.39 * Math.sin(e.serial * 5.21 + e.altitude);
+    let cruise = t.y + band * offset;
+    if (id === 1) {
+      // Dive into the salvo, pull out immediately after firing.
+      const dive = e.wind > 0 ? 1 - e.wind / t.wind : Math.max(0, e.fired / 0.38);
+      cruise += (2.95 - cruise) * dive;
+    }
+    if (id === 13 && e.wind > 0) cruise = e.y - ground;
+    if (id === 27) cruise = [0, 9, 11.3, 8.55][e.phase] + 0.36 * Math.sin(phase);
+    if (d < 7 && !t.boss) cruise += Math.min(2, (7 - d) * 0.36);
+    const range = t.boss ? 4 : id === 14 ? 15 : 10;
+    const tx = x + e.dx * range,
+      tz = z + e.dz * range;
+    const wish = ground + cruise;
+    // Look ahead so low ceilings and rising ridges change the climb before a collision.
+    const ahead = map.airspace(tx, tz, e.y, r, map.height(tx, tz) + cruise);
+    const desired = map.airspace(x, z, e.y, r, Number.isFinite(ahead) ? Math.min(wish + 2, ahead) : wish);
+    if (!Number.isFinite(desired)) return;
+    const velocity = clamp((desired - e.y) * 4.8, -10, 8);
+    e.climb += (velocity - e.climb) * (1 - Math.exp(-step * 10));
+    const next = map.airspace(x, z, e.y, r, e.y + e.climb * step);
+    if (Number.isFinite(next)) e.y = next;
+    e.flyBy = Math.max(0, e.flyBy - step);
   }
   function fan(g, e, n, spread, speed, damage, blast = 0) {
     const d = Math.hypot(e.tx - e.x, e.tz - e.z),
@@ -224,6 +273,11 @@
       if (e.turn <= 3) for (const s of [-1, 1]) spawn(g, 9, e.x + s * 1.8, e.z);
       fan(g, e, e.turn > 3 ? 3 : 1, 0.14, 16, 9);
     } else if (id === 14) {
+      const inv = 1 / Math.max(0.1, Math.hypot(e.tx - e.x, e.tz - e.z));
+      e.runX = (e.tx - e.x) * inv;
+      e.runZ = (e.tz - e.z) * inv;
+      e.flyBy = 2.8;
+      e.cool = Math.max(e.cool, 3.35);
       g.marks.push({ x: e.tx, z: e.tz, r: 4, t: 0.81 });
     } else if (t.range)
       fan(
@@ -302,6 +356,17 @@
         g.enemies.splice(i, 1);
         continue;
       }
+      if (
+        e.pursuing &&
+        !e.t.boss &&
+        e.z > p.z + 100 &&
+        dist(e, p) > 125 &&
+        g.map.trace(e, { x: p.x - e.x, y: p.y - e.y, z: p.z - e.z }, 1) < 1
+      ) {
+        g.grave.push(e);
+        g.enemies.splice(i, 1);
+        continue;
+      }
       const k = key(e.x, e.z);
       if (!grid.has(k)) grid.set(k, []);
       grid.get(k).push(e);
@@ -318,6 +383,7 @@
         if (e.hp <= 0) continue;
       }
       e.flash = Math.max(0, e.flash - dt);
+      e.flinch = Math.max(0, e.flinch - dt);
       e.ice = Math.max(0, e.ice - dt);
       if (e.ice && !t.boss) continue;
       const step = e.ice ? dt * 0.45 : dt;
@@ -341,16 +407,13 @@
         nz = (goalTarget.z - e.z) / d;
       if (t.boss) boss(g, e, step);
       const jump = id === 9;
-      e.y =
-        t.y +
-        e.altitude +
-        g.map.height(e.x, e.z) +
-        (e.leap > 0 ? Math.sin((Math.PI * e.leap) / 0.68) * 4.5 : 0) +
-        (t.fly
-          ? Math.sin(e.clock * (1 + (id % 4))) * (id === 1 ? 0.19 : 0.69)
-          : jump
-            ? Math.abs(Math.sin(e.clock * (id === 9 ? 6 : 4))) * (id === 3 ? 0.35 : 1.24)
-            : Math.sin(e.clock * (4 + (id % 5))) * 0.081);
+      if (t.fly) fly(g, e, step, d);
+      else
+        e.y =
+          t.y +
+          g.map.height(e.x, e.z) +
+          (e.leap > 0 ? Math.sin((Math.PI * e.leap) / 0.68) * 4.5 : 0) +
+          (jump ? Math.abs(Math.sin(e.clock * 6)) * 1.24 : Math.sin(e.clock * (4 + (id % 5))) * 0.081);
       if (e.dash > 0) {
         e.dash -= step;
         if (e.leap > 0 && e.leap <= step) e.stomp = 0.23;
@@ -404,6 +467,7 @@
           e.tz = goalTarget.z;
           e.ty = goalTarget.y - 0.46;
           e.wind = t.wind / (1 + (e.phase - 1) * 0.2);
+          if (t.fly) g.emit('pass', e);
           g.emit('warn', e);
           continue;
         }
@@ -422,6 +486,20 @@
         const speed = avoid ? (d < e.r + 4 ? -0.58 : 0.06) : d < e.r + 1 ? 0 : 1;
         e.dx = ((goal.x - e.x) / gd) * speed + nz * side;
         e.dz = ((goal.z - e.z) / gd) * speed - nx * side;
+        if (t.fly && !path && !t.boss) {
+          if (id === 14 && e.flyBy > 0) {
+            e.dx = e.runX * 2.25 + e.runZ * e.side * 0.46;
+            e.dz = e.runZ * 2.25 - e.runX * e.side * 0.46;
+            e.yaw = Math.atan2(e.dx, e.dz);
+          } else {
+            const pass = id === 1 && e.fired > 0 ? 1.36 : id === 6 ? 0.94 : id === 13 ? 0.41 : 0.62;
+            const bank = pass * e.side * (d < t.range * 1.34 ? 1 : 0.31);
+            const forward = d < 6 ? -1.22 : d < t.range * 0.63 ? -0.22 : d < t.range * 0.9 ? 0.29 : 0.96;
+            e.dx = nx * forward + nz * bank;
+            e.dz = nz * forward - nx * bank;
+            e.bank = clamp(e.bank + bank * 0.23, -0.62, 0.62);
+          }
+        }
         if (d > reach + 1 && (e.dx || e.dz) && !t.boss && !t.range) e.yaw = Math.atan2(e.dx, e.dz);
         if (p.power[8] && d > 3 && !t.boss) {
           e.dx = Math.sin(e.clock);
@@ -437,7 +515,7 @@
             const bucket = grid.get(k + a * 4096 + b);
             if (!bucket) continue;
             for (const o of bucket) {
-              if (o === e || o.t.fly !== t.fly) continue;
+              if (o === e || o.t.fly !== t.fly || (t.fly && Math.abs(e.y - o.y) > e.r + o.r + 0.8)) continue;
               const x = e.x - o.x,
                 z = e.z - o.z,
                 l2 = x * x + z * z,

@@ -137,6 +137,68 @@ def maps():
               render.draw(.04,g.time);
             """)
 
+def action():
+    # Approach shots at player eye height, including the new parallel crossings.
+    locations = [
+        ("werkstatt", 0, 1, 7, -131, -.15, .13, ""),
+        ("weide", 0, 1, 36, -120, .1, .035, "ST.direct(g,{},.01);g.world+=.5;"),
+        ("flussbett", 1, 1, -23, -253, .18, .1, "g.map.activated[1]=0;"),
+        ("sonnentor", 2, 0, -39, -54, -.1, .13, ""),
+        ("westgalerie", 2, 1, -72, -157, -.08, .055, ""),
+        ("siegel", 2, 1, -37, -218, .45, -.08,
+         "p.x=-35;p.z=-225;ST.direct(g,{},.02);g.world+=.82;p.x=-37;p.z=-218;"),
+        ("kuehlraum", 3, 1, 59, -139, .27, .12, ""),
+        ("viadukt", 4, 0, -45, -56, -.25, .12, ""),
+        ("schleuse", 5, 1, 16, -162, -.83, -.18,
+         "g.defended.push(0);g.map.state.drain=0;"),
+        ("presse", 6, 1, -26, -129, .22, .16,
+         "g.task={kind:'escape',deadline:g.time+12.23,x:-22,z:-223};"),
+        ("glassteg", 7, 1, 28, -269, .26, -.25, "g.map.activated[0]=0;"),
+        ("hangar", 7, 2, 38, -417, .62, .21, "g.map.state.hangar=0;"),
+    ]
+    for name, mission, area, x, z, yaw, pitch, effect in locations:
+        start("campaign", mission)
+        grab(name, f"""
+            g.enemies.length=g.bullets.length=g.marks.length=0;
+            ST.enter(g,{area});g.enemies.length=g.reserves.length=0;
+            g.time=g.world=3;g.talk=g.toast=0;
+            Object.assign(p,{{x:{x},z:{z},y:g.map.height({x},{z})+1.68,yaw:{yaw},pitch:{pitch}}});
+            {effect}
+            render.draw(.1,g.time);
+        """)
+    start("lab", 4)
+    grab("flughoehen", """
+        g.enemies.length=0;Object.assign(p,{x:0,y:1.68,z:20,pitch:.26,yaw:0});
+        for(const [id,x,z] of [[1,-8,1],[6,1,-4],[14,-9,-14],[13,10,-7],[0,1,1],[11,-4,-5]]) {
+          const e=ST.spawn(g,id,x,z);e.yaw=Math.atan2(-e.x,p.z-e.z);
+        }
+    """)
+
+
+def reactions():
+    start("lab", 2)
+    for i in range(29):
+        for far in [False, True]:
+            label = f"{i:02d}-{'fern' if far else 'nah'}"
+            grab("treffer-"+label, f"""
+               g.enemies.length=0;g.world+=5;g.time+=5;
+               const e=ST.spawn(g,{i},0,0);
+               const distance={42 if far else 0} || Math.max(4.8,e.r*5.1,e.t.y*1.38);
+               Object.assign(p,{{x:0,y:e.t.fly?2.5:e.y+.28*e.r,z:distance,yaw:0,
+                 pitch:Math.atan2(e.t.fly?e.y-2.5:-.28*e.r,distance),weapon:17}});
+               e.yaw=.31;
+               ST.hit(g,e,Math.max(3,e.hp*.38),false,false,2,-1,{{x:e.x+e.r*.61,y:e.y+.39*e.r,z:e.z}});
+               ST.update(g,{{}},.063);
+               render.draw(.061,g.time);
+            """)
+            grab("sturz-"+label, """
+               const e=g.enemies[0];
+               ST.hit(g,e,1e6,false,false,7,-1,{originX:-6,originZ:4,blast:true});
+               const age=e.t.boss?1.33:e.t.fly?.56:.37;
+               ST.update(g,{},age);render.draw(.016,g.time);
+            """)
+
+
 def sequences(assault_only=False):
     # Fixed camera and input for the comparison. Four simulation steps per draw, two draws per saved frame.
     scenes = [
@@ -193,7 +255,7 @@ with sync_playwright() as pw:
     page.goto((ROOT/"serious-ted"/"index.html").as_uri()+"?test")
     page.evaluate("document.fonts.ready")
     assert not errors, errors
-    for key,run in [("guns",guns),("actors",actors),("maps",maps),("sequences",sequences)]:
+    for key,run in [("guns",guns),("actors",actors),("maps",maps),("action",action),("reactions",reactions),("sequences",sequences)]:
         if key in args.sets:
             run()
             print(key, "OK", flush=True)

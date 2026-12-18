@@ -48,6 +48,8 @@
     if (!p.owned[id] || p.weapon === id) return;
     g.drawnAt = g.time;
     g.drawnAfter = g.shots;
+    p.sawUntil = p.sawLoad = p.sawRPM = 0;
+    p.sawGas = p.sawMetal = false;
     p.previous = p.weapon;
     p.weapon = id;
     p.charge = p.spin = p.cycleTime = 0;

@@ -14,8 +14,95 @@
       strings,
       meow,
       noise;
+    // A single running engine. Exhaust pulses drive the crank and modulate the
+    // air intake. The clutch, cut and revs follow the same simulation as the bar.
+    let engine = null,
+      lastHit = 0,
+      lastPass = 0;
+    function stopEngine() {
+      if (!engine) return;
+      const { bus, sources } = engine,
+        now = ctx.currentTime;
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(0, now, 0.009);
+      for (const source of sources) source.stop(now + 0.05);
+      sources[0].onended = () => bus.disconnect();
+      engine = null;
+    }
+    function startEngine() {
+      const bus = ctx.createGain(),
+        crank = ctx.createOscillator(),
+        chatter = ctx.createOscillator();
+      const real = new Float32Array(29),
+        imag = new Float32Array(29);
+      for (let i = 1; i < imag.length; i++) {
+        const amp = (i % 2 ? 0.64 : 1) * Math.exp(-i * 0.094);
+        imag[i] = Math.sin(i * 0.71) * amp;
+        real[i] = Math.cos(i * 0.71) * amp;
+      }
+      crank.setPeriodicWave(ctx.createPeriodicWave(real, imag));
+      const rumble = ctx.createBiquadFilter();
+      rumble.type = 'lowpass';
+      rumble.Q.value = 1.9;
+      crank.connect(rumble).connect(bus);
+      const gear = ctx.createGain();
+      chatter.type = 'triangle';
+      chatter.connect(gear).connect(bus);
+      const air = ctx.createBufferSource(),
+        intake = ctx.createBiquadFilter(),
+        buzz = ctx.createGain();
+      air.buffer = noise;
+      air.loop = true;
+      intake.type = 'bandpass';
+      intake.Q.value = 0.96;
+      air.connect(intake).connect(buzz).connect(bus);
+      const pulse = ctx.createGain();
+      pulse.gain.value = 0.27;
+      crank.connect(pulse).connect(buzz.gain);
+      const cut = ctx.createBiquadFilter(),
+        grind = ctx.createGain();
+      cut.type = 'bandpass';
+      air.connect(cut).connect(grind).connect(bus);
+      const lfo = ctx.createOscillator(),
+        jitter = ctx.createGain();
+      lfo.frequency.value = 12.7;
+      jitter.gain.value = 2.8;
+      lfo.connect(jitter).connect(crank.frequency);
+      const sources = [crank, chatter, air, lfo];
+      bus.gain.value = gear.gain.value = buzz.gain.value = grind.gain.value = 0;
+      bus.connect(fx);
+      for (const source of sources) source.start();
+      tone(1650, 120, 0.19, 0.19, 'noise');
+      tone(47, 136, 0.24, 0.14, 'triangle');
+      return { bus, sources, crank, rumble, chatter, gear, intake, buzz, cut, grind };
+    }
+    function motor(g, paused) {
+      if (!ctx) return;
+      if (paused || settings.mute || !settings.fx || g?.status !== 'play' || g.p.weapon !== 16) {
+        stopEngine();
+        return;
+      }
+      const m = (engine ??= startEngine()),
+        p = g.p,
+        now = ctx.currentTime;
+      const rpm = p.sawRPM || 0.12,
+        load = p.sawLoad || 0;
+      const tune = (param, value, tau = 0.024) => param.setTargetAtTime(value, now, tau);
+      const rough = Math.sin(g.time * 23) * 1.1 + Math.sin(g.time * 41) * 0.7;
+      tune(m.crank.frequency, 30 + rpm * 126 + rough * (load * 3 + 1));
+      tune(m.rumble.frequency, 360 + rpm * 1750 - load * 230);
+      tune(m.chatter.frequency, 135 + rpm * 675 + rough * 4);
+      tune(m.gear.gain, Math.max(0, rpm - 0.19) * 0.23);
+      tune(m.buzz.gain, 0.19 + rpm * 0.42);
+      tune(m.intake.frequency, 430 + rpm * 2520);
+      tune(m.grind.gain, load * (p.sawMetal ? 1.68 : 1.32), 0.013);
+      tune(m.cut.frequency, p.sawMetal ? 3220 + rough * 150 : 540 + rough * 40);
+      tune(m.cut.Q, p.sawMetal ? 3.6 : 1.22);
+      tune(m.bus.gain, 0.128 + rpm * 0.161 + load * 0.09);
+    }
     function levels() {
       if (!ctx) return;
+      if (settings.mute || !settings.fx) stopEngine();
       if (meow) meow.muted = settings.mute;
       fx.gain.setTargetAtTime(settings.mute ? 0 : settings.fx * 0.53, ctx.currentTime, 0.03);
       music.gain.setTargetAtTime(settings.mute ? 0 : settings.music * 0.55, ctx.currentTime, 0.06);
@@ -94,6 +181,32 @@
         const p = g.p;
         return Math.sin(Math.atan2(target.x - p.x, p.z - target.z) - p.yaw);
       }
+      if (k === 'fire' && a === 16) return;
+      if (k === 'swap' && a !== 16) stopEngine();
+      if (k === 'cowbells') {
+        for (let i = 0; i < 7; i++) {
+          const s = i % 2 ? 1 : -1,
+            hz = 470 + s * 92;
+          tone(hz, hz * 0.94, 0.57, 0.19, 'sine', s * 0.72, now + 0.25 * i);
+          tone(hz * 2.41, hz * 2.35, 0.17, 0.084, 'triangle', s * 0.72, now + 0.25 * i);
+        }
+      }
+      if (k === 'pass' && now > lastPass) {
+        lastPass = now + 0.56;
+        tone(1730, 182, 0.81, 0.29, 'noise', stereo(a));
+        tone(287, 64, 0.64, 0.089, 'triangle', stereo(a));
+      }
+      if (k === 'body' && now > lastHit) {
+        lastHit = now + 0.08;
+        const pan = stereo(a);
+        tone(a.t.family === 'Maschine' ? 820 : 170, 42, 0.26, 0.21, 'noise', pan);
+        tone(94, 32, 0.19, 0.133, 'sine', pan);
+      }
+      if (k === 'drain') {
+        tone(2310, 132, 2.78, 0.35, 'noise');
+        tone(94, 24, 1.2, 0.32, 'triangle');
+      }
+      if (k === 'press') tone(1240, 210, 0.52, 0.18, 'noise', stereo(a));
       if (k === 'pulse' && g && now >= nextPulse) {
         const f = 208 + b * 680;
         nextPulse = now + 0.05;
@@ -157,7 +270,7 @@
             [239, 72, 0.19, 'triangle'],
           ][a - 15];
           tone(f, end, d, a === 19 ? 0.88 : 0.45, kind, pan);
-          if (a === 16) tone(270, 201, 0.115, 0.18, 'square');
+
           if (a === 23) tone(368, 2350, 0.32, 0.33, 'triangle', 0.48, now + 0.097);
         }
         if (a >= 9 && a < 15) tone(370 + a * 39, a === 12 ? 2100 : 75, 0.16 + a * 0.009, 0.23, 'sawtooth');
@@ -219,6 +332,7 @@
     }
     // Schedule eighth notes against the audio clock. Switch arrangements on the next beat.
     function tick(g, paused) {
+      motor(g, paused);
       if (!ctx || settings.mute || !settings.music || paused) return;
       const m = g?.map.m || ST.missions[2],
         busy = (g?.fighting || g?.enemies.length) && g.mode !== 'lab',
@@ -270,7 +384,7 @@
         beat++;
       }
     }
-    return { unlock, levels, event, tick };
+    return { unlock, levels, event, tick, stopEngine };
   }
   ST.audio = audio;
 })();

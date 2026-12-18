@@ -11,6 +11,7 @@ for (const name of [
   'enemies',
   'encounters',
   'waves',
+  'reactions',
   'save',
 ])
   require('../serious-ted/' + name + '.js');
@@ -542,7 +543,9 @@ test('The tomb opens only after taking the seal and a closing press hits its act
 // Flood from an actual entry point, using player collision and the current gate limit.
 // A legal coordinate alone is insufficient when two decks do not connect.
 function reachable(map, p, cleared) {
-  const width = 420, queue = [], seen = new Set();
+  const width = 420,
+    queue = [],
+    seen = new Set();
   const key = (x, z) => x + z * width;
   function visit(x, z) {
     const k = key(x, z);
@@ -553,13 +556,17 @@ function reachable(map, p, cleared) {
   visit(Math.round(p.x), Math.round(p.z));
   for (let i = 0; i < queue.length; i++) {
     const [x, z] = queue[i];
-    visit(x + 1, z); visit(x - 1, z); visit(x, z + 1); visit(x, z - 1);
+    visit(x + 1, z);
+    visit(x - 1, z);
+    visit(x, z + 1);
+    visit(x, z - 1);
   }
-  return (a) => [Math.floor(a.x), Math.ceil(a.x)].some((x) =>
-    [Math.floor(a.z), Math.ceil(a.z)].some((z) => seen.has(key(x, z))));
+  return (a) =>
+    [Math.floor(a.x), Math.ceil(a.x)].some((x) => [Math.floor(a.z), Math.ceil(a.z)].some((z) => seen.has(key(x, z))));
 }
 test('24 sector starts connect to all 40 closed doorsteps, pickups and exits before the next lock', () => {
-  let doors = 0, sectors = 0;
+  let doors = 0,
+    sectors = 0;
   for (const m of ST.missions) {
     const g = game({ id: m.id });
     for (let i = 0; i < 3; i++) {
@@ -678,14 +685,14 @@ test('Flight checkpoint restores a fresh pursuit at both caps, open lanes and a 
   }
 });
 test('Alternative modes keep their original arena geometry and no campaign state', () => {
-  for (const mode of ['survival', 'rush', 'lab']) for (const id of [5, 6]) {
-    const g = game({ mode, id });
-    assert.equal(g.map.floors.length, 5);
-    assert.equal(g.map.runways.length + g.map.stations.length, 0);
-    assert.equal(g.save, undefined);
-  }
+  for (const mode of ['survival', 'rush', 'lab'])
+    for (const id of [5, 6]) {
+      const g = game({ mode, id });
+      assert.equal(g.map.floors.length, 5);
+      assert.equal(g.map.runways.length + g.map.stations.length, 0);
+      assert.equal(g.save, undefined);
+    }
 });
-
 
 // Exercise the actual local Three.js meshes and pivots without a browser or a mock scene.
 global.window = global;
@@ -1119,4 +1126,296 @@ test('A dense wave keeps room for the camera even when Ted stands still', () => 
     }
   }
   assert.ok(overlaps < close.length * 0.15, 'Attackers must spread around the front rank');
+});
+
+test('Either pasture entrance triggers exactly one herd and the extra hit point is optional', () => {
+  for (const x of [7, 54]) {
+    const g = game();
+    while (!g.task) resolveStage(g);
+    const hp = g.p.hp;
+    Object.assign(g.p, { x: 21, z: -45 });
+    ST.direct(g, {}, 0.02);
+    assert.equal(g.p.hp, hp);
+    assert.equal(g.map.state.bypassed, true);
+    assert.equal(g.formation, 'sides');
+    assert.equal(g.enemies.length, 33);
+    finishSection(g);
+    cross(g);
+    assert.equal(g.task.kind, 'position');
+    Object.assign(g.p, { x, z: -119 });
+    assert.ok(g.map.legal(x, g.p.z, 0.45, 1));
+    ST.direct(g, {}, 0.02);
+    assert.equal(g.enemies.length, 68);
+    const stamp = g.map.state.herd;
+    g.time += 1;
+    g.world += 1;
+    g.p.z += 12;
+    ST.direct(g, {}, 0.02);
+    g.p.z -= 12;
+    ST.direct(g, {}, 0.02);
+    assert.equal(g.map.state.herd, stamp);
+    assert.equal(g.wave, 1);
+  }
+  const map = level(0);
+  const bench = map.blocks.find((a) => a.site === 'bench');
+  const saw = map.items.find((a) => a.g === 16);
+  assert.ok(dist(bench, saw) < 5 && map.legal(saw.x, saw.z, 0.45, 1));
+  assert.equal(map.solid(bench.x, 1, bench.z), bench);
+  assert.ok(map.solid(7, 10.3, -155).workshop);
+});
+
+test('A surviving pursuer follows through the gate and only a real kill grants credit, including after reload', () => {
+  const g = game({ id: 2 });
+  while (g.cursor < 2) resolveStage(g);
+  for (const e of g.enemies.slice(1)) hit(g, e, 1e5);
+  const survivor = g.enemies[0];
+  update(g, {}, 0.01);
+  assert.equal(g.cleared, 1);
+  assert.equal(g.save.area, 0);
+  assert.ok(survivor.pursuing);
+  const kills = g.kills,
+    score = g.score;
+  Object.assign(g.p, { x: -42, z: -119 });
+  ST.direct(g, {}, 0.01);
+  assert.equal(g.area, 1);
+  assert.equal(g.task.kind, 'key');
+  assert.equal(g.kills, kills);
+  assert.equal(g.score, score);
+  const reloaded = game({ save: structuredClone(g.save) });
+  assert.equal(reloaded.enemies.length, g.save.followers.length);
+  assert.equal(reloaded.task.kind, 'key');
+  const enemy = reloaded.enemies.find((e) => e.serial === survivor.serial);
+  assert.equal(enemy.hp, survivor.hp);
+  assert.ok(enemy.pursuing && enemy.t === ST.types[enemy.id]);
+  hit(reloaded, enemy, 1e5);
+  hit(reloaded, enemy, 1e5);
+  assert.equal(reloaded.kills, kills + 1);
+  assert.equal(g.save.followers[0].hp, survivor.hp);
+  const old = structuredClone(g.save);
+  delete old.followers;
+  delete old.switches;
+  assert.equal(game({ save: old }).task.kind, 'key');
+});
+
+test('The procession and west gallery remain walkable and take the seal forward to its lock', () => {
+  const paths = [
+    [
+      [-42, -118],
+      [-42, -134],
+      [-39, -164],
+      [-40, -197],
+      [-35, -225],
+      [-23, -246],
+      [-3, -262],
+      [-3, -272],
+    ],
+    [
+      [-42, -118],
+      [-42, -134],
+      [-71, -157],
+      [-77, -176.5],
+      [-77, -205.5],
+      [-73, -220],
+      [-53, -225],
+      [-35, -225],
+      [-23, -246],
+      [-3, -262],
+      [-3, -272],
+    ],
+  ];
+  for (const path of paths) {
+    const g = game({ id: 2 });
+    finishSection(g);
+    cross(g);
+    assert.equal(g.task.kind, 'key');
+    assert.equal(ST.guide(g, { guide: 1 }), false);
+    g.time += 8.01;
+    assert.ok(ST.guide(g, { guide: 1 }));
+    assert.equal(ST.guide(g, { guide: 0 }), false);
+    g.guideUntil = g.time + 6;
+    assert.ok(ST.guide(g, { guide: 0 }));
+    for (let j = 1; j < path.length; j++) {
+      const [x, z] = path[j - 1],
+        [u, v] = path[j];
+      const n = Math.ceil(Math.hypot(x - u, z - v) * 10);
+      for (let k = 0; k <= n; k++) {
+        const px = x + ((u - x) * k) / n,
+          pz = z + ((v - z) * k) / n;
+        assert.ok(g.map.legal(px, pz, 0.45, 2), 'obstruction at ' + px + '/' + pz);
+      }
+      if (v === -225 && u === -35) {
+        Object.assign(g.p, { x: u, z: v });
+        ST.direct(g, {}, 0.01);
+        assert.equal(g.keys, 1);
+        assert.equal(g.task.kind, 'switch');
+        assert.deepEqual([g.task.x, g.task.z], [-23, -246]);
+        assert.ok(g.map.blocks.some((a) => a.coffin));
+        Object.assign(g.p, { x: g.task.x, z: g.task.z });
+        ST.direct(g, { use: true }, 0.01);
+        assert.ok(!g.map.blocks.some((a) => a.coffin));
+        assert.equal(g.enemies.length, 75);
+      }
+    }
+    assert.equal(g.keys, 1);
+  }
+});
+
+test('New spans are gated, covered approaches stop shots and all three drained sills join their banks', () => {
+  for (const id of [1, 4, 7]) {
+    const map = level(id);
+    const a = map.floors.find((f) => f.bypass && f.link === (id === 4 ? 1 : 2));
+    assert.ok(!map.legal(a.x, a.z, 0.45, a.link - 1));
+    for (let v = -a.d / 2 - 1; v < a.d / 2 + 1; v += 0.24)
+      assert.ok(map.legal(a.x, a.z + v, 0.45, a.link), 'crossing ' + id + ' z ' + (a.z + v));
+    if (id === 1) assert.ok(map.height(map.links[1].x, a.z) - map.height(a.x, a.z) > 3);
+    else {
+      const top = map.trace({ x: a.x, y: 1.6, z: a.z }, { x: 0, y: 1, z: 0 }, 44);
+      assert.ok(top > 4 && top < 10);
+    }
+  }
+  const m = level(5);
+  for (const [i, x, z] of [
+    [0, 5, -174],
+    [1, 57, -174],
+    [2, 5, -225],
+  ]) {
+    assert.ok(!m.legal(x, z, 0.45, 1));
+    m.state.defended.push(i);
+    assert.ok(m.legal(x, z, 0.45, 1));
+    for (let u = x - 7; u < x + 7; u += 0.2) assert.ok(m.legal(u, z, 0.45, 1));
+  }
+});
+
+test('Saw clutch, metal contact, free revs and release use the blade independently of delayed damage', () => {
+  for (const alt of [false, true]) {
+    const g = fresh(),
+      p = g.p;
+    ST.equip(g, 16);
+    const run = (n, press) => {
+      for (let i = 0; i < n; i++) update(g, press ? { fire: !alt, alt } : {}, 0.01);
+    };
+    run(80, false);
+    assert.ok(p.sawRPM < 0.2 && p.chainDistance === 0);
+    const other = spawn(g, 7, 6, 1);
+    hit(g, other, 14, false, false, 7);
+    run(55, true);
+    assert.ok(p.sawRPM > 0.95 && p.sawLoad === 0);
+    assert.ok(p.chainDistance > 0);
+    const tank = spawn(g, 7, 0, p.z - 3.2);
+    run(18, true);
+    assert.ok(tank.hp < tank.max && p.sawMetal);
+    assert.ok(p.sawRPM < 0.8 && p.sawLoad > 0.7);
+    run(65, true);
+    assert.ok(p.sawRPM > 0.93 && p.sawLoad === 0);
+    const before = p.chainDistance;
+    run(85, false);
+    assert.ok(p.chainDistance > before && p.sawRPM < 0.2);
+    const still = p.chainDistance;
+    run(10, false);
+    nearValue(still, p.chainDistance);
+    ST.equip(g, 17);
+    assert.equal(p.sawLoad, 0);
+    assert.equal(p.sawRPM, 0);
+  }
+});
+
+test('A shot groups its pellets and hit poses recover without cancelling an attack', () => {
+  const events = [],
+    g = fresh(),
+    e = spawn(g, 7, 0, 0);
+  g.emit = (k) => events.push(k);
+  e.wind = 0.4;
+  const pt = { x: e.x + 0.48, y: e.y + 0.81, z: e.z };
+  for (let j = 0; j < 5; j++) hit(g, e, 4, false, false, 2, -1, pt);
+  assert.equal(events.filter((k) => k === 'impact').length, 1);
+  assert.ok(e.region > 0.25 && e.sideHit === 1 && e.impactZ < -0.95 && e.impulse > 0.3);
+  assert.equal(e.wind, 0.4);
+  update(g, {}, 0.31);
+  assert.equal(e.flinch, 0);
+  assert.equal(e.flash, 0);
+  hit(g, e, 9, false, false, 2, -1, { ...pt, x: -0.56, y: e.y - 0.75 });
+  assert.ok(e.region < 0 && e.sideHit === -1);
+});
+
+test('Four flight envelopes, smooth pull-out and low ceilings preserve the entire hull', () => {
+  for (const [id, lo, hi] of [
+    [1, 4, 7],
+    [6, 8, 13],
+    [13, 6, 10],
+    [14, 12, 18],
+  ]) {
+    const g = fresh('survival', 4);
+    const e = spawn(g, id, 0, -11);
+    e.cool = 99;
+    let low = 100,
+      high = 0;
+    for (let j = 0; j < 150; j++) {
+      const y = e.y;
+      crowd(g, 0.01);
+      const h = e.y - g.map.height(e.x, e.z);
+      assert.ok(Math.abs(e.y - y) < 0.112);
+      assert.ok(h > lo - 0.09 && h < hi + 0.09, [id, h]);
+      low = Math.min(h, low);
+      high = Math.max(h, high);
+    }
+    assert.ok(high - low > 0.035);
+    const m = level(0),
+      roof = m.canopies.find((a) => a.workshop);
+    const height = m.airspace(roof.x, roof.z, 5, e.r, hi);
+    assert.ok(height + e.r < roof.base);
+    assert.ok(m.airspace(roof.x, roof.z, 25, e.r, 22) > roof.h + e.r);
+    assert.ok(!m.solid(roof.x, height, roof.z));
+  }
+});
+
+test('Death poses are independent of pooled actors, all seven finales differ and a crash only lands once', () => {
+  const poses = new Set();
+  for (const t of ST.types) {
+    const g = fresh(),
+      e = spawn(g, t.id, 0, 0),
+      slots = [{ until: 0 }],
+      events = [];
+    g.emit = (k, v) => {
+      events.push(k);
+      if (k === 'kill') ST.collapse(g, slots, v);
+    };
+    hit(g, e, 1e5, false, false, 7, -1, { blast: true, originX: 5, originZ: 3 });
+    hit(g, e, 1e5);
+    const f = slots[0];
+    assert.equal(g.kills, 1);
+    assert.equal(events.filter((k) => k === 'kill').length, 1);
+    assert.ok(Number.isFinite(f.ey) && f.ex <= f.ox);
+    e.x = 50;
+    e.z = -60;
+    if (e.nodes) e.nodes[0] = 0;
+    assert.notEqual(e.x, f.x);
+    if (e.nodes) assert.ok(f.nodes[0] > 0);
+    const rot = ST.fallPose(f, 0.8);
+    assert.ok(rot.every(Number.isFinite));
+    if (t.boss) poses.add(rot.map((n) => n.toFixed(2)).join('/'));
+    g.world = f.span * 0.4;
+    ST.advanceFall(g, f);
+    if (f.flying) assert.ok(events.includes('trail'));
+    g.world = f.span + 0.01;
+    ST.advanceFall(g, f);
+    ST.advanceFall(g, f);
+    assert.equal(events.filter((k) => k === 'body').length, 1);
+    if (f.flying) assert.equal(events.filter((k) => k === 'wreck').length, 1);
+  }
+  assert.equal(poses.size, 7);
+});
+
+test('A full wave of fallen actors cannot evict a nearby kill or a boss with distant debris', () => {
+  const g = fresh(),
+    slots = Array.from({ length: 32 }, () => ({ until: 0 }));
+  g.p.z = 5;
+  ST.collapse(g, slots, spawn(g, 25, 0, 0));
+  ST.collapse(g, slots, spawn(g, 0, 0, 3));
+  for (let i = 0; i < 298; i++) {
+    const actor = spawn(g, i % 4, 0, -40 + (i % 12));
+    ST.collapse(g, slots, actor);
+    g.enemies.pop();
+  }
+  assert.equal(slots.length, 32);
+  assert.ok(slots.some((e) => e.id === 25) && slots.some((e) => e.oz === 3));
 });

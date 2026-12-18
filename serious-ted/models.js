@@ -838,22 +838,28 @@
         const mask = section('head', 0, 0.616, 0);
         mask.carapace(0x1d1b21, 0, 0.707, 0.114, 0.657, 0.801, 0.757);
         mask.fin(0xd0974c, 0, 0.746, 0.417, 0.251, 0.546, 0.257);
-        const halo = section('rotor', 0, 0.493, -0.488, 1);
-        halo.rim(0xffb938, 0, 0.493, -0.488, 2.342, 2.342, 0.591);
-        circle(18, (x, y, a, j) =>
-          halo.fin(
-            j % 2 ? brass : armour,
-            x * 1.209,
-            0.493 + y * 1.209,
-            -0.478,
-            0.171,
-            j % 3 ? 0.349 : 0.641,
-            0.199,
-            0,
-            0,
-            -a,
-          ),
-        );
+        // Six independently hinged sectors form the solar crown.
+        for (let sector = 0; sector < 6; sector++) {
+          const halo = section('sun', 0, 0.493, -0.488, 1, sector);
+          for (let j = sector * 3; j < sector * 3 + 3; j++) {
+            const a = (j * pi) / 9,
+              x = Math.sin(a),
+              y = Math.cos(a);
+            halo.plate(0xffb938, x * 1.09, 0.493 + y * 1.09, -0.488, 0.41, 0.143, 0.134, 0, 0, -a);
+            halo.fin(
+              j % 2 ? brass : armour,
+              x * 1.209,
+              0.493 + y * 1.209,
+              -0.478,
+              0.171,
+              j % 3 ? 0.349 : 0.641,
+              0.199,
+              0,
+              0,
+              -a,
+            );
+          }
+        }
         pair((s) => {
           const arm = section('summon', s * 0.723, 0.391, 0, s);
           arm.bevel(armour, s * 0.85, 0.015, 0, 0.377, 0.409, 1.167, 1.36);
