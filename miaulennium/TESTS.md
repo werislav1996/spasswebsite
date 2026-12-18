@@ -1,58 +1,174 @@
 # Prüfung vom 17. Dezember 2026
 
-Lokale Arbeitskopie von `spasswebsite` unter Windows. Node.js 24.15.0, Python 3.10, Playwright und Chrome 159.0.8154.60. Alle Browserläufe verwendeten eigene Testprofile. Die Angaben beziehen sich auf automatisierte Prüfungen. Der LAN-Test benutzte Loopback.
+Lokale Arbeitskopie von `spasswebsite` unter Windows. Node.js 24.15.0, Python 3.10, Playwright und Chrome 159.0.8154.60. Alle Browserläufe verwendeten eigene Testprofile. Die Angaben beziehen sich auf automatisierte Prüfungen. LAN ist abgeschaltet. Frühere Netzwerkprüfungen beziehen sich auf den damaligen Stand.
 
-## Automatisierte Prüfung
+## Überarbeitete Spielfassung mit Rivalen und Siegerehrung
 
-Im Stammverzeichnis der Website ausführen.
+Spiel-ID `miaulennium`, statischer Einstieg über [index.html](index.html) und [Einzeldatei](MIAULENNIUM.html). Die Browserprüfungen liefen mit Chrome und SwiftShader. Die Prüfungen der Menügestaltung weiter unten dokumentieren den vorangehenden Stand.
+
+| Prüfpunkte | Status | Beobachtung |
+| --- | --- | --- |
+| A1–A3, A5–A8, T7 | Bestanden | [Browserlauf](../tests/miaulennium-browser.py) ab Katalog im Unterpfad, Seitenwechsel, Formationsflug, Schuss mit Mausfang, Pause, Optionen und Rückkehr. Download bytegleich mit der Offline-Datei. [Menütest](../tests/miaulennium-menu.py) mit sechs Grössen. Die Einzeldatei startete auch aus einem anderen Ordner ohne Netz. |
+| A4, P5, T1–T2 | Bestanden | [Hybridsteuerung](../tests/miaulennium-input.py), [Touch](../tests/miaulennium-touch.py) und [Trefferanzeigen](../tests/miaulennium-hud.py) mit Maus, Tastatur und emulierten Touch-Kontakten. Geprüft wurden unter anderem 844 × 390, 390 × 844 und ein emuliertes Pixel 7. Vier gleichzeitige Kontakte, Abbruch, Waffenrad und beide 16er-Tabellen funktionieren. |
+| P1, P5 · erste Sichtprüfung | Fehlgeschlagen | Beim Einflug überdeckten Touch-Tasten den Namen der Arena. Die Rüstungswahl schnitt lange Namen ab. Im Etappenfenster fehlte unten Platz für den Taktikhinweis. |
+| P1, P5 · Nachprüfung | Bestanden | Tasten während des Einflugs reduziert, Waffenrad nach oben verschoben, Name der Rüstung über die ganze Breite und Etappenkopf kompakter gesetzt. 1440 × 810, 844 × 390 und 390 × 844 erneut geöffnet. Das Hochformat lässt die Menüs vertikal scrollen. |
+| A5–A6, M2, M6–M9, T4–T6 | Bestanden | [Turnierlauf](../tests/miaulennium-league.py) mit zwei bereits gewonnenen Etappen und altem Profil ohne Rüstungsfelder. Geringere Ausrüstung gewählt und durch sechs weitere Siegerehrungen beibehalten. Kamerafahrt pausiert, übersprungen und automatisch beendet. Axioms letzte Phase, Niederlage, Neustart und Meisterkrone nach dem Neuladen geprüft. Die Endzustände wurden gezielt ausgelöst. |
+| M1–M4, M8, T8 | Bestanden | 60 Node-Prüfungen bestanden. Ein stillgelegter LAN-Test wurde übersprungen. Der separate Test bestätigt, dass der LAN-Dienst keinen Port öffnet. 1930 gerichtete Wege einschliesslich Sprungpads, Toren und Liften. [Langlauf](../tests/miaulennium-bots.cjs) mit allen neun Arenen und sechs Stufen über zusammen 405 simulierte Minuten Capture the Can. |
+| M2 · Nahkampf | Bestanden | Zusatzmessung mit 48 Durchgängen auf ein ruhendes Ziel. Auf Neuling sank der Schaden der Splitterkanone aus 6 m von 55,1 auf 17,5 pro Sekunde, bei Raketen aus 9 m von 45,0 auf 17,5. Auf Rekrut sanken die Werte von 66,6 auf 42,1 und von 69,9 auf 42,8. Das sind kontrollierte Stichproben. |
+| P2–P4, T3, T6 | Bestanden | [Modelltest](../tests/miaulennium-models.py) und Bildprüfung mit 25 Exporten und 2496 Modellzuständen. 105 Geometrien, 21 Texturen und sieben Programme nach vier Durchgängen. Alle 16 Figuren und 13 Waffen aus der Offline-Datei geöffnet. Neun Arenen mit je acht Perspektiven. 16 Teilnehmende pro Karte im [Rendertest](../tests/miaulennium-render.py). Der Browser dekodierte auch die vierte Sprachdatei. |
+| A9, D1–D4 | Bestanden | Dateistand und neue Dateien mit dem Ausgangsstand verglichen. Titel, Katalog-ID, Speicheranker und statische Pfade bleiben bestehen. Anleitungen, Mediennachweise und Prüfkommandos ergänzt. Zwei Paketläufe ergaben dieselben 5 324 872 Bytes und denselben SHA-256-Wert `c377e46eba143175c361e87699a33e817684796999d2627febeffc6345a43a65`. |
+| T8 · Leerzeichen im Einzeldokument | Fehlgeschlagen | `git diff --check` meldet vier Zeilen im unverändert eingebetteten Three.js-Block. Die lokale Bibliothek bleibt bytegleich. Die bearbeiteten Quelldateien enthielten keine solchen Beanstandungen. |
+| M5, M10 | Nicht zutreffend | Keine Rätsel und kein aktiver Mehrspielermodus. |
+| M2, M4, P4, T1, T3 | Nicht geprüft | Kein von Menschen durchgespieltes Turnier, keine subjektive Hör- oder Schwierigkeitsbewertung, kein reales Smartphone, keine Bildratenmessung auf dedizierter Grafik und keine weiteren Browser. Keine Veröffentlichung. |
+
+## Frühere Prüfung des freigegebenen Spielstils
+
+Die Stilvorschau (lokal unter `planung/unreal-tedament/vorschau/README.md`) ist ein eigenständiger Entwurf. Geprüft wurden das [Spiel](index.html) und die [Einzeldatei](MIAULENNIUM.html). Der lokale Testserver stellte das Spiel im Unterpfad `/spasswebsite/` bereit. Die Browserläufe verwendeten Chrome 159 mit SwiftShader unter Windows.
+
+| Bereich | Status | Ergebnis und Nachweis |
+| --- | --- | --- |
+| A1–A4 · Einstieg und Menüs | Bestanden | [Menütest](../tests/miaulennium-menu.py) für beide Startarten. Schriftzug und erste Schaltfläche bleiben getrennt. Titelbild dekodiert, Bot-Stärke per Pfeil und Auswahlfeld geändert, Navigation per Tastatur, Direktstart, Ligaobergrenze, Pausenwechsel und erneutes Laden geprüft. Sechs Fenstergrössen von 320 × 568 bis 1366 × 768. |
+| A · Katalog und Runde | Bestanden | [Browserdurchlauf](../tests/miaulennium-browser.py) über die Katalogsuche zu den Untermenüs, Modellen, Kamerawechsel, Formationsflug, Start, Schuss, Rangliste, Pause, Optionen und Fortsetzen. Ein gezielt hergestellter letzter Abschuss in der Qualifikation öffnete die Wertung mit Freischaltung. Wechsel in Liga zwei und erneutes Laden bestanden. [Plattformtest](../tests/catalog-browser.py) mit zwölf Layouts bestanden. |
+| M · Regeln und Wege | Bestanden | 57 erfolgreiche Node-Prüfungen, darunter 1’930 gerichtete Laufwege und alle acht Etappen in simulierten Runden. Der Abschalttest für LAN bestand. Das frühere Netzwerkspiel wurde übersprungen. In neun [Bot-Partien](../tests/miaulennium-bots.cjs) auf Rekrut mit je acht Spielern und fünf simulierten Minuten punkteten beide Seiten auf jeder Karte. |
+| M · Darstellung im Spiel | Bestanden | [Renderlauf](../tests/miaulennium-render.py) in der Einzeldatei mit 16 Teilnehmenden je Karte. Neun Arenen mit allen sieben Modi abgedeckt, beschleunigte Simulationsuhr und echte WebGL-Bilder. Keine gemeldeten WebGL-Fehler. |
+| P · Modelle und Arenen | Bestanden | [Modelltest](../tests/miaulennium-models.py) mit 312 freien Zielmitten und vier stabilen Ressourcenzyklen. Der [Modellexport](../tools/miaulennium-model-art.py) prüfte 25 Bilder und 2’496 Modellzustände. Zusätzlich Drehung der 29 Modelle in drei Formaten, beide Grafikstufen und [72 verschiedene Kamerabilder](../tools/miaulennium-screens.py) mit je acht Ansichten pro Karte geprüft. |
+| P · Treffer | Bestanden | [HUD-Prüfung](../tests/miaulennium-hud.py) von Spielseite und Einzeldatei in 1280 × 720, 844 × 390 und 390 × 844. [Dominion-Test](../tests/miaulennium-dominion.py) der Einzeldatei mit echtem Gegnerstrahl, Mündung und Seitenanzeige. 40 Schaden ergaben bei 40 Leben und 40 Rüstung einen Abzug von 14 Leben und 26 Rüstung. |
+| P · Rangliste im Querformat | Fehlgeschlagen | Der erste Versuch mit 16 Plätzen in 844 × 390 hatte 30 Pixel Überlauf. Die Zeilenhöhe der eingeblendeten Liste wurde reduziert. |
+| T · Lauf während der Bearbeitung | Fehlgeschlagen | Ein paralleler Durchlauf meldete in einem Testprofil die noch fehlende Menüton-Funktion. Der komplette Test wurde mit zusammengehörenden Dateien neu gestartet. |
+| P und T · Wiederholungen | Bestanden | [Touch-Test](../tests/miaulennium-touch.py) in 844 × 390, 390 × 844 sowie mit emuliertem Pixel 7 im Querformat. Lauf, Blick, Sprung und Feuer gleichzeitig. 16er-Ranglisten in CTC und LMS sowie Waffenrad ohne Überlauf. Zusätzlich zehn Fenstergrössen für die Rangliste und [Hybridsteuerung](../tests/miaulennium-input.py) geprüft. |
+| T · Dateien und Speicherung | Bestanden | Identische Hashes der drei freigegebenen WebP-Bilder und ihrer Spielkopien. Titel, Speicheranker und Katalog-ID unverändert. Spielerwechsel, bestehendes Profil mit acht Siegen in der Leiter, erweiterte Einstellungen und Direktstart bei blockiertem lokalen Speicher geprüft. Der Download war bytegleich zur Einzeldatei und startete offline in einem leeren Ordner. Zwei Paketläufe erzeugten denselben SHA-256-Wert. |
+| T · Leerzeichen | Bestanden | Keine überzähligen Leerzeichen in den bearbeiteten Quelltexten. Die vier Hinweise von `git diff --check` für das Einzeldokument betreffen den darin bytegleich enthaltenen Three.js-Block. |
+| D · Grenzen | Nicht geprüft | Keine echte Mobilhardware, keine Messung auf einer Hardware-GPU, keine anderen Browser und keine subjektive Hörprobe oder Bewertung der Schwierigkeit durch Menschen. Kein Deployment. |
+
+Zusätzliche Befehle für diesen Stand im Website-Stamm
 
 ```powershell
-node --test tests/miaulennium-rules.cjs tests/miaulennium-combat.cjs tests/miaulennium-lan.cjs
-node tests/miaulennium-traversal.cjs
-node tests/miaulennium-bots.cjs
-python tests/miaulennium-browser.py
-python tests/miaulennium-render.py
-python tests/miaulennium-touch.py
-python tests/miaulennium-lan-browser.py
-python tests/catalog-browser.py
-python tools/miaulennium-model-art.py --check
-python tools/miaulennium-screens.py --out ../Miaulennium-Pruefung-20261217
+node tests/miaulennium-bots.cjs 1
+python tools/miaulennium-screens.py --out ../Unreal-Tedament-Pruefung/Spielstil/Arenen
 ```
+
+## Frühere Prüfung von Waffen, Trefferanzeige und Bot-Stufen
+
+Vorher und nachher (lokal unter `planung/unreal-tedament/VERGLEICH.md`) · Abnahme der vier Arbeitspakete (lokal unter `planung/unreal-tedament/README.md`)
+
+| Bereich | Status | Nachweis |
+| --- | --- | --- |
+| Spielregeln, Treffer, Wege und Stufen | Bestanden | 57 erfolgreiche Node-Prüfungen. Enthalten sind 1’930 gerichtete Laufwege, das achtstufige Turnier, Schadensquellen, Schutz und Bot-Stufen. Der frühere LAN-Spieltest wurde übersprungen. |
+| LAN deaktivieren | Bestanden | Der Abschalttest prüfte den Modulaufruf und den direkten Serverstart. In der Spielseite und der Einzeldatei fehlen Lobby, Netzwerkmodul und Anfragen an die frühere API. |
+| Start und Speicherung | Bestanden | Im Menütest für Spielseite und Einzeldatei waren alle sechs Stufen erreichbar. Der Standard war Rekrut. Auswahl im Hauptmenü, Direktstart, Sofortspiel, Änderung in der Pause, Neustart, Ligaobergrenze und erneutes Laden mit einem gespeicherten Stand auf Stufe 7 funktionierten. Sechs Fenstergrössen von 320 × 568 bis 1366 × 768. |
+| 3D-Modelle | Bestanden | 13 Symbole und zwölf Vorschauporträts geprüft. 2’496 Modellzustände, 16 Figuren, vier vollständige Wechselzyklen ohne Zuwachs an Geometrien, Texturen oder Shaderprogrammen. Bei 312 geprüften Posen blieb die Zielmitte frei. Die vier Prototypen konnten anhand zufällig angeordneter Silhouetten zugeordnet werden. |
+| Ziel und Schuss | Bestanden | In 1440 × 810, 844 × 390 und 390 × 844 bei 97°, 118° und 75° Sichtfeld begann der Schockstrahl an der projizierten Mündung. Die Kugel erschien dort, ihre physische Position blieb unverändert. Ein gegnerischer Strahl von rechts verursachte 45 Schaden und zeigte rechts den Bogen. |
+| HUD und Ton | Bestanden | Die Quellfassung und die neu gebaute Einzeldatei bestanden den HUD-Test in 1280 × 720, 844 × 390 und 390 × 844. Geprüft wurden acht Richtungen, Dauer, Mehrfachschaden, Umweltschaden, Plasmageschoss von hinten, Verlustwerte, 29,75 Leben als 29 mit «KRITISCH», ruhige Anzeige, Pause, Lautstärke und Stereoausgabe mit OfflineAudioContext. |
+| Bedienung und Wettkampf | Bestanden | Chrome mit Maus und Tastatur sowie emulierten Kontakten. Vier gleichzeitige Eingaben in beiden Ausrichtungen und im emulierten Pixel 7. HUD zusätzlich mit 70 und 135 % Tastengrösse, Adrenalin, Waffenrad und Zoom. In der Einzeldatei liefen die neun Arenen mit jeweils 16 Figuren über alle sieben Modi. |
+| Katalog und Offline-Download | Bestanden nach Korrektur | Die erste Fassung band nur das erste Stylesheet ein. Nach der Korrektur lud der Browser die bytegleiche Einzeldatei unter dem Namen `Unreal-Tedament.html` in einen leeren Ordner herunter. Ohne Netzwerk startete eine Runde samt eingebetteten HUD-Stilen. Der Katalogtest deckte 12 Layouts ab. |
+| Geräte und Spielgefühl | Nicht geprüft | Keine Messung auf physischer Mobilhardware oder anderen Browsern. Die Softwaredarstellung mit SwiftShader belegt keine Bildrate auf Hardware. Klangbalance und persönliche Schwierigkeit erfordern einen menschlichen Spieltest. |
+
+**Dateiprüfung** · Zwei Meldungen von `git diff --check` betreffen Leerzeichen nach Shader-Direktiven in der erzeugten Einzeldatei. Der 705’406 Byte grosse Three.js-Block ist in der alten und neuen Datei bytegleich zur lokalen Bibliothek. Die übrigen Quelltexte und der Rest der Einzeldatei bestanden die Leerzeichenprüfung. Ein zweiter Offline-Bau ergab denselben SHA-256-Wert.
+
+### Schiessstand
+
+Die KI schiesst bei freier Sicht mit der Pistole aus 16 m auf ein seitlich laufendes und springendes Ziel. Je Stufe und Waffe 48 reproduzierbare Durchläufe von je acht Sekunden. Die Werte sind Mittelwerte am Schiessstand. Sie sagen keine Siegchance im Match voraus. Die erste Messung entstand mit dem vorherigen Bot-Modul und denselben Bewegungsfolgen.
+
+| Stufe | Erster Schuss vorher | Erster Schuss jetzt | Schussabstand jetzt | Treffer vorher | Treffer jetzt |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Neuling | 0,45 s | 0,98 s | 0,88 s | 20 % | 11 % |
+| Rekrut | 0,39 s | 0,75 s | 0,59 s | 26 % | 20 % |
+| Veteran | 0,33 s | 0,57 s | 0,46 s | 36 % | 27 % |
+| Profi | 0,26 s | 0,41 s | 0,35 s | 49 % | 41 % |
+| Meister | 0,20 s | 0,28 s | 0,33 s | 78 % | 53 % |
+| Titan | 0,14 s | 0,17 s | 0,31 s | 100 % | 76 % |
+
+Das Schockgewehr verursachte auf 16 m bei Rekrut zuvor 19,0 und jetzt 8,6 Schaden pro Sekunde. Der Test erfasst ausserdem Fusion Link, Raketen und das Bossverhalten. Axiom erhält seine Sonderrolle nur im Finale.
+
+**Capture the Can** · 54 Partien mit acht Bots, sechs Stufen und neun Arenen. Neuling bis Veteran liefen jeweils fünf Minuten, Profi bis Titan jeweils zehn. In allen Partien fiel innerhalb von fünf Minuten mindestens ein Punkt. Auf Titan lag in drei Partien nach fünf Minuten noch ein Team bei null. Bis zum Ende hatten beide Teams auf jeder Karte mindestens eine Eroberung erzielt. Zusammen 405 simulierte Minuten und 859 Eroberungen.
+
+## Prüfkommandos im Website-Stamm
+
+```powershell
+node --test tests/miaulennium-dominion.cjs tests/miaulennium-rules.cjs tests/miaulennium-combat.cjs tests/miaulennium-difficulty.cjs tests/miaulennium-traversal.cjs tests/miaulennium-lan.cjs tests/miaulennium-league.cjs
+node tests/miaulennium-difficulty.cjs --measure
+node tests/miaulennium-bots.cjs 0 1 2 3 4 5
+python tools/miaulennium-model-art.py --check
+python tests/miaulennium-models.py
+node tools/miaulennium-offline.cjs
+python tests/miaulennium-menu.py
+python tests/miaulennium-browser.py
+python tests/miaulennium-league.py
+python tests/miaulennium-input.py
+python tests/miaulennium-touch.py
+python tests/miaulennium-render.py
+python tests/catalog-browser.py
+$env:MIA_DOCUMENT = 'index.html'
+python tests/miaulennium-hud.py
+python tests/miaulennium-dominion.py
+$env:MIA_DOCUMENT = 'MIAULENNIUM.html'
+python tests/miaulennium-hud.py
+python tests/miaulennium-dominion.py
+Remove-Item Env:MIA_DOCUMENT
+```
+
+---
+
+## Frühere Prüfungen vor der Waffen- und Bot-Überarbeitung
+
+Diese Ergebnisse dokumentieren die vorangegangenen Entwicklungsstände einschliesslich der früheren LAN-Funktion. Für die aktuelle Fassung gelten die Prüfungen oben.
+
+### Nachprüfung zur Umbenennung in Unreal Tedament
+
+Der folgende Durchlauf betrifft den neuen Titel und die Vorbereitung der Aufgaben (lokal unter `planung/unreal-tedament/README.md`). Die früheren Prüfungen des Spielausbaus stehen weiter unten.
+
+| Prüfung | Status | Beobachtung |
+| --- | --- | --- |
+| A1, A7, A8 · Katalog und Spielstart | Bestanden | `tests/miaulennium-browser.py` fand die Karte mit «Unreal Tedament», «Miaulennium», «Arena Tournament» und «Capture the Can». Ein Testprofil mit der bisherigen Favoriten-ID, 27 Abschüssen und 54 % Effektlautstärke behielt alle Werte. Spiel, Tabtitel, Menülogo, Verlauf und Ligafortschritt funktionierten unter dem Unterpfad. `tests/catalog-browser.py` prüfte 12 Layouts. |
+| A1, P1, T1 · Darstellung und Offline-Download | Bestanden | Chrome 159 lud `Unreal-Tedament.html` bytegleich zur neu gebauten `MIAULENNIUM.html` herunter. Die lokale Startseite und Einzeldatei starteten offline. Menü und Starttaste in 1366 × 768, 844 × 390 und 390 × 844 geprüft. Die beiden kleinen Ansichten verwendeten emulierte Touch-Eingabe. |
+| M1, M10 · Regression | Bestanden | Alle 39 Node-Tests und `tests/miaulennium-lan-browser.py` mit zwei Profilen über Loopback bestanden. |
+| P1 · Ausgangsbilder | Bestanden | `tests/miaulennium-dominion.py` zeichnete die vier Waffen und einen kontrollierten Schadensfall vor und nach der Verrechnung auf. 40 Schaden bei 40 Leben und 40 Rüstung ergab 26 Leben und 14 Rüstung. Vergleichsbilder (lokal unter `planung/unreal-tedament/VERGLEICH.md`) mit feststehender Kamera. |
+| Geplante Modelle und Richtungsanzeige | Nicht geprüft | Zum Zeitpunkt der Umbenennung erfasste der Test den umlaufenden roten Rand. Die Prüfung auf physischen Mobilgeräten und mit getrennten LAN-Rechnern bleibt offen. |
+
+### Orbital Dominion
 
 | Bereich aus der [Checkliste](../QUALITY_CHECKLIST.md) | Status | Was beobachtet wurde |
 | --- | --- | --- |
 | A1, A7–8, T7–8 · Einstieg und Website | Bestanden | Die Suche nach Capture the Can öffnete das Spiel unter einem HTTP-Unterpfad. Der Rücklink führte zum Katalog mit Verlaufseintrag. Die bestehende Katalogprüfung bestand in zwölf Layouts einschliesslich anderer Spiele. Der Download entsprach Byte für Byte der erzeugten Datei. Bei abgeschaltetem Netzwerk starteten Ordner und Einzeldokument eine Runde samt lokal dekodierter Sprache. |
 | A2–6, T4 · Menü, Pause, Speicherung | Bestanden | 1366 × 768, Maus und Tastatur. Vorschauen, Optionen, Schiessen mit Munitionsverbrauch, Pointer Lock, Tab, eingefrorene Matchzeit, Fortsetzen und Rückkehr. Ein gezielt herbeigeführter letzter Frag in der Qualifikation öffnete Liga zwei. Nach dem Neuladen blieb Liga zwei frei und drei gesperrt. |
-| M1–3, M8–10 · Simulation und LAN | Bestanden | 29 Node-Tests. Beide Feuerarten aller 13 Plätze einschliesslich Schockkombo am Flugort, Reflexion, Raketenbündel und Raketensprung, Fernlenkung und Abschuss, beschädigbarer Sender und Dosenverlust. Ebenfalls Teamschaden, Gleichstand, Verlängerung, Rückgabe nach Tod und Zeit, Wiedereinstieg, Nachschub, vier Ausweichrichtungen, Schwerkraft, Sichtschutz, vier Bot-Liftfahrten, Assault-Rollenwechsel und LAN-Protokoll. |
+| M1–3, M8–10 · Simulation und LAN | Bestanden | 39 Node-Tests. Darunter zehn gezielte Prüfungen für Startausrüstung, Doppelsprung, Wandabsprung, Dodge-Jump, Schwerkraftwechsel, Hammersprung, Adrenalin und die Fusion Link. Beide Feuerarten aller 13 Plätze einschliesslich Schockkombo am Flugort, Reflexion, Raketenbündel und Raketensprung, Fernlenkung und Abschuss, beschädigbarer Sender und Dosenverlust. Ebenfalls Teamschaden, Gleichstand, Verlängerung, Rückgabe nach Tod und Zeit, Wiedereinstieg, Nachschub, vier Ausweichrichtungen, Schwerkraft, Sichtschutz, vier Bot-Liftfahrten, Assault-Rollenwechsel und LAN-Protokoll. |
 | M4–6 · Turnier | Bestanden | Acht simulierte Etappen mit einem Bot auf dem Spielerplatz erreichten die jeweilige Wertung. Das Finale verwendete Axiom. Die Prüfung des Speicherübergangs erfolgte getrennt im Browser. |
-| M3, M5 · Laufgeometrie | Bestanden | 1’372 gerichtete gewöhnliche Wegverbindungen, 25 Sprungpads, 16 Portale, vier Liftfahrten, erreichbare Gegenstände, Graphverbindungen und verdeckte gegnerische Startplätze. Die isolierten Liftfahrten begannen bei unten wartenden Plattformen. |
-| P1–2 · Bilder und Modelle | Bestanden | 64 unterschiedliche WebGL-Kartenansichten in 1280 × 720, acht pro Arena. Die Galerie öffnete Bilder und blätterte per Pfeiltaste. Der Modelltest zeichnete 25 transparente Vorschaubilder und prüfte 2’496 Modellzustände auf gültige Transformationen und Geometriebereiche. |
+| M3, M5 · Laufgeometrie | Bestanden | 1’930 gerichtete gewöhnliche Wegverbindungen, 33 Sprungpads, 20 Portale, sieben Liftfahrten, erreichbare Gegenstände, Graphverbindungen und verdeckte gegnerische Startplätze. Die isolierten Liftfahrten begannen bei unten wartenden Plattformen. |
+| P1–2 · Bilder und Modelle | Bestanden | 72 unterschiedliche WebGL-Kartenansichten in 1280 × 720, acht pro Arena. Die Galerie öffnete Bilder und blätterte per Pfeiltaste. Der Modelltest zeichnete 25 transparente Vorschaubilder und prüfte 2’496 Modellzustände auf gültige Transformationen und Geometriebereiche. |
 | T1–2 · Touch in Chrome | Bestanden | 844 × 390, 390 × 844 und emuliertes Pixel 7 im Querformat mit 863 × 360. Vier gleichzeitige Kontakte bewegten den Spieler und veränderten Blick, Höhe und Munition. Geprüft wurden ausserdem sekundäres Feuer, Dodge, Waffenrad, letzter Platz, Abbruch, Pause, Optionen und Listen mit 16 Einträgen in CTC und Last Man Standing. |
-| T3 · 16 Teilnehmer | Bestanden | Der Offline-Lauf zeichnete alle acht Arenen und sieben Modi mit je 16 Teilnehmern und prüfte auf WebGL- und Seitenfehler. Zwischen Einzelbildern lief die Simulation beschleunigt. Das ist keine Echtzeitmessung. |
+| T3 · 16 Teilnehmer | Bestanden | Der Offline-Lauf zeichnete neun Partien auf den neun Karten mit jeweils 16 Teilnehmenden. Er deckte alle sieben Modi ab und prüfte auf WebGL- und Seitenfehler. Zwischen Einzelbildern lief die Simulation beschleunigt. Das ist keine Echtzeitmessung. |
 | M10 · Netzwerk | Bestanden | Zwei lokale Browserprofile. Raum, Chat vor und im Match, Kartenauswahl, Figur, Teams, bestätigte Bewegung, Rückkehr nach Neuladen und Übernahme durch Bots. Für Zuschauer und Serverentscheidungen siehe [LAN-Prüfung](LAN.md). |
 
-## Capture the Can über 40 simulierte Minuten
+Der [Szenentest](../tests/miaulennium-dominion.py) öffnete die HTML-Einzeldatei bei abgeschaltetem Netz. Die Schaltfläche auf der Startseite führte in eine Partie mit acht Figuren und aktivem Schockgewehr. Acht Kamerastandorte wurden auf WebGL-Fehler geprüft. Für die Waffenbilder sind Ausrüstung und Kameraposition gezielt gesetzt. Der Geschehensablauf zwischen Aufnahmen ist beschleunigt. Die Bilder zeigen die tatsächliche WebGL-Darstellung.
+
+Der [Eingabetest](../tests/miaulennium-input.py) prüfte 1366 × 768, 844 × 390 und 390 × 844. Er erreichte den Direktstart, die zwei automatischen Grafikstufen und die Aktivierung bei gesetztem vollem Adrenalin über B und Touch. Die Hybridprüfung kombinierte einen simulierten Touch-Pointer mit einem Mausklick. Die getrennte Mehrfingerprüfung auf Orbital Divide behält die Pistole zur Überprüfung der Munition. Die 16er-Ranglisten im Touchtest starten auf Dominion.
+
+Auf Dominion liegen 61 Gegenstände an 277 Wegpunkten. Vier begehbare Routen wurden separat und ohne Kampf bei identischem Liftstart in beide Richtungen gemessen. Rot und Blau brauchten je 13,48 s über den Hauptsteg, 13,92 s durch den Maschinenraum, 20,23 s durch die Wartung und 33,07 s über Treppen und die gesamte Aussenbrücke. Lifte und Sprungpads bieten Abkürzungen. Die Messung belegt die Laufzeiten dieser vier Routen unter den genannten Bedingungen.
+
+### Capture the Can über 45 simulierte Minuten
 
 Pro Karte spielten acht Bots bei Stufe Veteran fünf Minuten mit festem Startwert. Die beiden Seiten mussten jeweils eine Dose abliefern. Erfasste Höhen sind die tiefste und höchste Fussposition bei Bodenkontakt in Metern. «Still» ist die längste auf Sekunden gerundete Zeit, in der sich ein lebender Bot ausserhalb der festen Wächterrolle höchstens einen Meter vom Messpunkt entfernte. Auch taktisches Warten zählt.
 
 | Arena | Rot | Blau | Aufnahmen | Rückgaben durch Spieler | Frags | Waffenfunde | Höhe | Still |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Orbital Divide | 4 | 5 | 30 | 19 | 137 | 174 | −4 bis 5 | 5 s |
-| Iron Cathedral | 3 | 10 | 39 | 22 | 163 | 173 | −4 bis 5 | 1 s |
-| Magma Foundry | 3 | 7 | 41 | 23 | 182 | 178 | 0 bis 7 | 2 s |
-| Skyline 2099 | 1 | 6 | 37 | 21 | 165 | 162 | 0 bis 6 | 4 s |
-| Polar Front | 2 | 10 | 45 | 28 | 136 | 162 | −5 bis 4 | 5 s |
-| Sunken Temple | 8 | 7 | 42 | 21 | 148 | 175 | −4 bis 6 | 1 s |
-| Reactor Nine | 7 | 8 | 77 | 49 | 179 | 172 | 0 bis 9 | 1 s |
-| Desert Citadel | 4 | 5 | 28 | 9 | 119 | 196 | −3 bis 6 | 7 s |
+| Orbital Divide | 3 | 6 | 30 | 19 | 135 | 173 | −4 bis 5 | 5 s |
+| Iron Cathedral | 4 | 10 | 43 | 21 | 169 | 169 | −4 bis 5 | 2 s |
+| Magma Foundry | 8 | 8 | 44 | 21 | 168 | 179 | 0 bis 7 | 4 s |
+| Skyline 2099 | 3 | 4 | 38 | 27 | 165 | 169 | 0 bis 6 | 4 s |
+| Polar Front | 4 | 7 | 47 | 30 | 131 | 164 | −5 bis 4 | 4 s |
+| Sunken Temple | 6 | 5 | 38 | 19 | 150 | 173 | −4 bis 6 | 5 s |
+| Reactor Nine | 9 | 10 | 80 | 48 | 169 | 164 | 0 bis 9 | 2 s |
+| Desert Citadel | 2 | 5 | 27 | 15 | 128 | 189 | −3 bis 6 | 1 s |
+| Orbital Dominion | 5 | 3 | 21 | 8 | 89 | 179 | −6 bis 11 | 8 s |
 
-Alle acht Partien zeigten Abschüsse, Funde, Diebstähle und Eroberungen durch beide Teams. In Skyline 2099 standen Bots während der Fahrten zusammen 40,1 Sekunden auf bewegten Liften. Die freien Partien belegen weder jeden Weg noch gleich hohe Siegchancen. Die gezielten Tests prüfen die übrigen Verbindungen getrennt.
+Alle neun Partien zeigten Abschüsse, Funde, Diebstähle und Eroberungen durch beide Teams. In Skyline 2099 standen Bots während der Fahrten zusammen 41,4 Sekunden auf bewegten Liften, in Dominion 3,7 Sekunden. Auf Dominion gab es 43 Schockkombinationen und 19 Tempoaktivierungen. In dieser einen Partie wurde keine Fusion-Link-Verbindung registriert. Die gezielten Tests prüften Verstärkung, Abbruch und Hindernisse. Die freien Partien belegen weder jeden Weg noch gleich hohe Siegchancen. Die gezielten Tests prüfen die übrigen Verbindungen getrennt.
 
-## Korrekturen und Grenzen
+### Korrekturen und Grenzen
 
-- Anfangs endeten fünf der acht CTC-Läufe ohne Eroberung. Nach Änderungen an Wegwahl, Verteidigung, Patrouillen und Wiedereinstiegszeit ergab der Wiederholungstest die Tabelle oben.
+- Bei der Erstfassung ohne Dominion endeten fünf der acht CTC-Läufe ohne Eroberung. Die Tabelle dokumentiert einen neuen Durchlauf mit geänderter Navigation, Adrenalin und neun Karten.
+- Chrome meldete zehn Touchpunkte und gleichzeitig die Maus als primäres Eingabegerät. Nun steuert der primäre Zeigertyp die erste Auswahl, und der Eingabemodus kann während des Spiels wechseln.
 - Bei 844 × 390 fehlten in der Rangliste zwei Zeilen. Die kompakte Ansicht zeigte im erneuten Test alle 16. Die Blickrichtung am Start berücksichtigt nun die Lage des Tors.
 - Ein Berührungsabbruch während des Countdowns hinterliess anfangs einen vorgemerkten Schuss und Sprung. Im Wiederholungstest mit fünf abgebrochenen Kontakten blieben 48 Patronen und Bodenkontakt erhalten.
 - **Nicht geprüft** wurden ein vollständiges menschlich gespieltes Turnier, die subjektive Mischung aller Sprachclips und Musikstücke, mehrstündiger Speicherverbrauch, die Bildrate auf echter Android-Hardware, unterschiedliche Mobilbrowser und LAN-Partien über mehrere physische Rechner. Beliebige Abfahrtszeitpunkte der Lifte und jede Kombination aus Karte, Teilnehmerzahl, Modus und Bot-Stärke sind nicht abgedeckt.
-- **Nicht zutreffend** sind die Migration einer früheren MIAULENNIUM-Version und das Laden laufender Match-Checkpoints. Das neue Spiel speichert absolvierte Ligen, Statistik und Optionen.
+- Der Speicherschlüssel und die bisherigen Karten-IDs bleiben erhalten. Die neue Detailoption erhält bei älteren Spielständen den geräteabhängigen Standard. Laufende Partien werden weiterhin nicht gespeichert. Der Test prüfte Neuladen und Freischaltung im aktuellen Stand.
 - Statische Kollisionskörper vereinfachen einzelne Kulissen und bewegte Maschinen. Die befahrbaren Aufzüge haben bewegliche Kollisionsflächen. Die Galerie zeigt die Karten mit Dosen und Gegenständen ohne laufendes Gefecht.

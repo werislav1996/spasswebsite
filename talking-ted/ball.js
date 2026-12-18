@@ -58,7 +58,7 @@
     get y() { return this.floor - this.r - this.z; }
     get material() { return toys[this.kind].name; }
     get power() { return hypot(this.vx, this.vy * 1.8); }
-    get homeX() { return min(this.half * .63, 397); }
+    get homeX() { return min(this.half * (this.half < 538 ? .795 : .63), 397); }
     get homeY() { return this.top + this.depth * .77; }
 
     park() {

@@ -3,7 +3,15 @@
 const assert = require('node:assert/strict');
 for (const n of ['maps', 'physics', 'combat', 'bots', 'game']) require('../miaulennium/' + n + '.js');
 const M = globalThis.MIA;
-for (let map = 0; map < 8; map++) {
+// Neuling, Sofortspiel und bisherige Referenzstufe. Für Einzelläufe z. B.
+// node tests/miaulennium-bots.cjs 1 oder für alle Stufen
+// node tests/miaulennium-bots.cjs 0 1 2 3 4 5
+const levels = process.argv.length > 2 ? process.argv.slice(2).map(Number) : [0, 1, 2];
+for (const skill of levels) {
+  assert(Number.isInteger(skill) && skill >= 0 && skill <= 5);
+  for (let map = 0; map < M.maps.length; map++) simulate(map, skill);
+}
+function simulate(map, skill) {
   let seed = 5800 + map,
     stairs = 0,
     portals = 0,
@@ -11,20 +19,32 @@ for (let map = 0; map < 8; map++) {
     high = -100,
     low = 100,
     steals = 0,
+    combos = 0,
+    links = 0,
+    boosts = 0,
     gear = 0;
   const rng = () => ((seed = Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const game = new M.Game(
-    { map, rng, auto: true, mode: 'ctc', skill: 2, limit: 200, minutes: 12, count: 8 },
+    { map, rng, auto: true, mode: 'ctc', skill, limit: 200, minutes: 12, count: 8 },
     (e, p, d) => {
       if (e === 'event' && d.message.includes('hat die Dose')) steals++;
       if (e === 'pad') pads++;
+      if (e === 'boom' && d.combo) combos++;
+      if (e === 'beam' && d.link) links++;
+      if (e === 'boost') boosts++;
       if (e === 'teleport') portals++;
       if (e === 'pickup' && d.item.type === 'weapon') gear++;
     },
   );
   const history = game.actors.map((a) => ({ x: a.x, z: a.z, t: 0, max: 0 }));
-  for (let frame = 0; frame < 60 * 300; frame++) {
+  // Ab Profi können die Verteidiger ihre Basis minutenlang halten.
+  // Eine Eroberung in fünf Minuten und im Langlauf eine für jede Seite.
+  const seconds = skill >= 3 ? 600 : 300;
+  for (let frame = 0; frame < 60 * seconds; frame++) {
     game.step(1 / 60);
+    if (frame + 1 === 60 * 300) {
+      assert(game.scores.some((score) => score > 0), game.map.name + ' ohne Eroberung in fünf Minuten');
+    }
     if (frame % 6 === 0)
       for (const a of game.actors) {
         assert(Number.isFinite(a.x + a.y + a.z + a.health));
@@ -54,12 +74,17 @@ for (let map = 0; map < 8; map++) {
   console.log(
     game.map.name,
     JSON.stringify({
+      skill,
+      seconds,
       score: game.scores,
       steals,
       returns: sum('returns'),
       kills: sum('frags'),
       deaths: sum('deaths'),
       gear,
+      combos,
+      links,
+      boosts,
       pads,
       portals,
       liftSeconds: +(stairs * 0.1).toFixed(1),
@@ -70,6 +95,6 @@ for (let map = 0; map < 8; map++) {
   assert(sum('frags') && gear && steals);
   assert(
     game.scores.every((score) => score > 0),
-    game.map.name + ' braucht mindestens eine Eroberung pro Team',
+    game.map.name + ' (Stufe ' + skill + ') braucht mindestens eine Eroberung pro Team',
   );
 }

@@ -22,9 +22,9 @@
       day,
       seed,
       arena: floor(r() * 8),
-      gun: floor(r() * 38),
+      gun: weapons[floor(r() * weapons.length)].id,
       rule: floor(r() * 4),
-      focus: floor(r() * 27),
+      focus: CT.enemies[floor(r() * CT.enemies.length)].id,
     };
   }
   const dailyRules = ['Doppelte EP', 'Rasende Gegner', 'Endlosmagazin', 'Heilung halbiert'];
@@ -72,10 +72,32 @@
     }
   }
   class Game {
-    constructor({ mode = 1, mission = 0, arena = 0, difficulty = 1, seed, day, emit = () => {} } = {}) {
+    constructor({
+      mode = 1,
+      mission = 0,
+      arena = 0,
+      difficulty = 1,
+      seed,
+      day,
+      practice,
+      recentGuns = [],
+      emit = () => {},
+    } = {}) {
       const m = mode === 0 ? missions[mission] : null,
         d = mode === 7 ? daily(day) : null;
-      this.rand = random(d?.seed ?? seed ?? Date.now());
+      const start = d?.seed ?? seed ?? Date.now();
+      this.rand = random(start);
+      this.cardRandom = random(start ^ 0x2df74e33);
+      this.gunRandom = random(start ^ 0x731fc59a);
+      this.packRandom = random(start ^ 0x572681d7);
+      this.deck = [];
+      this.history = d || practice ? [] : recentGuns.slice(-12);
+      this.defeated = {};
+      this.effects = new Map();
+      this.timers = {};
+      this.zones = [];
+      this.aux = {};
+      this.trail = [];
       Object.assign(this, {
         mode,
         m,
@@ -166,6 +188,21 @@
       });
       this.danger = [0.74, 1, 1.34][this.difficulty] * (mode === 5 ? 1.65 : 1);
       this.equip(m?.gun ?? d?.gun ?? (mode === 4 ? 4 : mode === 2 ? 5 : mode === 6 ? 29 : 0));
+      this.practice = practice;
+      if (practice) {
+        this.nextBoss = Infinity;
+        if (practice.section === 'guns') this.equip(practice.id);
+        if (practice.section === 'perks') {
+          const card = perks[practice.id];
+          const gun = { coupon: 38, second: 25, border: 24, terminal: 21, steam: 22, aim: 8, triple: 8 };
+          this.equip(gun[card.key] ?? (card.trigger === 'chain' ? 21 : card.trigger === 'multi' ? 8 : 4));
+          if (card.key === 'triple') this.grant(perks.find((o) => o.key === 'double'));
+          if (card.key === 'steam') this.grant(perks.find((o) => o.key === 'burn'));
+          if (card.trigger === 'absorb') this.p.shield = 100;
+          this.grant(card);
+        }
+        this.message(practice.name + ' · Training ohne Wertung', 4);
+      }
       this.setup();
       makeProps(this);
       if (this.nextBoss === 0) this.startBoss();
@@ -196,6 +233,9 @@
     }
     equip(id, rank = 0) {
       this.id = id;
+      this.aux = {};
+      this.deck = this.deck.filter((entry) => entry !== id);
+      this.weaponHistory(id);
       this.rank = rank;
       this.found[id] = true;
       this.p.reload = 0;
@@ -245,12 +285,16 @@
       this.speech = s;
       this.radioTime = 4;
       this.lastCall = this.time;
-      this.emit('radio', this.p, s);
+      this.emit('radio', this.p);
     }
     grant(perk) {
       const k = this.k,
         p = this.p;
       k[perk.key]++;
+      if (perk.trigger) {
+        if (!this.effects.has(perk.trigger)) this.effects.set(perk.trigger, []);
+        this.effects.get(perk.trigger).push(perk);
+      }
       if (perk.key === 'hp' || perk.key === 'glass') {
         p.max = (100 + k.hp * 30) / (1 + k.glass);
         p.hp = min(p.max, p.hp + (perk.key === 'hp' ? 30 : 0));
@@ -282,15 +326,14 @@
       }
       if (this.daily?.rule === 2) for (const key of ['free', 'mag', 'load', 'roll']) avoid.add(key);
       if (this.locked && this.gun.spread === 0) avoid.add('aim');
-      let list = perks.filter((o) => k[o.key] < o.max && !avoid.has(o.key));
+      let list = perks.filter((o) => k[o.key] < o.max && !avoid.has(o.key) && this.eligible(o));
       if (list.length < 3) {
-        this.p.shield = min(180, this.p.shield + 30);
+        this.addShield(30);
         this.message('Meisterbonus  +30 Schild');
         return;
       }
       this.choices = [];
-      while (this.choices.length < 3 + k.board && list.length)
-        this.choices.push(list.splice(floor(this.rand() * list.length), 1)[0]);
+      this.drawCards(list, 3 + k.board);
       this.state = 'perk';
       this.emit('level', this.p);
     }
@@ -317,6 +360,9 @@
       p.inv = 0.51 + k.safe * 0.25;
       p.hurt = 0.22;
       this.lastHurt = this.time;
+      this.trigger('hurt');
+      if (absorbed) this.trigger('absorb');
+      if (this.health < 0.4) this.trigger('red');
       this.emit('hurt', p, n);
       if (this.health < 0.3) {
         this.say('Diana · Nassfutterversorgung kritisch.');
@@ -334,6 +380,9 @@
           p.inv = 3;
           this.pulse();
           this.message('Noch ein Leben!');
+        } else if (this.practice) {
+          p.hp = p.max;
+          p.inv = 2.5;
         } else this.end(false, 'Ted braucht eine Pause.');
       }
     }
@@ -428,6 +477,7 @@
         p.reload = max(0, p.reload - dt);
         if (!p.reload) {
           p.ammo = this.capacity;
+          this.reloaded();
           this.emit('ready', p);
         }
       }
@@ -445,6 +495,8 @@
         p.da = a;
         p.dodge = 1.7 * 0.8 ** k.dash;
         p.inv = max(p.inv, 0.21);
+        this.dashFrom = { x: p.x, y: p.y };
+        this.trigger('dash');
         this.emit('dash', p);
         if (k.roll) {
           p.reload = 0;
@@ -452,12 +504,17 @@
         }
       }
       if (i.special && !p.special) {
-        this.pulse();
         p.special = 8 * 0.8 ** k.cool;
+        this.pulse();
+        this.trigger('pulse');
       }
       const speed =
         235 *
-        (1 + 0.14 * k.speed + (this.pace > 0 ? 0.18 : 0) + (this.zoom > 0 ? 0.45 : 0)) *
+        (1 +
+          (this.timers.sprint > this.time ? 0.25 : 0) +
+          0.14 * k.speed +
+          (this.pace > 0 ? 0.18 : 0) +
+          (this.zoom > 0 ? 0.45 : 0)) *
         (this.boost ? 1.52 : 1) *
         (i.fire && !k.strafe ? 0.86 : 1) *
         (this.mud ? 1 - 0.48 * 0.5 ** k.boots : 1);
@@ -466,7 +523,8 @@
       p.idle = len || i.fire ? 0 : p.idle + dt;
       if (p.dash) this.move(p, p.da, dt * 890 * (1 + 0.25 * k.long));
       else if (len) this.move(p, a, dt * speed * p.walk);
-      if (i.reload) this.reload();
+      this.tickTalents(dt, i);
+      if (i.reload) this.reload(true);
       if (i.fire && !p.dash && !p.reload && p.fire <= 1e-9) this.shoot();
       else if (!i.fire || p.dash || p.reload) p.fire = max(0, p.fire);
       if (!i.fire) p.spin = max(0, p.spin - dt * 2);
@@ -486,11 +544,19 @@
       if (i.take && this.nearDrop) {
         let o = this.nearDrop;
         this.equip(o.id, o.rank);
+        this.trigger('swap');
+        if (this.k.handover && this.nearest(p, 130) && this.ready('handover', 6)) this.clearShots(p, 90);
         o.life = 0;
         this.message(this.gun.name);
         this.nearDrop = null;
       }
-      for (let j = this.drops.length - 1; j >= 0; j--) if (this.drops[j].life <= 0) this.drops.splice(j, 1);
+      for (let j = this.drops.length - 1; j >= 0; j--)
+        if (this.drops[j].life <= 0) {
+          const o = this.drops[j];
+          if (o.weapon && o.id !== this.id && this.k.recycle && dist(o, p) < 180 && this.ready('recycle', 4))
+            this.addShield(6);
+          this.drops.splice(j, 1);
+        }
     }
     step(dt, i = {}) {
       if (this.state !== 'play') return;
@@ -501,6 +567,8 @@
       if (this.finish > 0) {
         this.bullets.length = 0;
         this.fields.length = 0;
+        this.zones.length = 0;
+        this.aux.lids = 0;
         this.finish -= dt;
         this.slow = this.finish;
         if (this.finish <= 0) {
@@ -529,7 +597,7 @@
       this.heal((k.regen + (this.time - this.lastHurt > 4 ? k.purr * 3 : 0)) * dt);
       if (this.mode === 3 && this.time >= this.nextGun) {
         this.nextGun += 12;
-        this.equip((this.id + 1 + floor(this.rand() * 37)) % 38, 1);
+        this.equip(this.nextWeapon(), 1);
         this.message(this.gun.name);
       }
       const world = dt * (this.slow > 0 ? 0.32 : this.buffs[3] ? 0.48 : 1);
@@ -537,6 +605,7 @@
       this.grid.reset();
       for (const e of this.enemies) if (!e.dead) this.grid.put(e);
       this.tickFields(world);
+      this.tickZones(world);
       this.player(i, dt);
       this.horde(world);
       this.projectiles(dt, world);
@@ -553,13 +622,22 @@
       if (this.state !== 'play') return;
       this.handleMission(dt);
       if (this.state !== 'play' || this.finish > 0) return;
+      if (this.practice) {
+        this.p.hp = max(1, this.p.hp);
+        this.xp = min(this.xp, this.need);
+        if (this.practice.section === 'perks' && this.xp >= this.need && !this.previewed) {
+          this.previewed = true;
+          this.offer();
+        }
+        return;
+      }
       if (this.pending) {
         this.pending--;
         this.offer();
       } else if (this.xp >= this.need) {
         this.level++;
         this.xp -= this.need;
-        this.need = floor(80 + (this.level - 1) * 48 + this.level ** 1.45 * 5);
+        this.need = CT.levelCost(this.level);
         this.offer();
       }
     }

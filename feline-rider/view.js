@@ -3,8 +3,8 @@
   const F=globalThis.FR;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
   function bounds(track){
-    const {x,y}=track.start;
-    let left=x-104,right=x+50,top=y-54,bottom=y+20;
+    const {x,y,dir}=track.start;
+    let left=x-(dir===1?104:50),right=x+(dir===1?50:104),top=y-64,bottom=y+20;
     for(const l of track.lines){
       left=Math.min(left,l.x1,l.x2);right=Math.max(right,l.x1,l.x2);
       top=Math.min(top,l.y1,l.y2);bottom=Math.max(bottom,l.y1,l.y2);
@@ -45,7 +45,7 @@
       }
       c.lineWidth=(mini?2.3:type==='green'?1.8:2.8)*clamp(Math.sqrt(z),.72,2.5)/z;
       if(mini)c.lineWidth=2.3/z;
-      c.strokeStyle=mono?(type==='green'?'#858a93':'#272c36'):F.colors[type];
+      c.strokeStyle=mono?(type==='green'?'#405973':'#172337'):F.colors[type];
       c.stroke();
     }
     if(!mono&&!mini){
@@ -64,8 +64,8 @@
     // Auch die vergrösserte Figur muss in der Vorschau Platz haben.
     const sx=(track.start.x-b.x)*z,sy=(track.start.y-b.y)*z;
     const ox=clamp(270+sx,track.start.dir===1?99:40,track.start.dir===1?500:441)-sx;
-    const oy=clamp(100+sy,51,177)-sy;
-    c.fillStyle='white';c.fillRect(0,0,540,200);
+    const oy=clamp(100+sy,63,177)-sy;
+    F.drawPaper(c,540,200);
     c.translate(ox,oy);c.scale(z,z);c.translate(-b.x,-b.y);
     tracks(c,track.lines,z,540,200,b,false,true);
     for(const o of track.objects){
@@ -128,21 +128,34 @@
       canvas.width=cache.width=Math.round(g.w*ratio);canvas.height=cache.height=Math.round(g.h*ratio);
       cacheKey='';
     }
+    // Die Punkte bleiben an der Zeichnung verankert. Beim Zoomen liegt ihr
+    // Abstand zwischen 22 und 44 Bildpunkten, auch bei riesigen Strecken.
+    function grid(tx,ty,z){
+      const step=ratio*z*2**Math.ceil(Math.log2(22/z));
+      const r=ratio*.9;
+      paper.beginPath();
+      for(let x=tx%step;x<cache.width+r;x+=step){
+        for(let y=ty%step;y<cache.height+r;y+=step){
+          paper.moveTo(x+r,y);paper.arc(x,y,r,0,Math.PI*2);
+        }
+      }
+      paper.fillStyle='#adcff344';paper.fill();
+    }
     function editorOverlay(e,t,z){
       const d=e.drag;
       c.lineWidth=1.6/z;
       if(e.tool==='select'){
-        c.strokeStyle='#144998';
+        c.strokeStyle='#ffda6b';
         for(const i of e.sel){
           const l=t.lines[i];
           if(!l)continue;
-          c.lineWidth=8/z;poly(c,[{x:l.x1,y:l.y1},{x:l.x2,y:l.y2}],'#286fee36');
+          c.lineWidth=8/z;poly(c,[{x:l.x1,y:l.y1},{x:l.x2,y:l.y2}],'#ffda6b80');
           c.lineWidth=1.6/z;
-          dot(c,l.x1,l.y1,3.4/z,'white','#144998');dot(c,l.x2,l.y2,3.4/z,'white','#144998');
+          dot(c,l.x1,l.y1,3.4/z,'#ffda6b','#182a43');dot(c,l.x2,l.y2,3.4/z,'#ffda6b','#182a43');
         }
         for(const j of e.obj){
           const o=t.objects[j];
-          if(o)c.strokeRect(o.x-23,o.y-23,46,46);
+          if(o){c.strokeStyle='#ffda6b';c.strokeRect(o.x-23,o.y-23,46,46)}
         }
         let prev,acc=80;
         for(const l of t.lines){
@@ -154,7 +167,7 @@
         }
         if(d?.op==='marquee'){
           const r=[d.first.x,d.first.y,d.last.x-d.first.x,d.last.y-d.first.y];
-          c.fillStyle='#286fee16';c.fillRect(...r);c.setLineDash([5/z,4/z]);c.strokeStyle='#286fee';c.strokeRect(...r);c.setLineDash([]);
+          c.fillStyle='#ffda6b1a';c.fillRect(...r);c.setLineDash([5/z,4/z]);c.strokeStyle='#ffda6b';c.strokeRect(...r);c.setLineDash([]);
         }
       }
       if(e.tool==='start'||d?.op==='ted'){
@@ -175,11 +188,6 @@
       if(e.tool==='objects'&&e.hover){
         c.save();c.globalAlpha=.55;F.drawObject(c,{...e.hover,type:e.object},0);c.restore();
       }
-      if(e.bend){
-        const {a,b,p}=e.bend;
-        c.setLineDash([5/z,4/z]);poly(c,[a,p,b],'#8fa5c1');c.setLineDash([]);
-        dot(c,p.x,p.y,4/z,'#ffc743','#292f42');
-      }
       const pts=e.draft();
       if(pts.length>1){
         c.lineWidth=2.7/z;poly(c,pts,F.colors[e.color]);
@@ -194,6 +202,14 @@
           }
         }
       }
+      const arc=d?.arc||e.bend;
+      if(arc){
+        const {a,b,mid}=arc,m=d?.mid||mid;
+        c.lineWidth=1.7/z;
+        for(const end of [a,b])dot(c,end.x,end.y,3.4/z,'#fff8e9','#182a43');
+        dot(c,m.x,m.y,(d?.op==='bend'?8:6)/z,'#ffda6b','#182a43');
+        dot(c,m.x,m.y,1.4/z,'#182a43','#182a43');
+      }
       if(e.snap)dot(c,e.snap.x,e.snap.y,5/z,'white',F.colors[e.color]);
       if(g.checkpoint){
         const p=g.checkpoint.state.box;
@@ -203,11 +219,13 @@
     function render(seconds){
       const editing=g.mode==='edit', t=editing?g.preview||g.track:g.ride.track;
       const {x,y,z}=g.camera, k=ratio*z,tx=canvas.width/2-x*k,ty=canvas.height/2-y*k;
-      const key=[x,y,z,editing||!g.prefs.dark].join('/');
+      const mono=!editing&&g.prefs.dark;
+      const key=[x,y,z,editing,mono].join('/');
       if(cacheKey!==key||lastLines!==t.lines){
-        paper.resetTransform();paper.fillStyle='#fff';paper.fillRect(0,0,cache.width,cache.height);
+        paper.resetTransform();F.drawPaper(paper,cache.width,cache.height,mono);
+        if(editing)grid(tx,ty,z);
         paper.setTransform(k,0,0,k,tx,ty);
-        tracks(paper,t.lines,z,g.w,g.h,g.camera,!editing&&g.prefs.dark);
+        tracks(paper,t.lines,z,g.w,g.h,g.camera,mono);
         cacheKey=key;lastLines=t.lines;
       }
       c.resetTransform();c.drawImage(cache,0,0);c.setTransform(k,0,0,k,tx,ty);c.lineCap=c.lineJoin='round';
@@ -222,7 +240,7 @@
         }
         if(Math.abs(o.x-x)<g.w/2/z+60&&Math.abs(o.y-y)<g.h/2/z+60)F.drawObject(c,o,time);
       }
-      F.drawTed(c,s,time);
+      F.drawTed(c,s,time,g.ride?.world);
       if(editing)editorOverlay(g.editor,t,z);
       const label=(z<.01?(100*z).toPrecision(1):Math.round(z*100))+' %';
       if(!exportSize&&label!==lastLabel){document.querySelector('#percent').textContent=lastLabel=label}

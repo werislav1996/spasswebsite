@@ -1,5 +1,5 @@
 'use strict';
-// MIAULENNIUM · Die KI gibt die gleichen Bewegungs- und Feuerbefehle wie ein Mensch.
+// Unreal Tedament · Die KI gibt die gleichen Bewegungs- und Feuerbefehle wie ein Mensch.
 (() => {
   const M = (globalThis.MIA ||= {});
   const roles = ['Angriff', 'Scharfschütze', 'Verteidigung', 'Sammler', 'Sprengmeister', 'Begleitschutz', 'Flanke'];
@@ -13,15 +13,47 @@
   const enemy = (a, b) => a !== b && (a.team === -1 || a.team !== b.team);
   const usable = (a, i) => a.owned[i] && (!M.weapons[i].max || a.ammo[i] > 0);
 
+  // Vom Neuling bis zur höchsten Stufe. Zeiten in Sekunden, Winkelfehler
+  // in Radiant. Die Waffen und Trefferregeln bleiben auf jeder Stufe gleich.
+  const profiles = [
+    { react: 0.96, track: 0.205, spread: 0.135, turn: 2.1, burst: 0.28, rest: 0.82, combo: 0 },
+    { react: 0.74, track: 0.16, spread: 0.094, turn: 2.8, burst: 0.32, rest: 0.69, combo: 0.045 },
+    { react: 0.56, track: 0.115, spread: 0.073, turn: 3.6, burst: 0.49, rest: 0.42, combo: 0.1 },
+    { react: 0.4, track: 0.08, spread: 0.057, turn: 4.8, burst: 0.67, rest: 0.32, combo: 0.18 },
+    { react: 0.27, track: 0.055, spread: 0.042, turn: 6.4, burst: 0.86, rest: 0.21, combo: 0.28 },
+    { react: 0.16, track: 0.038, spread: 0.027, turn: 8, burst: 1.1, rest: 0.11, combo: 0.4 },
+  ];
+
+  // Die Vorlieben folgen der Figur über Runden und Wiedereinstiege hinweg.
+  // Mannschaftsaufgaben und die Reaktionsgrenzen der Stufe gehen immer vor.
+  const personas = [
+    ['Brecher', 8, 'Ted drängt mit der Splitterkanone in den Nahkampf.', 0.94, 23, 0.17],
+    ['Sprengmeister', 9, 'Martin lädt mehrere Raketen. Wechsle beim Laden die Richtung.', 1.05, 32, 0],
+    ['Vorhut', 5, 'Diana verstärkt den Energiestrahl ihrer Verbündeten.', 0.95, 30, 0.08],
+    ['Scharfschützin', 10, 'Lara hält Abstand und sucht lange Schussbahnen.', 1.1, 56, -0.06],
+    ['Kurier', 7, 'Kobalt weicht früh aus und sucht die Flanke.', 0.98, 28, 0.18],
+    ['Rammbock', 8, 'Goliath gibt seine Position erst bei wenig Leben auf.', 1, 20, 0.02],
+    ['Späherin', 10, 'Vesper sichert weite Sichtlinien. Nutze eine zweite Route.', 1.06, 52, 0.05],
+    ['Sturmtrupp', 7, 'Spalt rückt unter Dauerfeuer vor.', 0.96, 24, 0.12],
+    ['Duellant', 6, 'Orun setzt in engen Gängen auf abprallende Scheiben.', 1.04, 34, 0.07],
+    ['Wache', 5, 'Bastion deckt Verbündete mit dem Fusion Link.', 1.08, 47, -0.07],
+    ['Störfunk', 3, 'Wisp legt Bioladungen in den Weg.', 1.02, 46, 0.13],
+    ['Pionier', 9, 'Schlacke feuert Raketensalven aus mittlerer Entfernung.', 1.07, 29, -0.04],
+    ['Jägerin', 6, 'Nyx wechselt im Duell oft die Seite.', 0.98, 36, 0.21],
+    ['Ordensritter', 4, 'Kardinal hält Schussbahnen mit dem Schockgewehr.', 1.04, 43, -0.05],
+    ['Vollstrecker', 7, 'Argos sucht mit der Minigun den direkten Weg.', 0.97, 27, 0.1],
+    ['Archon', 4, 'Axiom jagt Energiekugeln. Meide die Flugbahn.', 1, 36, 0.05],
+  ].map(([name, weapon, hint, reaction, retreat, agility]) => ({ name, weapon, hint, reaction, retreat, agility }));
+  M.botPersona = (index) => personas[index] || personas[0];
+
   function init(g, a) {
     const team = g.actors.filter((b) => a.team === b.team);
     const rank = team.indexOf(a),
-      boss = a.index === 15;
-    const skill = clamp(g.skill, 0, 5) / 5;
+      boss = !!g.options?.boss && a.index === 15;
     const role = boss ? 'Champion' : roles[(a.index + rank * 2 + a.deaths) % roles.length];
     return {
-      skill,
       boss,
+      persona: M.botPersona(a.index),
       role,
       rank,
       guard: rank === 1 && team.length > 2,
@@ -150,7 +182,17 @@
       }
     }
     if (foe) {
-      if (foe !== b.target) b.react = (0.44 - b.skill * 0.31) * (0.8 + rnd(g) * 0.4);
+      if (foe !== b.target) {
+        // Erst die Bewegung wahrnehmen, dann drehen. Ein seitlicher Kontakt
+        // kostet Zeit, auch wenn die vorherige Waffe noch schussbereit ist.
+        b.react =
+          b.profile.react * b.persona.reaction * (0.8 + rnd(g) * 0.4) +
+          Math.min(1.6, Math.abs(angle(look(a, foe) - a.yaw))) * (0.12 - 0.08 * b.skill);
+        b.orient = g.time + b.react * (0.38 - 0.24 * b.skill);
+        b.sample = null;
+        b.recover = 0;
+        b.refresh = b.errors = b.nextBurst = b.burstEnd = 0;
+      }
       b.memory = xyz(foe);
       b.seenAt = g.time;
     }
@@ -194,6 +236,7 @@
           value = w === 11 ? 73 : w === 2 && !a.dual ? 16 : !usable(a, w) ? 26 : 0;
           if (value && ((b.role === 'Scharfschütze' && w === 10) || (b.role === 'Sprengmeister' && w === 9)))
             value += 24;
+          if (value && w === b.persona.weapon) value += 19;
           break;
         }
         case 'ammo': {
@@ -216,7 +259,7 @@
       b.task = task;
       return point;
     };
-    const need = a.health < 36 + (b.role === 'Scharfschütze' ? 18 : 0) && a.carry < 0 && g.mode !== 'insta';
+    const need = a.health < b.persona.retreat && a.carry < 0 && g.mode !== 'insta';
     const supply = need && bestItem(g, a, b, true);
     if (g.mode === 'ctc') {
       const home = g.cans[a.team],
@@ -320,6 +363,20 @@
       }
       return set('Kontrollpunkt', point);
     }
+    // Im letzten Leben umkreist Axiom sein sichtbares Ziel auf der freien Seite.
+    // Er benutzt nur den begehbaren Boden, die Zielgenauigkeit bleibt unverändert.
+    if (b.boss && a.lives === 1 && b.target && b.memory && a.grounded && g.time >= b.orient) {
+      const r = flat(a, b.memory);
+      if (r > 5 && r < 26 && Math.abs(a.y - b.memory.y) < 2) {
+        const x = (b.memory.z - a.z) / r,
+          z = (a.x - b.memory.x) / r;
+        for (const side of [b.lane || 1, -(b.lane || 1)]) {
+          if (!safe(g, a, side * x, side * z, 5)) continue;
+          b.lane = side;
+          return set('Flanke', { x: a.x + side * x * 4.5, y: a.y, z: a.z + side * z * 4.5 });
+        }
+      }
+    }
     const kit = g.mode !== 'insta' && bestItem(g, a, b, false);
     if (kit && (!b.target || b.role === 'Sammler' || b.boss || !usable(a, 2)) && b.roam <= 0) {
       if (kit === b.goal && distance(a, kit) < 1.25) b.roam = 2.5;
@@ -327,7 +384,7 @@
     }
     if (b.memory && g.time - b.seenAt < 0.65 + b.skill * 3.4) {
       const d = distance(b.memory, a);
-      if (b.target && (b.role === 'Scharfschütze' || b.role === 'Verteidigung') && d > 14)
+      if (b.target && (b.persona.weapon === 10 || b.role === 'Verteidigung') && d > 14)
         return set('Deckung', xyz(a));
       if (d > 2 || b.target) return set('Verfolgung', b.memory);
     }
@@ -375,7 +432,7 @@
           (a.grounded && !a.launch && Math.abs(a.y - nodes[b.path[0]].y) > 4.5);
         b.goal = goal;
         if (changed && a.grounded) {
-          b.path = route(g, a, b, goal);
+          b.path = b.task === 'Flanke' ? [] : route(g, a, b, goal);
           b.end = xyz(goal);
           b.avoid = -1;
         }
@@ -455,7 +512,13 @@
         }
         i.jump = true;
       }
-      if (b.dodge <= 0 && !a.dodgeDelay && (b.target || a.carry >= 0) && r > 3 && b.task !== 'Ausrüsten') {
+      if (
+        b.dodge <= 0 &&
+        !a.dodgeDelay &&
+        (a.carry >= 0 || (b.target && g.time >= b.orient)) &&
+        r > 3 &&
+        b.task !== 'Ausrüsten'
+      ) {
         b.dodge = a.carry >= 0 ? 0.95 : 1.8 + rnd(g) * (2.4 - b.skill * 1.8);
         b.strafe *= -1;
         let x = i.x,
@@ -464,7 +527,10 @@
           x = -i.z * b.strafe;
           z = i.x * b.strafe;
         }
-        if ((a.carry >= 0 || rnd(g) < 0.2 + b.skill * 0.64) && safe(g, a, x, z, g.map.gravity < 20 ? 13 : 8.4)) {
+        if (
+          (a.carry >= 0 || rnd(g) < 0.2 + b.skill * 0.64 + b.persona.agility) &&
+          safe(g, a, x, z, g.gravityAt(a) < 20 ? 13 : 8.4)
+        ) {
           i.x = x;
           i.z = z;
           i.dodge = true;
@@ -476,6 +542,16 @@
       a.pitch *= Math.exp(-6 * dt);
     }
   }
+  const preferredRanges = {
+    3: [3, 12],
+    4: [7, 80],
+    5: [2, 19],
+    6: [4, 27],
+    7: [2, 23],
+    8: [0, 11],
+    9: [8, 26],
+    10: [12, 92],
+  };
   function choose(g, a, b, d) {
     if (g.mode === 'insta') return 4;
     if (a.charge > 0 || (b.orb && !b.orb.dead) || (b.fireFor > 0 && usable(a, a.weapon))) return a.weapon;
@@ -489,11 +565,20 @@
             : d < 32
               ? [4, 9, 10, 6, 5, 7, 2, 3, 8]
               : [10, 4, 2, 7, 5, 9, 6, 8, 3];
-    if (b.boss && d > 7 && d < 28) best.unshift(a.health < 54 ? 9 : 4);
-    else if (b.role === 'Scharfschütze' && d > 11) best.unshift(10);
+    const [near, far] = preferredRanges[b.persona.weapon];
+    if (b.boss && b.skill >= 0.6 && d > 7 && d < 28) best.unshift(a.health < 54 ? 9 : 4);
+    else if (best.includes(b.persona.weapon) && d >= near && d <= far) {
+      best.splice(best.indexOf(b.persona.weapon), 1);
+      best.unshift(b.persona.weapon);
+    } else if (b.role === 'Scharfschütze' && d > 11) best.unshift(10);
     else if (b.role === 'Sprengmeister' && d > 7) best.unshift(9, 8);
     else if (a.dual && d > 4 && d < 12) best.unshift(2);
-    if (d > 22 && !b.orb) best.unshift(11);
+    // Die beiden Lernstufen ziehen handliche Waffen dem strategischen
+    // Sprengkopf vor. Ist er ihre letzte Option, bleibt er einsetzbar.
+    if (d > 22 && !b.orb) {
+      if (b.level < 2) best.push(11);
+      else best.unshift(11);
+    }
     const viable = best.filter((w) => usable(a, w));
     return viable[rnd(g) < 0.32 * (1 - b.skill) && viable.length > 1 ? 1 : 0] ?? 0;
   }
@@ -507,10 +592,27 @@
       if (a.charge > 0 && a.weapon === 9 && a.pitch < 0) a.pitch = 0;
       return;
     }
-    const r = distance(a, e);
+    // Das Fadenkreuz wird nur in Abständen nachgeführt. Schnelle Wechsel
+    // der Laufrichtung sind damit vor allem gegen Einsteiger wirksam.
+    if (g.time < b.orient) return;
+    const r = distance(a, e),
+      profile = b.profile;
+    if (g.time >= b.refresh) {
+      const { x, y, z, vx, vy, vz } = e;
+      // Nach einem Richtungswechsel zunächst am alten Punkt vorbeizielen.
+      // Die Korrektur verwendet nur sichtbare, zeitlich getrennte Beobachtungen.
+      const old = b.sample;
+      if (old && old.vx * vx + old.vz * vz < -22) {
+        b.recover = g.time + profile.track * (1 - 0.75 * b.skill);
+        b.overshootX = (old.vx - vx) * profile.track * 0.42;
+        b.overshootZ = (old.vz - vz) * profile.track * 0.42;
+      }
+      b.sample = { x, y, z, vx, vy, vz };
+      b.refresh = g.time + profile.track;
+    }
     if (b.errors <= 0) {
       b.errors = 0.16 + rnd(g) * 0.16;
-      const spread = (0.014 + 0.08 * (1 - b.skill)) * (a.grounded ? 1 : 1.65);
+      const spread = profile.spread * (a.grounded ? 1 : 1.65);
       b.errX = (rnd(g) * 2 - 1) * spread;
       b.errY = (rnd(g) * 2 - 1) * spread * 0.72;
     }
@@ -521,14 +623,14 @@
     }
     const w = b.choice;
     i.weapon = w;
-    const special = b.special < 0.27;
+    const special = b.special < (w === 3 && b.persona.weapon === 3 ? 0.63 : 0.27);
     let alt = false,
       speed = 0,
       gravity = 0,
       height = 1.02,
       hold = false,
       release = 0;
-    let target = e;
+    let target = b.sample;
     switch (w) {
       case 0:
         alt = r > 2.4;
@@ -553,12 +655,16 @@
         const orb = g.projectiles.find((p) => p.kind === 'orb' && p.owner === a && !p.dead);
         b.orb = orb;
         if (orb && g.clear(xyz(a, 1.6), orb)) {
-          if (distance(orb, e) > 5.25 && orb.age < Math.min(2.1, r / 14.5)) return;
-          target = orb;
-          height = 0;
-        } else if (r > 7 && r < 30 && a.ammo[4] >= 2 && (b.boss || b.special < 0.28 + b.skill * 0.4)) {
-          alt = true;
-          speed = 14.5;
+          // Eine ausgewichene Kugel nicht bis zum Ende ihrer Flugzeit verfolgen.
+          if (distance(orb, e) <= 5.25) {
+            target = orb;
+            height = 0;
+          } else if (orb.age < Math.min(2.1, r / 14.5)) return;
+        } else if (r > 7 && r < 26 && a.ammo[4] >= 2) {
+          const moving = Math.hypot(target.vx, target.vz) > 4;
+          const combo = profile.combo * (b.boss ? 1.35 : 1) * (moving ? 0.4 : 1);
+          alt = b.special < combo;
+          if (alt) speed = 14.5;
         }
         break;
       }
@@ -584,10 +690,11 @@
         gravity = alt ? 21 : 0;
         height = 0.26;
         hold = !alt;
-        release = b.boss ? 0.4 : b.role === 'Sprengmeister' ? 0.24 : 0.05;
+        release =
+          b.boss && b.skill >= 0.6 ? 0.4 : b.persona.weapon === 9 ? 0.36 : b.role === 'Sprengmeister' ? 0.24 : 0.05;
         break;
       case 10:
-        height = b.special < 0.18 + b.skill * 0.53 ? 1.59 : 1.05;
+        height = b.level < 2 ? 0.89 : b.special < 0.7 * b.skill ** 1.4 ? 1.59 : 1.05;
         break;
       case 11:
         speed = 26;
@@ -600,39 +707,97 @@
       z0 = target.z - a.z;
     let t = 0;
     if (speed) {
-      const v2 = e.vx * e.vx + e.vz * e.vz - speed * speed,
-        dot = x0 * e.vx + z0 * e.vz;
+      const v2 = target.vx * target.vx + target.vz * target.vz - speed * speed,
+        dot = x0 * target.vx + z0 * target.vz;
       const det = dot * dot - v2 * (x0 * x0 + z0 * z0);
       if (det > 0 && Math.abs(v2) > 0.01) t = clamp((-dot - Math.sqrt(det)) / v2, 0, 2.2);
     }
     const lead = t * (0.28 + 0.7 * b.skill);
-    const x = x0 + target.vx * lead,
-      z = z0 + target.vz * lead;
+    const drift = target === b.sample && b.recover > g.time ? (b.recover - g.time) / profile.track : 0;
+    const x = x0 + target.vx * lead + (drift ? drift * b.overshootX : 0),
+      z = z0 + target.vz * lead + (drift ? drift * b.overshootZ : 0);
     const y = target.y + height - a.y - 1.6 + gravity * t * t * 0.52 + clamp(target.vy * lead, -0.75, 0.75);
-    const correction = target === e ? 1 : 0.25;
+    // Stehenbleiben ist für neue Spieler besonders riskant. Mit schweren
+    // Waffen verziehen ungeübte Schützen im Nahbereich stärker und zögern
+    // beim ersten Schuss. Geschossschaden und Abklingzeit ändern sich nie.
+    const heavy = w === 8 || w === 9 || w === 11;
+    const hesitation = heavy ? Math.max(0, 2 - b.level) : 0;
+    const correction = target === b.sample ? 1 + hesitation * clamp((14 - r) / 8, 0, 1) : 0.25;
     const yaw = Math.atan2(x, -z) + b.errX * correction;
     const pitch = Math.atan2(y, Math.hypot(x, z)) + b.errY * correction;
     const dy = angle(yaw - a.yaw),
       dp = pitch - a.pitch;
-    const max = dt * (3.8 + b.skill * 5);
+    const max = dt * profile.turn;
     a.yaw += clamp(dy, -max, max);
     a.pitch = clamp(a.pitch + clamp(dp, -max, max), -1.48, 1.48);
-    if (w === 2 && r > 26 + 18 * b.skill && b.role !== 'Scharfsch?tze') return;
-    if (b.react > 0 || Math.abs(dy) + Math.abs(dp) > 0.11 || (w <= 1 && r > 4.2) || (w === 9 && r < 5)) return;
+    if (w === 2 && r > 26 + 18 * b.skill && b.role !== 'Scharfschütze') return;
+    if (
+      b.react > -0.15 * hesitation ||
+      Math.abs(dy) + Math.abs(dp) > 0.11 ||
+      (w <= 1 && r > 4.2) ||
+      (w === 9 && r < 5)
+    )
+      return;
     if (hold && a.charge >= release) return;
-    if (target !== e && distance(target, e) > 6.6) return;
+    // Ein Feuerstoss beginnt erst, wenn die gewählte Waffe einsatzbereit ist.
+    // Loslassen löst aufgeladene Waffen wie beim Spieler aus.
+    if (g.time >= b.burstEnd) {
+      if (g.time < b.nextBurst || a.cool > dt || a.weapon !== w) return;
+      b.burstEnd = g.time + profile.burst * (0.85 + rnd(g) * 0.3);
+      // Vor der nächsten Rakete vorsichtig neu anvisieren.
+      const rest = profile.rest * ((w === 9 ? 1.35 : 1) + 0.23 * hesitation);
+      b.nextBurst = b.burstEnd + rest * (0.85 + rnd(g) * 0.3);
+    }
     i.alt = alt;
     i.fire = !alt;
   }
+  function support(g, a, b, i, dt) {
+    if (!g.teams || b.skill < 0.2 || !usable(a, 5) || a.charge || a.carry >= 0) return false;
+    if (b.target && b.persona.weapon !== 5 && b.role !== 'Begleitschutz' && b.task !== 'Begleitschutz')
+      return false;
+    const eye = xyz(a, 1.6);
+    const ally = g.actors.find(
+      (p) =>
+        p !== a &&
+        p.team === a.team &&
+        !p.dead &&
+        p.weapon === 5 &&
+        (p.pressed || p.secondary) &&
+        !p.linking &&
+        p.links < 2 &&
+        distance(a, p) < 15 &&
+        Math.abs(angle(look(a, p) - a.yaw)) < 1.88 &&
+        g.clear(eye, xyz(p, 1.12)),
+    );
+    if (!ally) return false;
+    const dy = angle(look(a, ally) - a.yaw);
+    const dp = Math.atan2(ally.y + 1.12 - eye.y, flat(a, ally)) - a.pitch;
+    a.yaw += clamp(dy, -dt * 7, dt * 7);
+    a.pitch += clamp(dp, -dt * 7, dt * 7);
+    i.weapon = 5;
+    i.alt = Math.abs(dy) + Math.abs(dp) < 0.09;
+    return true;
+  }
   M.bot = function (g, a, dt) {
     const b = (a.brain ||= init(g, a));
+    const level = clamp(Math.round(g.skill ?? 1), 0, profiles.length - 1);
+    // Ein Wechsel im Pausenmenü gilt sofort, auch mitten in einer Liftfahrt.
+    if (level !== b.level) {
+      b.level = level;
+      b.profile = profiles[level];
+      b.skill = level / (profiles.length - 1);
+      b.target = null;
+      b.scan = b.fireFor = 0;
+    }
     if ((b.scan -= dt) <= 0) {
       sight(g, a, b);
       b.scan = 0.085 + (1 - b.skill) * 0.13 + rnd(g) * 0.035;
     }
     const i = { x: 0, z: 0 };
     walk(g, a, b, dt, i);
-    engage(g, a, b, i, dt);
+    if (!support(g, a, b, i, dt)) engage(g, a, b, i, dt);
+    if (a.adrenaline >= 100 && !a.haste && (a.carry >= 0 || b.task === 'Rückzug' || b.task === 'Gegenangriff'))
+      i.boost = true;
     return i;
   };
 })();

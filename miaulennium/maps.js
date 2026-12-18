@@ -35,6 +35,10 @@
       'Desert Citadel',
       'Zwei Festungen kämpfen um das abgestürzte Trägerschiff. Zwischen Felsentoren und Geschütztürmen führen Brücken auf den Rumpf.',
     ],
+    [
+      'Orbital Dominion',
+      'Vom Hangar über den Reaktorsteg zur gegnerischen Dose. Bei niedriger Schwerkraft auf der Aussenbrücke wartet die Supernova. Im Wartungstunnel entkommst du dem Kreuzfeuer.',
+    ],
   ].map(([name, desc]) => ({ name, desc }));
   const pt = ([x, y, z]) => ({ x, y, z });
   M.makeMap = function (id) {
@@ -606,6 +610,315 @@
         view([-2, 8, 14], [-38, 6, -1]);
         view([-14, 3, 0], [13, 3, 0]);
         view([9, 11, -27], [-7, 5, 2]);
+        break;
+      }
+      case 8: {
+        // Orbital Dominion. Norden (−Z) liegt zum Planeten hin. In beiden Docks
+        // stimmen Laufwege und Deckungen überein, Nord- und Südroute spielen
+        // sich dagegen verschieden. Alle Y-Werte der Wege liegen an den Füssen.
+        m.distance = 55;
+        m.killY = -21;
+        m.lowGravity = [{ x: 0, y: 0, z: -31.5, w: 96, h: 70, d: 19, gravity: 13 }];
+
+        // Grosse Reaktorhalle. Auf Deck 0 läuft man beidseits um die Kammer.
+        // Oben verbindet eine umlaufende Galerie die beiden Brücken und die
+        // Maschinenräume. Unter den Fenstern liegt ein eigener Versorgungsgang.
+        slab(0, 0, 0, 36, 36, 'reactorDeck', 1);
+        block(0, -1, 0, 8.8, 17, 8.8, 'core');
+        slab(0, 20.25, 0, 36, 36, 'glass', 0.25);
+        slab(0, 7, -13.5, 36, 9, 'gantry', 0.68);
+        slab(0, 7, 13.5, 36, 9, 'catwalk', 0.68);
+        for (const j of signs) {
+          if (j < 0) block(0, 0, 18 * j, 36, 1, 0.45, 'armor');
+          else for (const s of signs) block(10.5 * s, 0, 18, 15, 1, 0.45, 'armor');
+          if (j < 0) {
+            block(0, 1, -18, 36, 5.32, 0.28, 'glass');
+            for (const [x, w] of [
+              [-15.5, 5],
+              [0, 14],
+              [15.5, 5],
+            ])
+              block(x, 7, -18, w, 5, 0.28, 'glass');
+            block(0, 12, -18, 36, 8, 0.28, 'glass');
+          } else {
+            block(0, 5, 18, 36, 15, 0.42, 'bulkhead');
+            for (const s of signs) block(s * 10.5, 1, 18, 15, 4, 0.42, 'armor');
+          }
+          for (const s of signs) {
+            block(15.6 * s, 0, 8 * j, 1.7, 20, 1.7, 'brace');
+            block(5.3 * s, 0, 17.6 * j, 1.4, 20, 0.8, 'brace');
+            block(4.1 * s, 7, 9.18 * j, 5.7, 0.88, 0.32, 'rail');
+            block(4.3 * s, 0, 12 * j, 3, 1.7, 2.5, 'crate');
+          }
+        }
+        // Liftschacht auf der Südseite. Beim Aussteigen ist der Boden bündig.
+        slab(0, -6, 20, 6, 4, 'grate', 0.56);
+        lift([0, -6, 20], [0, 0, 16.8], [0, -6, 23]);
+        path([0, 0, 16.8], [0, 0, 12], [0, 0, 8]);
+        path([0, -6, 26], [0, -6, 23]);
+        // Über den Innenraum ragt die offene Plattform mit dem Superwaffenfund.
+        slab(0, 11, -29, 32, 8, 'catwalk', 1.15);
+        block(0, 11, -32.7, 9, 0.88, 0.45, 'rail');
+        block(0, 11, -25.4, 6, 0.95, 0.55, 'rail');
+        gun([0, 11, -29], 11);
+        give([0, 7, -13.5], 'damage');
+        give([0, 7, 13.5], 'mega');
+        give([0, 0, 8], 'small');
+        give([0, 0, -8], 'small');
+        give([0, -6, -12], 'shield');
+        give([0, -6, 26], 'invis');
+        // Gemeinsamer Rücklauf und Querschlag unter dem Reaktordeck.
+        slab(0, -6, 26, 76, 8, 'tunnel', 0.65);
+        slab(0, -2, 26, 76, 8, 'armor', 0.55);
+        block(0, -6, 30, 76, 4, 0.5, 'bulkhead');
+        slab(0, -6, -12, 28, 8, 'grate', 0.6);
+        block(0, -6, -16, 28, 5, 0.46, 'bulkhead');
+        block(0, -6, -8, 12, 5, 0.46, 'bulkhead');
+        slab(0, -1, -12, 28, 8, 'armor', 0.28);
+
+        for (const s of signs) {
+          const team = (s + 1) / 2;
+          // Lokale Koordinaten laufen vom Reaktorkern zum Heck des Docks.
+          const at = (x, y, z) => [x * s, y, z];
+          const room = (x, y, z, w, d, k, h = 0.7) => slab(x * s, y, z, w, d, k, h, team);
+          const wall = (x, y, z, w, h, d, k = 'armor') => block(x * s, y, z, w, h, d, k, team);
+          const can = at(55, 0, 1);
+          m.bases.push(pt(can));
+          // Hangar und Landeschiff. Die breite zentrale Schleuse bleibt frei.
+          room(52, 0, -1, 28, 42, 'hangar', 1.1);
+          room(52, 15.8, -1, 28, 42, 'roof', 0.8);
+          wall(52, 0, -12, 16, 4, 8, 'ship');
+          wall(65.8, 0, -1, 0.45, 15, 42, 'bulkhead');
+          wall(52, 0, -22, 28, 1, 0.48);
+          wall(52, 1, -22, 28, 5.3, 0.24, 'glass');
+          wall(39, 7, -22, 2, 5, 0.24, 'glass');
+          wall(56, 7, -22, 20, 5, 0.24, 'glass');
+          wall(52, 12, -22, 28, 3, 0.24, 'glass');
+          wall(52, 6.3, -22, 28, 0.7, 0.55, 'brace');
+          wall(48, 0, 19.85, 20, 15, 0.3, 'bulkhead');
+          wall(65, 0, 19.85, 2, 15, 0.3, 'bulkhead');
+          wall(61, 5.5, 19.85, 6, 9.5, 0.3, 'airlock');
+          for (const x of [39, 48, 57, 65]) wall(x, 0, -21.4, 0.85, 15, 0.82, 'brace');
+          // Vorderwand mit unteren Öffnungen zum Hauptsteg und zur
+          // Maschinenhalle sowie einer oberen Öffnung über der Landebahn.
+          wall(38, 0, -13, 0.75, 6.3, 18, 'armor');
+          wall(38, 0, 6, 0.75, 6.3, 4, 'brace');
+          wall(38, 0, 13, 0.75, 6.3, 2, 'brace');
+          wall(38, 0, 19.9, 0.65, 6.3, 0.2, 'brace');
+          wall(38, 6.3, 6, 0.75, 8.7, 28, 'bulkhead');
+          wall(38, 6.3, -18, 0.75, 8.7, 8, 'glass');
+          wall(38, 12, -11, 0.75, 3, 6, 'airlock');
+          // Die Schutzwände an den Startnischen erlauben zwei seitliche
+          // Ausgänge. Bei der Rückkehr kann man direkt zum Dosensockel laufen.
+          wall(59.6, 0, -4.6, 1.25, 6.3, 4.8, 'brace');
+          wall(58.6, 0, 8.2, 1.25, 6.3, 4.8, 'brace');
+          wall(48.5, 0, 5.1, 4.2, 2.05, 2.4, 'crate');
+          wall(44, 0, -4, 3, 2.8, 3, 'crate');
+          wall(63.6, 0, 12, 2.7, 2.2, 2.4, 'crate');
+          for (const [x, z, x2, z2, lookX, lookZ, hero = false] of [
+            [57, -4.5, 56, -5, 42, 1],
+            [64, -3, 62, 1, 55, 1],
+            [64, 3.5, 62, 1, 52, 0],
+            [61, 5, 62, 1, 47, -1],
+            [61, 11.5, 61, 15, 42, 10],
+            [63, 16, 61, 15, 61, 26],
+            [54, 9, 53, 9, 53, -12, true],
+            [41, 5, 43, 7.5, 55, -7],
+          ]) {
+            const a = at(x, 0, z);
+            m.spawns.push({ ...pt(a), team, yaw: Math.atan2((lookX - x) * s, z - lookZ), hero });
+            path(a, at(x2, 0, z2));
+          }
+          path(at(61, 0, -5), at(62, 0, 1));
+          path(can, at(62, 0, 1), at(61, 0, 5), at(61, 0, 11.5), at(61, 0, 15), at(61, 0, 20), at(61, 0, 26));
+          path(can, at(53, 0, 9), at(50, 0, 9), at(44, 0, 10), at(40, 0, 10));
+          path(can, at(49, 0, 1), at(43, 0, 1), at(38, 0, 0));
+          path(at(43, 0, 1), at(43, 0, 7.5), at(44, 0, 10));
+          path(
+            at(43, 0, 1),
+            at(40, 0, -4),
+            at(40, 0, -11),
+            at(40, 0, -18),
+            at(51, 0, -18),
+            at(62, 0, -18),
+            at(62, 0, -10),
+            at(61, 0, -5),
+          );
+          path(at(49, 0, 1), at(51, 0, -5), at(56, 0, -5), can);
+          give(at(61, 0, -5), 'light');
+          give(at(61, 0, 11.5), 'health');
+          give(at(51, 0, -18), 'heavy');
+          gun(at(51, 0, -5), 1);
+          gun(at(62, 0, 1), 2);
+          gun(at(50, 0, 9), 5);
+          gun(at(43, 0, 1), 4);
+          gun(at(40, 0, -11), 7);
+          // Kommandostand, seitliche Laufstege, Lastenlift und Treppenrampe.
+          room(62, 7, -2, 8, 38, 'command');
+          room(48, 7, -19, 20, 6, 'catwalk');
+          room(41, 7, -12, 6, 8, 'gantry');
+          wall(58.25, 7, -9, 0.42, 1, 11, 'rail');
+          wall(58.25, 7, 11.5, 0.42, 1, 5, 'rail');
+          wall(64.4, 7, -4, 2, 2.6, 8, 'engine');
+          wall(64.4, 7, 8, 2, 1.4, 4, 'engine');
+          wall(52, 7, -16.25, 11, 0.9, 0.38, 'rail');
+          slope(50 * s, 3.5, 14.8, 16, 4.4, 7, 'x', s, 'steps');
+          path(
+            at(44, 0, 10),
+            at(41, 0, 10),
+            at(41, 0, 14.8),
+            at(42, 0, 14.8),
+            at(58, 7, 14.8),
+            at(61, 7, 14.8),
+            at(61, 7, 5),
+            at(61, 7, 1),
+            at(61, 7, -8),
+            at(61, 7, -18),
+            at(52, 7, -18),
+            at(43, 7, -18),
+            at(41, 7, -11),
+          );
+          lift(at(56, 0, 5), at(59.5, 7, 5), at(52.5, 0, 5));
+          path(at(52.5, 0, 5), can);
+          path(at(59.5, 7, 5), at(61, 7, 5));
+          jump(at(59, 7, 1), at(43, 0, 1), at(61, 7, 1), 1.52);
+          gun(at(61, 7, -8), 10);
+          give(at(61, 7, 14.8), 'health');
+          give(at(52, 7, -18), 'ammo', 10);
+
+          // Der breite Hauptsteg führt zwischen Schildplatten in die Halle.
+          room(28, 0, 0, 20, 12, 'gantry', 1.05);
+          for (const j of signs) {
+            wall(28, 0, j * 5.74, 19.85, 0.8, 0.46, 'rail');
+            if (j > 0) {
+              wall(28, 0.8, j * 5.64, 19.85, 4.2, 0.42, 'glass');
+              wall(28, 5, j * 5.64, 19.85, 0.44, 0.42, 'brace');
+            } else
+              for (const [x, w] of [
+                [22, 8],
+                [35.5, 5],
+              ]) {
+                wall(x, 0.8, -5.64, w, 4.2, 0.42, 'glass');
+                wall(x, 5, -5.64, w, 0.44, 0.42, 'brace');
+              }
+          }
+          wall(24, 0, 3.8, 3.7, 2.35, 2.6, 'crate');
+          wall(34, 0, -3.5, 2.56, 1.92, 2.85, 'crate');
+          path(at(38, 0, 0), at(32, 0, 0), at(25, 0, 0), at(18, 0, 0), at(11, 0, 0));
+          gun(at(32, 0, 0), 9);
+          give(at(25, 0, 0), 'ammo', 4);
+          room(28, 7, -11, 20, 6, 'catwalk', 0.62);
+          wall(25, 7, -13.75, 13, 0.94, 0.42, 'rail');
+          path(at(41, 7, -11), at(32, 7, -11), at(24, 7, -11), at(14, 7, -11));
+          jump(at(29, 0, -3.5), at(32, 7, -11), at(32, 0, 0), 1.16);
+          give(at(24, 7, -11), 'ammo', 9);
+          gun(at(32, 7, -11), 6);
+
+          // Technikhallen unter der südlichen Empore. Der abgesenkte Rückweg
+          // läuft darunter durch und umgeht beide Eingänge der Maschinenräume.
+          room(28, 0, 14, 20, 16, 'grate', 0.8);
+          room(28, 13, 14, 20, 16, 'roof', 0.75);
+          wall(28, 0, 21.75, 20, 12.25, 0.5, 'bulkhead');
+          wall(28, 0, 6.35, 20, 12.25, 0.55, 'armor');
+          wall(28, 0, 14.3, 7, 5.2, 4.2, 'engine');
+          wall(21, 0, 17.5, 4, 6.3, 4, 'engine');
+          room(21, 7, 17, 6, 10, 'grate');
+          slope(31 * s, 3.5, 19.2, 14, 4, 7, 'x', -s, 'ramp');
+          path(at(40, 0, 10), at(36, 0, 10), at(28, 0, 10), at(21, 0, 10), at(14, 0, 10));
+          path(
+            at(40, 0, 10),
+            at(40, 0, 16),
+            at(40, 0, 19.2),
+            at(38, 0, 19.2),
+            at(24, 7, 19.2),
+            at(21, 7, 19.2),
+            at(21, 7, 14),
+            at(14, 7, 13.5),
+          );
+          port(at(34, 0, 14), at(27, -6, 26), at(36, 0, 10));
+          gun(at(28, 0, 10), 8);
+          give(at(21, 0, 10), 'health');
+          give(at(21, 7, 19.2), 'jump');
+
+          // Schott, Treppe und lange Wartungsröhre. Die Quertrakte unter
+          // dem Reaktor sind durch eine zweite Wahl des Rückwegs verbunden.
+          room(59, 0, 25, 14, 10, 'tunnel');
+          room(59, 5.6, 25, 14, 10, 'roof');
+          wall(65.8, 0, 25, 0.4, 5, 10, 'armor');
+          wall(59, 0, 29.8, 14, 5, 0.4, 'armor');
+          slope(45 * s, -3, 26, 14, 8, 6, 'x', s, 'steps');
+          for (const j of signs) wall(45, -6, 26 + 3.8 * j, 14, 10, 0.4, 'bulkhead');
+          room(45, 4.6, 26, 14, 8, 'roof');
+          wall(26, -6, 22.2, 24, 4, 0.42, 'bulkhead');
+          wall(4.5, -6, 22.2, 3, 4, 0.42, 'bulkhead');
+          wall(22, -6, 28.1, 4, 2.25, 2.3, 'crate');
+          wall(16, -6, 23.85, 2.6, 1.6, 2.56, 'crate');
+          path(at(61, 0, 26), at(52, 0, 26), at(38, -6, 26), at(27, -6, 26), at(18, -6, 26), at(10, -6, 26), [0, -6, 26]);
+          room(10, -6, 7, 8, 30, 'grate');
+          room(10, -1, 7, 8, 30, 'armor', 0.26);
+          wall(6.2, -6, 7, 0.45, 5, 30, 'bulkhead');
+          wall(13.8, -6, 3, 0.45, 5, 38, 'bulkhead');
+          path(at(10, -6, 26), at(10, -6, 17), at(10, -6, 7), at(10, -6, -2), at(10, -6, -12), [0, -6, -12]);
+          port(at(12, -6, -4), at(36, 0, 10), at(10, -6, -2));
+          give(at(10, -6, 7), 'health');
+          gun(at(38, -6, 26), 3);
+          gun(at(10, -6, 26), 6);
+          give(at(27, -6, 26), 'health');
+
+          // Nordaussensteg. In der Mitte führen zwei Querrampen zurück in
+          // die Reaktorhalle. Auf der Krone liegt der einzige Supernova-Fund.
+          room(43, 7, -23.5, 6, 5, 'gantry');
+          room(37, 7, -29, 18, 8, 'gantry', 1.15);
+          slope(22 * s, 9, -29, 12, 8, 4, 'x', -s, 'ramp');
+          slope(10 * s, 9, -21.5, 6, 7, 4, 'z', -1, 'ramp');
+          wall(34, 7, -31.5, 4, 2.5, 2.25, 'armor');
+          wall(29, 7, -26.5, 2.5, 2.05, 2, 'crate');
+          wall(43.5, 7, -32.7, 5, 0.9, 0.5, 'rail');
+          path(
+            at(43, 7, -18),
+            at(43, 7, -24),
+            at(43, 7, -29),
+            at(35, 7, -29),
+            at(28, 7, -29),
+            at(16, 11, -29),
+            at(10, 11, -29),
+            [0, 11, -29],
+          );
+          path(at(10, 11, -29), at(10, 11, -25), at(10, 7, -18), at(10, 7, -13.5));
+          give(at(35, 7, -29), 'health');
+          gun(at(16, 11, -29), 10);
+
+          // Ring, Schotten und Sprungwege im Kern. Trennwände rahmen
+          // die Eingänge, ohne in den Flugraum der vier Pads zu ragen.
+          room(14.5, 7, 0, 7, 18, 'gantry');
+          wall(8, 0, 10.5, 3, 2.8, 3.5, 'crate');
+          wall(17.75, 0, -11, 0.5, 6.3, 14, 'glass');
+          wall(17.75, 0, 5.7, 0.5, 6.3, 3.4, 'brace');
+          wall(17.75, 0, 15.25, 0.5, 6.3, 5.5, 'armor');
+          wall(17.75, 7, 1, 0.5, 13, 18, 'glass');
+          wall(17.75, 7, -16, 0.5, 13, 4, 'brace');
+          wall(17.75, 12, -11, 0.5, 8, 6, 'airlock');
+          wall(17.75, 12, 14, 0.5, 8, 8, 'airlock');
+          wall(17.75, 7, 17, 0.5, 5, 2, 'brace');
+          for (const j of signs) {
+            path(at(11, 0, 0), at(10, 0, 8 * j), [0, 0, 8 * j]);
+            path(at(14, 7, 0), at(14, 7, 11 * j), at(14, 7, 13.5 * j), at(10, 7, 13.5 * j), [0, 7, 13.5 * j]);
+            jump(at(7, 0, 3.5 * j), at(10, 7, 13.5 * j), at(11, 0, 0), 1.17);
+          }
+          path(at(14, 0, 10), at(10, 0, 8));
+          give(at(14, 7, 0), 'health');
+          give(at(10, 0, -8), 'ammo', 5);
+          give(at(10, 0, 8), 'ammo', 9);
+        }
+        control([-28, 0, 10], [0, 7, -13.5], [28, 0, 10]);
+        view([-35, 18, 7], [-1, 13, -29]);
+        view([-10, 14, 16], [0, 7, -4]);
+        view([-43, 5.3, 3], [-55, 2.8, -12]);
+        view([55, 4.7, 9], [49, 2.6, -10]);
+        view([35, 5.8, 8.5], [22, 4, 13]);
+        view([9, -4.5, 16], [11, -4, -10]);
+        view([35, 16, -10], [0, 7, -32]);
+        view([60, 9.5, -17], [42, 3, 0]);
         break;
       }
     }

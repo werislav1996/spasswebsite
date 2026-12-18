@@ -3,7 +3,7 @@
   'use strict';
   const FR = globalThis.FR ||= {};
   const { sin, cos, atan2, hypot, min, max, PI } = Math;
-  const ink = '#252535', blue = '#738196', light = '#b4c1cd', shade = '#49536a';
+  const ink = '#252535', blue = '#696877', light = '#b4c1cd', shade = '#474455';
   const paper = '#fff8df', red = '#ff4738', wine = '#a92032', gold = '#f8bd46', mint = '#40c0ab';
   const paths = new Map();
   function path(c, d, fill, edge = ink, w = 1.05) {
@@ -28,6 +28,13 @@
   function line(c, col, w) { c.strokeStyle = col; c.lineWidth = w; c.stroke(); }
   const clamp = n => max(0, min(1, n));
 
+  FR.drawPaper = (c,w,h,pale=false) => {
+    const wash=c.createLinearGradient(0,0,0,h);
+    wash.addColorStop(0,pale?'#bad1e1':'#233e5d');
+    wash.addColorStop(1,pale?'#97b4ca':'#182a43');
+    c.fillStyle=wash;c.fillRect(0,0,w,h);
+  };
+
   // Ein durchgehendes Band entlang der Partikel. Die Gräten liegen in der jeweiligen Tangente.
   function scarf(c, nodes) {
     const last = nodes.length - 1, tip = nodes[last];
@@ -39,6 +46,7 @@
     }
     c.lineTo(tip.x, tip.y);
     c.lineCap = 'butt';
+    line(c, '#fff8e9', 10.4);
     line(c, ink, 9);
     line(c, wine, 7);
     line(c, red, 5.9);
@@ -59,64 +67,103 @@
     }
   }
 
-  function face(c, t, alert, flight, confused, hungry) {
-    const blink = k => 1 - clamp((.082 - Math.abs((t + k) % 4.67 - 3.86)) * 23);
-    const look = confused ? sin(t * 4.4) * .96 : .48 + hungry * .4;
-    // Kleine, ungleich hohe Ohren wie auf Teds Porträt.
-    for (const side of [-1, 1]) {
-      c.save(); c.scale(side, 1);
-      c.translate(11, -8.6 - .45 * side);
-      c.rotate(.19 * flight + .21 * confused + .22 * max(0, sin(3.1 * t + side * 1.2)) ** 12);
-      path(c, 'M-6 -2 Q2.3 -11.2 4.6 -8.9 Q7.2 -7.5 5.3 5.8 L-4 7Z', blue, ink, 1.4);
-      path(c, 'M-2.9 -.4 Q2 -7.6 3.6 -6.2 Q4.6 -4.5 3.5 3.6Z', '#d99693', ink, .75);
-      path(c, 'M-1.8 -.8L.1 -2.6L.1 -1.2L2 -2.8L1.9 -.7L3.5 -1.2L3.3 3Z', shade, null);
-      stroke(c, 'M-.3 -5.5Q1.8 -7.8 3.3 -7.8', .65, light);
+  // Die Konturen folgen direkt den Pixeln der beiden CATGPT-Szenen.
+  // Der Ansatz jedes Ohrs liegt unter dem Kopf, damit er beim Drehen geschlossen bleibt.
+  const portraits = {
+    judge: {
+      x:385, y:499, scale:.066, light:1.48,
+      cheek:'M135 211 Q165 106 243 84 Q378 69 571 70 Q653 132 675 250 C760 454 668 606 466 674 Q360 711 239 646 C95 571 51 373 135 211Z',
+      ears:[
+        [176,163,'M147 233 C112 168 48 59 69 35 Q96 12 249 97 L273 209Z'],
+        [607,165,'M533 111 C639 10 676 17 689 92 Q695 130 674 258 L545 221Z']
+      ],
+      // Pupillenmittelpunkte im Grundbild und im wachen Foto, Massstab und Neigung.
+      eyes:[[224,378,383,201,1.97,.15],[457,390,495,194,2.13,-.12]],
+      whiskers:'M218 538 Q112 542 28 602 M226 553 Q99 590 50 664 M391 551 Q543 504 733 541 M384 565 Q560 552 711 619 M373 580 Q564 600 643 694'
+    },
+    alert: {light:1.97}
+  };
+
+  // Die Fototexturen sind auch bei lokalem Dateistart für den Export lesbar.
+  async function prepare(name) {
+    const p=portraits[name], img=new Image();
+    img.src=FR.tedPhotos[name];
+    await img.decode();
+    const photo=document.createElement('canvas');
+    photo.width=img.naturalWidth;photo.height=img.naturalHeight;
+    const c=photo.getContext('2d');
+    c.filter='brightness('+p.light+') saturate('+(name==='judge'?1.1:.85)+')';
+    c.drawImage(img,0,0);
+    p.photo=photo;
+  }
+  // Nur die Augen wechseln. Die weiche Maske läuft im umgebenden Fell aus.
+  function eyePatch([,,x,y,k,angle]){
+    const eye=document.createElement('canvas');
+    eye.width=184;eye.height=148;
+    const c=eye.getContext('2d');
+    c.translate(92,74);
+    c.save();c.rotate(angle);c.scale(k,k);
+    c.drawImage(portraits.alert.photo,-x,-y);c.restore();
+    c.scale(92,74);
+    const mask=c.createRadialGradient(0,0,.57,0,0,1);
+    mask.addColorStop(0,'#fff');mask.addColorStop(1,'#fff0');
+    c.globalCompositeOperation='destination-in';c.fillStyle=mask;
+    c.fillRect(-1,-1,2,2);
+    return eye;
+  }
+  FR.tedReady=Promise.all([prepare('judge'),prepare('alert')]).then(()=>{
+    const p=portraits.judge;
+    p.head=new Path2D(p.cheek);
+    p.parts=p.ears.map(([x,y,shape])=>({x,y,mask:new Path2D(shape)}));
+    p.open=p.eyes.map(eyePatch);
+  });
+
+  function face(c, t, attention, flight, confused, hungry) {
+    const p=portraits.judge;
+    const wide=attention*attention*(3-2*attention);
+    c.save();
+    c.scale(-p.scale,p.scale);c.translate(-p.x,-p.y);
+    // Erst die gemeinsame Kontur, dann das Fell. Die Ohren drehen um ihren Ansatz.
+    const angles=p.parts.map((_,i)=>{
+      const side=i?1:-1;
+      return side*(.13*flight+.11*confused+.14*max(0,sin(3.1*t+side*1.2))**18);
+    });
+    function layer(width,color) {
+      function paint(mask) {
+        if(width) c.stroke(mask);
+        else { c.clip(mask);c.drawImage(p.photo,0,0); }
+      }
+      if(width){c.lineWidth=width/p.scale;c.strokeStyle=color}
+      for (const [i,{x,y,mask}] of p.parts.entries()) {
+        c.save();c.translate(x,y);c.rotate(angles[i]);c.translate(-x,-y);
+        paint(mask);c.restore();
+      }
+      c.save();paint(p.head);c.restore();
+    }
+    layer(3.9,'#fff8e9');layer(1.45,ink);layer(0);
+    stroke(c,p.whiskers,.29/p.scale,'#fff8e9c9');
+    for (const [i,[x,y]] of p.eyes.entries()) {
+      if(wide){
+        c.save();c.globalAlpha*=wide;
+        c.drawImage(p.open[i],x-92,y-74);c.restore();
+      }
+      c.save();c.translate(x,y);c.scale((i?1:-1)/p.scale,1/p.scale);
+      // Kleine Reflexe bleiben bei der Streckenübersicht lesbar.
+      spot(c,.42*(i?1:-1),-.72,.37,.37,'#fff9e9');
+      const blink=(1-wide)*clamp((.096-Math.abs((t+i*.019)%4.67-3.86))*22);
+      if (blink) {
+        c.globalAlpha*=blink;
+        c.rotate(-.29);
+        c.beginPath();c.ellipse(0,0,4.6,2.65,0,0,2*PI);c.clip();
+        c.drawImage(p.photo,x-70,y-118,140,82,-4.8,-2.8,9.6,5.6);
+        stroke(c,'M-4 0Q0 2 4.3 -.3',.69,'#241e24');
+      }
       c.restore();
     }
-    const skull = 'M-15.5 -6.4Q-12 -12.6 -4 -13.2L-4.3 -14.3L-.6 -13.25L1.4 -14.35L2.4 -13Q12 -13 15.9 -6.3Q18 -3.6 18.8 1L19.65 .4L19 3.7L20 3.3Q18 10.4 9.8 12.55Q-1 16.5 -11 12Q-18.9 8.9 -20.1 2.5L-18.9 3L-19.6 -.4L-18.5 .1Q-18 -3.6 -15.5 -6.4Z';
-    path(c, skull, blue, null);
-    path(c, 'M-16.2 -5.7Q-13.3 -10 -9 -11Q-16.3 -4.1 -13 1.4L-10.9 .6Q-8.6 7 1 7.15Q14.3 7 18.2 -1L19.1 4Q16 12 4 13.9Q-13 16 -19.45 3L-18.6 3.25L-19.1 .4L-18 1Q-18 -3 -16.2 -5.7', shade, null);
-    path(c, 'M-13 -8.7Q-8 -12.5 -2 -12L-3 -11.4Q5.7 -12.7 12.2 -8.6Q3.9 -10.5 -1 -9.75L-.1 -10.6Z', '#97a5b4', null);
-    path(c, 'M-6.6 -11L-2.6 -9.85L-1.5 -5.3L-3.2 -6.7ZM4.2 -10.4L7.55 -11L4.3 -6.4L2.8 -5.75ZM-1.2 -11.6L2.1 -11.7L.35 -6.5Z', shade, null);
-    path(c, 'M-17.9 1.2Q-12 4.25 -7.5 1.8Q-4.5 .2 .4 3.6Q5 1 10.4 2.4Q15.6 3.6 18.15 1Q18.4 10.2 6.9 12.8L7.7 11.8Q-2 15.6 -11 10L-10.7 11Q-17.6 8.1 -17.9 1.2', '#a6b4c2', null);
-    path(c, 'M-11 5Q-7.3 1.5 -2.2 3.7L1.7 5.1Q6.8 .7 13 5.6Q10.4 10 7.5 9.8Q2 14.6 -4.1 10.3Q-9.1 9.8 -11 5Z', '#dce0df', null);
-    stroke(c, skull, 1.3);
-    c.save(); c.translate(1.3 + look, .2);
-    for (const side of [-1, 1]) {
-      c.save(); c.scale(side, 1);
-      stroke(c, 'M10.5 5.6 Q15.5 3.2 21 3.9 M10 7.2Q16.6 6.7 20.3 8.1 M9 8.5Q15 9.8 17.65 12', .58);
-      stroke(c, 'M12 -4.6L14.05 -6.2M13.25 -3.1L15.1 -4.3 M12 1.05L15.5 -.35', .65, shade);
-      spot(c, 6, 5.7, .44, .4, shade); spot(c, 7.7, 6.45, .4, .36, shade);
-      spot(c, 5.7, 7.05, .35, .35, shade);
-      c.translate(6.9, -.88);
-      c.rotate(-.14 * (1 - alert));
-      const open = blink(side * .022) * (2.09 + 2.6 * alert);
-      if (open > .2) {
-        c.save();
-        c.scale(1, open / 4.65);
-        const y = -2.1 - 2.55 * alert;
-        c.beginPath(); c.moveTo(-4.35, -.75); c.bezierCurveTo(-4.1, 6.45, 3.8, 6.65, 4.27, -1.24);
-        c.bezierCurveTo(4.2, y - 1.53 * alert, -3.9, y - 1.35 * alert, -4.35, -.75); c.closePath();
-        c.fillStyle = '#fbc15a'; c.fill(); line(c, ink, 1.44);
-        c.clip(); c.scale(1, 4.65 / open);
-        spot(c, side * look, .1, 1.75 + alert * 1.08, 3.48 + alert * .65, '#191c2c');
-        spot(c, side * (look - .7), -.07 - .94 * alert, .62 + alert * .26, .62 + alert * .26, '#fff');
-        c.restore();
-      }
-      if (open < .24) stroke(c, 'M-4 0Q.5 2.2 4.8 -.5', 1.1);
-      else if (alert < .79) {
-        c.globalAlpha *= clamp((.79 - alert) * 4.5);
-        c.beginPath(); c.moveTo(-4.8, -.78 * open); c.quadraticCurveTo(-1, -.8 * open, 5.2, -1.15 * open);
-        line(c, ink, 1.18);
-      }
-      c.restore();
-    }
-    path(c, 'M-2.15 3.2Q-.1 2.55 2.2 3.29Q1.85 4.65 .05 5.29Q-1.65 4.6 -2.15 3.2Z', '#34313e', ink, .72);
-    stroke(c, 'M-1.2 3.6Q-.4 3.35 .1 3.5', .44, '#eabac0');
-    if (alert > .74) spot(c, .1, 8.08, (alert - .74) * 6.35, (alert - .74) * 6.8, ink);
-    stroke(c, 'M0 5.05V6.4 Q-1.8 8.5 -4.25 7.53 M0 6.4Q2.1 8.48 4.27 7.5', .85);
-    if (hungry > .5 && sin(t * 8) > .25) path(c, 'M.17 7.2Q4 6.6 4.1 8.6Q2.3 10.2 .17 7.2', '#fa99a4', ink, .5);
     c.restore();
+    if (hungry>.5 && sin(t*8)>.25) {
+      path(c,'M-2.4 7Q-.6 11.5 1.4 7Q-.4 6.55 -2.4 7Z','#f99aa4',ink,.4);
+    }
   }
 
   function fish(c, fill, eye = ink) {
@@ -174,7 +221,7 @@
     c.beginPath(); c.moveTo(0, 0);
     c.bezierCurveTo(-18, 3, -20, -8 + lift * 6, -21, -10 + lift * 5);
     c.quadraticCurveTo(-23, -17 + lift * 6, -29 - speed * 2, -13 + lift * 7);
-    line(c, ink, 9); line(c, blue, 6.52);
+    line(c, '#fff8e9', 10.6); line(c, ink, 9); line(c, blue, 6.52);
     c.beginPath(); c.moveTo(-20.7, -9 + lift * 5);
     c.quadraticCurveTo(-23, -17 + lift * 6, -29 - speed * 2, -13 + lift * 7);
     line(c, shade, 6.15);
@@ -183,8 +230,18 @@
     line(c, shade, 1.48);
     c.restore();
   }
+  function fur(c,x,y,rx,ry,tuft=false) {
+    c.save();
+    spot(c,x,y,rx,ry,blue,ink,1.14);
+    c.clip();
+    const crop=tuft?[411,419,175,137]:[311,327,212,170];
+    c.drawImage(tuft?portraits.judge.photo:portraits.alert.photo,...crop,x-rx,y-ry,2*rx,2*ry);
+    const gloss=c.createLinearGradient(x,y-ry,x,y+ry);
+    gloss.addColorStop(0,'#f2ecff70');gloss.addColorStop(1,'#18152c66');
+    c.fillStyle=gloss;c.fill();c.restore();
+  }
   function foot(c, rear, pads) {
-    spot(c, 0, 0, rear ? 5.1 : 4.52, 3.91, rear ? blue : light, ink, 1.14, -.04);
+    fur(c,0,0,rear?5.1:4.62,3.96,true);
     if (pads) {
       spot(c, -.4, .65, 1.83, 1.29, '#efadb0', ink, .35);
       for (const i of [-1, 0, 1]) spot(c, 2 * i, -1.85 + .61 * i * i, .6,.6,'#efadb0', ink, .27);
@@ -203,7 +260,24 @@
     foot(c, rear, s.detached && (rear || index === 2)); c.restore();
   }
 
-  FR.drawTed = function drawTed(c, s, t = s.tick / 120) {
+  // Das Kopfgelenk kollidiert als kleiner Kreis. Beim Ausrollen die grösseren
+  // Wangen und Ohrspitzen an der tragenden Seite abstützen, ohne die Fahrt zu ändern.
+  function supportHead(head, world) {
+    const {x,y,a}=head;
+    let dx=0,dy=0;
+    for(const e of world.query(x-38,y-38,x+38,y+38)){
+      const along=(x-e.x1)*e.tx+(y-e.y1)*e.ty;
+      const d=(x-e.x1)*e.nx+(y-e.y1)*e.ny;
+      if(d<0||d>38||along< -3||along>e.l+3)continue;
+      const u=e.nx*cos(a)+e.ny*sin(a), v=e.ny*cos(a)-e.nx*sin(a);
+      const radius=max(22+11*v,19*Math.abs(u)+31*v+2);
+      const push=max(0,radius-d-dx*e.nx-dy*e.ny);
+      dx+=push*e.nx;dy+=push*e.ny;
+    }
+    return {x:x+dx,y:y+dy,a};
+  }
+
+  FR.drawTed = function drawTed(c, s, t = s.tick / 120, world) {
     const {box, cat, head, dir, detached} = s;
     const speed = clamp(hypot(box.vx, box.vy) / 640);
     // Einzelne kontaktfreie Schritte auf einer Kurve sind noch kein Sprung.
@@ -211,7 +285,6 @@
     const flight = lift * clamp((Math.abs(cat.vy) + Math.abs(cat.w) * 45) / 340);
     const confused = detached ? 1 : 0;
     const hungry = s.nearFood || 0;
-    const alert = clamp(max(flight, .65 * speed, s.scared || 0, .75 * hungry, confused * .52));
     c.save(); c.lineJoin = c.lineCap = 'round';
     scarf(c, s.scarf);
     place(c, box, dir); flaps(c, speed, t, box.w); c.restore();
@@ -221,9 +294,8 @@
     limb(c, s, 0, t);
     if (detached) limb(c, s, 2, t);
     place(c, cat, dir);
-    spot(c, -2, 1, 16.8, 15 + .45 * sin(3.1 * t), blue, ink, 1.3);
-    spot(c, 3, 4, 10.2, 9.3, light);
-    path(c, 'M-16 -3L-10 0L-16.2 .6M-15.7 3L-10.3 5L-15 6.2', shade, null);
+    if(detached)fur(c,0,0,15.6,15+.45*sin(3.1*t));
+    else fur(c,-2,1,16.8,15+.45*sin(3.1*t));
     c.restore();
     limb(c, s, 1, t);
     if (!detached) {
@@ -237,10 +309,10 @@
     path(c, 'M-11 -8Q-19.7 -12 -19 -3.5Q-15.3 .75 -11 -3.1Z', red, ink, 1.05);
     stroke(c, 'M-17 -7L-14 -5.1 M-17.5 -3.7L-15 -4.3', .68, wine);
     c.restore();
-    place(c, head, dir);
+    place(c, detached && world ? supportHead(head,world) : head, dir);
     c.translate(0, -2.2 - .5 * sin(t * 3.1) - 1.25 * hungry);
     c.rotate(.035 * sin(t * 2) - .08 * Math.tanh(cat.w * .3) + .14 * confused * sin(t * 3));
-    face(c, t, alert, flight, confused, hungry);
+    face(c, t, s.alertness, flight, confused, hungry);
     c.restore();
     if (detached) limb(c, s, 3, t);
     place(c, box, dir); carton(c, dir); c.restore();

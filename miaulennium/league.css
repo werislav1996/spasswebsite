@@ -1,0 +1,387 @@
+/* Übertragung und Siegerehrung im selben Fenster und mit demselben WebGL-Kontext. */
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: linear-gradient(180deg, #020a18a1, transparent 16%, transparent 49%, #020817e8 94%, #01050a);
+  color: white;
+  font-family: var(--display);
+  text-transform: uppercase;
+}
+#opening:not([hidden]) ~ #hud {
+  visibility: hidden;
+}
+#skipIntro {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(3vh, env(safe-area-inset-top));
+  background: #051325c7;
+  color: #ddedff;
+  font: 800 clamp(13px, 1.8vw, 20px) var(--display);
+  pointer-events: auto;
+  border: 1px solid #8db6dc;
+  padding: 0.4em 1em;
+}
+.broadcast {
+  position: absolute;
+  bottom: max(7vh, env(safe-area-inset-bottom));
+  left: 5%;
+  right: 5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 2vw;
+}
+.broadcast small,
+.broadcast b,
+.lineup {
+  display: block;
+  font: 800 clamp(14px, 1.53vw, 27px)/1.13 var(--display);
+  letter-spacing: 0.07em;
+  color: var(--gold);
+  text-shadow: 1px 2px 3px #000;
+}
+.broadcast b {
+  color: #cbebff;
+  letter-spacing: 0.035em;
+}
+.broadcast h2,
+.challenger strong {
+  display: block;
+  margin: 0.02em 0 0.12em;
+  font: italic 900 clamp(32px, 5.6vw, 140px)/0.99 var(--display);
+  text-shadow:
+    0.025em 0.055em 0.03em #000a,
+    0 0 0.38em #63baff66;
+}
+.venue {
+  border-left: 0.38vw solid var(--gold);
+  padding: 0.35em 1.6vw;
+}
+.challenger {
+  display: flex;
+  align-items: center;
+  padding: 1vw 1.5vw 1vw 0.9vw;
+  gap: 1.2vw;
+  max-width: 42%;
+  background: linear-gradient(110deg, #213f63ec, #081425d9);
+  border-top: 2px solid #9fdfff;
+  clip-path: polygon(0 0, 100% 0, 100% 84%, 94% 100%, 0% 100%);
+}
+.challenger strong {
+  font-size: clamp(25px, 3.8vw, 90px);
+}
+.challenger > img.face {
+  width: clamp(68px, 8vw, 170px);
+  height: auto;
+  border: 1px solid #aac6ee;
+}
+.challenger :is(small, b) {
+  font-size: clamp(12px, 1.2vw, 20px);
+}
+.lineup {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.lineup img.face {
+  width: clamp(22px, 2.1vw, 42px);
+  height: auto;
+}
+.armourChoice .nextArmour,
+.stageArmour,
+.rivalHint {
+  font: 700 clamp(13px, 1.83dvh, 20px)/1.22 var(--display);
+  color: var(--blue);
+}
+.armourChoice .nextArmour {
+  margin: 0.3em 0;
+}
+.armourChoice select {
+  max-width: 100%;
+}
+.stageArmour {
+  display: block;
+  color: var(--gold);
+}
+.rivalHint {
+  margin-top: 0.5em;
+  padding-top: 0.43em;
+  border-top: 1px solid #5d91b868;
+}
+.rivalHint b {
+  color: white;
+  display: block;
+  text-transform: uppercase;
+}
+#duel {
+  position: absolute;
+  top: calc(2.6vh + 3.95em);
+  left: var(--inset-x);
+  padding: 0.35em 0.9em;
+  background: linear-gradient(107deg, #182f49ec, #050e1bcc);
+  border-left: 2px solid var(--gold);
+  font: 800 var(--readout)/1.1 var(--display);
+  text-transform: uppercase;
+  color: #fff;
+}
+#duel span {
+  color: #bddbff;
+}
+#duel b {
+  color: var(--gold);
+  margin-left: 0.6em;
+}
+#overlay.ceremony .results.final {
+  width: min(96vw, 1720px);
+  height: min(93dvh, 1020px);
+  padding: clamp(10px, 2.2dvh, 26px);
+  overflow: hidden;
+  max-height: 98dvh;
+}
+.ceremony .resultTitle {
+  flex-wrap: nowrap;
+}
+.finalGrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 1vw;
+}
+.finalGrid > * {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.hall {
+  background: radial-gradient(ellipse at 50% 35%, #376593, #0c213d 60%, #030917 98%);
+  border: 1px solid #5b83a8;
+}
+#podium {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+#podium #game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.winners,
+.duelResult {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(#192f4a, #0c192d);
+  border-top: 1px solid #507295;
+  font: italic 800 clamp(13px, 1.42vw, 26px)/1.1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.winners span {
+  flex: 1;
+  text-align: center;
+  padding: 0.54em 0.1em;
+  white-space: nowrap;
+}
+.winners b {
+  margin-right: 0.25em;
+  color: inherit;
+}
+.place1 {
+  color: var(--gold);
+  background: linear-gradient(90deg, transparent, #eeaa2a30, transparent);
+}
+.place2 {
+  color: #d3eaff;
+}
+.place3 {
+  color: #ffab76;
+}
+.duelResult {
+  justify-content: space-between;
+  padding: 0.7em 0.54em;
+  gap: 0.35em;
+  font-size: clamp(12px, 1.2vw, 24px);
+}
+.duelResult b {
+  color: var(--gold);
+  padding-left: 0.35em;
+}
+.ceremony .summary .table {
+  flex: 1;
+  --line: clamp(13px, min(2.4dvh, 1.36vw), 24px);
+}
+.ceremony .table :is(td, th) {
+  padding: 0.25em 0.42em;
+}
+.ceremony .table h3 {
+  font-size: clamp(13px, 1.33vw, 24px);
+}
+.ceremony .row {
+  flex-shrink: 0;
+}
+@media (max-width: 950px), (max-height: 520px) {
+  #duel {
+    font-size: 13px;
+    top: 18vh;
+  }
+  .ceremony .resultTitle :is(h2, strong),
+  #overlay.ceremony .unlocked {
+    font-size: clamp(15px, 2.55vw, 23px);
+  }
+  .ceremony .table :is(td, th) {
+    padding: 0.17em 0.2em;
+  }
+}
+@media (max-width: 730px) and (orientation: portrait) {
+  .broadcast {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3vh;
+    bottom: 9vh;
+  }
+  .broadcast h2 {
+    font-size: 9.4vw;
+  }
+  .challenger {
+    max-width: 100%;
+    padding: 9px 16px 9px 9px;
+    gap: 12px;
+  }
+  .venue {
+    border-left-width: 3px;
+    padding-left: 12px;
+  }
+  #duel {
+    top: 12vh;
+    font-size: 12px;
+  }
+  .finalGrid {
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1.25vh;
+  }
+  .ceremony .summary .table {
+    --line: clamp(11px, 3.45vw, 19px);
+  }
+  .ceremony .resultTitle strong {
+    text-align: right;
+  }
+  #overlay.ceremony .results.final {
+    height: 96dvh;
+    gap: 0.8dvh;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #overlay.ceremony .results.final {
+    height: 98dvh;
+    width: 98vw;
+    gap: 1dvh;
+    padding: 1.3dvh;
+  }
+  .ceremony .summary .table {
+    --line: clamp(10px, 1.6vw, 15px);
+  }
+  .ceremony .summary .table h3 {
+    font-size: 1em;
+  }
+  #overlay.ceremony .unlocked {
+    font-size: 13px;
+    padding: 0 0.54em;
+  }
+  #overlay.ceremony .btn {
+    min-height: 30px;
+    font-size: 16px;
+    padding: 0.3em 0.7em;
+  }
+  .winners,
+  .duelResult {
+    font-size: clamp(10px, 1.5vw, 15px);
+  }
+  .finalGrid {
+    grid-template-columns: 1.1fr minmax(0, 1fr);
+  }
+  .duelResult {
+    padding: 0.33em;
+  }
+  .ceremony .resultTitle h2 {
+    font-size: 20px;
+  }
+}
+
+/* Im Einflug sind Pause, Tabelle und Waffenrad erreichbar. Den Blick auf die Arena freihalten. */
+#opening:not([hidden]) ~ #touch > :not(#hold, #ranking, #wheel, #radial) {
+  visibility: hidden;
+}
+#opening:not([hidden]) ~ #touch #wheel {
+  top: max(3vh, env(safe-area-inset-top));
+  right: max(4vw, env(safe-area-inset-right));
+  bottom: auto;
+  left: auto;
+}
+body:has(#board:not([hidden]), #radial:not([hidden])) #opening {
+  visibility: hidden;
+}
+#shell .armourChoice {
+  container-type: inline-size;
+}
+.armourChoice .panelChoice.regalia {
+  flex-direction: column;
+  align-items: stretch;
+  border: 0;
+}
+.armourChoice .panelChoice.regalia > span {
+  display: none;
+}
+.armourChoice .panelChoice.regalia .panelStep {
+  width: 100%;
+  --arrow: clamp(23px, 14cqw, 39px);
+}
+.armourChoice .panelChoice.regalia select {
+  min-width: 0;
+  font-size: clamp(11px, 6.4cqw, 22px);
+  letter-spacing: 0;
+}
+.panelStage .stageTitle {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75em;
+}
+.panelStage .stageFacts {
+  margin: 0.72em 0 0.45em;
+}
+.panelStage .stageReward {
+  padding-top: 0.6em;
+}
+.panelStage .stageTitle svg {
+  width: max(25px, calc(36 * var(--unit)));
+}
+@media (orientation: landscape) and (min-height: 550px) {
+  .panelStage .panelBody {
+    padding: clamp(10px, 1.8dvh, 22px);
+  }
+  .panelStage .stageFacts {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.15em;
+  }
+  .panelStage .stageFacts b {
+    margin: 0.12em 0;
+  }
+  .panelStage h4 {
+    margin: 0.26em 0;
+  }
+}
+@media (orientation: portrait) {
+  body:has(#touch:not([hidden])) #duel {
+    top: max(16.5vh, 130px);
+  }
+}

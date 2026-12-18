@@ -107,7 +107,7 @@
         }
         if (lo > hi || hi < EPS || lo < -0.001 || lo >= best) continue;
         best = Math.max(EPS, lo);
-        result = { x: o.x + v.x * best, y: o.y + v.y * best, z: o.z + v.z * best, nx, ny, nz, distance: best };
+        result = { x: o.x + v.x * best, y: o.y + v.y * best, z: o.z + v.z * best, nx, ny, nz, distance: best, style: b.style };
       }
       return result;
     }
@@ -130,9 +130,44 @@
           }
       }
     }
+    gravityAt(p) {
+      for (const zone of this.map.lowGravity || []) {
+        if (inside(zone, p.x, p.z) && Math.abs(p.y - zone.y) < zone.h / 2) return zone.gravity;
+      }
+      return this.map.gravity || 23;
+    }
+    wallKick(a, x, z) {
+      if (a.wallUsed || a.launch || a.dodgeDelay || a.vy < -12) return false;
+      const length = Math.hypot(x, z);
+      if (length < 0.25) return false;
+      x /= length;
+      z /= length;
+      const eye = { x: a.x, y: a.y + 0.86, z: a.z };
+      const wall = this.trace(eye, { x: -x, y: 0, z: -z }, R + 0.43);
+      if (!wall || Math.abs(wall.ny) > 0.15 || wall.nx * x + wall.nz * z < 0.45) return false;
+      // Der Impuls hängt von der tatsächlichen Wandnormalen ab. Die Komponente
+      // entlang der Wand bleibt teilweise erhalten, auch beim diagonalen Absprung.
+      const tangent = clamp(a.vx * wall.nz - a.vz * wall.nx, -10, 10);
+      a.vx = wall.nx * 12 + x * 4.8 + tangent * wall.nz * 0.65;
+      a.vz = wall.nz * 12 + z * 4.8 - tangent * wall.nx * 0.65;
+      a.vy = 7.2;
+      a.dodge = 0.28;
+      a.dodgeDelay = 0.65;
+      a.wallUsed = true;
+      this.fx('dodge', a, { actor: a, wall: true });
+      return true;
+    }
     move(a, i, dt) {
       const wet = a.y < this.map.waterY,
-        g = this.map.gravity || 23;
+        g = this.gravityAt(a);
+      const jump = i.jump && !a.jumpHeld;
+      a.jumpHeld = !!i.jump;
+      a.haste = Math.max(0, (a.haste || 0) - dt);
+      if (i.boost && a.adrenaline >= 100 && !a.haste) {
+        a.adrenaline = 0;
+        a.haste = 8;
+        this.fx('boost', a, { actor: a, color: 0xffc15a });
+      }
       let x = i.x || 0,
         z = i.z || 0;
       const mag = Math.max(1, Math.hypot(x, z));
@@ -141,6 +176,7 @@
       a.warp = Math.max(0, a.warp - dt);
       a.launch = Math.max(0, a.launch - dt);
       if (a.vy > 0.1) a.grounded = false;
+      const wall = i.dodge && !a.grounded && !wet && this.wallKick(a, x, z);
       if (i.dodge && a.grounded && !a.dodgeDelay && (x || z)) {
         a.vx = 16.8 * x;
         a.vz = 16.8 * z;
@@ -148,13 +184,19 @@
         a.grounded = false;
         a.dodge = 0.32;
         a.dodgeDelay = 0.65;
+        a.airJump = true;
         this.fx('dodge', a, { actor: a });
-      } else if (i.jump && (a.grounded || wet)) {
+      } else if ((jump && a.grounded) || (i.jump && wet)) {
+        a.airJump = !wet;
         a.vy = wet ? 7 : a.jumpBoost ? 13 : 8.8;
         a.grounded = false;
         this.fx('jump', a, { actor: a });
+      } else if (jump && !wall && a.airJump && !a.launch && Math.abs(a.vy) <= 4.8) {
+        a.airJump = false;
+        a.vy = a.jumpBoost ? 9.5 : 7.7;
+        this.fx('jump', a, { actor: a, air: true });
       }
-      const speed = wet ? 6 : 9.5;
+      const speed = (wet ? 6 : 9.5) * (a.haste ? 1.25 : 1);
       // Retain knockback and pad momentum. Air steering changes only the requested component.
       if (a.grounded || wet) {
         const f = 1 - Math.exp(-(wet ? 8 : 26) * dt);
@@ -219,6 +261,7 @@
         if (land > -Infinity) {
           a.y = land;
           a.grounded = true;
+          a.airJump = a.wallUsed = false;
           a.vy = 0;
           a.launch = 0;
         }
@@ -227,14 +270,14 @@
         for (const p of this.map.portals)
           if (M.close(a, p, 1.35)) {
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
-            Object.assign(a, { x: p.to.x, y: p.to.y + 0.03, z: p.to.z, vx: 0, vz: 0, vy: 0, warp: 0.7 });
+            Object.assign(a, { x: p.to.x, y: p.to.y + 0.03, z: p.to.z, vx: 0, vz: 0, vy: 0, warp: 0.7, airJump: false });
             this.fx('teleport', a, { actor: a, color: 0x75ffff });
             break;
           }
       if (!a.launch && a.vy <= 0.1)
         for (const p of this.map.pads)
           if (M.close(a, p, 1.35)) {
-            Object.assign(a, { vx: p.vx, vy: p.vy, vz: p.vz, launch: 0.55, grounded: false });
+            Object.assign(a, { vx: p.vx, vy: p.vy, vz: p.vz, launch: 0.55, grounded: false, airJump: false });
             this.fx('pad', a, { actor: a });
             break;
           }

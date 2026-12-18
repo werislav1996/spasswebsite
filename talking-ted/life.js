@@ -25,7 +25,8 @@
     get away(){return this.scene==='away'&&this.age>1.1&&this.age<8.3;}
     status(){
       this.ui.status({phone:this.phone,mic:this.mic,night:this.scene==='night',away:this.away,
-        stuck:this.stuck,ball:this.ball.active});
+        stuck:this.stuck,ball:this.ball.active,
+        raised:['idle','phone','hang','sleep','wake','groom','stretch','yawn','carrot','bird','pups'].includes(this.scene)});
     }
     fx(name,pan=0,gain=1){this.audio.fx(name,pan,gain);}
     say(group,id){
@@ -52,9 +53,9 @@
         this.replyAt=max(this.age+.48,2.35);this.wait=this.replyAt+range(5,10);
       }
     }
-    reply(){
+    reply(fromMic=false){
       if(this.audio.busy||this.time-this.manual<1.6||this.mic==='recording')return;
-      const r=random();
+      const r=random()*(fromMic ? .9 : 1);
       if(r<.7)this.answer(r<.35,random()<.26);
       else if(r<.9)this.say('telefon');
       else if(r<.975)this.fx(pick(['purr','sigh','laugh']));
@@ -66,7 +67,7 @@
       if(old==='ball'&&scene!=='ball')this.ball.stop();
       if(old==='fly')this.audio.loop('fly',false);
       if(old==='sleep')this.audio.loop('snore',false);
-      if(old==='night'){this.audio.loop('night',false);this.audio.loop('room',true);}
+      if(old==='night')this.audio.loop('wind',this.open);
       if(old==='balcony')this.audio.loop('wind',this.open);
       if(scene!==old&&this.mic!=='off')this.audio.listen(null);
       this.echoAt=this.replyAt=0;
@@ -76,7 +77,7 @@
         case 'idle':this.next=range(6,13);break;
         case 'phone':this.wait=range(6.2,9);this.maxCall=range(58,103);this.callCount++;this.fx('ring',-.56);break;
         case 'hang':if(this.time-this.manual>.55)this.audio.say('auflegen');break;
-        case 'night':this.audio.loop('room',false);this.audio.loop('night',true);this.nightClock=0;break;
+        case 'night':this.audio.loop('wind',false);this.nightClock=0;break;
         case 'sleep':this.audio.loop('snore',true);break;
         case 'wake':this.fx('spring');this.mood.tired=.2;break;
         case 'wet':this.fx('rustle',-.3);break;
@@ -96,6 +97,16 @@
     }
     act(a) {
       if(a==='yes'||a==='no'||a==='yesLong'||a==='noLong')return this.answer(a.startsWith('yes'),a.endsWith('Long'));
+      if(a==='random'){
+        if(this.scene==='away')this.enter('return');
+        if(this.scene==='sleep')this.enter('wake');
+        if(this.scene==='idle'&&this.pose==='curl')this.pose='sit';
+        const line=this.audio.randomLine();
+        this.manual=this.time;this.replyAt=0;this.echoAt=0;
+        this.wait=this.age+range(6,10);
+        this.sign=line?.id.startsWith('ja_')?1:line?.id.startsWith('nein_')?-1:0;
+        return;
+      }
       if(a==='mic'){
         if(this.mic!=='off'){this.audio.listen(null);return;}
         if(!this.phone){this.enter('idle');this.pose='lean';}
@@ -110,7 +121,7 @@
         if(this.scene==='idle'&&this.open)this.enter('window');
         else if(this.scene==='window')this.enter('idle');return;
       }
-      if(a==='play'||a==='ball'){
+      if(a==='ball'){
         if(this.scene!=='ball')this.enter('ball');this.ball.start();this.status();return;
       }
       if(a==='help'&&this.stuck){this.freed=true;this.fx('click');this.fx('purr');this.age=6;return;}
@@ -201,6 +212,9 @@
       };
       const end=(after,pose='lounge')=>{if(t>after){this.pose=pose;this.enter('idle');}};
       if(now<this.sight.until&&m.attention>.25)look(this.sight.x,this.sight.y);
+      if(now-this.manual<1.5&&!this.sign){
+        v.tilt=.09*sin((now-this.manual)*PI);v.ear0=-.31;v.focus=.8;
+      }
       if(this.mic!=='off'){v.focus=1;v.ear0=v.ear1=-.3;}
       switch(scene){
         case 'idle':
@@ -222,13 +236,13 @@
             if(t<.8||t>1.1&&t<1.65)look(phone.x,phone.y);
             else if(t<2.4){v.lookX=v.lookY=0;v.close=.24;}
             if(at(1.32))this.fx('pick',-.5);
-            if(at(2.12)&&this.time-this.manual>1.3&&this.mic!=='recording')this.audio.say('anruf',this.callCount===1?'anruf_01':undefined);
+            if(at(2.12)&&this.time-this.manual>1.3&&(this.manual<=now-t||!this.audio.busy)&&this.mic!=='recording')this.audio.say('anruf',this.callCount===1?'anruf_01':undefined);
             if(t>2.35){
               v.tilt=.085*sin(t*1.1)+.04*sin(t*2.12);
               if(sin(t*.92)>.84)look(win.x,win.y);
               if(this.eyeRoll&&t-this.eyeRoll<1.15)v.lookY=-sin(PI*(t-this.eyeRoll)/1.15);
               if(this.mic==='recording'){v.lookX=0;v.lookY=-.12;v.tilt=-.135;}
-              if(this.replyAt&&t>this.replyAt){this.replyAt=0;this.reply();}
+              if(this.replyAt&&t>this.replyAt){this.replyAt=0;this.reply(true);}
               if(t>this.wait&&this.mic==='off'){this.wait=t+range(5,10);this.reply();}
               if(t>this.maxCall){this.hangLift=1;this.enter('hang');}
             }

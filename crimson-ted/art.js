@@ -52,6 +52,176 @@
   imgs.arsenal = load('waffen.webp');
   const guns = CT.weapons.map(() => surface(128, 56).canvas);
   const tiles = [];
+  // Die Werkbank setzt Schaft, Läufe und Ladungsbehälter einmal beim Laden zusammen.
+  // Das Spielfeld zeichnet danach nur noch fertige Kacheln.
+  function workshop(w) {
+    const c = guns[w.id].getContext('2d'),
+      ink = '#121319',
+      steel = '#878d91',
+      edge = '#e9e5cd',
+      col = w.color;
+    const block = (x, y, wide, h, fill) => {
+      rect(c, x - 1, y - 2, wide + 3, h + 4, ink);
+      rect(c, x, y, wide, h, fill);
+      rect(c, x, y, wide, 1.5, edge);
+      rect(c, x, y + h - 3, wide, 3, '#10101b77');
+    };
+    const disc = (x, y, r) => {
+      oval(c, x, y, r, r, '#272c30', ink, 3);
+      oval(c, x, y, r - 2, r - 2, col, steel, 2);
+      oval(c, x, y, r * 0.46, r * 0.46, ink, edge, 1);
+      line(c, x - r * 0.65, y - r * 0.38, x - r * 0.16, y - r * 0.74, edge, 1.8);
+    };
+    const i = w.design,
+      family = i < 12 ? i : Math.floor((i - 12) / 10) + 12,
+      mod = i < 12 ? i : (i - 12) % 10;
+    const stock = [
+      8, 18, 12, 32, 5, 24, 14, 25, 6, 17, 29, 11, 26, 13, 21, 7, 30, 10, 27, 22, 36, 34, 28, 23, 4, 15, 20,
+    ][family];
+    c.drawImage(guns[stock], 0, 1, 103, 54);
+    const y = 25;
+    if (i === 0) {
+      block(55, 20, 63, 11, steel);
+      disc(83, 24, 17);
+      for (let k = 0; k < 3; k++) block(104, 16 + k * 6, 18, 4, col);
+    } else if (i === 1) {
+      for (const s of [-1, 1]) {
+        line(c, 61, 25, 122, 25 + s * 17, ink, 10);
+        line(c, 61, 25, 122, 25 + s * 17, edge, 6);
+        line(c, 62, 25, 122, 25 + s * 17, col, 3);
+      }
+      disc(66, 25, 8);
+    } else if (i === 2) {
+      block(49, 13, 32, 31, '#559785');
+      block(79, 19, 39, 8, steel);
+      oval(c, 117, 23, 7, 17, col, ink, 3);
+      for (let k = 0; k < 4; k++) oval(c, 118, 14 + k * 6, 2, 2, ink);
+    } else {
+      const length = 35 + (family % 4) * 4;
+      const barrels = 1 + (family % 3);
+      for (let k = 0; k < barrels; k++) {
+        const by = y - 3 + (k - (barrels - 1) / 2) * 9;
+        block(74, by, length, 6, steel);
+        block(74 + length - 8, by - 1, 9, 8, col);
+      }
+      block(47, 14, 37, 21, '#484c52');
+      block(56, 16, 23, 6, col);
+      for (let j = 0; j < 4; j++) line(c, 55 + j * 5, 26, 52 + j * 5, 32, ink, 2.5);
+      if (mod === 0 || mod === 4) disc(64, 34, mod === 0 ? 13 : 9);
+      if (mod === 1 || mod === 5) for (let j = 0; j < (mod === 1 ? 2 : 3); j++) block(52 + 10 * j, 4, 6, 12, col);
+      if (mod === 2 || mod === 7) for (let j = 0; j < (mod === 2 ? 3 : 5); j++) block(78 + 5 * j, 12, 3, 25, col);
+      if (mod === 3 || mod === 8) {
+        block(38, 7, 26, 6, steel);
+        disc(67, 10, mod === 3 ? 6 : 9);
+      }
+      if (mod === 6 || mod === 9) {
+        block(62, 31, 13, 17, col);
+        block(64, 36, 9, 5, ink);
+      }
+      if (mod === 9 || i === 4) disc(105, 27, 15);
+      if (i === 5) for (let k = 0; k < 5; k++) block(99 + k * 5, 12 + k * 2, 4, 26 - k * 4, steel);
+      if (i === 6) {
+        block(88, 9, 10, 33, '#cd4432');
+        rect(c, 98, 12, 26, 3, '#ff4433');
+      }
+      if (i === 7 || i === 8) for (let j = 0; j < 3; j++) disc(85 + j * 13, 24, 8);
+      if (i === 10) for (let k = 0; k < 5; k++) rect(c, 106 + k * 4, 15 + (k % 3) * 8, 5, 5, col);
+      if (i === 11) {
+        block(69, 30, 21, 21, '#9b5a28');
+        block(72, 32, 16, 5, col);
+        disc(38, 26, 11);
+      }
+    }
+  }
+  function outfit(e) {
+    const c = surface(90),
+      skin = tiles[e.skin],
+      ink = '#13151e';
+    const j = e.crest,
+      accent = [
+        '#f7af4c',
+        '#54e3fb',
+        '#e9e97a',
+        '#fe795d',
+        '#97d860',
+        '#df92ff',
+        '#f5d7a4',
+        '#99aaff',
+        '#e4f1fa',
+        '#fb5e96',
+      ][j % 10];
+    c.translate(45, 45);
+    c.lineCap = 'round';
+    for (const sign of [-1, 1]) {
+      const x = sign * (29 + (j % 3) * 4);
+      if (j % 4 === 0 || e.skill === 'wire') {
+        line(c, sign * 13, -6, x, -29, ink, 8);
+        line(c, sign * 13, -6, x, -29, accent, 4);
+        oval(c, x, -29, 6, 6, '#eee8cc', ink, 2);
+      } else if (j % 4 === 1) {
+        c.save();
+        c.rotate(sign * 0.56);
+        oval(c, sign * 29, -2, 8, 20, '#25292a', ink, 3);
+        oval(c, sign * 29, -2, 5, 16, accent, ink, 2);
+        c.restore();
+      } else if (j % 4 === 2) {
+        for (let n = 0; n < 3; n++) {
+          line(c, sign * 16, 2 + n * 9, x, -9 + n * 10, ink, 8);
+          line(c, sign * 16, 2 + n * 9, x, -9 + n * 10, accent, 4);
+        }
+      } else {
+        oval(c, sign * 29, 0, 12, 17, '#4a4c50', ink, 3);
+        for (let n = -1; n <= 1; n++) line(c, sign * 24, n * 7, sign * 38, n * 7, accent, 3);
+      }
+    }
+    c.drawImage(skin, -35, -35, 70, 70);
+    // Abzeichen und Schulterplatten bleiben auch bei ausgeschalteten Effekten sichtbar.
+    const y = j % 2 === 0 ? -18 : 15;
+    const kit =
+      e.gait === 'pilot'
+        ? 0
+        : 1 +
+          [
+            'spring',
+            'vault',
+            'shell',
+            'cross',
+            'glide',
+            'block',
+            'ripple',
+            'backup',
+            'curl',
+            'zig',
+            'circle',
+            'kite',
+            'rush',
+            'evade',
+            'hop',
+            'charge',
+            'side',
+            'bounce',
+            'rage',
+            'fade',
+            'echo',
+            'leecher',
+            'root',
+            'coil',
+            'ambush',
+          ].indexOf(e.gait);
+    if (kit > 0) {
+      const x = (kit % 5) * 4 - 9,
+        z = Math.floor(kit / 5) * 3;
+      rect(c, x - 7, -y - 6, 14, 10 + z, ink);
+      rect(c, x - 5, -y - 5, 10, 7 + z, '#686165');
+      for (let k = 0; k < 2 + (kit % 3); k++) rect(c, x - 4, -y - 4 + k * 3, 8, 1.7, accent);
+    }
+    for (const s of [-1, 1]) line(c, 17 * s, y, 6 * s, y + 6, ink, 8);
+    for (const s of [-1, 1]) line(c, 17 * s, y, 6 * s, y + 6, accent, 4);
+    oval(c, 0, y + 5, 6, 6, ink, accent, 2);
+    if (j % 3 === 0) line(c, -3, y + 5, 3, y + 5, accent, 2);
+    else oval(c, 0, y + 5, 2, 2, accent);
+    tiles[e.id] = c.canvas;
+  }
   imgs.arsenal.onload = () => {
     const lines = [52, 210, 381, 546, 709, 877, 1024, 1192];
     const cuts = [
@@ -64,6 +234,10 @@
       [0, 207, 469, 662, 832, 1104, 1298],
     ];
     for (const w of CT.weapons) {
+      if (w.design != null) {
+        workshop(w);
+        continue;
+      }
       const row = Math.floor(w.id / 6),
         j = w.id % 6,
         xx = cuts[row],
@@ -95,8 +269,9 @@
         c.canvas.width,
         c.canvas.width,
       );
-      tiles.push(c.canvas);
+      tiles[id] = c.canvas;
     }
+    for (const e of CT.enemies) if (e.skin != null) outfit(e);
   };
   function sprite(c, id, x, y, size, rot = 0, squash = 1) {
     if (!imgs.sheet.naturalWidth) return;

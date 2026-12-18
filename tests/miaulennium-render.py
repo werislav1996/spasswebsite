@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         window.animateTest=(n=1)=>{let now=performance.now();for(let j=1;j<=n;j++)window.advanceFrame(now+120*j)};""")
     pg.goto((root/'miaulennium'/'MIAULENNIUM.html').as_uri())
     pg.wait_for_function('typeof MIA.session==="function"',polling=100)
-    for idx,mode in enumerate(['ctc','dm','tdm','insta','assault','dom','lms','ctc']):
+    for idx,mode in enumerate(['ctc','dm','tdm','insta','assault','dom','lms','ctc','ctc']):
         def tap(target):
             pg.locator('[data-page="'+target+'"]').first.evaluate("el=>el.click()")
         tap('quick')

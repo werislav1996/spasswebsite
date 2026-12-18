@@ -13,7 +13,17 @@ const distance = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
 let edges = 0;
 
 function directedWalk(world, source, target, via) {
-  const a = { x: source.x, y: source.y, z: source.z, grounded: true, warp: 0, launch: 0, vx: 0, vy: 0, vz: 0 };
+  const a = {
+    x: source.x,
+    y: source.y,
+    z: source.z,
+    grounded: true,
+    warp: 0,
+    launch: 0,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+  };
   world.actors = [a];
   // Für jede einzelne Fahrt dieselbe Ausgangslage herstellen.
   for (const lift of world.map.lifts) Object.assign(lift, { y: lift.lo, pause: 0, dir: 1 });
@@ -38,6 +48,122 @@ function directedWalk(world, source, target, via) {
   }
   assert.fail(label + ' · Endposition ' + position(a));
 }
+// Vier unabhängige Korridore müssen auch ohne Teleporter und präzise
+// Sprungmanöver durchgängig in beiden Richtungen verbindbar sein.
+function checkDominion(map, world) {
+  const nodes = map.nodes;
+  function cross(from, to, allowed) {
+    const start = nodes.findIndex((p) => position(p) === position(from));
+    const goal = nodes.findIndex((p) => position(p) === position(to));
+    const previous = new Map(),
+      costs = new Map([[start, 0]]),
+      seen = new Set();
+    while (true) {
+      let current,
+        best = Infinity;
+      for (const [index, cost] of costs) {
+        if (cost < best && !seen.has(index)) {
+          best = cost;
+          current = index;
+        }
+      }
+      assert(current !== undefined, 'Die Dosen sind nicht miteinander verbunden.');
+      if (current === goal) {
+        const path = [goal];
+        while (path[0] !== start) path.unshift(previous.get(path[0]));
+        const a = { ...from, vx: 0, vy: 0, vz: 0, grounded: true, launch: 0, warp: 0 };
+        world.actors = [a];
+        for (const l of map.lifts) Object.assign(l, { y: l.lo, pause: 0, dir: 1 });
+        let frames = 0;
+        for (const index of path) {
+          const target = nodes[index];
+          let time = 0;
+          while (distance(a, target) > 0.43 || Math.abs(a.y - target.y) > 0.5) {
+            assert(++time < 130, 'Hindernis vor ' + position(target));
+            const d = Math.max(1, distance(a, target));
+            world.lifts(dt);
+            world.move(a, { x: (target.x - a.x) / d, z: (target.z - a.z) / d }, dt);
+            frames++;
+          }
+        }
+        return { length: best, time: frames * dt };
+      }
+      seen.add(current);
+      const p = nodes[current];
+      for (const j of p.links) {
+        const q = nodes[j];
+        if (q.kind || (Math.abs(q.x) < 37.5 && !allowed(q))) continue;
+        const candidate = best + Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+        if (candidate < (costs.get(j) ?? Infinity)) {
+          costs.set(j, candidate);
+          previous.set(j, current);
+        }
+      }
+    }
+  }
+  const corridors = {
+    Hauptsteg: (p) => p.y === 0 && (Math.abs(p.x) < 18 ? Math.abs(p.z) <= 8 : Math.abs(p.z) <= 5),
+    Maschinenraum: (p) => p.y === 0 && p.z >= 6,
+    Aussensteg: (p) => p.y >= 7 && p.z <= -22,
+    Wartung: (p) => p.y === -6 && p.z >= 22,
+  };
+  const [red, blue] = map.bases;
+  for (const [name, allowed] of Object.entries(corridors)) {
+    const a = cross(red, blue, allowed),
+      b = cross(blue, red, allowed);
+    assert(Math.abs(a.length - b.length) < 0.01, 'Richtungsabhängiger Weg über ' + name);
+    assert(Math.abs(a.time - b.time) < 0.1, 'Ungleiche Laufzeiten über ' + name);
+    console.log(name, a.length.toFixed(1) + ' m', a.time.toFixed(2) + ' s', b.time.toFixed(2) + ' s');
+  }
+  for (let team = 0; team < 2; team++) {
+    const hero = map.spawns.filter((p) => p.hero && p.team === team);
+    assert.equal(hero.length, 1);
+    const eye = { ...hero[0], y: hero[0].y + 1.6 };
+    assert(world.clear(eye, { ...map.bases[team], y: 1 }), 'Verdeckte Dose am Start');
+    const ship = map.boxes.find((p) => p.style === 'ship' && p.team === team);
+    for (const dx of [-7, 0, 7]) {
+      const point = { x: ship.x + dx, y: ship.y, z: ship.z + ship.d / 2 + 0.05 };
+      assert(world.clear(eye, point), 'Verdecktes Schiff am Start');
+      assert(
+        Math.abs(Math.atan2(point.x - eye.x, eye.z - point.z) - hero[0].yaw) < 0.56,
+        'Schiff ausserhalb des Sichtfelds',
+      );
+    }
+  }
+  const arsenal = new Set(map.items.filter((i) => i.type === 'weapon').map((i) => i.weapon));
+  for (let i = 1; i <= 11; i++) assert(arsenal.has(i), 'Fehlende Waffe ' + i);
+  for (const p of map.items)
+    assert(
+      nodes.some((n) => position(n) === position(p)),
+      'Fund ohne Anlaufpunkt',
+    );
+  for (const view of map.views) {
+    const { eye, target } = view;
+    const dx = target.x - eye.x,
+      dy = target.y - eye.y,
+      dz = target.z - eye.z,
+      r = Math.hypot(dx, dy, dz);
+    assert(
+      world.clear(eye, { x: eye.x + (dx * 3) / r, y: eye.y + (dy * 3) / r, z: eye.z + (dz * 3) / r }),
+      'Kamera direkt vor einer Wand',
+    );
+  }
+  function jumpHeight(start) {
+    const a = { ...start, vx: 0, vy: 0, vz: 0, warp: 0, launch: 0, grounded: true };
+    let peak = a.y;
+    for (let step = 0; step < 120; step++) {
+      world.move(a, { jump: step === 0 }, dt);
+      peak = Math.max(peak, a.y);
+      if (a.grounded) break;
+    }
+    assert(a.grounded);
+    return peak - start.y;
+  }
+  const inner = jumpHeight(red),
+    outer = jumpHeight({ x: 0, y: 11, z: -29 });
+  assert(inner > 1.4 && inner < 1.8 && outer > 2.6, 'Schwerkraft der Aussenbrücke');
+}
+
 function checkMap(id) {
   const map = makeMap(id),
     world = new World(map);
@@ -45,6 +171,10 @@ function checkMap(id) {
   world.hurt = (_a, _other, amount) => {
     assert(amount < 1000, map.name + ' · Absturz');
   };
+  if (id === 8) {
+    checkDominion(map, world);
+    for (const l of map.lifts) Object.assign(l, { y: l.lo, pause: 0, dir: 1 });
+  }
   assert.equal(map.views.length, 8);
   assert.equal(map.bases.length, 2);
   assert.equal(map.points.length, 3);
@@ -81,7 +211,7 @@ function checkMap(id) {
   }
   console.log(map.name, map.nodes.length, 'Wegpunkte', map.items.length, 'Gegenstände');
 }
-assert.equal(maps.length, 8);
+assert.equal(maps.length, 9);
 maps.forEach((_, i) => checkMap(i));
-assert.deepEqual(counts, { pad: 25, portal: 16, lift: 4 });
+assert.deepEqual(counts, { pad: 33, portal: 20, lift: 7 });
 console.log(edges, 'gerichtete Laufwege', counts);

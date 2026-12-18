@@ -1,0 +1,1146 @@
+/* Die Masse der Metallrahmen orientieren sich am 1600 × 900 grossen Entwurf.
+   Kleine Bildschirme behalten lesbare Schrift und eigene Scrollbereiche. */
+.panels,
+.atlasView,
+.mapStepper {
+  --unit: clamp(0.68px, min(0.0625vw, 0.1111dvh), 1.65px);
+  --label: max(16px, calc(23 * var(--unit)));
+  --note: max(13px, calc(18 * var(--unit)));
+  --inset: max(10px, calc(20 * var(--unit)));
+  --row: max(41px, calc(55 * var(--unit)));
+  --accent: linear-gradient(100deg, #ffbb3b, #ed8b19);
+  --clip: polygon(0 11px, 11px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
+  color: #eef7ff;
+}
+.columns.panels {
+  display: grid;
+  position: absolute;
+  inset: 3.8dvh 3.375vw;
+  grid-template-columns: 23.2% minmax(0, 1fr) 24.94%;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 1.25vw;
+  min-width: 0;
+  overflow: hidden;
+}
+.panelCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  isolation: isolate;
+  background: var(--edge);
+  clip-path: var(--clip);
+  padding: clamp(3px, 0.32vw, 7px);
+}
+.panelCard::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  clip-path: inherit;
+  background: linear-gradient(160deg, #16273b, #061222 74%);
+  box-shadow: inset 0 0 0 2px #02070d;
+  z-index: -1;
+}
+.panels :is(h3, h4, p),
+.atlasView :is(h3, p) {
+  margin: 0;
+}
+.panels :is(h3, h4),
+.atlasView h3,
+.stageFacts b {
+  font: italic 800 max(19px, calc(29 * var(--unit)))/1 var(--display);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  text-shadow: 1px 3px 1px #000b;
+}
+:is(.panels, .atlasView) .panelCard > h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.38em;
+  background: linear-gradient(#485e76, #314761 49%, #283b51 51%, #1e3044);
+  padding: 0 max(10px, calc(23 * var(--unit)));
+  height: max(39px, calc(62 * var(--unit)));
+  flex: none;
+  border-block: 2px solid #899dae;
+  border-bottom-color: #030b14;
+  color: #f1f8ff;
+}
+.panelCard > h3::after {
+  content: '';
+  height: 0.48em;
+  width: 1.46em;
+  background: repeating-linear-gradient(90deg, #9cb7cb 0 0.2em, transparent 0.2em 0.35em);
+  opacity: 0.6;
+  transform: skewX(-21deg);
+}
+.panelBody {
+  flex: 1;
+  min-height: 0;
+  padding: var(--inset);
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #7394b3 #020a13;
+}
+.panels p,
+.atlasCaption p {
+  font:
+    max(14px, calc(21 * var(--unit)))/1.38 Arial,
+    sans-serif;
+  color: #c6d5e3;
+  text-shadow: none;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.panels small,
+.cameraBadge,
+.atlasCaption small,
+.panelChoice.mode > span,
+#rotation {
+  font: 800 var(--note)/1.12 var(--display);
+  color: var(--blue);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.panelRail .panelBody {
+  padding: 0;
+  overflow: hidden;
+}
+#shell .panelRail .panelBody .pane {
+  height: 100%;
+  padding: max(4px, calc(8 * var(--unit)));
+  border: none;
+  background: none;
+  box-shadow: none;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-color: #7394b3 #020a13;
+}
+.panelList,
+.panelFaces {
+  display: grid;
+  grid-auto-rows: minmax(40px, 1fr);
+}
+.panelRail .pane button {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 0.68em;
+  padding: 0 0.55em;
+  font: 800 max(16px, calc(25 * var(--unit)))/1.1 var(--display);
+  text-transform: uppercase;
+  text-align: left;
+  letter-spacing: 0.023em;
+  border: 0;
+  border-bottom: 1px solid #2c3d50;
+  text-shadow: none;
+}
+.panelRail button small {
+  color: #90a8bd;
+  font: 800 0.84em/1 var(--display);
+  letter-spacing: 0.04em;
+}
+.panelRail button b {
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 0.85em;
+}
+.panelRail button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panelRail button:disabled {
+  opacity: 0.62;
+}
+.panelRail button:not(:disabled):hover {
+  background: #244869;
+}
+.panelRail .pane button.on {
+  border-color: #fdb238;
+  background: var(--accent);
+  box-shadow:
+    inset 0 2px #fff5aa,
+    inset 0 -2px #974317;
+  color: #130f0a;
+}
+.panelRail .on :is(small, b) {
+  color: #553614;
+}
+
+/* Regler und direkte Auswahl im selben Feld. */
+.panelStep {
+  --arrow: max(29px, calc(35 * var(--unit)));
+  display: flex;
+  align-items: stretch;
+  background: #030e1a;
+  border: 1px solid #51687e;
+  padding: 2px;
+  gap: 2px;
+  height: max(37px, calc(44 * var(--unit)));
+  min-width: 0;
+}
+.panelStep > :is(select, span, #arenaToggle) {
+  display: block;
+  align-self: center;
+  font: 800 var(--label)/1 var(--display);
+  color: white;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  flex: 1;
+  text-align: center;
+  white-space: nowrap;
+}
+.panelStep select {
+  appearance: none;
+  border: 0;
+  border-radius: 0;
+  height: 100%;
+  background: #030e1a;
+  padding: 0;
+  text-align-last: center;
+}
+.panelStep select:hover {
+  color: var(--gold);
+}
+.panelStep option {
+  color: white;
+  background: #0e1c2a;
+}
+.panelStep [data-panel-step] {
+  flex: none;
+  width: var(--arrow);
+  display: grid;
+  place-items: center;
+  background: linear-gradient(#37536b, #16293c);
+  color: #addaff;
+  box-shadow:
+    inset 0 1px #aec4d377,
+    inset 0 -2px #040d16;
+}
+.panelStep svg {
+  width: 55%;
+  height: auto;
+  stroke-width: 3;
+}
+.panelStep [data-panel-step]:is(:focus-visible, :hover) {
+  color: #081327;
+  background: var(--gold);
+}
+.panels label,
+.panelChoice,
+.panelFact {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.18em 0;
+  min-height: var(--row);
+  border-bottom: 1px solid #203247;
+  font: 800 var(--label)/1.12 var(--display);
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: none;
+}
+.panelChoice > .panelStep {
+  width: 55%;
+  flex: none;
+}
+.panelChoice.mode {
+  display: block;
+  padding: 0 0 calc(9 * var(--unit));
+  border: none;
+}
+.panelChoice.mode > span {
+  display: block;
+  margin-bottom: 0.54em;
+}
+.panelChoice.mode > .panelStep {
+  height: max(42px, calc(55 * var(--unit)));
+  width: 100%;
+  --arrow: max(32px, calc(38 * var(--unit)));
+}
+.panelChoice.mode select {
+  color: var(--gold);
+  font-size: max(16px, calc(24 * var(--unit)));
+}
+.panelChoice:is(.cupLimit, .detail) .panelStep select {
+  font-size: max(14px, calc(19 * var(--unit)));
+}
+.panels input[type='checkbox'] {
+  appearance: none;
+  flex: none;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid #51687e;
+  background: #030e1a;
+  width: 2.4em;
+  height: 1.34em;
+  cursor: pointer;
+}
+.panels input[type='checkbox']::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: 48%;
+  background: linear-gradient(#8ba8c6, #475e75);
+  box-shadow: inset 0 1px #bef0ff;
+}
+.panels input[type='checkbox']:checked::before {
+  margin-left: auto;
+  background: var(--accent);
+  box-shadow: inset 0 1px #fff5aa;
+}
+.panelRules p,
+.panelStage p {
+  font-size: var(--note);
+  line-height: 1.31;
+  margin-top: 0.85em;
+}
+.panelCard h4 {
+  color: var(--gold);
+  margin: 0.95em 0 0.35em;
+  font-size: max(20px, calc(27 * var(--unit)));
+}
+.panelAdvanced .panelChoice {
+  flex-wrap: wrap;
+  padding-block: 0.45em;
+}
+.panelAdvanced .panelChoice > .panelStep {
+  width: 100%;
+}
+.panels .range {
+  width: 53%;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.panels .range input {
+  flex: 1;
+  min-width: 0;
+  width: 0;
+  padding: 0;
+  cursor: pointer;
+  accent-color: var(--gold);
+}
+.panels output {
+  min-width: 3.1em;
+  text-align: right;
+}
+
+/* Turnier */
+.panelStage .panelBody {
+  padding: calc(25 * var(--unit));
+}
+.stageTitle {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--unit));
+}
+.stageTitle svg {
+  width: max(33px, calc(48 * var(--unit)));
+  height: auto;
+  color: var(--gold);
+}
+.panelStage h4 {
+  font-size: max(24px, calc(39 * var(--unit)));
+  margin: 0.23em 0 0.5em;
+}
+.stageFacts {
+  margin: 1.2em 0 0.5em;
+}
+.stageFacts b {
+  display: block;
+  margin: 0.32em 0;
+  font-size: var(--label);
+}
+.stageFacts #stageSkill {
+  color: var(--gold);
+}
+.panelChoice.cupLimit {
+  flex-wrap: wrap;
+  padding: 0.25em 0 0.55em;
+}
+.panelChoice.cupLimit .panelStep {
+  width: 100%;
+}
+.stageReward {
+  display: flex;
+  gap: 0.8em;
+  align-items: center;
+  padding-top: var(--inset);
+}
+.stageReward .face {
+  width: max(34px, calc(60 * var(--unit)));
+  height: auto;
+  object-fit: contain;
+}
+.stageReward strong {
+  display: block;
+  margin-top: 0.18em;
+  font: 800 var(--label)/1 var(--display);
+  text-transform: uppercase;
+}
+
+/* Die gleiche WebGL-Fläche zeigt die acht Kameras und die Modelle. */
+.panels #preview,
+.atlasView #preview {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: none;
+}
+.panels #game,
+.atlasView #game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+}
+.panels .panelScene > h3 {
+  color: var(--gold);
+  letter-spacing: 0.05em;
+}
+.panelScene .panelBody {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+.panelScene #preview {
+  flex: 1;
+  border: 3px solid #030c15;
+  background: #0a131f;
+}
+.panelScene #preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 45px #020a1977;
+}
+.panelScene p {
+  padding: calc(19 * var(--unit)) calc(25 * var(--unit));
+  min-height: min(25%, calc(123 * var(--unit)));
+  max-height: 36%;
+  border-top: 1px solid #466179;
+  overflow: auto;
+}
+.cameraBadge,
+#rotation {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  position: absolute;
+  background: #020c19cf;
+  border: 1px solid #6b8aa6;
+  padding: 0.49em 0.78em;
+  clip-path: var(--clip);
+  color: #fff;
+}
+.cameraBadge {
+  top: calc(15 * var(--unit));
+  left: calc(15 * var(--unit));
+}
+.cameraBadge svg,
+#rotation svg {
+  width: 1.25em;
+  height: 1.25em;
+  color: var(--gold);
+}
+.panelCamera {
+  position: absolute;
+  bottom: calc(15 * var(--unit));
+  right: calc(15 * var(--unit));
+}
+.panelCamera .panelStep {
+  width: max(135px, calc(198 * var(--unit)));
+  background: #020c19ed;
+}
+.panelCamera .panelStep > span {
+  font-size: max(15px, calc(21 * var(--unit)));
+}
+
+/* Waffen und Kader */
+.columns.panelLab {
+  grid-template-columns: 24.8% minmax(0, 1fr) 22.8%;
+  gap: 1.125vw;
+}
+.panelLab .panelRail .pane button {
+  min-height: max(48px, calc(67 * var(--unit)));
+  padding: 0.15em 0.38em;
+  gap: 0.4em;
+  font-size: max(15px, calc(22 * var(--unit)));
+  line-height: 1.02;
+}
+.panelLab .panelRail img {
+  width: 29%;
+  height: max(35px, calc(54 * var(--unit)));
+  object-fit: contain;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  filter: drop-shadow(2px 4px 2px #0007);
+}
+.panelFaces {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.panelLab .panelRail .pane.panelFaces button {
+  min-height: 0;
+  padding: 0 0.2em;
+  gap: 0.24em;
+  font-size: max(14px, calc(21 * var(--unit)));
+}
+.panelLab .panelRail .panelFaces img {
+  width: 32%;
+  height: 85%;
+  max-height: calc(60 * var(--unit));
+}
+.locked {
+  width: 0.47em;
+  height: 0.42em;
+  position: absolute;
+  bottom: 0.31em;
+  right: 0.23em;
+  color: var(--blue);
+  background: currentColor;
+}
+.locked::before {
+  content: '';
+  position: absolute;
+  left: 9%;
+  top: -65%;
+  width: 82%;
+  height: 75%;
+  box-sizing: border-box;
+  border: 0.08em solid currentColor;
+  border-radius: 50% 50% 0 0;
+}
+.on .locked {
+  color: #533215;
+}
+.panelExhibit {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  clip-path: var(--clip);
+  box-shadow: inset 0 0 0 2px #58769388;
+  background:
+    radial-gradient(ellipse at 50% 46%, #4e86ae99, #051429de 74%),
+    repeating-linear-gradient(#70b5e42a 0 1px, transparent 1px 45px),
+    repeating-linear-gradient(90deg, #70b5e42a 0 1px, transparent 1px 45px), #102b49;
+}
+.panelExhibit #preview {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+.panelExhibit #preview:active {
+  cursor: grabbing;
+}
+.panelTurntable {
+  position: absolute;
+  inset: 60% 6% auto;
+  aspect-ratio: 1;
+  transform: translateY(-37%) perspective(max(310px, 32.5vw)) rotateX(73deg);
+  background: radial-gradient(circle, #92e0ff50, transparent 64%);
+  border: 5px solid #6dadcf50;
+  border-radius: 50%;
+  box-shadow:
+    0 0 50px #51c5ff38,
+    inset 0 0 40px #51c5ff5e;
+}
+.panelTurntable::after {
+  content: '';
+  position: absolute;
+  inset: 8%;
+  border: 6px dashed #83d1ff66;
+  border-radius: 50%;
+}
+#rotation {
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: max(13px, calc(17 * var(--unit)));
+  white-space: nowrap;
+}
+#rotation:is(:hover, :focus-visible) {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.panelLab aside {
+  min-width: 0;
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  padding: calc(35 * var(--unit)) calc(26 * var(--unit)) calc(40 * var(--unit));
+  background: linear-gradient(90deg, #061321ef, #061321c9);
+  border-block: 2px solid #4b6880;
+  clip-path: var(--clip);
+}
+.panelLab aside h3 {
+  margin: 0.24em 0 0.61em;
+  font-size: clamp(19px, 2.3vw, calc(38 * var(--unit)));
+  line-height: 1.12;
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+  color: var(--gold);
+}
+.panelLab aside section {
+  border-top: 1px solid #42627c;
+}
+.panelLab aside section small {
+  display: block;
+  margin: 1.3em 0 0.4em;
+}
+.panelLab aside p {
+  font-size: max(14px, calc(20 * var(--unit)));
+}
+.panelLab .unlockHint {
+  margin-top: 1em;
+  color: var(--gold);
+}
+
+/* Arena-Atlas */
+.columns.atlasView {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+}
+.atlasView #preview {
+  position: absolute;
+  inset: 0;
+}
+.atlasCaption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: min(74vw, calc(1010 * var(--unit)));
+  padding: calc(40 * var(--unit)) calc(210 * var(--unit)) calc(37 * var(--unit)) 4.25vw;
+  background: linear-gradient(90deg, #020812f5, #061427d9 64%, transparent);
+}
+.atlasCaption h3 {
+  margin: 0.15em 0 0.25em;
+  color: var(--gold);
+  font-size: max(36px, calc(55 * var(--unit)));
+}
+.atlasCaption p {
+  color: white;
+  text-shadow: 1px 1px #010616;
+}
+#formation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  width: 100%;
+  height: max(40px, calc(48 * var(--unit)));
+  background: linear-gradient(100deg, #152f49f5, #081626ef);
+  border: 1px solid #6585a2;
+  color: var(--gold);
+  font: italic 800 var(--label)/1 var(--display);
+  letter-spacing: 0.045em;
+  clip-path: var(--clip);
+  text-transform: uppercase;
+}
+.atlasCamera .panelStep:not([hidden]) + #formation {
+  margin-top: 8px;
+}
+#formation[aria-pressed='false'] svg {
+  fill: currentColor;
+}
+#formation:is(:hover, :focus-visible) {
+  background: var(--accent);
+  color: #081327;
+}
+.atlasCamera {
+  position: absolute;
+  right: 4vw;
+  top: 5dvh;
+  width: max(218px, calc(292 * var(--unit)));
+}
+:is(.mapStepper, .atlasCamera) .panelStep {
+  height: max(40px, calc(49 * var(--unit)));
+  --arrow: max(35px, calc(38 * var(--unit)));
+}
+#shell[data-screen='atlas'] #footer {
+  justify-content: space-between;
+}
+.mapStepper {
+  width: max(218px, calc(312 * var(--unit)));
+  min-width: 0;
+}
+#arenaToggle {
+  height: 100%;
+  min-width: 0;
+}
+#arenaToggle:hover,
+#arenaToggle[aria-expanded='true'] {
+  color: var(--gold);
+}
+#arenaMenu {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1dvh;
+  height: min(calc(100% - 2dvh), calc(620 * var(--unit)));
+  width: clamp(245px, 25vw, 390px);
+  filter: drop-shadow(0 8px 18px #01070fc9);
+}
+#arenaMenu > .panelCard {
+  height: 100%;
+}
+.atlasView:has(#arenaMenu:not([hidden])) :is(.atlasCaption, .atlasCamera) {
+  visibility: hidden;
+}
+.atlasView:has(#arenaMenu:not([hidden])) #preview {
+  filter: brightness(0.55);
+}
+
+/* Einstellungen, Statistiken und Spielhilfe */
+.columns.panelPair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  inset-inline: 9vw;
+  --row: max(45px, calc(63 * var(--unit)));
+}
+.results .columns.panelPair {
+  position: relative;
+  inset: auto;
+  flex: 1;
+  width: 100%;
+  margin: 0;
+  min-height: 0;
+  max-height: none;
+}
+.panelPair .panelBody {
+  padding: var(--inset) calc(1.45 * var(--inset));
+}
+.panelPair .panelStep {
+  width: 53%;
+}
+.panelPair p {
+  font-size: max(15px, calc(19 * var(--unit)));
+}
+.panelFact b {
+  text-align: right;
+  color: var(--gold);
+  font: 800 1.2em/1.08 var(--display);
+}
+.panels.panelHelp {
+  --row: max(42px, calc(55 * var(--unit)));
+}
+.panelHelp h4 {
+  margin-top: 0.64em;
+}
+.panelHelp .panelFact b {
+  font:
+    max(14px, calc(19 * var(--unit)))/1.2 Arial,
+    sans-serif;
+  color: #d1ddea;
+  letter-spacing: 0;
+}
+.panelHelp .panelFact span {
+  flex-shrink: 0;
+  color: var(--blue);
+}
+.panelMetric {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 1.2em;
+  padding: var(--inset);
+  margin-bottom: var(--inset);
+  background: linear-gradient(104deg, #274563, #122333);
+  border-block: 1px solid #496986;
+  clip-path: var(--clip);
+}
+.panelMetric svg {
+  grid-row: span 2;
+  width: calc(68 * var(--unit));
+  height: auto;
+  color: var(--gold);
+}
+.panelMetric strong {
+  font: italic 800 calc(68 * var(--unit))/1 var(--display);
+  text-shadow: 2px 3px #010919;
+}
+.panelProgress {
+  margin-top: var(--inset);
+  display: flex;
+  gap: 4px;
+  transform: skew(-17deg);
+}
+.panelProgress i {
+  flex: 1;
+  height: 1.25em;
+  background: #273e55;
+  box-shadow: inset 0 2px #7693a74d;
+}
+.panelProgress i.won {
+  background: var(--accent);
+}
+#footer .hint {
+  text-transform: uppercase;
+}
+
+/* Niedrige Querformate und kleine Tablets */
+@media (max-width: 1150px) {
+  .columns.panels {
+    inset-inline: 2vw;
+    gap: 1vw;
+  }
+  .columns.panelMatch {
+    grid-template-columns: 23.8% minmax(0, 1fr) max(26%, 222px);
+  }
+  .columns.panelLab {
+    grid-template-columns: max(26%, 215px) minmax(0, 1fr) max(23.5%, 192px);
+  }
+  .panelRules .panelBody,
+  .panelStage .panelBody {
+    padding: 9px;
+  }
+  .panelRail .pane button {
+    gap: 0.48em;
+    padding-inline: 0.38em;
+  }
+  .panelLab aside {
+    padding-inline: 1.15vw;
+  }
+  .panelCard h3::after {
+    width: 0.9em;
+  }
+  .stageFacts {
+    margin-top: 0.7em;
+  }
+  .panelSettings .panelChoice.detail {
+    flex-wrap: wrap;
+  }
+  .panelSettings .detail .panelStep {
+    width: 100%;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .columns.panels {
+    inset: 1.7dvh 1.4vw;
+    gap: 1vw;
+  }
+  .panelScene p {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
+  .panelCard > h3::after,
+  .cameraBadge {
+    display: none;
+  }
+  .panelStage h4 {
+    margin: 0.28em 0;
+  }
+  .stageTitle {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.8em;
+  }
+  .panelCamera {
+    bottom: 5px;
+    right: 5px;
+  }
+  .atlasCaption {
+    width: 74vw;
+    padding: 10px 9vw 12px 3vw;
+  }
+  .atlasCaption p {
+    font-size: 13px;
+  }
+  .panelLab aside {
+    padding-block: 12px;
+  }
+  .panelLab aside section small {
+    margin: 1em 0 0.24em;
+  }
+  .panelRail .pane button {
+    font-size: 15px;
+  }
+  .mapStepper .panelStep {
+    height: 36px;
+  }
+  #rotation {
+    padding: 6px 10px;
+  }
+}
+@media (min-width: 681px) and (max-width: 884px) {
+  .columns.panelMatch {
+    grid-template-columns: 24% minmax(0, 1fr) 206px;
+  }
+  .columns.panelLab {
+    grid-template-columns: 185px minmax(0, 1fr) 182px;
+  }
+  .panelLab .panelRail .pane.panelFaces button {
+    flex-direction: column;
+    padding-bottom: 3px;
+  }
+  .panelFaces {
+    grid-auto-rows: 72px;
+  }
+  .panelLab .panelRail .panelFaces img {
+    width: 68%;
+    height: 48px;
+  }
+  .panelStage .panelBody,
+  .panelRules .panelBody {
+    padding: 7px;
+  }
+  .panelRules .panelChoice .panelStep {
+    --arrow: 26px;
+  }
+  .panelChoice .panelStep select {
+    font-size: 14px;
+  }
+  .panelChoice.mode select {
+    font-size: 16px;
+  }
+  .panelMatch .panelRail > h3::after {
+    display: none;
+  }
+  .panelMatch .panelRail .pane button {
+    font-size: 14px;
+  }
+  .panelHelp .panelFact {
+    flex-wrap: wrap;
+  }
+  #footer .hint {
+    display: none;
+  }
+}
+@media (orientation: portrait), (max-width: 680px) {
+  .columns.panels {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    inset: 1.5dvh 3vw;
+    overflow: auto;
+    overscroll-behavior: contain;
+    --unit: 0.84px;
+    --label: 18px;
+    --note: 15px;
+    --row: 54px;
+  }
+  .panels > * {
+    flex: none;
+  }
+  .panels .panelCard > h3 {
+    font-size: 21px;
+    height: 42px;
+    padding-inline: 14px;
+  }
+  .panelBody {
+    flex: auto;
+    padding: 12px 14px;
+    overflow: visible;
+  }
+  .panelRail .panelBody,
+  .panelScene .panelBody {
+    min-height: 0;
+    flex: 1;
+  }
+  .panelScene {
+    order: -1;
+  }
+  .panelScene .panelBody {
+    flex: auto;
+  }
+  .panelScene #preview {
+    flex: none;
+    width: 100%;
+    aspect-ratio: 1.82;
+  }
+  .panelScene p {
+    max-height: none;
+    min-height: 0;
+    font-size: 14px;
+    padding: 11px 13px;
+  }
+  .panelRail {
+    height: clamp(188px, 26dvh, 268px);
+  }
+  .panelList {
+    grid-auto-rows: minmax(46px, 1fr);
+  }
+  .panelRail .pane button {
+    font-size: 18px;
+  }
+  .panelStep,
+  .panelChoice.mode .panelStep {
+    --arrow: 38px;
+    height: 44px;
+  }
+  .panelCamera .panelStep {
+    width: 145px;
+    height: 40px;
+    --arrow: 34px;
+  }
+  .cameraBadge {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .panelRules .panelBody,
+  .panelStage .panelBody {
+    padding: 14px;
+  }
+  .panelExhibit {
+    order: -2;
+    height: clamp(230px, 40dvh, 470px);
+  }
+  .panelLab aside {
+    width: 100%;
+    padding: 15px 18px;
+    max-height: none;
+    overflow: visible;
+  }
+  .panelLab aside h3 {
+    font-size: 28px;
+    margin-bottom: 0.35em;
+  }
+  .panelLab aside section small {
+    margin: 0.65em 0 0.28em;
+  }
+  .panelLab .panelRail .panelFaces button {
+    font-size: 17px;
+  }
+  .panelFaces {
+    grid-auto-rows: 54px;
+  }
+  .panelLab .panelRail .panelGuns button {
+    min-height: 52px;
+    font-size: 17px;
+  }
+  .panelLab .panelRail .panelGuns img {
+    width: 23%;
+  }
+  #rotation {
+    min-height: 37px;
+    bottom: 8px;
+  }
+  .atlasCaption {
+    width: 100%;
+    padding: 36px 5vw 16px;
+    background: linear-gradient(transparent, #031021d9 20%, #020b16ed);
+  }
+  .atlasCaption h3 {
+    font-size: clamp(30px, 8vw, 46px);
+  }
+  .atlasCamera {
+    right: 4vw;
+    top: 3dvh;
+  }
+  .mapStepper {
+    width: min(45vw, 210px);
+  }
+  #arenaToggle {
+    font-size: clamp(12px, 3.3vw, 17px);
+    white-space: normal;
+  }
+  .mapStepper .panelStep {
+    --arrow: 30px;
+    padding: 2px;
+    height: 42px;
+    gap: 0;
+  }
+  .panelHelp .panelFact {
+    flex-wrap: wrap;
+  }
+  .panelSettings .panelChoice.detail {
+    flex-wrap: nowrap;
+  }
+  .panelSettings .detail .panelStep {
+    width: 58%;
+  }
+  .panelSettings .detail select {
+    font-size: 15px;
+  }
+  .panelStats .panelMetric {
+    margin-bottom: 4px;
+  }
+  .panelStats .panelMetric strong {
+    font-size: 41px;
+  }
+  .panelStats .panelProgress i {
+    height: 12px;
+  }
+  .panelAdvanced .panelChoice {
+    flex-wrap: wrap;
+  }
+  .panelMatch .panelChoice.cupLimit {
+    flex-wrap: nowrap;
+  }
+  .panelMatch .panelChoice.cupLimit .panelStep {
+    width: 60%;
+  }
+}
+@media (max-width: 440px) {
+  #arenaToggle {
+    font-size: 15px;
+  }
+  #arenaToggle span {
+    display: none;
+  }
+}
+@media (max-width: 395px) {
+  .panelSettings .panelChoice.detail {
+    flex-wrap: wrap;
+  }
+  .panelSettings .detail .panelStep {
+    width: 100%;
+  }
+  .panelMatch .panelChoice.cupLimit .panelStep {
+    width: 62%;
+  }
+  .panelChoice.cupLimit .panelStep select {
+    font-size: 14px;
+  }
+  .panelChoice.mode select {
+    font-size: 17px;
+  }
+  .panelMatch .panelRules .panelChoice:not(.mode) .panelStep {
+    width: 60%;
+    --arrow: 32px;
+  }
+  .panelHelp .panelFact b {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 1150px) and (orientation: landscape) {
+  .panelMatch .panelRules .panelChoice:not(.mode, .detail) .panelStep {
+    width: 62%;
+  }
+}
+
+@media (min-width: 681px) and (max-width: 884px) {
+  .panelMatch .panelRules .panelChoice:not(.mode) {
+    font-size: 14px;
+  }
+  .panelMatch .panelRules .panelChoice:not(.mode, .detail) .panelStep {
+    width: 64%;
+    gap: 1px;
+  }
+}
+@media (max-width: 360px) {
+  .panelMatch .panelChoice.cupLimit {
+    flex-wrap: wrap;
+  }
+  .panelMatch .panelChoice.cupLimit .panelStep {
+    width: 100%;
+  }
+  .panelSettings .cross .panelStep {
+    width: 60%;
+    --arrow: 32px;
+  }
+}

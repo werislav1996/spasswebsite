@@ -85,7 +85,7 @@
         <p>Zeichne unter Ted von links nach rechts. Drück <kbd>Leertaste</kbd> für Play oder Pause und <kbd>Esc</kbd> zum Weiterzeichnen. Mit <kbd>R</kbd> fährt Ted sofort wieder los.</p>
         <h2>Welcher Strich trägt?</h2>
         <p><b class="blue">1 Fahrbahn</b> trägt auf der Seite mit dem Pfeil. Von rechts nach links wird sie zur Decke. <b class="red">2 Schub</b> beschleunigt in Pfeilrichtung. <b class="green">3 Deko</b> lässt Ted durch.</p>
-        <p><kbd>P</kbd> Stift · <kbd>L</kbd> Gerade · <kbd>K</kbd> Kurve. Zieh für eine Kurve zuerst die Endpunkte auf und tippe dann zum Spannen. Mit <kbd>Alt</kbd> rastet nichts ein.</p>
+        <p><kbd>P</kbd> Stift · <kbd>L</kbd> Gerade · <kbd>K</kbd> Kurve. Zieh den Bogen in einem Zug. Beim Loslassen ist er fertig. Am gelben Punkt kannst du ihn nachbiegen. Mit <kbd>Alt</kbd> rastet nichts ein.</p>
         <p><kbd>V</kbd> Auswahl. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
         <p><kbd>Strg Z</kbd> zurück · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
         <h2>Unterwegs</h2>

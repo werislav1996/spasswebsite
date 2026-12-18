@@ -4,7 +4,20 @@
     $ = (id) => document.getElementById(id);
   class Input {
     constructor(settings, game, active, pause, score) {
-      this.touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+      // Auch auf einem Notebook mit Touchscreen ist die primäre Eingabe oft die Maus.
+      this.touch = matchMedia('(pointer:coarse)').matches;
+      document.addEventListener(
+        'pointerdown',
+        (e) => {
+          if (!active() || (e.pointerType !== 'touch' && e.pointerType !== 'mouse')) return;
+          const touch = e.pointerType === 'touch';
+          if (this.touch === touch || this.pointers.size) return;
+          this.clear();
+          this.touch = touch;
+          $('touch').hidden = !touch;
+        },
+        true,
+      );
       this.game = game;
       this.active = active;
       this.settings = settings;
@@ -24,6 +37,7 @@
           return;
         }
         if (code === 'Space') this.jump = true;
+        if (code === 'KeyB') this.pending.add('boost');
         if (code === 'ShiftLeft') this.dodge = true;
         if (code === 'KeyQ') this.weapon = game().player.lastWeapon;
         if (['KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(code)) {
@@ -115,7 +129,7 @@
         p.y = e.clientY;
       };
       $('touch').addEventListener('pointerdown', (e) => {
-        if (!active()) return;
+        if (!active() || !this.touch) return;
         const el = e.target.closest('button,#stick,#aim');
         if (!el) return;
         const id = el.id;
@@ -125,6 +139,7 @@
         pointers.set(e.pointerId, p);
         el.classList.add('held');
         if (id === 'hold') pause();
+        if (id === 'boost') this.pending.add('boost');
         if (id === 'ranking') score(true);
         if (id === 'fire' || id === 'alt') this.press(id);
         if (id === 'jump' || id === 'dodge') this[id] = true;
@@ -234,6 +249,7 @@
         z: x * sn + z * cs,
         jump: this.jump,
         dodge: this.dodge,
+        boost: this.pending.has('boost'),
         fire: held('fire'),
         alt: held('alt'),
         weapon: this.weapon,

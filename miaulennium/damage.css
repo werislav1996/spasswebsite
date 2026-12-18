@@ -1,0 +1,197 @@
+/* Der Rand deutet die letzte Richtung an. Die Bögen bleiben getrennt sichtbar. */
+#hud #damage {
+  --diameter: clamp(123px, 30.7vmin, 492px);
+  --angle: 180deg;
+  --tint: 250 51 22;
+  --wash: 0;
+  display: grid;
+  place-items: center;
+  background: none;
+  opacity: 1;
+  pointer-events: none;
+  z-index: 1;
+}
+#damage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--wash);
+  background:
+    linear-gradient(var(--angle), rgb(var(--tint) / 72%), transparent 18%),
+    radial-gradient(ellipse, transparent 45%, rgb(var(--tint) / 13%) 75%, rgb(var(--tint) / 36%));
+  box-shadow: inset 0 0 1.2vmin rgb(var(--tint) / 50%);
+}
+#damage.ambient::before {
+  background: radial-gradient(ellipse, transparent 62%, rgb(var(--tint) / 46%));
+}
+#damage.calm::before {
+  display: none;
+}
+#radial:not([hidden]) {
+  background: radial-gradient(circle closest-side, transparent 47%, #020a15ca 60%);
+}
+#damage > svg {
+  width: var(--diameter);
+  overflow: visible;
+  fill: none;
+}
+.damage-arc {
+  --line: 6px;
+  --pulse: #ff4924;
+  --edge: #fff5ae;
+  stroke: var(--pulse);
+  filter: drop-shadow(0 0 6px var(--pulse));
+}
+.damage-arc[data-grade='1'] {
+  --line: 9px;
+}
+.damage-arc[data-grade='2'] {
+  --line: 13px;
+}
+.damage-arc[data-loss='armor'] {
+  --pulse: #41baff;
+  --edge: #e5fcff;
+}
+#damage.multiple .damage-arc {
+  stroke-dasharray: 0 24 52 24;
+}
+.arc-rim {
+  stroke-width: calc(var(--line) + 2px);
+  stroke: #240e17b0;
+}
+.arc-fill {
+  stroke-width: var(--line);
+}
+.arc-edge {
+  stroke-width: 3px;
+  stroke: var(--edge);
+  display: none;
+}
+.damage-arc[data-grade='2'] .arc-edge,
+.damage-arc[data-loss='mixed'] .arc-edge {
+  display: block;
+}
+#damage.calm .damage-arc {
+  filter: none;
+}
+#damage.calm .arc-rim {
+  stroke: #000;
+  stroke-width: calc(var(--line) + 8px);
+}
+.damage-log {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + var(--diameter) * 0.48);
+  transform: translateY(-50%);
+  pointer-events: none;
+  font: italic 800 clamp(16px, 3.45vmin, 52px)/1 var(--display, var(--font));
+  font-variant-numeric: tabular-nums;
+  text-shadow: 1px 2px #000;
+  white-space: nowrap;
+}
+.damage-log.from-left {
+  left: auto;
+  right: calc(50% + var(--diameter) * 0.48);
+}
+.damage-loss {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48em;
+  padding: 0.2em 0.5em 0.22em 0.4em;
+  background: linear-gradient(90deg, #0d080ad9, #06101ba6);
+  clip-path: polygon(0 0.3em, 0.3em 0, 100% 0, 100% calc(100% - 0.35em), calc(100% - 0.35em) 100%, 0 100%);
+}
+.damage-loss b {
+  color: white;
+}
+.damage-kind {
+  font-size: 0.68em;
+  font-style: normal;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.damage-loss span {
+  display: flex;
+  align-items: center;
+  gap: 0.18em;
+}
+.damage-loss svg {
+  width: 0.8em;
+  height: 0.8em;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+.lost-armor {
+  color: #78ccff;
+}
+.lost-armor svg {
+  fill: #286ebe;
+}
+.lost-health {
+  color: #ffb0a2;
+}
+.lost-health svg {
+  fill: #ff5744;
+}
+#damage.calm .damage-loss {
+  background: #060c16;
+}
+#bottom .damage-critical {
+  position: absolute;
+  bottom: calc(100% + 0.28em);
+  left: 9.5em;
+  padding: 0.25em 0.8em 0.3em;
+  color: #fff3e8;
+  border-left: 0.22em solid #ffb569;
+  background: linear-gradient(105deg, #bb351b, #7c160ef5);
+  clip-path: var(--cut);
+  font-style: italic;
+  letter-spacing: 0.05em;
+}
+@media (max-width: 950px), (max-height: 540px), (pointer: coarse) {
+  #bottom .damage-critical {
+    left: 10.8em;
+    bottom: calc(100% + 0.12em);
+  }
+}
+@media (max-width: 650px), (max-height: 500px) {
+  .damage-loss {
+    flex-wrap: wrap;
+    max-width: calc(50vw - var(--diameter) * 0.48 - 5px);
+    gap: 0.21em 0.4em;
+  }
+  .damage-kind {
+    flex-basis: 100%;
+    text-align: center;
+  }
+}
+/* Zwischen den Waffensymbolen bleibt der Schaden im unbedeckten Teil des Rads. */
+body:has(#radial:not([hidden])) .damage-log {
+  top: calc(50% + var(--diameter) * 0.34);
+  left: 50%;
+  right: auto;
+  width: max-content;
+  transform: translate(-50%, -50%);
+}
+@media (orientation: landscape) {
+  body:has(#touch:not([hidden])) .damage-log,
+  body:has(#touch:not([hidden])) .damage-log.from-left {
+    top: calc(50% + var(--diameter) * 0.53);
+    left: 50%;
+    right: auto;
+    width: max-content;
+    transform: translate(-50%, -50%);
+  }
+  body:has(#radial:not([hidden])) #damage .damage-log {
+    top: calc(50% + var(--diameter) * 0.34);
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #bottom .damage-critical {
+    left: 0;
+    bottom: calc(100% + 2.65em);
+    font-size: 1.08em;
+  }
+}

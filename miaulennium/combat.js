@@ -1,5 +1,5 @@
 'use strict';
-// MIAULENNIUM · Alle Waffen benutzen dieselben Sichtstrahlen und Geschosse, auch bei Bots.
+// Unreal Tedament · Alle Waffen benutzen dieselben Sichtstrahlen und Geschosse, auch bei Bots.
 (() => {
   const M = (globalThis.MIA ||= {});
   const gun = (name, primary, alt, color, ammo, max) => ({ name, primary, alt, color, ammo, max });
@@ -45,9 +45,9 @@
       72,
     ),
     gun(
-      'Plasmagewehr',
-      'Schnelle Serie einzelner Plasmastösse.',
-      'Durchgehender Bogen bis 17 m. Verbraucht laufend Energie.',
+      'Fusion Link',
+      'Schnelle Plasmastösse. Jeder verbundene Partner verstärkt deinen Schaden um 50 % (max. zwei).',
+      'Energiestrom bis 17 m. Trifft Gegner oder verstärkt die Fusion Link eines Teammitglieds.',
       0x38ffda,
       50,
       240,
@@ -168,13 +168,14 @@
     const head = sphere(p, d, eye(a), 0.27 + extra);
     return Math.min(t <= stop ? t : Infinity, head);
   }
-  function trace(g, p, d, max, owner, projectile, shock = false, width = 0) {
+  function trace(g, p, d, max, owner, projectile, shock = false, width = 0, link = false) {
     const wall = g.trace(p, d, max);
     let t = wall ? wall.distance : max,
       target = null,
       missile = null;
     for (const a of g.actors) {
-      if (a.dead || (a === owner ? !projectile?.rebounded : !g.friendly && ally(a, owner))) continue;
+      const partner = link && a.weapon === 5 && ally(a, owner);
+      if (a.dead || (a === owner ? !projectile?.rebounded : !g.friendly && ally(a, owner) && !partner)) continue;
       const h = fighter(p, d, a, width);
       if (h < t) {
         t = h;
@@ -195,15 +196,43 @@
     }
     return { t, point: along(p, d, t), target, missile, wall: target || missile ? null : wall };
   }
-  function impact(g, p, b, wall) {
-    g.fx('impact', p, { color: b.color, weapon: b.weapon, nx: wall?.nx, ny: wall?.ny, nz: wall?.nz });
+  function materialOf(map, style) {
+    switch (style) {
+      case 'glass': return 'glass';
+      case 'snow': case 'ice': return 'ice';
+      case 'stone': case 'pillar': case 'column': case 'apse':
+      case 'rock': case 'tower': case 'dune': return 'stone';
+      case 'core': case 'screen': return 'energy';
+      case 'steps': case 'wall': case 'gate':
+        return map.id === 1 || map.id === 5 || map.id === 7 ? 'stone' : 'metal';
+      default: return 'metal';
+    }
+  }
+  function impact(g, p, b, wall, material) {
+    g.fx('impact', p, {
+      color: b.color, weapon: b.weapon,
+      nx: wall?.nx, ny: wall?.ny, nz: wall?.nz, surface: wall?.style,
+      material: material || (wall ? materialOf(g.map, wall.style) : 'armor'),
+      rebound: !!(wall && !material && b.bounces > 0 && !(b.kind === 'beacon' && wall.ny > 0.35)),
+    });
+  }
+  // Wasser ist durchlässig. Nur der tatsächliche Durchgang durch den Spiegel
+  // erzeugt eine Welle, unabhängig von der Schrittweite des Projektils.
+  function splash(g, start, end, b) {
+    const y = g.map.waterY;
+    if (y == null || (start.y < y) === (end.y < y)) return;
+    const t = (y - start.y) / (end.y - start.y);
+    const p = { x: start.x + t * (end.x - start.x), y, z: start.z + t * (end.z - start.z) };
+    impact(g, p, b, { nx: 0, ny: 1, nz: 0, style: 'water' }, 'water');
   }
   function remove(b) {
     b.dead = true;
     if (b.owner.remote === b) b.owner.remote = null;
     if (b.owner.beacon === b) b.owner.beacon = null;
   }
-  function blast(g, b, direct, radius = b.blast, damage = b.damage, combo = false) {
+  const toward = (victim, source) => ({ x: source.x - victim.x, z: source.z - victim.z });
+  const incoming = (d) => ({ x: -d.x, z: -d.z });
+  function blast(g, b, direct, { radius = b.blast, damage = b.damage, combo = false, flight } = {}) {
     remove(b);
     g.fx('boom', b, { weapon: b.weapon, radius, color: b.color, combo });
     for (const a of g.actors) {
@@ -214,32 +243,67 @@
       const fraction = a === direct ? 1 : 1 - r / radius;
       const v = norm(p.x - b.x, p.y - b.y + 0.23, p.z - b.z);
       impulse(a, v, Math.min(23, 6 + damage * 0.105) * fraction);
-      g.hurt(a, b.owner, damage * fraction * (a === b.owner ? 0.58 : 1), b.weapon, false);
+      // Nur beim direkten Kontakt im Zentrum gibt der letzte Flugabschnitt die Seite vor.
+      let source = toward(a, b);
+      if (a === direct && flight && Math.hypot(source.x, source.z) <= 1e-5) source = incoming(flight);
+      g.hurt(a, b.owner, damage * fraction * (a === b.owner ? 0.58 : 1), b.weapon, false, source);
     }
   }
   function shootDown(g, b, attacker, damage) {
     if (b.kind === 'orb') {
       b.owner = attacker;
-      blast(g, b, null, 6.8, 192, true);
+      blast(g, b, null, { radius: 6.8, damage: 192, combo: true });
     } else if ((b.hp -= damage) <= 0) {
       remove(b);
-      impact(g, b, b);
+      impact(g, b, b, null, 'energy');
       if (b.kind === 'nova') {
         b.owner = attacker;
-        blast(g, b, null, 3.2, 55);
+        blast(g, b, null, { radius: 3.2, damage: 55 });
       }
-    } else impact(g, b, b);
+    } else impact(g, b, b, null, 'energy');
+  }
+  // Ein Anschluss pro Geber. Die kurze Gültigkeit überbrückt den Abstand zwischen
+  // zwei Strahlpulsen. Wechsel, Sichtverlust und Loslassen trennen schon früher.
+  function updateLinks(g, target) {
+    let count = 0;
+    for (const a of g.actors) {
+      if (a.receiver !== target) continue;
+      if (a.dead || target.dead || a.weapon !== 5 || target.weapon !== 5 || a.linkUntil <= g.time ||
+          !a.secondary || dist(eye(a), body(target)) > 17.6 || !g.clear(eye(a), body(target))) {
+        a.receiver = null;
+        a.linking = false;
+      } else count++;
+    }
+    target.links = Math.min(2, count);
+  }
+  function connect(g, source, target) {
+    const old = source.receiver;
+    source.receiver = target;
+    source.linking = !!target;
+    if (old && old !== target) updateLinks(g, old);
+    if (target) {
+      source.linkUntil = g.time + 0.095;
+      updateLinks(g, target);
+    }
   }
   function beam(g, a, p, d, range, damage, width = 0, push = 0) {
     const weapon = a.weapon,
       color = weapons[weapon].color;
-    const { point, target, missile, wall } = trace(g, p, d, range, a, null, weapon === 4, width);
-    if (weapon > 1) g.fx('beam', p, { to: point, color, weapon, alt: a.alt, actor: a });
+    const stream = weapon === 5 && a.alt;
+    const { point, target, missile, wall } = trace(g, p, d, range, a, null, weapon === 4, width, stream);
+    const link = stream && target?.weapon === 5 && ally(a, target);
+    if (stream) connect(g, a, link ? target : null);
+    if (weapon > 1) g.fx('beam', p, {
+      to: point, color: link ? 0xffdf73 : color, weapon, alt: a.alt, actor: a,
+      link, links: link ? target.links : a.links,
+    });
+    if (g.map.waterY != null) splash(g, p, point, { color, weapon });
+    if (link) return null;
     if (missile) shootDown(g, missile, a, damage);
     if (target) {
       const head = weapon === 10 && point.y >= target.y + 1.46;
       if (push) impulse(target, norm(d.x, d.y + 0.25, d.z), push);
-      g.hurt(target, a, damage * (head ? 2.65 : 1), weapon, head);
+      g.hurt(target, a, damage * (head ? 2.65 : 1), weapon, head, toward(target, p));
     }
     if (target || wall) impact(g, point, { color, weapon }, wall);
     return wall;
@@ -388,6 +452,7 @@
       if (speed < 0.01) return;
       const d = { x: b.vx / speed, y: b.vy / speed, z: b.vz / speed };
       const h = trace(g, b, d, speed * dt, b.owner, b, false, b.radius * 0.8);
+      if (g.map.waterY != null) splash(g, b, h.point, b);
       Object.assign(b, h.point);
       if (h.target || h.missile) {
         if (h.missile && b.damage) shootDown(g, h.missile, b.owner, b.damage);
@@ -400,15 +465,15 @@
         }
         if (b.kind === 'shell') shards(g, b.owner, b, 0, 0, true);
         if (b.kind === 'bio' && b.split) stick(g, b, { x: 0, y: 1, z: 0 });
-        if (b.blast) return blast(g, b, h.target);
-        if (h.target) g.hurt(h.target, b.owner, b.damage, b.weapon, false);
+        if (b.blast) return blast(g, b, h.target, { flight: d });
+        if (h.target) g.hurt(h.target, b.owner, b.damage, b.weapon, false, incoming(d));
         impact(g, b, b);
         return remove(b);
       }
       if (!h.wall) return;
       const n = { x: h.wall.nx, y: h.wall.ny, z: h.wall.nz };
       Object.assign(b, along(b, n, 0.045));
-      impact(g, b, b, h.wall);
+      impact(g, h.point, b, h.wall);
       if (b.kind === 'bio' || (b.kind === 'beacon' && n.y > 0.35)) {
         if (n.y > 0.9)
           b.lift = g.map.lifts.find(
@@ -468,7 +533,7 @@
       if (r > 4.4 || (q.x - p.x) * d.x + (q.y - p.y) * d.y + (q.z - p.z) * d.z < r * 0.5 || !g.clear(p, q))
         continue;
       impulse(b, norm(d.x, d.y + 0.32, d.z), 17);
-      g.hurt(b, a, 26, 0, false);
+      g.hurt(b, a, 26, 0, false, toward(b, p));
     }
     g.fx('boom', along(p, d, 0.6), { color: weapons[0].color, weapon: 0, radius: 2.5 });
   }
@@ -530,7 +595,14 @@
       case 0: {
         if (alt) repel(g, a, p, d);
         const hit = alt ? g.trace(p, d, 2.25) : beam(g, a, p, d, 2.5, 46 + charge * 108, 0.23, 11 + charge * 17);
-        if (hit && d.y < -0.4) impulse(a, d, alt ? -11.8 : -8.5 - charge * 8.5);
+        if (hit && d.y < -0.4 && hit.ny > 0.35) {
+          impulse(a, d, alt ? -11.8 : -8.5 - charge * 8.5);
+          if (!alt && charge > 0.38) {
+            // Beim Absprung bleibt ein Teil des Sprungimpulses zusätzlich zum Kolbenschlag erhalten.
+            a.vy = Math.min(a.vy, 20.5);
+            g.fx('boom', hit, { color: w.color, weapon: 0, radius: 1.5 + charge, hammer: true });
+          }
+        }
         cool = alt ? 0.42 : 0.5;
         break;
       }
@@ -558,11 +630,14 @@
         else beam(g, a, p, d, 200, g.mode === 'insta' ? 1200 : 45, 0.025);
         cool = g.mode === 'insta' ? 0.86 : alt ? 0.36 : 0.5;
         break;
-      case 5:
-        if (alt) beam(g, a, p, d, 17, 9, 0.095);
-        else launch(g, a, p, jitter(0.023), 'plasma', 47, 19, 0.13, 3);
+      case 5: {
+        const power = 1 + 0.5 * a.links;
+        if (alt) beam(g, a, p, d, 17, 9 * power, 0.095);
+        else launch(g, a, p, jitter(0.023), 'plasma', 47, 19 * power, 0.13, 3,
+          { links: a.links, color: a.links ? 0xffdf73 : w.color });
         cool = alt ? 0.063 : 0.117;
         break;
+      }
       case 6:
         launch(
           g,
@@ -642,6 +717,10 @@
     if (a.beacon) remove(a.beacon);
     Object.assign(a, {
       kick: 0,
+      links: 0,
+      linking: false,
+      receiver: null,
+      linkUntil: 0,
       charge: 0,
       spin: 0,
       zoom: 1,
@@ -688,6 +767,8 @@
     const id = a.weapon,
       w = weapons[id];
     const dry = w.max && a.ammo[id] <= 0 && g.mode !== 'insta';
+    if (a.receiver && (!alt || dry || id !== 5)) connect(g, a, null);
+    if (a.links) updateLinks(g, a);
     if (id === 10) {
       if (secondary) {
         a.holdingZoom = a.zoom === 1;

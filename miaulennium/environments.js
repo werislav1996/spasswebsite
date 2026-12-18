@@ -54,7 +54,19 @@
             fill('#23252b', x, y + 125, 128, 3);
             fill('#131a2615', x + 120, y + 1, 6, 126);
             fill('#131a2618', x, y + 118, 126, 8);
-            fill('#0000000b', x + 7, y + 7, 112, 110);
+            // Abgestufter, gebürsteter Blechfalz. Deck und Wand behalten
+            // denselben Kachelmassstab und den Farbton der jeweiligen Arena.
+            const polish = g.createLinearGradient(x, y, x + 94, y + 128);
+            polish.addColorStop(0, '#26344c27');
+            polish.addColorStop(0.26, '#deeeff21');
+            polish.addColorStop(0.65, '#2937471b');
+            polish.addColorStop(0.96, '#080e1b36');
+            fill(polish, x + 4, y + 4, 119, 118);
+            for (const k of S) {
+              const sx = x + (k === 1 ? 97 : 18);
+              line('#171f344d', sx, y + 8, sx + 11, y + 8, 3);
+              line('#ffedcf6b', sx, y + 10, sx + 11, y + 10, 1);
+            }
             for (const a of S) for (const b of S) rivet(x + 64 + a * 53, y + 64 + b * 53);
             if (type === 'deck') {
               for (const k of S)
@@ -66,10 +78,36 @@
                   line('#ffffff59', x + 22 + i * 10, y + 41 + j * 10, x + 27 + i * 10, y + 46 + j * 10, 2);
                 }
             } else {
-              fill('#161b2544', x + 21, y + 17, 86, 86);
-              fill('#e0e0df', x + 23, y + 20, 84, 83);
-              for (let j = 0; j < 6; j++) fill('#31333b', x + 30 + j * 6, y + 27, 3, 13);
-              line('#191c2488', x + 30, y + 86, x + 100, y + 86, 1.2);
+              const edge = (dx, dy, col, w) => {
+                g.beginPath();
+                for (const [a, b] of [
+                  [21, 31],
+                  [34, 17],
+                  [94, 17],
+                  [107, 30],
+                  [107, 93],
+                  [94, 106],
+                  [33, 106],
+                  [21, 94],
+                ])
+                  g.lineTo(x + a + dx, y + b + dy);
+                g.closePath();
+                g.strokeStyle = col;
+                g.lineWidth = w;
+                g.stroke();
+              };
+              edge(0, 2, '#e5f2ff', 3);
+              edge(0, 0, '#333c4c', 2);
+              edge(0, -2, '#0e1c352f', 3);
+              for (let j = 0; j < 6; j++) {
+                fill('#f0ede2', x + 33 + j * 6, y + 30, 4, 14);
+                fill('#373e4b', x + 33 + j * 6, y + 29, 4, 13);
+                fill('#777f87', x + 33 + j * 6, y + 33, 4, 3);
+              }
+              line('#191c2488', x + 28, y + 86, x + 99, y + 86, 1.2);
+              line('#fff3d6', x + 28, y + 88, x + 99, y + 88, 1);
+              fill('#656768', x + 69, y + 92, 24, 6);
+              fill('#efb961', x + 70, y + 93, 11, 3);
             }
           }
       } else if (type === 'stone') {
@@ -232,20 +270,20 @@
   }
   // Weltgeometrie ausschliesslich beim Arenenwechsel erzeugen. Die Dreiecke mit
   // gleichem Material werden in einem gemeinsamen indizierten Puffer gezeichnet.
-  function batches(root, materials) {
+  function batches(root, materials, lean) {
     const data = new Map(),
       cube = new T.BoxGeometry(1, 1, 1),
-      pole = new T.CylinderGeometry(0.5, 0.5, 1, 12),
-      ball = new T.SphereGeometry(0.5, 14, 10),
+      pole = new T.CylinderGeometry(0.5, 0.5, 1, lean ? 8 : 12),
+      ball = new T.SphereGeometry(0.5, lean ? 10 : 14, lean ? 7 : 10),
       needle = new T.CylinderGeometry(0.1, 0.5, 1, 7),
       rock = new T.DodecahedronGeometry(0.5),
-      hoop = new T.TorusGeometry(0.5, 0.04, 6, 32);
+      hoop = new T.TorusGeometry(0.5, 0.04, lean ? 4 : 6, lean ? 24 : 32);
     const obj = new T.Object3D(),
       v = new T.Vector3(),
       n = new T.Vector3(),
       norm = new T.Matrix3(),
       col = new T.Color();
-    function add(geo, color, x, y, z, w, h, d, style = 'mat', rx = 0, ry = 0, rz = 0) {
+    function add(geo, color, x, y, z, w, h, d, style = 'mat', rx = 0, ry = 0, rz = 0, lightTop) {
       if (!data.has(style)) data.set(style, { position: [], normal: [], color: [], uv: [], index: [] });
       const out = data.get(style),
         offset = out.position.length / 3;
@@ -264,14 +302,15 @@
         n.fromBufferAttribute(normal, j).applyNormalMatrix(norm);
         out.position.push(v.x, v.y, v.z);
         out.normal.push(n.x, n.y, n.z);
-        out.color.push(col.r, col.g, col.b);
+        if (lightTop && n.y > 0.95) lightTop(v, col, out.color);
+        else out.color.push(col.r, col.g, col.b);
         const u = uv.getX(j),
           b = uv.getY(j);
         let tw = w,
           th = h;
-        if (geo === cube) {
-          if (j < 8) tw = d;
-          if (j >= 8 && j < 16) th = d;
+        if (geo.type === 'BoxGeometry') {
+          if (Math.abs(normal.getX(j)) > 0.8) tw = d;
+          if (Math.abs(normal.getY(j)) > 0.8) th = d;
         }
         out.uv.push(repeat ? (u * tw) / tile : u, repeat ? (b * th) / tile : b);
       }
@@ -303,7 +342,8 @@
     }
     return { box, tube, orb, cone, crag, ring, beam, add, flush };
   }
-  M.environment = function (scene, map) {
+  M.environment = function (scene, map, settings = {}) {
+    const lean = (settings.detail ?? (matchMedia('(pointer:coarse)').matches ? 0 : 1)) === 0;
     const { id } = map,
       p = palettes[id],
       rand = generator(311 + id),
@@ -315,12 +355,12 @@
       iron = 0x2f343e,
       stone = id === 5 || id === 7,
       indoors = id === 1 || id === 2 || id === 6;
-    const light = new T.DirectionalLight(sun, id === 4 ? 1.65 : indoors ? 1.4 : 2);
+    const light = new T.DirectionalLight(sun, id === 4 ? 1.65 : indoors ? 1.66 : 2.14);
     light.position.set(23, 31, -14);
     const fill = new T.HemisphereLight(
-      ambient,
-      [0xa582aa, 0x995345, 0xff6932, 0xb44aac, 0x9ab6c3, 0x939069, 0x4d6da5, 0xe0905e][id],
-      1.65,
+      new T.Color(ambient).lerp(new T.Color(0xa4ccff), stone ? 0.07 : 0.16),
+      [0x766d9b, 0x825066, 0xcf5b35, 0x9c4f9e, 0x92abbd, 0x86765a, 0x406898, 0xcb8254][id],
+      1.58,
     );
     scene.add(light, fill);
     scene.background = new T.Color(p[0]);
@@ -364,18 +404,33 @@
           });
         if (key === 'water')
           Object.assign(info, { transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide });
-        const Type = ['lit', 'haze', 'rose', 'windows'].includes(key) ? T.MeshBasicMaterial : T.MeshLambertMaterial;
+        const metalPanel = key === 'plates' || key === 'deck' || key === 'grid';
+        if (metalPanel) {
+          // Nur die Metallflächen bekommen gerichtete Glanzkanten. Der
+          // vorhandene Höhenverlauf der Textur liefert das Relief ohne Nachladen.
+          const specular = key === 'grid' ? 0x2a3441 : key === 'deck' ? 0x27374a : 0x536275;
+          Object.assign(info, { shininess: key === 'deck' ? 32 : 21, specular });
+          if (!lean && !stone) {
+            info.bumpMap = info.map;
+            info.bumpScale = key === 'plates' ? 0.034 : 0.017;
+          }
+        }
+        const Type = ['lit', 'haze', 'rose', 'windows'].includes(key)
+          ? T.MeshBasicMaterial
+          : metalPanel
+            ? T.MeshPhongMaterial
+            : T.MeshLambertMaterial;
         mats.set(key, new Type(info));
       }
       return mats.get(key);
     };
-    const batch = batches(scene, material),
+    const batch = batches(scene, material, lean),
       { box, tube, orb, ring, cone, crag, beam } = batch;
     function dynamic(x, y, z, draw, animate) {
       const o = new T.Group();
       o.position.set(x, y, z);
       scene.add(o);
-      const a = batches(o, material);
+      const a = batches(o, material, lean);
       draw(a);
       a.flush();
       frames.push((t) => animate(o, t));
@@ -453,6 +508,89 @@
         );
       }
     }
+    // Der Schatten der Aufbauten und der farbige Lichtschein werden einmalig
+    // auf den Boden gerechnet. Keine Schattenkamera und kein zusätzlicher Renderpass.
+    const floorMeshes = new Map();
+    const indirect = [0x3aeaff, 0xee5836, 0xff4a0d, 0xf328fb, 0x83cfff, 0x61d6ad, 0x25d5ff, 0xffb85d];
+    const rim = new T.Color(indirect[id]),
+      cool = new T.Color(id === 1 ? 0x437dff : 0x24dafa);
+    function floor(tint, key, x, y, z, w, h, d) {
+      const top = y + h / 2;
+      const obstacles = map.boxes.filter(
+        (b) =>
+          b.y + b.h / 2 > top + 0.25 &&
+          b.y - b.h / 2 < top + 4 &&
+          Math.abs(x - b.x) < (w + b.w) / 2 + 6 &&
+          Math.abs(z - b.z) < (d + b.d) / 2 + 6,
+      );
+      const step = lean ? 2.15 : 1.05,
+        u = Math.min(74, Math.ceil(w / step)),
+        v = Math.min(48, Math.ceil(d / step));
+      const keyGeo = u + '/' + v;
+      if (!floorMeshes.has(keyGeo)) floorMeshes.set(keyGeo, new T.BoxGeometry(1, 1, 1, u, 1, v));
+      batch.add(floorMeshes.get(keyGeo), tint, x, y, z, w, h, d, key, 0, 0, 0, (p, c, out) => {
+        let ao = 1;
+        for (const b of obstacles) {
+          const cast = Math.min(3.4, (b.y + b.h / 2 - top) * 0.46);
+          const dx = Math.max(0, Math.abs(p.x - b.x + cast * 0.66) - b.w / 2 - cast * 0.66);
+          const dz = Math.max(0, Math.abs(p.z - b.z - cast * 0.36) - b.d / 2 - cast * 0.36);
+          ao = Math.min(ao, 0.46 + 0.54 * Math.min(1, (dx * dx + dz * dz) * 0.45));
+        }
+        const edge = Math.min(w / 2 - Math.abs(p.x - x), d / 2 - Math.abs(p.z - z));
+        let light = (id === 2 ? 0.61 : 0.09) / (1 + edge * edge * 1.6);
+        let hue = rim;
+        if (id === 1 || id === 3) {
+          const q = p.x + (id === 1 ? 0 : Math.sin(p.z * 0.64) * 0.25);
+          const band = Math.round(q / 10);
+          hue = band % 2 ? rim : cool;
+          const dist = q - 10 * band;
+          light += (id === 1 ? 0.65 : 0.56) / (1 + dist * dist * (id === 1 ? 0.22 : 0.95));
+        } else if (id === 6) light += 0.6 / (1 + 0.17 * (Math.hypot(p.x, p.z) - 4) ** 2);
+        out.push((c.r + light * hue.r) * ao, (c.g + light * hue.g) * ao, (c.b + light * hue.b) * ao);
+      });
+    }
+    // Lichtkegel mit weichen Rändern und einzelnen Lichtbändern.
+    function shaft(tint, x, y, z, tx, ty, tz, width) {
+      if (!mats.has('sunbeam')) {
+        const tex = texture((g, n) => {
+          for (let i = 0; i < n; i++) {
+            const u = i / n;
+            const alpha =
+              Math.sin(PI * u) ** 2 * (0.35 + 0.45 * Math.pow(Math.sin(u * 21), 4) + 0.19 * Math.sin(u * 49));
+            const grad = g.createLinearGradient(0, 0, 0, n);
+            for (const [v, a] of [
+              [0, 0.2],
+              [0.08, 1],
+              [0.34, 0.74],
+              [1, 0],
+            ])
+              grad.addColorStop(v, 'rgba(255,255,255,' + alpha * a + ')');
+            g.fillStyle = grad;
+            g.fillRect(i, 0, 1, n);
+          }
+        }, 128);
+        mats.set(
+          'sunbeam',
+          new T.MeshBasicMaterial({
+            map: tex,
+            vertexColors: true,
+            side: T.DoubleSide,
+            depthWrite: false,
+            transparent: true,
+            opacity: 0.31,
+            blending: T.AdditiveBlending,
+          }),
+        );
+      }
+      const g = new T.PlaneGeometry(1, 1),
+        pos = g.attributes.position;
+      for (let i = 0; i < 4; i++) {
+        const high = i < 2,
+          side = i % 2 ? 1 : -1;
+        pos.setXYZ(i, (high ? x : tx) + side * width * (high ? 0.46 : 0.87), high ? y : ty, high ? z : tz);
+      }
+      batch.add(g, tint, 0, 0, 0, 1, 1, 1, 'sunbeam');
+    }
     function deck({ x, y, z, w, h, d, style: k, team }) {
       if (k === 'support') return;
       const top = y + h / 2,
@@ -501,12 +639,27 @@
                         ? 'plates'
                         : 'deck';
       if (k === 'ice') crag(0x9bd1ee, x, y, z, w * 1.31, h * 1.34, d * 1.22, 'mat', 0, 0.52);
+      else if (w > 2 && d > 2 && !['towers', 'glass', 'pillar', 'column', 'rock'].includes(k))
+        floor(tint, key, x, y, z, w, h, d);
       else box(tint, x, y, z, w, h, d, key);
       if (k === 'towers') box(metal, x, top - 0.09, z, w + 0.01, 0.2, d + 0.01, 'deck');
       if (['wall', 'back', 'gate', 'screen', 'vent', 'apse'].includes(k)) {
         for (const j of S) {
-          box(dark, x + (j * (w - 0.15)) / 2, y, z, 0.2, h, d + 0.05);
-          box(dark, x, y, z + (j * (d - 0.15)) / 2, w + 0.05, h, 0.2);
+          // Sichtbare Füllungen zwischen den Eckprofilen.
+          for (const sign of S) {
+            box(
+              dark,
+              x + (j * (w - 0.27)) / 2,
+              y,
+              z + (sign * (d - 0.27)) / 2,
+              0.37,
+              h,
+              0.37,
+              rock ? 'stone' : 'plates',
+            );
+            if (h > 1.8 && k !== 'apse')
+              box(tc, x + (j * (w - 0.25)) / 2, top - 0.92, z + (sign * (d - 0.25)) / 2, 0.38, 0.48, 0.38, 'lit');
+          }
         }
         for (const yy of [bottom + 0.15, top - 0.28]) box(dark, x, yy, z, w + 0.13, 0.25, d + 0.13);
         if (k !== 'apse') {
@@ -517,6 +670,74 @@
               box(iron, x, y, z + s * d * 0.34, w + 0.09, h * 0.87, 0.16, 'plates');
             }
             box(0xffffff, x, bottom + 0.48, z, w + 0.1, 0.32, d + 0.1, 'hazard');
+            box(iron, x, bottom + 0.28, z, w + 0.12, 0.074, d + 0.12);
+            for (const s of S) {
+              box(0xa5b8c8, x + s * w * 0.34, top - 0.61, z, 0.22, 0.27, d + 0.126);
+              box(0xdeae62, x + s * w * 0.34, bottom + 0.7, z, 0.22, 0.11, d + 0.124);
+            }
+          }
+          // Die Sichtflächen der beiden Basen bekommen abgestufte Portalprofile.
+          // Alle Verkleidungen sitzen in oder unmittelbar auf der Kollisionswand.
+          if (k === 'gate' || k === 'back') {
+            const dir = -Math.sign(x),
+              face = x + dir * (w / 2 + 0.041),
+              offset = k === 'gate' ? 2.84 : 6.51;
+            const antique = stone || id === 1,
+              tone = antique ? 0xc69052 : 0x849cb1,
+              faceMat = antique ? 'stone' : 'plates';
+            for (const j of S) {
+              const a = z + offset * j;
+              tube(tone, face, y, a, 0.31, h, 0.43, faceMat);
+              for (const high of [bottom + 0.35, top - 0.67]) tube(dark, face, high, a, 0.4, 0.58, 0.63, faceMat);
+              if (antique) {
+                for (let i = 0; i < 3; i++) tube(tone, face, top - 0.82 - i * 0.23, a, 0.44, 0.11, 0.74 - i * 0.06);
+                let prev = [face, top - 0.61, z];
+                for (let i = 1; i <= 8; i++) {
+                  const q = (PI * i) / 16;
+                  const pt = [face, top - 0.61 - h * 0.33 * (1 - Math.cos(q)), z + j * offset * Math.sin(q)];
+                  beam(i % 2 ? metal : tone, prev, pt, 0.27, faceMat);
+                  prev = pt;
+                }
+              } else {
+                box(tc, face + dir * 0.12, y, a, 0.096, h * 0.54, 0.16, 'lit');
+                beam(tone, [face, top - h * 0.37, a], [face, top - 0.65, a - j * 1.19], 0.26, 'plates');
+                for (let i = 0; i < 3; i++)
+                  box(
+                    i === 1 ? tc : metal,
+                    face + dir * 0.049,
+                    top - 0.98 - i * 0.2,
+                    a - j * 1.71,
+                    0.11,
+                    0.087,
+                    0.81,
+                    i === 1 ? 'lit' : 'plates',
+                  );
+              }
+              if (k === 'back') {
+                box(tone, face, y, z + j * 3.38, 0.11, h - 0.83, 0.21, faceMat);
+                box(tc, face + dir * 0.058, y, z + j * 3.38, 0.08, h * 0.56, 0.067, 'lit');
+                for (let n = 0; n < 6; n++)
+                  box(
+                    antique ? tone : iron,
+                    face,
+                    bottom + 0.63 + n * 0.26,
+                    z + j * 4.91,
+                    0.18,
+                    0.14,
+                    1.88,
+                    faceMat,
+                    0.0,
+                    0.0,
+                    dir * 0.34,
+                  );
+              }
+            }
+            if (k === 'gate') {
+              const cy = top - h * 0.26;
+              box(dark, face + dir * 0.016, cy, z, 0.162, 0.94, 0.94, 'mat', PI / 4);
+              box(tc, face + dir * 0.098, cy, z, 0.071, 0.69, 0.69, 'lit', PI / 4);
+              box(iron, face + dir * 0.142, cy, z, 0.073, 0.37, 0.37, 'mat', PI / 4);
+            }
           }
           if (k === 'gate') {
             for (const j of S) box(tc, x + j * (w / 2 + 0.04), bottom + 1.7, z, 0.09, 2.2, d * 0.66, 'plates');
@@ -692,6 +913,7 @@
     // Partikel bleiben im Spielfeld. Eine Position pro Flocke/Funken,
     // ein gemeinsamer Zeichenaufruf für den ganzen Schwarm.
     function drift(count, color, size, x, y, z, w, h, d, speed, wind = 0) {
+      if (lean) count = Math.ceil(count * 0.4);
       const a = new Float32Array(count * 3);
       for (let i = 0; i < a.length; i++) a[i] = rand();
       const g = new T.BufferGeometry(),
@@ -706,7 +928,8 @@
       frames.push((t) => {
         for (let i = 0; i < count; i++) {
           const height = a[3 * i + 1] + (t * speed) / h;
-          const offset = a[3 * i] + (t * wind) / w;
+          const gust = id === 4 ? 1.8 * Math.sin(2 * t + a[3 * i + 2] * 4) + 0.6 * Math.sin(3 * t + height * 8) : 0;
+          const offset = a[3 * i] + (t * wind + gust) / w;
           v.setXYZ(
             i,
             x + (offset - Math.floor(offset) - 0.5) * w,
@@ -874,6 +1097,57 @@
           box(dark, x, 2.25, -20.2, 0.58, 5, 0.58);
           box(accent, x, 2.45, -20.2, 0.63, 2.2, 0.63, 'lit');
         }
+        // Habitationsring im freien Orbit. Die Schleppschiffe fliegen ausserhalb
+        // der Plattformen in einer geneigten Umlaufbahn.
+        dynamic(
+          43,
+          11,
+          -46,
+          ({ tube, ring, beam, box }) => {
+            for (const r of [34, 40]) ring(0x758299, 0, 0, 0, r, r, 31, 'plates');
+            for (const j of S) {
+              ring(0x89deff, 0, 0, j * 1.3, 39, 39, 2, 'lit');
+              tube(iron, 0, 0, j * 3.6, 7, 3, 7, 'plates', PI / 2);
+              tube(0xffac5b, 0, 0, j * 5.2, 4.3, 0.34, 4.3, 'lit', PI / 2);
+            }
+            for (let i = 0; i < 32; i++) {
+              const a = (i * TAU) / 32,
+                x = Math.cos(a),
+                y = Math.sin(a);
+              if (i % 4 === 0)
+                for (const j of S) beam(iron, [x * 2, y * 2, j * 4], [x * 17, y * 17, 0], 0.67, 'plates');
+              box(i % 4 ? metal : 0xca9253, x * 18.7, y * 18.7, 0, 3.9, 3.2, 3, 'plates', 0, 0, a);
+              box(i % 4 ? 0xafffff : 0xffbd55, x * 18.7, y * 18.7, 1.54, 1.8, 2, 0.1, 'lit', 0, 0, a);
+            }
+          },
+          (o, t) => o.rotation.set(0.12, 0.24, t * 0.027),
+        );
+        for (let i = 0; i < (lean ? 1 : 3); i++) {
+          dynamic(
+            0,
+            0,
+            0,
+            ({ orb, box, cone, tube, beam }) => {
+              orb(0xbac5ce, 0, 0, 0, 10, 2.9, 3.5, 'plates');
+              orb(0x47accb, 2.1, 0.84, 0, 4.3, 1.72, 2.8, 'lit');
+              box(0xb45c2e, -1, 1.27, 0, 4, 0.7, 1.3);
+              for (const j of S) {
+                beam(metal, [1, 0, j], [-3, -0.2, 5 * j], 1.1, 'plates');
+                box(iron, -2.4, -0.3, j * 3.8, 4, 0.6, 3.3);
+                tube(0x718599, -3, 0, j * 4.3, 1.56, 5.2, 1.56, 'plates', 0, 0, PI / 2);
+                tube(0xa5faff, -5.65, 0, j * 4.3, 1.26, 0.44, 1.26, 'lit', 0, 0, PI / 2);
+                cone(0x57c9ff, -9, 0, j * 4.3, 1.22, 6.4, 1.22, 'haze', 0, 0, PI / 2);
+                cone(0xbcfaff, -7.1, 0, j * 4.3, 0.63, 2.8, 0.63, 'lit', 0, 0, PI / 2);
+                box(j > 0 ? 0x4bffcf : 0xff6856, -4, 0.1, j * 5.4, 0.32, 0.24, 0.24, 'lit');
+              }
+            },
+            (o, t) => {
+              const a = t * 0.16 + (i * TAU) / 3 - 0.19;
+              o.position.set(Math.sin(a) * 72, 8 + Math.sin(a * 2) * 6, -Math.cos(a) * 41);
+              o.rotation.set(0.28, -Math.atan2(41 * Math.sin(a), 72 * Math.cos(a)), 0.14 * Math.cos(a * 2), 'YXZ');
+            },
+          );
+        }
         break;
       }
       case 1: {
@@ -906,7 +1180,11 @@
             for (const yy of [7, 12, 17]) box(gold, x, yy, z - s * 0.48, 7, 0.19, 0.29);
             ring(gold, x, 16.5, z - s * 0.63, 4.5, 4.5, 1);
             box(j % 2 ? 0xdb5061 : 0x5ba8ff, x, 12, z - s * 0.55, 6.4, 13, 0.78, 'haze');
-            beam(j % 2 ? 0xff6c4e : 0x5b7aff, [x, 16, z], [x + j * 0.5, 1, 0], 2.8, 'haze');
+            shaft(j % 2 ? 0xffac69 : 0x89baff, x, 16, z - s * 0.52, x + j * 0.5, -2, -s * 4, 6.6);
+            for (const side of S) {
+              beam(gold, [x + side * 1.83, 17, z - s * 0.61], [x, 18.86, z - s * 0.61], 0.16);
+              beam(gold, [x, 14.35, z - s * 0.61], [x + side * 1.83, 17, z - s * 0.61], 0.13);
+            }
           }
           for (const y of [0, 1, 2]) piping(0, -3 + y * 0.87, s * 19.72, 67, 0.36, 'x', y === 1 ? gold : dark);
           for (let n = -4; n <= 4; n++) {
@@ -942,6 +1220,39 @@
         ring(0xffc572, 0, 9.6, 0, 7, 7, 2, 'lit', PI / 2);
         radiance(0xffae55, 0, 9, 0, 8);
         drift(540, 0xffe5a7, 0.045, 0, 0.1, 0, 48, 17, 29, -0.47, 0.34);
+        // Die Wachen stehen erhöht in den Nischen der äusseren Fensterwand.
+        for (const s of S)
+          for (const x of [-25, -15, -5, 5, 15, 25]) {
+            const z = 18.71 * s,
+              bronze = 0x98754e,
+              patina = 0x49716d;
+            box(dark, x, 3.55, z, 2.55, 7.1, 1.78, 'stone');
+            for (const y of [6.4, 7.04]) box(gold, x, y, z, 2.98, 0.29, 2.1);
+            cone(patina, x, 9.62, z, 2.5, 4.95, 1.7);
+            crag(bronze, x, 11.38, z, 2.23, 2.96, 1.63);
+            ring(gold, x, 12.93, z + s * 0.47, 2.88, 2.88, 1);
+            crag(patina, x, 12.97, z, 1.68, 1.94, 1.74);
+            crag(iron, x, 12.9, z - s * 0.31, 1.5, 1.45, 1.51);
+            for (const j of S) {
+              cone(bronze, x + j * 0.59, 13.74, z, 0.73, 1.01, 0.83, 'mat', 0, 0, -j * 0.32);
+              box(0xffd175, x + j * 0.29, 12.98, z - s * 1.01, 0.36, 0.095, 0.09, 'lit', 0, 0, j * 0.19);
+              crag(gold, x + j * 0.97, 11.98, z, 1.1, 0.89, 1.53);
+              beam(patina, [x + j, 11.68, z], [x + j * 1.02, 10.45, z - s * 0.61], 0.62);
+              beam(bronze, [x + j * 1.02, 10.45, z - s * 0.61], [x + j * 0.21, 10.94, z - s * 1.15], 0.47);
+              if (!lean)
+                for (let k = 0; k < 4; k++)
+                  beam(
+                    gold,
+                    [x + j * 0.45, 10.42, z - s * 0.54],
+                    [x + j * (0.52 + k * 0.2), 7.22, z - s * 0.77],
+                    0.066,
+                  );
+            }
+            box(gold, x, 10.52, z - s * 1.23, 1.78, 0.22, 0.24);
+            box(bronze, x, 11.12, z - s * 1.23, 0.18, 1.13, 0.2);
+            cone(0xd4d9cb, x, 9.04, z - s * 1.23, 0.49, 2.88, 0.22, 'mat', PI);
+            box(0xffbb66, x, 9.56, z - s * 1.36, 0.056, 1.79, 0.07, 'lit');
+          }
         break;
       }
       case 2: {
@@ -1016,6 +1327,75 @@
           sign(s * 37.5, 10, 0, s < 0 ? 'F-01' : 'F-02', 9, PI / 2, '#301b1a', '#ffbc4b');
         }
         box(iron, 0, 22, 0, 82, 1, 51, 'plates');
+        // Zähne, Naben und Speichen drehen gemeinsam. Die Pressen schleudern
+        // bei jedem unteren Totpunkt einen Kranz ballistischer Funken aus.
+        for (const s of S) {
+          const x = s * 10,
+            z = -s * 21.1;
+          dynamic(
+            x,
+            10.7,
+            z,
+            ({ ring, box, tube, beam }) => {
+              ring(0xb67639, 0, 0, 0, 11.4, 11.4, 15, 'plates');
+              ring(0xff8a27, 0, 0, 0, 10.3, 10.3, 2, 'lit');
+              tube(iron, 0, 0, 0, 3.9, 2.2, 3.9, 'plates', PI / 2);
+              tube(0xff9044, 0, 0, 0, 2.1, 2.4, 2.1, 'lit', PI / 2);
+              for (let j = 0; j < 24; j++) {
+                const a = (TAU * j) / 24,
+                  u = Math.cos(a),
+                  v = Math.sin(a);
+                box(0xa57f57, 6.28 * u, 6.28 * v, 0, 1.07, 0.85, 1.39, 'plates', 0, 0, a);
+                if (j % 3 === 0) beam(metal, [1.7 * u, 1.7 * v, 0], [5.65 * u, 5.65 * v, 0], 0.91, 'plates');
+              }
+            },
+            (o, t) => (o.rotation.z = (s * t * 1.85) / 4),
+          );
+        }
+        const hot = new T.BufferGeometry(),
+          amount = lean ? 24 : 75;
+        const sparks = Array.from({ length: amount * 4 }, (_, i) => {
+          const a = rand() * TAU;
+          return {
+            s: i % 2 ? 1 : -1,
+            z: i % 4 < 2 ? -8 : 8,
+            u: Math.cos(a),
+            v: Math.sin(a),
+            flight: rand() * 4 + 4,
+            power: rand() * 5 + 2,
+            delay: rand() * 0.21,
+          };
+        });
+        const pos = new T.BufferAttribute(new Float32Array(6 * sparks.length), 3);
+        hot.setAttribute('position', pos);
+        const shower = new T.LineSegments(
+          hot,
+          new T.LineBasicMaterial({
+            color: 0xffce61,
+            transparent: true,
+            blending: T.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        shower.frustumCulled = false;
+        scene.add(shower);
+        frames.push((t) => {
+          for (let i = 0; i < sparks.length; i++) {
+            const { s, z, u, v, flight, power, delay } = sparks[i];
+            const phase = ((1.85 * t + s * z + PI / 2 + 2 * TAU) % TAU) / 1.85 - delay;
+            if (phase < 0 || phase > 1.16) {
+              pos.setXYZ(i * 2, 0, -5, 0);
+              pos.setXYZ(i * 2 + 1, 0, -5, 0);
+              continue;
+            }
+            for (let j = 0; j < 2; j++) {
+              const a = phase + j * 0.047,
+                d = 2.38 + power * a;
+              pos.setXYZ(i * 2 + j, 11 * s + u * d, -0.71 + flight * a - 9 * a * a, z + v * d);
+            }
+          }
+          pos.needsUpdate = true;
+        });
         break;
       }
       case 3: {
@@ -1078,7 +1458,7 @@
           lamp(col, 3 * s, 3, 5 * s, 78, 17);
           radiance(col, x, 7, 4 * s, 10, 5);
         }
-        for (let k = 0; k < 9; k++) {
+        for (let k = 0; k < (lean ? 5 : 9); k++) {
           const s = k % 2 ? 1 : -1;
           dynamic(
             0,
@@ -1091,6 +1471,8 @@
                 box(0xff3873, -1.8, 0, 0.52 * j, 0.5, 0.17, 0.32, 'lit');
                 box(0xa7f7ff, 1.8, 0.05, 0.52 * j, 0.5, 0.15, 0.32, 'lit');
                 box(iron, -0.5, -0.17, j * 0.78, 1.6, 0.33, 0.66);
+                box(0xff3286, -3.75, 0.015, j * 0.52, 3.7, 0.067, 0.105, 'lit');
+                box(0x62d7ff, 0.06, -0.16, j * 0.94, 3.3, 0.094, 0.19, 'lit');
               }
             },
             (o, t) => {
@@ -1104,7 +1486,7 @@
           );
         }
         drift(2800, 0x91b9ff, 0.055, 0, -8, 0, 79, 29, 47, -22, 2.8);
-        const streaks = new Float32Array(1400 * 6);
+        const streaks = new Float32Array((lean ? 500 : 1750) * 6);
         for (let i = 0; i < streaks.length; i += 6) {
           streaks[i] = rand() * 84 - 42;
           streaks[i + 1] = rand() * 36 - 10;
@@ -1113,7 +1495,8 @@
           streaks[i + 4] = streaks[i + 1] - 0.63;
           streaks[i + 5] = streaks[i + 2];
         }
-        const lines = new T.BufferGeometry();
+        const lines = new T.BufferGeometry(),
+          rainStart = streaks.slice();
         lines.setAttribute('position', new T.BufferAttribute(streaks, 3));
         const shower = new T.LineSegments(
           lines,
@@ -1121,9 +1504,62 @@
         );
         scene.add(shower);
         frames.push((t) => {
-          shower.position.y = -((t * 18) % 12);
-          shower.position.x = (t * 2.58) % 1.72;
+          for (let i = 0; i < streaks.length; i += 6) {
+            const drop = (t * (18 + rainStart[i + 2] * 0.12) + 26 - rainStart[i + 1]) % 36;
+            streaks[i + 1] = 26 - drop;
+            streaks[i + 4] = 25.31 - drop;
+            streaks[i] = rainStart[i] + drop * 0.143;
+            streaks[i + 3] = streaks[i] + 0.1;
+          }
+          lines.attributes.position.needsUpdate = true;
         });
+        // Ein durchgehendes Laufband und je ein leuchtendes, geprägtes
+        // Katzenemblem. Beide Fassaden teilen dieselbe animierte Textur.
+        const ticker = texture(
+          (g, n) => {
+            g.fillStyle = '#0c1430';
+            g.fillRect(0, 0, n, 64);
+            g.fillStyle = '#d5ffff';
+            g.font = 'italic 900 35px Arial';
+            g.fillText('NOVA  ✦  NEKO  EXPRESS', 12, 45, n - 24);
+            g.fillStyle = '#19214580';
+            for (let i = 0; i < 64; i += 4) g.fillRect(0, i, n, 1);
+          },
+          512,
+          64,
+        );
+        ticker.wrapS = T.RepeatWrapping;
+        ticker.repeat.x = 1.45;
+        mats.set('ticker', new T.MeshBasicMaterial({ map: ticker, vertexColors: true }));
+        frames.push((t) => (ticker.offset.x = (t * 0.115) % 1));
+        for (const s of S) {
+          const z = 25 * s,
+            x = -s * 16,
+            c = s > 0 ? 0xff44ba : 0x29e5ff;
+          box(dark, x, 10, z, 12.1, 17, 0.81, 'plates');
+          box(c, x, 9.5, z - s * 0.48, 11.85, 11.85, 0.19, 'lit');
+          box(0x160f37, x, 9.5, z - s * 0.61, 11.51, 11.51, 0.18);
+          box(c, x, 17, z - s * 0.49, 22.5, 2.35, 0.46, 'ticker');
+          if (!lean) radiance(c, x, 10, z - s * 1.3, 17, 17);
+          const face = [
+            [-4, 4],
+            [-1.53, 2.65],
+            [1.53, 2.65],
+            [4, 4],
+            [3.78, -1.5],
+            [0, -4],
+            [-3.78, -1.5],
+            [-4, 4],
+          ];
+          const pt = ([u, v]) => [x + u, v + 9.6, z - s * 0.91];
+          for (let i = 1; i < face.length; i++) beam(c, pt(face[i - 1]), pt(face[i]), 0.26, 'lit');
+          for (const j of S) {
+            beam(white, pt([j * 2.43, 0.78]), pt([j * 1.06, -0.03]), 0.36, 'lit');
+            for (let i = 0; i < 2; i++)
+              beam(c, pt([j * 2.62, -0.79 - i * 0.53]), pt([j * 4.88, -0.56 - i * 1.04]), 0.12, 'lit');
+          }
+          box(c, x, 8.6, z - s * 0.94, 0.81, 0.81, 0.21, 'lit', 0, 0, PI / 4);
+        }
         break;
       }
       case 4: {
@@ -1224,6 +1660,92 @@
           lamp(0x9fceff, s * 6, -2.35, -17, 31, 8);
         }
         for (let i = 0; i < 7; i++) box(dark, i * 3 - 9, -0.77, -17, 0.36, 0.61, 7.2);
+        // Eis unter dem Schnee. Die Schichten und Eiszapfen bleiben unter
+        // der jeweiligen Laufkante der Plattform.
+        const glacier = texture((g, n) => {
+          const bg = g.createLinearGradient(0, 0, 0, n);
+          for (const [a, c] of [
+            [0, '#efffff'],
+            [0.08, '#c8f3ff'],
+            [0.34, '#6db9de'],
+            [1, '#245984'],
+          ])
+            bg.addColorStop(a, c);
+          g.fillStyle = bg;
+          g.fillRect(0, 0, n, n);
+          for (let i = 0; i < 38; i++) {
+            const x = rand() * n;
+            g.fillStyle = i % 3 ? '#e0ffff26' : '#162b5e23';
+            g.beginPath();
+            g.moveTo(x, 0);
+            g.lineTo(x + rand() * 51 - 27, rand() * n);
+            g.lineTo(x + rand() * 33, 0);
+            g.fill();
+          }
+          for (let i = 0; i < 16; i++) {
+            const y = rand() * n;
+            g.strokeStyle = '#d5f6ff53';
+            g.beginPath();
+            for (let j = 0; j <= 96; j++)
+              g.lineTo((j * n) / 96, y + 8 * Math.sin((j * TAU) / 96) + 4 * Math.sin((j * 5 * TAU) / 96 + i));
+            g.stroke();
+          }
+        });
+        mats.set('glacier', new T.MeshLambertMaterial({ map: glacier, vertexColors: true }));
+        for (const b of map.boxes)
+          if (b.style === 'snow' && b.h > 2) {
+            const top = b.y + b.h / 2;
+            box(0xcbeaff, b.x, b.y - 0.21, b.z, b.w + 0.033, b.h - 0.42, b.d + 0.033, 'glacier');
+            for (const j of S) {
+              const z = b.z + j * (b.d / 2 + 0.061);
+              for (let i = 0; i < (lean ? 5 : 12); i++) {
+                const x = b.x + (rand() - 0.5) * b.w,
+                  h = 0.53 + rand() * 1.69;
+                cone(
+                  i % 2 ? 0xc8efff : 0x96ccea,
+                  x,
+                  top - 0.22 - h / 2,
+                  z,
+                  0.18 + rand() * 0.49,
+                  h,
+                  0.29,
+                  'mat',
+                  PI,
+                );
+              }
+            }
+          }
+        // Seilbahn am Nordgrat mit durchhängendem Tragseil. Beide Kabinen
+        // folgen derselben Parabel wie die Seile, gegengleich an den Stationen.
+        const track = (x) => 13.9 + x * x * 0.0027;
+        for (const j of S) {
+          const x = 46 * j;
+          for (const side of S) beam(iron, [x, 0, -29 + side * 4], [x, 20, -29 + side * 1.5], 0.61, 'plates');
+          box(0xd75423, x, 20, -29, 5.2, 1, 9);
+          box(0xfff3dc, x, 20.62, -29, 5.45, 0.32, 9.27, 'snow');
+          const z = -29 + j * 2;
+          for (let i = -46; i < 46; i += 4) beam(iron, [i, track(i), z], [i + 4, track(i + 4), z], 0.108);
+          dynamic(
+            0,
+            0,
+            z,
+            ({ box, tube }) => {
+              tube(iron, 0, -0.95, 0, 0.23, 1.9, 0.23);
+              box(0x9e3a16, 0, -1.94, 0, 4.56, 0.48, 3.26);
+              box(0x242f41, 0, -3.3, 0, 4.35, 2.31, 3.13);
+              box(0xee6224, 0, -4.01, 0, 4.59, 1.19, 3.32);
+              box(white, 0, -3.73, 0, 4.64, 0.22, 3.39, 'lit');
+              for (const i of [-2.12, 0, 2.12]) box(0xcc5322, i, -2.86, 0, 0.19, 1.41, 3.26);
+            },
+            (o, t) => {
+              const x = j * 41 * Math.sin(0.14 * t);
+              o.position.set(x, track(x), z);
+              o.rotation.z = 0.033 * Math.sin(t * 1.54);
+            },
+          );
+        }
+        const snowFog = scene.fog;
+        frames.push((t) => (snowFog.density = 0.0145 + 0.0045 * (1 + Math.sin(t * 0.39))));
         break;
       }
       case 5: {
@@ -1289,7 +1811,7 @@
           box(0x87724d, 0, 16, s * 16, 77, 1.5, 10, 'stone');
           for (const j of S) {
             box(0x78674d, 20 * s, 16, j * 6, 24, 1.5, 10, 'stone');
-            beam(0xffec99, [j * 4, 20, s * 4], [j * 4 - 8, 0, s * 4 + 5], 2.55, 'haze');
+            shaft(0xffe8aa, j * 4, 19, s * 4, j * 4 - 8, -2, s * 4 + 7, 6.72);
           }
           lamp(0x31dfcb, s * 7, -2.4, 6, 45, 12);
         }
@@ -1309,12 +1831,80 @@
             crag(0x7c8863, x, -2.3, -18.1, 3.6, 4, 3.1, 'stone');
           }
         }
-        box(0x309f9a, 0, -1.08, 0, 80, 0.14, 43, 'water');
-        for (let i = 0; i < 140; i++) {
-          const x = (rand() - 0.5) * 50,
-            z = (rand() - 0.5) * 38;
-          box(0x85e7dc, x, -0.99, z, 0.33 + rand(), 0.025, 0.033, 'haze');
+        // Die Wasserfläche spiegelt den Himmel und die Silhouette der
+        // Säulenhalle analytisch, ohne eine zweite Kamera zu rendern.
+        const lagoon = new T.Mesh(
+          new T.PlaneGeometry(80, 43),
+          new T.ShaderMaterial({
+            side: T.DoubleSide,
+            transparent: true,
+            depthWrite: false,
+            uniforms: { clock: { value: 0 } },
+            vertexShader: `varying vec3 world;
+          void main(){world=(modelMatrix*vec4(position,1.)).xyz;
+            gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+          }`,
+            fragmentShader: `varying vec3 world;
+          uniform float clock;
+          void main(){
+            vec2 q=world.xz;
+            float a=sin(dot(q,vec2(1.1,3.7))+1.6*clock)+.46*sin(dot(q,vec2(6.1,-4.2))-.87*clock);
+            float b=cos(dot(q,vec2(-2.6,5.4))-.83*clock)+.34*sin(dot(q,vec2(2.5,8.2))+1.89*clock+a);
+            vec3 n=normalize(vec3(.082*a,1.,.09*b));
+            vec3 eye=normalize(cameraPosition-world);
+            vec3 ray=reflect(-eye,n);
+            float fresnel=pow(1.-abs(dot(n,eye)),2.);
+            vec2 travel=(vec2(36.,21.)-sign(ray.xz)*world.xz)/max(vec2(.02),abs(ray.xz));
+            vec3 wall=world+ray*min(travel.x,travel.y);
+            float pillar=1.-smoothstep(1.1,1.5,abs(mod(wall.x+4.,8.)-4.));
+            float arch=smoothstep(10.,11.,wall.y)*(1.-smoothstep(15.,16.,wall.y));
+            vec3 light=mix(vec3(.49,.79,.61),vec3(.09,.24,.16),max(pillar,arch));
+            float sun=pow(max(0.,dot(ray,normalize(vec3(.46,.62,-.63)))),88.);
+            vec3 tint=mix(vec3(.011,.195,.19),vec3(.055,.48,.4),smoothstep(-1.8,1.8,a+b));
+            vec3 col=mix(tint,light,.035+.52*fresnel)+vec3(1.,.96,.62)*sun;
+            gl_FragColor=vec4(col,gl_FrontFacing ? .56+.34*fresnel : .25);
+            #include <colorspace_fragment>
+          }`,
+          }),
+        );
+        lagoon.rotation.x = -PI / 2;
+        lagoon.position.y = -1.01;
+        scene.add(lagoon);
+        frames.push((t) => (lagoon.material.uniforms.clock.value = t));
+        // Gefaltete, gebogene Blätter in Büscheln an den Mauern und im Flachwasser.
+        const leaf = new T.PlaneGeometry(1, 1, 2, 5);
+        const v = leaf.attributes.position;
+        for (let i = 0; i < v.count; i++) {
+          const f = Math.floor(i / 3) / 5,
+            side = (i % 3) - 1;
+          v.setXYZ(i, side * Math.sin(f * PI) * 0.23, Math.sin(f * 2.43) - 0.12 * Math.abs(side), f * 1.28);
         }
+        leaf.computeVertexNormals();
+        mats.set('leaves', new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
+        for (const sign of S)
+          for (let i = 0; i < (lean ? 12 : 26); i++) {
+            const x = (rand() - 0.5) * 63,
+              z = sign * (17.54 + rand() * 2.39),
+              y = i % 2 ? -1.19 : 15.39;
+            for (let j = 0; j < 7; j++) {
+              const a = (j * TAU) / 7 + rand() * 0.59,
+                size = 0.68 + rand() * 1.41;
+              batch.add(
+                leaf,
+                [0x427739, 0x84ac4c, 0x36694a][j % 3],
+                x,
+                y,
+                z,
+                size,
+                size,
+                size,
+                'leaves',
+                (i % 2 ? 0 : PI) + rand() * 0.23,
+                a,
+              );
+            }
+            if (i % 6 === 1) cone(0xff963b, x, y + 1.07, z, 0.47, 1.34, 0.44, 'mat', 0.36);
+          }
         drift(685, 0xf5d273, 0.061, 0, 0.8, 0, 39, 16, 28, 0.34, 0.89);
         break;
       }
@@ -1376,7 +1966,29 @@
           for (let k = -3; k <= 3; k++) box(0x69fbff, 8.5 * j, 0.5, k, 0.11, 0.91, 0.11, 'lit');
           sign(0, 11, j * 30, 'REACTOR   09', 14, 0, '#0b2131', '#67f8ff');
         }
-        const core = new T.Mesh(new T.IcosahedronGeometry(3.38, 2), new T.MeshBasicMaterial({ color: 0x80fbff }));
+        const plasma = new T.ShaderMaterial({
+          uniforms: { phase: { value: 0 } },
+          vertexShader: `varying vec3 p; varying float rim;
+            void main(){
+              p=normalize(position);
+              vec4 v=modelViewMatrix*vec4(position,1.);
+              rim=1.-abs(dot(normalize(normalMatrix*p),normalize(v.xyz)));
+              gl_Position=projectionMatrix*v;
+            }`,
+          fragmentShader: `varying vec3 p; varying float rim; uniform float phase;
+            void main(){
+              vec3 n=normalize(p);
+              float u=sin(11.*n.x+7.*n.z+phase)+.7*sin(17.*n.y-4.*n.z-phase*1.7);
+              float v=sin(n.y*14.+u+phase*1.2)+.54*cos(n.z*12.+n.x*8.-phase);
+              float flare=.08/(.08+abs(v))+.065/(.065+abs(u));
+              vec3 energy=mix(vec3(.009,.09,.52),vec3(.02,.89,1.),.53+.36*sin(u+v));
+              energy+=vec3(.62,.92,.96)*(flare+rim*rim);
+              gl_FragColor=vec4(energy,1.);
+              #include <colorspace_fragment>
+            }`,
+        });
+        const core = new T.Mesh(new T.IcosahedronGeometry(3.38, 3), plasma);
+        frames.push((t) => (plasma.uniforms.phase.value = t));
         core.position.y = 5;
         scene.add(core);
         const cage = new T.Mesh(
@@ -1417,6 +2029,60 @@
             }
             v.needsUpdate = true;
           });
+        }
+        // Der Verdichter über den Magneten läuft mit zwei gegenläufigen
+        // Schaufelkränzen. Jede Stufe braucht nur zwei Zeichenaufrufe.
+        for (const j of S) {
+          const y = 18.52 + j * 0.92,
+            r = 10.1 + j * 1.98;
+          ring(iron, 0, y, 0, 2 * r, 2 * r, 9, 'plates', PI / 2);
+          ring(0x5ee8ff, 0, y - 0.43, 0, 2 * r, 2 * r, 2, 'lit', PI / 2);
+          dynamic(
+            0,
+            y,
+            0,
+            ({ box }) => {
+              for (let i = 0; i < 24; i++) {
+                const a = (TAU * i) / 24;
+                box(
+                  i % 2 ? 0x7492ac : 0x43618c,
+                  Math.sin(a) * (r - 1.4),
+                  0,
+                  Math.cos(a) * (r - 1.4),
+                  1.21,
+                  0.28,
+                  3.37,
+                  'plates',
+                  0,
+                  a + 0.37,
+                  j * 0.4,
+                );
+                if (i % 4 === 0)
+                  box(
+                    0xe7fdff,
+                    Math.sin(a) * (r - 1.4),
+                    -0.33,
+                    Math.cos(a) * (r - 1.4),
+                    0.16,
+                    0.081,
+                    2.7,
+                    'lit',
+                    0,
+                    a + 0.37,
+                  );
+              }
+            },
+            (o, t) => (o.rotation.y = j * t * (0.48 + 0.085 * j)),
+          );
+          for (let i = -2; i <= 2; i++) {
+            const x = i * 10,
+              z = j * Math.sqrt(33 * 33 - x * x);
+            tube(iron, x, 4, z, 3.82, 24, 3.82, 'plates');
+            for (const yy of [-1, 6, 12]) {
+              tube(0xb98555, x, yy, z, 4.61, 0.91, 4.61, 'plates');
+              tube(0x53c1f0, x, yy - 0.52, z, 4.45, 0.12, 4.45, 'lit');
+            }
+          }
         }
         break;
       }
@@ -1506,6 +2172,114 @@
           ring(0xf98849, s * 2.55, 3, 22, 3.7, 3.7, 3, 'lit');
           drift(98, 0xffac6f, 0.084, s * 2.55, 2, 21, 2, 6, 2, 2.6, 1.5);
         }
+        // Windzeichen aus Stoff. Die erste Kante sitzt fest am Mast,
+        // zum freien, gegabelten Ende nehmen Auslenkung und Durchhang zu.
+        const weave = texture((g, n) => {
+          g.fillStyle = '#fff';
+          g.fillRect(0, 0, n, n);
+          g.fillStyle = '#551717';
+          g.fillRect(0, 18, n, 12);
+          g.fillRect(0, n - 30, n, 12);
+          g.translate(n * 0.34, n * 0.5);
+          g.scale(0.48, 1);
+          g.rotate(PI / 4);
+          g.fillRect(-58, -58, 116, 116);
+          g.fillStyle = '#fff';
+          g.fillRect(-37, -37, 74, 74);
+        });
+        for (const s of S)
+          for (const j of S) {
+            const x = 50 * s,
+              z = 10 * j;
+            tube(iron, x, 15.45, z, 0.27, 9.08, 0.27);
+            orb(0xf8c068, x, 20.17, z, 0.59, 0.59, 0.59);
+            const cloth = new T.PlaneGeometry(1, 1, lean ? 8 : 18, 4);
+            const mat = new T.MeshLambertMaterial({
+              map: weave,
+              color: s < 0 ? 0xff7543 : 0x4a92fe,
+              side: T.DoubleSide,
+            });
+            const flag = new T.Mesh(cloth, mat);
+            flag.position.set(x, 19.78, z);
+            scene.add(flag);
+            const { position, uv } = cloth.attributes;
+            frames.push((t) => {
+              for (let i = 0; i < position.count; i++) {
+                const u = uv.getX(i),
+                  v = uv.getY(i),
+                  a = u * 6 - t * 3.8 + v * 0.8 + j + s;
+                const edge = u * (7.81 - Math.max(0, 1 - 2 * Math.abs(v - 0.5)) * 1.86 * u * u);
+                position.setXYZ(
+                  i,
+                  -0.75 * edge,
+                  (v - 1) * 3.67 - u * 0.65 + 0.44 * u * Math.sin(a),
+                  0.65 * edge + u * Math.sin(a + 0.74),
+                );
+              }
+              position.needsUpdate = true;
+              cloth.computeVertexNormals();
+            });
+          }
+        // Gestufte Bogenreihe an der Schlucht hinter dem Wrack.
+        for (const s of S) {
+          const z = s * 36;
+          for (let i = -4; i <= 4; i++) {
+            const x = i * 10;
+            box(0xb58153, x, 1, z, 2.28, 26, 3.29, 'stone');
+            for (const y of [6.73, 12.7]) box(0xe6b67b, x, y, z, 3.06, 0.84, 4.03, 'stone');
+            if (i === 4) continue;
+            for (let k = 0; k < 12; k++) {
+              const a = ((k + 0.5) * PI) / 12;
+              box(
+                k % 2 ? 0xdeab75 : 0xbc7e50,
+                x + 5 + Math.cos(a) * 4.66,
+                6.9 + Math.sin(a) * 5.13,
+                z,
+                1.53,
+                1.43,
+                3.24,
+                'stone',
+                0,
+                0,
+                a,
+              );
+            }
+            box(0xd39e67, x + 5, 13.41, z, 10.01, 1.67, 3.48, 'stone');
+            box(0x8c583b, x + 5, 14.3, z, 10.05, 0.26, 3.77);
+            for (let j = -2; j <= 2; j++) box(0xe2af75, x + 5 + j * 2, 14.85, z, 1.25, 1.21, 3.17, 'stone');
+          }
+        }
+        // Flugsand ausserhalb des Spielfelds.
+        const dustCount = lean ? 135 : 440;
+        const dust = new T.BufferGeometry(),
+          motes = new T.BufferAttribute(new Float32Array(dustCount * 3), 3);
+        dust.setAttribute('position', motes);
+        const cyclone = new T.Points(
+          dust,
+          new T.PointsMaterial({
+            color: 0xffdd9b,
+            size: 0.32,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false,
+          }),
+        );
+        cyclone.frustumCulled = false;
+        scene.add(cyclone);
+        frames.push((t) => {
+          for (let i = 0; i < dustCount; i++) {
+            const h = (i * 0.61803 + t * 0.21) % 1,
+              a = 13.4 * i + t * 2.85 + h * 8,
+              r = 0.9 + h * (3 + 0.96 * Math.sin(i));
+            motes.setXYZ(
+              i,
+              21 + Math.sin(t * 0.19) * 6 + r * Math.cos(a) + h * 4,
+              h * 19 - 3,
+              -27 + r * Math.sin(a),
+            );
+          }
+          motes.needsUpdate = true;
+        });
         break;
       }
       // Ende der Arenen

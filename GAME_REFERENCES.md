@@ -13,7 +13,7 @@ Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 | Geplant | Kein weiterer ausschliesslich geplanter eigenständiger Titel nachgewiesen. Entwürfe unter planung/ (lokal unter `planung/`) behandeln bestehende Spiele. Geplante Erweiterungen erst nach Implementierung unter «Bestand» führen. |
 | Referenz noch zu bestätigen | Unabhängig von der Spielbarkeit. Bei Diana’s Road Rage, Corporate Ladder, CATGPT und Ted rettet Weihnachten ist die Richtung ableitbar, ein konkretes Vorbild bleibt offen. Ted Wars hat mit Worms einen dokumentierten Bezug. Das Extra hat bewusst keine fremde Vorlage. |
 
-**Änderungen gegenüber `7677bb4`.** Hinzugekommen sind TED INVADERS, GOLD MEINER!, Crimson Ted, LEFT 4 TED, MIAULENNIUM, FELINE RIDER und TALKING TED. Alle 52 bisherigen Karten behalten ID und Ziel. «Ted Invaders» findet auch den bisherigen Namensträger TED ’EM UP. Die gespeicherten Favoriten und der Verlauf unterscheiden beide über ihre IDs.
+**Änderungen gegenüber `7677bb4`.** Hinzugekommen sind TED INVADERS, GOLD MEINER!, Crimson Ted, LEFT 4 TED, Unreal Tedament, FELINE RIDER und TALKING TED. Alle 52 bisherigen Karten behalten ID und Ziel. «Ted Invaders» findet auch den bisherigen Namensträger TED ’EM UP. Die gespeicherten Favoriten und der Verlauf unterscheiden beide über ihre IDs.
 
 **Aktualisierte Spiele.** Donkey Ted, ZOOMIES, Moorhuhn: Ted Redemption, SERIOUS TED, MAX PAIN, TED ’EM UP, TEDOOM, Ted’s Pro Skater, Tedagotchi, Ted Wars, MARTIN & TED, Grand Ted Auto: Martin City und Super Martin. Die früheren Katalogstände und die Entwürfe unter `planung/` bleiben lokale Arbeitsunterlagen.
 
@@ -30,7 +30,7 @@ Der Katalog enthält **57 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 
 **Arcade & Geschick** · [TED INVADERS](#spiel-ted-invaders) · [GOLD MEINER!](#spiel-gold-meiner) · [HAU DEN MARTIN](#spiel-hau-den-martin) · [TEDGER](#spiel-tedger) · [FLAPPY TED](#spiel-flappy-ted) · [Donkey Ted](#spiel-donkey-ted) · [TED SNAKE](#spiel-ted-snake) · [Tedoodle Jump](#spiel-tedoodle-jump) · [ZOOMIES](#spiel-zoomies) · [Tedple Run – Flucht vor dem Staubsauger](#spiel-tedple-run) · [Ted Pinball](#spiel-ted-pinball) · [Mac Man vs Ted](#spiel-mac-man) · [Moorhuhn: Ted Redemption](#spiel-moorhuhn) · [Stinkefinger Ninja](#spiel-stinkefinger-ninja) · [Bomber Ted: Die letzte Dose](#spiel-bomber-ted)
 
-**Action & Kampf** · [Crimson Ted](#spiel-crimson-ted) · [LEFT 4 TED](#spiel-left-4-ted) · [MIAULENNIUM – Arena Tournament](#spiel-miaulennium) · [SERIOUS TED – Operation Katzenkalypse](#spiel-serious-ted) · [HELI TED](#spiel-heli-ted) · [HOUSE OF THE TED](#spiel-house-of-the-ted) · [Call of Teddy: Zombies](#spiel-ted-zombies) · [Call of Teddy: Diana’s Revenge](#spiel-teddy) · [Call of Teddy: Operation Overlord](#spiel-overlord) · [MAX PAIN – Martins Montag](#spiel-max-pain) · [Call of Teddy: Last Boarding](#spiel-boarding) · [Mortal Tedbat](#spiel-mortal-tedbat) · [TED ’EM UP](#spiel-ted-shooter) · [Metal Ted: Operation Nassfutter](#spiel-metal-ted) · [TEDOOM: Hölle am Futternapf](#spiel-tedoom)
+**Action & Kampf** · [Crimson Ted](#spiel-crimson-ted) · [LEFT 4 TED](#spiel-left-4-ted) · [Unreal Tedament](#spiel-miaulennium) · [SERIOUS TED – Operation Katzenkalypse](#spiel-serious-ted) · [HELI TED](#spiel-heli-ted) · [HOUSE OF THE TED](#spiel-house-of-the-ted) · [Call of Teddy: Zombies](#spiel-ted-zombies) · [Call of Teddy: Diana’s Revenge](#spiel-teddy) · [Call of Teddy: Operation Overlord](#spiel-overlord) · [MAX PAIN – Martins Montag](#spiel-max-pain) · [Call of Teddy: Last Boarding](#spiel-boarding) · [Mortal Tedbat](#spiel-mortal-tedbat) · [TED ’EM UP](#spiel-ted-shooter) · [Metal Ted: Operation Nassfutter](#spiel-metal-ted) · [TEDOOM: Hölle am Futternapf](#spiel-tedoom)
 
 **Rätsel & Physik** · [FELINE RIDER](#spiel-feline-rider) · [MEOWSWEEPER](#spiel-meowsweeper) · [Getting Over Ted](#spiel-getting-over-ted) · [Purrtal – Die Dose ist eine Lüge](#spiel-purrtal) · [Tedris](#spiel-tedris) · [Angry Ted](#spiel-angry-ted) · [Cut the Burger](#spiel-cut-the-burger) · [Teddlings](#spiel-teddlings) · [Where’s My Nassfutter?](#spiel-where-is-my-nassfutter)
 
@@ -280,9 +280,9 @@ Bomben-Arena · Canvas 2D · Speicheranker `bomber-ted-v1`
 Top-Down-Horde-Shooter · Canvas 2D · Speicheranker `nassfutter.crimsonTed.v1`
 
 - **Referenz** · Crimsonland (2003) und Crimsonland Remastered (2014) für direktes Zielen, freies Laufen, riskante Waffenwechsel und kurze Perk-Entscheidungen. Eigene Formel-9-Geschichte, Figuren, Bilder und Klänge. Der Urburger verbindet die Handlung mit HOUSE OF THE TED.
-- **Bestand** · 48 Einsätze in acht Arenen, Survival, Rush, Weapon Chaos, Boss Rush, Hardcore, Katzenminzenmodus und Tageslauf. 38 Waffen, 52 Perks, 14 Power-ups, 27 reguläre Gegner, acht Bosse und 35 Erfolge.
+- **Bestand** · 48 Einsätze in acht Arenen, Survival, Rush, Weapon Chaos, Boss Rush, Hardcore, Katzenminzenmodus und Tageslauf. 200 Waffen, 300 Perks, 14 Power-ups, 300 reguläre Gegner, acht Bosse und 35 Erfolge. Die drei Archive bieten eine Suche und Training ohne Wertung für Waffen, Perks und reguläre Gegner.
 - **Gestaltungsziel** · Ted mit rotem Schal vor der brennenden Fabrik. Im Kampf bleiben Fluchtwege sichtbar. Bosswarnungen, Trefferlicht und Ton passen zur Aktion. Die Wahl einer Verbesserung pausiert die gesamte Simulation.
-- **Erhalten und prüfen** · [Anleitung und Codeübersicht](crimson-ted/README.md), [Prüfprotokoll](crimson-ted/TESTS.md) und [Bildnachweise](crimson-ted/BILDER.md). Missionen speichern nach dem Erfolg, Tagesläufe verwenden UTC. Teste Unterpfad und Dateistart, getrennte Stick-Eingaben, Hindernisse, Begleitziel, Bossphasen, Statistik und Last.
+- **Erhalten und prüfen** · [Anleitung und Codeübersicht](crimson-ted/README.md), [Prüfprotokoll](crimson-ted/TESTS.md) und [Bildnachweise](crimson-ted/BILDER.md). Briefings und Funkmeldungen bleiben als Text mit kurzem Funksignal verfügbar. Die Erzählerstimme ist deaktiviert. Missionen speichern nach dem Erfolg, Tagesläufe verwenden UTC. Waffen ohne Wiederholung ziehen und die getrennten Bossboni bei 23 statt 25 regulären EP-Angeboten prüfen. Der Ausbauplan (lokal unter `planung/crimson-ted/README.md`) dokumentiert die Entwurfsphase. Teste Unterpfad und Dateistart, getrennte Stick-Eingaben, Hindernisse, Begleitziel, Bossphasen, Statistik und Last.
 
 <a id="spiel-left-4-ted"></a>
 
@@ -300,18 +300,18 @@ Kooperativer Survival-Ego-Shooter · Three.js und WebGL 2 · Speicheranker `left
 
 <a id="spiel-miaulennium"></a>
 
-### MIAULENNIUM – Arena Tournament
+### Unreal Tedament
 
 `miaulennium` · [miaulennium/index.html](miaulennium/index.html) · [Cover](assets/thumbnails/miaulennium.webp) · **Neu im Katalog**
 
 Action & Kampf · 3D-Arena-Shooter · Three.js r180 und WebGL 2 · Speicheranker `nassfutter.miaulennium.v1` · [Anleitung](miaulennium/README.md) · [Prüfprotokoll](miaulennium/TESTS.md)
 
-- **Bestand** · Acht Arenen, 13 Waffen und Geräte, 16 Figuren, sieben Modi und eine achtstufige Turnierleiter. Im Sofortspiel treten 4 bis 16 Personen und Bots an. Für mehrere Menschen dient der separate [LAN-Dienst](miaulennium/LAN.md).
-- **Referenz** · Unreal Tournament GOTY, Arena-Shooter um 1999. Eigene Karten, Modelle, Ansagen und Sequenzen.
-- **Gestaltungsziel** · Direkte Bewegung, gerichtete Ausweichsprünge, kurze Waffenwechsel und lesbare Höhenwege. Bei Capture the Can soll die Entscheidung zwischen Rückgabe, Begleitschutz und Gegenangriff jederzeit erkennbar bleiben.
-- **Erhalten und prüfen** · Bei fremder Dose auf dem Rücken muss der Phasensender die Dose am Ausgangsort zurücklassen. Schockkombinationen benötigen einen echten Projektiltreffer. Änderung an Karten und Physik mit Wegtests und den langen CTC-Partien prüfen. Nach Änderungen an Spieldateien die [Offline-Ausgabe](tools/miaulennium-offline.cjs) neu bauen.
+- **Bestand** · Neun Arenen, 13 Waffen und Geräte, 16 Figuren, sieben Modi und eine achtstufige Turnierleiter. Einzelspieler mit insgesamt 4 bis 16 Teilnehmenden im Sofortspiel. Sechs Bot-Stufen mit Rekrut als Standard und eigener Turnierobergrenze. Die 16 taktischen Profile bestimmen unter anderem Waffenwahl und Rückzug. Jede Liga bringt einen Rivalen und beim ersten Sieg eine Figur und eine weitere Rüstungsstufe. Axiom wechselt im letzten Leben die Taktik. [LAN ist deaktiviert](miaulennium/LAN.md).
+- **Referenz** · Unreal Tournament GOTY und für Orbital Dominion die Generation 2003/2004. Eigene Karten, Modelle, Ansagen und Sequenzen. Die neunte Arena öffnet über den Direktstart ein 4-gegen-4 mit Schockgewehr. Unter **Arenen** bietet sie zusätzlich den Formationsflug. Die Waffenkammer und die Kämpferauswahl lassen sich per Maus und Touch drehen.
+- **Gestaltungsziel** · Direkte Bewegung, gerichtete Ausweichsprünge, kurze Waffenwechsel und lesbare Höhenwege. Acht Richtungsbögen zeigen eingehenden Schaden. Getrennte Symbole zeigen den Verlust an Leben und Rüstung. Bei Capture the Can soll die Entscheidung zwischen Rückgabe, Begleitschutz und Gegenangriff jederzeit erkennbar bleiben.
+- **Erhalten und prüfen** · Bei fremder Dose auf dem Rücken muss der Phasensender die Dose am Ausgangsort zurücklassen. Schockkombinationen benötigen einen echten Projektiltreffer. Bei der Kamerafahrt müssen Spielzeit und Gegner stillstehen. Die [Turnierprüfung](tests/miaulennium-league.py) umfasst alte Spielstände, die Wahl der Rüstung und die Rückkehr vom Siegerpodest. Änderungen an Karten und Physik mit Wegtests und den langen CTC-Partien prüfen. Nach Änderungen an Spieldateien die [Offline-Ausgabe](tools/miaulennium-offline.cjs) neu bauen.
 
-**Code** · [miaulennium/](miaulennium/) · `main.js`, `arena.css`, `controls.js`, `game.js`, `physics.js`, `maps.js`, `environments.js`, `combat.js`, `bots.js`, `models.js`, `view.js`, `sound.js`, `network.js`, `server.cjs`, `local.js` · **Mitbenutzt** [Cast und Three.js](assets/cast/), [Barlow Condensed](assets/fonts/barlow-condensed-OFL.txt)
+**Code** · [miaulennium/](miaulennium/) · `main.js`, `arena.css`, `turnier.css`, `panels.css`, `hud.css`, `damage.js`, `damage.css`, `controls.js`, `game.js`, `physics.js`, `maps.js`, `environments.js`, `dominion.js`, `combat.js`, `bots.js`, `models.js`, `armory.js`, `view.js`, `ceremony.js`, `league.css`, `sound.js`, `local.js` · **Mitbenutzt** [Cast und Three.js](assets/cast/), [Barlow Condensed](assets/fonts/barlow-condensed-OFL.txt)
 
 <a id="spiel-serious-ted"></a>
 
@@ -519,11 +519,11 @@ Retro-Ego-Shooter · Canvas-Software-Raycaster · Speicheranker `tedoom.checkpoi
 Die Kartonphysik · Zeichen- und Physikspiel · Canvas 2D · Speicheranker `nassfutter.feline-rider`
 
 - **Referenz** · Die kurzen Bau- und Testzyklen der Flash-Zeichenspiele, insbesondere [Line Rider Beta 2](https://nunzioweb.com/games/line_rider/user-manual.htm).
-- **Bestand** · Freies Blatt, acht Vorführungen und 15 Rätsel. Die Laufrichtung der blauen und roten Linien bestimmt die tragende Seite. Rot gibt Schub. Grüne Skizzen sind durchlässig.
-- **Gestaltungsziel** · Weisses Zeichenbrett und kleine Werkzeuge. Beim Abspielen sitzt Ted mit Fischgrätenschal im offenen Versandkarton. Über Tempo, Aufprall und Sturz entscheiden Geometrie und Simulation.
+- **Bestand** · Freies Blatt, acht Vorführungen und 15 Rätsel. Kurven entstehen in einem Zug und lassen sich am gelben Mittelgriff nachbiegen. Die Laufrichtung der blauen und roten Linien bestimmt die tragende Seite. Rot gibt Schub. Grüne Skizzen sind durchlässig.
+- **Gestaltungsziel** · Dunkelblaues Zeichenbrett mit feinem Punktraster, kontrastreichem Fadenkreuz und kleinen Werkzeugen. Beim Abspielen verschwindet das Raster. Ted sitzt mit seinem echten Gesicht aus CATGPT und dem Fischgrätenschal im offenen Versandkarton. Über Tempo, Aufprall und Sturz entscheiden Geometrie und Simulation.
 - **Erhalten und prüfen** · [Anleitung und Abnahme](feline-rider/README.md). Fahrten mit festem Zeitschritt, Kontrollen nach Änderungen am Anlauf, Zeichnen mit zwei Fingern unterbrechen, Galeriedaten und Offline-Datei prüfen.
 
-**Code** · [feline-rider/](feline-rider/) · `style.css`, `physics.js`, `levels.js`, `art.js`, `audio.js`, `model.js`, `icons.js`, `editor.js`, `view.js`, `video.js`, `library.js`, `game.js`
+**Code** · [feline-rider/](feline-rider/) · `style.css`, `crosshair.svg`, `physics.js`, `levels.js`, `ted-photos.js`, `art.js`, `audio.js`, `model.js`, `icons.js`, `editor.js`, `view.js`, `video.js`, `library.js`, `game.js`
 
 <a id="spiel-meowsweeper"></a>
 
@@ -749,9 +749,9 @@ Haustiersimulation · Pixelgrafik auf Canvas · Speicheranker `tedagotchi.save.v
 Der Herr im Sessel · interaktives Haustier auf Canvas · Speicheranker `talking-ted.settings.v1`
 
 - **Referenz** · Talking-Pet-Spiele der frühen Android-Jahre. Ted entscheidet selbst, wie viel Nähe er möchte. Ein Besuch braucht weder Zeitlimit noch Punktestand.
-- **Bestand** · Ted kraulen, einen Ball werfen oder eine Packung Nassfutter öffnen. Das Telefon funktioniert auch ohne Mikrofon. J und N oder die beiden Antworttasten geben kurze Antworten, ab 550 Millisekunden wählt Ted eine längere Variante. Nachsprechen gibt die eigene Aufnahme lokal wieder. Gesprochene feste Antworten verwenden die vorbereitete deutsche E2-Stimme.
+- **Bestand** · Ted kraulen, den Ball direkt werfen, den Napf oder die Packung antippen. Die Sprechblase wählt einen der 250 Sprüche, auch im Gespräch. Die drei Punkte öffnen weitere Aktionen. Das Telefon funktioniert auch ohne Mikrofon. J und N oder die beiden Antworttasten geben kurze Antworten, ab 550 Millisekunden wählt Ted eine längere Variante. Nachsprechen gibt die eigene Aufnahme lokal wieder. Gesprochene feste Antworten verwenden die vorbereitete deutsche E2-Stimme.
 - **Gestaltungsziel** · Warme Wohnzimmerbeleuchtung, dichtes graublaues Fell, prüfender Blick und ein roter Hörer am Ohr. Das Gesicht frei halten. Teds Geduld zeigt sich am Abstand, den er selbst wählt.
-- **Erhalten und prüfen** · Telefon abheben, auflegen und sofort wieder anrufen. Kurze, gehaltene und abgebrochene Eingaben auch im Gespräch prüfen. Mikrofon nur nach bewusster Freigabe öffnen, beim Verlassen beenden und bei Ablehnung weiterspielen. Einstellungen separat speichern. [Offline-ZIP](talking-ted.zip) über die Spieleinstellungen laden und entpackt mit dem lokalen Einstieg testen.
+- **Erhalten und prüfen** · Telefon abheben, auflegen und sofort wieder anrufen. Kurze, gehaltene und abgebrochene Eingaben auch im Gespräch prüfen. Mikrofon nur nach bewusster Freigabe öffnen, beim Verlassen beenden und bei Ablehnung weiterspielen. Fokuswechsel beim Berechtigungsdialog, Pegelanzeige und den dreisekündigen Test in den Einstellungen prüfen. Einstellungen separat speichern. [Offline-ZIP](talking-ted.zip) über die Spieleinstellungen laden und entpackt mit dem lokalen Einstieg testen.
 
 **Code** · [talking-ted/](talking-ted/) · `style.css`, `lines.js`, `audio.js`, `cat.js`, `room.js`, `ball.js`, `life.js`, `ui.js`, `game.js` · **Mitbenutzt** `flappy-ted/art/lilita.woff2` und `flappy-ted/art/nunito.woff2`
 
@@ -823,10 +823,11 @@ Dokumentenprüfung · Canvas und DOM · Speicheranker `pawsPlease.best.v1`
 
 Echtzeitstrategie · Canvas 2D · Speicheranker `ageOfTed.progress.v1`
 
-- **Referenz** · Age of War 1 und Age of War 2 · Flash der späten 2000er, ergänzend seitliche Basenduelle.
+- **Referenz** · Age of War 1 für das kleine Befehlsmenü oben rechts und die Untermenüs. Age of War 2 für den Ausbau über sieben Epochen.
 - **Bestand** · Martin, Diana und Lara kämpfen gegen Teds Katzenarmee. Einheiten produzieren, forschen, Spezialangriffe einsetzen und durch sieben Epochen aufsteigen. Kampagne, Einzelgefecht und Überleben für einen letzten Snack.
-- **Gestaltungsziel** · Breites seitliches Schlachtfeld, Zeitalterbild und Lexikon im Menü. Einheiten direkt anwählen, Gold, Erfahrung und Abklingzeiten sichtbar halten. Epochenspezifische Musikwechsel und klare Spezialsignale.
-- **Erhalten und prüfen** · Kosten, Produktion, Epochenwechsel und Basiszerstörung bei laufendem Kampf prüfen. Freischaltungen, Musikauswahl und eigene Audiodaten getrennt erhalten.
+- **Bedienung** · Das abgerundete Holzschild bündelt Trupps, Türme, Verkauf, zusätzliche Plätze und Epochenwechsel. Ein freies Plus am Lager und die Besatzung genügen für den Bau. Über «Türme» zuerst das Geschütz und dann das Ziel im Feld oder die Platznummer wählen. «Trupps» führt auch zu Training und Basisausbau.
+- **Gestaltungsziel** · Das seitliche Schlachtfeld bleibt beim Kauf sichtbar. Gold und EP stehen links oben, die Ausbildung in der Mitte und der Spezialangriff in Griffweite. Zeitalterbild, Lexikon und epochenspezifische Musik bleiben erhalten.
+- **Erhalten und prüfen** · Neubau, Verstärkung und Rückgabe getrennt ausweisen. Beide Bauwege, Abbruch, Kamerarückkehr, Produktion, Epochenwechsel und Basiszerstörung bei laufendem Kampf prüfen. Freischaltungen, Musikauswahl und eigene Audiodaten getrennt erhalten.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
 

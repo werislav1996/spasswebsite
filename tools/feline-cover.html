@@ -8,47 +8,51 @@ body{margin:0;background:#edf2f6}canvas{max-width:100%;display:block;margin:auto
 </style>
 <canvas width="1600" height="900"></canvas>
 <script src="../feline-rider/physics.js"></script>
+<script src="../feline-rider/ted-photos.js"></script>
 <script src="../feline-rider/art.js"></script>
 <script>
 async function cover(width){
-  await document.fonts.load('280px Express');
+  await Promise.all([document.fonts.load('280px Express'),FR.tedReady]);
   const canvas=document.querySelector('canvas'),c=canvas.getContext('2d');
   canvas.width=width;canvas.height=width*9/16;
   const k=width/1600;
-  c.scale(k,k);c.fillStyle='#fffdf7';c.fillRect(0,0,1600,900);
+  c.scale(k,k);FR.drawPaper(c,1600,900);
   c.lineJoin=c.lineCap='round';
   function line(d,w,color,fill){
     const p=new Path2D(d);
     if(fill){c.fillStyle=fill;c.fill(p)}
     c.lineWidth=w;c.strokeStyle=color;c.stroke(p);
   }
-  const ink='#212942',blue='#2264e6',red='#f54835';
+  const ink='#101e35',blue='#69c2ff',red='#ff705c',ivory='#fff8e9';
   c.save();c.translate(10,-20);c.rotate(-.065);
-  for(let i=-1;i<22;i++)line('M-80 '+(i*55)+'h1780',2.2,'#d5eaf6');
-  line('M96 -45V1200',3,'#ffc8b9');c.restore();
+  for(let y=0;y<1150;y+=55)for(let x=-55;x<1700;x+=55){
+    c.beginPath();c.arc(x,y,2.4,0,2*Math.PI);c.fillStyle='#a4d3ff48';c.fill();
+  }
+  c.restore();
   line('M-40 715C300 820 850 915 1270 720C1834 459 1480 -70 1087 49C840 128 775 494 1020 669C1194 778 1444 800 1670 606',18,blue);
   line('M1262 12C1517 26 1665 270 1557 473M879 461Q835 270 977 139M7 753Q310 865 635 820',4.5,'#619dfa');
   line('M119 772Q290 812 517 817M181 806Q342 853 504 845M556 839l38 -1',7,red);
   c.save();c.translate(94,365);c.rotate(-.105);
   function title(word,size,y,color){
     c.font=size+'px Express';c.textBaseline='alphabetic';c.letterSpacing='6px';
-    c.lineWidth=35;c.strokeStyle='#fffdf7';c.strokeText(word,0,y);
+    c.lineWidth=30;c.strokeStyle=ink;c.strokeText(word,0,y);
     c.lineWidth=14;c.strokeStyle=ink;c.strokeText(word,2,y+11);c.fillStyle=ink;c.fillText(word,2,y+11);
     c.lineWidth=8;c.strokeStyle=ink;c.strokeText(word,0,y);
     c.fillStyle=color;c.fillText(word,0,y);
   }
-  title('FELINE',292,-9,ink);title('RIDER',316,290,red);c.restore();
+  title('FELINE',292,-9,ivory);title('RIDER',316,290,red);c.restore();
   const s=FR.spawn({start:{x:0,y:0,speed:510,dir:1},objects:[]});s.grounded=true;
+  s.scarf=s.scarf.slice(0,6);
   for(const [i,p] of s.scarf.entries()){
-    p.x=-10-3.5*i;p.y=-19-2.35*Math.sin(i*.68)-i*1.72;
+    p.x=-10-6.1*i;p.y=-19-2.35*Math.sin(i*1.36)-i*3.44;
   }
-  c.save();c.translate(1217,565);c.rotate(-.24);c.scale(10.2,10.2);
+  c.save();c.translate(1227,616);c.rotate(-.21);c.scale(8.45,8.45);
   FR.drawTed(c,s,.62);c.restore();
-  line('M812 253l-30 -22M850 232l-61 -79M898 188l-10 -63M1500 108l32 -51M1530 141l46 -31',10,ink);
-  line('M807 509l60 -1M771 532l69 -3M828 692l64 -8M910 684h31',8,ink);
-  line('M811 500l46 1M767 522h65M1552 203l28 -4',5,red);
+  line('M845 256l-31 -22M878 232l-60 -79M927 188l-10 -63M1457 108l32 -51M1490 141l46 -31',10,ivory);
+  line('M837 535l60 -1M801 562l69 -3M828 692l64 -8M910 684h31',8,ivory);
+  line('M832 517l46 1M791 545h65M1512 200l32 -6',5,red);
   c.save();c.translate(1483,757);c.rotate(.42);c.scale(5.3,5.3);FR.drawObject(c,{x:0,y:0,type:'can'},.3);c.restore();
-  line('M1374 781l-46 8M1385 815l-20 22M1426 854l-9 23',8,ink);
+  line('M1374 781l-46 8M1385 815l-20 22M1426 854l-9 23',8,ivory);
   return canvas.toDataURL('image/webp',.955);
 }
 cover(1600);

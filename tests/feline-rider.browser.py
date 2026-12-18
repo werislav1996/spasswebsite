@@ -70,6 +70,55 @@ def world(p, x, y):
     return p.evaluate("([x,y])=>[(x-g.camera.x)*g.camera.z+g.w/2,(y-g.camera.y)*g.camera.z+g.h/2]", [x, y])
 
 
+def appearance(p):
+    # Der Betriebssystemzeiger ist in Playwright-Screenshots unsichtbar.
+    # SVG samt Hotspot deshalb direkt aus der aktiven CSS-Regel laden.
+    p.wait_for_function("window.FR?.test")
+    data = p.evaluate("""async()=>{
+      const sheet=document.querySelector('#sheet'), cursor=getComputedStyle(sheet).cursor;
+      const img=new Image();
+      img.src=cursor.split('"')[1];
+      await img.decode();
+      const c=sheet.getContext('2d');
+      FR.test.g.render(0);
+      const paper=[...c.getImageData(4,4,1,1).data].slice(0,3);
+      const lines=Object.values(FR.colors).map(s=>s.slice(1).match(/../g).map(x=>parseInt(x,16)));
+      const head=document.createElement('canvas');
+      head.width=head.height=150;
+      const ctx=head.getContext('2d',{willReadFrequently:true});
+      ctx.translate(75,180);ctx.scale(3,3);
+      const s=FR.spawn(FR.blank());
+      function frame(alertness){
+        ctx.clearRect(-25,-60,50,50);
+        FR.drawTed(ctx,{...s,alertness},0);
+        return ctx.getImageData(0,0,150,96).data;
+      }
+      // Derselbe Kopf in drei Phasen. Fell und Silhouette bleiben deckungsgleich.
+      const calm=frame(0),middle=frame(.5),awake=frame(1);
+      let changed=0,outside=0,delta=0;
+      for(let i=0;i<calm.length;i+=4){
+        const x=i/4%150,y=Math.floor(i/600);
+        if(Math.abs(calm[i]-awake[i])<8)continue;
+        changed++;
+        if(x<46||x>134||y<50||y>88)outside++;
+        delta+=Math.abs(middle[i]-(calm[i]+awake[i])/2);
+      }
+      return [cursor.includes('13 13, crosshair'),img.naturalWidth,img.naturalHeight,
+              changed>100&&outside===0&&delta/changed<2,paper,lines,changed,outside,delta/changed];
+    }""")
+    assert data[:4] == [True, 27, 27, True], data
+
+    def luminance(rgb):
+        values = [x/255 for x in rgb]
+        return sum(k*(x/12.92 if x <= .04045 else ((x+.055)/1.055)**2.4)
+                   for x,k in zip(values, (.2126, .7152, .0722)))
+
+    paper = luminance(data[4]) + .05
+    assert 1.05 / paper >= 7
+    assert all((luminance(rgb)+.05) / paper >= 3 for rgb in data[5])
+    print("Ted, Zeichenfläche, Linienkontrast und Fadenkreuz geprüft")
+
+
 def transport(p):
     screen(p, "editor")
     p.keyboard.press("Space")
@@ -134,6 +183,13 @@ def transport(p):
 def editor(p):
     p.keyboard.press("n")
     p.wait_for_function("g.track.lines.length===0")
+    # Der obere Teil des Fotokopfs muss sich wie der Karton verschieben lassen.
+    start = p.evaluate("g.track.start")
+    x, y = world(p, 0, -52)
+    draw(p, (x,y), (x+34,y+9))
+    assert p.evaluate("!g.track.lines.length && g.track.start.x>10")
+    tap(p, "undo")
+    assert p.evaluate("g.track.start") == start
     # Ein einzelner von Hand gezogener Hügel trägt ohne Gegenstände oder Antrieb.
     p.mouse.move(*world(p,-33,16))
     p.mouse.down()
@@ -161,7 +217,7 @@ def editor(p):
     draw(p, (511, 200), (612, 220), 12)
     p.keyboard.press("k")
     draw(p, (640, 199), (790, 268))
-    p.mouse.click(750, 122)
+    assert p.evaluate("g.editor.bend && g.track.lines.at(-1).type==='green'")
     assert p.evaluate("g.track.lines.length>17 && new Set(g.track.lines.map(l=>l.type)).size===3")
     p.keyboard.press("v")
     p.mouse.click(540, 510)
@@ -186,10 +242,16 @@ def editor(p):
     tap(p, "dir")
     p.mouse.click(205, 221)
     assert p.evaluate("g.track.start.dir===-1")
+    draw(p, (460,345), (500,371), btn="right")
+    assert p.evaluate("getComputedStyle(g.canvas).cursor") == "move"
     p.keyboard.press("p")
     before = p.evaluate("g.camera")
     draw(p, (366, 277), (440, 330), btn="right")
     assert p.evaluate("g.camera.x") < before["x"]
+    assert "crosshair.svg" in p.evaluate("getComputedStyle(g.canvas).cursor")
+    for key, cursor in [("s","move"), ("v","default"), ("h","grab"), ("l","crosshair")]:
+        p.keyboard.press(key)
+        assert p.evaluate("getComputedStyle(g.canvas).cursor").endswith(cursor)
     p.mouse.move(578, 343)
     anchor = p.evaluate("g.world(578,343)")
     p.mouse.wheel(0, -144)
@@ -228,7 +290,7 @@ def saves(p, browser, tmp):
     p.wait_for_timeout(390)
     track = p.evaluate("g.track")
     p.reload()
-    p.wait_for_function("FR.test.g.track.name==='Teds <Test> 1'")
+    p.wait_for_function("window.FR?.test?.g.track.name==='Teds <Test> 1'")
     p.evaluate("window.g=FR.test.g")
     assert p.evaluate("g.track") == track and p.evaluate("g.prefs.music===.01 && g.prefs.dark")
     tap(p, "library")
@@ -257,6 +319,7 @@ def saves(p, browser, tmp):
     solo.on("pageerror",lambda e:PROBLEMS.append(str(e)))
     solo.on("request",lambda r:PROBLEMS.append(r.url) if r.url.startswith("http") else None)
     solo.goto(offline.as_uri()+"#test")
+    appearance(solo)
     solo.click("#play",timeout=4000)
     solo.wait_for_function("FR.test.g.ride?.state.tick>=35",timeout=4000)
     assert solo.evaluate("document.fonts.check('20px Express')")
@@ -300,6 +363,57 @@ def levels(p, touch_mode=False):
             return g.ride.state.delivered && !g.ride.state.detached && g.mode==='pause'}"""),i
         tap(p,"stop")
     print("Einstiegsblatt und alle acht Vorführungen geprüft")
+
+
+def curves(p, touch_mode):
+    w,h=p.viewport_size.values()
+    cdp=p.context.new_cdp_session(p) if touch_mode else None
+    p.evaluate("g.load(FR.blank())")
+    tap(p, "curve")
+
+    def stroke(points):
+        if touch_mode:
+            touch(cdp,"Start",[points[0]])
+            for pt in points[1:]:
+                touch(cdp,"Move",[pt])
+            touch(cdp,"End",[])
+        else:
+            p.mouse.move(*points[0])
+            p.mouse.down()
+            for pt in points[1:]:
+                p.mouse.move(*pt)
+            p.mouse.up()
+
+    y=round(h*.61)
+    stroke([(round(w*(.2+.5*t)),y-round(4*t*(1-t)*h*.18)) for t in [i/12 for i in range(13)]])
+    first=p.evaluate("g.track.lines")
+    assert len(first)>6 and all(l["group"]==1 for l in first)
+    mid=p.evaluate("g.editor.bend.mid")
+    x0,y0=world(p,mid["x"],mid["y"])
+    assert abs(y0-h*.43)<3, (x0,y0)
+    if touch_mode:
+        touch(cdp,"Start",[(x0,y0)])
+        touch(cdp,"Move",[(x0,y0+35)])
+        touch(cdp,"Start",[(x0,y0+35),(x0+60,y0)])
+        touch(cdp,"End",[])
+        assert p.evaluate("g.track.lines")==first and p.evaluate("!g.preview")
+    stroke([(x0,y0),(x0,y+28)])
+    bent=p.evaluate("g.track.lines")
+    assert bent!=first and bent[0]["x1"]==first[0]["x1"] and bent[-1]["y2"]==first[-1]["y2"]
+    assert all(l["group"]==1 for l in bent)
+    assert max(l["y2"] for l in bent)>bent[0]["y1"]
+    stroke([(round(w*.7),y),(round(w*.88),y-37)])
+    assert p.evaluate("g.track.lines.at(-1).group===2")
+    assert p.evaluate("g.track.lines[g.editor.bend.index].x1===g.track.lines[g.editor.bend.index-1].x2")
+    tap(p,"undo")
+    assert p.evaluate("g.track.lines")==bent
+    tap(p,"undo")
+    assert p.evaluate("g.track.lines")==first
+    tap(p,"undo")
+    assert p.evaluate("!g.track.lines.length && !g.editor.bend")
+    tap(p,"redo")
+    assert p.evaluate("g.track.lines")==first
+    print("Bogen in einem Zug, Mittelgriff, Anschluss und Verlauf geprüft",w,h)
 
 
 def mobile(p):
@@ -352,6 +466,7 @@ if __name__=="__main__":
         b=api.chromium.launch(channel="chrome",args=["--disable-gpu"] if os.getenv("FELINE_SOFTWARE") else [])
         print("Chrome",b.version)
         p=launch(b,base)
+        appearance(p)
         transport(p)
         p.close()
         p=launch(b,base)
@@ -362,6 +477,7 @@ if __name__=="__main__":
             mode=w!=1366
             p=launch(b,base,w,h,mode)
             if mode:mobile(p)
+            curves(p,mode)
             levels(p,mode)
             perf(p)
             p.close()

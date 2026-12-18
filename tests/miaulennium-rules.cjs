@@ -41,9 +41,11 @@ test('CTC · kein Punkt bei gestohlener eigener Dose, Rückgabe, Eroberung und V
   place(helper, blue);
   g.flags(dt);
   assert.equal(helper.returns, 1);
+  assert.equal(helper.adrenaline, 25);
   g.flags(dt);
   g.check();
   assert.equal(red.captures, 1);
+  assert.equal(red.adrenaline, 75);
   assert.deepEqual(g.scores, [1, 0]);
   assert(g.won && g.done);
   assert(g.cans.every((c) => c.home && !c.carrier));
@@ -184,12 +186,85 @@ test('Vier Ausweichrichtungen, geringe Schwerkraft und Luftkontrolle', () => {
   assert(a.y > 2.4 && a.x > 1 && a.vx > 3);
 });
 test('16 verschiedene Startpunkte und kollisionsfreie Erstpositionen in allen Arenen', () => {
-  for (let map = 0; map < 8; map++)
+  for (let map = 0; map < M.maps.length; map++)
     for (const mode of ['dm', 'ctc']) {
       const g = match(mode, { count: 16, map });
       assert.equal(new Set(g.actors.map((a) => [a.x, a.y, a.z].join('/'))).size, 16);
       assert(g.actors.every((a) => g.fits(a) && Number.isFinite(g.floor(a))));
     }
+});
+test('Sofortspiel und Turnier beginnen auf den vorgesehenen Bot-Stufen', () => {
+  assert.equal(match('ctc').skill, 1);
+  assert.equal(match('ctc', { skill: 0 }).skill, 0);
+  assert.deepEqual(M.ladder.map((stage) => stage.skill), [0, 0, 1, 1, 2, 2, 3, 5]);
+});
+test('Treffer melden nur wirksamen Schaden und die beiden tatsächlichen Verluste', () => {
+  const g = match('tdm');
+  const [v, k, friend] = g.actors;
+  const events = [];
+  g.fx = (type, p, d) => events.push({ type, p, d });
+  Object.assign(v, { x: 11, y: 0, z: 0, yaw: 0, health: 40, armor: 40 });
+  g.time = 12.5;
+  g.hurt(v, k, 40, 4, false, { x: 5, z: 0 });
+  assert.deepEqual(events, [{
+    type: 'hurt',
+    p: { x: 11, y: 0, z: 0 },
+    d: {
+      seq: 1, at: 12.5, victim: v, attacker: k, weapon: 4, kind: 'enemy', sector: 2,
+      armorLoss: 26, healthLoss: 14, armorAfter: 14, healthAfter: 26,
+    },
+  }]);
+  assert.equal(v.hit, 0.26);
+  assert.equal(k.confirm, 0.14);
+  assert.equal(v.confirm, 0);
+  v.x++;
+  assert.equal(events[0].p.x, 11);
+
+  for (const flag of ['shield', 'grace']) {
+    v[flag] = 1;
+    assert(!g.hurt(v, k, 20, 4));
+    v[flag] = 0;
+  }
+  assert(!g.hurt(v, friend, 10, 9));
+  assert(!g.hurt(v, k, 0, 5));
+  assert.equal(events.length, 1);
+  k.damage = 1;
+  g.hurt(v, k, 12, 5);
+  assert.equal(events[1].d.armorLoss, 14);
+  assert.equal(events[1].d.healthLoss, 10);
+  assert.equal(events[1].d.armorAfter, 0);
+  assert.equal(events[1].d.healthAfter, 16);
+  g.friendly = true;
+  g.hurt(v, friend, 4, 8);
+  g.hurt(v, v, 4, 9);
+  assert.equal(events[2].d.kind, 'team');
+  assert.equal(events[3].d.kind, 'self');
+  g.hurt(v, k, 1000, 10);
+  assert.equal(events[4].d.healthLoss, 8);
+  assert.equal(events[4].d.healthAfter, 0);
+  assert.equal(events[4].d.seq, 5);
+  assert(!g.hurt(v, k, 10, 10));
+  assert.deepEqual(events.slice(4).map((e) => e.type).filter((t) => t !== 'event'), ['hurt', 'kill']);
+  g.spawn(v);
+  g.hurt(v, null, 1.25, -1);
+  assert.equal(events.at(-1).d.seq, 6);
+  assert.equal(events.at(-1).d.healthLoss, 1.25);
+  g.done = true;
+  assert(!g.hurt(v, null, 100, -1));
+  assert.equal(g.hurtSeq, 6);
+});
+test('Instagib · keine fiktiven 10 000 verlorenen Leben', () => {
+  const g = match('insta');
+  const [v, k] = g.actors;
+  const effects = [];
+  g.fx = (type, p, d) => effects.push({ type, ...d });
+  Object.assign(v, { armor: 25, health: 61, shield: 1, grace: 1 });
+  g.hurt(v, k, 30, 4);
+  const hits = effects.filter((e) => e.type === 'hurt');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].healthLoss, 61);
+  assert.equal(hits[0].armorLoss, 25);
+  assert.equal(effects.filter((e) => e.type === 'kill').length, 1);
 });
 test('Alle acht Turnieretappen erreichen die Wertung in simulierten Partien', () => {
   for (const o of M.ladder) {

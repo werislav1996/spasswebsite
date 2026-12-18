@@ -54,13 +54,6 @@
       if (!this.ctx) return;
       for (const k of ['music', 'fx', 'voice'])
         this[k].gain.setTargetAtTime(this.muted || pause ? 0 : this.s[k] / 100, this.ctx.currentTime, 0.012);
-      if (this.muted || pause || !this.s.voice) this.cancel();
-    }
-    cancel() {
-      if (this.talking) {
-        window.speechSynthesis?.cancel();
-        this.talking = false;
-      }
     }
     play(hz, end, duration, level, type = 'sine', bus = 'fx', delay = 0) {
       const c = this.ctx;
@@ -138,9 +131,10 @@
       const tone = (...args) => this.play(...args);
       if (name === 'shot') {
         const w = v,
-          base = 99 + 17 * w.id;
-        tone(900 + w.id * 149, 1, 0.065 + 0.012 * w.kick, 0.43, 'noise');
-        tone(160 + w.id * 3, 34 + w.id, 0.09 + w.kick * 0.016, 0.42, 'triangle');
+          timbre = w.id < 38 ? w.id : 4 + w.design % 34,
+          base = 99 + 17 * timbre;
+        tone(900 + timbre * 149, 1, 0.065 + 0.012 * w.kick, 0.43, 'noise');
+        tone(160 + timbre * 3, 34 + timbre, 0.09 + w.kick * 0.016, 0.42, 'triangle');
         tone(
           w.id >= 18 ? base * 2 : base,
           w.id >= 18 ? base * 0.23 : 45,
@@ -151,18 +145,6 @@
       } else if (name === 'radio') {
         tone(1870, 1, 0.18, 0.15, 'noise', 'voice');
         tone(980, 935, 0.12, 0.1, 'sine', 'voice');
-        const sys = window.speechSynthesis,
-          local = sys?.getVoices().filter((t) => t.localService && t.lang.startsWith('de'));
-        if (local?.length && this.s.voice) {
-          this.cancel();
-          const line = new SpeechSynthesisUtterance(v.split(' · ').at(-1));
-          line.voice = local[0];
-          line.pitch = v.startsWith('Martin') ? 0.78 : 1.1;
-          line.rate = 1.1;
-          line.volume = this.s.voice / 100;
-          sys.speak(line);
-          this.talking = true;
-        }
       } else if (['mew', 'purr', 'win', 'lose'].includes(name)) {
         const id = name === 'win' ? 'mew' : name === 'lose' ? 'mrr' : name;
         if (this.buffers[id]) tone(1, 1, 2.1, 0.85, id, 'voice');

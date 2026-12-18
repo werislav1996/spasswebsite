@@ -62,7 +62,28 @@ def wait(page):
     assert page.evaluate("micCalls===0")
 
 
+def tap_prop(page, prop, touch=False):
+    x, y = page.evaluate("""prop=>{
+      const l=g.room.l;
+      const {x,y,w}={
+        photo:l.photos[0],window:{x:l.win.x,y:178},
+        balcony:{x:l.half*.737,y:l.vertical?391:435},
+        ball:{x:g.ball.x,y:g.ball.y}
+      }[prop]||l[prop];
+      const dy=['food','dry','water'].includes(prop)?-w*.25:prop==='phone'?-w*.5:0;
+      return [innerWidth/2+x*innerHeight/1000,(y+dy)*innerHeight/1000];
+    }""", prop)
+    assert page.evaluate("([x,y])=>document.elementFromPoint(x,y).id==='stage'", [x,y]), (prop,x,y)
+    if touch:
+        page.touchscreen.tap(x,y)
+    else:
+        page.mouse.click(x,y)
+
+
 def action(page, name, touch=False):
+    if name == "wet":
+        tap_prop(page, "packet", touch)
+        return
     el = page.locator(f'[data-action="{name}"]')
     if not el.is_visible():
         page.locator("#more").click()
@@ -81,6 +102,27 @@ def controls(page):
           ||Math.min(a.bottom,b.bottom)-Math.max(a.y,b.y)<.2))
           &&document.scrollingElement.scrollWidth===innerWidth&&document.scrollingElement.scrollHeight===innerHeight;
     }"""), page.viewport_size
+
+
+def direct_objects(page, touch):
+    assert page.evaluate("""[...document.querySelectorAll('.controls button')].map(
+        b=>b.dataset.action||b.id).join(',')==='phone,mic,yes,no,random,more'""")
+    for prop, scene in [('packet','wet'),('food','wet'),('dry','dry'),('water','water'),
+                        ('carrot','carrot'),('ball','ball'),('pillow','sleep'),('lamp','night'),
+                        ('insect','fly'),('sparrow','bird'),('window','window'),('balcony','balcony'),
+                        ('photo','photo'),('phone','phone')]:
+        page.evaluate("""()=>{g.life.enter('idle');g.life.pose='lounge';g.life.next=90;
+          g.life.open=false;g.audio.loop('wind',false);g.audio.stop(g.audio.speech);}""")
+        page.wait_for_function("g.life.view.scene==='idle' && g.life.age>.13")
+        tap_prop(page, prop, touch)
+        assert page.evaluate("g.life.scene") == scene, (page.viewport_size,prop,page.evaluate("g.life.scene"))
+    action(page,'random',touch)
+    assert page.evaluate("g.life.phone && !!g.audio.speech?.line?.audio")
+    page.wait_for_function("g.audio.frame().open>.01")
+    page.evaluate("g.life.enter('idle');g.audio.stop(g.audio.speech)")
+    for _ in range(7):
+        action(page,'random',touch)
+    assert page.evaluate("new Set(lines.slice(-6)).size===6 && g.audio.speech.line.id===lines.at(-1)")
 
 
 def layouts(browser):
@@ -102,6 +144,9 @@ def layouts(browser):
         action(page, "phone", touch)
         page.wait_for_function("g.cat.s.lift>.94&&lines.some(s=>s.startsWith('anruf'))")
         controls(page)
+        assert page.evaluate("""()=>{const {packet}=g.room.l;
+            return document.querySelector('#caption').getBoundingClientRect().bottom <
+                   (packet.y+packet.w*.25)*innerHeight/1000;}""")
         if w in (390, 1366):
             shot(page, f"telefon-{w}")
         action(page, "phone", touch)
@@ -112,8 +157,9 @@ def layouts(browser):
         assert page.evaluate("lines.at(-1)==='nein_01'&&g.life.phone")
         action(page, "phone", touch)
         page.wait_for_function("g.life.scene==='idle'&&g.room.lift<.001")
+        direct_objects(page,touch)
         assert not errors, errors
-        print("Layout, Eingaben, Anruf und Rückkehr", w, h, flush=True)
+        print("Layout, Gegenstände, Sprüche, Anruf und Rückkehr", w, h, flush=True)
         page.close()
 
 
@@ -151,11 +197,14 @@ def points(page):
 
 def scenes(page):
     for rep in range(2):
+        # Während der Balljagd sind die Futtersachen vom Teppich weggeräumt.
+        page.evaluate("g.life.enter('idle')")
+        page.wait_for_function("g.life.view.scene==='idle' && g.life.age>.4")
         for a, t in [("wet", 3.21), ("water", 3.5), ("dry", 2.41), ("carrot", 2.51), ("bird", 1.6),
-                     ("balcony", 3.4), ("sleep", 2.3), ("night", 5.52), ("fly", 4.42), ("play", 1.5)]:
+                     ("balcony", 3.4), ("sleep", 2.3), ("night", 5.52), ("fly", 4.42), ("ball", 1.5)]:
             action(page, a)
-            target = "ball" if a == "play" else a
-            page.wait_for_function("a=>g.life.scene===a", arg=target)
+            target = a
+            assert page.evaluate("g.life.scene") == target, (a, page.evaluate("g.life.scene"))
             if target == "ball":
                 page.wait_for_timeout(510)
                 continue
@@ -294,6 +343,9 @@ def offline(browser):
         page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
         action(page,"yes")
         page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
+        action(page,"random")
+        page.wait_for_function("g.audio.speech?.el?.currentTime>0.1")
+        assert page.evaluate("g.life.phone && g.audio.speech.line.id===lines.at(-1)")
         action(page,"night")
         page.wait_for_function("g.room.night>.92")
         page.close()

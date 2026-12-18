@@ -90,8 +90,8 @@
     metal = new T.MeshPhongMaterial({
       vertexColors: true,
       map: patina(),
-      shininess: 35,
-      specular: 0x343e4c,
+      shininess: 42,
+      specular: 0x3e516a,
     });
     // Geprägte Leuchtstreifen und matte Dichtungen im selben Mesh wie Stahl.
     metal.onBeforeCompile = (shader) => {
@@ -107,10 +107,19 @@
          vec3 eye = normalize(vViewPosition);
          float fresnel = pow(1.0-clamp(abs(dot(eye,normal)),0.0,1.0),3.0);
          vec3 env = reflect(-eye, normal);
-         float lamps = smoothstep(.85,1.0,abs(sin(env.y*4.6+env.x*1.2)));
          float alloy = step(-.5,vSurface) * (1.-step(.5,vSurface));
-         outgoingLight += vec3(.14,.2,.29)*fresnel * alloy;
-         outgoingLight += alloy * lamps * (vec3(.027,.042,.058)+diffuseColor.rgb*.19);
+         float upper = 1.-smoothstep(.022,.17,abs(env.y+.21*env.x-.54));
+         float kicker = 1.-smoothstep(.035,.21,abs(env.x-.13*env.y+.78));
+         float bevel = smoothstep(.2,.86,fresnel);
+         // Mattes Gummi schluckt das Streiflicht. Auf farbigem Lack bleibt
+         // der Reflex schwächer als auf den blanken Säumen.
+         vec3 base = diffuseColor.rgb;
+         float chroma = max(max(base.r,base.g),base.b)-min(min(base.r,base.g),base.b);
+         float polish = alloy * (1.-.56*clamp(chroma*1.5,0.,1.));
+         vec3 strip = vec3(.11,.193,.32)*upper + vec3(.23,.13,.037)*kicker;
+         vec3 outline = mix(vec3(.156,.308,.54),vec3(.48,.227,.048),smoothstep(.04,.67,-normal.x));
+         outgoingLight += (strip*(.55+base*.56)+outline*(.77*fresnel+.23*bevel))*polish;
+         outgoingLight += base*alloy*(.17*upper+.14*fresnel);
          #include <opaque_fragment>`,
         );
     };
@@ -166,7 +175,78 @@
     return geo;
   }
 
+  // Die Rundungen laufen von der unteren Kante zum Scheitel. Bänder und Schliffe
+  // bekommen die gleiche gewölbte Kontur wie die darunterliegende Schale.
+  function shellShape(profile, power = 1) {
+    const xyz = [],
+      tex = [],
+      index = [];
+    const shape = (x) => Math.sign(x) * Math.abs(x) ** power;
+    const count = 14;
+    profile.forEach(([y, width, length, shift = 0], j) => {
+      for (let k = 0; k <= count; k++) {
+        const a = (k * tau) / count;
+        xyz.push(0.5 * width * shape(Math.cos(a)), y, 0.5 * length * shape(Math.sin(a)) + shift);
+        tex.push((1.6 * k) / count, y + 0.5);
+        if (!j || !k) continue;
+        const i = j * (count + 1) + k;
+        index.push(i - count - 2, i - 1, i, i - count - 2, i, i - count - 1);
+      }
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    const n = g.attributes.normal;
+    for (let k = 0; k < n.count; k += count + 1) {
+      const v = new T.Vector3()
+        .fromBufferAttribute(n, k)
+        .add(new T.Vector3().fromBufferAttribute(n, k + count))
+        .normalize();
+      for (const i of [k, k + count]) n.setXYZ(i, v.x, v.y, v.z);
+    }
+    return g;
+  }
   const shapes = {
+    pauldron: shellShape(
+      [
+        [-0.5, 0, 0],
+        [-0.49, 0.93, 0.93],
+        [-0.43, 1, 1],
+        [-0.14, 1, 1],
+        [0.1, 0.92, 0.93],
+        [0.35, 0.7, 0.72],
+        [0.46, 0.43, 0.45],
+        [0.5, 0, 0],
+      ],
+      0.83,
+    ),
+    cuirass: shellShape(
+      [
+        [-0.5, 0, 0],
+        [-0.485, 0.58, 0.73],
+        [-0.36, 0.7, 0.88],
+        [-0.04, 0.96, 1, -0.022],
+        [0.28, 1, 0.97],
+        [0.4, 0.93, 0.87],
+        [0.5, 0.61, 0.6],
+        [0.5, 0, 0],
+      ],
+      0.62,
+    ),
+    cuff: shellShape(
+      [
+        [-0.5, 0, 0],
+        [-0.5, 0.78, 0.78],
+        [-0.415, 0.91, 0.9],
+        [0.29, 1, 1],
+        [0.45, 0.97, 0.97],
+        [0.5, 0.87, 0.86],
+        [0.5, 0, 0],
+      ],
+      0.8,
+    ),
     b: new T.BoxGeometry(),
     h: casing(),
     c: new T.CylinderGeometry(0.5, 0.5, 1, 16),
@@ -234,7 +314,9 @@
         geo.computeBoundingSphere();
         geos.set(key, geo);
       }
-      const mesh = new T.Mesh(geo, armour());
+      const gun = key.startsWith('weapon/') && M.weaponFinish;
+      const id = gun ? Number(key.split('/')[1]) : -1;
+      const mesh = new T.Mesh(geo, gun ? M.weaponFinish(id, !low, glows[id]) : armour());
       mesh.name = key;
       parent.add(mesh);
       return mesh;
@@ -259,10 +341,10 @@
   const lit = (c) => c | 0x1000000;
 
   M.roster = [
-    ['Ted', 'Napflegion · Schwerer Mech', 0xffa82e],
-    ['Martin', 'Freischärler · Sprengmeister', 0x42b7d1],
-    ['Diana', 'Kommandantin · Vorhut', 0xef425d],
-    ['Lara', 'Kundschafterin · Fernkampf', 0x73d8a3],
+    ['Ted', 'Napflegion · Schwerer Mech', 0x1857bd],
+    ['Martin', 'Freischärler · Sprengmeister', 0xcd3225],
+    ['Diana', 'Kommandantin · Vorhut', 0x9f1935],
+    ['Lara', 'Kundschafterin · Fernkampf', 0x75b7dc],
     ['Kobalt', 'Androide · Kurier', 0x4786ff],
     ['Goliath', 'Exoskelett · Brecher', 0xc66b26],
     ['Vesper', 'Söldnerin · Aufklärung', 0xac78fa],
@@ -300,7 +382,7 @@
     'PHASE',
   ];
   const lengths = [0.72, 0.94, 0.46, 0.78, 1.06, 0.93, 0.78, 1.11, 0.89, 1.07, 1.32, 1.13, 0.55];
-  const support = [0.28, 0.32, 0.1, 0.32, 0.36, 0.35, 0.37, 0.39, 0.35, 0.39, 0.43, 0.39, 0.17];
+  const support = [0.28, 0.32, 0.1, 0.32, 0.36, 0.348, 0.37, 0.39, 0.333, 0.39, 0.43, 0.39, 0.17];
   function plate(parent, id, side, w, h, x, y, z) {
     const map = canvasMap('serial' + id, 256, 64, (c, W, H) => {
       c.fillStyle = '#161d28';
@@ -374,6 +456,7 @@
     });
   }
   M.weapon = (id, detail = true) => {
+    if (M.heroWeapon && (id === 4 || id === 5 || id === 8 || id === 9)) return M.heroWeapon(id, detail);
     const root = group(),
       frame = group(root),
       actuator = group(frame),
@@ -438,9 +521,19 @@
       if (!pistol && !tool) glove(gloves, -1, -support[id], -0.105);
       gloves.done();
     }
+    // Eigene Drehpunkte für Teile, die sich unabhängig vom Antrieb bewegen.
+    const attachments = [];
+    function movingPart(name, build) {
+      const pivot = group(frame);
+      const part = batch(pivot, prefix + name, !detail);
+      build(part);
+      part.done();
+      attachments.push(pivot);
+      return pivot;
+    }
     switch (id) {
       case 0: {
-        // Pneumatischer Stempel mit vier ausfahrenden Führungsbolzen.
+        // Zwei freiliegende Hubkolben ziehen die Schlagplatte durch die Führungen.
         b.t(ink, 0, y, -0.173, 0.25, 0.436);
         b.t(C, 0, y, -0.19, 0.263, 0.223);
         for (const z of [0.03, -0.071, -0.299, -0.367]) b.t(tin, 0, y, z, 0.275, 0.028);
@@ -453,13 +546,41 @@
           },
           PI / 4,
         );
-        m.t(steel, 0, y, -0.522, 0.128, 0.28);
+        pair((s) => {
+          const x = s * 0.114;
+          b.t(ink, x, 0.183, -0.137, 0.093, 0.244);
+          b.t(bronze, x, 0.183, -0.164, 0.079, 0.214);
+          b.t(steel, x, 0.183, -0.007, 0.076, 0.041);
+          b.t(ink, x, 0.183, 0.015, 0.058, 0.018);
+          b.t(G, x, 0.183, 0.027, 0.033, 0.01);
+          m.t(tin, x, 0.183, -0.435, 0.046, 0.488);
+          m.t(steel, x, 0.183, -0.593, 0.081, 0.086);
+          m.bar(C, [x, 0.183, -0.618], [s * 0.077, 0.127, -0.676], 0.066, 0.102);
+          for (const z of [-0.042, -0.206, -0.265]) b.t(ink, x, 0.183, z, 0.098, 0.023);
+          if (detail) {
+            for (let j = 0; j < 5; j++) b.t(C, x, 0.183, -0.078 - 0.023 * j, 0.092, 0.013);
+            b.bar(ink, [s * 0.162, 0.172, -0.072], [s * 0.165, 0.124, -0.339], 0.023);
+            m.bar(brass, [s * 0.122, 0.183, -0.509], [s * 0.108, 0.183, -0.334], 0.021);
+          }
+        });
+        // Die Arretierung bleibt am Zylinder, die Schlösser laufen mit dem Kolben mit.
+        b.t(ink, 0, y, -0.348, 0.294, 0.059);
+        turn(6, (x, v, a, i) => {
+          b.h(i % 2 ? C : steel, x * 0.148, y + v * 0.148, -0.345, 0.037, 0.064, 0.137, 0, 0, a);
+          m.h(brass, x * 0.145, y + v * 0.145, -0.637, 0.033, 0.055, 0.114, 0, 0, a);
+          if (detail) b.h(G, x * 0.168, y + v * 0.168, -0.341, 0.012, 0.029, 0.076, 0, 0, a);
+        });
+        m.t(steel, 0, y, -0.522, 0.092, 0.28);
         m.t(ink, 0, y, -0.628, 0.276, 0.081);
         m.t(C, 0, y, -0.662, 0.303, 0.053);
         m.t(tin, 0, y, -0.7, 0.34, 0.057);
         m.r(G, 0, y, -0.732, 0.282, 0.282, 0.092);
         turn(10, (x, v, a) => m.h(steel, x * 0.14, y + v * 0.14, -0.724, 0.068, 0.039, 0.056, 0, 0, a));
-        move = (a, k, q) => (actuator.position.z = q * 0.098 - k * (a.alt ? 0.043 : 0.171));
+        move = (a, k, q) => {
+          actuator.position.z = q * 0.131 - k * (a.alt ? 0.043 : 0.171);
+          flare.position.z = -0.74 + actuator.position.z;
+          actuator.rotation.z = a.alt ? k * 0.213 : 0;
+        };
         break;
       }
       case 1: {
@@ -477,11 +598,27 @@
           b.bar(steel, [s * 0.117, y + 0.197, -0.36], [s * 0.064, y + 0.13, -0.54], 0.04);
         });
         b.ax(rubber, 0, y + 0.194, -0.349, 0.054, 0.279);
+        // Gezogener Halbschutz mit offenem vorderem Schneidbereich.
+        for (let j = 0; j < 11; j++) {
+          const a = -1.44 + j * 0.277,
+            d = 0.278;
+          const u = y + Math.sin(a) * d,
+            v = -0.683 + Math.cos(a) * d;
+          b.h(j % 3 ? C : steel, 0, u, v, 0.109, 0.099, 0.039, -a);
+          pair((s) => {
+            b.h(ink, s * 0.052, u, v, 0.017, 0.088, 0.048, -a);
+            if (detail) b.ax(tin, s * 0.061, u, v, 0.019, 0.015);
+          });
+        }
         actuator.position.set(0, y, -0.683);
         m.ax(tin, 0, 0, 0, 0.443, 0.024);
         m.ax(steel, 0, 0, 0, 0.36, 0.035);
         m.ax(ink, 0, 0, 0, 0.25, 0.043);
         m.ax(C, 0, 0, 0, 0.157, 0.05);
+        turn(6, (x, v, a, i) => {
+          m.h(i % 2 ? brass : C, 0, x * 0.118, v * 0.118, 0.049, 0.108, 0.036, a - 0.41);
+          if (detail) m.ax(tin, 0, x * 0.095, v * 0.095, 0.016, 0.055);
+        });
         turn(detail ? 28 : 15, (x, v, a, i) => {
           m.h(
             i % 3 === 0 ? ivory : tin,
@@ -515,6 +652,17 @@
           if (detail)
             for (let i = 0; i < 4; i++) m.h(ink, s * 0.048, 0.112, -0.216 - i * 0.031, 0.034, 0.024, 0.017, 0.26);
         });
+        muzzleY = 0.074;
+        m.h(steel, 0, 0.148, -0.197, 0.096, 0.026, 0.233);
+        m.h(ink, 0, 0.163, -0.224, 0.061, 0.018, 0.134);
+        for (let i = 0; i < 5; i++) m.h(i === 4 ? brass : tin, 0, 0.174, -0.183 - 0.024 * i, 0.067, 0.009, 0.012);
+        pair((s) => {
+          b.h(ink, s * 0.063, 0.024, -0.209, 0.031, 0.029, 0.148);
+          b.ax(brass, s * 0.062, 0.036, -0.105, 0.024, 0.013);
+          if (detail)
+            for (let j = 0; j < 5; j++)
+              m.h(rubber, s * 0.064, 0.096, -0.114 - 0.018 * j, 0.013, 0.058, 0.01, -0.33);
+        });
         m.h(ink, 0, 0.141, -0.331, 0.02, 0.046, 0.032);
         m.b(G, 0, 0.151, -0.314, 0.013, 0.021, 0.006);
         m.h(ink, 0, 0.109, -0.16, 0.124, 0.054, 0.079);
@@ -524,6 +672,14 @@
         b.h(rubber, 0, 0.025, -0.376, 0.102, 0.048, 0.086);
         b.h(G, 0, 0.025, -0.42, 0.055, 0.018, 0.006);
         bolts(0.054, 0.003, 0.03, -0.13, 2);
+        pair((s) => {
+          b.h(steel, s * 0.054, 0.05, -0.378, 0.033, 0.086, 0.096, -0.17);
+          b.h(C, s * 0.057, 0.067, -0.37, 0.036, 0.047, 0.072, -0.17);
+          if (detail)
+            for (let j = 0; j < 3; j++) b.b(ink, s * 0.075, 0.063, -0.35 - j * 0.019, 0.006, 0.042, 0.009, -0.26);
+          m.h(C, s * 0.062, 0.077, -0.014, 0.021, 0.064, 0.122, 0, 0, s * 0.12);
+          m.h(brass, s * 0.064, 0.078, 0.047, 0.02, 0.044, 0.015);
+        });
         move = (a, k) => {
           actuator.position.z = k * 0.074;
           frame.rotation.z += a.alt ? 0.22 * k : 0;
@@ -544,14 +700,36 @@
           b.t(C, x, y + 0.036, -0.304, 0.128, 0.07);
           b.bar(bronze, [x, y + 0.056, -0.331], [s * 0.071, y + 0.036, -0.536], 0.037);
         });
-        m.o(G, 0, y + 0.043, -0.43, 0.175, 0.18, 0.298);
+        m.o(G, 0, 0.169, -0.414, 0.222, 0.219, 0.277);
+        m.o(lit(0xeeff68), -0.068, 0.196, -0.376, 0.106, 0.106, 0.11);
+        m.o(lit(0x8dfe32), 0.076, 0.224, -0.443, 0.087, 0.09, 0.103);
+        for (const u of [-0.298, -0.538]) {
+          b.r(ink, 0, 0.154, u, 0.253, 0.281, 0.274);
+          b.r(bronze, 0, 0.154, u - 0.014, 0.248, 0.28, 0.136);
+        }
+        const valve = movingPart('Sperrventil', (p) => {
+          p.ax(ink, 0, 0.229, -0.585, 0.058, 0.271);
+          p.ax(brass, 0, 0.228, -0.585, 0.066, 0.134);
+          pair((s) => p.bar(C, [s * 0.129, 0.226, -0.583], [s * 0.117, 0.097, -0.57], 0.033));
+        });
         for (const z of [-0.358, -0.511, -0.595]) b.r(tin, 0, y + 0.03, z, 0.216, 0.218, 0.18);
         pipe(b, 0, y, 0.482, 0.718, 0.141, C);
         b.t(tin, 0, y, -0.716, 0.218, 0.071);
         b.t(ink, 0, y, -0.753, 0.186, 0.021);
         b.t(G, 0, y, -0.768, 0.132, 0.022);
+        pair((s) => {
+          b.bar(steel, [s * 0.142, 0.081, -0.269], [s * 0.118, 0.197, -0.339], 0.035);
+          b.bar(bronze, [s * 0.118, 0.197, -0.339], [s * 0.113, 0.194, -0.497], 0.026);
+          b.t(ink, s * 0.122, 0.199, -0.337, 0.046, 0.039);
+          b.t(G, s * 0.122, 0.199, -0.313, 0.031, 0.011);
+        });
+        turn(5, (x, v, a) => b.h(C, x * 0.099, y + v * 0.099, -0.712, 0.055, 0.049, 0.128, 0, 0, a));
         move = (a, k, q, spin, t) => {
-          actuator.scale.y = 1 + q * 0.44 + Math.sin(4 * t) * 0.043;
+          actuator.scale.y = 1 + q * 0.252 + Math.sin(4 * t) * 0.04;
+          actuator.rotation.z = 0.064 * Math.sin(t * 3.3 + q * 4);
+          valve.rotation.x = 0.021 * Math.sin(t * 4) * q;
+          actuator.scale.x = 1 + q * 0.21;
+          valve.position.y = 0.037 * q - (a.alt ? 0.091 : 0.062) * k;
           actuator.position.z = 0.05 * k;
         };
         break;
@@ -613,9 +791,31 @@
         // Scheibenmagazin und parallele magnetische Beschleunigungsschienen.
         b.h(steel, 0, 0.027, -0.167, 0.21, 0.134, 0.392);
         b.c(ink, 0, 0.098, -0.258, 0.357, 0.12);
-        b.c(C, 0, 0.148, -0.258, 0.363, 0.052);
+        b.c(C, 0, 0.148, -0.258, 0.291, 0.052);
         b.c(rubber, 0, 0.179, -0.258, 0.309, 0.025);
-        actuator.position.set(0, 0.201, -0.258);
+        muzzleY = 0.152;
+        for (let i = 0; i < 3; i++) {
+          b.c(i === 1 ? C : tin, 0, 0.132 + i * 0.032, -0.258, 0.36, 0.016);
+          b.c(ink, 0, 0.143 + i * 0.032, -0.258, 0.307, 0.015);
+        }
+        pair((s) => {
+          for (const z of [-0.166, -0.37]) b.h(steel, s * 0.165, 0.147, z, 0.042, 0.162, 0.039);
+          b.h(ink, s * 0.158, 0.111, -0.641, 0.069, 0.097, 0.418);
+          b.h(tin, s * 0.186, 0.156, -0.691, 0.084, 0.024, 0.317);
+          b.h(C, s * 0.206, 0.106, -0.74, 0.051, 0.064, 0.225);
+          b.h(G, s * 0.165, 0.161, -0.746, 0.018, 0.014, 0.182);
+        });
+        b.h(steel, 0, 0.08, -0.787, 0.384, 0.028, 0.131);
+        pair((s) => {
+          b.h(C, s * 0.182, 0.136, -0.477, 0.089, 0.082, 0.156, 0.163);
+          for (let k = 0; k < 5; k++)
+            b.h(k === 0 ? G : steel, s * 0.218, 0.146, -0.445 - k * 0.053, 0.022, 0.052, 0.029, -0.35);
+        });
+        turn(8, (x, v, a, i) => {
+          m.h(i % 2 ? brass : C, x * 0.126, 0.009, v * 0.126, 0.066, 0.034, 0.037, 0, -a + 0.44);
+          if (detail) m.h(G, x * 0.114, 0.029, v * 0.114, 0.023, 0.009, 0.009, 0, -a + 0.44);
+        });
+        actuator.position.set(0, 0.222, -0.258);
         m.c(tin, 0, 0, 0, 0.284, 0.019);
         m.c(steel, 0, 0.013, 0, 0.175, 0.01);
         m.c(ink, 0, 0.023, 0, 0.097, 0.017);
@@ -632,7 +832,10 @@
         b.h(ink, 0, 0.011, -0.475, 0.298, 0.041, 0.326);
         move = (a, k, q, spin, t) => {
           actuator.rotation.y = t * 2 + spin;
-          actuator.position.z = -0.258 - k * 0.134;
+          const f = Math.sin(PI * k);
+          actuator.position.z = -0.258 - f * 0.434;
+          actuator.position.y = 0.222 - 0.083 * f;
+          actuator.rotation.x = a.alt ? f * 0.24 : 0;
         };
         break;
       }
@@ -649,16 +852,40 @@
           b.bar(ink, [s * 0.091, y + 0.088, -0.084], [s * 0.087, y + 0.158, -0.328], 0.036, 0.042);
         });
         b.ax(rubber, 0, y + 0.162, -0.325, 0.056, 0.21);
+        b.t(ink, -0.173, 0.113, -0.155, 0.181, 0.37);
+        b.t(C, -0.173, 0.113, -0.115, 0.194, 0.228);
+        b.t(steel, -0.173, 0.113, 0.032, 0.172, 0.051);
+        b.t(ink, -0.173, 0.113, 0.063, 0.146, 0.023);
+        b.t(tin, -0.173, 0.113, 0.078, 0.106, 0.019);
+        b.t(bronze, -0.173, 0.113, 0.095, 0.078, 0.034);
+        b.t(ink, -0.173, 0.113, 0.114, 0.059, 0.019);
+        b.t(G, -0.173, 0.113, 0.129, 0.023, 0.016);
+        for (let j = 0; j < 6; j++) b.t(rubber, -0.173, 0.113, -0.052 - 0.029 * j, 0.202, 0.014);
+        pair((s) => b.bar(steel, [s * 0.079, 0.141, -0.194], [s * 0.102, 0.137, -0.499], 0.028));
+        if (detail) turn(8, (x, v) => b.t(ink, -0.173 + 0.066 * x, 0.113 + 0.066 * v, 0.08, 0.019, 0.023));
         if (detail) turn(12, (x, v) => b.t(brass, x * 0.118 - 0.104, y + v * 0.109, -0.177, 0.029, 0.172));
         actuator.position.y = y;
         turn(6, (x, v) => {
           pipe(m, x * 0.082, v * 0.082, 0.31, 1.074, 0.062, tin);
           socket(m, x * 0.082, v * 0.082, -1.066, 0.069);
         });
-        for (const z of [-0.427, -0.749, -0.987]) {
+        for (const z of [-0.421, -0.989]) {
           m.t(rubber, 0, 0, z, 0.25, 0.069);
-          m.t(z === -0.987 ? C : steel, 0, 0, z, 0.256, 0.035);
+          m.t(z === -0.989 ? C : steel, 0, 0, z, 0.256, 0.035);
         }
+        turn(
+          6,
+          (x, v, a, i) => {
+            m.h(i % 2 ? ink : C, x * 0.122, v * 0.122, -0.441, 0.045, 0.067, 0.149, 0, 0, a);
+            m.h(brass, x * 0.128, v * 0.128, -0.974, 0.018, 0.037, 0.071, 0, 0, a + 0.212);
+            if (detail) {
+              m.t(ink, v * 0.082, -x * 0.082, -0.615, 0.068, 0.205);
+              m.t(steel, v * 0.082, -x * 0.082, -0.621, 0.072, 0.038);
+              m.t(G, v * 0.082, -x * 0.082, -0.738, 0.066, 0.012);
+            }
+          },
+          PI / 6,
+        );
         if (detail) turn(6, (x, v) => m.t(tin, x * 0.091, v * 0.091, -1.021, 0.027, 0.022), PI / 6);
         move = (a, k, q, spin) => {
           actuator.rotation.z = spin;
@@ -744,6 +971,19 @@
         b.t(ink, 0, y, -1.202, 0.091, 0.207);
         for (let j = 0; j < 3; ++j) b.t(tin, 0, y, -1.176 - j * 0.048, 0.096, 0.018);
         socket(b, 0, y, -1.292, 0.087);
+        b.t(ink, 0, y, -1.216, 0.102, 0.179);
+        b.t(C, 0, y, -1.134, 0.105, 0.029);
+        pair((s) => {
+          for (let j = 0; j < 4; j++) b.h(steel, s * 0.043, y, -1.179 - j * 0.036, 0.03, 0.076, 0.021, 0.231);
+          b.bar(ink, [s * 0.069, 0.039, -0.449], [s * 0.043, 0.038, -0.798], 0.039);
+          b.bar(C, [s * 0.071, 0.06, -0.454], [s * 0.035, 0.06, -0.735], 0.025);
+        });
+        if (detail) {
+          b.r(G, 0, 0.186, 0.029, 0.042, 0.042, 0.027);
+          b.b(tin, 0, 0.186, 0.03, 0.072, 0.002, 0.002);
+          b.b(tin, 0, 0.186, 0.03, 0.002, 0.069, 0.002);
+          m.t(C, 0, y, 0.004, 0.077, 0.028);
+        }
         for (const z of [-0.121, -0.33]) b.h(steel, 0, 0.133, z, 0.071, 0.089, 0.063);
         b.t(ink, 0, 0.186, -0.247, 0.081, 0.419);
         b.t(steel, 0, 0.186, -0.433, 0.113, 0.141);
@@ -758,8 +998,16 @@
         b.ax(steel, 0, 0.186, -0.23, 0.081, 0.15);
         fins(b, 0, 0.072, -0.521, 0.13, 0.106, 5, 0.023);
         m.t(tin, 0, y, -0.099, 0.089, 0.188);
+        for (let i = 0; i < 6; i++) b.t(i % 2 ? steel : rubber, 0, 0.186, -0.024 - i * 0.015, 0.141, 0.011);
+        for (let i = 0; i < 5; i++) b.c(i % 2 ? ink : tin, 0, 0.236 + i * 0.011, -0.233, 0.091, 0.007);
+        b.h(C, 0, 0.094, -0.366, 0.096, 0.057, 0.157);
+        b.b(ink, 0, 0.126, -0.365, 0.061, 0.011, 0.139);
+        for (let j = 0; j < 6; j++) b.h(tin, 0, 0.139, -0.311 - j * 0.021, 0.078, 0.017, 0.014);
         m.ax(steel, 0.073, 0.061, -0.096, 0.021, 0.139);
         m.o(rubber, 0.14, 0.061, -0.096, 0.058);
+        m.bar(steel, [-0.058, 0.08, -0.068], [-0.131, 0.132, -0.04], 0.022);
+        m.o(ink, -0.143, 0.141, -0.029, 0.061);
+        m.ax(brass, -0.166, 0.141, -0.029, 0.033, 0.019);
         bolts(0.068, 0.069, -0.316, -0.431);
         move = (a, k) => {
           const f = Math.sin(PI * k);
@@ -779,6 +1027,24 @@
         b.t(rubber, 0, y, -0.497, 0.367, 0.047);
         b.t(ink, 0, y, -0.783, 0.218, 0.516);
         b.t(G, 0, y, -0.859, 0.239, 0.281);
+        turn(8, (x, v, a, i) => {
+          m.h(i % 2 ? C : tin, x * 0.133, v * 0.133, -0.823, 0.039, 0.064, 0.24, 0, 0, a);
+          m.h(ink, x * 0.147, v * 0.147, -0.798, 0.028, 0.046, 0.078, 0, 0, a);
+          if (detail) m.h(G, x * 0.162, v * 0.162, -0.795, 0.01, 0.021, 0.057, 0, 0, a);
+        });
+        const covers = [-1, 1].map((s) =>
+          movingPart('Schale/' + s, (p) => {
+            p.h(ink, s * 0.143, 0.105, -0.453, 0.081, 0.129, 0.688);
+            p.h(C, s * 0.155, 0.137, -0.484, 0.084, 0.121, 0.667);
+            p.h(tin, s * 0.167, 0.166, -0.498, 0.084, 0.045, 0.563);
+            p.h(ink, s * 0.165, 0.19, -0.475, 0.054, 0.021, 0.413);
+            for (let n = 0; n < 6; n++)
+              p.h(n % 2 ? G : steel, s * 0.165, 0.208, -0.341 - n * 0.05, 0.051, 0.017, 0.031);
+            p.t(steel, s * 0.153, 0.134, -0.147, 0.122, 0.091);
+            p.t(ink, s * 0.153, 0.134, -0.09, 0.097, 0.044);
+            p.t(G, s * 0.153, 0.134, -0.06, 0.062, 0.022);
+          }),
+        );
         actuator.position.y = y;
         turn(
           3,
@@ -798,6 +1064,12 @@
         move = (a, k, q, spin, t) => {
           actuator.rotation.z = t * 0.89 + 2 * k;
           actuator.position.z = 0.112 * k;
+          covers.forEach((part, i) => {
+            const a = (i ? 1 : -1) * (0.05 + 0.39 * k);
+            part.rotation.y = -a;
+            part.position.x = -Math.sin(a) * 0.15;
+            part.position.y = 0.067 * k;
+          });
         };
         break;
       }
@@ -805,7 +1077,15 @@
         // Offene Wiege mit einzelnem herausnehmbarem Transponder.
         b.h(ink, 0, 0.035, -0.099, 0.134, 0.127, 0.277);
         b.h(C, 0, 0.048, -0.077, 0.148, 0.113, 0.169);
-        b.h(steel, 0, 0.031, -0.302, 0.213, 0.07, 0.246);
+        muzzleY = 0.118;
+        b.h(steel, 0, 0.031, -0.194, 0.188, 0.063, 0.113);
+        pair((s) => {
+          b.h(ink, s * 0.117, 0.059, -0.296, 0.047, 0.071, 0.362, 0, -s * 0.131);
+          b.h(tin, s * 0.136, 0.131, -0.422, 0.038, 0.076, 0.181, -0.216, -s * 0.121);
+          b.h(G, s * 0.138, 0.175, -0.468, 0.023, 0.026, 0.085, -0.213);
+          b.ax(brass, s * 0.147, 0.123, -0.357, 0.034, 0.028);
+          for (let j = 0; j < 4; j++) b.t(steel, s * 0.095, 0.078, -0.172 - 0.022 * j, 0.066, 0.014);
+        });
         b.h(ink, 0, 0.085, -0.129, 0.163, 0.08, 0.11);
         pair((s) => {
           b.h(C, s * 0.116, 0.067, -0.334, 0.041, 0.084, 0.297, 0, -s * 0.136);
@@ -820,9 +1100,20 @@
         m.c(rubber, 0, 0.061, 0, 0.138, 0.025);
         turn(3, (x, v, a) => m.h(C, x * 0.065, 0.068, v * 0.065, 0.076, 0.038, 0.041, 0, -a));
         m.o(G, 0, 0.079, 0, 0.064, 0.043, 0.064);
+        turn(3, (x, v, a) => {
+          m.bar(brass, [x * 0.054, 0.041, v * 0.054], [x * 0.083, 0.098, v * 0.083], 0.018);
+          m.h(G, x * 0.083, 0.104, v * 0.083, 0.019, 0.019, 0.038, 0, -a);
+        });
+        pair((s) => {
+          b.bar(steel, [s * 0.103, 0.097, -0.183], [s * 0.152, 0.134, -0.307], 0.022);
+          b.ax(ink, s * 0.123, 0.103, -0.238, 0.048, 0.03);
+          b.ax(C, s * 0.142, 0.103, -0.238, 0.03, 0.016);
+        });
         move = (a, k, q, spin, t) => {
           actuator.rotation.y = t * 2.2;
           actuator.visible = !a.beacon;
+          actuator.position.y = 0.108 + 0.008 * Math.sin(t * 3.7);
+          actuator.position.z = -0.331 - (a.alt ? 0.05 * k : 0);
         };
         break;
       }
@@ -909,11 +1200,15 @@
           b.h(G, s * 0.044, 0.125, -0.068, 0.014, 0.009, 0.078);
         });
       const z = id === 10 ? 0.112 : pistol ? 0.067 : 0.071;
-      const span = pistol ? 0.084 : heavy ? 0.163 : 0.123;
-      const top = pistol ? 0.064 : heavy ? 0.092 : 0.079;
+      const span = pistol ? 0.072 : heavy ? 0.135 : 0.106;
+      const top = pistol ? 0.064 : heavy ? 0.082 : 0.069;
       b.h(ink, 0, top, z - 0.023, span + 0.022, 0.071, 0.053);
       b.h(steel, 0, top, z + 0.005, span + 0.013, 0.057, 0.015);
       b.b(ink, 0, top, z + 0.014, span, 0.045, 0.006);
+      pair((s) => {
+        b.t(tin, s * (span * 0.5 + 0.004), top, z + 0.017, 0.012, 0.011);
+        b.t(ink, s * (span * 0.5 + 0.004), top, z + 0.023, 0.007, 0.004);
+      });
       led.position.set(-span * 0.43, top, z + 0.018);
       const gauge = batch(led, prefix + 'gauge');
       for (let k = 0; k < 6; k++)
@@ -926,35 +1221,50 @@
     }
     b.done();
     m.done();
+    // Die Geometrie und der Lack sind geteilt. Animation und Anzeigen gehören zum jeweiligen Exemplar.
+    const state = new T.Vector4(),
+      readout = new T.Vector4(1, 0, 0, 0);
+    const apply = (renderer, scene, camera, geometry, material) => {
+      if (!material.uniforms?.phase) return;
+      material.uniforms.phase.value = state;
+      material.uniforms.meter.value = readout;
+      material.uniformsNeedUpdate = true;
+    };
+    frame.traverse((node) => {
+      if (node.material?.uniforms?.phase) node.onBeforeRender = apply;
+    });
     root.updateMatrixWorld(true);
     const bounds = (root.userData.bounds = new T.Box3());
-    for (const p of [frame, actuator]) for (const mesh of p.children) if (mesh.isMesh) bounds.expandByObject(mesh);
+    for (const p of [frame, actuator, ...attachments])
+      for (const mesh of p.children) if (mesh.isMesh) bounds.expandByObject(mesh);
     if (!flares.has(id))
       flares.set(
         id,
         new T.SpriteMaterial({ map: flashMap(id), color: light, depthWrite: false, blending: T.AdditiveBlending }),
       );
     const flare = new T.Sprite(flares.get(id));
-    flare.position.set(0, muzzleY, -L - 0.081);
+    const outlet = { 0: 0.74, 1: 0.94, 2: 0.446, 3: 0.779, 6: 0.835, 7: 1.107, 10: 1.326, 11: 1.155, 12: 0.531 };
+    flare.position.set(0, muzzleY, -(outlet[id] ?? L));
     flare.visible = false;
+    root.userData.muzzle = flare;
     frame.add(flare);
     hand.visible = false;
     let spin = 0;
     root.userData.side = 1;
     root.userData.pose = (s = 1) => ({
-      x: s * (pistol ? 0.207 : tool ? 0.196 : heavy ? 0.261 : 0.239),
-      y: -(pistol ? 0.209 : tool ? 0.201 : heavy ? 0.272 : id === 10 ? 0.283 : id === 1 ? 0.279 : 0.24),
-      z: -(pistol ? 0.411 : tool ? 0.385 : heavy ? 0.5 : id === 10 ? 0.465 : 0.439),
+      x: s * (pistol ? 0.201 : tool ? 0.218 : id === 1 ? 0.327 : id === 7 ? 0.396 : heavy ? 0.322 : 0.253),
+      y: -([0.365, 0.418, 0.221, 0.373, 0.33, 0.32, 0.34, 0.352, 0.38, 0.411, 0.355, 0.42, 0.263][id] ?? 0.272),
+      z: -([0.659, 0.635, 0.449, 0.613, 0.511, 0.511, 0.592, 0.642, 0.644, 0.675, 0.586, 0.721, 0.458][id] ?? 0.5),
       rx: id === 1 ? -0.007 : 0.018,
-      ry: s * 0.111,
-      rz: s * (id === 1 ? 0.27 : -0.061),
+      ry: s * (id === 1 ? 0.242 : id === 7 ? 0.187 : id === 10 ? 0.15 : 0.128),
+      rz: s * (id === 1 ? -0.64 : id === 6 ? -0.23 : id === 7 ? -0.123 : -0.061),
     });
     root.userData.animate = (a = {}, t = 0, dt = 0.016) => {
       const active = !(id === 2 && a.dual && (a.hand || 1) !== root.userData.side);
       const k = active ? a.kick || 0 : 0,
         q = a.charge || 0;
-      const swap = Math.min(1, (a.swap || 0) / 0.16);
-      spin += (a.spin || 0) * dt * (id === 1 ? 34 : 23);
+      const swap = T.MathUtils.smoothstep(a.swap || 0, 0, 0.16);
+      spin += (a.spin || 0) * dt * (id === 1 ? 34 : a.alt ? 34 : 23);
       hand.visible = detail && !!a.fp;
       const f = a.fp ? 1 : 0.4;
       frame.position.set(
@@ -963,7 +1273,7 @@
         f * (k * (heavy ? 0.081 : 0.049) + q * 0.028 + swap * 0.096),
       );
       frame.rotation.set(
-        f * (k * (pistol ? 0.214 : 0.096) - swap * (0.36 + 0.025 * id)),
+        f * (k * (pistol ? 0.127 : 0.062) - swap * (0.36 + 0.025 * id)),
         0,
         f * swap * (id % 2 === 0 ? 0.69 : -0.53),
       );
@@ -979,6 +1289,8 @@
       }
       const capacity = M.weapons?.[id]?.max;
       const reserve = !capacity || !a.ammo ? 1 : Math.min(1, (a.ammo[id] || 0) / capacity);
+      state.set(t, k, Math.max(q, a.spin || 0), a.loaded || 0);
+      readout.set(reserve, 0, Number(!!a.beacon), Number(!!a.alt));
       led.scale.x = Math.max(0.015, id === 9 && a.loaded ? a.loaded / 6 : q > 0.01 ? q : reserve);
       flare.visible = k > 0.57 && id !== 1;
       if (flare.visible) {
@@ -1227,23 +1539,199 @@
     b.done();
   }
 
+  M.regaliaNames = [
+    'Grundrüstung',
+    'Brustspange',
+    'Schulterbeschläge',
+    'Rückenmodul',
+    'Frontschienen',
+    'Schultersterne',
+    'Nackenplatten',
+    'Siegerflügel',
+    'Meisterkrone',
+  ];
+
+  function paw(b, x, y, z, r, color) {
+    b.g(color, x, y - 0.15 * r, z, 0.62 * r, 0.42 * r, 0.09 * r);
+    pair((s) => {
+      b.g(color, x + s * 0.315 * r, y + 0.087 * r, z, 0.18 * r, 0.23 * r, 0.092 * r, 0, 0, -s * 0.38);
+      b.g(color, x + s * 0.12 * r, y + 0.25 * r, z, 0.196 * r, 0.28 * r, 0.092 * r, 0, 0, -s * 0.2);
+    });
+  }
+  // Alle verdienten Beschläge einer Figur sind ein zusammenhängendes Bauteil.
+  // Der Cache hat drei Breiten und acht Stufen. Ein Wechsel berührt keine andere Instanz.
+  function trophyTrim(parent, level, w, heavy) {
+    const p = batch(parent, 'honours/' + w + '/' + level);
+    const x = w * 0.564,
+      y = heavy ? 0.581 : 0.571,
+      z = heavy ? 0.204 : 0.17;
+    const gold = 0xffbc4e,
+      edge = 0xffdf96;
+    pair((s) => {
+      p.bar(gold, [s * 0.046, 0.316, -0.228], [s * w * 0.31, 0.378, -0.212], 0.028, 0.023);
+      if (level >= 2) {
+        p.bar(gold, [s * (x - 0.054), y + 0.029, -z * 0.56], [s * (x + 0.079), y + 0.008, -z * 0.77], 0.038, 0.034);
+        p.h(edge, s * (x + 0.082), y + 0.002, -z * 0.79, 0.03, 0.029, 0.027);
+      }
+      if (level >= 3) {
+        p.cuff(bronze, s * 0.108, 0.448, 0.244, 0.113, 0.308, 0.118);
+        p.cuff(gold, s * 0.108, 0.534, 0.244, 0.122, 0.095, 0.13);
+        p.c(lit(0xffd685), s * 0.108, 0.59, 0.244, 0.098, 0.023);
+      }
+      if (level >= 4) {
+        p.bar(gold, [s * w * 0.4, 0.532, -0.158], [s * w * 0.475, 0.41, -0.124], 0.046, 0.058);
+        p.bar(edge, [s * w * 0.47, 0.41, -0.124], [s * w * 0.22, 0.267, -0.146], 0.035, 0.04);
+      }
+      if (level >= 5) {
+        const at = x;
+        p.o(ink, s * at, 0.483, -z, 0.097, 0.092, 0.023);
+        p.r(gold, s * at, 0.483, -z - 0.011, 0.098, 0.098, 0.16);
+        p.q(lit(0xffc258), s * at, 0.483, -z - 0.027, 0.055, 0.073, 0.02);
+      }
+      if (level >= 6) {
+        p.bar(gold, [s * 0.132, 0.596, 0.161], [s * 0.196, 0.681, 0.112], 0.062, 0.061);
+        p.h(edge, s * 0.202, 0.672, 0.131, 0.108, 0.045, 0.094, 0.27, 0, s * 0.38);
+      }
+      if (level >= 7) {
+        for (let j = 0; j < 3; j++) {
+          const u = 0.429 - j * 0.044;
+          p.bar(
+            j === 1 ? edge : gold,
+            [s * 0.132, 0.509 - j * 0.038, 0.255],
+            [s * u, 0.733 - j * 0.082, 0.235],
+            0.046,
+            0.034,
+          );
+          p.v(edge, s * (u + 0.016), 0.746 - j * 0.082, 0.235, 0.057, 0.095, 0.04, 0, 0, -s * 0.9);
+        }
+      }
+    });
+    if (level >= 8) {
+      p.r(gold, 0, 0.775, 0.281, 0.611, 0.611, 0.184);
+      turn(
+        11,
+        (x, y, a) => {
+          if (y < -0.4) return;
+          p.q(x * x < 0.03 ? lit(0xffcf74) : edge, x * 0.292, 0.775 + y * 0.292, 0.277, 0.1, 0.043, 0.042, 0, 0, a);
+        },
+        half,
+      );
+    }
+    return p.done();
+  }
+
+  // Metallkanten und eigenständige Ausrüstung der sechzehn Ligafiguren.
+  function shellDetails(b, id, w, heavy, C, S, G) {
+    const x = w * 0.564,
+      rim = id === 0 || id === 8 || id === 15 ? brass : id === 1 ? bronze : tin;
+    const wide = heavy ? 0.341 : 0.281;
+    pair((s) => {
+      const r = s * x;
+      b.cuff(ink, r, 0.42, 0, wide * 0.94, 0.149, wide * 1.08, 0, 0, -s * 0.16);
+      b.cuff(rim, r, 0.432, -0.004, wide * 1.026, 0.061, wide * 1.121, 0, 0, -s * 0.185);
+      b.pauldron(C, r, 0.531, -0.004, wide, 0.229, wide * 1.116, 0, 0, -s * 0.185);
+      b.h(steel, r, 0.432, -wide * 0.539, 0.119, 0.037, 0.035, -0.089, 0, -s * 0.183);
+      b.h(G, r, 0.429, -wide * 0.568, 0.074, 0.012, 0.012, -0.09, 0, -s * 0.183);
+      b.bar(ink, [s * w * 0.38, 0.46, -0.17], [s * w * 0.105, 0.349, -0.199], 0.043, 0.037);
+      b.bar(rim, [s * 0.051, 0.366, -0.214], [s * w * 0.369, 0.471, -0.184], 0.023, 0.019);
+      for (let j = 0; j < 3; j++) {
+        b.b(
+          j === 0 ? G : tin,
+          s * w * (0.27 + j * 0.05),
+          0.421 + j * 0.017,
+          -0.206 + j * 0.009,
+          0.023,
+          0.012,
+          0.014,
+          0,
+          0,
+          s * 0.55,
+        );
+        b.h(ink, s * w * (0.303 - 0.016 * j), 0.263 - 0.068 * j, -0.052, 0.073, 0.031, 0.153, 0.17, 0, -s * 0.19);
+      }
+      b.bar(ink, [s * 0.08, 0.562, 0.18], [s * 0.186, 0.42, 0.203], 0.068);
+      b.bar(S, [s * 0.173, 0.422, 0.203], [s * 0.157, 0.259, 0.191], 0.074);
+      b.t(rim, s * 0.169, 0.402, 0.239, 0.039, 0.027);
+      if (id === 0) {
+        b.h(ink, r, 0.536, -0.186, 0.126, 0.113, 0.031, 0, 0, -s * 0.16);
+        paw(b, r, 0.539, -0.208, 0.119, ivory);
+        b.cuff(bronze, s * 0.242, 0.624, 0.174, 0.135, 0.044, 0.132);
+        b.h(tin, s * 0.165, 0.53, -0.176, 0.059, 0.024, 0.043, 0, 0, s * 0.42);
+      } else if (id === 1) {
+        b.cuff(bronze, r, 0.591, -0.017, 0.188, 0.03, 0.215, 0, 0, -s * 0.19);
+        b.cuff(C, r, 0.61, -0.012, 0.162, 0.035, 0.181, 0, 0, -s * 0.19);
+        b.cuff(steel, s * 0.143, 0.461, 0.203, 0.14, 0.4, 0.162);
+        b.cuff(C, s * 0.143, 0.536, 0.203, 0.15, 0.15, 0.17);
+        for (let j = 0; j < 3; j++) {
+          b.b(brass, r + s * (j - 1) * 0.045, 0.501, -0.16, 0.022, 0.066, 0.018, 0, 0, -0.46);
+        }
+      } else if (id === 2) {
+        for (let j = 0; j < 3; j++)
+          b.h(
+            j === 1 ? 0xe3b25d : 0xffe6c2,
+            r + s * 0.02,
+            0.565 - j * 0.03,
+            -0.155 - j * 0.003,
+            0.121,
+            0.014,
+            0.022,
+            0,
+            0,
+            s * 0.16,
+          );
+        b.h(C, s * 0.168, 0.169, -0.067, 0.13, 0.182, 0.189, -0.2, 0, -s * 0.27);
+      } else if (id === 3) {
+        b.bar(tin, [s * 0.177, 0.612, 0.08], [s * 0.298, 0.539, 0.028], 0.032, 0.087);
+        b.h(0xd3edf6, r, 0.517, -0.153, 0.078, 0.082, 0.025, 0, 0, -s * 0.64);
+        b.h(G, r, 0.52, -0.167, 0.026, 0.082, 0.015, 0, 0, -s * 0.64);
+        b.t(ink, s * 0.127, 0.293, 0.271, 0.075, 0.038);
+      } else if (id === 4 || id === 12) {
+        b.bar(steel, [r, 0.51, 0.075], [s * (x + 0.122), 0.728, 0.116], 0.052, 0.079);
+        b.h(G, s * (x + 0.113), 0.714, 0.116, 0.042, 0.042, 0.038);
+      } else if (id === 5 || id === 11) {
+        b.ax(steel, s * (x + 0.161), 0.512, 0.026, 0.215, 0.05);
+        b.ax(ink, s * (x + 0.19), 0.512, 0.026, 0.173, 0.012);
+        b.ax(G, s * (x + 0.198), 0.512, 0.026, 0.115, 0.01);
+      } else if (id === 6 || id === 13) {
+        b.bar(rim, [r, 0.615, 0.014], [s * (x + 0.1), 0.397, -0.021], 0.061, 0.121);
+        b.q(G, r, 0.496, -0.156, 0.052, 0.123, 0.031);
+      } else if (id === 7 || id === 9) {
+        for (let j = 0; j < 3; j++)
+          b.h(j === 1 ? rim : S, r, 0.553 - j * 0.046, -0.134, 0.159, 0.026, 0.092, -0.48, 0, s * 0.213);
+      } else {
+        b.g(rim, r, 0.517, -wide * 0.56, 0.088, 0.087, 0.025);
+        b.g(G, r, 0.517, -wide * 0.571, 0.048, 0.047, 0.031);
+      }
+    });
+    if (id === 0) {
+      b.t(ink, 0, 0.461, -0.215, 0.174, 0.043);
+      b.r(brass, 0, 0.461, -0.239, 0.17, 0.17, 0.155);
+      paw(b, 0, 0.459, -0.245, 0.149, brass);
+    }
+    if (id === 3) {
+      b.cuff(ink, 0.206, 0.354, 0.229, 0.093, 0.422, 0.105, 0, 0, -0.29);
+      b.cuff(steel, 0.258, 0.523, 0.229, 0.092, 0.091, 0.109, 0, 0, -0.29);
+      b.cuff(G, 0.27, 0.566, 0.229, 0.084, 0.018, 0.101, 0, 0, -0.29);
+    }
+  }
+
   M.character = (id, team = -1) => {
     const row = M.roster[id],
       C = teams[team] ?? row.color;
     const E =
       teamLeds[team] ??
       [
-        0xffd166, 0x58d9ff, 0xff6d55, 0x94ffad, 0x3aceff, 0xffbc4d, 0xf7aaff, 0xff402d, 0xffd345, 0xadfcff,
+        0xffb841, 0xffc048, 0xff8e5f, 0x87ebff, 0x3aceff, 0xffbc4d, 0xf7aaff, 0xff402d, 0xffd345, 0xadfcff,
         0x5fffff, 0x6cffdf, 0xc4ff67, 0xf94231, 0xff4833, 0xff9622,
       ][id];
     const G = lit(E),
       H = [0, 5, 8, 11, 14, 15].includes(id),
       drone = id === 10 || id === 14;
     const S = [
-      steel,
-      steel,
-      tin,
-      0x30475a,
+      0x283f5a,
+      0x4a3634,
+      0x34334b,
+      0x859bb3,
       ivory,
       steel,
       0x352947,
@@ -1267,7 +1755,6 @@
       right = group(arms, 0.17, -0.126, -0.327),
       left = group(arms, -0.17, -0.126, -0.327);
     const b = batch(chest, tag + 'suit'),
-      arm = batch(arms, tag + 'arms'),
       pelvis = batch(hips, tag + 'hips');
     const w = H ? 0.529 : [2, 3, 6, 12].includes(id) ? 0.389 : 0.45;
     const leg = [],
@@ -1275,8 +1762,8 @@
       extra = batch(rotor, tag + 'reactor');
     headForm(id, C, E, head, tag);
     b.h(rubber, 0, 0.297, 0.012, w * 0.89, 0.481, 0.284);
-    b.h(S, 0, 0.438, 0.011, w, 0.298, 0.328);
-    b.h(C, 0, 0.451, -0.065, w * 1.046, 0.232, 0.259, 0.095);
+    b.cuirass(S, 0, 0.438, 0.011, w, 0.298, 0.328);
+    b.cuirass(C, 0, 0.451, -0.065, w * 1.046, 0.232, 0.259, 0.095);
     b.h(C, 0, 0.407, 0.156, w * 0.831, 0.299, 0.11);
     b.h(ink, 0, 0.347, 0.19, w * 0.524, 0.374, 0.143);
     for (let i = 0; i < 3; i++) {
@@ -1293,37 +1780,89 @@
     pelvis.h(steel, 0, 0.052, 0.003, w * 0.92, 0.082, 0.32);
     pelvis.h(brass, 0, 0.05, -0.164, 0.121, 0.073, 0.033);
     const shoulderX = w * 0.564;
-    const forearm = group(arms, -(shoulderX + 0.018), -0.213, -0.133);
+    shellDetails(b, id, w, H, C, S, G);
     const gloveLeft = group(arms),
-      axisY = new T.Vector3(0, 1, 0),
-      toWrist = new T.Vector3();
-    const fore = batch(forearm, tag + 'support'),
-      gauntlet = batch(gloveLeft, tag + 'glove');
-    fore.h(C, 0, 0.48, 0, H ? 0.138 : 0.117, 0.96, H ? 0.138 : 0.117);
-    fore.h(tin, 0, 0.776, 0, H ? 0.144 : 0.124, 0.119, H ? 0.144 : 0.124);
-    gauntlet.h(ink, 0, 0, 0, 0.126, 0.143, 0.133);
-    gauntlet.h(tin, -0.048, 0, 0, 0.05, 0.096, 0.113);
-    fore.done();
-    gauntlet.done();
+      gloveRight = group(arms);
+    const axisY = new T.Vector3(0, 1, 0),
+      direction = new T.Vector3(),
+      bend = new T.Vector3();
+    // Die Hände sind Zielpunkte, dadurch können beide Griffe jeder Waffe
+    // ebenso wie die ausgestreckten Fäuste auf dem Podest erreicht werden.
+    const limbs = [-1, 1].map((s) => {
+      const mount = group(arms, s * shoulderX, 0, 0),
+        elbow = group(arms),
+        palm = s < 0 ? gloveLeft : gloveRight;
+      const upper = batch(mount, tag + 'upper'),
+        lower = batch(elbow, tag + 'forearm'),
+        fist = batch(palm, tag + 'fist' + s);
+      const width = H ? 0.182 : 0.148;
+      upper.cuff(rubber, 0, 0.49, 0, width * 0.85, 1, width * 0.85);
+      upper.cuff(S, 0, 0.48, 0, width, 0.67, width);
+      upper.cuff(C, 0, 0.645, 0, width * 1.017, 0.16, width * 1.017);
+      upper.cuff(tin, 0, 0.74, 0, width, 0.049, width);
+      lower.cuff(ink, 0, 0.038, 0, width, 0.442, width);
+      lower.cuff(S, 0, 0.48, 0, width * 0.91, 0.882, width * 0.92);
+      lower.cuff(C, 0, 0.396, 0, width, 0.555, width);
+      lower.cuff(H ? brass : tin, 0, 0.686, 0, width * 0.99, 0.076, width);
+      lower.cuff(rubber, 0, 0.885, 0, width * 0.937, 0.216, width * 0.925);
+      fist.h(ink, 0, 0, 0, 0.13, 0.147, 0.128);
+      fist.h(S, s * 0.049, 0.003, 0, 0.062, 0.119, 0.143, 0, 0, -s * 0.077);
+      fist.h(C, s * 0.066, 0.004, -0.01, 0.047, 0.104, 0.118, 0, 0, -s * 0.077);
+      for (let k = 0; k < 4; k++)
+        fist.h(k === 0 ? tin : steel, s * 0.023, 0.048 - 0.032 * k, -0.066, 0.079, 0.028, 0.034);
+      fist.h(rubber, -s * 0.047, 0.033, -0.042, 0.069, 0.057, 0.084, -0.44, 0, -s * 0.12);
+      upper.done();
+      lower.done();
+      fist.done();
+      return { s, mount, elbow, palm };
+    });
+    function aimLimb(origin, target) {
+      direction.subVectors(target.position, origin.position);
+      origin.scale.y = direction.length();
+      origin.quaternion.setFromUnitVectors(axisY, direction.normalize());
+    }
+    function reach({ s, mount, elbow, palm }) {
+      direction.subVectors(palm.position, mount.position);
+      const length2 = direction.lengthSq();
+      direction.normalize();
+      bend.set(s * 0.52, -1, 0.16);
+      bend.addScaledVector(direction, -bend.dot(direction)).normalize();
+      const flex = Math.sqrt(Math.max(0.001, 0.281 ** 2 - length2 * 0.25));
+      elbow.position.lerpVectors(mount.position, palm.position, 0.5).addScaledVector(bend, flex);
+      aimLimb(mount, elbow);
+      aimLimb(elbow, palm);
+    }
+    const scars = batch(chest, tag + 'scar');
     pair((s) => {
-      b.h(S, s * shoulderX, 0.451, 0.003, H ? 0.268 : 0.195, H ? 0.276 : 0.218, H ? 0.341 : 0.277, 0, 0, s * 0.17);
-      b.h(C, s * shoulderX, 0.514, -0.006, H ? 0.277 : 0.21, H ? 0.202 : 0.136, H ? 0.36 : 0.286, 0, 0, -s * 0.13);
-      b.h(ink, s * (shoulderX + 0.031), 0.496, -(H ? 0.186 : 0.151), 0.113, 0.047, 0.014, 0, 0, -s * 0.125);
-      b.b(G, s * (shoulderX + 0.028), 0.494, -(H ? 0.196 : 0.161), 0.076, 0.018, 0.009, 0, 0, -s * 0.125);
-      b.bar(tin, [s * w * 0.14, 0.433, -0.206], [s * w * 0.417, 0.55, -0.157], 0.028, 0.027);
+      const x = s * shoulderX,
+        z = H ? -0.201 : -0.171;
+      for (let i = 0; i < 3; ++i) {
+        const y = 0.486 + i * 0.023;
+        scars.h(ink, x + i * 0.028 - 0.025, y, z, 0.016, 0.068, 0.013, 0, 0, -0.53);
+        scars.b(
+          i === 1 ? lit(0xfa6029) : tin,
+          x + i * 0.028 - 0.031,
+          y,
+          z - 0.008,
+          0.004,
+          0.062,
+          0.005,
+          0,
+          0,
+          -0.53,
+        );
+      }
+      scars.bar(ink, [s * 0.096, 0.308, -0.198], [s * 0.141, 0.383, -0.22], 0.025, 0.013);
+      scars.bar(tin, [s * 0.091, 0.308, -0.208], [s * 0.135, 0.383, -0.227], 0.006, 0.006);
+      scars.bar(ink, [s * 0.119, 0.488, 0.269], [s * 0.076, 0.391, 0.267], 0.025, 0.017);
+      scars.bar(lit(0xf34b1c), [s * 0.124, 0.488, 0.279], [s * 0.081, 0.391, 0.277], 0.008, 0.006);
+    });
+    const damage = scars.done();
+    let trim = null,
+      rank = 0;
+    pair((s) => {
       b.h(rubber, s * (w * 0.422), 0.037, -0.079, 0.082, 0.132, 0.142, -0.097);
       b.h(S, s * (w * 0.423), 0.07, -0.085, 0.096, 0.044, 0.151);
-      const shoulder = [s * shoulderX, 0, 0],
-        elbow = [s * (shoulderX + 0.018), -0.213, -0.133];
-      const wrist = [0.17, -0.17, -0.327];
-      arm.bar(rubber, shoulder, elbow, H ? 0.163 : 0.134);
-      arm.bar(S, [s * shoulderX, -0.048, -0.021], elbow, H ? 0.18 : 0.146);
-      arm.o(ink, ...elbow, 0.148);
-      if (s === 1) {
-        arm.bar(C, elbow, wrist, H ? 0.138 : 0.117);
-        arm.h(ink, ...wrist, 0.126, 0.143, 0.133);
-        arm.h(tin, wrist[0] + 0.048, wrist[1], wrist[2], 0.05, 0.096, 0.113);
-      }
       if (id === 0 || id === 5) {
         b.h(ink, s * 0.242, 0.398, 0.168, 0.119, 0.359, 0.135);
         b.c(C, s * 0.242, 0.505, 0.174, 0.114, 0.388);
@@ -1404,15 +1943,18 @@
           bottom = batch(shin, tag + 'shin'),
           boot = batch(foot, tag + 'boot');
         top.h(rubber, 0, -0.191, 0, H ? 0.19 : 0.156, 0.356, 0.194);
-        top.h(S, 0, -0.183, -0.036, H ? 0.207 : 0.179, 0.264, 0.179, -0.019);
+        top.cuff(S, 0, -0.183, -0.036, H ? 0.207 : 0.179, 0.264, 0.179, -0.019);
         top.h(C, 0, -0.192, -0.108, H ? 0.173 : 0.125, 0.196, 0.053, -0.076);
         top.h(ink, 0, -0.208, -0.139, 0.092, 0.027, 0.009);
         bottom.ax(rubber, 0, 0, 0, 0.146, 0.18);
         bottom.h(C, 0, -0.028, -0.062, H ? 0.196 : 0.146, 0.169, 0.152, 0.055);
-        bottom.h(steel, 0, -0.211, 0, H ? 0.198 : 0.14, 0.286, 0.196, 0.056);
+        bottom.cuff(steel, 0, -0.211, 0, H ? 0.198 : 0.14, 0.286, 0.196, 0.056);
         bottom.h(S, 0, -0.216, -0.067, H ? 0.186 : 0.132, 0.248, 0.129, 0.081);
         bottom.h(G, 0, -0.213, -0.134, 0.03, 0.128, 0.018, 0.081);
         bottom.h(ink, 0, -0.32, 0, H ? 0.21 : 0.167, 0.057, 0.219);
+        bottom.b(ink, 0, -0.049, -0.142, H ? 0.139 : 0.107, 0.019, 0.014, 0.045);
+        bottom.b(H ? brass : tin, 0, -0.048, -0.151, H ? 0.096 : 0.071, 0.007, 0.004, 0.045);
+        bottom.b(steel, 0, -0.284, -0.123, H ? 0.12 : 0.086, 0.012, 0.016, 0.081);
         boot.h(rubber, 0, 0.009, -0.038, H ? 0.215 : 0.17, 0.133, 0.274);
         boot.h(S, 0, -0.014, -0.125, H ? 0.198 : 0.164, 0.094, 0.163, 0.163);
         boot.h(ink, 0, -0.061, -0.045, H ? 0.222 : 0.182, 0.043, 0.312);
@@ -1438,6 +1980,14 @@
           top.h(ink, 0, -0.269, -0.113, 0.129, 0.072, 0.043);
           top.h(G, 0, -0.261, -0.139, 0.079, 0.017, 0.012);
         }
+        pair((side) => {
+          bottom.ax(tin, side * 0.095, 0, 0, 0.098, 0.023);
+          bottom.ax(ink, side * 0.108, 0, 0, 0.064, 0.012);
+          bottom.ax(H ? brass : C, side * 0.115, 0, 0, 0.039, 0.008);
+          bottom.bar(tin, [side * (H ? 0.075 : 0.056), -0.112, -0.117], [side * 0.04, -0.281, -0.132], 0.014);
+          for (let j = 0; j < 3; j++)
+            boot.b(rubber, side * (H ? 0.11 : 0.089), -0.049, -0.13 + j * 0.091, 0.019, 0.054, 0.037);
+        });
         top.done();
         bottom.done();
         boot.done();
@@ -1463,7 +2013,6 @@
       pelvis.v(0x378bff, 0, -0.223, 0, 0.148, 0.16, 0.148, PI);
     }
     b.done();
-    arm.done();
     pelvis.done();
     extra.done();
     let current = -1,
@@ -1472,16 +2021,61 @@
       stride = 0,
       fall = 0;
     const guns = new Map();
-    function equip(index, dual) {
+    function celebrate(place, t) {
+      const beat = Math.sin(t * (id % 2 ? 3.6 : 3.15) + id * 1.27);
+      const bounce = Math.max(0, beat);
+      const side = Math.sin(t * 1.8 + id);
+      const gesture = id % 4;
+      const champion = place === 1;
+      const effort = champion ? 1 : place === 2 ? 0.62 : 0.38;
+      const raised = 0.25 + bounce * 0.122;
+      chest.rotation.set(-0.03 + beat * 0.03, -side * 0.135, side * 0.052 * effort);
+      head.rotation.set(beat * 0.061 + (champion ? 0.036 : -0.04), side * 0.25, Math.sin(t * 2.14 + id) * 0.079);
+      arms.rotation.set(0, 0, 0);
+      for (const { s, palm } of limbs) {
+        palm.rotation.set(-0.08, -s * 0.21, s * 0.14);
+        palm.position.set(s * (shoulderX + 0.077), -0.377 + 0.028 * beat, -0.119);
+        if (!champion) {
+          // Zweiter Platz grüsst das Publikum. Der Dritte legt die Hand ans Herz.
+          if (s > 0 && place === 2) {
+            palm.position.set(0.363 + 0.088 * beat, 0.198 + 0.042 * side, -0.235);
+            palm.rotation.z = beat * 0.472;
+          } else if (s < 0 && place === 3) {
+            palm.position.set(-0.048, 0.027 + beat * 0.011, -0.231);
+            palm.rotation.z = -1.04;
+          }
+        } else if (gesture === 0) {
+          palm.position.set(s * (shoulderX + 0.141 - 0.052 * bounce), raised, -0.213 + 0.047 * beat);
+          palm.rotation.set(0.29, -s * 0.38, s * 0.371);
+        } else if (gesture === 1) {
+          if (s > 0) {
+            palm.position.set(0.356 + 0.086 * side, 0.389 + beat * 0.106, -0.108);
+            palm.rotation.set(-0.21, 0.26, -0.29 * beat);
+          } else palm.position.set(-0.247, -0.271, -0.162);
+        } else if (gesture === 2) {
+          if (s > 0) {
+            palm.position.set(0.246 + 0.025 * side, 0.388 + 0.026 * side, -0.174);
+            palm.rotation.set(-0.153, 0.138, 1.079);
+          } else palm.position.set(-0.222, -0.271, -0.104);
+        } else if (s < 0) {
+          palm.position.set(-0.38 + beat * 0.102, 0.293 + 0.056 * side, -0.126);
+          palm.rotation.set(0.128, -0.126, beat * 0.636);
+        } else palm.position.set(0.248, -0.29, -0.161);
+      }
+    }
+    function equip(index, dual, exhibit) {
       if (current !== index) {
         if (gun) right.remove(gun);
         if (!guns.has(index)) guns.set(index, M.weapon(index, false));
         gun = guns.get(index);
-        gun.scale.setScalar(0.88);
         gun.rotation.y = 0.167;
         right.add(gun);
         current = index;
       }
+      // Die Ausstellungsfigur hält die Waffe tiefer und etwas näher am
+      // Körper. Die Stützhand bleibt bei jeder Lauflänge am Vordergriff.
+      const scale = exhibit ? 0.75 : 0.88;
+      gun.scale.setScalar(scale);
       if (dual && index === 2 && !second) {
         second = M.weapon(2, false);
         second.scale.setScalar(0.88);
@@ -1489,75 +2083,122 @@
         left.add(second);
       }
       if (second) second.visible = dual && index === 2;
+      root.userData.muzzle = gun.userData.muzzle;
+      root.userData.leftMuzzle = second?.visible ? second.userData.muzzle : null;
       if (second?.visible) gloveLeft.position.set(-0.17, -0.17, -0.327);
       else if (index === 2 || index === 12) gloveLeft.position.set(0.073, -0.173, -0.362);
-      else gloveLeft.position.set(0.139 - 0.149 * support[index], -0.21, -0.327 - 0.865 * support[index]);
-      toWrist.subVectors(gloveLeft.position, forearm.position);
-      forearm.scale.y = toWrist.length();
-      forearm.quaternion.setFromUnitVectors(axisY, toWrist.normalize());
+      else
+        gloveLeft.position.set(
+          0.139 - (0.149 * support[index] * scale) / 0.88,
+          -0.21,
+          -0.327 - (0.865 * support[index] * scale) / 0.88,
+        );
+      gloveRight.position.set(0.17, -0.17, -0.327);
     }
     root.userData.animate = (a = {}, t = 0, dt = 0.016) => {
+      const level = T.MathUtils.clamp(a.regalia | 0, 0, 8);
+      if (level !== rank) {
+        if (trim) chest.remove(trim);
+        trim = level ? trophyTrim(chest, level, w, H) : null;
+        rank = level;
+      }
+      const podium = a.podium | 0;
+      damage.visible = !podium && (a.health ?? 100) < 45;
       const vx = a.vx || 0,
         vz = a.vz || 0,
         yaw = a.yaw || 0;
       const speed = Math.min(1, Math.hypot(vx, vz) / 9.5);
       const lateral = Math.max(-1, Math.min(1, (vx * Math.cos(yaw) + vz * Math.sin(yaw)) / 9.5));
       const forward = Math.max(-1, Math.min(1, (vx * Math.sin(yaw) - vz * Math.cos(yaw)) / 9.5));
-      const hit = Math.min(1, (a.hit || 0) * 6),
+      const wound = Math.min(1, (a.hit || 0) / 0.26);
+      const hit = Math.sin(wound * 2.64) * Math.sqrt(wound),
+        recoilSide = (id % 2 ? 1 : -1) * hit,
         dodge = Math.min(1, (a.dodge || 0) * 4.7);
       const airborne = a.grounded === false ? 1 : 0,
         breath = Math.sin(t * 2.3 + id) * 0.011,
         pitch = a.pitch || 0;
-      stride += dt * (speed * 9 + 5.7);
+      stride += dt * (speed * 9 + 5.7) * (H ? 0.95 : 1.03);
       const wave = Math.sin(stride);
       fall = a.dead ? Math.min(1, fall + dt * 2.38) : 0;
       const drop = fall * fall * (3 - 2 * fall);
+      // Getrennte Auslaufbewegungen der Gelenke beim Aufprall. Der Schwerpunkt
+      // bleibt am Simulationskörper, damit keine Leiche durch eine Wand rutscht.
+      const elapsed = a.dead ? Math.max(0, t - (a.deathTime ?? t)) : 0;
+      const impact = Math.max(0, elapsed - 0.33);
+      const roll = (lateral || (id % 2 ? 0.31 : -0.31)) * drop;
+      const rebound = Math.sin(impact * 21) * Math.exp(-impact * 7.6);
+      const slack = Math.sin(fall * PI) + rebound * 0.55;
       hips.position.y =
         0.858 +
         breath * (1 - speed) * 0.41 -
         (0.035 + 0.056 * wave * wave) * speed -
         0.061 * dodge -
+        0.036 * hit -
         0.594 * drop +
+        0.072 * Math.abs(rebound) +
         (id === 10 ? Math.sin(t * 3) * 0.079 : 0);
-      hips.rotation.set(-drop * 1.52, -lateral * 0.257, -lateral * dodge * 0.376 + drop * 0.21);
+      hips.rotation.set(
+        -drop * 1.52 + rebound * 0.105,
+        -lateral * 0.257 - roll * 0.61 - wave * speed * 0.087,
+        -lateral * dodge * 0.376 + roll * 0.29,
+      );
       chest.rotation.set(
-        -forward * 0.148 + hit * 0.21 + pitch * 0.197,
-        lateral * 0.214 + wave * speed * 0.059,
-        -lateral * 0.157 + hit * 0.105,
+        -forward * 0.148 + hit * 0.21 + pitch * 0.197 + slack * 0.3,
+        lateral * 0.214 + wave * speed * 0.154 + recoilSide * 0.155,
+        -lateral * 0.157 + recoilSide * 0.154 - roll * 0.33 + rebound * 0.19,
       );
       head.rotation.set(
-        pitch * 0.56 + hit * 0.176,
-        Math.sin(t * 1.26 + id) * 0.079,
-        hit * 0.105 + (id === 0 ? Math.sin(t * 1.3) * 0.048 : 0),
+        pitch * 0.56 + hit * 0.176 - slack * 0.46,
+        Math.sin(t * 1.26 + id) * 0.079 - wave * speed * 0.067 + roll * 0.56 + recoilSide * 0.125,
+        recoilSide * 0.15 - roll * 0.24 + (id === 0 ? Math.sin(t * 1.3) * 0.048 : 0),
       );
-      arms.rotation.set(pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop, 0, -lateral * 0.13);
+      arms.rotation.set(
+        pitch * 0.82 + (a.kick || 0) * 0.118 - 0.056 * speed - 0.608 * drop - slack * 0.37 - (a.exhibit ? 0.23 : 0),
+        roll * 0.51 - wave * speed * 0.068 - (a.exhibit ? 0.13 : 0),
+        -lateral * 0.13 + roll * 0.62 - recoilSide * 0.135,
+      );
       rotor.rotation[id === 15 ? 'z' : 'y'] = t * (id === 15 ? 0.37 : 2.03);
       for (const l of leg) {
         if (l.hip) {
-          l.hip.rotation.x = l.s * l.d * wave * 0.246 * speed;
+          l.hip.rotation.x = l.s * l.d * wave * 0.246 * speed + l.d * drop * 0.38;
+          l.hip.rotation.z = l.s * (0.39 * drop + 0.14 * Math.max(0, l.s * l.d * Math.cos(stride)) * speed);
           continue;
         }
         const swing = l.s * wave;
         // Der Fuss setzt vor dem Körper auf. Das Knie beugt sich nach der
         // Länge von Ober- und Unterschenkel bis zum gewünschten Fusspunkt.
         const lift = Math.max(0, l.s * Math.cos(stride)) * speed;
-        const x = l.s * 0.047 + swing * lateral * 0.295,
-          z = swing * forward * 0.361;
-        const y = Math.max(0.586, hips.position.y - 0.098 - 0.148 * lift);
+        const x = l.s * (podium ? 0.071 : 0.047) + swing * lateral * 0.295,
+          z = swing * forward * 0.361 + (podium ? l.s * 0.101 : 0);
+        const y = Math.max(0.586, hips.position.y - 0.098 - 0.166 * lift);
         const leg2 = x * x + y * y + z * z;
         const knee =
           Math.acos(T.MathUtils.clamp((leg2 - 0.382 ** 2 - 0.388 ** 2) / (2 * 0.382 * 0.388), -1, 0.999)) +
           airborne * (l.s > 0 ? 0.539 : 0.16);
         l.thigh.rotation.x = Math.atan2(z, y) + knee * 0.502 + airborne * (l.s > 0 ? 0.534 : -0.19);
         l.thigh.rotation.z = Math.atan2(x, Math.hypot(z, y)) + l.s * (airborne * 0.099 + drop * 0.185);
-        l.shin.rotation.x = -knee;
-        l.foot.rotation.x = -l.thigh.rotation.x + knee + 0.13 * lift;
+        l.thigh.rotation.x += slack * (l.s > 0 ? 0.51 : -0.26);
+        l.shin.rotation.x = -knee - slack * (l.s > 0 ? 0.42 : 0.06);
+        l.foot.rotation.x = -l.thigh.rotation.x + knee + (0.1 + swing * 0.29) * lift - drop * (0.32 + l.s * 0.17);
         l.foot.rotation.z = -l.thigh.rotation.z;
-        l.foot.rotation.y = -l.s * 0.067;
+        l.foot.rotation.y = -l.s * (podium ? 0.193 : 0.067) - l.s * drop * 0.46;
       }
-      equip(a.weapon ?? 2, a.dual);
-      gun.userData.animate(a, t, dt);
-      if (second?.visible) second.userData.animate(a, t, dt);
+      right.visible = left.visible = !podium;
+      if (podium) celebrate(podium, t);
+      else {
+        equip(a.weapon ?? 2, a.dual, a.exhibit);
+        gun.userData.animate(a, t, dt);
+        if (second?.visible) second.userData.animate(a, t, dt);
+        gloveRight.rotation.set(0, 0, 0);
+        gloveLeft.rotation.set(0.09, second?.visible ? 0 : -0.16, second?.visible ? 0 : -0.48);
+        if (a.dead && !second?.visible) {
+          gloveLeft.position.x -= 0.494 * drop;
+          gloveLeft.position.y += 0.205 * drop;
+          gloveLeft.position.z += 0.413 * drop;
+          gloveLeft.rotation.z -= 0.658 * drop;
+        }
+      }
+      for (const arm of limbs) reach(arm);
     };
     root.userData.animate({ weapon: 2 }, 0, 0);
     return root;
@@ -1670,6 +2311,11 @@
     if (type === 'weapon') {
       const item = M.weapon(weaponIndex, false);
       item.position.z = lengths[weaponIndex] * 0.5;
+      if (M.heroWeapon && [4, 5, 8, 9].includes(weaponIndex)) {
+        const center = item.userData.bounds.getCenter(new T.Vector3());
+        item.position.copy(center).multiplyScalar(-1.12);
+        root.userData.animate = item.userData.animate;
+      }
       item.rotation.z = 0.13;
       item.scale.setScalar(1.12);
       root.add(item);

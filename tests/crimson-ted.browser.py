@@ -58,21 +58,72 @@ def check(page):
     page.wait_for_url(url)
     page.locator('a').click()
     page.wait_for_url(base+'index.html')
+    # Auch bei installierter deutscher Stimme und altem Lautstärkewert bleibt der Funk Text.
+    page.add_init_script("""(() => {
+        window.narrationCalls = [];
+        Object.defineProperty(window, 'speechSynthesis', {value:{
+          getVoices(){narrationCalls.push('voices');return [{lang:'de-CH',localService:true}]},
+          speak(){narrationCalls.push('speak')},
+          cancel(){narrationCalls.push('cancel')}
+        }});
+    })()""")
     page.goto(url+'?test')
     page.wait_for_function('document.fonts.status==="loaded"')
     shot(page, 'start')
-    for action, count in [('guns',38),('perks',52),('enemies',35),('awards',35),('stats',0),('settings',0)]:
+    page.wait_for_function("CT.imgs.sheet.naturalWidth && CT.imgs.arsenal.naturalWidth")
+    assert page.evaluate("""() => {
+      const c=document.createElement('canvas'); c.width=c.height=90;
+      const ctx=c.getContext('2d',{willReadFrequently:true});
+      function key(draw) {
+        ctx.clearRect(0,0,90,90);draw();
+        const pixels=new Uint32Array(ctx.getImageData(0,0,90,90).data.buffer);
+        if (!pixels.some(p=>p!==0)) throw Error('Leeres Archivbild');
+        return pixels.reduce((hash,n)=>Math.imul(hash^n,16777619)>>>0,2166136261);
+      }
+      return [new Set(CT.guns.map(g=>key(()=>ctx.drawImage(g,0,0,90,40)))).size,
+        new Set(CT.enemies.map(e=>key(()=>CT.sprite(ctx,e.id,45,45,90)))).size];
+    }""")==[200,300]
+    for action, count in [('guns',200),('perks',300),('enemies',308),('awards',35),('stats',0),('settings',0)]:
         click(page, action)
         if count:
-            assert page.locator('.row').count() == count
+            assert page.locator('.row').count() == 18
+            assert page.locator('#pages').inner_text().startswith(str(count))
+            page.locator('#newer').click()
+            assert '2 / ' in page.locator('#pages').inner_text()
+            page.locator('#older').click()
+        if action in ('guns','perks','enemies'):
+            name={'guns':'Pfandwerfer','perks':'Isolierpfoten','enemies':'Kabelmaus'}[action]
+            page.locator('#lookup').fill(name)
+            assert page.locator('.row').count()==1
+            assert name in page.locator('.row').text_content()
+            page.locator('.row').click()
+            page.wait_for_function('crimson.game?.time>.15')
+            assert page.evaluate('crimson.game.practice.name')==name
+            if action=='guns':
+                assert page.evaluate('crimson.game.gun.id')==38
+            if action=='enemies':
+                assert page.evaluate('crimson.game.enemies.some(e=>e.skill==="wire")')
+            if action=='perks':
+                assert page.evaluate('crimson.game.k.insulate')==1
+            page.keyboard.press('Escape')
+            click(page,'archiveBack')
+            assert page.locator('#lookup').input_value()==name
+            assert page.evaluate('crimson.profile.s.plays')==0
+            page.locator('#lookup').fill('')
+            page.locator('#newer').click()
+            page.locator('#newer').click()
+            shot(page,'neu-'+action)
+            page.locator('#older').click()
+            page.locator('#older').click()
         if action == 'guns':
             shot(page, 'arsenal')
         if action == 'settings':
             page.locator('[data-setting="music"]').fill('27')
+            page.locator('[data-setting="voice"]').fill('100')
             page.locator('[data-setting="numbers"]').check()
         page.keyboard.press('Escape')
     page.reload()
-    assert page.evaluate('crimson.app.s.numbers && crimson.app.s.music===27')
+    assert page.evaluate('crimson.app.s.numbers && crimson.app.s.music===27 && crimson.app.s.voice===100')
     click(page, 'sound')
     assert page.evaluate('crimson.app.audio.muted')
     click(page, 'sound')
@@ -83,8 +134,16 @@ def check(page):
     click(page, 'campaign')
     assert page.locator('.row:disabled').count() == 5
     click(page, 'brief:0')
+    assert page.evaluate("document.querySelector('.dialogue').textContent.includes(CT.missions[0].line)")
+    assert page.evaluate("narrationCalls") == []
     click(page, 'start:0')
     page.wait_for_function("crimson.game.time>.05")
+    assert page.evaluate("""() => {
+        const g=crimson.game;
+        g.say('Diana · Funkprobe',true);
+        return g.radioTime>0 && g.speech==='Diana · Funkprobe' && crimson.app.audio.voice.gain.value>.9;
+    }""")
+    assert page.evaluate("narrationCalls") == []
     page.mouse.move(920, 410)
     page.mouse.down()
     page.keyboard.down('d')
@@ -179,6 +238,7 @@ def check(page):
     page.wait_for_function('crimson.game.p.x>15 && crimson.game.shots>0 && crimson.game.p.a>1.5')
     page.evaluate('buttons[9].pressed=true')
     page.wait_for_function("crimson.app.screen==='pause'")
+    assert page.evaluate("narrationCalls") == []
     page.close()
 
 
@@ -186,6 +246,12 @@ def mobile(browser, size):
     p=page_for(browser,size,True)
     p.goto(url+'?test')
     shot(p,'touch-menu-'+str(size[0]))
+    p.locator('[data-act="guns"]').tap()
+    p.locator('#family').select_option(label='Werkstatt')
+    assert p.locator('.sample').count()==12
+    assert p.evaluate("document.querySelector('.sheet').scrollWidth<=document.querySelector('.sheet').clientWidth+1")
+    shot(p,'touch-archiv-'+str(size[0]))
+    p.locator('#close').tap()
     p.locator('[data-act="survival"]').tap()
     p.locator('[data-act="launch"]').tap()
     p.wait_for_function("crimson.input.mobile && !document.querySelector('#touch').hidden")
@@ -221,7 +287,7 @@ def bench(browser):
           const r=CT.random(7132);
           for(let i=0;i<count;i++){
             const a=r()*Math.PI*2,d=140+Math.sqrt(r())*635;
-            g.spawn([0,1,2,3,4,5,6,7,8,9][i%10],{x:Math.cos(a)*d,y:Math.sin(a)*d*.7},false,{hp:1e9,max:1e9})
+            g.spawn([0,1,2,3,4,5,6,7,8,9,36,38,40,45,51,65,82,110,213,308][i%20],{x:Math.cos(a)*d,y:Math.sin(a)*d*.7},false,{hp:1e9,max:1e9})
           }
           const frame=()=>new Promise(requestAnimationFrame);
           const intervals=[];let t=await frame(),begin=t,peak=0;

@@ -1,4 +1,4 @@
-r"""MIAULENNIUM mit Chrome und parallelen CDP-Touchkontakten prüfen.
+r"""Unreal Tedament mit Chrome und parallelen CDP-Touchkontakten prüfen.
 
 python tests/miaulennium-touch.py
 python tests/miaulennium-touch.py --output "C:\Pfad\zur\Pruefung"
@@ -160,6 +160,8 @@ def check(browser, url, profile, label, output):
         page.wait_for_function("()=>!!window.MIA?.session")
         assert prefs == page.evaluate("MIA.session().settings")
         action("quick")
+        # Die Prüfung der Pistole mit vollem 48er-Magazin bleibt auf Orbital Divide.
+        page.locator('[data-pick="0"]').tap()
         page.locator('[data-field="count"]').select_option("4")
         page.locator('[data-field="skill"]').select_option("0")
         action("begin")

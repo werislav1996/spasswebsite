@@ -79,6 +79,35 @@ test('economy, recovery, queue capacity, two investments and a shared EP balance
   for(const k of [-1,7,2.1,NaN])assert.equal(e.recruit(k),false);
 });
 
+test('construction quotes stay independent of the selected crew, slot and level',()=>{
+  const e=battle(),s=e.sides[0];
+  s.gold=144;
+  assert.equal(e.buyTurret(0,0,1),false);
+  s.gold=145;
+  assert.ok(e.buyTurret(0,0,1));
+  assert.equal(s.gold,0);
+  assert.equal(e.turretBuildCost(1),145);
+  assert.equal(e.turretInfo(0,0,1).cost,78);
+  const swap=e.turretInfo(0,0,2);
+  assert.deepEqual([swap.mode,swap.grossCost,swap.refund,swap.cost],['replace',190,72,118]);
+  s.gold=5000;
+  assert.ok(e.buyTurretSlot(1));
+  for(let i=0;i<7;i++){
+    if(i)assert.ok(e.evolve());
+    for(let k=0;k<3;k++){
+      const quote=e.turretBuildCost(k);
+      assert.equal(e.turretInfo(1,0,k).cost,quote);
+      assert.equal(quote,Math.round(C.turrets[k].cost*ERAS[i].price));
+    }
+    if(i){
+      const info=e.turretInfo(0,0,1);
+      assert.equal(info.mode,'upgrade');
+      assert.equal(info.grossCost,e.turretBuildCost(1));
+      assert.equal(info.level,1);
+    }
+  }
+});
+
 test('all 21 towers upgrade, change crew, sell and pay exact net costs',()=>{
   for(let era=0;era<7;era++)for(let kind=0;kind<3;kind++) {
     const e=battle(era),s=e.sides[0];

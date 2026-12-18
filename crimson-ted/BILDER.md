@@ -2,6 +2,10 @@
 
 Die acht Motive entstanden mit dem integrierten Bildgenerator. Die [Fotovorlage von Ted](../assets/cast/ted.webp) war die einzige persönliche Bildreferenz für Startbild, Cover, Spielfigur und Kapitelbilder. Die übrigen Motive sind eigenständige Entwürfe. Die Auslieferung verwendet lokale WebP-Dateien. Für die beiden Spritebögen mit halbtransparentem Hintergrund wurde beim Packen die Alphadeckung auf den Motivbereich begrenzt. Die Zellgrenzen der Waffen stehen in [art.js](art.js).
 
+## Erweiterte Archive
+
+Die zusätzlichen Waffen- und Gegnerbilder erzeugt [art.js](art.js) beim Laden lokal auf Canvas. `workshop` kombiniert Teile der vorhandenen Waffen mit gezeichneten Läufen, Scheiben, Ladungsbehältern und Werkzeugen. `outfit` ergänzt Figuren aus `brut.webp` um Anbauten, Schilde, Gelenke und Kennzeichen. Die Spielansicht und die Archive greifen auf dieselben vorbereiteten Bilder zu. Die Perk-Symbole in [app.js](app.js) zeigen Wirkung und Kennnummer. Die kleinen Striche oberhalb des Symbols unterscheiden die Auslöser der Ereigniskarten. Es wurden keine zusätzlichen externen Bilder oder Schriften eingebunden.
+
 Die Originalporträts im HUD, beim Briefing und in Begleiteinsätzen stammen aus [assets/cast](../assets/cast/). Die Schriftdateien und ihre OFL-Hinweise liegen in [assets/fonts](../assets/fonts/). Das Spiel übernimmt die Aufnahmen aus [clips.js](../assets/audio/clips.js) gemäss [Quellennachweis](../assets/audio/CREDITS.txt). Die Musik und die Schussklänge erzeugt [audio.js](audio.js).
 
 ## Produktionsprompts

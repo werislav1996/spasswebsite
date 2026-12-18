@@ -11,8 +11,6 @@
   --black: #080e16;
   --font: Barlow, Impact, 'Arial Narrow', sans-serif;
   --size: 1;
-  --btn: linear-gradient(#465c70, #293b50 49%, #1e2c3d 51%, #23374b);
-  --gold: linear-gradient(#ffe698, #edb24b 48%, #ca7827 51%, #f9b346);
   --spacing: clamp(7px, 1.1vw, 17px);
 }
 * {
@@ -72,21 +70,6 @@ select:focus-visible,
 input:focus-visible {
   outline: 2px solid #ffe7ac;
   outline-offset: -2px;
-}
-#shell {
-  width: min(96vw, 144vh, 1470px);
-  height: min(92vh, 64vw, 970px);
-  height: min(92dvh, 64vw, 970px);
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background: linear-gradient(135deg, #293948, #0a111b 3% 96%, #253644);
-  padding: 5px;
-  border: 2px solid #8796a3;
-  box-shadow:
-    0 0 0 3px #111c2a,
-    0 0 0 4px #384959,
-    0 25px 60px #000b,
-    inset 0 0 0 2px #02060a;
 }
 .steel {
   display: flex;
@@ -179,13 +162,6 @@ footer {
   letter-spacing: 0.045em;
   text-transform: uppercase;
 }
-.readout {
-  color: #a6c4da;
-  background: #0c1621;
-  padding: 4px 16px;
-  font: 700 0.8em monospace;
-  border-bottom: 1px solid #526579;
-}
 .exit {
   display: flex;
   align-items: center;
@@ -211,65 +187,8 @@ svg[viewBox='0 0 24 24'] {
   gap: var(--spacing);
   overflow: auto;
 }
-.home {
-  margin: auto 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 26%;
-  align-items: stretch;
-  gap: var(--spacing);
-  width: 100%;
-  min-height: 0;
-  flex: 1;
-}
-.poster {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  background: #070f18;
-  min-height: 0;
-  border: 1px solid #728598;
-  box-shadow:
-    0 0 0 3px #000,
-    inset 0 0 20px #000;
-  overflow: hidden;
-}
-.poster img {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  object-fit: contain;
-  background: linear-gradient(90deg, #0d1c2b, #213143 60%, #101926);
-}
-.ticker {
-  font: 800 clamp(16px, 1.65vw, 28px) var(--font);
-  display: flex;
-  gap: 0.4em;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.6em;
-  background: repeating-linear-gradient(0deg, #141e28 0 2px, #0e1721 2px 4px);
-  border-top: 1px solid var(--rim);
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
-}
-.ticker span {
-  font: 800 0.8em var(--font);
-  color: #101926;
-  background: var(--amber);
-  padding: 0.08em 0.6em;
-  transform: skew(-10deg);
-  margin-right: 0.4em;
-}
-nav {
-  display: grid;
-  grid-template-rows: repeat(9, 1fr);
-  gap: clamp(4px, 0.75vh, 9px);
-  min-height: 0;
-}
 .btn,
-.exit,
-.list button,
-.armory button,
-.portraits button {
+.exit {
   font: 800 clamp(16px, 1.6vw, 27px)/1.04 var(--font);
   text-transform: uppercase;
   display: flex;
@@ -279,65 +198,11 @@ nav {
   text-shadow: 1px 2px #0b1521;
   text-align: left;
 }
-.btn,
-.list button,
-.armory button,
-.portraits button {
-  background: var(--btn);
-  border: 1px solid #73869b;
-  box-shadow:
-    inset 2px 2px #9dbcd32e,
-    inset -2px -2px #0b1420,
-    0 2px 3px #0009;
-  padding: 0.5em 0.8em;
-  position: relative;
-}
-.btn svg,
-.exit svg,
-.list small {
-  color: var(--amber);
-}
-nav .btn {
-  padding: 0.16em 0.82em;
-}
-nav .btn:after {
-  content: '';
-  background: #7f96a9;
-  width: 3px;
-  height: 47%;
-  position: absolute;
-  right: 5%;
-  box-shadow: 4px 0 #586e84;
-  transform: skew(-8deg);
-}
 .btn:not(:disabled):hover,
-.list button:not(:disabled):hover,
-.armory button:hover,
-.portraits button:hover,
 #touch .held {
   border-color: #fee4ab;
   color: #ffeab3;
   filter: brightness(1.22);
-}
-.btn.gold,
-.list button.on,
-.armory .on,
-.portraits .on {
-  background: var(--gold);
-  color: #23180a;
-  text-shadow: 0 1px #ffdd88;
-  border-color: #ffdc7d;
-  box-shadow:
-    inset 2px 2px #fff7,
-    inset -2px -2px #7a420e,
-    0 0 12px #ff993651;
-}
-.gold svg,
-.on small {
-  color: inherit !important;
-}
-.gold:after {
-  opacity: 0.45;
 }
 .btn.gold:hover {
   color: #211705;
@@ -393,14 +258,7 @@ p {
   min-height: 0;
   flex: 1;
 }
-.trio {
-  grid-template-columns: 21% minmax(0, 1fr) 26%;
-}
-.duo {
-  grid-template-columns: 32% minmax(0, 1fr);
-}
 .pane,
-.showcase,
 .dialog,
 .results,
 .table {
@@ -450,57 +308,15 @@ output {
 label + h3 {
   margin-top: 0.8em;
 }
-.left,
-.armory,
-.portraits {
-  padding: 7px;
-}
-.left select {
-  width: 100%;
-  font: 800 clamp(17px, 1.5vw, 26px) var(--font);
-  margin-bottom: 0.5em;
-}
-.list,
-.armory,
 .dialog {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
-.list button,
-.armory button,
-.portraits button {
-  font-size: clamp(15px, 1.35vw, 22px);
-  padding: 0.61em 0.5em;
-}
-.armory button {
-  padding: 0.22em 0.5em;
-}
 .gunIcon {
   width: 3.3em;
   height: 1.55em;
   object-fit: contain;
-}
-.portraits {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 5px;
-}
-.portraits button {
-  padding: 0.27em;
-  gap: 0.28em;
-  font-size: clamp(14px, 1.24vw, 22px);
-}
-.portraits .face {
-  width: 2.4em;
-  height: 2.4em;
-}
-.showcase {
-  display: flex;
-  flex-direction: column;
-  padding: 0;
-  background: radial-gradient(ellipse at center, #39516a, #111e2e 75%);
-  overflow: auto;
 }
 #preview {
   position: relative;
@@ -510,14 +326,6 @@ label + h3 {
   background:
     repeating-linear-gradient(90deg, transparent 0 39px, #a2cfff0c 40px),
     repeating-linear-gradient(0deg, transparent 0 39px, #a2cfff0c 40px);
-}
-.caption {
-  padding: 1.2em;
-  background: #0f1b28;
-  border-top: 2px solid var(--rim);
-}
-.caption p {
-  margin: 0;
 }
 #viewport,
 #game,
@@ -609,10 +417,6 @@ th:first-child {
 }
 .team1 {
   color: #7cc8ff;
-}
-#damage {
-  background: radial-gradient(transparent 43%, #ff1600a8);
-  opacity: 0;
 }
 #status,
 #bottom,
@@ -937,40 +741,6 @@ th:first-child {
   max-height: 48px;
 }
 @media (max-aspect-ratio: 6/5) {
-  #shell {
-    width: 98vw;
-    height: 96dvh;
-  }
-  .home {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-  }
-  .poster {
-    flex: none;
-  }
-  .poster img {
-    height: auto;
-    max-height: 44vh;
-  }
-  nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-rows: repeat(5, 1fr);
-    flex: 1;
-  }
-  nav .gold {
-    grid-column: 1/-1;
-  }
-  .ticker {
-    font-size: clamp(13px, 3.2vw, 21px);
-  }
-  nav .btn {
-    font-size: clamp(15px, 3.6vw, 24px);
-    padding: 0 0.57em;
-    gap: 0.42em;
-  }
-  .trio,
-  .duo,
   .columns {
     display: flex;
     flex-direction: column;
@@ -979,31 +749,9 @@ th:first-child {
   .columns > * {
     flex-shrink: 0;
   }
-  .showcase {
-    min-height: 42vh;
-    order: -1;
-  }
-  .left .list,
-  .armory,
-  .portraits {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .left .list button,
-  .armory button {
-    font-size: 14px;
-    gap: 0.35em;
-  }
-  .armory .gunIcon {
-    width: 2.65em;
-  }
-  .portrait button {
-    font-size: 16px;
-  }
   .steel {
     padding: 0 5%;
   }
-  .readout,
   .vent {
     display: none;
   }
@@ -1047,33 +795,6 @@ th:first-child {
   }
 }
 @media (max-height: 600px) and (orientation: landscape) {
-  #shell {
-    width: min(99vw, 172vh);
-    height: 98dvh;
-    padding: 2px;
-    --spacing: 6px;
-  }
-  header,
-  footer {
-    height: 34px;
-  }
-  .word {
-    font-size: 16px;
-  }
-  #profile {
-    font-size: 15px;
-  }
-  .btn,
-  .list button,
-  .armory button,
-  .portraits button,
-  nav .btn {
-    font-size: clamp(13px, 3.6vh, 19px);
-    gap: 0.4em;
-  }
-  nav {
-    gap: 3px;
-  }
   h2 {
     font-size: 18px;
   }
@@ -1086,41 +807,11 @@ th:first-child {
   footer .btn {
     padding: 0.37em 0.8em;
   }
-  .ticker {
-    font-size: 14px;
-    min-height: 1.9em;
-  }
-  .trio {
-    grid-template-columns: 23% minmax(0, 1fr) 27%;
-  }
-  .left select,
   label {
     font-size: 14px;
   }
-  .list button {
-    padding: 0.5em;
-  }
-  .pane,
-  .caption {
-    padding: 8px;
-  }
-  .left,
-  .armory,
-  .portraits {
-    padding: 4px;
-  }
-  .portraits .face {
-    width: 1.7em;
-    height: 1.7em;
-  }
-  .showcase {
-    font-size: 13px;
-  }
   #feed {
     font-size: 11px;
-  }
-  .poster img {
-    max-height: 100%;
   }
 }
 @media (max-width: 760px), (max-height: 540px), (pointer: coarse) {
@@ -1255,12 +946,6 @@ th:first-child {
   }
 }
 
-.list button.on:hover,
-.portraits button.on:hover,
-.armory button.on:hover {
-  color: #20170a;
-  filter: brightness(1.05);
-}
 #scope:before,
 #scope:after {
   content: '';
@@ -1275,4 +960,418 @@ th:first-child {
 }
 #scope:after {
   transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* Orbital Dominion · Instrumente */
+#hud {
+  --hudfloor: linear-gradient(105deg, #06101bf5, #0c2234cd 82%, #263f54d1);
+  --ice: #95e9ff;
+}
+#sector,
+#adrenaline {
+  position: absolute;
+  left: 1.8%;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 0.19em 0.8em 0.19em 0.64em;
+  font: italic 800 1.1em/1.1 var(--font);
+  background: linear-gradient(90deg, #051324db, transparent);
+  border-left: 0.18em solid var(--ice);
+}
+#sector {
+  top: 2.5%;
+}
+#sector small {
+  display: block;
+  color: var(--ice);
+  font: 700 0.55em/1.5 monospace;
+  letter-spacing: 0.13em;
+}
+#status {
+  top: 1.3%;
+  gap: 0.12em;
+  filter: drop-shadow(0 2px 3px #030610a1);
+}
+#status span,
+#status strong {
+  border: 0;
+  box-shadow:
+    inset 0 0.12em currentColor,
+    inset 0 -0.06em #95c7e68a;
+  background: linear-gradient(#203348ee, #0b1828ea 54%, #0f2031e8);
+}
+#status span {
+  min-width: 8.35em;
+  padding: 0.34em 1.05em 0.33em;
+  line-height: 1.05;
+  font-style: italic;
+}
+#status span.team0 {
+  background: linear-gradient(130deg, #8b2925eb, #351723f2 81%);
+  clip-path: polygon(0 0, 100% 0, 92% 100%, 16% 100%);
+  color: #ff9582;
+}
+#status span.team1 {
+  background: linear-gradient(230deg, #125793ef, #0e2443ee 81%);
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 8% 100%);
+  color: #87d7ff;
+}
+#status span b {
+  color: white;
+  font-size: 1.68em;
+  margin: 0 0.14em;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+#status small {
+  font-size: 0.68em;
+  letter-spacing: 0.055em;
+  font-style: normal;
+  white-space: nowrap;
+}
+#status strong {
+  padding: 0.35em 0.78em 0.32em;
+  min-width: 4em;
+  font-size: 1.47em;
+  line-height: 1.25;
+  letter-spacing: 0.028em;
+  clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%);
+  margin: 0 -0.39em;
+  color: #ffdc8d;
+  font-variant-numeric: tabular-nums;
+}
+#status strong:only-child {
+  min-width: 5.5em;
+}
+#bottom {
+  bottom: 2.25%;
+  left: 1.5%;
+  right: 1.5%;
+  gap: 0.4em;
+  filter: drop-shadow(0 0.18em 0.21em #0009);
+}
+#vitals,
+#ammo {
+  width: 10.95em;
+  height: 3.84em;
+  padding: 0.28em 0.56em 0.34em;
+  gap: 0.42em;
+  background: var(--hudfloor);
+  border: 0;
+  box-shadow:
+    inset 0 0.08em #b1d1e7a8,
+    inset 0 -0.14em #70cbef;
+}
+#vitals {
+  clip-path: polygon(0 0, 87% 0, 100% 35%, 93% 100%, 0 100%);
+  border-left: 0.16em solid #98d9f3;
+}
+#vitals .face {
+  width: 2.75em;
+  height: 2.9em;
+  filter: drop-shadow(0 0 5px #88ccff59);
+}
+.telemetry {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 0.12em 0.38em;
+  align-items: end;
+}
+.hp {
+  font: italic 800 1.87em/1 var(--font);
+  color: #ffcc6c;
+  letter-spacing: -0.045em;
+}
+.hp em {
+  font: 900 0.95em/0.95 Arial;
+  margin-right: -0.07em;
+}
+.telemetry svg {
+  width: 0.7em;
+  height: 0.84em;
+  margin-right: 0.16em;
+}
+#vitals small {
+  display: flex;
+  align-items: center;
+  line-height: 1.1;
+  color: #9bddff;
+  font-size: 1.11em;
+}
+meter {
+  appearance: none;
+  display: block;
+  width: 5.38em;
+  height: 0.28em;
+  grid-column: 1/3;
+  mask: repeating-linear-gradient(90deg, black 0 8.5%, transparent 8.5% 10%);
+}
+meter::-webkit-meter-bar {
+  background: #3e5261;
+  border: 0;
+  border-radius: 0;
+  height: 0.28em;
+}
+meter::-webkit-meter-optimum-value {
+  background: #ffbd4b;
+}
+meter:last-child::-webkit-meter-optimum-value {
+  background: #8ddaff;
+}
+meter::-moz-meter-bar {
+  background: #ffbd4b;
+}
+meter:last-child::-moz-meter-bar {
+  background: #8ddaff;
+}
+#ammo {
+  clip-path: polygon(13% 0, 100% 0, 100% 100%, 6% 100%, 0 35%);
+  border-right: 0.15em solid #ffbc55;
+  box-shadow:
+    inset 0 0.08em #b1d1e7a8,
+    inset 0 -0.14em #ffbd4c;
+}
+#ammo span {
+  height: 1.1em;
+  gap: 0.43em;
+  letter-spacing: -0.02em;
+  font: italic 800 2em/1 var(--font);
+  color: #ffce76;
+}
+#ammo .gunIcon {
+  filter: drop-shadow(0 1px 3px #71abde99);
+  width: 2.64em;
+}
+#ammo small {
+  font-size: 0.75em;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+}
+#ammo i {
+  position: absolute;
+  right: 0.15em;
+  bottom: 0.18em;
+  background: #fff0c0;
+  box-shadow: 0 0 8px #ffe07d;
+}
+#ammo {
+  position: relative;
+}
+#slots {
+  gap: 0.09em;
+  justify-content: center;
+  flex: 1;
+  max-width: 60vw;
+  align-items: flex-end;
+}
+#slots span {
+  display: none;
+  padding: 0.08em 0.31em 0.16em;
+  opacity: 1;
+  border: 0;
+  box-shadow: inset 0 -1px #a2c4dc76;
+  background: linear-gradient(112deg, #1d364edf, #060d17eb);
+  width: min(5.5vw, 4.15em);
+  min-width: 0;
+  height: 2.75em;
+  clip-path: polygon(0.48em 0, 100% 0, calc(100% - 0.48em) 100%, 0 100%);
+}
+#slots .owned {
+  display: grid;
+}
+#slots .selected {
+  background: linear-gradient(117deg, #996020f0, #402605ed);
+  box-shadow: inset 0 0.14em #ffd07d;
+  transform: translateY(-0.22em);
+  height: 3.15em;
+  width: min(6.5vw, 4.9em);
+}
+#slots .gunIcon {
+  width: 92%;
+  height: 1.62em;
+  margin: auto;
+  filter: brightness(1.35);
+}
+#slots small {
+  position: absolute;
+  bottom: 0.43em;
+  left: 0.72em;
+  color: #bbdbed;
+  font: 800 0.61em/1 var(--font);
+}
+#slots .selected small {
+  color: #ffd073;
+}
+#slots i {
+  align-self: end;
+  justify-self: start;
+  height: 0.13em;
+  max-width: 74%;
+  margin-left: 19%;
+  background: #70c9ed;
+}
+#slots .selected i {
+  background: #ffcd69;
+}
+#feed div {
+  border: 0;
+  border-right: 2px solid #9dd1eb;
+  background: linear-gradient(270deg, #071220e3, transparent);
+  padding-left: 2em;
+  letter-spacing: 0.04em;
+}
+#adrenaline {
+  bottom: calc(2.25% + 5.5em);
+  left: 1.5%;
+  width: 10.5em;
+  border-left: 0.2em solid #ffcd62;
+  font: 800 0.76em/1.1 var(--font);
+  background: #061828bd;
+  clip-path: polygon(0 0, 88% 0, 100% 100%, 0 100%);
+}
+#adrenaline em,
+.ready {
+  color: #ffcf61;
+}
+#adrenaline i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 0.12em;
+  background: var(--amber);
+}
+#bonuses {
+  bottom: calc(2.25% + 6.1em);
+}
+#banner {
+  letter-spacing: 0.018em;
+  filter: drop-shadow(0 0.03em 0.08em #000a);
+  font-size: clamp(22px, 3.1vw, 54px);
+}
+#hint:not(:empty) {
+  border: 0;
+  background: linear-gradient(90deg, transparent, #071421df 13% 87%, transparent);
+  box-shadow: none;
+  padding: 0.3em 2.4em;
+  color: #fcf2dc;
+  font-size: 0.91em;
+}
+#hint {
+  top: auto;
+  bottom: 14%;
+  transform: translateX(-50%);
+}
+#boost {
+  top: calc(3% + var(--unit));
+  left: 2%;
+  color: #ffda84 !important;
+  border-color: var(--amber) !important;
+}
+#cross.c0 {
+  background:
+    linear-gradient(#e0ffff, #e0ffff) center/2px 100% no-repeat,
+    linear-gradient(#e0ffff, #e0ffff) center/100% 2px no-repeat;
+  mask: radial-gradient(#000 0 1.5px, transparent 1.5px 4px, #000 4px);
+}
+@media (max-width: 950px), (max-height: 540px), (pointer: coarse) {
+  #sector {
+    display: none;
+  }
+  #vitals,
+  #ammo {
+    font-size: clamp(10px, 2.6vmin, 14px);
+    width: 10.4em;
+  }
+  #adrenaline {
+    font-size: 10px;
+    bottom: calc(3% + 4em);
+  }
+  #slots {
+    font-size: 12px;
+  }
+  #hint:not(:empty) {
+    bottom: 17%;
+    padding: 0.27em 0.72em;
+    line-height: 1.08;
+    font-size: 12px;
+    max-width: 42vw;
+  }
+  #bonuses {
+    bottom: 27%;
+  }
+}
+@media (max-width: 650px) {
+  #vitals {
+    width: 7.7em;
+  }
+  #ammo {
+    width: 8.6em;
+  }
+  #ammo .gunIcon {
+    width: 1.8em;
+  }
+  #ammo small {
+    font-size: 0.63em;
+  }
+  #slots {
+    max-width: calc(100vw - 185px);
+    flex-wrap: nowrap;
+  }
+  #slots span.owned {
+    width: 9vw;
+  }
+  #slots .owned:nth-child(n + 6):not(.selected) {
+    display: none;
+  }
+  #hint:not(:empty) {
+    max-width: 82vw;
+    bottom: 29%;
+    width: 75vw;
+  }
+  #status {
+    font-size: 10px;
+  }
+  #status span {
+    min-width: 8.05em;
+  }
+  #touch #boost {
+    top: 16%;
+  }
+}
+body:has(#touch:not([hidden])) #sector {
+  display: none;
+}
+#shell:not(.landing) .pane,
+.dialog,
+.results {
+  background: linear-gradient(155deg, #243c51e6 0, #102234eb 35%, #09121fef);
+  border-color: #44627b;
+}
+#shell:not(.landing) h2 {
+  font-style: italic;
+}
+
+@media (orientation: portrait) and (pointer: coarse) {
+  #hint:not(:empty) {
+    bottom: 38%;
+    width: 81vw;
+  }
+  #sector {
+    display: none;
+  }
+  #feed {
+    max-width: 46vw;
+  }
+  #ammo,
+  #vitals {
+    font-size: clamp(9px, 2.5vw, 12px);
+  }
+}
+@media (max-width: 365px) {
+  #slots {
+    max-width: 37vw;
+  }
+  #status {
+    font-size: 9px;
+  }
 }

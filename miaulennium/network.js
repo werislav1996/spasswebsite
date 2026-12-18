@@ -429,9 +429,10 @@
       Object.assign(actions, { fire: !!i.fire, alt: !!i.alt, x: i.x || 0, z: i.z || 0, assist: i.assist });
       actions.jump ||= i.jump;
       actions.dodge ||= i.dodge;
+      actions.boost ||= i.boost;
       if (i.weapon !== undefined) actions.weapon = i.weapon;
       clock += dt;
-      if ((clock < 1 / 30 && !changed && !i.jump && !i.dodge && i.weapon === undefined) || inFlight >= 3) return;
+      if ((clock < 1 / 30 && !changed && !i.jump && !i.dodge && !i.boost && i.weapon === undefined) || inFlight >= 3) return;
       clock = 0;
       inFlight++;
       const start = performance.now();
@@ -442,7 +443,7 @@
         .catch(() => {})
         .finally(() => inFlight--);
       delete actions.weapon;
-      actions.jump = actions.dodge = false;
+      actions.jump = actions.dodge = actions.boost = false;
     }
     async function connect() {
       controller?.abort();

@@ -1,7 +1,8 @@
 'use strict';
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-for (const file of ['data', 'campaign', 'game', 'combat', 'horde', 'profile']) require('../crimson-ted/' + file);
+for (const file of ['data', 'campaign', 'game', 'combat', 'horde', 'arsenal', 'bestiary', 'talents', 'profile'])
+  require('../crimson-ted/' + file);
 const { Game, missions, perks, weapons, enemies, Profile, dist, angle, vec } = CT;
 const dt = 1 / 60;
 function arena(options = {}) {
@@ -18,11 +19,11 @@ function grant(g, k) {
   g.grant(perks.find((o) => o.key === k));
 }
 test('Alle Waffen schiessen, treffen, verbrauchen Munition und laden nach', () => {
-  assert.equal(weapons.length, 38);
+  assert.equal(weapons.length, 200);
   for (const w of weapons) {
     const g = arena();
     g.equip(w.id);
-    const target = g.spawn(2, { x: w.kind === 'lob' ? 310 : 148, y: 0 }, false, {
+    const target = g.spawn(2, { x: w.kind === 'lob' ? 310 : w.kind === 'dig' ? 240 : 148, y: 0 }, false, {
       speed: 0,
       hp: 100000,
       max: 100000,
@@ -41,7 +42,7 @@ test('Alle Waffen schiessen, treffen, verbrauchen Munition und laden nach', () =
   }
 });
 test('Perk-Auswahl stoppt die Welt, kombiniert Stufen und sperrt unpassende Angebote', () => {
-  assert.equal(perks.length, 52);
+  assert.equal(perks.length, 300);
   for (const o of perks) {
     const g = arena();
     g.xp = 100;
@@ -131,8 +132,8 @@ test('Power-ups, Qualität, Waffenwechsel und Wiederbelebung', () => {
   assert.equal(g.revives, 2);
   assert.equal(g.state, 'lost');
 });
-test('27 Gegnertypen mit Bewegung, Spezialangriff und Tod', () => {
-  assert.equal(enemies.length, 27);
+test('300 Gegnertypen mit Bewegung, Spezialangriff und Tod', () => {
+  assert.equal(enemies.length, 300);
   for (const e of enemies) {
     const g = arena();
     const pos = { x: e.ai === 'bomb' ? 65 : 229, y: 0 };

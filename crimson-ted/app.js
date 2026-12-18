@@ -32,7 +32,21 @@
       else if (el.dataset.pic === 'enemy') CT.sprite(c, id, 55, 55, 104);
       else {
         const col = ['#ff975b', '#73dcff', '#dffa83', '#edce81', '#fc935e', '#ef6258', '#bb91ff'][
-          id < 12 ? 0 : id < 21 ? 1 : id < 26 ? 2 : id < 33 ? 3 : id < 43 ? 4 : id < 48 ? 5 : 6
+          id >= 52
+            ? Math.floor(id / 9) % 7
+            : id < 12
+              ? 0
+              : id < 21
+                ? 1
+                : id < 26
+                  ? 2
+                  : id < 33
+                    ? 3
+                    : id < 43
+                      ? 4
+                      : id < 48
+                        ? 5
+                        : 6
         ];
         c.strokeStyle = col;
         c.lineWidth = 5;
@@ -102,7 +116,72 @@
           '∞',
           '+',
         ];
-        c.fillText(symbol[id], 55, 68, 62);
+        const special = [
+          '↧',
+          'ϟ',
+          '⇉',
+          '↠',
+          '♟',
+          '▤',
+          '⇒',
+          '½',
+          '+1',
+          'Ⅳ',
+          'Ⅱ',
+          '↯',
+          '♨',
+          '◎',
+          '♬',
+          '⟳',
+          '♻',
+          '⇣',
+          '♥',
+          '◩',
+          '⌂',
+          '◌',
+          '↟',
+        ];
+        const reward = {
+          guard: '◆',
+          heal: '✚',
+          sprint: '»',
+          rapid: '≋',
+          fury: '✹',
+          lucky: '★',
+          pierce: '↠',
+          ice: '❄',
+          burn: '♨',
+          chain: 'ϟ',
+          bounce: '↯',
+          blast: '✷',
+          wide: '◉',
+          ring: '✺',
+          fan: '⋔',
+          rear: '⇇',
+          mine: '✸',
+          cold: '❅',
+          scare: '!',
+          push: '⇔',
+          pull: '⊛',
+          shield: '◈',
+          dodge: '↟',
+          cool: '◷',
+          shock: '↯',
+          mark: '⊕',
+          fire: '♨',
+          glue: '≈',
+          streak: '∞',
+          wall: '⬡',
+          turret: '✦',
+          magnet: '∩',
+          ammo: '▥',
+        };
+        const talent = perks[id];
+        c.fillText(symbol[id] || special[id - 52] || reward[talent.reward], 55, 68, 62);
+        if (talent.trigger) {
+          const n = Math.floor((id - 75) / 9);
+          for (let j = 0; j < 5; j++) if (((n + 1) >> j) & 1) CT.rect(c, 35 + 9 * j, 22, 6, 4, col);
+        }
         CT.label(c, pad(id + 1), 55, 88, 16, col, 'center');
       }
     }
@@ -155,7 +234,6 @@
     if (g) profile.record(g);
     g = null;
     view.g = null;
-    audio.cancel();
     $('title').inert = false;
     switchTo('home');
     status();
@@ -216,7 +294,7 @@
       btn('campaign:' + chapter, 'Einsätze') + btn('start:' + id, 'Los geht’s  »', true),
       'narrow',
     );
-    audio.event('radio', null, m.who + ' · ' + m.line);
+    audio.event('radio');
   }
   function modesMenu() {
     const items = modes
@@ -244,7 +322,7 @@
       )
       .join('');
     const desc = d
-      ? `<div class="brief"><small>${d.day}  /  UTC</small><h2>${arenas[d.arena].name}</h2><p class="speech">${weapons[d.gun].name} · ${CT.enemies[d.focus].name} · ${CT.dailyRules[d.rule]}</p></div>`
+      ? `<div class="brief"><small>${d.day}  /  UTC</small><h2>${arenas[d.arena].name}</h2><p class="speech">${weapons[d.gun].name} · ${CT.enemyById.get(d.focus).name} · ${CT.dailyRules[d.rule]}</p></div>`
       : `<div class="grid">${choices}</div>`;
     modal(
       'setup',
@@ -257,11 +335,11 @@
   }
   function start(conf) {
     if (g) profile.record(g);
-    audio.cancel();
     config = conf;
     acc = gameT = celebration = 0;
     g = new CT.Game({
       ...conf,
+      recentGuns: Object.values(profile.s.recentGuns).filter((id) => Number.isInteger(id) && weapons[id]),
       emit: (...args) => {
         audio.event(...args);
         view.emit(...args);
@@ -280,13 +358,15 @@
       'pause',
       modes[g.mode] + '   /   ' + clock(g.time),
       'Pause',
-      `<div class="brief"><h2>${g.m ? CT.objective(g.m, g.progress) : arenas[g.arena].name}</h2><p class="text">${fmt(g.score)} Punkte  ·  ${g.kills} Abschüsse  ·  Stufe ${g.level}</p></div><p class="text">${perks
+      `<div class="brief"><h2>${g.practice?.name || (g.m ? CT.objective(g.m, g.progress) : arenas[g.arena].name)}</h2><p class="text">${g.practice?.desc || g.gun.name + ' · ' + g.gun.desc}</p><p class="text">${fmt(g.score)} Punkte  ·  ${g.kills} Abschüsse  ·  Stufe ${g.level}</p></div><p class="text">${perks
         .filter((o) => g.k[o.key])
         .map((o) => o.name + ' ' + g.k[o.key])
         .join(
           ' · ',
         )}</p><div class="lead sub">${btn('settings', 'Optionen & Steuerung') + btn('full', 'Vollbild')}</div>`,
-      btn('home', 'Beenden') + btn('restart', 'Neustart') + btn('resume', 'Weiter  »', true),
+      (g.practice ? btn('archiveBack', 'Zum Archiv') : btn('home', 'Beenden')) +
+        btn('restart', 'Neustart') +
+        btn('resume', 'Weiter  »', true),
       'narrow',
     );
   }
@@ -357,60 +437,132 @@
       'settings',
       'Systemsteuerung',
       'Einstellungen',
-      `<div class="grid"><div><h2>Audio & Bild</h2>${range('music', 'Musik') + range('fx', 'Effekte') + range('voice', 'Funk & Ted') + check('shake', 'Kamerawackeln') + check('flash', 'Lichtblitze') + check('numbers', 'Schadenszahlen') + check('reduced', 'Effekte reduzieren')}</div><div><h2>Touch</h2>${check('assist', 'Zielhilfe') + range('size', 'Grösse', 78, 132) + range('inset', 'Seitenabstand', 3, 18) + range('height', 'Höhe', 15, 38)}<p class="text">Links bewegen, rechts ziehen zum Zielen und Feuern. Impuls stösst Gegner und Geschosse weg.</p></div></div><h2 class="sub">Steuerung</h2><p class="text">WASD / Pfeile · Laufen &nbsp; Maus · Zielen &nbsp; Links · Feuern &nbsp; Rechts · Impuls &nbsp; R · Nachladen &nbsp; E · Waffe nehmen &nbsp; Leertaste · Sprung &nbsp; Tab · Bilanz &nbsp; Esc · Pause &nbsp; 1–5 · Perk</p><p class="text">Gamepad · Sticks für Bewegung und Zielrichtung. RT oder RB feuert, LB weicht aus, LT löst den Impuls aus. X lädt, Y nimmt Waffen. Steuerkreuz und A wählen, Start pausiert.</p>`,
+      `<div class="grid"><div><h2>Audio & Bild</h2>${range('music', 'Musik') + range('fx', 'Effekte') + range('voice', 'Funkton & Ted') + check('shake', 'Kamerawackeln') + check('flash', 'Lichtblitze') + check('numbers', 'Schadenszahlen') + check('reduced', 'Effekte reduzieren')}</div><div><h2>Touch</h2>${check('assist', 'Zielhilfe') + range('size', 'Grösse', 78, 132) + range('inset', 'Seitenabstand', 3, 18) + range('height', 'Höhe', 15, 38)}<p class="text">Links bewegen, rechts ziehen zum Zielen und Feuern. Impuls stösst Gegner und Geschosse weg.</p></div></div><h2 class="sub">Steuerung</h2><p class="text">WASD / Pfeile · Laufen &nbsp; Maus · Zielen &nbsp; Links · Feuern &nbsp; Rechts · Impuls &nbsp; R · Nachladen &nbsp; E · Waffe nehmen &nbsp; Leertaste · Sprung &nbsp; Tab · Bilanz &nbsp; Esc · Pause &nbsp; 1–5 · Perk</p><p class="text">Gamepad · Sticks für Bewegung und Zielrichtung. RT oder RB feuert, LB weicht aus, LT löst den Impuls aus. X lädt, Y nimmt Waffen. Steuerkreuz und A wählen, Start pausiert.</p>`,
       btn('full', 'Vollbild') + btn('back', 'Zurück', true),
     );
   }
-  function archive(name) {
+  const archiveState = {};
+  function archive(name, keep = false) {
     const st = profile.s;
-    const data =
-      name === 'guns'
-        ? weapons
-        : name === 'perks'
-          ? perks
-          : name === 'enemies'
-            ? [...CT.enemies, ...bosses]
-            : awards;
-    const title = { guns: 'Waffenarsenal', perks: 'Perk-Lexikon', enemies: 'Gegnerarchiv', awards: 'Erfolge' }[
+    const label = { guns: 'Waffenarsenal', perks: 'Perk-Lexikon', enemies: 'Gegnerarchiv', awards: 'Erfolge' }[
       name
     ];
-    const list = data
-      .map((o, i) => {
-        const done = { guns: st.found[i], perks: st.perks[o.key], enemies: st.defeated[i], awards: st.unlocks[i] }[
-          name
-        ];
-        const pic =
-          name === 'awards'
-            ? `<span class="num">${done ? '✓' : pad(i + 1)}</span>`
-            : art(name === 'guns' ? 'weapon' : name === 'perks' ? 'perk' : 'enemy', i);
-        const info =
-          name === 'guns'
-            ? o.dmg +
-              (o.n > 1 ? ' × ' + o.n : '') +
-              ' Schaden · ' +
-              o.rate +
-              '/s · ' +
-              o.mag +
-              ' Schuss · ' +
-              o.load +
-              ' s Nachladen'
-            : name === 'perks'
-              ? 'Max. Stufe ' + o.max
-              : name === 'enemies'
-                ? o.hp + ' LP' + (i >= 27 ? '  /  Boss' : '')
-                : done
-                  ? 'Freigeschaltet'
-                  : 'Gesperrt';
-        return `<div class="row ${done ? 'done' : ''}">${pic}<span><strong>${o.name || o[0]}</strong><p>${o.desc || o[1]}</p><small>${info}</small></span></div>`;
-      })
-      .join('');
+    const data = { guns: weapons, perks, enemies: [...CT.enemies, ...bosses], awards }[name];
+    const kind = { guns: 'weapon', perks: 'perk', enemies: 'enemy' }[name];
+    const isAward = name === 'awards';
+    const known = (o) =>
+      ({
+        guns: st.found[o.id],
+        perks: st.perks[o.key],
+        enemies: st.defeated[o.id],
+        awards: st.unlocks[data.indexOf(o)],
+      })[name];
+    const group = (o) => {
+      if (name === 'enemies')
+        return o.ai === 'boss' ? 'Bosse' : o.home === 8 ? 'Gäste' : arenas[o.home]?.name || 'Stammbesetzung';
+      if (name === 'guns') return o.id < 38 ? 'Klassiker' : o.id < 50 ? 'Werkstatt' : o.desc.split(' · ')[0];
+      if (name === 'perks') return o.id < 52 ? 'Klassiker' : !o.trigger ? 'Spezialisten' : o.desc.split(' · ')[0];
+      return 'Erfolge';
+    };
+    const listGroups = [...new Set(data.map(group))];
+    if (!keep) archiveState[name] = { page: 0, term: '', group: '', state: '' };
+    const state = archiveState[name],
+      pageSize = 18;
+    const total = data.filter(known).length;
+    const tools = `<div class="catalog-tools"><input id="lookup" type="search" aria-label="Name oder Eigenschaft suchen" placeholder="Name oder Eigenschaft …">
+      ${isAward ? '' : '<select id="family" aria-label="Kategorie"><option value="">Alle Gruppen</option>' + listGroups.map((g) => '<option>' + g + '</option>').join('') + '</select>'}
+      <select id="discovery" aria-label="Fortschritt"><option value="">Alle Einträge</option><option value="known">Entdeckt</option><option value="missing">Noch offen</option></select></div>`;
     modal(
       name,
-      'Archiv   /   ' + (name === 'awards' ? Object.keys(st.unlocks).length + ' von ' : '') + data.length,
-      title,
-      '<div class="grid">' + list + '</div>',
-      btn('home', 'Zurück'),
+      'Archiv   /   ' + total + ' von ' + data.length + ' entdeckt',
+      label,
+      tools + '<div class="grid catalog" id="catalog"></div>',
+      btn('home', 'Zurück') +
+        (isAward ? '' : '<small class="try-note">▶ Eintrag im Training testen</small>') +
+        `<div class="pages"><button id="older" aria-label="Vorige Seite">‹</button><small aria-live="polite" id="pages"></small><button id="newer" aria-label="Nächste Seite">›</button></div>`,
+      'wide',
     );
+    const content = $('catalog'),
+      search = $('lookup'),
+      family = $('family'),
+      discovery = $('discovery');
+    search.value = state.term;
+    if (family) family.value = state.group;
+    discovery.value = state.state;
+    function drawPage(page) {
+      const term = search.value.trim().toLocaleLowerCase('de');
+      state.term = search.value;
+      state.group = family?.value || '';
+      state.state = discovery.value;
+      const entries = data.filter(
+        (o) =>
+          (!state.group || group(o) === state.group) &&
+          (!state.state || !!known(o) === (state.state === 'known')) &&
+          (!term ||
+            ((o.name || o[0]) + ' ' + (o.desc || o[1]) + ' ' + group(o)).toLocaleLowerCase('de').includes(term)),
+      );
+      const pages = Math.max(1, Math.ceil(entries.length / pageSize));
+      state.page = Math.min(Math.max(0, page), pages - 1);
+      const offset = state.page * pageSize;
+      content.innerHTML =
+        entries
+          .slice(offset, offset + pageSize)
+          .map((o) => {
+            const done = known(o),
+              i = o.id ?? data.indexOf(o);
+            const pic = isAward ? `<span class="num">${done ? '✓' : pad(i + 1)}</span>` : art(kind, i);
+            const detail =
+              name === 'guns'
+                ? o.dmg +
+                  (o.n > 1 ? ' × ' + o.n : '') +
+                  ' DMG  ·  ' +
+                  o.rate +
+                  '/s  ·  ' +
+                  o.mag +
+                  ' Schuss  ·  ' +
+                  o.load +
+                  ' s Laden'
+                : name === 'perks'
+                  ? 'Max. Stufe ' + o.max
+                  : name === 'enemies'
+                    ? o.hp + ' LP · ' + group(o)
+                    : done
+                      ? 'Freigeschaltet'
+                      : 'Gesperrt';
+            const card = `${pic}<span><strong>${o.name || o[0]}</strong><p>${o.desc || o[1]}</p><small>${detail}</small></span>`;
+            return isAward || o.ai === 'boss'
+              ? `<div class="row ${done ? 'done' : ''}">${card}</div>`
+              : `<button class="row sample ${done ? 'done' : ''}" data-act="try:${i}" title="Im Training ausprobieren">${card}<b aria-hidden="true">▶</b></button>`;
+          })
+          .join('') || '<p class="text">Kein Treffer. Versuche einen anderen Begriff oder eine andere Gruppe.</p>';
+      $('older').disabled = state.page === 0;
+      $('newer').disabled = state.page + 1 >= pages;
+      $('pages').textContent = entries.length + ' Treffer · ' + (state.page + 1) + ' / ' + pages;
+      content.parentElement.scrollTop = 0;
+      drawArt();
+    }
+    search.oninput = discovery.onchange = () => drawPage(0);
+    if (family) family.onchange = () => drawPage(0);
+    $('older').onclick = () => drawPage(state.page - 1);
+    $('newer').onclick = () => drawPage(state.page + 1);
+    drawPage(state.page);
+    if (keep) content.querySelector('[data-act="try:' + state.last + '"]')?.focus();
+  }
+  function tryItem(id) {
+    const section = app.screen;
+    archiveState[section].last = id;
+    const item = section === 'guns' ? weapons[id] : section === 'perks' ? perks[id] : CT.enemyById.get(id);
+    start({
+      mode: 1,
+      arena: item.home < 8 ? item.home : 0,
+      practice: { id, section, name: item.name, desc: item.desc },
+    });
+  }
+  function leavePractice() {
+    const { section } = g.practice;
+    g = null;
+    view.g = null;
+    archive(section, true);
   }
   function stats() {
     const t = profile.s,
@@ -423,8 +575,8 @@
       ['Höchste Stufe', t.level],
       ['Punkterekord', fmt(t.score)],
       ['Lieblingswaffe', weapons[gun]?.name || '–'],
-      ['Gefundene Waffen', num(t.found) + ' / 38'],
-      ['Verschiedene Perks', num(t.perks) + ' / 52'],
+      ['Gefundene Waffen', num(t.found) + ' / ' + weapons.length],
+      ['Verschiedene Perks', num(t.perks) + ' / ' + perks.length],
       ['Bosse', t.bosses],
       ['Einsätze', num(t.missions) + ' / 48'],
       ['Sachschaden', 'CHF ' + fmt(t.damage)],
@@ -523,6 +675,10 @@
         return switchTo('play');
       case 'restart':
         return start(config);
+      case 'try':
+        return tryItem(id);
+      case 'archiveBack':
+        return leavePractice();
       case 'pick':
         return choose(id);
       default:
@@ -550,7 +706,6 @@
   });
   window.addEventListener('pagehide', (e) => {
     if (!e.persisted && g && !g.saved) profile.record(g);
-    audio.cancel();
   });
   const emb = $('embers').getContext('2d');
   function resize() {

@@ -1,6 +1,11 @@
-# MIAULENNIUM im lokalen Netzwerk
+# Unreal Tedament · LAN deaktiviert
 
-Die sieben Modi lassen sich ohne Server gegen Bots spielen. Für eine gemeinsame Runde stellt ein Rechner im vertrauten Netz das Spiel und die Simulation bereit. Du brauchst das lokale Repository und Node.js. Getestet wurde Node.js 24 unter Windows. Der Server benötigt keine zusätzlichen Pakete.
+Das Spiel läuft als Einzelspieler mit Bots. Öffne die [Spielseite](index.html) oder die [Offline-Datei](MIAULENNIUM.html). Die [Anleitung](README.md) beschreibt, wie du die Bot-Stärke änderst.
+
+Der Browser lädt `network.js` nicht mehr. Die Startdatei und der Offline-Download enthalten weder eine Lobby noch einen Netzwerkclient. Auch der direkte Aufruf von `server.cjs` startet keinen Dienst. Die bisherigen Dateien bleiben zum Nachschlagen erhalten. Für LAN sind keine weiteren Arbeiten vorgesehen.
+
+<details>
+<summary>Historischer Stand vor der Abschaltung · Anweisungen und Tests gelten für die damalige Version</summary>
 
 ## Start
 
@@ -48,3 +53,5 @@ python tests/miaulennium-lan-browser.py
 - **Bestanden im automatisierten Umfang**. Der [Protokolltest](../tests/miaulennium-lan.cjs) hat auf Loopback eine Lobby, zwei Spielende, einen Zuschauer, Rechte der Spielleitung, Chat, Waffenbesitz, Schussauswertung, Übergabe an einen Bot, Wiederverbindung und Abmeldung geprüft. Die Figur erhielt eine reguläre Pistole und verlor beim Schuss eine Patrone. Mitgesendete Angaben für Gesundheit, Punkte und eine Waffe ausserhalb des Inventars änderten den Spielstand nicht.
 - **Bestanden im automatisierten Umfang**. Der [Browserlauf](../tests/miaulennium-lan-browser.py) hat in zwei isolierten Chrome-159-Profilen mit Playwright bei 1280 × 720 Pixeln Raumbeitritt, Team, Figur, Karte, Lobbychat, Spielstart, Bestätigung der Eingaben, Chat in der Runde, Neuladen, Rückkehr und Übernahme durch einen Bot überprüft.
 - **Nicht geprüft**. Zwei physische Rechner, WLAN-Ausfälle, nicht vertrauenswürdige Netze, Internet-Hosting, Serverbetrieb unter Last und echte Mobilgeräte. Die Tests starteten temporäre Dienste auf der lokalen Loopback-Adresse und beendeten sie wieder.
+
+</details>

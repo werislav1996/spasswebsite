@@ -11,6 +11,7 @@
     [142, 35, [0, 5, 7, 8, 12, 17, 15, 12], [0, -2, -4, -5], 'triangle', '1001001000100100'],
     [178, 31, [0, 12, 13, 7, 0, 3, 6, 10], [0, -2, 0, 3], 'square', '1000010010100010'],
     [156, 33, [0, 1, 4, 5, 7, 8, 11, 12], [0, 0, 1, -2], 'sawtooth', '1001000010010010'],
+    [166, 31, [0, 7, 14, 15, 22, 19, 10, 14], [0, 3, -2, -5], 'triangle', '1000001001100010'],
   ];
   const cues = {};
   function sheet(name, ids, cuts) {
@@ -26,6 +27,7 @@
     'redCan blueCan redBack blueBack stolen defend redScore blueScore redLead blueLead overtime shock five four complete',
     [0, 1.46, 3.07, 4.28, 5.48, 6.97, 8, 9.18, 10.55, 12.29, 13.82, 14.71, 15.73, 16.3, 16.94, 18.19],
   );
+  sheet('league', 'rampage unstoppable legend rival duel laststand champion', [0, 1.4, 2.8, 4.2, 5.6, 7, 8.4, 9.8]);
   sheet('final', 'victory defeat minute ten fight', [0, 0.615, 1.3, 2.395, 3.49, 4.32]);
   const pitch = (n) => 440 * Math.pow(2, (n - 69) / 12);
   class Sound {
@@ -50,11 +52,21 @@
         this[name] = c.createGain();
         this[name].connect(compressor);
       }
+      // Eine gemeinsame, gefilterte Reflexion für alle Schüsse. Sprache und Trefferwarnung bleiben direkt.
+      this.worldFx = c.createGain();
+      this.room = c.createDelay(0.4);
+      this.reflection = c.createGain();
+      const filter = c.createBiquadFilter();
+      filter.frequency.value = 3100;
+      this.worldFx.connect(this.sfx);
+      this.worldFx.connect(this.room).connect(filter).connect(this.reflection);
+      this.reflection.connect(this.sfx);
+      this.reflection.connect(this.room);
       this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       const data = this.noise.getChannelData(0);
       for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       this.volume();
-      for (const name of ['arena', 'teams', 'final']) {
+      for (const name of ['arena', 'teams', 'final', 'league']) {
         fetch(M.asset(name + '.mp3'))
           .then((r) => r.arrayBuffer())
           .then((b) => c.decodeAudioData(b))
@@ -69,10 +81,17 @@
       for (const k of ['sfx', 'music', 'voice'])
         this[k].gain.setTargetAtTime(this.settings[k] / 100, this.ctx.currentTime, 0.015);
     }
-    start(id) {
+    start(id, boss = false) {
       this.map = id;
+      this.boss = boss;
+      this.lastStand = false;
+      if (this.ctx) {
+        this.room.delayTime.value = [0.086, 0.193, 0.128, 0.11, 0.136, 0.182, 0.093, 0.158, 0.12][id];
+        this.reflection.gain.value = [0.14, 0.32, 0.24, 0.09, 0.12, 0.28, 0.21, 0.13, 0.22][id];
+      }
       this.bar = 0;
       this.next = this.ctx?.currentTime || 0;
+      this.nextHurt = 0;
       this.queue = [];
       this.call?.stop();
       this.call = null;
@@ -111,7 +130,7 @@
       src.buffer = buf;
       src.playbackRate.value = 0.915;
       const gain = c.createGain();
-      gain.gain.value = 1.9;
+      gain.gain.value = bank === 'league' ? 2.3 : 1.9;
       const delay = c.createDelay(),
         echo = c.createGain();
       delay.delayTime.value = 0.088;
@@ -124,7 +143,7 @@
       src.onended = () => {
         if (this.call === src) this.call = null;
       };
-      src.start(0, t, d);
+      src.start(0, t, bank === 'league' ? 1.15 : d);
     }
     tone(type, f, end, d, vol, at, bus = this.sfx, pan = 0) {
       if (!this.ctx || vol < 0.0005) return;
@@ -156,21 +175,76 @@
       src.start(t);
       src.stop(t + d + 0.02);
     }
+    menu(kind) {
+      if (!this.settings.sfx) return;
+      this.unlock();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      this.tone('noise', 3600, 680, 0.049, 0.12, t);
+      this.tone('triangle', 670, 310, 0.065, 0.072, t);
+      if (kind === 'step') return;
+      const back = kind === 'back';
+      this.tone('sine', back ? 440 : 660, back ? 330 : 990, 0.135, 0.064, t + 0.027);
+    }
     fx(type, p, d, listener) {
       if (!this.ctx || !this.settings.sfx) return;
+      if (type === 'hurt') {
+        // Ein Klang pro Einschlag, auch wenn gleichzeitig Rüstung und Leben verloren gehen.
+        const t = this.ctx.currentTime;
+        if (t < this.nextHurt) return;
+        this.nextHurt = t + 0.12;
+        const pan = d.sector == null ? 0 : 0.55 * Math.sin((d.sector * Math.PI) / 4);
+        const level = 0.55 + 0.45 * Math.min(1, (d.healthLoss + d.armorLoss) / 40);
+        if (d.armorLoss > 0) {
+          this.tone('sine', 1630, 1320, 0.09, 0.24 * level, t, this.sfx, pan);
+          this.tone('sine', 2530, 2120, 0.064, 0.13 * level, t, this.sfx, pan);
+        }
+        if (d.healthLoss > 0) {
+          this.tone('triangle', 227, 59, 0.17, 0.55 * level, t, this.sfx, pan);
+          this.tone('noise', 630, 210, 0.115, 0.43 * level, t, this.sfx, pan);
+        }
+        return;
+      }
       const x = p.x - listener.x,
         z = p.z - listener.z,
         r = Math.hypot(x, z, p.y - listener.y);
       const pan = (x * Math.cos(listener.yaw) + z * Math.sin(listener.yaw)) / (r + 1);
       const vol = 1 / (1 + (r / 10) ** 1.6);
       const f = (w, h, e, t, v, delay = 0) =>
-        this.tone(w, h, e, t, v * vol, this.ctx.currentTime + delay, this.sfx, pan);
+        this.tone(w, h, e, t, v * vol, this.ctx.currentTime + delay, this.worldFx || this.sfx, pan);
       const id = d.weapon;
       if (type === 'fire') {
         const hz = [95, 142, 240, 580, 1430, 830, 344, 132, 189, 122, 366, 76, 1200][id] * (d.alt ? 0.77 : 1),
           metal = [0, 1, 2, 6, 7, 8, 9, 10].includes(id);
         f(metal ? 'triangle' : 'sine', hz, hz * (metal ? 0.22 : 0.19), id === 10 ? 0.65 : 0.24, 0.39);
         f('noise', metal ? 2900 : 980, metal ? 210 : 1200, id === 7 ? 0.09 : 0.28, metal ? 0.53 : 0.2);
+        if (id === 4) {
+          f('sine', d.alt ? 254 : 2100, d.alt ? 925 : 590, 0.37, 0.19);
+          f('triangle', 188, 37, 0.31, 0.26);
+          f('sine', 980, 162, 0.37, 0.08, 0.092);
+        } else if (id === 5) {
+          f('sine', d.alt ? 338 : 689, d.alt ? 411 : 148, 0.17, 0.17);
+          f('sawtooth', 312, 91, 0.084, 0.046, 0.012);
+        } else if (id === 8) {
+          f('noise', 7800, 530, 0.163, 0.28);
+          f('triangle', 134, 43, 0.25, 0.29);
+          f('noise', 1250, 3500, 0.12, 0.26, 0.23);
+          f('triangle', 640, 155, 0.08, 0.12, 0.31);
+        } else if (id === 10) {
+          f('noise', 8800, 135, 0.38, 0.34);
+          f('sine', 65, 32, 0.38, 0.34);
+          f('noise', 2940, 1800, 0.13, 0.14, 0.39);
+        } else if (id === 11) {
+          f('sawtooth', 106, 27, 0.72, 0.1);
+          f('noise', 100, 1600, 0.62, 0.38);
+        } else if (id === 2 || id === 7) {
+          f('noise', 5200, 840, 0.044, 0.31);
+          f('triangle', id === 7 ? 630 : 990, 210, 0.043, 0.15, 0.045);
+        } else if (id === 9) {
+          f('noise', 1090, 65, 0.49, 0.32);
+          f('sine', 77, 31, 0.36, 0.39);
+          f('triangle', 310, 113, 0.07, 0.14, 0.21);
+        }
         if (metal) f('sine', 1830, 1460, 0.06, 0.07, 0.04);
         else f('triangle', hz * 0.32, hz * 1.85, 0.16, 0.1);
       } else if (type === 'boom' || type === 'kill') {
@@ -179,8 +253,29 @@
         f('noise', 580, 50, 1.2, 0.38, 0.08);
         if (d.combo) this.say('shock');
       } else if (type === 'impact') {
-        f('noise', 4600, 890, 0.095, 0.17);
-        f('sine', 867, 230, 0.06, 0.06);
+        const kind = d.material;
+        if (kind === 'water') {
+          f('noise', 760, 3700, 0.3, 0.23);
+          f('sine', 164, 472, 0.13, 0.13, 0.04);
+        } else if (kind === 'stone') {
+          f('noise', 1540, 150, 0.16, 0.29);
+          f('noise', 4200, 700, 0.09, 0.09, 0.06);
+        } else if (kind === 'glass' || kind === 'ice') {
+          const h = kind === 'ice' ? 1650 : 3120;
+          f('noise', 7300, 1420, 0.13, 0.18);
+          f('sine', h, h * 0.83, 0.21, 0.092);
+          f('sine', h * 1.37, h * 1.32, 0.14, 0.07, 0.047);
+        } else if (kind === 'energy') {
+          f('sine', 920, 175, 0.18, 0.145);
+          f('triangle', 185, 590, 0.12, 0.072);
+        } else if (kind === 'armor') {
+          f('noise', 1120, 170, 0.11, 0.24);
+          f('triangle', 302, 58, 0.1, 0.18);
+        } else {
+          f('noise', 4600, 890, 0.095, 0.17);
+          f('sine', 1310, 1120, 0.115, 0.069);
+        }
+        if (d.rebound) f('sine', 2380, 440, 0.19, 0.095, 0.012);
       } else if (type === 'charge') f('sawtooth', 49, 435, 0.68, 0.115);
       else if (type === 'pickup') {
         f('sine', 570, 670, 0.14, 0.24);
@@ -188,7 +283,52 @@
       } else if (type === 'teleport' || type === 'pad') {
         f('triangle', 110, 1400, 0.5, 0.32);
         f('noise', 220, 3900, 0.55, 0.32);
-      } else if (type === 'jump' || type === 'dodge') f('noise', 351, 1200, 0.23, 0.24);
+      } else if (type === 'boost') {
+        f('noise', 166, 3800, 0.81, 0.41);
+        f('triangle', 107, 709, 0.63, 0.21);
+      } else if (type === 'jump' || type === 'dodge') {
+        f('noise', 351, 1200, 0.23, 0.24);
+        if (d.air || d.wall) f('sine', 343, 1200, 0.16, 0.1);
+      }
+    }
+    award(won, boss) {
+      if (!this.ctx || !this.settings.music) return;
+      const notes = won ? (boss ? [48, 55, 60, 64, 67, 72] : [48, 55, 60, 64]) : [48, 46, 41];
+      notes.forEach((n, i) => {
+        const t = this.ctx.currentTime + 0.14 * i,
+          f = pitch(n);
+        this.tone('triangle', f, f, 1.45, 0.21, t, this.music, ((i % 2) - 0.5) * 0.75);
+        this.tone('sine', f * 2, f * 1.996, 1.62, 0.095, t, this.music);
+      });
+    }
+    ambience(t, b) {
+      const map = this.map,
+        pan = Math.cos(b) * 0.63;
+      const bed = [75, 124, 280, 6400, 1600, 3400, 118, 520, 94][map];
+      const emit = (wave, f, end, d, v, delay = 0, side = pan) =>
+        this.tone(wave, f, end, d, v, t + delay, this.worldFx, side);
+      emit('noise', bed, bed * 0.65, 1.94, 0.115);
+      if (map === 0 && !(b % 4)) emit('sine', 440, 446, 0.43, 0.037);
+      if (map === 1 && !(b % 4)) {
+        for (const f of [131, 262, 394, 560]) emit('sine', f, f * 0.997, 1.92, 0.049);
+      }
+      if (map === 2 && b % 2) {
+        emit('noise', 176, 64, 0.62, 0.29);
+        emit('triangle', 87, 33, 0.35, 0.14, 0.09);
+      }
+      if (map === 3 && b % 4 === 1) {
+        emit('noise', 1100, 270, 0.98, 0.16, 0, -0.91);
+        emit('noise', 730, 140, 1.3, 0.19, 0.26, 0.92);
+      }
+      if (map === 4) emit('noise', 430 + 150 * pan, 950, 1.85, 0.112, 0.25, -pan);
+      if (map === 5)
+        for (let i = 0; i < 3; i++) emit('sine', 670 + i * 50, 1190 + i * 80, 0.094, 0.046, 0.23 + i * 0.36);
+      if (map === 6) emit('triangle', 55, 51, 1.47, 0.09);
+      if (map === 7 && !(b % 3)) emit('noise', 750, 1650, 1.87, 0.14, 0.48);
+      if (map === 8 && b % 4 === 2) {
+        emit('sine', 392, 391, 0.35, 0.047);
+        emit('sine', 523, 522, 0.47, 0.04, 0.23);
+      }
     }
     update() {
       if (!this.ctx) return;
@@ -206,6 +346,17 @@
           root = key + roots[(b >> 1) % 4];
         const note = (w, f, e, d, v, offset = 0, pan = 0) => this.tone(w, f, e, d, v, t + offset, this.music, pan);
         if (this.settings.music) {
+          if (this.boss && s % (this.lastStand ? 2 : 4) === 0) {
+            const h = pitch(root + (s % 8 ? 19 : 12));
+            note('sawtooth', h * 1.02, h * 0.99, beat * 1.95, 0.058);
+            if (this.lastStand) note('sine', 95, 35, 0.18, 0.29, beat * 0.5);
+          }
+          if (this.map === 8 && !(s % 8)) {
+            const high = pitch(root + 31 + (b % 4 === 3 ? 5 : 0));
+            note('sine', high * 0.5, high * 0.499, beat * 12, 0.065, 0, -0.6);
+            note('triangle', high * 1.004, high, beat * 7, 0.037, beat * 1.5, 0.62);
+            if (b > 7) note('noise', 9400, 310, beat * 4, 0.075);
+          }
           if (kicks[s] === '1') {
             note('sine', 158, 38, 0.27, 0.54);
             note('noise', 3800, 250, 0.065, 0.16);
@@ -230,10 +381,7 @@
             note('sine', f, f, beat * 3, 0.046, beat * 3, -0.4);
           }
         }
-        if (!s) {
-          const ambient = [75, 124, 280, 6400, 1600, 3400, 118, 520][this.map];
-          this.tone('noise', ambient, ambient * 0.65, 1.94, 0.115, t, this.sfx, Math.cos(b) * 0.6);
-        }
+        if (!s && this.settings.sfx) this.ambience(t, b);
         this.next += beat;
       }
     }

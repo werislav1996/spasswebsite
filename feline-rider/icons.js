@@ -3,7 +3,7 @@
   const art = {
     pen:'<path fill="#ffcf54" d="m3 21 1-6L16 3q1-1.5 3 .2l2 2q1 1-1 3L9 20Z"/><path fill="#fff2dc" d="m3 21 1-6 5 5Z"/><path d="m14 5 5 5m-3.7-2L7 17M4 19l1 1"/>',
     line:'<path d="M4 19 20 5"/><g fill="#d4edff"><rect x="2" y="17" width="5" height="5" rx="1"/><rect x="17" y="2" width="5" height="5" rx="1"/></g>',
-    curve:'<path d="M3 20Q3 3 21 4"/><path stroke-dasharray="1 3" stroke-width="1.4" d="M3 19V4h17"/><circle fill="#ffcb56" cx="3" cy="4" r="2.1"/><circle fill="white" cx="3" cy="20" r="2"/><circle fill="white" cx="21" cy="4" r="2"/>',
+    curve:'<path d="M3 19Q12 -9 21 19"/><circle fill="#ffcb56" cx="12" cy="5" r="3"/><circle fill="white" cx="3" cy="19" r="2"/><circle fill="white" cx="21" cy="19" r="2"/>',
     erase:'<path fill="#ffabb5" d="M3 16q-1-1 0-2L14 3q1-1 2 0l6 6-11 12H7Z"/><path fill="#faf8f2" d="m7 10 8 7-4 4H7l-5-5Z"/><path d="M10 21h11"/>',
     pan:'<path fill="#ffdda4" d="M7 20c-2-2-4-6-5-9-1-3 2-3 3-1l2 3-1-8c0-2 3-2 3 0l1 6V3q1-3 3 0l.5 7 1-6q1-2 3 0l-.4 7 1.6-4c1-2 3-1 2.8 1l-1 7c-1 7-6 8-13.5 5Z"/>',
     select:'<path stroke-dasharray="2 3" d="M5 17H2V3h15v4"/><path fill="#eef3fb" d="m8 8 14 6-6 1 4 6-3 1-4-6-4 4Z"/>',
@@ -32,8 +32,9 @@
     next:'<path d="M19 4v16M5 4l10 8-10 8Z" fill="currentColor"/>',
     close:'<path d="M5 5l14 14M5 19 19 5"/>'
   };
-  FR.colors = {blue:'#2770ed',red:'#ef463f',green:'#20a568'};
-  for (const [name,color] of Object.entries(FR.colors))
+  FR.colors = {blue:'#69c2ff',red:'#ff7866',green:'#63dfb2'};
+  // Dunklere Stiftmuster auf der hellen Werkzeugleiste.
+  for (const [name,color] of Object.entries({blue:'#1973d7',red:'#e74236',green:'#129363'}))
     art[name] = '<path stroke="'+color+'" stroke-width="4" d="M3 16Q9 9 12 12t9-4"/>';
   FR.icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art[name]+'</svg>';
   FR.button = (action, label, icon = action) => '<button data-do="'+action+'" title="'+label+'" aria-label="'+label+'">'+FR.icon(icon)+'</button>';

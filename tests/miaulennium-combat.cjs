@@ -242,6 +242,120 @@ test('13 · Phasensender landet oben, Dose bleibt unten. Modul ist verwundbar', 
   f.tick(right);
   assert.equal(f.a.z, 0);
 });
+test('Treffer · alle acht Richtungen aus zwei Blickwinkeln, Winkelgrenze und senkrechter Einschlag', () => {
+  const { g, a, b, events } = setup(4);
+  const fire = (angle) => {
+    g.hurt(a, b, 0.5, 4, false, { x: Math.sin(angle), z: -Math.cos(angle) });
+    return events.at(-1).sector;
+  };
+  for (const yaw of [0, 12.345]) {
+    a.yaw = yaw;
+    for (let i = 0; i < 8; i++) assert.equal(fire(yaw + (i * Math.PI) / 4), i);
+    assert.equal(fire(yaw - Math.PI / 8 - 0.0001), 7);
+    assert.equal(fire(yaw - Math.PI / 8 + 0.0001), 0);
+  }
+  for (const source of [null, { x: 0, z: 0, y: 7 }, { x: -1e-9, z: 0 }]) {
+    g.hurt(a, b, 0.5, 4, false, source);
+    assert.equal(events.at(-1).sector, null);
+  }
+});
+test('Strahl und Stoss melden den Ursprung. Eine Fusion-Link-Verbindung erzeugt keinen Treffer', () => {
+  for (const [weapon, input] of [[4, left], [0, right]]) {
+    const { b, tick, events } = setup(weapon, 3);
+    b.yaw = Math.PI / 2;
+    tick(input);
+    assert.equal(events.find((e) => e.type === 'hurt').sector, 2);
+  }
+  const s = setup(5, 7);
+  s.b.team = s.a.team;
+  s.b.weapon = 5;
+  s.tick(right);
+  assert(s.a.linking && !s.events.some((e) => e.type === 'hurt'));
+});
+test('Flugrichtung nach dem Abpraller oder Hammerstoss bleibt vom späteren Schützenort unabhängig', () => {
+  const s = setup(6, 18, [{ x: 0, y: 1, z: -5, w: 20, h: 4, d: 1 }]);
+  s.tick(left);
+  s.a.x = -8;
+  s.b.z = 1;
+  s.b.yaw = 0;
+  s.tick({}, 24);
+  assert.equal(s.events.find((e) => e.type === 'hurt' && e.victim === s.b).sector, 0);
+  const h = setup(0, 4);
+  h.b.weapon = 5;
+  h.tick(left, 3, h.b);
+  h.tick(right);
+  h.a.x = 12;
+  h.tick({}, 12);
+  const reflected = h.events.find((e) => e.type === 'hurt' && e.weapon === 5);
+  assert.equal(reflected.attacker, h.a);
+  assert.equal(reflected.victim, h.b);
+  assert.equal(reflected.sector, 0);
+});
+test('Schock-Kombo rechts trotz Schütze links. Bei Eigenschaden gilt ebenfalls das Explosionszentrum', () => {
+  const { a, b, g, tick, events } = setup(4, 14);
+  tick(right);
+  tick({}, 26);
+  const orb = g.projectiles[0];
+  Object.assign(b, { x: -2, z: orb.z, yaw: 0 });
+  a.x = -5;
+  a.yaw = Math.atan2(orb.x - a.x, a.z - orb.z);
+  tick(left);
+  assert(events.some((e) => e.combo));
+  assert.equal(events.find((e) => e.type === 'hurt' && e.victim === b).sector, 2);
+
+  const r = setup(9, 20);
+  r.tick(left);
+  r.tick();
+  const rocket = r.g.projectiles[0];
+  Object.assign(rocket, { x: -2, z: 0, life: 0 });
+  r.tick();
+  const self = r.events.find((e) => e.type === 'hurt');
+  assert.equal(self.kind, 'self');
+  assert.equal(self.sector, 6);
+});
+test('Direkte Rakete im Zentrum nutzt den Anflug, senkrechter Einschlag hat keine Seite', () => {
+  for (const vertical of [true, false]) {
+    const { g, b, tick, events } = setup(9, 12);
+    tick(left);
+    tick();
+    Object.assign(g.projectiles[0], {
+      x: b.x, y: b.y + 1, z: b.z, vx: vertical ? 0 : -12, vy: vertical ? -12 : 0, vz: 0,
+    });
+    b.yaw = 0;
+    tick();
+    const hit = events.find((e) => e.type === 'hurt' && e.victim === b);
+    assert.equal(hit.sector, vertical ? null : 2);
+  }
+});
+test('Ein Lift unter niedriger Decke meldet Umweltschaden', () => {
+  const { g, a, events } = setup(4, 10, [{ x: 0, y: 2.37, z: 0, w: 4, h: 1, d: 4 }]);
+  g.map.lifts.push({ x: 0, y: -0.5, z: 0, w: 3, h: 1, d: 3, lo: -0.5, hi: 2 });
+  assert(g.fits(a));
+  g.lifts(dt);
+  const hits = events.filter((e) => e.type === 'hurt');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].kind, 'world');
+  assert.equal(hits[0].attacker, null);
+  assert.equal(hits[0].sector, null);
+  assert(a.dead);
+});
+test('Gefahrenzone und Sturz liefern weder Richtung noch einen fremden Treffergeber', () => {
+  const { g, a, b, events } = setup(2);
+  g.hurt(a, b, 1, 2, false, { x: 5, z: 0 });
+  g.map.hazards = [{ x: 0, y: 1, z: 0, w: 2, h: 3, d: 2 }];
+  g.move(a, {}, dt);
+  a.y = g.map.killY - 1;
+  g.move(a, {}, dt);
+  const hits = events.filter((e) => e.type === 'hurt');
+  assert.equal(hits.length, 3);
+  assert.equal(hits[1].healthLoss, 1.25);
+  for (const e of hits.slice(1)) {
+    assert.equal(e.kind, 'world');
+    assert.equal(e.attacker, null);
+    assert.equal(e.sector, null);
+    assert.equal(e.weapon, -1);
+  }
+});
 test('Wechsel dauert einen kurzen Moment, unbesitzbare Plätze bleiben gesperrt', () => {
   const s = setup(2);
   s.a.owned[4] = false;
@@ -264,9 +378,9 @@ test('Bots sehen und treffen hinter einer deckenhohen Wand kein Ziel', () => {
   }
   assert.equal(s.b.health, 100);
 });
-test('Bots fahren in allen vier Liften vom Zugang bis zum oberen Relais', () => {
+test('Bots fahren in jedem Lift vom Zugang bis zum oberen Relais', () => {
   let lifts = 0;
-  for (let map = 0; map < 8; map++) {
+  for (let map = 0; map < M.maps.length; map++) {
     const g = new M.Game({ map, mode: 'dom', count: 2, auto: true, skill: 3, rng: () => 0.5 });
     const a = g.player;
     g.actors = [a];
@@ -287,5 +401,6 @@ test('Bots fahren in allen vier Liften vom Zugang bis zum oberen Relais', () => 
       lifts++;
     }
   }
-  assert.equal(lifts, 4);
+  assert.equal(lifts, M.maps.reduce((total, _, n) => total + M.makeMap(n).lifts.length, 0));
+  assert(lifts >= 7);
 });

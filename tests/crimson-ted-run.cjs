@@ -1,10 +1,11 @@
 'use strict';
 // Deterministische Eingaben eines einfachen Testspielers, ohne direkte Änderungen am Spielzustand.
-for (const file of ['data', 'campaign', 'game', 'combat', 'horde']) require('../crimson-ted/' + file);
+for (const file of ['data', 'campaign', 'game', 'combat', 'horde', 'arsenal', 'bestiary', 'talents'])
+  require('../crimson-ted/' + file);
 const { dist, angle, vec, missions, Game } = CT;
 const { sin, cos, PI } = Math;
-function run(m, seed, mode = 0) {
-  const g = new Game({ mode, mission: m.id, seed, difficulty: 1, day: '2026-12-17' });
+function run(m, seed, mode = 0, Simulation = Game) {
+  const g = new Simulation({ mode, mission: m.id, seed, difficulty: 1, day: '2026-12-17' });
   let danger = null;
   for (let frame = 0; frame < 60 * (mode ? 230 : 145); frame++) {
     if (g.state === 'perk') {
@@ -108,25 +109,28 @@ function run(m, seed, mode = 0) {
   }
   return g;
 }
-let wins = 0;
-for (const m of missions) {
-  let g, seed;
-  for (seed = 1; seed <= 4; seed++) {
-    g = run(m, seed);
-    if (g.state === 'won') {
-      wins++;
-      break;
+module.exports = run;
+if (require.main === module) {
+  let wins = 0;
+  for (const m of missions) {
+    let g, seed;
+    for (seed = 1; seed <= 4; seed++) {
+      g = run(m, seed);
+      if (g.state === 'won') {
+        wins++;
+        break;
+      }
     }
+    console.log(m.id + 1, m.type, g.state, g.time.toFixed(1), g.kills, Math.floor(g.progress), seed, g.reason);
   }
-  console.log(m.id + 1, m.type, g.state, g.time.toFixed(1), g.kills, Math.floor(g.progress), seed, g.reason);
-}
-console.log(wins, '/ 48');
-if (wins !== 48) process.exitCode = 1;
+  console.log(wins, '/ 48');
+  if (wins !== 48) process.exitCode = 1;
 
-for (let mode = 1; mode < 8; mode++) {
-  const g = run({}, 9, mode);
-  console.log(CT.modes[mode], g.state, Math.floor(g.time), 's', g.kills, 'K.O.', g.bossKills, 'Bosse');
-  if (mode === 2 || mode === 4) {
-    if (g.state !== 'won' || (mode === 4 && g.bossKills !== 8)) process.exitCode = 1;
-  } else if (g.time < 180 || !g.bossKills) process.exitCode = 1;
+  for (let mode = 1; mode < 8; mode++) {
+    const g = run({}, 9, mode);
+    console.log(CT.modes[mode], g.state, Math.floor(g.time), 's', g.kills, 'K.O.', g.bossKills, 'Bosse');
+    if (mode === 2 || mode === 4) {
+      if (g.state !== 'won' || (mode === 4 && g.bossKills !== 8)) process.exitCode = 1;
+    } else if (g.time < 180 || !g.bossKills) process.exitCode = 1;
+  }
 }

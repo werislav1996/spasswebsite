@@ -2,6 +2,18 @@
 
 **17. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
 
+## Update vom 17. Dezember 2026 · Mikrofon, Ton und Bedienung
+
+**Freigabe.** Der Fehler liess sich in Chrome mit einem simulierten Fokusverlust während der noch offenen Browseranfrage nachstellen. Früher folgte unmittelbar auf die Anfrage «Aus» und die gerade freigegebene Spur war bereits beendet. Beim selben Ablauf bleibt sie jetzt aktiv. Ein echter Abbruch verwirft auch verspätete Freigaben. Der Pegelbalken zeigt das Eingangssignal. Unter [Einstellungen](previews/mikrofontest.jpg) zeichnet «Test starten» lokal drei Sekunden auf und spielt sie einmal ab. Die Mikrofonspur endet vor der Wiedergabe.
+
+**Ton.** Alle 27 MP3s wurden auf Pegel und Frequenzverteilung untersucht. Sechs lokale Kopien wurden gefiltert. Beim Schnurren sank die gemessene Energie oberhalb von 4 kHz im Vergleich zur alten Datei um rund 51 dB, beim Wasser um rund 20 dB. Gemessen wurde die Änderung der absoluten Energie in diesem Frequenzband mit Hann-Fenstern von 20 ms bei 24 kHz. Die Gesamtpegel sanken um rund 2 bzw. 3,6 dB. Das ist keine Messung der subjektiven Lautheit. Es gibt keine ständige Rauschschleife für Zimmer und Nacht mehr. Die 250 E2-WAVs blieben unverändert.
+
+**Bedienung.** Telefon, Mikrofon, JA, NEIN, Sprechblase und Menü bilden die neue Leiste. Die Sprechblase wählt auch im Gespräch einen Spruch mit Wiederholungsschutz. Bei sitzendem Ted erscheinen Untertitel oberhalb der Gegenstände. Näpfe, Fischpackung, Karotte, Ball, Lampe, Kissen, Spatz, Fliege sowie Fenster und Balkontür sind unmittelbar bedienbar. Die drei Punkte öffnen weitere Aktionen und erlauben während der Balljagd einen Materialwechsel.
+
+**Prüfung des Updates.** Chrome 159, Windows, Playwright. Die sieben unten aufgeführten Bildschirmgrössen wurden erneut mit 14 direkt angetippten Zielen pro Grösse, Zufallssprüchen und einem Telefonat geprüft. Ein virtueller WAV-Eingang durchlief die Desktop- und mobile Ansicht. Der Fokus kehrte dabei einmal vor und einmal nach Erteilung der Freigabe zurück. Geprüft wurden Echo, Pegelanzeige, genau eine Telefonantwort, Mikrofontest, Abbruch und beendete Spuren. Die isolierten Audiotests über HTTP und lokalen Dateistart prüften auch ein leises Eingangssignal, ausbleibenden Pegel, Ablehnung, fehlende und belegte Geräte sowie 80 zusätzliche Zufallsziehungen. Unter HTTP wurden alle 250 Sprachdateien dekodiert. Sechs Balltests bestanden. Die entpackte ZIP lief mit gesperrtem Netzwerk und der Browserdownload entsprach der lokalen Datei. Beim abschliessenden Lauf protokollierte der lokale Testserver einen abgebrochenen Transfer. Der Browser meldete keine fehlgeschlagenen HTTP-Statuscodes, Konsolen- oder Skriptfehler.
+
+Beim 60-Sekunden-Lauf in 1366 × 768 vor der letzten Untertitelverschiebung wurden 3601 Frames, rund 60 FPS und 17,8 ms im 95. Perzentil gemessen. Maximal eine Sprachwiedergabe, acht Audioobjekte und 26 Audiopuffer waren gleichzeitig aktiv. Die mobile Ansicht verwendet emulierte Touch-Eingaben. Ein reales Mobilgerät, ein physisches Mikrofon, der native Berechtigungsdialog und die akustische Wirkung im Raum wurden nicht geprüft. Kein Push oder Deployment.
+
 ## Ergebnis
 
 Der Katalog führt das neue Spiel unter der ID `talking-ted` in «Strategie & Simulation». Ein Klick führt ohne Startdialog ins Wohnzimmer. Ted reagiert auf Berührungen, nimmt das Telefon ab, nickt, schüttelt den Kopf und hört auf Wunsch mit dem Mikrofon zu. Für die Antwortauswahl, die 250 festen E2-Sprüche und die vorab berechneten Mundbewegungen ist kein Sprachdienst nötig.
@@ -16,7 +28,7 @@ Die 250 Texte stimmen mit dem gelieferten `sprueche.json` überein. Alle 20 geli
 
 Die freie Wiederholung verwendet den lokalen Aufnahme- und Wiedergabemodus in der Stimme der spielenden Person. Während des Telefonats erkennt die Software Pausen und wählt eine spielerische Reaktion. Das Spiel lädt keine Sprachmodelle, verwendet keinen Cloud-Erkennungsdienst und schreibt keine Mikrofonaufnahmen in den Browser-Speicher. Zeitpunkte und Kennungen bereits gespielter Sprüche sowie die Einstellungen bleiben lokal erhalten. Mit gesperrtem Speicher gilt die Auswahl nur für die laufende Sitzung.
 
-## Tatsächlich durchgeführte Prüfungen
+## Prüfungen der ersten Fassung vor dem Update
 
 Windows mit installiertem Google Chrome 159.0.8154.60, automatisiert mit Playwright. Der lokale HTTP-Test verwendete den Unterpfad `/spasswebsite/`. Die Mobil- und Tabletansichten liefen mit emulierter Touch-Eingabe und angepasster Pixeldichte. Die nachfolgenden Nummern beziehen sich auf die [Checkliste](../QUALITY_CHECKLIST.md).
 
@@ -28,7 +40,7 @@ Windows mit installiertem Google Chrome 159.0.8154.60, automatisiert mit Playwri
 | M9, T8 · Ball | Bestanden | Sechs Node-Tests mit Ziehen, Werfen, Materialwechsel, Wand, Sessel, Kissen, Sofa, Karton, Loslassen, Rückkehr, Drehung und Neustart. Zusätzlich ein gezogener Wurf über die echte Spielfläche im Browser. |
 | A7, A9, T4–T5, T8 · Integration | Bestanden | Der Katalogtest bestand zuletzt mit 57 Karten, Suche, Filtern, Favoriten, Verlauf und zwölf Layout-/Farbkombinationen. Weitere Stichproben umfassten TED INVADERS, TED ’EM UP und die beiden Jagdmodi. Der Testserver meldete bei Navigation einen abgebrochenen Transfer. Der Browser meldete dabei keinen HTTP- oder Skriptfehler. Einstellungen über Neuladen geprüft. Für defekte und gesperrte Speicherung gab es ergänzende isolierte UI-Tests. |
 | T3, T6 · Dauer und Bildrate | Bestanden | 180 Sekunden bei 1366 × 768 mit wechselnden Aktivitäten. 10 772 gemessene Browserframes, durchschnittlich 59,84 FPS, 95. Perzentil des Frameabstands 17,8 ms. Maximal neun gleichzeitige Audioobjekte einschliesslich Effekten, eine Sprachwiedergabe und 26 zwischengespeicherte Audiopuffer. Keine ungültigen Figurenkoordinaten. Das Ergebnis gilt für diese Testumgebung. |
-| T7 · Download und Offline-Spiel | Bestanden | Download über den Einstellungsdialog byteweise mit der lokalen ZIP verglichen. Entpackt mit gesperrtem Netzwerk über `file://` gestartet, die tatsächliche Abspielposition von Anruf und «Ja» sowie das geladene Schlafzimmer geprüft. Die ZIP enthält 310 Dateien und 24 148 719 Bytes. |
+| T7 · Download und Offline-Spiel | Bestanden | Download über den Einstellungsdialog byteweise mit der lokalen ZIP verglichen. Entpackt mit gesperrtem Netzwerk über `file://` gestartet, die tatsächliche Abspielposition von Anruf und «Ja» sowie das geladene Schlafzimmer geprüft. Die damalige ZIP enthielt 310 Dateien und 24 148 719 Bytes. |
 | A6, M2–M8, M10, T5 · Kampagne und Migration | Nicht zutreffend | Freies Haustierspiel ohne Punkte, Schlussbild, Mehrspieler, frühere Spielstände oder Kampagnen-Migration. |
 | P2–P4, T1–T3 · Geräte- und Hörabnahme | Nicht geprüft | Kein physisches Android-Gerät, keine Messung auf schwacher Hardware, kein reales Raum- oder Handymikrofon und keine menschliche Hörabnahme aller Varianten. Die Browserprüfung ersetzt keine Messung von Akkulaufzeit, Speicherverbrauch auf Android oder realen Lautsprecherrückkopplungen. |
 
@@ -55,7 +67,7 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 
 - Die Darstellung ist eine artikulierte 2,5D-Inszenierung mit festgelegten Perspektiven. Wege, Raumtiefe und die Distanz beim Weggehen sind visuell angenähert. Die Balkonvarianten wechseln lokal. Es werden keine persönlichen Standort- oder Wetterdaten abgefragt.
 - Die automatischen Prüfungen weisen auf eine mögliche Ausspracheabweichung am Anfang von `nein_10` hin. Beide Whisper-Modelle erkannten «Er» statt «Eher». Die korrekte Textzeile bleibt erhalten. Die automatische Stimmähnlichkeit garantiert keine fehlerfreie Betonung.
-- Freies Sprechen mit E2 in Echtzeit ist nicht enthalten. Vordefinierte Sprüche verwenden E2, das Echo die unveränderte Mikrofonaufnahme. Beim Dateistart entfällt die räumliche Verarbeitung einzelner Samples. Lokale Dateifreigaben hängen vom Browser ab.
+- Freies Sprechen mit E2 in Echtzeit ist nicht enthalten. Vordefinierte Sprüche verwenden E2, das Echo die Mikrofonaufnahme mit Pegelausgleich. Beim Dateistart entfällt die räumliche Verarbeitung einzelner Samples. Lokale Dateifreigaben hängen vom Browser ab.
 - Für die Website wurde nur die lokale Integration geprüft. Kein Push und kein Deployment. Parallel vorhandene Änderungen an weiteren Spielen sind nicht Teil dieses Berichts.
 
 ## Zugehörige Dateien
@@ -66,4 +78,4 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 | Material | `talking-ted/art/`, `audio/`, `credits/`, `previews/`, `assets/thumbnails/talking-ted.webp` und `assets/thumbnails/720/talking-ted.webp` |
 | Katalog und Dokumentation | `index.html`, `GAME_REFERENCES.md`, `GAME_DESIGN.md`, `CHARACTERS.md`, `ASSET_GUIDE.md` sowie `README.md`, `AUDIO.md`, `BILDER.md` und `PRUEFBERICHT.md` im Spielordner |
 | Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
-| Download | `talking-ted.zip` im Repository-Stamm, SHA-256 `12eb49a88fdc45996256c78816f94e6fc685fec229daff470da708d6a26ec95d` |
+| Download | `talking-ted.zip` im Repository-Stamm, 310 Dateien, 24 096 890 Bytes, SHA-256 `258b53be48c530b36040094ae34183dba2392583a8b6574803517a091f6f4761` |

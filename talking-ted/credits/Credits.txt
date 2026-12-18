@@ -1,4 +1,4 @@
-Katzenaufnahmen von Wikimedia Commons. Jede bearbeitete Aufnahme wird unter der jeweils aufgeführten Lizenz weitergegeben. Alle Aufnahmen wurden zugeschnitten bzw. mit Ein- und Ausblendungen versehen, im Pegel angepasst und als MP3 kodiert.
+Katzenaufnahmen von Wikimedia Commons. Jede bearbeitete Aufnahme wird unter der jeweils aufgeführten Lizenz weitergegeben. Alle Aufnahmen wurden zugeschnitten bzw. mit Ein- und Ausblendungen versehen, im Pegel angepasst und als MP3 kodiert. Beim Ton-Update wurden die drei Katzenaufnahmen zusätzlich mit Hoch- und Tiefpass sowie spektraler Rauschminderung gefiltert.
 
 miau – Dcrosby – https://commons.wikimedia.org/wiki/File:Meow.ogg – https://creativecommons.org/licenses/by-sa/3.0/ – bearbeitet
 
@@ -14,7 +14,7 @@ Stimme und Synthese dokumentiert in Ted-E2.json und AUDIO.md.
 
 Weitere kurze Geräusche aus Nassfutter Studios, alle CC0 1.0
 https://creativecommons.org/publicdomain/zero/1.0/
-Die bereits geschnittenen und gefilterten Mono-MP3s aus den lokalen Sammlungen wurden unverändert übernommen.
+Die bereits geschnittenen und gefilterten Mono-MP3s aus den lokalen Sammlungen wurden übernommen. Bei creak, slide und water wurden störende Frequenzanteile mit Hoch- und Tiefpass gesenkt und die Ränder weich ein- und ausgeblendet.
 
 assets/audio/bites.js
 bite1–3 · qubodup · Eating With Open Mouth
@@ -41,4 +41,4 @@ https://opengameart.org/content/various-sound-effects
 wood, wood2, slide, clunk · rubberduck · 100 CC0 metal and wood SFX
 https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 
-Weitere Effekte und die leisen Raumgeräusche entstehen direkt im Spiel mit Web Audio.
+Weitere Effekte und die Windgeräusche bei offenem Fenster oder auf dem Balkon entstehen direkt im Spiel mit Web Audio.

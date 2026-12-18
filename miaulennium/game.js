@@ -31,12 +31,12 @@
   M.skillNames = ['Neuling', 'Rekrut', 'Veteran', 'Profi', 'Meister', 'Titan'];
   M.ladder = [
     ['Qualifikation', 1, 'dm', 4, 5, 0],
-    ['Stahlliga', 2, 'dm', 6, 10, 1],
-    ['Team-Liga', 7, 'tdm', 8, 15, 2],
-    ['Relais-Liga', 5, 'dom', 8, 60, 2],
-    ['Polarkreis', 4, 'ctc', 6, 2, 3],
-    ['Orbitalfinale', 0, 'ctc', 8, 3, 3],
-    ['Elite', 3, 'insta', 5, 10, 4],
+    ['Stahlliga', 2, 'dm', 6, 10, 0],
+    ['Team-Liga', 7, 'tdm', 8, 15, 1],
+    ['Relais-Liga', 5, 'dom', 8, 60, 1],
+    ['Polarkreis', 4, 'ctc', 6, 2, 2],
+    ['Orbitalfinale', 0, 'ctc', 8, 3, 2],
+    ['Elite', 3, 'insta', 5, 10, 3],
     ['Der letzte Vertrag', 6, 'lms', 2, 4, 5],
   ].map(([name, map, mode, count, limit, skill], stage) => ({
     name,
@@ -50,20 +50,33 @@
     minutes: mode === 'ctc' ? 12 : 8,
     boss: stage === 7,
   }));
+  // Jede Liga stellt ihre freischaltbare Figur auf die Gegenseite. Bei einer Wiederholung
+  // mit derselben Figur tritt ein anderer Ligakämpfer an. Axiom bleibt der Endgegner.
+  M.rivalIndex = (stage, index) => {
+    const featured = 8 + stage;
+    return stage !== 7 && featured === index ? 8 + ((stage + 1) % 7) : featured;
+  };
   const point = (a) => ({ x: a.x, y: a.y, z: a.z });
   const colors = ['Rot', 'Blau'];
   const timers = ['hit', 'dodge', 'dodgeDelay', 'damage', 'invis', 'shield', 'jumpBoost', 'confirm', 'grace'];
   const MAX = Number.MAX_SAFE_INTEGER;
+  // Relativ zum Blick beim Einschlag. Ein senkrechter Treffer hat keine Seite.
+  function hitSector(victim, source) {
+    if (!source || !(Math.hypot(source.x, source.z) > 1e-5)) return null;
+    const angle = Math.atan2(source.x, -source.z) - victim.yaw;
+    return ((Math.round((angle * 4) / Math.PI) % 8) + 8) % 8;
+  }
   class Game extends M.World {
     constructor(opts = {}, fx = () => {}) {
       super(M.makeMap(opts.map || 0));
       this.options = opts;
       this.mode = opts.mode || 'ctc';
-      this.skill = opts.skill ?? 2;
+      this.skill = opts.skill ?? 1;
       this.teams = M.teamModes.includes(this.mode);
       this.limit = opts.limit || { dom: 80, ctc: 3 }[this.mode] || 15;
       this.friendly = !!opts.friendly;
       this.time = 0;
+      this.hurtSeq = 0;
       this.remaining = (opts.minutes ?? 8) * 60 || Infinity;
       this.scores = [0, 0];
       this.overtime = false;
@@ -118,10 +131,18 @@
         const k = Math.floor(this.rng() * (j + 1));
         [others[j], others[k]] = [others[k], others[j]];
       }
+      if (Number.isInteger(opts.stage) && M.ladder[opts.stage]) {
+        const pos = others.indexOf(M.rivalIndex(opts.stage, index));
+        if (pos > 0) [others[0], others[pos]] = [others[pos], others[0]];
+      }
+      this.duel = [0, 0];
+      this.finalePhase = false;
       for (let id = 0; id < (opts.count || 8); id++) {
         const a = {
           id,
           index: id ? (opts.boss ? 15 : others[id - 1]) : index,
+          regalia: id === 0 ? opts.regalia || 0 : id === 1 && Number.isInteger(opts.stage) ? opts.stage + 1 : 0,
+          bestStreak: 0,
           bot: id !== 0 || !!opts.auto,
           team: this.teams ? (id + (opts.team || 0)) % 2 : -1,
           score: 0,
@@ -140,6 +161,7 @@
         this.actors.push(a);
       }
       this.player = this.actors[0];
+      this.rival = this.actors[1];
     }
     event(message, voice, priority = 1) {
       this.fx('event', this.player, { message, voice, priority });
@@ -164,7 +186,19 @@
           best = value;
         }
       }
+      // Beim ersten Betreten schaut der Mensch aus dem Hangar auf Schiff und Sockel.
+      // Bei jedem Wiedereinstieg hat wieder der sichere Weg Vorrang.
+      if (
+        this.map.id === 8 &&
+        this.mode === 'ctc' &&
+        !a.deaths &&
+        (!a.bot || this.options.humanTeams?.includes(a.team)) &&
+        !this.actors.some((b) => b.team === a.team)
+      ) {
+        chosen = this.starts.find((p) => p.hero && p.team === a.team) || chosen;
+      }
       const p = chosen || this.map.spawns[0],
+        dominion = this.map.id === 8,
         insta = this.mode === 'insta',
         all = this.mode === 'lms';
       Object.assign(a, point(p), {
@@ -183,7 +217,12 @@
         lastKill: -10,
         launch: 0,
         warp: 0,
-        weapon: insta ? 4 : all ? 9 : 2,
+        weapon: insta || dominion ? 4 : all ? 9 : 2,
+        airJump: false,
+        wallUsed: false,
+        jumpHeld: false,
+        haste: 0,
+        adrenaline: a.adrenaline ?? 0,
         respawn: 0,
         dual: false,
         brain: null,
@@ -191,27 +230,46 @@
         owned: M.weapons.map((w, j) => (insta ? j === 4 : (all && j !== 11) || [0, 2, 12].includes(j))),
         ammo: M.weapons.map((w, j) => (insta ? (j === 4 ? MAX : 0) : all && j !== 11 ? w.max : j === 2 ? 48 : 0)),
       });
+      if (dominion && !insta && !all) {
+        a.owned[4] = true;
+        a.ammo[4] = M.weapons[4].ammo;
+      }
       for (const k of timers) a[k] = 0;
       a.grace = 1;
       delete a.pickWeapon;
       M.resetCombat(a);
     }
-    hurt(v, k, n, weapon, head = false) {
-      if (v.dead || this.done || n <= 0) return false;
+    hurt(v, k, n, weapon, head = false, source = null) {
+      if (v.dead || this.done || !Number.isFinite(n) || n <= 0) return false;
       if (k && v !== k && this.teams && v.team === k.team && !this.friendly) return false;
       if (k && v !== k && (v.grace > 0 || v.shield > 0) && this.mode !== 'insta') return false;
       let damage = n * (k?.damage > 0 ? 2 : 1);
       if (this.mode === 'insta' && k) damage = 10000;
-      const absorbed = Math.min(v.armor, damage * 0.65);
-      v.armor -= absorbed;
-      v.health -= damage - absorbed;
+      const health = v.health,
+        armor = v.armor;
+      const absorbed = Math.min(armor, damage * 0.65);
+      v.armor = armor - absorbed;
+      v.health = Math.max(0, health - (damage - absorbed));
+      if (v.health === health && v.armor === armor) return false;
       v.hit = 0.26;
       if (k && k !== v) k.confirm = 0.14;
+      this.fx('hurt', point(v), {
+        seq: ++this.hurtSeq,
+        at: this.time,
+        victim: v,
+        attacker: k || null,
+        weapon: k ? weapon : -1,
+        kind: !k ? 'world' : k === v ? 'self' : this.teams && k.team === v.team ? 'team' : 'enemy',
+        sector: k ? hitSector(v, source) : null,
+        armorLoss: armor - v.armor,
+        healthLoss: health - v.health,
+        armorAfter: v.armor,
+        healthAfter: v.health,
+      });
       if (v.health > 0) return true;
       v.dead = true;
       v.deaths++;
       v.lives--;
-      v.health = 0;
       v.respawn = this.mode === 'insta' ? 1.05 : this.mode === 'ctc' ? 3.6 : 2.2;
       v.deathTime = this.time;
       this.drop(v);
@@ -220,20 +278,27 @@
         delta = valid ? 1 : -1;
       if (valid) {
         k.frags++;
+        k.adrenaline = Math.min(100, k.adrenaline + 25);
         if (head) k.headshots++;
         k.combo = this.time - k.lastKill < 3 ? k.combo + 1 : 1;
         k.lastKill = this.time;
         k.streak++;
+        k.bestStreak = Math.max(k.bestStreak, k.streak);
+        if (k === this.player && v === this.rival) this.duel[0]++;
+        if (k === this.rival && v === this.player) this.duel[1]++;
         if (!this.first) {
           this.event('Erster Abschuss', 'first');
           this.first = true;
         } else if (k === this.player) {
-          if (k.combo >= 2)
+          if (k.streak % 5 === 0) {
+            const tier = Math.min(3, k.streak / 5 - 1);
+            const series = ['Abschussserie', 'Durchmarsch', 'Unaufhaltsam', 'Arenalegende'];
+            this.event(series[tier] + ' × ' + k.streak, ['spree', 'rampage', 'unstoppable', 'legend'][tier], 2);
+          } else if (k.combo >= 2)
             this.event(
               k.combo === 2 ? 'Doppelschlag' : k.combo === 3 ? 'Dreifachtreffer' : 'Mehrfachtreffer',
               k.combo === 2 ? 'double' : k.combo === 3 ? 'triple' : 'multi',
             );
-          else if (k.streak % 5 === 0) this.event('Abschussserie × ' + k.streak, 'spree');
           else if (head) this.event('Kopftreffer', 'head');
         }
       }
@@ -241,6 +306,10 @@
       if (this.mode === 'tdm') this.scores[credited.team] += delta;
       if (this.mode === 'assault' && this.overtime && valid && this.suddenWinner < 0) this.suddenWinner = k.team;
       this.fx('kill', v, { victim: v, attacker: k, weapon, head });
+      if (this.options.boss && v === this.rival && v.lives === 1 && !this.finalePhase) {
+        this.finalePhase = true;
+        this.event('Axiom · Letztes Leben', 'laststand', 3);
+      }
       return true;
     }
     home(c, announce = true) {
@@ -273,10 +342,12 @@
           if (!own.carrier && M.close(a, own, 1.55)) {
             if (!own.home) {
               a.returns++;
+              a.adrenaline = Math.min(100, a.adrenaline + 25);
               a.score += 2;
               this.home(own);
             } else if (a.carry >= 0) {
               a.captures++;
+              a.adrenaline = Math.min(100, a.adrenaline + 50);
               a.score += 7;
               this.scores[a.team]++;
               this.home(other, false);

@@ -7,13 +7,11 @@
   <meta name="description" content="Age of Ted: Martin, Diana und Lara gegen Teds Katzenarmee. Sieben Epochen, 49 Truppen und 14 Missionen. Ein eigenständiges Strategiespiel für Maus und Touch.">
   <title>Age of Ted · Nassfutter Studios</title>
   <style>
-/* @AT:UI-V13 — the classic command strip: Units / Turrets / Specials / Upgrades. */
 :root{
   color-scheme:dark;font-family:Arial,Helvetica,sans-serif;font-size:16px;
   --ink:#171814;--cream:#f4f0dc;--muted:#c4c2ad;--gold:#ffe46b;--danger:#ed8c91;--ally:#b4d770;
   --accent:#e6ce79;--accent-ink:#292212;--panel:#3e3e33;--panel-deep:#22231d;--panel-raised:#565648;--rim:#898978;--blue:#c5dcf7;
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-left:env(safe-area-inset-left,0px);--safe-right:env(safe-area-inset-right,0px);
-  --command-height:114px;--status-height:50px;--command-columns:3fr 3.85fr 3.2fr 3fr;
   --bevel:inset 1px 1px #ffffff40,inset -1px -1px #0009,0 1px 0 #0008;
 }
 *{box-sizing:border-box}
@@ -40,7 +38,6 @@ progress::-moz-progress-bar{background:var(--meter-color,var(--accent))}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .no-script{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:28px;background:#22231d;color:var(--cream);font-size:20px}
 
-/* The same steel frame spans all seven ages; the progress accent changes with the army. */
 body[data-era="stone"]{--accent:#e6ce79;--accent-ink:#292212}
 body[data-era="spartan"]{--accent:#e7b388;--accent-ink:#2b1d14}
 body[data-era="egyptian"]{--accent:#f0d16d;--accent-ink:#2e2611}
@@ -49,96 +46,10 @@ body[data-era="renaissance"]{--accent:#ebc599;--accent-ink:#302216}
 body[data-era="modern"]{--accent:#d3dc93;--accent-ink:#242b16}
 body[data-era="future"]{--accent:#a2e4de;--accent-ink:#183136}
 
-/* A shallow top tray, one uninterrupted battlefield, one bottom status strip. */
-.game-app{position:relative;isolation:isolate;display:grid;grid-template-rows:calc(var(--command-height) + var(--safe-top)) minmax(0,1fr) calc(var(--status-height) + var(--safe-bottom));width:100%;height:100%;height:100dvh;min-height:280px;overflow:hidden;background:#191b14}
-.command-deck{position:relative;z-index:8;display:grid;grid-template-rows:28px minmax(0,1fr);gap:0;min-width:0;min-height:0;padding:var(--safe-top) calc(10px + var(--safe-right)) 6px calc(10px + var(--safe-left));border:1px solid #10110d;border-top:0;border-bottom:3px ridge #707163;background:linear-gradient(#20221c 0%,#3e3f33 45%,#626152 100%);box-shadow:inset 0 -1px #b8b8a044,0 2px 5px #0006}
-.command-tabs,.command-main{display:grid;grid-template-columns:var(--command-columns);gap:12px;min-width:0;min-height:0}
-.command-tabs{align-items:stretch}
-.command-tab{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:28px;padding:0 3px;border:0;border-radius:0;color:#faf9e9;background:transparent;text-align:left;font-size:16px;font-weight:700;line-height:1;text-shadow:1px 1px #000;white-space:nowrap}
-.command-tab:enabled:hover{color:#fff3ad}
-.queue-counter{display:inline-flex;align-items:center;margin-left:auto;padding:1px 5px;border:1px solid #8c8d7b55;background:#12160f66;color:#d3d8bd;font-size:14px;line-height:18px;text-shadow:none;font-variant-numeric:tabular-nums}
-.queue-counter b{font-weight:600}
-.command-group{min-width:0;min-height:0}
-.recruit-grid,.quick-turret-grid,.quick-upgrade-grid,.strategy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;height:100%;min-width:0;min-height:0}
-.quick-turret-grid{grid-template-columns:repeat(3,minmax(0,1fr)) .8fr}
-.strategy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-.unit-card,.command-tile,.strategy-button{position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;min-width:0;min-height:0;height:100%;padding:3px 3px 4px;overflow:hidden;border:1px solid #0a0c08;border-radius:1px;background:linear-gradient(#535649,#34382d 70%,#24271e);box-shadow:var(--bevel);color:#f7f4e3;text-align:center;text-shadow:1px 1px #000b;transition:filter .12s,box-shadow .12s}
-.unit-card:enabled:hover,.command-tile:enabled:hover,.strategy-button:enabled:hover{filter:brightness(1.15);box-shadow:inset 0 0 0 1px #e9dda1,0 1px 0 #0008}
-.unit-card:enabled:active,.command-tile:enabled:active,.strategy-button:enabled:active{box-shadow:inset 1px 1px 4px #000c;filter:brightness(1.15)}
-.unit-card:disabled,.command-tile:disabled,.strategy-button:disabled{background:linear-gradient(#43463b,#2c3027);color:#b8bcaa;box-shadow:inset 1px 1px #ffffff20,inset -1px -1px #0008,0 1px 0 #0008}
-.unit-card:disabled img,.command-tile:disabled img{opacity:.68}
-.unit-card:disabled .unit-price,.command-tile:disabled .tile-cost,.strategy-button:disabled .strategy-meta{color:#a8ac98}
-.portrait-frame{position:relative;display:block;flex:1;min-height:26px;width:100%;max-width:70px;overflow:hidden;border:1px solid #1c211683;background:radial-gradient(ellipse at 50% 95%,#a1ad6b66,#20251b33 75%)}
-.unit-face{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:center 85%;filter:drop-shadow(1px 1px 1px #000a);pointer-events:none}
-.unit-copy{display:flex;flex-direction:column;align-items:center;gap:0;flex:none;width:100%;min-width:0;line-height:16px}
-.unit-person{font-size:14px;font-weight:700;white-space:nowrap}
-.unit-person kbd,.unit-copy>strong,.unit-role{display:none}
-.unit-price{display:flex;align-items:center;justify-content:center;gap:3px;color:var(--gold);font-size:14px;font-weight:800;line-height:16px;font-variant-numeric:tabular-nums}
-.unit-price svg{width:12px;height:12px}
-.unit-martin .portrait-frame{background-color:#8b8c5424}
-.unit-diana .portrait-frame{background-color:#965f3f33}
-.unit-lara .portrait-frame{background-color:#486c8133}
-.unit-card.is-purchased{animation:purchase-flash .32s ease-out}
-@keyframes purchase-flash{0%{box-shadow:inset 0 0 0 3px #efffaa;background:#899257}100%{box-shadow:var(--bevel)}}
-.tile-portrait{position:relative;display:block;flex:1;width:100%;max-width:64px;min-height:26px;overflow:hidden;background:radial-gradient(ellipse at center bottom,#787e5366,transparent 75%)}
-.tile-portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(1px 1px 1px #000b)}
-.tower-portrait>svg{position:absolute;bottom:0;left:50%;width:44px;height:32px;transform:translateX(-50%);color:#b6b9a2;opacity:.8}
-.tower-portrait>img{height:82%;top:-2px}
-.tile-copy{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;min-width:0;width:100%;flex:none}
-.tile-copy strong{font-size:14px;font-weight:700;line-height:16px;white-space:nowrap}
-.tile-cost{display:block;max-width:100%;color:var(--gold);font-size:14px;font-weight:800;line-height:16px;letter-spacing:-.2px;white-space:nowrap;font-variant-numeric:tabular-nums}
-.defense-button{background:linear-gradient(#687f43,#354c20);color:#dcf1bb}
-.defense-button>svg{width:32px;height:32px;max-width:75%;margin-bottom:2px;color:#def3ba;filter:drop-shadow(1px 1px #1e2b12)}
-.defense-button strong{font-size:14px;line-height:18px;font-weight:700}
-.build-plus{position:absolute;top:1px;right:3px;color:#ecffcf;font-size:22px;font-weight:900;line-height:1}
-.defense-button>kbd{display:none}
-.quick-upgrade{background:linear-gradient(#625448,#40382d 75%,#2f2a22)}
-.training-portrait{min-height:23px}
-.training-portrait img{width:76%;left:4%}
-.training-portrait svg{position:absolute;right:1px;bottom:1px;width:23px;height:23px;color:#ead9a4;filter:drop-shadow(1px 1px #16160b)}
-.quick-upgrade .tile-copy{display:grid;grid-template-columns:1fr auto;gap:0 3px}
-.quick-upgrade .tile-copy strong{text-align:left}
-.quick-level{color:#d0c6ae;font-size:14px;line-height:16px;font-variant-numeric:tabular-nums}
-.quick-upgrade .tile-cost{grid-column:1 / -1}
-.strategy-button{gap:2px;padding:4px 4px 7px;background:linear-gradient(#625443,#493e29 70%,#30291e)}
-.strategy-icon{width:29px;height:29px;min-height:22px;color:#f8d56b;filter:drop-shadow(1px 2px #15160a)}
-.evolve-button{background:linear-gradient(#526056,#303e34 75%,#222f24)}
-.evolve-button .strategy-icon{color:#b7dd81}
-.strategy-copy{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-width:0;width:100%;font-size:14px;line-height:16px}
-.strategy-action{font-size:14px;font-weight:700;line-height:16px}
-.strategy-description{display:none}
-.strategy-meta{display:flex;align-items:center;justify-content:center;gap:3px;max-width:100%;color:#f7e4a1;font-size:14px;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums}
-#special-countdown{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#d6dfbf;font-size:14px;font-weight:400;line-height:16px;white-space:nowrap}
-.special-button{padding-top:2px;padding-bottom:3px;gap:0}
-.special-button .strategy-icon{width:22px;height:22px;min-height:18px}
-.special-button .strategy-copy{gap:0}
-.special-button .strategy-description{display:none}
-.special-button .strategy-meta{flex-direction:column;gap:0}
-.special-button.is-ready #special-countdown{color:#e6f4ae}
-.strategy-button>kbd{display:none}
-.strategy-button.is-ready{box-shadow:inset 0 0 0 1px #edda80,inset 0 0 9px #e7c94b3b,0 1px 0 #0008}
-.strategy-button.is-ready .strategy-icon{color:#fff1b4}
-.evolution-meter{position:absolute;left:4px;right:4px;bottom:3px;width:calc(100% - 8px);height:3px;background:#11170f;--meter-color:#b5db74}
-.evolve-button.is-ready .evolution-meter{--meter-color:#d9f79b}
-
 /* Battlefield status follows the Flash layout: health at each bottom corner. */
 .arena{position:relative;min-width:0;min-height:0;overflow:hidden;background:#b9c39b}
 .battlefield-wrap{position:relative;isolation:isolate;width:100%;height:100%;min-width:0;min-height:0;overflow:hidden}
 #battlefield{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;outline-offset:-4px;background:linear-gradient(#d4ca98,#e6d3a0 70%,#818d60)}
-.map-corner{position:absolute;top:8px;right:8px;z-index:2;width:146px;padding:3px;border:1px solid #d1d0af7d;background:#292f20cf;box-shadow:1px 1px #151a11;pointer-events:none}
-.map-label{display:none}
-#minimap{display:block;width:138px;height:26px;touch-action:none;pointer-events:auto;cursor:crosshair;background:#727e52}
-.war-status{position:absolute;left:12px;right:12px;bottom:9px;z-index:3;display:flex;align-items:flex-end;justify-content:space-between;gap:20%;pointer-events:none}
-.base-status{flex:0 1 260px;width:37%;min-width:0;filter:drop-shadow(0 1px 0 #0008)}
-.base-label{display:flex;align-items:baseline;gap:6px;min-width:0;margin-bottom:3px;color:#fffbea;font-size:14px;line-height:18px;white-space:nowrap;text-shadow:1px 1px 1px #000,-1px -1px 1px #263119}
-.base-label strong{font-weight:700}
-.base-label>span:not(.health-number){min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fffbea}
-.health-number{margin-left:auto;flex:none;font-weight:700;font-variant-numeric:tabular-nums}
-.health-meter{width:100%;height:11px;border:1px solid #f3f1db;outline:1px solid #151a10;background:#1c2116;--meter-color:#e98a96;box-shadow:inset 0 1px 1px #000a}
-.health-meter::-webkit-progress-value{background:linear-gradient(#ffb8bf,#e77888 55%,#bf5268)}
-.health-meter::-moz-progress-bar{background:linear-gradient(#ffb8bf,#e77888 55%,#bf5268)}
-.enemy-status .base-label>strong{margin-left:auto}
-.enemy-status .health-number{margin-left:0}
 .toast{position:absolute;z-index:8;left:50%;bottom:48px;max-width:min(90%,600px);padding:8px 13px;border:1px solid #c7c9a97d;border-radius:1px;transform:translateX(-50%);background:#25291fe8;box-shadow:var(--bevel);color:#fff9df;text-align:center;font-size:15px;line-height:1.35;pointer-events:none}
 .era-banner{position:absolute;left:0;right:0;top:16%;z-index:7;display:flex;align-items:center;justify-content:center;gap:16px;padding:14px 18px;background:linear-gradient(90deg,transparent,#252b1ee8 25%,#252b1ee8 75%,transparent);color:var(--cream);text-align:center;pointer-events:none}
 .era-banner>div{min-width:0}
@@ -147,63 +58,12 @@ body[data-era="future"]{--accent:#a2e4de;--accent-ink:#183136}
 .era-banner-rule{width:44px;height:1px;background:var(--accent)}
 .finish-skip{position:absolute;top:calc(12px + var(--safe-top));right:calc(12px + var(--safe-right));z-index:25;min-height:48px;padding:10px 16px;border:1px solid #c8c9b290;border-radius:1px;background:#2c3027e6;box-shadow:var(--bevel);font-size:16px;font-weight:700}
 
-/* The bottom strip contains all camera controls; it never becomes a sidebar. */
-.topbar{position:relative;z-index:7;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;align-items:center;gap:12px;min-width:0;min-height:0;padding:2px calc(8px + var(--safe-right)) calc(2px + var(--safe-bottom)) calc(8px + var(--safe-left));border-top:2px ridge #93937e;background:linear-gradient(#56584a,#33362b);box-shadow:inset 0 1px #b9bda42e,0 -1px 2px #0009}
-.utility-group{display:flex;gap:4px;align-items:center}
 .utility-button,.close-button,.zoom-button{position:relative;display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid #151910;border-radius:1px;background:linear-gradient(#55594a,#33382b);box-shadow:var(--bevel);color:#f1f1d8}
 .utility-button:enabled:hover,.close-button:hover,.zoom-button:enabled:hover{filter:brightness(1.18)}
 .utility-button:enabled:active,.close-button:active,.zoom-button:enabled:active{box-shadow:inset 1px 1px 4px #000b}
 .utility-button svg,.zoom-button svg{width:21px;height:21px}
 .mute-stroke{display:none;position:absolute;top:20px;left:9px;width:26px;height:3px;transform:rotate(-45deg);background:#ed9495;box-shadow:0 -2px #2b3024}
 .sound-button[aria-pressed="true"] .mute-stroke{display:block}
-.battle-nav{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;height:44px;color:#f3f1d9}
-.view-buttons,.zoom-buttons{display:flex;align-items:center;gap:3px;min-width:0}
-.view-button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;height:44px;padding:5px 10px;border:1px solid #181c12;border-radius:1px;background:linear-gradient(#515748,#333a2b);box-shadow:var(--bevel);color:inherit;font-size:14px;font-weight:700;line-height:1}
-.view-button svg{width:18px;height:18px;color:#dee7c5}
-.view-button[aria-pressed="true"]{color:#fff4a3;background:linear-gradient(#686b42,#464b2b);box-shadow:inset 1px 1px #d6dda34d,inset -1px -1px #151d0c,0 1px #0008}
-.view-button[aria-pressed="true"] svg{color:#fff1a0}
-.view-button:enabled:active{box-shadow:inset 1px 1px 4px #000b}
-.view-label-short{display:none}
-.zoom-buttons{padding-left:5px;border-left:1px solid #a1aa8370}
-.training-line{display:flex;align-items:center;gap:7px;min-width:0;overflow:hidden;font-size:14px}
-.training-label{display:none}
-.queue-list{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden}
-.queue-empty{font-size:14px;color:#c5cfb3;white-space:nowrap}
-.queue-slot,.queue-item{position:relative;display:inline-flex;align-items:center;gap:3px;min-width:36px;max-width:95px;height:25px;padding:3px 4px 5px;overflow:hidden;border:1px solid #1f2517;background:#252c1d;color:#e0e9ca;font-size:14px;line-height:16px;white-space:nowrap}
-.queue-slot>span,.queue-item>span{overflow:hidden;text-overflow:ellipsis}
-.queue-slot small,.queue-item small{font-size:14px;color:#bdcbaa}
-.queue-slot img,.queue-item img{width:18px;height:18px;object-fit:contain}
-.queue-slot progress,.queue-item progress{position:absolute;bottom:0;left:0;width:100%;height:3px;--meter-color:#b4db7b}
-.queue-slot .queue-fill,.queue-item .queue-fill,.queue-slot .queue-progress,.queue-item .queue-progress{position:absolute;bottom:0;left:0;height:3px;background:#b4db7b}
-.queue-slot.empty,.queue-item.empty{min-width:24px;border:1px dashed #b5c19555;background:transparent}
-.battle-clock{min-width:42px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-.battle-clock>span{display:none}
-.battle-clock>strong{font-size:16px;font-weight:700;color:#ecebd4;text-shadow:1px 1px #151a10}
-.economy{display:flex;align-items:center;justify-content:flex-end;gap:15px;min-width:0}
-.resource{display:flex;align-items:center;gap:5px;min-width:0;white-space:nowrap}
-.resource>svg{width:18px;height:18px;color:var(--gold);filter:drop-shadow(1px 1px #1a1a0d)}
-.resource-xp>svg{display:none}
-.resource>div{display:flex;align-items:center;gap:5px}
-.resource-label{font-size:14px;font-weight:700;line-height:1;color:var(--gold);text-shadow:1px 1px #1a1a0d}
-.resource-gold .resource-label{display:none}
-.resource strong{font-size:20px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-shadow:1px 1px #151a0e}
-.resource-gold strong{color:var(--gold)}
-.resource-xp .resource-label,.resource-xp strong{color:#d1def8}
-.resource-line{display:flex;align-items:baseline;gap:4px;min-width:0}
-#xp-detail{display:none}
-
-/* A centered gold title and beveled menu buttons echo the original title screen. */
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .game-app{grid-template-rows:minmax(0,1fr)}
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .command-deck,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .war-status,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .map-corner{display:none}
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .topbar{position:absolute;right:calc(10px + var(--safe-right));top:calc(10px + var(--safe-top));z-index:15;display:block;width:44px;height:44px;padding:0;border:0;background:none;box-shadow:none}
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .battle-nav,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .topbar .training-line,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .battle-clock,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) .economy,
-body:is([data-mode="menu"],[data-mode="result"],[data-mode="finishing"]) #btn-pause{display:none}
-body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom))}
 .menu-layer{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:calc(18px + var(--safe-top)) calc(20px + var(--safe-right)) calc(28px + var(--safe-bottom)) calc(20px + var(--safe-left));overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at 50% 35%,#202912cc 0,#19240baa 28%,#17250b24 68%,transparent 85%)}
 .menu-card{position:relative;flex:none;width:min(100%,440px);margin:auto;text-align:center;text-shadow:1px 2px 2px #0d170a}
 .eyebrow{display:block;color:#e4d9a4;font-size:14px;font-weight:700;line-height:1.35;letter-spacing:.08em}
@@ -298,64 +158,6 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
 .pause-bottom{display:flex;justify-content:space-between;gap:12px;margin-top:7px}
 .pause-bottom .text-button{font-size:14px}
 
-/* Building is a compact popover below the command strip, never a side rail. */
-.armory-layer{position:absolute;top:calc(var(--command-height) + var(--safe-top));left:calc(10px + var(--safe-left));z-index:22;display:flex;width:min(560px,calc(100% - 20px - var(--safe-left) - var(--safe-right)));max-height:min(440px,calc(100% - var(--command-height) - var(--status-height) - 54px - var(--safe-top) - var(--safe-bottom)));min-height:0;padding:0;filter:drop-shadow(3px 5px 4px #0006)}
-.armory-card{width:100%;min-height:0;max-height:100%;padding:10px 12px 12px;border:2px ridge #acaf91;border-radius:0;scrollbar-gutter:auto;background:linear-gradient(120deg,#4d5441,#303a28);box-shadow:inset 0 0 0 1px #1c2615}
-.armory-sticky{position:sticky;top:-10px;z-index:3;display:grid;grid-template-columns:minmax(0,1fr) minmax(190px,.9fr);align-items:center;gap:10px;margin:-10px -12px 9px;padding:5px 8px;background:linear-gradient(#505743,#35402b);border-bottom:1px solid #b2bb8d55;box-shadow:0 2px 3px #0004}
-.armory-heading{align-items:center;min-height:44px;margin:0;gap:7px}
-.armory-heading>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.armory-heading h2{font-family:inherit;font-size:18px;line-height:1.1;font-weight:700;letter-spacing:0}
-.live-label{display:flex;align-items:center;gap:5px;color:#c7e294;font-size:14px;line-height:1}
-.live-label>span{display:block;flex:none;width:6px;height:6px;border-radius:50%;background:#bbdb83}
-.armory-heading .close-button{width:44px;height:44px}
-.armory-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-.armory-tab{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:7px 6px;border:1px solid #1b2713;border-radius:0;background:linear-gradient(#596448,#3f4c31);box-shadow:var(--bevel);color:#d8dfc0;font-size:14px;font-weight:700}
-.armory-tab svg{width:18px;height:18px}
-.armory-tab[aria-selected="true"]{background:linear-gradient(#777b48,#4e5b30);color:#fff1ad;box-shadow:inset 0 0 0 1px #c7ce8a,0 1px #1a240e}
-.armory-pane{min-width:0;outline:none}
-.armory-slot-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-bottom:7px}
-.armory-slot-tab{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:48px;padding:5px 3px;border:1px solid #182411;border-radius:0;background:linear-gradient(#536345,#34452a);box-shadow:var(--bevel);color:#d4dfbc;text-align:center}
-.slot-number{font-size:14px;font-weight:700;line-height:16px}
-.slot-state{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:16px;white-space:nowrap;color:#c4cfae}
-.armory-slot-tab[aria-selected="true"]{background:linear-gradient(#737a48,#485b2a);box-shadow:inset 0 0 0 1px #d1d48d,0 1px #15200d}
-.armory-slot-tab[aria-selected="true"] .slot-number,.armory-slot-tab[aria-selected="true"] .slot-state{color:#fff3b8}
-.turret-kind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:7px}
-.turret-kind{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;min-height:55px;padding:4px;border:1px solid #17240f;border-radius:0;background:linear-gradient(#5c6848,#3c4b2d);box-shadow:var(--bevel);text-align:left}
-.turret-kind img{flex:none;width:34px;height:45px;object-fit:contain;filter:drop-shadow(1px 1px #17200c)}
-.turret-kind>span{display:flex;flex-direction:column;gap:3px;min-width:0}
-.turret-kind strong{font-size:14px;font-weight:700;line-height:16px}
-.turret-kind>span>span{font-size:14px;line-height:16px;color:#d0d9b8}
-.turret-kind[aria-pressed="true"]{background:linear-gradient(#7e8051,#536234);box-shadow:inset 0 0 0 1px #d4da96,0 1px #15200d}
-.turret-kind[aria-pressed="true"] strong{color:#fff1b1}
-.turret-grid{display:block;min-width:0}
-.turret-slot{display:flex;gap:6px;min-width:0;padding:0;outline:none}
-.turret-card,.slot-button{display:flex;align-items:center;justify-content:center;flex:1;min-height:52px;padding:7px 10px;border:1px solid #514c25;border-radius:0;background:linear-gradient(#ddd097,#b0a362);box-shadow:var(--bevel);color:#2a2a15;text-align:left}
-.turret-copy{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
-.turret-copy>strong{font-size:14px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.shop-cost{display:block;font-size:16px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
-.slot-button{flex-direction:column;align-items:flex-start;gap:3px;border-color:#829068;background:linear-gradient(#5d6c43,#394c2a);color:#f0edd1;font-size:14px}
-.slot-button b{color:#f6e39c;font-size:16px;font-weight:800}
-.turret-card:disabled,.slot-button:disabled{background:linear-gradient(#596149,#404c32);border-color:#687754;color:#b9c4a1;box-shadow:inset 1px 1px #aebc8b20,inset -1px -1px #13200e}
-.turret-card:disabled .shop-cost,.slot-button:disabled b{color:#b9c4a1}
-.sell-button{display:flex;flex:0 0 100px;align-items:center;justify-content:center;flex-direction:column;gap:3px;min-height:52px;padding:6px;border:1px solid #281a10;border-radius:0;background:linear-gradient(#8c624a,#5c3e2d);box-shadow:var(--bevel);text-align:center;color:#f5d8b5;font-size:14px}
-.sell-button b{font-size:16px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
-.sell-button:enabled:active{box-shadow:inset 1px 1px 4px #000b}
-.selection-note,.action-note{margin:7px 0 0;color:#e3e8c8;font-size:14px;line-height:1.35}
-.refund-note{margin-top:7px;color:#bfcba7;font-size:14px;line-height:1.4}
-.training-explainer{margin:2px 0 11px;color:#d0dbb7;font-size:16px;line-height:1.4}
-.training-explainer strong{color:#f3f2d2}
-.upgrade-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-.upgrade-card{position:relative;display:flex;align-items:center;gap:7px;min-height:91px;padding:7px;border:1px solid #17200e;border-radius:0;background:linear-gradient(#626647,#414b30);box-shadow:var(--bevel);text-align:left}
-.upgrade-card>img{width:33px;height:51px;object-fit:contain;flex:none}
-.upgrade-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
-.upgrade-heading{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
-.upgrade-heading>strong{font-size:14px;line-height:16px}
-.level-chip{color:#d0dabc;font-size:14px;line-height:16px;font-variant-numeric:tabular-nums}
-.card-note{display:none}
-.upgrade-card .shop-cost{font-size:14px;color:#f5e19b}
-.upgrade-card:disabled{background:linear-gradient(#4c5940,#34472d);box-shadow:inset 1px 1px #aebc8b20,inset -1px -1px #13200e}
-.upgrade-card:disabled .shop-cost{color:#b3c19c}
-
 /* Results leave the animated battlefield and cast in view. */
 .results-layer{justify-content:flex-end;background:linear-gradient(90deg,transparent 25%,#18240c55 60%);backdrop-filter:none;padding:24px}
 .result-card{width:min(43%,470px);padding:24px;background:linear-gradient(135deg,#444d36f5,#27351fed)}
@@ -372,88 +174,7 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
 .result-best{font-size:14px;line-height:1.35;color:#eadc9c}
 .result-card>.text-button{margin-top:3px}
 
-@media(max-width:1100px){
-  :root{--command-columns:3fr 3.85fr 3fr 3fr}
-  .command-deck{padding-left:calc(7px + var(--safe-left));padding-right:calc(7px + var(--safe-right))}
-  .command-tabs,.command-main{gap:9px}
-  .quick-upgrade .tile-copy{display:flex;flex-direction:column}
-  .quick-upgrade .tile-portrait{min-height:16px}
-  .quick-upgrade .tile-copy strong{display:none}
-  .topbar{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px}
-  .topbar .training-line{display:none}
-  .battle-nav{justify-content:center}
-  .view-button{padding-left:7px;padding-right:7px}
-  .view-button>span{display:none}
-  .view-button svg{width:21px;height:21px}
-  .economy{gap:10px}
-  .resource strong{font-size:19px}
-}
-
-/* On phones, four touch tabs reveal one set of commands. The field keeps its width. */
 @media(max-width:760px){
-  :root{--command-height:122px;--status-height:92px}
-  .command-deck{grid-template-rows:44px minmax(0,1fr);padding:var(--safe-top) calc(5px + var(--safe-right)) 5px calc(5px + var(--safe-left));border-bottom-width:2px}
-  .command-tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin-bottom:4px}
-  .command-tab{justify-content:center;gap:5px;min-height:40px;padding:2px 4px;border:1px solid #11180c;background:linear-gradient(#4b5240,#2f3827);box-shadow:var(--bevel);text-align:center;font-size:14px}
-  .queue-counter{margin-left:0;padding:0 3px;font-size:14px;line-height:17px;border-color:#a5b38744}
-  body[data-command-tab="units"] #command-tab-units,body[data-command-tab="turrets"] #command-tab-turrets,body[data-command-tab="specials"] #command-tab-specials,body[data-command-tab="upgrades"] #command-tab-upgrades{color:#fff2aa;background:linear-gradient(#777b4b,#4c5930);box-shadow:inset 1px 1px #d3d99b99,inset -1px -1px #263511,0 1px #1a250e}
-  .command-main{display:block;min-height:0}
-  .command-group{height:100%}
-  body[data-command-tab="units"] .command-group:not(.command-units),body[data-command-tab="turrets"] .command-group:not(.command-turrets),body[data-command-tab="specials"] .command-group:not(.command-specials),body[data-command-tab="upgrades"] .command-group:not(.command-upgrades){display:none}
-  .recruit-grid,.quick-turret-grid,.quick-upgrade-grid,.strategy-grid{gap:5px}
-  .unit-card,.command-tile{flex-direction:row;justify-content:center;gap:6px;padding:5px}
-  .portrait-frame{width:43%;max-width:55px;height:100%;flex:none;align-self:stretch;min-height:0}
-  .unit-copy{width:auto;flex:0 1 auto;align-items:flex-start;gap:4px}
-  .unit-person{font-size:15px;line-height:17px}
-  .unit-price{font-size:16px;line-height:19px}
-  .unit-price svg{width:13px;height:13px}
-  .tile-portrait{width:40%;max-width:48px;height:100%;flex:none;min-height:0}
-  .tile-copy{width:auto;flex:0 1 auto;align-items:flex-start;gap:3px}
-  .tile-copy strong{font-size:14px}
-  .tile-cost{font-size:15px;line-height:18px}
-  .quick-turret-grid{grid-template-columns:repeat(3,minmax(0,1fr)) .75fr}
-  .quick-turret{flex-direction:column;gap:0;padding:3px}
-  .quick-turret .tile-portrait{flex:1;max-width:52px;width:100%;height:auto;min-height:21px}
-  .quick-turret .tile-copy{width:100%;align-items:center;gap:0}
-  .quick-turret .tile-cost{font-size:14px;line-height:16px}
-  .defense-button{flex-direction:column;gap:0;padding:3px}
-  .defense-button>svg{width:32px;height:32px}
-  .defense-button .build-plus{right:6px;top:5px}
-  .quick-upgrade .tile-copy{display:flex;align-items:flex-start;gap:1px}
-  .quick-upgrade .tile-copy strong{display:block}
-  .quick-upgrade .tile-portrait{min-height:0}
-  .quick-upgrade .tile-cost{font-size:14px;line-height:16px}
-  .training-portrait svg{width:20px;height:20px}
-  .strategy-button{flex-direction:row;gap:9px;padding:7px 8px 10px}
-  .strategy-icon{width:32px;height:32px}
-  .strategy-copy{align-items:flex-start;gap:3px;width:auto;flex:0 1 auto}
-  .strategy-action{font-size:16px;line-height:18px}
-  .strategy-description{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;color:#d2dbc0;font-size:14px;line-height:16px;white-space:nowrap}
-  .strategy-meta{justify-content:flex-start;font-size:14px;line-height:16px}
-  .special-button .strategy-meta{align-items:flex-start}
-  .evolution-meter{left:7px;right:7px;bottom:4px;width:calc(100% - 14px)}
-  .topbar{grid-template-columns:88px minmax(34px,.5fr) minmax(0,1fr);grid-template-rows:44px 44px;grid-template-areas:"utility clock economy" "camera camera camera";gap:0 7px;padding:1px calc(5px + var(--safe-right)) calc(1px + var(--safe-bottom)) calc(5px + var(--safe-left))}
-  .utility-group{grid-area:utility;gap:3px}
-  .battle-clock{grid-area:clock;min-width:34px}
-  .economy{grid-area:economy;gap:10px}
-  .resource{gap:4px}
-  .resource strong{font-size:19px}
-  .resource>div{gap:4px}
-  .resource>svg{width:16px;height:16px}
-  .battle-nav{grid-area:camera;justify-content:center;gap:5px;width:100%;height:44px}
-  .view-buttons{flex:1;justify-content:space-evenly;gap:3px}
-  .view-button{flex:1;min-width:44px;padding:4px}
-  .view-button svg{width:20px;height:20px}
-  .zoom-buttons{gap:3px;padding-left:5px}
-  .utility-button,.zoom-button{width:44px;height:44px}
-  .map-corner{top:7px;right:7px;width:115px;padding:3px}
-  #minimap{width:107px;height:24px}
-  .war-status{left:8px;right:8px;bottom:7px;gap:16%}
-  .base-status{width:42%;flex-basis:220px}
-  .base-label{gap:4px;font-size:14px;line-height:16px}
-  .base-label>span:not(.health-number){display:none}
-  .health-meter{height:10px}
-  .toast{bottom:42px;padding:7px 10px;font-size:14px}
   .era-banner{top:15%;padding:11px 9px;gap:10px}
   .era-banner-rule{width:20px}
   .era-banner span:not(.era-banner-rule){max-width:290px;font-size:14px}
@@ -473,24 +194,6 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   .menu-downloads{gap:1px 15px}
   .dialog-card{padding:20px 18px}
   .dialog-card h2{font-size:31px}
-  .armory-layer{left:calc(5px + var(--safe-left));width:calc(100% - 10px - var(--safe-left) - var(--safe-right));max-height:min(310px,calc(100% - var(--command-height) - var(--status-height) - 80px - var(--safe-top) - var(--safe-bottom)))}
-  .armory-card{padding:8px 9px 10px}
-  .armory-sticky{top:-8px;grid-template-columns:minmax(0,1fr);gap:4px;margin:-8px -9px 7px;padding:3px 7px 5px}
-  .armory-heading>div{flex-direction:row;align-items:center;gap:8px}
-  .armory-heading h2{font-size:17px}
-  .armory-tabs{position:absolute;left:135px;right:57px;top:3px}
-  .armory-tab{padding:6px 4px}
-  .armory-tab svg{display:none}
-  .live-label{display:none}
-  .armory-slot-tabs{gap:4px}
-  .turret-kind{gap:4px;min-height:52px;padding:4px 3px}
-  .turret-kind img{width:28px;height:41px}
-  .turret-kind-grid{gap:4px}
-  .upgrade-grid{grid-template-columns:1fr;gap:6px}
-  .upgrade-card{min-height:64px;padding:6px 9px;gap:10px}
-  .upgrade-card>img{width:33px;height:47px}
-  .upgrade-heading{flex-direction:row;justify-content:space-between;gap:6px}
-  .upgrade-card .shop-cost{font-size:15px}
   .results-layer{align-items:flex-start;justify-content:center;padding:calc(14px + var(--safe-top)) 14px 14px;background:linear-gradient(#17270cc2,#17270c32 65%,transparent)}
   .result-card{width:min(100%,470px);max-height:65%;padding:18px}
   .result-card h2{font-size:32px}
@@ -501,24 +204,6 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
 }
 
 @media(max-width:380px){
-  .command-tab{gap:3px;padding:2px 3px}
-  .queue-counter{padding:0 2px}
-  .unit-card,.quick-upgrade{gap:4px;padding:4px}
-  .portrait-frame{width:40%;max-width:40px}
-  .unit-person{font-size:14px}
-  .unit-price{font-size:15px}
-  .quick-upgrade .tile-portrait{width:35%}
-  .quick-upgrade .tile-cost{letter-spacing:-.35px}
-  .strategy-button{gap:5px;padding-left:6px;padding-right:6px}
-  .strategy-icon{width:24px;height:29px}
-  .strategy-action{font-size:15px}
-  .strategy-description{max-width:95px}
-  .topbar{grid-template-columns:88px 34px minmax(0,1fr);gap:0 5px}
-  .economy{gap:8px}
-  .resource strong{font-size:18px}
-  .resource>svg{width:14px;height:14px}
-  .resource>div{gap:3px}
-  .battle-clock>strong{font-size:14px}
   .menu-layer{padding-left:18px;padding-right:18px}
   .menu-card h1{font-size:84px}
   .menu-eyebrow{font-size:14px;letter-spacing:.03em}
@@ -527,72 +212,8 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   .modal-layer{padding:10px}
   .dialog-card{padding:17px 14px}
   .dialog-card h2{font-size:29px}
-  .music-modes{gap:3px}
-  .music-modes>button{padding:7px 3px}
-  .armory-sticky{grid-template-columns:1fr;margin-bottom:6px;padding-bottom:5px}
-  .armory-tabs{left:113px;right:54px;gap:3px}
-  .armory-heading h2{font-size:16px}
-  .armory-tab{font-size:14px;padding:5px 3px}
-  .turret-kind img{width:25px;height:39px}
-  .turret-kind>span{gap:2px}
-  .turret-card,.slot-button{padding:7px}
-  .sell-button{flex-basis:89px}
 }
-
-/* A 568×320 landscape phone retains a 180px high battlefield (96 + 180 + 44). */
 @media(max-height:480px) and (min-aspect-ratio:11/10){
-  :root{--command-height:96px;--status-height:44px}
-  .game-app{min-height:260px}
-  .command-deck{grid-template-rows:44px minmax(0,1fr);padding-bottom:3px;border-bottom-width:1px}
-  .command-tabs{margin-bottom:3px}
-  .command-tab{min-height:41px}
-  .unit-card,.command-tile{padding:3px 5px;gap:6px;flex-direction:row}
-  .portrait-frame{width:35px;max-width:35px;height:100%;min-height:0;flex:none}
-  .unit-copy{align-items:flex-start;gap:1px;width:auto}
-  .unit-person{font-size:14px;line-height:16px}
-  .unit-price{font-size:15px;line-height:17px}
-  .quick-turret .tile-portrait,.quick-upgrade .tile-portrait{width:31px;max-width:31px;min-height:0;height:100%;flex:none}
-  .quick-turret .tile-copy,.quick-upgrade .tile-copy{display:flex;align-items:flex-start;flex-direction:column;gap:1px;width:auto}
-  .quick-turret .tile-cost,.quick-upgrade .tile-cost{font-size:14px;line-height:16px}
-  .quick-upgrade .tile-copy strong{display:block}
-  .quick-upgrade .quick-level{position:absolute;top:2px;right:4px;font-size:14px;line-height:16px}
-  .quick-upgrade{padding-right:29px}
-  .defense-button>svg{width:24px;height:27px;margin:0}
-  .defense-button .build-plus{font-size:20px;right:3px;top:1px}
-  .defense-button strong{font-size:14px}
-  .strategy-button{flex-direction:row;padding:4px 8px 7px;gap:8px}
-  .strategy-icon{width:27px;height:27px}
-  .strategy-copy{display:grid;grid-template-columns:auto auto;gap:1px 7px;align-items:center;text-align:left}
-  .strategy-action{font-size:14px;line-height:16px}
-  .strategy-description{display:none}
-  .strategy-meta{font-size:14px;line-height:16px}
-  .special-button .strategy-copy{display:grid;grid-template-columns:auto auto;gap:0 7px}
-  .special-button .strategy-meta{display:contents}
-  .special-button #special-countdown{grid-column:1 / -1;text-align:left}
-  .evolution-meter{bottom:2px}
-  .topbar{grid-template-columns:88px minmax(0,1fr) 34px auto;grid-template-rows:42px;grid-template-areas:"utility camera clock economy";gap:0 5px;padding:0 calc(4px + var(--safe-right)) var(--safe-bottom) calc(4px + var(--safe-left));border-top-width:2px}
-  .utility-group{gap:2px}
-  .utility-button,.zoom-button,.view-button{height:42px;width:42px;min-width:42px}
-  .battle-nav{gap:3px;height:42px}
-  .view-buttons{gap:2px;justify-content:center;flex:0 1 auto}
-  .view-button{flex:none;padding:3px}
-  .zoom-buttons{gap:2px;padding-left:3px}
-  .view-button svg,.utility-button svg,.zoom-button svg{width:19px;height:19px}
-  .battle-clock{min-width:34px}
-  .battle-clock>strong{font-size:14px}
-  .economy{gap:7px}
-  .resource{gap:3px}
-  .resource>svg{width:14px;height:14px}
-  .resource>div{gap:3px}
-  .resource-label{font-size:14px}
-  .resource strong{font-size:17px}
-  .map-corner{top:5px;right:6px;width:105px;padding:2px}
-  #minimap{width:99px;height:20px}
-  .war-status{left:8px;right:8px;bottom:5px;gap:36%}
-  .base-status{width:32%;flex-basis:210px}
-  .base-label{margin-bottom:2px;font-size:14px;line-height:15px}
-  .health-meter{height:8px}
-  .toast{bottom:34px;max-width:78%;padding:5px 9px;font-size:14px;line-height:1.2}
   .era-banner{top:8%;padding:8px}
   .era-banner strong{font-size:26px}
   .era-banner span:not(.era-banner-rule){margin-top:3px;max-width:none}
@@ -620,28 +241,6 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   .dialog-card{max-height:100%;padding:16px 20px}
   .dialog-heading{margin-bottom:12px}
   .dialog-card h2{font-size:29px}
-  .armory-layer{left:calc(6px + var(--safe-left));width:min(650px,calc(100% - 12px - var(--safe-left) - var(--safe-right)));max-height:calc(100% - var(--command-height) - var(--status-height) - 28px - var(--safe-top) - var(--safe-bottom))}
-  .armory-card{padding:6px 8px 8px}
-  .armory-sticky{top:-6px;display:flex;justify-content:space-between;gap:10px;margin:-6px -8px 6px;padding:2px 6px}
-  .armory-heading{flex:1;min-height:42px}
-  .armory-heading>div{flex-direction:row;gap:8px;align-items:center}
-  .armory-heading h2{font-size:17px}
-  .armory-heading .close-button{width:42px;height:42px}
-  .armory-tabs{position:static;flex:0 0 190px;margin-right:46px}
-  .armory-tab{min-height:42px}
-  .armory-heading .close-button{position:absolute;right:5px;top:2px}
-  .armory-slot-tabs{margin-bottom:5px}
-  .armory-slot-tab{min-height:44px;gap:1px;padding:3px}
-  .turret-kind-grid{margin-bottom:5px}
-  .turret-kind{min-height:46px}
-  .turret-kind img{width:28px;height:36px}
-  .turret-card,.slot-button,.sell-button{min-height:46px}
-  .selection-note,.action-note,.refund-note{margin-top:5px}
-  .upgrade-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .upgrade-card{min-height:75px;padding:6px}
-  .upgrade-card>img{width:28px;height:42px}
-  .upgrade-heading{flex-direction:column;gap:1px}
-  .training-explainer{font-size:14px;margin:0 0 6px}
   .results-layer{align-items:center;justify-content:flex-end;padding:8px 12px;background:linear-gradient(90deg,transparent 20%,#1c2b1160 65%)}
   .result-card{width:48%;max-height:100%;padding:13px 15px}
   .result-heading{margin-bottom:7px}
@@ -657,37 +256,6 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
   .finish-skip{top:8px;right:8px;min-height:44px;padding:8px 12px;font-size:14px}
 }
 
-/* Wide but shallow tablets still use the simultaneous desktop groups. */
-@media(min-width:761px) and (max-height:480px){
-  .command-deck{grid-template-rows:25px minmax(0,1fr)}
-  .command-tab{min-height:25px;font-size:14px}
-  .command-tabs{margin-bottom:0}
-  .unit-card,.command-tile{flex-direction:column;gap:0;padding:2px 3px}
-  .portrait-frame{width:100%;max-width:54px;min-height:22px;height:auto;flex:1}
-  .unit-copy{align-items:center;gap:0}
-  .unit-person{font-size:14px;line-height:15px}
-  .unit-price{font-size:14px;line-height:15px}
-  .quick-turret .tile-portrait,.quick-upgrade .tile-portrait{width:100%;max-width:47px;height:auto;min-height:20px;flex:1}
-  .quick-turret .tile-copy,.quick-upgrade .tile-copy{align-items:center;gap:0}
-  .quick-upgrade .tile-copy strong{display:none}
-  .quick-upgrade .quick-level{position:static;font-size:14px;line-height:15px}
-  .quick-upgrade .tile-cost,.quick-turret .tile-cost{font-size:14px;line-height:15px}
-  .defense-button>svg{height:29px;width:29px;margin-bottom:3px}
-  .strategy-button{flex-direction:column;gap:1px;padding:3px 4px 6px}
-  .strategy-icon{width:25px;height:25px}
-  .strategy-copy{display:flex;gap:1px;align-items:center;text-align:center}
-  .strategy-meta{justify-content:center}
-  .special-button{padding:3px 4px;gap:0}
-  .special-button .strategy-copy{display:flex;align-items:center;gap:0}
-  .special-button .strategy-action{display:none}
-  .special-button .strategy-meta{display:flex;align-items:center}
-  .special-button #special-countdown{text-align:center}
-  .topbar{grid-template-columns:88px minmax(0,1fr) 38px auto;grid-template-areas:"utility camera clock economy"}
-  .topbar .training-line{display:none}
-  .battle-nav{justify-content:center}
-  .view-button>span{display:none}
-}
-
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
@@ -700,9 +268,7 @@ body[data-mode="finishing"] .topbar{top:auto;bottom:calc(10px + var(--safe-botto
 #app[data-century="4"]{--metal:#f7cc74;--stone:#53362e;--grain:repeating-linear-gradient(0deg,#ffa34112 0 2px,transparent 2px 7px)}
 #app[data-century="5"]{--metal:#c7dbb1;--stone:#2b4137;--grain:repeating-linear-gradient(-45deg,#c1dfae0d 0 7px,transparent 7px 14px)}
 #app[data-century="6"]{--metal:#67ffec;--stone:#132344;--grain:linear-gradient(90deg,#52fcec18 1px,transparent 1px) 0 0/14px 14px,linear-gradient(#52fcec18 1px,transparent 1px) 0 0/14px 14px}
-body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--grain),linear-gradient(#ffffff12,transparent 50%,#0003),var(--stone);border-color:var(--metal)}
-#app .command-tab[aria-pressed=true],#app .unit-card{background:linear-gradient(135deg,#fff1,transparent 64%),var(--stone);border-color:var(--metal)}
-#app .command-tab[aria-pressed=true],#app .unit-card .unit-person,#era-banner strong{color:var(--metal)}
+#era-banner{background:var(--grain),var(--stone);color:var(--metal)}
 #timeBand{display:flex;align-items:center;justify-content:center;gap:5px;margin:6px auto 12px;color:#ffedb8;font:bold 14px/1.2 Georgia;text-shadow:0 1px 2px #151006}
 #timeBand i{width:8px;height:8px;border:1px solid #ffe9b6;rotate:45deg;background:#36291e}
 #timeBand i.current{background:#ffdc76;box-shadow:0 0 7px #ffcc65}
@@ -711,10 +277,7 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 #chronicle summary{cursor:pointer;padding:9px;border-block:1px solid #cfb98c80;font-weight:bold}
 #chronicle ol{list-style:none;padding:10px 15px;margin:0;text-align:left;background:#eddfbb;color:#392c21;text-shadow:none;font:15px/1.6 Georgia}
 #chronicle li{border-bottom:1px dotted #ac8553}
-#app .portrait-frame canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
-#app .portrait-frame:has(canvas) img{visibility:hidden}
 @media(max-height:510px) and (orientation:landscape){#timeBand{display:none}#app .menu-card{background:#152014b8;padding:5px 14px;border-radius:5px}}
-@media(max-width:760px) and (orientation:portrait){#app{--command-height:111px}#app .command-deck{grid-template-rows:42px minmax(0,1fr)}#app .command-tab{font-size:13px;gap:3px}#app .queue-counter{font-size:11px}#app .unit-person{font-size:14px}}
 @media(prefers-reduced-motion:no-preference){#era-banner:not([hidden]){animation:newAge .45s ease-out}#chronicle[open] ol{animation:newAge .3s ease-out}@keyframes newAge{from{clip-path:inset(0 49%)}to{clip-path:inset(0)}}}
 /* @AT:STRATEGY — seven direct purchases, compact field guide and campaign desk. */
 #app .menu-layer{justify-content:flex-start;padding:20px 5vw;background:linear-gradient(90deg,#102120ee,#13251ed9 29%,#13251e54 54%,transparent 80%)}
@@ -756,38 +319,9 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 .unit-entry b,.unit-entry span{display:block}
 .unit-entry span{color:#b3e2cf}
 #atlas-detail .tech{padding:12px 0;border-top:1px solid #b0c8ac47}
-#app{--command-columns:6fr 3fr 3fr 1.15fr}
-#app .recruit-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
-#app .unit-card{flex-direction:column;padding:2px;gap:1px;border-radius:3px}
-#app .unit-card:disabled{filter:saturate(.44) brightness(.77)}
-#app .unit-copy{width:100%;align-items:center;gap:0;flex:none}
-#app .portrait-frame{position:relative;flex:1;min-height:0;max-width:none;width:100%;background:radial-gradient(ellipse at center bottom,#f9cc8059,transparent 80%)}
-#app .unit-person,#app .unit-price{font-size:13px;line-height:15px}
-#app .unit-price svg{width:11px;height:11px}
-#btn-workshop{width:100%;gap:4px;color:#ffdf92;background:linear-gradient(#625344,#302a22);font-size:14px}
-#income{font-size:12px;color:#cdf1ae;font-weight:bold}
-#command-tab-upgrades{font-size:14px}
-.investment-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px}
-.investment-grid button{padding:9px;color:#ffdc87}
-.investment-grid button:disabled{color:#d2cbb2}
-.investment-grid small{display:block;font-size:13px;font-weight:normal;color:#e3e6d1;margin:5px 0}
-#armory .upgrade-grid{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:5px}
-#armory .upgrade-card{padding:6px;min-height:74px;gap:3px;flex-direction:column}
-#armory .upgrade-heading{gap:5px}
-#armory .upgrade-copy{align-items:center}
-#armory .card-note{font-size:12px}
-.battle-notes{position:absolute;top:8px;left:8px;z-index:2;max-width:calc(100% - 170px);display:grid;gap:4px;pointer-events:none}
-#objective,#small-queue{width:fit-content;background:#192f28ea;border:1px solid #ffdf9885;padding:6px 9px;font:bold 14px/1.3 Arial;color:#fff1c2}
-#small-queue,body:not([data-mode=play]) .battle-notes{display:none}
 #btn-next{margin-bottom:7px}
 @media(max-width:1100px){
-  #app .command-tabs,#app .command-main{gap:5px}
-  #app .unit-person,#app .unit-price,#command-tab-upgrades{font-size:12px}
-  #app .quick-turret-grid{gap:2px}
-  #app .quick-turret .tile-copy strong{display:none}
-  #app .quick-turret .tile-cost,#btn-workshop,#app .defense-button strong{font-size:12px}
   .difficulty span{display:none}
-  #small-queue{display:block;font-size:12px;padding:4px 6px}
   .menu-actions .button{font-size:14px}
   #app .menu-card{width:min(43vw,420px)}
 }
@@ -798,19 +332,12 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
   #app .menu-eyebrow{margin:5px 0 10px;font-size:12px}
   #app #timeBand{margin:10px 0 12px}
   #app .tactic-preview{margin-top:7px}
-  #app .command-tabs{gap:2px}
-  #app .recruit-grid{gap:2px}
-  #app .unit-person,#app .unit-price{font-size:clamp(10px,3vw,13px);line-height:13px}
-  #app .unit-price{gap:1px}
-  .battle-notes{max-width:calc(100% - 138px)}
-  #objective{font-size:12px;padding:5px}
   #atlas .roster{grid-template-columns:1fr}
   #atlas-tabs{gap:3px}
   #atlas-tabs button{font-size:13px;padding:3px 0;min-height:42px}
   #atlas-tabs .won::after{display:block}
   #app .atlas-card h2{font-size:26px}
   .menu-actions .button{min-height:43px}
-  #btn-workshop{flex-direction:row;gap:15px;font-size:16px}
 }
 @media(max-height:540px) and (orientation:landscape){
   #app .menu-layer{padding:8px 56px 8px 12px;justify-content:center;background:#0e201aab}
@@ -822,31 +349,10 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
   #app .menu-secondary{grid-area:3/1;justify-content:center}
   #app .tactic-preview{grid-area:3/2;margin:0}
   #tactic-hint{display:none}
-  #app .armory-layer{max-height:calc(100% - var(--command-height) - var(--status-height) - 6px)}
 }
-#gold-rate{font-size:12px;font-weight:bold;color:#caf0b5}
-#app .strategy-description{display:block;font-size:12px;line-height:15px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:bold}
-#app .strategy-action{display:none}
-#app .strategy-copy{min-width:0}
-#app .strategy-button .strategy-meta{font-size:13px;line-height:15px}
-#app .special-button .strategy-description{color:#ffe6a5}
-#app .special-button .strategy-meta{gap:0}
-#app .strategy-button .strategy-icon{height:22px;min-height:17px}
 #app .atlas-card .dialog-heading{position:sticky;top:0;z-index:1;background:#294235;padding-bottom:8px;border-bottom:1px solid #f4da9b4a}
 @media(max-width:760px){
-  #app .toast{width:max-content;max-width:94%;bottom:54px;font-size:13px;white-space:pre-line}
-  #app .base-label{font-size:12px;gap:4px}
-  #app #enemy-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #app .war-status{gap:5%}
-  #app .resource>div{gap:3px}
-  #app .strategy-button .strategy-description{max-width:31vw}
   #app .menu-card .menu-eyebrow{margin-inline:35px}
-  #app .unit-card{padding-inline:0}
-}
-@media(max-width:355px){#app .economy{gap:4px}#app .resource strong{font-size:15px}#app #gold-rate{font-size:10px}}
-@media(min-width:761px) and (max-width:940px){
-  #app .strategy-button .strategy-description{font-size:10px}
-  #app .strategy-button .strategy-meta,#app #special-countdown{font-size:12px}
 }
 #ledger{border-collapse:collapse;width:100%;font-size:13px;line-height:1.4;font-variant-numeric:tabular-nums}
 #ledger caption{font-weight:bold;margin:12px 0 7px}
@@ -881,16 +387,241 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
   #app .menu-card h1{font-size:37px}
   #app .menu-actions .button{font-size:12px}
 }
-#btn-express{pointer-events:auto;justify-self:start;min-height:38px;padding:6px 11px;border:1px solid #ffe0a0;background:#254738;color:#ffe09b;box-shadow:var(--bevel);font-weight:bold;font-size:13px}
-#btn-express:disabled{background:#24342ee0;color:#c8d4c5;border-color:#889e87}
-#btn-express:enabled:hover{background:#406345}
 @media(max-width:760px) and (max-height:730px) and (orientation:portrait){
   #app .menu-card h1{font-size:min(12vw,54px);margin:10px 30px 10px 0}
 }
-@media(max-height:450px){#btn-express{min-height:32px;padding:3px 6px}}
+/* @AT:FIELD-HUD — the field stays full size, independent of the open page. */
+.game-app{position:relative;isolation:isolate;width:100%;height:100%;height:100dvh;overflow:hidden}
+.arena{position:absolute;inset:0}
+.battle-hud,.topbar,.war-status{font-family:"Trebuchet MS",Arial,sans-serif;font-variant-numeric:tabular-nums}
+.battle-hud{position:absolute;inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);z-index:9;pointer-events:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:10px;color:#362313;font-weight:bold}
+body:not([data-mode=play]) :is(.battle-hud,.war-status,.battle-nav,.battle-clock,#btn-pause,#minimap){display:none}
+body:not([data-mode=play]) .topbar{position:absolute;right:calc(10px + var(--safe-right));top:calc(10px + var(--safe-top));z-index:15}
+body[data-mode=finishing] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom))}
+.battle-hud button,.orders,.purse{pointer-events:auto}
+.battle-hud button{touch-action:manipulation;-webkit-touch-callout:none}
+.wood{
+  position:relative;padding:9px 17px 15px;border:3px solid #4b2c15;
+  background:radial-gradient(ellipse at 34% 70%,transparent 15%,#6a42151c 18%,transparent 21%) 0 0/103px 20px,
+    repeating-linear-gradient(179deg,transparent 0,#5c2c0c14 1px,transparent 2px,transparent 8px),
+    linear-gradient(107deg,#c68d4e,#f3cb89 24%,#dba465 51%,#f1c182 78%,#c28246);
+  box-shadow:inset 0 2px 0 2px #ffecae,inset 0 -5px 0 #91552d,inset 0 -7px 0 #bd7a3e,0 3px 0 #4b2d17a6,0 5px 7px #422a1733;
+  text-shadow:0 1px #ffdc98;
+}
+.wood:after,.wood:before{content:"";position:absolute;bottom:12px;background:radial-gradient(circle at 32% 27%,#fffbc5,#d99837 48%,#7e4516 73%);width:7px;height:7px;border:1.5px solid #693c16;border-radius:50%;box-shadow:0 1px #ffe89d}
+.wood:before{left:6px}.wood:after{right:6px}
+.purse{margin:-5px 0 0 -5px;border-radius:20px 24px 37px 20px/18px 16px 28px 22px;padding:16px 24px 18px 21px;display:grid;gap:2px}
+.purse div{display:flex;gap:7px;align-items:center;font-size:clamp(20px,2vw,26px);line-height:1.14}
+.purse svg{width:27px;height:27px}.purse small{font-size:14px}
+.purse div+div{color:#124458}
+.dispatch{display:grid;justify-items:center;gap:6px;padding-top:8px;color:#19382f;min-width:0}
+.training-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px 10px;max-width:100%}
+#queue-list{width:184px;max-width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 7px;font-size:14px;text-shadow:0 1px 2px #fff6cd,0 0 5px #fff9}
+#queue-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#queue-count{display:flex;gap:3px}
+#queue-count i{background:#46342252;box-shadow:inset 0 0 0 1px #ffe5ab;width:16px;height:16px;border:2px solid #48351f;border-radius:50%}
+#queue-count i.full{background:#eda839}
+#queue-progress{width:100%;height:10px;grid-column:1/-1;border-radius:8px;background:#284942;border:2px solid #332716;box-shadow:0 1px #fff1bf;--meter-color:#ffc957}
+#objective,.toast,#order-tip{color:#fff4cd;background:#243b32f5;border:1px solid #fcdf99;box-shadow:0 2px 4px #19191748;border-radius:18px 12px 19px 14px;padding:7px 13px;text-align:center;font:bold 14px/1.3 "Trebuchet MS",Arial,sans-serif}
+#objective{max-width:100%;overflow-wrap:anywhere}
+.command-deck{position:relative;justify-self:end;width:397px;margin:-5px -4px 0 0}
+.orders{border-radius:28px 20px 30px 37px/19px 23px 32px 23px;padding-top:11px}
+.order-head{display:flex;align-items:center;justify-content:space-between;margin:0 3px 5px;min-height:26px;gap:5px}
+#order-title{font:bold 21px/1.1 Georgia,serif}
+#order-era{font-size:14px;color:#673816;text-align:right}
+#order-options,#order-targets{display:grid;grid-template-columns:repeat(var(--cols,5),minmax(0,1fr));gap:7px}
+.order-key{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:44px;padding:0;border:0;border-radius:15px;background:transparent;font-size:14px;font-weight:800;text-shadow:0 1px #ffe1ab;line-height:1.12}
+.order-key .socket{width:100%;height:51px;margin-bottom:3px;display:grid;place-items:center;border:2px solid #3c2616;border-radius:42% 35% 38% 40%/40% 44% 35% 36%;background:var(--grain),linear-gradient(#0004,#fff1),var(--stone);box-shadow:0 2px #ffde99,inset 0 0 0 1.5px var(--metal),inset 0 2px 5px 3px #261807a6;transition:filter .12s,transform .12s;overflow:hidden}
+.socket svg,.socket canvas{width:39px;height:39px;filter:drop-shadow(0 2px 1px #160f0790)}
+.socket canvas{width:46px;height:44px;object-fit:contain}
+.order-key b{font-size:13px;color:#532e16;letter-spacing:-.15px}
+.order-key em{position:absolute;top:3px;left:3px;min-width:16px;padding:2px;border-radius:50%;background:#3b2b19;color:#fff2bd;text-shadow:none;font:700 11px Arial}
+.order-key[aria-disabled=true] .socket{filter:grayscale(.82);opacity:.65}
+.order-key[aria-disabled=true] b,.order-key.short b{color:#7a2416}
+.order-key[aria-pressed=true] .socket,.order-key:not([aria-disabled=true]):focus-visible .socket{background:linear-gradient(#275d51,#2a806a);box-shadow:0 0 0 2px #fff1ab,inset 0 0 0 2px #e6ba57}
+.order-key.is-purchased .socket{background:#436c36;box-shadow:inset 0 0 0 3px #b8ed84}
+#app .battle-hud button:focus-visible{outline:3px solid #fff7b0;box-shadow:0 0 0 5px #27554e;outline-offset:1px}
+#order-targets{margin-top:6px;gap:4px}
+#order-targets button,#btn-special,#btn-workshop,#btn-express,.trade,.topbar button,.close-button,#minimap{
+  display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 10px;min-height:44px;
+  border:2px solid #372618;background:var(--grain),linear-gradient(#fff1,#0003),var(--stone);
+  color:#fff3cf;box-shadow:inset 0 0 0 1px var(--metal),inset 0 -4px 0 #170d0a42,0 2px 2px #271b1445;
+  border-radius:18px 14px 20px 16px/14px 18px 15px 20px;text-shadow:0 1px #231b10;font-weight:bold;font-size:14px;line-height:1.1
+}
+#order-targets button{font-size:13px;padding:4px 2px;flex-direction:column;gap:2px;border-radius:15px}
+#order-targets button b{color:#ffdc85;font-size:12px}
+#order-targets .vacant,.trade.primary,#btn-special.is-ready,.topbar [aria-pressed=true]:not(#btn-sound){background:linear-gradient(#287263,#18483f);color:#fff0a4}
+#order-targets button[aria-disabled=true],.trade[aria-disabled=true],#btn-special:disabled,#btn-express:disabled{background:#514b3c;color:#f5e7c9;box-shadow:inset 0 0 0 1px #a79571}
+#btn-special{margin:5px 15px 0 auto;max-width:calc(100% - 14px);font-size:15px;border-radius:31px 15px 30px 21px;padding:4px 14px 4px 9px}
+#btn-special svg{width:30px;height:30px}#special-countdown,#btn-express{color:#aff4eb;white-space:nowrap}
+#btn-workshop{padding:4px 13px}#btn-express{border-radius:24px}
+#order-note{white-space:pre-line;font-size:14px;text-align:center;line-height:1.25;margin-top:5px;color:#492713}
+#order-tip{position:absolute;top:calc(100% + 6px);right:14px;width:max-content;max-width:calc(100% - 20px);white-space:pre-line;text-align:left;font-size:14px;color:#fff3cd;pointer-events:none;z-index:2}
+#order-tip::first-line{color:#ffdf91}
+.trade{flex-direction:column;gap:3px;padding:8px 4px;overflow-wrap:anywhere}
+.trade b{font-size:13px;color:#ffdf8b}.trade.danger{background:linear-gradient(#923e29,#682718)}
+.trade-detail{grid-column:1/-1;padding:6px 10px;border-radius:12px 18px;background:#4c2c1b;color:#ffebbd;text-align:center;text-shadow:none;font-size:14px;line-height:1.3;white-space:pre-line}
+@media(hover:hover){
+  .order-key:hover .socket{filter:brightness(1.33);transform:translateY(-2px)}
+  .battle-hud button:not(.order-key):enabled:hover,.topbar button:hover{filter:brightness(1.24)}
+}
+.order-key:active .socket{transform:translateY(2px)}
+.topbar button:active,.trade:active{transform:translateY(1px)}
+body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bottom));left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:7px}
+.utility-group,.battle-nav,.view-buttons,.zoom-buttons{display:flex;align-items:center;gap:4px}
+.topbar button{position:relative;min-width:44px;padding:5px 10px}
+.topbar .utility-button,.topbar .zoom-button,.close-button{width:44px;padding:6px;border-radius:50%}
+.topbar svg{width:20px;height:20px}
+.view-label-long{display:none}
+#minimap{width:clamp(110px,13vw,188px);height:44px;padding:2px;cursor:crosshair;touch-action:none}
+.battle-clock{font-size:14px;text-shadow:0 1px #fff8c5;color:#352717}
+.battle-clock span{display:none}
+.war-status{position:absolute;left:calc(13px + var(--safe-left));right:calc(13px + var(--safe-right));bottom:calc(12px + var(--safe-bottom));display:flex;justify-content:space-between;pointer-events:none}
+.base-status{width:clamp(105px,14vw,205px);color:#342115;text-shadow:0 1px 2px #ffefb5;font-weight:bold;font-size:14px}
+.base-label{display:flex;gap:4px;align-items:center}.health-number{margin-left:auto}
+.health-meter{margin-top:3px;border-radius:10px;height:10px;border:2px solid #4d3322;width:100%;--meter-color:#46c2a6;box-shadow:0 1px #ffeaac}
+.enemy-status .health-meter{--meter-color:#e77450}
+.toast{bottom:calc(65px + var(--safe-bottom));width:max-content;max-width:min(85%,520px);white-space:pre-line}
+.era-banner{top:34%;border-radius:50%}
+#app :is(.menu-actions .button,.difficulty,.tactic-preview,.button,.music-modes button,.help-details,.pause-tactic,.unit-entry,#atlas-tabs button,.finish-skip){border-radius:19px 14px 20px 15px}
+#app :is(.dialog-card,.menu-card,.brief,.result-stats){border-radius:27px 20px 31px 24px}
+#app :is(.difficulty select,kbd,#campaign-score,.help-tip,.key-guide>div){border-radius:12px}
+@media(min-width:951px) and (min-height:521px){
+  .purse{margin:7px 0 0 8px}
+  .command-deck{margin:7px 8px 0 0}
+  .dispatch{padding-top:15px}
+}
+@media(max-width:1210px){
+  .topbar .view-button svg,.base-label>span:not(.health-number){display:none}
+  .command-deck{width:351px}.order-key{font-size:13px}.order-key b{font-size:12px}
+  .base-status{width:116px}
+  .purse{padding-inline:17px}
+}
+@media(max-width:950px),(max-height:520px){
+  .battle-hud{gap:5px}.command-deck{width:313px}
+  .wood{padding:9px 12px 12px;border-width:2px}.wood:after,.wood:before{width:5px;height:5px;bottom:10px}
+  .purse{padding:13px 15px 14px 15px}.purse div{font-size:18px;gap:4px}.purse svg{width:21px;height:21px}.purse small{font-size:12px}
+  .order-head{min-height:21px;margin-bottom:3px}
+  #order-title{font-size:17px}#order-era{font-size:12px}
+  #order-options{gap:4px}.order-key .socket{height:40px;border-radius:44% 37% 43% 40%}
+  .socket svg,.socket canvas{width:32px;height:33px}.order-key{font-size:12px}
+  #order-targets button,#order-note,.trade,.trade-detail,.trade b{font-size:12px}
+  #order-note{margin-top:4px}#order-targets{margin-top:4px}
+  #btn-special,#btn-workshop,#btn-express{font-size:13px;gap:4px;padding:3px 8px}
+  #btn-special{margin:4px 10px 0 auto}#btn-special svg{width:24px;height:24px}
+  .dispatch{padding-top:5px;gap:3px}#queue-list{width:149px;font-size:12px;gap:3px}
+  #queue-count{gap:2px}#queue-count i{width:13px;height:13px}
+  #objective{font-size:12px;padding:4px 8px}
+  .topbar .view-button{padding:5px;font-size:12px}.topbar .view-button svg{display:none}
+  .war-status{left:calc(6px + var(--safe-left));right:calc(6px + var(--safe-right));bottom:calc(8px + var(--safe-bottom))}
+  .base-status{width:83px;font-size:12px}.base-label{flex-wrap:wrap;gap:0}.health-number{margin-left:auto}
+  body[data-mode=play] .topbar,.utility-group,.battle-nav,.view-buttons,.zoom-buttons{gap:3px}
+  .battle-clock{display:none}#minimap{width:96px}
+}
+@media(max-width:710px){
+  .base-status{width:65px}.health-number{margin:0}.base-label{display:grid;justify-items:center}
+  #minimap{width:80px}
+}
+@media(min-width:541px) and (max-height:520px){
+  .battle-hud{--deck-size:clamp(272px,44vw,327px)}
+  .command-deck{width:var(--deck-size)}
+  .order-key .socket{height:34px;margin-bottom:2px}
+  .socket svg,.socket canvas{width:29px;height:29px}
+  .orders{padding:7px 10px 10px}
+  .order-key{font-size:12px}.order-key b{font-size:11px}
+  #order-tip{top:103px;right:calc(100% + 6px);max-width:calc(100vw - var(--deck-size) - 130px);font-size:12px;padding:5px 8px}
+  /* In short windows the special follows the queue and mission, even if either wraps. */
+  .battle-hud:has(.orders:is([data-page="units"],[data-page="training"],[data-page="towers"])){
+    grid-template-columns:auto minmax(0,1fr) var(--deck-size);grid-template-rows:auto auto auto;align-content:start
+  }
+  .battle-hud:has(.orders:is([data-page="units"],[data-page="training"])){--deck-size:clamp(290px,51vw,372px)}
+  .command-deck:has(.orders:is([data-page="units"],[data-page="training"],[data-page="towers"])){display:contents}
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"]){grid-area:1/3/4/4;margin:-5px -4px 0 0}
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#btn-special{
+    grid-area:2/2;justify-self:end;margin:0;max-width:100%;font-size:12px;padding:3px 6px
+  }
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#order-tip{
+    position:static;grid-area:3/2;justify-self:end;max-width:100%;overflow-wrap:anywhere
+  }
+  .dispatch{grid-template-columns:minmax(0,1fr)}.training-line,#queue-list{min-width:0}
+  .orders:is([data-page="units"],[data-page="training"]){padding-top:6px}
+  .orders:is([data-page="units"],[data-page="training"]) #order-options{grid-template-columns:repeat(4,1fr)}
+  .orders:is([data-page="units"],[data-page="training"]) .order-key{
+    display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:1fr 1fr;
+    align-items:end;gap:1px;padding:2px 1px;font-size:11px;
+    background:#ffe8b85e;border-radius:16px 12px 17px 13px;border:1px solid #8c5929
+  }
+  .orders:is([data-page="units"],[data-page="training"]) .order-key b{align-self:start}
+  .orders:is([data-page="units"],[data-page="training"]) .socket{
+    grid-area:1/1/3/2;align-self:center;margin:0;height:28px;border-width:1px;border-radius:48%
+  }
+  .orders:is([data-page="units"],[data-page="training"]) .socket :is(canvas,svg){width:24px;height:25px}
+  .orders[data-page="units"] em{display:none}
+  .orders[data-page="training"] em{inset:auto auto -2px 3px;font-size:10px;padding:1px 3px}
+  .trade-detail{padding:3px 6px}
+  #order-note{font-size:11px}
+  body[data-mode=play] .topbar{bottom:calc(4px + var(--safe-bottom))}
+  .toast{font-size:12px;padding:5px 8px;bottom:calc(53px + var(--safe-bottom))}
+}
+@media(min-width:541px) and (max-width:665px) and (max-height:520px){
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#btn-special{
+    width:142px;display:grid;grid-template-columns:24px 1fr;gap:1px 3px;padding:3px
+  }
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#btn-special svg{grid-row:1/3}
+  #order-targets button{font-size:11px}
+}
+@media(max-width:580px) and (min-width:541px) and (max-height:520px){
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#btn-special{grid-template-columns:1fr}
+  .orders:is([data-page="units"],[data-page="training"],[data-page="towers"])~#btn-special svg{display:none}
+}
+@media(max-width:540px){
+  .battle-hud{grid-template-columns:auto 1fr;grid-template-rows:82px auto;row-gap:3px}
+  .command-deck{grid-column:1/-1;width:min(330px,100%);margin:0}
+  .orders{border-radius:24px 12px 28px 22px}
+  .purse{padding:14px 12px 14px 15px}.purse div{font-size:17px}
+  .dispatch{justify-self:stretch}.training-line{gap:3px}.order-head{margin-inline:5px}
+  #queue-list{max-width:100%}#objective{position:absolute;top:83px;left:6px;right:6px;width:fit-content;max-width:calc(100% - 12px)}
+  .battle-hud:has(#objective:not([hidden])){grid-template-rows:123px auto}
+  .order-key{font-size:13px}.order-key b{font-size:12px}#order-options{gap:3px}
+  body[data-mode=play] .topbar{display:grid;grid-template-columns:auto 1fr auto;gap:4px;bottom:calc(4px + var(--safe-bottom));width:min(356px,calc(100% - 12px - var(--safe-left) - var(--safe-right)))}
+  .battle-nav{display:contents}.utility-group{grid-area:1/1}.zoom-buttons{grid-area:1/3}
+  #minimap{grid-area:1/2;width:100%}.view-buttons{grid-area:2/1/3/4}.view-button{flex:1}
+  .war-status{bottom:calc(102px + var(--safe-bottom));left:10px;right:10px}
+  .base-status{width:104px}.base-label{display:flex;justify-content:space-between}
+  .toast{bottom:calc(139px + var(--safe-bottom));font-size:13px;max-width:95%;padding:5px 9px}
+  #order-tip{font-size:13px;top:calc(100% + 2px);right:5px}
+}
+@media(max-height:700px) and (max-width:540px){
+  .order-key .socket{height:34px}.orders{padding-block:6px 10px}
+  .order-key{font-size:12px}.order-key b{font-size:11px}
+  .socket svg,.socket canvas{width:29px;height:29px}
+  .war-status{bottom:calc(99px + var(--safe-bottom))}
+  #order-tip{font-size:12px;padding:5px 8px}
+}
+/* Short screens keep the lower left available for the actual platforms. */
+@media(max-width:710px) and (min-width:541px){
+  .base-status{width:45px}.topbar .view-button{padding:4px}
+  .war-status{left:3px;right:3px}
+  #minimap{width:clamp(60px,12vw,84px)}
+  .purse{padding-inline:12px}.purse div{gap:3px}
+}
+@media(max-width:950px) and (min-width:541px){
+  #order-options:has(#btn-troops){grid-template-columns:1fr 1fr 1.06fr 1fr 1.07fr}
+  #order-options:has(#btn-troops) .order-key{font-size:11px}
+}
+@media(max-width:540px){
+  #order-options:has(#btn-troops) .order-key{font-size:12px}
+}
+@media(max-height:700px) and (max-width:540px){
+  .battlefield-wrap{height:calc(100% - 55px)}
+  body:not([data-mode=play]) .battlefield-wrap{height:100%}
+  .arena{background:#b69d69}
+  .war-status{bottom:calc(46px + var(--safe-bottom))}
+  .toast{bottom:calc(88px + var(--safe-bottom))}
+}
 </style>
 </head>
-<body data-era="stone" data-mode="menu" data-paused="false" data-panel="" data-armory-tab="turrets" data-command-tab="units">
+<body data-era="stone" data-mode="menu" data-paused="false" data-panel="">
   <svg class="icon-definitions" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
     <symbol id="i-ted" viewBox="0 0 32 32"><path d="M5 13 4 3l10 6h4L28 3l-1 10c3 4 2 11-3 14-5 3-11 3-16 0-5-3-6-10-3-14Z" fill="currentColor"/><path d="m9 17 4 1m6 0 4-1m-9 6 2 2 2-2" fill="none" stroke="var(--icon-cutout, #292e27)" stroke-width="2.4" stroke-linecap="round"/></symbol>
     <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M12 8v8m-2-7h3.2a1.6 1.6 0 0 1 0 3h-2.4a1.6 1.6 0 0 0 0 3H14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
@@ -909,53 +640,53 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
     <symbol id="i-tower" viewBox="0 0 32 32"><path d="M5 29h22M8 29V14h16v15M5 14V5h5v4h4V5h4v4h4V5h5v9H5Zm8 15v-8h6v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-sword" viewBox="0 0 24 24"><path d="m8 16 11-13 2 2L8 18m-3-5 6 6m-7 1 4-4m-6 4 2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-medal" viewBox="0 0 24 24"><path d="m7 3 5 7 5-7M4 3h6m4 0h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m12 12 1.1 2.5 2.7.3-2 1.9.6 2.8-2.4-1.4-2.4 1.4.6-2.8-2-1.9 2.7-.3L12 12Z" fill="currentColor"/></symbol>
+    <symbol id="art-crew" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#bdcecc" d="M8 23q9-10 18-6l8 15H5Z"/><path fill="#c08c56" d="M10 15Q9 9 14 6q9-4 11 6v8q-6 9-12 1Z"/><path fill="#98b6b9" d="M7 17q0-15 12-15 10 0 11 13l-7 1-2 9-4-1-1-8Z"/><path fill="none" stroke="#ecffff" d="m12 10 4-4"/><path fill="#ffeab7" d="m8 21 10 5-2 8H6Z"/><path fill="#ebf4f1" d="m22 30 8-24 5-3v7L25 31Z"/><path d="m18 25 11 5" stroke="#ffbe54" stroke-width="3"/></g></symbol>
+    <symbol id="art-castle" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#d8c4a2" d="M4 3h6v6h5V3h6v6h5V3h6v12l-4 3 2 15H6l2-15-4-3Z"/><path d="M8 17h20M9 23h5m9 0h6M12 17v5m10-5v5" fill="none" stroke="#8c6643"/><path fill="#392f24" d="M15 33v-6q3-6 6 0v6Z"/><path d="M6 12h24" stroke="#fff6d1"/></g></symbol>
+    <symbol id="art-sell" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#aa8661" d="M3 3h6v5h5V3h5v5h5V3h6v9l-5 4 1 15H6l2-15-5-4Z"/><circle cx="23" cy="22" r="12" fill="#fdc236"/><circle cx="23" cy="22" r="8.5" stroke="#b66b12" fill="#ffdf58"/><path stroke="#92400c" fill="none" d="M26 17c-7-3-9 4-2 5s3 7-4 5m3-13v16" stroke-width="2.4"/></g></symbol>
+    <symbol id="art-plus" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#dbc298" d="M2 10h6v5h5v-5h5v5h4v-5h5v10l-4 3 1 10H5l1-10-4-3Z"/><path d="M18 23h5m-13 0H6" stroke="#584032"/><path fill="#87ed7a" d="M21 1h7v7h7v7h-7v7h-7v-7h-7V8h7Z"/></g></symbol>
+    <symbol id="art-star" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#ffcb24" d="m18 1 5 11 12 1-9 9 3 12-11-6-11 6 3-12-9-9 12-1Z"/><path fill="#fff7a0" stroke="none" d="m18 6 2 11-13-2 8-1Z"/><path fill="#be6617" stroke="none" d="m18 18 7 11-7-4-8 5Z"/></g></symbol>
+    <symbol id="art-back" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#f79462" d="M3 17 18 4v8h15v12H18v8Z"/><path d="M9 16 16 10m4 5h10" fill="none" stroke="#ffe3ac"/></g></symbol>
+    <symbol id="art-stone" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#8d9389" d="m2 24 4-15 11-6 10 4 6 17-6 8H12Z"/><path fill="#cbd1bb" d="m8 10 10-6 9 4-7 4-7 9-9 2Z"/><path fill="#6e7468" d="m21 15 6-6 5 15-6 7-12-1Z"/><path d="m1 32 7-1m19-29 6-1m-1 6 3-2" fill="none" stroke="#ffe497"/></g></symbol>
+    <symbol id="art-sling" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="none" stroke="#d9d9a7" d="m5 8 2 10 17 2"/><path fill="#cd864a" d="m3 4 6-1 7 13 9-11 4 4-10 13-3 12-6-1 3-12Z"/><path stroke="#ffe0a5" d="m12 24 6 1m-7 3 6 1"/><circle cx="29" cy="4.8" r="3.8" fill="#d5e3d6"/><path fill="none" stroke="#fff1b3" d="M18 6 24 3M23 13l8-5"/></g></symbol>
+    <symbol id="art-cat" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#dda55d" d="m2 24 29-1v7H2Zm7-2 7-12 7 12Z"/><path fill="#ce9656" d="m3 9 3-4 24 19-3 3Z"/><path fill="#b98a5b" d="M2 6h11l-3 5-7-1Z"/><circle cx="7" cy="30" r="4" fill="#8a6647"/><circle cx="25" cy="30" r="4" fill="#8a6647"/><circle cx="7" cy="4" r="3.6" fill="#c2c7c2"/><path stroke="#ffed9b" fill="none" stroke-dasharray="2 4" d="M15 3Q31-2 34 19"/></g></symbol>
+    <symbol id="art-burger" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#f67930" d="m1 3 13 4-2-5 11 6 9 11-16 10L5 16l6 1Z"/><g transform="rotate(-30 21 22)"><rect x="8" y="21" width="25" height="9" rx="4" fill="#ffd176"/><rect x="7" y="19" width="27" height="6" rx="3" fill="#793b1e"/><path d="m7 19 7 2 5-2 6 2 8-3" stroke="#b1de49"/><path d="M8 18q1-10 12-10 12 0 13 10Z" fill="#ffc35d"/><path stroke="#fff0a4" d="M15 14h1m4-3h1m4 3h1"/></g></g></symbol>
+    <symbol id="art-coin" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="15" fill="#ffbb19"/><circle cx="18" cy="18" r="11" fill="#ffdf58" stroke="#ca7a1f"/><path d="m18 9 5 9-5 9-5-9Z" fill="#cc791b" stroke="#d69030"/><path d="M8 12q3-6 10-6" stroke="#fff6a8" fill="none"/></g></symbol>
+    <symbol id="art-ep" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#68dcea" d="M18 2 33 14 18 34 3 14Z"/><path fill="#d2fbfa" d="m18 3 5 11H4Z" stroke="none"/><path fill="#2f91a1" d="m23 15-5 15 13-15Z" stroke="none"/></g></symbol>
   </defs></svg>
 
   <noscript><div class="no-script">Age of Ted braucht JavaScript. Öffne das Spiel in einem Browser mit aktiviertem JavaScript.</div></noscript>
 
   <main id="app" class="game-app">
-    <header class="command-deck" aria-label="Armee befehligen">
-      <nav class="command-tabs" aria-label="Befehlsbereich">
-        <button id="command-tab-units" class="command-tab" type="button" aria-controls="command-units" aria-pressed="true"><span>Trupps</span><span class="queue-counter" aria-label="Ausbildungswarteschlange"><b id="queue-count">0/3</b></span></button>
-        <button id="command-tab-turrets" class="command-tab" type="button" aria-controls="command-turrets" aria-pressed="false">Türme</button>
-        <button id="command-tab-specials" class="command-tab" type="button" aria-controls="command-specials" aria-pressed="false">Epoche</button>
-        <button id="command-tab-upgrades" class="command-tab" type="button" aria-controls="command-upgrades" aria-pressed="false">Training</button>
-      </nav>
-      <div class="command-main">
-        <section id="command-units" class="command-group command-units" aria-labelledby="command-tab-units">
-        <div class="recruit-grid" role="group" aria-label="Einheiten rekrutieren">
-          <!-- Populated from AT.CLASSES so controls and hotkeys share the same order. -->
+    <header class="battle-hud" aria-label="Armee befehligen">
+      <div class="wood purse" aria-label="Vorräte">
+        <div><svg aria-hidden="true"><use href="#art-coin"/></svg><strong id="gold" aria-label="Gold"></strong><small id="gold-rate"></small></div>
+        <div><svg aria-hidden="true"><use href="#art-ep"/></svg><strong id="xp"></strong><small>EP</small></div>
+      </div>
+      <div class="dispatch">
+        <div class="training-line">
+          <div id="queue-list" aria-label="Ausbildung">
+            <span id="queue-name"></span><span id="queue-count"></span>
+            <progress id="queue-progress" max="1" value="0" aria-label="Ausbildung"></progress>
+          </div>
+          <button id="btn-express" type="button" hidden></button>
         </div>
+        <div id="objective" hidden></div>
+      </div>
+      <div class="command-deck">
+        <section class="wood orders" aria-labelledby="order-title">
+          <div class="order-head"><h2 id="order-title"></h2><span id="order-era"></span><button type="button" id="btn-workshop" hidden></button></div>
+          <div id="order-options"></div>
+          <div id="order-targets" role="group" aria-label="Eigene Bauplätze" hidden></div>
+          <p id="order-note" hidden></p>
         </section>
-        <section id="command-turrets" class="command-group command-turrets" aria-labelledby="command-tab-turrets">
-          <div class="quick-turret-grid" role="group" aria-label="Persönliche Verteidigungstürme">
-            <button id="btn-tower-kind-0" class="command-tile quick-turret" type="button" aria-haspopup="dialog" aria-controls="armory" aria-label="Martin-Turm bauen"><span class="tile-portrait tower-portrait"><svg aria-hidden="true"><use href="#i-tower"/></svg><img data-asset="martin" alt="" draggable="false"></span><span class="tile-copy"><strong>Martin</strong><b id="quick-tower-cost-0" class="tile-cost">90</b></span></button>
-            <button id="btn-tower-kind-1" class="command-tile quick-turret" type="button" aria-haspopup="dialog" aria-controls="armory" aria-label="Diana-Turm bauen"><span class="tile-portrait tower-portrait"><svg aria-hidden="true"><use href="#i-tower"/></svg><img data-asset="diana" alt="" draggable="false"></span><span class="tile-copy"><strong>Diana</strong><b id="quick-tower-cost-1" class="tile-cost">90</b></span></button>
-            <button id="btn-tower-kind-2" class="command-tile quick-turret" type="button" aria-haspopup="dialog" aria-controls="armory" aria-label="Lara-Turm bauen"><span class="tile-portrait tower-portrait"><svg aria-hidden="true"><use href="#i-tower"/></svg><img data-asset="lara" alt="" draggable="false"></span><span class="tile-copy"><strong>Lara</strong><b id="quick-tower-cost-2" class="tile-cost">90</b></span></button>
-            <button id="btn-defense" class="command-tile defense-button" type="button" aria-haspopup="dialog" aria-controls="armory" aria-label="Turmplätze öffnen, bauen oder verkaufen" title="Turmplätze · D"><svg aria-hidden="true"><use href="#i-tower"/></svg><span class="build-plus" aria-hidden="true">+</span><strong>Plätze</strong><kbd aria-hidden="true">D</kbd></button>
-          </div>
-        </section>
-        <section id="command-specials" class="command-group command-specials" aria-labelledby="command-tab-specials">
-          <div class="strategy-grid" role="group" aria-label="Spezialangriff und nächste Epoche">
-          <button id="btn-special" class="strategy-button special-button" type="button"><svg class="strategy-icon" aria-hidden="true"><use href="#i-special"/></svg><span class="strategy-copy"><strong class="strategy-action">Spezial</strong><span id="special-name" class="strategy-description">Meteorburger</span><span class="strategy-meta"><b id="special-cost">48 EP</b><span id="special-countdown">XP fehlt</span></span></span><kbd aria-hidden="true">S</kbd></button>
-          <button id="btn-evolve" class="strategy-button evolve-button" type="button"><svg class="strategy-icon" aria-hidden="true"><use href="#i-era"/></svg><span class="strategy-copy"><strong class="strategy-action">Epoche</strong><span id="evolve-name" class="strategy-description">Sparta</span><span id="evolve-cost" class="strategy-meta">175 EP</span></span><kbd aria-hidden="true">E</kbd><progress id="evolve-progress" class="evolution-meter" value="0" max="1" aria-label="Fortschritt zur nächsten Epoche">0%</progress></button>
-          </div>
-        </section>
-        <section id="command-upgrades" class="command-group command-upgrades" aria-labelledby="command-tab-upgrades">
-          <button class="command-tile" id="btn-workshop" type="button" title="Training, Futterküche und Feldstudien" aria-haspopup="dialog" aria-controls="armory">
-            <svg aria-hidden="true"><use href="#i-sword"/></svg><strong>Ausbau</strong><span id="income"></span>
-          </button>
-        </section>
+        <button id="btn-special" type="button"><svg aria-hidden="true"><use href="#art-burger"/></svg><span id="special-name"></span><b id="special-countdown"></b></button>
+        <div id="order-tip" role="tooltip" hidden></div>
       </div>
     </header>
 
     <section class="arena" aria-label="Schlachtfeld und Kamera">
       <div class="battlefield-wrap">
         <canvas id="battlefield" tabindex="0" aria-label="Schlachtfeld. Martin, Diana und Lara laufen und kämpfen selbstständig. Eigene Türme antippen öffnet den passenden Bauplatz. Mit den vier Kameratasten siehst du beide Lager, die Front oder die ganze Karte.">Dein Browser unterstützt die Spielansicht nicht.</canvas>
-        <div class="battle-notes"><span id="objective" hidden></span><div id="small-queue" hidden></div>
-          <button type="button" id="btn-express" hidden></button>
-        </div>
-        <div class="map-corner"><span class="map-label">Schlachtfeld</span><canvas id="minimap" aria-label="Übersicht über das ganze Schlachtfeld. Antippen verschiebt die Kamera."></canvas></div>
       <div class="war-status" aria-label="Lager und Schlachtdauer">
         <div class="base-status player-status"><div class="base-label"><strong>Du</strong><span id="player-era">Steinzeit</span><span id="player-hp" class="health-number">100%</span></div><progress id="player-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte deines Lagers">100%</progress></div>
         <div class="base-status enemy-status"><div class="base-label"><strong id="enemy-name">Ted</strong><span id="enemy-era">Steinzeit</span><span id="enemy-hp" class="health-number">100%</span></div><progress id="enemy-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte von Teds Lager">100%</progress></div>
@@ -988,7 +719,7 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 
     </section>
 
-    <footer class="topbar" aria-label="Kamera, Einstellungen und Rohstoffe">
+    <footer class="topbar" aria-label="Kamera und Einstellungen">
       <div class="utility-group">
         <button id="btn-sound" class="utility-button sound-button" type="button" aria-label="Ton ausschalten" aria-pressed="false" title="Ton an oder aus"><svg aria-hidden="true"><use href="#i-sound"/></svg><span class="mute-stroke" aria-hidden="true"></span></button>
         <button id="btn-pause" class="utility-button" type="button" aria-label="Spiel pausieren" title="Pause · Leertaste"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
@@ -1000,17 +731,13 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
           <button id="view-enemy" class="view-button" type="button" aria-pressed="false" aria-label="Teds Lager zeigen" title="Teds Lager zeigen"><svg aria-hidden="true"><use href="#i-ted"/></svg><span class="view-label-long">Teds Lager</span><span class="view-label-short" aria-hidden="true">Ted</span></button>
           <button id="view-overview" class="view-button" type="button" aria-pressed="false" aria-label="Ganzes Schlachtfeld zeigen" title="Ganze Karte zeigen"><svg aria-hidden="true"><use href="#i-map"/></svg><span>Alles</span></button>
         </div>
-        <div class="zoom-buttons" role="group" aria-label="Kamera vergrößern oder verkleinern">
+        <div class="zoom-buttons" role="group" aria-label="Kamera vergrössern oder verkleinern">
           <button id="btn-zoom-out" class="zoom-button" type="button" aria-label="Herauszoomen" title="Herauszoomen"><svg aria-hidden="true"><use href="#i-zoom-out"/></svg></button>
           <button id="btn-zoom-in" class="zoom-button" type="button" aria-label="Heranzoomen" title="Heranzoomen"><svg aria-hidden="true"><use href="#i-zoom-in"/></svg></button>
         </div>
       </nav>
-      <div class="training-line"><span class="training-label">Ausbildung</span><div id="queue-list" class="queue-list" role="list" aria-label="Ausbildungswarteschlange" aria-live="off"><span class="queue-empty">Bereit</span></div></div>
+        <canvas id="minimap" aria-label="Übersicht über das ganze Schlachtfeld. Antippen verschiebt die Kamera."></canvas>
         <div class="battle-clock"><span>Zeit</span><strong id="battle-time">0:00</strong></div>
-      <div class="economy" aria-label="Deine Rohstoffe">
-        <div class="resource resource-gold"><svg aria-hidden="true"><use href="#i-coin"/></svg><div><span class="resource-label">Gold</span><strong id="gold">210</strong><span id="gold-rate"></span></div></div>
-        <div class="resource resource-xp"><svg aria-hidden="true"><use href="#i-spark"/></svg><div><span class="resource-label" aria-label="Erfahrung">XP</span><span class="resource-line"><strong id="xp">0</strong><span id="xp-detail">XP</span></span></div></div>
-      </div>
     </footer>
 
     <section id="atlas" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="atlas-title" tabindex="-1" hidden>
@@ -1026,62 +753,12 @@ body[data-mode=play] :is(.command-deck,.topbar),#era-banner{background:var(--gra
 
     <section id="help" class="modal-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" tabindex="-1" hidden>
       <div class="dialog-card help-card" data-dialog-scroll>
-        <header class="dialog-heading"><div><span class="eyebrow">DEIN ERSTER FELDZUG</span><h2 id="help-title">Ein guter Plan.<br><em>Ein böser Kater.</em></h2></div><button id="btn-help-close" class="close-button" type="button" aria-label="Anleitung schließen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
+        <header class="dialog-heading"><div><span class="eyebrow">DEIN ERSTER FELDZUG</span><h2 id="help-title">Ein guter Plan.<br><em>Ein böser Kater.</em></h2></div><button id="btn-help-close" class="close-button" type="button" aria-label="Anleitung schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
         <p class="dialog-intro">Zerstöre Teds Lager, bevor dein eigenes fällt. In Kampagne und Herausforderungen gilt das eingeblendete Ziel. Deine Einheiten laufen und kämpfen selbst. Du entscheidest, <strong>wer loszieht und wann ihr euch weiterentwickelt.</strong></p>
-        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen XP. Unter „Türme“ baust du persönliche Türme. „Ausbau“ trainiert Rekruten, beschleunigt die Produktion und finanziert Forschung. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
+        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen EP. Tippe auf das Plus am Lager und wähle eine Besatzung für deinen ersten Turm. Unter „Trupps“ findest du „Ausbau“. Das Training stärkt neue Rekruten. Unter „Basis“ findest du die Futterküche und die Feldstudien. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
         <div class="help-tip"><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Ein guter Anfang:</strong> Martin vorausschicken, Diana dahinter ausbilden. Halte Gold für Verstärkung bereit und schaue gelegentlich nach deinem Lager.</p></div>
-        <details class="help-details"><summary>Die sieben Epochen<span aria-hidden="true">+</span></summary><div class="era-guide"><article><span class="era-index">I</span><div><h3>Steinzeit</h3><p>Keulen, Steine und ein <strong>Meteorburger</strong>, der beim Einschlag Schaden macht.</p></div></article><article><span class="era-index">II</span><div><h3>Sparta</h3><p>Martin erhält Schutz gegen den ersten Treffer. Ein <strong>Speerhagel</strong> trifft die gegnerische Front.</p></div></article><article><span class="era-index">III</span><div><h3>Ägypten</h3><p>Goldene Rüstungen und neue Waffen. Der <strong>Sonnenstrahl</strong> brennt auf die Gegner nieder.</p></div></article><article><span class="era-index">IV</span><div><h3>Mittelalter</h3><p>Lara erreicht ein hinteres Ziel. Mit <strong>Kesselregen</strong> kommt die Gefahr auch von oben.</p></div></article><article><span class="era-index">V</span><div><h3>Renaissance</h3><p>Schießpulver auf dem Schlachtfeld. <strong>Salvenfeuer</strong> schlägt in den gegnerischen Reihen ein.</p></div></article><article><span class="era-index">VI</span><div><h3>Moderne</h3><p>Laras Einschläge treffen eine Fläche. Der <strong>Burgerbomber</strong> liefert eine schwere Ladung.</p></div></article><article><span class="era-index">VII</span><div><h3>Zukunft</h3><p>Dianas Strahl durchdringt bis zu zwei Gegner. Der <strong>Finger-Orbitalstrahl</strong> trifft aus dem All.</p></div></article></div><p class="help-footnote">Eine neue Epoche heilt dein Lager nicht. Bereits gekaufte Einheiten behalten ihre Epoche und Werte. Bestehende Türme kannst du in der Rüstkammer auf die aktuelle Epoche bringen.</p></details>
-        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Dein Lager“, „Front“, „Teds Lager“ und „Alles“ zeigen jeden wichtigen Ort. Die Lupenknöpfe zoomen; ein Tippen auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Vier Turmplätze:</strong> Der erste Platz ist offen; drei weitere kaufst du der Reihe nach. Öffne unter „Türme“ die Plätze, wähle einen der vier Plätze und dann Martin, Diana oder Lara als Besatzung. Im Reiter „Training“ stärkst du neue Rekruten. Verkaufen gibt die Hälfte des Turmwerts zurück. Beim Ersetzen oder Entwickeln wird dieser Betrag direkt verrechnet. Die Rüstkammer bleibt Teil der laufenden Schlacht.</p><p><strong>Training:</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Rüstkammer</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Dialog schließen</dd></div></dl></div></details>
-      </div>
-    </section>
-
-    <section id="armory" class="armory-layer" role="dialog" aria-modal="false" aria-labelledby="armory-title" tabindex="-1" hidden>
-      <div class="dialog-card armory-card" data-dialog-scroll>
-        <div class="armory-sticky">
-          <header class="dialog-heading armory-heading"><div><h2 id="armory-title">Rüstkammer</h2><span class="live-label" aria-label="Die Schlacht läuft"><span aria-hidden="true"></span>Live</span></div><button id="btn-armory-close" class="close-button" type="button" aria-label="Rüstkammer schließen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
-          <div class="armory-tabs" role="tablist" aria-label="Rüstkammerbereich"><button id="btn-armory-turrets" type="button" class="armory-tab" role="tab" aria-selected="true" aria-controls="armory-turrets" tabindex="0"><svg aria-hidden="true"><use href="#i-tower"/></svg>Türme</button><button id="btn-armory-training" type="button" class="armory-tab" role="tab" aria-selected="false" aria-controls="armory-training" tabindex="-1"><svg aria-hidden="true"><use href="#i-sword"/></svg>Training</button></div>
-        </div>
-        <div id="armory-turrets" class="armory-pane" role="tabpanel" aria-labelledby="btn-armory-turrets" tabindex="-1">
-          <div class="armory-slot-tabs" role="tablist" aria-label="Turmplatz auswählen">
-            <button id="armory-slot-0" class="armory-slot-tab" type="button" role="tab" aria-selected="true" aria-controls="armory-slot-panel-0" tabindex="0"><span class="slot-number">Platz 1</span><span id="armory-slot-label-0" class="slot-state">Frei</span></button>
-            <button id="armory-slot-1" class="armory-slot-tab" type="button" role="tab" aria-selected="false" aria-controls="armory-slot-panel-1" tabindex="-1"><span class="slot-number">Platz 2</span><span id="armory-slot-label-1" class="slot-state">Gesperrt</span></button>
-            <button id="armory-slot-2" class="armory-slot-tab" type="button" role="tab" aria-selected="false" aria-controls="armory-slot-panel-2" tabindex="-1"><span class="slot-number">Platz 3</span><span id="armory-slot-label-2" class="slot-state">Gesperrt</span></button>
-            <button id="armory-slot-3" class="armory-slot-tab" type="button" role="tab" aria-selected="false" aria-controls="armory-slot-panel-3" tabindex="-1"><span class="slot-number">Platz 4</span><span id="armory-slot-label-3" class="slot-state">Gesperrt</span></button>
-          </div>
-          <div class="turret-kind-grid" role="group" aria-label="Besatzung für den ausgewählten Turmplatz"><button id="turret-kind-0" class="turret-kind" type="button" aria-pressed="false"><img data-asset="martin" alt="" draggable="false"><span><strong>Martin</strong><span>Nah</span></span></button><button id="turret-kind-1" class="turret-kind" type="button" aria-pressed="true"><img data-asset="diana" alt="" draggable="false"><span><strong>Diana</strong><span>Fern</span></span></button><button id="turret-kind-2" class="turret-kind" type="button" aria-pressed="false"><img data-asset="lara" alt="" draggable="false"><span><strong>Lara</strong><span>Fläche</span></span></button></div>
-          <div class="turret-grid">
-            <div id="armory-slot-panel-0" class="turret-slot" role="tabpanel" aria-labelledby="armory-slot-0" tabindex="-1">
-              <button id="btn-slot-0" class="slot-button" type="button" hidden><span>Platz 1 öffnen</span><b id="slot-cost-0">0 Gold</b></button>
-              <button id="btn-turret-0" class="turret-card" type="button"><span class="turret-copy"><strong id="turret-title-0">Freier Platz</strong><b id="turret-cost-0" class="shop-cost">Bauen · 90 Gold</b></span></button>
-              <button id="btn-sell-0" class="sell-button" type="button" hidden><span>Verkaufen</span><b id="sell-value-0">+0 Gold</b></button>
-            </div>
-            <div id="armory-slot-panel-1" class="turret-slot" role="tabpanel" aria-labelledby="armory-slot-1" tabindex="-1" hidden>
-              <button id="btn-slot-1" class="slot-button" type="button"><span>Platz 2 öffnen</span><b id="slot-cost-1">80 Gold</b></button>
-              <button id="btn-turret-1" class="turret-card" type="button" hidden><span class="turret-copy"><strong id="turret-title-1">Freier Platz</strong><b id="turret-cost-1" class="shop-cost">Bauen · 90 Gold</b></span></button>
-              <button id="btn-sell-1" class="sell-button" type="button" hidden><span>Verkaufen</span><b id="sell-value-1">+0 Gold</b></button>
-            </div>
-            <div id="armory-slot-panel-2" class="turret-slot" role="tabpanel" aria-labelledby="armory-slot-2" tabindex="-1" hidden>
-              <button id="btn-slot-2" class="slot-button" type="button"><span>Platz 3 öffnen</span><b id="slot-cost-2">120 Gold</b></button>
-              <button id="btn-turret-2" class="turret-card" type="button" hidden><span class="turret-copy"><strong id="turret-title-2">Freier Platz</strong><b id="turret-cost-2" class="shop-cost">Bauen · 90 Gold</b></span></button>
-              <button id="btn-sell-2" class="sell-button" type="button" hidden><span>Verkaufen</span><b id="sell-value-2">+0 Gold</b></button>
-            </div>
-            <div id="armory-slot-panel-3" class="turret-slot" role="tabpanel" aria-labelledby="armory-slot-3" tabindex="-1" hidden>
-              <button id="btn-slot-3" class="slot-button" type="button"><span>Platz 4 öffnen</span><b id="slot-cost-3">160 Gold</b></button>
-              <button id="btn-turret-3" class="turret-card" type="button" hidden><span class="turret-copy"><strong id="turret-title-3">Freier Platz</strong><b id="turret-cost-3" class="shop-cost">Bauen · 90 Gold</b></span></button>
-              <button id="btn-sell-3" class="sell-button" type="button" hidden><span>Verkaufen</span><b id="sell-value-3">+0 Gold</b></button>
-            </div>
-          </div>
-          <p id="turret-selection-note" class="selection-note">Diana: schnelle Fernabwehr.</p>
-          <p id="armory-action-note" class="action-note" aria-live="off">Wähle eine Besatzung und baue deinen Turm.</p>
-          <p class="refund-note">Verkaufen gibt 50 % zurück. Beim Austausch ist die Rückgabe bereits im Preis enthalten.</p>
-        </div>
-        <div id="armory-training" class="armory-pane" role="tabpanel" aria-labelledby="btn-armory-training" tabindex="-1" hidden>
-          <div class="investment-grid"><button type="button" id="invest-logistics"></button><button type="button" id="invest-studies"></button></div>
-          <p class="training-explainer">Pro Stufe <strong>25 % mehr Leben und Schaden</strong> für neue Rekruten. Das Training bleibt in allen Epochen erhalten.</p>
-          <div class="upgrade-grid" role="group" aria-label="Klassentraining kaufen">
-          </div>
-          <p class="refund-note">Bereits gekaufte Einheiten und laufende Aufträge behalten ihre Werte.</p>
-        </div>
+        <details class="help-details"><summary>Die sieben Epochen<span aria-hidden="true">+</span></summary><div class="era-guide"><article><span class="era-index">I</span><div><h3>Steinzeit</h3><p>Keulen, Steine und ein <strong>Meteorburger</strong>, der beim Einschlag Schaden macht.</p></div></article><article><span class="era-index">II</span><div><h3>Sparta</h3><p>Martin erhält Schutz gegen den ersten Treffer. Ein <strong>Speerhagel</strong> trifft die gegnerische Front.</p></div></article><article><span class="era-index">III</span><div><h3>Ägypten</h3><p>Goldene Rüstungen und neue Waffen. Der <strong>Sonnenstrahl</strong> brennt auf die Gegner nieder.</p></div></article><article><span class="era-index">IV</span><div><h3>Mittelalter</h3><p>Lara erreicht ein hinteres Ziel. Mit <strong>Kesselregen</strong> kommt die Gefahr auch von oben.</p></div></article><article><span class="era-index">V</span><div><h3>Renaissance</h3><p>Schießpulver auf dem Schlachtfeld. <strong>Salvenfeuer</strong> schlägt in den gegnerischen Reihen ein.</p></div></article><article><span class="era-index">VI</span><div><h3>Moderne</h3><p>Laras Einschläge treffen eine Fläche. Der <strong>Burgerbomber</strong> liefert eine schwere Ladung.</p></div></article><article><span class="era-index">VII</span><div><h3>Zukunft</h3><p>Dianas Strahl durchdringt bis zu zwei Gegner. Der <strong>Finger-Orbitalstrahl</strong> trifft aus dem All.</p></div></article></div><p class="help-footnote">Eine neue Epoche heilt dein Lager nicht. Bereits gekaufte Einheiten behalten ihre Epoche und Werte. Bestehende Türme kannst du durch Antippen und „Modernisieren“ auf die aktuelle Epoche bringen.</p></details>
+        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Lager“, „Front“, „Ted“ und „Alles“ zeigen jeden wichtigen Ort. Mit den Lupen zoomst du. Ein Tipp auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Türme bauen.</strong> Tippe an der Basis auf ein freies Plus, dann auf Martin, Diana oder Lara. Alternativ wählst du „Türme“, ein Geschütz und den Bauplatz im Feld oder über seine Nummer. Die gestrichelte Linie zeigt die Reichweite. Martin bremst, Diana feuert schnell und Lara trifft Gruppen. Mit „+ Platz“ kaufst du nacheinander die drei weiteren Plätze. Das Geschütz kostet extra.</p><p><strong>Eigene Türme.</strong> Tippe den Turm an, um ihn bis Stufe 3 zu verstärken, zu modernisieren, zu ersetzen oder zu verkaufen. Beim Wechsel startet die neue Besatzung auf Stufe 1. Der halbe Turmwert wird abgerundet und direkt angerechnet. Zum Verkauf wählst du den Turm und bestätigst den Erlös. Die Schlacht läuft weiter.</p><p><strong>Training:</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Mit Pfeiltasten und Enter wählst du Befehle und Bauplätze. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Türme öffnen</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Auswahl abbrechen, zurück oder pausieren</dd></div></dl></div></details>
       </div>
     </section>
 
@@ -1601,12 +1278,17 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       return true;
     }
 
+
+    turretBuildCost(kind,side=0) {
+      return Math.round(C.turrets[kind].cost * ERAS[this.sides[side].era].price);
+    }
+
     turretInfo(slot, side = 0, kind = 1) {
       if (!validSide(side) || !validSlot(slot) || !validKind(kind) || !C.turrets[kind]) return { name: 'Unbekannt', cost: 0, era: 0, installedEra: null, installedKind: null, kind, mode: 'build', refund: 0, grossCost: 0, available: false, reason: 'Ungültiger Turm.' };
       const s = this.sides[side], installed = s.turrets[slot], spec = AT.TOWERS[s.era][kind];
       const reinforce = installed && installed.kind === kind && installed.era === s.era;
       const level = reinforce ? Math.min(3,installed.level+1) : 1;
-      const grossCost = Math.round(spec.cost * ERAS[s.era].price * (reinforce ? level*.27 : 1));
+      const grossCost = reinforce ? Math.round(spec.cost * ERAS[s.era].price * (level * .27)) : this.turretBuildCost(kind,side);
       const refund = installed && !reinforce ? Math.floor(installed.value * C.turretRefund) : 0;
       const mode = !installed ? 'build' : reinforce ? 'reinforce' : installed.kind === kind ? 'upgrade' : 'replace';
       const cost = Math.max(0, grossCost - refund);
@@ -2282,6 +1964,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       this.clock = 0; this.endAge = 0; this.endKey = null; this.lastEngine = null;
       this.effects = []; this.hits = new Map(); this.knownUnits = new Map();
       this.selectedTurret = null;
+      this.placement=null;this.hoverKind=null;this.noTowers=false;
       this.reaction = null; this.reactionClock = 0; this.reactionCount = 0;
       this.lastReactionAt = -20; this.reactionSeen = new Set(); this.bubbleRect = null;
       this.mode = 'menu'; this.reduced = false; this.paused = false;
@@ -2388,7 +2071,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
       if (player !== null) return player + this.camera.span * 0.18;
       if (enemy !== null && enemy < 1050) return enemy - this.camera.span * 0.15;
-      return 100 + this.camera.span * 0.37;
+      return this.camera.span / 2;
     }
 
     setView(mode, engine) {
@@ -2584,7 +2267,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (ended && reveal > 0) { c.save(); c.globalAlpha = reveal; this._ending(c, state); c.restore(); }
       if (finishing && state.sides.some(s => !s.hp)) this._finishing(c, state);
       if (!ended && !this.reduced) this._weather(c,state.sides[0].era);
-      if (!ended && this.mode !== 'menu') { this._selectionLabel(c, state); this._speech(c, state); }
+      if (!ended && this.mode !== 'menu') {
+        if(!ui?.toastVisible||this.width>950&&this.height>=650)this._speech(c,state);
+        else this.bubbleRect=null;
+        this._buildMarkers(c,state);
+      }
       if (!ended && !this.reduced) {
         const flare = this.effects.find(fx=>fx.type==='evolve' && fx.age<1.25);
         if (flare) {
@@ -3044,8 +2731,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         else {
           line(c, [[-18, 18], [-18, 0]], '#637570', 4); line(c, [[18, 18], [18, 0]], '#637570', 4);
           round(c, -27, -6, 54, 15, 4, '#496d67', '#e6ddac', 2);
-          oval(c, 0, -10, 17, 17, '#2a5f59', '#b8edcd', 2);
-          text(c, '+', 0, -9, 24, '#e9f4d5');
+          if(!this.noTowers){
+            oval(c,0,-10,19,19,'#225d52','#fff1b4',2.5);
+            text(c,(slot+1)+'+',0,-9,16,'#fff8d7');
+          }
         }
         if (!side && this.selectedTurret === slot && !quiet) {
           const pulse = this.reduced ? 1 : 0.88 + Math.sin(this.clock * 4.2) * 0.12;
@@ -3084,7 +2773,38 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       c.restore();
     }
 
+    // Price and number follow the same CSS-pixel positions as hitTestTurret.
+    _buildMarkers(c,engine){
+      const state=engine.sides[0],guide=this.placement;
+      if(!guide||engine.phase!=='playing')return;
+      c.save();
+      for(let i=0;i<state.turretSlots;i++){
+        const t=state.turrets[i];
+        if(!!t!==!!guide.sell)continue;
+        const p=this._towerGeometry(i),x=p.sx,y=p.sy-7*p.scale;
+        if(x<0||x>this.width||y<0||y>this.height)continue;
+        const reward=t?Math.floor(t.value*AT.BALANCE.turretRefund):0;
+        const paid=guide.sell||state.gold>=guide.cost;
+        const tint=guide.sell?'#7b3827':paid?'#165845':'#67432b';
+        const radius=Math.min(21,Math.max(11,p.scale*24));
+        oval(c,x,y,radius,radius,tint,paid?'#fff2b6':'#ffbb8a',2.5);
+        text(c,guide.sell?String(i+1):(i+1)+'+',x,y,Math.min(16,radius*.93),'#fff7cf');
+        if(state.turretSlots===1||p.scale>1.25){
+          const label=guide.sell?'+'+reward+' G':paid?'Bauen · '+guide.cost+' G':Math.ceil(guide.cost-state.gold)+' G fehlen';
+          c.font='bold 13px system-ui';const w=c.measureText(label).width+20;
+          const left=clamp(x-w/2,4,this.width-w-4);
+          round(c,left,y-radius-31,w,26,12,tint,'#ffdf9a',1.5);
+          text(c,label,left+w/2,y-radius-18,13,'#fff8cc');
+        }
+      }
+      c.restore();
+    }
     _selectedRange(engine) {
+      const preview=this.placement?.kind??this.hoverKind;
+      if(preview!=null){
+        const radius=AT.TOWERS[engine.sides[0].era][preview].range;
+        return {preview:true,radius,from:0,to:Math.min(WORLD,100+radius)};
+      }
       const slot = this.selectedTurret, state = engine.sides && engine.sides[0];
       if (slot === null || !state || slot >= finite(state.turretSlots, 1)) return null;
       const installed = state.turrets && state.turrets[slot];
@@ -3097,34 +2817,21 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
 
     _range(c, engine) {
       const selected = this._selectedRange(engine);
-      if (!selected || !selected.installed || !selected.radius) return;
+      if (!selected || !selected.radius) return;
       const start = selected.from, end = selected.to;
       c.save();
       oval(c, 100, 4, selected.radius, 24, 'rgba(114,242,197,.12)', 'rgba(177,255,216,.55)', 2 / this.scene.scale);
+      if(selected.preview)c.setLineDash([8/this.scene.scale,5/this.scene.scale]);
       line(c, [[start, 14], [end, 14]], '#9ceac7', 3 / this.scene.scale);
       c.setLineDash([5 / this.scene.scale, 5 / this.scene.scale]);
       line(c, [[end, -128], [end, 19]], 'rgba(224,255,223,.75)', 1.4 / this.scene.scale);
       c.setLineDash([]); oval(c, end, 14, 5 / this.scene.scale, 5 / this.scene.scale, '#c9ffe1', INK, 1 / this.scene.scale);
       c.restore();
     }
-
-    _selectionLabel(c, engine) {
-      const selected = this._selectedRange(engine);
-      if (!selected) return;
-      const p = this._towerGeometry(selected.slot);
-      if (p.sx < -30 || p.sx > this.width + 30) return;
-      const label = selected.installed ? ['Martin', 'Diana', 'Lara'][selected.kind] + ' · Reichweite' : 'Bauplatz ' + (selected.slot + 1) + ' · frei';
-      c.save(); c.font = '700 14px system-ui, sans-serif';
-      const width = Math.min(this.width - 16, c.measureText(label).width + 22), height = 28;
-      const x = 8, y = Math.min(this.height - height - 5, this.scene.ground + 17);
-      round(c, x, y, width, height, 8, '#254e48', '#a2e8c5', 1.2);
-      text(c, label, x + width / 2, y + height / 2, 14, '#effbdc', 'center', 700); c.restore();
-    }
-
     _speech(c, engine) {
       this.bubbleRect = null;
       const r = this.reaction;
-      if (!r || this.selectedTurret !== null) return;
+      if (!r || this.selectedTurret !== null || this.placement) return;
       const p = this._actorPoint(r.actor, engine);
       if (!p) return;
       const age = this.reactionClock - r.started;
@@ -5075,9 +4782,9 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     let images;
     try{images=await AT.loadAssets();}catch{show('toast',true);text('toast','Die Originalgesichter konnten nicht geladen werden. Bitte die Seite neu laden.');return;}
     const canvas=$('battlefield'),minimap=$('minimap');
-    const compactCommands=g.matchMedia?.('(max-width: 760px)');
+    const smallerField=g.matchMedia('(max-width: 950px), (max-height: 520px)');
     const settings=read('ageOfTed.sound.v1',{})||{};
-    const A={engine:new AT.Engine(freshSeed()),renderer:new AT.Renderer(canvas,images,minimap),audio:new AT.Audio(),mode:'menu',overlay:null,helpReturn:null,paused:false,turretKind:1,armoryTab:'turrets',armorySlot:0,commandTab:'units',feedback:AT.CLASSES.map(()=>0),needsResize:false,lastTime:0,hudElapsed:0,bannerTime:0,toastTime:0,best:validBest(read('ageOfTed.best.v1',null)),volumes:{music:volume(settings.music,.34),sfx:volume(settings.sfx,.75)},result:null,resultSaved:false,finishLeft:0,musicImportBusy:false,musicCacheNote:'',musicIntent:0,pointers:new Map(),focusOrigin:null,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
+    const A={engine:new AT.Engine(freshSeed()),renderer:new AT.Renderer(canvas,images,minimap),audio:new AT.Audio(),mode:'menu',overlay:null,paused:false,feedback:AT.CLASSES.map(()=>0),needsResize:false,lastTime:0,hudElapsed:0,bannerTime:0,toastTime:0,best:validBest(read('ageOfTed.best.v1',null)),volumes:{music:volume(settings.music,.34),sfx:volume(settings.sfx,.75)},result:null,resultSaved:false,finishLeft:0,musicImportBusy:false,musicCacheNote:'',musicIntent:0,pointers:new Map(),focusOrigin:null,reducedMotion:!!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches};
     g.ageOfTed=A;
     const progressKey='ageOfTed.progress.v1';
     const progress=read(progressKey,{})||{};
@@ -5087,21 +4794,6 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     if(['easy','normal','hard'].includes(progress.difficulty))$('difficulty').value=progress.difficulty;
     function saveProgress(){
       A.progress.difficulty=$('difficulty').value; save(progressKey,A.progress);
-    }
-    const recruits=document.querySelector('.recruit-grid'), training=document.querySelector('.upgrade-grid');
-    for(const [k,unit] of AT.CLASSES.entries()){
-      const tile=document.createElement('button');
-      tile.type='button';tile.id='btn-unit-'+k;tile.className='unit-card';
-      tile.innerHTML='<span class="portrait-frame"><canvas aria-hidden="true" id="unit-face-'+k+'"></canvas></span>'+
-        '<span class="unit-copy"><span class="unit-person">'+unit.name+' <kbd>'+ (k+1) +'</kbd></span>'+
-        '<strong id="unit-title-'+k+'"></strong><span id="unit-role-'+k+'" class="unit-role">'+unit.role+'</span>'+
-        '<span class="unit-price"><svg aria-hidden="true"><use href="#i-coin"/></svg><b id="unit-cost-'+k+'"></b></span></span>';
-      recruits.append(tile);
-      const btn=document.createElement('button');btn.type='button';btn.id='btn-upgrade-'+k;btn.className='upgrade-card';
-      btn.innerHTML='<span class="upgrade-copy"><span class="upgrade-heading"><strong>'+unit.name+'</strong>'+
-        '<span id="upgrade-level-'+k+'" class="level-chip"></span></span><span class="card-note">'+unit.role+'</span>'+
-        '<b id="upgrade-cost-'+k+'" class="shop-cost"></b></span>';
-      training.append(btn);
     }
     function portrait(pic,kind,era,full=false){
       pic.width=full?200:140;pic.height=full?220:132;
@@ -5115,7 +4807,6 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function eraSkin(index){
       if($('app').dataset.century===String(index))return;
       $('app').dataset.century=index;
-      AT.CLASSES.forEach((_,k)=>portrait($('unit-face-'+k),k,index));
     }
     const books={campaign:'Kampagne',challenge:'Herausforderungen',lexicon:'Einheitenlexikon',research:'Forschung',survival:'Überleben'};
     const numerals=['I','II','III','IV','V','VI','VII'];
@@ -5182,7 +4873,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         detail.innerHTML=html+'<div class="tech"><strong>Training · zwei Stufen pro Klasse</strong><br>Jede Stufe gibt neuen Truppen 25 % mehr Leben und Schaden. Alle Verbesserungen gelten bis zum Ende des Gefechts.</div>';
       }
     }
-    Object.assign(A,{start,recruit,evolve,special,openArmory,selectArmoryTab,selectArmorySlot,selectTurretKind,buyTurret,buySlot,sellTurret,upgrade,openHelp,closeOverlay,pause:setPause,menu:goMenu,setView,zoom,previewSound,setMusicMode,importOriginalMusic,finish,selectCommandTab,openTurretKind,quickUpgrade});
+    Object.assign(A,{start,recruit,evolve,special,openHelp,closeOverlay,pause:setPause,menu:goMenu,setView,zoom,previewSound,setMusicMode,importOriginalMusic,finish});
     A.audio.setMuted(settings.muted===true);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);
     // Keep the user's soundtrack choice. The era score is the first-run default.
     A.audio.setMusicMode?.(['original','own','off'].includes(settings.mode)?settings.mode:'own');
@@ -5191,14 +4882,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function freshSeed(){try{const a=new Uint32Array(1);g.crypto.getRandomValues(a);return a[0]||1;}catch{return(Date.now()^Math.floor(Math.random()*0xffffffff))>>>0||1;}}
     function running(){return A.mode==='play'&&A.engine.phase==='playing'&&!A.paused&&A.overlay!=='help'&&!document.hidden;}
     function active(){return running()&&!A.overlay;}
-    function categoryActive(tab){return active()&&(!compactCommands?.matches||A.commandTab===tab);}
-    function armoryActive(){return A.mode==='play'&&A.engine.phase==='playing'&&A.overlay==='armory'&&!A.paused&&!document.hidden;}
-    function turretsActive(slot){return armoryActive()&&A.armoryTab==='turrets'&&(slot===undefined||slot===A.armorySlot);}
-    function trainingActive(){return armoryActive()&&A.armoryTab==='training';}
     function sound(event){A.audio.event(event);}
-    function closePanels(){for(const id of ['menu','help','armory','pause','results','atlas'])show(id,false);}
+    function closePanels(){for(const id of ['menu','help','pause','results','atlas'])show(id,false);}
     function focusPanel(id){const n=$(id);if(!n)return;n.focus({preventScroll:true});n.scrollTop=0;const inner=n.querySelector('[data-dialog-scroll]');if(inner)inner.scrollTop=0;}
-    function returnFocus(){if(A.paused)$('btn-resume')?.focus({preventScroll:true});else if(A.mode==='menu')$('btn-start')?.focus({preventScroll:true});else if(A.mode==='result')$('btn-again')?.focus({preventScroll:true});else if(A.overlay==='armory')$('btn-armory-close')?.focus({preventScroll:true});else $('btn-pause')?.focus({preventScroll:true});}
+    function returnFocus(){if(A.paused)$('btn-resume')?.focus({preventScroll:true});else if(A.mode==='menu')$('btn-start')?.focus({preventScroll:true});else if(A.mode==='result')$('btn-again')?.focus({preventScroll:true});else $('btn-pause')?.focus({preventScroll:true});}
     function notify(message,duration=2.6){text('toast',message);show('toast',true);A.toastTime=duration;}
     function syncPause(){const paused=A.mode==='menu'||A.paused||A.overlay==='help'||document.hidden;document.body.dataset.paused=String(paused);A.audio.setPaused(paused);}
     function clearPointers(){for(const id of A.pointers.keys()){try{canvas.releasePointerCapture(id);}catch{}}A.pointers.clear();}
@@ -5208,80 +4895,330 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const nextSeed=Number.isInteger(chosenSeed)?chosenSeed:A.mode==='menu'?A.engine.seed:freshSeed();
       A.audio.unlock();A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.engine=new AT.Engine(nextSeed,{...config,difficulty});
       const first=A.engine.sides[0].era;
-      A.chronicle=['00:00 · '+(A.engine.mission?.title||'Einzelgefecht')+' · '+AT.ERAS[first].name];A.mode='play';A.overlay=null;A.helpReturn=null;A.paused=false;A.turretKind=1;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback.fill(0);A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
-      A.renderer.reset();A.autoView=true;A.renderer.setView(A.renderer.width>=1100?'overview':'front',A.engine);A.engine.start();A.audio.setPaused(false);A.audio.startMusic(first);drainEvents();syncHUD();syncPause();if(!A.engine.mission)notify(A.engine.tactic.name+' · Trupps antippen oder 1–7 drücken',2.8);$('btn-unit-0')?.focus({preventScroll:true});
+      A.chronicle=['00:00 · '+(A.engine.mission?.title||'Einzelgefecht')+' · '+AT.ERAS[first].name];A.mode='play';A.overlay=null;A.paused=false;resetOrders();A.builtOnce=false;A.feedback.fill(0);A.result=null;A.resultSaved=false;A.finishLeft=0;show('btn-skip-finish',false);A.lastTime=performance.now();A.hudElapsed=0;A.bannerTime=0;A.toastTime=0;clearPointers();closePanels();show('era-banner',false);show('toast',false);
+      A.renderer.reset();A.autoView=true;A.renderer.setView(A.renderer.width>=1100?'overview':'front',A.engine);A.engine.start();A.audio.setPaused(false);A.audio.startMusic(first);drainEvents();syncHUD();syncPause();if(!A.engine.mission)notify('Trupps · 1–7 oder Plus am Lager zum Bauen',2.8);canvas.focus({preventScroll:true});
     }
     function reject(info){notify(info?.reason||'Dafür fehlt noch Nachschub.');sound({type:'error'});syncHUD();}
     function recruit(kind){if(!active())return false;const info=A.engine.unitInfo(kind);if(!A.engine.recruit(kind)){reject(info);return false;}A.feedback[kind]=.34;sound({type:'purchase',side:0,kind,era:A.engine.sides[0].era,x:AT.WORLD.spawnX[0]});drainEvents();syncHUD();return true;}
     function evolve(){if(!active())return false;const info=A.engine.evolutionInfo();if(!A.engine.evolve()){reject(info);return false;}drainEvents();syncHUD();return true;}
     function special(){if(!active())return false;const info=A.engine.specialInfo();if(!A.engine.special()){reject(info);return false;}drainEvents();syncHUD();return true;}
-    function openArmory(slot){
-      if(!active())return false;
-      if(Number.isInteger(slot)&&slot>=0&&slot<4)A.armorySlot=slot;
-      const installed=A.engine.sides[0].turrets[A.armorySlot];if(installed)A.turretKind=installed.kind;
-      A.focusOrigin=document.activeElement;A.returnTab=A.commandTab;A.returnCamera=A.renderer.getCamera();A.overlay='armory';A.armoryTab='turrets';A.commandTab='turrets';show('armory',true);clearPointers();A.renderer.setView('player',A.engine);A.renderer.selectTurret?.(A.armorySlot,A.engine);syncPause();syncHUD();sound({type:'click'});focusPanel('armory');return true;
+    // @AT:FIELD-ORDERS — navigation never enters the modal pause/help state.
+    const deck=document.querySelector('.command-deck'), board=deck.querySelector('.orders');
+    const towerArt=['stone','sling','cat'];
+    const person=k=>AT.CLASSES[k].name;
+    const refundFor=t=>Math.floor(t.value*AT.BALANCE.turretRefund);
+    const shortfall=cost=>Math.max(0,Math.ceil(cost-A.engine.sides[0].gold));
+    const price=cost=>cost+' G';
+    const reasonFor=info=>info.reason==='Nicht genug Gold.'?shortfall(info.cost)+' G fehlen':info.reason;
+    const backKey=()=>({id:'cmd-back',icon:'back',label:'Zurück',tip:'Zurück · Esc',run:backOrder});
+    const art=name=>'<svg aria-hidden="true"><use href="#art-'+name+'"/></svg>';
+    const panels={home:'Befehle',units:'Trupps',towers:'Türme',training:'Training',base:'Basisausbau',sell:'Verkauf',sale:'Turm verkaufen',inspect:'Turm',replace:'Turm ersetzen',upgrade:'Modernisieren'};
+    const initialOrder=()=>({page:'home',slot:null,kind:null});
+    A.order=initialOrder();
+    let held=null, inspected=null, hover=null, pointing=null, lastPress=null, tipTimeout;
+    function clearHold(){clearTimeout(held);held=null;}
+    function resetOrders(){
+      clearHold();hover=null;pointing=null;
+      A.order=initialOrder();
+      A.renderer.selectTurret(null,A.engine);A.renderer.hoverKind=null;
+      A.renderer.placement=null;
+      if(A.returnCamera&&A.renderer.getCamera().mode==='player'){
+        if(A.returnCamera.mode==='manual'){
+          A.renderer.camera={...A.returnCamera};A.renderer._clampCamera();
+        }else A.renderer.setView(A.returnCamera.mode,A.engine);
+      }
+      A.returnCamera=null;
     }
-    // @AT:CLASSIC-COMMANDS — all four groups on desktop; one selected group on phones.
-    function selectCommandTab(tab,focus=false){
-      if(!running()||!['units','turrets','specials','upgrades'].includes(tab))return false;
-      if(A.overlay==='armory')closeOverlay();
-      if(A.overlay)return false;
-      A.commandTab=tab;clearPointers();A.needsResize=true;syncHUD();sound({type:'click'});
-      if(focus)$('command-tab-'+tab)?.focus({preventScroll:true});return true;
+    function showTargets(selling,slot){
+      const r=A.renderer,s=A.engine.sides[0];
+      const eligible=(t,i)=>i<s.turretSlots&&(slot===null?!!t===selling:slot===i);
+      const visible=s.turrets.some((t,i)=>{
+        if(!eligible(t,i))return false;
+        const p=r._towerGeometry(i);
+        return p.sx>=18&&p.sx<=r.width-18&&p.sy>=20&&p.sy<r.height;
+      });
+      if((visible&&r.getCamera().mode!=='front')||!s.turrets.some(eligible))return;
+      A.returnCamera??=r.getCamera();
+      r.setView('player',A.engine);
     }
-    function openTurretKind(kind){
-      if(!Number.isInteger(kind)||kind<0||kind>2||!categoryActive('turrets'))return false;
-      if(!openArmory(A.armorySlot))return false;
-      selectTurretKind(kind);return true;
+    function navigate(page,slot=null,kind=null,focusId){
+      if(!active())return;
+      const p=A.engine.sides[0], old=A.order;
+      if(A.engine.mission?.noTowers&&['sell','towers'].includes(page))return reject({reason:'Ohne Mauer · Keine Türme erlaubt.'});
+      const keyboard=deck.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
+      if(page==='home'||page==='units'||page==='towers'&&kind===null&&slot===null)resetOrders();
+      if(!A.builtOnce&&page==='towers'){A.toastTime=0;show('toast',false);}
+      clearPointers();clearHold();hover=null;
+      A.order={page,slot,kind,era:p.era,tower:p.turrets[slot],from:old.page};
+      if(page==='sell'||page==='towers'&&(kind!==null||slot!==null))showTargets(page==='sell',slot);
+      A.renderer.selectTurret(slot,A.engine);A.renderer.hoverKind=null;
+      sound({type:'click'});syncHUD();
+      if(keyboard||focusId){
+        const focus=$(focusId)||(kind!==null&&page==='towers'?$('order-targets').querySelector('.vacant'):null)||
+          (['sale','replace','upgrade'].includes(page)?$('cmd-back'):null)||board.querySelector('#order-options button');
+        focus?.focus({preventScroll:true});
+      }
     }
-    function quickUpgrade(kind){
-      if(!categoryActive('upgrades')||!Number.isInteger(kind)||!AT.CLASSES[kind])return false;
-      const info=A.engine.upgradeInfo(kind);if(!A.engine.upgrade(kind)){reject(info);return false;}
-      drainEvents();syncHUD();return true;
+    function backOrder(){
+      const {page,slot,kind,from}=A.order;
+      if(page==='towers'&&slot!==null&&A.engine.sides[0].turrets[slot])return navigate('inspect',slot);
+      if(page==='towers'&&kind!==null)return navigate('towers',null,null,'btn-tower-kind-'+kind);
+      if(page==='sale'&&from==='sell')return navigate('sell');
+      if(['sale','upgrade','replace'].includes(page))return navigate('inspect',slot);
+      if(page==='base')return navigate('training');
+      if(page==='training')return navigate('units');
+      navigate('home');
     }
-    function selectArmoryTab(tab,focus=false){
-      if(!armoryActive()||!['turrets','training'].includes(tab))return false;
-      A.armoryTab=tab;A.renderer.selectTurret?.(tab==='turrets'?A.armorySlot:null,A.engine);clearPointers();syncHUD();sound({type:'click'});A.needsResize=true;
-      const scroll=$('armory')?.querySelector('[data-dialog-scroll]');if(scroll)scroll.scrollTop=0;
-      if(focus)$('btn-armory-'+tab)?.focus({preventScroll:true});return true;
+    function purchaseDone(message){
+      drainEvents();navigate('home');notify(message,1.7);
     }
-    function selectArmorySlot(slot,focus=false){
-      if(!turretsActive()||!Number.isInteger(slot)||slot<0||slot>3)return false;
-      A.armorySlot=slot;A.renderer.selectTurret?.(slot<A.engine.sides[0].turretSlots?slot:null,A.engine);const installed=A.engine.sides[0].turrets[slot];if(installed)A.turretKind=installed.kind;
-      syncHUD();sound({type:'click'});A.needsResize=true;if(focus)$('armory-slot-'+slot)?.focus({preventScroll:true});return true;
+    function buyNext(expected,kind=null){
+      const e=A.engine,s=e.sides[0];
+      if(!active()||s.turretSlots!==expected)return;
+      const place=e.turretSlotInfo(expected);
+      if(!e.buyTurretSlot(expected))return reject(place);
+      drainEvents();
+      navigate('towers',expected);
+      notify('Platz '+(expected+1)+' frei · −'+price(place.cost)+(kind===null?'':' · '+person(kind)+' zum Bauen wählen'),2);
     }
-    function selectTurretKind(kind){if(!turretsActive()||!Number.isInteger(kind)||kind<0||kind>2)return;A.turretKind=kind;sound({type:'click'});syncHUD();}
-    function buyTurret(slot){if(!turretsActive(slot))return false;const info=A.engine.turretInfo(slot,0,A.turretKind);if(!A.engine.buyTurret(slot,0,A.turretKind)){reject(info);return false;}drainEvents();syncHUD();return true;}
-    function buySlot(slot){if(!turretsActive(slot))return false;const info=A.engine.turretSlotInfo(slot);if(!A.engine.buyTurretSlot(slot)){reject(info);return false;}A.renderer.selectTurret?.(slot,A.engine);sound({type:'click'});drainEvents();syncHUD();const next=$('btn-turret-'+slot);(next&&!next.disabled?next:$('armory-slot-'+slot))?.focus({preventScroll:true});return true;}
-    function sellTurret(slot){if(!turretsActive(slot))return false;if(!A.engine.sellTurret(slot))return false;drainEvents();syncHUD();const next=$('btn-turret-'+slot);(next&&!next.disabled?next:$('armory-slot-'+slot))?.focus({preventScroll:true});return true;}
-    function upgrade(kind){if(!trainingActive())return false;const info=A.engine.upgradeInfo(kind);if(!A.engine.upgrade(kind)){reject(info);return false;}drainEvents();syncHUD();return true;}
+    function purchaseTower(slot,kind,mode){
+      const e=A.engine,p=e.sides[0],o=A.order;
+      if(!active()||o.era!==p.era)return;
+      const info=e.turretInfo(slot,0,kind);
+      if(info.mode!==mode||mode!=='build'&&(o.slot!==slot||o.tower!==p.turrets[slot]))return navigate('home');
+      if(!e.buyTurret(slot,0,kind))return reject({reason:reasonFor(info)});
+      if(mode==='build')A.builtOnce=true;
+      const action={build:'gebaut',reinforce:'Stufe '+info.level,replace:'eingesetzt',upgrade:'modernisiert'}[mode];
+      const delta=info.grossCost-info.refund;
+      purchaseDone(person(kind)+' '+action+' · '+(delta<0?'+':'−')+price(Math.abs(delta)));
+    }
+    function sellSelected(){
+      const e=A.engine,o=A.order,t=e.sides[0].turrets[o.slot];
+      if(!active()||o.page!=='sale'||!t||t!==o.tower||o.era!==e.sides[0].era)return;
+      if(e.sellTurret(o.slot))purchaseDone(person(t.kind)+' verkauft · +'+price(refundFor(t)));
+    }
+    function selectPlace(slot){
+      const e=A.engine,p=e.sides[0],o=A.order,t=p.turrets[slot];
+      if(!active()||slot>=p.turretSlots||e.mission?.noTowers)return;
+      if(o.page==='sell'){
+        if(t)navigate('sale',slot);
+        return;
+      }
+      if(o.page==='towers'&&o.kind!==null){
+        if(!t)return purchaseTower(slot,o.kind,'build');
+        const info=e.turretInfo(slot,0,o.kind);
+        return navigate(info.mode==='reinforce'?'inspect':info.mode,slot,o.kind);
+      }
+      navigate(t?'inspect':'towers',slot);
+    }
+    function chooseTower(k){
+      const slot=A.order.slot;
+      if(slot===null)return navigate('towers',null,k);
+      const {mode}=A.engine.turretInfo(slot,0,k);
+      if(mode==='build')return purchaseTower(slot,k,mode);
+      navigate(mode==='reinforce'?'inspect':mode,slot,k);
+    }
+    function train(k){
+      if(!active()||A.order.page!=='training')return;
+      if(!A.engine.upgrade(k))return reject(A.engine.upgradeInfo(k));
+      drainEvents();syncHUD();notify(person(k)+' · Training '+A.engine.sides[0].upgrades[k]+'/2');
+    }
+    function invest(key){
+      if(!active()||A.order.page!=='base')return;
+      if(!A.engine.invest(key))return reject(A.engine.investmentInfo(key));
+      drainEvents();syncHUD();notify(A.engine.investmentInfo(key).name+' ausgebaut');
+    }
+    // Keep the same button throughout income ticks, including while a finger is down.
+    function paintGroup(id,items,cols){
+      const parent=$(id);
+      parent.hidden=!items.length;
+      parent.style.setProperty('--cols',cols||1);
+      const keys=items.map(item=>item.id).join(' ');
+      if(parent.dataset.keys!==keys){
+        parent.dataset.keys=keys;
+        parent.replaceChildren(...items.map(item=>{
+          if(item.detail){
+            const line=document.createElement('div');line.className='trade-detail';return line;
+          }
+          const b=document.createElement('button');b.type='button';b.id=item.id;
+          const pic=item.face!==undefined?'<canvas aria-hidden="true"></canvas>':item.icon?art(item.icon):'';
+          b.innerHTML=(pic?'<span class="socket">'+pic+'</span>':'')+'<span class="key-label"></span><b></b>'+(item.badge?'<em></em>':'');
+          return b;
+        }));
+      }
+      items.forEach((item,i)=>{
+        const b=parent.children[i];
+        if(item.detail){if(b.textContent!==item.detail)b.textContent=item.detail;return;}
+        const label=b.querySelector('.key-label'),cost=b.querySelector('b'),pic=b.querySelector('canvas');
+        if(pic&&pic.dataset.era!==String(A.engine.sides[0].era)){
+          portrait(pic,item.face,A.engine.sides[0].era);pic.dataset.era=A.engine.sides[0].era;
+        }
+        if(label.textContent!==item.label)label.textContent=item.label;
+        if(cost.textContent!==(item.cost||''))cost.textContent=item.cost||'';
+        cost.hidden=!item.cost;
+        if(item.badge){const badge=b.querySelector('em');if(badge.textContent!==item.badge)badge.textContent=item.badge;}
+        b.className=(id==='order-targets'?'target':item.icon||pic?'order-key':'trade')+' '+(item.style||'');
+        b.setAttribute('aria-disabled',String(!!item.block));
+        if(item.pressed!==undefined)b.setAttribute('aria-pressed',String(item.pressed));
+        b.dataset.tip=[item.tip,item.block].filter(Boolean).join('\n');
+        b.setAttribute('aria-label',[item.label,item.cost,item.tip,item.block].filter(Boolean).join('. '));
+        b.orderAction=item;
+      });
+    }
+    function showTip(){
+      const tip=hover?.isConnected&&deck.contains(hover)?hover.dataset.tip:'';
+      text('order-tip',tip);show('order-tip',!!tip);
+    }
+    function syncCommands(e,p){
+      const o=A.order,{page,slot,kind}=o,t=p.turrets[slot],era=AT.ERAS[p.era];
+      const evo=e.evolutionInfo(),sp=e.specialInfo(),next=p.turretSlots,full=next===4;
+      const place=full?null:e.turretSlotInfo(next);
+      const ban=e.mission?.noTowers?'Ohne Mauer · Keine Türme erlaubt.':'';
+      const items=[],targets=[];
+      let name=panels[page],side=era.name,note='',cols=4,placement=null;
+      board.dataset.page=page;
+      const nextKey={
+        id:'btn-slot',icon:'plus',label:'+ Platz',cost:ban?'Gesperrt':full?'4/4':price(place.cost),
+        tip:full?'Alle vier Plätze sind offen.':'Platz '+(next+1)+' freischalten · Geschütz separat kaufen',
+        block:ban||(full?'Kein weiterer Platz.':reasonFor(place)),run:()=>buyNext(next,kind)
+      };
+      if(page==='home'){
+        cols=5;
+        items.push(
+          {id:'btn-troops',label:'Trupps',icon:'crew',tip:'Einheiten bestellen · 1–7\nTraining und Basisausbau',run:()=>navigate('units')},
+          {id:'btn-defense',label:'Türme',icon:'castle',cost:ban?'Gesperrt':'',block:ban,tip:'Geschütz wählen und an der Basis bauen · D',run:()=>navigate('towers')},
+          {id:'btn-sale',label:'Verkauf',icon:'sell',tip:'Turm wählen und Rückgabe prüfen',block:ban||(!p.turrets.some(Boolean)?'Kein Turm vorhanden.':''),run:()=>navigate('sell')},
+          nextKey,
+          {id:'btn-evolve',label:'Epoche',icon:'star',cost:e.mission?.noEvolution?'Gesperrt':evo.maxEra?'Erreicht':evo.available?evo.cost+' EP':integer(p.xp)+'/'+evo.cost+' EP',
+           tip:evo.maxEra?'Zukunft erreicht':evo.name+' · '+(evo.remaining?evo.remaining+' EP fehlen':'Bereit')+' · E'+(sp.remainingEvolutionXp?'\nNach dem Spezial fehlen '+sp.remainingEvolutionXp+' EP.':''),block:evo.reason,run:evolve}
+        );
+        if(ban)note=ban;
+      }else if(page==='units'||page==='training'){
+        const training=page==='training';
+        AT.CLASSES.forEach((cls,k)=>{
+          const info=training?e.upgradeInfo(k):e.unitInfo(k);
+          const max=training&&info.level===info.maxLevel;
+          const tip=training?info.description:info.name+' · '+info.role+' · '+info.training.toFixed(1)+' s\n'+info.hp+' LP · '+info.damage+' Schaden · Reichweite '+info.range+'\n'+cls.description;
+          items.push({id:(training?'btn-upgrade-':'btn-unit-')+k,face:k,badge:training?info.level+'/2':String(k+1),
+            label:cls.name,cost:max?'Max.':price(info.cost),tip,block:reasonFor(info),style:!training&&A.feedback[k]>0?'is-purchased':'',
+            run:()=>training?train(k):recruit(k)});
+        });
+        items.push(backKey());
+        note=training?'Neue Trupps · +25 % Leben und Schaden je Stufe':p.queue.length===3?'Ausbildung voll · 3/3':e._count(0)+p.queue.length>=AT.BALANCE.maxUnits?'Armee voll · 14/14':'';
+      }else if(page==='base'){
+        cols=2;
+        for(const key of ['logistics','studies']){
+          const info=e.investmentInfo(key);
+          items.push({id:'invest-'+key,label:info.name+' '+info.level+'/2',cost:info.level===2?'Maximum':e.mission?.budget?'Gesperrt':price(info.cost),tip:info.description,block:reasonFor(info),run:()=>invest(key)});
+        }
+        note=e.mission?.budget?'Kein Nachschub im Budgetgefecht.':'Küche · mehr Gold, kürzere Ausbildung. Studien · mehr EP.';
+      }else if(page==='towers'||page==='sell'){
+        const selling=page==='sell',free=p.turrets.slice(0,next).filter(x=>!x).length;
+        if(!selling){
+          if(slot!==null)name='Platz '+(slot+1)+(t?' · Wechsel':' · Bauen');
+          side=slot!==null?(t?person(t.kind)+' · St. '+t.level:'Frei'):free+' frei';
+          for(let k=0;k<3;k++){
+            const info=e.turretInfo(slot??0,0,k),fresh=e.turretBuildCost(k);
+            const cost=t?info.grossCost-info.refund:fresh;
+            const tip=era.turretNames[k]+' · '+AT.TOWERS[p.era][k].role+'\n'+info.description;
+            items.push({id:'btn-tower-kind-'+k,label:person(k),icon:towerArt[k],cost:t&&info.mode==='reinforce'?'Aktuell':cost<0?'+'+price(-cost):price(cost),
+              tip,pressed:k===kind,block:slot!==null&&!t?reasonFor(info):'',style:shortfall(cost)?'short':'',run:()=>chooseTower(k)});
+          }
+          items.push(backKey());
+          if(kind!==null){
+            const cost=e.turretBuildCost(kind),d=AT.TOWERS[p.era][kind];
+            placement={kind,cost,range:d.range};
+            note=!free?'Platz kaufen oder Turm wechseln':shortfall(cost)?shortfall(cost)+' G fehlen für den Neubau':'Freien Platz antippen · '+price(cost);
+            if(!smallerField.matches){
+              const stats=Math.round(d.damage*era.power)+' Schaden alle '+d.period.toFixed(2).replace('.',',')+' s';
+              note=era.turretNames[kind]+' · Reichweite '+d.range+'\n'+(free&&!shortfall(cost)?stats+' · Platz wählen':note);
+            }
+          }else if(slot!==null){
+            note=t?'Andere Besatzung wählen · Nettopreise':'Geschütz antippen, um hier zu bauen';
+          }else note=free?'Erst Geschütz oder Platz wählen':'Platz kaufen oder bestehenden Turm wählen';
+        }else{
+          placement={sell:true};side='Turm wählen';
+          cols=2;
+        }
+        if(slot===null){
+          for(let i=0;i<next;i++){
+            const here=p.turrets[i];
+            if(selling&&!here)continue;
+            const action={id:'target-'+i,label:(i+1)+' · '+(here?person(here.kind):'Frei'),style:here?'':'vacant',
+              cost:here?(selling?'+'+price(refundFor(here)):'Stufe '+here.level):kind===null?'+':price(placement.cost),
+              tip:'Platz '+(i+1)+(here?' · '+AT.ERAS[here.era].turretNames[here.kind]:kind===null?' auswählen':' · '+era.turretNames[kind]+' bauen'),
+              block:!here&&placement&&shortfall(placement.cost)?shortfall(placement.cost)+' G fehlen':'',
+               run:()=>selectPlace(i)};
+            (selling?items:targets).push(action);
+          }
+          if(selling)items.push({id:'cmd-back',label:'Zurück',run:backOrder});
+          else if(!full)targets.push({...nextKey,icon:null,label:'+ Platz '+(next+1)});
+        }
+      }else if(t){
+        const current=person(t.kind)+' · St. '+t.level,refund=refundFor(t);
+        side='Platz '+(slot+1);cols=2;
+        const cancel={id:'cmd-back',label:'Zurück',run:backOrder};
+        if(page==='inspect'){
+          const info=e.turretInfo(slot,0,t.kind),modern=info.mode==='upgrade';
+          name=current;
+          items.push({id:'btn-strengthen',label:modern?'Modernisieren':t.level===3?'Maximum':'Stufe '+info.level,
+            cost:modern?price(info.cost):t.level===3?'Stufe 3':price(info.cost),block:reasonFor(info),style:'primary',
+            tip:info.name+' · '+info.damage+' Schaden · '+info.period.toFixed(2)+' s',
+            run:()=>modern?navigate('upgrade',slot,t.kind):purchaseTower(slot,t.kind,'reinforce')},
+            {id:'btn-change',label:'Ersetzen',tip:'Besatzung wechseln',run:()=>navigate('towers',slot)},
+            {id:'btn-sell',label:'Verkaufen',cost:'+'+price(refund),run:()=>navigate('sale',slot)},cancel);
+          note=AT.ERAS[t.era].name+' · '+t.damage+' Schaden · Reichweite '+AT.TOWERS[t.era][t.kind].range;
+        }else if(page==='sale'){
+          items.push({id:'sale-summary',detail:current+' · '+AT.ERAS[t.era].name+'\nPlatz '+(slot+1)+' bleibt frei.'},
+            {id:'confirm-sale',label:'Verkaufen',cost:'+'+price(refund),style:'danger',run:sellSelected},cancel);
+        }else{
+          const info=e.turretInfo(slot,0,kind),net=info.grossCost-info.refund;
+          items.push({id:'swap-summary',detail:current+' → '+person(kind)+' · St. 1\n'+info.name+' · '+price(info.grossCost)+'\nRückgabe für '+person(t.kind)+' · −'+price(info.refund)},
+            {id:'confirm-swap',label:page==='upgrade'?'Modernisieren':'Ersetzen',cost:net<0?'+'+price(-net):price(net),block:reasonFor(info),style:'primary',run:()=>purchaseTower(slot,kind,page)},cancel);
+          note=reasonFor(info);
+        }
+      }
+      A.renderer.placement=placement;
+      const extra={units:'Ausbau ›',training:'Basis ›',base:'‹ Training'}[page];
+      show('btn-workshop',!!extra);text('btn-workshop',extra);
+      show('order-era',!extra);text('order-era',side);text('order-title',name);
+      paintGroup('order-options',items,cols);paintGroup('order-targets',targets,targets.length);
+      text('order-note',note);show('order-note',!!note);
+      const special=$('btn-special');
+      text('special-name',smallerField.matches?'Spezial':sp.name);
+      text('special-countdown',sp.cooldown>0?Math.ceil(sp.cooldown)+' s':p.xp<sp.cost?Math.ceil(sp.cost-p.xp)+' EP fehlen':sp.available?sp.cost+' EP':'Kein Ziel');
+      special.dataset.tip=sp.name+' · '+sp.cost+' EP · S\n'+sp.description+(sp.remainingEvolutionXp?'\nDanach fehlen '+sp.remainingEvolutionXp+' EP bis '+evo.name+'.':'');
+      special.setAttribute('aria-label',special.dataset.tip+' '+sp.reason);
+      special.classList.toggle('is-ready',sp.available);special.disabled=!active()||!sp.available;
+      showTip();
+    }
     function previewSound(){
       if(A.mode!=='play'||!A.paused||A.overlay==='help'||document.hidden)return false;
       const engine=A.engine;A.audio.unlock().then(()=>{if(A.engine===engine&&A.mode==='play'&&A.paused&&A.overlay!=='help'&&!document.hidden)A.audio.preview?.(engine.sides[0].era);});return true;
     }
     function openHelp(){
-      if(A.overlay==='help'||!['menu','play'].includes(A.mode))return;A.focusOrigin=document.activeElement;A.helpReturn=A.overlay==='armory'?'armory':null;if(A.helpReturn)show('armory',false);A.overlay='help';show('pause',false);show('help',true);clearPointers();syncPause();syncHUD();sound({type:'click'});focusPanel('help');
+      if(A.overlay==='help'||!['menu','play'].includes(A.mode))return;
+      resetOrders();A.focusOrigin=document.activeElement;A.overlay='help';
+      show('pause',false);show('help',true);clearPointers();syncPause();syncHUD();sound({type:'click'});focusPanel('help');
     }
     function closeOverlay(){
-      if(!A.overlay)return;const old=A.overlay;show(old,false);if(old==='armory'){
-        A.renderer.selectTurret?.(null,A.engine);A.commandTab=A.returnTab||'units';
-        if(A.returnCamera&&A.renderer.getCamera().mode==='player'){
-          if(A.returnCamera.mode==='manual')A.renderer.camera={...A.returnCamera};
-          else A.renderer.setView(A.returnCamera.mode,A.engine);
-        }
-        A.returnCamera=null;
-      }A.overlay=old==='help'?A.helpReturn:null;A.helpReturn=null;if(A.overlay)show(A.overlay,true);show('pause',A.paused&&A.mode==='play');syncPause();syncHUD();sound({type:'click'});const origin=A.focusOrigin;A.focusOrigin=null;if(A.paused)returnFocus();else if(origin&&!origin.disabled&&origin.getClientRects().length)origin.focus({preventScroll:true});else returnFocus();
+      if(!A.overlay)return;
+      show(A.overlay,false);A.overlay=null;
+      show('pause',A.paused&&A.mode==='play');syncPause();syncHUD();sound({type:'click'});
+      const origin=A.focusOrigin;A.focusOrigin=null;
+      if(!A.paused&&origin&&!origin.disabled&&origin.getClientRects().length)origin.focus({preventScroll:true});
+      else returnFocus();
     }
     function setPause(value){
-      if(A.mode!=='play'||A.engine.phase!=='playing')return;A.paused=!!value;if(!A.paused)A.audio.unlock();clearPointers();show('pause',A.paused&&A.overlay!=='help');A.lastTime=performance.now();syncPause();syncHUD();sound({type:A.paused?'pause':'resume'});if(A.overlay!=='help'){if(A.paused)focusPanel('pause');else if(A.overlay==='armory')focusPanel('armory');else returnFocus();}
+      if(A.mode!=='play'||A.engine.phase!=='playing')return;if(value)resetOrders();A.paused=!!value;if(!A.paused)A.audio.unlock();clearPointers();show('pause',A.paused&&A.overlay!=='help');A.lastTime=performance.now();syncPause();syncHUD();sound({type:A.paused?'pause':'resume'});if(A.overlay!=='help'){if(A.paused)focusPanel('pause');else returnFocus();}
     }
     function goMenu(){
-      A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.mode='menu';A.paused=false;A.overlay=null;A.helpReturn=null;A.armoryTab='turrets';A.armorySlot=0;A.commandTab='units';A.feedback.fill(0);A.result=null;A.resultSaved=false;A.engine=new AT.Engine(freshSeed());A.finishLeft=0;show('btn-skip-finish',false);A.bannerTime=0;A.toastTime=0;clearPointers();A.renderer.reset();closePanels();show('menu',true);show('era-banner',false);show('toast',false);syncPause();syncHUD();$('btn-start')?.focus({preventScroll:true});
+      A.audio.stop();A.audio.setBattleState?.({intensity:0,danger:0,camera:{center:800,span:1600}});A.mode='menu';A.paused=false;A.overlay=null;resetOrders();A.feedback.fill(0);A.result=null;A.resultSaved=false;A.engine=new AT.Engine(freshSeed());A.finishLeft=0;show('btn-skip-finish',false);A.bannerTime=0;A.toastTime=0;clearPointers();A.renderer.reset();closePanels();show('menu',true);show('era-banner',false);show('toast',false);syncPause();syncHUD();$('btn-start')?.focus({preventScroll:true});
     }
     // @AT:FINALE — the simulation ends immediately; only the presentation continues.
     function beginFinish(){
       if(A.mode==='finishing'||A.resultSaved)return;
-      A.mode='finishing';A.overlay=null;A.helpReturn=null;A.paused=false;A.result=A.engine.result();
+      A.mode='finishing';A.overlay=null;resetOrders();A.paused=false;A.result=A.engine.result();
       A.finishLeft=A.reducedMotion ? 0.12 : (Number(A.renderer.finishDuration)||1.6);
       clearPointers();closePanels();show('toast',false);show('era-banner',false);A.toastTime=0;A.bannerTime=0;
       A.renderer.selectTurret?.(null,A.engine);A.renderer.setView(A.result.winner===0?'enemy':'player',A.engine);
@@ -5349,7 +5286,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         }else if(event.type==='evolve'){
           const era=AT.ERAS[event.era];
           A.chronicle.push(clock(A.engine.time)+' · '+(event.side===0?'Dein Lager':'Teds Lager')+' → '+era.name);
-          if(event.side===0){A.audio.setEra(event.era);text('era-banner-title',era?.name||'Neue Epoche');text('era-banner-subtitle',era.unitNames[0]+' · '+era.specialName);show('era-banner',true);A.bannerTime=2.4;}
+          if(event.side===0){resetOrders();A.audio.setEra(event.era);text('era-banner-title',era?.name||'Neue Epoche');text('era-banner-subtitle',era.unitNames[0]+' · '+era.specialName);show('era-banner',true);A.bannerTime=2.4;}
           else notify('Ted erreicht die '+(era?.name||'nächste Epoche')+'.',3);
         }else if(event.type==='warning'&&event.side===0)notify(event.message||'Dein Vorratslager wird angegriffen!',3);
       }
@@ -5360,76 +5297,22 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const tactic=AT.TED_TACTICS.find(t=>t.id===e.strategy)||e.tactic;
       text('campaign-score',A.progress.campaign.length+' / '+AT.MISSIONS.length);
       text('objective',e.objectiveStatus());show('objective',!!e.mission);
-      text('income','+'+e.income().toFixed(1)+' G/s');
-      text('gold-rate','+'+e.income().toFixed(1)+'/s');
+      text('gold-rate','+'+e.income().toFixed(1).replace('.',',')+'/s');
       $('gold').parentElement.title='Gold pro Sekunde inklusive Ausbau und Aufholbonus. Kopfgeld bisher '+p.stats.bounty+' G.';
       $('enemy-name').title=tactic.name+' · '+tactic.description;
       text('enemy-name',e.mission&&!['destroy','budget'].includes(e.mission.goal)?'Ted · geschützt':'Ted');
-      disabled('btn-workshop',!categoryActive('upgrades'));
-      for(const key of ['logistics','studies']){
-        const a=e.investmentInfo(key),btn=$('invest-'+key);
-        const label=a.name+' · '+a.level+'/2<small>'+a.description+'</small>'+(a.level>=2?'Maximum':e.mission?.budget?'Gesperrt':a.cost+' Gold');
-        if(btn.innerHTML!==label)btn.innerHTML=label;
-        btn.disabled=!trainingActive()||!a.available;btn.title=a.reason||a.description;
-      }
       text('tactic-name',tactic?.name||'Ted schmiedet einen Plan');text('tactic-hint',tactic?.hint||'');text('pause-tactic',e.mission?e.mission.title+' · '+AT.objective(e.mission):tactic.name+' · '+tactic.description);
       $('enemy-name')?.setAttribute('aria-label',tactic?tactic.name+'. '+tactic.description:'Ted');
       if(document.body.dataset.mode!==A.mode||document.body.dataset.panel!==(A.overlay||''))A.needsResize=true;
       document.body.dataset.mode=A.mode;document.body.dataset.era=AT.ERAS[p.era].theme;document.body.dataset.panel=A.overlay||'';
-      document.body.dataset.armoryTab=A.armoryTab;document.body.dataset.commandTab=A.commandTab;
-      for(const tab of ['units','turrets','specials','upgrades']){
-        const selected=A.commandTab===tab;disabled('command-tab-'+tab,!running());
-        $('command-tab-'+tab)?.setAttribute('aria-pressed',String(selected));$('command-tab-'+tab)?.setAttribute('tabindex',selected?'0':'-1');
-      }
-      for(const tab of ['turrets','training']){
-        const selected=A.armoryTab===tab;show('armory-'+tab,selected);disabled('btn-armory-'+tab,!armoryActive());
-        $('btn-armory-'+tab)?.setAttribute('aria-selected',String(selected));$('btn-armory-'+tab)?.setAttribute('tabindex',selected?'0':'-1');
-      }
       eraSkin(p.era);text('gold',integer(p.gold));text('xp',integer(p.xp));text('battle-time',clock(e.time));text('player-era',AT.ERAS[p.era].name);text('enemy-era',AT.ERAS[enemy.era].name);
-      text('player-hp',Math.ceil(Math.max(0,p.hp))+'/'+Math.ceil(p.maxHp));text('enemy-hp',Math.ceil(Math.max(0,enemy.hp))+'/'+Math.ceil(enemy.maxHp));setMeter('player-health',p.hp/p.maxHp);setMeter('enemy-health',enemy.hp/enemy.maxHp);
+      text('player-hp',Math.ceil(Math.max(0,p.hp)));text('enemy-hp',Math.ceil(Math.max(0,enemy.hp)));
+      setMeter('player-health',p.hp/p.maxHp);setMeter('enemy-health',enemy.hp/enemy.maxHp);
       $('player-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,p.hp))+' von '+Math.ceil(p.maxHp)+' Lebenspunkten');$('enemy-health')?.setAttribute('aria-valuetext',Math.ceil(Math.max(0,enemy.hp))+' von '+Math.ceil(enemy.maxHp)+' Lebenspunkten');
-      for(let k=0;k<AT.CLASSES.length;k++){
-        const info=e.unitInfo(k),equipment=info.name.replace(AT.CLASSES[k].name,'').replace(/^\s*[-–]\s*|\s*[-–]\s*$/g,'').trim();text('unit-title-'+k,equipment||info.name);text('unit-cost-'+k,integer(info.cost));text('unit-role-'+k,AT.CLASSES[k].role);disabled('btn-unit-'+k,!categoryActive('units')||!info.available);
-        $('btn-unit-'+k)?.setAttribute('aria-label',AT.CLASSES[k].name+' rekrutieren: '+info.name+', '+integer(info.cost)+' Gold'+(!info.available&&info.reason?'. '+info.reason:''));
-        $('btn-unit-'+k)?.classList.toggle('is-purchased',A.feedback[k]>0);
-        const upgradeInfo=e.upgradeInfo(k);text('upgrade-level-'+k,upgradeInfo.level+' / '+upgradeInfo.maxLevel);text('upgrade-cost-'+k,upgradeInfo.level>=upgradeInfo.maxLevel?'Maximum':integer(upgradeInfo.cost)+' Gold');disabled('btn-upgrade-'+k,!trainingActive()||!upgradeInfo.available);
-        $('btn-unit-'+k).title=(k+1)+' · '+info.name+' · '+info.cost+' Gold · '+info.training.toFixed(1)+' s\n'+
-          info.hp+' LP · '+info.damage+' Schaden · Reichweite '+info.range+'\n'+AT.CLASSES[k].description+' '+info.reason;
-        if(k>=AT.BALANCE.turrets.length)continue;
-        const quickTower=e.turretInfo(A.armorySlot,0,k);
-        text('quick-tower-cost-'+k,integer(quickTower.grossCost)+' G');
-        disabled('btn-tower-kind-'+k,!categoryActive('turrets'));
-        $('btn-tower-kind-'+k)?.setAttribute('aria-label',AT.ERAS[p.era].turretNames[k]+'. Turmplatz wählen; Neubau '+integer(quickTower.grossCost)+' Gold.');
-        $('btn-tower-kind-'+k).title=quickTower.name+' · '+quickTower.description;
-        disabled('turret-kind-'+k,!turretsActive());$('turret-kind-'+k)?.setAttribute('aria-pressed',String(A.turretKind===k));
-      }
-      for(let slot=0;slot<4;slot++){
-        const info=e.turretInfo(slot,0,A.turretKind),place=e.turretSlotInfo(slot),installed=p.turrets[slot];
-        const selected=A.armorySlot===slot;show('armory-slot-panel-'+slot,selected);disabled('armory-slot-'+slot,!turretsActive());
-        $('armory-slot-'+slot)?.setAttribute('aria-selected',String(selected));$('armory-slot-'+slot)?.setAttribute('tabindex',selected?'0':'-1');
-        const slotLabel=installed?AT.CLASSES[installed.kind].name+' '+installed.level:place.unlocked?'Frei':'Gesperrt';text('armory-slot-label-'+slot,slotLabel);
-        $('armory-slot-'+slot)?.setAttribute('aria-label','Platz '+(slot+1)+': '+slotLabel+(installed?', '+AT.ERAS[installed.era].name:''));
-        text('turret-title-'+slot,info.name+(installed?' · '+(info.mode==='reinforce'?'Stufe '+installed.level:'statt '+AT.ERAS[installed.era].turretNames[installed.kind]):''));
-        const current=info.mode==='reinforce'&&installed.level>=3;
-        const price=info.refund>info.grossCost?'+'+(info.refund-info.grossCost):integer(info.cost);
-        text('turret-cost-'+slot,current?'Stufe 3 · Maximum':({build:'Bauen',reinforce:'Stufe '+info.level,upgrade:'Modernisieren',replace:'Ersetzen'}[info.mode]||'Bauen')+' · '+price+' Gold');
-        disabled('btn-turret-'+slot,!turretsActive(slot)||!info.available);show('btn-turret-'+slot,place.unlocked);$('btn-turret-'+slot)?.setAttribute('aria-label',info.name+' für '+integer(info.cost)+' Gold'+(info.refund>0?', nach '+integer(info.refund)+' Gold Rückgabe für das alte Geschütz.':'.'));
-        show('btn-slot-'+slot,!place.unlocked);text('slot-cost-'+slot,integer(place.cost)+' Gold');disabled('btn-slot-'+slot,!turretsActive(slot)||!place.available);
-        show('btn-sell-'+slot,!!installed);text('sell-value-'+slot,'+'+integer(installed?Math.floor(installed.value*.5):0)+' Gold');disabled('btn-sell-'+slot,!turretsActive(slot)||!installed);
-      }
-      const selectedInfo=e.turretInfo(A.armorySlot,0,A.turretKind),selectedPlace=e.turretSlotInfo(A.armorySlot);
-      text('turret-selection-note',selectedInfo.name+' · '+selectedInfo.damage+' Schaden alle '+selectedInfo.period.toFixed(2)+' s · Reichweite '+selectedInfo.range+'. '+selectedInfo.description);
-      text('armory-action-note',!selectedPlace.unlocked?(selectedPlace.available?'Öffne den Platz vor dem Bau.':selectedPlace.reason):
-        selectedInfo.reason||(selectedInfo.refund?'Preis inklusive '+selectedInfo.refund+' Gold Rückgabe.':'Pro Ausbaustufe +25 % Schaden und 7 % kürzere Ladezeit.'));
-      const evo=e.evolutionInfo(),sp=e.specialInfo();
-      $('btn-evolve').title=evo.reason||('Weiter nach '+evo.name+' · '+evo.cost+' EP');
-      $('btn-special').title=sp.description+' '+sp.reason;
-      text('evolve-name',e.mission?.noEvolution?'Labor':evo.maxEra?'Zukunft':evo.name);text('evolve-cost',e.mission?.noEvolution?'Gesperrt':evo.maxEra?'Erreicht':integer(evo.cost)+' EP');setMeter('evolve-progress',evo.maxEra?1:p.xp/evo.cost);disabled('btn-evolve',!categoryActive('specials')||!evo.available);
-      text('xp-detail',evo.maxEra?'Erfahrung für Spezialangriffe':integer(evo.remaining)+' EP bis '+evo.name);
-      text('special-name',sp.name);text('special-cost',integer(sp.cost)+' EP');text('special-countdown',sp.cooldown>0?Math.ceil(sp.cooldown)+' s':sp.available?'Bereit':p.xp<sp.cost?'EP fehlen':'Kein Ziel');disabled('btn-special',!categoryActive('specials')||!sp.available);
-      $('btn-special')?.classList.toggle('is-ready',on&&sp.available);$('btn-evolve')?.classList.toggle('is-ready',on&&evo.available);
-      $('btn-special')?.setAttribute('aria-label',sp.name+'. '+sp.description+' Kostet '+integer(sp.cost)+' EP.'+(evo.maxEra?'':' Danach fehlen '+integer(sp.remainingEvolutionXp)+' EP zur nächsten Epoche.'));
-      disabled('btn-defense',!categoryActive('turrets'));disabled('btn-pause',A.mode!=='play'||A.overlay==='help'||e.phase!=='playing');$('btn-pause')?.setAttribute('aria-pressed',String(A.paused));
+      A.renderer.noTowers=!!e.mission?.noTowers;
+      if(A.order.era!==undefined&&(p.era!==A.order.era||A.order.slot!==null&&A.order.tower!==p.turrets[A.order.slot]))resetOrders();
+      syncCommands(e,p);
+      disabled('btn-pause',A.mode!=='play'||A.overlay==='help'||e.phase!=='playing');$('btn-pause')?.setAttribute('aria-pressed',String(A.paused));
       const cam=A.renderer.getCamera();for(const mode of ['player','front','enemy','overview']){disabled('view-'+mode,!running());$('view-'+mode)?.setAttribute('aria-pressed',String(cam.mode===mode));}disabled('btn-zoom-in',!running());disabled('btn-zoom-out',!running());
       $('btn-sound')?.setAttribute('aria-pressed',String(A.audio.muted));$('btn-sound')?.setAttribute('aria-label',A.audio.muted?'Ton einschalten':'Ton ausschalten');document.body.dataset.muted=String(A.audio.muted);
       text('btn-pause-mute',A.audio.muted?'Ton einschalten':'Ton ausschalten');$('btn-pause-mute')?.setAttribute('aria-pressed',String(A.audio.muted));
@@ -5437,17 +5320,20 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       disabled('btn-sound-preview',A.mode!=='play'||!A.paused||A.overlay==='help'||document.hidden||A.audio.muted||A.volumes.sfx===0);
       for(const which of ['music','sfx']){const input=$(which+'-volume');if(input&&document.activeElement!==input)input.value=Math.round(A.volumes[which]*100);text(which+'-value',Math.round(A.volumes[which]*100)+' %');}
       syncMusicControls();
-      text('queue-count',p.queue.length+'/3');
-      show('small-queue',!!p.queue.length);
+      const first=p.queue[0],count=$('queue-count');
+      if(!count.childElementCount)count.innerHTML='<i></i><i></i><i></i>';
+      [...count.children].forEach((dot,i)=>dot.classList.toggle('full',i<p.queue.length));
+      count.setAttribute('aria-label',p.queue.length+' von 3 Aufträgen');
+      text('queue-name',first?person(first.kind)+' · '+first.remaining.toFixed(1).replace('.',',')+' s':'Ausbildung');
+      $('queue-list').title=p.queue.map(q=>person(q.kind)).join(' → ')||'Bereit für Nachschub';
+      setMeter('queue-progress',first?1-first.remaining/first.total:0);
       const express=e.expressInfo();
       show('btn-express',!!p.queue.length);disabled('btn-express',!on||!express.available);
       if(p.queue.length){
         const btn=$('btn-express');btn.dataset.order=express.id;
-        text('btn-express',AT.CLASSES[p.queue[0].kind].name+' sofort · '+express.cost+' EP');
+        text('btn-express','Sofort · '+express.cost+' EP');
         btn.title=express.name+' sofort einsetzen. '+(express.reason||'Diese EP fehlen danach für die Evolution.');
       }
-      text('small-queue',p.queue.map((q,i)=>AT.CLASSES[q.kind].name+(i?'':' '+q.remaining.toFixed(1)+' s')).join(' › '));
-      const q=$('queue-list');if(q){const output=p.queue.length?p.queue.map((u,i)=>'<div class="queue-slot" role="listitem"><span>'+safe(AT.CLASSES[u.kind].name)+'</span><small>'+(i===0?Math.max(0,u.remaining).toFixed(1)+' s':'Wartet')+'</small><progress max="1" value="'+clamp(1-u.remaining/u.total,0,1)+'" aria-label="Ausbildung von '+safe(AT.CLASSES[u.kind].name)+'"></progress></div>').join(''):'<span class="queue-empty">Bereit für Nachschub</span>';if(q.innerHTML!==output)q.innerHTML=output;}
       text('best-time',A.best?'Bestzeit · '+clock(A.best.time):'Dein erster Sieg wartet.');
     }
     function updateBattleMix(){
@@ -5458,7 +5344,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       A.audio.setBattleState?.({intensity,danger,camera:A.renderer.getCamera()});
     }
     function setView(mode){if(!running())return;A.autoView=false;A.returnCamera=null;A.renderer.setView(mode,A.engine);clearPointers();sound({type:'click'});syncHUD();}
-    function zoom(factor){if(!running())return;const r=canvas.getBoundingClientRect();A.renderer.zoomAt(factor,r.left+r.width/2);syncHUD();}
+    function zoom(factor){if(!running())return;A.autoView=false;A.returnCamera=null;const r=canvas.getBoundingClientRect();A.renderer.zoomAt(factor,r.left+r.width/2);syncHUD();}
     function saveSound(){save('ageOfTed.sound.v1',{...A.volumes,muted:A.audio.muted,mode:A.audio.musicMode||'own',embeddedMusicHash:AT.ORIGINAL_MUSIC?.sha256||null});}
     function setVolume(which,event){A.audio.unlock();A.volumes[which]=clamp(Number(event.target.value)/100||0,0,1);A.audio.setVolumes(A.volumes.music,A.volumes.sfx);saveSound();syncHUD();}
     function toggleSound(){A.audio.unlock();A.audio.setMuted(!A.audio.muted);saveSound();syncHUD();sound({type:'click'});}
@@ -5520,21 +5406,72 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       A.musicCacheNote='Nur auf diesem Gerät gespeichert.';syncHUD();
     }
     const bind=(id,handler)=>$(id)?.addEventListener('click',handler);
-    // A long touch inspects the same purchase as a mouse hover. It must not also order it.
-    let hold=null, inspected=null;
-    const deck=document.querySelector('.command-deck');
-    const cancelHold=()=>{clearTimeout(hold);hold=null;};
+    // Inspect without ordering. Keep keyboard and touch tied to the same offer.
+    function inspectButton(button){
+      clearTimeout(tipTimeout);
+      hover=button;
+      showTip();
+      A.renderer.hoverKind=button?.id.startsWith('btn-tower-kind-')?Number(button.id.slice(-1)):null;
+    }
+    deck.addEventListener('pointerover',ev=>{
+      if(ev.pointerType==='mouse'&&active())inspectButton(ev.target.closest('button'));
+    });
+    deck.addEventListener('pointerout',ev=>{
+      if(ev.pointerType==='mouse'&&!ev.target.closest('button')?.contains(ev.relatedTarget))inspectButton(null);
+    });
+    deck.addEventListener('focusin',ev=>{if(ev.target.matches(':focus-visible'))inspectButton(ev.target);});
+    deck.addEventListener('focusout',()=>inspectButton(null));
+    document.addEventListener('pointerdown',ev=>{
+      if(!deck.contains(ev.target))lastPress=null;
+      if(ev.pointerType==='touch'&&hover)inspectButton(null);
+    },true);
     deck.addEventListener('pointerdown',ev=>{
-      cancelHold();inspected=null;
-      const button=ev.target.closest('button[title]');
-      if(ev.pointerType!=='touch'||!button||!active())return;
-      hold=setTimeout(()=>{inspected=button;notify(button.title,4);},480);
+      clearHold();inspected=null;
+      const button=ev.target.closest('button');
+      if(!button||!active())return;
+      pointing={button,order:A.order,x:ev.clientX,y:ev.clientY,blocked:button.orderAction?.block,slotCount:A.engine.sides[0].turretSlots};
+      if(ev.pointerType==='touch'&&button.dataset.tip){
+        held=setTimeout(()=>{
+          inspected=button;inspectButton(button);
+          tipTimeout=setTimeout(()=>inspectButton(null),3500);
+        },480);
+      }
     },true);
-    for(const event of ['pointerup','pointercancel','pointerleave'])deck.addEventListener(event,cancelHold);
+    deck.addEventListener('pointermove',ev=>{
+      if(pointing&&ev.buttons&&Math.hypot(pointing.x-ev.clientX,pointing.y-ev.clientY)>9){
+        inspected=pointing.button;clearHold();
+      }
+    });
+    for(const event of ['pointerup','pointercancel','pointerleave'])deck.addEventListener(event,clearHold);
     deck.addEventListener('click',ev=>{
-      if(inspected&&inspected===ev.target.closest('button')&&ev.detail){ev.stopPropagation();ev.preventDefault();}
-      inspected=null;
+      const btn=ev.target.closest('button');
+      if(!btn)return;
+      const before=pointing;pointing=null;
+      if(ev.detail&&(inspected===btn||!before||before.button!==btn||before.order!==A.order||
+          before.slotCount!==A.engine.sides[0].turretSlots||(before.blocked&&!btn.orderAction?.block))){
+        inspected=null;ev.stopPropagation();ev.preventDefault();return;
+      }
+      if(!active()){ev.stopPropagation();return;}
+      // A purchase sometimes replaces the button under a finger. Do not buy the next item on a double tap.
+      const now=performance.now();
+      const spends=btn.id==='btn-slot'||btn.id==='btn-special'||btn.id==='btn-evolve'||btn.id==='btn-strengthen'||
+        /^(confirm-|invest-|btn-upgrade-|btn-unit-)/.test(btn.id)||
+        (A.order.page==='towers'&&(A.order.slot!==null||A.order.kind!==null));
+      if(ev.detail&&spends&&lastPress&&lastPress.order!==A.order&&now-lastPress.time<320&&
+          Math.hypot(ev.clientX-lastPress.x,ev.clientY-lastPress.y)<12){
+        ev.stopPropagation();ev.preventDefault();return;
+      }
+      lastPress=ev.detail?{time:now,order:A.order,x:ev.clientX,y:ev.clientY}:null;
+      const action=btn.orderAction;
+      if(!action)return;
+      if(action.block){reject({reason:action.block});return;}
+      action.run();
     },true);
+    bind('btn-workshop',()=>{
+      if(!active())return;
+      navigate(A.order.page==='training'?'base':'training');
+    });
+    bind('btn-special',special);
     for(const book of Object.keys(books))bind('btn-'+book,()=>openAtlas(book));
     bind('atlas-close',closeOverlay);
     bind('atlas-start',()=>{if(A.overlay==='atlas'&&['campaign','challenge','survival'].includes(A.book))start(undefined,{mode:A.book,index:A.page});});
@@ -5549,22 +5486,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(A.engine.express(0,id)){drainEvents();syncHUD();}
       else reject({reason:'Der Auftrag wurde bereits abgeschlossen.'});
     });
-    bind('btn-workshop',()=>{if(categoryActive('upgrades')&&openArmory())selectArmoryTab('training');});
-    for(const key of ['logistics','studies'])bind('invest-'+key,()=>{
-      if(trainingActive()&&A.engine.invest(key)){drainEvents();syncHUD();}
-    });
     bind('btn-start',()=>{if(A.mode==='menu'&&!A.overlay)start();});bind('btn-again',()=>{if(A.mode==='result')start();});bind('btn-restart',()=>{if(A.mode==='play'&&A.paused)start();});bind('btn-menu',()=>{if(A.mode==='play'&&A.paused)goMenu();});bind('btn-results-menu',()=>{if(A.mode==='result')goMenu();});
-    for(let k=0;k<AT.CLASSES.length;k++){
-      bind('btn-unit-'+k,()=>{if(categoryActive('units'))recruit(k);});bind('btn-upgrade-'+k,()=>upgrade(k));
-      if(k>=AT.BALANCE.turrets.length)continue;
-      bind('turret-kind-'+k,()=>selectTurretKind(k));
-      bind('btn-tower-kind-'+k,()=>openTurretKind(k));
-    }
-    for(const tab of ['units','turrets','specials','upgrades'])bind('command-tab-'+tab,()=>selectCommandTab(tab));
-    for(let slot=0;slot<4;slot++){bind('btn-turret-'+slot,()=>buyTurret(slot));bind('btn-slot-'+slot,()=>buySlot(slot));bind('btn-sell-'+slot,()=>sellTurret(slot));}
-    for(const tab of ['turrets','training'])bind('btn-armory-'+tab,()=>selectArmoryTab(tab));
-    for(let slot=0;slot<4;slot++)bind('armory-slot-'+slot,()=>selectArmorySlot(slot));
-    bind('btn-evolve',()=>{if(categoryActive('specials'))evolve();});bind('btn-special',()=>{if(categoryActive('specials'))special();});bind('btn-defense',()=>{if(categoryActive('turrets'))openArmory();});bind('btn-armory-close',closeOverlay);bind('btn-help',openHelp);bind('btn-pause-help',openHelp);bind('btn-help-close',closeOverlay);bind('btn-pause',()=>setPause(!A.paused));bind('btn-resume',()=>setPause(false));
+    bind('btn-help',openHelp);bind('btn-pause-help',openHelp);bind('btn-help-close',closeOverlay);bind('btn-pause',()=>setPause(!A.paused));bind('btn-resume',()=>setPause(false));
     bind('btn-skip-finish',()=>{if(A.mode==='finishing')finish();});
     for(const mode of ['original','own','off'])bind('music-mode-'+mode,()=>setMusicMode(mode));
     bind('btn-import-music',()=>{if(musicToolsActive()&&!A.musicImportBusy){A.audio.unlock();$('original-music-file')?.click();}});
@@ -5577,12 +5500,17 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(A.mode==='finishing'){ev.preventDefault();finish();return;}
       if(!running()||(ev.pointerType==='mouse'&&ev.button!==0))return;ev.preventDefault();
       const multi=A.pointers.size>0;for(const p of A.pointers.values())p.gesture=true;
-      A.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,startX:ev.clientX,startY:ev.clientY,gesture:multi,dragging:false});try{canvas.setPointerCapture(ev.pointerId);}catch{}
+      const placement=A.renderer.placement;
+      A.pointers.set(ev.pointerId,{x:ev.clientX,y:ev.clientY,startX:ev.clientX,startY:ev.clientY,gesture:multi,
+        dragging:false,started:performance.now(),touch:ev.pointerType==='touch',order:A.order,
+        needsGold:placement&&!placement.sell&&shortfall(placement.cost)});
+      try{canvas.setPointerCapture(ev.pointerId);}catch{}
     });
     canvas.addEventListener('pointermove',ev=>{
       if(!running()||!A.pointers.has(ev.pointerId))return;ev.preventDefault();
       const before=[...A.pointers.values()].map(p=>({...p})),old=A.pointers.get(ev.pointerId),dx=ev.clientX-old.x;
       old.x=ev.clientX;old.y=ev.clientY;const after=[...A.pointers.values()];
+      if(before.length===2||Math.hypot(old.x-old.startX,old.y-old.startY)>9){A.returnCamera=null;A.autoView=false;}
       if(before.length===1){
         if(!old.dragging&&Math.hypot(old.x-old.startX,old.y-old.startY)>9){old.dragging=true;old.gesture=true;A.renderer.panPixels(old.x-old.startX);}
         else if(old.dragging)A.renderer.panPixels(dx);
@@ -5594,46 +5522,49 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     });
     const release=(ev,cancelled=false)=>{
       const p=A.pointers.get(ev.pointerId);A.pointers.delete(ev.pointerId);try{canvas.releasePointerCapture(ev.pointerId);}catch{}
-      if(cancelled||!p||p.gesture||!running()||Math.hypot((ev.clientX??p.x)-p.startX,(ev.clientY??p.y)-p.startY)>9)return;
+      if(cancelled||!p||p.gesture||p.order!==A.order||(p.touch&&performance.now()-p.started>=480)||!running()||Math.hypot((ev.clientX??p.x)-p.startX,(ev.clientY??p.y)-p.startY)>9)return;
       const hit=A.renderer.hitTestTurret?.(ev.clientX??p.x,ev.clientY??p.y,A.engine);
       if(!hit||hit.side!==0)return;
-      if(active())openArmory(hit.slot);
-      else if(armoryActive()){A.armoryTab='turrets';selectArmorySlot(hit.slot);A.renderer.selectTurret?.(hit.slot,A.engine);}
+      if(p.needsGold&&!A.engine.sides[0].turrets[hit.slot]&&!shortfall(A.renderer.placement?.cost))return;
+      selectPlace(hit.slot);
     };
     canvas.addEventListener('pointerup',ev=>release(ev));canvas.addEventListener('pointercancel',ev=>release(ev,true));canvas.addEventListener('lostpointercapture',ev=>A.pointers.delete(ev.pointerId));
-    canvas.addEventListener('wheel',ev=>{if(!running())return;ev.preventDefault();A.renderer.zoomAt(clamp(Math.exp(-ev.deltaY*.0015),.5,2),ev.clientX);syncHUD();},{passive:false});
-    minimap.addEventListener('click',ev=>{if(!running())return;const r=minimap.getBoundingClientRect();A.renderer.focusAtFraction(clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1));syncHUD();});
+    canvas.addEventListener('wheel',ev=>{if(!running())return;A.autoView=false;A.returnCamera=null;ev.preventDefault();A.renderer.zoomAt(clamp(Math.exp(-ev.deltaY*.0015),.5,2),ev.clientX);syncHUD();},{passive:false});
+    minimap.addEventListener('click',ev=>{if(!running())return;A.autoView=false;A.returnCamera=null;const r=minimap.getBoundingClientRect();A.renderer.focusAtFraction(clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1));syncHUD();});
     document.addEventListener('keydown',ev=>{
       if(A.mode==='finishing'&&['Enter',' ','Escape'].includes(ev.key)){ev.preventDefault();finish();return;}
-      if(running()&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)&&/^command-tab-(units|turrets|specials|upgrades)$/.test(ev.target.id||'')){
-        const tabs=['units','turrets','specials','upgrades'],at=tabs.indexOf(ev.target.id.slice(12)),next=ev.key==='Home'?0:ev.key==='End'?3:(at+(ev.key==='ArrowLeft'?-1:1)+4)%4;
-        ev.preventDefault();selectCommandTab(tabs[next],true);return;
-      }
-      if(armoryActive()&&!ev.ctrlKey&&!ev.altKey&&!ev.metaKey&&['ArrowLeft','ArrowRight','Home','End'].includes(ev.key)){
-        const id=ev.target.id,move=(current,length)=>ev.key==='Home'?0:ev.key==='End'?length-1:(current+(ev.key==='ArrowLeft'?-1:1)+length)%length;
-        if(['btn-armory-turrets','btn-armory-training'].includes(id)){ev.preventDefault();selectArmoryTab(['turrets','training'][move(id==='btn-armory-turrets'?0:1,2)],true);return;}
-        if(/^armory-slot-[0-3]$/.test(id)&&turretsActive()){ev.preventDefault();selectArmorySlot(move(Number(id.slice(-1)),4),true);return;}
+      if(active()&&!ev.ctrlKey&&!ev.metaKey&&!ev.altKey&&['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(ev.key)&&deck.contains(ev.target)){
+        const keys=[...deck.querySelectorAll('button:not([disabled])')].filter(b=>b.getClientRects().length);
+        const i=keys.indexOf(ev.target),step=ev.key==='ArrowLeft'||ev.key==='ArrowUp'?-1:1;
+        ev.preventDefault();
+        keys[ev.key==='Home'?0:ev.key==='End'?keys.length-1:(i+step+keys.length)%keys.length]?.focus({preventScroll:true});
+        return;
       }
       const modal=A.overlay==='atlas'?'atlas':A.overlay==='help'?'help':A.paused?'pause':A.mode==='result'?'results':null;
       if(ev.key==='Tab'&&modal){const list=[...$(modal).querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]')].filter(n=>!n.hidden&&n.getClientRects().length);if(list.length){const first=list[0],last=list[list.length-1];if(ev.shiftKey&&(document.activeElement===first||!list.includes(document.activeElement))){ev.preventDefault();last.focus();return;}if(!ev.shiftKey&&(document.activeElement===last||!list.includes(document.activeElement))){ev.preventDefault();first.focus();return;}}}
       if(ev.ctrlKey||ev.metaKey||ev.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName))return;
+      if(ev.repeat&&['Enter',' '].includes(ev.key)){ev.preventDefault();return;}
       if((/^(BUTTON|A)$/.test(ev.target.tagName)||ev.target.getAttribute?.('role')==='button')&&[' ','Enter'].includes(ev.key))return;
       if(ev.repeat)return;
-      if(ev.key==='Escape'){if(A.overlay==='help'){ev.preventDefault();closeOverlay();}else if(A.paused){ev.preventDefault();setPause(false);}else if(A.overlay){ev.preventDefault();closeOverlay();}else if(A.mode==='play'){ev.preventDefault();setPause(true);}return;}
+      if(ev.key==='Escape'){if(A.overlay==='help'){ev.preventDefault();closeOverlay();}else if(A.paused){ev.preventDefault();setPause(false);}else if(A.overlay){ev.preventDefault();closeOverlay();}else if(active()&&A.order.page!=='home'){ev.preventDefault();backOrder();}else if(A.mode==='play'){ev.preventDefault();setPause(true);}return;}
       if(ev.key===' '&&A.mode==='play'&&A.overlay!=='help'){ev.preventDefault();setPause(!A.paused);return;}
-      if(!active())return;const key=ev.key.toLowerCase();if(/^[1-7]$/.test(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();openArmory();}
+      if(!active())return;const key=ev.key.toLowerCase();if(/^[1-7]$/.test(key)){ev.preventDefault();recruit(Number(key)-1);}else if(key==='e'){ev.preventDefault();evolve();}else if(key==='s'){ev.preventDefault();special();}else if(key==='d'){ev.preventDefault();navigate('towers',null,null,'btn-tower-kind-0');}
+    });
+    g.addEventListener('blur',()=>{
+      clearPointers();clearHold();inspectButton(null);
+      pointing=null;pressedOrder=null;
     });
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&A.mode==='play')setPause(true);syncPause();A.lastTime=performance.now();clearPointers();});
     g.addEventListener('pagehide',()=>{if(A.mode==='play')setPause(true);A.audio.setPaused(true);clearPointers();});
     const resize=()=>{
       clearPointers();A.renderer.resize();
-      if(A.mode==='play'&&A.autoView&&!A.overlay&&A.renderer.getCamera().mode!=='manual'){
+      if(A.mode==='play'&&!A.returnCamera&&A.autoView&&!A.overlay&&A.renderer.getCamera().mode!=='manual'){
         const mode=A.renderer.width>=1100?'overview':'front';
         if(mode!==A.renderer.getCamera().mode)A.renderer.setView(mode,A.engine);
       }
       A.needsResize=false;
     };if(g.ResizeObserver){const observer=new g.ResizeObserver(resize);observer.observe(canvas);observer.observe(minimap);}g.addEventListener('resize',resize);
-    compactCommands?.addEventListener?.('change',()=>{clearPointers();A.needsResize=true;syncHUD();});
+    smallerField?.addEventListener?.('change',()=>{clearPointers();A.needsResize=true;syncHUD();});
     const reduced=g.matchMedia?.('(prefers-reduced-motion: reduce)');reduced?.addEventListener?.('change',ev=>{A.reducedMotion=ev.matches;});
     function frame(now){
       const dt=clamp((now-(A.lastTime||now))/1000,0,.05);A.lastTime=now;const frozen=A.paused||A.overlay==='help'||document.hidden;
@@ -5643,7 +5574,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(A.mode==='finishing'&&!frozen){A.finishLeft-=dt;if(A.finishLeft<=0)finish();}
       if(!frozen){if(A.toastTime>0){A.toastTime-=dt;if(A.toastTime<=0)show('toast',false);}if(A.bannerTime>0){A.bannerTime-=dt;if(A.bannerTime<=0)show('era-banner',false);}}
       for(let k=0;k<AT.CLASSES.length;k++)if(A.feedback[k]>0){A.feedback[k]=Math.max(0,A.feedback[k]-dt);if(!A.feedback[k])$('btn-unit-'+k)?.classList.remove('is-purchased');}
-      A.hudElapsed+=dt;if(A.hudElapsed>=.1){A.hudElapsed=0;syncHUD();updateBattleMix();}A.audio.update(dt);A.renderer.draw(A.engine,{dt,paused:frozen,mode:A.mode,reducedMotion:A.reducedMotion});g.requestAnimationFrame(frame);
+      A.hudElapsed+=dt;if(A.hudElapsed>=.1){A.hudElapsed=0;syncHUD();updateBattleMix();}A.audio.update(dt);A.renderer.draw(A.engine,{dt,paused:frozen,mode:A.mode,reducedMotion:A.reducedMotion,toastVisible:A.toastTime>0});g.requestAnimationFrame(frame);
     }
     closePanels();show('menu',true);A.renderer.resize();syncPause();syncHUD();disabled('btn-start',false);g.requestAnimationFrame(frame);restoreOriginalMusic().catch(()=>{});
   }

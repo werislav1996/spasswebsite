@@ -24,7 +24,7 @@
       balls:(track.objects || []).flatMap((o,index) =>
         o.type === 'ball' ? [{ ...body(o.x,o.y), index }] : []),
       detached:false, freeTime:0, grounded:false, impact:0, hitObject:-1, boosted:false,
-      nearFood:0, scared:0, collected:[], carrots:[], flags:[], pillows:[],
+      nearFood:0, scared:0, alertness:0, collected:[], carrots:[], flags:[], pillows:[],
       turns:0, turnStart:0, airtime:0, flight:0, landed:false,
       lean:0, leanSpeed:0, squat:0, squatSpeed:0, nod:0, nodSpeed:0
     };
@@ -469,6 +469,11 @@
     }
     cloth(s,world);
     trigger(s,world.objects);
+    // Die Mimik gehört zur Zeitleiste. Auch Einzelbild, Rücklauf und Video
+    // sehen am selben Schritt denselben Blick, unabhängig von der Bildrate.
+    const target=min(1,max(s.nearFood,s.scared,s.detached?1:0,
+      (hypot(b.vx,b.vy)-450)/155,(s.flight-.025)/.12));
+    s.alertness+=max(-H/.24,min(H/.16,target-s.alertness));
     return s;
   }
   Object.assign(FR,{compile,spawn,step});

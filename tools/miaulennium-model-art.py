@@ -1,10 +1,14 @@
-"""WebP aus den echten MIAULENNIUM-Modellen, ohne laufenden Webserver.
+"""WebP aus den Spielmodellen von Unreal Tedament, ohne laufenden Webserver.
 
 Aus dem Hauptordner von spasswebsite, mit Python 3, Playwright und Chrome:
   python tools/miaulennium-model-art.py --check
+  python tools/miaulennium-model-art.py --arsenal
+  python tools/miaulennium-model-art.py --icons
   python tools/miaulennium-model-art.py
 
---check rendert und prüft nur im Arbeitsspeicher. Ohne Option werden genau
+--check rendert und prüft nur im Arbeitsspeicher. --arsenal schreibt nur
+die vier Symbole für Schockgewehr, Fusion Link, Splitterkanone und Raketenwerfer.
+--icons schreibt alle 13 Waffensymbole. Ohne Option werden genau
 miaulennium/icons/0..12.webp und miaulennium/portraits/4..15.webp ersetzt.
 Die vier Originalporträts aus assets/cast bleiben unverändert. Farben und
 WebP-Kompression können je nach Chrome-Version leicht abweichen.
@@ -69,7 +73,8 @@ async photos => {
     const c=box.getCenter(new T.Vector3()), size=box.getSize(new T.Vector3());
     const width=1.064*Math.max(size.z,(size.y+.05)*160/72), height=width*72/160;
     const camera=new T.OrthographicCamera(-width*.5,width*.5,height*.5,-height*.5,.05,10);
-    camera.position.set(c.x+2.5,c.y+.45,c.z-.21);
+    // Leichte Schrägsicht macht die Öffnungen im Ring und in den Rohren sichtbar.
+    camera.position.set(c.x+2.5,c.y+.45,c.z-(id===5?1.52:id===9?.98:.21));
     camera.lookAt(c);
     render('icons/'+id+'.webp',gun,camera,160,72,.98,3);
   }
@@ -110,7 +115,10 @@ async photos => {
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Keine Dateien schreiben")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--check", action="store_true", help="Keine Dateien schreiben")
+    modes.add_argument("--arsenal", action="store_true", help="Nur die vier Spezialwaffen schreiben")
+    modes.add_argument("--icons", action="store_true", help="Alle 13 Waffensymbole schreiben")
     args = parser.parse_args()
     cast = ROOT / "assets" / "cast"
     photos = {}
@@ -129,23 +137,30 @@ def main():
         page.on("console", lambda msg: errors.append(msg.text) if msg.type == "error" else None)
         page.add_script_tag(path=cast / "three.min.js")
         page.add_script_tag(path=GAME / "models.js")
+        page.add_script_tag(path=GAME / "armory.js")
         result = page.evaluate(RENDER, photos)
         browser.close()
     if errors:
         raise RuntimeError("\n".join(errors))
     if len(result["assets"]) != 25 or result["states"] != 2496:
         raise RuntimeError("Unerwartete Anzahl Modelle oder Waffen. Exportgrenzen prüfen.")
+    saved = 0
     for file, data in result["assets"].items():
         kind, encoded = data.split(",", 1)
         if kind != "data:image/webp;base64":
             raise RuntimeError("Chrome hat kein WebP geliefert")
-        if not args.check:
-            path = GAME / file
-            path.parent.mkdir(exist_ok=True)
-            path.write_bytes(base64.b64decode(encoded, validate=True))
+        if args.check or args.icons and not file.startswith("icons/"):
+            continue
+        if args.arsenal and file not in {"icons/4.webp", "icons/5.webp", "icons/8.webp", "icons/9.webp"}:
+            continue
+        path = GAME / file
+        path.parent.mkdir(exist_ok=True)
+        path.write_bytes(base64.b64decode(encoded, validate=True))
+        saved += 1
     print("25 Bilder und 2496 Modellzustände geprüft.")
     if not args.check:
-        print("13 Waffensymbole und 12 Kämpferporträts gespeichert.")
+        print(f"{saved} Waffensymbole gespeichert." if args.arsenal or args.icons else
+              "13 Waffensymbole und 12 Kämpferporträts gespeichert.")
 
 
 if __name__ == "__main__":

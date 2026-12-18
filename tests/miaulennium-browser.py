@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 from threading import Thread
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import os
 from playwright.sync_api import sync_playwright
 
@@ -12,6 +13,12 @@ shots = os.environ.get('MIA_SHOTS')
 class Site(SimpleHTTPRequestHandler):
     def log_message(self, *args):
         pass
+    def copyfile(self, source, outputfile):
+        # Beim Absprung aus dem Katalog stoppt Chrome ausstehende Vorschaubilder.
+        try:
+            super().copyfile(source, outputfile)
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
     def do_GET(self):
         if not self.path.startswith('/spasswebsite/'):
             return self.send_error(404)
@@ -34,37 +41,69 @@ def start(page):
     assert page.evaluate('MIA.session().sound.clips.teams.duration>17')
     print('Spiel', page.evaluate('MIA.session().game.map.name'), page.evaluate('document.pointerLockElement?.id'))
 
-def test(browser, url):
+def test(browser, url, download_dir):
     page=browser.new_page(viewport=dict(width=1366,height=768))
     errors=[]
     page.on("pageerror",lambda e: (print('ERROR',e),errors.append(str(e))))
     page.on('response',lambda r: errors.append(r.url[:90]) if r.status>=400 and not r.url.endswith('favicon.ico') else None)
-    page.set_default_timeout(15000)
+    page.set_default_timeout(35000)
     page.goto(url)
+    # Vor der Umbenennung gespeicherte ID und Einstellungen in einem isolierten Profil.
+    page.evaluate("""() => {
+        localStorage.setItem('nassfutter.favorites', JSON.stringify(['miaulennium']));
+        localStorage.setItem('nassfutter.miaulennium.v1', JSON.stringify({stats:{frags:27},settings:{sfx:54}}));
+    }""")
+    page.reload()
     page.keyboard.press('/')
-    page.locator('#search-input').fill('Capture the Can')
-    page.locator('.projects [data-game=miaulennium] a').click()
+    card=page.locator('.projects [data-game=miaulennium]')
+    assert card.locator('.project-title').text_content()=='Unreal Tedament'
+    assert card.locator('.save').get_attribute('aria-pressed')=='true'
+    for query in ['Capture the Can','Miaulennium','Arena Tournament','Unreal Tedament']:
+        page.locator('#search-input').fill(query)
+        assert card.is_visible(), query
+    card.locator('img').evaluate('img => img.decode()')
+    snap(page,'Katalog')
+    card.locator('a').click()
     page.wait_for_url(url+'miaulennium/index.html')
     page.evaluate('document.fonts.ready')
+    assert page.title()=='Unreal Tedament · Nassfutter Studios'
+    assert page.get_by_role('img',name='Unreal Tedament',exact=True).is_visible()
+    assert page.evaluate('MIA.session().stats.frags===27 && MIA.session().settings.sfx===54')
     snap(page,'Hauptmenue')
     for key in ['actor','weapon','stats','help','settings','atlas','tournament']:
         click(page,key)
         if key=='settings':
             page.locator('[data-pref="invert"]').check()
             page.locator('[data-field=cross]').select_option('2')
+        if key=='atlas':
+            page.locator('#formation').click()
+            page.wait_for_function("MIA.session().view.flyby && document.querySelector('#formation').getAttribute('aria-pressed')==='true'")
+            snap(page,'Formationsflug')
+            page.locator('#formation').click()
+            page.locator('[data-panel-step=camera][data-dir="1"]').click()
+            assert page.locator('#cameraIndex').text_content()=='02'
+            page.locator('#arenaToggle').click()
         if key in ['actor','weapon','atlas']:
             page.locator('[data-pick="3"]').click()
+            if key=='atlas':
+                assert page.evaluate('MIA.session().view.map.id===3 && !MIA.session().view.flyby')
+            else:
+                page.locator('#rotation').click()
+                assert page.locator('#rotation').text_content().strip()=='Drehen'
+                page.locator('#rotation').click()
+                assert page.locator('#rotation').text_content().strip()=='Drehung anhalten'
             page.wait_for_timeout(250)
             snap(page,key)
         click(page,'home')
     page.reload()
     assert page.evaluate('MIA.session().settings.invert && MIA.session().settings.cross===2')
     start(page)
-    before=page.evaluate('MIA.session().game.player.ammo[2]')
+    assert page.evaluate('MIA.session().game.map.id===8 && MIA.session().game.player.weapon===4 && document.getElementById("touch").hidden')
+    before=page.evaluate('MIA.session().game.player.ammo[4]')
     if not page.evaluate('!!document.pointerLockElement'):
         page.mouse.move(660,352)
     page.mouse.down()
-    page.wait_for_function('initial=>MIA.session().game.player.ammo[2]<initial',arg=before)
+    page.wait_for_function('initial=>MIA.session().game.player.ammo[4]<initial',arg=before)
     page.keyboard.down('w')
     page.wait_for_timeout(350)
     page.mouse.up()
@@ -80,6 +119,12 @@ def test(browser, url):
     t=page.evaluate('MIA.session().game.time')
     page.wait_for_timeout(200)
     assert t==page.evaluate('MIA.session().game.time')
+    click(page,'options')
+    page.locator('#overlay [data-pref=music]').fill('27')
+    assert page.evaluate('MIA.session().settings.music===27')
+    snap(page,'Pause-Optionen')
+    click(page,'pause')
+    assert page.evaluate('MIA.session().paused && !!document.querySelector(".dialog")')
     click(page,'resume')
     page.wait_for_function('!MIA.session().paused')
     page.keyboard.press('Escape')
@@ -105,18 +150,25 @@ def test(browser, url):
     click(page,'home')
     with page.expect_download() as info:
         page.locator('[download]').click()
-    file=Path(info.value.path())
+    assert info.value.suggested_filename=='Unreal-Tedament.html'
+    file=Path(download_dir)/info.value.suggested_filename
+    info.value.save_as(file)
     assert file.read_bytes()==(repo/'miaulennium'/'MIAULENNIUM.html').read_bytes()
     page.locator('.exit[href*="index.html"]').click()
     page.wait_for_url(url+'index.html#spiele')
     assert page.locator('.recent-grid [data-game=miaulennium]').count()==1
     page.context.set_offline(True)
     for doc in ['index.html','MIAULENNIUM.html']:
-        page.goto((repo/'miaulennium'/doc).as_uri())
+        # Die heruntergeladene Datei steht in einem leeren Ordner ohne lokale Nachbarressourcen.
+        path=file if doc=='MIAULENNIUM.html' else repo/'miaulennium'/doc
+        page.goto(path.as_uri())
+        assert page.title()=='Unreal Tedament · Nassfutter Studios'
+        assert page.locator('.crest').get_attribute('aria-label')=='Unreal Tedament'
         start(page)
         assert page.evaluate('MIA.session().game.actors.length===8')
         if doc=='MIAULENNIUM.html':
             assert page.evaluate('MIA.offline && !document.querySelector("script[src],link[rel=stylesheet]")')
+            assert page.evaluate("getComputedStyle(document.getElementById('damage')).display==='grid'")
             assert not page.evaluate("performance.getEntriesByType('resource').some(e=>/^https?:/.test(e.name))")
     page.close()
     assert not errors, errors
@@ -128,7 +180,8 @@ if __name__=='__main__':
         with sync_playwright() as p:
             browser=p.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
             print('Chrome',browser.version)
-            test(browser,f'http://127.0.0.1:{server.server_port}/spasswebsite/')
+            with TemporaryDirectory() as download_dir:
+                test(browser,f'http://127.0.0.1:{server.server_port}/spasswebsite/',download_dir)
             browser.close()
     finally:
         server.shutdown()

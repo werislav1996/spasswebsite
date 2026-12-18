@@ -20,8 +20,9 @@ def click(page, name):
     page.locator(f'button[data-action="{name}"]').click()
 
 
-def exercise(browser, url):
-    page = browser.new_page()
+def exercise(browser, url, mobile):
+    page = browser.new_page(viewport={"width": 390, "height": 844} if mobile else {"width": 1366, "height": 768},
+                            has_touch=mobile, is_mobile=mobile)
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -38,14 +39,40 @@ def exercise(browser, url):
       const answer=g.audio.heard;
       g.audio.heard=()=>{answers++;answer();};
     }""")
+    # Der echte WAV-Eingang bleibt erhalten. Wir steuern die Reihenfolge der Fensterereignisse.
+    page.add_init_script("""const get=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia=async options=>{
+      if(!window.simulate)return get(options);
+      dispatchEvent(new Event('blur'));
+      const stream=await get(options);
+      window.latest=stream.getAudioTracks()[0];
+      if(simulate==='after') setTimeout(()=>dispatchEvent(new Event('focus')),150);
+      if(simulate==='before')dispatchEvent(new Event('focus'));
+      return stream;
+    };
+    window.peaks=[0,0];
+    window.addEventListener('DOMContentLoaded',()=>{
+      ['micLevel','testLevel'].forEach((id,i)=>{
+        const meter=document.getElementById(id);
+        new MutationObserver(()=>peaks[i]=Math.max(peaks[i],meter.value)).observe(meter,{attributes:true});
+      });
+    });""")
     page.goto(url + "talking-ted/index.html")
     page.wait_for_function("window.g?.life.view")
     assert page.evaluate("!log.length&&!g.audio.input")
-    click(page,"mic")
+    page.evaluate("window.simulate='after'")
+    if mobile:
+        page.locator('[data-action=mic]').tap()
+    else:
+        click(page,"mic")
+    page.wait_for_function("g.life.mic==='listening'")
+    assert page.locator("#micLevel").is_visible()
     page.wait_for_function("log.includes('playing')")
     assert page.evaluate("g.audio.speech.echo&&tracks.every(t=>t.readyState==='ended')")
     page.wait_for_function("g.life.mic==='off'")
     assert page.evaluate("log.indexOf('recording')<log.indexOf('playing')&&log.includes('recording')")
+    assert page.evaluate("peaks[0]>.15 && !g.audio.input && latest.readyState==='ended'")
+    page.evaluate("window.simulate='before'")
     click(page,"phone")
     page.wait_for_function("g.life.age>2.6&&!g.audio.busy")
     click(page,"mic")
@@ -58,8 +85,31 @@ def exercise(browser, url):
     page.wait_for_function("g.life.mic==='recording'")
     page.locator("#options").click()
     assert page.evaluate("g.life.mic==='off'&&!g.audio.input&&tracks.every(t=>t.readyState==='ended')")
+    page.evaluate("window.simulate='after'")
+    page.locator("#testMic").click()
+    page.wait_for_function("testInfo.textContent.includes('Sprich jetzt')")
+    page.wait_for_function("testInfo.textContent.includes('abgespielt')")
+    assert page.evaluate("latest.readyState==='ended' && peaks[1]>.15 && !g.audio.input")
+    page.wait_for_function("testInfo.textContent.includes('verworfen')")
+    page.locator("#testMic").click()
+    page.wait_for_function("testInfo.textContent.includes('Sprich jetzt')")
     page.locator("#done").click()
-    print(browser.version, page.evaluate("log"), "Telefonantworten",page.evaluate("answers"))
+    page.wait_for_function("latest.readyState==='ended' && !g.audio.paused")
+    # Fokusverlust bei laufender Aufnahme und ein nachträglich bewilligter Abbruch.
+    page.evaluate("window.simulate=''")
+    click(page,"mic")
+    page.wait_for_function("g.life.mic==='listening'")
+    page.evaluate("dispatchEvent(new Event('blur')); dispatchEvent(new Event('focus'))")
+    assert page.evaluate("g.life.mic==='off' && !g.audio.input && !g.audio.paused")
+    page.evaluate("""()=>{navigator.mediaDevices.getUserMedia=()=>new Promise(res=>window.allow=()=>{
+      const dest=g.audio.ctx.createMediaStreamDestination();
+      window.late=dest.stream.getAudioTracks()[0];res(dest.stream);
+    });}""")
+    click(page,"mic")
+    click(page,"mic")
+    page.evaluate("allow()")
+    assert page.evaluate("late.readyState==='ended' && !g.audio.input && !g.audio.asking")
+    print(browser.version, "mobil" if mobile else "Desktop", page.evaluate("log"), "Pegel",page.evaluate("peaks"),"Antworten",page.evaluate("answers"),flush=True)
     assert not errors, errors
     page.close()
 
@@ -80,6 +130,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 "--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream",
                 f"--use-file-for-fake-audio-capture={fake}",
             ])
-            exercise(browser,url)
+            exercise(browser,url,False)
+            exercise(browser,url,True)
             browser.close()
         server.shutdown()

@@ -1,4 +1,4 @@
-"""64 WebGL-Ansichten aus dem Spiel und eine lokale Vergleichsgalerie erzeugen.
+"""72 WebGL-Ansichten aus dem Spiel und eine lokale Vergleichsgalerie erzeugen.
 
 Python mit Playwright und installiertem Google Chrome. Aufruf im Repository
 
@@ -18,9 +18,12 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = [
     "assets/cast/three.min.js",
+    "miaulennium/local.js",
     "miaulennium/maps.js",
+    "miaulennium/dominion.js",
     "miaulennium/environments.js",
     "miaulennium/models.js",
+    "miaulennium/armory.js",
     "miaulennium/combat.js",
     "miaulennium/view.js",
 ]
@@ -28,7 +31,19 @@ SOURCES = [
 # Das Spiel schwenkt die Vorschaukamera. An jedem Aufnahmezeitpunkt nur diesen
 # Schwenk ausgleichen, damit der Bildausschnitt der gespeicherten Ansicht folgt.
 PREVIEW = """() => {
+    MIA.offline=true;
     const view = new MIA.View(document.querySelector('canvas'), {resolution:100});
+    window.loadMap = i => {
+        const pending=[];
+        const manager=THREE.DefaultLoadingManager;
+        const start=manager.itemStart.bind(manager);
+        let finish;
+        const ready = new Promise(r=>finish=r);
+        manager.onLoad=finish;
+        manager.itemStart=url=>{pending.push(url);start(url)};
+        try { view.load(MIA.makeMap(i)); } finally { manager.itemStart=start; }
+        return pending.length?ready.then(()=>{manager.onLoad=undefined}):true;
+    };
     window.draw = (i,j) => {
         if (view.map?.id !== i) view.load(MIA.makeMap(i));
         const t = 2.2 + j * .85;
@@ -54,7 +69,8 @@ def capture(browser, out):
         page.add_script_tag(path=str(ROOT / source))
     page.evaluate(PREVIEW)
     rows, hashes = [], set()
-    for i in range(8):
+    for i in range(9):
+        page.evaluate("i => loadMap(i)",i)
         images = []
         for j in range(8):
             name, data, calls, triangles = page.evaluate("p => draw(...p)", [i,j])
@@ -68,13 +84,13 @@ def capture(browser, out):
     page.close()
     if errors:
         raise RuntimeError("\n".join(errors))
-    if len(hashes) != 64:
+    if len(hashes) != 72:
         raise RuntimeError("Mindestens zwei Ansichten sind identisch.")
     return rows
 
 def gallery(browser, out, rows):
     html = '''<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Miaulennium · Die acht Arenen</title><style>
+<title>Unreal Tedament · Die neun Arenen</title><style>
 body{margin:0;padding:1.5vw;background:linear-gradient(110deg,#15202b,#050b10 70%);color:#edf6f8;font:14px Arial}
 header,section{display:grid;grid-template-columns:9% repeat(8,1fr);align-items:center;gap:.35vw;border-bottom:1px solid #4c5663;padding:.44vw 0}
 h1{font:italic 900 2.2vw Arial;margin:.4vw 0;color:#ffbd62;letter-spacing:.06em}p{margin-top:0;color:#a8c2d2;font-size:max(.87vw,12px)}
@@ -84,8 +100,8 @@ dialog{width:min(1280px,90vw);border:1px solid #8293a1;background:#0b161c;color:
 dialog::backdrop{background:#000d}button{color:white;background:#344051;border:1px solid #8193a1;padding:6px 18px;cursor:pointer}
 nav{display:flex;justify-content:space-between;align-items:center;padding:9px 0 0}
 @media(max-width:950px){section{grid-template-columns:repeat(2,1fr)}h2,small{font-size:14px}h2{grid-column:1/-1}h1{font-size:24px}small{display:inline;margin-right:6px}section{gap:6px;padding:12px 0}}
-</style><h1>MIAULENNIUM   /   ARENA TOURNAMENT</h1>
-<p>NASSFUTTER STUDIOS &nbsp; • &nbsp; Acht Arenen im Vergleich &nbsp; / &nbsp; 64 WebGL-Ansichten mit Gegenständen und Dosen &nbsp; / &nbsp; Ein Bild öffnet die Grossansicht. Mit den Pfeiltasten blättern.</p>'''
+</style><h1>UNREAL TEDAMENT</h1>
+<p>NASSFUTTER STUDIOS &nbsp; • &nbsp; Neun Arenen im Vergleich &nbsp; / &nbsp; 72 WebGL-Ansichten mit Gegenständen und Dosen &nbsp; / &nbsp; Ein Bild öffnet die Grossansicht. Mit den Pfeiltasten blättern.</p>'''
     for i, (name, images) in enumerate(rows, 1):
         html += f'<section><h2><small>{i:02d}</small>{escape(name)}</h2>'
         for j, image in enumerate(images, 1):
@@ -95,7 +111,7 @@ nav{display:flex;justify-content:space-between;align-items:center;padding:9px 0 
     html += '''<dialog><img id="large" alt=""><nav><button id="back">←</button><span id="caption"></span><button id="close">Schliessen</button><button id="next">→</button></nav></dialog>
 <script>
 const shots=[...document.querySelectorAll('a')], dlg=document.querySelector('dialog');let current;
-function openImage(i){current=(i+64)%64;large.src=shots[current].href;caption.textContent=large.alt=shots[current].firstChild.alt;if(!dlg.open)dlg.showModal()}
+function openImage(i){current=(i+shots.length)%shots.length;large.src=shots[current].href;caption.textContent=large.alt=shots[current].firstChild.alt;if(!dlg.open)dlg.showModal()}
 shots.forEach((a,i)=>a.onclick=e=>{e.preventDefault();openImage(i)});document.querySelector('#close').onclick=()=>dlg.close();back.onclick=()=>openImage(current-1);next.onclick=()=>openImage(current+1);
 document.onkeydown=e=>{if(dlg.open&&e.key.startsWith('Arrow'))openImage(current+(['ArrowRight','ArrowDown'].includes(e.key)?1:-1))}
 </script></html>'''

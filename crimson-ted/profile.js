@@ -32,6 +32,7 @@
       plays: 0,
       guns: {},
       found: {},
+      recentGuns: {},
       perks: {},
       defeated: {},
       missions: {},
@@ -53,7 +54,7 @@
     ['Lehrling', 'Stufe 5 erreichen', (s) => s.level >= 5],
     ['Chef vom Dienst', 'Stufe 15 erreichen', (s) => s.level >= 15],
     ['Inventur', '10 verschiedene Waffen finden', (s) => count(s.found) >= 10],
-    ['Waffenkammer', 'Alle 38 Waffen finden', (s) => count(s.found) === weapons.length],
+    ['Waffenkammer', 'Alle 38 Waffen finden', (s) => weapons.slice(0, 38).every((w) => s.found[w.id])],
     ['Alleskönner', 'Mit 20 Waffen feuern', (s) => count(s.guns) >= 20],
     ['Freigänger', 'Drei Minuten überleben', (s) => s.best >= 180],
     ['Nachtschicht', 'Zehn Minuten überleben', (s) => s.best >= 600],
@@ -63,7 +64,11 @@
     ['Fliessband', '100er-Serie erreichen', (s) => s.combo >= 100],
     ['Sechsstellig', '100’000 Punkte schaffen', (s) => s.score >= 1e5],
     ['Testesser', '15 verschiedene Perks wählen', (s) => count(s.perks) >= 15],
-    ['Alles inklusive', 'Alle Perks ausprobieren', (s) => count(s.perks) === perks.length],
+    [
+      'Alles inklusive',
+      'Alle 52 ursprünglichen Perks ausprobieren',
+      (s) => perks.slice(0, 52).every((o) => s.perks[o.key]),
+    ],
     ['Weltreise', 'Alle acht Modi spielen', (s) => count(s.records) >= modes.length],
     ['Keine Zeit', 'Rush bis zum Schluss spielen', (s) => s.rush],
     ['Hausverbot', 'Boss Rush gewinnen', (s) => s.gauntlet],
@@ -118,7 +123,7 @@
       return CT.missions.findIndex((m) => !this.s.missions[m.id]);
     }
     record(g) {
-      if (g.saved) return [];
+      if (g.saved || g.practice) return [];
       g.saved = true;
       const s = this.s,
         win = g.state === 'won';
@@ -140,6 +145,8 @@
       for (const [k, v] of Object.entries(g.k)) if (v) s.perks[k] = (s.perks[k] || 0) + v;
       for (const id of g.trophies) s.defeated[id] = true;
       Object.assign(s.found, g.found);
+      Object.assign(s.defeated, g.defeated);
+      if (!g.daily) s.recentGuns = Object.fromEntries(g.history.map((id, index) => [index, id]));
       if (win && g.m) s.missions[g.m.id] = true;
       if (win && g.mode === 4) s.gauntlet = 1;
       if (win && g.mode === 2) s.rush = 1;

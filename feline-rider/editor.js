@@ -39,7 +39,8 @@
     return simplify(filtered,(.25+.84*amount)/z);
   }
   function curve(a,b,p,z){
-    const count=Math.min(900,Math.max(8,Math.ceil((distance(a,p)+distance(b,p))*Math.max(z,1)/7)));
+    // Eine gerade Segmentzahl legt einen Stützpunkt genau unter den Mittelgriff.
+    const count=Math.min(900,Math.max(8,2*Math.ceil((distance(a,p)+distance(b,p))*Math.max(z,1)/14)));
     const points=[];
     for(let i=0;i<=count;i++){
       const t=i/count,u=1-t;
@@ -48,14 +49,42 @@
     return points;
   }
 
+  // Die Handbewegung gibt die Höhe eines glatten Bogens vor. Die Abweichungen
+  // von der Sehne nach 4t(1-t) gewichten, damit Zittern an den Enden wenig zählt.
+  function arcMiddle(a,b,samples,z){
+    const len=distance(a,b), mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+    if(!len)return mid;
+    const nx=(b.y-a.y)/len,ny=(a.x-b.x)/len;
+    let sum=0,weight=0;
+    for(const q of samples){
+      const x=q.x-a.x,y=q.y-a.y,t=(y*nx-x*ny)/len;
+      if(t<=0||t>=1)continue;
+      const w=4*t*(1-t);
+      sum+=w*(x*nx+y*ny);weight+=w*w;
+    }
+    const height=sum/Math.max(.25,weight);
+    // Auch ein gerader Zug ergibt einen Bogen. Die eigene Wölbung hat Vorrang.
+    const rise=Math.min(.12*len,72/z);
+    const t=Math.min(1,Math.max(0,(Math.abs(height)-3/z)/Math.max(4/z,.45*rise)));
+    const drawn=t*t*(3-2*t);
+    const h=drawn*height+(1-drawn)*rise;
+    return {x:mid.x+nx*h,y:mid.y+ny*h};
+  }
+  function arcPoints({a,b,mid},z){
+    // Der Griff liegt auf der Kurve, der Bézier-Kontrollpunkt doppelt so weit aussen.
+    return curve(a,b,{x:2*mid.x-(a.x+b.x)/2,y:2*mid.y-(a.y+b.y)/2},z);
+  }
+
   F.attachEditor=g=>{
     const canvas=g.canvas, pointers=new Map();
     const e=g.editor={tool:'pen',color:'blue',object:'can',sel:new Set(),obj:new Set(),drag:null,bend:null,hover:null};
-    let pinch=null,waitForLift=false;
+    let pinch=null,waitForLift=false,curveHint=true;
     const world=p=>g.world(p.x,p.y);
     const screen=p=>({x:p.clientX,y:p.clientY});
     const zoom=()=>g.camera.z;
     const selected=()=>e.sel.size+e.obj.size;
+    const onGrip=(p,touch)=>e.bend&&distance(p,e.bend.mid)<
+      Math.min((touch?19:11)/zoom(),distance(p,e.bend.a),distance(p,e.bend.b));
     function snap(p,skip=false) {
       let best=9/zoom(),hit=null;
       if(g.prefs.magnet&&!skip){
@@ -74,7 +103,12 @@
       if(g.mode!=='edit')g.stop(true);
       if(['start','objects'].includes(name)&&g.track.challenge){g.notice('Start und Gegenstände gehören zum Rätsel.');return}
       reset();e.tool=name;document.body.classList.remove('fold');
-      canvas.style.cursor=({pan:'grab',select:'default',start:'move'}[name]||'crosshair');
+      canvas.dataset.tool=name;
+      canvas.style.cursor='';
+      if(name==='curve'&&curveHint){
+        g.notice('Bogen ziehen und loslassen. Am gelben Punkt nachbiegen.');
+        curveHint=false;
+      }
       g.ui();
     }
     function color(name){
@@ -85,7 +119,7 @@
     function apply(track,keep=false){
       if(!keep)clear();
       e.drag=e.snap=null;g.preview=null;
-      g.commit(track);
+      return g.commit(track);
     }
     function deletion(){
       if(!selected())return;
@@ -101,7 +135,7 @@
       const t=g.track;
       const group=t.lines.reduce((n,l)=>Math.max(n,l.group),0)+1;
       const extra=F.stroke(points,e.color,group);
-      if(extra.length)apply({...t,lines:t.lines.concat(extra)});
+      if(extra.length&&apply({...t,lines:t.lines.concat(extra)}))return group;
     }
     function find(p,object,skipLocked=true){
       const t=g.track, min=skipLocked?F.fixed(t):0;
@@ -182,6 +216,7 @@
       const pos=screen(ev);
       pointers.set(ev.pointerId,pos);
       if(pointers.size>1){
+        canvas.style.cursor='';
         e.drag=e.snap=null;g.preview=null;waitForLift=true;
         const [a,b]=pointers.values(),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
         pinch={origin:world(m),dist:distance(a,b)||1,z:zoom()};
@@ -194,14 +229,15 @@
         if(g.mode==='play'&&ev.button===0){g.toggle();return}
         op='pan';g.follow=false;
       }
-      if(!t.challenge&&['select','pen','line','curve'].includes(op)&&!e.bend&&Math.abs(p.x-t.start.x)<24&&p.y-t.start.y>-46&&p.y-t.start.y<4)op='ted';
+      if(op==='curve'&&onGrip(p,ev.pointerType==='touch'))op='bend';
+      if(op==='curve')e.bend=null;
+      if(!t.challenge&&['select','pen','line','curve'].includes(op)&&Math.abs(p.x-t.start.x)<24&&p.y-t.start.y>-60&&p.y-t.start.y<4)op='ted';
       const d=e.drag={op,first:p,last:p,pos,camera:{...g.camera},id:ev.pointerId};
       e.hover=p;
-      if(op==='pan')canvas.style.cursor='grabbing';
+      if(op==='pan'||op==='bend')canvas.style.cursor='grabbing';
       if(op==='select'){Object.assign(d,select(p,ev.shiftKey));g.ui()}
       if(op==='erase'){d.lines=new Set();d.objects=new Set();erase(p,d)}
-      if(op==='curve'&&e.bend){d.op='control';e.bend.p=p}
-      else if(['pen','curve','line'].includes(op)){
+      if(['pen','curve','line'].includes(op)){
         d.first=snap(p,ev.altKey);d.points=[d.first];
       }
       if(op==='start')g.preview={...t,start:{...t.start,...p}};
@@ -218,7 +254,10 @@
       if(waitForLift)return;
       const p=world(pos),d=e.drag;
       e.hover=p;
-      if(!d){if(e.bend)e.bend.p=p;return}
+      if(!d){
+        if(e.tool==='curve')canvas.style.cursor=onGrip(p,false)?'grab':'';
+        return;
+      }
       if(d.id!==ev.pointerId)return;
       d.last=p;
       switch(d.op){
@@ -234,13 +273,24 @@
         case 'node':case 'move':
           if(distance(pos,d.pos)>1)g.preview=moved(d,p);
           break;
-        case 'control': e.bend.p=p;break;
-        case 'line':case 'curve': d.last=snap(p,ev.altKey); break;
-        case 'pen':
+        case 'bend':{
+          const {mid,index,group,color}=e.bend;
+          if(distance(pos,d.pos)<2){d.mid=null;g.preview=null;break}
+          d.mid={x:mid.x+p.x-d.first.x,y:mid.y+p.y-d.first.y};
+          const extra=F.stroke(arcPoints({...e.bend,mid:d.mid},zoom()),color,group);
+          g.preview={...g.track,lines:g.track.lines.slice(0,index).concat(extra)};
+          break;
+        }
+        case 'line': d.last=snap(p,ev.altKey); break;
+        case 'curve':case 'pen':
           for(const event of (ev.getCoalescedEvents?.()||[]).concat(ev)){
             const q=world(screen(event)),delta=distance(d.points.at(-1),q)*zoom();
             const speed=delta/Math.max(1,event.timeStamp-(d.stamp||0));
             if(delta>Math.min(5,1.7+speed*1.4)){d.points.push(q);d.stamp=event.timeStamp}
+          }
+          if(d.op==='curve'){
+            d.last=snap(p,ev.altKey);
+            d.arc={a:d.first,b:d.last,mid:arcMiddle(d.first,d.last,d.points,zoom())};
           }
           break;
         case 'erase':erase(p,d);break;
@@ -255,7 +305,11 @@
       if(!d||d.id!==ev.pointerId)return;
       const p=d.last,t=g.track;
       e.drag=e.snap=null;
-      if(d.op==='pan'){canvas.style.cursor=e.tool==='pan'?'grab':e.tool==='select'?'default':'crosshair'}
+      if(d.op==='pan')canvas.style.cursor='';
+      else if(d.op==='bend'){
+        canvas.style.cursor='';
+        if(d.mid&&apply(g.preview))e.bend.mid=d.mid;
+      }
       else if(d.op==='marquee'){
         const a=d.first, inside=v=>(v.x-a.x)*(v.x-p.x)<=0&&(v.y-a.y)*(v.y-p.y)<=0;
         t.lines.forEach((l,i)=>{if(i>=F.fixed(t)&&inside(start(l))&&inside(end(l)))e.sel.add(i)});
@@ -264,18 +318,16 @@
         if(d.lines.size||d.objects.size)apply(g.preview);
       }else if(g.preview)apply(g.preview,d.op==='move'||d.op==='node');
       else if(d.op==='objects')apply({...t,objects:t.objects.concat({...p,type:e.object})});
-      else if(d.op==='control'){
-        add(curve(e.bend.a,e.bend.b,p,zoom()));e.bend=null;
-      }else if(distance(d.first,p)*zoom()>1||d.points?.length>2){
+      else if(distance(d.first,p)*zoom()>1||d.op==='pen'&&d.points.length>2){
         if(d.op==='pen'){
           const v=snap(p,ev.altKey);
           if(distance(v,d.points.at(-1))*zoom()<1&&d.points.length>1)d.points.pop();
           add(smooth([...d.points,v],g.prefs.smooth,zoom()));
         }
         if(d.op==='line')add([d.first,p]);
-        if(d.op==='curve'){
-          e.bend={a:d.first,b:p,p};
-          g.notice('Jetzt den Bogen mit einem Klick spannen.');
+        if(d.op==='curve'&&distance(d.pos,screen(ev))>3){
+          const group=add(arcPoints(d.arc,zoom()));
+          if(group)e.bend={...d.arc,group,color:e.color,index:t.lines.length};
         }
       }
       e.snap=null;g.preview=null;if(ev.pointerType==='touch')e.hover=null;
@@ -283,7 +335,7 @@
     }
     function cancel(){
       pointers.clear();waitForLift=false;pinch=null;reset();
-      canvas.style.cursor=({pan:'grab',select:'default',start:'move'}[e.tool]||'crosshair');
+      canvas.style.cursor='';
     }
     canvas.addEventListener('pointerdown',down);
     canvas.addEventListener('pointermove',move);
@@ -300,11 +352,11 @@
     Object.assign(e,{cancel,reset,choose:tool,ink:color,reverse,deletion,selected,
       draft(){
         const d=e.drag;
-        if(e.bend)return curve(e.bend.a,e.bend.b,e.bend.p,zoom());
+        if(d?.arc)return arcPoints(d.arc,zoom());
         if(d?.op==='pen')return [...d.points,d.last];
-        if(d?.op==='line'||d?.op==='curve')return [d.first,d.last];
+        if(d?.op==='line')return [d.first,d.last];
         return [];
       }});
   };
-  Object.assign(F,{smooth,curve,gap});
+  Object.assign(F,{smooth,curve,arcMiddle,arcPoints,gap});
 })();

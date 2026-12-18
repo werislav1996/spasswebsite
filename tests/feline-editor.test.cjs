@@ -27,6 +27,35 @@ test('Kurven treffen die Enden und benutzen die tatsächliche Kontrollpunktposit
   assert.ok(stroke.every((l,i)=>l.type==='red'&&l.group===4&&(!i||
       (l.x1===stroke[i-1].x2&&l.y1===stroke[i-1].y2))));
 });
+test('Ein Zug ergibt einen Bogen durch die gewünschte Mitte, auch bei umgekehrter Richtung',()=>{
+  const a={x:15,y:40},b={x:215,y:40};
+  for(const height of [-50,60]){
+    const samples=[0,.1,.3,.65,.9,1].map(t=>({x:15+200*t,y:40+4*height*t*(1-t)}));
+    for(const [from,to] of [[a,b],[b,a]]){
+      const mid=F.arcMiddle(from,to,samples,1);
+      assert.ok(Math.abs(mid.y-(40+height))<1e-8);
+      const pts=F.arcPoints({a:from,b:to,mid},1);
+      assert.deepEqual(pts[0],from);
+      assert.deepEqual(pts.at(-1),to);
+      assert.deepEqual(pts[(pts.length-1)/2],mid);
+    }
+  }
+  assert.ok(F.arcMiddle(a,b,[a,b],1).y<40);
+  assert.deepEqual(F.arcMiddle(a,a,[],1),a);
+  const mid={x:90,y:-15},pts=F.arcPoints({a,b,mid},2);
+  assert.deepEqual(pts[(pts.length-1)/2],mid);
+});
+test('Ted öffnet und schliesst die Augen stufenweise, auch beim Zurückspulen',()=>{
+  const ride=new F.Ride(F.welcome()),levels=[0];
+  while(ride.state.tick<540)levels.push(ride.step().alertness);
+  assert.ok(levels.includes(1));
+  assert.ok(levels.slice(levels.indexOf(1)).some(n=>n<.5));
+  for(let i=1;i<levels.length;i++){
+    assert.ok(Math.abs(levels[i]-levels[i-1])<.053);
+    assert.ok(levels[i]>=0&&levels[i]<=1);
+  }
+  for(const i of [489,251,39,0,92])assert.equal(ride.seek(i).alertness,levels[i]);
+});
 test('Freihand reduziert Zittern, lässt Ecken und Endpunkte stehen',()=>{
   const samples=Array.from({length:180},(_,i)=>({x:i,y:Math.abs(i-90)*2+Math.sin(i)*.3}));
   const line=F.smooth(samples,.7,1);

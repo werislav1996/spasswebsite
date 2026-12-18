@@ -184,6 +184,42 @@
         }
       }
       c.globalAlpha = 1;
+      for (const z of g.zones) {
+        if (z.kind === 'follow' || z.life <= 0) continue;
+        const c1 =
+          z.kind === 'thread'
+            ? cyan
+            : ['mine', 'flame', 'bomb'].includes(z.kind)
+              ? amber
+              : z.kind === 'fence'
+                ? '#e895f8'
+                : '#ff5844';
+        if (z.to) {
+          c.save();
+          if (z.delay > 0) c.setLineDash([11, 6]);
+          line(c, z.x, z.y, z.to.x, z.to.y, ink, 8);
+          line(c, z.x, z.y, z.to.x, z.to.y, c1, 4);
+          if (z.delay <= 0) line(c, z.x, z.y, z.to.x, z.to.y, white, 1.5);
+          c.restore();
+          for (const node of [z, z.to]) {
+            oval(c, node.x, node.y, 11, 11, '#161419', c1, 3);
+            oval(c, node.x, node.y, 4, 4, white);
+          }
+        } else {
+          oval(c, z.x, z.y, z.r, z.r, c1 + '29', c1, 2);
+          if (z.kind === 'belt' || z.kind === 'push') {
+            for (const side of [-1, 1]) {
+              const u = vec(z, z.a, 16),
+                v = vec(z, z.a + side * 2.2, 14);
+              line(c, u.x, u.y, v.x, v.y, c1, 3);
+            }
+          } else oval(c, z.x, z.y, (z.r * z.life) / z.total, (z.r * z.life) / z.total, null, c1, 2);
+        }
+      }
+      if (g.decoy && g.enemies.some((e) => e.decoyUntil > g.time)) {
+        oval(c, g.decoy.x, g.decoy.y, 19, 19, '#85ecff53', cyan, 2);
+        label(c, '?', g.decoy.x, g.decoy.y, 22, white, 'center');
+      }
       for (const f of g.fields) {
         const warn = f.kind === 'warn',
           k = {
@@ -261,6 +297,16 @@
             e.guard || e.ice > 0 ? cyan : e.burn > 0 ? red : amber,
             2,
           );
+        if (e.prep) {
+          const end = vec(e, e.lock, min(175, dist(e, e.point)));
+          c.setLineDash([8, 7]);
+          line(c, e.x, e.y, end.x, end.y, '#ff9444cb', 2);
+          c.setLineDash([]);
+          oval(c, x, y, r + 3 + max(0, e.cool) * 12, r + 3 + max(0, e.cool) * 12, null, '#ff8748', 2.5);
+        }
+        if (e.plate > 0) oval(c, x, y, r + 2, r + 2, null, cyan, 3);
+        if (e.marked > g.time || e.office > g.time || e.scanned > g.time)
+          label(c, '◆', x, y - r - 8, 14, amber, 'center');
         if (e.wait > 0 && e.run > 0) {
           const to = vec(e, e.aim, 260);
           line(c, x, y, to.x, to.y, '#ff693cb0', 4);
@@ -291,7 +337,18 @@
             line(c, x, y, x - cos(b.a) * len, y - sin(b.a) * len, k, r > 10 ? 7 : r + 1);
             line(c, x, y, x - cos(b.a) * len * 0.86, y - sin(b.a) * len * 0.86, white, 1.8);
             if (r > 4 || b.kind === 'fish') {
-              if (b.kind === 'wave') oval(c, x, y, r, r, null, k, 3);
+              if (b.kind === 'lid' || b.kind === 'edge') {
+                oval(c, x, y, r, r, '#27313b', k, 3);
+                line(
+                  c,
+                  x + cos(t * 12) * r,
+                  y + sin(t * 12) * r,
+                  x - cos(t * 12) * r,
+                  y - sin(t * 12) * r,
+                  white,
+                  2,
+                );
+              } else if (b.kind === 'wave') oval(c, x, y, r, r, null, k, 3);
               else if (b.kind === 'chair' || b.kind === 'tin') {
                 rect(c, x - r, y - r, 2 * r, r * 2, k);
                 rect(c, x - r, y - 2, r * 2, 4, '#383e47');
@@ -455,17 +512,19 @@
         'center',
         span - 14,
       );
-      const target = g.m
-        ? CT.objective(g.m, g.progress)
-        : CT.modes[g.mode] +
-          '  ·  ' +
-          (g.mode === 4
-            ? 'Boss ' + min(8, g.bossKills + 1) + ' / 8'
-            : g.mode === 2
-              ? Math.ceil(90 - g.time) + ' s'
-              : g.mode === 3
-                ? 'Wechsel in ' + Math.ceil(g.nextGun - g.time) + ' s'
-                : 'Welle ' + g.wave);
+      const target = g.practice
+        ? 'Training  ·  ' + g.practice.name
+        : g.m
+          ? CT.objective(g.m, g.progress)
+          : CT.modes[g.mode] +
+            '  ·  ' +
+            (g.mode === 4
+              ? 'Boss ' + min(8, g.bossKills + 1) + ' / 8'
+              : g.mode === 2
+                ? Math.ceil(90 - g.time) + ' s'
+                : g.mode === 3
+                  ? 'Wechsel in ' + Math.ceil(g.nextGun - g.time) + ' s'
+                  : 'Welle ' + g.wave);
       label(c, target, w / 2, mid + mh * 0.74, compact ? 13 : 16, amber, 'center', span - 10);
       let y = mid + mh + 6;
       if (g.boss) {
@@ -479,6 +538,8 @@
         label(c, g.notice, w / 2, y + 13, compact ? 16 : 21, amber, 'center', w - 44);
         y += 27;
       }
+      if (g.lastTalent?.until > g.time && !small)
+        label(c, '◆  ' + g.lastTalent.name, w - 15, hh + 31, 16, cyan, 'right', ww);
       if (g.combo > 4 && !small) label(c, g.combo + '× SERIE', 20, hh + 36, 20, amber);
       if (g.health < 0.3) label(c, 'LEBEN KRITISCH', 20, hh + (small ? (g.boss ? 129 : 96) : 61), 16, red);
       const bottom = h - 31;
@@ -512,13 +573,15 @@
         tip = !g.shotsFired && g.time < 8;
       let msg = found
         ? (mobile ? 'TAUSCHEN' : '[E]') + '   ' + weapons[found.id].name + '  ·  ' + rarity[found.rank]
-        : g.radioTime > 0
-          ? g.speech
-          : tip
-            ? mobile
-              ? 'Links laufen  ·  Rechts ziehen zum Feuern'
-              : 'WASD  Laufen     /     Maus  Zielen & feuern     /     Esc  Pause'
-            : '';
+        : g.practice
+          ? g.practice.desc
+          : g.radioTime > 0
+            ? g.speech
+            : tip
+              ? mobile
+                ? 'Links laufen  ·  Rechts ziehen zum Feuern'
+                : 'WASD  Laufen     /     Maus  Zielen & feuern     /     Esc  Pause'
+              : '';
       if (msg) {
         const mw = min(w - (mobile ? 112 : 28), 620),
           yy = bottom - (j ? 84 : 39);

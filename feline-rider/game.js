@@ -1,4 +1,4 @@
-(() => {
+FR.tedReady.then(() => {
   'use strict';
   const F=globalThis.FR,$=s=>document.querySelector(s),button=name=>$('[data-do="'+name+'"]');
   const canvas=$('#sheet'),seek=$('#seek'),panel=$('#panel'),extra=$('#extra');
@@ -333,4 +333,4 @@
   F.attachView(g);F.attachEditor(g);F.attachLibrary(g);
   g.fit();ui();g.init();requestAnimationFrame(frame);
   if(location.hash==='#test')F.test={g,action,tick};
-})();
+});

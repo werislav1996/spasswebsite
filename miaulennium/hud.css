@@ -1,0 +1,654 @@
+/* Gefecht. Die Masse beziehen sich auf die 1600 × 900 grosse Vorschau.
+   Auf schmaleren Geräten teilen sich Leiste und Werte den Platz in zwei Zeilen. */
+#hud {
+  --steel: linear-gradient(165deg, #36516cee, #0b1928ed 46%, #020a13eb 60%, #13263bec);
+  --cut: polygon(0 0.69em, 0.69em 0, 100% 0, 100% calc(100% - 0.94em), calc(100% - 0.94em) 100%, 0 100%);
+  --bevel: inset 0 0 0 max(1px, 0.125em) #7d94ad, inset 0 0 0 max(2px, 0.3125em) #080e18;
+  --inset-x: max(2.06vw, env(safe-area-inset-left), env(safe-area-inset-right));
+  --inset-y: max(3.2vh, env(safe-area-inset-bottom));
+  --panel-height: 7.75em;
+  --panel-width: 29.25em;
+  --readout: clamp(12px, 1.06vw, 22px);
+  font: 800 clamp(9px, min(1vw, 1.78vh), 28px)/1 var(--display, var(--font));
+  font-variant-numeric: tabular-nums;
+  color: #f5faff;
+  text-shadow: 0.06em 0.1em 0.12em #030713;
+  background: radial-gradient(ellipse, transparent 53%, #02091838);
+}
+#hud :is(#status, #bottom, #feed, #banner, #hint, #bonuses, #adrenaline, #sector) {
+  z-index: 2;
+}
+#hud #status {
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: max(1.56vh, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0.2em 0.32em #020610b3);
+  font-size: inherit;
+}
+.score-strip {
+  display: grid;
+  grid-template-columns: 1fr 8.7em 1fr;
+  padding: 0.25em 0.68em;
+  width: 28.5em;
+  height: 4.625em;
+  background: linear-gradient(#7a9cb7, #1b2e46 39%, #030b19 60%, #8b9fa7);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 2.31em) 100%, 2.31em 100%);
+}
+#status .score-strip :is(span, strong) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  gap: 0.86em;
+  font: italic 800 1em/1 var(--display, var(--font));
+  letter-spacing: 0;
+  color: #f5faff;
+  box-shadow: none;
+  text-shadow: 0.12em 0.18em 0.1em #020617;
+}
+#status .score-strip .team0 {
+  padding: 0 0 0 1em;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 1.25em) 100%, 2.13em 100%);
+  background: linear-gradient(170deg, #f2735e, #ab2421 50%, #66120d 51%, #92161a);
+}
+#status .score-strip .team1 {
+  padding: 0 1em 0 0;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 2.13em) 100%, 1.25em 100%);
+  background: linear-gradient(170deg, #4eaffe, #0968bb 50%, #074378 51%, #173676);
+}
+#status .score-strip strong {
+  z-index: -1;
+  padding: 0;
+  margin: 0 -0.5em;
+  font-size: 2.7em;
+  color: #f6fbff;
+  clip-path: none;
+  background: linear-gradient(#263952, #07111f);
+  text-shadow: 0.05em 0.06em 0.05em #010815;
+}
+#status .score-strip strong.long {
+  font-size: 1.92em;
+  margin: 0 -0.7em;
+}
+#status .score-strip b {
+  color: inherit;
+  font-size: 3em;
+  margin: 0;
+}
+#status .score-strip small {
+  letter-spacing: 0.03em;
+  font-size: 1.12em;
+}
+#status svg {
+  width: 2em;
+  height: 2em;
+  stroke-width: 1.85;
+  stroke: currentColor;
+  fill: none;
+  filter: drop-shadow(0 0.1em 0.12em #050d1f);
+}
+#status .can-state,
+#status .relay {
+  position: absolute;
+  display: flex;
+  justify-content: space-around;
+  top: calc(100% + 0.15em);
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 1.1em;
+  width: max-content;
+  min-width: 77%;
+  padding: 0.24em 1.1em 0.32em;
+  background: linear-gradient(90deg, #081829cc, #081829f0 50%, #081829cc);
+  font-size: max(11px, 1.08em);
+  letter-spacing: 0.04em;
+  clip-path: var(--cut);
+}
+#status .relay {
+  min-width: 34%;
+}
+#status .relay b {
+  font-size: 1.2em;
+}
+#status .can-state .team0,
+#status .relay .team0 {
+  color: #ff9f88;
+}
+#status .can-state .team1,
+#status .relay .team1 {
+  color: #8edbff;
+}
+
+/* Porträt, Lagerbestand und gewählte Waffe */
+#hud #bottom {
+  display: grid;
+  grid-template-columns: var(--panel-width) minmax(0, 1fr) var(--panel-width);
+  align-items: end;
+  gap: 0.8em;
+  left: var(--inset-x);
+  right: var(--inset-x);
+  bottom: var(--inset-y);
+  height: var(--panel-height);
+  filter: drop-shadow(0 0.22em 0.24em #02081599);
+}
+#hud #vitals,
+#hud #ammo,
+#hud #slots span {
+  border: 0;
+  clip-path: var(--cut);
+  background: var(--steel);
+  box-shadow: var(--bevel);
+  font-size: inherit;
+}
+#hud #vitals {
+  width: 100%;
+  height: var(--panel-height);
+  padding: 0.75em 1.3em 0.75em 0.81em;
+  gap: 0.85em;
+}
+#hud #vitals .face {
+  display: block;
+  width: 6em;
+  height: 6.25em;
+  object-fit: cover;
+  border: max(1px, 0.125em) solid #97afc6;
+  border-radius: 0;
+  background: radial-gradient(ellipse, #53718e, #102136);
+  filter: none;
+}
+#hud .telemetry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  flex: 1;
+}
+#vitals .telemetry > div {
+  display: grid;
+  grid-template-columns: 2em 3.55em minmax(0, 1fr);
+  gap: 0.72em;
+  align-items: center;
+  font-size: inherit;
+}
+#vitals .hp em {
+  position: absolute;
+  opacity: 0;
+}
+#vitals .telemetry svg {
+  width: 2em;
+  height: 2em;
+  margin: 0;
+  stroke: #ffb0a2;
+  fill: #ff5744;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+}
+#vitals .armor svg {
+  stroke: #78ccff;
+  fill: #286ebe;
+}
+#vitals .telemetry b {
+  font: italic 800 3em/1 var(--display, var(--font));
+  letter-spacing: -0.02em;
+  text-align: center;
+  color: #ffefcf;
+  text-shadow: 0.045em 0.065em 0.05em #000;
+}
+#vitals .armor b {
+  color: #f5faff;
+}
+#vitals .hud-track {
+  --fill: linear-gradient(#ffe58c, #ff9b1b);
+  width: 100%;
+  height: 1.55em;
+  background: #050b16;
+  transform: skew(-11deg);
+  outline: max(1px, 0.125em) solid #49637c;
+  padding: max(1px, 0.18em);
+}
+#vitals .telemetry meter {
+  display: block;
+  appearance: none;
+  width: 100%;
+  height: 100%;
+  background: var(--fill) left / var(--level) 100% no-repeat;
+  mask: repeating-linear-gradient(90deg, #000 0 8.3%, transparent 8.3% 10%);
+}
+#vitals .armor meter {
+  --fill: linear-gradient(#bcf6ff, #1a94fe);
+}
+#hud:has(.damage-critical:not([hidden])) #vitals .hp meter {
+  --fill: linear-gradient(#ffb497, #fc2718);
+}
+#vitals meter::-webkit-meter-bar {
+  background: none;
+  height: 100%;
+}
+#vitals meter::-webkit-meter-optimum-value {
+  background: none;
+}
+#vitals meter::-moz-meter-bar {
+  background: none;
+}
+#hud #ammo {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9em;
+  width: 21.8em;
+  height: 7.15em;
+  padding: 0.83em 1.5em 0.75em 0.9em;
+  text-align: right;
+  color: #f5faff;
+}
+#hud #ammo .gunIcon {
+  width: 8.85em;
+  height: 5.38em;
+  min-width: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 0.2em 0.15em #000);
+}
+#hud #ammo div {
+  flex: none;
+}
+#hud #ammo small {
+  font: 800 1.34em/1.1 var(--display, var(--font));
+  color: #f5faff;
+  letter-spacing: 0.035em;
+  white-space: nowrap;
+}
+#hud #ammo span {
+  display: flex;
+  gap: 0.6em;
+  height: auto;
+  font-size: 1em;
+  align-items: center;
+  justify-content: flex-end;
+}
+#ammo em {
+  font-size: 1.32em;
+  color: #b8e8ff;
+  letter-spacing: 0.015em;
+}
+#hud #ammo b {
+  color: #ffc455;
+  font: italic 800 3.87em/1 var(--display, var(--font));
+  text-shadow: 0.04em 0.06em 0.04em #01040d;
+}
+#hud #ammo i {
+  left: 0;
+  bottom: 0;
+  height: max(2px, 0.24em);
+  background: #ffce66;
+  box-shadow: 0 0 0.5em #ffb135;
+}
+#hud #slots {
+  position: relative;
+  inset: auto;
+  justify-self: center;
+  transform: none;
+  display: grid;
+  width: min(100%, calc(var(--columns) * 6.875em));
+  max-width: none;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 0.25em;
+  padding: 0;
+  font-size: inherit;
+}
+#hud #slots span {
+  display: none;
+  width: 100%;
+  height: 3.94em;
+  opacity: 0.88;
+  padding: 0.23em;
+  align-content: center;
+}
+#hud #slots span.owned {
+  display: grid;
+}
+#hud #slots.full span {
+  height: 3.55em;
+}
+#hud #slots .selected {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 max(2px, 0.19em) #ffc455,
+    inset 0 0 1.62em #f89424b5;
+  transform: translateY(-0.44em);
+  outline: 0;
+}
+#hud #slots.full .selected {
+  transform: none;
+}
+#hud #slots .gunIcon {
+  width: 96%;
+  height: 3.45em;
+  object-fit: contain;
+  max-height: none;
+  filter: drop-shadow(0 0.18em 0.12em #000);
+}
+#hud #slots.full .gunIcon {
+  height: 2.94em;
+}
+#hud #slots small {
+  inset: 0.2em auto auto 0.35em;
+  font: 800 max(9px, 0.79em)/1 var(--display, var(--font));
+  color: #c9e4f8;
+  text-shadow: 0 1px 2px #000;
+}
+#hud #slots .selected small {
+  color: #ffce72;
+}
+#hud #slots i {
+  position: absolute;
+  bottom: 0.18em;
+  left: 0;
+  max-width: 100%;
+  height: max(1px, 0.11em);
+  background: #8ad6ff;
+  margin: 0;
+  transform-origin: left;
+  transform: scaleX(0.9) translateX(0.16em);
+}
+#hud #slots .selected i {
+  background: #ffcb64;
+}
+
+/* Ortsangabe, Meldungen und Zielhilfe */
+#hud #sector {
+  top: max(2.6vh, env(safe-area-inset-top));
+  left: var(--inset-x);
+  font: italic 800 1.36em/1 var(--display, var(--font));
+  border-color: #98d3ff;
+  background: linear-gradient(95deg, #071426c9, transparent);
+  letter-spacing: 0.045em;
+}
+#hud #sector small {
+  font: 800 0.66em/1.5 var(--display, var(--font));
+  color: #acdafe;
+}
+#hud #feed {
+  right: var(--inset-x);
+  top: 2.6vh;
+  font-size: var(--readout);
+  max-width: 32vw;
+}
+#hud #feed div {
+  padding: 0.27em 0.7em;
+  background: linear-gradient(100deg, #06102166, #061021d9);
+  border: 0;
+  clip-path: var(--cut);
+  box-shadow: inset 0 -1px #9bb4c5a6;
+  overflow-wrap: anywhere;
+}
+#hud #adrenaline {
+  bottom: calc(var(--inset-y) + var(--panel-height) + 0.28em);
+  left: var(--inset-x);
+  padding: 0.23em 1em 0.32em 0.73em;
+  width: 9.2em;
+  font-size: inherit;
+  border: none;
+  background: linear-gradient(165deg, #3e5369ed, #061221eb 47%, #081222ed);
+  clip-path: var(--cut);
+  box-shadow: inset 0 1px #8097b2;
+}
+#hud #adrenaline span {
+  font-size: max(11px, 1.03em);
+}
+#hud #adrenaline i {
+  background: #ffc554;
+  height: max(0.12em, 1px);
+}
+#hud #bonuses {
+  left: var(--inset-x);
+  bottom: calc(var(--inset-y) + var(--panel-height) + 2.7em);
+  font-size: inherit;
+  line-height: 1.3;
+}
+#hud #bonuses:not(:empty) {
+  padding: 0.2em 1.1em 0.3em 0.7em;
+  color: #ffdc8d;
+  background: linear-gradient(90deg, #071526dc, #07152699);
+  clip-path: var(--cut);
+}
+#hud #banner {
+  top: 25%;
+  font-size: clamp(21px, min(3.5vw, 6.3vh), 72px);
+  white-space: normal;
+  width: max-content;
+  max-width: 80vw;
+  color: #ffd47c;
+}
+#hud #hint:not(:empty) {
+  top: auto;
+  bottom: max(17.5%, calc(var(--inset-y) + var(--panel-height) + 0.68em));
+  width: max-content;
+  max-width: 48vw;
+  font-size: inherit;
+  line-height: 1.14;
+  padding: 0.34em 1.1em;
+  color: #fff5da;
+  background: linear-gradient(102deg, #0a1927d9, #080f1bc7);
+  clip-path: var(--cut);
+}
+#hud #cross.c0 {
+  --stroke: clamp(2px, 0.34vmin, 5px);
+  width: clamp(24px, 5.1vmin, 64px);
+  height: clamp(24px, 5.1vmin, 64px);
+  background:
+    linear-gradient(white, white) center/var(--stroke) 100% no-repeat,
+    linear-gradient(white, white) center/100% var(--stroke) no-repeat;
+  mask: radial-gradient(circle, #000 0 6%, transparent 10% 23%, #000 28%);
+  filter: drop-shadow(0 2px 2px #03060e);
+}
+#hud #hit {
+  width: clamp(32px, 5.9vmin, 80px);
+  height: clamp(32px, 5.9vmin, 80px);
+  mask: radial-gradient(circle, transparent 0 37%, #000 40%);
+  filter: drop-shadow(0 0 3px #461704);
+}
+
+/* Die Kreise behalten die vorhandenen Trefferflächen und die frei gewählte Grösse. */
+#touch button,
+#touch #stick {
+  border: max(1px, calc(0.025 * var(--unit))) solid #a8c1dbc9;
+  background: linear-gradient(156deg, #4059799e, #122539a8 49%, #081223a8 51%, #1e304694);
+  box-shadow:
+    inset 0 0 0 calc(0.052 * var(--unit)) #051122a8,
+    0 2px 4px #02060c66;
+  color: #f2f8ff;
+  font: italic 800 max(10px, calc(0.267 * var(--unit)))/1 var(--display, var(--font));
+  letter-spacing: 0.02em;
+}
+#touch #fire,
+#touch #boost {
+  color: #ffeab2 !important;
+  background: linear-gradient(156deg, #925422a3, #4e3214af 49%, #17120dcc 51%, #5730119e);
+  box-shadow:
+    inset 0 0 0 calc(0.045 * var(--unit)) #291405c2,
+    inset 0 0 1.2em #ffab2661;
+}
+#touch #stick i {
+  background: linear-gradient(145deg, #bcd1e8d6, #759ac3ad 47%, #344b72db 49%, #121f33b8);
+  box-shadow:
+    0 0 0 2px #cbebffc4,
+    inset 0 0 0 2px #192839;
+}
+#touch button.held {
+  border-color: #ffeab5;
+  background: linear-gradient(#ffda8e, #ffc549 50%, #e39a35 51%, #ffd487);
+  color: #1e1000 !important;
+  text-shadow: 0 1px #fff7cf;
+  box-shadow: inset 0 0 0 2px #6c3910;
+}
+#touch #radial span {
+  background: linear-gradient(165deg, #3b5572, #08101c 62%, #182e47);
+  border: 1px solid #7791ac;
+  clip-path: polygon(0 12%, 9% 0, 100% 0, 100% 88%, 91% 100%, 0 100%);
+  color: #e9f4ff;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 2em;
+  line-height: 1;
+  font-size: clamp(8px, 2.35vmin, 14px);
+  padding: 0.15em 0.16em 0.25em;
+  hyphens: auto;
+  box-shadow: inset 0 0 0 2px #061320;
+}
+#touch #radial img {
+  width: 88%;
+  height: 100%;
+  max-height: 7vmin;
+}
+#touch #radial .on {
+  background: linear-gradient(165deg, #9b6317, #4f2807);
+  border-color: #ffc767;
+  box-shadow:
+    inset 0 0 0 2px #ffc455,
+    inset 0 0 1.2em #ffa82088;
+  color: #ffebb2;
+}
+@media (max-width: 950px), (max-height: 540px), (pointer: coarse) {
+  #hud {
+    --inset-y: max(1.65vh, env(safe-area-inset-bottom));
+    --panel-height: 5.5em;
+    --panel-width: min(27vw, 23em);
+    font-size: clamp(8.6px, min(1.14vw, 2.4vh), 14px);
+  }
+  #hud #status {
+    font-size: clamp(8px, min(1.18vw, 2.5vh), 16px);
+  }
+  #hud #vitals {
+    padding: 0.5em 0.95em 0.5em 0.56em;
+    gap: 0.5em;
+  }
+  #hud #vitals .face {
+    width: 4.24em;
+    height: 4.44em;
+  }
+  #hud #vitals .telemetry > div {
+    grid-template-columns: 1.6em 2.8em minmax(0, 1fr);
+    gap: 0.42em;
+  }
+  #hud #vitals .telemetry b {
+    font-size: 2.17em;
+  }
+  #hud #vitals .telemetry svg {
+    width: 1.6em;
+    height: 1.6em;
+  }
+  #hud #vitals .hud-track {
+    height: 1.2em;
+  }
+  #hud #ammo {
+    width: min(25vw, 19em);
+    height: var(--panel-height);
+    padding: 0.5em 1em 0.5em 0.7em;
+  }
+  #hud #ammo .gunIcon {
+    height: 4.4em;
+  }
+  #hud #ammo small {
+    font-size: 1.18em;
+  }
+  #hud #ammo b {
+    font-size: 3.06em;
+  }
+  #hud #slots.full span {
+    height: 2.63em;
+  }
+  #hud #slots.full .gunIcon {
+    height: 2.27em;
+  }
+  #hud #slots.full small,
+  body:has(#touch:not([hidden])) #hud #slots small {
+    display: none;
+  }
+  #hud #adrenaline {
+    width: 10.5em;
+    bottom: calc(var(--inset-y) + var(--panel-height) + 0.12em);
+    padding: 0.16em 0.6em 0.28em;
+  }
+  #hud #bonuses {
+    left: var(--inset-x);
+    top: 30%;
+    bottom: auto;
+    font-size: 11px;
+  }
+  #hud #feed {
+    font-size: 11px;
+    max-width: 28vw;
+  }
+  #hud #hint:not(:empty) {
+    bottom: 19%;
+    max-width: 39vw;
+    font-size: clamp(11px, 2.85vmin, 14px);
+    padding: 0.32em 0.68em;
+  }
+}
+@media (max-width: 720px) and (orientation: landscape) {
+  #hud #vitals .face {
+    display: none;
+  }
+  #hud #ammo .gunIcon {
+    width: 39%;
+  }
+  #hud #ammo {
+    width: 26vw;
+  }
+  #hud #ammo small {
+    font-size: 1.06em;
+  }
+  #hud #feed {
+    font-size: 10px;
+  }
+}
+@media (max-width: 650px) and (orientation: portrait) {
+  #hud {
+    --inset-y: max(1.9vh, env(safe-area-inset-bottom));
+    --panel-height: 6.1em;
+    --panel-width: auto;
+    font-size: clamp(8px, 2.4vw, 13px);
+  }
+  #hud #status {
+    font-size: min(2.08vw, 1.36vh);
+  }
+  #hud #feed {
+    top: 10.5%;
+    max-width: 50vw;
+  }
+  #hud #hint:not(:empty) {
+    top: 61%;
+    bottom: auto;
+    max-width: 85vw;
+    font-size: clamp(12px, 3.22vw, 16px);
+  }
+  #hud #bottom {
+    grid-template-columns: 1.17fr 1fr;
+    gap: 0.5em;
+  }
+  #hud #vitals .face {
+    width: 4.45em;
+    height: 4.9em;
+  }
+  #hud #ammo {
+    width: 100%;
+  }
+  #hud #slots {
+    position: absolute;
+    bottom: calc(100% + 0.57em);
+    right: 0;
+    left: auto;
+    width: min(calc(100% - 11em), calc(var(--columns) * 6.87em));
+  }
+  #hud #slots span {
+    height: 3.7em;
+  }
+  #hud #slots.full span {
+    height: 2.8em;
+  }
+  #hud #adrenaline {
+    bottom: calc(var(--inset-y) + var(--panel-height) + 0.62em);
+  }
+}

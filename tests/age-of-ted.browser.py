@@ -33,6 +33,13 @@ def ready(page):
     page.evaluate("window.a=ageOfTed")
 
 
+def platform(page, slot=0):
+    return page.evaluate("""i => {
+      const pos=a.renderer._towerGeometry(i),rect=a.renderer.canvas.getBoundingClientRect();
+      return [rect.left+pos.sx,rect.top+pos.sy-7*pos.scale];
+    }""",slot)
+
+
 def desktop(page, base):
     watch(page)
     page.goto(base)
@@ -79,9 +86,11 @@ def desktop(page, base):
     assert ev("a.progress.campaign.join()==='4' && a.best.seed===5 && document.querySelector('#difficulty').value==='hard'")
     page.click("#btn-challenge")
     page.click("#atlas-start")
-    page.click("#btn-defense")
-    assert page.locator("#btn-turret-0").is_disabled()
-    page.click("#btn-armory-close")
+    assert page.locator("#btn-defense").is_disabled() and page.locator("#btn-slot").is_disabled()
+    assert "Keine Türme" in page.inner_text("#order-note")
+    page.keyboard.press("d")
+    page.mouse.click(*platform(page))
+    assert ev("a.order.page==='home' && a.engine.sides[0].stats.turrets===0")
     page.click("#btn-pause")
     page.click("#btn-menu")
     page.click("#btn-survival")
@@ -97,25 +106,52 @@ def desktop(page, base):
     page.click("#btn-pause-mute")
     page.click("#btn-resume")
     ev("a.engine.sides[0].gold=8000")
+    # A free platform followed by one crew button is one purchase.
+    page.mouse.click(*platform(page))
+    assert ev("a.order.slot===0 && !a.overlay && !a.engine.sides[0].turrets[0]")
+    page.click("#btn-tower-kind-1")
+    assert ev("a.engine.sides[0].stats.goldSpent===145 && a.order.page==='home'")
     page.click("#btn-defense")
-    for level in range(1, 4):
-        page.click("#btn-turret-0")
+    assert "145 G" in page.inner_text("#btn-tower-kind-1")
+    page.click("#target-0")
+    assert "78 G" in page.inner_text("#btn-strengthen")
+    page.click("#btn-change")
+    page.click("#btn-tower-kind-2")
+    assert "118 G" in page.inner_text("#confirm-swap") and "72 G" in page.inner_text(".trade-detail")
+    page.click("#cmd-back")
+    assert ev("a.engine.sides[0].stats.goldSpent===145 && a.engine.sides[0].turrets[0].kind===1")
+    for level in (2,3):
+        page.click("#btn-strengthen")
         assert ev(f"a.engine.sides[0].turrets[0].level==={level}")
-    assert page.locator("#btn-turret-0").is_disabled()
-    page.click("#turret-kind-2")
-    page.click("#btn-turret-0")
-    assert ev("a.engine.sides[0].turrets[0].kind===2")
-    page.click("#btn-sell-0")
-    page.click("#armory-slot-1")
-    page.click("#btn-slot-1")
-    page.click("#btn-turret-1")
-    page.click("#btn-armory-close")
+        page.mouse.click(*platform(page))
+    assert page.locator("#btn-strengthen").is_disabled()
+    page.click("#btn-change")
+    page.click("#btn-tower-kind-2")
+    page.click("#confirm-swap")
+    assert ev("a.engine.sides[0].turrets[0].kind===2 && a.engine.sides[0].turrets[0].level===1")
+    page.click("#btn-sale")
+    page.click("#target-0")
+    assert "95 G" in page.inner_text("#confirm-sale")
+    page.click("#confirm-sale")
+    assert ev("!a.engine.sides[0].turrets[0] && a.engine.sides[0].turretSlots===1")
+    for i in range(1,4):
+        page.click("#btn-slot")
+        assert ev(f"a.order.slot==={i} && !a.engine.sides[0].turrets[{i}]")
+        page.click("#btn-tower-kind-0")
+        assert ev(f"a.engine.sides[0].turrets[{i}].level===1")
+    assert page.locator("#btn-slot").is_disabled()
+    page.click("#view-front")
+    page.click("#btn-troops")
+    page.click("#btn-workshop")
     page.click("#btn-workshop")
     page.click("#invest-logistics")
     page.click("#invest-studies")
+    page.click("#btn-workshop")
     page.click("#btn-upgrade-6")
     assert ev("a.engine.sides[0].upgrades[6]===1 && a.engine.sides[0].studies===1 && a.engine.sides[0].logistics===1")
-    page.click("#btn-armory-close")
+    assert ev("a.renderer.getCamera().mode==='front'")
+    page.keyboard.press("Escape")
+    page.keyboard.press("Escape")
     page.keyboard.press("7")
     assert ev("a.engine.sides[0].queue[0].kind===6")
     page.click("#btn-pause")
@@ -155,36 +191,170 @@ def desktop(page, base):
     page.close()
 
 
+def order_safety(page, base):
+    watch(page)
+    page.goto(base + "age-of-ted.html")
+    ready(page)
+    page.tap("#btn-start")
+    ev = page.evaluate
+    ev("a.engine._nextAI=Infinity; a.engine.sides[0].gold=105; a.engine.sides[0].xp=750")
+    # Insufficient funds, time passing and a change of menu may never auto-order.
+    page.keyboard.press("d")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    assert ev("a.order.kind===1 && !a.overlay && a.renderer.placement.range===370")
+    assert "fehlen" in page.inner_text("#order-note")
+    page.keyboard.press("Enter")
+    assert ev("!a.engine.sides[0].turrets[0]")
+    page.mouse.move(*platform(page))
+    page.mouse.down()
+    ev("a.engine.sides[0].gold=3000")
+    page.wait_for_function("!document.getElementById('order-note').textContent.includes('fehlen')")
+    page.mouse.up()
+    assert ev("!a.engine.sides[0].turrets[0]")
+    page.mouse.down()
+    ev("window.dispatchEvent(new Event('blur'))")
+    page.mouse.up()
+    assert ev("!a.engine.sides[0].turrets[0] && !a.pointers.size")
+    page.keyboard.press("1")
+    assert ev("a.order.kind===1 && a.engine.sides[0].stats.orders===1 && !a.engine.sides[0].turrets[0]")
+    page.keyboard.press("Escape")
+    assert ev("a.order.page==='towers' && a.order.kind===null")
+    page.keyboard.press("Escape")
+    assert ev("a.order.page==='home' && !a.paused")
+    page.tap("#btn-defense")
+    # A real touch sequence should inspect the price and leave no pending order.
+    cdp = page.context.new_cdp_session(page)
+    def touch(event, *points):
+        cdp.send("Input.dispatchTouchEvent", {"type":event, "touchPoints":[
+            {"x":x,"y":y,"id":i} for i,(x,y) in enumerate(points)]})
+    box = page.locator("#btn-tower-kind-1").bounding_box()
+    touch("touchStart", (box["x"]+box["width"]/2,box["y"]+box["height"]/2))
+    page.wait_for_timeout(580)
+    assert page.locator("#order-tip").is_visible()
+    touch("touchEnd")
+    assert ev("a.order.kind===null && !a.engine.sides[0].turrets[0]")
+    page.tap("#btn-tower-kind-1")
+    assert not page.locator("#order-tip").is_visible()
+    x,y = platform(page)
+    touch("touchStart",(x,y))
+    touch("touchMove",(x+60,y))
+    touch("touchEnd")
+    touch("touchStart",(x,y),(x+90,y))
+    touch("touchMove",(x,y),(x+120,y))
+    touch("touchEnd")
+    touch("touchStart",(x,y))
+    touch("touchCancel")
+    assert ev("a.order.kind===1 && !a.engine.sides[0].turrets[0]")
+    page.tap("#btn-pause")
+    page.tap("#btn-resume")
+    assert ev("a.order.page==='home' && !a.renderer.placement")
+    page.tap("#view-player")
+    page.tap("#btn-defense")
+    page.tap("#btn-tower-kind-1")
+    page.touchscreen.tap(*platform(page))
+    page.touchscreen.tap(*platform(page))
+    assert ev("a.engine.sides[0].stats.turrets===1 && a.engine.sides[0].turrets[0].level===1")
+    page.keyboard.press("d")
+    page.tap("#btn-tower-kind-2")
+    page.keyboard.press("e")
+    assert ev("a.order.page==='home' && a.engine.sides[0].era===1 && a.engine.sides[0].turrets[0].era===0")
+    page.touchscreen.tap(*platform(page))
+    page.tap("#btn-strengthen")
+    assert ev("a.order.page==='upgrade' && a.engine.sides[0].stats.turrets===1")
+    page.tap("#confirm-swap")
+    assert ev("a.engine.sides[0].turrets[0].era===1 && a.engine.sides[0].turrets[0].level===1")
+    page.tap("#btn-sale")
+    page.tap("#target-0")
+    ev("a.engine._damageBase(0,1e6,1)")
+    page.wait_for_selector("#results", state="visible")
+    assert ev("a.order.page==='home' && a.engine.sides[0].turrets[0].level===1")
+    # A late budget mission needs room for all four places, the goal and the rush order.
+    page.set_viewport_size({"width":568,"height":320})
+    ev("""() => {
+      a.start(11,{mode:'campaign',index:12});
+      for(let i=1;i<4;i++)a.engine.buyTurretSlot(i);
+      a.recruit(5);
+    }""")
+    page.tap("#btn-defense")
+    page.tap("#btn-tower-kind-1")
+    assert ev("""() => {
+      const rect=id=>document.getElementById(id).getBoundingClientRect();
+      const special=rect('btn-special'),goal=rect('objective'),queue=rect('btn-express');
+      return a.engine.mission.budget && a.engine.sides[0].era===6 &&
+        queue.height>=44 && queue.bottom<=goal.top && goal.bottom<=special.top &&
+        special.right<=rect('order-options').left && document.querySelectorAll('.target').length===4;
+    }""")
+    page.tap("#target-3")
+    assert ev("a.engine.sides[0].turrets[3].kind===1")
+    page.tap("#btn-troops")
+    page.tap("#btn-workshop")
+    page.tap("#btn-workshop")
+    assert page.locator("#invest-logistics").is_disabled()
+    ev("a.start(12,{mode:'challenge',index:1});a.engine.sides[0].xp=1000")
+    assert page.locator("#btn-evolve").is_disabled()
+    page.keyboard.press("e")
+    assert ev("a.engine.sides[0].era===4")
+    page.close()
+
+
 def mobile(page, base):
     watch(page)
     page.goto(base + "age-of-ted.html")
     ready(page)
     page.tap("#btn-start")
     page.evaluate("a.engine.sides[0].gold=3000")
-    for width, height in [(390,844),(320,640),(667,375),(844,390),(768,1024),(1366,768)]:
+    for width, height in [(390,844),(320,640),(568,320),(667,375),(844,390),(768,1024),(1366,768)]:
         page.set_viewport_size({"width":width,"height":height})
-        page.tap("#command-tab-units")
+        page.tap("#btn-troops")
         page.wait_for_timeout(100)
         assert page.evaluate("""() => {
           const rect=document.querySelector('#battlefield').getBoundingClientRect();
-          const units=[...document.querySelectorAll('.unit-card')];
+          const units=[...document.querySelectorAll('[id^="btn-unit-"]')];
           return rect.height>innerHeight*.50 && units.length===7 && units.every(b=>{
-            const r=b.getBoundingClientRect();return r.x>=0 && r.right<=innerWidth && r.height>=40 && r.width>=40;
+            const r=b.getBoundingClientRect();return r.x>=0 && r.right<=innerWidth && r.height>=44 && r.width>=44;
           });
         }"""), (width,height)
+        page.tap("#cmd-back")
+        page.tap("#btn-defense")
+        page.tap("#btn-tower-kind-1")
+        assert page.evaluate("""() => {
+          const rect=document.querySelector('.orders').getBoundingClientRect();
+          const buttons=[...document.querySelectorAll('.battle-hud button,.topbar button')].filter(b=>b.getClientRects().length);
+          return rect.width*rect.height<innerWidth*innerHeight*.35 && buttons.every(b=>{
+            const r=b.getBoundingClientRect();
+            return r.x>=0 && r.right<=innerWidth && r.y>=0 && r.bottom<=innerHeight &&
+              r.height>=44 && r.width>=44 && b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+          });
+        }"""), (width,height)
+        page.tap("#cmd-back")
+        page.tap("#cmd-back")
     page.set_viewport_size({"width":390,"height":844})
+    page.tap("#view-enemy")
+    page.tap("#btn-defense")
+    assert page.evaluate("a.renderer.camera.mode==='enemy'")
+    page.tap("#btn-tower-kind-1")
+    assert page.evaluate("a.renderer.camera.mode==='player' && !a.overlay")
+    page.touchscreen.tap(*platform(page))
+    assert page.evaluate("a.engine.sides[0].turrets[0].kind===1 && a.renderer.camera.mode==='enemy'")
+    page.tap("#btn-slot")
+    assert page.evaluate("a.order.slot===1 && a.renderer.camera.mode==='player'")
+    page.tap("#cmd-back")
+    assert page.evaluate("a.renderer.camera.mode==='enemy' && !a.engine.sides[0].turrets[1]")
+    page.tap("#btn-troops")
     page.tap("#btn-unit-5")
     page.tap("#btn-unit-4")
-    assert page.locator("#small-queue").is_visible()
+    assert page.locator("#queue-list").is_visible()
     assert page.evaluate("a.engine.sides[0].queue.map(u=>u.kind).join()==='5,4'")
     page.evaluate("a.engine.sides[0].xp=100")
     page.tap("#btn-express")
     assert page.evaluate("a.engine.units.some(u=>u.kind===5&&!u.side) && a.engine.sides[0].xp<100")
-    page.tap("#command-tab-upgrades")
+    page.tap("#btn-workshop")
     page.tap("#btn-workshop")
     page.tap("#invest-logistics")
-    page.tap("#btn-armory-close")
-    page.tap("#command-tab-specials")
+    page.tap("#btn-workshop")
+    page.tap("#cmd-back")
+    page.tap("#cmd-back")
     page.evaluate("a.engine.sides[0].xp=240")
     page.tap("#btn-evolve")
     assert page.evaluate("a.engine.sides[0].era===1")
@@ -208,12 +378,14 @@ if __name__ == "__main__":
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome")
             desktop(browser.new_page(viewport={"width":1366,"height":768}, reduced_motion="reduce"),url)
+            order_safety(browser.new_page(has_touch=True,viewport={"width":844,"height":390},reduced_motion="reduce"),url)
             mobile(browser.new_page(has_touch=True,viewport={"width":390,"height":844}),url)
             offline = browser.new_page()
             watch(offline)
             offline.goto((ROOT / "age-of-ted.html").as_uri())
             ready(offline)
             offline.click("#btn-start")
+            offline.click("#btn-troops")
             offline.click("#btn-unit-0")
             assert offline.evaluate("a.engine.sides[0].stats.orders===1")
             browser.close()

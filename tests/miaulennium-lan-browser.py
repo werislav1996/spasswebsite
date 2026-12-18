@@ -4,6 +4,10 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
+if 'src="network.js"' not in (root / "miaulennium" / "index.html").read_text(encoding="utf8"):
+    print("LAN deaktiviert. Der frühere Zwei-Client-Test entfällt.")
+    raise SystemExit(0)
+
 node = "const s=require('./miaulennium/server.cjs').createServer();s.listen(0,'127.0.0.1',()=>console.log(s.address().port))"
 proc = subprocess.Popen(["node", "-e", node], stdout=subprocess.PIPE, cwd=root, text=True)
 try:

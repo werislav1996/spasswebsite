@@ -6,7 +6,7 @@ const folder = path.resolve(__dirname, '../feline-rider');
 const read = p => fs.readFileSync(path.join(folder,p),'utf8').replace(/\r\n/g,'\n');
 const uri = (p,type) => 'data:'+type+';base64,'+fs.readFileSync(path.join(folder,p)).toString('base64');
 const css = read('style.css').replace(/url\(([^)]+)\)/g,(_,p)=>
-  'url("'+uri(p,'font/'+path.extname(p).slice(1))+'")');
+  'url("'+uri(p,p.endsWith('.svg')?'image/svg+xml':'font/'+path.extname(p).slice(1))+'")');
 const licenses = ['bangers','caveat','dm-sans'].map(f=>read('../assets/fonts/'+f+'-OFL.txt')).join('\n');
 const page = read('index.html')
   .replace('../assets/studio/favicon.png',uri('../assets/studio/favicon.png','image/png'))

@@ -17,12 +17,12 @@
     window: ['slide'], bird: ['bird'], click: ['relay']
   };
   const mix = {
-    meow: .75, long: .72, beg: .76, purr: .8, distant: .34, drink: .38, lick: .36,
+    meow: .75, long: .72, beg: .76, purr: .58, chirp: .48, yawn: .57, distant: .34, drink: .38, lick: .36,
     eat: .4, crunch: .52, step: .19, bounce: .31, click: .3, spring: .5, bird: .46,
-    rustle: .58, pour: .42, thud: .44, tear: .58, window: .55, hang: .58
+    rustle: .43, pour: .31, thud: .44, tear: .42, window: .51, hang: .48
   };
   const cats = new Set(['meow','long','beg','chirp','purr','distant','yawn','snore','sneeze','sigh','laugh','eat','lick','drink','crunch','fart']);
-  const room = new Set(['bird','fly','room','night','wind']);
+  const room = new Set(['bird','fly','wind']);
   const channel = name => cats.has(name) ? 'cat' : room.has(name) ? 'room' : 'fx';
 
   function choose(group, explicit, history) {
@@ -65,9 +65,10 @@
   }
 
   class TedAudio {
-    constructor({caption = () => {}, mic = () => {}, heard = () => {}} = {}) {
+    constructor({caption = () => {}, mic = () => {}, level = () => {}, heard = () => {}} = {}) {
       this.caption = caption;
       this.mic = mic;
+      this.level = level;
       this.heard = heard;
       this.history = history();
       this.levels = {voice: .9, cat: .7, room: .45, fx: .75};
@@ -95,7 +96,7 @@
           for (const [name, pan] of this.wanted) this.loop(name, true, pan);
         } catch { this.local = true; }
       }
-      if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
+      if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
     }
 
     volume(key, value) {
@@ -199,6 +200,18 @@
       } catch { fail(); }
     }
 
+    randomLine() {
+      const options = [];
+      for (const [group, lines] of Object.entries(globalThis.TedLines)) {
+        const recent = this.history.recent[group] || [];
+        for (const {id} of lines) if (!recent.includes(id)) options.push({group,id});
+      }
+      // Auch beim ersten Druck steht die gesamte Sammlung zur Auswahl.
+      if (!options.length) return null;
+      const {group,id} = pick(options);
+      return this.say(group, id);
+    }
+
     say(group, explicit) {
       if (this.paused || this.closed) return null;
       const line = choose(group, explicit, this.history);
@@ -260,8 +273,8 @@
         source.buffer = this.noise;
         source.loop = repeat;
         const filter = c.createBiquadFilter();
-        filter.type = 'bandpass';
-        filter.Q.value = .87;
+        filter.type = repeat ? 'lowpass' : 'bandpass';
+        filter.Q.value = repeat ? .57 : .87;
         source.connect(filter).connect(gain);
         frequency = filter.frequency;
         v.nodes.push(filter);
@@ -277,7 +290,7 @@
       frequency.exponentialRampToValueAtTime(to, start+seconds);
       gain.connect(v.out);
       gain.gain.setValueAtTime(.0001, start);
-      gain.gain.linearRampToValueAtTime(level, start + Math.min(.014, seconds*.1));
+      gain.gain.linearRampToValueAtTime(level, start + (repeat ? .19 : Math.min(.014, seconds*.1)));
       source.start(start);
       if (!repeat) {
         gain.gain.exponentialRampToValueAtTime(.0001, start+seconds);
@@ -319,11 +332,11 @@
           this.sound(v, 'triangle', 122+Math.random()*37, 53, .075, .23, shift);
           noise(320, 116, .1, .23, shift);
         }
-      } else if (name === 'scratch' || name === 'rustle' || name === 'tear') {
-        for (let i=0; i<5; i++) noise(1540+Math.random()*1300, 430, .12, .23, i*.044);
+      } else if (name === 'scratch') {
+        for (let i=0; i<3; i++) noise(1050+Math.random()*550, 360, .105, .088, i*.065);
       } else if (name === 'snore' || name === 'sigh' || name === 'sneeze' || name === 'yawn') {
-        noise(970, 450, .68, .19);
-        if (name === 'sneeze') noise(3000, 1200, .27, .6, .14);
+        noise(720, 330, .58, .074);
+        if (name === 'sneeze') noise(2450, 930, .22, .31, .14);
         if (name === 'snore') this.sound(v, 'triangle', 137, 73, .63, .065);
       } else if (name === 'roll') {
         noise(520, 180, .4, .24);
@@ -343,26 +356,32 @@
       const current = this.loops.get(name);
       if (!on) {
         this.wanted.delete(name);
-        this.stop(current);
+        if (!current) return;
+        if (this.paused || current.el || !current.out || !current.sources.length) return this.stop(current);
+        this.loops.delete(name);
+        current.out.gain.setTargetAtTime(0, this.ctx.currentTime, .025);
+        clearTimeout(current.timer);
+        current.timer = setTimeout(() => this.stop(current), 145);
         return;
       }
+      if (!['purr','fly','snore','wind','roll'].includes(name)) return;
       this.wanted.set(name, pan);
       if (this.paused || !this.ctx) return;
       if (current) {
         if (current.pan) current.pan.pan.setTargetAtTime(clamp(pan, -1, 1), this.ctx.currentTime, .035);
         return;
       }
-      const v = this.start(channel(name), 1, pan);
+      const v = this.start(channel(name), mix[name] || 1, pan);
       this.loops.set(name, v);
       v.name = name;
       if (name === 'purr') return this.sample(v, 'audio/katze_schnurren.mp3', true);
       const fly = name === 'fly', snore = name === 'snore';
-      const freq = {fly: 197, snore: 210, room: 370, wind: 630, roll: 303, night: 166}[name] || 300;
-      const level = {fly: .025, snore: .075, room: .018, wind: .063, roll: .08, night: .016}[name] || .01;
-      const body = this.sound(v, fly ? 'sawtooth' : 'noise', freq, freq, .5, level, 0, true);
+      const freq = {fly: 197, snore: 180, wind: 245, roll: 216}[name];
+      const level = {fly: .014, snore: .041, wind: .013, roll: .034}[name];
+      const body = this.sound(v, fly ? 'triangle' : 'noise', freq, freq, .5, level, 0, true);
       const lfo = this.ctx.createOscillator(), amp = this.ctx.createGain();
       lfo.frequency.value = fly ? 5.3 : snore ? .32 : name === 'roll' ? 8 : .13;
-      amp.gain.value = fly ? 18 : level*(snore ? .95 : .42);
+      amp.gain.value = fly ? 18 : level*(snore ? .99 : name === 'wind' ? .86 : .42);
       lfo.connect(amp).connect(fly ? body.frequency : body.gain.gain);
       v.sources.push(lfo);
       v.nodes.push(amp);
@@ -379,6 +398,10 @@
 
     release() {
       this.session++;
+      this.asking = false;
+      this.continueRequest?.();
+      clearTimeout(this.watchdog);
+      this.level(0);
       this.micMode = null;
       if (this.input) {
         const {stream, source, node, sink} = this.input;
@@ -409,12 +432,21 @@
         return;
       }
       this.unlock();
+      if (mode !== 'phone') {
+        this.stop(this.speech);
+        this.blockMicUntil = 0;
+      }
+      if (!window.isSecureContext) {
+        this.mic('insecure');
+        return;
+      }
       if (!this.ctx || !navigator.mediaDevices?.getUserMedia) {
         this.mic('unavailable');
         return;
       }
       const session = this.session, c = this.ctx;
       this.micMode = mode;
+      this.asking = true;
       this.mic('asking');
       try {
         const stream = await navigator.mediaDevices.getUserMedia({
@@ -426,14 +458,36 @@
           return;
         }
         const input = this.input = {stream};
+        // Berechtigungsdialoge können den Fokus vor oder nach der Freigabe zurückgeben.
+        // Keine Verarbeitung im Hintergrund. Ein abgebrochener Versuch darf nie wieder anlaufen.
+        if (this.paused) {
+          await new Promise(resolve => {
+            const timer = setTimeout(() => this.continueRequest?.(), 1500);
+            this.continueRequest = () => {
+              clearTimeout(timer);
+              this.continueRequest = null;
+              resolve();
+            };
+          });
+          if (session !== this.session) return;
+          if (this.paused) { this.listen(null); return; }
+        }
+        this.asking = false;
+        this.unlock();
         const ended = () => {
           if (this.session !== session) return;
           this.release();
           this.mic('unavailable');
         };
+        if (!stream.getAudioTracks().some(t => t.readyState === 'live')) { ended(); return; }
         stream.getTracks().forEach(t => { t.onended = ended; });
         input.source = c.createMediaStreamSource(stream);
-        const send = samples => { if (session === this.session) this.detect(samples); };
+        let received = false;
+        const send = samples => {
+          if (session !== this.session) return;
+          received = true;
+          this.detect(samples);
+        };
         if (c.audioWorklet && window.AudioWorkletNode) {
           // Der Prozessor bündelt rund 40 ms und liefert ausschliesslich Stille am Ausgang.
           this.captureReady ??= (async () => {
@@ -454,9 +508,11 @@
           const supported = await this.captureReady;
           if (session !== this.session) return;
           if (supported) {
-            input.node = new AudioWorkletNode(c, 'ted-mic');
-            input.node.port.onmessage = e => send(e.data);
-            input.node.onprocessorerror = ended;
+            try {
+              input.node = new AudioWorkletNode(c, 'ted-mic');
+              input.node.port.onmessage = e => send(e.data);
+              input.node.onprocessorerror = ended;
+            } catch { /* Auch bei blockiertem Prozessor den zweiten Aufnahmeweg versuchen. */ }
           }
         }
         if (!input.node) {
@@ -467,37 +523,49 @@
         input.sink = c.createGain();
         input.sink.gain.value = 0;
         input.source.connect(input.node).connect(input.sink).connect(c.destination);
-        this.floor = .003;
-        this.mic('listening');
+        this.floor = .0012;
+        this.mic(mode === 'test' ? 'recording' : 'listening');
+        this.watchdog = setTimeout(() => {
+          if (session !== this.session || received) return;
+          this.release();
+          this.mic('silent');
+        }, 3000);
       } catch (err) {
         if (session !== this.session) return;
         this.release();
         this.mic(['NotAllowedError', 'SecurityError'].includes(err.name) ? 'denied' :
-          ['NotFoundError', 'NotReadableError'].includes(err.name) ? 'unavailable' : 'error');
+          err.name === 'NotFoundError' ? 'unavailable' : err.name === 'NotReadableError' ? 'occupied' : 'error');
       }
     }
 
     detect(samples) {
       if (!this.micMode) return;
+      const c = this.ctx, dt = samples.length / c.sampleRate;
+      let power = 0;
+      for (let i=0; i<samples.length; i++) power += samples[i]*samples[i];
+      const rms = Math.sqrt(power/samples.length);
+      this.level(clamp((20*Math.log10(rms + .00001) + 62) / 50));
+      // Der Test arbeitet unabhängig von der Spracherkennung und erfasst auch leise Eingänge.
+      if (this.micMode === 'test') {
+        this.phrase.push(samples);
+        this.elapsed += dt;
+        if (this.elapsed >= 3) this.playRecording(this.phrase);
+        return;
+      }
       if (this.busy || performance.now() < this.blockMicUntil) {
         if (this.activeSeconds) this.mic('listening');
         this.resetPhrase();
         return;
       }
-      const c = this.ctx, dt = samples.length / c.sampleRate;
-      let power = 0;
-      for (let i=0; i<samples.length; i++) power += samples[i]*samples[i];
-      const rms = Math.sqrt(power/samples.length);
       this.elapsed += dt;
-      const loud = rms > Math.max(.009, this.floor * (this.activeSeconds ? 1.9 : 3.2));
+      const loud = rms > Math.max(this.activeSeconds ? .002 : .0035, this.floor * (this.activeSeconds ? 1.65 : 2.45));
       if (!this.activeSeconds) {
         if (this.micMode === 'echo' && this.elapsed > 16) {
           this.release();
-          this.mic('off');
-          this.caption('Ich höre nur das Sofa. Versuch es noch einmal.', 3, true);
+          this.mic('quiet');
           return;
         }
-        if (!loud) this.floor = .95*this.floor + .05*rms;
+        if (!loud) this.floor = Math.min(.02, .92*this.floor + .08*rms);
         this.onset = loud ? this.onset+dt : 0;
         if (this.micMode === 'echo') {
           this.lead.push(samples);
@@ -509,7 +577,7 @@
       } else if (this.micMode === 'echo') this.phrase.push(samples);
       this.activeSeconds += dt;
       this.quietSeconds = loud ? 0 : this.quietSeconds + dt;
-      if (this.quietSeconds < .65 && (this.micMode === 'phone' || this.activeSeconds < 10)) return;
+      if (this.quietSeconds < .65 && this.activeSeconds < 10) return;
       if (this.micMode === 'phone') {
         this.resetPhrase();
         this.blockMicUntil = performance.now() + 450;
@@ -519,10 +587,20 @@
       }
       const parts = this.phrase.slice(0, Math.max(1, this.phrase.length -
         Math.floor(Math.max(0, this.quietSeconds-.13)/dt)));
+      this.playRecording(parts);
+    }
+
+    playRecording(parts) {
+      const c = this.ctx;
       this.release();
-      const buffer = c.createBuffer(1, parts.length * samples.length, c.sampleRate);
-      parts.forEach((chunk, i) => buffer.copyToChannel(chunk, 0, i*chunk.length));
-      const v = this.speech = this.start('voice', 1);
+      const buffer = c.createBuffer(1, parts.length * parts[0].length, c.sampleRate);
+      let peak = 0;
+      for (const [i, chunk] of parts.entries()) {
+        buffer.copyToChannel(chunk, 0, i*chunk.length);
+        for (const x of chunk) peak = Math.max(peak, Math.abs(x));
+      }
+      if (peak < .0005) { this.mic('silent'); return; }
+      const v = this.speech = this.start('voice', clamp(.7 / peak, 1, 6));
       v.echo = true;
       v.meter = c.createAnalyser();
       v.meter.fftSize = 512;
@@ -538,10 +616,10 @@
       source.start();
     }
 
-    pause() {
+    pause(keepRequest = false) {
+      if (!(keepRequest && this.asking)) this.listen(null);
       if (this.paused) return;
       this.paused = true;
-      this.listen(null);
       for (const v of this.voices) this.stop(v);
       this.blockMicUntil = 0;
       this.loads?.abort();
@@ -553,6 +631,7 @@
     resume() {
       if (this.closed || !this.paused) return;
       this.paused = false;
+      this.continueRequest?.();
       if (!this.ctx) return;
       this.ctx.resume().catch(() => {});
       for (const [name, pan] of this.wanted) this.loop(name, true, pan);

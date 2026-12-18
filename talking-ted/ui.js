@@ -176,6 +176,7 @@
         if (stuck || away || night) act(stuck ? 'help' : away ? 'call' : 'night');
       });
 
+      $('#testMic').addEventListener('click', () => act('testMic'));
       $('#options').addEventListener('click', () => {
         cancel();
         menu(false);
@@ -209,6 +210,20 @@
       }
     }
 
+    level(value, test = false) {
+      $(test ? '#testLevel' : '#micLevel').value = value;
+    }
+
+    test(state, error) {
+      const messages = {
+        asking: 'Bitte gib das Mikrofon im Browser frei.',
+        recording: 'Sprich jetzt. Die Aufnahme läuft drei Sekunden.',
+        playing: 'Deine Aufnahme wird abgespielt. Das Mikrofon ist aus.'
+      };
+      $('#testMic').textContent = messages[state] ? 'Stoppen' : 'Test starten';
+      $('#testInfo').textContent = error || messages[state] || 'Test beendet. Die Aufnahme wurde verworfen.';
+    }
+
     caption(text, seconds = 3, force = false) {
       clearTimeout(this.timer);
       const box = $('#caption');
@@ -224,7 +239,8 @@
 
     status(next) {
       const state = this.state;
-      const { phone, mic, night, away, stuck, ball } = next;
+      const { phone, mic, night, away, stuck, ball, raised } = next;
+      if (state.raised !== raised) $('.dock').classList.toggle('raised', raised);
       if (state.phone !== phone) {
         icon(control('phone'), phone ? 'hang' : 'phone');
         label(control('phone'), phone ? 'Auflegen' : 'Ted anrufen');
@@ -242,7 +258,8 @@
         label(control('mic'), active ? 'Mikrofon ausschalten' :
           phone ? 'Am Telefon das Mikrofon einschalten' : 'Nachsprechen mit Mikrofon');
         control('mic').setAttribute('aria-pressed', String(active));
-        $('#signal').textContent = message;
+        $('#signalText').textContent = message;
+        $('#micLevel').hidden = mic !== 'recording' && mic !== 'listening';
         $('#signal').hidden = !message;
         $('#signal').classList.toggle('recording', mic === 'recording');
       }
@@ -251,8 +268,7 @@
         control('night').querySelector('span').textContent = night ? 'Wohnzimmer' : 'Nacht';
       }
       if (state.ball !== ball) {
-        control('play').setAttribute('aria-pressed', String(!!ball));
-        label(control('play'), ball ? 'Ball wechseln' : 'Mit Ted Ball spielen');
+        control('ball').querySelector('span').textContent = ball ? 'Ball wechseln' : 'Ball';
       }
       if (state.away !== away || state.stuck !== stuck || state.night !== night) {
         $('#context').textContent = stuck ? 'Pfote lösen' : away ? 'Ted rufen' : night ? 'Zum Sessel' : '';

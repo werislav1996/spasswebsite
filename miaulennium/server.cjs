@@ -1,5 +1,7 @@
 'use strict';
-// Optionaler LAN-Dienst. Keine externen Module, keine automatischen Netzfreigaben.
+// Der LAN-Modus ist stillgelegt. Auch direkte Modulaufrufe dürfen keinen Dienst starten.
+const LAN_ENABLED = false;
+const unavailable = 'Unreal Tedament · LAN ist deaktiviert. Zum Spielen miaulennium/index.html öffnen.';
 const http = require('node:http'),
   fs = require('node:fs'),
   path = require('node:path');
@@ -17,7 +19,7 @@ function options(data = {}) {
   return {
     mode,
     count: M.teamModes.includes(mode) ? Math.ceil(count / 2) * 2 : count,
-    map: int(data.map, 0, 7, 0),
+    map: int(data.map, 0, M.maps.length - 1, 0),
     skill: int(data.skill, 0, 5, 2),
     minutes: int(data.minutes, 1, 60, 8),
     friendly: !!data.friendly,
@@ -28,10 +30,10 @@ function options(data = {}) {
 const point = (p) => ({ x: p.x, y: p.y, z: p.z });
 const values = (obj, keys) => Object.fromEntries(keys.map((k) => [k, obj[k]]));
 const actorKeys =
-  'id team index x y z vx vy vz yaw pitch grounded health armor dead weapon ammo owned dual damage shield invis jumpBoost carry hit dodge dodgeDelay launch warp frags deaths score lives captures returns picks headshots bot kick charge spin alt zoom swap cool hand loaded lastWeapon deathTime respawn grace confirm streak combo connected latency ack'.split(
+  'id team index x y z vx vy vz yaw pitch grounded health armor dead weapon ammo owned dual damage shield invis jumpBoost carry hit dodge dodgeDelay launch warp airJump jumpHeld wallUsed haste adrenaline links linking frags deaths score lives captures returns picks headshots bot kick charge spin alt zoom swap cool hand loaded lastWeapon deathTime respawn grace confirm streak combo connected latency ack'.split(
     ' ',
   );
-const projectileKeys = 'x y z vx vy vz weapon color kind radius age life stuck alt'.split(' ');
+const projectileKeys = 'x y z vx vy vz weapon color kind radius age life stuck alt links'.split(' ');
 function snapshot(room) {
   const g = room.game;
   for (const p of g.projectiles) p.serial ??= ++room.serial;
@@ -61,7 +63,8 @@ function snapshot(room) {
   };
 }
 function start(room) {
-  const g = (room.game = new M.Game({ ...room.config, auto: true }, (type, p, d = {}) => {
+  const humanTeams = room.people.filter(p => !p.spectator).map(p => p.team);
+  const g = (room.game = new M.Game({ ...room.config, auto: true, humanTeams }, (type, p, d = {}) => {
     if (room.events.length > 140 && !['event', 'kill', 'pickup'].includes(type)) return;
     const { actor, victim, attacker, item, ...data } = d;
     room.events.push([
@@ -161,6 +164,7 @@ function apply(p, d) {
   i.z = limit(d.z, -1, 1);
   i.jump ||= !!d.jump;
   i.dodge ||= !!d.dodge;
+  i.boost ||= !!d.boost;
   i.fire = !!d.fire;
   i.alt = !!d.alt;
   i.assist = !!d.assist;
@@ -177,7 +181,7 @@ function advance(room) {
     const p = room.people.find((x) => x.actor === actor);
     if (!p || now - p.heard > 350) return {};
     const i = { ...p.input };
-    p.input.jump = p.input.dodge = false;
+    p.input.jump = p.input.dodge = p.input.boost = false;
     delete p.input.weapon;
     return i;
   });
@@ -193,6 +197,8 @@ const types = {
   css: 'text/css; charset=utf-8',
   js: 'text/javascript; charset=utf-8',
   webp: 'image/webp',
+  glb: 'model/gltf-binary',
+  jpg: 'image/jpeg',
   png: 'image/png',
   mp3: 'audio/mpeg',
   woff2: 'font/woff2',
@@ -207,6 +213,7 @@ function serve(req, res, url) {
     !/^\/miaulennium\/(?:[a-z0-9_-]+\.(?:js|css|mp3|webp|woff2|png)|index\.html|MIAULENNIUM\.html|(?:portraits|icons)\/[\w-]+\.webp)$/i.test(
       url,
     ) &&
+    !/^\/miaulennium\/dominion\/[\w-]+\.(?:glb|png|webp|jpg)$/.test(url) &&
     !/^\/assets\/(?:fonts\/barlow-condensed-800\.woff2|cast\/(?:three\.min\.js|(?:ted|martin|lara|diana)\.webp)|thumbnails\/(?:720\/)?miaulennium\.webp)$/.test(
       url,
     )
@@ -237,6 +244,7 @@ function serve(req, res, url) {
   });
 }
 function createServer() {
+  if (!LAN_ENABLED) fail(unavailable);
   const rooms = new Map(),
     sessions = new Map();
   function leave(p) {
@@ -416,12 +424,15 @@ function createServer() {
   server.on('close', () => clearInterval(timer));
   return server;
 }
-module.exports = { createServer };
-if (require.main === module) {
+module.exports = { createServer, LAN_ENABLED };
+if (require.main === module && !LAN_ENABLED) {
+  console.error(unavailable);
+  process.exitCode = 1;
+} else if (require.main === module) {
   const args = Object.fromEntries(process.argv.slice(2).map((s) => s.split('=')));
   const host = args['--host'] || '127.0.0.1',
     port = int(Number(args['--port']), 1, 65535, 8799);
   createServer().listen(port, host, () =>
-    console.log('MIAULENNIUM · http://' + host + ':' + port + '/miaulennium/'),
+    console.log('Unreal Tedament · http://' + host + ':' + port + '/miaulennium/'),
   );
 }

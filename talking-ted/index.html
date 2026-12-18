@@ -84,6 +84,11 @@
         <path d="M30 4Q10 14 10 39q6 5 11 5C17 28 26 14 38 9Z" fill="url(#enamel)" stroke="#113b3d" stroke-width="1.8"/>
         <path d="M10 13q3-5 11-6" stroke="#fff7dc" stroke-width="3.5" opacity=".9"/>
       </symbol>
+      <symbol id="art-random" viewBox="0 0 48 48">
+        <path fill="url(#enamel)" stroke="#123938" stroke-width="2" d="M24 5C12 5 3 12 3 21c0 6 3 11 9 14l-3 9 13-6h2c12 0 21-7 21-17S36 5 24 5Z"/>
+        <path d="M9 17Q12 10 24 9" stroke="#b2ebe2" stroke-width="1.8"/>
+        <path d="M14 20h6l3 3 4 4h7m-4-4 4 4-4 4M14 28h5l2-2m4-6 2-3h7m-4-4 4 4-4 4" stroke="#ffeab0" stroke-width="3.2" transform="translate(0 -1)"/>
+      </symbol>
       <symbol id="art-more" viewBox="0 0 48 48"><path d="M8 24h.1M24 24h.1M40 24h.1" stroke-width="10"/></symbol>
       <symbol id="art-dry" viewBox="0 0 48 48">
         <g stroke="#703c1b" stroke-width="2" fill="#c67833">
@@ -160,7 +165,7 @@
     </header>
 
     <div class="situation">
-      <span id="signal" role="status" hidden></span>
+      <span id="signal" role="status" hidden><span id="signalText"></span><meter id="micLevel" aria-label="Mikrofonpegel" hidden></meter></span>
       <button id="context" hidden></button>
     </div>
     <div class="dock">
@@ -171,7 +176,7 @@
         <button data-action="dry" data-icon="dry">Trockenfutter</button>
         <button data-action="water" data-icon="water">Wasser</button>
         <button data-action="carrot" data-icon="carrot">Karotte</button>
-        <button data-action="ball" data-icon="play">Ball</button>
+        <button data-action="ball" data-icon="play"><span>Ball</span></button>
         <button data-action="bird" data-icon="bird">Vogel</button>
         <button data-action="fly" data-icon="fly">Fliege</button>
         <button data-action="balcony" data-icon="balcony">Balkon</button>
@@ -183,8 +188,7 @@
         <button class="key" data-action="mic" aria-pressed="false" aria-label="Nachsprechen mit Mikrofon" data-icon="mic"></button>
         <button class="key answer" data-action="yes" aria-keyshortcuts="J" title="Ja (J) · Für eine längere Antwort halten">JA</button>
         <button class="key answer" data-action="no" aria-keyshortcuts="N" title="Nein (N) · Für eine längere Antwort halten">NEIN</button>
-        <button class="key" data-action="wet" aria-label="Nassfutter geben" data-icon="wet"></button>
-        <button class="key" data-action="play" aria-pressed="false" aria-label="Mit Ted Ball spielen" data-icon="play"></button>
+        <button class="key" data-action="random" aria-label="Zufälliger Spruch" data-icon="random"></button>
         <button class="key" id="more" aria-label="Weitere Aktionen" aria-expanded="false" aria-controls="extra" data-icon="more"></button>
       </div>
     </div>
@@ -202,6 +206,11 @@
         <label>Umgebung<input type="range" min="0" max="100" data-setting="room"></label>
         <label>Effekte<input type="range" min="0" max="100" data-setting="fx"></label>
       </div>
+      <section id="micCheck" aria-labelledby="micTitle">
+        <div><strong id="micTitle">Mikrofontest</strong><button type="button" id="testMic">Test starten</button></div>
+        <meter id="testLevel" aria-label="Eingangspegel"></meter>
+        <p id="testInfo" role="status">Sprich drei Sekunden. Du hörst die Aufnahme danach einmal. Sie bleibt auf diesem Gerät.</p>
+      </section>
       <label>Untertitel<input type="checkbox" data-setting="subtitles"></label>
       <label>Weniger Bewegung<input type="checkbox" data-setting="reduce"></label>
       <small id="memory" hidden>Die Einstellungen gelten nur bis zum Neuladen.</small>
@@ -209,15 +218,17 @@
         <summary>Wie spiele ich mit Ted?</summary>
         <p>Streich über Teds Wangen oder kraule ihn unterm Kinn. Er entscheidet, wann es reicht.</p>
         <p>Ruf mit dem Hörer an und leg damit wieder auf. Tippe auf <b>JA</b> oder <b>NEIN</b>, auch ohne Mikrofon. Für längere Antworten halte die Taste gedrückt. An der Tastatur gehen auch <kbd>J</kbd> und <kbd>N</kbd>.</p>
-        <p>Zieh den Ball und lass ihn mit Schwung los. Mit der Balltaste wechselst du die Sorte. Hinter den drei Punkten findest du weitere Aktionen.</p>
-        <p>Das Mikrofon geht erst an, wenn du es antippst und freigibst. Am Telefon reagiert Ted auf Sprechpausen. Im Sessel wiederholt er einmal deine eigene Aufnahme. Sie bleibt auf diesem Gerät und wird danach verworfen. Nochmal tippen schaltet das Mikrofon aus.</p>
+        <p>Tippe auf die Sprechblase für einen zufälligen Spruch. Das geht auch am Telefon.</p>
+        <p>Tippe im Zimmer auf den Futternapf, das Wasser, die Fischpackung, das Trockenfutter oder die Karotte. Das Kissen auf dem Sofa lädt zum Schlafen ein, die Lampe bringt dich ins Schlafzimmer. Tippe auf den Spatz, die Fliege, das obere Fenster oder unten auf die Balkontür.</p>
+        <p>Zieh den Ball und lass ihn mit Schwung los. Über die drei Punkte wechselst du im Spiel die Ballsorte und findest weitere Aktionen.</p>
+        <p>Das Mikrofon geht erst an, wenn du es antippst und freigibst. Am grünen Pegel siehst du, ob Ton ankommt. Am Telefon reagiert Ted auf Sprechpausen. Im Sessel wiederholt er einmal deine eigene Aufnahme. Sie bleibt auf diesem Gerät und wird danach verworfen. Nochmal tippen schaltet das Mikrofon aus.</p>
         <p>Die vorbereiteten Sprüche mit Ton spricht Ted mit seiner E2-Stimme. Sprüche ohne Ton erscheinen als Text.</p>
       </details>
       <details>
         <summary>Stimmen und Mitwirkende</summary>
         <p><b>TALKING TED · Der Herr im Sessel</b><br>Nassfutter Studios</p>
         <p>Deutsche Stimme E2 «Calm male narrator» aus Faster Qwen3-TTS Studio von Hangry Labs, synthetisiert mit Qwen3-TTS. <a href="credits/Ted-E2.json" target="_blank" rel="noopener">Referenzdaten</a></p>
-        <p>Bearbeitete Katzenlaute von Wikimedia Commons, geschnitten, ein- und ausgeblendet, im Pegel angepasst und als MP3 kodiert. Die jeweilige Lizenz gilt auch für die Bearbeitung.</p>
+        <p>Bearbeitete Katzenlaute von Wikimedia Commons, geschnitten, gefiltert, ein- und ausgeblendet, im Pegel angepasst und als MP3 kodiert. Die jeweilige Lizenz gilt auch für die Bearbeitung.</p>
         <ul>
           <li><a href="https://commons.wikimedia.org/wiki/File:Meow.ogg" target="_blank" rel="noopener noreferrer">Miauen</a> von Dcrosby, <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a></li>
           <li><a href="https://commons.wikimedia.org/wiki/File:Audio_file_of_cat_meowing.ogg" target="_blank" rel="noopener noreferrer">Betteln</a> von Yair Haklai, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a></li>

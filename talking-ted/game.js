@@ -3,21 +3,47 @@
   const canvas=document.getElementById('stage');
   const room=new TedRoom(canvas);
   let cat,life,layout,drag,modal=false,blurred=false,paused=false,ready=false;
+  const errors={
+    denied:'Mikrofon abgelehnt. Prüfe die Freigabe im Browser und in den Geräteeinstellungen.',
+    insecure:'Öffne das Spiel über HTTPS oder localhost, um das Mikrofon zu nutzen.',
+    unavailable:'Kein Mikrofon verfügbar. Prüfe das Eingabegerät.',
+    occupied:'Das Mikrofon ist belegt. Schliesse andere Aufnahmeprogramme und versuche es erneut.',
+    silent:'Kein Mikrofonsignal. Prüfe Stummschaltung und Eingabegerät.',
+    quiet:'Keine Sprache erkannt. Probiere den Mikrofontest in den Einstellungen.',
+    error:'Die Aufnahme konnte nicht starten. Bitte versuche es erneut.'
+  };
+  let testAudio;
+  function stopTest(){
+    testAudio?.close();
+    testAudio=null;
+  }
   const audio=new TedAudio({
     caption:(...args)=>ui.caption(...args),
     mic:state=>{
       life.micChanged(state);
-      const error={denied:'Mikrofon abgelehnt. J und N gehen auch so.',
-        unavailable:'Hier ist kein Mikrofon verfügbar. Für die Aufnahme HTTPS oder localhost verwenden.',
-        error:'Das Mikrofon ist gerade nicht verfügbar.'}[state];
-      if(error)ui.caption(error,4,true);
+      if(errors[state])ui.caption(errors[state],5,true);
     },
+    level:value=>ui.level(value),
     heard:()=>life.heard()
   });
   const ball=new TedBall(audio);
   const ui=new TedUI(action=>{
     if(action==='settings'){settings();return;}
-    if(action==='pause'||action==='resume'){modal=action==='pause';pause();return;}
+    if(action==='testMic'&&modal){
+      if(testAudio?.micMode||testAudio?.busy){stopTest();return;}
+      testAudio??=new TedAudio({
+        mic:state=>ui.test(state,errors[state]),
+        level:value=>ui.level(value,true)
+      });
+      testAudio.listen('test');
+      return;
+    }
+    if(action==='pause'||action==='resume'){
+      modal=action==='pause';
+      if(!modal)stopTest();
+      pause();
+      return;
+    }
     if(paused)return;
     audio.unlock();
     if(drag?.ball)cancel();
@@ -37,10 +63,18 @@
     drag=null;ball.cancel();
   }
   function pause(){
-    const next=document.hidden||modal||blurred;
-    if(next===paused)return;
+    const background=document.hidden||blurred;
+    const next=background||modal;
+    if(testAudio){
+      if(background)testAudio.pause(true);
+      else testAudio.resume();
+    }
+    if(next===paused){
+      if(modal&&audio.asking)audio.listen(null);
+      return;
+    }
     paused=next;cancel();cancelAnimationFrame(id);last=0;
-    if(paused){life.stopPet();audio.pause();life.echoAt=0;}
+    if(paused){life.stopPet();audio.pause(!modal);life.echoAt=0;}
     else{audio.resume();if(ready)id=requestAnimationFrame(frame);}
   }
   function position(e){
@@ -51,7 +85,7 @@
     if(life.stuck)return 'help';
     if(life.away)return 'call';
     if(life.view.photo)return 'dismiss';
-    if(!life.view.night&&!life.view.outside&&ball.hit(x,y))return 'throw';
+    if(!life.view.night&&!life.view.outside&&!['sofa','distance','fly'].includes(life.scene)&&ball.hit(x,y))return 'throw';
     const body=cat.hit(x,y);
     if(body)return '@'+body;
     return room.hit(x,y,life.view);
@@ -109,7 +143,8 @@
   window.addEventListener('blur',()=>{blurred=true;pause();});
   window.addEventListener('focus',()=>{blurred=false;pause();});
   window.addEventListener('pagehide',e=>{
-    if(e.persisted){blurred=true;pause();}
+    stopTest();
+    if(e.persisted){audio.listen(null);blurred=true;pause();}
     else{cancelAnimationFrame(id);audio.close();}
   });
   window.addEventListener('pageshow',e=>{if(e.persisted){blurred=false;pause();}});
@@ -134,7 +169,7 @@
     }
     id=requestAnimationFrame(frame);
   }
-  settings();resize();audio.loop('room',true);
+  settings();resize();
   room.ready().then(()=>{
     cat=new TedCat(room.art);ready=true;
     if(!paused)id=requestAnimationFrame(frame);

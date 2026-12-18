@@ -41,31 +41,54 @@
       const phone={x:tableX,y:vertical?625:554,w:vertical?min(half*.363,146):185};
       const seat=vertical?565:566;
       const win={x:half*(vertical?.756:.688),y:vertical?277:241};
-      const r=vertical?min(half*.395,118):142;
-      const food={x:-min(342,half*.46),y:floor-17,w:r};
-      const water={x:food.x+r*1.08,y:floor-1,w:r*.9};
+      // Relative Positionen sind zugleich die Ziele für Finger, Maus und Teds Bewegung.
+      const r=vertical?min(half*.36,118):min(half*.19,142);
+      const food={x:vertical?-half*.211:-min(342,half*.395),y:floor-12,w:r};
+      const water={x:vertical?half*.17:food.x+r*1.08,y:floor-1,w:r*.9};
+      const dry={x:vertical?-half*.83:food.x-r*1.82,y:floor-4,w:r*.85};
+      const packet={x:vertical?-half*.54:food.x-r*.93,y:floor-r*.49,w:r*.63};
+      const carrot={x:vertical?half*.46:min(154,half*.19),y:floor-(vertical?59:37),w:r*.79};
+      const lamp={x:vertical?-half*.818:-min(half*.91,baseWidth*.409),y:vertical?282:144};
+      const pillow={x:vertical?-half*.903:-min(half*.908,baseWidth*.451),y:vertical?454:419};
+      const sparrow={x:half*(vertical?.82:.695),y:vertical?321:292,w:min(half*.264,101)};
+      const insect={x:vertical?-half*.805:-baseWidth*.31,y:vertical?402:249};
       const photos=vertical?[[.153,.196,.072,.039],[.282,.204,.056,.046],[.203,.255,.045,.026]]:
         [[.188,.083,.05,.097],[.283,.104,.043,.087],[.229,.214,.034,.064]];
       this.l={half,vertical,back,seat,scale,floor,baseWidth,win,phone,food,water,
+        dry,packet,carrot,lamp,pillow,sparrow,insect,
         photos:photos.map(([x,y,w,h])=>({x:(x-.5)*baseWidth,y:y*1000,w:w*baseWidth,h:h*1000})),
         ball:{half,top:floor-100,bottom,chair:vertical?half*.8:baseWidth*.22,sofa:-half*.805,seatY:seat}};
       this.load(back);
       return this.l;
     }
     hit(x,y,v){
-      const {half,vertical,win,photos,food,water,phone}=this.l;
+      const {half,vertical,win,photos,food,water,phone,dry,packet,carrot,lamp,pillow,sparrow,insect}=this.l;
+      const near = (p,rx,ry) => abs(x-p.x)<rx && abs(y-p.y)<ry;
       if(v.photo)return 'dismiss';
-      if(v.night)return 'scratch';
+      if(v.night){
+        const w=max(half*2,1290);
+        return near({x:-.34*w-this.pan*(w*.5-half),y:282},w*.063,115)?'night':'scratch';
+      }
       if(v.outside)return 'dismiss';
+      if(v.scene==='sofa')return '';
+      if(v.scene!=='fly'&&near(insect,36,36))return 'fly';
+      if(near(lamp,vertical?half*.16:115,vertical?53:83))return 'night';
+      if(near(pillow,vertical?max(33,half*.112):86,vertical?37:77))return 'sleep';
+      if(v.scene!=='bird'&&near(sparrow,max(31,sparrow.w*.57),max(33,sparrow.w*.48)))return 'bird';
       if(photos.some(p=>abs(p.x-x)<max(p.w*.66,27)&&abs(p.y-y)<max(p.h*.69,32)))return 'photo';
       if(x>half*.82&&y>415&&y<732&&!vertical)return 'photo';
       if(x<-half*.82&&y>315&&y<682&&!vertical)return 'sofa';
       if(abs(x-phone.x)<phone.w*.72&&y>phone.y-phone.w*1.35&&y<phone.y+11)return 'phone';
       if(v.scene!=='ball'){
-        if(hypot(x-food.x,y-food.y+food.w*.25)<food.w*.56)return 'wet';
-        if(hypot(x-water.x,y-water.y+water.w*.25)<water.w*.55)return 'water';
+        const limited=['fly','distance'].includes(v.scene);
+        if(!limited&&near(packet,packet.w*.61,packet.w*.78))return 'wet';
+        if(!limited&&near(carrot,carrot.w*.59,carrot.w*.45))return 'carrot';
+        if(!limited&&abs(x-dry.x)<dry.w*.53&&abs(y-dry.y+dry.w*.26)<max(31,dry.w*.42))return 'dry';
+        for(const [b,action] of [[food,'wet'],[water,'water']]){
+          if(abs(x-b.x)<b.w*.53 && abs(y-b.y+b.w*.26)<max(31,b.w*.42))return action;
+        }
       }
-      if(x>win.x-half*.15&&y>58&&y<421)return 'window';
+      if(x>win.x-half*.16&&y>58&&y<(vertical?454:605))return y<(vertical?320:305)?'window':'balcony';
       return '';
     }
     icon(key,x,y,w,h,angle=0,flip=1){
@@ -109,6 +132,15 @@
           oval(c,half*(.12+a*.84)+sin(t*.43+b*TAU)*27,((b*598+t*(2+d*10))%598),d*1.6+.33,d*1.6+.31,
             'rgba(255,249,211,'+(.27+.17*sin(t+a*12))+')');
         }
+      }
+      const {sparrow,insect}=l;
+      if(v.scene!=='bird'){
+        const {x,y,w}=sparrow;
+        this.icon('bird',x,y,w,w*.76,v.reduce?0:.055*sin(t*3)*cos(t*.7)**8);
+      }
+      if(v.scene!=='fly'){
+        const drift=v.reduce?0:sin(t*1.75)*8;
+        this.insect(insect.x+drift,insect.y-drift*.65,t,vertical?1.17:1.34,v.reduce);
       }
       // Einzelne helle Haare liegen direkt in der Sitzmulde.
       c.strokeStyle='#d7d3b547';c.lineWidth=.72;
@@ -158,6 +190,21 @@
       if(v.bird){
         const {x,y,w}=v.bird;this.icon('bird',x,y,w,w*.76,sin(t*13)*.066);
       }
+    }
+    insect(x,y,t,size,reduce){
+      const c=this.ctx;
+      c.save();c.translate(x,y);c.scale(size,size);c.rotate(.42);
+      for(const d of [-1,1]){
+        c.strokeStyle='#392919';c.lineWidth=1;
+        for(const h of [0,4]){
+          c.beginPath();c.moveTo(d*3,h);c.lineTo(d*6,h+1);c.lineTo(d*8,h+4);c.stroke();
+        }
+        oval(c,d*6,-3,7,3.4,'#edf9ffde',d*(reduce?.53:.55+.28*sin(t*36)));
+        c.strokeStyle='#604f41ab';c.stroke();
+      }
+      oval(c,0,2,4,6,'#241c15');oval(c,0,-2,4.1,3.6,'#26403e');
+      for(const d of [-1,1])oval(c,d*2.65,-3.8,1.65,1.7,'#993819');
+      c.restore();
     }
     pillow(x,y,w,h,alpha){
       const c=this.ctx;c.save();c.translate(x,y);c.globalAlpha=alpha;
@@ -245,15 +292,22 @@
             c.restore();
           }
         }
-        oval(c,x,y,6,4,'#1f1619',.44);
-        for(const d of [-1,1])oval(c,x+d*4,y-4,6,3,'#edf9ffd9',sin(v.clock*107)*d);
+        this.insect(x,y,v.clock,1,v.reduce);
       }
       if(!ball.active&&this.night<.98&&this.out<.97&&v.scene!=='sofa'){
         c.save();c.globalAlpha=clamp(1-this.night-this.out-this.sofa);
         this.bowl(food,false,v);this.bowl(water,true,v);
-        if(!l.vertical){
-          this.icon('wet',food.x-111,food.y-23,49,61,-1.41);
-          this.icon('wet',food.x-132,food.y-16,46,58,-1.83);
+        if(!['fly','distance'].includes(v.scene)){
+          const {packet:p,carrot:k,dry}=l;
+          this.bowl(dry,false,{scene:'dry',fill:v.scene==='dry'?1-v.fill:1});
+          if(!v.packet){
+            shadow(c,p.x,p.y+p.w*.58,p.w*.81,p.w*.15,.86);
+            this.icon('wet',p.x,p.y,p.w,p.w*1.21,-.105);
+          }
+          if(!v.carrot){
+            shadow(c,k.x,k.y+k.w*.23,k.w*.82,k.w*.17,.61);
+            this.icon('carrot',k.x,k.y,k.w,k.w*.93,.57);
+          }
         }
         if(v.packet){
           c.globalAlpha*=v.packet;

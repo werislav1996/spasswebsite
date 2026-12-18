@@ -5,7 +5,7 @@
   const nest = { id: 35, ai: 'nest', name: 'Mutationsnest', hp: 280, r: 34, speed: 0 };
   Object.assign(Game.prototype, {
     spawn(id, pos, elite = false, extra = {}) {
-      const spec = id === 35 ? nest : id >= 27 ? bosses[id - 27] : enemies[id],
+      const spec = id === 35 ? nest : CT.enemyById.get(id),
         boss = spec.ai === 'boss';
       const hp =
         spec.hp *
@@ -57,9 +57,10 @@
         pack = arenas[this.arena].pack;
       if (m?.type === 'clear' && this.spawned >= m.goal) return;
       let id = this.pick(pack.slice(0, min(pack.length, 2 + floor(this.time / 10) + (m ? m.id : 0))));
-      if (this.mode !== 0 && this.time > 45 && this.rand() < 0.44) id = floor(this.rand() * 27);
+      if (m?.id !== 0 && this.packRandom() < (this.time < 18 ? 0.24 : m ? 0.36 : 0.52)) id = this.recruit(m) ?? id;
       if (m && (this.spawned % 3 === 0 || m.id === 0)) id = m.focus;
       if (this.daily && this.spawned % 3 === 0) id = this.daily.focus;
+      if (this.practice?.section === 'enemies') id = this.spawned % 3 === 0 ? this.practice.id : 0;
       this.spawned++;
       return this.spawn(id, this.point(a, d), this.time > 30 && this.rand() < min(0.12, this.time / 1750));
     },
@@ -100,6 +101,7 @@
         this.wave = wave;
         this.p.shield = min(200, this.p.shield + 30 * this.k.shield + 20 * this.k.leave);
         this.xp += 80 * this.k.leave;
+        this.trigger('wave');
         this.message('Welle ' + wave);
         this.emit('wave', this.p);
       }
@@ -123,9 +125,11 @@
       const intensity =
         (this.mode === 2 ? 3.5 : this.mode === 6 ? 3 : 1) *
         this.danger *
+        (this.m?.type === 'protect' || this.m?.type === 'fixed' ? 0.87 : 1) *
+        (this.time < 36 && this.mode !== 2 ? 0.87 + (this.time * 0.13) / 36 : 1) *
         (0.8 + 0.2 * firepower) *
         (this.health < 0.32 ? 0.68 : 1);
-      const cap = min(680, (24 + level * 22) * intensity);
+      const cap = min(this.practice ? 24 : 680, (24 + level * 22) * intensity);
       const rest = this.waveTime > 22.5 && this.mode !== 2;
       const size = min(18, 1 + floor(level * 0.65 + (this.mode === 2 ? 4 : 0)));
       this.clock = clamp(size / ((1.5 + level * 1.08) * intensity), 0.18, 1.15) * (rest ? 3 : 1);
@@ -278,6 +282,9 @@
       }
     },
     horde(dt) {
+      this.lastWorld = dt;
+      this.casts = 0;
+      for (const mob of this.enemies) if (mob.prep && !mob.dead) this.casts++;
       const p = this.p,
         frozen = this.buffs[4] > 0;
       for (let j = this.enemies.length - 1; j >= 0; j--) {
@@ -312,7 +319,7 @@
         if (e.ice > 0 || e.wait > 0) continue;
         const ally = this.ally,
           defend = ally && (ally.type !== 'Martin' || this.progress) && e.num % 3 === 1;
-        const target = defend ? ally : p,
+        const target = defend ? ally : e.decoyUntil > this.time ? this.decoy : p,
           d = dist(e, target),
           to = angle(e, target),
           ai = e.ai;
@@ -329,12 +336,24 @@
           v *= 1 + e.phase * 0.28;
           if (e.id === 29) a += sin(e.age * 3) * 1.15;
         }
+        if (ai === 'special') {
+          this.specialMove(e, d, to, a, v);
+          a = e.a;
+          v = e.velocity;
+        }
+        if (e.id === 14 && d < 120 && !e.braced) {
+          e.plate = 1;
+          e.braced = true;
+        }
+        if (e.id === 23) v *= (e.hp < e.max / 2 ? 1.4 : 1) * (1 + 0.24 * sin(e.age * 7));
+        if (e.id === 20) a += 0.6 * cos(e.age * 2.5);
         if (ai === 'slime' && e.cool <= 0) {
           this.field(e, e.id === 18 ? 'web' : 'acid', e.id === 18 ? 38 : 28, 3.2);
           e.cool = 0.85;
         }
         if (ai === 'swarm') a += sin(e.num + e.age * 5) * 0.85;
-        if (ai === 'orbit') a += (e.num % 2 ? 1 : -1) * (d > 120 ? 1.03 : 0.43);
+        if (ai === 'orbit')
+          a += (e.id === 15 && floor(e.age / 2) % 2 ? -1 : 1) * (e.num % 2 ? 1 : -1) * (d > 120 ? 1.03 : 0.43);
         if (ai === 'suck' && d < 260 && !defend) this.move(p, to + Math.PI, dt * 52);
         if (ai === 'phase') {
           e.ghost = e.age % 3 < 0.69 && d > 85;
@@ -344,14 +363,15 @@
           if (e.cool <= 0 && d < 390 && d > 80) {
             e.wait = 0.45;
             e.run = ai === 'jump' ? 0.37 : 0.56;
-            e.cool = 3.4;
+            e.cool = e.id === 8 && e.cast++ % 2 === 0 ? 1.08 : 3.4;
             e.aim = to;
             continue;
           }
           if (e.run > 0) {
             a = e.aim;
             e.run -= dt;
-            v = ai === 'jump' ? 595 : 505;
+            v = ai === 'jump' ? 595 : e.id === 16 ? 625 : 505;
+            if (e.id === 16 && e.run <= 0) this.field(e, 'web', 55, 1.7);
           }
         }
         if (ai === 'bomb' && dist(e, p) < 73) {
@@ -405,7 +425,7 @@
         if (d < target.r + e.r + 2 && !e.run && e.panic <= 0 && cos(a - to) > 0.6) v = 0;
         e.a = a;
         e.step += (dt * v) / e.r;
-        this.move(e, a, v * dt, true, ai === 'swarm' || e.ghost || (ai === 'jump' && e.run > 0));
+        this.move(e, a, v * dt, true, ai === 'swarm' || e.air || e.ghost || (ai === 'jump' && e.run > 0));
         if (dist(e, p) < e.r + p.r + (e.id === 9 ? 6 : 0) && !e.ghost) {
           if (p.inv <= 0 && this.k.thorns) this.hit(e, this.k.thorns * 85);
           if (!e.dead) this.hurt(e.boss ? 22 : e.elite ? 18 : 10 + floor(e.r / 6), e);

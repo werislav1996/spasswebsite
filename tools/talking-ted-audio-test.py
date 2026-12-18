@@ -37,7 +37,7 @@ function fakeMic() {
   oscillator.frequency.value=180;
   const now=a.ctx.currentTime;
   gain.gain.value=0;
-  gain.gain.setValueAtTime(.08,now+.25);
+  gain.gain.setValueAtTime(.007,now+.25);
   gain.gain.setValueAtTime(0,now+.72);
   oscillator.connect(gain).connect(dest);
   oscillator.start(); oscillator.stop(now+1);
@@ -65,6 +65,16 @@ def test(browser, url):
         }
         return Object.values(TedLines).flat().length===250;
     }""")
+    assert page.evaluate("""()=>{
+      const seen=[];
+      for(let i=0;i<80;i++){
+        const row=a.randomLine();
+        if(!row?.audio||seen.includes(row.id))return false;
+        seen.push(row.id);
+        if(seen.length>5)seen.shift();
+      }
+      return a.voices.size===1;
+    }""")
     page.evaluate("a.say('ja','ja_01')")
     page.wait_for_function('a.frame().open > .02')
     page.wait_for_function('!a.busy')
@@ -80,17 +90,29 @@ def test(browser, url):
       for(const name of ['ring','scratch','sigh','laugh','snore','sneeze','fart','roll','distant','rustle','hang'])a.fx(name);
     }""")
     page.wait_for_timeout(280)
-    assert page.evaluate('a.loops.size===7 && [...a.loops.values()].every(v=>v.sources.length || (v.el&&!v.el.paused))')
+    assert page.evaluate('a.loops.size===5 && !a.loops.has("room") && !a.loops.has("night") && [...a.loops.values()].every(v=>v.sources.length || (v.el&&!v.el.paused))')
     page.evaluate("a.pause()")
     assert page.evaluate('a.voices.size===0 && !a.busy')
     page.evaluate("a.resume()")
-    assert page.evaluate('a.loops.size===7')
+    assert page.evaluate('a.loops.size===5 && !a.loops.has("room") && !a.loops.has("night")')
     page.evaluate("for(const name of [...a.wanted.keys()])a.loop(name,false)")
     page.evaluate("""async () => {
       navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Nein','NotAllowedError'));
       await a.listen('phone');
     }""")
     assert page.evaluate("states.at(-1)==='denied' && a.micMode===null")
+    assert page.evaluate("""async () => {
+      for(const [error,state] of [['NotFoundError','unavailable'],['NotReadableError','occupied']]){
+        navigator.mediaDevices.getUserMedia=()=>Promise.reject(new DOMException('Test',error));
+        await a.listen('test');
+        if(states.at(-1)!==state||a.micMode)return false;
+      }
+      navigator.mediaDevices.getUserMedia=async()=>a.ctx.createMediaStreamDestination().stream;
+      await a.listen('test');
+      const track=a.input.stream.getAudioTracks()[0];
+      for(let n=0; n<300&&a.input; n++)a.detect(new Float32Array(2048));
+      return states.at(-1)==='silent'&&!a.busy&&track.readyState==='ended';
+    }""")
     page.evaluate("""async () => {
       navigator.mediaDevices.getUserMedia=fakeMic;
       await a.listen('echo');
@@ -124,7 +146,7 @@ def test(browser, url):
                 !Array.from(atob(row.mouth)).some(x=>x.charCodeAt(0)&15) ||
                 row.start>=buffer.duration || a.cache.size>26)return false;
           }
-          return clips.length>=20;
+          return clips.length===250;
         }""")
         assert page.evaluate("""async () => {
           const original=a.buffer;
