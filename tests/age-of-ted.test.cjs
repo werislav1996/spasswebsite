@@ -309,3 +309,71 @@ test('survival waits for paid wave orders and uses the selected difficulty',()=>
   }
   assert.ok(clocks[0]>clocks[1]&&clocks[1]>clocks[2]);
 });
+
+test('both armies keep the original release point when a shooter moves or a tower recoils',()=>{
+  const r=Object.create(AT.Renderer.prototype);
+  for(let era=0;era<7;era++)for(const side of [0,1]){
+    const direction=side?-1:1;
+    for(const kind of [1,2,4,5,6]){
+      const e=battle(era),u=spawn(e,kind,side);
+      spawn(e,0,1-side,800+direction*80);
+      u.attackCooldown=0;e._unitAttacks([]);
+      if(kind===4&&era<6){assert.equal(e.shots.length,0);continue;}
+      const shot=e.shots[0],p=r._shotPosition(shot,0);
+      assert.equal(shot.era,era);
+      assert.ok(direction*(p.x-shot.fromX)>0 && p.y<0);
+      u.x+=direction*100;e.units.length=0;shot.age=.23;
+      assert.deepEqual(r._shotPosition(shot,0),p);
+      near(r._shotPosition(shot,1).x,shot.toX);
+    }
+    for(let kind=0;kind<3;kind++){
+      const e=battle(era);
+      assert.ok(e.buyTurret(0,side,kind));
+      spawn(e,0,1-side,side?1310:290);
+      e._turretAttacks(1);
+      const shot=e.shots[0],p=r._shotPosition(shot,0);
+      shot.age=.13;
+      assert.deepEqual(r._shotPosition(shot,0),p);
+      near(r._shotPosition(shot,1).x,shot.toX);
+    }
+  }
+});
+
+test('impact markers use the actual splash radius and skip single hits and bases',()=>{
+  const r=Object.create(AT.Renderer.prototype);r.width=900;r.height=500;r.reset();
+  for(const [era,kind] of [[3,2],[4,2],[4,5],[6,2]]){
+    const e=battle(era),u=spawn(e,kind);
+    spawn(e,0,1,870);u.attackCooldown=0;
+    e._unitAttacks([]);e._advanceShots(2,[]);
+    const evt=e.takeEvents().find(event=>event.type==='impact');
+    r.effects=[];r.onEvent(evt);
+    assert.equal(r.effects.length,u.splash?1:0);
+    if(u.splash){
+      assert.equal(r.effects[0].radius,u.splash);
+      assert.equal(r.effects[0].x,870);
+      r.onEvent({...evt,base:true});r.onEvent({...evt,special:true});
+      assert.equal(r.effects.length,1);
+    }
+  }
+});
+
+test('a support unit turns towards a patient and switches back to ranged fire',()=>{
+  for(let era=0;era<7;era++){
+    const e=battle(era),u=spawn(e,6),ally=spawn(e,3,0,745);
+    spawn(e,0,1,898);ally.hp--;u.attackCooldown=0;e._unitAttacks([]);
+    assert.equal(u.healTarget,745);assert.equal(e.shots.length,0);
+    u.attackCooldown=0;e._unitAttacks([]);
+    assert.equal(u.healTarget,null);assert.equal(e.shots[0].attacker,6);
+  }
+});
+
+test('training and a new age preserve the old troops and the installed weapon',()=>{
+  const e=battle(),s=e.sides[0];
+  assert.ok(e.recruit(1));assert.ok(e.buyTurret(0,0,1));
+  assert.ok(e.upgrade(1));assert.ok(e.evolve());
+  assert.ok(e.buyTurretSlot(1));assert.ok(e.buyTurret(1,0,1));
+  assert.ok(e.recruit(1));e.step(5);
+  assert.equal(e.units.map(u=>u.era+'-'+u.level).join(),'0-0,1-1');
+  assert.equal(s.turrets[0].era,0);assert.equal(s.turrets[1].era,1);
+  assert.ok(e.buyTurret(0,0,1));assert.equal(s.turrets[0].era,1);
+});

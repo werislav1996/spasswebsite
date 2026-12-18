@@ -141,17 +141,18 @@ def desktop(page, base):
         assert ev(f"a.engine.sides[0].turrets[{i}].level===1")
     assert page.locator("#btn-slot").is_disabled()
     page.click("#view-front")
-    page.click("#btn-troops")
-    page.click("#btn-workshop")
-    page.click("#btn-workshop")
+    assert page.locator("#order-options .key-label").all_text_contents()==[
+        "Trupps","Forschung","Türme","Verkauf","+ Platz","Epoche"]
+    page.click("#btn-field-research")
+    assert page.locator('[id^="btn-upgrade-"]').count()==7 and not page.locator("#btn-workshop").count()
+    assert ev("a.order.page==='training' && !a.overlay")
     page.click("#invest-logistics")
     page.click("#invest-studies")
-    page.click("#btn-workshop")
     page.click("#btn-upgrade-6")
     assert ev("a.engine.sides[0].upgrades[6]===1 && a.engine.sides[0].studies===1 && a.engine.sides[0].logistics===1")
     assert ev("a.renderer.getCamera().mode==='front'")
     page.keyboard.press("Escape")
-    page.keyboard.press("Escape")
+    assert ev("a.order.page==='home' && !a.paused")
     page.keyboard.press("7")
     assert ev("a.engine.sides[0].queue[0].kind===6")
     page.click("#btn-pause")
@@ -160,14 +161,38 @@ def desktop(page, base):
     assert ev("a.engine.time") == t
     page.click("#btn-resume")
     assert ev("a.audio.musicMode==='own' && !a.audio.muted")
-    # Paint every animated state on the real Canvas, including both teams and live tower shots.
+    # Sample the actual figure renderer at a fixed clock. Detect missing or frozen poses.
+    identical = ev("""() => {
+      const r=Object.create(a.renderer),c=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+      r.clock=1;r.reduced=false;r.hits=new Map();r.reaction=null;
+      c.canvas.width=260;c.canvas.height=220;
+      const frozen=[];
+      for(const side of [0,1])for(let era=0;era<7;era++)for(let kind=0;kind<7;kind++){
+        const frame=(anim,attackAge)=>{
+          c.clearRect(0,0,260,220);c.save();c.translate(130,200);c.scale(side?-1:1,1);
+          r._figure(c,{id:70+kind,kind,side,era,anim,attackAge,hp:1,maxHp:1},{time:1,hideBar:true});
+          c.restore();
+          return new Uint32Array(c.getImageData(0,0,260,220).data.buffer);
+        };
+        const idle=frame('idle',5),walk=frame('walk',5),attack=frame('attack',0),recover=frame('attack',.19);
+        for(const [label,f,g] of [['walk',idle,walk],['attack',idle,attack],['recover',attack,recover]]){
+          if(!f.some((v,i)=>v!==g[i]))frozen.push([side,era,kind,label]);
+        }
+      }
+      return frozen;
+    }""")
+    assert not identical, identical
+    # Paint full armies on the real Canvas, including both teams and live tower shots.
     assert ev("""() => {
       const r=a.renderer;
       for(let era=0;era<7;era++){
         const e=new AT.Engine(14);e.start();e._nextAI=Infinity;
         for(const [side,s] of e.sides.entries()){
           s.era=era;s.gold=10000;s.xp=1000;
-          for(let k=0;k<7;k++)e._spawn({id:e._id++,kind:k,era,level:1,x:side?1380-k*90:220+k*90},side);
+          for(let i=0;i<AT.BALANCE.maxUnits;i++){
+            const x=220+i*42;
+            e._spawn({id:e._id++,kind:i%7,era,level:1,x:side?1600-x:x},side);
+          }
           for(let k=0;k<3;k++){if(k)e.buyTurretSlot(k,side);e.buyTurret(k,side,k);}
           e.special(side);
         }
@@ -287,14 +312,69 @@ def order_safety(page, base):
     }""")
     page.tap("#target-3")
     assert ev("a.engine.sides[0].turrets[3].kind===1")
-    page.tap("#btn-troops")
-    page.tap("#btn-workshop")
-    page.tap("#btn-workshop")
-    assert page.locator("#invest-logistics").is_disabled()
+    page.tap("#btn-field-research")
+    assert page.locator("#invest-logistics").is_disabled() and page.locator("#invest-studies").is_disabled()
+    assert page.locator("#btn-upgrade-0").is_enabled()
+    page.tap("#btn-upgrade-0")
+    assert ev("a.engine.sides[0].upgrades[0]===1 && a.order.page==='training'")
     ev("a.start(12,{mode:'challenge',index:1});a.engine.sides[0].xp=1000")
     assert page.locator("#btn-evolve").is_disabled()
     page.keyboard.press("e")
     assert ev("a.engine.sides[0].era===4")
+    page.close()
+
+
+def research(page, base):
+    watch(page)
+    page.goto(base + "age-of-ted.html")
+    ready(page)
+    page.tap("#btn-start")
+    ev = page.evaluate
+    ev("a.engine._nextAI=Infinity;a.engine.sides[0].gold=0")
+    page.tap("#btn-field-research")
+    options = page.locator('[id^="btn-upgrade-"], #invest-logistics, #invest-studies')
+    assert options.count()==9 and all(button.is_disabled() for button in options.all())
+    ev("a.engine.sides[0].gold=10000")
+    page.wait_for_function("document.getElementById('btn-upgrade-0').getAttribute('aria-disabled')==='false'")
+    page.keyboard.press("Escape")
+    page.focus("#btn-field-research")
+    page.keyboard.press("Enter")
+    assert ev("document.activeElement.id==='btn-upgrade-0'")
+    page.keyboard.press("Escape")
+    assert ev("document.activeElement.id==='btn-field-research'")
+    # A double tap on the old menu position must not train the portrait now under it.
+    box = page.locator("#btn-field-research").bounding_box()
+    for _ in range(2):
+        page.touchscreen.tap(box["x"]+box["width"]/2,box["y"]+box["height"]/2)
+    assert ev("a.order.page==='training' && a.engine.sides[0].stats.goldSpent===0")
+    cdp = page.context.new_cdp_session(page)
+    box = page.locator("#invest-logistics").bounding_box()
+    cdp.send("Input.dispatchTouchEvent", {"type":"touchStart", "touchPoints":[
+        {"x":box["x"]+box["width"]/2,"y":box["y"]+box["height"]/2}]})
+    page.wait_for_timeout(580)
+    assert page.locator("#order-tip").is_visible()
+    cdp.send("Input.dispatchTouchEvent", {"type":"touchEnd","touchPoints":[]})
+    assert ev("a.engine.sides[0].stats.goldSpent===0")
+    page.tap("#btn-pause")
+    page.tap("#btn-resume")
+    assert ev("a.order.page==='home' && !a.paused && a.engine.sides[0].stats.goldSpent===0")
+    page.tap("#btn-field-research")
+    for i in [*range(7),"logistics","studies"]:
+        if isinstance(i,int):
+            button = page.locator(f"#btn-upgrade-{i}")
+            info = f"a.engine.upgradeInfo({i})"
+        else:
+            button = page.locator(f"#invest-{i}")
+            info = f"a.engine.investmentInfo('{i}')"
+        for level in (1,2):
+            expected = ev(f"a.engine.sides[0].stats.goldSpent+{info}.cost")
+            button.tap()
+            assert ev(f"{info}.level==={level} && a.engine.sides[0].stats.goldSpent==={expected} && a.order.page==='training'"), (i,level)
+        assert button.is_disabled()
+    page.tap("#cmd-back")
+    page.tap("#btn-troops")
+    page.tap("#btn-unit-0")
+    assert ev("a.engine.sides[0].queue[0].level===2")
     page.close()
 
 
@@ -356,6 +436,18 @@ def mobile(page, base):
     page.evaluate("a.engine.sides[0].gold=3000")
     for width, height in [(390,844),(320,640),(568,320),(667,375),(844,390),(768,1024),(1366,768)]:
         page.set_viewport_size({"width":width,"height":height})
+        check_board = """() => [...document.querySelectorAll('.orders button,#btn-special')].every(b=>{
+          const r=b.getBoundingClientRect();
+          return r.width>=44 && r.height>=44 && r.x>=0 && r.right<=innerWidth && r.bottom<=innerHeight &&
+             b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+        })"""
+        page.wait_for_timeout(120)
+        assert page.evaluate(check_board), ("home", width,height)
+        page.tap("#btn-field-research")
+        page.wait_for_timeout(100)
+        assert page.evaluate(check_board), ("research",width,height)
+        assert page.evaluate("a.order.page==='training' && !a.overlay && !a.engine.sides[0].stats.goldSpent")
+        page.tap("#cmd-back")
         page.tap("#btn-troops")
         page.wait_for_timeout(100)
         assert page.evaluate("""() => {
@@ -399,11 +491,9 @@ def mobile(page, base):
     page.evaluate("a.engine.sides[0].xp=100")
     page.tap("#btn-express")
     assert page.evaluate("a.engine.units.some(u=>u.kind===5&&!u.side) && a.engine.sides[0].xp<100")
-    page.tap("#btn-workshop")
-    page.tap("#btn-workshop")
-    page.tap("#invest-logistics")
-    page.tap("#btn-workshop")
     page.tap("#cmd-back")
+    page.tap("#btn-field-research")
+    page.tap("#invest-logistics")
     page.tap("#cmd-back")
     page.evaluate("a.engine.sides[0].xp=240")
     page.tap("#btn-evolve")
@@ -429,6 +519,7 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(channel="chrome")
             workshop(browser.new_page(has_touch=True,viewport={"width":390,"height":844},reduced_motion="reduce"),url)
             desktop(browser.new_page(viewport={"width":1366,"height":768}, reduced_motion="reduce"),url)
+            research(browser.new_page(has_touch=True,viewport={"width":1366,"height":768}),url)
             order_safety(browser.new_page(has_touch=True,viewport={"width":844,"height":390},reduced_motion="reduce"),url)
             mobile(browser.new_page(has_touch=True,viewport={"width":390,"height":844}),url)
             offline = browser.new_page()

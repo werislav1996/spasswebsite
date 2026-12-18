@@ -910,8 +910,8 @@ Echtzeitstrategie · Canvas 2D · Speicheranker `ageOfTed.progress.v1`
 
 - **Referenz** · Age of War 1 für das kleine Befehlsmenü oben rechts und die Untermenüs. Age of War 2 für den Ausbau über sieben Epochen.
 - **Bestand** · Martin, Diana und Lara kämpfen gegen Teds Katzenarmee. Einheiten produzieren, forschen, Spezialangriffe einsetzen und durch sieben Epochen aufsteigen. Kampagne, Einzelgefecht und Überleben für einen letzten Snack.
-- **Bedienung** · Das abgerundete Holzschild bündelt Trupps, Türme, Verkauf, zusätzliche Plätze und Epochenwechsel. Ein freies Plus am Lager und die Besatzung genügen für den Bau. Über «Türme» zuerst das Geschütz und dann das Ziel im Feld oder die Platznummer wählen. «Trupps» führt auch zu Training und Basisausbau.
-- **Gestaltungsziel** · Das seitliche Schlachtfeld bleibt beim Kauf sichtbar. Gold und EP stehen links oben, die Ausbildung in der Mitte und der Spezialangriff in Griffweite. Zeitalterbild, Lexikon und epochenspezifische Musik bleiben erhalten.
+- **Bedienung** · «Trupps» rekrutiert. Direkt daneben öffnet «Forschung» alle sieben Trainings, die Futterküche und die Feldstudien. Ein weiterer Klick kauft eine Stufe. Langes Berühren zeigt die Wirkung an. «Zurück» oder Esc schliesst die Auswahl. Zum Bauen ein freies Plus am Lager und die Besatzung antippen oder über «Türme» das Geschütz und dann den Platz wählen. Verkauf, zusätzliche Plätze und Epochenwechsel bleiben auf der ersten Ebene.
+- **Gestaltungsziel** · Das abgerundete Holzschild lässt das Schlachtfeld beim Kauf sichtbar. Gold und EP stehen links oben, die Ausbildung in der Mitte und der Spezialangriff in Griffweite. Ausrüstung, Angriff und Geschoss passen zur Epoche der einzelnen Figur oder Turmbesatzung. Frühere Trupps behalten ihre Waffen. Zeitalterbild, Lexikon und epochenspezifische Musik bleiben erhalten.
 - **Erhalten und prüfen** · Neubau, Verstärkung und Rückgabe getrennt ausweisen. Beide Bauwege, Abbruch, Kamerarückkehr, Produktion, Epochenwechsel und Basiszerstörung bei laufendem Kampf prüfen. Freischaltungen, Musikauswahl und eigene Audiodaten getrennt erhalten.
 
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei

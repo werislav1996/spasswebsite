@@ -445,7 +445,7 @@ body[data-mode=finishing] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom)
 .order-key.is-purchased .socket{background:#436c36;box-shadow:inset 0 0 0 3px #b8ed84}
 #app .battle-hud button:focus-visible{outline:3px solid #fff7b0;box-shadow:0 0 0 5px #27554e;outline-offset:1px}
 #order-targets{margin-top:6px;gap:4px}
-#order-targets button,#btn-special,#btn-workshop,#btn-express,.trade,.topbar button,.close-button,#minimap{
+#order-targets button,#btn-special,#btn-express,.trade,.topbar button,.close-button,#minimap{
   display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 10px;min-height:44px;
   border:2px solid #372618;background:var(--grain),linear-gradient(#fff1,#0003),var(--stone);
   color:#fff3cf;box-shadow:inset 0 0 0 1px var(--metal),inset 0 -4px 0 #170d0a42,0 2px 2px #271b1445;
@@ -457,7 +457,7 @@ body[data-mode=finishing] .topbar{top:auto;bottom:calc(10px + var(--safe-bottom)
 #order-targets button[aria-disabled=true],.trade[aria-disabled=true],#btn-special:disabled,#btn-express:disabled{background:#514b3c;color:#f5e7c9;box-shadow:inset 0 0 0 1px #a79571}
 #btn-special{margin:5px 15px 0 auto;max-width:calc(100% - 14px);font-size:15px;border-radius:31px 15px 30px 21px;padding:4px 14px 4px 9px}
 #btn-special svg{width:30px;height:30px}#special-countdown,#btn-express{color:#aff4eb;white-space:nowrap}
-#btn-workshop{padding:4px 13px}#btn-express{border-radius:24px}
+#btn-express{border-radius:24px}
 #order-note{white-space:pre-line;font-size:14px;text-align:center;line-height:1.25;margin-top:5px;color:#492713}
 #order-tip{position:absolute;top:calc(100% + 6px);right:14px;width:max-content;max-width:calc(100% - 20px);white-space:pre-line;text-align:left;font-size:14px;color:#fff3cd;pointer-events:none;z-index:2}
 #order-tip::first-line{color:#ffdf91}
@@ -484,6 +484,11 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
 .base-label{display:flex;gap:4px;align-items:center}.health-number{margin-left:auto}
 .health-meter{margin-top:3px;border-radius:10px;height:10px;border:2px solid #4d3322;width:100%;--meter-color:#46c2a6;box-shadow:0 1px #ffeaac}
 .enemy-status .health-meter{--meter-color:#e77450}
+#enemy-name svg{width:14px;height:14px;vertical-align:middle}
+#enemy-name svg[hidden]{display:none}
+@media(max-width:950px){#enemy-name span{display:none}}
+@media(min-width:951px){#enemy-name svg{display:none}}
+.orders[data-page="training"] #cmd-back .key-label{grid-row:1/3;grid-column:2;align-self:center}
 .toast{bottom:calc(65px + var(--safe-bottom));width:max-content;max-width:min(85%,520px);white-space:pre-line}
 .era-banner{top:34%;border-radius:50%}
 #app :is(.menu-actions .button,.difficulty,.tactic-preview,.button,.music-modes button,.help-details,.pause-tactic,.unit-entry,#atlas-tabs button,.finish-skip){border-radius:19px 14px 20px 15px}
@@ -510,7 +515,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
   .socket svg,.socket canvas{width:32px;height:33px}.order-key{font-size:12px}
   #order-targets button,#order-note,.trade,.trade-detail,.trade b{font-size:12px}
   #order-note{margin-top:4px}#order-targets{margin-top:4px}
-  #btn-special,#btn-workshop,#btn-express{font-size:13px;gap:4px;padding:3px 8px}
+  #btn-special,#btn-express{font-size:13px;gap:4px;padding:3px 8px}
   #btn-special{margin:4px 10px 0 auto}#btn-special svg{width:24px;height:24px}
   .dispatch{padding-top:5px;gap:3px}#queue-list{width:149px;font-size:12px;gap:3px}
   #queue-count{gap:2px}#queue-count i{width:13px;height:13px}
@@ -609,12 +614,76 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
   #minimap{width:clamp(60px,12vw,84px)}
   .purse{padding-inline:12px}.purse div{gap:3px}
 }
-@media(max-width:950px) and (min-width:541px){
-  #order-options:has(#btn-troops){grid-template-columns:1fr 1fr 1.06fr 1fr 1.07fr}
-  #order-options:has(#btn-troops) .order-key{font-size:11px}
+@media(min-width:951px){.command-deck:has([data-page="training"]){width:470px}}
+@media(max-width:715px){#order-options:has(#btn-troops) .order-key:has(b[hidden]) .key-label{grid-row:1/3;grid-column:2}#order-options:has(#btn-troops) .order-key b{letter-spacing:-.45px}}
+#order-options:has(#btn-troops){grid-template-columns:1fr 1.28fr 1fr 1fr 1fr 1.08fr}
+.command-deck:has(#btn-troops){width:470px}
+#order-options:has(#btn-troops) .order-key {min-width:0}
+#btn-field-research .socket {background:linear-gradient(140deg,#1e554e,#286758);box-shadow:inset 0 0 0 2px #ffd77e,inset 0 2px 6px #081e1980,0 2px #ffdf97}
+#btn-field-research svg{width:38px;height:38px}
+#order-targets [id^="invest-"]{padding:3px 2px;gap:2px;font-size:14px}
+#order-targets [id^="invest-"] b{font-size:13px}
+#order-targets [id^="invest-"] b{color:#ffdc84}
+
+@media(max-width:950px){
+ .command-deck:has(#btn-troops){width:392px}
+ #order-options:has(#btn-troops) .order-key{font-size:12px}
+ #order-targets [id^="invest-"],#order-era{font-size:12px}
+ #order-targets [id^="invest-"] b{font-size:11px}
+ #btn-field-research svg{width:30px;height:30px}
 }
-@media(max-width:540px){
-  #order-options:has(#btn-troops) .order-key{font-size:12px}
+@media(max-width:715px){
+ .command-deck:has(#btn-troops){width:min(330px,100%)}
+ #order-options:has(#btn-troops){grid-template-columns:1fr 1.18fr 1fr;gap:4px}
+ #order-options:has(#btn-troops) .order-key{
+  border-radius:21px 16px 20px 17px;display:grid;grid-template-columns:32px 1fr;align-content:center;
+  background:#ffda9755;gap:0 1px;align-items:center;padding:2px 3px 2px 1px;border:1px solid #996330;font-size:12px}
+ #order-options:has(#btn-troops) .order-key .socket{grid-row:1/3;height:34px;margin:0;width:32px;border-radius:50%}
+ #order-options:has(#btn-troops) .order-key svg{width:26px;height:26px}
+ #order-options:has(#btn-troops) .order-key b{font-size:11px}
+}
+@media(max-width:600px) and (min-width:541px){
+ .command-deck:has(#btn-troops){width:310px}
+}
+
+#order-targets [id^="invest-"]{background:linear-gradient(#34524b,#182f2a)}
+#order-targets [id^="invest-"][aria-disabled=true]{background:#524b3e}
+
+.orders[data-page="training"] #order-era{font-size:clamp(11px,1vw,14px)}
+@media(max-width:715px){
+  #order-options:has(#btn-troops) .key-label{white-space:nowrap}
+}
+@media(max-width:580px) and (min-width:541px){
+  .command-deck:has(#btn-troops){width:300px}
+}
+@media(max-width:540px) and (max-height:710px){
+  .orders[data-page="training"] .order-key{display:grid;grid-template-columns:30px 1fr;align-content:center;gap:2px 0;font-size:11px}
+  .orders[data-page="training"] .socket{grid-row:1/3;height:32px;margin:0;border-radius:50%}
+  .orders[data-page="training"] .socket canvas{width:27px;height:27px}
+  .orders[data-page="training"] em{inset:auto auto -1px 1px;font-size:10px;padding:1px 3px}
+  .orders[data-page="training"] .key-label{align-self:end}
+  .orders[data-page="training"] .order-key b{align-self:start}
+}
+/* Keep the front visible on short screens. Put the two upgrades alongside the portraits. */
+@media(min-width:541px) and (max-height:520px){
+  .battle-hud:has(.orders[data-page="training"]){--deck-size:clamp(338px,60vw,430px)}
+  .orders[data-page="training"]{display:grid;grid-template-columns:minmax(0,1fr) 25%;column-gap:4px}
+  .orders[data-page="training"] .order-head,.orders[data-page="training"] #order-note{grid-column:1/-1}
+  .orders[data-page="training"] #order-targets{grid-template-columns:1fr;margin:0}
+  .orders[data-page="training"] #order-targets button{border-radius:13px;font-size:11px;padding:1px;line-height:1.02}
+  .orders[data-page="training"] #order-targets b{font-size:11px}
+}
+@media(min-width:541px) and (max-width:625px) and (max-height:520px){
+  .orders[data-page="training"] #order-options{gap:3px}
+  .orders[data-page="training"] #cmd-back{grid-template-columns:18px 1fr;font-size:10px}
+  .orders[data-page="training"] #cmd-back .socket{height:22px}
+  .orders[data-page="training"] #cmd-back svg{width:17px;height:17px}
+  .orders[data-page="training"] .order-key{grid-template-columns:21px minmax(0,1fr);letter-spacing:-.25px}
+  .orders[data-page="training"] .socket :is(canvas,svg){height:22px;width:20px}
+  .battle-hud:has([data-page="training"]) :is(#btn-express,#btn-special,#objective){padding-inline:3px;font-size:11px}
+  .battle-hud:has([data-page="training"]) #queue-count{display:none}
+  .battle-hud:has([data-page="training"]) #queue-list{grid-template-columns:1fr}
+  .battle-hud:has([data-page="training"]) #gold-rate{display:none}
 }
 @media(max-height:700px) and (max-width:540px){
   .battlefield-wrap{height:calc(100% - 55px)}
@@ -644,6 +713,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
     <symbol id="i-tower" viewBox="0 0 32 32"><path d="M5 29h22M8 29V14h16v15M5 14V5h5v4h4V5h4v4h4V5h5v9H5Zm8 15v-8h6v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
     <symbol id="i-sword" viewBox="0 0 24 24"><path d="m8 16 11-13 2 2L8 18m-3-5 6 6m-7 1 4-4m-6 4 2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-medal" viewBox="0 0 24 24"><path d="m7 3 5 7 5-7M4 3h6m4 0h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m12 12 1.1 2.5 2.7.3-2 1.9.6 2.8-2.4-1.4-2.4 1.4.6-2.8-2-1.9 2.7-.3L12 12Z" fill="currentColor"/></symbol>
+    <symbol id="art-study" viewBox="0 0 40 40"><g stroke-linejoin="round" stroke-linecap="round"><path d="M15 5h10v10L34 31Q36 36 29 36H11Q4 36 6 31L15 15Z" fill="#d8eff2" stroke="#1d2521" stroke-width="2.3"/><path d="M13 22q4-2 8 0t6-1l5 10q1 3-3 3H11q-4 0-3-3Z" fill="#22bcb5"/><path d="M13 5h14" stroke="#20221d" stroke-width="6"/><path d="M13 5h14" stroke="#f7c86c" stroke-width="2.7"/><path d="M17.5 10v6l-7 14" fill="none" stroke="#fff" stroke-width="2"/><circle cx="19" cy="28" r="2.3" fill="#ffefae"/><circle cx="25" cy="31" r="1.4" fill="#ffefae"/><path fill="#ffe998" d="m32 4 1.4 4.2L38 10l-4.6 1.2L32 16l-1.6-4.8-4-1.2 4-1.8Z"/></g></symbol>
     <symbol id="art-crew" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#bdcecc" d="M8 23q9-10 18-6l8 15H5Z"/><path fill="#c08c56" d="M10 15Q9 9 14 6q9-4 11 6v8q-6 9-12 1Z"/><path fill="#98b6b9" d="M7 17q0-15 12-15 10 0 11 13l-7 1-2 9-4-1-1-8Z"/><path fill="none" stroke="#ecffff" d="m12 10 4-4"/><path fill="#ffeab7" d="m8 21 10 5-2 8H6Z"/><path fill="#ebf4f1" d="m22 30 8-24 5-3v7L25 31Z"/><path d="m18 25 11 5" stroke="#ffbe54" stroke-width="3"/></g></symbol>
     <symbol id="art-castle" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#d8c4a2" d="M4 3h6v6h5V3h6v6h5V3h6v12l-4 3 2 15H6l2-15-4-3Z"/><path d="M8 17h20M9 23h5m9 0h6M12 17v5m10-5v5" fill="none" stroke="#8c6643"/><path fill="#392f24" d="M15 33v-6q3-6 6 0v6Z"/><path d="M6 12h24" stroke="#fff6d1"/></g></symbol>
     <symbol id="art-sell" viewBox="0 0 36 36"><g stroke="#32211a" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path fill="#aa8661" d="M3 3h6v5h5V3h5v5h5V3h6v9l-5 4 1 15H6l2-15-5-4Z"/><circle cx="23" cy="22" r="12" fill="#fdc236"/><circle cx="23" cy="22" r="8.5" stroke="#b66b12" fill="#ffdf58"/><path stroke="#92400c" fill="none" d="M26 17c-7-3-9 4-2 5s3 7-4 5m3-13v16" stroke-width="2.4"/></g></symbol>
@@ -678,7 +748,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
       </div>
       <div class="command-deck">
         <section class="wood orders" aria-labelledby="order-title">
-          <div class="order-head"><h2 id="order-title"></h2><span id="order-era"></span><button type="button" id="btn-workshop" hidden></button></div>
+          <div class="order-head"><h2 id="order-title"></h2><span id="order-era"></span></div>
           <div id="order-options"></div>
           <div id="order-targets" role="group" aria-label="Eigene Bauplätze" hidden></div>
           <p id="order-note" hidden></p>
@@ -693,7 +763,7 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
         <canvas id="battlefield" tabindex="0" aria-label="Schlachtfeld. Martin, Diana und Lara laufen und kämpfen selbstständig. Eigene Türme antippen öffnet den passenden Bauplatz. Mit den vier Kameratasten siehst du beide Lager, die Front oder die ganze Karte.">Dein Browser unterstützt die Spielansicht nicht.</canvas>
       <div class="war-status" aria-label="Lager und Schlachtdauer">
         <div class="base-status player-status"><div class="base-label"><strong>Du</strong><span id="player-era">Steinzeit</span><span id="player-hp" class="health-number">100%</span></div><progress id="player-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte deines Lagers">100%</progress></div>
-        <div class="base-status enemy-status"><div class="base-label"><strong id="enemy-name">Ted</strong><span id="enemy-era">Steinzeit</span><span id="enemy-hp" class="health-number">100%</span></div><progress id="enemy-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte von Teds Lager">100%</progress></div>
+        <div class="base-status enemy-status"><div class="base-label"><strong id="enemy-name">Ted<span id="enemy-guard-label" hidden> · geschützt</span><svg id="enemy-guard-icon" aria-label="geschützt" role="img" hidden><use href="#i-shield"/></svg></strong><span id="enemy-era">Steinzeit</span><span id="enemy-hp" class="health-number">100%</span></div><progress id="enemy-health" class="health-meter" value="1" max="1" aria-label="Lebenspunkte von Teds Lager">100%</progress></div>
       </div>
         <button id="btn-skip-finish" class="finish-skip" type="button" hidden>Zum Ergebnis</button>
         <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
@@ -759,10 +829,10 @@ body[data-mode=play] .topbar{position:absolute;bottom:calc(7px + var(--safe-bott
       <div class="dialog-card help-card" data-dialog-scroll>
         <header class="dialog-heading"><div><span class="eyebrow">DEIN ERSTER FELDZUG</span><h2 id="help-title">Ein guter Plan.<br><em>Ein böser Kater.</em></h2></div><button id="btn-help-close" class="close-button" type="button" aria-label="Anleitung schliessen"><svg aria-hidden="true"><use href="#i-close"/></svg></button></header>
         <p class="dialog-intro">Zerstöre Teds Lager, bevor dein eigenes fällt. In Kampagne und Herausforderungen gilt das eingeblendete Ziel. Deine Einheiten laufen und kämpfen selbst. Du entscheidest, <strong>wer loszieht und wann ihr euch weiterentwickelt.</strong></p>
-        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen EP. Tippe auf das Plus am Lager und wähle eine Besatzung für deinen ersten Turm. Unter „Trupps“ findest du „Ausbau“. Das Training stärkt neue Rekruten. Unter „Basis“ findest du die Futterküche und die Feldstudien. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
+        <ol class="quick-guide"><li><span class="guide-number" aria-hidden="true">1</span><div><strong>Eine kleine Armee losschicken.</strong><p>Martin hält die Front, Diana kämpft aus der Distanz, Lara knackt schwere Ziele. Tippe unter „Trupps“ auf ein Porträt. Ted füllt Lücken, Blitz jagt Schützen, Titan bricht die Front und Hilfe heilt Verletzte. Bis zu drei Aufträge warten in der Ausbildung.</p></div></li><li><span class="guide-number" aria-hidden="true">2</span><div><strong>Gold ausgeben. Erfahrung sammeln.</strong><p>Gold wächst mit der Zeit und durch besiegte Gegner. Kämpfe bringen EP. Tippe auf das Plus am Lager und wähle eine Besatzung für deinen ersten Turm. Öffne „Forschung“ direkt neben „Trupps“. Tippe auf ein Porträt, um neue Rekruten zu stärken. Auf demselben Schild verbesserst du die Futterküche und die Feldstudien. <strong>Die Schlacht läuft dabei weiter.</strong></p></div></li><li><span class="guide-number" aria-hidden="true">3</span><div><strong>Die nächste Epoche erreichen.</strong><p>Entwicklung, Spezialfähigkeit und Eilauftrag kosten EP. Mit „Sofort“ schickst du die erste bezahlte Einheit direkt ins Feld. Spare für neue Technik oder rette die Front mit einem Spezialangriff. Danach muss er sich wieder aufladen.</p></div></li></ol>
         <div class="help-tip"><svg aria-hidden="true"><use href="#i-shield"/></svg><p><strong>Ein guter Anfang:</strong> Martin vorausschicken, Diana dahinter ausbilden. Halte Gold für Verstärkung bereit und schaue gelegentlich nach deinem Lager.</p></div>
         <details class="help-details"><summary>Die sieben Epochen<span aria-hidden="true">+</span></summary><div class="era-guide"><article><span class="era-index">I</span><div><h3>Steinzeit</h3><p>Keulen, Steine und ein <strong>Meteorburger</strong>, der beim Einschlag Schaden macht.</p></div></article><article><span class="era-index">II</span><div><h3>Sparta</h3><p>Martin erhält Schutz gegen den ersten Treffer. Ein <strong>Speerhagel</strong> trifft die gegnerische Front.</p></div></article><article><span class="era-index">III</span><div><h3>Ägypten</h3><p>Goldene Rüstungen und neue Waffen. Der <strong>Sonnenstrahl</strong> brennt auf die Gegner nieder.</p></div></article><article><span class="era-index">IV</span><div><h3>Mittelalter</h3><p>Lara erreicht ein hinteres Ziel. Mit <strong>Kesselregen</strong> kommt die Gefahr auch von oben.</p></div></article><article><span class="era-index">V</span><div><h3>Renaissance</h3><p>Schießpulver auf dem Schlachtfeld. <strong>Salvenfeuer</strong> schlägt in den gegnerischen Reihen ein.</p></div></article><article><span class="era-index">VI</span><div><h3>Moderne</h3><p>Laras Einschläge treffen eine Fläche. Der <strong>Burgerbomber</strong> liefert eine schwere Ladung.</p></div></article><article><span class="era-index">VII</span><div><h3>Zukunft</h3><p>Dianas Strahl durchdringt bis zu zwei Gegner. Der <strong>Finger-Orbitalstrahl</strong> trifft aus dem All.</p></div></article></div><p class="help-footnote">Eine neue Epoche heilt dein Lager nicht. Bereits gekaufte Einheiten behalten ihre Epoche und Werte. Bestehende Türme kannst du durch Antippen und „Modernisieren“ auf die aktuelle Epoche bringen.</p></details>
-        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Lager“, „Front“, „Ted“ und „Alles“ zeigen jeden wichtigen Ort. Mit den Lupen zoomst du. Ein Tipp auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Türme bauen.</strong> Tippe an der Basis auf ein freies Plus, dann auf Martin, Diana oder Lara. Alternativ wählst du „Türme“, ein Geschütz und den Bauplatz im Feld oder über seine Nummer. Die gestrichelte Linie zeigt die Reichweite. Martin bremst, Diana feuert schnell und Lara trifft Gruppen. Mit „+ Platz“ kaufst du nacheinander die drei weiteren Plätze. Das Geschütz kostet extra.</p><p><strong>Eigene Türme.</strong> Tippe den Turm an, um ihn bis Stufe 3 zu verstärken, zu modernisieren, zu ersetzen oder zu verkaufen. Beim Wechsel startet die neue Besatzung auf Stufe 1. Der halbe Turmwert wird abgerundet und direkt angerechnet. Zum Verkauf wählst du den Turm und bestätigst den Erlös. Die Schlacht läuft weiter.</p><p><strong>Training:</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Mit Pfeiltasten und Enter wählst du Befehle und Bauplätze. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Türme öffnen</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Auswahl abbrechen, zurück oder pausieren</dd></div></dl></div></details>
+        <details class="help-details"><summary>Kamera, Türme &amp; Tasten<span aria-hidden="true">+</span></summary><div class="control-guide"><p><strong>Alles im Blick:</strong> „Lager“, „Front“, „Ted“ und „Alles“ zeigen jeden wichtigen Ort. Mit den Lupen zoomst du. Ein Tipp auf die kleine Übersicht setzt die Kamera dorthin. Du kannst das Schlachtfeld auch ziehen, mit zwei Fingern zoomen oder das Mausrad benutzen. Ein kurzes Antippen eines eigenen Turms öffnet direkt seinen Bauplatz und zeigt seine Reichweite.</p><p><strong>Türme bauen.</strong> Tippe an der Basis auf ein freies Plus, dann auf Martin, Diana oder Lara. Alternativ wählst du „Türme“, ein Geschütz und den Bauplatz im Feld oder über seine Nummer. Die gestrichelte Linie zeigt die Reichweite. Martin bremst, Diana feuert schnell und Lara trifft Gruppen. Mit „+ Platz“ kaufst du nacheinander die drei weiteren Plätze. Das Geschütz kostet extra.</p><p><strong>Eigene Türme.</strong> Tippe den Turm an, um ihn bis Stufe 3 zu verstärken, zu modernisieren, zu ersetzen oder zu verkaufen. Beim Wechsel startet die neue Besatzung auf Stufe 1. Der halbe Turmwert wird abgerundet und direkt angerechnet. Zum Verkauf wählst du den Turm und bestätigst den Erlös. Die Schlacht läuft weiter.</p><p><strong>Forschung im Gefecht.</strong> Jede Klasse hat zwei dauerhafte Trainingsstufen. Sie verbessern Leben und Schaden neuer Rekruten, auch in späteren Epochen. Laufende Aufträge und bereits ausgesandte Einheiten behalten ihre Werte.</p><p><strong>Teds vier Pläne</strong> setzen auf Sturm, Verteidigung, Geld oder Forschung. Ted reagiert auf sichtbare Truppen und zahlt dieselben Preise. Die Gegnerstärke beeinflusst seine Reaktionszeit und Konterwahl. Im Überleben erhält jede Welle ihren eigenen Nachschub.</p><p>Halte auf dem Touchscreen einen Befehl gedrückt, um seine Werte zu sehen. Mit Pfeiltasten und Enter wählst du Befehle und Bauplätze. Die Futterküche erhöht dein Einkommen und verkürzt die Ausbildung. Feldstudien bringen zusätzliche EP. Bei Rückstand helfen mehr Gold und mehr EP für Verluste. Halte den Mauszeiger über einen Befehl oder schlage im Lexikon nach.</p><dl class="key-guide"><div><dt><kbd>1</kbd> bis <kbd>7</kbd></dt><dd>Einheiten kaufen</dd></div><div><dt><kbd>E</kbd></dt><dd>Epoche entwickeln</dd></div><div><dt><kbd>S</kbd></dt><dd>Spezialfähigkeit</dd></div><div><dt><kbd>D</kbd></dt><dd>Türme öffnen</dd></div><div><dt><kbd>Leertaste</kbd></dt><dd>Pause</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Auswahl abbrechen, zurück oder pausieren</dd></div></dl></div></details>
       </div>
     </section>
 
@@ -1487,7 +1557,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           }
           if (patient) {
             const amount = Math.min(u.heal, patient.maxHp-patient.hp);
-            patient.hp += amount; u.anim = 'attack'; u.attackAge = 0; u.attackCooldown = u.period;
+            patient.hp += amount; u.healTarget=patient.x; u.anim = 'attack'; u.attackAge = 0; u.attackCooldown = u.period;
             this._event('heal',{side:u.side,era:u.era,id:patient.id,x:patient.x,fromX:u.x,amount});
             continue;
           }
@@ -1499,6 +1569,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const target = siegeCanReachBase ? null : this._target(u);
         const canHitBase = canSiege && !target && Math.abs(W.baseX[baseSide] - u.x) <= u.range + 35.2;
         if (!target && !canHitBase) continue;
+        if(u.heal)u.healTarget=null;
         u.anim = 'attack'; u.attackAge = 0; u.attackCooldown = u.period;
         const toX = target ? target.x : W.baseX[baseSide];
         this._event('attack', { id: u.id, side: u.side, kind: u.kind, era: u.era, x: u.x, toX, targetId: target ? target.id : null });
@@ -1512,6 +1583,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           this.shots.push({ id: this._id++, side: u.side, kind: beam ? 'beam' : u.kind, era: u.era,
             fromX: u.x, toX: last ? last.x : toX, age: 0, duration: beam ? .12 : Math.max(.18, Math.abs(toX - u.x) / u.projectileSpeed),
             damage: canHitBase ? u.damage * u.baseDamage : u.damage, baseSide: canHitBase ? baseSide : null,
+            lane:u.lane, boss:!!u.boss, stationary:!!u.stationary, escort:u===this.ward,
             targetIds, attacker:u.kind, splash: u.splash, sourceId: u.id, homing: !beam && !u.splash && !!target });
         }
       }
@@ -1561,7 +1633,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         shot.age += dt;
         if (shot.age + 1e-8 < shot.duration) { surviving.push(shot); continue; }
         this._event('impact', { id: shot.id, side: shot.side, kind: shot.kind, era: shot.era,
-          x: shot.toX, radius: shot.splash || 0, special: !!shot.special });
+          x: shot.toX, radius: shot.splash || 0, special: !!shot.special, base: shot.baseSide != null });
         if (shot.baseSide === 0 || shot.baseSide === 1) {
           hits.push({ baseSide: shot.baseSide, targetId: null, amount: shot.damage, side: shot.side, sourceId: shot.sourceId });
         } else if (shot.splash) {
@@ -1895,8 +1967,72 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
   // Art branches keep their own stable identifiers; gameplay eras remain the
   // chronological seven-stage order from AT.ERAS everywhere outside drawing.
   function artOf(n) { return [0, 1, 5, 2, 6, 3, 4][eraOf(n)]; }
+  // Game eras are chronological here. Only colours and the old drawing routines use artOf().
+  const MARKSMAN_TIPS = [[58,-88],[58,-78],[59,-75],[72,-68],[80,-69],[78,-72],[66,-73]];
+  const unitScale = u => u.boss ? 1.1 : u.stationary || u.escort ? 1 : .89 + finite(u.lane,0)*.016;
+
+  // An attack event already means contact or release. Play recovery after it and
+  // prepare the next stroke during the existing cooldown without delaying hits.
+  function combatPose(u, reduced, frozen, role=u.kind) {
+    const age=frozen?100:Math.max(0,finite(u.attackAge,100)),left=finite(u.attackCooldown,100);
+    const span=[.44,.38,.63,.27,.30,.56,.48][role];
+    const preparing=!frozen&&!reduced&&u.anim==='idle'&&left>0&&age<4;
+    // Complete a swing over the last few simulation ticks so contact still coincides with damage.
+    const swing=role===0||role===3||role===4&&u.era<6||role===1&&u.era===1;
+    const throwArm=role===2&&(u.era===0||u.era===3||u.era===5);
+    const lead=throwArm ? .18 : swing ? .12 : 0;
+    const forward=preparing&&lead ? 1-smooth(left/lead) : 0;
+    const strike=reduced ? Number(age<.16) : Math.max(forward,1-smooth((age-.04)/span));
+    const wind=preparing ? (1-smooth((left-lead)/.27))*(1-forward) : 0;
+    const kick=reduced||age<.035||age>.42?0:Math.sin(Math.PI*Math.sqrt((age-.035)/.385))*(1-age/.42);
+    return {age, strike, wind, kick, flash:age<(reduced ? .055 : .115)};
+  }
+  // Shared by the siege machine and its shot. Coordinates are in the figure's frame.
+  function siegePose(era, strike, kick) {
+    let x=25, y=-2, angle=0, dx=0, dy=0;
+    switch(era){
+      case 0: x+=4; y-=31; angle=-.9+strike*1.8; dy=-49; break;
+      case 1: dx=71;dy=-44;break;
+      case 2: x+=10;y-=47;angle=-.25-strike*.1;dx=55;dy=-3;break;
+      case 3: x+=8;y-=63;angle=.42-strike*1.06;dx=49;dy=-8;break;
+      case 4: x+=8;y-=35;angle=-.15;dx=63-kick*9;dy=-1;break;
+      case 5: x+=5;y-=38;angle=-.32-.14*strike;dx=58-kick*10;dy=-1;break;
+      case 6: dx=64;dy=-41;break;
+    }
+    return {angle,x:x+dx*Math.cos(angle)-dy*Math.sin(angle),y:y+dx*Math.sin(angle)+dy*Math.cos(angle)};
+  }
+  function releasePoint(shot) {
+    const k=shot.attacker, era=shot.era;
+    let x,y;
+    if(k===1)[x,y]=MARKSMAN_TIPS[era];
+    else if(k===2)({x,y}=siegePose(era,1,0));
+    else if(k===6){x=53*.88;y=-69*.88;}
+    else if(k===4){x=90*.84;y=-70*.84-17;}
+    else if(k===5){x=era===0?84:era<4?79:90;y=era===0?-57:era<4?-62:era===6?-92:-70;}
+    else return {x:shot.fromX,y:-102};
+    return {x:shot.fromX+(shot.side?-1:1)*x*unitScale(shot),y:TRACK_Y[k]+y*unitScale(shot)};
+  }
+  function arm(c,sx,sy,x,y,colour,bend=1) {
+    const dx=x-sx,dy=y-sy,len=Math.max(1,Math.hypot(dx,dy));
+    const lift=Math.min(17,Math.sqrt(Math.max(0,24*24-len*len/4)))*bend;
+    const elbow=[(x+sx)/2-dy/len*lift,(y+sy)/2+dx/len*lift];
+    const pts=[[sx,sy],elbow,[x,y]];
+    line(c,pts,INK,11);line(c,pts,colour,7);
+    oval(c,x,y,5,5,colour,INK,1.5);
+  }
+  function muzzleFlash(c,x,y,p,tint='#ffe191'){
+    if(!p.flash)return;
+    star(c,x,y,8+5*p.strike,tint,.35,6);oval(c,x,y,3,3,WHITE);
+  }
+  function shaft(c,x,y,length,metal,feathers=false){
+    line(c,[[x-length,y],[x-5,y]],INK,4);
+    line(c,[[x-length,y],[x-5,y]],'#c18b53',2.5);
+    poly(c,[[x-11,y-4],[x+1,y],[x-11,y+4],[x-8,y]],metal,INK,1.3);
+    if(feathers)line(c,[[x-length-3,y-3],[x-length+5,y],[x-length-3,y+3]],WHITE,2.4);
+  }
   function turretPose(gameEra, kind, age, reduced) {
-    const style = artOf(gameEra), recoil = reduced ? 0 : Math.max(0, 1 - finite(age, 10) / 0.32);
+    const style=artOf(gameEra);
+    const recoil=reduced||age>=.32?0:Math.sin(Math.PI*Math.sqrt(Math.max(0,age)/.32));
     return { recoil, angle: (style === 3 || style === 4 || style === 6) ? -0.10 - recoil * 0.05 : -0.05,
       sx: kind === 2 ? 1.13 : kind === 0 ? 0.94 : 0.90, sy: kind === 2 ? 1.13 : 1,
       muzzle: [[3, -24], [38, -24], [38, -24], [42, -18], [41, -22], [36, -29], [44, -15]][style] };
@@ -2017,7 +2153,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
 
     _defaultSpan() {
-      const desiredScale = clamp(this.height / 350, 0.73, 0.88);
+      // Leave room above the army for two rows of commands, including in landscape.
+      const desiredScale=clamp((this.height-130)/330,.56,.88);
       return clamp(this.width / desiredScale, 350, 1350);
     }
 
@@ -2244,11 +2381,13 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if (type === 'hit' && e.id != null) this.hits.set(e.id, { age: 0, absorbed: Boolean(e.absorbed) });
       if (type === 'end') { this.endAge = 0; this.endKey = null; this.reaction = null; this.bubbleRect = null; this.selectedTurret = null; }
       this._considerReaction(e);
-      const lives = { heal:.85, spawn: 0.65, hit: 0.5, baseHit: 0.65, death: 1.05, evolve: 2.3, special: 2.2, warning: 1.5, turret: 0.9, upgrade: 0.9 };
+      if (type === 'impact' && (e.special || e.base || !(e.radius>0))) return;
+      const lives = { impact:.36, heal:.85, spawn: 0.65, hit: 0.5, baseHit: 0.65, death: 1.05, evolve: 2.3, special: 2.2, warning: 1.5, turret: 0.9, upgrade: 0.9 };
       if (!lives[type]) return;
       const old = e.id != null ? this.knownUnits.get(e.id) : null;
       const side = e.side === 1 ? 1 : 0;
       const fx = { type, age: 0, life: lives[type], side, x: finite(e.x, side ? 1500 : 100), era: eraOf(e.era), kind: clamp(finite(e.kind, 0), 0, 6), id: e.id, fromX:e.fromX, bounty:e.bounty, amount: Math.max(0, finite(e.amount, 0)), absorbed: Boolean(e.absorbed), targetSide: e.targetSide === 0 ? 0 : 1, duration: finite(e.duration, 0) };
+      if (type === 'impact') fx.radius=e.radius;
       if (type === 'death') fx.unit = Object.assign({}, old || {}, { id: e.id, side, kind: fx.kind, era: fx.era, x: fx.x, hp: 0, maxHp: finite(e.maxHp, 1), guard: 0, anim: 'idle', attackAge: 10 });
       this.effects.push(fx);
       if (this.effects.length > 90) this.effects.splice(0, this.effects.length - 90);
@@ -2299,6 +2438,12 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const fall = finishing && state.sides.some(s => !s.hp) ? smooth((this.endAge - 0.12) / 0.88) : 0;
         this._base(c, 0, state.sides[0], 100, state.time, false, ended && state.winner === 1 ? fall : 0);
         this._base(c, 1, state.sides[1], 1500, state.time, false, ended && state.winner === 0 ? fall : 0);
+        // The outer edge marks the actual splash radius. Keep faces and weapons clear.
+        for (const fx of this.effects) if (fx.type==='impact') {
+          c.save(); c.globalAlpha*=this.reduced ? .75 : 1-fx.age/fx.life;
+          oval(c,fx.x,0,fx.radius,14,fx.side?'#ed765433':'#84ecd944',TEAM[fx.side],2.5);
+          c.restore();
+        }
         this._drawUnits(c, state);
         for (const shot of state.shots || []) this._shot(c, shot);
         this._effects(c, state);
@@ -2905,22 +3050,34 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       // Distinct gun cradles and operators remain readable as individual towers.
       c.save(); c.translate(13 - recoil * 4, -30); c.rotate(pose.angle);
       c.scale(pose.sx, pose.sy);
-      this._turret(c, style, side, kind); c.restore();
+      this._turret(c, style, side, kind, age);
+      if(age<.085)star(c,pose.muzzle[0],pose.muzzle[1],kind===2?11:7,style===4?'#9affee':'#ffe091',.2,6);
+      c.restore();
       round(c, -25, -19, 49, 18, 3, wood, INK, 2); line(c, [[-21, -13], [20, -13]], '#ddcfaa', 1.5);
       if (style === 4) line(c, [[-18, -6], [18, -6]], '#a5f3d9', 2.5);
       for (let i=0; i<turret.level; i++) star(c, (i-(turret.level-1)/2)*13, -10, 6, '#ffe594', 0, 5);
     }
 
-    _turret(c, era, side, kind = 1) {
-      const accent = TEAM[side];
+    _turret(c, era, side, kind, age) {
+      const accent=TEAM[side];
+      if(kind===0){
+        poly(c,[[-17,-21],[-4,-25],[9,-21],[7,-4],[-5,2],[-15,-4]],accent,INK,2);
+        line(c,[[-6,-19],[-6,-5]],WHITE,2);
+      }else if(kind===2){
+        line(c,[[-16,-1],[-2,-23],[16,-1]],INK,7);
+        oval(c,-6,-8,7,7,'#b88a52',INK,2);
+      }
       if (era === 0) {
         line(c, [[-13, 0], [-5, -27], [1, -16], [9, -31], [13, 0]], '#755e43', 6);
-        line(c, [[-5, -27], [9, -31]], '#d7b77e', 2); oval(c, 3, -24, 6, 6, '#a8aaa0', INK, 1.5);
+        line(c, [[-5, -27], [9, -31]], '#d7b77e', 2); if(age>.28)oval(c, 3, -24, 6, 6, '#a8aaa0', INK, 1.5);
       } else if (era === 1 || era === 2) {
         round(c, -13, -9, 28, 10, 3, '#96764e', INK, 2); line(c, [[0, -7], [4, -21]], '#68573e', 5);
         line(c, [[-17, -21], [20, -28]], era === 1 ? '#caa76a' : '#b3b8a2', 5);
         line(c, [[-17, -21], [20, -15], [20, -28]], '#d9c9a0', 1.7);
-        line(c, [[-7, -24], [31, -24]], '#6e6952', 3); poly(c, [[31, -27], [38, -24], [31, -21]], '#cbd3bb', INK, 1);
+        if(age>.33){
+          if(era===2&&kind===2)burger(c,31,-24,.48,0);
+          else shaft(c,38,-24,45,'#cbd3bb',kind===1);
+        }
       } else if (era === 3) {
         oval(c, 0, -6, 16, 8, '#596d58', INK, 2); round(c, -13, -25, 29, 19, 5, '#7b906a', INK, 2);
         round(c, 12, -22, 28, 8, 2, '#44584e', INK, 2); round(c, 35, -24, 7, 12, 2, '#a8ac82', INK, 1.5);
@@ -2971,7 +3128,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           }
           c.globalAlpha = 1;
         }
-        const scale = u.boss ? 1.1 : u.stationary || u === engine.ward ? 1 : .89 + finite(u.lane,0)*.016;
+        const scale = u === engine.ward ? 1 : unitScale(u);
         c.scale(scale,scale);
         this._figure(c, u, { time: finite(engine.time, 0) });
         if (u.boss || u.stationary || u === engine.ward) {
@@ -2987,34 +3144,83 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const heavy = u.kind === 5, era = u.era, side = u.side, art = artOf(era);
       const accent = TEAM[side], trim = PALETTES[era].accent;
       const moving = u.anim === 'walk' && !this.reduced && !options.dead && !(u.stunUntil>options.time);
-      const phase = this.clock * ((heavy ? 5 : 12) + era*.31) * (u.slowUntil>options.time ? .55 : 1) + u.id, stride = moving ? Math.sin(phase) : 0;
-      const fire = options.dead ? 0 : Math.max(0,1-u.attackAge/((heavy ? .58 : .32)-era*.012));
+      const phase = (this.reduced?0:this.clock) * ((heavy ? 5 : 12) + era*.31) * (u.slowUntil>options.time ? .55 : 1) + u.id, stride = moving ? Math.sin(phase) : 0;
+      const p=combatPose(u,this.reduced,options.dead||u.stunUntil>options.time);
+      const fire=p.strike;
       const hit = this.hits.get(u.id), kick = hit ? Math.max(0,1-hit.age/.28) : 0;
       const beast = heavy ? era < 4 : era === 0 || era === 3;
       const hull = ['#986447','#a77346','#d7ab58','#8493a8','#8e6954','#596e5e','#57678e'][era];
       oval(c,0,4,heavy?64:53,9,'#20221e44');
       if (u.stunUntil > options.time) lightning(c,0,-182,1.2,'#f9eb9c');
       if (u.slowUntil > options.time) oval(c,0,2,49,11,null,'#e2a7ff',3);
-      c.save(); c.translate(-kick*9 + fire*(heavy?-7:11), (heavy ? 0 : 5) - (era===6 ? 22+Math.sin(phase*.35)*4 : Math.abs(stride)*4));
-      c.rotate(kick*(heavy ? -.06 : -.17)*(1-era*.045) + fire*(beast ? .07 : -.05));
-      if (!heavy) c.scale(.84,.84);
+      const lunge=!heavy&&era!==6 ? 10*fire-6*p.wind : -p.kick*5;
+      const hover=era===6 ? 22+(this.reduced?0:Math.sin(phase*.35)*4*(1-fire)) : 0;
+      c.save();c.translate(-kick*9+lunge,(heavy?0:5)-hover);
+      c.rotate(kick*(heavy?-.06:-.17)*(1-era*.045)+p.kick*(beast ? .06 : -.04));
+      if(!heavy)c.scale(.84,.84);
       if (beast) {
-        for (const [i,x] of [-40,-21,22,40].entries()) {
-          const swing = stride*(i%2?1:-1)*13, lift = moving ? Math.max(0,Math.cos(phase+i*Math.PI))*11 : 0;
-          line(c,[[x,-43],[x-swing*.35,-25-lift],[x+swing,-8-lift]],INK,17);
-          line(c,[[x,-43],[x-swing*.35,-25-lift],[x+swing,-8-lift]],hull,12);
-          round(c,x+swing-9,-10-lift,22,10,3,'#574539',INK,1.5);
+        const horse=!heavy&&era===3, sphinx=heavy&&era===2, bronze=heavy&&era===1;
+        const hide=horse?'#ae7450':!heavy?'#d79a48':sphinx?'#c69246':bronze?'#815438':hull;
+        // Offset the four feet. Galloping mounts gather their hind legs before reaching forward.
+        for(let i=0;i<4;i++){
+          const rear=i<2, leg=phase+(i%2)*Math.PI+(rear?(horse?1.1:2.7):0);
+          const x=(rear?-34:29)+(i%2?6:-6), swing=moving?Math.sin(leg)*(heavy?8:16):0;
+          const lift=moving?Math.max(0,Math.cos(leg))*(heavy?7:14):0;
+          const path=[[x,-44],[x-swing*.5+(rear?6:-3),-27-lift*.4],[x+swing,-7-lift]];
+          line(c,path,INK,heavy?18:13);line(c,path,i%2?hide:'#70513d',heavy?14:9);
+          round(c,x+swing-(horse?5:8),-9-lift,horse?13:20,10,horse?2:5,horse?'#383f41':'#715441',INK,1.8);
         }
-        oval(c,-6,-57,60,34,hull,INK,3);
-        oval(c,38,-67,32,31,hull,INK,3);
-        if (era === 0 && heavy) {
-          oval(c,5,-68,22,30,'#b87d59',INK,2);
-          line(c,[[58,-65],[68,-29],[84,-28-fire*29]],INK,17);
-          line(c,[[58,-65],[68,-29],[84,-28-fire*29]],'#946044',12);
+        c.save();c.translate(0,moving?Math.abs(stride)*(heavy?-1:-4):0);
+        line(c,[[-44,-66],[-68,-56],[-75,-30-6*stride]],INK,horse?10:5);
+        oval(c,-5,-55,heavy?57:53,heavy?33:25,hide,INK,3);
+        if(horse){
+          poly(c,[[12,-62],[29,-106],[43,-116],[60,-94],[49,-49],[32,-36]],hide,INK,2.5);
+          poly(c,[[13,-63],[6,-85],[20,-83],[11,-96],[28,-94],[25,-109],[41,-112],[32,-84]],'#5a3724',INK,2);
+          c.save();c.translate(46,-94+6*fire);c.rotate(.38+fire*.24);
+          poly(c,[[-12,-10],[-10,-30],[0,-15],[14,-14],[38,1],[34,14],[21,17],[-8,8]],hide,INK,2.3);
+          line(c,[[23,-7],[17,14],[-20,34]],'#edd08b',3);oval(c,4,-5,3,3,INK);oval(c,32,8,3,2,INK);
+          c.restore();
+          shaft(c,96+fire*12,-84,96,'#d7e4e1');
+          poly(c,[[72,-84],[45,-85],[47,-100],[64,-91]],accent,INK,1.5);
+        }else if(!heavy){
+          oval(c,42,-62,28,24,hide,INK,2);
+          for(const dx of [23,45])poly(c,[[dx,-79],[dx+6,-102],[dx+18,-80]],hide,INK,2);
+          for(const dx of [-41,-25,22,34])poly(c,[[dx,-75],[dx+11,-75],[dx+7,-58]],'#734528',null);
+          oval(c,59,-54,17,11,'#f8df9a',INK,2);
+          for(const dx of [51,66])poly(c,[[dx-5,-52],[dx+4,-52],[dx+1,-26-fire*6]],WHITE,INK,1.6);
+          oval(c,47,-69,5,4,INK);oval(c,48,-70,2,2,WHITE);oval(c,72,-59,5,3,INK);
+        }else{
+          oval(c,39,-65,31,30,hide,INK,2.5);
+          if(era===0){
+            oval(c,8,-66,21,28,'#b87d59',INK,2);
+            const trunk=[[58,-65],[68,-29],[84,-28-fire*29]];
+            line(c,trunk,INK,17);line(c,trunk,'#99674c',12);
+            poly(c,[[36,-52],[57,-30],[76,-36],[89,-58],[73,-44],[62,-42]],'#fff0c3',INK,2);
+            muzzleFlash(c,84,-28-fire*29,p);
+          }else{
+            if(bronze){
+              for(const dx of [-51,-32,-13,6])round(c,dx,-74,23,34,7,'#c98945','#684329',2);
+              poly(c,[[21,-84],[26,-110],[59,-102],[68,-87],[50,-94],[39,-82]],'#c35640',INK,2);
+              poly(c,[[19,-69],[23,-90],[51,-98],[72,-78],[63,-58],[49,-58],[38,-38],[21,-42]],'#ce9353',INK,2.4);
+              line(c,[[25,-82],[48,-89],[66,-79]],'#ffe4a0',4);
+            }else if(sphinx){
+              poly(c,[[8,-31],[24,-94],[58,-101],[71,-79],[74,-35],[48,-49],[24,-30]],'#eac879',INK,2);
+              for(let i=0;i<5;i++)line(c,[[18+i*2,-42-i*9],[33+i*2,-47-i*9]],'#226775',5);
+              poly(c,[[32,-92],[37,-106],[46,-97],[52,-105],[59,-93],[62,-61],[45,-48],[31,-63]],'#cca255',INK,2);
+              oval(c,46,-98,4,6,'#53c1bd',INK,1.6);
+            }else{
+              for(let i=0;i<3;i++)round(c,-58+i*18,-77,28,36,9,'#8495a8',INK,2);
+              poly(c,[[14,-56],[15,-86],[31,-107],[44,-94],[63,-106],[69,-76],[57,-48],[31,-41]],'#9daeb8',INK,2.5);
+              line(c,[[26,-82],[61,-82]],WHITE,3);
+            }
+            const metal=bronze?'#bf8048':sphinx?'#d5b063':'#728593';
+            round(c,35-5*p.kick,-69,44,14,4,metal,INK,2);
+            oval(c,79-5*p.kick,-62,5,9,sphinx?'#63cabc':'#485052',INK,2);
+            muzzleFlash(c,79,-62,p);
+          }
+          oval(c,48,-75,5,5,INK);oval(c,49,-76,2,2,WHITE);
         }
-        poly(c,[[36,-52],[57,-30],[76,-36],[89,-58],[73,-44],[62,-42]],'#fff0c3',INK,2);
-        oval(c,50,-74,5,6,INK); oval(c,51,-76,2,2,WHITE);
-        if (era === 3 && !heavy) poly(c,[[45,-96],[49,-120],[55,-94]],'#c2ad88');
+        c.restore();
       } else {
         if (era === 6) {
           for (const x of [-38,30]) {
@@ -3032,11 +3238,39 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           }
         }
         poly(c,[[-68,-54],[-35,-76],[38,-76],[67,-53],[49,-25],[-51,-25]],hull,INK,3);
-        if (heavy || era>=4) {
-          round(c,22-fire*15,-78,66,16,4,'#546569',INK,3);
-          round(c,74-fire*15,-81,16,22,3,trim,INK,2);
-          if (fire>.55) star(c,96-fire*15,-70,17*fire,'#ffed89',phase,7);
-        } else line(c,[[-9,-84],[92+fire*18,-91]],'#8b563a',6);
+        if(heavy||era===6){
+          if(era===4){
+            poly(c,[[-66,-51],[-45,-85],[-6,-105],[44,-80],[67,-51]],'#b5814c',INK,2.7);
+            for(const x of [-48,-28,28,48])line(c,[[x,-54],[x*.6,-82]],'#edc587',3);
+          }
+          const end=90-p.kick*15;
+          round(c,end-68,-78,66,16,4,era===4?'#8d6d4c':'#546569',INK,3);
+          round(c,end-16,-81,16,22,3,trim,INK,2);
+          if(era===6)for(let i=1;i<4;i++)line(c,[[end-i*12,-78],[end-i*12,-62]],'#86ffec',3);
+          muzzleFlash(c,end,-70,p,era===6?'#96ffed':'#ffdf87');
+        }else if(era<3){
+          shaft(c,92+fire*13,-86,104,era===1?'#d69952':'#ffdf81');
+          if(era===1){
+            oval(c,40,-54,17,20,'#b7834d',INK,2);
+            oval(c,40,-54,11,14,accent,'#efc779',3);
+          }else{
+            poly(c,[[15,-71],[61,-67],[50,-31],[15,-37]],'#cc9942',INK,2);
+            for(let i=0;i<3;i++)line(c,[[26,-61+i*9],[51,-57+i*9]],'#236570',4);
+          }
+        }else if(era===4){
+          for(const x of [-57,-34]){
+            round(c,x,-85,23,33,6,'#9d5e38',INK,2);
+            for(const y of [-78,-61])line(c,[[x,y],[x+23,y]],'#e8bd6f',3);
+          }
+          line(c,[[26,-50],[78+fire*14,-66]],INK,7);
+          star(c,78+fire*14,-66,5+fire*6,'#ffa334',p.age,6);
+        }else{
+          // A sidecar with a front ram. Only the flying platform fires at range.
+          round(c,-43,-59,86,27,11,'#465d57',INK,3);
+          line(c,[[36,-47],[69+fire*15,-47]],'#acbcb7',8);
+          round(c,67+fire*15,-66,12,39,4,'#d8e0cf',INK,2.5);
+          oval(c,46,-61,9,9,'#ffe4a8',INK,2);
+        }
         if (era===5 && heavy) {
           round(c,-53,-80,38,46,6,'#eed0a3',INK,2);
           oval(c,-34,-79,19,6,'#bdcec1',INK,2); paw(c,-34,-53,.8,'#ad473b');
@@ -3064,6 +3298,165 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
+    _marksman(c,u,p,skin,gesture) {
+      const era=u.era,team=TEAM[u.side],gold='#e8be68',steel='#d5e0d5',wood='#a97545';
+      const [mx,my]=MARKSMAN_TIPS[era], {strike,wind,kick}=p;
+      const grip=(x,y)=>arm(c,17,-70,x,y,skin),brace=(x,y)=>arm(c,-14,-67,x,y,skin);
+      if(gesture){
+        brace(-19,-48);grip(36,-87);
+        photograph(c,this.images.finger,'finger',37,-81,42,-.12);
+        return;
+      }
+      if(era===0){
+        // A leather pocket swings around the wrist, opens and trails the stone.
+        const x=29+14*strike+14*wind,y=-58-16*strike-16*wind;
+        const a=-1.15+wind*(Math.PI*2+.4)+strike*.4+kick*1.4;
+        const tipX=x+21*Math.cos(a),tipY=y+21*Math.sin(a);
+        brace(-16,-50);grip(x,y);
+        line(c,[[x-2,y-2],[tipX-2,tipY-3],[tipX+3,tipY+3],[x+2+kick*16,y+2]],'#60412c',2.5);
+        oval(c,tipX,tipY,7,5,'#955d38',INK,1.6);
+        if(p.age>.31)oval(c,tipX,tipY-2,5,4,'#a7b2a3',INK,1.3);
+        round(c,-27,-50,16,15,5,wood,INK,2);
+      }else if(era===1){
+        c.save();c.translate(-21,-55);c.rotate(-1.87);
+        shaft(c,54,0,83,steel);c.restore();
+        const x=25+20*strike-27*wind,y=-69-9*strike-12*wind;
+        brace(7,-53);
+        if(p.age>.32){
+          c.save();c.translate(x,y);c.rotate(-.56+.48*wind);
+          shaft(c,43,0,90,steel);line(c,[[-9,0],[10,0]],gold,5);c.restore();
+        }
+        grip(x,y);
+      }else if(era===2){
+        const x=34+8*strike,y=my+8*(1-strike);
+        const pulled=wind*(1-strike),sx=x-6-pulled*34+kick*5;
+        grip(x,y);
+        c.beginPath();c.moveTo(x-10,y-33);c.bezierCurveTo(x+9,y-28,x+9,y+28,x-10,y+33);
+        c.lineWidth=5;c.strokeStyle=INK;c.stroke();c.lineWidth=3;c.strokeStyle=gold;c.stroke();
+        line(c,[[x-10,y-33],[sx,y],[x-10,y+33]],WHITE,1.65);
+        oval(c,x+3,y,5,6,'#59bda4',gold,2);
+        if(p.age>.28)shaft(c,sx+47,y-2,47,gold,true);
+        brace(p.age<.25?-11:sx,y-1);
+      }else if(era===3){
+        const x=mx-7*kick,y=my+7*(1-strike)*(1-wind);
+        brace(5,y+6);grip(35,y+7);
+        poly(c,[[x-78,y+1],[x-23,y-5],[x,y-3],[x,y+4],[x-49,y+6],[x-76,y+14]],wood,INK,2);
+        line(c,[[x-11,y-24],[x-4,y],[x-11,y+24]],INK,6);
+        line(c,[[x-11,y-24],[x-4,y],[x-11,y+24]],steel,3);
+        line(c,[[x-11,y-24],[x-10-28*smooth((p.age-.12)/.38),y],[x-11,y+24]],'#eee1b9',1.6);
+        if(p.age>.44)shaft(c,x,y-3,42,steel,true);
+        oval(c,x-19,y,4,4,gold,INK,1.4);
+      }else if(era===4||era===5){
+        const old=era===4,x=mx-(old?12:6)*kick,y=my+2+(old?12:6)*(1-strike)*(1-wind);
+        brace(5,y+7);grip(33-5*kick,y+6);
+        poly(c,[[-12,y-4],[10,y-4],[23,y-1],[51,y-1],[51,y+5],[15,y+5],[-12,y+11]],old?wood:'#495e51',INK,2);
+        round(c,12,y-5,x-12,7,2,old?'#6d7b79':'#344748',INK,1.8);
+        round(c,x-6,y-7,7,11,2,old?gold:'#879891',INK,1.5);
+        if(old){
+          line(c,[[13,y],[9,y-9],[15,y-12]],gold,3);
+          if(kick&&!this.reduced){
+            c.save();c.globalAlpha*=.58*kick;
+            for(let i=0;i<3;i++)oval(c,mx+5+i*7,my-5-i*7,7+i*2,7+i*2,'#f9ebd5');
+            c.restore();
+          }
+        }else{
+          round(c,17,y-15,28,8,3,'#26383d',INK,1.6);round(c,39,y-17,9,12,3,'#658588',INK,2);
+          line(c,[[23,y-9],[23,y-4],[35,y-4],[35,y-10]],INK,3);
+          poly(c,[[14,y+3],[26,y+3],[29,y+16],[19,y+16]],'#4b5d5c',INK,1.7);
+        }
+        muzzleFlash(c,x,y-2,p);
+      }else{
+        const x=mx-33-6*kick,y=my+10*(1-strike)*(1-wind);
+        brace(10,y+9);grip(x,y);
+        if(!u.side)photograph(c,this.images.finger,'finger',x-2,y+1,35,Math.PI/2);
+        else round(c,x-1,y-6,34,12,5,'#587688',INK,2);
+        for(let i=0;i<2;i++)oval(c,x+8+i*11,y,4,11+i*2, null,team,2);
+        oval(c,x+33,y,4+wind*2,4+wind*2,'#c5ffeb',team,1.7);
+        muzzleFlash(c,x+33,y,p,'#aaffef');
+      }
+    }
+
+    _support(c,u,p,skin) {
+      const healing=u.healTarget!=null&&p.age<.56;
+      const dir=healing&&((u.healTarget-u.x)*(u.side?-1:1)<0)?-1:1;
+      const x=dir*(31+11*p.strike),y=-56-(healing?25:13)*p.strike;
+      arm(c,-14*dir,-67,-18*dir,-47,skin,dir);arm(c,17*dir,-71,x,y,skin,dir);
+      const jade='#3e9c70',cream='#ffefc5',gold='#ddaf57';
+      c.save();c.translate(x,y);
+      switch(u.era){
+        case 0:
+          for(const i of [-1,0,1]){
+            line(c,[[0,8],[i*11,-16]],'#476535',3);
+            oval(c,i*11,-16+(i?4:0),6,10,i?'#639c4e':'#a6d964',INK,1.4);
+          }
+          line(c,[[-6,1],[5,0]],gold,5);break;
+        case 1:
+          round(c,-3,-4,6,15,2,gold,INK,1.5);line(c,[[-9,11],[9,11]],gold,5);
+          poly(c,[[-16,-14],[16,-14],[11,-5],[0,0],[-11,-5]],gold,INK,2);
+          oval(c,0,-14,15,4,'#8df498',INK,1.5);break;
+        case 2:
+          oval(c,0,-2,13,15,'#e9ce8f',INK,2);round(c,-8,-19,16,7,3,gold,INK,2);
+          line(c,[[-12,-5],[12,-5]],'#337e82',6);oval(c,0,-5,5,5,jade,cream,1);break;
+        case 3:
+          round(c,-17,-14,34,26,6,'#ad7548',INK,2);line(c,[[-15,-6],[0,0],[15,-6]],cream,2);
+          line(c,[[0,-10],[0,8]],cream,5);line(c,[[-7,-5],[7,-5]],cream,4);break;
+        case 4:
+          poly(c,[[-6,-20],[6,-20],[6,-9],[15,7],[12,11],[-12,11],[-15,7],[-6,-9]],'#c6f1e5',INK,2);
+          poly(c,[[-9,-3],[9,-3],[13,7],[-13,7]],jade,null);round(c,-7,-23,14,6,2,'#936341',INK,1);break;
+        case 5:
+          round(c,-9,-21,18,10,3,null,INK,3);round(c,-20,-15,40,31,6,cream,INK,2);
+          line(c,[[-10,0],[10,0]],jade,7);line(c,[[0,-10],[0,10]],jade,7);break;
+        case 6:
+          hex(c,0,0,17,16,'#8ffbe2',2,'#315d62');hex(c,0,0,9,8,'#defbe6',2,'#7addab');
+          for(const dx of [-14,0,14])oval(c,dx,-23+Math.abs(dx)*.3,3,3,'#aaffed',INK,1);
+      }
+      if(healing){
+        const k=9+5*p.strike;
+        line(c,[[-k,-26],[k,-26]],'#96ffc2',5);line(c,[[0,-26-k],[0,-26+k]],'#96ffc2',5);
+      }else muzzleFlash(c,11,0,p,'#ffdda0');
+      c.restore();
+    }
+
+    _frontline(c,u,p,skin,opts,gesture) {
+      const age=u.era, kid=opts.recruit, {strike:s,wind:w}=p;
+      const thrust=age===1||age===5||(kid&&age===4);
+      const x=27+(thrust?22:12)*s-9*w, y=-60-(thrust?9:5)*s-12*w-gesture*31;
+      const ready=[.47,.94,.31,.49,.87,1.06,.33][age];
+      const angle=ready+(thrust?1.54-ready:1.07)*s-(thrust ? .12 : .78)*w-.42*gesture;
+      if(!kid&&age!==4){
+        const forward=(age===1||age===5||age===6)?23:10;
+        const sx=-20+forward*s+7*w,sy=-55-(age===6?1:5)*s;
+        arm(c,-16,-70,sx,sy,skin);this._shield(c,artOf(age),u.side,sx,sy,opts.pose);
+      }else if(kid)arm(c,-15,-70,-23-6*s,-48+8*s,skin);
+      arm(c,16,-71,x,y,skin);
+      if(age===4&&!kid){
+        const dx=Math.sin(angle)*23,dy=-Math.cos(angle)*23;
+        arm(c,-16,-70,x-dx,y-dy,skin);
+      }
+      c.save();c.translate(x,y);c.rotate(angle);
+      if(kid&&age===0){
+        line(c,[[0,6],[0,-65]],WHITE,5);
+        for(const h of [-12,-24,-36])line(c,[[-12,h+6],[0,h],[12,h+6]],WHITE,4);
+        poly(c,[[-12,-48],[0,-73],[12,-48]],WHITE,INK,1.5);oval(c,3,-56,2,2,INK);
+      }else if(kid&&age===2){
+        round(c,-6,-47,12,53,5,'#f2d892',INK,1.8);
+        for(const h of [-14,-36])round(c,-7,h,14,4,1,'#347773',INK,1);
+        poly(c,[[-6,-46],[0,-62],[6,-46]],'#c49a47',INK,1.4);
+      }else if(kid&&age===4){
+        line(c,[[0,18],[0,-67]],'#93673f',5);poly(c,[[-6,-64],[0,-86],[6,-64]],'#e0deba',INK,1.6);
+      }else if(kid&&age===5){
+        round(c,-9,-22,18,31,5,'#78918f',INK,2);
+        round(c,-6,-31-s*9,12,13+s*9,3,'#d7e5df',INK,2);
+        round(c,-12,-46-s*9,24,17,5,'#5c777d',INK,2);line(c,[[-8,-39-s*9],[8,-39-s*9]],'#a0ffe8',3);
+      }else{
+        if(kid)c.scale(.81,.79);
+        this._weapon(c,artOf(age),u.side,false);
+      }
+      oval(c,0,0,5.5,5.5,skin,INK,1.6);
+      if(!kid&&age===4)oval(c,0,23,5,5,skin,INK,1.5);
+      c.restore();
+    }
+
     _figure(c, u, options = {}) {
       if (u.kind === 4 || u.kind === 5) return this._vehicle(c,u,options);
       if (u.kind === 3 || u.kind === 6) {
@@ -3080,15 +3473,16 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const phase = this.clock * (slowed ? 3.3 : (options.recruit ? 14 : options.helper ? 8 : [8,10,6][kind]) + u.era*.22) + seed * 1.7;
       const stride = walking ? Math.sin(phase) : 0;
       const breath = this.reduced || options.dead ? 0 : Math.sin(this.clock * 2.6 + seed) * 0.85;
-      const swing = (options.recruit ? .28 : options.helper ? .6 : [.46,.32,.64][kind]) - u.era*.009;
-      const age = finite(u.attackAge, 10), attack = stunned ? 0 : this.reduced ? (u.anim === 'attack' ? 0.62 : 0) : age < swing ? Math.sin(clamp(age / swing, 0, 1) * Math.PI) : 0;
+      const role=options.helper?6:options.recruit?3:kind;
+      const motion=combatPose(u,this.reduced,stunned||options.dead||!!options.pose,role);
+      const attack=motion.strike;
       const hit = this.hits.get(u.id), impact = hit && hit.age < 0.25 ? (1 - hit.age / 0.25) : 0;
       const victory = options.pose === 'victory', defeated = options.pose === 'defeat';
       const reaction = this._reactionPose(u, options), gesture = reaction ? reaction.amount : 0;
       const cheering = reaction && reaction.pose === 'cheer', taunting = reaction && reaction.pose === 'taunt';
       const jump = (victory && !this.reduced ? Math.max(0, Math.sin(this.endAge * 5.5 + kind)) * 6 * Math.max(0, 1 - this.endAge / 4) : 0) + (cheering ? gesture * 4 : 0);
-      const bob = walking ? -Math.abs(Math.cos(phase)) * 2 : breath;
-      const lean = (defeated ? -0.12 : (kind === 0 ? attack * 0.11 : -attack * 0.065) + impact * -0.06) +
+      const bob = (walking ? -Math.abs(Math.cos(phase)) * 2 : breath)*(1-attack);
+      const lean = (defeated ? -0.12 : (kind === 0 ? attack*.095-motion.wind*.065 : -motion.kick*.05) + impact * -0.06) +
         (reaction && reaction.pose === 'angry' ? Math.sin(reaction.age * 18) * gesture * 0.06 : reaction && reaction.pose === 'pat' ? gesture * 0.035 : -gesture * 0.025);
       const theme = side ? ['#c97e64', '#a95f58', '#9c6267', '#8b8c66', '#b5abc7', '#e0bc82', '#ae7d79'][era] : ['#caa56a', '#9ba76a', '#8eaab1', '#80956e', '#cddbc8', '#e5d8a8', '#9db6aa'][era];
       const dark = side ? ['#8d5c4c', '#78494b', '#634d60', '#5c6451', '#685f82', '#8d7770', '#75565a'][era] : ['#927248', '#667e62', '#536b7a', '#536f58', '#5c7b85', '#718e86', '#4b7a78'][era];
@@ -3100,7 +3494,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
       // Two jointed legs have independently lifting feet rather than a sliding body.
       for (let leg = 0; leg < 2; leg++) {
-        const sign = leg ? 1 : -1, step = stride * sign * 11;
+        const sign = leg ? 1 : -1, step = sign*(stride*11+(kind===0?5:3)*attack);
         const lift = walking ? Math.max(0, Math.cos(phase + leg * Math.PI)) * 6 : 0;
         const footX = sign * 10 + step, footY = -lift - jump;
         line(c, [[sign * 9, -37 + bob - jump], [sign * 10 - step * 0.35, -20 - lift * 0.4 - jump], [footX, footY - 5]], INK, 11);
@@ -3157,21 +3551,15 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         hex(c, 0, -62, 9, 10, '#e1ffe3', 2, '#84d7c9'); line(c, [[-12, -40], [12, -40]], '#b2f3d5', 3);
         round(c, -32, -72, 9, 30, 4, '#4b6675', INK, 1.5); oval(c, -28, -40, 3, 5, '#9af1d6');
       }
-      // The rear arm carries a class-specific tool while the front hand acts.
-      const armSwing = walking ? -stride * 6 : 0;
-      line(c, [[-22, -73], [-29 - armSwing * 0.3, -54], [-20 - armSwing, -45]], INK, 11);
-      line(c, [[-22, -73], [-29 - armSwing * 0.3, -54], [-20 - armSwing, -45]], era < 2 ? skin : theme, 7);
-      oval(c, -20 - armSwing, -45, 5, 5, skin, INK, 1.2);
-      if (kind === 0 && !commander && !options.recruit) this._shield(c, era, side, -20 - armSwing, -57, options.pose);
-      if (kind === 1 && (era < 3 || era === 5)) {
-        c.save(); c.translate(-24, -56); c.rotate(-0.25); c.beginPath(); c.moveTo(0, -27); c.quadraticCurveTo(-16, 0, 0, 26); c.strokeStyle = era === 2 ? '#b7c7b4' : '#98703f'; c.lineWidth = 4; c.stroke(); line(c, [[0, -27], [0, 26]], '#efdab0', 1); c.restore();
+      const hand=side?'#b5b8aa':skin;
+      const ceremonial=commander||options.holdBurger||options.throwBowl;
+      if(options.mounted){
+        arm(c,-17,-71,-6,-45,hand);
+        arm(c,18,-72,33-6*motion.kick,-52,hand);
+      }else if(ceremonial||kind===2){
+        arm(c,-17,-71,-21+stride*5,-45,hand);
+        if(kind===2)this._machine(c,era,side,motion,walking?phase:0,u.era);
       }
-      if (kind === 1 && era === 6) {
-        c.save(); c.translate(-18, -49); c.rotate(-0.28 - attack * 0.07);
-        poly(c, [[-23, -3], [-6, -3], [4, -10], [19, -10], [21, -3], [4, 3], [-22, 9]], '#a08053', INK, 1.8);
-        round(c, 4, -12, 54, 5, 2, '#7d9991', INK, 1.3); oval(c, 14, -1, 6, 5, null, '#c5af77', 1.7); c.restore();
-      }
-      if (kind === 2 && !options.mounted) this._machine(c, era, side, attack, walking ? phase : 0);
       const faceHeight = commander ? 87 : side ? 73 : 76;
       const headBottom = commander ? -81 : -78;
       const headAngle = (defeated ? -0.13 : victory ? Math.sin(this.endAge * 2 + kind) * (this.reduced ? 0 : 0.025) : (walking ? stride * 0.025 : attack * 0.035)) + gesture * (kind === 2 ? 0.06 : -0.04);
@@ -3186,35 +3574,27 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         line(c,[[-24,-125],[-42,-151]],INK,3);
         oval(c,-42,-151,6,6,accent,WHITE,1);
       }
-      if (options.helper) {
-        const hx = 31 + 12*attack, hy = -48 - attack*25;
-        line(c,[[21,-70],[28,-56],[hx,hy]],INK,10);
-        round(c,hx-22,hy-18,44,34,6,'#fff0d0',INK,2);
-        line(c,[[hx-11,hy],[hx+11,hy]],'#2e886b',7);
-        line(c,[[hx,hy-11],[hx,hy+11]],'#2e886b',7);
-        if (attack>.1) star(c,hx+18,hy-17,10*attack,'#92ffbd',attack,4);
-      } else if (kind === 1 && !side && (attack > 0.005 || u.anim === 'attack' || options.showFinger || victory || taunting)) {
-        const raise = victory || options.showFinger || taunting ? 1 : Math.max(0.45, attack);
-        const hx = 38 + attack * 10, hy = -64 - raise * 28;
-        line(c, [[23, -74], [33, -58], [hx, hy + 5]], INK, 10); line(c, [[23, -74], [33, -58], [hx, hy + 5]], era < 2 ? skin : theme, 6.5);
-        photograph(c, this.images.finger, 'finger', hx + 1, hy + 8, 43, -0.10 + attack * 0.15);
-        if (era === 4) { c.globalAlpha *= 0.65; oval(c, hx + 2, hy - 30, 10, 4, null, '#b4ffe2', 2); c.globalAlpha /= 0.65; }
-      } else if (kind === 0 || commander) {
+      if(options.mounted){
+        // Lever on the mount. Both hands stay on the gun throughout its recoil.
+        line(c,[[31,-29],[33-6*motion.kick,-51]],INK,4);
+        oval(c,33-6*motion.kick,-51,4,4,'#d9af66',INK,1);
+      }else if(options.helper){
+        this._support(c,u,motion,hand);
+      }else if(kind===1){
+        this._marksman(c,u,motion,hand,!side&&(victory||(taunting&&motion.age>.45)||options.showFinger));
+      }else if(!ceremonial&&kind===0){
+        this._frontline(c,u,motion,hand,options,victory?1:cheering?gesture:0);
+      }else if(ceremonial){
         const handX = 28 + attack * 15, handY = options.holdBurger ? -53 : options.throwBowl ? -65 - Math.sin(Math.PI * clamp((this.endAge - 0.8) / 0.75, 0, 1)) * (this.reduced ? 0 : 35) : victory || commander && options.pose === 'victory' ? -108 : -65 - attack * 12 - (cheering ? gesture * 40 : 0);
         line(c, [[22, -74], [30 + attack * 7, -58], [handX, handY]], INK, 11); line(c, [[22, -74], [30 + attack * 7, -58], [handX, handY]], era < 2 ? skin : theme, 7);
         c.save(); c.translate(handX, handY); c.rotate(victory ? -0.32 : commander ? .26 : .18 + attack * 1.25);
-        if (options.recruit && era === 0) {
-          line(c,[[0,6],[0,-65]],WHITE,5);
-          for (const y of [-12,-24,-36]) line(c,[[-12,y+6],[0,y],[12,y+6]],WHITE,4);
-          poly(c,[[-12,-48],[0,-73],[12,-48]],WHITE,INK,1.5); oval(c,3,-56,2,2,INK);
-        } else if (!options.mounted && !options.holdBurger && !options.throwBowl) this._weapon(c, era, side, commander); c.restore();
+        if(!options.holdBurger&&!options.throwBowl)this._weapon(c,era,side,commander);
+        c.restore();
         if (options.holdBurger) { c.save(); c.translate(handX + 8, handY - 5); c.scale(1.18, 0.40); burger(c, 0, 0, 1.1, -0.05); c.restore(); }
         oval(c, handX, handY, 5.5, 5.5, skin, INK, 1.5);
       } else {
-        const handX = kind === 2 ? 29 : 31 + attack * 13, handY = kind === 2 ? -48 - attack * 8 - (reaction && reaction.pose === 'pat' ? Math.abs(Math.sin(reaction.age * 8)) * gesture * 10 : 0) : -64 - attack * 12;
-        line(c, [[22, -73], [30, -57], [handX, handY]], INK, 11); line(c, [[22, -73], [30, -57], [handX, handY]], era < 2 ? skin : theme, 7);
-        oval(c, handX, handY, 6, 5, skin, INK, 1.5);
-        if (kind === 1) { c.save(); c.translate(handX, handY); if (era >= 3) { round(c, 0, -8, 23, 10, 3, era === 4 ? '#90d5cd' : '#5e6b55', INK, 2); oval(c, 24, -3, 3, 4, era === 4 ? '#d0ffe2' : '#d5c5a0', INK, 1); } else star(c, 6, -4, 9, '#e7ce88', 0, 4); c.restore(); }
+        const pat=reaction?.pose==='pat'?Math.abs(Math.sin(reaction.age*8))*gesture*10:0;
+        arm(c,18,-74,28+motion.wind*5-motion.kick*5,-47-attack*9-pat,hand);
       }
       if (commander) {
         round(c, -18, -43, 36, 9, 2, '#644555', INK, 1.5); oval(c, 0, -40, 7, 6, '#d4b86a', INK, 1.5); paw(c, 0, -42, 0.32, '#7a4a4f');
@@ -3324,54 +3704,58 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       }
     }
 
-    _machine(c, era, side, attack, walkPhase) {
-      c.save(); c.translate(25 - attack * (era >= 3 ? 5 : 1), -2);
+    _machine(c, era, side, motion, walkPhase, gameEra) {
+      const {strike:attack,wind,kick,age}=motion;
+      const pose=siegePose(gameEra,attack,kick);
+      c.save(); c.translate(25, -2);
       const wood = side ? '#a17b5c' : '#ad8855', wheel = (x, y, r) => {
         oval(c, x, y, r, r, '#74694f', INK, 2.5); oval(c, x, y, r - 4, r - 4, wood, '#c8ad79', 1.4);
-        for (let k = 0; k < 4; k++) { const a = (walkPhase || this.clock * 0.05) * 0.6 + k * Math.PI / 2; line(c, [[x, y], [x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)]], '#5d5a46', 2); }
+        for (let k = 0; k < 4; k++) { const a = walkPhase * 0.6 + k * Math.PI / 2; line(c, [[x, y], [x + Math.cos(a) * (r - 3), y + Math.sin(a) * (r - 3)]], '#5d5a46', 2); }
         oval(c, x, y, 3, 3, '#d4bc7e', INK, 1);
       };
       if (era === 0) {
         line(c, [[-18, -9], [-10, -35], [22, -35], [37, -9]], '#7d6746', 7);
         round(c, -23, -17, 66, 9, 3, wood, INK, 2); wheel(-12, -7, 11); wheel(33, -7, 11);
-        c.save(); c.translate(4, -31); c.rotate(-0.9 + attack * 1.8); line(c, [[0, 17], [0, -42]], '#a58451', 7);
-        oval(c, 0, -44, 15, 6, '#9a8154', INK, 2); if (attack < 0.25) oval(c, 0, -49, 11, 10, '#a2a992', INK, 1.5); c.restore();
+        c.save(); c.translate(4, -31); c.rotate(pose.angle); line(c, [[0, 17], [0, -42]], '#a58451', 7);
+        oval(c, 0, -44, 15, 6, '#9a8154', INK, 2); if (age > .56) oval(c, 0, -49, 11, 10, '#a2a992', INK, 1.5); c.restore();
       } else if (era === 1) {
         round(c, -23, -17, 70, 10, 3, wood, INK, 2); wheel(-10, -6, 12); wheel(35, -6, 12);
         line(c, [[-3, -17], [9, -43], [31, -16]], '#856d48', 7);
         line(c, [[-7, -44], [52, -44]], '#b79a61', 7); line(c, [[-10, -57], [49, -33], [51, -56]], '#704f3d', 5);
-        line(c, [[-10, -57], [17 - attack * 12, -44], [51, -56]], '#e4d5a7', 1.8); line(c, [[3, -44], [62 - attack * 12, -44]], '#8d734b', 2.5); poly(c, [[61, -49], [71, -44], [61, -40]], '#d7d8b7', INK, 1);
+        line(c,[[-10,-57],[17+26*attack-8*wind,-44],[51,-56]],'#e4d5a7',1.8);
+        if(age>.55)shaft(c,71,-44,62,'#d7d8b7');
       } else if (era === 2) {
         round(c, -28, -17, 83, 10, 2, '#876b48', INK, 2); wheel(-14, -5, 12); wheel(41, -5, 12);
         line(c, [[-17, -17], [8, -65], [36, -17]], '#aa8754', 8); line(c, [[-12, -27], [28, -27]], '#7e6748', 4);
-        c.save(); c.translate(8, -63); c.rotate(-0.55 + attack * 1.25);
+        c.save(); c.translate(8, -63); c.rotate(pose.angle);
         line(c, [[-26, 22], [41, -35]], '#bc965b', 7); round(c, -35, 16, 20, 24, 3, '#918a6c', INK, 2);
-        line(c, [[41, -35], [49, -3]], '#d9cca2', 1.5); oval(c, 49, -2, 10, 5, '#a0906d', INK, 1.5); if (attack < 0.3) oval(c, 49, -8, 8, 8, '#a8b09a', INK, 1.5); c.restore();
+        line(c, [[41, -35], [49, -3]], '#d9cca2', 1.5); oval(c, 49, -2, 10, 5, '#a0906d', INK, 1.5); if(age>.57)burger(c,49,-8,.59,-pose.angle); c.restore();
         oval(c, 8, -63, 5, 5, '#d4bf83', INK, 1.5);
       } else if (era === 3) {
         line(c, [[-19, -14], [1, -40], [24, -16]], '#4c6151', 8); round(c, -24, -18, 66, 12, 3, '#819269', INK, 2);
         wheel(-9, -7, 14); wheel(34, -7, 14);
-        c.save(); c.translate(5, -38); c.rotate(-0.4); round(c, -8 - attack * 7, -11, 62, 21, 5, '#71876b', INK, 2.5);
-        round(c, 40 - attack * 7, -14, 19, 26, 3, '#4e6655', INK, 2); line(c, [[1, -6], [35, -6]], '#a7af82', 2); oval(c, 58 - attack * 7, -1, 4, 10, '#2c443f', INK, 1.5); c.restore();
+        c.save(); c.translate(5, -38); c.rotate(pose.angle); round(c, -8 - kick * 10, -11, 62, 21, 5, '#71876b', INK, 2.5);
+        round(c, 40 - kick * 10, -14, 19, 26, 3, '#4e6655', INK, 2); line(c, [[1, -6], [35, -6]], '#a7af82', 2); oval(c, 58 - kick * 10, -1, 4, 10, '#2c443f', INK, 1.5); c.restore();
         oval(c, 5, -38, 8, 8, '#b2b184', INK, 2);
       } else if (era === 5) {
         round(c, -24, -17, 73, 11, 3, '#b79a62', INK, 2); wheel(-11, -6, 13); wheel(36, -6, 13);
         line(c, [[-6, -17], [7, -45], [29, -17]], '#b49c63', 7);
-        c.save(); c.translate(10, -47); c.rotate(-0.25 - attack * 0.1); oval(c, 0, 0, 25, 25, '#d8bf77', INK, 2.5); oval(c, 0, 0, 18, 18, '#9dc9bd', '#ebd699', 2); oval(c, 1, 0, 10, 10, '#e9e6b5', null); line(c, [[19, -3], [54, -3]], '#b8a16a', 8); oval(c, 55, -3, 5, 9, '#b5e1ca', INK, 1.4); c.restore();
+        c.save(); c.translate(10, -47); c.rotate(pose.angle); oval(c, 0, 0, 25, 25, '#d8bf77', INK, 2.5); oval(c, 0, 0, 18, 18, '#9dc9bd', '#ebd699', 2); oval(c, 1, 0, 10, 10, '#e9e6b5', null); line(c, [[19, -3], [54, -3]], '#b8a16a', 8); oval(c, 55, -3, 5, 9, '#b5e1ca', INK, 1.4); c.restore();
         for (const x of [-21, 43]) poly(c, [[x - 4, -23], [x, -36], [x + 5, -23]], '#75a7a3', INK, 1.2);
       } else if (era === 6) {
         round(c, -29, -17, 84, 10, 3, '#9c7752', INK, 2); wheel(-15, -4, 15); wheel(42, -4, 15);
         line(c, [[-15, -20], [-5, -39], [28, -39], [38, -20]], '#7e674a', 6);
-        c.save(); c.translate(8, -35); c.rotate(-0.15); round(c, -15 - attack * 7, -15, 72, 28, 9, '#7f968c', INK, 2.5); round(c, 45 - attack * 7, -18, 18, 34, 4, '#5c7a73', INK, 2); oval(c, 63 - attack * 7, -1, 5, 13, '#324d49', INK, 1.5); line(c, [[-3, -9], [37, -9]], '#c6cfa9', 2); c.restore();
+        c.save(); c.translate(8, -35); c.rotate(pose.angle); round(c, -15 - kick * 9, -15, 72, 28, 9, '#7f968c', INK, 2.5); round(c, 45 - kick * 9, -18, 18, 34, 4, '#5c7a73', INK, 2); oval(c, 63 - kick * 9, -1, 5, 13, '#324d49', INK, 1.5); line(c, [[-3, -9], [37, -9]], '#c6cfa9', 2); c.restore();
       } else {
-        const hover = Math.sin(this.clock * 3) * (this.reduced ? 0 : 2);
+        const hover=Math.sin(this.clock*3)*(this.reduced?0:2)*(1-attack);
         c.translate(0, -6 + hover); oval(c, 13, 7, 37, 6, null, '#a4f0d7', 2); oval(c, 13, 2, 27, 4, '#8ccfc8');
         poly(c, [[-26, -12], [-15, -25], [42, -25], [55, -12], [39, -4], [-14, -4]], '#a7cac1', INK, 2.5);
         round(c, -10, -49, 43, 29, 10, '#5b8491', INK, 2); round(c, 19, -44, 45, 17, 7, '#cedfca', INK, 2);
-        for (let i = 0; i < 3; i++) oval(c, 35 + i * 9, -35, 4, 12, null, '#8de2cf', 2); oval(c, 64, -35, 5, 9, '#a8ffe0', INK, 1.8);
+        for (let i = 0; i < 3; i++) oval(c, 35 + i * 9, -35, 4, 12+wind*3, null, wind>.3?'#ebffee':'#8de2cf', 2); oval(c, 64, -35, 5, 9, '#a8ffe0', INK, 1.8);
         hex(c, 9, -35, 9, 10, '#c5ffe0', 1.5, TEAM[side]);
       }
       c.restore();
+      if(gameEra>=4||gameEra===2)muzzleFlash(c,pose.x,pose.y,motion,gameEra===6?'#99ffe4':'#ffe090');
     }
 
     _shotPosition(shot, p) {
@@ -3379,14 +3763,21 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const sky = ['meteor', 'spear', 'sun', 'cauldron', 'volley', 'bomber', 'orbital'].includes(kind);
       const tower = Boolean(shot.turret) || kind === 'turret', slot = clamp(finite(shot.slot, 0), 0, 3);
       const down = this.scene ? Math.max(0, 231 - (this.scene.ground - 18) / this.scene.scale) : 0;
-      const pose = turretPose(shot.era, clamp(finite(shot.turretKind, 1), 0, 2), shot.age, this.reduced);
-      const mx = pose.muzzle[0] * pose.sx, my = pose.muzzle[1] * pose.sy;
-      const muzzleX = 13 - pose.recoil * 4 + Math.cos(pose.angle) * mx - Math.sin(pose.angle) * my;
-      const towerY = TOWER_Y[slot] + down - 30 + Math.sin(pose.angle) * mx + Math.cos(pose.angle) * my;
-      const fromX = finite(shot.fromX, 0) + (tower ? TOWER_X[slot] + (shot.side ? -1 : 1) * muzzleX : 0);
-      const startY = sky ? -340 : tower ? towerY : kind === 2 ? -66 : -102;
-      const endY = sky ? -12 : -64;
-      const arc = kind === 'beam' || sky ? 0 : kind === 2 || (tower && shot.turretKind === 2) ? 123 : tower ? 59 : 43;
+      // A shot keeps the release pose even after a turret recoils or a unit moves or falls.
+      let startY=-340,fromX=finite(shot.fromX,0);
+      if(tower){
+        const pose=turretPose(shot.era,shot.turretKind,0,this.reduced);
+        const mx=pose.muzzle[0]*pose.sx,my=pose.muzzle[1]*pose.sy;
+        const muzzleX=13+Math.cos(pose.angle)*mx-Math.sin(pose.angle)*my;
+        fromX+=TOWER_X[slot]+(shot.side?-1:1)*muzzleX;
+        startY=TOWER_Y[slot]+down-30+Math.sin(pose.angle)*mx+Math.cos(pose.angle)*my;
+      }else if(!sky){
+        const start=releasePoint(shot);fromX=start.x;startY=start.y;
+      }
+      const endY=sky?-12:-64;
+      const siege=kind===2||tower&&shot.turretKind===2;
+      const arc=kind==='beam'||sky?0:siege?[110,27,50,128,42,96,12][shot.era]:
+        tower?45:shot.era>=4?4:shot.era===3?12:shot.era===1?31:43;
       return { x: mix(kind === 'sun' || kind === 'orbital' ? finite(shot.toX, 0) : fromX, finite(shot.toX, 0), p), y: mix(startY, endY, p) - Math.sin(p * Math.PI) * arc };
     }
 
@@ -3437,13 +3828,21 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       c.globalAlpha = 0.48; line(c, [[before.x, before.y], [point.x, point.y]], era === 4 ? '#a7eddd' : '#fff0bb', shot.kind === 2 ? 5 : 2.3); c.globalAlpha = 1;
       c.save(); c.translate(point.x, point.y); c.rotate(Math.atan2(point.y - before.y, point.x - before.x));
       if (shot.kind === 2 || shot.kind === 'turret' && shot.turretKind === 2) {
-        if (era === 2) burger(c,0,0,.65,p*7);
+        if (era === 1) shaft(c,12,0,54,'#e3c779',true);
+        else if (era === 2) burger(c,0,0,.65,p*7);
         else if (era < 3) { poly(c, [[-9, -5], [-4, -10], [6, -8], [10, 1], [4, 8], [-7, 7]], '#a6ad94', INK, 1.7); line(c, [[-4, -6], [4, -4]], '#d0d4b6', 1.5); }
         else if (era === 3) { round(c, -10, -5, 18, 10, 4, '#597263', INK, 1.5); poly(c, [[6, -5], [13, 0], [6, 5]], '#e4bd76', INK, 1); }
         else if (era === 5) { oval(c, 0, 0, 10, 8, '#d8c78b', INK, 1.5); line(c, [[-6, 0], [6, 0]], '#729e96', 2.5); }
         else if (era === 6) { oval(c, 0, 0, 10, 10, '#63796e', INK, 1.8); oval(c, -3, -4, 3, 3, '#a8b79e'); }
         else { oval(c, 0, 0, 10, 6, '#9ff0d6', '#eaffdb', 2); oval(c, 0, 0, 14, 10, null, '#82cecf', 1.2); }
-      } else if (era === 1 || era === 2) {
+      } else if(shot.attacker===5){
+        if(shot.era===6){oval(c,0,0,11,6,'#72eadb',WHITE,2);oval(c,0,0,6,4,WHITE);}
+        else oval(c,0,0,8,8,shot.era===2?'#efa952':shot.era<4?'#9a7451':'#555f5d',INK,2);
+      } else if(shot.attacker===6){
+        oval(c,0,0,5,4,shot.era>=5?'#88d4ee':'#c1b578',INK,1.5);
+      } else if(era===1){
+        shaft(c,12,0,52,'#e5dbb4');
+      } else if (era === 2) {
         line(c, [[-15, 0], [12, 0]], '#a28152', 2.5); poly(c, [[8, -4], [17, 0], [8, 4]], '#d8ddbc', INK, 1);
         line(c, [[-10, 0], [-15, -4]], '#f5e5bc', 2); line(c, [[-10, 0], [-15, 4]], '#f5e5bc', 2);
       } else if (era === 3 || era === 6) { round(c, -8, -2, 17, 4, 2, '#f8d18b', '#765e47', 1); }
@@ -3456,6 +3855,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     _effects(c, engine) {
       if (this.reduced) return;
       for (const fx of this.effects) {
+        if (fx.type==='impact') continue;
         const t = clamp(fx.age / fx.life, 0, 1), fade = 1 - t;
         c.save(); c.globalAlpha = fade;
         if (fx.type === 'death') {
@@ -3468,7 +3868,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           c.restore(); continue;
         }
         if (fx.type === 'heal') {
-          line(c,[[fx.fromX,-58],[fx.x,-73]],'#99ffc3',2);
+          const dir=Math.sign(fx.x-fx.fromX)||1;
+          line(c,[[fx.fromX+dir*34,-75],[fx.x,-73]],'#99ffc3',2);
           text(c,'+'+Math.round(fx.amount),fx.x,-122-t*48,19,'#aaffbc');
         } else if (fx.type === 'hit' || fx.type === 'baseHit') {
           if (fx.type === 'baseHit') for (let i=0;i<8;i++) {
@@ -3530,7 +3931,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         const x = left + gap * (k + 0.48), s = k === 3 ? scale * 1.12 : scale;
         c.save(); c.translate(x, ground + (k % 2 ? 3 : -5)); c.scale(s, s);
         if (k === 3) c.scale(-1, 1);
-        this._figure(c, { id: 101 + k, side: k === 3 ? 1 : 0, kind: k === 3 ? 0 : k, era: previewEra, hp: 1, maxHp: 1, anim: 'idle', attackAge: 10 }, { commander: k === 3, hideBar: true, showFinger: k === 1, time: 0 });
+        this._figure(c, { id: 101 + k, side: k === 3 ? 1 : 0, kind: k === 3 ? 0 : k, era: previewEra, hp: 1, maxHp: 1, anim: 'idle', attackAge: 10 }, { commander: k === 3, hideBar: true, time: 0 });
         c.restore();
         const labelY = ground + 21 * scale;
         round(c, x - Math.min(46, gap * 0.46), labelY - 9, Math.min(92, gap * 0.92), 21, 5, k === 3 ? '#674b54' : '#344f4c', '#efdbab', 1.2);
@@ -4501,6 +4902,14 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         tone(136,.22,.11,{end:45,type:'triangle'});noise(.12,.07,{frequency:570,endFrequency:140});
       } else if (kind === 4) {
         tone(era===6?1440:610,.13,.05,{end:224});noise(.075,.045,{frequency:1300,endFrequency:640});
+      } else if(kind===1 && era===0){
+        noise(.075,.049,{frequency:1140,endFrequency:2600});
+        tone(430,.06,.035,{end:240,attack:.002});
+      } else if(kind===1 && era===1){
+        noise(.13,.06,{frequency:2100,endFrequency:440,attack:.008});
+      } else if(kind===1 && era===3){
+        tone(310,.055,.063,{type:'triangle',end:130});
+        noise(.037,.052,{frequency:2900,endFrequency:820});
       } else if (era === 6) {
         tone(kind === 1 ? 1250 : kind === 2 ? 460 : 690, kind === 2 ? 0.2 : 0.12, kind === 2 ? 0.075 : 0.058, { type: kind === 1 ? 'sine' : 'triangle', end: kind === 2 ? 110 : 420, cutoff: 1850, attack: 0.004 });
         tone(kind === 1 ? 2450 : 920, 0.07, 0.022, { end: 450, attack: 0.002 });
@@ -4855,11 +5264,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function portrait(pic,kind,era,full=false){
       pic.width=full?200:140;pic.height=full?220:132;
       const ctx=pic.getContext('2d');
-      ctx.translate(pic.width/2,full?207:199);
-      const size=full?1:kind===3?1.47:kind===6?1.28:kind===4?1.36:1.14;
+      ctx.translate(pic.width*(kind===1||kind===2 ? .43 : .48),full?207:181);
+      const size=full?1:kind===3?1.40:kind===6?1.19:kind===4?1.22:1.05;
       ctx.scale(size,size);
       A.renderer._figure(ctx,{id:100+kind,side:0,kind,era,anim:'idle',attackAge:10,hp:1,maxHp:1},
-        {time:0,hideBar:true,showFinger:kind===1});
+        {time:0,hideBar:true});
     }
     function eraSkin(index){
       if($('app').dataset.century===String(index))return;
@@ -4976,7 +5385,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     const reasonFor=info=>info.reason==='Nicht genug Gold.'?shortfall(info.cost)+' G fehlen':info.reason;
     const backKey=()=>({id:'cmd-back',icon:'back',label:'Zurück',tip:'Zurück · Esc',run:backOrder});
     const art=name=>'<svg aria-hidden="true"><use href="#art-'+name+'"/></svg>';
-    const panels={home:'Befehle',units:'Trupps',towers:'Türme',training:'Training',base:'Basisausbau',sell:'Verkauf',sale:'Turm verkaufen',inspect:'Turm',replace:'Turm ersetzen',upgrade:'Modernisieren'};
+    const panels={home:'Befehle',units:'Trupps',towers:'Türme',training:'Forschung',sell:'Verkauf',sale:'Turm verkaufen',inspect:'Turm',replace:'Turm ersetzen',upgrade:'Modernisieren'};
     const initialOrder=()=>({page:'home',slot:null,kind:null});
     A.order=initialOrder();
     let held=null, inspected=null, hover=null, pointing=null, lastPress=null, tipTimeout;
@@ -5010,7 +5419,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       const p=A.engine.sides[0], old=A.order;
       if(A.engine.mission?.noTowers&&['sell','towers'].includes(page))return reject({reason:'Ohne Mauer · Keine Türme erlaubt.'});
       const keyboard=deck.contains(document.activeElement)&&document.activeElement.matches(':focus-visible');
-      if(page==='home'||page==='units'||page==='towers'&&kind===null&&slot===null)resetOrders();
+      if(page==='home'||page==='units'||page==='training'||page==='towers'&&kind===null&&slot===null)resetOrders();
       if(!A.builtOnce&&page==='towers'){A.toastTime=0;show('toast',false);}
       clearPointers();clearHold();hover=null;
       A.order={page,slot,kind,era:p.era,tower:p.turrets[slot],from:old.page};
@@ -5029,8 +5438,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(page==='towers'&&kind!==null)return navigate('towers',null,null,'btn-tower-kind-'+kind);
       if(page==='sale'&&from==='sell')return navigate('sell');
       if(['sale','upgrade','replace'].includes(page))return navigate('inspect',slot);
-      if(page==='base')return navigate('training');
-      if(page==='training')return navigate('units');
+      if(page==='training'&&deck.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))return navigate('home',null,null,'btn-field-research');
       navigate('home');
     }
     function purchaseDone(message){
@@ -5088,7 +5496,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       drainEvents();syncHUD();notify(person(k)+' · Training '+A.engine.sides[0].upgrades[k]+'/2');
     }
     function invest(key){
-      if(!active()||A.order.page!=='base')return;
+      if(!active()||A.order.page!=='training')return;
       if(!A.engine.invest(key))return reject(A.engine.investmentInfo(key));
       drainEvents();syncHUD();notify(A.engine.investmentInfo(key).name+' ausgebaut');
     }
@@ -5156,9 +5564,10 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         block:ban||(full?'Kein weiterer Platz.':reasonFor(place)),run:()=>buyNext(next,kind)
       };
       if(page==='home'){
-        cols=5;
+        cols=6;
         items.push(
-          {id:'btn-troops',label:'Trupps',icon:'crew',tip:'Einheiten bestellen · 1–7\nTraining und Basisausbau',run:()=>navigate('units')},
+          {id:'btn-troops',label:'Trupps',icon:'crew',tip:'Einheiten bestellen · 1–7',run:()=>navigate('units')},
+          {id:'btn-field-research',label:'Forschung',icon:'study',tip:'Trupps trainieren, Futterküche und Feldstudien ausbauen',run:()=>navigate('training')},
           {id:'btn-defense',label:'Türme',icon:'castle',cost:ban?'Gesperrt':'',block:ban,tip:'Geschütz wählen und an der Basis bauen · D',run:()=>navigate('towers')},
           {id:'btn-sale',label:'Verkauf',icon:'sell',tip:'Turm wählen und Rückgabe prüfen',block:ban||(!p.turrets.some(Boolean)?'Kein Turm vorhanden.':''),run:()=>navigate('sell')},
           nextKey,
@@ -5177,14 +5586,16 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
             run:()=>training?train(k):recruit(k)});
         });
         items.push(backKey());
-        note=training?'Neue Trupps · +25 % Leben und Schaden je Stufe':p.queue.length===3?'Ausbildung voll · 3/3':e._count(0)+p.queue.length>=AT.BALANCE.maxUnits?'Armee voll · 14/14':'';
-      }else if(page==='base'){
-        cols=2;
-        for(const key of ['logistics','studies']){
-          const info=e.investmentInfo(key);
-          items.push({id:'invest-'+key,label:info.name+' '+info.level+'/2',cost:info.level===2?'Maximum':e.mission?.budget?'Gesperrt':price(info.cost),tip:info.description,block:reasonFor(info),run:()=>invest(key)});
-        }
-        note=e.mission?.budget?'Kein Nachschub im Budgetgefecht.':'Küche · mehr Gold, kürzere Ausbildung. Studien · mehr EP.';
+        if(training){
+          side='+25 % LP und Schaden';
+          for(const key of ['logistics','studies']){
+            const info=e.investmentInfo(key);
+            targets.push({id:'invest-'+key,label:info.name+' '+info.level+'/2',
+              cost:info.level===2?'Maximum':e.mission?.budget?'Gesperrt':price(info.cost),
+              tip:info.description,block:reasonFor(info),run:()=>invest(key)});
+          }
+          if(e.mission?.budget)note='Kein Nachschub im Budgetgefecht.';
+        }else note=p.queue.length===3?'Ausbildung voll · 3/3':e._count(0)+p.queue.length>=AT.BALANCE.maxUnits?'Armee voll · 14/14':'';
       }else if(page==='towers'||page==='sell'){
         const selling=page==='sell',free=p.turrets.slice(0,next).filter(x=>!x).length;
         if(!selling){
@@ -5252,9 +5663,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         }
       }
       A.renderer.placement=placement;
-      const extra={units:'Ausbau ›',training:'Basis ›',base:'‹ Training'}[page];
-      show('btn-workshop',!!extra);text('btn-workshop',extra);
-      show('order-era',!extra);text('order-era',side);text('order-title',name);
+      $('order-targets').setAttribute('aria-label',page==='training'?'Basisausbau':'Eigene Bauplätze');
+      text('order-era',side);text('order-title',name);
       paintGroup('order-options',items,cols);paintGroup('order-targets',targets,targets.length);
       text('order-note',note);show('order-note',!!note);
       const special=$('btn-special');
@@ -5377,7 +5787,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       text('gold-rate','+'+e.income().toFixed(1).replace('.',',')+'/s');
       $('gold').parentElement.title='Gold pro Sekunde inklusive Ausbau und Aufholbonus. Kopfgeld bisher '+p.stats.bounty+' G.';
       $('enemy-name').title=tactic.name+' · '+tactic.description;
-      text('enemy-name',e.mission&&!['destroy','budget'].includes(e.mission.goal)?'Ted · geschützt':'Ted');
+      const guarded=!!e.mission&&!['destroy','budget'].includes(e.mission.goal);
+      show('enemy-guard-label',guarded);$('enemy-guard-icon').toggleAttribute('hidden',!guarded);
       text('tactic-name',tactic?.name||'Ted schmiedet einen Plan');text('tactic-hint',tactic?.hint||'');text('pause-tactic',e.mission?e.mission.title+' · '+AT.objective(e.mission):tactic.name+' · '+tactic.description);
       $('enemy-name')?.setAttribute('aria-label',tactic?tactic.name+'. '+tactic.description:'Ted');
       if(document.body.dataset.mode!==A.mode||document.body.dataset.panel!==(A.overlay||''))A.needsResize=true;
@@ -5544,10 +5955,6 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       if(action.block){reject({reason:action.block});return;}
       action.run();
     },true);
-    bind('btn-workshop',()=>{
-      if(!active())return;
-      navigate(A.order.page==='training'?'base':'training');
-    });
     bind('btn-special',special);
     function dispatchEscort(){
       if(!active() || !A.engine.dispatchEscort())return;

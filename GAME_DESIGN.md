@@ -43,7 +43,7 @@ Die folgende Auswahl übersetzt diese Regel in konkrete Gestaltungsziele. Für d
 | ZOOMIES | Farbige 16-Bit-Welten mit animierten Leveltiteln, schnellen Figuren und bewegten Hintergrundebenen. Fischli, Zeit und Punkte sind im Vorbeiflitzen ablesbar. |
 | [THE LAST CAN](the-last-can/README.md) | Am Kern bauen, im Feld zwischen Beute und Rückweg abwägen. Die Ausrüstungswahl hält die Zeit an. Die Schrägansicht zeigt blockierte Bauplätze und Wirkungsradien. |
 | Ted vs. Staubsauger | Interaktives Comic-Wohnzimmer. Animierte Verteidiger, klar unterscheidbare Auswahlkarten und sichtbarer Wellenverlauf. |
-| Age of Ted | Flash-Strategie auf einem breiten seitlichen Schlachtfeld. Das kleine, abgerundete Befehlsmenü oben rechts öffnet Trupps oder Türme. Auch direkt am Lager bauen, Zeitalterwechsel inszenieren und Gold, EP sowie Spezialfähigkeiten klar unterscheiden. |
+| Age of Ted | Flash-Strategie auf einem breiten seitlichen Schlachtfeld. Oben rechts öffnet die zweite Kachel «Forschung» direkt alle neun Verbesserungen. Das abgerundete Holzschild hält die Sicht auf den Kampf frei. Türme auch direkt am Lager bauen. Waffen, Bewegungen und Geschosse zeigen die Epoche der jeweiligen Einheit. Gold, EP und Spezialfähigkeiten klar unterscheiden. |
 
 **Call of Teddy** verwendet ein gemeinsames eigenes [Serienlogo](assets/studio/call-of-teddy.webp), individuelle Untertitel, filmische Übergänge, passende Einsatzakten und ein sparsames HUD. Die vier Teile haben eigene Schwerpunkte.
 
