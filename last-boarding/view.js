@@ -695,6 +695,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     pulse.scale.x=reload?Math.max(.04,reload):1;
     stripe.opacity=(1-scopeBlend)*(calm?1:.62+.25*Math.sin(time*3)+bump*.12);
   }
-  return {update,reset,shot:plume.shot,clearFX};
+  function muzzle(out){
+    if(!visual||!structure.visible)return false;
+    visual.group.localToWorld(out.copy(model.muzzle));return true;
+  }
+  return {update,reset,shot:plume.shot,clearFX,muzzle};
 };
 })();

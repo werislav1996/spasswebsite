@@ -114,25 +114,52 @@ window.boardingField=(()=>{
       if(f.role==='crew')return [[4.4,-6.8],[2.27,-7.55],[.26,-10.35]];
       return [[-18.62,-10.42],[-15.12,-10.42],[-12.2,-10.26]];
     }
+    // The first leg starts in a side aisle, never at the patrol position.
+    // Keep routes deterministic so a saved entry index addresses the same point.
+    const arrivals={
+      shelf:[[24.14,-17.89],[24.1,-15.04],[19.58,-15.04]],
+      return:[[-18.8,-10.42],[-15.12,-10.42]],
+      lounge:[[-15.22,-17.96],[-14.39,-15.45]],
+      black:[[-4.56,-297.59],[-3.72,-297.86]],
+      relay:[[-.99,-294.79],[-.99,-296.65]],
+      belt:[[-5.27,-593.96],[-3.8,-594.29]],
+      jam:[[5.24,-618.14],[5.24,-611.82]],
+      truck:[[-13.31,-896.61],[-13.3,-898.45]],
+      taxi:[[10.28,-894.95],[7.62,-894.95]],
+      chief:[[12.94,-915.57],[3.75,-915.57]],
+      convoy:[[12.39,-907.78],[6.11,-907.78]],
+      bridge:[[-7.01,-29.94],[-6.07,-29.94],[-6.05,-28.13]]
+    };
+    const route=arrivals[f.cue];
+    if(route){route.push([f.start,f.originZ]);return route;}
     return null;
   }
-  function enter(f,dt,t,s,p){
+  function enter(f,dt,t,s,p,foes=[],walkable=()=>true){
     if(!f.entry)return false;
     if(dt<=0)return true;
     const route=f.approach,point=route[f.entry],b=f.brain;
     const dx=point[0]-f.x,dz=point[1]-f.z,d=Math.hypot(dx,dz);
     const waiting=f.stage===2&&f.entry===3&&s.chase&&(!s.bypass||t-s.bypass<.46);
-    const occupied=Math.hypot(f.x-p.x,f.z-p.z)<.85&&(p.x-f.x)*dx+(p.z-f.z)*dz>0;
-    const pace=waiting||occupied||b.stagger>t?0:Math.min(f.stage===2?2.78:2.42,d/dt);
+    const ahead=o=>Math.hypot(f.x-o.x,f.z-o.z)<.95&&(o.x-f.x)*dx+(o.z-f.z)*dz>0;
+    const occupied=ahead(p);
+    const queue=foes.some(o=>o!==f&&o.mesh.visible&&o.hp>0&&ahead(o));
+    // The player cannot use the escalator until the evacuation ends. Only
+    // this leg is exempt from the player's walking grid. All other doors apply.
+    const step=Math.min(1,.08/Math.max(.001,d));
+    const locked=f.stage!==2&&!walkable(f.x+dx*step,f.z+dz*step);
+    b.blockedByPlayer=!waiting&&!locked&&occupied;
+    const pace=waiting||occupied||locked||queue||b.stagger>t?0:Math.min(f.stage===2?2.78:2.42,d/dt);
     const fraction=pace*dt/Math.max(.00001,d);
     f.x+=dx*fraction;f.z+=dz*fraction;
-    const yaw=Math.atan2(dx,dz)-f.mesh.rotation.y;
+    const yaw=(occupied?Math.atan2(p.x-f.x,p.z-f.z):Math.atan2(dx,dz))-f.mesh.rotation.y;
     f.mesh.rotation.y+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*Math.min(1,dt*10);
     f.motion+=(Number(pace>0)-f.motion)*Math.min(1,dt*11);
-    f.wait=1.04;f.alert=f.locked=f.lineClear=false;
+    if(!b.blockedByPlayer){f.wait=1.04;f.alert=f.locked=f.lineClear=false;}
+    else b.gaze=0;
     if(d-pace*dt<.001&&++f.entry===route.length){
       f.entry=0;b.destX=f.x;b.destZ=f.z;b.think=f.nextSight=0;
       b.mode='return';b.stop=t+.12;
+      if(f.stage===2&&!f.event&&!f.cue)b.postUntil=t+9;
     }
     return true;
   }

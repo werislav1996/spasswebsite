@@ -17,7 +17,7 @@ class Files(SimpleHTTPRequestHandler):
     def copyfile(self,source,outputfile):
         try:
             super().copyfile(source,outputfile)
-        except (BrokenPipeError,ConnectionResetError):
+        except (BrokenPipeError,ConnectionResetError,ConnectionAbortedError):
             pass  # Closing the training page cancels in-flight audio.
     def log_message(self,*args):
         pass
@@ -188,7 +188,8 @@ if __name__=='__main__':
     with ThreadingHTTPServer(('127.0.0.1',0),Files) as server,sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         url=f'http://127.0.0.1:{server.server_port}/last-boarding/'
-        browser=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
+        browser=(pw.firefox.launch(firefox_user_prefs={'webgl.force-enabled':True,'media.autoplay.default':0})
+                 if '--firefox' in sys.argv else pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader']))
         print(browser.version, OUT,flush=True)
         if 'sample' in sys.argv:sample(browser,url)
         elif 'gallery' in sys.argv or 'sides' in sys.argv:gallery(browser,url,'sides' in sys.argv)

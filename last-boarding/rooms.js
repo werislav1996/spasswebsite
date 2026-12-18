@@ -79,6 +79,19 @@ window.boardingRoom=function({T,scene:world,calm,rise,contacts},tower){
       bar(2.61*side,1.14,4.72,.08,.1,3.22,amber);
       bar(2.6*side,3.25,4.72,.07,.14,3.17,light,0,true);
     }
+    // Raised bezels, console ventilation and floor service grilles. None of
+    // the lines project into the aisle or over the clickable power switches.
+    for(let i=-3;i<=3;i++){
+      bar(i,1.232,-2.536,.836,.027,.038,0xb0bdbc);
+      bar(i,.734,-1.633,.833,.054,.024,0x466775);
+      if(Math.abs(i)>1)for(let k=0;k<5;k++)bar(i,.651-k*.087,-1.64,.774,.028,.023,ink);
+      for(const side of [-1,1])bar(i+side*.422,1.029,-2.538,.021,.367,.027,0x829da1);
+    }
+    for(const side of [-1,1]){
+      bar(side*4.88,.011,1.04,.326,.015,5.877,0x253137);
+      for(let j=0;j<34;j++)bar(side*4.88,.021,-1.756+j*.168,.279,.01,.053,iron);
+      for(let j=0;j<7;j++)bar(side*4.53,3.71,-3.28+j*1.28,1.24,.046,.183,0xd8f5ec,0,true);
+    }
     const levels=Array.from({length:8},(_,i)=>plate('↑  0'+(i+2)+'  /  TOWER',0,1.73,3.31,1.28,.243));
     bar(-5,1.2,1.28,.41,2.29,1.79,ink);
     const label=plate('NOTSTROM  /  09',-4.756,2,1.28,1.63,.31,'#633220','#ffde83');
@@ -89,6 +102,27 @@ window.boardingRoom=function({T,scene:world,calm,rise,contacts},tower){
     }
     const floorIndicator=piece(0,2.85,3.15,2.88,.09,.04,amber);
     const doors=[-1,1].map(s=>piece(s*1.8,1.78,3,3.62,3.9,.15,iron));
+    const cab=document.createElement('canvas');cab.width=cab.height=512;
+    const g=cab.getContext('2d'),alloy=g.createLinearGradient(0,0,512,0);
+    for(const [f,c] of [[0,'#2a3942'],[.12,'#5b7079'],[.44,'#96afb1'],[.77,'#56666b'],[1,'#344249']])alloy.addColorStop(f,c);
+    g.fillStyle=alloy;g.fillRect(0,0,512,512);
+    for(let i=0;i<512;i++){
+      g.fillStyle=i%3?'#4c687227':'#d9ecf82b';
+      g.fillRect(0,i,512,1);
+    }
+    for(const x of [11,494]){
+      g.fillStyle='#253941';g.fillRect(x,0,7,512);
+      g.fillStyle='#bec4bb';g.fillRect(x+1,0,1,512);
+    }
+    g.fillStyle='#21353d';g.fillRect(0,307,512,24);g.fillRect(0,440,512,72);
+    g.fillStyle='#fcb956';g.fillRect(0,310,512,4);
+    for(let i=0;i<20;i++)g.fillRect(i*27,319,17,7);
+    for(let i=0;i<6;i++){
+      g.fillStyle='#112b32';g.fillRect(24,444+i*8,464,3);
+      g.fillStyle='#587177';g.fillRect(24,447+i*8,464,1);
+    }
+    const steel=new T.CanvasTexture(cab);steel.colorSpace=T.SRGBColorSpace;
+    for(const door of doors){door.material.map=steel;door.material.color.setHex(0xffffff);}
     for(const s of [-1,1])bar(s*2.85,1.8,3,2,4,.26,ink);
     const plane=piece(0,0,0,9,1.4,1.5,light,sphere);
     const rainGeo=new T.BufferGeometry(),rain=[];
@@ -149,7 +183,12 @@ window.boardingRoom=function({T,scene:world,calm,rise,contacts},tower){
   }
   for(let i=0;i<8;i++){
     bar(0,5.5,2-i*3,14,.35,.34,ink);
-    for(const s of [-1,1])bar(s*2.96,5.28,2-i*3,4,.08,.23,light,0,true);
+    for(const s of [-1,1]){
+      bar(s*2.96,5.28,2-i*3,4,.08,.23,light,0,true);
+      bar(s*5.69,4.83,2-i*3,.112,2.26,.173,iron,s*.59);
+      bar(s*6.33,1.37,2-i*3,.08,.41,1.97,0x7a847b);
+      for(let j=-2;j<=2;j++)bar(s*6.269,1.372+j*.062,2-i*3,.032,.028,1.63,ink);
+    }
   }
   for(let i=-1;i<=1;i++){
     const x=i*2.8;
@@ -172,30 +211,59 @@ window.boardingRoom=function({T,scene:world,calm,rise,contacts},tower){
   plate('VORFELD    /    04',5.13,3.41,-19.65,2.64,.47);
   const shutter=piece(5.21,1.45,-19.63,2.71,2.96,.27,blue);
   for(let i=0;i<3;i++)for(let j=0;j<42;j++)bar((i-1)*2.8,1.048,3.42-j*.43,2.27,.043,.088,0x677479);
+  // Six silhouettes share one moving batch for straps, handles and labels.
+  // The free edges of the belt and the golden TED 141 case stay unobstructed.
+  const trims=new T.InstancedMesh(box,new T.MeshLambertMaterial(),128);
+  trims.count=0;trims.frustumCulled=false;trims.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(trims);
+  const pieces=[];
   for(const [i,bag] of cases.entries()){
-    bag.material.color.setHex([0x9c4e3f,0x487683,0x3b5264,0x386759,0xbc7433,0x774643][i]);
-    bag.scale.set(1.57,.92,.73);
-    for(const side of [-1,1]){
-      const strap=new T.Mesh(box,new T.MeshLambertMaterial({color:ink}));
-      strap.position.x=.33*side;strap.scale.set(.066,1.024,1.024);bag.add(strap);
+    const [w,h,d]=[[1.34,.78,.72],[1.62,.58,.8],[.94,1.17,.58],[1.41,.83,.71],[1.15,.72,.86],[1.57,.52,.64]][i];
+    bag.material.color.setHex([0xa04b3c,0x497985,0x43546f,0x386759,0x625179,0x6e3d3c][i]);
+    bag.scale.set(w,h,d);
+    function trim(x,y,z,w,h,d,c){
+      const index=trims.count++;
+      trims.setColorAt(index,paint.setHex(c));pieces.push({bag,x,y,z,w,h,d});
     }
-    const grip=new T.Mesh(box,new T.MeshLambertMaterial({color:iron}));
-    grip.scale.set(.32,.18,.16);grip.position.y=.552;bag.add(grip);
+    for(const side of [-1,1]){
+      if(i%2)trim(w*.31*side,0,0,.083,h+.018,d+.02,i===1?0xa2bfc3:ink);
+      else for(let j=-2;j<=2;j++)trim(j*w*.153,0,side*d*.501,.046,h*.84,.024,iron);
+      trim(side*.151,h/2+.045,0,.039,.082,.092,ink);
+      trim(side*w*.502,h*.17,0,.014,h*.245,d*.41,0xdfebdb);
+      trim(side*w*.503,h*.141,0,.02,h*.058,d*.26,ink);
+      trim(side*w*.46,-h*.434,0,.112,h*.124,d+.026,ink);
+    }
+    trim(0,h/2+.095,0,.346,.065,.105,ink);
   }
   const parcel=piece(0,1.31,3.87,1.46,.36,.87,0xc1852c);
   const lid=piece(0,1.55,3.87,1.48,.14,.91,amber);
   const tag=plate('TED   141',0,1.32,4.317,.91,.213);
+  const sortLabel=tag.clone(),sideLabel=tag.clone();
+  sortLabel.rotation.y=Math.PI;sideLabel.rotation.y=-Math.PI/2;sideLabel.scale.x=.81;
+  scene.add(sortLabel,sideLabel);
   for(let i=0;i<13;i++)bar(5.34,.008,-17.8+i, .08,.022,.68,amber,0,true);
   return (s,clock)=>{
     if(!activate(s))return;
     const jam=s.beat===2||s.beat===3;
-    const travel=calm?0:((jam?s.jamAt:clock)-s.entered-(s.restartAt?s.restartAt-s.jamAt:0))*2.28%16.18;
+    const beltTime=(jam?s.jamAt:clock)-(s.restartAt?s.restartAt-s.jamAt:0);
+    const travel=calm?0:boardingField.bagZ(s,beltTime)-origin+13.25+Math.max(0,beltTime-s.entered-6.7)*2.28;
     // Follow the same labelled case all the way onto the inspection table.
     const tracked=s.beat===0&&!calm;
     const kx=tracked?Math.max(0,Math.min(1,(clock-s.entered-5.18)/1.52)):1;
     const x=-2.8*(1-kx*kx*(3-2*kx)),z=tracked?boardingField.bagZ(s,clock)-origin:3.87;
     parcel.position.set(x,1.31,z);tag.position.set(x,1.32,z+.447);
-    cases.forEach((bag,i)=>bag.position.set((Math.floor(i/2)-1)*2.8,1.55,-13.51+(travel+i*8.09+Math.floor(i/2)*2.49)%16.18));
+    sortLabel.position.set(x,1.32,z-.447);sideLabel.position.set(x-.738,1.32,z);
+    // Leave a dedicated gap on the left belt for the labelled case as it travels.
+    cases.forEach((bag,i)=>{
+      const lane=i>>1;
+      const along=(travel+(i%2)*7.8+(lane===0?3.71:lane===1?2.91:5.67))%15.6;
+      bag.position.set((lane-1)*2.8,1.073+bag.scale.y*.5,-13.25+along);
+    });
+    for(let i=0;i<pieces.length;i++){
+      const p=pieces[i],v=p.bag.position;
+      work.position.set(v.x+p.x,v.y+p.y,v.z+p.z);work.rotation.set(0,0,0);
+      work.scale.set(p.w,p.h,p.d);work.updateMatrix();trims.setMatrixAt(i,work.matrix);
+    }
+    trims.instanceMatrix.needsUpdate=true;
     const k=s.beat<2?0:calm?1:Math.min(1,(clock-(s.jamAt||s.opened))*2.6);
     lid.rotation.x=-k*1.32;lid.position.set(x,1.55+.45*Math.sin(k*1.32),z-.45+.45*Math.cos(k*1.32));
     shutter.position.y=s.beat<4?1.45:1.45+3.3*(calm?1:Math.min(1,(clock-s.opened)*1.31));

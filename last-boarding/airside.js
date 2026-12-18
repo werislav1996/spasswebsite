@@ -41,6 +41,15 @@ window.boardingAirside=function({T,scene,paper,rise,contacts,navy,gold,teal,crea
   }
   for(const x of [-8,3])for(let j=-7;j<8;j++)bar(x,.016,j*2,.1,.018,1.37,gold);
   for(const z of [-8,4])bar(-2.5,.013,z,11,.018,.085,gold);
+  // The green chevrons follow the actual three legs of the tug route. Vehicle
+  // movement and all road constraints stay under the mission's control.
+  function arrow(x,z,across=false){
+    for(const s of [-1,1])bar(x+(across?0:s*.223),.035,z+(across?s*.223:0),
+      across?.743:.115,.016,across?.115:.743,0x89dfcb,0,s*.66);
+  }
+  for(const z of [12,8,5])arrow(-7.9,z);
+  for(const x of [-5,-2,1])arrow(x,4.12,true);
+  for(const z of [2,-2,-6])arrow(3.1,z);
   for(const [x,z,w,d] of boardingOperation.cargo){
     bar(x,.14,z,w,.24,d,iron);
     bar(x,1.32,z,w-.08,2.23,d-.1,0x7b7260);
@@ -48,6 +57,11 @@ window.boardingAirside=function({T,scene,paper,rise,contacts,navy,gold,teal,crea
       for(let i=0;i<5;i++)bar(x+(i/4-.5)*(w-.2),1.34,z+side*d/2,.106,2.39,.105,navy);
       for(let i=0;i<3;i++)bar(x+side*w/2,1.34,z+(i-1)*(d/2-.09),.11,2.4,.1,iron);
       bar(x,1.54,z+side*d/2,w,.16,.113,gold);
+      for(let j=-1;j<=1;j++)bar(x+side*w*.501,1.378+j*.497,z,.037,.102,d-.109,0x5d5041);
+      for(let j=-1;j<=1;j+=2){
+        bar(x+w*.332*j,2.479,z,.143,.039,d,0x445456);
+        bar(x+w*.332*j,1.53,z+side*d*.503,.149,.263,.14,iron);
+      }
     }
     label(group,x,.96,z+d/2+.067,2.45,.47,'MCB   /   141');
   }

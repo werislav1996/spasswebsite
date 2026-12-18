@@ -26,7 +26,7 @@ window.boardingContacts=function(T){
       return h<0||b>=0?Infinity:(-b-Math.sqrt(h))/a;
     }
     // Finite cylinder or tapered sleeve, including both end discs.
-    const slope=form==='taper'?.12:form==='cone'?-1/3:0;
+    const slope=typeof form==='number'?form:form==='taper'?.12:0;
     const r=.5+slope*(o.y+(slope<0?.5:-.5)),s=slope*d.y;
     const a=d.x*d.x+d.z*d.z-s*s,b=o.x*d.x+o.z*d.z-r*s,c=o.x*o.x+o.z*o.z-r*r;
     if(c<=0&&Math.abs(o.y)<=.5)return 0;
@@ -77,13 +77,19 @@ window.boardingContacts=function(T){
     }
     return best;
   }
-  function track(mesh,indices){
+  function track(mesh,indices,cacheInstances=false){
     const geo=mesh.geometry;
     if(!geo.boundingBox)geo.computeBoundingBox();
     const size=geo.boundingBox.getSize(new T.Vector3());
     if(mesh.geometry.type==='PlaneGeometry')size.z=.012;
-    const form=geo.type==='SphereGeometry'?'sphere':geo.type==='CylinderGeometry'?'cone':'box';
-    moving.push({mesh,indices,size,form,parts:[],box:new T.Box3()});
+    let form=geo.type==='SphereGeometry'?'sphere':'box';
+    if(geo.type==='CylinderGeometry'||geo.type==='ConeGeometry'){
+      const {radiusTop=0,radiusBottom=geo.parameters.radius}=geo.parameters;
+      // The local diameter is normalised to one, even after a pot has tipped.
+      form=(radiusTop-radiusBottom)/(2*Math.max(radiusTop,radiusBottom));
+    }
+    moving.push({mesh,indices,size,form,parts:[],box:new T.Box3(),
+      cache:cacheInstances?{matrix:new T.Matrix4(),version:-1}:null});
     dirty=true;
   }
   const world=new T.Matrix4();
@@ -94,9 +100,16 @@ window.boardingContacts=function(T){
   function refresh(){
     for(const entry of moving){
       const {mesh,indices,size,parts,box}=entry;
-      entry.count=0;box.makeEmpty();
-      if(!mesh.visible||!mesh.parent.visible)continue;
+      if(!mesh.visible||!mesh.parent?.visible){entry.count=0;continue;}
       mesh.updateWorldMatrix(true,false);
+      // Furniture only moves during its short fall. Reuse per-instance
+      // bounds and inverses until the render batch or its parent changes.
+      if(entry.cache){
+        const cache=entry.cache;
+        if(entry.count&&cache.version===mesh.instanceMatrix.version&&cache.matrix.equals(mesh.matrixWorld))continue;
+        cache.matrix.copy(mesh.matrixWorld);cache.version=mesh.instanceMatrix.version;
+      }
+      entry.count=0;box.makeEmpty();
       const count=indices?indices.length:mesh.isInstancedMesh?mesh.count:1;
       for(let i=0;i<count;i++){
         if(mesh.isInstancedMesh){
@@ -108,7 +121,15 @@ window.boardingContacts=function(T){
         const part=parts[entry.count]??={box:new T.Box3(),inv:new T.Matrix4()};
         entry.count++;
         part.inv.copy(world).invert();
-        box.union(part.box.copy(unit).applyMatrix4(world));
+        // Exact axis-aligned extent of the transformed unit cube. Avoid
+        // projecting eight corners for each moving part on every frame.
+        const e=world.elements;
+        const x=(Math.abs(e[0])+Math.abs(e[4])+Math.abs(e[8]))*.5;
+        const y=(Math.abs(e[1])+Math.abs(e[5])+Math.abs(e[9]))*.5;
+        const z=(Math.abs(e[2])+Math.abs(e[6])+Math.abs(e[10]))*.5;
+        part.box.min.set(e[12]-x,e[13]-y,e[14]-z);
+        part.box.max.set(e[12]+x,e[13]+y,e[14]+z);
+        box.union(part.box);
       }
     }
     dirty=false;
@@ -128,12 +149,12 @@ window.boardingContacts=function(T){
   // Cast solids are recorded in bind space while the skinned mesh is assembled.
   // Only the transform of each joint changes. Never raycast the rectangular portrait.
   function actor(){
-    const groups=new Map(),result={distance:0,head:false};
-    function part(joint,center,bind,form,head){
+    const groups=new Map(),result={distance:0,head:false,zone:'torso'};
+    function part(joint,center,bind,form,zone){
       if(!groups.has(joint))groups.set(joint,[]);
       const inv=bind.clone();
       inv.elements[12]-=center.x;inv.elements[13]-=center.y;inv.elements[14]-=center.z;
-      groups.get(joint).push({inv:inv.invert(),form,head});
+      groups.get(joint).push({inv:inv.invert(),form,zone});
     }
     function hit(mesh,ray,limit){
       if(ray.distanceSqToPoint(mesh.position)>2.25)return null;
@@ -143,7 +164,7 @@ window.boardingContacts=function(T){
         transform(boneRay,ray,inverse.copy(bone.matrixWorld).invert());
         for(const piece of pieces){
           const distance=enter(boneRay,piece.inv,piece.form);
-          if(distance<best){best=distance;result.head=piece.head;}
+          if(distance<best){best=distance;result.zone=piece.zone;result.head=piece.zone==='head';}
         }
       }
       if(best>=limit)return null;

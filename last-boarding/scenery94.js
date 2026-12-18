@@ -110,6 +110,9 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
       if(Math.abs(denom)<.055||p.type&&denom>0)continue;
       const t=((p.x-o.x)*p.nx+(p.z-o.z)*p.nz)/denom;
       if(t<.06||t>=dist||t>maxDistance+.025)continue;
+      // The lower facade has separate breakable panes in fixtures.js.
+      // Its old decorative crack layer must not float in a cleared opening.
+      if(Math.abs(p.x)===15.966&&o.y+d.y*t>1&&o.y+d.y*t<4.5)continue;
       if(Math.abs((o.x+d.x*t-p.x)*p.nz-(o.z+d.z*t-p.z)*p.nx)>p.w*.5||Math.abs(o.y+d.y*t-p.y)>p.h*.5)continue;
       chosen=p;dist=t;
     }

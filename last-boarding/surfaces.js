@@ -94,8 +94,43 @@ window.boardingFittings=function(T,paper,scene){
       g.fillStyle='#a3b5b5';g.fillRect(x+5,y+6,7,4);
     }
   }
+  // This cabinet carries the separate TED 141 plate on the centre rail.
+  function dispatch(g){
+    desk(g);
+    g.fillStyle='#063340';g.fillRect(0,0,512,218);
+    for(let k=0;k<16;k++){
+      const a=k*32;
+      const rib=g.createLinearGradient(a,0,a+32,0);
+      rib.addColorStop(0,'#003d4e');rib.addColorStop(.13,'#15919b');
+      rib.addColorStop(.22,'#0f727f');rib.addColorStop(.94,'#045263');
+      g.fillStyle=rib;g.fillRect(a+1,0,30,218);
+    }
+    g.fillStyle='#112d3d';g.fillRect(76,18,360,129);
+    g.fillStyle='#fff3cc';g.font='900 38px Arial';g.fillText('03',14,91);g.fillText('03',452,91);
+    g.fillStyle='#d5efed';g.font='bold 14px monospace';g.fillText('PRIORITY     /     BAG DROP     /     B7',81,193);
+    for(let i=0;i<26;i++)g.fillRect(414+i*3,181,1+i%2,14);
+  }
+  function endPlate(g){
+    g.fillStyle='#0a454e';g.fillRect(0,0,512,256);
+    g.fillStyle='#052936';g.fillRect(20,13,472,210);
+    g.fillStyle='#1d6972';g.fillRect(26,16,460,200);
+    for(let i=0;i<12;i++){
+      g.fillStyle='#0b3744';g.fillRect(46,39+i*11,181,6);
+      g.fillStyle='#51989b';g.fillRect(46,45+i*11,181,1);
+    }
+    g.fillStyle='#e6ae50';g.fillRect(258,30,205,141);
+    g.fillStyle='#133246';g.font='900 115px Arial';g.fillText('B7',285,142,148);
+    g.fillStyle='#f1e3bd';g.font='bold 19px monospace';g.fillText('TED AIRWAYS    /    FLY 141',50,201,392);
+    g.fillStyle='#efb848';g.fillRect(0,226,512,7);
+    for(const x of [12,500])for(const y of [9,213]){g.fillStyle='#9cb6b8';g.fillRect(x-4,y-2,8,4);}
+  }
   function station(x,i){
-    if(i!==2)face('desk',desk,x,.54,9.804,2.32,1.06);
+    if(i===2)face('dispatch',dispatch,x,.54,9.804,2.32,1.06);
+    else face('desk',desk,x,.54,9.804,2.32,1.06);
+    if(i===0||i===3){
+      const side=i===0?-1:1;
+      face('end',endPlate,x+side*1.175,.546,9.2,1.19,1.059,0,side*Math.PI/2);
+    }
     face('screen',display,x-.36,1.4,9.242,.65,.392);
     face('keys',keyboard,x-.36,1.195,9.52,.636,.226,-Math.PI/2);
   }
@@ -136,5 +171,13 @@ window.boardingFittings=function(T,paper,scene){
   }
   const tread=new T.CanvasTexture(ridges.canvas);
   tread.wrapS=T.RepeatWrapping;tread.repeat.x=3;tread.colorSpace=T.SRGBColorSpace;
-  return {station,leaf,foliage,tread};
+  // Glass panels range from 60 cm high to the whole curtain wall. Repeat the
+  // same physical 3 m motif without stretching it across the terminal.
+  function glass(mesh,width,height){
+    const uv=mesh.geometry.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*width/3,uv.getY(i)*height/3);
+    uv.needsUpdate=true;
+    mesh.userData.curtainWall=true;
+  }
+  return {station,leaf,foliage,tread,glass};
 };

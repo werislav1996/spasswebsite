@@ -66,7 +66,10 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
         destX:f.start,destZ:f.originZ,lastX:f.start,lastZ:f.originZ,
         remember:0,assist:0,signal:0,listen:0,stagger:0,blocked:0,callAfter:0,cycle:0,
         gaze:0,lean:0,gesture:0,rest:0};
-      f.entry=0;f.encountered=false;f.marked=0;f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
+      f.brain.capacity=f.role==='heavy'?6:f.role==='elite'?4:3;
+      Object.assign(f.brain,{rounds:f.brain.capacity,reloadStart:0,reloadUntil:0,pressure:0,duck:0,peek:0,step:0,
+        postUntil:0,postSide:0,postZ:0,flank:0,holdUntil:0,blockedByPlayer:false});
+      f.hitZone='torso';f.entry=0;f.encountered=false;f.marked=0;f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
     });
   }
   function bounds(f){
@@ -114,13 +117,62 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
     b.signal=t+.66;m.listen=t+.49;m.assist=t+1.75;m.remember=t+[2.1,3.1,4.3][level];
     m.lastX=f.x;m.lastZ=f.z;m.think=t+.21;
   }
+  // During evacuation a guard crosses behind the counter rail while the
+  // ground crew uses the open side. Each post is reached through navigation.
+  function checkIn(f,t){
+    const b=f.brain;
+    if(t>=b.postUntil||b.mode==='search')return false;
+    if(b.blocked>.34){b.postUntil=0;return false;}
+    if(f.role==='ground'){
+      if(t>b.postUntil-6.2)return false;
+      if(b.mode!=='sweep'){b.mode='sweep';plan(f,3.42,10.48);}
+      return true;
+    }
+    if(f.role!=='security')return false;
+    if(!b.postZ)b.postZ=b.lastZ>9.2?8.11:10.27;
+    if(b.mode!=='counter'||b.postSide!==b.side){
+      const x=b.side<0?-4.55:-3.53;
+      if(!walkable(x,b.postZ))return false;
+      plan(f,x,b.postZ);b.mode='counter';b.postSide=b.side;
+    }
+    if(t>b.postUntil-4&&!f.lineClear&&!b.lowCover){b.postUntil=0;return false;}
+    return true;
+  }
+  // Choose a maximum of one flanker per nearby group. A blocked lateral
+  // path tries the opposite side, then hands off to the normal grid search.
+  function pair(f,t,dx,dz,d){
+    const b=f.brain;
+    if(f.stage>=5||d<3.7||d>13.5||t-b.joined<.5||t<b.holdUntil)return false;
+    let anchor=null,runner=null;
+    for(const other of foes){
+      if(!other.brain.active||!other.lineClear||other.entry||other.captain||other.cue==='runner'||
+         Math.hypot(f.x-other.x,f.z-other.z)>9)continue;
+      if(['security','heavy','police'].includes(other.role))anchor??=other;
+      if(other.role==='elite'||other.role==='ground'&&!runner)runner=other;
+    }
+    if(!anchor||!runner||f!==anchor&&f!==runner)return false;
+    if(f===anchor){b.mode='hold';plan(f,f.x,f.z);return true;}
+    if(b.mode==='flank'&&b.lastCycle===b.cycle&&b.blocked<.24&&sight(f.x,f.z,b.destX,b.destZ))return true;
+    for(const side of [b.side,-b.side]){
+      const arc=side*(f.role==='elite'?2.93:2.21),forward=Math.min(2.32,d-b.space);
+      const x=f.x+(forward*dx+arc*dz)/d,z=f.z+(forward*dz-arc*dx)/d;
+      if(!walkable(x,z)||!sight(f.x,f.z,x,z))continue;
+      if(Math.hypot(x-anchor.x,z-anchor.z)<1.57||Math.hypot(x-f.start,z-f.originZ)>b.radius)continue;
+      b.mode='flank';b.lastCycle=b.cycle;b.flank=side;plan(f,x,z);return true;
+    }
+    b.holdUntil=t+.92;b.flank=0;return false;
+  }
   function decide(f,t,level){
     const b=f.brain;
     b.think=t+[.42,.32,.25][level]+.03*(b.id%4);
     if(b.stagger>t)return;
-    if(b.coverUntil>t)return;
+    if(b.coverUntil>t&&b.blocked<=.32)return;
+    if(checkIn(f,t))return;
+    if(b.lowCover&&b.blocked<.24&&(b.pressure>t||b.reloadUntil>t||b.peek>t&&Math.hypot(b.vx,b.vz)<.42)){
+      b.mode='peek';plan(f,f.x,f.z);return;
+    }
     if(f.lineClear){
-      if(f.hp<=f.maxHp*.6&&t>=(b.retreatAfter||0)&&f.stage<5){
+      if((f.hp<=f.maxHp*.6||b.pressure>t)&&t>=(b.retreatAfter||0)&&f.stage<5){
         b.retreatAfter=t+4.2;
         for(const side of [b.side,-b.side]){
           for(let i=0;i<8;i++){
@@ -146,6 +198,7 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
         }
       }
       const limit=[1,2,3][level];
+      if(pair(f,t,dx,dz,d))return;
       if(ahead>=limit){
         b.mode='watch';plan(f,f.start,f.originZ);
       }else if(d>space+1.2){
@@ -179,7 +232,7 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
       b.stop=t+1.65+b.period;
     }
   }
-  function move(f,dt,t,level,p){
+  function move(f,dt,t,level,p,travellers){
     const b=f.brain;
     let tx=b.destX,tz=b.destZ;
     if(b.corners){
@@ -203,6 +256,16 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
       const u=f.x-other.x,v=f.z-other.z,gap=Math.hypot(u,v);
       if(gap<1.18&&gap>.001){
         const push=(1.18-gap)*1.84/gap;vx+=u*push;vz+=v*push;
+      }
+    }
+    // The evacuation lane already bends around the guards. Give a traveller
+    // who is passing in front of a moving guard the right of way as well.
+    if(f.stage===2&&travellers){
+      for(const guest of travellers){
+        const x=f.x-guest.x,z=f.z-guest.z,d2=x*x+z*z;
+        if(d2>=.94*.94||d2<.0001)continue;
+        const gap=Math.sqrt(d2),weight=(.94-gap)*2.82/gap;
+        vx+=x*weight;vz+=z*weight;
       }
     }
     const ux=f.x-p.x,uz=f.z-p.z,gap=Math.hypot(ux,uz);
@@ -232,7 +295,7 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
     const x=mode==='cockpit'?10.54:mode==='aisle'?clamp(p.x+3.5,4.9,7.35):7.52+b.side*.86;
     plan(f,x,f.originZ+b.side*.35);
   }
-  function update(dt,t,level,p,story){
+  function update(dt,t,level,p,story,travellers){
     // Sample all active characters first, so group decisions don't depend on array order.
     for(const f of foes){
       const b=f.brain;
@@ -244,15 +307,22 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
         continue;
       }
       if(!b.active){
-        b.active=true;b.limits=bounds(f);b.think=f.nextSight=b.change=0;
+        b.active=true;b.joined=t;b.limits=bounds(f);b.think=f.nextSight=b.change=0;
         b.vx=b.vz=0;b.mode='patrol';b.route.length=0;
         b.destX=f.x;b.destZ=f.z;b.stop=0;
         f.wait=Math.max(f.wait,1.04+(b.id%3)*.16);
       }
-      b.observed=!f.entry&&t>=f.nextSight;
+      if(b.reloadUntil&&t>=b.reloadUntil){b.rounds=b.capacity;b.reloadStart=b.reloadUntil=0;}
+      b.observed=(!f.entry||b.blockedByPlayer)&&t>=f.nextSight;
       if(b.observed){
         const old=f.lineClear,dist=Math.hypot(p.x-f.x,p.z-f.z);
-        f.lineClear=dist<=16&&visible(p.x,p.z,f.x,f.z);
+        // The high ray tests the next peek. The current ray sees only as far
+        // as the standing or crouched guard can see from that pose.
+        const up=dist<=16&&visible(p.x,p.z,f.x,f.z);
+        b.lowCover=up&&f.stage<5&&!f.entry&&!visible(p.x,p.z,f.x,f.z,.84);
+        if(b.lowCover&&!b.peek)b.peek=t+.85;
+        if(!b.lowCover)b.peek=0;
+        f.lineClear=up&&(b.duck<.28||visible(p.x,p.z,f.x,f.z,1.39-b.duck*.51));
         f.nextSight=t+(dist>20?.48:.075)+(b.id%4)*.009;
         if(old!==f.lineClear)b.think=0;
       }
@@ -260,12 +330,17 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
     for(const f of foes){
       const b=f.brain;
       if(!b.active)continue;
-      if(f.entry&&window.boardingField.enter(f,dt,t,story,p))continue;
+      if(f.entry&&window.boardingField.enter(f,dt,t,story,p,foes,walkable))continue;
       if(window.boardingField?.courier(f,t,story))continue;
       if(b.observed&&f.lineClear)remember(f,t,level,p);
+      // The clock continues during a crouch. Near misses restart the short
+      // duck, but reloading ends before the next exposure and shot.
+      const takingCover=b.lowCover&&(b.pressure>t||b.reloadUntil>t||
+        (b.peek>t&&Math.hypot(b.vx,b.vz)<.42));
+      b.duck+=(Number(takingCover)-b.duck)*(1-Math.exp(-dt*12));
       if(f.captain)captain(f,t,story,p);
       else if(t>=b.think)decide(f,t,level);
-      move(f,dt,t,level,p);
+      move(f,dt,t,level,p,travellers);
       const looking=b.mode==='search'||b.mode==='respond';
       const angle=f.lineClear?Math.atan2(b.lastX-f.x,b.lastZ-f.z):
         f.motion>.12?Math.atan2(b.vx,b.vz):looking?Math.atan2(b.lastX-f.x,b.lastZ-f.z):f.mesh.rotation.y;
@@ -293,13 +368,39 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
     for(const f of foes){
       const b=f.brain;
       if(!b.active||f.lineClear||Math.hypot(f.x-at.x,f.z-at.z)>radius)continue;
-      b.lastX=at.x;b.lastZ=at.z;b.remember=t+2.6;b.think=t+.2;b.mode='heard';
+      // Hearing gives a coarse search area. A fresh sighting remains stronger.
+      if(b.remember>t)continue;
+      b.lastX=Math.round(at.x/2)*2;b.lastZ=Math.round(at.z/2)*2;
+      b.remember=t+2.6;b.think=t+.2;b.mode='heard';
+    }
+  }
+  // A near miss supplies the impact location only. Preserve a recent visual
+  // observation rather than disclosing where the shooter has moved since.
+  function impact(at,t){
+    for(const f of foes){
+      const b=f.brain;
+      if(!b.active||!f.hp||f.captain||f.entry||f.cue==='runner'||t<b.pressure-.42)continue;
+      if(Math.hypot(f.x-at.x,f.z-at.z)>1.68||Math.abs((f.mesh.position?.y??at.y)-at.y)>1.48)continue;
+      b.pressure=t+.82;b.side*=-1;b.peek=t+.86;b.think=t;
+      if(!f.lineClear&&b.remember<=t){
+        b.lastX=at.x;b.lastZ=at.z;b.remember=t+2.06;b.mode='heard';
+      }
+    }
+  }
+  function fired(f,t){
+    const b=f.brain;
+    if(b.rounds<=0||b.reloadUntil>t)return;
+    if(b.lowCover)b.peek=t+1.09;
+    if(--b.rounds===0){
+      b.reloadStart=t+.13;b.reloadUntil=b.reloadStart+(f.role==='heavy'?2.31:f.role==='elite'?1.31:1.72);
+      f.locked=f.alert=false;f.burst=0;f.wait=.51;
     }
   }
   // Preserve local decisions and timers. Grid cells are regenerated against restored doors.
   const actorKeys=['x','z','entry','wait','arrived','fall','reaction','reactSide','marked','encountered','spoken','burst'];
   const brainKeys=['mode','side','cycle','change','remember','lastX','lastZ','assist','signal','listen','stagger',
-    'retreatAfter','coverUntil','destX','destZ','vx','vz','colleague','callAfter','stop'];
+    'retreatAfter','coverUntil','destX','destZ','vx','vz','colleague','callAfter','stop',
+    'joined','rounds','reloadStart','reloadUntil','pressure','duck','peek','postUntil','postSide','postZ','flank','holdUntil'];
   const pick=(item,keys)=>Object.fromEntries(keys.filter(k=>item[k]!=null).map(k=>[k,item[k]]));
   function snapshot(){
     return foes.map(f=>f.encountered||f.arrived?{...pick(f,actorKeys),yaw:f.mesh.rotation.y,ai:pick(f.brain,brainKeys)}:null);
@@ -311,10 +412,11 @@ window.createAirportAI=function({foes,walkable,sight,visible=sight}){
       const b=f.brain;
       for(const k of actorKeys)if(Number.isFinite(c[k])||typeof c[k]==='boolean')f[k]=c[k];
       for(const k of brainKeys)if(Number.isFinite(c.ai[k])||k==='mode'&&typeof c.ai[k]==='string')b[k]=c.ai[k];
+      if(!Number.isInteger(b.rounds)||b.rounds<0||b.rounds>b.capacity||!b.rounds&&!b.reloadUntil)b.rounds=b.capacity;
       if(!Number.isInteger(f.entry)||!f.approach||f.entry<0||f.entry>=f.approach.length)f.entry=0;
       f.mesh.rotation.y=c.yaw;b.limits=bounds(f);b.active=true;b.think=0;
       if(f.hp&&!f.entry&&walkable(f.x,f.z))plan(f,b.destX,b.destZ);
     });
   }
-  return {reset,update,react,noise,snapshot,restore};
+  return {reset,update,react,noise,impact,fired,snapshot,restore};
 };

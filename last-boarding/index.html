@@ -141,7 +141,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 </style>
 <link rel="stylesheet" href="boarding.css?v=9.4">
 <link rel="stylesheet" href="campaign.css?v=9.6">
-<link rel="stylesheet" href="gear.css?v=11">
+<link rel="stylesheet" href="gear.css?v=13">
 <link rel="stylesheet" href="flight.css?v=9.4">
 <link rel="stylesheet" href="dispatch.css?v=9.4">
 <link rel="stylesheet" href="cinema.css?v=9.4">
@@ -281,8 +281,8 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <button id="full">Vollbild</button>
 <h3>Spiel &amp; Bedienung</h3>
 <label>Dynamischer Joystick <input type="checkbox" id="dynamicStick"></label>
-<p>Der dynamische Joystick folgt dem ersten Kontakt links. Am PC bewegst du dich mit WASD, sprintest mit Shift und springst mit der Leertaste.</p>
-<p>Gamepad im Spiel – linker Stick laufen, rechter Stick umsehen, A springen, B ducken, Start pausieren.</p>
+<p>Der dynamische Joystick folgt dem ersten Kontakt links. Am PC bewegst du dich mit WASD, sprintest mit Shift und springst mit der Leertaste. Vor gelb markierten Barrieren kletterst du damit hinüber. Zum Lehnen V und A oder D halten. Auf Touch die Zielen-Taste seitlich ziehen.</p>
+<p>Gamepad im Spiel – linker Stick laufen, rechter Stick umsehen, A springen, B ducken, linken oder rechten Stick zum Lehnen drücken, Start pausieren.</p>
 <label>Neue Mission <select id="difficulty"><option value="0">Entspannt</option><option value="1">Normal</option><option value="2">Veteran</option></select></label>
 <label>Empfindlichkeit <input id="sensitivity" type="range" min="50" max="180" step="5"><output></output></label>
 <label>Beim Zielen <input id="focusSpeed" type="range" min="25" max="110" step="5"><output></output></label>
@@ -319,58 +319,61 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 })();
 </script>
 <script src="../assets/cast/three.min.js"></script>
-<script src="effects96.js?v=12"></script>
+<script src="effects96.js?v=13"></script>
 <script src="foundry.js?v=11"></script>
-<script src="view.js?v=12"></script>
-<script src="contacts.js?v=12"></script>
-<script src="cast.js?v=12"></script>
-<script src="lobby.js?v=12"></script>
+<script src="view.js?v=13"></script>
+<script src="contacts.js?v=13"></script>
+<script src="cast.js?v=13"></script>
+<script src="lobby.js?v=13"></script>
 <script src="apron.js?v=9.4"></script>
-<script src="concourse.js?v=service1"></script>
-<script src="surfaces.js?v=12"></script>
-<script src="light.js?v=12"></script>
+<script src="concourse.js?v=13"></script>
+<script src="surfaces.js?v=13"></script>
+<script src="light.js?v=13"></script>
 <script src="radar.js?v=12"></script>
 <script src="navigation.js?v=10.0"></script>
 <script src="ted-ai.js?v=10.0"></script>
 <script src="ted-radio.js?v=10.0"></script>
-<script src="field-events.js?v=12"></script>
+<script src="field-events.js?v=13"></script>
 <script src="director.js?v=10.0"></script>
 <script src="general.js?v=10.0"></script>
 <script src="atmosphere.js?v=9.4"></script>
-<script src="airport.js?v=12"></script>
+<script src="airport.js?v=13"></script>
 <script src="flightbook.js?v=11"></script>
 <script src="departure.js?v=9.4"></script>
 <script src="field-radio.js?v=10.0"></script>
 <script src="radio.js?v=10.0"></script>
 <script src="soundtrack.js?v=10.0"></script>
 <script src="outlines.js?v=11"></script>
-<script src="gear.js?v=11"></script>
-<script src="pickups.js?v=11"></script>
-<script src="annex.js?v=12"></script>
+<script src="ballistics.js?v=13"></script>
+<script src="gear.js?v=13"></script>
+<script src="pickups.js?v=13"></script>
+<script src="annex.js?v=13"></script>
 <script src="operation.js?v=10.0"></script>
 <script src="operation-radio.js?v=9.4"></script>
 <script src="convoy.js?v=9.4"></script>
-<script src="airside.js?v=12"></script>
-<script src="rooms.js?v=12"></script>
+<script src="airside.js?v=13"></script>
+<script src="rooms.js?v=13"></script>
 <script src="itinerary.js?v=10.0"></script>
-<script src="mobility.js?v=9.4"></script>
-<script src="details.js?v=12"></script>
+<script src="mobility.js?v=13"></script>
+<script src="details.js?v=13"></script>
 <script src="dispatch.js?v=9.4"></script>
 <script src="production.js?v=10.0"></script>
 <script src="life.js?v=9.4"></script>
-<script src="airport-ai.js?v=12"></script>
+<script src="airport-ai.js?v=13"></script>
 <script src="sequence.js?v=9.4"></script>
 <script src="terminal-effects.js?v=9.4"></script>
 <script src="foley.js?v=11"></script>
-<script src="action.js?v=12"></script>
+<script src="action.js?v=13"></script>
 <script src="crew-radio.js?v=9.4"></script>
-<script src="setpieces.js?v=12"></script>
+<script src="setpieces.js?v=13"></script>
 <script src="squad.js?v=9.4"></script>
 <script src="team-radio.js?v=9.4"></script>
 <script src="presence.js?v=9.4"></script>
 <script src="arcade.js?v=9.4"></script>
-<script src="training.js?v=12"></script>
-<script src="feedback.js?v=9.5"></script>
-<script src="scenery94.js?v=12"></script>
-<script src="mission.js?v=12"></script>
+<script src="training.js?v=13"></script>
+<script src="feedback.js?v=13"></script>
+<script src="scenery94.js?v=13"></script>
+<script src="maneuvers.js?v=13"></script>
+<script src="fixtures.js?v=13"></script>
+<script src="mission.js?v=13"></script>
 </body></html>

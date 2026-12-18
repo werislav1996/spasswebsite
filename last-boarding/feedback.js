@@ -33,8 +33,8 @@ window.boardingFeedback=function(T){
   return {head,clip};
 };
 
-// Purely visual game HUD. The four bars show movement and recent shot pulses.
-// They do not change the camera ray, the hit marker or the sight alignment.
+// HUD and ballistics share the shot pulse. Reduced camera motion only
+// affects the animation of the four bars, never the simulated dispersion.
 window.boardingSpread=function(){
   const spacing={pistol:5,smg:7,ar:8,shotgun:15,lmg:10,sniper:12};
   let motion=0,pulse=0,previous=null;
@@ -58,5 +58,5 @@ window.boardingSpread=function(){
     const opening=idle+(motion+pulse)*(calm?.46:1);
     return Math.max(2,Math.round(Math.min(38,opening)*(1-aim*.83)));
   }
-  return {reset,shot,tick,gap};
+  return {reset,shot,tick,gap,get pulse(){return pulse;}};
 };

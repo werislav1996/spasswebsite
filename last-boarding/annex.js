@@ -138,6 +138,12 @@ window.buildFlightDeck=function({T,scene,box,round,lamp,sign,navy,cream,steel,te
   }
   box(8.84,5.34,jetZ,.38,.66,3.02,navy);
   sign('01   /   COCKPIT',8.61,5.1,jetZ,1.8,.34,'#132133','#ffcc61',side);
+  sign('KABINE   /   03',9.066,5.1,jetZ,1.8,.34,'#132133','#ffcc61',-side);
+  for(const dir of [-1,1]){
+    box(8.616,4.027,jetZ+dir*1.105,.071,2.671,.115,0x839593);
+    box(8.566,4.721,jetZ+dir*1.105,.025,.616,.068,0xffdb86,0,0,0,false);
+    for(let j=0;j<4;j++)box(8.616,3.006+.081*j,jetZ+dir*1.56,.062,.034,.483,0x132332);
+  }
   sign('BUSINESS    /    TED AIRWAYS',8.65,4.26,jetZ+1.38,.74,.25,'#063748','#ffde85',side);
   const go=sign('↑   BOARDING',8.74,4.3,jetZ,1.52,.36,'#392231','#ffbd64',side);
   const path=new T.MeshBasicMaterial({color:0xe8b741});

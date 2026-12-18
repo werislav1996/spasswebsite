@@ -10,7 +10,7 @@ window.buildLobby=function({T,scene,contacts,box,round,block,sign,picture,paper,
     box(x+.68,1.2,9.23,.73,.08,.72,steel);
     box(x+.68,1.26,9.23,.58,.055,.59,0xaab5b9);
     for(let j=0;j<3;j++)box(x+.03,1.17+j*.024,9.62,.24,.025,.26,j===2?gold:cream,0,.22*j);
-    if(i===2)sign('TED   141',x,.74,9.82,1.52,.44,'#fabe3f','#0a293b');
+    if(i===2)sign('TED   141',x,.74,9.825,1.52,.44,'#fabe3f','#0a293b');
   }
   for(let x of [-12,-9.5,-3.7]){
     for(const z of [11.8,13.1]){

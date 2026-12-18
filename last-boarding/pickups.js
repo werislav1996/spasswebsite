@@ -83,3 +83,43 @@ window.makeBoardingDrops=function({T,scene,calm,gear,floorAt,canReach,choose}){
   }
   return {take,put,update,reset,hide,snapshot,restore};
 };
+
+// Check-in keeps a small supply on two staffed counters. Both are reachable
+// from the public side and recorded in the same chapter state as the ammo.
+window.boardingSupply=function(T,scene,contacts){
+  const boxes=[],unit=new T.BoxGeometry();
+  const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+  const ink=canvas.getContext('2d');
+  ink.fillStyle='#f8c458';ink.fillRect(0,0,256,64);ink.fillStyle='#11262c';
+  ink.font='900 37px Arial';ink.textAlign='center';ink.fillText('MUNITION',128,46);
+  const label=new T.CanvasTexture(canvas);label.colorSpace=T.SRGBColorSpace;
+  for(const x of [-10.16,-2.87]){
+    const group=new T.Group();group.position.set(x,1.17,9.61);scene.add(group);group.visible=false;
+    const add=(x,y,z,w,h,d,c)=>{
+      const mesh=new T.Mesh(unit,new T.MeshLambertMaterial({color:c}));
+      mesh.position.set(x,y,z);mesh.scale.set(w,h,d);group.add(mesh);return mesh;
+    };
+    const base=add(0,.126,0,.56,.252,.35,0x254843);
+    contacts.track(base);
+    add(0,.225,0,.57,.037,.36,0x6a8471);
+    for(const side of [-1,1])add(side*.237,.135,0,.038,.245,.358,0x172327);
+    const plate=new T.Mesh(new T.PlaneGeometry(.4,.1),new T.MeshBasicMaterial({map:label}));
+    plate.position.set(0,.129,.177);group.add(plate);
+    boxes.push({group,plate});
+  }
+  function hide(){for(const b of boxes)b.group.visible=false;}
+  function update(cache,p,loadout){
+    if(!cache){hide();return;}
+    const kit=window.boardingBallistics;
+    for(let i=0;i<boxes.length;i++){
+      const {group,plate}=boxes[i],v=group.position;
+      group.visible=true;
+      const available=!(cache.used&(1<<i))||kit.empty(cache,loadout,p);
+      plate.material.color.setHex(available?0xffffff:0x677678);
+      if(!available||p.z<9.7||Math.hypot(p.x-v.x,p.z-v.z)>1.5)continue;
+      const changed=kit.collect(cache,loadout,p,i);
+      if(changed)return changed;
+    }
+  }
+  return {update,hide};
+};
