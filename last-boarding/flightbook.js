@@ -1,7 +1,7 @@
 'use strict';
 window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
   const key='ted.boarding.profile.2',dialog=$('logbook');
-  const defaults={leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
+  const defaults={leftHanded:false,showFPS:false,touchAlpha:75,cameraMotion:70,immersive:false,keepTask:false,dynamicStick:false,difficulty:1,sensitivity:100,focusSpeed:60,buttons:100,vibrate:false,music:65,fxLevel:92,dialogue:88};
   const issued=window.boardingKit?.available||[0,1];
   const data={revision:6,trial:null,trialBest:[0,0,0],combined:[],career:{wins:0,seconds:0,rescues:0,finds:0,oldTimes:[],finish:0},prefs:{},best:[0,0,0],medals:[],slots:[],won:false,run:null,unlocked:[...issued],mods:[],presets:[null,null,null],kit:[0,1],preferred:0,legacyBest:[]};
   let writable=true;

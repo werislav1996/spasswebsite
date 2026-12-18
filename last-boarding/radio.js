@@ -339,10 +339,11 @@ window.cabinRadio=function(duck){
     if(source){source.stop();source=null;}
   }
   async function say(ctx,line,gain,who='',direction=0){
+    const close=window.boardingTerminalClips?.[line];
     const field=window.boardingFieldClips?.[line];
-    const times=field||departure.get(line)||team.get(line)||crew.get(line)||ops.get(line)||extra.get(line)||clips[line];
+    const times=close||field||departure.get(line)||team.get(line)||crew.get(line)||ops.get(line)||extra.get(line)||clips[line];
     if(!ctx||!times||!gain)return;
-    const url=field?'field-radio.mp3?v=10.0':departure.has(line)?'departure.mp3?v=9.4':team.has(line)?'team.mp3?v=9.2':crew.has(line)?'crew.mp3?v=9.1':ops.has(line)?'operation.mp3?v=9.0':extra.has(line)?'dispatch.mp3?v=6.0':'radio.mp3?v=4.0';
+    const url=close?'terminal-radio.mp3?v=14':field?'field-radio.mp3?v=10.0':departure.has(line)?'departure.mp3?v=9.4':team.has(line)?'team.mp3?v=9.2':crew.has(line)?'crew.mp3?v=9.1':ops.has(line)?'operation.mp3?v=9.0':extra.has(line)?'dispatch.mp3?v=6.0':'radio.mp3?v=4.0';
     if(source&&ctx.state==='running'&&ctx.currentTime>available)finish(ctx,gain);
     cancel();const id=token;
     try{
@@ -351,7 +352,9 @@ window.cabinRadio=function(duck){
         const decoder=window.OfflineAudioContext?new OfflineAudioContext(1,1,16000):ctx;
         return decoder.decodeAudioData(b);
       }));
-      const data=await reels.get(url);
+      // A short locally cached cue can decode before the audio device has
+      // resumed. The token still cancels it on pause, skip or a new line.
+      const [data]=await Promise.all([reels.get(url),ctx.state==='suspended'?ctx.resume():null]);
       if(token!==id||ctx.state!=='running')return;
       const [start,duration]=times,vol=ctx.createGain(),speaker=ctx.createBufferSource();
       speaker.buffer=data;
@@ -366,6 +369,10 @@ window.cabinRadio=function(duck){
         const pan=ctx.createStereoPanner(),echo=ctx.createDelay(.3),tap=ctx.createGain();
         pan.pan.value=.54*direction;echo.delayTime.value=.137;tap.gain.value=.23;
         vol.connect(pan);pan.connect(ctx.destination);vol.connect(echo);echo.connect(tap);tap.connect(ctx.destination);
+      }else if(close&&ctx.createStereoPanner){
+        const pan=ctx.createStereoPanner();
+        pan.pan.value=.74*Math.max(-1,Math.min(1,direction));
+        vol.connect(pan);pan.connect(ctx.destination);
       }else vol.connect(ctx.destination);
       duck(true);source=speaker;speaker.start(Math.max(ctx.currentTime,available),start,duration);
       speaker.onended=()=>{vol.disconnect();if(source===speaker){source=null;duck(false);}};

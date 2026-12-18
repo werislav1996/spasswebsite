@@ -1,0 +1,22 @@
+/* Retain emergency cues, speech, touch targets and timed objectives. */
+body:not(.training) #hud.immersive:not(.recalled) :is(#place,#compass,#tedMark,#map,#saved),
+body:not(.training) #hud.immersive.escort-only:not(.recalled) #timer,
+body:not(.training) #hud.immersive:not(.check-rounds):not(.carry) #ammo,
+body:not(.training) #hud.immersive:not(.guided) :is(#objective,#marker) {
+  display: none !important;
+}
+body:not(.training) #hud.immersive:not(.aim) #reticle i {
+  opacity: .56;
+  width: calc(var(--bar) * .72);
+}
+body:not(.training) #hud.immersive #reticle:not([hidden]) { filter: drop-shadow(0 0 1px #16242c); }
+body:not(.training) #hud.immersive:not(.recalled) #ammo .weapon-line,
+body:not(.training) #hud.immersive:not(.recalled) #reserve { display: none; }
+body:not(.training) #hud.immersive:not(.recalled) #stamp {
+  font-size: clamp(10px, 1.6vmin, 14px);
+  letter-spacing: .085em;
+}
+#immersiveHint { margin-top: .15rem; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) {
+  #hud.immersive :is(#ammo,#timer,#marker,#stamp) { animation:none !important; transition:none !important; }
+}

@@ -108,7 +108,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
   const badge=new T.Sprite(new T.SpriteMaterial({map:badgeTex,depthWrite:false}));
   badge.position.set(0,2.028,0);badge.scale.set(1.13,.2,1);root.add(badge);
   const inverse=new T.Matrix4();
-  let flinch=0,recover=0;
+  let flinch=0,recover=0,lastLook=-1,turn=0,glance=0;
   function place(x,y,z,yaw,t,walk,wave,talk,scan=false,look=0,listen=0,a={}){
     root.visible=foot.visible=true;root.position.set(x,y,z);root.rotation.y=yaw;
     foot.position.set(x,y+.037,z);
@@ -137,7 +137,7 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     paws[1].rotation.z=wave*.45;
     paws[0].rotation.x=0;
     body.rotation.z=.038*stride;
-    body.rotation.y=.078*stride;
+    body.rotation.y=.078*stride+turn;
     head.rotation.x=.036*Math.sin(tick*4)+(talk?.048*Math.sin(tick*15):0);
     tail.rotation.z=.27*Math.sin(tick*2.25)-.12;
     arms[0].rotation.z=-.14;arms[0].rotation.x=stride*.55;
@@ -170,6 +170,16 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     if(a.state==='SALUTE'){arms[1].rotation.z=2.9;arms[1].rotation.x=-.44;paws[1].rotation.z=1.15;}
     tail.rotation.y=.41*Math.sin(tick*3.1)+.16*stride;
     arms[1].rotation.x-=1.29*point;
+    if(a.guide){
+      // A lowered palm asks Mia to duck. The other paw sweeps her towards
+      // the sheltered side of the desks, without dragging her world position.
+      const sweep=calm?.5:.5+.5*Math.sin(5*t);
+      arms[0].rotation.x-=1.19*a.guide;
+      arms[1].rotation.x-=(1.54-.32*sweep)*a.guide;
+      arms[1].rotation.z+=(.18+.88*sweep)*a.guide;
+      paws[0].rotation.x-=.52*a.guide;
+      paws[1].rotation.z+=.62*a.guide;
+    }
     if(a.state==='CELEBRATE'&&!hasKitten)arms[0].rotation.z=-2.52+.28*Math.sin(tick*6);
     if(a.state==='DRIVE'){arms[0].rotation.x=-1.1;arms[1].rotation.x=-1.1;}
     if(a.task==='SHOCK'){head.rotation.z+=.3;arms[1].rotation.z+=.8;}
@@ -191,10 +201,28 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
       groups[i].instanceMatrix.needsUpdate=true;
     });
   }
-  function hide(){root.visible=foot.visible=hasKitten=false;}
+  function hide(){root.visible=foot.visible=hasKitten=false;lastLook=-1;turn=glance=0;}
   // Rendering is a pure consumer of the world pose, including timeline poses.
-  function update(a,time,s={},talking=false,reaction={}){
+  function update(a,time,s={},talking=false,reaction={},player=null){
     flinch=reaction.flinch||0;recover=reaction.recover||0;
+    // Meet Martin's gaze during nearby dialogue. Navigation, combat attention,
+    // film poses and the driver's heading remain owned by their simulations.
+    if(a.film||time<lastLook||time-lastLook>.4)turn=glance=0;
+    const blend=calm?1:1-Math.exp(-Math.max(0,time-lastLook)*9);
+    lastLook=time;
+    let shoulders=0,eyes=0;
+    if(player&&talking&&!a.film&&!(time<s.laraUntil)&&a.state!=='ENGAGE'&&
+       a.state!=='DRIVE'&&a.state!=='INTERACT'&&a.state!=='TAKE_COVER'&&a.state!=='GUIDE'&&a.state!=='ALERT'){
+      const dx=player.x-a.x,dz=player.z-a.z,distance=dx*dx+dz*dz;
+      if(distance>.06&&distance<81){
+        const target=Math.atan2(dx,dz)-a.yaw;
+        const bearing=Math.atan2(Math.sin(target),Math.cos(target));
+        const limit=(a.walk||0)>.3?.14:.63;
+        shoulders=Math.max(-limit,Math.min(limit,bearing*.43));
+        eyes=Math.max(-.85,Math.min(.85,bearing-shoulders))-(a.head||0);
+      }
+    }
+    turn+=(shoulders-turn)*blend;glance+=(eyes-glance)*blend;
     if(s.rescued&&!hasKitten)rescueAt=time-.18;
     hasKitten=!!s.rescued;card=a.task==='SCAN'&&a.state==='INTERACT';
     badge.visible=a.state!=='CINEMATIC'&&a.state!=='DRIVE'&&!a.film&&!a.close;
@@ -202,10 +230,10 @@ window.createGeneralTed=function({T,scene,shadow,paper,calm}){
     const wave=signal||a.wave||(a.state==='LOOK_BACK'||a.state==='CELEBRATE'?.88:
       a.state==='WAIT'&&a.stationary>3?.42+.35*Math.sin(time*3):0);
     place(a.x,a.y,a.z,a.yaw,time,a.walk||0,wave,talking,
-      a.state==='INTERACT'||a.state==='DRIVE'||a.scan,a.head||0,time<s.laraUntil?1:0,a);
+      a.state==='INTERACT'||a.state==='DRIVE'||a.scan,(a.head||0)+glance,time<s.laraUntil?1:0,a);
   }
   function portrait(t){
-    flinch=recover=0;hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
+    flinch=recover=turn=glance=0;lastLook=-1;hasKitten=card=false;badge.visible=false;place(-6.89,0,-39.7,Math.PI+.045*Math.sin(t*.64),t,0,calm?0:Math.max(0,Math.sin(t*.67)-.67)*3,false);
   }
   return {update,hide,portrait,uniform,position:root.position,get visible(){return root.visible;}};
 };

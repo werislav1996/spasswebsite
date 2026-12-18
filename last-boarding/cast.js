@@ -191,7 +191,21 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts)
     shape(head,sphere,0,.723,.048,.319,.394,.288,skin);
     const face=new T.Mesh(faceShape,faceMaterial);
     face.position.set(0,.745-.541,.205);
-    joints[head].add(face);
+    // The unarmed baggage handler stands next to Diana at the trolley.
+    // Give him his own face and safety glasses, without changing any hit zones.
+    const porter=cameo&&role==='ground';
+    if(porter){
+      shape(head,sphere,0,.626,.054,.307,.226,.303,0x5b3a2c);
+      for(const side of [-1,1]){
+        shape(head,box,side*.084,.758,.186,.154,.086,.047,0x152933,0,side*.23);
+        shape(head,box,side*.084,.763,.211,.132,.062,.014,0x34637a,0,side*.23);
+        shape(head,box,side*.084,.78,.219,.102,.009,.004,0xc2ebf0,0,side*.23);
+        shape(head,box,side*.163,.763,.091,.018,.033,.179,0x162b38);
+      }
+      shape(head,box,0,.767,.194,.06,.024,.04,dark);
+      shape(head,sphere,0,.706,.183,.079,.073,.087,skin);
+      shape(head,box,0,.642,.205,.081,.012,.009,0x301d1c);
+    }else joints[head].add(face);
     if(spy){
       for(const side of [-1,1]){
         shape(head,sphere,side*.064,.764,.213,.137,.066,.035,0x202931);
@@ -254,7 +268,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts)
       shape(head,box,.131,.649,.162,.085,.032,.027,boots);
     }
     const lids=[];
-    if(!spy)for(const [x,y] of eyes){
+    if(!spy&&!porter)for(const [x,y] of eyes){
       const originY=.745+y+.014,z=.211-2.18*x*x;
       const lid=joint(head,x,originY,z);
       shape(lid,sphere,x,originY-.015,z,.072,.038,.012,lara?0xba816c:0xb17d65,0,4*x);
