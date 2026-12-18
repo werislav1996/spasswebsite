@@ -10,7 +10,7 @@ R.archive=(found,opts)=>{
   const key=new T.DirectionalLight('#ffe3bd',2.22);key.position.set(-3,5,2);
   const rim=new T.DirectionalLight('#99ccff',2.35);rim.position.set(1,3,-2);
   scene.add(key,rim,new T.HemisphereLight('#d2e6ff','#8a7565',1.75));
-  let renderer,item,level=0,exhibit,yaw=1.34,pitch=.12,drag,dirty=true;
+  let display,item,level=0,exhibit,yaw=1.34,pitch=.12,drag,dirty=true;
   const stages=R.stages.map((name,i)=>{
     const b=document.createElement('button');b.textContent=name;
     b.style.setProperty('--tier',R.tierColors[i]);
@@ -69,15 +69,16 @@ R.archive=(found,opts)=>{
     }
   };
   function show(){
-    if(!renderer){
-      renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true});
-      renderer.setPixelRatio(Math.min(2,devicePixelRatio));populate();
+    if(!display){
+      display=R.createDisplay(canvas,{antialias:true,alpha:true});
+      display.renderer.setPixelRatio(Math.min(2,devicePixelRatio));populate();
     }else update();
   }
   function render(t){
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    if(!renderer||!w||!h)return;
-    if(w!==renderer.domElement.width/renderer.getPixelRatio()||h!==renderer.domElement.height/renderer.getPixelRatio()){
+    if(!display||!w||!h)return;
+    const {renderer}=display,ratio=renderer.getPixelRatio();
+    if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio)){
       renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();dirty=true;
     }
     if(!dirty&&(opts.reduce||level<2))return;
@@ -85,7 +86,7 @@ R.archive=(found,opts)=>{
     if(exhibit!==next){exhibit?.removeFromParent();scene.add(next);exhibit=next}
     const radius=Math.max(item.classic?2.46:2.72,3.91/camera.aspect);
     camera.position.set(radius*Math.sin(yaw)*Math.cos(pitch),radius*Math.sin(pitch),radius*Math.cos(yaw)*Math.cos(pitch));
-    camera.lookAt(0,0,0);renderer.render(scene,camera);dirty=false;
+    camera.lookAt(0,0,0);renderer.render(scene,camera);display.present();dirty=false;
   }
   return {show,render};
 };

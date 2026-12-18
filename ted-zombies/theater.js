@@ -3346,9 +3346,28 @@ class PelletFan{
     if(!count)this.paths.length=0;
   }
 }
+// On Windows WebKit the compositor can drop a visible WebGL canvas after
+// resizing its drawing buffer, even though the GPU still renders the frame.
+// Keep the WebGL context off the page there and present only complete frames.
+R.createDisplay=(canvas,options)=>{
+  const windowsWebKit=navigator.platform.startsWith('Win')&&navigator.vendor==='Apple Computer, Inc.';
+  const output=windowsWebKit?canvas.getContext('2d',{alpha:options.alpha}):null;
+  const surface=output?document.createElement('canvas'):canvas;
+  const renderer=new T.WebGLRenderer({...options,canvas:surface});
+  function present(){
+    if(!output)return;
+    if(canvas.width!==surface.width)canvas.width=surface.width;
+    if(canvas.height!==surface.height)canvas.height=surface.height;
+    // Replace the previous frame, including the transparent area around a prop.
+    output.globalCompositeOperation='copy';
+    output.drawImage(surface,0,0);
+  }
+  return {renderer,present};
+};
 class Theater{
   constructor(canvas){
-    const ren=this.renderer=new T.WebGLRenderer({canvas,antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'});
+    this.display=R.createDisplay(canvas,{antialias:!matchMedia('(pointer:coarse)').matches,alpha:false,powerPreference:'high-performance'});
+    const ren=this.renderer=this.display.renderer;
     this.scene=new T.Scene();this.camera=new T.PerspectiveCamera(70,1,.035,92);
     const cam=this.camera;cam.rotation.order='YXZ';this.scene.add(cam);
     const scene=this.scene;scene.background=new T.Color('#142636');scene.fog=new T.FogExp2('#182734',.054);
@@ -3825,6 +3844,7 @@ class Theater{
     this.renderer.autoClear=false;this.renderer.clearDepth();
     if(down<.9&&curtain<.25)this.renderer.render(this.hands,this.handCam);
     this.renderer.autoClear=true;
+    this.display.present();
     this.average=(this.average||.016)*.96+dt*.04;
   }
 }

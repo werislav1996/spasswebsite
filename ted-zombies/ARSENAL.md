@@ -64,7 +64,7 @@ Die erste Ziehung hat unverändert 16 % Chance auf eine der vier Wunderwaffen. O
 
 ## Darstellung, Zeit und Ton
 
-Die visuelle Orientierung ist das Gewicht und die schnelle Reaktion klassischer Ego-Shooter von 2009. Alle Modelle sind eigene stilisierte Spielrequisiten. In [Last Boarding](../last-boarding/view.js) gibt es bereits 15 andere Entwürfe. `createParts`, `design` und `rig` verwenden einen eigenen Griffursprung, `window.boardingGear`, Zubehör und den Flughafen-Materialaufbau. Rex übernimmt die Techniken für gefaste Gehäuse, erhabene Pfotenprägung, zusammengefasste starre Teile und getrennte Bewegungsgruppen. Die Modelle selbst wurden für Rex konstruiert. Es gibt keine gemeinsame Laufzeit, importierten Flughafenwerte, kopierten Fremdassets oder Änderungen an anderen Spielen.
+Die visuelle Orientierung ist das Gewicht und die schnelle Reaktion klassischer Ego-Shooter von 2009. Alle Modelle sind eigene stilisierte Spielrequisiten. Der Vergleich mit [Last Boarding](../last-boarding/view.js) bezog sich auf die 15 Entwürfe im damaligen Ausgangsstand `eae0a05`. `createParts`, `design` und `rig` verwenden einen eigenen Griffursprung, `window.boardingGear`, Zubehör und den Flughafen-Materialaufbau. Rex übernimmt die Techniken für gefaste Gehäuse, erhabene Pfotenprägung, zusammengefasste starre Teile und getrennte Bewegungsgruppen. Die Modelle selbst wurden für Rex konstruiert. Es gibt keine gemeinsame Laufzeit, importierten Flughafenwerte, kopierten Fremdassets oder Änderungen an anderen Spielen.
 
 * Stahl, Brünierung, Holz, Gummi, lackierte Gehäuse, Glas und Leuchtteile verwenden unterschiedliche Materialien. Im separaten Handbild beleuchten Hauptlicht, Himmelslicht und kühles Kantenlicht die Waffen. Magazin, Schlitten, Vorderschaft, Stütze und optische Teile haben je nach Bauform eigene Positionen.
 * Ausrüsten, Platzwechsel, Aufnehmen, Entnahme aus der Kiste und Rückgabe bewegen das Modell unterschiedlich. Atem, Schritt, Sprint, Zielen und Rückstoss folgen den Spielzuständen. Der linke Handschuh folgt dem Magazin, dem oberen P90-Fach, den Ladebewegungen der Flinten oder dem Verschluss. Leere Pistolen bleiben offen. Bei einer Unterbrechung durch Wechsel klingt die Bewegung am nächsten Griff aus.
@@ -75,33 +75,43 @@ Die visuelle Orientierung ist das Gewicht und die schnelle Reaktion klassischer 
 
 ## Browser und Bildzeiten
 
-Die vollständige Browserprüfung und der Dauerlauf verwendeten den Spielcode aus `8dccf9f` unter Windows mit Playwright 1.63.0 und getrennten Browserprofilen. Die drei Läufe riefen die statische Seite per HTTP auf diesem PC auf. Die Prüfung läuft mit 1’280 × 720, zwei emulierten Touch-Formaten von 390 × 844 und 844 × 390 sowie 960 × 540 unter Last.
+Die Browserprüfung wurde nach der Korrektur der WebKit-Ausgabe mit `theater.js` und `archive.js` in Version `rex260` unter Windows mit Playwright 1.63.0 und getrennten Browserprofilen wiederholt. Die drei Läufe riefen die statische Seite per HTTP auf diesem PC auf. Die Prüfung läuft mit 1’280 × 720, zwei emulierten Touch-Formaten von 390 × 844 und 844 × 390 sowie 960 × 540 unter Last.
 
 | Browser mit Messdaten | Modelle und Stufen | Bedienung und Speicherung | Sichtbare Ausgabe |
 |---|---|---|---|
 | [Chrome 159.0.8154.108](abnahme/browser.json) | 192/192 bestanden | Bestanden | 24/24 Bildprüfungen bestanden |
 | [Firefox 155.0](abnahme/browser-firefox.json) | 192/192 bestanden | Bestanden | 24/24 Bildprüfungen bestanden |
-| [WebKit 26.6](abnahme/browser-webkit.json) | 192/192 bestanden | Bestanden | Fehlgeschlagen, bei 11 von 24 Aufnahmen fehlte die 3D-Ebene oder ihr Kontrast war zu gering |
+| [WebKit 26.6](abnahme/browser-webkit.json) | 192/192 bestanden | Bestanden | 24/24 Bildprüfungen bestanden |
 
 **Modelle und Bedienung.** Alle 192 Varianten lieferten sichtbare Geometrie, endliche Transformationen und vier unterschiedliche Bilder pro Modell. Die 48 Bilder in Serie unterschieden sich auch ohne Beschriftung. Im Sichtvergleich bleiben kompakte Pistolen sowie verwandte Sturmgewehre in kleinen Umrissen am ähnlichsten. Das ist kein Erkennungstest mit Versuchspersonen.
 
 Die Läufe prüften Wandkauf, Kiste mit Tausch, Presse, Nachladeabbruch, Zielen, Touch-Schuss, Pause, Fortsetzung, gespeicherte Entdeckungen und eine ältere Bestenliste. Die HTTP-Läufe meldeten keine Konsolen-, Seiten- oder Ladefehler. Die fünf zusätzlichen Aufnahmen mit der normalen Spielschleife umfassen das Lexikon in beiden Formaten und einen Schuss im Querformat, nach dem Wechsel ins Hochformat und nach dem Zurückdrehen. Vor jedem Bild wartet der Test auf die neue Fenstergrösse und mehrere Browserbilder.
 
-**[Offener WebKit-Befund](abnahme/webkit-befund.jpg).** Der Test zählt starke Helligkeitswechsel im mittleren Bildausschnitt. Unter 650 prüft er die Zeichenfläche nochmals separat. In WebKit enthielten die betroffenen Zeichenflächen weiterhin Bilddaten. Auf einzelnen Aufnahmen fehlten dennoch Waffe oder Spielwelt, etwa nach dem Formatwechsel. Eine unabhängige Kontrollseite ohne Three.js und Spielcode zeichnete eine rote WebGL-Fläche auf blauem Hintergrund. Vor dem Drehen waren die Aufnahme und der ausgelesene Pixel rot. Danach blieb der Pixel rot, während die Aufnahme blau war. Das trat auch mit erhaltenem Zeichenpuffer auf. Der Test schreibt beide Ergebnisse in `resizeControl` und endet bei auffälligen Aufnahmen mit einem Fehler. Die Ursache innerhalb der Windows-WebKit-Ausgabe bleibt offen. Eine Aussage über Safari oder ein iPhone ist damit nicht möglich. Beim direkten Öffnen über `file://` blockierte WebKit ausserdem lokale Bilder wegen der Herkunftsprüfung. Über HTTP wurden sie geladen.
+### WebKit unter Windows
+
+**Vorher.** Bei 11 von 24 Aufnahmen fehlte die 3D-Ebene oder der Kontrast war zu gering. Eine unabhängige Kontrollseite zeigte den gleichen Ausfall bei einer Änderung der WebGL-Puffergrösse. Der ausgelesene Pixel war rot, die Aufnahme zeigte den blauen Hintergrund. Blieb die Puffergrösse konstant, funktionierte der Wechsel. Ein erhaltener Zeichenpuffer allein half nicht.
+
+**Korrektur im Spiel.** `R.createDisplay` trennt unter Windows-WebKit die WebGL-Zeichenfläche von der sichtbaren Ausgabe. Die bestehende Three.js-Szene bleibt aktiv. `present()` überträgt das fertige Bild einmal nach Welt und Händen oder nach einer Änderung der Lexikonansicht. Der Modus `copy` ersetzt auch transparente Bereiche, damit beim Drehen keine Reste der vorigen Silhouette stehen bleiben. Die sichtbare Zeichenfläche behält ihre Touch-, Maus- und Tastaturereignisse. Chrome und Firefox zeichnen weiterhin direkt. Das Lexikon vergleicht ganzzahlige Puffergrössen, damit ein gebrochener Pixelfaktor keine laufenden Grössenänderungen auslöst.
+
+**Wiederholung bestanden.** Alle 24 WebKit-Aufnahmen einschliesslich der elf zuvor auffälligen Bilder bestanden dieselbe Kontrastprüfung. Der Grenzwert von 650 Helligkeitswechseln im Bildausschnitt blieb unverändert. Der ergänzende [Farbtest](tests/arsenal.display.py) prüfte in drei Browsern je fünf Bilder mit transparenter und undurchsichtiger Ausgabe. Er wechselt Puffergrösse, Ausrichtung und Farbflächen und liest die sichtbare Aufnahme aus. Alle 30 Bilder lagen innerhalb von zwei RGB-Stufen pro Kanal. Der Test prüft auch, dass Chrome und Firefox weiterhin direkt rendern.
+
+[Lexikon vor der Korrektur](abnahme/webkit-befund.jpg) · [Lexikon nach der Korrektur](abnahme/webkit-lexikon.jpg) · [Nach dem Zurückdrehen](abnahme/webkit-quer.jpg) · [16 Gegner unter Last](abnahme/webkit-last.jpg)
+
+Der zusätzliche Kopiervorgang kostet auf dem betroffenen System Rechenzeit. Die Kurztests isolieren diesen Anteil nicht. Die Korrektur gilt für die Spielausgabe. Der Fehler der unabhängigen WebKit-Kontrollseite kann weiterhin auftreten. Beim direkten Öffnen über `file://` blockierte WebKit ausserdem lokale Bilder wegen der Herkunftsprüfung. Über HTTP wurden sie geladen.
 
 ### Kurze Lastszene
 
 | Premiere bei 960 × 540 | Schüsse | Chrome Median / P95 | Firefox Median / P95 | WebKit Median / P95 |
 |---|---:|---:|---:|---:|
-| MG4 | 32 | 17,0 / 25,5 ms | 32 / 50 ms | 70 / 84 ms |
-| Neonfalter | 32 | 16,7 / 22,7 ms | 34 / 48 ms | 63 / 78 ms |
-| Frostlicht | 18 | 16,7 / 17,0 ms | 31 / 43 ms | 77 / 175 ms |
+| MG4 | 32 | 20,7 / 24,9 ms | 39,0 / 56,0 ms | 112,0 / 185,0 ms |
+| Neonfalter | 32 | 22,2 / 34,5 ms | 43,0 / 68,0 ms | 93,0 / 168,0 ms |
+| Frostlicht | 18 | 18,9 / 21,8 ms | 34,0 / 87,0 ms | 81,0 / 129,0 ms |
 
 Je Modell 42 Bilder mit 16 verstärkten Gegnern vor der Kamera, davon sechs zum Aufwärmen und 36 gemessen. Ein Aufruf simuliert 60 ms Spielzeit in Teilschritten und wartet auf den nächsten Browserframe. Gemessen wird die reale Zeit dieses Ablaufs inklusive Wartezeit. Im Hintergrund liefen bei einem Teil der Kurztests weitere Prüfungen. Die Werte sind Momentaufnahmen. WebKit meldet auf dem Windows-PC die Rendererbezeichnung «Apple GPU». Daraus lässt sich keine Apple-Hardware ableiten.
 
 ### Sechs Minuten Dauerfeuer in Chrome
 
-**Bestanden.** Auf der Radeon 740M liefen bei 960 × 540 insgesamt 21’076 Spielbilder mit 3’017 Schüssen und 56 Nachladevorgängen. Die Spiel- und Audiouhren liefen in jedem Abschnitt weiter. Der WebGL-Kontext blieb erhalten, Pause und Fortsetzung funktionierten anschliessend. Fünf Bildabstände lagen über 50 ms. Der längste betrug 200,2 ms im ersten MG4-Abschnitt. [Alle sechs Messabschnitte](abnahme/dauerlast-chrome.json)
+**Bestanden im früheren Stand `8dccf9f`.** Auf der Radeon 740M liefen bei 960 × 540 insgesamt 21’076 Spielbilder mit 3’017 Schüssen und 56 Nachladevorgängen. Die Spiel- und Audiouhren liefen in jedem Abschnitt weiter. Der WebGL-Kontext blieb erhalten, Pause und Fortsetzung funktionierten anschliessend. Fünf Bildabstände lagen über 50 ms. Der längste betrug 200,2 ms im ersten MG4-Abschnitt. [Alle sechs Messabschnitte](abnahme/dauerlast-chrome.json)
 
 | Durchgang | Premiere | Schüsse | Nachladen | Bilder/s | P95 in ms | Maximum in ms | Max. Effekte |
 |---:|---|---:|---:|---:|---:|---:|---:|
@@ -122,7 +132,7 @@ Nach jeweils 1,8 Sekunden ohne Feuer war `world.fx` leer. Ab Ende des ersten Dur
 
 **Wiederholung bestanden.** Bei 800 × 288 lagen alle vier Stufen im sichtbaren Bereich. Der Abstand zwischen Feuertaste und Magazin betrug 17,2 CSS-Pixel. Die Prüfung umfasste Start, Zielen, Feuern, vollständiges Nachladen, Wechsel auf 392 × 720, erneutes Feuern, Pause und Fortsetzung. Der Zähler erfasste zwei Schüsse, das Magazin enthielt danach 15 Patronen. Der erste Start hatte das Zeitlimit überschritten. Der Wiederholungslauf mit reduzierter Emulatorauflösung von 720 × 1’560, ruhiger Kamera, stummem Ton und verzögertem Gegnereintritt prüft die Bedienung. Der Emulator war zeitweise stark ausgelastet. Die Messwerte des Desktop-Dauerlaufs sind nicht auf ihn übertragbar.
 
-**Layouttest bestanden.** Nach der Korrektur prüfte `arsenal.compact.py` bei 800 × 288, 568 × 320, 740 × 340 und 844 × 390 in Chrome, Firefox und WebKit die Erreichbarkeit aller Stufen, die Trennung der Tasten und des Magazins und einen Schuss pro Format. Diese zwölf Prüfungen betreffen die Positionen und Eingaben. Die separate Bildprüfung in WebKit bleibt offen.
+**Layouttest bestanden.** Nach der Korrektur prüfte `arsenal.compact.py` bei 800 × 288, 568 × 320, 740 × 340 und 844 × 390 in Chrome, Firefox und WebKit die Erreichbarkeit aller Stufen, die Trennung der Tasten und des Magazins und einen Schuss pro Format. Diese zwölf Prüfungen betreffen die Positionen und Eingaben. Die separate WebKit-Bildprüfung ist oben dokumentiert.
 
 **Nicht geprüft.** Es war kein physisches Smartphone verfügbar. Tests auf iOS, thermische Langzeitmessungen und ein Hörvergleich über verschiedene Lautsprecher stehen aus.
 
@@ -149,6 +159,7 @@ $env:REX_BROWSER = 'chrome'
 python -B ted-zombies/tests/arsenal.browser.py
 python -B ted-zombies/tests/arsenal.soak.py
 python -B ted-zombies/tests/arsenal.compact.py
+python -B ted-zombies/tests/arsenal.display.py
 $env:REX_BROWSER = 'firefox'
 python -B ted-zombies/tests/arsenal.browser.py
 $env:REX_BROWSER = 'webkit'
@@ -163,13 +174,14 @@ Vor dem Umbau bestanden 87 Node-Tests. Jetzt bestehen **94 von 94**. Die bestehe
 | [arsenal.js](arsenal.js) | `register`, `reel`, `gear`, `families`, `capacities`, `starter`, `displayName`, `upgradePrices` ersetzen die positionsabhängige Kopplung von `boxModels`, `wallModels`, `reloadPhase` und `upgradeEffects` |
 | [game.js](game.js) | `inventory`, `this.slots`, `describe`, `boxPool`, `draw`, `closeBox`, `change`, `fill`, `fire(assist=false)`, `reelEffect`, `chainEffect`, `this.pack`, `loadBeat` |
 | [armory.js](armory.js) | `patterns`, `build`, `side`, `feed`, `sight` |
-| [theater.js](theater.js) | `chalkDrawing`, `wallDrawing`, `customTrim`, `filmPress`, `boxMagic`, `propModel`, `finishStage`, `view.preview`, `R.collection` |
+| [theater.js](theater.js) | `R.createDisplay`, `present`, `chalkDrawing`, `wallDrawing`, `customTrim`, `filmPress`, `boxMagic`, `propModel`, `finishStage`, `view.preview`, `R.collection` |
 | [audio.js](audio.js) | `reelAudio`, `voices`, `space`, `blast`, `pressSound`, `offerReady`, `loadBeat` |
 | [index.html](index.html), [cinema.css](cinema.css) | `#archive`, `#turn`, `#grade`, `#outline`, `#loadingBar`, `#slotinfo` und Skriptreihenfolge |
 | [archive.js](archive.js), [main.js](main.js) | `R.archive`, `populate`, `update`, `render`, `found`, `panel`, `hud`, `events` |
 | [Bestehende Tests](../tests/ted-zombies.test.cjs) | `48 different models`, `36 box models`, `All models use the same cadence` und längere Testuhren für die grössere Matrix |
 | [Neue Tests](tests/arsenal.test.cjs) | `Stable IDs`, `each legal perk set`, `offer`, `Premiere abilities`, `Foley` |
 | [Wellentest](tests/balance.cjs), [Browserprüfung](tests/arsenal.browser.py) | `simulate`, `effectiveDps`, `selectProp`, `rexFrame`, `maxFx`, `capture`, `resize`, `webgl_control` |
+| [Sichtbare Bildausgabe](tests/arsenal.display.py) | `paintSample`, `sizes`, `expected` |
 | [Kleine Querformate](tests/arsenal.compact.py), [Darstellung](cinema.css) | `sizes`, `gap`, `max-height:365px`, `#touch #fire`, `#archiveGrid` |
 | [Testbrowser](tests/rex_browser.py), [Dauerlauf](tests/arsenal.soak.py), [Messung](tests/arsenal.soak.js) | `game_url`, `monitor`, `secondsPerBlock`, `gameFrames`, `restFx` |
 | [Spielverzeichnis](../GAME_REFERENCES.md), [Asset-Übersicht](../ASSET_GUIDE.md) | `spiel-ted-zombies`, `Requisitenwerkstatt` |
