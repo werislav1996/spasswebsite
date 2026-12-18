@@ -1,5 +1,7 @@
 // Workshop coordinates are millimetres, with positive station numbers down the
 // barrel (-Z). Only the inner assembly uses that scale. Public poses are metres.
+import { bearings } from './mount-frame.js';
+import { mounts } from './campaign.js';
 const T = window.THREE;
 const PI = Math.PI,
   sides = [-1, 1];
@@ -70,14 +72,23 @@ function finish(type) {
             '#include <color_fragment>',
             `#include <color_fragment>
         vec3 p=workshop;
-        float oakMask=smoothstep(.04,.135,diffuseColor.r-diffuseColor.g);
+        float oakMask=smoothstep(.032,.092,diffuseColor.r-diffuseColor.g)
+          * (1.0-smoothstep(.38,.61,diffuseColor.r));
+        float brassMask=smoothstep(.25,.52,diffuseColor.r) * (1.-smoothstep(.22,.35,diffuseColor.b));
         float band=sin(.74*p.y+.53*p.x+2.*sin(.023*p.z+.049*p.y)+.2*sin(p.z*.074));
         vec3 bits=fract(p*.047);
         bits+=dot(bits,bits.yzx+19.19);
         float pits=fract((bits.x+bits.y)*bits.z);
         float grazes=sin(2.17*p.x+.5*p.y+.28*p.z+sin(p.z*.17));
         float scuff=(1.-oakMask)*smoothstep(.975,1.,grazes)*smoothstep(.25,.83,pits);
-        diffuseColor.rgb*=.895+.21*pits+oakMask*(.15*band+.065*sin(8.*band))+.21*scuff;`
+        float detail=1.-smoothstep(1.,8.,length(fwidth(p)));
+        float knots=sin(.23*p.y+.18*p.x+1.6*sin(.017*p.z)+sin(.02*(p.y+p.z)));
+        float grain=(.14*band+.069*sin(8.*band))*detail+.16*knots;
+        float oil=sin(.029*p.z+.093*p.y+.038*p.x+knots)*.048;
+        float grate=smoothstep(.63,.97,sin(.44*p.y+.41*p.z)*sin(.44*p.y-.41*p.z));
+        float checkered=smoothstep(35.,82.,-p.y)*oakMask*grate*detail;
+        diffuseColor.rgb*=1.+(.21*pits-.105)*detail+oakMask*grain+.32*scuff*detail+oil-.28*checkered;
+        diffuseColor.rgb+=vec3(.012,.018,.024)*(1.-oakMask)*(1.-brassMask)*smoothstep(.9,.99,pits)*detail;`
           )
           .replace(
             '#include <opaque_fragment>',
@@ -86,6 +97,7 @@ function finish(type) {
         vec3 rim=reflect(-normalize(vViewPosition),normal);
         float gleam=pow(max(0.,dot(rim,normalize(vec3(-.54,.77,.23)))),6.);
         outgoingLight+=(vec3(.12,.135,.16)*glint+vec3(.085,.093,.10)*gleam)*(1.-.76*oakMask);
+        outgoingLight+=vec3(.25,.17,.05)*brassMask*gleam;
         #include <opaque_fragment>`
           );
     };
@@ -1035,6 +1047,7 @@ function handGeometry(side, under, stock) {
       b.oval(-34, 42, -17, 5, 4, 8, nail);
     } else {
       b.join(side * 23, 13, -37, -side * 4, 26, -36, 15, skin, 14);
+      b.oval(-side * 4, 26, -36, 13.5, 13.5, 13.5, skin);
       b.join(-side * 4, 26, -36, -side * 23, 30, -9, 13, lit, 11);
       b.oval(-side * 23, 30, -8, 11, 10, 12, lit);
       b.oval(-side * 27, 36, -9, 6, 4, 8, nail);
@@ -1169,7 +1182,7 @@ function mechanisms(p, m, t, kick, fire, ammo, heat) {
     );
     pack.rotation.z = 0.67 * (1 - ramp(t, 0.18, 0.49));
     const open = clip
-      ? Math.max(kick, pulse(t, 0.01, 0.16, 0.67, 0.76))
+      ? Math.max(kick, ammo === 0 ? 1 - ramp(t, .68, .77) : pulse(t, 0.01, 0.16, 0.67, 0.76))
       : Math.max(pulse(t, 0.09, 0.26, 0.7, 0.88), kick);
     bolt.position.z = (clip ? 91 : 112) * open;
     bolt.rotation.z = clip ? 0 : 0.81 * Math.max(kick, pulse(t, 0.04, 0.14, 0.87, 0.95));
@@ -1191,18 +1204,18 @@ function contacts(p) {
   const { id, grip: g, support: s, pistol, spade, belt, rocket } = p;
   if (spade)
     return [
-      [119, -51, -53],
-      [-119, -51, -53],
+      [145, -48, -53],
+      [-145, -48, -53],
     ];
   if (id === 'm1919')
     return [
       [-1, -91, -41],
-      [-37, -43, -161],
+      [-28, -53, -161],
     ];
   if (id === 'flak')
     return [
-      [70, -47, -12],
-      [-245, 5, -16],
+      [81, -51, -17],
+      [-257, 16, -21],
     ];
   if (pistol)
     return [
@@ -1226,7 +1239,7 @@ function contacts(p) {
   ];
 }
 
-function animateHands(p, arms, parts, t, reach, translation, inverse, rest) {
+function animateHands(p, arms, parts, t, reach, translation, inverse, rest, grip = 1) {
   const { feed, id, mag: M, rocket, belt } = p;
   const [right, left] = arms;
   const r = right.hand,
@@ -1268,6 +1281,13 @@ function animateHands(p, arms, parts, t, reach, translation, inverse, rest) {
       p.pistol ? -33 : -M + 68 + parts.bolt.position.z
     );
     (id === 'mp40' || id === 'g43' ? l : r).position.lerp(reach, rack);
+  }
+  if (grip < 1) {
+    for (const [i, hand] of [r, l].entries()) {
+      hand.position.y -= (1-grip)*310;
+      hand.position.z += (1-grip)*180;
+      hand.position.x += (i ? -1 : 1)*(1-grip)*137;
+    }
   }
   right.adjust(inverse, translation);
   left.adjust(inverse, translation);
@@ -1319,7 +1339,7 @@ function restingGeometry(parts) {
  * The view model is parented to a 60° camera. Without hands the caller owns
  * the complete world transform. muzzle provides the position for smoke.
  */
-export function weaponModel(id, hands = true) {
+export function weaponModel(id, hands = true, carriage = null) {
   if (!Object.hasOwn(profiles, id)) throw new Error('Unknown weapon model: ' + id);
   const p = describe(id);
   const root = new T.Group(),
@@ -1329,7 +1349,8 @@ export function weaponModel(id, hands = true) {
   root.add(scaled);
   scaled.scale.setScalar(0.001);
   scaled.add(moving);
-  if (!hands) scaled.position.z = p.anchor * 0.001;
+  if (carriage) scaled.position.z = carriage.anchor;
+  else if (!hands) scaled.position.z = p.anchor * 0.001;
   const shapes = baked(id + ':' + hands, () => build(p, hands));
   const parts = {};
   for (const [name, geometry] of Object.entries(shapes)) {
@@ -1382,13 +1403,26 @@ export function weaponModel(id, hands = true) {
     scaled.add(clip);
   }
   const flash = new T.Mesh(baked('flash', flashGeometry), finish('flash'));
+  flash.name = 'muzzle-flash';
   flash.renderOrder = 8;
   muzzle.add(flash);
-  const rest = contacts(p),
+  const rest = carriage && id === 'mg42' ? [[155, -63, -286], [-155, -63, -286]] : contacts(p),
     stanceData = stance(p);
-  const under = !(p.spade || p.id === 'mp40' || p.rocket || p.aircraft || p.pistol);
+  root.contacts = rest;
+  root.mountOffset = scaled.position.z;
+  const under = !(carriage && id === 'mg42') && !(p.spade || p.id === 'mp40' || p.rocket || p.aircraft || p.pistol);
   const stockGrip = ['garand', 'carbine', 'bar', 'springfield', 'k98', 'g43'].includes(id);
   const arms = hands ? [arm(scaled, 1, false, stockGrip), arm(scaled, -1, under)] : null;
+  if (carriage && arms) {
+    arms.forEach(({ hand, sleeve }, i) => {
+      const grip = new T.Object3D();
+      grip.position.set(...rest[i]);
+      grip.name = i ? 'left-grip' : 'right-grip';
+      hand.name = i ? 'left-hand' : 'right-hand';
+      sleeve.name = i ? 'left-sleeve' : 'right-sleeve';
+      scaled.add(grip);
+    });
+  }
   const inverse = new T.Quaternion(),
     translation = new T.Vector3(),
     reach = new T.Vector3();
@@ -1417,6 +1451,10 @@ export function weaponModel(id, hands = true) {
     wall = 0,
     thrust = 0,
     toss = 0,
+    stanceLevel = 0,
+    contact = 0,
+    calm = false,
+    shotAge = Infinity,
   } = {}) {
     const t = clamp(reload),
       shot = clamp(kick);
@@ -1433,11 +1471,11 @@ export function weaponModel(id, hands = true) {
       flash.rotation.z = 171 * time;
     }
     if (clip) {
-      clip.visible = ammo === 0 && shot > 0.002;
+      clip.visible = ammo === 0 && shotAge >= .036 && shotAge < .38;
       if (clip.visible) {
-        const fly = 1 - shot;
-        clip.position.set(251 * fly, 35 + 1130 * fly - 660 * fly * fly, -p.mag + 64 * fly);
-        clip.rotation.set(6 * fly, 4 * fly, 10 * fly);
+        const fly = (shotAge - .036) / .344;
+        clip.position.set(440 * fly, 35 + 720 * fly - 1090 * fly * fly, -p.mag + 108 * fly);
+        clip.rotation.set(12 * fly, 5 * fly, 9 * fly);
       }
     }
     if (still) return;
@@ -1445,6 +1483,19 @@ export function weaponModel(id, hands = true) {
     if (parts.trigger) parts.trigger.position.z = shot * 8;
     if (parts.blade) parts.blade.visible = thrust > 0;
     if (!hands) return;
+    if (carriage) {
+      // Keep the bore and the trunnions fixed. Only the breech runs back
+      // inside the cradle. The camera and grip points live in the same frame.
+      const stroke = (p.aircraft ? 18 : 6) * shot;
+      parts.body.position.z = stroke;
+      parts.bolt.position.z += stroke;
+      for (const { hand, sleeve } of arms) hand.visible = sleeve.visible = contact > .01;
+      if (contact > .01) {
+        translation.set(0, -carriage.eye * 1000, (carriage.anchor - carriage.back) * 1000);
+        animateHands(p, arms, parts, t, reach, translation, inverse, rest, contact);
+      }
+      return;
+    }
     const [x, y, z, sightZ, pitch, yaw, recoil, cant] = stanceData;
     if (p.feed === 'throw') aim = 0;
     const load = pulse(t, 0, 0.25, 0.69, 1),
@@ -1461,15 +1512,21 @@ export function weaponModel(id, hands = true) {
     const seat = pulse(t, 0.53, 0.682, 0.69, 0.78);
     const advance = p.rocket ? 82 : p.belt ? 121 : p.feed === 'strip' || p.feed === 'clip' ? 139 : 168;
     const rise = p.feed === 'strip' || p.feed === 'clip' ? 26 : p.belt ? 2 : p.feed === 'box' ? 109 : 80;
-    const tremor = shot * recoil;
+    const weight = p.belt || p.rocket ? 1.3 : p.pistol ? .69 : 1;
+    const tremor = shot * recoil * (calm ? .4 : 1);
+    const cycle = calm ? 0 : time * (1.63 + run * 1.1);
+    const crawl = (stanceLevel === 2 ? 1 : 0) * free;
+    const hold = (stanceLevel === 1 ? 1 : 0) * free;
+    const breathe = calm ? 0 : (Math.sin(cycle) * 3.3 + Math.sin(cycle * 2.12) * .57) / weight;
+    const lean = Math.sin(angle - .42 * weight) * bob;
     translation.set(
-      (x * width + free * (sway * 14 + Math.sin(time * 1.81) * 2)) * free -
+      (x * width + free * (sway * 14 + breathe + lean * (7 + crawl * 16))) * free -
         p.offset * ads +
         run * 56 +
         load * stretch * 25,
       y * free -
         p.sight * ads -
-        (lift * 8 + 2 * Math.cos(1.57 * time)) * free -
+        (lift * 8 + breathe + 11 * hold + crawl * (24 + 11 * lift)) * free -
         run * 91 -
         drop * 672 +
         rise * load * stretch +
@@ -1477,13 +1534,14 @@ export function weaponModel(id, hands = true) {
         seat * 5,
       z * free +
         sightZ * ads +
-        shot * 34 +
+        shot * 34 / weight +
         run * 22 -
         advance * load * stretch -
         drop * 48 -
         128 * (1 - width) * free
     );
     translation.x -= thrust * 131 + toss * 94;
+    translation.z += 20 * crawl * bob * Math.cos(angle) + 13 * lean * run;
     translation.y += thrust * 72 - wall * 119 + Math.sin(toss * Math.PI) * 130;
     translation.z += wall * 83 - thrust * 272 - toss * 243;
     root.position.copy(translation).multiplyScalar(0.001);
@@ -1500,10 +1558,10 @@ export function weaponModel(id, hands = true) {
       yaw * free * width - thrust * 0.11 + load * 0.31 * stretch + 0.335 * run + 0.14 * drop + 0.018 * sway,
       -0.025 * free +
         load * cant -
-        0.33 * run -
+        0.33 * run - 0.17 * crawl - 0.04 * hold -
         0.25 * drop +
         0.026 * sway +
-        0.011 * shot * Math.sin(108 * time),
+        (calm ? 0 : 0.011 * shot * Math.sin(108 * time)),
       'YXZ'
     );
     inverse.copy(root.quaternion).invert();
@@ -1525,4 +1583,96 @@ export function disposeWeaponModels() {
   for (const mat of materials.values()) mat.dispose();
   cache.clear();
   materials.clear();
+}
+
+// Each immobile assembly shares a vertex-painted geometry. Only the yoke
+// inherits traverse, and only its inner cradle inherits elevation.
+export function mountShape(id, emplacement = false) {
+  const key = emplacement ? 'emplacement' : id;
+  const profile = bearings[id];
+  const height = emplacement ? 1.29 : profile.height;
+  const aa = id === 'aa', rear = id === 'rear';
+  const stand = new T.Group(), traverse = new T.Group(), elevation = new T.Group();
+  const gun = weaponModel(mounts[id].id, !emplacement, profile);
+  stand.name = 'mount-' + key;
+  traverse.name = 'traverse';
+  elevation.name = 'elevation';
+  Object.assign(stand, { gun, traverseRing: traverse, elevation });
+  stand.add(traverse);
+  traverse.add(elevation);
+  elevation.add(gun);
+  traverse.position.set(0, height, rear ? .54 : 0);
+  function plate(parent, name, make) {
+    const geometry = baked(key + ':' + name, () => {
+      const batch = new Batch();
+      make(batch);
+      return batch.seal();
+    });
+    const piece = new T.Mesh(geometry, finish('metal'));
+    piece.name = name;
+    piece.scale.setScalar(.001);
+    piece.receiveShadow = piece.castShadow = true;
+    parent.add(piece);
+    return piece;
+  }
+  const foot = plate(stand, 'base-plate', b => {
+    const h = height * 1000 - (rear ? 540 : 0);
+    const width = aa ? 1250 : rear ? 174 : 395;
+    b.upright(0, 36, 0, width, 72, green, 24, width * 1.1);
+    b.upright(0, 77, 0, width * .72, 26, steel, 24);
+    b.upright(0, (h - 85) / 2, 0, aa ? 109 : 52, h - 245, dark, 14, aa ? 203 : 79);
+    for (let i = 0; i < 12; i++) {
+      const a = i * PI / 6;
+      const x = Math.cos(a) * width * .87, z = Math.sin(a) * width * .87;
+      b.upright(x, 81, z, 16, 19, edge, 6);
+      if (i % 4 === 0) b.join(x, 74, z, 0, h - 320, 0, 24, olive, 19);
+    }
+    for (const y of [103, h - 312, h - 192])
+      b.upright(0, y, 0, aa ? 176 : 91, 39, olive, 16);
+  });
+  if (rear) foot.position.set(0, .54, .54);
+  plate(traverse, 'yoke', b => {
+    const w = aa ? 158 : rear ? 107 : 73;
+    b.upright(0, -177, 0, w + 51, 64, dark, 20);
+    b.upright(0, -143, 0, w + 45, 14, edge, 20);
+    b.upright(0, -126, 0, w + 39, 21, green, 20);
+    for (const side of sides) {
+      b.prism(side * w, -66, 0, 26, 148, 62, olive);
+      b.stud(side * w, 0, 0, 42, 58, dark);
+      b.stud(side * (w + 28), 0, 0, 23, 17, edge, 6);
+      b.stud(side * (w + 38), 0, 0, 10, 4, black);
+    }
+  });
+  if (id === 'nest') plate(elevation, 'traverse-handles', b => {
+    // Double grips attached to the sliding receiver by the remote trigger bar.
+    for (const side of sides) {
+      b.join(side * 36,-38,-107,side * 155,-42,-187,12,steel);
+      b.upright(side * 155,-63,-187,19,134,oak,12);
+      for (const h of [-128,4]) b.upright(side * 155,h,-187,22,12,dark);
+      b.join(side * 155,5,-187,side * 39,-22,-145,6,edge);
+      b.stud(side * 168,-2,-187,7,19,edge,6);
+    }
+  });
+  if (!aa) plate(elevation, 'ammunition-box', b => {
+    const x = rear ? -316 : -226;
+    const y = rear ? -275 : -212;
+    b.prism(x, y, 0, 153, 189, 285, green);
+    b.prism(x, y + 94, 0, 160, 16, 295, olive);
+    b.prism(x + 41, y + 104, 0, 64, 7, 125, black);
+    b.prism(x / 2, y - 89, 0, -x + 147, 17, 208, dark);
+    b.prism(0, y / 2 - 73, 0, 62, -y + 35, 91, steel);
+    for (const side of sides) {
+      b.box(x + 54 * side, y, -145, 11, 143, 7, olive);
+      b.box(x + 53 * side, y + 72, -149, 18, 40, 11, steel);
+      b.screw(x + 57 * side, y + 102, -119);
+    }
+    for (let i = 0; i < 5; i++) b.box(x - 42 + i * 18, y + 16, -145, i % 2 ? 5 : 10, 18, 3, khaki);
+  });
+  const camera = new T.Object3D();
+  camera.name = 'operator-eye';
+  camera.position.set(0, profile.eye, profile.back);
+  elevation.add(camera);
+  stand.operator = camera;
+  stand.dispose = gun.dispose;
+  return stand;
 }

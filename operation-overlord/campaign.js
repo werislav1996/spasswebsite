@@ -1,3 +1,4 @@
+import { beachRelief } from './coast.js';
 // Coordinates are metres. North/inland is -Z. Chapter selection uses the same world as a through-run.
 export const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -48,6 +49,7 @@ export function ground(x, z) {
       clamp((Math.abs(x) - 48) / 50) *
       (Math.sin(x * 0.04 + z * 0.09) + 0.8 * Math.cos(z * 0.16)) *
       (z < -336 ? 3 : 0.32);
+  if (z > -170 && z < 0) h += beachRelief(x, z, h);
   return h;
 }
 const goal = (text, x, z, action = '', line = '', extra = {}) => ({ text, x, z, action, line, ...extra });
@@ -62,101 +64,30 @@ export const chapters = [
     'Omaha Beach',
     [0, 19],
     [
-      goal('Verlasse das Boot über die Rampe', 0, 9, '', 'Ted|Runter von der Rampe! Bis zu den Stahligeln!', {
-        range: 4,
-      }),
-      goal('Geh hinter der Stahlsperre in Deckung', -6, -19, '', 'Ted|Hierher, Martin. Kopf runter!'),
-      goal('Schliesse zu General Ted auf', 8, -35, '', 'Ted|Siehst du den Mann links? Er atmet noch.'),
-      goal(
-        'Erreiche den verwundeten Miller',
-        -12,
-        -55,
-        'Miller verbinden',
-        'Miller|Mein Bein … Lass mich hier nicht liegen.',
-        { rescue: 'miller' }
-      ),
-      goal('Erreiche den Schutz des Kieswalls', -3, -89, '', 'Ted|Da vorn ist eine Lücke. Ich decke euch.', {
-        range: 5,
-      }),
+      goal('Verlasse das Boot und erreiche Deckung', 0, 9, '', 'Ted|Runter von der Rampe! Bis zu den Stahligeln!', { combat: 'landingStarted' }),
+      goal('Geh hinter den Sandsäcken in Deckung', -6, -18, '', 'Ted|Hierher, Martin. Kopf runter!', { combat: 'firstCoverReached' }),
+      goal('Rücke mit Ted zum Wrackfeld vor', -11, -34, '', 'Ted|Von Sperre zu Sperre. Die freie Fläche ist zu gefährlich.', { combat: 'squadAdvanced' }),
+      goal('Unterstütze den Trupp gegen die MGs', -8, -70, '', 'Mason|Achtet auf das Feuer aus den Scharten. Gebt uns Deckung!', { combat: 'sectorSecured' }),
+      goal('Erreiche mit dem Trupp den Kieswall', -3, -89, '', 'Ted|Da vorn ist eine Lücke. Ich decke euch.', { combat: 'shingleReached' }),
     ]
   ),
   chapter(
     'Durch das Feuer',
     [-3, -89],
     [
-      goal(
-        'Suche Funker Cole im Wrackfeld',
-        -34,
-        -75,
-        'Cole aufhelfen',
-        'Ted|Unser Gerät ist hin. Findet Cole und seinen Sender!'
-      ),
-      goal(
-        'Berge die Munitionskiste',
-        29,
-        -82,
-        'Munition verteilen',
-        'Cole|Da war noch eine Kiste neben dem ausgebrannten Boot.',
-        {
-          supply: true,
-          choice: {
-            id: 'supply',
-            main: 'Kiste im Freien · Munition',
-            detour: 'Sanitäter · Notverband statt Munition',
-            other: goal('Hole die Sanitätstasche am Kieswall', 15, -88, 'Notverband einpacken'),
-          },
-        }
-      ),
-      goal(
-        'Rette den Pionier am Draht',
-        39,
-        -104,
-        'Druckverband anlegen',
-        'Ted|Der Sanitäter ist beschäftigt. Wir übernehmen.',
-        { rescue: 'reed' }
-      ),
-      goal(
-        'Führe den Trupp am Wall zusammen',
-        -8,
-        -96,
-        'Frequenz abstimmen',
-        'Cole|Ich höre sie! Posten Linde meldet sich nicht mehr.'
-      ),
-      goal(
-        'Nimm den westlichen Durchgang',
-        -24,
-        -115,
-        'Draht durchtrennen',
-        'Ted|Dann gehen wir selbst nachsehen. Links um den Wall!'
-      ),
+      goal('Sichere den Zugang zum Hang', 4, -98, '', 'Ted|Sichert die Flanken. Cole, hol mir die Pioniere!', { combat: 'approachSecured' }),
+      goal('Decke die Pioniere am Draht', 4, -102, '', 'Cole|Ich höre sie! Posten Linde meldet sich nicht mehr.', { combat: 'breachOpened' }),
+      goal('Folge dem Trupp durch die Bresche', 4, -115, '', 'Mason|Der Draht ist offen. Durch die Mitte!', { combat: 'passedWire' }),
     ]
   ),
   chapter(
     'Die Höhen von Omaha',
-    [-24, -115],
+    [4, -115],
     [
-      goal(
-        'Sichere den Aufstieg am Westhang',
-        -14,
-        -139,
-        '',
-        'Ted|Die Mulde führt in den Graben. Bleibt dicht am Boden.'
-      ),
-      goal(
-        'Folge dem Laufgraben',
-        4,
-        -161,
-        'Feldleitung trennen',
-        'Cole|Die Leitung verschwindet unter der Betondecke.'
-      ),
-      goal('Durchquere den Verbindungsgang', 4, -188, '', 'Ted|Ich nehme die Tür. Such du den Kartenraum.'),
-      goal(
-        'Durchsuche den Mannschaftsraum',
-        -8,
-        -202,
-        'Lagekarte sichern',
-        'Martin|Hier. Eine Batterie und ein Dorf. Linde muss dort sein.'
-      ),
+      goal('Sichere den Aufstieg am Hang', 4, -139, '', 'Ted|Die Mulde führt in den Graben. Bleibt dicht am Boden.', { combat: 'slopeSecured' }),
+      goal('Erobere den Laufgraben', 4, -161, '', 'Cole|Die Leitung verschwindet unter der Betondecke.', { combat: 'trenchSecured' }),
+      goal('Durchquere den Verbindungsgang', 4, -188, '', 'Ted|Ich nehme die Tür. Such du den Kartenraum.', { combat: 'passage' }),
+      goal('Sichere die Karte im Mannschaftsraum', -8, -202, '', 'Martin|Hier. Eine Batterie und ein Dorf. Linde muss dort sein.', { combat: 'chart' }),
       goal(
         'Räume den Beobachtungsbunker',
         4,
@@ -190,7 +121,7 @@ export const chapters = [
           mode: 'mg',
         }
       ),
-      goal('Sammle den Trupp am Ostzugang', 13, -209.7, 'Abmarsch melden', ''),
+      goal('Sammle den Trupp am Ostzugang', 13, -209.7, '', ''),
       goal(
         'Folge dem Hohlweg zur Batterie',
         20,
@@ -206,35 +137,36 @@ export const chapters = [
     [20, -339],
     [
       goal(
-        'Finde das westliche Nebentor',
+        'Öffne das Westtor am Riegel oder sprenge es',
         -28,
         -363,
         'Tor entriegeln',
-        'Cole|Die Zufahrt ist blockiert. Versuch es am Riegel.'
+        'Cole|Der Riegel sitzt links. Eine Granate macht auch auf.',
+        { field: 'gate' }
       ),
       goal(
-        'Sichere den Generatorraum',
+        'Sichere den Generatorraum für Cole',
         -28,
         -387,
-        'Antrieb abschalten',
-        'Ted|Ich prüfe die Unterkünfte. Du trennst den Strom.',
-        { clear: 11 }
+        '',
+        'Cole|Ich trenne die Zuleitung. Haltet mir den Eingang frei!',
+        { clear: 11, field: 'generator' }
       ),
-      goal('Sperre den Munitionsaufzug', -6, -407, 'Aufzug blockieren', 'Martin|Der letzte Gurt ist oben.'),
+      goal('Decke Mason am Munitionsaufzug', -6, -407, '', 'Mason|Die nächste Ladung kommt hoch. Ich blockiere die Winde.', { clear: 10, field: 'lift' }),
       goal(
-        'Lege das erste Geschütz still',
-        -19,
-        -426,
-        'Verschluss entfernen',
-        'Ted|Die Rohre müssen schweigen.'
+        'Sabotiere das westliche Geschütz',
+        -19, -426, 'Verschluss entfernen',
+        'Ted|Du wählst ein Geschütz. Die Pioniere übernehmen das andere.',
+        { choice: {
+          id: 'battery',
+          main: 'Westgeschütz zuerst',
+          detour: 'Ostgeschütz zuerst',
+          other: goal('Sabotiere das östliche Geschütz', 24, -431, 'Richtwerk blockieren'),
+        } }
       ),
-      goal(
-        'Lege das zweite Geschütz still',
-        24,
-        -431,
-        'Richtwerk blockieren',
-        'Cole|Feindliche Maschinen über dem Strand!'
-      ),
+      goal('Decke die Pioniere am zweiten Geschütz', 24, -431, '',
+        'Owen|Verstärkung am Nordtor! Sie wollen zurück an die Rohre.',
+        { field: 'sabotage', clear: 12 }),
       goal(
         'Schütze den Konvoi mit der 2-cm-Flak',
         0,
@@ -247,7 +179,7 @@ export const chapters = [
         'Melde die Batterie als gesichert',
         12,
         -463,
-        'Durchfahrt freigeben',
+        '',
         'Cole|Endlich ein Signal von Linde. Sie sitzen im Dorf fest.'
       ),
     ]
@@ -277,30 +209,30 @@ export const chapters = [
         'Finde Trupp Linde in der Bäckerei',
         -18,
         -932,
-        'Tür sichern',
+        '',
         'Funker|Wir sitzen hinter der Backstube fest. Zivilisten im Keller!',
-        { clear: 12 }
+        { clear: 12, field: 'linde' }
       ),
       goal(
-        'Schliesse das Feldtelefon im Hof an',
+        'Decke Cole am Feldtelefon im Hof',
         17,
         -940,
-        'Leitung flicken',
-        'Cole|Das Kabel endet beim Brunnen. Von hier erreiche ich den Turm.'
+        '',
+        'Cole|Das Kabel endet beim Brunnen. Von hier erreiche ich den Turm.', { clear: 12, field: 'phone' }
       ),
       goal(
         'Steige im Kirchturm zur Glocke',
         -19,
         -965,
-        'Glocke läuten',
-        'Ted|Schau nach der Brücke. Ein Schlag, wenn der Weg frei ist.',
-        { upper: true }
+        '',
+        'Ted|Überblick vom Turm. Schau durch die Scharte nach Norden zur Brücke.',
+        { upper: true, field: 'lookout' }
       ),
       goal(
         'Hole die Familie am Markt ab',
         12,
         -975,
-        'Entwarnung geben',
+        '',
         'Ted|Martin, ein Gegenangriff an der Brücke. Bring die Leute hier raus.'
       ),
       goal(
@@ -315,7 +247,7 @@ export const chapters = [
         'Triff den Verbindungsoffizier',
         7,
         -1017,
-        'Meldung übergeben',
+        '',
         'Offizier|Der letzte Wagen muss über die Brücke. Verschafft uns Zeit.'
       ),
     ]
@@ -328,8 +260,9 @@ export const chapters = [
         'Besetze den südlichen Brückenkopf',
         1,
         -1053,
-        'Signal geben',
-        'Ted|Ich nehme die linke Seite. Du hast das Haus und das Browning.'
+        '',
+        'Ted|Sichere die Zufahrt. Dann ans Browning, links steht ihr MG!',
+        { clear: 16, field: 'bridgehead' }
       ),
       goal(
         'Decke den Rückzug am Brückenkopf',
@@ -357,38 +290,41 @@ export const chapters = [
         'Sichere das Obstfeld für die Shermans',
         -25,
         -1136,
-        'Gelbes Tuch auslegen',
-        'Offizier|Unsere Panzer brauchen eine sichere Zufahrt.',
-        { clear: 17 }
+        '',
+        'Offizier|Sichert den Hohlweg im Obstfeld. Dann rollen die Shermans.',
+        { clear: 17, field: 'orchard' }
       ),
       goal(
-        'Finde einen Weg in die Scheune',
+        'Decke Cole am Telefon in der Scheune',
         20,
         -1162,
-        'Feldtelefon nutzen',
-        'Ted|Der Panzer steht quer zum Hof. Keine Munition am Stahl verschwenden.'
+        '',
+        'Cole|Ich rufe die Panzer. Wenn du die Bazooka hast, nimm den Turm!',
+        { clear: 10, field: 'barn' }
       ),
       goal(
-        'Markiere den Panzer IV am Feldrand',
+        'Nimm den Panzer IV ins Visier',
         -17,
         -1186,
-        'Leuchtsignal geben',
-        'Cole|Die Shermans warten auf dein Zeichen.'
+        '',
+        'Cole|Halte den Turm im Visier. Ich gebe die Richtung durch.',
+        { field: 'spot' }
       ),
       goal(
-        'Öffne den Durchgang am Landgut',
+        'Decke die Pioniere am Hoftor',
         5,
         -1216,
-        'Riegel lösen',
-        'Ted|Ich gehe mit den Pionieren durch den Garten.'
+        '',
+        'Ted|Ich gehe mit den Pionieren durch den Garten.',
+        { clear: 12, field: 'breach' }
       ),
       goal(
-        'Sichere den Hof mit dem Trupp',
+        'Vertreibe die letzte Besatzung aus dem Hof',
         0,
         -1244,
-        'Waffenruhe melden',
+        '',
         'Martin|Der Hof ist fast frei. Holt den Sanitäter!',
-        { clear: 24 }
+        { clear: 24, field: 'courtyard' }
       ),
       goal(
         'Setz dich zu Ted auf die Steinmauer',
@@ -406,11 +342,11 @@ export const chapters = [
     [0, -1360],
     [
       goal(
-        'Geh mit Ted zum Bahndamm',
+        'Schleiche mit Ted zum Bahndamm',
         -18,
         -1408,
         '',
-        'Ted|Licht aus, Martin. Heute Nacht arbeiten wir nach Gehör.'
+        'Ted|Bleib hinter den Wachen. Im Licht flach auf den Boden!'
       ),
       goal(
         'Trenne das Kabel am Suchscheinwerfer',
@@ -431,45 +367,48 @@ export const chapters = [
         'Finde die Fahrpläne im Stellwerk',
         14,
         -1505,
-        'Fahrplan einstecken',
+        '',
         'Martin|Der letzte Zug hat Verwundete an Bord.'
       ),
       goal(
-        'Öffne den verschlossenen Güterwagen',
+        'Decke den Trupp am Güterwagen',
         -10,
         -1550,
-        'Wagen entriegeln',
+        '',
         'Ted|Hörst du das Klopfen? Da ist noch jemand drin.',
-        { rescue: 'waggon' }
+        { rescue: 'waggon', crew: 'waggon', clear: 10 }
       ),
       goal(
-        'Steige zum Signalposten hinauf',
+        'Stoppe den Zug am Signalposten',
         24,
         -1600,
         'Signal auf Halt stellen',
         'Cole|Das rote Signal hält den Zug ausserhalb des Dorfes.'
       ),
-      goal('Sichere den Umschlagplatz', -17, -1654, 'Tornister durchsuchen', '', { clear: 21 }),
+      goal('Sichere den Bahnsteig für die Verwundeten', -17, -1654, '',
+        'Ted|Wir gehen am Güterschuppen vorbei. Haltet den Bahnsteig frei.', { clear: 21 }),
       goal(
         'Hole den Sender aus dem Depot',
         16,
         -1704,
-        'Sender bergen',
-        'Ted|Wenn der Sender so schwer ist wie die letzte Kiste, trägst du ihn.'
+        '',
+        'Ted|Wenn der Sender so schwer ist wie die letzte Kiste, trägst du ihn.',
+        { clear: 11 }
       ),
-      goal('Schalte den Peilsender am Waldweg ab', -26, -1750, 'Sicherung ziehen', ''),
+      goal('Sichere den Peilsender für Cole', -26, -1750, '',
+        'Cole|Ich ziehe die Sicherung. Pass auf den Waldweg auf.', { crew: 'locatorOff', clear: 12 }),
       goal(
-        'Rufe den letzten Krankenwagen',
+        'Sichere den Abholplatz für den Krankenwagen',
         9,
         -1794,
-        'Abholung anfordern',
-        'Martin|Wir bringen sie alle raus.'
+        '',
+        'Cole|Hier ist Platz für den Krankenwagen. Deckt mich beim Funken.', { clear: 15, crew: 'pickup' }
       ),
       goal(
         'Erreiche den Sammelplatz am Waldrand',
         0,
         -1820,
-        'Trupp sammeln',
+        '',
         'Ted|Das Gewitter kommt näher. Ab in die Mühle!'
       ),
     ]
@@ -479,26 +418,30 @@ export const chapters = [
     [0, -1820],
     [
       goal(
-        'Erreiche die Mühle im Gewitter',
+        'Sichere die Mühle für den Notstrom',
         17,
         -1860,
-        'Notstrom einschalten',
-        'Cole|Die Leitung zur Küste ist tot.'
+        '',
+        'Cole|Die Leitung zur Küste ist tot. Mason, wir brauchen den Generator.',
+        { crew: 'millOn', clear: 12 }
       ),
       goal(
-        'Berge die erste Kabelrolle',
+        'Decke Owen an der Kabeltrommel',
         -22,
         -1908,
-        'Kabelrolle aufnehmen',
-        'Ted|Eine Rolle fehlt noch. Schau beim alten Pumpenhaus nach.'
+        '',
+        'Owen|Ich nehme die erste Rolle. Haltet mir den Rücken frei.',
+        { crew: 'reel', clear: 12 }
       ),
-      goal('Sichere das Pumpenhaus', 21, -1961, 'Zweite Rolle aufnehmen', '', { clear: 18 }),
+      goal('Sichere die zweite Rolle im Pumpenhaus', 21, -1961, '',
+        'Ted|Die zweite Rolle liegt im Pumpenhaus. Durch die Seitentür!', { clear: 18 }),
       goal(
-        'Schliesse die Leitung am Westmast an',
+        'Decke die Reparatur am Westmast',
         -25,
         -2012,
-        'Kabel spannen',
-        'Martin|Ich kann meine Stiefel ausgiessen.'
+        '',
+        'Cole|Ich flicke die Leitung. Lass sie nicht an den Mast.',
+        { crew: 'lineLive', clear: 12 }
       ),
       goal(
         'Überprüfe den Verteiler am Deich',
@@ -507,17 +450,19 @@ export const chapters = [
         'Verteiler öffnen',
         'Ted|Entscheide dich. Wir haben nur Strom für einen Anschluss.'
       ),
-      goal('Folge dem Weg zur Relaisstation', -17, -2110, 'Relais verbinden', ''),
-      goal('Hole die Ersatzbatterie im Forsthaus', 25, -2164, 'Batterie nehmen', ''),
+      goal('Sichere die Relaisstation für Cole', -17, -2110, '',
+        'Cole|Ich überbrücke das Relais. Du sicherst die Tür.', { crew: 'relayConnected', clear: 12 }),
+      goal('Hole die Ersatzbatterie im Forsthaus', 25, -2164, '',
+        'Ted|Hol die Batterie für den Funkhof. Wir gehen an der Hecke entlang.', { clear: 10 }),
       goal(
-        'Halte den Funkhof bis zur Bestätigung',
+        'Schütze die Antenne vor dem Sturmtrupp',
         0,
         -2200,
         '',
         'Cole|Wir senden. Haltet sie von der Antenne fern!',
         { mode: 'relay' }
       ),
-      goal('Sichere das Feldtelefon am Hang', -24, -2250, 'Empfang bestätigen', '', { clear: 18 }),
+      goal('Sichere das Feldtelefon am Hang', -24, -2250, '', '', { clear: 18 }),
       goal(
         'Melde den Durchbruch am Lastwagen',
         0,
@@ -536,7 +481,7 @@ export const mounts = {
   rear: { id: 'm2', x: 0, z: -487, arc: Math.PI, lo: -0.38, hi: 0.88 },
   bridge: { id: 'm1919', x: 0, z: -1056, arc: 1.36, lo: -0.34, hi: 0.6 },
 };
-export const difficulty = ['Rekrut', 'Soldat', 'Veteran', 'General Ted'];
+export const difficulty = ['Leicht', 'Normal', 'Schwer', 'Veteran'];
 export const active = (s) => s.activity || chapters[s.ch].goals[s.step];
 // Die Wegwahl verändert weder die Kapitel-ID noch den Index des Auftrags.
 export function selectedGoal(s) {

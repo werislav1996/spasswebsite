@@ -3,8 +3,10 @@ import { world } from './world.js';
 import { effects } from './effects.js';
 import { uniform } from './cast.js';
 import { vehicleModel } from './vehicle-models.js';
-import { weaponModel } from './weapon-models.js';
-import { current, weapons, eye } from './weapons.js';
+import { weaponModel, mountShape } from './weapon-models.js';
+import { fieldLOD } from './field-lod.js';
+import { mountFrame, stationFrame } from './mount-frame.js';
+import { weapons, eye } from './weapons.js';
 import { clamp, dist, ground, pt, mounts, person, mix, road } from './campaign.js';
 import { movies } from './missions.js';
 const T = window.THREE,
@@ -35,8 +37,11 @@ export function renderer(g, canvas) {
   front.position.set(-3, 5, -1);
   scene.fog = new T.FogExp2(0xc7d2d0, 0.008);
   const w = (g.world = world(scene)),
-    fx = (g.fx = effects(scene));
+    fx = (g.fx = effects(scene, g));
   const climate = weather(scene, sun, front, g);
+  const lod = fieldLOD(scene), visible = [], flashes = [];
+  const recoilLight = new T.PointLight(0xffb75a, 0, 4.5, 1.8);
+  scene.add(recoilLight);
   const barrier = new T.Group(),
     railMat = new T.MeshLambertMaterial({ color: 0x8a673f }),
     chalk = new T.MeshLambertMaterial({ color: 0xe6d6ab });
@@ -59,35 +64,35 @@ export function renderer(g, canvas) {
   martin.pose = 'sit';
   martin.yaw = 2.86;
   const baseMat = new T.MeshLambertMaterial({ color: 0x474a3d });
-  function mountShape(key) {
-    const group = new T.Group(),
-      m = mounts[key],
-      gun = weaponModel(m.id, false);
-    group.gun = gun;
-    group.add(gun);
-    if (key !== 'rear') {
-      const stand = new T.Mesh(new T.CylinderGeometry(0.12, 0.19, 1.35, 10), baseMat);
-      stand.position.y = 0.69;
-      group.add(stand);
-      const foot = new T.Mesh(
-        new T.CylinderGeometry(key === 'aa' ? 1.47 : 0.43, key === 'aa' ? 1.68 : 0.59, 0.21, 16),
-        baseMat
-      );
-      foot.position.y = 0.12;
-      group.add(foot);
-      for (let i = 0; i < 3; i++) {
-        const a = (i * 2 * pi) / 3,
-          l = new T.Mesh(new T.CylinderGeometry(0.047, 0.075, 1.35, 7), baseMat);
-        l.position.set(Math.sin(a) * 0.4, 0.55, Math.cos(a) * 0.4);
-        l.rotation.set(-0.64, a, 0, 'YXZ');
-        group.add(l);
+  // Timeline shared by the rider's camera, arms, and personal weapon.
+  function grip(s, id) {
+    if (s.transition?.id !== id) return s.mount === id ? 1 : 0;
+    const u = clamp(s.transition.time / .62);
+    const k = s.transition.exit ? 1 - u : u;
+    return k * k * (3 - 2 * k);
+  }
+  const turretEuler = new T.Euler(0, 0, 0, 'YXZ'), turretRotation = new T.Quaternion();
+  function mountedCamera(s) {
+    const id = s.transition?.id || s.mount;
+    if (!id) return;
+    const f = mountFrame(s, id), t = grip(s, id), v = f.vehicle;
+    if (s.transition) {
+      const start = s.transition.exit ? s.returnPoint : s.transition;
+      cam.position.set(start.x, start.y + (start.eye ?? 1.61), start.z);
+    }
+    cam.position.lerp(f.camera, t);
+    if (!s.transition) {
+      // The view tracks the yoke. Only the driver's chassis carries roll.
+      turretRotation.setFromEuler(turretEuler.set(f.pitch, -f.yaw, 0, 'YXZ'));
+      cam.quaternion.identity();
+      if (v) cam.quaternion.setFromEuler(turretEuler.set(v.pitch || 0, -v.yaw, v.roll || 0, 'YXZ'));
+      cam.quaternion.multiply(turretRotation);
+      if (!g.opts.calm) {
+        const shake = clamp(1 - (s.t - (s.guns[id].firedAt ?? -1)) * 14);
+        cam.translateZ(.006 * shake);
+        cam.rotateZ(.0022 * shake * Math.sin(s.t * 71));
       }
     }
-    group.dispose = () => {
-      gun.dispose();
-      for (const c of group.children) if (c !== gun) c.geometry.dispose();
-    };
-    return group;
   }
   function take(id, create) {
     used.add(id);
@@ -109,11 +114,33 @@ export function renderer(g, canvas) {
     for (const a of neighbours) a.volley = 0;
     fx.reset();
   }
+  // Observe sustained frame time, never a single shader compilation or
+  // unpause. The user's selected density is a ceiling, not a persistent edit.
+  let maxRatio = 1, ratio = 1, elapsed = 0, frames = 0, weak = 0, ample = 0;
+  function adapt(dt) {
+    if (!g.playing || g.frozen || document.hidden || dt <= 0) return;
+    frames++;
+    elapsed += dt;
+    if (elapsed < 1.5) return;
+    const fps = frames / elapsed;
+    elapsed = frames = 0;
+    weak = fps < (g.touch ? 28 : 45) ? weak + 1 : 0;
+    ample = fps > (g.touch ? 40 : 56) ? ample + 1 : 0;
+    let next = ratio;
+    if (weak >= 2) next = Math.max(g.touch ? .64 : .72, ratio - (g.touch ? .12 : .08));
+    if (ample >= 3) next = Math.min(1, ratio + .06);
+    if (next !== ratio) {
+      ratio = next;
+      weak = ample = 0;
+      r.setPixelRatio(maxRatio * ratio);
+    }
+  }
   function resize() {
     const q = g.opts.quality;
-    r.setPixelRatio(
-      Math.min(2.4, (Math.min(devicePixelRatio, [0.77, 1, 1.42, 2][q]) * g.opts.resolution) / 100)
-    );
+    maxRatio = Math.min(2.4, (Math.min(devicePixelRatio, [0.77, 1, 1.42, 2][q]) * g.opts.resolution) / 100);
+    ratio = 1;
+    elapsed = frames = weak = ample = 0;
+    r.setPixelRatio(maxRatio);
     r.setSize(innerWidth, innerHeight, false);
     cam.aspect = view.aspect = innerWidth / innerHeight;
     cam.updateProjectionMatrix();
@@ -131,7 +158,7 @@ export function renderer(g, canvas) {
       sun.shadow.map.dispose();
       sun.shadow.map = null;
     }
-    scene.fog.density = [0.012, 0.009, 0.0078, 0.0069][q];
+    scene.fog.density = .0052;
   }
   function camera(s) {
     const p = s.p,
@@ -156,6 +183,7 @@ export function renderer(g, canvas) {
       'YXZ'
     );
     cam.fov = g.opts.fov - 23 * p.aim + 4 * p.sprint;
+    mountedCamera(s);
     if (s.movie && s.movie !== 'intro') {
       const id = s.movie,
         u = clamp(s.filmTime / movies[id][0]),
@@ -268,11 +296,9 @@ export function renderer(g, canvas) {
         a.speed = 3.5;
         a.phase = t * 10.5 + i;
         a.pose = 'move';
-        const model = take(a.id, () => uniform(a));
-        if (s.t >= (model.userData.next || 0)) {
-          model.animate(a, s.t);
-          model.userData.next = s.t + 0.1;
-        }
+        // Flanking columns are outside the playable corridor. They share the
+        // same instance batches as distant squads, with independent strides.
+        lod.actor(a, dist(a, s.p), s.t);
         if (!s.quiet && s.t > (a.volley || 0)) {
           a.volley = s.t + 2.4 + (i % 5) * 0.61;
           const from = { ...a, y: a.y + 1.34 };
@@ -324,7 +350,7 @@ export function renderer(g, canvas) {
       );
       v.rotation.set(0.02, -1.57, 0.19);
       v.animate(s.t, 0);
-      v.visible = Math.abs(p.z - v.position.z) < 230;
+      v.visible = !(s.ch === 5 && s.step === 5) && Math.abs(p.z - v.position.z) < 230;
     }
     const flareAge = s.t - (s.flareAt ?? -8);
     if (flareAge < 4) {
@@ -340,12 +366,19 @@ export function renderer(g, canvas) {
         };
         return mesh;
       });
-      light.position.set(-3 + 3 * flareAge, 14.9 + 13 * flareAge - 2.8 * flareAge ** 2, -219 - 13 * flareAge);
+      if (s.ch === 9) {
+        const target = s.vehicles.find(v=>v.id==='estatePanzer');
+        const origin = s.flareOrigin || p;
+        const t = clamp(flareAge / 2.8);
+        light.position.set(mix(origin.x,target.x,t), 8.4 + 19*t*(1-t), mix(origin.z,target.z,t));
+      } else {
+        light.position.set(-3 + 3 * flareAge, 14.9 + 13 * flareAge - 2.8 * flareAge ** 2, -219 - 13 * flareAge);
+      }
       fx.burst(light.position, 'smoke');
     }
     landing(s, fx, g);
     if (s.ch === 0 || s.ch === 1) {
-      const t = s.ch === 0 ? s.filmTime : s.t - s.enter + 26;
+      const t = s.ch === 0 ? (s.filmTime < 63 ? s.filmTime / 3 : s.filmTime - 42) : s.t - s.enter + 26;
       for (let i = 0; i < 5; i++) {
         const plane = take('raid' + i, () => vehicleModel('fighter'));
         plane.position.set(
@@ -380,23 +413,29 @@ export function renderer(g, canvas) {
   }
   function draw(s, dt) {
     const p = s.p,
-      q = g.opts.quality,
-      k = current(s);
+      q = g.opts.quality;
     barrier.visible = s.ch === 6;
     barrier.position.set(road(-681), 6, -681);
     barrier.rotation.x = s.flags.barrier ? -clamp((s.drive - 191) * 0.49) * 1.6 : 0;
+    adapt(dt);
     camera(s);
     climate(s, cam, q);
     w.update(cam, s, q);
     used.clear();
+    lod.begin();
     atmosphere(s, dt);
     const focus = cam.position;
     for (const v of s.vehicles) {
       if (dist(v, focus) > (v.kind === 'ship' ? 330 : 236) || (v.air && v.y < 0)) continue;
       const model = take('v' + v.id, () => vehicleModel(v.kind));
+      model.identify?.(v);
       model.position.set(v.x, v.y, v.z);
       model.rotation.set(v.destroyed && !v.air ? -0.11 : v.pitch || 0, -v.yaw, v.roll || 0, 'YXZ');
-      if (model.ramp) model.ramp.rotation.x = (-pi / 2) * v.ramp;
+      if (model.ramp) {
+        model.ramp.rotation.x = (-pi / 2) * v.ramp;
+        model.release?.(v.latch ?? clamp(v.ramp * 8));
+      }
+      model.damage?.(v.destroyed ? 2 : v.disabled || v.immobile || v.damaged || (v.hp && v.hp < (v.armour ? 300 : 145)) ? 1 : 0);
       if (model.bore) model.bore.rotation.x = v.disabled ? -0.21 : 0.24;
       if (model.turret)
         model.turret.rotation.y = v.destroyed
@@ -409,45 +448,84 @@ export function renderer(g, canvas) {
       model.animate(s.t, v.speed);
       if (v.destroyed && v.air) fx.burst(v, 'smoke');
     }
-    for (const [id, m] of Object.entries(mounts)) {
-      const v = id === 'rear' ? s.vehicles.find((v) => v.id === 'ride') : null,
-        pos = v || pt(m.x, m.z);
-      if (dist(pos, focus) > 130) continue;
-      const base = take('m' + id, () => mountShape(id)),
-        b = s.guns[id];
-      base.position.set(pos.x, pos.y, pos.z);
-      if (v) {
-        base.position.x -= 0.54 * Math.sin(v.yaw);
-        base.position.z += 0.54 * Math.cos(v.yaw);
+    recoilLight.intensity = 0;
+    for (const id of Object.keys(mounts)) {
+      if (id !== 'rear' && dist(mounts[id], focus) > 188) continue;
+      const f = mountFrame(s, id), v = f.vehicle, k = s.guns[id];
+      if (id === 'rear' && (!v || dist(v, focus) > 188)) continue;
+      const base = take('m' + id, () => mountShape(id));
+      base.position.copy(f.base);
+      if (v) base.rotation.set(v.pitch || 0, -v.yaw, v.roll || 0, 'YXZ');
+      base.traverseRing.rotation.y = -f.yaw;
+      base.elevation.rotation.x = f.pitch;
+      base.operator.position.copy(f.camera);
+      base.updateMatrixWorld(true);
+      base.elevation.worldToLocal(base.operator.position);
+      const age = s.t - (k.firedAt ?? -1);
+      const fire = clamp(1 - age / .052), contact = clamp((grip(s, id) - .55) / .45);
+      const kick = clamp(1 - age / (id === 'aa' ? .137 : .077));
+      base.gun.pose({
+        time: s.t, ammo: k.ammo, heat: k.heat, wear: k.wear, fire, kick, contact,
+        reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
+      });
+      if (fire) lod.flash(f.muzzle, cam, dist(focus, f.muzzle), 1.24 + .46 * fire);
+      if (fire && dist(focus, f.muzzle) < 14) {
+        recoilLight.intensity = (g.opts.calm ? 1.6 : 6.5) * fire;
+        recoilLight.position.copy(f.muzzle);
       }
-      base.gun.visible = s.mount !== id;
-      base.gun.position.set(0, v ? 1.94 : 1.39, 0);
-      base.gun.rotation.set(b.pitch, -b.yaw, 0, 'YXZ');
-      base.gun.pose({ time: s.t, ammo: b.ammo, heat: b.heat, wear: b.wear });
     }
+    visible.length = flashes.length = 0;
     martin.dinner = s.filmTime;
     const actors = s.movie === 'outro' ? [...s.actors, martin] : s.actors;
     for (const a of actors) {
       if (a.carried) continue;
       const d = dist(a, focus);
-      if (d > [82, 113, 139, 162][q] || (a.hp === 0 && s.t - a.dead > 14)) continue;
-      if (d > 12) {
-        tmp.set(a.x, a.y + 1, a.z).project(cam);
-        if (tmp.z > 1 || Math.abs(tmp.x) > 1.28 || Math.abs(tmp.y) > 1.35) continue;
+      const active = a.hp > 0 && !a.disabled;
+      const fired = active && s.t - (a.lastShot ?? -1) < .098;
+      if (d > (s.ch <= 2 ? 286 : 185) || (!a.station && !a.hp && s.t - a.dead > 14)) continue;
+      tmp.set(a.x, a.y + (a.pose === 'prone' ? .34 : 1.2), a.z).project(cam);
+      if (d > 12 && (tmp.z > 1 || Math.abs(tmp.x) > 1.28 || Math.abs(tmp.y) > 1.35)) continue;
+      const within = tmp.z >= -1 && tmp.z <= 1 && Math.abs(tmp.x) <= 1 && Math.abs(tmp.y) <= 1;
+      if (within && active) visible.push(a.id);
+      let frame;
+      if (a.station) {
+        frame = stationFrame(a);
+        const emplacement = take('post-' + a.id, () => mountShape('nest', true));
+        emplacement.position.set(frame.pivot.x, a.y, frame.pivot.z);
+        emplacement.traverseRing.rotation.y = -a.yaw;
+        emplacement.elevation.rotation.x = active ? a.pitch || 0 : -.21;
+        emplacement.gun.pose({
+          time: s.t, ammo: a.clip, fire: fired ? 1 : 0, kick: fired ? .6 : 0,
+          reload: a.reload > s.t ? 1 - (a.reload - s.t) / weapons.mg42.reload : 0,
+        });
+        if (!active && s.t - a.dead > 14) continue;
+      }
+      if (fired) {
+        const at = a.muzzle || frame?.muzzle || {
+          x: a.x + Math.sin(a.yaw) * .88, y: eye(a).y - .15, z: a.z - Math.cos(a.yaw) * .88,
+        };
+        lod.flash(at, cam, d, a.station ? 1.22 : .85);
+        if (within) flashes.push(a.id);
+      }
+      if (d > [31, 39, 48, 58][q] && a.id !== 'ted' && a.id !== 'martin' && a.side !== 'civil') {
+        lod.actor(a, d, s.t);
+        continue;
       }
       const b = take('a' + a.id, () => uniform(a));
-      if (d < 30 || s.t >= (b.userData.next || 0)) {
+      if (d < 23 || fired || s.t >= (b.userData.next || 0)) {
         const talking = a.id === 'ted' && s.dialog?.who === 'Ted' && s.dialog.until > s.t;
         const onWall = a.id === 'ted' && s.movie === 'outro';
         b.animate(
           onWall ? { ...a, dinner: s.filmTime } : a,
           s.t,
           talking,
-          talking ? g.audio.articulation() : null
+          talking ? g.audio.articulation() : null,
+          p
         );
         b.userData.next = s.t + (d > 68 ? 0.19 : 0.082);
       }
     }
+    lod.finish();
     for (const b of s.activity?.targets || []) {
       const target = take('plate' + b.index, () => {
         const group = new T.Group();
@@ -495,29 +573,35 @@ export function renderer(g, canvas) {
       }
     r.clear();
     r.render(scene, cam);
-    if (!s.movie || (s.movie === 'intro' && s.filmTime > 24.9)) {
-      const held = p.throwing > 0.2 ? p.grenade : k.id;
+    const mountWeight = s.transition || s.mount ? grip(s, s.transition?.id || s.mount) : 0;
+    fore.visible = mountWeight < .38 && (!s.movie || (s.movie === 'intro' && s.filmTime > 66.9));
+    if (fore.visible) {
+      const personal = p.gear[p.slot];
+      const held = p.throwing > 0.2 ? p.grenade : personal.id;
       if (!hands.has(held)) {
         const m = weaponModel(held);
         view.add(m);
         hands.set(held, m);
       }
       for (const [id, m] of hands) m.visible = id === held;
-      const model = hands.get(held);
+      const model = hands.get(held), k = personal;
       const look = cam.getWorldDirection(tmp),
-        near = s.mount ? 1.32 : w.ray(eye(p), look, 1.32).distance;
+        near = w.ray(eye(p), look, 1.32).distance;
       model.pose({
         time: s.t,
         dt,
+        stanceLevel: p.stance,
+        calm: g.opts.calm,
+        shotAge: s.t - (k.firedAt ?? -1),
         aim: p.aim,
         sprint: g.opts.calm ? 0 : p.sprint,
         stride: p.stride,
         walk: g.opts.calm ? 0 : p.moving,
         reload: k.reload ? 1 - k.reload / weapons[k.id].reload : 0,
         kick: p.kick,
-        swap:
+        swap: mountWeight ? clamp(mountWeight / .38) :
           s.movie === 'intro'
-            ? mix(1, 0.76, clamp((s.filmTime - 24.9) / 1.1))
+            ? mix(1, 0.76, clamp((s.filmTime - 66.9) / 1.1))
             : held !== k.id
               ? 0
               : clamp(Math.max(p.swap, 0.32 - (s.t - (p.raiseAt ?? -1))) / 0.42),
@@ -534,7 +618,8 @@ export function renderer(g, canvas) {
     }
   }
   resize();
-  return { draw, clear, resize, cam, r, scene };
+  return { draw, clear, resize, cam, r, scene, fore,
+    visibleActors: () => visible.slice(), visibleFlashes: () => flashes.slice() };
 }
 export function inspectWeapon(canvas, id) {
   const r = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }),

@@ -1,6 +1,6 @@
 // Run in Playwright on localhost with ?test. Steering uses the game's normal movement and collision.
 // Accelerate the clock between objectives. This tests the route, not a human's completion time.
-async function driveCampaign(g, log, detours = false) {
+async function driveCampaign(g, log, detours = false, stopBefore = null) {
   const { active, dist, bearing, angle, clamp, mounts } = await import('/operation-overlord/campaign.js');
   const { navigation } = await import('/operation-overlord/navigation.js');
   const { current, eye } = await import('/operation-overlord/weapons.js');
@@ -26,7 +26,7 @@ async function driveCampaign(g, log, detours = false) {
       check(g.playing, 'death');
       const d = dist(p, q),
         f = Math.min(1, 37 / d);
-      if (!s.mount && s.ch >= 2 && s.ch !== 4 && s.ch !== 8 && i % 4 === 0) {
+      if (!s.mount && s.ch >= 2 && s.ch !== 4 && (s.ch !== 8 || !s.step) && (s.ch !== 10 || s.flags.alarm) && i % 4 === 0) {
         const e = s.actors
           .filter(
             (a) => a.side === 'axis' && a.hp > 0 && !a.retreat && dist(p, a) < 43 && w.sight(eye(p), eye(a))
@@ -79,7 +79,18 @@ async function driveCampaign(g, log, detours = false) {
       moves.action('Enter');
       if (s.finished) break;
     }
+    if (s.ch === stopBefore) return s.stats;
     startGoal = active(s);
+    if (s.ch === 1 && s.step === 0) {
+      const { landingPilot } = await import('/tests/operation-overlord-landing.js');
+      const landing = await landingPilot(g,detours ? 2 : 1,{east:detours,rescue:detours,through:false,event:log});
+      check(!landing.failure && s.ch === 4 && s.beach.trenchSecured && s.beach.bunkerCaptured,
+        'Omaha ' + JSON.stringify(landing));
+      check(!!s.rescued.baker === detours && s.beach.signal && s.beach.cut, 'crew and rescue');
+      continue;
+    }
+    if (s.ch === 10 && !detours && !s.flags.alarm && !p.stance) moves.action('KeyX');
+    if (s.ch !== 10 && p.stance) moves.action(p.stance === 2 ? 'KeyX' : 'KeyC');
     if (detours && startGoal.choice && !s.detour) {
       moves.action('KeyQ');
       check(g.mission.target() === startGoal.choice.other, 'missing alternate route');
@@ -96,26 +107,27 @@ async function driveCampaign(g, log, detours = false) {
         interact();
       }
       check(s.mount, 'failed mount');
-      while (active(s) === startGoal && s.elapsed < 245 && g.playing) {
+      while (active(s) === startGoal && s.elapsed < (mg ? 335 : 245) && g.playing) {
         phases.add(s.phase);
-        const task = g.mission.target();
-        if (task.key) {
-          actions.push(task.key);
+        if (!mg && s.phase===2 && !detours && !s.bridgeCall && s.mount) interact();
+        const offer=g.mission.target();
+        if (offer.key && (mg || !detours)) {
+          actions.push(offer.key);
           if (s.mount) interact();
-          walk(task, 1.9);
-          interact();
+          walk(offer, 1.9);
+          if (!s[offer.key]) interact();
           walk(station);
           interact();
           continue;
         }
-        const b = s.actors.find(
+        const b = s.actors.filter(
           (a) =>
             a.hp > 0 &&
             !a.retreat &&
             a.group === (mg ? 'counter' : 'river') &&
             dist(p, a) < 92 &&
             w.sight(eye(p), eye(a))
-        );
+        ).sort((a,b)=>Number(!!b.riverPost)-Number(!!a.riverPost))[0];
         if (b) {
           p.yaw = bearing(p, b);
           p.pitch = Math.atan2(eye(b).y - 0.21 - eye(p).y, dist(p, b));
@@ -127,7 +139,10 @@ async function driveCampaign(g, log, detours = false) {
       }
       check(g.playing && active(s) !== startGoal && !s.mount && !s.transition, 'defence stalled');
       check(phases.size === (mg ? 5 : 4), 'skipped a phase');
-      check(actions.join() === (mg ? 'radio,support' : 'bridgeCall'), 'missed interaction ' + actions);
+      if (mg) check(s.actors.filter(a => a.group === 'counter').length >= 90, 'missing counterattack reinforcements');
+      check(mg ? !actions.length && s.radio && s.support && s.beach.counterattackRepelled :
+        s.flags.evacSafe && (detours ? !actions.length && s.flags.bridgeOperator :
+          actions.join() === 'bridgeCall'), 'missed crew action ' + actions);
       check(
         mg ? s.delivery && s.vehicles.find((v) => v.id === 'armour')?.destroyed : s.flags.evacSafe,
         'missing defence event'
@@ -145,13 +160,13 @@ async function driveCampaign(g, log, detours = false) {
         moves.fire = false;
         wait(0.64);
       }
-      check(active(s) !== q, 'relay stalled');
+      check(active(s) !== q && s.relayWave === 4 && s.flags.relaySent, 'relay stalled');
     } else if (q.mode === 'flak') {
       walk(q);
       interact();
       check(s.mount === 'aa', 'no flak');
       for (let i = 0; i < 100 && active(s) === q; i++) {
-        const b = s.vehicles.find((a) => a.air && !a.destroyed && Math.abs(a.x) < 65);
+        const b = s.vehicles.find((a) => a.kind === 'foePlane' && !a.passed && !a.destroyed && Math.abs(a.x) < 65 && a.z < -447);
         if (b) {
           p.yaw = bearing(p, b);
           p.pitch = Math.atan2(b.y - eye(p).y, dist(p, b));
@@ -161,24 +176,67 @@ async function driveCampaign(g, log, detours = false) {
         moves.fire = false;
         wait(0.68);
       }
-      check(active(s) !== q && s.stats.planes > 0, 'flak stalled');
+      check(active(s) !== q && s.stats.planes >= 3 && s.flags.convoySaved >= 1, 'flak stalled');
     } else if (q.mode === 'ride') {
       for (let i = 0; i < 90 && active(s) === q; i++) {
-        const truck = s.vehicles.find((v) => v.id === 'pursuer' && !v.destroyed);
-        if (truck) {
-          p.yaw = bearing(p, truck);
-          p.pitch = -0.033;
-          moves.fire = true;
+        const truck = s.vehicles.filter(v=>v.chaser && !v.destroyed && !v.lost)
+          .sort((a,b)=>dist(a,p)-dist(b,p))[0];
+        const foe = truck || s.actors.filter(a=>a.group==='sector6' && a.hp>0 && !a.retreat &&
+          dist(a,p)<85 && w.sight(eye(p),eye(a))).sort((a,b)=>dist(a,p)-dist(b,p))[0];
+        if (foe) {
+          p.yaw=bearing(p,foe);
+          p.pitch=Math.atan2((truck ? truck.y+1.16 : eye(foe).y)-eye(p).y,dist(p,foe));
+          moves.fire=true;
         }
         wait(0.5);
         moves.fire = false;
         wait(0.5);
       }
-      check(active(s) !== q, 'drive stalled');
-    } else if (q.mode === 'escort') {
-      walk(q);
-      wait(9);
-      check(active(s) !== q, 'escort stalled ' + JSON.stringify(s.actors.filter((a) => a.side === 'civil')));
+      check(active(s) !== q && s.flags.convoyDelivered && s.flags.convoyHealth > 0, 'drive stalled');
+    } else if (startGoal.mode === 'escort') {
+      // Stay beside the slower civilians and fire from the alley when they take cover.
+      for (let n=0; n<90 && active(s)===startGoal; n++) {
+        const order=g.mission.target();
+        if (order.enemy) {
+          const b=s.actors.find(a=>a.id===order.id);
+          if (!w.sight(eye(p),eye(b))) walk(b,6);
+          p.yaw=bearing(p,b);
+          p.pitch=Math.atan2(eye(b).y-eye(p).y,dist(p,b));
+          moves.fire=true;
+          wait(.35);
+          moves.fire=false;
+          wait(.15);
+        } else {
+          walk(order,2.2);
+          wait(.3);
+        }
+      }
+      check(s.rescued.family && active(s) !== startGoal, 'escort stalled ' + JSON.stringify(s.actors.filter(a=>a.side==='civil')));
+    } else if (q.field === 'lookout' || q.field === 'spot') {
+      walk(q,.8);
+      const tank=q.field==='spot';
+      const goal=tank ? s.vehicles.find(v=>v.id==='estatePanzer') : {x:0,z:-1060,y:6};
+      const rocket=tank && s.flags.power==='guns';
+      if (rocket) {
+        check(p.gear[1].id==='bazooka','no anti-tank supply');
+        moves.action('Digit2');
+        wait(.7);
+      }
+      p.yaw=bearing(p,goal);
+      p.pitch=Math.atan2(goal.y+(rocket ? 2.03 : 1.7)-eye(p).y,dist(p,goal));
+      moves.aim=true;
+      if (rocket) {
+        wait(.42);
+        moves.fire=true;
+        wait(.14);
+        moves.fire=false;
+        wait(.18);
+        check(s.flags.tankStop==='direct' && goal.disabled,'missed turret');
+        moves.action('Digit1');
+      } else wait(2);
+      moves.aim=false;
+      check(active(s)!==startGoal && (tank ? s.flags.tankStop : s.flags.spottedBridge),
+        'observation failed '+JSON.stringify([goal,p.y,p.pitch,p.yaw,s.observation]));
     } else if (q.enemy) {
       walk(q, 3);
       const a = s.actors.find((a) => a.id === q.id);
@@ -194,7 +252,29 @@ async function driveCampaign(g, log, detours = false) {
       if (active(s) !== startGoal) continue;
       if (g.mission.target().enemy) continue;
       if (s.ch === 6 && s.step === 0) wait(9);
-      if (q.action) interact();
+      if (q.crew || (q.field && q.field !== 'gate')) {
+        for (let n=0;n<55 && active(s)===startGoal && !g.mission.target().enemy;n++) {
+          const watch=s.actors.find(a=>a.hp>0 && !a.retreat && a.side==='axis' &&
+            (s.ch!==10 || s.flags.alarm) && dist(a,p)<43 && w.sight(eye(p),eye(a)));
+          if (watch) {
+            p.yaw=bearing(p,watch);
+            p.pitch=Math.atan2(eye(watch).y-eye(p).y,dist(p,watch));
+            moves.fire=true;
+          }
+          wait(.3);
+          moves.fire=false;
+          wait(.2);
+          if (n>20 && g.mission.target().action && g.mission.nearby()?.text===g.mission.target().action) interact();
+        }
+        check(active(s)!==startGoal || g.mission.target().enemy,
+          'worker stalled '+JSON.stringify([s.assignment,g.mission.target()]));
+      } else if (q.action) {
+        if (!g.mission.nearby() && dist(p,q) > .7) walk(q,.62);
+        if (s.ch===11 && s.step===4 && detours) {
+          moves.action('KeyQ');
+          check(s.flags.power==='guns','wrong supplies at the dyke');
+        } else interact();
+      }
     }
   }
   check(s.finished, 'campaign stalled');

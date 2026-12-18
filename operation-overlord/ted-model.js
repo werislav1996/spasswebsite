@@ -50,6 +50,36 @@ const metal = new T.MeshStandardMaterial({
   side: T.DoubleSide,
 });
 const eyes = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.22 });
+// Retain the original fur and facial shading. Only the field kit receives
+// webbing, leather creases and a worn enamel finish in each joint's local space.
+const kitCloth = matte.clone(), enamel = metal.clone();
+function pattern(surface, steel) {
+  surface.customProgramCacheKey = () => steel ? 'ted-steel' : 'ted-cloth';
+  surface.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 localKit;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\nlocalKit=position;'
+    );
+    const weave = `
+      float thread=sin(kit.x*1230.+kit.y*1254.)*sin(kit.z*1213.-kit.y*887.);
+      float crease=.064*sin(72.*kit.z+24.*kit.x+sin(39.*kit.y));
+      float leather=smoothstep(.022,.064,diffuseColor.r-diffuseColor.g);
+      diffuseColor.rgb*=1.+crease+detail*(.142*thread+.15*grain*leather);`;
+    const paint = `
+      float scoring=sin(710.*kit.y+220.*kit.z+6.*sin(41.*kit.x));
+      float abrasion=step(.91,scoring)*step(.23,grain);
+      diffuseColor.rgb*=.95+detail*(.19*grain+.6*abrasion);
+      diffuseColor.rgb+=detail*.049*abrasion;`;
+    shader.fragmentShader = 'varying vec3 localKit;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      vec3 kit=localKit;
+      float detail=1.-smoothstep(.0014,.009,length(fwidth(kit)));
+      float grain=fract(sin(dot(floor(kit*622.),vec3(72.19,13.91,36.17)))*7531.65)-.5;
+      ${steel ? paint : weave}`
+    );
+  };
+}
+pattern(kitCloth, false);
+pattern(enamel, true);
 const finishes = { matte, pile, metal, eyes };
 function joint(parent, name, x = 0, y = 0, z = 0) {
   const n = new T.Group();
@@ -154,7 +184,10 @@ function assembly() {
         g.setIndex(b.indices);
         library.set(key, g);
       }
-      const mesh = new T.Mesh(library.get(key), finishes[b.finish]);
+      const gear = /^(tunic|spine|helmet|pocket|radio|aerial|collar|optics)/.test(b.node.name);
+      const surface = gear && b.finish === 'matte' ? (b.node.name === 'helmet' ? enamel : kitCloth)
+        : gear && b.finish === 'metal' ? enamel : finishes[b.finish];
+      const mesh = new T.Mesh(library.get(key), surface);
       mesh.name = key;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -775,7 +808,7 @@ export function generalTed(gun = null) {
     const a = blend[key] ?? value;
     return (blend[key] = delta < 0 || delta > 0.45 ? value : mix(a, value, 1 - Math.exp(-rate * delta)));
   }
-  root.animate = (a, time, talking = false, loudness = null) => {
+  root.animate = (a, time, talking = false, loudness = null, player = null) => {
     const dt = last < 0 ? -1 : time - last;
     last = time;
     const pose = a.pose,
@@ -785,11 +818,21 @@ export function generalTed(gun = null) {
     const sitting = wall || a.seated || pose === 'sit' || pose === 'groom';
     const sit = follow('sit', +!!sitting, dt),
       prone = follow('prone', +asleep, dt);
-    const warn = !!(a.stun > time || (a.duck > 0.72 && !sitting) || pose === 'flinch');
+    const warn = !wall && !!(a.stun > time || a.shock > time || a.pinnedUntil > time ||
+      (a.duck > .72 && !sitting) || pose === 'flinch');
     const flinch = follow('flinch', +warn, dt, 17);
     const aid = follow('aid', +(pose === 'aid'), dt);
     const wave = follow('wave', +(pose === 'wave'), dt);
     const standing = !sitting && !warn && !a.speed;
+    // Facing a threat locks the gaze to the actor's weapon yaw. When waiting,
+    // look up at Martin without turning the paws away from their planted marks.
+    const signal = player && !wall && !asleep && (a.intent === 'wait' || a.intent === 'martin' ||
+      (!a.target && (talking || pose === 'wave')));
+    const dx = signal ? player.x - a.x : 0, dz = signal ? player.z - a.z : 0;
+    const turn = Math.atan2(dx, -dz) - a.yaw;
+    const glance = follow('glance', signal ? -Math.atan2(sin(turn), cos(turn)) : 0, dt, 7);
+    const lift = follow('lift', signal ? Math.atan2(player.y + player.eye - a.y - .82,
+      Math.max(.1, Math.hypot(dx, dz))) : 0, dt, 6);
     const upHigh = follow('rear', +(standing && ['rear', 'scan', 'wave'].includes(pose)), dt, 7);
     const scan = follow('scan', +(standing && pose === 'scan' && !a.deck), dt, 6);
     const clean = wall ? interval(film, 15.7, 16.2) * (1 - interval(film, 18, 18.65)) : +(pose === 'groom');
@@ -845,7 +888,8 @@ export function generalTed(gun = null) {
     );
     const look = wall
       ? -0.13 - 0.74 * sniff - 0.65 * disdain - 0.28 * interval(film, 9.5, 10.3)
-      : 0.16 * sin(time * 1.2) + 0.25 * (pose === 'scan' ? sin(time * 2) : 0);
+      : max(-.7, min(.7, glance)) + (a.target ? .025 : .16) * sin(time * 1.2) +
+        .25 * (pose === 'scan' ? sin(time * 2) : 0);
     head.rotation.set(
       0.017 +
         0.025 * breathe +
@@ -856,7 +900,7 @@ export function generalTed(gun = null) {
         0.105 * wave -
         0.17 * disdain -
         0.086 * upHigh -
-        0.08 * (a.deck ? 1 : 0),
+        0.08 * (a.deck ? 1 : 0) - min(.29, max(-.18, lift)) + .114 * flinch,
       look,
       0.037 * sin(time * 2.16) - 0.157 * disdain + 0.08 * clean,
       'YXZ'
@@ -877,7 +921,7 @@ export function generalTed(gun = null) {
       const s = sides[i];
       ears[i].rotation.set(
         -0.03 - 0.33 * flinch - 0.35 * disdain,
-        0.09 * s,
+        0.09 * s + .17 * look * (1 - flinch),
         -s *
           (0.06 +
             0.39 * flinch +
@@ -886,7 +930,7 @@ export function generalTed(gun = null) {
             0.18 * max(0, cos(time * 3.25 + i)) ** 12)
       );
       ears[i].scale.set(1, 0.82 + 0.18 * lidOff, 1);
-      gaze[i].position.x = 0.008 * sin(time * 1.37) - 0.011 * sniff - 0.01 * disdain;
+      gaze[i].position.x = .008 * sin(time * 1.37) - .011 * sniff - .01 * disdain + .016 * look;
       gaze[i].position.y = -0.008 * sniff;
       lids[i].scale.y = 0.05 + 0.95 * blink * (1 - 0.39 * disdain - 0.28 * clean - 0.34 * flinch);
     }
@@ -916,7 +960,8 @@ export function generalTed(gun = null) {
       if (front) {
         foot.z += 0.17 * prone - 0.065 * sit;
         foot.y += upHigh * 0.35 + reach * 0.25 + prone * 0.003;
-        foot.x += s * reach * 0.116;
+        foot.x += s * reach * (.116 + .093 * wave * sin(time * 5.1));
+        foot.y += .054 * wave * reach * cos(time * 5.1);
         foot.z += upHigh * 0.113 + reach * 0.17;
         if (scan > 0.001)
           foot.lerp(

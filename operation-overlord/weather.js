@@ -1,11 +1,15 @@
 import { clamp, dist, ground, seeded } from './campaign.js';
+import { projector, beamX } from './night.js';
 const T = window.THREE;
 export function weather(scene, sun, front, g) {
   const sky = scene.children.find((m) => m.isHemisphereLight);
   const rand = seeded(9421),
     light = new T.Color(0xc7d2d0),
     night = new T.Color(0x182739),
-    storm = new T.Color(0x526775);
+    storm = new T.Color(0x526775),
+    cordite = new T.Color(0xa59a84),
+    coastHaze = new T.Color(0xbbc8c7),
+    dawnSun = new T.Color(0xffddb0);
   const warm = new T.Color(0xffedc2),
     moon = new T.Color(0x91bbef);
   const points = new Float32Array(950 * 6),
@@ -20,11 +24,12 @@ export function weather(scene, sun, front, g) {
   scene.add(rain);
   const drops = Array.from({ length: 950 }, () => [rand() * 36, rand() * 20, rand() * 36]);
   const glow = new T.PointLight(0xff8c36, 0, 26, 1.5);
-  const lamp = new T.SpotLight(0xffefae, 0, 68, 0.19, 0.5, 1.3);
-  lamp.position.set(-28, 15, -1454);
+  const lamp = new T.SpotLight(0xffefae, 0, 68, projector.angle, .11, 1.3);
+  lamp.position.copy(projector);
+  const beamDirection = new T.Vector3();
   scene.add(lamp, lamp.target, glow);
   const beam = new T.Mesh(
-    new T.ConeGeometry(5, 1, 24, 1, true).translate(0, -0.5, 0),
+    new T.ConeGeometry(Math.tan(projector.angle), 1, 24, 1, true).translate(0, -0.5, 0),
     new T.MeshBasicMaterial({
       color: 0xf5e5ac,
       opacity: 0.105,
@@ -62,15 +67,26 @@ export function weather(scene, sun, front, g) {
     scene.fog.color.copy(dark ? night : wet ? storm : light);
     if (dawn) scene.fog.color.lerp(storm, 1 - day);
     scene.fog.color.lerp(light, flash * 0.72);
-    scene.fog.density = [0.012, 0.009, 0.0078, 0.0069][q] * (wet ? 1.72 : dark ? 1.5 : s.ch === 0 ? 0.81 : 1);
+    // A live gun has the same contrast and identifying silhouette at every quality.
+    if (s.ch < 4) scene.fog.color.copy(coastHaze);
+    scene.fog.density = wet ? 0.0135 : dark ? 0.012 : s.ch === 0 ? 0.00395 : 0.0052;
     const dust = clamp(1 - (t - (s.dustAt ?? -10)) / 6);
     if (dust) {
-      scene.fog.color.lerp(new T.Color(0xa59a84), dust * 0.51);
-      scene.fog.density += 0.023 * dust;
+      scene.fog.color.lerp(cordite, dust * 0.51);
+      scene.fog.density += 0.008 * dust;
     }
     sun.intensity = 0.43 + day * 1.68 + flash * 3.1;
     sky.intensity = 0.49 + day * 1.23 + flash * 1.75;
-    sun.color.copy(moon).lerp(warm, day);
+    sun.color.copy(moon).lerp(s.ch < 4 ? dawnSun : warm, day);
+    if (s.ch < 4) {
+      // Low, raking light across the relief of the upper shore.
+      sun.position.set(s.p.x + 24, s.p.y + 20, s.p.z + 14);
+      sky.color.setHex(0xd3e0e7);
+      sky.groundColor.setHex(0x927458);
+    } else {
+      sky.color.setHex(0xf8f5ed);
+      sky.groundColor.setHex(0x98866c);
+    }
     front.color.copy(sun.color);
     front.intensity = 1.1 + day;
     rain.visible = wet && !s.inside;
@@ -92,17 +108,31 @@ export function weather(scene, sun, front, g) {
     lamp.intensity = dark && !s.flags.dark ? 1750 : 0;
     beam.visible = !!lamp.intensity;
     if (beam.visible) {
-      lamp.target.position.set(-28 + Math.sin(t * 0.55) * 19, 6, -1426);
-      const delta = lamp.target.position.clone().sub(lamp.position);
-      beam.scale.y = delta.length();
-      beam.quaternion.setFromUnitVectors(down, delta.normalize());
+      lamp.target.position.set(beamX(t), 6, -1426);
+      beamDirection.subVectors(lamp.target.position, lamp.position);
+      beam.scale.setScalar(beamDirection.length());
+      beam.quaternion.setFromUnitVectors(down, beamDirection.normalize());
+      beam.material.opacity = s.flags.alarm ? .16 : .105;
     }
     let nearest = 26;
     glow.intensity = 0;
+    glow.color.setHex(0xff8c36);
+    if (dark && s.flags.alarm && !s.flags.locatorOff) {
+      // Reuse the local fire light for the nearest alarm beacon.
+      for (const [x,z] of [[-28,-1454], [24,-1602], [-26,-1752]]) {
+        const d = Math.hypot(cam.position.x-x, cam.position.z-z);
+        if (d >= nearest) continue;
+        nearest = d;
+        glow.color.setHex(0xff3517);
+        glow.position.set(x,11,z);
+        glow.intensity = g.opts.calm ? 92 : 96 + 84*Math.sin(4*t);
+      }
+    }
     for (const v of [...g.world.fires, ...s.vehicles.filter((v) => v.destroyed && !v.air)]) {
       const d = dist(cam.position, v);
       if (d < nearest) {
         nearest = d;
+        glow.color.setHex(0xff8c36);
         glow.position.set(v.x, v.y + 1.9, v.z);
         glow.intensity = 62 + 11 * Math.sin(t * 17) + 8 * Math.sin(t * 27);
       }
@@ -110,15 +140,46 @@ export function weather(scene, sun, front, g) {
   };
 }
 export function landing(s, fx, g) {
-  const t = s.filmTime;
+  if (s.ch === 1 && !s.movie && s.p.z > -20 && s.t >= (s.wadeAt || 0)) {
+    s.wadeAt = s.t + 0.14;
+    let budget = g.opts.quality ? 6 : 4;
+    for (const a of s.actors) {
+      if (a.speed < 0.7 || a.hp <= 0 || a.z < -4 || a.z > 10.5 || dist(a, s.p) > 28) continue;
+      const side = Math.sin(a.phase) > 0 ? 1 : -1;
+      fx.burst({ x: a.x + side * 0.145, y: 0.072, z: a.z }, 'foam', 3);
+      if (--budget === 0) break;
+    }
+  }
   if (s.movie !== 'intro') return;
+  // The flight path and its impact use the same story clock as the boat. Spray and
+  // propeller wash are real-time so they never slow down when speech is playing.
+  const elapsed = s.filmTime, t = elapsed < 63 ? elapsed / 3 : elapsed - 42;
   const at = s.nextSurf || 0;
-  if (t >= at) {
-    s.nextSurf = t + 0.14;
+  if (elapsed >= at) {
+    s.nextSurf = elapsed + (g.opts.quality ? 0.126 : 0.19);
     for (const v of s.vehicles)
       if (v.kind === 'boat' && Math.abs(v.x) < 55 && t < 24) {
-        for (const side of [-1, 1]) fx.burst({ x: v.x + side * 1.72, y: 0.15, z: v.z - 4.7 }, 'foam', 2);
+        for (const side of [-1, 1]) {
+          fx.burst({ x: v.x + side * 1.72, y: 0.15, z: v.z - 4.7 }, 'foam', 2);
+          if (v.id === 'boat0') {
+            fx.burst({ x: v.x + side * 1.82, y: 0.18, z: v.z - 2.1 }, 'foam', 2);
+            if (Math.sin(elapsed * 2.3 + side) > 0.6)
+              fx.burst({ x: v.x + side * 1.84, y: 0.21, z: v.z - 4.1 }, 'water', 2);
+          }
+        }
       }
+  }
+  if (elapsed >= (s.nextSplash ?? 6) && elapsed < 66) {
+    const sequence = s.surfIndex = (s.surfIndex || 0) + 1;
+    const pressure = clamp(elapsed / 64);
+    s.nextSplash = elapsed + 6.5 - 5.28 * pressure + Math.sin(sequence * 4.1) * 0.38;
+    const side = sequence % 2 ? -1 : 1;
+    const impact = {
+      x: side * (7.9 + 18 * (1 - pressure) + 4 * Math.cos(sequence * 2.8)),
+      y: 0.1, z: Math.max(0.3, s.p.z - 11 - 6 * Math.sin(sequence * 2.3)),
+    };
+    fx.burst(impact, 'water', 9 + Math.round(pressure * 12));
+    g.audio.sample('water', 0.22 + pressure * 0.45, 0.68 + 0.18 * pressure, impact);
   }
   for (const [i, [time, x, z]] of [
     [3, -21, 55],

@@ -3,7 +3,7 @@ import { read, clamp, active } from './campaign.js';
 import { controls } from './controls.js';
 import { renderer } from './renderer.js';
 import { sound } from './audio.js';
-import { newStory, missions } from './missions.js';
+import { newStory, missions, migrateStory } from './missions.js';
 import { squad } from './squad.js';
 import { combat, weapons, current } from './weapons.js';
 import { hud } from './hud.js';
@@ -77,36 +77,24 @@ function boot(s, newGame) {
     g.combat = combat(g);
   }
   g.audio.stop();
+  const legacy = !newGame && !s.activity && !s.beach;
+  if (legacy) s = migrateStory(s);
   g.s = s;
   if (!newGame && !s.activity) {
-    if (!s.journal) {
-      s.journal = [s.ch];
-      // Older beach saves had a second radio operator at Cole's objective.
-      const lost = s.actors.find((a) => a.id === 'lost');
-      if (lost && (s.ch < 2 || (s.ch === 2 && !s.step))) {
-        if (s.ch === 2)
-          Object.assign(
-            s.actors.find((a) => a.id === 'cole'),
-            {
-              x: lost.x,
-              y: lost.y,
-              z: lost.z,
-              wounded: true,
-              pose: 'prone',
-              path: [],
-              speed: 0,
-              target: null,
-            }
-          );
-        s.actors.splice(s.actors.indexOf(lost), 1);
-      }
-      const baker = s.actors.find((a) => a.id === 'baker');
-      if (s.rescued.baker && baker && !baker.wounded && baker.hp > 0) {
-        baker.core = true;
-        baker.advance = null;
-      }
+    // The pre-inland save format already persisted step and disabled weapons.
+    // Keep its crew, remaining enemies and vehicle positions. Derive only the
+    // state of newly animated props from objectives that have already ended.
+    if (s.ch === 5) {
+      if (s.step > 1) s.broken.generator = true;
+      if (s.step > 2) s.broken.lift = true;
+    }
+    if (s.ch === 7 && s.step > 0 && !s.flags.lindeFreed) {
+      const linde = s.actors.find(a=>a.id==='linde');
+      if (linde) Object.assign(linde, { static:false, advance:{x:7,z:-946}, think:0 });
+      s.flags.lindeFreed = true;
     }
     const mode = active(s).mode;
+    if (legacy && s.front && mode === 'mg') s.front.legacy = true;
     if (!s.front && (mode === 'mg' || mode === 'bridge')) beginDefence(s, mode === 'bridge', true);
   }
   g.finished = false;
@@ -120,7 +108,20 @@ function boot(s, newGame) {
     if (s.ch === 1) g.mission.land();
     g.mission.enter();
     g.mission.save();
-  } else g.checkpoint = JSON.stringify(s);
+  } else {
+    if (legacy) {
+      g.ai.place();
+      if (s.ch === 1 && !s.beach.landed) g.mission.land();
+      if (s.ch < 4 && s.ch > 0) {
+        s.safeUntil = s.t + 4;
+        if (g.world.blocked(s.p.x,s.p.z)) {
+          const [x,z] = s.ch === 3 ? [4,-115] : s.ch === 2 ? [-3,-89] : [-6,-18];
+          Object.assign(s.p,{x,z,y:g.world.floor(x,z)});
+        }
+      }
+    }
+    g.checkpoint = JSON.stringify(s);
+  }
   g.play();
   if (s.dialog?.until > s.t) g.audio.speak(s.dialog.who + '|' + s.dialog.text);
 }

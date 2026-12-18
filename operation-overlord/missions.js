@@ -4,7 +4,6 @@ import {
   selectedGoal,
   person,
   ground,
-  road,
   pt,
   dist,
   angle,
@@ -14,10 +13,13 @@ import {
   mounts,
   store,
 } from './campaign.js';
-import { weapon, weapons, current } from './weapons.js';
+import { initLanding, landingTick, landmark } from './beach.js';
+import { weapon, weapons, current, eye } from './weapons.js';
 import { populate, enemy } from './squad.js';
-import { deploy, drillTick, sortieTick, relayDuration, ending, remember } from './operations.js';
+import { deploy, drillTick, sortieTick, ending, remember } from './operations.js';
+import { prepareField, fieldTarget, fieldTick, finishField } from './inland.js';
 import { stage } from './staging.js';
+import { convoyController } from './convoy.js';
 import { deckOrders } from './crossing.js';
 import { beginDefence, defenceController, defenceTask } from './defence.js';
 const pi = Math.PI;
@@ -30,16 +32,16 @@ export const movies = {
   storm: [5, [0.2, 'Martin|Die halbe Normandie steht unter Wasser.']],
   dawn: [5, [0.2, 'Ted|Das Landgut liegt vor uns. Zusammen bis zum Schluss.']],
   intro: [
-    26,
+    68,
     [1, 'Ted|Männer, hört mir zu.'],
-    [2.65, 'Owen|Gurte sind trocken.'],
-    [4, 'Ted|Wenn diese Rampe fällt, bleibt ihr in Bewegung.'],
-    [6.7, 'Cole|Linde hört uns!'],
-    [8, 'Ted|Martin, du bleibst bei mir.'],
-    [11, 'Martin|Und wenn wir uns verlieren?'],
-    [14, 'Ted|Dann findest du den einzigen General mit Schnurrhaaren.'],
-    [18.4, 'Owen|Jetzt sind sie nass.'],
-    [21, 'Bootsführer|Noch fünf Sekunden! Runter mit der Rampe!'],
+    [6, 'Owen|Gurte sind trocken.'],
+    [11, 'Ted|Wenn diese Rampe fällt, bleibt ihr in Bewegung.'],
+    [20, 'Cole|Linde hört uns!'],
+    [25, 'Ted|Martin, du bleibst bei mir.'],
+    [33, 'Martin|Und wenn wir uns verlieren?'],
+    [42, 'Ted|Dann findest du den einzigen General mit Schnurrhaaren.'],
+    [55, 'Owen|Jetzt sind sie nass.'],
+    [63, 'Bootsführer|Noch fünf Sekunden! Runter mit der Rampe!'],
   ],
   beach: [3.4, [0, 'Ted|Zu den Sperren! Ich gebe euch Deckung.']],
   tank: [4, [0, 'Davis|Ein Sherman! Haltet seinen Weg frei.']],
@@ -93,6 +95,7 @@ export function newStory(ch = 0, level = 1) {
   const [x, z] = chapters[ch].spawn;
   const s = {
     version: 1,
+    beach: initLanding(ch),
     ch,
     step: 0,
     level,
@@ -177,6 +180,8 @@ export function newStory(ch = 0, level = 1) {
   for (let i = 0; i < 8; i++)
     vehicle(s, 'ship' + i, 'ship', i * 63 - 210, 166 + (i % 3) * 29, { y: -0.13, yaw: 1.33 });
   for (const [x, z] of [
+    [-12, -55],
+    [-8, -86],
     [-39, -45],
     [27, -54],
   ])
@@ -190,6 +195,7 @@ export function newStory(ch = 0, level = 1) {
   vehicle(s, 'ride', 'jeep', 0, -488);
   vehicle(s, 'car', 'truck', 10, -1053, { destroyed: true });
   vehicle(s, 'estatePanzer', 'panzer', 3, -1195, { yaw: pi, enemy: true });
+  if (ch >= 3) s.broken.breach = true;
   if (ch >= 4) s.broken.door = true;
   if (ch >= 6) s.broken.gate = true;
   if (ch < 2) {
@@ -201,6 +207,49 @@ export function newStory(ch = 0, level = 1) {
     s.flags.intro = true;
   }
   return s;
+}
+// v1 is the container used by all three slots. Old beach checkpoints referenced
+// removed rescues. Rebuild just those encounters at the corresponding safe line.
+export function migrateStory(s) {
+  if (s.beach || s.activity) return s;
+  const ch = s.ch;
+  s.beach = initLanding(ch);
+  s.journal ??= [ch];
+  if (ch >= 3) {
+    s.broken.breach = true;
+    if (ch === 3) {
+      for (const goal of chapters[ch].goals.slice(0, s.step))
+        if (goal.combat) s.beach[goal.combat] = true;
+      if (!s.step) Object.assign(s.p, pt(4,-115));
+      if (s.step >= 4) s.broken.door = true;
+      if (s.movie === 'bunker') s.movie = '';
+    }
+    return s;
+  }
+  const fresh = newStory(ch,s.level);
+  const reached = ch === 1 && s.step >= 2;
+  const saved = { stats:s.stats, rescued:s.rescued, journal:s.journal, guns:s.guns, t:s.t,
+    choices:s.choices, spareDressing:s.spareDressing };
+  Object.assign(fresh,saved);
+  fresh.enter = fresh.movieStart = s.t;
+  for (const key of ['gear','grenades','grenade','slot','hp']) fresh.p[key] = s.p[key] ?? fresh.p[key];
+  if (ch === 1 && reached) {
+    fresh.step = 2;
+    fresh.beach.firstCoverReached = fresh.beach.landed = true;
+    Object.assign(fresh.p, pt(-6,-18), {deck:false, stance:1, eye:1.06});
+    for (const [i,a] of fresh.actors.filter(a=>a.deck).entries())
+      Object.assign(a, pt(-6 + (i%3-1),-17 + Math.floor(i/3)), {deck:null, yaw:0});
+  }
+  for (const a of fresh.actors) if (fresh.rescued[a.id] && a.wounded) {
+    a.wounded = false;
+    a.core = a.id === 'baker';
+    fresh.beach[a.id] = 'legacy';
+  }
+  if (ch === 2 && s.step >= 4) {
+    fresh.step = 1;
+    fresh.beach.approachSecured = true;
+  }
+  return fresh;
 }
 export function missions(g) {
   const actor = (id) => g.s.actors.find((a) => a.id === id),
@@ -220,8 +269,7 @@ export function missions(g) {
       s.movieStart = s.t;
       s.filmTime = 0;
       s.dialog = null;
-      g.input.fire = false;
-      g.input.aim = false;
+      g.input.reset();
     });
   }
   function save(effect = '') {
@@ -249,16 +297,11 @@ export function missions(g) {
       mount(s.mount);
       transition(1);
     }
+    prepareField(g,q);
     if (q.line && !(s.ch === 8 && s.step === 2 && s.flags.evacSafe)) g.say(q.line);
     if (!s.step && s.ch === 10) film('night');
     if (!s.step && s.ch === 11) film('storm');
     if (!s.step && s.ch === 9 && s.flags.nightDone) film('dawn');
-    if (s.ch === 2 && s.step === 0) {
-      const cole = actor('cole');
-      Object.assign(cole, pt(-34, -75), { wounded: true, pose: 'prone', speed: 0, path: [], target: null });
-      film('tank');
-    }
-    if (s.ch === 3 && s.step === 5) film('bunker');
     if (q.mode === 'mg' || q.mode === 'bridge') beginDefence(s, q.mode === 'bridge');
     if (q.mode === 'flak') {
       s.firstPlane = s.stats.planes;
@@ -266,7 +309,7 @@ export function missions(g) {
       s.aaStarted = false;
       s.p.hp = Math.max(72, s.p.hp);
       for (const a of s.actors)
-        if (a.group === 'sector5') {
+        if (a.group === 'sector5' || a.group === 'batteryGuard') {
           a.retreat = pt(46, -372);
           a.target = null;
           a.replan = 0;
@@ -311,7 +354,8 @@ export function missions(g) {
       }
       film('outro');
     }
-    if (s.ch === 1 && s.step === 2) film('beach');
+    if (s.ch === 3 && s.step === 5) s.beach.bunkerCaptured = true;
+    if (s.ch === 2 && s.step === 0) s.beach.chores = {};
     if (s.ch === 4 && s.step === 1) film('relief');
     if (s.ch === 5 && s.step === 6) film('battery');
     if (s.ch === 6 && s.step === 2) film('village');
@@ -332,18 +376,8 @@ export function missions(g) {
     s.choices ??= {};
     if (s.choices[id]) return;
     s.choices[id] = other ? 'other' : 'main';
-    if (id === 'supply') {
-      if (other) {
-        s.p.hp = 100;
-        s.spareDressing = true;
-        return 'Notverband eingepackt';
-      } else {
-        for (const k of s.p.gear) k.reserve = Math.max(k.reserve, weapons[k.id].cap * 6) + weapons[k.id].cap * 2;
-        s.p.grenades = Math.max(s.p.grenades, 3);
-        s.p.hp = Math.max(s.p.hp, 78);
-        return 'Munition verteilt';
-      }
-    } else if (id === 'radio') {
+    if (id === 'battery') return other ? 'Ostgeschütz stillgelegt' : 'Westgeschütz stillgelegt';
+    if (id === 'radio') {
       if (other) {
         for (const a of s.actors)
           if (a.side === 'axis' && a.hp > 0 && !a.retreat && dist(a, q) < q.clear) a.alert = true;
@@ -367,6 +401,7 @@ export function missions(g) {
     const s = g.s,
       q = active(s);
     const effect = q.choice ? resolveChoice(s, q) : '';
+    finishField(g,q);
     if (s.ch === 11 && s.step === 4) {
       s.flags.power = alternate ? 'guns' : 'aid';
       g.say(
@@ -390,24 +425,40 @@ export function missions(g) {
       s.p.grenades = Math.max(s.p.grenades, 3);
       s.p.hp = Math.max(s.p.hp, 78);
     }
-    if (s.ch === 2 && s.step === 0) {
-      const a = actor('lost') || actor('cole');
-      if (a) {
-        a.wounded = false;
-        a.riseAt = s.t;
-        if (!a.core) a.advance = pt(-9, -95);
-      }
-    }
     if (s.ch === 5 && s.step === 0) s.broken.gate = true;
-    if (s.ch === 5 && (s.step === 3 || s.step === 4)) {
-      const b = veh(s.step === 3 ? 'battery-19' : 'battery24');
-      b.disabled = true;
-      g.fx.burst(b, 'dust', 12);
+    if (s.ch === 5 && s.step === 2) {
+      s.flags.liftStopped = true;
+      g.audio.sample('clunk',.7,.58);
+    }
+    if (s.ch === 7 && s.step === 1) {
+      s.flags.fieldPhone = true;
+      g.audio.signal();
     }
     if (s.ch === 7 && s.step === 2) g.audio.sample('bell');
+    if (s.ch === 10 && s.step === 2) {
+      s.flags.timetable = true;
+      g.audio.sample('paper');
+    }
+    if (s.ch === 10 && s.step === 4) {
+      s.flags.signalStop = true;
+      g.audio.sample('clink');
+    }
+    if (s.ch === 10 && s.step === 8) {
+      s.flags.ambulance = true;
+      g.audio.radio();
+    }
+    if (s.ch === 11 && [1,2,6].includes(s.step)) {
+      s.flags['supply' + s.step] = true;
+      g.audio.cue('in');
+      g.notice(s.step === 6 ? 'Ersatzbatterie verstaut' : 'Kabelrolle gesichert');
+    }
     if (s.ch === 9 && s.step === 0)
       for (const x of [-10, 11]) vehicle(s, 'ally' + x, 'sherman', x, -1090, { speed: 6 });
-    if (s.ch === 9 && s.step === 2) {
+    if (s.ch === 9 && s.step === 2 && s.flags.tankStop === 'direct')
+      g.say('Cole|Der Panzer schweigt. Die Shermans decken das Tor!');
+    else if (s.ch === 9 && s.step === 2) {
+      s.flareAt = s.t;
+      s.flareOrigin = { x:s.p.x, z:s.p.z };
       s.strike = s.t + 3;
       g.say('Cole|Koordinaten bestätigt. In Deckung!');
     }
@@ -436,15 +487,15 @@ export function missions(g) {
       k.yaw = p.yaw;
       k.pitch = p.pitch;
     }
-    current(s).reload = 0;
-    s.transition = { id, exit, time: 0, x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch };
-    if (!exit) s.returnPoint = { x: p.x, z: p.z, y: p.y };
+    if (!exit) current(s).reload = 0;
+    s.transition = { id, exit, time: 0, eye: p.eye, x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch };
+    if (!exit) s.returnPoint = { x: p.x, z: p.z, y: p.y, yaw: p.yaw, pitch: p.pitch };
     s.mount = exit ? '' : id;
     p.stance = 0;
     p.lift = 0;
     p.vy = 0;
-    g.input.fire = false;
-    g.input.aim = false;
+    g.input.reset();
+    p.throwing = p.thrust = p.kick = p.aim = p.moving = p.sprint = 0;
     p.vx = p.vz = 0;
     g.audio.cue('snap');
   }
@@ -460,7 +511,7 @@ export function missions(g) {
       t = q * q * (3 - 2 * q);
     for (const key of ['x', 'y', 'z', 'pitch']) p[key] = mix(f[key], at[key] ?? 0, t);
     p.yaw = f.yaw + angle((at.yaw ?? f.yaw) - f.yaw) * t;
-    p.eye = mix(p.eye, 1.53, t);
+    p.eye = mix(f.eye ?? 1.61, f.exit ? 1.61 : 1.53, t);
     p.swap = 0.44 * Math.sin(t * pi);
     if (q === 1) {
       s.transition = null;
@@ -475,12 +526,10 @@ export function missions(g) {
     const s = g.s,
       q = selectedGoal(s);
     if (s.activity) return q;
+    if (s.ch === 1) return landmark(s,q);
     if (s.front) return defenceTask(s) || q;
-    if (q.mode === 'escort') {
-      const left = s.actors.find((a) => a.side === 'civil' && a.static && dist(a, q) > 4);
-      if (left) return { ...q, x: left.x, z: left.z, text: 'Kehre zur Familie zurück' };
-    }
-    if (q.clear) {
+    if (q.field || q.mode === 'escort') return fieldTarget(g,q);
+    if (q.clear && (s.ch !== 10 || s.flags.alarm)) {
       const list = s.actors.filter(
         (a) => a.side === 'axis' && a.hp > 0 && !a.retreat && dist(a, q) < q.clear
       );
@@ -491,7 +540,25 @@ export function missions(g) {
     }
     return q;
   }
+  function reachable(point, range, offset = 1.15) {
+    const p = g.s.p;
+    if (dist(p,point) >= range) return false;
+    const aim = { x: point.x, z: point.z, y: g.world.floor(point.x,point.z) + offset };
+    if (Math.abs(aim.y - eye(p).y) > 2.25) return false;
+    return g.world.sight(eye(p), aim);
+  }
+  // Revalidate a held offer even when a checkpoint or choice changed mid-touch.
   function nearby() {
+    const state = g.s, step = state.step, ch = state.ch, offer = findOffer();
+    if (!offer) return;
+    const key = offer.key || offer.text;
+    return { ...offer, key, run() {
+      if (g.s !== state || state.step !== step || state.ch !== ch || !g.playing) return;
+      const fresh = findOffer();
+      if (fresh && (fresh.key || fresh.text) === key) fresh.run();
+    } };
+  }
+  function findOffer() {
     const s = g.s,
       p = s.p,
       q = target();
@@ -499,7 +566,7 @@ export function missions(g) {
     if (s.activity?.mode === 'range') return { text: 'Waffe wählen', run: () => g.ui.rack() };
     if (q.mode === 'relay') return;
     if (s.mount) return s.mount === 'rear' ? null : { text: 'Geschütz verlassen', run: () => mount(s.mount) };
-    if (q.action && dist(q, p) < 2.85 && (!q.upper || p.y > 12)) {
+    if (q.action && reachable(q, 2.85) && (!q.upper || p.y > 12)) {
       const objective = active(s);
       return {
         text:
@@ -523,10 +590,10 @@ export function missions(g) {
       };
     }
     for (const [key, m] of Object.entries(mounts))
-      if (key !== 'rear' && dist(p, m) < 2.85)
-        return { text: weapons[m.id].name + ' bemannen', run: () => mount(key) };
+      if (key !== 'rear' && reachable(m, 2.85, 1.47))
+        return { key, text: weapons[m.id].name + ' bedienen', run: () => mount(key) };
     for (const b of s.actors)
-      if (b.wounded && dist(b, p) < 2.2 && b.id === 'baker')
+      if (s.ch <= 2 && b.wounded && b.id === 'baker' && reachable(b, 2.2, .45))
         return {
           text: 'Baker verbinden · optional',
           run: () => {
@@ -539,7 +606,12 @@ export function missions(g) {
             save();
           },
         };
-    if (!s.broken.door && dist(p, { x: 4, z: -194 }) < 2.8)
+    if (s.ch === 2 && s.step === 1 && !s.broken.breach && reachable({x:4,z:-102.5},1.8))
+      return { text: 'Beim Öffnen helfen', run: () => {
+        s.broken.breach = true;
+        g.audio.sample('clink');
+      } };
+    if (!s.broken.door && reachable({ x: 4, z: p.z > -194 ? -193.8 : -194.2 }, 2.8))
       return {
         text: 'Bunkertür öffnen',
         run: () => {
@@ -547,9 +619,10 @@ export function missions(g) {
           g.audio.sample('door');
         },
       };
-    const drop = s.loot.find((b) => dist(b, p) < 2.25);
+    const drop = s.loot.find((b) => reachable(b, 2.25, .45));
     if (drop)
       return {
+        key: drop.key,
         text: weapons[drop.id].name + ' aufnehmen',
         run: () => {
           if (weapons[drop.id].kind === 'grenade') {
@@ -573,10 +646,18 @@ export function missions(g) {
         v.y = sea * (0.115 * Math.sin(t * 1.6 + v.x) + 0.044 * Math.sin(t * 3.3));
         v.roll = sea * 0.043 * Math.sin(t * 1.4 + v.x);
         v.pitch = sea * 0.026 * Math.cos(t * 1.64 + v.x * 0.42);
+        v.latch = clamp((t - 22.94) / .38);
         const fall = clamp((t - 23.35 + Math.sin(v.x) * 0.32) / 1.96);
         v.ramp = fall * fall * (2.55 - 1.55 * fall);
       }
     const v = veh('boat0');
+    if (t >= 16.4) once('portHit', () => {
+      const craft = veh('boat1');
+      craft.destroyed = true;
+      const hit = { x: craft.x + 1.3, y: 1.2, z: craft.z - 2 };
+      g.fx.burst(hit, 'blast', 28);
+      g.audio.boom(hit);
+    });
     for (const a of s.actors)
       if (a.landing) {
         const i = Number(a.id.slice(5)),
@@ -609,6 +690,9 @@ export function missions(g) {
   function land() {
     const s = g.s;
     boat(26);
+    s.beach.landingStarted = true;
+    s.safeUntil = s.t + [5, 3.8, 3.4, 3][s.level];
+    g.input.reset();
     for (const a of s.actors)
       if (a.landing) {
         a.jump = 1;
@@ -633,6 +717,7 @@ export function missions(g) {
         a.replan = s.t + (a.z - 10) / 3.75;
       }
     s.p.deck = false;
+    if (s.p.pitch < -.065) s.p.pitch = -.025;
     s.p.swap = 0;
     s.p.raiseAt = s.t;
   }
@@ -648,7 +733,10 @@ export function missions(g) {
         once(id + at, () => {
           if (!skip) g.say(line);
         });
-    if (id === 'intro') boat(t);
+    if (id === 'intro') {
+      boat(t < 63 ? t / 3 : t - 42);
+      if (!skip && t >= 64.9 && t < script[0]) g.ai.update(dt);
+    }
     if (id === 'bunker') {
       const a = actor('ted');
       a.pose = t < 5.6 ? 'scan' : 'wave';
@@ -743,150 +831,7 @@ export function missions(g) {
     }
   }
   const { defence, assist } = defenceController(g, { vehicle, save, next, mount, transition, wreck });
-  function planes(dt) {
-    const s = g.s;
-    if (!s.aaStarted) {
-      if (s.mount !== 'aa' || s.transition) {
-        s.elapsed = 0;
-        return;
-      }
-      s.aaStarted = true;
-    }
-    if (s.elapsed >= s.nextPlane && s.elapsed < 83) {
-      const idx = Math.round(s.nextPlane / 12);
-      vehicle(s, 'raider' + idx, 'foePlane', idx % 2 ? -91 : 91, -570 + (idx % 3) * 12, {
-        air: true,
-        y: 38 + (idx % 3) * 9,
-        hp: 240,
-        vx: idx % 2 ? 12 : -12,
-        vz: 11,
-        enemy: true,
-        yaw: idx % 2 ? 2.31 : -2.31,
-      });
-      s.nextPlane += 12;
-    }
-    if (s.elapsed > 34)
-      once('intercept', () => {
-        for (let i = 0; i < 2; i++)
-          vehicle(s, 'interceptor' + i, 'fighter', -139 - i * 12, -551 + i * 19, {
-            air: true,
-            y: 52 + i * 9,
-            vx: 21,
-            vz: 9,
-            yaw: 1.976,
-          });
-        g.audio.sample('pass', 0.3, 0.58);
-      });
-    for (const v of s.vehicles)
-      if (v.air) {
-        v.x += v.vx * dt;
-        v.z += v.vz * dt;
-        if (v.destroyed) {
-          v.y -= dt * 7.5;
-          v.roll = (v.roll || 0) + dt * 1.7;
-          if (v.y < 6)
-            once(v.id + 'crash', () => {
-              g.fx.burst(v, 'blast', 20);
-              g.audio.boom(v);
-            });
-        } else if (v.kind === 'fighter') {
-          const enemy = s.vehicles.find((a) => a.kind === 'foePlane' && !a.destroyed && dist(a, v) < 75);
-          if (enemy && s.t > (v.shoot || 0)) {
-            v.shoot = s.t + 0.39;
-            g.fx.line(v, enemy, 0xffc75a);
-            g.audio.shot('m2', v);
-          }
-        } else if (v.z > -430 && v.z < -428) once(v.id + 'bomb', () => g.combat.blast(pt(24, -445), 7, 0));
-      }
-    if ((s.stats.planes - s.firstPlane >= 3 && s.elapsed > 36) || s.elapsed >= 96) {
-      if (s.mount) {
-        mount(s.mount);
-        transition(1);
-      }
-      for (const plane of s.vehicles) if (plane.air) plane.leaving = true;
-      g.say('Cole|Unsere Jäger übernehmen.');
-      next();
-    }
-  }
-  function drive(dt) {
-    const s = g.s,
-      v = veh('ride'),
-      p = s.p;
-    v.speed =
-      clamp((s.elapsed - 1.24) / 1.5) * (5.3 + 1.8 * Math.sin(s.elapsed * 0.21) + (s.drive > 260 ? 2 : 0));
-    s.drive = Math.min(408, s.drive + dt * v.speed);
-    v.z = -488 - s.drive;
-    v.x = road(v.z);
-    v.y = ground(v.x, v.z) + 0.045 * Math.sin(s.drive * 2.31);
-    const old = v.yaw;
-    v.yaw = Math.atan2(road(v.z - 0.4) - v.x, 0.4);
-    v.roll = 0.037 * Math.sin(s.drive * 1.54);
-    p.yaw += angle(v.yaw - old);
-    p.x = v.x - Math.sin(v.yaw) * 0.98;
-    p.z = v.z + Math.cos(v.yaw) * 0.98;
-    p.y = v.y + 0.54;
-    for (const [id, side] of [
-      ['ted', 1],
-      ['mason', -1],
-    ]) {
-      const a = actor(id);
-      a.seated = true;
-      a.pose = 'sit';
-      a.speed = 0;
-      a.yaw = v.yaw + (side > 0 ? Math.sin(s.t * 0.73) * 1.25 : 0);
-      a.x = v.x + 0.39 * side * Math.cos(v.yaw);
-      a.z = v.z + 0.39 * side * Math.sin(v.yaw);
-      a.y = v.y + (id === 'ted' ? 0.79 : 0.39);
-      const seat = s.boarding?.[id === 'ted' ? 0 : 1],
-        u = clamp(s.elapsed / 1.22);
-      if (seat && u < 1) {
-        a.x = mix(seat.x, a.x, u);
-        a.z = mix(seat.z, a.z, u);
-        a.y = mix(seat.y, a.y, u) + Math.sin(u * pi) * 0.39;
-        a.yaw = seat.yaw + angle(a.yaw - seat.yaw) * u;
-      }
-    }
-    if (s.drive > 57)
-      once('pursuit', () => {
-        vehicle(s, 'pursuer', 'truck', 0, v.z + 63, { enemy: true, speed: 8 });
-        g.say('Ted|Transporter hinter uns. Dreh die Browning!');
-      });
-    const truck = veh('pursuer');
-    if (truck && !truck.destroyed) {
-      truck.z = Math.max(v.z + 13, truck.z - dt * 9);
-      truck.x = road(truck.z);
-      truck.yaw = Math.atan2(road(truck.z - 0.25) - truck.x, 0.25);
-      if (dist(truck, p) < 35 && Math.floor(s.t / 3) !== s.chase) {
-        s.chase = Math.floor(s.t / 3);
-        g.fx.line({ ...truck, y: 8 }, { ...p, y: p.y + 1 }, 0xff9933);
-        g.combat.hurt(p, 6);
-      }
-    }
-    if (s.drive > 191)
-      once('barrier', () => {
-        g.audio.sample('crack');
-        g.fx.burst(v, 'dust', 15);
-        g.say('Mason|Festhalten!');
-      });
-    if (s.drive > 303)
-      once('map', () => g.say('Ted|Die Karte ist von vor dem Krieg. Die Kurve offenbar auch.'));
-    if (s.drive >= 408) {
-      s.mount = '';
-      v.speed = 0;
-      p.yaw = 0;
-      p.pitch = 0;
-      p.y = 6;
-      p.eye = 1.61;
-      for (const id of ['ted', 'mason']) {
-        const a = actor(id);
-        a.seated = false;
-        a.replan = 0;
-        a.path = [];
-      }
-      if (truck) truck.speed = 0;
-      next();
-    }
-  }
+  const { planes, drive } = convoyController(g, { vehicle, once, next, mount, transition, save, wreck });
   function tick(dt) {
     const s = g.s,
       q = active(s),
@@ -902,14 +847,7 @@ export function missions(g) {
       g.notice('Notverband vom Kieswall · +35 Gesundheit');
     }
     stage(g, dt, once, vehicle);
-    if (s.ch >= 10) {
-      sortieTick(g);
-      if (q.mode === 'relay') {
-        if (dist(p, q) > 23) s.elapsed = Math.max(0, s.elapsed - dt);
-        if (s.elapsed >= relayDuration) next();
-        return;
-      }
-    }
+    if (s.ch >= 10 && sortieTick(g, dt, next)) return;
     if (s.ch === 9 && s.step >= 1 && s.step <= 2) {
       const tank = veh('estatePanzer');
       if (!tank.disabled && !tank.destroyed && s.t >= (tank.nextShot || 0)) {
@@ -969,10 +907,10 @@ export function missions(g) {
           v.nextShot = s.t + 7;
           v.aim = bearing(v, b);
           g.fx.line(from, b, 0xffb03a);
-          g.combat.blast(b, 4, 110);
+          g.combat.blast(b, 4, 82, 'us', 'support');
         }
       }
-    if (s.ch >= 2 && s.ch <= 4) {
+    if ((s.ch === 1 && s.beach.sectorSecured) || (s.ch >= 2 && s.ch <= 4)) {
       const v = veh('support');
       if (!v.destroyed) {
         v.speed = 4.7;
@@ -990,26 +928,28 @@ export function missions(g) {
         v.y = ground(v.x, v.z);
       }
     if (s.strike && s.t >= s.strike) {
-      wreck(veh('estatePanzer'));
+      const tank = veh('estatePanzer');
+      const gun = s.vehicles.find(v => v.id.startsWith('ally') && !v.destroyed);
+      if (gun && tank && !tank.destroyed) {
+        gun.aim = bearing(gun,tank);
+        const muzzle = { x:gun.x,y:gun.y+2.4,z:gun.z-3 };
+        g.fx.burst(muzzle,'blast',6);
+        g.fx.line(muzzle,pt(tank.x,tank.z,1.6),0xffb03a);
+      }
+      if (tank) wreck(tank);
       s.strike = 0;
     }
+    if (s.ch >= 1 && s.ch <= 3 && landingTick(g,dt,q,next)) return;
     if (q.mode === 'mg' || q.mode === 'bridge') defence(dt, q.mode === 'bridge');
     else if (q.mode === 'flak') planes(dt);
     else if (q.mode === 'ride') drive(dt);
-    else if (q.mode === 'escort') {
-      const people = s.actors.filter((a) => a.side === 'civil');
-      for (const a of people) {
-        if (dist(a, p) > 19 && dist(a, q) > 4) {
-          a.path = [];
-          a.replan = 0;
-          a.static = true;
-        } else a.static = false;
-      }
-      if (people.every((a) => dist(a, q) < 4) && dist(p, q) < 5) {
-        s.rescued.family = true;
-        next();
-      }
-    } else if (!q.action && dist(q, p) < (q.range || 2.9)) next();
+    else if (q.field || q.mode === 'escort') {
+      fieldTick(g,dt,q,next);
+    } else if (!q.action && dist(q,p) < (q.range || 2.9)) {
+      if (q.clear && target().enemy) return;
+      if (s.ch >= 5 && !q.range && !reachable(q,2.9)) return;
+      next();
+    }
   }
   function alternate() {
     const s = g.s;
@@ -1020,7 +960,7 @@ export function missions(g) {
       else s.detour = q.choice.id;
       g.route = [];
       g.notice(s.detour ? q.choice.detour : q.choice.main);
-    } else if (s.ch === 11 && s.step === 4 && dist(s.p, q) < 2.85) next(true);
+    } else if (s.ch === 11 && s.step === 4 && reachable(q,2.85)) next(true);
   }
   return { alternate, enter, save, film, movie, nearby, target, tick, mount, transition, wreck, land };
 }

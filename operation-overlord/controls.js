@@ -1,11 +1,11 @@
+import { touchControls } from './touch.js';
 import { TeddyMouseController } from './mouse.js';
 import { mounts, clamp, angle, active, dist, ground } from './campaign.js';
-import { current, weapons } from './weapons.js';
+import { current } from './weapons.js';
 export function controls(g) {
   const el = (id) => document.getElementById(id),
     canvas = el('world'),
-    keys = new Set(),
-    stick = el('stick');
+    keys = new Set();
   const input = { fire: false, aim: false, dx: 0, dz: 0 },
     touch = g.touch;
   const held = (code) => keys.has(code);
@@ -28,17 +28,17 @@ export function controls(g) {
     canLook: () => g.playing && !touch,
     onLook: look,
     onFire: (v) => {
-      input.fire = v;
-      if (v && g.playing) g.combat.fire();
+      input.fire = v && g.playing && !(g.s.movie || g.s.transition || g.s.drag);
+      if (input.fire) g.combat.fire();
     },
     onUnlock: () => g.pause(),
   });
+  const pad = touch ? touchControls(g, input, action, look) : null;
   function reset() {
+    if (touch) pad.reset();
     keys.clear();
     input.aim = input.fire = false;
     input.dx = input.dz = 0;
-    stick.firstElementChild.style.transform = '';
-    document.querySelectorAll('#touch button').forEach((b) => b.classList.remove('active'));
   }
   function action(code) {
     const s = g.s;
@@ -55,7 +55,8 @@ export function controls(g) {
       if (code === 'Enter') g.mission.movie(0, true);
       return;
     }
-    if (s.transition) return;
+    if (s.transition || s.drag) return;
+    if (s.mount && !['KeyE', 'KeyR', 'Aim', 'Fire'].includes(code)) return;
     const p = s.p;
     if (code === 'KeyQ') g.mission.alternate();
     if (code === 'KeyE') g.mission.nearby()?.run();
@@ -64,11 +65,12 @@ export function controls(g) {
     if (code === 'KeyF') g.combat.fire(true);
     if (code === 'Digit1' || code === 'Digit2' || code === 'Digit0')
       g.combat.swap(code === 'Digit0' ? 1 - p.slot : code === 'Digit1' ? 0 : 1);
-    if (code === 'KeyC' && !s.mount) p.stance = touch ? (p.stance + 1) % 3 : p.stance === 1 ? 0 : 1;
+    if (code === 'KeyC' && !s.mount) p.stance = p.stance === 1 ? 0 : 1;
     if (code === 'KeyX' && !s.mount) p.stance = p.stance === 2 ? 0 : 2;
     if (code === 'Space' && !s.mount && !p.lift) {
-      if (p.stance) p.stance = 0;
-      else {
+      if (p.stance) {
+        if (!touch) p.stance = 0;
+      } else {
         p.vy = 5.65;
         p.lift = 0.001;
       }
@@ -89,10 +91,17 @@ export function controls(g) {
   window.addEventListener('keyup', (e) => keys.delete(g.opts.bindings[e.code] || e.code));
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button === 2 && g.playing) input.aim = true;
+    if (e.button === 2 && g.playing && !(g.s.movie || g.s.transition || g.s.drag)) input.aim = true;
   });
   window.addEventListener('pointerup', (e) => {
     if (e.button === 2) input.aim = false;
+  });
+  window.addEventListener('pointercancel', (e) => {
+    if (e.pointerType === 'mouse') input.aim = false;
+  });
+  for (const name of ['resize', 'orientationchange']) window.addEventListener(name, () => {
+    if (touch) reset();
+    else mouse.reset();
   });
   window.addEventListener('blur', () => {
     if (g.playing) g.pause();
@@ -101,59 +110,6 @@ export function controls(g) {
     if (document.hidden && g.playing) g.pause();
   });
   el('skip').onclick = () => action('Enter');
-  for (const b of document.querySelectorAll('#touch button')) {
-    const c = b.dataset.code;
-    b.onpointerdown = (e) => {
-      e.preventDefault();
-      b.setPointerCapture(e.pointerId);
-      if (c === 'ShiftLeft') {
-        if (keys.has(c)) keys.delete(c);
-        else keys.add(c);
-        b.classList.toggle('active', keys.has(c));
-      } else action(c);
-      if (c === 'Aim') b.classList.toggle('active', input.aim);
-    };
-    b.onlostpointercapture = () => {
-      if (c === 'Fire') input.fire = false;
-    };
-  }
-  function pad(e) {
-    const rect = stick.getBoundingClientRect(),
-      r = rect.width * 0.37;
-    let x = (e.clientX - rect.left - rect.width / 2) / r,
-      z = (e.clientY - rect.top - rect.height / 2) / r;
-    const f = Math.max(1, Math.hypot(x, z));
-    input.dx = x / f;
-    input.dz = z / f;
-    stick.firstElementChild.style.transform = 'translate(' + input.dx * r + 'px,' + input.dz * r + 'px)';
-  }
-  stick.onpointerdown = (e) => {
-    stick.setPointerCapture(e.pointerId);
-    pad(e);
-  };
-  stick.onpointermove = (e) => {
-    if (stick.hasPointerCapture(e.pointerId)) pad(e);
-  };
-  stick.onlostpointercapture = () => {
-    input.dx = input.dz = 0;
-    stick.firstElementChild.style.transform = '';
-  };
-  let drag;
-  canvas.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') {
-      canvas.setPointerCapture(e.pointerId);
-      drag = e;
-    }
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (drag?.pointerId === e.pointerId) {
-      look(e.clientX - drag.clientX, e.clientY - drag.clientY);
-      drag = e;
-    }
-  });
-  canvas.addEventListener('lostpointercapture', (e) => {
-    if (e.pointerId === drag?.pointerId) drag = null;
-  });
   function lookTick(dt) {
     mouse.step(dt);
     if (held('ArrowLeft') || held('ArrowRight'))
@@ -168,7 +124,7 @@ export function controls(g) {
     lookTick(dt);
     if (s.drag) {
       p.eye += (0.49 - p.eye) * clamp(dt * 10);
-      p.vx = p.vz = 0;
+      p.vx = p.vz = p.moving = p.sprint = 0;
       return;
     }
     p.aim += (Number(input.aim && !current(s).reload) - p.aim) * clamp(14 * dt);
@@ -182,7 +138,8 @@ export function controls(g) {
     }
     const forward = Number(held('KeyW')) - Number(held('KeyS')) - input.dz,
       side = Number(held('KeyD')) - Number(held('KeyA')) + input.dx;
-    const run = (held('ShiftLeft') || held('ShiftRight')) && !p.stance && !input.aim && !input.fire;
+    const run = (held('ShiftLeft') || held('ShiftRight') || (pad?.sprint && forward > 0)) &&
+      !p.stance && !input.aim && !input.fire && !p.throwing && !p.swap && !p.thrust && !current(s).reload;
     const speed =
       ((run ? 6.25 : [3.85, 2.43, 1.22][p.stance]) * (1 - p.aim * 0.44) * (p.z > 0 && p.z < 11 ? 0.69 : 1)) /
       Math.max(1, Math.hypot(side, forward));
@@ -240,6 +197,7 @@ export function controls(g) {
   }
   return Object.assign(input, {
     mouse,
+    pad,
     action,
     look,
     lookTick,

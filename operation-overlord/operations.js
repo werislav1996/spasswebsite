@@ -1,9 +1,10 @@
-import { chapters, active, dist, pt, person, read, store } from './campaign.js';
+import { chapters, active, pt, person, read, store } from './campaign.js';
+import { deployPatrols, nightWatch, workParty, transmit } from './night.js';
 import { enemy, populate } from './squad.js';
 import { weapons, weapon } from './weapons.js';
 
 export const drills = { range: 'Schiessstand', survival: 'Letzter Posten' };
-export const relayDuration = 135;
+export { relayDuration } from './night.js';
 export const awardNames = {
   medic: 'Sanitätsdienst',
   night: 'Nachtwache',
@@ -158,11 +159,7 @@ export function deploy(g) {
   populate(s);
   if (s.ch === 10 || s.ch === 11) {
     s.actors = s.actors.filter((b) => b.core);
-    for (let i = 1; i <= 9; i++) {
-      const q = chapters[s.ch].goals[i - 1];
-      for (let j = 0; j < (s.ch === 10 ? 3 : 4); j++)
-        enemy(s, q.x + (j - 1) * 6, q.z - 10 - j * 3, i + j, 'patrol');
-    }
+    deployPatrols(s);
     if (s.ch === 10) {
       const b = person('waggon', 'us', -9, -1551, 'Funker', 'carbine');
       s.actors.push({ ...b, pose: 'prone', wounded: true });
@@ -205,38 +202,27 @@ export function deploy(g) {
   }
   g.ai.place();
 }
-export function sortieTick(g) {
-  const s = g.s,
-    p = s.p;
-  if (s.ch === 10) {
-    if (!s.flags.dark && s.step < 2) {
-      const beam = -28 + Math.sin(s.t * 0.55) * 19;
-      if (Math.hypot(p.x - beam, (p.z + 1426) * 0.58) < 5.1 && p.stance !== 2 && !s.flags.alarm) {
-        s.flags.alarm = true;
-        g.say('Ted|Sie haben uns entdeckt! In die Deckung!');
-        for (const a of s.actors) if (a.side === 'axis' && dist(p, a) < 75) a.alert = true;
-      }
-    }
-    if (s.step === 3 && s.rescued.baker && !s.flags.bakerHelp) {
-      s.flags.bakerHelp = true;
-      g.say('Baker|Martin, du hast mich am Strand gerettet. Ich hole die Leute hier raus.');
-      p.hp = 100;
-      p.grenades += 2;
-      const baker = s.actors.find((a) => a.id === 'baker');
-      if (baker) {
-        baker.think = baker.replan = 0;
-        baker.target = null;
-      }
-    }
+export function sortieTick(g, dt, next) {
+  const s = g.s, q = active(s);
+  // Earlier slots recorded the goal index but not the state of the new props.
+  // Infer only completed operations. Never replay rewards or assign fictitious workers.
+  if (!s.workers) {
+    s.workers = {};
+    const finished = s.ch === 10
+      ? [[4, 'signalStop'], [7, 'locatorOff']]
+      : [[0, 'millOn'], [1, 'supply1'], [2, 'supply2'], [3, 'lineLive'],
+         [5, 'relayConnected'], [6, 'supply6'], [7, 'relaySent']];
+    for (const [index, flag] of finished)
+      if (s.step > index) s.flags[flag] ??= true;
   }
-  if (s.ch === 11) {
-    if (active(s).mode === 'relay') {
-      const wave = Math.floor(s.elapsed / 27);
-      if (wave < 5 && wave !== (s.relayWave ?? -1)) {
-        s.relayWave = wave;
-        for (let j = 0; j < 5; j++)
-          enemy(s, (wave % 2 ? 1 : -1) * (27 + j * 3), -2255 - j * 2, j + wave, 'relay');
-      }
-    }
+  if (s.ch === 10) nightWatch(g, dt);
+  if (q.crew) {
+    workParty(g, q, dt, next);
+    return true;
   }
+  if (q.mode === 'relay') {
+    transmit(g, q, dt, next);
+    return true;
+  }
+  return false;
 }

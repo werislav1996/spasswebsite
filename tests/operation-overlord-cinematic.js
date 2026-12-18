@@ -14,7 +14,7 @@ async function checkCinematic(g) {
   const boat = vehicle('boat0');
   let near = -10,
     far = 10;
-  for (let i = 0; i < 255; i++) {
+  for (let i = 0; i < 675; i++) {
     g.advance(0.1);
     const localZ = ted.z - boat.z;
     near = Math.max(near, localZ);
@@ -32,10 +32,9 @@ async function checkCinematic(g) {
   check(g.s.ch === 1 && !g.s.p.deck && !ted.deck, 'live landing');
   g.start(2, 0);
   g.input.action('Enter');
-  check(actor('cole').wounded && !actor('lost'), 'duplicate radio operator');
-  Object.assign(g.s.p, pt(-34, -74));
-  g.input.action('KeyE');
-  check(!actor('cole').wounded && actor('cole').riseAt != null, 'Cole recovery');
+  check(!actor('cole').wounded && !actor('lost'), 'duplicate/injured radio operator');
+  g.advance(4);
+  check(g.s.beach.signal === 'cole' && !actor('cole').wounded, 'Cole did not radio');
   Object.assign(g.s.p, pt(14, -87));
   g.input.action('KeyE');
   check(actor('baker').core && g.s.rescued.baker && journal(g.s).includes('Stiefel'), 'Baker rescue');
@@ -170,7 +169,7 @@ async function routeChoices(g) {
   const { journal } = await import('/operation-overlord/dossier.js');
   const check = (ok, reason) => { if (!ok) throw Error(reason); };
   g.frozen = true;
-  for (const [ch, step] of [[2, 1], [3, 4], [10, 1]]) for (const other of [false, true]) {
+  for (const [ch, step] of [[3, 4], [5, 3], [10, 1]]) for (const other of [false, true]) {
     g.start(ch, 0);
     if (g.s.movie) g.input.action('Enter');
     let s = g.s;
@@ -206,24 +205,36 @@ async function routeChoices(g) {
     action.run();
     check(JSON.stringify(s) === completed && s.step === step + 1 && !s.detour, 'double reward ' + id);
     check(read().choices[id] === (other ? 'other' : 'main') && original !== journal(s), 'missing record ' + id);
-    if (id === 'supply') {
-      check(s.p.gear[0].reserve === (other ? 0 : 64) && s.p.grenades === (other ? 1 : 3), 'ammo');
-      check(s.p.hp === (other ? 100 : 78), 'first aid');
-      s.p.hp = 26;
-      g.mission.tick(.02);
-      check(s.p.hp === (other ? 61 : 26), 'bandage');
-      s.p.hp = 26;
-      g.mission.tick(.02);
-      check(s.p.hp === 26, 'bandage reused');
-    } else if (id === 'radio') {
+    if (id === 'radio') {
       check(s.guns.nest.reserve === startBelt + (other ? 0 : 100), 'belt');
       if (other) check(s.actors.some(a => a.side === 'axis' && a.alert && a.hp), 'unsecured radio');
+    } else if (id === 'battery') {
+      const guns = s.vehicles.filter(v=>v.kind==='battery');
+      check(guns.filter(v=>v.disabled).length===1 && guns.find(v=>v.disabled).x===goal.x,
+        'wrong battery disabled');
+      check(s.flags.batteryGuard && s.step===4,'no counterattack');
     } else {
       check(s.flags.dark && !!s.flags.alarm === other, 'searchlight');
       if (other) check(s.actors.some(a => a.group === 'patrol' && a.alert), 'patrol');
     }
   }
-  return '6 outcomes, route changes, stale interactions, saves and rewards passed';
+  g.start(2,0);
+  const s = g.s;
+  s.p.gear[0].reserve = 0;
+  g.mission.tick(.02);
+  check(s.beach.ammo && s.p.gear[0].reserve === 32,'ammunition');
+  g.mission.tick(.02);
+  check(s.p.gear[0].reserve === 32,'duplicated supply');
+  Object.assign(s.p,pt(14,-87),{hp:52});
+  g.mission.tick(.02);
+  check(s.p.hp === 87 && s.spareDressing,'first aid');
+  s.p.hp = 26;
+  g.mission.tick(.02);
+  check(s.p.hp === 61 && !s.spareDressing,'bandage');
+  s.p.hp = 26;
+  g.mission.tick(.02);
+  check(s.p.hp === 26,'bandage reused');
+  return '6 route outcomes, 2 supply pickups, stale interactions, saves and rewards passed';
 }
 
 async function campaignCheckpoints(g, detours = false) {
@@ -243,10 +254,17 @@ async function campaignCheckpoints(g, detours = false) {
     const stats = await driveCampaign(g, (row) => log.push(row), detours);
     if (g.s.journal.join() !== order.join() || [...new Set([0, ...log.map(row => row[0])])].join() !== order.join())
       throw Error('wrong chapter order ' + g.s.journal);
-    for (const id of ['supply', 'radio', 'light'])
+    for (const id of ['radio', 'battery', 'light'])
       if (g.s.choices[id] !== (detours ? 'other' : 'main')) throw Error('wrong choice ' + id);
+    const field = ['generatorBy','liftBy','sabotageBy','convoySaved','convoyDelivered','lindeFreed',
+      'phoneBy','spottedBridge','marketGuard','bridgeOperator','evacSafe','signalStop','relaySent',
+      'barnBy','tankStop','breachBy','lastGuard'];
+    for (const id of field) if (!g.s.flags[id]) throw Error('missing field outcome ' + id);
+    if (g.s.vehicles.filter(v=>v.kind==='battery' && v.disabled).length!==2)
+      throw Error('battery still firing');
     route = {
       stats,
+      inland:Object.fromEntries(field.map(id=>[id,g.s.flags[id]])),
       time: g.s.t,
       visited: new Set(log.map((v) => v[0] + '.' + v[1])).size,
       finished: g.s.finished,
@@ -256,7 +274,8 @@ async function campaignCheckpoints(g, detours = false) {
       family: g.s.rescued.family,
       railway: g.s.rescued.waggon,
       mission: g.s.flags.nightDone,
-      power: g.s.flags.power === 'aid',
+      power: g.s.flags.power === (detours ? 'guns' : 'aid'),
+      alarm: !!g.s.flags.alarm,
       journal: g.s.journal.length,
       choices: g.s.choices,
     };
@@ -275,6 +294,17 @@ async function campaignCheckpoints(g, detours = false) {
     g.restore(state);
     if (g.checkpoint !== raw || active(g.s) !== expected || !g.mission.target()?.text)
       throw Error('checkpoint mismatch ' + state.ch + '.' + state.step);
+    if (state.ch >= 1 && state.ch <= 4 && !state.movie && state.level === 0) {
+      // Test the real death screen and retry on each recorded combat checkpoint.
+      const retries = state.stats.retries;
+      g.advance(Math.max(0,(state.safeUntil || 0) - state.t) + .01);
+      g.combat.hurt(g.s.p,1e4);
+      g.advance(.05);
+      if (g.playing || g.s.p.hp > 0) throw Error('death not triggered ' + state.ch);
+      g.retry();
+      if (!g.playing || g.s.p.hp <= 0 || g.s.stats.retries !== retries + 1 || active(g.s)!==expected)
+        throw Error('retry failed ' + state.ch + '.' + state.step);
+    }
     g.advance(0.1);
     if (!g.playing || !Number.isFinite(g.s.p.y) || g.s.actors.some((a) => !Number.isFinite(a.x + a.y + a.z)))
       throw Error('invalid checkpoint simulation ' + state.ch + '.' + state.step);

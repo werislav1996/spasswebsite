@@ -1,6 +1,7 @@
 import { dist, bearing, clamp, angle, selectedGoal, chapters, person, pt, ground, seeded } from './campaign.js';
 import { navigation } from './navigation.js';
-import { eye, weapons } from './weapons.js';
+import { beachOrders, defenders, dormant, ready } from './beach.js';
+import { eye, weapons, stationFrame, mountFrame } from './weapons.js';
 const roles = [
   'Schütze',
   'MP-Schütze',
@@ -54,8 +55,8 @@ export function populate(s) {
   }
   if (s.ch < 3) {
     for (const [id, x, z] of [
-      ['miller', -12, -55],
-      ['reed', 39, -104],
+      ['miller', -11, -51],
+      ['reed', 7, -91],
       ['baker', 14, -88],
     ]) {
       const a = person(id, 'us', x, z, 'Pionier', 'garand');
@@ -66,8 +67,9 @@ export function populate(s) {
     for (let i = 0; i < 14; i++) {
       const x = [-23, 22, -52, 54][i % 4] + rand() * 1.9 - 0.95,
         a = person('beach' + i, 'us', x, 18 + (i % 3), 'Schütze', 'garand');
-      a.advance = pt(x * 1.26, -85 - rand() * 29);
+      a.advance = pt(x * .9, -85 - rand() * 10);
       a.landing = true;
+      a.boatX = [-23, 22, -52, 54][i % 4];
       s.actors.push(a);
     }
     const medic = person('medic', 'us', 14.9, -88, 'Sanitäter', 'carbine');
@@ -85,9 +87,9 @@ export function populate(s) {
     a.static = true;
     s.actors.push(a);
   }
+  defenders(s, enemy);
   for (const [ch, z, n, x, spread] of [
-    [1, -89, 6, 0, 57],
-    [2, -114, 7, 0, 49],
+
     [3, -141, 6, 0, 30],
     [3, -170, 5, 0, 22],
     [3, -203, 5, 0, 10],
@@ -151,7 +153,7 @@ export function squad(g) {
       a.dest = null;
       return;
     }
-    if (a.dest && dist(a.dest, to) < 0.88 && a.replan > s.t) return;
+    if (a.dest && dist(a.dest,to)<.88 && a.replan > s.t) return;
     if (a.leap) return;
     const d = dist(a, to),
       f = Math.min(1, 36 / (d || 1)),
@@ -198,6 +200,8 @@ export function squad(g) {
           : point(cycle === 1 ? -8 : -4, cycle === 1 ? -2365 : -2363);
       return point(s.p.x + Math.sin(idx * 7) * 5, s.p.z - 2);
     }
+    if (s.assignment?.id === a.id) return s.assignment;
+    if (s.beach?.chores[a.id]) return s.beach.chores[a.id];
     if (a.id === 'evans') {
       const mate = s.actors.find((b) => b.core && b !== a && b.down > s.t && dist(a, b) < 17);
       if (mate) return mate;
@@ -205,6 +209,14 @@ export function squad(g) {
     if (ted && s.drag) return s.drag;
     if (ted && s.p.hp < 27 && !s.mount && s.t >= (s.savedUntil || 0) && s.ch > 1) return s.p;
     if (a.side === 'axis') {
+      if (a.group === 'casemate' || a.riverPost) return;
+      if (a.group === 'shore') {
+        if (a.assault && dist(a, a.assault) > 3) return a.assault;
+        if (a.reload > s.t || a.pinnedUntil > s.t || a.shock > s.t) return cover(a, a.home);
+        if (a.target && cycle === 1 && !a.assault)
+          return point(a.home.x + (idx % 2 ? 3 : -3), a.home.z + 1);
+        return a.assault || a.home;
+      }
       if (a.approach && dist(a, a.approach) > 3 && a.z < a.approach.z) return a.approach;
       if (a.flank && a.group === 'counter') {
         const side = Math.sign(a.home.x);
@@ -232,6 +244,12 @@ export function squad(g) {
       }
       return point(a.home.x + Math.sin(idx * 3 + Math.floor(s.t / 9)) * 3, a.home.z + cycle - 1);
     }
+    if (s.ch === 1 || s.ch === 2) {
+      const destination = beachOrders(s, a, idx);
+      if (!ted && a.id !== 'baker' && !s.beach.chores[a.id] && destination && (a.reload > s.t || a.shock > s.t))
+        return cover(a, destination);
+      return destination;
+    }
     if (a.advance) return a.advance;
     if (!a.core) return;
     const gap = dist(a, s.p);
@@ -248,30 +266,22 @@ export function squad(g) {
       }
       a.intent = dist(a, goal) < 3 ? 'watch' : 'lead';
     }
-    if (a.id === 'cole' && s.ch === 1 && s.step >= 3) return point(-34, -75);
-    if (a.id === 'owen' && s.ch === 2 && s.step <= 1)
-      return s.detour === 'supply' ? point(16.5, -87) : point(27.5, -82);
-    if (a.id === 'baker' && s.ch === 2) return point(-23, -114);
     if (a.id === 'baker' && s.ch === 10 && s.step === 3) return point(-9, -1549);
-    if (a.id === 'cole' && s.ch === 7 && s.step === 1) return point(16, -940);
-    if (s.ch === 1) {
-      if (ted) {
-        const age = s.t - s.enter;
-        if (age < 7) return point(-6, -18.65);
-        if (age < 16 || (s.step < 2 && age < 23)) return point(8, -34.9);
-        if (age < 32 || s.step === 3) return point(-10.85, -55);
-        return s.step < 3 ? point(7, -35) : point(-3, -89);
-      }
-      return point(-18 + idx * 7, -68 - idx * 4);
+    if (s.ch === 3 && s.step < 3) return point(4 + (idx % 3 - 1) * .75, goal.z + (ted ? .2 : idx % 4));
+    if (s.ch === 5 && s.step === 4 && s.choices?.battery === 'other')
+      return point(-19 + (idx % 3 - 1) * 3, -423 + idx);
+    if (s.ch === 7 && s.step === 4) {
+      if (a.id === 'owen') return point(10,-984);
+      if (ted) return point(-7,-993);
     }
     if (s.ch === 3 && s.step >= 4 && ted) return point(2, -216);
     if (s.ch === 4 && s.step === 0) {
       if (a.id === 'owen') {
         if (!s.mount && s.front?.started) return point(0.34, -216.15);
-        if (s.phase === 1 && !s.delivery) return point(1.2, -216);
+        if ((s.phase === 1 && !s.delivery) || (s.phase === 3 && !s.front.lastBelt)) return point(1.2, -216);
         return point(-3, -213.5);
       }
-      if (a.id === 'cole' && s.phase <= 2) return point(4.15, -212.9);
+      if (a.id === 'cole' && s.phase <= 3) return point(4.15, -212.9);
       if (a.id === 'baker') return s.phase < 2 ? point(4, -216) : point(10, -210);
       if (ted) {
         if (!s.front?.started) return point(-1.8, -216);
@@ -299,17 +309,34 @@ export function squad(g) {
     return dest;
   }
   function choose(a, s) {
-    let choice,
-      score =
-        a.group === 'patrol' && s.ch === 10 && !s.flags.alarm
-          ? s.p.stance
-            ? 10
-            : 21
-          : a.side === 'axis'
-            ? 85
-            : s.ch === 10 && !s.flags.alarm
-              ? 15
-              : 94;
+    if (s.ch === 10 && !s.flags.alarm) {
+      a.target = null;
+      return;
+    }
+    if (s.ch <= 2 && (a.group === 'shore' || a.group === 'casemate' || a.side === 'us')) {
+      const hostile = a.side === 'axis', origin = a.station ? stationFrame(a).pivot : eye(a);
+      const range = Math.min(weapons[a.gun].range, hostile ? 151 : 140);
+      let score = Infinity, target;
+      // Score first, then trace only contenders. Long-range MG crews rotate
+      // between exposed firing lanes, with a preference for advancing targets.
+      const consider = b => {
+        if (b.side === a.side || b.side === 'civil' || !ready(b,s) || b.deck || b.retreat ||
+            dormant(b,s) || (b === s.p && (s.ch === 0 || s.t < s.safeUntil))) return;
+        const d = dist(a,b);
+        if (d > range || (a.group === 'casemate' && (b.z < a.z || Math.abs(a.x-b.x) > (b.z-a.z)*1.55))) return;
+        const priority = b === s.p ? (a.station ? .49 : .76) :
+          b.station && (b.pinnedUntil > s.t || s.beach.firstCoverReached) ? .57 : 1;
+        const cost = d * priority * (a.target === b.id ? .91 : 1 + Math.random() * .19);
+        if (cost >= score || !w.sight(origin, eye(b))) return;
+        score = cost;
+        target = b.id;
+      };
+      if (hostile) consider(s.p);
+      for (const b of s.actors) if (Math.abs(a.z-b.z) < range) consider(b);
+      a.target = target;
+      return;
+    }
+    let choice, score = a.side === 'axis' ? 85 : 94;
     const from = eye(a);
     const pool = a.side === 'axis' ? [s.p, ...s.actors.filter((b) => b.side === 'us')] : s.actors;
     for (const b of pool) {
@@ -321,7 +348,7 @@ export function squad(g) {
         b.side === 'civil' ||
         b.deck ||
         b.carried ||
-        b.retreat
+        b.retreat || dormant(b, s)
       )
         continue;
       const d = dist(a, b);
@@ -338,34 +365,47 @@ export function squad(g) {
       a.next > s.t ||
       a.down > s.t ||
       a.pose === 'wave' ||
-      a.pose === 'aid'
+      a.pose === 'aid' || a.disabled || a.pinnedUntil > s.t || (s.transition && a.pose === 'gun') ||
+      !ready(b,s) || (b === s.p && (s.ch === 0 || s.t < s.safeUntil))
     )
       return;
-    if (a.pose === 'gun') {
-      const k = s.guns.nest;
-      if (k.reload || k.hot || k.cooldown || (!k.ammo && !k.reserve)) return;
-      if (!k.ammo) {
+    const mg = a.pose === 'gun', hostile = a.side === 'axis',
+      id = mg ? 'mg42' : a.gun, to = eye(b), k = s.guns.nest;
+    let from = eye(a);
+    if (mg || a.station) {
+      if (mg && (k.reload || k.hot || k.cooldown || (!k.ammo && !k.reserve))) return;
+      if (mg && !k.ammo) {
         k.reload = weapons.mg42.reload;
         return;
       }
-      const yaw = bearing(a, b);
-      if (Math.abs(yaw) > 1.09) return;
-      k.yaw = yaw;
-      k.pitch = Math.atan2(eye(b).y - eye(a).y, dist(a, b));
+      const pivot = mg ? mountFrame(s, 'nest').pivot : stationFrame(a).pivot;
+      const yaw = bearing(pivot,b), pitch = Math.atan2(to.y-pivot.y,dist(pivot,b));
+      if (mg && (Math.abs(yaw)>1.09 || pitch < -.29 || pitch > .42)) return;
+      if (a.station && Math.abs(angle(yaw-Math.PI)) > 1.02) return;
+      a.yaw = yaw;
+      a.pitch = pitch;
+      if (mg) Object.assign(k,{yaw,pitch});
+      from = mg ? mountFrame(s,'nest').muzzle : stationFrame(a).muzzle;
+      if (!w.sight(pivot,from)) return;
+    } else {
+      a.yaw = bearing(a,b);
+      const d = Math.max(.001,dist(a,b));
+      const reach = Math.min(.72,d*.42);
+      const muzzle = {x:from.x + Math.sin(a.yaw)*reach, y:from.y - .105 + (to.y-from.y)*reach/d,
+        z:from.z - Math.cos(a.yaw)*reach};
+      if (!w.sight(from,muzzle)) return;
+      from = muzzle;
+    }
+    const d = dist(from,b);
+    if (!w.sight(from,to)) return;
+    if (mg) {
       k.ammo--;
       k.wear++;
-      k.heat = clamp(k.heat + 0.022);
+      k.heat = clamp(k.heat + .022);
       k.hot = k.heat >= 1;
-      k.cooldown = 0.065;
+      k.cooldown = .065;
+      k.firedAt = s.t;
     }
-    const from = eye(a),
-      to = eye(b),
-      d = dist(a, b);
-    if (!w.sight(from, to)) return;
-    const hostile = a.side === 'axis',
-      mg = a.pose === 'gun',
-      id = mg ? 'mg42' : a.gun;
-    a.yaw = bearing(a, b);
     if (
       hostile &&
       b === s.p &&
@@ -395,34 +435,66 @@ export function squad(g) {
       return;
     }
     a.lastShot = s.t;
+    a.muzzle = from;
     const automatic = ['smg', 'lmg'].includes(weapons[id].kind);
-    a.next = s.t + (mg ? 0.19 : automatic ? 0.32 + Math.random() * 0.28 : 0.98 + Math.random() * 0.9);
-    if (!--a.clip) {
+    if (a.station) {
+      if (!a.burst) a.burst = 5 + Math.floor(Math.random() * 5);
+      a.next = s.t + (--a.burst ? .095 : 1.9 + Math.random() * 2.1);
+    } else a.next = s.t + (mg ? .13 : automatic ? .32 + Math.random() * .28 : .98 + Math.random() * .9);
+    if (!mg && !--a.clip) {
       a.reload = s.t + weapons[id].reload;
       a.clip = weapons[id].cap;
     }
-    const chance = clamp(
-      (hostile ? 0.34 + s.level * 0.043 : 0.55) -
-        d * 0.004 -
-        (b.stance || 0) * 0.07 -
-        (b.moving || 0) * 0.068,
-      0.045,
-      0.7
-    );
-    const success = Math.random() < chance;
+    const coast = s.ch <= 2, player = b === s.p;
+    const base = coast ? hostile
+      ? (player ? .27 + .043 * s.level : .25) - d * (a.station ? .0012 : .00185)
+      : (.36 - .03 * s.level) - d * .0025 + (b.pinnedUntil > s.t ? .25 : 0)
+      : (hostile ? .34 + s.level * .043 : .55) - d * .004;
+    const chance = clamp(base - (b.stance || 0) * .045 - (b.moving || 0) * (coast ? .018 : .068),
+      coast && !hostile ? .026 : .045, .7);
+    const hit = Math.random() < chance;
     const at = { ...to };
-    if (!success) {
-      at.x += Math.random() * 4 - 2;
-      at.y += Math.random() * 2 - 1;
+    if (!hit) {
+      const spread = .45 + Math.random() * (1.35 + d * .009);
+      const side = Math.random() < .5 ? -spread : spread;
+      at.x += side * Math.cos(a.yaw);
+      at.z += side * Math.sin(a.yaw);
+      at.y += Math.random() * 1.8 - 1.38;
     }
-    const dir = new THREE.Vector3(at.x - from.x, at.y - from.y, at.z - from.z).normalize();
-    const impact = w.ray(from, dir, d + 1.1);
-    if (impact.hit && impact.distance < d) g.combat.damageObject(impact.hit, 0.17);
-    g.fx.line(from, impact, hostile ? 0xff914a : 0xffdf89);
-    if (dist(a, s.p) < 72) g.audio.shot(id, from);
-    if (success) g.combat.hurt(b, hostile ? (b === s.p ? (automatic ? 6 : 12) : 10) : mg ? 49 : 28);
-    else if (b === s.p && s.t > s.whizz) {
-      s.whizz = s.t + 1.8;
+    const dir = new THREE.Vector3(at.x-from.x,at.y-from.y,at.z-from.z);
+    const length = dir.length();
+    const impact = w.ray(from,dir.normalize(),length + (hit ? 0 : 12));
+    const struck = hit && !impact.hit;
+    if (impact.hit) {
+      g.combat.damageObject(impact.hit, .17);
+      if (dist(impact,s.p) < 68) {
+        g.fx.impact(impact,impact.hit.mat);
+        g.audio.impact(impact,impact.hit.mat);
+      }
+    }
+    g.fx.line(from,impact,hostile ? 0xff8640 : 0xffe5a4);
+    if (dist(a,s.p) < (a.station ? 162 : 106)) g.audio.shot(id,from,hostile);
+    if (coast) {
+      const stats = s.beach;
+      stats.beachEngaged = true;
+      const key = hostile ? 'incoming' : 'returnFire';
+      stats[key] = (stats[key] || 0) + 1;
+      if (impact.hit) stats.impacts = (stats.impacts || 0) + 1;
+      if (struck) {
+        const count = hostile ? 'axisHits' : 'usHits';
+        stats[count] = (stats[count] || 0) + 1;
+      }
+    }
+    if (struck) {
+      g.combat.hurt(b, hostile ? (player ? coast ? (automatic ? 8 : 16) : (automatic ? 6 : 12) : 10)
+        : mg ? 49 : coast ? (s.level === 0 ? 26 : 19) : 28, a.id);
+      if (b.hp === 0 || b.down > s.t)
+        for (const mate of s.actors)
+          if (mate.side === b.side && dist(b,mate) < 7) mate.shock = s.t + 1.8;
+    } else if (player && impact.distance > length - 3 && s.t > s.whizz) {
+      s.whizz = s.t + .65;
+      s.suppressedAt = s.t;
+      s.shake = Math.max(s.shake,.12);
       g.audio.whizz();
     }
   }
@@ -529,21 +601,22 @@ export function squad(g) {
     meta.set('martin', s.p);
     for (const a of s.actors) meta.set(a.id, a);
     for (const a of s.actors) {
-      if (!a.hp || a.deck || a.seated || a.wounded || a.static || a.carried || a.release > s.t) continue;
+      if (dormant(a,s) || !a.hp || a.deck || a.seated || a.wounded || a.static || a.carried || a.release > s.t) continue;
       const far = dist(s.p, a);
-      if (!a.core && far > 152 && !a.retreat) continue;
+      if (!a.core && far > (a.station ? 165 : 152) && !a.retreat) continue;
       if (s.movie === 'outro') continue;
       if (a.core && a.down && a.down <= s.t) {
         a.hp = 65;
         a.down = 0;
         a.riseAt = s.t;
       }
+      if (s.ch === 0 && !(a.landing || a.group === 'casemate' || a.group === 'shore')) continue;
       if (a.think <= s.t) {
         a.think = s.t + (far > 75 ? 0.93 : 0.31) + Math.random() * 0.16;
         if (a.side !== 'civil' && !a.retreat) choose(a, s);
-        plan(a, orders(a, s), s);
+        if (s.ch !== 0) plan(a, orders(a, s), s);
       }
-      walk(a, dt, s);
+      if (s.ch !== 0) walk(a, dt, s);
       const b = meta.get(a.target);
       const ted = a.id === 'ted',
         still = a.speed < 0.1;
@@ -555,8 +628,7 @@ export function squad(g) {
         if (a.intent === 'wait' || (!b && a.intent === 'watch' && dist(a, p) > 4)) {
           a.pose = 'wave';
           a.yaw += angle(bearing(a, p) - a.yaw) * clamp(6 * dt);
-        } else if (s.ch === 1 && dist(a, { x: -12, z: -55 }) < 2 && !s.rescued.miller) a.pose = 'aid';
-        else if (s.ch === 1 && s.step <= 2) {
+        } else if (s.ch === 1 && s.step <= 2) {
           a.pose = 'wave';
           a.yaw = bearing(a, s.p);
         } else if ((s.ch === 4 && s.step === 1) || (s.ch === 9 && s.step >= 5)) a.pose = 'sit';
@@ -564,8 +636,11 @@ export function squad(g) {
         else a.pose = ['map', 'radio', 'scan', 'wave'][Math.floor(s.t / 3.4) % 4];
       }
       if (still && !a.down && a.core) {
-        if (a.id === 'cole' && ((s.front && s.phase === 2) || (s.ch === 7 && s.step === 1))) a.pose = 'radio';
-        if (a.id === 'owen' && s.front && !s.front.river && !s.delivery) a.pose = 'load';
+        if (a.id === 'mason' && s.ch === 5 && s.step === 2) a.pose = 'load';
+        if (a.id === 'cole' && s.ch === 10 && s.step === 8) a.pose = 'radio';
+        if (a.id === 'owen' && s.ch === 11 && [1,2,6].includes(s.step)) a.pose = 'load';
+        if (a.id === 'cole' && ((s.front && (s.phase === 2 || s.phase === 3)) || (s.ch === 7 && s.step === 1))) a.pose = 'radio';
+        if (a.id === 'owen' && s.front && !s.front.river && (!s.delivery || (s.phase === 3 && !s.front.lastBelt))) a.pose = 'load';
         if (a.id === 'baker' && ((s.ch === 2 && s.step >= 3) || (s.ch === 10 && s.step === 3)))
           a.pose = 'aid';
         if (ted && s.front && s.phase === 2 && !(s.front.river ? s.bridgeCall : s.radio)) {
@@ -577,7 +652,7 @@ export function squad(g) {
         a.id === 'owen' &&
         s.front?.started &&
         !s.front.river &&
-        !s.mount &&
+        !s.mount && !s.transition &&
         !a.down &&
         dist(a, { x: 0, z: -216 }) < 1.35
       )
@@ -587,7 +662,11 @@ export function squad(g) {
         a.pose = 'wave';
         g.audio.sample('door');
       }
-      if (b?.hp > 0 && !a.retreat && !a.down && !(s.t - a.riseAt < 0.9) && a.pose !== 'sit') {
+      const job = s.assignment?.id === a.id ? s.assignment : s.beach?.chores[a.id];
+      if (job && dist(a,job) < 1.85 && !a.down) {
+        a.pose = job.pose;
+        a.target = null;
+      } else if (b?.hp > 0 && !a.retreat && !a.down && !(s.t - a.riseAt < 0.9) && a.pose !== 'sit') {
         if ((still && a.pose === 'watch') || a.pose === 'map' || a.pose === 'scan' || a.pose === 'radio')
           a.pose = 'fire';
         shoot(a, b, s);
@@ -607,12 +686,12 @@ export function squad(g) {
         }
       }
       const duck =
-        a.stun > s.t ||
+        a.stun > s.t || a.shock > s.t || a.pinnedUntil > s.t ||
         a.down > s.t ||
         a.pose === 'aid' ||
         a.pose === 'sit' ||
         (ted && !still && a.target && Math.sin(s.t * 0.87) > 0.43) ||
-        (still && a.target && Math.sin(s.t * 1.53 + a.x) > 0.44);
+        (!a.station && still && a.target && Math.sin(s.t * 1.53 + a.x) > 0.44);
       a.duck += (Number(!!duck) - a.duck) * clamp(dt * 9);
     }
   }
@@ -621,6 +700,7 @@ export function squad(g) {
     for (const a of s.actors) {
       if (first != null && (a.side !== 'axis' || +a.id.slice(1) < first)) continue;
       a.down ??= 0;
+      if (!a.deck && !a.seated) a.y = w.floor(a.x, a.z);
       a.stun ??= 0;
       a.reload ??= 0;
       if (a.deck || a.seated || !(a.id === 'ted' ? catBlocked(a.x, a.z) : w.blocked(a.x, a.z))) continue;

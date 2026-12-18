@@ -1,6 +1,7 @@
 // Coordinates in metres. Local forward = -Z. Origin = centre at water/road level.
 // Each rigid part becomes one indexed mesh. Copies share the buffers, but never
 // their animation state. Fine fittings drop out of the distant silhouette.
+import { vehiclePaint } from './vehicle-paint.js';
 const T = window.THREE;
 const PI = Math.PI,
   half = PI / 2,
@@ -23,7 +24,7 @@ const grey = 0x727e80,
 const cube = new T.BoxGeometry(),
   sphere = new T.SphereGeometry(1, 12, 8);
 const v = (x, y, z) => new T.Vector3(x, y, z);
-const paint = new T.MeshPhongMaterial({ vertexColors: true, shininess: 11, specular: 0x242424 });
+const paint = vehiclePaint();
 const prototypes = new Map(),
   primitives = new Map();
 const up = v(0, 1, 0),
@@ -358,6 +359,36 @@ function boat(g) {
       }
     }
   });
+  // The two retaining dogs rotate clear just before the heavy door drops.
+  for (const sign of sides) {
+    const hinge = node(g, 'latch' + sign, 1.395 * sign, 1.699, -5.305);
+    const latch = new Batch();
+    latch.bar(iron, [0,0,-.07],[0,0,.068],.078,.065,12);
+    latch.bar(steel, [0,0,.075],[-sign*.337,.01,.08],.034,.027);
+    latch.box(0xb27837, -sign*.265, .008, .085, .195, .055, .083);
+    latch.box(0xdcae54, -sign*.272,.026,.125,.171,.014,.011);
+    latch.bar(pale,[0,0,.061],[0,0,.082],.037,.037,6);
+    latch.finish(hinge);
+  }
+  b.detail(() => {
+    // Checker tread, weld seams and recessed drains live in the hull's local
+    // frame, so they roll with the boat even at the waterline.
+    for (let j = 0; j < 20; j++) {
+      const z = -5.23 + j*.42;
+      for (let i = -7; i <= 7; i++)
+        b.box((i+j)%3 ? steel : 0x566366,i*.178,.385,z+.174,.023,.008,.086,0,i%2?.66:-.66);
+      for (const side of sides) {
+        b.box(iron, side*1.342, .397, z+.12, .15,.008,.046);
+        for (let n=0;n<3;n++) b.box(grey, side*1.341+n*.04-.04,.403,z+.12,.011,.007,.051);
+      }
+    }
+    for (const side of sides) for (let j=0;j<10;j++) {
+      b.box(navy,side*1.508,1.045,-4.62+j*.83,.039,.174,.388);
+      b.box(iron,side*1.483,1.045,-4.62+j*.83,.011,.12,.322);
+      for (const end of sides)
+        b.box(0x9ba39e,side*1.473,1.061,-4.62+j*.83+.123*end,.016,.019,.02);
+    }
+  });
   b.finish(g, 62);
   gate.finish(pivot, 55);
 }
@@ -683,6 +714,30 @@ function truck(g) {
     for (let i = 0; i < 4; i++) m.box(i % 2 ? trim : c, 0, 1.02 - i * 0.196, 2.998, 2.262, 0.185, 0.075);
   });
   m.finish(g, 55);
+
+  // Recognition panels are rigid with the cab and share the template buffers.
+  // Keep the marks in the coarse mesh. A gunner must be able to distinguish
+  // the escort from a pursuer even at the far end of the road.
+  const supply = new Batch(), pursuit = new Batch();
+  supply.box(olive, 0, 1.202, -2.964, .818, .681, .028);
+  star(supply, [0, 1.203, -2.981], .331, [-1, 0, 0], [0, -1, 0]);
+  supply.box(chalk, 0, 2.28, -1.753, 2.116, .119, .026);
+  pursuit.box(steel, 0, 2.28, -1.752, 2.116, .134, .029);
+  pursuit.box(iron, 0, 2.453, -.825, .211, .172, .579);
+  pursuit.bar(black, [0, 2.464, -1.1], [0, 2.464, -1.606], .044);
+  for (const side of sides) {
+    const z = 1.28;
+    supply.box(olive, side * 1.164, 2.095, z, .025, .758, 1.148);
+    star(supply, [side * 1.18, 2.096, z], .352, [0, 0, -side], [0, -1, 0]);
+    supply.box(chalk, side * .745, .697, -3.026, .328, .18, .026);
+    pursuit.box(steel, side * .745, .697, -3.026, .328, .18, .026);
+  }
+  for (const [color, inset, depth] of [[chalk, .224, -2.966], [black, .126, -2.985]]) {
+    pursuit.box(color, 0, 1.2, depth, .719, inset, .016);
+    pursuit.box(color, 0, 1.2, depth, inset, .63, .016);
+  }
+  supply.finish(node(g, 'supply-mark'));
+  pursuit.finish(node(g, 'pursuit-mark'));
 }
 
 // Trapezoidal shoes, return rollers and bogies are modelled separately from
@@ -712,6 +767,11 @@ function tracks(g, us) {
     x = us ? 1.18 : 1.241;
   const pads = new T.InstancedMesh(cube, shoesMaterial, count * 2);
   pads.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const tint = new T.Color();
+  for (let i=0;i<count*2;i++) {
+    tint.setHex(i%5 === 0 ? 0x9d815e : i%7 === 0 ? 0x817761 : 0xbebbb0);
+    pads.setColorAt(i,tint);
+  }
   pads.receiveShadow = true;
   const lod = new T.LOD(),
     transform = new T.Matrix4(),
@@ -891,6 +951,23 @@ function armour(g, us) {
         m.box(i % 3 ? c : shade, s * 1.494, 0.961, -1.937 + i * 0.95, 0.041, 0.845, 0.927, 0.016 * (i - 2));
       }
     m.detail(() => {
+      // Bolted-on side armour, toolbox catches and welds sit proud of the casting.
+      const flank = us ? 1.251 : 1.252, bevel = us ? .222 : 0;
+      m.box(shade, s * flank, 1.488, -.563, .054, .36, 1.279, 0, 0, s * bevel);
+      m.box(c, s * (flank + .031), 1.491, -.563, .026, .331, 1.244, 0, 0, s * bevel);
+      for (const end of sides) {
+        for (const z of [-1.128, -.563, .002]) {
+          const x = flank + .04 - end * .112 * bevel, y = 1.49 + end * .112;
+          m.bar(light, [s * x, y, z], [s * (x + .02), y, z], .026, .024, 6);
+        }
+        m.box(iron, s * 1.405, 1.552, 1.537 + end * .406, .038, .155, .059);
+        m.box(light, s * 1.426, 1.538, 1.537 + end * .406, .022, .045, .072);
+      }
+      for (let i = 0; i < 8; i++) {
+        const z = i * .679 - 2.383;
+        m.box(shade, s * 1.411, 1.302, z, .117, .019, .063);
+        m.bar(light, [s * 1.411, 1.307, z], [s * 1.411, 1.332, z], .024, .021, 6);
+      }
       const head = us ? -2.432 : -2.473;
       m.bar(shade, [s * 0.995, 1.296, head], [s * 0.995, 1.542, head], 0.056);
       m.bar(steel, [s * 0.995, 1.499, head], [s * 0.995, 1.499, head - 0.149], 0.112);
@@ -916,6 +993,18 @@ function armour(g, us) {
     });
   }
   m.detail(() => {
+    if (us) {
+      // A row of spare track links strapped across the sloping glacis.
+      for (let i = -3; i <= 3; i++) {
+        const x = i * .146;
+        m.box(iron, x, 1.464, -2.52, .138, .086, .343, -.565);
+        m.box(steel, x, 1.5, -2.553, .07, .049, .261, -.565);
+        for (const side of sides) {
+          const y = 1.51 + side * .083, z = -2.544 + side * .13;
+          m.bar(shade, [x - .064, y, z], [x + .079, y, z], .031, .031, 6);
+        }
+      }
+    }
     for (let i = 0; i < 8; i++)
       m.box(iron, 0, deck - 0.092 - 0.009 * i, 1.504 + i * 0.115, 1.751, 0.068, 0.048);
     m.bar(steel, [-0.686, 1.109, 2.873], [0.716, 1.109, 2.873], 0.136);
@@ -1191,7 +1280,32 @@ export function vehicleModel(kind) {
     prop = g.getObjectByName('prop');
   const moveTracks = kind === 'sherman' || kind === 'panzer' ? tracks(g, kind === 'sherman') : null;
   const radius = kind === 'truck' ? 0.475 : 0.355;
-  let last;
+  let last, state = -1;
+  const marine = kind === 'boat' || kind === 'ship';
+  const panels = [];
+  g.traverse(o => { if (o.isMesh && o.material === paint) panels.push(o); });
+  g.damage = value => {
+    if (value === state) return;
+    state = value;
+    const material = vehiclePaint(marine, value);
+    for (const panel of panels) panel.material = material;
+  };
+  g.damage(0);
+  if (kind === 'truck') {
+    const ally = g.getObjectByName('supply-mark'), foe = g.getObjectByName('pursuit-mark');
+    g.identify = vehicle => {
+      ally.visible = !!vehicle.supply || vehicle.id === 'convoy';
+      foe.visible = !!vehicle.chaser || vehicle.id === 'pursuer';
+    };
+    ally.visible = foe.visible = false;
+  }
+  if (kind === 'boat') {
+    const locks = sides.map(s => g.getObjectByName('latch' + s));
+    g.release = fraction => {
+      for (let i=0;i<locks.length;i++) locks[i].rotation.z = -sides[i]*fraction*1.49;
+    };
+  }
+  g.dispose = () => g.traverse(o => { if (o.isInstancedMesh) o.dispose(); });
   g.animate = (time, speed = 0) => {
     if (prop) prop.rotation.z = time * 39;
     if ((front || moveTracks) && speed && last !== undefined) {
