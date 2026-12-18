@@ -79,6 +79,23 @@ House.factory = function(canvas, options) {
     const m=mesh(parent,'plane',shadowMaterial,x,y+.019,z,w,d,1);m.rotation.x=-pi/2;return m;
   }
   let current,next,specimen;
+  // Position all lights in the coordinate system in which the two halls are
+  // currently drawn. Moving the origin at the handover must not relight them.
+  const tint=new T.Color(),offset=new V();
+  function lightPass(f){
+    const a=current.lighting,b=next?.lighting||a;
+    offset.set(0,0,0);
+    if(next)offset.copy(next.hall.position).multiplyScalar(f);
+    key.position.copy(a.key).lerp(b.key,f).add(offset);
+    key.target.position.copy(offset);key.target.position.z-=2.3;
+    lamp.position.copy(a.lamp).lerp(b.lamp,f).add(offset);
+    red.position.copy(a.red).lerp(b.red,f).add(offset);
+    lamp.color.setHex(a.lampColor).lerp(tint.setHex(b.lampColor),f);
+    red.color.setHex(a.redColor);fill.color.setHex(a.fill);
+    scene.background.setHex(a.sky).lerp(tint.setHex(b.sky),f);
+    scene.fog.color.setHex(a.fog);
+    scene.fog.density=T.MathUtils.lerp(a.density,b.density,f);
+  }
   // Each connected room owns its disposable materials, listeners and local coordinates.
   function construct(c,room,index,branch){
   const hall=group(scene),anim=[],panels=[],trash=[],obstacles=[],gate=[],marks=[];
@@ -103,18 +120,19 @@ House.factory = function(canvas, options) {
     const tile=surface(open?8:ice?13:c===0?11:c===4?14:c===1?15:9,open?5:4,open?7:6);
     const chipped=surface(c===0?9:wet?7:c===4?14:6);
     const coldLamp=k==='freezer'||k==='glacier'||k==='frost';
-    function lighting(){
-      lamp.color.setHex(coldLamp?0x63a9ff:k==='diner'||k==='drive'?0xffc697:cfg.tint);
-      key.position.x=(branch?1:-1)*(index%2?3.65:5.41);
-      key.position.z=ice?-.9:wet?1:3;
-      lamp.position.set((branch?1:-1)*(index%2?2.2:1.16),4.2,-2.64);
-      red.color.setHex(ice?0x567cfc:wet?0xaa512c:c===4?0x4b99b1:0xff3219);
-      red.position.set(index%2?-3.3:3.3,2.94,-5.23);
-      fill.color.setHex(ice?0xd7eaff:c===5?0xffd5b0:0xfff0dd);
-      scene.background.setHex(roof?0x281c32:0x0a141e);
-      scene.fog.color.setHex([0x142628,0x2d211d,0x223c58,0x0c2927,0x102d32,0x371919][c]);
-      scene.fog.density=ice?.061:open?.035:.048;
-    }
+    const side=branch?1:-1;
+    const lighting={
+      key:new V(side*(index%2?3.65:5.41),7.7,ice?-.9:wet?1:3),
+      lamp:new V(side*(index%2?2.2:1.16),4.2,-2.64),
+      lampColor:coldLamp?0x63a9ff:k==='diner'||k==='drive'?0xffc697:cfg.tint,
+      red:new V(index%2?-3.3:3.3,2.94,-5.23),
+      redColor:ice?0x567cfc:wet?0xaa512c:c===4?0x4b99b1:0xff3219,
+      fill:ice?0xd7eaff:c===5?0xffd5b0:0xfff0dd,
+      sky:roof?0x281c32:0x0a141e,
+      fog:[0x142628,0x2d211d,0x223c58,0x0c2927,0x102d32,0x371919][c],
+      density:ice?.061:open?.035:.048,alarm:index===5||c===5,
+      failing:['grill','kitchen','storage','decon'].includes(k)
+    };
     const batch=new Map(),paint=own(new T.MeshPhongMaterial({map:chipped,flatShading:true,shininess:17,specular:0x222324})),
       light=own(new T.MeshBasicMaterial()),color=new T.Color();
     function block(x,y,z,w,h,d,col,shape='box',rx=0,ry=0,rz=0,lit=false){
@@ -150,7 +168,8 @@ House.factory = function(canvas, options) {
         for(let j=0;j<4;j++)pipe(side*(4.35+j*.41),5.24,-.3,.17+j*.08,24,j===1?rust:steel,1);
       }
     }
-    // Behind each shutter is the actual next hall or a recessed service bay.
+    // The outer shutter and the inner seal have separate tracks. The service
+    // recess stays in place, even when the next hall is already visible.
     if(!roof){
     for(const x of [-6.55,-2.18,2.18,6.55])wall(x,2.9,-8.86,1.04,5.8,.46,new T.Color(cfg.wall).multiplyScalar(1.64),panel);
     wall(0,4.74,-8.86,14,2.3,.52,new T.Color(cfg.wall).multiplyScalar(1.64),panel);
@@ -159,6 +178,7 @@ House.factory = function(canvas, options) {
         wall(x,1.79,-8.86,3.42,3.61,.42,0x8d9897,panel);continue;
       }
       const door=group(hall,x,0,-8.72);gate.push(door);
+      door.slats=[];door.leaves=[];door.progress=0;door.travel=0;
       const choice=x&&(index===1||index===3||k==='sewer');
       if(choice){
         const dest=k==='sewer'?(x>0?cfg.route[1]:cfg.lowWater.room):cfg.route[index+1][x>0?1:0];
@@ -166,43 +186,55 @@ House.factory = function(canvas, options) {
         const light=mesh(hall,'box',bright,x,2.93,-8.2,2.83,.073,.078,true);
         anim.push(t=>{
           const selected=fx.route===Math.sign(x);
-          plate.visible=selected||!fx.route;
+          plate.material.color.setHex(!fx.route||selected?0xffffff:0x847979);
           light.material=mat(selected?0x53ffb9:0xde4125,true);
-          light.visible=!selected||Math.sin(t*7)>.1;
+          light.scale.y=selected?.084+.014*Math.sin(t*7):.073;
         });
       }
-      mesh(door,'box',paint,0,1.79,0,3.35,3.56,.14);
-      for(let i=0;i<12;i++)mesh(door,'box',i===3?yellow:0x313b41,0,.13+i*.285,.08,3.36,.056,.06);
-      // The opening ends in a service bay, not a featureless black plane.
-      const pocket=door.pocket=group(hall,x,0,-10.96);
-      // The rear wall, utility pipes and lamps stay inside the removable bay.
-      const backing=own(new T.MeshPhongMaterial({map:surface([11,7,13,10,14,9][c]),color:0x89908d}));
-      mesh(pocket,'box',backing,0,1.79,-.43,3.52,3.65,.14).receiveShadow=true;
+      // Rigid slats telescope into the hood above the lintel. Damage marks
+      // travel with the slat or leaf they actually struck.
+      for(let i=0;i<12;i++){
+        const slat=group(door,0,.15+i*.3,0);door.slats.push(slat);
+        mesh(slat,'box',paint,0,0,0,3.35,.302,.14);
+        mesh(slat,'box',i===3?yellow:0x313b41,0,-.112,.08,3.36,.042,.06);
+      }
       const accent=[0xffb46b,0xff762e,0xa1dfff,0x77cdc2,0x91ffd9,0xff3422][c];
+      const backing=own(new T.MeshPhongMaterial({map:surface([11,7,13,10,14,9][c]),color:0x89908d}));
+      const grate=wet||c===1||c===5;
+      const trim=group(door,0,0,-.6);
+      mesh(trim,'box',paint,0,3.64,0,3.4,.29,1.47);
+      mesh(trim,'box',black,0,3.4,0,2.65,.18,.34);
+      door.indicator=mesh(trim,'box',accent,0,3.4,.18,2.34,.064,.05,true);
       for(const s of [-1,1]){
-        mesh(pocket,'box',paint,s*1.69,1.8,1.02,.11,3.64,2.87);
-        mesh(pocket,'tube',paint,s*1.34,1.76,.09,.19,3.64,.19);
-        for(const y of [.48,2.89])mesh(pocket,'tube',steel,s*1.34,y,.09,.23,.087,.23);
-        if(c===0||ice||c===4){
-          mesh(pocket,'box',paint,s*.624,1.35,.22,1.204,2.68,.22);
-          mesh(pocket,'box',black,s*.624,1.81,.352,.87,.84,.06);
-          mesh(pocket,'box',c===0?0x6a3a2d:ice?0x507289:0x24514f,s*.624,1.81,.395,.78,.768,.028,true);
-          for(const j of [-1,1])mesh(pocket,'box',steel,s*.624+j*.154,1.81,.432,.025,.768,.035);
-          mesh(pocket,'box',steel,s*.141,1.13,.391,.065,.47,.113);
-          mesh(pocket,'box',c===0?0xa6352a:accent,s*.624,.64,.351,1.2,.142,.033);
+        mesh(trim,'box',paint,s*1.68,1.78,0,.14,3.58,1.26);
+        mesh(trim,'tube',steel,s*1.56,1.73,.27,.118,3.46,.118);
+        for(const y of [.48,2.89])mesh(trim,'tube',black,s*1.56,y,.27,.164,.104,.164);
+        const leaf=group(door,0,0,-1.24);door.leaves.push(leaf);
+        mesh(leaf,'box',backing,s*.84,1.8,0,1.685,3.6,.128).receiveShadow=true;
+        mesh(leaf,'box',black,s*.034,1.78,.073,.061,3.56,.08);
+        mesh(leaf,'box',steel,s*1.54,1.8,.07,.14,3.6,.15);
+        if(grate){
+          for(const dx of [.286,.692,1.108,1.41])mesh(leaf,'box',black,s*dx,1.72,.112,.079,3.41,.16);
+          mesh(leaf,'box',paint,s*.74,1.67,.214,.189,3.29,.115).rotation.z=s*.404;
+          mesh(leaf,'box',accent,s*.139,1.83,.16,.058,1.38,.08,true);
+          mesh(leaf,'box',steel,s*.79,1.58,.297,1.56,.12,.08);
         }else{
-          mesh(pocket,'box',paint,s*.54,1.57,.29,.108,3.91,.13).rotation.z=s*(wet?.58:.715);
-          mesh(pocket,'box',accent,s*1.48,1.97,1.37,.085,1.55,.11,true);
+          mesh(leaf,'box',paint,s*.801,1.45,.08,1.39,2.8,.15);
+          mesh(leaf,'box',black,s*.84,1.91,.19,1.01,.87,.06);
+          mesh(leaf,'box',c===0?0x6a3a2d:ice?0x507289:0x24514f,s*.84,1.91,.228,.9,.76,.028,true);
+          for(const j of [-1,1])mesh(leaf,'box',steel,s*.84+j*.166,1.91,.25,.032,.78,.04);
+          mesh(leaf,'box',steel,s*.191,1.2,.24,.073,.52,.124);
+          mesh(leaf,'box',c===0?0xa6352a:accent,s*.8,.684,.175,1.39,.129,.04);
         }
       }
-      if(wet||c===1||c===5){
-        const r=wet?2.08:1.48;
-        mesh(pocket,'ring',paint,0,1.63,.56,r,r,.64);
-        for(let j=-3;j<=3;j++)mesh(pocket,'box',black,j*.341,1.71,.116,.074,3.39,.11);
-        mesh(pocket,'tube',paint,0,1.63,.71,.48,.54,.48).rotation.x=pi*.5;
+      if(grate){
+        // The pressure lock turns and lifts clear before the leaves part.
+        door.wheel=group(door,0,1.67,-.77);
+        const r=wet?1.97:1.5;
+        mesh(door.wheel,'ring',paint,0,0,0,r,r,.56);
+        for(let i=0;i<3;i++)mesh(door.wheel,'box',steel,0,0,0,.11,r*.84,.11).rotation.z=i*pi/3;
+        mesh(door.wheel,'tube',paint,0,0,.09,.42,.31,.42).rotation.x=pi/2;
       }
-      mesh(pocket,'box',black,0,3.08,.41,2.32,.244,.29);
-      mesh(pocket,'box',accent,0,3.063,.591,2.04,.101,.044,true);
       if(index===5||wet){
         block(x,1.73,-8.35,4.08,4.05,.43,wet?0x43635b:rust,'ring');
         block(x,1.73,-8.16,3.76,3.73,.41,black,'ring');
@@ -517,7 +549,8 @@ House.factory = function(canvas, options) {
     const stage={T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,bar,sign,pipe,glow,anim,mat,own,room,cfg,surface,options,panels,obstacles,specimen};
     const fx=House.scenery(stage);House.locations(stage,fx);
     if(boatRide){
-      boat=group(hall);mesh(boat,'box',0x3b4340,0,-.98,-1.54,1.76,.22,.17);
+      boat=group(hall);mesh(boat,'box',paint,0,-.98,-1.54,1.76,.22,.17);
+      for(const s of [-1,1])mesh(boat,'box',yellow,s*.65,-.98,-1.446,.1,.209,.024).rotation.z=s*.32;
       for(const s of [-1,1])mesh(boat,'box',rust,.86*s,-.94,-1.22,.12,.2,1.16).rotation.y=s*.15;
     }
     for(const {shape,lit,parts} of batch.values()){
@@ -545,7 +578,7 @@ House.factory = function(canvas, options) {
     fx.kit=k;
     const dynamic=[];
     hall.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!panels.includes(o)&&!o.material.transparent)dynamic.push(o);});
-    return {hall,boatRide,obstacles,panels,lighting,fx,
+    return {hall,boatRide,obstacles,panels,lighting,fx,gate,arrivals:[],
       occluded(ray,limit){
         const far=ray.far;ray.far=limit-.015;
         try{
@@ -563,23 +596,56 @@ House.factory = function(canvas, options) {
         const p=hit.point;
         // Keep the mark slightly in front of the surface. A moving shutter takes
         // its marks with it. Bound the number of extra draw calls per room.
-        const owner=gate.includes(hit.object.parent)?hit.object.parent:hall;
+        const owner=hit.object.parent||hall;
         const pt=owner.worldToLocal(p.clone().addScaledVector(ray.ray.direction,-.018));
         const mark=mesh(owner,'rock',0x181216,pt.x,pt.y,pt.z,.095,.088,.083);
         marks.push(mark);if(marks.length>24)marks.shift().removeFromParent();
         p.surface=hit.object.isInstancedMesh?'metal':wet?'glass':ice?'ice':'dust';return p;
       },
       resolveCrisis(ok){if(crisis)crisis.outcome=ok;},
-      passage(x){for(const door of gate)door.pocket.visible=door.position.x!==x;},
+      passage(x){
+        fx.exit=gate.find(door=>door.position.x===x);
+        fx.leaving=true;fx.exit.indicator.material=mat(0x71ffc5,true);
+      },
       animate(dt,t,open){
         for(const door of gate){
-          const side=Math.sign(door.position.x);
-          const dest=side&&(index===1||index===3||k==='sewer')?Number(fx.route===side):side?0:open;
-          door.progress=Math.min(dest,(door.progress||0)+1.7*dt);
-          const raise=T.MathUtils.smoothstep(door.progress,0,1);
-          door.position.y=3.58*raise;door.scale.y=1-.985*raise;
+          const side=Math.sign(door.position.x),active=door===fx.exit;
+          const dest=active?1:side?Number(fx.route===side):open;
+          const progress=Math.min(1,dest,door.progress+1.7*dt);
+          if(door.progress!==progress){
+            door.progress=progress;
+            const rise=T.MathUtils.smoothstep(progress,0,1)*3.61;
+            door.slats.forEach((slat,i)=>{
+              const y=.15+i*.3+rise;
+              slat.position.y=Math.min(y,3.77+i*.053);
+              slat.position.z=-Math.max(0,y-slat.position.y)*.08;
+            });
+          }
+          if(!active)continue;
+          const elapsed=door.travel+=dt;
+          if(door.wheel){
+            door.wheel.rotation.z=pi*T.MathUtils.smoothstep(elapsed,0,.58);
+            door.wheel.position.y=1.67+3.1*T.MathUtils.smoothstep(elapsed,.23,.86);
+          }
+          const gap=T.MathUtils.smoothstep(elapsed,door.wheel?.52:.13,door.wheel?1.46:1.14);
+          door.leaves[0].position.x=-1.81*gap;door.leaves[1].position.x=1.81*gap;
         }
-        if(boat){boat.position.copy(camera.position);boat.rotation.copy(camera.rotation);boat.rotation.z+=.021*Math.sin(t*2.62);}
+        if(boat){
+          // At the pump station the bow moors in front of the landing. On
+          // embarkation the boat is already waiting beyond the floodgate.
+          const dock=T.MathUtils.smoothstep(fx.crossing,.49,.71);
+          boat.visible=hall.position.z===0||!!fx.board;
+          if(hall.position.z!==0){
+            boat.position.set(0,1.22,10.5);boat.rotation.set(0,0,0);
+          }else{
+            boat.position.copy(camera.position);boat.rotation.copy(camera.rotation);
+            if(fx.moor){
+              boat.position.lerp(fx.moor,dock);
+              boat.rotation.set(boat.rotation.x*(1-dock),boat.rotation.y*(1-dock),0);
+            }
+          }
+          boat.rotation.z+=options.calm?0:.021*Math.sin(t*2.62);
+        }
         for(const fn of anim)fn(t,dt);
         hall.updateMatrixWorld(true);
       },
@@ -590,12 +656,16 @@ House.factory = function(canvas, options) {
     residue.reset();current?.dispose();
     if(!connected)next?.dispose();
     current=connected?next:construct(c,room,index,branch);next=null;
-    current.hall.position.set(0,0,0);current.hall.updateMatrixWorld(true);current.lighting();
+    current.hall.position.set(0,0,0);current.hall.updateMatrixWorld(true);lightPass(0);
+    return current;
   }
   function connect(c,room,index,branch,x){
     next?.dispose();next=construct(c,room,index,branch);
     next.hall.position.set(x,0,-20.5);next.hall.updateMatrixWorld(true);
+    if(current.boatRide&&!next.boatRide)current.fx.moor=new V(x*.88,1.22,-5.81);
+    if(!current.boatRide&&next.boatRide)next.fx.board=true;
     current.passage(x);
+    return next;
   }
   if(location.protocol==='file:'&&House.localFace){
     T.DefaultLoadingManager.setURLModifier(url=>url.endsWith('/ted.webp')?House.localFace:url);
@@ -604,10 +674,14 @@ House.factory = function(canvas, options) {
   function tick(dt,t,open,alarm){
     crt.uniforms.clock.value=options.calm?0:t;
     residue.tick(dt,options.calm?0:1);
-    const blackout=!options.calm&&['grill','kitchen','storage','decon'].includes(current.fx.kit)&&t%8.9<.38;
-    const flicker=options.calm?1:blackout?.041:Math.sin(t*1.7)>.78&&Math.sin(t*34)>.48?.38:1;
-    lamp.intensity=(59+7*Math.sin(t*1.5))*flicker;
-    red.intensity=(alarm?57:29)*(1+.49*Math.sin(t*4.5));flash.intensity*=Math.exp(-dt*24);
+    const blend=next?T.MathUtils.smoothstep(current.fx.crossing,.22,.84):0;
+    if(next)lightPass(blend);
+    const power=profile=>!options.calm&&profile.failing&&t%8.9<.38?.041:1;
+    const feed=next?T.MathUtils.lerp(power(current.lighting),power(next.lighting),blend):power(current.lighting);
+    const alert=next?T.MathUtils.lerp(Number(alarm),Number(next.lighting.alarm),blend):Number(alarm);
+    const flicker=!options.calm&&Math.sin(t*1.7)>.78&&Math.sin(t*34)>.48?.38:1;
+    lamp.intensity=(59+7*Math.sin(t*1.5))*Math.min(feed,flicker);
+    red.intensity=(29+28*alert)*(1+.49*Math.sin(t*4.5));flash.intensity*=Math.exp(-dt*24);
     spark.intensity*=Math.exp(-dt*29);
     flash.position.copy(camera.position);flash.position.z-=.64;
     water.offset.y=-t*.127;water.offset.x=Math.sin(t)*.065;

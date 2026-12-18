@@ -1,8 +1,8 @@
 'use strict';
 // Mechanical set pieces live and die with their room. Times are simulation seconds.
-House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,bar,sign,pipe,glow,anim,mat,own,room,cfg}){
+House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,bar,sign,pipe,glow,anim,mat,own,room,cfg,surface}){
   const steel=0x52606a,dark=0x131922,red=0xff3824,gold=0xf8b032,white=0xe0debf,pi=Math.PI;
-  const fx={barriers:[],heat:0,wake:0,wakeX:0,fall:0,motor:1,lift:0,evacuate:0};
+  const fx={barriers:[],crossing:0,heat:0,wake:0,wakeX:0,fall:0,motor:1,lift:0,evacuate:0};
   const sides=[-1,1];
   // A broken revolving beacon, a trail to the exit and somebody on the other side.
   if(!roof){
@@ -14,7 +14,14 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
       mesh(watcher,'tube',dark,.186*s,.471,0,.178,.961,.185).rotation.z=s*.116;
       mesh(watcher,'tube',dark,.413*s,1.334,.119,.166,.81,.182).rotation.z=s*.241;
     }
-    anim.push(t=>{watcher.position.x=Math.sin(t*.83+index)*5.7;watcher.visible=fx.leaving!==true;});
+    anim.push((t,dt)=>{
+      if(!fx.leaving)watcher.position.x=Math.sin(t*.83+index)*5.7;
+      else{
+        // Duck behind the nearest jamb before the inner seal opens.
+        const offset=watcher.position.x-fx.exit.position.x;
+        if(Math.abs(offset)<2.13)watcher.position.x+=Math.sign(offset||1)*Math.min(2.13-Math.abs(offset),dt*4.5);
+      }
+    });
     const siren=glow(2.29,3.56,-7.97,3,2,red);
     anim.push(t=>siren.material.opacity=.13+.65*Math.pow(Math.max(0,Math.sin(6*t)),5));
     if(!wet){
@@ -107,14 +114,17 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
   // The lift floor and handrails descend with the camera. Floor numbers pass the cage.
   if(index===0&&[1,4,5].includes(c)||roof){
     const cage=group(hall,0,0,10.1);fx.cage=cage;
-    mesh(cage,'box',steel,0,0,0,4.06,.14,2.64);
+    const deck=own(new T.MeshPhongMaterial({map:surface(6,3,2),color:0x636969,shininess:34}));
+    mesh(cage,'box',deck,0,0,0,4.06,.14,2.64);
+    for(let j=-7;j<=7;j++)mesh(cage,'box',j%2?dark:gold,j*.25,.079,1.17,.242,.018,.198).rotation.y=-.19;
+    for(let j=-3;j<=3;j++)mesh(cage,'box',dark,0,.079,j*.255,3.28,.016,.027);
     for(const s of sides){
       mesh(cage,'box',gold,s*1.83,1.22,-.94,.13,2.54,.13);
       mesh(cage,'box',gold,s*1.82,1.16,0,.09,.1,2.62);
       for(let j=0;j<4;j++)mesh(cage,'box',steel,s*1.82,.57,-1+j*.69,.09,1.17,.11);
       for(let j=0;j<5;j++)bar(s*2.01,.79+j*.94,8.82,.19,.078,.17,j===0?0x84ffc9:gold);
     }
-    anim.push(()=>{cage.position.y=fx.lift;cage.visible=fx.lift>.01;});
+    anim.push(()=>{cage.position.y=fx.lift;});
   }
   if(k==='heart'||roof||k==='ruin'){
     for(let j=0;j<19;j++){
@@ -191,12 +201,15 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
   }
   // Each entrance has a short physical cue. The director drives it with the actor's age.
   const stations=new Map();
+  const enamel=own(new T.MeshPhongMaterial({map:surface(6),color:0x83888b,shininess:27}));
+  const casing=own(new T.MeshPhongMaterial({map:surface(7),color:0x414949,shininess:16}));
   fx.appear=({kind,x,y,z,side})=>{
     if(['sky','rise','water'].includes(kind))return null;
     const key=[kind,x,z].join(':');
     if(stations.has(key))return stations.get(key);
     const arch=group(hall,x,0,z+.28),bits=[];
-    const metal=(x,y,z,w,h,d,color=steel)=>mesh(arch,'box',color,x,y,z,w,h,d);
+    const metal=(x,y,z,w,h,d,color=steel)=>mesh(arch,'box',
+      color===steel?enamel:color===dark?casing:color,x,y,z,w,h,d);
     if(kind==='vent'){
       metal(0,4.91,0,1.62,.42,1.74,dark);
       for(let i=-3;i<=3;i++)bits.push(metal(i*.213,4.67,0,.139,.085,1.61));
@@ -221,26 +234,33 @@ House.scenery=function({T,hall,c,index,k,wet,ice,roof,mesh,group,shadow,block,ba
       for(const s of sides){
         metal(s*.89,1.34,-.63,.181,2.72,1.42,steel);
         metal(s*.872,.592,.193,.071,.84,.034,gold);
+        metal(s*.872,1.92,.193,.094,.86,.043,steel);
+        for(let j=0;j<4;j++)metal(s*.872,1.69+j*.14,.221,.113,.055,.027,gold).rotation.z=-s*.4;
       }
       metal(0,2.706,-.623,1.94,.204,1.52,dark);
       metal(0,2.697,.195,.54,.064,.043,red);
-      if(kind==='window')metal(0,.34,0,1.65,.68,.176);
+      if(kind==='window'){
+        metal(0,.34,0,1.65,.68,.176);
+        metal(0,.69,0,1.83,.088,.409,dark);
+        for(let i=-3;i<=3;i++)metal(i*.185,.35,.101,.103,.36,.034,dark);
+      }
       for(let i=0;i<8;i++)bits.push(metal(0,(kind==='window'?.739:.151)+i*(kind==='window'?.239:.318),0,
         1.597,kind==='window'?.238:.313,.078,kind==='window'?0x6b858e:i===4?gold:0x5a3934));
     }
     arch.traverse(o=>{if(o.isMesh)fx.barriers.push(o);});
     const home=bits.map(o=>o.position.clone());
-    let retreat=0;
-    anim.push((t,dt)=>{
-      if(fx.leaving){retreat=Math.min(1,retreat+dt*1.2);arch.position.x=x+side*3.91*retreat;}
-    });
+    // Frames are architecture. Only their slats and breakaway panels move.
     let last=0;
     const open=f=>{
       last=Math.max(last,f);
       const v=T.MathUtils.smoothstep(last,.14,.68);
       bits.forEach((bit,i)=>{
         bit.position.copy(home[i]);
-        if(kind==='cover'||kind==='door'){const top=kind==='cover'?1.05:2.67;bit.position.y+=(top-home[i].y)*v;bit.visible=v<.97;return;}
+        if(kind==='cover'||kind==='door'){
+          const h=kind==='cover'?1.26:2.77;
+          bit.position.y=Math.min(home[i].y+v*h,h+i*.035);
+          bit.position.z-=v*.105;return;
+        }
         bit.rotation.x=v*(2+i);bit.rotation.z=v*(i-3)*.67;
         bit.position.y+=Math.sin(v*pi)*.31-4.73*v*v;bit.position.z+=v*(.58+i%3);bit.visible=v<.97;
       });

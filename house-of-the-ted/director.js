@@ -106,30 +106,63 @@ House.director = function(world,cast,audio,options) {
     const route=g.cfg.route[n],branch=!!(n===2?g.flags.saved:n===4&&g.flags.switched);
     return {room:Array.isArray(route)?route[Number(branch)]:route,branch};
   }
+  let arrivals=[];
+  // Prepare the destination once, on its own side of the doors. The same
+  // meshes become live when the camera reaches the combat mark.
+  function prepare(set,room,n,rail){
+    const waves=room.wave?room.wave.split(' / ').map(w=>w.split(' ')):[];
+    const layout={n,room,rail};
+    waves.forEach((wave,j)=>wave.forEach((id,i)=>{
+      set.fx.appear(entryFor(id,i,wave.length,j+1,false,layout).origin);
+    }));
+    if(n===5)battle.stage(set);
+    else fixtures(set,n);
+  }
   function loadRoom(n,attract=false,connected=false){
     g.finish=null;g.defeated=null;g.deathCam=null;g.unlocked=null;
     for(const p of g.players){p.broken=null;p.headTag=null;p.streakAt=-5;p.lastHit=-5;}
     cast.clear();world.general.hide();g.n=n;g.labels=[];g.slow=0;g.damage=0;g.open=0;g.boss=null;
     const {room,branch}=routeAt(n);g.room=room;
     if(!attract){checkpoint();g.routeLog.push(room.kit);}
-    world.build(g.c,room,n,branch,connected);g.rail=railFor(n,g.c,branch);g.choice=[];g.event=null;
+    const set=world.build(g.c,room,n,branch,connected);
+    g.rail=connected?set.rail:railFor(n,g.c,branch);g.choice=[];g.event=null;
     g.queue=room.wave?room.wave.split(' / ').map(w=>w.split(' ')):[];
     Object.assign(g,{wave:0,gap:0,travel:0,pressure:0,swivel:0,approach:false,rang:false,escape:n===6,fade:0,connected});
-    // Build the closed shutters and grilles before the camera approaches.
-    if(g.queue.length)g.queue[0].forEach((id,i,ids)=>world.fx.appear(entryFor(id,i,ids.length,1,false).origin));
+    if(!connected)prepare(set,room,n,g.rail);
+    arrivals=set.arrivals;
     mode('rail');pointCamera();
     if(!attract&&n>0)say(room.line);
     if(!attract&&n===2&&g.c===5&&branch)say(House.extra[2]);
-    if(n===5)battle.create();
+    if(n===5)battle.create(arrivals.shift());
   }
   function depart(){
     const x=g.event?.type==='water'?(lowWater()?-4.36:4.36):g.event?(g.event.ok?4.36:-4.36):0,r=g.rail;
     const {room,branch}=routeAt(g.n+1);
-    world.connect(g.c,room,g.n+1,branch,x);world.fx.leaving=true;
+    const dest=world.connect(g.c,room,g.n+1,branch,x);
+    const incoming=dest.rail=railFor(g.n+1,g.c,branch);
+    prepare(dest,room,g.n+1,incoming);
+    arrivals=dest.arrivals;
+    // A continuous aisle, with a bend past the props and a straight run through
+    // the jamb. Match the height and initial tangent on the far side as well.
+    const h=r.end.y,y=incoming.end.y;
     r.exitX=x;r.from=camera.position.clone();r.outTime=g.c===5?2.64:3.24;
-    r.out=new T.CatmullRomCurve3([r.from,new V(x*.16,r.end.y,.81),new V(x*.46,r.end.y,-3.41),
-      new V(x*.95,r.end.y,-7.24),new V(x,r.end.y,-10)]);
+    r.out=new T.CatmullRomCurve3([r.from,new V(x*.126,h,.87),new V(x*.202,h,-2.24),
+      new V(x*.449,h,-4.46),new V(x*.796,h,-6.09),new V(x*.988,(y+h)*.5,-7.89),new V(x,y,-10)]);
+    r.outLength=r.out.getLength();
     r.lastLook=camera.getWorldDirection(new V()).multiplyScalar(7).add(r.from);
+    r.lastRoll=camera.rotation.z;
+    r.release=incoming.lift||options.calm?0:2.16*r.outTime/r.outLength;
+    incoming.carry=r.release?2.16*incoming.duration/(3*1.38):0;
+    if(incoming.carry){
+      incoming.path.points[1].set(0,y,9.12);
+      incoming.gaze.points[1].x*=.42;
+    }
+    if(g.defeated?.id==='colony'){
+      const a=g.defeated;
+      a.sinkFrom=a.root.position.y;
+      a.sinkDepth=new T.Box3().setFromObject(a.root).max.y+.48;
+    }
+    audio.clip('relay',.53,.76,x*.13);
     mode('exit');
   }
   function pointCamera(){
@@ -142,11 +175,16 @@ House.director = function(world,cast,audio,options) {
     const move=m==='rail'||m==='attract',end=m==='exit',intro=m==='intro'||m==='card';
     const fraction=clamp(t/r.duration),railTime=r.lift?clamp((fraction-.25)/.75):fraction;
     // Brake just before entering the lit bay, then commit to the turn.
-    const eased=railTime<.32?.23*smooth(railTime/.32):railTime<.41?.23:.23+.77*smooth((railTime-.41)/.59);
+    const approach=Math.min(1,railTime/.32);
+    const eased=railTime<.32?.23*smooth(approach)+(r.carry||0)*railTime*(1-approach)**2:
+      railTime<.41?.23:.23+.77*smooth((railTime-.41)/.59);
     const u=intro?0:move?(options.calm?smooth(railTime):eased):1;
-    const exitU=end?smooth(t/r.outTime):0;
-    const pos=end?r.out.getPoint(exitU):r.path.getPoint(u);
-    const look=end?r.lastLook.clone().lerp(new V(r.exitX,r.end.y,-19.6),smooth(exitU*1.5)):r.gaze.getPoint(u);
+    const f=end?clamp(t/r.outTime):0;
+    const exitU=end?smooth(f)-r.release*f*f*(1-f):0;
+    const pos=end?r.out.getPointAt(exitU):r.path.getPoint(u);
+    const look=end?r.lastLook.clone().lerp(new V(r.exitX,pos.y,-9.86-14.24*smooth((exitU-.35)/.55)),
+      smooth(exitU/.36)):r.gaze.getPoint(u);
+    if(end)world.fx.crossing=exitU;
     if(r.lift){
       const height=g.escape&&move?2.1*Math.sin(pi*clamp(fraction/.36))**2:move?3.17*(1-smooth(fraction/.31)):intro&&!g.escape?3.17:0;
       world.fx.lift=height;pos.y+=height;look.y+=height;
@@ -201,15 +239,16 @@ House.director = function(world,cast,audio,options) {
     if(m==='ted'){pos.z-=1.81*smooth(t/2.33);look.y=1.11;}
     if(m==='ending'){pos.z-=.83*smooth(t/2);world.fx.evacuate=smooth((t-2)/6);}
     camera.position.copy(pos);camera.lookAt(look);
+    if(end)camera.rotateZ(r.lastRoll*(1-smooth(f/.28)));
     if(!options.calm&&active())camera.rotateZ(.012*g.damage*Math.sin(g.time*41));
     camera.updateMatrixWorld();
     g.fade=m==='rail'&&!g.connected?1-smooth(t/.42):0;
   }
-  function entryFor(id,i,total,wave,mini){
+  function entryFor(id,i,total,wave,mini,{n,room,rail}=g){
     let lane=(total===1?0:total===2?[-1,1][i]:[-1,1,0][i])*(wave%2?1:-1);
-    if(g.n===1&&lane<0)lane=-.38;
-    const side=Math.sign(lane)||g.rail.side;
-    return {lane,side,origin:House.origin(id,g.room,side,lane,mini)};
+    if(n===1&&lane<0)lane=-.38;
+    const side=Math.sign(lane)||rail.side;
+    return {lane,side,origin:House.origin(id,room,side,lane,mini,n===1||n===3||room.kit==='sewer')};
   }
   function spawn(id,i,total,mini=false){
     const a=make(id);a.slot=i;a.wait=i*.44;a.age=-a.wait;a.mini=mini;
@@ -230,8 +269,45 @@ House.director = function(world,cast,audio,options) {
     g.swivel=1;g.turnX=a.side*(a.entry==='vent'?1.63:3.38);g.turnY=a.origin.y>2?3.84:a.entry==='cover'?-1.14:.44;
     audio.clip(a.entry==='vent'?'clunk':'door',.61,.9,a.side*.91);
   }
-  function item(id,x,y,z,text){
-    const a=make(id,'item');a.root.position.set(x,y,z);a.text=text;pose(a,g.time);return a;
+  function item(id,x,y,z,text,set=null){
+    const a=make(id,'item',null,set);a.root.position.set(x,y,z);a.text=text;pose(a,g.time);return a;
+  }
+  function fixtures(set,n){
+    const {c,cfg}=g;
+    const place=(...args)=>item(...args,set);
+    if(c===3&&n===0){
+      place('switch',-1.74,1.31,-1.13,'Ablassen · Wartin').water='low';
+      place('switch',1.74,1.31,-1.13,'Fluten · Wache').water='high';
+    }
+    if(n===1){
+      const person=make(lowWater()?cfg.lowWater.worker:employees[c],'civil',null,set);
+      const lock=lowWater()||['cage','door'].includes(cfg.event);
+      person.root.position.set(-2.36,0,cfg.event==='chase'?-5.89:-1.49);pose(person,g.time);
+      if(lock)place('lock',-.94,1.11,-.47,'Schloss');
+      if(cfg.event==='rail'||lock){
+        const rail=world.group(person.root);person.rail=rail;
+        for(const s of [-1,1])world.mesh(rail,'box',0x797e78,s*.5,.88,.48,.071,lock?2.73:1.72,.081);
+        for(const y of (lock?[.56,1.17,2.11]:[.68,1.34]))world.mesh(rail,'box',0xd59639,0,y,.48,1.17,.064,.09);
+      }
+    }
+    if(n===3)place('switch',2.35,1.56,-.71,cfg.switch);
+    if(n===4&&g.flags.switched)place('file',-2.21,1.35,-.31,'Akte 0'+(c+1));
+    if(n===2&&g.flags.saved||n===4&&g.flags.switched||n===0&&c===0){
+      const box=place('crate',2.14,.72,-.42,'');box.gun=n===0?1:cfg.weapon;box.text=(g.loadout||guns)[box.gun].name;
+    }
+    if(n!==6){
+      const cache=place('cache',n===1?2.84:-2.86,.51,-2.28,'');
+      cache.hiddenBonus=true;
+      const side=[1,-1,-1,-1,1][n],mark=n===[2,4,0,3,1,2][c];
+      const prop=place(['case','fuse','frost','gauge','case','fuse'][c],side*2.87,2.46,-1.88,'');
+      prop.breakable=true;prop.mark=mark;prop.side=side*.46;cast.mount(prop);
+      if(mark)prop.glint.visible=true;
+    }
+    if(n===3||n===4)place('tank',n===4?2.95:-1.96,.84,-2.09,'');
+    if(n===2&&g.flags.saved){
+      const guide=make(c===3&&g.pumpWorker||employees[c],'civil',null,set);guide.guide=true;guide.escape=1;guide.run=0;
+      guide.root.position.set(-2.59,0,-3.93);pose(guide,g.time);
+    }
   }
   function enter(){
     g.open=1.3;
@@ -239,48 +315,16 @@ House.director = function(world,cast,audio,options) {
       muteRadio();mode('dossier');audio.sting(g.c+4);say(g.cfg.boss.taunt);return;
     }
     g.approach=true;const {n,c,cfg}=g;
-    if(c===3&&n===0){
-      g.event={type:'water',left:9,done:false};
-      item('switch',-1.74,1.31,-1.13,'Ablassen · Wartin').water='low';
-      item('switch',1.74,1.31,-1.13,'Fluten · Wache').water='high';
-    }
+    actors.push(...arrivals);arrivals.length=0;
+    if(c===3&&n===0)g.event={type:'water',left:9,done:false};
     if(n===1){
-      const person=make(lowWater()?cfg.lowWater.worker:employees[c],'civil');
-      const lock=lowWater()||['cage','door'].includes(cfg.event);
-      person.root.position.set(-2.36,0,-1.49);pose(person,g.time);
+      const person=actors.find(a=>a.role==='civil'),lock=actors.some(a=>a.id==='lock');
       g.event={type:'save',left:11.5*g.difficulty.time,person,lock,done:false};
-      if(lock)item('lock',-.94,1.11,-.47,'Schloss');
-      if(cfg.event==='rail'||lock){
-        const rail=world.group(person.root);person.rail=rail;
-        for(const s of [-1,1])world.mesh(rail,'box',0x797e78,s*.5,.88,.48,.071,lock?2.73:1.72,.081);
-        for(const y of (lock?[.56,1.17,2.11]:[.68,1.34]))world.mesh(rail,'box',0xd59639,0,y,.48,1.17,.064,.09);
-      }
       if(lowWater())notify('Wartungssteg · Schloss aufschiessen!',2.4);
       else say(House.calls[c],cfg.help);
     }
-    if(n===3){g.event={type:'switch',left:7.7,done:false};item('switch',2.35,1.56,-.71,cfg.switch);}
-    if(n===4&&g.flags.switched)item('file',-2.21,1.35,-.31,'Akte 0'+(c+1));
-    if(n===2&&g.flags.saved||n===4&&g.flags.switched||n===0&&c===0){
-      const box=item('crate',2.14,.72,-.42,'');box.gun=n===0?1:cfg.weapon;box.text=g.loadout[box.gun].name;
-    }
-    if(n!==6){
-      const cache=item('cache',n===1?2.84:-2.86,.51,-2.28,'');
-      cache.hiddenBonus=true;
-      // One breakable piece of equipment in every regular room. A glint
-      // behind the cover hints at the chapter's hidden works token.
-      const side=[1,-1,-1,-1,1][n],mark=n===[2,4,0,3,1,2][c];
-      const prop=item(['case','fuse','frost','gauge','case','fuse'][c],side*2.87,2.46,-1.88,'');
-      prop.breakable=true;prop.mark=mark;prop.side=side*.46;cast.mount(prop);
-      if(mark)prop.glint.visible=true;
-    }
-    if(n===3||n===4){
-      item('tank',n===4?2.95:-1.96,.84,-2.09,'');
-    }
-    if(n===2&&g.flags.saved){
-      const guide=make(c===3&&g.pumpWorker||employees[c],'civil');guide.guide=true;guide.escape=1;guide.run=0;
-      guide.root.position.set(-2.59,0,-3.93);pose(guide,g.time);g.open=1.4;
-      notify(rescueName()+' öffnet den Personalweg',2.2);
-    }
+    if(n===3)g.event={type:'switch',left:7.7,done:false};
+    if(n===2&&g.flags.saved){g.open=1.4;notify(rescueName()+' öffnet den Personalweg',2.2);}
     if(n===0&&c===0)say(House.extra[1]);
     if(n===0&&(c===1||c===4))say(House.announcements[c===1?0:1]);
     if(n===4&&c===5)say(House.extra[3]);
@@ -613,7 +657,10 @@ House.director = function(world,cast,audio,options) {
           if(g.cfg.event==='rail'){
             a.root.position.y=-.32+.074*Math.sin(g.time*5);
             a.rail.rotation.z=-.22-.42*(1-g.event.left/10.5);
-          }else if(g.cfg.event==='chase')a.root.position.z=-1.49-4.4*(1-smooth(g.t/3));
+          }else if(g.cfg.event==='chase'){
+            const elapsed=11.5*g.difficulty.time-g.event.left;
+            a.root.position.z=-1.49-4.4*(1-smooth(elapsed/3));
+          }
           else if(g.cfg.event==='guard'&&!lowWater())a.root.position.x=-2.04+.36*Math.sin(g.t*1.47);
         }
         pose(a,g.time);
@@ -727,14 +774,39 @@ House.director = function(world,cast,audio,options) {
     if(m==='clear'){
       moveActors(dt);
       if(t>(actors.some(a=>a.role==='item'&&a.text)?2.35:1.12)){
-        for(const a of actors.slice())remove(a);
         if(g.escape){
+          for(const a of actors.slice())remove(a);
           grade();g.ended=true;g.ending=g.rescues>=5&&g.files.length===6&&g.stops===6?2:g.rescues>=3?1:0;
           mode('tally');muteRadio();
         }else depart();
       }
     }
-    if(m==='exit'&&t>=g.rail.outTime)loadRoom(g.n+1,false,true);
+    if(m==='exit'||m==='rail'){
+      // Keep the staged objects moving without advancing rescue deadlines.
+      for(const a of arrivals)if(!a.boss)pose(a,g.time);
+    }
+    if(m==='exit'){
+      for(const a of actors)if(a.role==='item')pose(a,g.time);
+      const r=g.rail;
+      if(g.c===3&&g.n<=1&&!r.docked&&world.fx.crossing>.68){
+        r.docked=true;audio.clip('water',.56,.86);
+      }
+      if(!r.sliding&&t>.14){r.sliding=true;audio.clip('slide',.67,.82,r.exitX*.14);}
+      if(!r.latched&&t>(world.fx.exit.wheel?1.46:1.14)){
+        r.latched=true;audio.clip('clunk',.46,.83,r.exitX*.12);
+      }
+      if(g.defeated?.id==='colony'){
+        const a=g.defeated;
+        a.root.position.y=a.sinkFrom-a.sinkDepth*smooth(t/1.12);
+        const scale=a.scale*(1-smooth(t/1.12));
+        a.shadow.scale.set(2.56*scale,1.97*scale,1);
+        if(!r.vented&&t>.31){
+          r.vented=true;audio.clip('creak',.67,.56);
+          for(const x of [-1.5,0,1.5])world.residue.smoke(new V(x,.26,a.root.position.z),4);
+        }
+      }
+      if(t>=r.outTime)loadRoom(g.n+1,false,true);
+    }
     if(m==='after'){
       moveActors(dt);
       const evacuation=g.c===5&&!g.rush;

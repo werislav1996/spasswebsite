@@ -281,7 +281,8 @@ House.display = function(g,canvas,coarse,scores){
   function subtitle(){
     if(!g.line)return;
     const [who,str]=g.line.split('|'),actor={M:'martin',T:'ted',D:'diana',L:'lara'}[who];
-    const overWeapon=g.options.weapon&&(g.active()||g.mode==='clear');
+    const overWeapon=g.options.weapon&&(g.active()||g.mode==='clear'||
+      (g.mode==='exit'||g.mode==='rail')&&g.n!==5);
     const betweenScores=overWeapon&&w>=750&&w/h>=1.27&&g.mode!=='boss'&&(!g.event||g.event.done);
     const scoring=g.mode==='after'&&g.t>=2.15&&(g.c!==5||g.rush);
     const max=Math.min(scoring&&!portrait?Math.max(.54*w,w-330):w*(betweenScores?.50:.92),665*u),size=Math.max(15,(betweenScores?19:21)*u);
@@ -424,7 +425,7 @@ House.display = function(g,canvas,coarse,scores){
         const title='0'+(g.c+1)+'   /   '+g.room.name.toUpperCase();
         if(!g.players[1]||m==='rail')arcade(title,15,15+46*u,18*u,gold,'left',Math.min(.63*w,246*u));
       }
-      for(const a of g.actors)threat(a);
+      if(m!=='exit')for(const a of g.actors)threat(a);
       const e=g.event;
       if(e&&!e.done){
         const text=e.type==='water'?'PEGEL WÄHLEN':e.type==='save'?e.lock?'SCHLOSS TREFFEN':'DECKUNG GEBEN':g.cfg.switch.toUpperCase()+' TREFFEN';

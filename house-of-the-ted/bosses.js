@@ -4,21 +4,25 @@
 House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
   const {actors,remove,pose,burst}=cast,fx=()=>g.world.fx;
   const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>x*x*(3-2*x);
-  function create(){
-    const b=g.cfg.boss,a=g.boss=cast.make(b.model,'enemy',b);
+  function stage(set){
+    const b=g.cfg.boss,a=cast.make(b.model,'enemy',b,set);
+    a.phase=0;a.strikes=0;a.intro=1;a.devices=[];a.low=0;a.locked=false;
+    reveal(a,0,set.fx);
+  }
+  function create(a){
+    const b=a.boss;g.boss=a;actors.push(a);
     const scale=g.difficulty.hp*(g.players.length===2?1.46:1);
     a.bars=b.phases.map(p=>Math.round(p.hp*scale));
     a.max=a.hp=a.bars.reduce((x,y)=>x+y,0);
-    a.phase=0;a.strikes=0;a.root.position.set(0,0,-4.54);
-    a.intro=1;a.devices=[];a.low=0;a.locked=false;pose(a,g.time);
+    pose(a,g.time);
   }
-  function reveal(a,f){
+  function reveal(a,f,sceneFx=fx()){
     const t=smooth(clamp(f));a.intro=1-t;
     const [x,y,z,yaw]=({cook:[-2.03,0,-2.14,-.88],mill:[0,-1.27,-.91,0],ice:[0,-.32,-1.1,.29],
       rat:[1.2,-2.35,-1.47,-.43],mech:[2.41,0,-1.28,1.56],colony:[0,-2.21,-.44,0]})[a.id];
     a.root.position.set(x*(1-t),y*(1-t)+(a.id==='mill'?.115:0),-4.54+z*(1-t));
     a.root.rotation.y=yaw*(1-t);a.shell&&(a.locked=f<.86);
-    if(a.id==='rat'){fx().wake=1-t;fx().wakeX=a.root.position.x;}
+    if(a.id==='rat'){sceneFx.wake=1-t;sceneFx.wakeX=a.root.position.x;}
     if(f>.38&&!a.revealed){a.revealed=true;audio.sting(g.c-2);cast.impact(a.root.position.clone().add(new g.world.V(0,1,.33)),
       ['metal','metal','ice','glass','metal','flesh'][g.c],2);}
     pose(a,g.time,Math.sin(Math.PI*t)*.85);
@@ -179,5 +183,5 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
     }
     return true;
   }
-  return {create,reveal,setPhase,bossAI,hitBoss,device};
+  return {stage,create,reveal,setPhase,bossAI,hitBoss,device};
 };
