@@ -6,7 +6,11 @@ Ergänzung vom 18. Dezember 2026 · [Waffen, Werkstatt, Bildvergleich und Abnahm
 
 Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und Trefferprüfung mit Vergleichsbildern und Tests](TERMINAL.md).
 
-**Nächste Schritte** · [Aufgabenliste für den Shooter mit Check-in als erstem Meilenstein](AUFGABEN.md)
+**Stand der Überarbeitung vom 18. Dezember 2026** · [Spieltest und Bedienung](SPIELTEST.md) · [Aufgaben und Abnahme](AUFGABEN.md) · [Ballistik und Reservemunition](WAFFEN-TEST.md) · [Gegner und Anmarschwege](GEGNER-TEST.md) · [Flughafen im Bildvergleich](FLUGHAFEN-TEST.md)
+
+Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Zum Überwinden einer gelben Barriere mit Pfeilen drückst du davor die Sprungtaste. Ist die andere Seite belegt, bleibt der Weg gesperrt.
+
+Während der Evakuierung in der regulären Kampagne gibt es Reservemunition an den Schaltern 01 und 04. Der Schiessstand, das Kapiteltraining und das Zeitrennen behalten ihre bisherigen Nachladeregeln. Einen Vergleich bei 3, 6 und 12 Metern bietet die Werkstatt.
 
 ## Spielen und Missionsablauf
 
