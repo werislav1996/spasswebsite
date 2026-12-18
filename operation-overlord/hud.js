@@ -1,3 +1,4 @@
+import { choiceLabel } from './touch.js';
 import { files, journal, dossier, operationsMap } from './dossier.js';
 import { fieldbook, keyName, briefing } from './fieldbook.js';
 import { order, chapterNumber, selectedSlot } from './campaign.js';
@@ -174,7 +175,21 @@ export function hud(g) {
     panel(
       'Steuerung',
       '<dl>' +
-        [
+        (g.touch ? [
+          ['Linker Stick', 'Laufen · weit nach vorn ziehen zum Sprinten'],
+          ['Freie Fläche', 'Zum Umsehen wischen, auch beim Feuern'],
+          ['Soldat', 'Tippen zum Ducken oder Aufstehen · halten zum Hinlegen'],
+          ['Pfeil nach oben', 'Im Stehen springen'],
+          ['Patronen', 'Feuern · für Dauerfeuer halten'],
+          ['Fadenkreuz', 'Zielen ein- oder ausschalten'],
+          ['Faust', 'Nahkampf · an Objekten erscheint die passende Aktion'],
+          ['Lafette / Ausgang', 'Geschütz bedienen oder verlassen · auf dem Jeep bis zum Halt bleiben'],
+          ['Kreispfeil', 'Nachladen'],
+          ['Doppelpfeil', 'Waffe wechseln'],
+          ['Granate', 'Handgranate werfen'],
+          ['Gabelung', 'Alternativen Weg oder Munitionswagen wählen'],
+          ['Karte', 'Feldkarte und Missionsübersicht'],
+        ] : [
           [['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((k) => keyName(g, k)).join(' '), 'Bewegen'],
           ['Maus / Pfeile', 'Umsehen'],
           ['Links / Rechts', 'Feuern / Zielen'],
@@ -189,10 +204,10 @@ export function hud(g) {
           [['KeyG', 'KeyF'].map((k) => keyName(g, k)).join(' · '), 'Granate · Nahkampf'],
           ['Tab · Esc', 'Auftrag · Pause'],
           ['Enter', 'Film überspringen'],
-        ]
+        ])
           .map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>')
           .join('') +
-        '</dl><p>Mobil links laufen, rechts wischen. „Tief“ wechselt die Haltung. „◎“ schaltet das Zielen um. E übernimmt das markierte Objekt.</p><p>Goldene Raute = Missionsziel. Bei einem Seitenpfeil weiter in diese Richtung drehen. Deckung suchen, um sich zu erholen.</p>',
+        '</dl><p>Die goldene Raute zeigt den Weg. Ein Seitenpfeil weist auf ein Ziel ausserhalb des Blickfelds. Suche Deckung und warte eine Feuerpause ab, um dich zu erholen.</p>',
       [['Zurück', returnTo]],
       returnTo
     );
@@ -218,7 +233,7 @@ export function hud(g) {
       dispose = inspectWeapon(canvas, def.id);
       $('data').textContent =
         def.kind === 'grenade'
-          ? 'Handgranate · G zum Werfen'
+          ? 'Handgranate · ' + (g.touch ? 'Granatensymbol antippen' : keyName(g, 'KeyG') + ' zum Werfen')
           : def.cap +
             ' Schuss · ' +
             def.reload.toLocaleString('de-DE') +
@@ -397,6 +412,10 @@ export function hud(g) {
     $('hud').hidden = false;
     $('hud').classList.toggle('touch', g.touch);
     $('touch').hidden = !g.touch;
+    if (g.touch) {
+      $('skip').textContent = 'Überspringen';
+      g.input.pad.refresh(g.mission.nearby());
+    }
   }
   function draw() {
     const s = g.s,
@@ -419,15 +438,17 @@ export function hud(g) {
       frames = 0;
       start = now;
     }
-    const choice = active(s).choice;
-    $('powerChoice').hidden = !!movie || (!choice && !(s.ch === 11 && s.step === 4 && dist(p, q) < 2.85));
+    const choice = choiceLabel(s, near),
+      wagon = choice && s.ch === 11 && s.step === 4,
+      keyHint = (code) => g.touch ? '' : '[ ' + keyName(g, code) + ' ]  ';
+    if (g.touch) g.input.pad.refresh(near);
     $('chapter').textContent = s.activity ? drills[mode] : num(s.ch) + '   /   ' + chapters[s.ch].name;
     $('task').textContent = movie && movie !== 'intro' ? '' : q.text;
     let text = '',
       progress = 0;
     if (s.front) {
       [text, progress] = defenceStatus(s);
-      if (s.mount && q.key) text = keyName(g, 'KeyE') + ' · Geschütz verlassen';
+      if (s.mount && q.key) text = keyHint('KeyE') + 'Geschütz verlassen';
     }
     if (mode === 'ride') {
       text = 'Route de Sainte-Luce';
@@ -439,14 +460,15 @@ export function hud(g) {
           (s.stats.planes - s.firstPlane) +
           ' / 3   ·   ' +
           (t < 34 ? 'Jäger im Anflug' : 'Jagdschutz vor Ort')
-        : keyName(g, 'KeyE') + '  ·  Flak übernehmen';
+        : keyHint('KeyE') + 'Flak übernehmen';
       progress = t / 96;
     }
     if (mode === 'escort')
       text = s.actors.some((a) => a.side === 'civil' && a.static)
         ? 'Warte auf die Familie · gehe zu ihr zurück'
         : 'Bleibe in der Nähe der Familie';
-    if (mode === 'range') text = s.activity.score + ' Treffer · ' + s.stats.shots + ' Schüsse';
+    if (mode === 'range')
+      text = s.activity.score + ' Treffer · ' + s.stats.shots + (s.stats.shots === 1 ? ' Schuss' : ' Schüsse');
     if (mode === 'survival')
       text = s.activity.next
         ? 'Nächste Welle in ' + Math.ceil(s.activity.next - s.t) + ' s'
@@ -464,17 +486,18 @@ export function hud(g) {
     }
     if (s.ch === 10 && s.step < 2)
       text = s.flags.alarm ? 'Alarm ausgelöst' : 'Suchscheinwerfer meiden · hinlegen';
-    if (choice && !movie) {
-      const other = s.detour === choice.id ? choice.main : choice.detour;
-      text = [text, '[' + (g.touch ? 'Q' : keyName(g, 'KeyQ')) + '] Wechsel zu ' + other].filter(Boolean).join(' · ');
-    }
+    if (choice && !wagon)
+      text = [text, (g.touch ? 'Gabelung · ' : keyHint('KeyQ')) + choice].filter(Boolean).join(' · ');
     sub.textContent = text;
     prog.hidden = !progress;
     prog.value = progress;
     const way = guide(s, q);
     const d = dist(p, way),
       delta = angle(bearing(p, way) - p.yaw);
-    flag.hidden = !!s.activity || !!movie || d < 1.2 || mode === 'ride' || (!!s.mount && q === active(s));
+    // Avoid pinning enemy silhouettes or painting over the sight picture.
+    const fighting = s.t - Math.max(s.lastHit, s.suppressedAt ?? -Infinity) < 3 || aim > 0.35;
+    flag.hidden = !g.opts.guide || !!s.activity || !!movie || !!q.enemy || d < 1.2 ||
+      mode === 'ride' || (!!s.mount && !q.key) || fighting;
     if (!flag.hidden) {
       point
         .set(way.x, (way.upper ? 13.2 : ground(way.x, way.z)) + (way.enemy ? 2 : 1.8), way.z)
@@ -482,7 +505,7 @@ export function hud(g) {
       const behind = point.z > 1,
         edge = behind || Math.abs(point.x) > 0.88;
       flag.style.left = (behind ? (delta < 0 ? 6 : 94) : clamp(50 + point.x * 50, 6, 94)) + '%';
-      flag.style.top = (behind ? 50 : clamp(50 - point.y * 50, 18, 74)) + '%';
+      flag.style.top = (behind ? (g.touch ? 38 : 50) : clamp(50 - point.y * 50, g.touch ? 32 : 18, g.touch ? 40 : 74)) + '%';
       flag.lastElementChild.textContent =
         (edge ? (delta < 0 ? '◀ ' : '▶ ') : '') + (way.via ? '↳ ' : '') + Math.ceil(d) + ' m';
     }
@@ -493,9 +516,9 @@ export function hud(g) {
       '°';
     const mate = $('comrade');
     mate.hidden = true;
-    if (!movie && !s.mount && !s.activity) {
+    if (!movie && !s.mount && !s.activity && !fighting && !near && !(s.info?.until > s.t)) {
       const focus = s.actors.find((a) => {
-        if (a.side !== 'us' || !a.hp || a.carried || (!a.core && !a.wounded) || dist(a, p) > 11) return false;
+        if (a.side !== 'us' || !a.hp || a.carried || (!a.core && !a.wounded) || dist(a, p) > 6) return false;
         const h = a.y + (a.down > s.t || a.wounded ? 0.48 : a.id === 'ted' ? 0.98 : 1.72);
         point.set(a.x, h, a.z).project(g.renderer.cam);
         return (
@@ -516,17 +539,21 @@ export function hud(g) {
     }
     const slate = $('slate');
     const age = s.t - s.enter;
-    slate.hidden = !!s.activity || age >= 4 || (!!movie && movie !== 'intro');
+    slate.hidden = !!s.activity || age >= 3 || fighting || (s.ch > 0 && s.ch <= 4) || (!!movie && movie !== 'intro');
     if (!slate.hidden) {
       slate.textContent = num(s.ch) + '  /  ' + files[s.ch][0];
       slate.style.opacity = clamp(Math.min(age * 2.2, 4 - age));
     }
-    $('speech').replaceChildren();
-    if (s.dialog?.until > s.t) {
-      const b = document.createElement('b');
-      b.textContent = s.dialog.who + '  ';
-      b.dataset.speaker = s.dialog.who;
-      $('speech').append(b, document.createTextNode(s.dialog.text));
+    const speech = $('speech'), line = s.dialog?.until > s.t ? s.dialog : null;
+    if (speech.line !== line) {
+      speech.line = line;
+      speech.replaceChildren();
+      if (line) {
+        const b = document.createElement('b');
+        b.textContent = line.who + '  ';
+        b.dataset.speaker = line.who;
+        speech.append(b, document.createTextNode(line.text));
+      }
     }
     $('prompt').textContent =
       !movie && k.reload
@@ -534,20 +561,19 @@ export function hud(g) {
         : k.hot
           ? 'Lauf kühlt ab'
           : near
-            ? s.mount && !q.key && s.elapsed > 5
+            ? s.mount && !q.key && (g.touch || s.elapsed > 5)
               ? ''
-              : '[ ' + keyName(g, 'KeyE') + ' ]  ' + near.text
+              : keyHint('KeyE') + near.text
             : !k.ammo && !movie
-              ? keyName(g, 'KeyR') + '  ·  Nachladen'
+              ? keyHint('KeyR') + 'Nachladen'
               : '';
-    $('notice').textContent = s.info?.until > s.t ? s.info.text : '';
-    if (s.ch === 11 && s.step === 4 && dist(p, q) < 2.85)
-      $('prompt').textContent =
-        '[ ' +
-        (g.touch ? 'E' : keyName(g, 'KeyE')) +
-        ' ] Sanitätswagen   /   [ ' +
-        (g.touch ? 'Q' : keyName(g, 'KeyQ')) +
-        ' ] Munitionswagen';
+    const checkpoint = s.info?.text === 'Kontrollpunkt gespeichert';
+    $('notice').textContent = s.info?.until > s.t && !(checkpoint && (movie || fighting || s.dialog?.until > s.t))
+      ? s.info.text : '';
+    if (wagon)
+      $('prompt').textContent = g.touch
+        ? 'Hand · Sanitätswagen   /   Gabelung · Munitionswagen'
+        : keyHint('KeyE') + 'Sanitätswagen   /   ' + keyHint('KeyQ') + 'Munitionswagen';
     reticle.hidden = !!movie || aim > 0.72;
     reticle.style.setProperty('--gap', g.spread.gap(def, aim, g.opts.calm) + 'px');
     $('hit').textContent = s.hit > s.t ? '×' : '';
@@ -567,6 +593,7 @@ export function hud(g) {
     bar.style.width = 100 * (k.heat || k.ammo / def.cap) + '%';
     bar.style.background = k.hot ? '#ff533a' : k.heat ? '#ffb260' : '#e8e1c4';
     $('blood').style.opacity = clamp((55 - p.hp) / 55 + Math.max(0, 0.6 - (s.t - s.lastHit) * 1.9));
+    $('vignette').style.opacity = 0.38 + 0.62 * clamp(1 - (s.t - (s.suppressedAt ?? -10)) / 1.15);
     $('hud').classList.toggle('film', !!movie);
     $('skip').hidden = !movie;
     $('fade').style.opacity =

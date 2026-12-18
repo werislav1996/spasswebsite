@@ -204,7 +204,15 @@ export function sound(g) {
     } else n.start();
   }
   const sample = (name, vol = 0.37, rate = 1, pos) => play(samples[name], vol, rate, pos);
-  function shot(id, pos) {
+  function impact(pos, mat) {
+    if (!ctx || g.fast) return;
+    if (mat === 'metal') return sample('clink', .38, .79 + Math.random() * .32, pos);
+    if (mat === 'water') return sample('water', .28, 1.47, pos);
+    if (mat === 'wood') return sample('crack', .24, 1.28, pos);
+    const sand = mat === 'earth' || mat === 'sand';
+    play(noise, sand ? .25 : .45, sand ? .72 : 1.26, pos, sand ? .21 : .12, sand ? 1300 : 4700);
+  }
+  function shot(id, pos, hostile = false) {
     if (!foley || g.fast) return;
     const i = weapons[id].tone;
     const d = pos && listener ? Math.hypot(pos.x - listener.x, pos.z - listener.z, pos.y - listener.y) : 0;
@@ -215,7 +223,11 @@ export function sound(g) {
           1
         )
       : 0;
-    foley.play(i % 15, g.s?.inside ? 'cabin' : 'apron', d, pan);
+    const inside = g.s?.inside;
+    foley.play(i % 15, inside ? 'cabin' : 'apron', inside && pos ? d * 1.6 : d, pan);
+    if (id === 'mg42' || id === 'm2' || id === 'm1919')
+      play(noise, pos ? .63 : .41, .86, pos, .23, hostile ? 2200 : 1500);
+    if (inside && !pos) tone(331, .32, .064, 'triangle', .046);
     tone(57 + i * 3, 0.14 + (i % 4) * 0.035, 0.16, 'triangle', 0, pos);
     if (!pos) {
       play(noise, 0.31, 1, null, 0.1, 1200 + i * 120);
@@ -252,7 +264,10 @@ export function sound(g) {
     if (surface === 'wood') sample('step' + i, 0.22);
     if (surface === 'grass' || surface === 'sand')
       play(noise, 0.28, 1, null, 0.24, surface === 'grass' ? 2300 : 800);
-    if (surface === 'concrete') sample('step' + i, 0.28, 0.84);
+    if (surface === 'concrete') {
+      sample('step' + i, .33, .84);
+      if (g.s.inside) tone(168 + i * 12, .24, .057, 'triangle', .067);
+    }
     tone(84 + i * 7, 0.135, 0.09, 'triangle');
   }
   function update(s, muted = false) {
@@ -262,12 +277,12 @@ export function sound(g) {
     listener = p;
     const sea = !s || p.z > -130,
       driving = s?.mount === 'rear',
-      intensity = s?.movie === 'intro' ? clamp((s.filmTime - 11) / 14) : s?.tension || 0,
+      intensity = s?.movie === 'intro' ? clamp((s.filmTime - 9) / 56) : s?.tension || 0,
       combat = intensity > 0.54;
     const closing = s?.movie === 'outro' || s?.movie === 'relief';
     bus.gain.setTargetAtTime(((muted ? 0.24 : 1) * g.opts.volume) / 100, t, 0.09);
     bed.vol.setTargetAtTime(sea ? 0.13 + 0.056 * Math.sin(t * 1.61) : 0.001, t, 0.7);
-    wind.vol.setTargetAtTime(0.11, t, 0.5);
+    wind.vol.setTargetAtTime(s?.inside ? .028 : .11, t, 0.5);
     rain.vol.setTargetAtTime(s?.ch === 11 ? (s.inside ? 0.024 : 0.088) : sea ? 0.017 : 0.001, t, 0.5);
     motor.vol.setTargetAtTime(driving ? 0.105 : s?.ch === 0 ? 0.082 : 0.001, t, 0.2);
     motor.node.frequency.setTargetAtTime(driving ? 73 + Math.sin(s.drive * 0.18) * 11 : 42, t, 0.14);
@@ -324,6 +339,7 @@ export function sound(g) {
       return !!reels.voices && !!reels.squad;
     },
     shot,
+    impact,
     ping,
     step,
     boom,
@@ -337,7 +353,16 @@ export function sound(g) {
     cue: (name) => {
       if (!g.fast) foley?.cue(0, name);
     },
-    whizz: () => tone(1630, 0.21, 0.058, 'sawtooth'),
+    whizz() {
+      if (!ctx || g.fast) return;
+      tone(1630, .21, .058, 'sawtooth');
+      play(noise, .12, .72, null, .59, 720);
+      const now = ctx.currentTime;
+      if (filter.frequency.value > 6000) {
+        filter.frequency.setTargetAtTime(3100, now, .025);
+        filter.frequency.setTargetAtTime(18000, now + .15, .28);
+      }
+    },
     stop: () => {
       foley?.stop();
       silence();

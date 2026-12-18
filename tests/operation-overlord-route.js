@@ -80,6 +80,14 @@ async function driveCampaign(g, log, detours = false) {
       if (s.finished) break;
     }
     startGoal = active(s);
+    if (s.ch === 1 && s.step === 0) {
+      const { landingPilot } = await import('/tests/operation-overlord-landing.js');
+      const landing = await landingPilot(g,detours ? 2 : 1,{east:detours,rescue:detours,through:false,event:log});
+      check(!landing.failure && s.ch === 4 && s.beach.trenchSecured && s.beach.bunkerCaptured,
+        'Omaha ' + JSON.stringify(landing));
+      check(!!s.rescued.baker === detours && s.beach.signal && s.beach.cut, 'crew and rescue');
+      continue;
+    }
     if (detours && startGoal.choice && !s.detour) {
       moves.action('KeyQ');
       check(g.mission.target() === startGoal.choice.other, 'missing alternate route');
@@ -96,7 +104,7 @@ async function driveCampaign(g, log, detours = false) {
         interact();
       }
       check(s.mount, 'failed mount');
-      while (active(s) === startGoal && s.elapsed < 245 && g.playing) {
+      while (active(s) === startGoal && s.elapsed < (mg ? 335 : 245) && g.playing) {
         phases.add(s.phase);
         const task = g.mission.target();
         if (task.key) {
@@ -127,7 +135,9 @@ async function driveCampaign(g, log, detours = false) {
       }
       check(g.playing && active(s) !== startGoal && !s.mount && !s.transition, 'defence stalled');
       check(phases.size === (mg ? 5 : 4), 'skipped a phase');
-      check(actions.join() === (mg ? 'radio,support' : 'bridgeCall'), 'missed interaction ' + actions);
+      if (mg) check(s.actors.filter(a => a.group === 'counter').length >= 90, 'missing counterattack reinforcements');
+      check(mg ? !actions.length && s.radio && s.support && s.beach.counterattackRepelled :
+        actions.join() === 'bridgeCall', 'missed crew action ' + actions);
       check(
         mg ? s.delivery && s.vehicles.find((v) => v.id === 'armour')?.destroyed : s.flags.evacSafe,
         'missing defence event'
@@ -194,7 +204,10 @@ async function driveCampaign(g, log, detours = false) {
       if (active(s) !== startGoal) continue;
       if (g.mission.target().enemy) continue;
       if (s.ch === 6 && s.step === 0) wait(9);
-      if (q.action) interact();
+      if (q.action) {
+        if (!g.mission.nearby() && dist(p,q) > .7) walk(q,.62);
+        interact();
+      }
     }
   }
   check(s.finished, 'campaign stalled');

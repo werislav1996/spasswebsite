@@ -2,6 +2,18 @@
 
 **6. Juni 1944 – Omaha Beach** · Ein eigenständiges, fiktionalisiertes 3D-Spiel für die Spasswebsite. Martin und General Ted suchen den abgeschnittenen Trupp „Linde“. Ort, Einheit, Einsatzverlauf und Dialoge sind erfunden. Die historische Einordnung steht in [HISTORIE.md](HISTORIE.md).
 
+## The Longest Morning · 18. Dezember 2026
+
+[Prüfbericht und Vorher-Nachher-Vergleich](MORNING.md) · [Aufnahmen und Bildserien](previews/morning/)
+
+![Kreuzfeuer bei der Landung](previews/morning/04-kreuzfeuer.jpg)
+
+**Erste Deckung**. Verlasse die Rampe, laufe nach links oder rechts und ducke dich direkt hinter einer der beiden Sandsackreihen. Links führt der Weg durch einen tiefen Trichter zu einem ausgebrannten Lastwagen. Rechts kannst du hinter Beton und anschliessend in einer Mulde nachladen. Die Stahligel halten nur dort Kugeln auf, wo Stahl im Weg ist.
+
+**Vormarsch**. Schau nach den Feuerstössen in den Scharten über deiner Strandhälfte. Ziele auf die Schützen und nutze die Pausen zum Vorrücken. Auch deine Kameraden können die beiden MGs ausschalten. Der Trupp rückt in Etappen vor. Am Kieswall nimmt Martin bei Bedarf Munition oder Verbandsmaterial auf. Evans versorgt die Verwundeten. Die Entscheidung, Baker zu helfen, bleibt bei dir.
+
+**Aufstieg**. Sichere den Zugang vor dem Draht. Sobald Cole den Kontakt hergestellt und der Trupp die Sperre geöffnet hat, geh durch die Mitte in den Laufgraben. Im Bunker liegt die Karte westlich des Gangs. Von der Scharte daneben kannst du auf den Strand zurückblicken. Das MG auf der gegenüberliegenden Seite deckt den Hohlweg im Hinterland.
+
 ## Spielen
 
 **Direkt starten** — Im vollständigen Ordner `spasswebsite` die Datei [operation-overlord/index.html](index.html) doppelklicken oder das Spiel über die [Startseite](../index.html) öffnen. „Neue Kampagne“ anklicken, die Schwierigkeit wählen und mit „Kampagne starten“ bestätigen. „Fortsetzen“ wird nach dem ersten gespeicherten Kontrollpunkt aktiv.
@@ -45,15 +57,16 @@ Die **Missionsakten** führen durch alle zwölf Kapitel. Jedes Briefing enthält
 | E oder Q am Verteiler | Sanitätswagen oder Munitionswagen für den letzten Einsatz |
 | Tab, Esc, Enter | Feldkarte und Auftrag, Pause, Film überspringen |
 
-Auf Touchgeräten laufen Bewegung und Blick über getrennte Zeiger. Links den Stick ziehen, rechts wischen. „Tief“ schaltet durch die drei Haltungen. „◎“ und „Sprint“ rasten ein. Auf der Jeep-Fahrt bleibt Martin am Browning, bis Mason hält. Bei umkämpften Zielen zeigt die goldene Raute den nächsten zu sichernden Gegner. Bei aktivierter Wegführung bezeichnet ↳ den nächsten errechneten Richtungswechsel. Die Feldkarte zeichnet den lokalen Weg und die anschliessende Richtung zum Ziel ein. Die Suche deckt bis zu 36 Meter pro Aktualisierung ab. Bewegliche Hindernisse und enge Treppen können neue Umwege erfordern.
+Auf Touchgeräten steuerst du links mit dem Stick und blickst mit einem Wischen rechts umher. Bei 90 % Auslenkung nach vorne beginnt der Sprint. Unter 81 %, beim Zielen und Feuern oder in tiefer Haltung endet er. Der Stick hat eine Totzone von 15 %. Tippe die Soldatensilhouette zum Ducken oder Aufstehen an. Halte sie 400 ms zum Hinlegen oder zum Aufstehen aus der Bauchlage. Das Fadenkreuz schaltet den Zielanschlag um. Die Faust führt einen Nahkampfangriff aus. Bei einer verfügbaren Aktion ersetzt das passende Symbol die Faust. Die Gabelung zeigt eine Wegwahl an. Am Geschütz bleiben Feuer, Visierung, Nachladen, Ausstieg, Pause und Karte. Im Jeep steigt Martin erst nach der Fahrt aus.
 
-## Drei Entscheidungen im Feld
+Bei aktivierter Wegführung bezeichnet ↳ den nächsten errechneten Richtungswechsel. Die Feldkarte zeichnet den lokalen Weg und die anschliessende Richtung zum Ziel ein. Die Suche deckt bis zu 36 Meter pro Aktualisierung ab. Während des Zielens und unter Beschuss verschwinden zusätzliche Richtungsmarker.
 
-Die goldene Raute und **ZIEL** auf der Feldkarte zeigen den gewählten Weg. **WAHL** markiert die Alternative. Mit Q kannst du bis zur Aktion vor Ort beliebig oft umplanen. Erst E schliesst den Auftrag ab. Auf dem Touchscreen erscheinen die beiden Tasten direkt im Spiel.
+## Wegwahl im Feld
+
+Die goldene Raute und **ZIEL** auf der Feldkarte zeigen den gewählten Weg. **WAHL** markiert die Alternative. Mit Q kannst du bis zur Aktion vor Ort beliebig oft umplanen. Erst E schliesst den Auftrag ab. Auf dem Touchscreen erscheinen dafür die Gabelung und der Aktionsknopf.
 
 | Einsatz | Erster Weg | Zweiter Weg |
 | --- | --- | --- |
-| Durch das Feuer | Wer die Kiste auf dem offenen Strand birgt, bekommt Munition für beide Waffen und mindestens drei Granaten. | Beim Sanitäter am Kieswall erhältst du volle Gesundheit und einen Notverband. Er gibt einmalig 35 Punkte zurück, wenn deine Gesundheit unter 40 sinkt. Munition musst du selbst beschaffen. |
 | Die Höhen von Omaha | Sichere den Funkposten. Owen bekommt einen zusätzlichen MG-Gurt für die Verteidigung. | Am westlichen Feldsender kannst du sofort Kontakt aufnehmen. Die verbleibende Besatzung ist gewarnt und du verzichtest auf den Gurt. |
 | Im Schutz der Nacht | Schleiche am Lichtkegel vorbei zum Westmast. Dort kannst du den Strom leise abstellen. | Der Ostverteiler liegt ausserhalb des Lichtkegels. Ein Kurzschluss schaltet das Licht ab und alarmiert die Patrouillen. |
 
@@ -63,11 +76,11 @@ Die gewählte Lösung bleibt im Kontrollpunkt und in Martins Tagebuch erhalten. 
 
 | Kapitel | Spielbare Aufgaben und Ereignisse |
 | --- | --- |
-| 1 · Der längste Morgen | Während der Überfahrt frei umsehen. Ted geht zwischen den Männern zum Bug. Nach dem Einschlag fällt die Rampe und Martin übernimmt direkt am Strand. |
-| 2 · Omaha Beach | Vom Deck durch das Wasser zu den Stahlhindernissen, zu Ted, Miller und dem Kieswall |
-| 3 · Durch das Feuer | Cole am Wrack versorgen, Nachschub und Pionier finden, Kontakt mit Linde herstellen und den Durchgang öffnen. Wer Baker am Wall versorgt, nimmt ihn in den Trupp auf. |
-| 4 · Die Höhen von Omaha | Westhang, Laufgraben, Leitung, Verbindungsgang, Karte, Bunkerbesatzung, Funkposten und Scharte |
-| 5 · Haltet die Stellung! | Das MG 42 übernehmen, den Transporter aufhalten, Owens Gurte annehmen, mit Cole die Verbindung reparieren und den Panzer für die Schiffe markieren. Die Reserve löst den Trupp ab. |
+| 1 · Der längste Morgen | 68 Sekunden Überfahrt mit freiem Blick, Einschlag am Nachbarboot und mechanischer Rampe. Überspringen ist jederzeit möglich. |
+| 2 · Omaha Beach | Zwei Deckungswege, vier MG-Scharten, gestaffelte Infanterie, Feuerunterstützung und gemeinsamer Vormarsch zum Kieswall |
+| 3 · Durch das Feuer | Evans hilft, Cole funkt, Baker oder ein anderer Kamerad schneidet den Draht. Baker zu verbinden ist freiwillig. |
+| 4 · Die Höhen von Omaha | Hang, Laufgraben, Verbindungsgang, Karte und Funkposten. Wahl zwischen Räumung und Ersatzsender |
+| 5 · Haltet die Stellung! | Das MG 42 übernehmen, den Transporter aufhalten und an beiden Zugängen gegenhalten. Der Trupp versorgt das MG und ruft Unterstützung. |
 | 6 · Die Küstenbatterie | Nebentor, Generator, Munitionsaufzug, zwei Geschütze, Flugabwehr und Freigabe der Strasse |
 | 7 · Hinter den Linien | Auf den Jeep steigen, Browning M2 bedienen, den Verfolger abwehren, die Strassensperre durchbrechen und Sainte-Luce erreichen |
 | 8 · Das französische Dorf | Trupp Linde in der Bäckerei befreien, Leitung wiederherstellen, Kirchturm ersteigen, Familie begleiten, Offizier treffen |
@@ -78,9 +91,9 @@ Die gewählte Lösung bleibt im Kontrollpunkt und in Martins Tagebuch erhalten. 
 
 ### Verteidigung und Übergänge
 
-Die fünf Angriffe am Bunker beginnen erst, wenn Martin mit **E** das MG vollständig übernommen hat. In der zweiten Phase kann er den Transporter stoppen, bevor die Besatzung absitzt. Owen bringt drei Gurte. Nach dem Einschlag in die Stellung mit **E** absteigen, rechts das Funkgerät reparieren und in der nächsten Phase links an der Kiste das Signal geben. Erst wenn die Unterstützung bestätigt und der Panzer ausgeschaltet ist, folgt der letzte Angriff. Zum Schluss treffen ein Sherman und sechs Soldaten ein.
+Die fünf Angriffe beginnen nach der vollständigen Übernahme des MG 42. Auf die Aufklärung folgen der Transporter und ein Angriff aus mehreren Richtungen. Im vierten Abschnitt wird die Stellung beschädigt. Cole stellt die Funkverbindung wieder her, Owen bringt nach den ersten drei Gurten einen letzten Gurt. Beim Schlussangriff mit Panzerunterstützung gibt der Trupp das Leuchtsignal. Ein Sherman und sechs Soldaten lösen den Trupp ab. Bleibt Martin am Geschütz, kann er alle fünf Phasen ohne Botengang verteidigen. Beim Absteigen übernimmt Owen, sobald er die Stellung erreicht hat. Ausrichtung, Gurte und Wärme bleiben am Geschütz.
 
-Der Wechsel setzt voraus, dass alle vorgesehenen Gruppen eingetroffen sind, kein Angreifer mehr die Stellung bedroht und die Aufgabe der Phase erfüllt ist. Danach bleiben vier Sekunden zum Durchatmen. Die früheren Zeitmarken bei 42, 88, 135 und 177 Sekunden sind keine festen Umschaltzeitpunkte mehr. Ihre Abstände bestimmen die Fristen für verbliebene Gegner. Bei Verzögerung gehen diese in den Rückzug. Cole kann die Leitung nach 40 Sekunden reparieren, Owen nach 35 Sekunden das Signal geben. Die Zeiten zählen ab Beginn der jeweiligen Phase.
+Jede Phase erfasst die tatsächlich eingetroffenen Gruppen, die verbleibenden Angreifer und den Stand der Unterstützung. Übrig gebliebene Angreifer ziehen sich nach Ablauf ihrer Angriffsfrist zurück. Vier Sekunden Ruhe trennen die Phasen. Ein beim Update bereits laufender alter Gegenangriff behält seine Funk- und Signalaufträge samt automatischer Hilfe.
 
 An der Brücke brechen Mauer und Dach im Verlauf der Kämpfe ein. Im dritten Abschnitt gibt Martin den Wagen rechts am Feldtelefon frei. Cole übernimmt nach 26 Sekunden, falls der Anruf ausbleibt. `s.bridgeCall` meldet die Freigabe. Erst die tatsächliche Ankunft am Südufer setzt `s.flags.evacSafe` und ermöglicht den Kampf um die Nachhut. Fehlt der Wagen in einem älteren Spielstand, wird er einmal bereitgestellt. Steckt er fest, greift nach 16 Sekunden die Bergung. Nach dem letzten Angriff zeigt eine Kamerafahrt die Pioniere. Anschliessend überquert Martin selbst die Brücke.
 
@@ -108,6 +121,10 @@ Alle Pfade der Tabelle sind relativ zu diesem Verzeichnis.
 | `game.js` | `boot`, `step`, `loop`, `g.restore`, `g.retry`. Ein zentraler Simulationsschritt und eine Darstellung pro Bild |
 | `media.js`, `local-entry.js`, `game.local.js` | Ressourcen für Stimmen und Martins Porträt. Der lokale Einstieg bündelt sie zusammen mit dem Spielcode für den Dateistart. |
 | `campaign.js` | `chapters`, `mounts`, `person`, `ground`, `read`, `store`. Ziele, Geländeprofil und persistente Daten |
+| `beach.js`, `coast.js` | `defenders`, `dormant`, `beachOrders`, `assign`, `landingTick`, `approaches`, `beachRelief`. Höhenprofil, Feuerstellungen, Aktivierung, Arbeitsaufträge und Gefechtsziele |
+| `mount-frame.js`, `field-lod.js` | `mountFrame`, `stationFrame`, `fieldLOD`. Gemeinsame Drehpunkte, Visier, Mündung und animierte Fernmodelle |
+| `field-materials.js`, `uniform-fabric.js`, `vehicle-paint.js` | Wiederverwendbare Oberflächen für Terrain, Gebäude, Soldaten und Fahrzeuge |
+| `touch.js` | `touchControls`, `choiceLabel`. Zeiger, zeitbasierte Gesten, kontextabhängige Symbole und Sprint |
 | `missions.js` | `newStory`, `enter`, `next`, `save`, `nearby`, `movies`, `movie`, `boat`, `land`, `mount`, `planes`, `drive`, `tick`. Aufträge, Filme, Übergänge und Speichern |
 | `crossing.js`, `staging.js` | `deckOrders`, `patrol`, `stage`, `exchanges`. Wege auf dem bewegten Deck, Gespräche, Begleitfahrzeug, Ereignisse je Ziel und musikalische Spannung |
 | `defence.js` | `beginDefence`, `defenceController`, `defenceTask`, `defenceStatus`, `defence`, `wave`, `assist`, `crossing`, `endDefence`. Gemeinsame Steuerung von Bunker und Brücke |
@@ -123,15 +140,15 @@ Alle Pfade der Tabelle sind relativ zu diesem Verzeichnis.
 | `vehicle-models.js` | `vehicleModel`, `boat`, `ship`, `armour`, `truck`, `jeep`, `aircraft`, `battery`. Neun Modelle mit beweglichen Teilen und Distanzstufen |
 | `renderer.js` | `renderer`, `camera`, `mountShape`, `atmosphere`, `draw`, `inspectWeapon`. Welt, Sichtmodell, Kamera, Vorschau und Grafikeinstellungen |
 | `effects.js` | `effects`, `smoke`, `burst`, `line`, `impact`. Begrenzte Pools für Rauch, Feuer, Hülsen, Einschlagspuren und Leuchtspuren |
-| `audio.js`, `cues.js`, `voices.mp3`, `dialogue.js`, `squad.mp3` | `sound`, `speak`, `shot`, `ping`, `spatial`. Eigene Musik und Effekte. Zu den 112 vorhandenen Dialogausschnitten kommen 42 neue. Für die Rollen werden zwei lokal synthetisierte deutsche Windows-Stimmen (Karsten und Stefan) mit unterschiedlichem Sprechtempo und Klang verwendet. |
+| `audio.js`, `cues.js`, `voices.mp3`, `dialogue.js`, `squad.mp3` | `sound`, `speak`, `shot`, `ping`, `spatial`. Eigene Musik und Effekte. Die beiden bisherigen Audiodateien enthalten 112 und 42 Dialogausschnitte. Zusätzliche Zeilen ohne passenden Clip stehen als Untertitel im Spiel. Für die Rollen werden zwei lokal synthetisierte deutsche Windows-Stimmen (Karsten und Stefan) mit unterschiedlichem Sprechtempo und Klang verwendet. |
 | `dossier.js`, `stills/*.jpg` | `files`, `dossier`, `journal`, `operationsMap`. Animierte Lagekarte, Missionsakten und Tagebuch. Zwölf Kapitelbilder und ein Schlussbild aus der eigenen Spielwelt ohne HUD. |
 | `operations.js` | `deploy`, `sortieTick`, `prepareDrill`, `drillTick`, `equip`, `plateHit`, `awards`, `ending`. Zusatzeinsätze, Übungsmodi, Auszeichnungen und Schlussvarianten |
 | `fieldbook.js`, `flyover.js` | `fieldbook`, `keyName`, `briefing`, `flyover`. Speicherplatzwahl, Übungsplatz, Tasten, Einsatzskizzen und Flugzeugformation im Menü |
 | `weather.js` | `weather`, `landing`. Gewitter, Suchscheinwerfer, Tageslicht, Feuerschein sowie Gischt und Einschläge während der Landung |
 | `hud.js`, `map.js` | `hud`, `panel`, `pause`, `arsenal`, `fieldMap`, `finish`. Kartenprojektion aus Spielgeometrie, Einstellungen, Untertitel und Auswertung |
 | `BlackOpsOne.ttf`, `BlackOpsOne-OFL.txt` | Lokal ausgelieferte Schablonenschrift Black Ops One und mitgelieferte SIL Open Font License |
-| `README.md`, `HISTORIE.md` | Technik, Bedienung, Testumfang, Fiktion und Quellen |
-| `previews/*.jpg` | 21 Chrome-Aufnahmen. Die Dateinamen und Aufnahmezustände stehen im Browsertest. |
+| `README.md`, `MORNING.md`, `HISTORIE.md` | Technik, Bedienung, Testumfang, Fiktion und Quellen |
+| `previews/*.jpg` | Die bisherigen Aufnahmen bleiben zum Vergleich erhalten. Aktuelle Bilder liegen unter [morning](previews/morning/). Die Aufnahmezustände stehen in den drei im [Prüfbericht](MORNING.md) genannten Aufnahmeskripten. |
 
 ### Integration und Wiederverwendung
 
@@ -147,7 +164,7 @@ Ted erhält ein Startfeld, Bewegungsziel, Wegpunkte, Blickrichtung, Haltungs- un
 
 Die Einstellungen liegen unter `overlord.opts`. Der erste Platz liegt unter `overlord.campaign.v1`, die weiteren haben die Endungen `.2` und `.3`. `overlord.slot` wählt den aktiven Platz. `overlord.record` und `overlord.awards` speichern Rekord und Orden. Gespeichert werden unter anderem Ziel, Kapitel, Zeiten, Spieler, Munition, Ted, Trupp, Gegner, Rettungen, Fahrzeuge, Geschütze, Beute, Schäden und ausgelöste Ereignisse. Beim Erreichen eines Ziels sowie an wichtigen Verteidigungsphasen wird gespeichert. Ein neuer Kampagnen- oder Kapitelstart überschreibt den aktiven Platz. Bei blockiertem Webspeicher bleibt der Kontrollpunkt während der Sitzung verfügbar. Effekte und Audio werden neu aufgebaut.
 
-Die Speicherkennung bleibt bei Version 1. `g.restore` legt bei älteren Spielständen das Tagebuch ab dem gespeicherten Kapitel an. Frühere, nicht protokollierte Kapitel werden nicht erfunden. `beginDefence` rekonstruiert fehlende Phasendaten aus dem laufenden Auftrag, den bereits ausgelösten Ereignissen und der verstrichenen Zeit. An der Brücke zählt der Zustand von Durchbruch, Telefon und Wagen, da ältere Stände noch die Phasennummer vom Bunker enthalten können. Neue Stände enthalten in `s.front` die bereits eingesetzten Gruppen, Auftragshilfen und den Stand von Beschuss, Überfahrt oder Entsatz. `s.journal` enthält die besuchten Kapitelkennungen.
+Die Speicherkennung bleibt bei Version 1. `migrateStory` erkennt einen alten Stand am fehlenden `beach`-Objekt. Weggefallene Ziele werden in den Kapiteln vor dem Aufstieg am Boot, in der ersten Deckung oder am Kieswall fortgesetzt. Das laufende Strandgefecht wird dabei neu besetzt. Ausrüstung, Entscheidungen, Rettungen, Statistik und besuchte Kapitel bleiben erhalten. Ab dem Aufstieg bleiben die Kapitel- und Zielnummern bestehen. Der Übergang in den Graben wird für diese Stände freigegeben. Neue Stände sichern die Stellungsschützen, Hilfsaufträge und Gefechtsbedingungen mit den übrigen Akteuren. `g.restore` legt bei älteren Spielständen das Tagebuch ab dem gespeicherten Kapitel an. Frühere, nicht protokollierte Kapitel werden nicht erfunden. `beginDefence` rekonstruiert fehlende Phasendaten aus dem laufenden Auftrag, den bereits ausgelösten Ereignissen und der verstrichenen Zeit. An der Brücke zählt der Zustand von Durchbruch, Telefon und Wagen, da ältere Stände noch die Phasennummer vom Bunker enthalten können. Neue Stände enthalten in `s.front` die bereits eingesetzten Gruppen, Auftragshilfen und den Stand von Beschuss, Überfahrt oder Entsatz. `s.journal` enthält die besuchten Kapitelkennungen.
 
 ## Direktstart aktualisieren
 
@@ -164,16 +181,21 @@ npx.cmd --yes esbuild@0.25.5 operation-overlord/ted-preview.js --bundle --format
 
 ```powershell
 python tests/operation-overlord.browser.py
+python tests/operation-overlord-pilots.py
+python tests/operation-overlord-touch.py
+python tests/operation-overlord-performance.py
 ```
 
-Der Test benötigt Python, Playwright und lokal installiertes Chrome. Er öffnet den Katalog per `file://` und prüft über echte Menüeingaben den Kampagnenstart, die Sprachausgabe und das Fortsetzen nach dem Neuladen. Für die Modulversion startet er seinen eigenen HTTP-Server auf der Loopback-Adresse und beendet ihn wieder. Mit `$env:OVERLORD_SHOTS='operation-overlord/previews'` legt er auch die Aufnahmen ab. `../tests/operation-overlord-route.js` steuert die beschleunigte Kampagne. Die Test-Schnittstelle wird nur für localhost bzw. 127.0.0.1 mit dem Parameter `?test` freigeschaltet.
+Die letzten drei Befehle prüfen separat acht durchgehende Landungen auf Normal, fünf Touchgrössen mit Mehrfingereingaben sowie die Bildzeiten an der Rampe. [Prüfbericht, Messverfahren und Aufnahmeskripte](MORNING.md)
+
+Der Test benötigt Python, Playwright und lokal installiertes Chrome. Er öffnet den Katalog per `file://` und prüft über echte Menüeingaben den Kampagnenstart, die Sprachausgabe und das Fortsetzen nach dem Neuladen. Für die Modulversion startet er seinen eigenen HTTP-Server auf der Loopback-Adresse und beendet ihn wieder. Mit `$env:OVERLORD_SHOTS='test-output/overlord'` legt er auch die Aufnahmen ab. Für wiederholte Tests einen separaten Ausgabeordner verwenden, damit die Vergleichsbilder erhalten bleiben. `../tests/operation-overlord-route.js` steuert die beschleunigte Kampagne. Die Test-Schnittstelle wird nur für localhost bzw. 127.0.0.1 mit dem Parameter `?test` freigeschaltet.
 
 - `../tests/operation-overlord-v2.js` testet Ausrüstung, Scheibentreffer, Wellenwechsel, Alarm, zwei Entscheidungen mit Folgewirkung, drei Schlussvarianten, Rettung, Fassaden- und Kettenschaden. Die Prüfung beendet Wellen gezielt durch simulierte Treffer. Sie belegt keine natürlich gespielte Überlebensdauer.
 - Die Browserprüfung verwendet echte Menü-, Tastatur-, Maus- und Touchereignisse sowie gezielte Simulationsschritte. Sie prüft Dialogdaten, natürliches und übersprungenes Intro, Deckung, Haltungen, Sprung, Waffenwechsel, Zielen, Nachladen, Granate, Pause, Karte, Tod und Wiederholung. Beim achten Garand-Schuss beobachtet sie zusätzlich den Start des Ping-Oszillators im Web-Audio-Kontext.
 - Der Browsertest öffnet die 3D-Vorschau per Dateistart und HTTP, wechselt Ansichten und Haltungen und prüft die Bedienelemente in beiden Bildschirmausrichtungen. Im Spiel prüft er vier Pfoten, zwei Ohren, Kiefer- und Schwanzbewegung, das Winken, einen Sprung über ein eigens gesetztes Hindernis sowie Helm und Kopfhaltung beim Essen.
-- Bei angehaltener Uhr wird Teds vollständiger Figurenzustand vor und nach drei Drehungen verglichen. Anschliessend bewegt sich Martin rückwärts und beobachtet Ted 30 simulierte Sekunden. Der Test verlangt Vorwärtsbewegung, Winken und Hilfe am Verwundeten.
-- Die MG-Prüfung umfasst Ein- und Ausstieg, erneute Übernahme, beide Schwenkgrenzen, Überhitzung, Abkühlung, Nachladen, Lieferung, Tod und Fortsetzen nach einem echten Seitenneuladen. Die separate Route erledigt Funkreparatur, Unterstützungsanforderung, Flak, Jeep, Eskortierung, Brücke und Finale.
-- Die Prüfung fährt alle zwölf Kapitel zweimal in der Reihenfolge 0–8, 10, 11, 9 ab, einmal je Wegvariante. Eine getrennte Prüfung wechselt die Auswahl, lädt den Kontrollpunkt und löst bereits abgeschlossene Aktionen erneut aus. Die Route startet auf Rekrut mit festem Zufallsstartwert, berechnet Wege, setzt Blick und Bewegungseingaben, bedient Waffen und Interaktionen und überspringt Filme. Sie läuft mit normaler Kollision und nutzt die vorgesehenen Ortswechsel zwischen den Kapiteln. Für einige der **separaten** Bildschirmaufnahmen werden Kapitel, Blickpunkt und Ereignis explizit vorbereitet.
+- Bei angehaltener Uhr wird Teds vollständiger Figurenzustand vor und nach drei Drehungen verglichen. Anschliessend bewegt sich Martin rückwärts und beobachtet Ted 30 simulierte Sekunden. Der Test verlangt Vorwärtsbewegung, Winken und Warten in der ersten Deckung. Die Rettungsprüfung verfolgt Evans separat.
+- Die MG-Prüfung umfasst Ein- und Ausstieg, erneute Übernahme, beide Schwenkgrenzen, Überhitzung, Abkühlung, Nachladen, Lieferung, Tod und Fortsetzen nach einem echten Seitenneuladen. Die separate Route prüft Coles Funkverbindung, die automatische Unterstützung, Flak, Jeep, Eskortierung, Brücke und Finale.
+- Die Prüfung fährt alle zwölf Kapitel zweimal in der Reihenfolge 0–8, 10, 11, 9 ab, einmal je Wegvariante. Eine getrennte Prüfung wechselt die Auswahl, lädt den Kontrollpunkt und löst bereits abgeschlossene Aktionen erneut aus. Die Route startet auf Leicht mit festem Zufallsstartwert, berechnet Wege, setzt Blick und Bewegungseingaben, bedient Waffen und Interaktionen und überspringt Filme. Sie läuft mit normaler Kollision und nutzt die vorgesehenen Ortswechsel zwischen den Kapiteln. Für einige der **separaten** Bildschirmaufnahmen werden Kapitel, Blickpunkt und Ereignis explizit vorbereitet.
 
 ### Bekannte Grenzen
 
@@ -181,7 +203,9 @@ Die Steuerung ist auf ein Arcadespiel ausgelegt. Treffer, Fahrzeugpanzerung, Rol
 
 Die Pfadsuche arbeitet auf dem Höhenprofil mit einem lokalen Suchfenster. Bei dicht belegten Türen können sich Figuren überlagern oder neu ansetzen. Verkürzte Kampagnentests liefern keine belastbare Spieldauer für Menschen. Die mobile Prüfung verwendet Chrome-Emulation. Reale iOS- und Android-Geräte, Safari, Firefox, ein kompletter Lauf auf jedem Schwierigkeitsgrad, Langzeit-Speicherverbrauch und eine Veröffentlichung wurden nicht verifiziert.
 
-## Prüfergebnis des Kampagnenupdates vom 17. Dezember 2026
+## Archiv · Prüfergebnis des Kampagnenupdates vom 17. Dezember 2026
+
+Dieser Abschnitt bezieht sich ausschliesslich auf die vorherige Fassung. Für das Remaster gilt der [aktuelle Prüfbericht](MORNING.md).
 
 Lokale Arbeitskopie von `spasswebsite`, Spiel-ID `overlord`, auf Basis von `7612d90`. Geprüft wurde in Chrome über Playwright mit WebGL 2, Maus und Tastatur sowie emulierten Touchereignissen. Die Kürzel beziehen sich auf die [Qualitätskontrolle](../QUALITY_CHECKLIST.md).
 

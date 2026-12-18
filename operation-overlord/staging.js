@@ -3,11 +3,9 @@ import { active, dist, pt, ground, road, clamp } from './campaign.js';
 // Exchanges are tied to individual objectives. A short stop may reveal more of the
 // story, but a missed reply can never spill into a later order.
 const exchanges = {
-  1.1: [[3, 'Owen|Mason ist links! Ich sehe seine Fotografie im Wasser.']],
-  1.3: [[4, 'Cole|Ich laufe zum Wrack. Vielleicht kriege ich da Empfang.']],
-  '2.0': [[2, 'Cole|Hier unten, beim Rad! Der Sender ist heil. Mein Fuss eher weniger.']],
-  2.1: [[5, 'Owen|Die Kiste mit dem weissen Strich! Ich trag die Hälfte.']],
-  2.3: [[4, 'Cole|Fünf kurze Töne. Das ist Linde. Die haben uns gehört.']],
+  1.1: [[5, 'Mason|Links die Sandsäcke, rechts der Beton. Bleib tief!']],
+  1.3: [[5, 'Ted|Kurze Sätze. Wenn die Schützen nachladen, bewegt ihr euch.']],
+  '2.0': [[4, 'Cole|Fünf kurze Töne. Das ist Linde. Die haben uns gehört.']],
   3.1: [[4, 'Owen|Am Strand war mir der Graben lieber. Jetzt vermisse ich den Himmel.']],
   3.3: [[4, 'Cole|Der Bleistiftstrich führt zum Kirchturm. Da sitzt unser Trupp.']],
   4.2: [[7, 'Owen|Das war mein letzter trockener Gurt. Heb ihn mir auf.']],
@@ -16,7 +14,7 @@ const exchanges = {
   6.1: [[12, 'Cole|Zweiter Wagen an Martin. Wir folgen eurer Staubwolke.']],
   '7.0': [[5, 'Cole|Wieder diese fünf Töne. Sie kommen aus der Backstube!']],
   7.4: [[4, 'Owen|Ich geh als Letzter. Wir verlieren hier niemanden.']],
-  '8.0': [[4, 'Cole|Beim Wrack hast du mich rausgezogen. Heute kriegen wir alle rüber.']],
+  '8.0': [[4, 'Cole|Wir haben es über den Strand geschafft. Heute kriegen wir alle rüber.']],
   10.2: [[5, 'Owen|Die Wagen sind verriegelt. Ich hab von drinnen ein Klopfen gehört.']],
   10.9: [[4, 'Cole|Der Zug ist sicher. Ohne Strom kann ich den Wagen aber nicht weiterleiten.']],
   11.3: [[4, 'Owen|Die Gurte sind wieder nass. Wenigstens kenn ich das schon.']],
@@ -37,14 +35,12 @@ export function stage(g, dt, once, vehicle) {
     once(id, () => g.say(text));
   }
   for (const [at, text] of exchanges[name] || [])
-    if (s.detour !== 'supply' && s.elapsed >= at && s.elapsed < at + 6) line('exchange' + name + '/' + at, text);
+    if (s.elapsed >= at && s.elapsed < at + 6) line('exchange' + name + '/' + at, text);
   const baker = s.actors.find((a) => a.id === 'baker');
   if (s.ch === 2 && baker?.wounded && dist(baker, p) < 18) {
     line('bakerCall', 'Baker|Martin! Am Kieswall, neben dem Sanitäter! Hast du noch einen Verband?');
   }
-  if (name === '2.4' && baker?.core && dist(baker, q) < 5)
-    line('bakerWire', 'Baker|Ich heb den Draht. Schneid unter meiner Hand durch.');
-  if ((name === '2.3' || name === '7.0') && s.elapsed > 2) once('signal' + name, () => g.audio.signal());
+  if ((name === '2.0' || name === '7.0') && s.elapsed > 2) once('signal' + name, () => g.audio.signal());
   if (name === '3.0' && p.z < -124)
     once('ridge', () => {
       g.combat.blast(pt(-7, -145), 4, 0);
@@ -130,7 +126,7 @@ export function stage(g, dt, once, vehicle) {
   s.quiet = !!(
     s.front?.clearAt != null ||
     s.front?.reliefAt != null ||
-    ['2.3', '4.1', '5.6', '7.4', '8.2', '9.5', '10.9'].includes(name)
+    ['2.1', '4.1', '5.6', '7.4', '8.2', '9.5', '10.9'].includes(name)
   );
   const danger = s.t - s.lastHit < 4 || s.thrown.some((b) => b.team === 'axis' && dist(p, b) < 10);
   const pressure = danger

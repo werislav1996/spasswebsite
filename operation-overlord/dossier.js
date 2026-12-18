@@ -9,12 +9,12 @@ export const files = [
   ],
   [
     'Easy Red',
-    'Nutze die Stahligel als Deckung. Sammle die Männer am Kieswall und achte auf Verwundete.',
+    'Links führen Sandsäcke und Trichter zum Wrack, rechts Beton und eine Mulde zum Wall. Schalte die MGs über deiner Route aus oder gib dem Trupp Deckung.',
     'Vom Boot aus sah der Strand schmal aus. Jetzt messe ich ihn in Atemzügen zwischen zwei Sperren.',
   ],
   [
     'Am Kieswall',
-    'Cole ist beim Wrack abgeschnitten. Finde seinen Sender und öffne mit den Pionieren den Weg nach Westen.',
+    'Cole ruft die Pioniere. Halte ihnen den Zugang frei. Östlich beim Sanitäter liegt Baker. Ob du zu ihm gehst, entscheidest du.',
     'Auf dem Kies lagen unsere Sachen durcheinander. In einer leeren Patronentasche fand ich einen trockenen Bleistift.',
   ],
   [
@@ -24,7 +24,7 @@ export const files = [
   ],
   [
     'Posten Linde',
-    'Owen übernimmt das MG, wenn du absteigst. Rechts steht Coles Funkgerät, links liegen die Leuchtkugeln.',
+    'Halte die Scharte. Cole ruft die Schiffe, Owen bringt Gurte und übernimmt das MG, wenn du absteigst.',
     'Eine Kerbe für jeden Gurt, sagt Owen. Auf dem Balken sind schon welche. Niemand weiss, wer sie gemacht hat.',
   ],
   [
@@ -71,6 +71,7 @@ export function journal(s) {
     .reverse()
     .map((i) => {
       let entry = files[i][2];
+      if (i === 1 && s.rescued.miller) entry += ' Evans hat Miller aus dem Feuer geholt.';
       if (i === 2 && s.choices?.supply)
         entry += s.choices.supply === 'other'
           ? ' Am Wall steckte mir der Sanitäter seinen letzten Verband zu.'

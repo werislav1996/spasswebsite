@@ -52,6 +52,7 @@ def run(browser, url):
             return play.apply(this,args);
           };""")
         if from_disk:
+            page.click('a.primary[data-view="spiele"]')
             page.click('a[href="operation-overlord/index.html"]')
             page.wait_for_url((ROOT / "operation-overlord/index.html").as_uri())
         else:
@@ -198,7 +199,7 @@ def run(browser, url):
         g.frozen=true;
         const intro=JSON.parse(g.checkpoint);
         const state=()=>JSON.stringify([g.s.p,g.s.actors.slice(0,6),g.s.vehicles,g.s.ch,g.s.flags]);
-        g.mission.movie(26);
+        g.mission.movie(68);
         const natural=state();
         g.restore(intro);g.input.action('Enter');
         return natural===state()
@@ -251,8 +252,10 @@ def run(browser, url):
     page.click("dialog .action")
     assert evaluate("return g.playing")
     # Independent Ted. During a camera spin the clock stands still. Then Martin
-    # retreats while Ted continues to the obstacle, waves and helps Miller.
+    # retreats while Ted leads the first group and waits at cover.
     assert evaluate("""
+        let seed=543;const original=Math.random;
+        Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
         g.start(1,0);const a=g.s.actors[0],p=g.s.p;
         const before=JSON.stringify(a);
         for(let i=0;i<36;i++)g.input.look(2*Math.PI/(.00245*12),0);
@@ -260,8 +263,12 @@ def run(browser, url):
         const z=p.z;g.input.dz=1;g.advance(.25);g.input.dz=0;
         if(p.z<=z||a.z>=14.15||a.speed<=0)return false;
         const actions=new Set();
-        for(let i=0;i<30;i++){g.advance(1);actions.add(a.pose)}
-        return a.z< -50&&actions.has('wave')&&actions.has('aid')&&actions.has('move')
+        g.input.action('KeyX');
+        for(let i=0;i<150;i++){g.advance(.2);actions.add(a.pose)}
+        Math.random=original;
+        if(a.z>=-15||a.z<=-22||!actions.has('wave')||!actions.has('move')||g.s.step!==0)
+          throw Error(JSON.stringify({z:a.z,actions:[...actions],step:g.s.step,t:g.s.t,hp:p.hp}));
+        return a.z< -15&&a.z> -22&&actions.has('wave')&&actions.has('move')&&g.s.step===0
     """)
     assert evaluate("""
         const w=g.world;return !w.sight({x:10,y:7.4,z:-360},{x:10,y:7.4,z:-369})&&
@@ -346,9 +353,9 @@ def run(browser, url):
     cd.send("Input.dispatchTouchEvent", {"type":"touchEnd", "touchPoints":[]})
     assert evaluate("return g.s.p.z<19.9&&g.s.p.yaw>.1")
     screenshot("12-mobil")
-    evaluate("g.frozen=true;g.start(2,0);g.input.action('Enter');g.s.step=1;g.draw(.02)")
+    evaluate("g.frozen=true;g.start(10,0);g.input.action('Enter');g.s.step=1;g.draw(.02)")
     page.tap("#powerChoice")
-    assert evaluate("g.draw(.02);return g.s.detour==='supply' && document.querySelector('#task').innerText.includes('Sanitätstasche')")
+    assert evaluate("g.draw(.02);return g.s.detour==='light' && document.querySelector('#task').innerText.includes('Verteiler')")
     page.tap("#powerChoice")
     assert evaluate("return !g.s.detour && !g.s.choices")
     page.set_viewport_size({"width":390,"height":844})
@@ -412,7 +419,8 @@ def run(browser, url):
         const before=tail.getX(tail.count-1);
         g.advance(1.35);g.draw(.03);
         if(part('jaw').rotation.x<.1 || before===tail.getX(tail.count-1))return false;
-        g.advance(4.1);g.draw(.03);
+        // The patrol now reaches the first wave at 13.5 s on the 68 s crossing.
+        g.advance(15);g.draw(.03);
         return part('fore1Paw').position.y>.5 && part('hind1Paw').position.y<.08 &&
                part('radio') && !!part('optics') && part('skull').children.every(c=>!c.material?.map)
     """)
@@ -462,6 +470,14 @@ def run(browser, url):
     assert not errors, errors
     page.close()
 
+    page = open_game(960, 540)
+    print("Cover", evaluate("""g.frozen=true;g.start(1,1);
+      return (await import('/tests/operation-overlord-cover.js')).coverChecks(g)"""), flush=True)
+    print("Mounts", evaluate("return await (await import('/tests/operation-overlord-mounts.js')).testMounts(g)"), flush=True)
+    print("Recovery", evaluate("return await (await import('/tests/operation-overlord-landing.js')).recoveryChecks(g)"), flush=True)
+    print("Beach", evaluate("return await (await import('/tests/operation-overlord-landing.js')).beachChecks(g)"), flush=True)
+    assert not errors, errors
+    page.close()
     for detours in ("false", "true"):
         # A fresh page isolates deterministic AI randomness from the renderer and screenshots.
         page = open_game(960,540)
@@ -474,8 +490,8 @@ def run(browser, url):
         print("Route", result, flush=True)
         assert all(result[k] for k in ["finished","radio","support","bridge","family","railway","mission","power"])
         assert result["stats"]["planes"] >= 3
-        assert result["visited"] == 64 and result["journal"] == 12
-        assert result["goals"] == 66 and result["phases"] == 9
+        assert result["visited"] == 62 and result["journal"] == 12
+        assert result["goals"] == 64 and result["phases"] == 9
         assert not errors, errors
         page.close()
 
@@ -483,7 +499,12 @@ def run(browser, url):
 if __name__ == "__main__":
     with GameServer(("127.0.0.1", 0), Files) as server, sync_playwright() as playwright:
         Thread(target=server.serve_forever, daemon=True).start()
-        chrome = playwright.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
+        options = {"args": ["--enable-unsafe-swiftshader"]}
+        try:
+            chrome = playwright.chromium.launch(channel="chrome", **options)
+        except Exception as exc:
+            print("Chrome nicht verfügbar, verwende Playwright Chromium", exc, flush=True)
+            chrome = playwright.chromium.launch(**options)
         try:
             run(chrome, f"http://127.0.0.1:{server.server_port}/operation-overlord/?test")
         finally:

@@ -3,7 +3,7 @@ import { enemy } from './squad.js';
 
 // A stage owns its attackers. Dispatch times are relative to the last hand-off.
 // The old 42 / 88 / 135 / 177 s boundaries now only bound stragglers, never the whole encounter.
-const nest = [
+const originalNest = [
   [
     'Aufklärung am Hohlweg',
     42,
@@ -21,30 +21,43 @@ const nest = [
     ],
   ],
   [
-    'Die Leitung ist tot',
+    'Zangenangriff auf die Zugänge',
     47,
     [
       [6, 34, 4],
       [17, -36, 4],
+      [29, 9, 5],
     ],
   ],
   [
-    'Panzer im Vorfeld',
+    'Einschlag an der Scharte',
     42,
     [
       [3, 13, 4],
       [14, -16, 3],
+      [26, 31, 5],
     ],
   ],
   [
-    'Letzter Ansturm',
+    'Panzer und letzte Welle',
     33,
     [
       [1, -28, 5],
       [6, 31, 5],
       [12, 0, 4],
+      [21, -18, 4],
     ],
   ],
+];
+// Reuse the original opening patrol and the previous deadlines for legacy
+// checkpoints. New attacks alternate reinforcement lanes while the crew works.
+// Fresh sections enter the fight every 8–13 seconds, never gated on a timer alone.
+const nest = [
+  originalNest[0],
+  [originalNest[1][0], 65, [...originalNest[1][2], [29, 8, 4], [41, -28, 5]]],
+  [originalNest[2][0], 71, [...originalNest[2][2], [40, -12, 4], [51, 28, 4]]],
+  [originalNest[3][0], 68, [...originalNest[3][2], [37, -34, 5], [48, 6, 4]]],
+  [originalNest[4][0], 74, [...originalNest[4][2], [32, 16, 5], [43, -30, 5], [54, 8, 6]]],
 ];
 const bridge = [
   [
@@ -110,9 +123,10 @@ export function beginDefence(s, river, legacy = false) {
   }
   const index = [0, 42, 88, 135, 177][s.phase];
   const age = legacy ? Math.max(0, s.elapsed - (river ? [0, 35, 66][s.phase] : index)) : 0;
-  const stages = river ? bridge : nest;
+  const stages = river ? bridge : legacy ? originalNest : nest;
   s.front = {
     river,
+    legacy,
     started: river || (legacy && (s.elapsed > 2 || !!s.mount)),
     since: s.elapsed - Math.min(age, stages[s.phase][1]),
     sent: stages[s.phase][2].filter(([at]) => at <= age).length,
@@ -128,6 +142,8 @@ export function defenceTask(s) {
   const d = s.front;
   if (!d) return;
   if (!d.started) return { ...mounts.nest, text: 'Übernimm das MG 42 an der Scharte' };
+  // The new Omaha team works the radio and flares while Martin stays on the gun.
+  if (!d.river && !d.legacy) return;
   const key = d.river
     ? s.phase === 2
       ? 'bridgeCall'
@@ -142,7 +158,7 @@ export function defenceTask(s) {
 
 export function defenceStatus(s) {
   const d = s.front,
-    list = d.river ? bridge : nest;
+    list = d.river ? bridge : d.legacy ? originalNest : nest;
   if (!d.started) return ['Owen bereitet die Gurte vor', 0];
   const [name, , groups] = list[s.phase];
   const live = s.actors.filter((a) => alive(a, d.river)).length;
@@ -172,7 +188,7 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
   function assist(key, automatic = false) {
     const s = g.s,
       d = s.front;
-    if (!d || defenceTask(s)?.key !== key || s[key]) return;
+    if (!d || (!automatic && defenceTask(s)?.key !== key) || s[key]) return;
     s[key] = true;
     if (automatic) d.fallback.push(key);
     if (key === 'bridgeCall') {
@@ -251,15 +267,16 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
       vehicle(s, 'truck', 'truck', -14, -322, { yaw: Math.PI, speed: 7, enemy: true });
       g.say('Ted|Links! Ein Transporter am Waldrand. Owen, Gurte nach vorn!');
     } else if (s.phase === 2) {
+      g.say('Mason|Sie teilen sich auf. Ich nehme den linken Zugang!');
+    } else if (s.phase === 3) {
       for (let i = 0; i < 4; i++) s.broken['nest9' + i] = true;
       s.broken.lintel = true;
       s.dustAt = s.t;
       g.combat.blast(pt(3, -218, 2), 5, 0);
-      g.say('Cole|Der Einschlag hat das Funkgerät erwischt!');
-    } else if (s.phase === 3) {
-      if (!veh('armour')) vehicle(s, 'armour', 'panzer', 9, -315, { yaw: Math.PI, speed: 4.2, enemy: true });
-      g.say('Ted|Panzer! Das MG hilft da nicht. Hol das Signal von der Kiste!');
+      g.say('Ted|Cole, hol die Schiffe! Owen, den letzten Gurt!');
+      if (d.legacy && !veh('armour')) vehicle(s, 'armour', 'panzer', 9, -315, { yaw: Math.PI, speed: 4.2, enemy: true });
     } else {
+      if (!veh('armour')) vehicle(s, 'armour', 'panzer', 9, -315, { yaw: Math.PI, speed: 4.2, enemy: true });
       for (let i = 0; i < 3; i++) s.broken['nest-9' + i] = true;
       g.combat.blast(pt(-5, -219, 1.6), 4, 0);
       g.say('Ted|Noch einmal. Haltet sie von den Eingängen fern!');
@@ -344,6 +361,7 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
       mount(s.mount);
       transition(1);
     }
+    if (!river) s.beach.counterattackRepelled = true;
     if (s.front.fallback.length) s.flags[river ? 'bridgeHelp' : 'nestHelp'] = s.front.fallback;
     s.front = null;
     next();
@@ -354,6 +372,8 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
     if (!d.started) {
       if (s.mount !== 'nest' || s.transition) return;
       d.started = true;
+      s.beach.counterattackStarted = true;
+      g.say('Cole|Feindliche Verstärkung, nördlich der Baumlinie.');
       d.since = s.elapsed;
       save();
     }
@@ -362,7 +382,7 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
       if (veh('relief')?.z <= -225 || s.elapsed - d.reliefAt > 9) endDefence(s, false);
       return;
     }
-    const stages = river ? bridge : nest;
+    const stages = river ? bridge : d.legacy ? originalNest : nest;
     const [, limit, groups] = stages[s.phase];
     while (d.sent < groups.length && age >= groups[d.sent][0]) wave(s, river, groups[d.sent++]);
     const task = defenceTask(s);
@@ -370,8 +390,25 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
     let ready = true;
     if (river && s.phase === 2) ready = crossing(s, dt);
     if (!river && s.phase === 1) ready = column(s, dt, age);
-    if (!river && s.phase === 2) ready = s.radio;
-    if (!river && s.phase === 3) ready = armour(s, dt, age);
+    if (!river && d.legacy) {
+      if (s.phase === 2) ready = s.radio;
+      if (s.phase === 3) ready = armour(s,dt,age);
+    } else if (!river && s.phase === 3) {
+      const cole = s.actors.find(a => a.id === 'cole');
+      const owen = s.actors.find(a => a.id === 'owen');
+      if (!s.radio && age > 4 && ((cole && cole.down <= s.t && dist(cole,gates.radio)<3) || age > 10))
+        assist('radio',true);
+      if (!d.lastBelt && age > 8 && ((owen && owen.down <= s.t && dist(owen,mounts.nest)<4) || age > 14)) {
+        d.lastBelt = true;
+        s.guns.nest.reserve += 100;
+        g.say('Owen|Das ist der letzte Gurt. Kurze Stösse!');
+        save();
+      }
+      ready = d.lastBelt && s.radio;
+    } else if (!river && s.phase === 4) {
+      if (!s.support && age >= 26) assist('support',true);
+      ready = armour(s,dt,age);
+    }
     if (!ready || d.sent < groups.length || s.p.hp <= 0) return;
     if (s.actors.some((a) => alive(a, river))) {
       if (age < limit - 4) return;

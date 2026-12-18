@@ -1,4 +1,6 @@
 import { mounts, clamp, ground, pt, angle, dist, bearing } from './campaign.js';
+import { bearings, mountFrame } from './mount-frame.js';
+export { mountFrame, stationFrame } from './mount-frame.js';
 import { plateHit } from './operations.js';
 const specs = {
   garand: ['M1 Garand', 8, 0.26, 2.1, 78, 148, 'ar'],
@@ -75,18 +77,19 @@ export function combat(g) {
     p.swap = 0.42;
     g.audio.cue('cloth');
   }
-  function hurt(a, damage) {
+  function hurt(a, damage, source = 'martin') {
     const s = g.s;
     if (a === s.p) {
-      if (s.activity?.mode === 'range' || s.ch === 0 || s.movie || s.over || s.finished) return;
+      if (s.activity?.mode === 'range' || s.ch === 0 || s.movie || s.over || s.finished || s.t < s.safeUntil) return;
       const armour = s.mount === 'rear' ? 0.46 : s.mount ? 0.65 : 1;
-      a.hp = Math.max(0, a.hp - damage * armour * [0.35, 0.7, 1.02, 1.32][s.level]);
+      a.hp = Math.max(0, a.hp - damage * armour * [0.38, 0.85, 1.06, 1.32][s.level]);
       s.lastHit = s.t;
       s.shake = 0.55;
       g.audio.cue('pop');
     } else if (a.hp > 0) {
       a.hp -= damage;
       a.stun = s.t + 0.3;
+      a.hitAt = s.t;
       if (a.hp <= 0) {
         if (a.id === 'ted' || a.core) {
           a.hp = 1;
@@ -101,6 +104,12 @@ export function combat(g) {
         a.dead = s.t;
         if (a.side === 'axis') {
           s.stats.kills++;
+          const tally = source === 'martin' ? 'personal' : 'allied';
+          s.stats[tally] = (s.stats[tally] || 0) + 1;
+          if (a.station) {
+            a.disabled = true;
+            return; // The emplacement stays bolted down.
+          }
           s.loot.push({ ...pt(a.x, a.z, 0.23), id: a.gun, key: 'drop' + a.id });
         }
       }
@@ -116,7 +125,7 @@ export function combat(g) {
       g.audio.sample('crack');
     }
   }
-  function blast(pos, r = 6, power = 115, team = 'us') {
+  function blast(pos, r = 6, power = 115, team = 'us', source = 'martin') {
     const s = g.s;
     g.fx.burst(pos, 'blast', 19);
     if (pos.z < -6 && Math.abs(pos.y - ground(pos.x, pos.z)) < 0.5) g.fx.crater(pt(pos.x, pos.z));
@@ -132,7 +141,7 @@ export function combat(g) {
         (a === s.p || (a.side !== 'civil' && a.side !== team)) &&
         w.sight({ ...pos, y: pos.y + 0.18 }, eye(a))
       )
-        hurt(a, power * (1 - d / r));
+        hurt(a, power * (1 - d / r), source);
     }
     for (const b of w.solids)
       if (
@@ -175,27 +184,49 @@ export function combat(g) {
       }
       return;
     }
+    const frame = s.mount && mountFrame(s);
+    const ignore = s.mount === 'rear' ? 'ride' : '';
+    // Never skip thin concrete between the trunnion and the tip of the barrel.
+    if (frame && w.ray(frame.pivot, frame.direction, bearings[s.mount].barrel + .006, ignore).hit) {
+      if (s.t > s.hintAt) {
+        g.notice('Schussfeld blockiert');
+        s.hintAt = s.t + 1.5;
+      }
+      return;
+    }
     k.cooldown = melee ? 0.62 : def.delay;
     if (!melee) {
       k.ammo--;
       k.wear++;
       s.stats.shots++;
-      g.audio.shot(k.id);
+      k.firedAt = s.t;
+      g.audio.shot(k.id, frame ? frame.muzzle : undefined);
+      if (frame) g.audio.sample('clunk', .15, k.id === 'flak' ? .64 : .96, frame.eject);
       g.spread.shot(def);
       if (k.id === 'garand' && !k.ammo) {
         g.audio.ping();
         s.stats.pings++;
       }
       if (def.kind === 'lmg' || def.kind === 'flak') {
-        k.heat = clamp(k.heat + (k.id === 'mg42' ? 0.022 : 0.021));
+        // The Flak can overheat before the end of a continuous 20-round salvo.
+        k.heat = clamp(k.heat + (k.id === 'mg42' ? .022 : k.id === 'flak' ? .069 : s.mount ? .026 : .023));
         if (k.heat >= 1) {
           k.hot = true;
           g.notice('Lauf überhitzt · Feuer einstellen');
         }
       }
     } else g.audio.cue('cloth');
-    const a = eye(p),
-      direction = forward(p);
+    const a = frame ? frame.muzzle : eye(p);
+    let direction = frame ? { ...frame.direction } : forward(p);
+    if (frame) {
+      // Bring the bore to the optical line at the measured range. The second
+      // trace starts at the actual muzzle, so a visible parapet still stops it.
+      const zero = w.ray(frame.camera, direction, Math.min(def.range, 60), ignore);
+      if (zero.distance > bearings[s.mount].barrel + 2)
+        direction = { x: zero.x - a.x, y: zero.y - a.y, z: zero.z - a.z };
+      const length = Math.hypot(direction.x, direction.y, direction.z);
+      for (const axis of ['x', 'y', 'z']) direction[axis] /= length;
+    }
     const spread = melee
       ? 0
       : (0.0032 + 0.006 * p.moving + 0.011 * p.sprint + 0.003 * k.heat) *
@@ -203,7 +234,9 @@ export function combat(g) {
         (1 - 0.2 * p.stance);
     for (const c of ['x', 'y', 'z']) direction[c] += (Math.random() - 0.5) * spread;
     const reach = melee ? 2.36 : def.range;
-    let hit = w.ray(a, direction, reach, s.mount === 'rear' ? 'ride' : '');
+    const length = Math.hypot(direction.x, direction.y, direction.z);
+    for (const axis of ['x', 'y', 'z']) direction[axis] /= length;
+    let hit = w.ray(a, direction, reach, ignore);
     let target = null,
       critical = false;
     function probe(b, r, entity, head = false) {
@@ -218,7 +251,7 @@ export function combat(g) {
         (r + margin) ** 2
       )
         return;
-      if (!w.sight(a, b)) return;
+      if (!w.sight(a, b, ignore)) return;
       target = entity;
       critical = head;
       hit = { ...b, distance: along };
@@ -230,11 +263,20 @@ export function combat(g) {
         probe({ ...top, y: top.y - 0.45 }, melee ? 0.83 : 0.46, e);
         probe({ ...top, y: top.y - 0.89 }, 0.34, e);
       }
+    if (!melee) {
+      for (const e of s.actors) {
+        if (!e.station || e.hp <= 0 || e.disabled) continue;
+        const aim = eye(e), dx = aim.x - a.x, dy = aim.y - a.y, dz = aim.z - a.z;
+        const t = dx * direction.x + dy * direction.y + dz * direction.z;
+        if (t <= 0 || t > hit.distance + 1 || dx * dx + dy * dy + dz * dz - t * t > 2.4 ** 2) continue;
+        if (w.sight(a, aim, ignore)) e.pinnedUntil = s.t + 1.5;
+      }
+    }
     for (const b of s.activity?.targets || []) if (s.t >= b.until) probe(b, 0.66, b);
     for (const v of s.vehicles)
       if (v.air && v.kind === 'foePlane' && !v.destroyed) probe(v, k.id === 'flak' ? 6 : 3, v);
     if (!melee) {
-      const start = {
+      const start = frame ? frame.muzzle : {
         x: a.x + 0.23 * Math.cos(p.yaw) + 0.8 * direction.x,
         y: a.y - 0.19 + 0.8 * direction.y,
         z: a.z + 0.23 * Math.sin(p.yaw) + 0.8 * direction.z,
@@ -244,7 +286,7 @@ export function combat(g) {
       if (def.kind !== 'rocket') {
         const right = 0.12 + 0.085 * (1 - p.aim);
         g.fx.burst(
-          {
+          frame ? { ...frame.eject, yaw: p.yaw } : {
             x: a.x + 0.38 * direction.x + right * Math.cos(p.yaw),
             y: a.y - 0.09 + 0.38 * direction.y,
             z: a.z + 0.38 * direction.z + right * Math.sin(p.yaw),
@@ -307,21 +349,20 @@ export function combat(g) {
         }
       } else damageObject(b, melee ? 1 : 1 + def.power / 100);
       g.fx.impact(hit, b.mat);
-      if (b.mat === 'metal') g.audio.sample('clink', 0.24);
+      if (b.mat === 'metal') g.audio.sample('clink', 0.24, 1, hit);
     }
     if (!melee && def.kind === 'rocket') blast(hit, 7, 180);
     if (melee) p.thrust = 0.44;
     p.kick = 1;
-    p.pitch = clamp(
-      p.pitch + (melee ? 0 : s.mount ? 0.0027 : 0.006 + def.power * 0.000069) * (1 - 0.48 * p.aim),
-      -1.25,
-      1.46
-    );
+    // A fixed carriage absorbs recoil. The bolt, cradle and gunner's view
+    // kick locally and recover without changing the commanded elevation.
+    if (!frame && !melee)
+      p.pitch = clamp(p.pitch + (0.006 + def.power * 0.000069) * (1 - 0.48 * p.aim), -1.25, 1.46);
   }
   function grenade() {
     const s = g.s,
       p = s.p;
-    if (!p.grenades || s.mount || p.swap > 0 || s.ch === 0 || s.movie) return;
+    if (!p.grenades || s.mount || s.transition || p.swap > 0 || s.ch === 0 || s.movie) return;
     const dir = forward(p);
     p.grenades--;
     p.throwing = 0.58;
@@ -379,6 +420,13 @@ export function combat(g) {
         }
       }
     }
+    if (s.mount && !s.transition) {
+      const m = mounts[s.mount];
+      p.yaw = clamp(angle(p.yaw), -m.arc, m.arc);
+      p.pitch = clamp(p.pitch, m.lo, m.hi);
+      k.yaw = p.yaw;
+      k.pitch = p.pitch;
+    }
     if (g.input.fire) fire();
     for (const b of s.thrown) {
       b.life -= dt;
@@ -399,7 +447,10 @@ export function combat(g) {
       if (b.life <= 0) blast(b, 6, b.team ? 78 : 115, b.team || 'us');
     }
     s.thrown = s.thrown.filter((b) => b.life > 0);
-    if (s.t - s.lastHit > (s.level === 0 ? 3.1 : 6)) p.hp = Math.min(100, p.hp + dt * (s.level < 2 ? 7 : 3));
+    const quiet = s.t - Math.max(s.lastHit, s.suppressedAt ?? -Infinity);
+    const limit = [100, 100, 75, 45][s.level];
+    if (p.hp > 0 && p.hp < limit && quiet > [3.1, 6, 8, 11][s.level])
+      p.hp = Math.min(limit, p.hp + dt * [9, 6, 3, 1.8][s.level]);
   }
   return { fire, hurt, grenade, blast, damageObject, update, reload, swap };
 }

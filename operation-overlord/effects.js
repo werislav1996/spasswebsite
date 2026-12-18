@@ -1,6 +1,6 @@
 import { dist, clamp } from './campaign.js';
 const T = window.THREE;
-export function effects(scene) {
+export function effects(scene, g) {
   const cloud = document.createElement('canvas');
   cloud.width = cloud.height = 128;
   const ctx = cloud.getContext('2d');
@@ -16,6 +16,32 @@ export function effects(scene) {
     ctx.fillRect(0, 0, 128, 128);
   }
   const tex = new T.CanvasTexture(cloud);
+  // Narrow luminous tongues with a transparent base avoid circular orange
+  // smoke billboards at the foot of each burning truck.
+  const flames = document.createElement('canvas');
+  flames.width = 128;
+  flames.height = 192;
+  const fire = flames.getContext('2d');
+  for (let j=0; j<42; j++) {
+    const x = 64 + Math.sin(j*7.7) * (12+j*.92);
+    const y = 175 - (j%5)*4;
+    const tip = 16 + Math.abs(x-64)*1.7 + (j*43)%62;
+    const curl = Math.cos(j*5.8)*22;
+    const shade = fire.createLinearGradient(x,tip,x,188);
+    shade.addColorStop(0,'#ff650000');
+    shade.addColorStop(.3,'#ff72137a');
+    shade.addColorStop(.69,'#ffc040b0');
+    shade.addColorStop(.86,'#fff3ab8b');
+    shade.addColorStop(1,'#ff610000');
+    fire.fillStyle=shade;
+    fire.beginPath();
+    fire.moveTo(x-9,y+13);
+    fire.bezierCurveTo(x-15,y-33,x+curl,tip+38,x+curl+5,tip);
+    fire.quadraticCurveTo(x+14,y-32,x+8,y+12);
+    fire.fill();
+  }
+  const flameTex = new T.CanvasTexture(flames);
+  flameTex.colorSpace = T.SRGBColorSpace;
   const columns = [];
   for (let i = 0; i < 90; i++) {
     const m = new T.Sprite(
@@ -43,10 +69,12 @@ export function effects(scene) {
           b.y + (light ? 1 : 1.7 + u * 24),
           b.z + u * 4
         );
-        m.scale.setScalar(light ? 3.3 + 0.76 * Math.sin(t * 13) : size);
+        m.material.map = light ? flameTex : tex;
+        if (light) m.scale.set(2.6 + .23*Math.sin(t*18+b.x), 3 + .62*Math.sin(t*13+b.z), 1);
+        else m.scale.setScalar(size);
         m.material.opacity = light ? 0.71 : clamp((1 - u) * 1.63) * 0.8;
-        m.material.rotation = t * 0.24 + j * 1.67;
-        m.material.color.setHex(light ? 0xff7829 : j % 3 ? 0x242a2d : 0x515350);
+        m.material.rotation = light ? -.12 + .075 * Math.sin(b.x+t*4) : t * 0.24 + j * 1.67;
+        m.material.color.setHex(light ? 0xffffff : j % 3 ? 0x242a2d : 0x515350);
       }
     while (n < columns.length) columns[n++].visible = false;
   }
@@ -55,8 +83,10 @@ export function effects(scene) {
     marks = [],
     sun = new T.PointLight(0xffad4e, 0, 17);
   scene.add(sun);
-  const cylinder = new T.CylinderGeometry(0.008, 0.008, 0.07, 5),
-    brass = new T.MeshBasicMaterial({ color: 0xd89846 });
+  const profile = [[0,-.03],[.007,-.03],[.007,-.028],[.0058,-.027],[.0067,-.025],
+    [.0063,.013],[.0044,.018],[.0044,.029],[.0038,.029],[.0038,.019],[0,.019]];
+  const cylinder = new T.LatheGeometry(profile.map(([x,y])=>new T.Vector2(x,y)),10),
+    brass = new T.MeshPhongMaterial({color:0xc39350, specular:0xffdfa0, shininess:49});
   const cube = new T.BoxGeometry(),
     mark = new T.SphereGeometry(0.043, 5, 4),
     hole = new T.MeshBasicMaterial({ color: 0x363127 });
@@ -132,6 +162,8 @@ export function effects(scene) {
       b.gravity = spray || heavy || type === 'spark' ? 10 : 0;
       b.bounces = 0;
       b.heavy = heavy;
+      b.flame = type === 'flame';
+      b.born = g?.s.t || 0;
       if (type === 'foam') {
         b.dy *= 0.15;
         b.dz += 2;
@@ -172,8 +204,9 @@ export function effects(scene) {
         b.full = b.life = 0.51;
       }
       if (!heavy) {
+        m.material.map = b.flame ? flameTex : tex;
         m.material.color.setHex(
-          fire || type === 'flame' || type === 'spark'
+          b.flame ? 0xffefe0 : fire || type === 'spark'
             ? 0xff8d26
             : spray
               ? 0xe5eff1
@@ -183,7 +216,7 @@ export function effects(scene) {
                   ? 0x858780
                   : 0x343533
         );
-        m.material.rotation = Math.random() * 6.28;
+        m.material.rotation = Math.random() * (b.flame ? .3 : 6.28);
         m.material.opacity = 0.8;
       }
     }
@@ -192,13 +225,28 @@ export function effects(scene) {
     const q = traces[index++ % traces.length],
       m = q.m;
     const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
-    m.position.set((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+    if (d < .001) return;
+    let end = 0;
+    const p = g?.s.p;
+    if (p && d > 2) {
+      // A round aimed past the camera may still cross the near plane.
+      // Clip only the visual streak, leaving the ballistic ray untouched.
+      const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+      const x = p.x - a.x, y = p.y + p.eye - a.y, z = p.z - a.z;
+      const u = clamp((x * dx + y * dy + z * dz) / (d * d));
+      if (u * d > 2 && Math.hypot(dx * u - x, dy * u - y, dz * u - z) < 1.8)
+        end = d * (1 - u) + 1.8;
+    }
+    const length = Math.min(d-end, 22);
+    // Extend back along the real ray. Never draw tracers through the impact surface.
+    const f = (length / 2 + end) / d;
+    m.position.set(b.x + (a.x-b.x)*f, b.y + (a.y-b.y)*f, b.z + (a.z-b.z)*f);
     m.lookAt(b.x, b.y, b.z);
-    m.position.lerp(new T.Vector3(b.x, b.y, b.z), 0.49);
     m.material.color.setHex(c);
-    m.scale.set(0.014, 0.014, Math.min(d, 13));
+    m.scale.set(.025, .025, length);
     m.visible = true;
-    q.life = 0.055;
+    q.life = .115;
+    q.until = (g?.s.t || 0) + q.life;
   }
   function impact(p, mat) {
     const b = marks[impactId++ % marks.length];
@@ -211,6 +259,11 @@ export function effects(scene) {
     sun.intensity *= Math.exp(-dt * 9);
     for (const b of sprites)
       if (b.life > 0) {
+        if (g && g.s.t - b.born > b.full) {
+          b.obj.visible = false;
+          b.life = 0;
+          continue;
+        }
         b.life -= dt;
         const m = b.obj,
           f = 1 - b.life / b.full;
@@ -219,13 +272,15 @@ export function effects(scene) {
         m.position.z += dt * b.dz;
         b.dy -= dt * b.gravity;
         if (m === b.m) {
-          m.scale.setScalar(b.size * (0.45 + f * 1.99));
+          if (b.flame) m.scale.set(b.size*(1-f*.72),b.size*(.95+f*.42),1);
+          else m.scale.setScalar(b.size * (0.45 + f * 1.99));
           m.material.opacity = clamp((1 - f) * 0.9);
           m.material.rotation += dt * 0.3;
         } else {
           const floor = world.floor(m.position.x, m.position.z) + 0.014;
           if (m.position.y < floor) {
             m.position.y = floor;
+            if (!b.bounces && g && dist(m.position,g.s.p)<7) g.audio.sample('clink',.08,1.42,m.position);
             if (b.bounces++ < 2) {
               b.dy = Math.abs(b.dy) * 0.41;
               b.dx *= 0.51;
@@ -241,7 +296,7 @@ export function effects(scene) {
       }
     for (const b of traces)
       if (b.life > 0) {
-        b.life -= dt;
+        b.life = g ? Math.max(0,b.until-g.s.t) : b.life-dt;
         b.m.visible = b.life > 0;
       }
   }

@@ -61,7 +61,7 @@ export function deckOrders(s, a, boat, t) {
     x = mix(f.x, f.nx, u);
     z = mix(f.z, f.nz, u);
     a.phase = (f.metres + u * f.d) * 3.05;
-    a.speed = f.d ? f.d / (f.end - f.start) : 0;
+    a.speed = f.d ? f.d / (f.end - f.start) / (t < 21 ? 3 : 1) : 0;
     a.pose = f.pose;
     a.intent = f.d ? 'patrol' : f.who;
     const to =
@@ -75,13 +75,22 @@ export function deckOrders(s, a, boat, t) {
     if (t > 23.2) a.yaw = 0;
   } else {
     const poses = { mason: 'photo', cole: 'radio', evans: 'aid', owen: 'load', davis: 'load' };
-    a.pose = t > 21 + (x + 1) * 0.42 ? 'watch' : poses[a.id] || 'load';
+    const alarm = clamp((t - 11) / 11), phase = s.filmTime * 0.84 + 1.2 * x + 1.7 * z;
+    const checking = Math.sin(phase * 0.5) < -0.48;
+    const watchRamp = t > 21 + (x + 1) * 0.42;
+    a.pose = watchRamp ? 'watch' : a.id === 'cole' && t > 5.7 && t < 8.8 ? 'radio' :
+      checking ? 'load' : t < 11.5 ? poses[a.id] || 'load' : 'watch';
     const look = a.id === 'cole' && t > 6 && t < 10 ? 1.95 : -Math.sign(x) * 1.18;
-    a.yaw = look * (1 - clamp((t - 20.5 - x * 0.4) / 1.8));
-    a.brace = Math.sin(t * 1.4 + x * 0.2) * 0.035;
+    const glance = Math.sin(phase * 1.41) * (0.07 + 0.12 * alarm);
+    a.yaw = (look + glance) * (1 - clamp((t - 20.5 - x * 0.4) / 1.8));
+    a.brace = Math.sin(phase * 1.46) * (0.022 + 0.018 * alarm) - boat.roll * 0.48;
   }
-  const shock = t - 18 - (a.id === 'owen' ? 0.38 : a.id === 'mason' ? 0.19 : 0);
-  a.duck = clamp(shock * 7) * clamp((2.4 + x * 0.6 - shock) * 2) * (a.id === 'cole' ? 0.52 : 0.95);
+  const lag = a.id === 'owen' ? 0.38 : a.id === 'mason' ? 0.19 : 0;
+  const shock = s.filmTime - 54 - lag, port = s.filmTime - 49.2 - (x + 1) * 0.16;
+  const brace = clamp(shock * 7) * clamp((2.4 + x * 0.6 - shock) * 2);
+  const flinch = clamp(port * 10) * clamp((1.23 - port) * 1.8);
+  a.duck = Math.max(brace * (a.id === 'cole' ? 0.52 : 0.95), flinch * 0.59);
+  if (a.duck > 0.4 && ted) a.pose = 'flinch';
   a.x = boat.x + x;
   a.z = boat.z + z;
   a.y = boat.y + 0.38 + Math.sin(boat.roll) * x - Math.sin(boat.pitch) * z;

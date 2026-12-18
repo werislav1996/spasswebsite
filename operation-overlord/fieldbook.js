@@ -146,7 +146,7 @@ export function fieldbook(g, panel, close, settings) {
     panel(
       'Waffenständer',
       '<p>Wähle eine Waffe für den Schiessstand. Granaten wirfst du mit ' +
-        keyName(g, 'KeyG') +
+        (g.touch ? 'dem Granatensymbol' : keyName(g, 'KeyG')) +
         '.</p><label>Waffe<select id="rangeGun">' +
         options +
         '</select></label>',
@@ -168,7 +168,7 @@ export function fieldbook(g, panel, close, settings) {
     panel(
       'Übungsplatz',
       '<p>Dein Kampagnenstand bleibt erhalten.</p><h4>Schiessstand</h4><p>Sechs feste und bewegliche Ziele. Alle 19 Modelle mit unbegrenztem Nachschub. Mit ' +
-        keyName(g, 'KeyE') +
+        (g.touch ? 'dem Aktionsknopf' : keyName(g, 'KeyE')) +
         ' wechselst du die Waffe.</p><label>Waffe<select id="rangeGun">' +
         options +
         '</select></label><button class="action" id="playRange">Schiessstand betreten</button><h4>Letzter Posten</h4><p>Überlebe mit Ted so viele Angriffswellen wie möglich. Rekord · ' +
