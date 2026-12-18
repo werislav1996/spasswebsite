@@ -92,16 +92,7 @@
     if (boss)
       html(
         'boss',
-        (boss.phase === 3 && boss.id === 19
-          ? 'Burgergottheit'
-          : boss.phase === 3 && boss.id === 20
-            ? 'Dysonator'
-            : boss.t.name) +
-          '　 •　 ' +
-          boss.phase +
-          '/3<i style="--hp:' +
-          Math.ceil((boss.hp / boss.max) * 100) +
-          '%"></i>',
+        boss.t.name + '　 •　 ' + boss.phase + '/3<i style="--hp:' + Math.ceil((boss.hp / boss.max) * 100) + '%"></i>',
       );
     html('health', '<b>✚</b> ' + p.hp + '<br><span>⬟ ' + p.armor + '</span>');
     const free = w.pool < 0 || (p.power[4] && id !== 22) || g.mode === 'lab' || g.demo;
@@ -176,7 +167,7 @@
         (p.hit ? '<path d="M-17 -17L-8 -8M17 17L8 8M17 -17L8 -8M-17 17L-8 8"/>' : '') +
         '</svg>',
     );
-    html('selection', p.select ? weaponsBar(p) : '');
+    html('selection', p.select && $('touch').hidden ? weaponsBar(p) : '');
     if (!$('touch').hidden) {
       const air = $('touch').querySelector('[data-key=special]');
       air.textContent = p.air ? Math.ceil(p.air) : '✈';
@@ -220,9 +211,15 @@
     const dot = (a, c, r) => '<circle cx="' + a.x + '" cy="' + a.z + '" r="' + r + '" fill="' + c + '"/>';
     const goal = ST.waypoint(g);
     const sluices = g.task?.kind === 'defend' && g.p.z < -92;
-    const bounds = sluices ? '-60 -258 182 168' : g.flight && g.p.z < -135 && g.p.z > -325 ? '-146 -336 225 210' : '-172 -435 355 526';
+    const bounds = sluices
+      ? '-60 -258 182 168'
+      : g.flight && g.p.z < -135 && g.p.z > -325
+        ? '-146 -336 225 210'
+        : `-202 ${g.map.centres[2].z - 118} 416 ${219 - g.map.centres[2].z}`;
     return (
-      '<svg id="map" viewBox="' + bounds + '">' +
+      '<svg id="map" viewBox="' +
+      bounds +
+      '">' +
       g.map.floors
         .map((a) =>
           a.cut
@@ -265,8 +262,21 @@
         .map((a) => rect(a, '#427475'))
         .join('') +
       g.map.blocks.map((a) => rect(a, '#012d38')).join('') +
-      g.map.stations.map((a) => dot(a, g.defended.includes(a.id) ? '#51fa8c' : '#ffdf48', 7) +
-        (sluices ? '<text x="' + a.x + '" y="' + (a.z - 10) + '" fill="#fff" text-anchor="middle" font-size="10">' + a.name + '</text>' : '')).join('') +
+      g.map.stations
+        .map(
+          (a) =>
+            dot(a, g.defended.includes(a.id) ? '#51fa8c' : '#ffdf48', 7) +
+            (sluices
+              ? '<text x="' +
+                a.x +
+                '" y="' +
+                (a.z - 10) +
+                '" fill="#fff" text-anchor="middle" font-size="10">' +
+                a.name +
+                '</text>'
+              : ''),
+        )
+        .join('') +
       g.enemies.map((a) => dot(a, '#ff7547', 2.4)).join('') +
       (goal ? dot(goal, '#ffdf48', 5) : '') +
       dot(g.p, '#78fff1', 5) +
@@ -277,7 +287,9 @@
       ') rotate(' +
       g.p.yaw * 57.296 +
       ')" d="M0-13L-4-5H4Z"/></svg>' +
-      '<p>Türkis · Ted　 Orange · Gegner　 Gold · Ziel' + (g.map.stations.length ? '　 Grün · Gesichert' : '') + '</p>'
+      '<p>Türkis · Ted　 Orange · Gegner　 Gold · Ziel' +
+      (g.map.stations.length ? '　 Grün · Gesichert' : '') +
+      '</p>'
     );
   }
   Object.assign(ST, { shortName, $, escapeText, icon, gunIcon, hud, mapView: map, pad, time });

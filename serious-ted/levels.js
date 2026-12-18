@@ -84,17 +84,11 @@
       'Dianas Heugabelstart',
       'Das grösste Ei der Schweiz',
     ],
-    [
-      'Das Echo im Tresor',
-      'Wasserfallversicherung',
-      'Klein-Karnak',
-      'Laras Felsenschleuder',
-      'Der durstige Gurkenchor',
-    ],
+    ['Das Echo im Tresor', 'Wasserfallversicherung', 'Klein-Karnak', 'Laras Felsenschleuder', 'Das Echo der Legion'],
     [
       'Die verplombte Sardine',
       'Goldene Katzenstreu',
-      'Sandkasten des Pharaos',
+      'Sandkasten des Sonnenarchitekten',
       'Dianas Sonnenkatapult',
       'Die Mumie im eigenen Saft',
     ],
@@ -141,7 +135,7 @@
       'Dianas Police deckt Wasserschäden bis zur Oberkante der Rüstung.',
       'Die kleinen Priester füttern eine sehr grosse Uhr. Sie läuft jetzt langsamer.',
       'Laras Felsenschleuder spart den Abstieg über 412 Treppen.',
-      'Die Gurken singen nur eine Note. Sie reicht für einen ganzen Salat.',
+      'Die Legion funkt auf einer einzigen Frequenz. Ted hat dort einen Dosenöffner aufgenommen.',
     ],
     [
       'Die Warnung auf der Sardine war in Kilotonnen angegeben.',
@@ -187,8 +181,268 @@
     ],
   ];
   const treasures = [23, 12, 14, 24, 11, 13, 10, 23];
+  // Each survey describes three save districts, not three room templates.
+  // x,z,width,depth, south approach [offset,width], north approach, high ground.
+  const atlas = [
+    [
+      [0, 0, 112, 116, [0, 46], [18, 62], [-33, -6, 23, 32, 2.8]],
+      [46, -166, 166, 148, [-19, 95], [-24, 118], [48, -4, 44, 58, 5]],
+      [-10, -354, 174, 158, [29, 98], [0, 146], [-47, 0, 37, 62, 4]],
+    ],
+    [
+      [0, 0, 112, 126, [0, 34], [-21, 52], [29, 1, 29, 53, 6]],
+      [-56, -187, 148, 154, [24, 69], [19, 68], [-43, -4, 41, 68, 9]],
+      [-18, -365, 174, 148, [-21, 69], [0, 132], [49, 9, 48, 58, 7]],
+    ],
+    [
+      [0, 0, 176, 146, [0, 68], [-28, 114], [53, -3, 49, 66, 4]],
+      [-42, -191, 128, 150, [0, 113], [5, 114], [-37, 0, 33, 47, 3]],
+      [36, -383, 190, 168, [-33, 114], [8, 156], [58, 4, 42, 66, 6]],
+    ],
+    [
+      [0, 0, 138, 112, [12, 72], [24, 97], [-45, 8, 26, 43, 3]],
+      [66, -163, 164, 140, [-31, 102], [-21, 86], [49, 0, 31, 45, 4]],
+      [22, -346, 146, 154, [23, 103], [0, 64], [-38, 3, 32, 46, 4]],
+    ],
+    [
+      [0, 0, 128, 134, [0, 73], [-29, 87], [36, -7, 39, 55, 8]],
+      [-68, -184, 174, 144, [34, 112], [34, 114], [-46, 0, 49, 58, 7]],
+      [14, -383, 146, 164, [-34, 88], [0, 48], [39, -7, 41, 61, 12]],
+    ],
+    [
+      [0, 0, 146, 128, [0, 71], [12, 69], [36, 0, 27, 52, 4]],
+      [31, -174, 124, 144, [-13, 48], [0, 44], [4, -4, 20, 28, 2.8]],
+      [58, -348, 166, 132, [-12, 59], [5, 123], [-41, 0, 35, 57, 5]],
+    ],
+    [
+      [0, 0, 134, 128, [0, 56], [-12, 63], [39, 1, 34, 52, 5]],
+      [-22, -174, 116, 144, [0, 36], [-18, 78], [4, -4, 20, 28, 2.3]],
+      [-60, -348, 156, 132, [21, 103], [0, 58], [-45, 4, 33, 55, 6]],
+    ],
+    [
+      [0, 0, 164, 146, [5, 111], [29, 96], [-47, 4, 47, 63, 5]],
+      [59, -195, 138, 156, [-27, 82], [-28, 79], [34, 4, 36, 52, 6]],
+      [-6, -399, 216, 188, [31, 143], [0, 165], [-57, 2, 46, 66, 9]],
+    ],
+  ];
+  // Footprints include the important landmarks. Gates, pickups, seals and
+  // projectile tests all use this one set of colliders.
+  const sites = [
+    [
+      [
+        [-16, 25, 11, 16, 7, 'home'],
+        [18, 22, 13, 19, 8, 'home'],
+        [-10, 2, 6, 6, 2, 'well'],
+        [30, -18, 13, 19, 12, 'church'],
+        [-27, -29, 15, 11, 8, 'ruin'],
+        [12, -23, 7, 4, 2, 'wreck'],
+      ],
+      [
+        [-39, 11, 23, 22, 14, 'barn'],
+        [27, -21, 9, 6, 4, 'tractor'],
+        [28, 21, 13, 9, 8, 'home'],
+        [-16, -26, 9, 4, 3, 'hay'],
+        [-62, -9, 12, 21, 11, 'barn'],
+      ],
+      [
+        [42, 24, 9, 8, 7, 'pod'],
+        [-26, -26, 9, 8, 9, 'pod'],
+        [26, -15, 12, 7, 4, 'wreck'],
+        [-24, 19, 7, 5, 3, 'hay'],
+        [49, -36, 12, 12, 10, 'pod'],
+      ],
+    ],
+    [
+      [
+        [-21, 11, 12, 29, 19, 'cliff'],
+        [17, 9, 9, 26, 22, 'cliff'],
+        [-34, -23, 19, 13, 32, 'cliff'],
+        [26, -32, 7, 9, 10, 'pillar'],
+      ],
+      [
+        [-19, -14, 10, 21, 30, 'cliff'],
+        [21, -28, 8, 8, 21, 'pillar'],
+        [28, 7, 8, 8, 21, 'pillar'],
+        [-22, 21, 6, 7, 14, 'pillar'],
+        [49, 3, 14, 21, 38, 'cliff'],
+      ],
+      [
+        [-32, 16, 16, 14, 24, 'idol'],
+        [31, 26, 13, 13, 18, 'idol'],
+        [-23, -22, 9, 11, 17, 'cliff'],
+        [25, -17, 8, 8, 14, 'pillar'],
+        [-54, -6, 15, 23, 30, 'cliff'],
+      ],
+    ],
+    [
+      [
+        [-48, -7, 15, 17, 28, 'idol'],
+        [25, 0, 6, 6, 23, 'obelisk'],
+        [-25, 0, 6, 6, 23, 'obelisk'],
+      ],
+      [
+        [-23, 12, 9, 9, 14, 'pillar'],
+        [25, -21, 8, 8, 15, 'pillar'],
+        [-21, -24, 6, 6, 13, 'pillar'],
+        [25, 23, 7, 7, 13, 'pillar'],
+      ],
+      [
+        [-48, 5, 19, 18, 27, 'idol'],
+        [34, 19, 9, 8, 10, 'broken'],
+        [29, -23, 8, 8, 29, 'obelisk'],
+        [-31, -16, 8, 8, 29, 'obelisk'],
+        [-20, 22, 11, 7, 6, 'broken'],
+      ],
+    ],
+    [
+      [
+        [-22, 4, 14, 39, 19, 'parking'],
+        [23, 24, 14, 13, 14, 'mall'],
+        [28, -18, 16, 19, 29, 'ruin'],
+        [-11, -26, 5, 8, 2, 'wreck'],
+      ],
+      [
+        [-34, 2, 23, 16, 14, 'mall'],
+        [24, 20, 12, 8, 4, 'wreck'],
+        [-17, -21, 7, 9, 3, 'wreck'],
+        [23, -9, 14, 20, 27, 'ruin'],
+        [-55, 22, 12, 19, 14, 'parking'],
+      ],
+      [
+        [-21, -9, 10, 21, 18, 'ruin'],
+        [26, 16, 16, 14, 12, 'parking'],
+        [22, -18, 9, 8, 9, 'pod'],
+        [-17, 21, 7, 7, 4, 'wreck'],
+      ],
+    ],
+    [
+      [
+        [-28, 9, 13, 26, 11, 'home'],
+        [18, 18, 12, 11, 7, 'bunker'],
+        [-20, -29, 15, 10, 10, 'ruin'],
+        [26, -27, 17, 9, 15, 'cliff'],
+      ],
+      [
+        [-26, 6, 11, 11, 9, 'bunker'],
+        [24, 22, 7, 7, 12, 'cliff'],
+        [36, -17, 12, 13, 13, 'cliff'],
+        [-36, -19, 13, 8, 7, 'ruin'],
+      ],
+      [
+        [-29, 18, 15, 12, 8, 'bunker'],
+        [-21, -23, 16, 12, 15, 'cliff'],
+        [23, -31, 12, 9, 9, 'bunker'],
+        [18, 7, 7, 9, 7, 'cliff'],
+      ],
+    ],
+    [
+      [
+        [-28, 9, 13, 12, 11, 'broken'],
+        [23, 20, 9, 9, 18, 'pillar'],
+        [-21, -19, 10, 16, 17, 'idol'],
+        [28, -23, 16, 10, 13, 'ruin'],
+      ],
+      [
+        [-40, -4, 5, 5, 9, 'pillar'],
+        [40, -4, 5, 5, 9, 'pillar'],
+        [12, -22, 5, 5, 8, 'pillar'],
+        [-11, 13, 5, 5, 6, 'pillar'],
+      ],
+      [
+        [-25, 18, 12, 10, 14, 'idol'],
+        [23, -15, 9, 9, 19, 'pillar'],
+        [30, 17, 11, 8, 5, 'broken'],
+        [-24, -18, 9, 6, 6, 'broken'],
+        [56, 3, 14, 24, 22, 'cliff'],
+      ],
+    ],
+    [
+      [
+        [-22, 2, 13, 26, 16, 'rack'],
+        [22, 18, 12, 14, 12, 'tank'],
+        [-29, -29, 16, 10, 12, 'tank'],
+        [26, -20, 10, 19, 16, 'rack'],
+      ],
+      [
+        [-46, -10, 8, 8, 9, 'tank'],
+        [46, 10, 8, 8, 9, 'tank'],
+        [-14, 0, 5, 5, 12, 'tank'],
+        [14, 0, 5, 5, 12, 'tank'],
+      ],
+      [
+        [-24, 4, 11, 24, 14, 'rack'],
+        [24, -17, 12, 12, 22, 'tank'],
+        [-32, -23, 12, 12, 17, 'tank'],
+        [27, 20, 9, 9, 16, 'tank'],
+      ],
+    ],
+    [
+      [
+        [-33, -9, 14, 14, 25, 'core'],
+        [26, 14, 11, 11, 19, 'core'],
+        [-18, 21, 9, 9, 16, 'core'],
+        [21, -23, 7, 7, 13, 'pod'],
+      ],
+      [
+        [-24, 6, 14, 14, 24, 'core'],
+        [20, -18, 11, 11, 16, 'core'],
+        [-34, -19, 11, 11, 22, 'core'],
+        [26, 22, 9, 9, 19, 'core'],
+      ],
+      [
+        [-44, -21, 13, 13, 27, 'core'],
+        [36, 22, 13, 13, 28, 'core'],
+        [26, -8, 9, 9, 18, 'pod'],
+        [-29, 16, 11, 11, 19, 'pod'],
+        [64, -22, 17, 17, 32, 'core'],
+      ],
+    ],
+  ];
+  // A roof is a real slab, with headroom underneath for walking and firing.
+  const roofs = [
+    [
+      [0, 2, 25, 31, 18, 6],
+      [1, -39, 6, 24, 51, 13],
+    ],
+    [
+      [0, -2, 11, 42, 13, 16],
+      [1, 37, 0, 34, 52, 17],
+    ],
+    [
+      [0, 0, 1, 52, 69, 18],
+      [1, 0, 0, 136, 143, 16.5],
+      [2, 1, -46, 66, 24, 23],
+    ],
+    [
+      [0, -25, 6, 42, 43, 13],
+      [1, 0, 0, 67, 35, 11],
+      [2, 28, 6, 39, 41, 12],
+    ],
+    [
+      [0, -20, -33, 39, 17, 9],
+      [1, 33, -41, 43, 32, 13],
+      [2, -29, 22, 32, 34, 10],
+    ],
+    [
+      [0, -26, -11, 32, 33, 13],
+      [2, 31, 0, 32, 47, 17],
+    ],
+    [
+      [0, 0, -9, 107, 74, 18],
+      [1, 0, -1, 49, 104, 22],
+      [2, 0, -13, 81, 74, 22],
+    ],
+    [
+      [0, 0, -6, 114, 85, 31],
+      [1, 0, 6, 54, 98, 27],
+      [2, 4, -28, 133, 58, 38],
+    ],
+  ];
   const heights = [2.4, 3.6, 4.3, 2, 3.9, 2.8, 2.3, 4.6];
   function level(id, mode = 'campaign') {
+    const campaign = mode === 'campaign',
+      canopies = [],
+      shells = [];
     const jungle = mode === 'campaign' && id === 5,
       factory = mode === 'campaign' && id === 6,
       stations = [],
@@ -203,32 +457,39 @@
     const rect = (x, z, w, d) => ({ x, z, w, d });
     const item = (x, z, k, g = -1) => items.push({ x, z, k, g, key: items.length });
     for (let i = 0; i < 3; i++) {
-      const x = routes[id][i],
-        z = -174 * i,
-        w = [
-          [124, 166, 138],
-          [112, 134, 148],
-          [176, 116, 152],
-          [128, 156, 124],
-          [126, 164, 118],
-          [146, 124, 158],
-          [134, 116, 156],
-          [152, 126, 170],
-        ][id][i],
-        d = [128, 144, 132][i],
-        c = { x, z, w, d, i, cut: [18, 24, 15, 12, 23, 17, 14, 28][id] };
+      const [x, z, w, d, south, north] = campaign
+        ? atlas[id][i]
+        : [
+            routes[id][i],
+            -174 * i,
+            [
+              [124, 166, 138],
+              [112, 134, 148],
+              [176, 116, 152],
+              [128, 156, 124],
+              [126, 164, 118],
+              [146, 124, 158],
+              [134, 116, 156],
+              [152, 126, 170],
+            ][id][i],
+            [128, 144, 132][i],
+          ];
+      const c = { x, z, w, d, i, cut: [18, 24, 15, 12, 23, 17, 14, 28][id] };
       centres.push(c);
       // Keep the three save sectors, but build the playable decks independently.
       // Neighbouring decks overlap by two metres so the collision margin never seals a seam.
-      const deck = (u, v, w, d, raised = false) =>
-        floors.push({ ...rect(x + u, z + v, w, d), i, raised });
+      const deck = (u, v, w, d, raised = false) => floors.push({ ...rect(x + u, z + v, w, d), i, raised });
       if (i === 1 && jungle) {
         deck(0, 0, 44, 144);
         for (const side of [-1, 1]) {
           deck(side * 46, 0, 32, 96);
           for (const end of [-1, 1]) deck(side * 26, end * 31, 12, 20, true);
         }
-        for (const [name, u, v] of [['West', -46, 30], ['Ost', 46, 30], ['Nord', 0, -48]])
+        for (const [name, u, v] of [
+          ['West', -46, 30],
+          ['Ost', 46, 30],
+          ['Nord', 0, -48],
+        ])
           stations.push({ name, x: x + u, z: z + v, id: stations.length });
       } else if (i === 1 && factory) {
         deck(0, 10, 36, 124);
@@ -237,6 +498,27 @@
           deck(side * 44, 0, 28, 96);
           for (const end of [-1, 1]) deck(side * 24, end * 35, 16, 18, true);
         }
+      } else if (campaign) {
+        // Overlapping terraces form switchbacks, crosses and recessed courtyards.
+        const belt = id === 1 && i === 0 ? 33 : id === 3 ? 37 : 40;
+        deck(0, 0, w, belt * 2);
+        for (const sign of [-1, 1]) {
+          const [u, width] = sign === 1 ? south : north;
+          deck(u, (sign * (d / 2 + belt - 2)) / 2, width, d / 2 - belt + 2, true);
+        }
+        // A parallel gallery gives the player a way around the main approach.
+        if (id === 7 || id === 3 || id === 5 || id === 1 || id === 2) {
+          const side = (i + id) % 2 ? 1 : -1;
+          deck(side * (w / 2 - 9), 0, 18, d - 16, true);
+          for (const sign of [-1, 1]) {
+            const [u, width] = sign === 1 ? south : north;
+            const edge = u + (side * width) / 2;
+            const stop = side * (w / 2 - 9);
+            deck((edge + stop) / 2, sign * (d / 2 - 16), Math.abs(edge - stop) + 6, 11, true);
+          }
+        }
+        for (const [area, dx, dz, bw, bd, base] of roofs[id])
+          if (area === i) canopies.push({ ...rect(x + dx, z + dz, bw, bd), i, base, h: base + 1.8 });
       } else floors.push(c);
       if (i) {
         const prev = centres[i - 1],
@@ -253,6 +535,11 @@
           runways.push(gate, ramp);
           floors.push(ramp);
         }
+        if (campaign && id === 2 && i === 1) gate.x = x;
+        if (campaign && i === 1 && [0, 3, 7].includes(id)) {
+          const other = { ...gate, x: gate.x + { 0: 18, 2: 24, 3: -22, 7: -23 }[id], w: 9, bypass: true };
+          floors.push(other);
+        }
         links.push(gate);
         floors.push(gate);
         item(gate.x - 3, gate.z, 10);
@@ -265,23 +552,27 @@
             blocks.push({ ...rect(x + side * 36, z + dz, 5, 1.9), i, h: 9, tomb: true, coffin: true });
         }
       }
-      const layout = i === 1 && jungle
-        ? [[-40, -4, 5, 5], [40, -4, 5, 5], [12, -22, 5, 5], [-11, 13, 5, 5]]
-        : i === 1 && factory
-          ? [[-46, -10, 8, 8], [46, 10, 8, 8], [-14, 0, 5, 5], [14, 0, 5, 5]]
-          : layouts[(id + (i === 1 ? 3 : i === 2 ? 5 : 0)) % 8];
-      for (const [lx, lz, a, b] of layout) {
-        const x1 = x + lx * (id % 2 && i === 1 ? -1 : 1);
+      const layout = campaign ? sites[id][i] : layouts[(id + (i === 1 ? 3 : i === 2 ? 5 : 0)) % 8];
+      for (const [lx, lz, a, b, h, site] of layout) {
         blocks.push({
-          ...rect(x1, z + lz, a, b),
-          h: (Math.max(a, b) > 9 ? 9 : 6 + ((id + i) % 6)) * (id === 7 ? 1.45 : 1),
+          ...rect(x + lx * (campaign ? 1 : id % 2 && i === 1 ? -1 : 1), z + lz, a, b),
+          h: h || (Math.max(a, b) > 9 ? 9 : 6 + ((id + i) % 6)) * (id === 7 ? 1.45 : 1),
+          site,
           kind: id,
           i,
         });
       }
+      if (campaign && id === 2) {
+        for (const sign of [-1, 1]) {
+          for (let j = -2; j <= 2; j++) {
+            const u = i === 0 ? 15 : i === 1 ? 45 : 62;
+            blocks.push({ ...rect(x + sign * u, z + j * 16, 4.4, 4.4), h: i === 1 ? 16.5 : 18, site: 'pillar', i });
+          }
+        }
+      }
       for (const sign of [-1, 1]) {
         if (id === 3) blocks.push({ ...rect(x + sign * 38, z - 41, 20, 6), h: 8, i, diner: true });
-        if (id === 7) blocks.push({ ...rect(x + sign * 39, z - 37, 10, 10), h: 23, i });
+        if (!campaign && id === 7) blocks.push({ ...rect(x + sign * 39, z - 37, 10, 10), h: 23, i });
       }
       for (let j = 0; j < 8; j++) {
         const a = ((j + 0.5) * Math.PI) / 4;
@@ -318,27 +609,37 @@
     const legacyCount = items.length;
     for (const c of centres) item(c.x, c.z + (c.i ? 36 : 27), -1, m.cache[c.i]);
     item(centres[2].x + 8, centres[2].z + 37, -1, 22);
-    const ridges = centres.map((c) => ({
-      x: c.x + [c.w * 0.29, 4, -c.w * 0.29][c.i],
-      z: c.z + [0, -4, 5][c.i],
-      w: [26, 20, 28][c.i],
-      d: 28,
-      h: heights[id] * (c.i === 1 ? 1 : 0.65),
-      slope: 8,
-    }));
+    const ridges = campaign
+      ? centres.map((c) => {
+          const [u, v, w, d, h] = atlas[id][c.i][6];
+          return { x: c.x + u, z: c.z + v, w, d, h, slope: Math.min(w * 0.46, Math.max(7, h * 1.52)) };
+        })
+      : centres.map((c) => ({
+          x: c.x + [c.w * 0.29, 4, -c.w * 0.29][c.i],
+          z: c.z + [0, -4, 5][c.i],
+          w: [26, 20, 28][c.i],
+          d: 28,
+          h: heights[id] * (c.i === 1 ? 1 : 0.65),
+          slope: 8,
+        }));
     const platforms = [];
     if (id === 4 || id === 7) {
       const c = centres[1];
       platforms.push({ x: c.x, z: c.z + 29, start: c.z + 29, end: c.z - 29, w: 9, d: 9, h: 1, active: false });
+    }
+    function datum(z) {
+      if (!campaign || (id !== 4 && id !== 2)) return 0;
+      const ramp = (a) => clamp((a.z + a.d / 2 - 2 - z) / (a.d - 4), 0, 1);
+      return id === 4 ? 23 * ramp(links[1]) : -7 * (ramp(links[0]) - ramp(links[1]));
     }
     function height(x, z, groundOnly = false) {
       if (!groundOnly)
         for (const a of platforms) if (Math.abs(x - a.x) <= a.w / 2 && Math.abs(z - a.z) <= a.d / 2) return a.h;
       for (const a of ridges) {
         const edge = Math.min(a.w / 2 - Math.abs(x - a.x), a.d / 2 - Math.abs(z - a.z));
-        if (edge > 0) return a.h * Math.min(1, edge / a.slope);
+        if (edge > 0) return datum(z) + a.h * Math.min(1, edge / a.slope);
       }
-      return 0;
+      return datum(z);
     }
     const inside = (a, x, z, r = 0) => Math.abs(x - a.x) <= a.w / 2 + r && Math.abs(z - a.z) <= a.d / 2 + r;
     function legal(x, z, r = 0, cleared = 3, fly = false) {
@@ -360,27 +661,55 @@
       }
       return fly || !blocks.some((b) => inside(b, x, z, r));
     }
+    // Walls and lids of the secret vaults also stop fire when the door is closed.
+    for (const r of rooms) {
+      for (const sign of [-1, 1]) {
+        shells.push({ ...rect(r.door.x, r.z + sign * 5.49, 1, 5), h: 6 });
+        shells.push({ ...rect(r.x, r.z + sign * 8, 18, 0.68), h: 6 });
+      }
+      shells.push(
+        { ...rect(r.x + r.side * 17, r.z, 0.7, 16), h: 6 },
+        { ...rect(r.x, r.z, 18, 16), base: 5.71, h: 6.3 },
+        { ...rect(r.door.x, r.z, 0.98, 6), door: r, h: 6 },
+      );
+    }
+    for (const a of floors) if (a.link) shells.push({ ...rect(a.x, a.z + a.d / 2 - 2, a.w, 0.42), link: a.link, h: 5 });
+    const state = { cleared: mode === 'campaign' ? 0 : 3 };
+    function inactive(b) {
+      return b.door?.open || b.link <= state.cleared;
+    }
+    function solid(x, y, z) {
+      for (const list of [blocks, canopies, shells])
+        for (const a of list) {
+          if (!inside(a, x, z) || inactive(a)) continue;
+          const above = y - datum(a.z);
+          if (above >= (a.base || 0) && above <= a.h) return a;
+        }
+    }
     // Parametric intersection with horizontal slabs, shared by shots and line of sight.
     function trace(a, v, max) {
-      for (const b of blocks) {
-        const dx = v.x || 1e-8,
-          dz = v.z || 1e-8,
-          dy = v.y || 1e-8;
-        const x = (b.x - a.x) / dx,
-          z = (b.z - a.z) / dz,
-          y = (b.h * 0.5 - a.y) / dy;
-        const hx = Math.abs((b.w * 0.5) / dx),
-          hz = Math.abs((b.d * 0.5) / dz),
-          hy = Math.abs((b.h * 0.5) / dy);
-        const lo = Math.max(x - hx, z - hz, y - hy, 0);
-        if (lo < max && lo <= Math.min(x + hx, z + hz, y + hy)) max = lo;
-      }
+      for (const list of [blocks, canopies, shells])
+        for (const b of list) {
+          if (inactive(b)) continue;
+          const bottom = b.base || 0;
+          const dx = v.x || 1e-8,
+            dz = v.z || 1e-8,
+            dy = v.y || 1e-8;
+          const x = (b.x - a.x) / dx,
+            z = (b.z - a.z) / dz,
+            y = ((b.h + bottom) * 0.5 + datum(b.z) - a.y) / dy;
+          const hx = Math.abs((b.w * 0.5) / dx),
+            hz = Math.abs((b.d * 0.5) / dz),
+            hy = Math.abs(((b.h - bottom) * 0.5) / dy);
+          const lo = Math.max(x - hx, z - hz, y - hy, 0);
+          if (lo < max && lo <= Math.min(x + hx, z + hz, y + hy)) max = lo;
+        }
       // Only sample the short sections that actually cross raised ground.
       // Parametric t is in [0,1] for sight lines and in metres for a unit ray.
       const stride = Math.hypot(v.x, v.z);
       if (stride > 1e-6) {
         for (const ridge of ridges) {
-          if (Math.min(a.y, a.y + v.y * max) > ridge.h) continue;
+          if (Math.min(a.y, a.y + v.y * max) > ridge.h + datum(ridge.z)) continue;
           const tx = (ridge.x - a.x) / (v.x || 1e-8),
             tz = (ridge.z - a.z) / (v.z || 1e-8);
           const hx = Math.abs((ridge.w * 0.5) / (v.x || 1e-8)),
@@ -393,9 +722,50 @@
             }
         }
       }
+      if (campaign && (id === 2 || id === 4)) {
+        // The bridge deck is linear between landings. Split the ray at each
+        // change of gradient, then solve the floor intersection on that interval.
+        let prev = 0;
+        const cuts = [max];
+        if (v.z)
+          for (const link of links)
+            for (const s of [-1, 1]) {
+              const t = (link.z + s * (link.d / 2 - 2) - a.z) / v.z;
+              if (t > 0 && t < max) cuts.push(t);
+            }
+        cuts.sort((u, v) => u - v);
+        let h0 = a.y - datum(a.z);
+        for (const end of cuts) {
+          const h1 = a.y + v.y * end - datum(a.z + v.z * end);
+          if (h1 < 0) {
+            max = prev + (end - prev) * clamp(h0 / (h0 - h1), 0, 1);
+            break;
+          }
+          h0 = h1;
+          prev = end;
+        }
+      } else if (v.y < 0) max = Math.min(max, -a.y / v.y);
       return max;
     }
+    // Preserve pickup indices while relocating any item covered by the survey.
+    for (const a of items)
+      if (!legal(a.x, a.z, 0.55, 3)) {
+        const x = a.x,
+          z = a.z;
+        for (let j = 0; j < 240; j++) {
+          const r = 1 + j * 0.13;
+          a.x = x + Math.cos(j * 2.4) * r;
+          a.z = z + Math.sin(j * 2.4) * r;
+          if (legal(a.x, a.z, 0.65, 3)) break;
+        }
+      }
     return {
+      campaign,
+      state,
+      canopies,
+      shells,
+      solid,
+      datum,
       m,
       centres,
       stations,
@@ -422,6 +792,7 @@
         const lift = g.map.platforms[0];
         if (g.map.inside(lift, x, z) && p.y < lift.h + 1.46) return false;
       }
+      if (fly && g.map.blocks.some((b) => p.y - r < g.map.datum(b.z) + b.h && g.map.inside(b, x, z, r))) return false;
       return g.map.legal(x, z, r, g.cleared, fly);
     };
     if (legal(p.x + dx, p.z)) p.x += dx;
@@ -430,24 +801,18 @@
   // One shared flow field per pursuit target. Cells are two world units across.
   function field(g) {
     const c = g.flight ? { ...g.map.links[1], d: 148 } : g.map.centres[g.area],
-      n = 95,
+      radius = Math.ceil(Math.max(c.w + 36, c.d + 24) / 4),
+      n = radius * 2 + 1,
       total = n * n,
       playerGrid = new Int16Array(total),
       guardGrid = new Int16Array(total),
       todo = new Int16Array(total);
     const cell = (p) =>
-      clamp(Math.round((p.x - c.x) / 2) + 47, 0, 94) + n * clamp(Math.round((p.z - c.z) / 2) + 47, 0, 94);
-    const pos = (i) => ({ x: c.x + ((i % n) - 47) * 2, z: c.z + (((i / n) | 0) - 47) * 2 });
+      clamp(Math.round((p.x - c.x) / 2) + radius, 0, n - 1) + n * clamp(Math.round((p.z - c.z) / 2) + radius, 0, n - 1);
+    const pos = (i) => ({ x: c.x + ((i % n) - radius) * 2, z: c.z + (((i / n) | 0) - radius) * 2 });
     const nodes = Array.from({ length: total }, (_, i) => pos(i));
-    const edges = nodes.map((p, i) =>
-      [i - 1, i + 1, i + n, i - n].filter(
-        (j) =>
-          nodes[j] &&
-          dist(p, nodes[j]) < 3 &&
-          g.map.legal(nodes[j].x, nodes[j].z, 1.2, g.cleared) &&
-          Math.abs(nodes[j].z - c.z) < c.d / 2 + 12,
-      ),
-    );
+    const walkable = nodes.map((p) => Math.abs(p.z - c.z) < c.d / 2 + 12 && g.map.legal(p.x, p.z, 1.2, g.cleared));
+    const edges = nodes.map((p, i) => [i - 1, i + 1, i + n, i - n].filter((j) => walkable[j] && dist(p, nodes[j]) < 3));
     const last = [-1, -1];
     return (a, p) => {
       // Attackers alternate between Ted and a fixed defence objective in the same frame.

@@ -26,7 +26,19 @@
     }
     return best;
   }
-  function hit(g, e, dmg, weak = false, freeze = false, source = -1) {
+  // Intersect each forward socket independently, in the boss' local frame.
+  function socket(e, x, y, z) {
+    if (!e.nodes) return -1;
+    const side = (x - e.x) * Math.cos(e.yaw) - (z - e.z) * Math.sin(e.yaw);
+    const i = side < 0 ? 0 : 1;
+    const level = e.y + (e.id === 20 ? -0.456 : 0.024) * (e.t.fly ? e.r : e.t.y);
+    return e.nodes[i] > 0 &&
+      Math.abs(Math.abs(side) / e.r - (e.id === 20 ? 0.666 : 0.708)) < 0.31 &&
+      Math.abs(y - level) < 0.39 * e.r
+      ? i
+      : -1;
+  }
+  function hit(g, e, dmg, weak = false, freeze = false, source = -1, node = -1) {
     if (e.hp <= 0) return;
     if (freeze) e.ice = e.t.boss ? 0.48 : 2.2;
     if (e.t.boss && source >= 0) {
@@ -54,6 +66,13 @@
     // A charged or powered shot can push the phase over its threshold, never skip its transition.
     if (e.t.boss && source >= 0 && g.mode !== 'lab' && e.phase < 3)
       dealt = Math.min(dealt, Math.max(0, e.hp - e.max * (e.phase === 1 ? 0.66 : 0.32)));
+    if (e.nodes && source >= 0 && node >= 0 && e.nodes[node] > 0) {
+      if ((e.nodes[node] -= dealt) <= 0) {
+        e.wind = 0;
+        e.cool = Math.max(0.67, e.cool);
+        g.emit('break', e);
+      }
+    }
     e.hp -= dealt;
     e.flash = 0.105;
     g.p.hit = 0.13;
@@ -86,7 +105,7 @@
   function beam(g, v, w, damage) {
     const p = g.p,
       id = w.id,
-      wall = g.map.trace(p, v, v.y < 0 ? Math.min(145, -p.y / v.y) : 145);
+      wall = g.map.trace(p, v, 145);
     const targets = [];
     const core = ST.coreDistance(g, p, v, wall);
     if (core < wall) targets.push({ t: core });
@@ -102,18 +121,19 @@
         half = e.t.fly ? radius : Math.max(radius, e.t.y * 0.94);
       if (t < 0 || t - radius > wall || horizontal > radius || Math.abs(height - e.y) > half + 0.12) continue;
       const weak = e.t.boss && Math.abs(height - (e.t.weak + e.y - e.t.y)) < 1.55 && horizontal < e.r * 0.57;
-      targets.push({ e, t, weak });
+      const node = socket(e, p.x + t * v.x, height, p.z + t * v.z);
+      targets.push({ e, t, weak, node });
     }
     targets.sort((a, b) => a.t - b.t);
     const count = id === 9 ? 99 : id === 5 ? 2 : id === 20 ? 3 : 1;
     let stop = wall;
-    for (const { e, t, weak } of targets.slice(0, count)) {
+    for (const { e, t, weak, node } of targets.slice(0, count)) {
       stop = t;
       if (!e) {
         ST.damageCore(g, damage);
         break;
       }
-      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak, false, id);
+      hit(g, e, damage * (w.pellets > 1 ? clamp(1 - t / 65, 0.32, 1) : 1), weak, false, id, node);
       if (id === 11) {
         const seen = new Set([e]);
         let prev = e;
@@ -141,6 +161,12 @@
       }
     }
     if (id === 9) stop = wall;
+    if (stop === wall && wall < 145)
+      g.emit(
+        'surface',
+        { x: p.x + v.x * (stop - 0.07), y: p.y + v.y * (stop - 0.07), z: p.z + v.z * (stop - 0.07) },
+        g.id,
+      );
     const side = (id === 1 || id === 25) && p.hand < 0 ? -0.29 : 0.29;
     g.emit(
       'line',
@@ -160,7 +186,15 @@
     }
     p.altDown = !!input.alt;
     const firing = active || (input.alt && id !== 20);
+    const startSpin = p.spin;
     p.spin = clamp(p.spin + dt * (id === 6 && firing ? 1.65 : -2.3), 0, 1);
+    // Integrate the spool in simulation time, including the clipped end of each ramp.
+    if (id === 6) {
+      const run = Math.abs(p.spin - startSpin) / (firing ? 1.65 : 2.3);
+      p.barrelAngle = ((p.barrelAngle || 0) + 39 * (p.spin * dt + ((startSpin - p.spin) * run) / 2)) % (2 * Math.PI);
+    }
+    if (id === 16) p.chainDistance = ((p.chainDistance || 0) + dt * (firing ? (p.hit ? 1.92 : 3.12) : 0.23)) % 100;
+    p.heat = clamp((p.heat || 0) + dt * (id === 6 && firing && p.spin > 0.7 ? 0.39 : -0.26), 0, 1);
     if (id === 21 && active && !input.alt) {
       if (p.cool <= 0) {
         if (!p.charge) g.emit('charge');
@@ -202,7 +236,23 @@
     p.kick = w.kick;
     const damage =
       w.damage * (id === 21 ? 1 + charge * 2.35 : 1) * (alt ? 1.86 : 1) * (p.power[5] ? 4 : 1) * (p.power[9] ? 2 : 1);
-    g.emit('fire', id);
+    // Each hand retains its own completed chamber count. Only successful shots
+    // start an action. The view can sample these records at any refresh rate.
+    const side = id === 1 || id === 25 ? p.hand : 1;
+    const key = id * 2 + (side < 0 ? 1 : 0);
+    const actions = (g.actions ??= []);
+    const shot = {
+      id,
+      side,
+      alt,
+      charge,
+      start: g.time,
+      length: p.cool,
+      serial: g.shots,
+      count: (actions[key]?.count || 0) + 1,
+    };
+    actions[key] = shot;
+    g.emit('fire', id, shot);
     const lock = assist || id === 11 ? aim(g, id === 11 ? 0.2 : 0.15) : null;
     const yaw = lock ? Math.atan2(lock.x - p.x, p.z - lock.z) : p.yaw;
     const pitch = lock ? Math.atan2(lock.y - p.y, dist(p, lock)) : p.pitch;
@@ -280,5 +330,5 @@
       }
     }
   }
-  Object.assign(ST, { direction, hit, fire, aim, trigger });
+  Object.assign(ST, { direction, hit, fire, aim, trigger, socket });
 })();

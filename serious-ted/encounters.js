@@ -20,7 +20,7 @@
   const scripts = [
     [
       [
-        group('Gemüse auf dem Dorfplatz', 15, [0, 0, 2, 3]),
+        group('Vorhut auf dem Dorfplatz', 15, [0, 0, 2, 3]),
         job('bait', 'Den einen Lebenspunkt holen', -7, -32),
         group('Ein Punkt. Ein Hinterhalt.', 33, [3, 9, 0], 'ring'),
       ],
@@ -33,7 +33,9 @@
         group('Landefähre abfangen', 35, [1, 2, 3, 5]),
         switchAt('Funkgerät einschalten', 7, -32),
         job('position', 'Zur scheinbar sicheren Fähre', 0, -48),
-        group('Die Fähre war der Köder', 102, [0, 0, 3, 9, 22], 'portals'),
+        group('Die Fähre war der Köder', 48, [0, 0, 3, 9, 22], 'portals'),
+        group('Abfangkeil über der Weide', 24, [6, 1, 3], 'sides', 'remaining', 12),
+        group('Letzte Landekapseln', 45, [2, 22, 9, 0], 'pods'),
       ],
     ],
     [
@@ -57,9 +59,15 @@
       [
         job('key', 'Laras Sonnensiegel finden', 7, -34),
         switchAt('Grabkammer öffnen', -6, 28),
-        group('Fluch der Gräten', 75, [23, 23, 12, 11], 'ring'),
+        group('Fluch der Klingen', 75, [23, 23, 12, 11], 'ring'),
       ],
-      [generator(0, -31), group('Sarkophage brechen auf', 37, [23, 10, 13], 'portals'), boss(25)],
+      [
+        generator(0, -31),
+        group('Sarkophage brechen auf', 37, [23, 10, 13], 'portals'),
+        group('Die Sonnengarde', 52, [0, 23, 1, 11], 'sides', 'remaining', 14),
+        group('Westtor', 29, [7, 23, 23, 3], 'rear'),
+        boss(25),
+      ],
     ],
     [
       [group('Mittagsgeschäft', 46, [2, 9, 4, 9]), group('Zum Mitnehmen', 22, [14, 7, 2], 'sides', 'time', 6)],
@@ -79,15 +87,18 @@
     [
       [group('Über die Stromschnellen', 52, [11, 5, 12, 16]), switchAt('Wasser ablassen', 7, -36)],
       [job('defend', 'E · Schleuse wählen', 0, 0)],
-      [group('Motten im Staubfilter', 34, [4, 15, 16]), boss(20)],
+      [group('Gravitationswache', 34, [4, 15, 16]), boss(20)],
     ],
     [
       [group('Werkschutz', 66, [7, 3, 15, 14]), generator(-7, -32), group('Spätschicht', 41, [17, 3, 28], 'sides')],
+      [switchAt('Abfüllmaschine starten', 0, 30), job('escape', 'Raus aus der Presse', 0, -49, { seconds: 14 })],
       [
-        switchAt('Abfüllmaschine starten', 0, 30),
-        job('escape', 'Raus aus der Presse', 0, -49, { seconds: 14 }),
+        generator(0, 29),
+        group('Zwei offene Flanken', 104, [24, 3, 15, 16, 17], 'portals'),
+        portal(-9, -34),
+        portal(9, -34),
+        boss(26),
       ],
-      [generator(0, 29), group('Zwei offene Flanken', 104, [24, 3, 15, 16, 17], 'portals'), portal(-9, -34), portal(9, -34), boss(26)],
     ],
     [
       [
@@ -99,7 +110,9 @@
       [
         boss(21),
         job('position', 'Zur Rettungskapsel', 0, -44),
-        group('Das Schiff atmet', 120, [3, 9, 28, 23, 24], 'sides'),
+        group('Das Schiff atmet', 135, [3, 9, 28, 23, 24], 'sides'),
+        group('Die Hangartore brechen', 108, [0, 6, 9, 23, 3], 'dropship', 'time', 5),
+        group('Letzte Verteidigungslinie', 75, [24, 9, 10, 3, 15], 'portals', 'remaining', 28),
         boss(27),
       ],
     ],
@@ -147,7 +160,7 @@
           const angle = i * 2.4 + u * 3;
           x = c.x + Math.sin(angle) * c.w * 0.39;
           z = c.z + Math.cos(angle) * c.d * 0.39;
-        } else if (q.formation === 'portals') {
+        } else if (['portals', 'dropship', 'pods'].includes(q.formation)) {
           x = c.x + s * c.w * 0.31 + u * 12;
           z = c.z - c.d * 0.31 + v * 12;
         } else if (q.formation === 'sides') {
@@ -160,7 +173,8 @@
         if (g.map.legal(x, z, 1.5, g.cleared) && ST.dist(g.p, { x, z }) > 16) break;
         if (q.entry && retry === 47) {
           // The pilot can camp on an inlet until reserves deploy. Use the furthest open one.
-          const safe = q.entry.map(([u, v]) => ({ x: c.x + u, z: c.z + v }))
+          const safe = q.entry
+            .map(([u, v]) => ({ x: c.x + u, z: c.z + v }))
             .filter((a) => g.map.legal(a.x, a.z, 1.5, g.cleared))
             .sort((a, b) => ST.dist(g.p, b) - ST.dist(g.p, a))[0];
           if (!safe) return;
@@ -194,7 +208,7 @@
       g.formation = a.formation;
       if (a.kind === 'boss') {
         g.title = {
-          18: 'Krone treffen',
+          18: 'Felskrone treffen',
           19: 'Über den Ring springen',
           20: 'Dem Sog entkommen',
           21: 'Zielkreise meiden',
@@ -206,7 +220,8 @@
         g.say('boss', true);
         g.pending.push({ when: g.time + 3.7, who: 'lara', text: a.title + ' · ' + ST.types[a.id].info });
       } else {
-        if (a.formation === 'portals') g.emit('gate');
+        if (['portals', 'pods', 'dropship'].includes(a.formation)) g.emit('arrival', a.formation);
+        g.entryTime = g.world;
         enlist(g, a.n, a.ids, a.formation);
       }
       for (const item of g.map.items)
@@ -221,22 +236,61 @@
     if (t.kind === 'ride') t.y = g.map.platforms[0].h + 1;
     if (t.kind === 'defend') {
       selectStation(g, t);
-      if (!t.done) g.radio('lara', 'Drei Schleusen. Du wählst die Reihenfolge. Drück E an einem goldenen Rad und deck es!');
+      if (!t.done)
+        g.radio('lara', 'Drei Schleusen. Du wählst die Reihenfolge. Drück E an einem goldenen Rad und deck es!');
     }
     if (t.kind === 'escape') {
       if (g.flight) return startRunways(g, t, true);
       t.deadline = g.time + t.seconds;
       t.next = 0;
-      enlist(g, 14, [3, 3, 28, 12], 'pursuit', [[-10, 56], [10, 56], [-38, -34], [38, -34]]);
+      enlist(g, 14, [3, 3, 28, 12], 'pursuit', [
+        [-10, 56],
+        [10, 56],
+        [-38, -34],
+        [38, -34],
+      ]);
       g.radio('diana', 'Die Presse fällt! Übers Band oder durch die Seitengänge. Nicht auf die Nachtschicht warten!');
     }
     if (t.kind === 'bait') g.radio('martin', 'Eine einzige Kalorie. Was soll da schon passieren?');
   }
   // Fronts are offsets from the Steinuhr. Attackers cross the same decks as Ted.
   const fronts = [
-    { callsign: 'Westufer', first: [[-51, -36], [-39, -30]], second: [[-9, 31], [-53, -15]], ids: [5, 5, 11, 28] },
-    { callsign: 'Oststeg', first: [[11, 33], [48, -32]], second: [[36, -15], [52, -27]], ids: [23, 5, 23, 12] },
-    { callsign: 'Nordwehr', first: [[-38, -31], [38, -31]], second: [[-9, 8], [9, 13]], ids: [11, 23, 28, 5] },
+    {
+      callsign: 'Westufer',
+      first: [
+        [-51, -36],
+        [-39, -30],
+      ],
+      second: [
+        [-9, 31],
+        [-53, -15],
+      ],
+      ids: [5, 5, 11, 28],
+    },
+    {
+      callsign: 'Oststeg',
+      first: [
+        [11, 33],
+        [48, -32],
+      ],
+      second: [
+        [36, -15],
+        [52, -27],
+      ],
+      ids: [23, 5, 23, 12],
+    },
+    {
+      callsign: 'Nordwehr',
+      first: [
+        [-38, -31],
+        [38, -31],
+      ],
+      second: [
+        [-9, 8],
+        [9, 13],
+      ],
+      ids: [11, 23, 28, 5],
+    },
   ];
   function selectStation(g, t) {
     const choices = g.map.stations.filter((a) => !g.defended.includes(a.id));
@@ -244,7 +298,7 @@
       t.done = true;
       return;
     }
-    const a = choices.reduce((a, b) => ST.dist(g.p, a) <= ST.dist(g.p, b) ? a : b);
+    const a = choices.reduce((a, b) => (ST.dist(g.p, a) <= ST.dist(g.p, b) ? a : b));
     Object.assign(t, a, { y: g.map.height(a.x, a.z) + 1.9, started: false, reinforced: false });
   }
   function defend(g, t, input) {
@@ -284,7 +338,7 @@
     g.toast = 2.4;
     g.emit('gate');
     selectStation(g, t);
-    if (t.done) g.radio('martin', 'Alle Schleusen dicht. Jetzt noch den Staubbeutel leeren!');
+    if (t.done) g.radio('martin', 'Alle Schleusen dicht. Jetzt noch den Gravitationskern knacken!');
     ST.checkpoint(g);
   }
   function escapeCutoff(g) {
@@ -295,7 +349,7 @@
   function startRunways(g, t, restoring) {
     escapeCutoff(g);
     g.flight = true;
-    g.cleared = 2;
+    g.cleared = g.map.state.cleared = 2;
     if (!restoring) {
       g.flow = ST.field(g);
       g.p.hp = Math.max(65, g.p.hp);
@@ -304,10 +358,25 @@
       ST.checkpoint(g);
     }
     const lane = g.map.runways[0];
-    Object.assign(t, { leg: 2, title: 'Flucht · Steg wählen', x: lane.x, z: lane.z, y: 1.9,
-      deadline: g.time + 12, next: 0, crossed: false });
-    enlist(g, 19, [3, 3, 12, 9], 'pursuit', [[-10, -24], [10, -24], [-40, -33]]);
-    enlist(g, 8, [28, 24], 'intercept', [[-52, -116], [6, -116]]);
+    Object.assign(t, {
+      leg: 2,
+      title: 'Flucht · Steg wählen',
+      x: lane.x,
+      z: lane.z,
+      y: 1.9,
+      deadline: g.time + 12,
+      next: 0,
+      crossed: false,
+    });
+    enlist(g, 19, [3, 3, 12, 9], 'pursuit', [
+      [-10, -24],
+      [10, -24],
+      [-40, -33],
+    ]);
+    enlist(g, 8, [28, 24], 'intercept', [
+      [-52, -116],
+      [6, -116],
+    ]);
     g.radio('diana', 'Links der breite Ladesteg, rechts der kurze Weg unter Beschuss. Durch bis zur gelben Säule!');
   }
   function runways(g, t, dt) {
@@ -500,7 +569,7 @@
       encounter(g);
     } else {
       g.fighting = false;
-      g.cleared = g.area + 1;
+      g.cleared = g.map.state.cleared = g.area + 1;
       g.formation = null;
       g.bullets.length = g.marks.length = 0;
       g.emit('gate');
@@ -530,12 +599,14 @@
     if (g.mode === 'survival')
       return 'Jede fünfte Welle bringt einen Boss. Zwischen den Kämpfen bekommst du Nachschub.';
     if (g.cleared === 3) return 'Betritt das goldene Signal am Ende des Gebiets und drücke E.';
-    if (g.flight) return 'Wähle links den breiten Ladesteg oder rechts die direkte Route unter Beschuss. Lass die Nachtschicht zurück.';
+    if (g.flight)
+      return 'Wähle links den breiten Ladesteg oder rechts die direkte Route unter Beschuss. Lass die Nachtschicht zurück.';
     if (g.cleared > g.area) return 'Das Energietor ist aus. Überquere die Brücke und beseitige ihre Wachen.';
     if (!t)
       return 'Bleib in Bewegung. F ruft Diana. Bei fünf oder weniger Gegnern zeigt der Pfeil zur nächsten Gefahr.';
     return {
-      defend: 'Wähle mit E eine goldene Schleuse. Wehre beide Wellen ab. West gibt Munition, Ost Rüstung und Nord heilt. Grün bedeutet gesichert.',
+      defend:
+        'Wähle mit E eine goldene Schleuse. Wehre beide Wellen ab. West gibt Munition, Ost Rüstung und Nord heilt. Grün bedeutet gesichert.',
       guard: 'Aktiviere Martins Sender mit E. Halte die Angreifer 19 Sekunden lang von ihm fern.',
       escape: 'Erreiche die goldene Markierung vor Ablauf der Zeit. Lass dich nicht in die roten Kreise drängen.',
       ride: 'Spring auf das leuchtende Deck. E setzt die Plattform in Bewegung. Sie wartet, falls du abspringst.',

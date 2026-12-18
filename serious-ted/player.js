@@ -46,6 +46,9 @@
   function equip(g, id) {
     const p = g.p;
     if (!p.owned[id] || p.weapon === id) return;
+    g.drawnAt = g.time;
+    g.drawnAfter = g.shots;
+    p.previous = p.weapon;
     p.weapon = id;
     p.charge = p.spin = p.cycleTime = 0;
     p.zoom = false;
@@ -107,7 +110,7 @@
         p.yaw = (other.side * Math.PI) / 2;
         p.vx = p.vy = p.vz = 0;
         g.emit('gate');
-        g.notice = 'Geheimgang · Andere Talseite';
+        g.notice = g.id === 2 ? 'Falltür · Gegenüberliegende Grabkammer' : 'Geheimgang · Andere Talseite';
         g.toast = 2;
         return;
       }
@@ -154,7 +157,13 @@
     p.vy -= 24 * g.gravity * dt;
     const landing = g.map.height(p.x, p.z) + 1.68;
     p.y = Math.max(landing, grounded && p.vy <= 0 && Math.abs(floor - landing) < 0.48 ? landing : p.y + p.vy * dt);
-    if (p.y === landing) p.vy = 0;
+    if (p.y === landing) {
+      if (p.vy < -3) {
+        p.landSpeed = -p.vy;
+        p.landedAt = g.time;
+      }
+      p.vy = 0;
+    }
     p.moving = Math.min(1, m);
     p.stride += dt * 12 * p.moving;
     if (input.use) interact(g);
@@ -166,7 +175,6 @@
         g.marks.push({
           x: target.x + cs * i * 6,
           z: target.z + sn * i * 6,
-          y: 0,
           r: 10,
           t: 0.44 + 0.14 * (i + 2),
           friendly: true,

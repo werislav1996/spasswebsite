@@ -418,6 +418,7 @@ if __name__ == "__main__":
             encounters(b)
             mobile_input(b)
             idle_and_file(b)
+            load_test(b,64)
             load_test(b,128)
             load_test(b,300)
             b.close()

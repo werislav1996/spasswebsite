@@ -280,13 +280,18 @@
   function single() {
     state('single');
     const save = storage.read('save', null);
-    const milestone = save?.flight ? ' · Verladestege'
-      : save?.area === 1 && Array.isArray(save.defended) ? ' · ' + save.defended.length + '/3 Schleusen' : '';
+    const milestone = save?.flight
+      ? ' · Verladestege'
+      : save?.area === 1 && Array.isArray(save.defended)
+        ? ' · ' + save.defended.length + '/3 Schleusen'
+        : '';
     panel.innerHTML =
       '<small>Operation Katzenkalypse</small><h2>Kampagne</h2><img class="portrait" src="../assets/cast/ted.webp" alt="General Ted">' +
       '<p>General Ted wird aus dem Mittagsschlaf gerissen. Ausserirdische haben das gesamte Nassfutter der Erde gestohlen. Auch seinen persönlichen Vorrat. Ted erklärt ihnen den Krieg.</p>' +
       '<p>Martin übernimmt den Funk, Diana die Luftunterstützung und Lara die ausserirdische Technik. Ted übernimmt den Rest.</p>' +
-      (save ? '<h3>Kontrollpunkt　' + pad(save.id + 1) + '　•　' + missions[save.id].areas[save.area] + milestone + '</h3>' : '') +
+      (save
+        ? '<h3>Kontrollpunkt　' + pad(save.id + 1) + '　•　' + missions[save.id].areas[save.area] + milestone + '</h3>'
+        : '') +
       actions(
         save ? button('continue', 'Fortsetzen', 'go') : '',
         button('brief-0', 'Neues Spiel', save ? '' : 'go'),
@@ -463,7 +468,7 @@
         a.info +
         '</p><small>' +
         (page === 2
-          ? a.hp + ' LP'
+          ? a.family + '　 ·　 ' + a.hp + ' LP'
           : a.damage + ' × ' + a.pellets + ' Schaden　 ·　 ' + (ST.ammo[a.pool] || 'Unbegrenzt')) +
         '</small>';
       render.show(page === 2 ? 'enemy' : 'weapon', index);
@@ -707,7 +712,7 @@
     }
     requestAnimationFrame(frame);
   }
-  if (new URLSearchParams(location.search).has('test')) window.seriousTed = app;
+  if (new URLSearchParams(location.search).has('test')) window.seriousTed = Object.assign(app, { render, start });
   saveSettings();
   home();
   $('loading').hidden = true;

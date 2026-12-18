@@ -31,6 +31,12 @@
       burn: 0,
       recover: 0,
       leap: 0,
+      bank: 0,
+      stomp: 0,
+      fired: 0,
+      gait: 0,
+      alarm: 0,
+      nodes: id === 20 || id === 27 ? [t.hp * 0.075, t.hp * 0.075] : null,
       z,
       hp,
       max: hp,
@@ -87,7 +93,7 @@
     if (phase > e.phase) {
       e.phase = phase;
       g.emit('boom', e, 8);
-      const title = e.id === 19 ? 'Burgergottheit' : e.id === 20 ? 'Dysonator' : e.t.name;
+      const title = e.t.name;
       g.radio('lara', title + ' · Phase ' + phase + '! ' + e.t.info);
       const column = g.map.blocks.find((a) => a.owner === e.serial);
       if (column) {
@@ -143,6 +149,7 @@
       d = dist(e, p);
     e.cool = (t.boss ? 1.72 - q * 0.31 : t.range ? 1.6 + (id % 4) * 0.25 : 0.85) + g.rand() * 0.55;
     e.turn++;
+    e.fired = 0.38;
     if (protectedTarget(g.task) && dist(g.task, e) < e.r + 2.8) {
       g.task.hp -= id === 9 ? 5 : 11;
       g.emit('impact', g.task, 0xff6421);
@@ -178,6 +185,13 @@
     } else if (id === 28) {
       fan(g, e, 2, 0.27, 12, 11, 3);
     } else if (id === 18) {
+      for (let j = 1; j <= q + 1; j++)
+        g.marks.push({
+          x: e.x + Math.sin(e.yaw) * j * 5,
+          z: e.z + Math.cos(e.yaw) * j * 5,
+          t: 0.7 + j * 0.161,
+          r: 3.71,
+        });
       fan(g, e, 4 + q * 3, 0.128, 16 + q * 3, 14);
       if (q > 1 && e.turn % 2 === 0) e.dash = 0.75;
     } else if (id === 19) {
@@ -251,6 +265,15 @@
       if (e.ice && !t.boss) continue;
       const step = e.ice ? dt * 0.45 : dt;
       e.clock += step;
+      e.fired = Math.max(0, e.fired - step);
+      e.stomp = Math.max(0, e.stomp - step);
+      e.bank *= Math.exp(-step * 3.1);
+      if (!e.wind) e.gait += step * (e.dash > 0 ? 17 : t.speed * 1.58) * Math.min(1, Math.hypot(e.dx, e.dz));
+      if (id === 3 && (e.alarm -= step) <= 0) {
+        const proximity = clamp(1 - dist(p, e) / 34, 0, 1);
+        if (proximity > 0) g.emit('pulse', e, proximity);
+        e.alarm = 0.71 - 0.58 * proximity;
+      }
       e.cool -= step;
       e.think -= step;
       e.warp -= step;
@@ -259,18 +282,19 @@
         nx = (goalTarget.x - e.x) / d,
         nz = (goalTarget.z - e.z) / d;
       if (t.boss) boss(g, e, step);
-      const jump = id === 9 || id === 5 || id === 3;
+      const jump = id === 9;
       e.y =
         t.y +
         g.map.height(e.x, e.z) +
         (e.leap > 0 ? Math.sin((Math.PI * e.leap) / 0.68) * 4.5 : 0) +
         (t.fly
-          ? Math.sin(e.clock * (1 + (id % 4))) * 0.84
+          ? Math.sin(e.clock * (1 + (id % 4))) * (id === 1 ? 0.19 : 0.69)
           : jump
             ? Math.abs(Math.sin(e.clock * (id === 9 ? 6 : 4))) * (id === 3 ? 0.35 : 1.24)
             : Math.sin(e.clock * (4 + (id % 5))) * 0.081);
       if (e.dash > 0) {
         e.dash -= step;
+        if (e.leap > 0 && e.leap <= step) e.stomp = 0.23;
         e.leap = Math.max(0, e.leap - step);
         if (id === 22)
           for (const o of grid.get(key(e.x, e.z)) || []) {
@@ -288,7 +312,8 @@
       }
       if (e.think <= 0) {
         e.think = d > 32 ? 0.22 + g.rand() * 0.11 : 0.055;
-        const visible = g.map.trace(e, { x: goalTarget.x - e.x, y: goalTarget.y - e.y, z: goalTarget.z - e.z }, 1) === 1;
+        const visible =
+          g.map.trace(e, { x: goalTarget.x - e.x, y: goalTarget.y - e.y, z: goalTarget.z - e.z }, 1) === 1;
         if (id === 12 && e.warp <= 0 && d > 8) {
           const x = p.x - Math.sin(p.yaw) * 8,
             z = p.z + Math.cos(p.yaw) * 8;
@@ -301,8 +326,11 @@
           e.warp = 5;
           continue;
         }
-        e.yaw = Math.atan2(nx, nz);
-        const reach = t.range || (id === 22 ? 21 : id === 23 ? 16 : id === 10 || id === 8 ? 11 : e.r + 1.55);
+        const facing = Math.atan2(nx, nz);
+        e.bank = clamp(e.bank + Math.sin(facing - e.yaw) * 0.58, -0.49, 0.49);
+        e.yaw = facing;
+        const reach =
+          t.range || (id === 22 ? 21 : id === 23 || id === 5 ? 16 : id === 10 || id === 8 ? 11 : e.r + 1.55);
         if (d < reach + 1 && e.cool <= 0 && visible && (!p.power[8] || d < 3)) {
           e.tx = goalTarget.x;
           e.tz = goalTarget.z;
@@ -313,7 +341,7 @@
         }
         // Seeing across a canal does not make it walkable. Use the crossings to approach.
         const decks = g.area === 1 && (g.map.stations.length || g.map.runways.length);
-        const path = !t.fly && (!visible || e.stuck > 0.14 || (decks && d > 5 && (!t.range || d > t.range)));
+        const path = !visible || e.stuck > 0.14 || (!t.fly && decks && d > 5 && (!t.range || d > t.range));
         const goal = path ? g.flow(e, goalTarget) : goalTarget,
           gd = dist(e, goal) || 1;
         const avoid = t.range && visible && !path && d < t.range * 0.77;

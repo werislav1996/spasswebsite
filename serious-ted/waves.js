@@ -4,6 +4,7 @@
   function checkpoint(g) {
     const data = {
       version: 2,
+      survey: 3,
       round: g.round,
       keys: g.keys,
       gravity: g.gravity,
@@ -84,6 +85,7 @@
     g.area = i;
     if (i !== 1) g.flight = false;
     g.cleared = g.flight ? 2 : i;
+    g.map.state.cleared = g.cleared;
     g.wave = 0;
     g.flow = field(g);
     g.hazard = 8;
@@ -159,16 +161,23 @@
       g.protectedMartin = !!s.protectedMartin;
       if (map.stations.length && g.area > 0) {
         if (g.area === 2) g.defended = map.stations.map((a) => a.id);
-        else if (Array.isArray(s.defended)) g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
+        else if (Array.isArray(s.defended))
+          g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
       }
       g.flight = !!map.runways.length && g.area === 1 && s.flight === true;
       const legacy = s.version !== 2;
       const count = legacy ? map.legacyCount : map.items.length;
       // A v2 checkpoint can sit at the outer edge of a former arena.
+      if (s.survey !== 3 && !legacy && g.area && ![5, 6].includes(id)) {
+        const c = map.centres[g.area];
+        g.p.x = map.links[g.area - 1].x;
+        g.p.z = c.z + c.d / 2 - 5;
+        g.p.y = map.height(g.p.x, g.p.z) + 1.68;
+      }
       if (legacy || !map.legal(g.p.x, g.p.z, 0.45, g.flight ? 2 : g.area)) {
         const c = map.centres[g.area];
         if (g.area) {
-          g.p.x = c.x;
+          g.p.x = map.links[g.area - 1].x;
           g.p.z = c.z + c.d / 2 - 4;
         }
         g.p.y = map.height(g.p.x, g.p.z) + 1.68;
@@ -177,6 +186,11 @@
       for (const [i, drop] of (s.drops || []).entries()) {
         drop.taken = !!(s.items[count + i] ?? drop.taken);
         if (legacy) drop.z -= 42 * clamp(Math.round(-drop.z / 132), 0, 2);
+        if (!legacy && s.survey !== 3 && !map.legal(drop.x, drop.z, 0.3, 3)) {
+          const c = map.centres[clamp(Math.round(-drop.z / 174), 0, 2)];
+          drop.x = c.x;
+          drop.z = c.z + 8;
+        }
         map.items.push({ ...drop, key: map.items.length });
       }
       g.round =
