@@ -1561,8 +1561,11 @@ let preferred=book.preferred;
 // Shared animation marks for the turntable and the simulation.
 const exchange=[[.24,'out'],[.65,'in'],[.83,'snap']];
 const beltExchange=[[.16,'cycle'],[.24,'out'],[.65,'in'],[.73,'draw'],[.83,'snap']];
-const tubeExchange=[[.24,'out'],[.54,'cycle'],[.65,'in'],[.83,'snap']];
-const reloadSounds=gear.map(g=>g.id===11||g.id===25?beltExchange:g.kind==='shotgun'&&g.id!==10?tubeExchange:exchange);
+const tubeExchange=[1,2,3].map(n=>[
+  [.14,'out'],...Array.from({length:n},(_,i)=>[.18+.5*(i+.83)/n,'in']),[.83,'snap']
+]);
+const tubeFed=g=>g.kind==='shotgun'&&g.id!==10;
+const reloadSounds=gear.map(g=>g.id===11||g.id===25?beltExchange:tubeFed(g)?tubeExchange[2]:exchange);
 let previews=[],previewFx,previewBus;
 function stopDemo(){
   for(const id of previews)clearTimeout(id);
@@ -1619,21 +1622,22 @@ function label(id,value){
   const el=$(id);if(el.textContent!==value)el.textContent=value;
 }
 // A retriggerable, centre-open X stays legible over both scopes.
-const feedback=boardingFeedback(T),spread=boardingSpread(),reticle=$('reticle');
+const feedback=boardingFeedback(T,true),spread=boardingSpread(),reticle=$('reticle');
 const hitX=$('hitX'),hitClips=[];
 const scopeGlass=$('scopeGlass'),glassMarks=scopeGlass.querySelectorAll('[data-glass]');
 let hitLength=0;
 function confirmHit(final,head=false){
   hitX.classList.toggle('head',head);
-  hit=hitLength=head?.31:final?.27:.21;
+  hit=hitLength=head?.235:final?.196:.147;
   hitX.classList.toggle('final',final);
   if(mobile&&settings.vibrate)navigator.vibrate?.(final?32:12);
   if(muted||!settings.fxLevel||context?.state!=='running')return;
-  const index=head?2:Number(final);
+  const index=(head?2:0)+Number(final);
   if(!hitClips[index])hitClips[index]=feedback.clip(context,head,final);
   const src=context.createBufferSource();src.buffer=hitClips[index];
-  src.playbackRate.value=1.12-.115*loadout[player.weapon].weight;
-  src.connect(mix?.pulse||context.destination);src.start();
+  src.playbackRate.value=1.05-.043*loadout[player.weapon].weight;
+  // Leave a few milliseconds for the leading edge of the shot.
+  src.connect(mix?.pulse||context.destination);src.start(context.currentTime+.018);
 }
 function acousticSpace(){
   return story.sector||(stage>=6?'cabin':stage===5?'bridge':'terminal');
@@ -1958,6 +1962,8 @@ function reload(){
     return;
   }
   p.afterShot=null;p.inspect=p.series=0;p.emptyReload=!p.ammo;queued=false;
+  p.reloadShells=tubeFed(spec)?
+    Math.min(3,spec.capacity-p.ammo,ballistics.left(cache,spec)):0;
   p.reload=p.loadSpan=spec.duration*(p.emptyReload?1.22:1);accent('cloth');
 }
 const details94=boardingScenery({T,scene,camera,calm,floorAt});
@@ -2382,8 +2388,10 @@ function hud(){
 
   $('hud').classList.toggle('aim',aimMix>.92);
   if(hit>0){
-    hitX.style.opacity=String(Math.min(1,hit/.105));
-    hitX.style.transform=calm?'none':'scale('+(1+.44*(hit/hitLength)**5)+')';
+    const age=hitLength-hit,progress=age/hitLength;
+    hitX.style.opacity=String(Math.min(1,hit/.073));
+    const impact=.92+.44*Math.exp(-age*74)+.105*Math.sin(progress*pi)*Math.exp(-age*9);
+    hitX.style.transform=calm?'none':'scale('+impact+')';
   }else if(hitX.style.opacity!=='0')hitX.style.opacity='0';
   const mods=loadout[p.weapon].mods,h=$('hud');
   if(h.dataset.optic!==mods.optic)h.dataset.optic=mods.optic;
@@ -2431,7 +2439,8 @@ function step(dt){
     const before=1-player.reload/player.loadSpan;
     player.reload=Math.max(0,player.reload-dt);
     const after=1-player.reload/player.loadSpan;
-    for(const [at,key] of reloadSounds[spec.id]){
+    const sounds=player.reloadShells?tubeExchange[player.reloadShells-1]:reloadSounds[spec.id];
+    for(const [at,key] of sounds){
       if(before<at&&after>=at&&(key!=='snap'||player.emptyReload))accent(key);
     }
     if(!player.reload){stats.loads=(stats.loads||0)+1;player.ammo=player.clips[player.weapon]=ballistics.load(ammoStock(),spec,player.ammo);player.emptyReload=false;}
@@ -2831,7 +2840,7 @@ function poseView(dt,cinematic,motion){
   const kick=(p.cooldown-(p.series?0:spec.pause))/spec.delay;
   if(cinematic||stage<2||stage===8)view.reset();
   else if(p.pitch< -1.21&&!aim)view.lower(dt,quality,calm);
-  else view.update({dt,quality,training,vault:moves.height,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,
+  else view.update({dt,quality,training,vault:moves.height,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,locked:!p.ammo,rounds:p.reloadShells||3,
       toss:arcade.pose(clock),crouch:stride.crouching,airborne:Number(stride.airborne),
       lightLevel:training?.86:clamp((ambient.intensity+sun.intensity)*.27,0,1),
       reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*.5*draw),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});

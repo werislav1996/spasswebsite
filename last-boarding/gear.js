@@ -119,6 +119,7 @@
     const spin=frame.querySelector('#gearSpin'),percent=frame.querySelector('#gearZoom');
     const fingers=new Map(),center=new T.Vector3(),extent=new T.Vector3();
     let renderer,scene,camera,prop,angle=1.36,pitch=.075,zoom=1,auto=false;
+    let plume,emitter,muzzle,kit;
     let current=-1,key='',raf=0,last=0,demo=null,failed=false,pinch=0;
     function init(){
       try{
@@ -126,7 +127,10 @@
       }catch{
         failed=true;frame.classList.add('no-gpu');return;
       }
-      scene=new T.Scene();camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
+      scene=new T.Scene();
+      emitter=new T.Group();scene.add(emitter);
+      plume=window.boardingPlume(T,emitter,true);
+      camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
       camera.position.set(0,.06,4);camera.lookAt(0,0,0);
       const key=new T.DirectionalLight(0xffead0,2.66);key.position.set(1,3,2);
       const rim=new T.DirectionalLight(0xd3e6f2,3.6);rim.position.set(-2,2,-3);
@@ -143,9 +147,11 @@
       const progress=demo?Math.min(1,Math.max(0,(ms-demo.at)/demo.length)):0;
       const action=demo?.action;
       const reload=action==='reload'||action==='empty'?progress:0;
-      const inspect=action==='inspect'?progress:0,kick=action==='shot'?1-progress:0;
+      const inspect=action==='inspect'?progress:0;
+      const shotTime=!calm&&action==='shot'?Math.max(0,(ms-demo.at)/1000):Infinity;
+      const kick=Math.max(0,1-shotTime/.205);
       const turn=calm?0:Math.sin(inspect*Math.PI),tilt=calm?0:Math.sin(reload*Math.PI);
-      prop.userData.animate?.({reload,empty:action==='empty',inspect,kick:calm?0:kick,time:ms*.001});
+      prop.userData.animate?.({reload,empty:action==='empty',inspect,shotTime});
       const depth=extent.z*Math.abs(Math.sin(pitch))*.42;
       const clearance=aspect<2.4&&h<210?.69:.56;
       const radius=Math.max(.17,extent.z*.56/aspect,(extent.y+depth)*(clearance+turn*.14+tilt*.19))/zoom;
@@ -154,11 +160,19 @@
       prop.rotation.set(pitch+.28*turn+.14*tilt,angle+turn*2.88,.031+.13*tilt+.1*turn+(calm?0:kick*kick*.047),'XYZ');
       prop.position.copy(center).applyQuaternion(prop.quaternion).multiplyScalar(-1);
       prop.position.y+=tilt*extent.y*.1;
+      if(action==='shot'&&!calm){
+        // Keep the same local muzzle and moving mechanism at every turntable angle.
+        prop.position.addScaledVector(muzzle.axis.set(0,0,1).applyQuaternion(prop.quaternion),.07*kick*kick);
+        emitter.position.copy(prop.position);emitter.quaternion.copy(prop.quaternion);
+        if(!demo.fired){demo.fired=true;plume.shot();}
+        plume.update(Math.max(0,(ms-demo.last)/1000),muzzle,kit,0,aspect,1,progress>=1);
+        demo.last=ms;
+      }
       renderer.render(scene,camera);
       if(progress===1)endDemo();
     }
     function endDemo(){
-      demo?.button.classList.remove('playing');demo=null;
+      plume?.clear();demo?.button.classList.remove('playing');demo=null;
     }
     function schedule(){
       if(!raf&&!failed&&modal.open&&!document.hidden&&(demo||auto))raf=requestAnimationFrame(animate);
@@ -227,7 +241,8 @@
         if(key!==next){
           endDemo();
           if(prop)scene.remove(prop);
-          prop=window.createGearProp(T,id,mods);scene.add(prop);
+          prop=window.createGearProp(T,id,mods);scene.add(prop);kit=mods;
+          muzzle={id,kind:types[id].kind,muzzle:prop.userData.muzzle,axis:new T.Vector3()};
           prop.updateMatrixWorld(true);
           const bounds=new T.Box3().setFromObject(prop);
           bounds.getCenter(center);bounds.getSize(extent);
@@ -239,8 +254,9 @@
       play(button,action,duration){
         if(!prop)return;
         endDemo();spinMode(false);
-        demo={button,action,at:performance.now(),length:duration*1000};
-        button.classList.add('playing');schedule();
+        const at=performance.now();
+        demo={button,action,at,last:at,length:duration*1000};
+        button.classList.add('playing');draw(at);schedule();
       },
       stop(){if(prop){scene.remove(prop);prop=null;renderer.renderLists.dispose();}cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
     };
@@ -456,13 +472,13 @@
     const toggles=choices('.gear-mods','mod',{silenced:'Schalldämpfer',laser:'Laser',extended:'XL-Magazin',grip:'Vordergriff'},key=>{
       mods[selected][key]=!mods[selected][key];edited.add(selected);render();
     });
-    const demos=choices('.gear-demo','demo',{inspect:'Ansehen',reload:'Nachladen',empty:'Leer',shot:'Ton'},(action,b)=>{
+    const demos=choices('.gear-demo','demo',{inspect:'Ansehen',reload:'Nachladen',empty:'Leer',shot:'Schuss'},(action,b)=>{
       const duration=types[selected].duration;
-      previewer.play(b,action,{shot:types[selected].manual?types[selected].delay:.23,inspect:1.9,reload:duration,empty:duration*1.22}[action]);
+      previewer.play(b,action,{shot:1.04,inspect:1.9,reload:duration,empty:duration*1.22}[action]);
       listen?.(selected,{...mods[selected]},action);
     });
     demos[2].title='Leeres Magazin nachladen';demos[2].setAttribute('aria-label',demos[2].title);
-    demos[3].title='Ton testen';
+    demos[3].title='Schuss und Ton testen';
     // Hold both slots and all per-model edits privately until the entire kit is accepted.
     function chooseModel(id){
       selected=id;

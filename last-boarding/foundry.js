@@ -467,7 +467,7 @@ window.boardingFoundry=function(T,batch){
       }
       if(id===27)plate([-226,60,57,61,72,104,31,143,-151,143,-198,110],26,iron,4,0,
         [-182,76,-153,122,21,122,48,85]);
-      if(id===11||id===25)bar(35,-79,299,17,101,shade,3);
+      // Belt covers pivot independently of the reciprocating handle in view.js.
     }
   }
   return {design,magazine,action};
