@@ -333,7 +333,6 @@ label + h3 {
 #touch,
 #board,
 #overlay,
-#failure,
 #damage,
 #scope,
 #aim {
@@ -354,8 +353,7 @@ label + h3 {
   font: 800 clamp(15px, 1.35vw, 24px) var(--font);
 }
 #overlay,
-#board,
-#failure {
+#board {
   display: grid;
   place-items: center;
   background: #030810a8;

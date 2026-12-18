@@ -20,10 +20,18 @@
     app = { g: null, screen: 'home', settings, mobile, audio, home, pause, resume, net, wheel, nav, back, active };
   let render;
   try {
-    render = ST.renderer($('world'), settings);
+    const canvas = $('world');
+    if (!canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'high-performance' }))
+      throw new Error('WebGL 2 ist nicht verfügbar.');
+    render = ST.renderer(canvas, settings);
+    render.load(null);
+    render.draw(0, 0);
   } catch (err) {
-    $('loading').textContent = 'WebGL 2 ist nicht verfügbar. Bitte aktiviere die Grafikbeschleunigung.';
-    console.error(err);
+    $('world').hidden = $('loading').hidden = true;
+    $('graphics-error').hidden = false;
+    $('retry').onclick = () => location.reload();
+    $('retry').focus();
+    console.warn('Serious Ted: Grafikstart fehlgeschlagen', err);
     return;
   }
   const controls = ST.controls(app),
@@ -698,10 +706,8 @@
     requestAnimationFrame(frame);
   }
   if (new URLSearchParams(location.search).has('test')) window.seriousTed = app;
-  render.load(null);
   saveSettings();
   home();
-  render.draw(0, 0);
   $('loading').hidden = true;
   last = performance.now();
   requestAnimationFrame(frame);

@@ -341,7 +341,6 @@ label + h3 {
 #touch,
 #board,
 #overlay,
-#failure,
 #damage,
 #scope,
 #aim {
@@ -362,8 +361,7 @@ label + h3 {
   font: 800 clamp(15px, 1.35vw, 24px) var(--font);
 }
 #overlay,
-#board,
-#failure {
+#board {
   display: grid;
   place-items: center;
   background: #030810a8;
@@ -2341,8 +2339,7 @@ footer .btn,
 
 /* Pausenmenü, laufende Rangliste und Siegerehrung. */
 #overlay,
-#board,
-#failure {
+#board {
   background: radial-gradient(ellipse, #02071159, #030b18da);
   color: #ecf4ff;
 }
@@ -2350,9 +2347,56 @@ footer .btn,
   touch-action: pan-y;
 }
 #failure {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
   text-align: center;
-  padding: 10vw;
-  font: 800 clamp(18px, 2.5vw, 36px) var(--display);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(#03112688, #020813cc), var(--stage) center/cover;
+}
+#failure > div {
+  margin: auto;
+  width: min(100%, 650px);
+  padding: clamp(18px, 4vw, 40px);
+  background: linear-gradient(148deg, #24425dfc, #07121ff7 53%, #0c2032fc);
+  border: 2px solid #7792aa;
+  box-shadow: inset 0 0 0 3px #030b14;
+  clip-path: var(--clip);
+}
+#failure strong {
+  color: var(--blue);
+  font: italic 800 19px var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#failure h1 {
+  color: var(--gold);
+  font: italic 800 clamp(29px, 5vw, 52px)/1 var(--display);
+  margin: 0.25em 0 0.4em;
+  text-transform: uppercase;
+}
+#failure p {
+  margin: 0 auto 1.4em;
+  max-width: 48ch;
+  font: 16px/1.45 Arial, sans-serif;
+}
+#failure nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+#failure .btn {
+  font-size: clamp(18px, 2vw, 22px);
+  min-height: 50px;
+  justify-content: center;
+  text-align: center;
+}
+#failure .btn:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -6px;
 }
 #overlay .dialog,
 #overlay .results,
@@ -4960,7 +5004,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </div>
 <aside id="board" hidden></aside>
 <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle" hidden></div>
-<div id="failure" hidden></div>
+<section id="failure" aria-labelledby="failure-title" hidden>
+ <div>
+  <strong>Unreal Tedament</strong>
+  <h1 id="failure-title">Arena nicht verfügbar</h1>
+  <p>WebGL 2 konnte nicht gestartet werden. Aktiviere die Hardwarebeschleunigung im Browser oder versuche es mit einem anderen Browser.</p>
+  <nav aria-label="Spielstart">
+   <button type="button" class="btn gold" id="retry">Erneut versuchen</button>
+   <a class="btn" href="../index.html#spiele">Zurück zur Spielhalle</a>
+  </nav>
+ </div>
+</section>
 <script>/*! The MIT License
 
 Copyright © 2010-2025 three.js authors
@@ -21809,6 +21863,15 @@ void main() {
   'use strict';
   const M = globalThis.MIA,
     $ = (id) => document.getElementById(id);
+  function graphicsError(error) {
+    $('shell').hidden = true;
+    $('failure').hidden = false;
+    $('retry').onclick = () => location.reload();
+    $('retry').focus();
+    console.warn('Unreal Tedament: Grafikstart fehlgeschlagen', error);
+  }
+  if (!M?.View || !M.roster) return graphicsError('Die 3D-Module konnten nicht geladen werden.');
+
   const rendered = new WeakMap();
   function html(id, text) {
     const el = $(id);
@@ -21931,6 +21994,15 @@ void main() {
     podium = null,
     openingDuration = 0,
     openingRemaining = 0;
+  try {
+    const canvas = $('game');
+    const antialias = !matchMedia('(pointer:coarse)').matches;
+    if (!canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' }))
+      throw new Error('WebGL 2 ist nicht verfügbar.');
+    view = new M.View(canvas, settings);
+  } catch (error) {
+    return graphicsError(error);
+  }
   const sound = new M.Sound(settings);
   const damageHud = new M.DamageHud($('damage'), settings, sound);
   const symbols = {
@@ -23539,15 +23611,6 @@ void main() {
         ?.focus({ preventScroll: true });
     }
   });
-  try {
-    view = new M.View($('game'), settings);
-  } catch (error) {
-    $('failure').hidden = false;
-    $('failure').textContent =
-      'WebGL 2 konnte nicht gestartet werden. Bitte Hardwarebeschleunigung aktivieren und die Seite neu laden.';
-    console.error(error);
-    return;
-  }
   input = new M.Input(
     settings,
     () => game,

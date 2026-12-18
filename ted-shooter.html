@@ -190,6 +190,9 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
 [data-layout=landscape] .mode-actions{margin-top:12px;gap:7px}
 [data-layout=landscape] .button{height:42px;min-height:42px;padding:0 10px;font-size:11px;gap:6px}
 [data-layout=landscape] .button>span{display:none}
+:is([data-layout=portrait],[data-layout=landscape]) #startMission{display:grid;grid-template-columns:auto auto;gap:1px 7px;align-content:center}
+:is([data-layout=portrait],[data-layout=landscape]) #startMission svg{grid-row:span 2}
+:is([data-layout=portrait],[data-layout=landscape]) #missionDuration{display:block;grid-column:2;font-size:10px;margin:0}
 [data-layout=landscape] .difficulty-switch{margin-top:8px}
 [data-layout=landscape] .difficulty-switch>span{font-size:7px}
 [data-layout=landscape] .difficulty-switch>button{font-size:10px;padding:4px 9px}
@@ -335,7 +338,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     <h1 id="gameTitle">TED <span>’EM UP</span></h1>
     <p class="intro">Martin und Diana drehen durch. <br>Lara gibt die Befehle. <strong>Du bist Ted.</strong></p>
     <div class="mode-actions">
-     <button class="button primary" id="startMission" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" fill="currentColor"/></svg> MISSION STARTEN<span>CA. 2½ MIN</span></button>
+     <button class="button primary" id="startMission" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" fill="currentColor"/></svg> MISSION STARTEN<span id="missionDuration"></span></button>
      <button class="button secondary" id="startEndless" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12C7 3 1 7 3 13s6 4 9-1 7-8 9-2-5 8-9 2Z"/></svg> ENDLESS<span>KEIN LIMIT</span></button>
     </div>
     <div class="difficulty-switch" role="group" aria-label="Schwierigkeitsgrad">
@@ -394,7 +397,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
    <span><b>FLUMMI</b>Prallt ab und trifft auf dem Rückweg erneut</span>
    <span><b>SCHNURRKANONE</b>Lädt selbst. Richte die Leitlinie aufs Ziel.</span></div>
    <p>Abschüsse, Kombos und knappe Ausweichmanöver füllen die Wutleiste. Drücke bei 100 % auf „Ausrasten“. Während der sieben Sekunden und vier Sekunden danach lädt sie nicht. Ted bleibt verwundbar.</p>
-   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor 03:00.</p><p class="touch-explainer">Am Handy: linker Daumen auf den Stick, rechts Waffe, Boost, Nova und Ausrasten. Du kannst gleichzeitig bewegen und Spezialangriffe auslösen. Hoch- und Querformat haben eigene Anordnungen. Alternativ direkt auf dem Spielfeld ziehen.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Große Katze, kleiner Trefferbereich.</strong> Nur der leuchtende Kern am Fahrzeug kann getroffen werden.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Endless: neue Formationen, wechselnde Bossfahrzeuge und immer mehr Feuerkraft. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
+   <p>Drei Bonusbosse bringen goldene Näpfe. Sie geben Magnet und Overdrive. Mit Magnet bringt Energie extra Wut, mit Schild verlängert Heilung den Schutz. Weiche markierten Flächen aus, bevor sie aufleuchten. Besiege die Festung vor <span id="missionDeadline"></span>.</p><p class="touch-explainer">Am Handy: linker Daumen auf den Stick, rechts Waffe, Boost, Nova und Ausrasten. Du kannst gleichzeitig bewegen und Spezialangriffe auslösen. Hoch- und Querformat haben eigene Anordnungen. Alternativ direkt auf dem Spielfeld ziehen.</p><div class="hitbox-help"><span class="core-dot"></span><p><strong>Große Katze, kleiner Trefferbereich.</strong> Nur der leuchtende Kern am Fahrzeug kann getroffen werden.</p></div><div class="settings"><label><input type="checkbox" id="musicSetting" checked><span>Arcade-Musik</span></label><label><input type="checkbox" id="effectsSetting" checked><span>Kamerawackeln und starke Effekte</span></label></div><p class="help-small">Mission: etwa 2–3 Minuten. Endless: neue Formationen, wechselnde Bossfahrzeuge und immer mehr Feuerkraft. Rekorde bleiben in diesem Browser.</p><button id="helpDone" class="button primary">VERSTANDEN</button></div>
   </section>
   <noscript><div class="noscript">Zum Spielen bitte JavaScript im Browser aktivieren.</div></noscript>
  </main>
@@ -405,6 +408,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
 (function (root) {
   'use strict';
 
+  const MISSION_SECONDS = 180;
   const WEAPONS = Object.freeze([
     'Futterblaster', 'Doppelpfote', 'Dreifach-Plasma',
     'Fischraketen', 'Miau-Minigun', 'Regenbogenlaser'
@@ -792,7 +796,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
       this.shots = this.shots.filter(s => !s.dead && s.life > 0 && s.x < w.width + 150 && s.x > -120 && s.y > -80 && s.y < w.height + 80);
       this.threats = this.threats.filter(s => !s.dead && s.life > 0 && (s.stationary || (s.x > -100 && s.x < w.width + 120 && s.y > 70 && s.y < w.height + 40)));
       this.drops = this.drops.filter(d => !d.dead && d.age < 19 && d.x > -50);
-      if (this.mode === 'mission' && this.status === 'playing' && this.time >= 180) {
+      if (this.mode === 'mission' && this.status === 'playing' && this.time >= MISSION_SECONDS) {
         this._lose('timeout');
       }
     }
@@ -1909,6 +1913,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     }
   }
 
+  TedGame.MISSION_SECONDS = MISSION_SECONDS;
   TedGame.RAGE_TIME = RAGE_TIME;
   TedGame.WEAPONS = WEAPONS;
   TedGame.WEAPON_FAMILIES = WEAPON_FAMILIES;
@@ -4159,7 +4164,10 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
   };
   const audio = new window.TedAudio();
   const padScore = n => Math.floor(n).toString().padStart(6, '0');
+  const {MISSION_SECONDS} = window.TedGame;
   const timeText = n => `${Math.floor(n / 60).toString().padStart(2,'0')}:${Math.floor(n % 60).toString().padStart(2,'0')}`;
+  $('missionDuration').textContent = 'BIS ZU '+MISSION_SECONDS/60+' MIN';
+  $('missionDeadline').textContent = timeText(MISSION_SECONDS);
   const save = () => { try { localStorage.setItem(storageKey, JSON.stringify({best,difficulty,sound:soundEnabled,music:musicEnabled,reducedFx,weapon:selectedWeapon})); } catch (_) {} };
   const radio = text => {
     if (!text) return;
@@ -4326,8 +4334,8 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     const line = document.createElement('span');
     line.textContent = won ? 'GENEHMIGT.' : 'NOCH EINE RUNDE.';
     $('resultTitle').append(line);
-    const timeout = !won && game.time >= 180 && game.mode==='mission';
-    $('resultSubtitle').textContent = '„'+game.lastLine+'“ ' + (timeout ? 'Die Festung steht nach drei Minuten noch.' :
+    const timeout = !won && game.time >= MISSION_SECONDS && game.mode==='mission';
+    $('resultSubtitle').textContent = '„'+game.lastLine+'“ ' + (timeout ? 'Die Festung steht nach '+MISSION_SECONDS/60+' Minuten noch.' :
       game.bossKills>=4 ? 'Die Reparaturkosten übersteigen Teds Jahreslohn.' :
       game.maxCombo>=5 ? 'Akkordarbeit mit Fell. Die Gewerkschaft ermittelt.' :
       game.kills===0 ? 'Der pazifistische Ansatz wird intern geprüft.' :
@@ -4422,7 +4430,7 @@ html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%;background:#060
     $('rageFill').style.width=(raging?p.rageTime/window.TedGame.RAGE_TIME*100:p.rage)+'%';
     $('phaseLabel').textContent = game.phase || (game.mode === 'endless' ? 'ENDLESS · KEIN FEIERABEND' : 'SCHICHTBEGINN');
     $('clock').textContent = timeText(game.time);
-    $('missionProgress').style.width = Math.min(100,(game.mode==='mission'?game.time/180:((game.time-game._endlessStart)%40)/40)*100) + '%';
+    $('missionProgress').style.width = Math.min(100,(game.mode==='mission'?game.time/MISSION_SECONDS:((game.time-game._endlessStart)%40)/40)*100) + '%';
     $('score').textContent = padScore(game.score);
     const combo=$('combo'),chain=game.combo||1;
     if(combo.dataset.chain!==String(chain)){

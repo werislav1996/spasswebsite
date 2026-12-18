@@ -473,7 +473,7 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 
 @font-face{font-family:Tag;src:url(assets/fonts/SedgwickAveDisplay-Regular.ttf);font-display:swap}
 @font-face{font-family:Press;src:url(assets/fonts/bangers.ttf);font-display:swap}
-#menu .menu-panel{background:radial-gradient(#fff1 1px,transparent 1.4px) 0 0/5px 5px,#17151b;color:#fff5d7;border-left:4px dashed #ece2c7;padding-left:18px;padding-right:14px;overflow-y:auto;scrollbar-width:thin}
+#menu .menu-panel{background:radial-gradient(#fff1 1px,transparent 1.4px) 0 0/5px 5px,#17151b;color:#fff5d7;border-left:4px dashed #ece2c7;padding-left:18px;padding-right:14px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:10px;scrollbar-width:thin}
 #menu #title{font:normal clamp(36px,5.7vw,80px)/.91 Tag,Impact;transform:rotate(-4deg);letter-spacing:0;text-shadow:4px 4px #000}
 #menu #title em{font-family:Tag,Impact;font-style:normal;color:#ceff40}
 #menu .title-sticker{transform:rotate(3deg);background:#ff4f57;color:#151416;border:2px solid #fff4d8}
@@ -483,20 +483,49 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 #menu .deck img{filter:drop-shadow(2px 2px white)}
 #menu .deck.selected :is(strong,small){color:#17151b}
 #menu .menu-bottom{margin:10px 0 6px;padding-top:6px}
-@media(max-height:900px){
- [data-layout=desktop] #menu .menu-panel{padding-top:14px;padding-bottom:12px}
- [data-layout=desktop] #menu #title{font-size:clamp(37px,5.8vh,55px);line-height:1;transform:rotate(-2deg)}
- [data-layout=desktop] #menu #title :is(span,em){display:inline;font-size:inherit;margin:0 8px 0 0}
- [data-layout=desktop] #menu :is(.intro,.eyebrow){display:none}
- [data-layout=desktop] #menu .title-sticker{margin:10px 0;transform:rotate(1deg)}
- [data-layout=desktop] #menu .deck{min-height:120px}
- [data-layout=desktop] #menu .deck img{height:49px}
- [data-layout=desktop] #menu .character-copy{margin:6px 0 8px}
- [data-layout=desktop] #menu .secondary-actions{margin-top:6px}
- [data-layout=desktop] #menu #spots svg{height:32px}
- [data-layout=desktop] #menu .setup-button{margin-top:4px}
+.menu-choice,.menu-modes{display:contents}
+[data-layout=desktop] #menu .menu-panel{
+ top:calc(50% + 24px + (var(--safe-top) - var(--safe-bottom))/2);
+ max-height:calc(100dvh - 80px - var(--safe-top) - var(--safe-bottom));
+ padding-block:clamp(10px,1.6dvh,18px);
 }
-[data-layout=landscape] #menu .title-sticker{margin-top:20px;transform:rotate(1deg)}
+@media(max-height:990px){
+ #menu .title-sticker{margin:clamp(7px,1.1dvh,11px) 0;transform:rotate(1deg)}
+ #menu .character-copy{margin:6px 0 8px}
+ #menu .secondary-actions,#menu .setup-button{margin-top:7px}
+ #menu .spot-caption{margin:8px 0 2px}
+ #menu .start-button{padding-block:clamp(6px,1dvh,10px)}
+ #menu #title{font-size:clamp(48px,min(5.6vw,7dvh),70px)}
+ [data-layout=desktop] #menu .deck{min-height:0}
+ [data-layout=desktop] #menu .deck img{height:clamp(42px,5.8dvh,57px)}
+ [data-layout=desktop] #menu .deck small{min-height:0}
+}
+@media(max-height:895px) and (min-width:701px){
+ #menu .eyebrow{display:none}
+ #menu #title{font-size:clamp(32px,min(4vw,5.8dvh),50px);line-height:1;transform:rotate(-2deg)}
+ #menu #title :is(span,em){display:inline;font-size:inherit;margin:0 8px 0 0}
+ #menu .intro{font-size:14px;margin-bottom:7px}
+ #menu .intro br{display:none}
+ #menu .selection-heading{margin-bottom:7px;padding-bottom:4px}
+ #menu .menu-bottom{margin:7px 0 4px;padding-top:4px}
+ #app #menu #spots svg{max-height:clamp(30px,4.4dvh,38px)}
+ #menu .setup-button,#menu .secondary-button{min-height:44px;padding-block:7px}
+ #menu .start-button span{font-size:clamp(23px,3.2dvh,27px)}
+}
+@media(max-height:700px) and (orientation:portrait){
+ [data-layout=portrait] #menu #title{font-size:clamp(25px,8.4vw,35px);line-height:1;transform:rotate(-2deg)}
+ #menu #title :is(span,em){display:inline;font-size:inherit;margin:0 6px 0 0}
+ #menu .intro{display:none}
+ #menu .setup-button{padding-block:6px;min-height:44px}
+ #menu .title-sticker{margin:5px 0 8px;padding-block:3px}
+}
+@media(max-height:820px) and (orientation:portrait){
+ #menu .eyebrow{display:none}
+ #menu .intro{margin-bottom:7px;font-size:14px}
+ #menu .selection-heading{margin-bottom:6px;padding-bottom:4px}
+ #menu .secondary-button{padding-inline:5px;font-size:13px}
+ #menu .menu-panel{padding-block:10px 14px}
+}
 #menu .deck.selected img{animation:ride 1.2s infinite alternate ease-in-out}
 #menu #startButton{transform:rotate(-1deg);background:#ceff40;color:#111;border:0;clip-path:polygon(1% 0,99% 3%,100% 92%,96% 100%,24% 95%,0 100%)}
 #spots{display:flex;gap:4%;padding:6px 3% 10px}
@@ -518,7 +547,7 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
 /* Keep the four decks and the main action together on short screens. */
 @media (orientation:landscape) and (max-height:620px){
  [data-layout=landscape] #menu .menu-panel{padding:8px 14px 18px;max-width:490px;overscroll-behavior:contain}
- [data-layout=landscape] #menu :is(.eyebrow,.title-sticker,.intro,.character-copy,.start-button kbd){display:none}
+ [data-layout=landscape] #menu :is(.eyebrow,.title-sticker,.intro,.start-button kbd){display:none}
  [data-layout=landscape] #menu .menu-heading{height:42px;display:flex;align-items:center}
  [data-layout=landscape] #menu #title{font-size:32px;line-height:1;margin:0;transform:rotate(-2deg)}
  [data-layout=landscape] #menu #title span,[data-layout=landscape] #menu #title em{display:inline;margin:0 8px 0 0;font-size:inherit}
@@ -537,8 +566,18 @@ kbd{display:inline-grid;place-items:center;min-width:23px;min-height:22px;paddin
  [data-layout=landscape] #menu .spot-stamp strong{font-size:32px}
  [data-layout=landscape] #menu .spot-stamp p{display:none}
 }
-@media (orientation:landscape) and (max-height:349px){
- [data-layout=landscape] #menu .menu-heading{height:0;overflow:hidden}
+@media (orientation:landscape) and (min-width:740px) and (max-height:620px){
+ [data-layout=landscape] #menu .menu-panel{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:20px;
+  width:calc(100% - 40px - var(--safe-left) - var(--safe-right));max-width:760px;padding-block:10px;
+ }
+ .menu-choice,.menu-modes{display:block;min-width:0}
+ [data-layout=landscape] #menu .spot-stamp{display:none}
+ [data-layout=landscape] #menu #startButton,[data-layout=landscape] #menu #spots{margin-top:0}
+ [data-layout=landscape] #menu .setup-button{gap:6px;padding-inline:8px}
+}
+@media (orientation:landscape) and (max-height:349px) and (max-width:739px){
+ [data-layout=landscape] #menu #title{font-size:26px}
  [data-layout=landscape] #menu .menu-panel{width:min(68vw,458px)}
 }
 /* WG_BELEGUNG — three direct pads, in the player's saved order. */
@@ -708,7 +747,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
  <!-- SUCHANKER: SKATE_START_UND_FIGUREN -->
  <section id="menu" hidden aria-labelledby="title"><div class="menu-panel">
-  <div class="menu-heading"><p class="eyebrow">BETON. BRETTER. BOSS-MODUS.</p><h1 id="title"><span>TED’S</span><em>PRO SKATER</em></h1><p class="title-sticker">FEIERABEND SESSION <b>3 MINUTEN. DEIN RUN.</b></p></div><p class="intro">Lara hat die Pause gestrichen.<br>Ted fährt trotzdem.</p>
+  <div class="menu-choice">
+  <div class="menu-heading"><p class="eyebrow">BETON. BRETTER. BOSS-MODUS.</p><h1 id="title"><span>TED’S</span><em>PRO SKATER</em></h1><p class="title-sticker">FEIERABEND SESSION <b>3 MINUTEN. DEIN RUN.</b></p></div><p class="intro">Lara hat die Pause gestrichen. <br>Ted fährt trotzdem.</p>
   <div class="selection-heading"><span>SKATER WÄHLEN</span><strong id="selectedName">TED</strong></div>
   <div id="characterGrid" class="decks" role="group" aria-label="Deine Spielfigur">
    <button class="deck selected" data-character="ted" aria-pressed="true" style="--cast:#cfed60"><i class="deck-screws"></i><img data-face="ted" alt="Ted"><strong>TED</strong><small>Pfotenflip</small></button>
@@ -718,10 +758,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   <div class="menu-bottom"><span>BESTWERT <b id="menuBest">—</b></span><span id="legacyLabel" hidden>Frühere Wertung <b id="legacyBest"></b></span></div>
   <p id="characterCopy" class="character-copy">Vier Pfoten. Ein Brett. Die volle Aufmerksamkeitsspanne einer Katze.</p>
+  </div>
+  <div class="menu-modes">
   <button id="startButton" class="main-button start-button" disabled><svg><use href="#i-board"/></svg><span>SESSION STARTEN<small>3 MINUTEN · DEIN BESTER RUN</small></span><kbd>ENTER</kbd></button>
   <div class="secondary-actions"><button id="freeButton" class="secondary-button">FREI FAHREN</button><button id="learnButton" class="secondary-button">TRICKS LERNEN</button></div>
   <span class="spot-caption">FREI FAHREN AB …</span><div id="spots" aria-label="Freies Fahren ab einem der fünf Spots"></div>
   <button id="openSetupButton" class="setup-button"><span>DEIN TRICKSET</span><small id="setupSummary">Kickflip · Melon · FS 180</small></button>
+  </div>
  </div><div class="spot-stamp"><span>WILLKOMMEN IM</span><strong>BURGERHOF.</strong><p>Chefetage · Ted Airlines<br>Zürich HB · Berner Freibad<br>Fünf Spots. Eine durchgehende Linie.</p></div></section>
 
  <section id="loading" class="loading"><svg><use href="#i-board"/></svg><h2>DIE ROLLEN WERDEN WARM.</h2><p id="loadingText">Vier Originale. Ein frisches Deck.</p></section>

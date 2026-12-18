@@ -757,8 +757,7 @@ footer .btn,
 
 /* Pausenmenü, laufende Rangliste und Siegerehrung. */
 #overlay,
-#board,
-#failure {
+#board {
   background: radial-gradient(ellipse, #02071159, #030b18da);
   color: #ecf4ff;
 }
@@ -766,9 +765,56 @@ footer .btn,
   touch-action: pan-y;
 }
 #failure {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
   text-align: center;
-  padding: 10vw;
-  font: 800 clamp(18px, 2.5vw, 36px) var(--display);
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: linear-gradient(#03112688, #020813cc), var(--stage) center/cover;
+}
+#failure > div {
+  margin: auto;
+  width: min(100%, 650px);
+  padding: clamp(18px, 4vw, 40px);
+  background: linear-gradient(148deg, #24425dfc, #07121ff7 53%, #0c2032fc);
+  border: 2px solid #7792aa;
+  box-shadow: inset 0 0 0 3px #030b14;
+  clip-path: var(--clip);
+}
+#failure strong {
+  color: var(--blue);
+  font: italic 800 19px var(--display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+#failure h1 {
+  color: var(--gold);
+  font: italic 800 clamp(29px, 5vw, 52px)/1 var(--display);
+  margin: 0.25em 0 0.4em;
+  text-transform: uppercase;
+}
+#failure p {
+  margin: 0 auto 1.4em;
+  max-width: 48ch;
+  font: 16px/1.45 Arial, sans-serif;
+}
+#failure nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+#failure .btn {
+  font-size: clamp(18px, 2vw, 22px);
+  min-height: 50px;
+  justify-content: center;
+  text-align: center;
+}
+#failure .btn:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -6px;
 }
 #overlay .dialog,
 #overlay .results,

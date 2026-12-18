@@ -58,6 +58,17 @@
     </section>
     <section id="overlay" hidden><div id="dialog"></div></section>
     <div id="loading">Operation Katzenkalypse</div>
+    <section id="graphics-error" aria-labelledby="error-title" hidden>
+      <div>
+        <img src="logo.webp" alt="Serious Ted" />
+        <h1 id="error-title">Einsatz abgebrochen</h1>
+        <p>WebGL 2 konnte nicht gestartet werden. Aktiviere die Grafikbeschleunigung im Browser oder versuche es mit einem anderen Browser.</p>
+        <nav aria-label="Spielstart">
+          <button id="retry" type="button">Erneut versuchen</button>
+          <a href="../index.html#spiele">Zurück zur Spielhalle</a>
+        </nav>
+      </div>
+    </section>
     <script src="../assets/cast/three.min.js"></script>
     <script src="../last-boarding/foley.js"></script>
     <script src="../last-boarding/effects96.js"></script>

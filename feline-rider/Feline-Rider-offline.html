@@ -26,7 +26,7 @@ button[aria-pressed=true],button[aria-pressed=true]:hover{background:#e5efff;box
 button[data-do=red][aria-pressed=true]{background:#fff1ef;box-shadow:inset 0 0 0 1.6px #ef7266}
 button[data-do=green][aria-pressed=true]{background:#e3f9ed;box-shadow:inset 0 0 0 1.6px #4fb992}
 svg{display:block;width:23px;height:23px;flex:none}
-#sheet{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNyIgaGVpZ2h0PSIyNyIgdmlld0JveD0iMCAwIDI3IDI3Ij4KICA8ZyBmaWxsPSJub25lIiBzdHJva2UtbGluZWNhcD0icm91bmQiPgogICAgPHBhdGggZD0iTTEzLjUgMi41djZtMCAxMHY2TTIuNSAxMy41aDZtMTAgMGg2IiBzdHJva2U9IiMxMDFjMzAiIHN0cm9rZS13aWR0aD0iNC41Ii8+CiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMi4xIi8+CiAgPC9nPgogIDxjaXJjbGUgY3g9IjEzLjUiIGN5PSIxMy41IiByPSIxLjgiIGZpbGw9IiNmZmRhNmIiIHN0cm9rZT0iIzEwMWMzMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz4KPC9zdmc+Cg==") 13 13,crosshair}
+#sheet{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNyIgaGVpZ2h0PSIyNyIgdmlld0JveD0iMCAwIDI3IDI3Ij4NCiAgPGcgZmlsbD0ibm9uZSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIj4NCiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0iIzEwMWMzMCIgc3Ryb2tlLXdpZHRoPSI0LjUiLz4NCiAgICA8cGF0aCBkPSJNMTMuNSAyLjV2Nm0wIDEwdjZNMi41IDEzLjVoNm0xMCAwaDYiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMi4xIi8+DQogIDwvZz4NCiAgPGNpcmNsZSBjeD0iMTMuNSIgY3k9IjEzLjUiIHI9IjEuOCIgZmlsbD0iI2ZmZGE2YiIgc3Ryb2tlPSIjMTAxYzMwIiBzdHJva2Utd2lkdGg9IjEuMiIvPg0KPC9zdmc+DQo=") 13 13,crosshair}
 #sheet[data-tool=pan]{cursor:grab}
 #sheet[data-tool=start]{cursor:move}
 #sheet[data-tool=select],.riding #sheet{cursor:default}
@@ -155,7 +155,9 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   #view button,#actions button{min-width:35px;padding:0 5px}
   #actions [data-do=full]{display:none}
   #transport{gap:1px}
-  #play{padding-inline:12px}
+  #transport #play{font-size:clamp(18px,5vw,23px);padding-inline:7px;gap:4px;letter-spacing:.5px}
+  #transport #play svg{width:16px}
+  #transport:has([data-do=resume]:not([hidden])) button{min-width:34px;padding-inline:5px}
   #transport i{margin:0 2px}
   #menu button{padding:0 6px}
   #menu [data-do=blank]{display:inline-flex}
@@ -191,8 +193,9 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   #view #percent,#actions [data-do=help],#play span{display:none}
   #transport #play{padding:0 8px}
 }
+@media(max-width:349px){#play span{display:none}}
 @media(max-width:365px){
-  #menu span,#play span{display:none}
+  #menu span{display:none}
   #transport button{min-width:36px}
   #view #percent{min-width:39px;font-size:.8rem}
   #view button,#actions button{min-width:32px}
@@ -225,11 +228,11 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   </div>
   <div id="transport" class="bar">
     <button data-do="restart" data-icon="restart" title="Neustart (R)"></button>
-    <button id="play" data-do="play" data-icon="play" title="Abspielen (Leertaste)"><span>Play</span></button>
-    <button data-do="stop" data-icon="stop" title="Zum Editor (Esc)"></button>
+    <button id="play" data-do="play" data-icon="play" title="Abspielen (Leertaste)"><span>Abspielen</span></button>
+    <button data-do="stop" data-icon="stop" title="Stopp – zurück zum Zeichenbrett (Esc)"></button>
     <i></i>
     <button data-do="flag" data-icon="flag" title="Kontrollpunkt setzen (F)"></button>
-    <button data-do="resume" data-icon="resume" hidden title="Ab Kontrollpunkt (Enter)"></button>
+    <button data-do="resume" data-icon="resume" hidden title="Ab Kontrollpunkt fortsetzen (Enter)"></button>
     <button data-do="replay" data-icon="replay" title="Letzte Fahrt wiederholen"></button>
     <button data-do="speed" id="speed" title="Geschwindigkeit">1×</button>
   </div>
@@ -244,7 +247,7 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
     <button data-do="editHere" data-icon="pen" title="An dieser Stelle weiterzeichnen"></button>
     <button data-do="back" data-icon="back" title="Ein Bild zurück (Pfeil links)"></button>
     <input id="seek" type="range" min="0" max="1" value="0" aria-label="Zeitleiste">
-    <output id="time">0.00 s</output>
+    <output id="time">0,00 s</output>
     <button data-do="next" data-icon="next" title="Ein Bild vor (Pfeil rechts)"></button>
   </div>
   <div id="rates" class="bar" hidden></div>
@@ -1981,7 +1984,7 @@ FR.tedPhotos = {
     art[name] = '<path stroke="'+color+'" stroke-width="4" d="M3 16Q9 9 12 12t9-4"/>';
   FR.icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art[name]+'</svg>';
   FR.button = (action, label, icon = action) => '<button data-do="'+action+'" title="'+label+'" aria-label="'+label+'">'+FR.icon(icon)+'</button>';
-  const tools = [['pen','Freihand (P)'],['line','Gerade (L)'],['curve','Kurve (K)'],['erase','Radierer (E)'],['select','Auswahl (V)'],['pan','Hand (H)'],['start','Startpunkt (S)'],['objects','Gegenstände (O)'],null,['blue','Fahrbahn (1)'],['red','Beschleunigung (2)'],['green','Dekoration (3)']];
+  const tools = [['pen','Freihand (P)'],['line','Gerade (L)'],['curve','Kurve (K)'],['erase','Radierer (E)'],['select','Auswählen (V)'],['pan','Blatt verschieben (H)'],['start','Startpunkt (S)'],['objects','Gegenstände (O)'],null,['blue','Fahrbahn (1)'],['red','Beschleunigung (2)'],['green','Dekoration (3)']];
   document.querySelector('#pens').innerHTML=tools.map(t=>t?FR.button(...t):'<i></i>').join('');
   for (const button of document.querySelectorAll('[data-icon]')) {
     button.insertAdjacentHTML('afterbegin', FR.icon(button.dataset.icon));
@@ -2758,26 +2761,26 @@ FR.tedPhotos = {
     }
     function help(){
       show('Die Kartonphysik',`
-        <p>Zeichne unter Ted von links nach rechts. Drück <kbd>Leertaste</kbd> für Play oder Pause und <kbd>Esc</kbd> zum Weiterzeichnen. Mit <kbd>R</kbd> fährt Ted sofort wieder los.</p>
+        <p>Zeichne unter Ted von links nach rechts. Mit der <kbd>Leertaste</kbd> kannst du die Fahrt abspielen oder pausieren. Mit <kbd>Esc</kbd> kehrst du zum Zeichenbrett zurück. Mit <kbd>R</kbd> fährt Ted sofort wieder los.</p>
         <h2>Welcher Strich trägt?</h2>
         <p><b class="blue">1 Fahrbahn</b> trägt auf der Seite mit dem Pfeil. Von rechts nach links wird sie zur Decke. <b class="red">2 Schub</b> beschleunigt in Pfeilrichtung. <b class="green">3 Deko</b> lässt Ted durch.</p>
         <p><kbd>P</kbd> Stift · <kbd>L</kbd> Gerade · <kbd>K</kbd> Kurve. Zieh den Bogen in einem Zug. Beim Loslassen ist er fertig. Am gelben Punkt kannst du ihn nachbiegen. Mit <kbd>Alt</kbd> rastet nichts ein.</p>
-        <p><kbd>V</kbd> Auswahl. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
-        <p><kbd>Strg Z</kbd> zurück · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
+        <p><kbd>V</kbd> Auswählen. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
+        <p><kbd>Strg Z</kbd> rückgängig · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
         <h2>Unterwegs</h2>
         <p>Rechte oder mittlere Maustaste, Handwerkzeug oder zwei Finger verschieben das Blatt. Mausrad oder zwei Finger zoomen. <kbd>Tab</kbd> zeigt alles, <kbd>Pos1</kbd> findet Ted.</p>
-        <p><kbd>F</kbd> merkt sich die Fahrt. <kbd>Enter</kbd> setzt sie dort fort, solange der Anlauf gleich bleibt. In der Pause gehst du mit den Pfeiltasten bildweise zurück oder vor. Mit dem Stift an der Zeitleiste bearbeitest du die aktuelle Stelle. Die Zahl neben Play wählt das Tempo.</p>
-        <p>Mit <kbd>N</kbd> beginnst du neu. Unter <b>Strecken</b> findest du ein leeres Blatt, Rätsel, Demos und deine Galerie. Der letzte Entwurf bleibt im Browser. Sichere wichtige Strecken als JSON.</p>
+        <p><kbd>F</kbd> merkt sich die Fahrt. <kbd>Enter</kbd> setzt sie dort fort, solange der Anlauf gleich bleibt. In der Pause gehst du mit den Pfeiltasten bildweise zurück oder vor. Mit dem Stift an der Zeitleiste bearbeitest du die aktuelle Stelle. Mit der Zahl neben «Abspielen» stellst du die Geschwindigkeit ein.</p>
+        <p>Mit <kbd>N</kbd> beginnst du neu. Unter <b>Strecken</b> findest du ein leeres Blatt, Rätsel, Beispiele und deine Galerie. Der letzte Entwurf bleibt im Browser. Sichere wichtige Strecken als JSON.</p>
         <div class="row"><a class="hall" title="Öffnet die Website mit Internetverbindung" href="https://werislav1996.github.io/spasswebsite/#spiele">Zur Spielübersicht</a><button data-do="close" class="cta">Verstanden</button></div>`);
     }
-    const tabs={library:'Meine Strecken',demos:'Demos',challenges:'Rätsel'};
+    const tabs={library:'Meine Strecken',demos:'Beispiele',challenges:'Rätsel'};
     async function library(which='library'){
       tab=which;
       show('Strecken',`<div class="tabs">${Object.entries(tabs).map(([k,v])=>'<button data-do="'+k+'" aria-pressed="'+(which===k)+'">'+v+'</button>').join('')}<button data-do="new" class="cta">Leeres Blatt</button></div>
-        ${tab==='library'?'<form class="row" id="save"><input aria-label="Streckenname" name="name" type="text" required maxlength="80" value="'+escape(g.track.name)+'"><button class="cta" type="submit">Kopie speichern</button></form>':''}
+        ${tab==='library'?'<form class="row" id="save" novalidate><input aria-label="Streckenname" name="name" type="text" required maxlength="80" value="'+escape(g.track.name)+'"><button class="cta" type="submit">Kopie speichern</button></form>':''}
         <div class="grid"></div>
         <div class="filebar"><button data-do="import">JSON laden</button><button data-do="export">JSON exportieren</button><button data-do="photo">Foto</button>
-        <a class="hall" title="Öffnet die Website mit Internetverbindung" href="https://werislav1996.github.io/spasswebsite/#spiele">Spielübersicht</a></div>`);
+        <a class="hall" title="Öffnet die Website mit Internetverbindung" href="https://werislav1996.github.io/spasswebsite/#spiele">Zur Spielübersicht</a></div>`);
       if(g.canRecord()){
         const video=document.createElement('button');
         video.dataset.do='video';video.textContent='Fahrt als Video';
@@ -2843,7 +2846,7 @@ FR.tedPhotos = {
           await save({...F.decode(row),name:('Kopie · '+row.track.name).slice(0,80)});
           return library();
         case 'rename':
-          show('Strecke umbenennen','<form class="row" id="rename" data-item="'+index+'"><input type="text" aria-label="Neuer Name" name="name" maxlength="80" value="'+escape(row.track.name)+'" required><button class="cta" type="submit">Umbenennen</button><button type="button" data-do="library">Abbrechen</button></form>');
+          show('Strecke umbenennen','<form class="row" id="rename" novalidate data-item="'+index+'"><input type="text" aria-label="Neuer Name" name="name" maxlength="80" value="'+escape(row.track.name)+'" required><button class="cta" type="submit">Umbenennen</button><button type="button" data-do="library">Abbrechen</button></form>');
           $('#rename input').select();return;
         case 'remove':
           show('Strecke löschen?','<p>«'+escape(row.track.name)+'» aus der lokalen Galerie entfernen?</p><div class="row" data-item="'+index+'"><button data-do="library">Abbrechen</button><button data-do="delete" class="danger">Endgültig löschen</button></div>');return;
@@ -2886,7 +2889,7 @@ FR.tedPhotos = {
       const r=panel.getBoundingClientRect();
       if(ev.target===panel&&(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom))close();
     });
-    Object.assign(g,{init,auto,edited,savePrefs,switchTo,download,libraryAction:(...args)=>action(...args).catch(err=>findError(err.message||noStore))});
+    Object.assign(g,{init,auto,edited,savePrefs,switchTo,download,libraryAction:(...args)=>action(...args).catch(()=>findError('Die Strecke konnte nicht verarbeitet werden. Prüfe den lokalen Speicher und die Streckendaten.'))});
   };
 })();
 </script>
@@ -3018,7 +3021,7 @@ FR.tedReady.then(() => {
     extra.replaceChildren();
     if(e.tool==='start'){
       extra.innerHTML='<button data-do="dir" title="Startrichtung wechseln">'+F.icon('reverse')+(t.start.dir===1?'Rechts':'Links')+'</button>'+
-        '<label>Tempo <input id="launch" type="range" min="0" max="'+Math.max(1200,t.start.speed)+'" value="'+t.start.speed+'"><output>'+t.start.speed+'</output></label>';
+        '<label>Starttempo <input id="launch" type="range" min="0" max="'+Math.max(1200,t.start.speed)+'" value="'+t.start.speed+'"><output>'+t.start.speed+'</output></label>';
       $('#launch').oninput=ev=>extra.querySelector('output').value=ev.target.value;
       $('#launch').onchange=ev=>commit({...t,start:{...t.start,speed:+ev.target.value}});
     }else if(e.tool==='objects'){
@@ -3044,14 +3047,16 @@ FR.tedReady.then(() => {
       b.setAttribute('aria-pressed',[e.color,e.tool].includes(b.dataset.do));
       b.disabled=!!g.track.challenge&&['start','objects'].includes(b.dataset.do);
     }
-    $('#play').innerHTML=F.icon(playing?'pause':'play')+'<span>'+(playing?'Pause':'Play')+'</span>';
-    $('#play').title=(playing?'Pause':'Abspielen')+' (Leertaste)';
-    $('#play').setAttribute('aria-label',$('#play').title);
+    const play=$('#play'),label=playing?'Pause':'Abspielen';
+    play.innerHTML=F.icon(playing?'pause':'play')+'<span>'+label+'</span>';
+    play.title=label+' (Leertaste)';
+    play.setAttribute('aria-label',play.title);
     button('stop').disabled=editing;button('flag').disabled=editing;
     button('resume').hidden=!g.checkpoint;
     button('undo').disabled=!past.length;button('redo').disabled=!future.length;
     button('replay').disabled=!lastRide?.end;
     $('#speed').textContent=labelRate(g.rate);
+    $('#speed').setAttribute('aria-label','Geschwindigkeit '+labelRate(g.rate));
     $('#timeline').hidden=editing;$('#rates').hidden=true;
     const t=g.track;
     $('#task').hidden=!t.challenge;

@@ -2,6 +2,15 @@
   'use strict';
   const M = globalThis.MIA,
     $ = (id) => document.getElementById(id);
+  function graphicsError(error) {
+    $('shell').hidden = true;
+    $('failure').hidden = false;
+    $('retry').onclick = () => location.reload();
+    $('retry').focus();
+    console.warn('Unreal Tedament: Grafikstart fehlgeschlagen', error);
+  }
+  if (!M?.View || !M.roster) return graphicsError('Die 3D-Module konnten nicht geladen werden.');
+
   const rendered = new WeakMap();
   function html(id, text) {
     const el = $(id);
@@ -124,6 +133,15 @@
     podium = null,
     openingDuration = 0,
     openingRemaining = 0;
+  try {
+    const canvas = $('game');
+    const antialias = !matchMedia('(pointer:coarse)').matches;
+    if (!canvas.getContext('webgl2', { alpha: true, antialias, powerPreference: 'high-performance' }))
+      throw new Error('WebGL 2 ist nicht verfügbar.');
+    view = new M.View(canvas, settings);
+  } catch (error) {
+    return graphicsError(error);
+  }
   const sound = new M.Sound(settings);
   const damageHud = new M.DamageHud($('damage'), settings, sound);
   const symbols = {
@@ -1732,15 +1750,6 @@
         ?.focus({ preventScroll: true });
     }
   });
-  try {
-    view = new M.View($('game'), settings);
-  } catch (error) {
-    $('failure').hidden = false;
-    $('failure').textContent =
-      'WebGL 2 konnte nicht gestartet werden. Bitte Hardwarebeschleunigung aktivieren und die Seite neu laden.';
-    console.error(error);
-    return;
-  }
   input = new M.Input(
     settings,
     () => game,

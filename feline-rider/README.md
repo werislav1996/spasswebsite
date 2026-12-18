@@ -12,10 +12,10 @@ Der gelbe Punkt im weiss-schwarzen [Fadenkreuz](crosshair.svg) zeigt, wo der Sti
 
 1. Wähle das Blatt mit dem Plus oder drücke **N**. Ted wartet bereits im Karton. Fasse ihn am Kopf an, um ihn zu verschieben.
 2. Setze den blauen Stift links unter dem Karton an. Zeichne nach rechts, erst flach, dann abwärts. Lass die Kurve zum Schluss sanft nach oben auslaufen.
-3. Drücke **Play**. Wenn Ted an der Schanze vorbeifliegt, pausiere und klicke auf den Stift an der Zeitleiste. So zeichnest du genau an der Stelle weiter.
+3. Drücke **Abspielen**. Wenn Ted an der Schanze vorbeifliegt, pausiere und klicke auf den Stift an der Zeitleiste. So zeichnest du genau an der Stelle weiter.
 4. Setze während der Fahrt mit **F** einen Kontrollpunkt vor der Schanze. Nach einer Korrektur bringt **Enter** Ted mit demselben Schwung dorthin zurück. Ändert sich der Anlauf, entfernt das Spiel den ungültigen Punkt.
 
-Das erste Blatt «Ab die Post!» lässt sich unter **Strecken → Demos** erneut öffnen. Im Hochformat hat es einen steileren Anlauf. Beim Drehen bleibt eine bereits geöffnete Zeichnung unverändert. Unter **Strecken → Rätsel** stehen alle 15 Aufgaben zur Wahl. In den Rätseln bleiben Start, Vorgaben und Gegenstände fest. Ein Stiftbudget gilt nur für neu gezeichnete blaue und rote Linien.
+Das erste Blatt «Ab die Post!» lässt sich unter **Strecken → Beispiele** erneut öffnen. Im Hochformat hat es einen steileren Anlauf. Beim Drehen bleibt eine bereits geöffnete Zeichnung unverändert. Unter **Strecken → Rätsel** stehen alle 15 Aufgaben zur Wahl. In den Rätseln bleiben Start, Vorgaben und Gegenstände fest. Ein Stiftbudget gilt nur für neu gezeichnete blaue und rote Linien.
 
 ## Kurven in einem Zug
 
@@ -30,10 +30,10 @@ Wähle **Kurve (K)** und zieh mit der Maus oder dem Finger einen Bogen. Beim Los
 | S, O | Start samt Richtung und Tempo einstellen oder einen von neun Gegenständen platzieren. |
 | Alt, Strg+Z, Strg+Y | Einrasten kurz abschalten, rückgängig machen, wiederholen. Unter macOS funktioniert auch die Befehlstaste. |
 | H, rechte oder mittlere Maustaste | Blatt verschieben. Mausrad zoomt um die Zeigerspitze. Tab zeigt die Strecke, Pos1 findet Ted. |
-| Leertaste, R, Esc | Abspielen oder pausieren, neu starten, zum Editor zurückkehren. |
+| Leertaste, R, Esc | Abspielen oder pausieren, neu starten, zum Zeichenbrett zurückkehren. |
 | F, Enter | Fahrt merken und am letzten gültigen Kontrollpunkt starten. |
 | Pfeil links oder rechts | Pausieren und einen Schritt von 1/120 s zurück oder vor. Am Schieber lässt sich die bisherige Fahrt durchsuchen. |
-| Zahl neben Play, Kreis mit Dreieck | Tempo zwischen 0,1× und 4× wählen oder die letzte Fahrt wiederholen. |
+| Zahl neben «Abspielen», Kreis mit Dreieck | Tempo zwischen 0,1× und 4× wählen oder die letzte Fahrt wiederholen. |
 | Touch | Mit einem Finger zeichnen. Zwei Finger bewegen oder zoomen das Blatt. Beim zweiten Kontakt entfällt die noch unbestätigte Linie. Die Leiste lässt sich rechts oben einklappen. Vollbild steht auch in den Einstellungen. |
 
 ## Zeichnungen mitnehmen

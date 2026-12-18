@@ -37,7 +37,17 @@
 </div>
 <aside id="board" hidden></aside>
 <div id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle" hidden></div>
-<div id="failure" hidden></div>
+<section id="failure" aria-labelledby="failure-title" hidden>
+ <div>
+  <strong>Unreal Tedament</strong>
+  <h1 id="failure-title">Arena nicht verfügbar</h1>
+  <p>WebGL 2 konnte nicht gestartet werden. Aktiviere die Hardwarebeschleunigung im Browser oder versuche es mit einem anderen Browser.</p>
+  <nav aria-label="Spielstart">
+   <button type="button" class="btn gold" id="retry">Erneut versuchen</button>
+   <a class="btn" href="../index.html#spiele">Zurück zur Spielhalle</a>
+  </nav>
+ </div>
+</section>
 <script src="../assets/cast/three.min.js"></script>
 <script src="local.js"></script>
 <script src="maps.js"></script>

@@ -12,7 +12,7 @@ const page = read('index.html')
   .replace('../assets/studio/favicon.png',uri('../assets/studio/favicon.png','image/png'))
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>\n'+css+'</style>')
   .replace(/<script src="([\w.-]+)"><\/script>/g,(_,file)=>{
-    const js = read(file).replace(/<a id="offline"[^>]*>Offline-Download<\/a>/g,'')
+    const js = read(file).replace(/<a id="offline"[^>]*>[^<]*<\/a>/g,'')
       .replaceAll('../index.html#spiele','https://werislav1996.github.io/spasswebsite/#spiele')
       .replaceAll('class="hall"', 'class="hall" title="Öffnet die Website mit Internetverbindung"');
     return '<script>\n'+js.replace(/<\/script/gi,'<\\/script')+'</script>';
