@@ -4,7 +4,6 @@ import {
   selectedGoal,
   person,
   ground,
-  road,
   pt,
   dist,
   angle,
@@ -17,8 +16,10 @@ import {
 import { initLanding, landingTick, landmark } from './beach.js';
 import { weapon, weapons, current, eye } from './weapons.js';
 import { populate, enemy } from './squad.js';
-import { deploy, drillTick, sortieTick, relayDuration, ending, remember } from './operations.js';
+import { deploy, drillTick, sortieTick, ending, remember } from './operations.js';
+import { prepareField, fieldTarget, fieldTick, finishField } from './inland.js';
 import { stage } from './staging.js';
+import { convoyController } from './convoy.js';
 import { deckOrders } from './crossing.js';
 import { beginDefence, defenceController, defenceTask } from './defence.js';
 const pi = Math.PI;
@@ -296,6 +297,7 @@ export function missions(g) {
       mount(s.mount);
       transition(1);
     }
+    prepareField(g,q);
     if (q.line && !(s.ch === 8 && s.step === 2 && s.flags.evacSafe)) g.say(q.line);
     if (!s.step && s.ch === 10) film('night');
     if (!s.step && s.ch === 11) film('storm');
@@ -307,7 +309,7 @@ export function missions(g) {
       s.aaStarted = false;
       s.p.hp = Math.max(72, s.p.hp);
       for (const a of s.actors)
-        if (a.group === 'sector5') {
+        if (a.group === 'sector5' || a.group === 'batteryGuard') {
           a.retreat = pt(46, -372);
           a.target = null;
           a.replan = 0;
@@ -374,6 +376,7 @@ export function missions(g) {
     s.choices ??= {};
     if (s.choices[id]) return;
     s.choices[id] = other ? 'other' : 'main';
+    if (id === 'battery') return other ? 'Ostgeschütz stillgelegt' : 'Westgeschütz stillgelegt';
     if (id === 'radio') {
       if (other) {
         for (const a of s.actors)
@@ -398,6 +401,7 @@ export function missions(g) {
     const s = g.s,
       q = active(s);
     const effect = q.choice ? resolveChoice(s, q) : '';
+    finishField(g,q);
     if (s.ch === 11 && s.step === 4) {
       s.flags.power = alternate ? 'guns' : 'aid';
       g.say(
@@ -422,11 +426,6 @@ export function missions(g) {
       s.p.hp = Math.max(s.p.hp, 78);
     }
     if (s.ch === 5 && s.step === 0) s.broken.gate = true;
-    if (s.ch === 5 && (s.step === 3 || s.step === 4)) {
-      const b = veh(s.step === 3 ? 'battery-19' : 'battery24');
-      b.disabled = true;
-      g.fx.burst(b, 'dust', 12);
-    }
     if (s.ch === 5 && s.step === 2) {
       s.flags.liftStopped = true;
       g.audio.sample('clunk',.7,.58);
@@ -440,6 +439,10 @@ export function missions(g) {
       s.flags.timetable = true;
       g.audio.sample('paper');
     }
+    if (s.ch === 10 && s.step === 4) {
+      s.flags.signalStop = true;
+      g.audio.sample('clink');
+    }
     if (s.ch === 10 && s.step === 8) {
       s.flags.ambulance = true;
       g.audio.radio();
@@ -451,7 +454,11 @@ export function missions(g) {
     }
     if (s.ch === 9 && s.step === 0)
       for (const x of [-10, 11]) vehicle(s, 'ally' + x, 'sherman', x, -1090, { speed: 6 });
-    if (s.ch === 9 && s.step === 2) {
+    if (s.ch === 9 && s.step === 2 && s.flags.tankStop === 'direct')
+      g.say('Cole|Der Panzer schweigt. Die Shermans decken das Tor!');
+    else if (s.ch === 9 && s.step === 2) {
+      s.flareAt = s.t;
+      s.flareOrigin = { x:s.p.x, z:s.p.z };
       s.strike = s.t + 3;
       g.say('Cole|Koordinaten bestätigt. In Deckung!');
     }
@@ -521,11 +528,8 @@ export function missions(g) {
     if (s.activity) return q;
     if (s.ch === 1) return landmark(s,q);
     if (s.front) return defenceTask(s) || q;
-    if (q.mode === 'escort') {
-      const left = s.actors.find((a) => a.side === 'civil' && a.static && dist(a, q) > 4);
-      if (left) return { ...q, x: left.x, z: left.z, text: 'Kehre zur Familie zurück' };
-    }
-    if (q.clear) {
+    if (q.field || q.mode === 'escort') return fieldTarget(g,q);
+    if (q.clear && (s.ch !== 10 || s.flags.alarm)) {
       const list = s.actors.filter(
         (a) => a.side === 'axis' && a.hp > 0 && !a.retreat && dist(a, q) < q.clear
       );
@@ -827,158 +831,7 @@ export function missions(g) {
     }
   }
   const { defence, assist } = defenceController(g, { vehicle, save, next, mount, transition, wreck });
-  function planes(dt) {
-    const s = g.s;
-    if (!s.aaStarted) {
-      if (s.mount !== 'aa' || s.transition) {
-        s.elapsed = 0;
-        return;
-      }
-      s.aaStarted = true;
-    }
-    if (s.elapsed >= s.nextPlane && s.elapsed < 83) {
-      const idx = Math.round(s.nextPlane / 12);
-      vehicle(s, 'raider' + idx, 'foePlane', idx % 2 ? -91 : 91, -570 + (idx % 3) * 12, {
-        air: true,
-        y: 38 + (idx % 3) * 9,
-        hp: 240,
-        vx: idx % 2 ? 12 : -12,
-        vz: 11,
-        enemy: true,
-        yaw: idx % 2 ? 2.31 : -2.31,
-      });
-      s.nextPlane += 12;
-    }
-    if (s.elapsed > 34)
-      once('intercept', () => {
-        for (let i = 0; i < 2; i++)
-          vehicle(s, 'interceptor' + i, 'fighter', -139 - i * 12, -551 + i * 19, {
-            air: true,
-            y: 52 + i * 9,
-            vx: 21,
-            vz: 9,
-            yaw: 1.976,
-          });
-        g.audio.sample('pass', 0.3, 0.58);
-      });
-    for (const v of s.vehicles)
-      if (v.air) {
-        v.x += v.vx * dt;
-        v.z += v.vz * dt;
-        if (v.destroyed) {
-          v.y -= dt * 7.5;
-          v.roll = (v.roll || 0) + dt * 1.7;
-          if (v.y < 6)
-            once(v.id + 'crash', () => {
-              g.fx.burst(v, 'blast', 20);
-              g.audio.boom(v);
-            });
-        } else if (v.kind === 'fighter') {
-          const enemy = s.vehicles.find((a) => a.kind === 'foePlane' && !a.destroyed && dist(a, v) < 75);
-          if (enemy && s.t > (v.shoot || 0)) {
-            v.shoot = s.t + 0.39;
-            g.fx.line(v, enemy, 0xffc75a);
-            g.audio.shot('m2', v);
-          }
-        } else if (v.z > -430 && v.z < -428) once(v.id + 'bomb', () => {
-          const pos = pt(v.x < 0 ? -13 : 13,-445);
-          g.fx.line(v,pos,0xffcc87);
-          g.combat.blast(pos,9,45,'axis');
-          s.flags.airRaids = (s.flags.airRaids || 0) + 1;
-        });
-      }
-    if ((s.stats.planes - s.firstPlane >= 3 && s.elapsed > 36) || s.elapsed >= 96) {
-      if (s.mount) {
-        mount(s.mount);
-        transition(1);
-      }
-      for (const plane of s.vehicles) if (plane.air) plane.leaving = true;
-      g.say('Cole|Unsere Jäger übernehmen.');
-      next();
-    }
-  }
-  function drive(dt) {
-    const s = g.s,
-      v = veh('ride'),
-      p = s.p;
-    v.speed =
-      clamp((s.elapsed - 1.24) / 1.5) * (5.3 + 1.8 * Math.sin(s.elapsed * 0.21) + (s.drive > 260 ? 2 : 0));
-    s.drive = Math.min(408, s.drive + dt * v.speed);
-    v.z = -488 - s.drive;
-    v.x = road(v.z);
-    v.y = ground(v.x, v.z) + 0.045 * Math.sin(s.drive * 2.31);
-    const old = v.yaw;
-    v.yaw = Math.atan2(road(v.z - 0.4) - v.x, 0.4);
-    v.roll = 0.037 * Math.sin(s.drive * 1.54);
-    p.yaw += angle(v.yaw - old);
-    p.x = v.x - Math.sin(v.yaw) * 0.98;
-    p.z = v.z + Math.cos(v.yaw) * 0.98;
-    p.y = v.y + 0.54;
-    for (const [id, side] of [
-      ['ted', 1],
-      ['mason', -1],
-    ]) {
-      const a = actor(id);
-      a.seated = true;
-      a.pose = 'sit';
-      a.speed = 0;
-      a.yaw = v.yaw + (side > 0 ? Math.sin(s.t * 0.73) * 1.25 : 0);
-      a.x = v.x + 0.39 * side * Math.cos(v.yaw);
-      a.z = v.z + 0.39 * side * Math.sin(v.yaw);
-      a.y = v.y + (id === 'ted' ? 0.79 : 0.39);
-      const seat = s.boarding?.[id === 'ted' ? 0 : 1],
-        u = clamp(s.elapsed / 1.22);
-      if (seat && u < 1) {
-        a.x = mix(seat.x, a.x, u);
-        a.z = mix(seat.z, a.z, u);
-        a.y = mix(seat.y, a.y, u) + Math.sin(u * pi) * 0.39;
-        a.yaw = seat.yaw + angle(a.yaw - seat.yaw) * u;
-      }
-    }
-    if (s.drive > 57)
-      once('pursuit', () => {
-        vehicle(s, 'pursuer', 'truck', 0, v.z + 63, { enemy: true, speed: 8 });
-        g.say('Ted|Transporter hinter uns. Dreh die Browning!');
-      });
-    const truck = veh('pursuer');
-    if (truck && !truck.destroyed) {
-      truck.z = Math.max(v.z + 13, truck.z - dt * 9);
-      truck.x = road(truck.z);
-      truck.yaw = Math.atan2(road(truck.z - 0.25) - truck.x, 0.25);
-      const gun = { ...truck, y: truck.y + 2.43 };
-      if (dist(truck,p)<35 && Math.floor(s.t/3)!==s.chase && g.world.sight(gun,eye(p),truck.id)) {
-        s.chase = Math.floor(s.t / 3);
-        g.fx.line(gun, eye(p), 0xff9933);
-        g.audio.shot('mg34',gun,true);
-        g.combat.hurt(p, 6);
-      }
-    }
-    if (s.drive > 191)
-      once('barrier', () => {
-        g.audio.sample('crack');
-        g.fx.burst(v, 'dust', 15);
-        g.say('Mason|Festhalten!');
-      });
-    if (s.drive > 303)
-      once('map', () => g.say('Ted|Die Karte ist von vor dem Krieg. Die Kurve offenbar auch.'));
-    if (s.drive >= 408) {
-      s.mount = '';
-      g.input.reset();
-      v.speed = 0;
-      p.yaw = 0;
-      p.pitch = 0;
-      p.y = 6;
-      p.eye = 1.61;
-      for (const id of ['ted', 'mason']) {
-        const a = actor(id);
-        a.seated = false;
-        a.replan = 0;
-        a.path = [];
-      }
-      if (truck) truck.speed = 0;
-      next();
-    }
-  }
+  const { planes, drive } = convoyController(g, { vehicle, once, next, mount, transition, save, wreck });
   function tick(dt) {
     const s = g.s,
       q = active(s),
@@ -994,14 +847,7 @@ export function missions(g) {
       g.notice('Notverband vom Kieswall · +35 Gesundheit');
     }
     stage(g, dt, once, vehicle);
-    if (s.ch >= 10) {
-      sortieTick(g);
-      if (q.mode === 'relay') {
-        if (dist(p, q) > 23) s.elapsed = Math.max(0, s.elapsed - dt);
-        if (s.elapsed >= relayDuration) next();
-        return;
-      }
-    }
+    if (s.ch >= 10 && sortieTick(g, dt, next)) return;
     if (s.ch === 9 && s.step >= 1 && s.step <= 2) {
       const tank = veh('estatePanzer');
       if (!tank.disabled && !tank.destroyed && s.t >= (tank.nextShot || 0)) {
@@ -1082,26 +928,23 @@ export function missions(g) {
         v.y = ground(v.x, v.z);
       }
     if (s.strike && s.t >= s.strike) {
-      wreck(veh('estatePanzer'));
+      const tank = veh('estatePanzer');
+      const gun = s.vehicles.find(v => v.id.startsWith('ally') && !v.destroyed);
+      if (gun && tank && !tank.destroyed) {
+        gun.aim = bearing(gun,tank);
+        const muzzle = { x:gun.x,y:gun.y+2.4,z:gun.z-3 };
+        g.fx.burst(muzzle,'blast',6);
+        g.fx.line(muzzle,pt(tank.x,tank.z,1.6),0xffb03a);
+      }
+      if (tank) wreck(tank);
       s.strike = 0;
     }
     if (s.ch >= 1 && s.ch <= 3 && landingTick(g,dt,q,next)) return;
     if (q.mode === 'mg' || q.mode === 'bridge') defence(dt, q.mode === 'bridge');
     else if (q.mode === 'flak') planes(dt);
     else if (q.mode === 'ride') drive(dt);
-    else if (q.mode === 'escort') {
-      const people = s.actors.filter((a) => a.side === 'civil');
-      for (const a of people) {
-        if (dist(a, p) > 19 && dist(a, q) > 4) {
-          a.path = [];
-          a.replan = 0;
-          a.static = true;
-        } else a.static = false;
-      }
-      if (people.every((a) => dist(a, q) < 4) && dist(p, q) < 5) {
-        s.rescued.family = true;
-        next();
-      }
+    else if (q.field || q.mode === 'escort') {
+      fieldTick(g,dt,q,next);
     } else if (!q.action && dist(q,p) < (q.range || 2.9)) {
       if (q.clear && target().enemy) return;
       if (s.ch >= 5 && !q.range && !reachable(q,2.9)) return;

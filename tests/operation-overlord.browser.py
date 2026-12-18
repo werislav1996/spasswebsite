@@ -474,10 +474,21 @@ def run(browser, url):
     print("Cover", evaluate("""g.frozen=true;g.start(1,1);
       return (await import('/tests/operation-overlord-cover.js')).coverChecks(g)"""), flush=True)
     print("Mounts", evaluate("return await (await import('/tests/operation-overlord-mounts.js')).testMounts(g)"), flush=True)
+    print("Konvoi", evaluate("return await (await import('/tests/operation-overlord-convoy.js')).testConvoy(g)"), flush=True)
+    print("Night", evaluate("return await (await import('/tests/operation-overlord-night.js')).nightChecks(g)"), flush=True)
+    print("Inland", evaluate("return await (await import('/tests/operation-overlord-inland.js')).testInland(g)"), flush=True)
+    print("Landmarks", evaluate("return (await import('/tests/operation-overlord-landmarks.js')).landmarkChecks(g)"), flush=True)
     print("Recovery", evaluate("return await (await import('/tests/operation-overlord-landing.js')).recoveryChecks(g)"), flush=True)
     print("Beach", evaluate("return await (await import('/tests/operation-overlord-landing.js')).beachChecks(g)"), flush=True)
     assert not errors, errors
     page.close()
+    for route in ("west", "east", "stealth"):
+        page = open_game(960, 540)
+        page.add_script_tag(path=str(ROOT / "tests/operation-overlord-route.js"))
+        report = evaluate(f"return await (await import('/tests/operation-overlord-inland.js')).patrol(g, '{route}')")
+        print("Patrol", report, flush=True)
+        assert not errors, errors
+        page.close()
     for detours in ("false", "true"):
         # A fresh page isolates deterministic AI randomness from the renderer and screenshots.
         page = open_game(960,540)

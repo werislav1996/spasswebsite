@@ -206,6 +206,19 @@ def exercise(browser, url):
         g.draw()''')
     assert game("return !g.mission.nearby()")
     assert page.get_attribute("[data-code=Context]", "data-symbol") == "fist"
+    # Pick the east gun by touch. The pioneers must receive the west gun.
+    game("g.start(5,0);g.s.step=3;g.draw()")
+    layout(foot + ["KeyQ"])
+    touch("KeyQ")
+    assert game("g.draw();return s.detour==='battery' && g.mission.target().x===24")
+    game("Object.assign(p,{x:24,z:-429.35,y:g.world.floor(24,-429.35)});g.draw()")
+    touch("Context")
+    # An enemy covering the western crew may temporarily take the map marker.
+    # Verify the pioneers' actual destination and the order shown to the player.
+    assert game("""g.advance(.08);g.draw();return s.choices.battery==='other' && s.step===4 &&
+                   s.vehicles.find(v=>v.id==='battery24').disabled &&
+                   s.assignment?.field==='sabotage' && s.assignment.x===-19 && s.assignment.z===-426 &&
+                   g.mission.target().text.includes('Westgeschütz')""")
     game("g.start(10,0);g.input.action('Enter');g.s.step=1;g.draw()")
     layout(foot + ["KeyQ"])
     touch("KeyQ")

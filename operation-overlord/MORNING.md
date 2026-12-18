@@ -1,5 +1,7 @@
 # The Longest Morning · Prüfung vom 18. Dezember 2026
 
+Dieser Bericht hält den Stand `54852d8` nach der Überarbeitung der ersten fünf Kapitel fest. Für die anschliessende Arbeit an den Kapiteln 6 bis 12 gilt der [Prüfbericht zum Hinterland](INLAND.md).
+
 Grundlage ist `werislav1996/spasswebsite`, `main` bei `5de3bbc`. Alle Vergleiche beziehen sich auf dieses Spiel. Die Kapitelzählung beginnt in der Oberfläche bei 1, im Programm bei 0.
 
 ## Was sich an der Rampe verändert hat

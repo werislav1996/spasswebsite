@@ -169,7 +169,7 @@ async function routeChoices(g) {
   const { journal } = await import('/operation-overlord/dossier.js');
   const check = (ok, reason) => { if (!ok) throw Error(reason); };
   g.frozen = true;
-  for (const [ch, step] of [[3, 4], [10, 1]]) for (const other of [false, true]) {
+  for (const [ch, step] of [[3, 4], [5, 3], [10, 1]]) for (const other of [false, true]) {
     g.start(ch, 0);
     if (g.s.movie) g.input.action('Enter');
     let s = g.s;
@@ -208,6 +208,11 @@ async function routeChoices(g) {
     if (id === 'radio') {
       check(s.guns.nest.reserve === startBelt + (other ? 0 : 100), 'belt');
       if (other) check(s.actors.some(a => a.side === 'axis' && a.alert && a.hp), 'unsecured radio');
+    } else if (id === 'battery') {
+      const guns = s.vehicles.filter(v=>v.kind==='battery');
+      check(guns.filter(v=>v.disabled).length===1 && guns.find(v=>v.disabled).x===goal.x,
+        'wrong battery disabled');
+      check(s.flags.batteryGuard && s.step===4,'no counterattack');
     } else {
       check(s.flags.dark && !!s.flags.alarm === other, 'searchlight');
       if (other) check(s.actors.some(a => a.group === 'patrol' && a.alert), 'patrol');
@@ -229,7 +234,7 @@ async function routeChoices(g) {
   s.p.hp = 26;
   g.mission.tick(.02);
   check(s.p.hp === 26,'bandage reused');
-  return '4 route outcomes, 2 supply pickups, stale interactions, saves and rewards passed';
+  return '6 route outcomes, 2 supply pickups, stale interactions, saves and rewards passed';
 }
 
 async function campaignCheckpoints(g, detours = false) {
@@ -249,10 +254,17 @@ async function campaignCheckpoints(g, detours = false) {
     const stats = await driveCampaign(g, (row) => log.push(row), detours);
     if (g.s.journal.join() !== order.join() || [...new Set([0, ...log.map(row => row[0])])].join() !== order.join())
       throw Error('wrong chapter order ' + g.s.journal);
-    for (const id of ['radio', 'light'])
+    for (const id of ['radio', 'battery', 'light'])
       if (g.s.choices[id] !== (detours ? 'other' : 'main')) throw Error('wrong choice ' + id);
+    const field = ['generatorBy','liftBy','sabotageBy','convoySaved','convoyDelivered','lindeFreed',
+      'phoneBy','spottedBridge','marketGuard','bridgeOperator','evacSafe','signalStop','relaySent',
+      'barnBy','tankStop','breachBy','lastGuard'];
+    for (const id of field) if (!g.s.flags[id]) throw Error('missing field outcome ' + id);
+    if (g.s.vehicles.filter(v=>v.kind==='battery' && v.disabled).length!==2)
+      throw Error('battery still firing');
     route = {
       stats,
+      inland:Object.fromEntries(field.map(id=>[id,g.s.flags[id]])),
       time: g.s.t,
       visited: new Set(log.map((v) => v[0] + '.' + v[1])).size,
       finished: g.s.finished,
@@ -262,7 +274,8 @@ async function campaignCheckpoints(g, detours = false) {
       family: g.s.rescued.family,
       railway: g.s.rescued.waggon,
       mission: g.s.flags.nightDone,
-      power: g.s.flags.power === 'aid',
+      power: g.s.flags.power === (detours ? 'guns' : 'aid'),
+      alarm: !!g.s.flags.alarm,
       journal: g.s.journal.length,
       choices: g.s.choices,
     };

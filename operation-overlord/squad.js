@@ -200,6 +200,7 @@ export function squad(g) {
           : point(cycle === 1 ? -8 : -4, cycle === 1 ? -2365 : -2363);
       return point(s.p.x + Math.sin(idx * 7) * 5, s.p.z - 2);
     }
+    if (s.assignment?.id === a.id) return s.assignment;
     if (s.beach?.chores[a.id]) return s.beach.chores[a.id];
     if (a.id === 'evans') {
       const mate = s.actors.find((b) => b.core && b !== a && b.down > s.t && dist(a, b) < 17);
@@ -208,7 +209,7 @@ export function squad(g) {
     if (ted && s.drag) return s.drag;
     if (ted && s.p.hp < 27 && !s.mount && s.t >= (s.savedUntil || 0) && s.ch > 1) return s.p;
     if (a.side === 'axis') {
-      if (a.group === 'casemate') return;
+      if (a.group === 'casemate' || a.riverPost) return;
       if (a.group === 'shore') {
         if (a.assault && dist(a, a.assault) > 3) return a.assault;
         if (a.reload > s.t || a.pinnedUntil > s.t || a.shock > s.t) return cover(a, a.home);
@@ -267,8 +268,12 @@ export function squad(g) {
     }
     if (a.id === 'baker' && s.ch === 10 && s.step === 3) return point(-9, -1549);
     if (s.ch === 3 && s.step < 3) return point(4 + (idx % 3 - 1) * .75, goal.z + (ted ? .2 : idx % 4));
-    if (a.id === 'mason' && s.ch === 5 && s.step === 2) return point(-6.8,-406);
-    if (a.id === 'cole' && s.ch === 7 && s.step === 1) return point(16, -940);
+    if (s.ch === 5 && s.step === 4 && s.choices?.battery === 'other')
+      return point(-19 + (idx % 3 - 1) * 3, -423 + idx);
+    if (s.ch === 7 && s.step === 4) {
+      if (a.id === 'owen') return point(10,-984);
+      if (ted) return point(-7,-993);
+    }
     if (s.ch === 3 && s.step >= 4 && ted) return point(2, -216);
     if (s.ch === 4 && s.step === 0) {
       if (a.id === 'owen') {
@@ -304,6 +309,10 @@ export function squad(g) {
     return dest;
   }
   function choose(a, s) {
+    if (s.ch === 10 && !s.flags.alarm) {
+      a.target = null;
+      return;
+    }
     if (s.ch <= 2 && (a.group === 'shore' || a.group === 'casemate' || a.side === 'us')) {
       const hostile = a.side === 'axis', origin = a.station ? stationFrame(a).pivot : eye(a);
       const range = Math.min(weapons[a.gun].range, hostile ? 151 : 140);
@@ -327,17 +336,7 @@ export function squad(g) {
       a.target = target;
       return;
     }
-    let choice,
-      score =
-        a.group === 'patrol' && s.ch === 10 && !s.flags.alarm
-          ? s.p.stance
-            ? 10
-            : 21
-          : a.side === 'axis'
-            ? 85
-            : s.ch === 10 && !s.flags.alarm
-              ? 15
-              : 94;
+    let choice, score = a.side === 'axis' ? 85 : 94;
     const from = eye(a);
     const pool = a.side === 'axis' ? [s.p, ...s.actors.filter((b) => b.side === 'us')] : s.actors;
     for (const b of pool) {
@@ -663,7 +662,7 @@ export function squad(g) {
         a.pose = 'wave';
         g.audio.sample('door');
       }
-      const job = s.beach?.chores[a.id];
+      const job = s.assignment?.id === a.id ? s.assignment : s.beach?.chores[a.id];
       if (job && dist(a,job) < 1.85 && !a.down) {
         a.pose = job.pose;
         a.target = null;

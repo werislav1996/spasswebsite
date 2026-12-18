@@ -1,5 +1,6 @@
 import { clamp, dist, ground, mounts, person, pt } from './campaign.js';
 import { enemy } from './squad.js';
+import { eye } from './weapons.js';
 
 // A stage owns its attackers. Dispatch times are relative to the last hand-off.
 // The old 42 / 88 / 135 / 177 s boundaries now only bound stragglers, never the whole encounter.
@@ -153,13 +154,19 @@ export function defenceTask(s) {
       : s.phase === 3
         ? 'support'
         : '';
-  if (key && !s[key]) return { ...gates[key], key };
+  if (key && !s[key]) {
+    if (d.river && !d.legacy && s.mount === 'bridge' && s.elapsed - d.since < 10) return;
+    return { ...gates[key], key };
+  }
 }
 
 export function defenceStatus(s) {
   const d = s.front,
     list = d.river ? bridge : d.legacy ? originalNest : nest;
   if (!d.started) return ['Owen bereitet die Gurte vor', 0];
+  if (d.river && d.held) return ['MG am Nordufer · halte den Schützen unten', .65];
+  if (d.river && s.phase===2 && !s.bridgeCall && !d.legacy)
+    return ['Cole ruft den Wagen · decke das Nordufer', .52];
   const [name, , groups] = list[s.phase];
   const live = s.actors.filter((a) => alive(a, d.river)).length;
   const status =
@@ -192,9 +199,10 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
     s[key] = true;
     if (automatic) d.fallback.push(key);
     if (key === 'bridgeCall') {
+      s.flags.bridgeOperator = automatic ? d.operator || 'reserve' : 'martin';
       dispatch(s);
       g.say(
-        automatic ? 'Cole|Ich habe den Fahrer. Der Wagen rollt!' : 'Owen|Da ist er! Ich halte die Spur frei.'
+        automatic ? (d.operator === 'owen' ? 'Owen' : d.operator === 'ted' ? 'Ted' : 'Cole') + '|Ich habe den Fahrer. Der Wagen rollt!' : 'Owen|Da ist er! Ich halte die Spur frei.'
       );
     } else if (key === 'radio') {
       g.say(
@@ -257,7 +265,13 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
         g.say('Ted|Die rechte Mauer fällt. Auf die Fenster ausweichen!');
       } else if (s.phase === 2) {
         s.flags.phone = true;
-        g.say('Cole|Martin, gib dem Wagen das Signal am Telefon!');
+        if (!d.legacy) {
+          const first=s.serial;
+          const mg=enemy(s,-7,-1088,2,'river','mg34');
+          mg.riverPost=true;
+          g.ai.place(first);
+          g.say('Cole|Ich rufe den Fahrer. Links am Nordufer steht ein MG!');
+        } else g.say('Cole|Martin, gib dem Wagen das Signal am Telefon!');
       } else {
         s.flags.roof = s.broken.roof = true;
         g.combat.blast(pt(-12, -1045, 6), 6, 0);
@@ -334,10 +348,37 @@ export function defenceController(g, { vehicle, save, next, mount, transition, w
   }
   function crossing(s, dt) {
     const d = s.front;
+    if (!s.bridgeCall && !d.legacy) {
+      // A player on foot can still take the call. The gunner can stay at
+      // the Browning while the first available operator connects the line.
+      const op = ['cole','ted','owen'].map(id=>s.actors.find(a=>a.id===id))
+        .find(a=>a && a.hp>0 && a.down<=s.t && a.stun<=s.t && dist(a,gates.bridgeCall)<3.5);
+      if (op) {
+        d.operator=op.id;
+        d.callWork=(d.callWork || 0)+dt;
+        op.pose='radio';
+        if (d.callWork>=3.4) assist('bridgeCall',true);
+      }
+    }
     if (!s.bridgeCall) return false;
     if (d.safe) return true;
     dispatch(s);
     const v = veh('evac');
+    const gunner = s.actors.find(a=>a.riverPost && alive(a,true));
+    const held = gunner && v.z>=-1091 && v.z<-1077 && !(gunner.pinnedUntil>s.t) &&
+      gunner.stun<=s.t && gunner.reload<=s.t &&
+      g.world.sight(eye(gunner),{x:v.x,y:v.y+1.5,z:v.z},v.id);
+    if (held) {
+      if (!d.held) g.say('Owen|Der Fahrer bremst! Feuert auf das MG links vom Brückenkopf!');
+      d.held=true;
+      v.speed=0;
+      s.flags.evacPinned=true;
+      return false;
+    }
+    if (d.held) {
+      v.speed=6;
+      d.held=false;
+    }
     if (v.z < -1063) v.x = Math.max(-1.85, v.x - dt * 1.4);
     if (s.elapsed - d.callAt > 16 && v.z < evacuationExit) {
       // A damaged or stalled legacy truck gets a tow. Keep the crossing visible.

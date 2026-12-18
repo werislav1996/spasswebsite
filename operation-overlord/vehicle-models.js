@@ -714,6 +714,30 @@ function truck(g) {
     for (let i = 0; i < 4; i++) m.box(i % 2 ? trim : c, 0, 1.02 - i * 0.196, 2.998, 2.262, 0.185, 0.075);
   });
   m.finish(g, 55);
+
+  // Recognition panels are rigid with the cab and share the template buffers.
+  // Keep the marks in the coarse mesh. A gunner must be able to distinguish
+  // the escort from a pursuer even at the far end of the road.
+  const supply = new Batch(), pursuit = new Batch();
+  supply.box(olive, 0, 1.202, -2.964, .818, .681, .028);
+  star(supply, [0, 1.203, -2.981], .331, [-1, 0, 0], [0, -1, 0]);
+  supply.box(chalk, 0, 2.28, -1.753, 2.116, .119, .026);
+  pursuit.box(steel, 0, 2.28, -1.752, 2.116, .134, .029);
+  pursuit.box(iron, 0, 2.453, -.825, .211, .172, .579);
+  pursuit.bar(black, [0, 2.464, -1.1], [0, 2.464, -1.606], .044);
+  for (const side of sides) {
+    const z = 1.28;
+    supply.box(olive, side * 1.164, 2.095, z, .025, .758, 1.148);
+    star(supply, [side * 1.18, 2.096, z], .352, [0, 0, -side], [0, -1, 0]);
+    supply.box(chalk, side * .745, .697, -3.026, .328, .18, .026);
+    pursuit.box(steel, side * .745, .697, -3.026, .328, .18, .026);
+  }
+  for (const [color, inset, depth] of [[chalk, .224, -2.966], [black, .126, -2.985]]) {
+    pursuit.box(color, 0, 1.2, depth, .719, inset, .016);
+    pursuit.box(color, 0, 1.2, depth, inset, .63, .016);
+  }
+  supply.finish(node(g, 'supply-mark'));
+  pursuit.finish(node(g, 'pursuit-mark'));
 }
 
 // Trapezoidal shoes, return rollers and bogies are modelled separately from
@@ -1267,6 +1291,14 @@ export function vehicleModel(kind) {
     for (const panel of panels) panel.material = material;
   };
   g.damage(0);
+  if (kind === 'truck') {
+    const ally = g.getObjectByName('supply-mark'), foe = g.getObjectByName('pursuit-mark');
+    g.identify = vehicle => {
+      ally.visible = !!vehicle.supply || vehicle.id === 'convoy';
+      foe.visible = !!vehicle.chaser || vehicle.id === 'pursuer';
+    };
+    ally.visible = foe.visible = false;
+  }
   if (kind === 'boat') {
     const locks = sides.map(s => g.getObjectByName('latch' + s));
     g.release = fraction => {

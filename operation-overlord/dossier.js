@@ -29,37 +29,37 @@ export const files = [
   ],
   [
     'Küstenbatterie',
-    'Geh durch das Nebentor. Lege beide Geschütze still und schütze die Strasse aus der Luft.',
+    'Decke Cole und Mason. Wähle das erste Geschütz, der Trupp übernimmt das andere. Halte die Flieger von den drei Lastwagen fern.',
     'Vor jedem Schuss zitterte der Zeiger über der Tür. Ich wollte den Augenblick hören, in dem er damit aufhört.',
   ],
   [
     'Strasse nach Sainte-Luce',
-    'Am Heck hast du freie Sicht nach hinten. Schütze den zweiten Wagen bis zum Ortsschild.',
+    'Dreh die Browning nach hinten. Stoppe die Verfolger, bevor der Begleitwagen brennt. Achte in den Kurven auf die Hecken.',
     'Mason pfeift in jeder Linkskurve. Rechts hält er die Luft an. Ich fürchte, jetzt kenne ich das ganze Lied.',
   ],
   [
     'Kirchplatz',
-    'Suche Linde hinter der Backstube. Gib vom Turm Entwarnung und begleite die Familie in den Pfarrhof.',
+    'Befreie Linde und decke den Funker. Schau vom Kirchturm nach Norden zur Brücke. Warte an der Gasse auf die Familie.',
     'In der Backstube stand noch ein Blech auf dem Tisch. Die kleinen Fingerabdrücke im Mehl führen zur Kellertür.',
   ],
   [
     'Südlicher Brückenkopf',
-    'Halte beide Ufer im Blick. Gib den Wagen am Feldtelefon frei und decke die Nachhut vor dem Übergang.',
+    'Cole ruft den Wagen, wenn du am Browning bleibst. Unterdrücke das MG links am Nordufer, damit der Fahrer weiterkommt.',
     'Ich habe die Entfernung bis zum anderen Ufer abgeschritten. Cole hat mich gefragt, ob das Zählen hilft. Ich glaube schon.',
   ],
   [
     'Das Landgut',
-    'Gib den Shermans eine Zufahrt. Melde die Stellung des Panzers und führe den Trupp durch den Garten.',
+    'Schütze die Zufahrt der Shermans. Halte den feindlichen Turm im Visier oder setze ihn mit einer Rakete ausser Gefecht.',
     'Im Obstfeld liegt schon Licht auf den oberen Ästen. Ted hat mir einen Platz auf der niedrigen Mauer freigehalten.',
   ],
   [
     'Güterbahnhof',
-    'Meide den Lichtkegel, stelle das Signal auf Halt und durchsuche den verschlossenen Wagen.',
+    'Meide die Wachen und den Lichtkegel. Der Westmast lässt sich lautlos abschalten. Decke den Trupp am Waggon und stoppe den Zug.',
     'Von der Brücke aus wirkten die Schienen silbern. Jetzt höre ich sie nur noch. Der Zug ist näher, als wir dachten.',
   ],
   [
     'Mühle und Deich',
-    'Schliesse die Notleitung an. Am Verteiler reicht der Strom für einen der beiden Wagen. Halte das Relais bis zur Antwort.',
+    'Sichere die Reparatur. Wähle am Verteiler Sanitäter oder Munition. Dränge Angreifer vom Mast, damit alle fünf Funksprüche durchkommen.',
     'Das Papier wellt sich unter meiner Hand. Zwischen zwei Donnerschlägen kann ich im Hörer das Klicken vom anderen Ende der Leitung hören.',
   ],
 ];
@@ -87,8 +87,23 @@ export function journal(s) {
       if (i === 2 && s.rescued.baker)
         entry += ' Baker läuft wieder. Der eine Stiefel hat jetzt zwei Schnürsenkel.';
       if (i === 4 && s.delivery) entry += ' Drei Kerben sind von uns.';
+      if (i === 5 && s.choices?.battery)
+        entry += s.choices.battery === 'other' ? ' Ich nahm das Ostgeschütz. Vom anderen Ende der Batterie hörte ich unsere Pioniere.'
+          : ' Am Westgeschütz klebte noch Öl an meinen Händen, als die Flieger kamen.';
+      if (i === 5 && s.flags.convoySaved)
+        entry += s.flags.convoySaved === 1 ? ' Von den drei Lastwagen kam einer durch.' :
+          s.flags.convoySaved === 2 ? ' Zwei der drei Lastwagen kamen durch.' : ' Alle drei Lastwagen kamen durch.';
+      if (i === 6 && s.flags.convoyDelivered)
+        entry += ' Vor dem Ortsschild war der zweite Wagen immer noch hinter uns.';
+      if (i === 7 && s.flags.spottedBridge)
+        entry += ' Vom Glockenturm aus konnte ich die Pfeiler der Brücke zählen.';
+      if (i === 9 && s.flags.tankStop)
+        entry += s.flags.tankStop === 'direct' ? ' Die Rakete traf, noch bevor Cole die Koordinaten durchgeben konnte.'
+          : ' Für die Shermans war der rote Leuchtpunkt deutlich genug.';
       if (i === 7 && s.rescued.family)
         entry += ' Im Pfarrhof hat uns das kleine Mädchen die Tür aufgehalten.';
+      if (i === 8 && s.flags.evacPinned)
+        entry += ' Auf der Brücke hat der Fahrer gebremst. Das MG kam vom linken Ufer.';
       if (i === 8 && (s.flags.evacSafe || (s.bridgeCall && s.ch !== 8)))
         entry += ' Erst als der Motor hinter uns verstummte, habe ich aufgehört zu zählen.';
       if (i === 10 && s.rescued.waggon) entry += ' Das Klopfen hat aufgehört. Jetzt höre ich Stimmen.';

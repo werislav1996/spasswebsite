@@ -9,7 +9,7 @@ const exchanges = {
   3.1: [[4, 'Owen|Am Strand war mir der Graben lieber. Jetzt vermisse ich den Himmel.']],
   3.3: [[4, 'Cole|Der Bleistiftstrich führt zum Kirchturm. Da sitzt unser Trupp.']],
   4.2: [[7, 'Owen|Das war mein letzter trockener Gurt. Heb ihn mir auf.']],
-  5.2: [[4, 'Cole|Der Aufzug steht. Hörst du das? Zum ersten Mal höre ich das Meer.']],
+  5.2: [[4, 'Cole|Die Sicherung ist raus. Mason, du bist dran.']],
   5.5: [[5, 'Owen|Unsere Wagen sind auf der Strasse. Halt den Himmel frei!']],
   6.1: [[12, 'Cole|Zweiter Wagen an Martin. Wir folgen eurer Staubwolke.']],
   '7.0': [[5, 'Cole|Wieder diese fünf Töne. Sie kommen aus der Backstube!']],

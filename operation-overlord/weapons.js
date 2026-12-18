@@ -127,6 +127,7 @@ export function combat(g) {
   }
   function blast(pos, r = 6, power = 115, team = 'us', source = 'martin') {
     const s = g.s;
+    if (s.ch === 10 && team === 'us' && power > 0) s.flags.alarm = true;
     g.fx.burst(pos, 'blast', 19);
     if (pos.z < -6 && Math.abs(pos.y - ground(pos.x, pos.z)) < 0.5) g.fx.crater(pt(pos.x, pos.z));
     g.audio.boom(pos);
@@ -265,7 +266,7 @@ export function combat(g) {
       }
     if (!melee) {
       for (const e of s.actors) {
-        if (!e.station || e.hp <= 0 || e.disabled) continue;
+        if ((!e.station && !e.riverPost) || e.hp <= 0 || e.disabled) continue;
         const aim = eye(e), dx = aim.x - a.x, dy = aim.y - a.y, dz = aim.z - a.z;
         const t = dx * direction.x + dy * direction.y + dz * direction.z;
         if (t <= 0 || t > hit.distance + 1 || dx * dx + dy * dy + dz * dz - t * t > 2.4 ** 2) continue;

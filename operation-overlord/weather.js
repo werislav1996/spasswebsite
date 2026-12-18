@@ -1,4 +1,5 @@
 import { clamp, dist, ground, seeded } from './campaign.js';
+import { projector, beamX } from './night.js';
 const T = window.THREE;
 export function weather(scene, sun, front, g) {
   const sky = scene.children.find((m) => m.isHemisphereLight);
@@ -23,11 +24,12 @@ export function weather(scene, sun, front, g) {
   scene.add(rain);
   const drops = Array.from({ length: 950 }, () => [rand() * 36, rand() * 20, rand() * 36]);
   const glow = new T.PointLight(0xff8c36, 0, 26, 1.5);
-  const lamp = new T.SpotLight(0xffefae, 0, 68, 0.19, 0.5, 1.3);
-  lamp.position.set(-28, 15, -1454);
+  const lamp = new T.SpotLight(0xffefae, 0, 68, projector.angle, .11, 1.3);
+  lamp.position.copy(projector);
+  const beamDirection = new T.Vector3();
   scene.add(lamp, lamp.target, glow);
   const beam = new T.Mesh(
-    new T.ConeGeometry(5, 1, 24, 1, true).translate(0, -0.5, 0),
+    new T.ConeGeometry(Math.tan(projector.angle), 1, 24, 1, true).translate(0, -0.5, 0),
     new T.MeshBasicMaterial({
       color: 0xf5e5ac,
       opacity: 0.105,
@@ -106,17 +108,31 @@ export function weather(scene, sun, front, g) {
     lamp.intensity = dark && !s.flags.dark ? 1750 : 0;
     beam.visible = !!lamp.intensity;
     if (beam.visible) {
-      lamp.target.position.set(-28 + Math.sin(t * 0.55) * 19, 6, -1426);
-      const delta = lamp.target.position.clone().sub(lamp.position);
-      beam.scale.y = delta.length();
-      beam.quaternion.setFromUnitVectors(down, delta.normalize());
+      lamp.target.position.set(beamX(t), 6, -1426);
+      beamDirection.subVectors(lamp.target.position, lamp.position);
+      beam.scale.setScalar(beamDirection.length());
+      beam.quaternion.setFromUnitVectors(down, beamDirection.normalize());
+      beam.material.opacity = s.flags.alarm ? .16 : .105;
     }
     let nearest = 26;
     glow.intensity = 0;
+    glow.color.setHex(0xff8c36);
+    if (dark && s.flags.alarm && !s.flags.locatorOff) {
+      // Reuse the local fire light for the nearest alarm beacon.
+      for (const [x,z] of [[-28,-1454], [24,-1602], [-26,-1752]]) {
+        const d = Math.hypot(cam.position.x-x, cam.position.z-z);
+        if (d >= nearest) continue;
+        nearest = d;
+        glow.color.setHex(0xff3517);
+        glow.position.set(x,11,z);
+        glow.intensity = g.opts.calm ? 92 : 96 + 84*Math.sin(4*t);
+      }
+    }
     for (const v of [...g.world.fires, ...s.vehicles.filter((v) => v.destroyed && !v.air)]) {
       const d = dist(cam.position, v);
       if (d < nearest) {
         nearest = d;
+        glow.color.setHex(0xff8c36);
         glow.position.set(v.x, v.y + 1.9, v.z);
         glow.intensity = 62 + 11 * Math.sin(t * 17) + 8 * Math.sin(t * 27);
       }

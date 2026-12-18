@@ -1,4 +1,5 @@
 import { situationChart } from './map.js';
+import { landmarks } from './landmarks.js';
 import { fieldMaterial } from './field-materials.js';
 import { coastalPosts, craters } from './coast.js';
 import { ground as h, road, seeded, clamp, pt } from './campaign.js';
@@ -28,6 +29,7 @@ export function world(scene) {
     fabric.setXYZ(i, flatten(x), flatten(y) * (1 - 0.48 * x * x), flatten(z));
   }
   sack.computeVertexNormals();
+  const lenses = new T.MeshBasicMaterial();
   const green = new T.MeshLambertMaterial({ flatShading: true });
   const time = { value: 0 };
   green.onBeforeCompile = (shader) => {
@@ -55,7 +57,7 @@ export function world(scene) {
   }
   let section, rand;
   function start(min, max) {
-    section = { min, max, groups: new Map(), signs: [] };
+    section = { min, max, groups: new Map(), rigs: new Map(), signs: [], floors: [] };
     sections.push(section);
     rand = seeded(666 - min);
   }
@@ -72,6 +74,13 @@ export function world(scene) {
   }
   function sign(text, x, z, y = 2, w = 4, rot = 0) {
     section.signs.push({ text, x, z, y: h(x, z) + y, w, rot });
+  }
+  const places = landmarks(item, sign, (id,x,y,z,update) => section.rigs.set(id,{x,y,z,update}));
+  function floorSlab(x,z,w,d,color) {
+    // Put the surface a few millimetres above the terrain to avoid z fighting.
+    // The player's height and the collision ground remain unchanged.
+    section.floors.push({x,z,w,d});
+    cube(color,x,h(x,z)-.03,z,w,.066,d);
   }
   function crate(x, z, id = '', radio = false) {
     const y = h(x, z);
@@ -299,6 +308,7 @@ export function world(scene) {
   }
   function house(x, z, w = 10, d = 9, label = '', color = 0xc6b79c, id = '', loft = false) {
     roofs.push({ x, z, w, d, id });
+    if (z < -335 && z > -2320) floorSlab(x,z,w,d,wood);
     const y = h(x, z);
     for (let s of [-1, 1]) {
       const flank = 'facade' + x + '_' + z + '_' + s;
@@ -416,7 +426,9 @@ export function world(scene) {
       cube(wood, x, y + 0.87, z - 0.4, 3.28, 0.14, 0.89);
     }
     for (let k = 0; k < 6; k++) cube(wood, x, y + 5.32, z + ((k - 2.5) * d) / 6, w, 0.2, 0.22);
-    if (label) sign(label, x, z + d / 2 + 0.29, 3.46, Math.min(6.8, w * 0.65));
+    // Keep the nameboards clear of the waterwheel and the pump risers.
+    if (z === -1860 || z === -1961) sign(label, x + 1.58, z + d / 2 + 0.29, 3.12, 4.62);
+    else if (label) sign(label, x, z + d / 2 + 0.29, 3.46, Math.min(6.8, w * 0.65));
     if (loft) {
       stairs(x - w / 2 + 1.6, z + 0.5, 2.35, d - 4, 2.93);
       phys.steps.push({ x, z: z - d / 2 + 1.23, w: w - 0.6, d: 2.52, rise: 0, y: 2.93 });
@@ -722,15 +734,17 @@ export function world(scene) {
   fires.push(pt(-23, -274), pt(32, -262), pt(-31, -1117));
   start(-488, -335);
   field(-488, -335);
+  places.battery();
+  for (const [x,z,w,d] of [[-28,-386,14,13],[-6,-396,4.5,18],[-6,-409,12,9],[27,-390,17,16]])
+    floorSlab(x,z,w,d,0x676c62);
   for (let x = -59; x < 60; x += 4) {
     if (x > -32 && x < -20) continue;
     cube(0x727566, x, 7.63, -364.43, 0.42, 3.76, 0.54);
     cube(0x686961, x, 9.44, -365, 4.02, 0.31, 1.45);
     for (let i = 0; i < 3; i++) cube(0x757467, x + 1.53, 6.71 + i * 0.96, -364.546, 3, 0.039, 0.038);
   }
-  for (const x of [-31, -23]) cube(iron, x, 7.9, -364.2, 0.36, 3.8, 0.49);
-  for (let i = 0; i < 16; i++)
-    cube(0x645137, -30.6 + i * 0.5, 7.74, -364.45, 0.42, 3.39, 0.17, 0, 0, 0, 'gate');
+  for (let i = 0; i < 20; i++)
+    cube(0x645137, -30.75 + i * 0.5, 7.74, -364.45, 0.42, 3.39, 0.17, 0, 0, 0, 'gate');
   sign('BATTERIE   3', -16, -364.12, 2.45, 5);
   for (const x of [-39, 15, 37]) {
     cube(stone, x, 10, -384, 3, 8, 3);
@@ -775,6 +789,7 @@ export function world(scene) {
     const max = -488 - i * 102;
     start(max - 102, max);
     field(max - 102, max);
+    places.lane(i);
     for (let j = 0; j < 6; j++) {
       const z = max - 9 - j * 16,
         x = road(z);
@@ -793,6 +808,7 @@ export function world(scene) {
   }
   start(-1030, -896);
   field(-1030, -896);
+  places.village();
   for (let j = 0; j < 102; j++)
     for (let i = 0; i < 12; i++) {
       const x = -5.5 + i + (j % 2) * 0.44,
@@ -887,6 +903,7 @@ export function world(scene) {
   }
   start(-1120, -1030);
   field(-1120, -1030);
+  places.bridge();
   house(-12, -1045, 12, 14, '', 0xb7a98c, 'roof', true);
   house(16, -1041, 12, 12, 'MOULIN', 0xb19778);
   for (let j = 0; j < 22; j++) {
@@ -912,6 +929,7 @@ export function world(scene) {
   }
   start(-1320, -1120);
   field(-1320, -1120);
+  places.estate();
   for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) tree(-38 + i * 6, -1148 - j * 9, 0.82);
   house(20, -1162, 16, 15, '', 0x92533b);
   house(-33, -1204, 15, 16, '', 0x89533c);
@@ -934,6 +952,7 @@ export function world(scene) {
       lo = hi - 200;
     start(lo, hi);
     field(lo, hi);
+    places.night(j);
     for (let i = 0; i < 12; i++) {
       const z = hi - i * 16 - 5;
       for (const s of [-1, 1]) {
@@ -1000,6 +1019,7 @@ export function world(scene) {
     if (j === 1) {
       for (let i = 0; i < 5; i++) {
         const z = -1535 - i * 15;
+        places.rollingStock(i,z);
         block(-12, z, 3.2, 2.9, 12, 0x744832, 0.7, 'wagon' + i, 16, 'wood');
         cube(iron, -12, 9.68, z, 3.44, 0.23, 12.2, 0, 0, 0, 'wagon' + i);
         for (const side of [-1, 1])
@@ -1020,23 +1040,35 @@ export function world(scene) {
     for (let k = 0; k < 3; k++) sign([15, 30, 50][k] + ' M', 13 * s, -2360 - [15, 30, 50][k], 1, 2);
   }
   sign('STAND DE TIR', 0, -2441, 3.6, 8);
+  // Remove grass inside occupied buildings once, before uploading instances.
+  for (const s of sections) {
+    if (!s.floors.length) continue;
+    for (const batch of s.groups.values()) {
+      if (batch.kind !== 7) continue;
+      batch.parts = batch.parts.filter(([,x,,z]) => !s.floors.some(f =>
+        Math.abs(x-f.x)<f.w/2 && Math.abs(z-f.z)<f.d/2));
+    }
+  }
   function load(s) {
     const root = (s.root = new T.Group());
     scene.add(root);
     s.changes = [];
+    s.animations = [];
     root.add(surface(s.min, s.max, phys.solids));
     const dummy = new T.Object3D();
     for (const { kind, id, material, parts } of s.groups.values()) {
+      const pivot = s.rigs.get(id);
       const mesh = new T.InstancedMesh(
-        material === 'jute' ? sack : geometries[kind === 6 ? 1 : kind === 7 ? 3 : kind],
-        kind > 5 ? green : fieldMaterial(material),
+        material === 'jute' ? sack : geometries[kind === 6 ? 1 : kind === 7 ? 3 : kind === 8 ? 2 : kind],
+        kind === 8 ? lenses : kind > 5 ? green : fieldMaterial(material),
         parts.length
       );
-      mesh.castShadow = kind !== 7;
+      mesh.castShadow = kind !== 7 && kind !== 8;
       mesh.receiveShadow = true;
       for (let i = 0; i < parts.length; i++) {
         const [c, x, y, z, w, a, d, rz, rx, ry] = parts[i];
-        dummy.position.set(x, y, z);
+        if (pivot) dummy.position.set(x-pivot.x,y-pivot.y,z-pivot.z);
+        else dummy.position.set(x, y, z);
         dummy.rotation.set(rx, ry, rz);
         dummy.scale.set(w, a, d);
         dummy.updateMatrix();
@@ -1044,7 +1076,14 @@ export function world(scene) {
         mesh.setColorAt(i, new T.Color(c));
       }
       root.add(mesh);
-      if (id) s.changes.push([id, mesh]);
+      if (pivot) {
+        mesh.position.set(pivot.x,pivot.y,pivot.z);
+        mesh.name = id;
+        s.animations.push([mesh,pivot.update]);
+      } else if (id) {
+        mesh.name = id;
+        s.changes.push([id, mesh]);
+      }
       if (kind === 7) mesh.userData.grass = parts.length;
     }
     for (const { text, x, y, z, w, rot, chart } of s.signs) {
@@ -1085,7 +1124,7 @@ export function world(scene) {
         m.material.dispose();
       }
     s.root = null;
-    s.changes = null;
+    s.changes = s.animations = null;
   }
   function update(camera, state, q) {
     sky(camera, state.t, state.lightLevel ?? 1);
@@ -1100,7 +1139,9 @@ export function world(scene) {
         continue;
       }
       s.root.visible = d < range;
+      if (!s.root.visible) continue;
       for (const [id, m] of s.changes) m.visible = !state.broken[id];
+      for (const [mesh, animate] of s.animations) animate(mesh,state);
       for (const m of s.root.children)
         if (m.userData.grass) m.count = Math.ceil(m.userData.grass * [0.13, 0.35, 0.67, 1][q]);
     }

@@ -81,6 +81,18 @@ function boot(s, newGame) {
   if (legacy) s = migrateStory(s);
   g.s = s;
   if (!newGame && !s.activity) {
+    // The pre-inland save format already persisted step and disabled weapons.
+    // Keep its crew, remaining enemies and vehicle positions. Derive only the
+    // state of newly animated props from objectives that have already ended.
+    if (s.ch === 5) {
+      if (s.step > 1) s.broken.generator = true;
+      if (s.step > 2) s.broken.lift = true;
+    }
+    if (s.ch === 7 && s.step > 0 && !s.flags.lindeFreed) {
+      const linde = s.actors.find(a=>a.id==='linde');
+      if (linde) Object.assign(linde, { static:false, advance:{x:7,z:-946}, think:0 });
+      s.flags.lindeFreed = true;
+    }
     const mode = active(s).mode;
     if (legacy && s.front && mode === 'mg') s.front.legacy = true;
     if (!s.front && (mode === 'mg' || mode === 'bridge')) beginDefence(s, mode === 'bridge', true);

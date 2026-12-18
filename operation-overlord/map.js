@@ -1,3 +1,4 @@
+import { beamX, projector } from './night.js';
 import { approaches, coastalPosts, craters } from './coast.js';
 import { dist, ground, road, clamp, mounts, active } from './campaign.js';
 // Local field sketch derived from the playable terrain and surviving cover.
@@ -46,7 +47,7 @@ export function fieldMap(canvas, g) {
     c.lineTo(X(u), height);
     c.stroke();
   }
-  for (let z = -1455; z < 300; z += 15) {
+  for (let z = -2475; z < 300; z += 15) {
     c.beginPath();
     c.moveTo(0, Y(z));
     c.lineTo(width, Y(z));
@@ -93,6 +94,24 @@ export function fieldMap(canvas, g) {
     c.fillRect(-w / 2, -d / 2, w, d);
     c.restore();
   }
+  if (s.ch === 10 && !s.flags.dark && s.step < 2) {
+    c.fillStyle = '#cf902840';
+    c.beginPath();
+    c.moveTo(X(projector.x),Y(projector.z));
+    c.lineTo(X(beamX(s.t)-5),Y(-1426));
+    c.lineTo(X(beamX(s.t)+5),Y(-1426));
+    c.closePath();
+    c.fill();
+  }
+  if (order.mode === 'relay') {
+    for (const [r,colour] of [[23,'#45653c'],[9,'#903e26']]) {
+      c.strokeStyle=colour;
+      c.lineWidth=2;
+      c.beginPath();
+      c.arc(X(order.x),Y(order.z),scale*r,0,Math.PI*2);
+      c.stroke();
+    }
+  }
   if (shore) for (const post of s.actors) {
     if (!post.station) continue;
     const open = post.hp > 0 && !post.disabled;
@@ -132,6 +151,16 @@ export function fieldMap(canvas, g) {
   }
   for (const a of s.actors) if (a.side === 'us' && a.hp > 0 && a !== ted) dot(a, '', '#3d624c', 4);
   for (const [key, m] of Object.entries(mounts)) if (key !== 'rear') dot(m, '', '#2b3132', 5);
+  if (s.ch===7 && order.mode==='escort')
+    for (const b of s.actors) if (b.side==='civil') dot(b,'','#93691d',7);
+  if (s.ch===9 && order.field==='spot') {
+    const tank=s.vehicles.find(v=>v.id==='estatePanzer');
+    if (tank) dot(tank,'PANZER','#83321e',7);
+  }
+  if (s.ch===8 && s.front?.river && s.bridgeCall && !s.flags.evacSafe) {
+    const wagon=s.vehicles.find(v=>v.id==='evac');
+    if (wagon) dot(wagon,'WAGEN','#245a44',7);
+  }
   dot(ted, 'TED', '#395b34');
   dot(p, 'MARTIN', '#29476c');
   if (other) dot(other, 'WAHL', '#65502a', 7);

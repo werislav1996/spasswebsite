@@ -20,6 +20,7 @@ import {
   clamp,
 } from './campaign.js';
 import { weapons, current } from './weapons.js';
+import { convoyStatus } from './convoy.js';
 import { defenceStatus } from './defence.js';
 import { inspectWeapon } from './renderer.js';
 const $ = (id) => document.getElementById(id),
@@ -450,21 +451,16 @@ export function hud(g) {
       [text, progress] = defenceStatus(s);
       if (s.mount && q.key) text = keyHint('KeyE') + 'Geschütz verlassen';
     }
-    if (mode === 'ride') {
-      text = 'Route de Sainte-Luce';
-      progress = s.drive / 408;
+    if (mode === 'ride' || mode === 'flak') [text, progress] = convoyStatus(s, mode, keyHint);
+    if (q.hint) text = q.hint;
+    if (s.assignment?.duration) progress = s.assignment.progress / s.assignment.duration;
+    if (s.assignment?.task && s.assignment.progress > 0 && s.assignment.id) {
+      const id=s.assignment.id;
+      text=id.charAt(0).toUpperCase()+id.slice(1)+' arbeitet · Deckung geben';
     }
-    if (mode === 'flak') {
-      text = s.aaStarted
-        ? 'Abgefangen   ' +
-          (s.stats.planes - s.firstPlane) +
-          ' / 3   ·   ' +
-          (t < 34 ? 'Jäger im Anflug' : 'Jagdschutz vor Ort')
-        : keyHint('KeyE') + 'Flak übernehmen';
-      progress = t / 96;
-    }
+    if (s.observation) progress = s.observation;
     if (mode === 'escort')
-      text = s.actors.some((a) => a.side === 'civil' && a.static)
+      text = s.escortThreat ? 'Familie in Deckung' : s.actors.some((a) => a.side === 'civil' && a.static)
         ? 'Warte auf die Familie · gehe zu ihr zurück'
         : 'Bleibe in der Nähe der Familie';
     if (mode === 'range')
@@ -481,11 +477,12 @@ export function hud(g) {
       text =
         dist(p, q) > 23
           ? 'Kehre zur Antenne zurück'
-          : 'Übertragung · ' + timeLabel(Math.max(0, relayDuration - t));
+          : s.relayStatus || 'Sichere die Antenne';
       progress = t / relayDuration;
     }
     if (s.ch === 10 && s.step < 2)
       text = s.flags.alarm ? 'Alarm ausgelöst' : 'Suchscheinwerfer meiden · hinlegen';
+    if (s.ch === 10 && !s.flags.alarm && s.watch > .05) text = 'Patrouille · geh in Deckung';
     if (choice && !wagon)
       text = [text, (g.touch ? 'Gabelung · ' : keyHint('KeyQ')) + choice].filter(Boolean).join(' · ');
     sub.textContent = text;

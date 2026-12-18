@@ -2,6 +2,16 @@
 
 **6. Juni 1944 – Omaha Beach** · Ein eigenständiges, fiktionalisiertes 3D-Spiel für die Spasswebsite. Martin und General Ted suchen den abgeschnittenen Trupp „Linde“. Ort, Einheit, Einsatzverlauf und Dialoge sind erfunden. Die historische Einordnung steht in [HISTORIE.md](HISTORIE.md).
 
+## Vom Westtor zum Landgut · Kapitel 6–12
+
+[Spielablauf, Testläufe und Bildraten](INLAND.md) · [24 Aufnahmen](previews/inland/)
+
+| Auf der Strasse nach Sainte-Luce | Nachts am Güterbahnhof |
+| --- | --- |
+| ![Verfolger hinter dem Nachschubwagen](previews/inland/06-heck.jpg) | ![Der Suchscheinwerfer streift den Bahndamm](previews/inland/15-bahndamm.jpg) |
+
+Zum direkten Einstieg unter **Missionsakten** die **Küstenbatterie** auswählen. Wähle im Einsatzbuch vorher einen freien Platz, wenn du eine laufende Kampagne behalten möchtest. Am Westtor kannst du den Riegel öffnen oder das Tor sprengen. Sichere dann den Raum für Cole. Am Generator siehst du an der Kontrolllampe und am Schwungrad, wann der Antrieb steht. Die Namensanzeige verrät, wer gerade arbeitet. Bei einem Ausfall kann ein Kamerad übernehmen.
+
 ## The Longest Morning · 18. Dezember 2026
 
 [Prüfbericht und Vorher-Nachher-Vergleich](MORNING.md) · [Aufnahmen und Bildserien](previews/morning/)
@@ -68,6 +78,7 @@ Die goldene Raute und **ZIEL** auf der Feldkarte zeigen den gewählten Weg. **WA
 | Einsatz | Erster Weg | Zweiter Weg |
 | --- | --- | --- |
 | Die Höhen von Omaha | Sichere den Funkposten. Owen bekommt einen zusätzlichen MG-Gurt für die Verteidigung. | Am westlichen Feldsender kannst du sofort Kontakt aufnehmen. Die verbleibende Besatzung ist gewarnt und du verzichtest auf den Gurt. |
+| Die Küstenbatterie | Nimm das westliche Geschütz. Der Trupp arbeitet unter Gegenfeuer am östlichen. | Sabotiere den östlichen Geschützstand und decke die Pioniere auf der Westseite. |
 | Im Schutz der Nacht | Schleiche am Lichtkegel vorbei zum Westmast. Dort kannst du den Strom leise abstellen. | Der Ostverteiler liegt ausserhalb des Lichtkegels. Ein Kurzschluss schaltet das Licht ab und alarmiert die Patrouillen. |
 
 Die gewählte Lösung bleibt im Kontrollpunkt und in Martins Tagebuch erhalten. Die spätere Entscheidung am Deich funktioniert weiterhin direkt mit E oder Q.
@@ -81,13 +92,13 @@ Die gewählte Lösung bleibt im Kontrollpunkt und in Martins Tagebuch erhalten. 
 | 3 · Durch das Feuer | Evans hilft, Cole funkt, Baker oder ein anderer Kamerad schneidet den Draht. Baker zu verbinden ist freiwillig. |
 | 4 · Die Höhen von Omaha | Hang, Laufgraben, Verbindungsgang, Karte und Funkposten. Wahl zwischen Räumung und Ersatzsender |
 | 5 · Haltet die Stellung! | Das MG 42 übernehmen, den Transporter aufhalten und an beiden Zugängen gegenhalten. Der Trupp versorgt das MG und ruft Unterstützung. |
-| 6 · Die Küstenbatterie | Nebentor, Generator, Munitionsaufzug, zwei Geschütze, Flugabwehr und Freigabe der Strasse |
-| 7 · Hinter den Linien | Auf den Jeep steigen, Browning M2 bedienen, den Verfolger abwehren, die Strassensperre durchbrechen und Sainte-Luce erreichen |
-| 8 · Das französische Dorf | Trupp Linde in der Bäckerei befreien, Leitung wiederherstellen, Kirchturm ersteigen, Familie begleiten, Offizier treffen |
-| 9 · Die Brücke | Den Brückenkopf in vier Phasen halten. Vom M1919, den Fenstern oder dem Dachboden aus den Evakuierungswagen und die Nachhut decken. Den Pionieren ans andere Ufer folgen. |
-| 10 · Im Schutz der Nacht | Lichtkegel umgehen, Mast abschalten, Bahnhof und Wagen untersuchen, Gefangene befreien, Funksender bergen und Abholung organisieren. Hinlegen schützt vor dem Suchscheinwerfer. Schüsse alarmieren Patrouillen. |
-| 11 · Unter Strom | Gewitter an der Mühle, Kabelrollen und Pumpenhaus, Stromverteilung, fünf Angriffe während der 135 Sekunden langen Funkübertragung und Rückfahrt. In einem Radius von 23 Metern um die Antenne bleiben. |
-| 12 · Der letzte Widerstand | Zufahrt der Shermans sichern, Scheune, Zielmeldung zum Panzer IV, Tor und Innenhof. Abschluss auf der Mauer mit der Feldration und Auswertung |
+| 6 · Die Küstenbatterie | Öffne oder sprenge das Tor, schütze die Arbeiten an Generator und Aufzug und teile die beiden Geschütze mit dem Trupp auf. Verteidige drei Lastwagen mit der Flak. |
+| 7 · Hinter den Linien | Schütze den Wagen auf 408 Metern Landstrasse. Halte mit dem M2 zwei Verfolger auf und achte auf die Schützen hinter den Hecken. |
+| 8 · Das französische Dorf | Befreie Linde, decke den Funker und suche vom Kirchturm aus die Brücke. Bleib bei der Familie und sichere die Gasse, wenn sie in Deckung geht. |
+| 9 · Die Brücke | Halte den Brückenkopf über vier Angriffe. Unterdrücke das MG am Nordufer, damit der Evakuierungswagen das Südufer erreicht. Folge den Pionieren. |
+| 10 · Im Schutz der Nacht | Beobachte Lichtkegel und Blickrichtung der Patrouillen. Decke den Trupp am Güterwagen, stelle das Signal auf Halt und sichere die Abholung. |
+| 11 · Unter Strom | Sichere die Arbeiten an Mühle und Leitung, entscheide über den Nachschub und verteidige die Antenne gegen fünf Angriffe. Feinde am Mast unterbrechen die Übertragung. |
+| 12 · Der letzte Widerstand | Sichere den Obstgarten und die Scheune. Markiere den Panzer für die Shermans oder triff ihn mit der Bazooka. Decke den Trupp am Hoftor und erobere den Innenhof. Danach folgen Feldration und Auswertung. |
 
 ### Verteidigung und Übergänge
 
@@ -95,9 +106,9 @@ Die fünf Angriffe beginnen nach der vollständigen Übernahme des MG 42. Auf di
 
 Jede Phase erfasst die tatsächlich eingetroffenen Gruppen, die verbleibenden Angreifer und den Stand der Unterstützung. Übrig gebliebene Angreifer ziehen sich nach Ablauf ihrer Angriffsfrist zurück. Vier Sekunden Ruhe trennen die Phasen. Ein beim Update bereits laufender alter Gegenangriff behält seine Funk- und Signalaufträge samt automatischer Hilfe.
 
-An der Brücke brechen Mauer und Dach im Verlauf der Kämpfe ein. Im dritten Abschnitt gibt Martin den Wagen rechts am Feldtelefon frei. Cole übernimmt nach 26 Sekunden, falls der Anruf ausbleibt. `s.bridgeCall` meldet die Freigabe. Erst die tatsächliche Ankunft am Südufer setzt `s.flags.evacSafe` und ermöglicht den Kampf um die Nachhut. Fehlt der Wagen in einem älteren Spielstand, wird er einmal bereitgestellt. Steckt er fest, greift nach 16 Sekunden die Bergung. Nach dem letzten Angriff zeigt eine Kamerafahrt die Pioniere. Anschliessend überquert Martin selbst die Brücke.
+An der Brücke brechen Mauer und Dach im Verlauf der Kämpfe ein. Im dritten Abschnitt kann Martin am M1919 bleiben. Cole oder ein einsatzbereiter Kamerad geht ans Feldtelefon. Wer absteigt, kann den Anruf selbst übernehmen. `s.bridgeCall` meldet die Freigabe. Der Fahrer hält unter dem Feuer des MGs am Nordufer an. Erst die tatsächliche Ankunft am Südufer setzt `s.flags.evacSafe` und ermöglicht den Kampf um die Nachhut. Ältere Stände mit fehlendem Wagen oder festgefahrener Überfahrt haben eine eigene Wiederanlaufhilfe.
 
-Die Flak an der Küstenbatterie beginnt beim Bemannen. Drei Abschüsse verkürzen den Einsatz. Die alliierten Jäger übernehmen spätestens nach 96 Sekunden.
+Die Flak beginnt erst nach der Übernahme. Die Jäger treffen nach 34 Sekunden oder beim dritten Abschuss ein. Mindestens ein Lastwagen muss durchkommen. Je nach Zahl der geretteten Wagen hat der Begleitlaster auf der anschliessenden Fahrt 124, 148 oder 172 Trefferpunkte. Nach der Schranke gibt es einen zusätzlichen Kontrollpunkt, wenn Martin mehr als 35 Gesundheit und der Wagen noch mehr als die Hälfte seines Schutzes haben.
 
 ### Entscheidungen und Begleiter
 
@@ -125,7 +136,11 @@ Alle Pfade der Tabelle sind relativ zu diesem Verzeichnis.
 | `mount-frame.js`, `field-lod.js` | `mountFrame`, `stationFrame`, `fieldLOD`. Gemeinsame Drehpunkte, Visier, Mündung und animierte Fernmodelle |
 | `field-materials.js`, `uniform-fabric.js`, `vehicle-paint.js` | Wiederverwendbare Oberflächen für Terrain, Gebäude, Soldaten und Fahrzeuge |
 | `touch.js` | `touchControls`, `choiceLabel`. Zeiger, zeitbasierte Gesten, kontextabhängige Symbole und Sprint |
-| `missions.js` | `newStory`, `enter`, `next`, `save`, `nearby`, `movies`, `movie`, `boat`, `land`, `mount`, `planes`, `drive`, `tick`. Aufträge, Filme, Übergänge und Speichern |
+| `missions.js` | `newStory`, `enter`, `next`, `save`, `nearby`, `movies`, `movie`, `boat`, `land`, `mount`, `tick`. Aufträge, Filme, Übergänge und Speichern |
+| `inland.js` | `prepareField`, `fieldTarget`, `fieldTick`, `finishField`. Trupparbeiten, Gefahren, Beobachtung, Familie und Panzerziel |
+| `convoy.js` | `convoyController`, `planes`, `drive`, `convoyStatus`. Tiefflieger, Nachschub, Verfolgung, Kontrollpunkt und Zustandsanzeige |
+| `night.js` | `illuminated`, `nightWatch`, `workParty`, `transmit`. Gemeinsamer Lichtkegel mit `weather.js`, Sicht und Alarm, Ersatzleute, Verteidigung des Funkhofs |
+| `landmarks.js` | `landmarks`. Ortsmerkmale und bewegliche Baugruppen. `world.js` lädt die Abschnitte und wendet den Spielstand auf die Darstellung an. |
 | `crossing.js`, `staging.js` | `deckOrders`, `patrol`, `stage`, `exchanges`. Wege auf dem bewegten Deck, Gespräche, Begleitfahrzeug, Ereignisse je Ziel und musikalische Spannung |
 | `defence.js` | `beginDefence`, `defenceController`, `defenceTask`, `defenceStatus`, `defence`, `wave`, `assist`, `crossing`, `endDefence`. Gemeinsame Steuerung von Bunker und Brücke |
 | `terrain.js` | `skyAndWater`, `surface`, `physics`, `ray`, `sight`. Wasser- und Wolken-Shader, Boden, räumlich aufgeteilte Kollisionskörper und Sichtprüfung |
@@ -147,8 +162,8 @@ Alle Pfade der Tabelle sind relativ zu diesem Verzeichnis.
 | `weather.js` | `weather`, `landing`. Gewitter, Suchscheinwerfer, Tageslicht, Feuerschein sowie Gischt und Einschläge während der Landung |
 | `hud.js`, `map.js` | `hud`, `panel`, `pause`, `arsenal`, `fieldMap`, `finish`. Kartenprojektion aus Spielgeometrie, Einstellungen, Untertitel und Auswertung |
 | `BlackOpsOne.ttf`, `BlackOpsOne-OFL.txt` | Lokal ausgelieferte Schablonenschrift Black Ops One und mitgelieferte SIL Open Font License |
-| `README.md`, `MORNING.md`, `HISTORIE.md` | Technik, Bedienung, Testumfang, Fiktion und Quellen |
-| `previews/*.jpg` | Die bisherigen Aufnahmen bleiben zum Vergleich erhalten. Aktuelle Bilder liegen unter [morning](previews/morning/). Die Aufnahmezustände stehen in den drei im [Prüfbericht](MORNING.md) genannten Aufnahmeskripten. |
+| `README.md`, `MORNING.md`, `INLAND.md`, `HISTORIE.md` | Technik, Bedienung, Testumfang, Fiktion und Quellen |
+| `previews/*.jpg` | Die bisherigen Aufnahmen bleiben zum Vergleich erhalten. Neue Aufnahmen liegen unter [morning](previews/morning/) und [inland](previews/inland/). Beide Prüfberichte nennen die Aufnahmeskripte. |
 
 ### Integration und Wiederverwendung
 
@@ -165,6 +180,8 @@ Ted erhält ein Startfeld, Bewegungsziel, Wegpunkte, Blickrichtung, Haltungs- un
 Die Einstellungen liegen unter `overlord.opts`. Der erste Platz liegt unter `overlord.campaign.v1`, die weiteren haben die Endungen `.2` und `.3`. `overlord.slot` wählt den aktiven Platz. `overlord.record` und `overlord.awards` speichern Rekord und Orden. Gespeichert werden unter anderem Ziel, Kapitel, Zeiten, Spieler, Munition, Ted, Trupp, Gegner, Rettungen, Fahrzeuge, Geschütze, Beute, Schäden und ausgelöste Ereignisse. Beim Erreichen eines Ziels sowie an wichtigen Verteidigungsphasen wird gespeichert. Ein neuer Kampagnen- oder Kapitelstart überschreibt den aktiven Platz. Bei blockiertem Webspeicher bleibt der Kontrollpunkt während der Sitzung verfügbar. Effekte und Audio werden neu aufgebaut.
 
 Die Speicherkennung bleibt bei Version 1. `migrateStory` erkennt einen alten Stand am fehlenden `beach`-Objekt. Weggefallene Ziele werden in den Kapiteln vor dem Aufstieg am Boot, in der ersten Deckung oder am Kieswall fortgesetzt. Das laufende Strandgefecht wird dabei neu besetzt. Ausrüstung, Entscheidungen, Rettungen, Statistik und besuchte Kapitel bleiben erhalten. Ab dem Aufstieg bleiben die Kapitel- und Zielnummern bestehen. Der Übergang in den Graben wird für diese Stände freigegeben. Neue Stände sichern die Stellungsschützen, Hilfsaufträge und Gefechtsbedingungen mit den übrigen Akteuren. `g.restore` legt bei älteren Spielständen das Tagebuch ab dem gespeicherten Kapitel an. Frühere, nicht protokollierte Kapitel werden nicht erfunden. `beginDefence` rekonstruiert fehlende Phasendaten aus dem laufenden Auftrag, den bereits ausgelösten Ereignissen und der verstrichenen Zeit. An der Brücke zählt der Zustand von Durchbruch, Telefon und Wagen, da ältere Stände noch die Phasennummer vom Bunker enthalten können. Neue Stände enthalten in `s.front` die bereits eingesetzten Gruppen, Auftragshilfen und den Stand von Beschuss, Überfahrt oder Entsatz. `s.journal` enthält die besuchten Kapitelkennungen.
+
+Für die späteren Kapitel speichert der Kontrollpunkt auch die Geschützwahl, laufende Arbeiten, den Konvoi, die Überfahrt, den Alarm, die Funkwelle und eine ausstehende Zielmeldung. Wie das Spiel fehlende Angaben älterer Stände behandelt, beschreibt der [Prüfbericht zum Hinterland](INLAND.md#spielstände).
 
 ## Direktstart aktualisieren
 
@@ -184,12 +201,14 @@ python tests/operation-overlord.browser.py
 python tests/operation-overlord-pilots.py
 python tests/operation-overlord-touch.py
 python tests/operation-overlord-performance.py
+python tests/operation-overlord-performance.py --inland
 ```
 
-Die letzten drei Befehle prüfen separat acht durchgehende Landungen auf Normal, fünf Touchgrössen mit Mehrfingereingaben sowie die Bildzeiten an der Rampe. [Prüfbericht, Messverfahren und Aufnahmeskripte](MORNING.md)
+Die Zusatzprüfungen umfassen acht durchgehende Landungen auf Normal, fünf Touchgrössen mit Mehrfingereingaben sowie die Bildzeiten an der Rampe und an den sieben späteren Kapiteleinstiegen. Details stehen in den Berichten zu [Omaha](MORNING.md) und zum [Hinterland](INLAND.md).
 
 Der Test benötigt Python, Playwright und lokal installiertes Chrome. Er öffnet den Katalog per `file://` und prüft über echte Menüeingaben den Kampagnenstart, die Sprachausgabe und das Fortsetzen nach dem Neuladen. Für die Modulversion startet er seinen eigenen HTTP-Server auf der Loopback-Adresse und beendet ihn wieder. Mit `$env:OVERLORD_SHOTS='test-output/overlord'` legt er auch die Aufnahmen ab. Für wiederholte Tests einen separaten Ausgabeordner verwenden, damit die Vergleichsbilder erhalten bleiben. `../tests/operation-overlord-route.js` steuert die beschleunigte Kampagne. Die Test-Schnittstelle wird nur für localhost bzw. 127.0.0.1 mit dem Parameter `?test` freigeschaltet.
 
+- Die Browserprüfung spielt beide Geschützvarianten auf Normal bis über die Brücke und den Westweg am Bahnhof separat auf Leicht. Sie testet zusätzlich die Auswirkungen von Verlusten im Konvoi, Ersatzleute, die Beobachtung vom Turm, den unterbrochenen Funkspruch und die Darstellung der Gebäude nach erneutem Laden.
 - `../tests/operation-overlord-v2.js` testet Ausrüstung, Scheibentreffer, Wellenwechsel, Alarm, zwei Entscheidungen mit Folgewirkung, drei Schlussvarianten, Rettung, Fassaden- und Kettenschaden. Die Prüfung beendet Wellen gezielt durch simulierte Treffer. Sie belegt keine natürlich gespielte Überlebensdauer.
 - Die Browserprüfung verwendet echte Menü-, Tastatur-, Maus- und Touchereignisse sowie gezielte Simulationsschritte. Sie prüft Dialogdaten, natürliches und übersprungenes Intro, Deckung, Haltungen, Sprung, Waffenwechsel, Zielen, Nachladen, Granate, Pause, Karte, Tod und Wiederholung. Beim achten Garand-Schuss beobachtet sie zusätzlich den Start des Ping-Oszillators im Web-Audio-Kontext.
 - Der Browsertest öffnet die 3D-Vorschau per Dateistart und HTTP, wechselt Ansichten und Haltungen und prüft die Bedienelemente in beiden Bildschirmausrichtungen. Im Spiel prüft er vier Pfoten, zwei Ohren, Kiefer- und Schwanzbewegung, das Winken, einen Sprung über ein eigens gesetztes Hindernis sowie Helm und Kopfhaltung beim Essen.
@@ -205,7 +224,7 @@ Die Pfadsuche arbeitet auf dem Höhenprofil mit einem lokalen Suchfenster. Bei d
 
 ## Archiv · Prüfergebnis des Kampagnenupdates vom 17. Dezember 2026
 
-Dieser Abschnitt bezieht sich ausschliesslich auf die vorherige Fassung. Für das Remaster gilt der [aktuelle Prüfbericht](MORNING.md).
+Dieser Abschnitt bezieht sich ausschliesslich auf die vorherige Fassung. Die Prüfungen zur Überarbeitung stehen unter [Omaha](MORNING.md) und [Hinterland](INLAND.md).
 
 Lokale Arbeitskopie von `spasswebsite`, Spiel-ID `overlord`, auf Basis von `7612d90`. Geprüft wurde in Chrome über Playwright mit WebGL 2, Maus und Tastatur sowie emulierten Touchereignissen. Die Kürzel beziehen sich auf die [Qualitätskontrolle](../QUALITY_CHECKLIST.md).
 

@@ -1,4 +1,4 @@
-"""Renderleistung der spielbaren Landung. python tests/operation-overlord-performance.py
+"""Renderleistung im Spiel. python tests/operation-overlord-performance.py [--inland]
 
 Eigene Browserprofile, Standardqualität pro Eingabegerät, Schwierigkeit Normal.
 Gemessen wird der reale Spiel-Loop. Keine Zeitraffung, keine eingefrorene Simulation.
@@ -6,6 +6,7 @@ Gemessen wird der reale Spiel-Loop. Keine Zeitraffung, keine eingefrorene Simula
 from pathlib import Path
 from runpy import run_path
 from threading import Thread
+import argparse
 import json
 
 from playwright.sync_api import sync_playwright
@@ -14,12 +15,13 @@ from playwright.sync_api import sync_playwright
 BASE = run_path(str(Path(__file__).with_name("operation-overlord.browser.py")))
 SIZES = [("desktop", 1280, 720, False), ("touch", 844, 390, True)]
 
-MEASURE = """async ({touch}) => {
+MEASURE = """async ({touch, chapter}) => {
   const g = window.overlord;
   if (g.touch !== touch) throw Error('Unerwartete Eingabemethode');
   let seed = 19440606;
   Math.random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  g.start(1,1);
+  g.start(chapter,1);
+  if (g.s.movie) g.input.action("Enter");
   const renderer = g.renderer.r;
   const canvas = renderer.domElement, gl = renderer.getContext();
   const debug = gl.getExtension('WEBGL_debug_renderer_info');
@@ -45,7 +47,7 @@ MEASURE = """async ({touch}) => {
   const times = [], draws = [], calls = [], triangles = [];
   while ((last - warmed < 4600 || times.length < 12) && last - warmed < 45000) {
     await frame();
-    if (!g.playing || g.frozen || document.hidden || g.s.ch !== 1)
+    if (!g.playing || g.frozen || document.hidden || g.s.ch !== chapter || g.s.movie)
       throw Error('Messung unterbrochen bei ' + g.s.t + ' s');
     if (drawn === previousDraw) continue;
     last = performance.now();
@@ -72,7 +74,7 @@ MEASURE = """async ({touch}) => {
 }"""
 
 
-def run(browser, url):
+def run(browser, url, chapter):
     for label, width, height, mobile in SIZES:
         page = browser.new_page(
             viewport={"width": width, "height": height},
@@ -84,15 +86,18 @@ def run(browser, url):
         try:
             page.goto(url)
             page.wait_for_function("!!window.overlord")
-            result = page.evaluate(MEASURE, {"touch": mobile})
+            result = page.evaluate(MEASURE, {"touch": mobile, "chapter": chapter})
             assert not errors, errors
-            print(json.dumps({"profile": label, "browser": browser.version, "css": [width, height],
+            print(json.dumps({"profile": label, "chapterId": chapter, "browser": browser.version, "css": [width, height],
                               **result}, ensure_ascii=False), flush=True)
         finally:
             page.close()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--inland", action="store_true", help="Kapitel 6 bis 12 am jeweiligen Einstieg")
+    args = parser.parse_args()
     with BASE["GameServer"](("127.0.0.1", 0), BASE["Files"]) as server, sync_playwright() as p:
         Thread(target=server.serve_forever, daemon=True).start()
         opts = {"args": ["--enable-unsafe-swiftshader"]}
@@ -101,7 +106,8 @@ if __name__ == "__main__":
         except Exception:
             browser = p.chromium.launch(**opts)
         try:
-            run(browser, f"http://127.0.0.1:{server.server_port}/operation-overlord/?test")
+            for chapter in ([5, 6, 7, 8, 10, 11, 9] if args.inland else [1]):
+                run(browser, f"http://127.0.0.1:{server.server_port}/operation-overlord/?test", chapter)
         finally:
             browser.close()
             server.shutdown()

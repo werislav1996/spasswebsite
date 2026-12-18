@@ -350,7 +350,7 @@ export function renderer(g, canvas) {
       );
       v.rotation.set(0.02, -1.57, 0.19);
       v.animate(s.t, 0);
-      v.visible = Math.abs(p.z - v.position.z) < 230;
+      v.visible = !(s.ch === 5 && s.step === 5) && Math.abs(p.z - v.position.z) < 230;
     }
     const flareAge = s.t - (s.flareAt ?? -8);
     if (flareAge < 4) {
@@ -366,7 +366,14 @@ export function renderer(g, canvas) {
         };
         return mesh;
       });
-      light.position.set(-3 + 3 * flareAge, 14.9 + 13 * flareAge - 2.8 * flareAge ** 2, -219 - 13 * flareAge);
+      if (s.ch === 9) {
+        const target = s.vehicles.find(v=>v.id==='estatePanzer');
+        const origin = s.flareOrigin || p;
+        const t = clamp(flareAge / 2.8);
+        light.position.set(mix(origin.x,target.x,t), 8.4 + 19*t*(1-t), mix(origin.z,target.z,t));
+      } else {
+        light.position.set(-3 + 3 * flareAge, 14.9 + 13 * flareAge - 2.8 * flareAge ** 2, -219 - 13 * flareAge);
+      }
       fx.burst(light.position, 'smoke');
     }
     landing(s, fx, g);
@@ -421,6 +428,7 @@ export function renderer(g, canvas) {
     for (const v of s.vehicles) {
       if (dist(v, focus) > (v.kind === 'ship' ? 330 : 236) || (v.air && v.y < 0)) continue;
       const model = take('v' + v.id, () => vehicleModel(v.kind));
+      model.identify?.(v);
       model.position.set(v.x, v.y, v.z);
       model.rotation.set(v.destroyed && !v.air ? -0.11 : v.pitch || 0, -v.yaw, v.roll || 0, 'YXZ');
       if (model.ramp) {
