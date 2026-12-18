@@ -11,7 +11,7 @@ const {gear,starter,displayName,profile,stages,families,upgradePrices,cycleTime,
 // Short continuous bonuses belong to a slot. A reload or switch interrupts them.
 function breakRun(a){
   if(!a)return;
-  a.run=0;a.streak=0;a.contact=null;a.firedAt=-Infinity;
+  a.run=0;a.streak=0;a.contact=null;a.firedAt=-Infinity;a.series=0;
 }
 function meter(a,time){
   const n=a.level,t=time-(a.firedAt??-Infinity);
@@ -301,7 +301,7 @@ class Match{
     breakRun(this.item);
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
-    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
+    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.beginDraw(.18);
   }
   restock(a){
     a.ammo=a.cap;a.reserve=a.stock;
@@ -384,10 +384,19 @@ class Match{
     this.points+=score;this.earned+=score;
     this.event('score',{value:score,label});return score;
   }
+  beginDraw(duration){
+    this.cool=duration;
+    this.drawAt=this.time;this.drawDuration=duration;
+    this.drawId=(this.drawId||0)+1;
+  }
+  get drawLeft(){
+    return this.drawDuration?clamp(1-(this.time-this.drawAt)/this.drawDuration,0,1):0;
+  }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
     const interrupted=this.reload>0;
-    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch',{id:this.item.id,interrupted});
+    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.beginDraw((this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1));
+    this.confirm=null;this.event('switch',{id:this.item.id,interrupted,duration:this.drawDuration});
   }
   fill(){
     const a=this.item;
@@ -598,6 +607,7 @@ class Match{
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
     if(id===14){
+      shot.castAt=origin;
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
         e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
         this.damage(e,damage*.45);affected=true;
@@ -697,7 +707,7 @@ class Match{
     }
     contacts.sort((a,b)=>a.d-b.d);
     const end=contacts[limit-1]?.d??range;
-    let travelled=0,surface=null;
+    let travelled=0,surface=null,normal;
     const step=.16/Math.max(1,Math.abs(slope));
     for(let i=1;i<=Math.ceil(end/step);i++){
       const d=Math.min(end,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
@@ -709,13 +719,20 @@ class Match{
           if(this.walk(origin.x+dx*mid,origin.z+dz*mid,.035,false,origin.y+slope*mid))travelled=mid;
           else hi=mid;
         }
-        surface=this.surface(origin.x+dx*travelled,origin.y+slope*travelled,origin.z+dz*travelled);
+        const x=origin.x+dx*travelled,y=origin.y+slope*travelled,z=origin.z+dz*travelled;
+        surface=this.surface(x,y,z);
+        if(surface){
+          // Probe just inside the obstruction. A glancing ray can hit a side face.
+          const sx=Math.sign(dx),sy=Math.sign(slope),sz=Math.sign(dz);
+          normal=sy&&!this.walk(x,z,.035,false,y+sy*.003)?[0,-sy,0]:
+            sx&&!this.walk(x+sx*.003,z,.035,false,y)?[-sx,0,0]:[0,0,-sz||1];
+        }
         break;
       }
       travelled=d;
     }
     return {contacts:contacts.slice(0,limit).filter(hit=>hit.d<=travelled),
-      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
+      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface,normal}};
   }
   tickCorn(dt){
     for(const q of this.projectiles){
@@ -773,6 +790,8 @@ class Match{
       id===37&&beat===3?1.2+.1*n:moving?1.1+.05*n:1;
     const damage=rule.damage*(this.effects.gold>0?8:1)*bonus*extra;
     const ends=[],hits=new Map();
+    // Only visual continuity uses this counter. Neither spread nor damage reads it.
+    a.series=since>Math.max(.23,rule.interval*1.6)||rule.single?1:(a.series||0)+1;
     const limit=id===3?[2,2,3,4][n]:id===12?[4,5,5,6][n]:
       id===33&&a.turn%[10,8,6,5][n]===0?(n===3?4:2):
       n===3&&(opening||id===35&&(a.confirmed||0)%3===2||id===41&&!a.ammo)?2:g.pierce?.[n]||1;
@@ -793,19 +812,27 @@ class Match{
           const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
           const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
           if(d>0&&d<g.range&&side<.42+d*(id===5?[.28,.28,.34,.42][n]:.16)&&!ray.contacts.some(q=>q.e===e))
-            ray.contacts.push({e,d,crit:false});
+            ray.contacts.push({e,d,crit:false,area:true});
         }
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
       ends.push(ray.end);
-      for(const {e,d,crit} of ray.contacts){
+      for(const {e,d,crit,area} of ray.contacts){
         if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
+        // Preserve a real contact even if the actor moves or dies before rendering.
+        // Multiple pellets on one actor share a single highlight, favouring a critical.
+        if(!h.point||crit&&!h.crit)h.point={
+          x:area?e.x:origin.x+Math.sin(yaw)*d,
+          y:area?altitude(e)+(e.crawl?.49:e.type===3?.63:1.18):origin.y+Math.tan(pitch)*d,
+          z:area?e.z:origin.z-Math.cos(yaw)*d,d,crit,actor:e.id,ray:area?null:j
+        };
         h.amount+=damage*falloff(g,dist(p,e))*(crit?1.6:1)/g.pellets;
         h.crit||=crit;hits.set(e,h);
       }
     }
     let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    const contacts=[];
     let critical=false;
     if(!g.wonder)for(const [e,h] of hits){
       if(e.hp<=0||!h.amount)continue;
@@ -813,6 +840,7 @@ class Match{
       const amount=(id===5||id===7)&&e!==first?h.amount*.61:id===13&&e===first?h.amount+damage*.54:
         id===35&&e.boss?h.amount*(1.1+.05*n):
         id===41&&dist(p,e)<4?h.amount*(1.15+.1*n):h.amount;
+      contacts.push(h.point);
       this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
       if(id===46)e.slow=Math.max(e.slow,1+.5*n);
       if(id===47&&h.crit&&e.hp>0){
@@ -877,7 +905,8 @@ class Match{
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
     this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,beat,swarm,special,
-      heat:a.heat||0,ends,target:affected?first:null,crit:critical});
+      heat:a.heat||0,ends,target:affected?first:null,crit:critical,
+      contacts:contacts.sort((a,b)=>a.d-b.d),origin,castAt:shot.castAt,at:this.time,drawId:this.drawId,series:a.series});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
   }
@@ -1086,7 +1115,7 @@ class Match{
       // Drive sounds from the same clock as the pose. Pauses and interruptions stop both.
       const beats=[.06,.22,.64,.75,.91],progress=(1-this.reload/this.reloadDuration)**gear[this.item.id].reloadPhase;
       while(this.loadStep<beats.length&&beats[this.loadStep]<=progress){
-        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++});
+        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++,empty:this.reloadEmpty});
       }
       if(!this.reload){
         const a=this.item,n=Math.min(a.reserve,a.cap-a.ammo);a.ammo+=n;a.reserve-=n;
@@ -1160,6 +1189,54 @@ class Match{
     }
   }
 }
+// Opt-in rehearsal in the actual cinema. No purchases, unlocks or leaderboard runs.
+class RangeMatch extends Match{
+  constructor(){
+    super();
+    const leads=[33,23,38,43,18,19,44,1,14,15,16,17];
+    this.rack=[...leads,...gear.map(g=>g.id).filter(id=>!leads.includes(id))].map(inventory);
+    this.round=4;this.countdown=0;this.remaining=1;this.nextSpawn=Infinity;
+    this.player.z=7.1;this.power=true;this.open=new Set(rooms.keys());this.rebuild();
+    this.setGroup(0);this.targets();this.respawn=1.35;
+  }
+  setGroup(n){
+    this.group=n%(this.rack.length/4);
+    this.slots=this.rack.slice(this.group*4,this.group*4+4);
+    this.slot=0;this.reload=this.burstLeft=0;this.blockTrigger=this.heldFire;
+    this.beginDraw(.18);this.inspection=null;
+  }
+  change(i=(this.slot+1)%4){super.change(i)}
+  skip(){
+    const interrupted=this.reload>0;
+    breakRun(this.item);this.setGroup(this.group+1);
+    this.event('switch',{id:this.item.id,interrupted,duration:this.drawDuration});
+  }
+  closest(){return null}
+  use(){
+    if(this.reload)return;
+    this.item.level=(this.item.level+1)%4;this.restock(this.item);
+    this.event('packReady',{id:this.item.id,level:this.item.level,slot:this.slot});
+  }
+  targets(){
+    for(const [x,z] of [[0,-2],[-1.18,.35],[1.2,1.1],[0,-6.2]]){
+      if(this.enemies.some(e=>e.x===x&&e.z===z)||!this.spawn())continue;
+      const e=this.enemies.at(-1);
+      Object.assign(e,{x,z,type:0,inside:true,crawl:false,angle:0,stage:'walk',hp:340,max:340});
+    }
+    this.remaining=1;
+  }
+  stepEnemy(e,dt){
+    e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
+    e.angle=Math.atan2(this.player.x-e.x,this.player.z-e.z);
+  }
+  tick(dt,input){
+    if(this.enemies.length<4&&(this.respawn-=dt)<=0)this.targets();
+    if(this.enemies.length===4)this.respawn=1.35;
+    this.item.reserve=this.item.stock;
+    super.tick(dt,input);
+    this.pickups.length=0;
+  }
+}
 // Scores belong to this browser only. Keep the earliest run on exact ties.
 function rankRuns(list,run){
   const rows=(Array.isArray(list)?list:[]).filter(r=>r&&[r.round,r.earned,r.kills,r.hero,r.date].every(Number.isSafeInteger)&&
@@ -1167,5 +1244,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={boxPrice,counterPrice,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={boxPrice,counterPrice,Match,RangeMatch,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

@@ -57,6 +57,11 @@ function floatScore(value,label){
 
 const art=['martin','lara','diana','ted'].map(x=>'../assets/cast/'+x+'.webp');
 const director=new R.Director(),snd=new R.Sound(opts),keys=new Set(),fingers=new Map();
+const testing=new URLSearchParams(location.search).has('waffentest');
+if(testing){
+  $('start').textContent='Waffentest starten';
+  $('subtitle').textContent='P90 · M4A1 · AK-47 · MG4';
+}
 let match,world,state='menu',tab='floor',modal='',last=0,stick={x:0,y:0},focusing=false,firing=false,using=false,fireTap=null;
 let messageAt=0,captionAt=0,bannerAt=0,hitAt=0,trackError=false,previousWave=-1,prevZone=-1,uiAt=0;
 const txt=(id,v)=>{const el=$(id);if(el.textContent!==String(v))el.textContent=v};
@@ -194,12 +199,13 @@ function start(){
   try{
     err=false;if(!world)world=new R.Theater(canvas);
     $('pointsPop').replaceChildren();show('curtain',false);
-    match=new R.Match();previousWave=-1;prevZone=-1;trackError=false;director.reset();
+    match=testing?new R.RangeMatch():new R.Match();previousWave=-1;prevZone=-1;trackError=false;director.reset();
     messageAt=captionAt=bannerAt=hitAt=0;uiAt=0;
     $('avatar').src=art[opts.hero];txt('who',R.names[opts.hero]);
     setState('play');lock();hud(true);snd.syncTrack(match,true);
-    director.request(0,'start',2);
-    message(opts.touchOpt?'Links laufen · Rechts schauen · ◎ halten':'WASD laufen · Linksklick halten · E kaufen · M Karte',6);
+    if(testing)message(opts.touchOpt?'⇄ Waffe · Gruppe für weitere Waffen':'1–4 Waffe · R Nachladen · E Stufe · N Nächste Gruppe',5);
+    else director.request(0,'start',2);
+    if(!testing)message(opts.touchOpt?'Links laufen · Rechts schauen · ◎ halten':'WASD laufen · Linksklick halten · E kaufen · M Karte',6);
     show('loading',false);
   }catch(e){
     console.error(e);$('loading').textContent='3D konnte nicht starten. Bitte WebGL 2 aktivieren und neu laden.';release();
@@ -265,6 +271,7 @@ addEventListener('keydown',e=>{
   switch(e.code){
     case 'KeyE':match.use();break;
     case 'KeyQ':match.change();break;
+    case 'Digit3':case 'Digit4':if(testing)match.change(Number(e.code.at(-1))-1);break;
     case 'Digit1':case 'Digit2':match.change(Number(e.code.at(-1))-1);break;
     case 'KeyR':match.fill();break;
     case 'KeyI':inspect();break;
@@ -374,7 +381,7 @@ function hud(force=false){
   if(previousWave!==m.round){roundMark(m.round);previousWave=m.round}
   const zone=m.player.upper?'Galerie · Kinosaal':R.rooms[m.room];
   if(prevZone!==zone){txt('zone',zone);prevZone=zone}
-  txt('mission',m.mission.toUpperCase());
+  txt('mission',testing?(opts.touchOpt?'⇄ WAFFE · GRUPPE WECHSELN':'1–4 WAFFE · E STUFE · N GRUPPE'):m.mission.toUpperCase());
   $('hud').classList.toggle('hunt',!!m.hounds&&!m.countdown);
   const offer=m.offer&&m.offer.wait<=0?R.gear[m.offer.id].name+' · '+Math.ceil(m.offer.ttl)+' s':'';
   txt('signal',offer|| (m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':''));
@@ -383,6 +390,10 @@ function hud(force=false){
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');
   txt('call',m.boarding?'ZUR KABINE · E':m.exfil?'GONDEL UNTERWEGS':m.canCall()?'ABFAHRT MÖGLICH':'');
   show('skip',m.countdown>0&&m.round>0&&!m.canCall());txt('skip',opts.touchOpt?'Weiter ›':'N · Nächste Runde');
+  if(testing){
+    txt('wave','WAFFENTEST');txt('counter','GRUPPE '+(m.group+1)+' / '+m.rack.length/4);
+    show('skip',opts.touchOpt);txt('skip','Gruppe ›');
+  }
   const busy=m.pack?.item===a;
   const icon=$('outline');
   if(icon.dataset.id!==String(a.id)){
@@ -406,7 +417,7 @@ function hud(force=false){
     $('pressBar').style.width=100*(1-pack.left/R.cycleTime)+'%';
     $('press').style.color=R.tierColors[pack.next];
   }
-  txt('slotinfo','0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
+  txt('slotinfo',testing?m.slots.map((item,i)=>i===m.slot?'['+(i+1)+']':i+1).join('  ')+'  ·  '+(g.model||g.name):'0'+(m.slot+1)+'  /  '+(m.slots[1-m.slot]?'⇄ '+R.displayName(m.slots[1-m.slot]):'Platz frei'));
   const drinks=[...m.perks].join(',');
   if($('drinks').dataset.content!==drinks){
     $('drinks').dataset.content=drinks;

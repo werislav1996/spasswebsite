@@ -837,13 +837,28 @@ class Sound{
         break;
       }
       case 'ding':case 'drop':case 'clear':chime([440,659,880]);break;
-      case 'switch':if(e.interrupted)this.noise(710,.085,.17);this.noise(1830+voices[e.id??18][0],.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
+      case 'switch':{
+        const duration=e.duration??.24;
+        if(e.interrupted)this.noise(710,.085,.17);
+        this.noise(1830+voices[e.id??18][0],duration*.65,.16);
+        this.noise(4920,.054,.16,duration*.51);this.tone(296,136,.056,.08,'triangle',duration*.6);
+        break;
+      }
       case 'loadBeat':{
           const g=[.08,.19,.27,.13,.16][e.step];
           const tone=reelAudio[e.id]?.[5]??[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
           this.noise(e.step<2?3300:5900,.109,g);
           this.tone(tone*(1-e.step*.078),132,.066,g*.45,'triangle');
           this.noise(710,.17,g*.62,.014);
+          // Distinguish contact with plastic, a straight well, a rocking mag and a feed cover.
+          if(e.step===1||e.step===3){
+            const hz=({33:1820,23:980,38:650,43:365})[e.id];
+            if(hz){
+              this.tone(hz,hz*.51,.043,.084,'triangle');
+              if(e.id===43||e.id===38)this.noise(hz*3,.062,.12,.026);
+            }
+          }
+          if(e.empty&&e.step===4)this.noise(4140,.047,.13);
           if(e.level&&e.step===4){
             const [hz,,len,wave,...notes]=voices[e.id];
             this.tone(hz,hz*2**(notes[e.level-1]/12),len+.05,.069,wave,.032);

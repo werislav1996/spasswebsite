@@ -1,5 +1,7 @@
 # Call of Teddy: Zombies · Das Arsenal des Bergkinos Rex
 
+Die [spielbare Vorschau für Handling, Nachladen und Treffer](WAFFENTEST.md) baut auf der hier beschriebenen Modellrunde auf.
+
 18. Dezember 2026 · Modellrunde ab `de30eac` · Branch `codex/ted-zombies-arsenal-overhaul`
 
 **48 Waffen vorher und nachher.** Alle 30 Klassiker von ID 18 bis 47 haben neue 3D-Modelle. Die 18 Ted-Spezialwaffen behalten ihre Formen. Es kamen keine Waffen hinzu. IDs, Fundorte, Preise, Effekte, Schaden, Sounds, Nachladezeiten, Spielstände und alle vier Verbesserungsstufen bleiben erhalten. Der [Balancing-Bericht](BALANCE.md) beschreibt die unveränderten Spielwerte der ersten Arsenalrunde.

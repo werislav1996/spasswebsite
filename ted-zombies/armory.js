@@ -35,6 +35,49 @@ const drawings={
   'WA2000':[605,354,79,-193,-50,316,-80,123,8,'rear','scope',1.23,1.09,-.31],
   'M21':[798,435,64,109,-48,344,-65,111,14,'box','scope',1.16,.94,.61]
 };
+// Per-model movement in camera space. The last two values are seconds from
+// discharge to the peak and to 10% of that peak, independent of fire rate.
+const motion={
+  //                 yaw   lift   roll  rad/s  peak   return
+  'M1911':          [-.045,.084, .12,  26, .024,.125],
+  'USP .45':        [-.021,.057, .06,  23, .029,.133],
+  'Desert Eagle':   [ .059,.091,-.09,  18, .035,.155],
+  'M9':             [ .014,.039, .06,  36, .020,.098],
+  'Glock 18':       [-.019,.025,-.05,  43, .020,.095],
+  'MP5K':           [-.022,.009, .065, 37, .018,.091],
+  'UMP45':          [ .053,.025,-.079, 33, .025,.110],
+  'P90':            [-.009,-.026,.035, 46, .016,.076],
+  'Vector':         [ .004,-.042,-.021,48, .015,.071],
+  'Mini-Uzi':       [ .064,.029, .106, 42, .021,.084],
+  'M4A1':           [-.024,.039, .071, 25, .025,.126],
+  'SCAR-H':         [ .024,.023,-.065, 22, .037,.174],
+  'ACR':            [-.016,.005, .038, 32, .022,.116],
+  'FAMAS':          [ .022,.031,-.073, 36, .022,.120],
+  'M16A4':          [-.039,.027, .095, 32, .026,.134],
+  'AK-47':          [ .054,.059,-.124, 21, .034,.168],
+  'FAL':            [ .006,.059,-.067, 23, .039,.176],
+  'TAR-21':         [-.038,.017, .083, 33, .023,.118],
+  'SPAS-12':        [ .018,.027,-.08,  13, .049,.249],
+  'AA-12':          [-.027,.018, .071, 18, .044,.210],
+  'M1014':          [-.041,.017, .12,  15, .038,.187],
+  'Winchester 1887':[ .034,.049,-.118, 12, .055,.274],
+  'RPD':            [ .027,-.022,-.16, 20, .043,.214],
+  'AUG HBAR':       [-.016,.011, .057, 28, .030,.155],
+  'M240':           [-.047,.008, .082, 17, .050,.235],
+  'MG4':            [ .017,-.009,-.05, 25, .036,.192],
+  'Intervention':   [ .038,.044,-.08,  14, .049,.285],
+  'Barrett M82':    [-.036,.008, .097, 12, .059,.327],
+  'WA2000':         [-.012,.025, .041, 18, .039,.228],
+  'M21':            [ .017,.047,-.051, 22, .035,.206]
+};
+// Palm offsets are relative to the moving magazine. The last three numbers
+// locate the ejection port on the receiver, in model metres.
+const contacts={
+  'P90':  [-.048,.018,.063,  0,-.072,.088],
+  'M4A1': [-.055,-.083,-.012, .036,.014,-.067],
+  'AK-47':[-.056,-.092,-.031, .038,.018,-.059],
+  'MG4':  [-.109,-.067,.008, .047,.022,-.09]
+};
 function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
   const name=g.model;
   const [end,tail,width,feedU,feedY,holdU,holdY,axis,eye,feed,sight,mass,recoil,twist]=drawings[name];
@@ -675,6 +718,7 @@ function build(g,{shell,unit,cell,root,accent},{group,mesh,paint}){
     [.168+(width-60)*.0004,-.16-axis*.00026,-.389-end*.000047,.19,.072]);
   return {d:end*.001,w:width*.001,rear:tail*.001,mag,reach:-holdU*.001,holdY:holdY*.001,
     back,fore,feed,line,optic,mass,recoil,twist,stance,aperture,
+    motion:motion[name],contacts:contacts[name],
     hand:name==='P90'?[.032,-.084,-.025]:pistol?[.018,-.091,.052]:
       name==='M21'||feed==='lever'?[.023,-.072,.111]:[.022,-.11,.052]};
 }
