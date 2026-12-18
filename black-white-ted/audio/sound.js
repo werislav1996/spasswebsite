@@ -1,0 +1,128 @@
+import {Band} from './band.js';
+const arrangements=[
+ [122,38,[0,0,3,0,7,6,3,-2]],[132,33,[0,7,0,1,0,6,1,-5]],[155,40,[0,12,7,10,0,-2,3,5]],
+ [116,36,[0,3,7,10,8,3,2,-4]],[147,41,[0,1,4,7,6,4,1,0]],[119,35,[0,0,-1,6,0,3,1,-1]],
+ [142,37,[0,3,5,6,7,3,6,-2]],[137,32,[0,12,7,11,6,3,1,-1]]
+];
+const whacks=['wood','clunk','clink','slide','crack','clink','clunk','wood2','wood','drawer','relay','clunk','door','clink','wood2','crack','creak','water','slide','relay','bell','keys','switch','cup'];
+const scenery=['bell','engine','pass','keys','water','creak','switch','relay'];
+export const channels={master:'Gesamt',music:'Musik',fight:'Kampf',room:'Umgebung',voices:'Stimmen',booth:'Kommentatoren',ui:'Menü'};
+export class Sound{
+ constructor(s){this.s=s;this.beat=0;this.bus={};this.next=0}
+ wake(){
+  if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume().catch(()=>{});return}
+  if(!window.AudioContext)return;
+  const c=this.ctx=new AudioContext();
+  const compressor=c.createDynamicsCompressor();compressor.connect(c.destination);
+  for(const id in channels){const bus=this.bus[id]=c.createGain();bus.connect(id==='master'?compressor:this.bus.master)}
+  if(window.TedScene){
+   this.props=new TedScene(c,this.bus.room);this.foley=new TedScene(c,this.bus.fight);this.cast=new TedScene(c,this.bus.voices);
+  }
+  this.band=new Band(c,this.bus.music);
+  this.mix();this.noise=c.createBuffer(1,c.sampleRate,c.sampleRate);
+  const data=this.noise.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+ }
+ mix(){for(const id in this.bus)this.bus[id].gain.setTargetAtTime(this.s[id]/100,this.ctx.currentTime,.025)}
+ note(bus,f,end,duration,gain,wave='sine',delay=0){
+  const c=this.ctx;if(!c||!this.s.master||!this.s[bus])return;
+  const from=c.currentTime+delay,to=from+duration,env=c.createGain(),noise=wave==='noise';
+  let source,osc;
+  if(noise){source=c.createBufferSource();source.buffer=this.noise;osc=c.createBiquadFilter();osc.type='bandpass';source.connect(osc)}
+  else{source=osc=c.createOscillator();osc.type=wave}
+  osc.frequency.setValueAtTime(f,from);osc.frequency.exponentialRampToValueAtTime(Math.max(12,end),to);
+  env.gain.setValueAtTime(.00001,from);env.gain.exponentialRampToValueAtTime(gain,from+.006);env.gain.exponentialRampToValueAtTime(.0001,to);
+  osc.connect(env);env.connect(this.bus[bus]);source.start(from);source.stop(to+.02);
+ }
+ // Ein Chor aus versetzten Vokalen, hallenden Händen und einzelnen Pfiffen.
+ crowd(event,d){
+  const ctx=this.ctx,now=ctx.currentTime;
+  if(!this.s.room||!this.s.master||now<(this.cheerAt||0))return;
+  const big=event==='bossWin'||event==='finisher'||d.chain>1;
+  const count=big?16:9,span=big?1.6:.82;
+  this.cheerAt=now+span*.65;
+  for(let i=0;i<count;i++){
+   const from=now+.03+Math.random()*.22,base=154+Math.random()*163;
+   const pan=ctx.createStereoPanner?.()||ctx.createGain(),env=ctx.createGain(),voice=ctx.createOscillator();
+   if(pan.pan)pan.pan.value=Math.random()*1.8-.9;
+   pan.connect(this.bus.room);env.connect(pan);
+   const end=from+span*(.51+Math.random()*.46);
+   env.gain.setValueAtTime(0,from);env.gain.linearRampToValueAtTime(.033,from+.083);
+   env.gain.exponentialRampToValueAtTime(.0001,end);
+   voice.type='sawtooth';voice.frequency.setValueAtTime(base*.84,from);
+   voice.frequency.exponentialRampToValueAtTime(base*1.21,from+.13);voice.frequency.exponentialRampToValueAtTime(base*.67,end);
+   const filter=ctx.createBiquadFilter();filter.type='bandpass';filter.frequency.value=586+Math.random()*352;filter.Q.value=2.9;
+   voice.connect(filter).connect(env);voice.start(from);voice.stop(end);
+   this.note('room',1590+Math.random()*1350,710,.083,.17,'noise',Math.random()*span*.66);
+  }
+  if(big){this.note('room',1070,1910,.45,.019,'sine',.27);this.note('room',1860,1570,.25,.014,'sine',.58)}
+ }
+ cue(event,d={}){
+  const n=this.note.bind(this),w=d.weapon>=0?d.weapon:0;
+  if(['trap','bossWin','finisher','airchain','rank'].includes(event)&&d.up!==false&&this.ctx)this.crowd(event,d);
+  if(event==='hazard'){
+   this.props?.play('relay',.53,{variant:.03});
+   for(let i=0;i<3;i++)n('room',635+i*135,650+i*135,.12,.22,'triangle',i*.24);
+  }else if(event==='trap'){
+   const clip={press:'door',jaws:'crack',spring:'creak',fan:'engine',arc:'relay'}[d.style];
+   this.props?.play(clip,.88,{room:.8,rate:.92,variant:.24});
+   this.props?.play('clunk',.57,{wait:.21,rate:.7,room:.6});
+   n('fight',184,30,.39,.65);n('room',4300,170,.63,.64,'noise');
+   if(d.style==='arc')for(let i=0;i<5;i++)n('fight',1080+74*i,54,.11,.13,'sawtooth',.056*i);
+   if(d.style==='spring')n('room',132,1720,.46,.35,'triangle');
+  }else if(event==='finisher'||event==='airchain'||event==='branch'){
+   n('fight',410,42,.33,.18,'sawtooth');n('fight',5400,110,.27,.45,'noise');
+  }else if(event==='hit'){
+   const k=d.heavy?1:.58;
+   this.foley?.play(d.weapon>=0?whacks[w]:d.heavy?'crack':'wood2',.51*k,{room:.45,variant:.22,rate:1.1-w*.007,gap:.09});
+   n('fight',150,27,.32*k,.89*k);n('fight',2300+w*76,170,.24*k,.84,'noise');
+   n('fight',490+w*53,82,.19*k,.16,'triangle',.013);
+   n('voices',195+(d.enemy||0)*11,62,.23,.073,'sawtooth',.015);
+   if(d.kill||d.special)n('room',880,1820,.84,.37,'noise',.04);
+  }else if(['throw','dodge','jump','swing'].includes(event)){
+   n('fight',410+w*23,2870,.18,.37,'noise');n('fight',209,59,.17,.11,'triangle');
+  }else if(['special','boss','phase','bossWin','end'].includes(event)){
+   if(event==='special')this.cast?.play(['clunk','engine','slide','mew'][d.hero],.72,{rate:1.1});
+   if(event==='boss'||event==='phase')this.props?.play(scenery[d.level],.66,{room:.82,rate:.78});
+   const chord=event==='end'?(d.win?[0,4,7,12,16,19]:[7,6,3,1,0,-12]):[0,3,7,10,12];
+   chord.forEach((semi,i)=>{const f=110*2**(semi/12);n('music',f,f*.995,.53,.119,'sawtooth',i*.094)});
+   n('room',3100,215,.86,.6,'noise');
+  }else if(event==='landing'){
+   this.foley?.play('wood2',.07*d.force,{rate:.73,variant:.25});n('fight',84,28,.23,.067*d.force);
+  }else if(event==='prop'||event==='break'){
+   if(d.kind==='roll')this.props?.play('slide',.53,{rate:.7,room:.4});
+   if(d.kind==='blast'){n('room',89,21,.9,.74);n('room',7400,87,1.23,.84,'noise')}
+   if(d.name==='Sicherheitsglas'||d.name==='Schaufenster'){
+    for(let i=0;i<7;i++)n('room',3000+411*i,1800+i*283,.16,.065,'sine',i*.031);
+   }
+   this.props?.play(event==='break'?'crack':scenery[d.level],.46,{room:.66,variant:.27,gap:.2});
+   n('room',3000,126,.42,.81,'noise');n('room',145,38,.26,.45);
+   for(let i=0;i<4;i++)n('room',1200+i*319,844+i*138,.19,.092,'triangle',i*.04);
+  }else if(event==='foot')n('room',410,62,.086,.13,'noise');
+  else if(event==='heinz'||event==='rolf'){const f=event==='heinz'?340:160;n('booth',f,f*1.3,.093,.14,'square');n('booth',f*1.45,f,.14,.1,'triangle',.062)}
+  else if(['unlock','medal','rank','pickup','secret','counter','perfect','menu','challenge','perk'].includes(event)){
+   const f=event==='menu'?310:event==='pickup'?620+w*23:event==='challenge'?390+d.index*120:415;
+   n('ui',f,f*1.4,.113,.2,'triangle');n('ui',f*1.49,d.up===false?160:f*1.55,.17,.16,'square',.07);
+  }
+ }
+ tick(g){
+  if(!this.ctx||this.ctx.state!=='running')return;
+  const now=this.ctx.currentTime;if(now<this.next-.12)return;
+  const [bpm,key,riff]=arrangements[g?.level||0],tier=g?.boss?g.boss.phase>1?5:4:g?.challenge?3:g?.rank>=3?2:g?.enemies?.length?1:0;
+  const speed=60/(bpm+tier*4)/4;
+  if(this.next<now)this.next=now+.01;
+  const i=this.beat++%32,delay=this.next-now;
+  this.next+=speed;
+  const n=(...a)=>this.note('music',...a,delay);
+  if(g?.phase==='win'||g?.phase==='loss'){
+   const jingle=g.phase==='win'?[0,4,7,12,16,12,7,4]:[12,10,7,6,3,1,0,-12];
+   const ending=440*2**((key+12+jingle[i>>2]-69)/12);
+   if(i%4===0)n(ending,ending,speed*4,.125,'triangle');
+   return;
+  }
+  if(this.s.master&&this.s.music)this.band.step(g?.level||0,tier,i,speed,delay,key,riff);
+  if(i===0)this.note('room',95+(g?.level||0)*56,200,.98,.092,'noise');
+  if(g?.player.speed>1&&i%2===1){
+   this.cue('foot');this.props?.play('step'+((i>>1)%3),.19,{rate:g.hero===3?.75:1.22,variant:.15,gap:.17});
+  }
+ }
+}

@@ -4,6 +4,8 @@ Die Originale in [assets/cast/](assets/cast/) sind der erste visuelle Massstab. 
 
 ## Die vier Porträts
 
+In [BLACK, WHITE & TED](black-white-ted/characters/README.md) trägt Martin Arbeitshandschuhe und Vorschlaghammer. Diana führt zwei Werkzeuge, Lara nutzt ihre mechanische Ausrüstung für Luftangriffe. General Ted sitzt mit beweglichen Ohren und Pfoten im offenen Cockpit. Die [Skelette](black-white-ted/characters/models.js) sind eigenständige Tuscheinterpretationen der Porträts. Jede Figur hat einen eigenen Griffabschluss und kann ihre Spezialaktion mit schnellen, schweren oder fliegenden Angriffen variieren. Das HUD zeigt das bewegte Modell. Bei Stürzen folgen die Glieder der Wachen einer Gelenksimulation. [Ausrüstung und acht Bossabgänge](black-white-ted/characters/curtain.js) verwenden die Pose beim Ablösen als Ausgangspunkt.
+
 In [THE LAST CAN](the-last-can/README.md) hält Martin die Front mit der Schulterramme. Diana feuert in raschen Salven, Lara markiert Ziele und General Ted befehligt eine Drohnenstaffel. [Gelenke, Ausrüstung und Mimik](the-last-can/art/actors.js) verwenden die Ausdrucksbögen aus Nassfutter Duels. Im [Funk](the-last-can/voice.js) reagieren die vier auf dieselben Ereignisse mit eigenen Kommentaren.
 
 In [Nassfutter Duels](nassfutter-duels/README.md) stehen Martin, Diana, Lara und General Ted für beide Plätze zur Wahl. [Vier Gesichtsblätter und bewegliche Körper](nassfutter-duels/characters/actors.js) zeigen unter anderem Martins Faustjubel, Dianas Augenrollen, Laras skeptischen Blick und Teds Fauchen mit angelegten Ohren. Mint und Koralle kennzeichnen die Plätze. Die [Bewegungen](nassfutter-duels/characters/motion.js) unterscheiden Martins Doppelsprung, Dianas stampfenden Fuss, Laras Verbeugung und Teds Schwanzschlag. Die [224 Kommentare](nassfutter-duels/characters/comments.js) sind mit vier lokalen [synthetischen Stimmen](nassfutter-duels/TON.md) vertont. [Posen und Ausrüstung prüfen](nassfutter-duels/characters/index.html).
@@ -80,6 +82,8 @@ In [ZOOMIES](zoomies/README.md) behält Ted beim Sprint, im Looping und eingerol
 **Spiel und Bewegung.** Den Blick vor der Hand zum Mechanismus führen, den Stand vor einem Sprung korrigieren, sichtbar greifen und nach dem Klettern Gewicht verlagern. Ein Fund bekommt einen Moment konzentrierter Freude. Nach einem Fehlschlag erst die Gefahrenstelle mustern, dann neu ansetzen.
 
 ## General Ted
+
+In [TEDOLUTION – THE LAST CRUSADE](tedolution/README.md) kommandiert Ted den Trupp auf Aurelis IX. Seine eigene Kopfform, goldenen Augen und blaugrauen Wangen sitzen über einer stahlblauen Servorüstung mit Pfotenwappen. [Figuren und Gelenke](tedolution/characters.js) führen die Bewegungen aus. Martin sichert die Flanke mit einer Rotationskanone, Diana stösst mit zwei Äxten vor und Lara markiert Ziele. Die drei begleiten Ted autonom. Die [sechs Funkrollen](tedolution/AUDIO.md) haben eigene synthetische Stimmen. Kiefer und Blick folgen dem Gespräch. Die [Bewegungsstudien](tedolution/characters/bewegung.jpg) zeigen Gesichter, Nachladen, Sprint und Nahkampf. Die [Fotoreferenzen](tedolution/ART_DIRECTION.md) bleiben ausserhalb der Laufzeit.
 
 In [TEDOOM](tedoom/README.md) spielt man Ted. Sein verfluchter Doppelgänger trägt einen roten Umhang und Sterne, beschleunigt Verbündete und ruft verwundet weitere Gegner aus der Umgebung. Die [Figurenzeichnung](tedoom/art.js) nutzt Teds bestehende Gesichtsbilder. Die drei Episodenfinale gehören Cyber-Lara, Baronin Diana und Titan Martin.
 

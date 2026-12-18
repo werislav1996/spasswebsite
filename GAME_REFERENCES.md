@@ -4,7 +4,7 @@
 
 ## Bestand und Geltung
 
-Der Katalog enthält **61 lokale Spiele**, den externen Spieleintrag **CATGPT** und **ein Extra**. Das sind 62 katalogisierte Spiele in sechs Kategorien und insgesamt 63 Karten. Massgeblich für Titel, Schreibweise, `data-game`, Kategorie, Cover und URL ist die Karte in `index.html`. IDs wie `ladder`, `teddy` und `martin` sind absichtlich kürzer als der Titel. Alte Namen bleiben über `data-alias` auffindbar. Browser-Titel, Szenarien und Kurzformen im Auftrag können abweichen, etwa «Operation Katzenkalypse», «Die Jagd nach der goldenen Dose» und «Flucht vor dem Staubsauger» als Teile der Katalogtitel. MEOWSWEEPER steht im Katalog unter Rätsel & Physik. Alle Titel der Vorgabe sind zugeordnet.
+Der Katalog enthält **63 lokale Spiele**, den externen Spieleintrag **CATGPT** und **ein Extra**. Das sind 64 katalogisierte Spiele in sechs Kategorien und insgesamt 65 Karten. Massgeblich für Titel, Schreibweise, `data-game`, Kategorie, Cover und URL ist die Karte in `index.html`. IDs wie `ladder`, `teddy` und `martin` sind absichtlich kürzer als der Titel. Alte Namen bleiben über `data-alias` auffindbar. Browser-Titel, Szenarien und Kurzformen im Auftrag können abweichen, etwa «Operation Katzenkalypse», «Die Jagd nach der goldenen Dose» und «Flucht vor dem Staubsauger» als Teile der Katalogtitel. MEOWSWEEPER steht im Katalog unter Rätsel & Physik. Alle Titel der Vorgabe sind zugeordnet.
 
 | Status | Einordnung |
 | --- | --- |
@@ -13,7 +13,7 @@ Der Katalog enthält **61 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 | Geplant | Kein weiterer ausschliesslich geplanter eigenständiger Titel nachgewiesen. Entwürfe unter planung/ (lokal unter `planung/`) behandeln bestehende Spiele. Geplante Erweiterungen erst nach Implementierung unter «Bestand» führen. |
 | Referenz noch zu bestätigen | Unabhängig von der Spielbarkeit. Bei Diana’s Road Rage, Corporate Ladder, CATGPT und Ted rettet Weihnachten ist die Richtung ableitbar, ein konkretes Vorbild bleibt offen. Ted Wars hat mit Worms einen dokumentierten Bezug. Das Extra hat bewusst keine fremde Vorlage. |
 
-**Ergänzung vom 18. Dezember 2026.** Nassfutter Sports erweitert Rennen & Sport um eine Karte. Nassfutter Duels ergänzt Arcade & Geschick um eine weitere Karte. NINTENTEDS und THE LAST CAN erweitern Strategie & Simulation. Die folgende Aufzählung der sieben Zugänge beschreibt weiterhin den früheren Stand.
+**Ergänzung vom 18. Dezember 2026.** Nassfutter Sports erweitert Rennen & Sport um eine Karte. Nassfutter Duels ergänzt Arcade & Geschick um eine weitere Karte. NINTENTEDS und THE LAST CAN erweitern Strategie & Simulation. TEDOLUTION und BLACK, WHITE & TED erweitern Action & Kampf. Die folgende Aufzählung der sieben Zugänge beschreibt weiterhin den früheren Stand.
 
 **Änderungen gegenüber `7677bb4`.** Hinzugekommen sind TED INVADERS, GOLD MEINER!, Crimson Ted, LEFT 4 TED, Unreal Tedament, FELINE RIDER und TALKING TED. Alle 52 bisherigen Karten behalten ID und Ziel. «Ted Invaders» findet auch den bisherigen Namensträger TED ’EM UP. Die gespeicherten Favoriten und der Verlauf unterscheiden beide über ihre IDs.
 
@@ -32,7 +32,7 @@ Der Katalog enthält **61 lokale Spiele**, den externen Spieleintrag **CATGPT** 
 
 **Arcade & Geschick** · [TED INVADERS](#spiel-ted-invaders) · [GOLD MEINER!](#spiel-gold-meiner) · [Nassfutter Duels](#spiel-nassfutter-duels) · [HAU DEN MARTIN](#spiel-hau-den-martin) · [TEDGER](#spiel-tedger) · [FLAPPY TED](#spiel-flappy-ted) · [Donkey Ted](#spiel-donkey-ted) · [TED SNAKE](#spiel-ted-snake) · [Tedoodle Jump](#spiel-tedoodle-jump) · [ZOOMIES](#spiel-zoomies) · [Tedple Run – Flucht vor dem Staubsauger](#spiel-tedple-run) · [Ted Pinball](#spiel-ted-pinball) · [Mac Man vs Ted](#spiel-mac-man) · [Moorhuhn: Ted Redemption](#spiel-moorhuhn) · [Stinkefinger Ninja](#spiel-stinkefinger-ninja) · [Bomber Ted: Die letzte Dose](#spiel-bomber-ted)
 
-**Action & Kampf** · [Crimson Ted](#spiel-crimson-ted) · [LEFT 4 TED](#spiel-left-4-ted) · [Unreal Tedament](#spiel-miaulennium) · [SERIOUS TED – Operation Katzenkalypse](#spiel-serious-ted) · [HELI TED](#spiel-heli-ted) · [HOUSE OF THE TED](#spiel-house-of-the-ted) · [Call of Teddy: Zombies](#spiel-ted-zombies) · [Call of Teddy: Diana’s Revenge](#spiel-teddy) · [Call of Teddy: Operation Overlord](#spiel-overlord) · [MAX PAIN – Martins Montag](#spiel-max-pain) · [Call of Teddy: Last Boarding](#spiel-boarding) · [Mortal Tedbat](#spiel-mortal-tedbat) · [TED ’EM UP](#spiel-ted-shooter) · [Metal Ted: Operation Nassfutter](#spiel-metal-ted) · [TEDOOM: Hölle am Futternapf](#spiel-tedoom)
+**Action & Kampf** · [TEDOLUTION](#spiel-tedolution) · [BLACK, WHITE & TED](#spiel-black-white-ted) · [Crimson Ted](#spiel-crimson-ted) · [LEFT 4 TED](#spiel-left-4-ted) · [Unreal Tedament](#spiel-miaulennium) · [SERIOUS TED – Operation Katzenkalypse](#spiel-serious-ted) · [HELI TED](#spiel-heli-ted) · [HOUSE OF THE TED](#spiel-house-of-the-ted) · [Call of Teddy: Zombies](#spiel-ted-zombies) · [Call of Teddy: Diana’s Revenge](#spiel-teddy) · [Call of Teddy: Operation Overlord](#spiel-overlord) · [MAX PAIN – Martins Montag](#spiel-max-pain) · [Call of Teddy: Last Boarding](#spiel-boarding) · [Mortal Tedbat](#spiel-mortal-tedbat) · [TED ’EM UP](#spiel-ted-shooter) · [Metal Ted: Operation Nassfutter](#spiel-metal-ted) · [TEDOOM: Hölle am Futternapf](#spiel-tedoom)
 
 **Rätsel & Physik** · [FELINE RIDER](#spiel-feline-rider) · [MEOWSWEEPER](#spiel-meowsweeper) · [Getting Over Ted](#spiel-getting-over-ted) · [Purrtal – Die Dose ist eine Lüge](#spiel-purrtal) · [Tedris](#spiel-tedris) · [Angry Ted](#spiel-angry-ted) · [Cut the Burger](#spiel-cut-the-burger) · [Teddlings](#spiel-teddlings) · [Where’s My Nassfutter?](#spiel-where-is-my-nassfutter)
 
@@ -286,6 +286,30 @@ Bomben-Arena · Canvas 2D · Speicheranker `bomber-ted-v1`
 **Code** · Hauptverzeichnis · JavaScript und CSS in der HTML-Datei
 
 ## Action & Kampf
+
+<a id="spiel-tedolution"></a>
+
+### TEDOLUTION – THE LAST CRUSADE
+
+`tedolution` · [tedolution/index.html](tedolution/index.html) · [Cover](assets/thumbnails/tedolution.webp) · [kleine Ausgabe](assets/thumbnails/720/tedolution.webp)
+
+3D Third-Person-Shooter für Erwachsene · Three.js und WebGL 2 · Speicheranker `tedolution.v1`
+
+- **Referenz** · Space Marine (2011) und Space Marine 2 (2024) für den Wechsel von Schulterkamera, Distanzfeuer und Nahkampf im Gedränge. Eigenständige Geschichte, Wappen, Geometrie, Spielregeln, Bild- und Tonquellen.
+- **Bestand** · General Ted führt Martin, Diana und Lara durch sieben Abschnitte auf Aurelis IX. Vesperbrut, Aschenlegion und Eisenhorde kämpfen gegeneinander. Zwölf Schusswaffen, sechs Nahkampfwaffen, drei Kommandanten und ein nach dem Sieg freigeschalteter Hordenmodus mit eigenen Rekorden pro Arena. In 14 erhöhten Seitengebäuden ist Ausrüstung zu finden. Beschuss kann Durchgänge öffnen.
+- **Erhalten und prüfen** · [Steuerung und Modulübersicht](tedolution/README.md), [Prüfungen und offene Punkte](tedolution/PLAN.md). Echte Trefferlinie, Abwehrfenster, Kontrollpunkte, Generatorfreigabe, Waffentausch, gespeicherte Mauerbrüche und verschiebbare Multitouch-Tasten im Querformat prüfen. Browserstart über HTTP unter einem Unterpfad.
+
+<a id="spiel-black-white-ted"></a>
+
+### BLACK, WHITE & TED
+
+`black-white-ted` · [Einstieg](black-white-ted/index.html) · [Cover](assets/thumbnails/black-white-ted.webp) · [kleine Ausgabe](assets/thumbnails/720/black-white-ted.webp)
+
+Action & Kampf · 3D-Comic-Brawler für Erwachsene · Three.js r180 und WebGL 2 · Speicheranker `nassfutter.black-white-ted.v2`
+
+- **Referenz** · [MadWorld, Wii 2009](black-white-ted/ART_DIRECTION.md). Freier Nahkampf, Umgebungsaktionen und eine satirische Fernsehshow. Eigene Schweizer Bezirke, Maschinen, Figurengerüste, Musik und Texte.
+- **Bestand** · Vier Kandidaten, acht Bezirke, sechs Modi, zwei Aufgaben je Bezirk, 24 Waffen und 50 Erfolge. Pro Bezirk stehen 16 Wurfgeräte in der Hauptarena, bei den Tribünen und im Bossbereich. Showpunkte und fünf Kampfaufträge führen zur freiwilligen Bosswahl. [Wurfbogen und Gerätewerte](black-white-ted/combat/machines.js) und [Bodengefahren](black-white-ted/levels/danger.js) berücksichtigen Sichtlinien und Höhen.
+- **Erhalten und prüfen** · [Anleitung](black-white-ted/README.md), [Kampftempo und Wertung](black-white-ted/BALANCING.md), [Abnahme](black-white-ted/PLAN.md). Die Sandbox bleibt ohne Wertung. Getrennte Pointer, Unterpfad, lokale Stimmen, Kamera, Kontrollpunkte und Sicherung prüfen.
 
 <a id="projekt-crimson-ted"></a>
 <a id="spiel-crimson-ted"></a>

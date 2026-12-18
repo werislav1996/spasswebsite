@@ -43,8 +43,8 @@ def check_layout(page, width, height, theme):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate("""() => [...document.querySelectorAll('.project-title, .project, nav a, .hero h2')]
         .every(x => x.scrollWidth <= x.clientWidth + 1)""")
-    assert page.locator(".projects li").count() == 63
-    assert page.locator("#game-results").inner_text() == "62 Spiele"
+    assert page.locator(".projects li").count() == 65
+    assert page.locator("#game-results").inner_text() == "64 Spiele"
     assert page.locator('[data-category="arcade"] [data-game="flappy-ted"] a').get_attribute("href") == "flappy-ted/index.html"
     assert page.locator(".favorite-grid li").count() == 4
     assert page.locator(".project-image").evaluate_all("""imgs => imgs.every(i =>
@@ -106,7 +106,7 @@ def check_search_reset(page, touch):
     activate(".projects [data-game=martin-kart] .save")
     assert page.locator("#reset-search").inner_text() == "Spiele entdecken"
     activate("#reset-search")
-    assert page.url == base and len(results(page)) == 63
+    assert page.url == base and len(results(page)) == 65
 
 
 def check_game_updates(page):
@@ -205,6 +205,8 @@ def check_catalog(page):
         ("arcade", "hau-den-martin", "hau-den-martin"),
         ("arcade", "ted-snake", "ted-snake"),
         ("arcade", "ted-invaders", "ted-invaders"),
+        ("action", "tedolution", "tedolution"),
+        ("action", "black-white-ted", "black-white-ted"),
         ("action", "crimson-ted", "crimson-ted"),
         ("action", "left-4-ted", "left-4-ted"),
         ("action", "miaulennium", "miaulennium"),
@@ -236,7 +238,7 @@ def check_catalog(page):
             search.fill(alias)
             expected = ["ted-invaders", "ted-shooter"] if alias == "Ted Invaders" else [item[0]]
             assert results(page) == expected, alias
-    for query, expected in [("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Münzschubsen", "nassfutter-duels"), ("Bowling Golf", "nassfutter-sports"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
+    for query, expected in [("Aurelis IX", "tedolution"), ("Black White Ted", "black-white-ted"), ("Martin", "martin-city"), ("Zombie", "ted-zombies"), ("Münzschubsen", "nassfutter-duels"), ("Bowling Golf", "nassfutter-sports"), ("Left 4 Ted", "left-4-ted"), ("Rätsel", "purrtal"),
                             ("Kartonphysik", "feline-rider"), ("Gold Miner", "gold-meiner"), ("Dosenrausch", "gold-meiner"),
                             ("Nintenteds", "nintenteds"), ("Virtuelles Haustier", "nintenteds"),
                             ("Talking Ted", "talking-ted"), ("Telefon Sessel", "talking-ted"),

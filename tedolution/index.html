@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#090e13" />
+    <title>TEDOLUTION · THE LAST CRUSADE | Nassfutter Studios</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="../assets/cast/ted.webp" />
+  </head>
+  <body>
+    <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="crest" viewBox="0 0 100 104">
+          <path
+            d="M50 3L87 16V54Q86 77 50 100Q14 77 13 54V16Z M50 10L20 21V54Q20 72 50 92Q80 72 80 54V21Z"
+            fill-rule="evenodd"
+          />
+          <path
+            d="M30 62L42 46L50 42L58 46L70 62L66 70L50 67L34 70Z M24 38L31 34L37 44L34 50L28 48Z M36 26L44 22L48 33L43 39L38 36Z M76 38L69 34L63 44L66 50L72 48Z M64 26L56 22L52 33L57 39L62 36Z M2 24L10 27V57L2 43Z M98 24L90 27V57L98 43Z M50 72L54 77L50 83L46 77Z"
+          />
+        </symbol>
+      </defs>
+    </svg>
+    <canvas id="field" aria-label="Schlachtfeld"></canvas>
+    <div id="grain"></div>
+    <div id="hud" hidden>
+      <div id="damageFlash"></div>
+      <div id="direction"></div>
+      <div id="vitals">
+        <svg class="crest"><use href="#crest" /></svg>
+        <div>
+          <div class="row"><b id="health">100</b><span id="special"></span></div>
+          <div id="hp" class="meter"><i></i></div>
+          <div id="armour"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div id="squad"></div>
+      <div id="mission">
+        <small id="chapter"></small>
+        <div id="objective"></div>
+        <div id="boss"></div>
+      </div>
+      <div id="weapon"></div>
+      <div id="cross"></div>
+      <div id="prompts"></div>
+      <div id="warning"></div>
+      <div id="hint"></div>
+      <div id="marks"></div>
+      <button id="pause" aria-label="Pause">Ⅱ</button>
+      <div id="touch" hidden>
+        <div id="stick" hidden><i></i></div>
+      </div>
+    </div>
+    <div id="radio" role="status"></div>
+    <div id="cine" hidden><span></span><button id="skip">Überspringen ›</button></div>
+    <main id="screen">
+      <section class="panel">
+        <h1>TEDOLUTION</h1>
+        <p id="boot">Aurelis IX · Verbindung wird hergestellt …</p>
+        <a href="../index.html">Nassfutter Studios</a>
+      </section>
+    </main>
+    <div id="debug" hidden></div>
+    <output id="stats" hidden></output>
+    <script src="../assets/cast/three.min.js"></script>
+    <script type="module">
+      import('./main.js').catch((error) => {
+        console.error(error);
+        document.getElementById('boot').textContent =
+          'Start fehlgeschlagen. WebGL 2 und einen lokalen Webserver verwenden. ' + error.message;
+      });
+    </script>
+  </body>
+</html>

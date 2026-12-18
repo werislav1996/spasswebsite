@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>BLACK, WHITE &amp; TED · Nassfutter Studios</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23d40000' d='M0 0h32v32H0z'/%3E%3Cpath fill='white' d='M4 6h24v6h-9v15h-6V12H4Z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./ui/print.css">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+ <filter id="druck" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+  <feColorMatrix result="printed" type="matrix" values="1 0 0 0 0  0 .5 .5 0 0  0 .5 .5 0 0  0 0 0 1 0"/>
+   <feColorMatrix in="printed" result="greys" type="matrix" values="0 1 0 0 0  0 1 0 0 0  0 1 0 0 0  0 0 0 1 0"/>
+   <feBlend in="printed" in2="greys" mode="lighten"/>
+ </filter>
+</defs></svg>
+<canvas id="field" aria-label="3D-Arena"></canvas>
+<div id="print"></div>
+<main id="panel"><h1>Auf Sendung …</h1><p>Zum Spielen braucht es WebGL 2 und einen Webserver.</p><a href="../index.html">Nassfutter Studios</a></main>
+<div id="hud" hidden>
+ <div class="health"><span id="portrait" aria-hidden="true"></span><div><strong id="name"></strong><div class="bar"><i id="life"></i></div><div class="bar power"><i id="power"></i></div><small id="tool"></small></div></div>
+ <div class="objective"><div id="objective"></div><div class="bar"><i id="progress"></i></div><div id="boss"></div><div id="assignment"></div></div>
+ <div class="score"><span id="rank"></span><strong id="score"></strong><small id="combo"></small></div>
+ <button data-go="pause" class="pause" aria-label="Pause">Ⅱ</button>
+ <div id="warnings"></div><div id="mark"></div><div id="ko"></div><div id="bang"></div><div id="banner"></div>
+ <div id="breakdown"></div><div id="caption"></div>
+ <div id="context"></div><div id="offers"></div>
+ <div id="controls">
+  <button data-key="special" id="super">Spezial</button><button data-key="target">Ziel</button><button data-key="jump">Sprung</button>
+  <button data-key="light">A<small>Schnell</small></button><button data-key="heavy">B<small>Stark</small></button><button data-key="grab">C<small id="verb">Griff</small></button><button data-key="dodge">D<small>Konter</small></button>
+  <button data-key="block">Block</button>
+ </div>
+ <div id="stick"><i></i></div>
+</div>
+<div id="notice" role="status"></div>
+<script src="../assets/cast/three.min.js"></script>
+<script src="../assets/audio/clips.js"></script>
+<script src="../assets/audio/scene.js"></script>
+<script type="module" src="./main.js"></script>
+</body></html>

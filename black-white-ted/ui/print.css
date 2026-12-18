@@ -1,0 +1,123 @@
+.home .logo{width:max-content;transform-origin:left bottom;transform:rotate(-4deg) skew(-3deg);margin:3.1vh 0 1.7vh;font-size:min(14vh,10.2vw);letter-spacing:.012em;-webkit-text-stroke:1px white}
+.home .logo span{-webkit-text-stroke:0}.home .person{color:white;border-bottom:6px solid var(--red);text-align:left}
+.home .subtitle{background:white;color:black;transform:rotate(-1deg);width:max-content;padding:0 .43em .1em}
+.home .playlist{position:relative}.home .playlist:before{content:"";position:absolute;z-index:-1;inset:-12px -22px;background:radial-gradient(white 1px,transparent 1.4px) 0 0/5px 5px;opacity:.42;clip-path:var(--cut)}
+#panel{background:linear-gradient(104deg,#000 0 31%,#000f 35%,#0000 61%)}#panel.paper{background:linear-gradient(107deg,#000f,#000d 68%,#000b)}
+.stack{background:linear-gradient(95deg,#0007,transparent);text-shadow:0 1px 3px #000}
+.stack p{max-width:40vw}
+.cast{gap:1.25vh}.cast h1{font-size:min(7.4vh,6.5vw)}.cast>p,.cast>div>p{font-size:clamp(12px,2.06vh,23px)}
+.covers{display:flex;width:min(46vw,77vh);height:min(24vh,16vw);gap:1.2%}
+.covers button{position:relative;width:24%;background:#fff;color:white;padding:3px;border:2px solid black;transform:skew(-6deg)}
+.cutout{display:block;width:100%;height:100%;background-image:url(../../assets/thumbnails/black-white-ted.webp);background-repeat:no-repeat;background-size:auto 260%;filter:grayscale(1) contrast(1.2)}
+.face0{background-position:39% 1%}.face1{background-position:70% 17%}.face2{background-position:99% 27%}.face3{background-position:58% 65%}
+.covers b{position:absolute;left:0;bottom:3%;font:normal clamp(12px,2.35vh,27px) Headline;letter-spacing:.05em;background:black;color:white;padding:.12em .42em;transform:rotate(-4deg)}
+.covers button.chosen,.covers button:hover{transform:translateY(-.45vh) skew(-6deg) rotate(-2deg);background:var(--red);outline:2px solid white;z-index:1}
+.covers button.chosen b,.covers button:hover b{background:var(--red)}
+.atlas{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:3vw;min-height:100%}.details,.edition{display:flex;flex-direction:column;gap:1.85vh;align-items:flex-start}
+.details h1{font-size:min(6.3vw,8.3vh)}.details .kicker{transform:none}.details>small{border-left:4px solid var(--red);padding-left:.52em}
+label{display:flex;gap:.65em;align-items:center;justify-content:space-between;max-width:100%}
+select,input[type=file]{font:normal 1em Block;border:2px solid white;background:#111;color:#fff;padding:.35em;max-width:100%}
+select option{color:#fff;background:#000}
+.form{display:grid;grid-template-columns:repeat(3,1fr);gap:.66em 1.2em;width:100%}
+.form label{min-width:0;flex-direction:column;align-items:stretch;gap:.25em}
+.settings label{flex-direction:row;border-bottom:1px dashed #888;padding:.3em .1em .64em}
+.settings span{display:flex;align-items:center;justify-content:flex-end;gap:.5em}input[type=range]{width:8.5vw}
+input[type=checkbox]{width:1.5em;height:1.5em}output{min-width:2.4em;text-align:right}
+.edition{max-width:1380px;margin:0 auto;padding:1vh 2vw 4vh}.edition h3{margin-top:1.6vh;color:white;border-left:6px solid var(--red);padding-left:.33em}.edition p{max-width:77ch}
+.guide{width:100%;font:normal clamp(15px,2.4vh,28px) Block;text-transform:uppercase}.guide>div{display:grid;grid-template-columns:1.4fr 1fr .9fr 1fr;gap:1em;padding:.33em .65em}.guide>div:nth-child(odd){background:white;color:black;transform:skew(-5deg)}
+.list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:.65em;width:100%;padding:1vh 0}
+.entry,.trials button{text-align:left;display:flex;flex-direction:column;gap:.3em;font:normal clamp(17px,2.6vh,32px)/1.06 Block;text-transform:uppercase;padding:.58em .78em}
+.entry{background:white;color:black;border-top:5px solid var(--red);transform:skew(-2deg)}.entry p{font:650 clamp(13px,1.04vw,21px)/1.3 Body;text-transform:none}
+.entry small,.trials button small{font-size:.69em;opacity:.8;letter-spacing:.04em}
+.entry>.cutout{height:17vh;background-size:auto 340%}.entry>.face0{background-position:35% 3%}.entry>.face1{background-position:72% 20%}.entry>.face2{background-position:103% 34%}.entry>.face3{background-position:58% 66%}
+.presspage{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2.25vh;width:45vw;margin:3vh 2vw;transform:rotate(-2deg)}
+.presspage h1{font-size:min(9vh,7vw);text-shadow:3px 5px black}
+.bubble{color:#000;background:#fff;box-shadow:6px 6px var(--red);padding:.6em 1em;font:normal clamp(16px,3.3vh,41px)/1.09 Block;animation:pop .32s ease-out;max-width:100%;border:3px solid black}
+.second{transform:rotate(3deg);background:var(--red);color:white;box-shadow:4px 5px white;margin:0 0 1.45vh 1vw;font-size:clamp(14px,2.58vh,32px)}
+#count{position:fixed;right:6vw;bottom:8vh;font:normal 16vh Headline;color:white;transform:rotate(11deg);text-shadow:4px 5px black;-webkit-text-stroke:2px #000}
+#notice:not(:empty){padding:.4em .85em;border:2px solid white}
+#hud .score{min-width:min(19vw,300px)}#hud .score:has(#rank.long){padding-left:3.88em}
+#rank.long{font-size:2.05em}
+@keyframes pop{from{transform:translateX(-10vw) scale(.7);opacity:0}}
+@media(max-height:520px){
+ .home .logo{font-size:13vh;margin:3.1vh 0 1.5vh}.home .subtitle{font-size:2.7vh}
+ .cast{gap:1.25vh}.cast .row{gap:5px}.cast small,.cast .kicker{font-size:11px}.cast h3{font-size:17px}.cast .row button{padding:.28em .66em}
+ .covers{height:21vh}.details{gap:1.3vh}.details h1{font-size:7.2vh}.details p{font-size:12px}.details label,.details small{font-size:12px}
+ .details .row button{font-size:14px}.edition{gap:2vh}.form.settings{grid-template-columns:repeat(2,1fr)}
+ .list{grid-template-columns:repeat(3,1fr)}.entry,.trials button{font-size:16px}
+ .presspage{width:47vw;gap:2vh;margin:1vh 1vw}
+ #hud .score{min-width:18vw;font-size:12px}
+}
+@media(orientation:portrait){
+ #panel{background:linear-gradient(100deg,#000e,#0003 80%)}
+ .home .logo{font-size:18vw}.stack p,.stack,.presspage{max-width:94vw;width:auto}.covers{width:90vw;height:32vw}.cast{background:#000a;padding:1em}.cast h1,.details h1{font-size:9vw}
+ .atlas,.form.settings,.list{grid-template-columns:1fr}.atlas{padding:1em}.details{gap:1.6vh}
+ .home .subtitle{font-size:4vw}input[type=range]{width:28vw}.presspage{padding:.8em}.guide>div{font-size:12px;gap:4px}
+}
+@media(max-width:750px) and (orientation:landscape){.touch #controls{font-size:calc(12px * var(--size,1))}.touch #context,.touch #caption{max-width:39%;font-size:11px}.touch #offers button{font-size:11px;padding:.3em .45em}.objective{font-size:12px}.health{font-size:12px}.health img{height:8vh}}
+
+
+#aside:not(:empty){position:absolute;right:3.3vw;bottom:3.6vh;max-width:41vw;background:white;color:black;transform:rotate(-2deg);font:normal clamp(13px,2.58vh,31px) Block;padding:.37em .85em;box-shadow:4px 4px var(--red);border:2px solid black}
+@media(orientation:portrait){#aside:not(:empty){position:relative;bottom:auto;right:auto;margin:2vh auto;max-width:90vw}}
+
+/* Compositing keeps Windows subpixel text fringes off the printed UI. */
+#hud,#panel,#notice{filter:url(#druck)}
+#panel{scrollbar-color:#fff #000}
+@media(max-height:450px){.covers b{font-size:11px;line-height:1;white-space:nowrap}.face3{background-position:58% 69%}}
+
+/* Die Fundstücke lesen sich als Doppelpanele mit zwei Sprechblasen. */
+.comicSheet{width:min(1120px,94vw);margin:auto;display:grid;gap:2.4vh;padding:2vh 1.5vw}
+.comicSheet h1{font-size:clamp(32px,min(8vw,9vh),98px)}
+.strip{position:relative;background:white;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:7px;transform:rotate(-.7deg);box-shadow:7px 7px var(--red)}
+.vignette{background:#000;display:grid;place-items:center;position:relative;overflow:hidden;aspect-ratio:1.25;isolation:isolate}
+.vignette>.cutout{position:absolute;width:100%;height:100%;background-color:#fff;background-size:auto 227%;z-index:-1}
+.vignette>.face2{background-size:auto 295%;background-position:102% 26%}
+.vignette>.face3{background-position:58% 72%}
+.vignette>div{position:absolute;background:white;color:black;border:3px solid black;box-shadow:4px 4px black;width:71%;left:3%;bottom:5%;padding:.4em .7em;animation:pop .28s ease-out both}
+.vignette:last-child>div{left:auto;right:3%;animation-delay:.36s}
+.vignette small{display:block;font:normal clamp(14px,1.6vw,22px)/1 Block;text-transform:uppercase;color:var(--red)}
+.vignette p{font:800 clamp(13px,1.62vw,24px)/1.12 Body;margin:.22em 0 0}
+.strip>strong{position:absolute;z-index:1;top:28%;left:50%;font:normal clamp(28px,5vw,80px)/1 Block;color:var(--red);-webkit-text-stroke:.08em black;paint-order:stroke fill;text-shadow:2px 3px white;transform:translateX(-50%) rotate(-16deg)}
+button.entry:hover,button.entry:focus-visible{background:var(--red);color:white}
+@media(max-height:520px) and (orientation:landscape){.comicSheet{width:min(95vw,178vh);gap:1.4vh;padding:0 1vw}.vignette{aspect-ratio:1.55}.vignette>div{padding:.26em .44em;width:77%}.comicSheet h1{font-size:7.5vh}}
+@media(orientation:portrait){.strip{grid-template-columns:1fr}.strip>strong{top:47%;left:77%}}
+
+/* Regie, Tragmodus und echte Nahaufnahme mit zweiter Kamera */
+#hud .health{background:linear-gradient(90deg,transparent 0 23%,black 23%);clip-path:none;transform:none;padding:.33em;gap:.38em}
+#portrait{display:block;flex:0 0 auto;width:min(9vh,5.2vw);height:min(9vh,5.2vw);outline:3px solid black;box-shadow:0 0 0 5px white;position:relative}
+#hud .health>div{background:#000;padding:.23em .4em;transform:skew(-3deg);min-height:7.2vh}
+#assignment:not(:empty){color:white;font:normal clamp(11px,1.87vh,23px)/1.13 Block;text-transform:uppercase;padding-top:.29em;letter-spacing:.02em}
+#hud:has(#assignment:not(:empty)) #offers{top:14.8%}
+#mark:not(:empty){position:absolute;z-index:3;transform:translate(-50%,-85%) rotate(-2deg);padding:.28em .62em;color:#fff;background:var(--red);font:normal clamp(14px,2.38vh,32px)/1 Block;outline:2px solid #000;box-shadow:3px 4px #fff;text-transform:uppercase}
+#ko:not(:empty){position:absolute;left:5.5vw;bottom:24%;color:var(--red);font:normal min(9vw,14vh)/.86 Headline;transform:rotate(-10deg);-webkit-text-stroke:.13em #000;text-shadow:5px 6px white;paint-order:stroke fill;animation:pop .22s ease-out}
+.plate{background-size:202% 202%;background-repeat:no-repeat;background-color:white;aspect-ratio:3/2;overflow:hidden}
+.splashArt{position:absolute;right:1.6vw;top:50%;width:min(57vw,130vh);border:.68vh solid white;box-shadow:0 0 0 .62vh black,1.4vh 1.5vh var(--red);transform:translateY(-50%) rotate(2deg);animation:chapter 3.6s cubic-bezier(.17,.68,.23,1) both}
+@keyframes chapter{0%{opacity:.3;transform:translate(40%,-50%) rotate(5deg)}12%,60%{opacity:1;transform:translate(0,-50%) rotate(2deg)}84%,100%{transform:translate(24%,-54%) rotate(7deg);opacity:0}}
+.bossCard{width:min(11vh,13vw);border:2px solid white;transform:rotate(2deg)}
+.archiveArt{width:100%;border:2px solid black}
+.strip.original{display:block;width:min(100%,91vh);margin:auto;isolation:isolate}
+.original .plate{width:100%}
+.original .vignette{position:absolute;inset:0;background:none;aspect-ratio:auto;display:block;pointer-events:none}
+.original .vignette>div,.original .vignette:last-child>div{width:46%;bottom:3%;left:2%;padding:.42em .58em}
+.original .vignette:last-child>div{left:auto;right:2%}
+.original .vignette p{font-size:clamp(13px,2.35vh,22px)}
+.original strong{top:14%;left:76%;font-size:min(7.2vh,7vw)}
+@media(max-height:520px) and (orientation:landscape){
+ #hud .health>div{padding:.16em .34em}
+ #hud .health{width:27vw}
+ #hud .objective{width:36vw}
+ .details .bossCard{width:9.5vh}
+ #hud:has(#assignment:not(:empty)) #offers{top:14.5%}
+ .strip.original{width:min(100%,102vh);padding:4px}
+ .original .vignette>div,.original .vignette:last-child>div{border-width:2px;box-shadow:2px 2px black;padding:.18em .35em}
+ .original .vignette p{font-size:11px}
+ .original .vignette small{font-size:11px}
+ .original+.row button{padding:.28em .7em;font-size:14px}
+}
+@media(orientation:portrait){
+ .splashArt{width:86vw;right:6vw;top:69%}
+ #hud:has(#assignment:not(:empty)) #offers{top:25%}
+ .strip.original{width:100%;padding:4px}
+ .original .vignette p{font-size:12px}
+ .original .vignette>div{padding:.3em}
+}

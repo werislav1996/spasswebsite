@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="de-CH">
+  <meta charset="utf-8" />
+  <title>TEDOLUTION · Modellprüfung</title>
+  <style>
+    body {
+      color: #e5ded1;
+      background: #10171d;
+      font: 16px/1.6 monospace;
+      margin: 3em;
+    }
+    pre {
+      white-space: pre-wrap;
+    }
+  </style>
+  <h1>TEDOLUTION · Modellprüfung</h1>
+  <pre id="log">Prüfe Gelenke, Bodenkontakt und Ausrüstung …</pre>
+  <script src="../../assets/cast/three.min.js"></script>
+  <script type="module">
+    import { createModel, pose, resetPose } from '../characters.js';
+    import { animationNames, audition } from '../characters/motion.js';
+    import { enemies } from '../combat/arsenal.js';
+    const report = document.getElementById('log'),
+      lines = [];
+    let checks = 0;
+    function require(condition, cause) {
+      checks++;
+      if (!condition) throw Error(cause);
+    }
+    function validate(model, label) {
+      model.updateMatrixWorld(true);
+      model.traverse((o) => {
+        require(o.matrixWorld.elements.every(Number.isFinite), label +
+          ' · ungültige Transformation an ' +
+          o.name);
+        if (o.isSkinnedMesh) {
+          o.skeleton.update();
+          require(o.skeleton.boneMatrices.every(Number.isFinite), label + ' · ungültige Knochenmatrix');
+        }
+      });
+      const { muzzle } = model.userData;
+      require(muzzle?.getWorldPosition(new THREE.Vector3()).toArray().every(Number.isFinite), label +
+        ' · Mündung');
+    }
+    function foot(model, side) {
+      const { body, j } = model.userData;
+      const p = new THREE.Vector3(0, -0.163, -0.063).applyMatrix4(j['boot' + side].matrixWorld);
+      return Math.abs(p.y / body.scale.y);
+    }
+    try {
+      let ted;
+      for (const kind of ['ted', 'martin', 'diana', 'lara', 'guard', ...enemies.keys()]) {
+        const model = createModel(kind),
+          data = model.userData;
+        if (kind === 'ted') ted = model;
+        require(data.kind === kind, 'Falsche Modellkennung');
+        if (typeof kind === 'number') require(data.height === enemies[kind].height, 'Falsche Höhe ' + kind);
+        if (typeof kind === 'number') {
+          const { plates, body, j } = data,
+            g = body.geometry;
+          require(plates.length === 2, 'Panzersegmente ' + kind);
+          for (const [n, p] of plates.entries()) {
+            require(p.boneName === ['shellL', 'shellR'][n] &&
+              p.count > 0 &&
+              p.indexCount > 0, 'Panzerseite ' + kind);
+            let rigid = true;
+            const k = body.skeleton.bones.indexOf(j[p.boneName]);
+            for (let v = p.start; v < p.start + p.count; v++) rigid &&= g.attributes.skinIndex.getX(v) === k;
+            for (let v = p.indexStart; v < p.indexStart + p.indexCount; v++) {
+              const x = g.index.array[v];
+              rigid &&= x >= p.start && x < p.start + p.count;
+            }
+            require(rigid, 'Isolierbare Geometrie ' + kind);
+            j[p.boneName].scale.setScalar(0.0001);
+          }
+          j.head.position.y = -1;
+          pose(model, { id: 10 }, 0, 0.017);
+          require(j.shellL.scale.x === 1 && j.shellR.scale.x === 1 && j.head.position.y > 0, 'Neubelegung ' +
+            kind);
+        }
+        const state = { id: 11 };
+        for (let frame = 0; frame < 16; frame++) {
+          const p = frame / 16;
+          Object.assign(state, {
+            speed: 4,
+            stride: 3.56 * p,
+            armor: frame % 4,
+            phase: 1 + (frame % 3),
+            attack: p,
+            hit: 1 - p,
+            fire: p,
+            melee: p,
+            combo: frame % 3,
+          });
+          pose(model, state, p, 0.06);
+          validate(model, String(kind));
+        }
+        state.dead = true;
+        for (let frame = 0; frame < 15; frame++) pose(model, state, 2, 0.08);
+        require(data.fall > 0.99, 'Niederlage ohne Fallbewegung ' + kind);
+        resetPose(model);
+        require(data.fall === 0, 'Alte Körperhaltung nach Wiederverwendung ' + kind);
+        validate(model, 'Reset ' + kind);
+        if (typeof kind === 'string') {
+          if (kind !== 'guard') {
+            const expression = data.face?.fuzz || data.portrait;
+            const voice = { id: 13, speech: 1, gaze: 0.9 };
+            pose(model, voice, 0.3, 0.12);
+            require(expression.morphTargetInfluences[0] > 0.8 && data.gaze > 0.45, 'Sprache und Blick ' +
+              kind);
+            Object.assign(voice, { speech: 0, gaze: -1 });
+            pose(model, voice, 0.3, 0.18);
+            require(expression.morphTargetInfluences[0] < 0.05 && data.gaze < -0.5, 'Sprechpause ' + kind);
+            resetPose(model);
+          }
+          for (const yaw of [0, Math.PI]) {
+            model.rotation.y = yaw;
+            model.updateMatrixWorld(true);
+            require(foot(model, 'R') < 0.004 && foot(model, 'L') < 0.004, 'Bodenkontakt ' +
+              kind +
+              ' bei ' +
+              yaw);
+          }
+          model.rotation.y = 0;
+          const slope = { id: 14, feet: [-0.127, 0.101], speed: 3, stride: 0 };
+          const world = new THREE.Vector3(),
+            reference = [null, null];
+          for (let n = 0; n < 82; n++) {
+            slope.stride = (n * 1.78) / 40;
+            pose(model, slope, n * 0.016, n === 0 ? 0.5 : 0.016);
+            model.updateMatrixWorld(true);
+            for (const i of [0, 1]) {
+              if (!data.contacts[i].planted) {
+                reference[i] = null;
+                continue;
+              }
+              world.set(0, -0.163, -0.063).applyMatrix4(data.j[i ? 'bootR' : 'bootL'].matrixWorld);
+              require(Math.abs(world.y - slope.feet[i]) < 0.002, 'Hangkontakt ' + kind);
+              const z = world.z - slope.stride;
+              if (reference[i] != null) require(Math.abs(reference[i] - z) < 0.002, 'Gleiten ' + kind);
+              reference[i] = z;
+            }
+          }
+          resetPose(model);
+        }
+      }
+      lines.push(
+        '27 isolierbare Plattenpaare, 4 Sprech- und Blicktests, 5 Läufe über 2 Schrittzyklen am Hang'
+      );
+      lines.push('32 Figuren · 16 Bewegungsphasen, Niederlage, Rücksetzung und Mündung je Figur');
+      require(animationNames.length === 47, 'Animationskatalog');
+      const distinct = new Set();
+      for (const [index, name] of animationNames.entries()) {
+        const signature = [],
+          directions = new Set();
+        resetPose(ted);
+        for (let k = 0; k < 21; k++) {
+          const progress = k / 20;
+          pose(ted, { id: 42, ...audition(index, progress) }, progress, 0.09);
+          validate(ted, name);
+          const controls = Array.from(ted.userData.keys).slice(1),
+            length = Math.hypot(...controls);
+          if (length > 0.001) directions.add(controls.map((x) => (x / length).toFixed(2)).join('/'));
+          signature.push(controls.map((x) => x.toFixed(3)).join('/'));
+          require(ted.userData.clip === index, 'Falsche Pose ' + name);
+        }
+        require(directions.size >= 5, 'Zu wenig unabhängige Gelenkphasen ' + name);
+        distinct.add(signature.join(','));
+      }
+      require(distinct.size === 47, 'Doppelte Verläufe');
+      resetPose(ted);
+      lines.push('47 unabhängige Bewegungsverläufe · je 21 Phasen');
+      const state = { id: 42, primary: 0, blade: 12, side: 10 };
+      const mechanisms = new Set();
+      for (let weapon = 0; weapon < 18; weapon++) {
+        let trace = '';
+        state.weapon = weapon;
+        state[weapon < 10 ? 'primary' : weapon < 12 ? 'side' : 'blade'] = weapon;
+        for (let frame = 0; frame < 8; frame++) {
+          const p = frame / 8;
+          Object.assign(state, {
+            spin: p,
+            fire: 1 - p,
+            reload: p,
+            aim: frame % 2 === 0,
+            melee: weapon >= 12 ? p : 0,
+            finisher: weapon >= 12 ? (weapon - 12) * 2 + (frame % 2) : -1,
+          });
+          pose(ted, state, p, 0.06);
+          validate(ted, 'Waffe ' + weapon);
+          const data = ted.userData;
+          if (weapon < 12)
+            trace += Object.values(data.active.userData.joints)
+              .slice(1)
+              .map((b) => b.name + ',' + [...b.position, ...b.quaternion].map((x) => x.toFixed(3)).join('/'))
+              .join('|');
+          require(data.active.userData.index === weapon &&
+            data.active.parent === data.j.fistR, 'Falscher Griff ' + weapon);
+          for (const i of [state.primary, state.side, state.blade])
+            require(!!data.weapons.get(i)?.parent, 'Waffe fehlt ' + i);
+          require([...data.weapons.values()].filter((w) => w.parent).length === 3, 'Doppelte Ausrüstung ' +
+            weapon);
+        }
+        if (weapon < 12) mechanisms.add(trace);
+      }
+      require(mechanisms.size === 12, 'Mechanische Abläufe');
+      Object.assign(state, {
+        weapon: 0,
+        primary: 0,
+        melee: 0,
+        finisher: -1,
+        blade: 13,
+        hammerCharge: 0.6,
+        helmet: true,
+      });
+      pose(ted, state, 1, 0.03);
+      require(ted.userData.active.userData.index === 13, 'Cathedral während des Aufladens');
+      require(ted.userData.helmet.visible && !ted.userData.face.head.visible, 'Helm');
+      lines.push('18 Waffen · Halterungen, Auswahl, Finisher, Hammer und Helm');
+      lines.push('Bestanden · ' + checks + ' Einzelprüfungen');
+      document.body.dataset.status = 'pass';
+    } catch (error) {
+      lines.push('Fehlgeschlagen · ' + error.stack);
+      document.body.dataset.status = 'fail';
+      console.error(error);
+    }
+    report.textContent = lines.join('\n');
+  </script>
+</html>

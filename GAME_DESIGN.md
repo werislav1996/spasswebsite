@@ -23,6 +23,7 @@ Die folgende Auswahl übersetzt diese Regel in konkrete Gestaltungsziele. Für d
 
 | Spiel | Menü, Welt und Anzeigen |
 | --- | --- |
+| [BLACK, WHITE & TED](black-white-ted/README.md) | Eine illegale Zürcher Sportsendung als Schwarz-Weiss-Comic. Griff, Zielwechsel und Wurf verbinden bis zu drei Geräte. Ein roter Bogen zeigt die Flugbahn. Finisher und Luftketten tragen zu den Kampfaufträgen bei. Auf und unter den Stegen gibt es eigene Wege. Vor jedem Bodenimpuls warnt eine schraffierte Fläche. Der nächste Bezirk öffnet nach dem Boss. |
 | [NINTENTEDS](nintenteds/README.md) | Ted schläft auf einer weichen Decke am Fenster. Direkt auf seinem Fell streicheln, auf freier Fläche die Kamera drehen. Blick, Ohren und das atmende Schnurren zeigen, ob ihm die Berührung gefällt. Das Fotoalbum hält einzelne Besuche fest. |
 | [TED INVADERS](ted-invaders/README.md) | Ted hält sich mit beiden Pfoten am fliegenden Futternapf fest. Während sein Schuss fliegt, kneift er die Augen zusammen. Die Silhouetten der Gegner und die Löcher in der Deckung müssen auch auf dem Grünmonitor erkennbar bleiben. |
 | Grand Ted Auto | Urbane Draufsicht der späten 90er, animierter Verkehr und illustrierte Figuren. Kompakte Geldanzeige, Fahndungssterne und kurze Missionshinweise. Eigene Radiosender beim Fahren. In [Martin City](martin-city/LEBENDE-STADT.md) bleiben Gruppenruf und Geschäftsbücher im Telefon. Die Karte zeigt offene Türen, Martin und das aktuelle Ziel. |
