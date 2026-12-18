@@ -2,6 +2,8 @@
 
 Stand 17. Dezember 2026. Grundlage ist `werislav1996/spasswebsite`, Branch `main`, Commit `20d58a1cfebba29db4aee3dc3d23eb9bce71abd5`. Die Änderungen betreffen dieses Spiel und seine Tests. Die vorhandenen Three.js-Modelle, die Werkstatt, das Training, das Flugbuch, die Zeitrennen und die lokalen Tonspuren bleiben eingebunden.
 
+Ergänzung vom 18. Dezember 2026 · [Waffen, Werkstatt, Bildvergleich und Abnahme](WAFFEN.md). Die folgenden Missions- und Testnotizen beziehen sich weiterhin auf den oben genannten Stand.
+
 ## Spielen und Missionsablauf
 
 Die zehn Abschnitte verteilen sich auf die acht bestehenden Kapitelplätze des Flugbuchs. So behalten alte Kapitelstände ihre Zuordnung. Die internen Werte von `stage` sind ebenfalls keine fortlaufenden Kapitelnummern. Tower, Frachthalle und Vorfeld teilen sich `stage === 4` und wechseln über `story.sector` und `story.beat`.

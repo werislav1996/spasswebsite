@@ -50,3 +50,17 @@
 @container (max-width:86px){
   #brief.landing #equipment :is(#first,#second) span{font-size:clamp(8px,12cqw,10px)}
 }
+
+/* The optical centre is independent of safe areas and of the HUD text. */
+#scopeGlass{
+  position:absolute;inset:0;display:grid;place-items:center;
+  background:radial-gradient(circle closest-side,#9ccec302 43%,#355e5420 73%,#08171c8a 86%,#0a0e11 89%,#232a2b 90%,#070a0cf7 92%);
+}
+#scopeGlass[hidden],#hud.cinematic #scopeGlass{display:none}
+#scopeGlass svg{width:94vmin;height:94vmin;filter:drop-shadow(0 0 1px #eee5)}
+#hud.aim[data-optic="holo"] #reticle{background:#ff553a;width:3px;height:3px}
+#hud.aim[data-optic="holo"] #reticle::before{
+  content:"";position:absolute;inset:-11px;border:1.5px solid #ff563b;border-radius:100%;
+  box-shadow:0 0 3px #ff513b9c,inset 0 0 3px #ff513b8a
+}
+#silhouette,#pickup path{fill-rule:evenodd}

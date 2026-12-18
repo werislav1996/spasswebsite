@@ -323,3 +323,72 @@
   #gearDialog footer{gap:3px}
   #gearDialog footer button,#gearDialog #gearApply{padding-inline:4px;font-size:10px}
 }
+
+/* Terminal B · illuminated inspection bench and horizontally indexed inventory. */
+#gearDialog{width:min(1240px,97vw);--gold:#ffce68;--sub:#b1bfc2;background:linear-gradient(125deg,#1b292d,#10191c 55%,#11191c)}
+.gear-showcase{
+  background:radial-gradient(ellipse at 49% 42%,#819497 0%,#475d62 47%,#243338 81%,#182629);
+  box-shadow:inset 0 0 48px #04101375
+}
+.gear-showcase::before{
+  inset:0;opacity:.45;background-image:linear-gradient(#cedfe41f 1px,transparent 1px),linear-gradient(90deg,#cedfe41f 1px,transparent 1px);
+  background-size:42px 42px
+}
+.gear-showcase::after{inset:81% 9% 7%;background:radial-gradient(closest-side,#04090a99,transparent)}
+.gear-caption{border-left:3px solid var(--gold);padding-left:10px;z-index:1}
+.gear-caption span{color:#e6ebdf}
+.gear-id{
+  position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:8px;
+  align-items:center;pointer-events:none;white-space:nowrap;letter-spacing:.14em;color:#f7d48a;font:var(--mono);text-transform:uppercase
+}
+#gearDialog .gear-id svg{width:80px;height:22px;fill:currentColor}
+.gear-list{position:relative;overflow-x:auto;grid-auto-columns:minmax(87px,1fr);scrollbar-width:thin;scrollbar-color:#b79658 #172225;touch-action:pan-x}
+#gearDialog .gear-list button{touch-action:pan-x;min-height:0;padding:0 4px}
+#gearDialog .gear-list svg{width:94%;height:31px}
+#gearDialog .gear-list button[aria-pressed=true]{box-shadow:inset 0 -3px var(--gold)}
+#gearDialog .gear-list button small{top:3px;right:4px;font-size:9px}
+.gear-optics{grid-template-columns:1fr 1.28fr 1fr 1fr}
+.gear-mods{grid-template-rows:repeat(4,1fr)}
+.gear-parts{grid-template-rows:auto 1fr auto 4fr}
+#gearDialog .gear-mods button:disabled{opacity:.42}
+.gear-metrics{grid-template-rows:repeat(7,1fr)}
+.gear-metrics>div{grid-template-columns:24% 17% 1fr 18%}
+@media(min-width:901px) and (min-height:691px){
+  .gear-grid{grid-template-columns:minmax(0,2.12fr) minmax(318px,1fr)}
+  .gear-showcase{min-height:clamp(312px,43dvh,492px)}
+  .gear-view{grid-template-rows:1fr 42px 92px}
+  .gear-bay{inset:9% 0 7%}
+  .gear-caption strong{font-size:32px}
+  .gear-mods button{background:linear-gradient(103deg,#3a4b4d47,transparent)}
+}
+@media(max-height:690px),(max-width:900px){
+  .gear-list{grid-auto-columns:minmax(85px,1fr)}
+  #gearDialog .gear-list svg{height:22px}
+  #gearDialog .gear-mods button{font-size:11px}
+  .gear-id{bottom:9px;font-size:10px}
+  #gearDialog .gear-id svg{width:56px}
+}
+@media(max-width:680px),(max-height:520px){
+  .gear-mods{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(27px,1fr));gap:4px}
+  .gear-parts{grid-template-rows:12px minmax(30px,1fr) 12px 2.1fr;gap:5px}
+  #gearDialog .gear-mods button{padding:0 6px;flex-direction:row;gap:3px;justify-content:space-between;font-size:10px}
+  #gearDialog .gear-mods svg,#gearDialog .gear-id svg{display:none}
+  #gearDialog .gear-mods button::after{width:10px;height:10px;flex:none;background:none;margin:0}
+  #gearDialog .gear-mods button[aria-pressed=true]::after{background:var(--gold);box-shadow:inset 0 0 0 2px #243333}
+  .gear-id{bottom:8px;font-size:8px;letter-spacing:.04em;left:43%}
+  .gear-list{grid-auto-columns:minmax(79px,1fr);gap:4px}
+  #gearDialog .gear-list svg{height:16px}
+  #gearDialog .gear-list button{gap:1px;font-size:9px}
+  .gear-caption{padding-left:5px}
+  .gear-caption span{font-size:8px}
+  #gearDialog .gear-optics button{font-size:10px}
+  .gear-metrics{gap:1px}
+  .gear-metrics>div{font-size:10px}
+  .gear-metrics i{height:3px}
+  .gear-compare{gap:4px}
+}
+@media(max-width:550px){
+  .gear-id{bottom:10px;left:39%}
+  .gear-caption strong{font-size:17px}
+  #gearDialog .gear-list small{top:2px;right:2px}
+}

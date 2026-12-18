@@ -70,6 +70,9 @@ def test(browser, url, route, skip, mobile, calm):
     errors = []
     page.on('pageerror',lambda e: errors.append(str(e)+str(e.stack)))
     page.on('console',lambda m: errors.append(m.text) if m.type=='error' else None)
+    # The scripted driver pauses/resumes several films within one JS task.
+    # Asynchronous pointer lock changes would otherwise pause a later chapter.
+    page.add_init_script("HTMLElement.prototype.requestPointerLock=()=>Promise.resolve()")
     page.route("**/mission.js*", serve)
     page.add_init_script("""localStorage.setItem('ted.boarding.quality','0');
     Object.defineProperty(navigator,'maxTouchPoints',{value:"""+str(5 if mobile else 0)+"});")
@@ -174,6 +177,7 @@ def test(browser, url, route, skip, mobile, calm):
         page.close()
 
 if __name__=="__main__":
+    ThreadingHTTPServer.request_queue_size=128
     with ThreadingHTTPServer(('127.0.0.1',0),Files) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         browser=pw.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'])

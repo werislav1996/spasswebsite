@@ -136,7 +136,7 @@ test('sector exports can be imported, rejecting out-of-bounds, unknown and block
 test('v9.3 preserves old equipment IDs and campaigns, validates per-model modifications and keeps Gold Ted special',()=>{
   const run={...save(false,110),gear:[5,3]};
   const a=open({revision:5,unlocked:[0,1,3,5],kit:[3,5],preferred:1,run});
-  assert.equal(a.book.unlocked.length,14);
+  assert.equal(a.book.unlocked.length,28);
   assert.equal(a.book.unlocked.includes(7),false);
   assert.equal(a.book.getMods(3).optic,'acog');
   assert.deepEqual(Array.from(a.book.kit),[3,5]);
@@ -153,7 +153,7 @@ test('v9.3 preserves old equipment IDs and campaigns, validates per-model modifi
   b.book.saveMods(9,{optic:'unknown'});
   assert.deepEqual(b.read().run,run);
   assert.equal(b.read().mods[9].optic,'dot');
-  assert.equal(open({...a.read(),won:true}).book.unlocked.length,15);
+  assert.equal(open({...a.read(),won:true}).book.unlocked.length,29);
 });
 
 test('three loadout profiles preserve slot order and cosmetics without changing checkpoints',()=>{
@@ -209,4 +209,18 @@ test('v10 preserves existing 32-person save slots and rejects inconsistent event
     const run={...data.run,story:{...data.run.story,...extra}};
     assert.equal(open({...data,run},foes).$('resumeRun').hidden,true);
   }
+});
+
+test('Holo and a compatible grip distinguish field copies after a storage round trip',()=>{
+  const a=open(),c=save(false,43);
+  c.gear=[15,15];
+  c.fieldMods=[{optic:'holo',grip:true},{optic:'holo'}];
+  a.book.checkpoint(c,4);
+  const b=open(a.read());
+  b.book.saveMods(28,{optic:'holo',grip:true});
+  assert.deepEqual(b.read().run.gear,[15,15]);
+  assert.equal(b.read().run.fieldMods[0].grip,true);
+  assert.equal(b.read().run.fieldMods[1].optic,'holo');
+  assert.equal(b.book.getMods(28).optic,'holo');
+  assert.ok(!b.book.getMods(28).grip);
 });

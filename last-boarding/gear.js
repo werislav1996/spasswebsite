@@ -1,50 +1,57 @@
 // The menu, the HUD and the foreground scene use the same type indices.
 (() => {
   'use strict';
+  // Save IDs are append-only. Keep handling, finish and model together.
+  // id, name, inspiration, class, mode, capacity, interval, reload, weight, power, finish, source, palette
   const catalog=[
-    ['TED-AR',30,.145,1.35,'M1 9h20V6h29V3h10v3h11l5 3 21-4v12H77l-5-4H60l-2 9h-7l1-10h-8l3 10h-9l-4-10H1z',
-      'Sandstein','Terminal B',0x917e62,0x524839,0xc5af85],
-    ['MIAU-7',12,.105,1.04,'M15 9h11V5h18V2h12v3h15v4h15v4H68l-5 3-2 6H52l1-9H42v8h-6l-4-8H15z',
-      'Nachtflug','Terminal B',0x435164,0x212933,0x93b4b4],
-    ['TED-VENTION',6,.83,1.85,'M1 9h32l5-3h8V4h-4V1h24v3h-7v2h12l7 3 21-3v10l-22-3H62l-3 7h-6v-7h-7v5h-9v-6H1z',
-      'Gletscher','Tower Control',0x869496,0x38454d,0x92b8c1],
-    ['BARRETTED',8,.58,2.04,'M0 6h8v2h14V5h31V3h-5V1h24v3h-7v2h9l7 3h17v9H77l-4-4h-9l-2 7h-6v-7h-5v7H39l-2-8H8v2H0z',
-      'Vulkan','Tower Control',0x555c60,0x22252c,0xc78162],
-    ['CAT-47',24,.167,1.55,'M1 9h18V4h6v3h16l4-2h25l7 4 20 1v9l-21-5h-9l-3 8h-6v-8h-9l-1 4-7 5-6-3 5-7H1z',
-      'Kupferrot','Fundstück',0x76523e,0x382f2a,0xc6a87b],
-    ['PAW-90',40,.092,1.73,'M9 9h9l6-5h28l4-3h9l3 4h16l6 5v9H53l-3-3H35l-7 4H19v-7H9z M62 10h15v4H62z',
-      'Lagune','Fundstück',0x446361,0x222b2b,0xacc6a7],
-    ['TED-45',10,.23,.88,'M25 5h7V3h5v2h29l4-3h6v10H62l6 10H54l-5-8H28z',
-      'Bordservice','Fundstück',0x85858a,0x393342,0xbaa4bc],
-    ['GOLDEN TED',30,.13,1.26,'M1 8h27V6h12l-1-5 6 3 5-4 6 4 6-3-1 5h10l5 3 21-4v12H77l-5-4H60l-2 9h-7l1-10h-8l3 10h-9l-4-10H1z',
-      'Sonderedition','Belohnung',0xf5bd32,0x513210,0xfff0a3],
-    ['SAMT-9',16,.186,1.08,'M15 7H24V4H71V2H77V5H86V11H77L83 22H68L62 13H15Z',
-      'Schiefer','Terminal B',0x687074,0x20252c,0xb8aca1],
-    ['DONNERPFOTE',6,.72,1.82,'M1 7H19V5H53V3H63V7H78L96 10V20L77 14H60L54 20H49V14H18V12H1Z',
-      'Nussbaum','Terminal B',0x755142,0x232526,0xbd9360],
-    ['KATER 12',8,.55,1.96,'M2 5H42L50 2H63V6H76V8H96V18L77 13H68L64 22H58V14H52L47 20H33V12H6Z',
-      'Asche','Terminal B',0x676658,0x242729,0xb99459],
-    ['ATLAS B7',56,.128,2.58,'M1 7H22V5H43L49 2H66V6H84L98 4V16L72 13H67L63 20H57V13H53V23H30V13H20V10H1Z',
-      'Basalt','Terminal B',0x555d58,0x222823,0xb3ac8e],
-    ['FELIX MAX',72,.156,2.87,'M1 6H13V4H42V2H57V4H73V7H98V18L80 13H68L66 20H60V13H53A11 10 0 1 1 32 11H1Z',
-      'Eisenoxid','Terminal B',0x594e46,0x252627,0xbb865e],
-    ['LYNX 3',28,.115,1.29,'M8 8H23V4H31V2H55V4H67V9H89V6H93V18H88V13H65L57 21H49L50 13H42L38 23H28L30 13H8Z',
-      'Graphit','Terminal B',0x505c68,0x1f242a,0x9cbbba],
-    ['DESERT EAGLE · GOLD',7,.405,1.42,'M14 4H24L26 2H29V4H72L76 1H82V12H72L79 22H61L55 15H42V12H18L14 9Z',
-      'Königsgold','Terminal B',0xd7a338,0x302621,0xffdf89]
+    [0,'TED-AR','M4A1','ar','auto',30,.145,1.35,1,1,'Sandstein','Terminal B',0x917e62,0x524839,0xc5af85],
+    [1,'MIAU-7','MP5K','smg','auto',12,.105,1.04,.69,1,'Nachtflug','Terminal B',0x435164,0x212933,0x93b4b4],
+    [2,'TED-VENTION','Intervention','sniper','bolt',6,.83,1.85,1.32,3,'Gletscher','Tower Control',0x869496,0x38454d,0x92b8c1],
+    [3,'BARRETTED','Barrett M82','sniper','semi',8,.58,2.04,1.48,3,'Vulkan','Tower Control',0x555c60,0x22252c,0xc78162],
+    [4,'CAT-47','AK-47','ar','auto',24,.167,1.55,1.14,1,'Kupferrot','Fundstück',0x76523e,0x382f2a,0xc6a87b],
+    [5,'PAW-90','P90','smg','auto',40,.092,1.73,.8,1,'Lagune','Fundstück',0x446361,0x222b2b,0xacc6a7],
+    [6,'TED-45','USP .45','pistol','semi',10,.23,.88,.57,2,'Bordservice','Fundstück',0x85858a,0x393342,0xbaa4bc],
+    [7,'GOLDEN TED','SCAR-H','ar','auto',30,.13,1.26,.91,1,'Sonderedition','Belohnung',0xf5bd32,0x513210,0xfff0a3],
+    [8,'SAMT-9','M9','pistol','semi',16,.186,1.08,.64,2,'Schiefer','Terminal B',0x687074,0x20252c,0xb8aca1],
+    [9,'DONNERPFOTE','SPAS-12','shotgun','pump',6,.72,1.82,1.24,3,'Nussbaum','Terminal B',0x755142,0x232526,0xbd9360],
+    [10,'KATER 12','AA-12','shotgun','auto',8,.55,1.96,1.08,3,'Asche','Terminal B',0x676658,0x242729,0xb99459],
+    [11,'ATLAS B7','M240','lmg','auto',56,.128,2.58,1.53,1,'Basalt','Terminal B',0x555d58,0x222823,0xb3ac8e],
+    [12,'FELIX MAX','RPD','lmg','auto',72,.156,2.87,1.64,2,'Eisenoxid','Terminal B',0x594e46,0x252627,0xbb865e],
+    [13,'LYNX 3','Vector','smg','auto',28,.115,1.29,.75,1,'Graphit','Terminal B',0x505c68,0x1f242a,0x9cbbba],
+    [14,'DESERT EAGLE · GOLD','Desert Eagle','pistol','semi',7,.405,1.42,.97,3,'Königsgold','Terminal B',0xd7a338,0x302621,0xffdf89],
+    [15,'AERO-C','ACR','ar','auto',32,.139,1.44,.96,1,'Düne','Terminal B',0xb5986d,0x463e34,0xe6c48c],
+    [16,'FÉLIN F1','FAMAS','ar','burst',27,.084,1.64,1.04,1,'Patrouille','Terminal B',0x51625e,0x202f32,0xb1c79b],
+    [17,'GATE-16','M16A4','ar','burst',30,.098,1.48,1.08,1,'Marine','Terminal B',0x495163,0x202831,0x9eafbf],
+    [18,'FALKE','FAL','ar','semi',20,.267,1.69,1.21,2,'Mahagoni','Terminal B',0x80533d,0x313333,0xdfa578],
+    [19,'TATZE-21','TAR-21','ar','auto',28,.124,1.71,.93,1,'Olive','Terminal B',0x6c7254,0x303934,0xd0c679],
+    [20,'UMPF-45','UMP45','smg','auto',25,.146,1.34,.83,1,'Zoll','Terminal B',0x3b4853,0x19212b,0x6ac0c8],
+    [21,'MINI MIEZ','Mini-Uzi','smg','auto',20,.077,1.17,.61,1,'Smaragd','Terminal B',0x45736a,0x1f2d2d,0xd5c486],
+    [22,'WACHT-2K','WA2000','sniper','semi',6,.51,2.16,1.37,3,'Rosenholz','Tower Control',0x8d4e32,0x292b32,0xd8ad76],
+    [23,'MOND-21','M21','sniper','semi',15,.342,1.74,1.19,2,'Herbst','Tower Control',0x836042,0x30332c,0xc7bb8e],
+    [24,'AUGE H','AUG HBAR','lmg','auto',42,.132,2.09,1.28,1,'Schilf','Terminal B',0x75835a,0x29342f,0xc9d996],
+    [25,'MOGGI 4','MG4','lmg','auto',64,.116,2.76,1.56,1,'Frachtgut','Terminal B',0x546652,0x1e262a,0xdaa44d],
+    [26,'MURR-14','M1014','shotgun','semi',7,.469,1.97,1.11,3,'Stahlblau','Terminal B',0x526679,0x1f2935,0xaec9d8],
+    [27,'WESTERN 87','Winchester 1887','shotgun','lever',5,.79,1.78,1.02,3,'Kastanie','Terminal B',0x9d5933,0x362d2b,0xe4b674],
+    [28,'GLÖCKLI','Glock 18','pistol','auto',18,.09,1.12,.63,1,'Polar','Terminal B',0x798c94,0x23363f,0x9be6d0]
   ];
-  const kinds=['ar','smg','sniper','sniper','ar','smg','pistol','ar','pistol','shotgun','shotgun','lmg','lmg','smg','pistol'];
-  const weights=[1,.69,1.32,1.48,1.14,.8,.57,.91,.64,1.24,1.08,1.53,1.64,.75,.97];
-  const power=[1,1,3,3,1,1,2,1,2,3,3,1,2,1,3];
-  const types=window.boardingGear=catalog.map(([name,capacity,delay,duration,shape,finish,source,shell,shade,trim],id)=>
-    Object.freeze({name,capacity,delay,duration,shape,finish,source,shell,shade,trim,kind:kinds[id],weight:weights[id],power:power[id]}));
+  const modes={auto:'Automatik',semi:'Einzelfeuer',burst:'3er-Serie',bolt:'Repetierer',pump:'Vorderschaft',lever:'Unterhebel'};
+  const types=window.boardingGear=catalog.map(([id,name,model,kind,mode,capacity,delay,duration,weight,power,finish,source,shell,shade,trim],index)=>{
+    if(id!==index)throw Error('Waffen-ID '+id);
+    const grip=!['pistol','shotgun'].includes(kind)&&![1,5,21,22,23,24].includes(id);
+    return Object.freeze({id,name,model,kind,mode,capacity,delay,duration,weight,power,finish,source,shell,shade,trim,grip,
+      shape:window.boardingOutlines?.[id],manual:['bolt','pump','lever'].includes(mode),label:modes[mode]});
+  });
   function defaults(id){
-    return {optic:types[id]?.kind==='sniper'?'acog':'dot',silenced:false,extended:false,laser:false};
+    const optic=types[id]?.kind==='sniper'?'acog':
+      [1,6,8,12,14,17,18,21,26,27,28].includes(id)?'iron':
+      [5,7,10,13,15,16,19,25].includes(id)?'holo':'dot';
+    return {optic,silenced:false,extended:false,laser:false};
   }
   function normalize(id,record){
     const clean=defaults(id);
     if(record&&typeof record==='object'){
-      if(['dot','iron','acog'].includes(record.optic))clean.optic=record.optic;
+      if(['dot','iron','holo','acog'].includes(record.optic))clean.optic=record.optic;
+      if(types[id]?.grip&&record.grip===true)clean.grip=true;
       if(['night','sand','aurora'].includes(record.skin))clean.skin=record.skin;
       for(const key of ['laser','extended','silenced'])clean[key]=record[key]===true;
     }
@@ -52,8 +59,14 @@
   }
   function spec(id,record){
     const base=types[id],mods=normalize(id,record);
-    return {...base,mods,capacity:mods.extended?Math.ceil(base.capacity*1.5):base.capacity,
-      zoom:mods.optic==='iron'?.13:mods.optic==='acog'?.49:.24};
+    const mass=base.weight+(mods.extended?.055:0)+(mods.silenced?.037:0);
+    const zoom=mods.optic==='iron'?.13:mods.optic==='acog'?(base.kind==='sniper'?.57+base.delay*.12:.49):mods.optic==='holo'?.28:.24;
+    const kick=(.52+base.power*.24+base.delay*.65)*(mods.grip?.78:1);
+    const spread={ar:.006,smg:.008,sniper:.016,pistol:.005,shotgun:.019,lmg:.012}[base.kind];
+    return {...base,mods,zoom,kick,mass,spread:spread*(mods.laser?.76:1)*(mods.grip?.87:1),
+      draw:.105+.122*mass,ads:.07+.104*mass+(mods.optic==='acog'?.041:0),
+      pause:base.mode==='burst'?(id===16?.218:.265):0,
+      capacity:mods.extended?Math.ceil(base.capacity*1.5):base.capacity};
   }
   // A replay of the same checkpoint must reproduce the same wardrobe.
   function find(seed,index,role){
@@ -72,9 +85,9 @@
     if(dye<.52)mods.skin=dye<.21?'night':dye<.42?'sand':'aurora';
     return mods;
   }
-  const same=(a,b)=>a.optic===b.optic&&a.extended===b.extended&&a.silenced===b.silenced&&a.laser===b.laser&&a.skin===b.skin;
+  const same=(a,b)=>a.optic===b.optic&&a.extended===b.extended&&a.silenced===b.silenced&&a.laser===b.laser&&a.skin===b.skin&&!!a.grip===!!b.grip;
   function describe(id,m){
-    return [{iron:'Offen',dot:'Rotpunkt',acog:'ACOG'}[m.optic],m.laser&&'Laser',m.silenced&&'Gedämpft',m.extended&&'XL',
+    return [{iron:'Offen',dot:'Rotpunkt',holo:'Holo',acog:'ACOG'}[m.optic],m.laser&&'Laser',m.grip&&'Griff',m.silenced&&'Gedämpft',m.extended&&'XL',
       ({night:'Nacht',sand:'Sand',aurora:'Aurora'})[m.skin]||types[id].finish].filter(Boolean).join(' · ');
   }
   window.boardingKit={defaults,normalize,spec,find,same,describe,available:types.map((_,i)=>i).filter(i=>i!==7)};
@@ -92,6 +105,7 @@
     reload:'M20 5v6h-6 M20 11a8 8 0 1 0-2.3 6.7',
     empty:'M5 5h14v14H5z M9 12h6',
     silenced:'M3 9h5l2-2h10v10H10l-2-2H3Z M13 8v8 M16 8v8',
+    grip:'M4 4h16v4H4z M8 8l2 12h6L14 8 M9 12h5 M10 16h5',
     laser:'M12 2v5 M12 17v5 M2 12h5 M17 12h5 M12 12h.1 M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0Z',
     extended:'M5 3h10v18H5Z M8 7h4 M8 11h4 M17 16h6 M20 13v6',
     rotate:'M20 8c-1-5-17-5-17 2s18 6 18 0 M17 5l3 3 2-4 M12 10v10 M9 17l3 3 3-3',
@@ -104,7 +118,7 @@
     const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
     const spin=frame.querySelector('#gearSpin'),percent=frame.querySelector('#gearZoom');
     const fingers=new Map(),center=new T.Vector3(),extent=new T.Vector3();
-    let renderer,scene,camera,prop,angle=1.28,pitch=.12,zoom=1,auto=false;
+    let renderer,scene,camera,prop,angle=1.36,pitch=.075,zoom=1,auto=false;
     let current=-1,key='',raf=0,last=0,demo=null,failed=false,pinch=0;
     function init(){
       try{
@@ -114,9 +128,10 @@
       }
       scene=new T.Scene();camera=new T.OrthographicCamera(-1,1,1,-1,.01,20);
       camera.position.set(0,.06,4);camera.lookAt(0,0,0);
-      const key=new T.DirectionalLight(0xffead0,2.25);key.position.set(1,3,2);
+      const key=new T.DirectionalLight(0xffead0,2.66);key.position.set(1,3,2);
       const rim=new T.DirectionalLight(0xd3e6f2,3.6);rim.position.set(-2,2,-3);
-      scene.add(new T.HemisphereLight(0xf6f3ea,0x757a78,1.64),key,rim);
+      const fill=new T.DirectionalLight(0xb6d3ed,.83);fill.position.set(-2,-1,3);
+      scene.add(new T.HemisphereLight(0xf6f3ea,0x757a78,1.72),key,rim,fill);
     }
     function draw(ms=performance.now()){
       if(!prop||!modal.open||!canvas.clientWidth||!canvas.clientHeight)return;
@@ -131,7 +146,7 @@
       const inspect=action==='inspect'?progress:0,kick=action==='shot'?1-progress:0;
       const turn=calm?0:Math.sin(inspect*Math.PI),tilt=calm?0:Math.sin(reload*Math.PI);
       prop.userData.animate?.({reload,empty:action==='empty',inspect,kick:calm?0:kick,time:ms*.001});
-      const depth=extent.z*Math.abs(Math.sin(pitch))*.57;
+      const depth=extent.z*Math.abs(Math.sin(pitch))*.42;
       const clearance=aspect<2.4&&h<210?.69:.56;
       const radius=Math.max(.17,extent.z*.56/aspect,(extent.y+depth)*(clearance+turn*.14+tilt*.19))/zoom;
       camera.left=-radius*aspect;camera.right=radius*aspect;
@@ -167,7 +182,7 @@
       percent.textContent=Math.round(zoom*100)+' %';draw();
     }
     function reset(){
-      angle=1.28;pitch=.12;spinMode(false);magnify(1);
+      angle=1.36;pitch=.075;spinMode(false);magnify(1);
     }
     spin.onclick=()=>spinMode(!auto);
     frame.querySelector('#gearZoomIn').onclick=()=>magnify(zoom+.15);
@@ -227,7 +242,7 @@
         demo={button,action,at:performance.now(),length:duration*1000};
         button.classList.add('playing');schedule();
       },
-      stop(){cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
+      stop(){if(prop){scene.remove(prop);prop=null;renderer.renderLists.dispose();}cancelAnimationFrame(raf);raf=0;fingers.clear();spinMode(false);endDemo();current=-1;key='';}
     };
   }
   window.createGearSelector=function({slots,unlocked,onSelect,preferred=0,getMods,saveMods,listen,book,onTrain}){
@@ -254,6 +269,7 @@
         <div class="gear-view">
           <div class="gear-showcase">
             <div class="gear-caption"><strong></strong><span></span></div>
+            <div class="gear-id"></div>
             <div class="gear-capacity">Magazin <b></b></div>
             <div class="gear-bay">
               <canvas tabindex="0" aria-label="Modell drehen mit Ziehen oder Pfeiltasten, zoomen mit zwei Fingern oder Mausrad"></canvas>
@@ -344,8 +360,10 @@
     }
     const metrics=[
       ['Stärke',s=>s.power,3],
-      ['Tempo',s=>Math.round(10/s.delay)/10,11],
-      ['Mobilität',s=>Math.round(100/Math.sqrt(s.weight)),133],
+      ['Schuss/s',s=>Math.round(10/(s.delay+s.pause/3))/10,13],
+      ['Zielen',s=>Math.round(s.ads*1000),350,' ms'],
+      ['Rückstoss',s=>Math.round(s.kick*50),105],
+      ['Mobilität',s=>Math.round(100/Math.sqrt(s.mass)),133],
       ['Ladezeit',s=>s.duration,3,' s'],
       ['Magazin',s=>s.capacity,108]
     ];
@@ -411,20 +429,27 @@
       const other=draft[1-slot];
       chooseModel(last[slot][kind]??types.findIndex((t,id)=>t.kind===kind&&available(id)&&id!==other));
     });
+    const strip=find('.gear-list');
+    strip.onwheel=e=>{
+      if(!e.deltaY||strip.scrollWidth===strip.clientWidth)return;
+      const before=strip.scrollLeft;
+      strip.scrollLeft+=e.deltaY;
+      if(before!==strip.scrollLeft)e.preventDefault();
+    };
     const models=types.map((item,id)=>{
       const b=document.createElement('button');b.type='button';b.dataset.type=id;
       b.innerHTML=silhouette(id)+'<span>'+item.name+'</span><small></small>';
       b.onclick=()=>chooseModel(id);find('.gear-list').append(b);return b;
     });
-    const optics=choices('.gear-optics','optic',{iron:'Kimme & Korn',dot:'Rotpunkt',acog:'ACOG'},value=>{
+    const optics=choices('.gear-optics','optic',{iron:'Offen',dot:'Rotpunkt',holo:'Holo',acog:'ACOG'},value=>{
       mods[selected].optic=value;edited.add(selected);render();
     });
-    const toggles=choices('.gear-mods','mod',{silenced:'Schalldämpfer',laser:'Laser',extended:'Grosses Magazin'},key=>{
+    const toggles=choices('.gear-mods','mod',{silenced:'Schalldämpfer',laser:'Laser',extended:'XL-Magazin',grip:'Vordergriff'},key=>{
       mods[selected][key]=!mods[selected][key];edited.add(selected);render();
     });
     const demos=choices('.gear-demo','demo',{inspect:'Ansehen',reload:'Nachladen',empty:'Leer',shot:'Ton'},(action,b)=>{
       const duration=types[selected].duration;
-      previewer.play(b,action,{shot:.23,inspect:1.9,reload:duration,empty:duration*1.22}[action]);
+      previewer.play(b,action,{shot:types[selected].manual?types[selected].delay:.23,inspect:1.9,reload:duration,empty:duration*1.22}[action]);
       listen?.(selected,{...mods[selected]},action);
     });
     demos[2].title='Leeres Magazin nachladen';demos[2].setAttribute('aria-label',demos[2].title);
@@ -455,7 +480,12 @@
         b.title=!available(id)?'Kampagne abschliessen':position===1-slot?'Plätze tauschen':types[id].name;
       });
       optics.forEach(b=>set(b,b.dataset.optic===current.optic));
-      toggles.forEach(b=>set(b,current[b.dataset.mod]));
+      toggles.forEach(b=>{
+        const blocked=b.dataset.mod==='grip'&&!info.grip;
+        b.disabled=blocked;
+        b.title=blocked?'Kein freier Griffplatz':b.querySelector('span').textContent;
+        set(b,!!current[b.dataset.mod]);
+      });
       const skins=book?.skins||['stock','night'];
       for(const b of skinButtons){
         const key=b.dataset.skin,locked=!skins.includes(key);
@@ -470,7 +500,11 @@
         status.textContent=open?'Speichert beide Plätze mit Design und Aufsätzen.':'Modell noch gesperrt.';
       }
       find('.gear-caption strong').textContent=info.name;
-      find('.gear-caption span').textContent=current.skin?designs[current.skin]:info.finish;
+      find('.gear-caption span').textContent=info.label+'  /  '+(current.skin?designs[current.skin]:info.finish);
+      find('.gear-id').innerHTML=silhouette(selected)+'<span>'+(open?'B7 · '+String(selected+1).padStart(2,'0'):'Kampagne abschliessen')+'</span>';
+      const list=strip,item=models[selected];
+      if(item.offsetLeft<list.scrollLeft||item.offsetLeft+item.offsetWidth>list.scrollLeft+list.clientWidth)
+        list.scrollLeft=item.offsetLeft-(list.clientWidth-item.offsetWidth)/2;
       find('.gear-capacity b').textContent=info.capacity;
       find('footer span').textContent=open?'Start mit Platz 0'+(slot+1):'Kampagne abschliessen';
       apply.disabled=train.disabled=!open;
