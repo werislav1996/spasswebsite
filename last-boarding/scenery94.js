@@ -70,19 +70,19 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
     return {kind,group,cursor:0};
   });
   const panels=[];
-  function panel(type,x,y,z,w,h,angle=0,sector='',margin=.6){
-    panels.push({type,x,y,z,w,h,angle,sector,margin,nx:sin(angle),nz:cos(angle),broken:false});
+  function panel(type,x,y,z,w,h,angle=0,sector=''){
+    panels.push({type,x,y,z,w,h,angle,sector,nx:sin(angle),nz:cos(angle),broken:false});
   }
   // Match the physical faces of the original desks, departure boards and tower.
   for(let i=0;i<4;i++){
     const x=-11+i*2.43;
-    panel(1,x-.36,1.4,9.249,.66,.4,0,'',1.1);
-    panel(1,x,3.02,9.31,2.28,.76,0,'',1.1);
+    panel(1,x-.36,1.4,9.249,.66,.4);
+    panel(1,x,3.02,9.31,2.28,.76);
   }
   panel(1,7,2.65,4.763,5.6,3);
   panel(1,-11.65,5.41,-18.53,5.9,2.54);
   panel(1,2.65,5.85,-8.785,3.7,.68);
-  panel(1,-9.5,2.97,15.62,5.5,.81,0,'',1.72);
+  panel(1,-9.5,2.97,15.62,5.5,.81);
   for(const x of [-10.7,20.4])panel(0,x,level+1.27,-17.69,5.56,2.47);
   for(const x of [-15,-13,-11,-9,-3,-1,1,3,5,7,9,11,13,15])panel(0,x,5.7,-18.965,1.89,5.78);
   for(const s of [-1,1]){
@@ -90,15 +90,16 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
     for(const z of bays)panel(0,15.966*s,4.36,z,2.83,8.52,-s*half);
     panel(0,-6+1.6*s,4.25,-23.6,8.96,2.87,-s*half);
     panel(1,12.197,3.733,-30.1+s*1.22,.91,.45,-half);
-    panel(0,12.668,4.411,-30.1+s*1.22,1.24,.86,-half,'',.9);
+    panel(0,12.668,4.411,-30.1+s*1.22,1.24,.86,-half);
   }
-  for(let i=-3;i<=3;i++)panel(1,i,level+1.03,base.tower-2.518,.8,.33,0,'tower',1.5);
-  for(const x of [-2.65,0,2.65])panel(0,x,level+2.03,base.tower-3.81,2.54,2.56,0,'tower',2.8);
+  for(let i=-3;i<=3;i++)panel(1,i,level+1.03,base.tower-2.518,.8,.33,0,'tower');
+  for(const x of [-2.65,0,2.65])panel(0,x,level+2.03,base.tower-3.81,2.54,2.56,0,'tower');
   panel(1,0,level+4.59,base.hall-13.45,8.1,.93,0,'hall');
   const chips=batch(new T.TetrahedronGeometry(1),new T.MeshBasicMaterial({color:0xc5e1ea}),26);
   const bits=Array.from({length:26},()=>({x:rand()-.5,y:rand(),z:rand()-.5,spin:rand()*23,size:.014+rand()*.042}));
   const scar=new T.Vector3(),burst=new T.Vector3();
   let active='',stage=-1,clock=0,tier=1,lastBurst=-10,origin='',lastDamage=-10;
+  let distance=0;
   function impact(ray,maxDistance=Infinity){
     if(stage<2||stage>7)return null;
     let chosen,dist=Infinity;
@@ -108,13 +109,13 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
       const denom=d.x*p.nx+d.z*p.nz;
       if(Math.abs(denom)<.055||p.type&&denom>0)continue;
       const t=((p.x-o.x)*p.nx+(p.z-o.z)*p.nz)/denom;
-      if(t<.06||t>=dist||t>maxDistance+Math.min(3,p.margin/Math.abs(denom)))continue;
+      if(t<.06||t>=dist||t>maxDistance+.025)continue;
       if(Math.abs((o.x+d.x*t-p.x)*p.nz-(o.z+d.z*t-p.z)*p.nx)>p.w*.5||Math.abs(o.y+d.y*t-p.y)>p.h*.5)continue;
       chosen=p;dist=t;
     }
     if(!chosen)return null;
     const p=chosen,entry=faces[p.type],mesh=entry.group,index=entry.cursor;
-    ray.at(dist,scar);
+    distance=dist;ray.at(dist,scar);
     const front=ray.direction.x*p.nx+ray.direction.z*p.nz<0?1:-1;
     if(!p.type&&clock-lastDamage<.108&&burst.distanceToSquared(scar)<.12)return null;
     lastDamage=clock;burst.copy(scar);origin=active;
@@ -256,5 +257,5 @@ window.boardingScenery=function({T,scene,camera,calm,floorAt}){
     dust.visible=chips.visible=sheets.visible=plumes.visible=bot.visible=false;origin='';
     lastDamage=lastBurst=-10;
   }
-  return {tick,impact,reset};
+  return {tick,impact,reset,get distance(){return distance;}};
 };

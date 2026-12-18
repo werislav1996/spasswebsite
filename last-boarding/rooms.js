@@ -1,9 +1,9 @@
 'use strict';
 // Tower and cargo hall are part of the main first-person scene.
 // Static fittings are one instanced draw per material, moving parts update in place.
-window.boardingRoom=function({T,scene:world,calm,rise},tower){
+window.boardingRoom=function({T,scene:world,calm,rise,contacts},tower){
   const scene=new T.Group(),origin=boardingOperation.base[tower?'tower':'hall'];
-  scene.position.set(0,rise,origin);scene.visible=false;world.add(scene);
+  scene.position.set(0,rise,origin);scene.visible=false;world.add(scene);scene.updateMatrix();
   const amber=0xffbe46,iron=0x415257,light=0xf9f9da,ink=0x13252a,blue=0x377b84;
   const box=new T.BoxGeometry(),sphere=new T.SphereGeometry(.5,14,10);
   const batch=new T.InstancedMesh(box,new T.MeshLambertMaterial(),1200);batch.receiveShadow=true;
@@ -13,11 +13,12 @@ window.boardingRoom=function({T,scene:world,calm,rise},tower){
   function bar(x,y,z,w,h,d,c,angle=0,lit=false){
     const mesh=lit?glow:batch,i=mesh.count++;
     work.position.set(x,y,z);work.rotation.set(0,0,angle);work.scale.set(w,h,d);work.updateMatrix();
+    if(!lit&&h>.025&&Math.abs(z)<24)contacts.add(work.matrix,'box',scene.matrix);
     mesh.setMatrixAt(i,work.matrix);mesh.setColorAt(i,paint.setHex(c));
   }
   function piece(x,y,z,w,h,d,c,geo=box){
     const obj=new T.Mesh(geo,new T.MeshPhongMaterial({color:c,shininess:45}));
-    obj.position.set(x,y,z);obj.scale.set(w,h,d);scene.add(obj);return obj;
+    obj.position.set(x,y,z);obj.scale.set(w,h,d);scene.add(obj);if(geo===box&&h>.12)contacts.track(obj);return obj;
   }
   function plate(text,x,y,z,width,height,bg='#162b30',fg='#ffce68'){
     const canvas=document.createElement('canvas');canvas.width=768;canvas.height=144;

@@ -64,6 +64,8 @@ def acceptance(browser,url):
         assert page.evaluate("id=>armTest.field(id)",i)==weapons[i]
     assert not errors,errors
     print("field",len(weapons),flush=True)
+    print("terminal",page.evaluate("armTest.terminal()"),flush=True)
+    assert not errors,errors
     page.close()
     page,errors=page_for(browser,url,True)
     page.evaluate("armTest.start()")

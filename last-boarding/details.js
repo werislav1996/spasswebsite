@@ -1,6 +1,6 @@
 'use strict';
 // Set dressing is folded into the airport batches. Only articulated parts remain separate.
-window.airportDetails=function({T,scene,box,round,orb,paper,picture,sign,shadow,rise,jetZ,navy,teal,cream,steel,gold},calm){
+window.airportDetails=function({T,scene,contacts,box,round,orb,paper,picture,sign,shadow,rise,jetZ,navy,teal,cream,steel,gold},calm){
   const pi=Math.PI;
   const asphalt=0x2c3941,alu=0x99aaac;
   // Check-in desks, self-service labels and a queue with tape between the posts.
@@ -11,7 +11,7 @@ window.airportDetails=function({T,scene,box,round,orb,paper,picture,sign,shadow,
     box(x+.35,1.24,9.41,.47,.13,.28,asphalt);
     box(x+.36,1.31,9.49,.35,.03,.2,cream,.14);
     box(x+.48,1.31,9.56,.058,.024,.09,teal);
-    for(let k=0;k<6;k++)box(x+.68-k*.28,.54,9.81,.023,.24,.033,0x295f63);
+    if(i===2)for(let k=0;k<6;k++)box(x+.68-k*.28,.54,9.81,.023,.24,.033,0x295f63);
     round(x+.88,1.27,9.32,.11,.23,.11,cream);
     round(x+.88,1.39,9.32,.124,.032,.124,asphalt);
     shadow(x,0,9.72,3,.96);
@@ -47,7 +47,7 @@ window.airportDetails=function({T,scene,box,round,orb,paper,picture,sign,shadow,
   const panels=[];
   for(const x of [-10.7,20.4]){
     const pane=new T.Mesh(new T.PlaneGeometry(5.56,2.47),new T.MeshBasicMaterial({color:0x73b8c9,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));
-    pane.position.set(x,rise+1.27,-17.69);scene.add(pane);
+    pane.position.set(x,rise+1.27,-17.69);scene.add(pane);contacts.track(pane);
     for(const side of [-1,1])box(x+side*2.79,rise+1.27,-17.68,.095,2.56,.1,steel);
     box(x,rise+.82,-17.68,5.6,.07,.086,alu);
     box(x,rise+2.53,-17.68,5.6,.14,.13,navy);
@@ -68,20 +68,20 @@ window.airportDetails=function({T,scene,box,round,orb,paper,picture,sign,shadow,
       const flap=new T.Group(),panel=new T.Mesh(geo,paint);
       panel.scale.set(1.249,.5,.07);panel.position.y=-.25;
       flap.position.set(x,5.74,jetZ+side*1.005);
-      flap.add(panel);scene.add(flap);bins.push({flap,side,i});
+      flap.add(panel);scene.add(flap);contacts.track(panel);bins.push({flap,side,i});
       box(x,5.16,jetZ+side*.986,.25,.056,.126,steel);
     }
   }
   const doors=[-1,1].map(s=>{
     const m=new T.Mesh(geo,new T.MeshPhongMaterial({color:0x65918f,opacity:.46,transparent:true,depthWrite:false}));
-    m.scale.set(1.46,2.68,.06);m.position.set(-6+s*.74,4.04,-19);scene.add(m);return m;
+    m.scale.set(1.46,2.68,.06);m.position.set(-6+s*.74,4.04,-19);scene.add(m);contacts.track(m);return m;
   });
   return function(time,stage,story,player,low){
     const d=stage>4?1:story.gate?Math.min(1,story.hold/2):0;
     for(let i=0;i<2;i++){
       doors[i].position.x=-6+(i?1:-1)*(.74+d*1.55);
       doors[i].visible=stage<5;
-      panels[i].visible=!low&&stage<5;
+      panels[i].visible=stage<5;
     }
     const open=stage===6&&story.turbulence?time-story.turbulence:0;
     for(const {flap,side,i} of bins){

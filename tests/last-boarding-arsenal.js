@@ -132,3 +132,49 @@ armTest.sound=async()=>{
     settings.fxLevel=old;muted=true;remix();
   }
 };
+
+// Test the built scene as well as the isolated contact primitives. The exact
+// same crosshair ray must pass soft leaves but stop on the ceramic rim.
+armTest.terminal=()=>{
+  clear();stage=2;clock=20;training=false;muted=true;
+  for(const f of foes)f.mesh.visible=false;
+  const guard=foes[0],p=player;
+  setLoadout([0,1]);aimMix=1;
+  Object.assign(p,{weapon:0,x:-3,z:8.32,ammo:30,swap:0,reload:0,series:0});
+  Object.assign(guard,{x:-3,z:5.69,hp:8});
+  guard.mesh.visible=true;guard.mesh.position.set(guard.x,1.02,guard.z);
+  guard.mesh.rotation.set(0,0,0);guard.mesh.pose({time:1,calm:true});
+  contacts.beginFrame();
+  const probe=(x,y,z,length)=>contacts.trace(new T.Ray(new T.Vector3(x,y,z),new T.Vector3(0,0,-1)),length);
+  verify(probe(-3,.38,8.32,2)<1,'plant pot');
+  verify(probe(-3,1.34,8.32,2)===2,'soft leaves');
+  verify(!walkable(-3,7)&&walkable(-2.47,7.53),'round walking clearance');
+  verify(probe(-8.57,.93,10.52,2)<1,'check-in desk');
+  verify(probe(-8.57,1.97,10.52,2)===2,'clear of desk');
+  verify(probe(8.57,1.01,11,2)<2&&probe(8.57,1.56,11,2)===2,'chair back');
+  function shoot(x,y){
+    camera.position.set(p.x,y,p.z);
+    camera.lookAt(x,y,guard.z);camera.updateMatrixWorld();
+    p.cooldown=0;fire();
+    return guard.hp;
+  }
+  verify(shoot(-3,.34)===8,'pot stops the shot');
+  verify(shoot(-3,1.34)===7,'foliage does not shield the chest');
+  verify(shoot(-2.51,1.75)===7,'empty space next to head');
+  verify(shoot(-3,1.75)===5,'head hit');
+  // Advance the real mission roster. Keep the courier's paperwork collected
+  // and delay opening the gate long enough for both guards to reach it.
+  reset();stage=2;Object.assign(story,{chase:true,documents:true,alarm:0,bypass:0,escort:0});
+  const guards=foes.filter(f=>f.stage===2&&!f.cue&&f.event!=='evac');
+  const tick=n=>{for(let i=0;i<n;i++){clock+=.02;enemies(.02);}};
+  tick(150);
+  const first=guards.filter(f=>f.mesh.visible);
+  verify(first.length===1&&first[0].z<-5&&first[0].mesh.position.y>3.5,'first guard upstairs');
+  tick(150);
+  verify(guards.length===2&&guards.every(f=>f.mesh.visible&&f.entry===2&&f.z<4)&&guards[0].x*guards[1].x<0,'two escalator lanes');
+  tick(200);
+  verify(guards.every(f=>f.entry===3&&f.z<4&&!f.lineClear&&!f.shot),'closed gate holds both guards');
+  story.bypass=clock;tick(105);
+  verify(guards.every(f=>!f.entry&&f.z>5&&f.mesh.position.y<1.1),'guards reach the hall');
+  return 'pot / leaves / furniture / torso / head / miss / escalators / gate';
+};

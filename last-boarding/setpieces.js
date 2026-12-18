@@ -1,8 +1,9 @@
 'use strict';
 // Two reusable batches for the current room. Clock values come from the checkpoint.
-window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm){
+window.boardingSetpieces=function({T,scene,contacts,rise,jetZ,navy,cream,teal,gold},calm){
   const cube=new T.BoxGeometry(),m=new T.Object3D(),paint=new T.Color();
   const solid=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),310);
+  const cover=[];contacts.track(solid,cover);
   const lit=new T.InstancedMesh(cube,new T.MeshBasicMaterial(),110);
   for(const batch of [solid,lit]){
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -10,9 +11,10 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
   }
   const clamp=t=>Math.max(0,Math.min(1,t)),sin=Math.sin,cos=Math.cos,pi=Math.PI;
   const red=0xff522d,black=0x19242c,white=0xe9fcff,yellow=0xffc72d;
-  let y0=0,z0=0,light=false;
+  let y0=0,z0=0,light=false,shield=false;
   function part(x,y,z,w,h,d,c,rx=0,ry=0,rz=0,glow=false){
     const batch=glow?lit:solid;
+    if(shield&&!glow&&h>.07)cover.push(solid.count);
     m.position.set(x,y+y0,z+z0);m.rotation.set(rx,ry,rz);m.scale.set(w,h,d);m.updateMatrix();
     batch.setMatrixAt(batch.count,m.matrix);batch.setColorAt(batch.count++,paint.setHex(c));
   }
@@ -206,7 +208,7 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
   function service(t,s,stage,low){
     const o=boardingField.trolley(s,t,stage,calm);
     if(o&&!s.sector&&stage>=4){
-      const {x,z}=o;
+      const {x,z}=o;shield=true;
       part(x,.59,z,.64,.98,.54,steelColor);
       part(x,1.09,z,.71,.08,.62,cream);
       for(const sign of [-1,1]){
@@ -215,6 +217,7 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
       }
       for(let j=0;j<5;j++)part(x,.24+.16*j,z+.28,.55,.026,.02,black);
     }
+    shield=false;
     if(stage===6&&s.challenged&&!s.turbulence&&s.guardX!=null){
       const elapsed=(t-s.challenged)%4.4;
       const z=jetZ+.99*(calm?Number(!s.cover):clamp((elapsed-1.23)*3)*clamp((4.4-elapsed)*3));
@@ -227,7 +230,7 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     if(stage===4&&s.sector==='apron'){
       tug(s,t);
       for(let i=0;i<(low?2:4);i++)person(10+i*.91,-6.23+1.32*sin(calm?i:t*.84+i),0,calm?0:t*6+i,gold,Number(!!s.commandAt));
-      const truck=-12.5;
+      shield=true;const truck=-12.5;
       part(truck,1.12,10.1,2.28,1.81,6.1,cream);
       part(truck,1.35,6.6,2.35,2.21,1.94,teal);
       part(truck,1.78,6.6,2.38,.59,1.96,navy);
@@ -240,10 +243,12 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     }else if(stage===2){
       y0=0;
       if(s.chase){
+        shield=true;
         const closed=s.bypass?1-clamp((t-s.bypass)*2.2):clamp((t-s.alarm-1.14)*1.36);
         for(let i=0;i<11;i++)part(0,3.16-(i+.5)*.25*closed,4.65,4.34,.16,.081,steelColor);
         part(1.73,1.21,5.04,.56,.89,.24,navy);
         part(1.73,1.27,5.2,.32,.33,.1,s.bypass?teal:0x91ff74,0,0,0,true);
+        shield=false;
         if(!s.documents&&s.fileX!=null){
           part(s.fileX,s.fileY,6.38,.48,.33,.081,yellow,0,0,.23);
           part(s.fileX,s.fileY,6.43,.27,.13,.013,cream,0,0,.23);
@@ -268,11 +273,12 @@ window.boardingSetpieces=function({T,scene,rise,jetZ,navy,cream,teal,gold},calm)
     }
   }
   return function(t,stage,s,quality,p){
-    solid.count=lit.count=0;
+    cover.length=solid.count=lit.count=0;shield=false;
     light=calm||sin(t*5.6)>0;
     y0=rise;z0=boardingOperation.base[s.sector]||0;
     const low=quality===0;
     if(stage>=2)service(t,s,stage,low);
+    shield=false;
     if(stage===2&&!calm){y0=0;lobby(t-s.alarm,low);}
     if(stage===4){
       if(s.sector==='tower')tower(s,t,low);

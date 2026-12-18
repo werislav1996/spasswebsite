@@ -1,6 +1,6 @@
 'use strict';
 // The staff corridor is a contiguous part of the upper concourse.
-window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gold,steel,teal,rise,windowWall}){
+window.buildStaffWing=function({T,scene,contacts,box,round,block,sign,lamp,navy,cream,gold,steel,teal,rise,windowWall}){
   const west=Math.PI/2;
   const charcoal=0x213741,metal=0x788d97,slate=0x344c5b;
   const strip=(x,y,z,w,h,d,c)=>box(x,y,z,w,h,d,c,0,0,0,false);
@@ -72,7 +72,7 @@ window.buildStaffWing=function({T,scene,box,round,block,sign,lamp,navy,cream,gol
   sign('CREW   /   TED AIRWAYS',-23.6,5.69,-6.28,5.1,.56,'#263d49','#e8ecf0',Math.PI);
   // Indicator for the door, with the same accessible opening as the collision model.
   const gate=new T.Mesh(new T.BoxGeometry(.14,3.08,3.5),new T.MeshLambertMaterial({color:0x284551}));
-  gate.position.set(-16,4.25,-10.42);scene.add(gate);
+  gate.position.set(-16,4.25,-10.42);scene.add(gate);contacts.track(gate);
   const status=sign('NUR MIT BORDPASS',-15.85,4.3,-10.42,2.91,.53,'#812c2c','#fff1d5',west);
   const reader=new T.Mesh(new T.BoxGeometry(.08,.12,.38),new T.MeshBasicMaterial({color:0xff8657}));
   reader.position.set(-15.53,3.85,-10.75);scene.add(reader);

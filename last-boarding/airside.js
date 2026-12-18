@@ -1,14 +1,15 @@
 'use strict';
 // Concrete service lane, rain, a taxiing jet and a moving departure shot.
-window.boardingAirside=function({T,scene,paper,rise,navy,gold,teal,cream},calm){
+window.boardingAirside=function({T,scene,paper,rise,contacts,navy,gold,teal,cream},calm){
   const group=new T.Group(),plane=new T.Group(),origin=boardingOperation.base.apron;
-  group.position.set(0,rise,origin);scene.add(group);group.add(plane);group.visible=false;
+  group.position.set(0,rise,origin);scene.add(group);group.add(plane);group.visible=false;group.updateMatrix();
   const iron=0x4c6066,rubber=0x151f26,box=new T.BoxGeometry(),m=new T.Object3D(),color=new T.Color();
   function build(parent,capacity){
     const mesh=new T.InstancedMesh(box,new T.MeshLambertMaterial(),capacity);
     mesh.receiveShadow=true;mesh.count=0;parent.add(mesh);
     return (x,y,z,w,h,d,c,ax=0,ay=0,az=0)=>{
       m.position.set(x,y,z);m.rotation.set(ax,ay,az);m.scale.set(w,h,d);m.updateMatrix();
+      if(parent===group&&Math.abs(x)<16&&Math.abs(z)<23&&h>.04)contacts.add(m.matrix,'box',group.matrix);
       mesh.setMatrixAt(mesh.count,m.matrix);mesh.setColorAt(mesh.count++,color.setHex(c));
     };
   }

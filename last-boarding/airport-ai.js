@@ -1,7 +1,7 @@
 'use strict';
 // Terminal characters use the same floor boundaries as the player. Navigation never
 // crosses a chapter boundary. Only the two large halls need a routing grid.
-window.createAirportAI=function({foes,walkable,sight}){
+window.createAirportAI=function({foes,walkable,sight,visible=sight}){
   const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
   const roles={
     // pace, personal space, movement radius, rhythm
@@ -66,7 +66,7 @@ window.createAirportAI=function({foes,walkable,sight}){
         destX:f.start,destZ:f.originZ,lastX:f.start,lastZ:f.originZ,
         remember:0,assist:0,signal:0,listen:0,stagger:0,blocked:0,callAfter:0,cycle:0,
         gaze:0,lean:0,gesture:0,rest:0};
-      f.encountered=false;f.marked=0;f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
+      f.entry=0;f.encountered=false;f.marked=0;f.motion=0;f.lineClear=false;f.nextSight=0;f.spoken=false;f.voiceUntil=0;
     });
   }
   function bounds(f){
@@ -101,7 +101,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     b.callAfter=t+6;
     let friend=null,best=8.5;
     for(const mate of foes){
-      if(mate===f||!mate.mesh.visible||mate.hp<=0||mate.lineClear||mate.brain.remember>t)continue;
+      if(mate===f||mate.entry||!mate.mesh.visible||mate.hp<=0||mate.lineClear||mate.brain.remember>t)continue;
       const d=Math.hypot(mate.x-f.x,mate.z-f.z);
       if(d<best&&Math.sign(mate.originZ)===Math.sign(f.originZ)){best=d;friend=mate;}
     }
@@ -125,7 +125,7 @@ window.createAirportAI=function({foes,walkable,sight}){
         for(const side of [b.side,-b.side]){
           for(let i=0;i<8;i++){
             const theta=i*Math.PI/4,px=f.x+2.7*Math.sin(theta)*side,pz=f.z+2.7*Math.cos(theta);
-            if(!walkable(px,pz)||sight(px,pz,b.lastX,b.lastZ)||!sight(px,pz,f.x,f.z))continue;
+            if(!walkable(px,pz)||visible(b.lastX,b.lastZ,px,pz)||!sight(px,pz,f.x,f.z))continue;
             plan(f,px,pz);b.mode='cover';b.coverUntil=t+2.2;return;
           }
         }
@@ -249,10 +249,10 @@ window.createAirportAI=function({foes,walkable,sight}){
         b.destX=f.x;b.destZ=f.z;b.stop=0;
         f.wait=Math.max(f.wait,1.04+(b.id%3)*.16);
       }
-      b.observed=t>=f.nextSight;
+      b.observed=!f.entry&&t>=f.nextSight;
       if(b.observed){
         const old=f.lineClear,dist=Math.hypot(p.x-f.x,p.z-f.z);
-        f.lineClear=dist<=16&&sight(p.x,p.z,f.x,f.z);
+        f.lineClear=dist<=16&&visible(p.x,p.z,f.x,f.z);
         f.nextSight=t+(dist>20?.48:.075)+(b.id%4)*.009;
         if(old!==f.lineClear)b.think=0;
       }
@@ -260,6 +260,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     for(const f of foes){
       const b=f.brain;
       if(!b.active)continue;
+      if(f.entry&&window.boardingField.enter(f,dt,t,story,p))continue;
       if(window.boardingField?.courier(f,t,story))continue;
       if(b.observed&&f.lineClear)remember(f,t,level,p);
       if(f.captain)captain(f,t,story,p);
@@ -296,7 +297,7 @@ window.createAirportAI=function({foes,walkable,sight}){
     }
   }
   // Preserve local decisions and timers. Grid cells are regenerated against restored doors.
-  const actorKeys=['x','z','wait','arrived','fall','reaction','reactSide','marked','encountered','spoken','burst'];
+  const actorKeys=['x','z','entry','wait','arrived','fall','reaction','reactSide','marked','encountered','spoken','burst'];
   const brainKeys=['mode','side','cycle','change','remember','lastX','lastZ','assist','signal','listen','stagger',
     'retreatAfter','coverUntil','destX','destZ','vx','vz','colleague','callAfter','stop'];
   const pick=(item,keys)=>Object.fromEntries(keys.filter(k=>item[k]!=null).map(k=>[k,item[k]]));
@@ -310,8 +311,9 @@ window.createAirportAI=function({foes,walkable,sight}){
       const b=f.brain;
       for(const k of actorKeys)if(Number.isFinite(c[k])||typeof c[k]==='boolean')f[k]=c[k];
       for(const k of brainKeys)if(Number.isFinite(c.ai[k])||k==='mode'&&typeof c.ai[k]==='string')b[k]=c.ai[k];
+      if(!Number.isInteger(f.entry)||!f.approach||f.entry<0||f.entry>=f.approach.length)f.entry=0;
       f.mesh.rotation.y=c.yaw;b.limits=bounds(f);b.active=true;b.think=0;
-      if(f.hp&&walkable(f.x,f.z))plan(f,b.destX,b.destZ);
+      if(f.hp&&!f.entry&&walkable(f.x,f.z))plan(f,b.destX,b.destZ);
     });
   }
   return {reset,update,react,noise,snapshot,restore};

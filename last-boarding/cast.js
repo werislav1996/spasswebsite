@@ -1,6 +1,6 @@
 // Original Terminal T.E.D. cast. Geometry is built once per role in model space.
 // Each solid vertex belongs to a single joint, preserving the hard costume edges.
-window.createTerminalCast=function createTerminalCast(T,scene,portrait){
+window.createTerminalCast=function createTerminalCast(T,scene,portrait,contacts){
   'use strict';
   const uniforms={
     // jacket, trim, trousers, headwear
@@ -67,6 +67,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     const officer=role==='commander',spy=role==='undercover'||vip;
     const crew=role==='crew'||role==='attendant',captain=role==='captain',formal=crew||captain||officer||pilot||customs||vip;
     const armored=heavy||elite||police;
+    const bodyHits=cameo?null:contacts.actor();
     const group=new T.Group(),joints=[],centers=[];
     group.scale.set(heavy?1.16:crew?.93:1,ground?.94:captain?1.055:1,heavy?1.09:1);
     const coords=[],normal=[],colors=[],ids=[],weights=[],indices=[];
@@ -81,6 +82,12 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
       if(typeof rx==='number')rot.setFromEuler(euler.set(rx,ry,rz));
       else rot.copy(rx);
       matrix.compose(p.set(x,y,z),rot,uvw.set(w,h,d));
+      // Record the solid costume and limbs, excluding fine trim, hats' brims,
+      // ornament, the weapon and transparent corners of the face portrait.
+      if(bodyHits&&Math.min(w,h,d)>=.055&&Math.max(w,h,d)>=.14){
+        const form=geo===sphere?'sphere':geo===box?'box':geo===taper?'taper':'cylinder';
+        bodyHits.part(joints[bone],centers[bone],matrix,form,bone===head);
+      }
       normals.getNormalMatrix(matrix);
       const start=coords.length/3,a=geo.attributes.position,b=geo.attributes.normal;
       for(let i=0;i<a.count;i++){
@@ -287,16 +294,20 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     kit.rotation.set(.042,Math.PI+Math.atan2(.377,length*.68),0);
     kit.position.set(.018,.322,.305+length*.18).sub(centers[prop]);
     joints[prop].add(kit);
+    const flash=new T.Mesh(flareShape,flareMaterial);
+    function placeFlash(){
+      kit.updateMatrix();
+      flash.position.copy(kit.children[0].userData.muzzle).applyMatrix4(kit.matrix);
+    }
+    placeFlash();
     let worn;
     group.userData.outfit=mods=>{
       if(worn&&window.boardingKit.same(worn,mods))return;
       worn=mods;
       const next=window.createGearProp(T,gearId,mods);
       kit.remove(kit.children[0]);kit.add(next);
-      kit.scale.setScalar(length/next.userData.size.z);
+      kit.scale.setScalar(length/next.userData.size.z);placeFlash();
     };
-    const flash=new T.Mesh(flareShape,flareMaterial);
-    flash.position.set(0,0,-length*.52).applyQuaternion(kit.quaternion).add(kit.position);
     flash.visible=false;joints[prop].add(flash);
     group.userData.plumeAt=out=>flash.getWorldPosition(out);
     const geo=new T.BufferGeometry();
@@ -313,6 +324,7 @@ window.createTerminalCast=function createTerminalCast(T,scene,portrait){
     group.add(model);group.visible=false;scene.add(group);
     const phase=Object.keys(uniforms).indexOf(role)*1.17+index*1.481;
     const headBone=joints[head],jawBone=joints[lip];
+    if(bodyHits)group.userData.hitAt=(ray,limit)=>bodyHits.hit(group,ray,limit);
     group.userData.headPoint=out=>{
       headBone.updateWorldMatrix(true,false);
       return out.set(0,.199,.03).applyMatrix4(headBone.matrixWorld);

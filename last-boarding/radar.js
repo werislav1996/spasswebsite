@@ -31,7 +31,10 @@ window.createTerminalRadar=function createTerminalRadar(canvas,blocks){
     fill(x-.4,-29.32,.87,1.06,'#78948e');
   }
   b.strokeStyle='#a7bab1';b.lineWidth=.1;
-  for(const {x,z,w,d} of blocks){
+  for(const {x,z,w,d,radius} of blocks){
+    if(radius){
+      b.fillStyle='#6e8683';b.beginPath();b.arc(x,z,radius,0,2*Math.PI);b.fill();b.stroke();continue;
+    }
     const width=Math.max(.15,w),depth=Math.max(.15,d);
     fill(x-width,z-depth,2*width,2*depth,'#6e8683');
     b.strokeRect(x-width,z-depth,2*width,2*depth);

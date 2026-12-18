@@ -6,7 +6,7 @@ window.boardingPlume=function(T,parent){
   const settings={aspect:{value:1},phase:{value:0},seed:{value:0},focus:{value:0}};
   function material(burst){
     return new T.ShaderMaterial({
-      uniforms:settings,transparent:true,depthTest:false,depthWrite:false,
+      uniforms:settings,transparent:true,depthTest:true,depthWrite:false,
       blending:burst?T.AdditiveBlending:T.NormalBlending,
       vertexShader:`
         varying vec2 local,screen;
@@ -21,6 +21,8 @@ window.boardingPlume=function(T,parent){
             opacity=instanceColor.r;
           #endif
           gl_Position=projectionMatrix*modelViewMatrix*p;
+          // Use the same foreground depth as the model so the sight occludes the flare.
+          gl_Position.z=gl_Position.z*.08-gl_Position.w*.919;
           screen=gl_Position.xy/vec2(gl_Position.w/aspect,gl_Position.w);
         }`,
       fragmentShader:`
@@ -29,7 +31,7 @@ window.boardingPlume=function(T,parent){
         uniform float phase,seed,focus;
         void main(){
           float r=length(local);
-          float clear=smoothstep(.068+.235*focus,.136+.24*focus,length(screen));
+          float clear=smoothstep(.014+.008*focus,.046+.016*focus,length(screen));
           ${burst?`
             float a=atan(local.y,local.x+.0001)+seed;
             float flame=.56+.24*sin(5.*a+phase)+.15*cos(9.*a-phase*3.)+.05*sin(16.*a);
@@ -74,10 +76,10 @@ window.boardingPlume=function(T,parent){
       size=profile[0]*(.9+Math.random()*.26)*(model.id===14?1.45:1);
       settings.seed.value=Math.random()*6.28;
       heat=Math.min(1,heat+.31);
-      const z=model.end-(quiet?(model.pistol?.201:.26):.05);
-      light.position.set(direction*focus*(.146+size*.36),-.133,z);
+      // Both emitters start on the bore. Only ageing smoke drifts sideways.
+      light.position.copy(model.muzzle);
       const trail=trails[index++%limit];
-      trail.origin.set(direction*focus*.34,-.146,z);
+      trail.origin.copy(light.position);
       trail.age=0;trail.drift=direction*(.055+.11*Math.random());
       trail.duration=profile[1]*(quiet?1.25:1);trail.size=size*(.58+.33*heat);
       trail.alpha=(quiet?.51:.31)*(.81+.45*heat);
@@ -85,7 +87,8 @@ window.boardingPlume=function(T,parent){
     light.visible=!quiet&&age<life;
     if(light.visible){
       const t=settings.phase.value=age/life;
-      light.scale.setScalar(size*(1+.31*t));
+      const spread=size*(1+.31*t);
+      light.scale.set(spread*(1-.58*focus),spread*(1-.34*focus),1);
     }
     let count=0;
     for(let i=0;i<trails.length;i++){
@@ -103,7 +106,7 @@ window.boardingPlume=function(T,parent){
     }
     cloud.visible=count>0;cloud.count=count;
     if(count)cloud.instanceColor.needsUpdate=cloud.instanceMatrix.needsUpdate=true;
-    return light.visible?(1-age/life)*size:0;
+    return light.visible?(1-age/life)*size*(1-.52*focus):0;
   }
   return {update,clear,shot(){pending=true;}};
 };

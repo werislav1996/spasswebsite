@@ -4,7 +4,7 @@ window.boardingTravellers=[
   {x:2.95,z:9.62,key:'helpedMia',name:'MIA'},
   {x:-2.42,z:11.43,key:'helpedLeo',name:'LEO'}
 ];
-window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
+window.airportEvents=function({T,scene,contacts,box,sign,round,navy,teal,steel,gold,cream,rise},calm){
   const cube=new T.BoxGeometry(),unit=new T.Object3D(),pi=Math.PI;
   const crowd=new T.InstancedMesh(cube,new T.MeshLambertMaterial(),200);
   const people=new T.InstancedMesh(new T.SphereGeometry(.5,9,7),crowd.material,470);
@@ -25,7 +25,7 @@ window.airportEvents=function({T,scene,box,sign,round,navy,teal,steel,gold,cream
   const shutters=[];
   for(let i=0;i<4;i++){
     const m=new T.Mesh(cube,new T.MeshLambertMaterial({color:0x506676}));
-    m.position.set(-11+i*2.43,2.65,9.28);scene.add(m);shutters.push(m);
+    m.position.set(-11+i*2.43,2.65,9.28);scene.add(m);shutters.push(m);contacts.track(m);
   }
   sign('←   AUSGANG',-13.86,2.57,6.89,3.84,.68,'#006343','#edfff3',Math.PI/2);
   const lounge=sign('B   /   CATGPT LOUNGE',-11,5.55,-16.84,6,.8,'#152d3c','#ffe598');

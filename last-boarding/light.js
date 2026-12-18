@@ -166,6 +166,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     grain.beginPath();grain.moveTo(x,y);
     grain.quadraticCurveTo(x+length*.45,y+.43,x+length,y-.47-random()*1.7);grain.stroke();
   }
+  const finishes={value:boardingSurfaces(T)};
   const finish=new T.CanvasTexture(grain.canvas);finish.wrapS=finish.wrapT=T.RepeatWrapping;
 
   // Pick the large static box batch, not the separately animated luggage.
@@ -173,18 +174,22 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
     o.geometry.type==='BoxGeometry'&&o.material.isMeshLambertMaterial).sort((a,b)=>b.count-a.count)[0];
   if(architecture){
     const mat=architecture.material;
-    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v5';
+    mat.customProgramCacheKey=()=> 'ted-terminal-daylight-v6';
     mat.onBeforeCompile=shader=>{
-      shader.uniforms.tedFloor={value:shadows};
+      shader.uniforms.tedFloor={value:shadows};shader.uniforms.tedFinish=finishes;
       shader.uniforms.tedGrain={value:finish};
       shader.uniforms.tedQuality=quality;shader.uniforms.rainTime=rainTime;shader.uniforms.stormMix=stormMix;
       shader.uniforms.tedRise={value:rise};
-      shader.vertexShader='varying vec3 tedPosition;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      shader.vertexShader='varying vec3 tedPosition,tedSpan; varying vec2 vB7Pad;\n'+shader.vertexShader.replace('#include <project_vertex>',`
         #include <project_vertex>
         tedPosition=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
+        vB7Pad=position.xy;
+        tedSpan=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
       `);
       shader.fragmentShader=`
-        varying vec3 tedPosition;
+        varying vec3 tedPosition,tedSpan;
+        varying vec2 vB7Pad;
+        uniform sampler2D tedFinish;
         uniform sampler2D tedFloor;
         uniform sampler2D tedGrain;
         uniform float tedQuality;
@@ -195,7 +200,35 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         vec3 w=tedPosition;
         bool ground=abs(w.y)<.024 && abs(w.x)<16. && w.z>=4. && w.z<=20.;
         bool level=abs(w.y-tedRise)<.024 && w.x>=-16. && w.x<=28. && w.z>=-19. && w.z<=-5.;
+        // Project in metres, including on the low tier. All patterns use mipmaps.
+        vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+        vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
+        vec3 dye=diffuseColor.rgb;
+        bool pad=tedSpan.x>.73&&tedSpan.x<.77&&tedSpan.y>.76&&tedSpan.z<.12;
+        bool timber=dye.r>dye.b*1.58&&dye.g<dye.r*.78&&dye.r<.69;
+        bool textile=dye.b>dye.r*1.35&&tedSpan.y<1.4&&max(tedSpan.x,tedSpan.z)<1.16;
+        bool stone=ground||level||(N.y>.66&&w.y<2.75&&tedSpan.x>1.5);
+        bool lining=w.z< -28.&&abs(w.y-tedRise)<.06;
+        vec2 tileUV=stone?faceUV*.67:timber?faceUV*vec2(.56,1.4):faceUV*1.14;
+        vec4 detail=texture2D(tedFinish,tileUV)-.5;
+        float finish=lining||textile?detail.b:stone?detail.r:timber?detail.a:detail.g;
+        outgoingLight*=1.+finish*(stone?.86:timber?.93:.65);
+        if(pad){
+          vec2 st=vB7Pad;
+          float welt=abs(length(st)-.407);
+          float rim=1.-smoothstep(.002,.018,welt);
+          float seam=1.-smoothstep(.006,.027,abs(abs(st.x)-.259));
+          float dash=smoothstep(-.1,.3,cos(st.y*146.));
+          outgoingLight*=1.-.32*seam-.27*rim;
+          outgoingLight+=vec3(.043,.061,.069)*seam*dash;
+        }
         if(ground||level){
+          vec2 slab=floor(w.xz*.5);
+          float value=fract(dot(slab,vec2(.4264,.6823)));
+          outgoingLight*=.928+.13*value;
+          vec2 joint=abs(fract(w.xz*.5+.5)-.5);
+          float edge=min(joint.x,joint.y);
+          outgoingLight*=.78+.22*smoothstep(0.,.019,edge);
           vec3 daylight=texture2D(tedFloor,(w.xz+vec2(16.,19.))/vec2(44.,39.)).rgb;
           float sun=daylight.r;
           outgoingLight*=mix(vec3(.46,.57,.71),vec3(1.31,1.19,1.03),sun);
@@ -209,8 +242,18 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         }
         if(tedQuality>.5){
           vec3 ray=normalize(w-cameraPosition);
-          vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
-          vec2 faceUV=N.y>.66?w.xz:vec2(N.x>.65?w.z:w.x,w.y);
+          if(tedSpan.y>1.7&&max(tedSpan.x,tedSpan.z)>2.2&&N.y<.1){
+            vec2 seams=abs(fract(faceUV/vec2(1.2,.8)+.5)-.5);
+            float edge=min(seams.x,seams.y);
+            float fade=1.-smoothstep(5.,15.,length(vViewPosition));
+            outgoingLight*=1.-.49*(1.-smoothstep(.002,.011,edge))*fade;
+            vec2 rivet=(seams-vec2(.034,.055))*vec2(1.2,.8);
+            outgoingLight+=vec3(.058,.064,.069)*(1.-smoothstep(.005,.013,length(rivet)))*fade;
+          }
+          if(w.y>8.7&&N.y>.92){
+            vec2 cell=abs(fract(faceUV*vec2(.8,1.6)+.5)-.5);
+            outgoingLight*=.70+.3*smoothstep(0.,.025,min(cell.x,cell.y));
+          }
           vec2 uv=faceUV*.54;
           vec3 grainSample=texture2D(tedGrain,uv).rgb;
           float fine=grainSample.r;
@@ -219,7 +262,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
           outgoingLight*=.82+.20*fine+.16*haze;
           if(tedQuality>1.5){
             float closeUp=1.-smoothstep(1.,5.,distance(cameraPosition,w));
-            float fabric=step(.04,diffuseColor.g-diffuseColor.r)*step(.08,diffuseColor.b);
+            float fabric=textile?1.:0.;
             vec2 thread=cos(faceUV*vec2(392.,320.));
             float weave=thread.x*thread.y;
             float glint=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.);
@@ -331,7 +374,7 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
       before.call(this,shader,engine);
       Object.assign(shader.uniforms,{shadowsRGB,lightsRGB,chroma});
       if(sector){
-        Object.assign(shader.uniforms,{tedGrain:{value:finish},tedContact:{value:contact},tedQuality:quality});
+        Object.assign(shader.uniforms,{tedGrain:{value:finish},tedContact:{value:contact},tedFinish:finishes,tedQuality:quality});
         shader.vertexShader='varying vec3 b7Local;\n'+shader.vertexShader.replace('#include <project_vertex>',`
           #include <project_vertex>
           b7Local=(instanceMatrix*vec4(transformed,1.)).xyz;
@@ -339,9 +382,15 @@ window.lightTerminal=function lightTerminal({T,scene,renderer,camera,sun,calm,mo
         shader.fragmentShader=`
           varying vec3 b7Local;
           uniform sampler2D tedContact;
+          uniform sampler2D tedFinish;
           uniform sampler2D tedGrain;
           uniform float tedQuality;
         `+shader.fragmentShader.replace('#include <opaque_fragment>',`
+          vec3 N=abs(inverseTransformDirection(normal,viewMatrix));
+          vec2 uv=N.y>.66?b7Local.xz:vec2(N.x>.65?b7Local.z:b7Local.x,b7Local.y);
+          vec4 pattern=texture2D(tedFinish,uv*.67)-.5;
+          bool freight=diffuseColor.r>diffuseColor.b*1.3&&diffuseColor.r<.66;
+          outgoingLight*=1.+(N.y>.66?.86*pattern.r:freight?.87*pattern.a:.69*pattern.g);
           if(tedQuality>.5 && abs(b7Local.y)<.04){
             vec2 slab=b7Local.xz;
             float wear=texture2D(tedGrain,slab*.44).r;

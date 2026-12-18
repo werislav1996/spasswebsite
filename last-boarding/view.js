@@ -247,6 +247,7 @@ function createParts(T){
     }
     const frame={w,h,scope,open,geo:seal()};optics.set(key,frame);return frame;
   }
+  const suppressorLength=d=>d.pistol?.175:.234;
   function module(d,type){
     const key=d.id+type;
     if(accessories.has(key))return accessories.get(key);
@@ -260,7 +261,7 @@ function createParts(T){
       tube(x,-.15,z-.088,.023,.035,steel);tube(x,-.15,z-.107,.017,.005,0xb04026);
       tube(x,-.15,z+.086,.012,.006,0xec573b);
     }else if(type==='silenced'){
-      const r=double?.083:pistol?.051:.06,len=pistol?.175:.234;
+      const r=double?.083:pistol?.051:.06,len=suppressorLength(d);
       tube(0,-.15,end-len*.5+.004,r,len+.028,shade,20);
       for(let i=0;i<6;i++)tube(0,-.15,end-.016-i*.017,r+.003,.009,i===1?trim:ink,20);
       tube(0,-.15,end-len+.003,r+.002,.022,ink,20);
@@ -300,6 +301,8 @@ function createParts(T){
     if(centered)bounds.getCenter(origin).negate();
     const data=group.userData,axis=new T.Euler(),turnPose=new T.Quaternion();
     data.size=bounds.getSize(new T.Vector3());
+    const muzzleZ=d.end-(mods.silenced?suppressorLength(d)+.0195:.003);
+    data.muzzle=new T.Vector3(0,-.15,muzzleZ).add(origin);
     data.animate=({reload=0,empty=false,inspect=0,kick=0,time=0}={})=>{
       const outgoing=reload<.436;
       const lift=outgoing?smooth((reload-.183)/.175):smooth((.657-reload)/.157);
@@ -360,7 +363,7 @@ function createParts(T){
       }
     };
     data.animate();
-    return {group,get pack(){return activePack;},coating,bounds,model:{...d,style,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
+    return {group,get pack(){return activePack;},coating,bounds,model:{...d,muzzle:data.muzzle,style,w:frame.w,h:frame.h,scope:frame.scope,open:frame.open}};
   }
   function prop(id,mods){
     if(mods)return rig(id,mods).group;
@@ -379,10 +382,10 @@ function createParts(T){
         }
         mesh.setAttribute(name,new T.Float32BufferAttribute(values,3));
       }
-      mesh.computeBoundingBox();stock.set(id,mesh);
+      mesh.userData.muzzle=group.userData.muzzle;mesh.computeBoundingBox();stock.set(id,mesh);
     }
     const prop=new T.Group(),geometry=stock.get(id);
-    prop.add(new T.Mesh(geometry,enamel));prop.userData.size=geometry.boundingBox.getSize(new T.Vector3());
+    prop.add(new T.Mesh(geometry,enamel));prop.userData.muzzle=geometry.userData.muzzle;prop.userData.size=geometry.boundingBox.getSize(new T.Vector3());
     prop.userData.animate=pose=>{
       const {group}=rig(id);
       prop.remove(prop.children[0]);prop.add(...group.children.slice());
@@ -499,7 +502,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const flags=(mods.laser?1:0)|(mods.extended?2:0)|(mods.silenced?4:0)|(mods.grip?8:0);
     const key=id+'|'+mods.optic+':'+flags+'|'+(mods.skin||'stock');
     if(current===key)return;
-    if(visual)structure.remove(visual.group);
+    if(visual){structure.remove(visual.group);clearFX();}
     visual=rig(id,mods,paint,false);structure.add(visual.group);
     current=key;model=visual.model;inspectTail=0;
     lens.geometry=model.scope||mods.optic==='dot'?round:pane;

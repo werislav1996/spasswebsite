@@ -26,12 +26,17 @@ sun.shadow.mapSize.set(1024,1024);
 Object.assign(sun.shadow.camera,{left:-14,right:14,bottom:-14,top:14,near:.2,far:52});
 sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.021;sun.shadow.bias=-.0003;
 const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,24),ball=new T.SphereGeometry(.5,24,16);
+const contacts=boardingContacts(T),fittings=boardingFittings(T,paper,scene);
 const geometryLevels=[],batches=new Map(),blocks=[],solid=new T.MeshLambertMaterial(),bright=new T.MeshBasicMaterial();
 const temp=new T.Object3D(),navy=0x142c44,steel=0x536877,cream=0xf7f1df,teal=0x006d79,gold=0xffb62b;
 function part(shape,x,y,z,w,h,d,col,rx=0,ry=0,rz=0,lit=true){
   const key=shape.id+'-'+lit;
-  if(!batches.has(key))batches.set(key,{shape,mat:lit?solid:bright,items:[]});
+  if(!batches.has(key))batches.set(key,{shape,mat:shape===fittings.leaf?fittings.foliage:lit?solid:bright,items:[]});
   temp.position.set(x,y,z);temp.scale.set(w,h,d);temp.rotation.set(rx,ry,rz);temp.updateMatrix();
+  // Rigid scenery only. Decorative leaves, runway markings and sky are permeable.
+  if(lit&&shape!==fittings.leaf&&Math.abs(x)<34&&z>=-36&&z<=22&&y<9&&
+    (h>=.046||w>.3&&d>.3&&h>=.03)&&!(x>=-7.62&&x<=-4.38&&z< -19.11&&z> -27.91&&y>=2.55&&y<5.95))
+    contacts.add(temp.matrix,shape===cube?'box':shape===ball?'sphere':'cylinder');
   batches.get(key).items.push([temp.matrix.clone(),new T.Color(col)]);
 }
 const box=(...args)=>part(cube,...args),round=(...args)=>part(cylinder,...args),orb=(...args)=>part(ball,...args);
@@ -68,11 +73,13 @@ function bake(){
       if(m.elements[13]>6.85&&color.getHex()===0xfff9da)
         tubes.push({mesh,index,color,bank:m.elements[12]<0});
     });
+    const retracting=[];
     if(shape===cube)items.forEach(([matrix],index)=>{
       const x=matrix.elements[12],y=matrix.elements[13],z=matrix.elements[14];
       if(x>=-7.62&&x<=-4.38&&z< -19.11&&z> -27.91&&y>=2.55&&y<5.95)
-        bridgeParts.push([mesh,index,matrix]);
+        {bridgeParts.push([mesh,index,matrix]);retracting.push(index);}
     });
+    if(retracting.length&&mat===solid)contacts.track(mesh,retracting);
     mesh.receiveShadow=mat===solid;scene.add(mesh);
     if(shape===ball||shape===cylinder){
       const scaled=(s)=>shape===ball?new T.SphereGeometry(.5,s,Math.max(6,s*.625|0)):new T.CylinderGeometry(.5,.5,1,s);
@@ -110,15 +117,22 @@ function plant(x,y,z){
   shadow(x,y,z,1.75,1.5);
   round(x,y+.34,z,.77,.68,.77,0x956541);
   round(x,y+.69,z,.84,.095,.84,0xd4ad7a);
-  round(x,y+.711,z,.721,.045,.72,0x302c24);
+  round(x,y+.731,z,.721,.03,.72,0x302c24);
+  round(x,y+.044,z,.789,.064,.789,0x41312c);
+  round(x,y+.59,z,.795,.052,.795,0x37494a);
+  round(x,y+.554,z,.787,.015,.787,0xf0bc67);
+  for(let j=0;j<24;j++){
+    const a=j*Math.PI/12;
+    box(x+.384*Math.cos(a),y+.308,z+.384*Math.sin(a),.022,.44,.026,0x76492f,0,-a);
+  }
   for(let i=0;i<14;i++){
     let a=i*2.4;
     const length=.81+.46*Math.sin(i*17)**2,tilt=.28+.71*(i%5)/4;
     const off=.49*length*Math.sin(tilt);
-    orb(x+Math.cos(a)*off,y+.72+.46*length*Math.cos(tilt),z+Math.sin(a)*off,
-      .053,length,.18+.053*(i%3),[0x25513b,0x78995d,0x3d7d53,0x90ad58][i%4],0,-a,-tilt);
+    part(fittings.leaf,x+Math.cos(a)*off,y+.73+.47*length*Math.cos(tilt),z+Math.sin(a)*off,
+      .78,length,.21+.057*(i%3),[0x439464,0x9bbb75,0x64ad76,0xbfd87c][i%4],0,-a,-tilt);
   }
-  blocks.push({x,z,w:.33,d:.33});
+  blocks.push({x,z,radius:.42});
 }
 function seats(x,y,z,n){
   shadow(x,y,z,n*1.25,2.35);
@@ -142,7 +156,7 @@ function seats(x,y,z,n){
 }
 function windowWall(x,y,z,w,h,angle=0){
   const glass=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:0x73c9ef,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));
-  glass.position.set(x,y,z);glass.rotation.y=angle;scene.add(glass);if(z===-23.6)bridgePanes.push(glass);
+  glass.position.set(x,y,z);glass.rotation.y=angle;scene.add(glass);contacts.track(glass);if(z===-23.6)bridgePanes.push(glass);
 }
 function board(){
   const g=paper(1024,550);
@@ -207,7 +221,7 @@ for(const x of [-16,16]){
   }
   for(const z of [14,5,-7,-16]){
     round(.82*x,4.3,z,.85,8.6,.85,cream);round(.82*x,4.5,z,.88,.4,.88,teal);
-    blocks.push({x:.82*x,z,w:.42,d:.42});
+    blocks.push({x:.82*x,z,radius:.44});
   }
 }
 box(0,4.35,20.1,32,8.7,.2,teal);
@@ -224,11 +238,14 @@ for(const x of [-2.24,2.24,0]){
   box(x,2.66,-.5,.17,.11,Math.hypot(9,rise),navy,angle);
 }
 // Moving treads and nosings share two draw calls.
-const stairs=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0x52616b}),30);
+const stairs=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0x72808a,map:fittings.tread}),30);
 const edges=new T.InstancedMesh(cube,new T.MeshLambertMaterial({color:0xffb331}),30);
-scene.add(stairs,edges);
-function escalator(seconds){
-  const offset=calm?0:(seconds*1.7)%.3;
+scene.add(stairs,edges);contacts.track(stairs);
+const directionSigns=[];
+function escalator(seconds,descending=false){
+  for(const arrow of directionSigns)arrow.rotation.z=descending?pi:0;
+  if(calm&&seconds>0)return;
+  const offset=calm?0:((seconds*(descending?-1.7:1.7))%.3+.3)%.3;
   for(let j=0;j<30;j++){
     const z=4-j*.3-offset,y=floorAt(z);
     temp.rotation.set(0,0,0);
@@ -239,7 +256,7 @@ function escalator(seconds){
 }
 escalator(0);
 for(const x of [-1.13,1.13]){
-  sign('↑',x,3.72,3.98,1,.85,'#ffbd35','#14283b');
+  directionSigns.push(sign('↑',x,3.72,3.98,1,.85,'#ffbd35','#14283b'));
   box(x,6.28,3.9,.04,4.29,.04,navy);
 }
 sign('↑   GATES  B1 – B9    /    ABFLUG',0,4.87,3.99,8.4,1.04,'#092841','#ffca54');
@@ -247,6 +264,7 @@ for(let i=0;i<4;i++){
   let x=-11+i*2.43;
   block(x,9.2,2.34,1.2,1.08,teal);box(x,1.12,9.2,2.4,.1,1.29,cream);
   box(x-.36,1.4,9.18,.72,.48,.07,navy);
+  fittings.station(x,i);
   box(x,3.02,9.18,2.35,.79,.21,navy);
   sign('0'+(i+1)+'   CHECK-IN',x,3.02,9.3,2.28,.76,'#056975','#ffffff');
   for(let k of [-.93,.93])box(x+k,5.99,9.2,.035,5.6,.035,steel);
@@ -350,7 +368,7 @@ for(let i=0;i<25;i++){
 }
 sign('03   /   RUF',-3.3,4.44,jetZ-.99,1.2,.36,'#ffc037','#14253a',.68);
 box(-3.3,4,jetZ-.95,.27,.23,.13,0xffc037,0,0,0,false);
-const facilities={T,scene,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
+const facilities={T,scene,contacts,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
 const production=boardingProduction(facilities,camera,calm);
 const life=boardingLife(facilities,calm);
 const sequence=airportSequence(facilities,calm);
@@ -369,7 +387,7 @@ const light=lightTerminal({T,scene,renderer,camera,sun,calm,mobile,rise,jetZ,pap
 
 // Actors and mission state belong to this campaign.
 const portrait=new Image();portrait.src='../assets/cast/diana.webp';
-const character=createTerminalCast(T,scene,portrait);
+const character=createTerminalCast(T,scene,portrait,contacts);
 const allyImage=new Image();allyImage.src='../assets/cast/lara.webp';
 const ally=createTerminalCast(T,scene,allyImage)('security',0,true);
 const allyName=sign('LARA   /   ECHO 2',0,0,0,1.45,.226,'#182d28','#c3edb2');
@@ -461,8 +479,9 @@ const foes=[
   sector:Object.hasOwn(operation.base,event)?event:null,role,x,z,originZ:z,range,stage,end,maxHp,tempo,event,offset,start:x,mesh:character(role,roleGear[role]),
   shade:shadow(x,floorAt(z),z,1.6,.93),captain:role==='captain',goal:new T.Vector3()
 }));
+for(const f of foes)f.approach=boardingField.approach(f);
 const captain=foes.find(f=>f.captain),commander=foes.find(f=>f.role==='commander');
-const airportAI=createAirportAI({foes,walkable,sight});
+const airportAI=createAirportAI({foes,walkable,sight,visible:clearShot});
 const passingDiana=character('captain',3,true);
 function cameo(){
   const shop=story.route==='shop'||story.route==='cafe';
@@ -520,11 +539,11 @@ function carryCase(){
   bagView.rotation.set(.18,-.41,.07+swing*.055);
 }
 const general=createGeneralTed({T,scene,shadow,paper,calm});
-const ted=boardingTed({walkable,floorAt,foes,sight,
+const ted=boardingTed({walkable,floorAt,foes,sight:clearShot,
   obstacles:a=>boardingField.obstacles(a,player,story,clock,stage,foes,ally.visible?ally.position:null,environment.crowd(),calm),
   assist(f){
     if(f.captain&&story.turbulence&&!story.intercept)return;
-    const partner=ally.visible&&Math.hypot(ally.position.x-f.x,ally.position.z-f.z)<9&&sight(ally.position.x,ally.position.z,f.x,f.z);
+    const partner=ally.visible&&Math.hypot(ally.position.x-f.x,ally.position.z-f.z)<9&&clearShot(ally.position.x,ally.position.z,f.x,f.z);
     f.brain.stagger=Math.max(f.brain.stagger,clock+(partner?.94:.57));
     f.brain.colleague=Math.atan2(ted.a.x-f.x,ted.a.z-f.z);f.brain.listen=clock+.42;
     f.marked=clock+2.1;f.wait=Math.max(.81,f.wait);f.locked=false;
@@ -637,7 +656,7 @@ const baggage=['Gelben Koffer an Band 01 prüfen',0,0,2.33];
 const environment=airportEvents(facilities,calm);
 const scenery=createBoardingScene(facilities,calm);
 const finds=scenery.finds;
-bake();
+bake();contacts.seal();
 const ambient=scene.children.find(o=>o.isHemisphereLight);
 let story,stampEnd=0,beat=-1,beatTime=0;
 function newStory(){
@@ -1199,11 +1218,11 @@ let checkpoint=null,stats,regenDelay=0,chapterTime=0,bonus=false,secondAct=false
 const ticket=sign('TED 141    /    03',-6.14,1.53,9.91,.98,.37,'#ffc039','#122937');
 const bonusLabel=sign('+ 25   /   SNACK',24.76,4.5,-12,2.33,.5,'#135e48','#bff59c',-pi/2);
 const cabinDoor=new T.Mesh(new T.BoxGeometry(3.14,2.96,.11),new T.MeshLambertMaterial({color:0x205266}));
-cabinDoor.position.set(-6,4.18,-27.94);scene.add(cabinDoor);
+cabinDoor.position.set(-6,4.18,-27.94);scene.add(cabinDoor);contacts.track(cabinDoor);
 let training=false,trainingRoom=null;
 let player,stage,mode='intro',clock=0,aim=false,noticeUntil=0,hurt=0,hit=0,firing=false,queued=false;
 const keys=new Set(),stick={x:0,y:0},touches=new Map(),ray=new T.Raycaster();
-const target=new T.Vector3(),direction=new T.Vector3();
+const target=new T.Vector3();
 // A small reusable pool of luminous streaks and impact splinters.
 const streakMat=new T.MeshBasicMaterial({color:0xffdea0,transparent:true,opacity:.9});
 const sparkMat=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.86});
@@ -1212,7 +1231,7 @@ const shots=Array.from({length:14},()=>{
   return {mesh,v:new T.Vector3(),prev:new T.Vector3(),age:0};
 });
 const sparks=new T.InstancedMesh(cube,sparkMat,48);sparks.frustumCulled=false;sparks.count=0;scene.add(sparks);
-const residue=boardingResidue(T,scene,calm),smokeOrigin=new T.Vector3();
+const residue=boardingResidue(T,scene,calm);
 const splinters=[],spares=Array.from({length:48},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}));
 function impact(point,material){
   if(calm)return;
@@ -1609,7 +1628,7 @@ function walkable(x,z,stepping=false){
   for(let i=0;i<blocks.length;i++){
     const b=blocks[i];
     if(stepping&&b.low)continue;
-    if(Math.abs(x-b.x)<b.w+.29&&Math.abs(z-b.z)<b.d+.29)return false;
+    if(contacts.overlaps(b,x,z,.29))return false;
   }
   return true;
 }
@@ -1617,6 +1636,15 @@ function sight(x,z,u,v){
   const n=Math.ceil(Math.hypot(u-x,v-z)*5);
   for(let i=1;i<n;i++)if(!walkable(x+(u-x)*i/n,z+(v-z)*i/n))return false;
   return true;
+}
+const visionRay=new T.Ray();
+function clearShot(x,z,u,v){
+  const ray=visionRay;
+  ray.origin.set(x,floorAt(z,x)+1.57+(x===player.x&&z===player.z?stride.y:0),z);
+  ray.direction.set(u,floorAt(v,u)+1.39,v).sub(ray.origin);
+  const distance=ray.direction.length();
+  ray.direction.normalize();
+  return contacts.trace(ray,distance)===distance;
 }
 function pointCamera(){
   const p=player;
@@ -1697,7 +1725,7 @@ function reload(){
   p.reload=p.loadSpan=spec.duration*(p.emptyReload?1.22:1);accent('cloth');
 }
 const details94=boardingScenery({T,scene,camera,calm,floorAt});
-const arcade=boardingArcade({T,scene,camera,foes,calm,sight,walkable,floorAt,damage,accent,animated:true,
+const arcade=boardingArcade({T,scene,camera,foes,calm,sight:clearShot,walkable,floorAt,damage,accent,animated:true,
   practiceHit:(point,kind)=>{if(training)trainingRoom.pulse(point,kind,clock);}});
 function useExtra(kind){
   if(mode!=='play'||film.name||stage<2||stage>=8||$('extras').hidden||player.swap||player.reload||(!player.ammo&&player.cooldown))return;
@@ -1769,18 +1797,12 @@ function fire(){
     if(result){countHit(result==='star');confirmHit(false,result==='star');}else stats.chain=0;
     return;
   }
-  let best=Infinity,victim=null,head=false;
+  const cover=contacts.trace(ray.ray,64);
+  let best=cover,victim=null,head=false;
   for(const f of foes){
     if(!f.mesh.visible||f.hp<=0||(f.captain&&story.lastCall&&clock-story.lastCall<1.18))continue;
-    const center=f.mesh.position;
-    const dist=camera.position.distanceTo(center);
-    const along=direction.copy(center).sub(camera.position).dot(ray.ray.direction);
-    if(along<=0||dist>best)continue;
-    ray.ray.at(along,target);
-    const margin=mobile?Math.min(.55,dist*.04):.06;
-    if(Math.hypot(target.x-center.x,target.z-center.z)<.55+margin&&Math.abs(target.y-center.y)<1.02+margin&&sight(p.x,p.z,f.x,f.z)){
-      best=dist;victim=f;head=feedback.head(ray.ray,f,margin);
-    }
+    const hit=f.mesh.userData.hitAt(ray.ray,best);
+    if(hit){best=hit.distance;victim=f;head=hit.head;}
   }
   if(victim){
     if(victim.captain&&shielded()&&!head){
@@ -1790,19 +1812,12 @@ function fire(){
     damage(victim,loadout[p.weapon].power+(head?1:0),head);
   }else{
     stats.chain=0;
-    best=22;
-    // Stop the visual trace at the first opaque piece of scenery.
-    for(let d=.4;d<22;d+=.12){
-      ray.ray.at(d,target);
-      if(target.y<floorAt(target.z)||!walkable(target.x,target.z)){
-        best=d;break;
-      }
-    }
+    best=Math.min(cover,22);
     const surface=details94.impact(ray.ray,best);
-    if(surface){sound(surface==='glass'?1350:525,240,.19,.048);impact(ray.ray.at(best-.1,target),surface);}
+    if(surface){sound(surface==='glass'?1350:525,240,.19,.048);impact(ray.ray.at(Math.max(.01,details94.distance-.02),target),surface);}
     else if(best<22){
       const material=residue.mark(ray.ray,best,quality);
-      impact(ray.ray.at(best-.12,target),material);
+      impact(ray.ray.at(Math.max(.01,best-.012),target),material);
     }
   }
 }
@@ -1815,15 +1830,15 @@ function emit(f,dist){
   const a=shots.find(s=>!s.mesh.visible);
   if(!a)return;
   const m=a.mesh;m.visible=true;a.age=0;f.shot=.105;
-  if(!calm&&quality>0)residue.smoke(f.mesh.userData.plumeAt(smokeOrigin),quality);
-  m.position.copy(f.mesh.position);m.position.y+=.32;
+  f.mesh.userData.plumeAt(m.position);
+  if(!calm&&quality>0)residue.smoke(m.position,quality);
   a.v.subVectors(f.goal,m.position).normalize();
   m.lookAt(f.goal);m.scale.set(.014,.014,calm?.18:.91);
   a.v.multiplyScalar(20);
   const bearing=Math.atan2(f.x-player.x,player.z-f.z)-player.yaw;
   burst(roleGear[f.role],dist,Math.sin(bearing)*.77,f.mods.silenced);
 }
-const segment=new T.Line3(),closest=new T.Vector3();
+const segment=new T.Line3(),closest=new T.Vector3(),projectile=new T.Ray();
 function enemies(dt){
   const p=player;
   let nearby=0;
@@ -1837,18 +1852,23 @@ function enemies(dt){
       (f.role!=='commander'||story.beat>=3)&&
       (!f.captain||story.boarding===2&&(!story.turbulence||story.intercept))&&
       (f.event!=='cabin'||story.boarding<2)&&
-      (f.event!=='evac'||story.escort>=7)&&
+      (f.event!=='evac'||story.escort>=(f.role==='ground'?8.3:7))&&
       (f.event!=='gate'||story.gate&&story.hold>=f.offset*holdLength())&&
-      (stage!==2||clock-story.alarm>2.75)&&
+      (stage!==2||clock-story.alarm>(f.approach&&f.start>0?3.96:2.75))&&
       (!f.cue||f.cue==='runner'&&!story.documents&&story.chase||f.cue==='climb'&&!!story.shutters||
         !story.gate&&boardingAction.allow(f,story,p,clock,nearby));
     if(active&&!f.encountered&&!f.captain&&f!==commander&&f.cue!=='runner'&&f.cue!=='climb'){
-      const gap=Math.hypot(f.x-p.x,f.z-p.z);
-      if(gap<2.2||gap<5.6&&sight(p.x,p.z,f.x,f.z)&&
-        Math.cos(Math.atan2(f.x-p.x,p.z-f.z)-p.yaw)>.48)active=false;
+      const from=f.approach?.[0],x=from?from[0]:f.x,z=from?from[1]:f.z;
+      const gap=Math.hypot(x-p.x,z-p.z);
+      if(gap<2.2||gap<5.6&&clearShot(p.x,p.z,x,z)&&
+        Math.cos(Math.atan2(x-p.x,p.z-z)-p.yaw)>.48)active=false;
     }
     if(active&&!f.encountered){
       f.encountered=true;f.arrived=clock;
+      if(f.approach){
+        [f.x,f.z]=f.approach[0];f.entry=1;
+        const [x,z]=f.approach[1];f.mesh.rotation.y=Math.atan2(x-f.x,z-f.z);
+      }
       const id='met_'+f.brain.id;
       if(!story[id]){story[id]=true;stats.contacts=(stats.contacts||0)+1;}
       f.wait=Math.max(f.wait,1.48);f.brain.stagger=clock+.54;
@@ -1877,7 +1897,7 @@ function enemies(dt){
     }
     f.wait-=dt;f.alert=f.wait<.51;
     if(f.alert&&!f.locked){
-      const distracted=f.marked>clock&&!f.captain&&sight(f.x,f.z,ted.a.x,ted.a.z);
+      const distracted=f.marked>clock&&!f.captain&&clearShot(ted.a.x,ted.a.z,f.x,f.z);
       if(distracted)f.goal.set(ted.a.x,ted.a.y+1.12,ted.a.z);
       else f.goal.copy(camera.position);
       f.locked=true;
@@ -1892,7 +1912,7 @@ function enemies(dt){
       f.spoken=true;f.voiceUntil=noticeUntil;
     }
     if(f.wait<=0){
-      if(sight(p.x,p.z,f.x,f.z))emit(f,dist);
+      if(clearShot(p.x,p.z,f.x,f.z))emit(f,dist);
       if(!f.burst&&(f.role==='elite'||(f.captain&&f.hp<=4))){
         f.burst=1;f.wait=.19;
       }else{
@@ -1904,12 +1924,16 @@ function enemies(dt){
   for(const a of shots){
     if(!a.mesh.visible)continue;
     const v=a.mesh.position;a.age+=dt;a.prev.copy(v);v.addScaledVector(a.v,dt);
+    projectile.origin.copy(a.prev);projectile.direction.copy(a.v).normalize();
+    const length=a.v.length()*dt,stop=contacts.trace(projectile,length);
+    if(stop<length)projectile.at(stop,v);
     segment.set(a.prev,v).closestPointToPoint(camera.position,true,closest);
-    const contact=closest.distanceToSquared(camera.position)<.114;
-    if(contact||a.age>1.25||!walkable(v.x,v.z)){
+    const contact=closest.distanceToSquared(camera.position)<.114&&
+      (stop===length||projectile.direction.dot(closest.copy(camera.position).sub(v))<=0);
+    if(contact||a.age>1.25||stop<length){
       a.mesh.visible=false;
       if(contact){p.hitBearing=Math.atan2(-a.v.x,a.v.z);p.hp=Math.max(0,p.hp-[5,9,14][story.level]);regenDelay=[3,5,7][story.level];hurt=.35;presence.impact(.67);sound(83,46,.24);}
-      else if(a.age<=1.25)impact(a.prev);
+      else if(a.age<=1.25)impact(v);
     }
   }
 }
@@ -2443,9 +2467,10 @@ function draw(ms){
     const separation=stage<6?Math.max(docking,preRoll):calm||!story.dockedAt?1:.075+.925*clamp((clock-story.dockedAt+film.time)/1.36,0,1);
     moveBridge(separation*separation*(3-2*separation));
     if(cabinDoor.visible)cabinDoor.position.x=-6+3.23*(1-clamp((separation-.51)*2.05,0,1));
-    updateBoard(clock,stage);if(!calm)escalator(clock);
+    updateBoard(clock,stage);escalator(clock,stage===2&&!story.evacuated);
     staffWing(story.pass&&stage===4,player,calm,dt,ted.a,story,sound,clock);
     lobby(clock,player,calm,quality===0,search,stage>=5,ted.a);shops(clock,player,calm,quality===0,stage,story);apron(clock+film.time,player,calm,quality===0,film.name==='intro'?Math.min(1,film.time/2.3):-1);
+    contacts.beginFrame();
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     if(mode!=='play'){requestAnimationFrame(draw);return;}
     effect();animateActors(dt);flightDeck(stage,story,clock,calm,dt);

@@ -102,6 +102,40 @@ window.boardingField=(()=>{
     if(stage===6&&s.turbulence&&!s.intercept&&s.button)return ['Ted sichert den Vorhang · Deckung geben',2,-30.13,1];
     if(stage===8)return ['Ted den goldenen Koffer übergeben',-5.94,-30.1,1.38];
   }
+  // Entry routes have their own lanes while the evacuation keeps the player
+  // downstairs. The destination remains the patrol origin in the flight book.
+  function approach(f){
+    if(f.stage===2&&f.cue!=='runner'){
+      const side=f.event==='evac'?(f.role==='ground'?1:-1):f.cue==='exit'?-1:Math.sign(f.start);
+      const lane=side*(side<0?1.12:.88);
+      return [[side*3.43,-6.54],[lane,-5.54],[lane,3.67],[lane,5.6],[side*2.08,6.05]];
+    }
+    if(f.event==='gate'){
+      if(f.role==='crew')return [[4.4,-6.8],[2.27,-7.55],[.26,-10.35]];
+      return [[-18.62,-10.42],[-15.12,-10.42],[-12.2,-10.26]];
+    }
+    return null;
+  }
+  function enter(f,dt,t,s,p){
+    if(!f.entry)return false;
+    if(dt<=0)return true;
+    const route=f.approach,point=route[f.entry],b=f.brain;
+    const dx=point[0]-f.x,dz=point[1]-f.z,d=Math.hypot(dx,dz);
+    const waiting=f.stage===2&&f.entry===3&&s.chase&&(!s.bypass||t-s.bypass<.46);
+    const occupied=Math.hypot(f.x-p.x,f.z-p.z)<.85&&(p.x-f.x)*dx+(p.z-f.z)*dz>0;
+    const pace=waiting||occupied||b.stagger>t?0:Math.min(f.stage===2?2.78:2.42,d/dt);
+    const fraction=pace*dt/Math.max(.00001,d);
+    f.x+=dx*fraction;f.z+=dz*fraction;
+    const yaw=Math.atan2(dx,dz)-f.mesh.rotation.y;
+    f.mesh.rotation.y+=Math.atan2(Math.sin(yaw),Math.cos(yaw))*Math.min(1,dt*10);
+    f.motion+=(Number(pace>0)-f.motion)*Math.min(1,dt*11);
+    f.wait=1.04;f.alert=f.locked=f.lineClear=false;
+    if(d-pace*dt<.001&&++f.entry===route.length){
+      f.entry=0;b.destX=f.x;b.destZ=f.z;b.think=f.nextSight=0;
+      b.mode='return';b.stop=t+.12;
+    }
+    return true;
+  }
   function courier(f,t,s){
     if(f.cue==='runner'&&!s.documents){
       const u=clamp((t-s.alarm-2.7)/5.55);
@@ -114,5 +148,5 @@ window.boardingField=(()=>{
     }
     return false;
   }
-  return {task,courier,obstacles,ridePose,drive,trolley,bagZ,service};
+  return {task,approach,enter,courier,obstacles,ridePose,drive,trolley,bagZ,service};
 })();

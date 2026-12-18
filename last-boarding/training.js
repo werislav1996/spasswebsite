@@ -22,11 +22,53 @@ window.boardingTraining=function(T,calm){
     const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}));
     mesh.position.set(x,y,z);scene.add(mesh);return mesh;
   }
+  // UVs live on the fixtures so the stitched bag cover follows moving targets.
+  function texture(cols,rows,draw){
+    const c=document.createElement('canvas');c.width=c.height=256;
+    const g=c.getContext('2d');g.fillStyle='#f5f6f5';g.fillRect(0,0,256,256);draw(g);
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+    map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(cols,rows);return map;
+  }
+  const rubber=texture(7,4,g=>{
+    g.fillStyle='#98a2a2';g.fillRect(0,0,256,5);g.fillRect(0,0,4,256);
+    for(let y=9;y<254;y+=13){
+      g.fillStyle='#a9b0b4';g.fillRect(7,y,243,5);
+      g.fillStyle='#d2d7d7';g.fillRect(7,y+5,243,3);
+    }
+    for(const x of [13,243])for(const y of [16,240]){
+      g.fillStyle='#848989';g.beginPath();g.arc(x,y,4,0,7);g.fill();
+    }
+  });
+  const canvas=texture(1,1,g=>{
+    const shade=g.createLinearGradient(0,0,256,0);
+    for(const [at,color] of [[0,'#647371'],[.07,'#dfe5df'],[.5,'#ffffff'],[.94,'#dee5e3'],[1,'#677875']])
+      shade.addColorStop(at,color);
+    g.fillStyle=shade;g.fillRect(0,0,256,256);
+    g.fillStyle='#1231392e';
+    for(let y=1;y<256;y+=4)g.fillRect(0,y,256,1);
+    for(const x of [19,210]){
+      g.fillStyle='#667473';g.fillRect(x,0,27,256);
+      g.fillStyle='#e3e3d8';
+      for(let y=1;y<256;y+=6)for(const offset of [3,22])g.fillRect(x+offset,y,1.6,3);
+      for(const y of [0,231]){
+        g.fillStyle='#2d4141';g.fillRect(x-12,y,51,25);
+        g.fillStyle='#d8d5c5';g.fillRect(x+9,y+7,8,7);
+      }
+    }
+    g.fillStyle='#273936';g.font='bold 13px monospace';g.fillText('TED   /   141',77,229);
+  });
   panel(0,-.14,13,21,.24,18,0x4b595c);
   panel(0,3.6,5,21,7.2,.3,0x34474a);
   panel(0,3.6,21,21,7.2,.3,0x273031);
   panel(0,7,13,21,.2,17,0x202c31);
   for(const x of [-10,10])panel(x,3.6,13,.3,7.2,17,0x263b3e);
+  for(const colour of [0x34474a,0x273031,0x263b3e])paint.get(colour).map=rubber;
+  paint.get(0x4b595c).map=texture(7,6,g=>{
+    g.fillStyle='#929ca1';g.fillRect(0,0,3,256);g.fillRect(0,0,256,3);
+    for(let y=4;y<255;y+=10)for(let x=5;x<255;x+=10){
+      g.fillStyle='#c3caca';g.fillRect(x+(y%20?2:0),y,4,3);
+    }
+  });
   for(let x=-9;x<=9;x+=3){
     panel(x,3.4,5.3,.18,6.8,.3,0x15282d);
     panel(x,6.66,13,.19,.1,14,0xffedcc,true);
@@ -41,7 +83,7 @@ window.boardingTraining=function(T,calm){
   for(let i=-2;i<=2;i++){
     const x=i*2.65,y=1.5;
     const bag=panel(x,y,10.5,1.24,1.65,.63,0x26706c);
-    bag.material=bag.material.clone();
+    bag.material=bag.material.clone();bag.material.map=canvas;
     const grip=panel(x,2.38,10.5,.6,.17,.17,0x202728);
     const tag=sign('★',x,1.96,10.83,.59,.54,'#ffe3a4','#b43832',1);
     const label=sign('0'+(i+3),x,1.25,10.84,.74,.47,'#163135','#f7e8bc',2);
