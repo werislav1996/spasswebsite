@@ -8,10 +8,15 @@ const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,grid
 const names=['Martin','Lara','Diana','Ted'];
 const arsenal=typeof window==='undefined'?require('./arsenal.js').RexArsenal:root.RexArsenal;
 const {gear,starter,displayName,profile,stages,families,upgradePrices,cycleTime,tierColors,boxPrice,counterPrice}=arsenal;
+const {profiles,Recoil}=typeof window==='undefined'?require('./handling.js').RexHandling:root.RexHandling;
+for(const g of gear){
+  if(!profiles[g.id])throw Error('Missing handling for '+g.name);
+  g.feel=profiles[g.id];
+}
 // Short continuous bonuses belong to a slot. A reload or switch interrupts them.
 function breakRun(a){
   if(!a)return;
-  a.run=0;a.streak=0;a.contact=null;a.firedAt=-Infinity;
+  a.run=0;a.streak=0;a.contact=null;a.firedAt=-Infinity;a.series=0;
 }
 function meter(a,time){
   const n=a.level,t=time-(a.firedAt??-Infinity);
@@ -93,6 +98,7 @@ class Match{
     this.departure=null;this.weatherAt=13;this.weather=null;this.roundAt=0;
     this.boxRoom=3;this.drawsLeft=5+Math.floor(random()*4);this.pity=0;this.offer=null;
     this.enemies=[];this.pickups=[];this.effects={double:0,freeze:0,snow:0,gold:0};this.snowWait=0;
+    this.recoil=new Recoil();
     this.projectiles=[];this.motion=0;this.aim=0;this.burstLeft=0;this.stride=0;
     this.cool=0;this.reload=0;this.lastHurt=-10;this.safe=0;this.id=0;this.nextSpawn=0;
     this.countdown=3.5;this.remaining=0;this.exfil=0;this.lastCall=0;this.boarding=0;
@@ -103,6 +109,8 @@ class Match{
   get interlude(){return (this.hounds||this.silent)&&!this.countdown}
   get onAir(){return this.encore==='playing'&&!this.interlude}
   get item(){return this.slots[this.slot]}
+  get sightYaw(){return this.player.yaw+this.recoil.yaw}
+  get sightPitch(){return clamp(this.player.pitch+this.recoil.pitch,-1.18,1.11)}
   get maxHP(){return this.perks.has(3)?150:100}
   get room(){return roomAt(this.player.x,this.player.z)}
   get mission(){
@@ -301,7 +309,7 @@ class Match{
     breakRun(this.item);
     const free=this.slots.indexOf(null);
     if(free>=0)this.slot=free;
-    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.cool=.18;
+    this.blockTrigger=this.heldFire;this.burstLeft=0;this.slots[this.slot]=inventory(id);this.reload=0;this.beginDraw(.18);
   }
   restock(a){
     a.ammo=a.cap;a.reserve=a.stock;
@@ -384,10 +392,20 @@ class Match{
     this.points+=score;this.earned+=score;
     this.event('score',{value:score,label});return score;
   }
+  beginDraw(duration){
+    this.recoil.clear();
+    this.cool=duration;
+    this.drawAt=this.time;this.drawDuration=duration;
+    this.drawId=(this.drawId||0)+1;
+  }
+  get drawLeft(){
+    return this.drawDuration?clamp(1-(this.time-this.drawAt)/this.drawDuration,0,1):0;
+  }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
     const interrupted=this.reload>0;
-    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch',{id:this.item.id,interrupted});
+    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.beginDraw((this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1));
+    this.confirm=null;this.event('switch',{id:this.item.id,interrupted,duration:this.drawDuration});
   }
   fill(){
     const a=this.item;
@@ -434,7 +452,7 @@ class Match{
     this.lastHurt=this.time;this.safe=.8;this.player.hp=Math.max(0,this.player.hp-25);this.event('hurt');
     if(!this.player.hp){
       if(this.perks.delete(0)){
-        this.lives++;breakRun(this.item);this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
+        this.lives++;breakRun(this.item);this.recoil.clear();this.recovery=revivalTime;this.burstLeft=this.reload=this.repair=0;
         this.confirm=this.inspection=null;this.running=this.focus=false;
         this.event('fallen');
       }else this.finish('lost');
@@ -582,7 +600,7 @@ class Match{
     if(target)return {x:target.x,z:target.z,upper:target.upper};
     const point={x:p.x,z:p.z,upper:p.upper};
     for(let i=1;i<=range*4;i++){
-      const x=p.x+Math.sin(p.yaw)*i/4,z=p.z-Math.cos(p.yaw)*i/4;
+      const x=p.x+Math.sin(this.sightYaw)*i/4,z=p.z-Math.cos(this.sightYaw)*i/4;
       const upper=floor.nextLayer(point,x,z);
       if(!this.walk(x,z,.32,true,undefined,upper))break;
       point.x=x;point.z=z;point.upper=upper;
@@ -598,6 +616,7 @@ class Match{
     const origin=this.magicPoint(first,7),p=this.player;
     let affected=false;
     if(id===14){
+      shot.castAt=origin;
       for(const e of this.nearby(origin,2.9+level*.56).slice(0,4+level)){
         e.cat=e.boss?1.2:level===3?8:3.5+level*.85;e.stage='walk';e.rest=2;e.timer=0;
         this.damage(e,damage*.45);affected=true;
@@ -618,11 +637,11 @@ class Match{
       const b={...origin,fromX:p.x,fromZ:p.z,fromUpper:p.upper,age:0,ttl:3.35+level*.24,damage,level,shot};
       this.burgers.push(b);this.event('snack',{burger:b});
     }else if(id===17){
-      const d=Math.sin(p.yaw),c=Math.cos(p.yaw);
+      const d=Math.sin(this.sightYaw),c=Math.cos(this.sightYaw);
       const x=p.x+c*1.25+d*1.5,z=p.z+d*1.25-c*1.5;
       const pos=this.walk(x,z,.32,true,undefined,p.upper)&&this.clear(p,{x,z,upper:p.upper},true)?{x,z,upper:p.upper}:this.magicPoint(null,1);
       if(this.ghosts.length>=(level>=2?2:1))this.ghosts.shift();
-      this.ghosts.push({...pos,ttl:level===3?11:5+level,age:0,next:.18,angle:Math.PI-p.yaw,level,damage,shot});
+      this.ghosts.push({...pos,ttl:level===3?11:5+level,age:0,next:.18,angle:Math.PI-this.sightYaw,level,damage,shot});
     }
     return affected;
   }
@@ -697,7 +716,7 @@ class Match{
     }
     contacts.sort((a,b)=>a.d-b.d);
     const end=contacts[limit-1]?.d??range;
-    let travelled=0,surface=null;
+    let travelled=0,surface=null,normal;
     const step=.16/Math.max(1,Math.abs(slope));
     for(let i=1;i<=Math.ceil(end/step);i++){
       const d=Math.min(end,i*step),x=origin.x+dx*d,z=origin.z+dz*d,y=origin.y+slope*d;
@@ -709,13 +728,20 @@ class Match{
           if(this.walk(origin.x+dx*mid,origin.z+dz*mid,.035,false,origin.y+slope*mid))travelled=mid;
           else hi=mid;
         }
-        surface=this.surface(origin.x+dx*travelled,origin.y+slope*travelled,origin.z+dz*travelled);
+        const x=origin.x+dx*travelled,y=origin.y+slope*travelled,z=origin.z+dz*travelled;
+        surface=this.surface(x,y,z);
+        if(surface){
+          // Probe just inside the obstruction. A glancing ray can hit a side face.
+          const sx=Math.sign(dx),sy=Math.sign(slope),sz=Math.sign(dz);
+          normal=sy&&!this.walk(x,z,.035,false,y+sy*.003)?[0,-sy,0]:
+            sx&&!this.walk(x+sx*.003,z,.035,false,y)?[-sx,0,0]:[0,0,-sz||1];
+        }
         break;
       }
       travelled=d;
     }
     return {contacts:contacts.slice(0,limit).filter(hit=>hit.d<=travelled),
-      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface}};
+      end:{x:origin.x+dx*travelled,z:origin.z+dz*travelled,y:origin.y+slope*travelled,surface,normal}};
   }
   tickCorn(dt){
     for(const q of this.projectiles){
@@ -740,7 +766,7 @@ class Match{
     }
     this.projectiles=this.projectiles.filter(q=>!q.done);
   }
-  fire(assist=false){
+  fire(assist=false,at=this.time){
     if(this.recovery||this.pack?.item===this.item||this.cool>1e-7||this.reload||this.status!=='play')return;
     const a=this.item,g=gear[a.id],p=this.player;
     if(!a.ammo){
@@ -749,6 +775,8 @@ class Match{
       else if(this.hintWait<=0){this.event('dry',{id:a.id});this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
+    this.recoil.sample(at);
+    const sightYaw=this.sightYaw,sightPitch=this.sightPitch;
     const id=g.id,n=a.level,spread=this.spread;
     const rule=profile(a),since=this.time-(a.firedAt??-Infinity);
     if(g.burst)this.burstLeft=(this.burstLeft||g.burst)-1;
@@ -773,6 +801,8 @@ class Match{
       id===37&&beat===3?1.2+.1*n:moving?1.1+.05*n:1;
     const damage=rule.damage*(this.effects.gold>0?8:1)*bonus*extra;
     const ends=[],hits=new Map();
+    // Only visual continuity uses this counter. Neither spread nor damage reads it.
+    a.series=since>Math.max(.23,rule.interval*1.6)||rule.single?1:(a.series||0)+1;
     const limit=id===3?[2,2,3,4][n]:id===12?[4,5,5,6][n]:
       id===33&&a.turn%[10,8,6,5][n]===0?(n===3?4:2):
       n===3&&(opening||id===35&&(a.confirmed||0)%3===2||id===41&&!a.ammo)?2:g.pierce?.[n]||1;
@@ -781,7 +811,7 @@ class Match{
     const phase=this.random()*tau;
     for(let j=0;j<g.pellets;j++){
       const angle=phase+j*2.39996323,r=spread*Math.sqrt(g.pellets===1?this.random():j/g.pellets);
-      const yaw=p.yaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(p.pitch)),pitch=p.pitch+Math.atan(r*Math.sin(angle));
+      const yaw=sightYaw+Math.atan(r*Math.cos(angle))/Math.max(.45,Math.cos(sightPitch)),pitch=sightPitch+Math.atan(r*Math.sin(angle));
       if(id===1){
         this.projectiles.push({...origin,start:origin,d:0,dx:Math.sin(yaw),dz:-Math.cos(yaw),slope:Math.tan(pitch),range:g.range,damage,level:n,shot});
         break;
@@ -790,22 +820,30 @@ class Match{
       if(id===5||id===7){
         for(const e of this.enemies){
           if(!e.inside||!this.clear(p,e))continue;
-          const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(p.yaw)-z*Math.cos(p.yaw);
-          const side=Math.abs(x*Math.cos(p.yaw)+z*Math.sin(p.yaw));
+          const x=e.x-p.x,z=e.z-p.z,d=x*Math.sin(sightYaw)-z*Math.cos(sightYaw);
+          const side=Math.abs(x*Math.cos(sightYaw)+z*Math.sin(sightYaw));
           if(d>0&&d<g.range&&side<.42+d*(id===5?[.28,.28,.34,.42][n]:.16)&&!ray.contacts.some(q=>q.e===e))
-            ray.contacts.push({e,d,crit:false});
+            ray.contacts.push({e,d,crit:false,area:true});
         }
         ray.contacts.sort((a,b)=>a.d-b.d);ray.contacts.length=Math.min(id===5&&n===3?8:5,ray.contacts.length);
       }
       ends.push(ray.end);
-      for(const {e,d,crit} of ray.contacts){
+      for(const {e,d,crit,area} of ray.contacts){
         if(d<nearest){first=e;nearest=d}
         const h=hits.get(e)||{amount:0,crit:false};
+        // Preserve a real contact even if the actor moves or dies before rendering.
+        // Multiple pellets on one actor share a single highlight, favouring a critical.
+        if(!h.point||crit&&!h.crit)h.point={
+          x:area?e.x:origin.x+Math.sin(yaw)*d,
+          y:area?altitude(e)+(e.crawl?.49:e.type===3?.63:1.18):origin.y+Math.tan(pitch)*d,
+          z:area?e.z:origin.z-Math.cos(yaw)*d,d,crit,actor:e.id,ray:area?null:j
+        };
         h.amount+=damage*falloff(g,dist(p,e))*(crit?1.6:1)/g.pellets;
         h.crit||=crit;hits.set(e,h);
       }
     }
     let affected=(g.wonder||id===13)&&this.cast(id,n,first,damage,shot);
+    const contacts=[];
     let critical=false;
     if(!g.wonder)for(const [e,h] of hits){
       if(e.hp<=0||!h.amount)continue;
@@ -813,6 +851,7 @@ class Match{
       const amount=(id===5||id===7)&&e!==first?h.amount*.61:id===13&&e===first?h.amount+damage*.54:
         id===35&&e.boss?h.amount*(1.1+.05*n):
         id===41&&dist(p,e)<4?h.amount*(1.15+.1*n):h.amount;
+      contacts.push(h.point);
       this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
       if(id===46)e.slow=Math.max(e.slow,1+.5*n);
       if(id===47&&h.crit&&e.hp>0){
@@ -876,8 +915,11 @@ class Match{
     const special=triggered||extra>1||finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
+    // Commit the kick after all pellets / spells have used the same pre-shot axis.
+    const stroke=this.recoil.add(g,a,at,this.aim,beat,kick);
     this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,beat,swarm,special,
-      heat:a.heat||0,ends,target:affected?first:null,crit:critical});
+      heat:a.heat||0,ends,target:affected?first:null,crit:critical,
+      contacts:contacts.sort((a,b)=>a.d-b.d),origin,castAt:shot.castAt,at,stroke,sightYaw,sightPitch,drawId:this.drawId,series:a.series});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
   }
@@ -1086,7 +1128,7 @@ class Match{
       // Drive sounds from the same clock as the pose. Pauses and interruptions stop both.
       const beats=[.06,.22,.64,.75,.91],progress=(1-this.reload/this.reloadDuration)**gear[this.item.id].reloadPhase;
       while(this.loadStep<beats.length&&beats[this.loadStep]<=progress){
-        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++});
+        this.event('loadBeat',{id:this.item.id,level:this.item.level,step:this.loadStep++,empty:this.reloadEmpty});
       }
       if(!this.reload){
         const a=this.item,n=Math.min(a.reserve,a.cap-a.ammo);a.ammo+=n;a.reserve-=n;
@@ -1110,7 +1152,9 @@ class Match{
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
-    this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*(gear[this.item.id].family===7?8:14)));
+    const aiming=this.focus&&!this.reload&&this.pack?.item!==this.item;
+    const rate=gear[this.item.id].feel.aimRate;
+    this.aim+=((aiming?1:0)-this.aim)*(1-Math.exp(-dt*(aiming?rate:rate*1.32)));
     for(const item of this.slots){
       if(item?.heat&&this.time-item.firedAt>.24)item.heat=Math.max(0,item.heat-dt*.85);
       if(!item?.bloom)continue;
@@ -1119,9 +1163,10 @@ class Match{
     }
     const trigger=profile(this.item).single?pressed:held||pressed;
     if(((trigger&&!this.blockTrigger)||this.burstLeft)&&residual>1e-7){
-      const previous=this.shots;this.fire(input.touch);
+      const previous=this.shots;this.fire(input.touch,this.time-residual);
       if(previous!==this.shots)this.cool=Math.max(0,this.cool-residual);
     }
+    this.recoil.sample(this.time);
     const obj=input.use&&this.closest();
     if(obj&&obj.kind==='window'){
       if(this.repairId!==obj.id){this.repair=0;this.repairId=obj.id}
@@ -1160,6 +1205,55 @@ class Match{
     }
   }
 }
+// Opt-in rehearsal in the actual cinema. No purchases, unlocks or leaderboard runs.
+class RangeMatch extends Match{
+  constructor(){
+    super();
+    const leads=[33,23,38,43,18,19,44,1,14,15,16,17];
+    this.rack=[...leads,...gear.map(g=>g.id).filter(id=>!leads.includes(id))].map(inventory);
+    this.round=4;this.countdown=0;this.remaining=1;this.nextSpawn=Infinity;
+    this.player.z=7.1;this.power=true;this.open=new Set(rooms.keys());this.rebuild();
+    this.setGroup(0);this.targets();this.respawn=1.35;
+  }
+  setGroup(n){
+    this.group=n%(this.rack.length/4);
+    this.slots=this.rack.slice(this.group*4,this.group*4+4);
+    this.slot=0;this.reload=this.burstLeft=0;this.blockTrigger=this.heldFire;
+    this.beginDraw(.18);this.inspection=null;
+  }
+  change(i=(this.slot+1)%4){super.change(i)}
+  skip(){
+    const interrupted=this.reload>0;
+    breakRun(this.item);this.setGroup(this.group+1);
+    this.event('switch',{id:this.item.id,interrupted,duration:this.drawDuration});
+  }
+  closest(){return null}
+  use(){
+    if(this.reload)return;
+    this.item.level=(this.item.level+1)%4;this.restock(this.item);
+    this.recoil.clear();
+    this.event('packReady',{id:this.item.id,level:this.item.level,slot:this.slot});
+  }
+  targets(){
+    for(const [x,z] of [[0,-2],[-1.18,.35],[1.2,1.1],[0,-6.2]]){
+      if(this.enemies.some(e=>e.x===x&&e.z===z)||!this.spawn())continue;
+      const e=this.enemies.at(-1);
+      Object.assign(e,{x,z,type:0,inside:true,crawl:false,angle:0,stage:'walk',hp:340,max:340});
+    }
+    this.remaining=1;
+  }
+  stepEnemy(e,dt){
+    e.hit=Math.max(0,e.hit-dt);e.slow=Math.max(0,e.slow-dt);
+    e.angle=Math.atan2(this.player.x-e.x,this.player.z-e.z);
+  }
+  tick(dt,input){
+    if(this.enemies.length<4&&(this.respawn-=dt)<=0)this.targets();
+    if(this.enemies.length===4)this.respawn=1.35;
+    this.item.reserve=this.item.stock;
+    super.tick(dt,input);
+    this.pickups.length=0;
+  }
+}
 // Scores belong to this browser only. Keep the earliest run on exact ties.
 function rankRuns(list,run){
   const rows=(Array.isArray(list)?list:[]).filter(r=>r&&[r.round,r.earned,r.kills,r.hero,r.date].every(Number.isSafeInteger)&&
@@ -1167,5 +1261,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={boxPrice,counterPrice,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={boxPrice,counterPrice,Match,RangeMatch,Recoil,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

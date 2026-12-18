@@ -2540,27 +2540,43 @@ function propModel(camera){
     }
     return mesh(root,bevelCache.get(key),color,x,y,z,1,1,1);
   }
-  const sleeves=[];
+  const sleeves=[],forearms=[];
+  const inverseArm=new T.Quaternion(),direction=new T.Vector3(),forward=new T.Vector3(0,0,1);
+  function alignSleeves(){
+    for(const {root,fore,s} of forearms){
+      // Keep the cuff against the wrist. The elbow stays below and outside
+      // the image even if the palm turns over a top magazine or a feed cover.
+      inverseArm.multiplyQuaternions(rig.quaternion,root.quaternion).invert();
+      direction.set(s*.86,-.99,.84).normalize().applyQuaternion(inverseArm);
+      fore.position.copy(direction).multiplyScalar(.104);
+      fore.quaternion.setFromUnitVectors(forward,direction);
+    }
+  }
+  grip.name='trigger hand';support.name='support hand';
   function glove(root,left){
     const s=left?-1:1;
     const fore=group(root,s*.055,-.083,.125);fore.rotation.set(.51,s*.42,0);
-    ball(fore,s*.025,-.05,.083,.081,.079,.206,cloth);
+    ball(fore,0,0,.127,.076,.074,.169,cloth);
     // Continue the sleeve past the frame when a long weapon rotates for reloading.
     if(root===grip||root===support){
-      const extension=mesh(fore,new T.CylinderGeometry(.087,.074,.48,14),cloth,s*.027,-.052,.361,1,1,1);
+      const extension=mesh(fore,new T.CylinderGeometry(.085,.073,.48,14),cloth,0,0,.36,1,1,1);
       extension.rotation.x=pi/2;extension.visible=false;sleeves.push(extension);
+      forearms.push({root,fore,s});
     }
-    for(let j=0;j<6;j++)ball(fore,0,-.011+j*.004,j*.018,.075,.064,.037,j===0?rubber:cloth).rotation.y=j*.06;
+    for(let j=0;j<6;j++)ball(fore,0,0,j*.019,.064+j*.0025,.064+j*.0025,.029,j===0?rubber:cloth).rotation.y=j*.06;
     body(fore,0,0,-.023,.122,.105,.06,leather,.55);
     body(fore,-.02,.052,-.023,.061,.012,.042,rubber);
-    ball(root,0,0,0,.064,.079,.092,skin);
+    ball(root,0,0,0,.059,.071,.084,skin);
     ball(root,s*.032,.014,.013,.041,.06,.078,leather);
-    const digits=[];
+    const digits=[],tips=[];
     for(let i=0;i<4;i++){
       const digit=group(root,-s*.029,.032-i*.026,-.058+i*.005,.24*s);
       digits.push(digit);
-      ball(digit,0,0,0,.046,.017,.022,skin);
-      ball(digit,s*.025,0,.014,.02,.016,.022,graphite);
+      ball(digit,0,0,0,.035,.015,.019,skin);
+      const tip=group(digit,-s*.024,0,0);
+      ball(tip,-s*.012,0,.007,.023,.014,.016,leather);
+      ball(digit,s*.024,0,.012,.019,.015,.021,graphite);
+      tips.push(tip);
     }
     const thumb=ball(root,-s*.021,.056,-.021,.025,.023,.074,leather);
     thumb.rotation.set(.39,s*.4,-s*.41);
@@ -2573,14 +2589,20 @@ function propModel(camera){
       box(fore,0,.048,.026+j*.011,.072,.004,.003,leather);
     }
     // Keep the fingers separate from the static sleeve and palm.
+    thumb.removeFromParent();
     for(const digit of digits)digit.removeFromParent();
-    batch(root);
+    fore.removeFromParent();batch(fore);
+    batch(root);root.add(thumb,fore);
     for(const digit of digits)root.add(digit);
     return (open,pulse)=>{
+      thumb.rotation.y=s*(.4+.53*open);
+      thumb.position.x=-s*(.021+.024*open);
       for(let j=0;j<4;j++){
         const finger=digits[j];
+        const extend=R.clamp(open*(1.35-j*.11)-j*.055,0,1);
+        tips[j].rotation.y=s*(.8-.84*extend+(j===0?.59:.09)*pulse);
         finger.rotation.y=s*(.24+open*(.74-j*.089)-(j===0?.49:.13)*pulse);
-        finger.position.z=-.058+j*.005-.021*open;
+        finger.position.z=-.058+j*.005-.024*extend+(j===0?.012:0)*pulse;
         finger.rotation.x=open*(j-1.5)*.143;
       }
     };
@@ -2803,7 +2825,7 @@ function propModel(camera){
       q.scale.y=still||level<3?1:1+.22*Math.sin(t*6-j);
     });
   }
-  let lastShot=0,impulse=0,roll=0,current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
+  let impulse=0,roll=0,current=-1,swap=0,lastYaw=0,lastPitch=0,swayX=0,swayY=0,scope=0,run=0;
   const drink=group(camera),glassMat=new T.MeshPhongMaterial({color:0x176347,shininess:95});
   drum(drink,0,0,0,.042,.166,glassMat);ball(drink,0,.081,0,.042,.037,.042,glassMat);
   drum(drink,0,.131,0,.018,.089,glassMat);
@@ -2834,18 +2856,80 @@ function propModel(camera){
     [.016,.023,-.15,17],[-.01,-.033,.08,12],[.084,.021,.16,16],[-.09,.051,.1,13],
     [.088,.028,-.18,39],[-.057,.046,.19,19],[.003,-.026,.09,42],[.067,.009,-.17,34],
     [-.008,.041,-.04,24],[.014,.032,.17,10],[-.072,.04,-.11,28],[.063,-.04,.15,12],
-    [.047,.068,-.14,16],[-.07,-.022,-.19,15],[-.045,.084,.12,26],[.018,.027,-.08,13],
-    [.059,.052,-.086,18],[-.022,.009,.065,37],[.067,.025,-.079,33],[-.024,.039,.071,25],
-    [.036,-.012,-.062,41],[-.039,.027,.14,32],[.027,-.022,-.16,20],[-.041,.017,.12,15],
-    [.006,.059,-.067,23],[-.047,.008,.082,17]
+    [.047,.068,-.14,16],[-.07,-.022,-.19,15]
   ];
+  let drawId=-1,stowing=null;
+  const pulses=[];
+  // Integrate each discharge separately, including two ticks delivered in one frame.
+  // A late first frame still gets the peak. Subsequent samples use simulation time.
+  function recoilAt(t,model,feel){
+    let sum=0;
+    const peak=model?.motion[4]??feel.peak,rest=model?.motion[5]??feel.rest*.52;
+    for(let i=pulses.length-1;i>=0;i--){
+      const q=pulses[i],elapsed=Math.max(0,t-q.at);
+      if(elapsed>2*rest&&q.seen){pulses.splice(i,1);continue}
+      const u=q.seen?elapsed:Math.min(peak,Math.max(peak*.36,elapsed));
+      q.seen=true;
+      const strength=u<peak?Math.sin(pi*.5*u/peak):Math.pow(.1,(u-peak)/(rest-peak));
+      sum+=strength*q.drive;
+    }
+    const power=model?.recoil??[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82][current];
+    return power*Math.min(1.53,sum);
+  }
+  const palm=new T.Vector3(),handle=new T.Vector3();
+  // Rotate the palm offset with the magazine and the hinged feed cover.
+  function feedPose(v,path,empty,phase,inspect){
+    const {mag,contacts,feed}=v.classic,cell=v.cell,bolt=v.unit;
+    const top=feed==='top',belt=feed==='belt',curve=feed==='banana';
+    const hold=belt?path(.22,.34,.64,.705):path(.035,.205,.75,.89);
+    const lift=belt?path(.34,.465,.51,.64):path(.22,.385,.51,.64);
+    const out=belt?path(.38,.48,.52,.61):path(.29,.445,.5,.61);
+    const rock=curve?path(.22,.32,.64,.75):0;
+    const seat=path(.655,.736,.75,.818);
+    const slide=empty?path(.768,.835,.866,.945):0;
+    const release=path(.02,.12,.14,.217)+path(.747,.792,.83,.929);
+    const hinge=belt?path(.06,.22,.64,.75):0;
+    const lid=belt?path(0,.06,.22,.34)+path(.64,.705,.755,.9):0;
+    const angle=hinge*1.01;
+    cell.rotation.set(.45*rock-.12*out,(top?-.34:.19)*out,(top?-.24:belt?.11:.23)*out);
+    cell.position.set(mag[0]-(top?.154:belt?.145:.128)*out,
+      mag[1]+(top?.066:belt?-.09:-.108)*lift+(top?-.006:.007)*seat,
+      mag[2]+(top?.047:belt?.025:.047)*out+.045*rock);
+    bolt.position.set(0,.224*Math.sin(angle)+.043*(1-Math.cos(angle)),
+      -.224*(1-Math.cos(angle))+.043*Math.sin(angle)+(belt?0:.043*phase+.049*slide));
+    bolt.rotation.set(-angle,0,0);
+    palm.fromArray(contacts).applyQuaternion(cell.quaternion).add(cell.position);
+    support.position.lerp(palm,hold);
+    handle.set(-v.w*.66,belt?.077:.021,belt?.025:-.056).applyQuaternion(bolt.quaternion).add(bolt.position);
+    support.position.lerp(handle,lid||slide);
+    support.rotation.set(-.35+hold*(top?.58:.39)+.36*rock-.39*lid,
+      -.31+hold*(top?-.55:.14)+cell.rotation.y,.43+hold*(top?-1.28:belt?.09:.31)+cell.rotation.z-.94*lid);
+    reachHand(R.clamp(.88*release+.58*path(.21,.26,.29,.34)*(belt?1:0)+.26*inspect,0,1),0);
+    rig.position.y+=.011*seat-.005*hinge-(top?.043*out:0);
+    if(top)rig.rotation.y+=.29*out;
+    rig.rotation.x-=.036*seat;
+    rig.rotation.z+=(top?-.41:belt?-.51:curve?.23:-.12)*path(.02,.23,.72,.965);
+  }
   const view=(m,t,k,aspect,dt,opts)=>{
     const a=m.item,p=m.player;
     const ease=1-Math.exp(-dt*12),still=opts.reduce;
-    if(t<dt*1.1){impulse=roll=scope=run=blend=spring=0;lastShot=0}
-    if(current!==a.id||t<dt*1.1){
+    if(t<dt*1.1)impulse=roll=scope=run=blend=spring=0;
+    // The outgoing model keeps its exact hand pose, even halfway through a reload.
+    // Use the first quarter of the real cooldown and never defer a legal shot.
+    if(stowing&&m.drawLeft>.74&&!still){
+      const u=1-(m.drawLeft-.74)/.26;
+      rig.position.copy(stowing.position);rig.rotation.copy(stowing.rotation);
+      rig.position.y-=.46*u*u;rig.rotation.x-=.41*u;rig.rotation.z+=.16*u;
+      view.sighted=false;view.worldFov=stowing.fov+(70-stowing.fov)*u;
+      camera.fov=view.worldFov;
+      return stowing.flash;
+    }
+    stowing=null;
+    const changed=current!==a.id||drawId!==m.drawId;
+    if(changed||t<dt*1.1){
       if(current>=0)designs[current].root.visible=false;
-      current=a.id;swap=pickup?.box?1.23:1;lastYaw=p.yaw;lastPitch=p.pitch;shotAt=-10;
+      current=a.id;drawId=m.drawId;lastYaw=p.yaw;lastPitch=p.pitch;shotAt=-10;
+      swayX=swayY=0;
       revealAt=pickup?.id===current?t:seen.has(current)||t<.7?-10:t;seen.add(current);
       impulse=roll=0;
     }
@@ -2881,8 +2965,13 @@ function propModel(camera){
         other.visible=q.visible;other.scale.y=q.scale.y;
       }
     });
-    if(m.shots!==lastShot||m.focus||m.reload||m.inspection){revealAt=boostAt=-10;sipAt=-10}
-    if(m.shots!==lastShot)shotAt=t;
+    if(changed)for(let i=pulses.length-1;i>=0;i--){
+      if(pulses[i].id!==current||pulses[i].drawId!==drawId)pulses.splice(i,1);
+    }
+    const fired=pulses.some(q=>!q.seen);
+    if(fired||m.focus||m.reload||m.inspection){revealAt=boostAt=-10;sipAt=-10}
+    if(fired)shotAt=pulses.at(-1).at;
+    const feel=gear[current].feel;
     const age=(t-shotAt)*tempo;
     const follow=still?0:Math.sin(age*27)*Math.exp(-age*12);
     const puff=R.clamp(age/.48,0,1);
@@ -2921,22 +3010,27 @@ function propModel(camera){
     }
     // A short critically damped follow-through gives the heavy props more inertia.
     const weightFactor=standard?.mass??[.79,1.28,.96,1.1,1.05,1.42,.95,1.27,.73,.98,.89,.91,1.15,1.44,1.01,1.16,1.32,1.2][current];
-    const previous=blend;blend+=((m.running&&!still?1:0)-blend)*ease;
+    const heft=R.clamp(feel.aimMs/170,.63,1.75);
+    const sprint=m.running&&!m.focus&&!m.reload&&!still&&t-shotAt>R.clamp(feel.rest*.63,.12,.29);
+    const previous=blend;blend+=((sprint?1:0)-blend)*ease;
     spring+=(blend-previous)*.14;spring*=Math.exp(-dt*9);
     const drift=still?0:Math.sin(t*2.42)*.0035*weightFactor;
-    swap=Math.max(0,swap-dt*4.7/weightFactor);
-    scope+=((m.focus&&!m.reload&&!swap?1:0)-scope)*ease;
-    run+=((m.running&&!m.focus&&!m.reload&&!still?1:0)-run)*ease;
-    swayX+=(R.clamp(p.yaw-lastYaw,-.1,.1)-swayX)*ease;
-    swayY+=(R.clamp(p.pitch-lastPitch,-.1,.1)-swayY)*ease;lastYaw=p.yaw;lastPitch=p.pitch;
+    swap=smooth(m.drawLeft/.74)**(1.18/heft);
+    // ADS, reticle and spread share Match.aim. Only the draw gates the visible sight.
+    scope=m.aim*(1-swap);
+    run=fired?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
+    const followRate=1-Math.exp(-dt*17/heft);
+    const rate=Math.max(dt,.001);
+    swayX+=(R.clamp((p.yaw-lastYaw)/rate,-6,6)/60-swayX)*followRate;
+    swayY+=(R.clamp((p.pitch-lastPitch)/rate,-6,6)/60-swayY)*followRate;
+    lastYaw=p.yaw;lastPitch=p.pitch;
     const bob=still?0:(1-scope*.8),stride=m.stride;
-    if(m.shots!==lastShot){
-      const weight=standard?.recoil??[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82][current];
-      impulse=m.shots?weight:0;roll=(Math.random()-.5)*weight;lastShot=m.shots;
-    }
-    const rawKick=impulse*(still?.22:1)*(scope>.5?.65:1);
+    impulse=recoilAt(t,standard,feel);
+    const direction=pulses.at(-1)?.side||0;
+    const cant=standard?standard.motion[0]:response[current][0];
+    roll=impulse*(cant*2.7-direction*.19)*(1-.9*scope);
+    const rawKick=impulse*(still?.17:1)*(1-(standard?.72:.35)*scope);
     const left=dual&&a.turn%2===0,kick=left?0:rawKick,scale=aspect<1?.76:1;
-    impulse*=Math.exp(-dt*16*tempo);roll*=Math.exp(-dt*12*tempo);
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
     const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
@@ -2952,7 +3046,13 @@ function propModel(camera){
       rig.rotation.y+=(yaw-.195)*free;
       rig.rotation.x+=(pitch-.088)*free;
     }
-    rig.position.y-=.29*raise+spring;
+    rig.position.y-=.29*raise+spring*(1-scope)*weightFactor;
+    if(standard&&!still){
+      const free=1-scope;
+      rig.rotation.y-=swayX*.38*weightFactor*free;
+      rig.rotation.x+=swayY*.24*weightFactor*free;
+      rig.rotation.z+=swap*(weightFactor-.62)*.35;
+    }
     rig.position.x+=.055*raise+drift+.018*arc;
     rig.rotation.z+=.16*raise-.115*settle+.051*arc+drift*2;
     rig.rotation.z+=tilt*(twist-.56)*.79+.04*flutter+follow*.06;
@@ -2976,18 +3076,29 @@ function propModel(camera){
     const echo=still?0:Math.sin(age*19/weightFactor)*Math.exp(-age*7.3/weightFactor);
     rig.position.y+=echo*.012*weightFactor;
     rig.rotation.z+=echo*.037*twist;
-    const [yaw,snap,twirl,frequency]=response[current]??[.046*twist,.05*weightFactor,.11*twist,23*tempo];
-    const side=(current===22||current===27)&&a.beat===2?-1:1;
+    const [yaw,snap,twirl,frequency]=standard?standard.motion:response[current];
+    const side=direction&&yaw?direction*Math.sign(yaw):1;
     const swing=still?0:Math.sin(age*frequency)*Math.exp(-age*9)*(1-.6*scope);
-    const force=kick*(1-.7*scope)*(a.special?1.27:1);
+    const force=kick*(1-.7*scope)*(a.special?1.17:1);
+    // The camera already follows the simulated shot axis. A second climb here
+    // would make the muzzle disagree with the target during automatic fire.
+    if(!still){
+      rig.position.x+=m.recoil.yaw*.88*(1-scope);
+      rig.position.y+=m.recoil.pitch*.39*(1-scope);
+    }
+    if(standard){
+      rig.rotation.x-=.067*kick*scope;
+      rig.position.z+=kick*(current===45?.044:current===33?-.027:0);
+    }
     rig.rotation.y+=yaw*side*(force+.68*swing);
     rig.rotation.x+=snap*force;
+    if(current===24&&pulses.at(-1)?.down)rig.rotation.x-=.185*kick;
     rig.rotation.z+=twirl*swing*side;
     rig.position.x+=yaw*.22*swing;
     rig.rotation.x+=.06*settle-.12*arc;
     rig.rotation.y+=.08*run*Math.sin(stride)-.15*arc;
-    if(!still&&t-interruptedAt<.26){
-      const catchUp=1-smooth((t-interruptedAt)/.26);
+    if(!still&&t-interruptedAt<.38){
+      const catchUp=swap;
       rig.rotation.z+=.49*catchUp;rig.position.x-=.093*catchUp;
       rig.position.z-=.075*catchUp;
     }
@@ -3079,35 +3190,47 @@ function propModel(camera){
       rig.position.z-=tilt*(top?.19:shells?.035:.11);
       rig.position.y+=tilt*(top?-.014:shells?.011:.054);
       const cycle=Math.sin(pi*R.clamp((age-.07)/.36,0,1)),latch=path(.73,.81,.85,.96);
-      const insert=shells?Math.abs(Math.sin(pi*3*R.clamp((f-.16)/.54,0,1))):pull;
+      const shellsToShow=Math.min(3,a.reserve,a.cap-a.ammo);
+      const insert=shells?Math.abs(Math.sin(pi*shellsToShow*R.clamp((f-.16)/.54,0,1))):pull;
       back.visible=present>.55;
       grip.position.set(...standard.hand);
       if(standard.aperture)standard.aperture.visible=scope>.86;
       fore.position.z=feed==='tube'&&current===19?.078*cycle:0;
       fore.rotation.x=feed==='lever'?.49*cycle:0;
       v.cell.visible=!shells||hand>.96;
-      v.cell.position.set(mag[0]-(top?.095:.145)*insert,
-        mag[1]+(top?.098:shells?-.069:-.157)*insert,mag[2]+(top?.055:.071)*insert);
-      v.cell.rotation.set(.22*insert*twist,.23*insert,.29*insert);
-      const open=!a.ammo&&gear[current].family===0?1-smooth((f-.78)/.16):0;
-      v.unit.position.z=.045*Math.max(kick,open,latch)+(current===44?.097*cycle:0);
-      const lid=feed==='belt'||current===26;
-      if(lid){
-        // Open the cover about its forward hinge, then close it before the hand returns.
-        const angle=.83*path(.04,.22,.68,.85);
-        v.unit.rotation.x=-angle;
-        v.unit.position.set(0,.224*Math.sin(angle)+.043*(1-Math.cos(angle)),
-          -.224*(1-Math.cos(angle))+.043*Math.sin(angle));
-      }else v.unit.rotation.x=0;
-      v.unit.rotation.z=0;
-      support.position.z+=fore.position.z;
-      const graspY=top?.012:shells||small?-.012:-.058;
-      support.position.lerp(new T.Vector3(v.cell.position.x-.047,v.cell.position.y+graspY,v.cell.position.z-(top?.057:0)),hand);
-      const catchPoint=lid?new T.Vector3(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position):
-        new T.Vector3(-v.w*.6,.004,-.054+v.unit.position.z);
-      support.position.lerp(catchPoint,Math.max(latch,lid?path(.01,.08,.16,.26):current===44?cycle:0));
-      if(feed==='lever')grip.rotation.x+=.34*cycle;
-      support.rotation.z+=top?-hand*.81:.24*insert;
+      if(standard.contacts){
+        const phase=fired?.92:Math.sin(pi*R.clamp((t-shotAt)/.079,0,1));
+        feedPose(v,path,m.reloadEmpty,phase,inspecting);
+      }else{
+        v.cell.position.set(mag[0]-.145*insert,
+          mag[1]+(shells?-.069:-.157)*insert,mag[2]+.071*insert);
+        v.cell.rotation.set(.22*insert*twist,.23*insert,.29*insert);
+        const open=!a.ammo&&gear[current].family===0?1-smooth((f-.78)/.16):0;
+        v.unit.position.z=.045*Math.max(kick,open,m.reloadEmpty?latch:0)+(current===44?.097*cycle:0);
+        const lid=feed==='belt'||current===26;
+        if(lid){
+          // Open the cover about its forward hinge, then close it before the hand returns.
+          const angle=.83*path(.04,.22,.68,.85);
+          v.unit.rotation.x=-angle;
+          v.unit.position.set(0,.224*Math.sin(angle)+.043*(1-Math.cos(angle)),
+            -.224*(1-Math.cos(angle))+.043*Math.sin(angle));
+        }else v.unit.rotation.x=0;
+        v.unit.rotation.z=0;
+        support.position.z+=fore.position.z;
+        const graspY=shells||small?-.012:-.058;
+        support.position.lerp(palm.set(v.cell.position.x-.047,v.cell.position.y+graspY,v.cell.position.z),hand);
+        const catchPoint=lid?handle.set(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position):
+          handle.set(-v.w*.6,.004,-.054+v.unit.position.z);
+        support.position.lerp(catchPoint,Math.max(m.reloadEmpty?latch:0,lid?path(.01,.08,.16,.26):0));
+        if(feed==='lever')grip.rotation.x+=.34*cycle;
+        support.rotation.z+=.24*insert;
+        if(current===44&&!m.reload){
+          const boltHand=Math.sin(pi*R.clamp((t-shotAt-.085)/.52,0,1));
+          grip.position.lerp(handle.set(.064,.034,.036+v.unit.position.z),boltHand);
+          grip.rotation.z-=.91*boltHand;
+          support.position.set(-v.w*.52-.012,standard.holdY,standard.reach);
+        }
+      }
       // Settle both ends of the sight axis on the camera ray. No idle drift in ADS.
       rig.rotation.x-=.051*scope;
       rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
@@ -3116,13 +3239,23 @@ function propModel(camera){
       // Slide the eye closer to the glass without changing the world zoom.
       if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
+      // At full ADS rotate around the line of sight. Roll and travel remain
+      // visible, but the rear sight, dot and projected firing axis stay together.
+      const lock=smooth((scope-.74)/.19)*(1-tilt)*(1-present)*(1-press)*(1-raise);
+      if(lock>0){
+        rig.rotation.x*=1-lock;rig.rotation.y*=1-lock;
+        const y=standard.line*scale;
+        rig.position.x+=(Math.sin(rig.rotation.z)*y-rig.position.x)*lock;
+        rig.position.y+=(-Math.cos(rig.rotation.z)*y-rig.position.y)*lock;
+      }
     }
     v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
     v.spark.material=flareArt(current,a.level);
-    const size=(still?.084:scope>.5?.129:.172)*(1+.055*a.level)*(a.special?1.13:1)*(1+.2*rawKick);
+    const size=(still?.084:scope>.5?.095:.162)*(1+.055*a.level)*(a.special?1.13:1)*(1+.2*rawKick);
     v.spark.scale.set(size,size,1);
-    v.flash.visible=!still&&kick>.12;v.spark.visible=kick>.13;
+    const firingNow=standard?fired||t-shotAt<.034:kick>.12;
+    v.flash.visible=!still&&firingNow;v.spark.visible=standard?firingNow&&!still:kick>.13;
     if(v.flash.visible)v.flash.scale.set(.29+k*.16,.21+k*.18,1);
     if(!standard){
       v.charm.rotation.y=-(.11+present*1.39);
@@ -3163,8 +3296,10 @@ function propModel(camera){
       repairHand.position.set(-.22*Math.min(1,aspect),-.37+.195*reach,-.39-.111*reach);
       repairHand.rotation.set(.12,-.32,.47*reach)
     }
+    alignSleeves();
     view.worldFov=70-(gear[current].family===7?34:standard?.optic?21:12)*scope+3*run;
-    view.sighted=!!standard&&scope>.93;
+    view.sighted=!!standard&&scope>.93&&!m.reload&&present<.001;
+    view.scope=scope;view.model=standard;
     camera.fov=view.worldFov+(standard?(1-scope)*(aspect<1?3:-3):0);
     camera.updateProjectionMatrix();
     return left?twin.children[v.root.children.indexOf(v.flash)]:v.flash;
@@ -3172,10 +3307,20 @@ function propModel(camera){
   view.drink=(id,t)=>{
     glassMat.color.set(tones[id]);badge.material=plaque(['K','M','S','P','F'][id],cream, '',tones[id]);sipAt=t;
   };
-  view.interrupt=t=>{interruptedAt=t};
+  view.discharge=e=>{
+    pulses.push({at:e.at,id:e.id,drawId:e.drawId,drive:e.stroke.drive,
+      side:e.stroke.side,down:e.stroke.up<0,seen:false});
+  };
+  view.stow=(t,interrupted)=>{
+    if(interrupted)interruptedAt=t;
+    if(current<0||!rig.visible)return;
+    const {flash,spark}=designs[current];
+    flash.visible=spark.visible=plume.visible=false;
+    stowing={position:rig.position.clone(),rotation:rig.rotation.clone(),fov:view.worldFov,flash};
+  };
   view.pickup=(id,box)=>{pickup={id,box};seen.delete(id)};
   view.upgrade=t=>{boostAt=t};
-  view.reset=()=>{interruptedAt=-10;pickup=null;seen.clear();lastShot=scope=run=roll=impulse=blend=spring=swayX=swayY=0;sipAt=shotAt=boostAt=revealAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
+  view.reset=()=>{stowing=null;pulses.length=0;drawId=-1;interruptedAt=-10;pickup=null;seen.clear();scope=run=roll=impulse=blend=spring=swayX=swayY=0;sipAt=shotAt=boostAt=revealAt=-10;current=-1;for(const d of designs)if(d)d.root.visible=false};
   const miniatures=new Map();
   function modelFor(id){
     if(!designs[id]){
@@ -3333,65 +3478,41 @@ function traceStart(local,end,cam){
   if(depth<=cam.near||local.z>=0)return null;
   return local.clone().multiplyScalar(Math.min(1,.65*depth/-local.z)).applyMatrix4(cam.matrixWorld);
 }
-// One reusable pair of draws for the moving pellets and their short trails.
-// The shot event owns the endpoints. This animation never applies damage.
+// Keep two overlapping volleys in one draw. Sample actual endpoints across
+// the whole fan, without changing pellet count, hits or the simulation RNG.
 class PelletFan{
   constructor(scene){
-    const count=Math.max(...gear.map(g=>g.pellets));
-    this.tips=new T.InstancedMesh(sphere,flat(cream),count);
-    this.trails=new T.InstancedMesh(boxGeo,flat(gold),count);
-    this.rims=new T.InstancedMesh(boxGeo,rim,count);
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh);
-    }
-    this.pose=new T.Object3D();
-    this.paths=[];
+    this.trails=new T.InstancedMesh(boxGeo,flat('#e6bc86'),10);
+    this.trails.frustumCulled=false;this.trails.visible=false;scene.add(this.trails);
+    this.pose=new T.Object3D();this.paths=[];
   }
-  clear(){
-    this.paths.length=0;
-    this.tips.visible=this.trails.visible=this.rims.visible=false;
-  }
-  launch(shot,local,cam){
-    this.clear();
-    this.boosted=shot.level>0;
-    this.trails.material=flat(this.boosted?core:'#f6a852');
-    for(const hit of shot.ends){
-      const end=new T.Vector3(hit.x,hit.y,hit.z);
-      const start=traceStart(local,end,cam);
-      if(!start)continue;
-      const length=start.distanceTo(end);
-      this.paths.push({start,end,length,duration:Math.min(.12,.038+length*.005)});
+  clear(){this.paths.length=0;this.trails.visible=false}
+  launch(shot,local,cam,low){
+    const n=Math.min(low?3:5,shot.ends.length);
+    for(let i=0;i<n;i++){
+      const hit=shot.ends[Math.floor(i*shot.ends.length/n)];
+      const end=new T.Vector3(hit.x,hit.y,hit.z),start=traceStart(local,end,cam);
+      if(!start||start.distanceTo(end)<2.5)continue;
+      if(this.paths.length===10)this.paths.shift();
+      this.paths.push({start,end,length:start.distanceTo(end),age:0,offset:i*.046});
     }
-    this.age=0;
+    this.update(0);
   }
   update(dt){
     if(!this.paths.length)return;
-    this.age+=dt;
     const pose=this.pose;
     let count=0;
-    for(const {start,end,length,duration} of this.paths){
-      const u=this.age/duration;
-      if(u>=1)continue;
-      const initial=Math.min(.32,.58/length+.06);
-      const head=Math.min(1,initial+(1.08-initial)*u),tail=u*.94;
-      const size=Math.min(.019*length,.012*(1+head*length*.19));
-      pose.position.lerpVectors(start,end,(tail+head)/2);
-      pose.lookAt(end);
-      pose.scale.set(size*.63,size*.63,(head-tail)*length);
-      pose.updateMatrix();this.trails.setMatrixAt(count,pose.matrix);
-      if(this.boosted){
-        pose.scale.x=pose.scale.y=size*1.83;
-        pose.updateMatrix();this.rims.setMatrixAt(count,pose.matrix);
-      }
-      pose.position.lerpVectors(start,end,head);
-      pose.scale.setScalar(size);
-      pose.updateMatrix();this.tips.setMatrixAt(count++,pose.matrix);
+    for(const q of this.paths){
+      q.age+=dt;
+      if(q.age>=.057)continue;
+      const u=q.age/.057,head=.53+q.offset+u*.28,len=.135*(1-u);
+      pose.position.lerpVectors(q.start,q.end,head-len/2);pose.lookAt(q.end);
+      pose.scale.set(.006,.006,len*q.length);pose.updateMatrix();
+      this.trails.setMatrixAt(count,pose.matrix);
+      this.paths[count++]=q;
     }
-    for(const mesh of [this.tips,this.trails,this.rims]){
-      mesh.count=count;mesh.visible=count>0&&(mesh!==this.rims||this.boosted);
-      if(mesh.visible)mesh.instanceMatrix.needsUpdate=true;
-    }
-    if(!count)this.paths.length=0;
+    this.paths.length=this.trails.count=count;
+    this.trails.visible=count>0;this.trails.instanceMatrix.needsUpdate=true;
   }
 }
 // On Windows WebKit the compositor can drop a visible WebGL canvas after
@@ -3430,6 +3551,7 @@ class Theater{
 
     this.actors=[];this.fallen=[];this.origins=new WeakMap();this.spectral=spectralCast(scene,this.origins);
     this.waveCircle=new T.TorusGeometry(1,.016,5,48);
+    this.markDisc=new T.CircleGeometry(1,9);
     this.moonMark=group(scene);
     this.moonMark.visible=false;
     mesh(this.moonMark,new T.TorusGeometry(.235,.046,6,24,pi*1.32),flat('#74ffb8'),0,0,0,1,1,1).rotation.z=.86;
@@ -3444,7 +3566,8 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
-    this.prop=R.collection().prop;this.recoil=0;this.tick=0;this.quality=.92;
+    this.prop=R.collection().prop;this.flashEnergy=0;this.tick=0;this.quality=.92;
+    this.aimOffset=new T.Vector3();this.aimInverse=new T.Quaternion();
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
     this.passages=R.floor.corridors.map(g=>buildPassage(this,g));
@@ -3485,6 +3608,15 @@ class Theater{
         stroke(k*.25,0,.019,.316);stroke(0,k*.15,.5,.018);
         if(id===3)for(let j=-2;j<=2;j++)stroke(j*.1,k*.2,.057,.031);
       }
+    }else if(id===4){
+      for(let j=0;j<3;j++)stroke(0,0,.029,.61,j*pi/3);
+    }else if(id===6){
+      for(let j=-3;j<=3;j++)stroke(.13*Math.cos(j*.45),.19*Math.sin(j*.45),.049,.107,j*.45);
+    }else if(id===10){
+      for(const side of [-1,1]){
+        stroke(.132*side,.063,.113,.268,-side*.86);
+        stroke(.087*side,-.075,.085,.171,side*.79);
+      }
     }else if(id===8){
       ball(mark,0,-.054,0,.105,.08,.03,ink);
       for(let j=0;j<4;j++)ball(mark,(j-1.5)*.076,.087-Math.abs(j-1.5)*.037,0,.031,.048,.022,ink);
@@ -3493,18 +3625,30 @@ class Theater{
     }else if(id===12){
       for(let j=0;j<4;j++)stroke(0,0,.026,j%2?.28:.59,j*pi/4);
     }else if(id===14){
-      for(const k of [-1,1])for(let j=-1;j<=1;j++)stroke(k*.23,.066*j,.31,.017,k*j*.26);
+      mesh(mark,this.waveCircle,ink,0,.07,0,.25,.2,.2);
+      for(const k of [-1,1]){
+        stroke(k*.093,.088,.036,.066,k*.44);
+        stroke(k*.19,.274,.024,.157,-k*.38);
+        stroke(k*.149,.299,.025,.135,k*.71);
+        for(let j=-1;j<=1;j++)stroke(k*.299,.044*j,.25,.015,k*j*.26);
+      }
     }
-    this.fx.push({obj:mark,t:id===12?.32:.19,stamp:true});
+    this.fx.push({obj:mark,t:id===14?.39:id===12?.32:.19,stamp:true});
   }
   impact(hit,time){
     const {x,y,z,surface}=hit,low=this.quality<.7||this.reduced;
     const [color,count]=({glass:[ice,4],plaster:['#d2bfa1',3],wood:['#b78057',3],metal:['#ffbd58',4]})[surface];
     const cap=low?12:36,index=this.markIndex%cap;
     this.markIndex=(index+1)%cap;
-    const mark=this.marks[index]??=ball(this.scene,0,0,0,.04,.04,.04,flat('#281d1a'));
+    const mark=this.marks[index]??=mesh(this.scene,this.markDisc,flat('#281d1a'),0,0,0,.042,.038,1);
     mark.material=flat(surface==='glass'?'#c6fff8':'#281d1a');
     mark.position.set(x,y,z);mark.until=time+7;mark.visible=true;
+    const [nx,ny,nz]=hit.normal;
+    mark.lookAt(x+nx,y+ny,z+nz);
+    if(!this.reduced){
+      const spark=glow(this.scene,x,y,z,surface==='metal'?.32:.18,.2,color,.76);
+      this.fx.push({obj:spark,t:.085});
+    }
     if(!low&&surface==='plaster'){
       const cloud=glow(this.scene,x,y,z,.43,.37,color,.46);
       this.fx.push({obj:cloud,t:.21});
@@ -3512,29 +3656,85 @@ class Theater{
     for(let j=0;j<(low?1:count);j++){
       const a=j*2.4+index,sliver=surface==='glass'||surface==='wood';
       const chip=box(this.scene,x,y,z,.018,sliver?.076:.031,.013,flat(color));
-      this.fx.push({obj:chip,t:.17+.021*j,vel:new T.Vector3(Math.cos(a)*.85,.48+.43*j,Math.sin(a)*.85)});
+      this.fx.push({obj:chip,t:.17+.021*j,vel:new T.Vector3(nx*1.18+Math.cos(a)*.85,ny*1.2+.48+.43*j,nz*1.18+Math.sin(a)*.85)});
     }
   }
+  // World effects outlive a switch. All coordinates below belong to the shot.
+  contacts(e,m){
+    const printed=[];
+    for(const hit of e.ends){
+      if(!hit.surface||printed.some(q=>q.surface===hit.surface&&
+          (q.x-hit.x)**2+(q.y-hit.y)**2+(q.z-hit.z)**2<.035))continue;
+      this.impact(hit,m.time);printed.push(hit);
+    }
+    const classic=gear[e.id].classic;
+    for(const q of e.contacts){
+      const color=classic?(q.crit?'#fff3c4':e.level?boosted:'#f6ad68'):e.color;
+      const size=(q.crit?.49:.31)*(classic?1:1.6);
+      const spark=glow(this.scene,q.x,q.y,q.z,size,size*.78,color,this.reduced?.38:.86);
+      this.fx.push({obj:spark,t:q.crit?.142:.094,serial:e.serial,contact:q.actor});
+      if(this.reduced)continue;
+      for(let i=0;i<(this.quality<.7?1:q.crit?5:3);i++){
+        const angle=tau*i/5+e.serial;
+        const chip=box(this.scene,q.x,q.y,q.z,.014,.048,.014,flat(i%2?cream:color));
+        this.fx.push({obj:chip,t:.15+i*.013,vel:new T.Vector3(Math.cos(angle)*1.38,.44+i*.37,Math.sin(angle)*1.38)});
+      }
+    }
+  }
+  eject(e,flash){
+    const model=this.prop.model;
+    if(!model||this.reduced||this.quality<.7)return;
+    const port=model.contacts?.slice(3)??[model.w*.54,.009,-.039];
+    const start=flash.parent.localToWorld(new T.Vector3(...port));
+    this.handCam.worldToLocal(start);
+    if(start.z>-.04)return;
+    const shell=drum(this.handCam,start.x,start.y,start.z,.0045,gear[e.id].family===0?.016:.026,'#c79950');
+    shell.rotation.set(.92,.3,.64);
+    const down=e.id===33;
+    this.fx.push({obj:shell,t:.28,vel:new T.Vector3(down?-.21:1.33,down?-1.2:.91+(e.serial%4)*.088,-.24),casing:true});
+  }
   launch(e,m,flash){
+    if(e.id===15||e.id===17)return;
+    const live=e.id===m.item.id&&e.drawId===m.drawId;
+    if(e.id!==1&&e.id!==16&&e.id!==14)this.contacts(e,m);
+    if(!live)return;
     const local=this.handCam.worldToLocal(flash.getWorldPosition(new T.Vector3()));
     const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
     local.x*=ratio;local.y*=ratio;
+    const extent=-local.z*Math.tan(this.camera.fov*pi/360);
+    local.x+=this.aimOffset.x*extent*this.camera.aspect;local.y+=this.aimOffset.y*extent;
     this.camera.updateWorldMatrix(true,false);
     if(e.id===1||e.id===16){
       const q=(e.id===1?m.projectiles:m.burgers).find(o=>o.shot.serial===e.serial);
       if(q)this.origins.set(q,local.applyMatrix4(this.camera.matrixWorld));
       return;
     }
-    for(const hit of e.ends)if(hit.surface)this.impact(hit,m.time);
-    if(gear[e.id].pellets>1){
-      this.fan??=new PelletFan(this.scene);
-      this.fan.launch(e,local,this.camera);this.fan.update(0);
+    if(gear[e.id].classic){
+      this.eject(e,flash);
+      if(this.reduced)return;
+      if(gear[e.id].pellets>1){
+        this.fan??=new PelletFan(this.scene);
+        this.fan.launch(e,local,this.camera,this.quality<.7);
+        return;
+      }
+      if((e.series-1)%4)return;
+      const hit=e.ends[0];
+      if(!hit)return;
+      const end=new T.Vector3(hit.x,hit.y,hit.z);
+      if(end.distanceToSquared(e.origin)<9)return;
+      const start=traceStart(local,end,this.camera);
+      if(!start)return;
+      const length=start.distanceTo(end),width=R.clamp(length*.00065,.005,.011);
+      const line=box(this.scene,0,0,0,width,width,length*.15,flat('#edc89b'));
+      line.position.lerpVectors(start,end,.68);line.lookAt(end);
+      this.fx.push({obj:line,t:.036,tracer:true});
       return;
     }
-    const laser=e.id===10,boxShot=!gear[e.id].classic;
-    const width=(laser?.024:e.id===3?.055:e.id===12?.033:boxShot?.015:.008)*(e.special?1.42:1);
-    const tint=e.level?boosted:laser?'#99ff60':e.heat>.45?'#ff661c':boxShot||e.special?e.color:'#ffdfac';
-    for(const hit of e.ends){
+    const laser=e.id===10;
+    const width=(laser?.024:e.id===3?.055:e.id===12?.033:.015)*(e.special?1.42:1);
+    const tint=e.level?boosted:laser?'#99ff60':e.heat>.45?'#ff661c':e.color;
+    const ends=e.castAt?[{...e.castAt,y:altitude(e.castAt)+1.03}]:e.ends;
+    for(const hit of ends){
       const end=new T.Vector3(hit.x,hit.y,hit.z);
       const start=traceStart(local,end,this.camera);
       if(!start)continue;
@@ -3549,8 +3749,8 @@ class Theater{
         emblem.scale.setScalar(Math.min(.62+e.level*.1,.075*line.scale.z));
         this.scene.add(emblem);this.fx.push({obj:emblem,t:.18});
       }
-      if(boxShot&&!this.reduced){
-        if([0,2,3,7,8,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
+      if(!this.reduced){
+        if([0,2,3,4,6,7,8,10,11,12,14].includes(e.id))this.stamp(e.id,start,end,tint);
         const count=this.quality<.7?0:e.swarm?9:e.id===4?6:e.id===2?3:e.id===8?4:0;
         for(let i=0;i<count;i++){
           const a=i*tau/count;
@@ -3577,7 +3777,7 @@ class Theater{
     if(e.type==='buy'&&e.kind==='wall'&&!this.reduced)chips(this,{...e.source,y:altitude(e.source)+1.55},cream,6);
     if(e.type==='ring')this.phones.find(q=>q.s===e.source).ring=m.time;
 
-    if(e.type==='switch'&&e.interrupted)this.prop.interrupt(m.time);
+    if(e.type==='switch')this.prop.stow(m.time,e.interrupted);
     if(e.type==='buy'&&e.received)this.prop.pickup(e.weapon,e.kind==='box');
     if(e.type==='packReady'&&e.slot===m.slot)this.prop.upgrade(m.time);
     if(e.type==='buy'&&e.kind==='perk')this.prop.drink(e.id,m.time);
@@ -3625,7 +3825,14 @@ class Theater{
           this.fx.push({obj:bit,t:.54,vel:new T.Vector3(3*Math.cos(a),1.9+i%4,3*Math.sin(a))});
         }
       }
-      for(let i=0;i<2;i++){
+      if(e.id===15&&!this.reduced){
+        for(let i=0;i<14;i++){
+          const a=i*tau/14;
+          const spark=box(this.scene,e.x,altitude(e)+.57,e.z,.055,.38,.055,flat(i%2?tint:cream));
+          this.fx.push({obj:spark,t:.36,vel:new T.Vector3(Math.cos(a)*e.radius*2.6,2,Math.sin(a)*e.radius*2.6)});
+        }
+      }
+      for(let i=0;i<(this.reduced?1:2);i++){
         const ring=mesh(this.scene,this.waveCircle,flat(tint),e.x,(e.y??altitude(e)+.27)+.34*i,e.z,1,1,1);
         ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:e.radius*(1-.17*i)});
       }
@@ -3650,26 +3857,16 @@ class Theater{
       line.position.lerpVectors(from,to,.5);line.lookAt(to);
       this.fx.push({obj:line,t:.157});
     }else if(e.type==='shot'){
-      this.recoil=[.81,.49,.66,1.06,1.22,.86,.68,1.34][gear[e.id].family];
+      this.flashEnergy=R.clamp(.21+.4*e.stroke.drive+.18*Math.abs(e.stroke.up),.31,1.23);
       this.kickColor=e.level?boosted:e.color;
-      if(e.level&&(e.id===14||e.id===17)){
-        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):m.magicPoint(e.target,7);
+      if((e.id===14||e.id===17)&&!this.reduced){
+        const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):e.castAt;
         if(at){
-          const ring=mesh(this.scene,this.waveCircle,flat(boosted),at.x,altitude(at)+.42,at.z,1,1,1);
+          const ring=mesh(this.scene,this.waveCircle,flat(e.level?boosted:e.color),at.x,altitude(at)+.42,at.z,1,1,1);
           ring.rotation.x=pi/2;this.fx.push({obj:ring,t:.49,radius:1.5});
         }
       }
-      if(e.target&&!this.reduced){
-        const q=e.target,y=altitude(q)+(q.crawl?.64:q.type===3?.8:e.crit?1.82:1.27);
-        const spark=glow(this.scene,q.x,y,q.z,e.crit?1.03:.64,.63,this.kickColor,.84);
-        this.fx.push({obj:spark,t:.174});
-        for(let i=0;i<(this.quality<.7?1:e.crit?6:3);i++){
-          const angle=tau*i/6+m.shots;
-          const chip=box(this.scene,q.x,y,q.z,.023,.069,.019,flat(i%2?cream:this.kickColor));
-          this.fx.push({obj:chip,t:.21+i*.017,vel:new T.Vector3(Math.cos(angle)*1.67,.44+i*.45,Math.sin(angle)*1.67)});
-        }
-      }
-      if(e.id!==15&&e.id!==17)this.pendingShots.push({match:m,shot:e});
+      this.pendingShots.push({match:m,shot:e});
     }else if(e.type==='down'){
       let slot=this.fallen.find(q=>!q.enemy);
       if(!slot&&this.fallen.length<4){
@@ -3690,7 +3887,7 @@ class Theater{
       for(const d of this.doors){d.open=false;d.at=-10}
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
-      this.recoil=0;this.ver=-1;this.match=m;this.prop.reset();
+      this.flashEnergy=0;this.ver=-1;this.match=m;this.prop.reset();
       this.fan?.clear();
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)q.obj.removeFromParent();this.fx=[];
@@ -3792,11 +3989,11 @@ class Theater{
     this.dust.material.opacity=.29*(1-blend.outside);
     this.dust.geometry.setDrawRange(0,this.quality<.7?260:800);
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
-    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:17*this.recoil+.33*Math.sin(t*16));
-    this.recoil=Math.max(0,this.recoil-dt*6);
-    const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032;
+    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:17*this.flashEnergy+.33*Math.sin(t*16));
+    this.flashEnergy=Math.max(0,this.flashEnergy-dt*8);
+    const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032*(1-m.aim);
     cam.position.set(p.x,altitude(p)+1.56+bounce,p.z);
-    cam.rotation.set(p.pitch+(opts.reduce?0:this.recoil*.016),-p.yaw,0,'YXZ');
+    cam.rotation.set(opts.reduce?p.pitch:m.sightPitch,opts.reduce?-p.yaw:-m.sightYaw,0,'YXZ');
     // Rescue and closing shot move the camera without moving the player.
     const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
     const age=R.revivalTime-m.recovery;
@@ -3810,14 +4007,28 @@ class Theater{
         cam.rotation.y+=curtain*(won?-.72:.43);
       }
     }
-    const flash=this.prop(m,t,this.recoil,cam.aspect,dt,opts);
+    for(const q of this.pendingShots){
+      const e=q.shot;
+      if(q.match===m&&e.id===m.item.id&&e.drawId===m.drawId)this.prop.discharge(e);
+    }
+    const flash=this.prop(m,t,this.flashEnergy,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
-    this.flare.intensity=opts.reduce?0:this.recoil*4.2;
+    this.flare.intensity=opts.reduce?0:this.flashEnergy*4.2;
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
+    // In reduced motion keep the room still. Move the sight and HUD to the
+    // same projected ray instead of silently changing the weapon's accuracy.
+    const offset=this.aimOffset.set(0,0,0);
+    if(opts.reduce&&!down&&!curtain&&(m.recoil.yaw||m.recoil.pitch)){
+      offset.set(Math.sin(m.sightYaw),Math.tan(m.sightPitch),-Math.cos(m.sightYaw))
+        .applyQuaternion(this.aimInverse.copy(cam.quaternion).invert()).applyMatrix4(cam.projectionMatrix);
+      const matrix=this.handCam.projectionMatrix;
+      matrix.elements[8]-=offset.x;matrix.elements[9]-=offset.y;
+      this.handCam.projectionMatrixInverse.copy(matrix).invert();
+    }
     if(!m.recovery)this.fan?.update(dt);
     for(const q of this.pendingShots){
-      if(q.match===m&&q.shot.id===m.item.id)this.launch(q.shot,m,flash);
+      if(q.match===m)this.launch(q.shot,m,flash);
     }
     this.pendingShots.length=0;
     while(this.actors.length<m.enemies.length){const a=actor();this.actors.push(a);this.scene.add(a.p)}
@@ -3877,7 +4088,10 @@ class Theater{
       if(a.stamp)a.obj.scale.setScalar(Math.min(1.15,Math.max(.01,a.t*10)));
       if(a.obj.isSprite)a.obj.scale.multiplyScalar(Math.exp(-dt*8));
       if(a.radius)a.obj.scale.setScalar(a.radius*(1-Math.max(0,a.t/.49)**2));
-      if(a.vel){a.obj.position.addScaledVector(a.vel,dt);a.vel.y-=10*dt;a.obj.rotation.x+=dt*8;a.obj.rotation.y+=dt*4}
+      if(a.vel){
+        a.obj.position.addScaledVector(a.vel,dt);a.vel.y-=10*dt;
+        a.obj.rotation.x+=dt*(a.casing?27:8);a.obj.rotation.y+=dt*(a.casing?18:4);
+      }
       if(a.t<=0)a.obj.removeFromParent()
     }
     this.fx=this.fx.filter(a=>a.t>0);

@@ -50,6 +50,8 @@ def game_url():
 def launch(pw, name):
     if name in ("firefox", "webkit"):
         return getattr(pw, name).launch()
+    if name == "chromium-shell":
+        return pw.chromium.launch(args=["--enable-unsafe-swiftshader"])
     if name not in ("chrome", "chromium", "msedge"):
         raise ValueError(f"Unsupported REX_BROWSER {name}")
     return pw.chromium.launch(channel=name, args=["--allow-file-access-from-files", "--enable-unsafe-swiftshader"])
@@ -62,3 +64,14 @@ def monitor(page, errors):
             if r.failure not in ("net::ERR_ABORTED", "NS_BINDING_ABORTED", "cancelled") else None)
     page.on("response", lambda r: errors.append(f"{r.url} {r.status}") if r.status >= 400 else None)
     page.on("crash", lambda _: errors.append("Page crashed"))
+
+
+if __name__ == "__main__":
+    # A local preview of the exact files under review, with the same path allowlist as the tests.
+    port = int(os.getenv("REX_PORT", "8797"))
+    with GameServer(("127.0.0.1", port), partial(GameFiles, directory=str(ROOT.parent))) as server:
+        print(f"http://127.0.0.1:{server.server_port}/ted-zombies/?waffentest", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass

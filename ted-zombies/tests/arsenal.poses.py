@@ -45,7 +45,7 @@ with game_url() as url, sync_playwright() as pw:
       window.reloadSheet=ids=>{
         c.width=size*3;c.height=h*ids.length;
         for(const [row,id] of ids.entries()){
-          m.give(id);m.focus=false;m.reload=0;m.item.ammo=0;m.fill();
+          m.give(id);m.focus=false;m.aim=0;m.reload=0;m.item.ammo=0;m.fill();
           if(!m.reloadDuration)throw Error('No reload '+id);
           for(let j=0;j<18;j++)w.prop(m,m.time+=.1,0,16/9,.1,{reduce:true});
           const frames=[.23,.45,.79];
@@ -86,7 +86,7 @@ with game_url() as url, sync_playwright() as pw:
           ctx.fillStyle='#f1dabb';ctx.font='bold 18px monospace';ctx.fillText(Rex.gear[id].model,14,y+25);
           m.give(id);m.reload=0;m.inspection=null;
           for(let aim=0;aim<=1;aim++){
-            m.focus=!!aim;
+            m.focus=!!aim;m.aim=aim; // This fixture positions the prop without ticking Match.
             for(let j=0;j<20;j++)w.prop(m,m.time+=.1,0,16/9,.1,{reduce:true});
             w.update(m,.016,m.time,{reduce:true});
             w.update(m,.016,m.time+.02,{reduce:true});
@@ -114,7 +114,7 @@ with game_url() as url, sync_playwright() as pw:
       for(const [width,height] of [[1280,720],[390,844],[844,390]]){
         cam.aspect=width/height;
         for(const g of Rex.gear.filter(g=>g.classic)){
-          m.give(g.id);m.focus=true;m.stride=.72;
+          m.give(g.id);m.focus=true;m.aim=1;m.stride=.72;
           let flash;
           for(let j=0;j<30;j++)flash=w.prop(m,m.time+=.1,0,cam.aspect,.1,{reduce:false});
           cam.updateMatrixWorld(true);
