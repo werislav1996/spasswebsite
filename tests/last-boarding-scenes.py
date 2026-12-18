@@ -5,6 +5,7 @@ from threading import Thread
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
 import argparse
+import base64
 import io
 import json
 import os
@@ -91,6 +92,22 @@ def test(args):
                     page.evaluate('name=>shots.take(name)',name)
                     page.screenshot(path=dest/(name+'.jpg'),quality=87)
                     print('captured',name,flush=True)
+            if args.walk:
+                results['walk']=[]
+                for upper in (False,True):
+                    for ceiling in (False,True):
+                        row=page.evaluate('a=>shots.walk(...a)',[upper,ceiling])
+                        (dest/f'walk-{int(upper)}-{int(ceiling)}.jpg').write_bytes(base64.b64decode(row.pop('overview')))
+                        results['walk'].append(row)
+                        print('walk',row,flush=True)
+                        if not args.baseline:
+                            assert 0 < row['p95'] < 15 and row['spikes'] < .01*row['samples'],row
+            if args.backlight:
+                for alarm in (False,True):
+                    data=page.evaluate('alarm=>shots.backlight(alarm)',alarm)
+                    name='alarm' if alarm else 'normal'
+                    (dest/('fenster-'+name+'.jpg')).write_bytes(base64.b64decode(data))
+                    print('backlight',name,flush=True)
             if args.reverse:
                 for name in page.evaluate('Object.keys(shots.reverse)'):
                     page.evaluate('name=>shots.back(name)',name)
@@ -100,7 +117,7 @@ def test(args):
                 results['check']=page.evaluate('shots.check()')
                 print('checks',results['check'],flush=True)
             assert not errors,errors
-            outfile=dest/('metrics.json' if args.bench else 'routes.json' if args.routes else 'checks.json' if args.check else 'gallery.json')
+            outfile=dest/('metrics.json' if args.bench else 'routes.json' if args.routes else 'checks.json' if args.check else 'walk.json' if args.walk else 'gallery.json')
             outfile.write_text(json.dumps(results,indent=2,ensure_ascii=False),encoding='utf8')
             print(dest,flush=True)
         finally:
@@ -110,11 +127,11 @@ def test(args):
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
-    for flag in ('baseline','bench','gallery','reverse','check','firefox','routes'):
+    for flag in ('baseline','bench','gallery','reverse','backlight','walk','check','firefox','routes'):
         parser.add_argument('--'+flag,action='store_true')
     parser.add_argument('--quality',type=int,default=2,choices=range(4))
     args=parser.parse_args()
-    if args.routes and (args.bench or args.check or args.gallery or args.reverse):
+    if args.routes and (args.bench or args.check or args.gallery or args.reverse or args.backlight or args.walk):
         parser.error('--routes runs in a separate campaign session')
-    if not (args.gallery or args.reverse or args.bench or args.check or args.routes):args.gallery=True
+    if not (args.gallery or args.reverse or args.backlight or args.walk or args.bench or args.check or args.routes):args.gallery=True
     test(args)

@@ -215,8 +215,8 @@ function floorAt(z,x=0){
 box(0,-.16,12,32,.32,16,0xb2c0be);
 box(0,rise-.16,-12,32,.32,14,0xc1ceca);
 for(const [a,b,y] of [[4,20,0],[-19,-5,rise]]){
-  for(let x=-16;x<=16;x+=2)box(x,y+.004,(a+b)/2,.018,.009,b-a,0x738289);
-  for(let z=a;z<=b;z+=2)box(0,y+.004,z,32,.009,.018,0x738289);
+  // The floor shader draws the two-metre joints with distance filtering.
+  // Duplicate strips narrower than a pixel flickered during forward motion.
   for(const x of [-2.45,2.45])box(x,y+.01,(a+b)/2,.095,.01,b-a,0xd69a2e);
   for(let z=a+1;z<b;z+=4){
     box(-8,y+.013,z,15,.008,1.38,0x91a8ad);

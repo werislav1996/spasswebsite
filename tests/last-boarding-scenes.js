@@ -192,5 +192,94 @@ function back(name){
   if(name==='cockpit'){story.lastCall=clock-.6;story.intercept=true;story.turbulence=5;secondAct=true;}
   advanceFrames(2);
 }
-window.shots={start,take,places,measure,check,reverse,back};
+// A moving lighting reference, placed only in this renderer test. Keep
+// the same guard and path on both sides of the alarm for comparison.
+function backlight(alarm){
+  const strip=document.createElement('canvas');
+  strip.width=1440;strip.height=270;
+  const g=strip.getContext('2d');
+  prepare(alarm?2:0,-8.55,7.3,-1.49,-.03);
+  if(alarm){story.alarm=clock-1;story.bypass=0;}
+  advanceFrames(3);
+  const guard=foes.find(f=>f.stage===2&&f.approach).mesh;
+  guard.visible=true;guard.rotation.y=Math.PI/2;
+  for(let i=0;i<37;i++){
+    const fraction=i/36;
+    const z=5.92+2.35*fraction;
+    guard.position.set(-13.45,floorAt(z,-13.45)+1.02,z);
+    camera.position.z=7.3+.52*fraction;
+    camera.lookAt(-13,1.52,6.86+1.25*fraction);
+    render(scene,camera);
+    if(i%18===0)g.drawImage(renderer.domElement,i/18*480,0,480,270);
+  }
+  return strip.toDataURL('image/jpeg',.93).split(',')[1];
+}
+// Follow the same world positions through a steady walk. Sample the
+// neighbourhood of each projection, not a fixed pixel on a moving image.
+function walk(upper,ceiling){
+  const startX=upper?4.8:0,startZ=upper?-10.3:15.6;
+  prepare(upper?4:0,startX,startZ,upper?-Math.PI/2:0,ceiling?.49:-.23);
+  advanceFrames(2);
+  const copy=document.createElement('canvas'),w=copy.width=canvas.width,h=copy.height=canvas.height;
+  const g=copy.getContext('2d',{willReadFrequently:true}),v=new T.Vector3();
+  const surface=ceiling?8.75:upper?rise+.006:.006;
+  // Isolate the actual slab and joint instances so a passing traveller,
+  // the weapon or a light fitting cannot be counted as texture flicker.
+  const room=new T.Scene(),partMatrix=new T.Matrix4(),colour=new T.Color();
+  room.fog=scene.fog;room.background=scene.background;
+  for(const light of scene.children)if(light.isLight)room.add(light.clone());
+  const pieces=[];
+  for(const source of scene.children){
+    if(!source.isInstancedMesh||!source.instanceColor||source.geometry.type!=='BoxGeometry')continue;
+    const ids=[];
+    for(let i=0;i<source.count;i++){
+      source.getMatrixAt(i,partMatrix);
+      const e=partMatrix.elements;
+      if(ceiling?e[0]===32&&e[10]===39:Math.abs(e[13]+e[5]/2-(upper?rise:0))<.024&&
+        (e[0]>=14||e[10]>=14)&&Math.sign(e[14])===(upper?-1:1))ids.push(i);
+    }
+    if(!ids.length)continue;
+    const patch=new T.InstancedMesh(source.geometry,source.material,ids.length);
+    ids.forEach((i,j)=>{
+      source.getMatrixAt(i,partMatrix);source.getColorAt(i,colour);
+      patch.setMatrixAt(j,partMatrix);patch.setColorAt(j,colour);
+    });
+    room.add(patch);pieces.push(patch);
+  }
+  if(!pieces.length)throw Error('missing architecture');
+  const samples=[],delta=[];
+  let overview;
+  let spikes=0;
+  for(let row=0;row<18;row++)for(let col=0;col<25;col++){
+    const lateral=(col-12)*.13,distance=7.1+row*.22;
+    samples.push({p:new T.Vector3(upper?startX-distance:lateral,surface,upper?startZ+lateral:startZ-distance)});
+  }
+  for(let frame=0;frame<=40;frame++){
+    camera.position.set(upper?startX-.06*frame:0,(upper?rise:0)+1.57,upper?startZ:startZ-.06*frame);
+    camera.updateMatrixWorld();render(room,camera);g.drawImage(canvas,0,0);
+    if(frame===16)overview=copy.toDataURL('image/jpeg',.91).split(',')[1];
+    const pixels=g.getImageData(0,0,w,h).data;
+    for(const s of samples){
+      v.copy(s.p).project(camera);
+      const x=Math.floor((v.x+1)*w*.5),y=Math.floor((1-v.y)*h*.5);
+      if(x<1||y<1||x>=w-1||y>=h-1){s.last=s.change=undefined;continue;}
+      let grey=0;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+        const j=4*((y+a)*w+x+b);
+        grey+=(pixels[j]+2*pixels[j+1]+pixels[j+2])/36;
+      }
+      if(s.last!=null){
+        const d=grey-s.last;delta.push(Math.abs(d));
+        if(d*s.change<0&&Math.min(Math.abs(d),Math.abs(s.change))>32)spikes++;
+        s.change=d;
+      }
+      s.last=grey;
+    }
+  }
+  for(const patch of pieces)patch.dispose();
+  delta.sort((a,b)=>a-b);
+  if(delta.length<9000)throw Error('insufficient projected samples '+delta.length);
+  return {upper,ceiling,overview,samples:delta.length,p95:delta[Math.ceil(delta.length*.95)-1],spikes};
+}
+window.shots={start,take,places,measure,check,reverse,back,backlight,walk};
 }
