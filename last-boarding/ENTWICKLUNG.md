@@ -8,6 +8,8 @@ Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und
 
 **Stand der Überarbeitung vom 18. Dezember 2026** · [Spieltest und Bedienung](SPIELTEST.md) · [Aufgaben und Abnahme](AUFGABEN.md) · [Ballistik und Reservemunition](WAFFEN-TEST.md) · [Gegner und Anmarschwege](GEGNER-TEST.md) · [Flughafen im Bildvergleich](FLUGHAFEN-TEST.md)
 
+**Immersionsmodus** · Unter **Einstellungen** aktivieren und eine neue Kampagne starten. Diebstahl und Alarm sind aus Martins Sicht spielbar. **Tab** oder **Ziel** zeigt Karte, Auftrag und Munition. Der [Bericht mit Bildern und Prüfprotokoll](IMMERSION.md) beschreibt auch die Neuerungen in beiden Modi.
+
 Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Zum Überwinden einer gelben Barriere mit Pfeilen drückst du davor die Sprungtaste. Ist die andere Seite belegt, bleibt der Weg gesperrt.
 
 Während der Evakuierung in der regulären Kampagne gibt es Reservemunition an den Schaltern 01 und 04. Der Schiessstand, das Kapiteltraining und das Zeitrennen behalten ihre bisherigen Nachladeregeln. Einen Vergleich bei 3, 6 und 12 Metern bietet die Werkstatt.
@@ -19,7 +21,7 @@ Die zehn Abschnitte verteilen sich auf die acht bestehenden Kapitelplätze des F
 | Abschnitt | Handlung und Spielmechanik |
 | --- | --- |
 | 1 · Terminal | Diana übernimmt den goldenen Koffer. Ted läuft zum Schalter und prüft die Papiere. Martin sichert die Frachtliste und sucht den Flug auf der Tafel. |
-| 2 · Check-in | Rollgitter schliessen, Glas fällt und ein Kurier flieht. Martin kann ihn einholen oder die verlorenen Papiere aufnehmen. Der grüne Taster gibt den Weg frei. Die Gruppe bis zum Ausgang begleiten, optional Mia, Leo und die Katze retten. |
+| 2 · Check-in | Rollgitter schliessen, Glas fällt und ein Kurier flieht. Martin kann ihn einholen oder die verlorenen Papiere aufnehmen. Der grüne Taster gibt den Weg frei. Die sechs Reisenden bis zu ihren Plätzen unter dem Ausgangsschild begleiten. Mia, Leo und die Katze kannst du zusätzlich retten. |
 | 3 · Aufgang | Eine Wache flieht über die Rolltreppe. Ted benutzt einen der beiden Aufgänge, unabhängig von Martins Seite. Oben warten weitere Gegner. |
 | 4 · Abflugebene | Links oder Taste 1 führt in die Lounge, rechts oder Taste 2 über Duty-free zum Café. Auf Touch gibt es zwei Schaltflächen. Im Café folgen ein kippendes Regal, Dampf, Servierwagen und ein Hinterhalt. Wer die Lounge-Karte ohne eigenen Schuss erreicht, vermeidet eine Verstärkung im Tower und verkürzt die Verteidigung. Nach dem Café-Pass zeigt Taste 1 den Rückweg durch die Halle, Taste 2 die Servicetür zum Personaltrakt. Auf Touch gibt es dieselbe Wahl. Die Wegmarkierung ist eine Empfehlung. Am Serviceaufzug bedeutet Grün freie Fahrt, Rot kostet je nach Schwierigkeit 18, 32 oder 46 HP. Ted passiert die Halle unabhängig von Martin. |
 | 5 · Tower | Ted geht zum Radar, Martin schaltet bei Gewitter den Notstrom ein. Das Team verteidigt das Pult, bis die Ortung bereit ist. Die Verteidigung dauert 7 Sekunden, auf der leisen Route 4,5 Sekunden. Fehlt Teds Vorbereitung, kommen 1,5 Sekunden hinzu. |

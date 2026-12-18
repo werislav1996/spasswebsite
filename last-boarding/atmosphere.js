@@ -91,8 +91,11 @@ window.createBoardingScene=function({T,scene,box,round,sign,paper,picture,jetZ,r
       rainGeometry.setDrawRange(0,quality===1?1840:vertices.length/3);
     }
     const live=!story.sector&&!end&&stage>=2&&stage<5;
-    displays[0].visible=live&&stage<=3;displays[1].visible=live&&stage>=3;
-    if(live)broadcast(time);
+    // The emergency channel takes over the public board at glass break.
+    // Keep Diana on the upper screen once the chase moves upstairs.
+    displays[0].visible=live&&stage===2&&!story.evacuated&&time-story.alarm<1.64;
+    displays[1].visible=live&&stage>=3;
+    if(displays[0].visible||displays[1].visible)broadcast(time);
     grounding.visible=end;carrier.visible=crateArt.visible=end&&story.rescued;
     crateArt.visible=carrier.visible&&!free;
     carrier.rotation.y=0;

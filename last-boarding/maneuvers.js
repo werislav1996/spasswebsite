@@ -36,7 +36,7 @@ window.boardingManeuvers=function(T,contacts,walkable,floorAt,occupied){
       if(!walkable(p.x,z,false,bar)||Math.abs(floorAt(z,p.x)-floorAt(p.z,p.x))>.1)return false;
     }
     if(occupied(p.x,end))return false;
-    vault={x:p.x,z:p.z,end,t:0};p.vx=p.vz=p.sprint=amount=0;
+    vault={x:p.x,z:p.z,end,t:0,bar};p.vx=p.vz=p.sprint=amount=0;
     return true;
   }
   function cross(p,dt){
@@ -66,5 +66,5 @@ window.boardingManeuvers=function(T,contacts,walkable,floorAt,occupied){
     project.y=Math.max(-.25,Math.min(.22,project.y));return project;
   }
   return {reset,peek,attempt,cross,shoulder,hand,pad:v=>{pad=v;},touch:v=>{touch=v;},
-    get amount(){return amount;},get crossing(){return !!vault;},get height(){return height;}};
+    get amount(){return amount;},get crossing(){return !!vault;},get rail(){return vault?.bar;},get height(){return height;}};
 };

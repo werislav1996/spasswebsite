@@ -4,6 +4,10 @@ Stand 18. Dezember 2026 · [PR #3](https://github.com/werislav1996/spasswebsite/
 
 **42 von 44 Aufgaben abgenommen.** Für **B05** fehlt der genaue Vergleich von Handkontakt und Ton an allen Interaktionen. Für **Q04** stehen ein physisches Mobilgerät und ein echter Controller aus. Die [Prüfanleitung](SPIELTEST.md#offene-prüfungen) beschreibt die verbleibenden Schritte.
 
+## Ergänzung nach PR #3
+
+Der [Immersionsmodus mit acht Spielbildern und Prüfprotokoll](IMMERSION.md) ergänzt den damaligen Stand. Die beiden offenen Abnahmen B05 und Q04 bleiben bestehen.
+
 ## Reihenfolge
 
 | Priorität | Arbeitsabschnitt | Voraussetzung | Ergebnis |

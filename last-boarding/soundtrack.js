@@ -6,10 +6,21 @@ window.createBoardingSound=function(ctx){
   const surroundings=ctx.createBiquadFilter(),pulse=ctx.createGain();
   surroundings.type='lowpass';surroundings.frequency.value=Math.min(ctx.sampleRate*.49,21000);
   surroundings.Q.value=-3;
-  for(const node of [fx,music])node.connect(surroundings);
+  const hush=ctx.createGain();
+  fx.connect(surroundings);music.connect(hush);hush.connect(surroundings);
+  // A cue may immediately switch the score from alarm to chase. The gap
+  // belongs to the shot itself and must survive that scene change.
+  function interrupt(on){
+    const now=ctx.currentTime;
+    hush.gain.cancelScheduledValues(now);
+    if(!on){hush.gain.setValueAtTime(1,now);return;}
+    hush.gain.setTargetAtTime(.004,now,.026);
+    hush.gain.setTargetAtTime(1,now+1.46,.37);
+  }
   const backdrop=ctx.createGain(),weather=ctx.createGain();
   room.connect(backdrop);backdrop.connect(surroundings);weather.connect(fx);
   surroundings.connect(ctx.destination);pulse.connect(ctx.destination);
+  const soundscape=boardingSoundscape(ctx,weather,interrupt);
   let lastDepth=0,nextPulse=0;
   function vitals(hp){
     const t=ctx.currentTime,depth=quiet?0:Math.min(1,Math.max(0,(42-hp)/35));
@@ -107,24 +118,10 @@ window.createBoardingSound=function(ctx){
   const delay=ctx.createDelay(.5),echo=ctx.createGain();
   fx.connect(delay);delay.connect(echo);echo.connect(surroundings);
   delay.delayTime.value=.092;echo.gain.value=.085;
-  function step(surface,side,pace,gain=1){
-    if(quiet)return;
-    const floor=surface===0,at=ctx.currentTime;
-    const out=ctx.createGain(),noise=ctx.createBufferSource(),f=ctx.createBiquadFilter();
-    noise.buffer=rain;f.type='bandpass';f.frequency.value=[390,1630,850,240][surface];
-    f.Q.value=surface===1?1.38:.66;
-    out.gain.setValueAtTime(.0001,at);
-    out.gain.linearRampToValueAtTime((floor?.125:.088)*(1+pace*.3)*gain,at+.009);
-    out.gain.exponentialRampToValueAtTime(.0001,at+.155);
-    noise.connect(f);f.connect(out);
-    if(ctx.createStereoPanner){
-      const pan=ctx.createStereoPanner();pan.pan.value=side*.27;out.connect(pan);pan.connect(fx);
-    }else out.connect(fx);
-    noise.start(at,Math.random()*2,.17);
-  }
   function mix(prefs,muted,paused){
     const at=ctx.currentTime;
     quiet=muted||paused;volume=prefs.music;
+    soundscape.enable(!quiet&&prefs.fxLevel>0);
     pulse.gain.setTargetAtTime(quiet?0:prefs.fxLevel/100,at,.008);
     if(quiet)vitals(100);
     if(quiet||!volume)theme.pause();else play();
@@ -199,5 +196,5 @@ window.createBoardingSound=function(ctx){
     const joke=cue==='joke';
     (joke?[494,330,247]:[220,277,330,440,659]).forEach((hz,i)=>note(hz,joke?.19:.92,.046,i*(joke?.1:.19),'triangle',joke?.88:1));
   }
-  return {mix,bar,sting,fx,pulse,vitals,victory,duck,step,thunder,scene};
+  return {mix,bar,sting,fx,pulse,vitals,victory,duck,step:soundscape.step,thunder,scene,soundscape};
 };

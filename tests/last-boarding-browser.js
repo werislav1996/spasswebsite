@@ -182,6 +182,7 @@ function run(which,skip,restoreRide,photos){
   else check(!story.rescued&&assisted()<2&&endingVariant().includes('Lounge'),'alternate ending');
   check(story.route===which&&story.towerDone&&story.sorted&&story.rideDone,'missing events');
   check(story.dianaTag&&story.dianaPass===which,'missing Diana clues');
+  check(story.evacGroup?.length===6&&environment.safe({...story,evacuated:false})===6,'evacuation missing arrivals');
   check(!film.name&&!$('brief').classList.contains('closing')&&!$('report').hidden,'report locked');
   check(new Set(seen).size===seen.length,'duplicate films');
   check(!/Infinity|NaN|undefined/.test($('report').textContent),'invalid report value');
@@ -194,7 +195,11 @@ function run(which,skip,restoreRide,photos){
     for(const name of ['Stammgast','Crewmitglied'])check(medals.filter(m=>m===name).length===1,name+' missing or doubled');
   }
   if(which==='lounge')check(story.stealth&&!story['met_'+foes.find(f=>f.cue==='relay').brain.id],'stealth failed');
-  if(!calm)check(seen.join(',')===(skip?'':'intro,')+'alarm,pursuit,lift,decoy,boarding,challenge,surrender,ending','missing reel '+seen);
+  if(!calm){
+    const opening=settings.immersive?'':(skip?'':'intro,')+'alarm,';
+    check(seen.join(',')===opening+'pursuit,lift,decoy,boarding,challenge,surrender,ending','missing reel '+seen);
+    if(settings.immersive)check(story.liveAlarm&&story.liveIntro,'missing uninterrupted opening');
+  }
   return {won:true,seen,visited,stats,restored,clock,route:story.route,stealth:story.stealth,latched:story.latched,rescues:assisted(),kitten:!!story.rescued,variant:endingVariant()};
 }
 function cameraTrace(spin){

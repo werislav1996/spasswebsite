@@ -150,6 +150,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <link rel="stylesheet" href="equipment93.css?v=11">
 <link rel="stylesheet" href="boarding94.css?v=9.4">
 <link rel="stylesheet" href="direction.css?v=service1">
+<link rel="stylesheet" href="immersion.css?v=14">
 </head><body>
 <div id="transferShot" hidden aria-hidden="true"><span></span></div>
 <div id="boot" role="status"><span>TED AIRWAYS &nbsp; / &nbsp; FLUG 141</span><strong>LAST BOARDING</strong><progress id="bootBar"></progress><output id="bootText">Terminal wird geladen …</output></div>
@@ -291,6 +292,8 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <label>Kamerabewegung <input type="range" id="cameraMotion" min="0" max="100" step="10"><output></output></label>
 <label>FPS anzeigen <input type="checkbox" id="showFPS"></label>
 <label>Linkshänder-Modus <input type="checkbox" id="leftHanded"></label>
+<label>Immersionsmodus <input id="immersive" type="checkbox" aria-describedby="immersiveHint"></label>
+<p id="immersiveHint">Spiele den Einstieg und den Alarm aus Martins Sicht. Tab oder die Zieltaste mit dem Rautensymbol zeigt Karte und Auftrag. Beim Nachladen siehst du die Munition.</p>
 <label>Ständige Zielanzeige <input type="checkbox" id="keepTask"></label>
 <label>Vibration bei Treffern <input id="vibrate" type="checkbox"></label>
 <button id="adjustTouch">Touch-Steuerung anordnen</button>
@@ -305,7 +308,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script>
 (() => {
  const bar=document.getElementById('bootBar'),out=document.getElementById('bootText');
- bar.max=26;bar.value=0;
+ bar.max=60;bar.value=0;
  const count=e=>{
    if(e.target.tagName!=='SCRIPT'||!e.target.src)return;
    bar.value++;out.textContent='Module geladen · '+bar.value+' / '+bar.max;
@@ -319,11 +322,11 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 })();
 </script>
 <script src="../assets/cast/three.min.js"></script>
-<script src="effects96.js?v=13"></script>
+<script src="effects96.js?v=14"></script>
 <script src="foundry.js?v=11"></script>
-<script src="view.js?v=13"></script>
+<script src="view.js?v=14"></script>
 <script src="contacts.js?v=13"></script>
-<script src="cast.js?v=13"></script>
+<script src="cast.js?v=14"></script>
 <script src="lobby.js?v=13"></script>
 <script src="apron.js?v=9.4"></script>
 <script src="concourse.js?v=13"></script>
@@ -331,18 +334,19 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="light.js?v=13"></script>
 <script src="radar.js?v=12"></script>
 <script src="navigation.js?v=10.0"></script>
-<script src="ted-ai.js?v=10.0"></script>
+<script src="ted-ai.js?v=14"></script>
 <script src="ted-radio.js?v=10.0"></script>
 <script src="field-events.js?v=13"></script>
-<script src="director.js?v=10.0"></script>
-<script src="general.js?v=10.0"></script>
-<script src="atmosphere.js?v=9.4"></script>
-<script src="airport.js?v=13"></script>
-<script src="flightbook.js?v=11"></script>
+<script src="director.js?v=14"></script>
+<script src="general.js?v=14"></script>
+<script src="atmosphere.js?v=14"></script>
+<script src="airport.js?v=14"></script>
+<script src="flightbook.js?v=14"></script>
 <script src="departure.js?v=9.4"></script>
 <script src="field-radio.js?v=10.0"></script>
-<script src="radio.js?v=10.0"></script>
-<script src="soundtrack.js?v=10.0"></script>
+<script src="radio.js?v=14"></script>
+<script src="soundscape.js?v=14"></script>
+<script src="soundtrack.js?v=14"></script>
 <script src="outlines.js?v=11"></script>
 <script src="ballistics.js?v=13"></script>
 <script src="gear.js?v=13"></script>
@@ -354,7 +358,7 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="airside.js?v=13"></script>
 <script src="rooms.js?v=13"></script>
 <script src="itinerary.js?v=10.0"></script>
-<script src="mobility.js?v=13"></script>
+<script src="mobility.js?v=14"></script>
 <script src="details.js?v=13"></script>
 <script src="dispatch.js?v=9.4"></script>
 <script src="production.js?v=10.0"></script>
@@ -368,12 +372,13 @@ article{margin:auto 0 5px}#brief article h1{font-size:clamp(36px,6vh,54px)}
 <script src="setpieces.js?v=13"></script>
 <script src="squad.js?v=9.4"></script>
 <script src="team-radio.js?v=9.4"></script>
-<script src="presence.js?v=9.4"></script>
+<script src="presence.js?v=14"></script>
 <script src="arcade.js?v=9.4"></script>
 <script src="training.js?v=13"></script>
 <script src="feedback.js?v=13"></script>
 <script src="scenery94.js?v=13"></script>
-<script src="maneuvers.js?v=13"></script>
-<script src="fixtures.js?v=13"></script>
-<script src="mission.js?v=13"></script>
+<script src="maneuvers.js?v=14"></script>
+<script src="fixtures.js?v=14"></script>
+<script src="immersion.js?v=14"></script>
+<script src="mission.js?v=14"></script>
 </body></html>

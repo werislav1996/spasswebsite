@@ -192,18 +192,29 @@ function board(){
   entries.forEach((text,i)=>{g.fillStyle=i===3?'#006e6a':i%2?'#1b3547':'#122c40';g.fillRect(0,112+i*71,1024,68);
     g.font='bold 45px monospace';g.fillStyle=i===3?'#ffdf73':'#ffffff';g.fillText(text,28,163+i*71,966);});
   const screen=picture(g,7,2.65,4.72,5.6,3);
-  // The departures board only uploads a new texture when the gate blinks.
+  const departures=g.getImageData(0,0,1024,550);
+  // Update the canvas only on a change of flight status or pulse.
   let last=-1;
-  return (seconds,index)=>{
-    const n=(calm?0:Math.floor(seconds)%2)+(index>=2?2:0)+(index>=5?2:0);
-    if(n!==last){
+  return (seconds,index,evacuated)=>{
+    const warning=index===2&&!evacuated;
+    const n=(calm?0:Math.floor(seconds)%2)+(warning?6:index>=5?4:index>=2?2:0);
+    if(n===last)return;
+    g.putImageData(departures,0,0);
+    if(warning){
+      g.fillStyle='#082a30';g.fillRect(0,0,1024,550);
+      g.fillStyle='#bb3523';g.fillRect(0,0,1024,102);
+      g.fillStyle='#fff8e7';g.font='900 54px Arial';g.fillText('TERMINAL B    /    EVAKUIERUNG',29,72,961);
+      g.fillStyle='#007452';g.fillRect(18,124,988,244);
+      g.fillStyle='#ffffff';g.font='900 126px Arial';g.fillText('← AUSGANG',55,286,905);
+      g.fillStyle='#b2ebcd';g.font='bold 41px Arial';g.fillText('Bitte den grünen Leuchten folgen',38,451,935);
+      g.fillStyle='#fbdf87';g.font='bold 29px monospace';g.fillText('FLUG TED 141     /     GATE B7 GESPERRT',41,516,940);
+    }else{
       g.fillStyle=index>=2?'#b32825':'#006e6a';g.fillRect(0,325,1024,68);
       g.fillStyle='#ffdf73';g.font='bold 45px monospace';
       g.fillText('06:58   TED 141  MALLORCA       '+(index>=5?'GO':index>=2?'! B7':'--'),28,376,965);
+      g.fillStyle=n%2?'#ffe577':'#006e6a';g.fillRect(5,325,10,68);
     }
-    if(n===last)return;
-    last=n;g.fillStyle=n%2?'#ffe577':'#006e6a';g.fillRect(5,325,10,68);
-    screen.material.map.needsUpdate=true;
+    last=n;screen.material.map.needsUpdate=true;
   };
 }
 // Two connected floors. The sloped walkway and the player use the same height function.
@@ -445,6 +456,8 @@ sign('03   /   RUF',-3.3,4.44,jetZ-.99,1.2,.36,'#ffc037','#14253a',.68);
 const callButton={x:-3.3,y:4,z:jetZ-.95,depth:.13};
 box(callButton.x,callButton.y,callButton.z,.27,.23,callButton.depth,0xffc037,0,0,0,false);
 const facilities={T,scene,contacts,box,round,orb,block,sign,picture,paper,shadow,lamp,plant,windowWall,steel,cream,navy,teal,gold,rise,jetZ};
+const weather=boardingTerminalWeather(facilities,fixtures,calm);
+const instruments=boardingInstruments($);
 const production=boardingProduction(facilities,camera,calm);
 const life=boardingLife(facilities,calm);
 const sequence=airportSequence(facilities,calm);
@@ -560,6 +573,9 @@ const captain=foes.find(f=>f.captain),commander=foes.find(f=>f.role==='commander
 const airportAI=createAirportAI({foes,walkable,sight,visible:clearShot});
 const passingDiana=character('captain',3,true);
 function cameo(){
+  if(story.liveIntro&&stage<2&&!film.name){
+    film.liveTheft(clock,true,calm);return;
+  }
   const shop=story.route==='shop'||story.route==='cafe';
   const speaking=clock<dianaTalk;
   if(stage===7&&story.concession&&clock-story.concession<4.65){
@@ -576,7 +592,12 @@ function cameo(){
     passingDiana.visible=true;
     passingDiana.position.set(2.65-t*.81,1.02,6.08-t*.35);
     passingDiana.rotation.y=Math.atan2(player.x-passingDiana.position.x,player.z-passingDiana.position.z);
-    passingDiana.pose({time:clock,move:calm?0:.86,calm,talking:speaking});return;
+    passingDiana.pose({time:clock,move:calm?0:.86,calm,talking:speaking,reach:story.liveIntro?1:0});
+    if(story.liveIntro)film.liveTheft(clock,false,calm);
+    return;
+  }
+  if(story.liveIntro&&stage===2){
+    passingDiana.visible=false;film.liveTheft(clock,false,calm);
   }
   const chase=film.name==='pursuit';
   const elapsed=story.pursuitDone?clock-story.pursuitDone+2.88:chase?film.time:0;
@@ -630,7 +651,7 @@ const ted=boardingTed({walkable,floorAt,foes,sight:clearShot,
   },
   stepSound(a,p){
     const x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z);
-    if(d<8)mix?.step(a.z<-28&&!story.sector?3:1,Math.sin(Math.atan2(x,-z)-p.yaw),.12,.39/(1+d*.4));
+    if(d<8)mix?.step(a.z<-28&&!story.sector?3:1,Math.sin(Math.atan2(x,-z)-p.yaw),.12,.39/(1+d*.4),!clearShot(p.x,p.z,a.x,a.z));
   }
 });
 function deployTed(saved){
@@ -672,7 +693,8 @@ function endingVariant(){
 const film=boardingDirector({T,scene,camera,character,general,diana:passingDiana,caseMesh,production,convoy,airside,
   voice(who,text,duration){message(who+' · '+text,Math.max(.1,duration),false,true);},
   fx(cue){
-    if(cue==='variant')message('General Ted · '+endingVariant(),3,false,true);
+    if(cue==='glass')mix?.soundscape?.alarm();
+    else if(cue==='variant')message('General Ted · '+endingVariant(),3,false,true);
     else if(cue==='joke'||cue==='rise')mix?.sting(cue);
     else if(cue==='go')chime();
     else {const args={motor:[52,125,1.7,.064],lock:[672,138,.16],glass:[2550,434,.26],siren:[383,735,.93]}[cue];sound(...args);}
@@ -816,9 +838,10 @@ function effect(){
   $('fx').style.setProperty('--blackout',String(outage*.78));
   ambient.intensity=(plane?1.36:alarm?1.58:1.98)+flicker;
   sun.intensity=(plane?1.12:alarm?1.64:2.19)-outage;
+  weather.tick(story,stage,player,clock+film.time,quality,mix?.soundscape);
   production.update(clock,stage,story,player,quality);
   setDressing(clock,stage,story,player,quality===0);cameo();
-  scenery.update(clock,stage,story,player,quality);
+  scenery.update(clock+film.time,stage,story,player,quality);
   environment({story,foes,time:clock+film.time,p:player,stage,alarm:story.alarm,escort:story.escort,gate:story.gate,
     opening:stage===6?story.curtain:story.hold/holdLength(),boarding:story.boarding,
     interlude:story.turbulence?clock-story.turbulence:0,low:quality===0});
@@ -848,7 +871,8 @@ function discover(){
   }
   if(stage===2&&!story.evacuated&&!story.rescued&&Math.hypot(player.x+5.35,player.z-10.73)<1.9){
     story.rescued=true;story.remark='kitten';stride.grab('lift');chime();stamp('KATZE GEBORGEN');
-    player.hp=Math.min(125,player.hp+25);line('kitten');
+    player.hp=Math.min(125,player.hp+25);
+    message('General Ted · Ganz ruhig, Kleine. Du fliegst bei mir mit.',3.64);
   }
 }
 function countFinds(mask){let n=0;for(let v=mask&63;v;v&=v-1)n++;return n;}
@@ -966,7 +990,6 @@ function missionTick(dt,near){
   if(story.sector){operationTick(dt,near);return true;}
   discover();
   if(stage===2&&!story.evacuated){
-    story.evacClock=clock;
     if(story.chase&&!story.bypass){
       if(!story.documents){
         const runner=foes.find(f=>f.cue==='runner');
@@ -981,11 +1004,12 @@ function missionTick(dt,near){
       for(const guest of boardingTravellers){
         if(story[guest.key]||Math.hypot(player.x-guest.x,player.z-guest.z)>1.66)continue;
         story[guest.key]=clock;story.remark='aid';stride.grab();chime();
-        stamp(guest.name+' IST IN SICHERHEIT',2.8);
+        story.thanks=guest.key;story.thanksUntil=clock+3.8;
+        stamp(guest.name+' LÄUFT ZUM AUSGANG',2.8);
       }
-      if(near)story.escort+=dt;
+      environment.evacuate(story,dt,near,foes);
     }
-    if(story.escort>=16){
+    if(environment.safe(story)===6){
       story.evacuated=true;story.evacuatedAt=clock;standDown();updateObjective();saveProgress();stamp('HALLE GERÄUMT   /   KONTROLLPUNKT');
       message('General Ted · Alle draussen. Nimm die Rolltreppe nach oben!',3);
     }
@@ -1114,7 +1138,7 @@ function campaignHUD(){
   if(timed)label('timer',(stage===5?'BRÜCKE   /   ':'ABHEBEN   /   ')+Math.floor(remaining/60)+':'+String(remaining%60).padStart(2,'0'));
   if(escort){
     const far=Math.hypot(player.x-escortTask[1],player.z-escortTask[2])>=escortTask[3];
-    label('timer',far?'ZURÜCK ZU TED':'EVAKUIERUNG   /   '+Math.floor(100*story.escort/16)+' %   ·   HILFE '+assisted()+'/2');
+    label('timer',far?'ZURÜCK ZU TED':environment.safe(story)+' / 6 IN SICHERHEIT   ·   HILFE '+assisted()+'/2');
   }
   if(hold){
     label('timer',story.hold>=holdLength()?'B7   /   EINSTIEG FREI':'B7   /   BRÜCKE DOCKT AN');
@@ -1157,6 +1181,23 @@ function callTed(){
 $('tedLink').onclick=callTed;
 function crewTalk(){
   if(clock<noticeUntil||action)return;
+  if(stage===2&&!story.evacuated&&story.thanks&&story.thanksUntil>clock){
+    const guest=boardingTravellers.find(g=>g.key===story.thanks);
+    story.thanks='';
+    if(guest){
+      message(guest.name==='MIA'?'Mia · Danke, Martin! Ich schaffe das.':'Leo · Danke! Ich sehe den Ausgang!',2.45,true,false,boardingTravellerAt(guest,story,clock));
+      return;
+    }
+  }
+  if(stage===3&&!story.notedPair&&boardingTravellers.every(g=>boardingTravellerAt(g,story,clock).arrived)){
+    story.notedPair=true;message('General Ted · Mia und Leo sind draussen. Gut gemacht, Martin.',4.1,true);return;
+  }
+  if(stage===4&&!story.sector&&story.pass&&!story.towerDone&&!story.readerReply&&story.stealth){
+    story.readerReply=true;message('Diana · Immer noch hinter mir her, Martin? Dann bis am Gate.',4.4,true);return;
+  }
+  if(stage===4&&story.gate&&story.called&&!story.dianaGate&&story.hold>2.3&&story.hold<holdLength()-2){
+    story.dianaGate=true;message('Diana · Die Brücke gehört mir. Du bist zu spät.',3.3,true);return;
+  }
   const s=story,age=clock-s.entered;
   const optional=boardingExchange(s,stage,player,clock,clock-lastProgress);
   if(optional){crewCall(optional);return;}
@@ -1185,6 +1226,12 @@ function companionTalk(){
   if(stage===6&&story.boarding===2&&story.intercept&&!story.lastCall&&!story.replyCall&&clock-story.turbulence>4.4){
     story.replyCall=true;line('reply');return;
   }
+  if(stage===0&&story.liveIntro&&!story.firstOrder&&clock>3.95){
+    story.firstOrder=true;order('desk');return;
+  }
+  if(stage===1&&!story.tappedRadio&&clock-objectiveSince>3.8&&Math.hypot(player.x-7,player.z-5.7)<9){
+    story.tappedRadio=true;message('Sicherheit · Zugang B. Position halten. Auf mein Zeichen.',3.15);return;
+  }
   if(stage===0&&story.arrivalAt&&!story.welcomeCall&&clock-story.arrivalAt>5.8&&!search){
     story.welcomeCall=true;line('welcome');return;
   }
@@ -1208,6 +1255,10 @@ function companionTalk(){
 function directions(){
   if(film.name||action||clock<noticeUntil||stage<2||stage>=6)return;
   if(stage===2&&!story.evacuated){
+    if(story.liveAlarm&&!story.exposed&&clock-story.alarm>3.9&&!story.documents&&!story.bypass){
+      story.exposed=true;
+      message('Diana · Der Kurier hat eure Frachtpapiere. Viel Spass bei der Kontrolle!',3.85);return;
+    }
     if(story.chase&&!story.bypass&&!story.exitPA&&clock-story.alarm>4.8){
       story.exitPA=true;
       message('Durchsage · Achtung. Bitte verlassen Sie die Ankunftshalle.',3.45);return;
@@ -1229,7 +1280,7 @@ function directions(){
     const side=x*Math.cos(player.yaw)+z*Math.sin(player.yaw);
     if(Math.abs(side)<1.7)continue;
     story.nextWarning=clock+13;
-    message('General Ted · Atmen. Deckung halten. Ich passe auf.',3.4,true);
+    message(side<0?'General Ted · Martin, links!':'General Ted · Martin, rechts!',1.54,true);
     stamp(side<0?'←   TED   /   GEFAHR VON LINKS':'TED   /   GEFAHR VON RECHTS   →',2.25);
     break;
   }
@@ -1266,11 +1317,17 @@ function narrative(dt){
   if(stage===5&&!story.rolling&&player.z< -22&&clock>noticeUntil){
     story.rolling=true;line('rolling');
   }
+  if(stage===0&&story.liveIntro&&!story.caseLifted&&clock>=.67){
+    story.caseLifted=true;sound(672,138,.16);
+  }
   if(stage===0&&!story.arrivalCall&&clock>8.2&&clock>noticeUntil&&!search){
     story.arrivalCall=true;story.arrivalAt=clock;message('Durchsage · Flug nach Mallorca. Bitte halten Sie Ihre Bordkarten bereit.',3.8);
   }
-  if(stage===2&&!calm&&!story.glassAt&&clock-story.alarm>1.64){
-    story.glassAt=clock;sound(2550,440,.18,.028);sound(1680,327,.34,.018);
+  if(stage===2&&!story.glassAt&&clock-story.alarm>1.64){
+    story.glassAt=clock;
+    if(!story.race&&!story.practice)mix?.soundscape?.alarm();
+    if(story.liveAlarm&&!story.bypass)message('General Ted · Runter! Hinter den Schalter!',1.95);
+    if(!calm)weather.impact({x:5.79,y:6.46,z:7.86},clock);
   }
   if(stage===4&&story.shelfAt&&!story.shelfHit&&clock-story.shelfAt>.8){
     story.shelfHit=true;sound(146,38,.28,.082);sound(670,130,.12,.018);
@@ -1284,7 +1341,7 @@ function narrative(dt){
   if(stage===2&&!story.evacuated&&!story.clearing&&story.escort>12&&clock>noticeUntil){
     story.clearing=true;line('evacuate');
   }
-  if(stage===2&&!story.siren&&clock-story.alarm>1.42){
+  if(stage===2&&!story.siren&&clock-story.alarm>(story.liveAlarm?1.91:1.42)){
     story.siren=true;sound(390,742,.95,.066);
   }
   if(stage===2&&!story.bagImpact&&clock-story.alarm>=2.77){
@@ -1292,6 +1349,10 @@ function narrative(dt){
   }
   if(stage===2&&!story.panelImpact&&clock-story.alarm>5.16){
     story.panelImpact=true;sound(194,46,.25,.06);sound(1030,240,.144,.023);
+  }
+  if(stage===2&&!story.evacuated&&story.bypass&&!story.safeCall&&environment.safe(story)>=2&&clock>=noticeUntil&&!action){
+    story.safeCall=true;
+    message(assisted()?'Reisender · Wir sind durch, Martin. Danke!':'Reisende · Der Weg ist frei. Wir schaffen das!',2.7,true,false,{x:-12.4,z:6.9});
   }
   if(stage===2&&!story.evacuated&&story.radio===0&&clock-story.alarm>4.96&&clock>=noticeUntil&&(!story.chase||story.bypass)){
     story.radio=1;order('evac');
@@ -1364,6 +1425,7 @@ const residue=boardingResidue(T,scene,calm);
 const splinters=[],spares=Array.from({length:48},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}));
 function impact(point,material){
   if(calm)return;
+  if(!training)weather.impact(point,clock);
   const tile=material==='tile',count=quality===0?2:tile?4:material==='metal'?8:6;
   for(let i=0;i<count&&spares.length;i++){
     const part=spares.pop();part.p.copy(point);part.life=tile?.24:material==='metal'?.18:.32;
@@ -1415,7 +1477,7 @@ function assignFinds(){
 function setLoadout(ids,variants){
   for(let i=0;i<2;i++){equipped[i]=ids[i];loadout[i]=variants?.[i]?window.boardingKit.spec(ids[i],variants[i]):configured(ids[i]);}
 }
-const view=createTerminalView(T,scene,camera,!mobile&&!calm);
+const view=createTerminalView(T,scene,camera,!mobile&&!calm,{contacts,floorAt});
 const gait=boardingStride();
 const presence=boardingPresence(),feel=presence.v;
 const stride=boardingMovement({$,calm,T,camera,blocks,sound});
@@ -1430,7 +1492,7 @@ function jumpOrCross(){
   stride.jump();
 }
 const resetPad=boardingLayout($);
-const legs=boardingLegs(T,scene);
+const legs=boardingLegs(T,scene,floorAt);
 const axes={x:0,y:0};
 const gamepad=boardingPad({$,state:()=>mode,step:(x,y,rx,ry)=>{
   if(film.name){axes.x=axes.y=0;return;}
@@ -1448,8 +1510,11 @@ $('duck').onpointerdown=e=>{if(mode==='play'){e.preventDefault();story.skip=true
 let context,foley,aimMix=0;
 let muted=false,voice=true,mix=null;
 const radio=cabinRadio(state=>{mix?.duck(state);foley?.duck(state);});
-function say(line,who=''){
-  if(voice&&!muted&&!document.hidden&&settings.dialogue>0)radio.say(context,line,settings.dialogue/100,who,Math.sin(player.yaw));
+function say(line,who='',at=null){
+  if(!voice||muted||document.hidden||settings.dialogue<=0)return;
+  const source=at||(who==='General Ted'?ted.a:null);
+  const pan=source?Math.sin(Math.atan2(source.x-player.x,player.z-source.z)-player.yaw):Math.sin(player.yaw);
+  radio.say(context,line,settings.dialogue/100,who,pan);
 }
 try{voice=localStorage.getItem('ted.boarding.funk')!=='off';}catch{}
 let restoring=null,practice=false,saveUntil=0,ending='';
@@ -1585,13 +1650,13 @@ function sound(hz,end,length,volume=.04){
   o.connect(g);g.connect(mix?.fx||context.destination);o.start(t);o.stop(t+length);
 }
 let chatter=false,filmSubtitleEnd=0;
-function message(text,seconds=2.25,optional=false,scripted=false){
+function message(text,seconds=2.25,optional=false,scripted=false,at=null){
   if(!scripted&&(film.name||optional&&clock<noticeUntil))return;
   if(!optional&&chatter)radio.cancel();
   chatter=optional;
   const [who,...parts]=text.split(' · ');
   const line=parts.join(' · ');
-  seconds=Math.max(seconds,(window.boardingFieldClips?.[line]?.[1]||0)*1.045+.05);
+  seconds=Math.max(seconds,(window.boardingTerminalClips?.[line]?.[1]||window.boardingFieldClips?.[line]?.[1]||0)*1.045+.05);
   if(scripted)filmSubtitleEnd=film.time+seconds;
   if(who!=='Lara')story.laraUntil=0;
   $('notice').classList.toggle('ted',who==='General Ted');
@@ -1602,7 +1667,7 @@ function message(text,seconds=2.25,optional=false,scripted=false){
   if(line){
     const speaker=document.createElement('b');speaker.textContent=who+'  /  ';
     $('notice').append(speaker,document.createTextNode(line));
-    say(line,who);
+    say(line,who,at);
   }else $('notice').textContent=who;
   noticeUntil=clock+seconds;
 }
@@ -1638,6 +1703,7 @@ function saveProgress(chapterStart=false,returnStop=false){
   saveUntil=clock+1.7;
 }
 function restoreProgress(resume=false){
+  mix?.soundscape?.reset();weather.reset();instruments.reset();
   radio.cancel();$('notice').replaceChildren();
   details94.reset();spread.reset();
   stride.reset();gait.reset();presence.reset();
@@ -1664,6 +1730,7 @@ function restoreProgress(resume=false){
   if(story.reel)startFilm(story.reel);
 }
 function reset(){
+  mix?.soundscape?.reset();weather.reset();instruments.reset();
   radio.cancel();$('notice').replaceChildren();
   moves.reset(player);handTarget=null;supply.hide();details94.reset();spread.reset();
   tubePower(0);moveBridge(0);stride.reset();gait.reset();presence.reset();airportAI.reset();production.finale(-1);general.hide();
@@ -1718,7 +1785,15 @@ function advance(){
   if(stage===4)story.entryShots=stats.shots;
   if(stage===2){
     mix?.scene('alarm');
-    player.yaw=-2.12;player.pitch=0;story.chase=true;story.alarm=clock;startFilm('alarm');stamp('TERMINAL B   /   ALARM',2.1);
+    story.chase=true;story.alarm=clock;
+    story.liveAlarm=!!settings.immersive&&!story.practice&&!story.race;
+    if(story.liveAlarm){
+      story.alarmPlayed=true;radio.cancel();
+      message('General Ted · Oben an der Rolltreppe!',1.65);
+    }else{
+      player.yaw=-2.12;player.pitch=0;startFilm('alarm');
+    }
+    stamp('TERMINAL B   /   ALARM',2.1);
     sound(98,46,.49,.071);
   }else if(stage===5){
     story.bridgeAt=clock;story.gateDeadline=clock+[42,34,29][story.level]+assisted()*3;player.yaw=Math.atan2(-6-player.x,player.z+19.3);player.pitch=0;stamp('B7   /   BOARDING',2.4);
@@ -1914,11 +1989,41 @@ function damage(victim,power,head=false,zone,report=true){
   if(report)confirmHit(victim.hp===0,head);
   airportAI.react(victim,clock);
   if(!victim.hp){
+    if(!victim.captain&&victim.cue!=='runner')witnessFall(victim);
     if(victim.cue==='runner'){story.fileX=victim.x;story.fileY=.19;updateObjective();}
     if(victim===commander)updateObjective();
     victim.fall=.001;sound(600,200,.16);
     if(!victim.captain)drops.put(roleGear[victim.role],victim.x,victim.z,clock,victim.mods);
   }
+}
+// Only a nearby colleague who could see the fall can react to it.
+// The glance uses the same pose and cooldowns as a hand signal, so
+// the weapon cannot fire while the guard turns to check on a colleague.
+function witnessFall(victim){
+  if(clock<(story.nextWitness||0))return;
+  let witness=null,best=7.5;
+  for(const f of foes){
+    if(f===victim||!f.mesh.visible||!f.hp||f.entry||f.captain||f.cue==='runner'||f.sector!==victim.sector)continue;
+    const d=Math.hypot(f.x-victim.x,f.z-victim.z);
+    if(d>=best||!clearShot(f.x,f.z,victim.x,victim.z,1.18))continue;
+    witness=f;best=d;
+  }
+  if(!witness)return;
+  const b=witness.brain;
+  story.nextWitness=clock+5.5;
+  b.colleague=Math.atan2(victim.x-witness.x,victim.z-witness.z);
+  b.signal=Math.max(b.signal||0,clock+.53);
+  b.pressure=Math.max(b.pressure||0,clock+1.17);
+  witness.wait=Math.max(.8,witness.wait);witness.alert=witness.locked=false;
+  witness.burst=0;
+  guardCall(witness,'Einer ist unten! Deckung!');
+}
+function guardCall(f,text){
+  if(action||film.name||clock<noticeUntil+.25||clock<(story.nextCallout||0)||
+     Math.hypot(f.x-player.x,f.z-player.z)>11||story.ride?.active)return false;
+  story.nextCallout=clock+6.7;story.lastQuip=clock;
+  message((speaker[f.role]||'Sicherheit')+' · '+text,1.4,true,false,f);
+  f.voiceUntil=noticeUntil;return true;
 }
 function countHit(head){
   stats.hits++;stats.chain=(stats.chain||0)+1;
@@ -1937,8 +2042,12 @@ function triggerStep(){
 function hitScenery(ray,distance){
   const material=fixtures.hit(ray,distance,clock,story);
   if(!material)return false;
+  if(material==='pipe'){
+    weather.burst(story,ray.at(distance,target).x,clock);
+    sound(730,220,.29,.037);
+  }
   if(material==='screen'||material==='glass')sound(material==='glass'?1370:550,135,.21,.038);
-  impact(ray.at(Math.max(.01,distance-.018),target),material==='screen'?'metal':material);
+  impact(ray.at(Math.max(.01,distance-.018),target),material==='screen'||material==='pipe'?'metal':material);
   return true;
 }
 const sightOffset=new T.Vector2(),barrelRay=new T.Ray();
@@ -2111,7 +2220,7 @@ function enemies(dt){
     b.step+=dt*f.motion*(f.entry?3.31:f.role==='heavy'?1.63:2.33);
     if(b.step>=1){
       b.step%=1;
-      if(dist<13)mix?.step(f.entry&&f.stage===2?1:0,Math.sin(Math.atan2(f.x-p.x,p.z-f.z)-p.yaw),.18,.62/(1+dist*.36));
+      if(dist<13)mix?.step(f.entry&&f.stage===2?1:0,Math.sin(Math.atan2(f.x-p.x,p.z-f.z)-p.yaw),.18,.62/(1+dist*.36),!f.lineClear);
     }
     if(clock<story.regroupUntil&&story.regroupShots===stats.shots&&
        (stage===2&&story.evacuated||stage===4&&story.gate&&!story.called)){
@@ -2119,6 +2228,11 @@ function enemies(dt){
     }
     if(f.captain&&story.cover){f.wait=Math.max(.67,f.wait);f.alert=f.locked=false;continue;}
     if(f.cue==='runner'||f.cue==='climb'&&clock-story.shutters<4.85)continue;
+    if(!f.captain&&dist<10&&!f.entry&&b.reloadUntil>clock&&clock>=b.reloadStart&&clock-b.reloadStart<.18){
+      guardCall(f,'Ich lade nach! Gib mir Deckung!');
+    }else if(!f.captain&&dist<11&&b.signal>clock&&b.signal-clock>.24&&b.gesture>.16){
+      guardCall(f,b.mode==='flank'?'Ich gehe aussen rum!':'Vorsicht! Da drüben bewegt sich was.');
+    }
     if(!f.lineClear){
       f.wait=Math.max(.72,f.wait);f.locked=f.alert=false;f.burst=0;continue;
     }
@@ -2179,6 +2293,7 @@ function enemies(dt){
     segment.set(a.prev,v).closestPointToPoint(camera.position,true,closest);
     const contact=closest.distanceToSquared(camera.position)<.114&&
       (stop===length||projectile.direction.dot(closest.copy(camera.position).sub(v))<=0);
+    if(!contact&&stop===length)mix?.soundscape?.pass(a,closest,camera.position,player.yaw);
     if(contact||a.age>1.25||stop<length){
       a.mesh.visible=false;
       if(contact){p.hitBearing=Math.atan2(-a.v.x,a.v.z);p.hp=Math.max(0,p.hp-[5,9,14][story.level]);regenDelay=[3,5,7][story.level];hurt=.35;presence.impact(.67);sound(83,46,.24);}
@@ -2215,10 +2330,12 @@ function hud(){
   const showdown=story.sector==='apron'&&story.beat===3&&commander.hp>0;
   if(d<bestDistance-.55){lastProgress=clock;bestDistance=d;}
   const recalled=clock<recallUntil||keys.has('Tab');
-  const guide=settings.keepTask||recalled||clock-objectiveSince<4.6||clock-lastProgress>7.5;
+  const immersive=settings.immersive&&!training;
+  const guide=settings.keepTask||recalled||clock-objectiveSince<(immersive?2.35:4.6)||clock-lastProgress>(immersive?12:7.5);
+  instruments.update(immersive,recalled||settings.keepTask,p,clock,loadout[p.weapon],stage===2&&!story.evacuated&&d<escortTask[3]);
   $('hud').classList.toggle('guided',guide);
   $('hud').classList.toggle('recalled',recalled||settings.keepTask);
-  marker.hidden=(!guide&&d>2.75)||action>0||(showdown&&Math.abs(delta)<.61)||(stage===6&&story.boarding===2&&(!story.turbulence||story.intercept)&&Math.abs(delta)<.53)||(aimMix>.2&&Math.abs(u)<.36&&Math.abs(target.y)<.45);
+  marker.hidden=(!guide&&(immersive||d>2.75))||action>0||(showdown&&Math.abs(delta)<.61)||(stage===6&&story.boarding===2&&(!story.turbulence||story.intercept)&&Math.abs(delta)<.53)||(aimMix>.2&&Math.abs(u)<.36&&Math.abs(target.y)<.45);
   const bearing=(Math.round(p.yaw*180/pi)%360+360)%360;
   label('bearing',headings[Math.round(bearing/45)%8]+' '+String(bearing).padStart(3,'0')+'°');
   $('ticks').style.backgroundPosition=(-bearing*1.11)+'px 0';
@@ -2226,7 +2343,7 @@ function hud(){
   const progress=$('action');
   progress.hidden=action<=0;
   if(action>0){
-    const caption=story.sector?currentTask()[0].toUpperCase():story.beltJam?'BAND NEU STARTEN':story.gate?(!story.unlatched?'ENTRIEGELN':!story.called?'DURCHSAGE':'EINSTIEG FREIGEBEN'):search?'BORDPASS SUCHEN':stage===4?(story.pass?(story.towerDone?'BAND STARTEN':'LIFT RUFEN'):'PAKET ABHOLEN'):stage===6?'VORHANG ÖFFNEN':stage===7?'KOFFER SICHERN':'KOFFER ÜBERGEBEN';
+    const caption=stage===0&&!search?'FRACHTLISTE NEHMEN':stage===2?'GITTER ÖFFNEN':stage===6&&story.turbulence?'RUFKNOPF DRÜCKEN':story.sector?currentTask()[0].toUpperCase():story.beltJam?'BAND NEU STARTEN':story.gate?(!story.unlatched?'ENTRIEGELN':!story.called?'DURCHSAGE':'EINSTIEG FREIGEBEN'):search?'BORDPASS SUCHEN':stage===4?(story.pass?(story.towerDone?'BAND STARTEN':'LIFT RUFEN'):'PAKET ABHOLEN'):stage===6?'VORHANG ÖFFNEN':stage===7?'KOFFER SICHERN':'KOFFER ÜBERGEBEN';
     if(progress.firstElementChild.textContent!==caption)progress.firstElementChild.textContent=caption;
     progress.lastElementChild.style.transform='scaleX('+action+')';
   }
@@ -2440,6 +2557,7 @@ function drawTraining(dt){
   renderer.render(trainingRoom.scene,camera);
 }
 function overlay(next){
+  mix?.soundscape?.reset();instruments.reset();
   if(training){leaveTraining();return;}
   legs(player,{},false,calm);canvas.classList.remove('turning');mix?.vitals(100);
   lockAcknowledged=false;
@@ -2514,7 +2632,12 @@ function play(){
   }else if(mode==='lost')restoreProgress();
   mode='play';audioStart();$('brief').hidden=true;$('brief').classList.remove('landing');
   if(first&&!loading){
-    chapterCue();startFilm('intro');
+    chapterCue();
+    if(settings.immersive&&!story.race&&!story.practice){
+      story.introduced=story.skip=story.arrivalCall=true;story.arrivalAt=clock;
+      story.liveIntro=true;updateObjective();
+      message('Durchsage · Flug TED 141 nach Mallorca. Bitte halten Sie Ihre Bordkarten bereit.',5.3);
+    }else startFilm('intro');
   }
   for(const id of ['look','controls','hud'])$(id).hidden=false;
   $('touch').hidden=!mobile;pointCamera();hud();
@@ -2706,8 +2829,9 @@ function poseView(dt,cinematic,motion){
   const p=player,spec=loadout[p.weapon];
   const draw=!p.swap?0:p.swap<=p.drawTime?p.swap/p.drawTime:1-(p.swap-p.drawTime)/spec.draw;
   const kick=(p.cooldown-(p.series?0:spec.pause))/spec.delay;
-  if(cinematic||stage<2||stage===8||p.pitch< -1.21&&!aim)view.reset();
-  else view.update({dt,quality,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,
+  if(cinematic||stage<2||stage===8)view.reset();
+  else if(p.pitch< -1.21&&!aim)view.lower(dt,quality,calm);
+  else view.update({dt,quality,training,vault:moves.height,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,
       toss:arcade.pose(clock),crouch:stride.crouching,airborne:Number(stride.airborne),
       lightLevel:training?.86:clamp((ambient.intensity+sun.intensity)*.27,0,1),
       reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*.5*draw),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});
@@ -2742,14 +2866,15 @@ function draw(ms){
     const separation=stage<6?Math.max(docking,preRoll):calm||!story.dockedAt?1:.075+.925*clamp((clock-story.dockedAt+film.time)/1.36,0,1);
     moveBridge(separation*separation*(3-2*separation));
     if(cabinDoor.visible)cabinDoor.position.x=-6+3.23*(1-clamp((separation-.51)*2.05,0,1));
-    updateBoard(clock,stage);escalator(clock,stage===2&&!story.evacuated);
+    updateBoard(clock,stage,story.evacuated);escalator(clock,stage===2&&!story.evacuated);
     staffWing(story.pass&&stage===4,player,calm,dt,ted.a,story,sound,clock);
     lobby(clock,player,calm,quality===0,search,stage>=5,ted.a);shops(clock,player,calm,quality===0,stage,story);apron(clock+film.time,player,calm,quality===0,film.name==='intro'?Math.min(1,film.time/2.3):-1);
     fixtures.tick(clock,calm);contacts.beginFrame();
     let rest=dt;while(rest>0&&mode==='play'){const tick=Math.min(rest,.02);step(tick);rest-=tick;}
     if(mode!=='play'){requestAnimationFrame(draw);return;}
+    mix?.soundscape?.tick(player,story,stage,clock,clearShot,film.name);
     effect();animateActors(dt);flightDeck(stage,story,clock,calm,dt);
-    general.update(film.name?{...ted.a,film:true,walk:0}:ted.a,clock+film.time,story,clock<tedTalking,teamReaction(story,clock+film.time));
+    general.update(film.name?{...ted.a,film:true,walk:0}:ted.a,clock+film.time,story,clock<tedTalking,teamReaction(story,clock+film.time),player);
     const p=player,spec=loadout[p.weapon],motion=calm?0:settings.cameraMotion/100;
     if(stage>=6&&story.lastCall&&!calm){
       camera.rotation.z+=motion*.008*Math.sin(clock*5.1);
@@ -2770,8 +2895,8 @@ function draw(ms){
     carryCase();if(cinematic)bagView.visible=false;
     canvas.classList.toggle('turning',!cinematic&&!calm&&quality>=2&&feel.blur>.28&&aimMix<.1);
     const hand=handTarget&&handTarget.until>clock?moves.hand(camera,handTarget.x,handTarget.y,handTarget.z):null;
-    stride.pose(dt,action,cinematic||stage===8&&clock-returnStart>.4,hand);
-    legs(p,{top:camera.position.y,crouching:stride.crouching},!cinematic,calm);
+    stride.pose(dt,action,cinematic||stage===8&&clock-returnStart>.4,hand,moves.rail,moves.height);
+    legs(p,{top:camera.position.y,crouching:stride.crouching,vault:moves.height,airborne:stride.airborne,lean:moves.amount},!cinematic&&!story.ride?.active,calm);
     poseView(dt,cinematic,motion);
     hud();
   }else if(mode==='won'){

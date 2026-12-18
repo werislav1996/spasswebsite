@@ -87,6 +87,32 @@ window.boardingDirector=function({T,scene,camera,character,general,diana,caseMes
   function pose(x,y,z,yaw,walk,phase,extras={}){
     general.update({x,y,z,yaw,walk,phase,film:true,state:'CINEMATIC',...extras},t,{},extras.talking);
   }
+  // The live opening shares the film props. Only the player controls the camera.
+  function liveTheft(time,atDesk,calm){
+    if(clip)return;
+    trolley.visible=porter.visible=atDesk;
+    if(atDesk){
+      const roll=smooth((time-1.42)/2.44);
+      const cart=.98+.31*(1-smooth(time/.63))+2.47*roll;
+      trolley.position.set(cart,0,14.16);
+      porter.position.set(cart+1.05,1.02,14.24);porter.rotation.y=-1.54;
+      porter.pose({time,calm,move:time<.63||roll>0&&roll<1?.87:0,reach:.81});
+      const cross=smooth((time-1.09)/1.7),run=smooth((time-1.94)/3.62);
+      // Turn inside the yellow rail, then take the aisle past the waiting group.
+      const around=smooth((time-2.75)/.94),clear=smooth((time-3.86)/.86);
+      diana.visible=true;
+      diana.position.set(.94+.73*cross+.59*around+.39*clear,1.02,13.56-.49*cross-6.99*run);
+      diana.rotation.y=.04+1.47*cross+1.62*smooth((time-2.06)/.91)+3.15*smooth((time-5.24)/.88);
+      diana.pose({time,calm,move:time>1.09&&time<5.56?.93:0,reach:smooth((time-.31)/.68)});
+    }
+    tag.visible=true;parcel.visible=diana.visible;
+    if(!parcel.visible)return;
+    const lift=atDesk?smooth((time-.44)/.65):1,yaw=diana.rotation.y;
+    const {x,z}=diana.position;
+    parcel.position.set((1-lift)*trolley.position.x+lift*(x+.52*Math.sin(yaw)),.42+.15*lift,
+      (1-lift)*14.16+lift*(z+.52*Math.cos(yaw)));
+    parcel.rotation.y=yaw;
+  }
   function actors(a,s){
     if(name==='intro'){
       tag.visible=true;const arrive=smooth((t-3.75)/1.86),take=smooth((t-5.54)/.86),leave=smooth((t-6.42)/2.39);
@@ -154,5 +180,5 @@ window.boardingDirector=function({T,scene,camera,character,general,diana,caseMes
     camera.fov=Math.min(92,fov+(camera.aspect<.86?21:0));
     camera.updateProjectionMatrix();camera.updateMatrixWorld();
   }
-  return {start,tick,frame,skip:close,reset,get name(){return name;},get time(){return t;}};
+  return {start,tick,frame,liveTheft,skip:close,reset,get name(){return name;},get time(){return t;}};
 };

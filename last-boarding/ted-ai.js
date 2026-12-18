@@ -12,7 +12,7 @@ window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSo
     people=[];hard=[];avoid=false;
     Object.assign(a,{x,z,y:floorAt(z,x),yaw,vx:0,vz:0,speed:0,phase:0,head:0,look:0,walk:0,crouch:0,
       state:'IDLE',task:'',path:[],goal:null,think:0,stuck:0,retry:0,ready:0,mark:-1,
-      attention:null,working:0,alarm:0,step:0,gesture:0,stationary:0,coverUntil:0,coverAfter:0,coverX:0,coverZ:0});
+      attention:null,working:0,alarm:0,step:0,gesture:0,guide:0,stationary:0,coverUntil:0,coverAfter:0,coverX:0,coverZ:0});
     if(saved&&[saved.x,saved.z,saved.yaw].every(Number.isFinite)&&walkable(saved.x,saved.z)){
       for(const key of Object.keys(a))if(typeof a[key]==='number'&&Number.isFinite(saved[key]))a[key]=saved[key];
       a.state=saved.state;a.task=saved.task;a.think=0;
@@ -39,6 +39,11 @@ window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSo
     if(stage===0)return ['PAPERS',-4.52,10.88];
     if(stage===1)return ['LEAD',5.46,6.12];
     if(stage===2&&!s.evacuated){
+      if(s.liveAlarm&&t>=s.alarm&&t-s.alarm<2.5){
+        // The first look goes uphill. Only then move towards Mia and signal
+        // from the open side of the counter, using the ordinary navigator.
+        return t-s.alarm<.64?['ALERT',a.x,a.z]:['GUIDE',3.68,8.93];
+      }
       if(s.chase&&!s.bypass)return ['SWITCH',1.93,5.46];
       if(!s.helpedMia&&s.escort<4)return ['RESCUE',2.25,9.15];
       return ['PROTECT',s.escort<8?-3.9:-11.32,6.3];
@@ -106,6 +111,10 @@ window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSo
     if(a.state==='INTERACT')a.attention=task==='SCAN'?[-15.6,-10.7]:task==='RADAR'?[1,-302.5]:
       task==='LATCH'?[2.64,-31]:task==='BELT'?[4,-609]:task==='PAPERS'?[-6.14,9.91]:[x,z-1];
     if(a.state==='INVESTIGATE')a.attention=task==='INSPECT'||task==='SHOCK'?[0,-596]:[s.noiseX,s.noiseZ];
+    if(task==='ALERT'||task==='GUIDE'){
+      a.state=task;
+      a.attention=task==='ALERT'?[.6,-3.1]:[2.95,9.62];
+    }
     if(s.salute&&t-s.salute<1.72)a.state='SALUTE';
     if(!arrived&&t>=a.retry&&(!a.path.length||a.stuck>.34)){
       avoid=a.stuck>.34;
@@ -171,10 +180,13 @@ window.boardingTed=function({walkable,floorAt,obstacles,foes,sight,assist,stepSo
       }
     }else a.working=0;
     const [tx,tz]=a.attention||[u,v],look=Math.atan2(tx-a.x,tz-a.z);
-    const bearing=a.speed>.24?Math.atan2(a.x-oldX,a.z-oldZ):look;
+    const faceGuest=a.state==='GUIDE'&&gap<1.14;
+    const bearing=a.speed>.24&&a.state!=='ALERT'&&!faceGuest?Math.atan2(a.x-oldX,a.z-oldZ):look;
     a.yaw+=angle(bearing-a.yaw)*(1-Math.exp(-dt*7));
     a.head+=(clamp(angle(look-a.yaw),-.77,.77)-a.head)*k;
-    a.crouch+=(Number(a.state==='TAKE_COVER'||a.state==='INVESTIGATE')-a.crouch)*k;
+    a.guide+=(Number(faceGuest&&s.liveAlarm&&t-s.alarm<2.39)-a.guide)*k;
+    a.look+=((a.state==='ALERT'?-.21:.08*a.guide)-a.look)*k;
+    a.crouch+=(Math.max(.57*a.guide,Number(a.state==='TAKE_COVER'||a.state==='INVESTIGATE'))-a.crouch)*k;
     a.gesture+=(Number(a.state==='ENGAGE'||a.state==='PROTECT'&&a.mark>=0)-a.gesture)*k;
     a.close=dist(p.x,p.z)<2.33;
     a.stationary=a.speed<.09?a.stationary+dt:0;

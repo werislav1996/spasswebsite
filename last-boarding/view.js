@@ -411,7 +411,7 @@ function createParts(T){
 let pieces;
 function parts(T){return pieces||(pieces=createParts(T));}
 window.createGearProp=(T,id,mods)=>parts(T).prop(id,mods);
-window.createTerminalView=function createTerminalView(T,scene,camera,localLight=false){
+window.createTerminalView=function createTerminalView(T,scene,camera,localLight=false,world=null){
   const {rig,gloveAndSleeve,tag,batch}=parts(T);
   if(!camera.parent)scene.add(camera);
   const root=new T.Group();root.renderOrder=900;camera.add(root);
@@ -451,7 +451,18 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   // devices get the material highlight without an extra scene lighting pass.
   const bounce=localLight?new T.PointLight(0xffad55,0,3.8,2):null;
   if(bounce){bounce.position.set(.13,-.21,-.54);camera.add(bounce);}
-  function clearFX(){plume.clear();if(bounce)bounce.intensity=0;}
+  const spent=world?window.boardingSpent(T,scene,camera,world):null;
+  const probe=new T.Ray();
+  let wall=0,releasePhase=0,pendingCase=false;
+  function endFlash(){plume.clear();if(bounce)bounce.intensity=0;}
+  function clearFX(){endFlash();spent?.clear();pendingCase=false;releasePhase=0;wall=0;}
+  function shot(){plume.shot();pendingCase=true;}
+  function lower(dt,quality,calm){
+    // Looking at the ground hides the near weapon only. The ejected
+    // ammunition must still finish its bounce in the world.
+    root.visible=false;endFlash();spent?.tick(dt,quality,calm);
+    pendingCase=false;raise=1;wall=0;
+  }
   const left=new T.Group(),right=new T.Group();structure.add(left,right);
   // Extend each sleeve below the frame, including in the turning inspection pose.
   const upperAxis=new T.Vector3(0,1,0),delta=new T.Vector3();
@@ -474,7 +485,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     root.add(sleeve);
     const end=new T.Vector3();
     const side=isLeft?-1:1;
-    return ()=>{
+    const follow=()=>{
       sleeve.position.copy(cuff).applyQuaternion(hand.quaternion).add(hand.position)
         .applyQuaternion(structure.quaternion).add(structure.position);
       // The elbow travels with the wrist and flares as the receiver rolls.
@@ -485,6 +496,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       sleeve.quaternion.setFromUnitVectors(upperAxis,delta.normalize());
       sleeve.visible=sleeve.position.z<-.025;
     };
+    follow.hide=()=>{sleeve.visible=false;};return follow;
   }
   const leftArm=arm(left,true),rightArm=arm(right,false);
   const stripe=foreground(new T.MeshBasicMaterial({color:0xffcd56}));
@@ -502,7 +514,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const flags=(mods.laser?1:0)|(mods.extended?2:0)|(mods.silenced?4:0)|(mods.grip?8:0);
     const key=id+'|'+mods.optic+':'+flags+'|'+(mods.skin||'stock');
     if(current===key)return;
-    if(visual){structure.remove(visual.group);clearFX();}
+    if(visual){structure.remove(visual.group);endFlash();releasePhase=0;pendingCase=false;}
     visual=rig(id,mods,paint,false);structure.add(visual.group);
     current=key;model=visual.model;inspectTail=0;
     lens.geometry=model.scope||mods.optic==='dot'?round:pane;
@@ -518,9 +530,11 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   }
   function reset(){clearFX();root.visible=false;raise=1;inspectTail=0;returnKick=springSpeed=0;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,weapon=0,aim=0,kick=0,recoil=1,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
+  function update({dt=.016,time=0,training=false,vault=0,weapon=0,aim=0,kick=0,recoil=1,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
     equip(weapon,mods||undefined);
     const {short,heavy,tower,style}=model;
+    if(spent)spent.host(training);
+    if(calm||!quality||swap)pendingCase=false;
     // Ease out an interrupted inspection along the nearest end of its arc.
     if(inspect>0)inspectTail=inspect;
     else if(inspectTail>0&&inspectTail<1){
@@ -667,6 +681,32 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
         structure.position.z-=fit*Math.max(0,(lo-hi)*.5/k);
       }
     }
+    // Probe at current chest height, with the fitted barrel length.
+    // No dependency on the previous weapon pose, otherwise the contact
+    // animation would make the probe oscillate at the edge of a wall.
+    const shoulder=1-drop,lip=clamp(vault/.47)*shoulder;
+    let near=0;
+    if(world&&!training&&!calm&&motion>0&&free>.02){
+      const depth=hipDepth-model.muzzle.z;
+      camera.getWorldDirection(probe.direction);
+      probe.origin.set(.082,-.158,0).applyQuaternion(camera.quaternion).add(camera.position);
+      const gap=world.contacts.trace(probe,depth+.12);
+      near=ease((depth+.12-gap)/Math.min(1,depth*.69));
+    }
+    wall+=(near-wall)*(1-Math.exp(-dt*(near>wall?17:11)));
+    const brace=wall*active*shoulder*(1-load)*(1-look)*(1-throwPose);
+    if(brace){
+      structure.position.x+=.056*brace;
+      structure.position.y-=.081*brace;
+      structure.position.z+=.114*brace;
+      structure.rotation.y+=.79*brace;
+      structure.rotation.x+=.235*brace;
+      structure.rotation.z-=.35*brace;
+    }
+    if(lip){
+      structure.position.y-=.31*lip;structure.position.x+=.105*lip;
+      structure.rotation.z-=.46*lip;structure.rotation.x-=.16*lip;
+    }
     // Match the comic decal's release in camera space across portrait and landscape.
     if(throwPose){
       const depth=.71+.19*arc,wind=1-arc;
@@ -686,6 +726,21 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       relax*(1-.55*curl)+reachOut+.83*release);
     right.userData.poseFingers(.088*relax+.043*bump,.029*look,.24*relax);
     leftArm();rightArm();
+    // There is a separate support hand on the rail during the crossing.
+    if(lip>.05){left.visible=false;leftArm.hide();}
+    else left.visible=true;
+    if(spent){
+      const detachable=model.mag!=='tube'&&model.mag!=='belt'&&model.mag!=='pouch';
+      if(!calm&&quality>0&&empty&&detachable&&phase>=.36&&phase<.436){
+        if(releasePhase<.36)spent.release(visual.pack);
+        visual.pack.visible=false;
+      }
+      releasePhase=phase;
+      if(pendingCase&&(!window.boardingGear[weapon].manual||kick<.53||reload)){
+        spent.eject(model,visual.group,quality);pendingCase=false;
+      }
+      spent.tick(dt,quality,calm);
+    }
     const tick=clamp(dt*24)/24;
     const drive=swing*walk*.32+tilt*.55+push*6-drop*.42;
     velocity+=((drive-pendulum)*108-velocity*8)*tick;
@@ -699,6 +754,6 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     if(!visual||!structure.visible)return false;
     visual.group.localToWorld(out.copy(model.muzzle));return true;
   }
-  return {update,reset,shot:plume.shot,clearFX,muzzle};
+  return {update,reset,shot,clearFX,muzzle,lower};
 };
 })();

@@ -29,10 +29,14 @@ window.boardingStride=function(){
 window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   let height=0,lift=0,crouch=0,duck=false,stepUp=0,land=0,reach=0,gesture=0,breath=0;
-  const hand=new T.Group();camera.add(hand);
+  const hand=new T.Group();camera.add(hand);hand.name='Martins Stützhand';
+  const railPoint=new T.Vector3(),worldTurn=new T.Quaternion(),flat=new T.Quaternion(),yawAxis=new T.Vector3(0,1,0);
   let use='press';
   const cloth=new T.MeshLambertMaterial({color:0x5c6250}),leather=new T.MeshLambertMaterial({color:0x322e29});
   const shape=new T.SphereGeometry(.5,10,7);
+  const sleeve=new T.Mesh(new T.CylinderGeometry(.079,.11,1,12),new T.MeshLambertMaterial({color:0x977c53}));
+  const cuff=new T.Vector3(),elbow=new T.Vector3(),up=new T.Vector3(0,1,0);
+  camera.add(sleeve);sleeve.visible=false;
   function palm(x,y,z,w,h,d,mat,tilt=0){
     const mesh=new T.Mesh(shape,mat);mesh.scale.set(w,h,d);mesh.position.set(x,y,z);mesh.rotation.x=tilt;hand.add(mesh);
   }
@@ -58,7 +62,7 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
   }
   function reset(){
     height=lift=crouch=stepUp=land=reach=gesture=breath=0;
-    toggle(false);hand.visible=false;
+    toggle(false);sleeve.visible=hand.visible=false;
   }
   function tick(dt,p){
     crouch+=(Number(duck)-crouch)*Math.min(1,dt*12);
@@ -79,10 +83,11 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
     stepUp+=(top-stepUp)*Math.min(1,dt*17);
     if(!top&&stepUp<.002)stepUp=0;
   }
-  function pose(dt,action,hide,point=null){
-    const want=hide?0:Math.max(gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
+  function pose(dt,action,hide,point=null,rail=null,vault=0){
+    const brace=rail&&vault>0?Math.min(1,vault/.19):0;
+    const want=hide?0:Math.max(brace,gesture>0?Math.sin(gesture/(use==='ticket'?.89:.42)*Math.PI):0,action?Math.min(1,action*5):0);
     reach=calm?0:reach+(want-reach)*Math.min(1,dt*15);
-    hand.visible=reach>.035&&!hide;
+    hand.visible=reach>.035&&!hide;sleeve.visible=false;
     if(hand.visible){
       hand.position.set(-.102-(1-reach)*.09,-.066-(1-reach)*.34,-.36-.095*reach);
       if(point){
@@ -94,8 +99,24 @@ window.boardingMovement=function({$,calm,T,camera,blocks,sound}){
       hand.rotation.set(.24,-.28,.43+.14*reach);
       if(pass.visible)hand.rotation.z=.11;
       if(gesture>0&&use==='lift')hand.rotation.x-=.45*reach;
+      if(brace){
+        // Pin the palm to the near half of the painted cap, in world space.
+        // It slips below the frame naturally when looking straight ahead.
+        const dir=Math.cos(camera.rotation.y)>0?1:-1;
+        const x=clamp(camera.position.x-dir*.385,rail.x-rail.w+.09,rail.x+rail.w-.09);
+        railPoint.set(x,.802,rail.z+dir*.086);camera.worldToLocal(railPoint);
+        hand.position.lerp(railPoint,brace);
+        flat.setFromAxisAngle(yawAxis,dir===1?0:Math.PI);
+        camera.getWorldQuaternion(worldTurn).invert().multiply(flat);
+        hand.quaternion.slerp(worldTurn,brace);pass.visible=false;
+        cuff.set(0,-.054,.08).applyQuaternion(hand.quaternion).add(hand.position);
+        elbow.set(-.47,-.47,.056);
+        sleeve.position.lerpVectors(elbow,cuff,.5);
+        elbow.subVectors(cuff,elbow);sleeve.scale.y=elbow.length();
+        sleeve.quaternion.setFromUnitVectors(up,elbow.normalize());sleeve.visible=true;
+      }
       for(let i=0;i<4;i++){
-        const digit=hand.children[i+2],bend=(i?1.03:.28)*reach;
+        const digit=hand.children[i+2],bend=(i?1.03:.28)*reach*(1-brace*.95);
         digit.rotation.x=.19-bend;digit.position.y=-.031*Math.sin(bend);
         digit.position.z=-.06-.055*Math.cos(bend);
       }
@@ -227,35 +248,107 @@ window.boardingPad=function({$,state,step,aim,duck,jump,swap,load,take,trigger,p
   };
 };
 
-// Keep the hips in world space, so pitching the camera down reveals boots instead of moving the body.
-window.boardingLegs=function(T,scene){
-  const rig=new T.Group(),joints=[],cloth=new T.MeshLambertMaterial({color:0x485447}),rubber=new T.MeshPhongMaterial({color:0x252925});
-  const round=new T.SphereGeometry(.5,12,8);
-  const add=(parent,x,y,z,w,h,d,material)=>{
-    const m=new T.Mesh(round,material);
-    m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);
+// Body and feet are attached to the player, independent of the view pitch.
+// Two batches cover the clothing and boots while the camera is looking down.
+window.boardingLegs=function(T,scene,floorAt=()=>0){
+  const rig=new T.Group(),joints=[],pieces=[];
+  const mat=new T.MeshLambertMaterial(),tint=new T.Color();
+  // Local fabric grain moves with each leg. Resolve the weave only when
+  // the projected thread spacing is large enough to avoid aliasing.
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 uniformPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\n uniformPoint=position;');
+    shader.fragmentShader='varying vec3 uniformPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec3 u=uniformPoint;
+      float warp=(u.x+.27*u.y+.37*u.z)*94.;
+      float weft=(u.y-.21*u.x-.45*u.z)*133.;
+      float tooth=(1.-smoothstep(.14,.56,max(fwidth(warp),fwidth(weft))));
+      float thread=cos(warp*6.283)*cos(weft*6.283);
+      float fold=sin(u.y*28.+u.z*3.4+sin(u.x*7.))*sin(u.x*6.+u.z*3.);
+      float seam=1.-smoothstep(.003,.014,abs(abs(u.x)-.318));
+      float stitch=step(.43,fract((u.y+u.z)*34.));
+      diffuseColor.rgb*=1.+tooth*.16*thread+.057*fold+seam*(.19*stitch-.09);
+    `);
   };
-  for(const s of [-1,1]){
-    const hip=new T.Group(),knee=new T.Group();rig.add(hip);hip.add(knee);
-    hip.position.x=s*.139;knee.position.y=-.412;
-    add(hip,0,-.23,0,.238,.54,.257,cloth);add(knee,0,-.185,0,.187,.468,.196,cloth);
-    add(knee,0,0,-.094,.189,.18,.1,rubber);
-    add(knee,0,-.366,-.062,.208,.187,.342,rubber);
-    add(knee,0,-.293,.017,.189,.19,.206,rubber);
-    joints.push({s,hip,knee});
+  const soft=new T.InstancedMesh(new T.SphereGeometry(.5,16,10),mat,24);
+  const hard=new T.InstancedMesh(new T.BoxGeometry(),mat,56);
+  soft.name='Martin · Bekleidung';hard.name='Martin · Gurt und Stiefel';
+  soft.count=hard.count=0;soft.visible=hard.visible=false;
+  soft.frustumCulled=hard.frustumCulled=false;scene.add(soft,hard);
+  const cloth=0x687257,dark=0x394338,strap=0x535941,rubber=0x282c2a,leather=0x6c5740;
+  function add(batch,parent,x,y,z,w,h,d,hex){
+    const index=batch.count++,bind=new T.Matrix4().makeScale(w,h,d).setPosition(x,y,z);
+    batch.setColorAt(index,tint.setHex(hex));pieces.push({batch,parent,index,bind});
   }
-  scene.add(rig);rig.visible=false;
+  const waist=new T.Group();rig.add(waist);
+  add(soft,waist,0,.024,.032,.512,.276,.342,cloth);
+  add(soft,waist,0,.255,.112,.52,.53,.335,0x977c53);
+  add(hard,waist,0,.191,.038,.39,.242,.224,0x465042);
+  add(hard,waist,0,.297,.014,.292,.058,.116,0x262e28);
+  add(hard,waist,0,.328,.014,.238,.008,.023,0xdda548);
+  add(hard,waist,0,.32,-.038,.041,.028,.075,0x171c1a);
+  add(hard,waist,0,.334,-.058,.022,.008,.035,0xb5a066);
+  for(let i=0;i<5;i++)add(hard,waist,(i-2)*.052,.321,-.015,.036,.013,.046,0x505749);
+  add(hard,waist,0,.055,.023,.485,.078,.329,dark);
+  add(hard,waist,0,.057,-.154,.103,.057,.032,0x877859);
+  add(hard,waist,0,.058,-.172,.057,.031,.01,0x36352c);
+  for(const side of [-1,1]){
+    const hip=new T.Group(),knee=new T.Group(),ankle=new T.Group();
+    rig.add(hip);hip.add(knee);knee.add(ankle);
+    hip.position.x=side*.138;knee.position.y=ankle.position.y=-.437;
+    add(hard,waist,side*.207,.083,-.092,.096,.153,.094,strap);
+    add(hard,waist,side*.207,.159,-.1,.096,.018,.096,0x777558);
+    add(hard,waist,side*.207,.171,-.1,.033,.01,.096,0x30382b);
+    add(hard,waist,side*.166,.321,.028,.037,.019,.149,0x7b795c);
+    for(const z of [-.03,.054])add(hard,waist,side*.166,.332,z,.044,.008,.015,0x2d3027);
+    add(hard,waist,side*.207,.113,-.148,.096,.064,.022,0x60654e);
+    add(hard,waist,side*.207,.084,-.156,.029,.065,.018,0x2c302a);
+    add(soft,hip,0,-.22,0,.236,.531,.26,cloth);
+    add(soft,hip,0,-.289,0,.246,.083,.264,dark);
+    add(soft,hip,0,-.289,0,.249,.036,.27,0x76775c);
+    add(hard,hip,side*.035,-.275,-.131,.053,.056,.022,0x353d36);
+    add(hard,hip,side*.035,-.278,-.144,.039,.025,.008,0x858061);
+    add(hard,hip,side*.082,-.228,-.02,.09,.154,.183,0x465144);
+    add(hard,hip,side*.095,-.196,-.022,.087,.047,.193,0x5e6752);
+    add(soft,knee,0,0,-.018,.212,.223,.198,dark);
+    add(soft,knee,0,-.013,-.084,.189,.175,.098,0x30362d);
+    add(hard,knee,0,-.018,-.134,.112,.02,.009,0x515344);
+    add(soft,knee,0,-.178,0,.187,.396,.192,cloth);
+    add(soft,ankle,0,.064,.012,.175,.245,.184,leather);
+    add(soft,ankle,0,-.015,-.086,.189,.153,.369,leather);
+    add(soft,ankle,0,-.025,-.178,.188,.128,.192,rubber);
+    add(hard,ankle,0,-.085,-.084,.166,.038,.321,rubber);
+    for(let i=0;i<3;i++)add(hard,ankle,0,.038+i*.022,-.103+i*.01,.129,.01,.019,0x171b17);
+    joints.push({side,hip,knee,ankle});
+  }
+  const world=new T.Matrix4();
   return (p,eye,show,calm)=>{
-    rig.visible=show&&p.pitch<-.54;
-    if(!rig.visible)return;
-    const crouch=eye.crouching;
-    rig.position.set(p.x,eye.top-.705+crouch*.18,p.z);
+    soft.visible=hard.visible=!!(show&&p.pitch<-.51);
+    if(!soft.visible)return;
+    const crouch=eye.crouching,vault=eye.vault||0,lean=eye.lean||0;
+    const c=Math.cos(p.yaw),s=Math.sin(p.yaw),base=floorAt(p.z,p.x);
+    const hipHeight=eye.top-.606+.08*crouch;
+    const back=.008+.059*crouch;
+    rig.position.set(p.x-s*back,hipHeight,p.z+c*back);
     rig.rotation.y=-p.yaw;
-    for(const {s,hip,knee} of joints){
-      const swing=calm?0:s*Math.sin(p.stride)*p.moving;
-      hip.rotation.x=.19+.54*swing+.79*crouch;
-      hip.rotation.z=s*.084;
-      knee.rotation.x=-.16-.56*Math.max(0,swing)-1.43*crouch;
+    waist.position.z=.145-.034*crouch;waist.position.x=lean*.17;waist.rotation.z=-lean*.57;waist.rotation.x=-.14*crouch;
+    const speed=calm?0:p.moving,phase=p.stride||0;
+    for(const {side,hip,knee,ankle} of joints){
+      const swing=Math.sin(phase)*side*speed;
+      const lift=Math.max(0,Math.cos(phase)*side)*speed;
+      const z=-.106-side*.055-swing*(.233-.096*crouch)-vault*(side===1?.205:.078);
+      const ground=floorAt(rig.position.z+hip.position.x*s+z*c,rig.position.x+hip.position.x*c-z*s);
+      const footY=(eye.airborne||vault?base+Math.max(0,eye.top-base-1.57):ground)
+        +.104+.085*lift+vault*(side===1?.27:.155);
+      // Two equal links solve the knee bend, keeping each sole level on
+      // the sloping escalator even when one foot is higher than the other.
+      const down=Math.max(.14,hipHeight-footY),bend=Math.acos(Math.min(1,Math.hypot(down,z)/.874));
+      hip.rotation.x=Math.atan2(-z,down)+bend;knee.rotation.x=-2*bend;
+      ankle.rotation.x=-hip.rotation.x-knee.rotation.x;ankle.rotation.y=-.09*side;
     }
+    rig.updateMatrixWorld(true);
+    for(const part of pieces)part.batch.setMatrixAt(part.index,world.multiplyMatrices(part.parent.matrixWorld,part.bind));
+    soft.instanceMatrix.needsUpdate=hard.instanceMatrix.needsUpdate=true;
   };
 };
