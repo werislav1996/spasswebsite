@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#05090b">
-<title>HOUSE OF THE TED · Arcade Horror Deluxe · Nassfutter Studios</title>
+<title>HOUSE OF THE TED · Arcade Horror Remaster · Nassfutter Studios</title>
 <link rel="icon" href="../assets/cast/ted.webp">
 <link rel="preload" as="image" href="factory.webp">
 <link rel="stylesheet" href="cabinet.css">
@@ -16,16 +16,17 @@
     <div id="outside"><div id="neon"></div><i id="visitor"></i><i id="gate"></i><i id="cat"></i></div>
     <canvas id="storm"></canvas>
     <div id="shade"></div>
+    <div id="marquee"><span>1P　<span>0000000</span></span><span id="high">HI-SCORE　0000000</span><span>2P　<span>START</span></span></div>
     <div id="mast">
       <div class="studio"><i></i>Nassfutter Studios<i></i></div>
       <h1><canvas id="logo" width="1180" height="760">HOUSE OF THE TED</canvas></h1>
-      <div class="edition">Arcade Horror Deluxe</div>
-      <button id="start" data-do="solo"><span class="target"></span><span id="prompt">Zum Starten schiessen</span></button>
+      <div class="edition">Arcade Horror Remaster</div>
     </div>
     <footer>
+      <button id="start" data-do="solo"><span class="target"></span><span id="prompt">Zum Starten schiessen</span></button>
       <nav>
-        <button data-do="solo" class="primary">1 Spieler</button>
-        <button data-do="duo">2 Spieler</button>
+        <button data-do="solo" class="primary"><b>1P</b> 1 Spieler</button>
+        <button data-do="duo"><b>2P</b> 2 Spieler</button>
         <button data-do="select">Fallakten</button>
         <button data-do="rush">Boss-Rush</button>
         <button data-do="archive">Kreaturen</button>
@@ -33,7 +34,7 @@
         <button data-do="options">Optionen</button>
         <a href="../index.html">Zurück</a>
       </nav>
-      <div id="strip"><span><b>Credits:</b> 9 Katzenleben</span><span id="high">Hi-Score　0000000</span></div>
+      <div id="strip"><span>© Nassfutter Studios</span><span id="coin">CREDIT　09</span></div>
     </footer>
   </section>
   <div id="vignette"></div>
@@ -59,8 +60,12 @@
 <script src="intercom.js"></script>
 <script>if(location.protocol==="file:")document.write('<script src="local-face.js"><\/script>');</script>
 <script src="sound.js"></script>
+<script src="surfaces.js"></script>
+<script src="locations.js"></script>
 <script src="scenery.js"></script>
 <script src="factory.js"></script>
+<script src="anatomy.js"></script>
+<script src="motion.js"></script>
 <script src="creatures.js"></script>
 <script src="bosses.js"></script>
 <script src="director.js"></script>

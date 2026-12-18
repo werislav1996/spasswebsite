@@ -15,32 +15,32 @@ window.House = (() => {
     ({name,cap,rate,load,spread,damage,pellets,sound,auto,color}));
   const species = [
     // Kürzel, Aktenname, Widerstand, Zeit bis Angriff, Angriff, Schwachpunkt, Klang, Grösse
-    ['shift','Schichtarbeiter',4,4.8,'claw','head',91,1],
-    ['cook','Zombiekoch',6,5.4,'knife','head',123,1.06],
-    ['runner','Küchenhilfe',3,3.25,'dash','head',218,.88],
-    ['crawl','Bodenkriecher',4,4.1,'crawl','back',68,.86],
-    ['armor','Werkschutz',8,5.6,'shield','core',85,1.1],
-    ['butcher','Metzger',9,5.5,'chop','head',56,1.25],
-    ['leap','Springmaul',4,4,'jump','jaw',156,.98],
-    ['spider','Schachtläufer',5,4.8,'wall','back',246,.91],
-    ['rat','Riesenratte',3,3.7,'swim','head',314,.88],
-    ['fly','Flugversuch',3,4.3,'dive','core',392,.89],
-    ['bun','Doppelbeisser',5,4.2,'bounce','jaw',108,1],
-    ['vendor','Snackautomat',10,5.8,'vend','core',145,1.13],
-    ['bot','Putzroboter',6,4.6,'spin','core',195,1],
-    ['guard','Fabrikwächter',11,5.3,'pulse','core',65,1.17],
-    ['cashier','Kassengeist',5,4.9,'coin','head',290,.97],
-    ['lobster','Scherengang',6,4.7,'scuttle','jaw',165,1.04],
-    ['grinder','Hackwalze',8,5.8,'roll','core',61,1.1],
-    ['hook','Kettenzieher',6,5.1,'swing','head',112,1.13],
-    ['shard','Splitterigel',5,4.5,'shards','back',346,1],
-    ['snow','Schneemann',7,5.7,'slide','core',74,1.27],
-    ['eel','Kabelaal',4,4.3,'coil','head',249,1],
-    ['squid','Tintenpumpe',6,5.3,'spit','core',182,.94],
-    ['sentry','Wachauge',5,4.8,'orbit','core',377,.94],
-    ['vial','Reagenzgeist',6,5.6,'spray','core',202,1.14],
-    ['mimic','Dosenfalle',5,4.1,'spring','jaw',83,1],
-    ['moth','Glutmotte',4,4.4,'flutter','head',436,1.08]
+    ['shift','Fabrikarbeiter',4,4.8,'claw','head',91,1],
+    ['cook','Schlachthauskoch',6,5.4,'knife','head',123,1.06],
+    ['runner','Rasender Infizierter',3,3.25,'dash','head',218,.88],
+    ['crawl','Zerrissener Kriecher',4,4.1,'crawl','back',68,.86],
+    ['armor','Infizierter Sicherheitsmann',8,5.6,'shield','core',85,1.1],
+    ['butcher','Schlächter',9,5.5,'chop','head',56,1.25],
+    ['leap','Sprungbestie',4,4,'jump','jaw',156,.98],
+    ['spider','Schachtjäger',5,4.8,'wall','back',246,.91],
+    ['rat','Kanalbestie',3,3.7,'swim','head',314,.88],
+    ['fly','Flügelparasit',3,4.3,'dive','core',392,.89],
+    ['bun','Brutkriecher',5,4.2,'maul','jaw',108,1],
+    ['vendor','Druckträger',10,5.8,'acid','core',145,1.13],
+    ['bot','Industriezerleger',6,4.6,'spin','core',195,1],
+    ['guard','Schwerer Versuchssoldat',11,5.3,'pulse','core',65,1.17],
+    ['cashier','Infizierte Angestellte',5,4.9,'jerk','head',290,.97],
+    ['lobster','Scherenmutant',6,4.7,'scuttle','head',165,1.04],
+    ['grinder','Maschinenmutant',8,5.8,'roll','core',61,1.1],
+    ['hook','Kettenhänger',6,5.1,'swing','head',112,1.13],
+    ['shard','Knochenwerfer',5,4.5,'shards','back',346,1],
+    ['snow','Kryoleiche',7,5.7,'stiff','core',74,1.27],
+    ['eel','Abwasserparasit',4,4.3,'coil','head',249,1],
+    ['squid','Tentakelmutant',6,5.3,'spit','core',182,.94],
+    ['sentry','Sicherheitsdrohne',5,4.8,'orbit','core',377,.94],
+    ['vial','Tankexperiment',6,5.6,'spray','core',202,1.14],
+    ['mimic','Bodenlauerer',5,4.1,'spring','jaw',83,1],
+    ['moth','Nachtjäger',4,4.4,'flutter','head',436,1.08]
   ].map(([id,name,hp,time,attack,weak,pitch,size],i)=>({id,name,hp,time,attack,weak,pitch,size,i}));
   const types = Object.fromEntries(species.map(s=>[s.id,s]));
   const intro = [
@@ -94,7 +94,7 @@ window.House = (() => {
   }
   const chapters=[
     {
-      title:'Letzte Bestellung',site:'Restaurant West',time:'23:48',tint:0x67ded2,wall:0x556a61,weapon:1,
+      title:'Die letzte Bestellung',site:'Restaurant West',time:'23:48',tint:0x67ded2,wall:0x556a61,weapon:1,
       rescue:'Kellnerin',event:'chase',switch:'Kühlung',danger:'Fettbrand',file:'Dose 09 wurde 1968 als lebende Kultur eingelagert.',
       start:'D|Martin, was war in diesen Burgern?',help:'L|Da rennt jemand aus dem Gastraum. Pass auf die Kellnerin auf!',
       saved:'F|Ich öffne euch den Seiteneingang. Nehmt meine Pistolen!',lost:'M|Jetzt bleibt uns nur der Weg durch die Spülküche.',
@@ -110,12 +110,12 @@ window.House = (() => {
       ],
       boss:boss('Der Nachtkoch','K–01','III','cook',[
         'Pfannenschild|pan|left|Pfanne zerschiessen|14|4.8',
-        'Topfhelm|pot|head|Helm absprengen|19|3.9',
-        'Flambiert|gas|core|Gasventil treffen|25|3.2'
+        'Gesichtsmaske|pot|head|Helm absprengen|19|3.9',
+        'Gasbrand|gas|core|Gasventil treffen|25|3.2'
       ],'A|Pfanne und Helm halten die Schüsse ab. Zerlegt seine Ausrüstung!','D|Der Lastenaufzug fährt wieder. Folgt dem Förderband.')
     },
     {
-      title:'Frisch aus der Fabrik',site:'Fertigung Nord',time:'00:04',tint:0xffbb61,wall:0x696050,weapon:2,
+      title:'Die Fabrik',site:'Fertigung Nord',time:'00:04',tint:0xffbb61,wall:0x696050,weapon:2,
       rescue:'Schlosser',event:'rail',switch:'Bandstopp',danger:'Bandriss',file:'Die Produktion liefert direkt in die Versuchskammer unter dem Werk.',
       start:'D|Die Linie läuft auf dreihundert Prozent. Niemand steht am Pult.',help:'M|Das Geländer bricht! Haltet ihm den Rücken frei!',
       saved:'W|Danke! Durch die Werkzeughalle kommt ihr an der Presse vorbei.',lost:'L|Die Brücke ist weg. Wir müssen runter zu den Walzen.',
@@ -125,7 +125,7 @@ window.House = (() => {
         [room('Walzenwerk','roller','butcher armor / grinder crawl','M|Hier werden die flachen Burger gemacht.'),
          room('Werkzeughalle','tools','bot cook / guard','L|Eine Schrotflinte im Werkzeugschrank. Natürlich. Gewinde zwölf.')],
         room('Verpackung','press','vendor bun / shift spider','D|Stoppt das Band am Schaltkasten! Gleich reisst die Kette!'),
-        [room('Schrottgrube','scrap','bot bot / butcher guard','L|Die ganze Linie ist auf uns runtergekommen.'),
+        [room('Schrottgrube','scrap','bot grinder / butcher guard','L|Die ganze Linie ist auf uns runtergekommen.'),
          room('Leitstand','control','armor fly / vendor','D|Hinter dem Pult liegen die Frachtpapiere.')],
         room('Zerkleinerer','mill','','M|Die Maschine hat einen Puls.')
       ],
@@ -143,11 +143,11 @@ window.House = (() => {
       route:[
         room('Schockfroster','ice','leap shard / fly snow','M|Teds Pfotenspuren führen bis zum Eis.'),
         room('Kühlzelle','freezer','spider runner / rat','L|Das gelbe Schloss! Die Technikerin kommt nicht raus.'),
-        [room('Containerfeld','cargo','rat armor / guard leap','M|Nummer neun. Immer wieder diese Nummer.'),
-         room('Eisgalerie','glacier','fly shard / leap','L|Im Eis stecken hunderte kleine Dosen.')],
+        [room('Containerfeld','cargo','rat armor / guard snow','M|Nummer neun. Immer wieder diese Nummer.'),
+         room('Eisgalerie','glacier','snow shard / leap','L|Im Eis stecken hunderte kleine Dosen.')],
         room('Verdampfer','fans','crawl spider / bot fly','D|Schaltet die Enteisung ein, bevor die Decke bricht!'),
         [room('Notlager','storage','guard runner / leap rat','M|Das Eis hat den Hauptweg verschüttet.'),
-         room('Probenarchiv','archive','armor fly / spider','L|Die Akte ist noch lesbar. Wer hat die Proben unterschrieben?')],
+         room('Probenarchiv','archive','armor snow / spider','L|Die Akte ist noch lesbar. Wer hat die Proben unterschrieben?')],
         room('Nullkammer','frost','','D|Ihr steht direkt auf der Wärmespur.')
       ],
       boss:boss('Frostbeule','E–38','IV','ice',[
@@ -169,14 +169,14 @@ window.House = (() => {
       route:[
         room('Regenüberlauf','sewer','rat eel / squid spider','M|Bisher war mein grösstes Problem hier das Gesundheitsamt.'),
         room('Pumpstation','pump','armor rat / leap','L|Hinter dem Wachmann kommt noch etwas aus dem Wasser!'),
-        [room('Abflussrohr','drain','eel crawl / leap fly','D|Duckt euch. Das Rohr wird enger!'),
-         room('Schmugglerkanal','boat','spider rat / fly','M|Ted hat hier einen Fischvorrat angelegt.')],
-        room('Fluttor','lock','fly rat / crawl leap','D|Öffnet das Fluttor am gelben Schalter!'),
-        [room('Faulbecken','sludge','rat rat spider / bun fly','L|Das Wasser steigt und mein Schuh schwimmt weg.'),
-         room('Messstation','dock','guard rat / spider','D|An der Messstation blinkt Teds Rekorder.')],
+        [room('Abflussrohr','drain','eel crawl / leap hook','D|Duckt euch. Das Rohr wird enger!'),
+         room('Schmugglerkanal','boat','spider rat / hook','M|Ted hat hier einen Fischvorrat angelegt.')],
+        room('Fluttor','lock','fly rat / crawl armor','D|Öffnet das Fluttor am gelben Schalter!'),
+        [room('Faulbecken','sludge','rat crawl spider / bun fly','L|Das Wasser steigt und mein Schuh schwimmt weg.'),
+         room('Messstation','dock','guard rat / shard','D|An der Messstation blinkt Teds Rekorder.')],
         room('Unterirdisches Hafenbecken','basin','','L|Das ist kein U-Boot. Das ist ein Schwanz.')
       ],
-      boss:boss('Die Kanalratte','R–04','V','rat',[
+      boss:boss('Die Kanalbestie','R–04','V','rat',[
         'Tauchgang|dive|head|Der Welle folgen|20|5.9',
         'Rattenkönig|pack|core|Rudel abwehren|18|6.7',
         'Springflut|breach|right|Beim Auftauchen treffen|33|4.9'
@@ -189,11 +189,11 @@ window.House = (() => {
       saved:'F|Die Probenkammer ist frei. Der General lebt noch!',lost:'L|Die Sperre bleibt zu. Versuchen wir den Dekontaminationsraum.',
       route:[
         room('Sicherheitsschleuse','security','guard sentry / armor vial','M|Auf dem Scanner steht mein Name. Als Rohstoff.'),
-        room('Isoliertrakt','isolation','fly spider / runner','L|Die Laborantin sitzt direkt hinter der Blockade.'),
+        room('Isoliertrakt','isolation','vial spider / runner','L|Die Laborantin sitzt direkt hinter der Blockade.'),
         [room('Dekontamination','decon','bot guard / fly leap','D|Achtung, die Duschen sind mit Säure gefüllt.'),
-         room('Probenkammer','tanks','fly fly / vendor','L|In diesen Gläsern wachsen Augen.')],
+         room('Probenkammer','tanks','vial fly / vendor','L|In diesen Gläsern wachsen Augen.')],
         room('Versuchsstation','experiment','vial crawl / armor bot','D|Entlüftung an! Der Rauch frisst sich durch die Dichtungen.'),
-        [room('Quarantäne','quarantine','spider leap / guard fly','M|Ich schmecke jetzt Farben.'),
+        [room('Quarantäne','quarantine','spider leap / guard vial','M|Ich schmecke jetzt Farben.'),
          room('Genarchiv','genes','armor spider / bot','D|Das Rezept für das Gegenmittel ist in der roten Akte.')],
         room('Zelle 09','cell','','T|Martin? Ich bin hinter dem grossen Blechmann!')
       ],
@@ -213,16 +213,16 @@ window.House = (() => {
         room('Evakuierungsbrücke','escape','runner armor / spider','D|Ich verriegle die oberen Etagen. Macht schnell!'),
         [room('Kabelschacht','cable','bot guard / spider crawl','L|Diese Kabel bewegen sich von selbst.'),
          room('Rettungstunnel','train','armor runner / vendor','T|Mein Dosenöffner liegt in der Kiste. Er ist geladen.')],
-        room('Reaktorring','reactor','guard bun / vendor fly','D|Löscht den Brand, sonst stürzt die Decke ein!'),
-        [room('Trümmerfeld','debris','leap butcher / guard bun','T|Das hier war mal mein Lieblingskeller.'),
+        room('Reaktorring','reactor','guard bun / vendor shard','D|Löscht den Brand, sonst stürzt die Decke ein!'),
+        [room('Trümmerfeld','debris','leap butcher / guard grinder','T|Das hier war mal mein Lieblingskeller.'),
          room('Ursprungsarchiv','vault','guard armor / fly','M|Das Etikett. Es ist gar keine Thunfischdose!')],
         room('Brutkammer','heart','','D|Das ist die Mutterkultur. Sie hat die ganze Fabrik nachgebaut!'),
-        room('Dach · Landeplatz','roof','moth mimic / runner moth','A|Das Werk stürzt ein! Zum Hubschrauber, sofort!')
+        room('Dach · Landeplatz','roof','moth mimic / runner guard','A|Das Werk stürzt ein! Zum Hubschrauber, sofort!')
       ],
-      boss:boss('Der Urburger','Ω–00','VI','burger',[
-        'Das grosse Fressen|brood|head|Brut stoppen · Auge treffen|33|6.8',
-        'Doppelter Boden|claw|left|Greifklaue absprengen|25|4.2',
-        'Die letzte Dose|meltdown|core|Beim Aufbeissen feuern|49|5.6'
+      boss:boss('Die Mutterkultur','Ω–00','VI','colony',[
+        'Brutnest|brood|head|Brut stoppen · Auge treffen|33|6.8',
+        'Sehnenriss|claw|left|Greifklaue absprengen|25|4.2',
+        'Kernbruch|meltdown|core|Offenen Schlund treffen|49|5.6'
       ],'T|Lasst keinen einzigen Krümel übrig!','D|Die Mutterkultur ist zerfallen. Raus da!')
     }
   ];

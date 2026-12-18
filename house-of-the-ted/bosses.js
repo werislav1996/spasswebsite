@@ -10,7 +10,18 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
     a.bars=b.phases.map(p=>Math.round(p.hp*scale));
     a.max=a.hp=a.bars.reduce((x,y)=>x+y,0);
     a.phase=0;a.strikes=0;a.root.position.set(0,0,-4.54);
-    a.devices=[];a.low=0;a.locked=false;pose(a,g.time);
+    a.intro=1;a.devices=[];a.low=0;a.locked=false;pose(a,g.time);
+  }
+  function reveal(a,f){
+    const t=smooth(clamp(f));a.intro=1-t;
+    const [x,y,z,yaw]=({cook:[-2.03,0,-2.14,-.88],mill:[0,-1.27,-.91,0],ice:[0,-.32,-1.1,.29],
+      rat:[1.2,-2.35,-1.47,-.43],mech:[2.41,0,-1.28,1.56],colony:[0,-2.21,-.44,0]})[a.id];
+    a.root.position.set(x*(1-t),y*(1-t)+(a.id==='mill'?.115:0),-4.54+z*(1-t));
+    a.root.rotation.y=yaw*(1-t);a.shell&&(a.locked=f<.86);
+    if(a.id==='rat'){fx().wake=1-t;fx().wakeX=a.root.position.x;}
+    if(f>.38&&!a.revealed){a.revealed=true;audio.sting(g.c-2);cast.impact(a.root.position.clone().add(new g.world.V(0,1,.33)),
+      ['metal','metal','ice','glass','metal','flesh'][g.c],2);}
+    pose(a,g.time,Math.sin(Math.PI*t)*.85);
   }
   function panel(a,id,side){
     const d=item(id,side*2.19,1.24,-1.58,id==='heater'?'Heizen':'Strom');
@@ -18,7 +29,7 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
   }
   function setPhase(a){
     a.low=a.bars.slice(a.phase+1).reduce((x,y)=>x+y,0);
-    a.phaseTime=0;a.devices=[];a.armor=0;
+    a.intro=0;a.phaseTime=0;a.devices=[];a.armor=0;
     for(const o of actors.slice())if(o!==a)remove(o);
     const phase=a.boss.phases[a.phase];
     if(a.id==='mill'){
@@ -27,14 +38,14 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
       fx().motor=1;
     }
     if(a.id==='cook')a.armor=[3,2,0][a.phase];
-    if(a.id==='burger')fx().fall=a.phase*.36;
+    if(a.id==='colony')fx().fall=a.phase*.36;
     a.duration=phase.seconds*g.difficulty.time;
     bossCycle(a);
   }
   function bossCycle(a){
     a.move=a.boss.phases[a.phase].move;a.age=0;a.target=a.strikes++%g.players.length;
     a.warn=false;a.interrupted=false;a.sent=new Set();a.submerged=false;
-    a.wind=0;a.charge=0;a.side=a.strikes%2?1:-1;
+    a.wind=0;a.charge=0;a.drawBack=a.follow=0;a.side=a.strikes%2?1:-1;
     if(a.id==='ice'){
       fx().heat=0;
       if(!a.devices.length){
@@ -55,7 +66,7 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
     if(a.id==='ice')fx().heat=a.devices.length?.48:1;
     if(a.id==='mill')fx().motor=a.devices.length?.44:0;
     if(!a.devices.length){
-      a.locked=false;audio.clip('relay');notify(a.id==='mill'?'Band blockiert!':'Eis schmilzt!',.86);
+      a.locked=false;if(a.shell)cast.impact(a.root.position.clone().add(new g.world.V(0,1.84,.77)),'ice',3);audio.clip('relay');notify(a.id==='mill'?'Band blockiert!':'Eis schmilzt!',.86);
       // Even a last-second activation leaves time for a reload and a shot.
       if(a.id==='ice')a.age=Math.min(a.age,a.duration-3.15);
       pose(a,g.time,a.wind);
@@ -64,7 +75,15 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
   function bossAI(a,dt){
     a.age+=dt;a.phaseTime+=dt;
     const u=clamp(a.age/a.duration),p=a.phase,m=a.move,s=a.side;
+    a.drawBack=a.follow=0;
+    // The very same cue that releases the projectile drives the anticipation
+    // and follow-through. Keep these intervals in seconds on all difficulties.
     const at=(time,fn)=>{
+      const delta=(u-time)*a.duration;
+      if(!a.interrupted){
+        if(delta<0)a.drawBack=Math.max(a.drawBack,smooth(clamp(1+delta/.68)));
+        else a.follow=Math.max(a.follow,1-smooth(clamp(delta/.48)));
+      }
       if(u<time||a.sent.has(time))return;
       a.sent.add(time);fn();
     };
@@ -82,8 +101,8 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
         if(p>0)at(.64,()=>volley(p===1?'knife':'pan',[-s*.85]));
         break;
       case 'mill':
-        x=Math.sin(a.phaseTime*1.18)*(a.locked?.97:.36);
-        z+=fx().motor*2.7*Math.sin(pi*u);
+        y=.115;x=Math.sin(a.phaseTime*1.18)*(a.locked?.31:.14);
+        z+=fx().motor*1.19*Math.sin(pi*u);
         at(.35,()=>volley('blade',a.locked?[-1.46,1.46]:[s*1.2]));
         if(m==='jam')at(.76,()=>volley('blade',[-s*1.38]));
         break;
@@ -103,15 +122,15 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
         break;
       }
       case 'mech':
-        x=.92*Math.cos(a.phaseTime*1.19);y=.16+.13*Math.sin(a.phaseTime*2.31);
+        x=1.53*Math.tanh(1.71*Math.cos(a.phaseTime*1.49));
         z+=.54*Math.sin(a.phaseTime*1.7);
         at(.52,()=>{if(!a.interrupted)volley('blade',p===0?[0]:[-1.4,1.4]);});
         break;
-      case 'burger':
-        x=p===1?1.02*Math.sin(a.phaseTime*1.66):.44*Math.sin(a.phaseTime*1.7);
-        if(m==='brood')at(.18,()=>escort('bun'));
+      case 'colony':
+        x=.18*Math.sin(a.phaseTime*1.66);
+        if(m==='brood')at(.18,()=>escort('mimic'));
         if(m==='claw'){
-          z+=1.37*Math.sin(pi*u);
+          z+=.36*Math.sin(pi*u);
           at(.28,()=>volley('blade',[s*1.72]));at(.67,()=>volley('blade',[-s*1.72]));
         }
         if(m==='meltdown'){
@@ -122,10 +141,13 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
         }
         break;
     }
-    if(!a.warn&&u>({cook:.08,mill:.21,ice:.32,rat:.18,mech:.07,burger:.1}[a.id])){
+    if(!a.warn&&u>({cook:.08,mill:.21,ice:.32,rat:.18,mech:.07,colony:.1}[a.id])){
       a.warn=true;audio.tone(247,.42,.097,'sawtooth',1.8);
     }
+    const dist=Math.hypot(x-a.root.position.x,z-a.root.position.z);
+    a.distance=(a.distance||0)+Math.min(.32,dist);a.speed=dist/Math.max(.01,dt);
     a.root.position.set(x,y,z);a.root.rotation.y=-x*.13;
+    if(a.id==='rat'&&u>.5&&!a.submerged)fx().breach=true;
     pose(a,g.time,a.wind);
     if(u>=1)bossCycle(a);
   }
@@ -147,9 +169,9 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
         a.interrupted=true;notify('Salve gestoppt!',.8);audio.clip('crack');
       }
     }
-    a.hp=Math.max(a.low,a.hp-damage*(weak?1.62:a.id==='burger'?.24:.38));
+    a.hp=Math.max(a.low,a.hp-damage*(weak?1.62:a.id==='colony'?.24:.38));
     if(a.hp<=0){
-      if(a.id==='burger')fx().fall=1;
+      if(a.id==='colony')fx().fall=1;
       fx().wake=0;eliminate(a,p,point);
     }else if(a.hp<=a.low){
       a.phase++;setPhase(a);audio.sting(g.c+a.phase);
@@ -157,5 +179,5 @@ House.battles=function(g,cast,audio,{item,spawn,projectile,eliminate,notify}){
     }
     return true;
   }
-  return {create,setPhase,bossAI,hitBoss,device};
+  return {create,reveal,setPhase,bossAI,hitBoss,device};
 };

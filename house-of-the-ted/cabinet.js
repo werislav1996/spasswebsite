@@ -6,7 +6,7 @@
    try{return JSON.parse(localStorage.getItem('house.ted.'+name))??fallback;}catch{return fallback;}
  }
  function save(name,data){try{localStorage.setItem('house.ted.'+name,JSON.stringify(data));return true;}catch{return false;}}
- const options={level:1,sound:true,voice:true,retro:false,weapon:false,campaign:false,edge:false,calm,...read('options',{})};
+ const options={level:1,sound:true,voice:true,retro:false,weapon:true,campaign:false,edge:false,calm,...read('options',{})};
  if(!House.difficulties[options.level])options.level=1;
  const board=read('scores',[]),unlocked=new Set(read('archive',[])),portraits=new Map();
  let rushScores=false;
@@ -23,8 +23,8 @@
  function photo(id,boss){
    const key=boss?.number||id;
    if(!portraits.has(key)){
-     const a=cast.make(id,'enemy',boss);a.phase=0;
-     cast.pose(a,.34);portraits.set(key,world.portrait(a.root));cast.remove(a);
+     const a=cast.make(id,'enemy',boss);a.phase=0;a.age=.61;a.distance=.17;a.portrait=true;
+     cast.pose(a,.34,.24);portraits.set(key,world.portrait(a.root));cast.remove(a);
    }
    return portraits.get(key);
  }
@@ -45,9 +45,15 @@
      const metrics=b.measureText(s);b.translate(x,y);
      b.scale(w/(metrics.actualBoundingBoxRight+metrics.actualBoundingBoxLeft),h/metrics.actualBoundingBoxAscent);
      const dx=metrics.actualBoundingBoxLeft;
-     b.fillStyle=base;b.fillText(s,dx+5,8);
+     b.lineJoin='bevel';b.lineWidth=29;b.strokeStyle='#09090a';b.strokeText(s,dx+10,9);
+     b.fillStyle=base;
+     for(let off=14;off>0;off-=2)b.fillText(s,dx+off,off);
+     b.lineWidth=5;b.strokeStyle=s==='TED'?'#ffb388':'#fffceb';b.strokeText(s,dx,-2);
      const grad=b.createLinearGradient(0,-metrics.actualBoundingBoxAscent,0,0);
-     grad.addColorStop(0,tint);grad.addColorStop(.72,s==='TED'?'#e52319':'#eee4cd');grad.addColorStop(1,s==='TED'?'#a40e0b':'#c1b6a6');
+     grad.addColorStop(0,s==='TED'?'#ff9e65':'#fffbce');
+     grad.addColorStop(.16,tint);grad.addColorStop(.47,s==='TED'?'#ce160f':'#b7b6af');
+     grad.addColorStop(.51,s==='TED'?'#fc3525':'#fff7e4');grad.addColorStop(.81,s==='TED'?'#b10000':'#d0c4b2');
+     grad.addColorStop(1,s==='TED'?'#72080a':'#887d79');
      b.fillStyle=grad;b.fillText(s,dx,0);b.restore();
    }
    word('HOUSE',32,337,1110,315,'#fff9e9','#574946');
@@ -89,7 +95,7 @@
  function box(id,title,html,back=true){
    panel=id;g.idles=0;sheet.dataset.panel=id;
    $('overlay').hidden=!id;
-   sheet.innerHTML=id?'<div class="label">House of the Ted</div><h2>'+title+'</h2>'+html+
+   sheet.innerHTML=id?'<div class="label">House of the Ted　//　'+({select:'STAGE SELECT',options:'SETTING',pause:'PAUSE',scores:'RANKING',report:'RESULT',continue:'CONTINUE',archive:'ARCHIVE',entry:'SPECIMEN',rush:'BOSS RUSH'}[id]||'ARCADE')+'</div><h2>'+title+'</h2>'+html+
      (back?btn('back','‹ Zurück','back'):''):'';
    sheet.scrollTop=0;syncCursor();
  }
@@ -106,10 +112,11 @@
      '<p>Grüne Markierungen schützen. Gelbe Ziele für Waffen, Schlösser und Abzweige treffen. Bei Bossen zuerst orange Steuerungen und Heizelemente treffen. Rote Ziele sind Schwachstellen. Holzkisten verbergen Goldkonserven.</p>');
  }
  function best(){
-   const s=scores();$('high').textContent=(options.campaign?'Kampagne':'Hi-Score')+'　'+String(s[0]?.score||0).padStart(7,'0');
+   const s=scores();$('high').textContent='HI-SCORE　'+String(s[0]?.score||0).padStart(7,'0');
+   $('coin').textContent=options.campaign?'FREE PLAY':'CREDIT　09';
  }
  function highScores(note=''){
-   box('scores','High Scores','<small>'+(options.campaign?'Kampagne':'Arcade')+' · '+House.difficulties[options.level].name+'</small>'+btn('board',rushScores?'Boss-Rush　/　Zur Story wechseln':'Story　/　Zum Boss-Rush wechseln')+
+   box('scores','High Scores','<small>'+(options.campaign?'Kampagne':'Arcade')+' · Stufe '+House.difficulties[options.level].name+'</small>'+btn('board',rushScores?'Boss-Rush　/　Zur Story wechseln':'Story　/　Zum Boss-Rush wechseln')+
      (scores().slice(0,10).map((r,i)=>row((i+1)+'.　'+esc(r.name)+'　·　'+esc(r.grade),Number(r.score))).join('')||
      '<p>Noch keine Einträge. Der erste Einsatz gehört dir.</p>')+note);
  }
@@ -132,9 +139,9 @@
    if(!unlocked.has(boss?.number||s?.id))return;
    const zones={head:'Kopf',jaw:'Maul',core:'Kern',back:'Rücken'};
    const attacks={claw:'Klauenhieb',knife:'Messerwurf',dash:'Zickzacksprint',crawl:'Kriechangriff',shield:'Schildstoss',
-     chop:'Beilhieb',jump:'Sprungbiss',wall:'Wandlauf',swim:'Tauchangriff',dive:'Sturzflug',bounce:'Hüpfbiss',
-     vend:'Säurekapsel',spin:'Rotormesser',pulse:'Impulsschuss',coin:'Münzwurf',scuttle:'Scherengriff',
-     roll:'Walzenangriff',swing:'Kettenhieb',shards:'Eissalve',slide:'Rutschangriff',coil:'Schlangenbiss',
+     chop:'Beilhieb',jump:'Sprungbiss',wall:'Deckensturz',swim:'Tauchangriff',dive:'Sturzflug',maul:'Kieferstoss',
+     acid:'Säurestrahl',spin:'Rotormesser',pulse:'Impulsschuss',jerk:'Reissgriff',scuttle:'Scherengriff',
+     roll:'Trennscheibe',swing:'Kettenhieb',shards:'Knochensalve',stiff:'Frostgriff',coil:'Schlangenbiss',
      spit:'Doppelschuss',orbit:'Sägeblatt',spray:'Säurenebel',spring:'Sprungfalle',flutter:'Flügelstoss'};
    box('entry',boss?.name||s.name,'<div id="photo"></div>'+(boss?boss.phases.map(p=>row(p.label,p.hint)).join(''):
      row('Angriff',attacks[s.attack])+row('Schwachstelle',zones[s.weak])+row('Widerstand',s.hp))+
@@ -153,12 +160,12 @@
      g.files.map(c=>'<p>0'+(c+1)+'　'+House.chapters[c].file+'</p>').join(''),false);
  }
  function countdown(){
-   box('continue','Weiterspielen?', '<div class="signal">Signal verloren</div><b id="counter" class="count">10</b>'+
+   box('continue','Continue?', '<div class="signal">Weiterspielen?</div><b id="counter" class="count">10</b>'+
      '<p>'+(g.campaign?'Kampagne · unbegrenzte Wiederholungen':g.credits+' virtuelle Continues übrig')+'</p>'+
      btn('continue','Fortsetzen','primary')+btn('repeat','Abschnitt wiederholen')+btn('home','Hauptmenü'),false);
  }
  function report(){
-   const r=g.report();box('report',g.ended?'Einsatz beendet':'Game Over',
+   const r=g.report();box('report',g.ended?'Mission Clear':'Game Over',
      '<small>Einsatzbericht　/　Rang '+r.grade+'</small>'+
      g.players.map(p=>row(p.name,p.score+' P')).join('')+
      row('Trefferquote',r.accuracy+' %')+(g.rush?row('Besiegte Bosse',g.grades.length+' / 6'):
@@ -234,9 +241,13 @@
    options[key]=key==='level'?Number(e.target.value):e.target.checked;save('options',options);audio.mix();if(!options.voice)audio.hush();
    resize();best();
  });
+ document.addEventListener('pointerover',e=>{
+   const link=e.target.closest('nav button,nav a,#sheet button');
+   if(link&&!link.disabled&&link!==e.relatedTarget?.closest?.('nav button,nav a,#sheet button'))audio.tone(784,.083,.035,'square',1.26);
+ });
  document.addEventListener('click',e=>{
    const button=e.target.closest('[data-do]');
-   if(button)action(button.dataset.do);
+   if(button){action(button.dataset.do);audio.tone(526,.123,.041,'triangle',1.99);}
  });
  function pointer(e){
    g.idles=0;mouseX=e.clientX/innerWidth;mouseY=e.clientY/innerHeight;
@@ -314,6 +325,6 @@
  }
  $('prompt').textContent=coarse?'Zum Starten tippen':'Zum Starten schiessen';
  window.addEventListener('resize',resize);resize();best();sync();
- if(new URLSearchParams(location.search).has('test'))window.cabinet={g,frame,display,world,audio,action};
+ if(new URLSearchParams(location.search).has('test'))window.cabinet={g,cast,photo,frame,display,world,audio,action};
  requestAnimationFrame(draw);
 })();

@@ -1,4 +1,5 @@
 """Native Chrome, real Three renderer and real hit detection. No external server required."""
+from base64 import b64decode
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -147,6 +148,142 @@ fresh();
 """
 
 
+def remaster(page, shot):
+    """Exercise live puppet transforms, contact, vulnerability and attack timelines."""
+    page.evaluate("""()=>{
+      window.one=(id,c=0,n=0,branch=false)=>{
+        g.inspectRoom(c,n,branch);
+        g.queue=[[id]];
+        while(!g.approach)frame(.025,false);
+        return g.actors.find(a=>a.id===id&&a.role==='enemy');
+      };
+      window.atZone=(a,zone)=>{
+        for(const m of a.zones.filter(o=>o.userData.zone===zone)){
+          if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
+          const q=m.localToWorld(m.geometry.boundingBox.getCenter(new THREE.Vector3()));
+          const v=world.curve(q.project(world.camera),true),x=.5+.5*v.x,y=.5-.5*v.y;
+          if(x<0||x>1||y<0||y>1)continue;
+          const obj=g.intersect(x,y)?.object.userData;
+          if(obj?.actor===a&&obj.zone===zone)return {x,y};
+        }
+      };
+    }""")
+    stats = page.evaluate("""()=>{
+      const verify=(ok,msg)=>{if(!ok)throw Error(msg)};
+      const routes=House.chapters.flatMap(c=>c.route.flat());
+      const waves=routes.filter(r=>r.wave).flatMap(r=>r.wave.split(' / '));
+      const roster=waves.flatMap(w=>w.split(' ')),humans=new Set(),profiles=new Set(),locations=new Set();
+      let samples=0,contacts=0;
+      for(const r of routes){
+        verify(!locations.has(r.kit),'duplicate location');locations.add(r.kit);
+        for(const id of r.wave.split(/[ /]+/).filter(Boolean)){
+          const e=House.origin(id,r,1,1,false);
+          verify(e.kind&&[e.x,e.y,e.z].every(Number.isFinite),'invalid entry '+r.kit);
+          if(id==='spider')verify(e.kind==='vent'&&e.y>4,r.kit+' ceiling');
+          if(id==='crawl')verify(e.kind==='cover',r.kit+' machine');
+          if(id==='snow')verify(e.kind==='ice',r.kit+' frost');
+          if(id==='hook')verify(e.kind==='chain',r.kit+' suspension');
+        }
+      }
+      const entries=new Set(),animations=new Set(),weak=new Set();
+      for(const s of House.species){
+        const id=s.id,where=House.chapters.findIndex(c=>c.route.flat().some(r=>r.wave.split(' ').includes(id)));
+        const cfg=House.chapters[where],n=cfg.route.findIndex(r=>[r].flat().some(x=>x.wave.split(' ').includes(id)));
+        const branch=Array.isArray(cfg.route[n])&&cfg.route[n][1].wave.split(' ').includes(id);
+        const a=one(id,where,n,branch);
+        entries.add(a.entry);profiles.add(JSON.stringify(House.profiles[id]));
+        verify(a.entryLocked&&!aimAt(a),'premature shot '+id);
+        verify(a.zones.some(o=>o.userData.zone===s.weak),'missing target '+id);
+        verify(a.zones.some(o=>o.geometry.attributes.uv&&o.material.map),'no material '+id);
+        if(a.human){
+          humans.add(id);
+          verify(a.legs.length===2&&a.legs.every(l=>l.knee&&l.foot)&&a.arms.every(l=>l.elbow&&l.wrist),id+' skeleton');
+          for(const z of ['head','body','shoulder','leg','arm'])verify(a.zones.some(m=>m.userData.zone===z),id+' '+z);
+        }
+        const motion=new Set();
+        for(let j=0;j<140&&a.age<a.duration&&!a.retreat;j++){
+          frame(.05,false);samples++;animations.add(a.state);motion.add(a.state);
+          verify(a.zones.every(m=>m.matrixWorld.elements.every(Number.isFinite)),'bad rig '+id);
+          if(!a.air&&!a.airborne&&a.age>1.31){
+            const y=cast.floor(a);
+            verify(Math.abs(y-a.root.position.y)<.035,'ground '+id+' '+y);
+            if(id==='bun')verify(Math.abs(a.root.position.y)<1e-6,'hopping');
+            contacts++;
+          }
+          if(j%5===0&&a.age>1.28&&!weak.has(id)&&atZone(a,s.weak))weak.add(id);
+        }
+        verify(motion.has('windup')&&motion.has('attack')&&a.retreat>0,'attack sequence '+id+' '+[...motion]);
+      }
+      const ratio=roster.filter(id=>humans.has(id)).length/roster.length;
+      verify(ratio>=.58&&ratio<=.62,'humanoid ratio '+ratio);
+      verify(profiles.size===26&&locations.size===49&&contacts>500,'coverage');
+      verify(weak.size===26,'not targetable '+House.species.filter(s=>!weak.has(s.id)).map(s=>s.id));
+      return {roster:roster.length,humans:roster.filter(id=>humans.has(id)).length,
+        samples,contacts,targets:weak.size,states:[...animations],entries:[...entries]};
+    }""")
+    print("Rig checks", stats, flush=True)
+    page.evaluate("""()=>{
+      const test=(ok,msg)=>{if(!ok)throw Error(msg)};
+      for(const zone of ['head','shoulder','leg','body']){
+        const a=one('shift');step(2.42,false);
+        const target=atZone(a,zone);test(target,'no shot '+zone);
+        const p=g.players[0];Object.assign(p,target);
+        const before=a.age,pitch=a.head.rotation.x,twist=a.chest.rotation.y;
+        g.fire(p);step(.075,false);
+        test(a.struck===zone&&p.hits===1,'wrong hit '+zone);
+        if(zone==='head'){
+          test(a.dead&&a.state==='collapse'&&a.head.rotation.x<pitch-.2,'head recoil');
+          step(.62,false);test(a.state==='dead'&&Math.abs(cast.floor(a,true))<.025,'death contact');
+          step(.32,false);test(!g.actors.includes(a),'remove fallen actor');
+        }else if(zone==='leg')test(a.state==='stagger'&&a.age===before,'interrupted gait');
+        else if(zone==='body')test(a.body.position.z<-.025,'pushback');
+        else test(Math.abs(a.chest.rotation.y-twist)>.19,'shoulder turn');
+      }
+      const a=one('guard',4);step(2.11,false);
+      const p=g.players[0];p.gun=1;p.ammo=16;g.fire(p);
+      test(p.hands[1]>0&&!p.hands[0],'left pistol');step(.14,false);g.fire(p);
+      test(p.hands.every(h=>h>0),'independent slides');
+      step(.4,false);p.gun=3;g.fire(p);test(p.casings.length===1,'ejection');
+      step(.56,false);test(!p.casings.length,'spent case lifetime');
+      const b=one('shift');step(3.16,false);g.swivel=4;step(1.91,false);
+      test(g.players[0].lives===5&&b.exposure===0,'swivel safety');
+      action('home');
+    }""")
+    if not OUT:
+        return
+    # Archive portraits and motion strips come from the same meshes as ray picking.
+    names = page.evaluate("""()=>[...House.species.map(s=>s.id),...House.chapters.map(c=>c.boss.model)]""")
+    for i, name in enumerate(names):
+        jpeg = page.evaluate("""i=>{
+          const b=House.chapters[i-26]?.boss;
+          return photo(b?.model||House.species[i].id,b).toDataURL('image/jpeg',.94).split(',')[1];
+        }""", i)
+        (Path(OUT) / f"model-{i+1:02}-{name}.jpg").write_bytes(b64decode(jpeg))
+    for chapter in range(6):
+        rooms = page.evaluate("""c=>House.chapters[c].route.flatMap((r,n)=>[r].flat().map((v,i)=>[n,!!i,v.kit]))""", chapter)
+        for n, branch, name in rooms:
+            page.evaluate("""([c,n,branch])=>{
+              g.inspectRoom(c,n,branch);step(g.rail.duration+.08,false);
+              if(g.mode==='dossier'){g.skip();step(c===3?3.62:.87);}
+              else step(1.12);
+            }""", [chapter, n, branch])
+            shot(f"room-{chapter+1}-{name}")
+    for name in ["shift", "runner", "crawl", "butcher", "spider", "bun", "moth", "eel", "hook", "mimic"]:
+        page.evaluate("""id=>{window.subject=one(id,id==='moth'?5:id==='hook'?1:id==='eel'?3:0);
+          g.options.weapon=false;}""", name)
+        for j, fraction in enumerate([.08,.24,.44,.64,.84,.967]):
+            page.evaluate("f=>step(Math.max(0,subject.duration*f-subject.age))", fraction)
+            shot(f"motion-{name}-{j+1}")
+    page.evaluate("g.options.weapon=true;one('shift');step(1.76)")
+    for i in range(7):
+        page.evaluate("""i=>{const p=g.players[0];p.gun=i;p.ammo=House.guns[i].cap;p.delay=0;
+          p.x=.51;p.y=.23;g.fire(p);step(.041)}""", i)
+        shot(f"weapon-{i+1}")
+        page.evaluate("step(.14)")
+        shot(f"mechanism-{i+1}")
+    page.evaluate("action('home')")
+
+
 def run(browser, base):
     errors = []
 
@@ -173,6 +310,9 @@ def run(browser, base):
     page = open_page()
     assert 'SCHIESSEN' in page.inner_text('#prompt').upper()
     shot('menu')
+    remaster(page, shot)
+    page.close()
+    page = open_page()
     page.evaluate('step(30)')
     assert page.evaluate("g.mode==='attract'")
     page.evaluate('step(32)')
@@ -276,7 +416,7 @@ def run(browser, base):
     assert page.locator('.specimens button:enabled').count() == 32
     page.click('[data-do=entry31]')
     assert page.locator('#photo canvas').count() == 1
-    shot('archive-burger')
+    shot('archive-colony')
     page.reload()
     page.click('nav [data-do=archive]')
     assert page.locator('.specimens button:enabled').count() == 32
@@ -382,6 +522,7 @@ def run(browser, base):
     # Touch and rotation on the actual offline entry point, unlimited campaign and CRT toggle.
     page = open_page(mobile=True, local=True)
     assert "TIPPEN" in page.inner_text("#prompt").upper()
+    shot('touch-menu')
     page.tap('[data-do=options]')
     page.check('[data-key=retro]')
     page.check('[data-key=campaign]')
