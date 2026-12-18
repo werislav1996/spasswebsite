@@ -10,7 +10,7 @@ Tippe auf den schlafenden Ted und wähle **Ted besuchen**. Streichle mit dem Fin
 
 Streiche langsam von einer Wange zum Kinn. Ted neigt den Kopf zur Hand und kann dabei liegen bleiben. Beim Putzen leckt er erst die Pfote und streicht damit vom Ohr über die Wange. Ziehe die Feder in einem kleinen Bogen an ihm vorbei und beobachte, wann er das Gewicht verlagert und zuschlägt.
 
-Rufe Ted von der Seite oder tippe schräg hinter ihn. Er setzt die Pfoten beim Wenden nacheinander um. Beim Gehen schwingt der Schwanz mit der Hüfte, beim Lauern zuckt vor allem die Spitze. Im Sitzen legt Ted ihn neben die Hinterpfoten. Wird der Schwanz berührt, zieht Ted die Spitze weg.
+Rufe Ted von der Seite oder tippe schräg hinter ihn. Er setzt die Pfoten beim Wenden nacheinander um. Beim Gehen hebt Ted den Schwanz in einem Bogen. Die Spitze schwingt nach, wenn er um die Ecke biegt. Beim Anschleichen oder Sprinten senkt er den Schwanz und biegt das Ende leicht nach oben. Im Sitzen legt Ted ihn neben die Hinterpfoten. Wird der Schwanz berührt, zieht Ted die Spitze weg.
 
 Ziehe neben Ted, um die Kamera zu drehen. Zwei Finger verschieben und zoomen. Am Computer funktionieren die rechte Maustaste zum Verschieben, das Rad zum Zoomen und die Pfeiltasten zum Drehen. Zweimal auf Ted tippen holt ihn näher. Tippe auf Boden und Möbel oder wähle **Räume**. Unter **Wohnung** kannst du auch nur nachsehen, während Ted im anderen Zimmer weiterschläft.
 

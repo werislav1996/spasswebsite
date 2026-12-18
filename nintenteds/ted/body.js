@@ -1,3 +1,4 @@
+import {coatSurface} from './coat-join.js';
 import {tailMotion} from './tail.js';
 import {V,grid,mesh,hairs,PI,sin,cos,mix,clamp} from './fur.js';
 const T=THREE;
@@ -6,8 +7,8 @@ const profile=[[0,.34,-.432,0,0],[0,.349,-.366,.14,.147],[0,.36,-.254,.184,.176]
 // Y, Z, pitch and breadth measured along the seated silhouette. The thorax
 // turns up between the forelegs, while the pelvis lowers and broadens.
 const seated=[
-  [.143,-.309,.04,1.08],[.147,-.243,.1,1.21],[.17,-.151,.21,1.28],
-  [.228,-.079,.55,1.115],[.32,-.003,.806,1.025],[.401,.049,.91,1.075],
+  [.143,-.309,.04,1.08],[.147,-.243,.1,1.21],[.17,-.151,.264,1.28],
+  [.245,-.076,.525,1.115],[.32,-.003,.747,1.025],[.401,.049,.91,1.075],
   [.473,.081,.91,1.07],[.531,.111,.78,1.055],[.57,.139,.71,1]
 ];
 // A smooth axial loft with two-bone skinning at each ring.
@@ -16,7 +17,8 @@ export function spine(parent,fur){
     const b=new T.Bone();b.userData.radius=p[3]; b.name='Wirbel '+i;b.position.set(...p.slice(0,3));return b;
   });
   const path=new T.CatmullRomCurve3(profile.map(p=>V(p[1],p[2],p[3]))), idx=[],weights=[];
-  const geo=grid(72,96,(u,v)=>{
+  const cols=72,rows=96;
+  const geo=grid(cols,rows,(u,v)=>{
     const {x:y,y:z,z:r}=path.getPoint(v),w=v*(bones.length-1),a=Math.min(Math.floor(w),bones.length-2),b=w-a;
     idx.push(a,a+1,0,0);weights.push(1-b,b,0,0);
     const angle=PI*2*u,h=r*mix(1.04,1.11,sin(v*PI));
@@ -86,7 +88,7 @@ export function spine(parent,fur){
       bone.scale.x*=.94;bone.scale.y*=.92;
     }
   }
-  return {body,bones,fuzz,support,neck,pose({lie,sit,breath,step,walk,lower,arch,rear,wag,stretch,run=0,rest={bend:0,twist:0,length:0,back:0,side:0}}){
+  return {body,bones,fuzz,support,neck,coat:coatSurface(body,bones,cols,rows),pose({lie,sit,breath,step,walk,lower,arch,rear,wag,stretch,run=0,rest={bend:0,twist:0,length:0,back:0,side:0}}){
     for(let i=0;i<bones.length;i++){
       const bone=bones[i],p=profile[i],u=i/(bones.length-1),f=u*u;
       const [sy,sz,angle,breadth]=seated[i];
@@ -107,7 +109,7 @@ export function spine(parent,fur){
         .13*walk*cos(step-u*3.1)*waist+rest.bend*3.16*(2*u-1),
         rest.twist*(.96-1.93*u)+.096*walk*swing*(haunch+shoulder),'YXZ');
       bone.scale.set(1+breath*.024*ribs+lie*.067-.044*rest.back+sit*(breadth-1)+.025*haunch,
-        1+breath*.031*ribs-lie*.085-.067*haunch*sit-.042*rest.side,1);
+        1+breath*.031*ribs-lie*.085-.089*haunch*sit-.042*rest.side,1);
     }
   }};
 }

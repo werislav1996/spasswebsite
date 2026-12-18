@@ -27,7 +27,7 @@ function surface(ted){
   const body=ted.body.body,vertices=[],tri=new THREE.Triangle(),delta=V(),normal=V();
   for(let y=0;y<=96;y+=3)for(let x=0;x<=72;x+=3)
     vertices.push(body.getVertexPosition(y*73+x,V()));
-  return point=>{
+  return (point,outward)=>{
     let dist=Infinity,sign=0;
     function face(a,b,c){
       tri.a=vertices[a];tri.b=vertices[b];tri.c=vertices[c];
@@ -39,6 +39,7 @@ function surface(ted){
       if(delta.lengthSq()<dist){
         dist=delta.lengthSq();
         sign=Math.sign(delta.dot(tri.getNormal(normal)));
+        outward?.copy(normal);
       }
     }
     for(let i=0;i<vertices.length-25;i++){
@@ -109,6 +110,71 @@ test('Kopf und Schwanz bleiben auch zwischen den Grundhaltungen ausserhalb des R
       for(const leg of ted.legs.slice(2)){
         assert.ok(tip.distanceTo(leg.paw.position)>.072,action+' · Schwanzspitze an der Pfote');
       }
+    }
+  }
+});
+
+test('An Schulter und Keule geht die Lichtkante in das bewegte Rumpffell über',()=>{
+  const ted=model(),p=V(),outward=V(),n=V();
+  for(const action of ['walk','run','sideSleep','rise','wash']){
+    const hits=[0,0],smooth=[0,0];
+    for(const ticks of [25,13,19]){
+      advance(ted,action,ticks);
+      const distance=surface(ted);
+      for(const leg of ted.legs){
+        const {position,normal}=leg.skin.geometry.attributes;
+        const b=leg.front?0:1;
+        for(let i=0;i<36;i+=4){
+          assert.ok(distance(p.fromBufferAttribute(position,i))<-.02,action+' · sichtbarer Beinansatz');
+          for(let j=2;j<=19;j+=2){
+            const k=j*37+i;
+            if(Math.abs(distance(p.fromBufferAttribute(position,k),outward))>.005)continue;
+            hits[b]++;
+            if(n.fromBufferAttribute(normal,k).dot(outward)>.707)smooth[b]++;
+          }
+        }
+      }
+    }
+    for(const b of [0,1]){
+      assert.ok(hits[b]>=8,action+' · zu wenig Kontaktpunkte');
+      assert.ok(smooth[b]>.7*hits[b],action+' · harte Fellkante '+smooth[b]+'/'+hits[b]);
+    }
+  }
+});
+
+test('Beim Abrollen der Pfote bleibt die Keule am Becken ausgerichtet',()=>{
+  const ted=model(),rotation=new THREE.Quaternion(),previous=new Map();
+  for(const action of ['walk','run']){
+    for(let i=0;i<90;i++){
+      advance(ted,action,1);
+      for(const leg of ted.legs){
+        const pos=leg.skin.geometry.attributes.position;
+        const at=u=>V().fromBufferAttribute(pos,8*37+u);
+        const centre=at(0).lerp(at(18),.5);
+        const side=at(9).sub(centre).normalize();
+        const axis=V().crossVectors(side,at(0).sub(centre)).normalize();
+        const prev=previous.get(leg);
+        if(prev){
+          // Remove the swing of the entire leg before measuring twist.
+          rotation.setFromUnitVectors(prev.axis,axis);
+          const twist=prev.side.applyQuaternion(rotation).angleTo(side);
+          assert.ok(twist<.15,action+' · Verdrehung in einem Schritt '+twist);
+        }
+        previous.set(leg,{axis,side});
+      }
+    }
+  }
+});
+
+test('Im Sitzen steigt der Rücken ohne Falte von der Hüfte zum Brustkorb',()=>{
+  const ted=model(),body=ted.body.body;
+  for(const ticks of [60,48,52]){
+    advance(ted,'sit',ticks);
+    let prev=body.getVertexPosition(18*73,V());
+    for(let j=19;j<=48;j++){
+      const p=body.getVertexPosition(j*73,V());
+      assert.ok(p.y>prev.y && p.z>=prev.z-.001,'Rückenfalte bei Ring '+j);
+      prev=p;
     }
   }
 });

@@ -1,3 +1,4 @@
+import {coatJoin} from './coat-join.js';
 import {V,grid,mesh,PI,sin,cos,mix,clamp,max,sqrt} from './fur.js';
 
 // The shoulder or hip, leg, paw and pads all share a single sleeve. The
@@ -86,11 +87,12 @@ function limbFur(fur){
   const mat=fur.clone();
   mat.onBeforeCompile=(shader,renderer)=>{
     fur.onBeforeCompile.call(mat,shader,renderer);
-    shader.vertexShader='attribute vec4 soleData;\nvarying vec4 vSole;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvSole=soleData;');
-    shader.fragmentShader='varying vec4 vSole;\n'+shader.fragmentShader
+    shader.vertexShader='attribute vec4 soleData;\nattribute vec3 coatJoin;\nvarying vec3 vJoin;\nvarying vec4 vSole;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvSole=soleData;vJoin=coatJoin;');
+    shader.fragmentShader='varying vec3 vJoin;\nvarying vec4 vSole;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         #include <map_fragment>
+        diffuseColor.rgb=mix(diffuseColor.rgb,texture2D(map,vJoin.xy).rgb,vJoin.z);
         vec3 guardHair=texture2D(map,vSole.xy).rgb;
         vec3 shortCoat=mix(diffuseColor.rgb,guardHair,vSole.z);
         diffuseColor.rgb=mix(mix(shortCoat,vec3(.153,.16,.18),.18*vSole.z),
@@ -162,6 +164,7 @@ export function leg(parent,s,front,fur){
   const p=V(),xAxis=V(),zAxis=V(),tangent=V(),d=V(),v=V(),w=V(),axis=V(),downFoot=V();
   const pos=geo.attributes.position,norm=geo.attributes.normal;
   pos.setUsage(THREE.DynamicDrawUsage);norm.setUsage(THREE.DynamicDrawUsage);
+  const join=coatJoin(geo,front,s,N+1,shaft),lateral=V();
   const joints=[],limbState={s,front,paw,joints,set,skin:limb};
   function set(origin,target,lift,fold,rest={}){
     const top=origin.clone(),foot=target.clone(),back=clamp(rest.back||0),side=clamp(rest.side||0);
@@ -353,6 +356,11 @@ export function leg(parent,s,front,fur){
       // Share the angle of a tight bend between several rings. This keeps
       // the inside of a flexed joint from pinching through the shin.
       tangent.lerp(axis,(.12+.31*repose)*(1-fade)).normalize().lerp(downFoot,fade).normalize();
+      // Release wrist twist along the forearm. The shoulder and upper
+      // thigh stay aligned to the transverse axis of the moving torso.
+      lateral.set(1,0,0).addScaledVector(tangent,-tangent.x);
+      const strength=smooth((.67-q)/.37)*smooth((lateral.lengthSq()-.11)/.45);
+      xAxis.lerp(lateral.normalize(),strength);
       zAxis.crossVectors(tangent,xAxis).normalize();xAxis.crossVectors(zAxis,tangent).normalize();
       const r=radius(profile,q)*(front?1:1-(.27-.18*repose)*fold*gauss((q-.32)/.25))
         *(1+(.066+.03*repose)*gauss((q-.84)/.115));
@@ -371,6 +379,7 @@ export function leg(parent,s,front,fur){
       d.set(a.x,a.y-curl*a.curl,a.z+curl*1.8*a.curl*a.y/.07).applyQuaternion(paw.quaternion).add(foot);
       pos.setXYZ((j+shaft)*(N+1)+i,d.x,d.y,d.z);
     }
+    if(rest.coat)join.shape(rest.coat);
     if(support){
       // Compress the last few millimetres of coat continuously at contact.
       for(let i=0;i<pos.count;i++){
@@ -381,19 +390,7 @@ export function leg(parent,s,front,fur){
       }
     }
     pos.needsUpdate=true;geo.computeVertexNormals();
-    // A seated shoulder joins the underside of the chest much farther
-    // down the sleeve. Carry the rib cage's shade to the elbow there.
-    const seated=front?smooth((top.y-.26)/.09)*clamp(fold)*(1-repose):0;
-    for(let j=0;j<shaft*(.61+.19*seated);j++){
-      const amount=(1-smooth((j/shaft-.29-.18*seated)/(.32+.01*seated)))*(front?.88:.51);
-      for(let i=0;i<=N;i++){
-        const index=j*(N+1)+i;
-        d.fromBufferAttribute(pos,index);
-        d.set(d.x,d.y-top.y+(front?.027*seated:.017),d.z-top.z+(front?.024+.038*seated:.077)).normalize();
-        v.fromBufferAttribute(norm,index).lerp(d,amount).normalize();
-        norm.setXYZ(index,v.x,v.y,v.z);
-      }
-    }
+    if(rest.coat)join.shade();
     for(let j=0;j<rows;j++){
       const first=j*(N+1);
       v.fromBufferAttribute(norm,first).add(w.fromBufferAttribute(norm,first+N)).normalize();

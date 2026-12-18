@@ -230,6 +230,7 @@ export function createTed(){
       foldEar:[-1,1].map(s=>clamp((.12-.19*cos(roll)-s*.165*sin(roll))*4)*clamp(Math.abs(roll))),
       earTurn:accents.ear,noseLick:action==='lick',ears:play+alert-.45*activePet-(zone==='tail'?1:0),meow,lick:clamp(lickPaw+tongue*max(0,sin(t*rate))),sniff:w('sniff','beg'),sleep});
     face.fuzz.visible=quality!=='low';body.fuzz.visible=quality==='high';
+    body.coat.update();
     const pending=portraitFit?[]:null;
     for(const l of legs){
       const {s,front}=l,track=stridePose(l,step,stride,walk,run);
@@ -297,6 +298,7 @@ export function createTed(){
         foot.y+=.06*(s<0?touch.hindL:touch.hindR);
       }
       const repose=restingLeg(l,top,foot,rest);
+      repose.coat=body.coat;
       if(!portrait)repose.spine=body.bones;
       const planted=plant(l,foot,track,root,speed>.026&&walk>.48&&air<.001&&land<.08,turnStep);
       if(planted)onStep();

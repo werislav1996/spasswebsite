@@ -8,13 +8,20 @@ export function tailMotion(){
   const line=Array.from({length:links+1},()=>V());
   const pitch=new Float64Array(links),yaw=new Float64Array(links);
   const base=line[0],flat=V();
-  let first=true,turn=0,attention=0,flick=0,curl=0;
+  let first=true,turn=0,attention=0,flick=0,curl=0,carry=0;
   return function pose({dt,t,bones,roll,rest,sit,lie,sleep,walk,step,run,hunt,excite,
     turnRate,greet,touch,tipTouch,wrap,tailWash,dream,air,land,portraitFit}){
     const sr=sin(roll),cr=cos(roll);
-    base.lerpVectors(bones[1].position,bones[0].position,.43);
-    flat.set(base.x*cr-(base.y-.181)*sr,rest.pivot+base.x*sr+(base.y-.181)*cr,base.z);
     const resting=clamp(sit+lie);
+    base.lerpVectors(bones[1].position,bones[0].position,.43);
+    // The sacrum is above the hip joint. Bury the first link under the
+    // coat, especially when Ted raises the base to greet someone.
+    carry=first?1-resting:mix(carry,1-resting,1-Math.exp(-dt*11));
+    if(!portraitFit){
+      base.y+=.068*carry;
+      base.z+=.018*carry;
+    }
+    flat.set(base.x*cr-(base.y-.181)*sr,rest.pivot+base.x*sr+(base.y-.181)*cr,base.z);
     // Follow a turn with a short delay, then release the tip last.
     const follow=(x,y,rate)=>first?y:mix(x,y,1-Math.exp(-rate*dt));
     turn=follow(turn,clamp(turnRate/4,-1,1),8);
@@ -27,24 +34,40 @@ export function tailMotion(){
     curl=first?target:curl+clamp(follow(curl,target,6)-curl,-1.66*dt,1.66*dt);
     const rhythm=t*1.77+.48*sin(t*.92);
     const pulse=Math.max(0,cos(1.64*t+.44*sin(.84*t)))**6;
-    const lift=.35+.31*walk-.57*run+.71*attention-.53*hunt-.43*air+.13*land;
+    // Tuck the root into the line of the back, sweep up through the middle
+    // and let gravity turn the free third down. A stalk or sprint carries
+    // the plume low, with the bend reversed at the tip.
+    const low=clamp(hunt+run+.67*air);
+    const carriage=.50*walk+.44*attention+.11*land;
+    const arch=.57+carriage+.15*sin(2.04*t+.34*sin(t*.74))+.059*walk*cos(step-.82);
+    const tipPhase=rhythm*.86+.29*sin(t*1.67);
+    const fall=.47+.31*sin(tipPhase)+.28*walk-.14*attention;
+    const hook=.55+.081*sin(tipPhase-.84);
     for(let i=0;i<links;i++){
       const u=(i+.5)/links,end=ease(u,.51,1),tip=ease(u,.68,1);
       const wave=(.19+.17*u)*sin(rhythm-3.71*u)+.1*sin(t*.91-1.2*u);
-      const balance=walk*(.27+.23*u)*sin(step-3.17*u+.8);
-      const lash=(.71*hunt+.33*excite)*sin(8*t-3.6*u)*(.24+.76*end);
+      const balance=walk*(.23+.18*u)*sin(step-3.85*u+.64);
+      const lash=(.56*hunt+.22*excite)*sin(7*t-4.4*u)*(.24+.76*end);
       const twitch=pulse*sin(7.4*t-4*u);
       // Each vertebra leads its neighbour. The loose hook at the end
       // swings across the gait, while the base counterbalances a turn.
       let az=wave+balance+lash+turn*(.41+.48*u)+.24*touch*sin(4.2*t-2*u);
-      let el=lift+.245*sin(1.46*PI*u)-.075*u+.086*sin(2.52*t-2.5*u)
-        +.089*walk*cos(step*2-3*u)+end*(.41*attention-.26+.42*sin(rhythm-2*u));
+      const rise=ease(u,-.085,.39),drape=ease(u,hook-.15,hook+.43);
+      const high=mix(.14+.17*carriage,arch,rise)-(arch+fall)*drape;
+      const lowArc=-.19-.46*sin(PI*1.91*u)+.45*end-.24*air+.13*sin(4*t-4*u);
+      let el=mix(high,lowArc,low)+.086*sin(2.52*t-3.7*u)
+        +.057*walk*cos(step*2-4*u)+tip*(.15*sin(t*2.83-4.6*u)-.12);
+      az+=.18*sin(PI*2*u-.42)+.43*end*sin(tipPhase-1.12);
       // Leave space for the hock before bringing the last third inwards.
       const around=.30+Math.min(2.64,4.18*u)+(.36*wrap+.04*sleep)*end;
-      az=mix(az,.44*u+.25*wave,resting)+curl*(around-.44*u)+.067*resting*loose*sin(rhythm-u*3);
-      el=mix(el,-.95*(1-ease(u,.07,.4))+.89*tailWash*end,resting);
+      const draped=.44*u+rest.amount*(.75*sin(1.86*PI*u-.51)+.47*end);
+      az=mix(az,draped+.25*wave,resting)+curl*(around-.44*u)+.067*resting*loose*sin(rhythm-u*3);
+      // Lay the last links along the blanket. Follow the remaining
+      // clearance as the pelvis rolls, easing out before ground contact.
+      const drop=clamp((flat.y-.05)/.103);
+      el=mix(el,-.96*drop*(1-ease(u,.36,.62))+.89*tailWash*end,resting);
       az+=end*(loose*(.32*sin(3.53*t-u*3.1)+.49*twitch)+flick*1.19+dream*.43);
-      el+=tip*(.25*loose*(1+twitch)+.72*flick+.53*dream);
+      el+=tip*(.25*loose*(resting+twitch)+.72*flick+.53*dream);
       const gain=19-9*u;
       // A visitor can interrupt a roll or wake Ted without a transition.
       // Limit angular speed as well as damping, even at a low frame rate.

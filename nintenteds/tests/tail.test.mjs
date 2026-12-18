@@ -66,6 +66,25 @@ test('Im Sitzen bewegt sich das freie Ende, im Schlaf wird Ted ruhiger',()=>{
   assert.ok(awake>.33&&sleep<.3*awake);
 });
 
+test('Im Profil bleibt ein beweglicher Bogen bis zur Spitze sichtbar',()=>{
+  const pelvis=[{position:V(0,.34,-.432)},{position:V(0,.349,-.366)}];
+  for(const pose of [{},{walk:1},{walk:1,run:1,excite:1},{hunt:1,excite:1}]){
+    const simulate=tailMotion();
+    let min=Infinity,max=0;
+    for(let i=0;i<480;i++){
+      const t=i/60;
+      const line=simulate({...params,bones:pelvis,t,step:t*(pose.run?21.6:12.18),...pose});
+      // Perpendicular distance from the chord in the side view. A rigid
+      // rod swinging left and right would have zero curvature here.
+      const a=line[0],b=line.at(-1),y=b.y-a.y,z=b.z-a.z;
+      const bow=Math.max(...line.map(p=>Math.abs((p.y-a.y)*z-(p.z-a.z)*y)/Math.hypot(y,z)));
+      min=Math.min(min,bow);max=Math.max(max,bow);
+    }
+    assert.ok(min>.035,'Gerader Schwanz im Profil '+JSON.stringify(pose));
+    assert.ok(max-min>.025,'Starre Krümmung '+JSON.stringify(pose));
+  }
+});
+
 test('Der Hals folgt dem Kopf beim Schnuppern und beim seitlichen Putzen',()=>{
   const body=spine(new THREE.Group(),new THREE.MeshBasicMaterial()),head=new THREE.Group();
   const rest={amount:0,angle:0,pivot:.181};

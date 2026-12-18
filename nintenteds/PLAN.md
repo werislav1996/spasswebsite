@@ -1,10 +1,18 @@
 # NINTENTEDS · Entwicklungs- und Prüfstand
 
-Stand vom 18. Dezember 2026 für den lokalen Arbeitsbaum von spasswebsite auf eae0a05. Der Arbeitsbaum enthielt bereits Änderungen, auch in den sechs ergänzten Katalog-, Test- und Dokumentationsdateien. Die Website bleibt statisch. Der Stand wurde lokal unter einem Unterpfad geprüft. Es gab keine Veröffentlichung.
+Stand vom 18. Dezember 2026. Die Änderungen an Schwanz und Beinansätzen bauen auf dem veröffentlichten Spielstand im Commit `70a4862` auf. Die Website bleibt statisch. Der lokale Arbeitsbaum von spasswebsite enthält weitere Änderungen ausserhalb des Spiels.
 
 **Spielbar** · Ted wecken, besuchen, berühren, zum Essen oder Spielen holen, in der Wohnung begleiten und fotografieren. Die [Anleitung](README.md) erklärt die Bedienung. Die 33 [Fotoposen](tools/posen.html?id=15) und die [Hörprobe](tools/hoerprobe.html) öffnen sich getrennt vom Spielstand. Die Einschätzung durch Menschen, die Ted kennen, sowie Geräte- und Hörtests bleiben offen.
 
-## Schwanz, Seitansicht und Abstützen
+## Gebogener Schwanz und weichere Beinansätze
+
+Beim Gehen steigt der [Schwanz](ted/tail.js) vom Kreuzbein aus an. Höhe, Wendepunkt und Krümmung der Spitze ändern sich zeitversetzt. Beim Sprint und beim Lauern verläuft der Bogen tiefer und die Spitze zeigt wieder nach oben. In Ruhe legt sich der Schwanz neben die Pfoten. Das Atelier behält die aufgezeichneten Silhouetten.
+
+Im Profil entstand der Eindruck eines abgesetzten Beins durch eine harte Lichtkante am Ansatz und die Drehung der Keule beim Abrollen der Pfote. Die [Läufe](ted/limb.js) übernehmen die Drehung der Pfote jetzt vor allem am unteren Ende. Für jede Pose berechnet [coat-join.js](ted/coat-join.js) aus den aktuellen Wirbeln die Oberfläche des [Rumpfs](ted/body.js) an jedem dritten Gitterpunkt. Die oberen Läufe übernehmen am Übergang die Fellfarbe, Texturkoordinaten und Oberflächennormalen des Rumpfs. Die Rundung endet vor der Pfote. Im Sitzen verteilen sich Neigung und Höhe des Rückens gleichmässiger über Hüfte und Brustkorb.
+
+69 Node-Prüfungen in zwölf Dateien bestanden. Die [Profilprüfung](tests/tail.test.mjs) misst acht Sekunden lang in vier Haltungen den Abstand von der Geraden zwischen Ansatz und Spitze. Die [Geometrieprüfungen](tests/limb-clearance.test.mjs) erfassen die Lichtkante am Rumpf, die Verdrehung der oberen Läufe zwischen zwei Bildern und die Rückenlinie im Sitzen. In einer zusätzlichen Gehfolge bei 60 Bildern pro Sekunde sank die grösste Verdrehung am oberen Hinterlauf zwischen zwei Bildern von rund 12 auf 2 Grad. Die Messung betrifft diese Modellsequenz. Verdeckungen einzelner Pfoten aus bestimmten Blickwinkeln bleiben möglich.
+
+## Voriger Stand mit Schwanz, Seitansicht und Abstützen
 
 Der [Schwanz](ted/tail.js) hat im Spiel 16 Glieder mit einer Gesamtlänge von 625 mm im Modell. Beim Schritt gleicht er die Hüftbewegung aus, bei einer Wendung folgt die Spitze verzögert. Auf der Lauer bewegt sie sich schneller. Im Liegen gleiten die Glieder entlang der Unterlage. Ein Seitenwechsel führt hinter dem Becken vorbei. Der kurze Impuls bei einer Schwanzberührung ist von der normalen Streichelreaktion getrennt. Im Posenatelier hat die fotografierte Silhouette weiterhin Vorrang.
 
@@ -184,4 +192,4 @@ Im [längeren Durchlauf](tests/rain.py) im Spielzimmer bei Regen standen zwei zu
 1. Eine Person, die Ted kennt, sollte Gesicht und Körper im Vergleich zu den Originalen ohne Beschriftung beurteilen. Beim Drehen verdienen verdeckte Beine, Übergänge am Hals, an der Schulter und an der Tischkante besondere Aufmerksamkeit.
 2. Die 90 Einträge enthalten Varianten und Kombinationen. Nicht jeder Wechsel zwischen jeder möglichen Beschäftigung wurde einzeln abgenommen. Eine echte Bewegungsaufnahme könnte insbesondere Lauf, Sprünge und Verlagerung des Gewichts genauer belegen.
 3. Kopfhörer, Telefonlautsprecher und ein reales Mikrofon sowie ein schwächeres Android-Gerät und ein iPhone stehen für den praktischen Test aus. Dazu gehören auch Sperren und Wiederaufnahme, echter Speichermangel und Langzeitbetrieb.
-4. Spielstand und Bilder bleiben lokal. Vor einer möglichen Veröffentlichung den dann aktuellen Hauptzweig und bereits bestehende Änderungen in den gemeinsam bearbeiteten Katalogdateien abgleichen. Es gab keinen Push und kein Deployment.
+4. Spielstand, private Referenzfotos und die lokale Vergleichsgalerie bleiben auf dem jeweiligen Gerät. Bei Veröffentlichungen nur die betroffenen Spieldateien mit dem aktuellen Hauptzweig abgleichen.
