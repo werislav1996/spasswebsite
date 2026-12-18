@@ -4,7 +4,19 @@ Stand vom 18. Dezember 2026 für den lokalen Arbeitsbaum von spasswebsite auf ea
 
 **Spielbar** · Ted wecken, besuchen, berühren, zum Essen oder Spielen holen, in der Wohnung begleiten und fotografieren. Die [Anleitung](README.md) erklärt die Bedienung. Die 33 [Fotoposen](tools/posen.html?id=15) und die [Hörprobe](tools/hoerprobe.html) öffnen sich getrennt vom Spielstand. Die Einschätzung durch Menschen, die Ted kennen, sowie Geräte- und Hörtests bleiben offen.
 
-## Gesicht, Putzen, Spielen und Streicheln
+## Schwanz, Seitansicht und Abstützen
+
+Der [Schwanz](ted/tail.js) hat im Spiel 16 Glieder mit einer Gesamtlänge von 625 mm im Modell. Beim Schritt gleicht er die Hüftbewegung aus, bei einer Wendung folgt die Spitze verzögert. Auf der Lauer bewegt sie sich schneller. Im Liegen gleiten die Glieder entlang der Unterlage. Ein Seitenwechsel führt hinter dem Becken vorbei. Der kurze Impuls bei einer Schwanzberührung ist von der normalen Streichelreaktion getrennt. Im Posenatelier hat die fotografierte Silhouette weiterhin Vorrang.
+
+Der [Hals](ted/body.js) richtet seine letzten drei Querschnitte zwischen Brust und Schädel aus. Beim Senken weicht der Kopf nach vorne, beim Putzen seitlich aus. Die [Läufe](ted/limb.js) berücksichtigen bei gebeugten Pfoten die bewegten Querschnitte der Wirbelsäule. Beim [Aufstehen aus der Seitenlage](ted/rest.js) übernehmen die beiden unteren Pfoten die Last, bevor der Rumpf sich ganz aufrichtet. [Wendeschritte](ted/gait.js) folgen dem zurückgelegten Winkel. Ted [dreht sich vor dem Losgehen](ted/actor.js) zu einem seitlichen Ziel und löst die Bodenkontakte nacheinander.
+
+65 Node-Prüfungen in zwölf Testdateien bestanden. Darunter sind [Schwanz und Hals](tests/tail.test.mjs), [Gang](tests/gait.test.mjs) und [Abstände am verformten Modell](tests/limb-clearance.test.mjs). Bei 33 Zeitschritten während des Aufstehens lagen beide belasteten Sohlen jeweils weniger als 4 mm über der Unterlage. Eine weitere Folge erfasst 330 Zeitpunkte über elf Bewegungen und prüft Schnauze, Schädel und Schwanzspitze. Die Messungen verwenden das Modell und begründen keine realen Körpermasse. Überschneidungen im Fell an den Gelenkansätzen bleiben gewollt.
+
+Die [fünf neuen Bewegungsfolgen](tests/tail_review.py) zeigen Gang im Profil, eine 90-Grad-Kurve, Sitzen, Lauern und Aufstehen. Der Betrachter spielt 348 Bilder aus zwei Blickwinkeln auch offline ab. Der Weg ist vorgegeben, der Akteur berechnet Schritte und Richtung. Der [weitere Bewegungstest](tests/motion_review.py) meldete für acht Folgen und die 24-Sekunden-Besuchsfolge keine Grenzwertverletzung. Bei geradeaus gehendem Ted betrug die gemessene Verschiebung einer verankerten Pfote 0 mm. Die [Gestenprüfung](tests/gesture_review.py) mass in den beiden Waschschritten 31 und 50 einen Abstand von 0,59 und 0,24 mm zwischen Zungenspitze und Pfote.
+
+In Chrome unter Windows liefen auch 90 Bewegungszustände mit vier Schrittweiten, 112 wiederholte Spielrunden, 24 Ansichtswechsel und alle acht Minispiele mit emulierten Touch-Gesten durch. Die kurzen Browsermessungen erreichten 59,97, 60,02 und 59,99 Bilder pro Sekunde bei 390 × 844, 1024 × 768 und 1920 × 1080 Pixeln. Die letzte Anpassung am Winkel der hinteren Stützpfote wurde anschliessend mit den Bewegungs- und Gestenprüfungen kontrolliert. Für die Grenzen der Prüfung siehe [offene Punkte](#offene-prüfungen).
+
+## Vorheriger Stand mit Gesicht, Putzen, Spielen und Streicheln
 
 Für diesen Stand dienten vor allem 05 und 15 als Vergleich für Stirn, Augen, Wangen und Fang. Die [Notizen zum Modell](TED_REFERENCE.md) erläutern die Ableitung aus den Fotos. Der [Ateliertest](tests/portraits.py) erstellte alle 33 Bilder erneut mit 1’600 Pixeln an der längeren Seite. Die private Galerie zeigt bei neun Motiven das Original, die vorige Fassung und das neue Gesicht nebeneinander. Die Website enthält keine Originalfotos.
 
@@ -116,6 +128,7 @@ Aus dem Stammverzeichnis von spasswebsite in PowerShell mit Node, Python, Playwr
     python -B nintenteds/tests/session.py --output ../Ted-Vergleich/session
     python -B nintenteds/tests/portraits.py --output ../Ted-Vergleich/fotoposen --size 1600
     python -B nintenteds/tests/gesture_review.py --output ../Ted-Vergleich/gesten
+    python -B nintenteds/tests/tail_review.py --output ../Ted-Vergleich/schwanz
     python -B nintenteds/tests/motion_review.py --output ../Ted-Vergleich/ablauf
     python -B nintenteds/tests/atlas.py --output ../Ted-Vergleich/bewegungen
     python -B nintenteds/tests/mobile_touch.py --output ../Ted-Vergleich/mobil/final

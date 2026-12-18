@@ -12,7 +12,7 @@ export function createActor({world,ted,state:s,audio,notify}){
   const a={cat,spot:'blanket',action:'sleep',focus:null,pet:null,purr:0,time:0,left:1e7,
     go,act,feed,stroke,call,inspect,event,update,reward:earn,stop:clear,sleep,route:[],yaw:()=>rot.y};
   let goal,arrival,then,leap,queued,interest,unfold=0,land=0,speed=0,heading=0,air=0,food=-1,rested=false;
-  let turning=0,aligning=false,strokeDir=0,strokeAlong=0;
+  let turning=0,aligning=false,strokeDir=0,strokeAlong=0,tailTouch=0;
   let contact=0,strokeTime=0,repeats=0,lastZone,praise=0,noise=0,invalid=0,stepTimer=0;
   function earn(c,t,r){
     const old=rank(s.trust);reward(s,c,t,r);
@@ -180,6 +180,7 @@ export function createActor({world,ted,state:s,audio,notify}){
     if(zone!==lastZone||contact<=0){repeats=lastZone===zone?repeats+1:0;strokeTime=0;lastZone=zone;}
     const fit=touchPreference(zone,s,velocity,along,strokeTime,repeats,brush);
     if(zone==='tail'||velocity>2.8||repeats>18){
+      if(zone==='tail')tailTouch=.20;
       a.pet=null;contact=0;invalid=3;repeats=0;audio.play('query');
       if(!a.route.length){act('shake',.95,()=>go(world.centers[world.roomAt(cat)],'look',5));}
       return;
@@ -209,7 +210,10 @@ export function createActor({world,ted,state:s,audio,notify}){
     const dx=p.x-cat.x,dz=p.z-cat.z,d=Math.hypot(dx,dz);
     if(!leap&&d>.013)heading=Math.atan2(dx,dz);
     const diff=wrap(heading-rot.y);
-    if(!leap&&d>.013&&Math.abs(diff)>(p.jump?.21:.53)){speed=0;a.action='stand';return;}
+    // The route is a line through the free space between obstacles. Rotate
+    // into that line before advancing so the chest leads the hips, even
+    // when a new toy target suddenly appears beside Ted.
+    if(!leap&&d>.013&&Math.abs(diff)>.18){speed=0;a.action='stand';return;}
     if(p.jump&&!leap){
       leap={from:cat.clone(),time:-.21,duration:.38+.13*d,peak:.17+Math.abs(p.y-cat.y)*.42};
       a.action='crouch';speed=0;
@@ -229,7 +233,7 @@ export function createActor({world,ted,state:s,audio,notify}){
       // Brake before stopping or turning a corner. Intermediate points on
       // a straight path carry the current pace through to the next segment.
       const next=a.route[1],bend=next?wrap(Math.atan2(next.x-p.x,next.z-p.z)-heading):0;
-      const exit=next&&!next.jump?pace*clamp(1-Math.abs(bend)/.83):0;
+      const exit=next&&!next.jump?pace*clamp(1-Math.abs(bend)/.18):0;
       const limit=Math.sqrt(exit*exit+2*(pace>1?5.6:2.95)*d);
       speed=Math.min(limit,mix(speed,pace*(1-.41*Math.abs(diff)),1-Math.exp(-dt*8)));
       const step=Math.min(d,speed*dt);
@@ -267,7 +271,7 @@ export function createActor({world,ted,state:s,audio,notify}){
     // The old exponential turn could rotate the model by 69° in one
     // 15 Hz frame. Limit both acceleration and turn speed, and report
     // actual angular velocity to the rig for the pivoting paws.
-    const error=wrap(heading-rot.y),desired=clamp(error*9.5,-5.1,5.1);
+    const error=wrap(heading-rot.y),desired=clamp(error*10,-3.85,3.85);
     turning+=clamp(desired-turning,-38*dt,38*dt);
     let angle=turning*dt;
     if(angle*error>=0&&Math.abs(angle)>=Math.abs(error)){angle=error;turning=0;}
@@ -315,9 +319,10 @@ export function createActor({world,ted,state:s,audio,notify}){
     const bell=a.surprise?.kind===13?a.surprise:null;
     const occupied=grooming.has(a.action)||isSleeping(a.action)||a.pet||food>=0;
     const look=focus||interest||(occupied||active?null:a.focus);
-    ted.update(dt,{action:a.action,sequence,phase,bell,speed,turn:dt>0?angle/dt:0,air,land,light,pet:active?null:a.pet,alert:noise,carrying:a.carrying,focus:look,mouth:audio.mouth,quality,
+    ted.update(dt,{action:a.action,sequence,phase,bell,speed,turn:dt>0?angle/dt:0,tipTouch:tailTouch>1e-8?1:0,air,land,light,pet:active?null:a.pet,alert:noise,carrying:a.carrying,focus:look,mouth:audio.mouth,quality,
       onStep(){if(stepTimer<=0){const surface=world.surface(cat);audio.play('step',{surface:surface==='carpet'?'rug':surface});stepTimer=.09;}},
       onLick(){audio.play(({eat:'wet',dry:'dry',drink:'drink',treat:'dry',lick:'lick'})[a.action]||'groom');}});
+    tailTouch=Math.max(0,tailTouch-dt);
     a.air=air;a.moving=!!a.route.length;a.alert=noise;
   }
   return a;

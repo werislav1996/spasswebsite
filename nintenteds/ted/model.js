@@ -34,7 +34,7 @@ export function createTed(){
   const gaze=new T.Vector2(),target=V(),weights={},hits=[];
   root.traverse(m=>{if(m.userData.zone)hits.push(m)});
   const state={root,head:face.head,hits,legs,body,open:0,breath:0,action:'sleep',time:0,step:0};
-  let t=0,step=0,breathPhase=0,tailPhase=0,nextBlink=2.7,blinkTime=-5,blinkLength=.34,lookX=0,lookY=0,first=true,spinAngle=0,rollAngle=0,handSide=-1;
+  let t=0,step=0,breathPhase=0,nextBlink=2.7,blinkTime=-5,blinkLength=.34,lookX=0,lookY=0,first=true,spinAngle=0,rollAngle=0,handSide=-1;
   const w=(...keys)=>keys.reduce((n,key)=>n+(weights[key]||0),0);
   const orient=(v,goal,d)=>mix(v,goal,1-Math.exp(-d));
   state.update=function(dt,params={}){
@@ -106,16 +106,29 @@ export function createTed(){
     let sit=clamp(.44*belly+w('sit','wrap','chin','pet','greet','trill','beg','wave','paw','otherPaw','tilt','blink','brush','hand','earScratch','yawn','wash','groom','hindGroom','tailGroom','chatter','wake','rub','cheek','look','lick'));
     const play=clamp(w('catch','bat','kick','crouch','wiggle','run','highJump','jump','rear','chatter','scratch')+air);
     const run=clamp(w('run')),stride=.49+.17*run;
-    const gaitSpeed=speed||({walk:.55,run:1.6,creep:.23,back:-.35,stroll:.29,tunnelRun:1.27,call:.75}[action]||0);
+    // In a stationary preview there is no measured room velocity. Blend
+    // the cadence along with the pose when the visitor changes gait.
+    const previewGait=['walk','run','creep','back','stroll','tunnelRun','call'].includes(action);
+    const gaitSpeed=speed||(previewGait?
+      (action==='stroll'?.29:.55)*w('walk')+(action==='tunnelRun'?1.27:1.6)*run
+      +.23*w('creep')-.35*w('back')+.75*w('call'):0);
     const walk=w('walk','run','creep','back','call');
     step+=dt*gaitSpeed*PI*2/stride;
     breathPhase+=dt*(2.38-.81*sleep+.47*run);
-    tailPhase+=dt*(2+play*4);
     const breath=.5+.5*sin(breathPhase+.21*sin(.73*t));
     const excitement=w('wiggle','crouch','creep');
     const sway=.007*sin(t*1.42)+.027*w('wiggle')*sin(t*14)+.013*walk*sin(step);
     const arch=w('arch')+(.57*touch.back+.09*brushing)*(1-lie);
-    const turnStep=pivotSteps(dt,params.turn||0,(1-lie)*(1-sit)*(1-walk)*(1-air));
+    // The trick rotates the torso beneath a stationary root. Count the last
+    // fraction of the revolution before wrapping the angle to zero.
+    const spinDuration=1.84;
+    if(changed&&action==='spin'&&spinTime>=spinDuration)spinTime=0;
+    const turnStart=ease(spinTime,0,spinDuration);
+    spinTime+=dt;
+    const turnEnd=ease(spinTime,0,spinDuration);
+    spinAngle=turnEnd<1?2*PI*turnEnd:0;
+    const turnRate=(params.turn||0)+(dt>0?2*PI*(turnEnd-turnStart)/dt:0);
+    const turnStep=pivotSteps(dt,turnRate,(1-lie)*(1-sit)*(1-walk)*(1-air),spinAngle);
     const reaching=bell?.phase==='reach'?sin(PI*clamp(bell.t/1.26)):0;
     const landing=Math.max(flight.absorb,land*ease(1-land,0,.27));
     const lower=.081*excitement+.076*reaching+landing*.078+.08*feed+.029*air+.064*flight.load+.034*(swat?hunting:0);
@@ -125,9 +138,7 @@ export function createTed(){
     // Complete a committed turn instead of snapping back to the initial
     // heading when a tap interrupts a trick just before its halfway point.
     if(changed&&action==='roll'&&rollTime>=1.35)rollTime=0;
-    if(changed&&action==='spin'&&spinTime>=1.35)spinTime=0;
-    rollTime+=dt;spinTime+=dt;
-    spinAngle=spinTime<1.35?2*PI*ease(spinTime,0,1.35):0;
+    rollTime+=dt;
     rollAngle=rollTime<1.35?2*PI*ease(rollTime,.12,1.35):0;
     const rest=settleRest(dt,t,w('side','sideSleep','kick')*1.38+w('backSleep')*2.94-.125*belly,rollAngle,lie,w('kick'),breath,portrait?.roll);
     const roll=rest.angle;
@@ -162,7 +173,7 @@ export function createTed(){
     const height=hy+rest.back*(.007+.014*breath)-rest.side*.011;
     face.head.position.set(hx+headTuck+rest.bend*.21+walk*.007*sin(step+.64),
       height,hz+rest.length*.49+.011*run*sin(step*2-.32));
-    state.headHeight=height;
+
     let gx=freezeLook?0:.13*sin(t*.67)+.085*sin(t*1.9),gy=freezeLook?0:.04*sin(t*.85);
     if(focus){
       target.copy(focus);root.worldToLocal(target);target.sub(face.head.position);
@@ -202,7 +213,9 @@ export function createTed(){
     }
     const match=portrait||(recall>0?remembered:null);
     const portraitFit=match?registerPose(match,rest,body,face.head,t,breath,portrait?1:recall):null;
+    if(!portrait)body.neck(face.head,rest,groom,scratchEar);
     body.support(rest);
+    state.headHeight=face.head.position.y;
     if(t>nextBlink){blinkTime=t;blinkLength=.22+Math.random()**2*.75;nextBlink=t+2+Math.random()*6;}
     const blink=sin(PI*clamp((t-blinkTime)/blinkLength))**2;
     const open=portrait?clamp(portrait.open-(t>1.4?blink:0)):clamp(.91-.14*w('wake')*max(0,1-state.time/1.3)+.09*play-.95*sleep-.84*yawn-.93*w('blink')-.23*groom-.85*activePet-blink-accents.lid);
@@ -284,7 +297,8 @@ export function createTed(){
         foot.y+=.06*(s<0?touch.hindL:touch.hindR);
       }
       const repose=restingLeg(l,top,foot,rest);
-      const planted=plant(l,foot,track,root,speed>.026&&walk>.48&&air<.001&&land<.08);
+      if(!portrait)repose.spine=body.bones;
+      const planted=plant(l,foot,track,root,speed>.026&&walk>.48&&air<.001&&land<.08,turnStep);
       if(planted)onStep();
       const pitch=lift*.34+jumpLift*.22+(front&&s<0?care.lift*wash*(.04+.29*care.wipe):0)+(front&&(s>0||!swat)?hunting*(swat?.05:.18):0)+(!front&&s<0?.83*scratchEar+.55*hindWash+.72*belly:0);
       if(pending)pending.push({leg:l,top,foot,pitch,repose});
@@ -294,9 +308,10 @@ export function createTed(){
       portraitFit.limbs(pending);
       for(const {leg,top,foot,pitch,repose} of pending)leg.set(top,foot,pitch,lie+sit,repose);
     }
-    tailPose({sit,lie,walk,step,t,roll,rest,portraitFit,tailWash,tailPhase,excite:play,sleep,swish:sin(t*5)*activePet,base:body.bones[1].position,
-      twitch:action==='dreamTail'?.059*sin(state.time*23)*max(0,sin(state.time*2.17))**6:0,
-      wrap:w('wrap')+w('sleep')*.33});
+    tailPose({dt,t,bones:body.bones,roll:rollAxis.rotation.z,rest,sit,lie,sleep,walk,step,run,turnRate,
+      hunt:excitement,excite:play,greet:w('greet','trill','call'),touch:activePet,
+      tipTouch:params.tipTouch||(zone==='tail'?force:0),wrap:w('wrap'),tailWash,air:jumpLift,land:landing,
+      dream:w('dream')*sin(t*22)*max(0,cos(t*3.6))**2,portraitFit:portrait?portraitFit:null});
     first=false;
   };
   state.zone=function(hit){

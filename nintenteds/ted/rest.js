@@ -23,9 +23,14 @@ export function restMotion(){
     const twist=turn+back*(.33+.095*sin(t*.94))+.14*side;
     const bend=back*(.056+.019*sin(.74*t))+.045*side;
     const amount=back+side;
+    // A planted lower paw has to pass beneath the flank while the upper
+    // legs turn over. Let the supporting shoulder and hip take the load
+    // during the short transfer, then settle the side onto the cushion.
+    const angleFromFloor=Math.acos(clamp(cos(rotation),-1,1));
+    const transfer=poseAngle==null?sin(PI*clamp(angleFromFloor/1.35))**2:0;
     return {t,angle:rotation,back,side,kick,breath,reach,twitch,twist,bend,amount,
       length:back*(.122+.034*reach)+.072*side,
-      pivot:.181+.018*side+.01*back};
+      pivot:.181+.018*side+.01*back+.059*transfer*(1.96-.96*transfer)};
   };
 }
 

@@ -1,3 +1,4 @@
+import {tailMotion} from './tail.js';
 import {V,grid,mesh,hairs,PI,sin,cos,mix,clamp} from './fur.js';
 const T=THREE;
 const profile=[[0,.34,-.432,0,0],[0,.349,-.366,.14,.147],[0,.36,-.254,.184,.176],
@@ -12,7 +13,7 @@ const seated=[
 // A smooth axial loft with two-bone skinning at each ring.
 export function spine(parent,fur){
   const bones=profile.map((p,i)=>{
-    const b=new T.Bone(); b.name='Wirbel '+i;b.position.set(...p.slice(0,3));return b;
+    const b=new T.Bone();b.userData.radius=p[3]; b.name='Wirbel '+i;b.position.set(...p.slice(0,3));return b;
   });
   const path=new T.CatmullRomCurve3(profile.map(p=>V(p[1],p[2],p[3]))), idx=[],weights=[];
   const geo=grid(72,96,(u,v)=>{
@@ -52,7 +53,40 @@ export function spine(parent,fur){
       if(gap<.014)bone.position.addScaledVector(up,.014-gap);
     }
   }
-  return {body,bones,fuzz,support,pose({lie,sit,breath,step,walk,lower,arch,rear,wag,stretch,run=0,rest={bend:0,twist:0,length:0,back:0,side:0}}){
+  // Keep the skull in front of the shoulder girdle. Only the nape blends
+  // into the chest. A lowered head reaches forwards and a grooming head
+  // passes round the side of the rib cage instead of through its centre.
+  const axis=V(),reach=V(),collar=V(),rotation=new T.Quaternion(),forward=V(0,0,1);
+  function neck(head,rest,groom,scratch){
+    const centre=bones[5].position,skull=head.position;
+    const care=clamp(groom+scratch);
+    axis.subVectors(skull,centre);
+    const span=.226-.022*care-.009*rest.amount;
+    const length=axis.length();
+    if(length<span){
+      // Bias the correction towards the muzzle. A purely radial projection
+      // would amplify every vertical shoulder oscillation in the gait.
+      reach.set(-.057*care,0,.123-.082*care).add(axis).normalize();
+      const h=axis.dot(reach);
+      skull.addScaledVector(reach,Math.sqrt(h*h+span*span-length*length)-h);
+    }
+    up.set(sin(rest.angle),cos(rest.angle),0);
+    const above=rest.pivot+skull.dot(up)-.181*up.y;
+    if(above<.15)skull.addScaledVector(up,.15-above);
+    axis.subVectors(skull,centre).normalize();
+    rotation.setFromUnitVectors(forward,axis);
+    // Align the last cross-sections with the new neck axis. Keep volume
+    // at the base, taper under the jaw, and close the loft inside the skull.
+    for(let i=6;i<=8;i++){
+      const bone=bones[i],u=(i-5)/3;
+      collar.lerpVectors(centre,skull,u);
+      collar.y+=.018*sin(u*PI)*(1-rest.amount);
+      bone.position.copy(collar);
+      bone.quaternion.slerp(rotation,i===6?.75:1);
+      bone.scale.x*=.94;bone.scale.y*=.92;
+    }
+  }
+  return {body,bones,fuzz,support,neck,pose({lie,sit,breath,step,walk,lower,arch,rear,wag,stretch,run=0,rest={bend:0,twist:0,length:0,back:0,side:0}}){
     for(let i=0;i<bones.length;i++){
       const bone=bones[i],p=profile[i],u=i/(bones.length-1),f=u*u;
       const [sy,sz,angle,breadth]=seated[i];
@@ -88,7 +122,7 @@ function sleeve(parent,radii,mat,zone,segments=26){
     n.set(1,0,0);
     for(let j=0;j<=segments;j++){
       const v=j/segments,k=v*(radii.length-1),a=Math.min(radii.length-2,Math.floor(k));
-      const rad=mix(radii[a],radii[a+1],k-a);
+      const rad=v>.94? .035*Math.sqrt(Math.max(0,1-((v-.94)/.06)**2)):mix(radii[a],radii[a+1],k-a);
       path.getPoint(v,p);path.getPoint(clamp(v+.013),next);path.getPoint(clamp(v-.013),prev);
       tangent.subVectors(next,prev).normalize();b.crossVectors(tangent,n).normalize();n.crossVectors(b,tangent).normalize();
       for(let i=0;i<=cols;i++){
@@ -96,38 +130,21 @@ function sleeve(parent,radii,mat,zone,segments=26){
         attr.setXYZ(j*(cols+1)+i,p.x+n.x*x+b.x*y,p.y+n.y*x+b.y*y,p.z+n.z*x+b.z*y);
       }
     }
-    attr.needsUpdate=true;geo.computeVertexNormals();geo.computeBoundingSphere();
+    attr.needsUpdate=true;geo.computeVertexNormals();
+    const normals=geo.attributes.normal;
+    for(let i=0;i<segments;i++){
+      const k=i*(cols+1);
+      n.fromBufferAttribute(normals,k).add(b.fromBufferAttribute(normals,k+cols)).normalize();
+      normals.setXYZ(k,n.x,n.y,n.z);normals.setXYZ(k+cols,n.x,n.y,n.z);
+    }
+    for(let i=0;i<=cols;i++)normals.setXYZ(segments*(cols+1)+i,tangent.x,tangent.y,tangent.z);
+    geo.computeBoundingSphere();
   }
   return {set,tube};
 }
 export {leg} from './limb.js';
 export function tail(parent,fur){
-  const skin=sleeve(parent,[.033,.045,.048,.047,.046,.044,.043,.041,.041,.041,.04,.04,.039,.038,.037,.036,.035,.033,.028,.019,0],fur,'tail',38);
-  return ({sit,lie,walk,step,t,roll=0,rest,portraitFit,tailWash=0,tailPhase,excite,sleep,swish,base,twitch=0,wrap=0})=>{
-    const curled=clamp(sit+lie),swing=.08*sin(t*1.74)+swish*.16+.12*walk*sin(step*.5);
-    const points=[base.clone()];
-    for(let i=1;i<=10;i++){
-      const u=1-(1-i/10)**1.39,angle=(3.8+.61*wrap)*u;
-      const p=V(base.x+mix(swing*u,.247*(1-cos(angle))*.65,curled)+.056*sin(tailPhase-u*3)*u*u,
-        mix(base.y+sin(PI*u)*.08+u*(.15+.12*excite),.049+(base.y-.049)*(1-u)**6,curled)
-        +(.015+.033*excite)*u**3*(1+sin(t*3))*(1-sleep*.7)+Math.abs(twitch)*u**4,
-        base.z+mix(-.51*(1-(1-u)**1.55)-.005*sin(u*PI),-.16*sin(angle)+(.17+.104*wrap)*u,curled));
-      // Curl the tip next to the muzzle for washing. During side sleep
-      // compensate for the rolled torso so the tip can rest on the floor.
-      p.x=mix(p.x,base.x-.227*sin(2.35*u),tailWash);
-      p.z=mix(p.z,base.z+.49*u*u,tailWash);
-      p.y+=tailWash*.143*u**4;
-      const weight=clamp(1-cos(roll))*clamp(4*u);
-      // A resting tail starts along the spine and arcs out where it clears
-      // the hips. Keep the centreline monotone right through the tip.
-      p.z=mix(p.z,base.z-.525*u+.068*u*u*u,rest.amount);
-      p.x=mix(p.x,base.x+(.243+.13*sin(t*.71-2*u))*u*u,rest.amount);
-      const offset=(.053-(rest.pivot+p.x*sin(roll)+(p.y-.181)*cos(roll)))*weight;
-      p.x+=offset*sin(roll);
-      p.y+=offset*cos(roll);
-      points.push(p);
-    }
-    portraitFit?.tail(points);
-    skin.set(points);
-  };
+  const skin=sleeve(parent,[.033,.045,.048,.047,.046,.044,.043,.041,.041,.041,.04,.04,.039,.038,.038,.037,.036,.036,.035,.031,0],fur,'tail',48);
+  const pose=tailMotion();
+  return params=>skin.set(pose(params));
 }

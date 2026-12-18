@@ -120,6 +120,21 @@ function along(points,q,p){
     .addScaledVector(points[i+2],c).addScaledVector(points[i+3],d);
 }
 
+// Approximate the moving rib cage and haunches with overlapping, scaled
+// sections of the same spine. Taper the pressure where two sections join.
+function clearance(point,spine,margin){
+  let depth=-1;
+  for(let i=1;i<=7;i++){
+    const b=spine[i],p=b.position;
+    const x=(point.x-p.x)/b.scale.x,y=(point.y-p.y)/(1.085*b.scale.y),z=(point.z-p.z)/.91;
+    const gap=b.userData.radius+margin-sqrt(x*x+y*y+z*z);
+    const join=max(0,.024-Math.abs(depth-gap));
+    depth=max(depth,gap)+join*join/.096;
+  }
+  // Continuous onset of contact, including the last few millimetres of fur.
+  return depth<.012?max(0,depth+.012)**2/.048:depth;
+}
+
 export function leg(parent,s,front,fur){
   const paw=new THREE.Object3D();
   paw.name=front?'Vorderpfote':'Hinterpfote'; parent.add(paw);
@@ -147,11 +162,32 @@ export function leg(parent,s,front,fur){
   const p=V(),xAxis=V(),zAxis=V(),tangent=V(),d=V(),v=V(),w=V(),axis=V(),downFoot=V();
   const pos=geo.attributes.position,norm=geo.attributes.normal;
   pos.setUsage(THREE.DynamicDrawUsage);norm.setUsage(THREE.DynamicDrawUsage);
-  const joints=[];
+  const joints=[],limbState={s,front,paw,joints,set,skin:limb};
   function set(origin,target,lift,fold,rest={}){
     const top=origin.clone(),foot=target.clone(),back=clamp(rest.back||0),side=clamp(rest.side||0);
     const repose=clamp(back+side),flex=clamp(rest.flex||0,-1,1);
     const extension=rest.extend||0,free=rest.free||0;
+    const spine=rest.spine;
+    // On the floor the load-bearing toes stay put. When folded, they rest
+    // beside the haunch, on the same side of the body as the knee.
+    const folded=clamp(fold);
+    const under=smooth(side*2)*smooth(-s*sin(rest.angle||0));
+    if(spine&&!limbState.contact){
+      const base=spine[front?5:2].position;
+      const raisedPaw=smooth((foot.y-.044)/.094);
+      if(!front){
+        const minX=.119*folded;
+        foot.x+=s*folded*max(0,minX-s*(foot.x-base.x));
+      }
+      const force=max(folded,raisedPaw);
+      const contact=front?.014:.038;
+      const shift=force*clearance(foot,spine,contact);
+      const lower=smooth((foot.y-.038)/.092);
+      const toward=smooth((base.y-foot.y+.023)/.123)*lower;
+      foot.x+=s*shift*(front?.76:1.14)*(1-.86*under);
+      foot.y-=shift*((front?.75:.56)*toward+.72*under);
+      foot.z+=shift*(front?.92:.12);
+    }
     const yaw=s*(.045+.12*fold+(front?.13:.095)*back+.13*side+.52*extension+.15*free);
     const raised=front?smooth((foot.y-.105)/.185)*(1-repose):0;
     // While the paw passes the chest, draw the elbow back to leave room
@@ -172,7 +208,17 @@ export function leg(parent,s,front,fur){
       const h=max(0,clearance-gap)*smooth(side*3);
       point.x+=nx*h;point.y+=ny*h;
     }
-    if(support)supportJoint(foot,.053);
+    if(support){
+      supportJoint(foot,.053);
+      if(spine&&!front&&!limbState.contact){
+        // The lower hind paw passes underneath the belly. Once it touches
+        // the blanket, the remaining clearance must be along its plane.
+        const crossing=smooth((-s*nx-.45)/.4);
+        const slide=clearance(foot,spine,.036)*crossing;
+        foot.x-=s*ny*slide;
+        foot.y+=s*nx*slide;
+      }
+    }
     paw.position.copy(foot);
     paw.rotation.set(-pitch,yaw,roll,'YXZ');
     if(rest.followReach){
@@ -191,6 +237,30 @@ export function leg(parent,s,front,fur){
       paw.rotateX(-back*tuck*.70-repose*tuck*.36);
     }
     if(support)paw.rotateZ(-nx*smooth(side*3)*.58);
+    if(spine&&!front){
+      // Flex the hock as the lower paw rolls onto its outer edge. Without
+      // this bend the wrist points back inside the moving haunch.
+      // Let the toes come down as the weight transfers from flank to
+      // sole. Retaining the full flex here would put the load on the heel.
+      paw.rotateX(-.97*smooth(-s*nx*1.85)*smooth(1.25+ny)*(1-smooth((ny-.16)/.49)));
+    }
+    if(spine&&support&&!limbState.contact){
+      // As the chest lifts out of a side pose, first extend the two lower
+      // legs to the blanket. Measure their lowest toe in the rolled frame,
+      // otherwise a tilted paw can float even while the shoulder carries it.
+      const load=smooth(-s*nx/.19)*smooth((ny-.16)/.31);
+      if(load>0){
+        d.set(nx,ny,0).applyQuaternion(paw.quaternion.clone().invert());
+        let low=0;
+        for(const ring of tips)for(const toe of ring)
+          low=Math.min(low,d.x*toe.x+d.y*toe.y+d.z*toe.z);
+        const gap=rest.pivot+nx*foot.x+ny*(foot.y-.181)+low;
+        // Allow the subsequent pad compression to settle at 1–2 mm.
+        const reach=load*max(0,gap+.008);
+        foot.x-=nx*reach;foot.y-=ny*reach;
+        paw.position.copy(foot);
+      }
+    }
     const wrist=V(0,.033,-.012).applyQuaternion(paw.quaternion).add(foot);
     const joint=solveJoint(top,wrist,front,s);
     if(!front){
@@ -242,6 +312,12 @@ export function leg(parent,s,front,fur){
       joint.lerp(top.clone().lerp(wrist,.39).add(V(s*.041,0,front?-.042:.051)),amount);
       mid.lerp(top.clone().lerp(wrist,.76).add(V(s*.026,-.01,front?-.019:-.038)),amount);
     }
+    if(spine){
+      const weight=clearance(joint,spine,front?-.016:-.014);
+      joint.x+=s*weight*(1.14-.86*under);
+      joint.y-=weight*(.46+.59*under);
+      joint.z+=weight*(front?.21:.12);
+    }
     if(support){
       supportJoint(joint,front?.064:.081);
       supportJoint(mid,front?.045:.052);
@@ -250,11 +326,17 @@ export function leg(parent,s,front,fur){
     // between the elbow and the carpus, without moving the toe anchor.
     downFoot.set(0,-1,0).applyQuaternion(paw.quaternion);
     d.subVectors(wrist,mid);
-    const span=clamp(d.length(),.053,.139);
+    const span=clamp(d.length(),.053,.139-(front||!spine?0:.065*folded*down));
     d.normalize();
     const turn=smooth((.88-d.dot(downFoot))/.96);
     d.lerp(downFoot,.23+.52*turn).normalize();
     mid.copy(wrist).addScaledVector(d,-span);
+    if(spine){
+      const weight=clearance(mid,spine,.018);
+      mid.x+=s*weight*(1.14-.99*under);
+      mid.y-=weight*(.61+.75*under);
+      mid.z+=weight*(front?.34:0);
+    }
     if(support)supportJoint(mid,front?.045:.052);
     const cap=top.clone().add(V(-s*.035,.072,-.019));
     joints.splice(0,joints.length,cap,top,joint,mid,wrist,foot);
@@ -321,5 +403,5 @@ export function leg(parent,s,front,fur){
     for(let i=0;i<=N;i++)norm.setXYZ(rows*(N+1)+i,downFoot.x,downFoot.y,downFoot.z);
     geo.computeBoundingSphere();
   }
-  return {s,front,paw,joints,set,skin:limb};
+  return limbState;
 }

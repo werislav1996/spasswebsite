@@ -408,6 +408,47 @@ test('Streicheln, Bürsten und Putzen bewahren Haltung und Blickziel',()=>{
   assert.equal(ted.params.focus,null);
 });
 
+test('Eine Berührung am Schwanz löst einen kurzen Impuls aus, auch unterwegs',()=>{
+  for(const hz of [15,30,60,120]){
+    const {actor:a,ted,world,step}=rig(hz);
+    a.cat.copy(world.centers[4]);a.act('stand');
+    a.go({x:a.cat.x+1,y:0,z:a.cat.z,straight:true},'stand');
+    a.stroke('tail',.2,.4,1);
+    for(let i=0;i<hz/2;i++){
+      step();
+      assert.equal(ted.params.tipTouch,i<hz/5?1:0);
+      assert.equal(a.pet,null);
+      assert.ok(a.route.length,'Ted folgt weiterhin dem Ziel');
+    }
+  }
+  const {actor:a,ted,step}=rig();
+  a.act('stand');a.stroke('back',3,1,1);step();
+  assert.equal(ted.params.tipTouch,0,'Hektisches Streicheln am Rücken ist kein Schwanzkontakt');
+});
+
+test('Seitliche Ziele werden nach einer Drehung in Laufrichtung angesteuert',()=>{
+  for(const hz of [15,30,60,120])for(const side of [-1,1]){
+    const {actor:a,ted,world,step}=rig(hz);
+    a.cat.copy(world.centers[4]);a.act('stand');
+    const start=a.cat.clone(),goal={x:start.x+side*.85,y:0,z:start.z,straight:true,yaw:0};
+    a.go(goal,'stand');
+    let loaded=0;
+    for(let i=0;i<hz*4&&a.route.length;i++){
+      const p=a.cat.clone();
+      step();
+      if(a.cat.distanceTo(p)>1e-6){
+        assert.ok(side*Math.sin(a.yaw())>Math.cos(.18));
+        assert.ok(Math.abs(a.cat.z-start.z)<1e-6);
+        loaded++;
+      }
+      assert.ok(Math.abs(ted.params.turn)<4);
+    }
+    assert.ok(loaded>hz*.65);
+    assert.equal(a.route.length,0);
+    assert.ok(a.cat.distanceTo(goal)<.001);
+  }
+});
+
 test('Aufstehen, Drehung, Abbremsen und Ausrichtung am Spielzeug sind bildratenunabhängig',()=>{
   for(const hz of [15,30,60,120]){
     const r=rig(hz),{actor:a,cat,ted,world}=r;
