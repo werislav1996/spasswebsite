@@ -28,15 +28,18 @@ export function count(s) {
 // Bei vertikalem Schwung bleibt die bisherige horizontale Feinsteuerung erhalten.
 export function placement(g, serve, serviceSide, gap, width, moving = false) {
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x))
-  const across = Math.abs(g.dx) >= Math.abs(g.dy) && !g.key
+  // Die beiden Zielachsen treffen sich diagonal. Ein weicher Übergang
+  // hält den Zielpunkt auch bei minimalem Zittern des Fingers stabil.
+  const mix = g.key ? 0 : clamp(0.5 + (Math.abs(g.dx) - Math.abs(g.dy)) / 0.075, 0, 1)
+  const across = mix * mix * (3 - 2 * mix)
   const length = Math.hypot(g.dx, g.dy)
   // Bei Kontakt während des Wischens die noch laufende Bewegung abschätzen.
   const scale = moving ? clamp(0.2 / Math.max(0.07, g.age), 1, 2.3) : 1
   const pace = clamp((length * scale) / (0.16 + g.age * scale), 0, 1.6)
-  const tilt = (across ? -g.dy : g.dx) * scale
+  const tilt = (g.dx * (1 - across) - g.dy * across) * scale
   const aim = Math.sign(tilt) * Math.max(0, Math.abs(tilt) - 0.018)
-  const lob = !serve && !across && g.dy * scale > 0.48
-  const slice = !serve && !across && g.dy * scale < -0.065
+  const lob = !serve && across < 0.1 && g.dy * scale > 0.48
+  const slice = !serve && across < 0.1 && g.dy * scale < -0.065
   const spin = lob ? 0 : slice ? -1 : pace > 0.54 ? 1 : 0
   return {
     name: lob ? 'Lob' : slice ? 'Slice' : spin ? 'Topspin' : 'Gerade',

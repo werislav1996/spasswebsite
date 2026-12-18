@@ -126,7 +126,11 @@ export class World {
     const w = innerWidth,
       h = innerHeight
     this.renderer.setPixelRatio(
-      Math.min(devicePixelRatio, [1, 1.5, 2][q], Math.sqrt([650000, 1400000, 2400000][q] / (w * h))),
+      Math.min(
+        devicePixelRatio,
+        [1, 1.5, 2][q],
+        Math.sqrt([650000, 1400000, 2400000][q] / (w * h)),
+      ),
     )
     this.renderer.setSize(w, h, false)
     this.cam.aspect = w / h
@@ -149,12 +153,20 @@ export class World {
     const sun = (this.sun = new T.DirectionalLight(0xfff2d5, 2.05))
     sun.position.set(6, 10, 6)
     sun.castShadow = true
-    Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 0.2, far: 45 })
+    Object.assign(sun.shadow.camera, {
+      left: -12,
+      right: 12,
+      top: 12,
+      bottom: -12,
+      near: 0.2,
+      far: 45,
+    })
     sun.shadow.mapSize.setScalar(this.q === 2 ? 1536 : 768)
     sun.shadow.normalBias = 0.018
     sun.shadow.bias = -0.00035
     s.add(sun, sun.target)
     this.ticks = []
+    this.watch = 0
     this.crowdAge = 10
     this.excitement = 0
     this.fresh = true
@@ -173,9 +185,10 @@ export class World {
       this.fresh = false
     }
   }
-  react(event) {
+  react(event, strength = 1) {
     const energy = {
-      cheer: 1,
+      cheer: strength,
+      firstPin: 0.44,
       badge: 1,
       miss: -0.5,
       punch: 0.45,
@@ -186,7 +199,10 @@ export class World {
       fieldCatch: 0.65,
       tennis: 0.22,
     }[event]
-    if (energy === undefined || (this.crowdAge < 0.38 && Math.abs(energy) < Math.abs(this.excitement)))
+    if (
+      energy === undefined ||
+      (this.crowdAge < 0.38 && Math.abs(energy) < Math.abs(this.excitement))
+    )
       return
     this.excitement = energy
     this.crowdAge = 0
@@ -285,11 +301,21 @@ export function stands(w, x, z, n = 28, turn = 0, rows = 4, gallery = false) {
         b = i - (n - 1) * 0.5
       sections[section].push({ x: b, y: y + 0.43, z: -j * 0.94, seed: i * 17 + j * 13 })
       if (gallery) {
-        for (const d of [-1, 1]) ball(a, ink, b + 0.125 * d, y - 0.19, -j * 0.94, 0.211, 0.57, 0.257)
+        for (const d of [-1, 1])
+          ball(a, ink, b + 0.125 * d, y - 0.19, -j * 0.94, 0.211, 0.57, 0.257)
       }
       if ((i + j * 3) % 5 === 0)
         box(a, colors[(i + j) % 6], b, y + 0.86, -j * 0.94 + 0.16, 0.47, 0.066, 0.38)
-      ball(a, colors[(i * 7 + j * j + Math.floor(i / 3)) % 6], b, y + 0.29, -j * 0.94, 0.57, 0.69, 0.47)
+      ball(
+        a,
+        colors[(i * 7 + j * j + Math.floor(i / 3)) % 6],
+        b,
+        y + 0.29,
+        -j * 0.94,
+        0.57,
+        0.69,
+        0.47,
+      )
       ball(a, [0xffc599, 0xab6546, 0xee9a68][(i * 5 + j) % 3], b, y + 0.72, -j * 0.94, 0.43)
       if (j < 3) {
         for (const d of [-1, 1])
@@ -333,15 +359,18 @@ export function stands(w, x, z, n = 28, turn = 0, rows = 4, gallery = false) {
     if (t < next && t > next - 0.13) return
     next = t + 1 / (w.q ? 24 : 12)
     for (const [i, a] of people.entries()) {
-      const elapsed = w.crowdAge - 0.075 * i
+      const elapsed = w.crowdAge - (0.08 + 0.044 * i)
       const wave =
         elapsed <= 0 ? 0 : w.excitement * Math.min(1, elapsed * 6) * Math.max(0, 1 - elapsed / 2.1)
+      a.position.x = 0.068 * w.watch * Math.cos(turn)
+      a.position.z = 0.072 * Math.abs(w.watch) + 0.04 * wave
       a.position.y =
         (gallery ? 0.22 : 1) *
         (0.018 * Math.sin(2.6 * t + i) + wave * (0.19 + 0.069 * Math.sin(t * 13 + i)))
       for (const f of sections[i]) {
-        const clap = 0.5 + 0.5 * Math.cos(t * 21 + f.seed)
-        const raise = Math.max(0, wave) * (0.84 + 0.16 * Math.cos(f.seed))
+        const clap = 0.5 + 0.5 * Math.cos(t * (18 + (f.seed % 7)) + f.seed)
+        const raise =
+          Math.max(0, wave) * (f.seed % 5 === 1 ? 0.52 : 1) * (0.84 + 0.16 * Math.cos(f.seed))
         for (let k = 0; k < 2; k++) {
           const d = k ? 1 : -1
           const angle =

@@ -112,7 +112,11 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
     score(
       training
         ? ['Ballmaschine', hits + ' / ' + tries]
-        : ['Spiele ' + s.games.join(' : '), count(s), P[server].name + ' serviert'],
+        : [
+            'Spiele ' + s.games.join(' : '),
+            count(s),
+            mode === 'flight' ? P[next].name + ' am Ball' : P[server].name + ' serviert',
+          ],
       hint,
       P.map((_, i) => i),
       hint ? next : -1,
@@ -166,7 +170,21 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
     players.forEach((a, index) => {
       a.run = 0
       const scored = training ? msg === 'Zieltreffer!' : index % 2 === i
-      if (!badServe || s.faults > 0) a.react(scored ? 'win' : 'loss', t + 0.045)
+      const tight = msg === 'Aus' && Math.abs(Math.abs(b.z) - width) < 0.35
+      if (!badServe || s.faults > 0)
+        a.react(
+          scored
+            ? shot >= 7
+              ? 'relief'
+              : 'win'
+            : tight
+              ? 'near'
+              : shot === 1
+                ? 'surprise'
+                : 'loss',
+          t + 0.045,
+        )
+      else if (index === server) a.react('near', t)
     })
     if (training) {
       tries++
@@ -182,6 +200,8 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
       if (result === 'Doppelfehler') cue = 'double'
       else if (badServe) cue = 'fault'
       else if (result === 'Spiel') cue = 'game'
+      else if (s.points[i] >= 3 && s.points[i] > s.points[1 - i] && s.games[i] === s.target - 1)
+        cue = 'matchBall'
       else if (standing === 'Einstand') cue = 'deuce'
       else if (standing.startsWith('Vorteil')) cue = 'advantage'
       else if (shot >= 7) cue = 'rally'
@@ -190,8 +210,15 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
       else if (shot === 1 && i === server % 2) cue = 'ace'
       else if (msg === 'Zweimal auf' || msg === 'Zu spät') cue = 'late'
       else if (msg === 'Verpasst') cue = 'miss'
-      say(cue, { priority: result === 'Spiel' || result === 'Doppelfehler' ? 2 : 1 })
-      sound(badServe ? 'miss' : 'cheer')
+      say(cue, {
+        priority: result === 'Spiel' || result === 'Doppelfehler' ? 2 : 1,
+        budget: s.winner !== null ? 3.2 : 1.3,
+      })
+      sound(
+        badServe ? 'miss' : 'cheer',
+        0,
+        cue === 'matchBall' || result === 'Spiel' ? 1.3 : shot >= 7 ? 1.08 : 0.76,
+      )
       hud('')
     }
     mode = 'break'
@@ -235,14 +262,16 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
     bounces = 0
     receiver = 1 - (i % 2)
     next = receiver + (doubles && goalZ > 0 ? 2 : 0)
+    if (players[next]) players[next].split = t
     mode = 'flight'
     cross = d
     shot++
     attempt++
     wasReady = false
     miss = ''
-    sound('tennis', -d * 0.53)
-    hud(training ? stroke.name : stroke.name + ' · ' + P[next].name + ' am Ball')
+    sound('tennis', -d * 0.53, speed / 17)
+    if (spin === -1) sound('slice', -d * 0.53)
+    hud(stroke.name)
     return true
   }
   function input(type, g) {
@@ -329,7 +358,7 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
         return stop(receiver, 'Netz', serve)
       }
       if (b.y < 0.18 && v.y < 0) {
-        sound('bounce', clamp(b.x / 18, -0.67, 0.67))
+        sound('bounce', clamp(b.x / 18, -0.67, 0.67), clamp(-v.y / 6, 0.52, 1.2))
         bounces++
         if (bounces === 1) {
           if (training && receiver === 1) {
@@ -358,6 +387,7 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
         return stop(bounces ? 1 - receiver : receiver, bounces ? miss || 'Verpasst' : 'Aus', serve)
     },
     draw() {
+      w.watch = clamp(b.x / 12, -1, 1)
       w.view(5.6, 13.6, Math.max(17.7, 34 / w.cam.aspect), b.x * 0.058, 0.3, 0, 44)
       mark.position.set(b.x, 0.026, b.z)
       serviceBox.visible = mode === 'serve'
@@ -401,13 +431,18 @@ export function create({ w, P, option, cup, training, tools, score, flash, sound
             -Math.asin(vector.x) + through * a.hand,
           )
         }
+        const split =
+          mode === 'flight' && i === next ? clamp((t - (a.split ?? -1)) / 0.33, 0, 1) : 1
         a.pose(t, {
+          hop: 0.066 * Math.sin(PI * split) ** 2,
+          nod: clamp((1.56 - b.y) * 0.095, -0.23, 0.17),
           run: a.run,
           lateral: true,
           shift: f ? a.hand * Math.sin(PI * f) * 0.82 : (a.slide || 0) * a.run,
           step: f ? 0.62 * Math.sin(PI * f) : 0.25,
           twist: f ? Math.sin((1 - f) * PI) * a.hand * 0.89 : ready ? -0.27 : -0.38 * prep * a.hand,
-          bend: 0.13 + 0.12 * a.run + 0.06 * Math.sin(PI * f),
+          bend:
+            0.13 + 0.095 * Math.sin(PI * split * 2) ** 2 + 0.12 * a.run + 0.06 * Math.sin(PI * f),
           look: clamp(-(b.z - a.root.position.z) * dir(i) * 0.15, -0.46, 0.46),
           hands: [[-0.31, 0.25, 0.28], hand.toArray()],
           tool: rot,

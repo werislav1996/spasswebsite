@@ -28,13 +28,16 @@ Thread(target=server.serve_forever, daemon=True).start()
 base = f"http://127.0.0.1:{server.server_port}/spasswebsite/"
 errors = []
 pw = sync_playwright().start()
-browser = pw.chromium.launch(channel="chrome", args=["--enable-unsafe-swiftshader"])
+engine = os.environ.get("SPORTS_BROWSER", "chrome")
+browser = (pw.firefox.launch() if engine == "firefox"
+           else pw.chromium.launch(channel=engine if engine!="chromium" else None,
+                                   args=["--enable-unsafe-swiftshader"]))
 page = browser.new_page(viewport={"width":844,"height":390}, has_touch=True, reduced_motion="reduce")
 page.set_default_timeout(15000)
 page.on("pageerror",lambda err:errors.append(str(err)))
 page.on("response",lambda r:errors.append(r.url) if r.status>=400 else None)
 page.on("console",lambda m:errors.append(m.text[:500]) if m.type=="error" else None)
-cdp=page.context.new_cdp_session(page)
+cdp=page.context.new_cdp_session(page) if engine != 'firefox' else None
 # Exercise the actual match loop, gesture handlers and transitions with rendering
 # decoupled for long sequences. No score, turn, position or result is injected.
 hook = """
@@ -81,18 +84,27 @@ def wait(state):
 def shot(name):
     page.screenshot(path=OUT/(name+".jpg"),quality=92)
 def select(n=2,mode="play"):
-    click(mode)
-    if mode!="training":
-        click("count"+str(n))
-    click("pick")
-    for i in range(n):
-        click("cast"+str(i))
+    if mode=="training":
+        click("training")
+    elif mode=="cup":
+        click("cup","count"+str(n),"begin")
+    else:
+        click("sport0","count"+str(n),"back")
 def start(i):
     click("sport"+str(i),"begin","start")
     wait("play")
 def step(seconds):
     run(f"qa.step({seconds})")
 def multi(n):
+    if not cdp:
+        # Firefox unterstützt kein CDP. Gleichzeitige Gesten über den Spieladapter.
+        page.evaluate("""n=>{
+          const strokes=Array.from({length:n},(_,i)=>({id:i, u:i%2?.75:.25, v:i<2?.37:.77,
+            back:0,dx:0,dy:0,dist:0,age:0,path:[[0,0,0]]}))
+          strokes.forEach(g=>qa.game.input("down",g))
+          strokes.forEach(g=>qa.game.input("up",Object.assign(g,{dy:.2,dist:.2,age:.2,path:[[0,0,0],[0,.2,.2]]})))
+        }""",n)
+        return
     points=[{"x":int((.22 if i%2==0 else .77)*page.viewport_size["width"]),
              "y":int((.37 if i<2 else .77)*page.viewport_size["height"]),"id":i+1} for i in range(n)]
     for kind in ["touchStart","touchMove","touchEnd"]:
@@ -193,8 +205,8 @@ def previews():
         step(0)
         page.screenshot(path=directory/(name+".jpg"),quality=89)
     click("home");capture("menue")
-    click("play","count4","pick");capture("figuren")
-    click("cast0","cast1","cast2","cast3");capture("auswahl")
+    click("sport1","count4");capture("figuren")
+    click("seat0");capture("auswahl");click("cast0","back")
     for i in range(5):
         start(i);step(1.45)
         if i==0:
@@ -219,7 +231,7 @@ def long_matches():
         wait("result")
         print("Langfassung",i,page.locator(".rows").inner_text().replace("\n"," "),flush=True)
         click("switch")
-    click("back","back","back","back","back")
+    click("back")
     wait("home");select(2,"cup")
     for i in range(5):
         click("start");wait("play")
@@ -293,9 +305,11 @@ def layout():
         size(w,h)
         shot(f"titel-{w}")
     size(844,390);page.locator(".hero button").tap();shot("hauptmenue")
-    click("play","count4","pick");shot("figuren")
-    click("cast0");assert page.locator("[data-do=cast0]").is_disabled()
-    click("cast1","cast2","cast3");shot("auswahl")
+    click("sport1","count4");shot("figuren")
+    click("seat1","cast0")
+    assert "Diana" in page.locator("[data-do=seat0]").inner_text()
+    assert "Martin" in page.locator("[data-do=seat1]").inner_text()
+    click("seat1","cast1");shot("auswahl");click("back")
     for n in [4,3,2]:
         if n!=4:select(n)
         for i in range(5):
@@ -317,8 +331,7 @@ def layout():
             click("pause","switch");wait("sports")
             assert not errors,errors
         click("back")
-        run("document.querySelector('nav button').click()")
-        while run("qa.state")!="home":click("back")
+        wait("home")
         print("Eingaben",n,flush=True)
     for i in range(5):
         select(1,"training");start(i);multi(1);click("pause","home")
@@ -335,7 +348,7 @@ if __name__=="__main__":
         elif "cup" in sys.argv: competition()
         else: layout()
         assert not errors,errors
-        print("Chrome OK",browser.version,OUT)
+        print(engine,"OK",browser.version,OUT)
     finally:
         if errors:print(errors)
         browser.close()

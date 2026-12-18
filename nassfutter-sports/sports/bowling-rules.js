@@ -55,6 +55,7 @@ export function rack() {
 export function simulate(b, pins, dt) {
   // Die Kugel legt auch bei hohem Tempo pro Schritt höchstens gut 5 cm zurück.
   const count = Math.max(1, Math.ceil(dt * Math.max(240, Math.abs(b.vz) * 20)))
+  b.impact = 0
   let total = 0
   for (let i = 0; i < count; i++) total += advance(b, pins, dt / count)
   return total
@@ -114,7 +115,13 @@ function advance(b, pins, dt) {
         if (p.angle < 0.3) p.dir = Math.atan2(p.vx, p.vz)
       }
     }
-    if (kick > 0.55) hits++
+    if (kick > 0.55) {
+      hits++
+      if (kick > b.impact) {
+        b.impact = kick
+        b.impactX = c.x
+      }
+    }
   }
   for (let i = 0; i < 10; i++) {
     const a = pins[i]

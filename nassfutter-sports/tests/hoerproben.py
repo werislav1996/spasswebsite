@@ -6,8 +6,8 @@ from pathlib import Path
 from browser import page, run, errors, OUT, server, pw, browser
 
 MIX = [
-    ['bowling','close','pin'], ['tennis','net','net'], ['golf','sand','sand'],
-    ['baseball','doubleplay','fieldCatch'], ['boxing','rest','bell'], ['finale','ted','victory','duel30']
+    ['bowling','lastStrike','pin'], ['tennis','net','net'], ['golf','putt','cup'],
+    ['baseball','home','baseball'], ['boxing','rest','bell'], ['finale','ted','victory','duel30']
 ]
 DUELS = [
     ['finale','diana','victory','duel10'], ['finale','lara','badge','duel21'],
@@ -34,7 +34,10 @@ def record(name, scenes):
       await wait(140)
       for(const [bank,key,fx,rival] of scenes){
         if(!await a.prepare(bank))throw Error(bank)
-        bus.play(fx)
+        if(fx==='pin') {
+          for(let i=0;i<23;i++){bus.roll(i/45,10-i*.03,i*.8);await wait(70)}
+          bus.roll(0,0);bus.play('firstPin')
+        } else bus.play(fx)
         if(fx==='pin'){
           for(let i=0;i<4;i++){await wait(58+i*4); bus.play('pin',(i-2)/5)}
         }
@@ -42,7 +45,7 @@ def record(name, scenes):
           await wait(160);bus.play('relay');await wait(390);bus.play('fieldCatch');bus.play('cheer')
         }
         await wait(fx==='victory'?980:fx==='bell'?370:202)
-        if(!await a.say(bank,key,{preview:true,rival}))throw Error(key)
+        if(!await a.say(bank,key,{preview:true,brief:['net','putt'].includes(key),rival}))throw Error(key)
         await wait(1000*Math.max(.1,a.until-ctx.currentTime+.45))
       }
       await wait(270)

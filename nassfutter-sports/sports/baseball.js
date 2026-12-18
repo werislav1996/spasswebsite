@@ -125,6 +125,7 @@ export function create({
   tools,
   sound,
   say,
+  quiet,
   stat,
   done,
 }) {
@@ -167,6 +168,7 @@ export function create({
     pitch = 0,
     tx = 0,
     ty = 0,
+    gesture = null,
     swung = false,
     swing = -2,
     dx,
@@ -217,6 +219,7 @@ export function create({
     })
     phase = 'ready'
     timer = 0
+    gesture = null
     swung = false
     replay = false
     relay = null
@@ -264,9 +267,10 @@ export function create({
         'Double Play': 'doubleplay',
         'Home Run': previous.every(Boolean) ? 'slam' : 'home',
       }[outcome] || outcome.toLowerCase()
-    if (kind === 'Double Play' || kind === 'Force Out') say(cue, { priority: 2 })
+    const budget = s.over ? 3.7 : 1.48
+    if (kind === 'Double Play' || kind === 'Force Out') say(cue, { priority: 2, budget })
     else if (before !== s.half && !s.over) say('change', { priority: 2 })
-    else if (!replay) say(cue, { priority: cue === 'strikeout' ? 2 : 1 })
+    else if (!replay) say(cue, { priority: cue === 'strikeout' ? 2 : 1, budget })
     const success = ['Single', 'Double', 'Triple', 'Home Run', 'Walk'].includes(outcome)
     if (!['Strike', 'Ball', 'Foul'].includes(outcome)) {
       batter.react(success ? 'win' : 'loss', t)
@@ -279,8 +283,18 @@ export function create({
     if (!s.over) show('')
   }
   function input(type, g) {
+    const batting = training || (g.key ? g.key.player === 1 : g.u >= 0.5)
+    if (type === 'cancel' && gesture === g) gesture = null
+    if (phase === 'pitch' && batting && !swung && !gesture && type === 'down') {
+      gesture = g
+      g.started = timer
+    }
+    // Kontaktzeit und Ende des Schwungs trennen. Für die Flugrichtung
+    // sammeln wir noch bis zu 150 ms Weg nach der ersten klaren Bewegung.
+    if (type === 'move' && gesture === g && g.dist >= 0.095) g.crossing ??= timer
     if (type !== 'up') return
     if (phase === 'replay') {
+      quiet()
       result(outcome)
       return
     }
@@ -293,10 +307,16 @@ export function create({
         return
       }
       launch(clamp(0.84 + (g.dist / (g.age + 0.2)) * 0.16, 0.83, 1.3))
-    } else if (phase === 'pitch' && !swung && (!left || training)) {
+    } else if (phase === 'pitch' && !swung && (!left || training) && (!gesture || gesture === g)) {
       swung = true
       swing = t
-      const error = (timer + 0.055 - flight) / flight
+      const moving = gesture === g && g.dist >= 0.035
+      const open = flight - Math.min(0.26, 0.34 * flight)
+      const crossing = moving ? Math.min(g.crossing ?? timer, g.started + 0.21) : timer
+      const contactAt =
+        crossing >= open ? Math.max(0.795 * flight, crossing + 0.055) : crossing + 0.055
+      gesture = null
+      const error = (contactAt - flight) / flight
       if (Math.abs(error) > 0.21 || Math.abs(tx) > 0.71 || Math.abs(ty) > 0.82) return
       const sweet = clamp(
         1 - Math.abs(error) * 3.6 - Math.abs(tx) * 0.42 - Math.abs(ty) * 0.41,
@@ -315,7 +335,7 @@ export function create({
       b.set(tx, 1.16 + ty, 0)
       bounced = false
       history = []
-      sound('baseball')
+      sound('baseball', clamp(tx, -0.65, 0.65), 0.6 + sweet * 0.58)
       show('Ball im Spiel')
       const up = (dy + Math.sqrt(dy * dy + 19.62 * b.y)) / 9.81
       const landing = Math.min(up, 60 / Math.hypot(dx, dz))
@@ -390,7 +410,10 @@ export function create({
       timer = 0
       outcome = kind
       replay = true
-      say(kind === 'Triple' ? 'triple' : s.bases.every(Boolean) ? 'slam' : 'home', { priority: 2 })
+      say(kind === 'Triple' ? 'triple' : s.bases.every(Boolean) ? 'slam' : 'home', {
+        priority: 2,
+        budget: history.length / 66,
+      })
       sound('badge')
       show('Wiederholung · Tippen zum Überspringen')
     } else result(kind)
@@ -424,7 +447,12 @@ export function create({
           1.96 * (1 - u) + (1.16 + ty) * u + arc * [0.19, 0.61, 0.14, 0.42][pitch],
           -11.7 + 11.7 * u,
         )
-        if (u > 1.16)
+        if (gesture?.crossing != null && (timer - gesture.crossing >= 0.15 || u >= 1.16)) {
+          input('up', gesture)
+          if (phase !== 'pitch') return
+        }
+        const grace = gesture && timer - gesture.started < 0.21 && gesture.started <= flight * 1.1
+        if (u > 1.16 && !grace)
           result(swung || (Math.abs(tx) <= 0.5 && Math.abs(ty) <= 0.59) ? 'Strike' : 'Ball')
       } else if (phase === 'hit') {
         const d = dt * 1.51
@@ -495,10 +523,11 @@ export function create({
         ],
       })
       batter.pose(t, {
-        twist: hitting ? Math.sin(PI * u) * 1.19 : -0.12,
+        twist: hitting ? Math.sin(PI * u) * 1.19 : gesture ? -0.39 : -0.12,
         shift: hitting ? Math.sin(PI * (u - 0.21)) : 0,
-        step: 0.7,
-        bend: 0.12,
+        step: hitting ? 0.42 + 0.46 * Math.sin(PI * u) : 0.42,
+        bend: gesture ? 0.22 : 0.12,
+        nod: phase === 'pitch' ? clamp((1.54 - b.y) * 0.22, -0.21, 0.21) : 0,
         look: 0.65,
         hands: [
           [-0.09, 0.43, 0.38],
@@ -573,7 +602,7 @@ export function create({
             Math.hypot(relay.from[0] - target[0], relay.from[1] - target[1]) * 0.96,
           )
           const near = clamp((relay.age - 0.18) / relay.duration, 0, 1)
-          const zoom = near * near * 0.7
+          const zoom = near * near * (0.78 - 0.11 * clamp(1.55 - w.cam.aspect, 0, 1))
           const focusX = x + (target[0] - x) * zoom
           const focusZ = z + (-target[1] - z) * zoom
           const size = span * (1 - zoom * 0.58)

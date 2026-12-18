@@ -120,11 +120,26 @@ export function create({
         Math.floor(f.energy) +
         ' % · ' +
         f.points +
-        ' P',
+        ' P' +
+        '<i class="energy" style="--energy:' +
+        Math.floor(f.energy) +
+        '%;--fill:' +
+        (f.energy < 20 ? '#e64834' : f.guard ? '#188bd3' : '#08ad8e') +
+        '"></i>',
     )
     score(
       [parts[0], 'Runde ' + round + ' · ' + Math.ceil(time) + ' s', parts[1]],
-      phase === 'count' ? 'Schnell tippen zum Aufstehen' : 'Halten deckt · Wischen schlägt',
+      phase === 'count'
+        ? 'Schnell tippen zum Aufstehen'
+        : phase === 'pause'
+          ? 'Durchatmen'
+          : fighters.some((f) => f.counter > t)
+            ? 'Kontern · ' + P[fighters.findIndex((f) => f.counter > t)].name
+            : fighters.some((f) => f.energy < 15)
+              ? 'Kurz erholen'
+              : fighters.some((f) => f.guard)
+                ? 'Deckung aktiv'
+                : 'Halten deckt · Wischen schlägt',
       [0, 1],
     )
   }
@@ -243,13 +258,14 @@ export function create({
     })
     r.pose(t, {
       hands,
-      shift: -0.34 + 0.62 * k,
+      shift: -0.34 + 0.62 * k + (1 - k) * 0.11 * Math.sin(5 * t + i),
       step: 0.69,
       bend: 0.09 + 0.14 * slip + 0.22 * Math.sin(PI * fall) + 0.031 * Math.sin(6 * t),
-      lean: -a.stun * 1.6,
+      lean: -a.stun * 1.6 + 0.16 * (1 - a.energy / 100),
+      nod: 0.11 * (1 - a.energy / 100) - 0.09 * k,
       look: -d * 0.19,
       tilt: d * a.stun * 0.76,
-      twist: k * (attack?.hand ? -0.2 : 0.2),
+      twist: k * (attack?.hand ? -0.26 : 0.26),
     })
   }
   function testHit(i) {
@@ -266,7 +282,7 @@ export function create({
     if (centre.distanceTo(glove) > (p.body ? 0.46 : 0.52)) return
     p.hit = true
     bagHit = t
-    const msg = contact(a, b, p.body ? 'body' : 'head', p.kind)
+    const msg = contact(a, b, p.body ? 'body' : 'head', p.kind, t)
     if (training) {
       b.health = 100
       b.stun = 0
@@ -274,17 +290,22 @@ export function create({
       return
     }
     if (msg === 'Daneben') return
-    sound(msg === 'Block' ? 'block' : 'punch', i ? -0.26 : 0.26)
+    sound(
+      msg === 'Block' ? 'block' : 'punch',
+      i ? -0.26 : 0.26,
+      msg === 'Block' ? 0.75 : msg === 'Konter' ? 1.24 : p.kind === 'jab' ? 0.82 : 1.08,
+    )
     if (msg === 'Block') say('block', { priority: 0 })
     else if (msg === 'Konter') say('counter', { priority: 0 })
     else if (a.combo === 2 && msg !== 'Niederschlag') say('combo', { priority: 0 })
+    else if (msg === 'Kopftreffer' && p.kind !== 'jab') say('clean', { priority: 0 })
     if (msg === 'Technischer K. o.') {
       down = 1 - i
       return stop(msg, i)
     }
     if (msg === 'Niederschlag') {
       phase = 'count'
-      sound('cheer')
+      sound('cheer', 0, 0.5)
       lastCount = 0
       down = 1 - i
       age = 0
