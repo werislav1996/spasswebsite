@@ -1,20 +1,111 @@
-"""Chrome (or Playwright Chromium), isolated local profile. No game server required."""
+"""Exercise the arsenal with Chrome, Firefox, WebKit or another Chromium channel."""
+import base64
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
+from rex_browser import REPORTS, game_url, launch, monitor
 
-root = Path(__file__).resolve().parents[1]
-out = root / "abnahme"
-out.mkdir(exist_ok=True)
+name = os.getenv("REX_BROWSER", "chrome")
 errors = []
-with sync_playwright() as pw:
-    browser = pw.chromium.launch(channel=os.getenv("REX_BROWSER", "chrome"),
-                                 args=["--allow-file-access-from-files", "--enable-unsafe-swiftshader"])
+screens = {}
+missing = {}
+
+
+def resize(page, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.wait_for_function("""([w,h])=>{
+      const weather=document.querySelector('#weather');
+      return innerWidth===w && innerHeight===h && weather.width===w && weather.height===h;
+    }""", arg=[width, height])
+
+
+def capture(page, title):
+    # A WebGL draw and the browser compositor can be several frames apart.
+    page.evaluate("""async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)}""")
+    path = out / (title+".jpg") if not title.startswith("live-") or "REX_OUT" in os.environ else None
+    data = page.screenshot(path=path, type="jpeg", quality=91)
+    # Inspect the actual composite, independent of the WebGL readback. Ignore
+    # borders, HUD buttons, stage labels and the two archive navigation arrows.
+    contrast = page.evaluate("""async data=>{
+      const image=new Image();
+      image.src='data:image/jpeg;base64,'+data;
+      await image.decode();
+      const archive=!document.querySelector('#archive').hidden;
+      const bounds=document.querySelector(archive?'#exhibit':'#screen').getBoundingClientRect();
+      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+      canvas.width=180;canvas.height=100;
+      ctx.drawImage(image,bounds.x+.2*bounds.width,bounds.y+.24*bounds.height,
+        bounds.width*.6,bounds.height*.52,0,0,180,100);
+      const pixels=ctx.getImageData(0,0,180,100).data;
+      let edges=0;
+      for(let i=0;i<pixels.length-720;i+=4){
+        if(Math.abs(pixels[i+1]-pixels[i+721])>16)edges++;
+      }
+      return edges;
+    }""",base64.b64encode(data).decode("ascii"))
+    screens[title] = contrast
+    if contrast < 650:
+        # A screenshot can lose the WebGL layer even when pixels are present
+        # in the canvas. Keep both results, and fail on a blank source canvas.
+        edges = page.evaluate("""async()=>{
+          const archive=!document.querySelector('#archive').hidden;
+          const c=document.querySelector(archive?'#exhibit':'#screen');
+          if(archive)document.querySelector('#grade [aria-pressed=true]').click();
+          return new Promise(resolve=>requestAnimationFrame(()=>{
+            if(window.step)step(1,0);
+            const sample=document.createElement('canvas'),pen=sample.getContext('2d');
+            sample.width=180;sample.height=100;
+            pen.drawImage(c,0,0,180,100);
+            const data=pen.getImageData(0,0,180,100).data;
+            let n=0;
+            for(let i=1;i<data.length-720;i+=4)if(Math.abs(data[i]-data[i+720])>16)n++;
+            resolve(n);
+          }));
+        }""")
+        if edges < 150:
+            raise AssertionError(f"Missing WebGL content in {title} ({edges} edges)")
+        missing[title] = edges
+        print(f"Low screenshot contrast in {title} ({contrast} edges), canvas {edges}", flush=True)
+
+
+def webgl_control(browser):
+    # Isolate the screenshot path from game code, Three.js and assets.
+    probe = browser.new_page(viewport={"width": 320, "height": 240})
+    probe.set_content("""<body style="margin:0;background:blue"><canvas></canvas>
+      <script>
+        const c=document.querySelector('canvas'),gl=c.getContext('webgl2');
+        function paint(){
+          if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+          gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
+        }
+        function loop(){paint();requestAnimationFrame(loop)}loop();
+      </script>""")
+    colors = []
+    for width,height in [(320,240),(240,320)]:
+        probe.set_viewport_size({"width":width,"height":height})
+        probe.wait_for_function("c.width===innerWidth&&c.height===innerHeight")
+        probe.evaluate("async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame)}")
+        png=base64.b64encode(probe.screenshot()).decode("ascii")
+        colors.append(probe.evaluate("""async png=>{
+          const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
+          const ctx=document.createElement('canvas').getContext('2d');
+          ctx.drawImage(img,0,0);
+          const pixel=new Uint8Array(4);paint();gl.readPixels(20,20,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+          return {webgl:[...pixel],screenshot:[...ctx.getImageData(20,20,1,1).data]};
+        }""",png))
+    probe.close()
+    return colors
+
+
+with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
+    browser = launch(pw, name)
+    REPORTS.mkdir(exist_ok=True)
+    out = Path(os.getenv("REX_OUT", REPORTS if name == "chrome" else tmp))
+    out.mkdir(exist_ok=True, parents=True)
     page = browser.new_page(viewport={"width": 1280, "height": 720}, has_touch=True)
-    page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
-    page.on("requestfailed", lambda r: errors.append(r.url) if r.failure != "net::ERR_ABORTED" else None)
+    monitor(page, errors)
     # Stop only the game's RAF. Each step invokes the actual input, sound, HUD,
     # simulation and rendering code. Native RAF continues to pace the stress test.
     page.add_init_script("""
@@ -23,10 +114,10 @@ with sync_playwright() as pw:
     let clock=1000;
     window.step=(n=1,ms=100)=>{while(n--)rexFrame(clock+=ms)};
     """)
-    page.goto(os.getenv("REX_URL", root.joinpath("index.html").as_uri()))
+    page.goto(url)
     ev = page.evaluate
-    def shot(name):
-        page.screenshot(path=out / (name+".jpg"), quality=91)
+    def shot(title):
+        capture(page, title)
     ev("""localStorage.setItem('rex-1957.v1', JSON.stringify({touchOpt:false,hero:1,
         mute:true,captions:false,runs:[{round:7,kills:65,earned:7000,date:10000,hero:1}]}))""")
     page.reload()
@@ -97,7 +188,6 @@ with sync_playwright() as pw:
       window.sheet=sheet;return count;
     }""")
     assert count == 192
-    import base64
     (out / "vergleich.jpg").write_bytes(base64.b64decode(ev("sheet.toDataURL('image/jpeg',.94).split(',')[1]")))
     for i, title in enumerate(["serie", "goldkopie", "polarlicht", "premiere"]):
         ev("l=>selectProp(38,l)",i)
@@ -174,11 +264,11 @@ with sync_playwright() as pw:
     page.reload()
     assert ev("JSON.parse(localStorage.getItem('rex-1957.v1')).runs[0].earned===7000")
     assert ev("JSON.parse(localStorage.getItem('rex-1957.v1')).found.includes(23)")
-    page.set_viewport_size({"width":390,"height":844})
+    resize(page, 390, 844)
     page.click('[data-panel="archive"]')
     ev("step()")
     shot("lexikon-hoch")
-    page.set_viewport_size({"width":844,"height":390})
+    resize(page, 844, 390)
     ev("step()")
     shot("lexikon-quer")
     page.keyboard.press("Escape")
@@ -200,12 +290,10 @@ with sync_playwright() as pw:
     ev("step(4)")
     assert ev("m.shots>0")
     shot("handy-quer")
-    page.set_viewport_size({"width":390,"height":844})
-    page.wait_for_timeout(150)
+    resize(page, 390, 844)
     ev("step(3)")
     shot("handy-hoch")
-    page.set_viewport_size({"width":960,"height":540})
-    page.wait_for_timeout(160)
+    resize(page, 960, 540)
     perf = ev("""async()=>{
       const gl=w.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
       const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
@@ -244,8 +332,40 @@ with sync_playwright() as pw:
     ev("step()")
     assert ev("m.time>pauseTime")
     assert ev("rexGame.state==='play'")
+    page.close()
+    # Repeat both rotations with the original RAF and a fresh, isolated profile.
+    live = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True)
+    monitor(live, errors)
+    live.goto(url)
+    live.tap('[data-panel="archive"]')
+    live.tap('#nextProp')
+    live.tap('#grade button:last-child')
+    live.wait_for_function("document.querySelector('#grade button:last-child').getAttribute('aria-pressed')==='true'")
+    for width, height, label in [(390, 844, "hoch"), (844, 390, "quer")]:
+        resize(live, width, height)
+        capture(live, "live-lexikon-"+label)
+    live.tap("#archive .close")
+    live.tap('[data-panel="settings"]')
+    live.check("#touchOpt")
+    live.tap("#settings .close")
+    live.tap("#start")
+    live.wait_for_function("rexGame.state==='play' && rexGame.match.time>.6")
+    for width, height, label in [(844, 390, "quer"), (390, 844, "hoch"), (844, 390, "zurueck")]:
+        resize(live, width, height)
+        live.wait_for_function("rexGame.match.cool<=0")
+        n = live.evaluate("rexGame.match.shots")
+        live.tap("#fire")
+        live.wait_for_function("n=>rexGame.match.shots>n", arg=n)
+        capture(live, "live-spiel-"+label)
     assert not errors, errors
+    live.close()
+    control = webgl_control(browser) if missing else []
     print(browser.version,count,perf)
-    (out / "browser.json").write_text(json.dumps(dict(version=browser.version, variants=count,
-        errors=errors, stress=perf),ensure_ascii=False,indent=2)+"\n",encoding="utf8")
+    report = "browser.json" if name == "chrome" else f"browser-{name}.json"
+    (REPORTS / report).write_text(json.dumps(dict(browser=name, version=browser.version, variants=count,
+        errors=errors, screenEdges=screens, stress=perf,
+        **({"lowContrastCanvasEdges":missing, "resizeControl":control} if missing else {})),
+        ensure_ascii=False,indent=2)+"\n",encoding="utf8")
     browser.close()
+    if missing:
+        raise AssertionError(f"Check composited screenshots {list(missing)}. Resize control: {control}")

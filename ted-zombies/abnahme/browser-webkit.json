@@ -1,0 +1,110 @@
+{
+  "browser": "webkit",
+  "version": "26.6",
+  "variants": 192,
+  "errors": [],
+  "screenEdges": {
+    "lexikon": 1658,
+    "serie": 0,
+    "goldkopie": 0,
+    "polarlicht": 0,
+    "premiere": 0,
+    "ted-spezial": 0,
+    "wand": 678,
+    "ego": 3326,
+    "inspektion": 3354,
+    "visier": 3148,
+    "nachladen": 2850,
+    "kiste-lauf": 2737,
+    "kiste": 3192,
+    "presse": 191,
+    "lexikon-hoch": 1038,
+    "lexikon-quer": 0,
+    "handy-quer": 2020,
+    "handy-hoch": 201,
+    "last": 175,
+    "live-lexikon-hoch": 2161,
+    "live-lexikon-quer": 0,
+    "live-spiel-quer": 2136,
+    "live-spiel-hoch": 1130,
+    "live-spiel-zurueck": 431
+  },
+  "stress": {
+    "4": {
+      "shots": 18,
+      "enemies": 16,
+      "fx": 40,
+      "frames": 36,
+      "medianMs": 77,
+      "p95Ms": 175,
+      "textures": 58,
+      "geometries": 101
+    },
+    "10": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 36,
+      "frames": 36,
+      "medianMs": 63,
+      "p95Ms": 78,
+      "textures": 56,
+      "geometries": 77
+    },
+    "43": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 18,
+      "frames": 36,
+      "medianMs": 70,
+      "p95Ms": 84,
+      "textures": 54,
+      "geometries": 64
+    },
+    "gpu": "Apple GPU",
+    "width": 960,
+    "height": 540
+  },
+  "lowContrastCanvasEdges": {
+    "serie": 563,
+    "goldkopie": 688,
+    "polarlicht": 705,
+    "premiere": 749,
+    "ted-spezial": 1158,
+    "presse": 3285,
+    "lexikon-quer": 507,
+    "handy-hoch": 3358,
+    "last": 3922,
+    "live-lexikon-quer": 837,
+    "live-spiel-zurueck": 2235
+  },
+  "resizeControl": [
+    {
+      "webgl": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "screenshot": [
+        255,
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "webgl": [
+        255,
+        0,
+        0,
+        255
+      ],
+      "screenshot": [
+        0,
+        0,
+        255,
+        255
+      ]
+    }
+  ]
+}
