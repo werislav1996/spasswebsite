@@ -1,19 +1,13 @@
 import { weapons, hostile } from './arsenal.js';
 import { cylinder, distance, centre, clamp } from './space.js';
 
-function direction(a, b) {
-  const x = b.x - a.x,
-    y = b.y - a.y,
-    z = b.z - a.z,
-    n = Math.hypot(x, y, z) || 1;
-  return { x: x / n, y: y / n, z: z / n };
-}
-const along = (p, d, t) => ({ x: p.x + d.x * t, y: p.y + d.y * t, z: p.z + d.z * t });
+import { along, direction, entry } from './impact.js';
 
 export function armaments(s) {
   const { player: p, space, units, event, damage, projectiles, fires, random } = s;
   function trace(u, o, d, length, pad = 0) {
-    const limit = space.wall(o, d, length, pad);
+    const surface = {};
+    const limit = space.wall(o, d, length, pad, false, surface);
     let t = limit,
       victim = null;
     for (const v of units)
@@ -25,7 +19,26 @@ export function armaments(s) {
         }
       }
     const to = along(o, d, t);
-    return { to, victim, t, critical: victim && to.y > victim.y + victim.height * 0.79 };
+    return {
+      to,
+      victim,
+      t,
+      surface: !victim && t < length ? surface : null,
+      critical: victim && to.y > victim.y + victim.height * 0.79,
+    };
+  }
+  function wallHit(u, weapon, to, d, surface, power, projectile = false) {
+    if (!surface?.material) return;
+    event('impact', u, {
+      ...to,
+      ...surface,
+      weapon,
+      dx: d.x,
+      dy: d.y,
+      dz: d.z,
+      projectile,
+      force: clamp(Math.sqrt(power / 52), 0.2, 1.5),
+    });
   }
   function sight(input, w, o) {
     const c = input.ray,
@@ -94,7 +107,14 @@ export function armaments(s) {
         Math.max(0, v.y - point.y, point.y - v.y - v.height)
       );
       if (d > radius || !space.clear(point, centre(v))) continue;
-      damage(v, u, power * (1 - (0.54 * d) / radius), { weapon, push: 4, ...opt });
+      damage(v, u, power * (1 - (0.54 * d) / radius), {
+        weapon,
+        push: 4,
+        ...opt,
+        blast: true,
+        origin: point,
+        point: opt.direct === v ? opt.contact : null,
+      });
     }
   }
   function launch(u, o, d, speed, gravity, range, weapon, power, radius, extra = {}) {
@@ -105,6 +125,7 @@ export function armaments(s) {
       vy: d.y * speed,
       vz: d.z * speed,
       gravity,
+      travel: 0,
       life: range / speed,
       weapon,
       power,
@@ -130,9 +151,14 @@ export function armaments(s) {
       }
       if (!next) break;
       amount *= 0.74;
-      const to = centre(next);
+      const d = direction(from, centre(next));
+      const to = entry(next, from, d);
       event('trail', u, { ...from, tx: to.x, ty: to.y, tz: to.z, weapon: 9 });
-      damage(next, u, amount * ([23, 24].includes(next.kind) ? 1.55 : 1), { weapon: 9 });
+      damage(next, u, amount * ([23, 24].includes(next.kind) ? 1.55 : 1), {
+        weapon: 9,
+        direction: d,
+        point: to,
+      });
       v = next;
       visited.push(v);
     }
@@ -149,7 +175,7 @@ export function armaments(s) {
         )
           continue;
         if (!space.clear(o, to)) continue;
-        damage(v, u, amount, { weapon, push: weapon === 4 ? 5 : 0 });
+        damage(v, u, amount, { weapon, push: weapon === 4 ? 5 : 0, direction: a, origin: o });
         if (weapon === 5) ignite(u, v);
       }
   }
@@ -162,6 +188,7 @@ export function armaments(s) {
     const hit = trace(p, o, d, w.range),
       v = hit.victim;
     let to = hit.to;
+    const projectile = i === 8 || i === 18 || i === 3 || i === 11;
     if (i === 8 || i === 18) {
       const speed = grenade ? 17 : 26;
       const b = launch(p, o, d, speed, 13, w.range, i, power, grenade ? 5.4 : 4.15);
@@ -184,7 +211,8 @@ export function armaments(s) {
       cone(p, o, d, w.range, power, i === 4 ? 0.82 : 0.964, i);
       if (i === 5) zone(p, to, 1.55);
     } else if (i === 7) {
-      const limit = space.wall(o, d, w.range),
+      const surface = {};
+      const limit = space.wall(o, d, w.range, 0, false, surface),
         hits = [];
       for (const a of units)
         if (!a.dead && a.spec) {
@@ -196,15 +224,20 @@ export function armaments(s) {
         damage(a, p, power * (1 - n * 0.16), {
           weapon: i,
           critical: o.y + d.y * t > a.y + a.height * 0.79,
+          point: along(o, d, t),
+          direction: d,
           push: 3,
         })
       );
       to = along(o, d, hits[2]?.t ?? limit);
+      if (!hits[2]) wallHit(p, i, to, d, surface, power);
     } else {
       if (v) {
         damage(v, p, power * (i === 9 && [23, 24].includes(v.kind) ? 1.55 : 1), {
           weapon: i,
           critical: hit.critical,
+          point: to,
+          direction: d,
           push: i === 0 ? 0.85 : 0,
         });
         if (i === 0) blast(p, to, 0.94, 8, i, v);
@@ -212,6 +245,8 @@ export function armaments(s) {
       }
       if (i === 1) for (const a of units) if (a.spec && !a.dead && distance(to, a) < 3.1) a.suppressed = 0.75;
     }
+    if (!projectile && i !== 7) wallHit(p, i, to, d, hit.surface, power);
+    if (!grenade) p.shotSerial++;
     p.fireTime = 0.14;
     p.fire = 1;
     p.noise = 1.2;
@@ -221,6 +256,11 @@ export function armaments(s) {
       ty: to.y,
       tz: to.z,
       weapon: i,
+      dx: d.x,
+      dy: d.y,
+      dz: d.z,
+      projectile,
+      shotSerial: p.shotSerial,
       recoil: w.recoil * (input.aim ? 0.68 : 1),
       charge,
     });
@@ -231,6 +271,8 @@ export function armaments(s) {
     const dps = u.team === 'ted' ? 1 + s.buffs.support * 0.16 : 1;
     const spread = kind === 'scatter' ? 0.13 : kind === 'sniper' ? 0.004 : u.spec ? 0.034 : 0.009;
     const count = kind === 'scatter' ? 4 : 1;
+    const projectile = ['spit', 'tank', 'cannon', 'pulse', 'orb'].includes(kind);
+    u.shotSerial++;
     for (let i = 0; i < count; i++) {
       const a = direction(
         { x: 0, y: 0, z: 0 },
@@ -240,8 +282,8 @@ export function armaments(s) {
           z: d.z + (random() - 0.5) * spread,
         }
       );
-      let { to, victim } = trace(u, o, a, 70);
-      if (['spit', 'tank', 'cannon', 'pulse', 'orb'].includes(kind)) {
+      let { to, victim, surface } = trace(u, o, a, 70);
+      if (projectile) {
         const speed = kind === 'spit' ? 14 : kind === 'pulse' ? 10 : 21;
         launch(u, o, a, speed, 0, 52, weapon, power, kind === 'spit' ? 1.5 : kind === 'pulse' ? 4 : 2.3, {
           heavy: true,
@@ -250,8 +292,26 @@ export function armaments(s) {
       } else if (kind === 'flame') {
         cone(u, o, a, 12, power, 0.92, 5);
         zone(u, to, 2.3);
-      } else if (victim) damage(victim, u, power * dps, { weapon, heavy: kind === 'sniper' });
-      event('shot', u, { ...o, tx: to.x, ty: to.y, tz: to.z, weapon });
+      } else if (victim)
+        damage(victim, u, power * dps, {
+          weapon,
+          heavy: kind === 'sniper',
+          point: to,
+          direction: a,
+        });
+      if (!projectile) wallHit(u, weapon, to, a, surface, power);
+      event('shot', u, {
+        ...o,
+        tx: to.x,
+        ty: to.y,
+        tz: to.z,
+        weapon,
+        projectile,
+        dx: a.x,
+        dy: a.y,
+        dz: a.z,
+        shotSerial: u.shotSerial,
+      });
     }
     u.fire = u.noise = 1;
     u.fireTime = 0.14;
@@ -263,14 +323,44 @@ export function armaments(s) {
       const prev = { x: b.x, y: b.y, z: b.z };
       const speed = Math.hypot(b.vx, b.vy, b.vz),
         d = { x: b.vx / speed, y: b.vy / speed, z: b.vz / speed };
-      const { to, t, victim, critical } = trace(u, b, d, speed * dt, 0.075);
+      const pad = 0.075;
+      const { to, t, victim, critical, surface } = trace(u, b, d, speed * dt, pad);
       Object.assign(b, to);
       b.vy -= b.gravity * dt;
       b.life -= dt;
-      event('trail', u, { ...prev, tx: b.x, ty: b.y, tz: b.z, weapon: b.weapon });
-      if (b.life <= 0 || t < speed * dt || victim || b.y <= s.ground(b.x, b.z) + 0.01) {
-        if (b.radius) blast(u, to, b.radius, b.power, b.weapon, null, { heavy: !!b.heavy });
-        else if (victim) damage(victim, u, b.power, { weapon: b.weapon, critical });
+      // Sweep the centre of the projectile, then draw the last segment up
+      // to the touched surface. The blast keeps its original detonation centre.
+      let contact = to;
+      if (victim) {
+        const scale = Math.min(1, victim.radius / (distance(victim, to) || 1));
+        contact = {
+          x: victim.x + (to.x - victim.x) * scale,
+          y: clamp(to.y, victim.y, victim.y + victim.height),
+          z: victim.z + (to.z - victim.z) * scale,
+        };
+      } else if (surface) {
+        contact = { x: to.x - surface.nx * pad, y: to.y - surface.ny * pad, z: to.z - surface.nz * pad };
+      }
+      const final = !!(b.life <= 0 || t < speed * dt || victim || b.y <= s.ground(b.x, b.z) + 0.01);
+      const from = b.travel;
+      b.travel += t;
+      event('trail', u, {
+        ...prev,
+        tx: contact.x,
+        ty: contact.y,
+        tz: contact.z,
+        weapon: b.weapon,
+        projectileRef: b,
+        from,
+        to: b.travel,
+        final,
+      });
+      if (final) {
+        wallHit(u, b.weapon, contact, d, surface, b.power, true);
+        if (b.radius)
+          blast(u, to, b.radius, b.power, b.weapon, null, { heavy: !!b.heavy, direct: victim, contact });
+        else if (victim)
+          damage(victim, u, b.power, { weapon: b.weapon, critical, point: contact, direction: d });
         projectiles.splice(i, 1);
       }
     }
@@ -295,5 +385,26 @@ export function armaments(s) {
           ignite(f.owner, v);
     }
   }
-  return { shoot, bot, blast, update };
+  function strike(u, weapon, contactHit) {
+    if (!contactHit) {
+      const o = centre(u),
+        d = { x: -Math.sin(u.yaw), y: 0, z: -Math.cos(u.yaw) };
+      const surface = {};
+      const range = Math.min(2.41, weapons[weapon]?.range || 2.41);
+      const t = space.wall(o, d, range, 0, false, surface);
+      if (t < range)
+        event('impact', u, {
+          ...along(o, d, t),
+          ...surface,
+          weapon,
+          melee: true,
+          dx: d.x,
+          dy: 0,
+          dz: d.z,
+          force: weapon === 13 ? 1.5 : 0.86,
+        });
+    }
+    event('strike', u, { weapon, combo: u.combo });
+  }
+  return { shoot, bot, blast, update, strike };
 }

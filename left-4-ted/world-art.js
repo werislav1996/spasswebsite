@@ -2,7 +2,7 @@
 // Werkhof, Altstadt und Tal von Ried. Alle Masse entsprechen world.js.
 // Positive lokale Z-Achse = Vorderseite, negative Z-Achse = Fahrtrichtung.
 ((L)=>{
-  L.worldArt=function art({map,rand,box:B,oval:O,rock:R,cyl:C,ring,tube:T,group:G,sign:S,shadow,pool,glow,moving,bridgeAngle}){
+  L.worldArt=function art({map,rand,options,box:B,oval:O,rock:R,cyl:C,ring,tube:T,group:G,sign:S,shadow,pool,glow,moving,bridgeAngle}){
     const {level,zones,blocks,props,items,tasks,exit}=map;
     const pi=Math.PI, Q=pi/2, dirs=[-1,1], snow=level>=8;
     const steel='#637482',dark='#293640',edge='#a4afb0',black='#172129',glass='#24404e',cream='#e5dbbd',wood='#966341',
@@ -148,6 +148,21 @@
             if(modern){
               B(u,y,.09,w/count-.145,type==='office'?2.91:1.93,.17,rand()<.18?(level<4?'!#edb475':'!#a3bcc3'):glass);
               B(u,y-.86,.2,w/count,.11,.16,edge);
+              if(map.scene?.kind==='glass'&&type==='block'&&order===1&&j===2&&k===count-1){
+                // Die Wohnung liegt genau hinter dem Balkon über dem Polizeiauto.
+                B(u,y,.192,w/count-.21,1.72,.022,'!#ffcc84');
+                B(u,y+.93,.29,w/count+.08,.061,.079,dark);
+                for(const d of dirs){
+                  const curtain=moving(()=>{
+                    for(let n=0;n<6;n++)B(u+d*(.54+.088*n),y+.04,.28+n%2*.048,.112,1.73,.052,
+                      n%2?'#783e36':'#ad6755',0,0,.018*d);
+                  },(node,s,t)=>{
+                    const f=Math.max(0,Math.sin((t+1.03)*.94))**12;
+                    node.position.z=options?.motion===false?0:-d*f*(.36+.086*Math.sin(t*19));
+                  });
+                  curtain.name='Szene/glass/Gardine'+d;
+                }
+              }
             }else windowBay(u,y,.07,1.15+rand()*.26,1.67,timber||type==='old'||type==='town');
           }
           if(timber||type==='block'||(type==='old'&&j%2)){
@@ -563,7 +578,10 @@
         if(kind==='garage'||kind==='deck')for(let j=1;j<d;j+=3.2)for(const a of dirs)B(x+a*8.1,y+.02,front-j,5.9,.018,.11,cream);
       }
       if(['yard','crossing','depot','platform'].includes(kind)){
-        for(const a of dirs)track(x+a*(w*.5-3.65),y,z,d);
+        for(const a of dirs){
+          const siding=a>0&&((kind==='platform'&&map.scene?.kind==='train')||(kind==='depot'&&map.scene?.kind==='wagon'));
+          track(siding?map.scene.x:x+a*(w*.5-3.65),y,z,d);
+        }
         for(let j=0;j<d;j+=12){
           for(const a of dirs)B(x+a*(w/2-.4),y+3.8,front-j,.2,7.6,.21,dark);
           B(x,y+7.3,front-j,w,.21,.19,dark);
@@ -898,7 +916,7 @@
         if(type==='estate'){
           G(-side,.04,.91,.76,()=>{
             B(0,.73,-.54,.11,.61,1.17,body);
-            B(0,1.24,-.54,.082,.46,1.17,glass);
+            if(map.scene?.kind!=='glass'||!L.sceneProp?.(map,blocks[index]))B(0,1.24,-.54,.082,.46,1.17,glass);
             B(0,1.47,-.54,.09,.06,1.17,body);
           });
         }
@@ -1119,7 +1137,7 @@
           for(const a of dirs){B(a*w*.34,h/2,d/2+.02,.082,h,.08,edge);B(0,h-.08,a*d*.5,w+.14,.14,.12,steel);}
           S(0,h*.6,d/2+.106,1.9,.46,'RIED CARGO',dark);break;
         case 'logs':
-          for(let j=0;j<4;j++)for(let l=0;l<4-j;l++){
+          for(let j=0;j<(map.scene?.kind==='logs'&&L.sceneProp?.(map,p)?3:4);j++)for(let l=0;l<4-j;l++){
             const x=(l-(3-j)*.5)*.62,y=.36+j*.54;
             C(x,y,0,.35,d,brown,'z');C(x,y,d/2,.31,.07,'#bc8c62','z');
             if(snow&&!map.indoor(p.x,p.z)&&(l===0||l===3-j)){
@@ -1139,7 +1157,8 @@
             C(0,h+.36,a*d*.24,.89,.46,steel);C(0,h+.67,a*d*.24,1.12,.27,edge,'y','taper');
             G(0,0,a*d*.5,a===1?0:pi,()=>{
               B(0,h*.55,.13,w*.9,h*.72,.24,dark);
-              for(let i=0;i<10;i++)B(0,.61+i*.15,.27,w*.87,.067,.13,steel,0,.26);
+              const loose=a===1&&map.scene?.kind==='vent'&&L.sceneProp?.(map,p);
+              for(let i=0;i<10;i++)B(loose?w*.217:0,.61+i*.15,.27,w*(loose?.435:.87),.067,.13,steel,0,.26);
               for(const j of dirs)B(j*w*.36,1.34,.27,.084,1.7,.16,edge);
               S(.81,1.42,.39,1.59,.46,'LÜFTUNG  '+(v+1),dark);
             });
@@ -1174,15 +1193,26 @@
     }
     for(const p of props){
       const {x,y,z,w,d,angle,index,kind:k}=p;
-      shadow(x,z,w*.94,d*.94,0,k==='tree'?.38:.52);
+      const rolling=L.sceneProp?.(map,p)&&['bus','wagon','bed'].includes(map.scene.kind);
+      if(!rolling)shadow(x,z,w*.94,d*.94,0,k==='tree'?.38:.52);
       if(k==='lamp'){pool(x+.9,z,7.9,'#ffae62',.87);pool(x+.9,z+2.2,4,'#ffb363',.32,.18);}
       if(k==='car'&&['police','medic'].includes(p.variant))pool(x,z,5.3,'#2d7ffa',.69);
       const draw=()=>G(x,y,z,angle,()=>stationProps(p));
-      if(blocks[index]?.weak)moving(draw,(node,s)=>node.visible=!s.open[index]);else draw();
+      if(rolling){
+        const node=moving(()=>{
+          draw();
+          G(x,y+.008,z,angle,()=>B(0,0,0,w*.79,.009,d*.83,'#142029'));
+        },(node,s)=>{
+          const f=L.sceneTravel(s);
+          node.position.set((map.scene.dx||0)*f,0,(map.scene.dz||0)*f);
+        });
+        node.name='Szene/'+map.scene.kind+'/Fahrzeug';
+      }else if(blocks[index]?.weak)moving(draw,(node,s)=>node.visible=!s.open[index]);else draw();
     }
 
     // Kontaktflächen nach den Lichtpfützen auf den Atlas schreiben.
     for(const p of props){
+      if(L.sceneProp?.(map,p)&&map.scene.kind==='bus')continue;
       if(p.kind==='lamp'||p.kind==='bench'||p.kind==='barrier'||p.kind==='table'||p.kind==='swing'||p.kind==='rack')shadow(p.x,p.z,p.w*.89,p.d*.76+p.h*.15,0,.56);
       if(p.kind==='tree')shadow(p.x,p.z,2.4,1.95,0,.28);
       if(p.kind==='car'||p.kind==='machine'||p.kind==='stall'||p.kind==='kiosk'||p.kind==='ac'){

@@ -761,7 +761,20 @@ L4.placeDetails=function({map,box:B,oval:O,cyl:C,tube:T,ring,group:G,sign:S,shad
     shadow(0,0,1.46,.96,0,.66);
     for(let i=0;i<11;i++)B(-.82+1.64*grit(i),.797,.596,.011+.082*grit(i+11),.014,.007,i%3?walnut:oak,0,0,.089);
     if(home){
-      chair(-.957,0,.018,Q,wood);
+      if(map.scene?.kind==='glass'){
+        // Umgestürzter Küchenstuhl, die Lehne liegt am Tischfuss.
+        G(-1.01,0,.04,.17,()=>{
+          shadow(0,0,.58,1.12,0,.55);
+          B(0,.272,0,.49,.53,.064,wood);B(0,.274,.039,.43,.45,.041,'#804032');
+          for(const d of sides){
+            B(d*.208,.453,-.25,.062,.059,.501,walnut);
+            B(d*.208,.047,0,.061,.058,1.02,walnut);
+          }
+          for(let j=0;j<3;j++)B(0,.036,.22+.105*j,.413,.047,.068,wood);
+        });
+        O(-.418,.054,-.789,.119,.107,.183,paper);
+        for(let j=0;j<4;j++)B(-.267+j*.21,.013,-.9-.21*j,.198,.01,.27,paper,.41*j);
+      }else chair(-.957,0,.018,Q,wood);
       chair(.94,0,-.096,-1.62,wood);
       // Offener Karton mit aufgestellten Klappen, Büchern und Konserven.
       G(.286,.853,-.015,.091,()=>{

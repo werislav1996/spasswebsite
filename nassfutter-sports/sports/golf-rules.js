@@ -185,7 +185,8 @@ export function lie(h, x, z) {
   for (const v of h.path.slice(1)) {
     if (z >= prev[1] && z <= v[1]) {
       const u = (z - prev[1]) / (v[1] - prev[1])
-      if (Math.abs(x - prev[0] - (v[0] - prev[0]) * u) < prev[2] + u * (v[2] - prev[2])) return 'Fairway'
+      if (Math.abs(x - prev[0] - (v[0] - prev[0]) * u) < prev[2] + u * (v[2] - prev[2]))
+        return 'Fairway'
     }
     prev = v
   }
@@ -212,10 +213,50 @@ export function label(strokes, par) {
     ? 'Hole-in-One'
     : strokes === 11
       ? 'Aufgenommen'
-      : { '-3': 'Albatross', '-2': 'Eagle', '-1': 'Birdie', 0: 'Par', 1: 'Bogey', 2: 'Double Bogey' }[
-          strokes - par
-        ] || '+' + (strokes - par)
+      : {
+          '-3': 'Albatross',
+          '-2': 'Eagle',
+          '-1': 'Birdie',
+          0: 'Par',
+          1: 'Bogey',
+          2: 'Double Bogey',
+        }[strokes - par] || '+' + (strokes - par)
 }
 export function inCup(distance, speed) {
   return distance <= 0.235 && speed < 5.4
+}
+
+export function advanceBall(h, b, dt) {
+  const ground = lie(h, b.x, b.z)
+  if (ground === 'Aus' || (ground === 'Wasser' && b.y <= height(h, b.x, b.z) + 0.089))
+    return 'penalty'
+  const step = 0.15,
+    base = height(h, b.x, b.z) + 0.083
+  let speed = Math.hypot(b.vx, b.vz)
+  if (b.y <= base + 0.004 && b.vy <= 0) {
+    b.y = base
+    if (inCup(distance(h, b), speed)) {
+      b.y -= 0.16
+      return 'cup'
+    }
+    if (b.vy < -2 && ground !== 'Sand') {
+      b.vy *= -0.29
+      b.vx *= 0.78
+      b.vz *= 0.78
+    } else {
+      b.vy = 0
+      const drag = { Grün: 1.68, Fairway: 2.63, Sand: 16, Rough: 6.4 }[ground] || 4
+      if (speed < 0.13) return 'rest'
+      const k = Math.max(0, 1 - (drag * dt) / speed)
+      b.vx = b.vx * k - (6 * dt * (height(h, b.x + step, b.z) + 0.083 - base)) / step
+      b.vz = b.vz * k - (6 * dt * (height(h, b.x, b.z + step) + 0.083 - base)) / step
+    }
+  } else {
+    b.vy -= 9.81 * dt
+    b.vx += (h.wind[0] * 0.31 - b.vx * 0.059) * dt
+    b.vz += (h.wind[1] * 0.31 - b.vz * 0.059) * dt
+  }
+  b.x += b.vx * dt
+  b.z += b.vz * dt
+  b.y += b.vy * dt
 }

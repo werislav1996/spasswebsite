@@ -24,7 +24,7 @@ export function demolition(root, obstacle, ground, rand, level, material) {
     }
     const box = obstacle(x, z, w, d, h, base, overhead);
     const index = members.length;
-    Object.assign(box, { breakable: 1, destroyed: 0 });
+    Object.assign(box, { breakable: 1, destroyed: 0, metal: style === 1 ? 0 : 1 });
     const strength = style === 1 ? 169 : style === 2 ? 124 : 101;
     const m = { box, index, strength, hp: strength, h, parts: [], supported: [] };
     members.push(m);
@@ -111,10 +111,10 @@ export function demolition(root, obstacle, ground, rand, level, material) {
     for (const other of m.supported) detach(other, source, energy * 0.76, silent);
   }
   function impact(e) {
-    if (!mesh) return 0;
+    if (!mesh || (e.type === 'shot' && e.projectile)) return 0;
     const shot = e.type === 'shot' || e.type === 'trail',
       blast = e.type === 'explode' || e.type === 'special';
-    if (!shot && !blast && e.type !== 'melee') return 0;
+    if (!shot && !blast && e.type !== 'strike') return 0;
     const pos = shot ? { x: e.tx, y: e.ty, z: e.tz } : e;
     if (!Number.isFinite(pos.x + pos.y + pos.z)) return 0;
     const range = blast ? e.radius || 5.3 : shot ? (e.type === 'trail' ? 0.12 : 0.075) : 2.41;

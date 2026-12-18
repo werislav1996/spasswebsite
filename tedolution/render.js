@@ -1,3 +1,6 @@
+import { entrancePose } from './entrance.js';
+import { staging } from './staging.js';
+import { cameraMotion, clearance } from './camera-motion.js';
 import { effects } from './effects.js';
 import { caseModels } from './supplies.js';
 import { buildWorld } from './world.js';
@@ -23,6 +26,15 @@ export function view(canvas, options) {
     v = V(),
     ray = new T.Ray(),
     bounds = new T.Box3();
+  const stage = staging(T, scene);
+  // Reuse the district's existing cool backlight to pick out weapon sights.
+  let rim = null,
+    shadowTime = -1;
+  const pulse = cameraMotion(),
+    origin = V(),
+    sight = V(0, 0, -1),
+    orientation = new T.Euler(),
+    reticle = { x: 50, y: 50 };
   const physical = effects(scene),
     cases = caseModels(T, scene),
     consoleRoot = new T.Group();
@@ -30,9 +42,11 @@ export function view(canvas, options) {
   let keyLight = null;
   function localShadows() {
     renderer.shadowMap.enabled = level >= 2;
-    keyLight = world.root.children.find((o) => o.isDirectionalLight);
+    [keyLight, rim] = world.root.children.filter((o) => o.isDirectionalLight);
+    shadowTime = -1;
     if (!keyLight || !renderer.shadowMap.enabled) return;
     keyLight.castShadow = true;
+    keyLight.shadow.autoUpdate = level === 3;
     keyLight.shadow.mapSize.setScalar(level === 3 ? 2048 : 1024);
     Object.assign(keyLight.shadow.camera, { near: 1, far: 97, left: -15, right: 15, bottom: -15, top: 15 });
     keyLight.shadow.camera.updateProjectionMatrix();
@@ -45,6 +59,16 @@ export function view(canvas, options) {
   }
   function moveLight(p) {
     if (!keyLight?.castShadow) return;
+    // Reuse the previous depth map between updates on High. Do not move its projection in between.
+    if (
+      level === 2 &&
+      time - shadowTime < 0.029 &&
+      p === viewer &&
+      Math.hypot(p.x - keyLight.target.position.x, p.z - 4 - keyLight.target.position.z) < 0.42
+    )
+      return;
+    shadowTime = time;
+    keyLight.shadow.needsUpdate = true;
     const x = Math.round(p.x * 16) / 16,
       z = Math.round(p.z * 16) / 16 - 4;
     keyLight.target.position.set(x, p.y, z);
@@ -164,8 +188,7 @@ export function view(canvas, options) {
     spin = 0,
     zoom = 1,
     time = 0,
-    kick = 0,
-    bump = 0,
+    viewer = null,
     arm = 4,
     side = 0.78,
     scale = 1,
@@ -187,6 +210,7 @@ export function view(canvas, options) {
     event,
     resize,
     ray: rayData,
+    reticle,
     project,
     quality: 2,
     fps: 0,
@@ -235,6 +259,7 @@ export function view(canvas, options) {
     return m;
   }
   function store(m) {
+    m.scale.x = 1;
     if (!pool.has(m.userData.kind)) pool.set(m.userData.kind, []);
     pool.get(m.userData.kind).push(m);
     m.removeFromParent();
@@ -266,7 +291,8 @@ export function view(canvas, options) {
     for (const s of sparks) s.life = 0;
     arm = 4;
     side = 0.78;
-    kick = bump = 0;
+    pulse.reset();
+    viewer = null;
     level = detailLevel();
     const ready = queued?.id === id && queued.detail === level && queued.world;
     if (!ready) queued?.world?.dispose();
@@ -307,8 +333,9 @@ export function view(canvas, options) {
     return { x: (1 + v.x) * 50, y: (1 - v.y) * 50, behind: v.z > 1 || v.z < -1 };
   }
   function rayData() {
-    camera.getWorldDirection(v);
-    return { x: camera.position.x, y: camera.position.y, z: camera.position.z, dx: v.x, dy: v.y, dz: v.z };
+    if (!viewer) return null;
+    v.copy(sight);
+    return { x: origin.x, y: origin.y, z: origin.z, dx: v.x, dy: v.y, dz: v.z };
   }
   function effect(pos, end, c, size, life) {
     const s = sparks[cursor++ % sparks.length];
@@ -327,9 +354,7 @@ export function view(canvas, options) {
       weapon = e.weapon ?? 0;
     physical.event(e);
     const destroyed = world?.impact(e);
-    if (p && e.type === 'shot') kick = min(0.105, max(0.013, e.recoil ?? 0.03));
-    if (e.type === 'explode' || e.type === 'special') bump = e.radius < 1.25 ? 0.032 : 0.16;
-    if (p && (e.type === 'death' || e.type === 'hit')) bump = 0.074;
+    pulse.event(e, viewer);
     if (['step', 'parry', 'armor'].includes(e.type) && p) {
       if (e.type === 'step') pos.y = e.unit.y + 0.08;
       const amount = (e.type === 'step' ? 3 : 6) * options.effects;
@@ -372,24 +397,32 @@ export function view(canvas, options) {
     beams.count = n;
     beams.instanceMatrix.needsUpdate = true;
     if (beams.instanceColor) beams.instanceColor.needsUpdate = true;
-    bump *= Math.exp(-dt * 10);
-    kick *= Math.exp(-dt * 13);
   }
   function follow(sim, input, dt, boss) {
     const p = sim.player,
       melee = p.melee > 0,
       fin = p.finisher >= 0;
     const width = camera.aspect < 1.43 ? 4 : 0;
-    const distance = fin ? 3.05 : p.aim ? 2.68 : boss ? 5.12 : melee ? 4.94 : 4.38;
-    const lens = (p.aim ? 46 : p.sprinting ? 72 : boss ? 70 : 65) + width;
+    const motion = pulse.update(dt, options.shake);
+    const compact = min(1, camera.aspect / 1.43);
+    const shoulder = input.shoulder || 1;
+    const distance = fin ? 3.05 : p.aim ? 2.88 : melee ? (p.blade === 13 ? 5.22 : 4.98) : boss ? 4.73 : 4.38;
+    const lens =
+      (p.aim
+        ? 45
+        : p.sprinting
+          ? 72
+          : boss
+            ? 58 + 13 * min(1, max(0, (11 - Math.hypot(p.x - boss.x, p.z - boss.z)) / 6))
+            : 65) + width;
     camera.fov = damp(camera.fov, lens, 9, dt);
     const yaw = input.yaw + (fin ? 0.52 * sin(p.melee * PI) : 0),
-      pitch = input.pitch + kick;
+      pitch = input.pitch;
     const step = sin((p.stride * PI) / 0.89) * min(1, p.speed / 4);
-    side = damp(side, (fin ? 1.4 : p.aim ? 0.91 : 1.02) * input.shoulder, 11, dt);
+    side = damp(side, (fin ? 1.4 : p.aim ? 1.45 : 1.13) * compact * shoulder, 13, dt);
     const x = p.x,
       z = p.z,
-      y = 1.64 + p.y + abs(step) * 0.04;
+      y = (p.aim ? 1.754 : 1.68) + p.y + abs(step) * 0.04 * options.shake;
     ray.origin.set(x, y, z);
     ray.direction.set(
       sin(yaw) * distance * cos(pitch) + cos(yaw) * side,
@@ -409,25 +442,53 @@ export function view(canvas, options) {
       if (a !== p && !a.dead && a.spec && a.radius > 0.75) test(a.x, a.y, a.z, a.radius, a.height, a.radius);
     arm = max(0.44, min(length, damp(arm, length, 8, dt)));
     camera.position.copy(ray.origin).addScaledVector(ray.direction, arm);
+    // Near a wall behind Ted, slide laterally along it. Check the entire corridor to the camera,
+    // including the diagonal from the player, so the camera cannot peek round a solid corner.
+    let lateral = (side * arm) / Math.hypot(distance, side);
+    if (arm < 2.5 && !fin && Math.abs(side) > 0.3) {
+      const extra = (Math.sign(side) * 0.99 - lateral) * min(1, (2.5 - arm) / 1.25);
+      const delta = { x: cos(yaw) * Math.sign(extra), y: 0, z: -sin(yaw) * Math.sign(extra) };
+      const slide = sim.space.wall(camera.position, delta, abs(extra), 0.105);
+      v.copy(camera.position).addScaledVector(delta, slide).sub(ray.origin);
+      const wanted = v.length();
+      v.normalize();
+      if (sim.space.wall(ray.origin, v, wanted, 0.105) >= wanted - 0.001) {
+        camera.position.addScaledVector(delta, slide);
+        lateral += slide * Math.sign(extra);
+      }
+    }
     camera.position.y = max(world.ground(camera.position.x, camera.position.z) + 0.28, camera.position.y);
     camera.position.x = max(-16.8, min(16.8, camera.position.x));
     camera.position.z = max(-105, min(6.4, camera.position.z));
+    origin.copy(camera.position);
+    orientation.set(pitch, yaw, 0, 'YXZ');
+    sight.set(0, 0, -1).applyEuler(orientation);
     camera.rotation.set(
-      pitch + bump * sin(time * 73) * 0.17,
-      yaw + 0.018 * step * (p.sprinting ? 1 : 0.23),
-      step * 0.007 + bump * 0.05,
+      pitch + motion.pitch,
+      yaw + motion.yaw + 0.012 * step * (p.sprinting ? 1 : 0.21) * options.shake,
+      step * 0.006 * options.shake + motion.roll,
       'YXZ'
     );
-    cast.get(p).visible = arm > 1.32;
-    // A squadmate crossing the short arc of the boom should never fill the reticle.
-    for (const a of sim.squad.slice(1)) {
+    cast.get(p).visible = arm > 1.32 || abs(lateral) > 0.83;
+    // Hide a friendly only while it would fill the near view or cover the shot.
+    for (const a of sim.units) {
+      if (a === p || a.spec || a.dead) continue;
       const m = cast.get(a);
-      if (m && m.visible && Math.hypot(camera.position.x - a.x, camera.position.z - a.z) < 1.38)
-        m.visible = false;
+      if (!m?.visible) continue;
+      const dx = a.x - camera.position.x,
+        dz = a.z - camera.position.z;
+      const along = -(dx * sin(yaw) + dz * cos(yaw)),
+        across = abs(dx * cos(yaw) - dz * sin(yaw));
+      const onScreen =
+        along > -0.6 && across < along * Math.tan((camera.fov * PI) / 360) * camera.aspect + 0.77;
+      const occludes = along < (p.aim ? 6.45 : 5.8) && across < (p.aim ? 1.23 : 0.91) + a.radius;
+      m.visible = !(onScreen && (along < (p.aim ? 2.8 : 2.65) || occludes));
     }
   }
   function draw(dt, frame) {
     const { sim, mission, control, preview, cinematic } = frame;
+    const featured = frame.bossIntro != null && sim ? mission?.boss : null;
+    viewer = sim?.player;
     time += dt;
     nFrames++;
     elapsed += frame.realDt || dt;
@@ -435,7 +496,13 @@ export function view(canvas, options) {
       api.fps = nFrames / elapsed;
       nFrames = elapsed = 0;
       if (options.quality === -1 && frame.playing) {
-        const next = max(0.64, min(1, scale + (api.fps < 29 ? -0.09 : api.fps > 55 ? 0.05 : 0)));
+        const next = max(
+          0.64,
+          min(
+            1,
+            scale + (api.fps < 29 ? -0.09 : api.fps < 45 && scale > 0.82 ? -0.05 : api.fps > 56 ? 0.05 : 0)
+          )
+        );
         if (next !== scale) {
           scale = next;
           resize();
@@ -450,8 +517,9 @@ export function view(canvas, options) {
       shadows.setMatrixAt(sn++, mat);
     }
     consoleRoot.visible = false;
-    cases(sim ? mission?.loot?.items : null, time);
-    moveLight(sim?.player || { x: 0, y: 0, z: 4 });
+    cases(sim && !featured ? mission?.loot?.items : null, time);
+    stage(featured, frame.bossIntro, options.effects);
+    moveLight(featured || sim?.player || { x: 0, y: 0, z: 4 });
     if (shown) {
       pose(shown, preview || {}, time, dt);
       shown.rotation.y = PI + spin + 0.045 * sin(time * 0.53);
@@ -461,8 +529,12 @@ export function view(canvas, options) {
       const height = h * (0.51 + min(0.36, (zoom - 1) * 0.185));
       const k = shown.userData.kind,
         wide = k < 8 || k === 25;
-      const depth = (h * (wide ? 0.92 : 0.615)) / Math.tan((f * PI) / 360) / zoom;
-      const offset = innerWidth < innerHeight ? 0 : -depth * (wide ? 0.119 : 0.142) * camera.aspect;
+      const depth =
+        (h * (frame.inspect ? (wide ? 0.865 : 0.685) : wide ? 0.92 : 0.615)) /
+        Math.tan((f * PI) / 360) /
+        zoom;
+      const offset =
+        frame.inspect || innerWidth < innerHeight ? 0 : -depth * (wide ? 0.119 : 0.142) * camera.aspect;
       camera.position.set(offset, height + 0.09, depth);
       camera.lookAt(offset, height, 0);
       shadow(0, 0, h * 0.28);
@@ -485,22 +557,38 @@ export function view(canvas, options) {
         if (dist > 54 && !a.spec?.boss && a.spec && level < 2) m.visible = false;
         if (!m.visible) continue;
         if (!a.spec) {
+          const hand = a === sim.player && !a.dead && !cinematic ? control.shoulder : 1;
+          m.scale.x = hand;
+          a.clearance =
+            !a.dead && a.weapon < 12 && (a === sim.player || dist < 16)
+              ? clearance(sim.space, a, hand)
+              : Infinity;
           const fx = cos(a.yaw) * 0.3,
             fz = -sin(a.yaw) * 0.3,
             h = world.ground(a.x, a.z);
           a.feet ??= [0, 0];
-          a.feet[0] = world.ground(a.x - fx, a.z - fz) - h;
-          a.feet[1] = world.ground(a.x + fx, a.z + fz) - h;
+          a.feet[hand < 0 ? 1 : 0] = world.ground(a.x - fx, a.z - fz) - h;
+          a.feet[hand < 0 ? 0 : 1] = world.ground(a.x + fx, a.z + fz) - h;
         }
+        if (a.spec?.boss) a.entrance = a === featured ? frame.bossIntro : undefined;
+        const entrance = a === featured ? entrancePose(a, frame.bossIntro) : null;
         const climb = a.climb || 0;
         m.position.set(a.x + Math.sign(a.x) * 2.25 * climb, a.y, a.z);
         m.rotation.set(climb * 1.45, a.yaw, 0, 'YXZ');
-        if (dist < 22 || a.spec?.boss || (nFrames + a.id) % 3 === 0)
-          pose(m, a, time, dt * (dist >= 22 && !a.spec?.boss ? 3 : 1));
-        if (!climb) shadow(a.ragdollPosition?.x ?? a.x, a.ragdollPosition?.z ?? a.z, a.radius);
+        if (entrance) {
+          m.position.set(entrance.x, entrance.y, entrance.z);
+          m.rotation.y = entrance.yaw;
+        }
+        const interval =
+          !a.spec || a.spec.boss || a.hit || a.warning || a.dead || dist < 15 ? 1 : dist < 27 ? 2 : 4;
+        if (interval === 1 || (nFrames + a.id) % interval === 0) pose(m, a, time, dt * interval);
+        if (entrance) {
+          if (entrance.y >= a.y) shadow(entrance.x, entrance.z, a.radius);
+        } else if (!climb && (!featured || a.spec))
+          shadow(a.ragdollPosition?.x ?? a.x, a.ragdollPosition?.z ?? a.z, a.radius);
       }
       const target = mission?.current;
-      if (target?.action) {
+      if (target?.action && !featured) {
         consoleRoot.visible = true;
         consoleRoot.position.set(target.x, world.ground(target.x, target.z), target.z);
         beacon.rotation.y = time * 2;
@@ -508,14 +596,26 @@ export function view(canvas, options) {
       }
       follow(sim, control, dt, mission?.boss);
       if (cinematic) cinematic(camera, time);
+      if (featured) for (const a of sim.units) if (!a.spec) cast.get(a).visible = false;
+    }
+    if (rim && sceneId >= 0) {
+      rim.intensity = featured ? 1.68 : sim?.player?.aim ? 1.52 : 1.31;
+      camera.getWorldDirection(v);
+      rim.position.set(2 - v.x * 1.1, 3, 5 - v.z * 1.1);
     }
     shadows.count = sn;
     shadows.instanceMatrix.needsUpdate = true;
-    physical.update(dt, sim, world, cast, level, options);
+    const fxLevel = options.quality === -1 && scale < 0.89 ? min(level, 1) : level;
+    physical.update(dt, sim, world, cast, fxLevel, options);
     warnings(sim, mission?.current);
     particles(dt, sim);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    if (frame.playing) {
+      v.copy(camera.position).addScaledVector(sight, 10).project(camera);
+      reticle.x = (1 + v.x) * 50;
+      reticle.y = (1 - v.y) * 50;
+    }
   }
   addEventListener('resize', resize);
   resize();

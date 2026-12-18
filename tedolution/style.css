@@ -510,6 +510,19 @@ hr {
   transform: translate(-50%, -50%);
   color: #ffad70;
 }
+#cross.hit[data-surface='shield']:after {
+  content: '◇';
+  color: #6be7ff;
+}
+#cross.hit[data-surface='broken']:after {
+  content: '✷';
+  font-size: 39px;
+  color: #ffd577;
+}
+#cross.hit[data-surface='core']:after {
+  content: '◎';
+  color: #fff3a0;
+}
 #prompts,
 #warning,
 #hint,

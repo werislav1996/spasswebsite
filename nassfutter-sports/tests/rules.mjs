@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { record, scorecard, rack, simulate } from '../sports/bowling-rules.js'
+import { record, scorecard, rack, simulate, release } from '../sports/bowling-rules.js'
 function bowl(rolls) {
   const f = [[]]
   let r
@@ -36,7 +36,7 @@ test('Bowling · physische Kontakte und Rinne', () => {
   assert.ok(roll(0.49) < roll(0))
 })
 
-import { match, point, count, fault } from '../sports/tennis-rules.js'
+import { match, point, count, fault, placement } from '../sports/tennis-rules.js'
 test('Tennis · Einstand, Vorteil, Spiel, Aufschlag und Doppelfehler', () => {
   const s = match(2)
   for (let j = 0; j < 3; j++) {
@@ -55,7 +55,16 @@ test('Tennis · Einstand, Vorteil, Spiel, Aufschlag und Doppelfehler', () => {
   assert.equal(count(s), '15 : 0')
 })
 
-import { courses, lie, next, finishStroke, label, inCup } from '../sports/golf-rules.js'
+import {
+  courses,
+  lie,
+  next,
+  finishStroke,
+  label,
+  inCup,
+  advanceBall,
+  height,
+} from '../sports/golf-rules.js'
 test('Golf · neun Grüns, Strafe, Putt und Wechsel', () => {
   for (const h of courses) assert.equal(lie(h, h.x, h.z), 'Grün')
   const a = { x: 0, z: 45, shots: 0 },
@@ -72,6 +81,7 @@ test('Golf · neun Grüns, Strafe, Putt und Wechsel', () => {
 })
 
 import {
+  battingAngle,
   inning,
   play,
   positions,
@@ -198,4 +208,87 @@ test('Baseball · zwei Aus, drittes Aus ohne Run und verspäteter Rückwurf', ()
   assert.equal(s.outs, 2)
   assert.deepEqual(s.bases, [false, false, false])
   assert.equal(throwTo(s, { x: 12, z: 14 }, 1), 1)
+})
+
+test('Tennis · beide Wischrichtungen, Platzierung, Lob und Slice', () => {
+  for (const side of [-1, 1]) {
+    for (const size of [0.12, 0.3, 0.52]) {
+      for (const [dx, dy] of [
+        [size, 0],
+        [-size, 0],
+        [0, size],
+      ]) {
+        const ball = placement({ dx, dy, age: 0.2 }, true, side, 0, 4.115)
+        assert.equal(ball.goalZ, -side * 2.02)
+        assert.ok(ball.depth < 6.4)
+      }
+    }
+    const aim = (dy) => placement({ dx: 0.39, dy, age: 0.2 }, true, side, 0, 4.115).goalZ
+    assert.ok(aim(0.12) < aim(0) && aim(0) < aim(-0.12))
+    assert.ok(aim(-0.32 * side) * side > 0)
+  }
+  const stroke = (dy) => placement({ dx: 0, dy, age: 0.2 }, false, 1, 0.7, 4.115)
+  assert.equal(stroke(0.52).name, 'Lob')
+  assert.equal(stroke(-0.21).spin, -1)
+  assert.equal(stroke(0.32).spin, 1)
+})
+
+function laneTest(start, aim, bend, duration, rate) {
+  const path = [
+    [0, 0, 0],
+    [0, -0.1, 0.1],
+  ]
+  const count = Math.ceil(duration * rate)
+  for (let i = 1; i <= count; i++) {
+    const u = i / count
+    path.push([-bend * Math.sin(Math.PI * u), 0.41 * u - 0.1, 0.1 + duration * u])
+  }
+  const b = release({ path, age: 0.1 + duration, dx: 0, dy: 0.31, back: 0.1 }, start, aim)
+  assert.equal(b.x, start)
+  const pins = rack()
+  for (let i = 0; i < 720 && b.z > -17.9; i++) simulate(b, pins, 1 / 120)
+  assert.ok(b.z <= -17.9)
+  return b.x
+}
+
+test('Bowling · Standort, Zielen, Abtastrate, Spiegelung und Wurftempo', () => {
+  for (const start of [-0.27, 0, 0.27]) {
+    for (const goal of [-0.32, 0, 0.32])
+      assert.ok(Math.abs(laneTest(start, goal, 0, 0.22, 60) - goal) < 0.03)
+  }
+  const offsets = [30, 60, 120].map((hz) => laneTest(0, 0, 0.052, 0.22, hz))
+  assert.ok(Math.max(...offsets) - Math.min(...offsets) < 0.03)
+  assert.ok(offsets[1] > 0.1)
+  assert.ok(Math.abs(laneTest(0, 0, -0.052, 0.22, 60) + offsets[1]) < 0.001)
+  assert.ok(laneTest(0, 0, 0.052, 0.37, 60) > offsets[1])
+  assert.ok(laneTest(0, 0, 0.052, 0.13, 60) < offsets[1])
+})
+
+test('Baseball · 50 ms vor und nach der Mitte bleibt die gewählte Richtung erhalten', () => {
+  for (const pitch of [0.78, 1.03, 0.89, 1.18])
+    for (const direction of [-1, 1]) {
+      for (const timing of [-0.05, 0, 0.05]) {
+        assert.equal(Math.sign(battingAngle(direction * 0.21, timing / pitch)), direction)
+      }
+      assert.ok(Math.abs(battingAngle(0, direction * 0.205)) > Math.PI / 4)
+    }
+})
+
+test('Golf · Spielfeld und Vorschau verwenden den gleichen Balllauf', () => {
+  const h = courses[0]
+  function distanceFor(speed) {
+    const b = { x: -3, z: h.z - 8, y: height(h, -3, h.z - 8) + 0.083, vx: 0, vy: 0, vz: speed }
+    for (let i = 0; i < 1680; i++) {
+      const result = advanceBall(h, b, 1 / 120)
+      if (result) {
+        assert.equal(result, 'rest')
+        return b.z - h.z + 8
+      }
+    }
+    assert.fail('Ball kommt nicht zur Ruhe')
+  }
+  assert.ok(distanceFor(2) < distanceFor(3) && distanceFor(3) < distanceFor(4))
+  const b = { x: 19, z: 51, y: height(h, 19, 51) + 0.083, vx: 0, vy: 0, vz: 1 }
+  assert.equal(advanceBall(h, b, 1 / 120), 'penalty')
+  assert.equal(advanceBall(h, { ...b, x: 90 }, 1 / 120), 'penalty')
 })

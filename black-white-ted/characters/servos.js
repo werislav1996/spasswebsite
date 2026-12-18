@@ -72,6 +72,11 @@ export function actuate(b,a,prep,strike,walk){
   const {id,body,head}=b
   const boss=b.kind==='boss',beat=b.step,pulse=sin(b.clock*4.1)
   const charge=a.state==='windup'?prep:0,hit=a.state==='attack'?strike:0
+  if(b.can){
+    const released=a.state==='attack'&&a.t>=a.active
+    const reload=released?Math.max(.001,Math.min(1,(a.t-a.end)*5)):1
+    b.can.scale.setScalar(reload)
+  }
   if(b.sensor){
     const sweep=b.clock*((a.phase||1)*1.15+1.2)
     b.sensor.position.x=b.scanWidth*(1-.82*charge)*sin(sweep)

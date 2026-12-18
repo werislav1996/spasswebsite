@@ -39,23 +39,30 @@ export function progress(g) {
   g.emit('unlock',{index,name});
 }
 
-export function award(g,kind,value,env=0,bonus=0) {
+export function award(g,kind,value,env=0,bonus=0,routeMove=null) {
   if(g.combo>=99)settle(g);
   const h=g.history;
+  // Treffer zählen je Körper. Auch nach einem dazwischen ausgelösten Gerät
+  // bleibt derselbe Slalom für Wiederholung und Abwechslung eine Aktion.
+  const continuation=routeMove?.scored&&h.length;
+  if(routeMove){kind='route:'+routeMove.route;routeMove.scored=true;}
   let same=0;
   for(let i=h.length-1;i>=0 && h[i]===kind;i--) same++;
-  h.push(kind);
-  if(h.length>7) h.shift();
+  if(!continuation){
+    h.push(kind);
+    if(h.length>7) h.shift();
+    if(routeMove)routeMove.repeat=same;
+  }else same=routeMove.repeat;
   const variety=new Set(h).size;
   const weight=Math.max(.28,1/(1+same*.46));
-  if(same===3) g.emit('repeat',{kind});
-  if(variety>=4 && !g.creative) {
+  if(!continuation&&same===3) g.emit('repeat',{kind});
+  if(!continuation&&variety>=4 && !g.creative) {
     bonus+=2000;g.creative=true;g.stats.creative++;g.emit('creative',{kind});
   }
-  if(g.combo && g.comboTime>2.25 && same===0) bonus+=90;
+  if(!continuation&&g.combo && g.comboTime>2.25 && same===0) bonus+=90;
   if(kind==='counter'||kind.startsWith('counter:'))bonus+=120;
   if(g.player.perfectUntil>g.time){bonus+=150;g.player.perfectUntil=0;}
-  const gain=same>3?-.05:same?.65*weight:1.5+.25*variety+(env?.7:0);
+  const gain=continuation?.25:same>3?-.05:same?.65*weight:1.5+.25*variety+(env?.7:0);
   g.style=clamp(g.style+gain,0,32);
   g.combo++;g.comboTime=3.2;
   g.stats.bestCombo=Math.max(g.stats.bestCombo,g.combo);

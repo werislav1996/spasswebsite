@@ -5,6 +5,7 @@ import {sets} from './sets.js';
 import {fixture} from './fixtures.js';
 import {gallery} from './gallery.js';
 import {showdown} from './showdown.js';
+import {telegraphs} from './telegraphs.js';
 import {warning} from './warning.js';
 export {buildSkyline} from './skyline.js';
 const P=Math.PI;
@@ -136,7 +137,7 @@ export function buildWorld(scene,index,ink){
   sets[index](stage,level);
   gallery(stage,index,level);
   showdown(stage,index,level);
-  warning(stage);
+  warning(stage);telegraphs(stage);
   populate(stage);
   return stage;
 }

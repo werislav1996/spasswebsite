@@ -9,6 +9,18 @@ from browser import Server, ThreadingHTTPServer, observe_page
 
 # Sekundenangaben laufen durchgehend. Nur die Wechsel der Grundaktionen sind vorgegeben.
 CLIPS = [
+    dict(id='play', title='Feder fangen', fps=20, count=44, az=.76, el=.31,
+         steps=[[0,'pounce'],[.65,'feather']], marks=[[.65,'Ansetzen'],[.94,'Zugreifen'],[1.35,'Feder steigt']],
+         note='Wie nah kommen die Vorderpfoten an die Feder, bevor sie nach oben zieht?'),
+    dict(id='wash', title='Gesicht waschen', fps=15, count=52, az=-.86, el=.24,
+         steps=[[0,'sit'],[.3,'wash'],[2.72,'sit']], marks=[[.83,'Erstes Lecken'],[1.14,'Zweites Lecken'],[1.72,'Am Ohr']],
+         note='Treffen Zunge und Pfote aufeinander? Wie streicht die Pfote über die Wange bis zum Ohr?'),
+    dict(id='pet', title='Streicheln', fps=20, count=66, az=.25, el=.23,
+         steps=[[0,'sit'],[.35,'pet'],[2.55,'sit']], marks=[[.97,'Linke Wange'],[1.98,'Unter dem Kinn'],[2.84,'Nach dem Loslassen']],
+         note='Zuerst wird Ted an der linken Wange gestreichelt, dann unter dem Kinn. Wie reagieren Kopf und Augen auf den Wechsel?'),
+    dict(id='bat', title='Ball anstupsen', fps=20, count=36, az=1, el=.29,
+         steps=[[0,'stand'],[.42,'bat'],[1.16,'stand']], marks=[[.45,'Ausholen'],[.65,'Am Ball'],[.94,'Ball rollt']],
+         note='Erreicht die rechte Vorderpfote den Ball, bevor er wegrollt? Wann setzt Ted sie wieder ab?'),
     dict(id='back', title='Auf den Rücken', fps=15, count=54, az=.94, el=.50,
          steps=[[0,'bellyUp']], note='Wie folgt das Becken der Schulter? Bleiben alle vier Pfoten über dem Bauch?'),
     dict(id='side', title='Auf die Seite', fps=15, count=45, az=1.1, el=.37,
@@ -17,11 +29,6 @@ CLIPS = [
          steps=[[0,'rise']], note='Wann tragen Vorder- und Hinterbeine das Gewicht?'),
     dict(id='walk', title='Gehen', fps=20, count=48, az=1.09, el=.26,
          steps=[[0,'walk']], note='Die Kamera fährt mit. Bleiben die Pfoten während jedes Stützschritts am selben Ort?'),
-    dict(id='play', title='Feder fangen', fps=20, count=44, az=.82, el=.31,
-         steps=[[0,'pounce'],[.65,'feather']], note='Folgen Blick und Vorderpfoten der Feder bis zum höchsten Punkt?'),
-    dict(id='wash', title='Gesicht waschen', fps=15, count=52, az=.45, el=.24,
-         steps=[[0,'sit'],[.25,'groom'],[1.0,'wash'],[2.2,'sit']],
-         note='Treffen Zunge und Pfote aufeinander? Kommt die Pfote tatsächlich bis zur Wange?')
 ]
 
 SCENE = """<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,">
@@ -45,7 +52,9 @@ for(let i=-12;i<20;i++){
   const m=new T.Mesh(new T.PlaneGeometry(8,.0025),new T.MeshBasicMaterial({color:0xb49470,transparent:true,opacity:.38}));
   m.rotation.x=-Math.PI/2;m.position.set(0,-.0007,i*.2);ticks.add(m);
 }
-const feather=toyModel(3);scene.add(feather);
+const feather=toyModel(3),ball=toyModel(1);scene.add(feather,ball);
+const ease=(t,a,b)=>{const x=Math.min(1,Math.max(0,(t-a)/(b-a)));return x*x*(3-2*x)};
+let pet=null,tool=null;
 const point=vec(),up=vec(0,1,0),target=vec(),round=n=>Math.round(n*100)/100;
 function camera(az,el){
   const z=vec(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));
@@ -71,19 +80,29 @@ function reset(){
   // Reproducible blink timing for the framing pass and the recorded pass.
   let seed=7351;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   ted=createTed();scene.add(ted.root);step=0;
-  feather.visible=c.id==='play';ticks.visible=c.id==='walk';
+  feather.visible=c.id==='play';ball.visible=c.id==='bat';ticks.visible=c.id==='walk';
+  tool=feather.visible?feather:ball.visible?ball:null;pet=null;
 }
 function move(){
   const t=step*dt, action=c.steps.findLast(([at])=>at<=t+1e-7)[1];
   const speed=c.id==='walk'?.55:0;
   ted.root.position.z=t*speed;
   if(feather.visible){
-    const u=Math.min(1,Math.max(0,(t-.48)/1.03)), arc=Math.sin(Math.PI*u)**2;
-    feather.position.set(.16*Math.sin(6*t),.21+.41*arc,.48-.108*arc+.05*Math.cos(t*5));
+    const approach=ease(t,.12,.86),pull=ease(t,1.06,1.63);
+    feather.position.set(.135-.205*approach+.23*pull,.29+.23*approach+.26*pull,.57-.14*approach+.15*pull);
     feather.rotation.set(-.25,.36*Math.cos(4*t),.4*Math.sin(t*6));
     feather.updateMatrixWorld(true);
   }
-  ted.update(dt,{action,speed,quality:'high',light:.83,focus:feather.visible?feather.position:null});
+  if(ball.visible){
+    const travel=.53*(1-Math.exp(-3.7*Math.max(0,t-.66)));
+    ball.position.set(.10,.07,.43+travel);ball.rotation.x=travel/.061;
+    ball.updateMatrixWorld(true);
+  }
+  if(c.id==='pet'){
+    const chin=t>=1.30;
+    pet=action==='pet'?{zone:chin?'chin':'cheekL',dir:chin?0:-1,power:.87,along:.4,brush:false}:null;
+  }
+  ted.update(dt,{action,speed,quality:'high',light:.83,focus:tool?.position||null,pet});
   ted.root.updateMatrixWorld(true);
   step++;
 }
@@ -129,14 +148,18 @@ function measure(capture){
     if(mm<lowest){lowest=mm;part=id}
   }
   if(capture){
-    if(feather.visible)feather.traverse(o=>{
+    if(tool)tool.traverse(o=>{
       if(!o.isMesh)return;
       for(let i=0;i<o.geometry.attributes.position.count;i+=6){
         point.fromBufferAttribute(o.geometry.attributes.position,i).applyMatrix4(o.matrixWorld);
         for(const view of views)view.sample(point);
       }
     });
-    rows.push({time:round((step-1)*dt),action:ted.action,roll:round(ted.rest.angle*180/Math.PI),
+    const interaction=tool?{
+      targetMm:tool.position.toArray().map(v=>round(v*1000)),
+      toeDistanceMm:ted.legs.slice(0,2).map(l=>round(1000*l.paw.localToWorld(vec(0,0,.045)).distanceTo(tool.position)))
+    }:c.id==='pet'?{touch:pet?.zone||null}:{};
+    rows.push({time:round((step-1)*dt),action:ted.action,...interaction,roll:round(ted.rest.angle*180/Math.PI),
       pawMm:height,lowestMm:lowest,part,contact:ted.legs.map(l=>!!l.contact)});
   }
 }
@@ -172,7 +195,7 @@ window.take=()=>{
 INDEX = """<!doctype html>
 <html lang="de-CH"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ted in Bewegung · Sechs Studien</title>
+<title>Ted in Bewegung · Acht Studien</title>
 <style>
 :root{color-scheme:light;--ink:#332e29;--muted:#635d53;--green:#195848;--line:#e0d6c8;--accent:#973f23}
 *{box-sizing:border-box}body{font:16px/1.45 system-ui,sans-serif;color:var(--ink);background:#faf6ee;margin:0 auto;padding:24px clamp(12px,3vw,32px) 50px;max-width:1084px}
@@ -187,12 +210,15 @@ main{border-radius:19px;padding:clamp(10px,2vw,21px);border:1px solid var(--line
 figcaption{font-weight:600;margin:6px 0}.track{margin:9px 0 14px;display:flex;gap:12px;align-items:center}
 input[type=range]{min-width:36px;width:100%;accent-color:var(--green);height:26px;margin:0;cursor:pointer}output{font-size:.9rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}#start{min-width:114px}label{display:flex;align-items:center;gap:7px}input[type=checkbox]{accent-color:var(--green);width:18px;height:18px}
+#marks{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#marks:empty{display:none}#marks button{font-size:.84rem;min-height:38px;font-weight:540;border-radius:20px;padding:.42rem .77rem}
+#marks button[aria-pressed=true]{background:#e4efe6;border-color:var(--green)}
 #note{padding:12px 0 3px;color:var(--muted)}.readings{margin:19px 0 15px}.readings p{font-size:.95rem;margin-top:5px}
 #flag{color:var(--accent);font-weight:600}details{padding:12px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:650}details p{margin:10px 0;max-width:83ch;color:var(--muted)}
 a{color:var(--green)}footer{margin-top:10px}#current{font-size:.95rem;font-variant-numeric:tabular-nums}
 @media(max-width:680px){.views,.readings{grid-template-columns:1fr;gap:8px}nav{display:grid;grid-template-columns:1fr 1fr;font-size:.89rem}.controls button,.controls select{font-size:.89rem;padding:.5em .68em}#start{min-width:95px}.track{gap:6px}output{font-size:.8rem}header p{font-size:.8rem}}
 </style>
-<header><h1>Ted in Bewegung</h1><p>Sechs Studien am 3D-Modell</p></header>
+<header><h1>Ted in Bewegung</h1><p>Acht Studien am 3D-Modell</p></header>
 <nav id="clips" aria-label="Bewegung auswählen"></nav>
 <main>
 <div class="views"><figure><img id="side" width="480" height="350" alt="Ted im Dreiviertelprofil"><figcaption>Dreiviertelprofil</figcaption></figure>
@@ -202,13 +228,13 @@ a{color:var(--green)}footer{margin-top:10px}#current{font-size:.95rem;font-varia
 <button id="prev" aria-label="Ein Bild zurück">−1</button><button id="next" aria-label="Ein Bild weiter">+1</button>
 <select id="speed" aria-label="Geschwindigkeit"><option value="1">1 ×</option><option value=".5">½ ×</option><option value=".25">¼ ×</option></select>
 </div><label><input type="checkbox" id="loop">Wiederholen</label></div>
-<p id="note"></p></main>
+<div id="marks" role="group" aria-label="Zu einem Moment springen"></div><p id="note"></p></main>
 <div class="readings">
 <section><h2>Im aktuellen Bild</h2><p id="current"></p></section>
 <section><h2>Über den gesamten Ablauf</h2><p id="stats"></p><p id="flag"></p></section>
 </div>
 <details><summary>Wie die Messung funktioniert</summary>
-<p>Das Spielmodell bewegt sich in einer eigenen 3D-Szene mit 60 Simulationsschritten pro Sekunde. Beide Kameras zeigen denselben Zeitpunkt. Das Modell läuft zwischen den Aufnahmen weiter. Beim Gehen fährt die Kamera mit, die Bodenlinien stehen jeweils 20 cm auseinander. Die Feder folgt einer vorgegebenen Bahn.</p>
+<p>Das Spielmodell bewegt sich in einer eigenen 3D-Szene mit 60 Simulationsschritten pro Sekunde. Beide Kameras zeigen denselben Zeitpunkt. Das Modell läuft zwischen den Aufnahmen weiter. Beim Gehen fährt die Kamera mit, die Bodenlinien stehen jeweils 20 cm auseinander. Feder und Ball folgen vorgegebenen Bahnen. Ihr Abstand zu den Pfoten misst die Strecke vom vorderen Messpunkt der jeweiligen Pfote zum Mittelpunkt des Spielzeugs. Beim Streicheln steuert ein simulierter Fingerkontakt das Modell.</p>
 <p>Die Pfotenwerte geben die Höhe der Pfotenmitten in Millimetern über der Bodenebene an. Pro Paar erscheint zuerst die Pfote mit negativem lokalem X. Beim Rückenschlaf wird die tiefste Pfotenmitte erst ab 90 % Rückenlage ausgewertet. Ein zusätzlicher 24-Sekunden-Test prüft, wie sich die Fotoposen beim Liegen, auf der Seite, auf dem Rücken und beim Sitzen einblenden. Beim Gehen zählt die Abweichung zwischen dem gesetzten Kontaktpunkt und der Pfotenmitte in der Bodenebene.</p>
 <p>Gemessen werden die verformten Oberflächen von Rumpf, Kopf, Ohren, Beinen samt Pfotenballen und Schwanz. Einzelne Deckhaare, Schnurrhaare und Gesichtsdetails sind ausgenommen. Negative Werte zeigen, wie tief das Modell in die Bodenebene reicht. Der sichtbare Boden liegt einen Millimeter darunter.</p>
 <p>Die Prüfhilfen markieren mehr als 3 mm Eindringen oder Abweichen vom Stützpunkt und Pfotenmitten unter 160 mm in voller Rückenlage. Pro Simulationsschritt gelten 55 mm für die Pfote und 40 mm für den Kopf als Auffälligkeit. Ändert sich der Bewegungsvektor von einem Schritt zum nächsten um mehr als 25 bzw. 20 mm, wird auch das markiert. Diese Grenzwerte dienen der Sichtprüfung.</p>
@@ -225,7 +251,10 @@ function draw(i){
   frame=Math.max(0,Math.min(i,clip.count-1));const row=clip.rows[frame];
   el('side').src=path(0,frame);el('top').src=path(1,frame);el('seek').value=frame;
   el('pos').textContent=(frame+1)+' / '+clip.count+' · '+fmt(row.time)+' s';
-  el('current').textContent='Vorderpfoten '+row.pawMm.slice(0,2).map(Math.round).join(' / ')+' mm, Hinterpfoten '+row.pawMm.slice(2).map(Math.round).join(' / ')+
+  for(const mark of el('marks').children)mark.setAttribute('aria-pressed',String(frame===Number(mark.dataset.frame)));
+  const touch=row.touch==='cheekL'?'Streicheln an der linken Wange. ':row.touch==='chin'?'Streicheln unter dem Kinn. ':'';
+  const proximity=row.toeDistanceMm?'Abstand zum Spielzeug links / rechts '+row.toeDistanceMm.map(Math.round).join(' / ')+' mm. ':'';
+  el('current').textContent=touch+proximity+'Vorderpfoten '+row.pawMm.slice(0,2).map(Math.round).join(' / ')+' mm, Hinterpfoten '+row.pawMm.slice(2).map(Math.round).join(' / ')+
     ' mm. Tiefster Oberflächenpunkt am '+parts[row.part]+' bei '+fmt(row.lowestMm)+' mm.';
 }
 function pause(){cancelAnimationFrame(raf);playing=false;el('start').textContent=frame===clip.count-1?'Erneut':'Abspielen'}
@@ -243,7 +272,14 @@ function play(){
 }
 function jump(i){draw(i);pause()}
 function choose(i){
-  clip=clips[i];el('seek').max=clip.count-1;jump(0);
+  clip=clips[i];el('seek').max=clip.count-1;
+  el('marks').replaceChildren();
+  for(const [time,label] of clip.marks||[]){
+    const mark=document.createElement('button'),index=Math.round(time*clip.fps);
+    mark.dataset.frame=index;mark.textContent=label+' · '+fmt(clip.rows[index].time)+' s';
+    mark.onclick=()=>jump(index);el('marks').append(mark);
+  }
+  jump(0);
   for(const [key,b] of [...el('clips').children].entries())b.setAttribute('aria-pressed',String(i===key));
   el('note').textContent=clip.note;
   const p=clip.peak,extra=clip.backClearanceMm!==null?' Niedrigste Pfotenmitte in Rückenlage '+fmt(clip.backClearanceMm)+' mm.':
@@ -278,7 +314,20 @@ def record(page, root, out, visits_only):
         folder.mkdir(exist_ok=True)
         data = page.evaluate('c=>prepare(c)', clip)
         print(clip['id'], data['flags'],data['zoneMin'],data['peak'],data['backClearanceMm'], flush=True)
-        assert len(data['rows']) == clip['count']
+        rows = data['rows']
+        assert len(rows) == clip['count']
+        if clip['id']=='play':
+            assert rows[19]['targetMm']==[-70,520,430]
+            # Same contact envelopes as touched() for the feather and felt ball.
+            assert min(rows[19]['toeDistanceMm']) <= 165+73
+            assert rows[21]['targetMm'][1]==520 and rows[26]['targetMm'][1]>520
+        if clip['id']=='pet':
+            assert [rows[i]['touch'] for i in (6,7,25,26,50,51)]==[None,'cheekL','cheekL','chin','chin',None]
+        if clip['id']=='bat':
+            assert rows[13]['targetMm']==[100,70,430] and rows[14]['targetMm'][2]>430
+            assert rows[13]['toeDistanceMm'][1] <= 61+42+73
+        if clip['id']=='wash':
+            assert [rows[i]['action'] for i in (4,5,40,41)]==['sit','wash','wash','sit']
         report['clips'].append({**clip, **data})
         for i in range(clip['count']):
             pair = page.evaluate('take()')
@@ -317,6 +366,18 @@ def check_offline(browser, out):
         page.locator('#clips button').nth(i).click()
         page.wait_for_function('preload.every(im=>im.complete&&im.naturalWidth===480&&im.naturalHeight===350)')
         count += page.evaluate('preload.length')
+        assert page.locator('#marks button').count()==len(clip.get('marks',[]))
+        for j,(t,_) in enumerate(clip.get('marks',[])):
+            mark=page.locator('#marks button').nth(j)
+            mark.click()
+            expected=int(t*clip['fps']+.5)
+            page.wait_for_function("""i=>frame===i&&!playing&&['side','top'].every((id,v)=>{
+              const im=document.getElementById(id);
+              return im.complete&&im.naturalWidth===480&&im.src.endsWith(path(v,i));
+            })""",arg=expected)
+            assert mark.get_attribute('aria-pressed')=='true'
+        if clip.get('marks'):
+            page.locator('#seek').press('Home')
         page.locator('#start').click()
         page.wait_for_function('Number(document.querySelector("#seek").value)>2')
         page.locator('#start').click()

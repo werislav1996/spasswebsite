@@ -3,6 +3,7 @@ Movement, fire, interaction and comparison go through the original DOM handlers.
 Run from the website root with PAIN_SHOTS pointing outside the checkout.
 """
 import os
+import json
 from math import pi
 import runpy
 import sys
@@ -53,13 +54,26 @@ window.run=game;window.view=view;
 """
 
 
-def boot(browser, chapter):
+def boot(browser, chapter, *, touch=False, tempo=None):
     global page, kb, js
-    page = browser.new_page(viewport={'width':1120,'height':630})
+    page = browser.new_page(viewport={'width':1120,'height':630}, has_touch=touch, is_mobile=touch)
     page.set_default_timeout(5000)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
     source = (root/'max-pain/main.js').read_text(encoding='utf8')
+    if tempo:
+        # Replay only a save reached by the real controls. The other variant
+        # changes the two dive factors in this browser context alone.
+        source = source.replace('    game = g;', '''    game = g;
+        window.replaySave=s=>launch(new Pain.Game(s.index,s.difficulty,event,{},s));
+        ''')
+        code = (root/'max-pain/game.js').read_text(encoding='utf8')
+        assert 'dive: [0.16, 0.52, 0]' in code
+        if tempo == 'A':
+            code = code.replace('dive: [0.16, 0.52, 0]', 'dive: [0.235, 0.62, 0]')
+        page.route('**/max-pain/game.js', lambda r:r.fulfill(content_type='application/javascript',body=code))
+        page.add_init_script('''window.seedRun=s=>Math.random=()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296);
+                                seedRun(742);''')
     source = source.replace('requestAnimationFrame(loop);','').replace('    game = g;', '    game = g;'+driver)
     page.route('**/max-pain/main.js',lambda route:route.fulfill(content_type='application/javascript',body=source))
     page.add_init_script("localStorage.setItem('"+key+"',JSON.stringify({slots:[],unlocked:11,options:{quality:.65}}))")
@@ -68,6 +82,7 @@ def boot(browser, chapter):
     page.locator('#menu button').nth(2).click()
     page.locator('button.file').nth(chapter-1).click()
     page.locator('#replay button').first.click()
+    if tempo:js('seedRun(742);void 0')
     page.locator('#content button').first.click()
     page.locator('.controls button').nth(2).click()
     step(.3)
@@ -196,6 +211,28 @@ def timing(browser):
     page.close()
 
 
+def bell(browser):
+    # Use the normal keyboard handlers and wait for the runner across a closed door.
+    boot(browser,3)
+    capture(page,'eingang')
+    go(item=0)
+    go(-1,-6)
+    assert js("run.nearest?.kind === 'serviceBell'"), js('state()')
+    aim(-.5, -.14)
+    capture(page,'glocke')
+    kb.press('e')
+    step(3.1)
+    assert js('run.enemies[1].flanked && run.enemies[1].x < -1.9 && run.stats.shots===0')
+    assert js('!run.map.doors[0].gone && run.p.hp===100 && run.progress.bellAt>=0')
+    go(item=4)
+    go(3,-12)
+    step(.35)
+    capture(page,'ablenkung')
+    assert js('run.map.doors[0].gone && run.active.length===2')
+    print('Glocke, Bon und Pendeltür mit beiden Gegnern',js('state()'),flush=True)
+    page.close()
+
+
 def diner(browser,cold):
     boot(browser,3)
     go(item=0)
@@ -239,7 +276,10 @@ def diner(browser,cold):
         assert js("run.p.pose==='fly'"), js('state()')
         capture(page,'flugziel')
         shoot()
-        step(.22)
+        # With the slower world, let the actual projectile reach the plate.
+        for _ in range(27):
+            step(1/60)
+            if js('run.map.tableFour.tip>0'):break
         capture(page, 'kippen')
         assert js('run.map.tableFour.tip>0 && run.stats.air>0')
         while js("run.p.pose==='fly'"):step(1/120)
@@ -352,12 +392,124 @@ def roof(browser,service):
     finish('Turm '+('Wartung' if service else 'Steg'))
 
 
+def compare(browser, tempo, touch):
+    """Reach the same diner location with active enemies. Vary the instant of the shot."""
+    boot(browser, 3, touch=touch, tempo=tempo)
+    if touch:
+        page.set_viewport_size(dict(width=844,height=390))
+    go(item=0)
+    go(item=4)
+    go(3,-12)
+    step(.4)
+    kb.press('t')
+    step(.05)
+    kb.press('1')
+    go(3,-16)
+    go(-5,-16)
+    assert js('run.map.decoy.gone && run.active.length===2 && run.stats.kills===0')
+    save=js('run.snapshot()')
+    cdp=page.context.new_cdp_session(page)
+    def send(kind,*points):
+        cdp.send('Input.dispatchTouchEvent',dict(type='touch'+kind,touchPoints=[
+            dict(x=x,y=y,id=i) for i,(x,y) in enumerate(points)]))
+    def center(selector):
+        r=page.locator(selector).bounding_box()
+        return (round(r['x']+r['width']/2),round(r['y']+r['height']/2))
+
+    results=[]
+    for i,delay in enumerate([.64,.78,.92,1.07,1.22]):
+        if not touch:
+            u,v=390,225
+            page.mouse.move(u,v)
+        js('s=>replaySave(s)',save)
+        if touch:
+            page.locator('[data-act=slow]').tap()
+            x,y=center('#pad')
+            send('Start',(x,y))
+            send('Move',(x+55,y))
+            send('Start',(x+55,y),center('[data-act=dive]'))
+            send('End')
+        else:
+            kb.press('t')
+            kb.down('d')
+            kb.press('Space')
+            kb.up('d')
+        assert js("run.timeSwitch && run.p.pose==='fly' && run.p.vx>8"),js('state()')
+        step(.21)
+        if touch:
+            send('Start',(x,y))
+            send('Move',(x,y-55))
+        else:
+            kb.down('w')
+        step(.4)
+        if touch:send('End')
+        else:kb.up('w')
+        step(delay-.61)
+        # Predict the sight line without moving the camera in the game.
+        # Two deliberate drags avoid sub-pixel corrections below touch slop.
+        da,db=js("""()=>{const p=run.p,t=run.map.tableFour;
+          let a=p.yaw,b=p.pitch;
+          for(let k=0;k<18;k++){
+            const e=view.eyeFor(run,a,b);
+            a=Math.atan2(t.x-e.x,e.z-t.z);
+            b=Math.atan2(.795-e.y,Math.hypot(e.x-t.x,e.z-t.z));
+          }
+          return [a-p.yaw,p.pitch-b]}""")
+        if touch:
+            # A full right turn starting on the fire button would go off-screen.
+            x,y=350+da/.005-20,155+db/.005
+            assert 0<x<844 and 0<y<390
+            send('Start',(350,155))
+            send('Move',(x,y))
+            send('End')
+            u,v=center('[data-act=fire]')
+            send('Start',(u,v))
+            send('Move',(u+20,v))
+            send('End')
+        else:
+            page.mouse.down()
+            page.mouse.move(u+round(da/.0024),v+round(db/.0024))
+            page.mouse.up()
+        assert js("""()=>{const p=run.p,t=run.map.tableFour,e=view.eyeFor(run,p.yaw,p.pitch);
+            return Math.abs(Math.atan2(t.x-e.x,e.z-t.z)-p.yaw)<.01 &&
+              Math.abs(Math.atan2(.795-e.y,Math.hypot(e.x-t.x,e.z-t.z))-p.pitch)<.01}"""),js('state()')
+        step(1.98-delay)
+        result=js("""()=>{const p=run.p,t=run.map.tableFour;
+          return {x:p.x,z:p.z,hp:p.hp,prone:p.pose==='prone',air:run.stats.air,tip:t.tip>0,
+            behind:t.tip>0 && Math.abs(p.x-t.x)<t.w/2 && p.z>t.z && p.z-t.z<4}}""")
+        result['delay']=delay
+        result['damage']=save['state']['p']['hp']-result['hp']
+        assert result['prone'] and result['hp']>0 and result['z']<save['state']['p']['z']-.2, result
+        results.append(result)
+        if i==2:capture(page, 'vergleich-'+tempo+('-touch' if touch else '-maus'))
+    print('A/B',tempo,'Touch' if touch else 'Maus',json.dumps(results),flush=True)
+    assert sum(bool(r['air']) for r in results)>=4
+    assert sum(r['behind'] for r in results)>=4
+    # A second, deliberately late departure. No T, no cover and no fire.
+    js('s=>replaySave(s)',save)
+    step(1.8)
+    before=js('run.p.hp')
+    kb.down('d')
+    kb.press('Space')
+    kb.up('d')
+    step(2.4)
+    print('Exposed',tempo,touch,save['state']['p']['hp'],before,js('run.p.hp'),flush=True)
+    assert js('run.p.hp')<save['state']['p']['hp']
+    page.close()
+
+
 if __name__=='__main__':
     with sync_playwright() as api:
         browser=api.chromium.launch(channel='chrome',args=['--enable-unsafe-swiftshader'])
         try:
+            if 'vergleich' in sys.argv:
+                for tempo in ('A','B'):
+                    for touch in (False,True):
+                        compare(browser,tempo,touch)
             if len(sys.argv) == 1 or '1' in sys.argv[1:]:
                 timing(browser)
+            if len(sys.argv) == 1 or 'glocke' in sys.argv[1:]:
+                bell(browser)
             for i,fn in [(3,diner),(2,garage),(4,metro),(11,roof)]:
                 if len(sys.argv)>1 and str(i) not in sys.argv[1:]:continue
                 for alt in ([True] if os.getenv('PAIN_ALT') else [False,True]):

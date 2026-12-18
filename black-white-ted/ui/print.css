@@ -121,3 +121,9 @@ button.entry:hover,button.entry:focus-visible{background:var(--red);color:white}
  .original .vignette p{font-size:12px}
  .original .vignette>div{padding:.3em}
 }
+
+.form.dojo{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4em .85em}
+.form.dojo select{max-width:100%;min-width:0}
+.warning:not(.target){background:linear-gradient(to right,white var(--until),#101010 var(--until)) bottom/100% 3px no-repeat,var(--red);padding-bottom:3px;white-space:nowrap}
+.objective #boss:not(:empty){font:normal clamp(12px,1.97vh,23px)/1.05 Block;text-transform:uppercase}
+@media(max-height:480px){.form.dojo label{font-size:12px}.form.dojo select{font-size:13px}.form.dojo{gap:.3em .7em}.objective #boss:not(:empty){font-size:11px}}

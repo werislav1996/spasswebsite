@@ -151,7 +151,7 @@ body[data-screen=options] .actions{margin-top:clamp(8px,2.4vh,26px)}
  border-left:3px solid var(--signal);font:800 clamp(16px,1.45vw,23px)/1.1 var(--ui);text-transform:uppercase;letter-spacing:.025em;
  background:linear-gradient(103deg,#181e21f5,#111c21eb);box-shadow:0 3px 12px #0004}
 #siteEvent::after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--signal);transform-origin:left;transform:scaleX(var(--left,1))}
-#siteEvent[data-phase^=blackout]{--signal:#94edcf}
+#siteEvent[data-phase^=blackout],#siteEvent.optional{--signal:#94edcf}
 #siteEvent:is([data-phase=ambush],[data-phase=flank],[data-phase=alarm-active]){--signal:#ff9573}
 #siteEvent i{width:1.23em;height:1.23em;position:relative;border:1px solid currentColor;border-radius:50%;color:var(--signal);flex:none}
 #siteEvent i::before{content:"";position:absolute;inset:14% 18%;background:currentColor;clip-path:polygon(50% 0,100% 85%,50% 63%,0 85%)}

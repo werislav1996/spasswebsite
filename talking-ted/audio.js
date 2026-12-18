@@ -585,9 +585,15 @@
         this.heard();
         return;
       }
-      const parts = this.phrase.slice(0, Math.max(1, this.phrase.length -
-        Math.floor(Math.max(0, this.quietSeconds-.13)/dt)));
-      this.playRecording(parts);
+      this.finishEcho();
+    }
+
+    // Taste und Sprechpause schliessen denselben Satz genau einmal ab.
+    finishEcho() {
+      if (this.micMode !== 'echo' || !this.phrase.length) return;
+      const dt = this.phrase[0].length / this.ctx.sampleRate;
+      const trim = Math.floor(Math.max(0, this.quietSeconds - .13) / dt);
+      this.playRecording(this.phrase.slice(0, Math.max(1, this.phrase.length - trim)));
     }
 
     playRecording(parts) {

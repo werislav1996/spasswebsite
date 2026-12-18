@@ -3,12 +3,16 @@ import {isSleeping} from './model.js';
 import {furniture} from '../rooms/furniture.js';
 import {clamp,V,mix,PI} from './fur.js';
 
+const grooming=new Set(['wash','groom','hindGroom','bellyGroom','shoulderGroom','tailGroom','earScratch']);
+const lying=new Set(['lie','side','cuddle','roll','curlPaws','bellyUp','openEyes','kick']);
+const wrap=rad=>Math.atan2(Math.sin(rad),Math.cos(rad));
 export function createActor({world,ted,state:s,audio,notify}){
   const cat=ted.root.position,rot=ted.root.rotation, recent=[],n=s.needs;
   cat.copy(world.spots.blanket);
   const a={cat,spot:'blanket',action:'sleep',focus:null,pet:null,purr:0,time:0,left:1e7,
     go,act,feed,stroke,call,inspect,event,update,reward:earn,stop:clear,sleep,route:[],yaw:()=>rot.y};
   let goal,arrival,then,leap,queued,interest,unfold=0,land=0,speed=0,heading=0,air=0,food=-1,rested=false;
+  let turning=0,aligning=false,strokeDir=0,strokeAlong=0;
   let contact=0,strokeTime=0,repeats=0,lastZone,praise=0,noise=0,invalid=0,stepTimer=0;
   function earn(c,t,r){
     const old=rank(s.trust);reward(s,c,t,r);
@@ -16,7 +20,8 @@ export function createActor({world,ted,state:s,audio,notify}){
   }
   function clear(){
     if(leap){queued=clear;return;}
-    goal=arrival=then=queued=interest=null;a.route=[];unfold=0;food=-1;a.surprise=null;a.carrying=false;a.greeting=false;
+    goal=arrival=then=queued=interest=null;a.route=[];unfold=0;aligning=false;food=-1;a.surprise=null;a.carrying=false;a.greeting=false;
+    heading=rot.y;turning=0;
     a.left=1.5;a.action='stand';a.time=0;
   }
   function pose(action,duration,after){
@@ -33,10 +38,12 @@ export function createActor({world,ted,state:s,audio,notify}){
     const path=target.straight?[target]:world.route(cat,target);
     if(!path.length)return false;
     const onSide=['side','sideSleep','backSleep','bellyUp','turnSleep','kick','roll'].includes(a.action);
-    const resting=onSide||isSleeping(a.action)||['lie','cuddle','curlPaws'].includes(a.action);
+    const resting=lying.has(a.action)||isSleeping(a.action);
+    const remaining=unfold||(a.action==='rise'?Math.max(0,1.16-a.time):0),elapsed=a.time;
     clear();a.route=path;goal=target;
     // Turn the torso onto the breast before the first loaded step.
-    unfold=onSide?1.12:resting?.69:0;
+    unfold=remaining||(onSide?1.16:resting?.96:0);
+    if(unfold)heading=rot.y;
     if(target.jump)path[path.length-1].jump=true;
     arrival=()=>{
       const key=Object.keys(world.spots).find(k=>cat.distanceToSquared(world.spots[k])<.001);
@@ -46,6 +53,7 @@ export function createActor({world,ted,state:s,audio,notify}){
       pose(action,duration);onArrival?.();
     };
     pose(unfold?'rise':'stand',1e6);a.spot='';
+    if(remaining)a.time=elapsed;
     return true;
   }
   function sleep(key='blanket'){
@@ -176,23 +184,32 @@ export function createActor({world,ted,state:s,audio,notify}){
       if(!a.route.length){act('shake',.95,()=>go(world.centers[world.roomAt(cat)],'look',5));}
       return;
     }
-    if(!contact&&!a.route.length&&!isSleeping(a.action)&&food<0){
+    // A stroke can cross several zones in a single animation frame.
+    // Keep the contact envelope and Ted's current resting posture intact.
+    if(!contact&&!a.route.length&&!isSleeping(a.action)&&food<0&&!lying.has(a.action)
+        &&!grooming.has(a.action)&&!['sniff','knead','lick','hand'].includes(a.action)){
       if(zone==='belly'&&fit<.5)act('catch',1.3);
       else if(zone==='frontPaw'&&s.trust>30)act('hand',1.8);
-      else if(!['lie','side','cuddle','backSleep','knead'].includes(a.action))act('sit',6);
+      else if(a.action!==(brush?'brush':'pet'))act(brush?'brush':'pet',4);
     }
+    strokeDir=clamp(dir,-1,1);strokeAlong=clamp(along,-1,1);
     contact=.42;
-    a.pet={zone,dir,power:a.pet?.power||0,fit,brush};
+    a.pet??={power:0,dir:strokeDir,along:strokeAlong};
+    Object.assign(a.pet,{zone,fit,brush});
   }
   function move(dt){
     const p=a.route[0];
     land=Math.max(0,land-dt*3.8);
     if(!p){speed=0;air=0;return;}
     if(unfold>0){unfold=Math.max(0,unfold-dt);speed=0;air=0;return;}
+    if(aligning){
+      if(Math.abs(wrap(heading-rot.y))<.14&&land<.62)finishLeg();
+      return;
+    }
     const dx=p.x-cat.x,dz=p.z-cat.z,d=Math.hypot(dx,dz);
     if(!leap&&d>.013)heading=Math.atan2(dx,dz);
-    const diff=Math.atan2(Math.sin(heading-rot.y),Math.cos(heading-rot.y));
-    if(!leap&&Math.abs(diff)>1.03){speed=0;a.action='stand';return;}
+    const diff=wrap(heading-rot.y);
+    if(!leap&&d>.013&&Math.abs(diff)>(p.jump?.21:.53)){speed=0;a.action='stand';return;}
     if(p.jump&&!leap){
       leap={from:cat.clone(),time:-.21,duration:.38+.13*d,peak:.17+Math.abs(p.y-cat.y)*.42};
       a.action='crouch';speed=0;
@@ -209,13 +226,29 @@ export function createActor({world,ted,state:s,audio,notify}){
       if(queued){const next=queued;queued=null;next();return;}
     }else{
       const gait=goal.gait||'walk',pace=gait==='run'?2.27:gait==='creep'?.39:gait==='stroll'?.46:.95;
-      speed=mix(speed,pace*(1-.41*Math.abs(diff)),1-Math.exp(-dt*8));
+      // Brake before stopping or turning a corner. Intermediate points on
+      // a straight path carry the current pace through to the next segment.
+      const next=a.route[1],bend=next?wrap(Math.atan2(next.x-p.x,next.z-p.z)-heading):0;
+      const exit=next&&!next.jump?pace*clamp(1-Math.abs(bend)/.83):0;
+      const limit=Math.sqrt(exit*exit+2*(pace>1?5.6:2.95)*d);
+      speed=Math.min(limit,mix(speed,pace*(1-.41*Math.abs(diff)),1-Math.exp(-dt*8)));
       const step=Math.min(d,speed*dt);
       if(d>.0001){cat.x+=dx/d*step;cat.z+=dz/d*step;}
       a.action=gait;
       if(d-step>.001)return;
     }
-    cat.copy(p);a.route.shift();
+    cat.copy(p);
+    if(a.route.length===1){
+      heading=goal.yaw??(p.y>.02?0:heading);
+      speed=0;
+      if(Math.abs(wrap(heading-rot.y))>=.14||land>=.62){
+        aligning=true;a.action='stand';return;
+      }
+    }
+    finishLeg();
+  }
+  function finishLeg(){
+    aligning=false;a.route.shift();
     if(!a.route.length){
       speed=0;const done=arrival;arrival=goal=null;done?.();
     }
@@ -231,10 +264,20 @@ export function createActor({world,ted,state:s,audio,notify}){
     a.time+=dt;a.left-=dt;invalid-=dt;noise=Math.max(0,noise-dt);stepTimer-=dt;
     move(dt);
     if(a.surprise)a.surprise.t+=dt;
-    rot.y+=Math.atan2(Math.sin(heading-rot.y),Math.cos(heading-rot.y))*(1-Math.exp(-dt*7.3));
+    // The old exponential turn could rotate the model by 69° in one
+    // 15 Hz frame. Limit both acceleration and turn speed, and report
+    // actual angular velocity to the rig for the pivoting paws.
+    const error=wrap(heading-rot.y),desired=clamp(error*9.5,-5.1,5.1);
+    turning+=clamp(desired-turning,-38*dt,38*dt);
+    let angle=turning*dt;
+    if(angle*error>=0&&Math.abs(angle)>=Math.abs(error)){angle=error;turning=0;}
+    rot.y+=angle;
     if(food>=0)consume(s,food,dt);
     if(a.pet){
       contact=Math.max(0,contact-dt);strokeTime+=dt;
+      const follow=1-Math.exp(-dt*12);
+      a.pet.dir=mix(a.pet.dir,strokeDir,follow);
+      a.pet.along=mix(a.pet.along,contact?strokeAlong:0,follow);
       a.pet.power=mix(a.pet.power,contact?a.pet.fit:0,1-Math.exp(-dt*5.9));
       if(!contact&&a.pet.power<.025)a.pet=null;
       if(a.pet?.power>.44){
@@ -270,7 +313,9 @@ export function createActor({world,ted,state:s,audio,notify}){
       sequence='tunnelRun';phase=clamp(1-Math.abs(cat.z-6))*.57+.26;
     }else if(a.action==='catch'&&active&&focus?.y>cat.y+.21)sequence='feather';
     const bell=a.surprise?.kind===13?a.surprise:null;
-    ted.update(dt,{action:a.action,sequence,phase,bell,speed,air,land,light,pet:a.pet,alert:noise,carrying:a.carrying,focus:focus||a.focus||interest,mouth:audio.mouth,quality,
+    const occupied=grooming.has(a.action)||isSleeping(a.action)||a.pet||food>=0;
+    const look=focus||interest||(occupied||active?null:a.focus);
+    ted.update(dt,{action:a.action,sequence,phase,bell,speed,turn:dt>0?angle/dt:0,air,land,light,pet:active?null:a.pet,alert:noise,carrying:a.carrying,focus:look,mouth:audio.mouth,quality,
       onStep(){if(stepTimer<=0){const surface=world.surface(cat);audio.play('step',{surface:surface==='carpet'?'rug':surface});stepTimer=.09;}},
       onLick(){audio.play(({eat:'wet',dry:'dry',drink:'drink',treat:'dry',lick:'lick'})[a.action]||'groom');}});
     a.air=air;a.moving=!!a.route.length;a.alert=noise;

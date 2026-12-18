@@ -56,7 +56,7 @@ function cover(s, u, v) {
 }
 
 function steer(s, u, goal, speed, dt, face = true) {
-  if (!u.repath || !u.nav || distance(u, u.nav) < 0.32) {
+  if (!u.repath || !u.nav || (!u.nav.hold && distance(u, u.nav) < 0.32)) {
     u.nav = u.lift > 0.7 ? goal : s.space.route(u, goal);
     u.repath = 0.31 + s.random() * 0.18;
   }
@@ -142,6 +142,7 @@ function support(s, u, v, dt) {
         u.cooldown = u.swingTime;
         u.melee = 0.001;
         u.swingTarget = v.id;
+        u.swing = { contactHit: false, duration: u.swingTime };
         s.event('melee', u, { target: v, weapon: u.blade });
       } else {
         u.weapon = n === 'diana' || (n === 'lara' && dist < 6) ? u.side : u.primary;
@@ -314,6 +315,7 @@ function release(s, u) {
         s.shots.bot(u, { ...goal, x: goal.x + delta }, u.weapon, power * 0.72, action);
   } else {
     s.event('melee', u, { target: v, weapon: u.blade });
+    s.event('strike', u, { weapon: u.blade });
     if (!v.dead && distance(u, v) < radius + v.radius + 0.37 && s.space.clear(centre(u), centre(v))) {
       s.damage(v, u, power, { melee: true, heavy, push: heavy ? 4 : 0.6, weapon: u.blade });
     }
@@ -421,6 +423,7 @@ export function think(s, u, dt) {
     const prev = u.melee;
     u.melee += dt / u.swingTime;
     const v = s.get(u.swingTarget);
+    if (prev < 0.46 && u.melee >= 0.46) s.event('strike', u, { weapon: u.blade });
     if (
       prev < 0.46 &&
       u.melee >= 0.46 &&
@@ -437,6 +440,7 @@ export function think(s, u, dt) {
     }
     if (u.melee >= 1) {
       u.melee = 0;
+      u.swing = null;
       u.weapon = u.primary;
     }
     return;

@@ -1,3 +1,5 @@
+import {variants} from '../combat/foeMoves.js';
+import {routes} from '../combat/rules.js';
 import {heroes,weapons,enemies,ranks,challenges} from '../combat/game.js';
 import {levels,propTypes} from '../levels/data.js';
 import {cityMap} from '../levels/map.js';
@@ -17,7 +19,7 @@ export const medal=['Offen','Bronze','Silber','Gold'];
 export const n=x=>Math.round(x).toLocaleString('de-CH');
 export const btn=(go,title,i='',cls='',locked=false)=>`<button data-go="${go}" data-i="${i}" class="${cls}" ${locked?'disabled':''}>${title}</button>`;
 const back=(to='home')=>btn(to,'‹ Zurück','','back');
-const select=(key,label,items,v)=>`<label>${label}<select data-opt="${key}">${items.map((x,i)=>`<option value="${i}" ${v===i?'selected':''}>${x.name||x}</option>`).join('')}</select></label>`;
+const select=(key,label,items,v)=>`<label>${label}<select data-opt="${key}">${items.map((x,i)=>`<option value="${x.optionId??i}" ${v===(x.optionId??i)?'selected':''}>${x.name||x}</option>`).join('')}</select></label>`;
 export const face=i=>`<span class="cutout face${i}" aria-hidden="true"></span>`;
 export function cover(data,hero){
  const menu=Object.entries(modes).slice(0,6).map(([k,v])=>btn('mode',v,k,k==='story'?'primary':'')).join('');
@@ -46,7 +48,7 @@ export function map(data,mode,level,practice){
  <div class="row">${illustration('chapter',level,'bossCard')}<h3>${l.boss}</h3><small>Siege ${data.bosses[level]||0}</small></div>
  <p>${rules[mode]}</p>
  <small>${heroes[data.hero].name} · ${rec?n(rec.score)+' P. / '+ranks[rec.rank]:'Noch kein Rekord'} · Blätter ${[0,1].filter(i=>data.secrets.includes(level*2+i)).length}/2</small>
- ${mode==='sandbox'?`<div class="form">${select('enemy','Gegner',enemies,practice.enemy)}${select('weapon','Waffe',weapons,practice.weapon)}${select('prop','Maschine',propTypes,practice.prop)}</div>`:challenges[level].map((v,i)=>`<small>${v.name} / ${data.medals[level*2+i]?medal[data.medals[level*2+i]]:data.completed.includes(level)||data.checkpoints[level]>=2+i*2?'Spielbar':'Ab '+n(l.thresholds[1+2*i])+' P.'}</small>`).join('')}
+ ${mode==='sandbox'?`<div class="form dojo">${select('enemy','Gegner',enemies,practice.enemy)}${select('foeMode','Angriffsart',[{optionId:'auto',name:'Freie Wahl'},{optionId:'base',name:'Grundangriff'},{optionId:'alternate',name:'Zweite Technik'}],practice.foeMode)}${select('weapon','Waffe',[...weapons,{name:'Leere Hände',optionId:-1}],practice.weapon)}${select('prop','Maschine',propTypes,practice.prop)}</div>`:challenges[level].map((v,i)=>`<small>${v.name} / ${data.medals[level*2+i]?medal[data.medals[level*2+i]]:data.completed.includes(level)||data.checkpoints[level]>=2+i*2?'Spielbar':'Ab '+n(l.thresholds[1+2*i])+' P.'}</small>`).join('')}
  ${select('difficulty','Schwierigkeit',['Praktikum','Normalbetrieb','Überstunden','Geschäftsleitung'],data.difficulty)}
  ${locked?`<p class="kicker">${mode==='rush'?'Gewinne zuerst alle acht Story-Bezirke.':'Gewinne zuerst '+levels[level-1].name+'.'}</p>`:''}
  <div class="row">${btn('start',mode==='rush'?'Alle acht starten':checkpoint?'Neu beginnen':'Auf Sendung','','primary',locked)}${checkpoint?btn('resume','Weiter ab '+n(l.thresholds[checkpoint-1])+' P.'):''}${back('cast')}</div>
@@ -76,8 +78,11 @@ export function help(paused){
  return `<div class="edition"><div class="row"><h1>Regieanweisung</h1>${back(paused?'pause':'home')}</div>
  <p>Bewege dich auf einen Gegner zu. Halte den schnellen Angriff für eine Kette. Variiere die Schläge, sonst sinkt die Prämie. Ein roter Rhombus markiert Maschinen. Bei einem Ausrufezeichen kurz vor dem Treffer ausweichen, um zu kontern.</p>
  <div class="guide">${[
- ['Bewegen','WASD','Links ziehen','Linker Stick'],['Kamera','Maus','Rechts ziehen','Rechter Stick'],['Schnell','Linksklick / J','A','X'],['Stark · halten zum Aufladen','Rechtsklick / K','B','Y'],['Greifen · werfen · aufnehmen','E','C','RB'],['Ausweichen · Konter','Leertaste','D','B'],['Block','Umschalt','Block','LT'],['Springen','F','Sprung','A'],['Spezial bei 100 %','Q','Spezial','RT'],['Zielwechsel','Tab','Ziel','LB'],['Aufgaben · Boss','1 / 2 / R','Schrift antippen','Steuerkreuz links / rechts / oben'],['Pause','Esc','Ⅱ','Start']
+ ['Bewegen','WASD','Links ziehen','Linker Stick'],['Kamera','Maus','Rechts ziehen','Rechter Stick'],['Schnell','Linksklick / J','A','X'],['Stark · halten zum Aufladen','Rechtsklick / K','B','Y'],['Einzelziel','J → K','A → B','X → Y'],['Gruppe','J → J → K','A → A → B','X → X → Y'],['Nach der Rolle','Leertaste → K','D → B','B → Y'],['Greifen · werfen · aufnehmen','E','C','RB'],['Ausweichen · Konter','Leertaste','D','B'],['Block','Umschalt','Block','LT'],['Springen','F','Sprung','A'],['Spezial bei 100 %','Q','Spezial','RT'],['Zielwechsel','Tab','Ziel','LB'],['Aufgaben · Boss','1 / 2 / R','Schrift antippen','Steuerkreuz links / rechts / oben'],['Pause','Esc','Ⅱ','Start']
  ].map(row=>'<div>'+row.map(v=>'<span>'+v+'</span>').join('')+'</div>').join('')}</div>
+ <h3>Nachsetzen</h3><p>Triff am Boden einmal oder zweimal mit Schnell. Tippe dann Schwer kurz an. Für die dritte Folge tippe Schwer während der Rolle an. Halten lädt deinen normalen Schlag auf. Ein perfektes Ausweichmanöver löst den Konter aus.</p>
+ <div class="guide">${routes.map((r,i)=>'<div><span>'+heroes[i].name+'</span><span>'+r.single.title+'</span><span>'+r.group.title+'</span><span>'+r.evade.title+'</span></div>').join('')}</div>
+ <p>Eine Markierung am Boden zeigt die Bahn, der helle Streifen läuft bis zum Kontakt. Ein Balken kennzeichnet das erste Ziel, zwei das zweite. In der Sandbox lässt sich die zweite Technik jeder Klasse gezielt üben.</p>
  <p>Greife einen Gegner. Beim Tragen wählst du mit Tab oder Ziel eine Falle. Die rote Flugbahn zeigt den Wurf. Nochmals greifen zum Werfen, schwer angreifen für den Finisher. Schleudern und Lüfter können in weitere Geräte treffen.</p><p>Für die Luftserie Schwer halten und springen. In der Luft mehrfach schnell angreifen, mit Schwer zum Sturzschlag ansetzen. Nach Spezial sofort Schnell oder Schwer für eine Eilfolge oder einen Kraftschluss drücken. Im Sprung startet Spezial eine Luftserie.</p><p>Die Story braucht pro Etappe Punkte und ein Technikziel. Als Alternative zur Technik zählen K. o. Auf den Rampen hinter dem Start findest du weitere Geräte, Waffen und eine Comicseite.</p></div>`;
 }
 const tips=['Schneller Haken. Seitlich ausweichen.','Landung abwarten und greifen.','Nur geschwächt oder betäubt tragbar.','Seitlich angreifen oder aufladen.','Beim Ausholen die Distanz schliessen.','Den Ansturm seitlich kreuzen.','Panzerung mit schweren Schlägen knacken.','Nach der Vorbeifahrt kontern.','Nach der Serie antworten.','Beim Ausholen Abstand halten.','Vor der Landung wegrollen.','In die Luft springen und zuschlagen.','Konter statt Schlagabtausch.','Vor den anderen ausschalten.','Auf die Silhouette achten.','Im Rücken angreifen.'];
@@ -92,7 +97,7 @@ export function archive(data,tab='pages'){
   const id=2*i+k,heading='<small>'+l.name+' / Blatt '+(id+1)+'</small>';
   return open?btn('page',heading+illustration('strip',id,'archiveArt')+strips[id][0]+' ›',id,'entry'):tag(heading+'In der Arena versteckt');
  })).join('');
- if(tab==='enemies')html=enemies.map((e,i)=>tag('<small>'+(data.seen.includes(i)?'Getroffen':'Unbekannt')+' · '+e.hp+' LP</small>'+e.name+'<p>'+tips[i]+'</p>')).join('');
+ if(tab==='enemies')html=enemies.map((e,i)=>tag('<small>'+(data.seen.includes(i)?'Getroffen':'Unbekannt')+' · '+e.hp+' LP</small>'+e.name+'<p>'+tips[i]+'</p><p><b>'+variants[i].name+'</b> · '+variants[i].cue.split(' · ').at(-1)+'.</p>')).join('');
  if(tab==='weapons')html=weapons.map((w,i)=>tag('<small>'+(data.used.includes(i)?'Benutzt':'Fundstück')+' / '+w.weight+' kg</small>'+w.name+'<p>'+w.reach+' m · '+w.durability+' Einsätze · +'+w.damage+' Schaden</p>')).join('');
  return `<div class="edition"><div class="row"><h1>${header}</h1>${back()}</div>${['stats','badges'].includes(tab)?'':'<div class="row">'+['Comicseiten','Gegnerlexikon','Waffen'].map((v,i)=>btn('archive',v,['pages','enemies','weapons'][i])).join('')+'</div>'}<div class="list">${html}</div></div>`;
 }

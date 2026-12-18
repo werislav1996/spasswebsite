@@ -50,6 +50,7 @@ function coverMesh(mesh, bone, plate) {
 export function remains(root, rng = Math.random) {
   const dolls = new Map(),
     missing = new Map(),
+    cracks = new Map(),
     loose = [];
   function release(unit) {
     const d = dolls.get(unit);
@@ -65,12 +66,15 @@ export function remains(root, rng = Math.random) {
     missing.delete(unit);
   }
   function reset() {
+    cracks.clear();
     for (const u of dolls.keys()) release(u);
     for (const u of missing.keys()) restore(u);
     for (const item of loose) item.mesh.removeFromParent();
     loose.length = 0;
   }
   function prepare(cast) {
+    for (const [u, record] of cracks)
+      if (cast.get(u) !== record.model || u.armor > record.armor + 0.01) cracks.delete(u);
     for (const [u, d] of dolls) if (!u.dead || cast.get(u) !== d.model) release(u);
     for (const [u, record] of missing)
       if (cast.get(u) !== record.model || (!u.dead && (record.wasDead || u.armor > record.armor + 0.01)))
@@ -79,13 +83,17 @@ export function remains(root, rng = Math.random) {
   function impulse(e, scale = 1) {
     const u = e.unit,
       a = e.target;
-    const f = V(u.x - (a?.x ?? u.x), 0, u.z - (a?.z ?? u.z));
+    const f = e.origin
+      ? V(u.x - e.origin.x, 0, u.z - e.origin.z)
+      : Number.isFinite(e.dx)
+        ? V(e.dx, 0, e.dz)
+        : V(u.x - (a?.x ?? u.x), 0, u.z - (a?.z ?? u.z));
     if (f.lengthSq() < 0.01) f.set(Math.sin(u.yaw || 0), 0, Math.cos(u.yaw || 0));
     const heavy = [3, 4, 7, 8, 13, 14, 18, 19].includes(e.weapon),
       blade = e.weapon >= 12 && e.weapon < 18;
     const power = ((heavy ? 5.4 : blade ? 3.9 : 2.1) * scale) / Math.max(0.78, Math.sqrt(u.radius || 0.5));
     f.normalize().multiplyScalar(power);
-    f.y = power * (heavy ? 0.91 : 0.56);
+    f.y = power * (heavy ? 0.91 : 0.56) + (e.dy || 0) * scale;
     return f;
   }
   function detach(u, model, e, both, quality) {
@@ -100,17 +108,18 @@ export function remains(root, rng = Math.random) {
     record.armor = u.armor;
     model.updateWorldMatrix(true, true);
     const choices = plates?.length ? plates : [{ boneName: 'padL' }, { boneName: 'padR' }];
+    const struck = Math.abs(e.side || 0) > 0.03 ? Number(e.side > 0) : u.id % 2;
     for (let i = 0; i < choices.length; i++) {
       const desc = choices[i],
         bone = j[desc.boneName];
-      if (!bone || record.parts.has(bone) || (!both && i !== u.id % 2)) continue;
+      if (!bone || record.parts.has(bone) || (!both && i !== struck)) continue;
       const geo = coverMesh(skin, bone, desc);
       if (!geo) continue;
-      const velocity = impulse(e, 0.55);
+      const velocity = impulse(e, e.blast ? 0.94 : 0.55);
       velocity.add(
         V(i ? 1 : -1, 0.7, 0)
           .transformDirection(model.matrixWorld)
-          .multiplyScalar(2.6 + rng() * 2)
+          .multiplyScalar(e.blast ? 0.55 + rng() * 0.91 : 2.6 + rng() * 2)
       );
       velocity.y += 0.74 + rng() * 1.35;
       const o = fromBounds(
@@ -136,12 +145,20 @@ export function remains(root, rng = Math.random) {
     const u = e.unit,
       model = cast.get(u);
     if (!model || !model.userData.body?.skeleton) return;
+    // A live plate flashes and cracks before its fastener gives way.
+    // A lethal impact instead carries the same vector straight into the fall.
+    if (e.type === 'break' && e.material && !u.dead) {
+      cracks.set(u, { model, e, armor: u.armor, delay: 0.052 });
+      return;
+    }
+    cracks.delete(u);
     if (e.type === 'break' || e.type === 'phase' || (e.type === 'death' && u.spec)) {
       detach(u, model, e, !!u.spec && (e.type !== 'death' || u.spec.boss || u.spec.armor > 0), quality);
     }
     if (e.type !== 'death' || !u.dead || dolls.has(u)) return;
     const velocity = impulse(e);
-    const roll = V(velocity.z, (rng() - 0.5) * 3, -velocity.x).multiplyScalar(1.54);
+    const torque = 0.86 + (e.height ?? 0.56);
+    const roll = V(velocity.z, (rng() - 0.5) * 2 + (e.side || 0) * 3.2, -velocity.x).multiplyScalar(torque);
     const rig = ragdoll(model, velocity, roll, rng);
     if (!rig.bodies.length) {
       rig.release();
@@ -151,17 +168,21 @@ export function remains(root, rng = Math.random) {
     u.ragdollPosition = hip.p;
     dolls.set(u, { model, rig, time: 0, quiet: 0, sleep: false });
   }
-  function shock(p, radius) {
+  function shock(p, radius, space) {
+    // Existing debris and fallen bodies receive secondary blasts. Actors
+    // killed by this explosion inherit its origin from the later death event.
+    function kick(o) {
+      const n = o.p.distanceTo(p);
+      if (n >= radius || n < 0.01 || (space && !space.clear(p, o.p))) return false;
+      const k = (1 - n / radius) * 5.1;
+      o.v.addScaledVector(V().subVectors(o.p, p), k / n);
+      o.v.y += k * 0.65;
+      return true;
+    }
+    for (const part of loose) kick(part.body);
     for (const d of dolls.values()) {
       let touched = false;
-      for (const o of d.rig.bodies) {
-        const n = o.p.distanceTo(p);
-        if (n >= radius || n < 0.01) continue;
-        const k = (1 - n / radius) * 5.1;
-        o.v.addScaledVector(V().subVectors(o.p, p), k / n);
-        o.v.y += k * 0.65;
-        touched = true;
-      }
+      for (const o of d.rig.bodies) if (kick(o)) touched = true;
       if (touched) {
         d.sleep = false;
         d.quiet = d.time = 0;
@@ -169,6 +190,12 @@ export function remains(root, rng = Math.random) {
     }
   }
   function update(dt, world, quality) {
+    for (const [unit, record] of cracks) {
+      record.delay -= dt;
+      if (record.delay > 0) continue;
+      detach(unit, record.model, record.e, false, quality);
+      cracks.delete(unit);
+    }
     let active = 0;
     for (const d of dolls.values()) if (!d.sleep) active++;
     const cap = [3, 5, 8, 12][quality];
@@ -208,5 +235,5 @@ export function remains(root, rng = Math.random) {
       item.mesh.matrixWorldNeedsUpdate = true;
     }
   }
-  return { prepare, event, shock, update, reset, dolls, missing, loose };
+  return { prepare, event, shock, update, reset, dolls, missing, loose, cracks };
 }

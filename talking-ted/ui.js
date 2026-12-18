@@ -255,7 +255,10 @@
         };
         const active = !!messages[mic];
         const message = messages[mic] || (phone ? 'Am Apparat' : '');
-        label(control('mic'), active ? 'Mikrofon ausschalten' :
+        const ready = !phone && mic === 'recording';
+        icon(control('mic'), ready ? 'listen' : mic === 'playing' ? 'stop' : 'mic');
+        label(control('mic'), ready ? 'Aufnahme beenden und abspielen' :
+          mic === 'playing' ? 'Wiedergabe stoppen' : active ? 'Mikrofon ausschalten' :
           phone ? 'Am Telefon das Mikrofon einschalten' : 'Nachsprechen mit Mikrofon');
         control('mic').setAttribute('aria-pressed', String(active));
         $('#signalText').textContent = message;

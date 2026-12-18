@@ -117,6 +117,14 @@ export function airContact(g,p,e,m) {
 export function styleWeapon(g,p,m) {
   const w=m.w;
   if(!w)return;
+  // Die Bewegungsbahn eines Abschlusses bleibt auch mit Haken und Magnet
+  // dieselbe. Nur die Dauer einer passenden Trefferreaktion ändert sich.
+  if(m.route){
+    if(w.effect==='quake')m.stun+=.31;
+    if(w.effect==='rhythm')m.stun+=.18;
+    if(w.effect==='gold')m.stun=Math.max(m.stun,.76);
+    return;
+  }
   if(['stab','punch','hook','foam','airgun'].includes(w.effect))m.arc=.55;
   if(['sweep','slap','shield'].includes(w.effect))m.arc=-.73;
   if(['quake','sonic','chord','gold'].includes(w.effect)&&p.state!=='light')m.arc=-1;
@@ -129,7 +137,7 @@ export function styleWeapon(g,p,m) {
   if(w.effect==='gold')m.stun=.76;
 }
 
-export function fire(g,shooter,kind,yaw,damage,speed,spread=0,count=1) {
+export function fire(g,shooter,kind,yaw,damage,speed,spread=0,count=1,routeMove=null) {
   const friendly=shooter===g.player;
   for(let n=0;n<count;n++) {
     if(g.shots.length>=32)return;
@@ -137,7 +145,7 @@ export function fire(g,shooter,kind,yaw,damage,speed,spread=0,count=1) {
     const y=shooter.y+(kind==='roll'?.28:shooter.boss?1.36:1);
     const pitch=friendly?0:(g.player.y+.98-y)/Math.max(.3,dist(shooter,g.player)/speed);
     g.shots.push({x:shooter.x,z:shooter.z,y,yaw:a,kind,speed,damage,life:1.65,
-      friendly,vy:pitch,hit:new Set(),type:shooter.type,pattern:kind,shooter});
+      friendly,vy:pitch,hit:new Set(),type:shooter.type,pattern:kind,shooter,routeMove});
   }
 }
 export function ranged(g,p,m) {
@@ -146,11 +154,12 @@ export function ranged(g,p,m) {
   const fx=m.w.effect;
   if(['roll','airgun','splinter'].includes(fx)){
     const shards=fx==='splinter';
-    fire(g,p,fx,p.yaw,shards?6:fx==='roll'?32:19,fx==='roll'?13:21,.24,shards?3:1);
+    fire(g,p,fx,m.aim??p.yaw,shards?6:fx==='roll'?32:19,fx==='roll'?13:21,.24,shards?3:1,m.route?m:null);
     m.launched=true;
   }
   if(['cart','airgun','quake','gold','sonic'].includes(fx)) {
-    const item=g.props.find(o=>o.active&&o.kind==='prop'&&!o.cooldown&&dist(p,o)<m.reach&&cone(p,o)>m.arc&&g.floor.clear(p,o));
+    const item=g.props.find(o=>o.active&&o.kind==='prop'&&!o.cooldown&&(!m.route||!o.trap)&&
+      dist(p,o)<m.reach&&cone(m.route?{x:p.x,z:p.z,yaw:m.aim}:p,o)>m.arc&&g.floor.clear(p,o));
     if(item)activate(g,item,p.yaw);
   }
 }
@@ -163,11 +172,12 @@ export function projectileStep(g,dt) {
     if(!g.floor.free(o,.1)||g.floor.underpass(o)&&o.y<ceiling&&o.y>ceiling-.42){o.life=0;continue;}
     if(o.friendly) {
       for(const e of g.enemies) {
-        if(o.hit.has(e)||e.hp<=0||dist(o,e)>e.radius+.25||o.y<e.y-.08||o.y>e.y+2.4)continue;
-        o.hit.add(e);g.strike(e,o.kind,o.damage,o.yaw,o.kind==='airgun'?24:9,.59,.043,o.hit.size>1?500:0);
+        if(o.hit.has(e)||o.routeMove?.hit.has(e)||e.hp<=0||dist(o,e)>e.radius+.25||o.y<e.y-.08||o.y>e.y+2.4)continue;
+        o.hit.add(e);o.routeMove?.hit.add(e);
+        g.strike(e,o.kind,o.damage,o.yaw,o.kind==='airgun'?24:9,.59,.043,o.hit.size>1?500:0,null,o.routeMove);
         if(o.kind!=='roll'){o.life=0;break;}
       }
-      const item=g.props.find(a=>a.kind==='prop'&&a.active&&!a.cooldown&&dist(a,o)<.8&&Math.abs(a.y-o.y)<2.3&&g.floor.clear(o,a));
+      const item=g.props.find(a=>a.kind==='prop'&&a.active&&!a.cooldown&&(!o.routeMove||!a.trap)&&dist(a,o)<.8&&Math.abs(a.y-o.y)<2.3&&g.floor.clear(o,a));
       if(item)activate(g,item,o.yaw);
     } else if(dist(o,g.player)<.72 && o.y>=g.player.y-.06 && o.y<g.player.y+2.12) {
       if(g.player.state==='block'&&g.player.weapon===18){

@@ -59,7 +59,15 @@ export class Sound{
  cue(event,d={}){
   const n=this.note.bind(this),w=d.weapon>=0?d.weapon:0;
   if(['trap','bossWin','finisher','airchain','rank'].includes(event)&&d.up!==false&&this.ctx)this.crowd(event,d);
-  if(event==='hazard'){
+  if(event==='tell'||event==='bossMove'){
+   if(!d.variant&&event!=='bossMove')return;
+   const two=['returnCut','mortar','feint','linkBeam'].includes(d.variant);
+   n('fight',360,620,.115,.105,'triangle');
+   if(two||event==='bossMove')n('fight',470,970,.15,.118,'triangle',.15);
+  }else if(event==='route'){
+   n('fight',d.hero===3?155:295,74,.27,.23,'triangle');
+   n('fight',875,3300,.18,.17,'noise',.05);
+  }else if(event==='hazard'){
    this.props?.play('relay',.53,{variant:.03});
    for(let i=0;i<3;i++)n('room',635+i*135,650+i*135,.12,.22,'triangle',i*.24);
   }else if(event==='trap'){
@@ -73,6 +81,7 @@ export class Sound{
    n('fight',410,42,.33,.18,'sawtooth');n('fight',5400,110,.27,.45,'noise');
   }else if(event==='hit'){
    const k=d.heavy?1:.58;
+   if(d.blocked){this.foley?.play('clunk',.44,{rate:1.3});n('fight',1140,688,.13,.27,'triangle');return;}
    this.foley?.play(d.weapon>=0?whacks[w]:d.heavy?'crack':'wood2',.51*k,{room:.45,variant:.22,rate:1.1-w*.007,gap:.09});
    n('fight',150,27,.32*k,.89*k);n('fight',2300+w*76,170,.24*k,.84,'noise');
    n('fight',490+w*53,82,.19*k,.16,'triangle',.013);

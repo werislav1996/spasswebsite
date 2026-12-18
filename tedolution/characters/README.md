@@ -28,6 +28,26 @@ Martin, Diana und Lara verwenden die Gesichtsmasse aus `martin-und-ted/faces.js`
 * Während der Konstruktion markiert `forge.js` für jeden Feind zwei geschlossene Geometriebereiche. `model.userData.plates` enthält Gelenkname, Start und Anzahl für Vertices und Indizes. `shellL` und `shellR` halten die abtrennbaren Schulterpanzer oder Panzerkrallen. Bei neuer Belegung setzt das Modell die Knochen einschliesslich lokaler Position und Skalierung zurück.
 * [invaders.js](invaders.js) und [regalia.js](regalia.js) unterscheiden sechsbeinige Vesperbrut, Aschenlegion und Eisenhorde. Die 24 Klassen teilen sich innerhalb einer Fraktion Gelenkschemata. Sensoren, Mandibeln, Helme, Tücher, Werkzeuge und Waffen folgen der jeweiligen Rolle. Gromm hat eine rotierende Fräse und Schulterwerfer, Vorax einen beweglichen Panzerkamm und Malachor einen rotierenden gebrochenen Nimbus. Die Bossphase verändert die Stellung der Panzersegmente.
 
+## Waffen und Anschlag
+
+[weapons.js](weapons.js) vergibt die Haltepunkte `grip`, `support` und `muzzle` und baut die Handwaffen. [armaments.js](armaments.js) enthält die zwölf Schusswaffen und den Energiehammer. Die Rüstkammer und das Gefecht verwenden dieselben Geometrien. Das Gehäuse der Judicator hat nominal 27 × 28 cm Querschnitt. Die Mündung liegt 96 cm vor dem Griff. Der Gehäusequerschnitt schliesst bewegliche Verschlussteile, Anbauschienen und Visier aus.
+
+[handling.js](handling.js) beschreibt für jede Waffe Griffabstand, Tragehöhe, Neigung, Anschlag, Rückstoss und Dauer der Ziehbewegung. Der Oberkörper dreht sich in den Schaft, die vordere Schulter sinkt und der Stützarm rückt vor. Bei festem Zweihandgriff verschiebt der Löser beide Handziele zusammen in die Reichweite der Arme. Beim Nachladen löst sich die Stützhand vom Griff und folgt der jeweiligen Mechanik. Die seitliche Sicht hängt zusätzlich von der Kamera und der Deckung ab. `state.clearance` gibt den freien Abstand zur nächsten Wand an. Auf engem Raum senkt Ted die Waffe und zieht sie zum Körper.
+
+| Waffen | Was sich am Modell bewegt |
+| --- | --- |
+| Judicator, Dominion, Vesper | Die Judicator zieht den Verschluss in 37 ms zurück. Nach 185 ms klingt der Armimpuls aus. Die Dominion drückt bei Dauerfeuer gegen den Schaft. Die Vesper setzt die einzelnen Schüsse eines Feuerstosses mit kurzen Rückläufen um. |
+| Helios, Ember | Vier Kühlflächen wandern beim Laden auseinander. Die kurze Ember entlüftet nach dem Schuss. |
+| Solaris, Infernum | Die Solaris verschiebt den Lamellenkranz im breiten Projektor. Die Infernum behält den Gegendruck im Arm, solange der Brenner arbeitet. |
+| Bastion | Ted und Martin greifen in einen seitlichen Bügel. Die sechs Läufe, die Nadel am Antrieb und bei Martin der Gurt folgen dem Hochlauf und Auslaufen. Eine zusätzliche tragende Haltung bleibt beim Laufen und Feuern aktiv. |
+| Longinus, Tremor, Tempest, Sentinel | Die Schienenaufnahme der Longinus gleitet nach dem Schuss zurück. Die Tremor schaltet um eine von fünf Kammern weiter. Zwischen den Tempest-Polen zündet ein kurzer Bogen. Die Sentinel schlägt mit dem Schlitten aus dem Handgelenk hoch. |
+| Requiem, Cathedral, Titan | Die beiden Kettenseiten der Requiem laufen gegenläufig. Ein bestätigter Kontakt bremst sie kurz. Beim Hammer laden Knie und Hüfte den Schwung vor, beide Hände führen den Kopf. Die Titan schiebt die Knöchelplatte vor. |
+| Vigil, Executor, Aegis | Die Vigil kehrt nach dem Stich rasch in Deckung zurück. Die Executor zieht eine breite Bahn. Ted geht mit dem Oberkörper hinter die Aegis. |
+
+Die Simulation liefert die Schussfolge über `shotSerial` und `fire`. [strikes.js](strikes.js) verwendet das Kontaktfenster aus `swing.contact` und den tatsächlichen Treffer aus `swing.contactHit`. Die drei regulären Hammerschläge erreichen ihren Kontakt bei 59, 62 und 70 Prozent der jeweiligen Dauer. Ein Luftschlag schwingt weiter aus. Eigene Kurven führen die Finisher. Die Modelle lösen selbst keinen Schaden aus.
+
+Der [Modelltest](../tests/characters.html) misst an 21 Zeitpunkten je untersuchter Aktion den Abstand zwischen Griffmitte und Handgelenk sowie den Anschluss an den Unterarm. Die Grenze für feste Griffe beträgt 2 cm. Untersucht werden alle 18 Waffen bei Ted, die Bastion bei Martin und die Longinus bei Lara. Bei gelöster Stützhand gilt die Messung für den Führungsgriff. Eine punktgenaue Kollision jedes Fingers mit dem Griff oder jeder Oberfläche mit der Umgebung lässt sich daraus nicht ableiten.
+
 ## Prüfung vom 18. Dezember 2026
 
 [Gesichter und Bewegung in zwölf Ansichten](bewegung.jpg) zeigt oben Teds Ruhe- und Sprachpose sowie Martin. Darunter folgen Diana, Lara und der Magazinwechsel der Bastion. Die beiden unteren Bildreihen zeigen einen Sprint und einen Hammerschlag.

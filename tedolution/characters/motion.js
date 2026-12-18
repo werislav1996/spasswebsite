@@ -69,7 +69,8 @@ function state(d, s, t, dt) {
   if (s.dodge) return [s.sprinting ? 34 : 33, s.dodge];
   if (s.shield > 2.46) return [41, (3 - s.shield) / 0.54];
   if (s.block) return s.parryAge < 0.21 ? [31, s.parryAge / 0.21] : [30, clamp((s.parryAge ?? 1) * 2)];
-  if (s.hammerCharge || s.charge) return [26, s.hammerCharge || s.charge];
+  if (s.hammerCharge) return [26, s.hammerCharge];
+  if (s.charge) return [12, 0.3 + 0.7 * s.charge];
   if (s.melee) {
     const a = s.swing || {};
     const id = a.riposte
@@ -116,12 +117,19 @@ export function drive(d, s, t, dt) {
   const controls = sample(id, progress, (d.keys ??= new Float32Array(10))),
     values = poses[id];
   const blend = Number.isInteger(s.previewClip) ? 1 : 1 - Math.exp(-dt * (id >= 10 ? 34 : 17));
+  const heavy =
+    (s.weapon === 6 || s.weapon === 8 || s.weapon === 1) &&
+    !s.melee &&
+    !s.block &&
+    ((id >= 3 && id <= 9) || (id >= 12 && id <= 15));
+  const brace = heavy ? sample(19, (t * 0.48) % 1, (d.weightKeys ??= new Float32Array(10))) : null;
   const handed = (id === 8 && s.turn < 0) || (id === 7 && s.strafe < 0) ? -1 : 1;
   for (let k = 0; k < 16; k++) {
     const goal =
       (k < 8 ? values[k + 1] * controls[1] : controls[k - 6]) *
       ([1, 2, 6, 9, 10, 15].includes(k) ? handed : 1);
-    motion[k] += (goal - motion[k]) * blend;
+    const load = brace && k < 6 ? poses[19][k + 1] * brace[1] * (s.weapon === 6 ? 0.58 : 0.33) : 0;
+    motion[k] += (goal + load - motion[k]) * blend;
   }
   d.clip = id;
   d.clipProgress = clamp(progress);

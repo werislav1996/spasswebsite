@@ -2,6 +2,95 @@
 
 Lokale Arbeitskopie von `spasswebsite`, Spiel-ID `left-4-ted`. Geprüft unter Windows mit Chrome 159.0.8154.60, Playwright für Python 3.10 und Node 24.15.0. Die Tests liefen mit eigenen Browserprofilen und lokalen Servern. Es gab keinen Push und kein Deployment.
 
+## Teambalance
+
+**Ohne eigene Angriffe gewann das Team auf Normal keine der 120 geprüften Kampagnen.** Eine Testfigur folgte dem vorgesehenen Weg, bediente die Aufträge und versuchte einzusteigen. Drei reguläre Bots begleiteten sie. Im passiven Lauf prüft der [Kampagnentest](../tests/left-4-ted-balance.cjs) jedes Ereignis auf Schüsse, Stösse und Würfe der Testfigur. Die Siegbedingung im Spiel bleibt unverändert. Eine friedliche Spielweise wird durch keine Abfrage von Schüssen, Treffern oder Abschüssen bestraft.
+
+### Vergleich auf Normal
+
+Die erste Reihe wiederholt die Startwerte 31000 bis 31009 der vorherigen [Spielweltmessung](#kampagnen-auf-normal). Jede Ergebnisspalte umfasst zehn Durchläufe pro Kampagne und Spielweise. Das verzögerte Zielen wartet 0,24 s auf ein neues Ziel, begrenzt die Drehgeschwindigkeit und streut die Blickrichtung. Das präzise Profil richtet die Kamera direkt auf den Gegner aus. Keine dieser Eingaben ist eine Messung menschlicher Spielstärke.
+
+| Spielweise | Ziel je 30 | Früher 30 Hz | Jetzt 30 Hz | Früher 60 Hz | Jetzt 60 Hz |
+| --- | --- | --- | --- | --- | --- |
+| Ohne Angriffe | 0 | 17 | **0** | 16 | **0** |
+| Verzögertes Zielen | 21–26 | 30 | **24** | 29 | **27** |
+| Präzises Zielen | 27–30 | 30 | **30** | 30 | **30** |
+
+Bei 60 Hz lag verzögertes Zielen einen Sieg über dem angestrebten Bereich. Die Verteilung auf Letzte Verbindung, Nachtschicht und Letzte Talfahrt war 10/10, 10/10 und 7/10. Bei 30 Hz waren es 7/10, 8/10 und 9/10. Die Testfigur erreichte beim Startwert 31001 bei 60 Hz die Gondel als letzte Überlebende mit einem Lebenspunkt. Bei präzisem Zielen griffen die Infizierten bei 30 Hz in 99 von 130 geplanten Auftragswellen tatsächlich von beiden Seiten an, bei 60 Hz in 104 von 126. Alle passiven Läufe endeten mit einer Niederlage in der Simulation. Es gab keine Zeitüberschreitung. Bei Startwert 31007 wechselte auf der Bergstation ein Bot nach 27,13 Sekunden vom Verband zur Flinte im Folgeschritt. Das war der einzige direkt aufeinanderfolgende Wechsel der ersten Reihe.
+
+### Gegenprobe und Grenzen
+
+Die zweite Reihe mit den Startwerten 33000 bis 33009 prüft je Frequenz nochmals 30 Kampagnen ohne Angriff und 30 mit verzögertem Zielen. **Ohne Angriffe gab es erneut 0/30 Siege bei 30 und 60 Hz.** Mit verzögertem Zielen wurden 24/30 bei 30 Hz und 25/30 bei 60 Hz gewonnen. Zwei Dachkapitel brauchten bei 30 Hz einen Nachlauf bis 180,33 beziehungsweise 191,67 Sekunden. Beide endeten mit einem Sieg. Kein Lauf erreichte die Grenze von 300 Sekunden. Diese Startwerte wurden auch zur Fehlersuche bei der Waffenwahl verwendet. Beide Reihen sind Regressionstests und erlauben keine Garantie für jede Auslosung. Die Zahlen der zweiten Reihe sind im Bericht getrennt ausgewiesen.
+
+Beim Testen blieb auf der Bergstation nach der letzten planmässigen Gruppe teils lange Zeit zum Aufhelfen. [Die neue Warnung an der Bremse](README.md#das-letzte-kapitel) ist nur bei längerer Verzögerung und ohne unmittelbare Gefahr möglich. Sie lässt sich durch die Bedienung der Bremse verhindern. Nach dieser letzten Anpassung wurden alle 80 betroffenen Läufe der dritten Kampagne aus der ersten Reihe und der passiven Gegenprobe neu ausgeführt. Für die beiden anderen Kampagnen gelten die Messungen mit derselben Team-KI und Angriffsregie. Die Änderung an der Bremse betrifft nur die Bergstation. In der ersten Reihe änderte sich dadurch ein Ergebnis auf der Bergstation bei 60 Hz und Startwert 31000. Die zusätzliche Prüfung mit verzögertem Zielen lief danach vollständig auf dem aktualisierten Stand.
+
+### Technische Prüfung
+
+- 301 Tests in 13 Dateien bestanden, darunter 15 für [Pflichtwellen](../tests/left-4-ted-pressure.test.cjs) und zwölf für [Munition, Behandlung und Zähler](../tests/left-4-ted-support.test.cjs). In zwei kontrollierten Kämpfen mit identischen Eingaben blieben alle Zustände nach Abzug der unterschiedlichen Startzähler gleich.
+- Die [48 Kapitelwege](../tests/left-4-ted-sim-route.cjs) über vier Schwierigkeitsstufen, [36 Kartenvarianten](../tests/left-4-ted-variation-routes.cjs) und [24 Wege mit und ohne Hauptszene](../tests/left-4-ted-scene-routes.cjs) endeten mit allen Pflichtzielen. Auf Experte scheiterten zunächst vier der zwölf Wege mit der vollen Verschärfung. Die kleineren Reserven und koordinierten Pflichtwellen bleiben dort aktiv, die Reaktions- und Versorgungszeiten entsprechen dem vorherigen Stand.
+- [Chrome 159.0.8154.108](../tests/left-4-ted.browser.py) unter Windows bestand den Katalogstart, Download und Offline-Start, alle drei Kampagnen, Kapitelwechsel, Niederlage und Neustart, Speicherfehler, emulierte Touchbedienung und den Wiedereinstieg mit zwei Browsern. Der [lokale Netzwerktest](../tests/left-4-ted-net.cjs) mit vier Clients bestand einschliesslich Bot-Übernahme und Raumwechsel. Offline-Datei und Porträts sind mit den jeweiligen Bauwerkzeugen abgeglichen.
+- [Messbefehle](BALANCE.md#aktuelle-prüfungen) und [HTML-Auswertung](../tests/left-4-ted-balance-report.py) verwenden die Startwerte und die im Spiel übliche Einsatzvariante. Die lokale Auswertung liegt getrennt von der Website unter `Left-4-Ted-Pruefung-20261218/Spielpruefung/Teambalance/Balance.html`. Menschliche Spieltests und Internet-Koop ausserhalb des lokalen Rechners stehen aus.
+
+## Lebendige Spielwelt
+
+Die [fünf Arbeitsrunden](LEBENDIGE-SPIELWELT.md) betreffen alle zwölf Kampagnenkapitel. Die nachfolgenden Messungen stammen aus dem gemeinsamen Lauf mit Chrome 159.0.8154.108, Node 24.15.0 und Playwright unter Windows. Die älteren Abschnitte weiter unten dokumentieren frühere Stände. Die lokale Galerie unter `Left-4-Ted-Pruefung-20261218/Spielpruefung/Spielwelt/index.html` verknüpft feste Kameras, Hörproben und Messwerte. Sie wird getrennt vom Webprojekt aufbewahrt.
+
+### Spielregeln und Wege
+
+| Probe | Ergebnis |
+| --- | --- |
+| Node-Prüfungen | 274 bestandene Fälle in elf Dateien. Davon 40 für die Kapitelregie und zwölf für Haltung, Kleidung, Licht, Treffer und Löschnebel. Die Tests verwenden dieselbe Simulation wie der lokale Koop-Dienst. |
+| [Kampagnenwege](../tests/left-4-ted-sim-route.cjs) | Je zwölf Siege mit drei Bots auf Einfach (7342), Normal (9137), Schwer (4821) und Experte (1925). Alle 48 Wege endeten mit abgeschlossenen Aufgaben. |
+| [Erzwungene Varianten](../tests/left-4-ted-variation-routes.cjs) | 36 von 36 Siegen mit Vorratsraum, beiden möglichen Sperren oder offener Gasse. |
+| [Mit und ohne Szene](../tests/left-4-ted-scene-routes.cjs) | 24 von 24 Siegen auf Normal mit 30 Hz, Startwert 1, ohne weitere Zufallsereignisse. Zwölfmal Warnung, Bewegung und Abschluss. Zwölfmal derselbe Ort mit abgeschalteter Szene. Der Testläufer lässt den Vorgang vor dem nächsten Pult ausklingen. Markt und Galerie wurden nach Anpassung der Wartezeit erneut paarweise geprüft. |
+| [Finale und Rückwege](../tests/left-4-ted-scenes.test.cjs) | Alle drei Rettungen mit früher und später Bedienung. Hin- und Rückwege mit Lager, beiden Sperrrichtungen und offener Gasse, jeweils mit bereitstehender, abgeschlossener oder deaktivierter Szene. Belegte Fahrwege brechen die Bewegung ab. |
+| [Koop](../tests/left-4-ted-scenes-reconnect.browser.py) | In allen zwölf Kapiteln je drei Streamabbrüche mit zwei Chrome-Clients, einmal Website und einmal Einzeldatei. Die Testuhr hielt vor, während und nach dem Vorgang. Für die Netzwerkprobe sind Ausgangsorte und Zeitfenster vorgegeben. Nach dem Wiederverbinden war die Szene auf beiden Seiten gleich und die alten Ereignisse blieben verbraucht. Der separate [Diensttest](../tests/left-4-ted-net.cjs) verbindet vier technische Clients. |
+| [Spielstände](../tests/left-4-ted-variations.browser.py) | Echter Spielstand aus der vorigen Einzeldatei mit Einsatzschlüssel sowie Altformat ohne diesen Schlüssel. Fortsetzen, Neustart, neues Spiel, Beute und Rückkehr bei Alarm und Stromausfall im gemischten Koop bestanden. Die Messung vergleicht die Spielzeit mit der übertragenen Frist. |
+
+Im ersten Durchgang waren die Positionen von Zusatzläufern und vorbereiteten Hinterhalten voneinander abhängig. Die beiden Zuhörer werden jetzt aus der Grundbelegung ausgewählt, bevor Hinterhalt und Zusatzläufer hinzukommen. Die bestehenden Prüfungen für alle elf vorbereiteten Innenräume und die Grundbelegung sind wieder grün. Am Zug und am Holzplatz liegen Startpositionen und Ausrüstung ausserhalb des bewegten Bereichs.
+
+### Welches Verhalten sich im Spiel beobachten lässt
+
+- Im Sonnenhof lenkte die Hupe bei Startwert 1 einen Gegner ab. Am Markt drehte bei demselben Startwert ebenfalls ein Gegner um. Am Sägewerk liefen bei Startwert 934 zwei zur Verladung. Die Brückenaufgabe beendete die Ablenkung nach 2,30 Sekunden. Alle drei Normal-Läufe bei 30 Hz endeten mit einem Sieg. Der Testläufer pausierte während der Warnung kurz mit dem Schiessen.
+- Wer sofort weiterläuft, kann Glocke oder Holzbewegung durch den nächsten Auftrag verkürzen. Bei einem schon geräumten Platz darf das Geräusch wirkungslos bleiben. In der Statistiktabelle zählt nur eine vollständig beendete Szene als fertig. Eine geschützte Unterbrechung wird als eigener Grund gespeichert.
+- Auf den Referenzkarten wurden Eingreifen, Vorbeigehen und Wiederkehr geprüft. Nur der bestehende Aktionsknopf wird benötigt. Am Atrium ist ein abgesenktes Gitter sowohl für Schüsse als auch für die Wegsuche wirksam. Die Silhouette über den Kassen hat keine Trefferfläche.
+- [Bildproben](../tests/left-4-ted-scenes.browser.py) zeigen für die drei Referenzen je drei identische Blickwinkel vor und nach dem Umbau, für alle zwölf Orte Warnung, laufende Bewegung, Endlage und eine kleine Touchansicht. Dazu kommen 96 Kapitelansichten, zwölf Kampfbilder, 52 Detailansichten und [18 Figurenbilder](../tests/left-4-ted-life.browser.py). Die Kameras für die Körperhaltungen stehen absichtlich auf freier Fläche oder hinter einer Absperrung.
+- [Klang und Anzeige](../tests/left-4-ted-scenes-sound.browser.py) bestanden 55 Klangfälle und 21 Anzeigefälle auf Website und Einzeldatei. Die 45 Stereoproben entstanden im OfflineAudioContext. Sie zeigen unter anderem Drehung, Dämpfung hinter Deckung und Spezialrufe im laufenden Ereignis. HUD und Hybridsteuerung wurden per Browserautomation geprüft.
+
+### Kampagnen auf Normal
+
+[180 Kampagnen](../tests/left-4-ted-balance.cjs), Startwerte 31000 bis 31009, pro Frequenz und Spielweise je zehn Versuche in jeder Kampagne. Die Steuerung läuft dieselben Aufgaben ab. Beim verzögerten Zielen sind Reaktionszeit, Blickgeschwindigkeit und Zielabweichung begrenzt. Die passive Figur bewegt sich und bedient Ziele, schiesst und schubst aber nie.
+
+| Spielweise | Richtwert | 30 Hz | 60 Hz |
+| --- | --- | --- | --- |
+| Präzises Zielen | mindestens 27 | 30/30 | 30/30 |
+| Verzögertes Zielen | mindestens 21 | 30/30 | 29/30 |
+| Ohne eigene Angriffe | höchstens 15 | 17/30 | 16/30 |
+
+**Vor der späteren [Abstimmung der Team-KI](#teambalance) war die damalige Obergrenze überschritten.** Auf Normal gewannen die Bots in Nachtschicht bei beiden Frequenzen neun von zehn Kampagnen. In Letzte Verbindung waren es zwei und fünf, in Letzte Talfahrt sechs und zwei. In der ersten Messung mit den neuen Szenen waren es insgesamt 18 und 17 Siege. Anschliessend wurde die Vorbelegung korrigiert und die Nachzielzeit von Bots gegen ungeschützte Gewöhnliche jenseits von sechs Metern verlängert. Eine kausale Zuordnung der Differenz zu einem der beiden Eingriffe ist nicht möglich. Die Schusszahl der menschlichen Figur fliesst in keine Regel ein. Die Startwerte wurden zur Nachprüfung wiederverwendet und bilden daher keine unabhängige Stichprobe.
+
+Der einzige Nachlauf im letzten Vergleich betraf bei 60 Hz den Startwert 31009 ohne eigene Angriffe. Das Spitaldach endete nach 198,43 Sekunden mit einem Sieg. Alle übrigen Kapitel endeten innerhalb von 180 Sekunden. Die Niederlage bei verzögertem Zielen fiel auf Gleis sieben bei 60 Hz und Startwert 31009. Kein Lauf erreichte die Zeitgrenze von 300 Sekunden. Bei 60 Hz registrierte die Auswertung zwei einzelne Wechsel direkt nach dem Griff zur Heiltasche. Auf Station Süd wechselte Bot 1 bei 41,32 Sekunden zur Flinte (31000, verzögert), an der Bergstation bei 35,05 Sekunden zur Maschinenpistole (31009, passiv). Eine fortlaufende Wechselschleife trat nicht auf.
+
+**Spielfluss** · Die Galerie weist je Kapitel Erstkontakt, Pausen, Zeit am Ziel, Laufstrecke, Rückweg, Stürze, tatsächliche Annäherungsrichtungen und Szenenstatus aus. Für den Vergleich bei 60 Hz wurden auch 30 präzise Kampagnen auf der vorigen Fassung ausgeführt. Auf dem Spitaldach stieg der Zeitanteil mit mindestens drei gewöhnlichen Gegnern im Umkreis von sechs Metern um ein Teammitglied von 0,77 auf 0,83 Prozent. Der Median der Kapiteldauer lag beide Male bei 122,13 Sekunden. Die Zeit bis zum ersten sichtbaren Gegner innerhalb von zehn Metern lag bei 5,07 und 5,12 Sekunden. Die ersten sichtbaren Annäherungen innerhalb von sechs Metern kamen vorher 92/6/4/7-mal von vorne/rechts/hinten/links, danach 103/10/1/7-mal. Die Blickrichtung ist die der Testfigur.
+
+Ein separater Versuch bevorzugte auf dem Dach kürzere Anläufe von 11,5 statt 16 Metern bei gleicher Gegnerzahl. Der Nahdruck bei präzisem Zielen und 60 Hz stieg auf 2,09 Prozent. Gleichzeitig gewann die passive Gruppe dort zehn von zehn Kampagnen. Eine zweite Probe liess vorhandene Angreifer in Dreiergruppen aus der Deckung kommen. Hier lag der Nahdruck bei 0,78 Prozent und die passive Gruppe gewann bei 60 Hz ebenfalls zehnmal. Beide Versuche blieben ausserhalb der Spielfassung.
+
+### Leistung und offene Prüfungen
+
+Der [Lastvergleich](../tests/left-4-ted-crowd.browser.py) mit `L4_WORLD=1` verwendet dieselben 32 Figuren einschliesslich derselben Spezialrollen auf beiden Ständen. Der Browser lief unter Windows mit ANGLE und AMD Radeon 740M. Für jede feste Stufe wurden die beiden Reihenfolgen alt–neu und neu–alt gemessen. Angegeben ist der Median der jeweiligen 95. Perzentile der Bildabstände. Das 10-Prozent-Limit für das dichte Gefecht wurde bei beiden festen Auflösungen eingehalten.
+
+| Probe | Renderauflösung | Vorher | Nachher |
+| --- | --- | --- | --- |
+| Gefecht, hoch | 1366 × 768 | 16,90 ms | 16,80 ms |
+| Gefecht, niedrig | 574 × 265 | 16,95 ms | 16,90 ms |
+| Automatik, je ein Durchgang | 726 × 335 → 768 × 355 → 810 × 374 | 17,0 ms | 17,1 ms |
+| Regalgang mit acht Figuren, hoch | 1366 × 768 | 16,9 ms | 17,0 ms |
+| Regalgang mit acht Figuren, niedrig | 574 × 265 | 16,8 ms | 16,9 ms |
+
+In den letzten beiden Zeilen läuft das Gitter in der neuen Fassung wiederholt über seinen gesamten Weg. Die Vergleichsfassung zeigt denselben Gang vor dem Einbau. Die Bildabstände hängen auch von der Bildschirmfrequenz ab. Sie sagen wenig über die Leistungsreserve anderer Geräte aus.
+
+Der Einstieg über den Katalog, der Offline-Download, die neun Übergänge, alle drei Rettungen, das Verhalten mit beschädigtem oder gesperrtem Speicher, emulierte Touchgesten und zwei Koop-Clients wurden zusätzlich [über die Website geprüft](../tests/left-4-ted.browser.py). Der Offline-Bau und die eingebetteten Porträts stimmen mit ihren Quellen überein. Offene Praxisprüfungen sind die Verständlichkeit unter Menschen mit und ohne Ton, echte Mobilgeräte sowie eine vollständige Viererpartie mit Menschen.
+
 ## Balance und neue Infizierte
 
 Die [vier Runden](BALANCE.md) sind in der Website und in der neu erzeugten Einzeldatei enthalten. Die Proben liegen ausserhalb des Webprojekts unter `Left-4-Ted-Pruefung-20261218/Spielpruefung/Balance/index.html`. Dort stehen auch ein Bildtest, ein Hörtest und die Rohdaten zum Nachprüfen.

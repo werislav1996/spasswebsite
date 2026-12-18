@@ -21,9 +21,16 @@ const poses = [
   [0, -0.185, 0],
   [-0.067, 0.075, -0.19],
 ];
-export function service(weapon, s, t, wrist, hand) {
+export function service(weapon, s, t, wrist, hand, h) {
   const { index: i, joints: j } = weapon.userData;
-  if (i >= 12) return 0;
+  if (i >= 12) {
+    if (j.ram) {
+      const c = s.swing?.contact || 0.46,
+        p = s.melee || 0;
+      j.ram.position.z = -0.175 * gate(p, c * 0.52, c, c + 0.037, 0.986);
+    }
+    return 0;
+  }
   const cool = i === 3 || i === 11,
     side = i >= 10;
   const u = cool && s.overheated ? 0.49 + 0.075 * Math.sin(t * 9) : s.reload || 0;
@@ -72,12 +79,26 @@ export function service(weapon, s, t, wrist, hand) {
     }
     case 3: // Helios exposes the blue induction coil, hands clear the vent.
     case 11: {
-      const vent = gate(u, 0.071, 0.266, 0.69, 0.944);
+      const vent = Math.max(
+        gate(u, 0.071, 0.266, 0.69, 0.944),
+        0.89 * (s.charge || 0),
+        h ? Math.max(0, 1 - h.age / (side ? 0.37 : 0.49)) * (side ? 0.99 : 0.57) : 0
+      );
+      for (let k = 0; k < 4; k++) {
+        const angle = ((k + 0.5) * Math.PI) / 2,
+          leaf = j['leaf' + k],
+          distance = (side ? 0.038 : 0.078) * vent;
+        leaf.position.set(
+          Math.sin(angle) * distance,
+          (side ? 0.085 : 0.12) + Math.cos(angle) * distance,
+          (k % 2 ? 0.025 : -0.026) * vent
+        );
+      }
       j.vent.position.z = (side ? -0.043 : 0.154) * vent;
       j.vent.scale.z = 1 - (side ? 0.18 : 0.14) * vent;
       palm.x -= (side ? 0.21 : 0.16) * vent;
       palm.y -= (side ? 0.18 : 0.12) * vent;
-      open = 0.9 * vent;
+      open = hold * 0.9 * vent;
       roll = side ? 0.47 : -0.7;
       break;
     }
@@ -111,6 +132,7 @@ export function service(weapon, s, t, wrist, hand) {
       const lid = gate(u, 0.078, 0.185, 0.665, 0.768),
         box = gate(u, 0.242, 0.38, 0.458, 0.6);
       j.lid.rotation.z = -1.34 * lid;
+      if (j.tach) j.tach.rotation.z = 2.15 - 4.27 * (h?.spin || 0);
       j.belt.position.y = 0.051 - 0.28 * box;
       palm.y +=
         0.21 * gate(u, 0.01, 0.111, 0.17, 0.243) + 0.225 * gate(u, 0.6, 0.684, 0.733, 0.799) - 0.28 * box;
@@ -134,8 +156,8 @@ export function service(weapon, s, t, wrist, hand) {
       // Swing the grenade cylinder out and index each chamber.
       const pivot = gate(u, 0.119, 0.26, 0.736, 0.874);
       const spin = smooth(u, 0.242, 0.738) * Math.PI * 2;
-      j.drum.position.set(-0.245 * pivot + 0.12 * Math.sin(spin), 0.12 * (1 - Math.cos(spin)), 0);
-      j.drum.rotation.z = spin;
+      j.drum.position.set(-0.265 * pivot, 0.12 - 0.044 * pivot, 0);
+      j.drum.rotation.z = spin + (h?.chamber || 0);
       palm.x -= 0.22 * pivot;
       palm.z += 0.095 * Math.sin(spin * 5);
       pitch = 0.31 * Math.cos(spin * 5);
@@ -161,7 +183,14 @@ export function service(weapon, s, t, wrist, hand) {
       bolt = gate(u, 0.647, 0.746, 0.791, 0.826);
     }
   }
-  j.bolt.position.z = -(side ? 0.17 : 0.33) * 0.54 + (side ? 0.061 : 0.125) * Math.max(bolt, s.fire || 0);
+  j.bolt.position.z = -(side ? 0.17 : 0.33) * 0.54 + (side ? 0.061 : 0.125) * Math.max(bolt, h?.bolt ?? 0);
+  if (i === 4) j.flame.position.z = 0.073 * (h?.recoil || 0);
+  if (i === 7) {
+    const age = h?.age ?? 1;
+    j.rail.position.z = 0.135 * smooth(age, 0, 0.073) * (1 - smooth(age, 0.224, 0.339)) + 0.09 * bolt;
+  }
+  if (i === 9) j.spark.scale.setScalar(h?.age < 0.096 ? 1 : 0.0001);
+  if (i === 10) j.slide.position.z = 0.083 * Math.max(bolt, h?.bolt ?? 0);
   if (hold > 0) {
     const grab =
       i === 7

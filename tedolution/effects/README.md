@@ -9,6 +9,20 @@
 3. `update(dt, sim, world, cast, quality, options)` wertet die Ereignisse mit den aktuellen Weltmatrizen der Knochen und Mündungen aus. `dt` ist in Sekunden angegeben. Weltkoordinaten enthalten die Geländehöhe bereits.
 4. `reset()` leert die Warteschlange, entfernt Trümmer, gibt die Knochen wieder für Animationen frei und löscht Lichtimpulse. Beim Wechsel der Mission oder der Vorschau ruft der Renderer diese Funktion auf.
 
+## Vom Abzug bis zum Einschlag
+
+`combat/impact.js` liefert die Kontaktdaten an Ton, Animation, Kamera und Partikelsystem. `x, y, z` beschreiben die berührte Stelle in der Welt. `dx, dy, dz` geben die Bewegungsrichtung des Treffers an, `nx, ny, nz` die nach aussen gerichtete Normale. `side` und `height` lokalisieren den Einschlag am Körper. Die Trefferlinie endet am Kollisionszylinder der Simulation. Einzelne Dreiecke des sichtbaren Modells dienen weiterhin nur der Darstellung.
+
+| Ereignis | Auslöser und Darstellung |
+| --- | --- |
+| `shot` | Ein Abschuss erhöht `shotSerial`. Bei direkten Waffen erreicht die Leuchtspur den berechneten Trefferpunkt bereits im ersten Bild. Bei einem fliegenden Geschoss bleibt zunächst nur das Mündungsfeuer. |
+| `trail` | Der Flug folgt den physikalischen Teilstrecken. Bis 2,6 Meter gleicht die Darstellung den Versatz zwischen Modellmündung und Schussursprung aus. Der letzte Abschnitt endet am tatsächlichen Kontakt. |
+| `impact` | Ein Schuss oder ein Nahkampfschlag trifft die Umgebung. Mauerwerk gibt Körner und Staub ab. Metall sprüht gerichtete Funken. |
+| `melee`, `strike`, `contact` | Beim Ausholen beginnt die Schwungspur. Erst zur Kontaktzeit prüft die Simulation den Schlag gegen Umgebung und Gegner. Der erste getroffene Gegner löst den Kontaktton aus. Cathedral behält seine eigene Druckwelle jenseits der Hammerreichweite. |
+| `hit`, `break`, `death` | Treffer, Rüstungsbruch und Tod teilen denselben Kontakt. Chitin splittert, Schilde leiten Lichtbögen zur Kante. Die Körperreaktion in `impactState` läuft unabhängig vom bestehenden Angriffsfenster. |
+
+Bei einem Rüstungsbruch an einer lebenden Figur blitzt der Riss kurz auf. Nach rund 52 Millisekunden löst sich die getroffene Platte. Bei tödlichen Treffern beginnt der Fall sofort. Die Stossrichtung einer Explosion geht vom Explosionszentrum aus. Das gilt für lebende Gegner, neu fallende Körper und abgetrennte Platten. Für bereits liegende Körper und lose Teile prüft die Simulation die Sichtlinie zur Explosion. Die Zuordnung des Abschusses bleibt erhalten.
+
 ## Fallbewegung und Kollisionen
 
 `physics.js` liest die Hautgewichte und die inverse Bindepose des Skeletts. Die Modelle weisen jeden Scheitelpunkt einem Knochen zu. Aus dessen Geometrie entstehen Körper mit Masse, Trägheit, Position, Orientierung, linearer Geschwindigkeit und Drehgeschwindigkeit. Der Startimpuls hängt von Angriffsrichtung, Waffe und Grösse der Figur ab. Explosionen können bereits liegende Körper erneut bewegen.
@@ -25,7 +39,7 @@ Bei einem Rüstungsbruch, Phasenwechsel oder Tod wählt `remains.js` die Platten
 
 ## Feuer und Geschosse
 
-`pyro.js` bestimmt für jede der zwölf Schusswaffen Farbe, Kern, Länge, Radius, Dauer und Form des Mündungsfeuers. Kinetische Waffen zeigen Hülsen und wandernde Leuchtspuren. Solaris breitet einen Hitzekegel aus, Infernum erzeugt eine Flammenbahn, Longinus zeigt einen durchgehenden Strahl mit Druckringen und Tempest verzweigte Lichtbögen. Plasma, Geschosse und Granaten folgen den Positionen aus `sim.projectiles`. Die sechs Nahkampfwaffen haben eigene Farben für die Schwungspur.
+`pyro.js` bestimmt für jede der zwölf Schusswaffen Farbe, Kern, Länge, Radius, Dauer und Form des Mündungsfeuers. Kinetische Waffen zeigen Hülsen und am Ziel ausklingende Leuchtspuren. Solaris breitet einen Hitzekegel aus, Infernum erzeugt eine Flammenbahn, Longinus zeigt einen durchgehenden Strahl mit Druckringen und Tempest verzweigte Lichtbögen. Plasma, Geschosse und Granaten folgen den Positionen aus `sim.projectiles`. Die sechs Nahkampfwaffen haben eigene Farben für die Schwungspur.
 
 Explosionen erzeugen einen Lichtimpuls, Druckringe, Feuer, aufsteigenden Rauch, Funken, Splitter und bei Bodennähe eine Russspur. `options.effects` beeinflusst die Teilchenmenge. `options.gore === false` ersetzt organische Spritzer durch Funken.
 
@@ -45,7 +59,7 @@ Bei höherer Last erhalten zusätzliche gewöhnliche Gegner zwei Iterationen. De
 Aus dem Ordner `tedolution` mit Node.js und der lokalen Three.js-Datei unter `../assets/cast/three.min.js` ausführen.
 
 ```powershell
-node --test --test-isolation=none tests/effects.test.mjs
+node --test --test-isolation=none tests/effects.test.mjs tests/impact.test.mjs
 ```
 
-Die Tests prüfen Gelenkabstände, Impulsübertragung, Boden- und Mauerkontakt, alle 27 Gegnermodelle, Ted, Begleiter und Wachen, den Bruch und die Reparatur der Panzerung, die Wiederverwendung von Modellen sowie die zwölf Waffenprofile und das Auslaufen der Effekte. Zur visuellen Kontrolle eignen sich ein Granatentreffer zwischen mehreren Gegnern, ein Tempest-Schuss und die Wiederbelebung eines Begleiters. Die Tests messen keine Bildrate auf Mobilgeräten.
+Die Tests prüfen Gelenkabstände, Impulsübertragung, Boden- und Mauerkontakt, alle 27 Gegnermodelle, Ted, Begleiter und Wachen, den Bruch und die Reparatur der Panzerung, die Wiederverwendung von Modellen sowie die zwölf Waffenprofile und das Auslaufen der Effekte. `impact.test.mjs` vergleicht die Kadenz bei 30, 50, 60 und 144 Hz, die drei Kontaktzeiten des Hammers, Flug und Einschlag, die Wirkung von Deckung und die Wege grosser Gegner an der Kathedrale. Zur visuellen Kontrolle eignen sich ein Granatentreffer zwischen mehreren Gegnern, ein Tempest-Schuss und die Wiederbelebung eines Begleiters. Die Tests messen keine Bildrate auf Mobilgeräten.

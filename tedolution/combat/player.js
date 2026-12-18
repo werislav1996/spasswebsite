@@ -54,6 +54,7 @@ function interact(s, input) {
       contact: p.finisher % 2 ? 0.68 : 0.51,
       victim,
       done: false,
+      contactHit: false,
     };
     p.context = '';
     p.immune = 1.15;
@@ -70,6 +71,7 @@ function slash(s, input, dt) {
     p.swing = {
       ...w.combo[p.combo],
       done: false,
+      contactHit: false,
       ram: p.sprinting || (p.blade === 17 && p.combo === 0),
       riposte: p.counter > 0,
     };
@@ -115,8 +117,16 @@ function slash(s, input, dt) {
           dot = ((p.x - v.x) * Math.sin(p.yaw) + (p.z - v.z) * Math.cos(p.yaw)) / (n || 1);
         const arc = Math.min(Math.PI, Math.acos(a.arc) + Math.asin(Math.min(1, v.radius / (n || 0.001))));
         if (n > range + v.radius || dot < Math.cos(arc) || !s.space.clear(centre(p), centre(v))) continue;
-        s.damage(v, p, amount, { weapon: p.blade, melee: true, push: a.push + (a.ram ? 4 : 0) });
+        const waveOnly = heavy && n > w.range + v.radius;
+        s.damage(v, p, amount, {
+          weapon: p.blade,
+          melee: true,
+          push: a.push + (a.ram ? 4 : 0),
+          blast: waveOnly,
+          origin: waveOnly ? { x: p.x, y: p.y + 0.22, z: p.z } : undefined,
+        });
       }
+      s.shots.strike(p, p.blade, a.contactHit);
       if (heavy) s.event('explode', p, { y: p.y + 0.22, radius: range, weapon: 13 });
     }
   }
@@ -180,8 +190,9 @@ function guns(s, input, dt) {
   }
   s.shots.shoot(input, p.charge);
   p.charge = 0;
-  p.cooldown =
+  const interval =
     (i === 2 ? (--p.burst ? 0.072 : 0.356) : 1 / w.rate / (i === 6 ? p.spin : 1)) / (1 + s.buffs.rate * 0.13);
+  p.cooldown = Math.max(0, interval - (charging || i === 10 ? 0 : p.fireCarry));
 }
 
 function move(s, input, dt) {
@@ -265,6 +276,7 @@ export function controlTed(s, dt, input) {
     p.weapon = [p.primary, p.side, p.blade][input.slot];
     p.reload = p.charge = p.burst = p.spin = p.hammerCharge = 0;
     p.cooldown = Math.min(0.22, p.cooldown);
+    p.fireCarry = 0;
   }
   interact(s, input);
   move(s, input, dt);

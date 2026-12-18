@@ -255,9 +255,6 @@ function moving(s,spec,model,start){
     const align=((p.x-cat.x)*Math.sin(yaw)+(p.z-cat.z)*Math.cos(yaw))/Math.max(.01,d);
     if(align<.57 && id!==12) {delay=.2;return;}
     const fetch=(id===4 || (id===1 && (state.tricks[8]||0)>=3));
-    // Erst beim Eintreffen der passenden Pfote auslösen.
-    if(spec.reaction==='bat' && !fetch && !s.touched(p,r+.042,1)){delay=.18;return;}
-    if(id===3 && !s.touched(p,.165)){delay=.17;return;}
     noise();
     if(fetch){
       carried=true; v.copy(zero);
@@ -305,7 +302,13 @@ function moving(s,spec,model,start){
     target.gait=d>1.18?'run':id===4 || id===8?'creep':'walk';
     s.move(target,spec.reaction,1.06,()=>{
       if(dist(cat,p)>.7) {chase=false;delay=.12;return;}
-      s.after(.22,()=>{chase=false;contact();});
+      const fetch=id===4 || id===1 && (state.tricks[8]||0)>=3;
+      const bat=spec.reaction==='bat'&&!fetch;
+      if(!bat&&id!==3){s.after(.22,()=>{chase=false;contact();});return;}
+      s.reach(()=>id===3?s.touched(p,.165):s.touched(p,r+.042,1),hit=>{
+        chase=false;
+        if(hit)contact();else delay=.18;
+      });
     });
   }
   function string(){

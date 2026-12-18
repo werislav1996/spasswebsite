@@ -8,6 +8,8 @@
 
 Tippe auf den schlafenden Ted und wähle **Ted besuchen**. Streichle mit dem Finger oder der Maus über Stirn, Wangen und Kinn. An den Pfoten entscheidet Ted, wie viel Nähe er gerade möchte. Der Schwanz ist Privatsache. Langsame Bewegungen, Ruhe und gemeinsame Spiele festigen die Beziehung. Der Herzknopf zeigt seine Bedürfnisse und die aktuelle Stufe. Die Geschäftsleitung hat keine Anwesenheitspflicht für ihr Personal.
 
+Streiche langsam von einer Wange zum Kinn. Ted neigt den Kopf zur Hand und kann dabei liegen bleiben. Beim Putzen leckt er erst die Pfote und streicht damit vom Ohr über die Wange. Ziehe die Feder in einem kleinen Bogen an ihm vorbei und beobachte, wann er das Gewicht verlagert und zuschlägt.
+
 Ziehe neben Ted, um die Kamera zu drehen. Zwei Finger verschieben und zoomen. Am Computer funktionieren die rechte Maustaste zum Verschieben, das Rad zum Zoomen und die Pfeiltasten zum Drehen. Zweimal auf Ted tippen holt ihn näher. Tippe auf Boden und Möbel oder wähle **Räume**. Unter **Wohnung** kannst du auch nur nachsehen, während Ted im anderen Zimmer weiterschläft.
 
 - **Füttern** öffnet die Speisekarte. Die Dose ist zu hören, der Napf füllt sich und Ted kommt durch die Wohnung. Bei wenig Hunger lässt er etwas stehen. Die Speisen sind Teil des Spiels.

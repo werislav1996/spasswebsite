@@ -1,3 +1,4 @@
+import { composeBoss } from './entrance.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x) => {
   x = clamp(x);
@@ -53,34 +54,7 @@ export function cinematic(cam, cut, sim, mission, t, bar) {
     const a = p.ragdollPosition || p;
     shot(a.x + 2.7 + u, y + 2 + u, a.z + 3.6, a.x, y + 0.63, a.z, 53);
   } else if (kind === 'boss' && mission.boss) {
-    const b = mission.boss;
-    // An establishing angle, followed by an orbit on the exposed side.
-    const side = b.kind === 25 ? -1 : 1;
-    if (f < 0.37) {
-      const k = ease(f / 0.37);
-      shot(
-        b.x + side * (5.7 - k * 2),
-        b.y + 0.8 + 0.67 * k,
-        b.z + 10 - k * 2,
-        b.x,
-        b.y + b.height * (0.39 + k * 0.1),
-        b.z,
-        50 - 8 * k
-      );
-    } else {
-      const k = ease((f - 0.37) / 0.63),
-        angle = (0.5 - k) * side,
-        range = b.height * (b.kind === 25 ? 2.98 : 2.15);
-      shot(
-        b.x + Math.sin(angle) * range,
-        b.y + b.height * (0.27 + 0.3 * k),
-        b.z + Math.cos(angle) * range,
-        b.x,
-        b.y + b.height * 0.61,
-        b.z,
-        35 + 8 * k
-      );
-    }
+    composeBoss(cam, mission.boss, f);
   } else if (kind === 'landing') {
     mission.progress.landing = f;
     if (f < 0.23) {

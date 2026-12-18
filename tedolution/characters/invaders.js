@@ -1,3 +1,6 @@
+import { rig } from './hostile-motion.js';
+export { animateInvader } from './hostile-motion.js';
+import { profile } from './silhouettes.js';
 import { carapace, vestments, scrapwork } from './regalia.js';
 import { enemies } from '../combat/arsenal.js';
 import {
@@ -19,7 +22,7 @@ import {
   signs,
 } from './forge.js';
 
-const { sin, cos, PI, min, max, abs } = Math,
+const { sin, cos, PI } = Math,
   violet = 0xe06bff,
   ash = 0x372f37,
   lava = 0xff3e19,
@@ -188,8 +191,8 @@ function brood(tool, i) {
         y = 0.045 + j * 0.032,
         z = -0.315 + j * 0.021;
       e(black, x, y, z, 0.057, 0.069 - j * 0.008, 0.048, shell, 8);
-      e(violet, x, y, z - 0.038, 0.031, 0.041 - j * 0.006, 0.017, glow, 8);
-      e(black, x, y, z - 0.054, 0.009, 0.028 - j * 0.005, 0.007, shell, 6);
+      e(violet, x, y, z - 0.038, 0.022, 0.029 - j * 0.004, 0.013, glow, 8);
+      e(black, x, y, z - 0.054, 0.006, 0.019 - j * 0.003, 0.006, shell, 6);
     }
     for (let j = 0; j < 3; j++)
       r(
@@ -459,7 +462,7 @@ function legion(tool, i) {
     metal
   );
   for (const s of signs) {
-    p(lava, s * 0.073, 0.018, -0.17, 0.136, 0.032, 0.041, glow, 0.79, s * 0.271);
+    p(lava, s * 0.073, 0.018, -0.17, 0.111, 0.021, 0.039, glow, 0.79, s * 0.271);
     p(steel, s * 0.064, -0.091, -0.144, 0.041, 0.142, 0.046, metal, 0.492, -s * 0.196);
     if (leader || boss || knight) r(accent, [s * 0.12, 0.048, 0], [s * 0.241, 0.342, -0.159], 0.069, 0.005);
     if (priest) p(black, s * 0.163, 0.048, 0.076, 0.133, 0.414, 0.334, cloth, 1.4, s * 0.24);
@@ -594,7 +597,7 @@ function foundry(tool, i) {
   if (machine) {
     p(dark, 0, 0.064, 0, 0.488, 0.349, 0.395, metal, 0.775);
     p(iron, 0, 0.168, -0.019, 0.548, 0.129, 0.389, metal);
-    p(0xffb13e, 0, 0.068, -0.201, 0.331, 0.052, 0.041, glow);
+    p(0xffb13e, 0, 0.068, -0.201, 0.293, 0.031, 0.041, glow);
     for (let j = 0; j < 5; j++) p(steel, (j - 2) * 0.064, -0.046, -0.209, 0.037, 0.123, 0.031, metal);
   } else {
     e(moss, 0, 0, 0, 0.21, 0.21, 0.202, flesh);
@@ -602,7 +605,7 @@ function foundry(tool, i) {
     p(iron, 0, 0.121, -0.062, 0.381, 0.113, 0.283, metal);
     for (const s of signs) {
       p(black, s * 0.087, 0.036, -0.177, 0.153, 0.078, 0.043, metal, 1, s * 0.171);
-      e(0xffb53e, s * 0.072, 0.031, -0.211, 0.034, 0.019, 0.013, glow, 6);
+      e(0xffb53e, s * 0.072, 0.031, -0.211, 0.024, 0.014, 0.013, glow, 6);
       p(0x687151, s * 0.078, 0.076, -0.202, 0.179, 0.053, 0.042, flesh, 1, s * 0.336);
       r(0x7c8960, [s * 0.152, 0.036, 0], [s * 0.293, 0.101, 0.071], 0.076, 0.005, flesh);
       p(0x5c6144, s * 0.036, -0.022, -0.206, 0.075, 0.075, 0.059, flesh, 1, -s * 0.297);
@@ -623,6 +626,11 @@ function foundry(tool, i) {
     if (i === 21) e(gold, 0, 0.139, -0.213, 0.069, 0.068, 0.04, metal);
   }
 }
+const frameHeight = [
+  1.34455, 1.55617, 1.538, 1.38426, 1.40173, 1.538, 1.36892, 1.38426, 1.8505, 1.8505, 1.99544, 1.89088,
+  1.8505, 2.16454, 2.0651, 2.145, 1.97011, 1.804, 2.03134, 1.804, 1.91647, 1.85737, 2.03134, 1.96132, 1.96132,
+  1.90145, 2.25933,
+];
 export function invader(kind) {
   const spec = enemies[kind],
     model = new THREE.Group();
@@ -631,13 +639,16 @@ export function invader(kind) {
   const body = fabricate(kind, (tool) => {
       factory(tool, kind);
       regalia(tool, kind);
+      profile(tool, kind);
     }),
     j = body.userData.joints;
   if (!body.geometry.boundingBox) body.geometry.computeBoundingBox();
-  const scale = spec.height / body.geometry.boundingBox.max.y;
+  // The original bind poses are modelling references, in joint-space units.
+  // Banners, exhausts and crests may grow without shrinking the wearer.
+  const scale = spec.height / frameHeight[kind];
   const girth = [
-    0.79, 0.81, 0.89, 1.03, 0.81, 1.09, 0.736, 1.01, 0.88, 1.126, 0.781, 0.93, 1.19, 0.811, 0.96, 1.052,
-    0.907, 0.983, 1.204, 0.94, 0.86, 0.828, 1.243, 0.91, 1.116, 0.948, 1.085,
+    0.83, 0.864, 0.951, 1.097, 0.85, 1.13, 0.761, 1.015, 0.958, 1.18, 0.827, 1.036, 1.236, 0.894, 1.036, 1.15,
+    0.989, 1.073, 1.277, 1.023, 0.931, 0.89, 1.266, 1.067, 1.147, 0.982, 1.147,
   ][kind];
   body.scale.set(scale * girth, scale, scale * (spec.team === 'vesper' ? 0.811 : 1));
   model.add(body);
@@ -652,92 +663,6 @@ export function invader(kind) {
     height: spec.height,
     fall: 0,
   };
+  rig(model.userData);
   return model;
-}
-export function animateInvader(d, s, t, dt) {
-  const { kind: i, j, body } = d,
-    beast = i < 8 || i === 25;
-  const pace = ((s.stride ?? t * (s.speed || 0)) * 3.26) / max(0.61, d.scale),
-    run = min(1, (s.speed || 0) * 0.53);
-  const swing = s.attack || s.melee || 0,
-    attack = sin(swing * PI),
-    strike = sin(swing * PI * 2),
-    hit = s.hit || 0;
-  const phase = (s.phase || 1) - 1,
-    wind = s.warning > 0 ? 1 : 0;
-  const wobble = sin(3 * t + i * 0.54),
-    recoil = s.fire || 0;
-  d.fall += ((s.dead ? 1 : 0) - d.fall) * (1 - Math.exp(-dt * 7));
-  j.hips.position.y = (beast ? 0.76 : 0.853) - 0.34 * d.fall;
-  j.hips.rotation.z = 0.42 * d.fall;
-  j.torso.position.y =
-    (beast ? 0.76 : 0.853) +
-    0.016 * wobble +
-    0.038 * run * abs(sin(pace)) -
-    0.063 * attack -
-    0.065 * hit -
-    0.51 * d.fall;
-  j.torso.rotation.set(
-    (beast ? 0.036 : -0.072) +
-      0.05 * wobble +
-      0.16 * hit +
-      0.081 * recoil -
-      0.21 * attack +
-      0.16 * wind -
-      0.747 * d.fall,
-    0.086 * run * cos(pace) + 0.248 * strike,
-    0.07 * run * sin(pace) + 0.086 * hit + 0.606 * d.fall
-  );
-  j.head.rotation.set(
-    0.047 * cos(t * 3.7) - 0.176 * wind + 0.177 * hit,
-    -0.174 * sin(1.8 * t + i) * 0.63,
-    0.037 * wobble
-  );
-  if (j.halo) j.halo.rotation.z = t * (0.14 + phase * 0.213);
-  if (j.mill) j.mill.rotation.z -= dt * (2.6 + 18 * attack + phase * 4);
-  if (j.core) j.core.scale.setScalar((phase ? 1.11 : 0.48) + 0.097 * wobble + (s.expose > 0 ? 0.37 : 0));
-  for (const a of signs) {
-    const plate = j[id('plate', a)];
-    if (plate) {
-      plate.rotation.y = -a * min(1.57, phase * 0.772 + (s.expose > 0 ? 0.881 : 0));
-      plate.rotation.z = a * phase * 0.161;
-    }
-    const arm = j[id('arm', a)];
-    if (arm) {
-      const ranged = enemies[i].range > 5 || i === 24 || i === 26;
-      arm.rotation.set(
-        (ranged ? 0.143 : 0.279 * run * a * sin(pace)) +
-          0.235 * recoil +
-          attack * (a === 1 ? 1.374 : 0.772) +
-          0.791 * wind +
-          0.111 * wobble,
-        -0.11 * a + 0.512 * strike * a,
-        0.082 * a - 0.319 * a * attack
-      );
-    }
-    if (beast) {
-      j[id('claw', a)].rotation.set(
-        0.131 * wobble + 0.924 * strike + 0.217 * wind,
-        -a * (0.081 + 0.322 * strike),
-        a * (0.11 + 0.461 * attack)
-      );
-      j[id('jaw', a)].rotation.y = a * (0.071 * wobble - 0.241 * wind - 0.732 * attack);
-      if (i === 4) j[id('wing', a)].rotation.z = a * (0.621 * sin(t * 29) + 0.212);
-    }
-    for (let k = 0; k < (beast ? 3 : i === 23 ? 2 : 1); k++) {
-      const leg = j[id('leg', a, k)],
-        toe = j[id('toe', a, k)],
-        cycle = pace + (a === 1 ? PI : 0) + k * PI;
-      const step = run * sin(cycle),
-        lift = max(0, run * cos(cycle));
-      if (beast) {
-        leg.rotation.y = a * (0.269 * step + 0.048 * wobble);
-        leg.rotation.z = a * (0.153 * lift - 0.068 * attack);
-        toe.rotation.x = 0.201 * step - 0.08 * lift;
-      } else {
-        leg.rotation.x = 0.47 * step + 0.167 * lift;
-        toe.rotation.x = -0.391 * lift;
-      }
-    }
-  }
 }

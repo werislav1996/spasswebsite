@@ -20,14 +20,24 @@ export function installInput(g){
     return ray.intersectObjects(ted.hits,false)[0];
   }
   function paint(e,h,dt){
-    const zone=ted.zone(h),local=ted.root.worldToLocal(h.point.clone());
-    const delta=current.last?local.clone().sub(current.last):V();
-    current.last=local;current.zone=zone;g.lastZone=zone;
-    actor.focus=h.point.clone().lerp(view.camera.position,.2);g.focusFor=.31;
-    const speed=delta.length()/Math.max(.019,dt);
-    current.speed=.78*(current.speed||0)+.22*Math.min(3.6,speed);
-    const dir=zone==='cheekL'?-1:zone==='cheekR'?1:clamp(local.x/.126,-1,1);
-    actor.stroke(zone,current.speed*(g.brush==='massage'?1.27:1),-delta.z/(.001+delta.length()),dir,!!g.brush);
+    // Compare both screen rays at the same depth. Changes of pose and
+    // crossing a whisker or an ear must not count as a fast finger stroke.
+    const zone=ted.zone(h);
+    const delta=V();
+    if(current.last){
+      const depth=h.point.distanceTo(ray.ray.origin);
+      delta.subVectors(ray.ray.direction,current.last).multiplyScalar(depth);
+      delta.applyQuaternion(ted.root.quaternion.clone().invert());
+    }
+    current.last=ray.ray.direction.clone();current.zone=zone;g.lastZone=zone;
+    actor.focus=null;g.focusFor=0;
+    const length=delta.length(),speed=length/Math.max(.008,dt);
+    const blend=1-Math.exp(-Math.min(.06,dt)*14);
+    current.speed=(current.speed||0)*(1-blend)+blend*Math.min(3.6,speed);
+    // Use Ted's own left and right even when he is resting on his back.
+    const side=ted.body.body.worldToLocal(h.point.clone()).x;
+    const dir=zone==='cheekL'?-1:zone==='cheekR'?1:clamp(side/.126,-1,1);
+    actor.stroke(zone,current.speed*(g.brush==='massage'?1.27:1),-delta.z/(.001+length),dir,!!g.brush);
     if(g.brush){
       brush.hidden=false;brush.style.left=e.clientX+'px';brush.style.top=e.clientY+'px';
       if(performance.now()>nextBrush&&speed>.02){
@@ -52,7 +62,8 @@ export function installInput(g){
     }
     if(current?.type==='pet'&&current.zone&&actor.pet){
       // A held finger may rest briefly. Sustained affection needs another stroke.
-      if(performance.now()-current.time<440)actor.stroke(current.zone,0,0,actor.pet.dir,!!g.brush);
+      const quiet=performance.now()-current.time;
+      if(quiet>90&&quiet<440)actor.stroke(current.zone,0,0,actor.pet.dir,!!g.brush);
     }
   }
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -78,7 +89,7 @@ export function installInput(g){
     if(g.mode!=='game')return;
     const x=e.clientX,y=e.clientY;
     if(!pointers.has(e.pointerId)){
-      if(e.pointerType==='mouse'&&!g.panels.current){
+      if(e.pointerType==='mouse'&&!g.panels.current&&!play.active&&!g.paused){
         project(e);actor.focus=ray.ray.at(Math.max(.1,view.camera.position.distanceTo(actor.cat)-.55),V());g.focusFor=.84;
       }
       return;

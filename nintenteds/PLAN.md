@@ -4,6 +4,18 @@ Stand vom 18. Dezember 2026 für den lokalen Arbeitsbaum von spasswebsite auf ea
 
 **Spielbar** · Ted wecken, besuchen, berühren, zum Essen oder Spielen holen, in der Wohnung begleiten und fotografieren. Die [Anleitung](README.md) erklärt die Bedienung. Die 33 [Fotoposen](tools/posen.html?id=15) und die [Hörprobe](tools/hoerprobe.html) öffnen sich getrennt vom Spielstand. Die Einschätzung durch Menschen, die Ted kennen, sowie Geräte- und Hörtests bleiben offen.
 
+## Gesicht, Putzen, Spielen und Streicheln
+
+Für diesen Stand dienten vor allem 05 und 15 als Vergleich für Stirn, Augen, Wangen und Fang. Die [Notizen zum Modell](TED_REFERENCE.md) erläutern die Ableitung aus den Fotos. Der [Ateliertest](tests/portraits.py) erstellte alle 33 Bilder erneut mit 1’600 Pixeln an der längeren Seite. Die private Galerie zeigt bei neun Motiven das Original, die vorige Fassung und das neue Gesicht nebeneinander. Die Website enthält keine Originalfotos.
+
+Bei der Gesichtswäsche leckt Ted die Vorderpfote zweimal, hebt sie ans Ohr und zieht sie über die Wange. Bei den beiden Stichproben in Schritt 31 und 50 misst die [Gestenprüfung](tests/gesture_review.py) an der Zungenspitze 0,44 und 1,06 mm Abstand zum nächsten Dreieck der Pfotenoberfläche. Das sind Abstände im Modell für diese beiden Zeitpunkte. Sie sagen nichts über die Kontaktkraft aus. Bei einer Berührung am Kopf folgt Ted der Hand mit Wange und Kinn, auch im Liegen.
+
+Beim Spielen richtet sich die Schlagpfote nach dem bewegten Ziel. Die Prüfung wertet auch die Strecke zwischen zwei Abtastungen aus. Eine gehaltene Feder löst nach dem ersten Schlag keinen zweiten ungewollten Pfotenhub aus. Beim Abbruch eines Sprungs setzt Ted den Flug bis zur Landung fort.
+
+53 automatisierte Prüfungen in neun JavaScript-Testdateien bestanden. Die Gestenprüfung umfasst neun Abläufe. Die [Bewegungsprüfung](tests/motion_review.py) untersuchte acht Folgen bei 60 Hz und eine zusätzliche Besuchssequenz über 24 Sekunden. Die lokale Zeitlupe zeigt 770 Einzelbilder aus zwei Blickwinkeln. Die Messungen prüfen Bewegungsabläufe und Abstände. Ob der Ausdruck Ted entspricht, lässt sich am besten an den Fotos beurteilen.
+
+Die [Bildprüfung](tests/visuals.py) durchlief 90 Bewegungszustände bei 15, 30, 60 und 120 Hz. Die [Sitzungsprüfung](tests/session.py) wechselte 24-mal die Ansicht und spielte 112 Runden. Die Objekt-, Geometrie-, Textur- und Programmzähler blieben in den vier Messungen gleich. Alle acht Minispiele erreichten in der [Touch-Emulation](tests/mobile_touch.py) eine Wertung. Die [Browserprüfung](tests/browser.py) meldete keine Fehler. In den kurzen Messfenstern lagen die Bildraten bei 57,1 Bildern pro Sekunde für 390 × 844, 59,5 für 1024 × 768 und 59,7 für 1920 × 1080. Das sind lokale Chrome-Messungen auf dem PC. Ein Test auf echten Mobilgeräten steht aus.
+
 ## Bestand und Phasen
 
 | Phase | Vorhanden und geprüft | Fundstelle und Grenze |
@@ -102,7 +114,8 @@ Aus dem Stammverzeichnis von spasswebsite in PowerShell mit Node, Python, Playwr
     python -B nintenteds/tests/browser.py --output ../Ted-Vergleich/browser
     python -B nintenteds/tests/visuals.py --output ../Ted-Vergleich/views
     python -B nintenteds/tests/session.py --output ../Ted-Vergleich/session
-    python -B nintenteds/tests/portraits.py --output ../Ted-Vergleich/fotoposen --size 1000
+    python -B nintenteds/tests/portraits.py --output ../Ted-Vergleich/fotoposen --size 1600
+    python -B nintenteds/tests/gesture_review.py --output ../Ted-Vergleich/gesten
     python -B nintenteds/tests/motion_review.py --output ../Ted-Vergleich/ablauf
     python -B nintenteds/tests/atlas.py --output ../Ted-Vergleich/bewegungen
     python -B nintenteds/tests/mobile_touch.py --output ../Ted-Vergleich/mobil/final
@@ -123,7 +136,7 @@ Aus dem Stammverzeichnis von spasswebsite in PowerShell mit Node, Python, Playwr
 - Ergänzt wurden [index.html](../index.html), [tests/catalog-browser.py](../tests/catalog-browser.py), [GAME_REFERENCES.md](../GAME_REFERENCES.md), [GAME_DESIGN.md](../GAME_DESIGN.md), [ASSET_GUIDE.md](../ASSET_GUIDE.md) und [CHARACTERS.md](../CHARACTERS.md).
 - Die lokale Prüfgalerie mit Kontaktbogen, Bildpaaren, Ansichten, Serien, Messdateien und detailliertem Dateiverzeichnis liegt ausserhalb des Repositories. Die Originalbilder werden für das Spiel nicht benötigt.
 
-## Nachprüfung der überarbeiteten Fassung
+## Prüfungen der vorigen Fassung
 
 **Gesicht und Fotoposen.** In [TED_REFERENCE.md](TED_REFERENCE.md) sind Quellen, Gesichtsmerkmale und die Zuordnung der Gelenke beschrieben. Das [Atelier](tools/posen.html?id=15) lädt dasselbe Modell wie das Spiel. Der [Browsertest](tests/portraits.py) erstellte für jedes der 33 Motive eine Aufnahme mit 1’000 Pixeln an der längeren Seite. Geprüft wurden Kamera, Format, Auswahl, Wechsel über die fehlende Nummer 14, Drehen, Zoom, Licht, Rücksetzen und Atmung. Die Fotovorlagen gehören ausschliesslich zur lokalen Vergleichsgalerie. In der Galerie legt **Bilder übereinanderlegen** das Foto und die 3D-Ansicht bei gleichem Bildformat übereinander. Der Regler verändert die Deckkraft. Eine pixelgenaue Übereinstimmung ist bei verdeckten Körperteilen und ohne Kamerakalibrierung nicht nachweisbar.
 
@@ -141,7 +154,7 @@ Bei der zweiten der drei Rückenlagen in einer 24-Sekunden-Folge wechselten zun�
 
 **Ton.** Bei 68 cm simuliertem Abstand sank der Spitzenbetrag des Schnurrens von 0,789 auf 0,700 bei ähnlichem Effektivwert. Im Belastungstest gab es keine übersteuerten Kanalwerte. Alle 55 Ereignisse, die acht Beispiele und die vier Hörpositionen sind in der [Klangdokumentation](AUDIO.md) beschrieben. Eine Hörabnahme auf echten Geräten ist offen.
 
-## Gemessene Leistung
+## Messungen der vorigen Fassung
 
 Chrome 159 unter Windows, ANGLE mit Direct3D 11 und AMD Radeon 740M. Wohnzimmer, Folgeansicht, automatische Qualitätswahl auf Hoch, je 3,4 Sekunden nach dem Einlaufen. Die Puffer entsprachen der Fenstergrösse. Je 102 Geometrien und 17 Texturen waren im Renderer geladen.
 

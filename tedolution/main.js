@@ -1,3 +1,4 @@
+import { entranceSounds } from './entrance.js';
 import { cinematic, directActors } from './direction.js';
 import { arenas, record, run, track } from './records.js';
 import { input } from './input.js';
@@ -471,7 +472,14 @@ function tick(now) {
     }
   } else if (mode === 'film') {
     sim.player.interact = Math.max(0, (sim.player.interact || 0) - delta * 1.7);
+    const previous = cut.t;
     cut.t += delta;
+    if (cut.kind === 'boss' && mission.boss) {
+      for (const [fraction, cue] of entranceSounds[mission.boss.kind]) {
+        if (previous < fraction * cut.length && cut.t >= fraction * cut.length)
+          audio.event({ type: 'entrance', cue, unit: mission.boss });
+      }
+    }
     seconds += dt;
     if (cut.t >= cut.length) skip(true);
   }
@@ -481,7 +489,11 @@ function tick(now) {
     mission?.boss ? 1 : mission?.remaining ? 0.65 : 0,
     voice,
     chapter === 4 || chapter === 1,
-    mode === 'play' ? sim.player : null
+    mode === 'play' ? sim.player : null,
+    cut?.kind === 'boss' &&
+      mission.boss?.kind === 26 &&
+      cut.t / cut.length > 0.35 &&
+      cut.t / cut.length < 0.64
   );
   if (live()) directActors(sim, audio.articulation(), cut, dt);
   if (!paused) {
@@ -492,6 +504,8 @@ function tick(now) {
       mission,
       control,
       playing: mode === 'play',
+      inspect: mode === 'inspect',
+      bossIntro: cut?.kind === 'boss' ? cut.t / cut.length : null,
       preview,
       cinematic: cut ? sceneCamera : null,
     });
@@ -579,7 +593,10 @@ if (dev)
       if (sim) {
         sim.equip({ [slot]: i });
         sim.player.weapon = i;
-      } else Object.assign(preview, { [slot]: i, weapon: i });
+      } else {
+        if ($('dweapon')) $('dweapon').value = String(i);
+        Object.assign(preview, { [slot]: i, weapon: i });
+      }
     },
     sfx(type, weapon) {
       audio.unlock();
@@ -706,6 +723,7 @@ function settings() {
     ['volume', 'Effekte', 0, 1],
     ['voice', 'Funkstimmen', 0, 1],
     ['sensitivity', 'Kamera', 0.35, 2.4],
+    ['shake', 'Kameraerschütterung', 0, 1],
     ['subtitles', 'Untertitel'],
     ['markers', 'Zielmarkierungen'],
     ['damage', 'Schadenszahlen'],

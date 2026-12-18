@@ -1,3 +1,8 @@
+import {striking,basicCue} from './strikes.js'
+import {routePose} from './routes.js'
+import {variantPose} from './variantPoses.js'
+import {manoeuvre} from './manoeuvres.js'
+import {timing,response} from './kinetics.js'
 import {actuate} from './servos.js'
 import {flourish,expression} from './performance.js'
 import {physicalPose} from './physicalPose.js'
@@ -40,8 +45,9 @@ export function animate(b,a,dt){
   const u=sat(t/duration),speed=a.speed||0
   const hero=b.kind==='hero',boss=b.kind==='boss'
   const heavy=b.kind==='hero'?b.id===0||b.id===3:b.id===2||boss
-  const attacking=attacks.has(state), guard=guards.has(state)
-  const carry=state==='carry', win=state==='win', spool=state==='windup'||state==='charge'
+  const variant=!hero&&a.variant&&(state==='windup'||state==='attack')
+  const attacking=attacks.has(state)&&!variant, guard=guards.has(state)
+  const carry=state==='carry', win=state==='win', spool=!variant&&(state==='windup'||state==='charge')
   const defensive=state==='dodge', hurt=state==='hurt'||state==='stun'
   const jumping=state==='jump'||state==='air'||state==='plunge'||state==='launch', running=state==='run'
   const kick=state==='air', spin=state==='special'
@@ -52,13 +58,13 @@ export function animate(b,a,dt){
   const recovery=spin&&a.pulse+1<a.move?.pulses?Math.min(.073,a.move.gap*.33):Math.max(.03,duration-after)
   const strike=attacking?ease((t-start)/Math.max(.01,impact-start))*(1-ease((t-after)/recovery)):0
   const draw=attacking?ease(t/(impact*.35))*(1-ease((t-impact*.35)/(impact*.6))):0
-  const prep=spool?ease(t/.2):state==='attack'||state==='charged'?1-ease(t/impact):draw
+  const prep=variant?0:spool?(state==='windup'?ease(u/.81):ease(t/.2)):state==='attack'||state==='charged'?1-ease(t/impact):draw
   const wind=spool||attacking
   const stamp=a.pattern==='stamp', rush=a.tech==='charge'||a.tech==='leap'
   const ring=a.tech==='ring',shot=a.tech==='shot'||a.tech==='heal',pull=a.tech==='pull'
   const wide=state==='finisher'||state==='plunge'||state==='heavy'||state==='charged'||state==='special'||state==='charge'||state==='finish'||(boss&&!rush&&!shot&&!pull)||ring
   const hitHand=(state==='link'&&a.weapon<0)||(spin&&a.pulse%2)?1:-1
-  const recoil=hurt?1-ease(u):0
+  const recoil=hurt?(a.reaction?.blocked?0:a.reaction?.heavy?.58:.36)*(1-ease(u)):0
   const dive=state==='throw'?1-ease(u):0
   const reach=state==='grab'?ease(u):state==='pickup'?sin(PI*u):0
   const drop=falls.has(state)&&!boss?(state==='rise'?1-ease(u):ease((state==='loss'?b.lastPoseTime:t)/.32)):0
@@ -217,9 +223,21 @@ export function animate(b,a,dt){
     }
   }
   expression(b,a,dt,{strike,prep,walk,win,guard,hurt,breath})
-  if(hero)flourish(b,a,{strike,prep,u})
-  else {
+  if(hero){
+    if(state==='route'&&a.move?.route)routePose(b,a)
+    else{
+      striking(b,a,state)
+      flourish(b,a,{strike,prep,u})
+    }
+  }else{
     actuate(b,a,prep,strike,walk)
+    if(state==='windup'||state==='attack'){
+      const p=timing(a)
+      if(!variant)basicCue(b,a,p)
+      else if(boss)manoeuvre(b,a,p)
+      else variantPose(b,a,p)
+    }
     if(!boss)physicalPose(b,a)
   }
+  response(b,a)
 }

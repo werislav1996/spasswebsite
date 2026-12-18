@@ -3,6 +3,13 @@
   const { chapters, build } = Pain;
   const clamp = (v, min, max) => Math.max(min, Math.min(max, v)),
     dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  const panTo = (p, source) =>
+    clamp(
+      ((source.x - p.x) * Math.cos(p.yaw) + (source.z - p.z) * Math.sin(p.yaw)) /
+        Math.max(1, dist(p, source)),
+      -1,
+      1,
+    );
   const guns = [
     // name, magazine, reload, cadence, damage, spread, pellets, speed, barrel length
     ['Pistole 92', 13, 1.06, 0.192, 38, 0.004, 1, 84, 0.33],
@@ -65,6 +72,82 @@
     B: [125, 2.5, 0.8, 9],
     E: [112, 3.14, 0.92, 13],
   };
+  // MP_ENEMY_POSE. Weapon profile, raise time, final commitment, turn rate
+  // and projectile speed. Timing is in world seconds, angles in radians.
+  const tactics = {
+    W: { gun: 0, raise: 0.39, hold: 0.12, turn: 4.2, speed: 28 },
+    R: { gun: 5, raise: 0.33, hold: 0.1, turn: 5.4, speed: 26 },
+    H: { gun: 9, raise: 0.56, hold: 0.14, turn: 2.4, speed: 32 },
+    S: { gun: 8, raise: 0.71, hold: 0.14, turn: 2.8, speed: 54 },
+    M: { gun: 0, raise: 0.43, hold: 0.12, turn: 3.9, speed: 28 },
+    B: { gun: 5, raise: 0.36, hold: 0.11, turn: 3.4, speed: 30 },
+    E: { gun: 18, raise: 0.35, hold: 0.11, turn: 4.8, speed: 35 },
+  };
+  const enemyScale = (e) => (e.kind === 'B' ? 0.82 : e.kind === 'H' ? 1.12 : 1);
+  const enemyZone = (e, point) => {
+    const h = (point.y - e.y) / hitbox(e).h;
+    return h > 0.81 ? 'head' : h < 0.39 ? 'leg' : 'body';
+  };
+  // The right hand and barrel are built from the same numbers in actors.js.
+  // Calculate in rig space first so simulation never needs a rendered frame.
+  function enemyPose(e) {
+    const scale = enemyScale(e),
+      w = guns[e.gun ?? tactics[e.kind].gun],
+      ready = e.kick ? 1 : ease(e.ready || 0),
+      pitch = (e.pitch || 0) - (e.treating ? 0.83 : (1 - ready) * 0.43) + (e.kick || 0) * 0.62,
+      c = Math.cos(pitch),
+      s = Math.sin(pitch),
+      reach = (w.length > 0.52 ? 0.402 : 0.608) - (1 - ready) * 0.1,
+      grip = { x: 0.128, y: 1.365 + reach * s - (1 - ready) * 0.12, z: -reach * c };
+    const z = grip.z + 0.108 * s - w.length * c,
+      side = Math.cos(e.yaw),
+      forward = Math.sin(e.yaw);
+    const muzzle = {
+      x: e.x + scale * (side * grip.x - forward * z),
+      y: e.y + scale * (grip.y + 0.108 * c + w.length * s),
+      z: e.z + scale * (forward * grip.x + side * z),
+    };
+    return { grip, muzzle, pitch, scale };
+  }
+  function lowerWeapon(e) {
+    e.aiming = e.ready = 0;
+    e.committed = false;
+    e.mark = null;
+  }
+  // Cover is a reservation for one body. It has a sheltered point and,
+  // where the footprint allows it, a clear point alongside an edge.
+  function firingEdge(m, b, hide, target, e) {
+    if (b.w > 5 || b.d > 5) return null;
+    for (const side of [e.side, -e.side]) {
+      const edge = { x: b.x + side * (b.w * 0.5 + 0.59), z: hide.z };
+      if (!walk(m.blocks, edge.x, edge.z)) continue;
+      const point = { ...edge, y: m.height(edge.z) + 1.365 * enemyScale(e) };
+      if (trace(m.blocks, point, delta(point, target)).target) continue;
+      const a = { x: hide.x, y: m.height(hide.z) + 0.58, z: hide.z };
+      if (!trace(m.blocks, a, { x: edge.x - hide.x, y: 0, z: 0 }, 0.36).target) return edge;
+    }
+    return null;
+  }
+  function facePoint(e, target, dt) {
+    const scale = enemyScale(e),
+      dx = target.x - e.x,
+      dz = target.z - e.z,
+      range = Math.max(0.3, Math.hypot(dx, dz) / scale),
+      dy = (target.y - e.y) / scale - 1.365,
+      yaw = Math.atan2(dx, -dz) - Math.asin(0.128 / range),
+      turn = tactics[e.kind].turn * dt,
+      gap = Math.atan2(Math.sin(yaw - e.yaw), Math.cos(yaw - e.yaw));
+    e.yaw += clamp(gap, -turn, turn);
+    e.pitch = Math.atan2(dy, range) - Math.asin(0.108 / Math.hypot(range, dy));
+    return Math.abs(gap) <= turn + 0.035;
+  }
+  function trackFeet(e, oldX, oldZ, dt) {
+    e.vx = (e.x - oldX) / dt;
+    e.vz = (e.z - oldZ) / dt;
+    const speed = Math.hypot(e.vx, e.vz);
+    e.stride += speed * dt * 2.4;
+    e.moving = clamp(speed / 1.4, 0, 1);
+  }
   // MP_SWEEP. Slab intersection extended from TEDDY_PROJECTILE_PHYSICS to x/y/z.
   // Delta is the entire displacement, so a thin pane cannot be skipped at low FPS.
   function segment(a, d, b, pad = 0) {
@@ -93,7 +176,35 @@
     t = clamp(t, 0, 1);
     return t * t * (3 - 2 * t);
   };
-  const motion = { roll: 0.51, rise: 0.39, flight: 0.704, jump: Math.sqrt(2 * 9.81 * 0.8) };
+  const motion = {
+    roll: 0.51,
+    rise: 0.39,
+    lift: 3.45,
+    flight: (2 * 3.45) / 9.81,
+    jump: Math.sqrt(2 * 9.81 * 0.8),
+    diveSpeed: 8.3,
+    steering: Math.PI / 18,
+  };
+  // Vertical velocity also reflects a clipped ascent and an early wall impact.
+  function airPhase(p) {
+    if (p.pose !== 'fly' && p.pose !== 'jump') return 1;
+    const lift = p.pose === 'jump' ? motion.jump : motion.lift;
+    return clamp((1 - (p.vy ?? lift - 9.81 * p.poseTime) / lift) / 2, 0, 1);
+  }
+  function steerFlight(p, side, forward) {
+    if (p.steerBlocked) return;
+    // Project onto the transverse axis in the original camera frame. Current
+    // yaw belongs to the sights, including while turning all the way around.
+    const phase = airPhase(p),
+      base = p.diveYaw - p.launchYaw,
+      across = (side * Math.cos(base) - forward * Math.sin(base)) / Math.max(1, Math.hypot(side, forward)),
+      intent = (Math.sign(across) * Math.max(0, Math.abs(across) - 0.15)) / 0.85,
+      target = phase < 0.1 ? 0 : intent * motion.steering * ease((0.94 - phase) / 0.085),
+      change = motion.steering / (0.08 * 120);
+    p.steerAngle += clamp(target - p.steerAngle, -change, change);
+    p.vx = Math.sin(p.diveYaw + p.steerAngle) * motion.diveSpeed;
+    p.vz = -Math.cos(p.diveYaw + p.steerAngle) * motion.diveSpeed;
+  }
   function rollBlend(p) {
     const t = p.poseTime / motion.roll;
     return p.pose === 'roll' ? ease(Math.min(t, 1 - t) * 4.8) : 0;
@@ -101,7 +212,7 @@
   function diveBlend(p) {
     switch (p.pose) {
       case 'fly':
-        return ease(p.poseTime / 0.24);
+        return ease(airPhase(p) / 0.34);
       case 'prone':
       case 'slide':
         return 1;
@@ -115,10 +226,10 @@
     const tilt = diveBlend(o);
     let h = o.duck ? 1.15 : o.kind === 'B' ? 1.48 : o.kind === 'H' ? 2.05 : 1.86;
     h += (0.68 - h) * tilt;
-    if (o.pose === 'fly') h += 0.39 * tilt * (1 - ease((o.poseTime - 0.48) / 0.224));
+    if (o.pose === 'fly') h += 0.39 * tilt * (1 - ease((airPhase(o) - 0.68) / 0.32));
     if (o.pose === 'roll') h -= 0.67 * rollBlend(o);
-    if (o.pose === 'jump') h -= 0.11 * Math.min(1, o.poseTime * 7);
-    if (o.land) h -= (0.14 * o.land) / 0.18;
+    if (o.pose === 'jump') h -= 0.11 * Math.sin(airPhase(o) * Math.PI);
+    if (o.land) h -= (0.14 * o.land * (o.landImpact ?? 1)) / 0.18;
     return { x: o.x, y: o.y, z: o.z, w: 0.75 + tilt * 0.27, h, d: 0.75 + tilt * 0.27 };
   }
   // MP_TABLE. The slab rotates about X. World bounds drive navigation,
@@ -290,16 +401,33 @@
   });
   const clocks = {
     special: [0.14, 0.58, 0],
-    dive: [0.235, 0.62, 0],
+    dive: [0.16, 0.52, 0],
     manual: [0.3, 0.72, 22],
     normal: [1, 1, 0],
   };
   class Game {
     constructor(index, difficulty, emit = () => {}, run = {}, save = null) {
       this.map = build(index);
+      // MP_SERVICE. Interaction only. The counter remains the sole collider
+      // and keeps its existing block ID in all editions of a save.
+      if (index === 2) {
+        const host = this.map.blocks.find((b) => b.kind === 'counter');
+        this.map.serviceBell = {
+          kind: 'serviceBell',
+          parent: host.id,
+          x: host.x + 1.45,
+          y: host.y + host.h,
+          z: host.z + 0.22,
+          w: 0.27,
+          h: 0.19,
+          d: 0.27,
+        };
+      }
       this.index = index;
       this.difficulty = difficulty;
       this.emit = emit;
+      this.fxSeed = 0x08b451 + index;
+      this.combatSeed = save?.state.combatSeed ?? Math.floor(Math.random() * 4294967296);
       const p = (this.p = {
         x: 0,
         y: 0,
@@ -308,6 +436,10 @@
         vz: 0,
         vy: 0,
         land: 0,
+        landImpact: 0,
+        launchYaw: 0,
+        steerAngle: 0,
+        steerBlocked: false,
         brace: 0,
         yaw: 0,
         pitch: -0.105,
@@ -371,6 +503,15 @@
           }[index + '/' + i],
           ambush: index === 1 && i === 2,
           courier: index === 3 && i === 0,
+          gun: tactics[e.kind].gun,
+          ready: 0,
+          aiming: 0,
+          committed: false,
+          mark: null,
+          treating: 0,
+          pitch: 0,
+          vx: 0,
+          vz: 0,
           hp,
           max: hp,
           speed,
@@ -457,6 +598,13 @@
       ])
         if (state[key] !== undefined) this[key] = state[key];
       Object.assign(this.p, state.p);
+      if (this.p.pose === 'fly' && !Number.isFinite(state.p.launchYaw)) {
+        const p = this.p;
+        p.launchYaw = p.yaw;
+        p.diveYaw ??= Math.atan2(p.vx, -p.vz);
+        // An old save can be sliding along a wall with one component already lost.
+        p.steerBlocked = Math.hypot(p.vx, p.vz) < motion.diveSpeed - 0.01;
+      }
       state.enemies.forEach((e, i) => {
         const target = this.enemies[i];
         if (!target) return;
@@ -472,8 +620,14 @@
         if (!b || (b.trainZ !== undefined && !state.edition)) return;
         // Keep the new building, mount and doorway coordinates when loading
         // older editions. Only objects that could actually move keep a pose.
-        if (state.edition === 4) Object.assign(b, v);
-        else {
+        if (state.edition === 4) {
+          // An intact loose prop belongs on its original support, even in a
+          // save from before MP_SURFACES. Fallen props keep their trajectory.
+          if (b.reattached && v.fall === undefined && !v.gone) {
+            const { x, y, z, ...flags } = v;
+            Object.assign(b, flags);
+          } else Object.assign(b, v);
+        } else {
           const { x, y, z, h, ...flags } = v;
           Object.assign(b, flags);
           if (b.tip) b.h = h;
@@ -543,6 +697,7 @@
           date: Date.now(),
           state: {
             edition: 4,
+            combatSeed: this.combatSeed,
             progress: this.progress,
             fires: this.fires,
             warp: this.warp,
@@ -613,6 +768,7 @@
       this.pathsChanged();
       this.syncScenery();
       this.emit('link', this.index);
+      if (this.map.serviceBell) this.emit('line', chapters[this.index].diner.yard);
       this.p.energy = 100;
       this.emit('sound', 'keys');
       if (this.index === 11)
@@ -621,6 +777,7 @@
             e.hp = 0;
             e.offline = true;
             e.kick = 0;
+            lowerWeapon(e);
             this.burst({ ...e, y: e.y + 1 }, 'spark', 14);
             this.emit('sound', 'shutdown');
           }
@@ -629,6 +786,7 @@
           e.hot = false;
           e.wait = 4;
           e.search = null;
+          lowerWeapon(e);
         }
       this.reward();
       this.emit('checkpoint');
@@ -695,6 +853,18 @@
       const p = this.p,
         m = this.map;
       const options = m.items.filter((b) => b.clue === this.phase || (b.clue >= 3 && !this.has(b.clue)));
+      const bell = m.serviceBell;
+      if (
+        bell &&
+        this.phase === 1 &&
+        this.progress.bellAt === undefined &&
+        !m.blocks[bell.parent].gone &&
+        this.enemies[1].hp > 0 &&
+        !this.enemies[1].hot &&
+        !this.enemies[0].hot &&
+        dist(p, bell) < 1.75
+      )
+        options.push(bell);
       if (m.roomDoor && !m.roomDoor.gone) options.push(m.roomDoor);
       if (this.phase === 2 && m.elevator) options.push(m.elevator);
       if (this.phase === 2 && m.event === 'lift') options.push(m.items[1]);
@@ -731,6 +901,7 @@
       if (b.kind === 'vending') return 'Espresso ziehen';
       if (b.kind === 'radio' && (b.clue === undefined || this.has(b.clue)))
         return b.on ? 'Radio ausschalten' : 'Radio einschalten';
+      if (b.kind === 'serviceBell') return 'Glocke · Läufer ablenken';
       if (b.kind === 'room') return 'Zimmertür öffnen';
       if (b.kind === 'gate') return 'Tür öffnen';
       return chapters[this.index].cards[b.clue];
@@ -745,6 +916,13 @@
         f = this.progress;
       if (this.ending || f.waiting) return;
       if (!b) return this.emit('hint', this.objective);
+      if (b.kind === 'serviceBell') {
+        f.bellAt = this.sim;
+        this.emit('sound', 'serviceBell', panTo(p, b));
+        this.emit('hint', 'Schritte zur Ausgabe · rechts wird Platz');
+        this.emit('checkpoint');
+        return;
+      }
       if (b.kind === 'room') {
         b.gone = true;
         this.pathsChanged();
@@ -828,13 +1006,24 @@
     advance() {
       const p = this.p,
         m = this.map;
+      if (!this.phase && (this.index === 0 || this.index === 9)) this.progress.examinedAt = this.sim;
       this.collect(this.phase);
-      this.say(3 + this.phase);
+      if (m.serviceBell) {
+        if (this.phase === 0) this.progress.cookAt = this.sim;
+        if (this.phase === 1) this.progress.printAt = this.sim;
+      }
+      const replies = chapters[this.index].diner;
+      if (replies && this.phase === 0 && this.has(4)) this.emit('line', replies.ordered);
+      else if (replies && this.phase === 1 && !this.has(4)) this.emit('line', replies.single);
+      else this.say(3 + this.phase);
       if (Pain.recordings[this.index] === this.phase) this.emit('message', this.index);
       const used = m.items[this.phase];
       if (used.style) this.doorSound(used);
       else if (used.kind === 'phone') this.emit('sound', 'bell');
-      else if (used.kind === 'track') this.emit('sound', 'paper');
+      else if (m.serviceBell && used.kind === 'till') {
+        this.emit('sound', 'receipt', panTo(p, used));
+        if (this.has(4)) this.emit('hint', 'Bon 441 · Grill und Kasse in der Fallakte vergleichen');
+      } else if (used.kind === 'track') this.emit('sound', 'paper');
       else this.emit('sound', 'switch');
       if (this.phase === 2) {
         this.ending = 0.001;
@@ -974,6 +1163,7 @@
       }
     }
     clearInput() {
+      this.landingInput = null;
       this.heldFire = this.timeSwitch = this.manual = this.slowLock = false;
       this.shotBuffer = 0;
       this.buffer = null;
@@ -997,17 +1187,24 @@
         return;
       }
       if (p.pose !== 'walk') return;
-      if (Math.hypot(side, forward) < 0.1) forward = 1;
+      if (Math.hypot(side, forward) < 0.15) {
+        side = 0;
+        forward = 1;
+      }
       const angle = p.yaw + Math.atan2(side, forward);
-      p.vx = Math.sin(angle) * (roll ? 6.4 : 8.3);
-      p.vz = -Math.cos(angle) * (roll ? 6.4 : 8.3);
+      p.vx = Math.sin(angle) * (roll ? 6.4 : motion.diveSpeed);
+      p.vz = -Math.cos(angle) * (roll ? 6.4 : motion.diveSpeed);
       p.diveYaw = angle;
+      p.launchYaw = p.yaw;
+      p.steerAngle = 0;
+      p.steerBlocked = false;
+      this.landingInput = null;
       p.duck = false;
       p.focus = false;
       p.sprint = 0;
       p.landing = Math.abs(side) > Math.abs(forward) ? Math.sign(side) : forward < 0 ? 2 : 0;
       p.land = 0;
-      p.vy = roll ? 0 : 3.45;
+      p.vy = roll ? 0 : motion.lift;
       if (roll) {
         p.safe = Math.max(p.safe, 0.21);
         this.stats.rolls++;
@@ -1015,7 +1212,7 @@
       }
       this.pose(roll ? 'roll' : 'fly');
       if (!roll) this.stats.dives++;
-      this.emit('sound', 'cloth');
+      this.emit('sound', roll ? 'cloth' : 'takeoff');
     }
     jump() {
       const p = this.p;
@@ -1031,24 +1228,39 @@
       p.vy = motion.jump;
       this.pose('jump');
       this.stats.jumps++;
-      this.emit('sound', 'cloth');
+      this.emit('sound', 'push');
     }
     land(dive) {
       const p = this.p;
+      p.landImpact = clamp(-p.vy / 4 + (dive ? 0.12 : 0), 0.22, 1);
       p.vy = 0;
       this.pose(dive ? 'slide' : 'walk');
       p.land = 0.18;
       const finish = this.map.zones.find(
         (r) => p.x > r.left && p.x < r.right && -p.z > r.start && -p.z < r.end,
       )?.finish;
-      this.emit(
-        'sound',
-        ['wood', 'rug'].includes(finish)
-          ? 'wood'
+      const floor = ['wood', 'rug', 'runner'].includes(finish)
+        ? 'wood'
+        : ['tile', 'check', 'frost'].includes(finish)
+          ? 'tile'
           : [3, 8, 10].includes(this.index)
-            ? 'metalLand'
-            : 'concreteLand',
-      );
+            ? 'metal'
+            : 'concrete';
+      if (dive) this.emit('sound', 'bodyLand', p.landImpact);
+      this.emit('sound', floor + 'Land', p.landImpact);
+      if (dive && Math.hypot(p.vx, p.vz) > 1)
+        this.emit('sound', 'skid' + floor[0].toUpperCase() + floor.slice(1));
+      const bell = this.map.serviceBell;
+      if (bell && p.landImpact >= 0.78 && this.sim - (this.progress.trayAt ?? -2) > 0.9) {
+        const booth = this.map.blocks.find((b) => b.kind === 'booth');
+        const counter = this.map.blocks[bell.parent];
+        const kitchen = !counter.gone && dist(p, counter) < 3.6;
+        if (kitchen || (!booth.gone && p.z < -12.2 && p.z > -21.88 && p.x < 4.66)) {
+          this.progress.trayAt = this.sim;
+          this.progress.trayArea = kitchen ? 'kitchen' : 'booth';
+          this.emit('sound', 'tray', panTo(p, kitchen ? counter : booth));
+        }
+      }
       this.noise(dive ? 11 : 7);
       const next = this.buffer;
       this.buffer = null;
@@ -1074,6 +1286,12 @@
         b = input.forward || 0;
       p.poseTime += dt;
       const t = p.poseTime;
+      // A correction held through touchdown is not a fresh command to stand.
+      if (
+        this.landingInput &&
+        (Math.hypot(a, b) < 0.15 || Math.hypot(a - this.landingInput.a, b - this.landingInput.b) > 0.4)
+      )
+        this.landingInput = null;
       p.land = Math.max(0, p.land - dt);
       p.brace = Math.max(0, p.brace - dt);
       if (this.buffer && (this.buffer.left -= 1 / 120) < -1e-9) this.buffer = null;
@@ -1093,7 +1311,8 @@
           this.noise(sprint ? 12 : 5);
         }
       } else if (p.pose === 'prone') {
-        if ((t > 1.8 && !input.fire) || (t > 0.16 && Math.hypot(a, b) > 0.1)) this.pose('rise');
+        if (!input.fire && (t > 1.8 || (t > 0.16 && !this.landingInput && Math.hypot(a, b) > 0.15)))
+          this.pose('rise');
       } else if (p.pose === 'rise') {
         if (t >= motion.rise) {
           this.pose('walk');
@@ -1108,6 +1327,7 @@
           p.vx /= cap;
           p.vz /= cap;
         }
+        if (p.pose === 'fly') steerFlight(p, a, b);
         const flags = move(blocks, p, p.vx * dt, p.vz * dt, 0.39, this.map);
         if (flags && Math.hypot(p.vx, p.vz) > 2) this.noise(7);
         if (flags & 1) p.vx = 0;
@@ -1115,6 +1335,7 @@
         if (p.pose === 'fly' || p.pose === 'jump') {
           const fly = p.pose === 'fly';
           if (fly && flags) {
+            p.steerBlocked = true;
             p.brace = 0.19;
             if (Math.hypot(p.vx, p.vz) < 2.1) p.vy = Math.min(-3, p.vy);
           }
@@ -1128,6 +1349,7 @@
           }
           if (p.y <= floor && p.vy <= 0) {
             p.y = floor;
+            if (fly && Math.hypot(a, b) >= 0.15) this.landingInput = { a, b };
             this.land(fly);
           }
         } else if (p.pose === 'slide') {
@@ -1273,7 +1495,7 @@
       const length = Math.hypot(aim.x, aim.y, aim.z) || 1;
       for (let i = 0; i < w.pellets; i++) {
         const vel = (v) =>
-          (v / length + (Math.random() - 0.5) * w.spread * (p.focus ? 0.33 : p.duck ? 0.6 : 1)) * w.speed;
+          (v / length + (this.random() - 0.5) * w.spread * (p.focus ? 0.33 : p.duck ? 0.6 : 1)) * w.speed;
         this.shots.push({
           ...from,
           vx: vel(aim.x),
@@ -1295,17 +1517,26 @@
         // Martin rotates away from the direction of a sideways dive.
       }
     }
+    // Particle count and decoration must never affect accuracy or AI choices.
+    random() {
+      this.combatSeed = (Math.imul(1664525, this.combatSeed) + 1013904223) >>> 0;
+      return this.combatSeed / 4294967296;
+    }
+    fxRandom() {
+      this.fxSeed = (Math.imul(1664525, this.fxSeed) + 1013904223) >>> 0;
+      return this.fxSeed / 4294967296;
+    }
     burst(point, kind, n) {
       for (let i = 0; i < n; i++) {
         const part = this.effects.length >= 128 ? this.effects.shift() : this.spares.pop() || {};
         const life =
           kind === 'spark'
-            ? 0.13 + Math.random() * 0.14
+            ? 0.13 + this.fxRandom() * 0.14
             : kind === 'flash'
               ? 0.072
               : kind === 'smoke'
                 ? 1.38
-                : 0.3 + Math.random() * 0.72;
+                : 0.3 + this.fxRandom() * 0.72;
         this.effects.push(
           Object.assign(part, {
             x: point.x,
@@ -1314,9 +1545,11 @@
             kind,
             life,
             max: life,
-            vx: (Math.random() - 0.5) * 6,
-            vy: Math.random() * 4,
-            vz: (Math.random() - 0.5) * 6,
+            angle: this.fxRandom() * Math.PI * 2,
+            spin: (4 + this.fxRandom() * 11) * (this.fxRandom() < 0.5 ? -1 : 1),
+            vx: (this.fxRandom() - 0.5) * 6,
+            vy: this.fxRandom() * 4,
+            vz: (this.fxRandom() - 0.5) * 6,
           }),
         );
       }
@@ -1324,9 +1557,20 @@
     damage(e, amount, point) {
       if (e.hp <= 0) return;
       e.hp -= amount;
-      e.hurt = 0.22;
-      e.reaction = point.y > e.y + 1.48 ? 'head' : point.y < e.y + 0.73 ? 'leg' : 'body';
-      e.lean = Math.sign(point.x - e.x) || e.side;
+      e.reaction = enemyZone(e, point);
+      e.lean = Math.sign((point.x - e.x) * Math.cos(e.yaw) + (point.z - e.z) * Math.sin(e.yaw)) || e.side;
+      // React to each hit. Only the first can interrupt until the recovery
+      // expires, so a stream of small impacts cannot stun a guard forever.
+      if (e.hp <= 0 || this.sim >= (e.recoverUntil || 0)) {
+        e.hurt = 0.22;
+        e.recoverUntil = this.sim + (e.kind === 'H' || e.kind === 'B' ? 1.3 : 0.92);
+        lowerWeapon(e);
+      } else e.hurt = Math.max(e.hurt, 0.085);
+      if (e.treating) {
+        e.treating = 0;
+        e.patient = null;
+        e.heal = 1.5;
+      }
       e.search = null;
       e.hot = true;
       this.stats.hits++;
@@ -1375,6 +1619,8 @@
       }
       if (['chair', 'table'].includes(b.kind) && !b.tip) {
         b.tip = 0.001;
+        if (this.map.serviceBell && b === this.map.tableFour)
+          this.emit('line', chapters[this.index].diner.table);
         this.pathsChanged();
         this.drop(b);
       }
@@ -1486,7 +1732,7 @@
           p.hurt = 0.33;
           p.attacker = Math.atan2(-q.vx, q.vz);
           this.emit('sound', 'wood2');
-        } else if (victim) this.damage(victim, q.damage * (q.y > victim.y + 1.53 ? 1.7 : 1), q);
+        } else if (victim) this.damage(victim, q.damage * (enemyZone(victim, q) === 'head' ? 1.7 : 1), q);
         else if (target && t < 1) this.impact(target, point);
         else this.burst(q, 'dust', 3);
         if (w.blast) this.explode(point, q.damage);
@@ -1679,6 +1925,134 @@
       this.fires = this.fires.filter((f) => f.life > 0);
     }
 
+    // MP_ENEMY_FIRE. Evaluate again after movement. A locked aim point is a
+    // world coordinate, so Martin can actually dodge the announced shot.
+    enemyAttack(e, dt, diner) {
+      const p = this.p,
+        m = this.map,
+        spec = tactics[e.kind],
+        d = dist(e, p),
+        shoulder = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z },
+        target = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
+      if (e.wait > spec.raise || e.hurt >= 0.12 || d >= 33 || e.treating) {
+        lowerWeapon(e);
+        facePoint(e, target, dt);
+        return;
+      }
+      const ray = delta(shoulder, target),
+        block = trace(m.blocks, shoulder, ray).target;
+      if (block) {
+        // An alerted guard may shoot through one nearby pane. Doors, the
+        // optional flank entrance and glass with a wall behind it stay intact.
+        if (
+          block.kind !== 'glass' ||
+          block.style ||
+          block === m.flankPane ||
+          d > 9 ||
+          dist(e, block) > 5 ||
+          trace(m.blocks, shoulder, ray, 0, block).target
+        )
+          return lowerWeapon(e);
+        target.object = block.id;
+      }
+      const bottle = m.decoy;
+      if (diner && !e.id && !e.warned && !bottle.gone && dist(p, bottle) < 3.7) {
+        const point = { x: bottle.x, y: bottle.y + 0.27, z: bottle.z };
+        if (trace(m.blocks, shoulder, delta(shoulder, point)).target === bottle)
+          Object.assign(target, point, { object: bottle.id });
+      }
+      if (!e.aiming) {
+        this.emit('sound', 'cock', panTo(p, e));
+      }
+      const wind = spec.raise - spec.hold;
+      e.aiming = Math.min(spec.raise, e.aiming + dt);
+      // Do not bank an already committed volley across protection or another
+      // guard's shot. Keep tracking until a fresh commitment can finish.
+      const delay = Math.max(e.wait, (this.progress.nextVolley || 0) - this.sim);
+      if (p.safe > 0 || delay > spec.hold) {
+        e.mark = null;
+        e.committed = false;
+        e.aiming = Math.min(wind, e.aiming);
+      }
+      const aligned = facePoint(e, e.mark || target, dt);
+      if (!aligned) e.aiming = Math.min(wind, e.aiming);
+      e.ready = Math.min(1, e.aiming / wind);
+      if (!e.committed && e.aiming > wind) {
+        e.committed = true;
+        e.mark = target;
+      }
+      if (!aligned || !e.committed || e.aiming < spec.raise || delay > 0 || p.safe > 0) return;
+      const from = enemyPose(e).muzzle,
+        aim = delta(from, e.mark),
+        obstruction = trace(m.blocks, from, aim).target;
+      if (
+        trace(m.blocks, shoulder, delta(shoulder, from), 0.015).target ||
+        (obstruction && obstruction.id !== e.mark.object) ||
+        aim.x * Math.sin(e.yaw) - aim.z * Math.cos(e.yaw) <= 0 ||
+        (e.mark.object !== undefined && m.blocks[e.mark.object]?.gone)
+      ) {
+        e.wait = 0.28;
+        return lowerWeapon(e);
+      }
+      const r = e.kind,
+        warning = bottle && e.mark.object === bottle.id,
+        spread = warning
+          ? 0
+          : (r === 'S' ? 0.02 : r === 'E' ? 0.05 : 0.105) * [1.35, 1, 0.85, 0.68][this.difficulty];
+      const length = Math.hypot(aim.x, aim.y, aim.z);
+      for (const key of ['x', 'y', 'z']) aim[key] += (this.random() - 0.5) * spread * length;
+      const speed = spec.speed / Math.hypot(aim.x, aim.y, aim.z);
+      this.shots.push({
+        ...from,
+        vx: aim.x * speed,
+        vy: aim.y * speed,
+        vz: aim.z * speed,
+        life: 2,
+        gun: spec.gun,
+        enemy: true,
+        damage: e.dmg * [0.42, 0.8, 1.14, 1.6][this.difficulty],
+      });
+      this.progress.nextVolley = this.sim + 0.24;
+      if (e.cover?.exposed) {
+        e.cover.exposed = false;
+        e.cover.until = this.sim + 1.4;
+        e.cover.rest = 0;
+      }
+      const lit =
+        m.event === 'beat' &&
+        p.z < -12.77 &&
+        p.z > -22.5 &&
+        Math.abs(p.x - (Math.floor(this.sim / 1.6) % 2 ? 2.5 : -2.5)) < 2.4;
+      e.wait =
+        (lit ? 0.76 : 1) * e.rate * (0.92 + this.random() * 0.22) * [1.25, 1, 0.86, 0.74][this.difficulty];
+      e.warned = true;
+      lowerWeapon(e);
+      e.kick = 0.13;
+      this.emit('bang', spec.gun, d);
+      this.burst(from, 'flash', 1);
+    }
+    // Investigate from inside the dining room. This crosses neither the
+    // door sensor nor Martin's original activation line. Damage still wins.
+    followBell(e, dt) {
+      const age = this.sim - this.progress.bellAt;
+      if (age < 0.2) return;
+      const goal = { x: -2.6, z: -16.5 };
+      if (dist(e, goal) < 0.55 || age > 4) {
+        e.flanked = true;
+        e.vx = e.vz = e.moving = 0;
+        return;
+      }
+      const next = this.route(goal).toward(e),
+        x = e.x,
+        z = e.z,
+        stride = e.stride;
+      e.yaw = Math.atan2(next.x - x, z - next.z);
+      move(this.map.blocks, e, Math.sin(e.yaw) * dt * e.speed, -Math.cos(e.yaw) * dt * e.speed, 0.36);
+      e.y = this.map.height(e.z);
+      trackFeet(e, x, z, dt);
+      if (Math.floor(stride / Math.PI) !== Math.floor(e.stride / Math.PI))
+        this.emit('sound', 'runnerStep', panTo(this.p, e));
+    }
     // MP_TACTICS. Exposure, retreat and support use simulated seconds.
     ai(dt) {
       const p = this.p,
@@ -1689,15 +2063,14 @@
         const d = dist(e, p),
           r = e.kind,
           low = e.hp < e.max * 0.32;
-        const from = { x: e.x, y: e.y + 1.29, z: e.z },
+        const from = { x: e.x, y: e.y + 1.365 * enemyScale(e), z: e.z },
           to = { x: p.x, y: p.y + hitbox(p).h * 0.59, z: p.z };
         const ray = delta(from, to),
           block = trace(m.blocks, from, ray).target;
         if (e.courier && !this.progress.chased) {
           const z = e.z;
           if (p.z < -9 && e.z > -29) move(m.blocks, e, 0, -dt * 3.95, 0.36);
-          e.moving = +(e.z !== z);
-          e.stride += Math.abs(e.z - z) * 2.4;
+          trackFeet(e, e.x, z, dt);
           e.yaw = 0;
           continue;
         }
@@ -1709,7 +2082,10 @@
           this.emit('sound', 'engine');
         }
         const diner = m.tableFour && this.index === 2 && !e.zone;
-        if (diner && !e.hot && p.z > -10.2 && !e.hurt) continue;
+        if (diner && !e.hot && p.z > -10.2 && !e.hurt) {
+          if (e.id === 1 && this.progress.bellAt !== undefined && !e.flanked) this.followBell(e, dt);
+          continue;
+        }
         if (!block && d < 29) e.hot = true;
         if (diner && p.z < -11.4) e.hot = true;
         if (m.roomDoor && !m.roomDoor.gone && dist(e, m.roomDoor) < 1.74 && (e.hot || e.search)) {
@@ -1721,19 +2097,20 @@
           const mark = e.search;
           if (this.sim > mark.until || dist(e, mark) < 1.65) {
             e.search = null;
-            e.moving = 0;
+            e.moving = e.vx = e.vz = 0;
           } else {
             const tag = mark.x + '/' + mark.z;
             if (!this.searchField || this.searchKey !== tag) {
               this.searchField = navigation(m, mark);
               this.searchKey = tag;
             }
-            const q = this.searchField.toward(e);
+            const q = this.searchField.toward(e),
+              oldX = e.x,
+              oldZ = e.z;
             e.yaw = Math.atan2(q.x - e.x, e.z - q.z);
             move(m.blocks, e, Math.sin(e.yaw) * dt * e.speed, -Math.cos(e.yaw) * dt * e.speed, 0.36);
             e.y = m.height(e.z);
-            e.stride += dt * e.speed * 2.4;
-            e.moving = 1;
+            trackFeet(e, oldX, oldZ, dt);
           }
         }
         if (!e.hot) continue;
@@ -1755,33 +2132,45 @@
           this.emit('hint', e.name);
         }
         if (block?.unlocked) e.cover = null;
-        if (block?.kind === 'glass' && d < 20 && e.wait <= 0) {
-          this.impact(block, block);
-          e.wait = 0.42;
-        }
         if (!e.announced) {
-          this.say(7 + e.zone);
+          if (m.serviceBell && e.zone) {
+            if (!this.linked) {
+              this.say(8);
+              this.emit('sound', 'yardLatch', panTo(p, m.doors[1]));
+            }
+          } else if (!diner || (!m.tableFour.tip && this.enemies[0].hp > 0)) this.say(7 + e.zone);
           for (const other of all) if (other.zone === e.zone) other.announced = true;
         }
-        e.yaw = Math.atan2(ray.x, -ray.z);
         e.hurt = Math.max(0, e.hurt - dt);
         e.kick = Math.max(0, e.kick - dt);
         e.wait -= dt;
         e.think -= dt;
         e.heal -= dt;
-        if (r === 'M' && e.heal < 0) {
+        if (r === 'M' && e.heal < 0 && !e.hurt && !e.committed) {
           const ally = all.find(
             (a) =>
               a !== e &&
+              (!e.treating || a.id === e.patient) &&
               a.hp < a.max &&
               dist(a, e) < 9 &&
               !trace(m.blocks, from, delta(from, { x: a.x, y: a.y + 1, z: a.z })).target,
           );
           if (ally) {
+            if (!e.treating) {
+              lowerWeapon(e);
+              e.patient = ally.id;
+              this.burst({ x: e.x, y: e.y + 1.25, z: e.z }, 'aid', 3);
+            }
+            e.treating += dt;
+            e.moving = e.vx = e.vz = 0;
+            facePoint(e, { x: ally.x, y: ally.y + 1, z: ally.z }, dt);
+            if (e.treating < 0.65) continue;
             ally.hp = Math.min(ally.max, ally.hp + 25);
             this.burst(ally, 'aid', 8);
             e.heal = 5;
           }
+          e.treating = 0;
+          e.patient = null;
         }
         // A reserved position must still be shielded from Martin's current angle.
         const protects = (v) => {
@@ -1792,15 +2181,42 @@
             trace(m.blocks, to, delta(to, { x: v.x, y: m.height(v.z) + 0.96, z: v.z })).target === cover
           );
         };
-        if (e.cover && !protects(e.cover)) e.cover = null;
-        if (e.think < 0) {
-          e.think = 0.85 + Math.random() * 1.15;
-          e.side *= -1;
+        if (e.cover && (!protects(e.cover) || this.sim > (e.cover.until || 0))) {
           e.cover = null;
-          if (!diner && (low || r === 'M' || r === 'S' || Math.random() < 0.28) && !block && d < 16) {
+          e.think = 0.45;
+        }
+        if (e.cover && !e.cover.exposed && dist(e, e.cover) < 0.42) {
+          if (!e.cover.rest) e.cover.rest = this.sim + (r === 'E' ? 0.28 : 0.52);
+          if (this.sim >= e.cover.rest) {
+            if (e.cover.edge) e.cover.exposed = true;
+            else e.cover = null;
+          }
+        }
+        if (e.think < 0) {
+          e.think = 0.85 + this.random() * 1.15;
+          e.side *= -1;
+          if (
+            !e.cover &&
+            !e.committed &&
+            !diner &&
+            !block &&
+            d < 16 &&
+            (low || r === 'M' || r === 'S' || r === 'E' || this.random() < 0.28)
+          ) {
             let best = 9;
             for (const b of m.blocks) {
-              if (b.gone || b.h < 1 || b.h > 4 || b.parent !== undefined) continue;
+              if (
+                b.gone ||
+                b.h < 1 ||
+                b.h > 4 ||
+                b.parent !== undefined ||
+                b.motor ||
+                b.overhead ||
+                b.fixture ||
+                b.style ||
+                b.kind === 'glass'
+              )
+                continue;
               const v = {
                 id: b.id,
                 x: b.x + Math.sign(b.x - p.x) * Math.min(0.32, b.w * 0.25),
@@ -1816,6 +2232,8 @@
                 const field = this.route(v);
                 if (field.next[field.cell(e.x, e.z)] < 0) continue;
                 best = dist(v, e);
+                v.until = this.sim + best / e.speed + 2.8;
+                v.edge = firingEdge(m, b, v, to, e);
                 e.cover = v;
               }
             }
@@ -1850,11 +2268,13 @@
             this.nav = navigation(m, p);
             this.navKey = key;
           }
-          const goal = e.cover
-            ? dist(e, e.cover) < 1.1
-              ? e.cover
-              : this.route(e.cover).toward(e)
-            : this.nav.toward(e);
+          const goal = !e.cover
+            ? this.nav.toward(e)
+            : e.cover.exposed
+              ? e.cover.edge
+              : dist(e, e.cover) < 1.1
+                ? e.cover
+                : this.route(e.cover).toward(e);
           mx = goal.x - e.x;
           mz = goal.z - e.z;
         } else {
@@ -1869,57 +2289,15 @@
             mz += e.z - o.z;
           }
         const norm = Math.max(1, Math.hypot(mx, mz)),
-          pace = e.speed * (e.hurt ? 0.23 : 1);
-        const old = { x: e.x, z: e.z };
+          brace = e.committed ? 0 : e.aiming && ['H', 'S', 'B'].includes(r) ? 0.24 : 1,
+          pace = e.speed * (e.hurt > 0.1 ? 0.23 : brace);
+        const oldX = e.x,
+          oldZ = e.z;
         if (move(m.blocks, e, (mx / norm) * dt * pace, (mz / norm) * dt * pace, 0.36)) e.cover = null;
         e.y = m.height(e.z);
-        e.stride += dist(old, e) * 2.4;
-        e.moving = clamp(dist(old, e) / (dt * 1.4), 0, 1);
-        const ready = !block && d < 33 && e.hurt < 0.12 && e.wait <= 0.41;
-        if (ready && !e.aiming) this.emit('sound', 'cock');
-        e.aiming = ready ? (e.aiming || 0) + dt : 0;
-        if (e.aiming >= 0.31 && p.safe <= 0 && e.wait <= 0 && this.sim >= (this.progress.nextVolley || 0)) {
-          this.progress.nextVolley = this.sim + 0.24;
-          e.aiming = 0;
-          const bottle = m.decoy;
-          // The exposed bottle catches the opening warning shot only if it
-          // is still there, next to the player and actually visible.
-          const warning = diner && !e.id && !e.warned && !bottle.gone && dist(p, bottle) < 3.7;
-          e.warned = true;
-          if (warning) {
-            const aimAt = delta(from, { ...bottle, y: bottle.y + 0.27 });
-            if (trace(m.blocks, from, aimAt).target === bottle) Object.assign(ray, aimAt);
-          }
-          const precision = warning
-            ? 0
-            : (r === 'S' ? 0.02 : r === 'E' ? 0.05 : 0.105) * [1.35, 1, 0.85, 0.68][this.difficulty];
-          const speed = r === 'S' ? 54 : 28,
-            aim = (v) =>
-              speed * (v / Math.max(1, Math.hypot(ray.x, ray.y, ray.z)) + (Math.random() - 0.5) * precision);
-          this.shots.push({
-            ...from,
-            vx: aim(ray.x),
-            vy: aim(ray.y),
-            vz: aim(ray.z),
-            life: 2,
-            gun: 0,
-            enemy: true,
-            damage: e.dmg * [0.42, 0.8, 1.14, 1.6][this.difficulty],
-          });
-          const lit =
-            m.event === 'beat' &&
-            p.z < -12.77 &&
-            p.z > -22.5 &&
-            Math.abs(p.x - (Math.floor(this.sim / 1.6) % 2 ? 2.5 : -2.5)) < 2.4;
-          e.wait =
-            (lit ? 0.76 : 1) *
-            e.rate *
-            (0.92 + Math.random() * 0.22) *
-            [1.25, 1, 0.86, 0.74][this.difficulty];
-          e.kick = 0.13;
-          this.emit('bang', 0, d);
-          this.burst(from, 'flash', 1);
-        }
+        trackFeet(e, oldX, oldZ, dt);
+        if (e.cover && !e.cover.exposed && dist(e, e.cover) < 0.48) lowerWeapon(e);
+        else this.enemyAttack(e, dt, diner);
       }
     }
     // MP_CLOCKS. Fixed wall-clock ticks preserve short clicks, shot cadence,
@@ -2021,10 +2399,14 @@
     trace,
     vector,
     guns,
+    panTo,
     roles,
+    tactics,
+    enemyPose,
     dist,
     hitbox,
     diveBlend,
+    airPhase,
     motion,
     rollBlend,
     support,

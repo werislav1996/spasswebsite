@@ -427,9 +427,10 @@
     }
     for(const q of zones)deck(q);
     deck(map.wing);
-    L.worldArt({root,map,rand,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,glow,moving,bridgeAngle});
+    L.worldArt({root,map,rand,options,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,glow,moving,bridgeAngle});
     L.details({map,rand,box,oval,cyl,tube,ring,group,sign,shadow,pool,glow,root,own,moving,options,panel,practical});
     const vehicle=map.rescue&&L.rescueVehicle?.({map,options,root,own,glowTex,moving,box,oval,rock,cyl,ring,tube,group,sign,glow});
+    const events=L.worldScenes?.({map,options,root,own,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,moving,atlas,glowTex});
     surfaces.tracks(atlas,map);
     for(const b of batches.values()){
       const m=own(new T.InstancedMesh(shapes[b.shape],b.emit?hot:b.shape==='box'&&rooms.size?worn:base,b.data.length));
@@ -588,6 +589,7 @@
       sun.intensity=inside?.24:dawn?1.04:snow?1.04:city?.46:.61;
       vehicle?.update(s);
       for(const [node,anim] of dynamic)anim(node,s,t,dt);
+      events?.update(s,camera);
       for(const m of clips){const b=m.boundingSphere;m.visible=p.distanceToSquared(b.center)<(b.radius+68)**2;}
       for(const {sprite,mode,power} of halos){
         const pos=sprite.parent===root?sprite.position:sprite.getWorldPosition(v);
@@ -657,11 +659,12 @@
       if(!particles.visible)return;
       particles.position.copy(p);
       const len=(low?Math.floor(count*.32):count)*stride,step=steady?dt*.48:dt;
+      const gust=steady?0:.38+.35*Math.sin(.5*t+level)+(s.scene?.phase==='active'?Math.sin(Math.PI*(s.scene.progress||0))*.89:0);
       geo.setDrawRange(0,len/3);
       for(let i=0;i<len;i+=stride){
-        weather[i]+=step*(snow?1.7+Math.sin(i+t):1.6);if(weather[i]>16)weather[i]-=32;
+        weather[i]+=step*(1+gust)*(snow?1.7+Math.sin(i+t):1.6);if(weather[i]>16)weather[i]-=32;
         weather[i+1]-=step*(snow?1.8+Math.sin(i)*.7:18);if(weather[i+1]<-3)weather[i+1]+=13;
-        if(!snow){weather[i+3]=weather[i]-.034;weather[i+4]=weather[i+1]+.34;weather[i+5]=weather[i+2];}
+        if(!snow){weather[i+3]=weather[i]-.034*(1+gust);weather[i+4]=weather[i+1]+.34;weather[i+5]=weather[i+2];}
       }
       geo.attributes.position.needsUpdate=true;
     }

@@ -42,13 +42,13 @@ export const patterns=Object.fromEntries([
 // Ein neues Eröffnungsmuster nach der Halbzeit. Das bisherige Gegenmittel
 // reicht beim erneuten Angriff nicht mehr, die Warnung benennt das neue.
 const encore=[
-  {...patterns.stamp,cue:'Billettsalve · seitlich rollen',tech:'shot',reach:9,count:3,spread:.21},
-  {...patterns.crane,cue:'Kranhaken · zurückrollen',tech:'pull',reach:7.8},
-  {...patterns.lane,cue:'Brückensprung · zur Seite',tech:'leap',reach:6.25},
-  {...patterns.queue,cue:'Kassenband · Abstand',tech:'pull',reach:7.75},
-  {...patterns.spring,cue:'Trampolinwelle · springen',tech:'ring',reach:5.45},
-  {...patterns.baton,cue:'Räumkommando · zur Seite',tech:'charge',reach:7.1},
-  {...patterns.opener,cue:'Drehmesser · springen',tech:'ring',reach:5}
+  {...patterns.stamp,id:'ticketBurst',cue:'Billettsalve · seitlich rollen',tech:'shot',reach:9,count:3,spread:.21},
+  {...patterns.crane,id:'craneHook',cue:'Kranhaken · zurückrollen',tech:'pull',reach:7.8},
+  {...patterns.lane,id:'bridgeLeap',cue:'Brückensprung · zur Seite',tech:'leap',reach:6.25},
+  {...patterns.queue,id:'tillPull',cue:'Kassenband · Abstand',tech:'pull',reach:7.75},
+  {...patterns.spring,id:'jumpWave',cue:'Trampolinwelle · springen',tech:'ring',reach:5.45},
+  {...patterns.baton,id:'clearance',cue:'Räumkommando · zur Seite',tech:'charge',reach:7.1},
+  {...patterns.opener,id:'spinBlade',cue:'Drehmesser · springen',tech:'ring',reach:5}
 ];
 export function bossPattern(g,e) {
   if(g.level<7&&e.phase===2){

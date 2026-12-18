@@ -236,8 +236,8 @@ export function bubbles(s){
         const p=b.model.position;
         s.focus=p;
         s.move({...s.approach(p,.43),gait:'run'},'catch',.7,()=>{
-          s.after(.23,()=>{
-            if(dist(s.cat,p)<.65 && p.y<=.79 && s.touched(p,.157)) pop(b,true);
+          s.reach(()=>bubbles.includes(b)&&dist(s.cat,p)<.65&&p.y<=.79&&s.touched(p,.157),hit=>{
+            if(hit)pop(b,true);
             target=null; s.focus=null; wait=.42;
           });
         });

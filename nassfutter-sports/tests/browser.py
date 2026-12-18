@@ -39,15 +39,19 @@ cdp=page.context.new_cdp_session(page)
 # decoupled for long sequences. No score, turn, position or result is injected.
 hook = """
 window.qa={
+ get game(){return game}, get cameraHeight(){return w.cam.position.y},
  get audio(){return audio}, get state(){return screen}, get pairs(){return pairs},get sport(){return sport?.key},
  get players(){return active.length},get memory(){return {...w.renderer.info.memory}},
  get points(){return cup?.points},get stats(){return stats},
  freeze(){window.requestAnimationFrame=()=>0;clock=.32},
- step(seconds,render=true){
-   for(let i=0;i<Math.ceil(seconds*120)&&screen==='play';i++){
+ ticks(n){
+   for(let i=0;i<n&&screen==='play';i++){
       game.step(1/120)
       if(callTime>0&&(callTime-=1/120)<=0)$('call').textContent=''
    }
+ },
+ step(seconds,render=true){
+   this.ticks(Math.ceil(seconds*120))
    if(screen==='play')game.draw?.(seconds)
    if(render){display?.(clock);w.draw(.8,clock)}
  },
@@ -117,11 +121,20 @@ def contacts():
     click("home")
     select()
     start(1)
-    run("qa.stroke(0);qa.step(1.08)")
+    run("qa.stroke(0);qa.step(1.32)")
     shot("aufschlag")
-    run("qa.stroke(1);qa.step(.14)")
-    assert "Links am Ball" in page.locator("#hint").inner_text(),page.locator("#hint").inner_text()
-    shot("return")
+    for i in range(7):
+        receiver = 1 - i % 2
+        # Der Ball muss die Seite wechseln und den nächsten Spieler erreichen.
+        run('''()=>{for(let k=0;k<90&&!document.querySelector("#hint").textContent.includes("jetzt wischen");k++)qa.step(.025,false)}''')
+        assert ("Diana" if receiver else "Martin") in page.locator("#hint").inner_text()
+        if i == 6:
+            break
+        run(f"qa.stroke({receiver});qa.step(.31)")
+        if i == 0:
+            shot("return")
+    assert "0 : 0" in page.locator("#score").inner_text()
+    assert not page.locator("#call").text_content()
     click("pause","switch")
     start(3)
     run("qa.stroke(0);qa.step(1);qa.stroke(1,0,.54);qa.step(1.02)")
@@ -166,7 +179,7 @@ def contacts():
     select(1,"training")
     click("sport2","opt1","begin","start");wait("play")
     run("qa.stroke(0,0,.17,.09);qa.step(2.45)")
-    assert page.locator("#call").text_content()=="Hole-in-One",page.locator("#hud").text_content()
+    assert page.locator("#call").text_content()=="Eingelocht!",page.locator("#hud").text_content()
     click("pause","home")
     size(667,375);click("settings");shot("optionen");click("keys");shot("tastatur");click("settings","back")
     click("stats");shot("statistik")

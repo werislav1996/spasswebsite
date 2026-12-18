@@ -28,6 +28,7 @@ if(clips.length!==3||clips.some(bank=>calls.some(key=>{
   return !words||!bytes||Buffer.from(bytes,'base64').length<1800;
 })))throw Error('Unvollständige Sprachbank');
 if(/<script\s+src=|<link rel="stylesheet"/.test(html)||!html.includes('L4.clips=')||
+    !html.includes('L.worldScenes=')||!html.includes('L.sceneAudio=')||!html.includes('L4.habitPose=')||
     !html.includes('L.infected=')||!html.includes('L4.fieldGuide')||
     !html.includes('L4.teamVoices=')||!html.includes('L.rescuePose=')||!html.includes('L4.score='))
   throw Error('Die Offline-Datei enthält nicht alle Spielmodule.');

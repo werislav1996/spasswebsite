@@ -34,7 +34,11 @@ def saves(browser):
         page.click('#start')
         page.wait_for_function(KEY+'.save?.level===9')
         old=page.evaluate(KEY)
-        assert 'runSeed' not in old['save']
+        # Auch die unmittelbar vor den Kapitelszenen gebaute Einzeldatei
+        # speichert den Einsatzschlüssel bereits. Beides prüfen.
+        if 'runSeed' in old['save']:
+            assert old['save']['variantVersion']==1
+            assert 0<=old['save']['runSeed']<=0xffffffff
     else:
         old=dict(options={'effects':17},save=dict(level=9,difficulty=2,hero=3,
             mode='campaign',carry=[dict(hp=88,primary='pump',kit=True,pills=False)]*4))
@@ -42,6 +46,14 @@ def saves(browser):
     layout=None
     for name in ['index.html','Left-4-Ted-offline.html']:
         page.goto((GAME/name).as_uri())
+        if 'runSeed' in old['save']:
+            legacy={**old,'save':{k:v for k,v in old['save'].items() if k not in ('runSeed','variantVersion')}}
+            page.evaluate("d=>localStorage['left-4-ted.v1']=JSON.stringify(d)",legacy)
+            page.reload()
+            converted=page.evaluate(KEY)
+            assert 0<=converted['save']['runSeed']<=0xffffffff
+            assert converted['save']['variantVersion']==1
+            assert all(converted['save'][k]==v for k,v in legacy['save'].items())
         page.evaluate("d=>localStorage['left-4-ted.v1']=JSON.stringify(d)",old)
         page.reload()
         migrated=page.evaluate(KEY)
@@ -198,7 +210,10 @@ def coop(browser,service,url,level):
         if OUT:
             host.screenshot(path=OUT/f'Koop-{level}.jpg',quality=92)
         for page in pages:
-            page.wait_for_function("snap.incident.phase==='done' && document.querySelector('#siteEvent').hidden")
+            # Der Dienst zählt Simulationsschritte. Bei parallelen Bildtests
+            # kann dafür mehr reale Zeit vergehen als auf der Spieluhr.
+            page.wait_for_function("snap.incident.phase==='done' && document.querySelector('#siteEvent').hidden",timeout=60000)
+            assert page.evaluate("snap.time")>=deadline-.1
             assert page.evaluate("snap.wave")==(1 if level==5 else 0)
             assert page.evaluate("found.length===1 && !snap.items.some(a=>a.bonus && a.kind==='mini')")
         print(level,'Website und Einzeldatei im Koop, Beute, Übernahme, Rückkehr vor und während des Ereignisses bestanden.',flush=True)

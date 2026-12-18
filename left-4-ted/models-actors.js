@@ -26,7 +26,10 @@
     [0x314966,0x273140,0x9abed9,'police',0],[0x49545b,0x373f49,0xd78439,'garage',1],
     [0x393742,0x302d34,0x902326,'business',0],[0x804847,0x2e444e,0xcb9e6a,'scarf',2],
     [0xc9b694,0x615a54,0x436265,'hiker',1],[0x447aa9,0x23283c,0xe4d8b9,'track',0],
-    [0x867484,0x43383f,0xd9c4a0,'rain',3],[0x667744,0x393b2a,0xb74429,'hunter',1]
+    [0x867484,0x43383f,0xd9c4a0,'rain',3],[0x667744,0x393b2a,0xb74429,'hunter',1],
+    [0x2d465d,0x242f42,0xd05937,'rail',0],[0xb0372b,0x2c3543,0xe59826,'medic',1],
+    [0xceb486,0x3b3d44,0x387465,'shop',2],[0x99b9bc,0xb0c8c2,0x43738b,'patient',0],
+    [0xa24432,0x3e483d,0xc37f2b,'logger',1],[0x293f78,0x333853,0xdf7743,'ski',1]
   ]
   const mutations={
     springer:[0x873932,0x4c3531,0xdc8053,'leaper',0],
@@ -186,7 +189,7 @@
 
   function buildBody(hero,id,type) {
     const mutant=mutations[type], v=id%16
-    const [coat,pants,accent,role,style]=hero?suits[id]:mutant||outfits[v]
+    const [coat,pants,accent,role,style]=hero?suits[id]:mutant||outfits[id]
     const cat=role==='exo',giant=role==='giant',wet=role==='blister',hook=role==='angler'
     const crouched=role==='leaper',mourning=role==='mourner'
     const ram=role==='rescue',acid=role==='sprayer',guard=role==='marshal'
@@ -258,6 +261,45 @@
       b.loft(coat,[[-.301,.242,.163,-.016],[-.07,.201,.129],[.144,.177,.141]],12)
       if(role==='cook')b.box(0x998675,0,.115,.158,.278,.617,.019)
       if(role==='scarf')b.torus(accent,0,.527,0,.116,.044,PI/2)
+    }
+    // Die kleinen Kennzeichen teilen das vorhandene Skelett und Material.
+    if(role==='rail'){
+      b.box(ink,0,.34,.16,.043,.298,.016,0,0,.07)
+      for(const s of sides)b.box(accent,s*.111,.476,.116,.062,.035,.079,0,0,s*.25)
+      b.bevel(dust,-.098,.307,.164,.079,.092,.018)
+      b.box(accent,-.098,.327,.176,.081,.018,.007)
+      for(let i=0;i<3;i++)b.box(brass,0,.104+.061*i,.162,.013,.013,.01)
+    }else if(role==='medic'){
+      for(const y of [.1,.418])b.loft(tape,[[y,.211,.165],[y+.029,.213,.164]])
+      b.loft(accent,[[.156,.193,.163],[.251,.202,.161]])
+      for(const s of sides)b.box(tape,s*.131,.363,.141,.036,.268,.021,0,0,-s*.14)
+      b.bevel(ink,-.08,.315,.166,.08,.122,.048)
+      b.cyl(coal,-.098,.4,.161,.006,.082,.006)
+    }else if(role==='shop'){
+      b.loft(accent,[[-.204,.205,.157],[-.021,.19,.144],[.18,.183,.162]])
+      b.box(accent,0,.254,.16,.251,.34,.018)
+      for(const s of sides)b.box(accent,.097*s,.455,.132,.033,.165,.032,.35)
+      b.box(dust,.067,.355,.172,.078,.036,.008,0,0,-.1)
+      b.box(0x214742,0,.111,.177,.181,.08,.01)
+    }else if(role==='patient'){
+      b.loft(coat,[[-.232,.213,.152],[-.057,.192,.137],[.157,.184,.151]])
+      for(let i=-1;i<=1;i++)for(let j=0;j<6;j++)
+        b.box(accent,.092*i,.033+j*.074,.156-.017*Math.abs(i),.015,.016,.009,0,0,.76)
+      b.torus(accent,0,.511,0,.105,.019,PI/2)
+    }else if(role==='logger'){
+      for(let i=0;i<6;i++){
+        const y=.042+i*.076
+        b.loft(i%2?0x432625:0x74342c,[[y,.183+i*.006,.151],[y+.027,.184+i*.006,.151]])
+      }
+      for(const s of sides){
+        b.box(0x301f21,.048*s,.261,.151,.023,.43,.019)
+        b.box(0x333331,.12*s,.262,.141,.052,.5,.02,0,0,-s*.132)
+        b.bevel(brass,.11*s,.191,.157,.051,.036,.014)
+      }
+    }else if(role==='ski'){
+      b.loft(accent,[[.278,.197,.168],[.368,.216,.169],[.474,.212,.15]])
+      b.box(ink,0,.294,.179,.018,.417,.015)
+      b.torus(coat,0,.513,-.03,.137,.052,PI/2)
     }
     if(guard){
       b.loft(0xe36322,[[.074,.185,.156],[.249,.194,.162],[.463,.237,.165],[.543,.209,.109]],12)
@@ -458,12 +500,20 @@
         for(const s of sides)b.orb(hair,s*.092,-.049,mourning?.065:.011,.037,mourning?.231:.148,.074,mourning?-.32:0,0,s*.053)
       }
       if(style===3)b.orb(hair,0,.039,-.117,.066,.081,.078)
-      if(['guard','police','tourist','hunter','garage','road','cook'].includes(role)) {
+      if(['guard','police','tourist','hunter','garage','road','cook','rail'].includes(role)) {
         const hat=role==='cook'?dust:role==='road'?accent:coat
         b.cyl(hat,0,role==='cook'?.153:.112,0,.113,role==='cook'?.167:.079,.122)
         b.orb(hat,0,.081,.094,.121,.017,.087,.08)
         if(role==='road')b.orb(hat,0,.129,0,.117,.07,.13)
-        if(role==='police')b.box(brass,0,.113,.12,.046,.049,.008)
+        if(role==='police'||role==='rail')b.box(brass,0,.113,.12,.046,.049,.008)
+      }
+      if(role==='logger'||role==='ski'){
+        b.orb(role==='logger'?accent:coat,0,.105,-.012,.123,.086,.132)
+        b.cyl(ink,0,.091,0,.123,.047,.126)
+        if(role==='ski'){
+          b.bevel(coal,0,.065,.112,.227,.087,.051)
+          for(const s of sides)b.orb(s>0?0x537386:0x80a7b2,.052*s,.068,.143,.055,.033,.021)
+        }
       }
       if(guard){
         b.loft(0xe89932,[[.073,.144,.147,.009],[.098,.135,.135],[.157,.117,.121],[.203,.071,.075]],12)
@@ -607,6 +657,7 @@
       joint('calf'+t,'thigh'+t,0,-.385,0)
       b.loft(pants,[[-.362,.062*leg,.069*leg],[-.301,.072*leg,.073*leg],[-.148,.081*leg,.087*leg,-.018],[-.043,.078*leg,.079*leg],[.034,.074*leg,.076*leg]],9)
       if(guard||ram||acid){
+        if(role==='medic')b.cyl(tape,0,-.216,0,.084,.047,.082)
         if(guard)for(let j=0;j<2;j++)b.cyl(j?tape:coat,0,-.218-j*.062,0,.084,.038,.082)
         b.orb(coal,0,-.034,.071,.076*leg,.093,.047)
         b.box(ram?accent:steel,0,-.038,.113,.088,.035,.014)
@@ -734,9 +785,10 @@
     const guard=!hero&&a.kind==='common'&&a.gear==='shield'
     const type=hero?'hero':guard?'shield':a.kind
     const ram=type==='rammer',acid=type==='acid'
-    const key=type+((type==='common'||hero)?variant:'')
+    const look=type==='common'&&outfits[a.occupation]?a.occupation:variant
+    const key=type+((type==='common'||hero)?look:'')
     const data=bank.get('body:'+key,()=>{
-      const d=buildBody(hero,variant,type)
+      const d=buildBody(hero,look,type)
       bank.own(d.geometry)
       return d
     })
@@ -1185,6 +1237,42 @@
       }
       if(panel)carryShield(a,time,ctx,load)
     }
+    function streetPose(a,time){
+      const pose=L.habitPose(a,time)
+      if(!pose)return
+      const {t,bend,drop,weight:w}=pose
+      const sit=a.habit==='sit',knock=a.habit==='knock',lean=a.habit==='lean'
+      const swing=Math.sin(t*3.17),small=Math.sin(t*1.78+a.id)
+      const hit=Math.exp(-Math.pow(((t+.705)%2.25-1.125)/.102,2))
+      const blend=(x,y)=>x+(y-x)*w
+      const hips=bones.hips,chest=bones.chest,head=bones.head
+      hips.position.y=.87-drop
+      hips.rotation.x*=1-w
+      chest.rotation.x=blend(chest.rotation.x,0)+bend
+      chest.rotation.y=blend(chest.rotation.y,.037*small+(knock?.1*(1-hit):0))
+      chest.rotation.z=blend(chest.rotation.z,sit?.13:lean?-.079:.03*small)
+      head.rotation.x=blend(head.rotation.x,(sit?.29:lean?.21:knock?-.14:-.27)+.09*small)
+      head.rotation.y=blend(head.rotation.y,.19*swing+(lean?.66:0))
+      for(const s of sides){
+        const thigh=bones['thigh'+s],calf=bones['calf'+s],foot=bones['foot'+s]
+        // Aus der Hüfthöhe den Unterschenkelwinkel ableiten. Beide Fersen
+        // bleiben beim Aufstehen auf der Bodenhöhe der Figur.
+        const reach=sit?(s>0?.43:.686)*w:0,down=hips.position.y-.121
+        const span=Math.min(.748,Math.hypot(down,reach))
+        const axis=-Math.atan2(reach,down)
+        const angle=axis-Math.acos(clamp((span*span+.385**2-.363**2)/(.77*span),-1,1))
+        const shin=axis+Math.acos(clamp((span*span+.363**2-.385**2)/(.726*span),-1,1))
+        thigh.rotation.set(angle,-s*.14*w,s*(.052+(sit?.14:.046)*w))
+        calf.rotation.set(shin-angle,0,0)
+        foot.rotation.set(-shin*(sit?.71:.92),-s*.11,0)
+        if(knock && s>0)target.set(.172,.55+.066*hit,.194+.158*hit)
+        else if(lean || knock)target.set(.235*s,s>0?.41:.275,.414-.345*bend)
+        else if(sit)target.set(.272*s,s>0?.18:-.021,s>0?.435:.187)
+        else target.set(.2*s,.124+.079*s*swing,.46+.061*s*small)
+        target.y=blend(-.094,target.y);target.z=blend(.138,target.z)
+        grasp(s,target)
+      }
+    }
     function commonMotion(a,time,ctx,wind,blade,climb,gait){
       const hip=bones.hips,chest=bones.chest,head=bones.head
       const alert=ctx?.alerts?.get(a.id)
@@ -1345,6 +1433,7 @@
         }
       }
       if(!hero)commonMotion(a,time,ctx,wind,blade,climb,gait)
+      if(!hero && a.habit && !a.dead)streetPose(a,time)
       if(hero){
         const cue=captive?'trapped':assisted?'aid':a.down?'down':event?.kind||'friend'
         ghost.visible=!!covered&&!a.dead

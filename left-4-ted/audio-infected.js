@@ -523,7 +523,9 @@
     function breathe(h,e,cue,delay=0,group=false){
       if(now<h.until||now-h.soundAt<.55)return;
       const ordinary=h.kind==='common';
-      if(tell(h,e,cue,group?1.65:ordinary?2.8:4,{tag:group?'group':cue,
+      // Der Spezialruf senkt Maschinen und Umgebungsgeräusche wie ein
+      // Angriffsansatz ab, die gewöhnliche Gruppenstimme bleibt darunter.
+      if(tell(h,e,cue,group?1.65:ordinary?2.8:cue==='breath'?4:6,{tag:group?'group':cue,
           level:group?.63:ordinary?.9:1,delay}))h.soundAt=now;
       h.next=now+(h.kind==='trauernde'?4.05-clamp(e.rage||0)*2.69:
         ordinary?3.38:3.9)+seedOf(h.id+11*h.seq[cue])*(h.kind==='trauernde'?.68:2.47);
@@ -632,7 +634,7 @@
           changes.get(ev.who)[ev.kind]=ev;
           continue;
         }
-        if(!['warn','strike','grab','blood','burst','throw'].includes(ev.kind)||
+        if(!['warn','strike','grab','blood','burst','throw','habit'].includes(ev.kind)||
           ev.kind==='throw'&&ev.weapon!=='rock')continue;
         const id=ev.kind==='blood'?ev.target:ev.who;
         const e=byId.get(id);
@@ -729,11 +731,15 @@
           tell(h,e,'hurt',3);h.hurtAt=now;
         }
         const quiet=!wound&&!leap&&!bound&&!rushing&&!(e.attack>0)&&e.action!=='stun';
-        if(solo&&quiet&&close){
+        const habit=c.habit&&!special&&quiet&&d<19&&!c.alert&&!c.call&&!c.blood&&
+          bus.habit?.(e,c.habit,now);
+        if(habit){
+          h.soundAt=now;h.next=Math.max(h.next,now+.84);
+        }else if(solo&&quiet&&close){
           if(c.alert||c.call)breathe(h,e,c.alert?'alert':'call');
-          else if(!moving&&now>=h.next&&(e.kind!=='trauernde'||e.rage<1))breathe(h,e,'call');
+          else if(!moving&&!e.habit&&now>=h.next&&(e.kind!=='trauernde'||e.rage<1))breathe(h,e,'call');
         }
-        if(moving&&d<23){
+        if(moving&&!habit&&d<23){
           const heavy=e.kind==='koloss',rammer=e.kind==='rammer';
           const length=heavy?2.29:rammer?(rushing?1.81:1.37):Math.min(1.45,.72+.097*e.speed);
           if(!h.stride)h.stride=(.09+seedOf(e.id))*length;

@@ -11,6 +11,9 @@ export function restMotion(){
     angle=target+(error+a*dt)*decay;
     velocity=(velocity-rate*a*dt)*decay;
     const rotation=poseAngle??(angle+roll);
+    // Keep the paws folded until the rib cage has turned back over. A new
+    // action may already be blending out the original sleeping posture.
+    if(poseAngle==null)lie=Math.max(lie,clamp((1-cos(rotation))*1.7));
     const back=clamp((-cos(rotation)-.12)/.78)*lie;
     const side=clamp(Math.abs(sin(rotation))*1.13)*(1-back)*lie;
     // A long, asymmetrical stretch and a much shorter paw twitch.
@@ -31,17 +34,17 @@ export function restingLeg(l,top,foot,p){
   const active=side+back;
   const flex=.52*sin(t*1.43+s*1.43+(front?.7:0))+.31*breath+.38*twitch;
   if(active>.00001){
-    const upper=s*sin(p.angle)>0;
+    const upper=clamp(.5+1.8*s*sin(p.angle));
     // Offset the upper hip in the same direction as its vertebra.
     const pivot=front?-.55:.66;
-    top.y+=s*(front?.073:.093)*sin(pivot*p.twist);
+    top.y+=s*(front?.073:.093)*sin(pivot*p.twist)*clamp(active*4);
     top.x+=s*(front?.019:.038)*active;
     const long=front?s>0?.18+.28*reach:.67+.32*reach:s>0?.77+.21*reach:.13+.23*reach;
     const cycle=sin(t*10.2+s*PI/2);
     const dx=s*(front?.014+.028*long:.063+.017*long);
     const dy=front?-.176-.062*long-.013*flex:-.201-.071*long-.014*flex;
     const dz=front?.023+.154*long+.017*flex:.118-.265*long+.017*flex;
-    const under=upper?1:.61;
+    const under=mix(.61,1,upper);
     const sideX=front?.011:.025;
     const sideY=front?-.153-.094*long:-.151-.062*long;
     const sideZ=front?.054+.132*long:.149-.237*long;

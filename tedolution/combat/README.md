@@ -19,6 +19,10 @@ Die Simulation liefert Ereignisse für Ton, HUD und Darstellung. `warn` zeigt ei
 
 ## Waffen
 
+[Die Kontaktberechnung](impact.js) reicht Ort, Richtung, Oberfläche, Seitentreffer und Stärke an die Effekte weiter. Ein Schuss auf ein Hindernis endet an der getroffenen Fläche. Die eigene Waffe kann hinter Deckung blockiert sein, obwohl die Kamera ein Ziel sieht. Ein fliegendes Geschoss löst am Start keinen Gebäudeschaden aus. Beim Nahkampf trennen sich Ausholen, der Schlagzeitpunkt und der erste Körperkontakt. Eine Druckwelle wirkt unabhängig vom direkten Treffer.
+
+Die Schussfolge übernimmt den Rest des vorherigen Intervalls. Über fünf Sekunden ergeben sich bei 30, 50, 60 und 144 Hz je 25 Schüsse mit Judicator, 45 mit Dominion und 75 mit Bastion einschliesslich Motoranlauf. Die [Tests](../tests/impact.test.mjs) kontrollieren auch Loslassen, Hindernisse, Schwächen, Trefferwinkel und Kampffolgen.
+
 Die Waffenwerte sind Grundwerte vor Trefferzone, Panzerung, Aufladung, Reichweite, Schwierigkeitsgrad und Hordenbonus. Die effektive Kadenz hängt auch vom Zeitschritt ab.
 
 | Nr. | Waffe | Schaden | Magazin | Einsatz |
@@ -101,22 +105,22 @@ Der [Kapitellauf](../tools/playthrough.mjs) führt die Gefechte direkt in den er
 
 | Kapitel | Veteran, 19 reguläre Gegner | Veteran, 10 reguläre Gegner | Rekrut, 19 reguläre Gegner |
 | --- | ---: | ---: | ---: |
-| Landung | 49,03 s | 49,03 s | 47,03 s |
-| Kathedralenplatz | 108,23 s | 108,23 s | 102,43 s |
-| Avenue | 112,83 s | 109,03 s | 101,63 s |
-| Brücke | 117,03 s | 120,43 s | 105,63 s |
-| Maschinendom | 145,03 s | 145,03 s | 135,43 s |
-| Bastion | 176,03 s | 201,63 s | 159,23 s |
-| Kreuzzug | 150,23 s | 150,23 s | 127,63 s |
-| **Summe vor Rundung** | **858,43 s** | **883,63 s** | **779,03 s** |
+| Landung | 48,63 s | 48,63 s | 47,03 s |
+| Kathedralenplatz | 107,43 s | 107,43 s | 106,63 s |
+| Avenue | 107,63 s | 106,03 s | 92,83 s |
+| Brücke | 116,83 s | 112,83 s | 108,63 s |
+| Maschinendom | 141,43 s | 141,43 s | 126,43 s |
+| Bastion | 173,23 s | 208,43 s | 154,63 s |
+| Kreuzzug | 146,23 s | 146,23 s | 124,63 s |
+| **Summe vor Rundung** | **841,43 s** | **871,03 s** | **760,83 s** |
 
-Auf Veteran mit regulärem Limit 19 dauerten die drei Bossziele inklusive Annäherung 29,53 s, 38,03 s und 59,37 s. In Welle 5 auf dem Kathedralenplatz erreichte der Bot nach 38,67 s die Verbesserungsauswahl. Beschworene Kreaturen können das reguläre Gegnerlimit zeitweise überschreiten.
+Auf Veteran mit regulärem Limit 19 dauerten die drei Bossziele inklusive Annäherung 31,17 s, 37,40 s und 55,17 s. In Welle 5 auf dem Kathedralenplatz erreichte der Bot nach 38,47 s die Verbesserungsauswahl. Beschworene Kreaturen können das reguläre Gegnerlimit zeitweise überschreiten.
 
 | Gegneruntergrenze | Mittelwert pro Schritt | 95. Perzentil | Spitze |
 | --- | ---: | ---: | ---: |
-| 10 | 0,097 ms | 0,262 ms | 0,973 ms |
-| 25 | 0,151 ms | 0,356 ms | 0,945 ms |
-| 50 | 0,275 ms | 0,503 ms | 1,368 ms |
-| 100 | 0,752 ms | 1,342 ms | 2,403 ms |
+| 10 | 1,062 ms | 2,252 ms | 120,470 ms |
+| 25 | 1,463 ms | 2,418 ms | 112,837 ms |
+| 50 | 1,950 ms | 3,602 ms | 112,742 ms |
+| 100 | 5,928 ms | 17,797 ms | 121,084 ms |
 
 Die Tabelle zeigt einen Durchlauf des [CPU-Lasttests](../tools/combat-load.mjs) mit den statischen Ausgangshindernissen der Bastion. Die Messung umfasst das Nachsetzen von Gegnern, lässt Grafik, Körperphysik, Zerstörung und Audio aus und hängt von der Systemlast ab. Die [Browserprüfung](../PLAN.md) misst die Bildrate eines laufenden Gefechts separat.

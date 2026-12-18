@@ -53,7 +53,19 @@ function arena(w) {
   stands(w, 0, -7.7, 19, 0, 6)
   panel(s, 0, 4.6, -8, 5.61, 1.11, 'NASSFUTTER', '#062c58')
 }
-export function create({ w, P, elimination, cup, training, option, score, flash, sound, say, done }) {
+export function create({
+  w,
+  P,
+  elimination,
+  cup,
+  training,
+  option,
+  score,
+  flash,
+  sound,
+  say,
+  done,
+}) {
   arena(w)
   const rigs = P.map((p) => athlete(w, p.id, 'boxing')),
     fighters = [fighter(), fighter()],
@@ -131,16 +143,19 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     }
     if (phase !== 'round') return
     if (type === 'down') {
-      held.set(s.id, { i, start: t })
+      held.set(s.id, { i, start: t, guarding: false, moved: false, key: s.key })
       return
     }
-    if (type !== 'up' || !held.has(s.id)) return
-    const heldTime = t - held.get(s.id).start
+    const hold = held.get(s.id)
+    if (!hold) return
+    if (Math.hypot(s.dx, s.dy) > 0.05) hold.moved = true
+    if (type !== 'up') return
     held.delete(s.id)
-    a.guard = false
+    a.guard = [...held.values()].some((o) => o.i === i && o.guarding)
+    if (hold.guarding) return
     const key = s.key?.button,
       d = i ? -1 : 1
-    if (key === 4 || (!s.key && s.dx * d < -0.082)) {
+    if (key === 4 || (!s.key && s.dx * d < -0.082 && Math.abs(s.dx) > Math.abs(s.dy))) {
       if (a.energy >= 9) {
         a.dodge = 0.42
         a.energy -= 9
@@ -148,16 +163,13 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
       }
       return
     }
-    if (key === 0 || (!s.key && heldTime > 0.23 && s.dist < 0.058)) {
-      react(3)
-      return
-    }
+    if (key === 0) return
     if (a.attack || a.stun > 0 || a.energy < 10) return
     const hand = s.key ? +(key !== 1) : +(s.u * 2 - i >= 0.5)
     const kind =
-      key === 3 || (!s.key && s.dy > 0.1)
+      key === 3 || (!s.key && s.dy > 0.1 && s.dy >= Math.abs(s.dx))
         ? 'upper'
-        : key === 1 || (!s.key && Math.abs(s.dx) > 0.07)
+        : key === 1 || (!s.key && s.dx * d > 0.07 && Math.abs(s.dx) > Math.abs(s.dy))
           ? 'hook'
           : 'jab'
     a.combo = t - a.last < 0.69 ? a.combo + 1 : 0
@@ -202,7 +214,8 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
       slip * 0.42,
     )
     r.root.rotation.y = (d * PI) / 2
-    const dropped = i === down && (phase === 'count' || (phase === 'end' && endLabel.endsWith('K. o.')))
+    const dropped =
+      i === down && (phase === 'count' || (phase === 'end' && endLabel.endsWith('K. o.')))
     const turn = dropped
       ? phase === 'end' && endLabel === 'K. o.'
         ? 1
@@ -355,7 +368,12 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
           flash('Rundenpause', 1.85)
         }
         fighters.forEach((a, i) => {
-          a.guard = [...held.values()].some((o) => o.i === i && t - o.start > 0.18) && a.energy > 2
+          a.guard = false
+          for (const hold of held.values()) {
+            if (hold.i !== i || (hold.key && hold.key.button !== 0)) continue
+            if (!hold.moved && t - hold.start >= 0.18) hold.guarding = true
+            if (hold.guarding && a.energy > 2) a.guard = true
+          }
           if (a.guard) react(3)
           a.dodge = Math.max(0, a.dodge - dt)
           a.stun = Math.max(0, a.stun - dt)

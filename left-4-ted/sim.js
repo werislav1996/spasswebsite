@@ -116,6 +116,19 @@
 
   // Dieselbe Kopfhöhe und Vorneigung für Darstellung und Schussprüfung.
   // Vor dem ersten Netzbild mit Zeitangaben gelten die bisherigen Grundposen.
+  // Kopf, Mündung der Bots und Skelett benutzen dieselbe Aufstehkurve.
+  // Auch bei späterem Beitritt hängt die Pose allein von der Spielzeit ab.
+  L4.habitPose=function(e,time){
+    if(!e.habit || e.kind!=='common' || e.gear)return null;
+    const t=Math.max(0,time-e.habitAt),sit=e.habit==='sit',search=e.habit==='search',knock=e.habit==='knock';
+    const u=e.wakeAt==null?0:clamp((time-e.wakeAt)/(sit?.61:search?.47:.29),0,1);
+    const weight=1-u*u*(3-2*u),drop=weight*(sit?.655:search?.34:.018);
+    const bend=weight*((sit?.22:search?.93:knock?.17:.39)+.035*Math.sin(t*2.7)+.34*Math.sin(u*Math.PI));
+    const lean=Math.sin(bend)*.73,eye=1.38-drop-.61*(1-Math.cos(bend));
+    const beat=Math.floor((t-.42)/(knock?2.25:6.2));
+    return {weight,drop,bend,eye,lean,beat,t};
+  };
+
   L4.bodyPose=function bodyPose(e,time){
     const smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x));
     let height=types[e.kind]?.height || 1.8, lean=0;
@@ -132,18 +145,29 @@
       if(e.victim!=null)height=1.22;
       else if(e.attackKind==='leap'){height-=.38*wind;lean=.18*wind;}
     }
+    if(e.habit){
+      const rest=L4.habitPose(e,time);
+      if(rest)return {height:height-rest.drop-.74*(1-Math.cos(rest.bend)),lean:rest.lean,rest};
+    }
     return {height,lean};
   };
 
   function traceBody(o, d, e, limit, time) {
     const dx = e.x - o.x, dz = e.z - o.z;
     if (dx*dx + dz*dz > (limit+1)**2 || Math.abs(d.x*dz - d.z*dx) > .88) return null;
-    const {height:h,lean}=L4.bodyPose(e,time);
-    const scale = h/1.8, bulk = e.kind === 'blaeh' ? 1.58 : e.kind === 'koloss' ? 1.44 : e.kind==='rammer' ? 1.32 : 1;
+    const {height:h,lean,rest}=L4.bodyPose(e,time);
+    const scale = rest?1:h/1.8, bulk = e.kind === 'blaeh' ? 1.58 : e.kind === 'koloss' ? 1.44 : e.kind==='rammer' ? 1.32 : 1;
     const sx = Math.cos(e.yaw)*scale*bulk, sz = Math.sin(e.yaw)*scale*bulk;
     let zone, hitSide=0;
     function part(key, side, y, radius, half) {
-      const offset=lean*(key==='head'?1:key==='leg'?0:.6);
+      let offset=lean*(key==='head'?1:key==='leg'?0:.47);
+      if(rest){
+        if(key==='leg'){
+          const seated=e.habit==='sit'?rest.weight:0;
+          y-=.46*rest.drop;half-=.45*rest.drop;
+          offset=.28*seated+.2*rest.drop;
+        }else y-=rest.drop+(key==='head'?.74:.28)*(1-Math.cos(rest.bend));
+      }
       // Abstützen und Ducken senken die Schultern, ziehen die Gliedmassen
       // aber nicht im gleichen Verhältnis zur Körpermitte.
       const spring=e.kind==='springer' && (e.victim!=null || e.attackKind==='leap' && e.wind>0);
@@ -218,6 +242,14 @@
     // von dessen Kopie ausgehen, ohne den gespeicherten Anfang zu verändern.
     // Gleiche Regeln für jedes Team, unabhängig vom Schussverhalten der Menschen.
     const measuredBots=!!variant && balanceRound>=1 && difficulty>0;
+    // Nur die Kampagne ab Normal. Die Taschen der Begleiter enthalten
+    // wenige Nachladungen. Ein Steuerungswechsel verändert kein Inventar.
+    const teamBalance=measuredBots && balanceRound>=4;
+    // Auf Experte trifft jeder Schlag mit dem 2,14-fachen Schaden.
+    // Dort bleibt der bisherige Reaktions- und Versorgungstakt erhalten.
+    const supportTeam=teamBalance && difficulty!==3;
+    const packs={pump:10,auto:10,uzi:64,m16:60,mini:21};
+    const reserveFor=(p,gun=p.primary)=>teamBalance && p.bot ? packs[gun] : weapons[gun].reserve;
     const grabber=e=>e?.kind==='faenger' || e?.kind==='springer';
     const prior=variant && carry?.[0]?.teamPlan;
     const teamPlan={
@@ -249,6 +281,12 @@
     // Überleben spielt am jeweiligen Verteidigungsort. Die Sperren stehen
     // offen, damit Angreifer und Überlebende beide Flanken nutzen können.
     if (survival) s.stage = map.tasks.length;
+    const scene=map.scene;
+    if(scene){
+      const {id,kind,x,y,z,zone}=scene;
+      s.scene={id,kind,x,y,z,zone,phase:'armed',at:0,until:0,progress:0,
+        rare:L4.runRandom(rootSeed,level,'scene')()<.25};
+    }
     const nav = L4.nav(map, s), heroes = s.heroes;
     const doors = [], breakable = [], gates = [];
     map.blocks.forEach((b, i) => {
@@ -315,7 +353,7 @@
         bleed: 0, downs: clamp(old?.downs|0, 0, 2), critical: false, primary: gun, dual: !!old?.dual,
         throwable: ['pipe','molotov'].includes(old?.throwable) ? old.throwable : null,
         kit: old?.kit !== false, pills: !!old?.pills, slot: 1, loaded: weapons[gun].mag,
-        stock: weapons[gun].reserve, side: old?.dual ? 24 : 12, mounted: null, heat: 0, overheat: false,
+        stock: reserveFor({bot:!humans.includes(i)},gun), side: old?.dual ? 24 : 12, mounted: null, heat: 0, overheat: false,
         recoilYaw: 0, recoilPitch: 0, mountYaw: null,
         reload: 0, flash: 0, shove: 0, light: false, zoom: false, marked: 0, progress: 0, prompt: '', useKind: '', healTarget: null, aidTarget: null,
         kills: 0, shots: 0, headshots: 0, hits: 0, revives: 0, eye: i === 3 ? 1.42 : 1.62, hurtYaw: 0
@@ -362,6 +400,21 @@
     }
     function visible(a, b) {
       return nav.sight(a, b);
+    }
+    // Dichten Löschnebel nur bei der Zielerfassung berücksichtigen.
+    // Projektile, Rettungsgriffe und Schaden bleiben davon unabhängig.
+    function clearSight(a,b){
+      if(!visible(a,b))return false;
+      const x=b.x-a.x,z=b.z-a.z,span=x*x+z*z;
+      if(span<4)return true;
+      for(const q of s.projectiles){
+        if(q.kind!=='foam' || q.life<1.7)continue;
+        const u=clamp(((q.x-a.x)*x+(q.z-a.z)*z)/span,0,1);
+        const h=a.y+(a.eye??1.38);
+        if(Math.hypot(a.x+u*x-q.x,a.z+u*z-q.z)<q.radius*.48 &&
+            Math.abs(h+u*(b.y+(b.eye??1.38)-h)-q.y-1.2)<1.17)return false;
+      }
+      return true;
     }
     function nearDoor(a, reach = 1.55) {
       for (const i of doors) {
@@ -515,6 +568,10 @@
       }
       return best;
     }
+    // Je zwei lokale Berufe pro Kapitel. Die normale Variante bleibt
+    // für Gesicht, Ausrüstung und ältere Clients erhalten.
+    const jobs=[[17,16],[17,18],[16,17],[16,20],[18,17],[18,18],[19,17],[19,17],[21,20],[20,20],[20,21],[21,21]][level];
+    const wardrobe=L4.runRandom(rootSeed,level,'wardrobe');
     function spawn(a, kind, alerted = true, roll=random) {
       const stats = types[kind];
       const hp = stats.hp * [.8, 1, 1.12, 1.27][difficulty] * (survival ? 1+Math.min(1.65,s.wave*.075) : 1);
@@ -528,6 +585,7 @@
         pace: .88+roll()*.21, idle: 1+roll()*3, direction: roll()*6.28,
         voice: 1+roll()*4, lock: 0, smashing: 0
       });
+      if(variant && kind==='common' && wardrobe()<.37)e.occupation=jobs[Number(wardrobe()<.3)];
       s.enemies.push(e);
       return e;
     }
@@ -593,6 +651,9 @@
       }
       const mourner=s.enemies.find(e=>e.kind==='trauernde');
       if(mourner)placeMourner(mourner);
+      // Erst die Grundbelegung festlegen, dann daraus den Hinterhalt wählen.
+      // Zusätzliche Läufer dürfen diese Auswahl nicht nachträglich verschieben.
+      placeListeners();
       if(ambushZone)prepareAmbush(ambushZone);
       if(extraLimit)addRoamers();
     }
@@ -741,7 +802,7 @@
     function splitRoutes(delay){
       const viewers=humanPlayers(),lead=viewers.find(active);
       if(!lead)return null;
-      const paths=[],later=projectedPosition(lead,delay);
+      const paths=[],later=delay>0?projectedPosition(lead,delay):lead;
       // Nahe Ecken und vorhandene Eintrittsorte gemeinsam prüfen. Die
       // kürzesten Wege kommen zuerst, lange Umwege durchs Gebäude entfallen.
       const candidates=spawnSites.concat(coverCorners()).filter(a=>dist(lead,a)<(later===lead?24:36) &&
@@ -892,6 +953,55 @@
       d.attackEnd=d.free.until;d.at=s.time;
       event('horde',heroes.find(active),{wave:s.wave,form,count:d.queue.length,delay,rest,base,additional});
     }
+    // Nur für ausgerufene Pflichtziele. Jeder Auftritt belegt einen Platz
+    // der laufenden Horde. Weder Alarm noch Rettung erzeugen weitere Wellen.
+    function onHospitalRoof(){
+      return level===7 && rescue?.calledAt!=null;
+    }
+    function canPress(){
+      // Zwei getrennte menschliche Gruppen haben keine gemeinsame Flanke.
+      // Dort gilt der normale gedeckte Auftakt mit Warnruf, ohne Reserven.
+      const lead=heroes.find(p=>!p.bot && active(p));
+      return !!lead && heroes.every(p=>p.bot || dist(p,lead)<22) && s.defend>0 &&
+        director.pressure<.55 && director.strain<(onHospitalRoof() ? .70 : .42) &&
+        !s.alarm && !s.boss && !s.warning && !incidentRunning() &&
+        heroes.every(p=>active(p) && !p.marked && !isInside(p)) &&
+        !s.enemies.some(e=>!e.dead && e.kind==='trauernde' && e.rage>=1);
+    }
+    function objectiveAssault(roles){
+      const roof=onHospitalRoof();
+      const pair=splitRoutes(0);
+      if(pair && director.flank && (pair[1].a.x-pair[0].a.x)*director.flank>0)pair.reverse();
+      const routes=pair?.map((r,i)=>({...r,index:i+1,started:false}));
+      // Auf dem Spitaldach bleibt die Flanke auch für angeschlagene Teams
+      // aktiv. Besetzung, Reihenfolge und Tempo der Pflichtwelle bleiben gleich.
+      if(roof && director.strain>=.42)return routes?{routes,reserve:0,roof,routeOnly:true}:null;
+      // Der erste Spezialist hat einen Sichtschirm. Bei einer zweiten
+      // Rolle greift nur einer nach Überlebenden, der andere markiert.
+      const first=roles.shift();
+      roles.splice(3,0,first);
+      const j=roles.findIndex((k,i)=>i>3 && k!=='common');
+      if(j!==-1){
+        if(first!=='blaeh')roles[j]='blaeh';
+        else if(roles[j]==='blaeh')roles[j]=s.wave%2?'faenger':'springer';
+      }
+      const slots=Math.max(0,55-director.queue.length-roles.length);
+      const reserve=Math.min(slots,roof?6:3);
+      for(let i=0;i<reserve;i++)roles.push('common');
+      return {routes,reserve,roof};
+    }
+    function assaultEntry(plan,index,viewers){
+      const routes=plan.routes;
+      if(!routes)return;
+      const side=routes[index],lead=viewers.find(active);
+      if(!lead || !safeEntry(side.a,viewers))return;
+      if(s.enemies.some(e=>!e.dead && dist(e,side.a)<.95))return;
+      const path=entryRoute(lead,side.a);
+      if(!path || Math.abs(delta(path.angle,side.angle))>.5 ||
+          index && Math.abs(delta(path.angle,routes[0].angle))<splitAngle)return;
+      director.entry=path.angle;director.narrow=false;
+      return side.a;
+    }
     function horde(n, forced = null, extra = false, free=false, sensor=false) {
       const d = director;
       if(!free && variant){
@@ -899,7 +1009,10 @@
         if(d.room?.until)finishRoom(false,extra?'alarm':'mission');
         // Die Sirene darf einer Mission oder einem ausgelösten Autoalarm
         // keine unsichtbare Reserve mitgeben. Bereits Erschienene bleiben.
-        if(!sensor)d.queue=d.queue.filter(q=>!q.sensor);
+        // Vor einer neuen Welle verfallen noch nicht eingesetzte Reserven.
+        // Die regulären Angreifer verlieren nur ihre gemeinsame Flankenwahl.
+        for(const q of d.queue)if(q.assault)q.assault.released=true;
+        d.queue=d.queue.filter(q=>!q.reserve && (sensor || !q.sensor));
         d.rest=0;
         restAfterSpecial();
       }
@@ -934,14 +1047,26 @@
       }
       d.waveAt = s.time;
       if(free)return planFree(roles);
-      for(const kind of roles)if(d.queue.length<55)d.queue.push({kind,sensor});
+      const assault=!extra && teamBalance &&
+        special!=='koloss' && roles.length>=6 && canPress() && !d.queue.length ?
+        objectiveAssault(roles):null;
+      for(let i=0;i<roles.length && d.queue.length<55;i++){
+        const slot={kind:roles[i],sensor};
+        if(assault){
+          slot.assault=assault;
+          slot.lane=Math.floor(i/(assault.routeOnly?2:4))%2;
+          slot.reserve=i>=roles.length-assault.reserve;
+        }
+        d.queue.push(slot);
+      }
       d.attackEnd = Math.max(d.attackEnd, s.time+8+size*.46);
       if(variant)restAfterSpecial(d.attackEnd);
       // Eine alarmierte Gruppe ist eine Verstärkung, keine neue Runde.
       // Im Überleben bestimmt weiterhin der Wellentakt den nächsten Angriff.
       if (survival && extra) d.reinforceUntil=d.attackEnd+1.5;
       else d.next = d.attackEnd + 16 + d.strain*14 + random()*12;
-      event('horde', heroes.find(active), { wave: s.wave, ...(sensor?{form:'alarm',count:size}:{}) });
+      event('horde', heroes.find(active), { wave: s.wave, ...(sensor?{form:'alarm',count:size}:assault?
+        {form:'objective',count:roles.length,lanes:assault.routes?2:1,reserve:assault.reserve}:{}) });
     }
     function updateWaves(engaged,living){
       const d=director,t=s.time;
@@ -1012,6 +1137,19 @@
       const index=early?d.queue.findIndex(q=>q.push===w.second):0;
       const next=d.queue[index],push=next.push;
       if(push && t<push.at)return;
+      // Bei einem Griff oder einer Verletzung die Reserve endgültig
+      // streichen. Die bestehende Auftragswelle wird normal zu Ende geführt.
+      const plan=next.assault;
+      if(plan && !plan.released){
+        if(!canPress())plan.released=true;
+        if(!plan.routeOnly && (plan.released || d.strain>=.42)){
+          plan.routeOnly=true;
+          d.queue=d.queue.filter(q=>q.assault!==plan || !q.reserve);
+          if(next.reserve)return;
+        }
+      }
+      const routed=plan && !plan.released;
+      const pressing=routed && !plan.routeOnly;
       const viewers=humanPlayers();
       let pos,concealed=false,kind=next.kind;
       if(w?.form==='flank'){
@@ -1022,8 +1160,9 @@
         if(s.enemies.some(e=>!e.dead && dist(e,pos)<.9)){d.at=t+.08;return;}
         concealed=kind==='blaeh';
       }else{
-        if(!survival && kind==='blaeh' && specials<2+difficulty)pos=coveredApproach(viewers);
-        concealed=!!pos;
+        if(routed)pos=assaultEntry(plan,next.lane,viewers);
+        if(!pos && !survival && kind==='blaeh' && specials<2+difficulty)pos=coveredApproach(viewers);
+        concealed=kind==='blaeh' && !!pos;
         pos=pos || spawnPoint(viewers,8,42,true);
       }
       if(pos){
@@ -1037,6 +1176,13 @@
         const e=spawn(pos,kind,true,next.additional?densityDraw:random);
         mind(e).fromWave=s.wave;
         if(next.additional)mind(e).additional=true;
+        if(routed && plan.routes){
+          const lane=plan.routes[next.lane];
+          if(lane.a===pos && !lane.started){
+            lane.started=true;
+            event('push',e,{wave:s.wave,form:'objective',index:lane.index,angle:d.entry});
+          }
+        }
         if(role){
           push.introduced=true;
           mind(e).substitute=next.kind;
@@ -1066,8 +1212,8 @@
         }
         if(w && !d.queue.length)endFree();
       }else if(!w && t>d.attackEnd+4)d.queue.length=0;
-      const spacing=survival?Math.max(.085,.17-s.wave*.008):.145;
-      d.at=t+(pos ? spacing+random()*(survival?.09:.17)+(d.narrow && w?.form!=='flank'?.31:0)+d.strain*.085 : .6);
+      const spacing=survival?Math.max(.085,.17-s.wave*.008):pressing?(plan.roof?.09:.12):.145;
+      d.at=t+(pos ? spacing+random()*(survival||pressing?.09:.17)+(d.narrow && w?.form!=='flank'?.31:0)+d.strain*.085 : .6);
     }
     function direct(dt) {
       const d = director, time = s.time;
@@ -1094,7 +1240,7 @@
         d.progress = index;
         const injuries = heroes.reduce((v,p)=>v + (p.dead ? 1 : 1-health(p)/100),0)/4;
         const isolated = Math.min(1,Math.max(...living.map(p=>dist(lead,p)))/26);
-        const need = living.reduce((v,p)=>v + 1 - p.stock/weapons[p.primary].reserve,0)/living.length;
+        const need = living.reduce((v,p)=>v + Math.max(0,1-p.stock/reserveFor(p)),0)/living.length;
         const aid = living.filter(p=>p.kit || p.pills).length;
         d.strain = clamp(injuries*.74 + need*.29 + (1-aid/4)*.24 +
           heroes.filter(p=>!active(p)).length*.17 + d.recent*.3,0,1);
@@ -1183,6 +1329,118 @@
         heroes.some(p=>!p.dead && (!active(p) || p.marked>0 || isInside(p) ||
           p.progress>0 && mind(p).aid!==s.incident)) ||
         s.enemies.some(e=>!e.dead && (e.kind==='koloss'||e.kind==='trauernde'&&e.rage>=1));
+    }
+    const sceneRunning=()=>s.scene?.phase==='warning'||s.scene?.phase==='active';
+    function changeScene(phase,seconds=0,reason){
+      const a=s.scene;
+      a.phase=phase;a.at=s.time;a.until=s.time+seconds;
+      if(phase==='done')a.progress=1;
+      if(reason)a.reason=reason;
+      if(phase==='cancelled'||phase==='done'){
+        for(const e of s.enemies){
+          const m=mind(e);
+          if(m?.distraction){m.distraction=null;m.pathAt=0;}
+        }
+        if(a.danger)restAfterSpecial();
+      }
+      nav.syncScene();
+      event('scene',a,{cue:phase,sceneKind:a.kind,rare:a.rare,stopped:reason==='switch',until:a.until});
+    }
+    // Der Schall lockt nur eine kleine Gruppe im selben Raum an. Kein Gegner
+    // wird ersetzt, auf die andere Seite einer Tür versetzt oder neu erzeugt.
+    function drawBySound(){
+      const a=s.scene,control=scene.control;
+      const q=nav.nearest(control?.x??a.x,control?.z??a.z);
+      if(!q)return;
+      const target=ground(q);
+      let n=0;
+      for(const e of s.enemies){
+        if(e.kind!=='common'||e.dead||e.hit||e.attack||e.wind||dist(e,target)>14 ||
+           heroes.some(p=>!p.dead&&dist(p,e)<3) || !visible(e,target))continue;
+        const m=mind(e);
+        if(m.ambush || director.room?.group.includes(e) || !a.danger&&!m.alert)continue;
+        m.distraction=target;m.pathAt=0;m.alert=true;
+        if(++n===3)break;
+      }
+      a.drawn=n;
+    }
+    function followSound(e,m,dt){
+      if(!m.distraction || e.hit>0 || heroes.some(p=>!p.dead&&dist(e,p)<2.4&&visible(e,p))){
+        m.distraction=null;m.pathAt=0;
+        return false;
+      }
+      e.action='hunt';
+      steer(e,m.distraction,3.25,dt,.7);
+      return true;
+    }
+    function sceneOccupied(){
+      const {x,z,w,d,dx,dz,kind}=scene;
+      if(!dx&&!dz&&kind!=='grille')return false;
+      const inside=p=>p&&!p.dead && Math.abs(p.x-x-dx/2)<(w+Math.abs(dx))/2+.48 &&
+        Math.abs(p.z-z-dz/2)<(d+Math.abs(dz))/2+.48;
+      return heroes.some(inside)||s.enemies.some(inside)||s.items.some(inside)||
+        map.tasks.some(inside)||inside(station)||inside(rescue?.target)||inside(exit);
+    }
+    function sceneAccessible(lead){
+      if(sceneOccupied())return false;
+      if(!scene.dx&&!scene.dz&&scene.kind!=='grille')return true;
+      const task=map.tasks[s.stage],zone=map.zones[scene.zone];
+      const back=map.route.find(p=>p.z<zone.front && p.z>zone.back);
+      const goals=[...heroes.filter(p=>!p.dead&&p!==lead),task||exit,task?.relay,back].filter(Boolean);
+      return nav.sceneRoutes(lead,goals);
+    }
+    function sceneTick(){
+      const a=s.scene;
+      if(!sceneRunning()&&a.phase!=='armed')return;
+      const zone=map.zones[a.zone],humans=humanPlayers().filter(active);
+      // In den drei Finalen kündigt die Kulisse nur einen vorhandenen
+      // Angriff an. Dessen Seite, Termin und Besetzung bleiben unverändert.
+      const finaleCue=!!rescue;
+      if(a.phase==='armed'){
+        if(finaleCue){
+          if(rescue.phase==='idle')return;
+          const wave=director.scripted[0];
+          if(!wave||rescue.phase!=='defend')return changeScene('skipped',0,'passed');
+          const beforeAction=rescue.calledAt+pickup.plan.delay-.2;
+          if(s.time<Math.min(wave.at,beforeAction)-scene.warning-scene.duration)return;
+          a.side=wave.side;
+        }else{
+          if(!humans.length)return;
+          if(humans.every(p=>p.z<a.z-3.5 || p.z<zone.back))
+            return changeScene('skipped',0,'passed');
+          if(s.time<15 || gates.some(b=>b.gate>=s.stage && a.z<b.z))return;
+          const early=a.kind==='grille'||a.kind==='logs';
+          const lead=humans.find(p=>!inWing(p)&&p.z>=a.z-1 &&
+            p.z<=zone.front+(early?10:4) && dist(p,a)<(early?21:15));
+          if(!lead)return;
+          if(!dangerAllowed(true)||s.warning||director.room?.until)return;
+          if(!sceneAccessible(lead))return changeScene('skipped',0,'occupied');
+          if(a.kind==='smoke')a.ventilated=!relay?.done;
+          if(['bell','glass','logs'].includes(a.kind)){
+            // In der Erholung darf nur ein schon angreifender Gegner
+            // abgelenkt werden. Die leise Sicherung bleibt immer leise.
+            a.danger=dangerAllowed()&&!director.queue.length&&director.attackEnd<=s.time&&
+              !(a.kind==='bell'&&relay?.done);
+            if(a.danger){specialsUsed++;restAfterSpecial(s.time+scene.warning+scene.duration);}
+          }
+        }
+        if(finaleCue && (!humans.length||!sceneAccessible(humans[0])))
+          return changeScene('skipped',0,'occupied');
+        return changeScene('warning',scene.warning);
+      }
+      if((!finaleCue&&a.kind!=='snow'&&a.kind!=='smoke'&&
+          (!dangerAllowed(true)||s.warning||director.room?.until)) ||
+          (finaleCue&&rescue.phase!=='defend') || sceneOccupied())
+        return changeScene('cancelled',0,'protected');
+      if(a.phase==='warning'){
+        if(s.time+1e-7<a.until)return;
+        changeScene('active',scene.duration);
+        if(a.danger!=null && !(a.kind==='bell'&&relay?.done))drawBySound();
+        return;
+      }
+      if(s.time+1e-7>=a.until)return changeScene('done');
+      a.progress=clamp((s.time-a.at)/scene.duration,0,1);
+      nav.syncScene();
     }
     function dangerAllowed(continuing=false){
       return !!variant && s.time>=15 && !incidentRunning() && !attackInProgress() && !stressed() &&
@@ -1351,7 +1609,10 @@
       }
       cancelAid(p);
       p.hit = .28; p.hurtYaw = bearing(p, source);
-      mind(p).hurtAt = s.time;
+      const m=mind(p);
+      m.hurtAt=s.time;
+      // Mehrere Treffer hintereinander verlängern die Erholung nicht beliebig.
+      if(supportTeam && p.bot && s.time>=(m.recoverAt??-1)+.48)m.recoverAt=s.time+.86;
       director.recent = Math.min(1, director.recent + n/105);
       event('hit',p,{source:source.id});
       if (p.down ? p.bleed <= 0 : !health(p)) fall(p);
@@ -1841,8 +2102,17 @@
       p.shots++; p.flash = .085; p.attack = .22;
       // Die Begleiter nehmen die Waffe zwischen gezielten Schüssen zurück.
       // Im Nahkampf und bei einer Befreiung bleibt der kurze Takt erhalten.
-      const recovery=measuredBots && p.bot && !m.urgent && !grabber(m.target) ? 1.82 : 1;
+      // Auf gewöhnliche Ziele in der Distanz nehmen sich Begleiter
+      // mehr Zeit zum Nachzielen. Im Gedränge und bei Spezialangriffen
+      // bleiben die bisherigen Reaktions- und Befreiungszeiten erhalten.
+      const distanceShot=m.target?.kind==='common' && !m.target.gear && dist(p,m.target)>6;
+      const recovery=measuredBots && p.bot && !m.urgent && !grabber(m.target) ?
+        (distanceShot?2.48:1.82) : 1;
       m.cooldown = w.interval*(p.bot ? 1.64*recovery : 1);
+      // Auch die Selbstladeflinte muss nach einer Salve wieder in
+      // Anschlag kommen. Bei Griffen zählt weiterhin jede Zehntelsekunde.
+      if(supportTeam && p.bot && p.weapon==='auto' && !m.rescueJob && m.target?.kind==='common')
+        m.cooldown=Math.max(.97,m.cooldown);
       if (p.bot && w.automatic) {
         // Kurze Feuerstösse, dann die Waffe wieder einfangen. Bei einem
         // Angreifer im Nahbereich oder einem Griff hat die Hilfe Vorrang.
@@ -1858,12 +2128,21 @@
       }
       loadout(p);
       const aim=aimAngles(p);
-      event('shot',p,{weapon:p.weapon,aimYaw:aim.yaw,aimPitch:aim.pitch});
-      noise(p,p.weapon==='pistol'?15:24);
       const running=clamp(p.speed/4.85,0,1);
       const settling=p.bot ? clamp((m.steadyAt-s.time)/.48,0,1) : 0;
+      // Bei wechselnder Entfernung auch bei der Flinte die ganze
+      // Garbe versetzen. Reine Pelletstreuung trifft in der Gruppe immer.
+      if(supportTeam && p.bot && !m.urgent && !m.rescueJob && m.target && !m.legs){
+        const range=dist(p,m.target);
+        const drift=clamp((range-1.9)/5,0,1);
+        const sway=drift*(.094+.065*running+.04*settling);
+        aim.yaw+=sway*Math.sin(s.time*5.6+p.id*2.4);
+        aim.pitch+=sway*.63*Math.cos(s.time*4.3+p.id*3.4);
+      }
       const spread = w.spread*(p.zoom?.18:p.crouch?.69:1)*(1+p.speed*.13) +
         (p.bot ? .019 + (m.urgent ? 0 : running*.033+settling*.025+m.farAim*(.017+running*.019)) : 0);
+      event('shot',p,{weapon:p.weapon,aimYaw:aim.yaw,aimPitch:aim.pitch});
+      noise(p,p.weapon==='pistol'?15:24);
       const origin = point(p,p.eye);
       const report = { blood:false, impact:false };
       for (let n=0;n<w.pellets;n++) {
@@ -1880,7 +2159,7 @@
       p.shove=.35; m.shove=.72;
       // Kein pausenloses Wegstossen gewöhnlicher Läufer durch denselben Bot.
       // Die normale Abklingzeit bleibt für Notrettungen verfügbar.
-      if(measuredBots && p.bot && !m.rescueJob)m.nextDefence=s.time+1.7;
+      if(measuredBots && p.bot && !m.rescueJob)m.nextDefence=s.time+(supportTeam?2.45:1.7);
       event('shove',p);
       for (const q of heroes) {
         if (q !== p && q.pinned != null && close(p,q,2.15) && forward(p,q)>.12 && visible(p,q)) breakGrip(q,p);
@@ -1888,6 +2167,8 @@
       for (const e of s.enemies) {
         if (e.dead || !close(p,e,2.12) || forward(p,e)<.2 || !visible(p,e)) continue;
         if (e.kind === 'koloss' || e.charge>0) continue;
+        // Begleiter schaffen sich gezielt Platz vor dem Lauf.
+        if (supportTeam && p.bot && !m.rescueJob && e.kind==='common' && e!==m.target)continue;
         release(e,'shove',p);
         const b = mind(e);
         if(e.shield>0){
@@ -1913,10 +2194,13 @@
       // vor ihnen hineingehen. Notversorgung hat weiterhin Vorrang.
       if(p.bot && item.bonus && primary.includes(k) &&
          (!cacheVisited || heroes.some(q=>!q.bot && !q.dead && inWing(q))))return false;
-      if (primary.includes(k)) return p.primary !== k || p.stock < (item.stock ?? weapons[k].reserve);
+      if (primary.includes(k)) return p.primary !== k || p.stock < (item.stock ?? reserveFor(p,k));
       if (k === 'dual' || k === 'pistol') return !p.dual;
       if (k === 'kit' || k === 'pills') return !p[k];
-      if (k === 'ammo') return p.stock < weapons[p.primary].reserve;
+      // Der Bot holt pro Kiste einmal Nachschub. Menschen können dieselbe
+      // Kiste weiter benutzen, auch nach einer Übernahme im Koop.
+      if (k === 'ammo') return p.stock < reserveFor(p) &&
+        !(supportTeam && p.bot && mind(p).usedAmmo?.has(item));
       if (k === 'pipe' || k === 'molotov') return p.throwable !== k;
       if (k === 'rescue') return heroes.some(a=>a.dead);
       return k === 'turret' && item.user == null;
@@ -1935,15 +2219,17 @@
       if (primary.includes(kind)) {
         if (p.primary !== kind) drop(p,p.primary,{loaded:p.loaded,stock:p.stock});
         p.loaded = a.loaded ?? weapons[kind].mag;
-        p.stock = a.stock ?? weapons[kind].reserve;
+        p.stock = a.stock ?? reserveFor(p,kind);
         resetRecoil(p);
         p.primary = kind; p.zoom = false; select(p,1);
       } else if (kind === 'dual' || kind === 'pistol') {
         resetRecoil(p);
         p.dual = true; p.side += weapons.pistol.mag;
         select(p,2);
-      } else if (kind === 'ammo') p.stock = weapons[p.primary].reserve;
-      else if (kind === 'pipe' || kind === 'molotov') {
+      } else if (kind === 'ammo') {
+        p.stock = reserveFor(p);
+        if(supportTeam && p.bot)(mind(p).usedAmmo ??= new Set()).add(a);
+      } else if (kind === 'pipe' || kind === 'molotov') {
         if (p.throwable) drop(p,p.throwable);
         p.throwable = kind;
       } else if (kind === 'rescue') {
@@ -1970,6 +2256,7 @@
     }
     function finish(status) {
       if (s.status !== 'playing' || status==='won' && !teamReady()) return;
+      if(sceneRunning())changeScene('cancelled',0,'end');
       if(incidentRunning())changeIncident('done');
       cancelWarning();
       s.status = status;
@@ -2073,6 +2360,29 @@
       if (!guards.length) rescue.progress=0;
       else if (!rescue.contested) rescue.progress=Math.min(1,rescue.progress+dt/7);
     }
+    // Vier Sekunden nach der regulären Fahrzeit kann der Antrieb einmal
+    // einen Suchtrupp anlocken. Die Warnung erlischt bei einem neuen Notfall.
+    let brakeWarning=0;
+    function delayedBrake(){
+      if(!supportTeam || s.time-rescue.calledAt<map.tasks[s.stage].seconds+4 || brakeWarning<0)return '';
+      const clear=!s.boss && !s.alarm && !s.warning && !incidentRunning() &&
+        !director.scripted.length && !director.queue.length &&
+        heroes.every(p=>active(p) && !p.marked && !p.hit) &&
+        !s.enemies.some(e=>!e.dead && (e.kind!=='common' || heroes.some(p=>close(p,e,10))));
+      if(!clear){
+        if(brakeWarning)brakeWarning=-1;
+        return '';
+      }
+      if(!brakeWarning){
+        brakeWarning=s.time+5;
+        say('Der Antrieb lockt sie an! Löst die Bremse!',pickup.point,true,'action');
+      }
+      if(s.time<brakeWarning)return ' · Horde in '+Math.ceil(brakeWarning-s.time)+' s';
+      brakeWarning=-1;
+      director.flank=-1;
+      horde(14+2*difficulty,'faenger');
+      return '';
+    }
     function rescueTick(dt) {
       const kind=rescue.kind;
       if (rescue.phase==='defend' || rescue.phase==='action') s.defend=Math.max(8,s.defend-dt);
@@ -2107,7 +2417,8 @@
           } else {
             const left=Math.ceil((kind==='train'?29:20)+rescue.calledAt-s.time);
             const extra=left>0?(kind==='train'?' · Flanke in ':' · Eilfahrt ')+left+' s':'';
-            s.objective=pickup.point.label+(rescue.latched?' · 1/2':extra);
+            const warning=kind==='gondola'?delayedBrake():'';
+            s.objective=pickup.point.label+(rescue.latched?' · 1/2':extra)+warning;
           }
           return true;
         }
@@ -2217,6 +2528,9 @@
         if (value < best) { best=value; item=a; }
       }
       if (item) return { label:weapons[item.kind]?.name || labels[item.kind],loot:true,run:()=>take(p,item) };
+      const control=scene?.control;
+      if(!p.bot && control && sceneRunning() && close(p,control,2.4) && visible(p,control))
+        return {label:control.label,run:()=>changeScene('cancelled',0,'switch')};
       if (rescue?.phase==='action' && rescue.kind==='heli' && atControl(p,3)) {
         return { zone:true,wait:'Im Landekreis bleiben' };
       }
@@ -2493,7 +2807,7 @@
         const warning=b.warnAt>s.time-.65;
         const audible=warning ? 19 : e.attack>0 ? 11 : e.speed>2.1 ? 9.6 : e.speed>.2 ? 3.4 : 0;
         if (!near && !inView && audible<d) continue;
-        const seen=visible(p,e);
+        const seen=clearSight(p,e);
         const volume=audible*(seen?1:.42)-d;
         if (volume>loudest) {
           loudest=volume;
@@ -2535,9 +2849,12 @@
       }
       // Erst anhalten und den Verbandskasten ziehen, wenn der Patient
       // stehen bleibt. Eine zweite helfende Person bleibt in Deckung.
-      const patient=heroes.filter(q=>active(q) && health(q)<40 &&
+      // Das letzte unbenutzte Set für kritische Verletzungen behalten.
+      // Bei zwei Stürzen hat der Verband Vorrang vor der Schmerztablette.
+      const lastKit=supportTeam && !heroes.some(q=>q!==p && !q.dead && q.kit);
+      const patient=heroes.filter(q=>active(q) && health(q)<(lastKit && !q.critical?26:40) &&
         (q===p || q.speed<.35 && close(p,q,4.5) && visible(p,q)) &&
-        !heroes.some(a=>a!==p && mind(a).aid===q)).sort((a,b)=>health(a)-health(b))[0];
+        !heroes.some(a=>a!==p && mind(a).aid===q)).sort((a,b)=>health(a)-health(b)+(supportTeam?30*(Number(b.critical)-Number(a.critical)):0))[0];
       if(m.patient!==patient){
         m.patient=patient;
         m.readyAt=s.time+.24;
@@ -2575,6 +2892,10 @@
           if(enemy?.kind==='common'){
             m.shoveAt+=.2;
             m.focus+=clamp((dist(p,enemy)-3)*.045,0,.29);
+            // Im Gedränge muss der Lauf erst vom letzten Gegner zum
+            // nächsten wandern. Der erste freie Schuss bleibt schnell.
+            if(supportTeam && !pinned && !enemy.gear && m.target)
+              m.focus+=.52+.24*clamp((dist(p,enemy)-3)/4,0,1);
           }
           if(measuredBots && enemy && !grabber(enemy) && enemy.victim==null && !pinned){
             const moving=clamp(p.speed/4,0,1);
@@ -2612,14 +2933,17 @@
           face(p,bearing(p,down),-.48,dt,true);
           help(p,down,true,dt); return;
         }
-        if(safe && !p.kit && p.pills && health(p)<30)pills(p);
+        if(safe && p.pills && (!p.kit || supportTeam && !p.critical && !m.patient) && health(p)<30)pills(p);
         cancelAid(p);
         if (p.slot===1 && !p.stock && !p.loaded) select(p,2);
         if (p.slot===2 && (p.stock || p.loaded)) select(p,1);
         if (danger>3 && !job) {
           const supply = s.items.find(a=>close(p,a,1.52) && visible(p,a) && canTake(p,a) &&
-            (a.kind==='ammo' || a.kind==='rescue' || a.kind==='kit' && !p.kit || a.kind==='pills' && health(p)<55 ||
-              ['m16','auto','mini'].includes(a.kind) && ['uzi','pump'].includes(p.primary) && !humanPlayers().some(q=>dist(q,a)<3)));
+            ((a.kind==='ammo' && (!supportTeam || p.stock<=reserveFor(p)*.5)) || a.kind==='rescue' ||
+              a.kind==='kit' && !p.kit && (!supportTeam || health(p)<30 ||
+                !team.some(q=>!q.bot && !q.kit && dist(q,a)<4.5)) || a.kind==='pills' && health(p)<55 ||
+              ['m16','auto','mini'].includes(a.kind) && ['uzi','pump'].includes(p.primary) &&
+              (!supportTeam || a.kind!=='mini' || !p.stock) && !humanPlayers().some(q=>dist(q,a)<3)));
           if (supply) take(p,supply);
         }
         let goal=null, gap=1.02;
@@ -2641,7 +2965,7 @@
             const z=leader.z+Math.sin(leader.yaw)*side+Math.cos(leader.yaw)*back;
             goal=nav.free(x,z) && visible(leader,{x,z}) ? {x,z} : leader;
             if (goal===leader) gap=1.5;
-            if (!target && !p.stock) goal=s.items.find(a=>a.kind==='ammo' && dist(a,p)<6 && visible(p,a)) || goal;
+            if (!target && !p.stock) goal=s.items.find(a=>a.kind==='ammo' && dist(a,p)<6 && canTake(p,a) && visible(p,a)) || goal;
           }
         }
         if (!job && (!leader || leader.dead || heroes.some(q=>!q.bot && q.dead))) {
@@ -2658,7 +2982,8 @@
         }
       }
       if (target) {
-        const urgent=m.urgent=target.victim!=null || danger<2.45;
+        const regular=supportTeam && target.kind==='common' && !target.gear && !job;
+        const urgent=m.urgent=target.victim!=null || danger<(regular?1.65:2.45);
         // Auch ein schneller Angriff mit wenig Zeit bis zum Kontakt zählt
         // als Nahgefahr. Hier weiter zügig aus der Bewegung feuern.
         const closeRange=Math.max(6,types[target.kind].speed*1.4);
@@ -2670,12 +2995,14 @@
         const legs=target===m.knownShield && shieldRaised(target) && shieldFaces(target,p);
         if (urgent || legs || !m.track || legs!==m.legs || s.time>=m.nextTrack) {
           m.legs=legs;
-          m.track=point(target,legs?.23:types[target.kind].height*(p.id===2?.76:.69));
+          const rest=target.habit && L4.habitPose(target,s.time);
+          m.track=rest?offset(point(target,rest.eye-.13),direction(target.yaw),rest.lean*.58):
+            point(target,legs?.23:types[target.kind].height*(p.id===2?.76:.69));
           if(legs){
             m.track.x+=Math.cos(target.yaw)*.12;
             m.track.z+=Math.sin(target.yaw)*.12;
           }
-          m.nextTrack=s.time+.115+m.farAim*.145;
+          m.nextTrack=s.time+(regular?.225:.115)+m.farAim*.145;
         }
         const yaw=bearing(p,m.track), pitch=Math.atan2(m.track.y-p.y-p.eye,Math.max(.01,dist(p,m.track)));
         face(p,yaw,pitch,dt,urgent);
@@ -2693,7 +3020,11 @@
         const steady=danger<=closeRange || s.time>=m.steadyAt || p.speed<1;
         const ready=urgent || steady && (!weapons[p.weapon]?.automatic || !(m.restUntil>s.time));
         const reacted=!rescueShot || !job || canShove || job.aiming.includes(p);
-        if (ready && reacted && s.time>=m.focus && m.aligned>(urgent?.05:.125) && visible(p,target)) fire(p);
+        // Nach einem Treffer erst den Lauf stabilisieren. Ein Stoss und
+        // der Schuss zur Befreiung eines Teammitglieds bleiben möglich.
+        const recovering=supportTeam && !job && !rescueShot && (s.time<m.recoverAt || regular && m.shove>0);
+        const outOfReach=supportTeam && p.down && !rescueShot && danger>6;
+        if (ready && !recovering && !outOfReach && reacted && s.time>=m.focus && m.aligned>(urgent?.05:.125) && visible(p,target)) fire(p);
       } else {
         m.aligned=0;
         const attention=pinned || (s.time<m.listenUntil && m.sound) || (s.time<m.searchUntil && m.lastSeen);
@@ -2874,6 +3205,99 @@
         event('throw',e,{weapon:'rock'}); m.special=5.2;
       }
     }
+    // Keine zusätzliche Gruppe. Der Einstieg und die Garderobe sind vom
+    // Kampfzufall und von den Verstecken des Hinterhalts unabhängig.
+    const propAt=new Map(map.props.filter(q=>q.index>=0).map(q=>[q.index,q]));
+    function streetLife(){
+      if(!variant)return;
+      const roll=L4.runRandom(rootSeed,level,'streetLife');
+      const taken=[];
+      for(const e of s.enemies){
+        const m=mind(e);
+        if(e.kind!=='common' || m.alert || m.waiting || e.gear)continue;
+        const start=point(e),zone=map.zoneAt(e.x,e.z);
+        if(zone.rise || dist(e,map.start)<10 || dist(e,exit)<5)continue;
+        let best=Infinity,plan;
+        for(let i=0;i<map.blocks.length;i++){
+          const b=map.blocks[i],q=propAt.get(i);
+          if(s.open[i] || b.safe || b.gate!=null || b.scene || b.h<1.36 ||
+             Math.abs(e.y-b.y)>.18 || wallDistance(e,b)>4.8)continue;
+          const vehicle=q?.kind==='car';
+          if(!vehicle && !b.door && !(b.mat==='glass' || !q && (b.w<.46||b.d<.46)))continue;
+          const x=clamp(e.x,b.x-b.w/2,b.x+b.w/2),z=clamp(e.z,b.z-b.d/2,b.z+b.d/2);
+          if((e.x!==x)===(e.z!==z))continue; // Keine schrägen Ecken.
+          if(vehicle && Math.abs(q.angle)>.23)continue;
+          const yaw=bearing(e,{x,z}),gap=vehicle?.55:.49;
+          const a=offset({x,y:e.y,z},direction(yaw),-gap);
+          const d=dist(a,e),score=d-(b.door?4:vehicle?1.5:0);
+          if(score>=best || map.zoneAt(a.x,a.z)!==zone ||
+              taken.some(k=>dist(k,a)<1.2) || map.tasks.some(k=>dist(k,a)<2))continue;
+          const hit=nav.ray(point(a,1.24),direction(yaw),.72);
+          if(hit?.index!==i || !clearWay(e,a))continue;
+          plan={...a,yaw,index:i,kind:b.door?'knock':'lean',start};
+          best=score;
+        }
+        if(plan?.kind!=='knock' && roll()>.6)continue;
+        if(!plan){
+          const yaw=e.yaw,kind=roll()<.53?'sit':'search';
+          if(!clearWay(e,offset(e,direction(yaw),.87)))continue;
+          plan={...start,yaw,kind,start};
+        }
+        m.habit=plan;
+        taken.push(plan);
+      }
+    }
+    function clearWay(a,b){
+      const n=Math.max(1,Math.ceil(dist(a,b)/.18));
+      for(let i=1;i<=n;i++){
+        const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+        if(!nav.free(x,z,.335) || Math.abs(map.floor(x,z)-a.y)>.14)return false;
+      }
+      return true;
+    }
+    function startHunting(e,m){
+      m.habit=null;
+      if(!e.habit)return false;
+      if(e.wakeAt==null){
+        e.wakeAt=s.time;
+        event('habit',e,{cue:'rise'});
+      }
+      const pose=L4.habitPose(e,s.time);
+      if(!pose || pose.weight<=0){
+        delete e.habit;delete e.habitAt;delete e.wakeAt;delete e.eye;
+        return false;
+      }
+      e.eye=pose.eye;e.action='rise';
+      return true;
+    }
+    function restInPlace(e,m,d,dt){
+      const a=m.habit;
+      if(!a || m.alert)return false;
+      if(e.kind!=='common' || e.gear || a.index!=null && s.open[a.index] ||
+          !a.begun && dist(e,a.start)>.01 || a.begun && dist(e,a)>5){
+        if(e.habit){m.alert=true;return startHunting(e,m);}
+        m.habit=null;return false;
+      }
+      a.begun=true;
+      if(dist(e,a)>.035){
+        if(e.habit){m.alert=true;return startHunting(e,m);}
+        e.action='walk';e.yaw=bearing(e,a);
+        const speed=Math.min(.66*dt,dist(e,a));
+        if(walk(e,Math.sin(e.yaw)*speed,-Math.cos(e.yaw)*speed)<speed*.4)m.habit=null;
+        return true;
+      }
+      e.yaw=a.yaw;e.action='idle';
+      if(!e.habit){
+        e.habit=a.kind;e.habitAt=s.time;m.beat=-1;
+      }
+      const pose=L4.habitPose(e,s.time);
+      e.eye=pose.eye;
+      if(m.beat!==pose.beat){
+        m.beat=pose.beat;
+        if(pose.beat>=0 && d<21)event('habit',e,{cue:e.habit});
+      }
+      return true;
+    }
     function tryVault(e,goal) {
       if (e.kind==='koloss' || e.kind==='blaeh' || dist(e,goal)<2.7) return false;
       const m=mind(e), dir=direction(bearing(e,goal));
@@ -2885,6 +3309,7 @@
         if (!nav.free(land.x,land.z) || Math.abs(map.floor(land.x,land.z)-e.y)>.4) continue;
         if (low.block.mat==='glass' && low.block.weak) unlock(low.index,e);
         m.jumpFrom=point(e); m.jumpTo=ground(land); e.climb=.001;
+        if(e.kind==='common')event('habit',e,{cue:propAt.get(low.index)?.kind==='sill'?'drop':'vault'});
         e.action='climb'; return true;
       }
       return false;
@@ -2924,6 +3349,7 @@
         if(e.action==='attack' || e.action==='throw')e.action='hunt';
       }
       impulse(e,dt);
+      if(m.alert && (m.habit || e.habit) && startHunting(e,m))return;
       if (m.stun>0) { e.action='stun'; endAttack(e); return; }
       if (e.victim!=null) {
         const p=heroes[e.victim];
@@ -2959,14 +3385,16 @@
         e.target=p.id; m.lock=.37+random()*.26;
       }
       const d=dist(e,p);
-      const sees=d<32 && visible(e,p);
+      const sees=d<32 && clearSight(e,p);
       // Der angekündigte Anlauf endet an der ersten freien Sichtlinie.
       // Danach gilt auch bei einem Zielwechsel wieder das normale Tempo.
       if(sees)m.ambush=false;
       if (!m.alert) {
         if (d<1.6 || sees && d < (p.light?14:9.4) || p.marked>0 && d<23) {
           m.alert=true; m.stun=.24; e.action='hit'; warn(e,'alert');
+          if(e.habit)startHunting(e,m);
         } else {
+          if(restInPlace(e,m,d,dt))return;
           if (!m.idle) { m.idle=3+random()*4; m.direction=random()*6.28; }
           if (m.idle>4.8 && d<27) {
             e.action='walk'; e.yaw=m.direction;
@@ -2999,6 +3427,7 @@
       if (e.kind==='common') {
         const lure=s.projectiles.find(a=>a.kind==='pipe' && dist(e,a)<29);
         if (lure) { e.action='hunt'; steer(e,lure,4.8,dt,.6); return; }
+        if(m.distraction && followSound(e,m,dt))return;
       }
       if (sees && !m.special && active(p)) {
         e.yaw=bearing(e,p);
@@ -3074,6 +3503,7 @@
       if(relay)relay.ready=relayReady();
       if(map.cache && !cacheVisited)cacheVisited=heroes.some(p=>!p.bot&&active(p)&&inWing(p));
       incidentTick();
+      if(scene)sceneTick();
       // Nach dem letzten Schritt der Bots und der Freigabe im selben Bild
       // den richtigen Hinweis zeigen. Eingaben verarbeitet nur player().
       if (rescue && (phase!==rescue.phase || rescue.phase==='boarding')) {
@@ -3087,7 +3517,24 @@
       for (let i=0;i<count && s.status==='playing';i++) tick(total/count,inputs);
       return s;
     }
+    // Höchstens zwei der bereits vorhandenen Umherstreifenden stehen beim
+    // Laden seitlich der Schallquelle. Die Zuteilung ist vor dem ersten Bild
+    // abgeschlossen. Reservierte Gruppen, Ausrüstung und Rollen bleiben gleich.
+    function placeListeners(){
+      const spots={glass:[[-24,-116.4],[-25.6,-113.5]],bell:[[21.1,-68],[18,-74]],
+        logs:[[15.5,-129],[21.4,-123]]}[scene?.kind];
+      if(!spots)return;
+      const candidates=s.enemies.filter(e=>e.kind==='common' && !e.gear && dist(e,scene)<36)
+        .sort((a,b)=>dist(a,scene)-dist(b,scene));
+      for(const [x,z] of spots){
+        const p=ground({x,z});
+        if(!nav.free(x,z,.55) || s.enemies.some(e=>dist(e,p)<2.2))continue;
+        const e=candidates.shift();
+        if(e)Object.assign(e,p);
+      }
+    }
     populate();
+    streetLife();
     mission(0);
     return { map,nav,state:s,step,setHumans,carry:carryOver };
   }

@@ -149,11 +149,13 @@ function fairground(stage,l){
       ball(0,x,5.31,z,.43,.43,.43);
     }
   }
+  const entrance=stage.batch();
   for(const z of [-10,2,14]){
+    const lights=z===-10?entrance:b;
     for(let j=0;j<20;j++){
       const a=(j-10)/10,y=4.9+2*a*a;
-      box(0,j*2-19,y,z,2.13,.052,.047,0,0,.18*a);
-      ball(j%3===0?'red':17,j*2-19,y-.21,z,.34,.41,.34);
+      lights.box(0,j*2-19,y,z,2.13,.052,.047,0,0,.18*a);
+      lights.ball(j%3===0?'red':17,j*2-19,y-.21,z,.34,.41,.34);
     }
   }
   for(const x of [-11,11]){
@@ -167,13 +169,17 @@ function fairground(stage,l){
   }
   for(const x of [-33,33])box(0,x,18,-3,.25,49,80);
   cyl('red',3,9,-38,17,.23,17,P/2);
-  label('ZIRKUS  IRRSINN',2,4.88,-25.81,12,2,0,'red');
+  label('ZIRKUS  IRRSINN',2,4.88,-25.81,12,2,0,'red');b.done();
+  // Beim Auftritt zieht die Bühne das Portal ein. Sonst verdeckt das
+  // Schild bei der hohen Kamera den Sprung und die zweite Landestelle.
   for(const s of [-1,1]){
-    cyl(0,2+s*2.28,3.54,-13,.59,7.06,.59);
-    ball(255,2+s*2.28,6.8,-13,2.01,1.92,1.84);
-    ball(0,2+s*2.28,6.8,-12.1,.53,.87,.34);
+    entrance.cyl(0,2+s*2.28,3.54,-13,.59,7.06,.59);
+    entrance.ball(255,2+s*2.28,6.8,-13,2.01,1.92,1.84);
+    entrance.ball(0,2+s*2.28,6.8,-12.1,.53,.87,.34);
   }
-  label('MANEGE FREI!',2,4.62,-12.93,7.53,1.21,0,'red');b.done();
+  entrance.label('MANEGE FREI!',2,4.62,-12.93,7.53,1.21,0,'red');
+  const portal=entrance.done();
+  stage.jobs.push(g=>{portal.visible=!g?.boss});
   const wheel=stage.batch(stage.root,[.4,9.6,-27.9]);
   wheel.ring(0,0,0,0,18.4,18.4,5);
   wheel.ring(0,0,0,0,16.3,16.3,1.9);

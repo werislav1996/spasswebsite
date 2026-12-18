@@ -12,7 +12,7 @@ export function transition(b,a,dt){
     b.bridge=joints.map(node=>({node,from:new T.Quaternion(),xyz:new T.Vector3()}))
     b.blendAge=1
   }
-  const name=a.move?.name||a.state
+  const name=a.move?.route||a.move?.name||a.state
   if(b.motionState!==name||(a.t||0)<b.sampleTime){
     b.blendAge=b.motionState===undefined||a.state==='dead'||a.rag?1:0
     b.motionState=name

@@ -21,6 +21,12 @@ Ein gültiger Kontakt braucht ein aktives Zeitfenster, Reichweite, Richtung, pas
 
 Halten ab 380 ms lädt den schweren Angriff auf. Nach 800 ms löst er selbst aus. Die Uhr für den eigentlichen Schlag beginnt beim Loslassen oder Auslösen. Waffe und Figur verändern Tempo, Reichweite und Kraft. Bei 60 Hz fallen Beginn und Ende auf den nächsten passenden Simulationsschritt. Die sichtbare Animation liest die tatsächlichen Kontaktzeiten des jeweiligen Körpers. Die Trefferprüfung arbeitet mit einem gerichteten räumlichen Volumen. Einzeln kollidierende Finger oder Werkzeugkanten werden nicht simuliert.
 
+## Bodenfolgen und Rollabschluss
+
+[Die zwölf Aktionen](combat/rules.js) haben eigene Trefferfenster und Bewegungsbereiche. [routes.js](combat/routes.js) unterscheidet den ersten und zweiten bestätigten schnellen Bodentreffer. Ein verfehlter oder abgewehrter Schlag öffnet keine eigene Folge. Nach dem Einzelkontakt muss das Ausgangsziel noch leben. Die zweite Folge benötigt zwei bestätigte Treffer und darf die Gegner wechseln. Die Kettenfrist beträgt 730 ms. Ein kurzes Antippen von Schwer reicht. Bei langsamen Waffen beginnt die Anzeige erst, wenn der 175-ms-Puffer bis zum frühesten erlaubten Anschluss reicht. Während der Rolle wird die Wahl ab 110 ms bis zum Rollenende separat gemerkt. Konter, Sprung mit Schwer, Spezialzweige und die vorhandenen Griffaktionen behalten Vorrang.
+
+[Wertung](combat/scoring.js) führt die drei Wege als eigene Familien. Mehrere Ziele im selben Abschluss erhöhen die Zahl der Treffer, erzeugen aber keinen neuen Wechsel innerhalb der Aktion. Der erste Kontakt oder das erste Geschoss verbraucht höchstens einen Haltbarkeitspunkt pro Aktion. Bei den ersten beiden schnellen Schlägen ist der zusätzliche Federhub auf 5,5 und der Schub von Boxhandschuh bzw. goldener Dose auf 7 begrenzt. So bleibt das Ziel für den Abschluss erreichbar. Die letzte Technik behält ihre volle Wirkung. Ein Rangierstoss kann eine Maschine auslösen. Nur der eigentliche Wurf bringt die zugehörige Wurfwertung.
+
 ## Vier Stile
 
 | Figur | Leben | Bewegung | Dauerfaktor | Kraft | Konterfenster | Eigenheit |
@@ -83,6 +89,11 @@ Ein Story-Kontrollpunkt speichert die zuletzt erreichte Schwelle. Fortsetzen sta
 
 ## Gegner, Bosse und Physik
 
+Die [16 Zusatztechniken](combat/foeMoves.js) werden in [tactics.js](combat/tactics.js) abhängig von Stellung, freiem Weg, sichtbarer Bewegung, vorherigen Angriffen und Verbündeten ausgewählt. Bei einem möglichen ersten Grundangriff hat dieser Vorrang. Eine wiederholt unterbrochene Wache kann die Flanke wechseln. Der Angriffsbeginn ist an die freie Kapazität der Gruppe gebunden. Für voraussichtliche Einschläge gelten zusätzlich 350 ms Abstand auf den beiden unteren und 220 ms auf den oberen Stufen. Die Auswahl prüft freie Positionen rund um die Figur. Bewegungen nach der Ankündigung können die Situation wieder verändern. Fliegende Geschosse bleiben nach einer Unterbrechung auf ihrer Bahn.
+
+[Die Bodenanzeigen](levels/telegraphs.js) verwenden die vorbereiteten Kontaktbereiche und die Simulationszeit. Bei versetzten Zielen sind ein und zwei Balken sowie verschiedene Ränder sichtbar. Körperpose, Ton und Ausrufezeichen zeigen die Vorbereitung. Ab Phase zwei kann ein Boss nach einem regulären Angriff ein [Sondermanöver](combat/encounters.js) einsetzen. Dann folgen mindestens zwei reguläre Angriffe. Eine aktive Bodengefahr sperrt die Wahl. Bei Distanztechniken kann der Boss vor dem Anlauf verwundbar zurücksetzen. Der Kontrolleur fährt nach dem zweiten Stempel zur ersten Spur zurück. [Alle Klassen, Konter und acht Manöver](KAMPFPLAN.md).
+
+
 Auf Praktikum und Normalbetrieb beginnt höchstens ein Angreifer gleichzeitig einen Angriff. Auf Überstunden und Geschäftsleitung sind zwei Plätze frei. Der globale Abstand zwischen Angriffsbeginn liegt je Stufe bei 1,03 / 0,72 / 0,54 / 0,36 s. Die oberen Stufen mischen weitere Spezialisten in die späteren Bezirke und schützen die Endphase der Vorbereitung besser gegen leichte Treffer.
 
 - Strassenkämpfer schlagen gerade. Akrobaten springen aus dem Seitenschritt. Schwergewichte drücken beim Ausholen weiter. Schildträger lassen frontal wenig durch.
@@ -141,19 +152,23 @@ Der technische Hörsignaltest mit Chromes `OfflineAudioContext` renderte Stereo 
 Aus dem Spielordner unter Node 24.15.0 ausführen.
 
 ```sh
-node --test --test-isolation=none tests/sim-zurich.mjs tests/sim-content.mjs tests/sim-actions.mjs tests/band.mjs
+node --test --test-isolation=none tests/*.mjs characters/models.test.mjs levels/*.test.mjs
+node tools/fightstats.mjs
 ```
 
 60 Tests bestanden, davon 58 für die Simulation und zwei für Instrumente und Taktfolgen. Der Testspieler liest die Position des Ziels und die sichtbare Vorbereitungszeit, nähert sich, drückt Leicht, wechselt periodisch zu Schwer und nutzt Rolle und Spezial. Dabei gehen nur Eingaben an die laufende Story. Alle 32 Kombinationen aus Figur und Bezirk gewannen im Normalbetrieb. Die Tests für einzelne Kontakte verwenden zusätzlich kontrollierte Ausgangspositionen. Die Zeiten messen weder menschliches Spieltempo noch Browser-FPS.
 
 | Figur | Zürich | Fabrik | A1 | Shopping | Lunapark | Block 9 | Dosenwerk | Vorstand |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Martin | 60 s | 66 s | 65 s | 69 s | 71 s | 69 s | 85 s | 77 s |
-| Diana | 64 s | 62 s | 62 s | 70 s | 72 s | 74 s | 78 s | 80 s |
-| Lara | 66 s | 64 s | 64 s | 70 s | 72 s | 69 s | 80 s | 83 s |
-| General Ted | 64 s | 64 s | 64 s | 69 s | 70 s | 71 s | 86 s | 81 s |
+| Martin | 63 s | 62 s | 65 s | 70 s | 69 s | 71 s | 82 s | 75 s |
+| Diana | 64 s | 64 s | 66 s | 70 s | 71 s | 72 s | 83 s | 79 s |
+| Lara | 67 s | 65 s | 64 s | 69 s | 74 s | 70 s | 79 s | 87 s |
+| General Ted | 61 s | 64 s | 66 s | 76 s | 78 s | 74 s | 85 s | 86 s |
 
-Der frühere Lauf mit demselben aktiven Testspieler benötigte 22 bis 42 s pro Bezirk. Die erste Zürcher Probe endete bei passiv gehaltenem Angriff zu schnell. Der Kontrolleur erhielt 560 Basisleben, kürzere Erholung in Phase zwei und einen geschützten Anlauf. Leichte Kettenglieder teilen dieselbe Wiederholungswertung. Martin erreichte im Normalbetrieb nur mit Leicht nach 58 s die Schwelle und nach 69 s bei 70 Leben den Sieg. Nur mit aufgeladenen Schlägen dauerte es 63 bzw. 79 s, 38 Leben blieben. Beide stationären Varianten verloren auf Geschäftsleitung. Ein einziger automatischer Spielstil kann die Stärke eines menschlich gesteuerten Charakters nicht abschliessend beurteilen.
+
+Im [Vergleichslauf](tools/fightstats.mjs) erreichten **181 von 635** angekündigten Angriffen der normalen Gegner die Ausführung (28,5 %). Im Ausgangslauf waren es 89 von 549 (16,2 %). Das ist ein Wechsel von Vorbereitung zu Ausführung. Ein ausgelöster Angriff kann vorbeigehen oder geblockt werden. Alle acht neuen Bossmanöver kamen im aktiven Vergleich vor. Der Testspieler löste 194 neue Spielerfolgen aus. Die Auswahl hängt vom Verhalten ab. Beispielsweise provoziert dieser Testspieler die beiden gegen länger gehaltene Deckung gerichteten Techniken kaum. Für alle 16 Klassen gibt es deshalb zusätzlich gezielte Situationen in [tactics.mjs](tests/tactics.mjs).
+
+Mit demselben aktiven Testspieler dauerte der erste Stand 22 bis 42 s, der zweite 60 bis 86 s und der aktuelle 61 bis 87 s je Bezirk. Der getrennte Zürcher Test mit gehaltenem Schnell erreichte nach 58 s die Bossfreigabe und nach 70 s mit 75 LP den Sieg. Mit gehaltenem Schwer waren es 82 s bzw. 100 s mit 30 LP. Beide stationären Varianten verloren auf Geschäftsleitung. Die Tests messen festgelegte Spielweisen. Eine menschliche Schwierigkeitseinschätzung steht aus.
 
 | Aufgabe | Zeit | Bronze / Silber / Gold | Testpunkte |
 |---|---:|---:|---:|

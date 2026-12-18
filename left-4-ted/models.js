@@ -589,13 +589,13 @@
       function person(a) {
         if(a.id===localHeroIndex)return
         let q=actors.get(a.id)
-        if(q&&(q.kind!==a.kind||q.variant!==a.variant||q.gear!==a.gear)){
+        if(q&&(q.kind!==a.kind||q.variant!==a.variant||q.gear!==a.gear||q.occupation!==a.occupation)){
           q.dispose();actors.delete(a.id);q=null
         }
         const draw=inFrame(a,2.8,a.id<4?110:64)
         if(!q&&!draw)return
         if(!q){
-          q=actor(bank,a);q.kind=a.kind;q.variant=a.variant;q.gear=a.gear;actors.set(a.id,q);root.add(q.mesh)
+          q=actor(bank,a);q.kind=a.kind;q.variant=a.variant;q.gear=a.gear;q.occupation=a.occupation;actors.set(a.id,q);root.add(q.mesh)
         }
         q.frame=frame
         q.mesh.visible=draw
@@ -687,6 +687,10 @@
               lights.add(x-.73*f+.16*Math.cos(j+time*7),a.y+.85+f*(inferno?3.37:1.53),z,spark,spark*3.2,1,0xff9e3f,camera.quaternion,2.3)
             }else{
               const h=1.03*(1-f)*amp
+              if(j<12 && a.life>1.4){
+                const w=(1.93+.36*f)*clamp((a.life-1.4)*2)
+                smoke.add(a.x+.52*(x-a.x),a.y+.75+f*1.05,a.z+.52*(z-a.z),w,w,1,0xd8e8f4,camera.quaternion)
+              }
               lights.add(x,a.y+.227+f*.926,z,.61*h,h,1,0xced7de,camera.quaternion,.47)
             }
           }

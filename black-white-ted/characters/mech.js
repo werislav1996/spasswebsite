@@ -94,6 +94,19 @@ export function mech(b,costume){
     for(const z of sides)cyl(arm,G,a*.286,.043,.149*z,.042,.018,.044,0,0,Z)
     line(arm,K,.022,[[a*.165,-.048,-.13],[a*.21,-.175,-.226],[a*.164,-.31,-.134]],true)
     cyl(arm,G,0,-.228,0,.159,.341,.166)
+    l.ram=joint(arm,'Schubstange'+a,0,-.241,0)
+    cyl(l.ram,G,0,-.064,0,.132,.128,.128)
+    cyl(l.ram,W,-a*.057,-.061,.013,.023,.119,.033)
+    l.vent=joint(body,'Heckdüse'+a,a*.258,.284,-.297)
+    oct(l.vent,trim,0,0,-.047,.206,.191,.21,Z)
+    oct(l.vent,G,0,0,-.137,.168,.057,.165,Z)
+    oct(l.vent,K,0,0,-.168,.124,.02,.124,Z)
+    l.jet=joint(l.vent,'Druckluft'+a,0,0,-.179)
+    for(let n=-1;n<=1;n++){
+      const length=n?.79:1.16
+      line(l.jet,n?W:R,n?.022:.043,[[0,n*.044,0],[.028*a,n*.092,-.21],[a*.084,n*.19,-length]])
+    }
+    for(let j=0;j<3;j++)hoop(l.jet,j===1?R:W,0,0,-.18-.273*j,.074+.048*j,.018)
     l.piston=joint(arm,'Kolben'+a,a*.102,-.194,0)
     cyl(l.piston,W,0,-.037,0,.073,.221,.083)
     cyl(l.piston,K,0,-.119,0,.095,.082,.106)
@@ -161,6 +174,10 @@ export function pilotMotion(b,a,walk,prep,strike,wave){
     b.paws[i].position.x=sign*(.149-(i?0:grooming*.12))
     b.paws[i].rotation.x=walk*.26*grooming+(i?0:grooming*.53*Math.cos(t*12))
     b.cogs[i].rotation.x=b.step*.37+strike*2-prep*.73+t*.52
+    limb.elbow.position.y=-.336
+    limb.ram.scale.y=1
+    limb.vent.rotation.set(0,0,0)
+    limb.jet.scale.setScalar(.001)
     limb.piston.scale.y=.9+.35*Math.sin(limb.elbow.rotation.x*2)
     for(let j=0;j<2;j++)limb.claws[j].rotation.x=(j?1:-1)*(.23+.13*Math.sin(t*3)-prep*.65+strike*.31)
   }

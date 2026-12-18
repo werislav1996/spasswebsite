@@ -9,7 +9,7 @@ const poses=[
  [2,'Der prüfende Blick','lie',51,11,0, -8,10,-6,.71,.74],
  [3,'An der Tischkante','lie',0,26,0, -6,13,-9,.8,.47],
  [4,'Im Schrank','lie',-21,13,0, 5,-4,3,.96,.32],
- [5,'Sonnenplatz','lie',48,55,57, 1,14,1,.91,.46],
+ [5,'Sonnenplatz','lie',48,55,57, 1,18,1,.91,.46],
  [6,'Auf dem Sofa','sideSleep',-85,30,-130, 47,-18,-118,.02,.29],
  [7,'Im Bett','sideSleep',59,31,123, -22,1,105,.03,.214],
  [8,'Angelehnt','sideSleep',60,29,35, -17,10,14,.18,.37],
@@ -18,7 +18,7 @@ const poses=[
  [11,'Noch fünf Minuten','sideSleep',33,42,115, -5,-7,102,.19,.82],
  [12,'Aufmerksam auf dem Bett','sit',-29,17,0, 0,9,3,.92,.28],
  [13,'Eine Pfote frei','backSleep',16,34,122, 9,0,118,.63,.25],
- [15,'Die Geschäftsleitung','sit',13,-6,0, -1,5,4,.78,.272],
+ [15,'Die Geschäftsleitung','sit',13,-6,0, -1,5,4,.75,.272],
  [16,'Lässig zurückgelehnt','lounge',47,14,28, 6,3,9,.86,.306],
  [17,'Auf der kleinen Matte','lie',134,17,0, -91,16,5,.34,.192],
  [18,'Kopf zur Seite','lounge',63,17,6, 0,9,17,.77,.262],
@@ -62,7 +62,7 @@ function solveCamera(entry,az,el,width){
   const size=.31/(width*k*aspect)+d;
   const cropped=points.hip.some(v=>v<0||v>100);
   let dist=Math.max(.72,Math.min(size*1.19,Math.max(size*.84,T.MathUtils.lerp(fit,size,cropped?.87:.38))));
-  dist*=({1:.953,2:1.02,3:.94,4:.91,5:.987,6:.96,7:.96,8:.86,9:.97,10:1.08,11:1.11,12:1.05,13:.93,15:.922,16:.94,18:.91,19:.93,20:.98,21:1.07,22:.88,23:1.05,24:1.08,25:1.11,26:1.08,28:1.07,29:.96,30:1.08,31:1.026,32:.943,33:1.09,34:1.05})[entry.id]||1;
+  dist*=({1:.953,2:1.02,3:.94,4:.91,5:.925,6:.96,7:.96,8:.86,9:.97,10:1.08,11:1.11,12:1.05,13:.93,15:1.012,16:.94,18:.91,19:.93,20:.98,21:1.07,22:.88,23:1.05,24:1.08,25:1.11,26:1.08,28:1.07,29:.96,30:1.08,31:1.026,32:.943,33:1.09,34:1.05})[entry.id]||1;
   const dir=ab.multiplyScalar(dist).sub(tv);
   let roll=Math.atan2(py,px)-Math.atan2(dir.y,dir.x);
   roll=Math.atan2(Math.sin(roll),Math.cos(roll));

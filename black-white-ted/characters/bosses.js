@@ -232,7 +232,9 @@ export function bossMotion(b,a,dt,strike,prep){
   }
   if(b.bells)b.bells.forEach((p,i)=>p.rotation.z=(i?1:-1)*Math.sin(b.clock*6.1)*.23)
   for(const r of b.rotors||[])r.rotation.z=b.clock*(7+phase*2)+prep*3+strike*5
+  if(b.cameras)for(const camera of b.cameras)camera.rotation.set(0,0,0)
   if(b.broadcast)b.broadcast.forEach((m,i)=>{
+    m.position.z=-.31
     const side=i<2?-1:1
     m.position.y=.76-(i%2)*.27+Math.sin(b.clock*3+i)*.056+phase*.062
     m.position.x=side*(.441+(i%2)*.224+phase*.048)

@@ -3,6 +3,7 @@ import { weapons, enemies, hostile } from './combat/arsenal.js';
 import { createSpace, clamp, distance, centre } from './combat/space.js';
 import { controlTed } from './combat/player.js';
 import { think } from './combat/ai.js';
+import { contact } from './combat/impact.js';
 import { armaments } from './combat/shots.js';
 export { weapons, enemies, hostile, factions, hostility } from './combat/arsenal.js';
 
@@ -125,6 +126,9 @@ export function createCombat({
       speed: 0,
       stride: 0,
       fire: 0,
+      shotSerial: 0,
+      clearance: 0,
+      impactState: null,
       melee: 0,
       combo: 0,
       dodge: 0,
@@ -193,6 +197,7 @@ export function createCombat({
     if (typeof helmet === 'boolean') player.helmet = helmet;
     if (player.swing?.victim) player.swing.victim.reserved = false;
     player.weapon = player.primary;
+    player.fireCarry = 0;
     player.reload = player.burst = player.charge = player.spin = player.hammerCharge = 0;
     player.swing = null;
     player.melee = 0;
@@ -306,6 +311,8 @@ export function createCombat({
       amount *= [0.59, 1, 1.28, 1.55][difficulty];
       u.immune = opt.heavy ? 0.5 : 0.26;
     }
+    const raw = amount;
+    let shield = !!(u.shield > 0 && (!u.spec || !u.weak));
     const before = u.hp,
       plates = u.armor;
     if (u.team === 'ted' || u.team === 'guard') {
@@ -327,8 +334,10 @@ export function createCombat({
         !opt.melee &&
         !opt.critical &&
         -Math.sin(u.yaw) * dx - Math.cos(u.yaw) * dz > 0.5 * Math.hypot(dx, dz)
-      )
+      ) {
+        shield = true;
         amount *= 0.28;
+      }
       if (u.armor > 0 && !u.weak && opt.weapon !== 14 && !opt.critical) {
         const beforeArmor = amount;
         amount *= opt.weapon === 7 ? 0.91 : 0.69;
@@ -338,9 +347,15 @@ export function createCombat({
       u.cloaked = 0;
     }
     u.hp = Math.max(0, u.hp - amount);
-    if (plates > 0 && u.armor <= 1e-6) {
+    const impact = contact(u, source, raw, opt, plates, shield);
+    u.impactState = { ...impact, age: 0 };
+    if (opt.melee && !opt.blast && opt.weapon >= 12 && !source.swing?.contactHit) {
+      if (source.swing) source.swing.contactHit = true;
+      event('contact', source, { ...impact, target: u, combo: source.combo, finisher: source.finisher });
+    }
+    if (impact.broken) {
       u.armor = 0;
-      event('break', u, { target: source, weapon: opt.weapon });
+      event('break', u, { ...impact, target: source });
     }
     u.hitTime = 0.24;
     u.hit = 1;
@@ -351,15 +366,15 @@ export function createCombat({
       stagger(u, opt.melee ? 0.31 : 0.14);
     }
     if (opt.push && !u.spec?.boss) {
-      const k = opt.push / Math.max(0.5, distance(u, source)) / Math.max(0.6, u.radius);
-      u.pushX = (u.x - source.x) * k;
-      u.pushZ = (u.z - source.z) * k;
+      const origin = impact.origin || source;
+      const k = opt.push / Math.max(0.5, distance(u, origin)) / Math.max(0.6, u.radius);
+      u.pushX = (u.x - origin.x) * k;
+      u.pushZ = (u.z - origin.z) * k;
     }
     event('hit', u, {
       target: source,
       damage: Math.round(before - u.hp + (plates - u.armor) * (u.team === 'ted' ? 25 : 0)),
-      critical: !!opt.critical,
-      weapon: opt.weapon,
+      ...impact,
     });
     if (!u.hp) {
       u.dead = true;
@@ -368,7 +383,7 @@ export function createCombat({
       u.windup = null;
       u.dash = null;
       source.kills++;
-      event('death', u, { target: source, weapon: opt.weapon });
+      event('death', u, { ...impact, target: source });
       for (const a of units)
         if (a.team === u.team && a !== u && distance(a, u) < 9) {
           a.rethink = 0;
@@ -397,7 +412,7 @@ export function createCombat({
         u.windup = null;
         u.dash = null;
         u.warning = u.attack = 0;
-        event('phase', u, { phase });
+        event('phase', u, { ...impact, phase });
       }
     }
     return before - u.hp;
@@ -413,6 +428,7 @@ export function createCombat({
       sim.time += h;
       for (let j = units.length - 1; j >= 0; j--) {
         const u = units[j];
+        if (u.impactState && (u.impactState.age += h) >= u.impactState.duration) u.impactState = null;
         if (u.dead) {
           u.deathTimer += h;
           if (u.team !== 'ted' && u.deathTimer > 3.5) {
@@ -420,6 +436,15 @@ export function createCombat({
             byId.delete(u.id);
           }
           continue;
+        }
+        // Only this substep may carry a sub-frame remainder into continuous
+        // fire. A pause, released trigger or blocked action cannot bank shots.
+        if (u === player) {
+          u.fireCarry =
+            input.fire && sim.previous.fire && u.cooldown > 0 && u.cooldown <= h + 1e-9
+              ? Math.max(0, h - u.cooldown)
+              : 0;
+          if (u.cooldown <= h + 1e-9) u.cooldown = 0;
         }
         for (const k of durations) if (u[k] > 0) u[k] = Math.max(0, u[k] - h);
         u.fire = u.fireTime / 0.14;
@@ -439,6 +464,7 @@ export function createCombat({
           u.pushX *= Math.exp(-5 * h);
           u.pushZ *= Math.exp(-5 * h);
         }
+        if (u.radius >= 1) u.clearance += (space.clearance(u) - u.clearance) * Math.min(1, h * 14);
         u.speed = Math.hypot(u.x - x, u.z - z) / h;
         const prev = u.stride;
         u.stride += u.speed * h;

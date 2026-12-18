@@ -19,7 +19,7 @@
   <script type="module">
     import { createModel, pose, resetPose } from '../characters.js';
     import { animationNames, audition } from '../characters/motion.js';
-    import { enemies } from '../combat/arsenal.js';
+    import { enemies, weapons } from '../combat/arsenal.js';
     const report = document.getElementById('log'),
       lines = [];
     let checks = 0;
@@ -46,6 +46,177 @@
       const { body, j } = model.userData;
       const p = new THREE.Vector3(0, -0.163, -0.063).applyMatrix4(j['boot' + side].matrixWorld);
       return Math.abs(p.y / body.scale.y);
+    }
+    function fittings(model, index) {
+      const data = model.userData,
+        j = data.j;
+      const state = {
+        id: 109,
+        weapon: index,
+        primary: index < 10 ? index : 0,
+        side: index >= 10 && index < 12 ? index : 10,
+        blade: index >= 12 ? index : 12,
+        finisher: -1,
+        shotSerial: 0,
+      };
+      const point = new THREE.Vector3(),
+        target = new THREE.Vector3(),
+        axis = new THREE.Vector3();
+      let t = 0,
+        maximum = 0;
+      // Check the transformed model rather than only the root socket. These
+      // inscribed volumes leave room for shoulder contact and cheek weld.
+      function clearEquipment(mesh, where) {
+        const positions = mesh.geometry.getAttribute('position');
+        const head = j.neck.getWorldPosition(new THREE.Vector3());
+        const left = j.padL.getWorldPosition(new THREE.Vector3());
+        const right = j.padR.getWorldPosition(new THREE.Vector3());
+        let y = Infinity,
+          h = Infinity,
+          arm = Infinity;
+        for (let v = 0; v < positions.count; v++) {
+          point.fromBufferAttribute(positions, v);
+          mesh.applyBoneTransform(v, point).applyMatrix4(mesh.matrixWorld);
+          y = Math.min(y, point.y);
+          h = Math.min(h, point.distanceToSquared(head));
+          arm = Math.min(arm, point.distanceToSquared(left), point.distanceToSquared(right));
+        }
+        require(y > -0.015 && h > 0.175 ** 2 && arm > 0.147 ** 2, 'Passform ' +
+          where +
+          ' / ' +
+          index +
+          ' — Sohle, Kopf, Schulter in m ' +
+          [y, Math.sqrt(h), Math.sqrt(arm)].map((x) => x.toFixed(3)));
+      }
+      function frame(dt = 1 / 60) {
+        pose(model, state, (t += dt), dt);
+        model.updateMatrixWorld(true);
+        const part = data.active.userData;
+        const residual = (socket, hand) =>
+          socket.getWorldPosition(point).distanceTo(hand.getWorldPosition(target));
+        const error = Math.max(
+          residual(part.grip, j.fistR),
+          data.fixedSupport ? residual(part.support, j.fistL) : 0
+        );
+        maximum = Math.max(maximum, error);
+        require(error <= 0.02, 'Handkontakt ' +
+          data.kind +
+          ' / ' +
+          index +
+          ' bei ' +
+          t +
+          ' s, Fehler ' +
+          error +
+          ' m');
+        require(j.fistR.position.distanceTo(j.armR.position) < 0.757 &&
+          j.fistL.position.distanceTo(j.armL.position) < 0.757, 'Armreichweite ' + index);
+        for (const letter of ['R', 'L']) {
+          const hand = j['fist' + letter],
+            elbow = j['elbow' + letter];
+          target.set(0, -0.402, 0).applyMatrix4(elbow.matrixWorld);
+          require(target.distanceTo(hand.getWorldPosition(point)) < 0.002, 'Handgelenk ' +
+            index +
+            ' / ' +
+            letter);
+        }
+        if (index === 13 && data.active.userData.index === 13) {
+          const mat = data.active.matrixWorld.elements;
+          const floor =
+            mat[13] -
+            1.048 * mat[9] -
+            0.221 * Math.abs(mat[1]) -
+            0.44 * Math.abs(mat[5]) -
+            0.214 * Math.abs(mat[9]);
+          require(floor > -0.025, 'Hammerschuh im Boden bei ' + t + ' s, ' + floor + ' m');
+        }
+      }
+      resetPose(model);
+      for (let k = 0; k <= 20; k++) frame(0.025);
+      if (index < 12) {
+        state.aim = true;
+        for (let k = 0; k <= 20; k++) frame(0.025);
+        clearEquipment(data.active, 'Zielen');
+        const tip = data.muzzle.getWorldPosition(point);
+        require(tip.x > 0.548 && tip.z < -0.55, 'Anschlag ' + index + ' / ' + data.kind);
+        axis.set(0, 0, -1).transformDirection(data.active.matrixWorld);
+        require(axis.z < -0.995, 'Lauf weicht ab ' + index);
+        const free = -tip.z;
+        state.clearance = 0.34;
+        for (let k = 0; k <= 20; k++) frame();
+        require(-data.muzzle.getWorldPosition(point).z < free - 0.137, 'Mauerabstand ' + index);
+        state.clearance = Infinity;
+        for (let k = 0; k <= 20; k++) frame();
+        const automatic = [1, 5, 6].includes(index);
+        const joints = data.active.userData.joints;
+        const boltRest = joints.bolt.position.z;
+        for (let k = 0; k <= 20; k++) {
+          if (k === 0 || (automatic && k % 5 === 0)) state.shotSerial++;
+          state.fire = Math.max(0, 1 - ((automatic ? k % 5 : k) * 0.01) / 0.14);
+          state.spin = index === 6 ? 1 : 0;
+          frame(0.01);
+          if (index === 0 && k === 4)
+            require(joints.bolt.position.z - boltRest > 0.115, 'Verschluss nach 40 ms');
+          if (index === 0 && k === 20) require(data.handling.recoil < 0.01, 'Anschlag nach 200 ms');
+        }
+        if (index === 6) require(data.handling.drive > 0.54, 'Bastion ohne Dauerdruck');
+        state.fire = state.spin = 0;
+        const energy = index === 3 || index === 11;
+        for (let k = 0; k <= 20; k++) {
+          state.reload = energy ? 0 : k / 20;
+          state.charge = energy ? k / 20 : 0;
+          frame(0.045);
+        }
+        state.charge = state.reload = 0;
+        state.overheated = energy;
+        frame();
+        state.overheated = false;
+        state.aim = false;
+      } else {
+        clearEquipment(data.active, 'Bereitschaft');
+        for (const [combo, channel] of weapons[index].combo.entries()) {
+          state.combo = combo;
+          state.swing = { ...channel, contactHit: false };
+          for (let k = 0; k <= 20; k++) {
+            const u = k / 20;
+            state.melee =
+              k === 12
+                ? channel.contact
+                : k < 12
+                  ? (channel.contact * k) / 12
+                  : channel.contact + ((1 - channel.contact) * (k - 12)) / 8;
+            state.swing.contactHit = k >= 12;
+            frame(channel.duration / 20);
+            if (k === 12 && index === 12) require(data.handling.stall > 0, 'Kettenbremse');
+          }
+        }
+        state.melee = 0;
+        state.swing = null;
+        for (let k = 0; k <= 20; k++) {
+          state.hammerCharge = index === 13 ? k / 20 : 0;
+          state.block = index !== 13;
+          frame(0.03);
+        }
+        state.block = false;
+        state.hammerCharge = 0;
+      }
+      for (let k = 0; k <= 20; k++) {
+        state.speed = 5;
+        state.sprinting = true;
+        state.stride = (k * 1.78) / 20;
+        state.turn = Math.sin(k * 0.3) * 2.3;
+        frame();
+      }
+      if (data.kind === 'ted') {
+        state.weapon = index < 10 ? 10 : 0;
+        state.sprinting = false;
+        state.speed = 0;
+        state.turn = 0;
+        for (let k = 0; k <= 20; k++) frame(0.022);
+        clearEquipment(data.weapons.get(index), 'Verstaut');
+        require(data.weapons.get(index).parent ===
+          (index >= 10 && index < 12 ? j.thighR : j.spine), 'Haltepunkt ' + index);
+      }
+      return maximum;
     }
     try {
       let ted;
@@ -217,6 +388,14 @@
       require(ted.userData.active.userData.index === 13, 'Cathedral während des Aufladens');
       require(ted.userData.helmet.visible && !ted.userData.face.head.visible, 'Helm');
       lines.push('18 Waffen · Halterungen, Auswahl, Finisher, Hammer und Helm');
+      let maxGrip = 0;
+      for (let i = 0; i < 18; i++) maxGrip = Math.max(maxGrip, fittings(ted, i));
+      maxGrip = Math.max(maxGrip, fittings(createModel('martin'), 6), fittings(createModel('lara'), 7));
+      lines.push(
+        '21 Messpunkte pro Aktion · alle Waffen bei Ted, Bastion bei Martin, Longinus bei Lara. Grösster Abstand an festen Griffen ' +
+          (1000 * maxGrip).toFixed(2) +
+          ' mm.'
+      );
       lines.push('Bestanden · ' + checks + ' Einzelprüfungen');
       document.body.dataset.status = 'pass';
     } catch (error) {

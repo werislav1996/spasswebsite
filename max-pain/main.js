@@ -668,7 +668,8 @@
        <p>E untersuchen · F Espresso · X Optik · B Waffen · Tab Fallakte · Esc Pause</p></div>
        <div><h3>Zeit und Deckung</h3><p>${bindings().time} · rechte Maustaste zusätzlich halten. Treffer laden die Uhr auf.</p>
        <p>${bindings().dive} + Richtung zum Hechten · ${bindings().jump} springen · Y/Z oder C und ${bindings().dive} rollen.</p>
-       <p>Die Uhr zeigt Schutz und Erholung der Rolle. Feuer hält die Bodenlage. Bewegung oder Hecht zum Aufstehen. Am Handy links laufen und zum Zielen auf Feuer ziehen.</p></div></div>`;
+       <p>Im Flug quer nachlenken. Beim Hecht nach rechts führt W tiefer in den Raum. Frei zielen, am Handy auf Feuer ziehen.</p>
+       <p>Feuer hält dich am Boden. Zum Aufstehen erneut bewegen oder hechten. Die Uhr zeigt Schutz und Erholung der Rolle.</p></div></div>`;
   }
   function options() {
     const node = dialog('Optionen');
@@ -863,7 +864,7 @@
         audio.pass(value);
         break;
       case 'sound':
-        audio.effect(value);
+        audio.effect(value, d);
         break;
       case 'message':
         audio.message(value);
@@ -908,6 +909,7 @@
             belt: 'relay',
             lift: 'bell',
             power: 'switch',
+            blackout: 'relay',
             phone: 'bell',
             dream: 'mrr',
           }[value] || 'creak',
@@ -1004,6 +1006,7 @@
     $('scope').classList.toggle('prism', w.id === 17);
     $('hud').classList.toggle('cinematic', !!g.footage);
     $('hud').classList.toggle('slow', g.clock !== 'normal');
+    $('hud').classList.toggle('airborne', p.pose === 'fly');
     const active = g.timeSwitch ? 'Zeit an' : g.manual ? 'Halten' : p.energy <= 0 ? 'Leer' : '';
     const effect = g.clock === 'special' ? 'Effekt' : g.clock === 'dive' ? moves.dive : '';
     const roll = p.pose === 'roll' ? (p.safe > 0 ? 'Schutz' : 'Erholung') : '';
@@ -1043,7 +1046,7 @@
         ? '<span>Akt ' + ['I', 'II', 'III'][g.index >> 2] + ' · ' + c.time + '</span><b>' + c.title + '</b>'
         : '';
     const hand = mobile ? 'Hand' : '[E]';
-    if (near && chapterMsg.startsWith('WASD')) hintUntil = 0;
+    if (near && (chapterMsg.startsWith('WASD') || near.kind === 'serviceBell')) hintUntil = 0;
     if (
       !g.index &&
       !g.phase &&
@@ -1064,8 +1067,13 @@
       g.progress.hurdleHint = true;
       event('hint', (mobile ? 'Sprung' : bindings().jump) + ' über Gelb · links vorbeilaufen');
     }
+    const prone = p.pose === 'prone';
+    $('hint').classList.toggle('ground', prone);
     $('hint').textContent =
-      g.inspect || p.pose === 'fly' || g.footage
+      g.inspect ||
+      (!prone && p.pose !== 'walk') ||
+      g.footage ||
+      (prone && (p.poseTime < 0.68 || p.cool || g.heldFire || p.reload || now < lineUntil))
         ? ''
         : g.progress.waiting
           ? g.objective
@@ -1073,8 +1081,8 @@
             ? chapterMsg
             : near && !g.arriving
               ? hand + '  ' + g.actionName(near)
-              : p.pose === 'prone'
-                ? 'Bewegen zum Aufstehen'
+              : prone
+                ? (mobile ? 'Hecht' : bindings().dive) + ' · Aufstehen'
                 : w.scope && !p.focus && now < beltUntil
                   ? mobile
                     ? 'Optik'

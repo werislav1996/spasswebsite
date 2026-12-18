@@ -7,6 +7,9 @@ from functools import partial
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from playwright.sync_api import sync_playwright
 
+# Bei kaltem Modulcache fordert Chrome viele lokale Dateien gleichzeitig an.
+# Der kleine Standard-Rückstau des Testservers verweigert sonst Verbindungen.
+ThreadingHTTPServer.request_queue_size=128
 root = Path(__file__).resolve().parents[2]
 out = Path(sys.argv[1]) if len(sys.argv)>1 else root.parent / 'Black-White-Ted-Pruefung'
 out.mkdir(parents=True, exist_ok=True)
@@ -24,12 +27,13 @@ class Static(SimpleHTTPRequestHandler):
         pass
 
 def check(page):
+    page.on('requestfailed',lambda r: errors.append(r.url+' · '+str(r.failure)) if r.failure and r.failure!='net::ERR_ABORTED' else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.on('console', lambda m: errors.append(m.text[:800]) if m.type=='error' else None)
     page.on('response', lambda r: errors.append(r.url) if r.status>=400 else None)
     page.set_default_timeout(15000)
     page.goto(url+'black-white-ted/index.html?qa')
-    page.wait_for_function('!!window.qa')
+    page.wait_for_function('!!window.qa',timeout=30000)
     page.evaluate("document.fonts.ready")
 
 def snap(p,name):

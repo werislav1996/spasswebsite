@@ -519,8 +519,9 @@
             const a=nearest(x+dir*(w/2-1.6),front-s,.6);
             if(a.z<-9)spawns.push(a);
           }
-          if(i) item(['pills','pipe','ammo','molotov','kit'][i%5],x-w*.28,z+3);
-          item(['gas','fuel','extinguisher'][(level+i)%3],x+w*.29,z-3.1);
+          // Die Verladekante und das Nachbargleis bleiben für Bewegungen frei.
+          if(i) item(['pills','pipe','ammo','molotov','kit'][i%5],q.kind==='timber'?x-9.58:x-w*.28,z+3);
+          item(['gas','fuel','extinguisher'][(level+i)%3],q.kind==='platform'?x+3.75:x+w*.29,z-3.1);
         }
       }
     }
@@ -646,7 +647,45 @@
       }
       photos.push(j===0?{...start,pitch:.033}:shot);
     }
+    // Die Anker gehören zum Grundriss. Die Regie verändert nur den Spielstand.
+    // Bewegliche Requisiten behalten dieselbe Blocknummer wie beim Kartenbau.
+    let scene=null;
+    if(variant&&variant.scene!==false){
+      const [kind,x,z,warning,duration,options]=[
+        ['glass',-29,-109.56,3,5,{control:[-27.95,-107.42,'Hupe ausschalten']}],
+        ['bell',24,-75.5,2.5,5],
+        ['train',-15.15,-113,2.5,3.6,{w:2.7,d:9,h:3,dz:-23}],
+        ['wagon',31.7,-139,2.7,2.8,{dz:-2.4}],
+        ['bus',39,-111.12,2.6,3.2,{dz:-3}],
+        ['grille',-32.5,-91.4,3,1.7,{w:3.6,d:.25,h:3.05,control:[-35,-88.33,'Gitter stoppen']}],
+        ['bed',39.7,-77,2.3,2.6,{dx:-3.8}],
+        ['vent',31.7,-158,2.4,4],
+        ['snow',-39.8,-72.5,2.5,3.4],
+        ['logs',12.4,-127,3,3.2,{control:[13.8,-122.64,'Winde abschalten']}],
+        ['smoke',-13.2,-160,2.4,5],
+        ['cabin',18.8,-142,2.5,4,{w:2.4,d:3.2,h:3}]
+      ][level];
+      const p=props.find(a=>Math.abs(a.x-x)+Math.abs(a.z-z)<.01);
+      scene={id:level,kind,x,z,y:floor(x,z),yaw:p?.angle||0,zone:zones.indexOf(zoneAt(x,z)),
+        w:p?.w,d:p?.d,h:p?.h,index:p?.index,dx:0,dz:0,warning,duration,...options};
+      if(scene.control){
+        const [x,z,label]=scene.control;
+        scene.control={x,z,y:floor(x,z),label};
+      }
+      // Zusätzliche Körper gehören nur zur Szene. So bleiben die Block- und
+      // Tür-IDs der Grundkarte auch für unbekannte Varianten stabil.
+      if(kind==='grille'||kind==='train'||kind==='cabin'){
+        scene.index=blocks.length;
+        scene.block={x,z,y:scene.y,w:scene.w,d:scene.d,h:scene.h,mat:'metal',scene:true};
+      }
+      if(kind==='logs')scene.block={x:10,z,y:scene.y,w:1.8,d:6,h:1.1,mat:'wood',scene:true};
+      if(kind==='train'){
+        for(const a of spawns)if(a.x>-17.1 && a.z<-116 && a.z>-133)
+          Object.assign(a,nearest(-20.9,a.z,.6));
+      }
+    }
     return {level,name,start,bounds,zones,wing,flankRoute,props,blocks,spawns,items,tasks,route,exit,rescue,photos,floor,zoneAt,
+      scene,
       barrier,cache,sensor,
       indoor:(x,z)=>zoneAt(x,z).inside,surface:(x,z)=>zoneAt(x,z).surface};
   }

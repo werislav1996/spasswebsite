@@ -26,6 +26,12 @@ python tedolution/tools/offline.py ../TEDOLUTION.html --back spasswebsite/index.
 
 Die Einzeldatei enthält das Spiel, die Bilder, das lokale Three.js samt Lizenztext und die Funk- und Orchesteraufnahmen. Das Bauen ist für GitHub Pages überflüssig. Speicherstände der Datei und der Website sind getrennt. Browser können die Speicherung unter `file:` einschränken.
 
+## Waffen und Gegner
+
+[Die neuen Waffen und Auftritte](UMSETZUNG.md) sind in Kampagne und Hordenmodus verfügbar. Die drei Auftrittsfilme gehören zur Kampagne. Mit **V** wechselst du die Schulter. Vor einer Wand senkt Ted den Lauf. Ziele beim Hervortreten erst, wenn die Mündung frei ist. Nahe Ausrüstungsnamen blenden sich beim Zielen aus.
+
+Unter **Einstellungen → Kameraerschütterung** lässt sich der Kamerastoss bis auf null reduzieren. Die Waffenbewegung, der Einschlag und die Flugbahn bleiben sichtbar. Eine Raute am Fadenkreuz bestätigt einen Schildtreffer, ein Stern eine gebrochene Platte. Der Doppelkreis kennzeichnet einen getroffenen offenen Kern. Die darüber eingeblendete Schwachstelle gilt nur für die Dauer der Öffnung.
+
 ## Erster Einsatz
 
 Wähle **Ausrüstung**, drehe Ted durch Ziehen und prüfe mit **Vorführen** die aktive Waffe. Mit **Waffen vergleichen** stellst du die gewählte Waffe einer zweiten gegenüber. Türkis markiert den günstigeren Wert. Über die Schaltfläche unter der Tabelle rüstest du die zweite Waffe direkt aus. Judicator, Sentinel und Requiem sind die Startausrüstung. **Neue Kampagne** bietet die Stufen Rekrut, Veteran, Elite und Kommandant. Veteran ist die Voreinstellung.

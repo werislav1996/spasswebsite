@@ -1,6 +1,8 @@
 """Mikrofontest der echten Spielseite mit Chromes virtuellem WAV-Eingang."""
+import argparse
 import tempfile
 import wave
+import zipfile
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -20,7 +22,39 @@ def click(page, name):
     page.locator(f'button[data-action="{name}"]').click()
 
 
-def exercise(browser, url, mobile):
+def manual_echo(page, mobile):
+    mic = page.locator('[data-action="mic"]')
+    tap = mic.tap if mobile else mic.click
+    before = page.evaluate("log.filter(s=>s==='playing').length")
+    tap()
+    page.wait_for_function("g.life.mic==='recording' && g.audio.activeSeconds>=.55")
+    assert mic.get_attribute("aria-label") == "Aufnahme beenden und abspielen"
+    assert mic.locator("use").get_attribute("href") == "#art-listen"
+    # Den tatsächlichen Sprachkanal nach dem Lautstärkeregler messen.
+    page.evaluate("""()=>{
+      window.meter=g.audio.ctx.createAnalyser();
+      g.audio.channels.voice.connect(meter);
+      window.samples=new Float32Array(meter.fftSize);
+    }""")
+    tap()
+    assert page.evaluate("""g.life.mic==='playing' && !!g.audio.speech?.echo && !g.audio.input &&
+        tracks.every(track=>track.readyState==='ended')""")
+    assert mic.get_attribute("aria-label") == "Wiedergabe stoppen"
+    assert mic.locator("use").get_attribute("href") == "#art-stop"
+    page.wait_for_function("""()=>{
+      meter.getFloatTimeDomainData(samples);
+      return samples.some(x=>Math.abs(x)>.01);
+    }""")
+    page.evaluate("g.audio.channels.voice.disconnect(meter)")
+    tap()
+    assert page.evaluate("g.life.mic==='off' && !g.audio.speech && !g.life.echoAt")
+    assert mic.locator("use").get_attribute("href") == "#art-mic"
+    page.wait_for_timeout(850)
+    assert page.evaluate("log.filter(s=>s==='playing').length") == before+1
+    assert page.evaluate("!g.audio.input && !g.audio.speech && g.life.mic==='off'")
+
+
+def exercise(browser, url, mobile, offline=False):
     page = browser.new_page(viewport={"width": 390, "height": 844} if mobile else {"width": 1366, "height": 768},
                             has_touch=mobile, is_mobile=mobile)
     errors = []
@@ -57,7 +91,9 @@ def exercise(browser, url, mobile):
         new MutationObserver(()=>peaks[i]=Math.max(peaks[i],meter.value)).observe(meter,{attributes:true});
       });
     });""")
-    page.goto(url + "talking-ted/index.html")
+    if offline:
+        page.context.set_offline(True)
+    page.goto(url + ("index.html" if offline else "talking-ted/index.html"))
     page.wait_for_function("window.g?.life.view")
     assert page.evaluate("!log.length&&!g.audio.input")
     page.evaluate("window.simulate='after'")
@@ -73,6 +109,12 @@ def exercise(browser, url, mobile):
     assert page.evaluate("log.indexOf('recording')<log.indexOf('playing')&&log.includes('recording')")
     assert page.evaluate("peaks[0]>.15 && !g.audio.input && latest.readyState==='ended'")
     page.evaluate("window.simulate='before'")
+    manual_echo(page,mobile)
+    if offline:
+        assert not errors, errors
+        print("ZIP offline · automatische und manuelle Wiedergabe, Ausgangspegel und Stopp OK",flush=True)
+        page.close()
+        return
     click(page,"phone")
     page.wait_for_function("g.life.age>2.6&&!g.audio.busy")
     click(page,"mic")
@@ -114,6 +156,10 @@ def exercise(browser, url, mobile):
     page.close()
 
 
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--zip", action="store_true", help="Auch die entpackte Offline-Fassung prüfen")
+args = parser.parse_args()
+ThreadingHTTPServer.request_queue_size = 128
 with tempfile.TemporaryDirectory() as tmp:
     source = ROOT / "talking-ted/audio/anruf_01.wav"
     fake = Path(tmp)/"ted-mic.wav"
@@ -132,5 +178,10 @@ with tempfile.TemporaryDirectory() as tmp:
             ])
             exercise(browser,url,False)
             exercise(browser,url,True)
+            if args.zip:
+                dest = Path(tmp)/"spiel"
+                with zipfile.ZipFile(ROOT/"talking-ted.zip") as archive:
+                    archive.extractall(dest)
+                exercise(browser,dest.as_uri()+"/",True,offline=True)
             browser.close()
         server.shutdown()

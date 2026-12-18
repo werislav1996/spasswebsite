@@ -2,6 +2,22 @@
 
 Lokaler Arbeitsstand von `werislav1996/spasswebsite` · ID `black-white-ted` · [Spiel](index.html) · [Anleitung](README.md). Der Zürcher Abschnitt lief zunächst mit Kopien der lokalen Website-Abhängigkeiten. Die folgenden Abschlussläufe erfolgten im integrierten Projekt unter einem HTTP-Unterpfad. Der Stand ist lokal und unveröffentlicht.
 
+## Aktueller Stand der Angriffserweiterung
+
+[Angriffe und Gegenaktionen](KAMPFPLAN.md) · [Bedienung](README.md) · [Werte und Zeitmessungen](BALANCING.md). Der lokale Spielstand enthält alle zwölf neuen Folgen, die zweite Aktion jeder der 16 Klassen und acht zusätzliche Bossmanöver. Die drei Steuerfolgen ändern keine vorhandene Tastenbelegung. Das Speicherschema bleibt gleich.
+
+- **Simulation.** 250 Prüfungen bestanden, darunter 300 Kombinationen der zwölf Angriffe mit leerer Hand oder einer der 24 Waffen. Die Tests prüfen Griff, Konter, gehaltene und frühe Eingaben, Wiederholungen, Flugbahnen, Rückstoss, die 128 Wurfgeräte und die Trennung der Stockwerke. Der Belastungslauf umfasste 80 Runden mit 188’899 Schritten, maximal 8 gleichzeitig verwalteten Gegnerkörpern und 45 Objekten. Alle 16 Aufgaben erreichten Gold. Auf Normalbetrieb gab es 32 Siege in 32 aktiven Vergleichsrunden.
+- **Gegenwehr.** Im [Vergleichslauf](tools/fightstats.mjs) erreichten **181 von 635** angekündigten Angriffen der normalen Gegner die Ausführung (28,5 %). Im Ausgangslauf waren es 89 von 549 (16,2 %). Das ist ein Wechsel von Vorbereitung zu Ausführung. Ein ausgelöster Angriff kann vorbeigehen oder geblockt werden. Alle acht neuen Bossmanöver kamen im aktiven Vergleich vor. Der Testspieler löste 194 neue Spielerfolgen aus. Die Auswahl hängt vom Verhalten ab. Beispielsweise provoziert dieser Testspieler die beiden gegen länger gehaltene Deckung gerichteten Techniken kaum. Für alle 16 Klassen gibt es deshalb zusätzlich gezielte Situationen in [tactics.mjs](tests/tactics.mjs).
+- **Korrekturen.** Alle normalen Anstürme sind bis zur gewählten Startgrenze geprüft. Beim Magneten und den anderen Zugmustern gelten Reichweite, Winkel, freie Sicht und Höhe beim tatsächlichen Auslösen. In Zürich blieb der Kontrolleur im ersten Versuch nach dem zweiten Stempel zu weit weg. Er kehrt nun sichtbar in die erste Spur zurück. Der Test mit ausschliesslich gehaltenem Schwer gewinnt wieder auf Normalbetrieb und verliert auf Geschäftsleitung.
+- **Bilder.** [fightcheck.py](tools/fightcheck.py) legt reproduzierbare Kampfsituationen an und hält die Spielzeit zwischen den Eingaben an. Die Browserprüfung löst alle zwölf Abschlüsse über Tastatur und mit Martin die drei Wege zusätzlich über Touch und simuliertes Gamepad aus. Für die Warnbilder werden Gegnertechnik und Bossphase gezielt vorbereitet. Der separate [Kampagnenlauf](tools/campaign.py) verwendet nur Steuerbefehle und erreicht auf Praktikum alle acht Ergebnisse in rund 62 bis 78 Spielsekunden je Bezirk. Export, Neuladen, Import und Boss Rush funktionierten.
+- **Browser.** Chrome 159.0.8154.108 hat die drei Touchgrössen, Desktopmenüs, Bezirke und Bossansichten ohne gemeldete Seitenfehler abgeschlossen. Bei den ersten Versuchen verweigerte der lokale Testserver einzelne gleichzeitige Modulabrufe. Die Warteschlange wurde auf 128 erhöht und der Test vollständig wiederholt. Die Messwerte im unteren Abschnitt gehören zum vorigen Ausbau.
+- **Bildrate.** Chrome am PC auf der Radeon 740M, je mindestens acht Sekunden mit Ton und automatischer Auflösung. 844 × 390 Arena mit 55,04 FPS und P95 22,6 ms. 1366 × 768 Arena mit 59,45 FPS und P95 20,9 ms. 1366 × 768 Finale mit 59,11 FPS und P95 24,6 ms. Die kleinere Ansicht ist eine Touch-Emulation.
+- **Offen.** Physische Mobilgeräte, Bluetooth-Controller, Hörprobe und menschliche Bewertung der Lesbarkeit bei gleichzeitigem Angriff bleiben offen. Die Tests mit mehreren Eingaben ersetzen keinen Vergleich der Spielschwierigkeit durch Menschen.
+
+## Dokumentation der beiden vorherigen Fassungen
+
+Alle folgenden Messwerte und Einschränkungen beziehen sich auf den damaligen Stand. Für den neuen Kampf gelten die Angaben oben.
+
 ## Erste Fassung in elf Phasen
 
 1. [Referenzanalyse](ART_DIRECTION.md), Studio-Anleitungen, Katalog, lokale Three.js-Fassung, Originalporträts und CATGPT gesichtet.

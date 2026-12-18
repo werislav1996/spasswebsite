@@ -181,7 +181,7 @@ console.log(
 if (process.argv[2]) {
   const states = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
   for (const save of states) {
-    assert([2, 3].includes(save.state.edition));
+    assert([2, 3, 4].includes(save.state.edition));
     const untouched = JSON.stringify(save);
     const g = new Game(save.index, save.difficulty, () => {}, {}, save);
     assert.equal(g.phase, save.state.phase);

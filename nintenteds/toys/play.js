@@ -56,6 +56,17 @@ export function createPlay(env){
           return toe.distanceTo(point)<=radius+.073;
         });
       },
+      // Follow actual paw contact over the reach, including slow frames.
+      // The result belongs to this round and can fire only once.
+      reach(test,complete){
+        const start=s.time;
+        function check(){
+          const hit=test();
+          if(hit||s.time-start>=.51)complete(hit);
+          else s.after(1/120,check);
+        }
+        s.after(.115,check);
+      },
       muzzle(out,r=.062){
         if(s.ted?.head) return s.ted.head.localToWorld(out.set(0,-.083-r*.25,.149+r*.58));
         const yaw=s.yaw();

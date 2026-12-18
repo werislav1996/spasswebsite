@@ -162,9 +162,12 @@ export function mechanism(ac, bus, noise) {
     coil = motor('sine', 220);
   let turning = 0,
     spin = 0,
-    prev = null;
+    prev = null,
+    lastTime = null;
   return (p) => {
     const t = ac.currentTime;
+    const dt = Math.min(0.1, Math.max(0, t - (lastTime ?? t)));
+    lastTime = t;
     if (p?.dead) p = null;
     if (prev !== p) {
       turning = spin = 0;
@@ -177,8 +180,8 @@ export function mechanism(ac, bus, noise) {
     turbine(43 + load * 21 + Math.sin(t * 0.66), p ? 0.035 + 0.028 * load : 0, 0.13);
     servo(131 + 112 * pressure + Math.cos((p?.stride || 0) * 4.2) * 36, 0.021 * pressure + 0.009 * twist);
     oil(690 + pressure * 920, 0.041 * pressure + 0.048 * Math.max(0, twist - turning));
-    const target = p?.weapon === 6 ? p.spin : p?.blade === 12 && p.melee ? 0.98 : 0;
-    spin += Math.min(1, target > spin ? 0.23 : 0.109) * (target - spin);
+    const target = p?.weapon === 6 ? p.spin || 0 : p?.blade === 12 && p.melee ? 0.98 : 0;
+    spin += (1 - Math.exp(-dt * (target > spin ? 16 : 6.9))) * (target - spin);
     motorA(31 + spin * 72, 0.028 * spin, 0.09);
     motorB(94 + spin * 249, 0.038 * spin, 0.085);
     const charge = p?.charge || 0;
@@ -206,22 +209,55 @@ export function weaponSound(e, w, tone, hiss, brass) {
     clack(0.91 * t, 1.8);
     return;
   }
-  if (type === 'melee' || type === 'finisher') {
-    const k = Math.max(0, Math.min(5, w - 12)),
-      delay =
-        type === 'finisher'
-          ? e.variant % 2
-            ? 0.72
-            : 0.45
-          : q?.combo?.[e.combo]?.contact * (q?.combo?.[e.combo]?.duration || 0) || 0.2;
+  if (type === 'melee' || type === 'finisher' || type === 'contact') {
+    const k = Math.max(0, Math.min(5, w - 12));
     const freq = [155, 66, 89, 410, 121, 220][k];
-    hiss(310, 4560, 0.36, 0.23);
-    tone(freq, k === 0 ? 386 : freq * 0.56, 0.48, 0.14, k === 0 ? 'sawtooth' : k === 3 ? 'sine' : brass);
-    tone(freq * 1.36, 29, 0.26, 0.34, 'sine', delay);
-    if (k === 1 || k === 2) hiss(1100, 55, 0.66, 0.42, delay);
-    if (k === 3 || k === 4) tone(k === 3 ? 1450 : 780, 315, 0.58, 0.105, 'triangle', delay);
-    if (k === 5) for (const f of [390, 556, 888]) tone(f, f * 0.94, 0.3, 0.075, 'sine', delay);
-    if (type === 'finisher') hiss(860, 90, 0.32, 0.45, delay + 0.11);
+    // No fixed contact delay. A miss produces only air and tool noise.
+    if (type !== 'contact') {
+      const duration =
+        type === 'finisher'
+          ? 0.48
+          : Math.max(
+              0.096,
+              (q?.combo?.[e.combo || 0]?.duration || 0.4) * (q?.combo?.[e.combo || 0]?.contact || 0.46)
+            );
+      hiss(239, [3650, 973, 1850, 5460, 2210, 1290][k], duration, 0.28);
+      tone(
+        freq,
+        k === 0 ? 386 : freq * 0.56,
+        duration,
+        0.115,
+        k === 0 ? 'sawtooth' : k === 3 ? 'sine' : brass
+      );
+      return;
+    }
+    const strong = e.combo === 2 || e.finisher >= 0;
+    tone(freq * 1.79, k === 1 ? 23 : 37, k === 1 ? 0.63 : 0.31, strong ? 0.48 : 0.34);
+    switch (k) {
+      case 0:
+        for (let i = 0; i < 4; i++) hiss(2810, 207, 0.082, 0.26, 0.041 * i);
+        break;
+      case 1:
+        hiss(1260, 49, 0.64, 0.57);
+        tone(431, 384, 0.85, 0.108, 'triangle', 0.029);
+        tone(89, 31, 0.49, 0.31, brass, 0.064);
+        break;
+      case 2:
+        hiss(970, 57, 0.39, 0.49);
+        tone(243, 770, 0.17, 0.15, 'triangle', 0.039);
+        break;
+      case 3:
+        tone(1610, 748, 0.54, 0.124, 'sine');
+        hiss(4700, 136, 0.21, 0.37);
+        break;
+      case 4:
+        tone(753, 211, 0.61, 0.119, 'triangle');
+        hiss(2530, 92, 0.38, 0.4);
+        break;
+      case 5:
+        for (const f of [390, 556, 888]) tone(f, f * 0.94, 0.31, 0.087, 'sine', 0.01);
+        break;
+    }
     return;
   }
   const power = e.charge || 0;
@@ -233,7 +269,10 @@ export function weaponSound(e, w, tone, hiss, brass) {
   };
   switch (w) {
     case 0:
-      mechanical(73, 0.46, 910);
+      mechanical(73, 0.34, 910);
+      hiss(5260, 1490, 0.056, 0.35);
+      tone(624, 197, 0.076, 0.159, 'triangle', 0.126);
+      hiss(3300, 479, 0.055, 0.195, 0.127);
       tone(112, 33, 0.57, 0.35, 'sine', 0.028);
       break;
     case 1:
@@ -259,7 +298,9 @@ export function weaponSound(e, w, tone, hiss, brass) {
       tone(91, 43, 0.24, 0.19, 'triangle');
       break;
     case 6:
-      mechanical(72, 0.15, 630);
+      mechanical(62, 0.127, 630);
+      hiss(4270, 342, 0.045, 0.16, 0.044);
+      tone((e.shotSerial || 0) % 2 ? 844 : 711, 319, 0.047, 0.113, 'triangle', 0.04);
       tone(185, 71, 0.09, 0.17, 'sawtooth');
       break;
     case 7:

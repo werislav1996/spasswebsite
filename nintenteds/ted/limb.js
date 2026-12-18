@@ -153,8 +153,17 @@ export function leg(parent,s,front,fur){
     const repose=clamp(back+side),flex=clamp(rest.flex||0,-1,1);
     const extension=rest.extend||0,free=rest.free||0;
     const yaw=s*(.045+.12*fold+(front?.13:.095)*back+.13*side+.52*extension+.15*free);
-    const pitch=lift+back*((front?.53+s*.21:.49)-.16*flex)+side*(.24-.10*flex)-extension*1.16-free*.76;
-    const roll=s*((front?.18+.20*s:.19)*back+.12*side+.59*extension+.36*free);
+    const raised=front?smooth((foot.y-.105)/.185)*(1-repose):0;
+    // While the paw passes the chest, draw the elbow back to leave room
+    // for the forearm. At full reach the shoulder brings it forward again.
+    const foldedArm=raised*smooth((.55-foot.y)/.13);
+    // Bring the toes up with the forearm as the paw passes the chin. A
+    // planted paw keeps its level sole. Lift remains the animated wrist cue.
+    const reachAngle=Math.atan2(max(.052,foot.z-top.z+.058),top.y-foot.y);
+    const pitch=lift+raised*clamp(reachAngle-.46,0,1.94)
+      +back*((front?.53+s*.21:.49)-.16*flex)+side*(.24-.10*flex)-extension*1.16-free*.76;
+    const roll=front?-s*(back*(.81+.16*s)+.62*side+.22*raised)
+      :s*(.19*back+.12*side+.59*extension+.36*free);
     const support=side>0&&Number.isFinite(rest.angle)&&Number.isFinite(rest.pivot);
     const nx=support?sin(rest.angle):0,ny=support?cos(rest.angle):1;
     // Convert clearance above the blanket back to the rolled torso's frame.
@@ -171,10 +180,17 @@ export function leg(parent,s,front,fur){
       // the wrist on an outstretched limb instead of turning at 90 degrees.
       const direction=foot.clone().sub(top);
       const reach=smooth((direction.length()-.14)/.25);
-      const toe=V(0,-.78,.626).normalize().applyQuaternion(paw.quaternion);
+      const toe=V(0,-.96,.28).applyQuaternion(paw.quaternion);
       const bend=new THREE.Quaternion().setFromUnitVectors(toe,direction.normalize());
       paw.quaternion.premultiply(new THREE.Quaternion().slerp(bend,rest.followReach*reach));
     }
+    // A relaxed forepaw curls over the chest. On the lower shoulder the
+    // outside edge rests on the blanket, even when the toes point forwards.
+    if(front&&repose){
+      const tuck=rest.followReach ? smooth((lift-.16)/.45) : .48*smooth(free/.26);
+      paw.rotateX(-back*tuck*.70-repose*tuck*.36);
+    }
+    if(support)paw.rotateZ(-nx*smooth(side*3)*.58);
     const wrist=V(0,.033,-.012).applyQuaternion(paw.quaternion).add(foot);
     const joint=solveJoint(top,wrist,front,s);
     if(!front){
@@ -195,6 +211,11 @@ export function leg(parent,s,front,fur){
       mid.z-=.014*down*contact;
       mid.z=mix(mid.z,wrist.z-.008,(1-down)*contact*.55);
       top.z-=.013*fold;
+      // During washing or catching the elbow stays below the shoulder.
+      // Raising only the paw would otherwise put the elbow above the wrist.
+      joint.lerp(V(top.x+s*.036,top.y-.103,top.z+.019),raised);
+      joint.z-=.11*foldedArm;
+      mid.lerp(joint.clone().lerp(wrist,.54),raised);
     }else{
       joint.y=mix(joint.y,.112,down);
       joint.z=mix(joint.z,top.z+.106,down);
@@ -225,10 +246,20 @@ export function leg(parent,s,front,fur){
       supportJoint(joint,front?.064:.081);
       supportJoint(mid,front?.045:.052);
     }
+    // Align the end of the forearm with the wrist. Distribute the bend
+    // between the elbow and the carpus, without moving the toe anchor.
+    downFoot.set(0,-1,0).applyQuaternion(paw.quaternion);
+    d.subVectors(wrist,mid);
+    const span=clamp(d.length(),.053,.139);
+    d.normalize();
+    const turn=smooth((.88-d.dot(downFoot))/.96);
+    d.lerp(downFoot,.23+.52*turn).normalize();
+    mid.copy(wrist).addScaledVector(d,-span);
+    if(support)supportJoint(mid,front?.045:.052);
     const cap=top.clone().add(V(-s*.035,.072,-.019));
     joints.splice(0,joints.length,cap,top,joint,mid,wrist,foot);
     const path=[cap.clone().multiplyScalar(2).sub(top),cap,top,joint,mid,wrist,wrist.clone().multiplyScalar(2).sub(mid)];
-    axis.subVectors(wrist,top).normalize();downFoot.set(0,-1,0).applyQuaternion(paw.quaternion);
+    axis.subVectors(wrist,top).normalize();
     // Transport the wrist frame back up the limb. Blending two unrelated
     // cross-sections can turn a flexed ankle inside out on a rolled torso.
     xAxis.set(1,0,0).applyQuaternion(paw.quaternion);
@@ -236,19 +267,14 @@ export function leg(parent,s,front,fur){
       const q=j/shaft;
       along(path,q,p);along(path,q+.025,w);along(path,q-.025,v);
       tangent.subVectors(w,v).normalize();
-      const fade=smooth((q-.68)/.32);
+      const fade=smooth(1-(1-q)/(.29+.16*foldedArm));
       // Share the angle of a tight bend between several rings. This keeps
       // the inside of a flexed joint from pinching through the shin.
-      tangent.lerp(axis,.12+.31*repose).normalize().lerp(downFoot,fade).normalize();
+      tangent.lerp(axis,(.12+.31*repose)*(1-fade)).normalize().lerp(downFoot,fade).normalize();
       zAxis.crossVectors(tangent,xAxis).normalize();xAxis.crossVectors(zAxis,tangent).normalize();
       const r=radius(profile,q)*(front?1:1-(.27-.18*repose)*fold*gauss((q-.32)/.25))
-        *(1+.15*repose*gauss((q-.81)/.107));
+        *(1+(.066+.03*repose)*gauss((q-.84)/.115));
       const stretch=front?1-.09*fold*gauss((q-.30)/.22):1+(.14-.11*fold)*gauss((q-.34)/.23);
-      const offset=smooth((q-.76)/.24);
-      if(offset>0){
-        d.copy(wrist).addScaledVector(downFoot,-(1-q)*.24);
-        p.lerp(d,offset*.76);
-      }
       for(let i=0;i<=N;i++){
         const idx=j*(N+1)+i;
         const X=xs[i]*r,Z=zs[i]*r*stretch;

@@ -371,3 +371,75 @@ test('Eine Wohnungsinspektion ist an das tatsächlich eingebaute Stück gebunden
     }
   }
 });
+
+test('Streicheln, Bürsten und Putzen bewahren Haltung und Blickziel',()=>{
+  const r=rig(60), {actor:a,ted}=r;
+  const cursor=new THREE.Vector3(2,.23,-2);
+  for(const pose of ['lie','side','backSleep','sideSleep','bellyUp','groom','wash','hindGroom','tailGroom']){
+    a.act(pose,10);a.focus=cursor;
+    r.tick(.9);
+    a.stroke('back',.25,.85,-1);
+    r.tick(.12);
+    assert.equal(a.action,pose);
+    assert.equal(ted.params.focus,null);
+    assert.ok(ted.params.pet.power>0);
+    assert.ok(Math.abs(ted.params.pet.along)<=1);
+    r.tick(1.5);
+  }
+  a.act('sit');a.focus=cursor;
+  a.stroke('cheekL',.22,.94,-1);r.tick(.4);
+  assert.equal(a.action,'pet');
+  const t=a.time,oldPower=a.pet.power,oldDir=a.pet.dir;
+  a.stroke('cheekR',.22,-1,1);r.step();
+  assert.ok(a.time>t&&a.pet.power>=oldPower-.06,'Kein Neustart am Zonenwechsel');
+  assert.ok(a.pet.dir>oldDir&&a.pet.dir<0);
+  assert.ok(a.pet.along>0);
+  r.tick(1.6);
+  a.stroke('back',.26,.75,1,true);r.tick(.12);
+  assert.ok(a.pet.brush);
+  assert.equal(a.action,'brush');
+  a.act('catch');
+  const feather=a.cat.clone().add(new THREE.Vector3(.3,.54,.2));
+  r.step({noAI:true,active:true,focus:feather});
+  assert.equal(ted.params.focus,feather);
+  assert.equal(ted.params.sequence,'feather');
+  assert.equal(ted.params.pet,null);
+  r.step({noAI:true,active:true});
+  assert.equal(ted.params.focus,null);
+});
+
+test('Aufstehen, Drehung, Abbremsen und Ausrichtung am Spielzeug sind bildratenunabhängig',()=>{
+  for(const hz of [15,30,60,120]){
+    const r=rig(hz),{actor:a,cat,ted,world}=r;
+    cat.copy(world.centers[4]);a.act('backSleep',12);r.tick(.5);
+    const start=cat.clone(),goal={x:start.x,y:start.y,z:start.z-1.28,yaw:0,gait:'run'};
+    assert.ok(world.free(goal));
+    let arrival=0;
+    const arrived=()=>{
+      arrival++;
+      assert.ok(Math.abs(Math.sin(a.yaw()*.5))<.071,'Kopf und Brust schauen schon zum Ziel');
+    };
+    a.go(goal,'bat',1,arrived);
+    r.tick(.44);
+    a.go(goal,'bat',1,arrived);
+    r.tick(.49);
+    assert.equal(cat.distanceTo(start),0);
+    assert.equal(a.action,'rise');
+    let fastest=0,braking=false,turning=false;
+    for(let j=0;j<hz*6&&a.route.length;j++){
+      const heading=a.yaw();
+      r.step();
+      const {turn,speed}=ted.params;
+      assert.ok(Math.abs(turn)<=5.101);
+      assert.ok(Math.abs((a.yaw()-heading)*hz-turn)<1e-7);
+      if(Math.abs(turn)>1)turning=true;
+      if(speed>0){
+        fastest=Math.max(fastest,speed);
+        if(fastest>1.7&&speed<1.15)braking=true;
+      }
+    }
+    assert.ok(turning&&braking);
+    assert.equal(arrival,1);assert.equal(a.action,'bat');
+    assert.ok(cat.distanceTo(goal)<1e-6);
+  }
+});

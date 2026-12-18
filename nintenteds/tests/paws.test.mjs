@@ -122,3 +122,36 @@ test('Die Zehen beugen sich relativ zum Handgelenk, ohne die Sohlen voneinander 
   const straight=toe(-1),curled=toe(1);
   assert.ok(curled.y<straight.y-.002,'Zehenbeugung relativ zur Pfote');
 });
+
+test('Putzen, Spielen und Streicheln führen beide Vorderpfoten ohne Umschlagen durch das Handgelenk',()=>{
+  const gestures=[
+    [.15,.44,.22,.04], [.205,.54,.10,.36], // muzzle, ear
+    [.065,.59,.40,.22], [.07,.27,.235,.10], // catch, bat
+    [.057,.106,.185,.02] // offer paw
+  ];
+  for(const s of [-1,1]){
+    const l=sample(s,true),top=V(s*.071,.37,.029);
+    const pos=l.skin.geometry.attributes.position;
+    const at=(i,j)=>V().fromBufferAttribute(pos,j*37+i);
+    for(const [x,y,z,lift] of gestures){
+      let previous;
+      for(let f=0;f<=40;f++){
+        const t=f/40,foot=V(s*.085,.0385,.105).lerp(V(s*x,y,z),t);
+        l.set(top,foot,lift*t,0);
+        const q=l.paw.quaternion,[,,elbow,arm,wrist]=l.joints;
+        assert.ok(l.paw.position.distanceTo(foot)<1e-6);
+        if(foot.y>.4)assert.ok(elbow.y<top.y-.05,'Ellenbogen über der Schulter');
+        if(previous)assert.ok(previous.angleTo(q)<.14,'Pfote springt im Übergang');
+        previous=q.clone();
+        const down=V(0,-1,0).applyQuaternion(q);
+        assert.ok(wrist.clone().sub(arm).angleTo(down)<.70,'Knick im Handgelenk');
+        // Check the actual skin where the last six forearm rings meet
+        // the base of the paw. No longitudinal edge may turn back on itself.
+        for(let j=24;j<30;j++){
+          const normal=at(6,j).sub(at(30,j)).cross(at(18,j).sub(at(0,j)));
+          for(let i=0;i<36;i++)assert.ok(normal.dot(at(i,j+1).sub(at(i,j)))>0,'Falte am Pfotenansatz');
+        }
+      }
+    }
+  }
+});

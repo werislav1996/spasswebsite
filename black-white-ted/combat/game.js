@@ -1,5 +1,7 @@
 import {levels} from '../levels/data.js';
-import {heroes,enemies,weapons,perks,actor,state,angle,cone,dist,clamp,impulse,tick,moves} from './rules.js';
+import {heroes,enemies,weapons,perks,actor,state,angle,cone,dist,clamp,impulse,tick,moves,forgetRoute} from './rules.js';
+import {confirmBlow,currentRoute,queueAction,beginCharge,releaseCharge,playRoute} from './routes.js';
+import {defend,planGroup} from './tactics.js';
 import {award,decay,settle,nextObjective,progress} from './scoring.js';
 import {Floor} from './collision.js';
 import {ragdoll} from './ragdoll.js';
@@ -7,7 +9,7 @@ import {prepareSpecial,specialPulse,styleWeapon,ranged,projectileStep,finishGrab
 import {beginTrial,playTrial,challenges} from './challenges.js';
 import {opponent} from './opponents.js';
 import {activate,interact,objects,contextAction} from './props.js';
-export {heroes,enemies,weapons,perks,ranks,titles} from './rules.js';
+export {heroes,enemies,weapons,perks,ranks,titles,routes} from './rules.js';
 export {challenges} from './challenges.js';
 export {finishers} from './arsenal.js';
 
@@ -42,7 +44,15 @@ export class Game {
     this.seed=(Math.imul(1664525,this.seed)+1013904223)>>>0;
     return this.seed/4294967296;
   }
+  clearInput(){
+    this.buttons={};this.previous={};this.queue=null;
+    const p=this.player;
+    forgetRoute(p);
+    if(p.state==='charge')state(p,'idle');
+    if(p.state==='dodge')p.rollOrigin=null;
+  }
   load(level) {
+    this.clearInput();
     this.level=level;this.plan=levels[level];this.trials=challenges[level];this.floor=new Floor(level);
     this.enemies=[];this.props=[];this.shots=[];this.secrets=[];this.medals=[0,0];this.rewarded=[0,0];
     this.boss=this.held=this.lock=this.target=null;this.bossReady=false;
@@ -58,7 +68,7 @@ export class Game {
     state(p,'idle');
     for(const info of this.plan.items)this.item(info);
     if(this.mode==='sandbox') {
-      this.equip(this.config.weapon??0,false);
+      if(this.config.weapon!==-1)this.equip(this.config.weapon??0,false);
       this.item({kind:'prop',type:this.config.prop??0,x:p.x-.85,z:p.z-1.3});
       p.energy=100;
     }
@@ -121,6 +131,7 @@ export class Game {
   }
   startBoss() {
     if(this.boss||this.challenge)return;
+    this.clearInput();
     this.enemies=[];this.shots=[];this.target=this.lock=this.held=null;this.bossReady=false;
     this.throwAim=this.throwLock=null;this.trapCycle=false;this.queue=this.objective=null;
     const p=this.player,[x,z]=this.plan.gate;
@@ -175,8 +186,8 @@ export class Game {
     if(this.remaining!=null && (this.remaining-=dt)<=0) {this.remaining=0;return this.end(true);}
     if(this.bossReady && pressed.boss)this.startBoss();
     if(this.mode==='story'&&!this.challenge&&!this.boss) {
-      if(pressed.challenge1&&this.unlocked>=2)beginTrial(this,0);
-      else if(pressed.challenge2&&this.unlocked>=4)beginTrial(this,1);
+      if(pressed.challenge1&&this.unlocked>=2){this.clearInput();beginTrial(this,0);}
+      else if(pressed.challenge2&&this.unlocked>=4){this.clearInput();beginTrial(this,1);}
     }
     decay(this,dt);tick(p,dt);
     this.control(dt,input,pressed);
@@ -185,6 +196,7 @@ export class Game {
     }
     const scaled=this.slowTime>0?dt*.34:dt;this.slowTime=Math.max(0,this.slowTime-dt);
     this.attackDelay-=scaled;
+    planGroup(this,scaled);
     for(const e of this.enemies) {
       const phase=e.phase;
       tick(e,scaled);opponent(this,e,scaled);ragdoll(this,e,scaled);
@@ -198,6 +210,7 @@ export class Game {
     progress(this);
     if(this.mode==='sandbox'){p.hp=p.maxHp;p.energy=100;}
     this.advance(dt);this.updateContext();
+    p.routeReady=currentRoute(this,p)?.route??null;
   }
   advance(dt) {
     if(this.boss) {
@@ -209,6 +222,7 @@ export class Game {
     }
     if(['endless','arena'].includes(this.mode)){
       if(!this.enemies.length){
+        this.clearInput();
         this.wave++;this.emit('wave',{wave:this.wave});
         this.player.hp=Math.min(this.player.maxHp,this.player.hp+12);
         if(this.mode==='endless'){
@@ -263,29 +277,32 @@ export class Game {
     // Während des Tragens gehört Greifen dem Wurf. Nur ein neuer Druck auf
     // Schwer darf den Finisher wählen, nie eine noch gehaltene Angriffstaste.
     const key=this.held?(pressed.grab?'grab':pressed.heavy?'heavy':null):launch?'launch':actions.find(k=>pressed[k]);
-    if(key)this.queue={key,until:this.time+.175};
-    if(this.queue?.until<this.time)this.queue=null;
-    const want=this.queue?.key||(!this.challenge&&!this.held&&(i.light?'light':i.heavy?'heavy':null));
+    queueAction(this,p,pressed,key);
+    const want=this.queue?.key||(!this.challenge&&!this.held&&!p.rollChoice&&(i.light?'light':i.heavy?'heavy':null));
     if(p.t>=p.duration && p.state!=='charge') state(p,wasAir?'jump':this.held?'carry':'idle');
     const ready=neutral.includes(p.state);
     if(ready&&!this.lock&&!this.autoAim){
       if(speed>.06)p.yaw=dir;
       else if(i.aimX||i.aimZ)p.yaw=Math.atan2(i.aimX,i.aimZ);
     }
-    const cancellable=p.move&&p.state!=='finisher'&&(p.state!=='special'||p.pulse+1===p.move.pulses);
+    const cancellable=p.move&&p.state!=='finisher'&&p.state!=='route'&&(p.state!=='special'||p.pulse+1===p.move.pulses);
     const cancel=cancellable&&(p.t>=p.end&&p.t>p.duration*.68||want==='dodge'&&p.t>=p.active&&p.state!=='special');
     if(p.state==='charge') {
       if(want==='launch'){this.attack('launch');this.queue=null;}
-      else if(!i.heavy||p.t>=.8)this.attack(p.t>=.38?'charged':'heavy');
+      else if(!i.heavy||p.t>=.8)releaseCharge(this,p,i);
     }else if(want&&(ready||cancel||((p.state==='dodge'||p.state==='land')&&p.t>.11&&want==='light'))) {
       if(want==='dodge' && p.cooldown<=0 && !this.held) {
         const roll=speed>.1?dir:p.yaw+Math.PI;
         state(p,'dodge',.35);p.parried=false;p.parry=this.c.parry;p.inv=.265;p.cooldown=.5;
-        p.roll=roll;this.emit('dodge',{});
+        p.roll=roll;p.rollOrigin={route:'evade',x:p.x,z:p.z,yaw:p.yaw,roll};
+        this.emit('dodge',{});
       }else if(want==='launch'&&!this.held&&!this.challenge&&(!wasAir||p.state==='jump'))this.attack('launch');
       else if(want==='jump'&&!wasAir&&!this.held) {
         p.vy=7.6;state(p,'jump');this.emit('jump',{});
-      }else if(want==='grab'&&!this.challenge)interact(this,i);
+      }else if(want==='grab'&&!this.challenge){
+        if(this.held)this.held.pushed=false;
+        interact(this,i);
+      }
       else if(want==='special'&&p.energy>=100&&!this.held&&!this.challenge){
         this.attack('special',wasAir?'sky':i.heavy?'power':i.light?'rush':'base');
       }else if(want==='light'&&!this.held&&!this.challenge){
@@ -293,7 +310,7 @@ export class Game {
       }else if(want==='heavy'&&!this.challenge){
         if(this.held)finishGrab(this);
         else if(wasAir)this.attack('plunge');
-        else state(p,'charge',.8);
+        else beginCharge(this,p);
       }
       this.queue=null;
     }
@@ -305,10 +322,11 @@ export class Game {
       else if(!this.autoAim && (i.aimX||i.aimZ)) p.yaw=Math.atan2(i.aimX,i.aimZ);
     }
     if(p.state==='special')specialPulse(this,p);
-    if(p.move&&p.t>=p.active&&p.t<=p.end){
+    if(p.state==='route')playRoute(this,p);
+    else if(p.move&&p.t>=p.active&&p.t<=p.end){
       if(p.state==='finisher')finishContact(this,p);else this.contact(p);
     }
-    const k=p.state==='block'?.35:this.held?.61:neutral.includes(p.state)?1:p.state==='charge'?.42:p.move?.23:0;
+    const k=p.state==='route'?0:p.state==='block'?.35:this.held?.61:neutral.includes(p.state)?1:p.state==='charge'?.42:p.move?.23:0;
     p.speed=speed*this.c.speed*k/(1+.016*(weapons[p.weapon]?.weight||0));
     const walk=p.state==='dodge'?11*(1-.55*p.t/p.duration):p.speed;
     const heading=p.state==='dodge'?p.roll:dir;
@@ -322,6 +340,9 @@ export class Game {
     const p=this.player,special=kind==='special';
     const aerial=kind==='launch'||kind==='air'||kind==='plunge';
     const w=aerial||special?null:weapons[p.weapon];
+    const firstHit=p.follow?.route==='single'&&p.follow.until>this.time;
+    p.follow=null;
+    if(kind==='counter')this.queue=null;
     if(kind==='light') {
       p.chain=this.time<(p.chainUntil||0)?(p.chain+1)%3:0;
       p.chainUntil=this.time+.73;
@@ -330,7 +351,7 @@ export class Game {
     const [start,end,duration,reach,arc,damage,kick,stun,stop]=moves[name];
     const factor=Math.max(.39,(special?1:this.c.tempo*(w?.tempo||1))/(1+.12*this.mods.tempo));
     state(p,kind,duration*factor);p.active=start*factor;p.end=end*factor;
-    p.move={name,reach:reach+(special||!w?0:w.reach-2.18),arc:w?.effect==='sweep'?Math.min(-.68,arc):arc,
+    p.move={name,firstHit,reach:reach+(special||!w?0:w.reach-2.18),arc:w?.effect==='sweep'?Math.min(-.68,arc):arc,
       damage:(damage+(special?0:w?.damage||0))*this.c.power*(special?1+.2*this.mods.special:1),
       kick:(kick+(w?.force||0)*.55)*(1+.25*this.mods.kick),stun,stop,hit:new Set(),w,used:false};
     if(this.target&&dist(p,this.target)<p.move.reach+1.3)p.yaw=angle(p,this.target);
@@ -356,6 +377,7 @@ export class Game {
       const extra=m.hit.size===2?750:0;
       const burst=m.pulses>1 && p.pulse+1<m.pulses;
       this.strike(e,m.name,m.damage,angle(p,e),burst?1:m.kick,m.stun,m.stop,extra,w);
+      if(!e.reaction?.blocked&&p.state==='light')confirmBlow(this,p,m,e);
       if(['launch','air','plunge'].includes(m.name))airContact(this,p,e,m);
     }
     if(!m.used&&(m.hit.size||m.launched) && w && p.state!=='special') {
@@ -368,21 +390,25 @@ export class Game {
       if(prop)activate(this,prop,p.yaw);
     }
   }
-  strike(e,kind,raw,yaw,kick,stun,stop=.055,extra=0,w=null) {
+  strike(e,kind,raw,yaw,kick,stun,stop=.055,extra=0,w=null,routeMove=null) {
     if(e.hp<=0)return;
     const p=this.player,special=kind==='special',environment=kind.startsWith('prop:');
-    const heavy=['heavy','charged','counter','finish','throw','finisher','aftershock','launch','plunge'].includes(kind)||special||environment;
+    const heavy=['route','ricochet','heavy','charged','counter','finish','throw','finisher','aftershock','launch','plunge'].includes(kind)||special||environment;
     const armour=e.type===3&&cone(e,p)>.32||e.type===6&&e.slow<=0||e.type===12&&e.state==='windup'&&e.t<.23;
-    const blocked=armour&&!heavy&&w?.effect!=='pierce'&&e.state!=='stun';
+    const blocked=defend(this,e,kind,heavy,w,armour&&!heavy&&w?.effect!=='pierce'&&e.state!=='stun');
     const fx=w?.effect;
     if(fx==='bat' && ['windup','attack'].includes(e.state))kick+=7;
-    if(fx==='slap')yaw+=Math.PI*.42;
+    if(!routeMove&&fx==='slap')yaw+=Math.PI*.42;
     if(fx==='cash'&&e.hp<=raw)extra+=420;
     if(fx==='chord'&&e.state==='windup')stun=1.18;
     if(fx==='gold')p.energy=Math.min(100,p.energy+22);
     if(fx==='foam'){e.slow=3.5;stun=.74;}
-    if(fx==='hook'&&dist(p,e)<1.9)kick=9;
+    if(!routeMove&&fx==='hook'&&dist(p,e)<1.9)kick=9;
     if(fx==='magnet'&&e.type>=5)raw*=1.8;
+    const building=kind==='light'||kind==='link';
+    // Der volle Federhub und der Boxhandschuhschub gehören dem Abschluss.
+    // Sonst wäre die Wache schon vor dem Folgeschlag ausser Reichweite.
+    if(building&&(fx==='punch'||fx==='gold'))kick=Math.min(kick,7);
     // Ein angekündigter Boss-Schlag lässt sich auskontern. Danach ist die Walze offen.
     const weak=e.boss&&(e.exposed>0||kind==='counter'||environment);
     const factor=!e.boss?1:weak?1.6:special?1:e.state==='windup'?[.77,.63,.48,.34][this.difficulty]:.85;
@@ -390,9 +416,12 @@ export class Game {
     if(w?.effect==='jam'&&e.type>=5)e.slow=2;
     if(e.boss) amount=Math.min(amount,92);
     e.hp=Math.max(0,e.hp-amount);e.flash=.115;
+    e.reaction={yaw,heavy,blocked};
+    if(routeMove&&!e.boss)e.pushed=true;
+    if(blocked)p.rebound=.14;
     const kill=e.hp===0;
-    const lift=special?(p.move?.pulses>1&&p.pulse+1<p.move?.pulses?1.65:5.8):fx==='fold'?4.4:fx==='golf'?6.65:fx==='spring'?8.5:kind==='charged'||kind==='air'?3.45:0;
-    impulse(e,yaw,clamp((blocked?.2:e.boss?.3:1)*kick/e.mass,-26,26),e.boss?0:lift);
+    const lift=routeMove?0:special?(p.move?.pulses>1&&p.pulse+1<p.move?.pulses?1.65:5.8):fx==='fold'?4.4:fx==='golf'?6.65:fx==='spring'?(building?5.5:8.5):kind==='charged'||kind==='air'?3.45:0;
+    if(!routeMove||!e.boss)impulse(e,yaw,clamp((blocked?.2:e.boss?.3:1)*kick/e.mass,-26,26),e.boss?0:lift);
     if(kill){
       state(e,'dead',e.boss?2.35:.68);this.stats.kills++;this.stats.bosses+=+e.boss;
       if(e===this.held)this.held=null;
@@ -414,9 +443,9 @@ export class Game {
     if(kind==='throw')this.stats.throwHits++;
     if(w)this.stats.weaponHits++;
     const family=special?'special:'+p.specialBranch:['link','finish'].includes(kind)?'light':kind;
-    award(this,family+(w?':'+w.effect:''),base+bonus,environment?500:0,extra);
+    award(this,family+(w?':'+w.effect:''),base+bonus,environment?500:0,extra,routeMove);
     if(!special)p.energy=Math.min(100,p.energy+(heavy?9:6)+(kill?7:0));
     this.hitstop=Math.max(this.hitstop,stop);
-    this.emit('hit',{x:e.x,y:e.y+1,z:e.z,yaw,amount,heavy,kill,kind,weapon:p.weapon,enemy:e.type,player:false,special});
+    this.emit('hit',{x:e.x,y:e.y+1,z:e.z,yaw,amount,heavy,kill,kind,weapon:p.weapon,enemy:e.type,player:false,special,blocked,route:routeMove?.route});
   }
 }

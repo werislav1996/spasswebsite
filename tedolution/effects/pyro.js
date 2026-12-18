@@ -33,6 +33,9 @@ export function pyrotechnics(root, draw, rng) {
     rise = V();
   const lights = [new T.PointLight(0xff9b46, 0, 7), new T.PointLight(0xff6c2d, 0, 13)];
   for (const light of lights) root.add(light);
+  // Only the short visual connection from the weapon socket to the physical
+  // flight path is interpolated. The last segment always uses its exact hit.
+  const offsets = new WeakMap();
   const live = [],
     free = [];
   let now = 0,
@@ -57,6 +60,7 @@ export function pyrotechnics(root, draw, rng) {
     e.power = 1;
     e.still = false;
     e.trace = false;
+    e.limit = Infinity;
     e.owner = null;
     if (live.length >= cap) free.push(live.shift());
     live.push(e);
@@ -192,6 +196,13 @@ export function pyrotechnics(root, draw, rng) {
     fixed(p, e);
     if (socket && i !== 18) socket.getWorldPosition(p);
     end.set(e.tx, e.ty, e.tz);
+    if (e.projectile && Number.isFinite(e.dx)) {
+      end.copy(p).add(tmp.set(e.dx, e.dy, e.dz));
+    } else if (Number.isFinite(e.dx)) {
+      const axis = tmp.set(e.dx, e.dy, e.dz);
+      // The weapon can be tucked in at a wall. Never draw back through it.
+      if (q.subVectors(end, p).dot(axis) <= 0) p.copy(end).addScaledVector(axis, -0.12);
+    }
     dir.subVectors(end, p);
     const length = dir.length();
     if (length < 0.01) return;
@@ -201,6 +212,7 @@ export function pyrotechnics(root, draw, rng) {
       flash.to.copy(dir);
       flash.i = i;
       flash.power = 1 + (e.charge || 0) * 0.83;
+      if (!e.projectile) flash.limit = length;
       if (hero || quality > 1) pulse(0, p, sig[0], (hero ? 8 : 2.7) * flash.power * sig[2]);
     }
     if ([0, 1, 2, 6, 7, 8, 10].includes(i)) {
@@ -221,7 +233,7 @@ export function pyrotechnics(root, draw, rng) {
       if ((hero || quality > 1) && (i === 8 || i === 7 || rng() < 0.37))
         smoke(p, i === 8 ? 0.97 : 0.42, 0.4 + rng() * 0.25, 0.62);
     }
-    if (i === 18) return;
+    if (i === 18 || e.projectile) return;
     if (i === 4 || i === 5) {
       const count = Math.ceil((i === 5 ? 11 : 18) * factor);
       for (let j = 0; j < count; j++) {
@@ -248,8 +260,100 @@ export function pyrotechnics(root, draw, rng) {
       e2.to.copy(end);
     }
     if (i === 7)
-      for (let j = 1; j < 4; j++)
+      for (let j = 1; j < 4 && j * 0.7 < length; j++)
         ring(tmp.copy(p).addScaledVector(dir, j * 0.7), dir, 0.16 + j * 0.041, sig[1], 0.25);
+  }
+  // Keep the emitter on the contact plane. The response cone tilts towards
+  // the reflected vector, so a grazing round skims along a plate.
+  function surface(e) {
+    const mat = e.material,
+      force = e.force || 0.7;
+    const normal = dir.set(e.nx ?? -(e.dx || 0), e.ny ?? -(e.dy || 0), e.nz ?? -(e.dz || 0)).normalize();
+    if (normal.lengthSq() < 0.01) normal.copy(up);
+    const incident = q.set(e.dx || 0, e.dy || 0, e.dz || 0);
+    incident.reflect(normal);
+    side.crossVectors(normal, up);
+    if (side.lengthSq() < 0.01) side.set(1, 0, 0);
+    side.normalize();
+    rise.crossVectors(normal, side).normalize();
+    fixed(p, e).addScaledVector(normal, 0.013);
+    const strength = (0.55 + force * 0.68) * (e.critical ? 1.21 : 1);
+    function spray(kind, color, count, speed, size) {
+      const number = Math.ceil(count * strength * factor);
+      for (let j = 0; j < number; j++) {
+        const span = kind === 'spark' ? 0.18 : kind === 'blood' ? 0.31 : 0.62;
+        const splinter = create(kind, p, span * (0.63 + rng()), size * (0.7 + rng() * 0.84), color);
+        const v = splinter.v,
+          a = splinter.angle,
+          scatter = 0.42 + rng();
+        v.copy(normal)
+          .multiplyScalar(0.4 + rng() * 0.47)
+          .addScaledVector(incident, 0.54)
+          .addScaledVector(side, cos(a) * scatter)
+          .addScaledVector(rise, sin(a) * scatter)
+          .multiplyScalar(speed * strength * (0.44 + rng() * 0.66));
+        v.y += kind === 'spark' ? 0.54 : 1.11;
+        splinter.rotation.set(a, splinter.rate, a * 0.47);
+      }
+    }
+    if (mat === 'shield' || mat === 'core') {
+      const c = mat === 'shield' ? 0x47c8ff : 0xff4430;
+      ring(p, normal, 0.66 * strength, c, 0.22);
+      ring(p, normal, 0.37 * strength, 0xefffff, 0.14);
+      const radius = min(1.05, e.unit.radius || 0.68);
+      for (const sign of [-1, 1]) {
+        const arc = create('arc', p, 0.13, 0.018, c);
+        arc.to
+          .copy(p)
+          .addScaledVector(side, sign * radius * 0.81)
+          .addScaledVector(normal, -0.36 * radius)
+          .addScaledVector(rise, 0.23 * sign);
+      }
+      create('fire', p, 0.091, 0.46 * strength, c);
+    } else if (mat === 'chitin') {
+      // Broad amber flakes and dark shell fragments read even without gore.
+      spray('chunk', 0xf4bd71, 4, 3.7, 0.053);
+      spray('chunk', 0x67352f, 3, 2.9, 0.077);
+      create('fire', p, 0.073, 0.31 * strength, 0xff9f3e);
+      smoke(p, 0.54 * strength, 0.34, 0.67).v.addScaledVector(normal, 0.72);
+    } else if (mat === 'stone') {
+      spray('chunk', 0xb69d80, 6, 3.55, 0.041);
+      spray('spark', 0xffb365, 3, 4.3, 0.011);
+      const dust = smoke(p, 1.06 * strength, 0.59, 0.83);
+      dust.c = 0x978879;
+      dust.v.addScaledVector(normal, 1.45);
+    } else if (mat === 'flesh') {
+      if (gore) spray('blood', e.unit.team === 'vesper' ? 0x942881 : 0x741d15, 7, 3.15, 0.039);
+      else spray('chunk', 0x997965, 3, 2.55, 0.033);
+      smoke(p, 0.48 * strength, 0.25, 0.56).v.addScaledVector(normal, 0.73);
+    } else {
+      spray('spark', 0xffbe4a, 9, 7.2, 0.015);
+      spray('spark', 0xfff1b5, 3, 4.9, 0.023);
+      create('fire', p, 0.11, 0.47 * strength, 0xffce7d);
+      create('glint', p, 0.068, 0.077 * strength, 0xfff8d8);
+    }
+    if (e.broken) {
+      // Bright branching fracture while the struck plate is still attached.
+      for (let j = 0; j < 5; j++) {
+        const line = create('line', p, 0.092, 0.013, 0xffdb96);
+        const angle = j * 2.4;
+        line.to
+          .copy(p)
+          .addScaledVector(side, cos(angle) * 0.23)
+          .addScaledVector(rise, sin(angle) * 0.31);
+        line.trace = true;
+      }
+    }
+    if (e.melee && !e.blast) {
+      const floor = world.ground?.(e.x, e.z) || 0;
+      tmp.set(e.x, floor + 0.04, e.z);
+      const mass = e.weapon === 13 ? 1.58 : 0.88;
+      smoke(tmp, mass * strength, 0.54, 1.1);
+      if (e.weapon === 13) {
+        shower(tmp, 9, 3.8, 'chunk', 0xb09b89, 0.049);
+        ring(tmp, up, 1.28, 0xf4bd77, 0.21);
+      }
+    }
   }
   function impact(e) {
     const u = e.unit,
@@ -259,15 +363,9 @@ export function pyrotechnics(root, draw, rng) {
     const violet = swarm && gore,
       c = violet ? 0x932c8f : ash ? 0xff4b23 : 0xffab37;
     fixed(p, e);
-    if (e.type === 'hit') {
-      if (hero) return;
-      if (e.critical) p.y += u.height * 0.28;
-      if (e.target) {
-        dir.set(e.target.x - u.x, 0, e.target.z - u.z).normalize();
-        p.addScaledVector(dir, u.radius * 0.76);
-      }
-      shower(p, e.critical ? 8 : 3, 2.74, violet ? 'blood' : 'spark', c, violet ? 0.042 : 0.013);
-      create('fire', p, 0.096, e.critical ? 0.48 : 0.23, swarm ? 0xcc62ff : 0xffce7d);
+    if (e.type === 'hit' || e.type === 'impact') {
+      if (e.type === 'hit' && hero) return;
+      surface(e);
     } else if (e.type === 'death') {
       shower(p, swarm ? 11 : 9, 3.85, violet ? 'blood' : 'spark', c, violet ? 0.059 : 0.016);
       shower(p, 4, 2.56, 'chunk', swarm ? 0x684762 : 0x50433c, 0.049);
@@ -293,6 +391,22 @@ export function pyrotechnics(root, draw, rng) {
       line.i = i;
       line.to.set(e.tx, e.ty, e.tz);
       line.trace = true;
+      if (e.projectileRef && i !== 18 && e.from < 2.6) {
+        let offset = offsets.get(e.projectileRef);
+        if (e.from === 0) {
+          const socket = cast.get(e.unit)?.userData.muzzle;
+          if (socket) {
+            offset = socket.getWorldPosition(V()).sub(line.p).clampLength(0, 2.2);
+            offsets.set(e.projectileRef, offset);
+          }
+        }
+        if (offset) {
+          line.p.addScaledVector(offset, max(0, 1 - e.from / 2.6));
+          if (!e.final) line.to.addScaledVector(offset, max(0, 1 - e.to / 2.6));
+          else if (q.subVectors(line.to, line.p).dot(tmp.set(e.tx - e.x, e.ty - e.y, e.tz - e.z)) < 0)
+            fixed(line.p, e);
+        }
+      }
       if ((i === 8 || i === 18) && rng() < 0.23) smoke(p, 0.32, 0.42, 0.5);
     } else if (e.type === 'explode') {
       const i = e.weapon,
@@ -307,7 +421,7 @@ export function pyrotechnics(root, draw, rng) {
         const arc = create(
           'slash',
           fixed(p, e),
-          e.type === 'finisher' ? 0.81 : 0.41,
+          e.unit.swing?.duration ?? e.unit.swingTime ?? 0.41,
           e.unit.kind === 'ted' ? 1.74 : 1.29,
           blades[e.weapon - 12] || 0xffbc66
         );
@@ -322,7 +436,7 @@ export function pyrotechnics(root, draw, rng) {
   function muzzle(e, f) {
     const [c, hot, len, r, , , count] = signatures[e.i] || signatures[8];
     const radius = r * e.s * e.power * (1 - f * 0.65),
-      length = len * e.s * e.power * (1 - f * f);
+      length = min(e.limit, len * e.s * e.power * (1 - f * f));
     const i = e.i,
       s = e.p,
       d = e.to,
@@ -387,11 +501,12 @@ export function pyrotechnics(root, draw, rng) {
       draw.span(e.p, to, r * 0.77, c, power * (i === 8 ? 0.55 : 1));
       return;
     }
-    // A short incandescent head moves along the already collision-tested trace.
-    const f = min(1, 0.38 + t * 1.43),
-      tail = i === 2 ? 0.17 : i === 0 ? 0.33 : i === 6 ? 0.26 : i === 1 ? 0.44 : 0.23;
-    a.copy(e.p).lerp(to, max(0, f - tail));
-    b.copy(e.p).lerp(to, f);
+    // Direct-fire contact and the tip of the luminous trail share a frame.
+    // The tail then contracts into the hit. Flights use real swept segments.
+    const tail = i === 2 ? 0.17 : i === 0 ? 0.33 : i === 6 ? 0.26 : i === 1 ? 0.44 : 0.23;
+    a.copy(e.p).lerp(to, 1 - tail * power);
+    b.copy(to);
+    if (t < 0.39) draw.span(e.p, a, r * 0.45, c, 0.43 * (1 - t / 0.39));
     draw.span(a, b, r * 1.19, c, power * 0.93);
     tmp.copy(a).lerp(b, 0.64);
     draw.span(tmp, b, r * 0.65, signatures[i]?.[1] || 0xfff7d3, power * 2.3);
@@ -428,6 +543,7 @@ export function pyrotechnics(root, draw, rng) {
       if (e.kind === 'muzzle') muzzle(e, t);
       else if (e.kind === 'line' || e.kind === 'arc') line(e, t);
       else if (e.kind === 'slash') slash(e, t);
+      else if (e.kind === 'glint') draw.ball(e.p, s * f, e.c, f * 2.5);
       else if (e.kind === 'spark')
         draw.span(e.p, tmp.copy(e.p).addScaledVector(e.v, -0.087 * f), s * f, e.c, 2.34 * f, true);
       else if (e.kind === 'ring') draw.ring(e.p, e.to, s * (1 - f * f * 0.96), e.c, f * 0.74);
@@ -440,6 +556,8 @@ export function pyrotechnics(root, draw, rng) {
     }
     for (const obj of sim.projectiles || []) {
       fixed(p, obj);
+      const offset = offsets.get(obj);
+      if (offset && obj.travel < 2.6) p.addScaledVector(offset, 1 - obj.travel / 2.6);
       dir.set(obj.vx, obj.vy, obj.vz).normalize();
       const i = obj.weapon,
         acid = obj.owner?.team === 'vesper';

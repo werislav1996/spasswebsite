@@ -1342,6 +1342,26 @@ body.mobile #touch {
 .slow:before {
   box-shadow: inset 0 0 12vmin #c7e2ff24;
 }
+.airborne #watch {
+  border-color: #ffbd7d;
+  background:
+    radial-gradient(circle, #17191e 59%, transparent 60%), conic-gradient(#ffca87 var(--energy), #74453990 0);
+  color: #ffdaac;
+}
+#hud #hint.ground {
+  bottom: 7%;
+  left: 50%;
+  padding: 4px 9px;
+  border-color: #e9ad75;
+  font: 600 clamp(12px, 1.1vw, 16px) var(--mono);
+  white-space: nowrap;
+  background: #080b11cd;
+}
+@media (orientation: portrait) {
+  .mobile #hud #hint.ground {
+    bottom: 3%;
+  }
+}
 .cinematic:after {
   content: '';
   position: absolute;

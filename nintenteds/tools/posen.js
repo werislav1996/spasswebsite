@@ -298,7 +298,10 @@ function showPortrait(id, still = true) {
     });
     surface();
     scene.add(ted.root);
-    params = {action:entry.action, portrait:entry, freezeLook:true, quality:'high', light:.8};
+    // Direct sun, window shade and the darker backlit perch have
+      // different pupil sizes. Preserve that cue in the matching views.
+      const daylight = ({2:.25,3:.29,4:.54,5:1,8:.43,11:.86,15:.24,18:.36,19:.58,21:.36,28:.4,32:.39})[entry.id] ?? .75;
+      params = {action:entry.action, portrait:entry, freezeLook:true, quality:'high', light:daylight};
     elapsed = 0;
     for (let i=0; i<36; i++) advance(1/30);
     contactShadows();

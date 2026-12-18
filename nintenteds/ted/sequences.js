@@ -34,3 +34,43 @@ export function sample(id,t){
   const track=j=>(a[j]||0)*(1-k)+(b[j]||0)*k;
   return {a:a[1],b:b[1],k,pitch:track(2),yaw:track(3),roll:track(4),lid:track(5),ear:track(6)};
 }
+
+// Smooth opening and closing of a single gesture. The two ramps may have
+// different durations, as the return is usually slower than the reach.
+export function ease(t,a,b){
+  const k=Math.max(0,Math.min(1,(t-a)/(b-a)));
+  return k*k*(3-2*k);
+}
+export function pawCare(time,washing){
+  const t=time%2.42;
+  // Two short licks before a pass in front of the ear, then back to the floor.
+  const pulse=(at,len)=>Math.sin(Math.PI*Math.max(0,Math.min(1,(t-at)/len)))**2;
+  const lift=ease(t,.04,.47)*(1-ease(t,1.49+.44*washing,1.99+.38*washing));
+  const up=ease(t,.99,1.42),down=ease(t,1.48,1.94);
+  const wipe=up*(1-down)*washing;
+  const wet=ease(t,.32,.45)*(1-ease(t,.95,1.13)*washing)*(1-ease(t,1.34,1.49));
+  const lick=pulse(.43,.206)+pulse(.747,.192)+(1-washing)*pulse(1.09,.21);
+  return {lift,wet,wipe,lick,outward:4*up*(1-up)*washing,pass:4*down*(1-down)*washing};
+}
+
+// A local jump belongs to the takeoff, even if the next action starts in the air.
+// Route jumps are already integrated in world space by the actor.
+export function jumpMotion(){
+  let elapsed=2,height=0,start=0,duration=0,reach=0;
+  return (action,changed,dt,route)=>{
+    if(changed&&elapsed>=start+duration&&!route&&['jump','highJump','ascend','descend'].includes(action)){
+      height=action==='highJump'?.57:action==='jump'?.28:.38;
+      start=action==='ascend'||action==='descend'?.1:.16;
+      duration=height>.4?.72:.635;elapsed=0;
+    }
+    if(route)elapsed=2;
+    elapsed+=dt;
+    const f=Math.max(0,Math.min(1,(elapsed-start)/duration||0));
+    const arc=4*f*(1-f);
+    const settle=elapsed-start-duration;
+    const load=elapsed<start?Math.sin(Math.PI*elapsed/start)**2:0;
+    const absorb=settle>0?ease(settle,0,.075)*(1-ease(settle,.075,.26)):0;
+    reach=arc*(.87+.13*Math.sin(Math.PI*f));
+    return {y:height*arc,load,absorb,reach,progress:f};
+  };
+}

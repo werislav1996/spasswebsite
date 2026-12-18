@@ -10,11 +10,11 @@ const {createPlay,toyNames,gameNames,trickNames,missionNames}=await import('../t
 const {toyModel,release}=await import('../toys/objects.js');
 const {Scene,Vector3,PerspectiveCamera,Raycaster}=THREE;
 
-function rig(){
+function rig(contactAt){
   const state=defaultState(), world=navigation(), events=[], rewards=[], routeLog=[];
   const cat=new Vector3().copy(world.spots.blanket), scene=new Scene(), camera=new PerspectiveCamera(48,1,.01,30);
-  let yaw=0,action='sleep',clock=0,arrival=null,miss=null;
-  const act=name=>{action=name;events.push(name);};
+  let yaw=0,action='sleep',clock=0,arrival=null,miss=null,actionStart=0;
+  const act=name=>{action=name;actionStart=clock;events.push(name);};
   const env={
     state,world,cat,scene,camera,act,yaw:()=>yaw,
     go(target,newAction,duration,callback) {
@@ -33,6 +33,14 @@ function rig(){
     },
     audio:{play:name=>events.push('audio:'+name)},reward:(...a)=>rewards.push(a),notify:msg=>events.push('msg:'+msg),
   };
+  if(contactAt!=null)env.ted={legs:[{front:true,s:1,paw:{
+    localToWorld(point){
+      const age=clock-actionStart;
+      if(age>=contactAt&&age<contactAt+.09)point.copy(scene.children[0].children[0].position);
+      else point.set(0,4,0);
+      return point;
+    }
+  }}]};
   const play=createPlay(env);
   function tick(seconds=.09,fps=60){
     for(let i=0;i<Math.ceil(seconds*fps);i++){
@@ -269,5 +277,18 @@ test('Echter Bewegungscontroller durchläuft alle Stationen und steigt nach Abla
       assert.equal(output.filter(e=>e==='jump').length,output.filter(e=>e==='land').length);
       assert.equal(!!state.scores.game4,!cancel);
     }
+  }
+});
+
+test('Eine Feder zählt bei echtem Pfotenkontakt während des Ausholens und des Zurückziehens nur einmal',()=>{
+  for(const hz of [15,30,60,120])for(const contactAt of [.13,.34,1.2]){
+    const r=rig(contactAt);
+    r.play.game(0);r.tick(.3,hz);
+    r.swipe(65,-46,{x:.62,y:0,z:.74});
+    r.tick(2.9,hz);
+    const score=contactAt>.6?0:1;
+    assert.ok(r.play.status.includes(score+'/4'),[hz,contactAt,r.play.status].join(' · '));
+    r.play.stop();r.tick(.65,hz);
+    assert.equal(r.rewards.length,0);
   }
 });

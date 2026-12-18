@@ -11,9 +11,17 @@ Arbeitsplan (lokales Arbeitsdokument) · [Spiel](index.html) · [Bisherige Balan
 3. Ein Schildträger mit gerichteter Deckung, der Rammbock mit festem Anlauf und der Ätzer mit unterbrechbarem Wurf und zwei Fluchtwegen. Alle drei haben eigene Modelle, Rufe, Angriffsfolgen, stumme Warnungen und Handbucheinträge.
 4. Die ersten beiden Spezialrollen werden getauscht. Die Regie kann höchstens zwei weitere Plätze pro Kampagne aus gewöhnlichen Läufern bilden. In Wellen, die bereits zwei Spezialisten enthalten, entfällt dieser Zusatz. Das geschieht bei gut ausgerüsteten Teams häufig.
 
-**Abweichung vom ersten Versuch.** Die verlängerte Feuerpause von 0,08 s bei bewegten Fernzielen allein senkte die Zahl der Siege ohne eigenes Eingreifen kaum. Beim Wechsel auf ein neues Ziel brauchen Begleiter deshalb zusätzlich bis zu 0,52 s, abhängig von Bewegung und Distanz. Ausserhalb des Nahbereichs verlängert sich ihr Schussabstand um den Faktor 1,82. Springer und Fänger behalten wegen der kurzen Rettungsfenster die schnelle Zielerfassung und Schussfolge. Ein Bot kann gewöhnliche Infizierte nach einem eigenen Abwehrstoss erst nach 1,7 s erneut wegstossen. Für einen Befreiungsstoss gilt die reguläre Abklingzeit. Die zusätzlichen Einschränkungen gelten ab Normal in den Kampagnen. Sie hängen nicht von der Zahl der Schüsse oder Treffer des Menschen ab.
+## Eigener Beitrag auf Normal
 
-[Messwerte, Zielvergleich und offene Prüfungen](TESTS.md#balance-und-neue-infizierte) · [Gegenwehr](README.md#infizierte-erkennen) · [Technische Zuständigkeiten](technik.md#befreiungen-und-zusätzliche-gegner)
+Die Messlatte für die drei Kampagnen liegt bei **0 von 30** Siegen ohne eigene Angriffe, **21 bis 26** mit verzögertem Zielen und **27 bis 30** mit präzisem Zielen. Jede Reihe läuft bei 30 und 60 Hz. Diese Werte dienen der Auswertung. Ein Sieg bleibt mit jeder Spielweise möglich. Die Regie wertet weder Schüsse noch Treffer oder Abschüsse der Spielenden aus.
+
+- **Rückendeckung** · Auf Normal und Schwer kostet der direkte Wechsel zwischen Zielen bei einem ungeschützten gewöhnlichen Gegner zusätzlich 0,52 bis 0,76 Sekunden. Bewegung und Distanz beeinflussen den Zielpunkt der ganzen Schrotladung. Nach einem Treffer braucht der Bot kurz, um den Lauf zu stabilisieren. Ein Stoss gegen gewöhnliche Angreifer schafft nur vor dem eigenen Lauf Platz. Die rasche Befreiung aus einem Griff bleibt erhalten.
+- **Munition** · Ab Normal beginnt jeder Bot mit vollem Magazin und einer Reserve von zehn Patronen je Flinte, 64 für die Uzi, 60 für die M16 oder 21 für die Mini-14. Auf Normal und Schwer holt er ab halber Reserve einmal pro Kiste Nachschub. Solange er noch Reservemunition hat, überlässt er die Mini-14 dem Menschen. Eine menschliche Figur kann die Kiste immer wieder benutzen. Ein Wechsel der Steuerung verändert den aktuellen Bestand nicht.
+- **Verbände** · Auf Normal und Schwer lassen gesunde Begleiter den Verband für eine nahe Person ohne Set liegen. Sie sparen das letzte Set gewöhnlich bis unter 26 Lebenspunkte und bevorzugen nach zwei Stürzen den Verband. Auf Experte gelten wegen des höheren Schadens die bisherigen Reaktions- und Versorgungszeiten.
+- **Verteidigung** · Ab Normal können bei einer Pflichtwelle mehrere Läufer den ersten Spezialisten decken. Ist eine zweite Rolle vorgesehen, verbindet die Regie einen Griff mit einer Markierung. Bei geeigneter Deckung greifen die Gegner aus zwei Richtungen an. Bei hoher Belastung entfällt die Reserve. Auf dem Spitaldach bleibt ein zweiter verdeckter Weg bei mittlerer Belastung möglich. An der Bergstation kündigt sich bei langem Stillstand der Bremse auf Normal und Schwer einmalig eine Horde an. Rechtzeitiges Lösen verhindert den Angriff.
+- **Ausnahmen** · Einfach, Überleben und die Grundkarte ohne Einsatzvariante verwenden die bisherigen Regeln. Die Zielwahl und die Waffenwerte menschlicher Figuren bleiben unverändert.
+
+[Aktuelle Prüfung](TESTS.md#teambalance) · [Frühere Messwerte](TESTS.md#balance-und-neue-infizierte) · [Gegenwehr](README.md#infizierte-erkennen) · [Technische Zuständigkeiten](technik.md#befreiungen-und-zusätzliche-gegner)
 
 ## Ausgangsplan und bisherige Vergleichswerte
 
@@ -150,13 +158,20 @@ node tests/left-4-ted-variation-routes.cjs
 
 ### Aktuelle Prüfungen
 
-`--einsatz` benutzt die Kampagnenauslosung, `--nachlauf` verfolgt nach 180 s weiter bis 300 s. Mit `--style=passive`, `--style=paced` oder `--style=active` lässt sich eine Spielweise auswählen. `--validation` verwendet zehn Startwerte ab 30000. Für eine weitere unabhängige Reihe kann `--seed-start=31000` vergeben werden. Mit `--part=1 --parts=5` wird die erste von fünf disjunkten Gruppen gewählt. `--round=0` ist der interne Vergleich ohne die neuen Regeln, `0.5` schaltet die Zuteilung zu. Die Stufen 1 bis 4 bauen darauf auf.
+`--einsatz` benutzt die Kampagnenauslosung, `--nachlauf` verfolgt nach 180 s weiter bis 300 s. Mit `--style=passive`, `--style=paced` oder `--style=active` lässt sich eine Spielweise auswählen. `--validation` verwendet zehn Startwerte ab 30000. Für den Vorher-Nachher-Vergleich dient `--seed-start=31000`. Die Startwerte 31000 bis 31009 sind dafür bereits mehrfach verwendet worden. Mit `--part=1 --parts=5` wird die erste von fünf disjunkten Gruppen gewählt. `--round=0` ist der interne Vergleich ohne die neuen Regeln, `0.5` schaltet die Zuteilung zu. Die Stufen 1 bis 4 bauen darauf auf.
 
 ```powershell
 node tests/left-4-ted-team.test.cjs
+node tests/left-4-ted-pressure.test.cjs
+node tests/left-4-ted-support.test.cjs
 node tests/left-4-ted-specials.test.cjs
-node tests/left-4-ted-balance.cjs --normal --einsatz --nachlauf --all-styles --validation --hz=30 --round=4
-node tests/left-4-ted-balance.cjs --normal --einsatz --nachlauf --all-styles --validation --hz=60 --round=4
+$ziel = Join-Path $env:TEMP ("Ted-Pruefung-" + (Get-Date -Format yyyyMMdd-HHmmss))
+foreach ($hz in 30,60) {
+    $env:L4_SHOTS = Join-Path $ziel "Abnahme-$hz"
+    node tests/left-4-ted-balance.cjs --normal --einsatz --nachlauf --all-styles --validation --diagnose --hz=$hz --seed-start=31000
+}
+python tests/left-4-ted-balance-report.py $ziel
+Remove-Item Env:L4_SHOTS
 python tests/left-4-ted-new-actors.browser.py
 python tests/left-4-ted-new-sounds.browser.py
 python tests/left-4-ted-specials.browser.py

@@ -40,7 +40,7 @@ for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
     assert(g.p.y > 0.5);
     assert(Math.abs(Math.atan2(g.p.x, -g.p.z) - Math.atan2(x, z)) < 0.01);
     assert(g.shots[0].vx > 0);
-    tick(g, 0.58, {}, dt);
+    tick(g, 0.8, {}, dt);
     assert.equal(g.p.pose, 'slide');
     const d = dist(g.p, { x: 0, z: 0 });
     tick(g, 0.34, {}, dt);
@@ -55,6 +55,18 @@ for (const dt of [1 / 30, 1 / 60, 1 / 120]) {
   }
 }
 console.log('24 directional dives at 30/60/120 Hz, midair and prone fire, slide and rise');
+{
+  // The open left leaf reaches into the room and used to fill half the
+  // screen once the camera settled behind a sideways diner landing.
+  const g = new Game(2, 0);
+  const door = g.map.doors[0];
+  g.openDoor(0);
+  g.animateDoors(1);
+  Object.assign(g.p, { x: door.x - door.w / 2, z: -16.3, pose: 'prone', yaw: 0 });
+  assert(boom(g, 3.56, 0).z < door.z - door.w / 2);
+  g.p.x = door.x;
+  assert(boom(g, 3.56, 0).t > 0.95);
+}
 {
   const g = new Game(0, 1);
   g.dive(0, -1);
@@ -750,7 +762,7 @@ for (const side of [0, 1]) {
   tick(g, 0.1);
   assert.equal(g.p.vz, 0);
   assert(g.p.brace > 0 && g.p.z >= -1.57);
-  if (side) assert(g.p.x > 0.31 && g.p.pose === 'fly');
+  if (side) assert(Math.abs(g.p.x - (8.3 * 0.52 * 0.1) / Math.SQRT2) < 0.001 && g.p.pose === 'fly');
   else assert(g.p.pose === 'slide' && !g.p.y);
 }
 {
@@ -832,7 +844,7 @@ function roundtrip(g) {
   const x = g.p.x;
   g = roundtrip(g);
   g.p.yaw += Math.PI / 2;
-  tick(g, 0.58, { fire: true });
+  tick(g, 0.8, { fire: true });
   assert(g.p.x < x - 2 && Math.abs(g.p.z + 1.56) < 0.001 && g.p.pose === 'slide');
 }
 {

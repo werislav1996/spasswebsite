@@ -38,15 +38,32 @@ export function createSpace(obstacles, ground = null) {
   }
   replace(obstacles);
 
+  // Reserve the arcade footprint for units that cannot fit through its
+  // doors. Keep the original hit cylinders and road clearance unchanged.
+  const broad = (u) => u.kind === 7 || u.height > 4.45;
+  const blocksRoof = (b, wide) => !b.overhead || (wide && Math.min(b.w, b.d) > 4);
+  function clearance(u) {
+    const reach = u.kind === 7 ? 2.58 : u.kind === 25 ? 3.7 : u.radius * 1.54;
+    let gap = reach + 0.85;
+    for (let i = band(u.z - gap); i <= band(u.z + reach + 0.85); i++)
+      for (const b of bands.get(i) || []) {
+        if (b.destroyed || !b.h || b.overhead || (b.base || 0) + b.h <= u.y + 0.15) continue;
+        const dx = Math.max(0, Math.abs(u.x - b.x) - b.w * 0.5);
+        const dz = Math.max(0, Math.abs(u.z - b.z) - b.d * 0.5);
+        if (dx < gap && dz < gap) gap = Math.min(gap, Math.hypot(dx, dz));
+      }
+    return clamp((reach + 0.85 - gap) / 0.85, 0, 1);
+  }
+
   // Pathfinding tests the horizontal footprint and follows the walkable
   // height profile. Shots also intersect risers and the lintels overhead.
-  function wall(o, d, length, r = 0, walk = false) {
+  function wall(o, d, length, r = 0, walk = false, surface = null) {
     let t = length;
     const end = o.z + d.z * length,
       hi = band(Math.max(o.z, end) + r);
     for (let n = band(Math.min(o.z, end) - r); n <= hi; n++)
       for (const box of bands.get(n) || []) {
-        if (!box.h || box.destroyed || (walk && box.overhead)) continue;
+        if (!box.h || box.destroyed || (walk && !blocksRoof(box, walk === 'broad'))) continue;
         const base = box.base || 0;
         if (
           !walk &&
@@ -60,11 +77,30 @@ export function createSpace(obstacles, ground = null) {
         if (c >= t || e < 0) continue;
         const [f, g] = walk ? [0, length] : slab(o.y, d.y, base - r, base + box.h + r);
         const near = Math.max(0, a, c, f);
-        if (near <= Math.min(b, e, g)) t = Math.min(t, near);
+        if (near <= Math.min(b, e, g) && near < t) {
+          t = near;
+          if (surface) {
+            surface.material = box.metal ? 'metal' : 'stone';
+            surface.nx = near === a ? -Math.sign(d.x) : 0;
+            surface.nz = near !== a && near === c ? -Math.sign(d.z) : 0;
+            surface.ny = near !== a && near !== c ? -Math.sign(d.y) : 0;
+          }
+        }
       }
     if (ground && !walk && Math.min(o.y, o.y + d.y * t) <= 2.5 + r) {
       const inside = (at) => o.y + d.y * at < ground(o.x + d.x * at, o.z + d.z * at) + r - 0.002;
-      if (inside(0)) return 0;
+      function floorHit(at) {
+        if (surface) {
+          const x = o.x + d.x * at,
+            z = o.z + d.z * at;
+          const nx = ground(x - 0.04, z) - ground(x + 0.04, z);
+          const nz = ground(x, z - 0.04) - ground(x, z + 0.04);
+          const length = Math.hypot(nx, 0.08, nz);
+          Object.assign(surface, { material: 'stone', nx: nx / length, ny: 0.08 / length, nz: nz / length });
+        }
+        return at;
+      }
+      if (inside(0)) return floorHit(0);
       for (let u = 0; u < t; u += 0.37) {
         let high = Math.min(t, u + 0.37);
         if (!inside(high)) continue;
@@ -74,7 +110,7 @@ export function createSpace(obstacles, ground = null) {
           if (inside(mid)) high = mid;
           else low = mid;
         }
-        return high;
+        return floorHit(high);
       }
     }
     return t;
@@ -88,12 +124,12 @@ export function createSpace(obstacles, ground = null) {
     return len < 0.001 || wall(a, { x: dx / len, y: dy / len, z: dz / len }, len, r, walk) >= len - 0.001;
   }
 
-  function contact(x, z, r, y = 0) {
+  function contact(x, z, r, y = 0, wide = false) {
     for (let i = band(z - r); i <= band(z + r); i++)
       for (const b of bands.get(i) || []) {
         if (
           !b.destroyed &&
-          !b.overhead &&
+          blocksRoof(b, wide) &&
           b.h > 0 &&
           (b.base || 0) + b.h > y + 0.025 &&
           Math.abs(x - b.x) < r + b.w / 2 &&
@@ -107,13 +143,13 @@ export function createSpace(obstacles, ground = null) {
     const r = u.radius;
     u.x = clamp(x, -16 + r, 16 - r);
     u.z = clamp(z, -104 + r, 6 - r);
-    if (!contact(u.x, u.z, r, 0)) return;
+    if (!contact(u.x, u.z, r, 0, broad(u))) return;
     for (let i = 1; i <= 50; i++)
       for (let j = 0; j < 16; j++) {
         const a = (j * Math.PI) / 8;
         const nx = clamp(x + Math.cos(a) * i * 0.35, -16 + r, 16 - r);
         const nz = clamp(z + Math.sin(a) * i * 0.35, -104 + r, 6 - r);
-        if (!contact(nx, nz, r, 0)) {
+        if (!contact(nx, nz, r, 0, broad(u))) {
           u.x = nx;
           u.z = nz;
           return;
@@ -128,8 +164,8 @@ export function createSpace(obstacles, ground = null) {
     for (let i = 0; i < n; i++) {
       const nx = clamp(u.x + dx / n, -16 + r, 16 - r),
         nz = clamp(u.z + dz / n, -104 + r, 6 - r);
-      if (!contact(nx, u.z, r, u.y)) u.x = nx;
-      if (!contact(u.x, nz, r, u.y)) u.z = nz;
+      if (!contact(nx, u.z, r, u.y, broad(u))) u.x = nx;
+      if (!contact(u.x, nz, r, u.y, broad(u))) u.z = nz;
     }
   }
 
@@ -138,19 +174,26 @@ export function createSpace(obstacles, ground = null) {
   function route(u, b) {
     const floor = { x: u.x, z: u.z, y: 0.04 };
     const dest = { x: clamp(b.x, -15, 15), z: clamp(b.z, -103, 5), y: 0.04 };
-    if (clear(floor, dest, u.radius - 0.01, true)) return dest;
-    const start = { x: Math.round(u.x), z: Math.round(u.z), g: 0, f: 0 };
+    const wide = broad(u);
+    const walk = wide ? 'broad' : true;
+    if (clear(floor, dest, u.radius - 0.01, walk)) return dest;
+    // At a pinch point some viable routes run between two metre grid lines.
+    // Only large units pay for the half-metre search.
+    const cell = wide ? 0.5 : 1;
+    const start = { x: Math.round(u.x / cell) * cell, z: Math.round(u.z / cell) * cell, g: 0, f: 0 };
     const open = [start],
       best = new Map(),
       r = u.radius + 0.015;
     let nearest = start,
       close = distance(start, dest);
-    for (let n = 0; open.length && n < 330; n++) {
+    if (wide) best.set(start.x * 512 + start.z, 0);
+    for (let n = 0; open.length && n < (wide ? 1750 : 330); n++) {
       let idx = 0;
       for (let i = 1; i < open.length; i++) if (open[i].f < open[idx].f) idx = i;
       const p = open[idx];
       open[idx] = open[open.length - 1];
       open.pop();
+      if (wide && best.get(p.x * 512 + p.z) < p.g) continue;
       const d = distance(p, dest);
       if (d < close) {
         nearest = p;
@@ -163,29 +206,35 @@ export function createSpace(obstacles, ground = null) {
         [-1, 0],
         [0, -1],
       ]) {
-        const x = p.x + dx,
-          z = p.z + dz,
-          key = x * 256 + z;
+        const x = p.x + dx * cell,
+          z = p.z + dz * cell,
+          key = x * 512 + z;
         if (
           x < -16 + r ||
           x > 16 - r ||
           z < -104 + r ||
           z > 6 - r ||
-          best.get(key) <= p.g + 1 ||
-          contact(x, z, r, 0)
+          best.get(key) <= p.g + cell ||
+          contact(x, z, r, 0, wide)
         )
           continue;
-        best.set(key, p.g + 1);
-        open.push({ x, z, g: p.g + 1, f: p.g + 1 + Math.abs(x - dest.x) + Math.abs(z - dest.z), prev: p });
+        best.set(key, p.g + cell);
+        open.push({
+          x,
+          z,
+          g: p.g + cell,
+          f: p.g + cell + Math.abs(x - dest.x) + Math.abs(z - dest.z),
+          prev: p,
+        });
       }
     }
-    if (nearest === start) return dest;
+    if (nearest === start) return wide ? { ...floor, hold: true } : dest;
     while (
       nearest.prev !== start &&
-      !clear(floor, { x: nearest.x, z: nearest.z, y: 0.04 }, u.radius - 0.01, true)
+      !clear(floor, { x: nearest.x, z: nearest.z, y: 0.04 }, u.radius - 0.01, walk)
     )
       nearest = nearest.prev;
     return { x: nearest.x, z: nearest.z };
   }
-  return { obstacles, wall, clear, route, contact, place, move, replace };
+  return { obstacles, wall, clear, route, contact, place, move, replace, clearance };
 }

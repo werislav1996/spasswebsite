@@ -127,32 +127,52 @@
  const sceneHint=$('siteEvent'),attackSide=$('attackSide');
  const [arrow,eventName,direction,timer]=sceneHint.children;
  const bearings=['vorne','vorne rechts','rechts','hinten rechts','hinten','hinten links','links','vorne links'];
+ const locations={
+   glass:['Scheibe reisst','Hupe klemmt'],bell:['Glockenturm','Glockenschlag'],
+   train:['Zug naht','Zug fährt vorbei'],wagon:['Kupplung','Wagen rollt'],
+   bus:['Bus löst Bremse','Bus rollt'],grille:['Gitter rattert','Gitter senkt sich'],
+   bed:['Quarantänetür','Bett rollt'],vent:['Windböe','Gitter schlägt auf'],
+   snow:['Schnee am Dach','Schnee rutscht'],logs:['Kette spannt sich','Stämme rollen'],
+   smoke:['Fahrzeugbrand','Rauch im Tunnel'],cabin:['Betriebsgondel','Nebenbahnsteig']
+ };
+ const flanks={wagon:'Flanke am Gleis',vent:'Flanke am Gitter'};
  // Die Meldung zum Raum hat eine eigene Zeile. Ein laufender Hilferuf oder
  // der Fortschrittsbalken am Schalter dürfen die Frist nie verdrängen.
  function encounter(s,p,view){
    const incident=s.incident,warning=s.warning;
    const local=incident&&['warning','active'].includes(incident.phase)&&s.time<incident.until;
-   const source=local?incident:warning&&s.time<warning.until?warning:null;
+   const a=s.scene,eye=view?.viewer||p;
+   // Eine optionale Bedienung weist auf den Schalter. Für die laufende
+   // Rettung, Spieler in Not und die echte Flanke bleibt das Feld frei.
+   const site=a&&locations[a.kind]&&(a.phase==='warning'||a.phase==='active')&&a.until>s.time&&
+     (!s.rescue||s.rescue.phase==='idle'||s.rescue.phase==='defend')&&!p.dead&&!p.down&&p.pinned==null&&!p.marked&&!p.progress&&
+     !s.heroes.some(q=>!q.dead&&(q.down||q.pinned!=null))&&Math.hypot(a.x-eye.x,a.z-eye.z)<32;
+   const source=local?incident:warning&&s.time<warning.until?warning:site?a:null;
    visible(attackSide,!!view?.danger);
    if(view?.danger)setText(attackSide,view.danger.text);
    visible(sceneHint,!!source);
    if(!source)return;
-   const eye=view?.viewer||p,dx=source.x-eye.x,dz=source.z-eye.z;
+   const control=source===a&&view?.scene?.control;
+   const target=control||source;
+   const dx=target.x-eye.x,dz=target.z-eye.z;
    const angle=Math.atan2(dx,-dz)-(view?.yaw??eye.yaw);
    const sector=(Math.round(angle*4/Math.PI)%8+8)%8;
    const close=Math.hypot(dx,dz)<.52;
    const active=source.phase==='active';
    const sensor=p.prompt?.includes('Alarm abschalten')?'Sensor aktiv':'Alarm abschalten';
-   const label=source.kind==='blackout'?active?'Notlicht':'Stromausfall':
+   const offer=control&&!p.prompt?.includes(control.label);
+   const label=source===a?(offer?control.label:a.side&&flanks[a.kind]||locations[a.kind][active?1:0]):
+     source.kind==='blackout'?active?'Notlicht':'Stromausfall':
      source.kind==='alarm'?active?'Sirene':sensor:source.kind==='flank'?'Zweite Gruppe':'Hinterhalt';
    const phase=source.kind+(active?'-active':'');
    if(sceneHint.dataset.phase!==phase)sceneHint.dataset.phase=phase;
+   sceneHint.classList.toggle('optional',!!control);
    const remaining=Math.max(.1,Math.ceil((source.until-s.time)*10-1e-7)/10);
    const action=source.kind==='blackout'&&active&&!eye.light;
    setText(eventName,label);
    setText(direction,action?'Lampe an':close?'hier':bearings[sector]);
    setText(timer,remaining.toFixed(1)+' s');
-   arrow.style.transform='rotate('+angle+'rad)';
+   arrow.style.transform='rotate('+(view?.motion===false?sector*Math.PI/4:angle)+'rad)';
    arrow.classList.toggle('at',close);
    const duration=Math.max(.1,source.until-(source.at??(source.until-(source.kind==='flank'?1.2:1.5))));
    sceneHint.style.setProperty('--left',pct((source.until-s.time)/duration));

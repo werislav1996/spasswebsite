@@ -26,7 +26,9 @@ export function record(frames, n, limit = 10) {
   const strike = n === 10 && reset,
     spare = !reset && f.at(-1) + n === 10
   f.push(n)
-  const over = last ? f.length === 3 || (f.length === 2 && f[0] + f[1] < 10) : n === 10 || f.length === 2
+  const over = last
+    ? f.length === 3 || (f.length === 2 && f[0] + f[1] < 10)
+    : n === 10 || f.length === 2
   if (over && !last) frames.push([])
   return { strike, spare, over, done: last && over, rack: strike || spare || over }
 }
@@ -64,7 +66,10 @@ function advance(b, pins, dt) {
   b.spin ??= b.hook || 0
   b.vx += b.spin * grip * 3.1 * dt
   b.spin *= Math.exp(-grip * dt * 1.2)
-  b.vz = Math.min(0, b.vz + (0.37 + 0.43 * grip) * dt)
+  // Rollwiderstand wirkt entlang der aktuellen Bahn, auch bei schrägem Abwurf.
+  const drag = Math.max(0, 1 - ((0.37 + 0.43 * grip) * dt) / Math.max(0.01, Math.hypot(b.vx, b.vz)))
+  b.vx *= drag
+  b.vz *= drag
   b.x += b.vx * dt
   b.z += b.vz * dt
   if (!b.gutter && Math.abs(b.x) > 0.548 && b.z > -18.26) {
@@ -92,7 +97,7 @@ function advance(b, pins, dt) {
       (a.vx - c.vx + turn * Math.sin(a.dir)) * x + (a.vz - c.vz + turn * Math.cos(a.dir)) * z
     const restitution = a === b ? 0.42 : offset ? 0.28 : 0.37
     const kick = (approach * (1 + restitution)) / inv
-    const sliding = (a.vz - c.vz) * x - (a.vx - c.vx) * z
+    const sliding = (a.vz - c.vz) * x - (a.vx - c.vx) * z + (a === b ? b.spin * 1.8 : 0)
     const friction =
       Math.sign(sliding) * Math.min((Math.abs(sliding) / inv) * 0.23, Math.max(0, kick) * 0.085)
     for (const [p, d] of [
@@ -141,4 +146,44 @@ function advance(b, pins, dt) {
     }
   }
   return hits
+}
+
+// Messpunkte nach dem tiefsten Punkt über die Zeit interpolieren. Dadurch
+// hängt der Drall nicht vom letzten zufällig gelieferten Pointer-Event ab.
+export function release(s, start, aim) {
+  const low = s.path.reduce((m, a) => (a[1] < m[1] ? a : m))
+  const swing = s.dy - low[1]
+  const duration = Math.max(0, s.age - low[2])
+  const slope = (s.dx - low[0]) / Math.max(0.075, swing)
+  const pace = Math.min(4, Math.max(0.3, swing / Math.max(0.08, duration)))
+  let bend = 0
+  if (duration > 0.025 && swing > 0.09) {
+    let j = s.path.indexOf(low) + 1
+    for (let k = 1; k <= 9; k++) {
+      const t = low[2] + (duration * k) / 10
+      while (j < s.path.length && s.path[j][2] < t) j++
+      if (j >= s.path.length) break
+      const [x, y, at] = s.path[j - 1]
+      const [x1, y1, end] = s.path[j]
+      const f = (t - at) / Math.max(0.00001, end - at)
+      const offset = x + (x1 - x) * f - low[0]
+      const forward = y + (y1 - y) * f - low[1]
+      bend += (forward * slope - offset) / (9 * swing)
+    }
+  }
+  const trim = (v, dead) => Math.sign(v) * Math.max(0, Math.abs(v) - dead)
+  const hook = Math.max(-0.55, Math.min(0.55, trim(bend, 0.012) * 2.25))
+  const direction = Math.max(-1, Math.min(1, trim(slope - bend * 0.72, 0.026)))
+  const speed = 6.1 + 1.55 * pace + Math.min(1, s.back * 4)
+  return {
+    x: start,
+    z: 0,
+    vx: speed * ((aim - start) / 18.29 + direction * 0.069),
+    vz: -speed,
+    hook,
+    spin: hook,
+    r: 0.108,
+    m: 6.5,
+    dir: 0,
+  }
 }

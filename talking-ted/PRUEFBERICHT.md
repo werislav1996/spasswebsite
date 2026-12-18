@@ -2,6 +2,14 @@
 
 **17. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
 
+## Update vom 18. Dezember 2026 · Zweiter Tipp beim Nachsprechen
+
+Vor der Änderung verwarf ein zweiter Tipp im Sessel bereits aufgenommene Sprache. Beim Nachstellen über HTTP und aus der entpackten ZIP blieb der Ausgang stumm. Jetzt beendet das Dreieck die Aufnahme und spielt den bisherigen Satz einmal ab. Ein Tipp auf das Quadrat stoppt das Echo und unterdrückt den spontanen Nachsatz. Die automatische Sprechpause, der Telefonmodus und der separate Mikrofontest bleiben erhalten.
+
+Der Browserlauf mit Chrome 159.0.8154.108 unter Windows prüfte den manuellen und automatischen Weg über HTTP mit Maus und emulierter Touch-Eingabe sowie in der entpackten ZIP bei gesperrtem Netzwerk. Nach dem zweiten Tipp wurde am Sprachkanal hinter dem Lautstärkeregler ein Audiosignal gemessen. Die Eingabespur war bereits beendet. Beim Stoppen blieb es bei einer Wiedergabe. Auch Telefonantwort, Unterbrechen der Aufnahme, verspätete Freigabe und Mikrofontest wurden geprüft. Die isolierten Audiotests für HTTP und Dateistart sowie die neun Node-Tests für Ball und Verhalten bestanden.
+
+Der Test nutzte eine WAV-Datei als virtuelles Mikrofon. Physische Mikrofone, Lautsprecher und ein echtes Android-Gerät wurden nicht geprüft. Die Änderung liegt lokal vor. Es gab keinen Push und kein Deployment.
+
 ## Update vom 17. Dezember 2026 · Mikrofon, Ton und Bedienung
 
 **Freigabe.** Der Fehler liess sich in Chrome mit einem simulierten Fokusverlust während der noch offenen Browseranfrage nachstellen. Früher folgte unmittelbar auf die Anfrage «Aus» und die gerade freigegebene Spur war bereits beendet. Beim selben Ablauf bleibt sie jetzt aktiv. Ein echter Abbruch verwirft auch verspätete Freigaben. Der Pegelbalken zeigt das Eingangssignal. Unter [Einstellungen](previews/mikrofontest.jpg) zeichnet «Test starten» lokal drei Sekunden auf und spielt sie einmal ab. Die Mikrofonspur endet vor der Wiedergabe.
@@ -56,7 +64,7 @@ Im Stammverzeichnis der Arbeitskopie mit Python, Playwright, Chrome und Node.js 
 node --test tests/talking-ted-ball.test.cjs
 python -X utf8 tests/catalog-browser.py
 python -X utf8 tools/talking-ted-audio-test.py
-python -X utf8 tests/talking-ted-mic.browser.py
+python -X utf8 tests/talking-ted-mic.browser.py --zip
 python -X utf8 tools/talking-ted-offline.py --check
 python -X utf8 tests/talking-ted.browser.py --minutes 3 --zip
 ```
@@ -78,4 +86,4 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 | Material | `talking-ted/art/`, `audio/`, `credits/`, `previews/`, `assets/thumbnails/talking-ted.webp` und `assets/thumbnails/720/talking-ted.webp` |
 | Katalog und Dokumentation | `index.html`, `GAME_REFERENCES.md`, `GAME_DESIGN.md`, `CHARACTERS.md`, `ASSET_GUIDE.md` sowie `README.md`, `AUDIO.md`, `BILDER.md` und `PRUEFBERICHT.md` im Spielordner |
 | Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
-| Download | `talking-ted.zip` im Repository-Stamm, 310 Dateien, 24 096 890 Bytes, SHA-256 `258b53be48c530b36040094ae34183dba2392583a8b6574803517a091f6f4761` |
+| Download | `talking-ted.zip` im Repository-Stamm, 310 Dateien, 24 098 049 Bytes, SHA-256 `3ddcab7523b4b304176dc3f905218c1cc63b15ea569f8cbdff97d710a98b4463` |

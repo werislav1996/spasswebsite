@@ -9,6 +9,20 @@ Im Katalog unter **Action & Kampf** oder direkt über [index.html](index.html) s
 
 Auf dem Rechner lässt sich auch die einzelne Datei [Left-4-Ted-offline.html](Left-4-Ted-offline.html) direkt öffnen. Bilder, Schriften, Sprachclips, 3D-Engine und Spielcode sind enthalten. Die Schaltfläche «Nassfutter Studios» führt in dieser Ausgabe zur Website. Einzelspieler und Überleben brauchen weder Internet noch Node. Der optionale Koop-Dienst wird erst beim Erstellen oder Betreten eines Raums kontaktiert.
 
+## Was sich unterwegs bewegt
+
+Im **Sonnenhof** kündigen Rauch und Hupen den Bruch einer Autoscheibe an. Am roten Schalter neben dem Wagen kannst du die Hupe abstellen. Lässt du sie laufen, können nahe Infizierte zum Wagen abdrehen. Nutze den Moment für den Weg zwischen den Garagen.
+
+Im **Atrium** zeigt eine gelb markierte Linie, wo das Gitter herunterkommt. Mit dem roten Knopf links am Regal hältst du es an. Ist der Durchgang bereits zu eng, nimm den seitlichen Gang. Der Warenlift hat eine eigene Steuerung.
+
+Im **Sägewerk** spannt sich eine Kette. Am Pult «Bremse» kannst du die Winde abschalten. Sonst rollen Stämme zum Anschlag. Das Poltern kann dir Gegner vom Hals halten. Die beiden Winden für den Auftrag bleiben erreichbar.
+
+Für diese drei Schalter genügt ein Druck auf **E** oder **Aktion** in Reichweite. Ein Pfeil zeigt die Richtung, solange du eingreifen kannst. Du kannst auch weiterlaufen. Die Gruppe muss auf keine dieser Szenen warten. Bei einem Rettungseinsatz, einem blockierten Weg oder starkem Gegnerdruck kann eine Szene ausfallen oder vorzeitig enden.
+
+Achte auch auf die leiseren Zeichen. In der Altstadt fliegen Tauben vom Markt auf. Auf Gleis sieben deckt der Zug kurz die Sicht zur Seite ab. Ein Bus rollt aus der Waschstrasse, auf Station Süd setzt sich ein Bett in Bewegung. In den Bergen weisen Spuren durch den Schnee. In der Galerie macht es für die Sicht einen Unterschied, ob ihr den Rauch abzieht oder den Notzug nehmt. Im Finale weisen Wagen, Lüftungsklappe oder Betriebsgondel auf eine geplante Flanke hin. Zur Rettung gilt weiterhin das markierte Ziel.
+
+Gewöhnliche Infizierte können am Boden sitzen, etwas suchen, sich anlehnen oder gegen eine Tür schlagen. Man hört sie schon vor dem Angriff. Auch während sie aufstehen, kannst du sie treffen. Licht, Lärm und Sichtkontakt verraten dich. Schüsse auf Feuerlöscher erzeugen kurz dichten Nebel. Er erschwert beiden Seiten das Erfassen eines Ziels. Kugeln fliegen hindurch.
+
 ## Was sich pro Einsatz ändert
 
 Ein neuer Kampagnenstart legt die Überraschungen für vier Kapitel fest. «Neu starten» und «Fortsetzen» behalten diese Auswahl. Auch im Koop sehen alle dieselben Sperren und teilen sich die Funde. Im Modus Überleben bleibt der bisherige Wellentakt erhalten.
@@ -61,7 +75,7 @@ Nach dem Funkspruch stürmen weitere Infizierte heran. Der Countdown oben links 
 
 - **Rangierfeld** · Eine Person hält an der Weiche rechts **E für 2,4 Sekunden**. Ein Treffer oder Loslassen unterbricht die Arbeit. Die anderen decken den Hebel. Ab Sekunde 16 ist er frei. Schafft ihr es vor Sekunde 29, fällt die Verstärkung vom Westgleis aus. Die Lok braucht mindestens 54 Sekunden ab dem Ruf.
 - **Über den Dächern** · Mindestens eine von euch gesteuerte Figur muss **sieben Sekunden im Landekreis** bleiben. Eine Taste braucht ihr dafür nicht. Wehrt Angreifer ab, wenn der Fortschritt stockt. Verlasst ihr alle den Kreis, beginnt die Sicherung von vorn. Nach 30 Sekunden wird der Kreis aktiv. Sichert die wechselnden Angriffsseiten bis zur Landung nach frühestens 62 Sekunden.
-- **Bergstation** · Haltet an der Bremse **E für 3,6 Sekunden**. Nach der Hälfte rastet sie ein. Ab dann kann auch ein anderes Teammitglied an der Raste weitermachen. Ab Sekunde sieben ist die Bremse frei. Wer sie vor Sekunde 20 löst, ruft die Gondel in 35 statt 42 Sekunden herbei, lockt aber einen Fänger mit Verstärkung an.
+- **Bergstation** · Haltet an der Bremse **E für 3,6 Sekunden**. Nach der Hälfte rastet sie ein. Ab dann kann auch ein anderes Teammitglied an der Raste weitermachen. Ab Sekunde sieben ist die Bremse frei. Wer sie vor Sekunde 20 löst, ruft die Gondel in 35 statt 42 Sekunden herbei, lockt aber einen Fänger mit Verstärkung an. Auf Normal und Schwer kann der laufende Antrieb ab Sekunde 46 nochmals eine Horde anlocken. Der Hinweis «Horde in 5 s» lässt euch genug Zeit, die Bremse noch zu lösen und diesen Angriff zu vermeiden.
 
 Sobald die Ankunft angekündigt wird, rückt zum Einstieg vor. Haltet durch, bis der Zähler alle Lebenden erfasst. Befreit Festgehaltene und helft Verletzten am Boden auf. Erst dann kann eine Person mit **E** die Abfahrt auslösen. Auf dem Touchscreen ersetzt die eingeblendete Aktionstaste **E**.
 
@@ -123,7 +137,11 @@ Im Krankenzimmer klingen Schritte und Schüsse kürzer als in der Bahnhofshalle.
 
 ## Überleben als Team
 
-Die Bots drehen sich zu Geräuschen und brauchen Zeit, um ein neues Ziel zu erfassen. Auf Distanz schiessen sie mit Uzi und M16 kurze Salven. Im Nahkampf oder beim Befreien eines Teammitglieds reagieren sie schneller. Sichere besonders die Rückseite der Gruppe, wenn jemand eine Tür öffnet oder einer verletzten Person aufhilft. An Kreuzungen können Angreifer über verschiedene Gassen kommen.
+**Decke beim Verteidigen den zweiten Zugang.** Hinter der ersten Gruppe kann ein Spezialinfizierter auftauchen. Achte besonders auf dem Spitaldach auf die andere Seite, sobald du den ersten Ruf hörst. Wer vorgestossen ist, braucht beim Öffnen einer Tür oder beim Aufhelfen Rückendeckung.
+
+Die Bots drehen sich zu Geräuschen und schiessen mit Uzi und M16 kurze Salven. Auf Normal und Schwer brauchen sie nach einem Treffer oder beim Wechsel zwischen Angreifern Zeit zum Nachzielen. Ihr Abwehrstoss trifft unter gewöhnlichen Infizierten nur den anvisierten Gegner. Den Griff eines Spezialinfizierten können sie weiterhin schnell lösen.
+
+Ab Normal haben die Bots kleinere Munitionsvorräte. Auf Normal und Schwer füllt jeder Bot seine Reserve an einer Kiste nur einmal auf. Du kannst dieselbe Kiste jederzeit wieder benutzen. Solange die Bots noch Reservemunition haben, lassen sie die Mini-14 für dich liegen. Fehlt dir ein Verband, lassen gesunde Begleiter dir das Set in deiner Nähe liegen. Nach zwei Stürzen hat die Versorgung mit einem Verband Vorrang.
 
 Die Hauptwaffen sind Uzi, Pumpflinte 870, M16, Selbstladeflinte M4 und Mini-14. Beim Tausch bleibt die abgelegte Waffe mit ihrer Restmunition zurück. Pistolen und Doppelpistolen haben unbegrenzten Nachschub und brauchen einen Magazinwechsel. Das stationäre Mehrlauf-MG hat eine Schwenkgrenze und muss abkühlen. Eine Rohrbombe lenkt die Horde ab. Feuer trifft auch die eigene Gruppe.
 

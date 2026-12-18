@@ -18,7 +18,7 @@ import {
   tree,
 } from '../core/world.js'
 import { athlete } from '../characters/athlete.js'
-import { match, point, fault, count } from './tennis-rules.js'
+import { match, point, fault, count, placement } from './tennis-rules.js'
 function court(w) {
   resort(w)
   const p = group(w.scene)
@@ -30,7 +30,8 @@ function court(w) {
     box(p, white, 6.4 * d, 0.01, 0, 0.078, 0.02, 8.23)
     box(p, white, 11.77 * d, 0.011, 0, 0.22, 0.02, 0.07)
     tube(p, ink, 0, 0.56, 6 * d, 0.11, 1.12)
-    for (let j = 0; j < 10; j++) tree(p, (j - 4.5) * 4, 0, d * 14.2, 1 + (j % 4) * 0.44, j % 2 === 0)
+    for (let j = 0; j < 10; j++)
+      tree(p, (j - 4.5) * 4, 0, d * 14.2, 1 + (j % 4) * 0.44, j % 2 === 0)
     stands(w, 17.5 * d, 0, 17, (-PI * d) / 2)
   }
   box(p, white, 0, 0.011, 0, 12.8, 0.019, 0.078)
@@ -44,7 +45,7 @@ function court(w) {
   batch(p)
   stands(w, 0, -10.1, 32)
 }
-export function create({ w, P, option, cup, training, score, flash, sound, say, done }) {
+export function create({ w, P, option, cup, training, tools, score, flash, sound, say, done }) {
   court(w)
   const doubles = P.length === 4,
     s = match(option + 1),
@@ -59,7 +60,9 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
   const target = hoop(w.scene, 0xffdf27, 7, 0.045, 0, 3.3, 3.3, 0.4)
   target.rotation.x = PI / 2
   target.visible = training
-  const trail = Array.from({ length: 7 }, (_, i) => ball(w.scene, 0xf9ff96, 0, 0, 0, 0.23 - i * 0.028))
+  const trail = Array.from({ length: 7 }, (_, i) =>
+    ball(w.scene, 0xf9ff96, 0, 0, 0, 0.23 - i * 0.028),
+  )
   const v = new V(),
     b = orb.position
   let t = 0,
@@ -76,50 +79,88 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
     hits = 0,
     shot = 0
   const dir = (i) => (i % 2 ? -1 : 1)
+  const ring = hoop(w.scene, 0x8affbd, 0, 0.045, 0, 1, 1, 0.45)
+  ring.material = ring.material.clone()
+  ring.rotation.x = PI / 2
+  const serviceBox = group(w.scene)
+  for (const d of [-1, 1]) {
+    box(serviceBox, 0xffdf48, d * 3.12, 0.035, 0, 0.11, 0.025, 4)
+    box(serviceBox, 0xffdf48, 0, 0.035, d * 1.98, 6.24, 0.025, 0.11)
+  }
+  let next = 0,
+    serviceSide,
+    landingX,
+    landingZ,
+    attempt = 0,
+    feed = 0
+  let cue = '',
+    miss = '',
+    repeat = false,
+    wasReady = false
+  if (training) {
+    tools.innerHTML = '<button aria-pressed="false">Gleicher Ball</button>'
+    const button = tools.querySelector('button')
+    button.onclick = () => {
+      repeat = !repeat
+      button.setAttribute('aria-pressed', String(repeat))
+      button.textContent = repeat ? 'Gleicher Ball ✓' : 'Gleicher Ball'
+    }
+  }
   function hud(hint) {
+    if (cue === hint && hint) return
+    cue = hint
     score(
       training
         ? ['Ballmaschine', hits + ' / ' + tries]
         : ['Spiele ' + s.games.join(' : '), count(s), P[server].name + ' serviert'],
       hint,
       P.map((_, i) => i),
+      hint ? next : -1,
     )
   }
   function setup() {
     shot = 0
-    const diagonal = (s.points[0] + s.points[1]) % 2 ? 1 : -1
+    attempt++
+    wasReady = false
+    miss = cue = ''
     server = s.server + (doubles && Math.floor((s.games[0] + s.games[1]) / 2) % 2 ? 2 : 0)
+    serviceSide = dir(server) * ((s.points[0] + s.points[1]) % 2 ? -1 : 1)
     players.forEach((a, i) => {
-      const d = dir(i),
-        side = i === server ? -1 : 1
-      a.root.position.set(
-        -d * (i === server ? 11.99 : doubles && i >= 2 ? 7.6 : 10.1),
-        0,
-        doubles ? (i >= 2 ? 2.45 : -2.45) : d * diagonal * side * 1.67,
-      )
-      a.run = 0
-      a.swing = 0
+      const servingTeam = i % 2 === s.server
+      const side = servingTeam
+        ? i === server
+          ? serviceSide
+          : -serviceSide
+        : doubles
+          ? i < 2
+            ? -1
+            : 1
+          : -serviceSide
+      a.root.position.set(-dir(i) * (i === server ? 11.99 : 10.1), 0, side * 1.85)
+      a.run = a.swing = a.slide = 0
     })
     armed = null
     mode = 'serve'
     serve = true
     bounces = 0
+    next = server
     const pos = players[server].root.position
     b.set(pos.x + dir(server) * 0.66, 1.42, pos.z - dir(server) * 0.63)
     receiver = 1 - s.server
-    hud(s.faults ? 'Zweiter Aufschlag' : 'Zum Aufschlag wischen')
-    if (training) {
-      mode = 'flight'
-      serve = false
-      receiver = 0
-      b.set(9, 1.31, 0)
-      const z = Math.sin(tries * 2.37) * 3.5
-      v.set(-14, 4.43, z * 0.8)
-      spin = 0
-      cross = -1
-      target.position.z = Math.cos(tries * 1.8) * 2.49
-      hud('In den gelben Kreis spielen')
-    }
+    serviceBox.position.set(dir(server) * 3.2, 0, -serviceSide * 2.06)
+    if (!training) return hud(s.faults ? 'Zweiter Aufschlag' : 'Zum Gegner wischen')
+    mode = 'flight'
+    serve = false
+    receiver = next = 0
+    b.set(9, 1.31, 0)
+    v.set(-14, 4.43, Math.sin(feed * 2.37) * 2.8)
+    spin = 0
+    cross = -1
+    const flight = (v.y + Math.sqrt(v.y ** 2 + 2 * 9.81 * (b.y - 0.18))) / 9.81
+    landingX = b.x + v.x * flight
+    landingZ = b.z + v.z * flight
+    target.position.z = Math.cos(feed * 1.8) * 2.49
+    hud('In den gelben Kreis spielen')
   }
   function stop(i, msg, badServe = false) {
     players.forEach((a, index) => {
@@ -129,12 +170,13 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
     })
     if (training) {
       tries++
+      if (!repeat) feed++
       if (msg === 'Zieltreffer!') say('target')
       else if (msg === 'Netz') say('net')
       flash(msg, 0.8)
     } else {
       const result = badServe ? fault(s) : point(s, i)
-      flash(badServe ? result : msg + ' · ' + result + ' ' + P[i].name, 1.14)
+      flash(badServe ? msg + ' · ' + result : msg + ' · ' + result + ' ' + P[i].name, 1.14)
       const standing = count(s)
       let cue = 'point'
       if (result === 'Doppelfehler') cue = 'double'
@@ -146,7 +188,7 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
       else if (msg === 'Netz') cue = 'net'
       else if (msg === 'Aus') cue = 'out'
       else if (shot === 1 && i === server % 2) cue = 'ace'
-      else if (msg === 'Zweimal auf') cue = 'late'
+      else if (msg === 'Zweimal auf' || msg === 'Zu spät') cue = 'late'
       else if (msg === 'Verpasst') cue = 'miss'
       say(cue, { priority: result === 'Spiel' || result === 'Doppelfehler' ? 2 : 1 })
       sound(badServe ? 'miss' : 'cheer')
@@ -156,63 +198,88 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
     timer = 1.3
     armed = null
   }
+  function distanceToRacket(i) {
+    return (b.x - players[i].root.position.x) * dir(i)
+  }
+  function inWindow(i) {
+    const gap = distanceToRacket(i)
+    return gap >= -1.35 && gap <= 1.65 + Math.abs(v.x) * 0.16
+  }
   function swing(i, g) {
     const a = players[i],
       d = dir(i),
       pos = a.root.position
-    const side = (b.z - pos.z) * -d >= 0 ? 1 : -1
+    const gap = distanceToRacket(i)
+    if (
+      mode !== 'serve' &&
+      (serve || gap > 1.65 || gap < -1.35 || Math.abs(b.z - pos.z) > 1.6 || b.y > 2.75 || b.y < 0.1)
+    )
+      return false
+    if (serve) b.y = 2.13
     a.swing = 0.36
-    a.hand = side
+    a.hand = (b.z - pos.z) * -d >= 0 ? 1 : -1
     a.height = b.y
-    a.contact.set((b.z - pos.z) * -d, b.y - 0.76, (b.x - pos.x) * d)
-    const error = (b.x - pos.x) * d - 0.71
-    if (!serve && (Math.abs(error) > 1.62 || Math.abs(b.z - pos.z) > 1.59 || b.y > 2.72 || b.y < 0.03))
-      return
-    if (serve) {
-      b.y = 2.13
-      a.height = b.y
-      a.contact.y = b.y - 0.76
-    }
-    const lob = g.dy > 0.48,
-      cut = g.dy < -0.065
-    spin = lob ? 0 : cut ? -1 : g.dy > 0.13 ? 1 : 0
-    const force = clamp(g.dist / (0.19 + g.age), 0, 1.7)
-    const depth = serve ? 4.52 + force * 0.93 : 6.73 + force * 2.56
-    const goalZ = serve
-      ? -Math.sign(pos.z || 1) * 1.76 + g.dx * 8
-      : clamp(g.dx * 13 + error * 1.48, -6.4, 6.4)
-    const duration = (Math.abs(b.x) + depth) / (lob ? 10.3 : 12.9 + force * 3.8)
+    a.contact.set((b.z - pos.z) * -d, b.y - 0.76, gap)
+    const stroke = placement(g, serve, serviceSide, gap, width, !armed.released)
+    spin = stroke.spin
+    const { depth, goalZ, speed } = stroke
+    const duration = (Math.abs(b.x) + depth) / speed
     const gravity = 9.81 + spin * 1.62
+    landingX = depth * d
+    landingZ = goalZ
     v.set(
-      (depth * d - b.x) / duration,
+      (landingX - b.x) / duration,
       (0.18 - b.y) / duration + 0.5 * gravity * duration,
       (goalZ - b.z) / duration,
     )
-    if (serve && Math.sign(goalZ) === Math.sign(pos.z)) v.z = (pos.z - b.z) / duration
     bounces = 0
     receiver = 1 - (i % 2)
+    next = receiver + (doubles && goalZ > 0 ? 2 : 0)
     mode = 'flight'
     cross = d
     shot++
+    attempt++
+    wasReady = false
+    miss = ''
     sound('tennis', -d * 0.53)
-    hud(
-      (cut ? 'Slice' : lob ? 'Lob' : spin ? 'Topspin' : 'Gerade') +
-        ' · ' +
-        (receiver ? 'Rechts' : 'Links') +
-        ' am Ball',
-    )
+    hud(training ? stroke.name : stroke.name + ' · ' + P[next].name + ' am Ball')
+    return true
   }
   function input(type, g) {
-    if (type !== 'up' || mode === 'break' || armed) return
+    if (type === 'cancel') {
+      if (armed?.g === g) armed = null
+      return
+    }
+    if (type === 'down') {
+      g.rally = attempt
+      return
+    }
+    if (type === 'up' && armed?.g === g) armed.released = true
+    if (mode === 'break' || armed || g.rally !== attempt || g.dist < 0.035) return
     const i = training ? 0 : (g.key?.player ?? (g.u < 0.5 ? 0 : 1) + (doubles && g.v > 0.5 ? 2 : 0))
-    if (!players[i] || players[i].swing > 0.08 || g.dist < 0.024) return
-    if (mode === 'serve' ? i !== server : i % 2 !== receiver || b.x * dir(i) > -2) return
-    if (mode === 'flight' && serve && bounces === 0) return
-    armed = { i, g, delay: 0.047 }
+    if (i !== next || !players[i]) return
+    if (mode === 'serve') {
+      if (type === 'up') armed = { i, g, released: true, until: t + 0.2 }
+      return
+    }
+    if (!inWindow(i)) {
+      if (type === 'up') {
+        miss = distanceToRacket(i) < 0 ? 'Zu spät' : 'Zu früh'
+        hud(miss)
+      }
+      return
+    }
+    // Der laufende Finger liefert bis zum Kontakt weiter Richtung und Tempo.
+    // Die laufende Ballnummer verhindert einen zweiten Treffer beim Loslassen.
+    armed = { i, g, released: type === 'up', sampleUntil: t + 0.095, until: t + 0.22 }
   }
   setup()
   return {
     input,
+    pause() {
+      armed = null
+      attempt++
+    },
     step(dt) {
       t += dt
       for (const a of players) a.swing = Math.max(0, a.swing - dt)
@@ -227,9 +294,9 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
         }
         return
       }
-      if (armed && (armed.delay -= dt) <= 0) {
-        swing(armed.i, armed.g)
-        armed = null
+      if (armed) {
+        const commit = armed.released || t >= armed.sampleUntil || distanceToRacket(armed.i) < -0.35
+        if (t > armed.until || (commit && swing(armed.i, armed.g))) armed = null
       }
       if (mode === 'serve') return
       const old = b.x
@@ -239,14 +306,23 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
       for (const [i, a] of players.entries()) {
         a.run = 0
         if (i % 2 !== receiver) continue
-        const pos = a.root.position,
-          time = clamp((pos.x - b.x) / v.x, 0, 1.9)
+        const pos = a.root.position
+        const home = -dir(i) * 10.1
+        const stepBack = clamp((home - b.x) * dir(i) + 0.6, 0, 0.9)
+        pos.x += clamp(home - dir(i) * stepBack - pos.x, -dt * 5, dt * 5)
+        const time = clamp((pos.x - b.x) / v.x, 0, 1.9)
         let z = b.z + v.z * time + dir(i) * 0.67
         if (doubles) z = i < 2 ? Math.min(z, -0.32) : Math.max(z, 0.32)
         const dz = clamp(z - pos.z, -4.8 * dt, 4.8 * dt)
         pos.z += dz
         a.run = (Math.abs(dz) / dt) * 0.18
         a.slide = ((-dir(i) * dz) / dt) * 0.19
+      }
+      if (players[next] && !serve) {
+        const ready = inWindow(next)
+        if (ready && !wasReady) hud(P[next].name + ' · jetzt wischen')
+        if (!ready && wasReady) hud('Zu spät')
+        wasReady = ready
       }
       if (old * b.x <= 0 && b.y < 1.105) {
         sound('net')
@@ -265,31 +341,51 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
             b.x * cross <= 0 ||
             Math.abs(b.x) > (serve ? 6.4 : 11.885) ||
             Math.abs(b.z) > (serve ? 4.115 : width) ||
-            (serve && Math.sign(b.z) === Math.sign(players[server].root.position.z))
+            (serve && Math.sign(b.z) === serviceSide)
           )
-            return stop(receiver, 'Aus', serve)
+            return stop(
+              receiver,
+              serve && Math.sign(b.z) === serviceSide ? 'Falsches Feld' : 'Aus',
+              serve,
+            )
           serve = false
           v.y *= -0.72
           v.x *= 0.82 + spin * 0.1
           b.y = 0.18
-        } else return stop(1 - receiver, 'Zweimal auf')
+        } else return stop(1 - receiver, miss || 'Zweimal auf')
       }
       if (Math.abs(b.x) > 14.2 || Math.abs(b.z) > 8)
-        return stop(bounces ? 1 - receiver : receiver, bounces ? 'Verpasst' : 'Aus', serve)
+        return stop(bounces ? 1 - receiver : receiver, bounces ? miss || 'Verpasst' : 'Aus', serve)
     },
     draw() {
       w.view(5.6, 13.6, Math.max(17.7, 34 / w.cam.aspect), b.x * 0.058, 0.3, 0, 44)
       mark.position.set(b.x, 0.026, b.z)
+      serviceBox.visible = mode === 'serve'
+      ring.visible = mode === 'flight' && !!players[next]
+      if (ring.visible) {
+        const pos = players[next].root.position
+        const ready = inWindow(next) && !serve
+        const u = clamp(distanceToRacket(next) / 5, 0, 1)
+        ring.position.set(
+          bounces || ready ? pos.x + dir(next) * 0.7 : landingX,
+          0.056,
+          bounces || ready ? pos.z - dir(next) * 0.67 : landingZ,
+        )
+        const size = ready ? 1.15 + u : 1.85
+        ring.scale.set(size, size, 0.7)
+        ring.material.color.setHex(ready ? 0x39ff8e : 0xf2fffb)
+      }
       trail.forEach((o, i) => {
         o.visible = mode === 'flight'
         o.position.copy(b).addScaledVector(v, -0.014 * (i + 1))
       })
       players.forEach((a, i) => {
         const f = a.swing / 0.36,
-          ready = mode === 'serve' && i === server
+          ready = mode === 'serve' && i === server,
+          prep = mode === 'flight' && i === next ? clamp(1 - distanceToRacket(i) / 6, 0, 1) : 0
         const h = f ? clamp(a.height - 0.76, 0.02, 1.19) : 0.35
         const through = Math.min(1, (1 - f) * 1.1)
-        const hand = new V(a.hand * 0.36, h, 0.38)
+        const hand = new V(a.hand * (0.36 + prep * 0.18), h + prep * 0.13, 0.38 - prep * 0.45)
         const rot = [ready ? 0.3 : 0.64, PI / 2, -0.46]
         if (f) {
           const vector = a.contact.clone().sub(hand)
@@ -297,14 +393,20 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
           vector.normalize()
           hand.copy(a.contact).addScaledVector(vector, -0.85)
           hand.lerp(new V(a.hand * 0.37, 0.42, 0.31), through)
-          rot.splice(0, 3, Math.atan2(vector.z, vector.y), 0, -Math.asin(vector.x) + through * a.hand)
+          rot.splice(
+            0,
+            3,
+            Math.atan2(vector.z, vector.y),
+            0,
+            -Math.asin(vector.x) + through * a.hand,
+          )
         }
         a.pose(t, {
           run: a.run,
           lateral: true,
           shift: f ? a.hand * Math.sin(PI * f) * 0.82 : (a.slide || 0) * a.run,
           step: f ? 0.62 * Math.sin(PI * f) : 0.25,
-          twist: f ? Math.sin((1 - f) * PI) * a.hand * 0.89 : ready ? -0.27 : 0,
+          twist: f ? Math.sin((1 - f) * PI) * a.hand * 0.89 : ready ? -0.27 : -0.38 * prep * a.hand,
           bend: 0.13 + 0.12 * a.run + 0.06 * Math.sin(PI * f),
           look: clamp(-(b.z - a.root.position.z) * dir(i) * 0.15, -0.46, 0.46),
           hands: [[-0.31, 0.25, 0.28], hand.toArray()],

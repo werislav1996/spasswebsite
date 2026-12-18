@@ -1,3 +1,4 @@
+import { soundField, surfaceSound, entranceSound } from './acoustics.js';
 import { orchestra, mechanism, weaponSound } from './soundscape.js';
 // Melodieintervalle, Bassgang und Vierteltempo pro Schauplatz bzw. Gefechtslage.
 export const score = {
@@ -130,10 +131,10 @@ export function sound(options) {
     servo = mechanism(ac, fx, noise);
     volume(false);
   }
-  function volume(duck) {
+  function volume(duck, quiet = false) {
     if (!ac) return;
     voiceOutput.gain.setTargetAtTime(options.voice, ac.currentTime, 0.05);
-    music.gain.setTargetAtTime(options.music * (duck ? 0.32 : 0.76), ac.currentTime, 0.18);
+    music.gain.setTargetAtTime(options.music * (quiet ? 0.055 : duck ? 0.32 : 0.76), ac.currentTime, 0.18);
     fx.gain.setTargetAtTime(options.volume, ac.currentTime, 0.035);
   }
   function voice(dest, shape, hz, to, duration, gain, t, attack = 0.004) {
@@ -164,10 +165,10 @@ export function sound(options) {
       env.disconnect();
     };
   }
-  function update(theme, intensity, radio, room, player) {
+  function update(theme, intensity, radio, room, player, quiet = false) {
     if (!ac || paused) return;
     const now = ac.currentTime;
-    volume(radio);
+    volume(radio, quiet);
     servo(player);
     if (key !== theme) {
       key = theme;
@@ -215,20 +216,17 @@ export function sound(options) {
   function event(e, listener) {
     if (!ac || paused || !options.volume) return;
     const t = ac.currentTime,
-      hero = e.unit?.kind === 'ted' || !listener;
+      type = e.type,
+      w = e.weapon ?? 0;
     if (t - loud > 0.08) {
       stack = 0;
       loud = t;
     }
-    if (!hero && stack > 5) return;
-    const dx = (e.x || 0) - (listener?.x || 0),
-      dz = (e.z || 0) - (listener?.z || 0),
-      range = Math.hypot(dx, dz);
-    const distance = hero ? 1 : 0.62 / (1 + range * 0.106),
-      type = e.type,
-      w = e.weapon ?? 0;
     if (
       ![
+        'contact',
+        'impact',
+        'entrance',
         'shot',
         'step',
         'explode',
@@ -254,14 +252,30 @@ export function sound(options) {
       ].includes(type)
     )
       return;
-    if ((type === 'step' && !hero) || (type === 'hit' && !hero && e.target !== listener)) return;
-    stack++;
+    const { gain: distance, pan: balance, local, warn, r } = soundField(e, listener);
+    if (type === 'warn' && !warn) return;
+    if (type === 'step' && !local && (!(e.unit?.spec?.boss || e.unit?.height > 2.45) || r > 20)) return;
+    if (type === 'hit' && !local && e.target !== listener && r > 8) return;
+    if (type === 'impact' && !local && r > 39) return;
+    if (!local && !warn) {
+      if (stack >= 6 && !(e.target === listener || e.unit === listener)) return;
+      if (stack >= 10 && type !== 'contact' && type !== 'break') return;
+      stack++;
+    }
     const pan = node('StereoPanner', fx);
-    pan.pan.value = hero ? 0 : (dx * Math.cos(listener.yaw) - dz * Math.sin(listener.yaw)) / (range + 0.01);
+    pan.pan.value = balance;
     const tone = (a, b, d, v, shape = 'sine', wait = 0) => voice(pan, shape, a, b, d, v * distance, t + wait);
     const hiss = (a, b, d, v, wait = 0) => tone(a, b, d, v, 'noise', wait);
-    if (['shot', 'melee', 'finisher', 'reload'].includes(type)) {
+    if (type === 'entrance') {
+      entranceSound(e.cue, tone, hiss, brass);
+    } else if (['shot', 'melee', 'finisher', 'reload', 'contact'].includes(type)) {
       weaponSound(e, w, tone, hiss, brass);
+    } else if (type === 'step' && !local) {
+      const stone = e.unit.team === 'vesper';
+      const size = e.unit.spec?.boss ? 1 : 0.57;
+      tone(stone ? 93 : 117, 29, 0.42, 0.46 * size);
+      hiss(stone ? 1550 : 960, 87, 0.31, 0.41 * size);
+      if (!stone) tone(399, 152, 0.205, 0.16 * size, 'triangle', 0.072);
     } else if (type === 'step') {
       const drive = e.unit?.sprinting ? 1.27 : 1;
       tone(96, 26, 0.31, 0.28 * drive);
@@ -285,9 +299,8 @@ export function sound(options) {
         tone(e.heavy ? 155 : 930, e.heavy ? 69 : 1430, 0.36, 0.54, 'triangle');
         tone(625, 200, 0.26, 0.3, 'sine', 0.11);
       }
-    } else if (type === 'hit' || type === 'break') {
-      hiss(1900, 90, 0.19, 0.39);
-      tone(340, 51, type === 'hit' ? 0.11 : 0.6, 0.18);
+    } else if (['hit', 'break', 'impact'].includes(type)) {
+      surfaceSound(e, tone, hiss);
     } else if (type === 'radio' || type === 'empty') {
       hiss(3600, 1800, 0.15, 0.14);
       tone(960, 740, 0.056, 0.06);

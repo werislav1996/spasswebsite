@@ -161,7 +161,7 @@ body[data-screen=options] .actions{margin-top:clamp(8px,2.4vh,26px)}
  border-left:3px solid var(--signal);font:800 clamp(16px,1.45vw,23px)/1.1 var(--ui);text-transform:uppercase;letter-spacing:.025em;
  background:linear-gradient(103deg,#181e21f5,#111c21eb);box-shadow:0 3px 12px #0004}
 #siteEvent::after{content:"";position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--signal);transform-origin:left;transform:scaleX(var(--left,1))}
-#siteEvent[data-phase^=blackout]{--signal:#94edcf}
+#siteEvent[data-phase^=blackout],#siteEvent.optional{--signal:#94edcf}
 #siteEvent:is([data-phase=ambush],[data-phase=flank],[data-phase=alarm-active]){--signal:#ff9573}
 #siteEvent i{width:1.23em;height:1.23em;position:relative;border:1px solid currentColor;border-radius:50%;color:var(--signal);flex:none}
 #siteEvent i::before{content:"";position:absolute;inset:14% 18%;background:currentColor;clip-path:polygon(50% 0,100% 85%,50% 63%,0 85%)}
@@ -4821,8 +4821,9 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
             const a=nearest(x+dir*(w/2-1.6),front-s,.6);
             if(a.z<-9)spawns.push(a);
           }
-          if(i) item(['pills','pipe','ammo','molotov','kit'][i%5],x-w*.28,z+3);
-          item(['gas','fuel','extinguisher'][(level+i)%3],x+w*.29,z-3.1);
+          // Die Verladekante und das Nachbargleis bleiben für Bewegungen frei.
+          if(i) item(['pills','pipe','ammo','molotov','kit'][i%5],q.kind==='timber'?x-9.58:x-w*.28,z+3);
+          item(['gas','fuel','extinguisher'][(level+i)%3],q.kind==='platform'?x+3.75:x+w*.29,z-3.1);
         }
       }
     }
@@ -4948,7 +4949,45 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
       }
       photos.push(j===0?{...start,pitch:.033}:shot);
     }
+    // Die Anker gehören zum Grundriss. Die Regie verändert nur den Spielstand.
+    // Bewegliche Requisiten behalten dieselbe Blocknummer wie beim Kartenbau.
+    let scene=null;
+    if(variant&&variant.scene!==false){
+      const [kind,x,z,warning,duration,options]=[
+        ['glass',-29,-109.56,3,5,{control:[-27.95,-107.42,'Hupe ausschalten']}],
+        ['bell',24,-75.5,2.5,5],
+        ['train',-15.15,-113,2.5,3.6,{w:2.7,d:9,h:3,dz:-23}],
+        ['wagon',31.7,-139,2.7,2.8,{dz:-2.4}],
+        ['bus',39,-111.12,2.6,3.2,{dz:-3}],
+        ['grille',-32.5,-91.4,3,1.7,{w:3.6,d:.25,h:3.05,control:[-35,-88.33,'Gitter stoppen']}],
+        ['bed',39.7,-77,2.3,2.6,{dx:-3.8}],
+        ['vent',31.7,-158,2.4,4],
+        ['snow',-39.8,-72.5,2.5,3.4],
+        ['logs',12.4,-127,3,3.2,{control:[13.8,-122.64,'Winde abschalten']}],
+        ['smoke',-13.2,-160,2.4,5],
+        ['cabin',18.8,-142,2.5,4,{w:2.4,d:3.2,h:3}]
+      ][level];
+      const p=props.find(a=>Math.abs(a.x-x)+Math.abs(a.z-z)<.01);
+      scene={id:level,kind,x,z,y:floor(x,z),yaw:p?.angle||0,zone:zones.indexOf(zoneAt(x,z)),
+        w:p?.w,d:p?.d,h:p?.h,index:p?.index,dx:0,dz:0,warning,duration,...options};
+      if(scene.control){
+        const [x,z,label]=scene.control;
+        scene.control={x,z,y:floor(x,z),label};
+      }
+      // Zusätzliche Körper gehören nur zur Szene. So bleiben die Block- und
+      // Tür-IDs der Grundkarte auch für unbekannte Varianten stabil.
+      if(kind==='grille'||kind==='train'||kind==='cabin'){
+        scene.index=blocks.length;
+        scene.block={x,z,y:scene.y,w:scene.w,d:scene.d,h:scene.h,mat:'metal',scene:true};
+      }
+      if(kind==='logs')scene.block={x:10,z,y:scene.y,w:1.8,d:6,h:1.1,mat:'wood',scene:true};
+      if(kind==='train'){
+        for(const a of spawns)if(a.x>-17.1 && a.z<-116 && a.z>-133)
+          Object.assign(a,nearest(-20.9,a.z,.6));
+      }
+    }
     return {level,name,start,bounds,zones,wing,flankRoute,props,blocks,spawns,items,tasks,route,exit,rescue,photos,floor,zoneAt,
+      scene,
       barrier,cache,sensor,
       indoor:(x,z)=>zoneAt(x,z).inside,surface:(x,z)=>zoneAt(x,z).surface};
   }
@@ -4962,7 +5001,7 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
 // Werkhof, Altstadt und Tal von Ried. Alle Masse entsprechen world.js.
 // Positive lokale Z-Achse = Vorderseite, negative Z-Achse = Fahrtrichtung.
 ((L)=>{
-  L.worldArt=function art({map,rand,box:B,oval:O,rock:R,cyl:C,ring,tube:T,group:G,sign:S,shadow,pool,glow,moving,bridgeAngle}){
+  L.worldArt=function art({map,rand,options,box:B,oval:O,rock:R,cyl:C,ring,tube:T,group:G,sign:S,shadow,pool,glow,moving,bridgeAngle}){
     const {level,zones,blocks,props,items,tasks,exit}=map;
     const pi=Math.PI, Q=pi/2, dirs=[-1,1], snow=level>=8;
     const steel='#637482',dark='#293640',edge='#a4afb0',black='#172129',glass='#24404e',cream='#e5dbbd',wood='#966341',
@@ -5108,6 +5147,21 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
             if(modern){
               B(u,y,.09,w/count-.145,type==='office'?2.91:1.93,.17,rand()<.18?(level<4?'!#edb475':'!#a3bcc3'):glass);
               B(u,y-.86,.2,w/count,.11,.16,edge);
+              if(map.scene?.kind==='glass'&&type==='block'&&order===1&&j===2&&k===count-1){
+                // Die Wohnung liegt genau hinter dem Balkon über dem Polizeiauto.
+                B(u,y,.192,w/count-.21,1.72,.022,'!#ffcc84');
+                B(u,y+.93,.29,w/count+.08,.061,.079,dark);
+                for(const d of dirs){
+                  const curtain=moving(()=>{
+                    for(let n=0;n<6;n++)B(u+d*(.54+.088*n),y+.04,.28+n%2*.048,.112,1.73,.052,
+                      n%2?'#783e36':'#ad6755',0,0,.018*d);
+                  },(node,s,t)=>{
+                    const f=Math.max(0,Math.sin((t+1.03)*.94))**12;
+                    node.position.z=options?.motion===false?0:-d*f*(.36+.086*Math.sin(t*19));
+                  });
+                  curtain.name='Szene/glass/Gardine'+d;
+                }
+              }
             }else windowBay(u,y,.07,1.15+rand()*.26,1.67,timber||type==='old'||type==='town');
           }
           if(timber||type==='block'||(type==='old'&&j%2)){
@@ -5523,7 +5577,10 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
         if(kind==='garage'||kind==='deck')for(let j=1;j<d;j+=3.2)for(const a of dirs)B(x+a*8.1,y+.02,front-j,5.9,.018,.11,cream);
       }
       if(['yard','crossing','depot','platform'].includes(kind)){
-        for(const a of dirs)track(x+a*(w*.5-3.65),y,z,d);
+        for(const a of dirs){
+          const siding=a>0&&((kind==='platform'&&map.scene?.kind==='train')||(kind==='depot'&&map.scene?.kind==='wagon'));
+          track(siding?map.scene.x:x+a*(w*.5-3.65),y,z,d);
+        }
         for(let j=0;j<d;j+=12){
           for(const a of dirs)B(x+a*(w/2-.4),y+3.8,front-j,.2,7.6,.21,dark);
           B(x,y+7.3,front-j,w,.21,.19,dark);
@@ -5858,7 +5915,7 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
         if(type==='estate'){
           G(-side,.04,.91,.76,()=>{
             B(0,.73,-.54,.11,.61,1.17,body);
-            B(0,1.24,-.54,.082,.46,1.17,glass);
+            if(map.scene?.kind!=='glass'||!L.sceneProp?.(map,blocks[index]))B(0,1.24,-.54,.082,.46,1.17,glass);
             B(0,1.47,-.54,.09,.06,1.17,body);
           });
         }
@@ -6079,7 +6136,7 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
           for(const a of dirs){B(a*w*.34,h/2,d/2+.02,.082,h,.08,edge);B(0,h-.08,a*d*.5,w+.14,.14,.12,steel);}
           S(0,h*.6,d/2+.106,1.9,.46,'RIED CARGO',dark);break;
         case 'logs':
-          for(let j=0;j<4;j++)for(let l=0;l<4-j;l++){
+          for(let j=0;j<(map.scene?.kind==='logs'&&L.sceneProp?.(map,p)?3:4);j++)for(let l=0;l<4-j;l++){
             const x=(l-(3-j)*.5)*.62,y=.36+j*.54;
             C(x,y,0,.35,d,brown,'z');C(x,y,d/2,.31,.07,'#bc8c62','z');
             if(snow&&!map.indoor(p.x,p.z)&&(l===0||l===3-j)){
@@ -6099,7 +6156,8 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
             C(0,h+.36,a*d*.24,.89,.46,steel);C(0,h+.67,a*d*.24,1.12,.27,edge,'y','taper');
             G(0,0,a*d*.5,a===1?0:pi,()=>{
               B(0,h*.55,.13,w*.9,h*.72,.24,dark);
-              for(let i=0;i<10;i++)B(0,.61+i*.15,.27,w*.87,.067,.13,steel,0,.26);
+              const loose=a===1&&map.scene?.kind==='vent'&&L.sceneProp?.(map,p);
+              for(let i=0;i<10;i++)B(loose?w*.217:0,.61+i*.15,.27,w*(loose?.435:.87),.067,.13,steel,0,.26);
               for(const j of dirs)B(j*w*.36,1.34,.27,.084,1.7,.16,edge);
               S(.81,1.42,.39,1.59,.46,'LÜFTUNG  '+(v+1),dark);
             });
@@ -6134,15 +6192,26 @@ L4.portraits = ["data:image/webp;base64,UklGRpI0AQBXRUJQVlA4WAoAAAAwAAAACwIACwIA
     }
     for(const p of props){
       const {x,y,z,w,d,angle,index,kind:k}=p;
-      shadow(x,z,w*.94,d*.94,0,k==='tree'?.38:.52);
+      const rolling=L.sceneProp?.(map,p)&&['bus','wagon','bed'].includes(map.scene.kind);
+      if(!rolling)shadow(x,z,w*.94,d*.94,0,k==='tree'?.38:.52);
       if(k==='lamp'){pool(x+.9,z,7.9,'#ffae62',.87);pool(x+.9,z+2.2,4,'#ffb363',.32,.18);}
       if(k==='car'&&['police','medic'].includes(p.variant))pool(x,z,5.3,'#2d7ffa',.69);
       const draw=()=>G(x,y,z,angle,()=>stationProps(p));
-      if(blocks[index]?.weak)moving(draw,(node,s)=>node.visible=!s.open[index]);else draw();
+      if(rolling){
+        const node=moving(()=>{
+          draw();
+          G(x,y+.008,z,angle,()=>B(0,0,0,w*.79,.009,d*.83,'#142029'));
+        },(node,s)=>{
+          const f=L.sceneTravel(s);
+          node.position.set((map.scene.dx||0)*f,0,(map.scene.dz||0)*f);
+        });
+        node.name='Szene/'+map.scene.kind+'/Fahrzeug';
+      }else if(blocks[index]?.weak)moving(draw,(node,s)=>node.visible=!s.open[index]);else draw();
     }
 
     // Kontaktflächen nach den Lichtpfützen auf den Atlas schreiben.
     for(const p of props){
+      if(L.sceneProp?.(map,p)&&map.scene.kind==='bus')continue;
       if(p.kind==='lamp'||p.kind==='bench'||p.kind==='barrier'||p.kind==='table'||p.kind==='swing'||p.kind==='rack')shadow(p.x,p.z,p.w*.89,p.d*.76+p.h*.15,0,.56);
       if(p.kind==='tree')shadow(p.x,p.z,2.4,1.95,0,.28);
       if(p.kind==='car'||p.kind==='machine'||p.kind==='stall'||p.kind==='kiosk'||p.kind==='ac'){
@@ -6993,7 +7062,20 @@ L4.placeDetails=function({map,box:B,oval:O,cyl:C,tube:T,ring,group:G,sign:S,shad
     shadow(0,0,1.46,.96,0,.66);
     for(let i=0;i<11;i++)B(-.82+1.64*grit(i),.797,.596,.011+.082*grit(i+11),.014,.007,i%3?walnut:oak,0,0,.089);
     if(home){
-      chair(-.957,0,.018,Q,wood);
+      if(map.scene?.kind==='glass'){
+        // Umgestürzter Küchenstuhl, die Lehne liegt am Tischfuss.
+        G(-1.01,0,.04,.17,()=>{
+          shadow(0,0,.58,1.12,0,.55);
+          B(0,.272,0,.49,.53,.064,wood);B(0,.274,.039,.43,.45,.041,'#804032');
+          for(const d of sides){
+            B(d*.208,.453,-.25,.062,.059,.501,walnut);
+            B(d*.208,.047,0,.061,.058,1.02,walnut);
+          }
+          for(let j=0;j<3;j++)B(0,.036,.22+.105*j,.413,.047,.068,wood);
+        });
+        O(-.418,.054,-.789,.119,.107,.183,paper);
+        for(let j=0;j<4;j++)B(-.267+j*.21,.013,-.9-.21*j,.198,.01,.27,paper,.41*j);
+      }else chair(-.957,0,.018,Q,wood);
       chair(.94,0,-.096,-1.62,wood);
       // Offener Karton mit aufgestellten Klappen, Büchern und Konserven.
       G(.286,.853,-.015,.091,()=>{
@@ -8793,6 +8875,562 @@ L4.surfaces=function surfaces(paper,level){
 </script>
   <script>
 'use strict';
+// Es gibt keine zweite Uhr für Kapitelereignisse. Eine Momentaufnahme reicht
+// für die vollständige Pose, auch nach Pause, Kartenwechsel oder Koop-Beitritt.
+((L)=>{
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  function ease(x){x=clamp(x);return x*x*(3-2*x);}
+  L.sceneTravel=s=>ease(s.scene?.progress??(s.scene?.phase==='done'?1:0));
+  L.sceneProp=(map,p)=>map.scene&&p&&Math.abs(p.x-map.scene.x)<.01&&Math.abs(p.z-map.scene.z)<.01;
+
+  L.worldScenes=function({map,options,root,own,box:B,oval:O,rock:R,cyl:C,ring,tube:T,group:G,
+                          sign:S,shadow,pool,moving,atlas,glowTex}){
+    const a=map.scene;
+    if(!a)return;
+    const {x,y,z,kind,yaw=0}=a, Q=Math.PI/2, sides=[-1,1];
+    const iron='#455461',black='#192831',steel='#90a0a5',bone='#eadaba',amber='#ffbc51',
+      lamp='!#ffd285',ice='#d7ecf7',mint='#79dace',red='#bb4237',wood='#76513a';
+    const site=fn=>G(x,y,z,yaw,fn);
+    const ticks=[];
+    function part(name,draw,pose,anchor=a){
+      const g=moving(draw,()=>{});
+      g.name='Szene/'+kind+'/'+name;
+      ticks.push((s,p,time,quiet,low,camera)=>{
+        g.visible=Math.abs(camera.z-anchor.z)<52&&Math.abs(camera.x-anchor.x)<52;
+        if(!g.visible)return;
+        g.position.set(anchor.x,anchor.y,anchor.z);
+        g.rotation.set(0,anchor.yaw||0,0,'YXZ');
+        pose(g,p,time,s.scene||{},quiet,low,s);
+      });
+      return g;
+    }
+    // Ein einziger transparenter Punkte-Puffer pro Wolke, auch auf kleinen Geräten.
+    function cloud(name,count,color,size,alpha,pose){
+      const data=new Float32Array(3*count), geometry=own(new THREE.BufferGeometry());
+      geometry.setAttribute('position',new THREE.BufferAttribute(data,3));
+      const material=own(new THREE.PointsMaterial({color,size,map:glowTex,depthWrite:false,transparent:true}));
+      const points=new THREE.Points(geometry,material);
+      points.frustumCulled=false;points.position.set(x,y,z);points.rotation.y=yaw;
+      points.name='Szene/'+kind+'/'+name;root.add(points);
+      ticks.push((s,p,t,quiet,low,camera)=>{
+        const n=low?Math.ceil(.42*count):count;
+        points.visible=Math.abs(camera.z-z)<36&&Math.abs(camera.x-x)<36;
+        if(!points.visible)return;
+        const strength=pose(data,n,p,t,s.scene||{},s,quiet);
+        points.visible=strength>0;
+        if(!points.visible)return;
+        material.opacity=alpha*strength;
+        geometry.setDrawRange(0,n);geometry.attributes.position.needsUpdate=true;
+      });
+    }
+    function trace(x,z,angle,len,type){
+      atlas.save();atlas.translate(x,z);atlas.rotate(-angle);
+      atlas.globalCompositeOperation='destination-out';
+      atlas.fillStyle=type==='snow'?'#000b':'#0009';
+      for(let j=0;j<len;j++){
+        const side=j%2?1:-1;
+        atlas.save();atlas.translate(.14*side+.15*Math.sin(.84*j),-.58*j);
+        atlas.rotate(.3*Math.cos(j*.93)-side*.12);
+        atlas.fillRect(-.085,-.17,.17,.192);atlas.fillRect(-.075,.07,.15,.087);
+        atlas.restore();
+      }
+      atlas.restore();
+    }
+    function tyre(x,z,angle,length,width){
+      atlas.save();atlas.translate(x,z);atlas.rotate(-angle);
+      atlas.globalCompositeOperation='destination-out';
+      for(const side of sides){
+        const l=side*width;
+        atlas.fillStyle='#0007';atlas.fillRect(l-.17,0,.34,length);
+        atlas.fillStyle='#0005';
+        for(let j=0;j<length;j+=.35)atlas.fillRect(l-.19,j,.38,.14);
+      }
+      atlas.restore();
+    }
+
+    if(kind==='glass'){
+      const door=fn=>G(-.945,.04,.91,.76,fn);
+      site(()=>{
+        door(()=>{
+          for(const j of [-1.105,.02])B(0,1.25,j,.086,.5,.054,iron);
+          B(0,1.01,-.54,.096,.046,1.16,steel);
+        });
+        S(.47,1.443,1.13,.68,.15,'PANNENHILFE',black,amber);
+      });
+      part('Seitenfenster',()=>door(()=>{
+        B(0,1.24,-.54,.077,.46,1.17,'#295161');
+        for(let j=0;j<7;j++){
+          const r=.16+.063*Math.sin(4*j);
+          T([-.043,1.25,-.29],[-.045,1.25+r*Math.sin(j),-.29+r*Math.cos(j)],.009,ice);
+        }
+      }),(g,p)=>g.visible=p<.05);
+      for(let j=0;j<3;j++){
+        part('Bruch'+j,()=>door(()=>{
+          for(let i=0;i<5;i++){
+            const k=5*j+i;
+            R(-.12-.062*Math.sin(3*i),1.1+.21*(.5+.5*Math.sin(k*1.77)),-1+k*.061,.073,.13,.155,
+              i%2?'#84b5bf':'#deeeec',k*.03,0,k*.1);
+          }
+        }),(g,p,t,e,quiet)=>{
+          if(p<.05){g.visible=false;return;}
+          const f=clamp((p-.045)*(2.45-j*.35));
+          g.translateX(-f*(.13+j*.21));g.translateZ(f*(j-1)*.32);
+          g.scale.y=1-.981*f*f;
+          g.position.y=y+.007+(quiet?0:Math.sin(f*Math.PI)*.18);
+        });
+      }
+      cloud('Motorrauch',19,'#b3b0a7',2.41,.46,(data,n,p,t,e)=>{
+        if(!p&&e.phase!=='warning')return 0;
+        for(let j=0;j<n;j++){
+          const u=(j*.618+t*.29)%1;
+          data[j*3]=-.38-.67*u*u+.16*Math.sin(17*u+j);
+          data[j*3+1]=1.02+u*2.6;data[j*3+2]=1.72+.19*Math.cos(j)+.47*u*u;
+        }
+        return (e.rare?1:.72)*(p===1?.65:1);
+      });
+      part('Blinker',()=>B(-.69,.85,2.433,.34,.16,.063,lamp),
+        (g,p,t,e,quiet)=>g.visible=e.phase==='warning'||p===0&&(quiet||Math.sin(6*t)>0));
+      trace(-31.36,-51.74,.062,17,'wet');
+      tyre(x-.32,z+1.6,.12,5.2,.69);
+      pool(-32.2,-53.4,3.5,'#f6a054',.44);
+    }
+
+    if(kind==='grille'){
+      const w=a.w||3.6,h=a.h||3.05;
+      site(()=>{
+        for(const d of sides){
+          B(d*w/2,h*.5,0,.12,h,.22,iron);
+          B(d*w/2,h*.5,.12,.056,h,.045,steel);
+          B(d*w/2,.33,.14,.13,.64,.074,amber);
+          B(d*(w/2+.18),h+.08,0,.26,.37,.54,black);
+        }
+        B(0,h+.16,0,w+.13,.42,.44,iron);
+        B(0,h-.055,.22,w,.061,.05,steel);
+        S(0,h+.157,.232,2.1,.28,'NACHTABSCHLUSS',black,bone);
+        for(let j=0;j<15;j++)B((j-7)*.24,.009,.27,.135,.011,.23,amber,.41);
+      });
+      part('Rollgitter',()=>{
+        for(let j=0;j<16;j++)B(0,-j*h/16,0,w-.06,.045,.065,j%2?steel:iron);
+        for(let i=-7;i<=7;i++)B(i*.22,-h/2,0,.028,h,.051,steel);
+        B(0,.075-h,0,w,.15,.19,iron);
+        for(let j=-8;j<=8;j++)B(j*.195,.077-h,.1,.092,.123,.016,amber,0,0,-.43);
+      },(g,p,t,e,quiet)=>{
+        g.position.y+=h;
+        g.scale.y=.026+.974*p+(e.phase==='warning'&&!quiet?.008*Math.sin(31*t):0);
+      });
+      part('Signal',()=>{for(const d of sides)B(d*1.54,h+.164,.23,.27,.16,.06,lamp);},
+        (g,p,t,e,quiet)=>g.visible=p>0||e.phase==='warning'&&(quiet||Math.sin(t*9)>-.42));
+      site(()=>{
+        G(-.96,.015,3.17,.38,()=>{
+          B(0,.04,0,.58,.12,.37,'#ac6a43');B(-.26,.17,0,.058,.31,.39,'#ca9762');
+          for(const d of sides)B(0,.14,d*.19,.57,.21,.035,'#c58653');
+        });
+        for(let j=0;j<11;j++){
+          const l=-.57+j*.096+.42*Math.sin(j),v=2.97-j*.27;
+          shadow(l,v,.18,.14,0,.51);
+          if(j%3===0)C(l,.073,v,.066,.218,j===6?amber:red,'x');
+          else O(l,.083,v,.163,.166,.184,j%2?'#9fa340':'#e37d3b');
+        }
+        for(let i=0;i<6;i++)B(.6+.038*i,.011,.51-.15*i,.081,.01,.191,bone,-.19);
+      });
+      pool(x,z-1,5.8,'#b4e8ff',.51);
+    }
+
+    if(kind==='logs'){
+      tyre(x-.7,z+4.33,-.14,8.4,.92);
+      // Auf hellem Schnee bleiben erhabene Profilkanten auch bei flachem Blick sichtbar.
+      G(x-.7,y,z+4.4,-.14,()=>{
+        for(const d of sides)for(let i=0;i<13;i++){
+          B(d*.92,.007,i*.265,.33,.009,.117,'#8296a7',d*.24);
+          B(d*1.12,.011,i*.265,.058,.019,.249,ice);
+        }
+      });
+      site(()=>{
+        for(const side of sides){
+          B(-3.15,.49,side*2.89,.19,.96,.18,iron);
+          B(-3.15,.83,side*2.89,.21,.13,.2,amber);
+          B(-2.37,.093,side*2.89,1.88,.18,.21,wood);
+        }
+        B(-3.15,.33,0,.13,.19,5.82,iron);
+        S(-3.15,.48,1.1,1.24,.31,'ROLLGEFAHR',amber,black,-Q);
+      });
+      for(let j=0;j<2;j++){
+        const side=j?1:-1;
+        part('Stamm'+j,()=>{
+          C(0,0,0,.35,2.7,'#5c3e2d','z');
+          B(0,.3,0,.38,.12,2.68,ice);
+          for(const v of sides){
+            C(0,0,v*1.35,.316,.05,'#c48a54','z');
+            ring(0,0,v*1.381,.21,wood);C(.04,0,v*1.38,.094,.026,'#9a6c46','z');
+          }
+          for(let k=0;k<5;k++)B(.334*Math.cos(k*1.4),.334*Math.sin(k*1.4),.03,.049,.061,2.36,wood);
+        },(g,p,t,e,quiet)=>{
+          const u=ease((p-j*.086)/.9),r=clamp(u/.81);
+          g.position.x-=u*(2.68-j*.1);g.position.z+=side*1.38;
+          g.position.y+=1.98-1.62*r+(quiet?0:.113*Math.abs(Math.sin(2*Math.PI*r)));
+          g.rotation.z=quiet?0:u*7.55;
+        });
+      }
+      part('Haltekette',()=>{
+        for(const side of sides)for(let i=0;i<=16;i++){
+          const u=i/16,v=(i+1)/16,px=-.02-u*1.57,py=.105+2.29*Math.pow(1-u,.75);
+          ring(px,py,side*2.11,.089,i%2?steel:iron,i%2?'x':'z');
+          if(i<16)T([px,py,side*2.11],[-.02-v*1.57,.105+2.29*Math.pow(1-v,.75),side*2.11],.023,iron);
+        }
+      },(g,p,t,e,quiet)=>{
+        const f=ease(p*3);
+        g.position.x-=.24*f+(e.phase==='warning'&&!quiet?.042*Math.sin(t*38):0);
+        g.scale.y=1-.989*f;g.position.y+=.021*f;
+      });
+      cloud('Schneestaub',24,ice,1.16,.28,(data,n,p,t,e,s,quiet)=>{
+        if(quiet||p<.16||p>.99)return 0;
+        for(let i=0;i<n;i++){
+          data[3*i]=-2.43*p-.54+.29*Math.sin(i);
+          data[3*i+1]=.21+.25*Math.cos(i)+1.03*Math.sin(p*Math.PI);
+          data[3*i+2]=2.67*Math.sin(i*8);
+        }
+        return Math.sin(p*Math.PI)*(e.rare?1:.66);
+      });
+      pool(x-2,z+4,4.4,'#ffb266',.4);
+    }
+
+
+    if(a.control){
+      const {x:u,y:v,z:w}=a.control;
+      G(u,v,w,0,()=>{
+        B(0,.56,-.045,.092,1.12,.074,iron);
+        B(0,1.15,0,.346,.46,.167,black);
+        B(0,1.15,.09,.318,.428,.043,amber);
+        C(0,1.09,.117,.097,.046,black,'z');C(0,1.09,.147,.078,.071,red,'z');
+        S(0,1.27,.118,.29,.087,{glass:'HUPE',grille:'STOPP',logs:'BREMSE'}[kind],black,bone);
+      });
+      part('Schaltlicht',()=>B(0,1.412,0,.162,.072,.13,'!#6effc6'),
+        (g,p,t,e)=>g.visible=e.phase==='warning'||e.phase==='active',a.control);
+    }
+
+
+    // Ein gemeinsamer Antrieb für die Warnlampen an den technischen Anlagen.
+    function pilot(u,v,w){
+      site(()=>B(u,v,w,.46,.21,.144,iron));
+      part('Kontrollleuchte',()=>B(u,v,w+.083,.36,.122,.047,lamp),
+        (g,p,t,e,quiet)=>g.visible=e.phase==='active'||e.phase==='warning'&&(quiet||Math.sin(t*7.2)>-.25));
+    }
+    if(kind==='bell'){
+      // Nur die Vögel über dem vorhandenen Brunnen bewegen sich. Der Turm bleibt
+      // hinter der Häuserzeile und benötigt so keinen weiteren Kollisionskörper.
+      const b={x:12.4,y,z:-94.5};
+      G(b.x,y,b.z,0,()=>{
+        B(0,5.7,0,4.65,11.4,4.68,'#927560');
+        B(0,11.54,0,5.14,.34,5.14,iron);
+        for(const d of sides)for(const k of sides)B(d*1.93,13.23,k*1.93,.54,3.31,.54,'#b69e7f');
+        B(0,14.96,0,5.27,.24,5.27,iron);
+        C(0,17.42,0,3.58,5.03,'#2b514e','y','cone');
+        B(0,20.15,0,.095,1.43,.092,amber);B(0,20.42,0,.76,.083,.086,amber);
+      });
+      part('Glocke',()=>{
+        C(0,-1.17,0,1.02,1.54,'#9e7343','y','taper');
+        C(0,-1.97,0,1.16,.151,amber);
+        C(0,-.22,0,.14,.54,iron);O(0,-2.24,0,.39,.55,.39,black);
+      },(g,p,t,e,quiet)=>{
+        g.position.y+=14.73;
+        if(!quiet&&e.phase==='active')g.rotation.z=.62*Math.sin(p*23)*Math.sin(p*Math.PI);
+      },b);
+      for(let j=0;j<3;j++)part('Tauben'+j,()=>{
+        for(let k=0;k<3;k++){
+          const u=.69*(k-1),v=.052*k;
+          O(u,v,0,.173,.146,.31,iron);
+          O(u,v+.086,-.109,.116,.124,.123,'#9296a4');
+          for(const d of sides)B(u+d*.116,v+.05,0,.226,.038,.173,steel,0,0,d*(.24+j*.17));
+        }
+      },(g,p,t,e,quiet,low)=>{
+        const f=ease((p-j*.043)/.91);
+        if(p>=1||quiet&&p>.12||low&&j===2){g.visible=false;return;}
+        g.position.x+=(j-1)*(.81+7*f);
+        g.position.y+=1.78+(.5+j*.17)*Math.sqrt(f)+13*f;
+        g.position.z+=.48-j*.32-(9+3*j)*f;
+        g.rotation.z=quiet?0:.27*Math.sin(49*p+j);g.rotation.x=f>0?-.31:0;
+        g.scale.y=f>0&&!quiet?1+.42*Math.sin(p*85+j):1;
+      });
+    }
+    if(kind==='train'){
+      // Der befahrbare Abschnitt liegt zwischen zwei bereits festen Stirnwänden.
+      for(const [w,d] of [[-116,-1],[-133,1]])G(x,y,w,0,()=>{
+        B(0,1.64,d*.21,3.51,3.29,.08,'#101b25');
+        B(0,3.42,d*.21,3.82,.25,.41,iron);
+        for(const k of sides)B(k*1.73,1.68,d*.23,.16,3.36,.34,steel);
+      });
+      pilot(-1.72,2.94,-3.41);
+      part('Pendelzug',()=>{
+        B(0,1.64,0,2.58,2.44,8.91,'#dad8c5');B(0,.75,0,2.66,.67,8.97,red);
+        B(0,2.91,0,2.47,.14,8.93,iron);B(0,.34,0,2.19,.32,8.54,black);
+        for(const d of sides){
+          B(0,2,d*4.46,2.19,1.1,.09,'#253c47');
+          for(let j=-3;j<=3;j++){
+            const k=j*1.23;
+            B(d*1.291,1.98,k,.073,1.17,1.08,black);
+            B(d*1.331,1.99,k,.02,1,1,j===-2||j===3?'#325361':'!#e7b876');
+            B(d*1.32,1.23,k,.039,.12,1.22,red);
+          }
+          for(const j of sides){
+            B(d*.86,1.09,j*4.493,.33,.21,.058,j===1?'!#f36a47':lamp);
+            C(d*.91,.33,j*3.17,.324,.4,black,'x');
+          }
+        }
+        S(-1.34,.79,0,2.13,.38,'NACHTDIENST',red,bone,-Q);
+      },(g,p,t,e)=>{
+        g.visible=e.phase==='active';g.position.z+=p*a.dz;
+      });
+      const beam=new THREE.PointLight(0xffdda2,0,10);
+      root.add(beam);ticks.push((s,p,time,quiet)=>{
+        const e=s.scene||{};
+        beam.position.set(x-1.35,y+1.6,z-3.91+18*-p);
+        beam.intensity=e.phase==='warning'||e.phase==='active'?(quiet?6:23):0;
+      });
+    }
+    if(kind==='wagon'){
+      part('Schlusslicht',()=>B(0,3.44,11.13,.37,.14,.047,lamp),
+        (g,p,t,e)=>{g.visible=e.phase==='warning'||e.phase==='active';g.position.z+=p*a.dz;});
+      part('Puffer',()=>{
+        for(const d of sides){
+          C(d*.92,.89,11.29,.16,.61,black,'z');C(d*.92,.89,11.57,.24,.13,iron,'z');
+          B(d*1.29,.65,11.06,.33,.18,.06,'!#f98e54');
+          for(let j=0;j<4;j++)B(d*1.24,.94+j*.186,11.05,.58,.095,.067,amber,0,0,d*.32);
+        }
+      },(g,p,t,e,quiet)=>{
+        g.position.z+=p*a.dz;g.scale.z=1-(quiet?0:.012*Math.sin(31*p)*Math.sin(Math.PI*p));
+      });
+    }
+    if(kind==='bus'){
+      tyre(x,z-3.6,yaw,9.3,.91);
+      part('Bremslicht',()=>{
+        for(const d of sides)B(d*1.07,.82,4.47,.26,.154,.052,'!#ff6040');
+      },(g,p,t,e)=>{g.visible=e.phase==='warning'||p>.48;g.position.z+=a.dz*p;});
+      const pump=map.props.find(p=>p.kind==='pump');
+      if(pump){
+        G(pump.x,pump.y,pump.z,0,()=>{
+          T([.59,1.48,.11],[.9,.95,.25],.048,black);
+          T([.9,.95,.25],[.81,.62,.36],.044,iron);
+          O(.81,.009,.36,.53,.015,.62,'#334453');
+        });
+        part('Tropfen',()=>O(.81,0,.36,.044,.089,.044,mint),
+          (g,p,t,e,quiet)=>g.position.y+=quiet?.56:.586*(1-((t*.98)%1)**2),pump);
+      }
+    }
+    if(kind==='bed'){
+      // Anschluss an den stationären Trennschirm auf der Flurseite.
+      G(42.72,y,-77,-Q,()=>{
+        B(0,2.34,0,2.64,.229,.21,iron);
+        S(0,2.34,.112,2.46,.21,'ISOLATION   03',iron,ice);
+        for(const d of sides){
+          B(d*1.19,1.09,0,.09,2.24,.12,steel);
+          B(d*.58,1.29,0,1.1,.052,.076,mint);
+        }
+      });
+      part('Druckanzeige',()=>B(0,2.17,0,.83,.077,.18,'!#75eed5'),
+        (g,p,t,e)=>g.visible=e.phase==='warning'||p>.1,{x:42.47,y,z:-77,yaw:-Q});
+      cloud('Druckluft',20,'#dde8fb',1.26,.32,(d,n,p,t,e)=>{
+        if(!p||p>=.88)return 0;
+        for(let j=0;j<n;j++){
+          const k=(j*.423+2*p)%1;
+          d[j*3]=.41*Math.sin(j);d[j*3+1]=1.98-.75*k;d[j*3+2]=2.7-k*1.89;
+        }
+        return Math.sin(p*3.5);
+      });
+      tyre(40.21,-77,-Q,5.3,.54);
+    }
+    if(kind==='vent'){
+      pilot(.98,2.21,3.36);
+      site(()=>B(-.97,1.17,3.264,1.95,1.46,.093,black));
+      part('Abluftklappe',()=>{
+        for(const d of sides)B(d*.91,-.7,0,.072,1.41,.082,steel);
+        for(let j=0;j<11;j++)B(0,-.04-j*.134,0,1.85,.084,.149,iron,0,-.21);
+      },(g,p,t,e,quiet)=>{
+        g.position.x-=.97;g.position.y+=1.88;g.position.z+=3.33;
+        g.rotation.x=-1.37*ease(p*2.43)+(quiet?0:.093*Math.sin(25*p)*Math.sin(Math.PI*p));
+      });
+      for(let i=0;i<3;i++)part('Plane'+i,()=>{
+        B(-.47,0,0,.961,.047,2.62,'#407d87');B(-.47,.029,.89,.96,.016,.073,bone);
+      },(g,p,t,e,quiet)=>{
+        g.position.x+=1.46-i*.934;g.position.z-=.45;g.position.y+=3.29;
+        const f=Math.sin(Math.PI*p);
+        g.position.y+=f*(.17+.28*i);
+        g.rotation.z=-f*(.4+(quiet?0:.16*Math.sin(39*p+i)));
+      });
+    }
+    if(kind==='snow'){
+      trace(-32.1,-68.7,.23,15,'snow');
+      site(()=>{
+        B(-.72,3.96,0,1.79,.18,5.36,wood);
+        B(-.74,4.12,0,1.68,.19,5.28,ice);
+        for(const d of sides)T([-1.11,3.36,d*2],[.04,3.91,d*2],.083,wood);
+      });
+      part('Vordachlicht',()=>{
+        C(0,-.29,0,.041,.58,black);C(0,-.51,0,.21,.19,iron,'y','taper');
+        O(0,-.66,0,.23,.282,.23,lamp);
+      },(g,p,t,e,quiet)=>{
+        g.position.x-=.22;g.position.y+=3.86;
+        g.rotation.x=quiet?0:.81*Math.sin(p*21)*Math.sin(p*Math.PI);
+      });
+      for(let j=0;j<3;j++)part('Schneebrett'+j,()=>{
+        for(let k=0;k<5;k++)R(.084*Math.cos(k),0,k*.31,.66+.12*Math.cos(k),.44,.61,ice,4*k);
+      },(g,p,t,e,quiet)=>{
+        const k=clamp((p-.095*j)*1.89);
+        g.position.x+=-.19+.39*k;g.position.y+=4.31-4.19*k*k;
+        g.position.z+=-2.32+1.51*j;
+        g.scale.y=1-.53*k;g.rotation.z=quiet?0:Math.sin(k*Math.PI)*2.37;
+      });
+      cloud('Pulverschnee',24,ice,2,.31,(data,n,p,t,e,s,quiet)=>{
+        if(quiet||p<.36||p===1)return 0;
+        for(let i=0;i<n;i++){
+          data[3*i]=.25+1.1*p*(.5+.5*Math.cos(i));
+          data[3*i+1]=.24+.73*Math.abs(Math.sin(i+p*4));data[3*i+2]=2.22*Math.sin(i*8);
+        }
+        return Math.sin((p-.36)/.64*Math.PI);
+      });
+    }
+    if(kind==='smoke'){
+      cloud('Brandrauch',38,'#646974',3.6,.43,(data,n,p,t,e,s,quiet)=>{
+        const vent=e.ventilated??(s.stage>0&&!s.relay?.done);
+        for(let j=0;j<n;j++){
+          const u=(j*.491+t*(vent?.19:.083))%1;
+          data[3*j]=-.48+u*(3+Math.cos(j));
+          data[3*j+1]=2.93+.95*ease(u*3)+.26*Math.sin(j);
+          data[3*j+2]=2.19-u*(vent?11:7.5);
+        }
+        return vent?.78-.66*p:.88;
+      });
+      part('Glut',()=>{
+        for(let j=0;j<9;j++)R(-.91+.23*j,3.18,1.36+.2*Math.cos(j),.27,.29+(j%3)*.22,.38,
+          j%2?'!#ff793b':lamp,j);
+      },(g,p,t,e,quiet,low,s)=>{
+        const vent=e.ventilated??(s.stage>0&&!s.relay?.done);
+        g.visible=!vent;
+        g.position.y+=quiet?0:.043*Math.sin(t*9);
+      });
+    }
+    if(kind==='cabin'){
+      site(()=>{
+        B(0,.15,0,2.4,.3,3.2,iron);
+        for(const d of sides)B(0,.28,d*1.51,2.26,.077,.082,amber);
+        B(0,4.71,0,.25,.26,9.4,steel);
+        S(0,.16,1.61,1.74,.206,'NUR   PERSONAL',black,bone);
+      });
+      site(()=>B(.89,3.93,1.38,.082,1.62,.075,iron));
+      pilot(.89,3.43,1.38);
+      const lift=p=>1-ease(p/.72);
+      part('Dienstkabine',()=>{
+        B(0,.69,0,2.28,.74,3.03,'#338487');
+        B(0,1.77,0,2.22,1.52,2.94,'#243e4b');
+        B(0,2.57,0,2.35,.19,3.06,steel);
+        B(0,2.77,0,2.21,.18,2.61,black);
+        C(0,3.52,0,.095,1.41,iron);
+        for(const d of sides){
+          for(const j of sides)B(d*1.107,1.76,j*1.46,.11,1.51,.109,'#31777a');
+          B(d*1.124,1.84,0,.056,1.51,.074,iron);
+          B(d*.91,1.58,1.49,.36,1.56,.074,black);
+        }
+        S(0,2.553,1.54,1.72,.194,'WERKFAHRT',black,bone);
+      },(g,p)=>g.position.y+=1.09*lift(p));
+      for(const d of sides)part('Servicetür'+d,()=>{
+        B(d*.361,1.41,1.503,.704,1.98,.093,'#2c8086');
+        B(d*.361,1.71,1.562,.581,1.091,.035,'#375667');
+        B(d*.114,1.13,1.596,.047,.41,.053,steel);
+      },(g,p)=>{
+        g.position.y+=1.09*lift(p);
+        g.position.x+=d*.33*ease((p-.74)/.26);
+      });
+    }
+
+
+    if(kind==='grille'){
+      // Rückwand und Laufsteg sitzen hoch über den Kassen. Die Silhouette
+      // erscheint durch Verbundglas und hat weder Trefferbox noch Gegner-KI.
+      const upper={x:-35,y,z:-105.74};
+      G(upper.x,y,upper.z,0,()=>{
+        B(0,2.81,0,8.45,.18,1.73,iron);
+        for(const d of sides)B(d*4.12,3.46,0,.14,1.54,1.67,iron);
+        B(0,3.67,-.49,8.28,1.62,.13,'#293b47');
+        for(let i=-3;i<=3;i++)B(i*1.15,3.68,-.401,1.08,1.19,.041,'!#a0bbc1');
+        for(let i=-6;i<=6;i++)B(i*.677,3.27,.69,.038,.88,.038,iron);
+        B(0,3.72,.68,8.37,.06,.078,iron);
+        B(0,3.29,.68,8.37,.04,.046,steel);
+        S(-1.46,2.81,.89,2.26,.279,'PERSONALGANG',black,bone);
+      });
+      part('Galerieschatten',()=>{
+        O(0,3.83,-.28,.27,.308,.17,black);B(0,3.36,-.29,.39,.66,.099,black,0,0,.14);
+        for(const d of sides)B(.22*d,3.39,-.3,.11,.51,.086,black,0,0,d*.19);
+      },(g,p,t,e,quiet)=>{
+        const v=((t+1.94)%12)/12;g.visible=!quiet&&v<.51;
+        g.position.x+=3.81-7.62*ease(v/.51);
+      },upper);
+      for(const counter of map.props){
+        if(counter.kind!=='counter'||counter.z!==-103)continue;
+        G(counter.x,y,counter.z,0,()=>{
+          B(-.659,1.063,0,1.86,.032,.73,black);
+          B(.067,1.088,0,.048,.04,.64,'!#df7556');
+          B(.451,1.336,.133,.35,.217,.027,'#185951');
+          for(let j=0;j<3;j++)B(.412,1.4-j*.058,.154,.21-j*.05,.022,.01,mint);
+          S(-.73,.633,.481,1.12,.26,'KASSE '+(counter.x/5+9),iron,bone);
+        });
+      }
+      part('Kassentransport',()=>{
+        for(let j=0;j<8;j++)B(-1.534+.198*j,1.086,0,.021,.007,.68,steel);
+      },(g,p,t)=>g.position.x+=(t*.41)%.198,{x:-35,y,z:-103});
+    }
+    if(kind==='logs'){
+      const belt=map.props.find(p=>p.kind==='belt');
+      if(belt){
+        G(belt.x,belt.y,belt.z,0,()=>{
+          for(const d of sides){
+            B(d*1.17,1.39,0,.149,.21,12.07,iron);
+            for(let j=0;j<14;j++)B(d*1.174,1.509,5.5-j*.84,.155,.032,.33,amber,.14);
+          }
+          B(0,1.429,0,2.23,.031,11.94,'#333d41');
+          S(0,1.04,6.031,1.83,.368,'ZUFUHR  02',black,amber);
+        });
+        part('Förderband',()=>{
+          for(let j=0;j<13;j++)B(0,1.462,5.71-j*.86,2.19,.042,.078,steel);
+        },(g,p,t,scene,quiet)=>{
+          g.position.z-=(t*1.18)%.86;
+          g.position.y+=quiet?0:.013*Math.sin(23*t);
+        },belt);
+      }
+      // Zwei Schichtlampen hoch über dem Schleppseil, eine wandernde Laufkatze.
+      const winch={x:17.82,y,z:-135.4};
+      G(winch.x,y,winch.z,0,()=>{
+        B(0,5.74,0,23,.26,.34,iron);
+        for(const d of sides){
+          B(d*11.1,2.83,0,.34,5.67,.35,iron);
+          T([d*9.36,5.65,0],[d*11,4.39,0],.073,steel);
+          B(d*5.17,5.47,.19,1.11,.18,.28,lamp);
+        }
+      });
+      part('Laufkatze',()=>{
+        B(0,5.53,0,1.21,.59,.58,'#bd773c');
+        for(const d of sides)C(d*.21,4.99,0,.024,.91,black);
+        C(0,4.55,0,.24,.26,iron,'z');ring(0,4.24,0,.188,amber);
+      },(g,p,t)=>g.position.x+=6.8*Math.sin(t*.21),winch);
+    }
+
+
+    return {update(s,camera){
+      const quiet=options.motion===false,time=quiet?0:s.time||0;
+      let p=L.sceneTravel(s);
+      // Freie Partikel und fallende Kulissen kommen nach einem Abbruch zur Ruhe.
+      // Körper mit Wegwirkung behalten exakt den von der Regie gelieferten Stand.
+      if(s.scene?.phase==='cancelled'&&p>0){
+        if(kind==='logs')p=p<.28?0:1;
+        else if(kind==='glass')p=p<.05?0:1;
+        else if(kind==='bell'||kind==='snow'||kind==='vent'||kind==='cabin')p=1;
+      }
+      for(const tick of ticks)tick(s,p,time,quiet,options.quality==='low',camera.position);
+    }};
+  };
+})(globalThis.L4);
+
+</script>
+  <script>
+'use strict';
 // Ein gemeinsamer Schatten- und Lichtatlas pro Karte, dazu nach Raumtiefe
 // gebündelte Instanzen. Dadurch kosten auch lange Fensterreihen nur einen Draw.
 ((L) => {
@@ -9221,9 +9859,10 @@ L4.surfaces=function surfaces(paper,level){
     }
     for(const q of zones)deck(q);
     deck(map.wing);
-    L.worldArt({root,map,rand,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,glow,moving,bridgeAngle});
+    L.worldArt({root,map,rand,options,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,glow,moving,bridgeAngle});
     L.details({map,rand,box,oval,cyl,tube,ring,group,sign,shadow,pool,glow,root,own,moving,options,panel,practical});
     const vehicle=map.rescue&&L.rescueVehicle?.({map,options,root,own,glowTex,moving,box,oval,rock,cyl,ring,tube,group,sign,glow});
+    const events=L.worldScenes?.({map,options,root,own,box,oval,rock,cyl,ring,tube,group,sign,shadow,pool,moving,atlas,glowTex});
     surfaces.tracks(atlas,map);
     for(const b of batches.values()){
       const m=own(new T.InstancedMesh(shapes[b.shape],b.emit?hot:b.shape==='box'&&rooms.size?worn:base,b.data.length));
@@ -9382,6 +10021,7 @@ L4.surfaces=function surfaces(paper,level){
       sun.intensity=inside?.24:dawn?1.04:snow?1.04:city?.46:.61;
       vehicle?.update(s);
       for(const [node,anim] of dynamic)anim(node,s,t,dt);
+      events?.update(s,camera);
       for(const m of clips){const b=m.boundingSphere;m.visible=p.distanceToSquared(b.center)<(b.radius+68)**2;}
       for(const {sprite,mode,power} of halos){
         const pos=sprite.parent===root?sprite.position:sprite.getWorldPosition(v);
@@ -9451,11 +10091,12 @@ L4.surfaces=function surfaces(paper,level){
       if(!particles.visible)return;
       particles.position.copy(p);
       const len=(low?Math.floor(count*.32):count)*stride,step=steady?dt*.48:dt;
+      const gust=steady?0:.38+.35*Math.sin(.5*t+level)+(s.scene?.phase==='active'?Math.sin(Math.PI*(s.scene.progress||0))*.89:0);
       geo.setDrawRange(0,len/3);
       for(let i=0;i<len;i+=stride){
-        weather[i]+=step*(snow?1.7+Math.sin(i+t):1.6);if(weather[i]>16)weather[i]-=32;
+        weather[i]+=step*(1+gust)*(snow?1.7+Math.sin(i+t):1.6);if(weather[i]>16)weather[i]-=32;
         weather[i+1]-=step*(snow?1.8+Math.sin(i)*.7:18);if(weather[i+1]<-3)weather[i+1]+=13;
-        if(!snow){weather[i+3]=weather[i]-.034;weather[i+4]=weather[i+1]+.34;weather[i+5]=weather[i+2];}
+        if(!snow){weather[i+3]=weather[i]-.034*(1+gust);weather[i+4]=weather[i+1]+.34;weather[i+5]=weather[i+2];}
       }
       geo.attributes.position.needsUpdate=true;
     }
@@ -9480,20 +10121,60 @@ L4.nav = function nav(map, state) {
   const stride = Math.ceil((x2-x1)/4)+3;
   const bin = (x,z) => Math.floor((x-x1)/4) + Math.floor((z-z1)/4)*stride;
   const bins = new Map(), empty = [];
-  const boxes = blocks.map((b,i)=>{
+  const scene=map.scene, moving=scene&&(scene.dx||scene.dz||scene.kind==='grille')?scene.index:-1;
+  const bodies=scene?.block?blocks.concat(scene.block):blocks;
+  const boxes = bodies.map((b,i)=>{
     const rect = {l:b.x-b.w/2,r:b.x+b.w/2,t:b.z-b.d/2,b:b.z+b.d/2,
       base:b.y??floor(b.x,b.z), i, block:b};
     rect.top = rect.base + b.h;
-    for(let z=Math.floor((rect.t-1-z1)/4);z<=Math.floor((rect.b+1-z1)/4);z++)
-      for(let x=Math.floor((rect.l-1-x1)/4);x<=Math.floor((rect.r+1-x1)/4);x++){
+    // Nur einmal in alle vom Bewegungskorridor berührten Zellen eintragen.
+    const dx=i===moving?scene.dx:0,dz=i===moving?scene.dz:0;
+    if(i===moving)rect.block={...b};
+    for(let z=Math.floor((rect.t+Math.min(0,dz)-1-z1)/4);z<=Math.floor((rect.b+Math.max(0,dz)+1-z1)/4);z++)
+      for(let x=Math.floor((rect.l+Math.min(0,dx)-1-x1)/4);x<=Math.floor((rect.r+Math.max(0,dx)+1-x1)/4);x++){
         const n=z*stride+x;
         if(!bins.has(n)) bins.set(n,[]);
         bins.get(n).push(rect);
       }
     return rect;
   });
+  // Server, lokaler Bildschirm und Koop-Rückkehr verwenden dieselbe Stellung.
+  // Die Karte bleibt dabei für weitere Ansichten unverändert.
+  function syncScene(){
+    if(moving<0)return;
+    const a=state.scene,o=boxes[moving],b=o.block;
+    const t=a?.progress||0,off=scene.kind==='train' && a?.phase!=='active' ||
+      scene.kind==='grille' && !t;
+    if(t===o.progress && off===o.off)return;
+    o.progress=t;o.off=off;
+    const k=t*t*(3-2*t);
+    b.x=scene.x+scene.dx*k;b.z=scene.z+scene.dz*k;
+    o.l=b.x-b.w/2;o.r=b.x+b.w/2;o.t=b.z-b.d/2;o.b=b.z+b.d/2;
+    o.base=b.y=scene.y+(scene.kind==='grille'?scene.h*(1-k):0);
+    o.top=b.y+b.h;
+    cells.fill(0);
+  }
+  // Den gesamten Fahrweg einmal als unpassierbar prüfen. Damit sind auch
+  // Zwischenstellungen abgedeckt, z.B. nach einem Abbruch durch Mitspielende.
+  function sceneRoutes(from,goals){
+    if(moving<0)return true;
+    const o=boxes[moving],saved={...o};
+    o.l=scene.x-scene.w/2+Math.min(0,scene.dx);
+    o.r=scene.x+scene.w/2+Math.max(0,scene.dx);
+    o.t=scene.z-scene.d/2+Math.min(0,scene.dz);
+    o.b=scene.z+scene.d/2+Math.max(0,scene.dz);
+    o.off=false;o.base=scene.y;o.top=o.base+scene.h;
+    cells.fill(0);
+    try{
+      return goals.every(p=>free(p.x,p.z) &&
+        (Math.hypot(p.x-from.x,p.z-from.z)<.4 || path(from,p).length>0));
+    }finally{
+      Object.assign(o,saved);
+      cells.fill(0);
+    }
+  }
   function absent(o) {
-    return state.open[o.i] || (o.block.gate != null && state.stage > o.block.gate);
+    return o.off || state.open[o.i] || (o.block.gate != null && state.stage > o.block.gate);
   }
   function clear(x,z,r,plan,actor) {
     if(x < x1+r || x > x2-r || z < z1+r || z > z2-r) return false;
@@ -9662,7 +10343,8 @@ L4.nav = function nav(map, state) {
     }
     return [];
   }
-  return {floor,move,sight,ray,free,path,nearest,next:(a,b)=>path(a,b)[0]||null,
+  syncScene();
+  return {floor,move,sight,ray,free,path,nearest,syncScene,sceneRoutes,next:(a,b)=>path(a,b)[0]||null,
     invalidate(){cells.fill(0);}};
 };
 
@@ -9786,6 +10468,19 @@ L4.nav = function nav(map, state) {
 
   // Dieselbe Kopfhöhe und Vorneigung für Darstellung und Schussprüfung.
   // Vor dem ersten Netzbild mit Zeitangaben gelten die bisherigen Grundposen.
+  // Kopf, Mündung der Bots und Skelett benutzen dieselbe Aufstehkurve.
+  // Auch bei späterem Beitritt hängt die Pose allein von der Spielzeit ab.
+  L4.habitPose=function(e,time){
+    if(!e.habit || e.kind!=='common' || e.gear)return null;
+    const t=Math.max(0,time-e.habitAt),sit=e.habit==='sit',search=e.habit==='search',knock=e.habit==='knock';
+    const u=e.wakeAt==null?0:clamp((time-e.wakeAt)/(sit?.61:search?.47:.29),0,1);
+    const weight=1-u*u*(3-2*u),drop=weight*(sit?.655:search?.34:.018);
+    const bend=weight*((sit?.22:search?.93:knock?.17:.39)+.035*Math.sin(t*2.7)+.34*Math.sin(u*Math.PI));
+    const lean=Math.sin(bend)*.73,eye=1.38-drop-.61*(1-Math.cos(bend));
+    const beat=Math.floor((t-.42)/(knock?2.25:6.2));
+    return {weight,drop,bend,eye,lean,beat,t};
+  };
+
   L4.bodyPose=function bodyPose(e,time){
     const smooth=x=>(x=clamp(x,0,1),x*x*(3-2*x));
     let height=types[e.kind]?.height || 1.8, lean=0;
@@ -9802,18 +10497,29 @@ L4.nav = function nav(map, state) {
       if(e.victim!=null)height=1.22;
       else if(e.attackKind==='leap'){height-=.38*wind;lean=.18*wind;}
     }
+    if(e.habit){
+      const rest=L4.habitPose(e,time);
+      if(rest)return {height:height-rest.drop-.74*(1-Math.cos(rest.bend)),lean:rest.lean,rest};
+    }
     return {height,lean};
   };
 
   function traceBody(o, d, e, limit, time) {
     const dx = e.x - o.x, dz = e.z - o.z;
     if (dx*dx + dz*dz > (limit+1)**2 || Math.abs(d.x*dz - d.z*dx) > .88) return null;
-    const {height:h,lean}=L4.bodyPose(e,time);
-    const scale = h/1.8, bulk = e.kind === 'blaeh' ? 1.58 : e.kind === 'koloss' ? 1.44 : e.kind==='rammer' ? 1.32 : 1;
+    const {height:h,lean,rest}=L4.bodyPose(e,time);
+    const scale = rest?1:h/1.8, bulk = e.kind === 'blaeh' ? 1.58 : e.kind === 'koloss' ? 1.44 : e.kind==='rammer' ? 1.32 : 1;
     const sx = Math.cos(e.yaw)*scale*bulk, sz = Math.sin(e.yaw)*scale*bulk;
     let zone, hitSide=0;
     function part(key, side, y, radius, half) {
-      const offset=lean*(key==='head'?1:key==='leg'?0:.6);
+      let offset=lean*(key==='head'?1:key==='leg'?0:.47);
+      if(rest){
+        if(key==='leg'){
+          const seated=e.habit==='sit'?rest.weight:0;
+          y-=.46*rest.drop;half-=.45*rest.drop;
+          offset=.28*seated+.2*rest.drop;
+        }else y-=rest.drop+(key==='head'?.74:.28)*(1-Math.cos(rest.bend));
+      }
       // Abstützen und Ducken senken die Schultern, ziehen die Gliedmassen
       // aber nicht im gleichen Verhältnis zur Körpermitte.
       const spring=e.kind==='springer' && (e.victim!=null || e.attackKind==='leap' && e.wind>0);
@@ -9888,6 +10594,14 @@ L4.nav = function nav(map, state) {
     // von dessen Kopie ausgehen, ohne den gespeicherten Anfang zu verändern.
     // Gleiche Regeln für jedes Team, unabhängig vom Schussverhalten der Menschen.
     const measuredBots=!!variant && balanceRound>=1 && difficulty>0;
+    // Nur die Kampagne ab Normal. Die Taschen der Begleiter enthalten
+    // wenige Nachladungen. Ein Steuerungswechsel verändert kein Inventar.
+    const teamBalance=measuredBots && balanceRound>=4;
+    // Auf Experte trifft jeder Schlag mit dem 2,14-fachen Schaden.
+    // Dort bleibt der bisherige Reaktions- und Versorgungstakt erhalten.
+    const supportTeam=teamBalance && difficulty!==3;
+    const packs={pump:10,auto:10,uzi:64,m16:60,mini:21};
+    const reserveFor=(p,gun=p.primary)=>teamBalance && p.bot ? packs[gun] : weapons[gun].reserve;
     const grabber=e=>e?.kind==='faenger' || e?.kind==='springer';
     const prior=variant && carry?.[0]?.teamPlan;
     const teamPlan={
@@ -9919,6 +10633,12 @@ L4.nav = function nav(map, state) {
     // Überleben spielt am jeweiligen Verteidigungsort. Die Sperren stehen
     // offen, damit Angreifer und Überlebende beide Flanken nutzen können.
     if (survival) s.stage = map.tasks.length;
+    const scene=map.scene;
+    if(scene){
+      const {id,kind,x,y,z,zone}=scene;
+      s.scene={id,kind,x,y,z,zone,phase:'armed',at:0,until:0,progress:0,
+        rare:L4.runRandom(rootSeed,level,'scene')()<.25};
+    }
     const nav = L4.nav(map, s), heroes = s.heroes;
     const doors = [], breakable = [], gates = [];
     map.blocks.forEach((b, i) => {
@@ -9985,7 +10705,7 @@ L4.nav = function nav(map, state) {
         bleed: 0, downs: clamp(old?.downs|0, 0, 2), critical: false, primary: gun, dual: !!old?.dual,
         throwable: ['pipe','molotov'].includes(old?.throwable) ? old.throwable : null,
         kit: old?.kit !== false, pills: !!old?.pills, slot: 1, loaded: weapons[gun].mag,
-        stock: weapons[gun].reserve, side: old?.dual ? 24 : 12, mounted: null, heat: 0, overheat: false,
+        stock: reserveFor({bot:!humans.includes(i)},gun), side: old?.dual ? 24 : 12, mounted: null, heat: 0, overheat: false,
         recoilYaw: 0, recoilPitch: 0, mountYaw: null,
         reload: 0, flash: 0, shove: 0, light: false, zoom: false, marked: 0, progress: 0, prompt: '', useKind: '', healTarget: null, aidTarget: null,
         kills: 0, shots: 0, headshots: 0, hits: 0, revives: 0, eye: i === 3 ? 1.42 : 1.62, hurtYaw: 0
@@ -10032,6 +10752,21 @@ L4.nav = function nav(map, state) {
     }
     function visible(a, b) {
       return nav.sight(a, b);
+    }
+    // Dichten Löschnebel nur bei der Zielerfassung berücksichtigen.
+    // Projektile, Rettungsgriffe und Schaden bleiben davon unabhängig.
+    function clearSight(a,b){
+      if(!visible(a,b))return false;
+      const x=b.x-a.x,z=b.z-a.z,span=x*x+z*z;
+      if(span<4)return true;
+      for(const q of s.projectiles){
+        if(q.kind!=='foam' || q.life<1.7)continue;
+        const u=clamp(((q.x-a.x)*x+(q.z-a.z)*z)/span,0,1);
+        const h=a.y+(a.eye??1.38);
+        if(Math.hypot(a.x+u*x-q.x,a.z+u*z-q.z)<q.radius*.48 &&
+            Math.abs(h+u*(b.y+(b.eye??1.38)-h)-q.y-1.2)<1.17)return false;
+      }
+      return true;
     }
     function nearDoor(a, reach = 1.55) {
       for (const i of doors) {
@@ -10185,6 +10920,10 @@ L4.nav = function nav(map, state) {
       }
       return best;
     }
+    // Je zwei lokale Berufe pro Kapitel. Die normale Variante bleibt
+    // für Gesicht, Ausrüstung und ältere Clients erhalten.
+    const jobs=[[17,16],[17,18],[16,17],[16,20],[18,17],[18,18],[19,17],[19,17],[21,20],[20,20],[20,21],[21,21]][level];
+    const wardrobe=L4.runRandom(rootSeed,level,'wardrobe');
     function spawn(a, kind, alerted = true, roll=random) {
       const stats = types[kind];
       const hp = stats.hp * [.8, 1, 1.12, 1.27][difficulty] * (survival ? 1+Math.min(1.65,s.wave*.075) : 1);
@@ -10198,6 +10937,7 @@ L4.nav = function nav(map, state) {
         pace: .88+roll()*.21, idle: 1+roll()*3, direction: roll()*6.28,
         voice: 1+roll()*4, lock: 0, smashing: 0
       });
+      if(variant && kind==='common' && wardrobe()<.37)e.occupation=jobs[Number(wardrobe()<.3)];
       s.enemies.push(e);
       return e;
     }
@@ -10263,6 +11003,9 @@ L4.nav = function nav(map, state) {
       }
       const mourner=s.enemies.find(e=>e.kind==='trauernde');
       if(mourner)placeMourner(mourner);
+      // Erst die Grundbelegung festlegen, dann daraus den Hinterhalt wählen.
+      // Zusätzliche Läufer dürfen diese Auswahl nicht nachträglich verschieben.
+      placeListeners();
       if(ambushZone)prepareAmbush(ambushZone);
       if(extraLimit)addRoamers();
     }
@@ -10411,7 +11154,7 @@ L4.nav = function nav(map, state) {
     function splitRoutes(delay){
       const viewers=humanPlayers(),lead=viewers.find(active);
       if(!lead)return null;
-      const paths=[],later=projectedPosition(lead,delay);
+      const paths=[],later=delay>0?projectedPosition(lead,delay):lead;
       // Nahe Ecken und vorhandene Eintrittsorte gemeinsam prüfen. Die
       // kürzesten Wege kommen zuerst, lange Umwege durchs Gebäude entfallen.
       const candidates=spawnSites.concat(coverCorners()).filter(a=>dist(lead,a)<(later===lead?24:36) &&
@@ -10562,6 +11305,55 @@ L4.nav = function nav(map, state) {
       d.attackEnd=d.free.until;d.at=s.time;
       event('horde',heroes.find(active),{wave:s.wave,form,count:d.queue.length,delay,rest,base,additional});
     }
+    // Nur für ausgerufene Pflichtziele. Jeder Auftritt belegt einen Platz
+    // der laufenden Horde. Weder Alarm noch Rettung erzeugen weitere Wellen.
+    function onHospitalRoof(){
+      return level===7 && rescue?.calledAt!=null;
+    }
+    function canPress(){
+      // Zwei getrennte menschliche Gruppen haben keine gemeinsame Flanke.
+      // Dort gilt der normale gedeckte Auftakt mit Warnruf, ohne Reserven.
+      const lead=heroes.find(p=>!p.bot && active(p));
+      return !!lead && heroes.every(p=>p.bot || dist(p,lead)<22) && s.defend>0 &&
+        director.pressure<.55 && director.strain<(onHospitalRoof() ? .70 : .42) &&
+        !s.alarm && !s.boss && !s.warning && !incidentRunning() &&
+        heroes.every(p=>active(p) && !p.marked && !isInside(p)) &&
+        !s.enemies.some(e=>!e.dead && e.kind==='trauernde' && e.rage>=1);
+    }
+    function objectiveAssault(roles){
+      const roof=onHospitalRoof();
+      const pair=splitRoutes(0);
+      if(pair && director.flank && (pair[1].a.x-pair[0].a.x)*director.flank>0)pair.reverse();
+      const routes=pair?.map((r,i)=>({...r,index:i+1,started:false}));
+      // Auf dem Spitaldach bleibt die Flanke auch für angeschlagene Teams
+      // aktiv. Besetzung, Reihenfolge und Tempo der Pflichtwelle bleiben gleich.
+      if(roof && director.strain>=.42)return routes?{routes,reserve:0,roof,routeOnly:true}:null;
+      // Der erste Spezialist hat einen Sichtschirm. Bei einer zweiten
+      // Rolle greift nur einer nach Überlebenden, der andere markiert.
+      const first=roles.shift();
+      roles.splice(3,0,first);
+      const j=roles.findIndex((k,i)=>i>3 && k!=='common');
+      if(j!==-1){
+        if(first!=='blaeh')roles[j]='blaeh';
+        else if(roles[j]==='blaeh')roles[j]=s.wave%2?'faenger':'springer';
+      }
+      const slots=Math.max(0,55-director.queue.length-roles.length);
+      const reserve=Math.min(slots,roof?6:3);
+      for(let i=0;i<reserve;i++)roles.push('common');
+      return {routes,reserve,roof};
+    }
+    function assaultEntry(plan,index,viewers){
+      const routes=plan.routes;
+      if(!routes)return;
+      const side=routes[index],lead=viewers.find(active);
+      if(!lead || !safeEntry(side.a,viewers))return;
+      if(s.enemies.some(e=>!e.dead && dist(e,side.a)<.95))return;
+      const path=entryRoute(lead,side.a);
+      if(!path || Math.abs(delta(path.angle,side.angle))>.5 ||
+          index && Math.abs(delta(path.angle,routes[0].angle))<splitAngle)return;
+      director.entry=path.angle;director.narrow=false;
+      return side.a;
+    }
     function horde(n, forced = null, extra = false, free=false, sensor=false) {
       const d = director;
       if(!free && variant){
@@ -10569,7 +11361,10 @@ L4.nav = function nav(map, state) {
         if(d.room?.until)finishRoom(false,extra?'alarm':'mission');
         // Die Sirene darf einer Mission oder einem ausgelösten Autoalarm
         // keine unsichtbare Reserve mitgeben. Bereits Erschienene bleiben.
-        if(!sensor)d.queue=d.queue.filter(q=>!q.sensor);
+        // Vor einer neuen Welle verfallen noch nicht eingesetzte Reserven.
+        // Die regulären Angreifer verlieren nur ihre gemeinsame Flankenwahl.
+        for(const q of d.queue)if(q.assault)q.assault.released=true;
+        d.queue=d.queue.filter(q=>!q.reserve && (sensor || !q.sensor));
         d.rest=0;
         restAfterSpecial();
       }
@@ -10604,14 +11399,26 @@ L4.nav = function nav(map, state) {
       }
       d.waveAt = s.time;
       if(free)return planFree(roles);
-      for(const kind of roles)if(d.queue.length<55)d.queue.push({kind,sensor});
+      const assault=!extra && teamBalance &&
+        special!=='koloss' && roles.length>=6 && canPress() && !d.queue.length ?
+        objectiveAssault(roles):null;
+      for(let i=0;i<roles.length && d.queue.length<55;i++){
+        const slot={kind:roles[i],sensor};
+        if(assault){
+          slot.assault=assault;
+          slot.lane=Math.floor(i/(assault.routeOnly?2:4))%2;
+          slot.reserve=i>=roles.length-assault.reserve;
+        }
+        d.queue.push(slot);
+      }
       d.attackEnd = Math.max(d.attackEnd, s.time+8+size*.46);
       if(variant)restAfterSpecial(d.attackEnd);
       // Eine alarmierte Gruppe ist eine Verstärkung, keine neue Runde.
       // Im Überleben bestimmt weiterhin der Wellentakt den nächsten Angriff.
       if (survival && extra) d.reinforceUntil=d.attackEnd+1.5;
       else d.next = d.attackEnd + 16 + d.strain*14 + random()*12;
-      event('horde', heroes.find(active), { wave: s.wave, ...(sensor?{form:'alarm',count:size}:{}) });
+      event('horde', heroes.find(active), { wave: s.wave, ...(sensor?{form:'alarm',count:size}:assault?
+        {form:'objective',count:roles.length,lanes:assault.routes?2:1,reserve:assault.reserve}:{}) });
     }
     function updateWaves(engaged,living){
       const d=director,t=s.time;
@@ -10682,6 +11489,19 @@ L4.nav = function nav(map, state) {
       const index=early?d.queue.findIndex(q=>q.push===w.second):0;
       const next=d.queue[index],push=next.push;
       if(push && t<push.at)return;
+      // Bei einem Griff oder einer Verletzung die Reserve endgültig
+      // streichen. Die bestehende Auftragswelle wird normal zu Ende geführt.
+      const plan=next.assault;
+      if(plan && !plan.released){
+        if(!canPress())plan.released=true;
+        if(!plan.routeOnly && (plan.released || d.strain>=.42)){
+          plan.routeOnly=true;
+          d.queue=d.queue.filter(q=>q.assault!==plan || !q.reserve);
+          if(next.reserve)return;
+        }
+      }
+      const routed=plan && !plan.released;
+      const pressing=routed && !plan.routeOnly;
       const viewers=humanPlayers();
       let pos,concealed=false,kind=next.kind;
       if(w?.form==='flank'){
@@ -10692,8 +11512,9 @@ L4.nav = function nav(map, state) {
         if(s.enemies.some(e=>!e.dead && dist(e,pos)<.9)){d.at=t+.08;return;}
         concealed=kind==='blaeh';
       }else{
-        if(!survival && kind==='blaeh' && specials<2+difficulty)pos=coveredApproach(viewers);
-        concealed=!!pos;
+        if(routed)pos=assaultEntry(plan,next.lane,viewers);
+        if(!pos && !survival && kind==='blaeh' && specials<2+difficulty)pos=coveredApproach(viewers);
+        concealed=kind==='blaeh' && !!pos;
         pos=pos || spawnPoint(viewers,8,42,true);
       }
       if(pos){
@@ -10707,6 +11528,13 @@ L4.nav = function nav(map, state) {
         const e=spawn(pos,kind,true,next.additional?densityDraw:random);
         mind(e).fromWave=s.wave;
         if(next.additional)mind(e).additional=true;
+        if(routed && plan.routes){
+          const lane=plan.routes[next.lane];
+          if(lane.a===pos && !lane.started){
+            lane.started=true;
+            event('push',e,{wave:s.wave,form:'objective',index:lane.index,angle:d.entry});
+          }
+        }
         if(role){
           push.introduced=true;
           mind(e).substitute=next.kind;
@@ -10736,8 +11564,8 @@ L4.nav = function nav(map, state) {
         }
         if(w && !d.queue.length)endFree();
       }else if(!w && t>d.attackEnd+4)d.queue.length=0;
-      const spacing=survival?Math.max(.085,.17-s.wave*.008):.145;
-      d.at=t+(pos ? spacing+random()*(survival?.09:.17)+(d.narrow && w?.form!=='flank'?.31:0)+d.strain*.085 : .6);
+      const spacing=survival?Math.max(.085,.17-s.wave*.008):pressing?(plan.roof?.09:.12):.145;
+      d.at=t+(pos ? spacing+random()*(survival||pressing?.09:.17)+(d.narrow && w?.form!=='flank'?.31:0)+d.strain*.085 : .6);
     }
     function direct(dt) {
       const d = director, time = s.time;
@@ -10764,7 +11592,7 @@ L4.nav = function nav(map, state) {
         d.progress = index;
         const injuries = heroes.reduce((v,p)=>v + (p.dead ? 1 : 1-health(p)/100),0)/4;
         const isolated = Math.min(1,Math.max(...living.map(p=>dist(lead,p)))/26);
-        const need = living.reduce((v,p)=>v + 1 - p.stock/weapons[p.primary].reserve,0)/living.length;
+        const need = living.reduce((v,p)=>v + Math.max(0,1-p.stock/reserveFor(p)),0)/living.length;
         const aid = living.filter(p=>p.kit || p.pills).length;
         d.strain = clamp(injuries*.74 + need*.29 + (1-aid/4)*.24 +
           heroes.filter(p=>!active(p)).length*.17 + d.recent*.3,0,1);
@@ -10853,6 +11681,118 @@ L4.nav = function nav(map, state) {
         heroes.some(p=>!p.dead && (!active(p) || p.marked>0 || isInside(p) ||
           p.progress>0 && mind(p).aid!==s.incident)) ||
         s.enemies.some(e=>!e.dead && (e.kind==='koloss'||e.kind==='trauernde'&&e.rage>=1));
+    }
+    const sceneRunning=()=>s.scene?.phase==='warning'||s.scene?.phase==='active';
+    function changeScene(phase,seconds=0,reason){
+      const a=s.scene;
+      a.phase=phase;a.at=s.time;a.until=s.time+seconds;
+      if(phase==='done')a.progress=1;
+      if(reason)a.reason=reason;
+      if(phase==='cancelled'||phase==='done'){
+        for(const e of s.enemies){
+          const m=mind(e);
+          if(m?.distraction){m.distraction=null;m.pathAt=0;}
+        }
+        if(a.danger)restAfterSpecial();
+      }
+      nav.syncScene();
+      event('scene',a,{cue:phase,sceneKind:a.kind,rare:a.rare,stopped:reason==='switch',until:a.until});
+    }
+    // Der Schall lockt nur eine kleine Gruppe im selben Raum an. Kein Gegner
+    // wird ersetzt, auf die andere Seite einer Tür versetzt oder neu erzeugt.
+    function drawBySound(){
+      const a=s.scene,control=scene.control;
+      const q=nav.nearest(control?.x??a.x,control?.z??a.z);
+      if(!q)return;
+      const target=ground(q);
+      let n=0;
+      for(const e of s.enemies){
+        if(e.kind!=='common'||e.dead||e.hit||e.attack||e.wind||dist(e,target)>14 ||
+           heroes.some(p=>!p.dead&&dist(p,e)<3) || !visible(e,target))continue;
+        const m=mind(e);
+        if(m.ambush || director.room?.group.includes(e) || !a.danger&&!m.alert)continue;
+        m.distraction=target;m.pathAt=0;m.alert=true;
+        if(++n===3)break;
+      }
+      a.drawn=n;
+    }
+    function followSound(e,m,dt){
+      if(!m.distraction || e.hit>0 || heroes.some(p=>!p.dead&&dist(e,p)<2.4&&visible(e,p))){
+        m.distraction=null;m.pathAt=0;
+        return false;
+      }
+      e.action='hunt';
+      steer(e,m.distraction,3.25,dt,.7);
+      return true;
+    }
+    function sceneOccupied(){
+      const {x,z,w,d,dx,dz,kind}=scene;
+      if(!dx&&!dz&&kind!=='grille')return false;
+      const inside=p=>p&&!p.dead && Math.abs(p.x-x-dx/2)<(w+Math.abs(dx))/2+.48 &&
+        Math.abs(p.z-z-dz/2)<(d+Math.abs(dz))/2+.48;
+      return heroes.some(inside)||s.enemies.some(inside)||s.items.some(inside)||
+        map.tasks.some(inside)||inside(station)||inside(rescue?.target)||inside(exit);
+    }
+    function sceneAccessible(lead){
+      if(sceneOccupied())return false;
+      if(!scene.dx&&!scene.dz&&scene.kind!=='grille')return true;
+      const task=map.tasks[s.stage],zone=map.zones[scene.zone];
+      const back=map.route.find(p=>p.z<zone.front && p.z>zone.back);
+      const goals=[...heroes.filter(p=>!p.dead&&p!==lead),task||exit,task?.relay,back].filter(Boolean);
+      return nav.sceneRoutes(lead,goals);
+    }
+    function sceneTick(){
+      const a=s.scene;
+      if(!sceneRunning()&&a.phase!=='armed')return;
+      const zone=map.zones[a.zone],humans=humanPlayers().filter(active);
+      // In den drei Finalen kündigt die Kulisse nur einen vorhandenen
+      // Angriff an. Dessen Seite, Termin und Besetzung bleiben unverändert.
+      const finaleCue=!!rescue;
+      if(a.phase==='armed'){
+        if(finaleCue){
+          if(rescue.phase==='idle')return;
+          const wave=director.scripted[0];
+          if(!wave||rescue.phase!=='defend')return changeScene('skipped',0,'passed');
+          const beforeAction=rescue.calledAt+pickup.plan.delay-.2;
+          if(s.time<Math.min(wave.at,beforeAction)-scene.warning-scene.duration)return;
+          a.side=wave.side;
+        }else{
+          if(!humans.length)return;
+          if(humans.every(p=>p.z<a.z-3.5 || p.z<zone.back))
+            return changeScene('skipped',0,'passed');
+          if(s.time<15 || gates.some(b=>b.gate>=s.stage && a.z<b.z))return;
+          const early=a.kind==='grille'||a.kind==='logs';
+          const lead=humans.find(p=>!inWing(p)&&p.z>=a.z-1 &&
+            p.z<=zone.front+(early?10:4) && dist(p,a)<(early?21:15));
+          if(!lead)return;
+          if(!dangerAllowed(true)||s.warning||director.room?.until)return;
+          if(!sceneAccessible(lead))return changeScene('skipped',0,'occupied');
+          if(a.kind==='smoke')a.ventilated=!relay?.done;
+          if(['bell','glass','logs'].includes(a.kind)){
+            // In der Erholung darf nur ein schon angreifender Gegner
+            // abgelenkt werden. Die leise Sicherung bleibt immer leise.
+            a.danger=dangerAllowed()&&!director.queue.length&&director.attackEnd<=s.time&&
+              !(a.kind==='bell'&&relay?.done);
+            if(a.danger){specialsUsed++;restAfterSpecial(s.time+scene.warning+scene.duration);}
+          }
+        }
+        if(finaleCue && (!humans.length||!sceneAccessible(humans[0])))
+          return changeScene('skipped',0,'occupied');
+        return changeScene('warning',scene.warning);
+      }
+      if((!finaleCue&&a.kind!=='snow'&&a.kind!=='smoke'&&
+          (!dangerAllowed(true)||s.warning||director.room?.until)) ||
+          (finaleCue&&rescue.phase!=='defend') || sceneOccupied())
+        return changeScene('cancelled',0,'protected');
+      if(a.phase==='warning'){
+        if(s.time+1e-7<a.until)return;
+        changeScene('active',scene.duration);
+        if(a.danger!=null && !(a.kind==='bell'&&relay?.done))drawBySound();
+        return;
+      }
+      if(s.time+1e-7>=a.until)return changeScene('done');
+      a.progress=clamp((s.time-a.at)/scene.duration,0,1);
+      nav.syncScene();
     }
     function dangerAllowed(continuing=false){
       return !!variant && s.time>=15 && !incidentRunning() && !attackInProgress() && !stressed() &&
@@ -11021,7 +11961,10 @@ L4.nav = function nav(map, state) {
       }
       cancelAid(p);
       p.hit = .28; p.hurtYaw = bearing(p, source);
-      mind(p).hurtAt = s.time;
+      const m=mind(p);
+      m.hurtAt=s.time;
+      // Mehrere Treffer hintereinander verlängern die Erholung nicht beliebig.
+      if(supportTeam && p.bot && s.time>=(m.recoverAt??-1)+.48)m.recoverAt=s.time+.86;
       director.recent = Math.min(1, director.recent + n/105);
       event('hit',p,{source:source.id});
       if (p.down ? p.bleed <= 0 : !health(p)) fall(p);
@@ -11511,8 +12454,17 @@ L4.nav = function nav(map, state) {
       p.shots++; p.flash = .085; p.attack = .22;
       // Die Begleiter nehmen die Waffe zwischen gezielten Schüssen zurück.
       // Im Nahkampf und bei einer Befreiung bleibt der kurze Takt erhalten.
-      const recovery=measuredBots && p.bot && !m.urgent && !grabber(m.target) ? 1.82 : 1;
+      // Auf gewöhnliche Ziele in der Distanz nehmen sich Begleiter
+      // mehr Zeit zum Nachzielen. Im Gedränge und bei Spezialangriffen
+      // bleiben die bisherigen Reaktions- und Befreiungszeiten erhalten.
+      const distanceShot=m.target?.kind==='common' && !m.target.gear && dist(p,m.target)>6;
+      const recovery=measuredBots && p.bot && !m.urgent && !grabber(m.target) ?
+        (distanceShot?2.48:1.82) : 1;
       m.cooldown = w.interval*(p.bot ? 1.64*recovery : 1);
+      // Auch die Selbstladeflinte muss nach einer Salve wieder in
+      // Anschlag kommen. Bei Griffen zählt weiterhin jede Zehntelsekunde.
+      if(supportTeam && p.bot && p.weapon==='auto' && !m.rescueJob && m.target?.kind==='common')
+        m.cooldown=Math.max(.97,m.cooldown);
       if (p.bot && w.automatic) {
         // Kurze Feuerstösse, dann die Waffe wieder einfangen. Bei einem
         // Angreifer im Nahbereich oder einem Griff hat die Hilfe Vorrang.
@@ -11528,12 +12480,21 @@ L4.nav = function nav(map, state) {
       }
       loadout(p);
       const aim=aimAngles(p);
-      event('shot',p,{weapon:p.weapon,aimYaw:aim.yaw,aimPitch:aim.pitch});
-      noise(p,p.weapon==='pistol'?15:24);
       const running=clamp(p.speed/4.85,0,1);
       const settling=p.bot ? clamp((m.steadyAt-s.time)/.48,0,1) : 0;
+      // Bei wechselnder Entfernung auch bei der Flinte die ganze
+      // Garbe versetzen. Reine Pelletstreuung trifft in der Gruppe immer.
+      if(supportTeam && p.bot && !m.urgent && !m.rescueJob && m.target && !m.legs){
+        const range=dist(p,m.target);
+        const drift=clamp((range-1.9)/5,0,1);
+        const sway=drift*(.094+.065*running+.04*settling);
+        aim.yaw+=sway*Math.sin(s.time*5.6+p.id*2.4);
+        aim.pitch+=sway*.63*Math.cos(s.time*4.3+p.id*3.4);
+      }
       const spread = w.spread*(p.zoom?.18:p.crouch?.69:1)*(1+p.speed*.13) +
         (p.bot ? .019 + (m.urgent ? 0 : running*.033+settling*.025+m.farAim*(.017+running*.019)) : 0);
+      event('shot',p,{weapon:p.weapon,aimYaw:aim.yaw,aimPitch:aim.pitch});
+      noise(p,p.weapon==='pistol'?15:24);
       const origin = point(p,p.eye);
       const report = { blood:false, impact:false };
       for (let n=0;n<w.pellets;n++) {
@@ -11550,7 +12511,7 @@ L4.nav = function nav(map, state) {
       p.shove=.35; m.shove=.72;
       // Kein pausenloses Wegstossen gewöhnlicher Läufer durch denselben Bot.
       // Die normale Abklingzeit bleibt für Notrettungen verfügbar.
-      if(measuredBots && p.bot && !m.rescueJob)m.nextDefence=s.time+1.7;
+      if(measuredBots && p.bot && !m.rescueJob)m.nextDefence=s.time+(supportTeam?2.45:1.7);
       event('shove',p);
       for (const q of heroes) {
         if (q !== p && q.pinned != null && close(p,q,2.15) && forward(p,q)>.12 && visible(p,q)) breakGrip(q,p);
@@ -11558,6 +12519,8 @@ L4.nav = function nav(map, state) {
       for (const e of s.enemies) {
         if (e.dead || !close(p,e,2.12) || forward(p,e)<.2 || !visible(p,e)) continue;
         if (e.kind === 'koloss' || e.charge>0) continue;
+        // Begleiter schaffen sich gezielt Platz vor dem Lauf.
+        if (supportTeam && p.bot && !m.rescueJob && e.kind==='common' && e!==m.target)continue;
         release(e,'shove',p);
         const b = mind(e);
         if(e.shield>0){
@@ -11583,10 +12546,13 @@ L4.nav = function nav(map, state) {
       // vor ihnen hineingehen. Notversorgung hat weiterhin Vorrang.
       if(p.bot && item.bonus && primary.includes(k) &&
          (!cacheVisited || heroes.some(q=>!q.bot && !q.dead && inWing(q))))return false;
-      if (primary.includes(k)) return p.primary !== k || p.stock < (item.stock ?? weapons[k].reserve);
+      if (primary.includes(k)) return p.primary !== k || p.stock < (item.stock ?? reserveFor(p,k));
       if (k === 'dual' || k === 'pistol') return !p.dual;
       if (k === 'kit' || k === 'pills') return !p[k];
-      if (k === 'ammo') return p.stock < weapons[p.primary].reserve;
+      // Der Bot holt pro Kiste einmal Nachschub. Menschen können dieselbe
+      // Kiste weiter benutzen, auch nach einer Übernahme im Koop.
+      if (k === 'ammo') return p.stock < reserveFor(p) &&
+        !(supportTeam && p.bot && mind(p).usedAmmo?.has(item));
       if (k === 'pipe' || k === 'molotov') return p.throwable !== k;
       if (k === 'rescue') return heroes.some(a=>a.dead);
       return k === 'turret' && item.user == null;
@@ -11605,15 +12571,17 @@ L4.nav = function nav(map, state) {
       if (primary.includes(kind)) {
         if (p.primary !== kind) drop(p,p.primary,{loaded:p.loaded,stock:p.stock});
         p.loaded = a.loaded ?? weapons[kind].mag;
-        p.stock = a.stock ?? weapons[kind].reserve;
+        p.stock = a.stock ?? reserveFor(p,kind);
         resetRecoil(p);
         p.primary = kind; p.zoom = false; select(p,1);
       } else if (kind === 'dual' || kind === 'pistol') {
         resetRecoil(p);
         p.dual = true; p.side += weapons.pistol.mag;
         select(p,2);
-      } else if (kind === 'ammo') p.stock = weapons[p.primary].reserve;
-      else if (kind === 'pipe' || kind === 'molotov') {
+      } else if (kind === 'ammo') {
+        p.stock = reserveFor(p);
+        if(supportTeam && p.bot)(mind(p).usedAmmo ??= new Set()).add(a);
+      } else if (kind === 'pipe' || kind === 'molotov') {
         if (p.throwable) drop(p,p.throwable);
         p.throwable = kind;
       } else if (kind === 'rescue') {
@@ -11640,6 +12608,7 @@ L4.nav = function nav(map, state) {
     }
     function finish(status) {
       if (s.status !== 'playing' || status==='won' && !teamReady()) return;
+      if(sceneRunning())changeScene('cancelled',0,'end');
       if(incidentRunning())changeIncident('done');
       cancelWarning();
       s.status = status;
@@ -11743,6 +12712,29 @@ L4.nav = function nav(map, state) {
       if (!guards.length) rescue.progress=0;
       else if (!rescue.contested) rescue.progress=Math.min(1,rescue.progress+dt/7);
     }
+    // Vier Sekunden nach der regulären Fahrzeit kann der Antrieb einmal
+    // einen Suchtrupp anlocken. Die Warnung erlischt bei einem neuen Notfall.
+    let brakeWarning=0;
+    function delayedBrake(){
+      if(!supportTeam || s.time-rescue.calledAt<map.tasks[s.stage].seconds+4 || brakeWarning<0)return '';
+      const clear=!s.boss && !s.alarm && !s.warning && !incidentRunning() &&
+        !director.scripted.length && !director.queue.length &&
+        heroes.every(p=>active(p) && !p.marked && !p.hit) &&
+        !s.enemies.some(e=>!e.dead && (e.kind!=='common' || heroes.some(p=>close(p,e,10))));
+      if(!clear){
+        if(brakeWarning)brakeWarning=-1;
+        return '';
+      }
+      if(!brakeWarning){
+        brakeWarning=s.time+5;
+        say('Der Antrieb lockt sie an! Löst die Bremse!',pickup.point,true,'action');
+      }
+      if(s.time<brakeWarning)return ' · Horde in '+Math.ceil(brakeWarning-s.time)+' s';
+      brakeWarning=-1;
+      director.flank=-1;
+      horde(14+2*difficulty,'faenger');
+      return '';
+    }
     function rescueTick(dt) {
       const kind=rescue.kind;
       if (rescue.phase==='defend' || rescue.phase==='action') s.defend=Math.max(8,s.defend-dt);
@@ -11777,7 +12769,8 @@ L4.nav = function nav(map, state) {
           } else {
             const left=Math.ceil((kind==='train'?29:20)+rescue.calledAt-s.time);
             const extra=left>0?(kind==='train'?' · Flanke in ':' · Eilfahrt ')+left+' s':'';
-            s.objective=pickup.point.label+(rescue.latched?' · 1/2':extra);
+            const warning=kind==='gondola'?delayedBrake():'';
+            s.objective=pickup.point.label+(rescue.latched?' · 1/2':extra)+warning;
           }
           return true;
         }
@@ -11887,6 +12880,9 @@ L4.nav = function nav(map, state) {
         if (value < best) { best=value; item=a; }
       }
       if (item) return { label:weapons[item.kind]?.name || labels[item.kind],loot:true,run:()=>take(p,item) };
+      const control=scene?.control;
+      if(!p.bot && control && sceneRunning() && close(p,control,2.4) && visible(p,control))
+        return {label:control.label,run:()=>changeScene('cancelled',0,'switch')};
       if (rescue?.phase==='action' && rescue.kind==='heli' && atControl(p,3)) {
         return { zone:true,wait:'Im Landekreis bleiben' };
       }
@@ -12163,7 +13159,7 @@ L4.nav = function nav(map, state) {
         const warning=b.warnAt>s.time-.65;
         const audible=warning ? 19 : e.attack>0 ? 11 : e.speed>2.1 ? 9.6 : e.speed>.2 ? 3.4 : 0;
         if (!near && !inView && audible<d) continue;
-        const seen=visible(p,e);
+        const seen=clearSight(p,e);
         const volume=audible*(seen?1:.42)-d;
         if (volume>loudest) {
           loudest=volume;
@@ -12205,9 +13201,12 @@ L4.nav = function nav(map, state) {
       }
       // Erst anhalten und den Verbandskasten ziehen, wenn der Patient
       // stehen bleibt. Eine zweite helfende Person bleibt in Deckung.
-      const patient=heroes.filter(q=>active(q) && health(q)<40 &&
+      // Das letzte unbenutzte Set für kritische Verletzungen behalten.
+      // Bei zwei Stürzen hat der Verband Vorrang vor der Schmerztablette.
+      const lastKit=supportTeam && !heroes.some(q=>q!==p && !q.dead && q.kit);
+      const patient=heroes.filter(q=>active(q) && health(q)<(lastKit && !q.critical?26:40) &&
         (q===p || q.speed<.35 && close(p,q,4.5) && visible(p,q)) &&
-        !heroes.some(a=>a!==p && mind(a).aid===q)).sort((a,b)=>health(a)-health(b))[0];
+        !heroes.some(a=>a!==p && mind(a).aid===q)).sort((a,b)=>health(a)-health(b)+(supportTeam?30*(Number(b.critical)-Number(a.critical)):0))[0];
       if(m.patient!==patient){
         m.patient=patient;
         m.readyAt=s.time+.24;
@@ -12245,6 +13244,10 @@ L4.nav = function nav(map, state) {
           if(enemy?.kind==='common'){
             m.shoveAt+=.2;
             m.focus+=clamp((dist(p,enemy)-3)*.045,0,.29);
+            // Im Gedränge muss der Lauf erst vom letzten Gegner zum
+            // nächsten wandern. Der erste freie Schuss bleibt schnell.
+            if(supportTeam && !pinned && !enemy.gear && m.target)
+              m.focus+=.52+.24*clamp((dist(p,enemy)-3)/4,0,1);
           }
           if(measuredBots && enemy && !grabber(enemy) && enemy.victim==null && !pinned){
             const moving=clamp(p.speed/4,0,1);
@@ -12282,14 +13285,17 @@ L4.nav = function nav(map, state) {
           face(p,bearing(p,down),-.48,dt,true);
           help(p,down,true,dt); return;
         }
-        if(safe && !p.kit && p.pills && health(p)<30)pills(p);
+        if(safe && p.pills && (!p.kit || supportTeam && !p.critical && !m.patient) && health(p)<30)pills(p);
         cancelAid(p);
         if (p.slot===1 && !p.stock && !p.loaded) select(p,2);
         if (p.slot===2 && (p.stock || p.loaded)) select(p,1);
         if (danger>3 && !job) {
           const supply = s.items.find(a=>close(p,a,1.52) && visible(p,a) && canTake(p,a) &&
-            (a.kind==='ammo' || a.kind==='rescue' || a.kind==='kit' && !p.kit || a.kind==='pills' && health(p)<55 ||
-              ['m16','auto','mini'].includes(a.kind) && ['uzi','pump'].includes(p.primary) && !humanPlayers().some(q=>dist(q,a)<3)));
+            ((a.kind==='ammo' && (!supportTeam || p.stock<=reserveFor(p)*.5)) || a.kind==='rescue' ||
+              a.kind==='kit' && !p.kit && (!supportTeam || health(p)<30 ||
+                !team.some(q=>!q.bot && !q.kit && dist(q,a)<4.5)) || a.kind==='pills' && health(p)<55 ||
+              ['m16','auto','mini'].includes(a.kind) && ['uzi','pump'].includes(p.primary) &&
+              (!supportTeam || a.kind!=='mini' || !p.stock) && !humanPlayers().some(q=>dist(q,a)<3)));
           if (supply) take(p,supply);
         }
         let goal=null, gap=1.02;
@@ -12311,7 +13317,7 @@ L4.nav = function nav(map, state) {
             const z=leader.z+Math.sin(leader.yaw)*side+Math.cos(leader.yaw)*back;
             goal=nav.free(x,z) && visible(leader,{x,z}) ? {x,z} : leader;
             if (goal===leader) gap=1.5;
-            if (!target && !p.stock) goal=s.items.find(a=>a.kind==='ammo' && dist(a,p)<6 && visible(p,a)) || goal;
+            if (!target && !p.stock) goal=s.items.find(a=>a.kind==='ammo' && dist(a,p)<6 && canTake(p,a) && visible(p,a)) || goal;
           }
         }
         if (!job && (!leader || leader.dead || heroes.some(q=>!q.bot && q.dead))) {
@@ -12328,7 +13334,8 @@ L4.nav = function nav(map, state) {
         }
       }
       if (target) {
-        const urgent=m.urgent=target.victim!=null || danger<2.45;
+        const regular=supportTeam && target.kind==='common' && !target.gear && !job;
+        const urgent=m.urgent=target.victim!=null || danger<(regular?1.65:2.45);
         // Auch ein schneller Angriff mit wenig Zeit bis zum Kontakt zählt
         // als Nahgefahr. Hier weiter zügig aus der Bewegung feuern.
         const closeRange=Math.max(6,types[target.kind].speed*1.4);
@@ -12340,12 +13347,14 @@ L4.nav = function nav(map, state) {
         const legs=target===m.knownShield && shieldRaised(target) && shieldFaces(target,p);
         if (urgent || legs || !m.track || legs!==m.legs || s.time>=m.nextTrack) {
           m.legs=legs;
-          m.track=point(target,legs?.23:types[target.kind].height*(p.id===2?.76:.69));
+          const rest=target.habit && L4.habitPose(target,s.time);
+          m.track=rest?offset(point(target,rest.eye-.13),direction(target.yaw),rest.lean*.58):
+            point(target,legs?.23:types[target.kind].height*(p.id===2?.76:.69));
           if(legs){
             m.track.x+=Math.cos(target.yaw)*.12;
             m.track.z+=Math.sin(target.yaw)*.12;
           }
-          m.nextTrack=s.time+.115+m.farAim*.145;
+          m.nextTrack=s.time+(regular?.225:.115)+m.farAim*.145;
         }
         const yaw=bearing(p,m.track), pitch=Math.atan2(m.track.y-p.y-p.eye,Math.max(.01,dist(p,m.track)));
         face(p,yaw,pitch,dt,urgent);
@@ -12363,7 +13372,11 @@ L4.nav = function nav(map, state) {
         const steady=danger<=closeRange || s.time>=m.steadyAt || p.speed<1;
         const ready=urgent || steady && (!weapons[p.weapon]?.automatic || !(m.restUntil>s.time));
         const reacted=!rescueShot || !job || canShove || job.aiming.includes(p);
-        if (ready && reacted && s.time>=m.focus && m.aligned>(urgent?.05:.125) && visible(p,target)) fire(p);
+        // Nach einem Treffer erst den Lauf stabilisieren. Ein Stoss und
+        // der Schuss zur Befreiung eines Teammitglieds bleiben möglich.
+        const recovering=supportTeam && !job && !rescueShot && (s.time<m.recoverAt || regular && m.shove>0);
+        const outOfReach=supportTeam && p.down && !rescueShot && danger>6;
+        if (ready && !recovering && !outOfReach && reacted && s.time>=m.focus && m.aligned>(urgent?.05:.125) && visible(p,target)) fire(p);
       } else {
         m.aligned=0;
         const attention=pinned || (s.time<m.listenUntil && m.sound) || (s.time<m.searchUntil && m.lastSeen);
@@ -12544,6 +13557,99 @@ L4.nav = function nav(map, state) {
         event('throw',e,{weapon:'rock'}); m.special=5.2;
       }
     }
+    // Keine zusätzliche Gruppe. Der Einstieg und die Garderobe sind vom
+    // Kampfzufall und von den Verstecken des Hinterhalts unabhängig.
+    const propAt=new Map(map.props.filter(q=>q.index>=0).map(q=>[q.index,q]));
+    function streetLife(){
+      if(!variant)return;
+      const roll=L4.runRandom(rootSeed,level,'streetLife');
+      const taken=[];
+      for(const e of s.enemies){
+        const m=mind(e);
+        if(e.kind!=='common' || m.alert || m.waiting || e.gear)continue;
+        const start=point(e),zone=map.zoneAt(e.x,e.z);
+        if(zone.rise || dist(e,map.start)<10 || dist(e,exit)<5)continue;
+        let best=Infinity,plan;
+        for(let i=0;i<map.blocks.length;i++){
+          const b=map.blocks[i],q=propAt.get(i);
+          if(s.open[i] || b.safe || b.gate!=null || b.scene || b.h<1.36 ||
+             Math.abs(e.y-b.y)>.18 || wallDistance(e,b)>4.8)continue;
+          const vehicle=q?.kind==='car';
+          if(!vehicle && !b.door && !(b.mat==='glass' || !q && (b.w<.46||b.d<.46)))continue;
+          const x=clamp(e.x,b.x-b.w/2,b.x+b.w/2),z=clamp(e.z,b.z-b.d/2,b.z+b.d/2);
+          if((e.x!==x)===(e.z!==z))continue; // Keine schrägen Ecken.
+          if(vehicle && Math.abs(q.angle)>.23)continue;
+          const yaw=bearing(e,{x,z}),gap=vehicle?.55:.49;
+          const a=offset({x,y:e.y,z},direction(yaw),-gap);
+          const d=dist(a,e),score=d-(b.door?4:vehicle?1.5:0);
+          if(score>=best || map.zoneAt(a.x,a.z)!==zone ||
+              taken.some(k=>dist(k,a)<1.2) || map.tasks.some(k=>dist(k,a)<2))continue;
+          const hit=nav.ray(point(a,1.24),direction(yaw),.72);
+          if(hit?.index!==i || !clearWay(e,a))continue;
+          plan={...a,yaw,index:i,kind:b.door?'knock':'lean',start};
+          best=score;
+        }
+        if(plan?.kind!=='knock' && roll()>.6)continue;
+        if(!plan){
+          const yaw=e.yaw,kind=roll()<.53?'sit':'search';
+          if(!clearWay(e,offset(e,direction(yaw),.87)))continue;
+          plan={...start,yaw,kind,start};
+        }
+        m.habit=plan;
+        taken.push(plan);
+      }
+    }
+    function clearWay(a,b){
+      const n=Math.max(1,Math.ceil(dist(a,b)/.18));
+      for(let i=1;i<=n;i++){
+        const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;
+        if(!nav.free(x,z,.335) || Math.abs(map.floor(x,z)-a.y)>.14)return false;
+      }
+      return true;
+    }
+    function startHunting(e,m){
+      m.habit=null;
+      if(!e.habit)return false;
+      if(e.wakeAt==null){
+        e.wakeAt=s.time;
+        event('habit',e,{cue:'rise'});
+      }
+      const pose=L4.habitPose(e,s.time);
+      if(!pose || pose.weight<=0){
+        delete e.habit;delete e.habitAt;delete e.wakeAt;delete e.eye;
+        return false;
+      }
+      e.eye=pose.eye;e.action='rise';
+      return true;
+    }
+    function restInPlace(e,m,d,dt){
+      const a=m.habit;
+      if(!a || m.alert)return false;
+      if(e.kind!=='common' || e.gear || a.index!=null && s.open[a.index] ||
+          !a.begun && dist(e,a.start)>.01 || a.begun && dist(e,a)>5){
+        if(e.habit){m.alert=true;return startHunting(e,m);}
+        m.habit=null;return false;
+      }
+      a.begun=true;
+      if(dist(e,a)>.035){
+        if(e.habit){m.alert=true;return startHunting(e,m);}
+        e.action='walk';e.yaw=bearing(e,a);
+        const speed=Math.min(.66*dt,dist(e,a));
+        if(walk(e,Math.sin(e.yaw)*speed,-Math.cos(e.yaw)*speed)<speed*.4)m.habit=null;
+        return true;
+      }
+      e.yaw=a.yaw;e.action='idle';
+      if(!e.habit){
+        e.habit=a.kind;e.habitAt=s.time;m.beat=-1;
+      }
+      const pose=L4.habitPose(e,s.time);
+      e.eye=pose.eye;
+      if(m.beat!==pose.beat){
+        m.beat=pose.beat;
+        if(pose.beat>=0 && d<21)event('habit',e,{cue:e.habit});
+      }
+      return true;
+    }
     function tryVault(e,goal) {
       if (e.kind==='koloss' || e.kind==='blaeh' || dist(e,goal)<2.7) return false;
       const m=mind(e), dir=direction(bearing(e,goal));
@@ -12555,6 +13661,7 @@ L4.nav = function nav(map, state) {
         if (!nav.free(land.x,land.z) || Math.abs(map.floor(land.x,land.z)-e.y)>.4) continue;
         if (low.block.mat==='glass' && low.block.weak) unlock(low.index,e);
         m.jumpFrom=point(e); m.jumpTo=ground(land); e.climb=.001;
+        if(e.kind==='common')event('habit',e,{cue:propAt.get(low.index)?.kind==='sill'?'drop':'vault'});
         e.action='climb'; return true;
       }
       return false;
@@ -12594,6 +13701,7 @@ L4.nav = function nav(map, state) {
         if(e.action==='attack' || e.action==='throw')e.action='hunt';
       }
       impulse(e,dt);
+      if(m.alert && (m.habit || e.habit) && startHunting(e,m))return;
       if (m.stun>0) { e.action='stun'; endAttack(e); return; }
       if (e.victim!=null) {
         const p=heroes[e.victim];
@@ -12629,14 +13737,16 @@ L4.nav = function nav(map, state) {
         e.target=p.id; m.lock=.37+random()*.26;
       }
       const d=dist(e,p);
-      const sees=d<32 && visible(e,p);
+      const sees=d<32 && clearSight(e,p);
       // Der angekündigte Anlauf endet an der ersten freien Sichtlinie.
       // Danach gilt auch bei einem Zielwechsel wieder das normale Tempo.
       if(sees)m.ambush=false;
       if (!m.alert) {
         if (d<1.6 || sees && d < (p.light?14:9.4) || p.marked>0 && d<23) {
           m.alert=true; m.stun=.24; e.action='hit'; warn(e,'alert');
+          if(e.habit)startHunting(e,m);
         } else {
+          if(restInPlace(e,m,d,dt))return;
           if (!m.idle) { m.idle=3+random()*4; m.direction=random()*6.28; }
           if (m.idle>4.8 && d<27) {
             e.action='walk'; e.yaw=m.direction;
@@ -12669,6 +13779,7 @@ L4.nav = function nav(map, state) {
       if (e.kind==='common') {
         const lure=s.projectiles.find(a=>a.kind==='pipe' && dist(e,a)<29);
         if (lure) { e.action='hunt'; steer(e,lure,4.8,dt,.6); return; }
+        if(m.distraction && followSound(e,m,dt))return;
       }
       if (sees && !m.special && active(p)) {
         e.yaw=bearing(e,p);
@@ -12744,6 +13855,7 @@ L4.nav = function nav(map, state) {
       if(relay)relay.ready=relayReady();
       if(map.cache && !cacheVisited)cacheVisited=heroes.some(p=>!p.bot&&active(p)&&inWing(p));
       incidentTick();
+      if(scene)sceneTick();
       // Nach dem letzten Schritt der Bots und der Freigabe im selben Bild
       // den richtigen Hinweis zeigen. Eingaben verarbeitet nur player().
       if (rescue && (phase!==rescue.phase || rescue.phase==='boarding')) {
@@ -12757,7 +13869,24 @@ L4.nav = function nav(map, state) {
       for (let i=0;i<count && s.status==='playing';i++) tick(total/count,inputs);
       return s;
     }
+    // Höchstens zwei der bereits vorhandenen Umherstreifenden stehen beim
+    // Laden seitlich der Schallquelle. Die Zuteilung ist vor dem ersten Bild
+    // abgeschlossen. Reservierte Gruppen, Ausrüstung und Rollen bleiben gleich.
+    function placeListeners(){
+      const spots={glass:[[-24,-116.4],[-25.6,-113.5]],bell:[[21.1,-68],[18,-74]],
+        logs:[[15.5,-129],[21.4,-123]]}[scene?.kind];
+      if(!spots)return;
+      const candidates=s.enemies.filter(e=>e.kind==='common' && !e.gear && dist(e,scene)<36)
+        .sort((a,b)=>dist(a,scene)-dist(b,scene));
+      for(const [x,z] of spots){
+        const p=ground({x,z});
+        if(!nav.free(x,z,.55) || s.enemies.some(e=>dist(e,p)<2.2))continue;
+        const e=candidates.shift();
+        if(e)Object.assign(e,p);
+      }
+    }
     populate();
+    streetLife();
     mission(0);
     return { map,nav,state:s,step,setHumans,carry:carryOver };
   }
@@ -12936,7 +14065,10 @@ L4.nav = function nav(map, state) {
     [0x314966,0x273140,0x9abed9,'police',0],[0x49545b,0x373f49,0xd78439,'garage',1],
     [0x393742,0x302d34,0x902326,'business',0],[0x804847,0x2e444e,0xcb9e6a,'scarf',2],
     [0xc9b694,0x615a54,0x436265,'hiker',1],[0x447aa9,0x23283c,0xe4d8b9,'track',0],
-    [0x867484,0x43383f,0xd9c4a0,'rain',3],[0x667744,0x393b2a,0xb74429,'hunter',1]
+    [0x867484,0x43383f,0xd9c4a0,'rain',3],[0x667744,0x393b2a,0xb74429,'hunter',1],
+    [0x2d465d,0x242f42,0xd05937,'rail',0],[0xb0372b,0x2c3543,0xe59826,'medic',1],
+    [0xceb486,0x3b3d44,0x387465,'shop',2],[0x99b9bc,0xb0c8c2,0x43738b,'patient',0],
+    [0xa24432,0x3e483d,0xc37f2b,'logger',1],[0x293f78,0x333853,0xdf7743,'ski',1]
   ]
   const mutations={
     springer:[0x873932,0x4c3531,0xdc8053,'leaper',0],
@@ -13096,7 +14228,7 @@ L4.nav = function nav(map, state) {
 
   function buildBody(hero,id,type) {
     const mutant=mutations[type], v=id%16
-    const [coat,pants,accent,role,style]=hero?suits[id]:mutant||outfits[v]
+    const [coat,pants,accent,role,style]=hero?suits[id]:mutant||outfits[id]
     const cat=role==='exo',giant=role==='giant',wet=role==='blister',hook=role==='angler'
     const crouched=role==='leaper',mourning=role==='mourner'
     const ram=role==='rescue',acid=role==='sprayer',guard=role==='marshal'
@@ -13168,6 +14300,45 @@ L4.nav = function nav(map, state) {
       b.loft(coat,[[-.301,.242,.163,-.016],[-.07,.201,.129],[.144,.177,.141]],12)
       if(role==='cook')b.box(0x998675,0,.115,.158,.278,.617,.019)
       if(role==='scarf')b.torus(accent,0,.527,0,.116,.044,PI/2)
+    }
+    // Die kleinen Kennzeichen teilen das vorhandene Skelett und Material.
+    if(role==='rail'){
+      b.box(ink,0,.34,.16,.043,.298,.016,0,0,.07)
+      for(const s of sides)b.box(accent,s*.111,.476,.116,.062,.035,.079,0,0,s*.25)
+      b.bevel(dust,-.098,.307,.164,.079,.092,.018)
+      b.box(accent,-.098,.327,.176,.081,.018,.007)
+      for(let i=0;i<3;i++)b.box(brass,0,.104+.061*i,.162,.013,.013,.01)
+    }else if(role==='medic'){
+      for(const y of [.1,.418])b.loft(tape,[[y,.211,.165],[y+.029,.213,.164]])
+      b.loft(accent,[[.156,.193,.163],[.251,.202,.161]])
+      for(const s of sides)b.box(tape,s*.131,.363,.141,.036,.268,.021,0,0,-s*.14)
+      b.bevel(ink,-.08,.315,.166,.08,.122,.048)
+      b.cyl(coal,-.098,.4,.161,.006,.082,.006)
+    }else if(role==='shop'){
+      b.loft(accent,[[-.204,.205,.157],[-.021,.19,.144],[.18,.183,.162]])
+      b.box(accent,0,.254,.16,.251,.34,.018)
+      for(const s of sides)b.box(accent,.097*s,.455,.132,.033,.165,.032,.35)
+      b.box(dust,.067,.355,.172,.078,.036,.008,0,0,-.1)
+      b.box(0x214742,0,.111,.177,.181,.08,.01)
+    }else if(role==='patient'){
+      b.loft(coat,[[-.232,.213,.152],[-.057,.192,.137],[.157,.184,.151]])
+      for(let i=-1;i<=1;i++)for(let j=0;j<6;j++)
+        b.box(accent,.092*i,.033+j*.074,.156-.017*Math.abs(i),.015,.016,.009,0,0,.76)
+      b.torus(accent,0,.511,0,.105,.019,PI/2)
+    }else if(role==='logger'){
+      for(let i=0;i<6;i++){
+        const y=.042+i*.076
+        b.loft(i%2?0x432625:0x74342c,[[y,.183+i*.006,.151],[y+.027,.184+i*.006,.151]])
+      }
+      for(const s of sides){
+        b.box(0x301f21,.048*s,.261,.151,.023,.43,.019)
+        b.box(0x333331,.12*s,.262,.141,.052,.5,.02,0,0,-s*.132)
+        b.bevel(brass,.11*s,.191,.157,.051,.036,.014)
+      }
+    }else if(role==='ski'){
+      b.loft(accent,[[.278,.197,.168],[.368,.216,.169],[.474,.212,.15]])
+      b.box(ink,0,.294,.179,.018,.417,.015)
+      b.torus(coat,0,.513,-.03,.137,.052,PI/2)
     }
     if(guard){
       b.loft(0xe36322,[[.074,.185,.156],[.249,.194,.162],[.463,.237,.165],[.543,.209,.109]],12)
@@ -13368,12 +14539,20 @@ L4.nav = function nav(map, state) {
         for(const s of sides)b.orb(hair,s*.092,-.049,mourning?.065:.011,.037,mourning?.231:.148,.074,mourning?-.32:0,0,s*.053)
       }
       if(style===3)b.orb(hair,0,.039,-.117,.066,.081,.078)
-      if(['guard','police','tourist','hunter','garage','road','cook'].includes(role)) {
+      if(['guard','police','tourist','hunter','garage','road','cook','rail'].includes(role)) {
         const hat=role==='cook'?dust:role==='road'?accent:coat
         b.cyl(hat,0,role==='cook'?.153:.112,0,.113,role==='cook'?.167:.079,.122)
         b.orb(hat,0,.081,.094,.121,.017,.087,.08)
         if(role==='road')b.orb(hat,0,.129,0,.117,.07,.13)
-        if(role==='police')b.box(brass,0,.113,.12,.046,.049,.008)
+        if(role==='police'||role==='rail')b.box(brass,0,.113,.12,.046,.049,.008)
+      }
+      if(role==='logger'||role==='ski'){
+        b.orb(role==='logger'?accent:coat,0,.105,-.012,.123,.086,.132)
+        b.cyl(ink,0,.091,0,.123,.047,.126)
+        if(role==='ski'){
+          b.bevel(coal,0,.065,.112,.227,.087,.051)
+          for(const s of sides)b.orb(s>0?0x537386:0x80a7b2,.052*s,.068,.143,.055,.033,.021)
+        }
       }
       if(guard){
         b.loft(0xe89932,[[.073,.144,.147,.009],[.098,.135,.135],[.157,.117,.121],[.203,.071,.075]],12)
@@ -13517,6 +14696,7 @@ L4.nav = function nav(map, state) {
       joint('calf'+t,'thigh'+t,0,-.385,0)
       b.loft(pants,[[-.362,.062*leg,.069*leg],[-.301,.072*leg,.073*leg],[-.148,.081*leg,.087*leg,-.018],[-.043,.078*leg,.079*leg],[.034,.074*leg,.076*leg]],9)
       if(guard||ram||acid){
+        if(role==='medic')b.cyl(tape,0,-.216,0,.084,.047,.082)
         if(guard)for(let j=0;j<2;j++)b.cyl(j?tape:coat,0,-.218-j*.062,0,.084,.038,.082)
         b.orb(coal,0,-.034,.071,.076*leg,.093,.047)
         b.box(ram?accent:steel,0,-.038,.113,.088,.035,.014)
@@ -13644,9 +14824,10 @@ L4.nav = function nav(map, state) {
     const guard=!hero&&a.kind==='common'&&a.gear==='shield'
     const type=hero?'hero':guard?'shield':a.kind
     const ram=type==='rammer',acid=type==='acid'
-    const key=type+((type==='common'||hero)?variant:'')
+    const look=type==='common'&&outfits[a.occupation]?a.occupation:variant
+    const key=type+((type==='common'||hero)?look:'')
     const data=bank.get('body:'+key,()=>{
-      const d=buildBody(hero,variant,type)
+      const d=buildBody(hero,look,type)
       bank.own(d.geometry)
       return d
     })
@@ -14095,6 +15276,42 @@ L4.nav = function nav(map, state) {
       }
       if(panel)carryShield(a,time,ctx,load)
     }
+    function streetPose(a,time){
+      const pose=L.habitPose(a,time)
+      if(!pose)return
+      const {t,bend,drop,weight:w}=pose
+      const sit=a.habit==='sit',knock=a.habit==='knock',lean=a.habit==='lean'
+      const swing=Math.sin(t*3.17),small=Math.sin(t*1.78+a.id)
+      const hit=Math.exp(-Math.pow(((t+.705)%2.25-1.125)/.102,2))
+      const blend=(x,y)=>x+(y-x)*w
+      const hips=bones.hips,chest=bones.chest,head=bones.head
+      hips.position.y=.87-drop
+      hips.rotation.x*=1-w
+      chest.rotation.x=blend(chest.rotation.x,0)+bend
+      chest.rotation.y=blend(chest.rotation.y,.037*small+(knock?.1*(1-hit):0))
+      chest.rotation.z=blend(chest.rotation.z,sit?.13:lean?-.079:.03*small)
+      head.rotation.x=blend(head.rotation.x,(sit?.29:lean?.21:knock?-.14:-.27)+.09*small)
+      head.rotation.y=blend(head.rotation.y,.19*swing+(lean?.66:0))
+      for(const s of sides){
+        const thigh=bones['thigh'+s],calf=bones['calf'+s],foot=bones['foot'+s]
+        // Aus der Hüfthöhe den Unterschenkelwinkel ableiten. Beide Fersen
+        // bleiben beim Aufstehen auf der Bodenhöhe der Figur.
+        const reach=sit?(s>0?.43:.686)*w:0,down=hips.position.y-.121
+        const span=Math.min(.748,Math.hypot(down,reach))
+        const axis=-Math.atan2(reach,down)
+        const angle=axis-Math.acos(clamp((span*span+.385**2-.363**2)/(.77*span),-1,1))
+        const shin=axis+Math.acos(clamp((span*span+.363**2-.385**2)/(.726*span),-1,1))
+        thigh.rotation.set(angle,-s*.14*w,s*(.052+(sit?.14:.046)*w))
+        calf.rotation.set(shin-angle,0,0)
+        foot.rotation.set(-shin*(sit?.71:.92),-s*.11,0)
+        if(knock && s>0)target.set(.172,.55+.066*hit,.194+.158*hit)
+        else if(lean || knock)target.set(.235*s,s>0?.41:.275,.414-.345*bend)
+        else if(sit)target.set(.272*s,s>0?.18:-.021,s>0?.435:.187)
+        else target.set(.2*s,.124+.079*s*swing,.46+.061*s*small)
+        target.y=blend(-.094,target.y);target.z=blend(.138,target.z)
+        grasp(s,target)
+      }
+    }
     function commonMotion(a,time,ctx,wind,blade,climb,gait){
       const hip=bones.hips,chest=bones.chest,head=bones.head
       const alert=ctx?.alerts?.get(a.id)
@@ -14255,6 +15472,7 @@ L4.nav = function nav(map, state) {
         }
       }
       if(!hero)commonMotion(a,time,ctx,wind,blade,climb,gait)
+      if(!hero && a.habit && !a.dead)streetPose(a,time)
       if(hero){
         const cue=captive?'trapped':assisted?'aid':a.down?'down':event?.kind||'friend'
         ghost.visible=!!covered&&!a.dead
@@ -15568,13 +16786,13 @@ L4.nav = function nav(map, state) {
       function person(a) {
         if(a.id===localHeroIndex)return
         let q=actors.get(a.id)
-        if(q&&(q.kind!==a.kind||q.variant!==a.variant||q.gear!==a.gear)){
+        if(q&&(q.kind!==a.kind||q.variant!==a.variant||q.gear!==a.gear||q.occupation!==a.occupation)){
           q.dispose();actors.delete(a.id);q=null
         }
         const draw=inFrame(a,2.8,a.id<4?110:64)
         if(!q&&!draw)return
         if(!q){
-          q=actor(bank,a);q.kind=a.kind;q.variant=a.variant;q.gear=a.gear;actors.set(a.id,q);root.add(q.mesh)
+          q=actor(bank,a);q.kind=a.kind;q.variant=a.variant;q.gear=a.gear;q.occupation=a.occupation;actors.set(a.id,q);root.add(q.mesh)
         }
         q.frame=frame
         q.mesh.visible=draw
@@ -15666,6 +16884,10 @@ L4.nav = function nav(map, state) {
               lights.add(x-.73*f+.16*Math.cos(j+time*7),a.y+.85+f*(inferno?3.37:1.53),z,spark,spark*3.2,1,0xff9e3f,camera.quaternion,2.3)
             }else{
               const h=1.03*(1-f)*amp
+              if(j<12 && a.life>1.4){
+                const w=(1.93+.36*f)*clamp((a.life-1.4)*2)
+                smoke.add(a.x+.52*(x-a.x),a.y+.75+f*1.05,a.z+.52*(z-a.z),w,w,1,0xd8e8f4,camera.quaternion)
+              }
               lights.add(x,a.y+.227+f*.926,z,.61*h,h,1,0xced7de,camera.quaternion,.47)
             }
           }
@@ -16875,7 +18097,9 @@ L4.teamVoices=function teamVoices(ctx){
     function breathe(h,e,cue,delay=0,group=false){
       if(now<h.until||now-h.soundAt<.55)return;
       const ordinary=h.kind==='common';
-      if(tell(h,e,cue,group?1.65:ordinary?2.8:4,{tag:group?'group':cue,
+      // Der Spezialruf senkt Maschinen und Umgebungsgeräusche wie ein
+      // Angriffsansatz ab, die gewöhnliche Gruppenstimme bleibt darunter.
+      if(tell(h,e,cue,group?1.65:ordinary?2.8:cue==='breath'?4:6,{tag:group?'group':cue,
           level:group?.63:ordinary?.9:1,delay}))h.soundAt=now;
       h.next=now+(h.kind==='trauernde'?4.05-clamp(e.rage||0)*2.69:
         ordinary?3.38:3.9)+seedOf(h.id+11*h.seq[cue])*(h.kind==='trauernde'?.68:2.47);
@@ -16984,7 +18208,7 @@ L4.teamVoices=function teamVoices(ctx){
           changes.get(ev.who)[ev.kind]=ev;
           continue;
         }
-        if(!['warn','strike','grab','blood','burst','throw'].includes(ev.kind)||
+        if(!['warn','strike','grab','blood','burst','throw','habit'].includes(ev.kind)||
           ev.kind==='throw'&&ev.weapon!=='rock')continue;
         const id=ev.kind==='blood'?ev.target:ev.who;
         const e=byId.get(id);
@@ -17081,11 +18305,15 @@ L4.teamVoices=function teamVoices(ctx){
           tell(h,e,'hurt',3);h.hurtAt=now;
         }
         const quiet=!wound&&!leap&&!bound&&!rushing&&!(e.attack>0)&&e.action!=='stun';
-        if(solo&&quiet&&close){
+        const habit=c.habit&&!special&&quiet&&d<19&&!c.alert&&!c.call&&!c.blood&&
+          bus.habit?.(e,c.habit,now);
+        if(habit){
+          h.soundAt=now;h.next=Math.max(h.next,now+.84);
+        }else if(solo&&quiet&&close){
           if(c.alert||c.call)breathe(h,e,c.alert?'alert':'call');
-          else if(!moving&&now>=h.next&&(e.kind!=='trauernde'||e.rage<1))breathe(h,e,'call');
+          else if(!moving&&!e.habit&&now>=h.next&&(e.kind!=='trauernde'||e.rage<1))breathe(h,e,'call');
         }
-        if(moving&&d<23){
+        if(moving&&!habit&&d<23){
           const heavy=e.kind==='koloss',rammer=e.kind==='rammer';
           const length=heavy?2.29:rammer?(rushing?1.81:1.37):Math.min(1.45,.72+.097*e.speed);
           if(!h.stride)h.stride=(.09+seedOf(e.id))*length;
@@ -17120,6 +18348,346 @@ L4.teamVoices=function teamVoices(ctx){
 </script>
   <script>
 'use strict';
+// Ortsgeräusche aus kurzen, deterministischen Monoaufnahmen. Die einzelnen
+// Schläge und Reflexe teilen sich einen Kanal samt Entfernung und Wandfilter.
+// Derselbe Puffer kann bei einer Pause oder einem Kapitelwechsel weiterleben.
+((L)=>{
+  const rate=18000,cache=new Map();
+  function render(ctx,key){
+    if(cache.has(key))return cache.get(key);
+    const recipe=clips[key];
+    if(!recipe)return null;
+    const clip=ctx.createBuffer(1,Math.ceil(recipe[0]*rate),rate),wave=clip.getChannelData(0);
+    let seed=2811;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    // Ausschwingender Resonanzkörper oder anhaltender Motor mit Drehzahlwechsel.
+    function ring(at,len,hz,amp,to=hz,attack=.003,hold=0){
+      const first=Math.floor(at*rate),n=Math.ceil(len*rate),end=Math.min(n,wave.length-first);
+      let phase=0;
+      for(let i=0;i<end;i++){
+        const t=i/n,tail=Math.min(1,(1-t)/(1-hold));
+        phase+=2*Math.PI/rate*(hz+(to-hz)*t);
+        wave[first+i]+=amp*Math.sin(phase)*Math.min(1,i/(attack*rate))*tail*tail;
+      }
+    }
+    // Rauschen zwischen zwei Grenzfrequenzen, z.B. Reibung und Druckluft.
+    function hiss(at,len,low,high,amp,attack=.005,hold=0){
+      const first=Math.floor(at*rate),n=Math.ceil(len*rate),end=Math.min(n,wave.length-first);
+      const a=1-Math.exp(-2*Math.PI*high/rate),b=1-Math.exp(-2*Math.PI*low/rate);
+      let lo=0,hi=0;
+      for(let i=0;i<end;i++){
+        const v=random()*2-1;
+        hi+=a*(v-hi);lo+=b*(v-lo);
+        wave[first+i]+=amp*(hi-lo)*Math.min(1,i/(attack*rate),(1-i/n)/(1-hold));
+      }
+    }
+    function hit(at,hz,power,bright=false){
+      ring(at,bright?.32:.15,hz,power,hz*(bright?.997:.71));
+      ring(at+.005,bright?.44:.071,hz*(bright?2.63:1.8),power*.37);
+      hiss(at,.09,bright?1300:90,bright?6700:1150,power*1.86);
+    }
+    function roll(at,step,count,pitch,power){
+      for(let i=0;i<count;i++){
+        hit(at,pitch*(.94+random()*.12),power*(i%2?.72:1));
+        at+=step*(.95+random()*.12);step*=1.05;
+      }
+    }
+    function shear(at,count,pitch,power){
+      for(let i=0;i<count;i++){
+        const t=at+.064*i,base=pitch*(1+.28*random());
+        hit(t,base,power*(.65+.52*random()),true);
+        ring(t+.018,.097,base*.74,.11*power,base*1.27);
+      }
+    }
+    recipe[1]({ring,hiss,hit,roll,shear,random});
+    let peak=.001;
+    for(const v of wave)peak=Math.max(peak,Math.abs(v));
+    for(let i=0;i<wave.length;i++)wave[i]*=.89/peak*Math.min(1,(wave.length-1-i)/190);
+    cache.set(key,clip);
+    return clip;
+  }
+  const clips={
+    // Sonnenhof: Blinker, Spannungsrisse in der Verglasung, Bruch und
+    // klemmende Zweiklanghupe. Keine Sirene der Alarmanlage.
+    indicator:[1.78,({hit})=>{
+      for(const t of [0,.85]){hit(t,563,.62);hit(t+.41,818,.39);}
+    }],
+    'glass.warning':[1.84,({hit,hiss,shear})=>{
+      hit(0,192,.52);hit(.079,313,.33);hiss(.02,1.6,740,4100,.19,.23);
+      shear(.38,3,1720,.25);shear(1.04,4,2470,.32);
+    }],
+    'glass.active':[5,({hit,hiss,ring,random})=>{
+      hit(0,230,.9);hiss(.01,.84,750,7200,1.08);
+      for(let i=0;i<54;i++){
+        const pitch=1390+random()*3500,t=random()**2*.92;
+        ring(t,.04+random()*.27,pitch,.11+random()*.13);
+        hiss(t,.04,1400,7200,.33);
+      }
+      for(const f of [371,458])for(let n=1;n<=4;n++){
+        ring(.44,4.53,f*n,.125/n,(f-12)*n,.058,.81);
+      }
+    }],
+    // Atrium: Leerlauf des Kassenbands und danach die bremsende Lamellenrolle.
+    checkout:[2.57,({ring,hiss,roll})=>{
+      ring(0,2.54,117,.08,114,.31,.73);hiss(0,2.54,60,710,.19,.23,.7);
+      roll(.15,.36,6,288,.085);
+    }],
+    'grille.warning':[1.79,({shear,ring,hit})=>{
+      hit(0,235,1);shear(.13,5,452,.48);shear(.89,6,661,.5);
+      ring(.2,1.28,221,.16,305,.23,.63);
+    }],
+    'grille.active':[1.7,({ring,hiss,shear,hit})=>{
+      ring(.01,1.4,145,.26,93,.22,.73);hiss(0,1.44,170,2010,.49,.11,.71);
+      shear(0,20,367,.43);hit(1.37,115,1);hit(1.44,238,.43,true);
+    }],
+    // Sägewerk: Antriebsrollen, gespannte Glieder und mehrere getrennte
+    // Holzanschläge. Nur das kurze Kettenende klingt metallisch.
+    conveyor:[2.2,({ring,roll,hiss})=>{
+      ring(0,2.13,82,.09,87,.24,.68);hiss(.1,1.94,85,1100,.32,.22,.64);
+      roll(.15,.17,9,143,.21);
+    }],
+    'logs.warning':[2.11,({hit,shear,ring})=>{
+      shear(0,3,750,.46);ring(.12,1.08,310,.19,513,.24,.52);
+      hit(1.21,664,.98,true);shear(1.37,4,947,.3);
+    }],
+    'logs.active':[3.04,({shear,hiss,roll,hit,ring})=>{
+      shear(0,7,1020,.42);hiss(.1,2.09,32,460,.76,.27,.64);
+      roll(.1,.11,12,127,.28);
+      for(const [t,f] of [[.94,158],[1.65,131],[2.23,117],[2.56,144]]){
+        hit(t,f,.89);ring(t,.47,f*.62,.62,f*.41);
+      }
+    }],
+    // Altstadt. Ungleich lange Schläge mit inharmonischen Teiltönen,
+    // zwischen dem zweiten und dritten Schlag heben die Tauben ab.
+    'bell.warning':[1.91,({hit,ring,hiss})=>{
+      hit(.03,253,.52);ring(.18,1.6,213,.24,231,.35);
+      hiss(.08,1.51,185,978,.31,.32);hit(1.2,253,.63);
+    }],
+    'bell.active':[4.99,({hit,ring,hiss})=>{
+      for(const t of [0,1.24,2.87]){
+        hit(t,221,.45);
+        for(const [f,v] of [[127,.31],[254,.5],[298,.24],[381,.19],[516,.32],[684,.14],[858,.11]]){
+          ring(t,Math.min(4.99-t,2.97),f,v,f-.62,.014);
+        }
+      }
+      for(let i=0;i<8;i++)hiss(1.42+i*.121,.119,410,3400,.34,.031);
+    }],
+    // Gleis sieben und Rangierfeld. Zwei Achsen pro Drehgestell und ein
+    // auslaufendes Quietschen, einzelne Schläge beim Kuppeln.
+    'train.warning':[2.36,({hiss,ring,hit})=>{
+      hiss(0,2.28,39,577,.8,1.56,.79);ring(.1,2.15,77,.2,115,1.4,.8);
+      for(const t of [.61,.74,1.56,1.67])hit(t,239,.37);
+    }],
+    'train.active':[3.6,({hit,ring,hiss})=>{
+      hiss(0,3.52,113,1870,.74,.4,.58);ring(0,3.46,159,.27,84,.31,.58);
+      ring(.09,3.31,875,.077,620,.73,.48);
+      for(let i=0;i<6;i++){
+        hit(.068+i*.56,182-i*7,.59);hit(.157+i*.56,237-i*6,.44);
+      }
+    }],
+    'wagon.warning':[2.44,({hit,hiss,shear})=>{
+      hit(.03,84,.9);hit(.17,163,.67,true);shear(.28,4,468,.26);
+      hiss(.86,1.21,218,2320,.51,.13);hit(1.9,132,.78,true);
+    }],
+    'wagon.active':[2.8,({roll,hiss,ring,hit})=>{
+      roll(0,.16,11,143,.39);hiss(.054,2.25,70,1080,.53,.31,.6);
+      ring(.72,1.67,1031,.098,789,.23,.57);hit(2.31,76,.95);hit(2.44,218,.61,true);
+    }],
+    petrol:[1.89,({ring,hiss})=>{
+      for(const t of [.03,.61,1.3]){
+        ring(t,.066,441,.24,973);hiss(t,.161,501,4130,.23);
+      }
+    }],
+    'bus.warning':[2.49,({hit,hiss,ring})=>{
+      hit(0,363,.41);hiss(.044,1.43,475,5190,.84,.039,.19);
+      hiss(1.28,.96,308,4261,.55);ring(1.46,.78,137,.21,78);hit(2.03,119,.66);
+    }],
+    'bus.active':[3.2,({hiss,ring,roll,hit})=>{
+      hiss(0,2.96,61,614,.73,.51,.79);roll(.04,.12,15,97,.21);
+      ring(.1,2.72,97,.19,61,.26,.73);ring(1.86,.98,592,.09,764,.25);
+      hit(2.7,83,.79);hiss(2.79,.39,453,2190,.42);
+    }],
+    'bed.warning':[2.26,({hit,hiss,ring})=>{
+      hit(.025,684,.28,true);hiss(.09,1.92,1040,6840,.76,.11,.37);
+      ring(.24,1.74,1336,.061,704,.27,.3);hit(1.82,172,.43);
+    }],
+    'bed.active':[2.57,({roll,hit,ring,hiss})=>{
+      roll(0,.104,15,295,.41);hiss(0,2.15,217,1560,.32,.24,.67);
+      for(const t of [.17,.59,1.11,1.69])ring(t,.16,1661,.089,1282,.017);
+      hit(2.14,209,.69);hit(2.21,381,.52,true);
+    }],
+    'vent.warning':[2.36,({hiss,hit})=>{
+      hiss(0,2.28,67,648,.85,.78,.63);hiss(.51,1.29,933,2710,.45,.39);
+      hit(1.48,149,.48);hit(1.93,403,.44,true);
+    }],
+    'vent.active':[3.85,({hiss,hit,shear})=>{
+      hiss(.01,3.75,103,1430,.64,.47,.34);
+      for(const t of [.19,1.44,2.12]){hit(t,112,.92);shear(t+.06,3,550,.51);}
+    }],
+    'snow.warning':[2.36,({hit,hiss,ring})=>{
+      hiss(.02,2.29,640,5250,.39,.77,.59);
+      ring(0,1.73,198,.16,164,.32);
+      for(const t of [.12,.26,1.07,1.66])hit(t,156,.41);
+    }],
+    'snow.active':[3.38,({hiss,ring,hit})=>{
+      hiss(.01,2.22,148,4200,.7,.48,.46);
+      hiss(.51,1.78,38,406,1.1,.19);hit(.81,78,.39);
+      for(const t of [1.29,1.94,2.54,3.01])ring(t,.29,618,.065,595);
+    }],
+    'smoke.warning':[2.27,({hiss,hit,random})=>{
+      hiss(0,2.19,88,711,.74,.26,.43);
+      for(let i=0;i<15;i++)hit(random()*1.87,326+random()*616,.14+random()*.21);
+    }],
+    'smoke.active':[4.97,({hiss,ring,random})=>{
+      hiss(0,4.93,63,930,.83,.69,.51);ring(.073,4.71,68,.136,91,.86,.69);
+      for(let i=0;i<51;i++)hiss(random()*4.86,.063,901,5700,random()*.53);
+    }],
+    'cabin.warning':[2.41,({roll,hiss,ring})=>{
+      ring(0,2.32,85,.32,126,.62,.77);hiss(.1,2.23,193,936,.48,.55,.71);
+      roll(.31,.18,9,214,.47);
+    }],
+    'cabin.active':[3.97,({ring,roll,shear,hiss,hit})=>{
+      ring(0,2.73,179,.25,79,.28,.51);hiss(.027,2.69,120,1000,.39,.43,.66);
+      roll(.08,.16,11,212,.29);hit(2.36,96,.76);
+      shear(2.69,3,674,.34);hiss(2.95,.81,384,1830,.44);hit(3.63,368,.32);
+    }],
+    // Hintergrund aus sichtbaren oder entfernten Räumen, ohne Kampfruf.
+    radio:[1.75,({hiss,ring,hit})=>{
+      hit(0,603,.28);hiss(0,1.54,550,3260,.48,.018,.69);
+      for(const t of [.19,.37,.72,.95]){
+        ring(t,.14,841,.061,907,.022);hiss(t,.18,570,1350,.34,.018);
+      }
+      hit(1.47,470,.25);
+    }],
+    speaker:[2.22,({hiss,ring,hit})=>{
+      hit(0,506,.52);ring(.027,.67,633,.082);ring(.39,.65,503,.11);
+      for(const t of [.8,.97,1.28,1.52,1.69]){
+        hiss(t,.16,315,1680,.48,.021);ring(t,.15,518,.062,432,.061);
+      }
+      hiss(1.9,.32,520,3950,.39);
+    }],
+    trolley:[2.17,({roll,ring,hiss})=>{
+      roll(.053,.12,12,246,.35);ring(.23,.53,1900,.037,1470,.21);
+      hiss(0,2,160,1470,.21,.28,.67);
+    }],
+    timber:[2,({ring,hit,hiss})=>{
+      hit(0,177,.35);hiss(.21,1.6,90,1570,.2,.45);
+      for(const f of [143,345,487])ring(.13,.81,f,.117,f*.68,.16,.34);
+      hit(1.09,216,.49);hit(1.17,168,.26);
+    }],
+    cable:[2.34,({roll,ring,hiss})=>{
+      ring(.06,2.25,117,.098,151,.34,.61);hiss(.1,2,210,880,.29,.39,.75);
+      roll(.27,.23,7,254,.19);ring(1.16,.91,1247,.023,1200,.21);
+    }],
+    // Die Körpergeräusche laufen durch den Infizierten-Regler. Kein Leerlaufruf
+    // in derselben Bewegung, keine zweite Schrittuhr und keine neuen Spezialrufe.
+    knock:[.72,({hit,hiss})=>{
+      hit(0,117,.68);hit(.179,153,.58);hit(.46,136,.74);
+      hiss(.05,.48,75,412,.32);
+    }],
+    lean:[.58,({hiss,hit})=>{hit(0,127,.32);hiss(.04,.49,215,890,.58,.073);}],
+    sit:[.54,({hiss,hit})=>{hiss(0,.37,270,1340,.31,.07);hit(.24,106,.27);}],
+    search:[.71,({hiss,hit})=>{
+      hiss(0,.52,213,2490,.43,.11);hit(.12,277,.16);hit(.43,339,.24);
+    }],
+    rise:[.66,({hiss,ring})=>{
+      hiss(0,.55,260,1840,.38,.09);
+      for(const n of [1,2,4,5])ring(.08,.46,97*n,.12/n,159*n,.075,.28);
+    }],
+    vault:[.61,({hiss,hit})=>{
+      hit(.03,211,.58);hiss(.12,.39,415,2650,.48,.022);hit(.41,133,.35);
+    }],
+    crawl:[.68,({hiss,hit})=>{
+      for(const t of [0,.29]){hit(t,83,.16);hiss(t,.35,245,1690,.5,.045);}
+    }],
+    drop:[.56,({hiss,hit})=>{
+      hiss(.005,.42,91,1630,.38);hit(0,108,.56);hit(.09,121,.44);
+    }]
+  };
+  const signs={glass:'indicator',bus:'petrol',grille:'checkout',logs:'conveyor'};
+  const far=[['radio','radio'],['speaker','trolley'],['timber','cable']];
+  const habits={knock:.29,lean:.12,sit:.12,search:.16,rise:.17,vault:.22,crawl:.16,drop:.28};
+
+  L.sceneAudio=function sceneAudio(ctx,{playClip,slowDown,groups}){
+    let near,back,action,period=-1,nextHint=0,nextHabit=0;
+    const source={x:0,y:0,z:0,eye:1},edge={...source};
+    function play(key,pos,tag,priority,gain,offset=0,id=null,rate=1){
+      const clip=render(ctx,key);
+      if(!clip||offset>=clip.duration)return;
+      return playClip(pos,clip,{id,priority,tag,gain,offset,rate,portal:pos===source?edge:null});
+    }
+    function habit(e,event,time){
+      const gain=habits[event.cue];
+      if(!gain||time<nextHabit)return false;
+      const g=play(event.cue,e,'infected:habit',1.47,gain,
+        Math.max(0,time-event.time),e.id,.95+.022*(e.id%6));
+      if(!g)return false;
+      nextHabit=time+.32;
+      return true;
+    }
+    // Eine bewegte Deckung darf den eigenen Klang nicht wie eine Wand
+    // abdunkeln. Zur Sichtprüfung dient ihre zugewandte Aussenkante.
+    function move(s,p,map){
+      const a=s.scene,m=map.scene;
+      if(!a||!m)return;
+      const t=a.progress||0,k=t*t*(3-2*t);
+      const x=m.x+k*(a.kind==='logs'?-2.65:m.dx||0),z=m.z+k*(m.dz||0);
+      const u=p.x-x,v=p.z-z;
+      const f=m.w&&m.d?Math.min(1,(m.w*.5+.06)/Math.abs(u),(m.d*.5+.06)/Math.abs(v)):0;
+      source.x=x;source.z=z;
+      source.y=edge.y=m.y;
+      edge.x=x+u*f;edge.z=z+v*f;
+    }
+    function tick(s,p,map,events,volume,busy){
+      const a=s.scene,m=map.scene;
+      if(!a||!m||!volume||s.rescue?.phase==='depart'){
+        for(const g of [near,back,action])slowDown(g,.049);
+        near=back=action=null;
+        return;
+      }
+      const active=a.phase==='active'||a.phase==='warning';
+      const quiet=!active&&!s.alarm&&!s.defend&&!s.boss&&!s.warning&&
+        !(s.incident?.until>s.time)&&s.intensity<.3;
+      const d=Math.hypot(p.x-a.x,p.z-a.z);
+      if(action&&(!groups.has(action)||!active||action.phase!==a.phase)){
+        slowDown(action,.065);action=null;
+      }
+      if(near&&(!groups.has(near)||!quiet||a.phase!=='armed'||d>31)){
+        slowDown(near,.11);near=null;
+      }
+      if(back&&(!groups.has(back)||!quiet)){
+        slowDown(back,.17);back=null;
+      }
+      // Nur frische Serverereignisse starten Einzelgeräusche. Ein Snapshot
+      // verschiebt die Quelle, spielt aber keinen vergangenen Bruch nach.
+      if(active&&!action&&events.some(e=>e.kind==='scene'&&e.sceneKind===a.kind&&e.cue===a.phase)){
+        const key=a.kind+'.'+a.phase;
+        action=play(key,source,'scene:'+key,4.7,
+          a.phase==='warning'?.57:.76,Math.max(0,s.time-a.at));
+        if(action)action.phase=a.phase;
+      }
+      const sign=signs[a.kind];
+      if(sign&&quiet&&a.phase==='armed'&&d<28&&!near&&!busy&&s.time>=nextHint){
+        nextHint=s.time+4.8;
+        near=play(sign,source,'near:'+sign,1.1,.14);
+      }
+      // Eine verpasste Gelegenheit bleibt stumm. Die Uhr läuft auch während
+      // eines Gefechts weiter und holt beim Wiedereinstieg nichts nach.
+      const slot=Math.floor(s.time/14);
+      if(slot===period)return;
+      const previous=period;period=slot;
+      if(previous<0||s.time-slot*14>.45||!quiet||busy||near||back)return;
+      const side=(slot+s.level)%2?-1:1;
+      const key=far[s.level>>2]?.[slot%2];
+      if(key)back=play(key,{x:p.x+19*side,z:p.z-14,y:p.y+3},'far:'+key,.54,.17);
+    }
+    return {move,tick,habit};
+  };
+})(globalThis.L4=globalThis.L4||{});
+
+</script>
+  <script>
+'use strict';
 // Eigene Web-Audio-Effekte. Ein Spielereignis hat einen räumlichen Kanal,
 // auch wenn mehrere Klangschichten zu diesem Geräusch gehören.
 L4.sound=function sound(settings) {
@@ -17133,7 +18701,7 @@ L4.sound=function sound(settings) {
   const groups=new Set(), loading=new Map(), actors=new Map();
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   let ctx,noise,tail,master,lanes,music,wind,roof,listener,sight,space;
-  let machine=null,distant=null,nextSiren=0;
+  let machine=null,distant=null,nextSiren=0,scenery;
   let electric=null,advance=null;
   let nextBreath=0,signal=0,alarm=null,lastEvent=0,paused=false;
   let scoreMix,conduct,getVoice,line=null,waiting=null,motor=null;
@@ -17222,7 +18790,8 @@ L4.sound=function sound(settings) {
     music=gainTo(master,(settings.music??0)/100);
     scoreMix=gainTo(music);
     conduct=L4.score(ctx,channel,voice);
-    infected=L4.infected(ctx,{emit,fade,step});
+    scenery=L4.sceneAudio?.(ctx,{playClip,slowDown,groups});
+    infected=L4.infected(ctx,{emit,fade,step,habit:scenery?.habit});
     wind=weather('lowpass',280);roof=weather('bandpass',2050);
   }
   function init(){
@@ -17267,7 +18836,7 @@ L4.sound=function sound(settings) {
   }
   function reset(){
     for(const group of groups)drop(group);
-    infected?.clear();
+    infected?.clear();scenery=null;
     loading.clear();infected=null;actors.clear();repeated.clear();
     electric=advance=machine=distant=motor=line=waiting=conduct=scoreMix=null;
     space=null;nextSiren=0;
@@ -17399,10 +18968,13 @@ L4.sound=function sound(settings) {
     tile:[1460,121,.13],gravel:[3480,98,.22],asphalt:[1020,84,.16],pavers:[1630,105,.15],
     concrete:[765,88,.14]
   };
-  // Eine fertige Kehle mit Atem und Reibung belegt genau eine gezählte
-  // Quelle. Das nachgeführte Panorama und die Wandfilter bleiben live.
-  function emit(pos,clip,{id,priority,tag,gain,rate,delay,offset,portal}){
-    const g=channel(pos,priority,'infected:'+tag,id,false,portal);
+  // Auch mehrteilige Geräusche belegen eine Quelle. Das nachgeführte
+  // Panorama und die Wandfilter bleiben live.
+  function emit(pos,clip,options){
+    return !!playClip(pos,clip,{...options,tag:'infected:'+options.tag});
+  }
+  function playClip(pos,clip,{id,priority,tag,gain,rate=1,delay=0,offset=0,portal}){
+    const g=channel(pos,priority,tag,id,false,portal);
     if(!g)return false;
     if(count>=sourceLimit){drop(g);return false;}
     const node=ctx.createBufferSource(),start=now+delay;
@@ -17413,7 +18985,7 @@ L4.sound=function sound(settings) {
     node.start(start,offset);
     node.stop(g.end);
     g.parts.push(node);count++;
-    return true;
+    return g;
   }
   function fade(id,tags){
     for(const g of groups){
@@ -17987,6 +19559,7 @@ L4.sound=function sound(settings) {
   }
   function play(e,map,s){
     switch(e.kind){
+      case 'scene':case 'habit':return; // Erst nach den dringenden Warnungen mischen.
       case 'incident':circuitClick(e,s);return;
       case 'approach':approach(e,s);return;
       case 'task':case 'door':case 'relay':mechanism(e,map,s);return;
@@ -18083,6 +19656,7 @@ L4.sound=function sound(settings) {
       space=env.space;
     }
     actors.clear();
+    scenery?.move(s,p,map);
     for(const a of s.heroes||[])actors.set(a.id,a);
     for(const a of s.enemies||[])actors.set(a.id,a);
     for(const g of groups){
@@ -18113,6 +19687,7 @@ L4.sound=function sound(settings) {
     circuitSound(s,map);
     machinery(s,map);
     street(s,p,env.kind,env.inside);
+    scenery?.tick(s,p,map,accepted,level('effects'),now<duckUntil||!!distant||!!machine||!!line);
     vehicle(s,map);
     ambience(s,p,map,env);
   }
@@ -18427,32 +20002,52 @@ L4.fieldGuide=function fieldGuide(root,options,sound){
  const sceneHint=$('siteEvent'),attackSide=$('attackSide');
  const [arrow,eventName,direction,timer]=sceneHint.children;
  const bearings=['vorne','vorne rechts','rechts','hinten rechts','hinten','hinten links','links','vorne links'];
+ const locations={
+   glass:['Scheibe reisst','Hupe klemmt'],bell:['Glockenturm','Glockenschlag'],
+   train:['Zug naht','Zug fährt vorbei'],wagon:['Kupplung','Wagen rollt'],
+   bus:['Bus löst Bremse','Bus rollt'],grille:['Gitter rattert','Gitter senkt sich'],
+   bed:['Quarantänetür','Bett rollt'],vent:['Windböe','Gitter schlägt auf'],
+   snow:['Schnee am Dach','Schnee rutscht'],logs:['Kette spannt sich','Stämme rollen'],
+   smoke:['Fahrzeugbrand','Rauch im Tunnel'],cabin:['Betriebsgondel','Nebenbahnsteig']
+ };
+ const flanks={wagon:'Flanke am Gleis',vent:'Flanke am Gitter'};
  // Die Meldung zum Raum hat eine eigene Zeile. Ein laufender Hilferuf oder
  // der Fortschrittsbalken am Schalter dürfen die Frist nie verdrängen.
  function encounter(s,p,view){
    const incident=s.incident,warning=s.warning;
    const local=incident&&['warning','active'].includes(incident.phase)&&s.time<incident.until;
-   const source=local?incident:warning&&s.time<warning.until?warning:null;
+   const a=s.scene,eye=view?.viewer||p;
+   // Eine optionale Bedienung weist auf den Schalter. Für die laufende
+   // Rettung, Spieler in Not und die echte Flanke bleibt das Feld frei.
+   const site=a&&locations[a.kind]&&(a.phase==='warning'||a.phase==='active')&&a.until>s.time&&
+     (!s.rescue||s.rescue.phase==='idle'||s.rescue.phase==='defend')&&!p.dead&&!p.down&&p.pinned==null&&!p.marked&&!p.progress&&
+     !s.heroes.some(q=>!q.dead&&(q.down||q.pinned!=null))&&Math.hypot(a.x-eye.x,a.z-eye.z)<32;
+   const source=local?incident:warning&&s.time<warning.until?warning:site?a:null;
    visible(attackSide,!!view?.danger);
    if(view?.danger)setText(attackSide,view.danger.text);
    visible(sceneHint,!!source);
    if(!source)return;
-   const eye=view?.viewer||p,dx=source.x-eye.x,dz=source.z-eye.z;
+   const control=source===a&&view?.scene?.control;
+   const target=control||source;
+   const dx=target.x-eye.x,dz=target.z-eye.z;
    const angle=Math.atan2(dx,-dz)-(view?.yaw??eye.yaw);
    const sector=(Math.round(angle*4/Math.PI)%8+8)%8;
    const close=Math.hypot(dx,dz)<.52;
    const active=source.phase==='active';
    const sensor=p.prompt?.includes('Alarm abschalten')?'Sensor aktiv':'Alarm abschalten';
-   const label=source.kind==='blackout'?active?'Notlicht':'Stromausfall':
+   const offer=control&&!p.prompt?.includes(control.label);
+   const label=source===a?(offer?control.label:a.side&&flanks[a.kind]||locations[a.kind][active?1:0]):
+     source.kind==='blackout'?active?'Notlicht':'Stromausfall':
      source.kind==='alarm'?active?'Sirene':sensor:source.kind==='flank'?'Zweite Gruppe':'Hinterhalt';
    const phase=source.kind+(active?'-active':'');
    if(sceneHint.dataset.phase!==phase)sceneHint.dataset.phase=phase;
+   sceneHint.classList.toggle('optional',!!control);
    const remaining=Math.max(.1,Math.ceil((source.until-s.time)*10-1e-7)/10);
    const action=source.kind==='blackout'&&active&&!eye.light;
    setText(eventName,label);
    setText(direction,action?'Lampe an':close?'hier':bearings[sector]);
    setText(timer,remaining.toFixed(1)+' s');
-   arrow.style.transform='rotate('+angle+'rad)';
+   arrow.style.transform='rotate('+(view?.motion===false?sector*Math.PI/4:angle)+'rad)';
    arrow.classList.toggle('at',close);
    const duration=Math.max(.1,source.until-(source.at??(source.until-(source.kind==='flank'?1.2:1.5))));
    sceneHint.style.setProperty('--left',pct((source.until-s.time)/duration));
@@ -18811,7 +20406,7 @@ L4.input=function input(pause,options) {
      dispose();map=levelMap;
      scene=new T.Scene();scene.add(light,light.target,flash);
      world=L.world(scene,map,options);
-     doorState={stage:s.stage,open:s.open};geometry=L.nav(map,doorState);
+     doorState={stage:s.stage,open:s.open,scene:s.scene};geometry=L.nav(map,doorState);
      models=L.models(scene,camera,geometry.sight,{floor:map.floor,free:geometry.free,zoneAt:map.zoneAt,ray:geometry.ray});
      lastEvent=walk=hit=tilt=shotLight=sayUntil=record=0;
      count=windowTime=0;adapt=mobile?.86:1;speech=null;resize();
@@ -18918,7 +20513,8 @@ L4.input=function input(pause,options) {
          if(e.kind==='hit')tilt=.05;
        }
      }
-     doorState.open=s.open;doorState.stage=s.stage;
+     doorState.open=s.open;doorState.stage=s.stage;doorState.scene=s.scene;
+     geometry.syncScene?.();
      // Der Strahl beginnt auf Augenhöhe, auch beim Laufen. Nur die Rollachse
      // ist kosmetisch. Versatz und mechanische Anschläge gehören zu aimAngles.
      const aim=L.aimAngles(p,look&&!follow&&p.mounted==null?look:p);
@@ -18954,7 +20550,7 @@ L4.input=function input(pause,options) {
          if(!call||(priority[call.reason]||1)<2)call=danger;
        }
        L.hud(s,hero,follow?'Du beobachtest '+follow.name:L.caption(call,s.level),hit,call,
-         {viewer:p,yaw:aim.yaw,danger:danger&&call!==danger?danger:null});
+         {viewer:p,yaw:aim.yaw,motion,scene:map.scene,danger:danger&&call!==danger?danger:null});
        record=s.time+1/45;
      }
      shotLight=Math.max(0,shotLight-dt);tilt*=Math.exp(-13*dt);hit=Math.max(0,hit-dt);

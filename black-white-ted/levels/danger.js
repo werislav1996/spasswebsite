@@ -77,6 +77,7 @@ export function danger(g,boss,dt){
   if(boss.fieldPhase!==boss.phase){
     boss.fieldPhase=boss.phase;boss.fieldDelay=.45;boss.fieldCount=0;boss.hazard=null;
   }
+  if(boss.variant)return;
   const a=boss.hazard;
   if(!a){
     boss.fieldDelay-=dt;

@@ -313,6 +313,7 @@
       items.push(t);
     }
     // Smaller objects have independent hit volumes, resting on their parent.
+    const loose = [];
     for (const p of blocks.slice()) {
       const shelves = {
         table: 'bottle',
@@ -338,6 +339,7 @@
             p.y + p.h,
           );
         small.parent = p.id;
+        loose.push(small);
       }
     }
     const enemies = [first, last].flatMap((group, zone) => parse(group).map((o) => ({ ...o, zone })));
@@ -598,7 +600,8 @@
       zone('Gastraum', -8.8, 8.88, 12.21, 21.88, 'check');
       zone('Büro', -8.85, -2.03, 22.7, 26.89, 'wood');
       zone('Kühlraum', 4.66, 8.94, 19.42, 25.62, 'frost');
-      along(-3.84, 8.1, 12);
+      // Reinforced glass in the service hatch keeps this one solid wall for shots and navigation.
+      along(-3.84, 8.1, 12).serviceHatch = true;
       across(-9, -5.8, -22.66);
       along(-2.1, 24.83, 26.24);
       across(4.55, 5.23, -19.26);
@@ -956,7 +959,14 @@
       bottle.parent = tableFour.id;
       mark('4', tableFour.x, tableFour.z, tableFour);
     }
+    // MP_SURFACES. The platform bench, room 307 cabinet and club booth
+    // moved after their loose contents were created. Resolve their final pose.
     for (const b of blocks) if (b.kind === 'table') b.restZ = b.z;
+    for (const b of loose) {
+      const host = blocks[b.parent];
+      if (b.x === host.x + 0.32 && b.z === host.z && b.y === host.y + host.h) continue;
+      Object.assign(b, { x: host.x + 0.32, y: host.y + host.h, z: host.z, reattached: true });
+    }
     // Select where a facade can actually face the street. Service buildings
     // have concrete, porcelain tile or ventilation panels in these bays.
     const apertures = [

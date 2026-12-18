@@ -23,7 +23,8 @@ export function hud(view, options, control) {
         $('direction').style.transform =
           'rotate(' + (Math.atan2(e.target.x - p.x, p.z - e.target.z) + p.yaw) + 'rad)';
       } else if (e.target === p) {
-        hit = 0.16;
+        hit = e.broken ? 0.29 : e.melee ? 0.19 : 0.16;
+        $('cross').dataset.surface = e.broken ? 'broken' : e.material || '';
         if (options.damage) marks.push({ ...e, life: 0.61 });
       }
     }
@@ -44,6 +45,9 @@ export function hud(view, options, control) {
     if (hint < 0) $('hint').textContent = '';
     $('damageFlash').style.opacity = damage;
     $('direction').style.opacity = damage * 2;
+    const reticle = view.reticle;
+    $('cross').style.left = reticle.x + '%';
+    $('cross').style.top = reticle.y + '%';
     $('cross').classList.toggle('hit', !!hit);
     $('cross').style.setProperty('--gap', (p.aim ? 12 : 21) + p.fire * 16 + Math.min(6, p.speed) + 'px');
     html('health', String(Math.ceil(p.hp)));
@@ -138,7 +142,7 @@ export function hud(view, options, control) {
         text +
         '</span>';
     }
-    if (options.markers)
+    if (options.markers && !p.aim)
       for (const item of m.loot.items) {
         const dist = Math.hypot(item.x - p.x, item.z - p.z);
         if (dist > 2.45 && dist < (item.where ? 22 : 10))

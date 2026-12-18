@@ -12,7 +12,7 @@ L4.sound=function sound(settings) {
   const groups=new Set(), loading=new Map(), actors=new Map();
   const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
   let ctx,noise,tail,master,lanes,music,wind,roof,listener,sight,space;
-  let machine=null,distant=null,nextSiren=0;
+  let machine=null,distant=null,nextSiren=0,scenery;
   let electric=null,advance=null;
   let nextBreath=0,signal=0,alarm=null,lastEvent=0,paused=false;
   let scoreMix,conduct,getVoice,line=null,waiting=null,motor=null;
@@ -101,7 +101,8 @@ L4.sound=function sound(settings) {
     music=gainTo(master,(settings.music??0)/100);
     scoreMix=gainTo(music);
     conduct=L4.score(ctx,channel,voice);
-    infected=L4.infected(ctx,{emit,fade,step});
+    scenery=L4.sceneAudio?.(ctx,{playClip,slowDown,groups});
+    infected=L4.infected(ctx,{emit,fade,step,habit:scenery?.habit});
     wind=weather('lowpass',280);roof=weather('bandpass',2050);
   }
   function init(){
@@ -146,7 +147,7 @@ L4.sound=function sound(settings) {
   }
   function reset(){
     for(const group of groups)drop(group);
-    infected?.clear();
+    infected?.clear();scenery=null;
     loading.clear();infected=null;actors.clear();repeated.clear();
     electric=advance=machine=distant=motor=line=waiting=conduct=scoreMix=null;
     space=null;nextSiren=0;
@@ -278,10 +279,13 @@ L4.sound=function sound(settings) {
     tile:[1460,121,.13],gravel:[3480,98,.22],asphalt:[1020,84,.16],pavers:[1630,105,.15],
     concrete:[765,88,.14]
   };
-  // Eine fertige Kehle mit Atem und Reibung belegt genau eine gezählte
-  // Quelle. Das nachgeführte Panorama und die Wandfilter bleiben live.
-  function emit(pos,clip,{id,priority,tag,gain,rate,delay,offset,portal}){
-    const g=channel(pos,priority,'infected:'+tag,id,false,portal);
+  // Auch mehrteilige Geräusche belegen eine Quelle. Das nachgeführte
+  // Panorama und die Wandfilter bleiben live.
+  function emit(pos,clip,options){
+    return !!playClip(pos,clip,{...options,tag:'infected:'+options.tag});
+  }
+  function playClip(pos,clip,{id,priority,tag,gain,rate=1,delay=0,offset=0,portal}){
+    const g=channel(pos,priority,tag,id,false,portal);
     if(!g)return false;
     if(count>=sourceLimit){drop(g);return false;}
     const node=ctx.createBufferSource(),start=now+delay;
@@ -292,7 +296,7 @@ L4.sound=function sound(settings) {
     node.start(start,offset);
     node.stop(g.end);
     g.parts.push(node);count++;
-    return true;
+    return g;
   }
   function fade(id,tags){
     for(const g of groups){
@@ -866,6 +870,7 @@ L4.sound=function sound(settings) {
   }
   function play(e,map,s){
     switch(e.kind){
+      case 'scene':case 'habit':return; // Erst nach den dringenden Warnungen mischen.
       case 'incident':circuitClick(e,s);return;
       case 'approach':approach(e,s);return;
       case 'task':case 'door':case 'relay':mechanism(e,map,s);return;
@@ -962,6 +967,7 @@ L4.sound=function sound(settings) {
       space=env.space;
     }
     actors.clear();
+    scenery?.move(s,p,map);
     for(const a of s.heroes||[])actors.set(a.id,a);
     for(const a of s.enemies||[])actors.set(a.id,a);
     for(const g of groups){
@@ -992,6 +998,7 @@ L4.sound=function sound(settings) {
     circuitSound(s,map);
     machinery(s,map);
     street(s,p,env.kind,env.inside);
+    scenery?.tick(s,p,map,accepted,level('effects'),now<duckUntil||!!distant||!!machine||!!line);
     vehicle(s,map);
     ambience(s,p,map,env);
   }

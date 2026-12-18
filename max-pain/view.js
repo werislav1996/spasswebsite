@@ -38,14 +38,61 @@
   function colour(n) {
     return '#' + n.toString(16).padStart(6, '0');
   }
+  // MP_NOIR. Grade lit surfaces in linear space. Lettering, HUD and emissive
+  // sights remain on their original materials. No colour pass or depth copy.
+  function noirMaterial(material, exposure, actors = false) {
+    material.customProgramCacheKey = () => (actors ? 'pain-figures' : 'pain-room');
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.painTime = exposure;
+      if (actors) {
+        shader.vertexShader =
+          'attribute float painRole; varying float vRole;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvRole = painRole;',
+          );
+        shader.fragmentShader = 'varying float vRole;\n' + shader.fragmentShader;
+      }
+      // A cool key from camera right catches leather folds and the edges of
+      // a raised gun. The other shoulder picks up warm light from the street.
+      const edge = actors
+        ? `
+        if (vRole > 0.0) {
+          float edge = 1.0 - abs(dot(normal, normalize(vViewPosition)));
+          float side = smoothstep(-0.54, 0.58, normal.x);
+          vec3 rim = mix(vec3(1.0, 0.43, 0.16), vec3(0.32, 0.78, 1.0), side);
+          float lift = smoothstep(-0.64, 0.18, normal.y);
+          outgoingLight += rim * (0.105 + 0.12 * painTime) * edge * edge * lift * vRole;
+          outgoingLight += diffuseColor.rgb * (0.14 + 0.1 * painTime);
+        }`
+        : '';
+      shader.fragmentShader =
+        'uniform float painTime;\n' +
+        shader.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `
+          float paper = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
+          float ink = 1.0 - smoothstep(0.022, 0.22, paper);
+          vec3 shade = mix(vec3(1.12, 1.025, 0.96), vec3(0.76, 0.89, 1.09), ink);
+          vec3 focusShade = mix(vec3(1.27, 1.14, 0.91), vec3(0.41, 0.75, 1.07), ink);
+          outgoingLight *= mix(shade, focusShade, painTime);
+          outgoingLight += vec3(0.001, 0.002, 0.004) * ink;
+          ${edge}
+          #include <opaque_fragment>
+        `,
+        );
+    };
+    return material;
+  }
   // One instanced draw per material / primitive, including articulated actors.
   function kitFor(scene) {
     const geo = {},
       batches = new Map(),
       tex = new Map(),
       loader = new T.TextureLoader();
+    const exposure = { value: 0 };
     const flat = new T.MeshBasicMaterial(),
-      lit = new T.MeshLambertMaterial();
+      lit = noirMaterial(new T.MeshLambertMaterial(), exposure, true);
     const root = new T.Group();
     scene.add(root);
     function group(parent = root) {
@@ -166,26 +213,37 @@
       for (const b of batches.values()) {
         if (!b.mesh) {
           b.mesh = new T.InstancedMesh(b.shape, b.mat, b.parts.length + (b.dynamic ? 128 : 0));
+          if (b.mat === lit) {
+            b.roles = new T.InstancedBufferAttribute(new Float32Array(b.mesh.count), 1);
+            b.shape.setAttribute('painRole', b.roles);
+          }
           b.mesh.frustumCulled = false;
           scene.add(b.mesh);
         }
         let n = 0;
         outer: for (const o of b.parts) {
-          for (let u = o; u; u = u.parent) if (!u.visible) continue outer;
+          let role = 0;
+          for (let u = o; u; u = u.parent) {
+            if (!u.visible) continue outer;
+            if (u.actorRole) role = u.actorRole === 'martin' ? 1 : 0.84;
+          }
+          if (b.roles) b.roles.setX(n, role);
           b.mesh.setMatrixAt(n, o.matrixWorld);
           b.mesh.setColorAt(n++, o.tint);
         }
         if (b.dynamic)
           for (const o of b.dynamic) {
+            if (b.roles) b.roles.setX(n, 0);
             b.mesh.setMatrixAt(n, o.matrixWorld);
             b.mesh.setColorAt(n++, o.tint);
           }
+        if (b.roles) b.roles.needsUpdate = true;
         b.mesh.count = n;
         b.mesh.instanceMatrix.needsUpdate = true;
         if (n) b.mesh.instanceColor.needsUpdate = true;
       }
     }
-    return { effectPool, root, group, box, bar, oval, plane, face, label, flush };
+    return { exposure, swingLeaves: [], effectPool, root, group, box, bar, oval, plane, face, label, flush };
   }
   // MP_PASSAGES. The structural frame stays in place while individual leaves
   // pivot, slide into a pocket or wind into a roller housing.
@@ -305,6 +363,7 @@
         leaf = group(pivot);
       pivot.position.set((side * w) / 2, 0, reveal ? 0.112 : 0);
       leaf.position.x = (-side * width) / 2;
+      if (style === 'swing') k.swingLeaves.push({ pivot, door: b, side });
       const size = width - 0.028;
       if (style === 'glass') {
         const sheet = new T.Mesh(
@@ -779,6 +838,49 @@
             }
           }
       }
+      // MP_SPILL. Bake broken ribbons of light into the floor, clipped to
+      // the real rooms. The stripe pattern never changes with the camera.
+      function spill(x, z, width, length, rgb, strength) {
+        g.save();
+        g.translate((m.w + x) * density, (m.l + z) * density);
+        g.scale(width * density, length * density);
+        g.globalCompositeOperation = 'screen';
+        const pool = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+        pool.addColorStop(0, rgb);
+        pool.addColorStop(1, '#00000000');
+        g.globalAlpha = strength;
+        g.fillStyle = pool;
+        g.fillRect(-1, -1, 2, 2);
+        g.fillStyle = rgb;
+        for (let j = 0; j < 58; j++) {
+          const y = j / 58;
+          const stripe = 0.085 + 0.21 * Math.sin(j * 17.8) ** 2;
+          g.globalAlpha = strength * (1 - y) * (j % 5 ? 0.41 : 0.82);
+          g.fillRect(0.079 * Math.sin(j * 2.71) - stripe / 2, y, stripe, 0.009);
+        }
+        g.restore();
+      }
+      if (m.theme === 'diner') {
+        Pain.kitchenFloor(g, m, density);
+        spill(-2.85, -6.55, 2.9, 4.1, '#ff973b', 0.7);
+        spill(-6, -4.2, 2.35, 3.6, '#78dae4', 0.5);
+        spill(3.3, -11.9, 2.05, 3.3, '#c65132', 0.25);
+        spill(-6.9, -16.5, 2, 4.3, '#dc3726', 0.44);
+        spill(-1.9, -18.7, 3.3, 5.8, '#ff8033', 0.51);
+        spill(6.6, -21.36, 2.9, 5.2, '#66d9ff', 0.68);
+        spill(0.6, -25.2, 2.4, 4.4, '#ec3347', 0.42);
+        spill(m.items[4].x, m.items[4].z, 2.8, 5.7, '#ff8833', 0.52);
+      } else if (m.theme === 'hq') {
+        spill(4.9, -31.3, 2.55, 4.2, '#6ddfff', 0.49);
+        spill(-2.65, -40.4, 2.92, 5, '#ff8230', 0.62);
+      } else if (m.traffic || m.theme === 'depot') {
+        for (let z = 2.09; z < m.l; z += 6.45) {
+          spill(-m.w * 0.59, -z, 3.45, 5.2, '#ffa050', 0.31);
+          spill(m.w * 0.59, -z, 3.45, 5.2, '#9be5ff', 0.37);
+        }
+      } else if (m.theme === 'roof') {
+        for (const x of [-2.08, 2.08]) spill(x, -39.44, 1.6, 4.3, '#ff5128', 0.51);
+      }
       // Pools of light, streaked wet reflections and blinds.
       for (const bay of m.apertures) {
         const y = (m.l - bay) * density;
@@ -846,6 +948,7 @@
         shininess: m.traffic ? 48 : 26,
       }),
     );
+    noirMaterial(floor.material, k.exposure);
     floor.position.z = 1 - m.l / 2;
     scene.add(floor);
     const ceiling = m.outside || m.rise ? m.b : m.l;
@@ -1005,6 +1108,7 @@
       map: diff,
       color: m.index === 3 || m.index === 2 ? 0xb5c3d4 : 0xdddde6,
     });
+    noirMaterial(wallMat, k.exposure);
     // Building-specific fittings share the instanced kit and stay flush with the walls.
     if (m.theme === 'home') {
       // A framed city print, blinds, the lamp over the dining table and the remains of breakfast.
@@ -1130,19 +1234,39 @@
       }
     }
     if (m.theme === 'diner') {
-      const grill = m.items[4];
-      box(root, grill.x, 2.88, grill.z, 3.25, 0.3, 1.36, steel);
-      box(root, grill.x, 2.69, grill.z, 2.92, 0.081, 0.88, 0xffb056, true);
-      box(root, 6.6, 2.96, -21.36, 3.5, 0.104, 0.32, 0xa8eeff, true);
-      label(root, '01   /   HAUSBURGER     14.50', -5.6, 2.18, -11.72, 4.24, 0.69, ivory, ink);
-      label(root, '02   /   KAFFEE      4.80', -5.6, 2.92, -11.72, 4.24, 0.69, ivory, ink);
-      const trays = group(),
-        counter = m.blocks.find((o) => o.kind === 'counter');
-      animated.push(() => (trays.visible = !counter.gone));
-      for (const x of [-4.2, -3.7, -3.2]) {
-        bar(trays, x, 1.26, -7, 0.32, 0.15, 0.32, ivory);
-        bar(trays, x, 1.55, -7, 0.086, 0.43, 0.086, x === -4.2 ? amber : red);
+      // Cut-brass pendants and a bent neon tube above the booths. A hot
+      // reflection anchors the warm side opposite the cooler's blue strip.
+      for (const x of [-6.9, -1.9]) {
+        bar(root, x, 4.22, -18.7, 0.036, 1.56, 0.036, ink);
+        bar(root, x, 3.34, -18.7, 0.99, 0.36, 0.99, 0x822c21, 0.28);
+        bar(root, x, 3.145, -18.7, 1.02, 0.064, 1.02, gold);
+        oval(root, x, 3.125, -18.7, 0.92, 0.104, 0.92, 0xffdf97, true);
       }
+      const tube = canvasMap(448, 320, (c) => {
+        c.lineCap = c.lineJoin = 'round';
+        for (const [path, colour] of [
+          ['M112 139 C119 30 329 30 336 139 Z M115 222 Q122 258 157 258 H291 Q326 258 333 222 Z', '#ffaf51'],
+          ['M100 198 H345 M105 174 L152 158 L195 184 L266 160 L324 177', '#ff3c39'],
+          ['M173 105 l6 -4 M218 87 l7 -1 M277 108 l5 4', '#ffe3a0'],
+        ]) {
+          const tube = new Path2D(path);
+          c.shadowColor = colour;
+          for (const blur of [34, 14, 4]) {
+            c.shadowBlur = blur;
+            c.lineWidth = blur > 5 ? 9 : 4;
+            c.strokeStyle = blur > 5 ? colour : '#ffe2b8';
+            c.stroke(tube);
+          }
+        }
+      });
+      plane(root, tube, 0.6, 3.05, -25.59, 3.62, 2.56);
+      const bounce = plane(root, rad, 0.6, 2.92, -25.58, 6, 4, 0, 0.64);
+      bounce.material.color.setHex(0xff3224);
+      bounce.material.blending = T.AdditiveBlending;
+      for (const y of [0.99, 1.19, 1.32]) {
+        box(root, 0.66, y, -25.59, 5.22, y === 1.19 ? 0.16 : 0.056, 0.074, y === 1.19 ? 0xaa3124 : ivory);
+      }
+      box(root, 6.6, 2.96, -21.36, 3.5, 0.104, 0.32, 0xa8eeff, true);
     }
     if (m.theme === 'depot') {
       for (const x of [-9, 0, 9]) {
@@ -1194,7 +1318,17 @@
       box(coach, 0, 0.01, -22.25, 5.35, 0.025, 22.6, 0x38404a);
       for (const x of [-1.46, 1.46]) {
         box(coach, x, 2.97, -22.25, 0.26, 0.06, 22.4, 0xfef5c5, true);
-        for (const z of [-12, -16, -23, -26, -31]) bar(coach, x, 1.52, z, 0.061, 3, 0.061, amber);
+        box(coach, x, 2.74, -22.25, 0.049, 0.049, 22.4, 0xc38b4d);
+        box(coach, x * 0.73, 0.03, -22.25, 0.064, 0.016, 22.3, 0x839db0);
+        for (const z of [-12, -16, -23, -26, -31]) {
+          bar(coach, x, 1.52, z, 0.061, 3, 0.061, amber);
+          for (const y of [0.096, 2.73]) bar(coach, x, y, z, 0.138, 0.13, 0.138, steel);
+          for (const side of [-1, 1]) {
+            const strap = z + side * 0.69;
+            box(coach, x, 2.61, strap, 0.057, 0.24, 0.055, 0x342528);
+            box(coach, x, 2.46, strap, 0.21, 0.046, 0.051, 0xf0ce93);
+          }
+        }
       }
       label(coach, '04   HAUPTBAHNHOF', 0, 2.64, -10.8, 3.36, 0.55, amber);
       const express = label(coach, 'EXPRESS   →', 0.8, 2.5, -15.02, 2.34, 0.39, ivory, 0x156b55);
@@ -1259,8 +1393,17 @@
           oval(tail, -i * 0.086, 0.02 * i, Math.sin(i * 0.58) * 0.12, 0.18, 0.145, 0.155, 0x696c78);
         animated.push((s, g) => {
           tail.rotation.y = Math.sin(s * 2) * 0.45;
-          p.rotation.y = Math.atan2(g.p.x - b.x, g.p.z - b.z);
-          head.position.set(0, (g.has(4) ? 0.59 : 0.49) + 0.019 * Math.sin(2 * s), 0.395);
+          const eye = Math.atan2(g.p.x - b.x, g.p.z - b.z);
+          const wax = m.items[5];
+          const angle = Math.atan2(wax.x - b.x, wax.z - b.z) - eye;
+          const t = s - (g.progress.examinedAt ?? -5);
+          const look = !g.has(5) && t < 2.8 ? (g.reduce ? 1 : Math.sin((pi * t) / 2.8)) : 0;
+          p.rotation.y = eye + Math.atan2(Math.sin(angle), Math.cos(angle)) * look;
+          head.position.set(
+            0,
+            (g.has(4) ? 0.59 : 0.49 + look * 0.085) + (g.reduce ? 0 : 0.019 * Math.sin(2 * s)),
+            0.395,
+          );
           head.rotation.z = 0.085 * Math.sin(1.8 * s);
           head.rotation.y = pi + 0.08 * Math.sin(s * 0.92);
         });
@@ -1278,7 +1421,7 @@
         cube(steel);
         for (let x = -1.18; x < 1.26; x += 0.16) box(p, x, h, 0, 0.074, 0.055, d, ink);
         for (const x of [-0.91, -0.3, 0.3, 0.91]) oval(p, x, h - 0.18, d * 0.5, 0.16, 0.16, 0.16, red);
-        box(p, 0.5, h + 0.04, 0, 0.38, 0.035, 0.73, ivory).rotation.y = 0.25;
+        if (m.theme !== 'diner') box(p, 0.5, h + 0.04, 0, 0.38, 0.035, 0.73, ivory).rotation.y = 0.25;
         box(p, 0, 2.73, 0, w, 0.31, d, steel);
         box(p, 0, 3.92, 0, w * 0.65, 2.1, d * 0.76, ink);
       } else if (t === 'phone') {
@@ -1344,6 +1487,8 @@
         const dial = box(p, 0, 1.07, d * 0.51, w * 0.7, 0.055, 0.03, red, true);
         for (const x of [-0.36, 0.36]) oval(p, x, 0.926, d * 0.5, 0.14, 0.14, 0.06, steel);
         animated.push((s) => dial.tint.setHex(b.on && Math.cos(6 * s) > -0.3 ? 0x78ee9a : red));
+      } else if (b.serviceHatch) {
+        Pain.serviceHatch(k, p, b, canvasMap);
       } else if (t === 'wall') {
         const shape = new T.BoxGeometry(w, h, d),
           uv = shape.attributes.uv;
@@ -1366,12 +1511,18 @@
           for (let j = 0; j < 4; j++)
             box(empty, 0, 0.189 + j * 0.359, 0.026, 1.087, 0.032, 0.148, blue, true);
           box(empty, 0, 1.429, 0.02, 0.782, 0.055, 0.05, 0xcceeff, true);
+          const pool = plane(empty, rad, 0, 0.023, 0.89, 2.68, 2.57, 0, 0.43);
+          pool.rotation.x = -pi / 2;
+          pool.material.color.setHex(0x71cfff);
+          pool.material.blending = T.AdditiveBlending;
           const leaf = group(empty);
           leaf.position.set(-0.59, 0, 0);
           box(leaf, 0.58, 0.803, 0, 1.171, 1.41, 0.082, 0xb1bfc9);
           animated.push((s, g) => {
             empty.visible = g.phase > 0;
-            leaf.rotation.y = -1.93;
+            const amount = g.reduce ? 1 : Pain.ease(clamp((s - (g.progress.examinedAt ?? -1)) / 0.51, 0, 1));
+            leaf.rotation.y = -1.93 * amount;
+            pool.material.opacity = 0.43 * amount;
           });
           oval(p, -0.5, 0.075, 0.88, 0.187, 0.138, 0.42, 0x59732d).rotation.y = 0.64;
           box(p, 0.3, 1.05, 0.498, 0.016, 0.207, 0.013, 0x454344).rotation.z = 0.6;
@@ -1384,6 +1535,7 @@
           for (const x of [-1.37, 1.37]) bar(p, x, 0.38, side, 0.79, 0.22, 0.79, ink).rotation.x = pi / 2;
           const beam = plane(p, rad, w / 2 + 2.75, 0.033, side * 0.65, 8.2, 1.76, 0, 0.55);
           beam.material.color.setHex(0xffd995);
+          beam.material.blending = T.AdditiveBlending;
           beam.rotation.x = -pi / 2;
           beam.rotation.z = side * 0.099;
           box(p, w * 0.5, 0.83, side * 0.67, 0.1, 0.22, 0.49, amber, true);
@@ -1431,12 +1583,23 @@
       } else if (t === 'glass') {
         const mesh = new T.Mesh(
           new T.BoxGeometry(w, h, d),
-          new T.MeshPhongMaterial({ color: blue, transparent: true, opacity: 0.26, depthWrite: false }),
+          new T.MeshPhongMaterial({
+            color: blue,
+            transparent: true,
+            opacity: 0.24,
+            depthWrite: false,
+            specular: 0xc3eafa,
+            shininess: 46,
+          }),
         );
         mesh.position.y = h / 2;
         p.add(mesh);
         for (let s of [-1, 1]) box(p, s * w * 0.49, h / 2, 0, 0.06, h, 0.075, steel);
         box(p, 0, 1, 0, w, 0.054, 0.1, 0xc3e6e7);
+        for (const s of [-1, 1]) {
+          box(p, w * 0.33 + s * 0.05, h * 0.76, d * 0.51, 0.023, h * 0.23, 0.012, 0x99cede, true).rotation.z =
+            -0.45;
+        }
       } else if (t === 'paper' && !b.glove) {
         box(p, 0, h / 2, 0, w, h, d, ivory);
         if (h < 0.1) {
@@ -1478,22 +1641,31 @@
           box(p, 0, h - 0.03, d / 2, w, 0.05, 0.024, 0xdba878);
           for (const s of [-1, 1]) box(p, 0.76 * s, h - 0.16, 0, 0.09, 0.06, d * 0.97, steel);
         }
-        if (t === 'counter') box(p, 0, h * 0.45, 0, w * 0.92, h * 0.87, d * 0.9, 0x724232);
+        if (t === 'counter' && m.theme !== 'diner' && m.theme !== 'hq')
+          box(p, 0, h * 0.45, 0, w * 0.92, h * 0.87, d * 0.9, 0x724232);
       } else if (['diana', 'lara', 'cook'].includes(t)) {
         const rig = actor(k, t);
         p.add(rig.root);
-        animated.push((s, g) =>
+        animated.push((s, g) => {
+          const conversation = t === 'cook' && !g.has(4) ? g.progress.cookAt : undefined;
+          const escape = t === 'diana' && g.progress.escape > 0;
+          const time = escape ? 12 - g.progress.escape : s - (conversation ?? -5);
+          const point = time < 0 || time > 2 ? 0 : g.reduce ? 1 : Math.sin((pi * time) / 2);
+          const towardPlayer = pi - Math.atan2(g.p.x - b.x, g.p.z - b.z);
+          const direction = escape ? Math.atan2(-11.3 - b.x, b.z + 49) : Math.atan2(-6, 3);
+          const turn = direction - towardPlayer;
           rig.pose({
             x: 0,
             y: 0,
             z: 0,
             gun: 0,
-            yaw: pi - Math.atan2(g.p.x - b.x, g.p.z - b.z),
-            pitch: 0.04 * Math.sin(s * 2) + (g.has(b.clue) ? 0.12 : 0),
-            stride: s,
-            moving: 0.035,
-          }),
-        );
+            point,
+            yaw: towardPlayer + point * Math.atan2(Math.sin(turn), Math.cos(turn)),
+            pitch: g.reduce ? 0 : 0.04 * Math.sin(s * 2) + (g.has(b.clue) ? 0.12 : 0),
+            stride: g.reduce ? 0 : s,
+            moving: g.reduce ? 0 : 0.035,
+          });
+        });
       } else if (t === 'burger') {
         for (const [y, c] of [
           [0.28, 0xd58732],
@@ -1503,6 +1675,14 @@
           [1.26, 0xd48a36],
         ])
           oval(p, 0, y, 0, w, y === 1.26 ? 0.86 : 0.46, d, c);
+      } else if (m.theme === 'diner' && t === 'lamp') {
+        // A freestanding work light by the sink, on the original footprint.
+        bar(p, 0, 0.055, 0, w, 0.11, w, ink);
+        bar(p, 0, 0.848, 0, 0.075, 1.63, 0.075, steel);
+        bar(p, 0, 1.69, -0.112, 0.051, 0.31, 0.051, steel).rotation.x = -0.84;
+        bar(p, 0, 1.715, -0.239, w, 0.245, w, 0x326867, 0.58);
+        bar(p, 0, 1.591, -0.239, 0.466, 0.023, 0.466, ivory);
+        oval(p, 0, 1.584, -0.239, 0.284, 0.103, 0.284, 0xfff0b3, true);
       } else if (t === 'lamp' || t === 'bottle' || t === 'ext') {
         bar(
           p,
@@ -1558,6 +1738,7 @@
           box(p, 0, ((i + 0.53) * h) / 4, d / 2 + 0.04, 0.32, 0.045, 0.04, ivory);
         }
       } else if (t === 'box' || t === 'wrap' || t === 'papers') {
+        if (m.theme === 'diner' && t === 'wrap') continue; // The fourth bag is its visible model.
         cube(t === 'box' ? 0xa47748 : ivory);
         box(p, 0, h / 2, 0, w * 0.21, h + 0.02, d + 0.02, t === 'box' ? 0xc7ab7c : red);
       } else if (t === 'belt') {
@@ -1812,7 +1993,7 @@
         animated.push((s, g) => {
           glowing.visible = !g.has(b.clue) && (b.clue >= 3 || b.clue === g.phase);
           glowing.tint.setHex(b.clue === 3 ? gold : b.clue >= 4 && g.required !== b.clue ? blue : ivory);
-          glowing.scale.setScalar(0.079 + 0.041 * Math.sin(s * 4));
+          glowing.scale.setScalar(g.reduce ? 0.094 : 0.079 + 0.041 * Math.sin(s * 4));
         });
         if (
           b.clue !== 3 &&
@@ -1839,6 +2020,11 @@
           );
       }
     }
+
+    // MP_ROOMS. Attach fittings to the same parents as the simulation objects.
+    Pain.interiors(k, m, animated, canvasMap, props);
+    Pain.locations(k, m, animated, canvasMap, props);
+    Pain.kitchens(k, m, animated, canvasMap, props, rad);
 
     if (m.event === 'dream') {
       const giant = group();
@@ -1914,6 +2100,36 @@
     // Limit the boom along the ray. Clamping just Y after a collision test
     // could put the eye back inside a carriage wall or a seat at steep pitch.
     let t = Math.max(0, trace(g.map.blocks, a, d, 0.169).t - 0.012);
+    // MP_SWING_CAMERA. An unlocked doorway is traversable, but the rotated
+    // leaves can still sit between the landing spot and the camera. Inverse
+    // rotate the boom around each hinge, matching passage() exactly.
+    for (const door of g.map.doors) {
+      if (door.style !== 'swing' || !door.gone || Math.abs(a.z - door.z) > distance + door.w / 2 + 1)
+        continue;
+      for (const side of [-1, 1]) {
+        const yaw = -1.56 * side * Pain.ease(door.aperture),
+          c = Math.cos(yaw),
+          s = Math.sin(yaw),
+          dx = a.x - door.x - (side * door.w) / 2,
+          dz = a.z - door.z,
+          near = Pain.segment(
+            { x: c * dx - s * dz, y: a.y, z: s * dx + c * dz },
+            { x: c * d.x - s * d.z, y: d.y, z: s * d.x + c * d.z },
+            { x: (-side * door.w) / 4, y: door.y, z: 0, w: door.w / 2, h: door.h, d: 0.14 },
+            0.2,
+          );
+        t = Math.min(t, Math.max(0, near - 0.025));
+      }
+    }
+    // A guard running between the shoulder and lens can otherwise cover
+    // the reticle for the full length of the coach. Use the same shortened
+    // boom for the aim ray, and ease back out after the guard passes.
+    for (const e of g.enemies || []) {
+      if (e.hp <= 0 || (e.ambush && !e.hot)) continue;
+      if ((e.x - p.x) * v.x + (e.z - p.z) * v.z >= -0.15) continue;
+      const near = Pain.segment(a, d, Pain.hitbox(e), 0.24);
+      t = Math.min(t, Math.max(0, near - 0.04));
+    }
     function withinHeight(u) {
       const x = a.x + d.x * u,
         z = a.z + d.z * u,
@@ -1979,6 +2195,7 @@
       scene.add(
         (this.rim = new T.PointLight(0x91cdff, 21, 9)),
         (this.neon = new T.PointLight(palette[m.index][2], 58, 14)),
+        (this.flash = new T.PointLight(0xffb464, 0, 4.8)),
       );
       this.world = buildWorld(scene, k, m);
       const shadow = canvasMap(64, 64, (c) => {
@@ -1989,13 +2206,7 @@
         c.fillRect(0, 0, 64, 64);
       });
       this.rigs = [g.p, ...g.enemies].map((o) => {
-        const rig = actor(k, o.kind);
-        if (o.name || o.courier) {
-          const color = o.courier ? gold : red;
-          box(rig.root, 0, 1.87, 0, 0.39, 0.064, 0.42, color);
-          box(rig.root, 0, 1.88, -0.21, 0.42, 0.027, 0.22, color);
-          box(rig.root, 0.307, 1.34, 0, 0.13, 0.21, 0.188, color);
-        }
+        const rig = actor(k, o.kind, o);
         rig.shadow = plane(root, shadow, 0, 0, 0, 1.63, 1.28);
         rig.shadow.rotation.x = -pi / 2;
         return rig;
@@ -2022,7 +2233,15 @@
         }
         return tin;
       });
-      this.shots = Array.from({ length: 80 }, () => box(root, 0, 0, 0, 0.03, 0.03, 0.51, amber, true));
+      // Three sections fit entirely between the last swept position and the
+      // projectile. All three reuse the emissive box batch, even at full load.
+      this.shots = Array.from({ length: 80 }, () => {
+        const bolt = k.group();
+        bolt.tail = box(bolt, 0, 0, -0.33, 0.41, 0.41, 0.34, gold, true);
+        bolt.core = box(bolt, 0, 0, 0.075, 0.7, 0.7, 0.47, amber, true);
+        bolt.tip = box(bolt, 0, 0, 0.405, 1, 1, 0.19, ivory, true);
+        return bolt;
+      });
       this.marks = Array.from({ length: 48 }, () => oval(root, 0, 0, 0, 0.083, 0.083, 0.083, ink));
       this.drops = Array.from({ length: m.outside || m.event === 'dream' ? 420 : 0 }, () =>
         box(root, 0, 0, 0, 0.015, m.index >= 7 ? 0.032 : 0.28, 0.015, 0x97b0c0, true),
@@ -2032,6 +2251,8 @@
       this.offset = 0.71;
       this.follow = 1.79;
       this.orbit = 0;
+      this.bank = 0;
+      this.haze = new T.Color(m.theme === 'dream' ? 0x402d49 : 0x1a3b52);
       g.aimEye = () => this.eyeFor(g, g.p.yaw, g.p.pitch);
       g.muzzle = (side) => {
         const rig = this.rigs[0];
@@ -2064,8 +2285,15 @@
         fly = p.pose === 'fly',
         smooth = 1 - Math.exp(-dt * 10);
       this.world(g);
+      // MP_SHUTTER. Ease the look, never the world clock, steering or aim.
+      const exposure = this.kit.exposure;
+      const target = g.clock === 'normal' ? 0 : g.clock === 'manual' ? 0.78 : 1;
+      exposure.value += (target - exposure.value) * (1 - Math.exp(-dt * (target ? 19 : 12)));
+      const focus = exposure.value;
+      this.scene.fog.color.copy(this.scene.background).lerp(this.haze, focus);
+      this.scene.fog.density = 0.029 + focus * 0.006;
       const event = g.trigger >= 0 && s - g.trigger < 5;
-      this.ambient.intensity = event && ['blackout', 'power'].includes(m.event) ? 0.48 : 1.02;
+      this.ambient.intensity = event && ['blackout', 'power'].includes(m.event) ? 0.48 : 0.94 - 0.12 * focus;
       if (m.theme === 'club' && !g.reduce) this.neon.color.setHSL((0.91 + s * 0.17) % 1, 0.86, 0.58);
       if (m.theme === 'garage' && !g.reduce)
         this.ambient.intensity *= Math.sin(s * 14) + Math.cos(s * 31) > 1.57 ? 0.38 : 1;
@@ -2089,15 +2317,28 @@
         light.position.y -= 0.19;
         light.intensity = best > 10 ? 0 : 44;
       }
-      if (m.theme !== 'club') this.neon.color.setHex(0xffcf96);
-      this.rim.color.setHex(0x96cfff);
+      if (m.theme !== 'club') this.neon.color.setHex(0xffbc75);
+      this.rim.color.setHex(0x75caff);
       if (m.theme === 'diner') {
-        this.neon.position.set(m.items[4].x, 2.55, m.items[4].z);
-        this.neon.color.setHex(0xff8837);
-        this.neon.intensity = 62;
-        this.rim.position.set(6.6, 2.76, -21.36);
-        this.rim.color.setHex(0x69cfff);
-        this.rim.intensity = 59;
+        const counter = p.z < -12;
+        const grill = p.x < -4 && p.z < -6.8;
+        this.neon.position.set(
+          counter ? -1.9 : grill ? -6 : -2.85,
+          counter ? 2.92 : 2.34,
+          counter ? -18.7 : grill ? -9.68 : -6.26,
+        );
+        this.neon.color.setHex(counter ? 0xff9b52 : 0xff8837);
+        this.neon.intensity = (counter ? 46 : 49) * (0.22 + 0.78 * Pain.ease(Math.abs(p.z + 12) / 2));
+        if (counter) this.rim.position.set(6.6, 2.76, -21.36);
+        else this.rim.position.set(-5.89, 2.91, -3.12);
+        this.rim.color.setHex(counter ? 0x69cfff : 0x89ceff);
+        this.rim.intensity = counter ? 76 : 26;
+        if (event) this.neon.intensity *= 0.16;
+      } else if (m.theme === 'hq' && p.z < -22) {
+        this.neon.position.set(-2.73, 2.6, -40.14);
+        this.neon.intensity = 52;
+        this.rim.position.set(3.78, 2.98, -29.6);
+        this.rim.intensity = g.linked ? 16 : 32;
       }
       if (m.carriage && g.phase && !g.arriving && Math.abs(p.x) < 3 && p.z < -10 && p.z > -34) {
         for (const [light, side] of [
@@ -2122,18 +2363,24 @@
         }
       }
       if (m.event === 'beat' && !g.reduce) this.neon.intensity = 55 + 22 * Math.sin(s * 8);
+      this.neon.intensity *= 1 + focus * 0.24;
+      this.rim.intensity *= 1 + focus * 0.34;
       const zoom = p.focus && !g.inspect ? Pain.guns[p.gun].scope : 0;
+      const landing = g.reduce ? 0 : clamp((p.land || 0) / 0.18, 0, 1) * (p.landImpact ?? 0.6);
       this.distance +=
         ((zoom ? 1.76 : g.reduce ? 3.57 : fly ? 4.46 : g.scale < 1 ? 3.18 : 3.57) +
           (g.reduce ? 0 : p.sprint * 0.39) -
           this.distance) *
         smooth;
       this.offset += ((innerWidth < innerHeight ? 0.39 : 0.73) - this.offset) * smooth;
+      // Give the leading shoulder room beneath the reticle while extending.
+      // Keep the horizontal boom steady as the player turns past cover.
+      const clearance = fly && !g.reduce ? 0.32 * Pain.diveBlend(p) : 0;
       this.follow +=
         ((p.pose === 'roll'
           ? 1.79 - 0.6 * Pain.rollBlend(p)
-          : 1.79 - 0.88 * Pain.diveBlend(p) + (fly ? 0.24 : 0) - (p.duck ? 0.43 : 0)) -
-          (g.reduce ? 0 : p.land * 0.84) -
+          : 1.79 - 0.88 * Pain.diveBlend(p) + (fly ? 0.24 : 0) + clearance - (p.duck ? 0.43 : 0)) -
+          landing * 0.245 -
           this.follow) *
         smooth;
       this.orbit += ((g.inspect ? pi : 0) - this.orbit) * smooth;
@@ -2146,12 +2393,15 @@
       g.eye = eye;
       cam.position.set(eye.x, eye.y, eye.z);
       const tilt = m.event === 'dream' && !g.reduce ? Math.sin(s) * 0.084 : 0;
+      // A change of gaze cannot change the direction of the horizon bank.
+      const bank = fly
+        ? Math.sign(p.landing === 2 ? 0 : p.landing || 0) * 0.035 + (p.steerAngle || 0) * 0.05
+        : 0;
+      this.bank += (clamp(bank, -0.05, 0.05) - this.bank) * smooth;
       cam.rotation.set(
         pitch,
         -yaw,
-        g.reduce || p.pose === 'roll'
-          ? 0
-          : tilt + g.gait.roll + (fly ? 0.052 * Math.sin(p.diveYaw - p.yaw) : 0),
+        g.reduce || p.pose === 'roll' ? 0 : tilt + g.gait.roll + this.bank,
         'YXZ',
       );
       cam.fov +=
@@ -2179,10 +2429,28 @@
         g.orbiting = true;
       }
       cam.updateProjectionMatrix();
+      // A wide shoulder view can still catch the near edge of a leaf to
+      // either side of the boom. Cut away only that foreground leaf once
+      // Martin has fully passed it. Neither its frame nor cover is hidden.
+      for (const { pivot, door, side } of this.kit.swingLeaves) {
+        const half = door.w / 2;
+        pivot.visible = !(
+          door.gone &&
+          p.z < door.z - half - 0.2 &&
+          cam.position.z > p.z &&
+          cam.position.z > door.z - half - 0.7 &&
+          Math.abs(cam.position.x - door.x - side * half) < 1.75
+        );
+      }
+      this.flash.intensity = 0;
       [p, ...g.enemies].forEach((o, i) => {
         const rig = this.rigs[i];
         rig.root.visible = i ? o.dead < 3.5 && !(o.ambush && !o.hot) : eye.t > 0.27 && !zoom && !g.footage;
         rig.pose(!i && g.orbiting ? { ...o, pitch } : o);
+        if (o.courier && o.hp > 0 && g.linked && !g.arriving && !g.progress.chased && g.phase === 1) {
+          const look = Math.atan2(2.65 - o.x, o.z + 16) - o.yaw;
+          rig.head.rotation.y -= clamp(Math.atan2(Math.sin(look), Math.cos(look)), -0.63, 0.63);
+        }
         rig.shadow.visible = rig.root.visible;
         const floor = i ? m.height(o.z) : Pain.support(m, o);
         rig.shadow.position.set(o.x, floor + 0.028, o.z);
@@ -2190,10 +2458,11 @@
         if (!i) rig.shadow.scale.set(1 + Pain.diveBlend(o) * 0.4, 1 + Pain.diveBlend(o) * 0.55, 1);
         for (const arm of rig.arms) {
           if (g.reduce) arm.flash.visible = false;
-          if (arm.flash.visible && arm.weapon.visible && !g.reduce) {
-            arm.flash.getWorldPosition(this.rim.position);
-            this.rim.color.setHex(0xffb663);
-            this.rim.intensity = i ? 4.5 : 7;
+          if (arm.flash.visible && arm.weapon.visible && !g.reduce && !this.flash.intensity) {
+            // Keep the refrigerator, carriage and street fixtures anchored.
+            // One short local pulse, with priority to Martin's firing hand.
+            arm.flash.getWorldPosition(this.flash.position);
+            this.flash.intensity = i ? 5.5 : 8.5;
           }
         }
       });
@@ -2218,15 +2487,20 @@
         const o = this.fx.get(shape, i),
           life = f.life / f.max;
         o.position.set(f.x, f.y, f.z);
-        o.rotation.set(f.life * 11, i * 1.37 + f.life * 4, i + f.life * 7);
-        if (f.kind === 'glass') o.scale.set(0.095, 0.14, 0.013);
-        else if (f.kind === 'shell') o.scale.set(0.037, 0.096, 0.037);
+        const angle = (f.angle || 0) + (f.max - f.life) * (f.spin ?? 9);
+        o.rotation.set(angle, angle * 0.51, angle * 0.83);
+        if (f.kind === 'glass') o.scale.set(0.122, 0.206, 0.012);
+        else if (f.kind === 'shell') o.scale.set(0.046, 0.112, 0.046);
         else if (shape === 'puff') o.scale.setScalar((f.kind === 'smoke' ? 0.49 : 0.16) * Math.sqrt(life));
         else if (f.kind === 'spark') o.scale.set(0.014, 0.21 * life, 0.014);
         else if (f.kind === 'flame') o.scale.set(0.11, 0.39 * life, 0.12);
         else if (f.kind === 'can') o.scale.set(0.11, 0.18, 0.11);
         else o.scale.setScalar(f.kind === 'debris' ? 0.12 : f.kind === 'flash' ? 0.16 : 0.043);
         o.tint.setHex(colors[f.kind]);
+        if (f.kind === 'glass' || f.kind === 'shell') {
+          const shine = g.reduce ? 0.74 : 0.6 + 0.65 * Math.abs(Math.sin(angle));
+          o.tint.multiplyScalar(shine * Math.min(1, life * 6));
+        }
       });
       this.marks.forEach((o, i) => {
         const f = g.marks[i];
@@ -2256,11 +2530,13 @@
         o.position.set(q.x, q.y, q.z);
         o.lookAt(q.x + q.vx, q.y + q.vy, q.z + q.vz);
         const big = Pain.guns[q.gun].arc;
-        const r = big ? 0.19 : g.scale < 1 ? 0.034 : 0.021;
-        const len = big ? 0.22 : Math.min(q.trail || 0.01, g.scale < 1 ? 1.53 : 0.57);
+        const r = big ? 0.19 : 0.033 + focus * 0.044;
+        const len = big ? 0.22 : Math.min(q.trail || 0.01, 0.62 + focus * 1.34);
         o.scale.set(r, r, len);
         o.translateZ(-len * 0.5);
-        o.tint.setHex(q.enemy ? 0xff6141 : q.gun === 22 ? 0xff731e : q.gun === 21 ? blue : 0xffe7a0);
+        o.tail.tint.setHex(q.enemy ? 0xb62426 : 0xc37732);
+        o.core.tint.setHex(q.enemy ? 0xff6139 : q.gun === 22 ? 0xff731e : q.gun === 21 ? blue : 0xffc04d);
+        o.tip.tint.setHex(q.enemy ? 0xffdb99 : 0xfff7d9);
       });
       for (; can < this.cans.length; can++) this.cans[can].visible = false;
       for (; burger < this.burgers.length; burger++) this.burgers[burger].visible = false;

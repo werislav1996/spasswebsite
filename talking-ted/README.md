@@ -11,7 +11,7 @@ Tippe auf das Telefon. Warte, bis Ted den Hörer ans Ohr nimmt. Du kannst ihn je
 | Geste | Was Ted macht |
 | --- | --- |
 | Sprechblase mit gekreuzten Pfeilen | Ted sagt sofort einen zufälligen Spruch aus der Sammlung von 250 Aufnahmen, auch während eines Anrufs. Eine laufende Sprachausgabe wird ersetzt. |
-| Mikrofon im Sessel | Hört dir nach Freigabe zu und spielt deinen Satz einmal lokal in deiner Stimme ab. |
+| Mikrofon im Sessel | Tippe zum Start auf das Mikrofon. Sobald Ted dich hört, zeigt die Taste ein Dreieck. Tippe darauf, um deinen Satz sofort abzuspielen, oder warte auf die automatische Wiedergabe nach einer kurzen Sprechpause. Mit dem Quadrat stoppst du die Wiedergabe. |
 | Mikrofon beim Telefonieren | Reagiert auf Gesprächspausen mit einer vorproduzierten Antwort. Er versteht den Wortlaut der Frage nicht. |
 | Kopf, Ohren, Nase, Wange, Kinn, Bauch, Pfoten und Schwanz berühren | Ted verfolgt die Hand, schnuppert, blinzelt oder weicht aus. Tippen, Halten, Streichen und Kraulen lösen unterschiedliche Reaktionen aus. Wenn es reicht, legt er sich ausser Reichweite. |
 | Näpfe, Fischpackung und Karotte | Tippe direkt auf das Trockenfutter links, die orange Packung oder den leeren Napf für Nassfutter, das Wasser oder die Karotte. Ted entscheidet selbst, was er davon hält. |

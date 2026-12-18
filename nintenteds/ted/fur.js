@@ -42,10 +42,11 @@ export function createFur(face=false) {
   // Short guard hairs, brushed outwards over the cheekbone and back from the shoulder.
   for(let i=0;i<120000;i++){
     const x=r()*w,y=r()*h,dx=(x-w/2)/125,dy=(y-273)/116;
-    const a=(face?Math.atan2(dy,dx*1.6):1.47+.29*sin(x*.012)+.14*sin(y*.054)) + (r()-.5)*.68;
-    const l=(face?3:5)+r()*6;
+    const flow=Math.atan2(dy-.32,dx*(dy<0?.84:1.61))+.14*sin(x*.067+.016*y);
+    const a=(face?flow:1.47+.29*sin(x*.012)+.14*sin(y*.054)) + (r()-.5)*(face?.49:.68);
+    const l=(face?2.25:5)+r()*(face?5:6);
     ctx.strokeStyle=r()<.53?'rgba(227,226,220,.24)':'rgba(26,27,38,.26)';
-    ctx.lineWidth=.4+r()*.78;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.lineWidth=face?.33+r()*.66:.4+r()*.78;ctx.beginPath();ctx.moveTo(x,y);
     ctx.lineTo(x+l*cos(a),y+l*sin(a));ctx.stroke();
   }
   const tex=new T.CanvasTexture(canvas);
@@ -65,6 +66,8 @@ export function createFur(face=false) {
 export function hairs(parent,source,count,len,seed){
   const g=source.geometry,p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;
   const r=rng(seed),vert=[],color=[],indices=[],weights=[];
+  const target=g.morphAttributes.position?.[0],posed=[];
+  const shift=V(),delta=V();
   for(let k=0;k<count;k++){
     const j=3*Math.floor(r()*g.index.count/3),ids=[0,1,2].map(o=>g.index.getX(j+o));
     const a=r(),b=(1-a)*r(),w=[a,b,1-a-b],v=V(),normal=V(),col=V();
@@ -78,6 +81,14 @@ export function hairs(parent,source,count,len,seed){
     if(source.isSkinnedMesh)end.z-=d*.92;
     else{end.x+=v.x*d*3;end.y+=v.y*d*2.2;}
     vert.push(...v.clone().sub(side).toArray(),...v.add(side).toArray(),...end.toArray());
+    // Keep the hair roots on the chin while the jaws open. All three
+    // vertices follow the same barycentric displacement as their follicle.
+    if(target){
+      shift.set(0,0,0);
+      ids.forEach((id,i)=>shift.addScaledVector(delta.set(target.getX(id)-p.getX(id),
+        target.getY(id)-p.getY(id),target.getZ(id)-p.getZ(id)),w[i]));
+      for(let j=vert.length-9;j<vert.length;j+=3)posed.push(vert[j]+shift.x,vert[j+1]+shift.y,vert[j+2]+shift.z);
+    }
     const brightness=(.084+r()*.12);
     for(let m=0;m<3;m++){
       const l=brightness*(m===2?1.32:1);
@@ -103,6 +114,7 @@ export function hairs(parent,source,count,len,seed){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(vert,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(color,3));
+  if(target)geo.morphAttributes.position=[new T.Float32BufferAttribute(posed,3)];
   geo.computeVertexNormals();
   const mat=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true});
   if(!source.isSkinnedMesh) return mesh(parent,geo,mat);

@@ -51,11 +51,11 @@ window.Pain = {};
       'Der letzte Imbiss war seit sechs Uhr geschlossen. Hinter den Jalousien schwitzte einer für zwei.',
       'Koch|Die nehmen die Nachtlieferung mit der Bahn. Hier. Die Rückfahrt brauch ich nicht mehr.',
       'In der Faust des Kuriers blitzte Gold auf. Der Mann rannte, als würde er nach Gewicht bezahlt.',
-      'Koch|Sie füttern die Stadt mit Kopien. Das Original kommt nach ganz oben. Frag den Mann auf Gleis vier.',
-      'Die Kasse spuckte eine Quittung ohne Preis aus. Die Rechnung würde später kommen.',
+      'Koch|Das sind Kopien. Der Bon hängt am Grill. Das Original geht über Gleis vier.',
+      'Die Kasse druckte die 441. Dieselbe Nummer wie am Grill.',
       'Der Hinterhof hatte einen eigenen Eingang zur Unterwelt. Die U-Bahn verlangte einen Zuschlag.',
       'Unter «Haussauce» stand eine Telefonnummer. Es war die meiner Krankenkasse.',
-      'Zwischen den Tischen gab es keinen Service mehr. Ich übernahm.',
+      'Kellner|Wer deckt Tisch vier?',
       'Die Fritteuse verstummte. Aus dem Hof kam das Klicken eines Magazins.',
     ],
     [
@@ -262,8 +262,6 @@ window.Pain = {};
       'Am Grill hing Bon 441. Vier Burger, einmal ohne Gurke. Abholung am Gleis vier.',
       1,
       'Bon 441 wurde zweimal gedruckt. Der Koch lässt mich durch den Hof verschwinden.',
-      'Kellner|Tisch vier hat reklamiert.',
-      'Kurier|Dann leg ihn um. Den Tisch.',
     ],
     [
       'clock',
@@ -373,6 +371,13 @@ window.Pain = {};
   }
   chapters[0].cards.push('Wachsspur sichern');
   chapters[0].notes.push('Vier blaue Pfotenabdrücke führten vom Fenster weg. Keiner zum Kühlschrank.');
+  // These lines are tied to physical events. They are not case cards.
+  chapters[2].diner = {
+    table: 'Martin|Tisch vier deckte jetzt mich.',
+    yard: 'Koch|Durch den Hof, Martin. Die Hintertür ist offen.',
+    ordered: 'Koch|Die 441 hast du ja schon. Frag den Mann auf Gleis vier nach dem Original.',
+    single: 'Die Kasse spuckte Bon 441 aus. Kein Preis, nur eine Gleisnummer.',
+  };
   // Recorded messages use the original subtitles verbatim.
   const recordings = { 0: 1, 5: 1, 7: 1, 10: 0, 11: 0 };
   const interludes = {

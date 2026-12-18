@@ -4,6 +4,8 @@
 
 Die lokale Fassung lässt sich vom Anflug bis zur Aktivierung der Orbitalgeschütze durchspielen. Die vollständige Kampagne wurde mit automatisierter Steuerung durchlaufen. Ausstehend sind die Bewertung durch echte Erstspieler, die Geräteprüfung auf Mobiltelefonen und die künstlerische Endabnahme.
 
+[Waffen und Gegner · Vergleich, technische Änderungen und Messergebnisse](UMSETZUNG.md)
+
 ## Überprüfbarer Umfang
 
 | Bereich | Stand | Nachweis |
@@ -39,17 +41,17 @@ Im Gefecht folgen Figuren, Treffer und Kamera dem Höhenprofil. Nach den ersten 
 
 ## Wie gemessen wurde
 
-**Kampagne mit Browser-Spielschleife.** In Chrome auf Veteran erreichte der Pilot alle 43 Ziele, die drei Bosskämpfe, das Brückenereignis und den Schlussfilm. Der Testspieler schloss die Kampagne ohne Niederlage in **937,82 Sekunden** ab. Die Ergebnisanzeige rundet ab und zeigte **15:37** sowie 430 Abschüsse.
+**Kampagne mit Browser-Spielschleife.** In Chrome auf Veteran erreichte der Pilot alle 43 Ziele, die drei Bosskämpfe, das Brückenereignis und den Schlussfilm. Der Testspieler schloss die Kampagne ohne Niederlage in **971,42 Sekunden** ab. Das entspricht abgerundet **16:11**.
 
 [Der Browserlauf](tests/campaign.js) verwendet eine beschleunigte Uhr mit 30 Schritten pro Sekunde. Er berechnet alle drei Schritte die Eingaben, zielt direkt in Weltkoordinaten und zeichnet pro simulierter Sekunde ein Bild. Die Rüststation wird sofort mit der bestehenden Ausrüstung verlassen. Weder Schaden noch Ziele werden übersprungen. Die Messung umfasst Filmsequenzen, Zeitlupe und den echten Übergang zwischen Gebieten. Sie belegt weder Echtzeit-Performance noch die Spielzeit eines Menschen.
 
-**Reine Simulation.** [Die Node-Läufe](combat/README.md) starten jedes Kapitel separat mit der Standardausrüstung, realem Höhenprofil, durchbrechbaren Hindernissen und regulärem Schaden. Sie enthalten keine Filme, Menüs oder Ladezeiten. Alle sieben Enden wurden auf Veteran mit einem regulären Gegnerlimit von 19 in 858,43 s und mit einem Limit von 10 in 883,63 s erreicht. Rekrut mit Limit 19 benötigte 779,03 s. Die fünfte Hordenwelle auf dem Kathedralenplatz dauerte im separaten Test 38,67 s.
+**Reine Simulation.** [Die Node-Läufe](combat/README.md) starten jedes Kapitel separat mit der Standardausrüstung, realem Höhenprofil, durchbrechbaren Hindernissen und regulärem Schaden. Sie enthalten keine Filme, Menüs oder Ladezeiten. Alle sieben Enden wurden auf Veteran mit einem regulären Gegnerlimit von 19 in 841,43 s und mit einem Limit von 10 in 871,03 s erreicht. Rekrut mit Limit 19 benötigte 760,83 s. Die fünfte Hordenwelle auf dem Kathedralenplatz dauerte im separaten Test 38,47 s.
 
-**Bildrate.** Chrome 159.0.8154.108 unter Windows, ANGLE mit Radeon 740M und Direct3D 11, 1366 × 768, automatische Grafik. Im laufenden Gefecht auf dem Kathedralenplatz ergaben 355 Bildintervalle in 6,02 Sekunden **59,0 FPS**, 95. Perzentil **16,8 ms**. 128 bis 144 Zeichenaufrufe und 272 470 bis 319 058 Dreiecke pro Bild. Das längste Bildintervall betrug 100 ms. Der Auflösungsfaktor lag zwischen 0,91 und 1. Der Browser meldete rund 32 bis 48 MiB verwendeten JS-Heap. Die GPU-Belegung ist darin nicht enthalten. Der Test prüft zusätzlich, dass die Spielzeit vorrückt und sich die Szene ändert. Ted ist für diese Stichprobe unverwundbar. Das Ergebnis gilt nur für die gemessene Szene nach dem Anlaufen. Beim ersten Aufbau und bei Grafikwechseln sind kurze Ruckler möglich.
+**Bildrate.** Die [Vergleichsmessung](UMSETZUNG.md) enthält je drei Läufe auf dem Kathedralenplatz vor und nach der Überarbeitung und ein einminütiges Gefecht an der Bastion. Für die Messung ist Ted unverwundbar. Die Ergebnisse beziehen sich auf den getesteten Rechner und die angegebenen Szenen.
 
 [Der getrennte Lasttest](combat/README.md) misst die CPU-Zeit für 10, 25, 50 und 100 aktive Gegner. Der Hintergrund besteht aus instanzierten Formationen mit festgelegten Bewegungen. Die Kampf-KI simuliert jeden aktiven Gegner im Spielbereich. Der reguläre Grenzwert richtet sich nach der Grafikstufe. Beschwörungen können ihn kurz überschreiten.
 
-**Funktionstests.** 74 Node-Tests bestanden. Die Modellprüfung in Chrome umfasste 117 937 Einzelprüfungen an 32 Figuren, 47 Bewegungskurven mit je 21 Abtastpunkten und den 18 Waffen. Chrome dekodierte alle 136 Sprachclips und zwölf Instrumente. Die reine Sprachdauer beträgt 449,46 Sekunden. Die für die Sprechpausen reservierte Zeit ist darin nicht enthalten. Der Test erkennt Stille und prüft Datenbereiche. Die Aussprache aller Zeilen ist noch nicht durchgehört.
+**Funktionstests.** 99 Node-Tests bestanden. Die Modellprüfung in Chrome umfasste 139 031 Einzelprüfungen an 32 Figuren, 47 Bewegungskurven mit je 21 Abtastpunkten und den 18 Waffen. Chrome dekodierte alle 136 Sprachclips und zwölf Instrumente. Die reine Sprachdauer beträgt 449,46 Sekunden. Die für die Sprechpausen reservierte Zeit ist darin nicht enthalten. Der Test erkennt Stille und prüft Datenbereiche. Die Aussprache aller Zeilen ist noch nicht durchgehört.
 
 Geprüft wurden Suche, Favorit, Verlauf, Schwierigkeitswahl, Rüststation, Ausrüstungswechsel, Schiessen und Zielen ohne Zeigersperre, Pause, Neuladen, Kontrollpunkt, Übergang und Rücklink. Ein eigens gesetzter Testspielstand vor der letzten Konsole prüft zusätzlich die einmalige Freischaltung im normalen Profil. Ein kontrolliertes Wellenende prüft die Auswahl der Verbesserungen und das Erscheinen des Elitegegners. Die Kampagnenmessung läuft getrennt davon ab dem ersten Kapitel.
 
@@ -69,6 +71,11 @@ node tedolution/tools/combat-load.mjs
 python tedolution/tests/browser.py
 python tedolution/tests/browser.py --campaign
 python tedolution/tests/browser.py --benchmark
+python tedolution/tests/inszenierung.py ../spielbilder --only all
+python tedolution/tests/inszenierung.py ../spielbilder/klein --only guns --width 667 --height 375
+python tedolution/tests/inszenierung.py ../spielbilder/touch --only touch --width 844 --height 390
+python tedolution/tests/inszenierung.py ../spielbilder/bewegung --only motion --width 960 --height 540
+python tedolution/tests/inszenierung.py ../spielbilder/bastion --only bastion
 python tests/catalog-browser.py
 ```
 

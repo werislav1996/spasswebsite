@@ -33,7 +33,7 @@
      dispose();map=levelMap;
      scene=new T.Scene();scene.add(light,light.target,flash);
      world=L.world(scene,map,options);
-     doorState={stage:s.stage,open:s.open};geometry=L.nav(map,doorState);
+     doorState={stage:s.stage,open:s.open,scene:s.scene};geometry=L.nav(map,doorState);
      models=L.models(scene,camera,geometry.sight,{floor:map.floor,free:geometry.free,zoneAt:map.zoneAt,ray:geometry.ray});
      lastEvent=walk=hit=tilt=shotLight=sayUntil=record=0;
      count=windowTime=0;adapt=mobile?.86:1;speech=null;resize();
@@ -140,7 +140,8 @@
          if(e.kind==='hit')tilt=.05;
        }
      }
-     doorState.open=s.open;doorState.stage=s.stage;
+     doorState.open=s.open;doorState.stage=s.stage;doorState.scene=s.scene;
+     geometry.syncScene?.();
      // Der Strahl beginnt auf Augenhöhe, auch beim Laufen. Nur die Rollachse
      // ist kosmetisch. Versatz und mechanische Anschläge gehören zu aimAngles.
      const aim=L.aimAngles(p,look&&!follow&&p.mounted==null?look:p);
@@ -176,7 +177,7 @@
          if(!call||(priority[call.reason]||1)<2)call=danger;
        }
        L.hud(s,hero,follow?'Du beobachtest '+follow.name:L.caption(call,s.level),hit,call,
-         {viewer:p,yaw:aim.yaw,danger:danger&&call!==danger?danger:null});
+         {viewer:p,yaw:aim.yaw,motion,scene:map.scene,danger:danger&&call!==danger?danger:null});
        record=s.time+1/45;
      }
      shotLight=Math.max(0,shotLight-dt);tilt*=Math.exp(-13*dt);hit=Math.max(0,hit-dt);

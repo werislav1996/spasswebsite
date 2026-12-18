@@ -86,13 +86,14 @@ export class View{
     const far=this.camera.position.distanceToSquared(m.root.position)>340;
     m.skip=far&&!m.skip;
     if(!m.skip)m.update(a,step*(far?2:1));
-    m.trail?.draw(!portrait&&!this.s.reduced&&['special','dodge','dash'].includes(a.state));
+    m.trail?.draw(!portrait&&!this.s.reduced&&['special','dodge','dash','route'].includes(a.state));
    }
    this.bullets.forEach(m=>m.visible=false);
-   g.shots.forEach((a,i)=>{
+   const ammo=g.shells?.length?g.shots.concat(g.shells):g.shots;
+   ammo.forEach((a,i)=>{
     let m=this.bullets[i];
     if(!m){m=this.bullets[i]=new T.Mesh(this.bullet,this.bulletMat);this.scene.add(m)}
-    m.visible=!portrait;m.position.set(a.x,a.y,a.z);m.scale.z=2.1;m.rotation.y=a.yaw;
+    m.visible=!portrait;m.position.set(a.x,a.y,a.z);m.scale.set(a.flight?1.65:1,a.flight?1.5:1,a.flight?1.65:2.1);m.rotation.y=a.yaw||0;
    });
    ray.origin.copy(this.camera.position);ray.direction.subVectors(this.rig.focus,ray.origin);
    const len=ray.direction.length();ray.direction.normalize();

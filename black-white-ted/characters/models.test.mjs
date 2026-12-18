@@ -1,4 +1,5 @@
 import test from 'node:test'
+import {checkMoves} from './combatChecks.mjs'
 import assert from 'node:assert/strict'
 import {heroes,enemies,weapons} from '../combat/rules.js'
 import {Floor} from '../combat/collision.js'
@@ -10,6 +11,7 @@ await import('../../assets/cast/three.min.js')
 const {createActor,createWeapon}=await import('./models.js')
 const {makeInk}=await import('../shaders/ink.js')
 const ink=makeInk()
+checkMoves(createActor,ink)
 
 test('Ausrüstung besteht aus indizierten, eingefärbten Volumen',()=>{
   const silhouettes=new Set()

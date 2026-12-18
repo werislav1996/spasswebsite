@@ -143,7 +143,15 @@
         return;
       }
       if(a==='mic'){
-        if(this.mic!=='off'){this.audio.listen(null);return;}
+        if(!this.phone&&this.mic==='recording'){this.audio.finishEcho();return;}
+        if(this.mic!=='off'){
+          const stopping=this.mic==='playing';
+          this.audio.listen(null);
+          // Ein bewusster Stopp soll keinen spontanen Nachsatz auslösen.
+          this.echoAt=0;
+          if(stopping)this.next=max(this.next,this.age+2);
+          return;
+        }
         if(!this.phone){this.enter('idle');this.pose='lean';}
         this.audio.listen(this.phone?'phone':'echo');return;
       }

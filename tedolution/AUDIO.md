@@ -66,6 +66,10 @@ Musik, Sprache und Effekte haben getrennte Lautstärkeregler. Während einer Fun
 
 Die Servos reagieren auf Schritte, Drehungen, Ausweichbewegungen und Schläge. Der Antrieb der Rotationskanone läuft nach. Waffenklänge kombinieren gefiltertes Rauschen und Oszillatoren. Beim Nachladen orientieren sich die mechanischen Impulse an der Dauer der jeweiligen Waffe. Entfernung und Blickrichtung beeinflussen Lautstärke und Stereoposition fremder Geräusche. Innenräume verlängern das Echo.
 
+[Soundscape](soundscape.js) trennt beim Nahkampf den Luftzug während des Ausholens vom Kontakt mit einem Körper. Erst der erste tatsächliche Kontakt einer Schlagfolge löst den schweren Schlagton aus. Ein Fehlschlag gegen eine Wand kann ein Oberflächengeräusch erzeugen. [Die Raumklänge](acoustics.js) unterscheiden Metall, Chitin, Gewebe, Schutzfeld, Kern und Mauerwerk. Die eigene Waffe bleibt in der Mitte. Einschlag und Explosion folgen auch bei Teds eigenen Geschossen der Richtung und Entfernung. Warnungen an Ted haben Vorrang vor weiteren Hintergrundtreffern.
+
+[Die Zeitmarken der drei Auftritte](entrance.js) lösen unter anderem Gromms Fräse, Vorax’ Klauen und Malachors Verriegelungen aus. Bei Malachor sinkt die Musik zwischen 35 und 64 Prozent des Films auf den Faktor 0,055. Beim Überspringen entfallen alle folgenden Marken. Ein bereits laufender Klang kann ausklingen.
+
 ## Prüfstand und Grenzen
 
 * Die 136 verschiedenen Zeilen aus [radio.js](radio.js) haben je einen Eintrag im Sprachindex. Chrome konnte alle 136 Sprachclips und alle zwölf Instrumentalaufnahmen dekodieren. Beide Indizes decken ihre Dateien lückenlos ab, mit 4 494 661 Bytes für Sprache und 715 963 Bytes für Instrumente.

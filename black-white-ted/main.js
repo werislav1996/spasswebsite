@@ -18,7 +18,7 @@ try{view=new View($('field'),s)}catch(error){
 const hud=new HUD(view,s),sound=new Sound(s),booth=new Booth(s,sound,hud);
 const input=new Input(()=>screen==='play',escape,(x,y)=>view.rig.turn(x,y,s),()=>{if(screen!=='pause')sound.wake()});
 let g=null,screen='',hero=data.hero,level=0,mode='story',intro=0,lag=0,prev=0,config={},events=[],noticeTimer;
-const practice={enemy:0,prop:0,weapon:0};
+const practice={enemy:0,prop:0,weapon:0,foeMode:'auto'};
 function notify(t){clearTimeout(noticeTimer);$('notice').textContent=t;noticeTimer=setTimeout(()=>$('notice').textContent='',3100)}
 function persist(){if(!save(data))notify('Speicher blockiert. Fortschritt gilt für diese Sitzung.')}
 function apply(){
@@ -47,7 +47,7 @@ function chooseLevel(){
  show('map',map(data,mode,level,practice),true);
 }
 function start(opts={}){
- config={hero,level,mode,costume:data.costumes[hero],difficulty:data.difficulty,autoAim:s.autoAim,...practice,...opts};
+ config={hero,level,mode,costume:data.costumes[hero],difficulty:data.difficulty,autoAim:s.autoAim,...(mode==='sandbox'?practice:{}),...opts};
  events=[];booth.reset();g=new Game(config,(t,d={})=>events.push([t,d]));view.arena(g);hud.init(g);
  if(g.mode==='story'){
   for(const p of g.props)if(p.kind==='secret'&&data.secrets.includes(g.level*2+p.type))p.active=false;
@@ -62,6 +62,7 @@ function sequence(title,line,quote,chapter=false){
 }
 function play(){intro=0;show('play','');sound.wake()}
 function pause(){
+ g?.clearInput();
  show('pause',`<div class="stack"><span class="kicker">${g.plan.name}</span><h1>Sendepause</h1>${btn('play','Fortsetzen','','primary')}<div class="row">${btn('help','Steuerung')}${btn('settings','Einstellungen')}</div><div class="row">${btn('restart','Neustart')}${btn('home','Hauptmenü')}</div><p class="bubble">${story[g.level].ad}</p></div>`);
  sound.ctx?.suspend();
 }
@@ -124,7 +125,7 @@ function route(go,i){
 }
 panel.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.opt;if(!k)return;
- const v=el.type==='checkbox'?el.checked:+el.value;
+ const v=el.type==='checkbox'?el.checked:k==='foeMode'?el.value:+el.value;
  if(k==='difficulty')data.difficulty=v;
  else if(Object.hasOwn(practice,k)){practice[k]=v;return}
  else if(Object.hasOwn(s,k))s[k]=v;

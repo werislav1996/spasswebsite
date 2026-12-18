@@ -27,6 +27,27 @@ Der Kontrolleur bewegt eine Plattform mit drehenden Rädern und hält Stempel un
 
 [servos.js](servos.js) ergänzt die mechanischen Drehpunkte der Senderwachen und Maschinen, Visierabtaster, Fingersegmente, Kabel und die Haltungen der einzelnen Gegnertypen beim Laufen und Ausholen.
 
+## Ausholen, Auslösen und Gegenwehr
+
+[kinetics.js](kinetics.js) liest `t`, `duration`, `active`, `end` und bei mehreren Kontakten `plan.beats` aus der Kampfsimulation. Beckenhöhe, Standbreite und Beugung der Knie hängen zusammen. Zur Ausrichtung eines Werkzeugs wird die Drehung der Schulter-, Ellbogen- und Handkette herausgerechnet. Damit kann sich der Oberkörper schon drehen, während die Werkzeugspitze noch ausholt.
+
+[strikes.js](strikes.js) trennt die sieben Grundschläge. Die erste schnelle Gerade hält die freie Hand oben. Es folgen die Rückhand und ein kurzer Querschnitt. Der schwere Schlag holt an der Hüfte aus, der geladene über dem Kopf. Aus der Rolle führt die Schulter tief nach vorn. Der Konter löst sich aus der Deckung. Die tatsächliche Angriffsgeschwindigkeit hängt von Figur, Ausrüstung und Verbesserungen in [Game.attack](../combat/game.js) ab.
+
+[routes.js](routes.js) animiert die drei Fortsetzungen aus [combat/routes.js](../combat/routes.js). Alle zwölf Bewegungen stehen mit der Grundausrüstung und jeder Fundwaffe zur Verfügung.
+
+| Figur | Schnell → Schwer | Schnell → Schnell → Schwer | Rolle → Schwer |
+| --- | --- | --- | --- |
+| Martin | **Rangierstoss** mit gesenkter Schulter und zurückgenommenem Werkzeug | **Feierabendrunde** mit flachem Hammerbogen und langem Auslauf | **Gegenkeil** aus gebeugten Knien schräg nach oben |
+| Diana | **Spurwechsel** mit seitlich eingehaktem Werkzeug | **Slalom** mit Handwechsel bei jedem bestätigten Folgefenster | **Handbremse** mit seitlich zurückgezogenem Arm |
+| Lara | **Absatzkante** mit tiefer Ferse und kurzem Rücksprung | **Radschlag** über die Hände zur freien Seite | **Umschwung** mit hohem Tritt nach hinten |
+| General Ted | **Vorladung** mit ausfahrender Schubstange und schliessender Klammer | **Doppelkolben** mit getrennten Schubstangen und offener Mitte | **Notentlüftung** mit zwei beweglichen Heckdüsen und nach vorn kippender Kabine |
+
+[variantPoses.js](variantPoses.js) richtet die 16 zweiten Wachenangriffe nach [foeMoves.js](../combat/foeMoves.js) aus. Die Schildkante zeigt die geschützte Seite, der Boxer täuscht vor dem Haken mit der anderen Schulter und der Wachmann legt den Stock quer. Der Stock schnellt erst nach einer gelungenen Parade nach vorn. Die Mörserarme federn zu den Abflugzeiten zurück. Die Drohne übernimmt beim Laserschwenk die Drehung der Simulation. Die Schlussbewegung beim Ausholen folgt der tatsächlichen Warnzeit.
+
+[manoeuvres.js](manoeuvres.js) übernimmt Seiten und Taktschläge aus [encounters.js](../combat/encounters.js). Der Kontrolleur setzt den Stempel zweimal an. Herr Schrott zieht den Magnetarm ein. Dr. Stau neigt sich in die Kurve. Die Filialleitung richtet die Scanner aus. King Klown federt bei beiden Landungen. Der Direktor folgt mit den Scheinwerfern dem Suchkegel. Dosenöffner 3000 rollt das Material bodennah aus. Der Aufsichtsrat holt die Regiemonitore für das Echo nach vorn.
+
+Die Reaktion auf einen Treffer verwendet `reaction.yaw`, `heavy`, `blocked` und die restliche Zeit in `flash`. Schläge von der Seite drehen den Oberkörper. Bei einer Abwehr gibt der Schild nach, und `rebound` lässt die Hand des Angreifers zurückfedern. Bei längerer Betäubung sinkt die Figur in die Knie. Trefferflächen, Versatz, Sprunghöhe, Schutz und Schäden berechnet die Simulation. Das sichtbare Werkzeug ist kein zusätzlicher Trefferkörper.
+
 ## Sturz und Aufstehen
 
 [ragdoll.js](../combat/ragdoll.js) simuliert für bis zu vier Wachen im Umkreis von 14 Metern die Zustände `fall`, `thrown` und `dead`. Die Drohne, die Bosse und überzählige Gegner verwenden animierte Posen. [dimensions.js](dimensions.js) liefert die Proportionen für Skelett und Simulation. Ein Körper hat 15 Massepunkte mit eigenen Geschwindigkeiten und 14 Verbindungen. Versteifungen stabilisieren Becken und Schultergürtel. Der Kosinussatz übersetzt die Gelenkgrenzen in Minimal- und Maximalabstände. Der Löser korrigiert Längen, Winkel und ausgewählte Selbstkollisionen in sechs Durchgängen pro Teilschritt.
@@ -56,6 +77,8 @@ Jeder Boss hat einen eigenen Ablauf über 2,35 Sekunden.
 
 Aus dem Spielordner mit `node characters/models.test.mjs` prüfen. Die Tests untersuchen die Geometrien, die Skelettmatrizen in 34 Aktionszuständen, alle Kostümwechsel durch Neuerzeugung der Figur, 24 Waffenwechsel pro Figur sowie den Bodenabstand von Martins Hammer beim schweren Erstkontakt. Bei der ersten Messung sank der Hammerkopf zu tief. Nach Anpassung der Hand- und Schulterwinkel liegt die Unterkante zu Beginn des Trefferfensters nahe dem Boden.
 
-Die zehn automatisierten Prüfungen umfassen ausserdem die vier Spezialvarianten pro Figur und alle acht Niederlagen über die gesamte Dauer. In Zürich prüfen drei Stürze den Kontakt mit Boden, Körper und Wand, die Verbindungs- und Gelenkgrenzen nach dem Ausrollen, die Weltposition des Beckens und die Richtung des gezeichneten Unterarms. Weitere Fälle prüfen die Begrenzung auf vier Wachen, die Distanzgrenze und den Übergang zum Aufstehen.
+[combatChecks.mjs](combatChecks.mjs) ergänzt sieben der 17 Modellprüfungen. Sie vergleichen die Grundschläge am Erstkontakt, alle zwölf Abschlüsse in 300 Ausrüstungskombinationen, die 24 Warn- und Auslöseposen, ausgewählte Werkzeugenden, Fuss- und Handpositionen sowie Schildreaktionen. Der Bodentest tastet fünf tiefe Bewegungen zwischen Vorbereitung und Erholung an jeweils 13 Stellen ab. Die beiden Feger, Laras Radschlag und der Bodenriss des Hammerroboters wurden nach der ersten Messung angehoben. Ein Vergleich mit 30 und 60 Zeitschritten pro Sekunde prüft die Gelenkstellungen zum Kontaktzeitpunkt und beim Trefferstopp. Er misst keine Bildrate des Browsers.
 
-Eine separate lokale Chrome-Ansicht mit dem Spielshader diente zur Sichtkontrolle von Vorder- und Rückansichten, ausgewählten Nahaufnahmen, der Lauf- und Trefferpose, einzelnen Zusatzkostümen und allen Maschinenklassen. Die Stichproben decken keine vollständige Matrix aus Kostüm, Ausrüstung und Aktion ab. Die stilisierten Körper teilen sich eine Gelenkhierarchie. Es gibt weder eine physikalische Simulation der Kleidung noch Einzelkollisionen jedes Fingers. Bei extremen Posen können Ausrüstung und Körper einander überschneiden. Treffer prüfen die Spielvolumen und Sichtlinien der Simulation.
+Die übrigen Prüfungen umfassen ausserdem die vier Spezialvarianten pro Figur und alle acht Niederlagen über die gesamte Dauer. In Zürich prüfen drei Stürze den Kontakt mit Boden, Körper und Wand, die Verbindungs- und Gelenkgrenzen nach dem Ausrollen, die Weltposition des Beckens und die Richtung des gezeichneten Unterarms. Weitere Fälle prüfen die Begrenzung auf vier Wachen, die Distanzgrenze und den Übergang zum Aufstehen.
+
+Eine separate lokale Chrome-Ansicht mit dem Spielshader diente zur Sichtkontrolle von Vorder- und Rückansichten, ausgewählten Nahaufnahmen, der Lauf- und Trefferpose, einzelnen Zusatzkostümen und allen Maschinenklassen. Für das Angriffspaket kamen Einzelbilder der zwölf Spielerfolgen und ausgewählter Wachen- und Bosswarnungen hinzu. Die Stichproben decken keine vollständige Matrix aus Kostüm, Ausrüstung und Aktion ab. Die stilisierten Körper teilen sich eine Gelenkhierarchie. Es gibt weder eine physikalische Simulation der Kleidung noch Einzelkollisionen jedes Fingers. Bei extremen Posen können Ausrüstung und Körper einander überschneiden. Treffer prüfen die Spielvolumen und Sichtlinien der Simulation.

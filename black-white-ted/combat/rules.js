@@ -81,14 +81,44 @@ export const moves = {
   special:[.29,.54,.88,6.85,-1,68,17,.95,.119],
 };
 
+// Je Figur und Folge: Erstkontakt, Ende, Erholung inklusive, Reichweite,
+// Kegelgrenze, Schaden, Schub, Taumeln, Trefferpause. Zeiten vor Waffentempo.
+const route=(title,active,end,duration,reach,arc,damage,kick,stun,stop)=>
+  ({title,active,end,duration,reach,arc,damage,kick,stun,stop});
+export const routes=[
+  {
+    single:route('Rangierstoss',.145,.258,.5,2.6,.72,16,26,.68,.075),
+    group: route('Feierabendrunde',.252,.41,.83,3.43,-.23,25,15,.56,.084),
+    evade: route('Gegenkeil',.126,.257,.56,3.1,.77,29,12,.63,.078)
+  },{
+    single:route('Spurwechsel',.138,.226,.39,2.86,.33,16,5,.66,.052),
+    group: route('Slalom',.123,.207,.43,2.3,.23,19,7,.42,.046),
+    evade: route('Handbremse',.115,.232,.45,3.8,.24,20,19,.65,.06)
+  },{
+    single:route('Absatzkante',.132,.24,.48,2.68,.45,19,3,.84,.054),
+    group: route('Radschlag',.149,.326,.53,2.85,-.27,20,3,.67,.06),
+    evade: route('Umschwung',.15,.298,.61,3.1,.25,24,11,.56,.071)
+  },{
+    single:route('Vorladung',.195,.298,.58,4.15,.69,14,0,.69,.063),
+    group: route('Doppelkolben',.218,.349,.69,4.05,.3,23,17,.56,.071),
+    evade: route('Notentlüftung',.128,.297,.58,3.9,.55,20,20,.54,.063)
+  }
+];
+
+export function forgetRoute(a) {
+  a.routeReady=a.follow=a.chargeRoute=a.rollChoice=null;
+  a.chainUntil=0;
+}
+
 export function state(a,name,duration=Infinity) {
+  if(a.hero!==undefined&&!['idle','run','light','charge'].includes(name))forgetRoute(a);
   a.state=name; a.t=0; a.duration=duration; a.active=a.end=0; a.speed=0;
   a.move=null;
 }
 export function actor(id,x,y,z,hp) {
   return {id,x,y,z,hp,maxHp:hp,yaw:0,vy:0,vx:0,vz:0,t:0,duration:Infinity,state:'idle',
     speed:0,weapon:-1,durability:0,energy:0,flash:0,chain:0,forward:0,side:0,
-    active:0,end:0,phase:1,inv:0,cooldown:0,slow:0,radius:.45,mass:1,move:null,aerial:0,juggle:null,specialBranch:'base'};
+    active:0,end:0,phase:1,inv:0,cooldown:0,slow:0,rebound:0,routeReady:null,radius:.45,mass:1,move:null,aerial:0,juggle:null,specialBranch:'base'};
 }
 export const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -103,5 +133,5 @@ export function impulse(a,yaw,amount,lift=0) {
 }
 export function tick(a,dt) {
   a.t+=dt;
-  for (const k of ['flash','cooldown','inv','slow']) a[k]=Math.max(0,a[k]-dt);
+  for (const k of ['flash','cooldown','inv','slow','rebound']) a[k]=Math.max(0,a[k]-dt);
 }

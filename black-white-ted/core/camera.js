@@ -3,7 +3,7 @@ const T=window.THREE,clamp=T.MathUtils.clamp;
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
 export class Rig {
  constructor(camera){this.camera=camera;this.reset()}
- reset(){this.yaw=0;this.pitch=.39;this.manual=0;this.shake=0;this.radius=6;this.focus=null}
+ reset(){this.yaw=0;this.pitch=.39;this.manual=0;this.shake=0;this.radius=6;this.lift=0;this.focus=null}
  turn(x,y,s){
   if(!x&&!y)return;
   this.yaw-=x*.004*s.sensitivity;
@@ -25,7 +25,10 @@ export class Rig {
   const focus=this.focus;
   focus.x+=(a.x-u*1.25-focus.x)*(1-Math.exp(-dt*14));
   focus.z+=(a.z-v*1.25-focus.z)*(1-Math.exp(-dt*14));
-  focus.y+=(groundY+1.04+(a.y-groundY)*.43-focus.y)*(1-Math.exp(-dt*9));
+  // Beide Landestellen und der Scheitelpunkt des Doppelsprungs bleiben im Bild.
+  const leap=g.boss?.variant==='encoreLeap'&&!ending&&g.boss.state!=='dead';
+  this.lift+=((leap?1:0)-this.lift)*(1-Math.exp(-dt*5.8));
+  focus.y+=(groundY+1.04+this.lift*.91+(a.y-groundY)*.43-focus.y)*(1-Math.exp(-dt*9));
   if(g.held&&b){
    const gaze=1-Math.exp(-dt*3.5);
    focus.x+=(b.x-focus.x)*gaze*.52;focus.z+=(b.z-focus.z)*gaze*.52;
@@ -33,6 +36,7 @@ export class Rig {
   const l=levels[g.level],bounds=l.bounds;
   let radius=s.distance+Math.min(1.5,g.enemies.length*.19)+(g.boss?1.1:0)+punch*(finishing?-1.45:special&&g.hero===3?1.3:-.94);
   if(g.held)radius+=.64;
+  radius+=this.lift*1.52;
   // Sweep the camera boom from the subject towards the desired position.
   for(let i=1.8;i<radius;i+=.2){
    const x=a.x+u*(i-1.2),z=a.z+v*(i-1.2),y=focus.y+i*Math.tan(this.pitch);

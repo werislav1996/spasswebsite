@@ -26,6 +26,7 @@ export function effects(scene) {
         'shot',
         'trail',
         'hit',
+        'impact',
         'death',
         'break',
         'explode',
@@ -42,14 +43,21 @@ export function effects(scene) {
   function update(dt, sim, world, cast, quality = 1, options = {}) {
     draw.begin();
     if (!sim) {
-      if (queue.length || bodies.dolls.size || bodies.loose.length) reset();
+      if (
+        queue.length ||
+        bodies.dolls.size ||
+        bodies.loose.length ||
+        bodies.cracks.size ||
+        bodies.missing.size
+      )
+        reset();
       return;
     }
     bodies.prepare(cast);
     pyro.begin(dt, world, quality, options);
     for (const e of queue) {
       if (e.type === 'death' || e.type === 'break' || e.type === 'phase') bodies.event(e, cast, quality);
-      if (e.type === 'explode' && e.radius > 1.25) bodies.shock(e, e.radius);
+      if (e.type === 'explode' && e.radius > 1.25) bodies.shock(e, e.radius, sim.space);
       pyro.event(e, cast);
     }
     queue.length = 0;

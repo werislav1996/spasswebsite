@@ -12,20 +12,60 @@ L4.nav = function nav(map, state) {
   const stride = Math.ceil((x2-x1)/4)+3;
   const bin = (x,z) => Math.floor((x-x1)/4) + Math.floor((z-z1)/4)*stride;
   const bins = new Map(), empty = [];
-  const boxes = blocks.map((b,i)=>{
+  const scene=map.scene, moving=scene&&(scene.dx||scene.dz||scene.kind==='grille')?scene.index:-1;
+  const bodies=scene?.block?blocks.concat(scene.block):blocks;
+  const boxes = bodies.map((b,i)=>{
     const rect = {l:b.x-b.w/2,r:b.x+b.w/2,t:b.z-b.d/2,b:b.z+b.d/2,
       base:b.y??floor(b.x,b.z), i, block:b};
     rect.top = rect.base + b.h;
-    for(let z=Math.floor((rect.t-1-z1)/4);z<=Math.floor((rect.b+1-z1)/4);z++)
-      for(let x=Math.floor((rect.l-1-x1)/4);x<=Math.floor((rect.r+1-x1)/4);x++){
+    // Nur einmal in alle vom Bewegungskorridor berührten Zellen eintragen.
+    const dx=i===moving?scene.dx:0,dz=i===moving?scene.dz:0;
+    if(i===moving)rect.block={...b};
+    for(let z=Math.floor((rect.t+Math.min(0,dz)-1-z1)/4);z<=Math.floor((rect.b+Math.max(0,dz)+1-z1)/4);z++)
+      for(let x=Math.floor((rect.l+Math.min(0,dx)-1-x1)/4);x<=Math.floor((rect.r+Math.max(0,dx)+1-x1)/4);x++){
         const n=z*stride+x;
         if(!bins.has(n)) bins.set(n,[]);
         bins.get(n).push(rect);
       }
     return rect;
   });
+  // Server, lokaler Bildschirm und Koop-Rückkehr verwenden dieselbe Stellung.
+  // Die Karte bleibt dabei für weitere Ansichten unverändert.
+  function syncScene(){
+    if(moving<0)return;
+    const a=state.scene,o=boxes[moving],b=o.block;
+    const t=a?.progress||0,off=scene.kind==='train' && a?.phase!=='active' ||
+      scene.kind==='grille' && !t;
+    if(t===o.progress && off===o.off)return;
+    o.progress=t;o.off=off;
+    const k=t*t*(3-2*t);
+    b.x=scene.x+scene.dx*k;b.z=scene.z+scene.dz*k;
+    o.l=b.x-b.w/2;o.r=b.x+b.w/2;o.t=b.z-b.d/2;o.b=b.z+b.d/2;
+    o.base=b.y=scene.y+(scene.kind==='grille'?scene.h*(1-k):0);
+    o.top=b.y+b.h;
+    cells.fill(0);
+  }
+  // Den gesamten Fahrweg einmal als unpassierbar prüfen. Damit sind auch
+  // Zwischenstellungen abgedeckt, z.B. nach einem Abbruch durch Mitspielende.
+  function sceneRoutes(from,goals){
+    if(moving<0)return true;
+    const o=boxes[moving],saved={...o};
+    o.l=scene.x-scene.w/2+Math.min(0,scene.dx);
+    o.r=scene.x+scene.w/2+Math.max(0,scene.dx);
+    o.t=scene.z-scene.d/2+Math.min(0,scene.dz);
+    o.b=scene.z+scene.d/2+Math.max(0,scene.dz);
+    o.off=false;o.base=scene.y;o.top=o.base+scene.h;
+    cells.fill(0);
+    try{
+      return goals.every(p=>free(p.x,p.z) &&
+        (Math.hypot(p.x-from.x,p.z-from.z)<.4 || path(from,p).length>0));
+    }finally{
+      Object.assign(o,saved);
+      cells.fill(0);
+    }
+  }
   function absent(o) {
-    return state.open[o.i] || (o.block.gate != null && state.stage > o.block.gate);
+    return o.off || state.open[o.i] || (o.block.gate != null && state.stage > o.block.gate);
   }
   function clear(x,z,r,plan,actor) {
     if(x < x1+r || x > x2-r || z < z1+r || z > z2-r) return false;
@@ -194,6 +234,7 @@ L4.nav = function nav(map, state) {
     }
     return [];
   }
-  return {floor,move,sight,ray,free,path,nearest,next:(a,b)=>path(a,b)[0]||null,
+  syncScene();
+  return {floor,move,sight,ray,free,path,nearest,syncScene,sceneRoutes,next:(a,b)=>path(a,b)[0]||null,
     invalidate(){cells.fill(0);}};
 };

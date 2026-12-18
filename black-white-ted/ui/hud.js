@@ -1,3 +1,5 @@
+import {routes} from '../combat/rules.js';
+import {variants} from '../combat/foeMoves.js';
 import {heroes,weapons,ranks,titles} from '../combat/game.js';
 import {levels} from '../levels/data.js';
 const $=id=>document.getElementById(id);
@@ -10,7 +12,7 @@ export class HUD{
  constructor(view,s){this.view=view;this.s=s;this.timers={};this.n=0}
  init(g){
   for(const k of ['bang','breakdown','banner','caption','offers','warnings','boss','assignment','mark','ko'])$(k).replaceChildren();
-  this.offerKey='';this.timers={};
+  this.offerKey='';this.timers={};this.hinted=false;this.helpUntil=0;this.lastRoute='';this.routeUntil=0;
  }
  say(id,text,duration=1.4){print(id,text);this.timers[id]=duration}
  event(type,d,g){
@@ -20,10 +22,15 @@ export class HUD{
    this.view.effects?.burst({...d,special:true,heavy:true},this.s,g.level);
   }
   if(type==='hazard')this.say('banner','Achtung! '+d.name,1.35);
+  if(type==='route'){
+   this.lastRoute=d.name;this.routeUntil=g.time+1.38;
+   if(g.mode!=='sandbox'&&!g.boss?.variant)this.say('banner',d.name,.72);
+  }
   if(type==='airchain')this.say('banner','Luftserie × '+d.count,.68);
   if(type==='branch')this.say('banner',d.branch==='power'?'Kraftschluss!':'Eilfolge!',.79);
   if(type==='bossWin')this.say('ko',['Entwertet!','Eingestampft!','Abgeschleppt!','Ausverkauft!','Ausgelacht!','Weggesperrt!','Abgefüllt!','Abgewählt!'][g.level],2.3);
   if(type==='hit'){
+   if(d.blocked){this.say('bang','KLANG',.22);$('bang').style.left='50%';$('bang').style.top='45%';$('bang').style.color='#fff';return;}
    this.view.rig.shake=Math.max(this.view.rig.shake,d.heavy?.155:.065);
    this.view.effects?.burst(d,this.s,g.level);
 
@@ -61,8 +68,12 @@ export class HUD{
   fill('progress',b?b.hp/b.maxHp:c?c.remaining/c.time:t?g.score/t:g.remaining!=null?g.remaining/120:1);
   $('progress').parentElement.style.height=b?'.65em':'.23em';
   print('boss',b?(b.state==='windup'?'Achtung! '+(b.cue||b.pattern||'Angriff'):b.exposed>0?'Schwachstelle offen!':''):'');
+  const foe=!b&&!c?g.enemies.find(a=>a.hp>0&&a.variant&&a.state==='windup'):null;
+  if(foe)print('boss',foe.cue||variants[foe.type].cue);
   const objective=g.objective;
   print('assignment',objective&&!b&&!c?(objective.done?'Auftrag erfüllt':objective.label+' '+objective.progress+'/'+objective.goal+' oder '+objective.kills+'/'+objective.limit+' K. o.'):'');
+  if(g.mode==='sandbox')print('assignment',this.routeUntil>g.time?'Zuletzt · '+this.lastRoute:
+    foe?'':g.config.foeMode==='alternate'?variants[g.config.enemy??0].name:'Einzelziel · Gruppe · Rolle');
   const target=g.held&&p.state!=='finisher'&&g.throwAim;
   if(target){
    const q=this.view.project(target,2.26);
@@ -73,12 +84,22 @@ export class HUD{
   const name=g.context||'Greifen',mobile=document.body.classList.contains('touch');
   print('verb',g.held?'Wurf':name==='Greifen'?'Griff':name==='Werfen'?'Wurf':'Aktion');
   print('context',c?c.goal:g.held?(mobile?'C · Wurf   /   Ziel   /   B · Finisher':'E · Wurf   /   Tab · Falle   /   K · Finisher'):p.aerial?(mobile?'A · Luftserie   /   B · Sturz':'J · Luftserie   /   K · Sturzschlag'):(mobile?'C':'E')+' · '+name+(p.energy>=100&&!mobile?'     Q · Spezial':''));
+  if(!g.held&&!c&&!p.aerial){
+   const route=routes[g.hero][p.routeReady];
+   if(g.mode==='sandbox'){
+    if(route)print('context',(mobile?'B':'K')+' antippen · '+route.title);
+    else if(p.state==='route')print('context',p.move.title);
+    else if(!g.context||g.context==='Greifen')print('context',mobile?'A B  /  A A B  /  D B':'J K  /  J J K  /  Leertaste K');
+   }else if(g.mode==='story'&&g.level===0&&route&&!this.hinted&&p.routeReady==='single'){
+    this.hinted=true;print('context',(mobile?'B':'K')+' kurz drücken · '+route.title);this.helpUntil=g.time+.8;
+   }else if(this.helpUntil>g.time&&p.state!=='route'&&p.routeReady)print('context',(mobile?'B':'K')+' kurz drücken · '+route.title);
+  }
   const key=g.mode==='story'&&!c&&!b?g.unlocked:0;
   if(key!==this.offerKey){
    this.offerKey=key;
    $('offers').innerHTML=[[2,'challenge1','1 · '+g.trials[0].name],[4,'challenge2','2 · '+g.trials[1].name],[5,'boss','R · Boss']].filter(([n])=>key>=n).map(([,k,text])=>'<button data-key="'+k+'">'+text+'</button>').join('');
   }
-  let count=0;
+  let count=0;const edges=[0,0];
   for(const a of g.enemies){
    if(a.hp<=0||a!==g.target&&a.state!=='windup')continue;
    const q=this.view.project(a,a.boss?3.4:2.25),off=q.behind||q.x<15||q.x>innerWidth-15||q.y>innerHeight;
@@ -86,9 +107,11 @@ export class HUD{
    let el=$('warnings').children[count++];
    if(!el){el=document.createElement('i');$('warnings').append(el)}
    const right=Math.sin(Math.atan2(a.x-p.x,a.z-p.z)-this.view.rig.yaw)>0;
-   el.style.left=(off?(right?innerWidth-23:23):q.x)+'px';el.style.top=(off?innerHeight*.52:Math.max(62,q.y))+'px';
+   const row=off?edges[+right]++:0;
+   el.style.setProperty('--until',Math.round(100*Math.min(1,a.t/a.duration))+'%');
+   el.style.left=(off?(right?innerWidth-23:23):q.x)+'px';el.style.top=(off?innerHeight*.43+row*Math.min(48,innerHeight*.11):Math.max(62,q.y))+'px';
    el.className='warning'+(a.state==='windup'?'':' target');
-   el.textContent=off?right?'! ›':'‹ !':a.state==='windup'?'!':'▼';
+   el.textContent=off?right?'! ›':'‹ !':a.state==='windup'?(a.variant&&a.plan?.beats?.length>1?'!!':'!'):'▼';
   }
   while($('warnings').children.length>count)$('warnings').lastChild.remove();
  }

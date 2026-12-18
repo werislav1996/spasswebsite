@@ -25,6 +25,21 @@ Im Browser [zum Spiel](http://127.0.0.1:8000/black-white-ted/) oder [zum Katalog
 | Aufgaben und Boss | 1, 2, R | Ansage antippen | Steuerkreuz links, rechts, oben |
 | Pause | Esc | Ⅱ | Start |
 
+### Drei neue Angriffe pro Figur
+
+Nach einem oder zwei **bestätigten schnellen Treffern am Boden** Schwer kurz drücken. Bei der Rolle Schwer ab 110 ms und noch vor dem Ende antippen. Wer Schwer ab dem Beginn der Ladung mindestens 380 ms hält, bekommt weiterhin den aufgeladenen Schlag. Der perfekte Konter hat Vorrang.
+
+| Figur | J → K | J → J → K | Leertaste → K |
+|---|---|---|---|
+| Martin | Rangierstoss in Richtung Maschine | Feierabendrunde mit weitem Hammerbogen | Gegenkeil nach vorn |
+| Diana | Spurwechsel zur freien Flanke | Slalom über bis zu drei Ziele | Handbremse zurück zur alten Position |
+| Lara | Absatzkante mit Rücksprung | Radschlag hebt leichte Gegner an | Umschwung gegen hohe Ziele hinter ihr |
+| General Ted | Vorladung zieht in Griffnähe | Doppelkolben mit Lücke in der Mitte | Notentlüftung nach hinten |
+
+**Touch** · A → B, A → A → B und D → B. **Gamepad** · X → Y, X → X → Y und B → Y. Bei der ersten passenden Gelegenheit in Zürich erscheint die Folgetaste. Im Training zeigt das HUD die verfügbare Technik und den ausgeführten Abschluss.
+
+**Gegner üben** · Sandbox öffnen, Figur und Bezirk wählen. Unter Angriffsart zwischen freier Wahl, Grundangriff und zweiter Technik wechseln. Zum Üben der unbewaffneten Bewegungen bei der Waffe «Leere Hände» auswählen. Die Unterstützungseinheit erhält für den Verbindungsstrahl im gezielten Training einen verletzten Partner. Die [Gegnerübersicht](KAMPFPLAN.md) beschreibt jede Warnung und den passenden Konter. In der Galerie des Spiels stehen die Hinweise bei den Gegnern.
+
 ### Würfe und Kombinationen
 
 - **Fallenwurf** · Einen tragbaren Gegner greifen und sich auf ein Gerät zubewegen. Der rote Bogen zeigt die Flugbahn. Mit Tab, Ziel oder LB lässt sich ein anderes erreichbares Gerät fest auswählen. Mit derselben Grifftaste werfen. Ein Treffer erfordert einen echten Kontakt. Pressen und Zangen halten den Körper fest. Gebläse und Sprungflächen können ihn bis in eine dritte Maschine befördern. Die Bodenpfeile erlöschen, solange das Gerät zurücksetzt. Ohne gültiges Gerät bleibt der freie Wurf.
@@ -78,6 +93,8 @@ Aus diesem Spielordner mit Node 24 sowie für die Browserprüfungen Python, Play
 ```powershell
 node --test --test-isolation=none tests/*.mjs characters/models.test.mjs levels/*.test.mjs
 node tools/soak.mjs
+node tools/fightstats.mjs
+python -B tools/fightcheck.py ../../Black-White-Ted-Pruefung
 python -B tools/browser.py ../../Black-White-Ted-Pruefung
 python -B tools/campaign.py ../../Black-White-Ted-Pruefung
 python -B tools/soundcheck.py ../../Black-White-Ted-Pruefung
