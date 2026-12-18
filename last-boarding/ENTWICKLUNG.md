@@ -10,6 +10,8 @@ Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und
 
 **Immersionsmodus** · Unter **Einstellungen** aktivieren und eine neue Kampagne starten. Diebstahl und Alarm sind aus Martins Sicht spielbar. **Tab** oder **Ziel** zeigt Karte, Auftrag und Munition. Der [Bericht mit Bildern und Prüfprotokoll](IMMERSION.md) beschreibt auch die Neuerungen in beiden Modi.
 
+In der **Werkstatt** zeigt **Schuss** die Bewegung und spielt den Ton mit den gewählten Aufsätzen ab. [Bilder, Trefferfarben und Lautstärkevergleich](SCHUSS.md) erklären die Änderungen an allen 29 Waffen.
+
 Zum Lehnen hältst du **V** und **A** oder **D**. Auf einem Controller drückst du den linken oder rechten Stick. Auf einem Touchscreen ziehst du die Taste **Zielen** zur Seite. Zum Überwinden einer gelben Barriere mit Pfeilen drückst du davor die Sprungtaste. Ist die andere Seite belegt, bleibt der Weg gesperrt.
 
 Während der Evakuierung in der regulären Kampagne gibt es Reservemunition an den Schaltern 01 und 04. Der Schiessstand, das Kapiteltraining und das Zeitrennen behalten ihre bisherigen Nachladeregeln. Einen Vergleich bei 3, 6 und 12 Metern bietet die Werkstatt.

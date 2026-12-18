@@ -108,8 +108,11 @@ window.boardingFoley=function(ctx,output,arsenal=false){
     const variation=counts[id]++%3,away=distance>0;
     const strength=away?.62/(1+.105*distance):1;
     const speed=.982+Math.random()*.036;
-    source(render(id,variation,quiet),strength,speed,pan,distance);
-    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4]*(quiet?.22:id===14?1.27:1),speed,0,0);
+    // Only Last Boarding raises its own suppressed shots by 4.4 dB before
+    // the limiter. Keep the shared sound bank and remote mix unchanged.
+    const closeSuppressed=quiet&&arsenal&&!away;
+    source(render(id,variation,quiet),strength*(closeSuppressed?.48/.29:1),speed,pan,distance);
+    if(!away||alive.size<10)source(room(place),spaces[place][4]*strength*timbres[id][4]*(closeSuppressed?.34:quiet?.22:id===14?1.27:1),speed,0,0);
   }
   const accents={
     cloth:[.16,380,.14,.82],out:[.094,940,.22,.42],in:[.107,660,.31,.47],

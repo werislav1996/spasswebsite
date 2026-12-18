@@ -1,116 +1,207 @@
 'use strict';
-// Camera-local effects. The reticle exclusion is measured in screen space,
-// even when the equipment is moving or the phone changes orientation.
-window.boardingPlume=function(T,parent){
-  const shape=new T.PlaneGeometry(1,1);
+// One hot core, a set of tapered gas jets and a bounded pool of cooling smoke.
+// The first vertex is on the bore, including the extension fitted in the workshop.
+window.boardingPlume=function(T,parent,preview=false){
+  const plane=new T.PlaneGeometry(1,1);
   const settings={aspect:{value:1},phase:{value:0},seed:{value:0},focus:{value:0}};
-  function material(burst){
+  const project=`
+    gl_Position=projectionMatrix*modelViewMatrix*p;
+    ${preview?'':'gl_Position.z=gl_Position.z*.08-gl_Position.w*.919;'}
+    screen=vec3(gl_Position.x*aspect,gl_Position.y,gl_Position.w);
+  `;
+  function material(type){
+    const smoke=type==='smoke',flame=type==='jet';
     return new T.ShaderMaterial({
       uniforms:settings,transparent:true,depthTest:true,depthWrite:false,
-      blending:burst?T.AdditiveBlending:T.NormalBlending,
+      side:flame||preview?T.DoubleSide:T.FrontSide,forceSinglePass:true,
+      blending:smoke||flame?T.NormalBlending:T.AdditiveBlending,
       vertexShader:`
-        varying vec2 local,screen;
-        varying float opacity;
-        uniform float aspect;
+        varying vec2 local;
+        varying vec3 screen,info;
+        uniform float aspect,phase,seed,focus;
         void main(){
           vec4 p=vec4(position,1.);
           local=uv*2.-1.;
-          opacity=1.;
+          info=vec3(1.);
           #ifdef USE_INSTANCING
             p=instanceMatrix*p;
-            opacity=instanceColor.r;
+            info=instanceColor;
           #endif
-          gl_Position=projectionMatrix*modelViewMatrix*p;
-          // Use the same foreground depth as the model so the sight occludes the flare.
-          gl_Position.z=gl_Position.z*.08-gl_Position.w*.919;
-          screen=gl_Position.xy/vec2(gl_Position.w/aspect,gl_Position.w);
+          ${flame?`
+            float phi=seed+uv.y*.29+phase*.28;
+            p.xy=mat2(cos(phi),sin(phi),-sin(phi),cos(phi))*p.xy;
+            p.x*=1.-.7*focus;
+            p.y*=1.-.09*focus;
+            p.z*=1.+phase*.59;
+          `:''}
+          ${project}
         }`,
       fragmentShader:`
-        varying vec2 local,screen;
-        varying float opacity;
+        varying vec2 local;
+        varying vec3 screen,info;
         uniform float phase,seed,focus;
         void main(){
           float r=length(local);
-          float clear=smoothstep(.014+.008*focus,.046+.016*focus,length(screen));
-          ${burst?`
-            float a=atan(local.y,local.x+.0001)+seed;
-            float flame=.56+.24*sin(5.*a+phase)+.15*cos(9.*a-phase*3.)+.05*sin(16.*a);
-            float streak=1.-smoothstep(.08,.84,r/(.24+flame));
-            float flare=exp(-r*r*4.7);
-            float sparks=smoothstep(.983,1.,cos(17.*a+seed))*smoothstep(.5,.56,r)*(1.-smoothstep(.58,.87,r));
-            float light=(streak+.43*flare+sparks*.74)*(1.-smoothstep(.72,1.,r));
-            vec3 c=mix(vec3(1.,.33,.04),vec3(1.,.92,.63),smoothstep(.16,.8,streak));
-            gl_FragColor=vec4(c,clear*light*(1.-phase*phase));
+          float safe=${preview?'1.':'smoothstep(.023+.006*focus,.056+.019*focus,length(screen.xy/screen.z))'};
+          ${smoke?`
+            float t=info.g,angle=info.b*6.28;
+            vec2 p=local;
+            p.x+=.14*sin(4.8*p.y+angle+5.*t)+.052*sin(11.*p.y-6.*t);
+            p.y+=.08*cos(6.*p.x-angle+3.*t);
+            float roll=sin(p.x*9.+p.y*5.+t*9.)*cos(p.y*8.-p.x*4.-t*6.+angle);
+            float grain=sin(p.x*22.-p.y*13.+angle)*cos(p.y*15.+t*7.);
+            float mask=1.-smoothstep(.09,.97,length(p)+roll*.115+grain*.044);
+            float density=mask*(.73+.22*roll+.12*grain)*(1.-smoothstep(.79,1.,r));
+            vec3 colour=mix(vec3(.23,.29,.34),vec3(.97,.98,1.),.59+.43*roll+.06*grain);
+            gl_FragColor=vec4(colour,safe*info.r*density*(1.-.18*focus));
+          `:flame?`
+            float k=local.y*.5+.5;
+            float edge=1.-smoothstep(.08,1.,abs(local.x)+.14*sin(k*29.+seed+phase*9.));
+            vec3 colour=mix(vec3(1.,.94,.63),vec3(1.,.22,.018),smoothstep(.14,.76,k));
+            gl_FragColor=vec4(colour,safe*edge*(1.-k*k)*(1.-phase*phase)*.96);
           `:`
-            float curl=sin(local.x*7.+local.y*3.)*cos(local.y*8.-local.x*4.);
-            float wisp=(1.-smoothstep(.04,.95,r+curl*.13))*(.76+.24*curl);
-            gl_FragColor=vec4(.76,.79,.81,wisp*opacity*clear*(1.-.35*focus));
+            float a=atan(local.y,local.x+.0001)+seed;
+            float wave=.12*sin(5.*a+phase*4.)+.08*cos(9.*a-phase*3.)+.04*sin(16.*a);
+            float core=1.-smoothstep(.035,.57,r/(.87+wave));
+            float halo=exp(-r*r*4.6)*(1.-smoothstep(.68,1.,r));
+            vec3 c=mix(vec3(1.,.28,.024),vec3(1.,.91,.59),smoothstep(.09,.69,core));
+            gl_FragColor=vec4(c,safe*(core+.58*halo)*(1.-phase*phase));
           `}
         }`
     });
   }
-  const light=new T.Mesh(shape,material(true)),cloud=new T.InstancedMesh(shape,material(false),8);
-  light.name='Lichtschein';cloud.name='Rauch';
-  light.renderOrder=906;cloud.renderOrder=905;
-  cloud.frustumCulled=false;cloud.count=0;
-  const tint=new T.Color(),pose=new T.Object3D();
-  // Allocate instanceColor once before the first render.
-  cloud.setColorAt(0,tint);parent.add(light,cloud);
-  const trails=Array.from({length:8},()=>({age:2,origin:new T.Vector3()}));
+  // Triangles fan forward in model space. Side views see their length, not
+  // a billboard detached from the muzzle. Geometry is shared across shots.
+  const points=[],uv=[];
+  for(let i=0;i<11;i++){
+    const a=i*2.39996,c=Math.cos(a),s=Math.sin(a);
+    const length=i%3===0?.97:i%2?.68:.41,reach=i%3===0?.25:.51;
+    for(let j=0;j<=3;j++){
+      const t=[0,.28,.63,1][j],rad=.034+reach*t;
+      const width=[.032,.109,.052,.002][j]*(i%2?.68:1);
+      for(const side of [-1,1]){
+        points.push(c*rad-s*width*side,s*rad+c*width*side,-t*length);
+        uv.push(side>0?1:0,t);
+      }
+    }
+  }
+  const jets=new T.BufferGeometry(),idx=[];
+  for(let k=0;k<points.length/3;k+=2)if(k%8!==6)idx.push(k,k+1,k+2,k+1,k+3,k+2);
+  jets.setAttribute('position',new T.Float32BufferAttribute(points,3));
+  jets.setAttribute('uv',new T.Float32BufferAttribute(uv,2));jets.setIndex(idx);
+  // A thin, curling stream continues to vent between suppressed shots.
+  // Only its root follows the barrel. The previous puff is free to drift away.
+  const vapour=new T.Mesh(new T.PlaneGeometry(1,1,1,18),new T.ShaderMaterial({
+    uniforms:settings,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:`
+      uniform float aspect,phase,seed;
+      varying vec2 local;
+      varying vec3 screen;
+      void main(){
+        local=uv;
+        float h=uv.y*min(1.,.19+phase*4.);
+        float w=.042+h*(.09+.115*phase);
+        float turn=h*(sin(h*9.-phase*6.+seed)*.057+.061*sin(seed));
+        float bend=turn+(uv.x-.5)*w;
+        vec4 p=vec4(bend,h*(.48+.13*phase),-.44*h/(.44+h),1.);
+        ${preview?'p.y=p.y*.52+bend*.74;p.z*=.43;':''}
+        ${project}
+      }`,
+    fragmentShader:`
+      uniform float phase,seed;
+      varying vec2 local;
+      varying vec3 screen;
+      void main(){
+        float h=local.y,x=local.x*2.-1.;
+        float ripple=sin(h*22.-phase*11.+seed+x*3.);
+        float core=1.-smoothstep(.025,.95,abs(x+.18*ripple));
+        float fade=(1.-smoothstep(.29,1.,h))*(1.-smoothstep(.23,1.,phase));
+        float safe=${preview?'1.':'smoothstep(.026,.063,length(screen.xy/screen.z))'};
+        vec3 tone=mix(vec3(.42,.47,.52),vec3(.94,.95,.99),.59+.36*ripple);
+        gl_FragColor=vec4(tone,safe*core*fade*(.67+.20*ripple));
+      }`
+  }));
+  vapour.name='Dämpferfahne';vapour.frustumCulled=false;vapour.renderOrder=905;parent.add(vapour);
+  const light=new T.Mesh(plane,material('core')),fire=new T.Mesh(jets,material('jet'));
+  const cloud=new T.InstancedMesh(plane,material('smoke'),8);
+  light.name='Lichtschein';fire.name='Feuerstrahl';cloud.name='Rauch';
+  light.renderOrder=906;fire.renderOrder=907;cloud.renderOrder=905;
+  fire.frustumCulled=cloud.frustumCulled=false;cloud.count=0;
+  const tint=new T.Color(),pose=new T.Object3D(),inverse=new T.Matrix4(),drift=new T.Vector3();
+  cloud.setColorAt(0,tint);parent.add(light,fire,cloud);
+  const trails=Array.from({length:8},()=>({age:2,origin:new T.Vector3(),air:new T.Vector3()}));
   const styles={ar:[.57,.54],smg:[.45,.4],sniper:[.79,.76],pistol:[.4,.48],shotgun:[.84,.71],lmg:[.67,.68]};
   let pending=false,index=0,age=1,size=0,life=0,heat=0;
   function clear(){
-    pending=false;age=1;heat=0;light.visible=cloud.visible=false;cloud.count=0;
+    pending=false;age=1;heat=0;light.visible=fire.visible=cloud.visible=vapour.visible=false;cloud.count=0;
     for(const trail of trails)trail.age=2;
   }
   clear();
   function update(dt,model,mods,focus,aspect,quality,skip){
     if(skip){clear();return 0;}
-    const limit=[2,5,8][quality],quiet=!!mods.silenced;
+    heat=Math.max(0,heat-dt*1.12);
+    if(!pending&&!cloud.visible&&!light.visible&&!vapour.visible)return 0;
+    const limit=quality===0?2:quality===1?5:8,quiet=!!mods.silenced;
     settings.aspect.value=aspect;settings.focus.value=focus;
-    age+=dt;heat=Math.max(0,heat-dt*1.5);
+    age+=dt;
+    parent.updateWorldMatrix(true,false);
+    inverse.copy(parent.matrixWorld).invert();
+    for(const p of trails)p.age+=dt;
     if(pending){
       pending=false;
       const profile=styles[model.kind],direction=Math.random()>.5?1:-1;
-      age=0;life=.058+Math.random()*.022;
-      size=profile[0]*(.9+Math.random()*.26)*(model.id===14?1.45:1);
+      const period=window.boardingGear?.[model.id]?.delay||.15;
+      age=0;life=Math.min(.092+Math.random()*.016,period*.77);
+      size=profile[0]*(.95+Math.random()*.18)*(model.id===14?1.24:1)*(preview?.56:1);
       settings.seed.value=Math.random()*6.28;
       heat=Math.min(1,heat+.31);
-      // Both emitters start on the bore. Only ageing smoke drifts sideways.
-      light.position.copy(model.muzzle);
+      light.position.copy(model.muzzle);fire.position.copy(model.muzzle);vapour.position.copy(model.muzzle);
       const trail=trails[index++%limit];
       trail.origin.copy(light.position);
-      trail.age=0;trail.drift=direction*(.055+.11*Math.random());
-      trail.duration=profile[1]*(quiet?1.25:1);trail.size=size*(.58+.33*heat);
-      trail.alpha=(quiet?.51:.31)*(.81+.45*heat);
+      trail.air.copy(trail.origin).applyMatrix4(parent.matrixWorld);
+      trail.age=0;trail.drift=direction*(.069+.099*Math.random());
+      trail.duration=quiet?.81+.21*heat:profile[1]+heat*.12;
+      trail.size=(.29+size*.34)*(.87+.36*heat);
+      trail.alpha=quiet?.88:.53;trail.quiet=quiet;
     }
-    light.visible=!quiet&&age<life;
+    vapour.visible=quiet&&age<.57;
+    if(vapour.visible)settings.phase.value=age/.57;
+    fire.visible=light.visible=!quiet&&age<life;
     if(light.visible){
       const t=settings.phase.value=age/life;
-      const spread=size*(1+.31*t);
-      light.scale.set(spread*(1-.58*focus),spread*(1-.34*focus),1);
+      const spread=size*(1+.25*t);
+      light.scale.set(spread*(1-.62*focus),spread*(1+.18*focus),1);
+      fire.scale.setScalar(size*(.93+.42*t));
     }
     let count=0;
     for(let i=0;i<trails.length;i++){
       const p=trails[i];
       if(i>=limit){p.age=2;continue;}
       if(p.age>=p.duration||p.age>=2)continue;
-      const t=p.age/p.duration;
+      const t=p.age/p.duration,rise=1-Math.pow(1-t,1.55);
+      // The first puff touches the bore. Leave it in the air as the gun returns.
       pose.position.copy(p.origin);
-      pose.position.x+=p.drift*t;pose.position.y+=.29*t;pose.position.z-=.13*t;
-      pose.scale.setScalar(p.size*(.34+t*1.25));
-      pose.rotation.z=i*1.8+t*p.drift*6;
+      if(!preview&&t>0){
+        drift.copy(p.air).applyMatrix4(inverse);
+        if(drift.distanceToSquared(p.origin)>3.2){p.age=2;continue;}
+        pose.position.lerp(drift,Math.min(1,t*5));
+      }
+      pose.position.x+=p.drift*rise+.032*Math.sin(t*8)*rise;
+      pose.position.y+=(preview?.29:p.quiet?.57:.33)*rise;
+      pose.position.z-=(preview?.095:p.quiet?.24:.19)*rise;
+      const width=p.size*(.39+t*.97);
+      pose.scale.set(width*(1-.12*focus),width*(1.36+.46*rise),1);
+      if(preview)pose.quaternion.copy(parent.quaternion).invert();
+      else pose.rotation.z=p.drift*(.65+t*2.8);
       pose.updateMatrix();cloud.setMatrixAt(count,pose.matrix);
-      cloud.setColorAt(count++,tint.setScalar(p.alpha*(1-t)*(1-t)));
-      p.age+=dt;
+      cloud.setColorAt(count++,tint.setRGB(p.alpha*(1-t)*(1-t*.46),t,(i*.618)%1));
     }
     cloud.visible=count>0;cloud.count=count;
     if(count)cloud.instanceColor.needsUpdate=cloud.instanceMatrix.needsUpdate=true;
-    return light.visible?(1-age/life)*size*(1-.52*focus):0;
+    return light.visible?(1-age/life)*size*(1-.56*focus):0;
   }
   return {update,clear,shot(){pending=true;}};
 };
-
 // Dust and scuffs in the terminal use fixed pools, independent of the camera rig.
 window.boardingResidue=function(T,scene,calm){
   const quad=new T.PlaneGeometry(),pose=new T.Object3D(),tint=new T.Color();

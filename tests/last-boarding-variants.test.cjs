@@ -45,11 +45,20 @@ test('swaps preserve variants and partial counts, ignoring only exact duplicates
   assert.equal(scene.children.length,10);
   drops.reset();assert.ok(!scene.children.some(c=>c.visible));
 });
-test('all 29 animated props present one distinct pack at a time and return to rest',()=>{
+test('all 29 feeds exchange a pack or retain the tube, and return to rest',()=>{
   for(let id=0;id<window.boardingGear.length;id++){
     const obj=window.createGearProp(T,id,kit.defaults(id));
     const a=obj.getObjectByName('Magazin A'),b=obj.getObjectByName('Magazin B');
     const rest=a.position.clone();
+    if([9,26,27].includes(id)){
+      const shell=obj.getObjectByName('Ladepatrone');
+      assert.ok(!b&&shell&&!shell.visible);
+      obj.userData.animate({reload:.42});
+      assert.ok(shell.visible&&a.visible&&a.position.equals(rest));
+      obj.userData.animate();
+      assert.ok(!shell.visible&&a.visible&&a.position.equals(rest));
+      continue;
+    }
     assert.equal(a.geometry,b.geometry);
     obj.userData.animate({reload:.335});
     assert.ok(a.visible&&!b.visible&&rest.distanceTo(a.position)>.14);

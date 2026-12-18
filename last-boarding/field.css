@@ -42,8 +42,11 @@ body #hud.guided #objective{opacity:1}
 #hud #impact{box-shadow:none;background:radial-gradient(ellipse at center,transparent 43%,#711e1582 72%,#4c0c09 100%);transition:opacity .09s}
 #critical{display:none;position:absolute;left:50%;transform:translateX(-50%);top:64%;font:700 11px Consolas,monospace;letter-spacing:.26em;text-transform:uppercase;color:#ffc1a6;text-shadow:0 1px 4px #350702}
 #hud.wounded:not(.cinematic) #critical{display:block}
-#hud #hitX{stroke-width:3.6}
-#hud #hitX.final{stroke:#ffe393;stroke-width:4.8}
+#hud #hitX{stroke-width:3.25;stroke-linecap:butt;filter:drop-shadow(0 1px 1px #090e15) drop-shadow(0 0 1px #130c09)}
+#hud #hitX .tip{display:none;stroke:#fff;stroke-width:2.5}
+#hud #hitX.final{stroke:#ffcb54;stroke-width:4.4}
+#hud #hitX.head{stroke:#ff443c;stroke-width:4.2}
+#hud #hitX.final .tip{display:inline}
 body:not(.adjusting) #touch button{backdrop-filter:none}
 body:not(.adjusting) #touch.full #load{visibility:hidden}
 body:not(.adjusting) #touch.carry button:not(#jump):not(#duck){visibility:hidden}

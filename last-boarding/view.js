@@ -271,11 +271,33 @@ function createParts(T){
       box(0,-.214,-d.reach,.086,.052,.119,steel,.008);
       box(0,-.294,-d.reach,.067,.146,.077,rubber,.015,-.11);
       for(let i=0;i<7;i++)box(0,-.247-i*.017,-d.reach+i*.0018,.072,.008,.08,i===6?trim:shade,.002,-.11);
+    }else if(type==='lid'){
+      box(0,0,.149,.101,.017,.299,shade,.003);
+      for(let i=0;i<6;i++)box(0,.011,.086+i*.029,.094,.012,.016,steel,.002);
+      box(0,.002,.286,.108,.029,.02,ink,.004);
+      box(0,.008,.281,.067,.028,.007,trim,.001);
+    }else if(type==='shell'){
+      tube(0,0,0,.025,.111,d.id===27?0xcb8342:0xb22f1c,16);
+      tube(0,0,.048,.026,.024,0xebbf65,16);
+      tube(0,0,.061,.029,.006,0xf1ce7c,16);
+      tube(0,0,.065,.011,.003,steel,12);
     }else if(type==='latch')action(piece,d);
     else magazine(piece,d,type==='wide');
     const geo=seal();accessories.set(key,geo);return geo;
   }
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+  // Use seconds for a self-loading action, a fraction of the manual cycle
+  // for the pump, lever and bolt. A burst pause is never a mechanical pose.
+  function strokeAt(id,elapsed){
+    const gun=window.boardingGear[id];
+    if(gun.manual){
+      const f=elapsed/gun.delay;
+      return smooth((f-.21)/.255)*smooth((.795-f)/.24);
+    }
+    const cycle=Math.min(gun.delay*.95,gun.kind==='pistol'?.126:gun.kind==='lmg'?.115:.104);
+    const f=elapsed/cycle;
+    return (.16+.84*smooth(f/.31))*smooth((1-f)/.56);
+  }
   function rig(id,mods={},paint=enamel,centered=true){
     mods=window.boardingKit.normalize(id,mods);
     const d=design(id),frame=glassFrame(d,mods.optic||(d.tower?'acog':'dot'));
@@ -292,10 +314,15 @@ function createParts(T){
     if(mods.grip)place(module(d,'grip'));
     const sy=d.packY;
     const pack=place(module(d,mods.extended?'wide':'pack'),sy,d.anchor);
-    const spare=place(pack.geometry,sy,d.anchor);
+    const tubeFeed=d.mag==='tube';
+    const spare=place(tubeFeed?module(d,'shell'):pack.geometry,sy,d.anchor);
     pack.name='Magazin A';spare.name='Magazin B';
+    if(tubeFeed)spare.name='Ladepatrone';
+    const lid=d.mag==='belt'||d.mag==='pouch'?place(module(d,'lid'),-.071,-.184):null;
+    if(lid)lid.name='Gurtdeckel';
     let activePack=pack;
     const latch=place(module(d,'latch'));
+    latch.name='Verschluss';
     if(d.pistol)latch.material=coating.material;
     const bounds=new T.Box3().setFromObject(group);
     if(centered)bounds.getCenter(origin).negate();
@@ -303,12 +330,13 @@ function createParts(T){
     data.size=bounds.getSize(new T.Vector3());
     const muzzleZ=d.end-(mods.silenced?suppressorLength(d)+.0195:.003);
     data.muzzle=new T.Vector3(0,-.15,muzzleZ).add(origin);
-    data.animate=({reload=0,empty=false,inspect=0,kick=0,time=0}={})=>{
+    data.animate=({reload=0,empty=false,inspect=0,kick=0,shotTime,locked=false,rounds=3}={})=>{
       const outgoing=reload<.436;
       const lift=outgoing?smooth((reload-.183)/.175):smooth((.657-reload)/.157);
       const handoff=outgoing?smooth((reload-.346)/.09):smooth((.519-reload)/.083);
       const check=smooth(inspect/.26)*smooth((1-inspect)/.235);
-      const slide=empty?smooth((reload-.711)/.102)*smooth((.91-reload)/.097):0;
+      const slide=d.pistol&&(locked||empty)?smooth((.862-reload)/.085):
+        empty?smooth((reload-.711)/.102)*smooth((.91-reload)/.097):0;
       const bounce=reload>.644&&reload<.731?Math.sin(PI*(reload-.644)/.087):0;
       const swirl=Math.sin(reload*PI*2)*lift;
       const turn=lift*(style.arc+.047),offset=lift*style.lift;
@@ -337,20 +365,37 @@ function createParts(T){
       }else if(d.bull){
         activePack.position.x-=lift*.091;
         activePack.rotation.y-=lift*.44;
-      }else if(d.mag==='tube'){
-        activePack.rotation.x+=lift*.54;
-        activePack.position.z-=lift*.12;
+      }else if(tubeFeed){
+        // Keep the tube fixed. The glove brings individual rounds up to the
+        // loading gate in up to three visible beats within the existing reload.
+        const f=clamp((reload-.18)/.5)*rounds;
+        const u=f-Math.floor(f),push=smooth((u-.27)/.56),away=smooth((u-.83)/.17);
+        const lower=1-smooth(u/.42)+away;
+        pack.visible=true;pack.scale.setScalar(1);pack.position.set(0,sy,d.anchor).add(origin);
+        pack.rotation.set(0,0,0);
+        spare.visible=reload>.18&&reload<.68&&u<.85;
+        spare.scale.setScalar(smooth(u/.17)*smooth((.85-u)/.18));
+        spare.position.set(-.035-.15*lower,-.24-.17*lower+.014*push,.098-.165*push+.095*lower).add(origin);
+        spare.rotation.set(.33*lower,-.24*lower,.13*lower);
+        activePack=reload>0?spare:pack;
       }
-      const cycle=clamp(kick);
-      const stroke=id===2||id===9||id===27?Math.sin(PI*cycle)**2:cycle*cycle;
+      if(lid)lid.rotation.x=-.91*smooth((reload-.085)/.1)*smooth((.75-reload)/.09);
+      const stroke=shotTime===undefined?clamp(kick):strokeAt(id,shotTime);
       const motion=Math.max(stroke,slide);
       if(id===27){
-        latch.rotation.x=motion*.49;
-        latch.position.y-=motion*.027;
+        // Rotate the loop around its forward hinge.
+        const angle=motion*.71;
+        latch.rotation.x=angle;
+        latch.position.y+=.205*(Math.cos(angle)-1)+.055*Math.sin(angle);
+        latch.position.z+=.205*Math.sin(angle)-.055*(Math.cos(angle)-1);
+      }else latch.position.z+=motion*d.sweep;
+      if(id===2){
+        const lift=shotTime===undefined?motion:smooth((shotTime-.095)/.088)*smooth((.734-shotTime)/.093);
+        latch.rotation.z=Math.max(slide,lift)*.51;
+        latch.position.x-=.077*Math.max(slide,lift);
       }
-      else latch.position.z+=motion*d.sweep;
-      if(id===2)latch.rotation.z=motion*.27;
-      if(d.mag==='belt'||d.mag==='pouch')latch.rotation.x-=lift*.25;
+      if(d.pistol)latch.rotation.x-=motion*.018;
+      data.stroke=motion;
       if(centered&&check){
         const sweep=Math.sin(inspect*PI*2),gold=id===14;
         axis.set((style.pitch+(gold?.24:0))*check,check*((gold?.59:.33)*Math.cos(inspect*PI)-.05),
@@ -453,14 +498,14 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   if(bounce){bounce.position.set(.13,-.21,-.54);camera.add(bounce);}
   const spent=world?window.boardingSpent(T,scene,camera,world):null;
   const probe=new T.Ray();
-  let wall=0,releasePhase=0,pendingCase=false;
+  let wall=0,releasePhase=0,pendingCase=false,shotTime=Infinity,shotSide=0,triggered=false;
   function endFlash(){plume.clear();if(bounce)bounce.intensity=0;}
-  function clearFX(){endFlash();spent?.clear();pendingCase=false;releasePhase=0;wall=0;}
-  function shot(){plume.shot();pendingCase=true;}
+  function clearFX(){endFlash();shotTime=Infinity;triggered=false;shotSide=0;spent?.clear();pendingCase=false;releasePhase=0;wall=0;}
+  function shot(){triggered=true;}
   function lower(dt,quality,calm){
     // Looking at the ground hides the near weapon only. The ejected
     // ammunition must still finish its bounce in the world.
-    root.visible=false;endFlash();spent?.tick(dt,quality,calm);
+    root.visible=false;endFlash();triggered=false;shotTime=Infinity;spent?.tick(dt,quality,calm);
     pendingCase=false;raise=1;wall=0;
   }
   const left=new T.Group(),right=new T.Group();structure.add(left,right);
@@ -514,7 +559,7 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const flags=(mods.laser?1:0)|(mods.extended?2:0)|(mods.silenced?4:0)|(mods.grip?8:0);
     const key=id+'|'+mods.optic+':'+flags+'|'+(mods.skin||'stock');
     if(current===key)return;
-    if(visual){structure.remove(visual.group);endFlash();releasePhase=0;pendingCase=false;}
+    if(visual){structure.remove(visual.group);endFlash();shotTime=Infinity;returnKick=springSpeed=0;releasePhase=0;pendingCase=false;}
     visual=rig(id,mods,paint,false);structure.add(visual.group);
     current=key;model=visual.model;inspectTail=0;
     lens.geometry=model.scope||mods.optic==='dot'?round:pane;
@@ -530,10 +575,24 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
   }
   function reset(){clearFX();root.visible=false;raise=1;inspectTail=0;returnKick=springSpeed=0;lowering=carry=tiltSide=floatPose=lowPose=rhythm=pendulum=velocity=0;}
   reset();
-  function update({dt=.016,time=0,training=false,vault=0,weapon=0,aim=0,kick=0,recoil=1,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
+  function update({dt=.016,time=0,training=false,vault=0,weapon=0,aim=0,kick=0,recoil=1,locked=false,rounds=3,reload=0,swap=0,moving=0,sprint=0,calm=false,stridePhase=0,lean=0,interaction=0,landing=0,feel,motion=1,mods,empty=false,inspect=0,toss=0,airborne=0,crouch=0,lightLevel=.64,quality=2}){
     equip(weapon,mods||undefined);
     const {short,heavy,tower,style}=model;
     if(spent)spent.host(training);
+    if(triggered){
+      shotTime=0;pendingCase=true;triggered=false;
+      shotSide=shotSide>0?-.68:1;
+      plume.shot();
+    }else shotTime+=dt;
+    if(calm||swap||vault||toss)shotTime=Infinity;
+    const weaponSpec=window.boardingGear[weapon],period=weaponSpec.delay;
+    const manual=weaponSpec.manual;
+    // Keep the short firing impulse separate from the much longer hand cycle.
+    const duration=Math.min(period*.99,.128+.065*weaponSpec.weight);
+    const t=shotTime/duration;
+    const jab=(.64+.36*ease(t/.17))*ease((1-t)/.8);
+    const follow=t<1.5?Math.sin(Math.PI*clamp((t-.44)/1.06))**2:0;
+    const manualGrip=manual?ease((shotTime/period-.09)/.14)*ease((.94-shotTime/period)/.16):0;
     if(calm||!quality||swap)pendingCase=false;
     // Ease out an interrupted inspection along the nearest end of its arc.
     if(inspect>0)inspectTail=inspect;
@@ -557,15 +616,10 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     // Reuse the existing light pass. A cool fill in shade eases into warm apron light.
     paint.color.setRGB(.69+.43*ambient,.775+.28*ambient,.888+.08*ambient);
     paint.emissive.setRGB(.005+.009*ambient,.006+.006*ambient,.01-.003*ambient);
-    const warm=plume.update(dt,model,mods||{},aim,camera.aspect,quality,calm||!!(swap||reload||inspect||toss));
-    if(bounce)bounce.intensity=quality===2?warm*1.65:0;
-    paint.emissive.r+=.29*warm;paint.emissive.g+=.096*warm;paint.emissive.b+=.018*warm;
-    visual.coating.material.color.copy(paint.color);
-    visual.coating.material.emissive.copy(paint.emissive);
     const ads=clamp(aim),free=1-ads,cycle=stridePhase+.16*Math.sin(stridePhase*2)+.07*weapon;
     const active=calm?0:free*motion,fly=floatPose*active,low=lowPose*active;
     const walk=rhythm*active*(1-.64*floatPose)*(1-.3*lowPose);
-    const run=carry*active*(1-.35*floatPose),bump=calm?0:clamp(kick),drop=ease(Math.max(raise,swap));
+    const run=carry*active*(1-.35*floatPose),bump=jab,drop=ease(Math.max(raise,swap));
     const throwPose=ease(toss/.27)*ease((1-toss)/.43),arc=ease((toss-.22)/.24)*ease((.82-toss)/.30);
     const phase=clamp(reload),smooth=ease;
     const load=smooth(clamp(phase/.29))*smooth(clamp((1-phase)/.38)),tilt=load*(calm?.21:1);
@@ -575,15 +629,21 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const bob=walk*style.bob,swing=Math.sin(cycle);
     // Damped recoil and the small forward impulse of seating a magazine.
     const seat=calm?0:Math.exp(-((phase-.69)**2)/.0017)*load;
-    springSpeed+=(bump**3*recoil*(heavy?11:9)-springSpeed*16-returnKick*180)*dt;
-    returnKick+=springSpeed*dt;
+    if(calm)returnKick=springSpeed=0;
+    for(let left=dt;left>0;left-=.012){
+      const step=Math.min(left,.012);
+      springSpeed+=(jab*recoil*(heavy?22:17)-springSpeed*21-returnKick*247)*step;
+      returnKick+=springSpeed*step;
+    }
     const reach=model.reach;
     const look=smooth(clamp(inspect/.24))*smooth(clamp((1-inspect)/.245))*free*(1-drop)*(1-load)*(calm?.42:1);
-    visual.group.userData.animate({reload:phase,empty,inspect,kick:bump,time});
+    visual.group.userData.animate({reload:phase,empty,inspect,shotTime,locked:locked&&!calm,rounds});
+    const stroke=visual.group.userData.stroke;
     const travel=calm?0:load*Math.sin(PI*phase*2);
     const goldBeat=weapon===14?bump**4:0;
-    const push=recoil*bump*bump*(heavy?.032:tower?.026:short?.014:.02)+goldBeat*.029;
-    const settle=Math.sin(time*2.1+weapon*.24)*.0018*active;
+    const push=recoil*(jab-.15*follow)*(heavy?.043:tower?.041:model.pistol?.052:short?.032:.041)+goldBeat*.019;
+    const breath=time*(1.82+.19*style.tempo)+weapon*.24;
+    const settle=(Math.sin(breath)*.0048+Math.sin(breath*2)*.0013)*active;
     const lateral=model.pistol?.175:tower?.196:model.bull?.209:heavy?.19:.178;
     const hipDepth=model.pistol?.744:short?.651:tower?.703:.658;
     structure.position.set(free*lateral+swing*bob+.021*tilt+.065*run+.065*drop+.118*throwPose,
@@ -592,6 +652,18 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     structure.rotation.set(.105*free+goldBeat*.068*free+1.3*push*free-.28*drop+.094*tilt-.083*run+.047*fly-.02*low,
       (model.pistol?.247:model.bull?.267:tower?.14:short?.233:.183)*free+(.26+.38*style.lean)*tilt+style.run*run+style.arc*drop+.057*fly,
       -.012*free-(.17+.66*style.roll)*tilt-(.09+style.lean*.19)*run+swing*bob*.95+.053*travel-(.12+style.roll*.28)*drop-.044*low+.06*fly,'YXZ');
+    if(!calm){
+      // Weight in the support arm, muzzle rise, then a short counter-movement.
+      // In ADS most of the travel is along the sight axis.
+      const twist=(jab-.24*follow)*shotSide*recoil*(1-.86*ads);
+      structure.position.x+=twist*.009+Math.sin(breath*.91)*.0036*active;
+      structure.position.y+=.005*jab*free-.0035*follow*free;
+      structure.rotation.z+=twist*(model.pistol?.073:.043)+.009*active*Math.sin(breath*1.21);
+      structure.rotation.x+=push*(model.pistol?.94:.31)*free+settle*.76;
+      structure.rotation.y+=twist*.008+free*bob*.97*Math.sin(cycle+.49);
+      structure.position.z+=.021*walk*Math.sin(cycle*2-.8)+.018*run*Math.cos(cycle);
+      structure.rotation.z+=.039*run*Math.sin(cycle)+.078*drop*style.tempo;
+    }
     // Keep the exchange above the thumb controls on narrow displays.
     const fitExchange=tilt*ease((1.02-camera.aspect)/.58);
     structure.position.z-=.46*fitExchange;
@@ -599,12 +671,37 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     structure.position.y+=.061*fitExchange;
     const vertical=mods?.grip||weapon===1||weapon===24;
     const supportY=vertical?-.303:model.pistol?-.31:model.double?-.265:model.bull?-.251:-.233;
-    const supportZ=model.pistol?model.heel-.063:-reach+(weapon===9?.113*Math.sin(PI*bump)**2:0);
+    const supportZ=model.pistol?model.heel-.063:-reach+(weapon===9?model.sweep*stroke:0);
     left.position.set((model.pistol?-.051:-.018)-.064*load-.027*travel,
       supportY-.18*load+.038*travel,supportZ-load*(supportZ+.109));
     left.rotation.set((vertical?-.12:model.pistol?-.45:.05)+.21*travel,.19*travel,-.4*tilt);
     right.position.set(.038,-.305-.01*load,model.heel-.022);
-    right.rotation.z=-.08*tilt;
+    right.rotation.set(0,0,-.08*tilt);
+    if(manualGrip&&!reload){
+      const grip=manualGrip*(1-.82*ads);
+      if(weapon===2){
+        // Leave the pistol grip, lift the handle, draw it back and seat it.
+        right.position.x+=.092*manualGrip;
+        right.position.y+=.133*manualGrip;
+        right.position.z+=(.045+model.sweep*stroke-right.position.z)*manualGrip;
+        right.rotation.z-=.86*manualGrip;
+        right.rotation.x+=.28*stroke;
+        structure.rotation.z+=.22*grip;
+        structure.position.y+=.063*grip;
+        structure.position.z-=.074*grip;
+      }else if(weapon===9){
+        left.rotation.x+=.29*stroke;
+        structure.rotation.z+=.105*grip;
+        structure.position.z+=.043*stroke*(1-.7*ads);
+        structure.rotation.x-=.06*stroke*free;
+      }else if(weapon===27){
+        right.position.y-=.092*stroke;
+        right.position.z-=.089*stroke;
+        right.rotation.x+=.67*stroke;
+        structure.rotation.z-=.12*grip;
+        structure.rotation.x+=.068*stroke*free;
+      }
+    }
     if(model.mag==='top'){
       structure.position.y-=.077*tilt;
       structure.rotation.z+=.54*tilt;
@@ -618,6 +715,18 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
       left.position.y+=(pack.y-(model.mag==='top'?.057:model.mag==='tube'?.046:model.pistol?.033:.115)-left.position.y)*swingIn+.012*lift-.25*lowering;
       left.position.z+=(pack.z-left.position.z)*swingIn;
       if(model.mag==='top')left.position.z-=.106*swingIn;
+      if(model.mag==='tube'){
+        const f=clamp((phase-.18)/.5)*rounds;
+        const feed=swingIn*Math.sin((f-Math.floor(f))*PI);
+        // Cradle the cartridge from below so the brass base remains visible.
+        left.position.x-=.039*swingIn;
+        left.position.y-=.083*swingIn;
+        left.position.z-=.027*swingIn;
+        left.rotation.x-=.31*feed;
+        left.rotation.z+=.49*feed;
+        structure.rotation.z-=.095*tilt;
+        structure.position.y+=.017*feed;
+      }
       if(empty){
         const finalBeat=smooth(clamp((phase-.683)/.106))*smooth(clamp((.957-phase)/.123));
         left.position.x-=finalBeat*.053;
@@ -724,8 +833,18 @@ window.createTerminalView=function createTerminalView(T,scene,camera,localLight=
     const reachOut=calm?0:.33*ease((phase-.39)/.042)*ease((.498-phase)/.056);
     left.userData.poseFingers(relax*(1-.82*curl)+reachOut+.89*release,.077*relax+.07*release+.09*travel,
       relax*(1-.55*curl)+reachOut+.83*release);
-    right.userData.poseFingers(.088*relax+.043*bump,.029*look,.24*relax);
+    const reachBolt=weapon===2?manualGrip:0;
+    right.userData.poseFingers(.088*relax+.14*jab+.27*reachBolt,.029*look+.08*jab,.24*relax+.41*reachBolt);
     leftArm();rightArm();
+    const warm=plume.update(dt,model,mods||{},aim,camera.aspect,quality,calm||!!(swap||reload||inspect||toss));
+    if(bounce){
+      bounce.intensity=quality===2?warm*1.72:0;
+      if(warm)bounce.position.copy(model.muzzle).applyQuaternion(structure.quaternion)
+        .add(structure.position).multiply(root.scale);
+    }
+    paint.emissive.r+=.29*warm;paint.emissive.g+=.096*warm;paint.emissive.b+=.018*warm;
+    visual.coating.material.color.copy(paint.color);
+    visual.coating.material.emissive.copy(paint.emissive);
     // There is a separate support hand on the rail during the crossing.
     if(lip>.05){left.visible=false;leftArm.hide();}
     else left.visible=true;

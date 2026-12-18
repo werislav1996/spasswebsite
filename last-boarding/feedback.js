@@ -1,6 +1,6 @@
 'use strict';
 // Game-space hit confirmation. The character's animated face follows its own joint.
-window.boardingFeedback=function(T){
+window.boardingFeedback=function(T,crisp=false){
   const focus=new T.Vector3(),nearest=new T.Vector3();
   function head(ray,actor,margin){
     const mesh=actor.mesh;
@@ -30,7 +30,29 @@ window.boardingFeedback=function(T){
     }
     return result;
   }
-  return {head,clip};
+  // Two closely spaced transients distinguish the confirmation from a shot.
+  // The initial attack is identical on a phone speaker and in stereo.
+  function impact(ctx,critical,final){
+    const rate=ctx.sampleRate,len=critical?.127:final?.108:.073;
+    const result=ctx.createBuffer(1,Math.ceil(rate*len),rate),data=result.getChannelData(0);
+    let seed=481,mid=0,prev=0;
+    const tau=Math.PI*2;
+    for(let i=0;i<data.length;i++){
+      seed=(Math.imul(1664525,seed)+1013904223)|0;
+      const n=seed/2147483648,t=i/rate,u=t-.009,w=t-.022;
+      mid+=.45*(n-mid);
+      const edge=(n-prev)*.33+(n-mid)*.48;
+      const chip=(edge+.5*Math.sin(tau*(2130-20800*t)*t))*Math.exp(-t*224);
+      const body=.48*Math.sin(tau*(695-3700*t)*t)*Math.exp(-t*105);
+      const snap=u<0?0:(.54*Math.sin(tau*(critical?2480:1550)*u)+.68*mid)*Math.exp(-u*129);
+      const ring=w<0?0:(critical?.39:final?.26:.075)*Math.sin(tau*(critical?3260:1120)*w)*Math.exp(-w*50);
+      const close=final&&w>=0?(.46*edge+.5*Math.sin(tau*(523-1800*w)*w))*Math.exp(-w*86):0;
+      data[i]=.92*Math.tanh((chip+body+snap+ring+close)*1.64)*Math.min(1,i/4,(data.length-1-i)/70);
+      prev=n;
+    }
+    return result;
+  }
+  return {head,clip:crisp?impact:clip};
 };
 
 // HUD and ballistics share the shot pulse. Reduced camera motion only

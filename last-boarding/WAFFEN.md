@@ -2,7 +2,9 @@
 
 Stand 18. Dezember 2026 · Ausgangspunkt [eae0a05](https://github.com/werislav1996/spasswebsite/commit/eae0a054c5a809510c7068cd46557f865512113a) · [Missionsablauf](ENTWICKLUNG.md)
 
-Alle 29 Modelle lassen sich in der Werkstatt drehen, vergrössern und mit dem anderen Platz vergleichen. Unter **Ansehen**, **Nachladen**, **Leer** und **Ton** spielt die Vorschau die jeweilige Aktion ab. Mit **Training** lässt sich die Auswahl direkt ausprobieren. Die Werkstatt zeigt Stärke, Schussfolge, Zeit zum Zielen, Rückstoss, Mobilität, Ladezeit und Kapazität als Spielwerte.
+[Schuss, Dämpferrauch und Trefferfeedback mit Bildern und Tonmessung](SCHUSS.md) · Die bisherigen Modelltafeln und die folgenden historischen Messwerte bleiben als Vergleich erhalten.
+
+Alle 29 Modelle lassen sich in der Werkstatt drehen, vergrössern und mit dem anderen Platz vergleichen. Unter **Ansehen**, **Nachladen**, **Leer** und **Schuss** spielt die Vorschau die jeweilige Aktion ab. Mit **Training** lässt sich die Auswahl direkt ausprobieren. Die Werkstatt zeigt Stärke, Schussfolge, Zeit zum Zielen, Rückstoss, Mobilität, Ladezeit und Kapazität als Spielwerte.
 
 [![Werkstatt mit TED-AR, drehbarem Modell und Aufsätzen](waffenbilder/werkstatt.webp)](waffenbilder/werkstatt.webp)
 
@@ -22,7 +24,7 @@ Beim Vergleich der ersten Aufnahmen fielen Lücken an Zweibeinen und Kornsockeln
 
 ## Prüfung pro Waffe
 
-Die Nummer links entspricht der gespeicherten ID. **Animation** nennt die sichtbare Bewegung und die Zeit für reguläres Nachladen. Bei leerem Magazin dauert die Sequenz 22 % länger und erhält eine zusätzliche Verschlussbewegung. Die Schrotflinten mit Röhrenmagazin nutzen einen stilisierten gemeinsamen Ladevorgang. **Sound** nennt den Grundfrequenzparameter der Synthese und den Test beider Klangvarianten. Die Frequenz ist kein Messwert aus einer Tonaufnahme.
+Die Nummer links entspricht der gespeicherten ID. **Animation** nennt die sichtbare Bewegung und die Zeit für reguläres Nachladen. Bei leerem Magazin dauert die Sequenz 22 % länger und erhält eine zusätzliche Verschlussbewegung. Bei Schrotflinten mit Röhrenmagazin führt die Hand inzwischen bis zu drei Patronen einzeln zu. **Sound** nennt den Grundfrequenzparameter der Synthese und den Test beider Klangvarianten. Die Frequenz ist kein Messwert aus einer Tonaufnahme.
 
 **Aufsätze** zählt Kombinationen mit jeweils einer von vier Visierungen, optionalem Laser, Schalldämpfer und XL-Magazin sowie vier Oberflächen. Ein zusätzlicher Vordergriff verdoppelt die Zahl bei den 15 dafür vorgesehenen Modellen. **Gameplay-Test** nennt den geprüften Feuermodus. Jeder Eintrag umfasst auch den unten beschriebenen Missions- und Touchtest.
 
