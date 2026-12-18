@@ -6,6 +6,8 @@ try{Object.assign(opts,JSON.parse(localStorage.getItem(storeKey)||'{}'))}catch{}
 const save=()=>{try{localStorage.setItem(storeKey,JSON.stringify(opts));volatileScores=false}catch{volatileScores=true}};
 let volatileScores=false,currentRun=null;
 opts.runs=R.rankRuns(opts.runs);
+const found=new Set([R.starter,...(Array.isArray(opts.found)?opts.found:[]).filter(id=>Number.isInteger(id)&&R.gear[id])]);
+const archive=R.archive(found,opts);
 function leaderboard(){
   const rows=$('rows');rows.replaceChildren();
   const row=(values,active=false)=>{
@@ -148,7 +150,7 @@ function guide(){
     info('Fallen','Nach dem Stromstart mit E aktivieren. Der Popcornsturm am Buffet kostet 600 Punkte und bremst die Gäste 7 Sekunden lang. Der Projektor im Kinosaal hält sie für 800 Punkte 9 Sekunden an.')+
     info('Bewegen','W A S D oder linker Stick. Umschalt zum Sprinten. Auf dem Handy den Stick ganz auslenken.')+
     info('Umsehen','Maus oder rechts wischen. Ohne Mausfang ziehen oder Pfeiltasten verwenden.')+
-    info('Aktion','Linksklick oder Leertaste halten. Bei Loge einmal pro Schuss drücken, ab Stufe II halten. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
+    info('Aktion','Linksklick oder Leertaste halten. Für Halbautomaten einzeln drücken. Loge schaltet ab Polarlicht auf Automatik. Zum Zielen rechte Maustaste oder C halten. Auf dem Handy ⊕ antippen und mit ◎ feuern. Beides funktioniert gleichzeitig. R füllt dein Gerät auf. 1 / 2, Q oder Mausrad wechseln den Platz. Mit I oder dem Auge siehst du dein Modell von der Seite.')+
     info('Treffer','Bewegung und Schüsse öffnen das Fadenkreuz. Zielen verengt es. Schrotflinten haben einen runden Streukreis und verlieren auf Distanz Wirkung. Weisses X für Körper, rotes X für Kopf.')+
     info('Interagieren','E an Türen, Automaten und Fundstücken. An Fenstern E halten. Geht der Vorrat aus, kannst du an der Kasse den Colt gratis holen.')+
     info('Pause','Esc oder P pausiert. M öffnet die Karte. N startet in der Pause zwischen Wellen die nächste Runde.')+
@@ -172,6 +174,7 @@ function guide(){
 }
 function panel(id=''){
   modal=id;show('veil',!!id);document.querySelectorAll('.dialog').forEach(x=>x.hidden=x.id!==id);
+  if(id==='archive')archive.show();
   if(id){if(id==='ranking')leaderboard();$(id).scrollTop=0;if(id==='plan'){tab='floor';guide()}if(id==='cast')roster();$(id).querySelector('button')?.focus({preventScroll:true})}
 }
 document.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>{tab=e.dataset.tab;guide()});
@@ -252,7 +255,7 @@ addEventListener('keydown',e=>{
     if(e.repeat)return;
     if(state==='play')pause(e.code==='KeyM'?'plan':'pause');
     else if(modal==='pause'||modal==='plan'&&state==='paused'&&e.code==='KeyM')resume();
-    else if(['settings','cast','plan','ranking'].includes(modal))panel(state==='paused'?'pause':state==='end'?'ending':'');
+    else if(['settings','cast','plan','ranking','archive'].includes(modal))panel(state==='paused'?'pause':state==='end'?'ending':'');
     return
   }
   if(state!=='play')return;
@@ -373,17 +376,30 @@ function hud(force=false){
   if(prevZone!==zone){txt('zone',zone);prevZone=zone}
   txt('mission',m.mission.toUpperCase());
   $('hud').classList.toggle('hunt',!!m.hounds&&!m.countdown);
-  txt('signal',m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':'');
+  const offer=m.offer&&m.offer.wait<=0?R.gear[m.offer.id].name+' · '+Math.ceil(m.offer.ttl)+' s':'';
+  txt('signal',offer|| (m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':''));
   txt('pts',m.points.toLocaleString('de-CH')+' P');$('hp').style.width=p.hp/m.maxHP*100+'%';$('stam').style.width=p.stamina*100+'%';
   txt('wave',m.hounds?'TEDS JAGD':m.silent?'STUMMFILM':m.premiere?'PREMIERE':'RUNDE '+Math.max(m.round,1));
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');
   txt('call',m.boarding?'ZUR KABINE · E':m.exfil?'GONDEL UNTERWEGS':m.canCall()?'ABFAHRT MÖGLICH':'');
   show('skip',m.countdown>0&&m.round>0&&!m.canCall());txt('skip',opts.touchOpt?'Weiter ›':'N · Nächste Runde');
   const busy=m.pack?.item===a;
-  txt('mag',busy?'⚙':m.reload?'…':a.ammo);txt('reserve',busy?'':' / '+a.reserve);
-  const bonus=busy||m.reload?'':R.meter(a,t);
+  const icon=$('outline');
+  if(icon.dataset.id!==String(a.id)){
+    const ctx=icon.getContext('2d');ctx.clearRect(0,0,220,94);
+    ctx.drawImage(world.prop.icon(a.id),0,0);icon.dataset.id=a.id;
+  }
+  const low=a.ammo<=Math.max(1,a.cap*.22),lastMag=a.reserve<a.cap;
+  $('load').classList.toggle('low',low||lastMag);
+  txt('stage',R.stages[a.level]+(g.wall?' · '+g.model:''));
+  $('stage').style.color=R.tierColors[a.level];
+  show('loadingBar',m.reload>0);
+  if(m.reload)$('loadingBar').style.transform='scaleX('+(1-m.reload/m.reloadDuration)+')';
+  txt('mag',busy?'⚙':a.ammo);txt('reserve',busy?'':' / '+a.reserve);
+  const bonus=busy?'Im Automaten':m.reload?'Nachladen · '+(Math.ceil(m.reload*10)/10).toLocaleString('de-CH')+' s':
+    !a.ammo&&!a.reserve?'Leer · Wechseln':lastMag?'Reserve knapp':low?'Magazin knapp':R.meter(a,t);
   txt('ability',bonus);$('ability').classList.toggle('hot',a.id===26&&a.heat>=1||a.id===18&&a.ammo===1);
-  txt('device',R.displayName(a));$('device').style.color=a.plus?R.tierColors[a.level]:g.wonder?g.color:'';
+  txt('device',a.plus?g.name+' · '+g.better:g.name);$('device').style.color=a.plus?R.tierColors[a.level]:g.wonder?g.color:'';
   const pack=m.pack;show('press',!!pack);
   if(pack){
     txt('pressName',R.stages[pack.next]+' · '+pack.left.toFixed(1).replace('.',',')+' s');
@@ -420,11 +436,13 @@ function hud(force=false){
     const cost=d.cost?d.cost.toLocaleString('de-CH')+' P':'Gratis';
     const missing=m.points<d.cost?' · Es fehlen '+(d.cost-m.points)+' P':'';
     txt('hint',(d.locked?'':'E  /  ')+d.title+' · '+cost+
-      (d.locked?' · '+d.locked:missing)+(d.take!==null?'\n'+R.gear[s.id].description:''));
+      (d.locked?' · '+d.locked:missing)+(d.take!==null?'\nMunition '+(R.gear[s.id].refill||'gratis')+(R.gear[s.id].refill?' P':'')+' · '+R.gear[s.id].description:''));
+  }else if(s?.kind==='box'&&!m.offer){
+    txt('hint','E  /  Filmkiste · '+d.cost+' P'+(m.points<d.cost?' · Es fehlen '+(d.cost-m.points)+' P':''));
   }else if(d&&d.take!==null&&!d.locked){
     const cost=d.cost?' · '+d.cost.toLocaleString('de-CH')+' P':'';
     txt('hint','E  /  '+d.title+cost+'\n'+R.gear[d.take].description);
-  }else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):m.reload?'Nachladen …':'');
+  }else txt('hint',d&&d.locked&&t<messageAt&&d.locked===$('notice').textContent?'':d?(d.locked||'E  /  '+d.title+(d.cost?'  ·  '+d.cost+' P':'')+(m.repair?'  '+Math.round(100*m.repair)+'%':'')):'');
   $('hint').classList.toggle('lock',!!d&&(!!d.locked||m.points<d.cost));
   $('action').style.borderColor=d&&!d.locked?'#ffc667':'';
   $('danger').style.opacity=Math.min(opts.reduce?.28:.94,Math.max(0,1-(t-m.lastHurt)*2.4)+(p.hp<=25?.34:0));
@@ -463,6 +481,9 @@ function events(){
         else if(e.n>1)request('round',1);
         break;
       case 'buy':
+        if(e.received&&!found.has(e.weapon)){
+          found.add(e.weapon);opts.found=[...found];save();
+        }
         m.inspection=null;
         if(['trap','power','door','reel'].includes(e.kind))director.react(m.time,opts.hero,e.kind==='reel'?'relic':e.kind);
         if(e.kind==='trap')messageAt=0;
@@ -510,7 +531,7 @@ let err=false;
 function frame(ms){
   requestAnimationFrame(frame);
   const dt=last?Math.min(.13,(ms-last)/1000):.016;last=ms;
-  if(state==='menu'){snow(ms/1000);if(!document.hidden)snd.lobby();return}
+  if(state==='menu'){if(modal==='archive')archive.render(ms/1000);snow(ms/1000);if(!document.hidden)snd.lobby();return}
   if(state==='closing'){
     match.outro=Math.min(1,match.outro+dt/(opts.reduce?.65:2.48));
     $('curtain').style.setProperty('--fade',match.outro);

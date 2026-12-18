@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#091013">
 <title>Call of Teddy: Zombies · Nassfutter Studios</title>
 <link rel="icon" href="../assets/cast/ted.webp">
-<link rel="stylesheet" href="cinema.css?v=rex230">
+<link rel="stylesheet" href="cinema.css?v=rex259">
 </head>
 <body data-view="menu">
 <canvas id="screen" aria-label="Bergkino Rex in der Ego-Perspektive"></canvas>
@@ -19,6 +19,7 @@
   <div id="subtitle">LETZTE VORSTELLUNG</div>
   <nav id="options">
     <button id="start" class="hot">Solo starten</button>
+    <button data-panel="archive">Waffenlexikon</button>
     <button data-panel="cast">Figur wählen <small id="selected"></small></button>
     <button data-panel="plan">Karte &amp; Regeln</button>
     <button data-panel="settings">Optionen</button>
@@ -33,7 +34,7 @@
   <canvas id="threats" width="300" height="300" aria-hidden="true"></canvas><div id="cross" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div id="hit" aria-hidden="true"></div><div id="danger"></div>
   <div id="round"><canvas id="slashes" width="250" height="104"></canvas><b id="wave"></b></div>
   <div id="counter"></div>
-  <div id="load"><small id="ability"></small><b id="mag"></b><span id="reserve"></span><div id="device"></div><small id="slotinfo"></small></div>
+  <div id="load"><canvas id="outline" width="220" height="94" aria-hidden="true"></canvas><small id="ability"></small><b id="mag"></b><span id="reserve"></span><div id="device"></div><span id="stage"></span><i id="loadingBar" hidden></i><small id="slotinfo"></small></div>
   <div id="fx"></div><div id="banner"></div><div id="notice" role="status"></div><div id="line"></div>
   <div id="hint"></div><div id="call"></div><div id="pointsPop"></div><div id="rescue" hidden><div><small>✦ &nbsp; KATZENLEBEN &nbsp; ✦</small><strong>Wiederbelebung</strong><span><i></i></span></div></div>
   <div id="controls"><button id="inspect" title="Modell ansehen (I)" aria-label="Modell ansehen"><svg width="24" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 9Q12 -5 23 9Q12 23 1 9Z"/><circle cx="12" cy="9" r="3.5"/></svg></button><button id="mapButton" aria-label="Karte öffnen">M</button><button id="pauseButton" aria-label="Pause">Ⅱ</button></div>
@@ -42,6 +43,30 @@
 </aside>
 <div id="curtain" hidden><div id="finalCut"></div><button id="cutSkip">Weiter ›</button></div>
 <div id="veil" hidden>
+  <section id="archive" class="dialog" hidden aria-label="Waffenlexikon">
+    <header><button class="close">‹ Hauptmenü</button><span>REX &nbsp; / &nbsp; REQUISITENARCHIV</span><b id="folio"></b></header>
+    <div id="archiveGrid">
+      <div class="viewer">
+        <div class="selects">
+          <select id="category" aria-label="Waffenbereich"><option value="classic">Klassiker</option><option value="ted">Ted-Spezial</option></select>
+          <select id="catalog" aria-label="Waffe"></select>
+        </div>
+        <div id="turn">
+          <canvas id="exhibit" tabindex="0" aria-label="3D-Modell mit Maus, Finger oder Pfeiltasten drehen"></canvas>
+          <button id="prevProp" aria-label="Vorherige Waffe">‹</button><button id="nextProp" aria-label="Nächste Waffe">›</button>
+          <small>↔ &nbsp; Ziehen zum Drehen</small>
+        </div>
+        <div id="grade"></div>
+      </div>
+      <div class="caption">
+        <small id="className"></small><h2 id="propName"></h2>
+        <div id="propInfo"></div>
+        <dl id="values"></dl>
+        <div id="specialty"></div>
+        <footer id="source"></footer>
+      </div>
+    </div>
+  </section>
   <section id="ranking" class="dialog wide" hidden>
     <span class="eyebrow">REX AM GRAT &nbsp; / &nbsp; LOKALE TOP 10</span>
     <h2>Bestenliste</h2>
@@ -77,5 +102,5 @@
 </div>
 <div id="loading" hidden role="status">Projektor startet …</div>
 <script src="../assets/cast/three.min.js"></script>
-<script src="grundriss.js?v=rex257"></script><script src="game.js?v=rex257"></script><script src="theater.js?v=rex257"></script><script src="audio.js?v=rex257"></script><script src="main.js?v=rex257"></script>
+<script src="grundriss.js?v=rex258"></script><script src="arsenal.js?v=rex258"></script><script src="game.js?v=rex258"></script><script src="armory.js?v=rex258"></script><script src="theater.js?v=rex260"></script><script src="audio.js?v=rex258"></script><script src="archive.js?v=rex260"></script><script src="main.js?v=rex258"></script>
 </body></html>
