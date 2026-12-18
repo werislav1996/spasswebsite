@@ -135,6 +135,7 @@ def main():
     parser.add_argument('source', type=Path, help='Ordner mit sprueche.json und audio/')
     parser.add_argument('audit', type=Path, help='Lokaler JSON-Prüfcache ausserhalb der Website')
     parser.add_argument('--import-audio', action='store_true')
+    parser.add_argument('--decisions', action='store_true', help='Entscheidungssätze zum E2-Grundbestand ergänzen')
     parser.add_argument('--approve', nargs='*', default=[], help='Einzeln geprüfte Abweichungen')
     parser.add_argument('--exclude', nargs='*', default=[], help='Bewusst auf Text gesetzte IDs')
     parser.add_argument('--speaker', type=Path, help='Optionale JSON-Tabelle mit E2-Kosinuswert und SHA256 je ID')
@@ -203,7 +204,24 @@ def main():
             entry['status'] = 'ZIP' if line.get('audio') else 'lokal'
     if not args.import_audio:
         return
-    assert len(report) == len({entry['id'] for entry in report}) == 250
+    # Beim Neuimport bleiben die bereits geprüften Aufnahmen des jeweils anderen Pakets erhalten.
+    keys = {'zuspruch', 'absage', 'vielleicht', 'typisch'}
+    assert len(report) == len({entry['id'] for entry in report}) == (32 if args.decisions else 250)
+    if args.decisions and (set(lines) != keys or any(row['status'] == 'Text' for row in report)):
+        raise ValueError('Unvollständiges Entscheidungspaket')
+    if (OUT/'lines.js').exists():
+        old = (OUT/'lines.js').read_text(encoding='utf-8').split('globalThis.TedLines = ', 1)[1]
+        keep = {k: v for k,v in json.loads(old.strip().rstrip(';')).items() if (k in keys) != args.decisions}
+        ids = {r['id'] for group in keep.values() for r in group}
+        with (OUT/'credits'/'Sprachpruefung.csv').open(encoding='utf-8-sig', newline='') as f:
+            retained = [r for r in csv.DictReader(f, delimiter=';') if r['id'] in ids]
+        assert len(retained) == len(ids)
+        if args.decisions:
+            lines, report = {**keep, **lines}, retained + report
+        else:
+            lines, report = {**lines, **keep}, report + retained
+    if args.decisions:
+        assert len(report) == 282
     code = '// Erstellt mit tools/talking-ted-audio.py aus dem E2-Paket.\n'
     code += 'globalThis.TedLines = ' + json.dumps(lines, ensure_ascii=False, indent=2) + ';\n'
     (OUT/'lines.js').write_text(code, encoding='utf-8')

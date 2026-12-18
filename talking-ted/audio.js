@@ -10,16 +10,17 @@
   const tracks = {
     meow: ['katze_miau', 'mew', 'mrr'], long: ['katze_betteln'], beg: ['katze_betteln'],
     chirp: ['mrr'], purr: ['katze_schnurren'], yawn: ['katze_miau'],
-    distant: ['katze_miau', 'mew'], eat: ['bite1', 'bite2', 'bite3'], crunch: ['crunch'],
-    lick: ['blob0', 'blob1'], drink: ['drop0', 'drop1', 'drop2'], rustle: ['paper'],
-    tear: ['paper'], pour: ['water'], step: ['step0', 'step1', 'step2'], spring: ['creak'],
+    distant: ['katze_miau', 'mew'], eat: ['chew0', 'chew1', 'chew2'], crunch: ['crisp0', 'crisp1', 'crisp2'],
+    lick: ['lick0', 'lick1'], drink: ['lap0', 'lap1', 'lap2', 'lap3'], rustle: ['paper'],
+    box: ['box0', 'box1'], kibble: ['kibble0', 'kibble1'], pouch: ['foil0', 'foil1'],
+    tear: ['rip0', 'rip1'], wetFood: ['wet0', 'wet1'], step: ['step0', 'step1', 'step2'], spring: ['creak'],
     thud: ['wood2'], bounce: ['wood', 'wood2'], pick: ['switch'], hang: ['clunk'],
     window: ['slide'], bird: ['bird'], click: ['relay']
   };
   const mix = {
     meow: .75, long: .72, beg: .76, purr: .58, chirp: .48, yawn: .57, distant: .34, drink: .38, lick: .36,
     eat: .4, crunch: .52, step: .19, bounce: .31, click: .3, spring: .5, bird: .46,
-    rustle: .43, pour: .31, thud: .44, tear: .42, window: .51, hang: .48
+    rustle: .43, box: .42, kibble: .55, pouch: .38, wetFood: .48, thud: .44, tear: .41, window: .51, hang: .48
   };
   const cats = new Set(['meow','long','beg','chirp','purr','distant','yawn','snore','sneeze','sigh','laugh','eat','lick','drink','crunch','fart']);
   const room = new Set(['bird','fly','wind']);
@@ -75,6 +76,7 @@
       this.channels = {};
       this.voices = new Set();
       this.loops = new Map();
+      this.lastSample = new Map();
       this.cache = new Map();
       this.wanted = new Map();
       this.micMode = null;
@@ -200,6 +202,21 @@
       } catch { fail(); }
     }
 
+    // Die Gruppengrösse beeinflusst die Chance auf Ja, Nein oder einen Kommentar nicht.
+    decide(roll = Math.random()) {
+      const yes = roll < .4, no = !yes && roll < .8;
+      const group = yes ? 'zuspruch' : no ? 'absage' : roll < .9 ? 'vielleicht' : 'typisch';
+      const ids = globalThis.TedLines[group].map(line => line.id);
+      if (yes) ids.push(...globalThis.TedLines.ja.filter(line => line.id !== 'ja_09').map(line => line.id));
+      else if (no) ids.push('nein_01','nein_02','nein_03','nein_04','nein_06','nein_07','nein_08');
+      else if (group === 'vielleicht') ids.push('nein_09', 'telefon_09');
+      const recent = this.history.recent;
+      const available = ids.filter(id => !recent[id.split('_')[0]]?.includes(id));
+      const id = pick(available.length ? available : ids);
+      this.say(id.split('_')[0], id);
+      return yes ? 1 : no ? -1 : 0;
+    }
+
     randomLine() {
       const options = [];
       for (const [group, lines] of Object.entries(globalThis.TedLines)) {
@@ -217,7 +234,8 @@
       const line = choose(group, explicit, this.history);
       if (!line) return null;
       const {recent, at} = this.history;
-      recent[group] = [...(recent[group] || []), line.id].slice(-5);
+      const keep = Math.min(5, globalThis.TedLines[group].length - 1);
+      recent[group] = [...(recent[group] || []), line.id].slice(-keep);
       at[line.id] = Date.now();
       try { localStorage.setItem(HISTORY, JSON.stringify(this.history)); } catch { /* Sitzung */ }
       this.stop(this.speech);
@@ -347,8 +365,13 @@
       } else if (name === 'pick' || name === 'hang') {
         tone(name === 'hang' ? 295 : 422, 164, .16, .085);
       }
-      if (tracks[name]) this.sample(v, 'audio/'+pick(tracks[name])+'.mp3');
-      else v.timer = setTimeout(() => this.stop(v), 1150);
+      if (tracks[name]) {
+        const tracksForSound = tracks[name];
+        const candidates = tracksForSound.filter(key => key !== this.lastSample.get(name));
+        const key = pick(candidates.length ? candidates : tracksForSound);
+        this.lastSample.set(name, key);
+        this.sample(v, 'audio/'+key+'.mp3');
+      } else v.timer = setTimeout(() => this.stop(v), 1150);
     }
 
     loop(name, on, pan = 0) {
@@ -494,7 +517,12 @@
             const code = [
               'class Mic extends AudioWorkletProcessor {',
               '  constructor(){super();this.data=new Float32Array(2048);this.used=0;this.port.onmessage=()=>this.done=true;}',
-              '  process(inputs){if(this.done)return false;const samples=inputs[0][0];if(samples)for(const x of samples){',
+              // Firefox kann bei digitaler Stille den ganzen Eingangskanal auslassen.
+              // Erst nach dem ersten echten Block die lautlose Ausgabe als Pausenzeit zählen.
+              '  process(inputs,outputs){if(this.done)return false;',
+              '    const input=inputs[0][0];if(input)this.received=true;',
+              '    const samples=input||(this.received&&outputs[0][0]);',
+              '    if(samples)for(const x of samples){',
               '    this.data[this.used++]=x;if(this.used===2048){',
               '      this.port.postMessage(this.data);this.used=0;',
               '    }}return true;}',

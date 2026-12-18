@@ -14,7 +14,7 @@
   class TedLife {
     constructor(audio,ui,ball) {
       Object.assign(this,{audio,ui,ball,time:0,age:0,scene:'idle',pose:'lounge',mic:'off',
-        next:range(7,12),manual:-10,sign:0,lastTouch:-10,patTime:0,touch:null,wait:0,
+        next:range(7,12),manual:-10,decideAt:0,sign:0,lastTouch:-10,patTime:0,touch:null,wait:0,
         sight:{x:0,y:0,until:0},glance:0,callCount:0,open:false,air:0,ambient:0,
         greeted:false,past:[],bell:0,weather:random()<.49,napping:false,firstPhoto:true});
       // Session only. Keep a toy name or a hang-up, never microphone data.
@@ -30,12 +30,13 @@
     get away(){return this.scene==='away'&&this.age>1.1&&this.age<8.3;}
     status(){
       this.ui.status({phone:this.phone,mic:this.mic,night:this.scene==='night',away:this.away,
+        place:['night','balcony','sofa'].includes(this.scene)?this.scene:'idle',thinking:!!this.decideAt,
         stuck:this.stuck,ball:this.ball.active,feeding:['wet','dry','water'].includes(this.scene),
         raised:['idle','phone','hang','sleep','wake','groom','stretch','yawn','carrot','bird','pups'].includes(this.scene)});
     }
     fx(name,pan=0,gain=1){this.audio.fx(name,pan,gain);}
     say(group,id){
-      if(this.time-this.manual<1.5||this.audio.busy||this.mic==='recording')return false;
+      if(this.decideAt||this.time-this.manual<1.5||this.audio.busy||this.mic==='recording')return false;
       return this.audio.say(group,id);
     }
     point(x,y){this.sight={x,y,until:this.time+2.4};this.mood.attention=1;}
@@ -116,8 +117,8 @@
         case 'night':this.audio.loop('wind',false);this.napping=false;break;
         case 'sleep':this.audio.loop('snore',true);break;
         case 'wake':this.fx('spring');this.mood.tired=.2;break;
-        case 'wet':this.fx('rustle',-.3);break;
-        case 'water':this.fx('pour',-.1,.52);break;
+        case 'wet':this.fx('pouch',-.3);break;
+        case 'dry':this.fx('box',-.36);break;
         case 'bird':this.fx('bird',.78);break;
         case 'balcony':this.weather=!this.weather;this.fx('window',.73);this.audio.loop('wind',true);break;
         case 'carrot':this.fx('rustle',.65,.55);break;
@@ -131,6 +132,22 @@
       this.status();
     }
     act(a) {
+      if(a==='decide'){
+        if(this.decideAt)return;
+        if(this.mic!=='off')this.audio.listen(null);
+        this.audio.stop(this.audio.speech);
+        this.ui.caption('');
+        if(this.scene==='away'||this.scene==='sleep')this.enter('idle');
+        if(this.scene==='night'&&this.napping)this.age=22.75;
+        if(this.scene==='idle'){this.pose='sit';this.next=max(this.next,this.age+6);}
+        this.stopPet();
+        this.manual=this.time;this.sign=0;this.replyAt=this.echoAt=0;
+        this.decideAt=this.time+(this.ui.settings.reduce?.45:1.14);
+        this.wait=this.age+range(7,10);
+        this.status();
+        return;
+      }
+      this.decideAt=0;
       if(a==='yes'||a==='no'||a==='yesLong'||a==='noLong')return this.answer(a.startsWith('yes'),a.endsWith('Long'));
       if(a==='random'){
         if(this.scene==='away')this.enter('return');
@@ -242,6 +259,10 @@
       if(now>=this.glance){
         this.glance=now+range(1.6,5.3)+m.tired;
         this.eyes=random()<.58?[0,0]:[range(-.95,.95),range(-.55,.56)];
+      }
+      if(this.decideAt&&now>=this.decideAt){
+        this.decideAt=0;this.manual=now;this.sign=this.audio.decide();
+        this.wait=t+range(6,9);this.replyAt=this.echoAt=0;
       }
       if(this.echoAt&&now>this.echoAt){this.echoAt=0;this.say('beobachten');}
       if(this.touch&&this.touch.until<now)this.stopPet();
@@ -385,22 +406,27 @@
             }
             if(t>=start&&t<=start+duration+fall)v.pour={elapsed:t-start,duration,fall};
             v.fill=span(start+fall,start+fall+duration)*(1-span(dry?5.45:2.46,dry?6.7:4.83));
-            if(at(start))this.fx('pour',dry?-.35:0);
+            if(at(start+fall))this.fx(dry?'kibble':'wetFood',bowl.x/half);
           }
           v.sniff=dry?beat(1.85,3.51):beat(4.71,5.45);
           if(water){
             v.dip=beat(2.04,4.93,.39)*(.78+.18*sin(t*11));
-            v.drink=beat(2.13,4.78);v.lick=v.drink*max(0,sin(t*17));
+            // Pro Zungenschlag ein kurzer Laut, ohne Wasserstrahl beim Start.
+            const phase=(t-2.23)*17;
+            v.drink=beat(2.13,4.78);v.lick=v.drink*max(0,sin(phase));
+            if(t>2.23&&t<4.78&&Math.floor(phase/(2*PI))>Math.floor((phase-dt*17)/(2*PI))){
+              this.fx('drink',bowl.x/half,range(.8,1.03));
+            }
           }else TedMotion.meal(v,this.seed);
           v.lick+=beat(4.86,5.6,.22);
           v.lickDir=beat(4.89,5.6)*.48;
           if(wet&&at(.62))this.fx('tear');
           if(wet&&at(.21))this.say(random()<.72?'nass':'acht');
           if(wet&&at(1.29)&&!this.audio.busy)this.fx('beg');
-          if(dry&&at(3.41)&&this.seed<.69)this.fx('crunch');
+          if(dry&&(at(3.33)||at(3.67)))this.fx('crunch',bowl.x/half,range(.83,1.05));
           if(dry&&t>3.45){v.tilt=.14;v.lookX=v.lookY=0;v.pose='lounge';}
           if(dry&&at(3.97))this.say('trocken');
-          if(!dry&&(at(2.42)||at(3.07)||at(3.68)||at(4.31)))this.fx(water?'drink':'eat');
+          if(wet&&(at(2.65)||at(3.27)||at(3.89)||at(4.51)))this.fx('eat',bowl.x/half,range(.86,1.08));
           if(at(5.12)){this.fx('lick');m.hunger=clamp(m.hunger-(wet?.44:dry?.04:0));m.content=clamp(m.content+(wet?this.likes.sauce*.34:.04));}
           end(6.84,'lounge');break;
         }
@@ -519,6 +545,12 @@
         if(part==='tail'){v.tail=amt;v.lookX=v.lookY=0;}
       }
       if(now-this.manual<1.12){v.close=0;v.lookX=v.lookY=0;}
+      if(this.decideAt){
+        const f=clamp((now-this.manual)/(this.decideAt-this.manual));
+        const side=sin(2*PI*f)*(v.reduce?.24:1);
+        v.focus=1;v.close=0;v.lookX=-.86*side;v.lookY=-.5*sin(PI*f);
+        v.tilt=.125*side;v.ear0-=max(0,side)*.6;v.ear1+=min(0,side)*.6;
+      }
       TedMotion.expression(v,m,this.purring);
       if(v.reduce){v.roll*=.09;v.jump*=.28;v.wiggle*=.22;v.shake=0;v.ring*=.2;}
       v.floorContact=clamp((v.y-seat)/120);

@@ -87,8 +87,10 @@
     if(life.view.photo)return 'dismiss';
     if(!life.view.night&&!life.view.outside&&!['sofa','distance','fly'].includes(life.scene)&&ball.hit(x,y))return 'throw';
     const body=cat.hit(x,y);
-    if(body)return '@'+body;
-    return room.hit(x,y,life.view);
+    const item=room.hit(x,y,life.view);
+    // Die Sachen auf dem Teppich liegen vor der Schwanzspitze.
+    if(body==='tail'&&['carrot','dry','wet','water'].includes(item))return item;
+    return body?'@'+body:item;
   }
   canvas.addEventListener('pointerdown',e=>{
     if(!ready||!life.view||paused||drag||e.button!==0)return;

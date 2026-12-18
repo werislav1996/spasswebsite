@@ -39,7 +39,7 @@
 
   // Ein abgeschlossener Druck erzeugt genau eine Antwort. Unterschiedliche Finger
   // und Tastaturbefehle bekommen eigene Zeiten, auch bei gleichzeitiger Eingabe.
-  function answerKeys(act, dialog, closeMenu) {
+  function answerKeys(act, closeMenu) {
     const held = new Map();
     function press(id, button) {
       if (held.has(id)) return;
@@ -83,7 +83,7 @@
       });
     }
     addEventListener('keydown', event => {
-      if (dialog.open || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if ($('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
       const name = event.key.toLowerCase();
       const answer = name === 'j' ? control('yes') : name === 'n' ? control('no') :
         (name === 'enter' || name === ' ') && event.target.closest?.('.answer');
@@ -170,11 +170,28 @@
           act(button.dataset.action);
         });
       }
-      const cancel = answerKeys(act, dialog, () => menu(false));
+      const cancel = answerKeys(act, () => menu(false));
+      const places = $('#places');
+      $('#rooms').addEventListener('click', () => {
+        cancel();
+        menu(false);
+        act('pause');
+        places.returnValue = '';
+        places.showModal();
+        places.querySelector('[aria-current="location"]')?.focus({ preventScroll: true });
+      });
+      $('#closePlaces').addEventListener('click', () => places.close());
+      for (const button of places.querySelectorAll('[data-room]')) {
+        button.addEventListener('click', () => places.close(button.dataset.room));
+      }
+      places.addEventListener('close', () => {
+        act('resume');
+        if (places.returnValue && places.returnValue !== this.state.place) act(places.returnValue);
+      });
       $('#context').addEventListener('click', () => {
         menu(false);
         const { stuck, away } = this.state;
-        act(stuck ? 'help' : away ? 'call' : 'night');
+        if (stuck || away) act(stuck ? 'help' : 'call');
       });
 
       $('#testMic').addEventListener('click', () => act('testMic'));
@@ -186,11 +203,13 @@
         $('.scroll').scrollTop = 0;
       });
       $('#done').addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', event => {
-        if (event.target !== dialog) return;
-        const r = dialog.getBoundingClientRect();
-        if (event.clientX < r.x || event.clientX > r.right || event.clientY < r.y || event.clientY > r.bottom) dialog.close();
-      });
+      for (const panel of [dialog, places]) {
+        panel.addEventListener('click', event => {
+          if (event.target !== panel) return;
+          const r = panel.getBoundingClientRect();
+          if (event.clientX < r.x || event.clientX > r.right || event.clientY < r.y || event.clientY > r.bottom) panel.close();
+        });
+      }
       dialog.addEventListener('close', () => act('resume'));
       document.documentElement.toggleAttribute('data-reduce', this.settings.reduce);
       for (const input of dialog.querySelectorAll('[data-setting]')) {
@@ -275,15 +294,19 @@
       if (state.ball !== ball) {
         control('ball').querySelector('span').textContent = ball ? 'Ball wechseln' : 'Ball';
       }
-      if (state.away !== away || state.stuck !== stuck || state.night !== night ||
-          state.phone !== phone || state.mic !== mic) {
-        const context = $('#context');
-        const route = !stuck && !away && !phone && mic === 'off';
-        context.hidden = !route && !stuck && !away;
-        context.parentElement.classList.toggle('route', route);
-        context.querySelector('span').textContent = stuck ? 'Pfote lösen' : away ? 'Ted rufen' :
-          night ? 'Zum Sessel' : 'Schlafzimmer';
-        if (route) icon(context, night ? 'back' : 'bedroom');
+      if (state.away !== away || state.stuck !== stuck) {
+        $('#context').hidden = !stuck && !away;
+        $('#context span').textContent = stuck ? 'Pfote lösen' : 'Ted rufen';
+      }
+      if (state.place !== next.place) {
+        for (const button of document.querySelectorAll('[data-room]')) {
+          if (button.dataset.room === next.place) button.setAttribute('aria-current', 'location');
+          else button.removeAttribute('aria-current');
+        }
+      }
+      if (state.thinking !== next.thinking) {
+        $('#decide').setAttribute('aria-busy', String(next.thinking));
+        $('#decide span').textContent = next.thinking ? 'TED ÜBERLEGT …' : 'ENTSCHEIDEN';
       }
       Object.assign(state, next);
     }

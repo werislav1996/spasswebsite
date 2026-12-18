@@ -2299,5 +2299,301 @@ globalThis.TedLines = {
       "start": 0.09,
       "gain": 2.11
     }
+  ],
+  "zuspruch": [
+    {
+      "id": "zuspruch_01",
+      "text": "Ich bin dafür.",
+      "audio": "audio/zuspruch_01.wav",
+      "mouth": "AAAAAAAAHBwYQxMACBzf3dvaFh0cHBlHcnJ0GBsZGhkZGBcSAAAAAAAAAAA=",
+      "seconds": 1.12,
+      "start": 0.01,
+      "gain": 2.07
+    },
+    {
+      "id": "zuspruch_02",
+      "text": "Mach das. Was soll schon passieren?",
+      "audio": "audio/zuspruch_02.wav",
+      "mouth": "AAAAAAAAAAAAAAAAERQVHx8bFRUU1QDV3R8fH9rYw8NERERDQkIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADZ2cbDw3Tb39/fGkN0dHTf3xYVExXZ3NzHQ0RFRUQe398fHxwVFhgXFhYAAAAA",
+      "seconds": 2.72,
+      "start": 0.18,
+      "gain": 1.66
+    },
+    {
+      "id": "zuspruch_03",
+      "text": "Ja, aber auf deine Verantwortung.",
+      "audio": "audio/zuspruch_03.wav",
+      "mouth": "AAAAAAAAAAAAABMZGR0eHx8eHxweHh4eHxwcGhkXFAAAAAAWHR4VFh0YFxwfHj47PT0dGkVCxQAGHx/e3t0dHRtEQ0QaHh/a2dzfHz8+BkPWPj/f3x8bEwREHx8fHx4eHh0bGQAAAAAAAAAAAAAAAAAAAA==",
+      "seconds": 2.88,
+      "start": 0.13,
+      "gain": 1.7
+    },
+    {
+      "id": "zuspruch_04",
+      "text": "Ja. Und zwar heute noch.",
+      "audio": "audio/zuspruch_04.wav",
+      "mouth": "AAAAAAAAABIZHB8eGxsXFhUSAAAAAAAAAAAAAAAAAAAAAAAANNnb2tVFREIdHx8fPzw939/fHBND2NvZOjk5FhRCAgMSAAAAAAAAAAAAAAA=",
+      "seconds": 2.0,
+      "start": 0.06,
+      "gain": 1.72
+    },
+    {
+      "id": "zuspruch_05",
+      "text": "Na klar. Worauf wartest du?",
+      "audio": "audio/zuspruch_05.wav",
+      "mouth": "AAAAAAAAAAAAAAAAANbcHx8cABbD3B8fHBoYFhUTAAAAAAAAAAAAAAAAAAAAAAAAADY8Hx8bPz8/HQVCQRwfHRzUAkbZ2MTEAMI7PzoZFhIAAAAAAAAAAAA=",
+      "seconds": 2.24,
+      "start": 0.19,
+      "gain": 1.23
+    },
+    {
+      "id": "zuspruch_06",
+      "text": "Das bekommt meinen Pfotenabdruck.",
+      "audio": "audio/zuspruch_06.wav",
+      "mouth": "AAAAAAAAAAAAxN8fH9rHxEJCAAAfPzgSExPf3xcWFhUXAAAA1dvdHh0dHN3d3BYWFRcAA3Nzc8TeHx8d1ADTFx0bFBIS19cXAAAzdDcDFxoYFQAAFhMAAAAAAAAAAAAAAAAA",
+      "seconds": 2.48,
+      "start": 0.1,
+      "gain": 1.68
+    },
+    {
+      "id": "zuspruch_07",
+      "text": "Ja. Ich hab sogar beide Augen aufgemacht.",
+      "audio": "audio/zuspruch_07.wav",
+      "mouth": "AAAAABIXGhwcHBsYGBgVFBMSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUFUJCRBwfFNLCc3MZHx8ZGR8XFxYYFhUf397fHx8aPD8/HBgYGx0fH93X1ts9PDkWGBkZGxhDQgARExUUGhsbFxcVw8PUEhJCAAAAAAAAAAAAAAAAAAA=",
+      "seconds": 3.2,
+      "start": 0,
+      "gain": 0.94
+    },
+    {
+      "id": "zuspruch_08",
+      "text": "Gute Idee. Die hätte von mir sein können.",
+      "audio": "audio/zuspruch_08.wav",
+      "mouth": "AAAAAAAAAAAAAAAUGz8/29LDQx4cGBnc39sWHB8fHx8fHh0bGBYVFAAAAAAAAAAAwtgYGBkZGdva1QADGBo2cjTZ2xUVGBgaGdfWRBoc2tnXGBc20tXT1xra1xgXFxYVEwAAAAAAAAAA",
+      "seconds": 2.64,
+      "start": 0.15,
+      "gain": 1.38
+    },
+    {
+      "id": "zuspruch_09",
+      "text": "Unbedingt. Ich halte dir den Sessel warm.",
+      "audio": "audio/zuspruch_09.wav",
+      "mouth": "AAAAAAAAADo/39/f3xYWFBYaH9vX1RgcGhjX19YVEgDCwgAAAAAAAAAAAAAAAAAAEhIWGhhDQkIcHh8f393Uwxkf29bUFxkcHx7f3dYVGh7d3NzZ2MVEQ0bZ29nYxMNEQ0LZ2toaGhkXFxYUGRoaGBcTExMSFBQUFBMTExIAAAA=",
+      "seconds": 3.2,
+      "start": 0.05,
+      "gain": 0.94
+    },
+    {
+      "id": "zuspruch_10",
+      "text": "Ja. Diesmal hast du recht.",
+      "audio": "audio/zuspruch_10.wav",
+      "mouth": "AAAAAAAAAAAAAAAZHB8fHxsZFRMSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABMa3NvbQ0JCHR8f39/fHx4f29/exsXDAHo/Px0WHB0cGRfWxMQAA0NCAAAAAAAAAAAAAAAAFxoA",
+      "seconds": 2.64,
+      "start": 0.14,
+      "gain": 1.93
+    }
+  ],
+  "absage": [
+    {
+      "id": "absage_01",
+      "text": "Du hast doch nicht mehr alle Tassen im Schrank.",
+      "audio": "audio/absage_01.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAAAAAAAADC2D4+HR8f3N7FxMMAcxwcGNUVGhsc3kJCQUEAABwdHx8eHBnX19ze3x8fH9/WAERD2dva2UVExMPbGBgYFBQVFkNDRBNDHR7d3BsaGBYTABMSEgAA",
+      "seconds": 2.64,
+      "start": 0.38,
+      "gain": 1.23
+    },
+    {
+      "id": "absage_02",
+      "text": "Selbst ich würde das nicht machen.",
+      "audio": "audio/absage_02.wav",
+      "mouth": "AAAAAAAAAAAUQ9rfFxfc1dPDQ0NBQRQUFhkaGENDRXJyGBzf3x/Y3d8dFxjc29rIxENBGBre20NBAAAUGxkYFxcVA8PT1BQUExMAAAAAAAAAAAAAAAA=",
+      "seconds": 2.16,
+      "start": 0.06,
+      "gain": 1.12
+    },
+    {
+      "id": "absage_03",
+      "text": "Nein. Nicht mal für zwei Beutel.",
+      "audio": "audio/absage_03.wav",
+      "mouth": "AADT1tcaGhsb2trZ2RcXFhUSAAAAAAAAAAAAAAAAAAAAFxwc3MRBABEAHR8f39/eHhsEcnMYHh7WAMRFREMbHx8fFxUTEjo/Pj3d3dvUE0UZGdjW19QTEgAAAAAAAAAAAAAA",
+      "seconds": 2.48,
+      "start": 0,
+      "gain": 1.29
+    },
+    {
+      "id": "absage_04",
+      "text": "Vergiss es.",
+      "audio": "audio/absage_04.wav",
+      "mouth": "AAAAAAAAAABBQhofHhkWBx8cG8bDw8NGFxcWFsPDw8JCQgA=",
+      "seconds": 0.88,
+      "start": 0.09,
+      "gain": 1.53
+    },
+    {
+      "id": "absage_05",
+      "text": "Meine Pfote stimmt dagegen.",
+      "audio": "audio/absage_05.wav",
+      "mouth": "AAAAAAAAAAAAAAASFR8f3dvbGxsTEkFDQ0M0PT/f398ZEkPb3N3FQ0NBQRYX29vWAAQcHRwaFxUcHx7e3NYTFhgWFhUAAAAAAAAAAAAAAAA=",
+      "seconds": 2.0,
+      "start": 0.15,
+      "gain": 1.45
+    },
+    {
+      "id": "absage_06",
+      "text": "Nein. Und hör auf, so zu gucken.",
+      "audio": "audio/absage_06.wav",
+      "mouth": "AAAAAAAAAAAA1dbXGRkaGdnX19bXFhYVFhUUEgAAAAAAAAAAAAAAAAAAAAAAAAAAAADT19nZxUUbPx8fPTs7Pz8/Hx8bFUNDQ0JDQkJCQkLC2D3c1sLDczg6EwAzNRUfHxrSABMXGRcWFRIA",
+      "seconds": 2.72,
+      "start": 0.08,
+      "gain": 1.11
+    },
+    {
+      "id": "absage_07",
+      "text": "Lass es lieber bleiben.",
+      "audio": "audio/absage_07.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAA0xof3NzJxEYf3MbGRBkWFx8eGRUWFtzXGh4WFhocGtvXFBcYFRIAAAAAAAAAAAAAAA==",
+      "seconds": 1.6,
+      "start": 0.25,
+      "gain": 1.84
+    },
+    {
+      "id": "absage_08",
+      "text": "Nein. Das riecht nach Arbeit.",
+      "audio": "audio/absage_08.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAADU3N4fHx/f3t3bGRkWFAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAbb3MjExUYZGBwcHBwYQsPDANLcHx8aFhYGFhUZGxUVFRUbFRXX19cVFhQAAEJDQwAAAAAAAAAAAAAAAA==",
+      "seconds": 2.96,
+      "start": 0.23,
+      "gain": 1.84
+    },
+    {
+      "id": "absage_09",
+      "text": "Das kommt überhaupt nicht infrage.",
+      "audio": "audio/absage_09.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAADYHtrHREMANBQXF989PBMRGx0XFz4/Fhff39/UAAAAEhnc2sRCAEPa2dcWQ0ITFxsbGhgXGBUUFxcVFBIAAAAAAAAAAAA=",
+      "seconds": 2.08,
+      "start": 0.21,
+      "gain": 1.5
+    },
+    {
+      "id": "absage_10",
+      "text": "Ganz schlechte Idee.",
+      "audio": "audio/absage_10.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAAABMcHx/f397f39hDQ0PExMTDBBkcHBwaFsPDwwBDGx0XFxfb3BkXGh8eHBoXFxUTAA==",
+      "seconds": 1.6,
+      "start": 0.28,
+      "gain": 1.45
+    },
+    {
+      "id": "absage_11",
+      "text": "Nein. Auch nicht, wenn du nochmal fragst.",
+      "audio": "audio/absage_11.wav",
+      "mouth": "AAAAAADY2xwcG9rZ2dgYFxcWAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABUXGRoXw9YWGxzfGkQAQx7f39/f2j8/3j4/HBoTARgf397eHglFRRRGHB4cGxgWE9TDw8XDAMQAFBMAAAAAAAAAAAAAAA==",
+      "seconds": 2.8,
+      "start": 0,
+      "gain": 2.35
+    },
+    {
+      "id": "absage_12",
+      "text": "Nein. Ich leg mich wieder hin.",
+      "audio": "audio/absage_12.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAAAADS2tweHR4dG9rZ2toZGRgWEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWGxsHQ0PG3R8fHx8WEhEAGhwcGkRDQhUY3t8YHh8fHx0bGBgY29nYFxUUAAAAAAAAAAAAAAAAAA==",
+      "seconds": 2.96,
+      "start": 0.3,
+      "gain": 1.36
+    }
+  ],
+  "vielleicht": [
+    {
+      "id": "vielleicht_01",
+      "text": "Vielleicht.",
+      "audio": "audio/vielleicht_01.wav",
+      "mouth": "AAAAAAAAAAAAAEJC2t0fG98fHx8eHxsWQ0IAAA==",
+      "seconds": 0.72,
+      "start": 0.14,
+      "gain": 1.36
+    },
+    {
+      "id": "vielleicht_02",
+      "text": "Das kommt ganz darauf an.",
+      "audio": "audio/vielleicht_02.wav",
+      "mouth": "AAAAAADZ2x0bxsNERXQAEhIXF9zeHBQTRwDY39/f397JxkZDRB4ePjsbHh8fRkMd3d7e3twcGhoYFAAA",
+      "seconds": 1.52,
+      "start": 0,
+      "gain": 2.0
+    },
+    {
+      "id": "vielleicht_03",
+      "text": "Ich tendiere zu einem entschiedenen Vielleicht.",
+      "audio": "audio/vielleicht_03.wav",
+      "mouth": "AAAAAAAWGBdDQgAAQx4f397e29gaGxsfHx8cHN/f18J0dDk/Hx7cHRwWHBsb29zc2sREQ0NF293dGxfV2twcHNvaFkJC197cHx8b3t0cGhcXFEJDQwBDQwA=",
+      "seconds": 2.24,
+      "start": 0,
+      "gain": 1.12
+    }
+  ],
+  "typisch": [
+    {
+      "id": "typisch_01",
+      "text": "Was springt für mich dabei raus?",
+      "audio": "audio/typisch_01.wav",
+      "mouth": "AAAAAAAAAAAAAAAAGB7a2MPEQkNCABIYHN/fHh4b1MNCRD8fHhYXHBwYQ8MAAB0fFhMbHxwcHBkWOT0+PTzY2NjDREREREREQ0JCAAAAAAA=",
+      "seconds": 2.0,
+      "start": 0.17,
+      "gain": 1.55
+    },
+    {
+      "id": "typisch_02",
+      "text": "Erst mal Nassfutter.",
+      "audio": "audio/typisch_02.wav",
+      "mouth": "AAAAAAAAABgcHR3a2cTEQgAAFx4fH97e3t/e3x8f3Nzc3NvERUV1dHPCw9jc29cABAQZGBcVFBMSAAAAAAAAAA==",
+      "seconds": 1.6,
+      "start": 0.05,
+      "gain": 1.35
+    },
+    {
+      "id": "typisch_03",
+      "text": "Ich bin eine Katze, kein Orakel.",
+      "audio": "audio/typisch_03.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAYGUNCEgAAHN/fHx8d3d8fHx8fGBIXFxsfH9/ZAADExsXFxBgcGxkYFhUVFAAAAAAWFRkfH93d3j09OjYWGRwdGxgZHR4cGhgWAAAVFRnX19XT0wAAAAAAAAAA",
+      "seconds": 2.64,
+      "start": 0.21,
+      "gain": 1.48
+    },
+    {
+      "id": "typisch_04",
+      "text": "Wirf eine Münze. Ich hab Feierabend.",
+      "audio": "audio/typisch_04.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAFhgaHBwcHB8fHhdDQ0NCQkIVANTY3B0eHxcWFxY/Pz8/3tzZxMTExMREFxkZFhcVFRMSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQWQ0JCGx0eEwATQkJDRAUfHx4dHR0cHRsZFxQUFBgXExPV19bV1ADDQkIAAAAAAAAAAAAAAAAAAAAAAA==",
+      "seconds": 4.24,
+      "start": 0.61,
+      "gain": 1.53
+    },
+    {
+      "id": "typisch_05",
+      "text": "Meine Entscheidung steht fest. Ich geh schlafen.",
+      "audio": "audio/typisch_05.wav",
+      "mouth": "AAAAAAAAAAAAAAAAAAAAAAATHh/e3x0dHhra29zcFERFw94/P9/fHRvc3N3d2xlDREMA2d0eGBNDQsLa3N/f2ENDQwAAQkIAAAAAAAAAAAAAAAAAABIUFhRCQQBCFRoZFkJCw8LWGxsaGRobGURDw8PWFhUUAAAAAAAAAAAAAAAAAAA=",
+      "seconds": 3.28,
+      "start": 0.29,
+      "gain": 1.3
+    },
+    {
+      "id": "typisch_06",
+      "text": "Ist mir eigentlich ziemlich egal.",
+      "audio": "audio/typisch_06.wav",
+      "mouth": "AAAAAAAAABvcxcVCAAAWHB8fHxwaGhwfHx/e193f29XU2NsaGxoXQ8LDw0IAAEFCxcTIGxscGhoaHBwcGxdDQgYWGRsaFhQV2trZ2tnYGRkYGBgWFRQAAAAAAAAAAAAA",
+      "seconds": 2.4,
+      "start": 0.04,
+      "gain": 1.29
+    },
+    {
+      "id": "typisch_07",
+      "text": "Ich entscheide mich für Nassfutter.",
+      "audio": "audio/typisch_07.wav",
+      "mouth": "AAAAAAAAAAAAAAAAFhkWQhcfH93c2MPEQxccHx/d3twYHxcWFhscGkVDRXRzNB4f390fH9rc2tnGRER0c8LCw9naFRJEGBgXFhUTAAAAAAAAAAAAAAAAAAA=",
+      "seconds": 2.24,
+      "start": 0.16,
+      "gain": 1.04
+    }
   ]
 };

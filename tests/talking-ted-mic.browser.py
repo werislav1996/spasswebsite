@@ -157,6 +157,7 @@ def exercise(browser, url, mobile, offline=False):
 
 
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--browser", choices=["chrome","chromium"], default="chrome")
 parser.add_argument("--zip", action="store_true", help="Auch die entpackte Offline-Fassung prüfen")
 args = parser.parse_args()
 ThreadingHTTPServer.request_queue_size = 128
@@ -172,7 +173,7 @@ with tempfile.TemporaryDirectory() as tmp:
         Thread(target=server.serve_forever,daemon=True).start()
         url=f"http://127.0.0.1:{server.server_port}/"
         with sync_playwright() as pw:
-            browser=pw.chromium.launch(channel="chrome",headless=True,args=[
+            browser=pw.chromium.launch(channel="chrome" if args.browser=="chrome" else None,headless=True,args=[
                 "--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream",
                 f"--use-file-for-fake-audio-capture={fake}",
             ])

@@ -38,6 +38,10 @@ def files():
             yield filename, payload(source)
     for sub in ["art","audio","credits"]:
         for source in sorted((GAME / sub).iterdir()):
+            # Die Schnittvorlagen liegen im Projekt, im Spiel sind nur die kurzen Fassungen nötig.
+            if sub == 'audio' and source.name in {'water.mp3','crunch.mp3','blob0.mp3','blob1.mp3',
+                                                   'drop0.mp3','drop1.mp3','drop2.mp3','bite1.mp3','bite2.mp3','bite3.mp3'}:
+                continue
             if source.is_file() and source.suffix.lower() in {".wav",".mp3",".webp",".png",".txt",".json",".csv",".md"}:
                 yield source.relative_to(GAME).as_posix(), payload(source)
     for name in fonts:
@@ -49,7 +53,7 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     contents = dict(files())
-    assert len([name for name in contents if name.endswith(".wav")]) == 250
+    assert len([name for name in contents if name.endswith(".wav")]) == 282
     if not args.check:
         with zipfile.ZipFile(DEST, "w", compression=zipfile.ZIP_DEFLATED) as out:
             for name, data in contents.items():

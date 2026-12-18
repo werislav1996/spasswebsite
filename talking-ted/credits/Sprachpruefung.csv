@@ -249,3 +249,35 @@ netz_07;ZIP;1.92;-7.7;-23.3;0;0.31;0.11;0.06;base;Ich bräuchte mal einen Daumen
 netz_08;lokal;3.44;-5.4;-24.3;0;0.2;0.33;0.45;base;Die Fliege schaut zu, das macht es nicht leichter.;Die Fliege schaut zu. Das macht es nicht leichter.;1.0;0.9908;a07935c3387281734dc4c52f1a46afe0ec4854fc4508f38d10aea086bf262162
 netz_09;lokal;2.8;-5.6;-23.7;0;0.16;0.26;0.15;base;so ein kleines Loch und so viel Ärger.;So ein kleines Loch und so viel Ärger.;1.0;0.9887;fa980dc84dd0c24dd51e71bdb91b2c30989f5744e3a1fc442ad50cdaa9a14bdf
 netz_10;lokal;2.4;-7.7;-28.5;0;0.23;0.37;0.06;base;Das Netz hat mich zuerst angefasst.;Das Netz hat mich zuerst angefasst.;1.0;0.9844;2f60f4e76b4c7d88b3d22299636a9d7e90091a5757b9ff5667aba7822cde052e
+zuspruch_01;lokal;1.12;-10.8;-28.3;0;0.15;0.24;0.05;base;Ich bin dafür.;Ich bin dafür.;1.0;0.9788;9e92b2404bc836c430dfc69e299379339b83b7b0ee20b19fd7aee05893a00d1f
+zuspruch_02;lokal;2.72;-8.7;-26.4;0;0.32;0.12;0.64;base;Mach das, was soll schon passieren.;Mach das. Was soll schon passieren?;1.0;0.9842;6cde2134c6757c194baa3105175a378ae2d329f8cc5eb0c81946d77b08f31d2f
+zuspruch_03;lokal;2.88;-11.6;-26.6;0;0.27;0.38;0.14;base;Ja, aber auf Deine Verantwortung.;Ja, aber auf deine Verantwortung.;1.0;0.9872;51226d95e39e8cb91457e7709a5d80bfbd1e330f440a32b66d527540387096c3
+zuspruch_04;lokal;2.0;-8.3;-26.7;0;0.2;0.37;0.5;base;Ja, und zwar heute noch.;Ja. Und zwar heute noch.;1.0;0.9842;e8dc084befc5933b9d0d1ef84198c6e9dc5b3be1d4f161e5bd67a19b7667b8ac
+zuspruch_05;lokal;2.24;-5.5;-23.8;0;0.33;0.26;0.5;base;Na klar, worauf wartest du?;Na klar. Worauf wartest du?;1.0;0.9814;3b514e57224e061335e9fa89f4c6266ca39b6bc5a8da210bbe6b3cf15f498d65
+zuspruch_06;lokal;2.48;-9.0;-26.5;0;0.24;0.35;0.11;base;Das bekommt meinen Pfotenabdruck.;Das bekommt meinen Pfotenabdruck.;1.0;0.9861;8bf6e68ba3ed1438b4d23c2109fa98d8437d52a542ca1d4251205e389f037af3
+zuspruch_07;lokal;3.2;-4.4;-21.5;0;0.12;0.36;0.62;base;Ja, ich hab sogar beide Augen aufgemacht.;Ja. Ich hab sogar beide Augen aufgemacht.;1.0;0.991;55cdb1ef25bf603aabe1bbccce4c2a0fb511bdd3dda1e7d0d4b4a56cd05fbdd5
+zuspruch_08;lokal;2.64;-6.6;-24.8;0;0.29;0.23;0.23;base;Gute Idee, die hätte von mir sein können.;Gute Idee. Die hätte von mir sein können.;1.0;0.9875;3ad08932afa5ce79c11dc235a27a8aefdf6d81f548b27d9d89499c3f57a3726c
+zuspruch_09;lokal;3.2;-4.0;-21.5;0;0.19;0.1;0.4;base;Unbedingt, ich halte dir den Sessel warm.;Unbedingt. Ich halte dir den Sessel warm.;1.0;0.9912;27949b70a6e7e61849062ce7c92fc20e888cbb0015d17207c992aa28fe082f8a
+zuspruch_10;lokal;2.64;-9.7;-27.7;0;0.28;0.05;0.77;base;Ja, diesmal hast du recht.;Ja. Diesmal hast du recht.;1.0;0.9848;3ead59e1281871452356d9119f681b88e8e724e3025e4c90a62cb0470b177d96
+absage_01;lokal;2.64;-8.2;-23.8;0;0.52;0.11;0.08;base;Du hast doch nicht mehr alle Tassen im Schrank.;Du hast doch nicht mehr alle Tassen im Schrank.;1.0;0.9898;d5f02844cdac9e61be4b66bfdeb585e17c5dd43634d897714d236ce770a66df6
+absage_02;lokal;2.16;-6.7;-23.0;0;0.2;0.31;0.08;base;Selbst ich würde das nicht machen.;Selbst ich würde das nicht machen.;1.0;0.9887;480ce6548f87fc57f9be5529568e5bf3aaf82c3384bc512701fbf1f2d28e0a6f
+absage_03;lokal;2.48;-7.5;-24.2;0;0.06;0.31;0.41;base;Nein, nicht mal für zwei Beutel.;Nein. Nicht mal für zwei Beutel.;1.0;0.9893;5c99840ca9c91acdba467b2c88c12e6d02cc239b959e42340f4d5102e95ceb9b
+absage_04;lokal;0.88;-6.9;-25.7;0;0.23;0.06;0.01;base;Vergiss es.;Vergiss es.;1.0;0.972;d4985d92eb9abaed2d21672f19500ae23ae57da40145fc665606040b2fcb8870
+absage_05;lokal;2.0;-10.6;-25.2;0;0.29;0.3;0.06;base;Meine Pfote stimmt dagegen.;Meine Pfote stimmt dagegen.;1.0;0.9833;c019a715057c03e046eb31b8a39e8a7d969eeb32e8d900de396545c70281df67
+absage_06;lokal;2.72;-4.3;-22.9;0;0.22;0.06;0.6;base;Nein, und hör auf, so zu gucken.;Nein. Und hör auf, so zu gucken.;1.0;0.9871;09cdd3a17803dce2d3e971e090e50f5770215d3e0ebb3195f16ef73c26c6cfd1
+absage_07;lokal;1.6;-10.2;-27.3;0;0.39;0.3;0.02;base;Lass es lieber bleiben.;Lass es lieber bleiben.;1.0;0.9811;e45c77227f40829552e35d4e59700f4760d576e3a477e6fb32577e206bbf4886
+absage_08;lokal;2.96;-6.3;-27.4;0;0.37;0.33;0.76;base;Nein, das riecht nach Arbeit.;Nein. Das riecht nach Arbeit.;1.0;0.9888;e364b38724c37df532080534df9c918b6c7fd2eb87c1d2edb696dab9411dbb23
+absage_09;lokal;2.08;-7.8;-25.5;0;0.35;0.25;0.12;base;Das kommt überhaupt nicht in Frage.;Das kommt überhaupt nicht infrage.;1.0;0.9869;60cecf1791edfb2b411aab46a0c938d98bfdc5d14beebd1592de19a68253f385
+absage_10;lokal;1.6;-9.5;-25.2;0;0.42;0.03;0.05;base;Ganz schlechte Idee.;Ganz schlechte Idee.;1.0;0.9858;c04007e6443b6e11398c0221511de79dc1e12bd258fda61347540cedcfeb8da7
+absage_11;lokal;2.8;-10.8;-29.9;0;0.13;0.3;0.65;base;Nein, auch nicht, wenn du noch mal fragst.;Nein. Auch nicht, wenn du nochmal fragst.;1.0;0.9838;688e341b8f96cc73142c83cf157ac27e237110693b581e5d953bc8f5a66aa9f3
+absage_12;lokal;2.96;-6.2;-24.7;0;0.44;0.34;0.74;base;Nein, ich leg mich wieder hin.;Nein. Ich leg mich wieder hin.;1.0;0.9829;53133442e0c51a2b353eacab6a9ea30ba5a862663f570bbbff34d26e2c0c0e94
+vielleicht_01;lokal;0.72;-10.7;-24.7;0;0.28;0.08;0.03;base;Vielleicht;Vielleicht.;1.0;0.9723;6302f64f45efddfb18f3e936658b9597581316c67d9e1620ed309a301cde3c3b
+vielleicht_02;lokal;1.52;-11.8;-28.0;0;0.14;0.08;0.05;base;Das kommt ganz darauf an.;Das kommt ganz darauf an.;1.0;0.979;168d9f6724125ba8a3df59f14f616fb81b9a426d0043dfec228ef8e33d7fd114
+vielleicht_03;lokal;2.24;-8.7;-23.0;0;0.13;0.05;0.07;base;Ich tendiere zu einem entschiedenen vielleicht.;Ich tendiere zu einem entschiedenen Vielleicht.;1.0;0.9875;02c39c40c55d4bf6dd48024b50be040afc008e011b0fa02ffd561e662c3c3f52
+typisch_01;lokal;2.0;-10.1;-25.8;0;0.31;0.16;0.06;base;Was springt für mich dabei raus?;Was springt für mich dabei raus?;1.0;0.9845;7e36c14e8ed6112a2a7c9cf488e4a6722d84cb7a4fc7fe88737655878dc0c81c
+typisch_02;lokal;1.6;-7.7;-24.6;0;0.19;0.21;0.07;base;Erst mal Nassfutter.;Erst mal Nassfutter.;1.0;0.9862;375b47dd64c1d3e54a1a9d8d215e344a350420f228e7728310d93df4ab7bb11b
+typisch_03;lokal;2.64;-7.3;-25.4;0;0.35;0.25;0.12;small;Ich bin eine Katze, kein Orakel.;Ich bin eine Katze, kein Orakel.;1.0;0.9889;05f9aad950125b7110d234b33b99c6e4109ecd646e0cd88449ff53d1b76b3d6e
+typisch_04;lokal;4.24;-6.7;-25.7;0;0.75;0.47;0.76;base;Wirf eine Münze. Ich hab Feierabend.;Wirf eine Münze. Ich hab Feierabend.;1.0;0.9883;d430d865d2e9109c00fefbb05075903df5491c86748cf25eed1e63ee2a0a2d2c
+typisch_05;lokal;3.28;-6.9;-24.3;0;0.43;0.36;0.39;small;Meine Entscheidung steht fest, ich gehe schlafen.;Meine Entscheidung steht fest. Ich geh schlafen.;0.988;0.9901;27dfe8dc4a28f5f49b3642b96b72989e1c35c73174b4016332bf8324f6a1ce32
+typisch_06;lokal;2.4;-6.4;-24.2;0;0.18;0.25;0.08;base;Ist mir eigentlich ziemlich egal.;Ist mir eigentlich ziemlich egal.;1.0;0.9913;1dc4d5f1611f5117a70474c5283fe8d7339eebfdd6764d3d590e356afbf3290b
+typisch_07;lokal;2.24;-6.2;-22.3;0;0.3;0.38;0.03;base;Ich entscheide mich für Nassfutter.;Ich entscheide mich für Nassfutter.;1.0;0.9905;10ebc641db429f26debed9b5f60b0ed0d7e34a653294dc963220a0bc529f5329

@@ -1,8 +1,10 @@
-"""Lokaler Chrome-Test, ohne echtes Mikrofon und ohne externe Anfragen."""
+"""Lokaler Browsertest, ohne echtes Mikrofon und ohne externe Anfragen."""
+import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from shutil import copyfile, copytree
 from threading import Thread
 
 from playwright.sync_api import sync_playwright
@@ -59,11 +61,11 @@ def test(browser, url):
             let last=[];
             for(let i=0;i<13;i++){
                 const row=a.say(group);
-                if(last.includes(row.id) || (['ja','nein'].includes(group)&&row.id.endsWith('_01')))return false;
+                if(last.slice(-Math.min(5,TedLines[group].length-1)).includes(row.id) || (['ja','nein'].includes(group)&&row.id.endsWith('_01')))return false;
                 last=[...last,row.id].slice(-5);
             }
         }
-        return Object.values(TedLines).flat().length===250;
+        return Object.values(TedLines).flat().length===282;
     }""")
     assert page.evaluate("""()=>{
       const seen=[];
@@ -146,7 +148,7 @@ def test(browser, url):
                 !Array.from(atob(row.mouth)).some(x=>x.charCodeAt(0)&15) ||
                 row.start>=buffer.duration || a.cache.size>26)return false;
           }
-          return clips.length===250;
+          return clips.length===282;
         }""")
         assert page.evaluate("""async () => {
           const original=a.buffer;
@@ -173,11 +175,19 @@ if __name__ == '__main__':
     with ThreadingHTTPServer(('127.0.0.1', 0), partial(Site, directory=ROOT)) as server, \
             TemporaryDirectory() as tmp, sync_playwright() as api:
         Thread(target=server.serve_forever, daemon=True).start()
-        browser = api.chromium.launch(channel='chrome')
-        print('Chrome', browser.version, flush=True)
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--browser', choices=['chrome','chromium','firefox'], default='chrome')
+        args = parser.parse_args()
+        browser = (api.firefox.launch() if args.browser == 'firefox' else
+                   api.chromium.launch(channel='chrome' if args.browser == 'chrome' else None))
+        print(args.browser, browser.version, flush=True)
         test(browser, f'http://127.0.0.1:{server.server_port}/test')
         file = Path(tmp)/'test.html'
-        file.write_text(PAGE.replace('<meta ', '<base href="' + ROOT.as_uri() + '/"><meta '), encoding='utf-8')
+        # Firefox erlaubt file:// nur den eigenen Ordner und dessen Unterordner.
+        for script in ('lines.js', 'audio.js'):
+            copyfile(ROOT/script, file.parent/script)
+        copytree(ROOT/'audio', file.parent/'audio')
+        file.write_text(PAGE, encoding='utf-8')
         test(browser, file.as_uri())
         browser.close()
         server.shutdown()

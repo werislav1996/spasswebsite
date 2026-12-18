@@ -2,6 +2,18 @@
 
 **17. Dezember 2026** · Lokale Arbeitskopie von `spasswebsite` · [Spiel](index.html) · [Anleitung](README.md) · [Vorschau auf dem Smartphone](previews/telefon-390.jpg) · [Offline-Spiel](../talking-ted.zip)
 
+## Update vom 18. Dezember 2026 · Raumwahl, Entscheidungen und Futtergeräusche
+
+[Das Haus oben rechts](previews/wohnzimmer-mobil.jpg) öffnet die [vier Raumkarten](previews/raumwahl.jpg). Ein Häkchen markiert den aktuellen Ort. Das Schlafzimmer bleibt über die Lampe und die drei Punkte erreichbar. Vom Balkon und Sofa kommt Ted wie bisher von selbst zurück. Im Querformat liegen die Näpfe links und die Karotte rechts neben der Entscheidungstaste. Steht die Schwanzspitze hinter der Karotte, trifft ein Tipp die Karotte.
+
+[Ted überlegt](previews/entscheiden.jpg) kurz, dann wählt er aus 50 Antworten. [Fünf Hörbeispiele](previews/entscheidungen.mp3) zeigen die E2-Stimme. Von den 50 Antworten stammen 18 aus der bisherigen Sammlung. 32 wurden mit der geprüften synthetischen E2-Referenz vorproduziert und auf Satzinhalt, Tonpegel, Pausen und Sprecherähnlichkeit untersucht. Sieben Aufnahmen wurden durch zweite Versionen ersetzt. Das Prüfprotokoll enthält jetzt 282 verschiedene Audiodateien. Den gesprochenen Wortlaut einer Frage wertet das Spiel nicht aus.
+
+Die [Hörprobe für die Näpfe](previews/futter.mp3) enthält Trockenfutter, Nassfutter und Trinken. Für die drei Abläufe wurden 22 kurze Varianten aus den CC0-Quellen und berechneten Anschlägen erzeugt. Der bisherige Wasserstrahl wird nicht mehr geladen. Die lokale Dateifassung startete bei gesperrtem Netz die Klänge für die Verpackungen, beide Futterarten und alle sieben Zungenschläge. Der Test erfasste gestartete Medien und die Reihenfolge der Geräusche. Ihre Natürlichkeit bleibt eine Hörentscheidung.
+
+Alle 18 Node-Tests bestanden, darunter die 50 Entscheidungsmöglichkeiten, Wahrscheinlichkeitsgrenzen, der Abbruch einer Entscheidung und die zeitliche Folge der Futtergeräusche bei 15, 30, 60 und 120 Bildern pro Sekunde. Firefox 155 unter Windows prüfte die nachfolgend dokumentierten sieben Bildschirmgrössen, die Szenen, alle vier Ziele der Raumwahl sowie die Entscheidungstaste per Maus und emuliertem Touch. In 15 Sekunden wurden 901 Bilder und höchstens eine gleichzeitige Sprechstimme gemessen. Der lokale Testserver meldete einzelne abgebrochene Übertragungen. Es gab keine erfassten Konsolen-, HTTP- oder Skriptfehler.
+
+Ein gesonderter Vergleich mit virtuellem Mikrofon zeigte, dass Firefox nach dem Verstummen des Eingangssignals mitunter keine Audioblöcke mehr lieferte. Mit der Korrektur spielte Ted das Echo automatisch ab und gab den Eingang frei. Der Audiotest bestand unter HTTP und beim Dateistart. Unter HTTP wurden alle 282 WAVs dekodiert und die Mundspuren geprüft. Der isolierte Audiotest ersetzt keinen Test mit physischem Mikrofon. Die entpackte ZIP wurde ohne Netz gestartet. Chrome und der Chromium-Testbrowser beendeten sich bereits vor dem Laden der Seite. Ein echtes Mobilgerät wurde nicht geprüft. Es gab keine Veröffentlichung.
+
 ## Update vom 18. Dezember 2026 · Teds Körperbewegungen
 
 Die [Spielaufnahme ohne Ton](previews/ted-bewegungen.webm) zeigt den Wechsel des Hörers, das Augenrollen, den Sprung zum Napf, Kauen und Einschlafen. Für die Aufnahme wurde ein Teil der Wartezeit am Telefon übersprungen und eine Fütterung mit herausfallendem Futterstück gewählt. Im Spiel beginnt die [Übergabe](previews/uebergabe.jpg) nach neun Sekunden. Ab der zwölften Sekunde verdreht Ted die Augen.
@@ -81,9 +93,9 @@ Die Sichtprüfung zeigte zunächst eine vor Teds Auge liegende Telefonpfote, zu 
 Im Stammverzeichnis der Arbeitskopie mit Python, Playwright, Chrome, dem Firefox-Browser von Playwright und Node.js ausführen. Die Tests ändern keine persönlichen Browserprofile.
 
 ```sh
-node --test tests/talking-ted-ball.test.cjs tests/talking-ted-life.test.cjs tests/talking-ted-motion.test.cjs
+node --test tests/talking-ted-ball.test.cjs tests/talking-ted-life.test.cjs tests/talking-ted-motion.test.cjs tests/talking-ted-decision.test.cjs
 python -X utf8 tests/catalog-browser.py
-python -X utf8 tools/talking-ted-audio-test.py
+python -X utf8 tools/talking-ted-audio-test.py --browser firefox
 python -X utf8 tests/talking-ted-mic.browser.py --zip
 python -X utf8 tools/talking-ted-offline.py --check
 python -X utf8 tests/talking-ted.browser.py --minutes 3 --zip
@@ -106,5 +118,5 @@ Mit `--shots` und einem Verzeichnis schreibt der letzte Test zusätzliche Screen
 | Spiel | `talking-ted/index.html`, `style.css`, `ui.js`, `game.js`, `life.js`, `motion.js`, `cat.js`, `room.js`, `ball.js`, `audio.js` und `lines.js` im Spielordner |
 | Material | `talking-ted/art/`, `audio/`, `credits/`, `previews/`, `assets/thumbnails/talking-ted.webp` und `assets/thumbnails/720/talking-ted.webp` |
 | Katalog und Dokumentation | `index.html`, `GAME_REFERENCES.md`, `GAME_DESIGN.md`, `CHARACTERS.md`, `ASSET_GUIDE.md` sowie `README.md`, `AUDIO.md`, `BILDER.md` und `PRUEFBERICHT.md` im Spielordner |
-| Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tests/talking-ted-life.test.cjs`, `tests/talking-ted-motion.test.cjs`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
-| Download | `talking-ted.zip` im Repository-Stamm, 315 Dateien, 24 560 319 Bytes, SHA-256 `85abf0d6b78d6c22095f617322e6b38fca60a00429c580b5f77ff1a63a575099` |
+| Tests und Werkzeuge | `tests/catalog-browser.py`, `tests/talking-ted.browser.py`, `tests/talking-ted-mic.browser.py`, `tests/talking-ted-ball.test.cjs`, `tests/talking-ted-life.test.cjs`, `tests/talking-ted-motion.test.cjs`, `tests/talking-ted-decision.test.cjs`, `tools/talking-ted-futter.py`, `tools/talking-ted-audio.py`, `tools/talking-ted-audio-produce.py`, `tools/talking-ted-audio-test.py` und `tools/talking-ted-offline.py` |
+| Download | `talking-ted.zip` im Repository-Stamm, 359 Dateien, 26 875 232 Bytes, SHA-256 `a83e00034c0202ccbcf5c1d7f2e7361303d3001e06b3122202f2280b20ae3af0` |

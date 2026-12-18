@@ -1,6 +1,6 @@
 # TALKING TED · Der Herr im Sessel
 
-[Spiel starten](index.html) · [Zur Spieleübersicht](../index.html#spiele) · [Offline-ZIP](../talking-ted.zip) · [Smartphone-Vorschau](previews/start-390x844.jpg) · [Desktop-Vorschau](previews/start-1366x768.jpg)
+[Spiel starten](index.html) · [Zur Spieleübersicht](../index.html#spiele) · [Offline-ZIP](../talking-ted.zip) · [Smartphone-Vorschau](previews/wohnzimmer-mobil.jpg) · [Desktop-Vorschau](previews/wohnzimmer.jpg)
 
 Ted nimmt deine Anrufe entgegen, beurteilt deine Lebensentscheidungen und wartet auf sein neuntes Nassfutter. Streicheln nur nach Vereinbarung.
 
@@ -10,11 +10,13 @@ Tippe auf das Telefon. Warte, bis Ted den Hörer ans Ohr nimmt. Du kannst ihn je
 
 | Geste | Was Ted macht |
 | --- | --- |
-| Sprechblase mit gekreuzten Pfeilen | Ted sagt sofort einen zufälligen Spruch aus der Sammlung von 250 Aufnahmen, auch während eines Anrufs. Eine laufende Sprachausgabe wird ersetzt. |
+| Würfel über JA und NEIN | Tippe auf **ENTSCHEIDEN**. Ted schaut kurz zur Seite und wählt aus 50 gesprochenen Antworten. Je 40 % entfallen auf Zustimmung und Ablehnung, je 10 % auf Unentschlossenheit und eigene Vorschläge. Die Wahl ist zufällig und funktioniert ohne Mikrofon, auch am Telefon. |
+| Sprechblase mit gekreuzten Pfeilen | Ted sagt sofort einen zufälligen Spruch aus der Sammlung von 282 Aufnahmen, auch während eines Anrufs. Eine laufende Sprachausgabe wird ersetzt. |
 | Mikrofon im Sessel | Tippe zum Start auf das Mikrofon. Sobald Ted dich hört, zeigt die Taste ein Dreieck. Tippe darauf, um deinen Satz sofort abzuspielen, oder warte auf die automatische Wiedergabe nach einer kurzen Sprechpause. Mit dem Quadrat stoppst du die Wiedergabe. |
 | Mikrofon beim Telefonieren | Reagiert auf Gesprächspausen mit einer vorproduzierten Antwort. Er versteht den Wortlaut der Frage nicht. |
 | Kopf, Ohren, Nase, Wange, Kinn, Bauch, Pfoten und Schwanz berühren | Ted verfolgt die Hand, schnuppert, blinzelt oder weicht aus. Tippen, Halten, Streichen und Kraulen lösen unterschiedliche Reaktionen aus. Wenn es reicht, legt er sich ausser Reichweite. |
-| Schlafzimmer | Tippe oben auf «Schlafzimmer» mit dem Bett und dem Mond. Im Schlafzimmer führt «Zum Sessel» wieder zurück. Auf der Bettdecke knetet Ted mit den Vorderpfoten, dreht sich zweimal und rollt sich ein. Tippe ihn im Schlaf an, um ihn zu wecken. Danach sucht er die Tür. Während eines Gesprächs oder einer Aufnahme hat die Statusanzeige Vorrang. |
+| Haus oben rechts | Wähle [Wohnzimmer, Schlafzimmer, Balkon oder Sofa](previews/raumwahl.jpg). Das Häkchen markiert den aktuellen Ort. Vom Balkon und Sofa kommt Ted von selbst zurück. Das Öffnen pausiert das Spiel und beendet eine laufende Mikrofonaufnahme. |
+| Schlafzimmer | Über das Haus und «Wohnzimmer» kommst du wieder zum Sessel. Auf der Bettdecke knetet Ted mit den Vorderpfoten, dreht sich zweimal und rollt sich ein. Tippe ihn im Schlaf an, um ihn zu wecken. Danach sucht er die Tür. |
 | Futter und Wasser | Tippe links auf die blaue Box mit der Pfote für Trockenfutter oder auf den orangen Fischbeutel für Nassfutter. Beim Kauen bewegen sich Kiefer, Wangen und Schnurrhaare. Gelegentlich springt ein Stück über den Rand des Herznapfs. Auch der leere Napf, das Wasser und die Karotte reagieren direkt auf Berührung. |
 | Ball ziehen und loslassen | Wurf und Drall hängen vom letzten Stück deiner Bewegung ab. Ziele auf den Karton, nutze das Kissen als Bande oder suche unter den Möbeln. Während des Spiels wechselst du unter «…» mit «Ball wechseln» zwischen Wolle, Schelle und Gummi. |
 | Drei Punkte | Trockenfutter, Wasser, Karotte, Ball, Vogel, Fliege, Balkon, Schlafen und Schlafzimmer. Am Netz hilft ein Tipp. Ted kommt auch ohne Hilfe wieder frei. |
@@ -44,6 +46,8 @@ Unter Windows kann die Website vom Repository-Stamm aus mit `python -m http.serv
 
 ## Weitere Spielszenen
 
+[Raumwahl](previews/raumwahl.jpg) · [Entscheidungstaste](previews/entscheiden.jpg) · [Fünf Entscheidungen anhören](previews/entscheidungen.mp3) · [Trockenfutter, Nassfutter und Trinken anhören](previews/futter.mp3)
+
 [Bewegungen im Spiel ansehen (WebM, ohne Ton)](previews/ted-bewegungen.webm) · [Hörerwechsel](previews/uebergabe.jpg) · [Kauen](previews/kauen.jpg) · [Decke kneten](previews/kneten.jpg) · [Drehen](previews/drehen.jpg) · [Eingerollt schlafen](previews/eingerollt.jpg)
 
-[Anruf](previews/telefon-1366.jpg) · [Hochformat](previews/start-390x844.jpg) · [Trockenfutter](previews/dry-pour.jpg) · [Nassfutter](previews/wet-pour.jpg) · [Füttern auf dem Handy](previews/mobile-pour.jpg) · [Am Napf](previews/wet.jpg) · [Karotte](previews/carrot.jpg) · [Ball](previews/ball.jpg) · [Fliegennetz](previews/fly.jpg) · [Balkon](previews/balcony.jpg) · [Schlaf](previews/sleep.jpg) · [Schlafzimmer](previews/night.jpg) · [Kratzbaumfoto](previews/erinnerung.jpg)
+[Anruf](previews/telefon-1366.jpg) · [Hochformat](previews/wohnzimmer-mobil.jpg) · [Trockenfutter](previews/dry-pour.jpg) · [Nassfutter](previews/wet-pour.jpg) · [Füttern auf dem Handy](previews/mobile-pour.jpg) · [Am Napf](previews/wet.jpg) · [Karotte](previews/carrot.jpg) · [Ball](previews/ball.jpg) · [Fliegennetz](previews/fly.jpg) · [Balkon](previews/balcony.jpg) · [Schlaf](previews/sleep.jpg) · [Schlafzimmer](previews/night.jpg) · [Kratzbaumfoto](previews/erinnerung.jpg)

@@ -23,7 +23,7 @@
       this.layout({ half: 850, top: 730, bottom: 845, chair: 280, sofa: -650 });
     }
 
-    layout({ half, top, bottom, chair, sofa, seatY = top - 105 }) {
+    layout({ half, top, bottom, chair, sofa, beside = 0, seatY = top - 105 }) {
       const oldHalf = this.half;
       const oldTop = this.top;
       const oldDepth = this.depth;
@@ -33,7 +33,7 @@
       const edge = half - min(116, half * .25);
       const leg = min(chair * .74, half * .46);
       const lane = min(100, max(78, half * .28));
-      Object.assign(this, { half, top, bottom, depth, chair, sofa, seatY, leg,
+      Object.assign(this, { half, top, bottom, depth, chair, sofa, beside, seatY, leg,
         box: { x: -edge, y: top + depth * .13, w: lane },
         pillow: { x: edge, y: top + depth * .13, w: lane * 1.03 },
         r: toys[this.kind].r * (narrow ? .94 : 1),
@@ -58,7 +58,7 @@
     get y() { return this.floor - this.r - this.z; }
     get material() { return toys[this.kind].name; }
     get power() { return hypot(this.vx, this.vy * 1.8); }
-    get homeX() { return min(this.half * (this.half < 538 ? .795 : .63), 397); }
+    get homeX() { return min(this.limit, max(this.beside, min(this.half * (this.half < 538 ? .795 : .63), 397))); }
     get homeY() { return this.top + this.depth * .77; }
 
     park() {

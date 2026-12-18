@@ -41,4 +41,11 @@ https://opengameart.org/content/various-sound-effects
 wood, wood2, slide, clunk · rubberduck · 100 CC0 metal and wood SFX
 https://opengameart.org/content/100-cc0-metal-and-wood-sfx
 
+Für Talking Ted neu geschnittene CC0-Klänge aus den oben genannten Quellen
+box0–1, foil0–1, rip0–1 · paper, wood und crunch
+kibble0–1 · wood und wood2 mit einzeln berechneten Schalenanschlägen
+wet0–1, chew0–2, crisp0–2 · paper, blob0/1, bite1–3 und crunch
+lick0–1, lap0–3 · bite1, blob0 und kurze Ausschnitte aus drop0–2
+Die Varianten sind in tools/talking-ted-futter.py dokumentiert. Das Wasserrauschen aus water wird im Spiel nicht verwendet.
+
 Weitere Effekte und die Windgeräusche bei offenem Fenster oder auf dem Balkon entstehen direkt im Spiel mit Web Audio.

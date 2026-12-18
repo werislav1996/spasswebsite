@@ -40,6 +40,25 @@
         <stop stop-color="#ff9777"/><stop offset=".53" stop-color="#f15e42"/><stop offset="1" stop-color="#b22723"/>
       </radialGradient>
       <symbol id="art-back" viewBox="0 0 48 48"><path d="M23 10 9 24l14 14M10 24h29" stroke-width="5.6"/></symbol>
+      <symbol id="art-house" viewBox="0 0 48 48">
+        <g stroke="#183a38" stroke-width="2.6">
+          <path fill="url(#ivory)" d="M8 20v21h32V20L24 7Z"/>
+          <path fill="url(#red)" d="M3 22 24 4l21 18-4 5L24 12 7 27Z"/>
+          <path fill="url(#enamel)" d="M18 41V30a6 6 0 0 1 12 0v11Z"/>
+          <circle cx="26" cy="34" r="1.5" fill="#ffdf93" stroke="none"/>
+        </g>
+      </symbol>
+      <symbol id="art-die" viewBox="0 0 48 48">
+        <g transform="rotate(-13 24 24)" stroke="#153c3b" stroke-width="2">
+          <rect x="6" y="8" width="36" height="36" rx="8" fill="url(#metal)"/>
+          <rect x="6" y="4" width="36" height="35" rx="8" fill="url(#ivory)"/>
+          <g fill="#174342" stroke="none">
+            <circle cx="15" cy="13" r="3.4"/><circle cx="33" cy="13" r="3.4"/>
+            <circle cx="24" cy="21.5" r="3.7" fill="#cb432d"/>
+            <circle cx="15" cy="30" r="3.4"/><circle cx="33" cy="30" r="3.4"/>
+          </g>
+        </g>
+      </symbol>
       <symbol id="art-expand" viewBox="0 0 48 48"><path d="M8 19V9h11m10 0h11v10m0 10v10H29m-10 0H8V29" stroke-width="5"/></symbol>
       <symbol id="art-contract" viewBox="0 0 48 48"><path d="M7 18h11V7m12 0v11h11M7 30h11v11m12 0V30h11" stroke-width="5"/></symbol>
       <symbol id="art-settings" viewBox="0 0 48 48">
@@ -168,6 +187,7 @@
         </svg>
       </h1>
       <button id="fullscreen" class="key small" aria-label="Vollbild" data-icon="expand"></button>
+      <button id="rooms" class="key small" aria-label="Raum wählen" aria-haspopup="dialog" aria-controls="places" data-icon="house"></button>
       <button id="options" class="key small" aria-label="Einstellungen und Hilfe" aria-haspopup="dialog" data-icon="settings"></button>
     </header>
 
@@ -190,6 +210,7 @@
         <button data-action="sleep" data-icon="sleep">Schlafen</button>
         <button data-action="night" data-icon="night"><span>Schlafzimmer</span></button>
       </section>
+      <button class="key" id="decide" data-action="decide" data-icon="die" aria-label="Ted entscheiden lassen" title="Ted entscheiden lassen"><span>ENTSCHEIDEN</span></button>
       <div class="controls" role="group" aria-label="Mit Ted spielen">
         <button class="key" data-action="phone" aria-pressed="false" aria-label="Ted anrufen" data-icon="phone"></button>
         <button class="key" data-action="mic" aria-pressed="false" aria-label="Nachsprechen mit Mikrofon" data-icon="mic"></button>
@@ -200,6 +221,19 @@
       </div>
     </div>
   </main>
+
+  <dialog id="places" aria-labelledby="places-title">
+    <div class="dialog-top">
+      <h2 id="places-title">Raum wählen</h2>
+      <button class="key small" id="closePlaces" data-icon="close" aria-label="Schliessen"></button>
+    </div>
+    <div class="places-grid">
+      <button data-room="idle"><img src="art/room.webp" alt="" loading="lazy"><span>Wohnzimmer</span></button>
+      <button data-room="night"><img src="art/night.webp" alt="" loading="lazy"><span>Schlafzimmer</span></button>
+      <button data-room="balcony"><img src="art/balcony.webp" alt="" loading="lazy"><span>Balkon</span></button>
+      <button data-room="sofa"><img src="art/sofa.webp" alt="" loading="lazy"><span>Sofa</span></button>
+    </div>
+  </dialog>
 
   <dialog id="preferences" aria-labelledby="settings-title">
     <div class="dialog-top">
@@ -226,7 +260,8 @@
         <p>Streich über Teds Wangen oder kraule ihn unterm Kinn. Er entscheidet, wann es reicht.</p>
         <p>Ruf mit dem Hörer an und leg damit wieder auf. Tippe auf <b>JA</b> oder <b>NEIN</b>, auch ohne Mikrofon. Für längere Antworten halte die Taste gedrückt. An der Tastatur gehen auch <kbd>J</kbd> und <kbd>N</kbd>.</p>
         <p>Tippe auf die Sprechblase für einen zufälligen Spruch. Das geht auch am Telefon.</p>
-        <p>Oben führt «Schlafzimmer» zum Bett und «Zum Sessel» wieder zurück. Du kannst auch auf die Lampe tippen. Auf dem Sofakissen schläft Ted im Wohnzimmer.</p>
+        <p>Das Haus oben rechts öffnet die Raumwahl mit Wohnzimmer, Schlafzimmer, Balkon und Sofa. Vom Balkon und Sofa kommt Ted alleine zurück. Auch die Lampe führt zum Bett.</p>
+        <p>Tippe auf <b>ENTSCHEIDEN</b>. Ted denkt kurz nach und antwortet mit Ja, Nein oder einem seiner eigenen Vorschläge. Das klappt auch am Telefon und ohne Mikrofon.</p>
         <p>Die blaue Box enthält Trockenfutter, der orange Fischbeutel Nassfutter. Tippe auf eine Packung, den leeren Napf, das Wasser oder die Karotte. Tippe auf den Spatz, die Fliege, das obere Fenster oder unten auf die Balkontür.</p>
         <p>Zieh den Ball und lass ihn mit Schwung los. Über die drei Punkte wechselst du im Spiel die Ballsorte und findest weitere Aktionen.</p>
         <p>Tippe im Sessel aufs Mikrofon und gib es frei. Sprich einen Satz. Tippe auf das Dreieck, um ihn sofort zu hören, oder mach eine kurze Sprechpause. Das Quadrat stoppt die Wiedergabe. Deine Aufnahme bleibt auf diesem Gerät und wird danach verworfen.</p>

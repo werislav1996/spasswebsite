@@ -13,7 +13,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 SIZES = [(1920, 1080), (1366, 768), (360, 800), (390, 844), (412, 915), (844, 390), (768, 1024)]
 parser = argparse.ArgumentParser()
-parser.add_argument("--browser", choices=["chrome", "firefox"], default="chrome")
+parser.add_argument("--browser", choices=["chrome", "chromium", "firefox"], default="chrome")
 parser.add_argument("--shots", type=Path)
 parser.add_argument("--zip", action="store_true")
 parser.add_argument("--minutes", type=float, default=1)
@@ -96,7 +96,7 @@ def action(page, name, touch=False):
 
 def controls(page):
     assert page.evaluate("""()=>{
-        const controls=[...document.querySelectorAll('.controls button,header .key, header h1, #context, #extra button')]
+        const controls=[...document.querySelectorAll('.controls button,#decide,header .key, header h1, #context, #extra button')]
           .map(b=>b.getBoundingClientRect()).filter(b=>b.width);
         return controls.length>=9&&controls.every((a,i)=>a.x>=-.1&&a.y>=-.1&&a.bottom<=innerHeight+.2
           &&a.right<=innerWidth+.2&&controls.slice(i+1).every(b=>Math.min(a.right,b.right)-Math.max(a.x,b.x)<.2
@@ -105,27 +105,46 @@ def controls(page):
     }"""), page.viewport_size
 
 
+def place(page, target, touch=False):
+    def press(button):
+        button.tap() if touch else button.click()
+    press(page.locator("#rooms"))
+    page.wait_for_function("document.querySelector('#places').open")
+    assert page.locator("[data-room]").all_inner_texts() == ["Wohnzimmer", "Schlafzimmer", "Balkon", "Sofa"]
+    assert page.locator("[data-room][aria-current='location']").count() == 1
+    page.wait_for_function("Array.from(document.querySelectorAll('[data-room] img')).every(i=>i.naturalWidth)")
+    assert page.evaluate("""()=>[...document.querySelectorAll('[data-room]')].every(b=>{
+      const r=b.getBoundingClientRect();return r.left>=0 && r.right<=innerWidth+.01 && r.top>=0 && r.bottom<=innerHeight+.01;
+    })"""), page.viewport_size
+    press(page.locator(f'[data-room="{target}"]'))
+    page.wait_for_function("target=>!document.querySelector('#places').open && g.life.scene===target",arg=target)
+
+
 def bedroom(page, touch):
-    route = page.locator("#context")
-    assert route.is_visible() and route.inner_text() == "Schlafzimmer"
-    # Firefox liefert bei 1,6-facher Pixeldichte für 44 CSS-Pixel teils 43,999999.
-    assert round(route.bounding_box()["height"], 3) >= 44
-    assert page.locator('[data-action="night"]').text_content() == "Schlafzimmer"
-    press = route.tap if touch else route.click
-    press()
-    page.wait_for_function("g.life.scene==='night' && g.room.night>.93")
-    assert route.inner_text() == "Zum Sessel"
+    assert page.locator("#context").is_hidden()
+    assert round(page.locator("#rooms").bounding_box()["height"], 3) >= 44
+    place(page, "night", touch)
+    page.wait_for_function("g.room.night>.93")
     controls(page)
-    press()
-    page.wait_for_function("g.life.scene==='idle' && g.room.night<.03")
-    assert route.inner_text() == "Schlafzimmer"
+    place(page, "idle", touch)
+    page.wait_for_function("g.room.night<.03")
+    assert page.locator("#context").is_hidden()
+
+
+def decision(page, touch=False):
+    action(page,"decide",touch)
+    page.wait_for_function("!!g.life.decideAt && document.querySelector('#decide').getAttribute('aria-busy')==='true'")
+    page.wait_for_function("!g.life.decideAt && !!g.audio.speech?.line?.audio && g.audio.frame().open>.01")
+    assert page.evaluate("g.audio.speech.line.id===lines.at(-1) && micCalls===0")
+    assert page.locator("#decide").inner_text() == "ENTSCHEIDEN"
 
 
 def body_motion(page, touch):
     # Die Spieluhr vor den jeweiligen Übergang setzen, danach läuft die Figur in Echtzeit.
-    route = page.locator("#context")
-    press = route.tap if touch else route.click
-    press()
+    for room in ["balcony","sofa","idle"]:
+        place(page, room, touch)
+    decision(page, touch)
+    place(page, "night", touch)
     page.wait_for_function("g.cat.s.knead0>.7")
     page.wait_for_function("g.cat.s.knead1>.7")
     page.evaluate("g.life.age=4.15")
@@ -141,7 +160,7 @@ def body_motion(page, touch):
     else:
         page.mouse.click(x,y)
     page.wait_for_function("g.life.view.bedPhase==='wake' && !g.life.napping")
-    press()
+    place(page, "idle", touch)
     page.wait_for_function("g.room.night<.02")
     action(page,"phone",touch)
     page.evaluate("g.life.age=8.5")
@@ -194,7 +213,7 @@ def direct_objects(page, touch):
 def layouts(browser):
     for w, h in SIZES:
         touch = w < 900
-        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch if args.browser == "chrome" else None,
+        page = browser.new_page(viewport={"width": w, "height": h}, has_touch=touch, is_mobile=touch if args.browser != "firefox" else None,
                                 device_scale_factor=1.6 if touch else 1)
         observe(page)
         page.goto(url)
@@ -304,8 +323,7 @@ def scenes(page):
                     page.locator("#context").click()
                     assert page.evaluate("g.life.freed")
             if a == "night":
-                page.locator("#context").click()
-                page.wait_for_function("g.life.scene==='idle'")
+                place(page, "idle")
             if a == "sleep":
                 action(page, "sleep")
                 assert page.evaluate("g.life.scene==='wake'")
@@ -423,8 +441,10 @@ def offline(browser):
         wait(page)
         assert page.locator("#offline").is_hidden()
         bedroom(page, False)
+        decision(page)
         assert page.evaluate("g.life.memories.size===0 && typeof g.life.releaseToy==='function'")
         assert page.evaluate("g.room.art.walk.complete && g.room.art.turn.complete && !!TedMotion.bed")
+        page.evaluate("g.audio.stop(g.audio.speech);g.life.manual=-10")
         action(page,"phone")
         page.wait_for_function("g.audio.speech?.el?.currentTime>0.03")
         action(page,"yes")
@@ -445,8 +465,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),Site) as server, sync_playwright() as p
     base=f"http://127.0.0.1:{server.server_port}/spasswebsite/"
     url=base+"talking-ted/index.html"
     Thread(target=server.serve_forever,daemon=True).start()
-    browser=(pw.chromium.launch(channel="chrome",headless=True) if args.browser=="chrome"
-             else pw.firefox.launch(headless=True))
+    browser=(pw.firefox.launch(headless=True) if args.browser=="firefox" else
+             pw.chromium.launch(channel="chrome" if args.browser=="chrome" else None,headless=True))
     print(browser.version,flush=True)
     layouts(browser)
     page=browser.new_page(viewport={"width":1366,"height":768})

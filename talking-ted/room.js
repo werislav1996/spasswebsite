@@ -33,9 +33,12 @@
       this.canvas.width=Math.round(w*dpr);this.canvas.height=Math.round(h*dpr);
       this.ctx.setTransform(this.canvas.width/(half*2),0,0,this.canvas.height/1000,this.canvas.width/2,0);
       this.ctx.imageSmoothingEnabled=true;
-      const bottom=min(877,document.querySelector('.controls').getBoundingClientRect().top*1000/h-16);
+      // Im Querformat stehen die Näpfe links und die Karotte rechts neben dem Würfelknopf.
+      const dock=document.querySelector(vertical?'.dock':'.controls');
+      const bottom=min(877,dock.getBoundingClientRect().top*1000/h-16);
+      const clearance=document.querySelector('#decide').offsetWidth*500/h+17;
       const floor=bottom-13,baseWidth=vertical?2*half:max(1410,2*half);
-      // Im schmalen Hochformat liegt der Zimmerwechsel in einer eigenen Zeile über Teds Ohren.
+      // Im schmalen Hochformat Platz für die Statusanzeige über Teds Ohren lassen.
       const headroom=vertical&&w<700?(565-120*1000/h)/446:1.04;
       const scale=vertical?clamp(half/267,.78,min(1.04,headroom)):1.025;
       const back=vertical?'mobile':'room';
@@ -44,8 +47,8 @@
       const seat=vertical?565:566;
       const win={x:half*(vertical?.756:.688),y:vertical?277:241};
       // Relative Positionen sind zugleich die Ziele für Finger, Maus und Teds Bewegung.
-      const r=vertical?min(half*.36,118):min(half*.19,142);
-      const food={x:vertical?-half*.211:-min(342,half*.395),y:floor-12,w:r};
+      const r=vertical?min(half*.36,118):min(half*.19,142,(half-clearance-15)/3.8);
+      const food={x:vertical?-half*.211:-max(min(342,half*.395),clearance+r*1.55),y:floor-12,w:r};
       const water={x:vertical?half*.17:food.x+r*1.08,y:floor-1,w:r*.9};
       // Unterkante auf dem Teppich. Dieselben Masse gelten für Bild, Griff und Ausgiessen.
       const pack=(key,x,w)=>{
@@ -54,7 +57,7 @@
       };
       const dry=pack('kibble',vertical?-half*.837:food.x-r*1.82,r*.72);
       const packet=pack('pouch',vertical?-half*.54:food.x-r*.93,r*.65);
-      const carrot={x:vertical?half*.46:min(154,half*.19),y:floor-(vertical?59:37),w:r*.79};
+      const carrot={x:vertical?half*.46:max(min(154,half*.19),clearance+r*.42),y:floor-(vertical?59:37),w:r*.79};
       const lamp={x:vertical?-half*.818:-min(half*.91,baseWidth*.409),y:vertical?282:144};
       const pillow={x:vertical?-half*.903:-min(half*.908,baseWidth*.451),y:vertical?454:419};
       const sparrow={x:half*(vertical?.82:.695),y:vertical?321:292,w:min(half*.264,101)};
@@ -64,7 +67,7 @@
       this.l={half,vertical,back,seat,scale,floor,baseWidth,win,phone,food,water,
         dry,packet,carrot,lamp,pillow,sparrow,insect,
         photos:photos.map(([x,y,w,h])=>({x:(x-.5)*baseWidth,y:y*1000,w:w*baseWidth,h:h*1000})),
-        ball:{half,top:floor-100,bottom,chair:vertical?half*.8:baseWidth*.22,sofa:-half*.805,seatY:seat}};
+        ball:{half,top:floor-100,bottom,beside:vertical?0:carrot.x+carrot.w*.55+61,chair:vertical?half*.8:baseWidth*.22,sofa:-half*.805,seatY:seat}};
       this.load(back);
       return this.l;
     }
