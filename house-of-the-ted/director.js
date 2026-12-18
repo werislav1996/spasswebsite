@@ -719,7 +719,7 @@ House.director = function(world,cast,audio,options) {
     if(m==='exit'&&t>=g.rail.outTime)loadRoom(g.n+1,false,true);
     if(m==='after'){
       moveActors(dt);
-      if(t>3.55&&quiet){
+      if(t>3.94&&quiet){
         if(g.rush&&g.c===5){g.ended=true;done();}
         else if(g.c===4&&!g.rush){mode('ted');say(House.extra[0]);audio.clip('mew');}
         else if(g.c===5)depart();

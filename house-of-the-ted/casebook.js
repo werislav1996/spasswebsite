@@ -99,7 +99,7 @@ window.House = (() => {
       start:'D|Martin, was war in diesen Burgern?',help:'L|Da rennt jemand aus dem Gastraum. Pass auf die Kellnerin auf!',
       saved:'F|Ich öffne euch den Seiteneingang. Nehmt meine Pistolen!',lost:'M|Jetzt bleibt uns nur der Weg durch die Spülküche.',
       route:[
-        room('Parkplatz','yard','shift shift / runner bun','M|Ich glaube, das Haltbarkeitsdatum war doch wichtig.'),
+        room('Parkplatz','yard','shift cashier / runner bun','M|Ich glaube, das Haltbarkeitsdatum war doch wichtig.'),
         room('Empfang & Verwaltung','diner','cook runner / cashier shift','D|Die Augen leuchten rot. Zielt auf den Kopf!'),
         [room('Spülküche','wash','crawl cook shift / bot lobster','L|Ich werde nie wieder hier essen.'),
          room('Drive-in','drive','runner bun / cashier','M|Zwei zum Mitnehmen. Und bitte ohne Zähne.')],

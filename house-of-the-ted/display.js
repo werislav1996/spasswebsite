@@ -3,7 +3,7 @@ House.display = function(g,canvas,coarse,scores){
   const ctx=canvas.getContext('2d'),{camera,V}=g.world;
   let w,h,u,portrait,low,dpr;
   const red='#ff493b',gold='#ffda72',mint='#73ffc1',cream='#fbf4df',black='#060b10ed';
-  const faces={};
+  const faces={},muzzles=[];
   for(const key of ['martin','lara','diana','ted']){
     const image=new Image();image.src='../assets/cast/'+key+'.webp';faces[key]=image;
   }
@@ -137,8 +137,8 @@ House.display = function(g,canvas,coarse,scores){
     if(p.kick>0){
       const color=House.guns[p.gun].color;
       ctx.save();ctx.globalAlpha=Math.min(1,p.kick*9);
-      const side=(p.i?-1:1)*(p.hand?-.13:.13);
-      line(w*(.5+side),h,x,y,color+'77',p.gun===5?5:1.6);
+      const from=g.options.weapon&&g.active()&&muzzles[p.i];
+      line(from?from.x:w*(p.i?.65:g.players.length===2?.35:.5),from?from.y:h,x,y,color+'77',p.gun===5?5:1.6);
       const r=(16+p.gun*3)*u*(1.3-p.kick*4);
       for(let i=0;i<6+p.gun;i++){
         const a=i*2.4+p.ammo;
@@ -178,7 +178,7 @@ House.display = function(g,canvas,coarse,scores){
     }
     for(let hand=0;hand<(dual?2:1);hand++){
       const side=(p.i?-1:1)*(hand?-1:1);
-      const anchor=g.players.length===2?(p.i?.35:.65)+(dual?(hand?-.059:.059):0):.5+side*(dual?.153:.128);
+      const anchor=g.players.length===2?(p.i?.65:.35)+(dual?side*.059:0):.5+side*(dual?.153:.128);
       const time=p.hands[hand],length=[.168,.169,.583,.109,.4,.155,.265][id];
       const f=1-Math.min(1,time/length),recoil=time?(1-f)**2*(.68+.49*Math.sin(5*f)):0;
       const kick=[.136,.174,.307,.086,.411,.107,.283][id]*recoil;
@@ -245,6 +245,10 @@ House.display = function(g,canvas,coarse,scores){
         ctx.save();ctx.globalAlpha=Math.min(1,.46+pulse*.34+recoil);
         arc(0,-49,16,gun.color,3);arc(0,-49,6+recoil*7,gun.color,8);ctx.restore();
         if(heavy)for(let i=0;i<5;i++)rect(-29+12*i,-19,7,7,'#cf9f43');
+      }
+      if(p.kick>0&&hand===p.hand){
+        const m=ctx.getTransform();
+        muzzles[p.i]={x:(m.c*muzzle+m.e)/dpr,y:(m.d*muzzle+m.f)/dpr};
       }
       if(time&&f*length<.072){
         ctx.save();ctx.translate(0,muzzle);ctx.globalAlpha=1-f*length/.072;
@@ -374,14 +378,14 @@ House.display = function(g,canvas,coarse,scores){
       label('ENDE 0'+(g.ending+1)+'   ·   RANG '+g.grades.at(-1).grade,w/2,h*.07,19*u,gold);
       label(House.endings[g.ending][0],w/2,h*.15,44*u,cream,'center',w*.94);
     }
-    if(m==='after'&&g.t>1.81){
+    if(m==='after'&&g.t>2.15){
       const grade=g.grades.at(-1);
       if(g.c===5&&!g.rush){
-        rect(0,h*.31,w,h*.19,'#3d0b0ccd');label('EVAKUIEREN!',w/2,h*.4,68*u,gold,'center',w*.88);
+        rect(0,h*.31,w,h*.19,'#3d0b0ccd');arcade('EVAKUIEREN!',w/2,h*.4,68*u,gold,'center',w*.88);
       }else if(grade){
         const {hits,accuracy,saved}=grade;
         rect(0,h*.25,w,h*.34,'#030910de');
-        label((g.rush?'BOSS':'KAPITEL')+' 0'+(g.c+1)+'   /   RANG '+grade.grade,w/2,h*.38,60*u,gold,'center',w*.9);
+        arcade((g.rush?'BOSS':'KAPITEL')+' 0'+(g.c+1)+'   /   RANG '+grade.grade,w/2,h*.38,60*u,gold,'center',w*.9);
         label(hits+' TREFFER   ·   '+accuracy+' %'+(g.rush?'':saved?'   ·   RETTUNG GELUNGEN':'   ·   PERSON VERMISST'),
           w/2,h*.51,20*u,cream,'center',w*.9,true);
       }

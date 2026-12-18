@@ -179,10 +179,22 @@ House.animate=function(a,t,wind){
     a.focus.scale.setScalar(1+.081*Math.sin(t*7));
   }
   if(death){
-    const side=fallSide*(a.hitSide||1),topple=down*(id==='mill'?.43:id==='colony'?.19:1);
-    body.rotation.z+=side*topple*(a.human?.47+drag:1.62);
-    body.rotation.x+=(a.human?((a.struck==='leg'?1:-1)*1.43):-.53)*topple;
-    if(id==='colony'||id==='mill')body.scale.y=1-down*(id==='mill'?.48:.81);
+    // A connected machine folds at its joints. Rolling the entire assembly
+    // would balance its weight on a distant hose or a single saw tooth.
+    const side=fallSide*(a.hitSide||1);
+    if(id==='mill'){
+      a.chest.rotation.x+=down*.98;
+      body.scale.y=1-down*.37;
+    }else if(id==='colony'){
+      body.scale.y=1-down*.57;body.scale.z=1+down*.16;
+      body.scale.x=1+.073*down+.025*breath*(1-down);
+    }else if(id==='rat'&&boss){
+      body.rotation.z+=side*down*.64;body.rotation.x+=down*.34;
+      a.tail.rotation.y+=side*down*.9;
+    }else{
+      body.rotation.z+=side*down*(a.human?.47+drag:1.62);
+      body.rotation.x+=(a.human?((a.struck==='leg'?1:-1)*1.43):-.53)*down;
+    }
     if(boss){
       if(id==='cook'){a.tool.rotation.x-=down*1.19;arms[1].rotation.z+=down*.83;}
       if(id==='ice'){
@@ -198,6 +210,6 @@ House.animate=function(a,t,wind){
     }
     if(a.lastRoll)a.root.rotation.z=a.lastRoll*(1-smooth(death*1.94));
     if(a.wings||a.air||a.airborne)a.root.position.y=Math.max(0,a.lastY-4.905*(death*a.fallTime)**2);
-    if(id==='rat'&&boss)a.root.position.y=a.lastY-down*2.51;
+    if(id==='rat'&&boss)a.root.position.y=a.lastY-smooth((death-.24)/.74)*3.31;
   }
 };

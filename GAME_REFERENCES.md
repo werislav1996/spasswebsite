@@ -397,12 +397,12 @@ Seitlicher Action-Shooter · Canvas 2D · Speicheranker `nassfutter.heli-ted.v1`
 
 Geführter Lichtpistolen-Shooter · Three.js · Speicheranker `house.ted.`
 
-- **Referenz** · The House of the Dead 1 und 2 · Horrorautomaten der späten 1990er, ergänzend gemeinsames Schiessen zu zweit.
+- **Referenz** · The House of the Dead, The House of the Dead 2 und III als Orientierung für Tempo und Lesbarkeit japanischer Lichtpistolenautomaten. Eigene Figuren, Räume, Inszenierung, Anzeigen und Klänge.
 - **Bestand** · Martin und Lara kämpfen sich auf vorgegebenen Kamerafahrten durch eine Burgerfabrik. Belegschaft retten, Schwachstellen treffen, General Ted suchen. Verzweigungen, Bosse, Fallakten und mehrere Enden.
-- **Gestaltungsziel** · Horrorautomat mit Attract-Mode und Startschuss. Kapitel und Bosse dramatisch vorstellen. Getrennte Fadenkreuze, Leben, Magazine, Nachladehinweise und Continue-Countdown. Fabriklärm, gezielte Stille und musikalische Schocks für lebendige Burger.
-- **Erhalten und prüfen** · Kameraschwenk und Trefferkoordinaten abgleichen. Koop-Einstieg, Zivilisten, Nachladen, Continue und Wegwahl bis zum richtigen Ende prüfen.
+- **Gestaltungsziel** · Horrorautomat mit Attract-Mode und Startschuss. Kapitel und Bosse dramatisch vorstellen. Getrennte Fadenkreuze, Leben, Magazine, Nachladehinweise und Continue-Countdown. Die Infektion verändert die Belegschaft, das Labor und die Anlagen. Warnrufe und Schritte weisen auf den nächsten Angriff hin.
+- **Erhalten und prüfen** · [Spielanleitung](house-of-the-ted/README.md) und [Browsertest](tests/house-of-the-ted.browser.py). Kameraschwenk, Bodenkontakt, Schwachstellen, Koop, Rettungen, Nachladen, Continue und beide Wasserstände bis zu allen drei Enden prüfen.
 
-**Code** · [house-of-the-ted/](house-of-the-ted/) · `cabinet.css`, `bosses.js`, `cabinet.js`, `casebook.js`, `creatures.js`, `director.js`, `display.js`, `factory.js`, `intercom.js`, `local-face.js`, `scenery.js`, `sound.js`, `voices.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `last-boarding/general.js`, `last-boarding/foley.js`, `last-boarding/effects96.js`
+**Code** · [house-of-the-ted/](house-of-the-ted/) · `cabinet.css`, `anatomy.js`, `bosses.js`, `cabinet.js`, `casebook.js`, `creatures.js`, `director.js`, `display.js`, `factory.js`, `intercom.js`, `local-face.js`, `locations.js`, `motion.js`, `scenery.js`, `sound.js`, `surfaces.js`, `voices.js` · **Mitbenutzt** `assets/cast/three.min.js`, `assets/audio/clips.js`, `assets/audio/scene.js`, `last-boarding/general.js`, `last-boarding/foley.js`, `last-boarding/effects96.js`
 
 <a id="spiel-ted-zombies"></a>
 

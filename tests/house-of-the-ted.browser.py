@@ -14,6 +14,10 @@ class Files(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def translate_path(self, path):
+        # Same static tree as a project published at /spasswebsite/.
+        return super().translate_path(path.removeprefix('/spasswebsite') if path.startswith('/spasswebsite/') else path)
+
     def copyfile(self, source, outputfile):
         try:
             super().copyfile(source, outputfile)
@@ -157,6 +161,12 @@ def remaster(page, shot):
         while(!g.approach)frame(.025,false);
         return g.actors.find(a=>a.id===id&&a.role==='enemy');
       };
+      window.authored=id=>{
+        const has=r=>r.wave.split(' ').includes(id);
+        const c=House.chapters.findIndex(ch=>ch.route.flat().some(has));
+        const rooms=House.chapters[c].route,n=rooms.findIndex(r=>[r].flat().some(has));
+        return one(id,c,n,Array.isArray(rooms[n])&&has(rooms[n][1]));
+      };
       window.atZone=(a,zone)=>{
         for(const m of a.zones.filter(o=>o.userData.zone===zone)){
           if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();
@@ -187,10 +197,7 @@ def remaster(page, shot):
       }
       const entries=new Set(),animations=new Set(),weak=new Set();
       for(const s of House.species){
-        const id=s.id,where=House.chapters.findIndex(c=>c.route.flat().some(r=>r.wave.split(' ').includes(id)));
-        const cfg=House.chapters[where],n=cfg.route.findIndex(r=>[r].flat().some(x=>x.wave.split(' ').includes(id)));
-        const branch=Array.isArray(cfg.route[n])&&cfg.route[n][1].wave.split(' ').includes(id);
-        const a=one(id,where,n,branch);
+        const id=s.id,a=authored(id);
         entries.add(a.entry);profiles.add(JSON.stringify(House.profiles[id]));
         verify(a.entryLocked&&!aimAt(a),'premature shot '+id);
         verify(a.zones.some(o=>o.userData.zone===s.weak),'missing target '+id);
@@ -249,6 +256,40 @@ def remaster(page, shot):
       test(g.players[0].lives===5&&b.exposure===0,'swivel safety');
       action('home');
     }""")
+    for chapter in range(6):
+        page.evaluate("""c=>{fresh();g.inspectRoom(c,5);step(g.rail.duration*.76)}""", chapter)
+        shot(f"boss-{chapter+1}-1")
+        page.evaluate("step(g.rail.duration*.24+.08)")
+        assert page.evaluate("g.mode==='dossier'&&g.boss.intro===0")
+        shot(f"boss-{chapter+1}-2")
+        page.evaluate("""()=>{
+          g.skip();const b=g.boss;
+          for(let i=0;i<230&&b.drawBack<.37;i++)step(.04,false);
+          if(b.drawBack<.37)throw Error('attack cue '+b.id);
+          step(0);
+        }""")
+        shot(f"boss-{chapter+1}-3")
+        page.evaluate("""()=>{
+          const b=g.boss;for(let i=0;i<40&&b.follow<.5;i++)step(.025,false);
+          if(b.follow<.5||!b.sent.size)throw Error('missing release '+b.id);step(0);
+        }""")
+        shot(f"boss-{chapter+1}-4")
+        assert page.evaluate("""()=>{
+          pilot('good',g=>g.mode==='after');step(.44);
+          return g.mode==='after'&&g.defeated.state==='collapse'&&run.phases.size===3;
+        }""")
+        shot(f"boss-{chapter+1}-5")
+        page.evaluate("step(1.32)")
+        assert page.evaluate("""()=>{
+          const a=g.defeated;
+          if(a.id==='rat'&&a.root.position.y> -2.5)return false;
+          if(['mill','colony'].includes(a.id)&&(Math.abs(a.body.position.y)>.2||
+              Math.abs(cast.floor(a,true)-a.root.position.y)>.025))return false;
+          return a.state==='dead'&&a.zones.every(m=>m.matrixWorld.elements.every(Number.isFinite));
+        }""")
+        shot(f"boss-{chapter+1}-6")
+        page.evaluate("action('home')")
+    print("Six boss introductions, attack cues and collapses passed", flush=True)
     if not OUT:
         return
     # Archive portraits and motion strips come from the same meshes as ray picking.
@@ -268,12 +309,19 @@ def remaster(page, shot):
               else step(1.12);
             }""", [chapter, n, branch])
             shot(f"room-{chapter+1}-{name}")
-    for name in ["shift", "runner", "crawl", "butcher", "spider", "bun", "moth", "eel", "hook", "mimic"]:
-        page.evaluate("""id=>{window.subject=one(id,id==='moth'?5:id==='hook'?1:id==='eel'?3:0);
-          g.options.weapon=false;}""", name)
+    for name in names[:26]:
+        page.evaluate("""id=>{window.subject=authored(id);g.options.weapon=false;}""", name)
         for j, fraction in enumerate([.08,.24,.44,.64,.84,.967]):
             page.evaluate("f=>step(Math.max(0,subject.duration*f-subject.age))", fraction)
             shot(f"motion-{name}-{j+1}")
+    for zone in ["head", "shoulder", "body", "leg"]:
+        page.evaluate("""zone=>{
+          const a=one('shift');step(2.42);const p=g.players[0];
+          Object.assign(p,atZone(a,zone));g.fire(p);
+        }""", zone)
+        for j, dt in enumerate([.04, .072, .088, .12, .154, .216]):
+            page.evaluate("dt=>step(dt)", dt)
+            shot(f"hit-{zone}-{j+1}")
     page.evaluate("g.options.weapon=true;one('shift');step(1.76)")
     for i in range(7):
         page.evaluate("""i=>{const p=g.players[0];p.gun=i;p.ammo=House.guns[i].cap;p.delay=0;
@@ -312,6 +360,38 @@ def run(browser, base):
     shot('menu')
     remaster(page, shot)
     page.close()
+
+    # Save data written by earlier versions still addresses the same IDs.
+    page = browser.new_page(viewport=dict(width=1120, height=630))
+    requests = []
+    page.on("request", lambda req: requests.append(req.url))
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+    page.add_init_script(INIT)
+    page.add_init_script("""localStorage.setItem('house.ted.options',JSON.stringify({weapon:false,level:1}));
+      localStorage.setItem('house.ted.archive',JSON.stringify(['bun','Ω–00']));
+      localStorage.setItem('house.ted.scores',JSON.stringify([{mode:0,name:'ALT',score:45678,grade:'A'}]));""")
+    page.goto(base+'spasswebsite/house-of-the-ted/?test')
+    page.evaluate("document.fonts.ready")
+    assert page.evaluate("cabinet.g.options.weapon===false&&House.surfaces.length===20")
+    assert '0045678' in page.inner_text('#high')
+    for panel in ['select', 'rush', 'options', 'scores', 'archive']:
+        page.click(f'nav [data-do={panel}]')
+        if panel == 'scores':
+            assert 'ALT' in page.inner_text('#sheet')
+        shot('menu-'+panel)
+        if panel == 'archive':
+            assert page.locator('.specimens button:enabled').count()==2
+            for index, name in [(10, 'Brutkriecher'), (31, 'Die Mutterkultur')]:
+                page.click(f'[data-do=entry{index}]')
+                assert page.inner_text('#sheet h2').lower() == name.lower()
+                page.click('#sheet [data-do=archive]')
+        page.click('#sheet [data-do=back]')
+    page.evaluate("""()=>{const {g,frame}=cabinet;g.inspectRoom(4,2,true);
+        for(let i=0;i<120;i++)frame(.05,false);frame(0);}""")
+    assert page.evaluate("!!cabinet.world.renderer.shadowMap.enabled&&cabinet.g.mode==='live'")
+    assert all(url.startswith((base+'spasswebsite/', 'data:', 'blob:')) for url in requests), requests[:35]
+    page.close()
+    print('Project subpath, local requests, settings, old scores and archive IDs passed', flush=True)
     page = open_page()
     page.evaluate('step(30)')
     assert page.evaluate("g.mode==='attract'")
@@ -335,6 +415,7 @@ def run(browser, base):
     assert page.evaluate('g.slow>0')
     page.keyboard.press("Escape")
     assert page.evaluate('g.paused')
+    shot('pause')
     page.click('[data-do=resume]')
     page.evaluate('pads=[pad()];pads[0].buttons[9].pressed=true;step(.06)')
     assert page.evaluate('g.players.length===2'), page.evaluate('[g.mode,g.paused,g.players.length,navigator.getGamepads(),document.querySelector("#overlay").hidden]')
