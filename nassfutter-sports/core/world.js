@@ -155,6 +155,8 @@ export class World {
     sun.shadow.bias = -0.00035
     s.add(sun, sun.target)
     this.ticks = []
+    this.crowdAge = 10
+    this.excitement = 0
     this.fresh = true
     return s
   }
@@ -171,7 +173,26 @@ export class World {
       this.fresh = false
     }
   }
+  react(event) {
+    const energy = {
+      cheer: 1,
+      badge: 1,
+      miss: -0.5,
+      punch: 0.45,
+      block: 0.28,
+      bell: 0.66,
+      baseball: 0.71,
+      net: -0.35,
+      fieldCatch: 0.65,
+      tennis: 0.22,
+    }[event]
+    if (energy === undefined || (this.crowdAge < 0.38 && Math.abs(energy) < Math.abs(this.excitement)))
+      return
+    this.excitement = energy
+    this.crowdAge = 0
+  }
   draw(dt, t) {
+    this.crowdAge += dt
     for (const tick of this.ticks) tick(t, dt)
     const k = 1 - Math.exp(-dt * 8)
     this.cam.position.lerp(this.eye, k)
@@ -246,20 +267,35 @@ export function resort(w, park = true) {
   batch(clouds)
   w.ticks.push((t) => (clouds.rotation.y = t * 0.008))
 }
-export function stands(w, x, z, n = 28, turn = 0, rows = 4) {
+const armUp = new V(0, 1, 0),
+  armDir = new V()
+export function stands(w, x, z, n = 28, turn = 0, rows = 4, gallery = false) {
   const p = group(w.scene, x, 0, z)
   p.rotation.y = turn
-  const people = [group(p), group(p), group(p)],
+  const people = [group(p), group(p), group(p), group(p), group(p), group(p)],
+    sections = people.map(() => []),
     colors = [0xf85c59, white, 0x18a5d4, 0x134670, 0xffbb26, 0x2cc3ac]
   for (let j = 0; j < rows; j++) {
-    const y = 0.6 + j * 0.64
-    box(p, 0x536c8f, 0, y / 2, -j * 0.94, n, y, 1)
-    box(p, white, 0, y, -j * 0.94 + 0.46, n, 0.08, 0.1)
+    const y = gallery ? 0.47 : 0.6 + j * 0.64
+    if (!gallery) box(p, 0x536c8f, 0, y / 2, -j * 0.94, n, y, 1)
+    if (!gallery) box(p, white, 0, y, -j * 0.94 + 0.46, n, 0.08, 0.1)
     for (let i = 0; i < n; i++) {
-      const a = people[(i + j) % 3],
+      const section = (Math.floor((i * 6) / n) + (j % 2)) % 6
+      const a = people[section],
         b = i - (n - 1) * 0.5
+      sections[section].push({ x: b, y: y + 0.43, z: -j * 0.94, seed: i * 17 + j * 13 })
+      if (gallery) {
+        for (const d of [-1, 1]) ball(a, ink, b + 0.125 * d, y - 0.19, -j * 0.94, 0.211, 0.57, 0.257)
+      }
+      if ((i + j * 3) % 5 === 0)
+        box(a, colors[(i + j) % 6], b, y + 0.86, -j * 0.94 + 0.16, 0.47, 0.066, 0.38)
       ball(a, colors[(i * 7 + j * j + Math.floor(i / 3)) % 6], b, y + 0.29, -j * 0.94, 0.57, 0.69, 0.47)
       ball(a, [0xffc599, 0xab6546, 0xee9a68][(i * 5 + j) % 3], b, y + 0.72, -j * 0.94, 0.43)
+      if (j < 3) {
+        for (const d of [-1, 1])
+          box(a, ink, b + d * 0.074, y + 0.713, -j * 0.94 + 0.2, 0.036, 0.049, 0.024)
+        box(a, ink, b, y + 0.631, -j * 0.94 + 0.193, 0.088, 0.022, 0.016)
+      }
       ball(
         a,
         [ink, 0x874532, 0xf7b84a][(i + j * 2) % 3],
@@ -272,10 +308,58 @@ export function stands(w, x, z, n = 28, turn = 0, rows = 4) {
       )
     }
   }
+  // Zwei Arme je Person, mit einer einzigen Geometrie pro Rang.
+  const arms = new T.InstancedMesh(
+    new T.SphereGeometry(1, 6, 4),
+    new T.MeshLambertMaterial(),
+    n * rows * 2,
+  )
+  arms.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  arms.frustumCulled = false
+  p.add(arms)
+  const pivot = new T.Object3D()
+  let count = 0,
+    next = -1
   for (const [i, a] of people.entries()) {
     batch(a)
-    w.ticks.push((t) => (a.position.y = 0.09 * Math.sin(t * 3 + i * 2)))
+    for (const f of sections[i]) {
+      f.slot = count
+      const skin = new T.Color([0xffc599, 0xab6546, 0xee9a68][f.seed % 3])
+      arms.setColorAt(count++, skin)
+      arms.setColorAt(count++, skin)
+    }
   }
+  w.ticks.push((t) => {
+    if (t < next && t > next - 0.13) return
+    next = t + 1 / (w.q ? 24 : 12)
+    for (const [i, a] of people.entries()) {
+      const elapsed = w.crowdAge - 0.075 * i
+      const wave =
+        elapsed <= 0 ? 0 : w.excitement * Math.min(1, elapsed * 6) * Math.max(0, 1 - elapsed / 2.1)
+      a.position.y =
+        (gallery ? 0.22 : 1) *
+        (0.018 * Math.sin(2.6 * t + i) + wave * (0.19 + 0.069 * Math.sin(t * 13 + i)))
+      for (const f of sections[i]) {
+        const clap = 0.5 + 0.5 * Math.cos(t * 21 + f.seed)
+        const raise = Math.max(0, wave) * (0.84 + 0.16 * Math.cos(f.seed))
+        for (let k = 0; k < 2; k++) {
+          const d = k ? 1 : -1
+          const angle =
+            -0.95 + raise * (f.seed % 3 === 0 ? 1.28 : 2.27) + 0.09 * Math.sin(t * 3 + f.seed)
+          const x = d * (0.21 * Math.cos(angle) - 0.21 * clap * raise)
+          const y = 0.23 * Math.sin(angle),
+            z = 0.08 + 0.11 * clap * raise
+          pivot.position.set(f.x + d * 0.235 + x, f.y + y + a.position.y, f.z + z)
+          pivot.quaternion.setFromUnitVectors(armUp, armDir.set(x, y, z).normalize())
+          pivot.scale.set(0.07, 0.252, 0.074)
+          pivot.updateMatrix()
+          arms.setMatrixAt(f.slot + k, pivot.matrix)
+        }
+      }
+    }
+    arms.instanceMatrix.needsUpdate = true
+  })
+  if (gallery) return p
   for (let i = -1; i <= 1; i++)
     panel(
       p,

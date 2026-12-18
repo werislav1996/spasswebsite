@@ -47,7 +47,9 @@ export function stage(w, type, players = [], ranks = []) {
       }),
     )
   }
+  let entered
   return (t) => {
+    entered ??= t
     const aspect = w.cam.aspect,
       portrait = aspect < 1.12,
       span = pick
@@ -97,6 +99,8 @@ export function stage(w, type, players = [], ranks = []) {
         0.056 * Math.sin(t + i)
       a.pose(t, {
         demo: !pick && !podium,
+        podium,
+        celebrating: t - entered,
         mood: podium
           ? ranks[i] === 0
             ? 'win'

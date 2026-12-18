@@ -143,17 +143,17 @@ export function athlete(w, id, sport = '', parent = w.scene) {
   for (const d of [-1, 1]) {
     const leg = group(hips, d * 0.169, 0, 0),
       shin = group(leg, 0, -0.318, 0)
-    legs.push({ leg, shin })
+    const boot = group(shin, 0, -0.343, 0)
+    legs.push({ leg, shin, boot })
     tube(leg, ink, 0, -0.091, 0, 0.273, 0.27, 0.328)
     tube(leg, c, 0, -0.201, 0, 0.276, 0.046, 0.331)
     ball(leg, body, 0, -0.246, 0, 0.192, 0.34, 0.225)
     tube(shin, body, 0, -0.16, 0, 0.17, 0.342)
     tube(shin, white, 0, -0.24, 0, 0.186, 0.164)
     tube(shin, c, 0, -0.189, 0, 0.19, 0.031)
-    ball(shin, cat ? fur : white, 0, -0.353, 0.062, 0.252, 0.186, 0.409)
-    ball(shin, cat ? 0x42455b : c, 0, -0.407, 0.063, 0.258, 0.087, 0.423)
-    if (cat)
-      for (let j = -1; j <= 1; j++) ball(shin, 0x90929b, j * 0.076, -0.343, 0.206, 0.103, 0.122, 0.153)
+    ball(boot, cat ? fur : white, 0, -0.01, 0.062, 0.252, 0.186, 0.409)
+    ball(boot, cat ? 0x42455b : c, 0, -0.064, 0.063, 0.258, 0.087, 0.423)
+    if (cat) for (let j = -1; j <= 1; j++) ball(boot, 0x90929b, j * 0.076, 0, 0.206, 0.103, 0.122, 0.153)
     const shoulder = new V(d * 0.311, 0.561, 0),
       elbow = new V(),
       hand = group(chest)
@@ -181,7 +181,32 @@ export function athlete(w, id, sport = '', parent = w.scene) {
   }
   const tool = group(arms[1].hand)
   gear(tool, sport, c)
-  shadow(root, 0, 0, 1.49, 1.07)
+  const shade = shadow(root, 0, 0, 1.49, 1.07)
+  const food = group(chest)
+  if (id === 0 && !sport) {
+    ball(food, 0xd98932, 0, -0.061, 0, 0.36, 0.104, 0.32)
+    ball(food, 0x6c3320, 0, -0.013, 0, 0.38, 0.08, 0.34)
+    box(food, 0xffc632, 0, 0.019, 0, 0.293, 0.023, 0.276).rotation.y = 0.59
+    ball(food, 0x79bd32, 0, 0.04, 0, 0.394, 0.052, 0.35)
+    ball(food, 0xffac4d, 0, 0.091, 0, 0.365, 0.148, 0.34)
+    for (let i = 0; i < 6; i++)
+      ball(food, white, 0.11 * Math.sin(i * 2.4), 0.149, 0.087 * Math.cos(i * 2.4), 0.027, 0.015, 0.014)
+    batch(food)
+  }
+  const axis = new V(),
+    pole = new V(),
+    handTarget = new V(),
+    axisRotation = new THREE.Quaternion()
+  let reaction = '',
+    since = -10,
+    previousTime = 0,
+    stride = id,
+    pace = 0
+  const ease = (u) => {
+    u = clamp(u, 0, 1)
+    return u * u * (3 - 2 * u)
+  }
+  const pulse = (x, width) => Math.max(0, 1 - (x / width) ** 2)
   root.traverse((o) => {
     if (o.isMesh && !o.material.transparent) o.castShadow = true
   })
@@ -194,49 +219,106 @@ export function athlete(w, id, sport = '', parent = w.scene) {
     tool,
     face,
     id,
+    react(mood, time) {
+      reaction = mood
+      since = time
+    },
     pose(t, p = {}) {
-      const phase = t * 2.5 + id * 1.66,
+      const dt = clamp(t - previousTime, 0, 0.09)
+      previousTime = t
+      pace += ((p.run || 0) - pace) * (1 - Math.exp(-dt * 18))
+      stride += dt * (5 + pace * 10)
+      const age = t - since,
+        mode = p.mood || reaction
+      const strength = p.mood ? 1 : ease(age / 0.17) * (1 - ease((age - 0.78) / 0.45))
+      const win = mode === 'win' ? strength : 0,
+        loss = mode === 'loss' ? strength : 0
+      const phase = t * 2.48 + id * 1.66,
         sway = Math.sin(phase),
-        run = p.run || 0,
-        hit = p.hit || 0
-      const win = p.mood === 'win',
-        loss = p.mood === 'loss',
         demo = p.demo
-      const bounce = win ? Math.abs(Math.sin(t * (4 + id))) : 0
-      const crouch = (p.bend || 0) + (loss ? [0.23, 0.06, 0.1, 0.21][id] : 0)
-      hips.position.y =
-        0.76 +
-        0.009 * sway +
-        run * 0.035 * Math.abs(Math.cos(12 * t)) +
-        bounce * [0.17, 0.045, 0.24, 0.09][id] -
-        crouch * 0.23
+      const cycle = (p.celebrating ?? age) % 3.4
+      const lift = win * pulse(cycle - 0.54, 0.29)
+      const landing = win * (pulse(cycle - 0.16, 0.13) + pulse(cycle - 0.92, 0.15))
+      const jump = lift * [0.079, 0, 0.235, 0.035][id]
+      const bite =
+        id === 0 && p.podium && win ? ease((cycle - 0.8) / 0.65) * (1 - ease((cycle - 2.47) / 0.57)) : 0
+      const weight = clamp((p.shift || 0) + 0.14 * sway + 0.24 * loss, -1, 1)
+      const crouch = (p.bend || 0) + loss * [0.23, 0.06, 0.13, 0.14][id] + landing * 0.31
+      const breath = 0.006 * sway
+      const run = pace * (1 - strength)
+      const balance = weight * 0.065 + run * 0.035 * Math.sin(stride)
+      const groundY =
+        0.737 +
+        breath -
+        (boxing ? 0.026 : 0) -
+        0.19 * crouch -
+        run * (0.038 + 0.033 * Math.cos(2 * stride))
+      hips.position.set(balance, groundY + jump, -crouch * 0.115 + (p.step || 0) * 0.074)
+      shade.scale.set(1 - jump * 0.65, 1 - jump * 0.65, 1)
       chest.rotation.set(
-        0.025 * sway + crouch + (p.lean || 0),
-        p.twist || 0,
-        (p.tilt || 0) + (win ? 0.07 * sway : 0),
+        0.017 * sway + crouch + (p.lean || 0) - 0.13 * lift,
+        (p.twist || 0) + 0.105 * run * Math.sin(stride) + 0.079 * weight,
+        (p.tilt || 0) - 0.08 * weight + 0.07 * win * sway,
       )
       head.rotation.set(
-        0.04 * Math.cos(phase) + (loss ? [0.35, 0.05, 0.18, -0.14][id] : 0) - crouch * 0.32,
-        (p.look ?? 0.135 * Math.sin(phase * 0.56)) + (loss ? 0.27 * Math.sin(phase) : 0),
-        0.026 * sway + (win ? 0.1 * sway : 0),
+        0.033 * Math.cos(phase) +
+          loss * [0.33, 0.06, 0.21, -0.15][id] -
+          0.29 * crouch +
+          win * (id === 1 ? 0.14 * Math.sin(7 * cycle) * pulse(cycle - 0.67, 0.58) : -0.12) +
+          0.19 * bite,
+        (p.look ?? 0.135 * Math.sin(phase * 0.56)) +
+          loss * (id === 1 ? 0.46 : 0.31 * Math.sin(t * 6.1)) -
+          0.1 * weight,
+        0.022 * sway + win * 0.065 * sway + loss * (id === 3 ? -0.23 : 0.09),
       )
-      face.animate?.(t, null, win && sway > 0.2)
+      face.animate?.(t, null, false)
+      if (!cat) {
+        face.expression.y = clamp(
+          lift * 0.68 + loss * 0.19 + bite * (0.37 + 0.24 * Math.sin(t * 15)),
+          0,
+          0.8,
+        )
+        face.expression.x = Math.max(face.expression.x, loss * (id === 1 ? 0.4 : 0.16) + landing * 0.26)
+      }
+      food.visible = !!(p.podium && win && id === 0)
+      if (food.visible) food.position.set(0, 0.35 + 0.57 * bite, 0.485 - 0.13 * bite)
       if (cat) {
         face.expression.x = clamp(1 - Math.abs((t % 3.71) - 1.5) * 13, 0, 1)
-        face.mood.set(win ? 0.8 : 0, loss ? 0.7 : 0.15, 0.4, 0)
+        face.mood.set(win * 0.86, 0.15 + 0.63 * loss, 0.4, 0)
         face.ears.forEach(
-          (ear, k) => (ear.rotation.z = (k ? 1 : -1) * ((loss ? -0.55 : -0.16) + 0.085 * sway)),
+          (ear, k) =>
+            (ear.rotation.z = (k ? 1 : -1) * (-0.16 - 0.43 * loss + 0.19 * win + 0.085 * sway)),
         )
         tail.forEach((o, j) => {
           o.rotation.x = 0.19 + 0.07 * Math.cos(t * 3 + j * 0.3)
-          o.rotation.y = 0.22 * Math.sin(phase + j * 0.21)
+          o.rotation.y = (0.18 + 0.12 * loss) * Math.sin(phase * (1 + loss) + j * 0.21) + 0.035 * win
         })
       }
-      for (const [i, { leg, shin }] of legs.entries()) {
-        const d = i ? 1 : -1
-        leg.rotation.x = -0.1 - crouch * 0.5 + run * d * 0.59 * Math.sin(t * 12)
-        leg.rotation.z = d * (boxing ? 0.29 : 0.121)
-        shin.rotation.x = 0.14 + crouch * 0.94 + run * Math.max(0, -d * Math.cos(t * 12)) * 0.55
+      // Feste Sohlen im Stand. Die beiden Beinsegmente treffen sich am Knie.
+      for (const [i, { leg, shin, boot }] of legs.entries()) {
+        const d = i ? 1 : -1,
+          step = (p.step || 0) * d
+        const swing = run * d * Math.sin(stride),
+          upStep = run * Math.max(0, d * Math.cos(stride))
+        const side = d * (boxing ? 0.166 : 0.076) - balance + (p.lateral ? swing * 0.19 : 0)
+        const forward = step * 0.16 + (p.lateral ? 0.03 : 0.197) * swing + 0.1 * crouch
+        const drop = groundY - 0.104 - upStep * 0.146 - lift * (id === 2 ? 0.098 : 0.02)
+        const vertical = Math.hypot(drop, side),
+          length = clamp(Math.hypot(vertical, forward), 0.24, 0.6609)
+        const knee = Math.acos(
+          clamp((length ** 2 - 0.318 ** 2 - 0.343 ** 2) / (2 * 0.318 * 0.343), -1, 1),
+        )
+        const thigh =
+          -Math.atan2(forward, vertical) -
+          Math.atan2(0.343 * Math.sin(knee), 0.318 + 0.343 * Math.cos(knee))
+        leg.rotation.set(thigh, 0, Math.atan2(side, drop), 'ZXY')
+        shin.rotation.x = knee
+        boot.quaternion
+          .copy(shin.quaternion)
+          .invert()
+          .multiply(axisRotation.copy(leg.quaternion).invert())
+        boot.rotateX(upStep * 0.38)
+        boot.rotateY(d * 0.11)
       }
       tool.rotation.set(-0.24, 0, -0.32)
       for (const [i, a] of arms.entries()) {
@@ -244,7 +326,7 @@ export function athlete(w, id, sport = '', parent = w.scene) {
         const h = hand.position.set(
           d * 0.39,
           -0.04 + 0.029 * sway,
-          0.14 + run * d * 0.41 * Math.sin(t * 12),
+          0.14 - run * d * 0.34 * Math.sin(stride),
         )
         if (demo && d === 1) {
           h.set(0.44, 0.4 + 0.13 * sway, 0.36)
@@ -258,14 +340,32 @@ export function athlete(w, id, sport = '', parent = w.scene) {
         }
         if (boxing) h.set(d * 0.27, (demo ? 0.5 : 0.71) + d * 0.045 * sway, 0.5)
         if (p.hands?.[i]) h.fromArray(p.hands[i])
-        if (win) h.set(d * (0.44 + 0.16 * sway), [1.12, 0.87, 1.1, 0.92][id] + 0.12 * d * sway, 0.17)
-        if (loss) h.set(d * 0.42, id === 1 ? 0.22 : -0.088, id === 2 ? 0.39 : 0.12)
+        if (win) {
+          if (id === 0 && p.podium) handTarget.set(d * 0.198, 0.353 + 0.57 * bite, 0.464 - 0.13 * bite)
+          else if (id === 1)
+            handTarget.set(d * (i ? 0.42 : 0.31), i ? 0.94 + 0.15 * lift : 0.16, i ? 0.18 : 0.28)
+          else if (id === 3) handTarget.set(d * (i ? 0.36 : 0.41), i ? 1.12 : 0.13, i ? 0.341 : 0.17)
+          else handTarget.set(d * (0.51 + 0.09 * sway), 1.06 + 0.13 * lift + 0.09 * d * sway, 0.16)
+          h.lerp(handTarget, win)
+        }
+        if (loss) {
+          if (id === 0) handTarget.set(d * 0.422, 0.33 + 0.1 * sway, 0.455)
+          if (id === 1) handTarget.set(d * 0.33, 0.155, 0.187)
+          if (id === 2) handTarget.set(d * 0.28, i ? 0.527 : 0.03, i ? 0.375 : 0.13)
+          if (id === 3) handTarget.set(d * 0.204, 0.39, 0.343)
+          h.lerp(handTarget, loss)
+        }
         if (p.tool && d === 1) tool.rotation.set(...p.tool)
         elbow.lerpVectors(shoulder, h, 0.5)
-        const fold = Math.sqrt(Math.max(0, 0.36 ** 2 - shoulder.distanceToSquared(h) / 4))
-        elbow.x += d * fold * 0.54
-        elbow.y -= fold * 0.72
-        elbow.z -= fold * 0.37
+        // Die Beugerichtung senkrecht auf die Schulter-Hand-Achse projizieren.
+        axis.subVectors(h, shoulder)
+        const fold = Math.sqrt(Math.max(0, 0.365 ** 2 - axis.lengthSq() / 4))
+        axis.normalize()
+        pole
+          .set(d * 0.63, -0.83, -0.49)
+          .addScaledVector(axis, -pole.dot(axis))
+          .normalize()
+        elbow.addScaledVector(pole, fold)
         joint.position.copy(elbow)
         link(upper, shoulder, elbow)
         link(lower, elbow, h)

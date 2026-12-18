@@ -4,7 +4,7 @@ Die Originale in [assets/cast/](assets/cast/) sind der erste visuelle Massstab. 
 
 ## Die vier Porträts
 
-In [Nassfutter Sports](nassfutter-sports/README.md) tragen Martin, Diana, Lara und General Ted orange, pinke, violette und blaue Trikots. Die [Sportkörper](nassfutter-sports/characters/athlete.js) binden die modellierten Köpfe aus MARTIN & TED ein. Haltungen, Ohren, Gelenke, Pfoten und Geräte folgen der Aktion. Der sportliche Trefferraum ist für alle Figuren gleich. [Figurenwahl](nassfutter-sports/previews/figuren.jpg).
+In [Nassfutter Sports](nassfutter-sports/README.md) tragen Martin, Diana, Lara und General Ted orange, pinke, violette und blaue Trikots. Die [Sportkörper](nassfutter-sports/characters/athlete.js) binden die modellierten Köpfe aus MARTIN & TED ein. Haltungen, Ohren, Gelenke, Pfoten und Geräte folgen der Aktion. Martin nimmt auf dem Podest einen Bissen vom Burger. Diana nickt, Lara springt und Ted salutiert. Die [Duellsprüche](nassfutter-sports/SOUND.md) berücksichtigen Sieger und Gegenüber. Der sportliche Trefferraum ist für alle Figuren gleich. [Figurenwahl](nassfutter-sports/previews/figuren.jpg).
 
 In [GOLD MEINER!](gold-meiner/README.md) bedient Ted mit Pfotenschützern die Winde. Er folgt der Kralle mit den Augen und duckt sich vor Karotten. Martin hängt am Gurt und hält seinen Burger fest. Diana hebt beim Greifen die rechte Hand. Lara verkauft Ausrüstung und kann bei ihrer eigenen Bergung die Winde reparieren. [Kran, Mimik und Posen](gold-meiner/actors.js) verwenden die vier Originale und die rechte Hand. Bei der Befreiung lösen sich die Gurte am Fallschirm.
 

@@ -51,14 +51,31 @@ export function rack() {
 // The belly and shoulder are swept discs in the lane plane. An impulse above the
 // base changes both linear momentum and tipping velocity about the support edge.
 export function simulate(b, pins, dt) {
-  b.vx += b.hook * dt * Math.min(1, Math.abs(b.z) / 12)
-  b.vz = Math.min(0, b.vz + 0.62 * dt)
+  // Die Kugel legt auch bei hohem Tempo pro Schritt höchstens gut 5 cm zurück.
+  const count = Math.max(1, Math.ceil(dt * Math.max(240, Math.abs(b.vz) * 20)))
+  let total = 0
+  for (let i = 0; i < count; i++) total += advance(b, pins, dt / count)
+  return total
+}
+function advance(b, pins, dt) {
+  // Die trockeneren letzten Meter übertragen mehr Seitendrall auf die Bahn.
+  const u = Math.max(0, Math.min(1, (-b.z - 8.8) / 6))
+  const grip = 0.12 + 0.88 * u * u * (3 - 2 * u)
+  b.spin ??= b.hook || 0
+  b.vx += b.spin * grip * 3.1 * dt
+  b.spin *= Math.exp(-grip * dt * 1.2)
+  b.vz = Math.min(0, b.vz + (0.37 + 0.43 * grip) * dt)
   b.x += b.vx * dt
   b.z += b.vz * dt
-  if (Math.abs(b.x) > 0.548 && b.z > -18.26) b.gutter = true
+  if (!b.gutter && Math.abs(b.x) > 0.548 && b.z > -18.26) {
+    b.gutter = true
+    b.rail = Math.sign(b.x) * 0.663
+    b.spin = 0
+  }
   if (b.gutter) {
-    b.x = Math.sign(b.x) * 0.663
-    b.vx = 0
+    b.rail ??= Math.sign(b.x || 1) * 0.663
+    b.vx += ((b.rail - b.x) * 345 - 21 * b.vx) * dt
+    b.vz = Math.min(0, b.vz + 0.65 * dt)
   }
   let hits = 0
   function collide(a, c, offset) {
@@ -70,7 +87,14 @@ export function simulate(b, pins, dt) {
     const x = dx / dist,
       z = dz / dist,
       inv = 1 / a.m + 1 / c.m
-    const kick = (((a.vx - c.vx) * x + (a.vz - c.vz) * z) * 1.39) / inv
+    const turn = offset ? Math.min(2, 0.17 * a.omega * Math.cos(a.angle)) : 0
+    const approach =
+      (a.vx - c.vx + turn * Math.sin(a.dir)) * x + (a.vz - c.vz + turn * Math.cos(a.dir)) * z
+    const restitution = a === b ? 0.42 : offset ? 0.28 : 0.37
+    const kick = (approach * (1 + restitution)) / inv
+    const sliding = (a.vz - c.vz) * x - (a.vx - c.vx) * z
+    const friction =
+      Math.sign(sliding) * Math.min((Math.abs(sliding) / inv) * 0.23, Math.max(0, kick) * 0.085)
     for (const [p, d] of [
       [a, -1],
       [c, 1],
@@ -78,10 +102,10 @@ export function simulate(b, pins, dt) {
       p.x += (d * x * overlap) / inv / p.m
       p.z += (d * z * overlap) / inv / p.m
       if (kick <= 0) continue
-      p.vx += (d * x * kick) / p.m
-      p.vz += (d * z * kick) / p.m
+      p.vx += (d * (x * kick - z * friction)) / p.m
+      p.vz += (d * (z * kick + x * friction)) / p.m
       if (p !== b && p.angle < 1.5) {
-        p.omega += kick * 1.98
+        p.omega += kick * (p === c && offset ? 2.35 : 1.98)
         if (p.angle < 0.3) p.dir = Math.atan2(p.vx, p.vz)
       }
     }
@@ -102,7 +126,7 @@ export function simulate(b, pins, dt) {
     a.vz *= drag
     a.x += dt * a.vx
     a.z += dt * a.vz
-    a.omega += dt * 48 * Math.sin(a.angle - 0.21)
+    a.omega += dt * (48 * Math.sin(a.angle - 0.21) - a.omega * 0.47)
     a.angle += a.omega * dt
     if (a.angle < 0) {
       a.angle = 0
@@ -110,7 +134,10 @@ export function simulate(b, pins, dt) {
     }
     if (a.angle > Math.PI / 2 || Math.abs(a.x) > 0.63 || a.z < -19.63) {
       a.angle = Math.PI / 2
-      a.omega = 0
+      if (a.omega > 3.6 && !a.rebounded) {
+        a.rebounded = true
+        a.omega = -Math.min(2.8, a.omega * 0.17)
+      } else a.omega = 0
     }
   }
   return hits

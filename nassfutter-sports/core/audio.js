@@ -15,7 +15,7 @@ export class AudioBus {
     if (!this.ctx) {
       const a = (this.ctx = new C())
       this.master = a.createDynamicsCompressor()
-      this.master.threshold.value = -8
+      this.master.threshold.value = -9
       this.master.knee.value = 5
       this.master.ratio.value = 6
       this.master.attack.value = 0.004
@@ -25,7 +25,22 @@ export class AudioBus {
       this.bed.connect(this.master)
       for (const name of ['music', 'fx', 'voice']) {
         this[name] = a.createGain()
-        this[name].connect(name === 'voice' ? this.master : this.bed)
+        if (name === 'voice') {
+          const low = a.createBiquadFilter(),
+            clarity = a.createBiquadFilter(),
+            edge = a.createBiquadFilter()
+          low.type = 'highpass'
+          low.frequency.value = 82
+          low.Q.value = 0.71
+          clarity.type = 'peaking'
+          clarity.frequency.value = 2450
+          clarity.Q.value = 0.74
+          clarity.gain.value = 1.35
+          edge.type = 'highshelf'
+          edge.frequency.value = 5900
+          edge.gain.value = -2.4
+          this.voice.connect(low).connect(clarity).connect(edge).connect(this.master)
+        } else this[name].connect(this.bed)
       }
       this.update()
       this.noise = a.createBuffer(1, a.sampleRate * 3, a.sampleRate)
@@ -40,7 +55,7 @@ export class AudioBus {
       t = this.ctx.currentTime
     this.music.gain.setTargetAtTime(!p.muted && p.music ? 0.79 : 0, t, 0.012)
     this.fx.gain.setTargetAtTime(!p.muted && p.sound ? 0.87 : 0, t, 0.012)
-    this.voice.gain.setTargetAtTime(this.announcer.enabled ? (p.level / 100) * 1.49 : 0, t, 0.01)
+    this.voice.gain.setTargetAtTime(this.announcer.enabled ? (p.level / 100) * 1.36 : 0, t, 0.01)
     if (!this.announcer.enabled) this.announcer.stop()
   }
   duck(speaking) {
@@ -48,7 +63,7 @@ export class AudioBus {
     const param = this.bed.gain,
       t = this.ctx.currentTime
     param.cancelScheduledValues(t)
-    param.setTargetAtTime(speaking ? 0.42 : 1, t, speaking ? 0.025 : 0.17)
+    param.setTargetAtTime(speaking ? 0.36 : 1, t, speaking ? 0.018 : 0.24)
   }
   // Leave no scheduled chant, impact or voice from the previous arena.
   silence(keepVoice = false) {
@@ -116,7 +131,32 @@ export class AudioBus {
     if (!this.p.sound) return
     const tone = (f, end, dur, vol, wait = 0, type = 'sine', pan = side, attack = 0.004) =>
       this.tone(f, end, dur, vol, wait, type, 'fx', pan, attack)
+    if (key === 'relay') {
+      tone(0, 920, 0.24, 0.14, 0, 'sine', side, 0.09)
+      tone(255, 116, 0.14, 0.055, 0.015)
+      return
+    }
+    if (key === 'fieldCatch') {
+      tone(103, 51, 0.19, 0.17)
+      tone(0, 1360, 0.12, 0.31, 0.004)
+      tone(516, 286, 0.09, 0.084, 0.021, 'triangle')
+      return
+    }
     if (key === 'cheer' || key === 'miss') {
+      if (this.arena === 'golf') {
+        if (key === 'cheer')
+          for (let i = 0; i < 21; i++)
+            tone(
+              0,
+              1250 + ((i * 293) % 1730),
+              0.08,
+              0.095,
+              0.14 + i * 0.052 + Math.random() * 0.04,
+              'sine',
+              Math.sin(i * 7),
+            )
+        return
+      }
       const win = key === 'cheer'
       for (let i = 0; i < 6; i++) {
         const pan = i % 2 ? 0.8 : -0.8
@@ -233,6 +273,17 @@ export class AudioBus {
           pan,
           1.07,
         )
+      // Einzelne Ränge antworten mit räumlichem und zeitlichem Versatz.
+      if (hall && Math.random() < 0.32) {
+        for (let i = 0; i < 4; i++)
+          this.tone(0, 590 + i * 290, 0.19, 0.04, 0.26 + i * 0.092, 'sine', 'fx', -0.86)
+      } else if (this.arena === 'baseball' && Math.random() < 0.27) {
+        ;[392, 523, 659, 784].forEach((f, i) =>
+          this.tone(f, f, 0.32, 0.013, 0.21 + i * 0.16, 'triangle', 'fx', 0.68),
+        )
+      } else if (this.arena === 'boxing' && Math.random() < 0.46) {
+        for (let i = 0; i < 3; i++) this.tone(109, 63, 0.2, 0.036, 0.21 + i * 0.32, 'sine', 'fx', -0.7)
+      }
       if (course && Math.random() < 0.33) {
         this.tone(2210, 2980, 0.152, 0.009, 0.44, 'sine', 'fx', 0.81)
         this.tone(2640, 2010, 0.18, 0.008, 0.624, 'sine', 'fx', 0.81)

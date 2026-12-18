@@ -50,12 +50,12 @@ export class Announcer {
     this.banks.set(bank, sound)
     return sound
   }
-  after(bank, id, delay) {
+  after(bank, id, delay, rival) {
     if (!this.enabled || !this.bus.ctx) return
     this.prepare(bank)
     const wait = Math.max(delay, this.until - this.bus.ctx.currentTime + 0.18)
     clearTimeout(this.followup)
-    this.followup = setTimeout(() => this.say(bank, id, { priority: 2 }), wait * 1000)
+    this.followup = setTimeout(() => this.say(bank, id, { priority: 2, rival }), wait * 1000)
   }
   stop() {
     clearTimeout(this.followup)
@@ -82,17 +82,21 @@ export class Announcer {
       ['tennis', 'double'],
       ['baseball', 'home'],
       ['boxing', 'rest'],
-      ['finale', 'ted'],
+      ['finale', 'ted', 'duel30'],
+      ['finale', 'diana', 'duel10'],
+      ['finale', 'lara', 'duel21'],
+      ['finale', 'martin', 'duel03'],
     ]
-    const [bank, id] = samples[this.previewIndex++ % samples.length]
-    return this.say(bank, id, { preview: true })
+    const [bank, id, rival] = samples[this.previewIndex++ % samples.length]
+    return this.say(bank, id, { preview: true, rival })
   }
-  async say(bank, id, { priority = 1, brief = false, preview = false, delay = 0.045 } = {}) {
+  async say(bank, id, { priority = 1, brief = false, preview = false, delay = 0.045, rival } = {}) {
     const variants = clips[bank]?.[id],
       ctx = this.bus.ctx
     if (!variants || !ctx || !this.enabled) return false
+    const personal = bank === 'finale' && clips.finale[rival]?.[0]
     const now = ctx.currentTime,
-      key = bank + '/' + id
+      key = bank + '/' + (personal ? rival : id)
     const prior = this.history.get(key)
     const referee = priority === 3
     if (!preview && !referee) {
@@ -119,7 +123,8 @@ export class Announcer {
         bank === 'finale' ||
         (time - this.lastJoke >= 4.4 && (!prior || time - prior.joke >= 16)))
     const parts = [variants[0]]
-    if (joke) parts.push(variants[1 + (take % (variants.length - 1))])
+    if (joke)
+      parts.push(personal && take % 2 === 0 ? personal : variants[1 + (take % (variants.length - 1))])
     if (!preview) {
       this.history.set(key, {
         time,

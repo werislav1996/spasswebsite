@@ -122,6 +122,11 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
     }
   }
   function stop(i, msg, badServe = false) {
+    players.forEach((a, index) => {
+      a.run = 0
+      const scored = training ? msg === 'Zieltreffer!' : index % 2 === i
+      if (!badServe || s.faults > 0) a.react(scored ? 'win' : 'loss', t + 0.045)
+    })
     if (training) {
       tries++
       if (msg === 'Zieltreffer!') say('target')
@@ -241,6 +246,7 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
         const dz = clamp(z - pos.z, -4.8 * dt, 4.8 * dt)
         pos.z += dz
         a.run = (Math.abs(dz) / dt) * 0.18
+        a.slide = ((-dir(i) * dz) / dt) * 0.19
       }
       if (old * b.x <= 0 && b.y < 1.105) {
         sound('net')
@@ -295,9 +301,12 @@ export function create({ w, P, option, cup, training, score, flash, sound, say, 
         }
         a.pose(t, {
           run: a.run,
-          twist: f ? (1 - f) * a.hand * 1.26 : 0,
-          bend: 0.12,
-          look: 0,
+          lateral: true,
+          shift: f ? a.hand * Math.sin(PI * f) * 0.82 : (a.slide || 0) * a.run,
+          step: f ? 0.62 * Math.sin(PI * f) : 0.25,
+          twist: f ? Math.sin((1 - f) * PI) * a.hand * 0.89 : ready ? -0.27 : 0,
+          bend: 0.13 + 0.12 * a.run + 0.06 * Math.sin(PI * f),
+          look: clamp(-(b.z - a.root.position.z) * dir(i) * 0.15, -0.46, 0.46),
           hands: [[-0.31, 0.25, 0.28], hand.toArray()],
           tool: rot,
         })

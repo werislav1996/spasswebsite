@@ -32,3 +32,19 @@ Der Katalogtest bestand in zwölf Kombinationen aus Format und Farbschema. Ein s
 ## Ergänzung zum Ton vom 18. Dezember 2026
 
 Der [Platzkommentar](SOUND.md) umfasst sechs lokal erzeugte Sprachdateien und eine separate Hörprobe. Die fünf Sportmodule melden Spielsituationen an die Sprachsteuerung. Musik und Publikum werden unter der Stimme leiser. Der Browserlauf für den Ton hat in Desktop-Chrome 159 die 179 Ausschnitte, ausgewählte Ereignisse in jeder Sportart, das Abbrechen von Ansagen und den Ausfall einer Sprachdatei geprüft. Eine Hörprobe auf echten Mobilgeräten steht aus.
+
+## Bewegung, Spielfeld und Ton vom 18. Dezember 2026
+
+Die Figuren setzen Schuhe, Knie und Ellbogen nach den Zielen der jeweiligen Bewegung. Nach einem Ereignis wechseln sie kurz in eine persönliche Reaktion. Auf dem Podest folgen die Gesten einem eigenen Ablauf. Die Zuschauer reagieren in sechs versetzten Gruppen je Tribüne. Ihre Reaktion ist unabhängig von der Lautstärke.
+
+Die Bowlingkugel greift am Ende der Bahn stärker. Der Löser unterteilt jeden Simulationsschritt nach der Kugelgeschwindigkeit, koppelt tangentiale Reibung und Kippbewegung und dämpft den ersten Bodenkontakt eines umfallenden Pins. Beim Baseball übernehmen verschiedene Feldspieler den Ball, die Absicherung und die drei Bases. Die Zeit bis zur Ballannahme und die Laufzeit entscheiden über ein einfaches oder doppeltes Aus. Die Regeln und verbleibenden Vereinfachungen stehen in der [Anleitung](README.md).
+
+Der Sprecher hat 195 Abschnitte einschliesslich zwölf persönlicher Nachsätze. Die [Audiodokumentation](SOUND.md) beschreibt Mischung, Messung und beide Hörproben.
+
+| Prüfung | Status | Nachweis |
+| --- | --- | --- |
+| Regeln und Physik | Bestanden | 12 Node-Tests. Die erste Anpassung ergab acht Pins auf der bisherigen Strike-Linie. Nach einem Vergleich benachbarter Linien und verschiedener Geschwindigkeiten ergibt der Wiederholungstest mit 4 cm Versatz nach beiden Seiten zehn Pins. |
+| Baseball in Chrome 159 unter Windows | Bestanden | `tests/field.py` spielt einen Single, das Aus an der zweiten Base, den Rückwurf zum Double Play und den Seitenwechsel durch einen Fly Out. |
+| Bewegung und Spielablauf | Bestanden | `tests/browser.py` mit Kontakten, Meisterschaft, Revanche, Rundenturnieren, Doppel, langen Partien, Stechen, Layouts und Vorschauen. Die acht Bilder wurden neu gerendert. |
+| Stimme und Ton | Bestanden | `tests/sound.py` prüft alle Clips und die zweistufigen Untertitel, einschliesslich der Ansage für Martin gegen Diana. Nach der langsameren Rückkehr der Musik war die feste Wartezeit von 200 ms zu kurz. Die Prüfung wartet jetzt maximal eine Sekunde auf den tatsächlichen Pegel. |
+| Hörurteil und mobile Hardware | Nicht geprüft | Kein subjektiver Hörtest, keine Messung auf einem echten iPhone oder Android-Gerät. |

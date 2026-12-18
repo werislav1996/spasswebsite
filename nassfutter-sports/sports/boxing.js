@@ -78,6 +78,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     success = 0,
     cueTime = 0,
     lastCount = 0,
+    recovery = -2,
     bagHit = -2
   const glove = new V(),
     centre = new V()
@@ -172,6 +173,11 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     endLabel = label
     age = 0
     sound('bell')
+    const victor =
+      win ??
+      (fighters[0].points === fighters[1].points ? -1 : +(fighters[1].points > fighters[0].points))
+    if (victor >= 0) rigs[victor].react('win', t)
+    sound('cheer')
     say(
       {
         'K. o.': 'knockout',
@@ -196,8 +202,19 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
       slip * 0.42,
     )
     r.root.rotation.y = (d * PI) / 2
-    r.root.rotation.z =
-      (phase === 'count' || (phase === 'end' && winner !== null)) && i === down ? d * 1.48 : 0
+    const dropped = i === down && (phase === 'count' || (phase === 'end' && endLabel.endsWith('K. o.')))
+    const turn = dropped
+      ? phase === 'end' && endLabel === 'K. o.'
+        ? 1
+        : Math.min(1, age / 0.43)
+      : i === down
+        ? Math.max(0, 1 - (t - recovery) / 0.44)
+        : 0
+    const fall = turn * turn * (3 - 2 * turn)
+    r.root.rotation.order = 'ZXY'
+    r.root.rotation.z = d * 1.53 * fall
+    r.root.position.y = 0.265 * fall + 0.12 * Math.sin(PI * fall)
+    r.root.position.x -= d * 0.19 * fall
     const hands = [-1, 1].map((sign, j) => {
       if (!attack || attack.hand !== j)
         return [sign * (a.guard ? 0.15 : 0.27), a.guard ? 0.89 : 0.61, 0.46]
@@ -213,9 +230,12 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     })
     r.pose(t, {
       hands,
-      bend: 0.08 + 0.14 * slip,
+      shift: -0.34 + 0.62 * k,
+      step: 0.69,
+      bend: 0.09 + 0.14 * slip + 0.22 * Math.sin(PI * fall) + 0.031 * Math.sin(6 * t),
       lean: -a.stun * 1.6,
-      look: -d * 0.24,
+      look: -d * 0.19,
+      tilt: d * a.stun * 0.76,
       twist: k * (attack?.hand ? -0.2 : 0.2),
     })
   }
@@ -251,6 +271,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     }
     if (msg === 'Niederschlag') {
       phase = 'count'
+      sound('cheer')
       lastCount = 0
       down = 1 - i
       age = 0
@@ -272,6 +293,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
       age += dt
       t += dt
       if (phase === 'end') {
+        rigs.forEach((r, i) => pose(i))
         if (age > 1.5)
           done(
             fighters.map((f, i) => (winner === null ? f.points : +(winner === i))),
@@ -284,6 +306,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
         if (msg === 'K. o.') stop(msg, 1 - down)
         else if (msg === 'Weiter') {
           phase = 'round'
+          recovery = t
           say('up', { priority: 3 })
           flash('Weiter!', 0.6)
         } else if (age >= 1 && Math.floor(age) > lastCount) {

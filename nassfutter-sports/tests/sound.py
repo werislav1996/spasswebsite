@@ -64,7 +64,7 @@ def check():
       return [a.raw.size,cues,cuts,quietest]
     }""")
     print('Dateien, Ereignisse, Clips, kleinster Effektivwert',stats,flush=True)
-    assert stats[:3]==[6,84,179],stats
+    assert stats[:3]==[6,98,195],stats
     select()
     start(0)
     run("qa.stroke(0,.35);qa.step(6.7)")
@@ -108,6 +108,7 @@ def check():
     run("qa.step(1.65)")
     wait('result')
     spoken('Martin gewinnt!')
+    spoken('Martin gewinnt! Diana, den Einspruch')
     shot('kommentar-podest')
     click('home')
     select(1,'training')
@@ -120,8 +121,8 @@ def check():
     click('pause','home')
     spoken('Training beendet!')
     run("""()=>{const a=qa.audio.announcer;a.say('golf','water',{preview:true});a.after('finale','ted',.08);a.stop()}""")
-    page.wait_for_timeout(200)
-    assert run("!qa.audio.announcer.active.size && qa.audio.bed.gain.value>.8")
+    page.wait_for_function("qa.audio.bed.gain.value>.8",polling=25,timeout=1000)
+    assert run("!qa.audio.announcer.active.size")
     # Ein fehlendes oder verspätetes Sprachpaket darf das Spiel nicht aufhalten.
     run("""()=>{const a=qa.audio.announcer
       a.raw.delete('golf');a.banks.delete('golf')

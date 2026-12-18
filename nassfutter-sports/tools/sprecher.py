@@ -63,6 +63,8 @@ LINES = {
         'foul': ['Foul!', 'Die Tribüne ist jetzt wach.', 'Da drüben spielt gerade niemand.'],
         'out': ['Aus!', 'Der hatte schon Zeit, sich drunterzustellen.'],
         'ground': ['Aus!', 'Der Ball war zu Fuss schneller.'],
+        'force': ['Aus an der zweiten!', 'Der Platz an der ersten ist jetzt wieder frei.'],
+        'doubleplay': ['Zwei aus!', 'Wie schön, dass ihr aufeinander wartet.'],
         'strikeout': ['Drei Strikes! Aus!', 'War schön, dich kurz am Schlag zu haben.', 'Du kannst den Schläger unbenutzt zurückgeben.'],
         'walk': ['Freilauf!', 'Am besten klappt es, wenn du gar nichts machst.'],
         'single': ['Erste Base!', 'Siehst du? Dafür ist der Schläger da.'],
@@ -93,6 +95,19 @@ LINES = {
         'diana': ['Diana gewinnt!', 'Sie hatte den Termin ja schon eingetragen.'],
         'lara': ['Lara gewinnt!', 'Den zweiten Platz hat sie euch grosszügig überlassen.'],
         'ted': ['General Ted gewinnt!', 'Wie vor Spielbeginn schriftlich festgehalten.'],
+        # Duelle sind reine Nachsätze. Die Ziffern stehen für Sieger und Gegner.
+        'duel01': ['Diana, den Einspruch hat Martin schon für dich ausgedruckt.'],
+        'duel02': ['Lara, die Abkürzung zum zweiten Platz war wirklich gut.'],
+        'duel03': ['Ted, für den Sieger bitte einen Burger. Diesmal ohne Fisch.'],
+        'duel10': ['Martin, deine Ausrede steht noch vom letzten Mal im Protokoll.'],
+        'duel12': ['Lara, Diana hat dir den Rückweg zum Start markiert.'],
+        'duel13': ['Ted, Diana hat das Ergebnis bereits an die Geschäftsleitung geschickt.'],
+        'duel20': ['Martin, Lara war schon im Ziel, als du noch die Karte gefaltet hast.'],
+        'duel21': ['Diana, trag dir ruhig ein, wann Lara dich überholt hat.'],
+        'duel23': ['Ted, Lara hat sogar die Dose gefunden, die du als Pokal versteckt hast.'],
+        'duel30': ['Martin, der General erwartet dich zur Siegerehrung. Mit dem Dosenöffner.'],
+        'duel31': ['Diana, der General hat deine Beschwerde unter Katzenstreu abgelegt.'],
+        'duel32': ['Lara, der General dankt dir für die Führung. Bis kurz vor dem Ziel.'],
         'training': ['Training beendet!', 'Das hier bleibt unter uns.'],
         'team': ['Sieg im Doppel!', 'Ihr könnt später klären, an wem es lag.'],
         'win': ['Gewonnen!', 'Die anderen waren eine grosse Hilfe.'],
@@ -138,9 +153,13 @@ def render(voice, text, call):
         # Lebhafter Ruf, danach etwas tiefer und trocken gesprochen.
         x = np.interp(np.arange(0,len(x),1.046 if call else .988),np.arange(len(x)),x)
         x -= np.convolve(x, np.ones(213)/213, mode='same')
-        x += .22 * (x - np.convolve(x, np.ones(7)/7, mode='same'))
-        x = np.tanh(x * .195 / max(.01,np.std(x)))
-        x *= min(.89/abs(x).max(), (.197 if call else .158)/np.std(x))
+        # Pausen sollen kurze Wörter nicht künstlich lauter machen.
+        def active_rms(samples):
+            window = RATE // 25
+            level = np.add.reduceat(samples**2, np.arange(0,len(samples),window))/window
+            return np.sqrt(level[level > .028*level.max()].mean())
+        x = .84*np.tanh(x * .23 / max(.008,active_rms(x)))
+        x *= min(.78/abs(x).max(), (.190 if call else .161)/active_rms(x))
         ramp = np.linspace(0,1,144)
         x[:144] *= ramp
         x[-144:] *= ramp[::-1]
@@ -158,7 +177,7 @@ def build(bank, lines, voice, output):
     for event, variants in lines.items():
         cuts[event] = []
         for i, text in enumerate(variants):
-            data = render(voice, text, i == 0)
+            data = render(voice, text, i == 0 and not event.startswith('duel'))
             # A little padding accommodates the MP3 encoder delay on both decoders.
             start = sum(map(len,samples))
             cuts[event].append([text,round(start/RATE,4),round(len(data)/RATE+.064,4)])

@@ -312,7 +312,10 @@ async function start() {
       flash,
       score,
       tools: $('tools'),
-      sound: (k, pan) => audio.play(k, pan),
+      sound: (k, pan) => {
+        w.react(k)
+        audio.play(k, pan)
+      },
       say: (event, options) => audio.announcer.say(sport.key, event, options),
       stat: (i, k, n) => {
         if (!training() && !playoff) stat(active[i].id, k, n)
@@ -479,7 +482,10 @@ function result(v, details, title) {
   else if (doubles) event = 'team'
   else if (r.filter((x) => !x).length > 1) event = 'tie'
   else if (P[top].name !== cast[P[top].id].name) event = 'win'
-  audio.announcer.after('finale', event, 1.1)
+  const headToHead =
+    !cup && P.length === 2 && r[0] !== r[1] && P.every((p) => p.name === cast[p.id].name)
+  const rival = headToHead ? 'duel' + P[top].id + P[1 - top].id : undefined
+  audio.announcer.after('finale', event, 1.1, rival)
 }
 function finalCup(winner) {
   const v = totals(cup.points, cup.wins)

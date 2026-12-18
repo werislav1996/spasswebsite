@@ -10,6 +10,7 @@ import {
   clamp,
   shadow,
   resort,
+  stands,
   paint,
   batch,
   PI,
@@ -59,11 +60,26 @@ function landscape(w, h) {
   }
   for (const d of [-1, 1]) ball(p, 0x0d6ec7, 1.9 * d, height(h, 1.9 * d, 0), 0, 0.27)
   batch(p)
+  for (const d of [-1, 1]) {
+    const x = h.x + 10 * d,
+      z = h.z + 6
+    const gallery = stands(w, x, -z, 8, -d * 0.86, 1, true)
+    gallery.position.y = height(h, x, z)
+    gallery.scale.setScalar(1.23)
+  }
   const pin = group(s, h.x, 0.042, -h.z)
   tube(pin, ink, 0, 0, 0, 0.46, 0.036)
   tube(pin, white, 0, 1.46, 0, 0.063, 2.91)
   const flag = box(pin, 0xff4934, 0.62, 2.62, 0, 1.21, 0.57, 0.052)
-  w.ticks.push((t) => (flag.rotation.y = 0.27 * Math.sin(3 * t)))
+  const breeze = Math.atan2(h.wind[1], h.wind[0] || 0.001)
+  w.ticks.push((t) => {
+    flag.rotation.y = breeze + 0.23 * Math.sin(t * 4.2) + 0.048 * Math.sin(t * 10)
+    flag.position.set(
+      0.6 * Math.cos(flag.rotation.y),
+      2.62 + 0.03 * Math.sin(5.8 * t),
+      -0.6 * Math.sin(flag.rotation.y),
+    )
+  })
   return map.image
 }
 export function create({ w, P, option, training, cup, flash, score, tools, sound, say, stat, done }) {
@@ -214,8 +230,11 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
         : d.toFixed(1) + ' m'
     const surface = lie(h, b.x, b.z)
     const remaining = distance(h, b)
+    if (holed || penalty || surface === 'Sand' || remaining < 0.95)
+      rigs[who].react(holed ? 'win' : 'loss', t + 0.22)
     if (penalty) {
       if (surface === 'Wasser') sound('water')
+      sound('miss')
       say(surface === 'Wasser' ? 'water' : 'out')
     } else if (holed) {
       sound('cup')
@@ -320,26 +339,38 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
           ? Math.min(0, timer / 0.19 - 1)
           : clamp(timer * 4, 0, 1)
       r.root.rotation.y = PI / 2 - angle
+      const arc = swing * (putting ? 0.31 : 1)
       r.pose(t, {
-        bend: 0.24,
+        shift: -arc * 0.94,
+        step: 0.29,
+        tilt: 0.09 * arc,
+        bend: 0.24 - 0.095 * Math.max(0, arc),
         look: 0.44,
-        twist: swing * 0.48,
+        twist: arc * 0.63,
         hands: [
-          [-0.05, 0.17, 0.34],
-          [0.02, 0.09, 0.35],
+          [-0.05 - 0.27 * arc, 0.17 + 0.47 * arc * arc, 0.34],
+          [0.02 - 0.27 * arc, 0.09 + 0.47 * arc * arc, 0.35],
         ],
-        tool: [2.34, swing * 0.38, swing * 1.46],
+        tool: [2.34, arc * 0.38, arc * 1.79],
       })
       const dist = putting ? 3.76 : follow ? 8.4 : 5.05
-      w.view(
-        b.x - dx * dist,
-        b.y + (putting ? 2.8 : follow ? 4.4 : 2.39),
-        -b.z + dz * dist,
-        b.x + dx * 3,
-        b.y + (follow ? -1 : 0.01),
-        -b.z - dz * 3,
-        50,
-      )
+      if (
+        phase === 'rest' &&
+        timer > 0.41 &&
+        (players[who].finished || ['Wasser', 'Sand', 'Aus'].includes(lie(h, b.x, b.z)))
+      ) {
+        const p = r.root.position
+        w.view(p.x + 3.26 * dz, p.y + 1.23, p.z + 3.26 * dx, p.x, p.y + 1.01, p.z, 43, true)
+      } else
+        w.view(
+          b.x - dx * dist,
+          b.y + (putting ? 2.8 : follow ? 4.4 : 2.39),
+          -b.z + dz * dist,
+          b.x + dx * 3,
+          b.y + (follow ? -1 : 0.01),
+          -b.z - dz * 3,
+          50,
+        )
       ball3.position.set(b.x, b.y, -b.z)
       ball3.scale.setScalar(follow && !putting ? 0.45 : 0.172)
       dot.position.set(b.x, height(h, b.x, b.z) + 0.043, -b.z)

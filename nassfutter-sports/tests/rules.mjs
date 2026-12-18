@@ -71,7 +71,16 @@ test('Golf · neun Grüns, Strafe, Putt und Wechsel', () => {
   assert.equal(label(2, 5), 'Albatross')
 })
 
-import { inning, play } from '../sports/baseball-rules.js'
+import {
+  inning,
+  play,
+  positions,
+  coverage,
+  throwTo,
+  reception,
+  runTime,
+  approach,
+} from '../sports/baseball-rules.js'
 test('Baseball · Walk, Grand Slam, Foul, Strikeout und Inning', () => {
   const s = inning(1)
   for (let j = 0; j < 12; j++) play(s, 'Ball')
@@ -133,4 +142,60 @@ test('Bowling · Strike ergibt sich aus einer konkreten Linie', () => {
   const f = [[]]
   for (let i = 0; i < 3; i++) record(f, 10, 1)
   assert.equal(scorecard(f, 1).sum, 30)
+})
+
+test('Bowling · spätes Greifen, spiegelbildliche Würfe und Rinnenführung', () => {
+  function travel(hook) {
+    const ball = { x: 0, z: 0, vx: 0, vz: -10, m: 6.5, r: 0.108, hook, dir: 0 }
+    const pins = rack()
+    for (let i = 0; i < 108; i++) simulate(ball, pins, 1 / 120)
+    const early = ball.vx
+    for (let i = 0; i < 96; i++) simulate(ball, pins, 1 / 120)
+    return { early, ...ball }
+  }
+  const left = travel(-0.16),
+    right = travel(0.16)
+  assert.ok(right.vx > 3 * right.early && right.x < 0.548)
+  assert.ok(Math.abs(right.x + left.x) < 1e-8)
+  assert.equal(roll(-0.04), 10)
+  const b = { x: -0.57, z: 0, vx: -0.71, vz: -12, r: 0.108, m: 6.5, hook: 0.6, dir: 0 },
+    pins = rack()
+  for (let i = 0; i < 300; i++) simulate(b, pins, 1 / 120)
+  assert.ok(b.gutter && Math.abs(b.x + 0.663) < 0.001 && pins.every((p) => p.angle === 0))
+})
+test('Baseball · Feldspieler decken getrennte Bases und können den Ball weiterwerfen', () => {
+  const field = positions.map(([x, z]) => ({ x, z }))
+  const { chase, receivers, backup } = coverage(field, [6, 23])
+  assert.equal(new Set([chase, backup, ...receivers.slice(1)]).size, 5)
+  const s = inning()
+  play(s, 'Single')
+  assert.equal(throwTo(s, chase, 1), 2)
+  assert.equal(reception(2, 2, true, false), 'Relay')
+  assert.equal(throwTo(s, receivers[2], 2, true), 1)
+  assert.equal(reception(1, runTime - 0.001, false, true), 'Double Play')
+  assert.equal(reception(1, runTime, false, true), 'Force Out')
+  assert.equal(reception(1, runTime, false, false), 'Single')
+  const f = { x: 0, z: 0 }
+  assert.ok(approach(f, [3, 4], 2.5))
+  assert.deepEqual(f, { x: 1.5, z: 2 })
+  approach(f, [3, 4], 5)
+  assert.deepEqual(f, { x: 3, z: 4 })
+})
+test('Baseball · zwei Aus, drittes Aus ohne Run und verspäteter Rückwurf', () => {
+  const s = inning()
+  for (let i = 0; i < 3; i++) play(s, 'Single')
+  play(s, 'Force Out')
+  assert.equal(s.outs, 1)
+  assert.deepEqual(s.bases, [true, false, true])
+  assert.deepEqual(s.score, [1, 0])
+  play(s, 'Double Play')
+  assert.deepEqual(s.score, [1, 0])
+  assert.equal(s.half, 1)
+  assert.equal(s.outs, 0)
+  assert.deepEqual(s.bases, [false, false, false])
+  play(s, 'Single')
+  play(s, 'Double Play')
+  assert.equal(s.outs, 2)
+  assert.deepEqual(s.bases, [false, false, false])
+  assert.equal(throwTo(s, { x: 12, z: 14 }, 1), 1)
 })

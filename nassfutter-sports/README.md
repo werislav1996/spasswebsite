@@ -1,12 +1,14 @@
 # Nassfutter Sports
 
-[Spiel öffnen](index.html) · [Hörprobe als MP3](previews/hoerprobe.mp3) · [Entwicklungsplan](PLAN.md) · [Zum Katalog](../index.html)
+[Spiel öffnen](index.html) · [Spielszenen mit Ton](previews/spiel.mp4) · [Sportkommentar](previews/hoerprobe.mp3) · [Duellsprüche](previews/duelle.mp3) · [Entwicklungsplan](PLAN.md) · [Zum Katalog](../index.html)
 
 ![Vier Athleten im Hauptmenü](previews/menue.jpg)
 
 Am selben Bildschirm treten zwei bis vier Personen in fünf Sportarten an. Zum Üben gibt es ein Einzeltraining. Als Erstes wählt ihr Namen und Figuren. Leere Namen übernehmen den Figurennamen. Wer seine Figur bereits gewählt hat, gibt das Gerät weiter. Im Spiel pausiert die Taste oben rechts. Über die Pause kommt ihr zu Nassfutter Studios zurück.
 
 [Figurenwahl](previews/figuren.jpg) · [Sportauswahl](previews/auswahl.jpg)
+
+Die [kurze Videovorschau](previews/spiel.mp4) zeigt Bowling, Baseball, Boxen und das Podest. Sie wurde mit Testgesten im Browser aufgenommen. Die Einblendungen sind für das Video vereinfacht, das Anzählen ist gekürzt.
 
 ## Start
 
@@ -24,10 +26,10 @@ Im Hauptmenü unter **Einstellungen** spielt **Hörprobe** bei jedem Tippen eine
 
 | Disziplin | So spielt ihr | Umfang |
 | --- | --- | --- |
-| [Bowling](previews/bowling.jpg) | Mit den Pfeilen die Startposition verschieben. Für das Ziel zuerst quer ziehen. Dann zurückziehen und nach vorn wischen. Ein seitlicher Bogen am Ende erzeugt Drall. | 3 oder 10 Frames. Die Anzeige bucht den Bonus nach den nötigen Folgewürfen. Im Schlussframe gibt es bei Spare einen und bei Strike zwei Zusatzwürfe. |
+| [Bowling](previews/bowling.jpg) | Mit den Pfeilen die Startposition verschieben. Für das Ziel zuerst quer ziehen. Dann zurückziehen und nach vorn wischen. Ein seitlicher Bogen am Ende erzeugt Drall. Auf den letzten Metern zieht die Kugel stärker zur Seite. | 3 oder 10 Frames. Die Anzeige bucht den Bonus nach den nötigen Folgewürfen. Im Schlussframe gibt es bei Spare einen und bei Strike zwei Zusatzwürfe. |
 | [Tennis](previews/tennis.jpg) | Die Seite mit Aufschlag wischt zuerst. Am eigenen Ball in der zugewiesenen Hälfte wischen. Richtung, Länge und Tempo beeinflussen das Ziel. Ein hoher Wisch erzeugt einen Lob, abwärts entsteht Slice. | Ein Spiel oder zwei bzw. drei gewonnene Spiele. Zwei Fehler kosten einen Punkt. Bei 40 beide braucht es zwei Punkte Vorsprung. Im Doppel bedienen Person 1 und 2 die oberen, Person 3 und 4 die unteren Zonen. Die linke und rechte Spalte bilden je ein Team. |
 | [Golf](previews/golf.jpg) | Seitlich zielen, Schläger wählen, nach hinten ausholen und durchziehen. Den Kraftbalken und die Windrichtung beachten. Ein kurzer Wisch genügt oft zum Putten. | Drei oder neun Löcher. Wer am weitesten entfernt liegt, ist zuerst dran. Wasser und Aus kosten einen zusätzlichen Schlag und führen zur letzten Position zurück. Nach zehn Schlägen ohne Loch wird mit elf gewertet. Weniger Schläge gewinnen. |
-| [Baseball](previews/baseball.jpg) | Links Wurfart wählen, zum Zielen in die linke Hälfte tippen und dann wischen. Rechts beim Eintreffen des Balls wischen. Ein frühes oder spätes Treffen ändert die Richtung. Auf eine Wiederholung tippen, um sie zu überspringen. | Eine oder standardmässig drei Runden mit je zwei Halb-Innings. Vier Balls ergeben einen Walk. Drei Strikes ergeben ein Aus. Bei drei Aus wechseln die Rollen. Gleich viele Runs sind ein Unentschieden. |
+| [Baseball](previews/baseball.jpg) | Links Wurfart wählen, zum Zielen in die linke Hälfte tippen und dann wischen. Rechts beim Eintreffen des Balls wischen. Ein frühes oder spätes Treffen ändert die Richtung. Auf eine Wiederholung tippen, um sie zu überspringen. | Eine oder standardmässig drei Runden mit je zwei Halb-Innings. Vier Balls ergeben einen Walk. Drei Strikes ergeben ein Aus. Bei drei Aus wechseln die Rollen. Bei einem Bodenball kann die Abwehr erst zur zweiten und dann zur ersten Base werfen und zwei Aus erzielen. Gleich viele Runs sind ein Unentschieden. |
 | [Boxen](previews/boxing.jpg) | Pro Hälfte links oder rechts tippen. Unten zielt ihr zum Körper. Halten deckt. Zur Mitte wischen für einen Haken, nach oben für einen Aufwärtshaken und nach aussen zum Ausweichen. Beim Anzählen schnell tippen. | Drei Runden zu 60 Sekunden. Deckung kostet Kraft. Niederschläge zählen für die Punkte. Beim dritten Niederschlag folgt der technische K. o. Bei einem Ausscheidungskampf lösen weniger Niederschläge und nötigenfalls Verlängerungen den Gleichstand. |
 
 Maus und Touch verwenden denselben Gestenverlauf. Für gleichzeitiges Spielen eignet sich ein Multitouch-Bildschirm oder eine Tastatur. Im Querformat sind die Eingabefelder an den Namen erkennbar. Das Drehen ins Hochformat oder Verlassen des Tabs pausiert ein laufendes Spiel. Zum Weiterspielen wieder quer drehen und die Pause ausdrücklich verlassen.
@@ -43,6 +45,12 @@ Bei Duellen spielen drei Personen eine Runde gegeneinander. Zu viert bietet Tenn
 In der **Nassfutter Meisterschaft** treten alle in Bowling, Tennis, Golf, Baseball und Boxen an. Die Kurzform verwendet einen Schlussframe, ein Tennisspiel, ein Loch, ein Inning und eine Boxrunde zu 30 Sekunden. Die Platzierungen bringen 5, 3, 2 und 1 Punkt. Gleiche Plätze teilen die Summe der belegten Ränge. Ein geteilter erster Rang zählt für alle Erstplatzierten als Disziplinsieg. Bei Gleichstand zählen zuerst die Disziplinsiege. Bleibt die Spitze gleichauf, wirft jede betroffene Person einmal im Bowling. Sind erneut mehrere vorn, wiederholen nur diese das Stechen.
 
 Im Training gibt es freie Würfe und Spare-Aufgaben, eine Ballmaschine mit Zielkreis, Driving Range und Putten, Schlag- und Home-Run-Training sowie Boxsack und Reaktionssignale. Training läuft bis zum Verlassen über die Pause. Es verändert keine Rekorde.
+
+## Reaktionen im Spiel
+
+Die Figuren verlagern beim Ausholen das Gewicht. Knie und Ellbogen richten sich nach Fuss- und Handposition aus. Beim Tennis laufen die Figuren mit seitlichen Schritten zum Ball. Beim Bowling folgt nach dem Pinfall ein kurzer Blick auf die Reaktion. Beim Boxen gehen die Figuren nach einem Niederschlag zu Boden und können durch Tippen wieder aufstehen.
+
+Auf dem Podest hat jede Figur eine eigene Geste. Bei einem Einzelduell mit den beiden Standardnamen kennt der Sprecher den Gewinner und die unterlegene Figur. Bei einer Revanche mit gleichem Ausgang wechseln persönliche und allgemeine Sprüche.
 
 ## Technik und Daten
 
@@ -60,6 +68,7 @@ Im Repository-Hauptverzeichnis ausführen. Die Browserprüfungen verwenden Pytho
 node --test nassfutter-sports/tests/rules.mjs
 python nassfutter-sports/tests/browser.py
 python -B nassfutter-sports/tests/sound.py
+python -B nassfutter-sports/tests/field.py
 python nassfutter-sports/tests/browser.py contacts
 python nassfutter-sports/tests/browser.py cup
 python nassfutter-sports/tests/browser.py league
@@ -73,6 +82,6 @@ Mit `SPORTS_SHOTS` lässt sich ein Ausgabeordner für Prüfaufnahmen angeben. `p
 
 ## Grenzen
 
-Die Physik ist für kurze gemeinsame Partien ausgelegt. Beim Bowling werden Kontakte der Kugel und der kippenden Pins in der Bahnebene simuliert. Tennis verwendet automatisches Zulaufen und ein Zeitfenster am Schläger. Baseball vereinfacht Feldspiel und automatische Laufentscheidungen, Golf verwendet ein vergrössertes Fanggebiet am Loch. Die Körper sind stilisierte Interpretationen der Figuren. Die Sportplätze sind prozedural gebaut.
+Die Physik ist für kurze gemeinsame Partien ausgelegt. Beim Bowling werden Kontakte der Kugel und der kippenden Pins in der Bahnebene simuliert. Tennis verwendet automatisches Zulaufen und ein Zeitfenster am Schläger. Die Baseballabwehr berechnet die Aufteilung am voraussichtlichen Landepunkt und spielt die Würfe bis zum Empfänger aus. Für die Läufer gilt eine gemeinsame Zeit pro Base. Steals, manuelle Laufentscheidungen und individuelle Tags fehlen. Golf verwendet ein vergrössertes Fanggebiet am Loch. Die Körper sind stilisierte Interpretationen der Figuren. Die Sportplätze sind prozedural gebaut.
 
 Geprüft wurde Desktop-Chrome unter Windows. Die emulierten Formate belegen keine Bildrate und kein Touch-Verhalten auf echten iPhones, Android-Geräten oder Tablets. Safari, die 30/60-FPS-Ziele und eine Live-Auslieferung über GitHub Pages benötigen eine separate Geräte- bzw. Veröffentlichungsprüfung.

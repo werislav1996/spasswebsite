@@ -14,6 +14,7 @@ import {
   clamp,
   PI,
   shadow,
+  stands,
   V,
 } from '../core/world.js'
 import { athlete, bowlingBall } from '../characters/athlete.js'
@@ -92,6 +93,21 @@ function hall(w) {
       box(p, 0x35e2dc, k * 9.48, 2, -20 + j * 2, 0.05, 4, 0.095).rotation.x = 0.46
   }
   batch(p)
+  box(s, 0x123361, 0, 2.25, 6.18, 20, 5.5, 0.15)
+  for (const d of [-1, 1]) {
+    stands(w, d * 4.15, 4.06, 5, PI, 2)
+    panel(
+      s,
+      d * 3.42,
+      3.22,
+      6.01,
+      4,
+      0.78,
+      d < 0 ? 'SPORTS' : 'NASSFUTTER',
+      d < 0 ? '#0e80b9' : '#00a490',
+    ).rotation.y = PI
+  }
+  for (const y of [2.64, 3.8]) box(s, 0x4fe3fb, 0, y, 6, 19, 0.065, 0.07)
   return rack().map((a) => pin(s, a.x, a.z))
 }
 export function create({
@@ -228,6 +244,7 @@ export function create({
     else if (n >= 7) cue = 'close'
     last.gutter = b.gutter
     if (cue) say(cue, { priority: r.strike || r.spare ? 2 : 1 })
+    rigs[who].react(n >= 7 || r.spare ? 'win' : 'loss', t + 0.12)
     if (r.strike || r.spare) sound('badge')
     sound(n >= 6 || r.spare ? 'cheer' : 'miss')
     phase = 'settled'
@@ -298,7 +315,16 @@ export function create({
         if (b.gutter && !inGutter) sound('gutter', b.x)
         balls[who].rotation.x += (b.vz * step) / 0.108
         balls[who].rotation.z -= (b.vx * step) / 0.108
-        if (b.z < -25 || age > 6) settle()
+        // Hinter der Rückwand darf die Kugel ausrollen. Auf der Bahn
+        // warten wir noch, bis der letzte wackelnde Pin zum Stillstand kommt.
+        if (b.z < -19.45) {
+          const moving = pins.some(
+            (p) =>
+              !p.off && p.angle < 1.5 && (Math.abs(p.omega) > 0.12 || Math.hypot(p.vx, p.vz) > 0.09),
+          )
+          b.quiet = moving ? 0 : (b.quiet || 0) + dt
+        }
+        if (b.quiet > 0.24 || b.z < -25 || age > 6) settle()
       } else if (phase === 'settled' && age > 1.4) {
         if (end) {
           const totals = frames.map((f, i) => {
@@ -320,33 +346,49 @@ export function create({
         orb = balls[who],
         waiting = phase === 'ready' || phase === 'release'
       const swing = phase === 'release' ? age / 0.22 : waiting ? 0 : 1
-      rig.root.position.set(start + 0.4, 0, 0.45)
+      const lift = phase === 'roll' ? Math.min(1, age * 3.2) : phase === 'settled' ? 1 : 0
+      const result = phase === 'settled'
+      const recover = result ? 1 : phase === 'roll' ? clamp((age - 0.45) * 1.55, 0, 1) : 0
+      const step = Math.sin(swing * PI * 0.5) * (1 - recover)
+      rig.root.position.set(start + 0.4, 0, 0.69 - 0.29 * step)
       rig.root.rotation.y = PI
       rig.pose(t, {
-        bend: 0.15 + back * 0.3 + swing * 0.57,
+        shift: -0.86 * step,
+        step: -step,
+        bend: 0.12 + back * 0.24 * (1 - swing) + step * 0.49,
+        twist: step * 0.31 - back * 0.22 * (1 - swing),
+        lean: step * 0.11,
+        look: result ? 0 : -0.09,
         hands: [
-          [-0.53, 0.28, 0.18],
-          [0.4, -0.24 - swing * 0.29, -back * 0.47 * (1 - swing) + swing * 0.65],
+          [-0.44 - step * 0.44, 0.18 + step * 0.32, 0.22 - step * 0.31],
+          [
+            0.4,
+            -0.24 - step * 0.23 + lift * (1 - recover) * 1.15,
+            -back * 0.54 * (1 - swing) + step * 0.64 + 0.12 * recover,
+          ],
         ],
       })
       if (waiting) {
         rig.arms[1].hand.getWorldPosition(orb.position)
         orb.position.y = Math.max(0.108, orb.position.y - 0.08)
         dot.position.set(orb.position.x, 0.01, orb.position.z)
-        w.view(-0.34, 1.56, 3.82, 0, 0.61, -1.53, 45)
+        w.view(-0.34, 1.56, 3.82, 0, 0.61, -1.53, 45, age < 0.05 && phase === 'ready')
       } else {
         orb.position.set(b.x, b.gutter ? 0.025 : 0.108, b.z)
         dot.position.set(b.x, 0.01, b.z)
         const z = Math.max(-16.64, b.z + 2.4)
-        w.view(
-          b.x * 0.45,
-          Math.min(1.34, 0.64 + (z + 16.64) * 0.081),
-          z,
-          0,
-          0.15,
-          Math.max(-18.81, b.z - 1.66),
-          38,
-        )
+        if (result && age > 0.16) {
+          w.view(start + 0.37, 1.22, -2.68, start + 0.38, 1.06, 0.61, 43, true)
+        } else
+          w.view(
+            b.x * 0.45,
+            Math.min(1.34, 0.64 + (z + 16.64) * 0.081),
+            z,
+            0,
+            0.15,
+            Math.max(-18.81, b.z - 1.66),
+            38,
+          )
       }
       markers.forEach((m, i) => {
         m.visible = waiting
