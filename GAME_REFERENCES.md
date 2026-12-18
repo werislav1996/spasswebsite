@@ -363,14 +363,14 @@ Action & Kampf · 3D-Arena-Shooter · Three.js r180 und WebGL 2 · Speicheranker
 Arena-Ego-Shooter · Three.js · Speicheranker `serious-ted-v1`
 
 - **Referenz** · Serious Sam: The First Encounter und The Second Encounter · frühe 2000er, ergänzend Wellenarenen.
-- **Bestand** · General Ted jagt die gestohlenen Dosen in acht Missionen mit 24 Kontrollpunkten, 40 Geheimnissen, 26 Waffen und sieben Bossen. Martin braucht Deckung, Diana koordiniert Luftangriffe und Lara analysiert die Technik. Kampagne, Kapitelwahl, Überleben, Boss-Rush, Waffenlabor und T.E.D.-NET mit Modellansicht. [Steuerung und Prüfstand](serious-ted/README.md).
+- **Bestand** · General Ted jagt die gestohlenen Dosen in acht Missionen mit 24 Gebietseinstiegen, vier zusätzlichen Kontrollpunkten, 40 Geheimnissen, 26 Waffen, 22 regulären Gegnern und sieben Bossen. Martin braucht Deckung, Diana koordiniert Luftangriffe und Lara analysiert die Technik. Kampagne, Kapitelwahl, Überleben, Boss-Rush, Waffenlabor und T.E.D.-NET mit Modellansicht. [Steuerung und Prüfstand](serious-ted/README.md).
 - **Gestaltungsziel** · Weite Ego-Arenen und wuchtiger Titel über der direkten Modusliste. Gesundheit, Munition und Wellen kompakt anzeigen. Treibende Kampfmusik mit hörbaren Richtungswarnungen und kurzen Funkpausen.
 - **Erhalten und prüfen** · Seitliches Ausweichen und Gegnergruppen auch unter Last flüssig halten. Angriffsrichtungen lesbar machen und beim Missionswechsel das Ersetzen des Kontrollpunkts beachten.
 
 <details>
 <summary>JavaScript und CSS in serious-ted/ sowie gemeinsam genutzte Dateien</summary>
 
-**Code** · [serious-ted/](serious-ted/) · `game.css`, `arsenal.js`, `audio.js`, `data.js`, `effects.js`, `encounters.js`, `enemies.js`, `hud.js`, `input.js`, `landmarks.js`, `levels.js`, `main.js`, `models.js`, `player.js`, `projectiles.js`, `radio.js`, `render.js`, `save.js`, `scenery.js`, `waves.js`, `weapons.js` · **Mitbenutzt** `assets/cast/three.min.js`, `last-boarding/foley.js`, `last-boarding/effects96.js`
+**Code** · [serious-ted/](serious-ted/) · `game.css`, `arsenal.js`, `audio.js`, `combustion.js`, `data.js`, `district.js`, `effects.js`, `encounters.js`, `enemies.js`, `hud.js`, `input.js`, `landmarks.js`, `levels.js`, `main.js`, `materials.js`, `models.js`, `player.js`, `projectiles.js`, `radio.js`, `render.js`, `save.js`, `scenery.js`, `waves.js`, `weapon-animation.js`, `weapon-effects.js`, `weapon-parts.js`, `weapons.js` · **Mitbenutzt** `assets/cast/three.min.js`, `last-boarding/foley.js`
 
 </details>
 

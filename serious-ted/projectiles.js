@@ -6,7 +6,7 @@
     const b = g.pool.pop() || {};
     Object.assign(b, {
       x: p.x,
-      y: !enemy && id === 13 ? 0.85 : p.y,
+      y: !enemy && id === 13 ? g.map.height(p.x, p.z) + 0.85 : p.y,
       z: p.z,
       vx: v.x,
       vy: !enemy && id === 13 ? 0 : v.y,
@@ -46,6 +46,7 @@
           e === direct && e.t.boss && Math.abs(b.y - (e.t.weak + e.y - e.t.y)) < 1.7,
           b.id === 12,
           b.id,
+          e === direct ? ST.socket(e, b.x, b.y, b.z) : -1,
         );
     }
   }
@@ -103,7 +104,7 @@
           b.vx *= 0.79;
           b.vz *= 0.79;
         }
-        dead = b.life <= 0 || b.y <= floor + 0.08 || g.map.blocks.some((a) => b.y < a.h && g.map.inside(a, b.x, b.z));
+        dead = b.life <= 0 || b.y <= floor + 0.08 || !!g.map.solid(b.x, b.y, b.z);
         if (dead) break;
         if (!b.enemy && g.task?.kind === 'generator' && dist(g.task, b) < 1.8 && Math.abs(b.y - g.task.y) < 2.4) {
           if (!b.blast) ST.damageCore(g, b.damage);
@@ -126,7 +127,15 @@
               continue;
             if (b.seen) {
               if (!b.seen.has(e.serial)) {
-                hit(g, e, b.damage, e.t.boss && Math.abs(b.y - (e.t.weak + e.y - e.t.y)) < 1.55, false, b.id);
+                hit(
+                  g,
+                  e,
+                  b.damage,
+                  e.t.boss && Math.abs(b.y - (e.t.weak + e.y - e.t.y)) < 1.55,
+                  false,
+                  b.id,
+                  ST.socket(e, b.x, b.y, b.z),
+                );
                 b.seen.add(e.serial);
               }
               continue;
@@ -138,8 +147,8 @@
       }
       if (dead) {
         if (b.blast) explode(g, b, b.blast, b.damage, b.enemy, target);
-        else if (target) hit(g, target, b.damage, false, false, b.id);
-        else g.emit('impact', b, b.color);
+        else if (target) hit(g, target, b.damage, false, false, b.id, ST.socket(target, b.x, b.y, b.z));
+        else if (b.life > 0) g.emit('surface', b, g.id);
         g.bullets.splice(i, 1);
         g.pool.push(b);
       }

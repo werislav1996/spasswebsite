@@ -10,7 +10,6 @@
     gold = 0xffb030,
     metal = 0x384254,
     light = 0x74eeff;
-  const paint = () => new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
   function skyDome(scene, m, rand) {
     const data = new Uint8Array(256 * 256);
     for (let j = 0; j < data.length; j++) data[j] = rand() * 255;
@@ -159,23 +158,18 @@
     }
   }
   function saucer() {
-    const b = ST.batch();
-    b.orb(0x302446, 0, 0, 0, 22, 3.74, 22);
-    b.orb(0x8e93ae, 0, 0.6, 0, 17, 3.7, 17);
-    b.orb(0x493284, 0, 1.78, 0, 8, 3.8, 8);
-    b.tube(0xde62ff, 0, -0.07, 0, 21.9, 0.38, 21.9);
-    b.orb(light, 0, -1.72, 0, 7.3, 1.6, 7.3);
-    for (let i = 0; i < 18; i++)
-      b.orb(
-        i % 3 ? 0xff96e6 : light,
-        Math.cos((i * tau) / 18) * 8,
-        -1.24,
-        Math.sin((i * tau) / 18) * 8,
-        1.1,
-        0.51,
-        1.1,
-      );
-    return b.build();
+    const a = ST.batch(true);
+    a.carapace(0x2f263b, 0, 0, 0, 15, 5, 23);
+    a.plate(0x31374b, 0, 0.84, 1, 10, 3.1, 17);
+    for (const s of [-1, 1]) {
+      a.fin(0x272c40, s * 7, -0.114, -0.82, 9, 3.4, 17, 0.22, s * 1.93);
+      a.bevel(metal, s * 8, 0, -3, 4.32, 4.32, 14);
+      a.bevel(light, s * 8, 0, -10, 3.4, 3.4, 0.62);
+      a.plate(0x863f36, s * 4, 1.65, 1, 3, 2.3, 14);
+      for (let i = 0; i < 6; i++) a.plate(0xff7b28, s * 5.87, -1.32, -6 + i * 2.1, 1.7, 0.43, 0.93);
+    }
+    a.plate(0x3fabb9, 0, 1.096, 8, 6.1, 1.48, 3.66);
+    return a.build();
   }
   function terrainTexture(m, rand) {
     const c = document.createElement('canvas');
@@ -188,21 +182,56 @@
       const r = i < 700 ? rand() * 16 : rand() * 2;
       x.fillRect(rand() * 512, rand() * 512, r * 2, r);
     }
-    if ([2, 3, 5, 6, 7].includes(m.id)) {
-      for (let j = 0; j < 4; j++)
-        for (let k = 0; k < 4; k++) {
-          x.strokeStyle = 'rgba(40,28,22,.32)';
-          x.lineWidth = 2;
-          x.strokeRect(j * 128, k * 128, 128, 128);
-          x.strokeStyle = 'rgba(255,255,255,.23)';
-          x.strokeRect(j * 128 + 3, k * 128 + 3, 122, 122);
-          if (m.id > 5)
-            for (const a of [7, 121])
-              for (const b of [7, 121]) {
-                x.fillStyle = '#272639';
-                x.fillRect(j * 128 + a, k * 128 + b, 4, 4);
-              }
+    // Decals are painted once. Duplicate each stroke at tile borders before
+    // generating mip levels. The surface shader adds material relief on top.
+    const vegetation = m.id === 0 || m.id === 5,
+      road = m.id === 3,
+      ice = m.id === 4,
+      sand = m.id === 2 || m.id === 1;
+    x.lineCap = 'round';
+    for (let j = 0; j < (vegetation ? 6100 : ice ? 950 : 1530); j++) {
+      const u = rand() * 512,
+        v = rand() * 512,
+        a = rand() * tau,
+        L = vegetation ? 1.3 + rand() * 6.9 : sand ? 0.6 + rand() * 2.7 : 1.3 + rand() * 8;
+      const dx = Math.cos(a) * L,
+        dy = Math.sin(a) * L;
+      const colour = vegetation
+        ? rand() < 0.58
+          ? 'rgba(37,41,11,.34)'
+          : 'rgba(211,184,73,.31)'
+        : ice
+          ? 'rgba(108,150,185,.22)'
+          : rand() < 0.54
+            ? 'rgba(39,31,25,.23)'
+            : 'rgba(240,226,192,.27)';
+      x.strokeStyle = colour;
+      x.lineWidth = (sand ? 0.47 : 0.73) + rand();
+      x.beginPath();
+      for (const du of u < L ? [0, 512] : u > 512 - L ? [0, -512] : [0])
+        for (const dv of v < L ? [0, 512] : v > 512 - L ? [0, -512] : [0]) {
+          x.moveTo(u + du, v + dv);
+          x.quadraticCurveTo(u + dx * 0.69 + du, v + dy * 0.55 + dv - 1.09, u + dx + du, v + dy + dv);
         }
+      x.stroke();
+    }
+    if (road || ice || sand) {
+      for (let j = 0; j < (road ? 16 : 7); j++) {
+        let u = 88 + rand() * 336,
+          v = 88 + rand() * 336,
+          a = rand() * tau;
+        x.beginPath();
+        x.moveTo(u, v);
+        for (let k = 0; k < 15; k++) {
+          a += rand() * 1.79 - 0.895;
+          u += Math.cos(a) * 4.3;
+          v += Math.sin(a) * 4.3;
+          x.lineTo(u, v);
+        }
+        x.lineWidth = 1.29;
+        x.strokeStyle = ice ? '#709fc344' : road ? '#2d302c88' : '#6835113d';
+        x.stroke();
+      }
     }
     const texture = new T.CanvasTexture(c);
     texture.wrapS = texture.wrapT = T.RepeatWrapping;
@@ -215,9 +244,10 @@
       id = m.id,
       b = ST.batch(true),
       rand = ST.seed(499 + id),
-      mat = paint(),
+      mat = ST.weathered(id),
       sky = skyDome(scene, m, rand);
     const movers = [],
+      fires = [],
       gates = [],
       doors = [],
       textures = [];
@@ -227,11 +257,20 @@
       return o;
     }
     function animate(o, tick) {
-      movers.push((t) => tick(o, t));
+      let elevation = 0;
+      movers.push((t) => {
+        o.position.y -= elevation;
+        tick(o, t);
+        elevation = map.datum(o.position.z);
+        o.position.y += elevation;
+      });
       return o;
     }
     function flush() {
-      mesh(b.build());
+      const geometry = b.build(),
+        pos = geometry.attributes.position;
+      for (let j = 0; j < pos.count; j++) pos.setY(j, pos.getY(j) + map.datum(pos.getZ(j)));
+      mesh(geometry);
     }
     const texture = terrainTexture(m, rand);
     textures.push(texture);
@@ -239,8 +278,8 @@
     if (id !== 7) {
       const sea = mesh(new T.PlaneGeometry(840, 950), water);
       sea.rotation.x = -pi / 2;
-      sea.position.set(0, -3, -110);
-      if (id === 0 || id === 2 || id === 3 || id === 4 || id === 6) b.box(m.ground, 0, map.runways.length ? -4.3 : -2, -145, 630, 3, 720);
+      sea.position.set(0, id === 2 ? -14 : -3, -110);
+      if (!map.campaign && ![1, 5].includes(id)) b.box(m.ground, 0, -2, -145, 630, 3, 720);
       for (let j = 0; j < 113; j++) {
         const a = j * 2.39996,
           r = 144 + rand() * 167,
@@ -248,23 +287,52 @@
           w = 46 + rand() * 95;
         const x = Math.sin(a) * r,
           z = Math.cos(a) * (r + 104) - 129;
-        if ([0, 4].includes(id)) {
-          // Flanking crags break up the snow line.
-          b.rock(0x536a76, x + w * 0.22, h * 0.18, z, w * 0.68, h * 0.88, w * 0.83);
-          b.rock(0xd8eefb, x + w * 0.23, h * 0.48, z, w * 0.48, h * 0.34, w * 0.62);
+        if (map.centres.some((c) => Math.abs(c.x - x) < c.w / 2 + w * 0.69 && Math.abs(c.z - z) < c.d / 2 + w * 0.62))
+          continue;
+        if (id === 3 || id === 6) {
+          const skyline = h * (id === 3 ? 0.64 : 0.44);
+          b.box(0x424355, x, skyline * 0.43, z, w * 0.35, skyline, w * 0.39);
+          b.box(0x6d696d, x, skyline * 0.92, z, w * 0.28, skyline * 0.12, w * 0.28);
+          for (let j = 2; j < skyline * 0.89; j += 4)
+            b.box(j % 3 ? 0x273c53 : 0x9a7555, x, j, z, w * 0.36, 1.36, w * 0.4);
+          if (id === 6) b.tube(0x6f4939, x + 12, skyline * 0.6, z + 4, 7, skyline * 1.44, 7);
+        } else if (id === 1 || id === 2) {
+          // A broken line of mesas, with paler lips catching the sunlight.
+          for (let j = 0; j < 5; j++) {
+            const tint = (
+              id === 2
+                ? [0x9b6846, 0xba8351, 0xbf8851, 0xbb8251, 0xd4a875]
+                : [0x753626, 0xaf5233, 0x914027, 0xa65330, 0xd28752]
+            )[j];
+            b.crag(
+              tint,
+              x + Math.sin(j) * w * 0.04,
+              h * (j + 0.32) * 0.103 - 6,
+              z,
+              w * (1 - j * 0.075),
+              w * 0.81,
+              h * 0.19,
+              -pi / 2,
+              a * 0.09,
+            );
+          }
+        } else if (id === 5) {
+          b.rock(0x35492d, x, 1, z, w, h * 0.89, w, 0, a, 0.19);
+          for (let j = 0; j < 7; j++)
+            b.rock(
+              j % 2 ? 0x264723 : 0x395a31,
+              x + Math.sin(j) * w * 0.28,
+              h * (0.261 + 0.12 * Math.cos(j * 1.92)),
+              z + Math.cos(j) * w * 0.3,
+              w * 0.55,
+              h * 0.384,
+              w * 0.61,
+            );
+        } else {
+          b.ridge(0x54687a, x, h * 0.248, z, w, w * 0.93, h * 0.948, -pi / 2, 0, a);
+          b.ridge(0xd2e8ef, x, h * 0.547, z, w * 0.427, w * 0.405, h * 0.378, -pi / 2, 0, a);
+          b.rock(0x425965, x - w * 0.19, h * 0.112, z, w * 0.74, h * 0.79, w * 0.91, 0.14, a, -0.13);
         }
-        b.cone(
-          [0, 4].includes(id) ? 0x657b81 : id === 5 ? 0x437048 : 0xb6734e,
-          x,
-          h * 0.4 - 6,
-          z,
-          w,
-          h * 1.21,
-          w,
-          0,
-          a,
-        );
-        if ([0, 4].includes(id)) b.cone(0xf8faff, x, h * 0.84 - 6, z, w * 0.28, h * 0.34, w * 0.28, 0, a);
       }
     } else {
       b.orb(0x407dbd, -105, 55, -338, 127);
@@ -283,9 +351,9 @@
       tex.repeat.set(2, 2);
       tex.needsUpdate = true;
       textures.push(tex);
-      const ramp = mesh(geo, new T.MeshLambertMaterial({ map: tex, color: id >= 6 ? 0xd4ecff : 0xf6dfb6 }));
+      const ramp = mesh(geo, ST.weathered(id, 'ground', { map: tex, color: id >= 6 ? 0xd4ecff : 0xf6dfb6 }));
       ramp.rotation.x = -pi / 2;
-      ramp.position.set(a.x, 0, a.z);
+      ramp.position.set(a.x, map.datum(a.z), a.z);
     }
     const liftMeshes = map.platforms.map((a) => {
       const platform = ST.batch();
@@ -309,7 +377,7 @@
     }
     for (const a of [...map.floors, ...rooms]) {
       const tex = texture.clone();
-      tex.repeat.set(a.w / 16, a.d / 16);
+      tex.repeat.set(a.w / 12, a.d / 12);
       tex.needsUpdate = true;
       textures.push(tex);
       let geo;
@@ -346,10 +414,14 @@
               (end * side * pi) / 4,
             );
           }
-      } else geo = new T.PlaneGeometry(a.w, a.d);
-      const plane = mesh(geo, new T.MeshLambertMaterial({ map: tex }));
+      } else geo = new T.PlaneGeometry(a.w, a.d, 1, a.link ? Math.ceil(a.d) : 1);
+      const positions = geo.attributes.position;
+      for (let j = 0; j < positions.count; j++) positions.setZ(j, map.datum(a.z - positions.getY(j)));
+      geo.computeVertexNormals();
+      tex.offset.set((a.x - a.w * 0.5) / 12, (-a.z - a.d * 0.5) / 12);
+      const plane = mesh(geo, ST.weathered(id, 'ground', { map: tex }));
       plane.rotation.x = -pi / 2;
-      plane.position.set(a.x, a.link ? 0.035 : a.raised ? 0.018 : 0, a.z);
+      plane.position.set(a.x, a.link ? 0.035 : a.raised ? 0.011 + map.floors.indexOf(a) * 0.00062 : 0, a.z);
       if (!a.cut) b.box(id >= 6 ? metal : shade, a.x, -1.31, a.z, a.w, 2.58, a.d);
       else {
         const slab = mesh(
@@ -384,6 +456,7 @@
           new T.MeshBasicMaterial({ color: 0x54faff, transparent: true, opacity: 0.32, side: T.DoubleSide }),
         );
         gate.position.set(a.x, 2.5, a.z + a.d / 2 - 2);
+        gate.position.y += map.datum(gate.position.z);
         gates.push({ gate, link: a.link });
       }
     }
@@ -401,7 +474,7 @@
         }
         if (id === 0 || id === 4) {
           for (let j = -2; j <= 2; j++) chalet(b, bx + k * 25, z + 18 * j, 11, 8 + rand() * 7, 12, id === 4);
-          if (id === 0) {
+          if (id === 0 && !map.campaign) {
             const cx = bx + k * 10;
             b.box(0xffedcc, cx, 12, z - 22, 7, 24, 7);
             b.roof(0x55434a, cx, 30, z - 22, 8, 13, 8);
@@ -410,7 +483,7 @@
             b.box(0x382a24, cx + 0.59, 20, z - 18.22, 1.29, 0.19, 0.1);
             b.box(gold, cx, 37, z - 22, 0.33, 3, 0.35);
             b.box(gold, cx, 37.42, z - 22, 1.62, 0.33, 0.35);
-          } else {
+          } else if (id === 4) {
             b.box(0x21242b, x, 14, z - 18, 137, 0.11, 0.11);
             const cabin = ST.batch();
             cabin.box(0xb82d28, 0, 0, 0, 5, 3.5, 3);
@@ -425,6 +498,9 @@
             b.roof(stone, bx + k * 49, 27, z - 42, 95, 59, 95);
             b.roof(gold, bx + k * 49, 54, z - 42, 9, 6, 9);
           } else {
+            for (let j = 0; j < 4; j++)
+              b.rock(id === 1 ? 0x8f3f28 : 0x3d5637, bx + k * 15, 4 + j * 7.42, z + 17, 13, 15, 19.86, 0, j * 0.186);
+            b.rock(id === 1 ? 0xb45330 : 0x357143, bx + k * 14, 31, z + 17, 18, 5, 19);
             const fall = mesh(
               new T.PlaneGeometry(11, 37),
               new T.MeshBasicMaterial({ color: 0x87e4ff, side: T.DoubleSide, transparent: true, opacity: 0.78 }),
@@ -438,19 +514,29 @@
           }
         }
       }
-      if (id === 0 || id === 4) {
-        for (let j = 0; j < 530; j++) {
+      if (id === 0 || id === 5) {
+        for (let j = 0; j < 820; j++) {
           const xx = x + (rand() - 0.5) * w,
             zz = z + (rand() - 0.5) * 92;
-          if (Math.abs(xx - x) > 7 && id === 0) b.cone(j % 12 ? 0x709f25 : 0xffdf98, xx, 0.14, zz, 0.18, 0.46, 0.18);
+          if (Math.abs(xx - x) > 7 && map.legal(xx, zz, 0.21, 3)) {
+            const h = (0.24 + rand() * 0.3) * (id === 5 ? 1.8 : 1);
+            for (let q = 0; q < 3; q++)
+              b.fin(
+                id === 5 ? (q === 1 ? 0x617e35 : 0x365325) : j % 19 ? 0x708431 : 0xffdf98,
+                xx + 0.097 * q,
+                h * 0.32,
+                zz,
+                0.13,
+                0.057,
+                h,
+                -1.2 + rand() * 0.31,
+                q * 2.4,
+                0.6 - q * 0.6,
+              );
+          }
         }
       }
       if (id === 3) {
-        const sign = ST.monster(2, true)[0];
-        const burger = mesh(sign);
-        burger.position.set(x + 29, 18, z - 40);
-        burger.scale.setScalar(6);
-        animate(burger, (o, t) => (o.rotation.y = t * 0.65));
         for (let j = 0; j < 38; j++)
           b.box(
             j % 3 ? 0xa08576 : 0x535564,
@@ -471,7 +557,10 @@
           gear.box(j % 2 ? gold : light, Math.sin((j * pi) / 6) * 5, Math.cos((j * pi) / 6) * 5, 0, 1.31, 1.31, 1);
         gear.ring(id === 5 ? stone : metal, 0, 0, 0, 12, 12, 8);
         const wheel = mesh(gear.build());
-        wheel.position.set(x - 32, 10, z - 41);
+        const wheelX = x - w / 2 - 3;
+        wheel.position.set(wheelX, 10, z - 41);
+        b.box(id === 5 ? stone : metal, wheelX, 5, z - 43, 3.5, 11, 3.6);
+        b.bevel(id === 5 ? gold : light, wheelX, 10, z - 41, 2.4, 2.4, 5);
         animate(wheel, (o, t) => (o.rotation.z = t * 0.47));
       }
       if (id === 6) {
@@ -493,7 +582,7 @@
 
     for (const a of map.blocks) {
       const { x, z, w, h, d } = a;
-      if (id === 6 || id === 7 || a.diner || a.owner || a.tomb) continue;
+      if (a.site || id === 6 || id === 7 || a.diner || a.owner || a.tomb) continue;
       if (id === 0 || id === 4) chalet(b, x, z, w, h, d, id === 4);
       else if ([1, 2, 5].includes(id)) {
         if (w > 8) statue(b, x, z, w);
@@ -523,8 +612,28 @@
       panel.orb(gold, -0.52 * s, 1.57, 0, 0.14, 0.52, 0.75);
       for (let j = -1; j <= 1; j++) panel.orb(gold, -0.52 * s, 2.1 - 0.12 * Math.abs(j), j * 0.36, 0.14, 0.32, 0.24);
       const door = mesh(panel.build());
-      door.position.set(x, 0, z);
+      door.position.set(x, map.datum(z), z);
       doors.push(door);
+      if (id === 2 && r.passage) {
+        // A sun seal splits when the cache is found. E takes the already
+        // established passage to the opposite vault.
+        const u = r.x - s * 1.7;
+        b.box(0x171929, u, 0.067, z, 4.7, 0.094, 4.7);
+        for (const side of [-1, 1]) {
+          b.box(gold, u + side * 2.4, 0.115, z, 0.18, 0.118, 4.96);
+          b.box(gold, u, 0.115, z + side * 2.4, 4.96, 0.118, 0.18);
+          const panel = ST.batch();
+          panel.box(blue, 0, 0, 0, 2.36, 0.117, 4.62);
+          for (let j = -2; j <= 2; j++) panel.gem(gold, 0, 0.09, j * 0.784, 1.47, 0.09, 0.71);
+          const door = mesh(panel.build());
+          let distance = 0;
+          animate(door, (o, t) => {
+            if (r.found) r.hatchAt ??= t;
+            distance = r.found ? ST.clamp((t - r.hatchAt) * 1.56, 0, 1) * 2.13 : 0;
+            o.position.set(u + side * (1.18 + distance), 0.159, z);
+          });
+        }
+      }
       if (r.id === 0) {
         for (let j = 0; j < 5; j++)
           b.box(j === 2 ? gold : metal, r.x + s * 2, 0.34 + j * 0.22, z, 3 - j * 0.27, 0.2, 3 - j * 0.27);
@@ -548,7 +657,7 @@
             new T.PlaneGeometry({ martin: 1, lara: 1200 / 1350, diana: 475 / 711 }[r.who], 1),
             new T.MeshBasicMaterial({ map: portrait, alphaTest: 0.3, side: T.DoubleSide }),
           );
-          face.position.set(r.x - s * 0.68, 2.21, z);
+          face.position.set(r.x - s * 0.68, 2.21 + map.datum(z), z);
           face.scale.setScalar(1.52);
           face.rotation.y = (-s * pi) / 2;
         }
@@ -563,14 +672,6 @@
             else tower(b, xx, zz, 1.4, 1.9 + rand() * 1.6, 1.3, id);
           }
       }
-      if (r.id === 2)
-        for (let j = -1; j <= 1; j++) {
-          const burger = mesh(ST.monster(2, true)[0]);
-          animate(burger, (o, t) => {
-            o.position.set(r.x + s * 3, 1.4 + 0.6 * Math.sin(t * 8 + j), z + j * 3);
-            o.rotation.set(0, t * 4, 0.34 * Math.sin(t * 5));
-          });
-        }
       if (r.id === 3) {
         for (let j = 0; j < 5; j++) b.ring(j % 2 ? gold : metal, r.x, 0.19 + j * 0.16, z, 3.1, 3.1, 0.66, pi / 2);
         b.box(light, r.x, 0.91, z, 3, 0.13, 2.5);
@@ -601,10 +702,14 @@
       animate(o, (a, t) => {
         a.position.set(
           Math.sin(t * 0.15 + j * 81 + id * 0.84) * (j ? 112 : menu ? 44 : 65),
-          j ? 24 + 17 * Math.sin(j + 4) + Math.sin(t + j) * 4 : 36 + Math.sin(t * 0.33) * 6,
+          j ? 37 + 6 * Math.sin(j + 4) + Math.sin(t + j) * 3 : 48 + Math.sin(t * 0.33) * 6,
           -49 - j * 32 + Math.cos(t * 0.19 + j) * 14,
         );
-        a.rotation.set(0.14, t * 0.46, 0.093 * Math.sin(t));
+        a.rotation.set(
+          0.029,
+          Math.atan2(Math.cos(t * 0.15 + j * 81 + id * 0.84), -0.2 * Math.sin(t * 0.19 + j)),
+          0.134 * Math.sin(t * 0.53 + j),
+        );
       });
     }
     if (menu) {
@@ -612,12 +717,13 @@
       statue(b, -23, -13, 19);
       statue(b, 34, -6, 24);
     }
+    ST.district(scene, map, b, mat, animate, rand, { chalet, tower, statue, column, fires });
     ST.landmarks(scene, map, b, mat, animate, rand);
     const pickups = map.items
       .filter((a) => a.g >= 0)
       .map((a) => {
         const gun = ST.weaponModel(a.g, false);
-        gun.scale.setScalar(2.14);
+        gun.scale.setScalar(1.62);
         scene.add(gun);
         return [gun, a];
       });
@@ -639,6 +745,7 @@
     );
     scene.add(dust);
     return {
+      fires,
       tick(t, cam, cleared, game) {
         map.activeTask = game?.task;
         map.clock = game?.time;
@@ -646,7 +753,7 @@
         for (const { o, side } of pillars) {
           const a = map.blocks.find((b) => b.owner && b.side === side);
           o.visible = !!a;
-          if (a) o.position.set(a.x, 0, a.z);
+          if (a) o.position.set(a.x, map.datum(a.z), a.z);
         }
         liftMeshes.forEach((o, j) => {
           const a = map.platforms[j];
@@ -657,7 +764,7 @@
         dust.position.set(Math.sin(t * 0.3) * 16, id === 4 ? -((t * 2) % 12) : Math.sin(t) * 2, cam.position.z - 25);
         for (const f of movers) f(t);
         for (const [gun, a] of pickups) {
-          gun.visible = !a.taken && !menu;
+          gun.visible = !a.taken && !menu && Math.hypot(cam.position.x - a.x, cam.position.z - a.z) < 112;
           gun.position.set(a.x, map.height(a.x, a.z) + 1.05 + 0.14 * Math.sin(t * 3), a.z);
           gun.rotation.y = t * 1.38;
         }

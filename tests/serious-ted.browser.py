@@ -370,19 +370,24 @@ def idle_and_file(browser):
     p.close()
 
 
-def load_test(browser, count):
+def load_test(browser, count, assault=False):
     p = open_game(browser)
     click(p, "survival")
     click(p, "endless-2")
     ready(p, "play")
-    p.evaluate("""count => {
+    p.evaluate("""([count,assault]) => {
       const g=seriousTed.g;g.limit=count;
       g.p.power[3]=90;g.enemies.length=0;g.hazard=100;
-      for(let i=0;i<count;i++) ST.spawn(g,i%18,(i%25-12)*2.55,-52+Math.floor(i/25)*4.3);
-      g.enemies.forEach(e=>e.yaw=Math.PI);
-    }""",count)
+      if(assault) {
+        ST.enlist(g,count,[0,11,8,6,23,9,24,15,5,17,14,28]);
+        if(g.enemies.length!==count)throw Error('Incomplete assault');
+      } else {
+        for(let i=0;i<count;i++) ST.spawn(g,i%18,(i%25-12)*2.55,-52+Math.floor(i/25)*4.3);
+        g.enemies.forEach(e=>e.yaw=Math.PI);
+      }
+    }""",[count,assault])
     p.wait_for_timeout(1300)
-    shot(p, f"crowd-{count}")
+    shot(p, f"assault-{count}" if assault else f"crowd-{count}")
     data = p.evaluate("""async () => {
       const samples=[], start=performance.now(), draw=ST.hud;
       let last=start,min=seriousTed.g.enemies.length;
@@ -397,7 +402,7 @@ def load_test(browser, count):
         p95ms:+samples[Math.floor(.95*samples.length)].toFixed(1), resolution:[c.width,c.height],
         gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'unknown'};
     }""")
-    print("1280 × 720 / 5 s",count, data, flush=True)
+    print("1280 × 720 / 5 s", "Anmarsch" if assault else "Raster", count, data, flush=True)
     assert data["min"] >= count*.90 and data["frames"] > 0
     assert not errors, errors
     p.close()
@@ -418,8 +423,10 @@ if __name__ == "__main__":
             encounters(b)
             mobile_input(b)
             idle_and_file(b)
+            load_test(b,64)
             load_test(b,128)
             load_test(b,300)
+            load_test(b,300,assault=True)
             b.close()
     finally:
         server.shutdown()

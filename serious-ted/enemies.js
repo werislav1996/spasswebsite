@@ -31,6 +31,12 @@
       burn: 0,
       recover: 0,
       leap: 0,
+      bank: 0,
+      stomp: 0,
+      fired: 0,
+      gait: 0,
+      alarm: 0,
+      nodes: id === 20 || id === 27 ? [t.hp * 0.075, t.hp * 0.075] : null,
       z,
       hp,
       max: hp,
@@ -53,6 +59,13 @@
       dz: 0,
       stuck: 0,
       charge: 0,
+      // The pool also supplies bosses, lab targets and summoned units.
+      wing: 0,
+      pace: 1,
+      muster: 0,
+      march: 0,
+      altitude: 0,
+      standoff: 0.77,
       side: g.rand() < 0.5 ? -1 : 1,
     });
     if (t.boss && g.mode !== 'lab') {
@@ -87,7 +100,7 @@
     if (phase > e.phase) {
       e.phase = phase;
       g.emit('boom', e, 8);
-      const title = e.id === 19 ? 'Burgergottheit' : e.id === 20 ? 'Dysonator' : e.t.name;
+      const title = e.t.name;
       g.radio('lara', title + ' · Phase ' + phase + '! ' + e.t.info);
       const column = g.map.blocks.find((a) => a.owner === e.serial);
       if (column) {
@@ -143,6 +156,7 @@
       d = dist(e, p);
     e.cool = (t.boss ? 1.72 - q * 0.31 : t.range ? 1.6 + (id % 4) * 0.25 : 0.85) + g.rand() * 0.55;
     e.turn++;
+    e.fired = 0.38;
     if (protectedTarget(g.task) && dist(g.task, e) < e.r + 2.8) {
       g.task.hp -= id === 9 ? 5 : 11;
       g.emit('impact', g.task, 0xff6421);
@@ -178,6 +192,13 @@
     } else if (id === 28) {
       fan(g, e, 2, 0.27, 12, 11, 3);
     } else if (id === 18) {
+      for (let j = 1; j <= q + 1; j++)
+        g.marks.push({
+          x: e.x + Math.sin(e.yaw) * j * 5,
+          z: e.z + Math.cos(e.yaw) * j * 5,
+          t: 0.7 + j * 0.161,
+          r: 3.71,
+        });
       fan(g, e, 4 + q * 3, 0.128, 16 + q * 3, 14);
       if (q > 1 && e.turn % 2 === 0) e.dash = 0.75;
     } else if (id === 19) {
@@ -219,6 +240,56 @@
     } else if (d < e.r + 2.25 && p.y - g.map.height(p.x, p.z) < 3.3) hurt(g, id === 9 ? 7 : id === 11 ? 18 : 12, e);
   }
   const key = (x, z) => Math.floor(x / 4) * 4096 + Math.floor(z / 4);
+  // A charge ends on contact. Let attackers slide around Ted but keep their
+  // centre outside the camera, even when the ranks behind them are pushing.
+  function makeRoom(g, e) {
+    const p = g.p,
+      x = e.x - p.x,
+      z = e.z - p.z;
+    const gap = e.r + (e.id === 11 || e.id === 22 ? 1.98 : 1.61);
+    if (x * x + z * z >= gap * gap || Math.abs(p.y - e.y) > e.r + 1.33) return;
+    const d = Math.hypot(x, z);
+    const nx = d > 0.001 ? x / d : -Math.sin(e.yaw),
+      nz = d > 0.001 ? z / d : -Math.cos(e.yaw);
+    move(g, e, nx * (gap - d), nz * (gap - d), Math.min(e.r, 0.82));
+  }
+  // At the front, a stationary attacker can be pinned by several charging
+  // allies. Resolve pairs from the existing grid, including units in wind-up.
+  function openRanks(g, dt) {
+    const p = g.p;
+    for (const e of g.enemies) {
+      if (e.t.fly || e.t.boss || e.hp <= 0 || e.ice || e.dash > 0 || (e.x - p.x) ** 2 + (e.z - p.z) ** 2 > 100)
+        continue;
+      const cell = key(e.x, e.z);
+      let sx = 0,
+        sz = 0;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dz = -1; dz <= 1; dz++) {
+          const nearby = g.grid.get(cell + dx * 4096 + dz);
+          if (!nearby) continue;
+          for (const o of nearby) {
+            if (e === o || o.t.fly || o.hp <= 0 || Math.abs(e.y - o.y) > 2.3) continue;
+            const x = e.x - o.x,
+              z = e.z - o.z,
+              need = (e.r + o.r) * 1.06;
+            const d2 = x * x + z * z;
+            if (d2 >= need * need) continue;
+            if (d2 < 0.00001) {
+              sx += e.serial < o.serial ? -1 : 1;
+              continue;
+            }
+            const separation = need / Math.sqrt(d2) - 1;
+            sx += x * separation;
+            sz += z * separation;
+          }
+        }
+      const length = Math.hypot(sx, sz);
+      if (length < 0.001) continue;
+      const rate = Math.min(0.46, 26 * dt, (13 * dt) / length);
+      move(g, e, sx * rate, sz * rate, Math.min(0.82, e.r));
+      makeRoom(g, e);
+    }
+  }
   function crowd(g, dt) {
     const grid = g.grid,
       p = g.p;
@@ -251,6 +322,16 @@
       if (e.ice && !t.boss) continue;
       const step = e.ice ? dt * 0.45 : dt;
       e.clock += step;
+      e.march += step;
+      e.fired = Math.max(0, e.fired - step);
+      e.stomp = Math.max(0, e.stomp - step);
+      e.bank *= Math.exp(-step * 3.1);
+      if (!e.wind) e.gait += step * (e.dash > 0 ? 17 : t.speed * 1.58) * Math.min(1, Math.hypot(e.dx, e.dz));
+      if (id === 3 && (e.alarm -= step) <= 0) {
+        const proximity = clamp(1 - dist(p, e) / 34, 0, 1);
+        if (proximity > 0) g.emit('pulse', e, proximity);
+        e.alarm = 0.71 - 0.58 * proximity;
+      }
       e.cool -= step;
       e.think -= step;
       e.warp -= step;
@@ -259,27 +340,36 @@
         nx = (goalTarget.x - e.x) / d,
         nz = (goalTarget.z - e.z) / d;
       if (t.boss) boss(g, e, step);
-      const jump = id === 9 || id === 5 || id === 3;
+      const jump = id === 9;
       e.y =
         t.y +
+        e.altitude +
         g.map.height(e.x, e.z) +
         (e.leap > 0 ? Math.sin((Math.PI * e.leap) / 0.68) * 4.5 : 0) +
         (t.fly
-          ? Math.sin(e.clock * (1 + (id % 4))) * 0.84
+          ? Math.sin(e.clock * (1 + (id % 4))) * (id === 1 ? 0.19 : 0.69)
           : jump
             ? Math.abs(Math.sin(e.clock * (id === 9 ? 6 : 4))) * (id === 3 ? 0.35 : 1.24)
             : Math.sin(e.clock * (4 + (id % 5))) * 0.081);
       if (e.dash > 0) {
         e.dash -= step;
+        if (e.leap > 0 && e.leap <= step) e.stomp = 0.23;
         e.leap = Math.max(0, e.leap - step);
         if (id === 22)
           for (const o of grid.get(key(e.x, e.z)) || []) {
             if (o !== e && !o.t.boss && dist(e, o) < 2.3 && o.flash <= 0) ST.hit(g, o, 60);
           }
         move(g, e, Math.sin(e.yaw) * step * 26, Math.cos(e.yaw) * step * 26, 0.65);
-        if (dist(p, e) < e.r + 1.2 && Math.abs(p.y - e.y) < e.r + 1.3) hurt(g, t.boss ? 27 : 16, e);
+        if (dist(p, e) < e.r + 1.2 && Math.abs(p.y - e.y) < e.r + 1.3) {
+          hurt(g, t.boss ? 27 : 16, e);
+          e.dash = e.leap = 0;
+          e.stomp = 0.23;
+          e.think = 0;
+          makeRoom(g, e);
+        }
         continue;
       }
+      if (!t.fly) makeRoom(g, e);
       if (e.wind > 0) {
         if (id === 4) move(g, p, -nx * step * 4, -nz * step * 4);
         e.wind -= step;
@@ -288,21 +378,27 @@
       }
       if (e.think <= 0) {
         e.think = d > 32 ? 0.22 + g.rand() * 0.11 : 0.055;
-        const visible = g.map.trace(e, { x: goalTarget.x - e.x, y: goalTarget.y - e.y, z: goalTarget.z - e.z }, 1) === 1;
+        const visible =
+          g.map.trace(e, { x: goalTarget.x - e.x, y: goalTarget.y - e.y, z: goalTarget.z - e.z }, 1) === 1;
         if (id === 12 && e.warp <= 0 && d > 8) {
-          const x = p.x - Math.sin(p.yaw) * 8,
-            z = p.z + Math.cos(p.yaw) * 8;
+          const angle = p.yaw + e.wing * 1.25 + e.side * 0.27;
+          const distance = 7 + (e.serial % 7) * 0.66;
+          const x = p.x - Math.sin(angle) * distance,
+            z = p.z + Math.cos(angle) * distance;
           if (g.map.legal(x, z, 1, g.cleared)) {
             g.emit('spawn', e);
             e.x = x;
             e.z = z;
             g.emit('spawn', e);
           }
-          e.warp = 5;
+          e.warp = 4.4 + g.rand() * 1.7;
           continue;
         }
-        e.yaw = Math.atan2(nx, nz);
-        const reach = t.range || (id === 22 ? 21 : id === 23 ? 16 : id === 10 || id === 8 ? 11 : e.r + 1.55);
+        const facing = Math.atan2(nx, nz);
+        e.bank = clamp(e.bank + Math.sin(facing - e.yaw) * 0.58, -0.49, 0.49);
+        e.yaw = facing;
+        const reach =
+          t.range || (id === 22 ? 21 : id === 23 || id === 5 ? 16 : id === 10 || id === 8 ? 11 : e.r + 1.55);
         if (d < reach + 1 && e.cool <= 0 && visible && (!p.power[8] || d < 3)) {
           e.tx = goalTarget.x;
           e.tz = goalTarget.z;
@@ -313,20 +409,20 @@
         }
         // Seeing across a canal does not make it walkable. Use the crossings to approach.
         const decks = g.area === 1 && (g.map.stations.length || g.map.runways.length);
-        const path = !t.fly && (!visible || e.stuck > 0.14 || (decks && d > 5 && (!t.range || d > t.range)));
+        const path = !visible || e.stuck > 0.14 || (!t.fly && decks && d > 5 && (!t.range || d > t.range));
         const goal = path ? g.flow(e, goalTarget) : goalTarget,
           gd = dist(e, goal) || 1;
-        const avoid = t.range && visible && !path && d < t.range * 0.77;
-        const side = path
-          ? 0
-          : avoid
-            ? 0.79 * e.side
-            : [1, 6, 11, 12, 14].includes(id)
-              ? 0.43 * Math.sin(e.clock * 2)
-              : 0;
+        const avoid = t.range && visible && !path && d < t.range * e.standoff;
+        // Keep the wings moving obliquely until they reach striking distance.
+        // Drop the lateral bias in a choke and let the walkable field take over.
+        const room = clamp((d - (t.range ? t.range * 0.65 : 5)) / 23, 0, 1);
+        const sweep = e.wing * (0.47 + 0.155 * Math.sin(e.clock * 0.91 + e.serial * 1.77)) * room;
+        const sidestep = [1, 6, 11, 12, 14].includes(id) ? 0.29 * Math.sin(e.clock * 2) : 0;
+        const side = path ? 0 : avoid ? 0.73 * e.side : sweep + sidestep;
         const speed = avoid ? (d < e.r + 4 ? -0.58 : 0.06) : d < e.r + 1 ? 0 : 1;
         e.dx = ((goal.x - e.x) / gd) * speed + nz * side;
         e.dz = ((goal.z - e.z) / gd) * speed - nx * side;
+        if (d > reach + 1 && (e.dx || e.dz) && !t.boss && !t.range) e.yaw = Math.atan2(e.dx, e.dz);
         if (p.power[8] && d > 3 && !t.boss) {
           e.dx = Math.sin(e.clock);
           e.dz = Math.cos(e.clock);
@@ -334,7 +430,7 @@
       }
       let sx = 0,
         sz = 0;
-      if (!t.boss && d < 54) {
+      if (!t.boss && d < 106) {
         const k = key(e.x, e.z);
         for (let a = -1; a <= 1; a++)
           for (let b = -1; b <= 1; b++) {
@@ -345,9 +441,9 @@
               const x = e.x - o.x,
                 z = e.z - o.z,
                 l2 = x * x + z * z,
-                min = (e.r + o.r) * 0.95;
+                min = (e.r + o.r) * 0.98 + (d > 11 ? 0.86 : d > 5 ? 0.4 : 0);
               if (l2 >= min * min) continue;
-              const force = (min / Math.sqrt(l2 + 0.001) - 1) * 1.35;
+              const force = (min / Math.sqrt(l2 + 0.001) - 1) * (l2 < (e.r + o.r) ** 2 ? 1.46 : 0.62);
               sx += x * force;
               sz += z * force;
             }
@@ -355,14 +451,26 @@
       }
       const x = e.x,
         z = e.z,
-        v = t.speed * step * (e.elite ? 1.25 : 1) * (e.boost > 0 ? 1.38 : 1) * (1 + (e.phase - 1) * 0.38);
+        muster = e.muster && d > 14 ? clamp(0.28 + (0.72 * e.march) / e.muster, 0.28, 1) : 1,
+        v =
+          t.speed *
+          step *
+          e.pace *
+          muster *
+          (e.elite ? 1.25 : 1) *
+          (e.boost > 0 ? 1.38 : 1) *
+          (1 + (e.phase - 1) * 0.38);
       move(g, e, (e.dx + clamp(sx, -1.3, 1.3)) * v, (e.dz + clamp(sz, -1.3, 1.3)) * v, Math.min(e.r, 0.82), t.fly);
+      if (!t.fly) makeRoom(g, e);
       e.stuck = Math.abs(e.x - x) + Math.abs(e.z - z) < v * 0.16 ? e.stuck + step : 0;
       if (e.stuck > 0.65 && d > 5) {
         e.side *= -1;
+        e.wing *= -0.66;
+        e.stuck = 0.16;
         e.cool = 0;
       }
     }
+    if (count > 1) openRanks(g, dt);
   }
   Object.assign(ST, { spawn, crowd });
 })();

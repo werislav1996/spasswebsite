@@ -94,7 +94,8 @@
       sign(x, 6, z, name.toUpperCase(), 10, '#155552');
     }
     for (const lane of map.runways) {
-      const fast = lane === map.runways[0], color = fast ? 0xff7125 : cyan;
+      const fast = lane === map.runways[0],
+        color = fast ? 0xff7125 : cyan;
       sign(lane.x, 8, lane.z + 15, fast ? 'EXPRESS' : 'LADESTEG', 14, fast ? '#a13818' : '#146273');
       for (const side of [-1, 1]) {
         b.box(color, lane.x + side * (lane.w / 2 - 1.2), 0.063, lane.z, 0.25, 0.025, lane.d);
@@ -128,13 +129,30 @@
         pen.fillStyle = '#211934';
         pen.fill();
       }
+      for (const roof of map.canopies.filter((a) => a.i === i)) {
+        pen.fillStyle = '#14142ad8';
+        pen.fillRect(roof.x - roof.w * 0.5 + 3, roof.z - roof.d * 0.5, roof.w, roof.d);
+      }
+      // Contact darkening on both the lit side and the cast-shadow side.
+      for (const a of map.blocks.filter((a) => a.i === i && !a.owner)) {
+        const r = Math.max(a.w, a.d) * 0.75;
+        pen.save();
+        pen.translate(a.x, a.z);
+        pen.scale(a.w / r, a.d / r);
+        const ao = pen.createRadialGradient(0, 0, 0.33 * r, 0, 0, 0.91 * r);
+        ao.addColorStop(0, '#151022de');
+        ao.addColorStop(1, '#15102200');
+        pen.fillStyle = ao;
+        pen.fillRect(-r, -r, 2 * r, 2 * r);
+        pen.restore();
+      }
       const shade = new T.CanvasTexture(surface);
       add(
         new T.PlaneGeometry(w, c.d),
         x,
-        0.048,
+        0.048 + map.datum(z),
         z,
-        new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: 0.29, depthWrite: false }),
+        new T.MeshBasicMaterial({ map: shade, transparent: true, opacity: id === 2 ? 0.56 : 0.445, depthWrite: false }),
       ).rotation.x = -pi / 2;
       // Each approach has its own skyline. The main sight lines stay clear.
       if (id === 2) {
@@ -283,7 +301,7 @@
             }
         }
       }
-      if (id === 2) {
+      if (id === 2 && !map.campaign) {
         for (const s of [-1, 1]) {
           const xx = x + s * 32;
           b.box(0xb7773a, xx, 11, z - 39, 3.1, 22, 3.1);
@@ -364,19 +382,19 @@
       if (id === 7) {
         for (let j = 0; j < 4; j++) {
           const zz = z - 42 + 28 * j;
-          b.ring(j % 2 ? 0x643997 : metal, x, 1, zz, 135, 104, 24);
-          b.ring(j % 2 ? cyan : 0xec72ff, x, 1, zz, 130, 98, 5);
+          b.ring(j % 2 ? 0x643997 : metal, x, 1, zz, w * 1.39, 104, 24);
+          b.ring(j % 2 ? cyan : 0xec72ff, x, 1, zz, w * 1.365, 98, 5);
         }
         for (const s of [-1, 1]) {
           for (let j = 0; j < 4; j++) b.box(j % 2 ? 0xd64fea : cyan, x + s * (9 + j * 1.24), 0.021, z, 0.35, 0.025, 94);
-          b.box(dark, x + s * 31, 1, z - 39, 11, 2, 7);
+          b.box(dark, x + s * (w / 2 + 6), 1, z - 39, 11, 2, 7);
         }
       }
     }
     for (const a of map.blocks) {
       if (a.owner) continue;
-      if (id === 7) reactor(a.x, a.z, a.w, a.h);
-      if (id === 6) vat(a.x, a.z, a.w, a.h);
+      if (id === 7 && (!a.site || a.site === 'core')) reactor(a.x, a.z, a.w, a.h);
+      if (id === 6 && (!a.site || a.site === 'tank')) vat(a.x, a.z, a.w, a.h);
     }
   }
   ST.landmarks = landmarks;

@@ -28,12 +28,10 @@
       eye = new T.PerspectiveCamera(62, 1, 0.018, 7);
     const hand = new T.Scene(),
       guns = new Map(),
-      pivot = new T.Group(),
-      nozzle = new T.Group();
+      barrelPoint = new T.Vector3();
     lights(hand);
-    hand.add(pivot);
-    pivot.add(nozzle);
-    const plume = window.boardingPlume(T, nozzle);
+    const viewFx = ST.weaponEffects(hand);
+    let zoom = 0;
     let scene,
       land,
       fx,
@@ -42,10 +40,9 @@
       buckets = new Map(),
       ratio = 1,
       shake = 0,
-      flash = false,
       menuTime = 0,
-      lastBlast = -1;
-    const actorPaint = new T.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+      lastBlast = 0;
+    const actorPaint = ST.weathered(-1, 'actor');
     function resize() {
       r.setPixelRatio(Math.min(devicePixelRatio, settings.quality === 2 ? 1.6 : settings.quality === 1 ? 1 : ratio));
       r.setSize(innerWidth, innerHeight, false);
@@ -61,6 +58,7 @@
       game = g;
       scene = new T.Scene();
       buckets.clear();
+      for (const e of fallen) e.until = 0;
       lights(scene);
       const map = g ? g.map : ST.level(2);
       scene.fog = new T.FogExp2(
@@ -68,160 +66,240 @@
         map.m.id === 7 ? 0.0031 : 0.00445,
       );
       land = ST.scenery(scene, map, !g);
-      fx = ST.effects(scene);
+      fx = ST.effects(scene, land.fires);
       shake = 0;
-      flash = false;
-      plume.clear();
+      viewFx.clear();
+      zoom = 0;
       menuTime = 0;
-      lastBlast = -1;
+      lastBlast = 0;
       resize();
     }
-    function crowd(g) {
-      for (const list of buckets.values()) for (const m of list) m.clear();
-      for (const e of g.enemies) {
-        if (e.hp <= 0) continue;
-        const far = ST.dist(g.p, e) > (ratio < 0.95 ? 22 : 36) && !e.t.boss,
-          key = e.id + (far ? ST.types.length : 0);
-        if (!buckets.has(key))
-          buckets.set(
-            key,
-            ST.monster(e.id, far).map((geo) => ST.instances(scene, geo, actorPaint, 300)),
-          );
-        const [body, gear] = buckets.get(key),
-          c = e.ice
-            ? 0x6acaff
-            : e.flash
-              ? 0xff5144
-              : e.wind > 0
-                ? 0xffad6b
-                : e.burn > 0
-                  ? 0xff7621
-                  : e.boost > 0
-                    ? 0x5deaff
-                    : e.elite
-                      ? 0xffc85a
-                      : 0xffffff;
-        const phase = e.clock * (5 + (e.id % 7)),
-          bob = Math.sin(phase),
-          w = e.r;
-        const tilt = e.wind > 0 ? -0.23 : e.dash > 0 ? 0.42 : 0;
-        const h =
-          e.id === 0 || e.id === 18
-            ? e.t.y * 0.83
-            : e.id === 5
-              ? 1.19
-              : e.id === 20
-                ? 5
-                : e.id === 17 || e.id === 21
-                  ? e.t.y * 0.82
-                  : w;
-        const rot = [10, 14].includes(e.id) ? 0 : e.id === 12 ? Math.sin(phase * 0.38) * 0.12 : bob * 0.045;
-        body.put(e.x, e.y, e.z, w, h, w, c, tilt, e.yaw, rot);
-        const spin = [4, 6, 13, 14, 20].includes(e.id);
-        gear.put(
-          e.x,
-          e.y + Math.abs(bob) * w * 0.1,
-          e.z,
-          w,
-          h,
-          w,
-          c,
-          e.id === 10 ? phase : tilt + bob * 0.165,
-          e.yaw + (e.id === 14 ? phase : 0),
-          spin && e.id !== 14 ? phase : bob * (0.14 + (e.id % 4) * 0.054),
-        );
+    const frustum = new T.Frustum(),
+      bounds = new T.Sphere(),
+      projection = new T.Matrix4();
+    const root = new T.Object3D(),
+      local = new T.Object3D(),
+      transform = new T.Matrix4();
+    const fallen = Array.from({ length: 32 }, () => ({ until: 0 }));
+    let fallenCursor = 0;
+    function drawActor(g, e, death = 0) {
+      const w = e.r,
+        h = e.t.fly ? w : e.t.y;
+      bounds.center.set(e.x, e.y, e.z);
+      bounds.radius = Math.max(w * 2.4, h * 1.66);
+      if (!frustum.intersectsSphere(bounds)) return;
+      const d = ST.dist(g.p, e),
+        far = !e.t.boss && d > (ratio < 0.95 ? 19 : 32),
+        key = e.id + (far ? ST.types.length : 0);
+      let list = buckets.get(key);
+      if (!list) {
+        list = ST.monster(e.id, far).map((geo) => ({
+          art: geo.userData,
+          draw: ST.instances(scene, geo, actorPaint, 332),
+        }));
+        buckets.set(key, list);
       }
-      for (const list of buckets.values()) for (const m of list) m.finish();
+      const phase = e.clock + e.serial * 1.731,
+        stride = e.gait + e.serial * 2.4;
+      const moving = e.wind > 0 ? 0 : Math.min(1, Math.hypot(e.dx, e.dz));
+      const armed = ST.clamp(e.wind / e.t.wind, 0, 1),
+        wind = e.wind > 0 ? 1 - armed : 0;
+      const blast = e.fired / 0.38,
+        strike = Math.sin(blast * Math.PI),
+        recoil = e.flash * 1.73;
+      const lean = e.t.fly
+        ? e.bank + Math.sin(phase * 2) * 0.065 + (e.dx * Math.cos(e.yaw) - e.dz * Math.sin(e.yaw)) * 0.19
+        : Math.sin(stride) * moving * (e.t.boss ? 0.018 : 0.052);
+      const height = e.y + h * (0.064 * moving * Math.abs(Math.sin(stride)) - 0.13 * (e.stomp / 0.23) - death * 0.93);
+      root.position.set(e.x, height, e.z);
+      root.rotation.set(
+        (e.dash > 0 ? 0.21 : 0) - wind * 0.149 - recoil + death * 1.33,
+        e.yaw,
+        lean + death * e.side * 0.59,
+        'YXZ',
+      );
+      root.scale.set(w, h, w).multiplyScalar(1 - death ** 4 * 0.94);
+      root.updateMatrix();
+      const c = e.ice
+        ? 0x6acaff
+        : e.flash
+          ? 0xff5546
+          : e.wind > 0
+            ? 0xffb68d
+            : e.burn > 0
+              ? 0xff7621
+              : e.boost > 0
+                ? 0x72eaff
+                : e.elite
+                  ? 0xffc85a
+                  : 0xffffff;
+      for (const { art: a, draw } of list) {
+        const s = a.side;
+        let x = 0,
+          y = 0,
+          z = 0,
+          rx = 0,
+          ry = 0,
+          rz = 0,
+          scale = 1,
+          tint = c;
+        switch (a.role) {
+          case 'leg': {
+            const step = stride + Math.PI * (a.phase + (s < 0 ? 1 : 0)),
+              reach = e.dash > 0 ? 0.51 : e.id === 8 ? 0.44 : 0.29;
+            const lift = Math.max(0, Math.sin(step)) * moving;
+            z = Math.cos(step) * reach * moving;
+            y = lift * 0.169;
+            rx = -z * 0.41 + (e.leap > 0 ? s * 0.55 : 0);
+            rz = 0.08 * lift * s;
+            if (e.id === 9) rx += Math.sin(e.clock * 12) * 0.37;
+            break;
+          }
+          case 'head':
+            rx = -0.075 * Math.sin(phase * 3) + strike * 0.34 + recoil;
+            ry = 0.073 * Math.sin(phase * 1.47);
+            break;
+          case 'blade':
+            z = wind * 0.31 + strike * 0.33;
+          // fall through
+          case 'arm':
+            rx = -0.251 * moving * Math.cos(stride) * s + wind * 0.66 - strike * 1.11;
+            rz = s * (0.09 + wind * 0.227);
+            break;
+          case 'summon':
+            rx = -wind * 1.09;
+            rz = s * (0.4 + 0.14 * Math.sin(phase * 4) + wind * 0.53);
+            break;
+          case 'rotor':
+            rz = phase * (s || 1) * (e.id === 25 ? 0.58 : e.id === 16 ? 1.46 : 4.43 + wind * 6);
+            break;
+          case 'core': {
+            const freq = e.id === 3 ? 5 + 22 * ST.clamp(1 - d / 34, 0, 1) : 5;
+            scale = 1 + 0.073 * Math.sin(phase * freq) + wind * 0.226 + (e.id === 12 && e.warp < 1 ? 0.14 : 0);
+            tint = e.ice ? c : 0xffffff;
+            break;
+          }
+          case 'weak':
+            scale = 1 + 0.098 * Math.sin(phase * 7);
+            tint = 0xffffff;
+            break;
+          case 'node':
+            if (e.nodes?.[s < 0 ? 0 : 1] <= 0) continue;
+            scale = 1 + 0.16 * Math.sin(phase * 4 + s);
+            break;
+          case 'deploy': {
+            if (e.phase < 2) continue;
+            const open = e.phase === 3 ? 1 : 0.51;
+            rz = -s * (0.24 + 0.44 * open + 0.064 * Math.sin(phase * 2));
+            rx = wind * 0.29;
+            x = s * open * 0.21;
+            y = open * 0.16;
+            scale = 0.55 + 0.57 * open;
+            break;
+          }
+          case 'breakaway':
+            if (e.phase > (s < 0 ? 1 : 2)) continue;
+            rz = s * wind * 0.25;
+            break;
+          case 'turret': {
+            const dx = (e.wind ? e.tx : g.p.x) - e.x,
+              dz = (e.wind ? e.tz : g.p.z) - e.z;
+            ry =
+              Math.atan2(dx, dz) -
+              e.yaw -
+              (s * w * 0.63) / Math.max(3, d) +
+              Math.sin(phase * 1.73 + s * 4) * 0.123 * (e.wind ? 0 : 1);
+            rx = ST.clamp(Math.atan2(e.y + a.y * h - g.p.y, d), -0.43, 0.56);
+            z = -0.227 * Math.max(0, blast - (s + 1) * 0.075);
+            break;
+          }
+          case 'wing':
+            rz = s * Math.sin(phase * (e.id === 1 ? 7 : 3)) * (e.id === 1 ? 0.34 : 0.093);
+            rx = -lean * 0.86 + 0.14 * wind;
+            break;
+          case 'bay':
+            rz = s * (0.077 + wind * 1.118 + blast * 0.89);
+            break;
+          case 'wheel':
+            rx = e.gait * 1.21;
+            break;
+          case 'track':
+            y = 0.02 * Math.sin(stride * 2 + s);
+            break;
+          case 'jaw':
+            ry = s * (wind * 0.46 - strike * 0.32 + 0.114 * Math.sin(phase * 6));
+            break;
+          case 'petal': {
+            const angle = a.phase * Math.PI * 0.4,
+              v = 0.13 * Math.sin(phase * 2) + wind * 0.271;
+            x = Math.sin(angle) * v;
+            y = Math.cos(angle) * v;
+            z = -blast * 0.187;
+            break;
+          }
+          case 'shield':
+            ry = -0.32 * wind + 0.07 * Math.sin(phase);
+            z = wind * 0.19;
+            break;
+          case 'press':
+            y = wind * 0.265 - strike * 0.316;
+            rx = s * 0.11 * Math.sin(phase);
+            break;
+          case 'saw':
+            rz = phase * s * 9;
+            y = wind * 0.265 - strike * 0.316;
+            break;
+          case 'tendril':
+            rx = 0.233 * Math.sin(phase * 3 + a.phase);
+            rz = 0.211 * Math.cos(phase * 3.21 + a.phase);
+            ry = s * wind * 0.59;
+            break;
+        }
+        local.position.set(a.x + x, a.y + y, a.z + z);
+        local.rotation.set(rx, ry, rz, 'YXZ');
+        local.scale.setScalar(scale);
+        local.updateMatrix();
+        const m = local.matrix.elements;
+        m[12] -= m[0] * a.x + m[4] * a.y + m[8] * a.z;
+        m[13] -= m[1] * a.x + m[5] * a.y + m[9] * a.z;
+        m[14] -= m[2] * a.x + m[6] * a.y + m[10] * a.z;
+        draw.matrix(transform.multiplyMatrices(root.matrix, local.matrix), tint);
+      }
     }
-    function view(g, dt, t) {
-      const p = g.p,
-        id = p.weapon;
+    function crowd(g) {
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+      for (const list of buckets.values()) for (const a of list) a.draw.clear();
+      for (const e of g.enemies) if (e.hp > 0) drawActor(g, e);
+      for (const e of fallen) if (e.until > g.world) drawActor(g, e, 1 - (e.until - g.world) / e.duration);
+      for (const list of buckets.values()) for (const a of list) a.draw.finish();
+    }
+    function view(g, dt) {
+      const p = g.p;
+      const id = p.swap > 0.093 && p.previous != null ? p.previous : p.weapon;
       if (!guns.has(id)) guns.set(id, ST.weaponModel(id));
       if (gun !== guns.get(id)) {
-        if (gun) pivot.remove(gun);
+        if (gun) hand.remove(gun);
         gun = guns.get(id);
-        pivot.add(gun);
-        plume.clear();
+        hand.add(gun);
       }
-      const motion = settings.motion ? 1 : 0,
-        step = p.moving * motion,
-        sw = Math.sin(p.stride);
-      const offset = eye.aspect < 1 ? 0.67 : 1,
-        kick = p.kick;
-      const heavy = [6, 7, 8, 10, 13, 14, 16, 19, 21, 22, 23, 24].includes(id);
-      const dual = id === 1 || id === 25;
-      const reach = id === 0 ? 0.77 : dual ? 0.685 : heavy ? 0.746 : 0.633;
-      pivot.position.set(
-        (dual ? 0 : id === 0 ? 0.318 : heavy ? 0.407 : 0.351) * offset + sw * 0.012 * step,
-        (id === 0 ? -0.25 : dual ? -0.184 : heavy ? -0.294 : -0.216) +
-          Math.sin(t * 2.6) * 0.004 +
-          0.009 * Math.cos(p.stride * 2) * step -
-          (0.37 * p.swap) / 0.16,
-        -reach - 0.145 * (1 - offset) + kick * 0.062,
-      );
-      pivot.rotation.set(
-        -0.016 + kick * 0.13 + (id === 0 ? -0.73 * kick : 0),
-        dual ? 0 : id === 0 ? 0.36 + kick * 1.32 : 0.17,
-        -0.022 + 0.018 * sw * step + (id === 0 ? -0.054 : 0) - p.swap,
-      );
-      pivot.scale.x = offset;
-      const part = gun.userData.rotor;
-      const cycle = Math.sin(Math.PI * Math.min(1, p.cycleTime / (p.cycleLength || 0.1)));
-      if (id === 17) {
-        pivot.rotation.y = 0.29;
-        pivot.rotation.z -= 0.1;
-      }
-      if (id === 16) {
-        pivot.rotation.y = 0.34;
-        pivot.rotation.x = 0.118 + kick * 0.16;
-        pivot.position.x += 0.045;
-      }
-      if (dual) {
-        // Only the firing barrel rises. Keep the other hand on target.
-        pivot.rotation.x -= kick * 0.11;
-        gun.userData.primary.position.z = p.hand > 0 ? kick * 0.103 : 0;
-        gun.userData.primary.rotation.x = p.hand > 0 ? kick * 0.34 : 0;
-        part.position.z = p.hand < 0 ? kick * 0.103 : 0;
-        part.rotation.x = p.hand < 0 ? kick * 0.36 : 0;
-        pivot.rotation.z += p.hand * kick * 0.14;
-      } else if (id === 2) part.rotation.x = -cycle * 0.66;
-      else if (id === 18 || id === 4 || id === 20) part.position.z = cycle * (id === 4 ? 0.065 : 0.166);
-      else if (id === 16) {
-        part.position.z = Math.sin(t * 174) * (p.flash ? 0.028 : 0.004);
-        pivot.rotation.z += Math.sin(t * 101) * kick * 0.2;
-      } else if (id === 15) {
-        pivot.rotation.z += kick * 1.49 - 0.25;
-        pivot.rotation.x -= 0.44 + kick * 0.9;
-        pivot.position.z -= kick * 0.34;
-      } else if (id === 21) {
-        part.position.z = p.charge * 0.17 + kick * 0.052;
-        pivot.rotation.z += Math.sin(t * 66) * p.charge * 0.012;
-      } else if (id === 24) part.position.y = cycle * 0.072;
-      else if (id === 19) part.scale.y = 1 + 0.3 * Math.sin(t * 27);
-      else if (id === 6) part.rotation.z += dt * (p.spin * 37 + kick * 8);
-      else if (kick > 0.022) part.rotation.z += dt * 9;
-      nozzle.position.set(dual ? p.hand * 0.28 : 0, 0.135, 0);
-      const silent = [0, 15, 16, 19, 22].includes(id);
-      if (flash && !silent) plume.shot();
-      flash = false;
-      const kind =
-        dual || id === 17
-          ? 'pistol'
-          : id === 2 || id === 3 || id === 18
-            ? 'shotgun'
-            : id === 6
-              ? 'lmg'
-              : id >= 7
-                ? 'sniper'
-                : 'ar';
-      plume.update(dt, { kind, id, end: -gun.userData.L }, {}, 0, cam.aspect, ratio < 0.9 ? 0 : 2, silent);
-      if (p.zoom) return;
-      r.clearDepth();
-      r.render(hand, eye);
+      ST.weaponPose(gun, g, dt, eye.aspect, settings.motion);
+      viewFx.tick(gun, g, dt);
+      // Match the eye camera's projected muzzle to the world lens for tracer origins.
+      const unit = gun.userData.units.find((u) => u.side === p.hand) || gun.userData.units[0];
+      const out = unit.muzzles[g.shots % unit.muzzles.length];
+      out.getWorldPosition(barrelPoint);
+      const lens = Math.tan((cam.fov * Math.PI) / 360) / Math.tan((eye.fov * Math.PI) / 360);
+      barrelPoint.x *= lens;
+      barrelPoint.y *= lens;
+      barrelPoint.applyQuaternion(cam.quaternion).add(cam.position);
+      fx.attach(barrelPoint);
     }
     function event(k, ...args) {
       fx?.event(k, ...args);
-      if (k === 'fire') flash = true;
+      if (game && k === 'kill') {
+        const duration = args[0].t.boss ? 0.86 : 0.38;
+        Object.assign(fallen[fallenCursor++ % fallen.length], args[0], { duration, until: game.world + duration });
+      }
       if (k === 'hurt') shake = 0.69;
       if (k === 'boom' && game && ST.dist(game.p, args[0]) < 26) shake = 0.94;
     }
@@ -233,10 +311,9 @@
         const motion = settings.motion ? 1 : 0;
         cam.position.set(p.x, p.y + 0.037 * Math.sin(p.stride * 2) * p.moving * motion, p.z);
         cam.rotation.set(p.pitch + motion * (p.kick * 0.011 + shake * 0.018), -p.yaw, shake * 0.02 * motion, 'YXZ');
-        cam.fov = p.zoom
-          ? (Math.atan(Math.tan((settings.fov * Math.PI) / 360) / 4) * 360) / Math.PI
-          : settings.fov + (p.power[7] ? 6 : 0);
-        crowd(g);
+        zoom += ((p.zoom ? 1 : 0) - zoom) * (1 - Math.exp(-dt * 24));
+        const fov = settings.fov + (p.power[7] ? 6 : 0);
+        cam.fov = (Math.atan(Math.tan((fov * Math.PI) / 360) / (1 + 3 * zoom)) * 360) / Math.PI;
       } else {
         menuTime += dt;
         const a = menuTime * 0.096;
@@ -245,14 +322,14 @@
         const shot = Math.floor(menuTime / 13) % 3,
           local = menuTime % 13;
         if (shot === 0) {
-          cam.position.set(4 + Math.sin(a) * 16, 7.6 + Math.sin(a * 0.77) * 3, 31 - 9 * Math.sin(a * 0.54));
-          cam.lookAt(3 + Math.sin(a * 0.6) * 10, 13, -26);
+          cam.position.set(32 + Math.sin(a) * 12, 10.4 + Math.sin(a * 0.7) * 3, 46 - 9 * Math.sin(a));
+          cam.lookAt(-6 + Math.sin(a * 0.6) * 6, 17, -43);
         } else if (shot === 1) {
-          cam.position.set(7 + local * 1.85, 11 + local * 0.39, -117 + local * 3.1);
+          cam.position.set(-33 + local * 1.85, 31 + local * 0.39, -87 + local * 2.1);
           cam.lookAt(81, 18, -163);
         } else {
-          cam.position.set(4 - local * 1.8, 16 - local * 0.51, -180 - local * 4.3);
-          cam.lookAt(1, 23, -335);
+          cam.position.set(71 - local * 1.8, 19 - local * 0.51, -315 - local * 2.8);
+          cam.lookAt(12, 21, -423);
         }
         if (Math.floor(menuTime / 2.7) > lastBlast) {
           lastBlast++;
@@ -268,11 +345,19 @@
         }
       }
       cam.updateProjectionMatrix();
+      if (g) {
+        cam.updateMatrixWorld();
+        crowd(g);
+        view(g, dt);
+      }
       land.tick(g ? g.world : menuTime, cam, g ? g.cleared : 3, g);
       fx.tick(g, dt, t, cam);
       r.clear();
       r.render(scene, cam);
-      if (g) view(g, dt, t);
+      if (g && zoom < 0.51) {
+        r.clearDepth();
+        r.render(hand, eye);
+      }
     }
     const studio = new T.Scene(),
       inspect = new T.PerspectiveCamera(39, 1, 0.01, 120);
@@ -287,8 +372,17 @@
       studio.add(preview);
       if (kind === 'weapon') preview.add(ST.weaponModel(id, false));
       else {
-        const mat = new T.MeshPhongMaterial({ vertexColors: true, flatShading: true });
-        for (const geo of ST.monster(id)) preview.add(new T.Mesh(geo, mat));
+        const mat = ST.weathered(-1, 'actor');
+        const t = ST.types[id];
+        for (const geo of ST.monster(id)) {
+          if (geo.userData.role === 'deploy') {
+            geo.dispose();
+            continue;
+          }
+          const part = new T.Mesh(geo, mat);
+          part.scale.y = t.fly ? 1 : t.y / t.r;
+          preview.add(part);
+        }
       }
       const bounds = new T.Box3().setFromObject(preview),
         centre = bounds.getCenter(new T.Vector3()),

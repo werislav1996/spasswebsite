@@ -4,6 +4,7 @@
   function checkpoint(g) {
     const data = {
       version: 2,
+      survey: 3,
       round: g.round,
       keys: g.keys,
       gravity: g.gravity,
@@ -28,10 +29,10 @@
     g.save = JSON.parse(JSON.stringify(data));
     g.emit('save', g.save);
   }
-  function place(g, id, i, n, front = false) {
+  function place(g, id, i) {
     const c = g.map.centres[g.area];
     for (let j = 0; j < 45; j++) {
-      const a = front ? (i / n - 0.5) * 2.55 + g.rand() * 0.18 : i * 2.39996 + g.rand() * 1.4;
+      const a = i * 2.39996 + g.rand() * 1.4;
       const r = 25 + g.rand() * 19,
         x = c.x + Math.sin(a) * r,
         z = c.z - Math.cos(a) * r;
@@ -71,7 +72,15 @@
     }
     const roster = ST.types.filter((t) => !t.boss).slice(0, g.round + 5);
     const count = g.demo ? 46 : rush ? 0 : Math.min(16 + g.round * 8, g.limit - g.enemies.length);
-    for (let i = 0; i < count; i++) place(g, roster[i % roster.length].id, i, count, g.round === 1);
+    if (count) {
+      const approach = ['advance', 'sides', 'ring', 'rear'][(g.round - 1) % 4];
+      ST.enlist(
+        g,
+        count,
+        roster.map((t) => t.id),
+        approach,
+      );
+    }
     if (survive || rush) {
       g.p.hp = Math.min(200, Math.max(100, g.p.hp + 25));
       g.p.armor = Math.max(45, g.p.armor);
@@ -84,6 +93,7 @@
     g.area = i;
     if (i !== 1) g.flight = false;
     g.cleared = g.flight ? 2 : i;
+    g.map.state.cleared = g.cleared;
     g.wave = 0;
     g.flow = field(g);
     g.hazard = 8;
@@ -132,6 +142,7 @@
       best: 0,
       streak: 0,
       enemies: [],
+      reserves: [],
       bullets: [],
       marks: [],
       pool: [],
@@ -159,16 +170,23 @@
       g.protectedMartin = !!s.protectedMartin;
       if (map.stations.length && g.area > 0) {
         if (g.area === 2) g.defended = map.stations.map((a) => a.id);
-        else if (Array.isArray(s.defended)) g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
+        else if (Array.isArray(s.defended))
+          g.defended = [...new Set(s.defended.filter((i) => Number.isInteger(i) && map.stations[i]))];
       }
       g.flight = !!map.runways.length && g.area === 1 && s.flight === true;
       const legacy = s.version !== 2;
       const count = legacy ? map.legacyCount : map.items.length;
       // A v2 checkpoint can sit at the outer edge of a former arena.
+      if (s.survey !== 3 && !legacy && g.area && ![5, 6].includes(id)) {
+        const c = map.centres[g.area];
+        g.p.x = map.links[g.area - 1].x;
+        g.p.z = c.z + c.d / 2 - 5;
+        g.p.y = map.height(g.p.x, g.p.z) + 1.68;
+      }
       if (legacy || !map.legal(g.p.x, g.p.z, 0.45, g.flight ? 2 : g.area)) {
         const c = map.centres[g.area];
         if (g.area) {
-          g.p.x = c.x;
+          g.p.x = map.links[g.area - 1].x;
           g.p.z = c.z + c.d / 2 - 4;
         }
         g.p.y = map.height(g.p.x, g.p.z) + 1.68;
@@ -177,6 +195,11 @@
       for (const [i, drop] of (s.drops || []).entries()) {
         drop.taken = !!(s.items[count + i] ?? drop.taken);
         if (legacy) drop.z -= 42 * clamp(Math.round(-drop.z / 132), 0, 2);
+        if (!legacy && s.survey !== 3 && !map.legal(drop.x, drop.z, 0.3, 3)) {
+          const c = map.centres[clamp(Math.round(-drop.z / 174), 0, 2)];
+          drop.x = c.x;
+          drop.z = c.z + 8;
+        }
         map.items.push({ ...drop, key: map.items.length });
       }
       g.round =
@@ -241,12 +264,12 @@
       g.hazard -= world;
       if (g.hazard <= 0) {
         g.hazard = 11;
-        if (g.id === 0 || g.id === 3) for (let i = 0; i < 4; i++) place(g, g.id === 0 ? 3 : 9, i, 4);
+        if (g.id === 0 || g.id === 3) for (let i = 0; i < 4; i++) place(g, g.id === 0 ? 3 : 9, i);
         else if (g.id === 1 || g.id === 5) {
           g.p.power[g.id === 1 ? 7 : 6] = 4;
           g.notice = g.id === 1 ? 'Rückenwind' : 'Steinuhr aktiviert';
           g.toast = 2;
-        } else if (g.id === 6) for (let i = 0; i < 3; i++) place(g, 12, i, 3);
+        } else if (g.id === 6) for (let i = 0; i < 3; i++) place(g, 12, i);
         else for (let j = -2; j <= 2; j++) g.marks.push({ x: p.x + j * 6, z: p.z, r: 4, t: 1.4 + j * 0.12 });
         g.emit('event', g.id);
       }

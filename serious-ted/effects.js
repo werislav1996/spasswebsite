@@ -27,13 +27,24 @@
         mesh.setMatrixAt(mesh.count, temp.matrix);
         mesh.setColorAt(mesh.count++, tint.set(c));
       },
+      matrix(transform, color) {
+        if (mesh.count >= capacity) return;
+        mesh.setMatrixAt(mesh.count, transform);
+        mesh.setColorAt(mesh.count++, tint.set(color));
+      },
       finish() {
         mesh.visible = !!mesh.count;
-        if (mesh.count) mesh.instanceColor.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.count) {
+          for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+            attr.clearUpdateRanges();
+            attr.addUpdateRange(0, mesh.count * attr.itemSize);
+            attr.needsUpdate = true;
+          }
+        }
       },
     };
   }
-  function effects(scene) {
+  function effects(scene, fires = []) {
     const mat = new T.MeshBasicMaterial({ vertexColors: false }),
       lit = new T.MeshLambertMaterial({ flatShading: true });
     const orb = instances(scene, new T.IcosahedronGeometry(1, 1), mat, 640);
@@ -73,6 +84,8 @@
       }),
       170,
     );
+    const clouds = ST.plumes(scene, 260);
+    const jet = ST.flameJet(scene);
     const lamp = new T.PointLight(0xff7216, 0, 23, 1.6);
     scene.add(lamp);
     let heat = 0,
@@ -88,7 +101,7 @@
     }
     guardian.visible = false;
     scene.add(guardian);
-    const systems = [orb, bits, lines, rings, shadow, shine],
+    const systems = [orb, bits, lines, rings, shadow, shine, clouds],
       pool = Array.from({ length: 820 }, () => ({ t: 0 })),
       q = new T.Quaternion();
     let cursor = 0;
@@ -103,37 +116,94 @@
         c,
         s,
         kind,
+        seed: Math.random() * 36,
         vx: (Math.random() - 0.5) * speed,
         vy: Math.random() * speed * 0.79,
         vz: (Math.random() - 0.5) * speed,
       });
       return a;
     }
-    function event(k, a, b, c, d) {
-      if (k === 'nova') nova = { x: a.x, z: a.z, t: 0 };
-      if (k === 'flame') {
-        heat = 0.16;
-        lamp.position.set(a.x + b.x * 5, a.y + b.y * 5, a.z + b.z * 5);
-        for (let j = 0; j < 13; j++) {
-          const d = ((j + 1) * c) / 14,
-            spread = d * 0.26;
-          const pos = {
-            x: a.x + b.x * d + spread * (Math.random() - 0.5),
-            y: a.y + b.y * d + spread * (Math.random() - 0.5) - 0.24,
-            z: a.z + b.z * d + spread * (Math.random() - 0.5),
-          };
-          add(pos, 0.18, j < 5 ? 0xffee8c : j % 2 ? 0xff9433 : 0xff5020, 0.12 + d * 0.062, 3, 2);
-        }
+    const queued = [];
+    const nozzle = new T.Vector3();
+    function attach(muzzle) {
+      for (const a of queued) {
+        a.x = muzzle.x;
+        a.y = muzzle.y;
+        a.z = muzzle.z;
       }
-      if (k === 'line') Object.assign(add(a, 0.086, c, d, 1, 1), { end: { x: b.x, y: b.y, z: b.z } });
-      if (k === 'impact' || k === 'spawn') for (let j = 0; j < 5; j++) add(a, 0.26, b || 0x4fffff, 0.13, 6);
+      queued.length = 0;
+      nozzle.copy(muzzle);
+    }
+    function event(k, a, b, c, d) {
+      if (k === 'nova') nova = { x: a.x, y: a.y - 1.68, z: a.z, t: 0 };
+      if (k === 'flame') {
+        heat = 0.147;
+        lamp.color.setHex(0xff731b);
+        const lightDistance = Math.min(3.4, c * 0.6);
+        lamp.position.set(a.x + b.x * lightDistance, a.y + b.y * lightDistance, a.z + b.z * lightDistance);
+        jet.feed(a, b, c);
+        // Small, detached tongues keep travelling when the trigger is released.
+        for (let i = 0; i < 5; i++) {
+          const reach = c * (0.26 + 0.69 * Math.random());
+          const w = reach * 0.085;
+          const spark = i === 0;
+          const trail = add(
+            a,
+            spark ? 0.49 : 0.22 + Math.random() * 0.19,
+            spark ? 0xffb52b : 0xffffff,
+            spark ? 0.028 : w * (1 + Math.random()),
+            1.18,
+            spark ? 4 : 6,
+          );
+          trail.x += b.x * reach + (Math.random() - 0.5) * w;
+          trail.z += b.z * reach + (Math.random() - 0.5) * w;
+          trail.y += b.y * reach + (Math.random() - 0.48) * w;
+          const speed = Math.min((c - reach) * 3.5, 5.6);
+          trail.vx += b.x * speed;
+          trail.vy += b.y * speed + 1.12;
+          trail.vz += b.z * speed;
+        }
+        const ash = add(a, 0.83, 0x5e5043, 0.68 + c * 0.052, 1.6, 3);
+        const d = c * (0.51 + Math.random() * 0.43);
+        ash.x += b.x * d;
+        ash.z += b.z * d;
+        ash.y += b.y * d + 0.62;
+        ash.vy += 1.26;
+      }
+      if (k === 'line') {
+        const line = Object.assign(add(a, 0.086, c, d, 0, 1), { end: { x: b.x, y: b.y, z: b.z } });
+        if (!a.t) queued.push(line);
+      }
+      if (k === 'spawn') for (let j = 0; j < 5; j++) add(a, 0.24, 0x4fffff, 0.071, 6);
+      if (k === 'impact' || k === 'surface') {
+        const hide = a.t?.family === 'Bestie',
+          steel = k === 'surface' ? b === 3 || b >= 6 : a.t?.family === 'Maschine';
+        const frost = k === 'surface' ? b === 4 : b === 0x77ffff,
+          earth = b === 5 || b === 0;
+        const shade = hide ? 0xa02338 : steel ? 0xffac33 : frost ? 0xb4dbff : earth ? 0x817344 : 0xc78952;
+        for (let j = 0; j < (steel ? 9 : 5); j++) {
+          const bright = steel && j < 6;
+          add(
+            a,
+            bright ? 0.17 : 0.35,
+            bright ? (j % 2 ? 0xffb530 : 0xffef8d) : shade,
+            bright ? 0.032 : 0.086,
+            bright ? 16 : 7,
+            bright ? 4 : 0,
+          );
+        }
+        if (!steel) {
+          for (let j = 0; j < 3; j++) add(a, 0.38 + 0.083 * j, shade, 0.74 + j * 0.34, 2.39, 3);
+        }
+        if (k === 'impact') add(a, 0.112, b || 0xffaa55, 0.29, 0, 2);
+      }
       if (k === 'boom' || k === 'kill') {
         // Keep the central view clear when a superbomb detonates at the camera.
         if (k === 'boom' && a.id === 22 && b > 40) {
           for (let j = 0; j < 84; j++) {
             const radius = 8 + Math.random() * 44;
             add(
-              { x: a.x + Math.cos(j * 2.4) * radius, y: 1 + Math.random() * 4, z: a.z + Math.sin(j * 2.4) * radius },
+              { x: a.x + Math.cos(j * 2.4) * radius, y: a.y + Math.random() * 4, z: a.z + Math.sin(j * 2.4) * radius },
               0.72,
               j % 2 ? 0xff761c : 0xffed81,
               1.15,
@@ -144,10 +214,46 @@
           return;
         }
         const r = k === 'boom' ? Math.min(5, b * 0.57) : Math.min(5, a.r * 1.4);
-        for (let j = 0; j < 12; j++)
-          add(a, 0.35 + Math.random() * 0.51, [0xffc649, 0xff4a10, 0x61404a][j % 3], 0.16 * r, 9 + r * 1.2);
-        for (let j = 0; j < 7; j++)
-          add(a, 0.29 + j * 0.054, j < 2 ? 0xfff27a : j < 5 ? 0xff7a14 : 0x6a4f52, r * (j < 3 ? 1 : 0.62), r * 2, 2);
+        const ice = a.id === 12 && !a.enemy,
+          arc = [10, 14, 23].includes(a.id) && !a.enemy;
+        const hue = ice ? 0x88dbff : arc ? 0x6fffd0 : 0xff7a14;
+        if (k === 'boom') {
+          add(a, 0.355, hue, r * 2.7, 0, 5);
+          for (let j = 0; j < 7; j++) {
+            const smoke = add(
+              a,
+              1.25 + Math.random() * 0.94,
+              ice ? 0xbdebff : arc ? 0x839d97 : j % 2 ? 0x514942 : 0x877669,
+              r * (0.95 + Math.random() * 0.79),
+              r * 1.28,
+              3,
+            );
+            smoke.vy += 1.45;
+          }
+          if (!ice && !arc) {
+            // A fast pressure front with separate, slower islands of burning fuel.
+            for (let j = 0; j < 9; j++) {
+              const flame = add(a, 0.31 + Math.random() * 0.37, 0xffffff, r * (1.04 + Math.random() * 0.61), 0, 7);
+              const speed = r * (1.13 + Math.random() * 1.93);
+              flame.vx = Math.cos(2.4 * j) * speed;
+              flame.vz = Math.sin(2.4 * j) * speed;
+              flame.vy = 0.32 + Math.random() * r * 1.71;
+              flame.y += 0.07 * r;
+              flame.x += 0.11 * flame.vx;
+              flame.z += 0.11 * flame.vz;
+            }
+            for (let j = 0; j < 17; j++)
+              add(a, 0.48 + Math.random() * 0.7, j % 3 ? 0xff9a1a : 0xffe592, 0.028 + r * 0.006, 16 + r * 2.7, 4);
+          }
+          lamp.position.set(a.x, a.y + 1, a.z);
+          lamp.color.setHex(hue);
+          heat = 0.152;
+        }
+        for (let j = 0; j < 9; j++) add(a, 0.35 + Math.random() * 0.51, j % 3 ? 0x5a4542 : hue, 0.081 * r, 9 + r * 1.3);
+        const explosive = k === 'boom' && !ice && !arc;
+        if (!explosive)
+          for (let j = 0; j < 5; j++)
+            add(a, 0.18 + j * 0.046, j < 2 ? 0xfff27a : hue, r * (j < 3 ? 0.51 : 0.32), r * 2, 2);
       }
     }
     function segment(a, b, r, col) {
@@ -157,16 +263,107 @@
       q.setFromUnitVectors(up, dir.normalize());
       lines.put((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2, r, len, r, col, 0, 0, 0, q);
     }
+    // Each wisp has a complete independent life, including a gradual fade at
+    // the top. No terrain mesh moves with the wind or flashes in unison.
+    function blaze(x, y, z, size, at, seed, opacity, permanent) {
+      const clock = at + seed,
+        pulse = Math.sin(clock * 7.4) + 0.5 * Math.sin(clock * 13.1);
+      const twirl = Math.sin(clock * 2.7);
+      const count = permanent ? 15 : 3;
+      for (let j = count - 1; j >= 0; j--) {
+        const v = (clock * (permanent ? 0.214 : 0.78) + j / count) % 1;
+        const a = j * 2.4 + seed + v * 3.5;
+        const drift = permanent ? v * v * 5.1 + 0.56 * v : 0.73 * v;
+        const reach = permanent ? 0.24 + v * 1.23 : 0.19;
+        const w = size * (permanent ? 1.42 + v * 3.61 : 0.88 + v);
+        const gain = Math.min(1, v * 9) * (1 - v * v) * opacity;
+        clouds.put(
+          x + size * (drift + reach * Math.sin(a)),
+          y + size * (0.57 + v * (permanent ? 7.3 : 1.85)),
+          z + size * Math.cos(a) * reach,
+          w,
+          w * (1.12 + 0.11 * Math.sin(a)),
+          j % 2 ? 0x625d58 : 0x453f3d,
+          gain * (permanent ? 0.77 : 0.43),
+          seed + 2 * j + v * 3.6,
+          0.3 * Math.sin(a) + 0.11 * v,
+        );
+      }
+      const jets = permanent ? 7 : 3;
+      for (let j = 0; j < jets; j++) {
+        const a = j * 2.4 + seed;
+        const h = size * (1.38 + 0.96 * (0.5 + 0.5 * Math.sin(clock * (4.7 + j * 0.473) + a)) + 0.11 * pulse);
+        clouds.put(
+          x + size * (Math.sin(a) * 0.49 + 0.12 * twirl),
+          y + h * 0.32,
+          z + 0.38 * size * Math.cos(a),
+          size * (1.02 + 0.36 * Math.sin(a + clock)),
+          h,
+          0xffffff,
+          (permanent ? 0.96 : 0.83) * opacity,
+          clock + j * 2.64,
+          -0.1 + 0.15 * Math.sin(a + clock * 4.4),
+          1,
+        );
+      }
+      if (permanent)
+        for (let j = 0; j < 12; j++) {
+          const v = (clock * (0.46 + 0.013 * j) + 0.622 * j) % 1;
+          const a = j * 2.4 + v * 2;
+          clouds.put(
+            x + size * (v * 1.5 + Math.cos(a) * 0.75),
+            y + size * (0.35 + v * 3.5),
+            z + Math.sin(a) * size * 0.49,
+            size * 0.039,
+            size * 0.16,
+            0xffc564,
+            1 - v,
+            0,
+            -0.4 + 0.28 * Math.sin(a),
+            3,
+          );
+        }
+    }
     function tick(g, dt, t, cam) {
+      const time = g ? g.world : t;
+      jet.tick(g, dt, g ? g.time : t, cam, nozzle);
       for (const s of systems) s.clear();
+      for (const f of fires) {
+        const d = cam.position.distanceToSquared(f);
+        if (d > 240 * 240) continue;
+        const pulse = 1 + 0.17 * Math.sin(time * 9 + f.x) + 0.08 * Math.cos(time * 16 + f.z);
+        blaze(f.x, f.y, f.z, f.scale, time, f.phase, 1, true);
+        shine.put(
+          f.x,
+          f.y + 0.54 * f.scale,
+          f.z,
+          3.8 * f.scale * pulse,
+          3.1 * f.scale,
+          1,
+          0xef4c08,
+          0,
+          0,
+          0,
+          cam.quaternion,
+        );
+      }
       heat = Math.max(0, heat - dt);
-      lamp.intensity = heat * 1150;
+      lamp.intensity = heat * 482;
       if (nova) {
         nova.t += dt;
         for (let j = 0; j < 4; j++) {
           const radius = nova.t * 88 - j * 4;
           if (radius > 0 && radius < 76)
-            rings.put(nova.x, 0.3 + j * 0.55, nova.z, radius, radius, 1, j % 2 ? 0xff8e19 : 0xffffff, -Math.PI / 2);
+            rings.put(
+              nova.x,
+              nova.y + 0.3 + j * 0.55,
+              nova.z,
+              radius,
+              radius,
+              1,
+              j % 2 ? 0xff8e19 : 0xffffff,
+              -Math.PI / 2,
+            );
         }
         if (nova.t > 1.1) nova = null;
       }
@@ -178,7 +375,10 @@
           a.x += a.vx * dt;
           a.y += a.vy * dt;
           a.z += a.vz * dt;
-          a.vy -= dt * (a.kind ? 2 : 19);
+          if (a.kind === 3) {
+            a.x += dt * (0.69 + Math.sin(a.seed + t * 1.7) * 0.36);
+            a.vy += dt * 0.54;
+          } else a.vy -= dt * (a.kind === 4 ? 10 : a.kind ? 2 : 19);
           if (
             a.kind === 2 &&
             Math.hypot(a.x - cam.position.x, a.y - cam.position.y, a.z - cam.position.z) < scale * 1.8
@@ -186,9 +386,49 @@
             a.t -= dt;
             continue;
           }
-          if (a.kind === 2) {
+          if (a.kind === 6 || a.kind === 7) {
+            const age = 1 - a.t / a.max,
+              blast = a.kind === 7;
+            const size = a.s * (blast ? 0.38 + 1.41 * Math.sqrt(age) : 0.94 + age * 0.81);
+            const near = ST.clamp((cam.position.distanceTo(a) - size * 0.38) / Math.max(0.09, size * 0.45), 0, 1);
+            const alpha = near * (1 - age * age) * (blast ? 0.98 : 0.79);
+            clouds.put(
+              a.x,
+              a.y,
+              a.z,
+              size,
+              size * (blast ? 1.13 : 1.56),
+              a.c,
+              alpha,
+              a.seed + age,
+              0.36 * Math.sin(a.seed + age),
+              blast ? 2 : 1,
+            );
+            if (blast && age < 0.36 && near > 0.4)
+              shine.put(a.x, a.y, a.z, size * 1.41, size * 1.61, 1, 0xff7624, 0, 0, 0, cam.quaternion);
+          } else if (a.kind === 5) {
+            const size = a.s - scale;
+            rings.put(a.x, a.y + 0.16, a.z, size, size, 1, a.c, -Math.PI / 2);
+          } else if (a.kind === 4) {
+            segment(a, { x: a.x - a.vx * 0.025, y: a.y - a.vy * 0.025, z: a.z - a.vz * 0.025 }, scale, a.c);
+          } else if (a.kind === 3) {
+            const u = 1 - a.t / a.max,
+              size = 0.16 + a.s * (0.22 + Math.sqrt(u) * 1.65);
+            const near = ST.clamp(cam.position.distanceTo(a) / size - 0.21, 0, 1);
+            clouds.put(
+              a.x,
+              a.y,
+              a.z,
+              size,
+              size * 1.11,
+              a.c,
+              near * 0.68 * (1 - u) ** 1.18,
+              a.seed + u,
+              0.44 * Math.sin(a.seed + u),
+            );
+          } else if (a.kind === 2) {
             orb.put(a.x, a.y, a.z, scale, scale, scale, a.c);
-            if (a.c !== 0x6a4f52) shine.put(a.x, a.y, a.z, scale * 6, scale * 6, 1, 0xff7625, 0, 0, 0, cam.quaternion);
+            if (a.c !== 0x6a4f52) shine.put(a.x, a.y, a.z, scale * 4, scale * 4, 1, a.c, 0, 0, 0, cam.quaternion);
           } else bits.put(a.x, a.y, a.z, scale, scale * 2, scale, a.c, t * 6, a.x, t);
         }
         a.t -= dt;
@@ -234,17 +474,48 @@
           rings.put(a.x, g.map.height(a.x, a.z) + 0.12, a.z, a.r, a.r, 1, col, -Math.PI / 2);
           const size = a.r * Math.min(1, a.t);
           rings.put(a.x, g.map.height(a.x, a.z) + 0.13, a.z, size, size, 1, col, -Math.PI / 2);
-          if (a.t < 0.35) lines.put(a.x, 12, a.z, 0.22, 24, 0.22, col);
+          if (a.t < 0.35) lines.put(a.x, g.map.height(a.x, a.z) + 12, a.z, 0.22, 24, 0.22, col);
         }
         for (const e of g.enemies) {
           const y = g.map.height(e.x, e.z);
           if (e.elite) rings.put(e.x, e.y + e.r * 1.48, e.z, e.r * 0.8, e.r * 0.8, 1, 0xffcb36, -Math.PI / 2);
-          if (e.burn > 0) shine.put(e.x, e.y, e.z, 4, 4, 1, 0xff4400, 0, 0, 0, cam.quaternion);
+          if (e.burn > 0)
+            blaze(
+              e.x,
+              e.y - e.r * 0.39,
+              e.z,
+              Math.min(2.2, e.r * 0.93),
+              time,
+              e.serial * 1.384,
+              Math.min(1, e.burn * 3.6),
+              false,
+            );
           shadow.put(e.x, y + 0.079, e.z, e.r * 1.12, e.r, 1, 0x231523, -Math.PI / 2);
           if (e.wind > 0) {
             const r = e.r * (1.2 + Math.sin(t * 24) * 0.18);
             rings.put(e.x, y + 0.095, e.z, r, r, 1, 0xff371d, -Math.PI / 2);
-            orb.put(e.x, e.y + e.r * 1.34, e.z, 0.18, 0.26, 0.18, 0xff3720);
+            const fraction = 1 - ST.clamp(e.wind / e.t.wind, 0, 1),
+              height = e.y + Math.max(e.r, e.t.fly ? e.r : e.t.y) * 1.25;
+            const size = ST.clamp(e.r * 0.67, 0.43, 1.51) * (0.8 + 0.36 * fraction);
+            const col = e.id === 3 ? 0xffb638 : e.t.range ? 0xff7936 : 0xff3421;
+            shine.put(e.x, height, e.z, size * 1.61, size * 1.47, 1, col, 0, 0, 0, cam.quaternion);
+            for (const s of [-1, 1])
+              bits.put(
+                e.x + s * 0.21 * size * Math.cos(g.p.yaw),
+                height,
+                e.z + s * 0.21 * size * Math.sin(g.p.yaw),
+                0.52 * size,
+                0.1 * size,
+                0.064,
+                col,
+                0,
+                -g.p.yaw,
+                s * 0.694,
+              );
+            if (e.t.range && fraction > 0.54) {
+              const w = (fraction - 0.54) * size;
+              shine.put(e.x, e.y + e.r * 0.34, e.z, w * 3, w * 3, 1, col, 0, 0, 0, cam.quaternion);
+            }
           }
         }
         for (const i of g.map.items) {
@@ -260,7 +531,7 @@
             bits.put(i.x, h + 0.22, i.z, 1.34, 0.14, 1.01, c, 0, t);
           } else if (i.k === -1) {
             rings.put(i.x, g.map.height(i.x, i.z) + 0.11, i.z, 1.32, 1.32, 1, c, -Math.PI / 2);
-            if (ST.dist(i, g.p) > 22) lines.put(i.x, 1.8, i.z, 0.019, 3.6, 0.019, c);
+            if (ST.dist(i, g.p) > 22) lines.put(i.x, g.map.height(i.x, i.z) + 1.8, i.z, 0.019, 3.6, 0.019, c);
           } else {
             orb.put(i.x, h, i.z, 0.52, 0.64, 0.52, c);
             rings.put(i.x, h, i.z, 0.81, 0.81, 1, 0xffefab, 0.25, t);
@@ -273,7 +544,7 @@
             col = saved ? 0x49f98e : active ? 0xff7146 : 0xffcc4c;
           const turn = active ? t * 2 : 0;
           rings.put(a.x, 0.98, a.z, 1.08, 1.08, 1, col, -Math.PI / 2);
-          for (let i = 0; i < 3; i++) bits.put(a.x, 0.98, a.z, 2.14, 0.14, 0.14, col, 0, turn + i * Math.PI / 3);
+          for (let i = 0; i < 3; i++) bits.put(a.x, 0.98, a.z, 2.14, 0.14, 0.14, col, 0, turn + (i * Math.PI) / 3);
           rings.put(a.x, 0.11, a.z, 4.2, 4.2, 1, col, -Math.PI / 2);
           if (!saved && task?.kind === 'defend' && ST.dist(a, g.p) > 5)
             lines.put(a.x, 9, a.z, active ? 0.19 : 0.09, 18, 0.09, col);
@@ -320,13 +591,59 @@
             bits.put(x, y, z, 1.44, 0.26, 1.36, 0x43ffe2);
           }
         }
+        if (g.formation === 'dropship' || g.formation === 'pods') {
+          const age = g.world - g.entryTime,
+            c = g.map.centres[g.area];
+          for (const side of [-1, 1]) {
+            const x = c.x + side * c.w * 0.31,
+              z = c.z - c.d * 0.31,
+              y = g.map.height(x, z);
+            if (g.formation === 'pods') {
+              for (let j = -1; j <= 1; j++) {
+                const a = Math.max(0, age - 0.17 * (j + 1)),
+                  lift = Math.max(0, 1 - a * 1.83) ** 2 * 24;
+                if (a > 2.6) continue;
+                const u = x + j * 4.5,
+                  v = z + Math.sin(j * 2) * 3,
+                  h = y + lift + 2.5 - Math.max(0, a - 1.45) * 5;
+                orb.put(u, h, v, 1.72, 2.9, 1.72, 0x263345);
+                for (let k = 0; k < 5; k++) {
+                  const f = k * 1.257,
+                    r = 1.41 + Math.min(1, Math.max(0, a - 0.57) * 4);
+                  bits.put(
+                    u + Math.sin(f) * r,
+                    h,
+                    v + Math.cos(f) * r,
+                    1.36,
+                    4.62,
+                    0.46,
+                    0x7b4734,
+                    a > 0.57 ? -0.38 : 0,
+                    f,
+                  );
+                }
+                rings.put(u, y + 0.21, v, 3.13, 3.13, 1, 0xff8949, -Math.PI / 2);
+              }
+            } else if (age < 6.8) {
+              const h = y + 13 + Math.max(0, age - 2.8) ** 2 * 5 + Math.max(0, 0.62 - age) * 18;
+              orb.put(x, h, z, 8.5, 3.22, 6.72, 0x30364c);
+              for (const s of [-1, 1]) {
+                bits.put(x + s * 7, h, z, 3.62, 4.47, 11.68, 0x414457, 0, 0, s * 0.26);
+                for (const k of [-1, 1]) {
+                  orb.put(x + s * 7, h - 2.41, z + k * 3, 1.64, 1.376, 1.761, 0x69f4ff);
+                  shine.put(x + s * 7, h - 2.57, z + k * 3, 7, 9, 1, 0x46cfff, 0, 0, 0, cam.quaternion);
+                }
+              }
+            }
+          }
+        }
         if (g.formation === 'portals') {
           const c = g.map.centres[g.area];
           for (const s of [-1, 1])
             for (let j = 0; j < 3; j++)
               rings.put(
                 c.x + s * c.w * 0.31,
-                4,
+                4 + g.map.height(c.x, c.z),
                 c.z - c.d * 0.31,
                 6 + j,
                 6 + j,
@@ -340,12 +657,12 @@
         const goal = ST.waypoint(g);
         if (goal && !goal.t && goal.kind !== 'defend') {
           rings.put(goal.x, g.map.height(goal.x, goal.z) + 2.6, goal.z, 2.62, 2.62, 1, 0xffb124, 0, t * 0.4);
-          lines.put(goal.x, 9, goal.z, 0.111, 18, 0.111, 0xffdc4a);
+          lines.put(goal.x, g.map.height(goal.x, goal.z) + 9, goal.z, 0.111, 18, 0.111, 0xffdc4a);
         }
       }
       for (const s of systems) s.finish();
     }
-    return { tick, event };
+    return { tick, event, attach };
   }
   Object.assign(ST, { effects, instances });
 })();
