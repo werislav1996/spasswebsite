@@ -1,6 +1,6 @@
 'use strict';
 // Original, sample-free effects. One cached mono take per variation, one stereo return per space.
-window.boardingFoley=function(ctx,output){
+window.boardingFoley=function(ctx,output,arsenal=false){
   const rate=32000,tau=2*Math.PI;
   // Tone, decay, sharpness, secondary impact, weight, colour of the closing click.
   const timbres=[
@@ -13,6 +13,15 @@ window.boardingFoley=function(ctx,output){
     [82,.222,.7,.058,1.08,1190],[149,.117,.82,.023,.74,1810],
     [77,.36,1.08,.079,1.36,1570]
   ];
+  // Extended voices and transients are opt-in. Other games share the original bank.
+  if(arsenal)timbres.push(
+    [118,.172,.84,.027,.91,1620],[136,.132,.91,.023,.82,1840],
+    [112,.192,.86,.041,.97,1370],[83,.254,.77,.071,1.14,1065],
+    [125,.159,.79,.033,.95,1720],[139,.146,.73,.034,.79,1610],
+    [193,.086,.96,.014,.58,2250],[92,.257,.79,.078,1.09,1295],
+    [97,.235,.94,.063,1.02,1230],[106,.181,.81,.038,1.01,1540],
+    [89,.195,.7,.048,1.05,1050],[79,.286,.98,.087,1.19,1070],
+    [69,.312,.87,.117,1.23,870],[181,.097,1.04,.015,.65,2130]);
   const spaces={
     cabin:[.009,.018,.031,.134,.15],bridge:[.015,.028,.041,.225,.21],
     hall:[.031,.062,.094,.44,.25],tower:[.013,.021,.033,.203,.16],
@@ -28,6 +37,8 @@ window.boardingFoley=function(ctx,output){
     const key=id*6+variant+(quiet?3:0);
     if(cache.has(key))return cache.get(key);
     const [base,length,edge,click,weight,ring]=timbres[id],random=rand(45901+key*6971);
+    const kind=arsenal&&window.boardingGear[id].kind;
+    const bite=kind==='lmg'?.33:kind==='pistol'?.21:kind==='smg'?.13:kind==='shotgun'?.44:kind==='sniper'?.26:.19;
     const decay=quiet?length*.59:length;
     const buffer=ctx.createBuffer(1,Math.ceil(rate*(decay*1.55+.053)),rate);
     const data=buffer.getChannelData(0);
@@ -48,7 +59,13 @@ window.boardingFoley=function(ctx,output){
       const gold=id===14?.56*Math.sin(phase*4.08)*Math.exp(-t*22)+.54*(mid-low)*Math.exp(-t*8):0;
       const voice=quiet?.07*snap+.73*thud+.18*air+.69*tick+.21*double:
         snap+thud+air+tick+double+gold;
-      data[i]=Math.tanh(voice*1.28)*attack*fade;
+      // Diffuse roar, short receiver chatter or a pitched echo after the crack.
+      const body=kind==='shotgun'?(low-slow)*6+mid:
+        kind==='sniper'?Math.sin(phase*2.43)*.64+mid:
+        kind==='lmg'?Math.sin(phase*.73)*.7+pink-low:
+        kind==='smg'?w-mid:kind==='pistol'?Math.sin(phase*3.14):pink-slow;
+      const resonance=arsenal?bite*body*Math.exp(-t*4/decay)*(quiet?.28:1):0;
+      data[i]=Math.tanh((voice+resonance)*1.28)*attack*fade;
       peak=Math.max(peak,Math.abs(data[i]));previous=w;
     }
     const scale=(quiet?.29:.61)*weight/peak;
@@ -98,23 +115,27 @@ window.boardingFoley=function(ctx,output){
     cloth:[.16,380,.14,.82],out:[.094,940,.22,.42],in:[.107,660,.31,.47],
     snap:[.136,1570,.32,.33],pop:[.39,163,.59,.16],star:[.45,905,.3,.015]
   };
+  if(arsenal)Object.assign(accents,{dry:[.074,1860,.24,.31],draw:[.21,525,.25,.69],cycle:[.142,1140,.31,.52]});
   function cue(id,action){
     if(ctx.state!=='running'||alive.size>=24||!accents[action])return;
     const [len,hz,volume,hiss]=accents[action];
-    if(!cache.has(action)){
+    const key=arsenal?action+':'+id:action;
+    const pitch=arsenal?.64+timbres[id][5]/4000:1;
+    if(!cache.has(key)){
       const b=ctx.createBuffer(1,Math.ceil(rate*len),rate),data=b.getChannelData(0),random=rand(hz);
       let low=0;
       for(let i=0;i<data.length;i++){
         const t=i/rate,q=t/len,n=random();low+=.22*(n-low);
-        const wave=tau*hz*t*(action==='pop'?1-.42*q:1);
+        const wave=tau*hz*pitch*t*(action==='pop'?1-.42*q:1);
         const ring=Math.sin(wave)+.42*Math.sin(wave*1.502);
-        const tap=Math.exp(-q*9)+.53*Math.exp(-Math.abs(q-.28)*38);
+        const lag=arsenal?.14+2*timbres[id][3]:.28;
+        const tap=Math.exp(-q*9)+.53*Math.exp(-Math.abs(q-lag)*38);
         const envelope=action==='cloth'?Math.sin(q*Math.PI):action==='star'?Math.exp(-q*3):tap;
         data[i]=Math.tanh((ring*(1-hiss)+hiss*(n+low*3))*envelope)*Math.min(1,i/32,(1-q)*48);
       }
-      cache.set(action,b);
+      cache.set(key,b);
     }
-    source(cache.get(action),volume,1.16-timbres[id][4]*.19,0,0);
+    source(cache.get(key),volume,1.16-timbres[id][4]*.19,0,0);
   }
   function stop(){
     for(const node of alive)node.stop();

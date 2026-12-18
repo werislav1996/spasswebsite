@@ -28,7 +28,7 @@ window.createFlightBook=function({$,chapters,chapterFor,foes,onStart,onChange}){
     if(isPair(c.gear))return true;
     const ids=c.gear,mods=c.fieldMods,kit=window.boardingKit;
     return Array.isArray(ids)&&ids.length===2&&ids.every(gearId)&&Array.isArray(mods)&&mods.length===2&&
-      mods.every(m=>m&&['iron','dot','acog'].includes(m.optic))&&
+      mods.every(m=>m&&['iron','dot','holo','acog'].includes(m.optic))&&
       !kit.same(kit.normalize(ids[0],mods[0]),kit.normalize(ids[1],mods[1]));
   }
   function skins(){

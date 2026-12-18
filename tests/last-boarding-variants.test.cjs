@@ -6,7 +6,7 @@ const document={getElementById:()=>({
   querySelector(key){return elements[key]??={setAttribute(){}};},setAttribute(){}
 })};
 const ctx=vm.createContext({window,document,console,AbortController,URL,TextDecoder,TextEncoder});
-for(const file of ['../assets/cast/three.min.js','gear.js','view.js','effects96.js','pickups.js']){
+for(const file of ['../assets/cast/three.min.js','outlines.js','gear.js','foundry.js','view.js','effects96.js','pickups.js']){
   vm.runInContext(fs.readFileSync(path.join(__dirname,'../last-boarding',file),'utf8'),ctx,{filename:file});
 }
 const T=window.THREE,kit=window.boardingKit;
@@ -41,12 +41,12 @@ test('swaps preserve variants and partial counts, ignoring only exact duplicates
   drops.take();assert.ok(kit.same(selected[0][1],mods));
   clock+=1;update();drops.take();
   assert.equal(selected[1][2],9);
-  for(let i=0;i<42;i++)drops.put(i%15,0,0,clock,kit.find(3,i,'crew'));
+  for(let i=0;i<42;i++)drops.put(i%window.boardingGear.length,0,0,clock,kit.find(3,i,'crew'));
   assert.equal(scene.children.length,10);
   drops.reset();assert.ok(!scene.children.some(c=>c.visible));
 });
-test('all 15 animated props present one distinct pack at a time and return to rest',()=>{
-  for(let id=0;id<15;id++){
+test('all 29 animated props present one distinct pack at a time and return to rest',()=>{
+  for(let id=0;id<window.boardingGear.length;id++){
     const obj=window.createGearProp(T,id,kit.defaults(id));
     const a=obj.getObjectByName('Magazin A'),b=obj.getObjectByName('Magazin B');
     const rest=a.position.clone();

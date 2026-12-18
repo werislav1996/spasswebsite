@@ -1200,9 +1200,10 @@ let displayedItem;
 function slotName(i){
   const current=loadout[i],m=current.mods,other=loadout[1-i].mods;
   if(equipped[0]!==equipped[1])return current.name;
-  if(m.optic!==other.optic)return current.name+' · '+({iron:'OFFEN',dot:'DOT',acog:'ACOG'})[m.optic];
+  if(m.optic!==other.optic)return current.name+' · '+({iron:'OFFEN',dot:'DOT',holo:'HOLO',acog:'ACOG'})[m.optic];
   if(m.silenced!==other.silenced)return current.name+(m.silenced?' · LEISE':' · LAUT');
   if(m.extended!==other.extended)return current.name+(m.extended?' · XL':' · STD');
+  if(!!m.grip!==!!other.grip)return current.name+(m.grip?' · GRIFF':' · BASIS');
   if(m.laser!==other.laser)return current.name+(m.laser?' · LASER':' · BASIS');
   return current.name+' · '+({night:'NACHT',sand:'SAND',aurora:'AURORA',stock:'BASIS'})[m.skin||'stock'];
 }
@@ -1260,7 +1261,7 @@ function audioStart(){
   try{
     if(!context&&window.AudioContext){
       context=new AudioContext();mix=createBoardingSound(context);
-      foley=boardingFoley(context,mix.fx);foley.warm(equipped,acousticSpace());
+      foley=boardingFoley(context,mix.fx,true);foley.warm(equipped,acousticSpace());
     }
     context?.resume().catch(()=>{});remix();
   }catch{}
@@ -1286,7 +1287,11 @@ const radar=createTerminalRadar($('map'),blocks);
 const headings=['N','NO','O','SO','S','SW','W','NW'];
 const starting=book.kit;
 let preferred=book.preferred;
-const reloadSounds=[[.24,'out'],[.65,'in'],[.83,'snap']];
+// Shared animation marks for the turntable and the simulation.
+const exchange=[[.24,'out'],[.65,'in'],[.83,'snap']];
+const beltExchange=[[.16,'cycle'],[.24,'out'],[.65,'in'],[.73,'draw'],[.83,'snap']];
+const tubeExchange=[[.24,'out'],[.54,'cycle'],[.65,'in'],[.83,'snap']];
+const reloadSounds=gear.map(g=>g.id===11||g.id===25?beltExchange:g.kind==='shotgun'&&g.id!==10?tubeExchange:exchange);
 let previews=[],previewFx,previewBus;
 function stopDemo(){
   for(const id of previews)clearTimeout(id);
@@ -1299,17 +1304,21 @@ function previewSound(id,mods,action){
   if(!context)return;
   if(!previewFx){
     previewBus=context.createGain();previewBus.connect(context.destination);
-    previewFx=boardingFoley(context,previewBus);
+    previewFx=boardingFoley(context,previewBus,true);
   }
   previewBus.gain.value=settings.fxLevel/100;
   const demo=previews;
   context.resume().then(()=>{
     if(demo!==previews||!$('gearDialog').open||document.hidden||muted)return;
-    if(action==='shot'){previewFx.play(id,'terminal',0,0,mods.silenced);return;}
+    if(action==='shot'){
+      previewFx.play(id,'terminal',0,0,mods.silenced);
+      if(gear[id].manual)demo.push(setTimeout(()=>previewFx.cue(id,'cycle'),gear[id].delay*480));
+      return;
+    }
     previewFx.cue(id,'cloth');
     if(action==='inspect')return;
     const ms=gear[id].duration*(action==='empty'?1220:1000);
-    for(const [at,key] of reloadSounds){
+    for(const [at,key] of reloadSounds[id]){
       if(key!=='snap'||action==='empty')demo.push(setTimeout(()=>previewFx.cue(id,key),ms*at));
     }
   }).catch(()=>{});
@@ -1326,8 +1335,8 @@ const drops=makeBoardingDrops({T,scene,calm,gear,floorAt,canReach:sight,choose:(
   stride.grab();
   const slot=player.weapon,old=equipped[slot],previous=loadout[slot].mods,left=player.ammo;
   equipped[slot]=id;loadout[slot]=window.boardingKit.spec(id,mods);
-  player.ammo=player.clips[slot]=ammo??loadout[slot].capacity;
-  player.next=slot;player.swap=.23;player.inspect=player.reload=player.cooldown=0;player.emptyReload=false;
+  player.ammo=player.clips[slot]=Number.isInteger(ammo)?clamp(ammo,0,loadout[slot].capacity):loadout[slot].capacity;
+  player.next=slot;player.swap=player.drawTime=loadout[slot].draw;player.series=player.recover=player.recoil=0;player.inspect=player.reload=player.cooldown=0;player.emptyReload=false;
   focus(false);queued=firing=false;
   const fresh=book.unlock(id);
   if(fresh)selector.refresh();
@@ -1340,16 +1349,18 @@ function label(id,value){
 // A retriggerable, centre-open X stays legible over both scopes.
 const feedback=boardingFeedback(T),spread=boardingSpread(),reticle=$('reticle');
 const hitX=$('hitX'),hitClips=[];
+const scopeGlass=$('scopeGlass'),glassMarks=scopeGlass.querySelectorAll('[data-glass]');
 let hitLength=0;
 function confirmHit(final,head=false){
   hitX.classList.toggle('head',head);
   hit=hitLength=head?.31:final?.27:.21;
   hitX.classList.toggle('final',final);
   if(mobile&&settings.vibrate)navigator.vibrate?.(final?32:12);
-  if(muted||context?.state!=='running')return;
+  if(muted||!settings.fxLevel||context?.state!=='running')return;
   const index=head?2:Number(final);
   if(!hitClips[index])hitClips[index]=feedback.clip(context,head,final);
   const src=context.createBufferSource();src.buffer=hitClips[index];
+  src.playbackRate.value=1.12-.115*loadout[player.weapon].weight;
   src.connect(mix?.pulse||context.destination);src.start();
 }
 function acousticSpace(){
@@ -1424,7 +1435,7 @@ function restoreProgress(resume=false){
   search=false;action=0;caseMesh.visible=true;
   clearEffects();clear();aimMix=0;hurt=hit=regenDelay=0;secondAct=!!story.turbulence;bonus=c.bonus;stage=c.stage;
   Object.assign(player,{x:c.x,z:c.z,yaw:c.yaw,pitch:Number.isFinite(c.pitch)?c.pitch:0,hp:100,ammo:loadout[c.weapon].capacity,weapon:c.weapon,next:c.weapon,
-    clips:loadout.map(s=>s.capacity),cooldown:0,swap:0,reload:0,inspect:0,loadSpan:0,emptyReload:false,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0});
+    clips:loadout.map(s=>s.capacity),series:0,recover:0,recoil:0,cooldown:0,swap:0,reload:0,inspect:0,loadSpan:0,emptyReload:false,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0});
   foes.forEach((f,i)=>{
     f.arrived=0;f.reaction=-1;f.x=f.start;f.z=f.originZ;f.hp=c.health[i];f.wait=2;f.fall=f.hp?0:1;f.burst=f.shot=f.flash=0;f.alert=f.locked=false;
     f.mesh.visible=f.shade.visible=false;
@@ -1442,7 +1453,7 @@ function reset(){
   tubePower(0);moveBridge(0);stride.reset();gait.reset();presence.reset();airportAI.reset();production.finale(-1);general.hide();
   drops.reset();setLoadout(starting);
   canvas.style.opacity='1';saveUntil=0;$('saved').hidden=true;$('timer').hidden=$('stamp').hidden=true;
-  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
+  player={x:0,z:17,yaw:-.11,pitch:.04,hp:100,ammo:loadout[preferred].capacity,clips:loadout.map(item=>item.capacity),weapon:preferred,series:0,recover:0,recoil:0,swap:0,next:preferred,reload:0,inspect:0,loadSpan:0,emptyReload:false,cooldown:0,moving:0,sprint:0,stride:0,stepDistance:0,lean:0,vx:0,vz:0};
   search=false;action=tedTalking=dianaTalk=returnStart=0;
   film.reset();story=newStory();assignFinds();beat=-1;beatTime=stampEnd=0;checkpoint=null;bonus=secondAct=false;regenDelay=chapterTime=0;
   stats={shots:0,hits:0,retries:0};caseMesh.position.set(11.51,rise,jetZ);caseMesh.rotation.y=-1.38;caseMesh.visible=true;cabinDoor.visible=false;
@@ -1480,7 +1491,7 @@ function advance(){
   }
   if(stage===7){
     stride.grab('lift');drops.reset();sound(315,132,.18,.07);returnStart=clock;caseMesh.visible=false;clearEffects();focus(false);
-    player.inspect=player.reload=player.swap=player.cooldown=0;firing=queued=false;
+    player.series=player.inspect=player.reload=player.swap=player.cooldown=0;firing=queued=false;
   }
   if(stage===tasks.length-1){
     if(Math.hypot(ted.a.x+4.85,ted.a.z+30.1)>.98)return;
@@ -1500,7 +1511,7 @@ function advance(){
     sound(76,32,1.54,.083);
   }else if(stage===7){
     story.remaining=Math.max(0,Math.ceil([90,65,48][story.level]+assisted()*5-(clock-story.lastCall)));story.concession=clock;startFilm('surrender');captain.mesh.visible=captain.shade.visible=false;
-    focus(false);clearEffects();firing=queued=false;
+    focus(false);clearEffects();player.series=0;firing=queued=false;
     stamp('COCKPIT   /   KOFFER FREIGEGEBEN',1.65);sound(490,205,.28,.07);
   }else if(stage===8){
     player.yaw=-pi/2;player.pitch=0;
@@ -1563,7 +1574,7 @@ function pointCamera(){
   const bob=(Math.sin(p.stride*2)-.21*Math.sin(p.stride*4))*weight*(.016+.014*p.sprint);
   const sway=Math.sin(p.stride)*weight*(.013+.016*p.sprint);
   camera.position.set(p.x+sway*Math.cos(p.yaw),1.57+floorAt(p.z,p.x)+(story.ride?.active?.27*(1-(story.ride.exit||0)):0)+bob+stride.y-.127*stride.impact*motion+.025*feel.shock,p.z+sway*Math.sin(p.yaw));
-  camera.rotation.set(p.pitch+motion*(gait.pitch-.031*stride.impact)+.019*feel.shock,-p.yaw,feel.roll+.026*feel.shock+motion*gait.roll+weight*(p.lean*.012+Math.sin(p.stride)*.003),'YXZ');camera.updateMatrixWorld();
+  camera.rotation.set(p.pitch+(calm?0:p.recoil*(1-.73*aimMix)*settings.cameraMotion/100)+motion*(gait.pitch-.031*stride.impact)+.019*feel.shock,-p.yaw,feel.roll+.026*feel.shock+motion*gait.roll+weight*(p.lean*.012+Math.sin(p.stride)*.003),'YXZ');camera.updateMatrixWorld();
 }
 function look(dx,dy){
   if(film.name)return;
@@ -1578,9 +1589,11 @@ function move(dt){
   const side=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+stick.x+axes.x;
   const amount=Math.hypot(forward,side);
   const pace=stride.tick(dt,p);
-  const sprint=!stride.low&&!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94||axes.y<-.94)&&!firing&&!p.reload;
+  const sprint=!stride.low&&!aim&&forward>.6&&(keys.has('ShiftLeft')||stick.y<-.94||axes.y<-.94)&&!firing&&!queued&&!p.series&&!p.reload&&!p.swap&&!p.inspect;
   const startX=p.x,startZ=p.z;
-  const speed=4.65-1.75*aimMix+2.25*p.sprint;
+  const mass=loadout[p.weapon].mass;
+  const speed=4.65-(1.02+.73*mass)*aimMix+2.25*p.sprint;
+  if(sprint&&p.sprint>.48)p.recover=.045+.067*mass;
   const speedScale=pace*speed/Math.max(1,amount);
   p.lean+=(clamp(-side,-1,1)-p.lean)*Math.min(1,dt*10);
   const c=Math.cos(p.yaw),s=Math.sin(p.yaw);
@@ -1615,7 +1628,8 @@ function move(dt){
 function switchWeapon(index=1-player.weapon){
   const p=player;
   if(stage<2||stage===8||p.swap||p.weapon===index||arcade.pose(clock)>0)return;
-  p.inspect=p.reload=0;p.emptyReload=false;p.next=index;p.swap=.46;p.clips[p.weapon]=p.ammo;
+  p.inspect=p.reload=0;p.emptyReload=false;p.next=index;p.series=0;queued=false;
+  p.drawTime=loadout[index].draw;p.swap=p.drawTime+loadout[p.weapon].draw;p.clips[p.weapon]=p.ammo;
   p.cooldown=0;accent('cloth');
 }
 function accent(kind){
@@ -1628,7 +1642,7 @@ function inspectGear(){
 function reload(){
   const p=player,spec=loadout[p.weapon];
   if(stage<2||stage>=8||p.reload||p.swap||p.ammo>=spec.capacity||arcade.pose(clock)>0)return;
-  p.inspect=0;p.emptyReload=!p.ammo;
+  p.inspect=p.series=0;p.emptyReload=!p.ammo;queued=false;
   p.reload=p.loadSpan=spec.duration*(p.emptyReload?1.22:1);accent('cloth');
 }
 const details94=boardingScenery({T,scene,camera,calm,floorAt});
@@ -1668,16 +1682,37 @@ function countHit(head){
   stats.longest=Math.max(stats.longest||0,stats.chain);
   if(head)stats.heads=(stats.heads||0)+1;
 }
+// A tap survives sprint recovery. A burst commits up to three rounds, even on release.
+function triggerStep(){
+  const p=player,spec=loadout[p.weapon];
+  if(!queued&&!p.series&&!(firing&&spec.mode==='auto'))return;
+  const buffered=queued&&(p.recover>0||p.cooldown>0&&p.cooldown<.095)&&!p.reload&&!p.swap;
+  if(!p.recover)fire();
+  queued=buffered;
+}
+const sightOffset=new T.Vector2();
 function fire(){
   const p=player;
   if(film.name||stage<2||stage===8||p.cooldown>0||p.reload||p.swap||arcade.pose(clock)>0)return;
-  if(!p.ammo){reload();return;}
+  if(!p.ammo){accent('dry');reload();return;}
+  const spec=loadout[p.weapon];
+  if(spec.mode==='burst'&&!p.series)p.series=Math.min(3,p.ammo);
+  const bloom=spread.gap(spec,0,false)/10;
+  const radius=spec.spread*(.48+bloom)*Math.sqrt(Math.random())*(1-aimMix)**2;
+  const angle=Math.random()*pi*2;
+  sightOffset.set(radius*Math.cos(angle)/camera.aspect,radius*Math.sin(angle));
   spread.shot(loadout[p.weapon]);view.shot();
   if(!training){
     if(!loadout[p.weapon].mods.silenced){story.noiseUntil=clock+1.38;story.noiseX=p.x;story.noiseZ=p.z;}
-    airportAI.noise(p,clock,loadout[p.weapon].mods.silenced?3.6:12);presence.impact(.17*loadout[p.weapon].weight);}
-  p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=loadout[p.weapon].delay;burst(equipped[p.weapon]);
-  ray.setFromCamera({x:0,y:0},camera);
+    airportAI.noise(p,clock,spec.mods.silenced?3.6:12);}
+  presence.impact(.16*spec.kick);p.recoil=Math.min(.022,p.recoil+.008*spec.kick);
+  p.inspect=0;stats.shots++;p.ammo--;p.clips[p.weapon]=p.ammo;p.cooldown=spec.delay;
+  if(p.series){
+    p.series--;
+    if(!p.series)p.cooldown+=spec.pause;
+  }
+  burst(equipped[p.weapon]);
+  ray.setFromCamera(sightOffset,camera);
   if(training){
     const result=trainingRoom.score(ray.ray,clock);
     if(result){countHit(result==='star');confirmHit(false,result==='star');}else stats.chain=0;
@@ -1875,6 +1910,7 @@ function hud(){
   $('status').classList.toggle('low',p.hp<35);$('status').classList.toggle('bonus',p.hp>100);
   if(displayedItem!==loadout[p.weapon]){
     displayedItem=loadout[p.weapon];
+    for(const mark of glassMarks)mark.style.display=+mark.dataset.glass===displayedItem.id?'':'none';
     $('weapon').title=window.boardingKit.describe(equipped[p.weapon],displayedItem.mods);
     label('weapon',slotName(p.weapon));$('silhouette').setAttribute('d',loadout[p.weapon].shape);
     const other=loadout[1-p.weapon].name;
@@ -1908,9 +1944,13 @@ function hud(){
   const mods=loadout[p.weapon].mods,h=$('hud');
   if(h.dataset.optic!==mods.optic)h.dataset.optic=mods.optic;
   h.classList.toggle('laser',mods.laser&&!p.reload&&!p.swap&&!p.inspect&&hit<=0);
-  const gap=spread.gap(loadout[p.weapon],aimMix,calm)+'px';
+  const gap=Math.round(spread.gap(loadout[p.weapon],aimMix,calm)*(mods.grip?.88:1)*(mods.laser?.78:1))+'px';
   if(reticle.style.getPropertyValue('--gap')!==gap)reticle.style.setProperty('--gap',gap);
-  reticle.hidden=!!(p.inspect||p.reload||p.swap||arcade.pose(clock));
+  const scope=displayedItem.kind==='sniper'&&mods.optic==='acog'&&!film.name&&stage>=2&&stage<8;
+  const cover=scope?clamp((aimMix-.71)/.21,0,1):0;
+  scopeGlass.hidden=!cover;
+  if(cover)scopeGlass.style.opacity=String(cover);
+  reticle.hidden=!!(cover||p.inspect||p.reload||p.swap||arcade.pose(clock));
   campaignHUD();
   if(film.name||story.ride?.active)drops.hide();
   else drops.update(clock,p,mode==='play'&&stage>=2&&stage<8&&action===0,equipped,loadout);
@@ -1921,24 +1961,29 @@ function step(dt){
   if(!training&&film.name){film.tick(dt);return;}
   clock+=dt;if(!training)narrative(dt);hurt-=dt;hit-=dt;
   if(!training&&film.name)return;
+  const active=loadout[player.weapon];
+  player.recover=Math.max(0,player.recover-dt);
+  player.recoil*=Math.exp(-dt*16);
   const cooling=player.cooldown>0;
+  const cycle=active.delay*.52;
+  if(cooling&&player.cooldown>=cycle&&player.cooldown-dt<cycle&&active.manual)accent('cycle');
   player.cooldown=Math.max(0,player.cooldown-dt);
-  if(cooling&&!player.cooldown&&!player.ammo)reload();
+  if(cooling&&!player.cooldown&&!player.ammo&&!player.reload){accent('dry');reload();}
   if(player.swap){
     player.swap=Math.max(0,player.swap-dt);
-    if(player.swap<=.23&&player.weapon!==player.next){
-      player.weapon=player.next;player.ammo=player.clips[player.weapon];accent('in');
+    if(player.swap<=player.drawTime&&player.weapon!==player.next){
+      player.weapon=player.next;player.ammo=player.clips[player.weapon];accent('draw');
     }
   }
   player.inspect=Math.max(0,player.inspect-dt);
-  const spec=loadout[player.weapon],ease=1/Math.sqrt(spec.weight);
-  const targetAim=aim&&!player.reload&&!player.swap&&!player.inspect?1:0;
-  aimMix=calm?targetAim:aimMix+clamp(targetAim-aimMix,-dt*7*ease,dt*6*ease);
+  const spec=loadout[player.weapon];
+  const targetAim=aim&&!player.reload&&!player.swap&&!player.inspect&&!player.recover?1:0;
+  aimMix=calm?targetAim:aimMix+clamp(targetAim-aimMix,-dt*1.22/spec.ads,dt/spec.ads);
   if(player.reload>0){
     const before=1-player.reload/player.loadSpan;
     player.reload=Math.max(0,player.reload-dt);
     const after=1-player.reload/player.loadSpan;
-    for(const [at,key] of reloadSounds){
+    for(const [at,key] of reloadSounds[spec.id]){
       if(before<at&&after>=at&&(key!=='snap'||player.emptyReload))accent(key);
     }
     if(!player.reload){stats.loads=(stats.loads||0)+1;player.ammo=player.clips[player.weapon]=spec.capacity;player.emptyReload=false;}
@@ -1957,7 +2002,7 @@ function step(dt){
   spread.tick(dt,spec,player,stride);
   if(training){
     trainingRoom.tick(clock);arcade.tick(clock);
-    if(firing||queued){fire();queued=false;}
+    triggerStep();
     if(story.pop<2&&clock>=story.restockPop)story.pop=2;
     if(story.star<2&&clock>=story.restockStar)story.star=2;
     return;
@@ -1965,7 +2010,7 @@ function step(dt){
   enemies(dt);arcade.tick(clock);
   ted.tick(dt,clock,stage,story,player,ally.visible?ally.position:null);
   if(story.ride?.active&&player.hp>0){
-    if(firing||queued){fire();queued=false;}
+    triggerStep();
     mix?.vitals(player.hp);return;
   }
   if(player.hp>0&&!bonus&&player.x>22.5&&Math.abs(player.z+12)<1.85){
@@ -1988,10 +2033,7 @@ function step(dt){
   }
   if(!player.hp){overlay('lost');return;}
   mix?.vitals(player.hp);
-  if(firing||queued){
-    const buffered=queued&&player.cooldown>0&&player.cooldown<.095&&!player.reload&&!player.swap;
-    fire();queued=buffered;
-  }
+  triggerStep();
   if(search){
     const bag=lobby.bagAt(calm?0:clock);
     baggage[1]=bag.x;baggage[2]=bag.z;
@@ -2017,7 +2059,7 @@ function focus(on){
 function clear(){
   if(Array.from(touches.values()).some(t=>t.floating))resetPad();
   gait.reset();presence.reset();
-  if(player)player.vx=player.vz=player.sprint=player.moving=0;
+  if(player)player.series=player.recover=player.recoil=player.vx=player.vz=player.sprint=player.moving=0;
   keys.clear();touches.clear();firing=queued=false;axes.x=axes.y=stick.x=stick.y=0;$('nub').style.transform='';focus(false);
 }
 function startTraining(){
@@ -2025,7 +2067,7 @@ function startTraining(){
   clearTimeout(menuPulse);menuPulse=0;radio.cancel();camera.clearViewOffset();
   reset();clear();training=true;mode='play';stage=4;story.skip=true;story.practice=true;
   trainingRoom??=boardingTraining(T,calm);trainingRoom.reset();trainingRoom.scene.add(camera);arcade.host(trainingRoom.scene);
-  Object.assign(player,{x:0,z:17,yaw:0,pitch:0});pointCamera();
+  Object.assign(player,{x:0,z:17,yaw:0,pitch:0});production.update(clock,stage,story,player,quality);pointCamera();
   document.body.classList.add('training');
   for(const id of ['look','controls','hud','trainStatus'])$(id).hidden=false;
   $('brief').hidden=true;$('touch').hidden=!mobile;$('ribbon').hidden=true;
@@ -2308,11 +2350,13 @@ function outtake(t,index){
 $('roll').addEventListener('close',()=>{passingDiana.visible=false;frame=0;});
 function poseView(dt,cinematic,motion){
   const p=player,spec=loadout[p.weapon];
+  const draw=!p.swap?0:p.swap<=p.drawTime?p.swap/p.drawTime:1-(p.swap-p.drawTime)/spec.draw;
+  const kick=(p.cooldown-(p.series?0:spec.pause))/spec.delay;
   if(cinematic||stage<2||stage===8||p.pitch< -1.21&&!aim)view.reset();
-  else view.update({dt,quality,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:p.cooldown/spec.delay,
+  else view.update({dt,quality,time:clock,weapon:equipped[p.weapon],aim:aimMix,kick:Math.max(0,kick),recoil:spec.kick,
       toss:arcade.pose(clock),crouch:stride.crouching,airborne:Number(stride.airborne),
       lightLevel:training?.86:clamp((ambient.intensity+sun.intensity)*.27,0,1),
-      reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*p.swap/.46),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});
+      reload:p.reload?1-p.reload/p.loadSpan:0,empty:p.emptyReload,inspect:p.inspect?1-p.inspect/1.9:0,mods:spec.mods,swap:Math.sin(pi*.5*draw),moving:feel.stride,sprint:p.sprint,calm,stridePhase:p.stride,lean:p.lean,interaction:Math.max(action,stride.reaching),landing:stride.impact*motion,feel,motion});
 }
 function draw(ms){
   if(!live)return;

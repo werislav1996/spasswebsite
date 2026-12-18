@@ -17,7 +17,9 @@ window.makeBoardingDrops=function({T,scene,calm,gear,floorAt,canReach,choose}){
     if(item.id!==id||!kit.same(item.mods,mods)){
       if(item.prop)scene.remove(item.prop);
       item.prop=window.createGearProp(T,id,mods);
-      item.prop.scale.setScalar(.72);scene.add(item.prop);
+      item.prop.scale.setScalar(.72);
+      item.rest=.012+item.prop.userData.size.x*.36;
+      scene.add(item.prop);
     }
     Object.assign(item,{id,mods,active:true});return item;
   }
@@ -31,7 +33,7 @@ window.makeBoardingDrops=function({T,scene,calm,gear,floorAt,canReach,choose}){
     const item=model(id,kit.normalize(id,record)),y=floorAt(z);
     Object.assign(item,{x,y,z,time:clock,ammo});
     item.prop.position.set(x,y+.68,z);
-    item.ring.position.set(x,y+.064,z);
+    item.ring.position.set(x,y+.012,z);
     item.prop.visible=true;item.ring.visible=false;
     items.push(item);
   }
@@ -44,7 +46,7 @@ window.makeBoardingDrops=function({T,scene,calm,gear,floorAt,canReach,choose}){
       m.prop.visible=d<13;
       if(m.prop.visible){
         const bounce=f<.62?.68*(1-(f/.62)**2):.13*Math.sin((f-.62)*Math.PI/.38);
-        m.prop.position.y=m.y+.14+bounce;
+        m.prop.position.y=m.y+m.rest+bounce+(.14-m.rest)*(1-f);
         m.prop.rotation.set(0,.84+f*.53,Math.PI*.5*f);
       }
       m.ring.visible=allowed&&d<5.5&&f>.6;
