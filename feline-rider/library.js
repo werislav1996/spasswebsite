@@ -84,26 +84,26 @@
     }
     function help(){
       show('Die Kartonphysik',`
-        <p>Zeichne unter Ted von links nach rechts. Drück <kbd>Leertaste</kbd> für Play oder Pause und <kbd>Esc</kbd> zum Weiterzeichnen. Mit <kbd>R</kbd> fährt Ted sofort wieder los.</p>
+        <p>Zeichne unter Ted von links nach rechts. Mit der <kbd>Leertaste</kbd> kannst du die Fahrt abspielen oder pausieren. Mit <kbd>Esc</kbd> kehrst du zum Zeichenbrett zurück. Mit <kbd>R</kbd> fährt Ted sofort wieder los.</p>
         <h2>Welcher Strich trägt?</h2>
         <p><b class="blue">1 Fahrbahn</b> trägt auf der Seite mit dem Pfeil. Von rechts nach links wird sie zur Decke. <b class="red">2 Schub</b> beschleunigt in Pfeilrichtung. <b class="green">3 Deko</b> lässt Ted durch.</p>
         <p><kbd>P</kbd> Stift · <kbd>L</kbd> Gerade · <kbd>K</kbd> Kurve. Zieh den Bogen in einem Zug. Beim Loslassen ist er fertig. Am gelben Punkt kannst du ihn nachbiegen. Mit <kbd>Alt</kbd> rastet nichts ein.</p>
-        <p><kbd>V</kbd> Auswahl. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
-        <p><kbd>Strg Z</kbd> zurück · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
+        <p><kbd>V</kbd> Auswählen. Klicke einen Strich an oder ziehe einen Rahmen. Zieh am Strich zum Verschieben oder an einem Punkt zum Umformen. Mit Umschalt erweiterst du die Auswahl. Oben kannst du die Richtung umkehren. <kbd>E</kbd> radiert einzelne Stücke.</p>
+        <p><kbd>Strg Z</kbd> rückgängig · <kbd>Strg Y</kbd> wiederholen · <kbd>S</kbd> Start versetzen · <kbd>O</kbd> Gegenstände. Bei Rätseln stehen die Vorgaben fest.</p>
         <h2>Unterwegs</h2>
         <p>Rechte oder mittlere Maustaste, Handwerkzeug oder zwei Finger verschieben das Blatt. Mausrad oder zwei Finger zoomen. <kbd>Tab</kbd> zeigt alles, <kbd>Pos1</kbd> findet Ted.</p>
-        <p><kbd>F</kbd> merkt sich die Fahrt. <kbd>Enter</kbd> setzt sie dort fort, solange der Anlauf gleich bleibt. In der Pause gehst du mit den Pfeiltasten bildweise zurück oder vor. Mit dem Stift an der Zeitleiste bearbeitest du die aktuelle Stelle. Die Zahl neben Play wählt das Tempo.</p>
-        <p>Mit <kbd>N</kbd> beginnst du neu. Unter <b>Strecken</b> findest du ein leeres Blatt, Rätsel, Demos und deine Galerie. Der letzte Entwurf bleibt im Browser. Sichere wichtige Strecken als JSON.</p>
+        <p><kbd>F</kbd> merkt sich die Fahrt. <kbd>Enter</kbd> setzt sie dort fort, solange der Anlauf gleich bleibt. In der Pause gehst du mit den Pfeiltasten bildweise zurück oder vor. Mit dem Stift an der Zeitleiste bearbeitest du die aktuelle Stelle. Mit der Zahl neben «Abspielen» stellst du die Geschwindigkeit ein.</p>
+        <p>Mit <kbd>N</kbd> beginnst du neu. Unter <b>Strecken</b> findest du ein leeres Blatt, Rätsel, Beispiele und deine Galerie. Der letzte Entwurf bleibt im Browser. Sichere wichtige Strecken als JSON.</p>
         <div class="row"><a class="hall" href="../index.html#spiele">Zur Spielübersicht</a><button data-do="close" class="cta">Verstanden</button></div>`);
     }
-    const tabs={library:'Meine Strecken',demos:'Demos',challenges:'Rätsel'};
+    const tabs={library:'Meine Strecken',demos:'Beispiele',challenges:'Rätsel'};
     async function library(which='library'){
       tab=which;
       show('Strecken',`<div class="tabs">${Object.entries(tabs).map(([k,v])=>'<button data-do="'+k+'" aria-pressed="'+(which===k)+'">'+v+'</button>').join('')}<button data-do="new" class="cta">Leeres Blatt</button></div>
-        ${tab==='library'?'<form class="row" id="save"><input aria-label="Streckenname" name="name" type="text" required maxlength="80" value="'+escape(g.track.name)+'"><button class="cta" type="submit">Kopie speichern</button></form>':''}
+        ${tab==='library'?'<form class="row" id="save" novalidate><input aria-label="Streckenname" name="name" type="text" required maxlength="80" value="'+escape(g.track.name)+'"><button class="cta" type="submit">Kopie speichern</button></form>':''}
         <div class="grid"></div>
         <div class="filebar"><button data-do="import">JSON laden</button><button data-do="export">JSON exportieren</button><button data-do="photo">Foto</button>
-        <a id="offline" href="Feline-Rider-offline.html" download>Offline-Download</a><a class="hall" href="../index.html#spiele">Spielübersicht</a></div>`);
+        <a id="offline" href="Feline-Rider-offline.html" download>Offline-Version herunterladen</a><a class="hall" href="../index.html#spiele">Zur Spielübersicht</a></div>`);
       if(g.canRecord()){
         const video=document.createElement('button');
         video.dataset.do='video';video.textContent='Fahrt als Video';
@@ -176,7 +176,7 @@
           await save({...F.decode(row),name:('Kopie · '+row.track.name).slice(0,80)});
           return library();
         case 'rename':
-          show('Strecke umbenennen','<form class="row" id="rename" data-item="'+index+'"><input type="text" aria-label="Neuer Name" name="name" maxlength="80" value="'+escape(row.track.name)+'" required><button class="cta" type="submit">Umbenennen</button><button type="button" data-do="library">Abbrechen</button></form>');
+          show('Strecke umbenennen','<form class="row" id="rename" novalidate data-item="'+index+'"><input type="text" aria-label="Neuer Name" name="name" maxlength="80" value="'+escape(row.track.name)+'" required><button class="cta" type="submit">Umbenennen</button><button type="button" data-do="library">Abbrechen</button></form>');
           $('#rename input').select();return;
         case 'remove':
           show('Strecke löschen?','<p>«'+escape(row.track.name)+'» aus der lokalen Galerie entfernen?</p><div class="row" data-item="'+index+'"><button data-do="library">Abbrechen</button><button data-do="delete" class="danger">Endgültig löschen</button></div>');return;
@@ -219,6 +219,6 @@
       const r=panel.getBoundingClientRect();
       if(ev.target===panel&&(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom))close();
     });
-    Object.assign(g,{init,auto,edited,savePrefs,switchTo,download,libraryAction:(...args)=>action(...args).catch(err=>findError(err.message||noStore))});
+    Object.assign(g,{init,auto,edited,savePrefs,switchTo,download,libraryAction:(...args)=>action(...args).catch(()=>findError('Die Strecke konnte nicht verarbeitet werden. Prüfe den lokalen Speicher und die Streckendaten.'))});
   };
 })();

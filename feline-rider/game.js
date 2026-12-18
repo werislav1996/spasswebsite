@@ -126,7 +126,7 @@ FR.tedReady.then(() => {
     extra.replaceChildren();
     if(e.tool==='start'){
       extra.innerHTML='<button data-do="dir" title="Startrichtung wechseln">'+F.icon('reverse')+(t.start.dir===1?'Rechts':'Links')+'</button>'+
-        '<label>Tempo <input id="launch" type="range" min="0" max="'+Math.max(1200,t.start.speed)+'" value="'+t.start.speed+'"><output>'+t.start.speed+'</output></label>';
+        '<label>Starttempo <input id="launch" type="range" min="0" max="'+Math.max(1200,t.start.speed)+'" value="'+t.start.speed+'"><output>'+t.start.speed+'</output></label>';
       $('#launch').oninput=ev=>extra.querySelector('output').value=ev.target.value;
       $('#launch').onchange=ev=>commit({...t,start:{...t.start,speed:+ev.target.value}});
     }else if(e.tool==='objects'){
@@ -152,14 +152,16 @@ FR.tedReady.then(() => {
       b.setAttribute('aria-pressed',[e.color,e.tool].includes(b.dataset.do));
       b.disabled=!!g.track.challenge&&['start','objects'].includes(b.dataset.do);
     }
-    $('#play').innerHTML=F.icon(playing?'pause':'play')+'<span>'+(playing?'Pause':'Play')+'</span>';
-    $('#play').title=(playing?'Pause':'Abspielen')+' (Leertaste)';
-    $('#play').setAttribute('aria-label',$('#play').title);
+    const play=$('#play'),label=playing?'Pause':'Abspielen';
+    play.innerHTML=F.icon(playing?'pause':'play')+'<span>'+label+'</span>';
+    play.title=label+' (Leertaste)';
+    play.setAttribute('aria-label',play.title);
     button('stop').disabled=editing;button('flag').disabled=editing;
     button('resume').hidden=!g.checkpoint;
     button('undo').disabled=!past.length;button('redo').disabled=!future.length;
     button('replay').disabled=!lastRide?.end;
     $('#speed').textContent=labelRate(g.rate);
+    $('#speed').setAttribute('aria-label','Geschwindigkeit '+labelRate(g.rate));
     $('#timeline').hidden=editing;$('#rates').hidden=true;
     const t=g.track;
     $('#task').hidden=!t.challenge;

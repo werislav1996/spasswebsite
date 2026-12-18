@@ -38,7 +38,7 @@
     art[name] = '<path stroke="'+color+'" stroke-width="4" d="M3 16Q9 9 12 12t9-4"/>';
   FR.icon = name => '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" fill="none">'+art[name]+'</svg>';
   FR.button = (action, label, icon = action) => '<button data-do="'+action+'" title="'+label+'" aria-label="'+label+'">'+FR.icon(icon)+'</button>';
-  const tools = [['pen','Freihand (P)'],['line','Gerade (L)'],['curve','Kurve (K)'],['erase','Radierer (E)'],['select','Auswahl (V)'],['pan','Hand (H)'],['start','Startpunkt (S)'],['objects','Gegenstände (O)'],null,['blue','Fahrbahn (1)'],['red','Beschleunigung (2)'],['green','Dekoration (3)']];
+  const tools = [['pen','Freihand (P)'],['line','Gerade (L)'],['curve','Kurve (K)'],['erase','Radierer (E)'],['select','Auswählen (V)'],['pan','Blatt verschieben (H)'],['start','Startpunkt (S)'],['objects','Gegenstände (O)'],null,['blue','Fahrbahn (1)'],['red','Beschleunigung (2)'],['green','Dekoration (3)']];
   document.querySelector('#pens').innerHTML=tools.map(t=>t?FR.button(...t):'<i></i>').join('');
   for (const button of document.querySelectorAll('[data-icon]')) {
     button.insertAdjacentHTML('afterbegin', FR.icon(button.dataset.icon));

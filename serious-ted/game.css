@@ -80,6 +80,55 @@ a {
   text-transform: uppercase;
   color: var(--hot);
 }
+#graphics-error {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  overflow: auto;
+  padding: max(18px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at top, #374655, #111a26 72%);
+  text-align: center;
+}
+#graphics-error > div {
+  margin: auto;
+  width: min(100%, 620px);
+}
+#graphics-error img {
+  width: min(85%, 420px, 60dvh);
+}
+#graphics-error h1 {
+  margin-top: 0.6em;
+  font: clamp(24px, 4vw, 42px)/1.1 Ops;
+  color: var(--hot);
+  text-transform: uppercase;
+  text-shadow: 2px 3px #060c19;
+}
+#graphics-error p {
+  font: clamp(16px, 1.5vw, 19px)/1.45 DM, sans-serif;
+  margin: 1em auto 1.5em;
+  max-width: 48ch;
+}
+#graphics-error nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+#graphics-error nav > * {
+  background: #111824;
+  border: 2px solid #738395;
+  padding: 12px 20px;
+  font: 21px/1.1 Bar;
+  text-transform: uppercase;
+  transform: skew(-6deg);
+}
+#graphics-error button,
+#graphics-error a:hover {
+  background: linear-gradient(#ffe27a, #ffb01d 48%, #fc860a);
+  border-color: #ffe999;
+  color: #201506;
+}
 #home {
   isolation: isolate;
   background:

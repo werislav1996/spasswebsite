@@ -155,7 +155,9 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   #view button,#actions button{min-width:35px;padding:0 5px}
   #actions [data-do=full]{display:none}
   #transport{gap:1px}
-  #play{padding-inline:12px}
+  #transport #play{font-size:clamp(18px,5vw,23px);padding-inline:7px;gap:4px;letter-spacing:.5px}
+  #transport #play svg{width:16px}
+  #transport:has([data-do=resume]:not([hidden])) button{min-width:34px;padding-inline:5px}
   #transport i{margin:0 2px}
   #menu button{padding:0 6px}
   #menu [data-do=blank]{display:inline-flex}
@@ -191,8 +193,9 @@ kbd{font:600 .85rem Studio,sans-serif;background:#eff2f6;border-radius:5px;paddi
   #view #percent,#actions [data-do=help],#play span{display:none}
   #transport #play{padding:0 8px}
 }
+@media(max-width:349px){#play span{display:none}}
 @media(max-width:365px){
-  #menu span,#play span{display:none}
+  #menu span{display:none}
   #transport button{min-width:36px}
   #view #percent{min-width:39px;font-size:.8rem}
   #view button,#actions button{min-width:32px}

@@ -140,7 +140,8 @@
 @media(max-width:900px){
   #app .rescue-meter .hud-label {font-size:0;line-height:1.1}
   #app #hud-goal {display:inline-block;font-size:12px;margin:0;color:#ffce7d}
-  #app #remaining {display:none}
+  #app #plan-time {display:none}
+  #app #remaining {font-size:11px;margin-left:2px}
   #app .rescue-meter{min-width:59px}
   #app #btn-help{display:grid}
 }

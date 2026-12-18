@@ -252,7 +252,7 @@ kbd{font-family:"Courier New",monospace;display:inline-block;min-width:18px;bord
 /* Legible captions at the actual game scale, including compact phone layouts. */
 .brand>div>span{font-size:12px;letter-spacing:.3px}
 .hud-label{font-size:12px;line-height:1.15;letter-spacing:0}
-.goal-label{font-size:12px;letter-spacing:0}
+.goal-label{display:inline-block;font-size:12px;letter-spacing:0}
 .level-tag{font-size:12px;letter-spacing:0}
 .minor-stats{font-size:12px;letter-spacing:0}.minor-stats b{font-size:14px}
 .eyebrow,.menu-card>.eyebrow,.modal-card>.eyebrow,.help-card>.eyebrow{font-size:12px;letter-spacing:.55px}
@@ -558,7 +558,7 @@ body[data-mode=menu] #app #btn-sound{background:#222046;border:2px solid #a695c5
 #app .utility[aria-pressed=true]{box-shadow:inset 0 4px #0006;background:#365533}
 @keyframes operate{to{transform:translateY(-3px) rotate(-9deg)}}
 @media(prefers-reduced-motion:no-preference){.is-selected .skill-icon{animation:operate .55s steps(3) infinite alternate}}
-#remaining{color:#cce3ee;font-size:12px;white-space:nowrap}
+#remaining,#plan-time{color:#cce3ee;font-size:12px;white-space:nowrap}
 #percent{display:block;color:var(--lime);font:26px Pixel,monospace}
 
 #app .skill-icon{shape-rendering:crispEdges;fill:currentColor;stroke:none}
@@ -656,7 +656,7 @@ body:not([data-mode=menu]) #app :is(.topbar,.scene-navigation,.command-deck){bac
         <div><strong>TEDDLINGS</strong><span>ALLE ZUM FUTTERNAPF</span></div>
       </div>
       <div class="mission-hud" aria-label="Rundenstand">
-        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span id="hud-goal" class="goal-label">ZIEL 16</span></span><span class="rescue-count"><strong id="hud-saved">0</strong><span>/ <span id="hud-total">20</span></span></span><span id="remaining"></span></div><progress id="hud-goal-progress" value="0" max="20" aria-label="Gerettete Teds">0 von 20</progress></div>
+        <div class="rescue-meter"><svg aria-hidden="true"><use href="#icon-bowl"/></svg><div><span class="hud-label">AM NAPF <span id="hud-goal" class="goal-label"></span></span><span class="rescue-count"><strong id="hud-saved"></strong><span>/ <span id="hud-total"></span></span></span><span id="remaining"></span><span id="plan-time"></span></div><progress id="hud-goal-progress" aria-label="Gerettete Teds"></progress></div>
         <div class="clock-meter"><svg aria-hidden="true"><use href="#icon-clock"/></svg><div><span class="hud-label">NOCH ZEIT</span><strong id="hud-time">4:00</strong></div></div>
         <div class="bonus-meter" title="Goldfisch-Bonus" aria-label="Goldfisch-Bonus"><svg aria-hidden="true"><use href="#icon-fish"/></svg><div class="bonus-copy"><span class="hud-label">BONUS</span><strong id="hud-bonus">0/1</strong></div></div>
       </div>
@@ -3735,9 +3735,19 @@ async function init(){
   }
   function updateHUD(){
     const e=A.engine,blocks=e.cats.filter(c=>c.state==='block').length,item=A.mode==='menu'?null:lesson();
-    text('hud-saved',e.saved);text('hud-total',e.total||20);text('hud-time',fmt(e.duration-e.time));text('hud-out',e.lost);text('hud-active',e.cats.filter(alive).length);
+    const remaining=Math.max(0,e.total-e.saved-e.lost);
+    const progress=$('hud-goal-progress');
+    const summary=e.saved+' von '+e.total+' Teds gerettet · Ziel '+e.target+' · '+remaining+' übrig';
+    progress.max=e.target;
+    progress.value=Math.min(e.saved,e.target);
+    if(progress.textContent!==summary){
+      progress.textContent=summary;
+      progress.setAttribute('aria-valuetext',summary);
+    }
+    text('hud-saved',e.saved);text('hud-total',e.total);text('hud-time',fmt(e.duration-e.time));text('hud-out',e.lost);text('hud-active',e.cats.filter(alive).length);
     text('hud-goal','ZIEL '+e.target);
-    text('remaining',A.paused?' · '+e.time.toFixed(2)+' s':' · '+Math.max(0,e.total-e.saved-e.lost)+' übrig');
+    text('remaining',' · '+remaining+' übrig');
+    text('plan-time',A.paused?' · '+e.time.toFixed(2)+' s':'');
     for(const [id,n] of Object.entries(e.inventory))text('skill-'+id+'-count',id==='stop'?n-blocks:n);
     show('minimap',!item&&A.mode==='play'&&A.renderer.getZoomInfo().ratio>1.08);
     if(!$('minimap').hidden)TD.drawMap($('minimap'),e,A.renderer);
@@ -3746,7 +3756,6 @@ async function init(){
     $('btn-cycle-follow').disabled=!A.follow||e.active<2||A.mode!=='play';
     if($('btn-follow')){$('btn-follow').disabled=A.mode!=='play';$('btn-follow').setAttribute('aria-pressed',String(A.follow));label('btn-follow',A.follow?'FOLGEN AN':'FOLGEN AUS');}
     if($('btn-blockers'))$('btn-blockers').disabled=A.mode!=='play'||blocks===0;
-    const progress=$('hud-goal-progress');if(progress){progress.max=e.target||16;progress.value=Math.min(e.saved,e.target||16);progress.setAttribute('aria-valuetext',e.saved+' von '+e.target+' benötigten Teds gerettet');}
     document.querySelectorAll('[data-skill]').forEach(b=>{const selected=b.dataset.skill===A.selectedSkill;b.hidden=!e.level.skills[b.dataset.skill];b.classList.toggle('is-selected',selected);b.setAttribute('aria-pressed',String(selected));b.disabled=A.mode!=='play'||(b.dataset.skill!=='stop'&&!e.inventory[b.dataset.skill]);});
     for(const id of ['btn-pause','btn-speed'])if($(id))$(id).disabled=A.mode!=='play';
     label('btn-pause',A.paused?'WEITER':'PAUSE');label('btn-speed',A.speed===2?'TEMPO 2×':'TEMPO 1×');label('btn-sound',A.audio.muted?'TON AUS':'TON AN');

@@ -857,7 +857,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       unitNames: ['Hopliten-Martin', 'Speer-Diana', 'Ballisten-Lara'],
       turretNames: ['Martins Speerturm', 'Dianas Wurfwall', 'Laras Schwerballiste'],
       specialName: 'Speerhagel', specialKind: 'spear', specialCost: 60, specialCooldown: 37,
-      specialDescription: 'Teds Grillspieße landen gestaffelt in der gegnerischen Formation.',
+      specialDescription: 'Teds Grillspiesse landen gestaffelt in der gegnerischen Formation.',
       specialDamage: 54, specialRadius: 60, specialPattern: [-110, -55, 0, 55, 110], specialDelay: .62,
       feature: 'Neue Martins erhalten einen Schild, der den ersten Treffer abfängt.',
       traits: { shield: true, rearSiege: false, splashSiege: false, pierce: false }
@@ -879,7 +879,7 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       unitNames: ['Ritter Martin', 'Armbrust-Diana', 'Laras Burgerkatapult'],
       turretNames: ['Martins Wehrturm', 'Dianas Zinnenschützen', 'Laras Kesselschleuder'],
       specialName: 'Kesselregen', specialKind: 'cauldron', specialCost: 92, specialCooldown: 44,
-      specialDescription: 'Drei Kessel heiße Fischsuppe treffen auch die hintere Reihe.',
+      specialDescription: 'Drei Kessel heisse Fischsuppe treffen auch die hintere Reihe.',
       specialDamage: 88, specialRadius: 100, specialPattern: [-100, 0, 100], specialDelay: .82,
       feature: 'Lara zielt auf die hinterste erreichbare Einheit und bedroht gegnerische Fernkämpfer.',
       traits: { shield: true, rearSiege: true, splashSiege: false, pierce: false }
@@ -4957,7 +4957,14 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     }
     function reject(info){notify(info?.reason||'Dafür fehlt noch Nachschub.');sound({type:'error'});syncHUD();}
     function recruit(kind){if(!active())return false;const info=A.engine.unitInfo(kind);if(!A.engine.recruit(kind)){reject(info);return false;}A.feedback[kind]=.34;sound({type:'purchase',side:0,kind,era:A.engine.sides[0].era,x:AT.WORLD.spawnX[0]});drainEvents();syncHUD();return true;}
-    function evolve(){if(!active())return false;const info=A.engine.evolutionInfo();if(!A.engine.evolve()){reject(info);return false;}drainEvents();syncHUD();return true;}
+    function evolutionHint(e,info){
+      if(info.maxEra)return 'Höchste Epoche erreicht.';
+      if(e.mission?.noEvolution)return 'Entwicklung gesperrt. '+info.reason;
+      if(info.available)return info.name+' · Entwicklung verfügbar.';
+      if(e.phase!=='playing')return info.reason;
+      return info.name+' · Noch '+Math.ceil(info.remaining)+' EP benötigt.';
+    }
+    function evolve(){if(!active())return false;const info=A.engine.evolutionInfo();if(!A.engine.evolve()){reject({reason:evolutionHint(A.engine,info)});return false;}drainEvents();syncHUD();return true;}
     function special(){if(!active())return false;const info=A.engine.specialInfo();if(!A.engine.special()){reject(info);return false;}drainEvents();syncHUD();return true;}
     // @AT:FIELD-ORDERS — navigation never enters the modal pause/help state.
     const deck=document.querySelector('.command-deck'), board=deck.querySelector('.orders');
@@ -5117,8 +5124,14 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
         b.className=(id==='order-targets'?'target':item.icon||pic?'order-key':'trade')+' '+(item.style||'');
         b.setAttribute('aria-disabled',String(!!item.block));
         if(item.pressed!==undefined)b.setAttribute('aria-pressed',String(item.pressed));
-        b.dataset.tip=[item.tip,item.block].filter(Boolean).join('\n');
-        b.setAttribute('aria-label',[item.label,item.cost,item.tip,item.block].filter(Boolean).join('. '));
+        if(item.id==='btn-evolve'){
+          b.title=b.dataset.tip=item.tip;
+          b.setAttribute('aria-label',item.label+' · '+item.tip);
+          b.setAttribute('aria-keyshortcuts','E');
+        }else{
+          b.dataset.tip=[item.tip,item.block].filter(Boolean).join('\n');
+          b.setAttribute('aria-label',[item.label,item.cost,item.tip,item.block].filter(Boolean).join('. '));
+        }
         b.orderAction=item;
       });
     }
@@ -5129,6 +5142,9 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
     function syncCommands(e,p){
       const o=A.order,{page,slot,kind}=o,t=p.turrets[slot],era=AT.ERAS[p.era];
       const evo=e.evolutionInfo(),sp=e.specialInfo(),next=p.turretSlots,full=next===4;
+      const evolution=evolutionHint(e,evo);
+      const afterSpecial=sp.available&&!evo.maxEra&&!e.mission?.noEvolution&&sp.remainingEvolutionXp>0
+        ? '\nNach dem Spezialangriff fehlen '+Math.ceil(sp.remainingEvolutionXp)+' EP für '+evo.name+'.':'';
       const place=full?null:e.turretSlotInfo(next);
       const ban=e.mission?.noTowers?'Ohne Mauer · Keine Türme erlaubt.':'';
       const items=[],targets=[];
@@ -5146,8 +5162,8 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
           {id:'btn-defense',label:'Türme',icon:'castle',cost:ban?'Gesperrt':'',block:ban,tip:'Geschütz wählen und an der Basis bauen · D',run:()=>navigate('towers')},
           {id:'btn-sale',label:'Verkauf',icon:'sell',tip:'Turm wählen und Rückgabe prüfen',block:ban||(!p.turrets.some(Boolean)?'Kein Turm vorhanden.':''),run:()=>navigate('sell')},
           nextKey,
-          {id:'btn-evolve',label:'Epoche',icon:'star',cost:e.mission?.noEvolution?'Gesperrt':evo.maxEra?'Erreicht':evo.available?evo.cost+' EP':integer(p.xp)+'/'+evo.cost+' EP',
-           tip:evo.maxEra?'Zukunft erreicht':evo.name+' · '+(evo.remaining?evo.remaining+' EP fehlen':'Bereit')+' · E'+(sp.remainingEvolutionXp?'\nNach dem Spezial fehlen '+sp.remainingEvolutionXp+' EP.':''),block:evo.reason,run:evolve}
+          {id:'btn-evolve',label:'Epoche',icon:'star',cost:evo.maxEra?'Erreicht':e.mission?.noEvolution?'Gesperrt':evo.available?evo.cost+' EP':integer(p.xp)+'/'+evo.cost+' EP',
+           tip:evolution+afterSpecial,block:evo.available?'':evolution,run:evolve}
         );
         if(ban)note=ban;
       }else if(page==='units'||page==='training'){
@@ -5243,9 +5259,11 @@ AT.loadAssets=()=>Promise.all(Object.entries(AT.ASSETS).map(([key,src])=>new Pro
       text('order-note',note);show('order-note',!!note);
       const special=$('btn-special');
       text('special-name',smallerField.matches?'Spezial':sp.name);
-      text('special-countdown',sp.cooldown>0?Math.ceil(sp.cooldown)+' s':p.xp<sp.cost?Math.ceil(sp.cost-p.xp)+' EP fehlen':sp.available?sp.cost+' EP':'Kein Ziel');
-      special.dataset.tip=sp.name+' · '+sp.cost+' EP · S\n'+sp.description+(sp.remainingEvolutionXp?'\nDanach fehlen '+sp.remainingEvolutionXp+' EP bis '+evo.name+'.':'');
-      special.setAttribute('aria-label',special.dataset.tip+' '+sp.reason);
+      const status=sp.cooldown>.001?Math.ceil(sp.cooldown)+' s':p.xp<sp.cost?Math.ceil(sp.cost-p.xp)+' EP fehlen':sp.available?sp.cost+' EP':'Kein Ziel';
+      text('special-countdown',status);
+      special.title=special.dataset.tip=sp.name+' · '+status+'\n'+sp.description+afterSpecial;
+      special.setAttribute('aria-label',special.dataset.tip);
+      special.setAttribute('aria-keyshortcuts','S');
       special.classList.toggle('is-ready',sp.available);special.disabled=!active()||!sp.available;
       showTip();
     }

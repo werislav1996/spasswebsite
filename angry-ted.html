@@ -70,10 +70,10 @@ kbd {display:inline-flex;align-items:center;justify-content:center;min-width:29p
 .menu-overlay::after {content:'';position:fixed;inset:0;pointer-events:none;background:linear-gradient(transparent 80%,#072d3c45)}
 .menu-shell {position:relative;z-index:1;display:flex;flex-direction:column;min-height:100%;min-height:100dvh;max-width:1380px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left))}
 .menu-topbar {display:flex;align-items:center;justify-content:space-between;gap:16px;flex:none;z-index:6}
-.brand {display:flex;align-items:center;gap:10px;color:var(--cream);text-shadow:0 2px #193f48;min-height:48px}
-.brand-paw {width:44px;height:44px;display:grid;place-items:center;border:3px solid var(--border);border-radius:50%;background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #173e4b;transform:rotate(-12deg)}
+.brand {display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;text-transform:uppercase;color:var(--cream);text-shadow:0 2px #193f48;min-height:48px}
+.brand-paw {flex:none;width:44px;height:44px;display:grid;place-items:center;border:3px solid var(--border);border-radius:50%;background:var(--gold);color:var(--ink);box-shadow:0 3px 0 #173e4b;transform:rotate(-12deg)}
 .brand-paw .paw-icon {width:26px;height:26px}
-.brand>span:last-child {font-weight:900;font-size:1rem;letter-spacing:.08em;line-height:1.1}
+.brand>span:last-child {min-width:0;overflow-wrap:anywhere;font-weight:900;font-size:1rem;letter-spacing:.08em;line-height:1.1}
 .brand>span:last-child>span {display:block;font-size:.8125rem;letter-spacing:.1em;margin-top:5px;color:#d8eee2}
 .menu-tools {display:flex;gap:9px}
 .menu-stage {position:relative;isolation:isolate;flex:1;min-height:620px;max-width:1150px;width:100%;margin:0 auto}
@@ -827,7 +827,7 @@ body[data-aim-open=true] .shot-status,body[data-aim-open=true] .fine-aim-toggle,
   <main id="menuOverlay" class="menu-overlay" aria-labelledby="gameTitle">
     <div class="menu-shell">
       <header class="menu-topbar">
-        <div class="brand" aria-label="CATGPT Spielhalle"><span class="brand-paw"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg></span><span>CATGPT<span>SPIELHALLE</span></span></div>
+        <a class="brand" href="./index.html#spiele" title="Zurück zur Spielhalle" aria-label="Nassfutter Studios – Zurück zur Spielhalle"><span class="brand-paw"><svg class="paw-icon" aria-hidden="true"><use href="#i-paw"/></svg></span><span>Nassfutter <span>Studios</span></span></a>
         <nav class="menu-tools" aria-label="Spieloptionen">
 
           <button id="helpBtn" class="tool-button" type="button" aria-label="Spielanleitung öffnen"><svg class="icon" aria-hidden="true"><use href="#i-help"/></svg><span class="tool-label">HILFE</span></button>
@@ -2840,7 +2840,12 @@ STOSS</span></button>
     document.body.dataset.aimOpen=String(fineAimOpen);aimVisible=fineAimOpen||!!drag;
     if(focus)$(fineAimOpen?'aimAngle':'fineAimBtn')?.focus({preventScroll:true});
   }
+  function warnBeforeLeaving(event){
+    event.preventDefault();
+    event.returnValue=true;
+  }
   function show(next,focusId){
+    if(next==='menu'||next==='result'||(next==='play'&&!match.s.shotsUsed))root.removeEventListener('beforeunload',warnBeforeLeaving);
     screen=next;document.body.dataset.screen=next;
     if(next!=='play')setFineAim(false);
     for(const id of overlays)hide(id);
@@ -2899,7 +2904,11 @@ STOSS</span></button>
   function shoot(){
     if(screen!=='play'||match.s.phase!=='ready')return false;
     cancelDrag();setFineAim(false);audio.unlock();const launched=match.launch(angle,power);
-    if(launched){$('toast').classList.remove('visible');canvas.focus({preventScroll:true});announce(tedData(currentType()).name+' fliegt. '+TED_UI[currentType()].active);syncHUD();}
+    if(launched){
+      root.addEventListener('beforeunload',warnBeforeLeaving);
+      $('toast').classList.remove('visible');canvas.focus({preventScroll:true});
+      announce(tedData(currentType()).name+' fliegt. '+TED_UI[currentType()].active);syncHUD();
+    }
     return launched;
   }
   function activateAbility(){if(screen!=='play')return false;audio.unlock();const ok=match.activateAbility?match.activateAbility():match.boost();if(ok){canvas.focus({preventScroll:true});syncHUD();}return ok;}
@@ -3114,7 +3123,10 @@ STOSS</span></button>
   for(const id of ['helpBtn','helpPlayBtn','pauseHelpBtn'])$(id)?.addEventListener('click',openHelp);$('closeHelpBtn').addEventListener('click',closeHelp);
   $('pauseBtn').addEventListener('click',pause);$('resumeBtn').addEventListener('click',resume);
   for(const id of ['restartBtn','pauseRestartBtn','retryBtn'])$(id).addEventListener('click',()=>startLevel(level,match.s.route));
-  for(const id of ['pauseMenuBtn','resultMenuBtn','finishMenuBtn'])$(id).addEventListener('click',menu);
+  $('pauseMenuBtn').addEventListener('click',()=>{
+    if(!match.s.shotsUsed||root.confirm('Zum Hauptmenü zurückkehren? Der Fortschritt dieser Runde geht verloren.'))menu();
+  });
+  for(const id of ['resultMenuBtn','finishMenuBtn'])$(id).addEventListener('click',menu);
   $('finishRetryBtn').addEventListener('click',()=>startLevel(0));$('nextBtn').addEventListener('click',()=>{if(match.s.phase!=='won')return;const next=nextLevel();if(next>=0)startLevel(next);else finish();});
   for(const id of ['soundBtn','pauseSoundBtn'])$(id).addEventListener('click',()=>{
     audio.unlock();audio.setMuted(!audio.muted);save('muted',audio.muted);soundState();
