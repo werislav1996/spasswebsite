@@ -3,16 +3,16 @@
 'use strict';
 window.House = (() => {
   const guns = [
-    // Name, Magazin, Takt, Ladezeit, Streukegel, Schaden, Projektile, Foley, Automatik, Farbe
-    ['Dienstpistole',8,.20,1.00,0,2,1,0,false,'#ffde82'],
-    ['Doppelpistolen',16,.13,1.28,.007,2,1,1,true,'#ffab4c'],
-    ['Schrotflinte',5,.64,1.58,.083,2,7,3,false,'#ff6f31'],
-    ['Maschinenpistole',28,.076,1.48,.018,1.3,1,6,true,'#ffe9bd'],
-    ['Schwerer Revolver',6,.46,1.41,.002,5,1,9,false,'#ff613c'],
-    ['Energiestrahler',20,.095,1.72,.004,2.1,1,11,true,'#64ffff'],
-    ['Teds Dosenöffner',9,.29,1.12,.027,3,3,14,true,'#c9ff49']
-  ].map(([name,cap,rate,load,spread,damage,pellets,sound,auto,color])=>
-    ({name,cap,rate,load,spread,damage,pellets,sound,auto,color}));
+    // Name, Magazin, Takt, Ladezeit, Streukegel, Schaden, Projektile, Foley, Automatik, Farbe, Mechanikzyklus
+    ['Dienstpistole',8,.20,1.00,0,2,1,0,false,'#ffde82',.168],
+    ['Doppelpistolen',16,.13,1.28,.007,2,1,1,true,'#ffab4c',.169],
+    ['Schrotflinte',5,.64,1.58,.083,2,7,3,false,'#ff6f31',.583],
+    ['Maschinenpistole',28,.076,1.48,.018,1.3,1,6,true,'#ffe9bd',.109],
+    ['Schwerer Revolver',6,.46,1.41,.002,5,1,9,false,'#ff613c',.4],
+    ['Energiestrahler',20,.095,1.72,.004,2.1,1,11,true,'#64ffff',.155],
+    ['Teds Dosenöffner',9,.29,1.12,.027,3,3,14,true,'#c9ff49',.265]
+  ].map(([name,cap,rate,load,spread,damage,pellets,sound,auto,color,cycle])=>
+    ({name,cap,rate,load,spread,damage,pellets,sound,auto,color,cycle}));
   const species = [
     // Kürzel, Aktenname, Widerstand, Zeit bis Angriff, Angriff, Schwachpunkt, Klang, Grösse
     ['shift','Fabrikarbeiter',4,4.8,'claw','head',91,1],

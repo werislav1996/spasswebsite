@@ -10,7 +10,14 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = os.getenv("HOUSE_SHOTS")
 
 
+class GameServer(ThreadingHTTPServer):
+    # Allow parallel script and asset requests on the loopback interface.
+    request_queue_size = 64
+
+
 class Files(SimpleHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
@@ -332,6 +339,104 @@ def remaster(page, shot):
     page.evaluate("action('home')")
 
 
+def weapon_checks(page, shot):
+    """Sample the rendered gun joints without changing the simulation's hit ray."""
+    page.evaluate("""()=>{
+      window.gunPose=()=>display.weapons.inspect(0);
+      window.practice=id=>{
+        one('shift');step(1.29,false);
+        const p=g.players[0];
+        Object.assign(p,{gun:id,ammo:House.guns[id].cap,x:.44,y:.4});
+        step(.31);
+      };
+      g.options.weapon=true;practice(0);
+    }""")
+    positions = []
+    for name, x, y in [('left', 194, 284), ('right', 906, 284), ('high', 540, 95), ('low', 540, 469)]:
+        page.mouse.move(x, y)
+        positions.append(page.evaluate("()=>{step(.18);return gunPose()[0]}"))
+        shot("aim-" + name)
+    left, right, high, low = positions
+    for part in ('grip', 'muzzle'):
+        assert right[part]['x'] - left[part]['x'] > .25, positions
+        assert low[part]['y'] - high[part]['y'] > .09, positions
+    assert left['angle'] != right['angle'] and high['angle'] != low['angle']
+
+    # Real pointer events with no frame in between the last move and the trigger.
+    page.evaluate("practice(0)")
+    target = page.evaluate("aimAt(g.actors.find(a=>a.role==='enemy'),'body')")
+    page.mouse.click(round(target['x'] * 1120), round(target['y'] * 630))
+    page.evaluate("step(.026)")
+    anchor = page.evaluate("[display.weapons.tracer(0),g.players[0].shot]")
+    assert page.evaluate("g.players[0].hits===1&&g.players[0].ammo===7")
+    page.mouse.move(973, 173)
+    page.evaluate("step(.035)")
+    assert anchor == page.evaluate("[display.weapons.tracer(0),g.players[0].shot]")
+    assert page.evaluate("g.players[0].x>.86")
+
+    for i in range(7):
+        poses = page.evaluate("""id=>{
+          practice(id);
+          const p=g.players[0],gun=House.guns[id],before=gunPose(),hand=id===1?1:0;
+          g.fire(p);step(.033);
+          const peak=gunPose();
+          step(gun.cycle*.51-.033);
+          const middle=gunPose();
+          step(gun.cycle*.49+.046);
+          const rest=gunPose();
+          g.reload(p);step(gun.load*.315);
+          return {before,peak,middle,rest,load:gunPose(),hand,ammo:p.ammo,remaining:p.load};
+        }""", i)
+        hand = poses['hand']
+        before, peak, mid, rest, load = [poses[k][hand] for k in ('before','peak','middle','rest','load')]
+        assert peak['muzzle']['y'] < before['muzzle']['y'] - .012, (i, poses)
+        assert abs(before['muzzle']['y'] - rest['muzzle']['y']) < .012, (i, poses)
+        assert poses['remaining'] > 0 and load['angle'] != rest['angle']
+        if i in (0, 1, 3):
+            assert peak['slide'] > 1 and rest['slide'] == 0
+            if i == 1:
+                assert len(poses['peak']) == 2 and poses['peak'][0]['slide'] == 0
+                assert poses['load'][0]['mag'] < -10 and poses['load'][1]['mag'] == 0
+            else:
+                assert load['mag'] < -6
+        if i == 2:
+            assert mid['pump'] > 8 and rest['pump'] == 0
+        if i == 4:
+            assert mid['hammer'] != rest['hammer'] and mid['drum'] != rest['drum']
+            assert abs(load['crane']) > 1 and rest['crane'] == 0
+        if i in (5, 6):
+            assert abs(load['rail']) > abs(rest['rail']) + 2 and load['cell'] > rest['cell'] + 10
+            assert peak['coil'] != rest['coil']
+        if i == 6:
+            assert mid['rotor'] != rest['rotor']
+        shot(f'reload-{i+1}')
+        assert page.evaluate("""()=>{
+          const p=g.players[0];step(p.load+.02);
+          return !p.load&&p.ammo===House.guns[p.gun].cap&&world.renderer.autoClear;
+        }""")
+    page.evaluate("""()=>{
+      practice(1);g.join();const [a,b]=g.players;
+      Object.assign(a,{x:.25,y:.34});Object.assign(b,{gun:1,ammo:16,x:.81,y:.6});
+      step(.32);g.fire(a);step(.037);
+    }""")
+    shot('four-pistols')
+    assert page.evaluate("""()=>{
+      const [a,b]=[gunPose(),display.weapons.inspect(1)];
+      return a.length===2&&b.length===2&&a[1].slide>0&&!b.some(h=>h.slide)&&
+        Math.max(...a.map(h=>h.grip.x))<Math.min(...b.map(h=>h.grip.x));
+    }""")
+    assert page.evaluate("""()=>{
+      g.options.weapon=false;frame(0);
+      const off=!gunPose().length&&world.renderer.autoClear;
+      g.options.weapon=true;g.options.calm=true;practice(0);
+      const a=gunPose()[0];g.players[0].x=.81;g.players[0].y=.83;frame(0);
+      const b=gunPose()[0];g.options.calm=false;
+      return off&&b.grip.x>a.grip.x+.12&&b.grip.y>a.grip.y+.06;
+    }""")
+    page.evaluate("action('home')")
+    print('First-person view passed for 7 weapons, both axes, recoil, reload, four pistols and fixed shot origin', flush=True)
+
+
 def run(browser, base):
     errors = []
 
@@ -340,10 +445,13 @@ def run(browser, base):
                                 is_mobile=mobile, has_touch=mobile)
         page.set_default_timeout(15000)
         page.on('pageerror', lambda exc: errors.append(str(exc)))
+        page.on('requestfailed', lambda req: errors.append(f'{req.url} {req.failure}')
+                if req.resource_type == 'script' else None)
         page.on('console', lambda msg: errors.append(msg.text[:400]) if msg.type == 'error' else None)
         if freeze:
             page.add_init_script(INIT)
         page.goto(((ROOT / "house-of-the-ted/index.html").as_uri() if local else base + 'house-of-the-ted/') + '?test')
+        assert not errors, errors
         page.wait_for_function("!!window.cabinet||!document.getElementById('overlay').hidden", polling=100, timeout=30000)
         assert page.evaluate('!!window.cabinet'), (page.inner_text('#sheet'), errors)
         page.evaluate('document.fonts.ready')
@@ -359,6 +467,7 @@ def run(browser, base):
     assert 'SCHIESSEN' in page.inner_text('#prompt').upper()
     shot('menu')
     remaster(page, shot)
+    weapon_checks(page, shot)
     page.close()
 
     # Save data written by earlier versions still addresses the same IDs.
@@ -620,6 +729,7 @@ def run(browser, base):
     assert page.evaluate("g.players[0].load>0")
     page.evaluate("step(1.1)")
     assert page.evaluate("g.players[0].ammo===8")
+    assert page.evaluate("display.weapons.inspect(0).length===1&&world.renderer.getRenderTarget()===null")
     shot("touch")
     page.set_viewport_size(dict(width=844, height=390))
     page.wait_for_function("Math.abs(world.camera.aspect-844/390)<.01", polling=50)
@@ -653,6 +763,7 @@ def run(browser, base):
         pads[0].buttons[7].pressed=true;pads[1].buttons[7].pressed=true;step(.1);
         pads[0].buttons[2].pressed=true;step(.1)}""")
     assert page.evaluate("g.players[0].load>0&&!g.players[1].load&&g.players[1].ammo===7&&g.players[0].x<.5&&g.players[1].x>.62")
+    assert page.evaluate("display.weapons.inspect(0)[0].grip.x<display.weapons.inspect(1)[0].grip.x")
     shot("pads")
     page.close()
 
@@ -663,11 +774,11 @@ def run(browser, base):
     page.tap('#skip')
     page.wait_for_function("g.mode==='live'")
     stats = page.evaluate("""async () => {
-      const now=performance.now(),first=world.renderer.info.render.frame;
+      const now=performance.now(),first=cabinet.rendered;
       await new Promise(resolve=>setTimeout(resolve,2500));
-      const elapsed=performance.now()-now,frames=world.renderer.info.render.frame-first;
+      const elapsed=performance.now()-now,frames=cabinet.rendered-first;
       return {frames,elapsed,fps:Math.round(frames*10000/elapsed)/10,
-        size:[world.renderer.domElement.width,world.renderer.domElement.height],calls:world.renderer.info.render.calls};
+        size:[world.renderer.domElement.width,world.renderer.domElement.height],calls:world.calls};
     }""")
     print('Mobile emulation', stats, flush=True)
     assert stats['frames']>0
@@ -676,7 +787,7 @@ def run(browser, base):
 
 
 if __name__ == '__main__':
-    with ThreadingHTTPServer(('127.0.0.1', 0), Files) as server, sync_playwright() as api:
+    with GameServer(('127.0.0.1', 0), Files) as server, sync_playwright() as api:
         Thread(target=server.serve_forever, daemon=True).start()
         browser = api.chromium.launch(channel='chrome', args=['--enable-unsafe-swiftshader'])
         try:

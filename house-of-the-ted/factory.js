@@ -664,10 +664,14 @@ House.factory = function(canvas, options) {
     }finally{old.add(root);}
     return result.canvas;
   }
-  function draw(){
-    if(!options.retro){renderer.render(scene,camera);return;}
-    renderer.setRenderTarget(tube);renderer.render(scene,camera);
-    renderer.setRenderTarget(null);renderer.render(screen,flat);
+  let calls=0;
+  function draw(weapons){
+    if(options.retro)renderer.setRenderTarget(tube);
+    renderer.render(scene,camera);calls=renderer.info.render.calls;
+    if(weapons.draw(renderer))calls+=renderer.info.render.calls;
+    if(options.retro){
+      renderer.setRenderTarget(null);renderer.render(screen,flat);calls+=renderer.info.render.calls;
+    }
   }
   function resize(){
     const aspect=innerWidth/innerHeight,mobile=matchMedia('(pointer:coarse)').matches;
@@ -683,5 +687,5 @@ House.factory = function(canvas, options) {
     occluded(ray,limit){return current.occluded(ray,limit);},
     impact(ray){return current.impact(ray);},get fx(){return current?.fx;},get boat(){return current?.boatRide;},
     get obstacles(){return current.obstacles;},get walls(){return current.panels;},
-    draw,curve,portrait};
+    get calls(){return calls;},draw,curve,portrait};
 };

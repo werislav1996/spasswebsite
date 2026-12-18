@@ -14,7 +14,7 @@ Ein deutschsprachiger 3D-Rail-Shooter für ein oder zwei Personen. Das Spiel sta
 | Zeitimpuls | Leertaste | Y | Impuls |
 | Pause | Esc | Start | Ⅱ |
 
-Die blaue Anzeige gehört Martin (1P), die rote Lara (2P). Die Punkte stehen oben, Leben, Zeitimpuls und einzelne Patronen unten. Die Markierung am Gegner kündigt einen Angriff an. Der Bossbalken zeigt die drei Abschnitte, das nächste Ziel und die Zeit bis zum nächsten Angriffszyklus. Ein Ziel antippen oder mit der Maus direkt darauf schiessen. Der sichtbare Lauf am Bildrand beeinflusst das Ziel nicht.
+Die blaue Anzeige gehört Martin (1P), die rote Lara (2P). Die Punkte stehen oben, Leben, Zeitimpuls und einzelne Patronen unten. Die Markierung am Gegner kündigt einen Angriff an. Der Bossbalken zeigt die drei Abschnitte, das nächste Ziel und die Zeit bis zum nächsten Angriffszyklus. Ein Ziel antippen oder mit der Maus direkt darauf schiessen. Der Lauf folgt dem Ziel. Der Treffer richtet sich nach dem Fadenkreuz.
 
 Auf dem Titelbild starten `1` oder Eingabe einen Sololauf und `2` den Koop. Im Menü **Fallakten** lässt sich das Startkapitel wählen.
 
@@ -135,21 +135,25 @@ Die Trefferzonen in `userData.zone` steuern Schaden und Pose. Ein Kopftreffer sc
 
 ## Waffen und Bedienoberfläche
 
-[display.js](display.js) zeichnet die Waffen am unteren Bildrand. Sie bleiben unabhängig vom Strahl der Trefferabfrage. Die Leuchtspur startet an der projizierten Mündung, auch bei zwei Personen. `fire` und `reload` in [director.js](director.js) steuern Schussabstand, Streuung, Rückstoss, Licht, Magazin und Ladezeit.
+Beim Zielen folgen Griff und Lauf dem Fadenkreuz horizontal und vertikal. Die Hand schwingt bei einem schnellen Richtungswechsel kurz nach. Der erste Schuss nach dem Schwenk verwendet sofort die neue Zielposition. **Ruhige Kamera** nimmt das Nachschwingen und die Atembewegung heraus und reduziert Hochschlag und Lichtblitz. **Waffenansicht** blendet die Modelle auf Wunsch aus. Beim gemeinsamen Spiel haben Martin und Lara eigene Hände, Mündungen, Magazine und Ladebewegungen.
 
-| Waffe | Patronen | Rückmeldung |
+[armory.js](armory.js) baut die sieben 3D-Modelle samt Handschuhen und Unterarmen. Starre Teile eines Gelenks teilen sich Geometrie und Material. [weapons.js](weapons.js) richtet die Waffen mit einer eigenen Perspektivkamera aus. `pose` führt den Lauf zum Zielstrahl, `mechanisms` bewegt die Gelenke und `effects` setzt Licht, Rauch und ausgeworfene Hülsen. Die Hülsen bewegen sich nach dem Auswurf unabhängig von der Waffe. [factory.js](factory.js) zeichnet die Hände nach dem Raum und vor dem optionalen CRT-Effekt.
+
+`fire`, `reload` und `intersect` in [director.js](director.js) steuern Schussabstand, Streuung, Treffer und Ladezeit. Die Animation folgt den Zeitwerten aus [casebook.js](casebook.js). Eine Leuchtspur verbindet die beim Schuss projizierte Mündung mit der gespeicherten Zielposition. Ein Schwenk während der kurzen Leuchtdauer verschiebt die Spur nicht. Der Wechsel an einer gelben Kiste bricht die alte Mechanik ab. Die Waffe bleibt bis zum Ende der schiessbaren Phase sichtbar.
+
+| Waffe | Patronen | Bewegung |
 | --- | ---: | --- |
-| Dienstpistole | 8 | Kurzer Hochschlag und schneller Schlittenrücklauf |
-| Doppelpistolen | 16 | Abwechselndes Feuer mit zwei getrennten Rücklaufzeiten |
-| Schrotflinte | 5 | Breite Streuung, langer Rückstoss und zurückgezogener Vorderschaft |
-| Maschinenpistole | 28 | Kurze Impulse und herausgeschleuderte Hülsen mit Schwerkraft |
-| Schwerer Revolver | 6 | Hochschlag, drehende Trommel und beweglicher Hahn |
-| Energiestrahler | 20 | Pulsierende Spulen, Ladestand und blaue Entladung |
-| Teds Dosenöffner | 9 | Seitliche Läufe, schwere Verschlussteile und dreifache Salve |
+| Dienstpistole | 8 | Kurzer Hochschlag, Schlittenrücklauf, offener Verschluss bei leerem Magazin und Magazinwechsel mit der freien Hand |
+| Doppelpistolen | 16 | Links und rechts abwechselnd feuern, eigene Schlitten und zeitversetzter Magazinwechsel |
+| Schrotflinte | 5 | Starker Rückstoss, bewegter Vorderschaft mit Stützhand, Hülsenauswurf und einzelne Patronen beim Nachladen |
+| Maschinenpistole | 28 | Kurze Impulse, Verschlussgriff, fliegende Messinghülsen und langes Stangenmagazin |
+| Schwerer Revolver | 6 | Hochschlag, Hahn, Trommeldrehung und ausschwenkende Trommel für sechs Patronen |
+| Energiestrahler | 20 | Pulsierende Spulen, blaue Entladung, auseinanderfahrende Schienen und Zellentausch |
+| Teds Dosenöffner | 9 | Schwerer Verschluss, Dreifachsalve, sichtbares Zahnrad und drei Läufe, die nach dem Blitz weiterdrehen |
 
 [index.html](index.html), [cabinet.css](cabinet.css) und [cabinet.js](cabinet.js) tragen die Automatenoberfläche. `logo` zeichnet den verwitterten Schriftzug. `weather` setzt die verregnete Fabrik in Bewegung. `best` zeigt den passenden Rekord und die Credits. `box` baut Kapitelwahl, Akten, Optionen, Pause, Rangliste, Ergebnis und Continue auf. `action`, `pointer`, `gamepads`, `sync`, `frame` und `draw` verbinden Eingabe, Anzeigen und Spielschleife. Die Wartezeit auf dem Titelbild startet die Vorführung.
 
-`hud`, `reticle`, `weaponView`, `threat`, `dossier`, `bossHud` und `subtitle` in [display.js](display.js) teilen Farben und Schrift der Menüs. Herzsymbole, Patronen und Spielerkürzel bleiben getrennt. Runde und eckige Zielmarken unterscheiden die Personen auch ohne Farbe. Im Hochformat rücken die Bossinformationen zwischen die sicheren Ränder. Auf Touchgeräten bleiben Impuls und Nachladen über eigene Tasten erreichbar. Archiv und Bossakte verwenden orthografische Aufnahmen der tatsächlichen 3D-Modelle über `photo` und `portrait`.
+`hud`, `reticle`, `threat`, `dossier`, `bossHud` und `subtitle` in [display.js](display.js) teilen Farben und Schrift der Menüs. Herzsymbole, Patronen und Spielerkürzel bleiben getrennt. Runde und eckige Zielmarken unterscheiden die Personen auch ohne Farbe. Im Hochformat rücken die Bossinformationen zwischen die sicheren Ränder. Auf Touchgeräten bleiben Impuls und Nachladen über eigene Tasten erreichbar. Archiv und Bossakte verwenden orthografische Aufnahmen der tatsächlichen 3D-Modelle über `photo` und `portrait`.
 
 ## Weitere Einstiegspunkte
 
@@ -179,18 +183,20 @@ $env:HOUSE_SHOTS = Join-Path $env:TEMP 'house-of-the-ted-bilder'
 python -X utf8 tests/house-of-the-ted.browser.py
 ```
 
-Nur `?test` legt `window.cabinet` und `inspectRoom` offen. `remaster` isoliert nacheinander jeden Gegner in einem vorgesehenen Raum. Die Schussprüfung projiziert die Geometrie und ruft die echte Trefferabfrage auf. `pilot` spielt die Wege separat mit den regulären Schuss- und Nachladefunktionen. Die reproduzierbaren Durchläufe verwenden Zeitschritte bis 50 ms. Am Schluss läuft die unveränderte Animationsschleife in einem eigenen Browserfenster.
+Der lokale HTTP-Testserver bündelt weitere Anfragen über dieselbe Verbindung und lässt bis zu 64 Verbindungsanfragen in der Warteschlange zu. Fehlende Skripte werden mit ihrer URL gemeldet. Nur `?test` legt `window.cabinet` und `inspectRoom` offen. `remaster` isoliert nacheinander jeden Gegner in einem vorgesehenen Raum. `weapon_checks` prüft Griff, Mündung und bewegliche Teile nach Mausbewegung, Schuss, Rückkehr und Nachladen. Die Schussprüfung projiziert die Geometrie und ruft die echte Trefferabfrage auf. `pilot` spielt die Wege separat mit den regulären Schuss- und Nachladefunktionen. Die reproduzierbaren Durchläufe verwenden Zeitschritte bis 50 ms. Am Schluss läuft die unveränderte Animationsschleife in einem eigenen Browserfenster.
 
 **Bestanden in Chrome 159.0.8154.108**
 
 - 26 Bewegungsprofile, 2’491 Messzeitpunkte während der Bewegungen, 1’594 Kontaktmessungen und 26 über den Trefferstrahl erreichbare Schwachstellen. Die Kontakttoleranz liegt bei 0,035 Spielmetern. Einzelprüfungen für Kopf, Schulter, Rumpf, Bein, Sturz, Entfernen, zwei Pistolenschlitten, Hülsenauswurf und Schadenssperre beim Schwenk.
 - Drei vollständige Storywege mit je 37 Halten, zusammen alle 49 Schauplätze, alle drei Enden und zusätzliche Prüfungen beider Wasserstände für jedes Ende. Sechs erfolgreiche Rettungen, sechs Wegführer, sechs Akten und sechs Schalter auf dem Rettungsweg. Der Ausweichweg gelingt mit der Dienstpistole.
 - Sechs Bossauftritte, synchronisierte Angriffssignale, Zusammenbrüche und alle 18 Phasen. Pfannenschutz, Geschosse, Bandstopp, erneutes Einfrieren, Untertauchen, Plattenwechsel und Öffnung des Schlunds sind zusätzlich einzeln geprüft.
-- Alle sieben Waffen, 32 Archivkarten, zwei Werksdurchsagen und alle 116 dekodierten Sprachclips. Boss-Rush auf Albtraum zu zweit, eigene Wertung, später Beitritt, zwei simulierte Gamepads, getrennte Schüsse und Nachladen, Wiederholung, Countdown und zehn Wiederholungen in der Kampagne.
+- Alle sieben Waffen mit beiden Zielachsen, Hochschlag und Rückkehr, festem Ursprung der Schussspur, getrennten Schlitten und vier Pistolen im Koop. Ein echter Mausklick direkt nach dem Schwenk trifft den Körper. Das Nachladen schliesst bei jedem Modell mit der richtigen Kapazität ab.
+- 32 Archivkarten, zwei Werksdurchsagen und alle 116 dekodierten Sprachclips. Boss-Rush auf Albtraum zu zweit, eigene Wertung, später Beitritt, zwei simulierte Gamepads, getrennte Schüsse und Nachladen, Wiederholung, Countdown und zehn Wiederholungen in der Kampagne.
 - Katalogeinstieg, lokaler HTTP-Server mit und ohne `/spasswebsite/`, direkter Dateistart, keine externen Anfragen beim geprüften Unterpfadstart, bisherige Optionen, ältere Highscores und Freischaltungen für `bun` und `Ω–00`. Maus, Touch, Drehung, CRT-Bild, Pause und Vorführung.
-- Die Sichtprüfung umfasste vorab acht Aufnahmen der bisherigen Fassung. Der neue Lauf schreibt 326 Einzelbilder. Darunter sind 32 Modellporträts, 49 Raumansichten, sechs Bewegungsstufen je regulärem Gegner, sechs Stationen je Boss, je sechs Bilder zu vier Trefferzonen, 14 Waffenbilder und 15 Aufnahmen zu Menüs, Spiel und Geräten. Die Dateien stehen in `HOUSE_SHOTS`.
+- Die Sichtprüfung umfasste vorab acht Aufnahmen der bisherigen Fassung. Der neue Lauf schreibt 338 Einzelbilder. Darunter sind 32 Modellporträts, 49 Raumansichten, sechs Bewegungsstufen je regulärem Gegner, sechs Stationen je Boss, je sechs Bilder zu vier Trefferzonen, 26 Waffenbilder und 15 Aufnahmen zu Menüs, Spiel und Geräten. Die Dateien stehen in `HOUSE_SHOTS`.
+- Die Bildkontrolle der Waffen führte zur sichtbaren Magazinübergabe, zur festen Schussposition am Laufbündel und zur Platzierung der Funksprüche zwischen den Punkteständen im breiten Bild. Bei Bossen und laufenden Rettungen bleibt der Platz für den Status reserviert.
 - Die Bildkontrolle führte unter anderem zur Freilegung des Brustziels beim Flügelparasiten, zur Korrektur der Kanalabzweigung, zu unterschiedlichen Durchgängen, detaillierteren Körpern in Eis und Tanks und zur Trennung von Bossbalken und Pausentaste. Die fest verbauten Bosse brechen jetzt an ihren Gelenken zusammen. Der Test kontrolliert die Bodenlage der Maschine und der Mutterkultur sowie die Tauchtiefe der Kanalbestie. Die Kapitelwertung wartet das Ende der Sturzbewegung ab.
 
 **Messgrenzen**
 
-Die Kameraabstände beziehen sich auf Stichproben an den im Test erfassten Begrenzungsboxen. Beim Rettungsweg lag der kleinste Abstand bei 0,48 Spielmetern. Die Mobilmessung ergab 150 Bilder in 2,508 Sekunden (59,8 Bilder pro Sekunde) bei 382 × 827 Renderpixeln. Der letzte erfasste Frame hatte 316 Zeichenaufrufe. Touch, Hoch- und Querformat sowie Gamepads wurden im Desktop-Browser emuliert. Physische Geräte, weitere Browser und eine Veröffentlichung auf GitHub Pages wurden nicht geprüft.
+Die Kameraabstände beziehen sich auf Stichproben an den im Test erfassten Begrenzungsboxen. Beim Rettungsweg lag der kleinste Abstand bei 0,48 Spielmetern. Die Mobilmessung ergab 150 Bilder in 2,509 Sekunden (59,8 Bilder pro Sekunde) bei 382 × 827 Renderpixeln. Gezählt werden vollständig gezeichnete Spielbilder in `cabinet.js`. Der letzte erfasste Frame hatte 324 Zeichenaufrufe über alle Renderdurchgänge. Touch, Hoch- und Querformat sowie Gamepads wurden im Desktop-Browser emuliert. Physische Geräte, weitere Browser und eine Veröffentlichung auf GitHub Pages wurden nicht geprüft.

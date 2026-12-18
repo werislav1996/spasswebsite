@@ -311,13 +311,15 @@
    });
    if(!connected.length){previous=[];if(g.players[1])g.players[1].held=false;}
  }
+ let rendered=0;
  function frame(dt,render=true){
    gamepads(dt);
    if(!panel||g.mode==='continue')g.tick(dt);
    sync();
+   display.weapons.tick(dt);
    if(!render)return;
    if(g.mode==='title'){weather(dt);return;}
-   if(!g.paused&&g.mode!=='report'){world.draw();display.draw();}
+   if(!g.paused&&g.mode!=='report'){world.draw(display.weapons);display.draw();rendered++;}
  }
  function draw(now){
    const dt=Math.min(.1,Math.max(0,(now-lastTime)/1000));lastTime=now;
@@ -325,6 +327,6 @@
  }
  $('prompt').textContent=coarse?'Zum Starten tippen':'Zum Starten schiessen';
  window.addEventListener('resize',resize);resize();best();sync();
- if(new URLSearchParams(location.search).has('test'))window.cabinet={g,cast,photo,frame,display,world,audio,action};
+ if(new URLSearchParams(location.search).has('test'))window.cabinet={g,cast,photo,frame,display,world,audio,action,get rendered(){return rendered;}};
  requestAnimationFrame(draw);
 })();
