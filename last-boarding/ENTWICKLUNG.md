@@ -6,6 +6,8 @@ Ergänzung vom 18. Dezember 2026 · [Waffen, Werkstatt, Bildvergleich und Abnahm
 
 Nachtrag vom 18. Dezember 2026 · [Mündungsblitz, Evakuierung, Oberflächen und Trefferprüfung mit Vergleichsbildern und Tests](TERMINAL.md).
 
+**Nächste Schritte** · [Aufgabenliste für den Shooter mit Check-in als erstem Meilenstein](AUFGABEN.md)
+
 ## Spielen und Missionsablauf
 
 Die zehn Abschnitte verteilen sich auf die acht bestehenden Kapitelplätze des Flugbuchs. So behalten alte Kapitelstände ihre Zuordnung. Die internen Werte von `stage` sind ebenfalls keine fortlaufenden Kapitelnummern. Tower, Frachthalle und Vorfeld teilen sich `stage === 4` und wechseln über `story.sector` und `story.beat`.
