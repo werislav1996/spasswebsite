@@ -6,128 +6,8 @@ const costs=[1000,1250,1000,1000,0,1000,750,0,750,0,0,0,0];
 const floor=typeof window==='undefined'?require('./grundriss.js').RexFloor:root.RexFloor;
 const {edges,center,height,roomAt,sites,windows,props,gates,dist,clamp,cell,gridPos,stride,layerSize,altitude}=floor;
 const names=['Martin','Lara','Diana','Ted'];
-const families=['Pistolen','Maschinenpistolen','Sturmgewehre','Schrotflinten','LMGs','Wunderwaffen','Superwaffen'];
-const stages=['Serie','Goldkopie','Polarlicht','Premiere'];
-const upgradePrices=[4000,7500,12000],cycleTime=2.65;
-const tierColors=['#cbdce2','#ffd578','#73f7ee','#ef89ff'];
-const boxModels=[
-  ['REX 1917',0,16,80,.23,39,'Martin & Ted','#efce91',0,'Jeder zweite Treffer schickt einen Funken zum nächsten Gast.'],
-  ['Popcorn-Popper',0,9,72,1.10,180,'Karamellsturm','#ffbd4e',3,'Langsame Maiskugel. Platzt beim ersten Kontakt in einer Popcornwolke.'],
-  ['Ticketknipser',450,32,192,.103,26,'Goldabo','#fa7663',1,'Jedes fünfte Ticket verursacht 50 % mehr Schaden.'],
-  ['Filmspuler',1100,46,230,.093,38,'Rückspule','#d89cff',2,'Filmstreifen treffen zwei Gäste hintereinander.'],
-  ['Frostlicht',1100,22,154,.17,68,'Gletscherstern','#8ddfff',2,'Bremst die Untoten mit eisigem Licht.'],
-  ['Bassbox',1500,10,90,.48,140,'Echo','#ff9b42',3,'Ein tiefer Akkord erfasst mehrere Gäste gleichzeitig.'],
-  ['Minzmond',0,12,72,.38,126,'Doppelmond','#74ffb8',2,'Ein duftender Mond lockt die Untoten an.'],
-  ['Projektor 13',0,10,70,.55,215,'Director’s Cut','#f1d8ff',4,'Blendet eine Gruppe in Zeitlupe aus.'],
-  ['Pfotenblitz',650,18,108,.19,43,'Sternenblitz','#9defff',0,'Ein Funke springt zum nächsten Gast.'],
-  ['Schattenkuss',900,8,64,.41,112,'Mitternacht','#f999cb',0,'Ein Schatten wiederholt jeden Treffer kurz darauf.'],
-  ['Neonfalter',0,38,228,.08,24,'Lichtermeer','#99f42d',1,'Laser-MP · Jeder sechste Impuls weckt einen Lichtschwarm.'],
-  ['Blitzbillett',1450,24,168,.126,37,'Freifahrt','#ffb641',1,'Blitze springen zwischen dicht stehenden Gästen.'],
-  ['Nordstern',1800,14,112,.32,108,'Sternbild','#769dff',2,'Ein Stern durchquert bis zu vier Gäste in einer Reihe.'],
-  ['Donnerglocke',2200,7,56,.66,201,'Mitternachtschor','#fa954b',4,'Ein Glockenschlag betäubt die erste Reihe.'],
-  ['Teds Katzenstrahl',0,10,60,.53,85,'Neun Leben','#7affd6',5,'Verwandelt die Untoten kurz in harmlose Katzen.',{rare:true}],
-  ['Dianas Mittelfinger',0,8,48,.69,167,'Freie Fahrt','#f7609a',5,'Stösst nahe Gegner mit einer kreisförmigen Druckwelle zurück.',{rare:true}],
-  ['Martins Burgerkanone',0,9,54,.72,92,'Doppelburger','#ffc652',5,'Fliegende Burger locken die Horde an und platzen dann.',{rare:true}],
-  ['Laras Geisterprojektor',0,6,36,.85,116,'Doppelbelichtung','#b58aff',5,'Ruft ein kämpfendes Geisterbild herbei.',{rare:true}],
-];
-const wallModels=[
-  ['Colt',0,16,80,.23,39,'Silberstreif','#ead7ac',0,'Letzter Schuss im Magazin ×3. Die Gratispistole regeneriert Reserve.',{starter:true}],
-  ['Kurzlauf',450,6,48,.55,127,'Abendrot','#e7ac79',3,'Stoppt Gäste aus der Nähe. Bis 12 m, mit breitem Fächer.'],
-  ['Loge',650,10,80,.36,76,'Empore','#efe1cb',0,'Ein Schuss pro Tastendruck. Ab Polarlicht automatisch.'],
-  ['Express',450,32,192,.091,24,'Nachtzug','#b1d3d4',1,'Wird mit jedem Schuss in der Serie schneller.'],
-  ['Transit',900,30,180,.097,35,'Durchfahrt','#9bc5ba',1,'Zwei Treffer einer Folge zünden einen Lichtbogen.'],
-  ['Werk 1',1100,30,210,.123,49,'Meisterstück','#e5c390',2,'Bis zu drei Treffer in Folge verengen das Kreuz. Ein Fehlschuss beendet die Serie.'],
-  ['Sprint',1250,24,192,.065,29,'Hundertstel','#e1ae8a',1,'Beim Feuern bewegst du dich 12 % schneller.'],
-  ['Takt 3',1100,33,198,.084,51,'Dreiklang','#8fc3ca',2,'Dreierfolge. Jeder dritte Treffer löst einen Druckimpuls aus.'],
-  ['Guss',1450,70,280,.147,59,'Eisenwerk','#a9bba3',4,'Glüht bei Dauerfeuer. Volle Glut bringt 15 % mehr Schaden.'],
-  ['Parkett',1500,8,64,.25,159,'Orchester','#dcc498',3,'Der zweite Fächer schiebt nahe Gäste zurück. Bis 17 m.'],
-  ['Fokus',1800,24,168,.185,88,'Nahaufnahme','#b8cfda',2,'Kopftreffer geben einen Schuss ins Magazin zurück.'],
-  ['Gipfel',2200,96,384,.115,56,'Viertausender','#dca583',4,'Jeder Abschuss zieht bis zu drei Schüsse aus der Reserve ins Magazin.']
-];
-// The hand pose and the five reload cues use the same non-linear clock.
-const reloadPhase=[
-  .91,1.03,.78,1.21,1.08,.91,1.18,1.28,.76,1.14,.88,1.07,1.25,1.26,1.12,.91,1.31,1.08,
-  .91,1.16,.95,.76,.89,1.12,.89,1.06,1.27,1.31,1.05,1.19
-];
-const gear=[...boxModels.map(row=>({source:'box',row})),...wallModels.map((row,wallIndex)=>({source:'wall',row,wallIndex}))].map(({row,source,wallIndex},id)=>{
-  const [name,cost,cap,stock,interval,damage,better,color,family,description,{starter=false,rare=false}={}]=row;
-  const wall=source==='wall',wonder=family===5;
-  const [base,move,bump,max,recover,focus,range=34,near=34,pellets=1,load=1.15,burst=0]=[
-    [.014,.032,.021,.108,.17,.51],[.018,.04,.033,.13,.32,.55],[.029,.04,.013,.115,.16,.58],
-    [.016,.032,.012,.083,.14,.46],[.009,.033,.015,.07,.22,.45],[.15,.052,.05,.25,.29,.8,16],
-    [.022,.03,.018,.09,.2,.56],[.025,.042,.025,.14,.22,.61],[.013,.04,.02,.09,.21,.52],
-    [.01,.028,.024,.1,.24,.43],[.008,.024,.006,.06,.12,.42],[.017,.038,.013,.1,.18,.47],
-    [.004,.02,.02,.055,.26,.34],[.029,.046,.05,.132,.37,.7],[.021,.032,.034,.12,.27,.64],
-    [0,0,0,0,.1,1],[.024,.044,.03,.127,.33,.56],[0,0,0,0,.1,1],
-    [.011,.035,.019,.105,.17,.45],[.165,.063,.078,.29,.36,.77,12,4,12,1.58],
-    [.009,.04,.036,.125,.24,.44,34,34,1,1.29],[.03,.05,.016,.15,.15,.53,29,29,1,1.34],
-    [.021,.042,.018,.118,.18,.5,31,31,1,1.42,2],[.012,.038,.012,.096,.14,.42,34,34,1,1.52],
-    [.033,.044,.013,.16,.15,.59,26,26,1,1.21],[.014,.033,.01,.09,.16,.46,34,34,1,1.63,3],
-    [.023,.059,.014,.137,.24,.57,34,34,1,2.18],[.105,.051,.067,.217,.33,.72,17,6,14,1.86,2],
-    [.005,.029,.014,.07,.145,.32,34,34,1,1.56],[.019,.061,.017,.143,.27,.55,34,34,1,2.46]
-  ][id];
-  return {name,cost:wall?cost:0,cap,stock,interval,damage,better,color,family:wall?family:wonder?5:6,
-    description,id,wonder,source,wallIndex,reloadPhase:reloadPhase[id],rare,starter,base,move,bump,max,recover,focus,range,near,pellets,load,burst,
-    reticle:pellets>1?'ring':id===15||id===17?'halo':'cross'};
-});
-const starter=gear.find(g=>g.starter).id;
-const displayName=a=>a.level?gear[a.id].better+' '+['','Ⅰ','Ⅱ','Ⅲ'][a.level]:gear[a.id].name;
-// Compute the four variants once. The press, inventory and HUD use
-// the same numbers, including rounding for small magazines and burst groups.
-// The three press cards name the change from the previous level.
-// The base behaviour is described by the model itself.
-const upgradeEffects=[
-  ['Duo · Funken bei jedem Treffer','Funke erreicht drei Gäste','Jeder 3. Treffer verbindet bis zu sechs'],
-  ['Grössere Popcornwolke','Grössere Wolke · schnellerer Takt','Riesige Popcornwolke'],
-  ['Jedes 5. Ticket zählt doppelt','Doppelwert bei jedem 4. Ticket','Doppelwert bei jedem 3. Ticket'],
-  ['Lichtbögen hinter der Reihe','Filmstreifen trifft drei Gäste','Filmstreifen trifft vier Gäste'],
-  ['Frost springt über','Vier Sekunden Kälte','Frostwelle um den Treffer'],
-  ['Verstärkter Bass','Breiterer Schallkegel','Schallwelle trifft bis zu acht'],
-  ['Grösserer Lockradius','Lockruf dauert 5,5 Sekunden','Lockruf dauert 7 Sekunden'],
-  ['Drei Sekunden Zeitlupe','Vier Sekunden Zeitlupe','Sieben Sekunden Zeitlupe'],
-  ['Funke trifft zwei Nachbarn','Funke trifft drei Nachbarn','Vier Funken mit mehr Reichweite'],
-  ['Schnelleres Schattenecho','Echo nach 0,19 Sekunden','Zweites Schattenecho'],
-  ['Roter Laser · stärkerer Schwarm','Schwarm bei jedem 5. Impuls','Schwarm bei jedem 4. Impuls'],
-  ['Vier zusätzliche Lichtbögen','Fünf zusätzliche Lichtbögen','Acht zusätzliche Lichtbögen'],
-  ['Stern trifft fünf Gäste','Schnellere Sternfolge','Stern trifft sechs Gäste'],
-  ['Grösserer Schallradius','Längere Betäubung','Betäubt für 2,3 Sekunden'],
-  ['Bis zu fünf Katzen','Bis zu sechs Katzen','Acht Sekunden Verwandlung'],
-  ['Grössere Druckwelle','Mehr Reichweite und Tempo','Stärkerer Rückstoss der Gäste'],
-  ['Köder bleibt länger','Lockradius wächst auf 10 m','Lockradius wächst auf 12 m'],
-  ['Geist bleibt sechs Sekunden','Zwei Geister gleichzeitig','Geister bleiben elf Sekunden'],
-  ['Letzter Schuss ×4','Schnellere Folge · letzter ×4','Ruhiger Auftakt · letzter ×5'],
-  ['Längerer Stopp im Nahbereich','Schnellere Schrotfolge','Explosivmunition'],
-  ['Jeder 2. Treffer verstärkt','Automatik','Auto · jeder 4. Treffer explodiert'],
-  ['Schneller auf Höchsttempo','25 % schneller','Drei ruhige Schüsse nach dem Laden'],
-  ['Längerer Lichtbogen','Zweiter Stromsprung','Kürzere Pause · drei Stromsprünge'],
-  ['Vier Präzisionsstufen','Fünf Präzisionsstufen','Kreuz schliesst schneller'],
-  ['16 % mehr Lauftempo','20 % mehr Lauftempo','24 % mehr Lauftempo · höherer Takt'],
-  ['Grösserer Druckimpuls','Stärkerer Druckimpuls','Schnellere Folgen · grosse Welle'],
-  ['Glut bringt 20 % mehr Schaden','Glut bringt 25 % mehr Schaden','30 % Glutbonus · ruhigere Serie'],
-  ['Breitere zweite Welle','Stärkerer Schub','Engerer zweiter Fächer · grosse Welle'],
-  ['Kopftreffer gibt auch Reserve','Mehr Reserve pro Kopftreffer','Treffer beruhigt das Kreuz'],
-  ['Vier aus der Reserve je Abschuss','Fünf aus der Reserve je Abschuss','Sechs nachfüllen · fünf Reserve dazu']
-];
-const capacities={wall:[[100,100],[125,125],[150,150],[175,200]],box:[[100,100],[110,115],[120,130],[130,150]]};
-for(const g of gear){
-  g.levels=[];
-  for(const [level,[mag,reserve]] of capacities[g.source].entries()){
-    const prev=g.levels[level-1],group=g.burst||1;
-    const rounded=Math.max(Math.round(g.cap*mag/100),(prev?.cap||0)+1);
-    const cap=group*Math.ceil(rounded/group);
-    const stock=Math.max(Math.round(g.stock*reserve/100),(prev?.stock||0)+1);
-    const single=g.id===20&&level<2;
-    const swarm=g.id===10?[6,6,5,4][level]:0;
-    let tempo=level>=2?.85:1;
-    if(g.id===0&&level)tempo*=.75;
-    if(g.id===21&&level>=2)tempo=.8;
-    if(g.id===10)tempo=1;
-    if(g.id===24&&level===3)tempo=.74;
-    const effect=level?upgradeEffects[g.id][level-1]:g.description;
-    g.levels.push({cap,stock,single,swarm,interval:g.interval*tempo,effect});
-  }
-}
-const profile=a=>gear[a.id].levels[a.level];
+const arsenal=typeof window==='undefined'?require('./arsenal.js').RexArsenal:root.RexArsenal;
+const {gear,starter,displayName,profile,stages,families,upgradePrices,cycleTime,tierColors,boxPrice,counterPrice}=arsenal;
 // Short continuous bonuses belong to a slot. A reload or switch interrupts them.
 function breakRun(a){
   if(!a)return;
@@ -147,7 +27,12 @@ function meter(a,time){
     case 25:return 'Welle '+((a.confirmed||0)%3)+'/3';
     case 26:return a.heat>.02?'Glut '+Math.round(a.heat*100)+' %':'';
     case 28:case 29:return t<.54&&a.returned?'+'+a.returned+' Magazin':'';
-    default:return '';
+    default:{
+      const g=gear[a.id];
+      if(g.pierce)return g.pierce[n]+' in Reihe';
+      if(g.semi)return 'Einzelschuss';
+      return a.special&&t<.42?'✦ '+g.better:'';
+    }
   }
 }
 const capacityText=s=>s.cap+' / '+s.stock;
@@ -361,11 +246,11 @@ class Match{
         else if(this.perks.size===4)locked='Vier Plätze belegt';break;
       case 'wall':
         if(have){
-          title=gear[id].name+' auffüllen';cost=gear[id].cost/2;
+          title=gear[id].name+' · im Besitz · Munition '+have.ammo+' / '+have.reserve;cost=gear[id].refill;
           if(have.full)locked='Vorrat voll';
-        }else{take=id;title=gear[id].name;cost=gear[id].cost}
+        }else{take=id;title=gear[id].name+' kaufen · '+gear[id].model;cost=gear[id].cost}
         break;
-      case 'refill':cost=this.item.id===starter?0:450;title='Vorrat · '+gear[this.item.id].name;
+      case 'refill':cost=this.item.id===starter?0:counterPrice;title='Vorrat · '+gear[this.item.id].name;
         if(this.item.full)locked='Vorrat voll';break;
       case 'upgrade':{
         const n=this.item.level;
@@ -380,7 +265,7 @@ class Match{
         if(this.offer){
           if(this.offer.wait>0)locked='Die Filmrolle läuft …';
           else{take=this.offer.id;title=gear[take].name+' nehmen · '+Math.ceil(this.offer.ttl)+' s'}
-        }else{cost=950;title='Waffenbox öffnen'}break;
+        }else{cost=boxPrice;title='Waffenbox öffnen'}break;
       case 'phone':
         title='Hörer abnehmen · Apparat 0'+(id+1);
         if(this.calls.has(id))locked=this.lineBusy>0?'Am Apparat …':'Leitung tot';
@@ -406,7 +291,7 @@ class Match{
         break;
     }
     if(take!==null&&!this.slots.some(a=>a?.id===take)&&this.slots.every(Boolean)){
-      swap=true;title=(this.confirm?.target===s&&this.confirm.until>this.time?'Bestätigen · ':'Tauschen · ')+gear[this.item.id].name+' → '+gear[take].name;
+      swap=true;title=(this.confirm?.target===s&&this.confirm.until>this.time?'Bestätigen · ':'Tauschen · ')+gear[this.item.id].name+' → '+gear[take].name+(kind==='box'?' · '+Math.ceil(this.offer.ttl)+' s':'');
     }
     if((busy&&(swap||kind==='refill'))||(kind==='wall'&&have&&this.pack?.item===have))locked='Platz im Automaten · bitte warten';
     return {title,cost,locked,take,swap};
@@ -422,7 +307,7 @@ class Match{
     a.ammo=a.cap;a.reserve=a.stock;
     if(a===this.item)this.reload=0;
   }
-  boxPool(){return gear.filter(w=>w.source==='box'&&!this.slots.some(a=>a?.id===w.id))}
+  boxPool(){return gear.filter(w=>w.source==='box'&&w.id!==this.lastOffer&&!this.slots.some(a=>a?.id===w.id))}
   draw(){
     const pool=this.boxPool();
     const rare=pool.filter(w=>w.rare);
@@ -430,7 +315,10 @@ class Match{
     const options=roll<.16||this.pity>=5?rare:pool.filter(w=>!w.rare);
     const chosen=options[Math.floor(this.random()*options.length)],id=chosen.id;
     this.pity=chosen.rare?0:this.pity+1;this.drawsLeft--;
-    this.offer={id,wait:3,ttl:10,pool:pool.map(g=>g.id)};
+    this.lastOffer=id;
+    // Run backwards through the eligible reel, without consuming match RNG.
+    const reel=pool.map(g=>g.id),offset=reel.indexOf(id);
+    this.offer={id,wait:3,ttl:10,pool:reel.map((_,i)=>reel[(offset+reel.length-1-i)%reel.length])};
   }
   closeBox(){
     this.offer=null;this.confirm=null;
@@ -489,7 +377,7 @@ class Match{
         if(this.boarding>0){this.finish('escaped');return}
         this.lastCall=this.round;this.exfil=45;this.countdown=0;this.nextSpawn=.5;this.say('Durchhalten! Noch 45 Sekunden');break;
     }
-    this.event('buy',{kind,id,source:s,received:d.take!==null});
+    this.event('buy',{kind,id,source:s,received:d.take!==null,weapon:d.take});
   }
   pointsFor(n,label=''){
     const score=n*(this.effects.double>0?2:1);
@@ -498,7 +386,8 @@ class Match{
   }
   change(i=1-this.slot){
     if(this.recovery||!this.slots[i]||i===this.slot)return;
-    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch');
+    const interrupted=this.reload>0;
+    breakRun(this.item);this.blockTrigger=this.heldFire;this.slot=i;this.reload=0;this.burstLeft=0;this.cool=(this.perks.has(4)?.1:.24)*(gear[this.item.id].family===4?1.55:1);this.confirm=null;this.event('switch',{id:this.item.id,interrupted});
   }
   fill(){
     const a=this.item;
@@ -714,7 +603,7 @@ class Match{
         this.damage(e,damage*.45);affected=true;
       }
     }else if(id===15||id===13){
-      const at=id===15?p:origin,radius=(id===15?6.7:3.8)+level*.55;
+      const at=id===15?p:origin,radius=id===15?gear[id].levels[level].reach:3.8+level*.55;
       this.event('pulse',{x:at.x,z:at.z,upper:at.upper,id,level,radius});
       for(const e of this.nearby(at,radius)){
         e.stage='rest';e.timer=e.boss?.34:id===13&&level===3?2.3:.94+level*.17;
@@ -748,16 +637,16 @@ class Match{
     for(const g of this.ghosts){
       g.age+=dt;
       if(g.age>=g.ttl||g.age<g.next)continue;
-      const enemy=this.nearby(g,10+g.level)[0];g.next=g.age+(enemy?.71:.16);
+      const enemy=this.nearby(g,gear[17].levels[g.level].reach)[0];g.next=g.age+(enemy?.71:.16);
       if(!enemy)continue;
       g.angle=Math.atan2(enemy.x-g.x,enemy.z-g.z);
       this.event('arc',{id:17,level:g.level,source:g,target:enemy});
-      this.damage(enemy,g.damage*.63);this.confirmHit(g.shot);
+      this.damage(enemy,g.damage*.76);this.confirmHit(g.shot);
     }
     this.ghosts=this.ghosts.filter(g=>g.age<g.ttl);
     for(const mark of this.echoes){
       if((mark.wait-=dt)<=0&&mark.enemy.hp>0&&this.enemies.includes(mark.enemy)){
-        this.event('arc',{id:9,level:mark.level,source:mark.origin,target:mark.enemy});
+        this.event('arc',{id:mark.id??9,level:mark.level,source:mark.origin,target:mark.enemy});
         this.damage(mark.enemy,mark.amount);
       }
     }
@@ -857,7 +746,7 @@ class Match{
     if(!a.ammo){
       this.burstLeft=0;
       if(a.reserve)this.fill();
-      else if(this.hintWait<=0){this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
+      else if(this.hintWait<=0){this.event('dry',{id:a.id});this.hintWait=2;this.say('Leer · Wechseln oder an der Kasse auffüllen')}
       return;
     }
     const id=g.id,n=a.level,spread=this.spread;
@@ -878,9 +767,15 @@ class Match{
     const accent=id===20&&n>0&&a.confirmed%2===1;
     const bonus=finale?[3,4,4,5][n]:ticket?(n?2:1.5):accent?1.35:
       id===26?1+a.heat*(.15+.05*n):id===5&&n?1.25:1;
-    const damage=g.damage*[1,1.85,2.54,3.45][n]*(this.effects.gold>0?8:1)*bonus;
+    const opening=id===31&&since>.5,finalBurst=id===34&&a.ammo<3+n;
+    const moving=id===39&&this.motion>.32;
+    const extra=opening?[1.2,1.4,1.6,2][n]:finalBurst?1.25+.1*n:
+      id===37&&beat===3?1.2+.1*n:moving?1.1+.05*n:1;
+    const damage=rule.damage*(this.effects.gold>0?8:1)*bonus*extra;
     const ends=[],hits=new Map();
-    const limit=id===3?[2,2,3,4][n]:id===12?[4,5,5,6][n]:1;
+    const limit=id===3?[2,2,3,4][n]:id===12?[4,5,5,6][n]:
+      id===33&&a.turn%[10,8,6,5][n]===0?(n===3?4:2):
+      n===3&&(opening||id===35&&(a.confirmed||0)%3===2||id===41&&!a.ammo)?2:g.pierce?.[n]||1;
     let first,nearest=Infinity;
     // Sample the visible cone, keeping pellet coverage even at low frame rates.
     const phase=this.random()*tau;
@@ -915,8 +810,24 @@ class Match{
     if(!g.wonder)for(const [e,h] of hits){
       if(e.hp<=0||!h.amount)continue;
       if([4,6,7].includes(id))e.slow=id===7&&n===3?7:2+n;
-      const amount=id===13&&e===first?h.amount+damage*.54:h.amount;
+      const amount=(id===5||id===7)&&e!==first?h.amount*.61:id===13&&e===first?h.amount+damage*.54:
+        id===35&&e.boss?h.amount*(1.1+.05*n):
+        id===41&&dist(p,e)<4?h.amount*(1.15+.1*n):h.amount;
       this.damage(e,amount,h.crit?'critical':'direct');affected=true;critical||=h.crit;
+      if(id===46)e.slow=Math.max(e.slow,1+.5*n);
+      if(id===47&&h.crit&&e.hp>0){
+        this.echoes.push({id,enemy:e,origin:{x:p.x,z:p.z,upper:p.upper},level:n,amount:damage*.52,wait:.3-.05*n});
+      }
+      if(h.crit&&e.hp<=0){
+        if(id===30){
+          this.pointsFor(5*(n+1),'Präzision');
+          if(n===3)a.reserve=Math.min(a.stock,a.reserve+2);
+        }
+        if(id===42){
+          a.returned=Math.min(n+1,a.cap-a.ammo,a.reserve);
+          a.ammo+=a.returned;a.reserve-=a.returned;
+        }
+      }
       if(id===19&&dist(p,e)<g.near&&e.hp>0&&!e.boss){
         e.stage='rest';e.timer=Math.max(e.timer,n?.42:.24);
       }
@@ -959,15 +870,44 @@ class Match{
           else e.slow=Math.max(e.slow,3);
         }
       }
-      if(g.source==='box')this.chainEffect(a,first,hits,damage,swarm);
+      if(!g.classic)this.chainEffect(a,first,hits,damage,swarm);
     }
-    const special=finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
+    const triggered=affected&&g.classic&&this.reelEffect(a,first,hits,damage,beat,moving);
+    const special=triggered||extra>1||finale||ticket||!!(accent&&affected)||wave||linked||swarm||a.returned>0||
       id===0&&affected&&a.confirmed%2===0||id===21&&a.run===5||id===23&&a.streak>=3||id===26&&a.heat===1;
     a.beat=beat;a.special=special;
     this.event('shot',{color:g.color,id,serial:shot.serial,plus:a.plus,level:n,turn:a.turn,beat,swarm,special,
       heat:a.heat||0,ends,target:affected?first:null,crit:critical});
     if(affected)this.confirmHit(shot,critical);
     if(!a.ammo&&a.reserve)this.fill();
+  }
+  // Resolve the reel once per shot. No secondary target can pay a second hit marker.
+  reelEffect(a,first,hits,damage,beat,moving){
+    const {id,level:n,confirmed:c,turn}=a;
+    if(id===36&&c%Math.max(2,4-n)===0)a.bloom=0;
+    const chill=id===32&&c%(6-n)===0||id===43&&turn%(12-2*n)===0||
+      n===3&&(id===37&&beat===3||id===39&&moving&&c%4===0||id===42&&a.returned||id===44||id===46);
+    const blast=id===45||id===40&&c%(n>=2?3:4)===0||id===34&&n===3&&!a.ammo;
+    const arc=id===38&&c%Math.max(3,5-n)===0||id===36&&n===3&&c%2===0;
+    if(!chill&&!blast&&!arc)return false;
+    if(chill){
+      first.slow=Math.max(first.slow,1+n*.5);
+      if(n<3||id===39)return true;
+    }
+    const radius=blast?2+.5*n:3;
+    if(!arc)this.event('pulse',{id,level:n,x:first.x,z:first.z,upper:first.upper,radius,explosion:blast});
+    let links=id===38&&n===3?3:1;
+    for(const e of this.nearby(first,radius)){
+      if(chill)e.slow=Math.max(e.slow,2);
+      if(hits.has(e))continue;
+      if(arc){
+        this.event('arc',{id,level:n,source:first,target:e});
+        this.damage(e,damage*.58);
+        if(!--links)break;
+      }
+      if(blast)this.damage(e,damage*(n===3?.46:.3)*(1-.5*dist(e,first)/radius));
+    }
+    return true;
   }
   // The first Transit contact can connect only to the second shot of this pair.
   connectPair(a,first,hits,damage){
@@ -1004,7 +944,8 @@ class Match{
     if(id===8){links=1+n;if(n===3)radius=6}
     if(id===11)links=3+n+(n===3?2:0);
     if(swarm)links=n?5:4;
-    if([6,7].includes(id)||n&&[3,4,5].includes(id))links=4;
+    if(id===6||id===7)links=2;
+    if(n&&[3,4,5].includes(id))links=id===3?1:2;
     if(id===6){
       if(n)radius=6;
       this.lure={x:first.x,z:first.z,upper:first.upper,ttl:[2.5,4,5.5,7][n]};
@@ -1014,7 +955,7 @@ class Match{
     for(const e of others.slice(0,links)){
       if([4,6,7].includes(id))e.slow=id===7&&n===3?7:2+n;
       this.event('arc',{id,level:n,source:first,target:e});
-      this.damage(e,damage*.65);
+      this.damage(e,damage*([3,5,7].includes(id)?.4:.65));
     }
   }
   projected(e){
@@ -1137,7 +1078,7 @@ class Match{
     if(this.offer){
       if(this.offer.wait>0){
         this.offer.wait-=dt;
-        if(this.offer.wait<=0){this.say('Box · '+gear[this.offer.id].name);this.event('ding')}
+        if(this.offer.wait<=0){this.say('Box · '+gear[this.offer.id].name);this.event('offerReady',{id:this.offer.id})}
       }else if((this.offer.ttl-=dt)<=0)this.closeBox();
     }
     if(this.reload>0){
@@ -1163,13 +1104,13 @@ class Match{
     const f=input.forward||0,s=input.side||0,len=Math.hypot(f,s),run=this.running=input.run&&!this.focus&&p.stamina>.02&&len>.1;
     p.stamina=clamp(p.stamina+dt*(run?(this.perks.has(2)?-.1:-.21):.19),0,1);
     const fast=this.item.id===24&&this.time-this.item.firedAt<.16;
-    const v=(run?6.55:this.focus?2.95:4.15)*(fast?1.12+.04*this.item.level:1)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
+    const v=(run?6.55:this.focus?2.95:4.15)*gear[this.item.id].speed*(fast?1.12+.04*this.item.level:1)*dt/Math.max(1,len),sn=Math.sin(p.yaw),cs=Math.cos(p.yaw);
     const previousX=p.x,previousZ=p.z;
     this.move(p,(sn*f+cs*s)*v,(-cs*f+sn*s)*v);
     this.stride=(this.stride||0)+Math.hypot(p.x-previousX,p.z-previousZ)*2.25;
     const speed=Math.hypot(p.x-previousX,p.z-previousZ)/Math.max(.001,dt);
     this.motion+=(clamp(speed/5.2,0,1.3)-this.motion)*(1-Math.exp(-dt*12));
-    this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*14));
+    this.aim+=((this.focus&&!this.reload&&this.pack?.item!==this.item?1:0)-this.aim)*(1-Math.exp(-dt*(gear[this.item.id].family===7?8:14)));
     for(const item of this.slots){
       if(item?.heat&&this.time-item.firedAt>.24)item.heat=Math.max(0,item.heat-dt*.85);
       if(!item?.bloom)continue;
@@ -1226,5 +1167,5 @@ function rankRuns(list,run){
   if(run)rows.push(run);
   return rows.sort((a,b)=>b.round-a.round||b.earned-a.earned||b.kills-a.kills||a.date-b.date).slice(0,10);
 }
-root.Rex={Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
+root.Rex={boxPrice,counterPrice,Match,profile,meter,pressPreview,capacityText,altitude,starter,falloff,houndLift,hitZone,revivalTime,traps,rankRuns,families,stages,upgradePrices,tierColors,cycleTime,displayName,rooms,costs,edges,gear,names,drops,perks,props,sites,windows,gates,floor,center,height,dist,clamp,roomAt,cell,tau};
 })(typeof window==='undefined'?module.exports:window);

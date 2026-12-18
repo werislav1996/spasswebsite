@@ -283,12 +283,12 @@ test('Positional voice pans when the player turns',()=>{
   Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],3);
   m.player.yaw=Math.PI;Rex.Sound.prototype.position(node,m,source);assert.equal(location[0],-3);
 });
-test('30 different models, seven families and twelve accessible wall displays',()=>{
-  assert.equal(R.gear.length,30);
+test('48 different models, eight families and twelve accessible wall displays',()=>{
+  assert.equal(R.gear.length,48);
   assert.equal(R.gear[R.starter].name,'Colt');
   assert.equal(R.gear.filter(g=>g.starter).length,1);
-  for(const name of ['name','better'])assert.equal(new Set(R.gear.map(g=>g[name])).size,30);
-  assert.deepEqual(R.families.map((_,i)=>R.gear.filter(g=>g.family===i).length),[2,3,3,2,2,4,14]);
+  for(const name of ['name','better'])assert.equal(new Set(R.gear.map(g=>g[name])).size,48);
+  assert.deepEqual(R.families.map((_,i)=>R.gear.filter(g=>g.family===i).length),[5,5,8,4,4,4,14,4]);
   const walls=R.sites.filter(s=>s.kind==='wall');
   assert.equal(new Set(walls.map(w=>w.id)).size,12);
   for(const s of walls){
@@ -328,7 +328,7 @@ test('All three stages work for every model, refill it, and stop at the price ca
     use(m,'upgrade');assert.equal(m.pack,null);assert.equal(m.points,26500);
   }
 });
-test('The box can offer all 18 box models, excludes both slots and guarantees a special on draw six',()=>{
+test('The box can offer all 36 box models, excludes both slots and guarantees a special on draw six',()=>{
   const ids=new Set(),m=all();
   for(const roll of [.01,.75])for(let i=0;i<100;i++){
     const seq=[roll,i/100];m.random=()=>seq.shift();m.pity=0;m.draw();ids.add(m.offer.id);
@@ -538,7 +538,7 @@ test('Only the Colt regenerates reserve and has a free refill at the counter',()
   assert.equal(m.describe(site('refill')).cost,450);
   m.change();assert.equal(m.describe(site('refill')).cost,0);
   const n=all();n.give(14);n.change(0);n.give(15);
-  n.draw();assert.equal(n.offer.pool.length,16);
+  n.draw();assert.equal(n.offer.pool.length,34);
   for(const id of n.offer.pool)assert.ok(![14,15].includes(id)&&R.gear[id].source==='box');
 });
 function shotScene(id=R.starter,d=4){
@@ -561,7 +561,7 @@ test('Actual movement, aim and even missed shots drive spread. Empty clicks do n
   advance(m,1);assert.ok(m.spread<=focus+.001);
   m.item.ammo=m.item.reserve=0;const before=m.spread;
   m.fire();assert.equal(m.spread,before);
-  assert.deepEqual(R.gear.filter(g=>g.reticle==='ring').map(g=>g.name),['Kurzlauf','Parkett']);
+  assert.deepEqual(R.gear.filter(g=>g.reticle==='ring').map(g=>g.name),['Kurzlauf','Parkett','AA-12','Winchester 1887']);
   const aimed=R.gear.filter(g=>g.reticle!=='halo');
   assert.equal(new Set(aimed.map(g=>[g.base,g.move,g.bump,g.max,g.recover,g.focus].join(','))).size,aimed.length);
 });
@@ -593,7 +593,7 @@ test('Ted keeps his warning direction, airborne head height and one landing even
   assert.equal(e.stage,'rest');assert.equal(R.houndLift(e),0);
   assert.deepEqual(m.events.filter(q=>['sprint','land'].includes(q.type)).map(q=>q.type),['sprint','land']);
 });
-test('Both shotguns lose damage with range, aggregate each fan and cannot hit beyond its end',()=>{
+test('All shotguns lose damage with range, aggregate each fan and cannot hit beyond its end',()=>{
   for(const g of R.gear.filter(g=>g.reticle==='ring')){
     const samples=[1,g.near,(g.near+g.range)/2,g.range,g.range+1].map(d=>{
       const {m,e}=shotScene(g.id,d);m.player.pitch=-.03;m.fire();
@@ -937,7 +937,7 @@ test('Every press melody and every level has its own effect pattern',()=>{
       layers.add(JSON.stringify(calls));
     }
   }
-  assert.equal(themes.size,90);assert.equal(layers.size,90);
+  assert.equal(themes.size,144);assert.equal(layers.size,144);
 });
 test('Colt finale, Loge accents and ticket cadence depend on the correct counter',()=>{
   for(const n of [0,1,2,3]){
@@ -1043,8 +1043,8 @@ test('Each of the five reload sounds follows its own model clock including Kino-
     assert.deepEqual(sounds,[0,1,2,3,4]);
   }
 });
-test('All thirty models use the same cadence at 30, 60 and 120 updates per second',()=>{
-  const m=fresh();m.countdown=999;m.safe=999;
+test('All models use the same cadence at 30, 60 and 120 updates per second',()=>{
+  const m=fresh();m.countdown=9999;m.safe=9999;
   for(const g of R.gear)for(let level=0;level<=3;level++){
     const counts=[30,60,120].map(hz=>{
       m.tick(1/hz,{fire:false});m.give(g.id);m.item.level=level;m.item.ammo=999;m.cool=m.shots=m.burstLeft=0;m.events=[];
@@ -1056,7 +1056,7 @@ test('All thirty models use the same cadence at 30, 60 and 120 updates per secon
   }
 });
 test('All reloads finish once, with partial or empty stock, Fizz and cancellation',()=>{
-  const m=fresh();m.countdown=999;m.safe=999;m.regen=999;
+  const m=fresh();m.countdown=9999;m.safe=9999;m.regen=9999;
   for(const g of R.gear)for(let level=0;level<=3;level++){
     m.give(g.id);const a=m.item;a.level=level;
     for(const fizz of [false,true])for(const start of [0,Math.floor(a.cap/2)]){

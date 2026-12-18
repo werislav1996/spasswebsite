@@ -372,11 +372,11 @@ Geführter Lichtpistolen-Shooter · Three.js · Speicheranker `house.ted.`
 Rundenbasiertes Zombie-Survival · Three.js · Speicheranker `rex-1957.v1`
 
 - **Referenz** · Klassische Zombie-Survival-Modi aus Call of Duty · späte 2000er, ergänzend taktische Raumverteidigung.
-- **Bestand** · Solo im Bergkino Rex. Martin, Lara, Diana oder Ted wählen, Wellen überstehen, Punkte für Zugänge, Waffen und Vorteile ausgeben, die Stromversorgung herstellen und die letzte Gondel zur Flucht rufen. Selbst nach der letzten Vorstellung bleiben Gäste.
+- **Bestand** · Solo im Bergkino Rex. Martin, Lara oder Diana führen, Wellen und Höllenhund Ted überstehen, den Strom einschalten und die Gondel rufen. Zwei Plätze für 30 Klassiker und 18 Ted-Spezialwaffen. Das Waffenlexikon zeigt die Modelle in allen vier Stufen und merkt sich Entdeckungen lokal.
 - **Gestaltungsziel** · Ego-Perspektive, düsteres Kinoprogramm mit Figur, Karte und Bestenliste. Runde, Punkte und Munition knapp halten. Räumliche Schritte, Projektor und sparsame Klaviermusik steigern die Anspannung.
 - **Erhalten und prüfen** · Kinoebenen, Treppen, Stromzustand und Fluchtweg zusammen testen. Keine Gegner direkt im Sichtfeld erzeugen. Rekorde nicht als speicherbare laufende Runde ausgeben.
 
-**Code** · [ted-zombies/](ted-zombies/) · `cinema.css`, `audio.js`, `game.js`, `grundriss.js`, `main.js`, `theater.js` · **Mitbenutzt** `assets/cast/three.min.js`
+**Code** · [ted-zombies/](ted-zombies/) · [Arsenal und Abnahme](ted-zombies/ARSENAL.md) · `cinema.css`, `audio.js`, `game.js`, `grundriss.js`, `main.js`, `theater.js`, `arsenal.js`, `armory.js`, `archive.js` · **Mitbenutzt** `assets/cast/three.min.js`
 
 <a id="spiel-teddy"></a>
 

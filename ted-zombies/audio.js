@@ -275,6 +275,20 @@ const voices=[
   [173,59,.128,'triangle',-3,4,9], [189,54,.183,'sine',5,7,12],
   [932,466,.125,'sine',12,16,19], [206,82,.103,'triangle',7,12,24]
 ];
+// Mechanical transient, decay, noise filter, body, action and press motif by stable ID.
+const reelAudio={
+  30:[238,.173,3830,'triangle',713,343,5,9,14],31:[329,.121,5680,'triangle',931,473,7,11,14],
+  32:[363,.069,5180,'square',1105,865,3,8,12],33:[302,.097,4270,'triangle',782,527,7,12,15],
+  34:[442,.064,7100,'square',1250,934,2,5,14],35:[147,.23,3260,'sawtooth',493,322,5,7,17],
+  36:[254,.123,4140,'triangle',694,578,4,9,12],37:[291,.089,4970,'square',872,715,3,6,12],
+  38:[184,.207,3010,'sawtooth',618,427,-5,3,7],39:[263,.129,3710,'triangle',821,651,2,9,14],
+  40:[109,.292,2510,'sawtooth',376,207,-3,4,12],41:[78,.56,1940,'triangle',294,182,5,12,17],
+  42:[202,.152,3420,'triangle',632,491,3,7,10],43:[131,.185,2770,'sawtooth',415,281,-5,0,12],
+  44:[69,.67,4210,'triangle',371,169,7,14,21],45:[62,.58,2870,'sawtooth',312,154,-7,5,12],
+  46:[118,.39,3710,'triangle',617,277,4,11,16],47:[156,.27,4010,'triangle',727,397,5,9,17]
+};
+for(const [id,[pitch,tail,,wave,,tone,...steps]] of Object.entries(reelAudio))
+  voices[id]=[tone,pitch,tail*.6,wave,...steps];
 const footsteps={
   carpet:[465,.096,76,.135],wood:[918,.176,139,.167],concrete:[1170,.18,112,.168],
   metal:[2350,.139,173,.198],tile:[1780,.137,151,.136],snow:[3200,.13,89,.216],
@@ -466,8 +480,8 @@ class Sound{
   // a doorway. The dry signal (including positional enemy cues) stays intact.
   space(m,blend){
     const c=this.c,now=c.currentTime,{mix,a,b,weight,outside}=blend;
-    const wet=r=>Rex.floor.outdoor(r)?.021:r===4?.33:r===5?.24:.14;
-    const delay=r=>Rex.floor.outdoor(r)?.15:r===4?.114:r===5?.068:.047;
+    const wet=r=>r===2?.175:Rex.floor.outdoor(r)?.021:({3:.19,4:.33,5:.24,6:.095}[r]??.14);
+    const delay=r=>r===2?.092:Rex.floor.outdoor(r)?.15:({3:.055,4:.114,5:.068,6:.034}[r]??.047);
     this.roomWet.gain.setTargetAtTime(mix(wet(a),wet(b)),now,.085);
     this.roomDelay.delayTime.setTargetAtTime(mix(delay(a),delay(b)),now,.11);
     this.feedback.gain.setTargetAtTime(.29-.17*outside+.17*weight(4),now,.075);
@@ -509,11 +523,11 @@ class Sound{
     if(last<3&&elapsed>=3)this.tone(42,118,.97,.046,'triangle')
   }
 
-  motif(notes,step,timbre='triangle',volume=.115){
+  motif(notes,step,timbre='triangle',volume=.115,music=true){
     for(const [i,n] of notes.entries())if(n){
       const f=220*2**(n/12);
-      this.tone(f,f*.997,step*2.4,volume,timbre,i*step,true);
-      this.tone(f/2,f/2,step*2,.045,'sine',i*step,true);
+      this.tone(f,f*.997,step*2.4,volume,timbre,i*step,music);
+      this.tone(f/2,f/2,step*2,.045,'sine',i*step,music);
     }
   }
   howl(id){
@@ -581,7 +595,7 @@ class Sound{
   }
   // A distinct pulse, timbre, room tail and mechanical accent per fictional prop.
   blast(e){
-    const [pitch,tail,cut,voice,shine]=[
+    const [pitch,tail,cut,voice,shine]=reelAudio[e.id]??[
       [215,.215,4520,'triangle',781],[139,.46,2610,'sawtooth',391],
       [328,.105,6200,'square',1120],[226,.145,3240,'triangle',615],
       [484,.337,6900,'sine',1670],[85,.51,1540,'triangle',177],
@@ -600,6 +614,10 @@ class Sound{
     this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
     this.tone(101,39,tail*.91,.3);
     this.tone(shine,shine*.67,.065,.075,'triangle',tail*.46);
+    if(reelAudio[e.id]){
+      this.noise(1560+shine,.036,.11,Math.min(.21,tail*.67));
+      if(pitch<120)this.noise(cut*.36,tail*.58,.096,tail*.39);
+    }
     if(e.id===4||e.id===6||e.id===7)this.tone(shine*.57,shine,tail*.94,.057,'sine',.027);
     if(e.id===0&&e.plus)this.tone(e.turn%2?392:587,134,.131,.134,'triangle');
     if(e.id===9)this.tone(329,128,.31,.092,'triangle',.28);
@@ -607,7 +625,7 @@ class Sound{
     if(e.id===14){this.tone(344,676,.18,.154,'triangle');this.tone(666,221,.34,.12,'triangle',.124)}
     if(e.id===15){this.noise(280,.53,.95);this.tone(89,28,.52,.33)}
     if(e.id===16)this.tone(103,560,.24,.17);
-    if(e.id===17)this.motif([12,7,15],.076,'sine',.073);
+    if(e.id===17)this.motif([12,7,15],.076,'sine',.073,false);
     if(e.plus)this.overtone(e);
     if(e.special&&e.id!==10){
       const [from,to,len]=voices[e.id];
@@ -773,7 +791,10 @@ class Sound{
         }else if(e.kind==='phone'){
           this.noise(4400,.13,.23);this.tone(426,426,.22,.055);
           this.noise(3400,.78,.046,.18);
-        }else if(e.kind==='box'&&!e.received){
+        }else if(e.kind==='box'&&e.received){
+          this.noise(3700,.09,.17);this.tone(voices[e.weapon][0],156,.17,.12,'triangle',.06);
+          this.noise(1090,.17,.1,.15);
+        }else if(e.kind==='box'){
           this.noise(660,.42,.33);this.tone(126,256,.39,.096,'triangle');
           for(let j=0,time=.12;j<17;j++,time+=.075+.012*j){
             this.tone(330*2**((j*7%14)/12),200,.096,.083,'triangle',time);
@@ -792,7 +813,7 @@ class Sound{
           this.noise(1450,.11,.126,.106)
         }
         else if(e.kind==='upgrade'){
-          this.motif([3,7,10,15,14,10,7,12,15,19,22,24],.184,'triangle',.174);
+          this.motif([3,7,10,15,14,10,7,12,15,19,22,24],.184,'triangle',.174,false);
           for(let i=0;i<12;i++){
             this.noise(920+i*105,.109,.16,.18*i);
             this.tone(108+i*16,67,.155,.082,'square',.18*i);
@@ -809,11 +830,17 @@ class Sound{
         }
         else chime([311,466,622]);break;
       case 'round':this.tone(138,38,2,.39,'triangle');this.tone(173,40,2.5,.17,'triangle',.21);break;
-      case 'drop':case 'ding':case 'clear':chime([440,659,880]);break;
-      case 'switch':this.noise(2400,.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
+      case 'dry':this.noise(4210,.027,.12);this.tone(voices[e.id][0],101,.048,.065,'triangle');break;
+      case 'offerReady':{
+        const [hz,,,wave,...steps]=voices[e.id];
+        this.tone(hz,hz*2,.16,.085,wave);this.motif([0,...steps],.093,'sine',.105,false);
+        break;
+      }
+      case 'ding':case 'drop':case 'clear':chime([440,659,880]);break;
+      case 'switch':if(e.interrupted)this.noise(710,.085,.17);this.noise(1830+voices[e.id??18][0],.19,.16);this.noise(4920,.083,.16,.12);this.tone(296,136,.09,.08,'triangle',.135);break;
       case 'loadBeat':{
           const g=[.08,.19,.27,.13,.16][e.step];
-          const tone=[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
+          const tone=reelAudio[e.id]?.[5]??[540,286,920,678,1340,230,872,740,1225,365,1411,978,644,265,872,430,313,1141,630,319,537,840,723,625,970,687,411,342,763,377][e.id];
           this.noise(e.step<2?3300:5900,.109,g);
           this.tone(tone*(1-e.step*.078),132,.066,g*.45,'triangle');
           this.noise(710,.17,g*.62,.014);

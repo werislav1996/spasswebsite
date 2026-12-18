@@ -1,0 +1,40 @@
+{
+  "version": "159.0.8154.108",
+  "variants": 192,
+  "errors": [],
+  "stress": {
+    "4": {
+      "shots": 18,
+      "enemies": 16,
+      "fx": 40,
+      "frames": 36,
+      "medianMs": 16.8,
+      "p95Ms": 20,
+      "textures": 58,
+      "geometries": 101
+    },
+    "10": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 36,
+      "frames": 36,
+      "medianMs": 16.7,
+      "p95Ms": 25.4,
+      "textures": 56,
+      "geometries": 77
+    },
+    "43": {
+      "shots": 32,
+      "enemies": 16,
+      "fx": 18,
+      "frames": 36,
+      "medianMs": 17.5,
+      "p95Ms": 25.8,
+      "textures": 54,
+      "geometries": 64
+    },
+    "gpu": "ANGLE (AMD, AMD Radeon 740M Graphics (0x00001901) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "width": 960,
+    "height": 540
+  }
+}
