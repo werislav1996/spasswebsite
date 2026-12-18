@@ -156,14 +156,16 @@ with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
           selectProp(g.id,l);
           const model=Rex.collection().prop.preview(g.id,'archive',l,4,false);
           model.updateMatrixWorld(true);
-          let meshes=0;
+          let meshes=0,vertices=0;
           model.traverseVisible(o=>{
             if(o.isMesh){
               check(o.geometry.attributes.position.count>=3&&o.matrixWorld.elements.every(Number.isFinite),g.name);
-              meshes++;
+              meshes++;vertices+=o.geometry.attributes.position.count*(o.isInstancedMesh?o.count:1);
             }
           });
-          check(meshes>6,g.name+' geometry');
+          // Each moving casting is one indexed mesh. Count its actual vertices.
+          check(g.classic?meshes>=2&&vertices>450:meshes>6,g.name+' geometry');
+          if(g.classic)check(model.getObjectByName('receiver')&&model.getObjectByName('magazine'),g.model+' parts');
           pen.clearRect(0,0,250,120);pen.drawImage(canvas,0,0,250,120);
           const data=pen.getImageData(0,0,250,120).data;
           let ink=0,hash=7;
@@ -298,7 +300,9 @@ with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
       const gl=w.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');
       const gpu=ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER);
       for(let i=0;i<16;i++){
-        m.spawn();Object.assign(m.enemies.at(-1),{inside:true,stage:'walk',speed:0,type:i%3,
+        // As in arsenal.soak.py: zero speed stops walking, but not a timed dash.
+        // Keep the same 16 stationary targets for every browser and weapon.
+        m.spawn();Object.assign(m.enemies.at(-1),{inside:true,stage:'walk',speed:0,rest:1e6,type:i%3,
           crawl:false,boss:false,x:(i%4-1.5)*1.22,z:m.player.z-4-Math.floor(i/4)*1.48,hp:1e6,max:1e6});
       }
       m.player.yaw=Math.atan(.61/4);m.player.pitch=-.067;
@@ -324,8 +328,9 @@ with game_url() as url, sync_playwright() as pw, TemporaryDirectory() as tmp:
       return result;
     }""")
     shot("last")
+    assert ev("rexGame.state==='play'"), (ev("rexGame.state"),errors)
     page.keyboard.press("p")
-    assert ev("rexGame.state==='paused'")
+    assert ev("rexGame.state==='paused'"), (ev("rexGame.state"),errors)
     ev("window.pauseTime=m.time;step(5)")
     assert ev("m.time===pauseTime")
     page.click("#resume")

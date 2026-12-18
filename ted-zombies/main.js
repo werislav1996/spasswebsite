@@ -365,7 +365,7 @@ function hud(force=false){
   const gap=g.reticle==='halo'?16:(g.reticle==='ring'?0:3)+scale*m.spread;
   reticle.className=g.reticle;
   reticle.style.setProperty('--gap',gap.toFixed(2)+'px');
-  reticle.style.visibility=m.inspection?'hidden':'';
+  reticle.style.visibility=m.inspection||world?.prop.sighted?'hidden':'';
   $('hit').style.opacity=t<hitAt&&!m.inspection?1:0;
   if(!force&&uiAt>t)return;uiAt=t+.047;warnings(m);
   const device=R.traps.findIndex(spec=>spec.room===m.room);

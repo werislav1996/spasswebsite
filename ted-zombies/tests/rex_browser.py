@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "abnahme"
 
 
+class GameServer(ThreadingHTTPServer):
+    # Browsers request scripts, artwork and audio in parallel on first load.
+    request_queue_size = 32
+
+
 class GameFiles(SimpleHTTPRequestHandler):
     def send_head(self):
         path = Path(self.translate_path(self.path)).resolve()
@@ -32,7 +37,7 @@ def game_url():
         yield os.environ["REX_URL"]
         return
     handler = partial(GameFiles, directory=str(ROOT.parent))
-    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+    with GameServer(("127.0.0.1", 0), handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
