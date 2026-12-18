@@ -39,7 +39,7 @@ cdp=page.context.new_cdp_session(page)
 # decoupled for long sequences. No score, turn, position or result is injected.
 hook = """
 window.qa={
- get state(){return screen}, get pairs(){return pairs},get sport(){return sport?.key},
+ get audio(){return audio}, get state(){return screen}, get pairs(){return pairs},get sport(){return sport?.key},
  get players(){return active.length},get memory(){return {...w.renderer.info.memory}},
  get points(){return cup?.points},get stats(){return stats},
  freeze(){window.requestAnimationFrame=()=>0;clock=.32},

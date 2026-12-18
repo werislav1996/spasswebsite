@@ -94,7 +94,22 @@ function hall(w) {
   batch(p)
   return rack().map((a) => pin(s, a.x, a.z))
 }
-export function create({ w, P, option, training, cup, tie, flash, score, tools, sound, stat, done }) {
+export function create({
+  w,
+  P,
+  option,
+  training,
+  cup,
+  tie,
+  flash,
+  score,
+  tools,
+  sound,
+  say,
+  stat,
+  done,
+}) {
+  const streak = P.map(() => ({ strikes: 0, gutter: false }))
   const objects = hall(w),
     frames = P.map(() => [[]]),
     limit = cup || tie ? 1 : option ? 10 : 3
@@ -200,6 +215,20 @@ export function create({ w, P, option, training, cup, tie, flash, score, tools, 
       r.strike ? 'Strike!' : r.spare ? 'Spare!' : b.gutter ? 'Rinne' : n + ' Pin' + (n === 1 ? '' : 's'),
       1.32,
     )
+    const last = streak[who]
+    last.strikes = r.strike ? last.strikes + 1 : 0
+    let cue
+    if (r.done && scorecard(frames[who], limit).sum === 300) cue = 'perfect'
+    else if (r.strike) cue = { 2: 'double', 3: 'turkey' }[last.strikes] || 'strike'
+    else if (r.spare) cue = 'spare'
+    else if (b.gutter) cue = last.gutter ? 'again' : 'gutter'
+    else if (n === 9) cue = 'nine'
+    else if (n === 1) cue = 'one'
+    else if (!n) cue = 'miss'
+    else if (n >= 7) cue = 'close'
+    last.gutter = b.gutter
+    if (cue) say(cue, { priority: r.strike || r.spare ? 2 : 1 })
+    if (r.strike || r.spare) sound('badge')
     sound(n >= 6 || r.spare ? 'cheer' : 'miss')
     phase = 'settled'
     age = 0
@@ -264,7 +293,9 @@ export function create({ w, P, option, training, cup, tie, flash, score, tools, 
       }
       if (phase === 'roll') {
         const step = dt * (b.z < -17.55 && b.z > -20 && !b.gutter && Math.abs(b.x) < 0.28 ? 0.42 : 1)
-        if (simulate(b, pins, step)) sound('pin')
+        const inGutter = b.gutter
+        if (simulate(b, pins, step)) sound('pin', b.x)
+        if (b.gutter && !inGutter) sound('gutter', b.x)
         balls[who].rotation.x += (b.vz * step) / 0.108
         balls[who].rotation.z -= (b.vx * step) / 0.108
         if (b.z < -25 || age > 6) settle()

@@ -44,7 +44,7 @@ function court(w) {
   batch(p)
   stands(w, 0, -10.1, 32)
 }
-export function create({ w, P, option, cup, training, score, flash, sound, done }) {
+export function create({ w, P, option, cup, training, score, flash, sound, say, done }) {
   court(w)
   const doubles = P.length === 4,
     s = match(option + 1),
@@ -86,6 +86,7 @@ export function create({ w, P, option, cup, training, score, flash, sound, done 
     )
   }
   function setup() {
+    shot = 0
     const diagonal = (s.points[0] + s.points[1]) % 2 ? 1 : -1
     server = s.server + (doubles && Math.floor((s.games[0] + s.games[1]) / 2) % 2 ? 2 : 0)
     players.forEach((a, i) => {
@@ -123,10 +124,26 @@ export function create({ w, P, option, cup, training, score, flash, sound, done 
   function stop(i, msg, badServe = false) {
     if (training) {
       tries++
+      if (msg === 'Zieltreffer!') say('target')
+      else if (msg === 'Netz') say('net')
       flash(msg, 0.8)
     } else {
       const result = badServe ? fault(s) : point(s, i)
       flash(badServe ? result : msg + ' · ' + result + ' ' + P[i].name, 1.14)
+      const standing = count(s)
+      let cue = 'point'
+      if (result === 'Doppelfehler') cue = 'double'
+      else if (badServe) cue = 'fault'
+      else if (result === 'Spiel') cue = 'game'
+      else if (standing === 'Einstand') cue = 'deuce'
+      else if (standing.startsWith('Vorteil')) cue = 'advantage'
+      else if (shot >= 7) cue = 'rally'
+      else if (msg === 'Netz') cue = 'net'
+      else if (msg === 'Aus') cue = 'out'
+      else if (shot === 1 && i === server % 2) cue = 'ace'
+      else if (msg === 'Zweimal auf') cue = 'late'
+      else if (msg === 'Verpasst') cue = 'miss'
+      say(cue, { priority: result === 'Spiel' || result === 'Doppelfehler' ? 2 : 1 })
       sound(badServe ? 'miss' : 'cheer')
       hud('')
     }
@@ -172,7 +189,7 @@ export function create({ w, P, option, cup, training, score, flash, sound, done 
     mode = 'flight'
     cross = d
     shot++
-    sound('tennis')
+    sound('tennis', -d * 0.53)
     hud(
       (cut ? 'Slice' : lob ? 'Lob' : spin ? 'Topspin' : 'Gerade') +
         ' · ' +
@@ -225,8 +242,12 @@ export function create({ w, P, option, cup, training, score, flash, sound, done 
         pos.z += dz
         a.run = (Math.abs(dz) / dt) * 0.18
       }
-      if (old * b.x <= 0 && b.y < 1.105) return stop(receiver, 'Netz', serve)
+      if (old * b.x <= 0 && b.y < 1.105) {
+        sound('net')
+        return stop(receiver, 'Netz', serve)
+      }
       if (b.y < 0.18 && v.y < 0) {
+        sound('bounce', clamp(b.x / 18, -0.67, 0.67))
         bounces++
         if (bounces === 1) {
           if (training && receiver === 1) {

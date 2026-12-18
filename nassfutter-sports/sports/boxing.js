@@ -53,7 +53,7 @@ function arena(w) {
   stands(w, 0, -7.7, 19, 0, 6)
   panel(s, 0, 4.6, -8, 5.61, 1.11, 'NASSFUTTER', '#062c58')
 }
-export function create({ w, P, elimination, cup, training, option, score, flash, sound, done }) {
+export function create({ w, P, elimination, cup, training, option, score, flash, sound, say, done }) {
   arena(w)
   const rigs = P.map((p) => athlete(w, p.id, 'boxing')),
     fighters = [fighter(), fighter()],
@@ -77,6 +77,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     targets = 0,
     success = 0,
     cueTime = 0,
+    lastCount = 0,
     bagHit = -2
   const glove = new V(),
     centre = new V()
@@ -160,6 +161,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
           : 'jab'
     a.combo = t - a.last < 0.69 ? a.combo + 1 : 0
     a.last = t
+    sound('swing', i ? 0.45 : -0.45)
     a.attack = { hand, kind, age: 0, body: s.v > 0.69 && kind !== 'upper', hit: false }
     a.energy = Math.max(0, a.energy - (kind === 'jab' ? 10 : 16))
     react(['jab', 'hook', 'upper'].indexOf(kind))
@@ -170,6 +172,15 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     endLabel = label
     age = 0
     sound('bell')
+    say(
+      {
+        'K. o.': 'knockout',
+        'Technischer K. o.': 'technical',
+        Punktsieg: 'points',
+        Unentschieden: 'draw',
+      }[label],
+      { priority: 3, delay: 0.16 },
+    )
     flash(label, 1.38)
   }
   function pose(i) {
@@ -229,13 +240,18 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
       sound('punch')
       return
     }
-    sound(msg === 'Block' ? 'block' : 'punch')
+    if (msg === 'Daneben') return
+    sound(msg === 'Block' ? 'block' : 'punch', i ? -0.26 : 0.26)
+    if (msg === 'Block') say('block', { priority: 0 })
+    else if (msg === 'Konter') say('counter', { priority: 0 })
+    else if (a.combo === 2 && msg !== 'Niederschlag') say('combo', { priority: 0 })
     if (msg === 'Technischer K. o.') {
       down = 1 - i
       return stop(msg, i)
     }
     if (msg === 'Niederschlag') {
       phase = 'count'
+      lastCount = 0
       down = 1 - i
       age = 0
       held.clear()
@@ -244,6 +260,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
     } else flash(msg, 0.45)
   }
   sound('bell')
+  if (!training) say(cup ? 'final' : 'start', { priority: 3, delay: 0.2 })
   updateHUD()
   return {
     input,
@@ -267,12 +284,18 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
         if (msg === 'K. o.') stop(msg, 1 - down)
         else if (msg === 'Weiter') {
           phase = 'round'
+          say('up', { priority: 3 })
           flash('Weiter!', 0.6)
-        } else if (age > 1) flash(P[down].name + ' · ' + Math.floor(age) + ' / 10', 0.1)
+        } else if (age >= 1 && Math.floor(age) > lastCount) {
+          lastCount = Math.floor(age)
+          say(String(lastCount), { priority: 3, brief: true, delay: 0 })
+          flash(P[down].name + ' · ' + lastCount + ' / 10', 1.02)
+        }
       } else if (phase === 'pause') {
         if (age > 2) {
           phase = 'round'
           round++
+          say(round === limit ? 'final' : 'second', { priority: 3, delay: 0.16 })
           time = length
           sound('bell')
         }
@@ -294,6 +317,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
               if (!elimination) return stop('Unentschieden')
               if (fighters[0].downs === fighters[1].downs) {
                 time = 10
+                say('extra', { priority: 3 })
                 flash('Gleichstand · 10 s Verlängerung')
                 return
               }
@@ -304,6 +328,7 @@ export function create({ w, P, elimination, cup, training, option, score, flash,
           phase = 'pause'
           age = 0
           sound('bell')
+          say('rest', { priority: 3 })
           flash('Rundenpause', 1.85)
         }
         fighters.forEach((a, i) => {

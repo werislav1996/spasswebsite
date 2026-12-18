@@ -28,3 +28,7 @@ Der Checkout von werislav1996/spasswebsite enthält fremde laufende Arbeiten. Be
 Neun Node-Tests und die Browserläufe für Kontakte, Meisterschaft, Turniere, lange Matches, Vorschauen und Layouts bestanden. In Chrome 159 unter Windows wurden auch Tennisreturn, Home Run mit übersprungener Wiederholung, Boxdeckung, ein eingelochter Trainingsputt, das Anzählen und ein wiederholtes Bowling-Stechen geprüft. Nach den fünf Revanchen meldete der Renderer bei Rückkehr jeweils elf Geometrien und fünf Texturen. Das ist eine Stichprobe und kein Speicherprofil einer langen Gerätesitzung.
 
 Der Katalogtest bestand in zwölf Kombinationen aus Format und Farbschema. Ein separater Lauf mit aktiven Animationen prüfte am neuen Eintrag Favorit, Aufruf, Rückkehr und Verlauf. Der Startknopf bleibt dafür fest, nur sein Symbol bewegt sich. In der ruhenden Bowlingansicht bei 844 × 390 wurden über 60 Bildabstände rund 60 FPS gemessen (Desktop, AMD Radeon 740M, Direct3D 11). Für laufende Partien auf mobilen Geräten liegt keine FPS-Messung vor.
+
+## Ergänzung zum Ton vom 18. Dezember 2026
+
+Der [Platzkommentar](SOUND.md) umfasst sechs lokal erzeugte Sprachdateien und eine separate Hörprobe. Die fünf Sportmodule melden Spielsituationen an die Sprachsteuerung. Musik und Publikum werden unter der Stimme leiser. Der Browserlauf für den Ton hat in Desktop-Chrome 159 die 179 Ausschnitte, ausgewählte Ereignisse in jeder Sportart, das Abbrechen von Ansagen und den Ausfall einer Sprachdatei geprüft. Eine Hörprobe auf echten Mobilgeräten steht aus.

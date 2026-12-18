@@ -1,6 +1,6 @@
 # Nassfutter Sports
 
-[Spiel öffnen](index.html) · [Entwicklungsplan](PLAN.md) · [Zum Katalog](../index.html)
+[Spiel öffnen](index.html) · [Hörprobe als MP3](previews/hoerprobe.mp3) · [Entwicklungsplan](PLAN.md) · [Zum Katalog](../index.html)
 
 ![Vier Athleten im Hauptmenü](previews/menue.jpg)
 
@@ -12,7 +12,13 @@ Am selben Bildschirm treten zwei bis vier Personen in fünf Sportarten an. Zum �
 
 Im Hauptverzeichnis von `spasswebsite` einen statischen HTTP-Server starten, beispielsweise mit `python -m http.server 8000 --bind 127.0.0.1`. Dann [die lokale Spielseite](http://127.0.0.1:8000/nassfutter-sports/index.html) öffnen. Der Katalog und das Spiel funktionieren auch unter einem GitHub-Pages-Unterpfad. Ein Browser mit WebGL 2 ist erforderlich.
 
-Das Spiel lädt ES-Module über HTTP. Ein Doppelklick auf die Datei reicht nicht. Alle Laufzeitdateien liegen im Repository. Für die erste Auswahl einer Sportart muss deren Modul vom Server erreichbar sein. Geladene Disziplinen laufen in derselben Sitzung ohne weitere Serveranfragen. Es gibt keinen Offline-Installer und keinen Service Worker.
+Das Spiel lädt ES-Module über HTTP. Ein Doppelklick auf die Datei reicht nicht. Alle Laufzeitdateien liegen im Repository. Für die erste Auswahl einer Sportart muss deren Modul vom Server erreichbar sein. Auch die optionalen MP3-Dateien für die jeweilige Sportart und die Siegerehrung lädt das Spiel beim ersten Bedarf. Bereits geladene Module und Sprachdateien bleiben in derselben Sitzung verfügbar. Es gibt keinen Offline-Installer und keinen Service Worker.
+
+## Kommentar
+
+Im Hauptmenü unter **Einstellungen** spielt **Hörprobe** bei jedem Tippen eine andere Szene ab. **Bissig** ist voreingestellt. Nach dem Sportausruf folgt gelegentlich eine Spitze. **Nur Rufe** lässt die Nachsätze weg. **Aus** schaltet die Stimme ab. Die Lautstärke der Stimme, Untertitel, Musik und Geräusche sind einzeln einstellbar. Das Lautsprechersymbol schaltet den gesamten Ton stumm und stellt die vorherige Mischung wieder her.
+
+[Wie die Ansagen und Effekte entstehen](SOUND.md)
 
 ## Gesten und Regeln
 
@@ -53,6 +59,7 @@ Im Repository-Hauptverzeichnis ausführen. Die Browserprüfungen verwenden Pytho
 ```text
 node --test nassfutter-sports/tests/rules.mjs
 python nassfutter-sports/tests/browser.py
+python -B nassfutter-sports/tests/sound.py
 python nassfutter-sports/tests/browser.py contacts
 python nassfutter-sports/tests/browser.py cup
 python nassfutter-sports/tests/browser.py league

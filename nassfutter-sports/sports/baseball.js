@@ -84,7 +84,7 @@ function runner(w, c) {
     },
   }
 }
-export function create({ w, P, option, training, cup, score, flash, tools, sound, stat, done }) {
+export function create({ w, P, option, training, cup, score, flash, tools, sound, say, stat, done }) {
   stadium(w)
   const s = inning(cup || !option ? 1 : 3)
   const batters = P.map((p) => athlete(w, p.id, 'baseball')),
@@ -212,6 +212,15 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
       if ((!option && ['Single', 'Double', 'Triple'].includes(kind)) || kind === 'Home Run') hits++
     }
     if (kind === 'Home Run') stat(side, 'home')
+    if (kind === 'Strike' || kind === 'Ball') sound('mitt')
+    const cue =
+      {
+        'Fly Out': 'out',
+        'Ground Out': 'ground',
+        'Home Run': previous.every(Boolean) ? 'slam' : 'home',
+      }[outcome] || outcome.toLowerCase()
+    if (before !== s.half && !s.over) say('change', { priority: 2 })
+    else if (!replay) say(cue, { priority: cue === 'strikeout' ? 2 : 1 })
     sound(['Single', 'Double', 'Triple', 'Home Run'].includes(kind) ? 'cheer' : 'miss')
     flash(outcome + (before !== s.half && !s.over ? ' · Seitenwechsel' : ''), 1.24)
     phase = 'rest'
@@ -264,6 +273,8 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
       timer = 0
       outcome = kind
       replay = true
+      say(kind === 'Triple' ? 'triple' : s.bases.every(Boolean) ? 'slam' : 'home', { priority: 2 })
+      sound('badge')
       show('Wiederholung · Tippen zum Überspringen')
     } else result(kind)
   }
@@ -276,6 +287,7 @@ export function create({ w, P, option, training, cup, score, flash, tools, sound
       if (phase === 'ready' && training && timer > 1.05) launch(1)
       if (phase === 'windup' && timer > 0.34) {
         phase = 'pitch'
+        sound('pitch', -0.28)
         timer = 0
       }
       if (phase === 'pitch') {

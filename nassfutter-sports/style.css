@@ -1047,3 +1047,107 @@ summary {
     transform: translate(8%, -6%) rotate(12deg);
   }
 }
+
+/* The score and controls stay clear when a spoken aside is captioned. */
+#comment {
+  position: fixed;
+  bottom: calc(var(--low) + 61px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(66vw, 720px);
+  z-index: 3;
+  background: #06294dea;
+  color: white;
+  border-radius: 1em;
+  padding: 0.37em 0.95em;
+  font-size: clamp(14px, 2.05vh, 22px);
+  pointer-events: none;
+  text-align: center;
+}
+#menu:has(.result) ~ #comment {
+  left: 25%;
+  right: auto;
+  bottom: var(--low);
+  max-width: 43vw;
+  transform: translateX(-50%);
+}
+#hud[data-sport='boxing']:not([hidden]) + #comment {
+  bottom: calc(var(--low) + 8px);
+  max-width: 45vw;
+}
+#hud[data-sport='boxing']:has(+ #comment:not([hidden])) #hint {
+  visibility: hidden;
+}
+#hud[data-sport='golf']:not([hidden]) + #comment {
+  left: auto;
+  right: var(--safe);
+  transform: none;
+  max-width: 54vw;
+}
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.58em 1.55em;
+}
+.controls .setting {
+  min-width: 0;
+}
+.controls button {
+  padding: 0.5em 0.85em;
+}
+.volume input {
+  width: min(145px, 54%);
+  accent-color: #0779bd;
+  cursor: pointer;
+  padding: 0;
+}
+#sample {
+  display: grid;
+  align-items: center;
+  min-height: 2.5em;
+  font-weight: 600;
+  color: #0a517e;
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .sheet:has(.controls) {
+    font-size: 15px;
+    padding: 8px 17px;
+    gap: 5px;
+  }
+  .sheet:has(.controls) h2 {
+    font-size: 25px;
+  }
+  .controls {
+    gap: 3px 1.7em;
+  }
+  .controls button {
+    padding: 0.35em 0.7em;
+  }
+  #sample {
+    font-size: 14px;
+    min-height: 2.35em;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #menu:has(.result) ~ #comment {
+    left: 50%;
+    bottom: 51%;
+    max-width: 90vw;
+  }
+}
+@media (max-width: 570px) and (orientation: portrait) {
+  .controls {
+    grid-template-columns: 1fr;
+    gap: 0.36em;
+  }
+  .sheet:has(.controls) {
+    gap: 10px;
+    padding: 14px;
+  }
+}
+#menu:has(.home, .options) ~ #comment {
+  top: var(--top);
+  bottom: auto;
+  max-width: min(55vw, 620px);
+}

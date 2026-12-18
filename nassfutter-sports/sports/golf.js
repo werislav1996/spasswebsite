@@ -66,7 +66,7 @@ function landscape(w, h) {
   w.ticks.push((t) => (flag.rotation.y = 0.27 * Math.sin(3 * t)))
   return map.image
 }
-export function create({ w, P, option, training, cup, flash, score, tools, sound, stat, done }) {
+export function create({ w, P, option, training, cup, flash, score, tools, sound, say, stat, done }) {
   const total = P.map(() => 0),
     limit = training || cup ? 1 : option ? 9 : 3
   let h,
@@ -212,6 +212,28 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
       : holed || a.finished
         ? label(a.shots, h.par)
         : d.toFixed(1) + ' m'
+    const surface = lie(h, b.x, b.z)
+    const remaining = distance(h, b)
+    if (penalty) {
+      if (surface === 'Wasser') sound('water')
+      say(surface === 'Wasser' ? 'water' : 'out')
+    } else if (holed) {
+      sound('cup')
+      const overPar = a.shots - h.par
+      let result = 'over'
+      if (training && option) result = 'putt'
+      else if (a.shots === 1) result = 'ace'
+      else if (overPar <= -2) result = 'eagle'
+      else if (overPar <= 1) result = ['birdie', 'par', 'bogey'][overPar + 1]
+      say(result, { priority: 2, delay: 0.14 })
+    } else if (a.finished) say('limit')
+    else if (surface === 'Sand') {
+      sound('sand')
+      say('sand')
+    } else if (remaining < 0.95) say('near')
+    else if (club === 4 && d < 1.3 && remaining > 2) say('short')
+    else if (surface === 'Grün' && club !== 4) say('green')
+    else if (d > 100 && surface === 'Fairway') say('nice')
     flash(msg, 1.3)
     phase = 'rest'
     timer = 0
@@ -258,7 +280,7 @@ export function create({ w, P, option, training, cup, flash, score, tools, sound
       t += dt
       timer += dt
       if (phase === 'strike' && timer > 0.19) {
-        sound('golf')
+        sound(club === 4 ? 'putt' : 'golf')
         phase = 'flight'
         timer = 0
         info()

@@ -10,9 +10,36 @@ const $ = (s) => document.getElementById(s),
   hud = $('hud'),
   nav = $('nav'),
   touch = $('touch')
-const prefs = { sound: true, music: true, q: 1, ...load('options') }
+const saved = load('options')
+const prefs = {
+  sound: true,
+  music: true,
+  q: 1,
+  voice: 2,
+  level: 80,
+  captions: false,
+  muted: saved.sound === false && saved.music === false,
+  ...saved,
+}
+if (![0, 1, 2].includes(prefs.voice)) prefs.voice = 2
+if (!Number.isFinite(prefs.level) || prefs.level < 0 || prefs.level > 100) prefs.level = 80
 if (![0, 1, 2].includes(prefs.q)) prefs.q = 1
-const audio = new AudioBus(prefs)
+// Bei älteren Spielständen schaltete das Lautsprechersymbol beide Spuren aus.
+if (saved.muted === undefined && prefs.muted) prefs.music = prefs.sound = true
+function voiceHint() {
+  if (prefs.muted) return 'Ton oben rechts einschalten.'
+  if (!prefs.voice) return 'Kommentar auf «Nur Rufe» oder «Bissig» stellen.'
+  if (!prefs.level) return 'Lautstärke der Stimme erhöhen.'
+  return prefs.voice === 2 ? 'Kurzer Ruf, trockener Nachsatz.' : 'Nur die sportlichen Ansagen.'
+}
+const audio = new AudioBus(prefs, (text) => {
+  const sample = $('sample')
+  if (sample) sample.textContent = text || voiceHint()
+  const caption = $('comment')
+  caption.hidden = !text || !prefs.captions || !['play', 'result', 'home', 'intro'].includes(screen)
+  caption.textContent = caption.hidden ? '' : text
+})
+const audible = () => !prefs.muted && (prefs.sound || prefs.music || audio.announcer.enabled)
 let stats = load('stats'),
   stored = true
 function stat(id, key, n = 1) {
@@ -67,11 +94,14 @@ function navBar(first = back) {
   nav.className = ''
   nav.innerHTML =
     first +
-    round('sound', prefs.sound || prefs.music ? 'sound' : 'mute', 'Ton umschalten') +
+    round('sound', audible() ? 'sound' : 'mute', 'Ton umschalten') +
     (document.fullscreenEnabled ? round('full', 'full', 'Vollbild') : '')
 }
-function leave() {
+function leave(keepVoice = false) {
   cancel()
+  if (game) audio.silence(keepVoice)
+  else audio.announcer.stop()
+  $('comment').hidden = true
   token++
   game?.dispose?.()
   game = null
@@ -86,7 +116,7 @@ function leave() {
 }
 function show(key, body, first = back, type = 'normal', ranks = []) {
   const reuse = type === 'normal' && display?.type === type ? display : null
-  leave()
+  leave(screen === 'play' && ['standing', 'between', 'result', 'tie'].includes(key))
   screen = key
   navBar(first)
   menu.innerHTML = body
@@ -99,6 +129,7 @@ function sheet(title, body) {
   return `<section class="sheet"><h2>${title}</h2>${body}</section>`
 }
 function home() {
+  const endPractice = screen === 'paused' && training()
   P = []
   cup = null
   playoff = null
@@ -107,6 +138,7 @@ function home() {
     `<section class="home">${logo}${button('play', icon('play') + 'Spielen', 'primary')}${button('training', icon('tennis') + 'Training')}${button('cup', icon('cup') + 'Gesamtturnier')}<div class="row">${button('stats', icon('stats') + 'Statistiken')}${button('settings', icon('gear') + 'Einstellungen')}</div></section>`,
     studio,
   )
+  if (endPractice) audio.announcer.after('finale', 'training', 0.24)
 }
 function participants() {
   show(
@@ -165,7 +197,16 @@ function settings() {
     'settings',
     sheet(
       'Einstellungen',
-      `<div class="setting">Musik ${button('music', prefs.music ? 'Ein' : 'Aus')}</div><div class="setting">Geräusche ${button('fx', prefs.sound ? 'Ein' : 'Aus')}</div><div class="setting">Grafik ${button('quality', ['Sparsam', 'Normal', 'Hoch'][prefs.q])}</div><small>Auflösung und Schatten passen sich der Grafikstufe an.</small>${button('keys', 'Tastaturbelegung')}`,
+      `<div class="controls">
+<div class="setting">Musik ${button('music', prefs.music ? 'Ein' : 'Aus')}</div>
+<div class="setting">Geräusche ${button('fx', prefs.sound ? 'Ein' : 'Aus')}</div>
+<div class="setting">Kommentar ${button('voice', ['Aus', 'Nur Rufe', 'Bissig'][prefs.voice])}</div>
+<div class="setting">Untertitel ${button('captions', prefs.captions ? 'Ein' : 'Aus')}</div>
+<label class="setting volume">Stimme <input id="level" type="range" min="0" max="100" value="${prefs.level}" aria-label="Lautstärke der Stimme"></label>
+<div class="setting">Grafik ${button('quality', ['Sparsam', 'Normal', 'Hoch'][prefs.q])}</div>
+</div>
+<div class="row">${button('sampleVoice', 'Hörprobe', 'primary')}${button('keys', 'Tastaturbelegung')}</div>
+<output id="sample" class="small" aria-live="polite">${voiceHint()}</output>`,
     ),
   )
 }
@@ -232,6 +273,8 @@ function intro() {
     `<section class="options"><h2>${title}</h2><h3>${matchTitle}</h3><div class="gesture ${sport.key}"></div><p>${zones}${how}</p><p class="small">${playoff ? 'Ein Wurf pro Person. Wer die meisten Pins trifft, gewinnt.' : tip}</p>${button('start', training() ? 'Übung starten' : 'Spiel starten', 'primary')}</section>`,
     round('home', 'back', 'Hauptmenü'),
   )
+  audio.announcer.prepare(sport.key)
+  if (playoff) audio.announcer.say('finale', 'tiebreak', { priority: 2 })
 }
 function flash(message, seconds = 1.15) {
   $('call').textContent = message
@@ -256,6 +299,8 @@ async function start() {
     w.reset()
     menu.innerHTML = ''
     hud.dataset.sport = sport.key
+    audio.silence()
+    audio.announcer.reset()
     game = module.create({
       w,
       P: active,
@@ -267,7 +312,8 @@ async function start() {
       flash,
       score,
       tools: $('tools'),
-      sound: (k) => audio.play(k),
+      sound: (k, pan) => audio.play(k, pan),
+      say: (event, options) => audio.announcer.say(sport.key, event, options),
       stat: (i, k, n) => {
         if (!training() && !playoff) stat(active[i].id, k, n)
       },
@@ -294,10 +340,11 @@ function pause() {
   screen = 'paused'
   touch.className = ''
   hud.hidden = true
+  audio.silence()
   game.pause?.()
   menu.innerHTML = sheet(
     'Pause',
-    `<p>${sport.how}</p>${button('resume', 'Weiterspielen', 'primary')}<div class="row">${mode === 'cup' ? '' : button('switch', 'Sportart wechseln')}${button('home', 'Hauptmenü')}</div>`,
+    `<p>${sport.how}</p>${button('resume', 'Weiterspielen', 'primary')}<div class="row">${mode === 'cup' ? '' : button('switch', 'Sportart wechseln')}${button('home', training() ? 'Training beenden' : 'Hauptmenü')}</div>`,
   )
   navBar(studio)
 }
@@ -308,6 +355,7 @@ function resume() {
   nav.innerHTML = round('pause', 'pause', 'Pause')
   touch.className = 'on'
   hud.hidden = false
+  audio.enter(sport.key)
   game.resume?.()
   rotate()
 }
@@ -420,12 +468,18 @@ function result(v, details, title) {
     top = r.indexOf(0)
   show(
     'result',
-    `<section class="result"><h2>${title}</h2>${ranking(v, details)}${cup ? '<details><summary>Alle fünf Wertungen</summary>' + cup.history.map((a) => '<div class="setting">' + a.sport + '<b>' + a.points.map(number).join(' / ') + '</b></div>').join('') + '<small>' + P.map(short).join(' / ') + '</small></details>' : ''}<p class="small">${r.filter((x) => !x).length > 1 ? 'Geteilter Sieg' : cast[P[top].id].win}</p><div class="row">${button('again', 'Revanche', 'primary')}${button('switch', 'Sportart wechseln')}${button('home', 'Hauptmenü')}</div></section>`,
+    `<section class="result"><h2>${title}</h2>${ranking(v, details)}${cup ? '<details><summary>Alle fünf Wertungen</summary>' + cup.history.map((a) => '<div class="setting">' + a.sport + '<b>' + a.points.map(number).join(' / ') + '</b></div>').join('') + '<small>' + P.map(short).join(' / ') + '</small></details>' : ''}<p class="small">${doubles ? 'Sieg im Doppel' : r.filter((x) => !x).length > 1 ? 'Geteilter Sieg' : cast[P[top].id].win}</p><div class="row">${button('again', 'Revanche', 'primary')}${button('switch', 'Sportart wechseln')}${button('home', 'Hauptmenü')}</div></section>`,
     studio,
     'podium',
     r,
   )
   audio.play('victory')
+  let event = ['martin', 'diana', 'lara', 'ted'][P[top].id]
+  if (cup) event = 'cup'
+  else if (doubles) event = 'team'
+  else if (r.filter((x) => !x).length > 1) event = 'tie'
+  else if (P[top].name !== cast[P[top].id].name) event = 'win'
+  audio.announcer.after('finale', event, 1.1)
 }
 function finalCup(winner) {
   const v = totals(cup.points, cup.wins)
@@ -552,7 +606,16 @@ const actions = {
 document.addEventListener('click', (e) => {
   const id = e.target.closest('[data-do]')?.dataset.do
   if (!id) return
-  audio.play('click')
+  audio.unlock()
+  if (id === 'sampleVoice') {
+    if (!audio.announcer.enabled || !audio.ctx) {
+      $('sample').textContent = audio.ctx ? voiceHint() : 'Audio ist hier nicht verfügbar.'
+      return
+    }
+    audio.announcer.preview()
+    return
+  }
+  audio.play(id.startsWith('cast') || id.startsWith('sport') ? 'select' : 'click')
   if (actions[id]) return actions[id]()
   const i = Number(id.at(-1))
   if (id.startsWith('count')) {
@@ -575,21 +638,34 @@ document.addEventListener('click', (e) => {
   } else if (id.startsWith('stat')) {
     pickStat = i
     statistics()
-  } else if (['music', 'fx', 'quality', 'sound'].includes(id)) {
+  } else if (['music', 'fx', 'quality', 'sound', 'voice', 'captions'].includes(id)) {
     if (id === 'quality') {
       prefs.q = (prefs.q + 1) % 3
       w.resize(prefs.q)
     }
     if (id === 'music') prefs.music = !prefs.music
     if (id === 'fx') prefs.sound = !prefs.sound
-    if (id === 'sound') prefs.music = prefs.sound = !(prefs.sound || prefs.music)
+    if (id === 'voice') prefs.voice = (prefs.voice + 1) % 3
+    if (id === 'captions') prefs.captions = !prefs.captions
+    if (id === 'sound') {
+      prefs.muted = audible()
+      if (!prefs.muted && !prefs.music && !prefs.sound && (!prefs.voice || !prefs.level))
+        prefs.sound = prefs.music = true
+    }
+    if (['music', 'fx', 'voice'].includes(id)) prefs.muted = false
+    audio.update()
     save('options', prefs)
     if (screen === 'settings') settings()
-    else
-      nav.querySelector('[data-do=sound]').innerHTML = icon(
-        prefs.sound || prefs.music ? 'sound' : 'mute',
-      )
+    else nav.querySelector('[data-do=sound]').innerHTML = icon(audible() ? 'sound' : 'mute')
   }
+})
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'level') return
+  prefs.level = +e.target.value
+  audio.update()
+  if (!audio.announcer.active.size) $('sample').textContent = voiceHint()
+  nav.querySelector('[data-do=sound]').innerHTML = icon(audible() ? 'sound' : 'mute')
+  save('options', prefs)
 })
 const cancel = input(
   touch,
@@ -631,10 +707,14 @@ async function init() {
       'title',
     )
     window.addEventListener('resize', rotate)
-    window.addEventListener('blur', pause)
+    window.addEventListener('blur', () => {
+      pause()
+      audio.announcer.stop()
+    })
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
         pause()
+        audio.silence()
         audio.ctx?.suspend()
       } else audio.ctx?.resume().catch(() => {})
     })
