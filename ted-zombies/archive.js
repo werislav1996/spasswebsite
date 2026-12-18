@@ -33,7 +33,7 @@ R.archive=(found,opts)=>{
     }
     const desc=level?price(R.upgradePrices[level-1])+' · '+v.effect:
       mode+(g.pellets>1?' · '+g.pellets+' Pellets · volle Wirkung bis '+g.near+' m':'')+' · '+fmt(100*g.speed)+' % Tempo';
-    $('specialty').textContent=desc;$('specialty').style.color=R.tierColors[level];
+    $('specialty').textContent=desc+' · '+g.feel.label+' · Anlegen '+g.feel.aimMs+' ms';$('specialty').style.color=R.tierColors[level];
     $('source').textContent=(wall?R.rooms[wall.r]+' · Wand '+price(g.cost):'Filmkiste · '+price(R.boxPrice)+' je Ziehung')+
       '  /  Munition '+price(g.refill)+(wall?' an der Wand':' an der Kasse');
     stages.forEach((b,i)=>b.setAttribute('aria-pressed',i===level));

@@ -610,9 +610,12 @@ class Sound{
       [408,.068,6400,'square',1180],[251,.11,3690,'triangle',714],[114,.28,2180,'sawtooth',355],
       [103,.34,2420,'triangle',333],[178,.2,4010,'triangle',704],[88,.25,1860,'triangle',243]
     ][e.id];
-    this.noise(cut,.055,.43);this.noise(cut*.46,tail,.34);
-    this.tone(pitch,Math.max(30,pitch*.24),tail,.18,voice);
-    this.tone(101,39,tail*.91,.3);
+    // Let the accents of a burst and the growing pressure of a string be audible.
+    // Shape the existing transient without adding sources for rapid fire.
+    const drive=e.stroke?.drive??1,attack=.74+.26*drive;
+    this.noise(cut*attack,.055,.43*attack);this.noise(cut*.46,tail,.34);
+    this.tone(pitch*(1.14-.14*drive),Math.max(30,pitch*.24),tail,.18,voice);
+    this.tone(101,39,tail*.91,.3*attack);
     this.tone(shine,shine*.67,.065,.075,'triangle',tail*.46);
     if(reelAudio[e.id]){
       this.noise(1560+shine,.036,.11,Math.min(.21,tail*.67));

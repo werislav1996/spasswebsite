@@ -2862,18 +2862,19 @@ function propModel(camera){
   const pulses=[];
   // Integrate each discharge separately, including two ticks delivered in one frame.
   // A late first frame still gets the peak. Subsequent samples use simulation time.
-  function recoilAt(t,model){
+  function recoilAt(t,model,feel){
     let sum=0;
-    const [,,,,peak,rest]=model.motion;
+    const peak=model?.motion[4]??feel.peak,rest=model?.motion[5]??feel.rest*.52;
     for(let i=pulses.length-1;i>=0;i--){
       const q=pulses[i],elapsed=Math.max(0,t-q.at);
       if(elapsed>2*rest&&q.seen){pulses.splice(i,1);continue}
       const u=q.seen?elapsed:Math.min(peak,Math.max(peak*.36,elapsed));
       q.seen=true;
       const strength=u<peak?Math.sin(pi*.5*u/peak):Math.pow(.1,(u-peak)/(rest-peak));
-      sum+=strength*(q.accent?1.16:1);
+      sum+=strength*q.drive;
     }
-    return model.recoil*Math.min(1.48,sum);
+    const power=model?.recoil??[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82][current];
+    return power*Math.min(1.53,sum);
   }
   const palm=new T.Vector3(),handle=new T.Vector3();
   // Rotate the palm offset with the magazine and the hinged feed cover.
@@ -2970,7 +2971,7 @@ function propModel(camera){
     const fired=pulses.some(q=>!q.seen);
     if(fired||m.focus||m.reload||m.inspection){revealAt=boostAt=-10;sipAt=-10}
     if(fired)shotAt=pulses.at(-1).at;
-    if(!standard)pulses.length=0;
+    const feel=gear[current].feel;
     const age=(t-shotAt)*tempo;
     const follow=still?0:Math.sin(age*27)*Math.exp(-age*12);
     const puff=R.clamp(age/.48,0,1);
@@ -3009,30 +3010,27 @@ function propModel(camera){
     }
     // A short critically damped follow-through gives the heavy props more inertia.
     const weightFactor=standard?.mass??[.79,1.28,.96,1.1,1.05,1.42,.95,1.27,.73,.98,.89,.91,1.15,1.44,1.01,1.16,1.32,1.2][current];
-    const sprint=m.running&&!m.focus&&!m.reload&&!still&&t-shotAt>.17;
+    const heft=R.clamp(feel.aimMs/170,.63,1.75);
+    const sprint=m.running&&!m.focus&&!m.reload&&!still&&t-shotAt>R.clamp(feel.rest*.63,.12,.29);
     const previous=blend;blend+=((sprint?1:0)-blend)*ease;
     spring+=(blend-previous)*.14;spring*=Math.exp(-dt*9);
     const drift=still?0:Math.sin(t*2.42)*.0035*weightFactor;
-    swap=smooth(m.drawLeft/.74);
+    swap=smooth(m.drawLeft/.74)**(1.18/heft);
     // ADS, reticle and spread share Match.aim. Only the draw gates the visible sight.
     scope=m.aim*(1-swap);
-    run=fired?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/weightFactor));
-    const followRate=1-Math.exp(-dt*17/weightFactor);
+    run=fired?0:run+((sprint?1:0)-run)*(1-Math.exp(-dt*18/heft));
+    const followRate=1-Math.exp(-dt*17/heft);
     const rate=Math.max(dt,.001);
     swayX+=(R.clamp((p.yaw-lastYaw)/rate,-6,6)/60-swayX)*followRate;
     swayY+=(R.clamp((p.pitch-lastPitch)/rate,-6,6)/60-swayY)*followRate;
     lastYaw=p.yaw;lastPitch=p.pitch;
     const bob=still?0:(1-scope*.8),stride=m.stride;
-    if(standard){
-      impulse=recoilAt(t,standard);
-      roll=impulse*standard.motion[0]*3.5*(1-.86*scope);
-    }else if(fired){
-      impulse=[.93,1.33,.43,.54,.72,1.46,.81,1.16,.55,1.05,.37,.5,.91,1.54,.65,1.31,1.38,.82][current];
-      roll=Math.sin(m.shots*2.4)*.5*impulse;
-    }
-    const rawKick=impulse*(still?.22:1)*(1-(standard?.77:.35)*scope);
+    impulse=recoilAt(t,standard,feel);
+    const direction=pulses.at(-1)?.side||0;
+    const cant=standard?standard.motion[0]:response[current][0];
+    roll=impulse*(cant*2.7-direction*.19)*(1-.9*scope);
+    const rawKick=impulse*(still?.17:1)*(1-(standard?.72:.35)*scope);
     const left=dual&&a.turn%2===0,kick=left?0:rawKick,scale=aspect<1?.76:1;
-    impulse*=Math.exp(-dt*16*tempo);roll*=Math.exp(-dt*12*tempo);
     const focusY=(standard?standard.line+.013:dual?.156:current>=12?.183:[2,3,4,7,8,9,10,11].includes(current)?.119:.076)*scale;
     const settle=Math.sin(pi*R.clamp((f-.72)/.27,0,1));
     rig.scale.setScalar(scale);
@@ -3079,18 +3077,22 @@ function propModel(camera){
     rig.position.y+=echo*.012*weightFactor;
     rig.rotation.z+=echo*.037*twist;
     const [yaw,snap,twirl,frequency]=standard?standard.motion:response[current];
-    const side=(current===22||current===27)&&a.beat===2?-1:1;
+    const side=direction&&yaw?direction*Math.sign(yaw):1;
     const swing=still?0:Math.sin(age*frequency)*Math.exp(-age*9)*(1-.6*scope);
     const force=kick*(1-.7*scope)*(a.special?1.17:1);
+    // The camera already follows the simulated shot axis. A second climb here
+    // would make the muzzle disagree with the target during automatic fire.
+    if(!still){
+      rig.position.x+=m.recoil.yaw*.88*(1-scope);
+      rig.position.y+=m.recoil.pitch*.39*(1-scope);
+    }
     if(standard){
-      // A short, capped climb during a string. Keep the aligned sight quiet.
-      const climb=Math.min(4,(a.series||1)-1)*Math.exp(-Math.max(0,t-shotAt-.06)*13);
-      if(!still)rig.rotation.x+=climb*.009*weightFactor*(1-.87*scope);
       rig.rotation.x-=.067*kick*scope;
       rig.position.z+=kick*(current===45?.044:current===33?-.027:0);
     }
     rig.rotation.y+=yaw*side*(force+.68*swing);
     rig.rotation.x+=snap*force;
+    if(current===24&&pulses.at(-1)?.down)rig.rotation.x-=.185*kick;
     rig.rotation.z+=twirl*swing*side;
     rig.position.x+=yaw*.22*swing;
     rig.rotation.x+=.06*settle-.12*arc;
@@ -3237,6 +3239,15 @@ function propModel(camera){
       // Slide the eye closer to the glass without changing the world zoom.
       if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
+      // At full ADS rotate around the line of sight. Roll and travel remain
+      // visible, but the rear sight, dot and projected firing axis stay together.
+      const lock=smooth((scope-.74)/.19)*(1-tilt)*(1-present)*(1-press)*(1-raise);
+      if(lock>0){
+        rig.rotation.x*=1-lock;rig.rotation.y*=1-lock;
+        const y=standard.line*scale;
+        rig.position.x+=(Math.sin(rig.rotation.z)*y-rig.position.x)*lock;
+        rig.position.y+=(-Math.cos(rig.rotation.z)*y-rig.position.y)*lock;
+      }
     }
     v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
     v.lens.rotation.z=.16*Math.sin(t*2+f*tau);
@@ -3297,7 +3308,8 @@ function propModel(camera){
     glassMat.color.set(tones[id]);badge.material=plaque(['K','M','S','P','F'][id],cream, '',tones[id]);sipAt=t;
   };
   view.discharge=e=>{
-    pulses.push({at:e.at,id:e.id,drawId:e.drawId,accent:e.id===37&&e.beat===3,seen:false});
+    pulses.push({at:e.at,id:e.id,drawId:e.drawId,drive:e.stroke.drive,
+      side:e.stroke.side,down:e.stroke.up<0,seen:false});
   };
   view.stow=(t,interrupted)=>{
     if(interrupted)interruptedAt=t;
@@ -3554,7 +3566,8 @@ class Theater{
     const rimLight=new T.DirectionalLight('#93bfe5',2.4);rimLight.position.set(1.4,2,-3.2);this.hands.add(rimLight);
     this.flare=new T.PointLight('#ffac59',0,1.7,1);this.hands.add(this.flare);
     this.flare.position.set(.1,.034,-.78);
-    this.prop=R.collection().prop;this.recoil=0;this.tick=0;this.quality=.92;
+    this.prop=R.collection().prop;this.flashEnergy=0;this.tick=0;this.quality=.92;
+    this.aimOffset=new T.Vector3();this.aimInverse=new T.Quaternion();
     this.visibleRooms=new Set();this.visibleGates=new Set();this.links=rooms.map((_,r)=>gates.filter(g=>g.r===r));
     this.halls=rooms.map((_,i)=>buildRoom(this,i));
     this.passages=R.floor.corridors.map(g=>buildPassage(this,g));
@@ -3688,6 +3701,8 @@ class Theater{
     const local=this.handCam.worldToLocal(flash.getWorldPosition(new T.Vector3()));
     const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
     local.x*=ratio;local.y*=ratio;
+    const extent=-local.z*Math.tan(this.camera.fov*pi/360);
+    local.x+=this.aimOffset.x*extent*this.camera.aspect;local.y+=this.aimOffset.y*extent;
     this.camera.updateWorldMatrix(true,false);
     if(e.id===1||e.id===16){
       const q=(e.id===1?m.projectiles:m.burgers).find(o=>o.shot.serial===e.serial);
@@ -3842,7 +3857,7 @@ class Theater{
       line.position.lerpVectors(from,to,.5);line.lookAt(to);
       this.fx.push({obj:line,t:.157});
     }else if(e.type==='shot'){
-      this.recoil=[.81,.49,.66,1.06,1.22,.86,.68,1.34][gear[e.id].family];
+      this.flashEnergy=R.clamp(.21+.4*e.stroke.drive+.18*Math.abs(e.stroke.up),.31,1.23);
       this.kickColor=e.level?boosted:e.color;
       if((e.id===14||e.id===17)&&!this.reduced){
         const at=e.id===17?m.ghosts.find(g=>g.shot.serial===e.serial):e.castAt;
@@ -3872,7 +3887,7 @@ class Theater{
       for(const d of this.doors){d.open=false;d.at=-10}
       for(const q of this.phones)q.ring=-10;
       for(const q of this.boxes)q.lid.rotation.x=0;
-      this.recoil=0;this.ver=-1;this.match=m;this.prop.reset();
+      this.flashEnergy=0;this.ver=-1;this.match=m;this.prop.reset();
       this.fan?.clear();
       for(const q of this.fallen){q.enemy=null;q.p.visible=false}
       for(const q of this.fx)q.obj.removeFromParent();this.fx=[];
@@ -3974,11 +3989,11 @@ class Theater{
     this.dust.material.opacity=.29*(1-blend.outside);
     this.dust.geometry.setDrawRange(0,this.quality<.7?260:800);
     this.lamp.position.set(p.x,altitude(p)+2,p.z);
-    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:17*this.recoil+.33*Math.sin(t*16));
-    this.recoil=Math.max(0,this.recoil-dt*6);
+    this.lamp.intensity=(5.6+(m.power?2.4*ease((t-(m.powerAt??-10))/1.8):0))*this.blackout+(opts.reduce?0:17*this.flashEnergy+.33*Math.sin(t*16));
+    this.flashEnergy=Math.max(0,this.flashEnergy-dt*8);
     const bounce=opts.reduce?0:Math.sin(m.stride*2)*.032*(1-m.aim);
     cam.position.set(p.x,altitude(p)+1.56+bounce,p.z);
-    cam.rotation.set(p.pitch+(opts.reduce?0:this.recoil*.006*(1-m.aim)),-p.yaw,0,'YXZ');
+    cam.rotation.set(opts.reduce?p.pitch:m.sightPitch,opts.reduce?-p.yaw:-m.sightYaw,0,'YXZ');
     // Rescue and closing shot move the camera without moving the player.
     const smooth=v=>{v=R.clamp(v,0,1);return v*v*(3-2*v)};
     const age=R.revivalTime-m.recovery;
@@ -3996,11 +4011,21 @@ class Theater{
       const e=q.shot;
       if(q.match===m&&e.id===m.item.id&&e.drawId===m.drawId)this.prop.discharge(e);
     }
-    const flash=this.prop(m,t,this.recoil,cam.aspect,dt,opts);
+    const flash=this.prop(m,t,this.flashEnergy,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
-    this.flare.intensity=opts.reduce?0:this.recoil*4.2;
+    this.flare.intensity=opts.reduce?0:this.flashEnergy*4.2;
     this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
+    // In reduced motion keep the room still. Move the sight and HUD to the
+    // same projected ray instead of silently changing the weapon's accuracy.
+    const offset=this.aimOffset.set(0,0,0);
+    if(opts.reduce&&!down&&!curtain&&(m.recoil.yaw||m.recoil.pitch)){
+      offset.set(Math.sin(m.sightYaw),Math.tan(m.sightPitch),-Math.cos(m.sightYaw))
+        .applyQuaternion(this.aimInverse.copy(cam.quaternion).invert()).applyMatrix4(cam.projectionMatrix);
+      const matrix=this.handCam.projectionMatrix;
+      matrix.elements[8]-=offset.x;matrix.elements[9]-=offset.y;
+      this.handCam.projectionMatrixInverse.copy(matrix).invert();
+    }
     if(!m.recovery)this.fan?.update(dt);
     for(const q of this.pendingShots){
       if(q.match===m)this.launch(q.shot,m,flash);

@@ -373,6 +373,9 @@ function hud(force=false){
   reticle.className=g.reticle;
   reticle.style.setProperty('--gap',gap.toFixed(2)+'px');
   reticle.style.visibility=m.inspection||world?.prop.sighted?'hidden':'';
+  const offset=world?.aimOffset;
+  const shift=offset&&(offset.x||offset.y)?(offset.x*innerWidth/2)+'px '+(-offset.y*innerHeight/2)+'px':'';
+  reticle.style.translate=$('hit').style.translate=shift;
   $('hit').style.opacity=t<hitAt&&!m.inspection?1:0;
   if(!force&&uiAt>t)return;uiAt=t+.047;warnings(m);
   const device=R.traps.findIndex(spec=>spec.room===m.room);
@@ -384,7 +387,7 @@ function hud(force=false){
   txt('mission',testing?(opts.touchOpt?'⇄ WAFFE · GRUPPE WECHSELN':'1–4 WAFFE · E STUFE · N GRUPPE'):m.mission.toUpperCase());
   $('hud').classList.toggle('hunt',!!m.hounds&&!m.countdown);
   const offer=m.offer&&m.offer.wait<=0?R.gear[m.offer.id].name+' · '+Math.ceil(m.offer.ttl)+' s':'';
-  txt('signal',offer|| (m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':''));
+  txt('signal',testing?g.feel.label:offer|| (m.onAir?'♫  RADIO REX':m.calls.size&&m.calls.size<3?'☎  '+m.calls.size+' / 3':''));
   txt('pts',m.points.toLocaleString('de-CH')+' P');$('hp').style.width=p.hp/m.maxHP*100+'%';$('stam').style.width=p.stamina*100+'%';
   txt('wave',m.hounds?'TEDS JAGD':m.silent?'STUMMFILM':m.premiere?'PREMIERE':'RUNDE '+Math.max(m.round,1));
   txt('counter',m.countdown>0?(m.round?'PAUSE ':'START ')+Math.ceil(m.countdown)+' s':m.count+' ÜBRIG');

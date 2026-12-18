@@ -1,8 +1,8 @@
 # Waffentest im Bergkino Rex
 
-18. Dezember 2026 · Vorschau auf dem Waffenbranch · Ausgangsstand des Spiels `a77058f`
+18. Dezember 2026 · Zweite Vorschau auf dem Waffenbranch · Aufbauend auf `7caeb96`
 
-[Aufnahme in Echtzeit und mit vierfacher Zeitlupe](abnahme/waffentest.webm) · [Vergleichsbild](abnahme/waffentest.jpg) · [Firefox-Protokoll](abnahme/handling-firefox.json)
+[Alle 48 Waffen im Video vergleichen](abnahme/rueckstoss.webm) · [Bewegung der ersten vier Modelle](abnahme/rueckstoss.jpg) · [Firefox-Protokoll](abnahme/rueckstoss-firefox.json)
 
 Die Vorschau startet über `/ted-zombies/?waffentest` und **Waffentest starten**. Zum lokalen Ausprobieren im Repository `python ted-zombies/tests/rex_browser.py` starten und [die lokale Vorschau öffnen](http://127.0.0.1:8797/ted-zombies/?waffentest). Das Skript liefert nur Spiel und Assets auf der lokalen Loopback-Adresse aus. Mit Strg+C endet der Server. Der normale Einstieg ohne Parameter führt weiterhin zum Solospiel.
 
@@ -16,6 +16,35 @@ Die Vorschau startet über `/ted-zombies/?waffentest` und **Waffentest starten**
 | Umschalt + W, linke Maustaste oder Leertaste | Anlaufen und feuern |
 
 Die vier Ziele im Mittelgang greifen nicht an und kehren nach Abschüssen zurück. Die Reserve wird aufgefüllt. Ein Wechsel bricht den Ladevorgang ab. Das Spiel speichert aus diesem Modus keine Käufe oder Ranglistenergebnisse. Die zweite Gruppe enthält M1911, SPAS-12, Intervention und Popcorn-Popper, die dritte die vier Figurenwaffen.
+
+## Was beim Spielen anders ist
+
+Feuere im Mittelgang mit jeder der vier Startwaffen eine Sekunde auf dasselbe Ziel. Lass die Maus zuerst ruhig liegen und versuche im zweiten Durchgang, die Bewegung auszugleichen. Vergleiche danach mit gedrückter Taste C. Der Waffentest zeigt die Bewegungsart unter dem Ortsnamen an. Im Lexikon steht zusätzlich die Zeit bis 90 % der Zielphase.
+
+| Modell | Anlegen bis 90 % | Was du beim Feuern siehst |
+|---|---:|---|
+| P90 | 118 ms | Der Lauf pendelt kurz zur Seite und bleibt auf ähnlicher Höhe. |
+| M4A1 | 156 ms | Die ersten drei Schüsse steigen leicht. Danach wird die Serie ruhiger. |
+| AK-47 | 188 ms | Die Waffe steigt nach rechts und zieht bei längeren Serien wieder nach links. |
+| MG4 | 231 ms | Die Mündung bleibt seitlich ruhig. Der Druck nach oben hält an. |
+
+![Die vier Startwaffen im Mittelgang mit ihren gemessenen Rückstossverläufen](abnahme/rueckstoss.jpg)
+
+Im [stummen Vergleichsfilm](abnahme/rueckstoss.webm) stehen jeweils vier Waffen nebeneinander. Die gelbe Linie zeigt den Rückstoss relativ zur Ausgangsrichtung im gleichen Massstab, der weisse Punkt die aktuelle Zielrichtung. Der Film zeigt Hüftfeuer ohne Gegensteuern bei gleicher Eingabedauer. Bei Halbautomaten löst der Test jeden erlaubten Folgeschuss einzeln aus. Für vergleichbare Aufnahmen startet jedes Modell mit denselben vier langlebigen Zielen.
+
+### Umsetzung und Messungen der zweiten Vorschau
+
+- `handling.js` definiert für jede der 48 IDs die Anlegezeit, die Folge von Seiten- und Höhenimpulsen, die Zeit bis zum stärksten Ausschlag, die Rückkehr und die Dämpfung im Visier. `Recoil.add` verwendet bei Salven die tatsächliche Schussnummer. Die RPD reagiert auf Hitze, die Vector taucht kurz ab, die Bassbox und die Donnerglocke schlagen zeitversetzt nach. Upgrades reduzieren die Bewegung pro Stufe um 4,5 Prozentpunkte.
+- `game.js` ermittelt mit `sightYaw` und `sightPitch` zuerst die Richtung des Schusses einschliesslich noch wirksamer früherer Impulse. Danach beginnt der neue Impuls. Die Stellung von Maus oder Stick bleibt erhalten. Streuung und Schaden behalten ihre Formeln. Bei Serien können durch die veränderte Zielrichtung andere Gegner oder Trefferzonen getroffen werden.
+- `theater.js` richtet die Kamera entlang dieser Achse aus und dreht das Modell im Visier um die Visierlinie. Bei reduzierter Bewegung bleibt die Raumansicht ruhig. Die Projektion verschiebt Waffe und Fadenkreuz gemeinsam. `main.js` und `archive.js` zeigen die Profile an. `audio.js` nutzt die Impulsstärke für den Klang des Schussbeginns.
+- Alle 27 Node-Tests bestanden. `tests/recoil.test.cjs` prüft die 48 Verläufe bei 30, 60 und 120 Simulationsschritten pro Sekunde. In Hüftfeuer und Zielansicht ergibt jede der vier Stufen auch bei Rundung auf 0,1 Grad 48 verschiedene Messreihen. Wie leicht Spieler jedes Paar unterscheiden können, lässt sich damit allein nicht beurteilen.
+- Firefox 155 prüfte 192 Modellvarianten, die Schussabgabe aller 48 Waffen, 90 ruhende Visierpositionen und vier kompakte Bildschirmformate. `tests/arsenal.recoil.py` prüfte 120 Positionen unter Feuer an den 30 klassischen Modellen, auch mit reduzierter Bewegung. Die grösste Abweichung lag unter 0,001 CSS-Pixel. Mit `REX_FFMPEG` als Pfad zur ausführbaren Datei erzeugt derselbe Test den 30-Sekunden-Film.
+- Die [1’536 Balancing-Durchläufe](BALANCE.md) wurden neu gerechnet. Bei 16 Gegnern in Welle 50 mit maximaler Stufe ergaben drei kurze Firefox-Läufe über je zehn Sekunden bei 960 × 540 im Mittel 38,14 Bilder/s für das MG4, 39,14 für Neonfalter und 39,97 für Frostlicht. Das 95. Perzentil lag jeweils bei 33,34 ms. Nach der Auslaufzeit waren die kurzlebigen Effekte vollständig entfernt.
+- Chrome und Windows-WebKit beendeten sich beim erneuten Starttest bereits vor dem Laden des Spiels. Ein physisches Smartphone stand nicht zur Verfügung.
+
+## Erste Vorschau mit den vier Nachladebewegungen
+
+Der folgende Abschnitt dokumentiert den vorherigen Stand `7caeb96`. [Zeitlupenaufnahme](abnahme/waffentest.webm) · [damaliges Firefox-Protokoll](abnahme/handling-firefox.json)
 
 ![Je eine Zeile für P90, M4A1, AK-47 und MG4. Von links nach rechts sieht man die Ausgangshaltung, das Visier und den Magazinwechsel.](abnahme/waffentest.jpg)
 
