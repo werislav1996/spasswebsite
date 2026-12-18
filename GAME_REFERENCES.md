@@ -418,7 +418,7 @@ Rundenbasiertes Zombie-Survival · Three.js · Speicheranker `rex-1957.v1`
 - **Gestaltungsziel** · Ego-Perspektive, düsteres Kinoprogramm mit Figur, Karte und Bestenliste. Runde, Punkte und Munition knapp halten. Räumliche Schritte, Projektor und sparsame Klaviermusik steigern die Anspannung.
 - **Erhalten und prüfen** · Kinoebenen, Treppen, Stromzustand und Fluchtweg zusammen testen. Keine Gegner direkt im Sichtfeld erzeugen. Rekorde nicht als speicherbare laufende Runde ausgeben.
 
-**Code** · [ted-zombies/](ted-zombies/) · [Arsenal und Abnahme](ted-zombies/ARSENAL.md) · `cinema.css`, `audio.js`, `game.js`, `grundriss.js`, `main.js`, `theater.js`, `arsenal.js`, `armory.js`, `archive.js` · **Mitbenutzt** `assets/cast/three.min.js`
+**Code** · [ted-zombies/](ted-zombies/) · [Arsenal und Abnahme](ted-zombies/ARSENAL.md) · `cinema.css`, `audio.js`, `game.js`, `grundriss.js`, `main.js`, `theater.js`, `arsenal.js`, `workbench.js`, `armory.js`, `archive.js` · **Mitbenutzt** `assets/cast/three.min.js`
 
 <a id="spiel-teddy"></a>
 

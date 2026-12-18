@@ -2540,10 +2540,16 @@ function propModel(camera){
     }
     return mesh(root,bevelCache.get(key),color,x,y,z,1,1,1);
   }
+  const sleeves=[];
   function glove(root,left){
     const s=left?-1:1;
     const fore=group(root,s*.055,-.083,.125);fore.rotation.set(.51,s*.42,0);
     ball(fore,s*.025,-.05,.083,.081,.079,.206,cloth);
+    // Continue the sleeve past the frame when a long weapon rotates for reloading.
+    if(root===grip||root===support){
+      const extension=mesh(fore,new T.CylinderGeometry(.087,.074,.48,14),cloth,s*.027,-.052,.361,1,1,1);
+      extension.rotation.x=pi/2;extension.visible=false;sleeves.push(extension);
+    }
     for(let j=0;j<6;j++)ball(fore,0,-.011+j*.004,j*.018,.075,.064,.037,j===0?rubber:cloth).rotation.y=j*.06;
     body(fore,0,0,-.023,.122,.105,.06,leather,.55);
     body(fore,-.02,.052,-.023,.061,.012,.042,rubber);
@@ -2743,6 +2749,12 @@ function propModel(camera){
       box(motif,k*(half+.008),-.037,-d*.23,.005,.03,d*.42,silk);
       box(motif,k*(half-.007),.05,-d*.29,.012,.005,d*.51,silk);
     }
+    // Keep tier trim on the receiver instead of spanning holes or the sight window.
+    if(classic){
+      const pistol=gear[id].family===0;
+      motif.scale.set(1,pistol?.38:id===33?.19:.55,pistol?.66:id===33?.49:.83);
+      motif.position.set(0,pistol?-.009:id===33?-.011:-.006,id===33?.127:0);
+    }
     batch(motif);motif.visible=false;
     const inlays=[];
     for(let j=0;j<3;j++){
@@ -2772,8 +2784,8 @@ function propModel(camera){
       const haze=glow(housing,-w*.69,.072,-d*.49,.41,.21,'#ff481b',.76);
       housing.visible=false;vents={housing,metal,haze};
     }
-    const flash=glow(root,0,.02,-d,.52,.52,'#ffae4a',.93);
-    const spark=glow(root,0,.02,-d,.26,.26,'#fff4cb',1);
+    const flash=glow(root,0,classic?0:.02,-d,.52,.52,'#ffae4a',.93);
+    const spark=glow(root,0,classic?0:.02,-d,.26,.26,'#fff4cb',1);
     return {classic,root,unit,cell,lens,flash,spark,accent,d,w,emblem,motif,inlays,enamel,silk,charm,vents};
   }
   function finishStage(model,id,level,t,still){
@@ -2839,6 +2851,9 @@ function propModel(camera){
     }
     const v=designs[current]??=design(current);
     const dual=a.id===0&&a.plus;
+    for(const sleeve of sleeves)sleeve.visible=!!v.classic;
+    const small=gear[current].family===0&&!!v.classic;
+    grip.scale.setScalar(small?.79:1);support.scale.setScalar(small?.76:1);
     if(dual&&!twin){
       twin=v.root.clone(true);mirrored.add(twin);mirrored.add(grip.clone(true));
     }
@@ -2929,6 +2944,14 @@ function propModel(camera){
       -.177+(.157-focusY)*scope+.069*tilt-.014*settle-.28*swap*swap-.042*run+bob*(Math.sin(stride*2)*.007+swayY*.21+Math.sin(t*2.4)*.003),
       -.405-.042*scope+.077*kick-.056*tilt);
     rig.rotation.set(.088-.037*scope+.113*kick+.27*tilt-.48*swap-.14*run,.195*(1-scope)+.39*tilt+.39*run,-.043*(1-scope)+(still?0:roll*.094)+.88*tilt-.31*run+bob*Math.sin(stride)*.018);
+    if(standard){
+      const [x,y,z,yaw,pitch]=standard.stance,free=1-scope;
+      rig.position.x+=(x-.173)*Math.min(aspect,1)*free;
+      rig.position.y+=(y+.177)*free;
+      rig.position.z+=(z+.405)*free;
+      rig.rotation.y+=(yaw-.195)*free;
+      rig.rotation.x+=(pitch-.088)*free;
+    }
     rig.position.y-=.29*raise+spring;
     rig.position.x+=.055*raise+drift+.018*arc;
     rig.rotation.z+=.16*raise-.115*settle+.051*arc+drift*2;
@@ -2973,6 +2996,7 @@ function propModel(camera){
     rig.rotation.z+=press*.6;
     const z=gear[current].family===0?.018:-.153;
     grip.position.set(.019,-.119,.069);support.position.set(-.058-.151*draw-.036*arc,-.106-.106*draw+.036*settle+.04*reach,z+.097*draw-.05*reach);
+    if(standard)support.position.set(-v.w*.52-.012,standard.holdY,standard.reach);
     support.rotation.set(-.35+.88*draw-.36*reach,-.31-.35*draw,.43+.43*draw+.14*arc);
     grip.rotation.z=0;
     // Different performances for the animated film, frost, mint and sound props.
@@ -3047,31 +3071,50 @@ function propModel(camera){
       v.cell.rotation.set(.4*windBack*twist,reach*twist,draw*(.48+twist*.47));v.unit.position.z=.041*kick+.024*Math.sin(pi*R.clamp((f-.78)/.22,0,1));
       v.unit.rotation.z=follow*.045*twist;v.unit.rotation.x=follow*.05;
     }else{
-      const {mag,reach:hold,back,fore,feed}=standard;
+      const {mag,back,fore,feed}=standard;
       const shells=feed==='tube'||feed==='lever',top=feed==='top';
       const hand=path(.01,.18,.71,.85),pull=path(.2,.39,.5,.66);
+      // Keep the animated group inside the hand camera's near plane. For a
+      // top feed the support wrist approaches from the left of the bridge.
+      rig.position.z-=tilt*(top?.19:shells?.035:.11);
+      rig.position.y+=tilt*(top?-.014:shells?.011:.054);
       const cycle=Math.sin(pi*R.clamp((age-.07)/.36,0,1)),latch=path(.73,.81,.85,.96);
       const insert=shells?Math.abs(Math.sin(pi*3*R.clamp((f-.16)/.54,0,1))):pull;
       back.visible=present>.55;
+      grip.position.set(...standard.hand);
+      if(standard.aperture)standard.aperture.visible=scope>.86;
       fore.position.z=feed==='tube'&&current===19?.078*cycle:0;
-      fore.rotation.x=feed==='lever'?.27*cycle:0;
+      fore.rotation.x=feed==='lever'?.49*cycle:0;
       v.cell.visible=!shells||hand>.96;
-      v.cell.position.set(mag[0]-.145*insert,mag[1]+(top?.144:shells?-.069:-.201)*insert,mag[2]+.094*insert);
+      v.cell.position.set(mag[0]-(top?.095:.145)*insert,
+        mag[1]+(top?.098:shells?-.069:-.157)*insert,mag[2]+(top?.055:.071)*insert);
       v.cell.rotation.set(.22*insert*twist,.23*insert,.29*insert);
       const open=!a.ammo&&gear[current].family===0?1-smooth((f-.78)/.16):0;
       v.unit.position.z=.045*Math.max(kick,open,latch)+(current===44?.097*cycle:0);
-      v.unit.rotation.x=0;v.unit.rotation.z=0;
-      support.position.set(-.052,-.103,hold+fore.position.z);
-      support.position.lerp(new T.Vector3(v.cell.position.x-.047,v.cell.position.y-.009,v.cell.position.z),hand);
-      support.position.lerp(new T.Vector3(-v.w*.6,.004,-.054+v.unit.position.z),Math.max(latch,current===44?cycle:0));
+      const lid=feed==='belt'||current===26;
+      if(lid){
+        // Open the cover about its forward hinge, then close it before the hand returns.
+        const angle=.83*path(.04,.22,.68,.85);
+        v.unit.rotation.x=-angle;
+        v.unit.position.set(0,.224*Math.sin(angle)+.043*(1-Math.cos(angle)),
+          -.224*(1-Math.cos(angle))+.043*Math.sin(angle));
+      }else v.unit.rotation.x=0;
+      v.unit.rotation.z=0;
+      support.position.z+=fore.position.z;
+      const graspY=top?.012:shells||small?-.012:-.058;
+      support.position.lerp(new T.Vector3(v.cell.position.x-.047,v.cell.position.y+graspY,v.cell.position.z-(top?.057:0)),hand);
+      const catchPoint=lid?new T.Vector3(-.039,.057,.059).applyEuler(v.unit.rotation).add(v.unit.position):
+        new T.Vector3(-v.w*.6,.004,-.054+v.unit.position.z);
+      support.position.lerp(catchPoint,Math.max(latch,lid?path(.01,.08,.16,.26):current===44?cycle:0));
       if(feed==='lever')grip.rotation.x+=.34*cycle;
-      support.rotation.z+=top?hand*1.3:.24*insert;
-      if(standard.optic){
-        rig.rotation.x-=.051*scope;
-        rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
-        rig.rotation.z+=scope*.043*(1-scope);
-      }
-      rig.position.y+=scope*(standard.optic?.033:.011);
+      support.rotation.z+=top?-hand*.81:.24*insert;
+      // Settle both ends of the sight axis on the camera ray. No idle drift in ADS.
+      rig.rotation.x-=.051*scope;
+      rig.position.x-=scope*(drift+bob*(.012*Math.sin(stride)-swayX*.31));
+      rig.position.y+=scope*(.02+.013*scale-bob*(Math.sin(stride*2)*.007+swayY*.21+Math.sin(t*2.4)*.003));
+      rig.rotation.z-=scope*(drift*2+bob*Math.sin(stride)*.018);
+      // Slide the eye closer to the glass without changing the world zoom.
+      if(standard.optic)rig.position.z+=scope*(aspect<1?.074:.047);
       if(present)rig.position.x-=standard.rear*.38*present;
     }
     v.flash.material=fade(a.plus?boosted:'#ffae4a',.93);
@@ -3120,7 +3163,10 @@ function propModel(camera){
       repairHand.position.set(-.22*Math.min(1,aspect),-.37+.195*reach,-.39-.111*reach);
       repairHand.rotation.set(.12,-.32,.47*reach)
     }
-    camera.fov=70-(gear[current].family===7?34:standard?.optic?21:12)*scope+3*run;camera.updateProjectionMatrix();
+    view.worldFov=70-(gear[current].family===7?34:standard?.optic?21:12)*scope+3*run;
+    view.sighted=!!standard&&scope>.93;
+    camera.fov=view.worldFov+(standard?(1-scope)*(aspect<1?3:-3):0);
+    camera.updateProjectionMatrix();
     return left?twin.children[v.root.children.indexOf(v.flash)]:v.flash;
   };
   view.drink=(id,t)=>{
@@ -3151,7 +3197,7 @@ function propModel(camera){
       const materials=new Map([accent,enamel,silk].map(m=>[m,m.clone()]));
       materials.get(silk).map=silk.map.clone();
       copy.traverse(o=>{
-        if(o.isSprite)o.visible=false;
+        if(o.isSprite||o.name==='eyepiece')o.visible=false;
         if(materials.has(o.material))o.material=materials.get(o.material);
       });
       if(source.charm){
@@ -3169,8 +3215,10 @@ function propModel(camera){
       part(source.cell).rotation.set(0,0,0);
       const turntable=new T.Group();turntable.add(copy);
       const rear=c?.rear??.16;
-      copy.position.set(0,.035,(source.d-rear)*.5);
-      turntable.scale.setScalar(1.76/Math.max(.61,source.d+rear));
+      const pistol=c&&gear[id].family===0;
+      copy.position.set(0,pistol?.05:.035,(source.d-rear)*.5);
+      const archive=place==='archive';
+      turntable.scale.setScalar(1.76/Math.max(archive&&pistol?.344:.61,source.d+rear));
       miniatures.set(key,{turntable,motif,inlays,accent:materials.get(accent),enamel:materials.get(enamel),silk:materials.get(silk)});
     }
     const model=miniatures.get(key);
@@ -3469,6 +3517,8 @@ class Theater{
   }
   launch(e,m,flash){
     const local=this.handCam.worldToLocal(flash.getWorldPosition(new T.Vector3()));
+    const ratio=Math.tan(this.camera.fov*pi/360)/Math.tan(this.handCam.fov*pi/360);
+    local.x*=ratio;local.y*=ratio;
     this.camera.updateWorldMatrix(true,false);
     if(e.id===1||e.id===16){
       const q=(e.id===1?m.projectiles:m.burgers).find(o=>o.shot.serial===e.serial);
@@ -3763,7 +3813,7 @@ class Theater{
     const flash=this.prop(m,t,this.recoil,cam.aspect,dt,opts);
     this.flare.color.set(this.kickColor||'#ffba76');
     this.flare.intensity=opts.reduce?0:this.recoil*4.2;
-    this.handCam.aspect=cam.aspect;cam.fov=this.handCam.fov;
+    this.handCam.aspect=cam.aspect;cam.fov=this.prop.worldFov;
     cam.updateProjectionMatrix();this.handCam.updateProjectionMatrix();
     if(!m.recovery)this.fan?.update(dt);
     for(const q of this.pendingShots){
